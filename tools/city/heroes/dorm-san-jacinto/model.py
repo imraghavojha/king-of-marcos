@@ -228,7 +228,7 @@ OPEN = {0: {("n", -23.24): "bhsb", ("n", 11.62): "lbbh"},
         3: {("S", LONG[4]): "bbhs", ("N", LONG[4]): "lbbb", ("N", LONG[2]): "hbsb", ("W", SHORT[0]): "bhbb", ("E", SHORT[0]): "bbls", ("n", 0.0): "sbhb", ("s", -23.25): "hbbb", ("e", 5.375): "blbb"}}
 HALF = {"S": PITCH / 2, "N": PITCH / 2, "W": PITCH / 2, "E": PITCH / 2, "s": 5.81, "n": 5.81, "w": 5.375, "e": 5.375}
 DOORAT = 3.62  # suite doors, from the middle of the pair
-def suitedoor(leaf, hinge=0, swing=1): return {"wide": 0.92, "high": 2.08, "leaf": leaf, "hinge": hinge, "swing": swing, "faces": (1, -1) if leaf == "open" else (-1,)}
+def suitedoor(leaf, hinge=0, swing=1): return {"wide": 1.1 if leaf == "open" else 0.94, "high": 2.08, "leaf": leaf, "hinge": hinge, "swing": swing, "faces": (1, -1) if leaf == "open" else (-1,)}
 def corridorwall(row, k, u0, u1, more=(), clear=()):
     """One side of the corridor. `more` are extra doors in metres along the row, `clear` stretches where the pairs are left out."""
     F = ROW[row]; doors, seen = [], []
@@ -244,7 +244,7 @@ def corridorwall(row, k, u0, u1, more=(), clear=()):
     r.wall(f"w{k}{row}{u0:.0f}", F(u0, 0), F(u1, 0), L[k], HI[k], k, doors, left=inner)
 gap = lambda at_, wide=1.5, high=2.35, room=None: {"at": at_, "wide": wide, "high": high, "leaf": None, "casing": 0.09, **({"room": room} if room else {})}
 def service(at_, leaf="shut", **more): return {"at": at_, "wide": 0.92, "high": 2.08, "leaf": leaf, "panels": "slot", "look": "paint#8c7a62@0.08", "faces": (-1,), **more}
-STAIRDOOR = lambda at_, room: {"at": at_, "wide": 1.0, "high": 2.1, "leaf": "open", "panels": "slot", "look": "paint#8c7a62@0.08", "hinge": 1, "swing": 1, "angle": 88, "room": room}
+STAIRDOOR = lambda at_, room: {"at": at_, "wide": 1.12, "high": 2.1, "leaf": "open", "panels": "slot", "look": "paint#8c7a62@0.08", "hinge": 1, "swing": 1, "angle": 88, "room": room}
 E37 = 37.33
 for k in range(4):
     ends = [gap(-E37, room=(-39, -36.4)), gap(E37, room=(36.4, 39))]  # the lounges in the corners
@@ -274,13 +274,13 @@ def suites(row, c, k, states):
     F = ROW[row]; F = lab.Frame(*F(c * SIGN[row], 0), F.angle); z, hi, hf = L[k], HI[k], HALF[row]; outer = row.isupper(); n = f"p{k}{row}{c:.0f}"; long = row in "SN"
     vb = (3.97 if long else 4.02) if outer else 3.55; vf = (7.64 if long else 7.74) if outer else (CI - CY - T if long or row in "sn" else SI - CX - T); bl = BW - T if outer else hf - 0.07; mid = 2.46 if outer else (2.9 if row in "sn" else 2.69)
     W = lambda tag, u0, v0, u1, v1, doors=(), left=1, right=1: r.wall(f"{n}{tag}", F(u0, v0), F(u1, v1), z, hi, k, doors, thick=0.14, left=left, right=right)
-    lean = {"wide": 0.8, "high": 2.05, "leaf": "open"}
+    lean = {"wide": 1.0, "high": 2.05, "leaf": "open"}
     W("a", -hf, 0.07, -hf, vb if outer else vf, left=0); W("b", hf, 0.07, hf, vb if outer else vf, right=0)
-    W("c", 0, 0.07, 0, vf, [{"at": vb - 0.5 - 0.07, "wide": 0.76, "high": 2.05, "leaf": "open", "hinge": 1, "swing": -1, "angle": 80}])
+    W("c", 0, 0.07, 0, vf, [{"at": vb - 0.58 - 0.07, "wide": 0.96, "high": 2.05, "leaf": "open", "hinge": 1, "swing": -1, "angle": 80}])
     W("d", -(bl if outer else hf), vb, bl if outer else hf, vb, [{"at": q + (bl if outer else hf), **lean, "hinge": hi_} for q, hi_ in ((-3.75, 1), (-1.25, 1), (1.25, 0), (3.75, 0))])
     for s_ in (-1, 1):
         W(f"e{s_}", s_ * mid, vb + 0.07, s_ * mid, vf); W(f"f{s_}", s_ * 2.42, 0.07, s_ * 2.42, 1.97)
-        W(f"g{s_}", *((0.07, 1.9, 2.35, 1.9) if s_ > 0 else (-2.35, 1.9, -0.07, 1.9)), [{"at": 1.92 if s_ > 0 else 0.36, "wide": 0.7, "high": 2.05, "leaf": "open", "hinge": 1 if s_ > 0 else 0, "swing": -1}])
+        W(f"g{s_}", *((0.07, 1.9, 2.35, 1.9) if s_ > 0 else (-2.35, 1.9, -0.07, 1.9)), [{"at": 1.76 if s_ > 0 else 0.52, "wide": 0.92, "high": 2.05, "leaf": "open", "hinge": 1 if s_ > 0 else 0, "swing": -1}])
         A, B = (states[0], states[1]) if s_ < 0 else (states[3], states[2])
         ROOMS.append((F, 0.07 * s_, (mid - 0.07) * s_, vb + 0.07, vf, k, B, len(ROOMS), row)); ROOMS.append((F, bl * s_, (mid + 0.07) * s_, vb + 0.07, vf, k, A, len(ROOMS), row)); LIVING.append((F, s_, hf, vb, k, A + B, len(LIVING), row, c))
 for k, some in OPEN.items():
@@ -354,8 +354,13 @@ def roofs(name, rects, eave, k, over=PINK, back=None, limit=None, soffit=SOFFIT,
                         m.face([p.local(w) for w in q_], PINKWALL, way_((*o, 0))); w_ = OVER + 0.05; m.face([p.local(w) for w in ((*u[:2], eave - 0.2), (*v[:2], eave - 0.2), (v[0] - o[0] * w_, v[1] - o[1] * w_, eave - 0.2), (u[0] - o[0] * w_, u[1] - o[1] * w_, eave - 0.2))], soffit, way_((0, 0, -1)))
             made += kit.slope(f"{name}.{n}", [(*p, z(p)) for p in q], "trussMetal", k, over, step=step, thickness=0.18, back=back or "lumber#6b533b", each=edge); n += 1
     low = [p for p in made if min(p.frame[0][2] + p.frame[1][2] * c[0] + p.frame[2][2] * c[1] for c in p.cell) < eave + 0.02]
-    for p in made:  # a sheet higher up rests on the next one below it
-        if p in low: continue
+    walls = [q for q in kit.panels if q.kind in ("wall", "column") and q.props["storey"] < k and abs(q.center[2] + q.props["size"][1] / 2 - eave) < 1.0 and q not in made]
+    for p in made:  # the sheets along the eave rest on the walls, a sheet higher up on the next one below it
+        if p in low:
+            org, x, y, _ = p.frame; at_ = [tuple(org[a] + x[a] * c[0] + y[a] * c[1] for a in range(3)) for c in p.cell]; foot = [c for c in at_ if c[2] < eave + 0.02]; mid = [sum(c[a] for c in foot) / len(foot) for a in (0, 1)]
+            near = sorted(walls, key=lambda q: math.dist(q.center[:2], mid))[:2]
+            if near: p.props["supports"] = ",".join(q.name for q in near)
+            continue
         below = [q for q in made if q.center[2] < p.center[2] - 0.05]
         if below: p.props["supports"] = min(below, key=lambda q: math.dist(q.center, p.center)).name
     return made
@@ -421,6 +426,8 @@ def far(m):
     for x0, y0, x1, y1, lo, hi, mat in ((-3.4, -28.4, 3.4, -21.6, TOP, 17.9, RENDER), (-2.2, -27.2, 2.2, -22.8, 18.4, APEX - 1.75, PINKWALL)):
         c = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
         for a, z in zip(c, c[1:] + c[:1]): m.quad((*a, lo), (*z, lo), (*z, hi), (*a, hi), mat, (a[1] - z[1], z[0] - a[0], 0))
+for p in kit.panels:  # a doorstep up to 0.2 m high must not close the doorway for a body that still stands in front of it
+    if p.kind == "wall" and p.props["storey"] == 0 and p.props.get("opening") and -0.65 < p.center[2] + p.props["opening"][1] < 0.35 and p.center[2] + p.props["opening"][1] - 0.2 > p.center[2] - p.props["size"][1] / 2: o = list(p.props["opening"]); o[1] = round(o[1] - 0.2, 4); p.props["opening"] = o
 kit.far.append(far)
 h.finish()
 if "--count" in sys.argv:
