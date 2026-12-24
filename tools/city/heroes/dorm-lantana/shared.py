@@ -6,7 +6,7 @@
 #   x a closed room   PP two open rooms with a bath between them   BB the big bathroom   LL a lounge, open to the corridor
 #   D a passage to an outer door   S a stair   W the laundry (any length)   - wall only, nothing behind it   . no wall at all
 PITCH, HALF, TW = 3.5, 0.9, 0.16; VC = HALF + TW / 2  # the corridor is 1.8 m wide between its walls
-DOORW, DOORH = 1.1, 2.12
+DOORW, DOORH = 1.1, 2.12; CLOSET = 0.8  # the closets are this deep
 
 
 class Dorm(Plain):
@@ -35,12 +35,17 @@ class Wing:
     def __init__(self, tag, F, n, depth, plans, bed=3.0, ends=(False, False), fire=()):
         """`depth` is from the middle of the corridor to the inner face of the outer wall on (left, right)."""
         self.tag, self.F, self.n, self.depth, self.plans, self.bed, self.ends = tag, F, n, depth, plans, bed, ends; self.long = n * PITCH
-        self.sides = (F, lab.Frame(*F(self.long, 0), F.angle + math.pi)); self.fire = fire
+        self.sides = (F, lab.Frame(*F(self.long, 0), F.angle + math.pi)); self.fire, self.fires, self.gaps_ = fire, {}, {}
 
     def build(self):
         for k, plan in self.plans.items():
             for sd in (0, 1): self.side(k, sd, plan[sd])
-            for i, u in enumerate(self.fire): self.firedoor(f"{self.tag}{k}f{i}", u, k)
+            self.fires[k] = [self.free(k, u, 0.05, 1.05) for u in self.fire if self.plans[k][0][int(u // PITCH)] != "."]
+            for i, u in enumerate(self.fires[k]): self.firedoor(f"{self.tag}{k}f{i}", u, k)
+    def free(self, k, near, before, after, sides=(0, 1)):
+        """The place along the corridor nearest to `near` where no door stands on these sides from u - before to u + after, measured on side 0."""
+        spans = [(a - 0.1, e + 0.1) if sd == 0 else (self.long - e - 0.1, self.long - a + 0.1) for sd in sides for a, e in self.gaps_[k, sd]]
+        return min((u for u in (near + i * 0.05 * o for i in range(120) for o in (1, -1)) if 0.6 < u < self.long - 1.2 and all(e <= u - before or a >= u + after for a, e in spans)), key=lambda u: abs(u - near))
 
     def side(self, k, sd, plan):
         S, D = self.sides[sd], self.depth[sd]; T = f"{self.tag}{k}{'ab'[sd]}"; doors, i, cuts, gaps = [], 0, set(), []
@@ -59,6 +64,7 @@ class Wing:
             elif c == "W": doors += [O_(u0 + 1.3, 1.4), O_(u0 + w - 1.3, 1.4)]
             elif c == ".": gaps.append((u0, u0 + w))
             i = e
+        self.gaps_[k, sd] = [(q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2) for q in doors] + gaps
         # The wall along the corridor, painted to the hip on that side.
         at, j = 0.0, 0
         for g0, g1 in [*gaps, (self.long, self.long)]:
@@ -73,10 +79,12 @@ class Wing:
             elif c == "S": self.stair(S, u0, k)
     def pair(self, T, S, u0, D, k):
         """Two bedrooms at the window. Behind them, toward the corridor, a lobby each, closets that open to the bedroom, and one bath with a door to both."""
-        c, v0, v1 = u0 + PITCH, VC + TW / 2, D - self.bed; bv = v1 - 0.66
+        c, v0, v1 = u0 + PITCH, VC + TW / 2, D - self.bed; bv = v1 - CLOSET
+        if bv - v0 <= 1.3:  # no bath: a door joins the two rooms at the closets
+            Pt(f"{T}m", S, (c, v0), (c, D), k, [D_(2.15 - v0, "open", swing=1 if u0 % (4 * PITCH) else -1, hinge=0)]); [Pt(f"{T}{t}", S, (c + o * 2.06, v0), (c + o * 2.06, v0 + CLOSET), k) for o, t in ((-1, "l"), (1, "r"))]; return
         Pt(f"{T}m", S, (c, v1 - 0.02), (c, D), k)
         for o, t in ((-1, "l"), (1, "r")):
-            q = (c + o * 2.06, v0), (c + o * 2.06, v1)
+            q = (c + o * 2.06, v0), (c + o * 2.06, bv + TW / 2)  # the closet beyond it is open on two sides: one steps round the bed there
             Pt(f"{T}{t}", S, *q, k, [D_((v0 + bv) / 2 - v0, door=TEAL, swing=o * (1 if bv - v0 > 1.5 else 1), hinge=1)] if bv - v0 > 1.3 else ())
         if bv - v0 > 1.3: Pt(f"{T}b", S, (c - 1.98, bv), (c + 1.98, bv), k)
         Pt(f"{T}c", S, (c, bv + 0.08), (c, v1 - 0.1), k)
@@ -164,3 +172,68 @@ def house(name, x0, y0, x1, y1, z, top_, st, F=E, door_=None):
         for p in kit.panels[-6:]:
             if p.name.startswith(f"{name}{i}."): p.props["storey"] = st
     sheet(f"{name}.top", [F(x0 - 0.15, y0 - 0.15), F(x0 - 0.15, y1 + 0.15), F(x1 + 0.15, y1 + 0.15), F(x1 + 0.15, y0 - 0.15)], top_ + 0.2, 0.22, "steelDeck", st + 1, RED, SOFFIT, kind="roof", shown=True, edge=COPE)
+
+
+def number(k, sd, u0, n): i = round(u0 / PITCH); return (k + 1) * 100 + (2 * i + 1 if sd == 0 else 2 * (n - 1 - i) + 2)  # odd on the left, even on the right, counted from the lobby
+def wing_places(title, wing):
+    """The rooms one can enter, with their numbers."""
+    for c, w_, k, S, u0, w, D, sd, num in UNITS:
+        if w_ is not wing: continue
+        g, put = f"Level {k + 1}", lambda n, u, v, note="": kit.place(f"Level {k + 1}", n, S(u, v, L[k]), note); r = number(k, sd, u0, wing.n) + wing.hundred
+        if c == "P": r2 = number(k, sd, u0 + PITCH, wing.n) + wing.hundred; put(f"Room {r}", u0 + PITCH / 2, D - 1.7, ROOMNOTE.get((wing.tag, k, sd, round(u0 / PITCH)), "")); put(f"Room {r2}", u0 + PITCH * 1.5, D - 1.7); D - wing.bed - CLOSET - VC > 1.4 and put(f"Bath between {r} and {r2}", u0 + PITCH, 1.75)
+        elif c in "BLW": put(f"{ {'B': 'Bathroom', 'L': 'Lounge', 'W': 'Laundry'}[c]}, {title}", u0 + w / 2, {"B": 3.2}.get(c, 3.0))
+        elif c == "S": put(f"Stair at the end of the {title}", u0 + w / 2, 0.0)
+        elif c == "D": put(f"Side door, {title}", u0 + w / 2, D - 0.8)
+    for k in wing.plans: kit.place(f"Level {k + 1}", f"Corridor, {title}", wing.F(wing.long / 2, 0, L[k]))
+
+
+# ==== Outside things of the three halls.
+def borrow(path, *names):
+    """Takes single functions out of another building's file, without running the rest of it."""
+    import ast
+    tree = ast.parse(path.read_text()); tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]; assert len(tree.body) == len(names), names; exec(compile(tree, path.name, "exec"), globals())
+borrow(JOANN / "outside.py", "roofmesh", "sleeper", "duct", "plant", "cowl", "leaves", "beds", "seat"); borrow(JOANN / "roof.py", "r_convex", "r_lay", "r_blot", "r_drain", "r_pads", "r_line")
+GREYPIPE, DARKSTEEL, STONEW, SOFT = "steel#a9aaa6@0.35", "steel#4a4d50@0.3", "concrete#c2bbab@0.4", "stucco#c4ad87@0.35"; STEEL = "steel#8d9092@0.2"
+LEAF = ("paint#7a5a34@0.3", "paint#8c6a3c@0.3", "paint#6a4a2c@0.3"); rr = random.Random(7); rnd_ = random.Random(2026)
+LAP, PATCHES = "membrane#5b3832@0.6", ("membrane#7f564d@0.35", "membrane#5f3d37@0.4", "membrane#78503f@0.3"); MARK = {"damp": "membrane#5f3b34@0.8", "silt": "membrane#77504a@0.8", "dust": "membrane#775047@0.65"}
+def laps(ring, z, every=2.4, along=0):
+    """The welded laps of a flat roof."""
+    a, e = min(q[along] for q in ring), max(q[along] for q in ring); x = a + every * 0.7; o = 1 - along; k = 0
+    while x < e - 0.1:
+        lo, hi = min(q[o] for q in ring), max(q[o] for q in ring); P = lambda u, v: (u, v) if along == 0 else (v, u); r_lay([P(x - 0.035, lo), P(x + 0.035, lo), P(x + 0.035, hi), P(x - 0.035, hi)], z, LAP, 0.014)
+        if k % 2 == 0: y = lo + (hi - lo) * (0.2 + 0.6 * ((k * 7 % 11) / 11)); r_lay([P(x, y - 0.035), P(x + every, y - 0.035), P(x + every, y + 0.035), P(x, y + 0.035)], z, LAP, 0.014)
+        x += every; k += 1
+def patch(x, y, z, w, d, i): r_lay([(x - w / 2, y - d / 2), (x + w / 2, y - d / 2), (x + w / 2, y + d / 2), (x - w / 2, y + d / 2)], z, PATCHES[i % 3], 0.018)
+def spout(f, at_, z0, z1, mat=None):
+    """A downpipe on a wall from the gutter to the ground, kinked at its foot. It hangs on the panels it passes."""
+    mat = mat or GUTTER; ps = [p for p in kit.panels if p.name.startswith(f.name + ".") and p.kind in ("wall",)] if hasattr(f, "name") else []
+    for p in kit.panels:
+        if p.kind != "wall" or not any(p.name.startswith(n_ + ".") and WALLS[n_] is f for n_ in WALLS): continue
+        c = (p.center[0] - f.a[0]) * f.dir[0] + (p.center[1] - f.a[1]) * f.dir[1]; w, hh = p.props["size"][0] / 2, p.props["size"][1] / 2; lo, hi = max(z0, p.center[2] - hh), min(z1, p.center[2] + hh)
+        if abs(c - at_) > w or hi - lo < 0.05: continue
+        m = f.mesh(p); m.box((at_ - 0.05, 0.04, lo), (at_ + 0.05, 0.13, hi), mat, "z- z+ y-"); m.box((at_ - 0.08, 0.0, hi - 0.5), (at_ + 0.08, 0.14, hi - 0.45), mat, "y-") if hi - lo > 0.8 else None
+def grille(f, at_, z, w=0.4, hh=0.3, mat="steel#8f918e@0.4", stain=True):
+    """A louvred vent in a wall, with the streak it has left below it."""
+    p = min((q for q in kit.panels if q.kind == "wall" and any(q.name.startswith(n_ + ".") and WALLS[n_] is f for n_ in WALLS)), key=lambda q: math.dist(q.center, (*f.point(at_)[:2], z))); m = f.mesh(p); m.box((at_ - w / 2, 0.0, z), (at_ + w / 2, 0.05, z + hh), mat, "y-")
+    for i in range(3): m.quad((at_ - w / 2 + 0.03, 0.053, z + 0.04 + i * hh / 3.4), (at_ + w / 2 - 0.03, 0.053, z + 0.04 + i * hh / 3.4), (at_ + w / 2 - 0.03, 0.053, z + 0.08 + i * hh / 3.4), (at_ - w / 2 + 0.03, 0.053, z + 0.08 + i * hh / 3.4), "paint#1c1d1e@0.1", (0, 1, 0))
+def doorlamp(G, z, circuit="walk", side=1.25):
+    """A caged lamp beside an outer door. G stands in the door, +v out."""
+    c = G(side, 0.0); p = min((q for q in kit.panels if q.kind == "wall"), key=lambda q: math.dist(q.center, (*G(side, -0.1), z))); m = p.mesh((0, 0, 0)); G.box(m, (side - 0.09, 0.0, z), (side + 0.09, 0.1, z + 0.26), "paint#2a2c2e@0.2", "y-"); G.box(m, (side - 0.06, 0.1, z + 0.03), (side + 0.06, 0.15, z + 0.23), "paint#fff0cf@0!1.0", "y-"); kit.light(G(side * 0.6, 0.9, z), "#ffe0ae", 420, 8, circuit)
+def drift(points, n, wide=1.0):
+    """Dead leaves along a line on the ground, on the nearest thing outside that has a mesh."""
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        for i in range(n):
+            t = rr.random(); x, y = ax + (bx - ax) * t + rr.gauss(0, wide / 2), ay + (by - ay) * t + rr.gauss(0, wide / 2); leaves(x, y, x, y, 1, mesh=GROUND(x, y))
+def farwalls(m, low_, mats, strips="paint#4d4f50@0.2"):
+    """The walls with their rows of windows from more than 300 m."""
+    def side(a, z, lo, hi, mat, off=0.0):
+        l = math.dist(a, z); n = ((a[1] - z[1]) / l, (z[0] - a[0]) / l, 0); a, z = [(q[0] + n[0] * off, q[1] + n[1] * off) for q in (a, z)]; m.quad((*a, lo), (*z, lo), (*z, hi), (*a, hi), mat, n)
+    for name, f in WALLS.items():
+        ks = next(q[1] for q in sh.runs if q[0] is f); side(f.a, f.b, low_ if ks[0] == 0 else L[ks[0]] - 1.0, LV[ks[-1] + 1], mats)
+        if f.length > 9:
+            for k in ks: side(f.point(0.8)[:2], f.point(f.length - 0.8)[:2], L[k] + 1.0, L[k] + 2.3, strips, 0.06)
+    return side
+def fargable(m, F, long, half, z0, zr, wall_, out=0.55):
+    sl = (zr - z0) / half; e, ze = half + out, z0 - out * sl
+    for o in (1, -1): m.quad((*F(-0.4, o * e), ze), (*F(long + 0.4, o * e), ze), (*F(long + 0.4, 0), zr), (*F(-0.4, 0), zr), ROOFM, (*F.way(0, o * 0.3), 1) if len(F.way(0, 1)) == 2 else (F.way(0, o * 0.3)[0], F.way(0, o * 0.3)[1], 1))
+    for u, d in ((0, -1), (long, 1)): m.face([(*F(u, -half), z0), (*F(u, half), z0), (*F(u, 0), zr)], wall_, F.way(d, 0))

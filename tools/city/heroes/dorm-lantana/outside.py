@@ -1,60 +1,10 @@
 # Lantana from outside: slab edges, the portico with its fins and clay screens, the long stair, stoops, paths, lamps, the far model.
 P_ = lab.Frame((C[0] + D[0]) / 2, (C[1] + D[1]) / 2, math.atan2(C[1] - D[1], C[0] - D[0]))  # +v is out of the lobby doors
 
-# ---- The cream edges of the floors, right round.
-def edges(names, mat, high=0.26, proud=0.035, skip0=True):
-    for nm in names:
-        f = WALLS[nm]
-        for p in kit.panels:
-            if p.kind != "wall" or not p.name.startswith(nm + ".") or p.props["storey"] == 0 and skip0 and not p.name.startswith(nm + ".1"): continue
-            z = min(L, key=lambda q: abs(q - (p.center[2] + p.props["size"][1] / 2 - 2.9))) if False else L[[k for k in range(len(L)) if p.name.startswith(f"{nm}.{k}.") or p.name.split(".")[1] == str(k)][0]]
-            c = (p.center[0] - f.a[0]) * f.dir[0] + (p.center[1] - f.a[1]) * f.dir[1]; w = p.props["size"][0] / 2; f.mesh(p).box((c - w, -0.01, z - high), (c + w, proud, z), mat, "x- x+ y-")
+exec(compile((HALLS / "portico.py").read_text(), "portico.py", "exec"))
 edges([n_ for n_ in WALLS if n_ != "ld"], CREAM)
-
-# ---- The portico: three fins, and pierced clay between them.
-FW, FD, FT = 2.72, 3.3, 0.42; PZ = L[1]
-def clay(name, F, u0, u1, v, z0, z1, st, supports, cell=0.3, deep=0.12, mat=ORANGE, build="block"):
-    """A screen of pierced blocks: a grid of webs with a lozenge left open in every block. One panel; bullets see a wall, eyes do not."""
-    w, hh = u1 - u0, z1 - z0; nu, nz = max(1, round(w / cell)), max(1, round(hh / cell)); cu, cz = w / nu, hh / nz; c = F((u0 + u1) / 2, v)
-    p = kit.panel(name, "wall", build, (*c, (z0 + z1) / 2), F.angle, 0, (w, hh, deep), st, supports=supports, health=220); m = p.mesh(None); t = 0.022
-    for i in range(nu + 1): x = -w / 2 + cu * i; m.box((max(-w / 2, x - t), -deep / 2, -hh / 2), (min(w / 2, x + t), deep / 2, hh / 2), mat, "z- z+")
-    for j in range(nz + 1): z = -hh / 2 + cz * j; m.box((-w / 2, -deep / 2 + 0.004, max(-hh / 2, z - t)), (w / 2, deep / 2 - 0.004, min(hh / 2, z + t)), mat, "x- x+")
-    g = 0.34
-    for i in range(nu):
-        for j in range(nz):
-            x, z = -w / 2 + cu * i, -hh / 2 + cz * j
-            for a, e, da, de in ((x, z, 1, 1), (x + cu, z, -1, 1), (x + cu, z + cz, -1, -1), (x, z + cz, 1, -1)):
-                for o in (1, -1): m.face([(a, o * 0.03, e), (a + da * cu * g, o * 0.03, e), (a, o * 0.03, e + de * cz * g)], mat, (0, o, 0))
-    return p
-PG = min(land(*P_(u, v)) for u in (-3, 0, 3) for v in (0.2, 3.6)) - 0.4
-base = s.pad(*[q for q in (P_.x + P_.way(0, 1.85)[0] - 3.1, P_.y + P_.way(0, 1.85)[1] - 1.85, P_.x + P_.way(0, 1.85)[0] + 3.1, P_.y + P_.way(0, 1.85)[1] + 1.85)], PZ, PZ - PG, "granite#cfc7b4@0.25", LIME, turn=P_.angle, cut=9)
-fins = {}
-for i, u in enumerate((-FW, 0.0, FW)):
-    for k, (z0, z1) in enumerate(((PZ, L[2]), (L[2], L[3]), (L[3], TOP + 0.75))):
-        p = kit.panel(f"fin.{i}.{k}", "wall", "concrete", (*P_(u, 0.03 + FD / 2), (z0 + z1) / 2), P_.angle + math.pi / 2, 0, (FD, z1 - z0, FT), k + 1); m = p.mesh(None); a, t, q = FD / 2, FT / 2, (z1 - z0) / 2; g = 0.05
-        m.box((-a, -t, -q), (a - g, t, q), CREAM, "z- z+ x- x+" if k < 2 else "z- x- x+")  # a fin is a slab with its front arrises cut back
-        for o in (1, -1): m.quad((a - g, o * t, -q), (a, o * (t - g), -q), (a, o * (t - g), q), (a - g, o * t, q), CREAM, (1, o, 0))
-        m.quad((a, -t + g, -q), (a, t - g, -q), (a, t - g, q), (a, -t + g, q), CREAM, (1, 0, 0)); fins[i, k] = p.name
-        if k == 2: m.face([(-a, -t, q), (a - g, -t, q), (a, -t + g, q), (a, t - g, q), (a - g, t, q), (-a, t, q)], CREAM, (0, 0, 1))
-for i, (u0, u1) in enumerate(((-FW + FT / 2, -FT / 2), (FT / 2, FW - FT / 2))):
-    for k in (2, 3):  # two balconies behind the screens, one over the other
-        c = [P_(u0, 0.03), P_(u1, 0.03), P_(u1, 2.62), P_(u0, 2.62)]; sheet(f"log.{i}.{k}", c, L[k], 0.2, "slab", k, "concrete#cbc3b0@0.3", CREAM, shown=True, edge=CREAM, supports=f"{fins[i, k - 2]},{fins[i + 1, k - 2]}", step=9)
-    c = [P_(u0, 0.03), P_(u1, 0.03), P_(u1, FD - 0.1), P_(u0, FD - 0.1)]; sheet(f"log.{i}.4", c, TOP + 0.3, 0.22, "slab", 4, "membrane#8d8a82@0.5", CREAM, kind="roof", shown=True, edge=CREAM, supports=f"{fins[i, 2]},{fins[i + 1, 2]}", step=9)
-    for k, (z0, z1) in enumerate(((L[2] - 0.2, L[3] - 0.2), (L[3] - 0.2, TOP + 0.08))): clay(f"clay.{i}.{k}", P_, u0, u1, 2.72, z0, z1, k + 2, f"{fins[i, k + 1]},{fins[i + 1, k + 1]}")
-# The name, on the edge of the canopy.
-q = next(p for p in kit.panels if p.name == "log.0.4.0"); m = q.mesh((0, 0, 0)); r_ = P_.way(-1, 0)
-for i, word in enumerate(("LANTANA", "HALL")): u = (FW / 2, -FW / 2)[i]; p = next(p for p in kit.panels if p.name.startswith(f"log.{0 if u < 0 else 1}.4")); p.mesh((0, 0, 0)).text(word, P_(u, FD - 0.1, TOP + 0.115), 0.15, BLACK, 0.012, right=r_, fit=2.2)
-
-# ---- The long stair: 25 steps of rough limestone between low walls.
-RISE = 25; FOOT = P_(0, 12.6); gz = land(*FOOT) + 0.03; hs = (PZ - gz) / RISE; zl = gz + hs * 13; W_ = 5.2
-s.steps((*P_(0, 12.6), gz), (*P_(0, 12.6 - 12 * 0.33), zl), W_, 13, ROUGH, LIME, deep=0.6)
-c = P_(0, 12.6 - 12 * 0.33 - 0.7); s.pad(c[0] - W_ / 2, c[1] - 0.7, c[0] + W_ / 2, c[1] + 0.7, zl, zl - gz + 0.7, ROUGH, LIME, turn=P_.angle, cut=9)
-s.steps((*P_(0, 7.24), zl), (*P_(0, 3.7), PZ), W_, 12, ROUGH, LIME, deep=0.6)
-for o in (-1, 1):
-    w_ = o * (W_ / 2 + 0.27); pts = [(12.9, gz + 0.34), (8.64, zl + 0.42), (7.24, zl + 0.42), (3.6, PZ + 0.42), (0.3, PZ + 0.42)]
-    for (v0, z0), (v1, z1) in zip(pts, pts[1:]): s.sloped_wall(P_(w_, v0), P_(w_, v1), gz - 0.7, z0, z1, 0.5, LIME, cap="ashlar#d3c8ae@0.35", build="limestone")
-    for v in (12.9,): c = P_(w_, v); s.block(c[0] - 0.36, c[1] - 0.36, c[0] + 0.36, c[1] + 0.36, gz - 0.5, gz + 0.72, LIME, top="ashlar#d3c8ae@0.35", turn=P_.angle)
-s.pipe_rail(P_(0, 12.6, gz + 0.02), P_(0, 8.64, zl), posts=1.9, solid=False); s.pipe_rail(P_(0, 7.24, zl), P_(0, 3.75, PZ), posts=1.9, solid=False)
+portico(1, ("LANTANA", "HALL"), "granite#cfc7b4@0.25", LIME)
+VF, gz, zl = grandstair(13, 12, 5.2, ROUGH, LIME, "ashlar#d3c8ae@0.35")  # 25 steps of rough limestone
 
 # ---- The other doors.
 def out(f, at_): p = f.point(at_); return lab.Frame(p[0], p[1], f.yaw)
@@ -64,3 +14,45 @@ DOORB = [q for q in UNITS if q[0] == "D"]
 for c, w_, k, S, u0, w, Dp, sd, num in DOORB: stoop(S, u0 + w / 2, Dp + OUT + 0.02, L[k])
 for nm, a, k in [*STOOPS]:  # a thin concrete hood over each
     if k == 0 or nm == "ww": g = out(WALLS[nm], a); q = min((p for p in kit.panels if p.name.startswith(f"{nm}.{k}.") and p.kind == "wall"), key=lambda p: math.dist(p.center[:2], (g.x, g.y))); c = g(0, 0.62); p = kit.slab(s.name("hood"), c[0] - 1.4, c[1] - 0.6, c[0] + 1.4, c[1] + 0.6, L[k] + 2.55, 0.14, "slab", k + 1, "concrete#bdb5a3@0.45", CREAM, outline=[g(-1.4, 0.02), g(1.4, 0.02), g(1.4, 1.25), g(-1.4, 1.25)], edge=CREAM, inside=False, supports=q.name, kind="roof")
+
+# ---- Where the hill stands against the wings: low beds that close the edge.
+MULCH = "canvas#6d5a45@0.6"
+for a, z in (((XB, -18.68), (-5.0, -18.68)), ((-5.0, -33.0), (XB, -33.0)), ((XB, -33.0), (-43.9, -33.0)), ((-43.9, -18.68), (XB, -18.68))): beds(a, z, 1.2, 1 if a[0] < z[0] else 1, 3.6)
+for nm, spots_ in (("wn1", (0.4,)), ("wn2", (0.6, 17.4, 34.6)), ("ws2", (6.0, 23.0)), ("ws1", (0.5, 20.9)), ("ew", (0.8, 20.6, 41.6)), ("ee", (0.6, 21.2, 42.0))):
+    for a in spots_: spout(WALLS[nm], a, L[1] - 0.6 if nm in ("wn1", "ws1") else -0.7, TOP - 0.05)
+for i in range(5): a = 14.4 + 3.0 * i; f = WALLS["ew"]; grille(f, a, L[0] + 0.5, 0.45, 0.35) if a < f.length - 2 else None
+for nm, a, k in STOOPS: doorlamp(out(WALLS[nm], a), L[k] + 1.95)
+for c, w_, k, S, u0, w, Dp, sd, num in DOORB: doorlamp(lab.Frame(*S(u0 + w / 2, Dp + OUT), S.angle), L[k] + 1.95)
+# ---- The corner in front of the stair: lamps, benches, the sign, what the army has put there.
+c = P_(6.4, 11.4); s.totem(*c, land(*c), P_.angle, "LANTANA HALL", ("HOUSING AND RESIDENCE LIFE", "BREAK CLOSING DECEMBER 18"))
+for u, v in ((-4.6, 14.6), (4.4, 15.4)): c = P_(u, v); s.lamp(*c, land(*c), 1, 0, 0.0, P_.angle, "walk")
+c = P_(-6.0, 11.0); s.bench(*c, land(*c), P_.angle + 0.3); c = P_(-7.6, 10.2); s.bin(*c, land(*c)); c = (12.0, -8.2); s.bench(*c, land(*c), 0.0); c = (13.6, -7.6); s.bin(*c, land(*c)); c = (8.0, -6.0); s.lamp(*c, land(*c), 1, 0, 0.0, 0.0, "walk"); c = (22.9, -3.6); s.lamp(*c, land(*c), 1, 0, 0.0, 0.0, "walk"); c = (33.0, 37.4); s.lamp(*c, land(*c), 1, 0, 0.0, 0.0, "walk"); c = (43.6, 15.0); s.lamp(*c, land(*c), 1, 0, 0.0, 0.0, "walk"); c = (-47.6, -28.6); s.lamp(*c, land(*c), 1, 0, 0.0, 0.0, "walk")
+for i, x in enumerate((16.3, 17.0, 17.8, 19.2)):  # bicycles nobody took home, along the court wall
+    bike((x, -7.6), math.pi / 2 + 0.06 * i, ("paint#b5452f@0.15", "paint#2f5d78@0.15", "paint#c9b37a@0.15", "paint#3a3c3e@0.2")[i], land(x, -7.6) + 0.02, 0, lean=0.05)
+hoop = kit.panel("bikerack", "rail", "railing", (17.7, -7.5, land(17.7, -7.5) + 0.4), 0, 0, (3.8, 0.8, 0.1), 0); m = hoop.mesh((17.7, -7.5, land(17.7, -7.5)))
+for i in range(3): x = -1.8 + i * 1.4; pts = [(x, 0, -0.1), (x, 0, 0.65), (x + 0.1, 0, 0.78), (x + 0.5, 0, 0.78), (x + 0.6, 0, 0.65), (x + 0.6, 0, -0.1)]; [m.tube(a, e, 0.025, "steel#8d9092@0.2", 5, caps=False) for a, e in zip(pts, pts[1:])]
+import heraldry  # noqa: E402
+for o in (-1, 1): c = P_(o * 2.9, 13.7); heraldry.standard(kit, s, (*c, land(*c)), 4.2, "occupied", ground=True)
+c = P_(-1.2, 16.6); heraldry.sandbags(s, *c, min(land(*c), land(*P_(0.4, 16.6))) - 0.1, P_.angle, 3.0, 4); c = P_(3.4, 17.0); heraldry.sandbags(s, *c, land(*c) - 0.15, P_.angle - 0.5, 2.4, 3)
+for i, u in enumerate((-FW, FW)): heraldry.hang(kit, f"i.colours.{i}", (*P_(u, FD + 0.12), L[3] + 1.6), 1.05, 3.6, P_.angle, fins[i * 2, 1], 2, "occupied", i)
+
+# ---- The flat roof: laps, drains, patches, pipes on sleepers, a unit, pads from the stair head.
+NORTH = G[1]; HOUSE = (15.45, -14.3, 19.75, -8.9)
+laps(FLAT, TOP); [r_drain(x, y, TOP) for x, y in ((33.9, -13.2), (31.0, -27.2), (17.0, -17.8), (19.6, -27.4))]
+for x, y, r, kd, f_, t in ((23.0, -14.0, 2.2, "damp", 0.5, 0.2), (29.0, -21.0, 2.8, "dust", 0.7, 0.8), (22.0, -24.2, 2.0, "damp", 0.6, 1.2), (25.0, -10.2, 1.7, "damp", 0.5, 0.0)): r_blot(x, y, r, TOP, kd, 0.004, 12, f_, t)
+for i, (x, y, w, d) in enumerate(((21.6, -19.4, 1.8, 1.1), (32.2, -17.6, 1.2, 1.2), (26.6, -26.2, 2.2, 0.9))): patch(x, y, TOP, w, d, i)
+duct([(21.0, -11.4), (29.8, -11.6), (30.0, -20.2)], TOP, 2); plant(30.0, -22.0, TOP, 4, 2.4, 1.5); plant(24.4, -16.6, TOP, 4, 1.6, 1.2, 1.1); r_line([(17.2, -26.8), (30.0, -27.3), (33.9, -24.0), (34.0, -13.4)], TOP); r_pads([(17.2, -15.4), (22.6, -18.6), (28.4, -21.6)], TOP)
+for x, y in ((20.6, -22.4), (27.4, -13.4), (33.0, -20.4)): cowl(x, y, TOP, 0.12)
+for i in range(46): leaves(16.2, -28.0, 34.0, -9.6, 1, TOP, roofmesh(rr.uniform(16.2, 30), rr.uniform(-27.6, -10), TOP))
+q = base; bm = min((p for p in kit.panels if p.name.startswith("pad")), key=lambda p: math.dist(p.center[:2], P_(0, 1.85))); [leaves(P_(u, 1.6)[0] - 0.5, P_(u, 1.6)[1] - 0.5, P_(u, 1.6)[0] + 0.5, P_(u, 1.6)[1] + 0.5, 12, PZ, bm.mesh((0, 0, 0))) for u in (-2.2, 2.2, -0.3)]
+
+
+def far(m):
+    """The hall from more than 300 m."""
+    side = farwalls(m, -1.2, TAN)
+    fargable(m, lab.Frame(N[0], CY, 0), B[0] - N[0], MID, TOP, RIDGE, TAN); fargable(m, lab.Frame(CX, E1[1], math.pi / 2), NORTH - E1[1], 6.77, TOP, RIDGE, TAN)
+    for q in cut(FLAT, 80): m.face([(*v, TOP + 0.05) for v in q], RED, (0, 0, 1))
+    x0, y0, x1, y1 = HOUSE; c = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]; [side(a, z, TOP, TOP + 2.7, TAN) for a, z in zip(c, c[1:] + c[:1])]; m.face([(*q, TOP + 2.7) for q in c], RED, (0, 0, 1))
+    for u in (-FW, 0, FW): a, z = P_(u, 0), P_(u, FD); [m.quad((*p, -1), (*q, -1), (*q, TOP + 0.7), (*p, TOP + 0.7), CREAM, P_.way(o, 0)) for p, q, o in ((a, z, 1), (z, a, -1))]
+    a, z = P_(-FW, 2.7), P_(FW, 2.7); m.quad((*a, L[2]), (*z, L[2]), (*z, TOP), (*a, TOP), ORANGE, P_.way(0, 1)); a, z = P_(-2.6, 12.6), P_(2.6, 12.6); c, d = P_(2.6, 1), P_(-2.6, 1); m.quad((*a, -1.4), (*z, -1.4), (*c, PZ), (*d, PZ), LIME, (*P_.way(0, 1)[:2], 1))
+kit.sheets.clear(); kit.far.append(far)

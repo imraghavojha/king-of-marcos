@@ -1,4 +1,7 @@
-# Writes the model of a hall: what shows through open glass goes outside, panes get blinds or nothing. Runs last in model.py.
+# The end of every hall's model.py: furniture, named places, then the file. What shows through open glass goes outside, panes get blinds or nothing.
+exec(compile((JOANN / "things.py").read_text(), "things.py", "exec")); exec(compile((HALLS / "furnish.py").read_text(), "furnish.py", "exec"))
+for part in ("dress.py", "places.py"):
+    if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 for name in json.loads((HERE / "seen.json").read_text()) if (HERE / "seen.json").exists() and "--all-inside" not in sys.argv else []:
     p = next((p for p in kit.panels if p.name == name), None)
     if not p: print(f"  seen.json names {name}, which is gone: run seen.py"); continue
