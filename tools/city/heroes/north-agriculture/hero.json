@@ -215,5 +215,7 @@
  "groundMin": -31.95,
  "eave": 5.43,
  "ridge": 9.98,
- "storeys": 1
+ "storeys": 1,
+ "clear": [],
+ "cuts": []
 }
