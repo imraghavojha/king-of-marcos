@@ -18,12 +18,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "west-kit"))
 from dorm import *  # noqa: E402,F403
+from works import cabinets  # noqa: E402
 
 G, F1, F2, F3, RF, TOP = -0.40, 4.12, 7.55, 10.98, 14.30, 15.55
 UP = [G, F1, F2, F3, RF]
 WRF, WTOP, THEAD = 4.55, 5.30, 7.35  # the low hall's roof and parapet, the little tower's eaves
-STUC, BASE, STONE, TILES_ = "stucco#dfcfb0@0.35", "brickTan#b88c66@0.4", "limestone#d3c6aa@0.35", "clayTile#c4764a@0.35"
-STONE = "stucco#ece1c9@0.35"
+STUC, BASE, STONE, TILES_ = "stucco#dfcfb0@0.35", "brickTan#b88c66@0.4", "stucco#ece1c9@0.35", "clayTile#c4764a@0.35"
 WALLC, OFFICE, LOB = "paint#e2dccb@0.12", "paint#dcd4c0@0.12", "paint#ebe3d0@0.1"
 BLOCK, SASH, REDROOF, CEILP = "brickPainted#d6d1c2@0.3", "paint#4f5a50@0.2", "membrane#b0705f@0.5", "paint#e6e2d6@0.12"
 RED, BLUE, GREEN, ORANGE, YELLOW, GREY = "paint#a92d22@0.25", "paint#2f6d9e@0.25", "paint#3f7f5a@0.25", "paint#c8762f@0.25", "paint#dba92a@0.25", "paint#7d8486@0.3"

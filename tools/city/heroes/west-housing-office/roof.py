@@ -28,6 +28,8 @@ p = kit.slab("t.mid", 25.3, 13.59, 27.04, 15.6, tm, 0.2, "slab", 1, STEP, SIDE_ 
 Z.flight("t.c", Frame(25.3, 14.45, math.pi), -0.78, 0.78, tm, WRF, 0, 2.3, 1, 1, supports="t.mid")
 tp = steel_column("t.p9", 25.2, 15.5, G, WRF - 0.3, 0, 0.06)
 plate(h, "t.up", [(20.69, 13.59, 23.0, 19.95), (23.0, 15.4, 25.3, 19.95)], WRF, 0.3, "slab", 1, TERRAZZO, CEILP, step=7)
+m = b.on(24.5, 17.0, WRF)
+for a, c, o in (((23.0, 15.4), (25.3, 15.4), (0, -1, 0)), ((25.3, 15.4), (25.3, 19.95), (1, 0, 0)), ((23.0, 13.59), (23.0, 15.4), (1, 0, 0))): m.quad((*a, WRF - 0.3), (*c, WRF - 0.3), (*c, WRF), (*a, WRF), CEILP, o)
 for n, a, c in (("r0", (25.27, 15.4), (25.27, 19.95)), ("r1", (23.05, 15.43), (25.27, 15.43))): b.rail(f"t.{n}", a, c, WRF, 1, 1.02, {"steel": True, "top": WALNUT, "bars": IRONB})
 b.rail("t.r2", (22.4, 17.93), (25.3, 17.93), TZ, 0, 1.02, {"steel": True, "top": WALNUT, "bars": IRONB})
 def hips(tag, ring, z, slope, sup, e=0.5):

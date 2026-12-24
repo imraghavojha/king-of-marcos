@@ -38,7 +38,9 @@ fs = side("s", (X1, Y0), (X0, Y0), 6, lambda k, i: dict(at=X1 - SDOOR, w=1.7, h=
 hb = lambda k: BASE
 def hs(k, i): return {0: dict(w=3.7, h=3.5, sill=0, open=True, cols=0, reveal=STONE), 1: dict(w=1.2, h=2.2, sill=0, open=True, cols=1, solid=PDOOR, reveal=BASE), 2: dict(w=3.7, h=3.5, sill=0, cols=1, rails=(0.58, 1.17, 1.75, 2.33, 2.92), solid=GRY, frame=GREY, reveal=STONE), 3: low(2.6, 2.3)}[i]
 hstuc = lambda k: STUC
-q_n = side("n", (X1, HY1), (TX0, HY1), 3, None, wing=Y, ks=(0,), foot=-1.2, inner=BLOCK, wall=hstuc, top=WTOP)
+STX = X1 + 2.35  # where the terrace opens to the outer stair
+side("n0", (X1, HY1), (STX, HY1), 1, None, wing=Y, ks=(0,), foot=-1.2, inner=BLOCK, wall=hstuc)
+q_n = side("n", (STX, HY1), (TX0, HY1), 3, None, wing=Y, ks=(0,), foot=-1.2, inner=BLOCK, wall=hstuc, top=WTOP)
 q_e = side("e", (HX1, TY0), (HX1, HY0), 5, lambda k, i: low(2.6, 2.5, 1.2), wing=Y, ks=(0,), foot=-2.4, inner=BLOCK, wall=hstuc, top=WTOP)
 q_s = side("s", (HX1, HY0), (X1, HY0), [0, 5.6, 8.6, 14.2, HX1 - X1], hs, wing=Y, ks=(0,), foot=-2.4, inner=BLOCK, wall=hstuc, top=WTOP)
 TZ = 1.16  # the landing behind the tower's street door
@@ -52,7 +54,7 @@ X.joints(tone=OFFICE); Z.joints(Y, tone=BLOCK)
 
 # ---- Floors, cell by cell of the grid, so that every slab finds a wall under its edge.
 XS, YS_ = [IX0, W0, W1, E0, E1, IX1], [IY0, S0_, S1_, KEY, N0, N1, IY1]
-SA = (W1 + 0.0, -2.0, -7.8, KEY - 0.24); SB = (-6.9, S1_ + 0.08, E0, -9.2)  # the wells of the two stairs
+SA = (W1, -2.02, -7.88, KEY - 0.24); SB = (-6.92, S1_ + 0.08, E0, -9.18)  # the wells of the two stairs
 def nib_ring(d=0.3):
     """The cut corner inside its walls."""
     ux, uy = (B1[0] - B2[0]) / math.dist(B1, B2), (B1[1] - B2[1]) / math.dist(B1, B2); nx, ny = uy, -ux  # along the front, and inward
