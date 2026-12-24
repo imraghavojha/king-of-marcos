@@ -1,0 +1,30 @@
+Lab, share 1 of 4, commit 68df7536. State at 2026-12-24 11:53 UTC
+
+NOT RUNNING, AND NEVER PLAYED A GAME. lab.sh ended by itself at 11:00:36 UTC, within one second, with exit code 1.
+No branch cloud/lab-68df7536-1-of-4 exists.
+
+1. Everything lab.sh has printed (4 lines, there are no 30):
+
+error: The following untracked working tree files would be overwritten by checkout:
+	tools/cloud/lab.sh
+Please move or remove them before you switch branches.
+Aborting
+
+The line "Share k of 4: n of m games" was never printed, so there are no dots: 0.
+
+2. uptime; ps -eo etime,time,rss,args | grep -E 'numbers|run.ts' | head
+
+ 11:53:38 up 0 min,  0 user,  load average: 0.00, 0.00, 0.00
+      00:00 00:00:00  1952 grep -E numbers|run.ts
+
+The only line is the grep itself: no process of the lab is there.
+
+Interrupted? No. Neither a stop of the machine nor a stop by me ended the run: git refused the checkout.
+The machine has restarted since ("up 0 min"), but the run had ended long before that.
+It was not started again: the order was to repair nothing on a failure, and I was waiting for an answer.
+
+Cause: the command copies lab.sh to tools/cloud/, where this branch has no such file. The script then checks out 68df7536,
+which contains it, and git does not overwrite the untracked copy. Any machine whose branch lacks tools/cloud/lab.sh stops the same way.
+
+Should work, not tried:
+  rm tools/cloud/lab.sh && git fetch origin build && git checkout --detach 68df7536 && bash tools/cloud/lab.sh 1/4 68df7536
