@@ -127,7 +127,7 @@ class Garage:
                     for h in holes: parts = minus(parts, h)
                     for r in parts: self._flat(k, r, z, over, grade, (x0, y0, x1, y1), holes, reach)
 
-    def cuts_x(self): return sorted({round(a + (b - a) * i / self.strips, 4) for a, b in zip(self.xs, self.xs[1:]) for i in range(self.strips + 1)})
+    def cuts_x(self): return sorted({round(a + (b - a) * i / n, 4) for j, (a, b) in enumerate(zip(self.xs, self.xs[1:])) for n in [self.strips if isinstance(self.strips, int) else self.strips[j]] for i in range(n + 1)})
     def cuts_y(self): return sorted({round(a + (b - a) * i / self.halves, 4) for a, b in zip(self.ys, self.ys[1:]) for i in range(self.halves + 1)})
 
     def _flat(self, k, r, z, over, grade, whole, holes, reach):
@@ -171,9 +171,9 @@ class Garage:
         centre = tuple(o[i] + x[i] * mu + y[i] * mv - n[i] * thickness / 2 for i in range(3)); square = len(poly) == 4 and abs(abs(area2(poly)) - (u1 - u0) * (v1 - v0)) < 1e-3
         return self.kit.panel(name, kind, build, centre, yaw, tilt, (u1 - u0, v1 - v0, thickness), storey, outline=None if square else [round(v, 4) for q in poly for v in (q[0] - mu, q[1] - mv)], **props)
 
-    def ramp(self, k, x0, x1, profile, over=FLOOR, grade=False, to=None):
+    def ramp(self, k, x0, x1, profile, over=FLOOR, grade=False, strips=None):
         """A sloping deck from level k up to k+1. `profile` is [(y, z), ...]; every stretch becomes one row of panels."""
-        n = self.strips; X = [x0 + (x1 - x0) * i / n for i in range(n + 1)]; up = profile[-1][0] > profile[0][0]; self.runs.append((k, x0, x1, profile)); storey = 0 if grade else k
+        n = strips or self.strips; X = [x0 + (x1 - x0) * i / n for i in range(n + 1)]; up = profile[-1][0] > profile[0][0]; self.runs.append((k, x0, x1, profile)); storey = 0 if grade else k
         for (ya, za), (yb, zb) in zip(profile, profile[1:]):
             grid = [y for y in self.ys if min(ya, yb) - 0.01 <= y < max(ya, yb) - 0.2 or abs(y - max(ya, yb)) < 0.01 and abs(y - max(p[0] for p in profile)) < 0.01]
             for a, b in zip(X, X[1:]):

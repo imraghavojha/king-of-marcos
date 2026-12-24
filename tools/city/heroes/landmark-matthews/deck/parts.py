@@ -12,8 +12,8 @@ class House:
     """A stair house. In its frame the deck side is v = 0, the far side v = d, and u runs from 0 to w. The stair starts at `vs` and climbs toward the far side.
     `sides`: what each side is made of: 'door' (block wall with a doorway and a pane beside it), 'glass' (brick with a tall pane), 'solid', or None. `lifts`: rectangles in the frame."""
 
-    def __init__(self, G, name, F, w, d, first, last, sides, stair=1.72, vs=1.7, lifts=(), door=None, th=0.4, face="brickRed#8d4a38@0.25", roof=5.4, open_lift=None, lit=True, extra=None, foot=None):
-        self.__dict__.update(G=G, name=name, F=F, w=w, d=d, first=first, last=last, sides=sides, stair=stair, vs=vs, lifts=lifts, door=door if door is not None else w - 1.4, th=th, face=face, roof=roof, open_lift=open_lift, lit=lit, extra=extra or {}, foot=foot)
+    def __init__(self, G, name, F, w, d, first, last, sides, stair=1.72, vs=1.7, lifts=(), door=None, th=0.4, face="brickRed#8d4a38@0.25", roof=5.4, open_lift=None, lit=True, flat=False):
+        self.__dict__.update(flat=flat, G=G, name=name, F=F, w=w, d=d, first=first, last=last, sides=sides, stair=stair, vs=vs, lifts=lifts, door=door if door is not None else w - 1.4, th=th, face=face, roof=roof, open_lift=open_lift, lit=lit)
         self.walls = {}
 
     def rect(self, r):
@@ -92,6 +92,11 @@ class House:
 
     def roofs(self, top):
         G, F = self.G, self.F; t = self.th + 0.75; u0, v0, u1, v1 = -t, -0.95, self.w + t, self.d + t; W, D = u1 - u0, v1 - v0; r = min(W, D) / 2; h = r * 0.52; held = ",".join(p.name for s in self.sides for p in self.walls.get((s, self.last + 1), []))
+        if self.flat:  # a slab with a low rim, an air vent and a drain
+            t = self.th + 0.12; a, b = F(-t, -0.5), F(self.w + t, self.d + t); x0, x1, y0, y1 = min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]); p = G.kit.panel(G.id(f"{self.name}.roof"), "roof", "slab", ((x0 + x1) / 2, (y0 + y1) / 2, top + 0.12), 0, 0, (x1 - x0, y1 - y0, 0.24), self.last + 2, supports=held, need=0.4); m = p.mesh((0, 0, 0))
+            m.box((x0, y0, top), (x1, y1, top + 0.34), EDGE, "z+"); m.quad((x0 + 0.18, y0 + 0.18, top + 0.24), (x1 - 0.18, y0 + 0.18, top + 0.24), (x1 - 0.18, y1 - 0.18, top + 0.24), (x0 + 0.18, y1 - 0.18, top + 0.24), "gravelRoof#857f73@0.4", (0, 0, 1)); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            for (ax, ay), (bx, by) in zip(box(x0, y0, x1, y1), box(x0, y0, x1, y1)[1:] + box(x0, y0, x1, y1)[:1]): i = lambda x, y: (x + (0.18 if x < cx else -0.18), y + (0.18 if y < cy else -0.18)); m.face([(ax, ay, top + 0.34), (bx, by, top + 0.34), (*i(bx, by), top + 0.34), (*i(ax, ay), top + 0.34)], EDGE, (0, 0, 1)); m.face([(*i(ax, ay), top + 0.24), (*i(bx, by), top + 0.24), (*i(bx, by), top + 0.34), (*i(ax, ay), top + 0.34)], EDGE, (cx - (ax + bx) / 2, cy - (ay + by) / 2, 0))
+            m.box((cx - 0.5, cy - 0.4, top + 0.24), (cx + 0.5, cy + 0.4, top + 0.85), GALV, "z-"); m.tube((cx + 1.6, cy, top + 0.2), (cx + 1.6, cy, top + 0.9), 0.08, GALV, 8); self.peak = top + 0.34; self.faces = [[(x0, y0, top + 0.3), (x1, y0, top + 0.3), (x1, y1, top + 0.3), (x0, y1, top + 0.3)]]; return
         ridge = ((u0 + r, v0 + D / 2), (u1 - r, v0 + D / 2)) if W > D else ((u0 + W / 2, v0 + r), (u0 + W / 2, v1 - r)); c = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]; low, up = top - 0.02, top + h
         faces = [(c[0], c[1], ridge[1], ridge[0]), (c[1], c[2], ridge[1]), (c[2], c[3], ridge[0], ridge[1]), (c[3], c[0], ridge[0])] if W > D else [(c[0], c[1], ridge[0]), (c[1], c[2], ridge[1], ridge[0]), (c[2], c[3], ridge[1]), (c[3], c[0], ridge[0], ridge[1])]
         for i, q in enumerate(faces):
@@ -188,7 +193,7 @@ def pay(G, k, x, y, turn, out=False):
     return p
 
 
-def entrance(G, k, F, half, arm=(True, False), z=None, bar=True):
+def entrance(G, k, F, half, arm=(True, False), z=None, bar=True, island=True):
     """A way in. In its frame u runs along the wall, v goes into the garage, 0 is the outer face of the wall. The height bar hangs outside, an island with machine and arms stands behind the wall."""
     kit = G.kit; Z = G.Z[k] if z is None else z; q = G.piece(k, *F(0, 2.5)); turn = F.angle
     if bar:
@@ -201,6 +206,7 @@ def entrance(G, k, F, half, arm=(True, False), z=None, bar=True):
             if i % 2: u = -half + 0.15 + (2 * half - 0.3) * i / n; m.tube((u, 0, 0.09), (u + (2 * half - 0.3) / n, 0, 0.09), 0.088, RED, 8, caps=False)
         for u in (-half + 0.6, 0, half - 0.6): m.beam((u, 0, 0.17), (u, 0, 0.6), 0.015, 0.015, GALV, up=(1, 0, 0), caps=False)
         board(m, (0, -0.02, 0.2), 2.6, 0.34, (1, 0, 0), (0, -1, 0), YELLOW, [("CLEARANCE 2.2 M  7 FT 2", 0.16, 0.09)], BLACK, 0.03)
+    if not island: return
     # The island: a kerb a wheel can climb, the ticket machine, a post and an arm for each lane.
     a, b = F(-0.45, 0.5), F(0.45, 4.9); x0, x1, y0, y1 = min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1]); p = kit.slab(G.id("island"), x0, y0, x1, y1, Z + 0.15, 0.15, "slab", max(k, 1), "concrete#aaa496@0.3", None, edge=YELLOW, inside=False, supports=q.name, need=0.4)
     for v, lane in ((1.35, 0), (3.2, 1)):

@@ -1,7 +1,9 @@
 state: ready
-step: 10, Woods Street Garage, whole. I carry on with 11 tower-deck, 12 pleasant, 13 gary
+step: 11, Tower Garage, whole. I carry on with 12 pleasant, 13 gary
 
 **Step 10: `landmark-woods` can go in.** Three levels, a flat bay and a bay that slopes, so people park on the ramp. The upper ramp is open to the sky, as the aerial photograph shows. Four stair houses, two lifts, the way in from Talbot Street.
+
+**Step 11: `landmark-tower-deck` can go in.** Four decks in the slope below Tower Hall. The top is level with the lane, as in the photograph, so from there it is a plain car park and from North Guadalupe Street a building. Two shafts with one ramp per level: one takes them in turn, so there is no turning round on the way up.
 
 **Car parks, step 9: `landmark-matthews` can go in.** Six decks in the hill, five straight ramps on top of each other, three stair houses with glass, two lifts that do not run, both ways in level with their streets. A pickup drives from Matthews Street to the roof and back. It needs one thing from you before its parked cars can stand on the decks, see Needs.
 
@@ -16,6 +18,8 @@ step: 10, Woods Street Garage, whole. I carry on with 11 tower-deck, 12 pleasant
 **If you already took step 7 or 6 at commit 421f3ad or before, take them again.** That version has mistakes of mine: above 12 buried blocks round the greenhouses, each 0.6 m wide, a player could fall through the ground (1 to 2 m), some pipes hung in the lane, and four planks stood in the air over Thornton's lawn. All fixed, and `clash.py` now looks for the first kind.
 ## Take over
 `tools/city/heroes/landmark-woods/`, all of it, after or with `landmark-matthews`. The same two commands with its name. `yaw` and outline are turned a quarter, so that its ramps run along y; the place is the same.
+
+`tools/city/heroes/landmark-tower-deck/`, all of it, after or with `landmark-matthews` (its `deck/` has grown). The same two commands with its name. `hero.ts` notes 8.6 m instead of 11.9 m: the survey has no laser point there, see NOTES.md.
 
 `tools/city/heroes/landmark-matthews/`, all of it: `python3 tools/city/heroes/landmark-matthews/model.py`, then `hero.ts build landmark-matthews`. It brings cuts (the two lowest decks lie in the hill) and `clear` in `hero.json`. Its folder `deck/` is shared by all five car parks, so it must go in with or before the others.
 
@@ -35,6 +39,13 @@ Woods Street Garage (step 10):
 - `drive.ts`: 6 of 6. Talbot Street to the roof (400 m), the flat bay to the way out, one ramp flat out at 26.6 m/s, each both ways. Wheels within 1.2 cm of one plane, least free height 2.32 m.
 - `holes.ts` 199,079 points, all with their floor. `fall.ts`: one column 10 of 453 floors, two 20, the whole flat bay row by row 98. `walk.ts` 6 of 6, `reach.ts` 13 of 13 with and without `occupied`, `clash.py` none.
 - Not tested: the same as at Matthews.
+
+Tower Garage (step 11):
+- 1,734 panels, 29,081 triangles outside, 75,120 inside, 218 far. Same files with two hash seeds.
+- `drive.ts`: 8 of 8 with the pickup and 8 of 8 with the sedan. North Guadalupe Street to the top and out to the lane (306 m), from the cut lane down to the way out (264 m), the top, one ramp by itself, each both ways. Wheels within 4.6 cm of one plane, least free height 1.99 m (under the bar on the slope of the cut lane; 2.30 m inside).
+- These ramps are short: 14 %, 18.8 % at the steepest. The pickup takes them at 13 m/s. At 16 m/s downhill it takes off at the crest by 18 cm and lands on the deck; that is over my limit of 15 cm, so the route in the test runs at 13.
+- `holes.ts` 195,404 points, all with their floor. `fall.ts`: one column 4 of 1,086 floors, two 20, the west ramps row by row 177. `walk.ts` 3 of 3, `reach.ts` 16 of 16 with and without `occupied`, `clash.py` none.
+- `drive.ts` takes corners tighter than before; Matthews (8 of 8) and Woods (6 of 6) were driven again with it.
 
 Matthews Street Garage (step 9), with the game's own simulation, all scripts in `landmark-matthews/deck/`:
 - 2,248 panels, 46,683 triangles outside, 102,912 inside, 134 far. Two builds with different hash seeds give the same files. No panel floats.
@@ -94,6 +105,15 @@ Woods Street Garage:
 45. Up the open ramp: from -457.4 2.7 201.3 to -516.6 4.3 210.7, 16:30. Does one see that it climbs?
 46. Horses at the dead end: from -533.5 -0.6 206.3 to -521.4 -1.3 212.5, 20:00, `occupied` shown
 47. Stair house, doors, pay stations: from -494.4 -0.7 184.9 to -493.4 -0.9 178.6, 20:00
+
+Tower Garage:
+48. From North Guadalupe Street: from -315.5 -6.5 215.8 to -347.9 -11.5 251.8, 10:00
+49. The corner of West Woods Street, how the wall follows the slope: from -333.7 -3.5 192.5 to -353.3 -9.5 232.4, 16:30
+50. The cut lane to level 3: from -372.7 -8.9 296.6 to -374.6 -9.1 273.6, 10:00
+51. Up a ramp: from -372.7 -11.4 267.2 to -352.0 -10.7 263.6, 20:00
+52. Horses on the lowest level: from -365.8 -14.1 259.9 to -375.0 -15.1 253.4, 20:00, `occupied` shown
+53. Lookout toward Old Main: from -347.5 -5.3 236.5 to -341.4 -6.5 230.4, 17:30, `occupied` shown
+54. The way to the stairs: from -351.8 -11.4 258.5 to -345.5 -11.7 251.4, 20:00
 
 Matthews Street Garage:
 35. From the street: from -428.5 3.3 -166.4 to -464.0 8.3 -144.9, 10:00. Does it read as a real car park, and do the bands of wall turn blue anywhere?
@@ -163,6 +183,7 @@ The ground between:
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 - A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open
+- **Which garage is in mission 13?** Its places lie at (-600, -36), in `lbj-garage`, "LBJ Student Center Parking Garage", with decks at 14.05 to 24.91. That folder was not in your list, so I leave it alone. If you want it, give it to me: the same library builds it.
 - Woods: the north-east stair stands inside the outline; in the photograph its roof lies 2 m outside it.
 - Matthews: how many decks there are and which ones stop at the hill is my guess from the eave and the slope (`NOTES.md`). A photo would settle it.
 - Matthews: a fall takes everything above a lost column with it, also what stands on the decks. Players on a deck that falls get the game's one second of warning.

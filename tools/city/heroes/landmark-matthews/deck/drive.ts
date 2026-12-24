@@ -1,6 +1,6 @@
 // Drives the game's own vehicles through a car park, with a player at the wheel, real inputs and the game's own ticks.
 //   GAME_ROOT=/tmp/stage: cd /tmp/stage && node --experimental-strip-types tools/city/heroes/landmark-matthews/deck/drive.ts <slug> [--kind pickup] [--cruise 14] [--only word] [--trace]
-// `drives.json` holds routes in the model's axes: { name: { points: [[x, y, z], ...], loop?: true } }. Every route is driven as given and back again.
+// `drives.json` holds routes in the model's axes: { name: { points: [[x, y, z], ...], round?: 14 } }; `round` says how much the driver cuts corners (60 at speed, 14 with care). Every route is driven as given and back again.
 // Each tick it asks the world for the ground under all four wheels and fails on: a wheel that has no floor within 12 cm of the plane of the others, a body
 // that sinks or floats more than 15 cm, a knock against something, less than 1.95 m of free height, the wrong level, a car that stops.
 import { readFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const index = JSON.parse(readFileSync(`assets/built/${INDEX_PATH}`, 'utf8')), gr
 const here = `tools/city/heroes/${slug}`, { origin: o, yaw } = JSON.parse(readFileSync(`${here}/hero.json`, 'utf8')), c = Math.cos(yaw), s = Math.sin(yaw);
 const world = ([x, y, z]: Vec3): Vec3 => [o[0] + x * c - y * s, o[1] + z, o[2] - x * s - y * c], local = (p: Vec3): Vec3 => { const dx = p[0] - o[0], dz = p[2] - o[2]; return [dx * c - dz * s, -(dx * s + dz * c), p[1] - o[1]]; };
 const buildings = tilesNear(index, o[0], o[2], 90).flatMap((t) => loadCityTile(bytes(tilePath(t))).buildings), wheels = SPECS[kind as 'pickup'].wheels as unknown as { center: Vec3 }[], spec = handling[kind];
-const routes = JSON.parse(readFileSync(`${here}/drives.json`, 'utf8')) as Record<string, { points: Vec3[]; cruise?: number }>;
+const routes = JSON.parse(readFileSync(`${here}/drives.json`, 'utf8')) as Record<string, { points: Vec3[]; cruise?: number; round?: number }>;
 let bad = 0, runs = 0;
 for (const [name, route] of Object.entries(routes)) for (const back of [false, true]) {
   if (only && !name.includes(only)) continue;
@@ -27,7 +27,7 @@ for (const [name, route] of Object.entries(routes)) for (const back of [false, t
   const line = (back ? [...route.points].reverse() : route.points), top = route.cruise ?? cruise;
   // The line in steps of half a metre, with the corners cut round so that a driver's line comes out.
   const way: Vec3[] = []; for (let i = 0; i + 1 < line.length; i++) { const l = Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]), n = Math.max(1, Math.round(l / 0.5)); for (let k = 0; k < n; k++) way.push([0, 1, 2].map((j) => line[i][j] + (line[i + 1][j] - line[i][j]) * k / n) as Vec3); } way.push(line[line.length - 1]);
-  for (let r = 0; r < 60; r++) for (let i = 1; i + 1 < way.length; i++) for (const j of [0, 1]) way[i][j] = (way[i - 1][j] + way[i + 1][j]) / 2;
+  for (let r = 0; r < (route.round ?? 60); r++) for (let i = 1; i + 1 < way.length; i++) for (const j of [0, 1]) way[i][j] = (way[i - 1][j] + way[i + 1][j]) / 2;
   const bend = way.map((_, i) => { const a = way[Math.max(0, i - 4)], b = way[i], d = way[Math.min(way.length - 1, i + 4)], u = Math.atan2(b[1] - a[1], b[0] - a[0]), v = Math.atan2(d[1] - b[1], d[0] - b[0]), turn = Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))); return turn / 2; });
   const g = new Game({ mission: 'test', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { ground, buildings }), W = g.world;
   const from = world(way[0]), to = world(way[3]); from[1] = W.groundHeight(from[0], from[2], from[1] + 0.6, true);
@@ -37,8 +37,8 @@ for (const [name, route] of Object.entries(routes)) for (const back of [false, t
   while (at < way.length - 3 && !trouble && ticks < 9000) {
     const q = local(v.position); let best = Infinity; for (let i = at; i < Math.min(way.length, at + 24); i++) { const d = Math.hypot(way[i][0] - q[0], way[i][1] - q[1]); if (d < best) { best = d; at = i; } }
     far = Math.max(far, best);
-    const reach = Math.max(5, Math.round((3.2 + Math.abs(v.speed) * 0.42) * 2)), aim = world(way[Math.min(way.length - 1, at + reach)]), heading = Math.atan2(v.position[0] - aim[0], v.position[2] - aim[2]), error = Math.atan2(Math.sin(v.yaw - heading), Math.cos(v.yaw - heading));
-    let limit = top; for (let i = 0; i < 44; i++) { const b = bend[Math.min(way.length - 1, at + i)]; if (b > 0.004) limit = Math.min(limit, Math.sqrt((Math.min(8.5, 1.05 / (b * 1)) ) ** 2 + 2 * 9 * i * 0.5)); }
+    const reach = Math.max(5, Math.round((2.4 + Math.abs(v.speed) * 0.36) * 2)), aim = world(way[Math.min(way.length - 1, at + reach)]), heading = Math.atan2(v.position[0] - aim[0], v.position[2] - aim[2]), error = Math.atan2(Math.sin(v.yaw - heading), Math.cos(v.yaw - heading));
+    let limit = top; for (let i = 0; i < 44; i++) { const b = bend[Math.min(way.length - 1, at + i)]; if (b > 0.004) limit = Math.min(limit, Math.sqrt((Math.min(8.5, 0.95 / b) ) ** 2 + 2 * 9 * i * 0.5)); }
     const drive = v.speed > limit + 0.6 ? 0 : v.speed < limit ? 1 : 0, brake = v.speed > limit + 1.2; if (brake) brakes++;
     g.input(0, { seq: seq++, buttons: brake ? 16 : 0, moveX: Math.max(-1, Math.min(1, error * 2.6)), moveY: drive, yaw: 0, pitch: 0, weaponSlot: 0 } as never);
     const health = v.health, before = v.speed; g.tick(); ticks++; p.health = 100; fastest = Math.max(fastest, v.speed);
