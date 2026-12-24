@@ -61,6 +61,8 @@ const spot = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return 
 /** Who has the sign in his hands: a place in the list of players, or -1. */
 export const bearer = (c: C) => c.counters['other/by'] ?? -1;
 export const how = (c: C) => c.counters['other/how'] ?? 0;
+/** They fight, and will not stand in any line again. */
+const angry = (c: C) => c.counters['other/angry'] !== undefined;
 /** The foot of the sign. */
 export const sign = (c: C): Vec3 => { const [x, y, z] = c.prop('stopsign')!.position; return [x, y - HANDS, z]; };
 function put(c: C, [x, y, z]: Vec3) { c.prop('stopsign')!.position = [x, y + HANDS, z]; }
@@ -170,13 +172,14 @@ export function other(c: C) {
   if (s.lures.length) s.lures = s.lures.filter((l) => s.army.groups[s.army.group[l.slot]] !== OTHERS || !s.army.view.pose[l.slot]);
   // Hurt, or startled: they remember what they are. Whoever has gone home unseen counts as dead, so afterwards only the living do.
   const hit = held(c) ? hurt(c, OTHERS) : list.some((i) => s.army.hp[i] < s.army.max[i]);
-  if (list.length && how(c) !== FIGHT && (hit || startled(c, list))) {
+  if (list.length && !angry(c) && (hit || startled(c, list))) {
+    mark(c, 'other/angry');
     if (bearer(c) >= 0) setDown(c);
     rise(c, OTHERS);
     for (const { id } of turnProps) offer(c, id, false);
-    if (held(c)) { wake(c); again(c, 'other/fight'); tell(c, 'fight', lines.fight); } else counters['other/how'] = FIGHT;
+    if (held(c)) { wake(c); again(c, 'other/fight'); tell(c, 'fight', lines.fight); }
   }
-  if (!held(c)) { if (how(c) === LED) file(c, sign(c), FRONT, 2.4); else if (how(c) !== FIGHT) home(c); return; }
+  if (!held(c)) { if (angry(c)) return; if (how(c) === LED) file(c, sign(c), FRONT, 2.4); else home(c); return; }
 
   const fight = since(c, 'other/fight');
   if (c.id !== 'queue') { end(c, BORED, lines.bored); return; }
