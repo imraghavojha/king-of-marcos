@@ -128,6 +128,13 @@ function begin(v: DrivingState): number[] {
   return onRoad(c);
 }
 
+/**
+ * A key is 0 or 1 and stays that. A stick is fine near the middle and quick at its edge. It moves in a circle, so in its corner it gives
+ * 0.7 of both: that is full gas already. And a thumb that slips down a little in a bend does not brake.
+ */
+const wheel = (x: number) => { const v = clamp(x, -1, 1); return v * (0.55 + 0.45 * Math.abs(v)); };
+const pedal = (y: number) => (y > 0 ? clamp((y - 0.12) / 0.56, 0, 1) : -clamp((-y - 0.2) / 0.6, 0, 1)) || 0;
+
 /** One step of 1/30 s. Changes `v`. `f` is null when nobody drives. */
 export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove) {
   const s = CARS[v.kind]!, p = v.position, alive = v.health > 0;
@@ -142,7 +149,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const { mass: m, h, ahead, right, Iz, Iy, Ix } = all;
 
   // ---- Hands and feet
-  const x = f && alive ? clamp(f.moveX, -1, 1) : 0, y = f && alive ? clamp(f.moveY, -1, 1) : 0, hand = !!(f && f.buttons & B.crouch), fast = Math.abs(u);
+  const x = f && alive ? wheel(f.moveX) : 0, y = f && alive ? pedal(f.moveY) : 0, hand = !!(f && f.buttons & B.crouch), fast = Math.abs(u);
   // Back to the middle and across it quickly, outwards with some patience, and with more of it the faster the car goes.
   const out = x * c.steer >= 0 && Math.abs(x) > Math.abs(c.steer), pace = (out ? 5.2 / (1 + fast * 0.035) : 8.5) * STEP;
   c.steer += clamp(x - c.steer, -pace, pace);

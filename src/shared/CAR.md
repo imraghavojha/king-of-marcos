@@ -124,6 +124,12 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | seconds off the road, mean (before, with the old cars) | 3.1 (2.2) | 3.4 (4.2) | 3 (1.6) | 0.7 (0.3) |
 | somebody good: seconds, metres from the middle at worst | 49, 2.0 | 49, 2.0 | 50, 1.9 | 56, 2.7 |
 
+## Keys, stick, camera
+
+- **Keys.** The wheel goes out in 0.2 s at walking pace and in 0.4 s at 100 km/h, and back faster. Counter-steer comes by itself when the key is let go in a slide; holding the key into the slide keeps it going.
+- **Stick.** Fine near the middle, quick at the edge. The corner of the stick (0.7, 0.7) is full gas, and a thumb slipping down by less than a fifth does not brake. Triggers would be better still: `src/client/core/input.ts` could set `moveY` to right trigger minus left trigger when `ctx` says he drives. Then `aim` and `fire` need other buttons in a car.
+- **Camera** (`src/client/core/camera.ts` is not ours). Today it follows the mouse only: in a bend the driver looks out sideways, and with keys alone or a stick nobody can see the road. `src/client/vehicles/view.ts` works out what is needed and is tested without a picture. Whoever owns the camera calls it once a frame while somebody drives, and adds: `yaw += turn`, distance `+ back`, height `- lower`, field of view `+ wider` in place of `Math.min(8, speed * 0.3)`, `camera.rotation.z + roll`, and `tremble` times the shake setting. With reduced motion only `turn`.
+
 ## The driving course
 
 `content/missions/yard/drive.ts`: thirteen stations as data, one after the other on a real road of the map, in one go of two minutes. `?mission=yard-drive&car=2`: the course drives, the player sits beside it. Each station says what one should see. `tests/sim/driving/course.ts [station] [every]` plays it without pictures and prints what each car did.

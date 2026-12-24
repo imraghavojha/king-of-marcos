@@ -1,0 +1,17 @@
+diff --git a/src/client/core/mirror.ts b/src/client/core/mirror.ts
+index e05576e..ae495b0 100644
+--- a/src/client/core/mirror.ts
++++ b/src/client/core/mirror.ts
+@@ -73,7 +73,12 @@ export class Mirror {
+     this.confirmed = newest;
+     this.ground(newest.world, newest.vehicles, newest.players);
+     this.predictor.answer(self, inOtherHands(self));
++    // The steps since that answer are driven again. What broke in them has to stand for them, or breaking it costs nothing this time.
++    const { world } = this.level, waiting = [...this.expected];
++    for (const [panel, e] of waiting) world.hp[panel] = e.hp;
+     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
++    // Not met again: the server has driven through it already, or somewhere else. Believed as long as before, and not longer.
++    for (const [panel, e] of waiting) { world.hp[panel] = 0; this.expected.set(panel, e); }
+     return true;
+   }
+   step(frame: InputFrame) {

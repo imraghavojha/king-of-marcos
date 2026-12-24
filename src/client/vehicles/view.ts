@@ -1,0 +1,45 @@
+import type { VehicleState } from '../../shared/types.ts';
+import { readChassis, type Chassis } from '../../shared/car-grid.ts';
+
+/**
+ * What the camera of whoever drives needs from the car. The camera belongs to core/camera.ts; this only says how it should move, so
+ * that speed, weight and a slide can be seen. No three.js here: it is tested without a picture.
+ */
+export interface DriveView {
+  /** Radians to add to the camera's yaw in this frame. */
+  turn: number;
+  /** Metres farther back and lower than at rest, degrees wider, radians of roll. */
+  back: number; lower: number; wider: number; roll: number;
+  /** 0 to 1: how much the picture may tremble. Bad ground and speed, never a smooth road at 50. */
+  tremble: number;
+}
+const ease = (from: number, to: number, rate: number, dt: number): number => from + (to - from) * (1 - Math.exp(-rate * dt));
+const wrap = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+const c = {} as Chassis;
+
+export class DriveEye {
+  private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0;
+  readonly out: DriveView = { turn: 0, back: 0, lower: 0, wider: 0, roll: 0, tremble: 0 };
+  /** `yaw`: where the camera looks now. `looked`: the mouse or the right stick moved it in this frame. `aims`: he shoots out of the car. */
+  update(dt: number, v: VehicleState, yaw: number, looked: boolean, aims: boolean): DriveView {
+    const { out } = this;
+    if (!v.chassis || dt <= 0) { out.turn = out.back = out.lower = out.wider = out.roll = out.tremble = 0; return out; }
+    readChassis(v.chassis, c);
+    const u = v.driveSpeed ?? 0, w = v.slip ?? 0, fast = Math.hypot(u, w);
+    // A hand on the mouse is always right. Six tenths of a second after it lets go the camera swings back behind the car.
+    this.rest = looked || aims ? 0 : this.rest + dt;
+    // Behind where the car goes, not where it points: in a slide one sees its flank, and the road one is heading for.
+    const slide = fast > 4 && u > 0 ? Math.atan2(w, u) * 0.65 : 0, want = c.yaw - slide + c.yawRate * 0.16 + (u < -2.5 ? Math.PI : 0), off = wrap(want - yaw);
+    const rate = this.rest > 0.6 && fast > 2 ? Math.min(1, (this.rest - 0.6) / 0.5) * Math.min(1, fast / 9) * 4.2 : 0;
+    out.turn = off * (1 - Math.exp(-rate * dt));
+    // It hangs back when the car pulls and closes up when it brakes. That is what acceleration looks like.
+    const g = (u - this.speed) / dt / 9.81; this.speed = u;
+    this.pull = ease(this.pull, Math.max(-1, Math.min(1, g * 1.6)), 3.5, dt);
+    out.back = Math.max(0, fast - 8) * 0.035 + this.pull * 0.45; out.lower = Math.min(0.35, fast * 0.011);
+    out.wider = Math.min(14, Math.max(0, fast - 6) * 0.5);
+    this.lean = ease(this.lean, -c.roll * 0.22, 6, dt); out.roll = Math.max(-0.05, Math.min(0.05, this.lean));
+    const now = c.springFL + c.springFR + c.springRL + c.springRR; this.bump = Math.max(ease(this.bump, 0, 5, dt), Math.min(1, Math.abs(now - this.springs) * 4)); this.springs = now;
+    out.tremble = Math.min(1, this.bump * Math.min(1, fast / 12) + Math.max(0, fast - 24) * 0.02);
+    return out;
+  }
+}
