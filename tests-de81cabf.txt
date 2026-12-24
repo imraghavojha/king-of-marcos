@@ -22,4 +22,164 @@ Tests on de81cabf (cloud/new-walk), the candidate for the trial build.
   fell into the well and died                     0           0          12
   mean time to the player, seed 5, 6, 7, 8, s    6.9 7.0 6.7 6.8 on de81cabf and the same on 0aec911a
 
-3. THE WHOLE SHARE OF THE TESTS: running, follows in this file.
+3. THE WHOLE SHARE OF THE TESTS: tests/sim, tests/core, tests/lab, tests/sim.test.ts. Only what is different from 2f6ebf13
+
+  111 files, 938 tests: 936 passed, 2 failed, 0 skipped. On 2f6ebf13 935 tests and 8 failures: 6 are gone, NONE IS NEW, 2 still fail.
+  Four processors, each file by itself, four at once, 146 s in all. The two that fail and the six that are gone were run twice more: the same each time.
+
+GONE (6)
+
+  boss-yards:35    by 1e1f467e, see 1.
+  boss-gait:47     by 1e1f467e too: the captain cuts in the gym as on 0aec911a again. The test counts 10 attacks. Over 30 fights he hits 12 times
+                   of 81, 0.15 (old walk 6 of 76, 0.08), exactly as on 0aec911a.
+  stairs:12        by de81cabf, see 2.
+  under:190        by de81cabf, but for the wrong reason: the soldiers still have no water in this test. All four still fall 10 m to the bed and
+                   die, they only drift near the swimmer again as they fall (0.5 m). The test still needs water for the soldiers.
+  mission-tools:98    by 44cd6ad8: 30 ticks for the metre instead of 20, asked for is still 1 m.
+  plays:163        by 44cd6ad8: three evenings instead of one. (The commit says eight, the test plays seeds 6, 7 and 8.)
+
+STILL FAILS (2), word for word as on 2f6ebf13
+
+  quiet:33         GAME. A bottle gives a sneaking player too little time: at six places with three players he gets past without a fight 6 times of
+                   18, 4 of them by the bottle alone, the same as on 558fd3ea (old walk 18 of 18). src/sim/lure.ts, LOOK = 150.
+  stride:41        TEST. The heaviest soldier stops within 0.58 m, the test wants more than 0.6, a limit from before soldiers braked harder on purpose.
+
+ALSO LOOKED AT, because the repairs changed
+
+  hanging men      0 of 96 on tipping floors hang in the air, also with falling counted only from 4 m/s. On 558fd3ea 20.
+  the net          can be thrown during a boss's warning in 0 of 30 games.
+
+TO KNOW, NOT NEW: no test fails for it. On foot the captain's sabre hits a player who reacts after 0.6 s in 118 of 440 attacks with the new walk, 0.27, and in
+37 of 950 with the old one, 0.04 (30 fights). The test allows 0.3 more, so it is just inside. The same numbers on 0aec911a.
+
+TESTS THAT ARE NEW: 3, all pass (lab/players 2, course 1). No test is gone.
+
+THE LISTS BY NAME
+
+GONE
+  boss-gait:47          bots that react after 0.6 s are hit about as often as they were
+  boss-yards:35         the rider follows into the gym, right through it and out at the other end
+  mission-tools:98      wounded are carried, dropped, and followers find a hideout
+  plays:163             burden: with somebody on his shoulders they come close and dare, and a friend with a gun keeps them off
+  stairs:12             on a winding staircase a soldier gets to a player on another floor, up and down
+  under:190             soldiers come for a swimmer, and not for one who is under
+
+NEW: none
+
+STILL FAILS
+  quiet:33              no way round: something flies to his other side, and then he goes
+  stride:41             the heavier, the later he is at his speed, the longer he runs out, the wider he turns
+
+FILES
+file                                       tests  passed  failed  skipped  seconds
+tests/core/crowd-camera.test.ts                1       1       0        0      0.5
+tests/core/first-visit.test.ts                 2       2       0        0      0.5
+tests/core/names.test.ts                       2       2       0        0      0.2
+tests/core/play.test.ts                        7       7       0        0      0.7
+tests/core/save.test.ts                        2       2       0        0      0.2
+tests/lab/anatomy.test.ts                      6       6       0        0      0.2
+tests/lab/balance.test.ts                      4       4       0        0     37.6
+tests/lab/curve.test.ts                        5       5       0        0      0.5
+tests/lab/gather.test.ts                       3       3       0        0      0.3
+tests/lab/judge.test.ts                        5       5       0        0      1.3
+tests/lab/moments.test.ts                     28      28       0        0     29.4
+tests/lab/numbers.test.ts                      9       9       0        0      1.5
+tests/lab/picture.test.ts                      6       6       0        0      5.6
+tests/lab/players.test.ts                      2       2       0        0      6.4
+tests/lab/quiet.test.ts                        4       3       1        0      1.0
+tests/lab/reports.test.ts                      1       1       0        0      0.3
+tests/lab/rules.test.ts                       11      11       0        0      2.7
+tests/lab/session.test.ts                      4       4       0        0      3.0
+tests/lab/shape.test.ts                       16      16       0        0      1.5
+tests/lab/share.test.ts                        5       5       0        0      0.3
+tests/lab/stage.test.ts                        3       3       0        0      2.4
+tests/lab/stranger.test.ts                     4       4       0        0     13.8
+tests/sim/acts.test.ts                        22      22       0        0      2.1
+tests/sim/answers-bots.test.ts                 2       2       0        0     39.4
+tests/sim/answers-fair.test.ts                 5       5       0        0     20.5
+tests/sim/answers-shapes.test.ts               7       7       0        0     38.0
+tests/sim/answers.test.ts                      8       8       0        0      8.5
+tests/sim/armour.test.ts                       3       3       0        0      0.7
+tests/sim/balk.test.ts                         2       2       0        0      0.9
+tests/sim/bands.test.ts                        7       7       0        0      1.5
+tests/sim/big.test.ts                         10      10       0        0      2.4
+tests/sim/blocks.test.ts                       6       6       0        0      1.1
+tests/sim/body.test.ts                        11      11       0        0      1.0
+tests/sim/boss-archivist.test.ts              15      15       0        0      1.7
+tests/sim/boss-basis.test.ts                  23      23       0        0      3.0
+tests/sim/boss-champion.test.ts                4       4       0        0      1.0
+tests/sim/boss-gait.test.ts                    6       6       0        0     21.2
+tests/sim/boss-herald.test.ts                 12      12       0        0      2.1
+tests/sim/boss-places.test.ts                  9       9       0        0     21.4
+tests/sim/boss-rider.test.ts                  10      10       0        0      2.0
+tests/sim/boss-rules.test.ts                  18      18       0        0      4.3
+tests/sim/boss-yards.test.ts                   7       7       0        0     24.6
+tests/sim/burden.test.ts                       6       6       0        0      0.6
+tests/sim/cars.test.ts                        12      12       0        0      1.0
+tests/sim/charges.test.ts                      7       7       0        0      0.6
+tests/sim/chase-pace.test.ts                   6       6       0        0      2.4
+tests/sim/chase.test.ts                        4       4       0        0      1.8
+tests/sim/control.test.ts                      1       1       0        0      3.2
+tests/sim/courage.test.ts                      8       8       0        0      3.6
+tests/sim/course.test.ts                      30      30       0        0      7.0
+tests/sim/crew.test.ts                         8       8       0        0     13.4
+tests/sim/director.test.ts                    12      12       0        0     30.2
+tests/sim/drag.test.ts                        11      11       0        0      1.3
+tests/sim/falls.test.ts                        1       1       0        0      1.4
+tests/sim/fifth.test.ts                       16      16       0        0      0.7
+tests/sim/footing.test.ts                      6       6       0        0      1.1
+tests/sim/fourth.test.ts                      14      14       0        0      1.1
+tests/sim/gait.test.ts                         5       5       0        0      2.5
+tests/sim/gesture.test.ts                     20      20       0        0      1.8
+tests/sim/groups-all.test.ts                  42      42       0        0     10.9
+tests/sim/groups-archers.test.ts               7       7       0        0      2.8
+tests/sim/groups-director.test.ts             11      11       0        0     18.6
+tests/sim/groups-drum.test.ts                  6       6       0        0      1.9
+tests/sim/groups-engineers.test.ts             6       6       0        0      2.5
+tests/sim/groups-falcon.test.ts                5       5       0        0      1.5
+tests/sim/groups-hears.test.ts                 2       2       0        0      0.9
+tests/sim/groups-helpers.test.ts               4       4       0        0      1.2
+tests/sim/groups-hooks.test.ts                 7       7       0        0      1.4
+tests/sim/groups-ready.test.ts                 6       6       0        0      3.7
+tests/sim/groups-residents.test.ts             8       8       0        0     14.0
+tests/sim/groups-ride.test.ts                  1       1       0        0      1.1
+tests/sim/groups-riders.test.ts                5       5       0        0      1.7
+tests/sim/groups-shields.test.ts               8       8       0        0      1.7
+tests/sim/groups-smoke.test.ts                 5       5       0        0      1.4
+tests/sim/groups-unseen.test.ts                3       3       0        0      1.5
+tests/sim/guide.test.ts                        2       2       0        0      3.3
+tests/sim/habits.test.ts                      16      16       0        0      5.5
+tests/sim/herd.test.ts                         8       8       0        0      3.0
+tests/sim/hero-sets.test.ts                    5       5       0        0      0.8
+tests/sim/hook.test.ts                         8       8       0        0      1.2
+tests/sim/horse.test.ts                        3       3       0        0      1.2
+tests/sim/interactions.test.ts                 8       8       0        0      0.8
+tests/sim/kick.test.ts                        12      12       0        0      0.9
+tests/sim/lanes.test.ts                        5       5       0        0      1.0
+tests/sim/lookout.test.ts                      1       1       0        0      0.7
+tests/sim/lost.test.ts                         5       5       0        0      2.2
+tests/sim/manner.test.ts                       7       7       0        0     10.2
+tests/sim/mercy.test.ts                        7       7       0        0      2.8
+tests/sim/mission-tools.test.ts               15      15       0        0      1.1
+tests/sim/nerve.test.ts                        7       7       0        0      5.5
+tests/sim/occupied.test.ts                     2       2       0        0      0.3
+tests/sim/parking.test.ts                     13      13       0        0      1.1
+tests/sim/pastime.test.ts                     10      10       0        0      3.7
+tests/sim/phone.test.ts                        6       6       0        0      1.2
+tests/sim/plays.test.ts                       11      11       0        0      5.6
+tests/sim/pressure.test.ts                    13      13       0        0      7.0
+tests/sim/reload-half.test.ts                  1       1       0        0      0.6
+tests/sim/shock.test.ts                        4       4       0        0      1.3
+tests/sim/simulation.test.ts                  27      27       0        0      1.4
+tests/sim/slabs.test.ts                        4       4       0        0      1.1
+tests/sim/slide.test.ts                        2       2       0        0      0.7
+tests/sim/specialists.test.ts                 22      22       0        0      1.9
+tests/sim/squad.test.ts                        4       4       0        0      3.6
+tests/sim/stairs.test.ts                       1       1       0        0      4.0
+tests/sim/stride.test.ts                      10       9       1        0      1.4
+tests/sim/toss.test.ts                        10      10       0        0      1.1
+tests/sim/town.test.ts                        40      40       0        0     14.7
+tests/sim/truck.test.ts                        6       6       0        0      0.8
+tests/sim/under.test.ts                       26      26       0        0      2.7
+tests/sim/water-and-traps.test.ts              5       5       0        0      1.3
+tests/sim.test.ts                              2       2       0        0      0.6
