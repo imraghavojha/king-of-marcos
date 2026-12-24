@@ -97,8 +97,9 @@ export const sweeps = (age: number) => (age + 4 * BROOM.each) % BROOM.round;
 export const swept = (t: number) => (t > BROOM.round - 9 ? 0 : Math.min(BROOM.stations, Math.floor(t / BROOM.each)));
 function broom(c: C) {
   const id = 'broom', g = 'life/broom', n = c.counters;
-  if (after(c, 'ride')) { if (n['life/broom/in'] !== undefined) dismiss(c, g); return; }
-  if (from(c, 'stampede') && n['life/broom/in'] === undefined) return;
+  // The lobby is the way of the ride, 2 m to each side. By then the hall is empty.
+  if (after(c, 'stampede')) { if (n['life/broom/in'] !== undefined) dismiss(c, g); return; }
+  if (c.id === 'stampede' && n['life/broom/in'] === undefined) return;
   // In the opening the picture has him (15.ts). From then on he is a man like the others, on the same spot.
   if (c.id === 'stable' && c.elapsed < 16) return;
   enlist(c, id, [['levy', spotOn(4), LINE[1]]]);
@@ -159,8 +160,8 @@ export const TREAD = { at: [-1137.42, 21.33, 18.75] as Vec3, yaw: -0.777, scribe
 const DECK: Vec3[] = [[-1134.4, 21.1, 25.2], [-1131.3, 21.1, 29.1], [-1132.9, 20.2, 31], [-1137.6, 20.2, 47.6], [-1141.1, 21.1, 59.3], [-1146.6, 21.1, 64.6], [-1152.6, 25, 70.6]];
 function treadmill(c: C) {
   const id = 'tread', g = 'life/tread', n = c.counters;
-  if (after(c, 'ride')) { if (n['life/tread/in'] !== undefined) dismiss(c, g); return; }
-  if (from(c, 'stampede') && n['life/tread/in'] === undefined) return;
+  if (after(c, 'stampede')) { if (n['life/tread/in'] !== undefined) dismiss(c, g); return; }
+  if (c.id === 'stampede' && n['life/tread/in'] === undefined) return;
   enlist(c, id, [['penitent', TREAD.scribe], ['levy', TREAD.scribe, TREAD.at]]);
   const h = host(c), a = h.s.army, v = a.view, [pilgrim, scribe] = members(c, g), up = (i?: number) => i !== undefined && a.hp[i] > 0 && v.pose[i] > 0, ahead = beside(TREAD.at, TREAD.yaw, 0, -30);
   if (!over(c, id) && since(c, 'life/tread/rome') < 13 && (hurt(c, g) || bang(c, TREAD.at, 17) || n['herd/go'] !== undefined || scared(c, id))) { end(c, id); if (up(pilgrim)) foot(c, pilgrim, TREAD.scribe); }

@@ -76,6 +76,17 @@ test('none of it stands where the horses run', () => {
   for (let t = 0; t < 40; t += 0.2) for (const w of WAYS) for (let k = 0; k < COUNT; k++) { const h = horse(k, w, t); if (h) for (const s of [GOAL.at, TREAD.at, MARE.round]) assert.ok(Math.hypot(h.at[0] - s[0], h.at[2] - s[2]) > (s === MARE.round ? 6 : 3), `${w} ${s}`); }
 });
 
+test('whoever is on his way home is out of the lobby when the four with saddles come', () => {
+  const g = start();
+  hold(g, 18, AWAY);
+  for (const id of ['life/broom', 'life/tread']) g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
+  hold(g, 24, HALL);
+  assert.ok(men(g, 'life/broom').length === 1);
+  g.runtime.act({ goto: 'ride' });
+  hold(g, 0.2, HALL);
+  assert.equal(men(g, 'life/broom').length + men(g, 'life/tread').length, 0);
+});
+
 // ---- 1. The free-throw line
 const HALL = hall(-7.6, 7);
 test('the broom: passed by and watched, he goes on', () => {
