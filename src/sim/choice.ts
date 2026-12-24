@@ -124,6 +124,8 @@ export interface Choice {
   smokers: [first: number, count: number, id: number, player: number][];
   /** By player id: the last tick somebody took control away from him. */
   held: Record<number, number>;
+  /** And with what, while it lasts. */
+  grip: Record<number, string>;
   /** By band: when it was last here. */
   bands: Record<string, number>;
   /** Encounters since the last pause. */
@@ -132,7 +134,7 @@ export interface Choice {
 }
 export function choice(g: Game): Choice {
   const s = g.s as State & { choice?: Choice };
-  return (s.choice ??= { past: [], due: [], jobs: [], posts: [], smokers: [], held: {}, bands: {}, row: 0, peace: 0 });
+  return (s.choice ??= { past: [], due: [], jobs: [], posts: [], smokers: [], held: {}, grip: {}, bands: {}, row: 0, peace: 0 });
 }
 
 // ---- the players' side of it
@@ -147,8 +149,23 @@ function spacing(g: Game) {
     v = a.view;
   for (let k = 0; k < s.players.length; k++) {
     const p = s.players[k],
-      guard = guardOf(g, p);
-    if (p.netTicks || p.blindTicks || p.hooked !== undefined || guard.held) c.held[p.id] = s.time;
+      guard = guardOf(g, p),
+      now = p.hooked !== undefined ? 'hook' : p.netTicks ? 'net' : guard.held ? 'arm' : p.blindTicks ? 'blind' : '',
+      grip = c.grip[p.id] ?? '',
+      still = grip === 'net' ? p.netTicks : grip === 'arm' ? guard.held : grip === 'blind' ? p.blindTicks : grip === 'hook' && now === 'hook';
+    if (now || grip) {
+      // What was in the air or in his hand when somebody else got there first slips off.
+      const keep = still ? grip : now && s.time - (c.held[p.id] ?? -CONTROL) >= CONTROL ? now : now === 'hook' ? now : '';
+      if (keep !== 'net') p.netTicks = 0;
+      if (keep !== 'blind') p.blindTicks = 0;
+      if (keep !== 'arm') guard.held = 0;
+      if (keep) c.grip[p.id] = keep;
+      else delete c.grip[p.id];
+      if (keep) c.held[p.id] = s.time;
+      else if (now) counter(s, 'choice/slipped');
+    }
+    // Thrown on his back or carried off by water counts too, but nobody can undo that.
+    if (p.floored || p.swept) c.held[p.id] = s.time;
     const until = (c.held[p.id] ?? -CONTROL) + CONTROL;
     if (until <= s.time) continue;
     s.kit[k].netSafe = Math.max(s.kit[k].netSafe, until);
@@ -383,17 +400,21 @@ function ideas(g: Game, from: Pool, p: PlayerState): Idea[] {
         v += h.share * ((t[w.formation] ?? 0) + (t[w.tactic] ?? 0) + (t[w.goal] ?? 0) + (t[w.side] ?? 0));
       }
       // Whoever knows the ground does not come up the middle of the street.
-      if (w.side !== 'ahead') v += m.ground * (w.side === 'behind' ? 0.35 : 0.3);
+      if (w.tactic === 'wait') v += m.ground * 0.35;
+      else if (w.side !== 'ahead') v += m.ground * (w.side === 'behind' ? 0.35 : 0.3);
       if (w.goal !== 'crush') v += 0.7;
       if (w.tactic === 'pincer') v += 0.25;
       return v;
     };
   if (slip) counter(s, 'choice/slip');
+  // A whim for each word, not for each sentence. Otherwise whatever can be done in many ways would always win.
+  const whims: Record<string, number> = {},
+    whim = (word: string, size: number) => (whims[word] ??= chance(g) * size);
   const push = (words: Words, target: Target, extra: number, band?: Idea['band']) => {
     for (const old of c.past) if (alike(words, old) || (words.goal !== 'crush' && words.goal === old.goal)) return;
     // Three times the same idea with other men is still the same idea.
     if (m.tactics.length > 1 && c.past.length === PAST && c.past.every((o) => o.tactic === words.tactic)) return;
-    all.push({ words, target, band, score: weigh(words) * merit + extra + chance(g) });
+    all.push({ words, target, band, score: weigh(words) * merit + extra + whim(words.formation, 1.2) + whim(words.tactic, 1) + whim(words.goal, 0.4) + whim(words.side, 0.6) });
   };
   for (const f of FORMATIONS) {
     if (!f.core.some((u) => from.units.has(u)) || (f.sky && roofed) || (f.takes && held)) continue;
@@ -502,7 +523,7 @@ export function compose(g: Game): boolean {
     } else if (tactic === 'pincer') {
       const other: Side = side === 'ahead' ? 'behind' : side === 'behind' ? 'ahead' : side === 'left' ? 'right' : 'left',
         second = wayIn(g, target.player, other, 26, far),
-        half = Math.ceil(units.length / 2);
+        half = Math.ceil(units.length / 2) + (wears === 'decoy' ? 1 : 0);
       if (second && second.side !== side && units.length > 3) {
         // Both halves arrive together: whoever has the shorter way waits.
         const late = Math.max(-240, Math.min(240, Math.round(((door.cost - second.cost) / 3.3) * 30)));
@@ -514,7 +535,7 @@ export function compose(g: Game): boolean {
         parts.push(part({ words: now }));
       }
     } else if (tactic === 'waves') {
-      const half = Math.max(2, Math.ceil(units.length / 2));
+      const half = Math.max(wears === 'decoy' ? 3 : 2, Math.ceil(units.length / 2));
       parts.push(part({ units: units.slice(0, half) }));
       if (units.length > half) parts.push(part({ units: units.slice(half), at: s.time + 210, until: s.time + 450, answer: undefined }));
     } else parts.push(part({ post: tactic === 'wait', smoke: tactic === 'screen' }));
@@ -692,13 +713,15 @@ function work(g: Game) {
     });
     if (job.stage === 'away') {
       // Out of sight they are gone, and so is what they took.
-      if (s.time % 15 === 0 && men.every((i) => hidden(g, v.x[i], v.y[i], v.z[i]) && s.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > 30))) {
+      if ((there || s.time % 15 === 0) && men.every((i) => hidden(g, v.x[i], v.y[i], v.z[i]) && (there || s.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > 22)))) {
         for (const i of men) g.runtime.retire(v.id[i]);
         say(g, job, 'gone');
         c.jobs.splice(n, 1);
       } else if (there) {
         s.pickups.push({ ...job.loot!, position: [v.x[men[0]], v.y[men[0]], v.z[men[0]]] });
         delete job.loot;
+        // Still in sight at the end of their way: they put it down and fight.
+        say(g, job, 'stopped');
         wake(g, q);
         c.jobs.splice(n, 1);
       }

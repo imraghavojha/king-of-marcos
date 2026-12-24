@@ -166,7 +166,11 @@ export function dress(g: Game, id: AnswerId, units: UnitId[]): UnitId[] {
   if (id === 'watch') return (day ? ['crossbowman', 'climber', 'crossbowman', 'levy'] : ['crossbowman', 'levy', 'crossbowman', 'levy']).slice(0, Math.max(3, n - 1)) as UnitId[];
   if (id === 'hounds') return Array.from({ length: Math.max(3, n) }, (_, i) => (i % 5 < 2 ? 'dog' : i % 2 ? 'levy' : 'spearman'));
   if (id === 'stakes') return Array.from({ length: Math.max(3, n) }, () => 'spearman');
-  if (id === 'decoy') return ['sergeant', ...units.filter((u) => u !== 'sergeant' && u !== 'bearer').concat('levy', 'levy', 'spearman').slice(0, Math.max(3, n) - 2), 'levy'];
+  if (id === 'decoy') {
+    // The coat, somebody beside him, and the plain man: so that they are together even in the first half of a pincer.
+    const [next, ...rest] = units.filter((u) => u !== 'sergeant' && u !== 'bearer').concat('levy', 'levy', 'spearman');
+    return ['sergeant', next, 'levy', ...rest.slice(0, Math.max(3, n) - 3)];
+  }
   return units;
 }
 /** The men who came with it, as soon as they are on the ground. */
@@ -229,8 +233,6 @@ function scatter(g: Game) {
     b = a.view,
     c = g.crowd,
     w = g.world;
-  let far = 0,
-    seen = 0;
   for (let n = 0; n < c.count; n++) {
     const i = c.index[n],
       d = c.distance[i];
@@ -254,11 +256,7 @@ function scatter(g: Game) {
         }
       }
     const l = Math.hypot(x, z);
-    seen++;
-    if (l < 0.15) {
-      far++;
-      continue;
-    }
+    if (l < 0.15) continue;
     const step = Math.min(0.36, l * 0.5) / l,
       X = b.x[i] + x * step,
       Z = b.z[i] + z * step;
@@ -270,7 +268,21 @@ function scatter(g: Game) {
     b.x[i] = X;
     b.z[i] = Z;
   }
-  return seen > 1 && far >= seen / 2;
+}
+/** Do three of those he can see stand well apart from each other? Then one can talk about it. */
+function apart(g: Game) {
+  const c = g.crowd,
+    v = g.s.army.view,
+    seen: number[] = [];
+  for (let n = 0; n < c.count && seen.length < 4; n++) {
+    const i = c.index[n],
+      d = c.distance[i];
+    if (d > 40) break;
+    if (d < 9 || !g.s.army.hp[i] || v.pose[i] || !visible(g, i, 40)) continue;
+    if (seen.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < APART * 0.8)) return -1;
+    seen.push(i);
+  }
+  return seen.length > 2 ? seen[0] : -1;
 }
 
 /** Up to three of these men throw a pot between themselves and him. The smoke stands half a second later. */
@@ -316,10 +328,9 @@ export function answersTick(g: Game) {
   if (active(g, 'spread')) {
     // Nobody can stand shoulder to shoulder and three metres apart.
     if (s.time % 15 === 0) for (const p of s.players) guardOf(g, p).wall = Math.max(guardOf(g, p).wall, s.time + 60);
-    if (scatter(g) && s.time % 30 === 0) {
-      const i = g.crowd.index[0];
-      if (visible(g, i, 40)) speak(g, 'spread', [v.x[i], v.y[i], v.z[i]]);
-    }
+    scatter(g);
+    const i = s.time % 30 || m.said.includes('spread') ? -1 : apart(g);
+    if (i >= 0) speak(g, 'spread', [v.x[i], v.y[i], v.z[i]]);
   }
   const smoke = active(g, 'smoke');
   if (smoke && s.time % 30 === 0) {

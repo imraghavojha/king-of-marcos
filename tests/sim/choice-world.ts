@@ -129,3 +129,20 @@ export function words(phase: string, at: number): Heard | undefined {
   const [kind, formation, tactic, goal, side] = phase.split('/');
   return kind === 'choice' && side ? { at, formation, tactic, goal, side } : undefined;
 }
+/**
+ * Does something at the beginning of the next tick, as a weapon does. Whatever happens between two ticks is not heard
+ * by anybody: the list of events starts empty.
+ */
+export function inside(g: Game, what: () => void) {
+  const kit = g.s.kit[0],
+    { frame } = kit;
+  Object.defineProperty(kit, 'frame', {
+    configurable: true,
+    enumerable: true,
+    get() {
+      Object.defineProperty(kit, 'frame', { value: frame, writable: true, configurable: true, enumerable: true });
+      what();
+      return frame;
+    },
+  });
+}
