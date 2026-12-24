@@ -150,7 +150,8 @@ export class Rules {
   /** Rule 3, asked at chosen moments because it costs a search over the whole area. */
   reach(snapshot: Snapshot): boolean | null {
     const p = snapshot.players[0], goal = goalOf(snapshot)?.target;
-    if (!goal || p.health <= 0 || p.vehicle !== null) return null;
+    // Whoever is swept along or hangs on a rope does not walk, and is put down somewhere else.
+    if (!goal || p.health <= 0 || p.vehicle !== null || p.stunt) return null;
     // A goal may hang on a wall or sit on a car, so within reach is near enough.
     const r = route(this.s.game.world, p.position, goal, 2.4, 60_000, 1.6, true);
     if (r.reached) return true;
@@ -169,7 +170,7 @@ export class Rules {
     const { game } = this.s, { world } = game, done = new Set<string>();
     for (const place of placesAhead(game)) {
       const name = place.at.join();
-      if (done.has(name)) continue;
+      if (!place.open || done.has(name)) continue;
       done.add(name);
       // The centre of a place can be a locked shed or a roof. Start from a spot inside that leads somewhere, if there is one.
       let middle: Vec3 | null = null;

@@ -52,7 +52,8 @@ for (const [i, m] of missions.entries())
     for (const p of m.props ?? []) {
       area(p.bossIn);
       if (typeof p.at === 'string') area(p.at);
-      if (p.phase) assert.ok(phases.has(p.phase));
+      // `nobody` is no phase on purpose: the thing begins put away, and the mission brings it out itself.
+      if (p.phase && p.phase !== 'nobody') assert.ok(phases.has(p.phase), p.id + ': ' + p.phase);
     }
     for (const a of all) {
       const mark = 'spawn' in a ? a.spawn.at : 'blast' in a ? a.blast : 'at' in a ? a.at : undefined;

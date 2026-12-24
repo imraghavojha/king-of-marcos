@@ -25,6 +25,7 @@ import { Game, type Mission } from '../../src/sim/index.ts';
 import { appendStructures } from '../../src/sim/structures.ts';
 import { World } from '../../src/sim/world.ts';
 import { person } from '../../tools/lab/person.ts';
+import { spread } from '../../content/missions/07-high-water/basin.ts';
 import { Time } from './time.ts';
 
 export interface Line { /** There and back, in ms. */ ping: number; jitter: number; loss: number }
@@ -332,6 +333,8 @@ export class Friend {
       if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
       this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, cuts: [], world };
     } else this.level = await loadLevel(this.net.mission, assets);
+    // What the page of this mission does while it loads, in stage/film/scenes/high-water.ts.
+    if (this.net.mission === '07-high-water' && this.level.world.ground) spread(this.level.world.ground);
     this.ctx = { level: this.level, transport: this.net } as unknown as ClientContext;
     this.mirror = new Mirror(this.level);
     this.missions.push(this.net.mission);

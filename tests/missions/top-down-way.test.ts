@@ -338,7 +338,8 @@ test('the last man: over the bridge between lowered crossbows, or not', built, a
 
 test('the drive: he looks in, they make room, and they are home; whoever gets out is driven after', built, async () => {
   const { person } = await import('../../tools/lab/person.ts'), { led } = await import('../../src/lab/adapter.ts');
-  for (const leaves of [false, true]) {
+  for (const how of ['stays in', 'walks beside it', 'walks ahead']) {
+    const leaves = how !== 'stays in';
     const t = await later('last', spot(3, 20, -1)), { g, has, n } = t;
     t.wait(0.5);
     n['last/home'] = g.s.time;
@@ -352,7 +353,7 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
       // Out of it, and never in again. He goes along beside it.
       const v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
       if (out && t.p.vehicle !== null) { v.occupants.splice(0); t.p.vehicle = null; }
-      if (out && k % 20 === 0) t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
+      if (out && k % 20 === 0) how === 'walks ahead' ? t.put(t.p, [104, g.world.groundHeight(104, 134, -30), 134]) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
       g.input(1, out ? { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } : { ...bot.play(led(g, snap)), seq: g.s.time + 1 });
       const r = g.tick();
       snap = r.snapshot;
@@ -360,7 +361,7 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
       worst = Math.min(worst, t.p.health);
     }
     const drive = t.heard.filter((q) => q.startsWith('drive')).join();
-    for (const id of ['drive/halt', 'drive/stood', 'drive/looks', 'drive/pass', 'drive/home']) assert.ok(has(id), id + ' of ' + drive);
+    for (const id of ['drive/halt', 'drive/stood', 'drive/looks', 'drive/pass', 'drive/home']) assert.ok(has(id), how + ': ' + id + ' of ' + drive);
     assert.equal(has('drive/lena'), leaves, drive);
     if (!leaves) for (const id of ['drive/throw', 'drive/kin', 'drive/found', 'drive/through']) assert.ok(has(id), id + ' of ' + drive);
     assert.ok(worst > 60, 'nobody shoots at them: ' + worst);

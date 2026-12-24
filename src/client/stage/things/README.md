@@ -16,24 +16,41 @@ Everything is drawn by code, comes out the same every time and shares one materi
 Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
-`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 and 9
-use them. For the other missions: `git apply src/client/stage/things/swaps/10.patch` and so on, in any order. All of them
-together have been compiled and have run through `tests/stage/stage.test.ts`. A patch that is in can be deleted.
+`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 to 10
+use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. All of them
+fit `build`, except `03-dine-in`: that one is for the branch of that author and takes the place of `03`, not both. A patch
+that is in can be deleted.
 
 ## The table
+
+### Mission 3, the ride
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `carSign` | The lamp on the roof of the delivery car, dark: a bowl of soup on violet plastic, no word on it | 1.019 × 0.438 × 0.323 | 988 | standing |  | on the roof under its middle, long side x |
+| `carSignLit` | The same, lit; its light on the street comes from the mission | 1.019 × 0.438 × 0.323 | 988 | standing |  | the same |
+| `washBrush` | One upright brush of the car wash in full turn: bundles of nylon bristles, split at their tips, a red band winding round the blue | 1.266 × 2.235 × 1.259 | 3532 | standing | `yaw` | its foot; 0.62 m in reach |
+| `washCurtain` | Strips of cloth that slap the roof | 0.8 × 1.306 × 0.115 | 496 | standing | `pitch` | middle of the bar, 1.28 m hang down |
+| `wetShirt` | A soldier's shirt with a stain that did not come out, on two pegs | 0.575 × 0.802 × 0.099 | 1664 | standing | `pitch` | at the line |
+| `washLine` | The line between two posts, tied at both ends | 2.744 × 0.186 × 0.144 | 1222 | standing |  | in the middle, at the height of the knots, along x; sags 5 cm |
+| `washTub` | Zinc, grey water, foam, a sleeve over the rim | 0.808 × 0.326 × 0.512 | 2396 | standing |  | ground |
+| `cableEnds` | Two halves of a cable that ought to be one; the lamp says which has power | 0.676 × 0.048 × 0.242 | 1272 | the hand |  | where it lies |
 
 ### Mission 7, high water
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
-| `dropPin` | The pin: a porch post, 1.4 m, with bands, ring and rag | 0.34 × 0.63 × 1.42 | 2152 | standing | comes out towards +z, `roll` while they work | its middle, the end one sees towards +z |
-| `oakWedge` | Oak wedge, 1 m, beaten blunt, with its hammer | 0.679 × 1.303 × 1.023 | 560 | standing | trembles: `roll` | its middle, beaten end towards +z |
+| `dropPin` | The pin: a porch post, 1.4 m, with bands, ring and rag | 0.324 × 0.605 × 1.418 | 2152 | standing | comes out towards +z, `roll` while they work | its middle, the end one sees towards +z |
+| `oakWedge` | Oak wedge, 1 m, beaten blunt, with its hammer | 0.668 × 1.303 × 1.023 | 560 | standing | trembles: `roll` | its middle, beaten end towards +z |
 | `wedgeCrate` | Six smaller ones in a crate | 0.891 × 0.323 × 0.568 | 1920 | standing |  | ground |
-| `lifeJacket` | Orange, three rolls of foam, straps, whistle | 0.5 × 0.62 × 0.4 | 2396 | standing | worn, lies, hangs | middle of the chest, front towards -z |
+| `lifeJacket` | Orange, three rolls of foam, straps, whistle | 0.504 × 0.585 × 0.415 | 2396 | standing | worn, lies, hangs | middle of the chest, front towards -z |
 | `tableRiver` | The river on a board: clay, sand, moss | 1.2 × 0.255 × 0.72 | 3580 | standing | tips over: `roll` | middle of the board; the water comes from -z |
-| `stickDam` | The dam on it, of sticks and mud | 0.56 × 0.15 × 0.07 | 1424 | the hand | falls: `pitch` to 1.45 | its foot: `f.at(river, 0, 0.036)` |
+| `stickDam` | The dam on it, of sticks and mud | 0.541 × 0.132 × 0.077 | 1424 | the hand | falls: `pitch` to 1.45 | its foot: `f.at(river, 0, 0.036)` |
 | `stickPeg` | Whittled peg with red thread; three hold the dam | 0.027 × 0.1 × 0.034 | 348 | the hand | is pulled: `roll` | its foot |
-| `tableWater` | Brown water between the banks | 0.5 × 0.02 × 0.3 | 746 | the hand | rises, runs out | surface |
+| `tableWater` | Brown water between the banks | 0.5 × 0.019 × 0.3 | 746 | the hand | rises, runs out | surface |
+| `damBrace` | A squared beam that leans on the dam, shod with iron, with a ring for a chain | 0.436 × 2.48 × 1.384 | 1780 | standing | trembles: `roll`; is dragged | as `brace` in `river.ts`: same origin, same lean, the ring at 0.23, 0.13, −0.12 |
+| `damPost` | The king post: a trunk with its bark on, collars, struts, a mallet leaning on it | 1.608 × 3.258 × 0.602 | 2758 | standing | gives way: `pitch` | as `kingPost` in `river.ts` |
+| `kayakPaddle` | Two blades that are not from the same paddle | 0.191 × 0.165 × 2.16 | 632 | the hand | `pitch`, `roll` | its middle, along z |
 
 ### Mission 8, theatre
 
@@ -114,6 +131,33 @@ together have been compiled and have run through `tests/stage/stage.test.ts`. A 
 | `ticketBell` | Brass call bell with a card | 0.2 × 0.076 × 0.105 | 714 | the hand |  | sill; to be read from -z |
 | `soundingLine` | Cord with marks, and its lead | 0.576 × 0.076 × 0.415 | 1880 | standing |  | boards |
 
+### Mission 5, the new acts
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `deepBack` | Nine metres of the one in the lake: ribs, torn fin, pale pores | 6.087 × 4.526 × 9 | 3164 | standing | waves: `pitch`; hangs: `pitch` 1.5 | its back 2.1 m above, belly 2.1 m below; a row of them at 5.4 m is one body, `size` with the distance |
+| `trident` | Three barbs of real iron, gold paint nearly gone | 0.366 × 1.8 × 0.068 | 1192 | the hand | is taken away | its foot; lying: `pitch` π/2 |
+| `heron` | Grey heron, 1.2 m, as it stands all day | 0.22 × 1.206 × 0.656 | 2494 | standing |  | its feet |
+| `heronFlies` | The same in the air, neck drawn in, wings up | 1.84 × 0.427 × 1.361 | 1680 | standing | take turns with the next | body |
+| `heronFliesDown` | The same, wings down | 1.84 × 0.288 × 1.361 | 1680 | standing |  | body |
+| `coot` | Soot, a white bill, feet too large | 0.159 × 0.309 × 0.375 | 1312 | the hand | hops | its feet |
+| `cootFlies` | The same in the air, wings up | 0.64 × 0.248 × 0.561 | 1202 | the hand | take turns with the next | body |
+| `cootFliesDown` | The same, wings down | 0.64 × 0.177 × 0.561 | 1202 | the hand |  | body |
+| `reedClump` | Dry cattails with two spikes | 1.38 × 2.33 × 0.984 | 744 | the hand | lean: `roll`, `pitch` | 0.6 m under the surface |
+| `waterWeed` | Ribbons that grow from the ground of the lake | 0.543 × 1.834 × 0.563 | 676 | the hand | lean: `roll`, `pitch` | ground |
+| `breathReed` | A cut reed through which somebody breathes | 0.033 × 0.754 × 0.031 | 250 | the hand | goes down: `y` | where it is cut; 0.75 m go down |
+| `skiff` | The skipper's flat boat, green once | 1.418 × 0.547 × 4.617 | 2254 | standing | drifts | waterline; one stands 0.1 m above |
+| `glassWreck` | The crew's own boat when it comes down: wells of glass, roof, planks stove in | 3.423 × 2.895 × 9.409 | 3744 | standing | sinks | 0.45 m above its floor |
+| `stringStake` | A stake in the lake with a nail | 0.192 × 2.85 × 0.128 | 933 | the hand |  | foot, 1.4 m under the surface; the nail points to +x at 2.62 m |
+| `goatBell` | A bell off some goat's neck, folded of tin | 0.1 × 0.177 × 0.076 | 642 | the hand | swings: `roll` | where it hangs |
+| `tripString` | A string with three rags | 2.201 × 0.139 × 0.027 | 490 | the hand | gone when cut | one end; it runs to +x |
+| `driftLog` | A cypress that came down in a flood | 0.808 × 0.527 × 4.301 | 2030 | standing |  | 0.08 m above the water; its top is 0.19 m higher |
+| `boatHook` | Ash pole with an iron hook | 0.137 × 3.2 × 0.05 | 570 | the hand | pushes, pokes | foot, where the hook is |
+| `lampHood` | Tin that goes over a lamp | 0.38 × 0.734 × 0.38 | 980 | the hand | comes down: `y` | lower rim |
+| `lampStand` | A pipe with a plate for the lamp, and a hook for the hood | 0.626 × 2.988 × 0.5 | 1276 | standing |  | ground; the plate at 1.48 m, the hood hangs with its rim at 2.05 m |
+| `skyCabin` | Shell of a cabin of the sky ride: glass fibre, dome, arm, four wheels | 2.17 × 3.31 × 3 | 3720 | standing | follows the pose of its piece | on the floor; open at +z |
+| `ropeWheel` | The big wheel the rope goes round | 3.92 × 0.5 × 3.92 | 3016 | standing | `yaw` | its middle |
+
 ### Mission 6, home court
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
@@ -130,31 +174,251 @@ together have been compiled and have run through `tests/stage/stage.test.ts`. A 
 | `dogLeash` | Clothes-line round a post, down to a collar | 0.16 × 0.544 × 0.932 | 1036 | the hand | goes when he is free | the knot, 0.7 m up; the dog is towards -z |
 | `shoeLace` | A bow, as you show it to somebody | 0.203 × 0.185 × 0.018 | 644 | the hand |  | the knot |
 
+### Mission 6, the long evening
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `gaolKeys` | The ring from the gaoler's belt, a dozen keys and a brass plate | 0.173 × 0.209 × 0.017 | 1448 | the hand | swings: `roll`; lies: `pitch` 1.5 | where it hangs |
+| `hornCase` | Steel box with a lock, a cable going in at its side | 0.582 × 0.224 × 0.359 | 1302 | standing |  | ground, front −z |
+| `hornCaseOpen` | The same with its lid back: relay, coil, six wires | 0.582 × 0.499 × 0.489 | 2370 | standing | take the place of the shut one | the same |
+| `lowLocker` | Number twenty-two: louvres, a bent handle | 0.4 × 0.92 × 0.492 | 996 | standing |  | ground, front −z |
+| `lowLockerOpen` | Its door open: a towel, two books, an empty place in the dust | 0.519 × 0.92 × 0.788 | 1184 | standing | takes the place of the shut one | the same |
+| `plateStack` | Six plates off a barbell, none quite over the one below | 0.452 × 0.41 × 0.457 | 3888 | standing |  | ground; a dumbbell goes on top at 0.41 m |
+| `ballCage` | Cage on four wheels; the balls come from the mission | 1.488 × 1.052 × 0.87 | 2492 | standing |  | ground; floor of the cage at 0.12 m, its gate at +x |
+| `ballCageOpen` | The same, its gate down | 2.371 × 1.053 × 0.87 | 2600 | standing | takes the place of the shut one | the same |
+| `lightSwitch` | Cabinet on a pipe with a lever as long as a forearm | 0.363 × 1.7 × 0.381 | 1094 | standing |  | ground, front −z |
+| `motorSwitch` | The same for the seats: green, red, a key | 0.24 × 1.12 × 0.292 | 1168 | standing |  | ground, front −z |
+| `scorerBox` | The box on the scorer's table: grille, two dials, four switches | 0.362 × 0.157 × 0.3 | 1184 | standing |  | table, front −z |
+| `buzzerButton` | The button that ends every game, pale where palms land | 0.089 × 0.05 × 0.088 | 288 | the hand | goes down 14 mm | its underside: 0.16 m above the foot of `scorerBox`, 0.03 m towards +z |
+| `takenPhone` | Somebody's telephone, cracked, dark | 0.081 × 0.013 × 0.159 | 236 | the hand |  | lies, its face up |
+| `takenPhoneLit` | The same while somebody calls | 0.081 × 0.013 × 0.159 | 248 | the hand | hums: `yaw` | the same |
+| `oxHorn` | An ox horn with two bands and a strap | 0.467 × 0.431 × 0.118 | 1246 | the hand | `pitch` | the nail it hangs on, 0.43 m hang down |
+| `bannerRoll` | A painted sheet, rolled and tied twice | 1.524 × 0.127 × 0.193 | 1560 | standing |  | lies along x |
+| `ringCase` | A small open box, and what was meant for half-time | 0.054 × 0.076 × 0.086 | 528 | the hand |  | where it stands |
+| `roofHorn` | Sheet metal horn with its driver behind it | 0.638 × 0.638 × 0.863 | 2244 | standing | shakes | where it is bolted on; mouth −z |
+| `roofBox` | The box on the mast that feeds the horns | 0.36 × 0.408 × 0.237 | 492 | standing |  | lower edge; front +z |
+| `cutCable` | The cable, cut: one end swings, one sticks out of the roof | 0.478 × 0.761 × 0.302 | 1482 | standing |  | foot of the mast; its upper end fits `roofBox` at 0.78 m |
+| `tapedCable` | The same, mended with tape and teeth | 0.479 × 0.76 × 0.302 | 984 | standing | takes the place of the cut one | the same |
+
 ### Tables and floors, missions 2 to 10
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
-| `soupBowl` | Chipped enamel with soup | 0.174 × 0.069 × 0.174 | 1016 | the hand | carried | foot |
-| `soupBowlEmpty` | The same, empty | 0.174 × 0.069 × 0.174 | 600 | the hand | may lie on its side or its rim | foot |
-| `tinMug` | Mug with a blue handle | 0.122 × 0.082 × 0.086 | 556 | the hand |  | foot |
-| `loaf` | Round loaf with a cross cut into it | 0.25 × 0.12 × 0.2 | 572 | the hand |  | on the board |
-| `breadSlice` | A slice of it | 0.13 × 0.017 × 0.105 | 160 | the hand |  | lying |
+| `soupBowl` | Chipped enamel with soup | 0.174 × 0.068 × 0.174 | 1016 | the hand | carried | foot |
+| `soupBowlEmpty` | The same, empty | 0.174 × 0.068 × 0.174 | 600 | the hand | may lie on its side or its rim | foot |
+| `tinMug` | Mug with a blue handle | 0.12 × 0.082 × 0.084 | 556 | the hand |  | foot |
+| `loaf` | Round loaf with a cross cut into it | 0.25 × 0.12 × 0.199 | 572 | the hand |  | on the board |
+| `breadSlice` | A slice of it | 0.13 × 0.016 × 0.099 | 160 | the hand |  | lying |
 | `onion` | One onion | 0.074 × 0.088 × 0.074 | 384 | the hand |  | foot |
-| `penny` | One cent | 0.019 × 0.0016 × 0.019 | 137 | the hand |  | lying |
+| `penny` | One cent | 0.019 × 0.002 × 0.019 | 137 | the hand |  | lying |
 | `stewPot` | Twenty litres of stew on an iron stand over ashes, with a ladle | 0.55 × 0.833 × 0.515 | 2600 | standing |  | ground; rim 0.78 m up |
 | `netHeap` | Cast net on a heap | 0.874 × 0.226 × 0.726 | 2496 | standing |  | ground |
-| `netThrown` | The same in the air, 3 m across | 3.05 × 0.7 × 3.05 | 3888 | standing | flies, sinks | its middle, opening downwards |
-| `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.012 × 0.282 | 382 | the hand |  | lying, upper edge towards -z |
+| `netThrown` | The same in the air, 3 m across | 3.015 × 0.654 × 3.065 | 3888 | standing | flies, sinks | its middle, opening downwards |
+| `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.008 × 0.279 | 382 | the hand |  | lying, upper edge towards -z |
 | `looseCoat` | A coat over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
 | `coatHeap` | A coat somebody has dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
 | `groundBlanket` | Striped blanket, 1.5 by 1.05 m, just left | 1.5 × 0.07 × 1.06 | 2234 | standing |  | ground |
-| `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.373 × 0.445 | 1692 | standing |  | foot; for a cart or a stove |
-| `stewPotSpilt` | The same kicked over: pot, stand, ashes, what was in it | 2.19 × 0.549 × 0.839 | 2910 | standing |  | ground, where the fire was |
+| `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.357 × 0.437 | 1692 | standing |  | foot; for a cart or a stove |
+| `soupPotEmpty` | The same with nothing in it | 0.55 × 0.325 × 0.424 | 868 | standing | falls: `roll` | foot |
+| `stewPotSpilt` | The same kicked over: pot, stand, ashes, what was in it | 2.19 × 0.588 × 0.839 | 2910 | standing |  | ground, where the fire was |
 | `fireCan` | Half an oil drum with punched holes that glow; flames are not in it | 0.594 × 0.595 × 0.594 | 1412 | standing |  | ground, rim 0.6 m up |
-| `takeawayBag` | Brown paper bag with a ticket and a spot of grease | 0.24 × 0.27 × 0.16 | 338 | the hand |  | foot |
-| `flourSack` | Twenty-five kilos in printed cotton, one seam open | 0.72 × 0.2 × 0.46 | 1714 | standing |  | ground, lying |
+| `takeawayBag` | Brown paper bag with a ticket and a spot of grease | 0.228 × 0.266 × 0.159 | 338 | the hand |  | foot |
+| `flourSack` | Twenty-five kilos in printed cotton, one seam open | 0.709 × 0.194 × 0.429 | 1714 | standing |  | ground, lying |
 | `foldedCoat` | A coat folded as one was taught to, badge half off | 0.42 × 0.12 × 0.35 | 1054 | standing |  | underneath |
 | `foldedTowel` | Clean towel with red stripes | 0.3 × 0.05 × 0.2 | 488 | the hand |  | underneath |
+
+### Mission 4, behind the ring
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `workSaddle` | A working saddle: 27 inches of skirt on sheepskin, a seat worn smooth, horn wrapped in a strip of tyre | 0.874 × 0.962 × 0.702 | 3892 | standing |  | under its arch, where the peg or the back of the horse is; horn towards -z |
+| `workSaddleDark` | The same by another hand, nearly black, the seat red | 0.874 × 0.962 × 0.702 | 3892 | standing |  | as above |
+| `saddlePeg` | A post tied to a rail with rope, and a strut to the rail under it | 0.146 × 0.831 × 0.782 | 722 | standing |  | on top of the rail (1.2 m up at the lance rack); sticks out towards -z; a saddle goes 0.09 up, 0.38 out |
+| `saddleGirth` | Mohair strings between two rings | 0.118 × 0.781 × 0.017 | 1388 | the hand | loose: lies on the ground | its upper ring; flat with `pitch: 1.57` |
+| `lineMarker` | The machine that paints lines on floors: tank, pump, four wheels, a nozzle that is mostly paint | 0.538 × 1.068 × 1.702 | 3940 | standing | is pushed | ground; handle at (±0.2, 1.05, 1.02) for `leftHand` and `rightHand`, nozzle at z -0.61 |
+| `masonCord` | 1.9 m of white cord with a red thread | 0.027 × 1.9 × 0.016 | 410 | the hand | taut or loose, pulled | one end; the rest is up, or along +z with `pitch: 1.57` |
+| `cordReel` | A nail with the wooden reel of that cord | 0.096 × 0.241 × 0.091 | 420 | the hand |  | the nail; the wall is at z 0 |
+| `oddsSlate` | The slate with the odds: two shields, strokes for every stake, one sum wiped off | 0.42 × 0.521 × 0.214 | 848 | the hand | knocked over: `pitch: 1.55` | its lower edge; the front is towards -z, a leg behind it |
+| `tapingTable` | A trainer's table, maroon oilcloth, a mended tear, towels under it | 1.83 × 0.801 × 0.62 | 756 | standing |  | floor; long side x, top 0.8 m up |
+| `tapeRoll` | A roll of white athletic tape, the end loose | 0.112 × 0.038 × 0.096 | 240 | the hand |  | lies, on its side |
+| `droppedSock` | A sock somebody has dropped | 0.278 × 0.06 × 0.165 | 498 | the hand |  | ground |
+| `foldedBlanket` | A wool blanket folded for a shelf | 0.598 × 0.113 × 0.418 | 1312 | standing | one less when somebody takes it | under it; the next one 0.115 m higher |
+| `blanketHeap` | The same blanket dropped by somebody who has run | 1.28 × 0.252 × 0.869 | 850 | standing |  | ground |
+| `shirtOnNail` | A linen shirt on one nail | 0.456 × 0.938 × 0.112 | 1620 | standing |  | the nail; the wall is at z 0 |
+| `headCounter` | The counter of somebody who counts heads, 45 mm | 0.059 × 0.079 × 0.038 | 604 | the hand |  | in the hand; its four windows towards -z |
+
+### Mission 12, the quiet floor
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `chessGame` | A folding chessboard with all men of one game but the white queen | 0.484 × 0.104 × 0.495 | 2954 | standing |  | under the board; squares 55 mm, (0, 0) at -x and -z, white plays from +z |
+| `chessQueen` | The white queen | 0.035 × 0.077 × 0.033 | 254 | the hand | goes from square (3, 5) to (7, 1): mate | her foot; the board is 0.019 thick |
+| `bookChest` | A chest for two: oak boards, corner irons, loops of rope at both ends | 1.092 × 0.467 × 0.5 | 2300 | standing | carried, pushed | ground; long side x; hands at (±0.53, 0.25, 0) |
+| `bookChestOpen` | The same after its strap has burst, half of the books still in it | 1.092 × 0.874 × 0.703 | 2916 | standing |  | as above; the lid hangs towards +z |
+| `chestStrap` | Its leather strap with a buckle on the lid | 0.068 × 0.461 × 0.497 | 338 | the hand |  | as the chest |
+| `chestStrapCut` | The strap cut two thirds through beside the buckle | 0.068 × 0.464 × 0.497 | 362 | the hand |  | as the chest |
+| `ceilingSpeaker` | The loudspeaker of every hall: a box of painted sheet on a pipe | 0.292 × 1.682 × 0.184 | 1096 | standing |  | the middle of the box; pipe 1.54 m up; sounds towards -z |
+| `deskMic` | A microphone on a bent neck, a heavy foot with one worn key | 0.114 × 0.308 × 0.259 | 892 | the hand | knocked over: `roll` | table; speaker's side -z; lamp at (0.035, 0.05, -0.04) |
+| `headphones` | Headphones that somebody has torn off | 0.22 × 0.09 × 0.161 | 878 | the hand |  | table |
+| `headphoneCord` | Their cord from the player over the edge of the table to somebody's chest | 0.084 × 0.406 × 0.803 | 470 | the hand |  | the player; he sits at -z, 0.8 m away |
+| `headphoneCordOff` | The cord pulled out, its plug beside the player | 0.321 × 0.01 × 0.205 | 506 | the hand |  | the player |
+| `slotFrame` | The slot for books that come back late | 0.56 × 0.26 × 0.105 | 344 | standing |  | its middle; the wall is at z 0, front -z |
+| `slotFlap` | Its flap | 0.374 × 0.128 × 0.021 | 248 | the hand | swings: `pitch` | its hinge, at (0, 0.062, -0.012) of the frame |
+| `turnShoe` | A leather shoe of this army, the toe worn grey | 0.109 × 0.106 × 0.279 | 716 | the hand |  | ground, toe towards -z |
+| `runShoe` | A running shoe of the town | 0.107 × 0.128 × 0.279 | 872 | the hand |  | ground, toe towards -z |
+| `lapBlanket` | A blanket over somebody who sits on the floor against a wall | 1.018 × 0.724 × 1.132 | 720 | standing |  | floor under him; he looks towards -z |
+
+### Mission 14, office hours
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `formPlane` | A form folded into a plane, the stamp still on its wing | 0.192 × 0.05 × 0.296 | 724 | the hand | flies: `yaw`, `pitch` | where a hand holds it; nose towards -z |
+| `hardHat` | A yellow hard hat, scuffed, straps inside | 0.217 × 0.159 × 0.304 | 1210 | the hand | worn, falls | its rim; brim towards -z |
+| `hardHatWhite` | A white one, of him who gave the orders | 0.217 × 0.159 × 0.304 | 1210 | the hand |  | as above |
+| `dayBoard` | "Days without an accident", said without a word: cross, hat, sun, a field for strokes, wiped | 1.3 × 0.88 × 0.033 | 476 | standing |  | its middle; the front looks towards **+z**, as the sheet did that it replaces |
+| `hatPost` | One of two posts for the board and the shelf, with an arm | 0.07 × 2.06 × 0.6 | 292 | standing |  | ground; the shelf lies on the arm (underside at 0.975), towards +z |
+| `underSheet` | Somebody under a sheet, boots out | 2.004 × 0.277 × 0.85 | 1552 | standing |  | ground; head towards +x |
+| `wallClock` | The clock of an office | 0.304 × 0.304 × 0.043 | 668 | standing |  | its middle on the wall (z 0); face towards -z |
+| `clockHour` | Its hour hand | 0.019 × 0.098 × 0.003 | 80 | the hand | `roll`: hours / 12 × 2π | the same place as the clock |
+| `clockMinute` | Its minute hand | 0.014 × 0.14 × 0.003 | 80 | the hand | `roll`: minutes / 60 × 2π | the same place as the clock |
+| `noBowSign` | A round sign: no crossbows | 0.3 × 0.3 × 0.007 | 348 | the hand |  | its middle; front towards -z |
+| `fishBucket` | A white pail full of water | 0.332 × 0.36 × 0.327 | 998 | standing |  | ground; water at 0.25 |
+| `fishBucketEmpty` | The same without water | 0.332 × 0.36 × 0.327 | 858 | standing | tipped over: `roll` | ground |
+| `smallCarp` | A carp as long as a hand, white and orange | 0.062 × 0.052 × 0.168 | 464 | the hand | goes round in the pail | its middle; swims towards -z; 0.02 under the water |
+| `officeStamp` | A stamp, its handle black from thumbs | 0.058 × 0.098 × 0.037 | 302 | the hand | up and down | its foot |
+| `stampPad` | A tin with a red pad, open | 0.12 × 0.083 × 0.107 | 152 | the hand |  | table |
+| `targetSheet` | Five rings on paper, not one hole | 0.678 × 0.678 × 0.024 | 329 | standing |  | its middle; front towards -z |
+| `partCloth` | The bed sheet a printer lies on, a pencil line for each row | 3.523 × 0.016 × 1.823 | 2992 | standing |  | ground; parts at 0.012 |
+| `partFrame` | One 3D printer laid out: the frame with its feet | 0.54 × 0.063 × 0.5 | 600 | standing | all parts: fly when somebody runs through | under it, as all parts |
+| `partPosts` | its four posts | 0.221 × 0.041 × 0.487 | 288 | standing |  |  |
+| `partBed` | the bed on four springs, something half made on it | 0.38 × 0.037 × 0.398 | 1086 | standing |  |  |
+| `partHead` | two rods with the red head, nozzle and fan | 0.124 × 0.091 × 0.46 | 758 | standing |  |  |
+| `partPower` | the box that gives it power | 0.208 × 0.051 × 0.11 | 358 | standing |  |  |
+| `partBoard` | its board, a small screen, a ribbon | 0.14 × 0.019 × 0.216 | 628 | standing |  |  |
+| `partSpool` | a spool of thread | 0.2 × 0.066 × 0.231 | 588 | standing |  |  |
+| `partMotor` | a motor with its pulley and four wires (there are four) | 0.042 × 0.063 × 0.114 | 652 | the hand |  |  |
+| `partFan` | a fan, 40 mm | 0.04 × 0.011 × 0.04 | 380 | the hand |  |  |
+| `partPulley` | a pulley with teeth (nine, by `size`) | 0.06 × 0.03 × 0.06 | 618 | the hand |  |  |
+| `partBearings` | 21 bearings in a row, 1 m along x | 1.001 × 0.009 × 0.031 | 1428 | standing |  |  |
+| `partSprings` | 21 springs | 0.991 × 0.009 × 0.038 | 2394 | standing |  |  |
+| `partNuts` | 21 nuts and washers | 0.993 × 0.006 × 0.024 | 790 | standing |  |  |
+| `partScrew` | a screw, 45 mm; sixteen of them, and one is missing | 0.046 × 0.013 × 0.013 | 368 | the hand |  | lies along x |
+
+### Mission 15, open gym
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `hallBroom` | The groom's broom, handle dark where his hands are | 0.635 × 1.432 × 0.468 | 2742 | standing | pushed, dropped | as the kit's `broom`: its head; it leans towards +z |
+| `leadRope` | A piece of halter rope, red and undyed | 0.016 × 0.016 × 0.16 | 98 | the hand | as many as the way needs | its middle, along z; `size` = length / 0.155 |
+| `leadEnd` | What hangs from the hand: a loop, a knot, a frayed end | 0.102 × 0.624 × 0.08 | 780 | the hand |  | the hand |
+| `leadSnap` | The snap in the ring under her chin | 0.039 × 0.024 × 0.117 | 426 | the hand |  | the ring; the rope goes to +z |
+| `riderBoot` | A rider's boot, sunk to one side, mud to the ankle | 0.143 × 0.36 × 0.313 | 984 | the hand |  | its sole; toe towards -z |
+| `fieldGoal` | A goal with a sagging net and a hole in it | 5.4 × 2.369 × 1.758 | 3376 | standing |  | middle of the line; the net is behind (+z) |
+| `fieldBall` | A ball of leather panels with grass on it | 0.22 × 0.22 × 0.219 | 1140 | the hand | rolls | its middle |
+| `legSplint` | Two slats and three rags round a leg | 0.2 × 0.164 × 0.616 | 544 | the hand |  | under the leg, along z |
+| `oldBanner` | The war banner after the dryer, 1.2 m | 0.62 × 1.347 × 0.079 | 1386 | the hand | held, hung, laid down: `pitch` 1.5 | its top edge |
+| `oldBannerHalf` | The half that is left when two have pulled | 0.569 × 1.167 × 0.079 | 1296 | the hand |  | its top edge |
+| `sewingKit` | Three reels, scissors, needles, a thread | 0.452 × 0.064 × 0.26 | 1665 | standing |  | table |
+| `shutterLamp` | A signal lantern, shut | 0.219 × 0.411 × 0.19 | 906 | standing |  | its foot; window towards -z |
+| `shutterLampOpen` | The same, its slats turned: light | 0.219 × 0.411 × 0.19 | 906 | standing | put one for the other | as above |
+
+### Mission 16, the last day
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `soleIron` | A flat iron as old as she is, a rag round its handle | 0.1 × 0.123 × 0.161 | 428 | the hand | to and fro; carried | its sole; point towards -z |
+| `ironBoard` | An ironing board on crossed legs, one brown mark on it | 1.398 × 0.817 × 0.45 | 1428 | standing |  | ground; top at 0.815, nose at -x |
+| `whiteShirt` | A white shirt in two hands | 0.564 × 0.781 × 0.083 | 1258 | standing | carried | its shoulders; front towards -z |
+| `whiteShirtHung` | The same with two pegs | 0.564 × 0.814 × 0.083 | 1482 | standing | swings: `yaw`, `pitch` | the line |
+| `whiteShirtBurnt` | The one with a burnt place, as large as the iron | 0.564 × 0.814 × 0.083 | 1950 | standing |  | the line |
+| `whiteShirtLaid` | On the board, one half smooth | 0.755 × 0.297 × 0.497 | 2163 | standing |  | the top of the board; collar towards -x |
+| `looseLace` | A lace that has come undone | 0.113 × 0.052 × 0.211 | 420 | the hand |  | the eyelet, 0.05 over the ground; trails towards +z |
+| `slatBench` | A bench out of a changing room | 1.35 × 0.46 × 0.362 | 736 | standing |  | ground; seat at 0.46 |
+| `doorSlate` | A door that has become a blackboard, chalk on a ledge, a rag | 0.982 × 2.07 × 0.174 | 1442 | standing |  | as the kit's `door`: foot of its hinge side, along +x; black side towards +z |
+| `chessBoard` | The board without its men | 0.484 × 0.019 × 0.483 | 208 | standing |  | its middle; men at 0.0187, squares 0.055 |
+| `paleKing` | Seven men for one's own game: king | 0.037 × 0.086 × 0.035 | 242 | the hand | moved; `roll` to lay him down | foot |
+| `palePawn` | pawn | 0.027 × 0.043 × 0.027 | 144 | the hand |  | foot |
+| `paleRook` | rook | 0.033 × 0.05 × 0.033 | 206 | the hand |  | foot |
+| `paleBishop` | bishop | 0.031 × 0.064 × 0.031 | 220 | the hand |  | foot |
+| `darkKing` | king of the others | 0.037 × 0.086 × 0.035 | 242 | the hand |  | foot |
+| `darkQueen` | queen | 0.035 × 0.077 × 0.035 | 254 | the hand |  | foot |
+| `darkRook` | rook | 0.033 × 0.05 × 0.033 | 206 | the hand |  | foot |
+| `swordSlip` | A paper for a sword: number, stamp, string | 0.085 × 0.029 × 0.238 | 542 | the hand |  | lies flat; the string goes to the hilt, towards -z |
+| `waterBowl` | A steel bowl with water | 0.268 × 0.073 × 0.268 | 532 | the hand |  | floor |
+| `leashDown` | A leash somebody has dropped | 0.618 × 0.019 × 0.322 | 802 | the hand |  | floor |
+| `foundPhone` | A telephone that lay in the snow, taped and cracked | 0.085 × 0.016 × 0.16 | 230 | the hand | shakes: `yaw` | lies flat |
+| `foundPhoneRings` | The same while it rings, its screen lit | 0.085 × 0.016 × 0.16 | 246 | the hand | put one for the other | lies flat |
+
+### Mission 1, quiet hours
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `pram` | A pram without its child: hood, blanket thrown back, a cloth rabbit, the unit that listens | 0.556 × 1.09 × 1.032 | 3858 | standing | rocks along z | ground; hood at -z, handle at +z |
+| `babyMonitor` | The receiver, five dark slots | 0.242 × 0.349 × 0.085 | 756 | standing |  | its foot; front towards -z; slots 0.17 up, 0.04 apart, first at x -0.08 |
+| `monitorBar` | A bar that is lit, green | 0.018 × 0.034 × 0.005 | 56 | the hand | comes and goes | its middle; put it at z -0.021 of the monitor |
+| `monitorBarHigh` | The same, amber, for the last two | 0.018 × 0.034 × 0.005 | 56 | the hand |  | as above |
+| `iceMachine` | The ice machine of a house like this | 0.724 × 1.825 × 0.68 | 1548 | standing |  | ground; front towards **+z**; chute at 0.98, grate at 0.3 |
+| `iceCube` | One piece of ice | 0.028 × 0.026 × 0.028 | 51 | the hand | falls, lies about | its middle |
+| `starPole` | A star of tent poles and tin on a pipe | 0.704 × 4.79 × 0.53 | 858 | standing |  | ground; the star's middle at 4.42 |
+| `starLit` | Its bulbs, when the battery holds | 0.725 × 0.696 × 0.189 | 1300 | standing | put or not | the same place |
+| `cookFire` | Stones, two forked sticks, a bar with a hook, ash | 0.98 × 0.648 × 0.68 | 1966 | standing |  | ground; bar along x; hook at 0.47 |
+| `campPot` | A pot for four on a wire handle | 0.27 × 0.363 × 0.252 | 682 | the hand | hangs, falls: `roll` | the top of its handle; 0.36 deep |
+| `tinPlate` | An enamel plate, washed | 0.23 × 0.024 × 0.23 | 326 | the hand |  | lies; 0.009 apart in a stack |
+| `workLampPole` | The pole of a garage lamp, bricks on its feet, an eye that sees who comes | 0.983 × 3.413 × 0.914 | 1386 | standing |  | ground; 3.41 high |
+| `workLampHead` | Its head, dark; the light comes from the mission | 0.36 × 0.267 × 0.165 | 1044 | the hand | `yaw` | the bolt of its yoke; light towards -z |
+| `gauzeRoll` | A roll of gauze that has rolled off | 0.398 × 0.052 × 0.088 | 148 | the hand |  | lies; unrolls towards +x |
+
+### Mission 11, the last mile
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `parkingMeter` | A parking meter with a wreath round its pipe | 0.29 × 1.452 × 0.283 | 1266 | standing | shakes: `roll` | ground; front towards -z |
+| `meterHandle` | Its handle | 0.066 × 0.025 × 0.049 | 136 | the hand | `roll` | its axle: 1.17 up, 0.07 in front of the meter's middle |
+| `meterFlag` | The red flag behind the glass, on both sides | 0.091 × 0.046 × 0.124 | 28 | the hand | put or not | the place of the meter |
+| `juryShield` | A round shield with a white field, to be read from a car | 0.767 × 0.167 × 0.767 | 1442 | the hand | goes up | its middle; the face is +y, so `pitch: -1.57` shows it to -z |
+| `stopStick` | The stick of a crossing guard's paddle | 0.035 × 1.215 × 0.035 | 468 | the hand | `roll` | the hand; 0.12 of it are below |
+| `stopDisc` | Its sign, STOP on both sides | 0.619 × 0.619 × 0.038 | 520 | the hand | with the stick | its middle, 1.3 above the hand |
+| `anvil` | An anvil on a stump, a hammer, a shoe for a car, tongs | 0.563 × 0.708 × 0.56 | 1644 | standing |  | ground; face 0.66 up; horn towards +x |
+| `saddlePocket` | The pocket on a saddle, with a cup | 0.123 × 0.376 × 0.392 | 514 | the hand |  | its upper edge; the horse is at -x |
+| `lance` | A tilting lance, 4.05 m | 0.24 × 4.045 × 0.24 | 1506 | standing |  | its point; grip at +y |
+| `lancePennant` | Its pennant, two tails | 0.999 × 0.34 × 0.09 | 516 | the hand | waves | tied on at the origin, flies towards +x |
+| `tentKite` | Half a tent in the air, two poles in their pockets, one on its cord | 4.997 × 2.78 × 2.578 | 1776 | standing | `pitch`, `roll` | its middle; the cords meet 1.5 below |
+| `tentWall` | A wall of that tent, hanging from its cord | 1.691 × 2.414 × 0.338 | 726 | standing | waves | its upper edge |
+| `tentLanded` | The same tent when the wind has had enough: a heap over its poles | 4.063 × 0.709 × 2.507 | 1220 | standing |  | ground |
+| `bulbCord` | A cord with nine sockets on four hooks, 7.2 m | 7.266 × 0.306 × 0.184 | 1590 | standing |  | the hooks at y 0; the wall is 0.155 behind (+z); sockets at -3.2 + 0.8 i |
+| `bulbLit` | A bulb that is lit | 0.062 × 0.136 × 0.059 | 212 | the hand | put this or the next | the cord |
+| `bulbDark` | The same without power | 0.062 × 0.136 × 0.059 | 212 | the hand |  | the cord |
+
+### Mission 13, round the bus loop
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `soupCart` | A steel kitchen cart with a bar at each end | 0.584 × 0.792 × 1.037 | 1936 | standing | rolls, falls: `roll` | ground; platform at 0.42, bars at 0.88 |
+| `cartAxle` | Two of its wheels | 0.46 × 0.239 × 0.239 | 1172 | the hand | `pitch` | the axle, at z ±0.3, 0.12 up |
+| `potLid` | The lid of `soupPot`, dented | 0.471 × 0.082 × 0.468 | 788 | the hand | comes off | its rim |
+| `alarmPan` | A saucepan turned over, a spoon | 0.422 × 0.153 × 0.227 | 506 | the hand | rings: `roll` | its rim; handle towards +x |
+| `crossingPost` | A post with a button for people on foot | 0.27 × 2.771 × 0.263 | 667 | standing |  | ground; button at 1.05 towards -z |
+| `crossingSign` | The box of the sign, dark | 0.43 × 0.437 × 0.335 | 264 | the hand | breaks: `roll` | its middle, 2.45 up, 0.17 in front of the post |
+| `crossingHand` | The hand that says wait, lit | 0.207 × 0.305 × 0 | 19 | the hand | put this or the next | 0.065 in front of the sign's middle |
+| `crossingMan` | The man who walks, white | 0.194 × 0.321 × 0 | 62 | the hand | blinks | as above |
+| `campKettle` | An enamel kettle, black below | 0.261 × 0.24 × 0.188 | 805 | the hand | falls: `roll` | foot; spout towards +x |
+| `campStove` | A gas ring on its cartridge | 0.177 × 0.153 × 0.204 | 1084 | standing |  | ground; a kettle stands at 0.15 |
+| `doorMat` | A mat of coir | 0.7 × 0.02 × 0.42 | 892 | the hand |  | ground, along x |
+| `doorMatTurned` | The same, one corner turned back | 0.7 × 0.143 × 0.42 | 1172 | the hand |  | the same place |
+| `fuseBox` | The fuse box of a parking deck on its post, open | 0.377 × 1.5 × 0.311 | 1458 | standing |  | ground; front towards -z |
+| `fuseHandle` | Its handle | 0.035 × 0.176 × 0.073 | 188 | the hand | off: `roll: 2.4` | its axle, 1.23 up, 0.06 in front |
+| `lidWheel` | A steering wheel that is a lid | 0.439 × 0.44 × 0.073 | 856 | the hand | `roll` | its middle; the driver at +z |
+| `lidColumn` | What it sits on: a broomstick in a bucket of sand | 0.304 × 0.926 × 0.826 | 360 | standing |  | ground under the wheel; top at 0.92 |
+| `caseTrolley` | A trolley case | 0.424 × 0.676 × 0.224 | 948 | standing | falls: `pitch` | ground; thin along z |
+| `caseTrolleyOpen` | The same, open: shirts | 0.42 × 0.676 × 0.479 | 892 | standing |  | the same place |
+| `caseLeather` | An old suitcase, two straps | 0.586 × 0.469 × 0.198 | 803 | standing | falls | ground |
+| `backpack` | A student's backpack, full | 0.367 × 0.501 × 0.317 | 1002 | standing | falls | ground |
+| `caseDuffel` | A sports bag on its end | 0.305 × 0.568 × 0.327 | 1402 | standing | falls | ground |
+| `caseViolin` | A violin case on its broad end | 0.276 × 0.785 × 0.111 | 766 | standing | falls | ground |
+| `lineCard` | The number of a line in a frame: 12, on both sides | 0.639 × 0.42 × 0.016 | 180 | the hand | carried | its middle |
+| `busStop` | A stop on the road: post, sign, the hours behind glass | 0.751 × 2.764 × 0.31 | 948 | standing |  | ground; the case looks towards -z |
+| `busStopTorn` | The same after somebody has taken the page | 0.883 × 2.764 × 0.477 | 808 | standing |  | the same place |
+| `hoursPage` | The page | 0.35 × 0.029 × 0.47 | 130 | the hand | carried, lies | under it |
 
 ## Where the sizes come from
 
@@ -167,4 +431,14 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Cake of the kings: a large roll in the middle, smaller ones round it, pearl sugar and sliced almonds ([one recipe](https://dirndlkitchen.com/swiss-kings-cake/), [another](https://eatlittlebird.com/dreikoenigskuchen/)). Its crown: thin gold card out of the box ([a bakery](https://www.confiserie.ch/en/dreikonigskuchen-krone)); one in a museum is 17 cm across ([record](https://smb.museum-digital.de/pdf/object/98648.pdf?lang=en)), ours 22, because it has to go over a grown man's hair.
 - Treadmill: step of 0.16 to 0.25 m, about 2.1 m by 0.9 m, 1.4 to 1.7 m high ([one maker's sheet](https://cdn.shopify.com/s/files/1/0680/1801/files/TRM_631.pdf), [a comparison](https://barbend.com/treadmill-size-guide/)). Its look and its keys are invented.
 - Bell buoy: the large ones at sea are 8 feet wide and 20 feet high with a bell of 225 pounds, rung by the waves ([Smithsonian](https://si.edu/object/navigational-bell-buoy%3Anmah_842594)). Ours is drawn smaller, for a lake, and its proportions are a guess.
-- Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source.
+- The one in the lake: skin without scales, a groove between every two ribs and a fin, as the blind salamander has that lives under this town ([AmphibiaWeb](https://amphibiaweb.org/species/4217), [US Fish and Wildlife](https://www.fws.gov/species/texas-blind-salamander-eurycea-rathbuni)). It is 12 cm long; the rest is invented.
+- Sky ride: that the lake had one, and that a sculptor in glass fibre had a hand in it ([Texas Highways](https://texashighways.com/culture/the-heyday-of-aquarena-springs/)). No drawing with sizes was found; the measures are those of the piece in `cable.ts`, look and colours are invented.
+- Heron: 0.97 to 1.37 m, wings 1.67 to 2.01 m ([Audubon](https://www.audubon.org/field-guide/bird/great-blue-heron)). Coot: about 0.4 m, white bill with a dark ring, lobed toes ([All About Birds](https://www.allaboutbirds.org/guide/American_Coot/id)).
+- Skiff: flat boats of 14 feet are 1.45 to 1.8 m wide with sides of 0.43 to 0.53 m ([one maker's sheet](https://boats.iboats.com/research/2015-crestliner-boats-cr-1436/1529637.html)); ours is narrower and lower, of wood. Cattails: up to 2.7 m ([Texas A&M](https://aquaplant.tamu.edu/plant-identification/alphabetical-index/cattail/southern-cattail/)).
+- Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source. The same goes for brace and king post, and for everything of the ride in mission 3: its sizes are those the makeshifts had.
+- Mission 6, the long evening: horn, cabinets, locker, cage and keys are drawn from general knowledge in the sizes the mission gave the makeshifts; no outside source.
+- Saddle: a skirt has to end before the last rib or the point of the hip, a seat is 12 to 18 inches ([Utah State University](https://extension.usu.edu/equine/research/selecting-a-saddle-to-fit-the-rider)). No drawing with all sizes was found; 27 inches of skirt, horn, cantle and stirrups are from general knowledge.
+- Loudspeaker: a square baffle for eight inches is about 10 1/2 inches wide ([one shop's sheet](https://www.fullcompass.com/prod/115806-atlas-sound-169-8-wall-or-ceiling-speaker-baffle-8)). Desk microphone: a foot of 4.5 by 6.4 inches with a key ([another](https://www.bhphotovideo.com/c/product/150787-REG/Shure_MX412D_C_MX412DC_12_Desk_Top.html)). Both looks are invented.
+- Chessmen: king 95 mm, queen 85, bishop 70, knight 60, rook 55, pawn 50, a foot of 40 to 50 % of the height ([FIDE](https://handbook.fide.com/chapter/StandardsOfChessEquipment2022)); ours are a tenth smaller, on squares of 55 mm.
+- Hard hat with a brim in front: 28 by 22 by 15 cm ([one maker's sheet](https://pksafety.com/content/manuals/Ridgeline%20Cap%20Style_ANSI_NP_LoRes.pdf)).
+- 3D printer: a frame of posts, a heated bed of about 0.22 m, stepping motors of 42 mm, rods of 8 to 10 mm, belts and pulleys, spools, as in the parts lists of printers one builds oneself ([one](https://reprap.org/wiki/Wilson_TS_Bill_of_Materials), [another](https://www.reprap.org/wiki/Wilson_II_BOM)). Ours is the printer that `workshops.ts` draws, taken apart; its frame is 0.54 m.

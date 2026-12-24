@@ -1,9 +1,10 @@
 // Bakes the buildings of whole city tiles for the lean renderer. Every mission loads the same files.
-// node --experimental-strip-types tools/lean/town.mjs --missions 01-quiet-hours[,...]|all [--reach 420] [--out assets/built/lean/town] [--built assets/built] [--part 1/3]
+// node --experimental-strip-types tools/lean/town.mjs --missions 01-quiet-hours[,...]|all [--reach 420] [--whole 190: metres within which houses are whole] [--out assets/built/lean/town] [--built assets/built] [--part 1/3]
 //
-// Two files per city tile (houses and rooms, and `-far` with the plain shapes), gzip: u32 length of a JSON header, the header, vertices of 20 bytes, u32 indices, u32 runs.
+// Two files per city tile (houses and rooms, and `-far` with the plain shapes), gzip: u32 length of a JSON header, the header, then vertices of 20 bytes, u32 indices, u32 runs and clusters, sorted as in src/client/lean/columns.ts.
 //   vertex   0 i16 x3 position from the corner of its square, 1/128 m    6 u8 sky that reaches it    7 u8 texture layer, 255 none
 //            8 i8 x3 normal, 11 u8 shine    12 u16 x2 texture coordinates, 1/1024 of a repeat    16 u8 x4 square root of the linear colour, glow
+//            panes (layer 253) have a number of their own, 1 to 65535, and their building's in place of the texture coordinates, and glow 255 in a shop
 //   squares  64 m each, with three stretches of the index: 0 the houses with frames and railings, 1 their plain shapes, 2 the rooms
 //   runs     three numbers each: building (place in `buildings`) * 65536 + panel, first index, number of indices. Emptying them breaks a wall.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,9 +13,9 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
 const args = {}; for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].slice(2)] = process.argv[i + 1];
-const built = resolve(args.built ?? 'assets/built'), out = resolve(args.out ?? 'assets/built/lean/town'), reach = Number(args.reach ?? 420), S = 64;
+const built = resolve(args.built ?? 'assets/built'), out = resolve(args.out ?? 'assets/built/lean/town'), reach = Number(args.reach ?? 420), whole = Number(args.whole ?? 190), S = 64;
 const load = (p) => import(pathToFileURL(resolve(p)).href), file = (p) => { const b = readFileSync(`${built}/${p}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
-const { answer } = await load('src/client/world/buildings/worker.ts'), { LAYERS } = await load('src/client/world/buildings/mesh.ts'), { CAMPAIGN } = await load('content/missions/index.ts'), { missionFor } = await load('content/missions/campaign.ts');
+const { encode, tidy } = await load('src/client/lean/columns.ts'), { answer } = await load('src/client/world/buildings/worker.ts'), { LAYERS } = await load('src/client/world/buildings/mesh.ts'), { CAMPAIGN } = await load('content/missions/index.ts'), { missionFor } = await load('content/missions/campaign.ts');
 const index = JSON.parse(readFileSync(`${built}/city/buildings/index.json`)), clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)));
 
 // ---- which tiles: everything that can be seen from where a mission goes
@@ -29,6 +30,7 @@ for (const name of names) {
   const { ids } = wanted.get(name), data = file(`city/buildings/tiles/${name}.bin`), slugs = [...new Set(ids.map((id) => index.buildings[id].hero && index.heroes[index.buildings[id].source]).filter(Boolean))], meshes = () => slugs.map((s) => [s, file(`city/buildings/heroes/${s}.mesh`)]);
   // The plain shapes lie in a file of their own, because they are wanted from much farther away.
   for (const distant of [false, true]) {
+  if (!distant && wanted.get(name).near > whole) continue;
   const squares = new Map(), vertices = []; let nv = 0;
   const square = (x, z) => { const i = Math.floor(x / S), j = Math.floor(z / S), k = `${i},${j}`; let q = squares.get(k); if (!q) squares.set(k, q = { i, j, lo: Infinity, hi: -Infinity, sections: [0, 1, 2, 3].map(() => ({ idx: [], runs: [] })) }); return q; };
   /** Copies triangles `from` to `to` of a mesh into the squares their middles lie in. `maps` remembers the vertices already copied. */
@@ -51,12 +53,15 @@ for (const name of names) {
       }
     }
   };
-  const reader = ({ position, normal, uv, tint, info }, origin, glass, room) => (i, o) => {
+  const reader = ({ position, normal, uv, tint, info, slots }, origin, glass, room) => (i, o) => {
     const layer = tint[i * 4 + 3], metres = LAYERS[layer]?.metres ?? 1;
     o[0] = position[i * 3] + origin[0]; o[1] = position[i * 3 + 1] + origin[1]; o[2] = position[i * 3 + 2] + origin[2]; for (let k = 0; k < 3; k++) o[3 + k] = normal[i * 4 + k] / 127;
     if (glass) {
       // A pane by day is dark and mirrors the sky. Layer 253 tells the shader that it may be looked through close by. Signs and wire keep their colour.
-      const pane = layer < 250; o[6] = 1; o[7] = pane ? 253 : 255; o[8] = o[9] = 0; for (let k = 0; k < 3; k++) o[10 + k] = pane ? [0.018, 0.021, 0.024][k] : (tint[i * 4 + k] / 255) ** 2; o[13] = 0; o[14] = pane ? 1 : 0.1; return;
+      const pane = layer < 250; o[6] = 1; o[7] = pane ? 253 : 255; o[8] = o[9] = 0; for (let k = 0; k < 3; k++) o[10 + k] = pane ? [0.018, 0.021, 0.024][k] : (tint[i * 4 + k] / 255) ** 2; o[13] = 0; o[14] = pane ? 1 : 0.1;
+      // A pane has a number of its own, the one that decides in the full game whether it is lit, and the number of its building. Glow says that it is a shop.
+      if (pane) { const id = slots[i * 2], seed = (info[i * 4 + 3] * 0.618034 + id * 0.7548777 % 1) % 1; o[8] = Math.max(1, Math.round(seed * 65535)) / 1024; o[9] = id / 1024; o[13] = info[i * 4 + 1] >= 0.95 * 255 ? 1 : 0; }
+      return;
     }
     const dull = 1 - info[i * 4 + 1] / 255 * 0.22; o[6] = info[i * 4] / 255 * (room ? 0.35 : 1); o[7] = layer < LAYERS.length ? layer : 255; o[8] = uv[i * 2] / 256 / metres; o[9] = uv[i * 2 + 1] / 256 / metres;
     for (let k = 0; k < 3; k++) o[10 + k] = (tint[i * 4 + k] / 255) ** 2 * dull; o[13] = info[i * 4 + 2] / 255; o[14] = LAYERS[layer]?.metal ? 0.5 : 0.04;
@@ -89,8 +94,9 @@ for (const name of names) {
     if (open) clusters.push(open.at, open.n, ...open.box); return { idx, own, first, count: clusters.length / 8 - first };
   };
   for (const q of squares.values()) list.push({ i: q.i, j: q.j, y: [q.lo, q.hi].map((v) => +v.toFixed(2)), sections: q.sections.map((s, k) => { const c = cluster(s); ib.push(Uint32Array.from(c.idx)); ni += c.idx.length; all[k] += c.idx.length / 3; for (const r of c.own) runs.push(...r); return [c.first, c.count]; }) });
-  let head = JSON.stringify({ vertices: nv, indices: ni, runs: runs.length / 3, clusters: clusters.length / 8, buildings: ids, squares: list }); while ((head.length + 4) % 4) head += ' ';
-  const u4 = Buffer.alloc(4); u4.writeUInt32LE(head.length); const z = gzipSync(Buffer.concat([u4, Buffer.from(head), ...vertices, ...ib.map((a) => Buffer.from(a.buffer)), Buffer.from(Uint32Array.from(runs).buffer), Buffer.from(Float32Array.from(clusters).buffer)]), { level: 7 }); writeFileSync(`${out}/${name}${distant ? '-far' : ''}.bin`, z); bytes += z.length;
+  const flat = tidy({ vertices: new Uint8Array(Buffer.concat(vertices)), indices: Uint32Array.from(ib.flatMap((a) => [...a])), runs: Uint32Array.from(runs), clusters: Float32Array.from(clusters) });
+  let head = JSON.stringify({ columns: 1, vertices: flat.vertices.length / 20, indices: ni, runs: runs.length / 3, clusters: clusters.length / 8, buildings: ids, squares: list }); while ((head.length + 4) % 4) head += ' ';
+  const u4 = Buffer.alloc(4); u4.writeUInt32LE(head.length); const z = gzipSync(Buffer.concat([u4, Buffer.from(head), encode(flat)]), { level: 9 }); writeFileSync(`${out}/${name}${distant ? '-far' : ''}.bin`, z); bytes += z.length;
   }
 }
 console.log(`${names.length} tiles of the city, triangles: houses ${Math.round(all[0] / 1000)}k, plain ${Math.round(all[1] / 1000)}k, rooms ${Math.round(all[2] / 1000)}k, ${(bytes / 1e6).toFixed(1)} MB packed`);

@@ -2,18 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PARTS, SKINS } from '../../../src/client/world/buildings/look.ts';
 import { layerOf } from '../../../src/client/world/buildings/mesh.ts';
-import { loadCity } from './compile.ts';
-import { generate } from './grammar.ts';
 import { storm } from './roofs.ts';
+import { look, town, walk } from './walk.ts';
 
-// What lies and stands on the roofs. One pass over the town, and only the findings are kept.
-const { buildings, middles, site } = await loadCity(), canvas = layerOf('canvas');
+// What lies and stands on the roofs. Only the findings are kept.
+const { middles, site } = town, canvas = layerOf('canvas');
 const seen = { units: 0, solids: 0, flat: 0, laid: 0 }, bad: string[] = [], empty: string[] = [], sheets = { path: [0, 0], off: [0, 0] };
 const HOMES = new Set(['bungalow', 'victorian', 'ranch', 'suburban', 'duplex', 'trailer', 'garden']);
 
-buildings.forEach((b, i) => {
+look((b, i, make) => {
   if (b.underground || b.use === 'shed' || !site(i).hasLot(i)) return;
-  const g = generate(b, i, site(i)), { panels } = g.building, { family } = g.look, things = new Set<number>();
+  const g = make(), { panels } = g.building, { family } = g.look, things = new Set<number>();
   let sheet = false, area = 0;
   panels.slice(0, g.house).forEach((p) => {
     if (p.kind === 'roof' && !p.pitch && !p.outline && p.half[0] > 1.2 && p.half[2] > 1.2) area += 4 * p.half[0] * p.half[2];
@@ -40,15 +39,18 @@ buildings.forEach((b, i) => {
 });
 
 test('units on roofs are solid, stand on their own piece and fall with it', () => {
+  walk();
   assert.ok(seen.units > 1000 && seen.solids > seen.units, `${seen.units} units, ${seen.solids} solid things`);
   assert.ok(seen.laid > 3000, `only ${seen.laid} flat things looked at`);
   assert.deepEqual([...new Set(bad)], []);
 });
 test('no large flat roof is empty', () => {
+  walk();
   assert.ok(seen.flat > 150, `only ${seen.flat} roofs looked at`);
   assert.deepEqual(empty, []);
 });
 test('the storm left its sheets along its path', () => {
+  walk();
   const [path, off] = [sheets.path, sheets.off].map(([n, k]) => k / n);
   assert.ok(sheets.path[0] > 200 && path > off * 2 && off > 0.005 && path < 0.2, `path ${sheets.path}, elsewhere ${sheets.off}`);
   console.log(`# homes under the path ${sheets.path[0]}, with a sheet ${sheets.path[1]}; elsewhere ${sheets.off[0]}, ${sheets.off[1]}`);
