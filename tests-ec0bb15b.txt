@@ -1,0 +1,380 @@
+Tests on ec0bb15b: tests/missions m to z, and tests/net. Checked out clean at that commit, packs in place (core 93b2f705, meshes 3cc8bd50, arba 7fa28cde), Node 22, 4 cores.
+Same way as tests-5a86579a.txt: each file in its own process, four at once, limit eight minutes; server.test.ts first and alone. Nothing was repaired; every trial below was in a scratch copy.
+
+RESULT: 38 files. In 36 of them together 505 tests: 489 passed, 16 failed, 0 skipped. Two files hit the limit:
+  tests/missions/toll-road.test.ts, only too long. In four parts: 75 tests, 73 passed, 2 failed.
+  tests/net/server.test.ts: 8 tests, 7 passed, 1 failed, the known one, and then it hangs as before.
+With the ten files of tests/sim (3 failed there) that is 21 NEW failures since 5a86579a: in 9 the GAME is wrong, in 12 the TEST expects the old state. One old one is still there, three are gone.
+
+== A. NEW, the GAME is wrong (9) ==
+"Old walk" means gait.on = false in a scratch copy, and for the tests listed here I checked at the end of the run that it was still off (tools/lab/gait.ts switches it on again; LAB_GAIT=1 stops that).
+
+1. SLIDING ALONG WALLS throws people off their way (6 tests). src/shared/movement.ts, the block "A wall that is turned against both axes", up to 77 degrees. Whoever walks at a crate or a table does not stop there any more: he is led along it and off its side.
+   All six pass with the old walk, except the thief (see 1f). With the NEW walk and only this block switched off:
+   a still-water.test.ts:991   GAME. On the way up the tower of mission 5 he is pushed off the crate each time before he can climb the next; still at the bottom after 120 s. Block off: he is up at the landing (4.9 m) after 6 s, but the test still fails, see the end of part D.
+   b still-water.test.ts:1084  GAME. At 44 m of the board walk nobody gets out of the water, not in 80 s either. Block off: passes.
+   c course.test.ts:198        GAME. He walks straight at a table and ends up 2.4 m to the side and past it. Block off: passes.
+   d top-down.test.ts:120 hill GAME, mild. He does get out of the tower, but not in the 40 s of the test. Block off: passes in 40 s; block on: passes in 120 s.
+   e quiet-hours.test.ts:53 jumper   GAME. Mission 1 is hardly to be finished. See the numbers.
+   f quiet-hours.test.ts:53 thief    GAME. The same. It fails with the old walk too, from another cause: number 4.
+   Mission 1, the bots jumper and thief, games finished:
+     5a86579a (old walk)                                  6 of 6   (seeds 1 to 3)
+     ec0bb15b, old walk                                   3 of 6   (seeds 1 to 3)
+     ec0bb15b, old walk, no pastimes                      6 of 6   (seeds 1 to 3)
+     ec0bb15b as it is                                    6 of 16  (seeds 1 to 8)
+     ec0bb15b, sliding off                               13 of 16  (seeds 1 to 8)
+     ec0bb15b, sliding and pastimes off                   9 of 16  (seeds 1 to 8)
+   So the sliding is the largest part of it. Few games, so read the small differences with care: with the new walk the pastimes make no clear difference. How the sliding hurts there I have not traced.
+
+2. toll-road.test.ts:748  GAME. Nobody can be too fast for Ines any more. content/missions/02-toll-road/ines.ts:69 calls it running above 6.2 m/s, and a sprint is 6.0 now. With a receipt one can sprint up to her. With 5 instead of 6.2 the test passes.
+
+3. top-down-2.test.ts:4 (tower.ts:102)  GAME, not from the walk: the same with the old walk. Since 30f4a17d. Mission 9, seed 1, two players: 33 s into the movement somebody who was already across goes back onto the half that hangs. At 36 s the clock of the piece jumps to 45.6 (content/missions/09-top-down/lean.ts, 'lean/seen') without asking whether somebody is on it, and at 46 s it falls with him. He slides down with it for two seconds and is put back up, unhurt.
+
+4. water.test.ts:357 crossbows  GAME, not from the walk: the same with the old walk. Since fbde4cf7. The crossbows on the bank of mission 7 never form up, and with the soldiers' new pastimes (src/sim/pastime.ts) switched off they do and the test passes. Probably the pastimes take hold of a band that is about to form; that I have not traced.
+
+== B. NEW, the TEST expects the old state (12) ==
+Ten of these pass with the old walk; the two of mission 9 have nothing to do with it.
+   road-04.test.ts:258 camp     TEST, but look at it: a runner is noticed a third less. In the same 7 s the first fire gets to 0.57, with the old walk 0.88. The next fires are at 0.150 and 0.126 where the test wants more than 0.15. The fires do pass it on. If they should be as watchful as before, 0.5 in content/missions/04-new-year/road.ts:170 is the number.
+   toll-road.test.ts:184        TEST. The builders need 80.3 s for the breastwork, the test waits 80. With the old walk 43.9 s. Is nearly twice as long what you want?
+   way-14.test.ts:164           TEST. It compares health before and after: 83,100,100,66 became 83,100,100,100, so the fourth has only recovered. But with the old walk all four had 100 there: now two of them are hit in the seconds before.
+   water.test.ts:435            TEST. The water comes to 5.8 m behind him, the test wants more than 6. With 5 in the test the rest of it passes too.
+   water.test.ts:477            TEST. The race takes 3.5 s longer, so he is already on the bank and the scene has gone on when the test hangs him back on the ramp. The current that carries people ashore only works before that.
+   moments.test.ts:16           TEST, three times (he jumps short at 80 and at 150 ms; the ground goes at 150 ms). The run-up is too short for the new jog. With a sprint and the jump 10 ticks later all pass.
+   course.test.ts:79            TEST. The same short run-up. Sprint and jump at tick 25 instead of 17: passes. At a jog he does not reach the far edge from any of the four places I tried.
+   course.test.ts:130           TEST. The same. Jump at tick 64 instead of 52: passes.
+   top-down-4.test.ts:4 (tower.ts:102)   TEST, since 30f4a17d. It wants nobody on the half from second 20 on. It falls at 46, and by then the game has brought him back. With 46 in the test it passes.
+   top-down.test.ts:256         TEST, since 30f4a17d. It measures the torn edge at a moment when all its edges are shut (I asked: lip, lipBack and the four new rims, all shut), so nobody can hang there. Not checked: whether there is room above the new rims (brinkRim and so on) while they are open.
+
+== C. STILL THERE (1) ==
+   tests/net/server.test.ts:136  TEST, as on 5a86579a: the client now comes in without its old token. Until it is mended the file never ends.
+
+== D. GONE since 5a86579a (3) ==
+   top-down.test.ts:418 (camera on the roof), top-down-way.test.ts:313 (the van of mission 9) and top-down-1.test.ts:4. The last one was an endless restart in about one game in eight; it passes now with its one seed, which does not prove that the fault is gone.
+
+still-water.test.ts:991 once more: with the sliding off he is up at the landing after 6 s and then stays there, 7.4 m from the lever, until the end. With the old walk he gets to the lever. So there is a second obstacle; I did not find out what it is.
+No test was skipped. The rest of tests/sim and tests/missions a to l are not in this report.
+
+== 1. Files ==
+tests/missions/office-bench.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 39.6 s
+tests/missions/office.test.ts: 10 tests, 10 passed, 0 failed, 0 skipped, 5.4 s
+tests/missions/quiet-floor.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 6.3 s
+tests/missions/quiet-hours.test.ts: 5 tests, 3 passed, 2 failed, 0 skipped, 82.4 s
+tests/missions/references.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 1.1 s
+tests/missions/road-04.test.ts: 32 tests, 31 passed, 1 failed, 0 skipped, 133.4 s
+tests/missions/rooms-12.test.ts: 10 tests, 10 passed, 0 failed, 0 skipped, 4.8 s
+tests/missions/screen-14.test.ts: 10 tests, 10 passed, 0 failed, 0 skipped, 33.2 s
+tests/missions/still-water.test.ts: 71 tests, 69 passed, 2 failed, 0 skipped, 215.3 s
+tests/missions/strip.test.ts: 13 tests, 13 passed, 0 failed, 0 skipped, 6.9 s
+tests/missions/top-down-1.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 148.7 s
+tests/missions/top-down-2.test.ts: 1 tests, 0 passed, 1 failed, 0 skipped, 59.4 s
+tests/missions/top-down-4.test.ts: 1 tests, 0 passed, 1 failed, 0 skipped, 107.4 s
+tests/missions/top-down-life.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 54.4 s
+tests/missions/top-down-way.test.ts: 19 tests, 19 passed, 0 failed, 0 skipped, 99.8 s
+tests/missions/top-down.test.ts: 28 tests, 26 passed, 2 failed, 0 skipped, 97.5 s
+tests/missions/turn-13.test.ts: 25 tests, 25 passed, 0 failed, 0 skipped, 133 s
+tests/missions/voice-14.test.ts: 4 tests, 4 passed, 0 failed, 0 skipped, 10.7 s
+tests/missions/wagons-11.test.ts: 23 tests, 23 passed, 0 failed, 0 skipped, 44.4 s
+tests/missions/water-lake.test.ts: 14 tests, 14 passed, 0 failed, 0 skipped, 47.3 s
+tests/missions/water-life.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 96.8 s
+tests/missions/water-shallows.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 26.4 s
+tests/missions/water.test.ts: 38 tests, 35 passed, 3 failed, 0 skipped, 179.7 s
+tests/missions/way-14.test.ts: 16 tests, 15 passed, 1 failed, 0 skipped, 63.5 s
+tests/missions/west.test.ts: 11 tests, 11 passed, 0 failed, 0 skipped, 10.7 s
+tests/net/cars.test.ts: 4 tests, 4 passed, 0 failed, 0 skipped, 5.6 s
+tests/net/clock.test.ts: 2 tests, 2 passed, 0 failed, 0 skipped, 0.4 s
+tests/net/codec.test.ts: 14 tests, 14 passed, 0 failed, 0 skipped, 2.1 s
+tests/net/explore.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 3.3 s
+tests/net/habits.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 0.4 s
+tests/net/install.test.ts: 5 tests, 5 passed, 0 failed, 0 skipped, 14.4 s
+tests/net/life.test.ts: 11 tests, 11 passed, 0 failed, 0 skipped, 123.6 s
+tests/net/moments.test.ts: 19 tests, 16 passed, 3 failed, 0 skipped, 9 s
+tests/net/pack.test.ts: 5 tests, 5 passed, 0 failed, 0 skipped, 8.1 s
+tests/net/together.test.ts: 18 tests, 18 passed, 0 failed, 0 skipped, 30.1 s
+tests/net/under.test.ts: 2 tests, 2 passed, 0 failed, 0 skipped, 2.8 s
+Sum of 36 files: 505 tests, 489 passed, 16 failed, 0 skipped
+tests/missions/toll-road.test.ts: stopped at 480 s. In four parts: 75 tests, 73 passed, 2 failed, 0 skipped, 695 s added up
+tests/net/server.test.ts: stopped at 480 s. 8 tests, 7 passed, 1 failed, 0 skipped, then it hung
+
+== 2. Every failing test in these files ==
+
+tests/missions/quiet-hours.test.ts:53  on the real level, the jumper still gets to the overpass
+    {"who":"jumper","seed":1,"end":"STUCK in truck","sec":887,"acts":{"home":0,"run":182,"armed":297,"truck":840},"hurtAt":211,"gunAt":299,"downs":12,"retries":5,"kills":77,"most":21,"dullest":"26 s before 140"}
+    + actual - expected
+    + 'STUCK in truck'
+    - 'finished'
+    thrown at tests/missions/quiet-hours.test.ts:56
+
+tests/missions/quiet-hours.test.ts:53  on the real level, the thief still gets to the overpass
+    {"who":"thief","seed":1,"end":"STUCK in run","sec":648,"acts":{"home":0,"run":182},"hurtAt":215,"gunAt":-1,"downs":10,"retries":5,"kills":0,"most":13,"dullest":"34 s before 114"}
+    + actual - expected
+    + 'STUCK in run'
+    - 'finished'
+    thrown at tests/missions/quiet-hours.test.ts:56
+
+tests/missions/road-04.test.ts:258  camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+    0.17,0.15,0.13,0.11,0.11,0.06,0.05
+    thrown at tests/missions/road-04.test.ts:265
+
+tests/missions/still-water.test.ts:991  the tower on foot: from landing to landing by the crates, and nobody gets stuck between them
+    0.9 m up, 10.5 m from the lever
+    thrown at tests/missions/still-water.test.ts:1003
+
+tests/missions/still-water.test.ts:1084  whoever goes in beside the walk: the arrow leads to steps, and one gets up them
+    44/-2.4: at 42.6
+    thrown at tests/missions/still-water.test.ts:1099
+
+tests/missions/tower.ts:102  2 who play it: no floor falls while somebody alive is on it, and it ends
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   1
+    + ]
+    - []
+    thrown at tests/missions/tower.ts:124
+
+tests/missions/tower.ts:102  4 who play it: no floor falls while somebody alive is on it, and it ends
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   2
+    + ]
+    - []
+    thrown at tests/missions/tower.ts:124
+
+tests/missions/top-down.test.ts:120  way out: hill
+    he got to 10,-2 at -25.2
+    thrown at tests/missions/top-down.test.ts:134
+
+tests/missions/top-down.test.ts:256  wherever somebody hangs from the torn edge, there is room to be pulled up
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   'lipGuard 4.4 to 6.0',
+    +   'lipGuard 8.8 to 7.1',
+    +   'lipGuard 8.9 to 7.1',
+    +   'lipGuard 9.0 to 7.1',
+    +   'lipGuard 9.1 to 7.1',
+    +   'lipGuard 9.2 to 7.1',
+    +   'lipGuard 9.3 to 7.1',
+    +   'lipGuard 9.4 to 7.1',
+    +   'lipGuard 9.5 to 7.1',
+    +   'lipGuard 9.6 to 12.0',
+    +   'lipGuard 9.7 to 12.0',
+    +   'lipGuard 9.8 to 12.0',
+    +   'lipGuard 9.9 to 12.0',
+    +   'lipGuard 10.0 to 12.0',
+    +   'lipGuard 10.1 to 12.0',
+    +   'lipGuard 10.2 to 12.0',
+    +   'lipGuard 10.3 to 12.0',
+    +   'lip 4.4 to 6.0',
+    +   'lip 8.8 to 7.1',
+    +   'lip 8.9 to 7.1',
+    +   'lip 9.0 to 7.1',
+    +   'lip 9.1 to 7.1',
+    +   'lip 9.2 to 7.1',
+    +   'lip 9.3 to 7.1',
+    +   'lip 9.4 to 7.1',
+    +   'lip 9.5 to 7.1',
+    +   'lip 9.6 to 12.0',
+    +   'lip 9.7 to 12.0',
+    +   'lip 9.8 to 12.0',
+    +   'lip 9.9 to 12.0',
+    +   'lip 10.0 to 12.0',
+    +   'lip 10.1 to 12.0',
+    +   'lip 10.2 to 12.0',
+    +   'lip 10.3 to 12.0',
+    +   'lipBackGuard 0.0 to Infinity',
+    +   'lipBackGuard 0.1 to Infinity',
+    +   'lipBackGuard 0.2 to Infinity',
+    +   'lipBackGuard 0.3 to Infinity',
+    +   'lipBackGuard 0.4 to Infinity',
+    +   'lipBackGuard 0.5 to Infinity',
+    +   'lipBackGuard 0.6 to Infinity',
+    +   'lipBackGuard 0.7 to Infinity',
+    +   'lipBackGuard 0.8 to Infinity',
+    +   'lipBackGuard 0.9 to Infinity',
+    +   'lipBackGuard 1.0 to Infinity',
+    +   'lipBackGuard 1.1 to Infinity',
+    +   'lipBackGuard 1.2 to Infinity',
+    +   'lipBackGuard 1.3 to Infinity',
+    +   'lipBackGuard 1.4 to Infinity',
+    +   'lipBackGuard 1.5 to Infinity',
+    +   'lipBackGuard 1.6 to Infinity',
+    +   'lipBackGuard 1.7 to Infinity',
+    +   'lipBackGuard 1.8 to Infinity',
+    +   'lipBackGuard 1.9 to Infinity',
+    +   'lipBackGuard 2.0 to Infinity',
+    +   'lipBackGuard 2.1 to Infinity',
+    +   'lipBackGuard 2.2 to Infinity',
+    +   'lipBackGuard 2.3 to Infinity',
+    +   'lipBackGuard 2.4 to Infinity',
+    +   'lipBackGuard 2.5 to Infinity',
+    +   'lipBackGuard 2.6 to Infinity',
+    +   'lipBackGuard 2.7 to Infinity',
+    +   'lipBackGuard 2.8 to Infinity',
+    +   'lipBackGuard 2.9 to Infinity',
+    +   'lipBackGuard 3.0 to Infinity',
+    +   'lipBackGuard 3.1 to Infinity',
+    +   'lipBackGuard 3.2 to Infinity',
+    +   'lipBackGuard 3.3 to Infinity',
+    +   'lipBackGuard 3.4 to Infinity',
+    +   'lipBackGuard 3.5 to Infinity',
+    +   'lipBackGuard 3.6 to Infinity',
+    +   'lipBackGuard 3.7 to Infinity',
+    +   'lipBackGuard 3.8 to Infinity',
+    +   'lipBackGuard 3.9 to Infinity',
+    +   'lipBackGuard 4.0 to Infinity',
+    +   'lipBackGuard 4.1 to Infinity',
+    +   'lipBackGuard 4.2 to Infinity',
+    +   'lipBackGuard 4.3 to Infinity',
+    +   'lipBackGuard 4.4 to Infinity',
+    +   'lipBackGuard 4.5 to Infinity',
+    +   'lipBackGuard 4.6 to Infinity',
+    +   'lipBackGuard 4.7 to Infinity',
+    +   'lipBackGuard 4.8 to Infinity',
+    +   'lipBack 0.0 to Infinity',
+    +   'lipBack 0.1 to Infinity',
+    +   'lipBack 0.2 to Infinity',
+    +   'lipBack 0.3 to Infinity',
+    +   'lipBack 0.4 to Infinity',
+    +   'lipBack 0.5 to Infinity',
+    +   'lipBack 0.6 to Infinity',
+    +   'lipBack 0.7 to Infinity',
+    +   'lipBack 0.8 to Infinity',
+    +   'lipBack 0.9 to Infinity',
+    +   'lipBack 1.0 to Infinity',
+    +   'lipBack 1.1 to Infinity',
+    +   'lipBack 1.2 to Infinity',
+    +   'lipBack 1.3 to Infinity',
+    +   'lipBack 1.4 to Infinity',
+    +   'lipBack 1.5 to Infinity',
+    +   'lipBack 1.6 to Infinity',
+    +   'lipBack 1.7 to Infinity',
+    +   'lipBack 1.8 to Infinity',
+    +   'lipBack 1.9 to Infinity',
+    +   'lipBack 2.0 to Infinity',
+    +   'lipBack 2.1 to Infinity',
+    +   'lipBack 2.2 to Infinity',
+    +   'lipBack 2.3 to Infinity',
+    +   'lipBack 2.4 to Infinity',
+    +   'lipBack 2.5 to Infinity',
+    +   'lipBack 2.6 to Infinity',
+    +   'lipBack 2.7 to Infinity',
+    +   'lipBack 2.8 to Infinity',
+    +   'lipBack 2.9 to Infinity',
+    +   'lipBack 3.0 to Infinity',
+    +   'lipBack 3.1 to Infinity',
+    +   'lipBack 3.2 to Infinity',
+    +   'lipBack 3.3 to Infinity',
+    +   'lipBack 3.4 to Infinity',
+    +   'lipBack 3.5 to Infinity',
+    +   'lipBack 3.6 to Infinity',
+    +   'lipBack 3.7 to Infinity',
+    +   'lipBack 3.8 to Infinity',
+    +   'lipBack 3.9 to Infinity',
+    +   'lipBack 4.0 to Infinity',
+    +   'lipBack 4.1 to Infinity',
+    +   'lipBack 4.2 to Infinity',
+    +   'lipBack 4.3 to Infinity',
+    +   'lipBack 4.4 to Infinity',
+    +   'lipBack 4.5 to Infinity',
+    +   'lipBack 4.6 to Infinity',
+    +   'lipBack 4.7 to Infinity',
+    +   'lipBack 4.8 to Infinity'
+    + ]
+    - []
+    thrown at tests/missions/top-down.test.ts:270
+
+tests/missions/water.test.ts:357  crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+    they never formed
+    thrown at tests/missions/water.test.ts:363
+
+tests/missions/water.test.ts:435  the front stays behind whoever runs, and nobody wins the race
+    it was 5.8 m behind him
+    thrown at tests/missions/water.test.ts:440
+
+tests/missions/water.test.ts:477  the ramp goes, and nobody who hangs from it goes under the river with it
+    7: 432.27783203125,-43.4287109375,207.844482421875
+    thrown at tests/missions/water.test.ts:488
+
+tests/missions/way-14.test.ts:164  four: one goes before the muzzle, and nobody touches the other three. One of them may light it
+    Expected values to be strictly deep-equal:
+    + actual - expected
+      [
+        83,
+        100,
+        100,
+    +   100
+    -   66
+      ]
+    thrown at tests/missions/way-14.test.ts:170
+
+tests/net/moments.test.ts:16  he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   'he did not get up on the other side: 1.0986328125,18,-0.340087890625'
+    + ]
+    - []
+    thrown at tests/net/moments.test.ts:16
+
+tests/net/moments.test.ts:16  he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   'he did not get up on the other side: 1.0986328125,18,-0.340087890625'
+    + ]
+    - []
+    thrown at tests/net/moments.test.ts:16
+
+tests/net/moments.test.ts:16  the ground goes from under both, and an edge opens while he jumps for it, at 150 ms
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    + [
+    +   'the picture of friend 0 jerks by 0.33 m, dive'
+    + ]
+    - []
+    thrown at tests/net/moments.test.ts:16
+
+tests/net/server.test.ts:136  wrong codes, wrong versions and full servers are refused
+    Expected values to be strictly equal:
+    + actual - expected
+    + 'joined'
+    - 'not-found'
+    thrown at tests/net/server.test.ts:142
+
+tests/missions/toll-road.test.ts:748  Ines: with a receipt one walks up to her upright, and without one, or at a run, one does not
+    nobody runs who has paid
+    false !== true
+    thrown at tests/missions/toll-road.test.ts:759
+
+tests/missions/toll-road.test.ts:184  the builders raise a breastwork, unless somebody stops the hammers
+    it stands
+    false !== true
+    thrown at tests/missions/toll-road.test.ts:193
+
+== 3. The ten files in tests/sim that held your eleven, run the same way ==
+tests/sim/acts.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 2.9 s
+tests/sim/boss-yards.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 20.4 s
+tests/sim/courage.test.ts: 8 tests, 8 passed, 0 failed, 0 skipped, 4.6 s
+tests/sim/course.test.ts: 28 tests, 25 passed, 3 failed, 0 skipped, 6.3 s
+tests/sim/fifth.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 0.9 s
+tests/sim/manner.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 10.5 s
+tests/sim/mission-tools.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 1.2 s
+tests/sim/nerve.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 5.4 s
+tests/sim/specialists.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 2.1 s
+tests/sim/town.test.ts: 40 tests, 40 passed, 0 failed, 0 skipped, 18.3 s
+Sum of 10 files: 172 tests, 169 passed, 3 failed, 0 skipped
+
+tests/sim/course.test.ts:79  he jumps short, catches the far lip, hangs, moves along and pulls himself up
+    
+    thrown at tests/sim/course.test.ts:81
+
+tests/sim/course.test.ts:130  he jumps from a sinking slab to one that rises, and takes its speed with him
+    0,0,-4.265625
+    -1 !== 1
+    thrown at tests/sim/course.test.ts:136
+
+tests/sim/course.test.ts:198  he ducks before a beam, a slab that has come down and a low door, but not before a table
+    2.361328125,0,-4.6259765625stand
+    thrown at tests/sim/course.test.ts:206
