@@ -9,7 +9,8 @@ for (const id of CAMPAIGN)
   test(id + ' staging cues have a description', async () => {
     const section = sheet.split('## ' + (id.startsWith('16') ? id : id.slice(0, 2)) + ' ·')[1]?.split('\n## ')[0];
     assert.ok(section, 'SIGNALS.md has no section for ' + id);
-    const keys = new Set([...section.matchAll(/^\| ([^|]+) \| .+ \|$/gm)].map((m) => m[1]));
+    // One line may describe several: `load/doors, load/chest, load/gas`.
+    const keys = new Set([...section.matchAll(/^\| ([^|]+) \| .+ \|$/gm)].flatMap((m) => m[1].split(', ')));
     const m = await loadMission(id);
     // `gate/n` stands for gate/1, gate/2 and so on.
     const missing = new Set<string>(),

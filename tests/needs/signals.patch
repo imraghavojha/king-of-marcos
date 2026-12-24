@@ -1,8 +1,8 @@
 diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
-index 79860e7..fcf5e6a 100644
+index c0e9341..abe9160 100644
 --- a/content/missions/SIGNALS.md
 +++ b/content/missions/SIGNALS.md
-@@ -40,6 +40,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
+@@ -50,6 +50,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
  | big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
  | big/wing | 5: the whole wing behind them goes. |
  | big/quiet | 6: dust, and the shutter goes up. |
@@ -10,7 +10,7 @@ index 79860e7..fcf5e6a 100644
  | office/cables | Jumper cables off their hook in the office. |
  | film/title | The engine dies. One rider. The host. The title. |
  
-@@ -284,6 +285,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+@@ -382,6 +383,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
  | break/left | It was somebody walking out. |
  | break/mast | It was the mast. |
  | break/clock | It was midnight, with nobody having won. |
@@ -20,4 +20,18 @@ index 79860e7..fcf5e6a 100644
 +| grilleS | The rolling grille of the south gate. |
  
  ## 05 · Still Water
+ 
+@@ -1207,6 +1212,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+ | gun/fired | The gun goes off and rolls back over its bed. |
+ | film/recoil | From the side as it fires, then along the barrel. |
+ | gun/hits | Wagons, camp or watchtower, whichever it pointed at. |
++| crane/hangs | A crate of stone hangs half a metre off the edge of the roof, thirty metres above the street. |
++| crane/out | It swings out with whoever stands on it. |
++| crane/shot | From the roofs ahead crossbows shoot at them. |
++| crane/rope | The rope gives a strand. Whoever stands below runs. |
++| crane/low | They pass low over the street. |
++| crane/in | The crate goes through McCoy's front door. |
++| crane/home | It stands in what is left of the door, and its rope still swings. |
+ | door/lamp | The lamp at McCoy is on. |
+ | aim | Never seen. Where the barrel points. |
  
