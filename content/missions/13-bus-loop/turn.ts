@@ -39,7 +39,7 @@ const FROM: [at: Vec3, step: [number, number]][] = [[[-536, 14, -42], [1.1, 0.9]
 export const ASIDE: Record<'jackson' | 'centre', Vec3> = { jackson: [-576, 13.8, -66], centre: [-571, 13.9, -15.5] };
 /** Our own line, from the bus to its end. */
 const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
-const HANDS = 0.9, /** The sign is far enough from our own line. */ CLEAR = 15, /** And here there is room for everybody behind it as well. */ ROOM = 20, /** So far away the last of them has to be. */ BACK = 6, /** From one man to the next, and from the first to the sign. */ GAP = 1.35, FRONT = 2.4, /** Further away than this they lose sight of it. */ LOST = 10;
+const HANDS = 0.9, /** The sign is far enough from our own line. */ CLEAR = 15, /** And here there is room for everybody behind it as well. */ ROOM = 20, /** So far away the last of them has to be. */ BACK = 6, /** From one man to the next, and from the first to the sign. */ GAP = 1.35, FRONT = 2.4, /** Further away than this they lose sight of it. */ LOST = 10, /** Behind the sign. Somebody who jogs (3.5) just keeps them, and whoever sprints does not. */ TROT = 3.3;
 export const LED = 1, TAXES = 2, FIGHT = 3, BORED = 4;
 
 /** Metres from our own line. */
@@ -201,7 +201,7 @@ export function other(c: C) {
   }
   const at = sign(c), carried = bearer(c) >= 0, lost = carried && flat(first, at) > LOST;
   if (lost) { if (counters['other/lost'] === undefined) { counters['other/lost'] = c.tick; again(c, 'other/waits'); tell(c, 'waits', lines.waits); } } else delete counters['other/lost'];
-  const there = lost ? (doing(c, list[0], 'stand', at), file(c, first, 0, 2.4), false) : file(c, at, FRONT, carried || since(c, 'other/touch') >= 0 ? 2.4 : 2.9);
+  const there = lost ? (doing(c, list[0], 'stand', at), file(c, first, 0, 2.4), false) : file(c, at, FRONT, carried || since(c, 'other/touch') >= 0 ? TROT : 2.9);
   if (!carried && there && mark(c, 'other/stands')) c.act({ signal: 'other/stands' });
   const stands = since(c, 'other/stands');
   if (stands >= 0 && c.near(at, 30)) mark(c, 'other/seen');

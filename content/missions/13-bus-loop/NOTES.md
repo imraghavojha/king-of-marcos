@@ -48,12 +48,12 @@ PLAN.md says what it is. This says where things are.
 
 | Way | How | What stays |
 |---|---|---|
-| the sign | take it and walk. They follow, one behind the other, at up to 2.4 m/s; more than 10 m ahead they lose it and wait. It can be put down where there is room for the whole line. Shooting drops it | a line behind a sign, till the end of the act and longer |
+| the sign | take it and walk. They follow, one behind the other, at up to 3.3 m/s; more than 10 m ahead they lose it and wait. It can be put down where there is room for the whole line. Shooting drops it | a line behind a sign, till the end of the act and longer |
 | the talk | hold use for six seconds beside the first one: this is the line for taxes | nobody |
 | the fight | hurt one of them, or fire within 4 m of them | whoever wins, beside eighteen people |
 | nothing | they have had enough after about 50 s with somebody near; 150 s at the very most | nobody |
 
-The way leads to the sign, then to a place under Jackson (or, if the last group comes from there, before the student centre), and back to the men if one has lost them. With four, one carries and the others keep their fingers still, which is harder. The distances are 22 to 32 m, so 14 to 20 s at 1.6 m/s; a jog of 3.5 m/s loses them in the end and one has to wait.
+The way leads to the sign, then to a place under Jackson (or, if the last group comes from there, before the student centre), and back to the men if one has lost them. With four, one carries and the others keep their fingers still, which is harder. The distances are 22 to 32 m: 14 to 20 s at a walk of 1.6 m/s, 6 to 9 s at a jog of 3.5 m/s, at which they just keep up. A sprint of 6 m/s loses them.
 
 If nobody has fetched anybody, or everybody is in the line at once, there is no other line.
 
