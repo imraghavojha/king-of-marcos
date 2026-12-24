@@ -1,16 +1,17 @@
-state: ready
-step: 3 of 5, the inside of all eight storeys and the roof. The six pictures from step 2 are still wanted. Work goes on with the site and the set
+state: done
+step: 5 of 5, the site, the set, lamps, places, notes. The whole brief is built. The pictures below are still wanted; I will act on them
 ## Take over
-`tools/city/heroes/sima-hall/` is new. Build it with `python3 tools/city/heroes/sima-hall/model.py`, then `hero.ts build sima-hall` or the stage. It replaces `c289924` and brings its own ground cuts in `hero.json`.
-In it now: the frame, all outer walls, scaffold, chute, hoist, gravel, fence, yard, far mesh, and the inside: rooms, ceilings, ducts, trays, stacks, machines, strings of bulbs with `lights.json`.
+`tools/city/heroes/sima-hall/`, all of it. Build it with `python3 tools/city/heroes/sima-hall/model.py`, then `hero.ts build sima-hall` or the stage. It replaces `c289924` and brings its own ground cuts in `hero.json`.
 ## Tested
-`model.py`: 2,890 panels, 57,722 triangles outside, 98,451 inside, 930 far. No panel floats. One note is left: 14 panels round the lift shafts stand when the ground storey is gone.
-`clash.py`: none of the 216 solid things stands in a wall, a column, a doorway or over a hole.
-`quad-kit/walk.ts sima-hall` from the stage: 13 of 13 routes finish, now with walls and rooms.
-`tsc --noEmit` prints nothing. `tests/sim`: 291 of 291 pass. The lowered ground comes up through no floor (checked on a half-metre grid).
-Supports: one lost column takes only the columns above it. Four in a line take the bay on every floor above. One lost wall panel takes no floor.
-The look was only judged with `look.ts`, a small software renderer in the folder. It shows shape and colour, not textures or the game's light.
-Not tested: anything in the running game, on a graphics chip, or with several players.
+- `model.py`: 2,951 panels, 59,802 triangles outside (limit 60,000), 114,836 inside (limit 120,000), 930 far. Two builds in a row give the same file. No panel floats.
+- `quad-kit/walk.ts sima-hall` from the stage: 13 of 13 routes finish.
+- `science-kit/walk.sh sima-hall`: every place in `PLACES.md` is reached from the street, with `occupied` and without it. With `--ways`, only the hoist deck depends on a single door, as intended.
+- Every floor has at least three separate ways from north to south (own script on the simulation's collision; not in the folder).
+- Supports: one lost column takes the columns above it. Four in a line on level 2 take 251 panels, on level 4 188. One lost wall takes no floor (tried on an outer, a core and a partition panel). Taking out `occupied` takes nothing else.
+- The stage prints one note: 14 panels stand with the ground storey gone. They lean on the lift shaft, whose walls stand on the ground slab, and that check leaves the slab in.
+- `clash.py`: none of 259 solid things stands in a wall, a doorway or over a hole.
+- `tests/sim` 291 of 291 and `tsc --noEmit` clean, both on the final state.
+- Not tested: anything in the running game, on a graphics chip, or with several players. The look was only judged with `look.ts`, which shows shape and colour, not textures or the game's light.
 ## Pictures, please
 Camera and target in world metres, x y z. Clear weather.
 1. North Street: from -748.9 -1.8 284.8 to -791.7 11 268.1, 10:00. Is the brick tone right, and do the two tones differ too much?
@@ -20,8 +21,16 @@ Camera and target in world metres, x y z. Clear weather.
 5. Roof toward Old Main: from -793.7 31.1 272.1 to -844.8 22 207.3, 17:15. Can you see Old Main over the parapet?
 6. The yard close up: from -778.1 3 298.3 to -785.1 -1.5 297.2, 10:00. Does the gravel lie clean on the ground, with no grass coming through?
 7. Inside, sixth floor: from -807.6 22.3 264.9 to -794.0 21.8 292.1, 20:00. Do the strings of bulbs light enough to fight by?
+8. Horses in the hall: from -778.8 0.2 287.8 to -783.6 -0.8 279.2, 20:00, `occupied` shown. Do the horses read, and is the lantern enough?
+9. Slot with banners: from -757.7 2 270.6 to -791.7 15 268.1, 16:30, `occupied` shown. Do the two banners show from the street?
+10. Loading deck, level 7: from -793.7 26.7 271.1 to -786.6 25 266.2, 16:30. Is it clear that one can step out there?
 ## Needs from others
-- Survey trees inside the site fence should go, if picture 4 or 6 shows any. The likely ones, in the model's axes: (6,30), (27,22), (-36,-13), (31,12), (-4,25). World positions follow once a picture confirms them.
-- The brief puts James Street at the north-east corner. In `data/geo` it runs past the north-west one and Vista Street meets North Street at the north-east. I followed the data.
+- `occupied` has to be hidden everywhere but in its mission.
+- `src/client/stage/campus.ts`, near line 135: lamps of the circuit `occupied` should follow the set, as `camp` and `chapel` do. Now they follow the power and would burn with the set hidden.
+- Paint the ground inside the site fence as gravel or dirt.
+- Survey trees inside the fence should go, if picture 4 or 6 shows any. Likely ones, world x z: (-765.8, 274.5), (-774.1, 295.4), (-808.1, 231.9), (-784.1, 299.2), (-770.6, 264.4).
+- `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 ## Open
-Steps 4 and 5: the rest of the site, the set, places and notes.
+- The brief puts James Street at the north-east corner. In `data/geo` it runs past the north-west one. I followed the data.
+- The slabs add up to about 143,000 sq ft, not 168,000. `NOTES.md` says why.
+- Steps 4 and 5 came as one commit, not two.

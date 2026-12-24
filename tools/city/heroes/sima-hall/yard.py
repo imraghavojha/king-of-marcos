@@ -76,8 +76,8 @@ def fence():
                 top = 1.84 if look < 0.42 else 1.15; mat = SCREEN if look < 0.42 else NET
                 for o in (1, -1): m_.face([(*q(0.02, 0.16)[:1], 0.006 * o, q(0.02, 0.16)[2]), (q(0.98, 0.16)[0], 0.006 * o, q(0.98, 0.16)[2]), (q(0.98, top)[0], 0.006 * o, q(0.98, top)[2]), (q(0.02, top)[0], 0.006 * o, q(0.02, top)[2])], mat, (0, o, 0))
             if look >= 0.42:
-                for h in (0.55, 1.0, 1.45): m_.beam(q(0.01, h), q(0.99, h), 0.008, 0.008, GALV, caps=False)
-                for t in (0.25, 0.5, 0.75): m_.beam(q(t, 0.12), q(t, 1.88), 0.008, 0.008, GALV, up=(0, 1, 0), caps=False)
+                for h in (0.7, 1.3): m_.beam(q(0.01, h), q(0.99, h), 0.008, 0.008, GALV, caps=False)
+                for t in (0.5,): m_.beam(q(t, 0.12), q(t, 1.88), 0.008, 0.008, GALV, up=(0, 1, 0), caps=False)
 
 
 def banks():
@@ -153,7 +153,7 @@ def skip(name, x, y, turn, full=0.8, seed=1):
         for j in range(k + 1): t = -l + 2 * l * j / k; g.box((t - 0.05, 0.03 * o, -h / 2 - 0.05), (t + 0.05, 0.1 * o, h / 2 - 0.12), "paint#174a85@0.3", "y-" if o > 0 else "y+")
     if full:  # what comes down the chute: board, studs, sacks
         for j in range(16):
-            u, v = (roll(seed, j, 1) - 0.5) * 4.6, (roll(seed, j, 2) - 0.5) * 1.5; t = roll(seed, j, 3) * math.pi; e = 0.35 + roll(seed, j, 4) * 0.5; lift = 0.1 + full * roll(seed, j, 5) * 0.8; mat = (BOARD, LUMBER, OSB, STUD, "canvas#a39c8c@0.3", PLY)[j % 6]
+            u, v = (roll(seed, j, 1) - 0.5) * 3.7, (roll(seed, j, 2) - 0.5) * 1.5; t = roll(seed, j, 3) * math.pi; e = 0.35 + roll(seed, j, 4) * 0.5; lift = 0.1 + full * roll(seed, j, 5) * 0.8; mat = (BOARD, LUMBER, OSB, STUD, "canvas#a39c8c@0.3", PLY)[j % 6]
             dx, dy = math.cos(t) * e, math.sin(t) * e; k = 0.12 + 0.3 * (j % 3 == 0); m.beam((u - dx, v - dy * 0.6, lift), (u + dx, v + dy * 0.6, lift + 0.35 * (roll(seed, j, 6) - 0.3)), k, 0.05 if j % 4 else 0.3, mat)
     return z
 
@@ -203,7 +203,7 @@ def stack(name, x, y, turn, kind, h=1.0, z=None, k=None, set_=None):
     elif kind in ("steel", "pipe", "rebar"):
         r = {"steel": 0.075, "pipe": 0.13, "rebar": 0.04}[kind]; mat = {"steel": GALV, "pipe": "paint#d8d6cc@0.15", "rebar": RUST}[kind]; row = int(d / (2.1 * r)); k = 0
         for j in range(max(1, int((h - lift) / (1.8 * r)))):
-            for i in range(row - j % 2): c = -d / 2 + r * 1.05 + (i + 0.5 * (j % 2)) * 2.1 * r; e = 0.12 * roll(name, j, i); m.tube((-w / 2 + e, c, lift + r + j * 1.8 * r), (w / 2 - 0.12 + e, c, lift + r + j * 1.8 * r), r, mat, 5 if kind != "pipe" else 7)
+            for i in range(row - j % 2): c = -d / 2 + r * 1.05 + (i + 0.5 * (j % 2)) * 2.1 * r; e = 0.12 * roll(name, j, i); m.tube((-w / 2 + e, c, lift + r + j * 1.8 * r), (w / 2 - 0.12 + e, c, lift + r + j * 1.8 * r), r, mat, {"steel": 5, "rebar": 4}.get(kind, 7))
         for u in (-w * 0.3, w * 0.3): m.box((u - 0.02, -d / 2 - 0.01, lift), (u + 0.02, d / 2 + 0.01, h + 0.005), DARK, "x- x+ z-")
     else:
         for j in range(max(1, round((h - lift) / 0.15))):
@@ -234,7 +234,7 @@ def hoist():
         k = 4; s = (hi - lo) / k
         for j in range(k):
             u = 1 if j % 2 else -1
-            for a, b, c, d in ((-0.3 * u, -0.3, 0.3 * u, -0.3), (-0.3 * u, 0.3, 0.3 * u, 0.3), (-0.3, -0.3 * u, -0.3, 0.3 * u), (0.3, -0.3 * u, 0.3, 0.3 * u)): m.beam((a, b, lo + s * j), (c, d, lo + s * (j + 1)), 0.03, 0.03, "paint#d9a514@0.2", up=(1, 1, 0), caps=False)
+            for a, b, c, d in ((-0.3 * u, -0.3, 0.3 * u, -0.3), (-0.3 * u, 0.3, 0.3 * u, 0.3), (0.3, -0.3 * u, 0.3, 0.3 * u)): m.beam((a, b, lo + s * j), (c, d, lo + s * (j + 1)), 0.03, 0.03, "paint#d9a514@0.2", up=(1, 1, 0), caps=False)
     z = Z[4]; p = KIT.slab("hoist.deck", 14.0, -28.5, 17.4, -26.66, z, 0.16, "steelDeck", 4, "steel#8e9396@0.25", DARK, edge="paint#d9a514@0.2", inside=False, supports="mast1,mast0", need=0.5); FLOOR = p.name
     for i, (a, b) in enumerate((((17.35, -26.7), (17.35, -28.45)), ((17.35, -28.45), (14.05, -28.45)), ((14.05, -28.45), (14.05, -26.7)))): rail(f"hoist.r{i}", a, b, z, 4, FLOOR)
     m = p.mesh((0, 0, 0)); m.box((14.2, -27.9, z), (15.3, -26.9, z + 0.14), LUMBER, "z-"); m.box((14.25, -27.85, z + 0.14), (15.25, -26.95, z + 0.62), "canvas#c9c2ae@0.25")
