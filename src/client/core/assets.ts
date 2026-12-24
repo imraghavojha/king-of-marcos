@@ -4,7 +4,7 @@ import { releaseBytes } from './bytes.ts';
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from './context.ts';
 import { MANIFEST_URL, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
-import { goBack, registerWorker, savedBuild, savedManifest, saveShell } from './install-shell.ts';
+import { goBack, isPageOf, registerWorker, savedBuild, savedManifest, saveShell } from './install-shell.ts';
 import { openStore, type PackStore } from './install-store.ts';
 import type { FromInstaller, InstallProblem, ToInstaller } from './install-worker.ts';
 
@@ -57,8 +57,16 @@ export const TRIED = 'kom-update';
 export async function openAssets(tier: TierName, params = new URLSearchParams(location.search)): Promise<AssetStore | InstalledAssets> {
   if (import.meta.env.DEV && !params.has('packs')) return devAssets();
   const [fresh, saved] = await Promise.all([fetchManifest(), savedManifest().catch(() => null)]);
-  // With a service worker in charge, this page came from the saved copy and must use the assets that belong to it.
-  const fromSaved = saved !== null && !!navigator.serviceWorker?.controller, manifest = fromSaved ? saved : fresh ?? saved;
+  // With a service worker in charge, this page came from the saved copy and must use the assets that belong to it. But a saved page
+  // that never looks for a newer version is passed over by the worker (tools/pack/sw.js), and then this is the new page.
+  const fromSaved = saved !== null && !!navigator.serviceWorker?.controller && isPageOf(saved), manifest = fromSaved ? saved : fresh ?? saved;
+  // The new page, and the line went dead before its list came. It cannot use the old files, so the old page is opened, once.
+  if (saved && !fresh && !isPageOf(saved)) {
+    let again = false;
+    try { again = sessionStorage.getItem(TRIED) !== 'back'; sessionStorage.setItem(TRIED, 'back'); } catch { /* Then it says that there is no connection. */ }
+    if (again) { location.reload(); await new Promise(() => {}); }
+    throw new InstallError('offline');
+  }
   if (!manifest) throw new InstallError('offline');
   const installer = manifest.local ? null : await Installer.open(params.get('store'));
   if (!installer) return direct(manifest, manifest.local ?? tier);

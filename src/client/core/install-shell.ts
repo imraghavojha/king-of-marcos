@@ -1,7 +1,8 @@
 import { MANIFEST_URL, sha256, type Manifest } from './install-manifest.ts';
 
 // The page's own files, saved for offline play. tools/pack/sw.js reads what this writes.
-const META = 'kom-meta', PREFIX = 'kom-shell-';
+// The mark says that the page of this build opens a newer one by itself.
+const META = 'kom-meta', PREFIX = 'kom-shell-', MARK = '/opens-newer';
 
 /** The build this browser opens with, or the one it had before that. Null when nothing is saved. */
 export async function savedBuild(which: 'current' | 'previous' = 'current'): Promise<string | null> {
@@ -15,6 +16,12 @@ export async function savedManifest(which: 'current' | 'previous' = 'current'): 
   const build = await savedBuild(which);
   const hit = build && (await (await caches.open(PREFIX + build)).match(MANIFEST_URL));
   return hit ? hit.json() : null;
+}
+
+/** Does the page that is running now belong to this build? The name of its first script holds the hash of everything it loads. */
+export function isPageOf(manifest: Manifest): boolean {
+  const script = document.querySelector<HTMLScriptElement>('script[type=module][src]');
+  return !script || manifest.shell.some((f) => f.path === new URL(script.src).pathname);
 }
 
 /** Saves every page file of this build, then makes it the one that opens. Safe to interrupt at any point. */
@@ -35,6 +42,7 @@ export async function saveShell(manifest: Manifest): Promise<void> {
     }
   }));
   await cache.put(MANIFEST_URL, new Response(JSON.stringify(manifest)));
+  await cache.put(MARK, new Response('1'));
   const before = await savedBuild();
   if (before) await (await caches.open(META)).put('/previous', new Response(before));
   await (await caches.open(META)).put('/current', new Response(manifest.build));

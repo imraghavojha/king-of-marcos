@@ -15,7 +15,7 @@ if [ -n "$2" ]; then
   mkdir -p "$clean/assets"; rm -rf "$clean/assets/built"; cp -cR "$here/assets/built" "$clean/assets/built"
   for f in library colour surface; do cp -c "$here/tools/city/heroes/arba-props/$f.bin" "$clean/tools/city/heroes/arba-props/$f.bin" 2>/dev/null || true; done
   [ -e "$clean/node_modules" ] || ln -s "$here/node_modules" "$clean/node_modules"
-  cp "$here/tools/release.sh" "$clean/tools/release.sh"
+  cp "$here/tools/release.sh" "$clean/tools/release.sh"; cp "$here/tools/pack/whole.mjs" "$clean/tools/pack/whole.mjs"
   echo "Building $commit in $clean"
   exec "$clean/tools/release.sh" "$1"
 fi
@@ -37,7 +37,8 @@ cd "$work"
 node tools/pack/build.mjs
 mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/tools/city" "$copy/tests"
 cp assets/built/vehicles/parked.json "$copy/assets/built/vehicles/"
-rsync -a dist src server content package.json "$copy/"
+cp -cR dist "$copy/dist" 2>/dev/null || { rm -rf "$copy/dist"; cp -R dist "$copy/dist"; }
+rsync -a src server content package.json "$copy/"
 # The simulation and the missions read a few tables and functions that live with the hero buildings.
 rsync -a --prune-empty-dirs --include='*/' --include='*.json' --include='*.mjs' --include='*.js' --include='*.ts' --exclude='*' tools/city/heroes "$copy/tools/city/"
 rsync -a --exclude raw assets/built/city/ground "$copy/assets/built/city/"
@@ -45,8 +46,8 @@ rsync -a --exclude '*.mesh' --exclude textures assets/built/city/buildings "$cop
 # The lab goes along, so that machines can test exactly what people play: npm run lab -- 01 --game $port
 rsync -a tools/lab "$copy/tools/"
 rsync -a tests/missions "$copy/tests/"
-# npm run server serves dist/ of the project.
-rsync -a --delete dist/ "$project/dist/"
+# npm run server serves dist/ of the project. A checkout of one commit needs none.
+[ ! -d "$project/.git" ] || rsync -a --delete dist/ "$project/dist/"
 cd "$project"
 ln -s "$PWD/node_modules" "$copy/node_modules"
 cd "$copy"
@@ -75,6 +76,8 @@ echo "$copy" > "$releases/$port.copy"
 up=no
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 1; curl -sf -o /dev/null "http://127.0.0.1:$port/" && up=yes && break; done
 [ $up = yes ] && echo "Serving $copy on port $port" || echo "The server on port $port has not answered for 20 seconds. Look at $copy/server.log"
+# Whoever installs the game needs every one of its files.
+[ $up = no ] || node "$project/tools/pack/whole.mjs" "http://127.0.0.1:$port" || true
 ls -d "$releases"/2* | sort -r | tail -n +4 | while read -r stale; do
   grep -qxF "$stale" "$releases"/*.copy || rm -rf "$stale"
 done
