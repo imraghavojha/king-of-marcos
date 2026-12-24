@@ -39,7 +39,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`chapel` 3, `evans0` 40, `evans1` 33, `evans2` 9, `lecture` 8, `walk` 2
+`chapel` 3, `evans0` 56, `evans1` 66, `evans2` 66, `lecture` 8, `walk` 2
 
 ## Confirmed and guessed
 

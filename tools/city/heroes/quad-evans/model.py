@@ -10,10 +10,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall, switchback, well  # noqa: E402
+import stock  # noqa: E402
 
 BRICK, SOFFIT, DARK, BASE = "brickTan#c6af8a@0.35", "stucco#c4b698@0.35", "paint#33302c@0.2", "concrete#a89c88@0.5"
 L = [-0.3, 4.6, 9.0]; ROOF = 13.4
-h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
+h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; stock.only_desks(b)
 ribbon = dict(w=2.9, h=1.45, sill=1.45, cols=2, rows=1, frame="paint#3b3a38@0.1", deep=0.22, shelf=BASE)
 
 wells = [well(0.5, 2.15, L[0], L[1], (0, 1)), well(-13.4, 2.15, L[0], L[1], (0, 1))]
@@ -86,8 +87,8 @@ for r in range(12):  # fixed seats in three blocks with two aisles
             n = round(d / 0.62)
             for i in range(n):
                 v = -d / 2 + d * (i + 0.5) / n
-                q.box((-0.05, v - 0.27, -hh / 2 + 0.38), (0.33, v + 0.27, -hh / 2 + 0.46), "canvas#5a2430@0.2"); q.box((-0.16, v - 0.27, -hh / 2 + 0.36), (-0.07, v + 0.27, hh / 2), "canvas#5a2430@0.2")
-            for i in range(0, n + 1, 3): v = -d / 2 + d * i / n; q.box((-0.1, v - 0.03, -hh / 2), (0.25, v + 0.03, -hh / 2 + 0.62), "paint#2b2b2e@0.2", "z-")
+                q.box((-0.05, v - 0.27, -hh / 2 + 0.38), (0.33, v + 0.27, -hh / 2 + 0.46), "canvas#5a2430@0.2", "z- x- y- y+"); q.box((-0.16, v - 0.27, -hh / 2 + 0.36), (-0.07, v + 0.27, hh / 2), "canvas#5a2430@0.2", "z- y- y+")
+            for i in range(0, n + 1, 5): v = -d / 2 + d * i / n; q.box((-0.1, v - 0.03, -hh / 2), (0.25, v + 0.03, -hh / 2 + 0.62), "paint#2b2b2e@0.2", "z- x-")
         b.solid(f"seats{r}.{y0}", x - 0.17, y0, x + 0.17, y1, z, z + 0.88, 0, "canvas#5a2430@0.2", "woodFloor", fill=seats)
 b.board((50, 1, z), (51.9, -4.5), (51.9, 7.5), z + 2.0, z + 5.6)
 for x in (26, 33, 40, 48):
@@ -120,10 +121,12 @@ kit.light((48.8, 1.4, z + 1.6), "#ffae5c", 110, 11, "chapel", flicker=0.25)
 wall_ = [q.name for q in kit.panels if q.name.startswith("lh.e.") and q.kind == "partition"]
 for i, y in enumerate((-4.6, 1.5, 7.4)):
     near = min((q for q in kit.panels if q.name in wall_), key=lambda q: abs(q.center[1] - y)).name; tall = 6.2 if i == 1 else 4.6; wd = 2.6 if i == 1 else 1.7
-    p = kit.panel(f"chapel.banner{i}", "rail", "railing", (51.78, y, 9.6 - tall / 2), math.pi / 2, 0, (wd, tall, 0.05), 1, set=CH, supports=near, surface="cloth", health=50); m = p.mesh((51.78, y, 9.6)); banner(m, (0, 0.05, 0), wd, tall, (1, 0, 0), (0, 1, 0), rows=12, seed=i)
+    p = kit.panel(f"chapel.banner{i}", "rail", "railing", (51.78, y, 9.6 - tall / 2), math.pi / 2, 0, (wd, tall, 0.05), 1, set=CH, supports=near, surface="cloth", health=50); m = p.mesh((51.78, y, 9.6)); banner(m, (0, 0.05, 0), wd, tall, (1, 0, 0), (0, 1, 0), rows=6, seed=i)
 for i in range(4): p = kit.panel(f"mat{i}", "parapet", "woodFloor", (44.0, -1.0 + i * 1.6, L[0] + 0.12), 0, 0, (0.5, 0.24, 1.2), 0, set=CH); p.mesh().box((-0.25, -0.6, -0.12), (0.25, 0.6, 0.12), "canvas#6b5a3e@0.4", "z-")
 kit.place("Occupation: set `chapel`", "Before the altar", (45.0, 1.4, L[0]), "candles, three banners; circuit `chapel`")
 p = kit.place
 for n, q, note in (("Covered entry", (11.6, 18, L[0]), "north, on the Quad"), ("Lobby", (12, 7, L[0]), ""), ("Ground corridor", (-6, 0.2, L[0]), "2.8 wide"), ("South door", (11.3, -24.5, L[0]), ""), ("Lecture hall, middle aisle", (33, 5.6, L[0]), "guess; 30 x 20, stage at the east end"), ("Lecture hall, stage", (48.5, 1.5, L[0] + 0.9), ""), ("Lecture hall lobby", (40, 13.8, L[0]), "north and east doors"), ("Backstage", (54, 2, L[0]), ""), ("Classroom 101", (-11, -6, L[0]), ""), ("Classroom 103", (5, -4, L[0]), "")): p("Evans, ground floor", n, q, note)
 for n, q in (("Second-floor corridor, west door", (-56, 0.2, L[1])), ("Second-floor corridor, east end", (16, 0.2, L[1])), ("Classroom 201", (-33, -5, L[1])), ("Third-floor corridor", (0, 0.2, L[2])), ("Third floor, west", (-45, -7, L[2])), ("Main stair, foot", (-0.3, 1.6, L[0])), ("Second stair, foot", (-14.2, 1.6, L[0]))): p("Evans, upper floors and stairs", n, q)
+# Everything above keeps its number and its place (places.test.ts). What the rooms are is in rooms.py, and it only adds.
+exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
 h.finish()
