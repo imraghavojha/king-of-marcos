@@ -114,7 +114,9 @@ def fin(sd, i, k):
 RUGL = "carpet#6f7158@0.25"
 for j in range(N):
     u0, u1 = M[j], M[j + 1]; st = j in STAIRS
-    X.deck(f"g{j}r", u0, -OUT + 0.02, u1, C0, 0, "concrete#a39c8e@0.35" if j in (0, 1, 2, 3, 11, 12) else TILES); X.deck(f"g{j}c", u0, C0, u1, C1, 0, TILES if j % 2 else [(u0, C0, u1, C1, TILES)]); X.deck(f"g{j}f", u0, C1, u1, FRONT + OUT - 0.02, 0, "concrete#a39c8e@0.35" if j < 4 else TILES)
+    if j == 0: pass
+    else: X.deck(f"g{j}r", u0, -OUT + 0.02, u1, C0, 0, "concrete#a39c8e@0.35" if j in (0, 1, 2, 3, 11, 12) else TILES)
+    if j: X.deck(f"g{j}c", u0, C0, u1, C1, 0, TILES if j % 2 else [(u0, C0, u1, C1, TILES)]); X.deck(f"g{j}f", u0, C1, u1, FRONT + OUT - 0.02, 0, "concrete#a39c8e@0.35" if j < 4 else TILES)
     for k in range(1, 10):
         if st: X.deck(f"v{k}.{j}", u0, 3.0, u1, C0, k, TERRAZZO, edge="paint#cfc8ba@0.15")
         else: X.deck(f"r{k}.{j}", u0, 0.02 if j not in FLUSH else -OUT + 0.02, u1, C0, k, PLANK if j != 7 or k > 1 else VINYL)
@@ -149,6 +151,8 @@ for tag, u, o in (("w", -0.02, -1), ("e", LONG + 0.02, 1)):
     x = u - o * 0.1
     for i, (a, c, nm) in enumerate(((-OUT + 0.2, 0.0, "br10"), (0.0, FRONT, None), (FRONT, FRONT + OUT - 0.2, "bf10"))): crest(f"{tag}{i}", (x, a), (x, c), 1, 0, f"c.{nm}.{0 if o < 0 else 12}" if nm else f"c.{tag}r.9.0,c.{tag}f.9.1")
 exec(compile((HERE / "inside.py").read_text(), "inside.py", "exec"))
+exec(compile((HERE / "lobby.py").read_text(), "lobby.py", "exec"))
+exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 
 def far(m):
     """The slab with its strips, for anyone far off."""

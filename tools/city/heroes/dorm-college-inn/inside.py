@@ -8,7 +8,7 @@ done = set()
 def party(k, sd, i, full=False, tones=None):
     """The wall between bays i - 1 and i on one side of the corridor, with a door where two open rooms are joined."""
     if (k, sd, i) in done or i in (0, 13): return
-    done.add((k, sd, i)); a, c = (SW, C0 - 0.06) if sd < 0 else (C1 + 0.06, FRONT - SW); a = 0.02 if full else a; t = tones or (tone_of(k, sd, i), tone_of(k, sd, i - 1)); at = SW + CONNECT if sd < 0 else FRONT - SW - CONNECT
+    full = full or (sd < 0 and i in (1, 2, 6, 7, 11, 12)); done.add((k, sd, i)); a, c = (SW, C0 - 0.06) if sd < 0 else (C1 + 0.06, FRONT - SW); a = 0.02 if full and sd < 0 else a; t = tones or (tone_of(k, sd, i), tone_of(k, sd, i - 1)); at = SW + CONNECT if sd < 0 else FRONT - SW - CONNECT
     doors = [dict(at=at, wide=0.94, high=2.1, leaf="open", swing=1, hinge=1 if sd > 0 else -1)] if (k, sd, i) in JOIN else []
     lean_wall(h, X.tag("pw"), X.at(M[i], 0, math.pi / 2), a, c, UP[k], UP[k + 1] - (0 if full else 0.28), k, doors, t, None, step=3.4)
 
@@ -124,7 +124,7 @@ for tag, at, a, c, sides in (("p1", X.at(0, PV0), PU0, PU1, (BRICK, None)), ("p2
         sheet(m, at, u - 0.95, ROOF + 2.3, u + 0.95, ROOF + 3.7, e, "paint#4a4a48@0.3", o); [at.box(m, *((lambda v0, v1: ((u - 0.95, v0, ROOF + 2.36 + n * 0.19), (u + 0.95, v1, ROOF + 2.45 + n * 0.19)))(*sorted((e, e + 0.05 * o)))), "paint#8d8a80@0.35", "x- x+ " + ("y-" if o > 0 else "y+")) for n in range(7)]
 lid("plid", PU0 - 0.2, PV0 - 0.2, PU1 + 0.2, PV1 + 0.2, PT, 11, None, nu=3)
 for i, (u, v) in enumerate(((16.6, 4.4), (16.6, 9.8), (34.4, 3.4), (34.6, 9.6), (8.8, 11.4), (41.8, 11.2))):
-    p = solid(h, f"c.unit{i}", X.at(0, 0), u, v, ROOF + 0.12, 1.7, 1.3, 1.1, 10, "metalSheet", draw=vent_unit); m = p.mesh((0, 0, 0)); [F.box(m, (u + x - 0.06, v - 0.6, ROOF), (u + x + 0.06, v + 0.6, ROOF + 0.13), "lumber#8a7a62@0.4", "z-") for x in (-0.6, 0.6)]
+    p = solid(h, f"c.unit{i}", X.at(0, 0), u, v, ROOF + 0.12, 1.7, 1.3, 1.1, 10, "metalSheet", draw=lambda m_, a, e_, t_: vent_unit(Raised(m_, -t_ / 2), a, e_, t_)); m = p.mesh((0, 0, 0)); [F.box(m, (u + x - 0.06, v - 0.6, ROOF), (u + x + 0.06, v + 0.6, ROOF + 0.13), "lumber#8a7a62@0.4", "z-") for x in (-0.6, 0.6)]
 for i, (u, v) in enumerate(((3.4, 12.2), (12.0, 2.2), (27.0, 12.6), (37.2, 5.0), (44.4, 4.0))): m = b.on(*F(u, v), ROOF); m.lathe([(0.11, 0), (0.11, 0.75), (0.2, 0.75), (0.2, 0.85), (0, 0.95)], (*F(u, v), ROOF), "seamMetal#9a9c9a@0.35", 8)
 
 # ---- Balcony to balcony: the steel stairs. On every floor one comes up at the second room's door, and goes on from the first room's.

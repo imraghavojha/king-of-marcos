@@ -626,3 +626,72 @@ def tier(h, name, C, ra, rb, a0, a1, wide, z, n, land, over, face="ledgestone#c9
         for a, c, w in sides: g = [min(land(*v), z - 0.1) - 0.4 for v in (a, c)]; m.quad((*a, g[0]), (*c, g[1]), (*c, z), (*a, z), face, (*w, 0))
         out.append((q, z - 0.35))
     return out
+
+
+class Grounds:
+    """The land round a hall: what is cut out of the hill, level slabs before doors, paved walks that lie on the slope."""
+    def __init__(self, h, land, over=("concrete#c6bca9@0.4", "concrete#bcb19c@0.45")): self.h, self.s, self.land, self.over, self.cuts, self.n = h, h.street, land, over, [], 0
+    def cut(self, ring, z): self.cuts.append(cut_ring(self.h.kit, ring, z))
+
+    def door(self, tag, F, u, v, wide, deep, z, half=None, always=None):
+        """A level slab before a door in the wall at v of a frame, looking out along -v, and the way from its edge to the ground. Returns where that ends."""
+        q = [F(u - wide / 2, v - 0.02), F(u + wide / 2, v - 0.02), F(u + wide / 2, v - deep), F(u - wide / 2, v - deep)]; level_slab(self.h, f"pad.{tag}", q, z, self.over[0], self.land); self.cut(q, z - 0.3); a, out, w = F(u, v - deep), F.way(0, -1)[:2], half or wide
+        _, l, g = way_down(self.s, self.land, a, out, w, z, always=always); e = (a[0] + out[0] * l, a[1] + out[1] * l); f = Frame(*e, F.angle); self.cut([f(-w / 2, 0), f(w / 2, 0), f(w / 2, l), f(-w / 2, l)], min(g, z) - 0.25); return e
+
+    def path(self, points, wide=2.4, over=None, ends=None):
+        """A paved walk that lies on the hill, its joints mitred. `ends` fixes the height of single points."""
+        ends = {tuple(k): v for k, v in (ends or {}).items()}; pts = []; land = self.land
+        for a, c in zip(points, points[1:]): n = max(1, round(math.dist(a, c) / 3.4)); pts += [(a[0] + (c[0] - a[0]) * i / n, a[1] + (c[1] - a[1]) * i / n) for i in range(n)]
+        pts.append(tuple(points[-1])); pts = [tuple(q) for q in pts]; line = []
+        for i, q in enumerate(pts):
+            a, c = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]; l = math.dist(a, c); o = (-(c[1] - a[1]) / l * wide / 2, (c[0] - a[0]) / l * wide / 2); line.append((*q, ends.get(q, max(land(*q), land(q[0] + o[0], q[1] + o[1]), land(q[0] - o[0], q[1] - o[1])) + 0.04)))
+        self.n += 1; [self.cut(q, z) for q, z in way(self.h, f"path{self.n}", land, line, wide, over or self.over, step=9)]
+
+    def strip(self, a, c, w):
+        """The ground of a walk as a ring, for the list of places where no tree may stand."""
+        l = math.dist(a, c); o = (-(c[1] - a[1]) / l * w / 2, (c[0] - a[0]) / l * w / 2); return [[a[0] + o[0], a[1] + o[1]], [c[0] + o[0], c[1] + o[1]], [c[0] - o[0], c[1] - o[1]], [a[0] - o[0], a[1] - o[1]]]
+
+    def earthworks(self, gap=0.05, step=0.4, tell=0.15):
+        """Cuts the hill to the game's own ground: a grid of 2 m along the world's axes whose corners alone can be lowered, every square split from
+        (x, z + 2) to (x + 2, z). Each corner of a triangle that rises above a floor or a stair of this building goes just under it. The old `cut`s
+        are dropped. Says where ground outside sinks by more than `tell` with nothing of ours over it."""
+        kit, land = self.h.kit, self.land; (ox, _, oz), yaw = kit.info["origin"], kit.info["yaw"]; c, s = math.cos(yaw), math.sin(yaw); out = lambda x, y: (ox + x * c - y * s, oz - x * s - y * c)
+        back = lambda X, Z: ((X - ox) * c - (Z - oz) * s, -(X - ox) * s - (Z - oz) * c); seen_, need = {}, {}; covered = {}
+        def tri(X, Z): i, j = math.floor(X / 2), math.floor(Z / 2); u, v = X / 2 - i, Z / 2 - j; return (i, j, u + v > 1), ((i, j), (i + 1, j), (i, j + 1)) if u + v <= 1 else ((i + 1, j), (i, j + 1), (i + 1, j + 1)), (1 - u - v, u, v) if u + v <= 1 else (1 - v, 1 - u, u + v - 1)
+        def high(q):
+            if q not in seen_: seen_[q] = land(*back(q[0] * 2, q[1] * 2))
+            return seen_[q]
+        for p in kit.panels:
+            if p.kind not in ("floor", "stair") or p.props.get("set"): continue
+            w, l, t = p.props["size"]; ring = p.props.get("outline")
+            nu, nv = max(2, math.ceil(w / step) + 1), max(2, math.ceil(l / step) + 1); cy, sy, ct, st = math.cos(p.yaw), math.sin(p.yaw), math.cos(p.tilt), math.sin(p.tilt)
+            for i in range(nu):
+                for j in range(nv):
+                    u, v = -w / 2 + w * i / (nu - 1), -l / 2 + l * j / (nv - 1)
+                    if ring:
+                        pts = list(zip(ring[::2], ring[1::2])); odd = False
+                        for a, b_ in zip(pts, pts[1:] + pts[:1]): odd ^= (a[1] > v) != (b_[1] > v) and u < (b_[0] - a[0]) * (v - a[1]) / (b_[1] - a[1]) + a[0]
+                        if not odd: continue
+                    d = v * ct + t / 2 * st; x, y, z = p.center[0] + u * cy - d * sy, p.center[1] + u * sy + d * cy, p.center[2] - v * st + t / 2 * ct; X, Z = out(x, y); key, corners, share = tri(X, Z)
+                    g = sum(high(q) * e for q, e in zip(corners, share)); covered[round(X), round(Z)] = max(covered.get((round(X), round(Z)), -99), z)
+                    if g > z - 0.01: need[key] = (min(need.get(key, (99,))[0], z - gap), corners)
+        low = {}
+        for z, corners in need.values():
+            for q in corners: low[q] = min(low.get(q, high(q)), z)
+        rows = {}
+        for (i, j), z in low.items():
+            if z < high((i, j)) - 0.005: rows.setdefault((j, math.floor(z * 20) / 20), []).append(i)
+        self.cuts = []
+        for (j, z), line in sorted(rows.items()):
+            line.sort(); start = last = line[0]
+            for i in line[1:] + [None]:
+                if i is not None and i == last + 1: last = i; continue
+                self.cut([back(start * 2 - 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 + 0.3), back(start * 2 - 0.3, j * 2 + 0.3)], z); start = last = i
+        bare = {}
+        for i, j in low:
+            for a in range(-2, 2):
+                for b_ in range(-2, 2):
+                    X, Z = i * 2 + a + 0.5, j * 2 + b_ + 0.5; _, corners, share = tri(X, Z); d = sum((high(q) - low.get(q, high(q))) * e for q, e in zip(corners, share))
+                    if d > tell and not any((math.floor(X) + m, math.floor(Z) + n) in covered for m in (0, 1) for n in (0, 1)): bare[X, Z] = d
+        for (X, Z), d in sorted(bare.items(), key=lambda q: -q[1])[:12]: x, y = back(X, Z); print(f"   the ground sinks {d:.2f} m at {x:.1f}, {y:.1f} with nothing over it")
+        print(f"earthworks: {len(low)} corners of the ground lowered, {len(self.cuts)} cuts, {len(bare)} m2 sunk and bare"); return self.cuts
