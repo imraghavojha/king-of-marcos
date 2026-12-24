@@ -43,7 +43,11 @@ export interface InstalledAssets extends AssetStore {
   /** Downloads the whole tier. Once it is complete the game also opens and plays with no connection. */
   ensureAll(onProgress?: Progress): Promise<void>;
   /** A newer version is on the server. This version keeps working until apply() has everything, then the page reloads. */
-  readonly update: { bytes: number; apply(onProgress?: Progress): Promise<void> } | null;
+  readonly update: {
+    build: string; bytes: number; apply(onProgress?: Progress): Promise<void>;
+    /** Opens the newer version at once. Only its page files are fetched before the page reloads, the rest arrives as on a first visit. */
+    open(): Promise<void>;
+  } | null;
 }
 
 /** Opens the installed game, or starts installing it. In development it reads from assets/built unless the address has ?packs. */
@@ -99,7 +103,8 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
     buffer: (path) => reader.buffer(path),
     json: (path) => reader.json(path),
     update: fresh && fresh.build !== manifest.build ? {
-      bytes: await missing(fresh),
+      build: fresh.build, bytes: await missing(fresh),
+      async open() { await saveShell(fresh); location.reload(); },
       async apply(onProgress) {
         await install(fresh, undefined, true, onProgress);
         await saveShell(fresh);

@@ -39,6 +39,8 @@ const reasons: Partial<Record<string, string>> = {
 };
 const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
 
+const firstTry = (build: string) => { try { if (sessionStorage.getItem('kom-update') === build) return false; sessionStorage.setItem('kom-update', build); return true; } catch { return false; } };
+
 const underfoot = newFooting();
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -54,11 +56,15 @@ export async function run(params: URLSearchParams) {
     const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
+    // A browser that has the whole game opens its own copy, and without this it would play that one for ever. Once per build, so nothing can go round in circles.
+    if (playing && 'update' in assets && assets.update && firstTry(assets.update.build)) {
+      try { await assets.update.open(); return; } catch (error) { console.warn('The new version could not be opened, this one goes on:', error); }
+    }
 
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
       const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
-      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
+      net = await connect({ build: 'build' in assets ? assets.build : undefined, url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
       missionId = net.mission;
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
