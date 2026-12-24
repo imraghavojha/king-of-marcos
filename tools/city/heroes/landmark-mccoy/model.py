@@ -356,7 +356,9 @@ def partition(name, a, e, z0, z1, storey, doors=(), **more):
         for o in (1, -1):
             f = (p.center[0] - s * o * (t + 0.35), p.center[1] + c * o * (t + 0.35)); 
             if z1 - z0 < 2.5 or not any(q[0] <= f[0] <= q[2] and q[1] <= f[1] <= q[3] and abs(q[4] - z0) < 0.05 for q in b.floors): continue
+            if storey == 4 and f[0] > RX0 and HB0 < f[1] < HB1: continue  # the air of the round hall
             for u, v in ([(-w / 2, hole[0]), (hole[2], w / 2)] if hole else [(-w / 2, w / 2)]):
+                if name == "lift4b" and f[0] > p.center[0]: v = min(v, HB0 - p.center[1])  # beyond that it stands in the round hall
                 if v - u > 0.05: BANDS.append((p, storey, u, v, t, o, -hh)); m.upright([(u, -hh), (v, -hh), (v, -hh + 0.16), (u, -hh + 0.16)], (t + 0.008) * o, SKIRT, o)
             if not hole and w > 1.7: SIDES.append((p, storey, (-s * o, c * o), (p.center[0] - s * o * t, p.center[1] + c * o * t), w, z0))
     return made
@@ -389,13 +391,17 @@ py("a.w2", 0, -2.0, GN, YF - 0.4, [D(15.2, 1.1)], **CON); py("a.w3", 0, 10.7, GN
 py("a.e", 0, 15.85, GS, YF - 0.4, **CON); px("a.s", 0, GS + 0.05, ZW, 16.0, **CON); px("a.s2", 0, GS, X0 + 0.4, ZW, [D(-28.4, 1.5), O(-17.0, 2.6), D(-13.8)])
 py("a.m1", 0, ZW, GS, GN, [D(-4.6), O(1.0, 2.6), D(6.7)]); py("a.m2", 0, -22.6, GS, GN, [D(-4.6), O(1.0, 2.6), D(6.4)]); py("a.m3", 0, 2.0, GS, 5.0, [D(-1.4, 1.5)]); px("a.m4", 0, 5.0, 2.0, 15.7, [D(5.6), D(13.4)])
 px("a.d", 0, -8.2, X0 + 0.4, H1[0] - 0.12, [O(-26.4, 2.6, 2.8), D(-21.4)]); py("a.d2", 0, H1[0] - 0.12, YB + 0.4, H1[1] - 0.12, [D(-17.4, 1.5)]); py("a.d3", 0, TX0 - 0.45, YB + 0.4, GS, **CON)
+for p in kit.panels:  # the edge of level 2 shows in the lecture hall, above its side wall
+    if p.name.startswith("a.n.") and p.center[0] - p.props["size"][0] / 2 < RAKE:
+        w = p.props["size"][0] / 2; e = min(w, RAKE - p.center[0]); m = p.mesh((p.center[0], GN, 0), True); m.upright([(-w, L[1] - 0.32), (e, L[1] - 0.32), (e, L[1] + 0.02), (-w, L[1] + 0.02)], 0.152, WALL, 1); m.quad((-w, 0.08, L[1] + 0.02), (e, 0.08, L[1] + 0.02), (e, 0.152, L[1] + 0.02), (-w, 0.152, L[1] + 0.02), WALL, (0, 0, 1))
 def bayopen(k):
     """The wall between the bay and the wing. It closes against the outer wall on both sides, and a slim post covers each corner of the bay."""
     py(f"bayo{k}", k, X0 + 0.06, WY0 + 0.3, WY1 - 0.2, [O(-4.6, 1.3, 2.4), O(4.7, 2.6, 2.6)], hi=L[1] - 0.02 if k == 0 else top_(1))
     for i, y in enumerate((WY0 + 0.15, WY1)): p = kit.panel(f"bayj{k}{i}", "partition", "drywall", (X0 + 0.19, y, (L[k] + top_(k)) / 2), 0, 0, (0.5, top_(k) - L[k], 0.42), k); hh = (top_(k) - L[k]) / 2; p.mesh(None, True).box((-0.25, -0.21, -hh), (0.25, 0.21, hh), WALL, "z- z+")
     for i in range(1, 5):
-        a, v, e = BAY[i - 1], BAY[i], BAY[i + 1]; d0, d1 = math.atan2(v[1] - a[1], v[0] - a[0]), math.atan2(e[1] - v[1], e[0] - v[0]); t = (d0 + d1) / 2; n = (math.sin(t), -math.cos(t)); r = 0.41 / math.cos((d1 - d0) / 2); c = (v[0] + n[0] * r, v[1] + n[1] * r); w = (math.cos(t) * 0.07, math.sin(t) * 0.07)
-        p = min((q for q in kit.panels if q.name.startswith(f"bay{i}.{k}") and q.kind == "wall"), key=lambda q: math.dist(q.center[:2], c)); p.mesh((0, 0, 0), True).quad((c[0] - w[0], c[1] - w[1], L[k]), (c[0] + w[0], c[1] + w[1], L[k]), (c[0] + w[0], c[1] + w[1], top_(k)), (c[0] - w[0], c[1] - w[1], top_(k)), WALL, (*n, 0))
+        a, v, e = BAY[i - 1], BAY[i], BAY[i + 1]; d0, d1 = math.atan2(v[1] - a[1], v[0] - a[0]), math.atan2(e[1] - v[1], e[0] - v[0]); t = (d0 + d1) / 2; r = 0.415 / math.cos((d1 - d0) / 2); c = (v[0] + math.sin(t) * r, v[1] - math.cos(t) * r)
+        p = min((q for q in kit.panels if q.name.startswith(f"bay{i}.{k}") and q.kind == "wall"), key=lambda q: math.dist(q.center[:2], c)); t -= d1  # the mesh has the axes of its wall, which runs along d1
+        for s, way in ((-1, d0 - d1), (1, 0.0)): m = p.mesh((*c, 0), True); u, w = math.cos(way) * 0.1 * s, math.sin(way) * 0.1 * s; m.quad((0, 0, L[k]), (u, w, L[k]), (u, w, top_(k)), (0, 0, top_(k)), WALL, (math.sin(way), -math.cos(way), 0))
 for k in (0, 1): bayopen(k)
 # Level 2, the entrance: lobby, atrium floor, trading room, coffee, the top of the lecture hall, a lab, offices.
 pane("b.n", (-8.6, GN), (10.5, GN), 1, doors=(2.4, 16.6)); px("b.n1", 1, GN, ZW, -8.6, [O(-10.7, 2.8)]); px("b.n2", 1, GN, 10.5, ZE, [O(12.5, 2.4), D(16.6)]); py("b.t1", 1, -8.7, GN, YF - 0.4, [D(15.0, 1.5)], hi=L[2]); py("b.t2", 1, 10.6, GN, YF - 0.4, [D(10.4, 1.5)], hi=L[2]); py("b.t3", 1, 14.4, GN, YF - 0.4, [D(10.2)]); py("b.t4", 1, ZE, GN, RY)
