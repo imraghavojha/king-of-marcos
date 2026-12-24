@@ -67,7 +67,8 @@ def fence():
         for i in range(m):
             x, y = a[0] + d[0] * L * (i + 0.5) / m, a[1] + d[1] * L * (i + 0.5) / m; w = L / m
             if min(math.dist((x, y), g) for g in gaps) < 2.0: continue
-            lean = 0.0; look = roll("fence", n); n += 1; x0, x1 = (x - d[0] * w / 2, y - d[1] * w / 2), (x + d[0] * w / 2, y + d[1] * w / 2); z0, z1 = level(*x0), level(*x1); lo, hi = min(z0, z1), max(z0, z1)
+            lean = 0.0; look = roll("fence", n); n += 1; look = 0.6 if x > 14 and y > 11 else look  # bare wire before the hall: the street sees in
+            x0, x1 = (x - d[0] * w / 2, y - d[1] * w / 2), (x + d[0] * w / 2, y + d[1] * w / 2); z0, z1 = level(*x0), level(*x1); lo, hi = min(z0, z1), max(z0, z1)
             p = KIT.panel(f"fence{n}", "rail", "railing", (x, y, (lo + hi) / 2 + 0.95), turn, 0, (w, 1.9 + hi - lo, 0.05), 1, supports=pad(x, y).name, need=0.1, outline=None if hi - lo < 0.05 else [-w / 2, z0 - (lo + hi) / 2 - 0.95, w / 2, z1 - (lo + hi) / 2 - 0.95, w / 2, z1 - (lo + hi) / 2 + 0.95, -w / 2, z0 - (lo + hi) / 2 + 0.95]); m_ = p.mesh((x, y, 0)); q = lambda t, h: (-w / 2 + w * t, 0, z0 + (z1 - z0) * t + h)
             for t in (0.012, 0.988): m_.beam(q(t, 0), q(t, 1.92), 0.045, 0.045, GALV, up=(0, 1, 0), caps=False)
             for h in (0.12, 1.88): m_.beam(q(0, h), q(1, h), 0.035, 0.035, GALV, caps=False)

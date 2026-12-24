@@ -2,6 +2,94 @@
  "lights": [
   {
    "position": [
+    -792.4,
+    10.77,
+    270.81
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level3"
+  },
+  {
+   "position": [
+    -792.4,
+    15.17,
+    270.81
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level4"
+  },
+  {
+   "position": [
+    -792.32,
+    19.57,
+    265.41
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level5"
+  },
+  {
+   "position": [
+    -792.4,
+    19.57,
+    270.81
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level5"
+  },
+  {
+   "position": [
+    -792.32,
+    23.97,
+    265.41
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level6"
+  },
+  {
+   "position": [
+    -792.4,
+    23.97,
+    270.81
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level6"
+  },
+  {
+   "position": [
+    -792.32,
+    28.37,
+    265.41
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level7"
+  },
+  {
+   "position": [
+    -792.4,
+    28.37,
+    270.81
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 10,
+   "circuit": "level7"
+  },
+  {
+   "position": [
     -799.7,
     -2.88,
     244.16

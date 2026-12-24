@@ -50,7 +50,7 @@ def drums():
     """Orange drums at the gates and concrete barriers where a truck could go wrong."""
     for i, (x, y) in enumerate(((21.4, 33.0), (32.0, 22.7), (0.9, 28.0), (-11.6, -29.0), (28.0, -29.2))):
         p, m = solid(f"drum{i}", (x, y), (0.5, 0.5, 1.0), health=60)
-        for a, b, c in ((0, 0.35, ORANGE), (0.35, 0.5, WHITE), (0.5, 0.7, ORANGE), (0.7, 0.85, WHITE), (0.85, 1.0, ORANGE)): m.tube((0, 0, a), (0, 0, b), 0.27 - 0.07 * a, c, 8, 0.27 - 0.07 * b, caps=b == 1.0)
+        for a, b, c in ((0, 0.35, ORANGE), (0.35, 0.5, WHITE), (0.5, 0.7, ORANGE), (0.7, 0.85, WHITE), (0.85, 1.0, ORANGE)): m.tube((0, 0, a), (0, 0, b), 0.27 - 0.07 * a, c, 6, 0.27 - 0.07 * b, caps=b == 1.0)
     for i, (x, y, t) in enumerate(((13.0, 27.6, 0.25), (26.4, 22.6, 0.3), (-12.8, -24.0, 0.4), (35.3, -1.6, 1.57))):
         p, m, g = big(f"barrier{i}", x, y, t, (3.0, 0.6, 0.85), build="concrete", health=1500); q = [(-0.3, 0), (-0.3, g + 0.1), (-0.12, g + 0.35), (-0.08, g + 0.85), (0.08, g + 0.85), (0.12, g + 0.35), (0.3, g + 0.1), (0.3, 0)]
         for (a, b), (c, d) in zip(q, q[1:]): m.quad((-1.5, a, b), (1.5, a, b), (1.5, c, d), (-1.5, c, d), CONC, (0, a + c, 0.05))

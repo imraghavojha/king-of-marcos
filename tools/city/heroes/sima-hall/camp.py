@@ -121,12 +121,12 @@ def cloth(m, w, h, both, seed):
 
 
 def banners():
-    """Two long cloths in the slot, and a standard on the prow of the terrace."""
-    for i, (x, k, tall) in enumerate(((1.95, 6, 7.0), (-1.85, 5, 5.6))):
-        z = Z[k] - SLAB - 0.02; p = KIT.panel(f"o.banner{i}", "rail", "railing", (x, 4.78, z - tall / 2), 0, 0, (2.3, tall, 0.05), k, set=SET, supports=carriers(k, [(x, 4.3)]), surface="cloth", health=50); m = p.mesh((x, 4.78, z)); m.tube((-1.25, 0.02, 0.03), (1.25, 0.02, 0.03), 0.025, TIMBER, 6); cloth(m, 2.3, tall, False, i)
-    x, y, z = 1.0, 24.6, Z[3]; p = KIT.panel("o.standard", "column", "woodPost", (x, y, z + 2.6), 0, 0, (0.1, 5.2, 0.1), 3, supports=carriers(3, [(x, y)]), need=0.4, set=SET, health=90); m = p.mesh((x, y, z)); m.tube((0, 0, 0), (0, 0, 5.2), 0.045, TIMBER, 7); m.tube((-0.72, 0, 4.95), (0.72, 0, 4.95), 0.028, TIMBER, 6)
+    """A long cloth on each green side wall of the slot, and a standard on the terrace. The slot itself stays open: from the street one must see who moves on its floors."""
+    for i, (x, k, tall, side) in enumerate(((-3.28, 6, 7.0, -1), (3.28, 6, 7.0, 1))):
+        y = 6.75; z = Z[k] + 2.6; p = KIT.panel(f"o.banner{i}", "rail", "railing", (x, y, z - tall / 2), side * math.pi / 2, 0, (2.3, tall, 0.05), k, set=SET, supports=("rn" if side < 0 else "rs") + f".{k}.0", need=0.1, surface="cloth", health=50); m = p.mesh((x, y, z)); m.tube((-1.25, 0.0, 0.03), (1.25, 0.0, 0.03), 0.025, TIMBER, 6); cloth(m, 2.3, tall, False, i)
+    x, y, z = -7.4, 19.4, Z[3]; p = KIT.panel("o.standard", "column", "woodPost", (x, y, z + 2.6), 0, 0, (0.1, 5.2, 0.1), 3, supports=carriers(3, [(x, y)]), need=0.4, set=SET, health=90); m = p.mesh((x, y, z)); m.tube((0, 0, 0), (0, 0, 5.2), 0.045, TIMBER, 7); m.tube((-0.72, 0, 4.95), (0.72, 0, 4.95), 0.028, TIMBER, 6)
     m.lathe([(0.0, 5.2), (0.09, 5.32), (0.0, 5.52)], (0, 0, 0), "paint#c9a24a@0.2", 6); n = p.mesh((x, y + 0.02, z + 4.93)); cloth(n, 1.3, 2.3, True, 3)
-    KIT.place("Occupation: set `occupied`", "Banners in the slot", (0.0, 6.6, Z[3]), "from the slabs of floors 5 and 6; the terrace under them is free"); KIT.place("Occupation: set `occupied`", "Standard", (1.0, 23.0, Z[3]), "on the prow of the terrace, over North Street")
+    KIT.place("Occupation: set `occupied`", "Banners in the slot", (0.0, 6.6, Z[3]), "on its two side walls, floors 5 and 6; the opening is free"); KIT.place("Occupation: set `occupied`", "Standard", (-7.0, 17.8, Z[3]), "on the terrace, over North Street")
 
 
 def everything(): stable(); breastworks(); fire(); quarters(); watch(); banners()

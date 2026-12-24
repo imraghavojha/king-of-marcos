@@ -23,12 +23,16 @@
 - **Down fast:** lift shafts, the pipe riser with climbing boards (4 to 7), the hole over the plant room, a gap in the slot rail on level 5.
 - Doorways inside are 1.4 m clear. They have no doors yet.
 
+## Kept open to the eye
+
+People on the open floors should be seen from the street. So nothing hangs in the opening of the slot, the loading deck is a grating, the fence before the hall is bare wire, and lamps hang near the slot edges on levels 3 to 7. `look.ts --people people.json` measures it.
+
 ## For mission 14
 
 - Level 7 is bare on purpose. A loading deck, 3.1 by 3.1 m, hangs in the slot at y 25 and is open toward North Street. The run-up is free for 24 m. Whatever hangs on the crane can come in there.
 - The hoist deck on the west wall is at level 4 and has one door.
 - Losing one column takes only the columns above it. Losing four in a line takes the bays on every floor above. The walls tried, an outer, a core and a partition one, took no floor with them.
-- `occupied` is a set, shown until somebody hides it: two watch posts on level 7, beds on level 3, horses and breastworks in the hall, two banners in the slot, a standard on the terrace, a fire in the blue skip. Nothing else rests on it.
+- `occupied` is a set, shown until somebody hides it: two watch posts on level 7, beds on level 3, horses and breastworks in the hall, two banners on the side walls of the slot, a standard on the terrace, a fire in the blue skip. Nothing else rests on it.
 - Lamps are in `lights.json` with circuits `plant`, `level1` to `level7`, `stairs`, `hall`, `terrace`, `site` and `occupied`. The six `occupied` lamps are fires and lanterns; they should follow the set, not the power.
 
 ## Checks in this folder

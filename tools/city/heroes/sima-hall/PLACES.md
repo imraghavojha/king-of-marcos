@@ -72,14 +72,14 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Sleeping places, east room | -792.42 | 7.4 | 252.51 | four beds under the windows |
 | Watch post, west | -810.12 | 25.0 | 258.84 | spyglass at the window toward Old Main |
 | Watch post, south-east | -788.43 | 25.0 | 292.77 | over the front yard and North Street |
-| Banners in the slot | -789.06 | 7.4 | 268.16 | from the slabs of floors 5 and 6; the terrace under them is free |
-| Standard | -772.68 | 7.4 | 269.41 | on the prow of the terrace, over North Street |
+| Banners in the slot | -789.06 | 7.4 | 268.16 | on its two side walls, floors 5 and 6; the opening is free |
+| Standard | -777.76 | 7.4 | 261.33 | on the terrace, over North Street |
 
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`hall` 3, `level1` 12, `level2` 14, `level3` 10, `level4` 9, `level5` 8, `level6` 4, `level7` 4, `occupied` 6, `plant` 6, `site` 3, `stairs` 16, `terrace` 3
+`hall` 3, `level1` 12, `level2` 14, `level3` 11, `level4` 10, `level5` 10, `level6` 6, `level7` 6, `occupied` 6, `plant` 6, `site` 3, `stairs` 16, `terrace` 3
 
 ## What is documented
 
@@ -106,12 +106,16 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 - **Down fast:** lift shafts, the pipe riser with climbing boards (4 to 7), the hole over the plant room, a gap in the slot rail on level 5.
 - Doorways inside are 1.4 m clear. They have no doors yet.
 
+## Kept open to the eye
+
+People on the open floors should be seen from the street. So nothing hangs in the opening of the slot, the loading deck is a grating, the fence before the hall is bare wire, and lamps hang near the slot edges on levels 3 to 7. `look.ts --people people.json` measures it.
+
 ## For mission 14
 
 - Level 7 is bare on purpose. A loading deck, 3.1 by 3.1 m, hangs in the slot at y 25 and is open toward North Street. The run-up is free for 24 m. Whatever hangs on the crane can come in there.
 - The hoist deck on the west wall is at level 4 and has one door.
 - Losing one column takes only the columns above it. Losing four in a line takes the bays on every floor above. The walls tried, an outer, a core and a partition one, took no floor with them.
-- `occupied` is a set, shown until somebody hides it: two watch posts on level 7, beds on level 3, horses and breastworks in the hall, two banners in the slot, a standard on the terrace, a fire in the blue skip. Nothing else rests on it.
+- `occupied` is a set, shown until somebody hides it: two watch posts on level 7, beds on level 3, horses and breastworks in the hall, two banners on the side walls of the slot, a standard on the terrace, a fire in the blue skip. Nothing else rests on it.
 - Lamps are in `lights.json` with circuits `plant`, `level1` to `level7`, `stairs`, `hall`, `terrace`, `site` and `occupied`. The six `occupied` lamps are fires and lanterns; they should follow the set, not the power.
 
 ## Checks in this folder
