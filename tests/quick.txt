@@ -17,8 +17,10 @@ tests/missions/gladiator.test.ts
 tests/missions/quiet-hours.test.ts
 tests/missions/water.test.ts
 tests/missions/top-down.test.ts
+tests/missions/top-down-1.test.ts
 tests/missions/top-down-2.test.ts
 tests/missions/top-down-4.test.ts
+tests/sim/town.test.ts
 tests/lab/balance.test.ts
 tests/lab/moments.test.ts
 # In real time, and with real files

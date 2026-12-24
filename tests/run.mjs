@@ -72,7 +72,8 @@ for (const f of files) { const set = files.filter((g) => TOGETHER.some((t) => t.
 let types = null;
 const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')])); if (r.failed.length && ALONE.includes(f) && !again.includes(f)) { again.push(f); continue; } results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
 const check = async () => { types = await run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']); if (types.code) console.log('FAILS  types\n' + types.text.split('\n').slice(0, 20).join('\n')); };
-await Promise.all([...(quick ? [check()] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
+// The type check takes a core for a few seconds, then that core goes on with tests.
+await Promise.all([...(quick ? [check().then(one)] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
 // What failed next to others gets one more run in peace, and only that one counts.
 if (again.length) { console.log('again, alone: ' + again.join(', ')); todo.push(...again); await one(); }
 
