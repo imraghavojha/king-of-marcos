@@ -28,7 +28,8 @@ export interface Front {
 /** Closer than this they do not wait round a corner, and not further away either. */
 const NEAR = 10,
   WAITS = 38,
-  PATIENCE = 750;
+  /** Ticks. None, because the base sends every man on by himself when he is out of sight, and the middle would stand there alone. patches/ready.patch changes both. */
+  PATIENCE = 0;
 /** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/ready.patch. */
 export interface Patient<S> extends Plan<S> {
   stays(c: Band, state: S): boolean;
@@ -147,8 +148,7 @@ export function gathered(c: Band, f: Front, lead = c.men) {
   }
   const [x, , z] = c.centre(lead.length ? lead : c.men),
     d = off(f, p[0], p[2]);
-  // Close by, but round a corner: they stand there in order and wait for him, and not for ever. Without
-  // patches/ready.patch the base sends every man on by himself. Then the middle goes with them, as before.
+  // Close by, but round a corner: they stand there in order and wait for him, and not for ever.
   if (Math.hypot(x - f.x, z - f.z) < 3 && d > NEAR && d < WAITS && f.hid < PATIENCE) {
     f.hid += THINK;
     face(f, p[0], p[2], 0.15);

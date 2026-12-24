@@ -25,8 +25,22 @@ index 9d7a371..675c9ca 100644
  }
  /** Where the plan wants this man. Null: he is on his own for now. */
  export function bandPlace(g: Game, i: number): Order | null {
+diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
+index bec9979..14b03ba 100644
+--- a/src/sim/groups/ground.ts
++++ b/src/sim/groups/ground.ts
+@@ -28,8 +28,7 @@ export interface Front {
+ /** Closer than this they do not wait round a corner, and not further away either. */
+ const NEAR = 10,
+   WAITS = 38,
+-  /** Ticks. None, because the base sends every man on by himself when he is out of sight, and the middle would stand there alone. patches/ready.patch changes both. */
+-  PATIENCE = 0;
++  PATIENCE = 300;
+ /** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/ready.patch. */
+ export interface Patient<S> extends Plan<S> {
+   stays(c: Band, state: S): boolean;
 diff --git a/src/sim/population.ts b/src/sim/population.ts
-index b2000da..9d7dd98 100644
+index 5ba2e84..2368c99 100644
 --- a/src/sim/population.ts
 +++ b/src/sim/population.ts
 @@ -156,6 +156,8 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
@@ -38,7 +52,7 @@ index b2000da..9d7dd98 100644
  /** Ticks a group waits where it was sent to be first. */
  const PATIENCE = 1350;
  /** What a group is sent for. `stay`: they are there first and wait, looking away from this yaw. */
-@@ -889,6 +891,11 @@ export function watch(g: Game) {
+@@ -893,6 +895,11 @@ export function watch(g: Game) {
          }
        if (q.awake) continue;
      }
@@ -52,7 +66,7 @@ index b2000da..9d7dd98 100644
      const turn = q.first + (((s.time / 10) | 0) % q.count),
 diff --git a/tests/sim/groups-ready.test.ts b/tests/sim/groups-ready.test.ts
 new file mode 100644
-index 0000000..727bb35
+index 0000000..8cc7e99
 --- /dev/null
 +++ b/tests/sim/groups-ready.test.ts
 @@ -0,0 +1,53 @@
@@ -67,10 +81,10 @@ index 0000000..727bb35
 +const watch = (_t: number, g: Game, k: number) => (g.s.players[k].health = 100);
 +for (const [id, first] of [['shields', 'volley'], ['drum', 'roll'], ['hooks', 'rope'], ['archers', 'draw'], ['engineers', 'built']] as const)
 +  test(`${id}: round the corner they stand in order and wait for him, and begin when he comes`, () => {
-+    // Half a street of wall. He stands behind it for twenty seconds, and then steps out.
++    // Half a street of wall. He stands behind it for ten seconds, and then steps out.
 +    const { g } = field({ kind: id, far: 26, walls: [wall([-10, 3, -12], [18, 3, 0.2])] }),
 +      v = g.s.army.view;
-+    const before = run(g, 20, (t, g, k) => {
++    const before = run(g, 10, (t, g, k) => {
 +      watch(t, g, k);
 +      g.s.players[k].position = [-14, 0, 0];
 +    });
