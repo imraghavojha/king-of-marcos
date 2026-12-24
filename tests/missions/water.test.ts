@@ -340,8 +340,10 @@ test('crossbows keep to their bank, shoot in volleys, and stop when the shield i
   const g = start();
   startAt(g, 'bed');
   const at: Vec3 = [481, -41.4, 100];
-  run(g, 40, { at, until: () => !!bandOf(g, 'bank')?.formed });
-  const b = bandOf(g, 'bank')!, v = g.s.army.view;
+  // Those who stood there. The director may send others with the same plan.
+  const { army } = g.s, there = () => g.s.bands.find((o) => o.plan === 'bank' && o.slots.some((i) => army.groups[army.group[i]] === 'boltsWest'));
+  run(g, 40, { at, until: () => !!there()?.formed });
+  const b = there()!, v = army.view;
   assert.ok(b?.formed, 'they never formed');
   const events = run(g, 16, { at });
   assert.ok(said(events, 'band/bank/volley'));
@@ -603,4 +605,32 @@ test('no man in the rout is anywhere but in a place, however far beside the bed 
     run(g, 0.3, { at: [x, y + 4, z] });
     assert.ok(Number.isFinite(v.x[i] + v.y[i] + v.z[i] + a.fleeX[i]), `${s}, ${off}: ${v.x[i]}, ${v.z[i]}`);
   }
+});
+
+test('the post on the bank: whoever is quiet is nobody to them, whoever is heard gets a bolt, and a friend beside them ends it', () => {
+  const g = start(2), v = g.s.army.view, a = g.s.army, at: Vec3 = [457.8, -41.1, 45.9];
+  // In the first three and a half seconds of a game nest.ts takes somebody who has never fired for somebody who just did.
+  run(g, 4);
+  startAt(g, 'dam');
+  run(g, 1);
+  const own = () => [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'nest'), band = () => g.s.bands.find((b) => b.plan === 'nest');
+  assert.equal(own().length, 5);
+  assert.ok(g.s.told.some((t) => t.id === 'fire/nest') && !g.s.told.some((t) => t.id === 'fire/nestEast'), 'one fire for two players');
+  // Theirs only. What the others on the banks think of it is not the question.
+  const bolts = (e: SimEvent[]) => e.filter((x) => x.type === 'projectile' && x.kind === 'bolt' && own().some((i) => Math.hypot(v.x[i] - x.origin[0], v.z[i] - x.origin[2]) < 1.2)).length;
+  const far: Vec3 = [418, -41, 76];
+  assert.equal(bolts(run(g, 8, { at: [at, far] })), 0, 'nobody has made a sound');
+  assert.ok(band(), 'they stand there');
+  const loud: SimEvent[] = [];
+  for (let k = 0; k < 12; k++) loud.push(...run(g, 0.1, { at: [at, far], buttons: Button.fire }), ...run(g, 0.7, { at: [at, far] }));
+  assert.ok(bolts(loud) > 0, 'now they shoot');
+  run(g, 1, { at: [at, [447.5, -41.2, 64]] });
+  assert.ok(!band() || band()!.phase === 'after' || (band() as { over?: unknown }).over !== undefined, 'it is broken by whoever stands beside them');
+});
+test('nobody shoots from the west bank at whoever beats the drum', () => {
+  const g = start();
+  startAt(g, 'drum');
+  run(g, 2);
+  const v = g.s.army.view, a = g.s.army;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'nest') assert.equal(v.pose[i], 7);
 });

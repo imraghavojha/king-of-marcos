@@ -3,7 +3,7 @@ import { Course, toWorld, type Pose } from '../../../shared/course.ts';
 import { across, BANK, bays, crownY, damZ, down, inBed, PIN, wedges } from '../../../../content/missions/07-high-water/places.ts';
 import { MEN, torch } from '../../../../content/missions/07-high-water/bed.ts';
 import { course, GONE, MAST } from '../../../../content/missions/07-high-water/course.ts';
-import { PILE, POST, TOW as TOWED } from '../../../../content/missions/07-high-water/posts.ts';
+import { nests, PILE, POST, TOW as TOWED } from '../../../../content/missions/07-high-water/posts.ts';
 import { ANGLER, BOATS, CRATE, DRY, first, GRAVES, HEAP, HOOK, LOADS, MUD, NORTH, PLANTS, RICE, SOUTH, TABLE } from '../../../../content/missions/07-high-water/life.ts';
 import { LAKE, RIVER } from '../../../../content/missions/07-high-water/basin.ts';
 import { afloat, CLING, crewOf, GROUND, queue, served, vests } from '../../../../content/missions/07-high-water/shallows.ts';
@@ -109,6 +109,17 @@ function standard(f: Frame) {
   f.put('wagonFire', 'fireBasket', at, { yaw: 0.4, size: 0.8, far: 170 });
   f.put('wagonBlaze', 'torchFire', f.at(at, 0, 0.92), { size: 1.05, far: 260 });
   f.light('wagonLight', f.at(at, 0, 2), 3200 * flicker(f, 17), 19, FIRE, 230);
+}
+/** The crossbows on the banks have a fire of their own beside them. One sees them from the dam before one hears them. */
+function posted(f: Frame) {
+  for (const [k, { id, at: [x, y, z] }] of nests.entries()) {
+    if (!f.has('fire/' + id) || f.has('lake/rises')) continue;
+    const at: Vec3 = [x + (k ? 1.7 : -1.7), y, z + 0.6];
+    f.put('nestFire' + k, 'fireBasket', at, { ground: true, far: 170 });
+    if (f.has('dam/breaks')) continue;
+    f.put('nestBlaze' + k, 'torchFire', f.at(at, 0, 1.12), { far: 240 });
+    f.light('nestLight' + k, f.at(at, 0, 1.9), 2400 * flicker(f, k + 31), 15, FIRE, 200);
+  }
 }
 /** The fires at both ends of their bridge, and one on the length that floats away with it. It is what one swims towards. */
 function crossing(f: Frame) {
@@ -434,6 +445,16 @@ function park(f: Frame) {
     if (on) f.lamp('anglerLamp', toWorld(pose, [-0.6, 0.07, -1.6]), true, 160);
   }
 }
+/** The one from the beginning, who sat on the dry bed and waited. She has her river back, and goes round and round in it. Only for whoever looks under. */
+function turtleAgain(f: Frame) {
+  const t = f.age('lake/rises');
+  if (t < 24 || f.has('lake/gone')) return;
+  const [a, b] = [TURTLE_AT(t * 0.16), TURTLE_AT(t * 0.16 + 0.05)], stroke = Math.sin(f.t * 2.1);
+  f.put('turtle', 'turtle', [a[0], a[1] + 0.05 * stroke, a[2]], { yaw: face(a, b), pitch: 0.12 * Math.cos(f.t * 2.1), roll: 0.16 * Math.sin(t * 0.7), far: 70 });
+  f.put('turtleHead', 'turtleHead', f.at([a[0], a[1] + 0.05 * stroke, a[2]], 0, 0.045, -0.115, face(a, b)), { yaw: face(a, b), far: 70 });
+}
+/** Round the middle of the old bed, a metre and a half below the surface. */
+const TURTLE_AT = (u: number): Vec3 => [470 + 4.2 * Math.cos(u), LAKE - 1.6 + 0.35 * Math.sin(u * 2.3), 112 + 7.5 * Math.sin(u)];
 /** Which way somebody goes who only has a place. Kept from frame to frame, for the picture only. */
 const trails = new Map<string, { at: Vec3; yaw: number }>();
 function trail(f: Frame, id: string, at: Vec3) {
@@ -450,6 +471,8 @@ export const highWater: Score = (f) => {
   pins(f);
   standard(f);
   crossing(f);
+  posted(f);
+  turtleAgain(f);
   torches(f);
   wave(f);
   for (const [k, [at, wet]] of FIRES.entries()) {

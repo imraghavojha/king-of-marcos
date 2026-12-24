@@ -23,6 +23,9 @@ export const areas = {
   /** Everything that goes under. */
   lakeside: polygon([[366, 6], [366, 236], [500, 236], [548, 150], [532, 6]], -39.6, 6),
 
+  /** Where the lake is deep enough to go under it: the old bed and the grass beside it. Not the river behind the dam. */
+  deep: polygon([[372, 48], [372, 236], [480, 236], [506, 150], [506, 48]], -41, 6),
+
   // Things in it
   edge: spot([477, -41.5, 122], 9),
   crown: spot([464.2, -41.35, 44.6], 9),

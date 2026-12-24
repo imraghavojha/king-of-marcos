@@ -283,3 +283,45 @@ test('the picture knows where everything is, before, during and after', () => {
   for (const k of ['loose1', 'loose4']) assert.ok(Math.abs(notes.get(k)!.position[1] - LAKE) < 0.3, k);
   for (const model of ['frontDoors', 'parkLamp', 'picnicTable', 'drumBoat', 'hisIron'] as const) assert.equal(typeof river[model], 'function');
 });
+
+test('under the timber bridge: whoever dives gets past the men who want the boat, and meets somebody down there', () => {
+  // The same way twice, along the bed and under the planks. Once at the top, where twelve men see him, and once two metres down.
+  const cross = (down: boolean) => {
+    const g = start('lake'), [p] = g.s.players;
+    run(g, 1);
+    ctx(g).act({ group: 'holdouts', pose: 'join' });
+    ctx(g).counters['lake/ours'] = g.s.time;
+    p.position = [433, LAKE - 1.24, 201]; p.velocity = [0, 0, 0];
+    let hurt = 0, under = 0, air = 1;
+    for (let i = 0; i < 300; i++) {
+      p.health = 100;
+      // North through the bridge. Down first, and then level.
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: i > 20 ? 1 : 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: down && i < 40 ? Button.crouch : 0 });
+      for (const e of g.tick().events) if (e.type === 'playerHurt') hurt += e.amount;
+      if (p.under) under++;
+      air = Math.min(air, ctx(g).breath?.(p.id) ?? 1);
+    }
+    return { hurt, under, air, z: p.position[2] };
+  };
+  const above = cross(false), below = cross(true);
+  assert.ok(above.hurt > 0, 'at the top they shoot');
+  assert.ok(below.under > 150, `${below.under} ticks under water`);
+  assert.equal(below.hurt, 0);
+  assert.ok(below.air > 0.1 && below.z < 187 - 3, `through it with ${below.air} of a breath, at ${below.z}`);
+});
+test('the turtle has her river back, and swims where there is water over her and none of the ground', () => {
+  const m = level().mission, t = new Timeline(), g = start('tide'), w = g.world;
+  let seen = 0;
+  for (let k = 0; k < 14; k++) {
+    run(g, k ? 4 : 26);
+    const { snapshot, events } = g.tick(), f = t.read(m, structuredClone(snapshot), events);
+    highWater(f);
+    const it = f.notes.find((n) => n.key === 'turtle');
+    if (!it) continue;
+    seen++;
+    const [x, y, z] = it.position;
+    if (g.s.time > 34 * 30) assert.ok(y < up(g) - 0.6, `${y} under ${up(g)}`);
+    assert.ok(y > w.groundHeight(x, z, -38) + 0.3, `${x}, ${y}, ${z} over ${w.groundHeight(x, z, -38)}`);
+  }
+  assert.ok(seen > 9, `${seen}`);
+});

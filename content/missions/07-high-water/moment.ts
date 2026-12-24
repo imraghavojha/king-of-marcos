@@ -118,7 +118,9 @@ export function moment(c: C) {
     // At the dam those with the hammers stay before all others.
     const first = (i: number) => near(i) - (a.groups[a.group[i]] === 'crew' ? 99 : 0);
     up.sort((i, j) => first(i) - first(j));
-    for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (a.groups[a.group[i]] !== 'crew') pose(g, i, 'flee');
+    // The posts on the banks stand where they were put. Nobody walks past them, and they shoot only at whoever is heard.
+    const stays = (group: string) => group === 'crew' || group === 'nestEast' || (group === 'nest' && c.id === 'dam');
+    for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (!stays(a.groups[a.group[i]])) pose(g, i, 'flee');
   }
   letRampGo(c);
   if (!step || step === 'over') return;
