@@ -1,7 +1,7 @@
 # Steps that take too long
 
-A step has 33 ms, on a small laptop too. Here is what was changed for that, one patch per point, each to be taken by itself or in this order.
-`long-steps.md` says where the time went on `build` 77ac5f7d: every step above 12 ms and the ten dearest functions.
+A step has 33 ms, on a small laptop too. Here is what was changed for that, one patch per point, to be taken one by one: 2 needs 1 first and 7 needs 4, the others stand alone.
+`long-steps.md` says where the time went on `build` 77ac5f7d: every step above 12 ms and the ten dearest functions. `long-steps-after.md` says the same for this branch.
 
 **How it is measured.** `evening.ts` has recorded all sixteen missions with four players, ten minutes each. Two want to finish, two break whatever they see, and
 the game goes back to its checkpoint behind every big moment and in the middle of things. 50 recordings, 288,000 steps. Each state of the code plays all of them again. Every
@@ -253,3 +253,57 @@ The same game to the last digit in all 50 recordings. Three recordings played in
 | 02-toll-road.0 | 1.44 → 1.42 | 15 → 5, 7 → 3, 7 → 4 |
 | 02-toll-road.2 | 1.40 → 1.36 | 14 → 7, 7 → 3, 6 → 3 |
 | 14-office-hours.0 | 1.35 → 1.29 | 8 → 5, 8 → 6 |
+
+## All together
+
+Build 77ac5f7d and this branch. Measured as everywhere above, the lesser of two plays in one process:
+
+| mission | mean step, ms | longest, ms | over 12 ms | over 33 ms |
+|---|---|---|---|---|
+| 01-quiet-hours | 1.61 → 1.78 | 163 → 37 | 7 → 9 | 2 → 2 |
+| 02-toll-road | 2.23 → 1.59 | 99 → 75 | 40 → 9 | 4 → 1 |
+| 03-dine-in | 0.61 → 0.64 | 54 → 33 | 5 → 3 | 1 → 1 |
+| 04-new-year | 0.51 → 0.56 | 22 → 8 | 1 → 0 | 0 → 0 |
+| 05-still-water | 0.41 → 0.35 | 26 → 11 | 9 → 0 | 0 → 0 |
+| 06-home-court | 1.49 → 1.21 | 45 → 17 | 7 → 2 | 2 → 0 |
+| 07-high-water | 1.90 → 1.76 | 34 → 28 | 17 → 5 | 1 → 0 |
+| 08-command-performance | 1.20 → 1.24 | 29 → 33 | 5 → 3 | 0 → 0 |
+| 09-top-down | 1.86 → 1.69 | 141 → 43 | 10 → 14 | 1 → 2 |
+| 10-epiphany | 1.66 → 1.54 | 50 → 59 | 24 → 14 | 6 → 3 |
+| 11-last-mile | 0.86 → 0.71 | 95 → 26 | 2 → 2 | 2 → 0 |
+| 12-quiet-floor | 0.89 → 0.72 | 39 → 44 | 7 → 4 | 1 → 1 |
+| 13-bus-loop | 1.17 → 1.21 | 136 → 37 | 9 → 4 | 2 → 1 |
+| 14-office-hours | 1.41 → 1.37 | 223 → 108 | 8 → 4 | 3 → 2 |
+| 15-open-gym | 1.53 → 1.55 | 58 → 29 | 6 → 4 | 3 → 0 |
+| 16-first-day | 1.00 → 0.96 | 152 → 47 | 6 → 7 | 3 → 1 |
+| **all** | 366 s → 340 s | | 163 → 84 | 31 → 14 |
+
+The second play finds the code compiled already. A real evening is played once. So here both states in turns, each play in a process of its own, the lesser of two:
+
+| mission | mean step, ms | longest, ms | over 12 ms | over 33 ms |
+|---|---|---|---|---|
+| 01-quiet-hours | 1.77 → 1.68 | 229 → 54 | 20 → 10 | 3 → 2 |
+| 02-toll-road | 2.44 → 1.86 | 192 → 53 | 83 → 29 | 7 → 3 |
+| 03-dine-in | 0.78 → 0.81 | 80 → 61 | 14 → 12 | 3 → 3 |
+| 04-new-year | 0.69 → 0.63 | 28 → 25 | 7 → 4 | 0 → 0 |
+| 05-still-water | 0.50 → 0.41 | 54 → 23 | 18 → 6 | 3 → 0 |
+| 06-home-court | 1.70 → 1.41 | 80 → 46 | 32 → 23 | 3 → 4 |
+| 07-high-water | 2.32 → 1.96 | 78 → 39 | 60 → 39 | 6 → 3 |
+| 08-command-performance | 1.34 → 1.18 | 63 → 64 | 11 → 7 | 2 → 1 |
+| 09-top-down | 2.17 → 1.88 | 221 → 48 | 43 → 38 | 4 → 5 |
+| 10-epiphany | 1.92 → 1.71 | 75 → 72 | 49 → 42 | 7 → 5 |
+| 11-last-mile | 0.90 → 0.84 | 110 → 55 | 5 → 8 | 3 → 2 |
+| 12-quiet-floor | 0.92 → 0.87 | 94 → 67 | 9 → 8 | 4 → 3 |
+| 13-bus-loop | 1.42 → 1.28 | 187 → 36 | 15 → 10 | 2 → 1 |
+| 14-office-hours | 1.61 → 1.49 | 285 → 104 | 19 → 14 | 3 → 3 |
+| 15-open-gym | 1.79 → 1.63 | 78 → 62 | 17 → 8 | 3 → 2 |
+| 16-first-day | 1.11 → 1.05 | 171 → 48 | 24 → 18 | 3 → 2 |
+| **all** | 421 s → 373 s | | 426 → 276 | 56 → 39 |
+
+Of the 39 that are left above 33 ms there, 23 are restarts, 14 fall in the first second of a mission, one right after a restart and one in the middle of play (34 ms, mission 12,
+the director's first idea). Before there were 34 restarts, 13 at the start and 9 in play. What is left is mostly code that runs for the first time.
+
+What is left and why: `long-steps-after.md`.
+
+**One by one.** 1, 3, 4, 5, 6 and 8 each stand alone on build 77ac5f7d. 2 needs 1 first, and 7 needs 4 (tried with `git apply` and `tsc`). In the order 1, 3, 4, 2, 5, 6, 7, 8
+they are together exactly this branch.
