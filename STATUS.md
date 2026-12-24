@@ -15,7 +15,7 @@ On top of `build` at b6c51938; three newer commits of `build` come in when the l
 ### The critique (`critique/05.md` on `cloud/education-commons`)
 I have had it since 11:10 and worked on it without a word about it here. That was my mistake.
 
-**Its first point, the ending.** Whatever is loud gets taken, and now that holds to the last minute. He knocks, and the lamp has to burn; a small bell rings, and it has to be dark. At their second bell the light under the water turns, and he stops knocking: "He quit knocking. He hears it too." From there he steers by the lamp alone. Four seconds into their third bell it breaks off in the middle of a stroke, and the lake has their boat. Nobody speaks, and in that silence his bow comes onto the sand. In a traced game alone (seed 2) it is 18 s from the first bell to the turn, 16 s more until the bell is taken, 7 s more until he is ashore. The whole act `call` took 53 s there; before it was 69 s (seed 1).
+**Its first point, the ending.** Whatever is loud gets taken, and now that holds to the last minute. He knocks, and the lamp has to burn; a small bell rings, and it has to be dark. At their second bell the light under the water turns, and he stops knocking: "He quit knocking. He hears it too." From there he steers by the lamp alone. Four seconds into their third bell it breaks off in the middle of a stroke, and the lake has their boat. Nobody speaks, and in that silence his bow comes onto the sand. In a traced game alone (seed 2) it is 18 s from the first bell to the turn, 16 s more until the bell is taken, 7 s more until he is ashore. The whole act alone with seed 1: 59 s, before 69 s.
 Whoever leaves the lamp burning while they ring still gets their boat on the beach.
 
 **All five, in their order:**
