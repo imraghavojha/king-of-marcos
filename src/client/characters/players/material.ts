@@ -16,14 +16,14 @@ const LOOK: [number, number, number, number][] = [
 ];
 
 export const WOUNDS = 6;
-export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
+export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; /** Water in the clothes: up to which height in the world, and how much of it is still there, 0 to 1. */ soaked: { value: THREE.Vector2 }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
 export interface PersonMaterials { cloth: THREE.Material; skin: THREE.Material; limb: THREE.Material; hair: THREE.Material; brow: THREE.Material; glass: THREE.Material; state: PersonState }
 
 const linear = (c: Node): Node => c.pow(2.2);
 
 export function personMaterials(shared: Shared, person: Person, tier: TierName): PersonMaterials {
   const looks = uniformArray(LOOK.map((v) => new THREE.Vector4(...v)), 'vec4');
-  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), push = uniform(0), stubble = uniform(0.8), tired = uniform(0.25), bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
+  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), soaked: Node = uniform(new THREE.Vector2(-1e4, 0)), push = uniform(0), stubble = uniform(0.8), tired = uniform(0.25), bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
   /** How close a point of the body is to a wound. Blood runs down, so it reaches further below. */
   const wounded = Fn(() => {
     const p = positionGeometry, worst = float(0).toVar();
@@ -73,7 +73,10 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
     c.assign(mix(c, c.mul(1.6).add(0.02), smoothstep(-0.07, 0, edge).mul(soft_.select(1, 0)).mul(0.8)));
     return mix(c, c.mul(1.7).add(0.012), wear.mul(0.5).add(ridge.mul(loose).mul(0.3)).mul(rubs).mul(w.add(0.2)).clamp());
   })();
-  cloth.roughnessNode = look.y.add(weave.b.sub(0.5).mul(-0.12)); cloth.metalnessNode = look.z; cloth.aoNode = tint.a;
+  // Cloth drinks: dark and heavy up to the water, and a hand's breadth above it in tongues along the folds.
+  const drunk: Node = smoothstep(0.07, -0.05, tsl.positionWorld.y.sub(soaked.x).add(folds.b.sub(0.5).mul(0.16)).add(broad.a.sub(0.5).mul(0.1))).mul(soaked.y);
+  cloth.colorNode = (cloth.colorNode as Node).mul(mix(vec3(1), vec3(0.4, 0.41, 0.43), drunk));
+  cloth.roughnessNode = mix(look.y.add(weave.b.sub(0.5).mul(-0.12)), look.y.mul(0.4).add(0.08), drunk); cloth.metalnessNode = look.z; cloth.aoNode = tint.a;
   cloth.normalNode = Fn(() => {
     const slope = broad.rg.sub(0.5).mul(2).toConst();
     const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.3)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(soft.mul(0.28).add(0.2))).add(loops).toConst();
@@ -141,6 +144,6 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   glass.userData.nearFade = false;
   // What the lean renderer reads instead of the shaders above.
   cloth.userData.lean = { kind: 'cloth', map2: shared.folds }; skin.userData.lean = limb.userData.lean = { kind: 'skin', map: shared.skin }; hair.userData.lean = brow.userData.lean = { kind: 'hair', map: person.hair }; glass.userData.lean = { color: 0x020202, opacity: 0.16 };
-  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, bends, push, stubble, tired, wounds } };
+  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, soaked, bends, push, stubble, tired, wounds } };
 }
 const int0: Node = tsl.int(0);

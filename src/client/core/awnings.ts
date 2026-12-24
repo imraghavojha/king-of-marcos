@@ -14,7 +14,7 @@ const CELL = 8, REACH = 5,
   /** How much higher it may stand for each metre: under the cloth, and outside while it comes nearer. */
   RISE = 0.1, SINK = 1,
   /** So far beside it the player no longer counts as under it. */
-  BESIDE = 1.8,
+  BESIDE = 2.4,
   /** It never goes further below the player's shoulder than this. A very low awning then stops it instead. */
   KNEEL = 0.45;
 
@@ -56,13 +56,13 @@ export class Awnings {
 /** Where a point is: along the wall, and out from it. */
 const place = (a: Awning, p: Readonly<Vec3>): [number, number] => { const x = p[0] - a.x, z = p[2] - a.z; return [x * a.ux + z * a.uz, x * a.ox + z * a.oz]; };
 const cloth = (a: Awning, out: number) => a.y - (a.drop * Math.max(0, Math.min(a.deep, out))) / a.deep;
-/** Metres outside its outline, seen from above. 0 under it. */
-const away = (a: Awning, u: number, o: number) => Math.hypot(Math.max(0, Math.abs(u) - a.half), Math.max(0, o - a.deep));
+/** Metres outside its outline, seen from above. 0 under it. Behind the wall it is soon over. */
+const away = (a: Awning, u: number, o: number) => Math.hypot(Math.max(0, Math.abs(u) - a.half), Math.max(0, o - a.deep), Math.max(0, -o) * 3);
 /** How high the lens may stand because of this one. Everything in it changes gradually, whoever moves. */
 function ceiling(a: Awning, from: Readonly<Vec3>, lens: Readonly<Vec3>): number {
   const [u, o] = place(a, lens), [pu, po] = place(a, from), edge = a.low - EDGE;
-  // Behind the wall, or up on the cloth: that is another floor.
-  if (o < -0.3 || from[1] > cloth(a, po) - 0.1) return Infinity;
+  // Up on the cloth: that is another floor.
+  if (from[1] > cloth(a, po) - 0.1) return Infinity;
   const outside = away(a, u, o);
   if (!outside) return Math.min(cloth(a, o) - UNDER, edge + Math.min(a.half - Math.abs(u), a.deep - o) * RISE);
   // As long as the player is under it the lens stays low, or the hanging edge is in the middle of the picture. Beside it he

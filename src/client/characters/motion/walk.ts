@@ -2,7 +2,7 @@
 // While nobody aims or shoots, the body turns to where he goes, as in every game of this kind; the eyes stay with the player's view.
 import { drive, wished } from '../../../shared/gait.ts';
 import type { Shown } from '../players/animator.ts';
-import { clamp, ease, wrap } from '../players/maths.ts';
+import { clamp, ease, smooth, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { AHEAD, Mover, Moves, type Way } from './moves.ts';
 import { Carriage } from './carriage.ts';
@@ -40,7 +40,7 @@ export class Walk {
     if (wants > 0.1 || speed > 0.25) this.rests = 0; else this.rests += dt;
     const goes = wants > 0.1 ? Math.atan2(-wish.x, -wish.z) : speed > 0.8 ? Math.atan2(-vx, -vz) : this.yaw;
     // Going another way than he aims is for the old clips: there are no recorded side steps yet.
-    const takes = this.rests < 0.45 && (free || Math.abs(wrap(goes - s.yaw)) < 0.6);
+    const takes = this.rests < 0.2 && (free || Math.abs(wrap(goes - s.yaw)) < 0.6);
     if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); this.strides.forget(); this.carriage.forget(); } else if (!takes && this.on) { this.leave(); this.ended = true; }
     this.weight = ease(this.weight, this.on && !p.aiming ? 1 : 0, 9, dt);
     // Having stopped he stays as he stands until the player looks somewhere else.
@@ -59,7 +59,9 @@ export class Walk {
     const w = this.way; w.vx = v[0] = vx; w.vz = v[2] = vz; w.yaw = this.yaw; let x = 0, z = 0, yaw = this.yaw, spin = this.spin, m = 0;
     for (let i = 1; i <= AHEAD[AHEAD.length - 1]; i++) { drive(v, wish.x, wish.z, 1, TICK); x += v[0] * TICK; z += v[2] * TICK; [yaw, spin] = spring(yaw, spin, want, k, TICK); if (i === AHEAD[m]) { w.ahead[m * 3] = x; w.ahead[m * 3 + 1] = z; w.ahead[m * 3 + 2] = yaw; m++; } }
   }
-  pose(dt: number, out: Pose, shown: Pose) { this.way.yaw = this.yaw; this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1); }
+  pose(dt: number, out: Pose, shown: Pose, low = 0) { this.way.yaw = this.yaw; this.mover.descends = smooth(-0.14, -0.36, this.strides.climbs); this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.mover.phase, this.strides.climbs, low); }
+  /** He stands already and the trunk still comes to rest. */
+  arrives(dt: number, out: Pose) { if (this.on || this.rests > 2) return 0; this.carriage.step(dt, out, 0, 0, 1, 0); return this.carriage.drop; }
   readonly carriage = new Carriage();
   /** What the simulation asks of him, metres per second in the world. */
   get wish() { return wish_(this.hadX, this.hadZ); }

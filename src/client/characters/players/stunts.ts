@@ -20,7 +20,7 @@ export interface StuntFrame {
 
 export class Stunts {
   /** Hands and wrists in the body frame, for the arm solver: a place, a turn, how closed the fist is, and where the elbow points. */
-  readonly hands: Record<Side, { p: Flat; q: Flat; fist: number; on: number; pole: Flat }> = { L: { p: new Float32Array(3), q: new Float32Array(4), fist: 0, on: 0, pole: new Float32Array(3) }, R: { p: new Float32Array(3), q: new Float32Array(4), fist: 0, on: 0, pole: new Float32Array(3) } };
+  readonly hands: Record<Side, { p: Flat; q: Flat; fist: number; /** How flat it lies against a wall. */ wall: number; on: number; pole: Flat }> = { L: { p: new Float32Array(3), q: new Float32Array(4), fist: 0, wall: 0, on: 0, pole: new Float32Array(3) }, R: { p: new Float32Array(3), q: new Float32Array(4), fist: 0, wall: 0, on: 0, pole: new Float32Array(3) } };
   /** Does this hand carry him right now? For the measuring tool. */
   holds(S: Side) { return this.hands[S].on > 0.99 && this.grips[S].t >= 1 && this.age > 0.35; }
   private age = 0;
@@ -33,7 +33,7 @@ export class Stunts {
     this.age = 0; for (const S of SIDES) { const h = this.hands[S], s = S === 'L' ? -1 : 1; h.on = 0; h.pole[0] = s * 0.75; h.pole[1] = -0.6; h.pole[2] = 0.3; }
     if (this.kind === '' || this.kind === 'leap') { this.swingV = kind === 'hang' ? 2.6 : 0; this.twistV = 0.8; }
     if (kind === 'hang' && this.kind !== 'pull') for (const S of SIDES) { const s = S === 'L' ? -1 : 1, g = this.grips[S], f = this.toes[S]; g.x = g.tx = s * 0.21; g.y = g.ty = 0; g.t = 1; f.x = f.tx = s * 0.11; f.y = f.ty = 0.12; f.t = 1; f.wait = 0.25 + (S === 'L' ? 0 : 0.2); }
-    this.kind = kind;
+    if (kind !== this.kind) this.hands.L.wall = this.hands.R.wall = 0; this.kind = kind;
   }
   end() { this.kind = ''; }
 
@@ -97,7 +97,7 @@ export class Stunts {
       // Both feet push off the wall. Then the right knee comes over the lip and the left one follows.
       const y = mix(0.34 + kick, Math.max(high, 0) + 0.09, step) + Math.sin(Math.PI * step) * 0.10, z = mix(-OFF + 0.16, deep - (lead ? 0.24 : 0.02), step);
       rig.joint(pose, foot - 2); rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, s * (0.11 + step * 0.03), y, z, s * 0.35, 0.3, -1); qeuler(q, 0, -s * 0.12, mix(0.55, 0, step), 0); rig.place(pose, foot, q, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1);
-      this.lay(rig, S, s * mix(0.21, 0.25, over), high, deep - over * 0.06, mix(0.85, 0.05, over)); this.hands[S].on = 1 - smooth(0.72, 0.95, u);
+      this.lay(rig, S, s * mix(0.21, 0.25, over), high, deep - over * 0.06, mix(0.85, 0.05, over)); this.hands[S].wall = over; this.hands[S].on = 1 - smooth(0.72, 0.95, u);
       if (f.kind === 'lift' && S === 'L') { const h = this.hands.L, [my, mz] = meet(u); qturn(h.q, 0, rig.forward.L, rig.fist.L, 0.02, mix(1, 0.15, over), mix(-0.05, -1, over), -0.6, 0, -0.8); h.p[0] = -0.02; h.p[1] = high + my; h.p[2] = deep - 0.02 + mz; h.fist = 0.6; h.on = 1 - smooth(0.9, 1, u); }
     }
   }
@@ -133,7 +133,7 @@ export class Stunts {
     for (const S of SIDES) {
       const s = S === 'L' ? -1 : 1, lead = s === way, foot = S === 'L' ? B.footL : B.footR, moves = lead ? t < 0.5 : t >= 0.5, up = moves ? Math.sin(Math.PI * ((t * 2) % 1)) * 0.05 : 0; rig.joint(pose, foot - 2);
       rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, way * (lead ? 0.12 + open * 0.17 : -0.13 + (1 - open) * 0.05), 0.085 + up, 0.03, s * 0.45, 0.1, -1); qeuler(q, 0, lead ? -way * 0.7 : -way * 0.1, 0, 0); rig.place(pose, foot, q, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1);
-      const h = this.hands[S]; qturn(h.q, 0, rig.forward[S], rig.fist[S], way * (lead ? 0.5 : -0.15), 0.85, -0.25, -s * 0.85, 0.3, 0); rotate(v, 0, pose.q, B.chest * 4, s * 0.1 + way * (lead ? 0.26 + open * 0.12 : -0.1 + open * 0.05), lead ? 0.02 : -0.12, -0.24); for (let k = 0; k < 3; k++) h.p[k] = pose.p[B.chest * 3 + k] + v[k]; h.fist = 0; h.on = 1; h.pole[1] = -1;
+      const h = this.hands[S]; qturn(h.q, 0, rig.forward[S], rig.fist[S], way * (lead ? 0.5 : -0.15), 0.85, -0.25, -s * 0.85, 0.3, 0); rotate(v, 0, pose.q, B.chest * 4, s * 0.1 + way * (lead ? 0.26 + open * 0.12 : -0.1 + open * 0.05), lead ? 0.02 : -0.12, -0.24); for (let k = 0; k < 3; k++) h.p[k] = pose.p[B.chest * 3 + k] + v[k]; h.fist = 0; h.wall = 1; h.on = 1; h.pole[1] = -1;
     }
   }
 

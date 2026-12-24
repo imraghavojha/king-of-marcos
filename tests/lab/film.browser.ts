@@ -27,7 +27,8 @@ test.before(async () => {
   await new Promise<void>((r) => { server.listen(0, '127.0.0.1', r); });
   mkdirSync(join(folder, 'tools/bench'), { recursive: true });
   // The queue has its own tests. Nothing here needs the chip.
-  writeFileSync(join(folder, 'tools/bench/page.mjs'), 'export const takeTurn = async (kind, patience, near) => { near?.(); globalThis.__turns = (globalThis.__turns ?? 0) + 1; return async () => {}; };');
+  writeFileSync(join(folder, 'tools/bench/page.mjs'), 'export const takeTurn = async (kind, patience, near) => { near?.(); globalThis.__turns = (globalThis.__turns ?? 0) + 1; return async () => {}; };\nexport const chrome = (flags) => globalThis.__chrome(flags);');
+  (globalThis as never as { __chrome: unknown }).__chrome = (flags: string[]) => chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', ...flags] });
   chromium.launch = async (o) => {
     const browser: Browser = await launch({ ...o, args: [...(o?.args ?? []).filter((a) => !a.startsWith('--use-angle')), '--disable-gpu'] }), open = browser.newPage.bind(browser);
     browser.newPage = async (options) => {
@@ -61,7 +62,7 @@ t.test('the film leaves the page while it is made, and arrives whole', async () 
   assert.ok(times.at(-1)! >= SECONDS - 0.5, `only ${times.at(-1)} s`);
   assert.ok(!/page 0 MB/.test(taken.memory), taken.memory);
   // Something goes wrong afterwards: the recording stays, and the film is made from it later without a new turn.
-  const home = join(folder, 'stand-in'), out = join(home, '20260101-000000'), master = join(out, 'master.mkv'), from = 60, to = 30 * SECONDS;
+  const home = join(folder, 'stand-in'), out = join(home, '20260101-000000'), master = join(out, 'master.mkv'), from = 60, to = 30 + 30 * SECONDS;
   mkdirSync(out, { recursive: true });
   const p = { recording: { build: 'stand-in' }, from, to, moments: [{ tick: 90, what: 'moment', act: '' }], share: { wall: 0, people: 0, fight: 0 }, acts: [], ended: '', marks: Array(to - from).fill(0) };
   writeFileSync(join(out, 'taken.json'), JSON.stringify({ mission: 'stand-in', id: 'none', tier: 'high', alone: false, taken, p }));
@@ -71,6 +72,12 @@ t.test('the film leaves the page while it is made, and arrives whole', async () 
   assert.equal(await again(out), 0); assert.match(readFileSync(join(out, 'FILM.md'), 'utf8'), /exactly the game/);
   assert.ok(existsSync(join(out, 'film.mp4')) && !existsSync(master) && !existsSync(join(out, 'taken.json')));
   assert.equal(await again(out), 2);
+  // As large as it was recorded, and it says so. It ends with the last step, although the page went on drawing.
+  const facts = (file: string) => execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration', '-of', 'csv=p=0:s=x', file], { encoding: 'utf8' }).trim().split('\n'), [size, length] = facts(join(out, 'film.mp4'));
+  assert.equal(size, facts(join(folder, 'none-0.mkv'))[0]); assert.match(readFileSync(join(out, 'FILM.md'), 'utf8'), new RegExp(`high, ${size},`));
+  const ends = taken.rows.find((r) => r[1] >= to)!, drawn = taken.rows.at(-1)!, starts = taken.rows.find((r) => r[1] >= from)!;
+  assert.ok(drawn[0] > ends[0] + 50, 'the page did not go on drawing, so this proves nothing');
+  assert.ok(Math.abs(Number(length) - (ends[0] - starts[0]) / 1000) < 0.15, `${length} s, the game ended after ${(ends[0] - starts[0]) / 1000}`);
 }),
 t.test('a page that crashes is filmed once more, and the film says so', async () => {
   const taken = await go('once-1.mkv');

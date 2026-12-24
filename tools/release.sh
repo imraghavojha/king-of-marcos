@@ -3,10 +3,22 @@
 # tools/release.sh [port]     Copies live in ~/.cache/kingofmarcos/releases. The newest three and those being served are kept.
 # Every port has its own server, so a trial build on another port leaves the game on 8080 alone.
 # The new server has to answer on a spare port before the old one is stopped. If it doesn't, nothing changes for anyone.
+# tools/release.sh 8081 <commit>   builds exactly that commit instead of the files as they lie here, with the built files of this Mac (assets/built).
 set -e
 cd "$(dirname "$0")/.."
 # Reports from the lab stay in the project, not in the copy.
-export LAB_REPORTS="$PWD/reports"
+export LAB_REPORTS="${LAB_REPORTS:-$PWD/reports}"
+if [ -n "$2" ]; then
+  commit=$(git rev-parse --short=8 "$2^{commit}") here="$PWD" clean="$HOME/.cache/kingofmarcos/commits/$(git rev-parse --short=8 "$2^{commit}")"
+  if [ ! -e "$clean/.git" ]; then git worktree prune; mkdir -p "$(dirname "$clean")"; git worktree add -q --detach "$clean" "$commit"; fi
+  # Whatever git doesn't know: clones, so that a build there can't reach the files here.
+  mkdir -p "$clean/assets"; rm -rf "$clean/assets/built"; cp -cR "$here/assets/built" "$clean/assets/built"
+  for f in library colour surface; do cp -c "$here/tools/city/heroes/arba-props/$f.bin" "$clean/tools/city/heroes/arba-props/$f.bin" 2>/dev/null || true; done
+  [ -e "$clean/node_modules" ] || ln -s "$here/node_modules" "$clean/node_modules"
+  cp "$here/tools/release.sh" "$clean/tools/release.sh"
+  echo "Building $commit in $clean"
+  exec "$clean/tools/release.sh" "$1"
+fi
 port=${1:-8080} releases="$HOME/.cache/kingofmarcos/releases"
 copy="$releases/$(date +%Y%m%d-%H%M%S)"
 project="$PWD"

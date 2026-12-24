@@ -10,6 +10,9 @@ import { Button as B, type InputFrame, type SimEvent, type Snapshot, type Vec3 }
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import { actOf, helplessBy, isComplete, isRestore, led, raising } from '../../src/lab/adapter.ts';
 import { Session, type Recipe } from '../../src/lab/session.ts';
+import { loadScore } from '../../src/client/stage/missions.ts';
+import type { Score } from '../../src/client/stage/score.ts';
+import { lines, scenes, Watch as View, type Found } from './blocked.ts';
 import { levelFor, simBuild } from './level.ts';
 import { person } from './person.ts';
 import { flat } from './players.ts';
@@ -39,6 +42,8 @@ export interface Game {
   apart: number;
   /** x and z twice a second, by act. */
   track: { act: string; way: [number, number][] }[];
+  /** Who stood in his picture, and where he stood about. Of the first player. See blocked.ts. */
+  view?: Found;
 }
 
 /** Watches one game. Reads snapshots, events, and what the adapter knows about blows and lost control. */
@@ -211,10 +216,10 @@ export function routes(ways: [number, number][][]): number {
 }
 
 export interface Turn { mission: string; seed: number; crew: number; minutes: number; act?: string; }
-/** One game by people, with nothing made easier. */
-export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 240): Game {
+/** One game by people, with nothing made easier. With `stage` the picture is watched as well: that costs time. */
+export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 240, stage?: { score: Score | null; scenes: Record<string, number> }): Game {
   const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' })), recipe: Recipe = { mission: turn.mission, seed: turn.seed, players: who, ...(turn.act && { act: turn.act }) };
-  const session = new Session(recipe, level()), g = session.game.s, people = who.map((_, i) => person(session.game, turn.seed + i * 31, i)), watch = new Watch(session, turn.seed), cpu = process.cpuUsage();
+  const session = new Session(recipe, level()), g = session.game.s, people = who.map((_, i) => person(session.game, turn.seed + i * 31, i)), watch = new Watch(session, turn.seed), view = stage && new View(session.game, turn.seed, stage.score, stage.scenes), cpu = process.cpuUsage();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [];
   while (session.tick < turn.minutes * 1800 && !watch.out.finished) {
     if (session.tick % 300 === 0) { const c = process.cpuUsage(cpu); if ((c.user + c.system) / 1e6 > enough) break; }
@@ -222,8 +227,9 @@ export function play(turn: Turn, level: () => SimOptions & { mission: Mission },
     ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look)));
     for (const e of events) if (e.type === 'brought') people[s.players.findIndex((p) => p.id === e.player)]?.brought(e.yaw);
     watch.after(s, events, frames);
+    view?.after(session.tick, s, events, frames[0], people[0].look);
   }
-  return watch.end();
+  return { ...watch.end(), ...(view && { view: view.end() }) };
 }
 
 export interface Fact { what: string; alone: string; together: string; /** What GAMEPLAY.md asks for, where it names a number. */ wanted: string; good: boolean | null }
@@ -256,6 +262,11 @@ export function facts(games: Game[]): Fact[] {
   row('From how many sides at once', (l) => (total(l, (g) => g.sides * g.fight) / Math.max(1, total(l, (g) => g.fight))).toFixed(1));
   row('Knocked out, for each player in 10 min', (l) => per(total(l, (g) => g.downs), people(l)));
   row('Back to a checkpoint', (l) => String(total(l, (g) => g.retries)));
+  const seen = (l: Game[]) => l.flatMap((g) => (g.view ? [{ ...g.view, mission: '', lost: null }] : []));
+  if (seen(games).length) for (const [what, key] of [['Somebody fills the picture', 'close'], ['Somebody hides the player', 'between'], ['Standing about, over 12 s', 'about']] as const) {
+    const sum = (l: Game[]) => lines(seen(l)).reduce((n, x) => n + x[key], 0);
+    row(what, (l) => { const s = sum(l), all = lines(seen(l)).filter((x) => x[key] >= 0.05).sort((a, b) => b[key] - a[key]); return s < 0.05 ? 'never' : `${s.toFixed(key === 'about' ? 0 : 1)} s in ${minutes(l).toFixed(0)} min: ${all.slice(0, 3).map((x) => `${x.act} ${x[key].toFixed(key === 'about' ? 0 : 1)}`).join(', ')}`; }, 'never', sum(games) < 0.05);
+  }
   if (crews.length) row('Metres to the next friend', (l) => (l[0].crew > 1 ? (total(l, (g) => g.apart) / l.length).toFixed(0) : '-'));
   return rows;
 }
@@ -269,6 +280,8 @@ export function ways(games: Game[], more: { act: string; way: [number, number][]
 export function places(games: Game[]): string[] {
   const name = (g: Game) => `${g.crew === 1 ? 'alone' : `${g.crew} players`}, seed ${g.seed}`;
   return [
+    // The picture first: it is seen by everybody, a blow only by whoever counts.
+    ...lines(games.flatMap((g) => (g.view ? [{ ...g.view, mission: '', lost: null }] : []))).flatMap((l) => Object.entries(l.worst).filter(([, v]) => v).map(([k, v]) => `"${l.act}", ${k === 'close' ? 'fills the picture' : k === 'between' ? 'hides the player' : 'standing about'}: ${v}`)).slice(0, 12),
     ...games.flatMap((g) => g.losses.filter((x) => (x.gap ?? 99) < 20 || x.struck).map((x) => `${name(g)}, ${clock(x.at)} in "${x.act}": ${x.what.split('#')[0]} for ${x.seconds.toFixed(1)} s${x.gap !== null && x.gap < 20 ? `, only ${x.gap.toFixed(1)} s after the last` : ''}${x.struck ? ', struck by somebody else meanwhile' : ''}`)),
     ...games.flatMap((g) => g.blows.filter((b) => b.told === 'untold').slice(0, 4).map((b) => `${name(g)}, ${clock(b.at)} in "${b.act}": ${b.by} took ${b.amount} without a tell${b.behind ? ', from behind' : ''}`)),
   ].slice(0, 24);
@@ -295,4 +308,4 @@ export async function numbers(args: string[]): Promise<number> {
 }
 
 let level: ReturnType<typeof levelFor> | undefined;
-worker<Turn, Game>(import.meta.url, async (t) => play(t, await (level ??= levelFor(t.mission))));
+worker<Turn, Game>(import.meta.url, async (t) => play(t, await (level ??= levelFor(t.mission)), 240, { score: await loadScore(t.mission), scenes: await scenes() }));

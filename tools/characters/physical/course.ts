@@ -18,10 +18,10 @@ import { load, Picture, sheet, type Skin, type V } from './picture.ts';
 type Blow = { kind: 'shove' | 'shot' | 'blast'; part: Place; push: V; /** Height and side of the place he is met, from his middle. */ at?: [side: number, up: number, front: number]; hard?: number };
 export interface Scene {
   /** For the sheet of films. */ title: string; seconds: number; view: V;
-  floor?: (x: number, z: number) => number; grip?: number; /** Speed of the floor. */ drift?: (t: number) => V; things?: (t: number) => Thing[];
+  floor?: (x: number, z: number) => number; grip?: number; slides?: true; /** Speed of the floor. */ drift?: (t: number) => V; things?: (t: number) => Thing[];
   /** Move and buttons from a time on. */ go?: [t: number, x: number, y: number, buttons?: number][]; start?: V; yaw?: number;
   /** Seconds, a blow, and what the game makes of it: staggered so and so fast, or on the floor for so many ticks. */
-  blows?: [t: number, blow: Blow, game?: { reel?: number; floored?: number; dead?: boolean }][]; colour?: V;
+  blows?: [t: number, blow: Blow, game?: { /** What the event says, when it is not what follows from `reel`. */ metres?: number; reel?: number; floored?: number; dead?: boolean }][]; colour?: V;
 }
 const thing = (kind: Thing['kind'], x: number, y: number, z: number, hx: number, hy: number, hz: number, vx = 0, vz = 0, yaw = 0): Thing => ({ kind, x, y, z, hx, hy, hz, yaw, vx, vz });
 const shove = (x: number, z: number, part: Place = 'torso', at?: Blow['at']): Blow => ({ kind: 'shove', part, push: [x, 0, z], at });
@@ -39,6 +39,8 @@ S.kerb = { title: 'kerb at a run', seconds: 2.4, view: side, start: [0, 0, 4], f
 S['kerb-push'] = { title: 'shoved over a kerb', seconds: 2.8, view: side, floor: (_x, z) => (z < -0.42 ? 0.16 : 0), blows: [[0.5, shove(0, -2.6), { reel: 2.6 }]] };
 S['wall-low'] = { title: 'shoved against a low wall', seconds: 3, view: side, things: () => [thing('wall', 0, 0.42, -0.85, 2, 0.42, 0.15)], blows: [[0.5, shove(0, -2.6), { reel: 1.8 }]] };
 S.stairs = { title: 'falls down stairs', seconds: 4.2, view: [1.45, 0.2, 7], start: [0, 1.7, 0.45], floor: (_x, z) => (z > 0.1 ? 1.7 : Math.max(0, 1.7 - 0.17 * Math.ceil((0.1 - z) / 0.29))), blows: [[0.5, shove(0, -3), { reel: 3, floored: 70 }]] };
+// As the simulation is going to do it: on the floor he slides down whatever is steeper than a quarter, at 2.5 m/s, until it is level.
+S['stairs-slide'] = { ...S.stairs, title: 'falls down stairs, slides to the foot', seconds: 5, view: [0.5, 0.45, 6.5], slides: true };
 S.slope = { title: 'shoved on a slope', seconds: 3, view: side, floor: (_x, z) => z * 0.32, blows: [[0.5, shove(0, -2.2), { reel: 2.2 }]] };
 S.ice = { title: 'shoved on ice', seconds: 3, view: front, grip: 0.1, colour: [170, 190, 205], blows: [[0.5, shove(1.8, 0), { reel: 1.8 }]] };
 S.mud = { title: 'shoved in mud', seconds: 3, view: front, grip: 0.4, colour: [96, 78, 58], blows: [[0.5, shove(2, 0), { reel: 2 }]] };
@@ -52,6 +54,22 @@ S.aiming = { title: 'shoved while aiming', seconds: 2.6, view: side, go: [[0, 0,
 S['run-shove'] = { title: 'shoved from the side at a run', seconds: 2.8, view: [Math.PI - 0.4, 0.15, 5], start: [0, 0, 5], go: [[0, 0, 1]], blows: [[1, shove(1.8, 0), { reel: 1 }]] };
 S['run-shot'] = { title: 'shot in the leg at a run', seconds: 3.2, view: side, start: [0, 0, 5], go: [[0, 0, 1]], blows: [[1, { kind: 'shot', part: 'legL', push: [0, 0, 0.8], at: [-0.1, 0.7, 0], hard: 0.9 }]] };
 S.dead = { title: 'shot dead', seconds: 3.4, view: side, blows: [[0.5, { kind: 'shot', part: 'torso', push: [0, 0, 1.8], at: [0.05, 1.25, -0.1], hard: 1 }, { reel: 1.5, dead: true, floored: 9999 }]] };
+S['run-wall'] = { title: 'runs into a wall', seconds: 2.8, view: [1.2, 0.15, 4.6], start: [0, 0, 5], things: () => [thing('wall', 0, 1.3, -0.5, 3, 1.3, 0.12)], go: [[0, 0, 1], [1.6, 0, 0]] };
+S['run-wall-shoulder'] = { title: 'runs into a wall with the shoulder', seconds: 2.8, view: [0.3, 0.2, 4.6], start: [0, 0, 5], things: () => [thing('wall', 0, 1.3, -0.5, 4, 1.3, 0.12, 0, 0, 0.75)], go: [[0, 0, 1], [1.9, 0, 0]] };
+S['sprint-wall'] = { title: 'sprints into a wall', seconds: 2.8, view: [1.2, 0.15, 4.6], start: [0, 0, 7], things: () => [thing('wall', 0, 1.3, -0.5, 3, 1.3, 0.12)], go: [[0, 0, 1, K.sprint], [1.5, 0, 0]] };
+S['run-man'] = { title: 'runs into a man', seconds: 2.8, view: [Math.PI - 0.5, 0.15, 4.6], start: [0, 0, 5], things: (t) => [thing('man', 0.24 + Math.max(0, t - 1.12) * 1.2 * Math.exp(-(t - 1.12) * 2.5), 0.85, 0, 0.22, 0.85, 0.22)], go: [[0, 0, 1]] };
+S['run-low-wall'] = { title: 'runs into a low wall', seconds: 2.8, view: [1.2, 0.15, 4.6], start: [0, 0, 5], things: () => [thing('wall', 0, 0.42, -0.5, 3, 0.42, 0.15)], go: [[0, 0, 1], [1.5, 0, 0]] };
+// As a hand in the game does it: the simulation tells 3.5 cm for every metre a second.
+S['hand-1.7'] = { title: 'a hand, 1.7 m/s', seconds: 2.4, view: behind, blows: [[0.5, shove(0.35, -1.7), { metres: 0.06 }]] };
+S['hand-side'] = { title: 'a hand from the side, 1.8 m/s', seconds: 2.4, view: behind, blows: [[0.5, shove(1.8, 0.3), { metres: 0.063 }]] };
+S['hand-3'] = { title: 'a hand, 3 m/s', seconds: 2.6, view: behind, blows: [[0.5, shove(-0.4, -3), { metres: 0.105 }]] };
+S['hand-run'] = { title: 'a hand at a run', seconds: 2.8, view: behind, start: [0, 0, 5], go: [[0, 0, 1]], blows: [[1, shove(2.6, 0.3), { metres: 0.09 }]] };
+S['hand-run-back'] = { title: 'a hand from behind at a run', seconds: 2.8, view: side, start: [0, 0, 5], go: [[0, 0, 1]], blows: [[1, shove(-0.4, -2.6), { metres: 0.09 }]] };
+S['hand-walk'] = { title: 'a hand while walking', seconds: 2.8, view: behind, start: [0, 0, 3], go: [[0, 0, 1, K.walk]], blows: [[1, shove(1.8, 0), { metres: 0.063 }]] };
+// The grenade of critic.mjs: five metres in front of him, and one behind him.
+S['blast-front'] = { title: 'a grenade in front, 5 m', seconds: 3.2, view: [0.35, 0.5, 4], blows: [[0.5, { kind: 'blast', part: 'torso', push: [-0.78, 2.02, 4.3] }, {}]] };
+S['blast-back'] = { title: 'a grenade behind, 5 m', seconds: 3.2, view: [0.35, 0.5, 4], blows: [[0.5, { kind: 'blast', part: 'torso', push: [0.6, 2.02, -4.3] }, {}]] };
+S['over-wall'] = { title: 'thrown over a low wall', seconds: 5, view: [1.9, 0.3, 4.6], things: () => [thing('rail', 0, 0.38, -0.95, 3, 0.38, 0.16)], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0.3, 0.3, -3.4] }, { floored: 48, metres: 0.5 }]] };
 export const SCENES = S;
 
 export type Which = 'a' | 'b' | 'c';
@@ -85,6 +103,7 @@ export async function run(name: string, which: Which, o: Options) {
     if (f % 2 === 0) {
       before = [...p.position]; if (name === 'car-slow' && now[0].vz) { const w = now[0].z - now[0].hz - 0.36; if (p.position[2] > w) p.position[2] = w; }
       p = stepMovement(p, { seq: f, moveX: go?.[1] ?? 0, moveY: go?.[2] ?? 0, yaw: scene.yaw ?? 0, pitch: 0, buttons: go?.[3] ?? 0, weaponSlot: 0 }, world);
+      if (scene.slides && p.floored) { const y = flat(p.position[0], p.position[2]); if (y - flat(p.position[0], p.position[2] - 1) > 0.25) { reelX = 0; reelZ = -2.5; p.floored = Math.max(p.floored, 11); } }
       const X = p.position[0] + reelX / 30, Z = p.position[2] + reelZ / 30; if (!world.blocked!(X, p.position[1], Z, 0.32, 1.7)) { p.position[0] = X; p.position[2] = Z; p.position[1] = Math.max(ground.floor(X, Z, p.position[1] + 0.5), p.position[1] - 0.3); } if (scene.drift) { const d = scene.drift(t); p.position[0] += d[0] / 30; p.position[2] += d[2] / 30; } reelX *= 0.79; reelZ *= 0.79;
     }
     const k = f % 2 ? 1 : 0.5; s.state = dead ? { ...p, floored: undefined, health: 0, stance: 'dead' as never } : p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2;
@@ -98,7 +117,7 @@ export async function run(name: string, which: Which, o: Options) {
       if (done.has(blow) || blow[0] > t + 1e-6) continue; done.add(blow); const { kind, part, push, at, hard } = blow[1], c = Math.cos(a.yaw), n = Math.sin(a.yaw), spot = at && [s.position[0] + at[0] * c + at[2] * n, s.position[1] + at[1], s.position[2] - at[0] * n + at[2] * c];
       if (which === 'a') { a.hit(Math.atan2(push[0], push[2]), Math.hypot(...push) * 9); continue; }
       if (other) { other.hit(me.want, part, ...push); if (blow[2]?.dead) other.limp = 99; else if (blow[2]?.floored) other.limp = blow[2].floored / 30; continue; }
-      const metres = (blow[2]?.reel ?? 0) * 0.159; b.bound = !blow[2]?.floored; if (kind === 'shove') b.shove(me.want, part, ...push, spot, 0.5, metres); else if (kind === 'shot') b.hurt(me.want, part, ...push, hard ?? 0.7, spot, metres); else b.blast(me.want, s.position[0], 0, s.position[2] - 3, ...push, metres); if (blow[2]?.floored) b.lose(dead ? 1.35 : struggle(blow[2].floored, push), dead ? 1.2 : metres);
+      const metres = blow[2]?.metres ?? (blow[2]?.reel ?? 0) * 0.159; b.bound = !blow[2]?.floored; if (kind === 'shove') b.shove(me.want, part, ...push, spot, 0.5, metres); else if (kind === 'shot') b.hurt(me.want, part, ...push, hard ?? 0.7, spot, metres); else b.blast(me.want, s.position[0], 0, s.position[2] - 3, ...push, metres); if (blow[2]?.floored) b.lose(dead ? 1.35 : struggle(blow[2].floored, push), dead ? 1.2 : metres);
     }
     if (which === 'b') { physics.step(dt, () => me.want, () => me.truth, ground); me.after(a.pose); }
     if (other?.on) { other.before(dt, me.want); physics.world.timestep = dt; physics.world.step(); other.show(me.want); me.back(other.out, a.pose); }

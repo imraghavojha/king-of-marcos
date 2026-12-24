@@ -5,6 +5,7 @@ import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, 
 import { course, crane, loadAt, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
 import { since } from '../06-home-court/host.ts';
+import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
 import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 
@@ -36,7 +37,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
+const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
 /** One attack on the gun, `after` seconds after the chain began to run. With a workshop still working it is a worse one. */
 const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
   [true, false].map((worse) => ({
@@ -99,7 +100,7 @@ export default {
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? null : 'top'),
+      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? null : gone(c) ? OTHER : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', pastime: true, at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },

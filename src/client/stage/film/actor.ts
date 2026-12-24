@@ -122,7 +122,9 @@ export class Actor {
     qturn(Q1, 0, rig.forward[S], rig.fist[S], f[0] - n[0] * 0.12, f[1] - n[1] * 0.12, f[2] - n[2] * 0.12, ...thumb); qblend(Q, 0, pose.q, hand * 4, Q1, 0, k);
     // The wrist is a hand's length behind the fingertips and a little off the surface. On its way it swings out, not through the body.
     const w = [p[0] - f[0] * 0.1 + n[0] * 0.035, p[1] - f[1] * 0.1 + n[1] * 0.035, p[2] - f[2] * 0.1 + n[2] * 0.035], h = hand * 3; BEND.set(HANGS); const arc = Math.sin(Math.PI * k) * 0.05;
-    this.solve(S, a, rig, t, mix(pose.p[h], w[0], k) + n[0] * arc, mix(pose.p[h + 1], w[1], k), mix(pose.p[h + 2], w[2], k) + n[2] * arc, mix(0.7, 0.16, k)); rig.solve(pose, 28, BONES);
+    this.solve(S, a, rig, t, mix(pose.p[h], w[0], k) + n[0] * arc, mix(pose.p[h + 1], w[1], k), mix(pose.p[h + 2], w[2], k) + n[2] * arc, mix(0.7, 0.16, k));
+    // The first finger bones have low numbers and hang from the hand too.
+    rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); rig.solve(pose, 28, BONES);
   }
 
   /** One key of a hand in body space: wrist to `P`, turn to `out`. */

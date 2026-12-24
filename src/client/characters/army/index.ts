@@ -519,13 +519,18 @@ export class Army implements ClientModule {
         // Or it was shot out of his hand, or he has thrown it down (snapshot.maimed, src/sim/BODY.md: 4 his weapon, 32 he has given up).
         const lost = m.alive && ctx.snapshot?.maimed?.length ? ctx.snapshot.maimed.some((o) => o.id === m!.id && o.what & 36) : false;
         const aside = m.alive ? lost || (seat >= FIRST_LIFE && !armed(seat)) : m.aside;
-        if (aside !== m.aside) {
+        // Two limits, or it would flicker. A dead man has his shield again.
+        const bared = m.alive && m.veil > (m.bared ? 0.2 : 0.4);
+        if (aside !== m.aside || bared !== m.bared) {
+          const was = [m.aside, m.aside || m.bared],
+            is = [aside, aside || bared];
           m.aside = aside;
-          for (const k of [outfit.heldAt, outfit.shieldAt])
-            if (k >= 0) {
-              outfit.dress[k] = (aside ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
-              c.redress(m.slot, k, k + 1);
-            }
+          m.bared = bared;
+          [outfit.heldAt, outfit.shieldAt].forEach((k, n) => {
+            if (k < 0 || was[n] === is[n]) return;
+            outfit.dress[k] = (is[n] ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
+            c.redress(m.slot, k, k + 1);
+          });
         }
         if (m.physics || (!m.alive && m.frozen)) {
           // A living man with a body: his clips go on, only nobody draws them.

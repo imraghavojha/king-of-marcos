@@ -1,6 +1,6 @@
 import type { AssetStore } from '../core/context.ts';
 import { unzip } from './files.ts';
-import { buffer, sees, vertexArray, type GL, type Program } from './gl.ts';
+import { buffer, note, sees, vertexArray, type GL, type Program } from './gl.ts';
 import { TOWN_VERTEX, type Touch } from './town.ts';
 /** What reaches a tile, with the programs for it. `begin` starts a picture. */
 type Lights = Touch & { begin(): Program };
@@ -96,8 +96,8 @@ export class Ground {
     this.busy++; const { gl, assets } = this, end = { fine: 'webp', far: 'far.webp', streets: 'streets', open: 'open' }[what];
     try {
       const file = await assets.buffer(`lean/ground/${t.key}.${end}`);
-      if (what === 'open') this.see(t, new Uint8Array(await unzip(file))); else if (what !== 'streets') { const picture = await this.packed(file); if (this.tiles.get(t.key) === t && picture && this.albums[what].free.length) t[what] = this.albums[what].put(picture); }
-      else { const data = await unzip(file); if (this.tiles.get(t.key) !== t) return; const n = new Uint32Array(data, 0, 2), vb = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(data, 8, n[0] * 20)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data, 8 + n[0] * 20, n[1])); t.streets = { vao: vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib), buffers: [vb, ib], count: n[1] }; }
+      if (what === 'open') this.see(t, new Uint8Array(await unzip(file))); else if (what !== 'streets') { const picture = await this.packed(file); if (this.tiles.get(t.key) === t && picture && this.albums[what].free.length) { t[what] = this.albums[what].put(picture); note(`ground ${what} ${t.key}`); } }
+      else { const data = await unzip(file); if (this.tiles.get(t.key) !== t) return; const n = new Uint32Array(data, 0, 2), vb = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(data, 8, n[0] * 20)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data, 8 + n[0] * 20, n[1])); t.streets = { vao: vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib), buffers: [vb, ib], count: n[1] }; note(`street pieces ${t.key} ${(data.byteLength / 1e6).toFixed(1)} MB`); }
       t.wants.splice(t.wants.indexOf(what), 1);
     } catch (error) { console.warn('No ground for', t.key, (error as Error).message); } finally { this.busy--; }
   }

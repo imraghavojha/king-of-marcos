@@ -6,6 +6,9 @@ import { environment, frame } from './uniforms.ts';
 
 const { Fn, If, float, vec3, mix, smoothstep } = tsl;
 
+/** Metres from the camera at which mist on the ground has half its weight. */
+const CLEARING = 24;
+
 /**
  * Mist on the ground. It has a surface at a fixed height, like a lake, so it is shallow where the land is high and deep by the river, and
  * there it is denser as well. The amount along a line has an exact answer, so a layer thinner than one step of any loop is still smooth.
@@ -22,7 +25,9 @@ export const mistDepth = Fn(([dir, distance]: Node[]) => {
       const mean = flat.select(float(1).div(a.add(rise.mul(0.5)).clamp(-20, 20).exp().add(1)), sum(b).sub(sum(a)).div(safe));
       amount.addAssign(mean.mul(share));
     }
-    amount.mulAssign(mist.x.mul(distance));
+    // Close to the lens the air is clear, and the mist only begins to count some fifteen metres out. Standing in the middle of it one would
+    // otherwise see everything, even the player's own dark back, through the same grey.
+    amount.mulAssign(mist.x.mul(distance).mul(distance.div(distance.add(CLEARING))));
   });
   return amount.max(0);
 }, { dir: 'vec3', distance: 'float', return: 'float' });
@@ -43,7 +48,7 @@ export const fogGlow = (dir: Node, sun: Node, sky: Node = float(1)): Node => {
   // Under cloud the key light hangs overhead, but the glow still sits where the sun is.
   const veiled = environment.blur.div(0.3).toConst(), cosine = dir.dot(mix(environment.sunDirection, environment.solarDirection, veiled));
   const phase = phaseM(cosine, 0.74).mul(0.5).add(phaseM(cosine, 0.2).mul(0.35)).add(0.012);
-  const flash = environment.flash.rgb.mul(environment.flash.w).mul(0.15);
+  const flash = environment.flash.rgb.mul(environment.flash.w).mul(0.025);
   return environment.sunColor.mul(mix(phase, phase.mul(0.22).add(0.03), veiled)).mul(sun).add(environment.fogColor.add(flash).mul(sky));
 };
 

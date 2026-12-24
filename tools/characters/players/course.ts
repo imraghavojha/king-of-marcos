@@ -51,17 +51,19 @@ export async function build(game: any, options: { view: string; who: CharacterId
     const k = Math.max(0, Math.min(1, 1 - (tick - clock * 30))); shown = before.map((v, i) => v + (now.position[i] - v) * k) as Vec3;
     // The character module draws whoever the snapshot holds. Only this module sees the course; the rest of the game goes on as it is.
     const held = { ...ctx.snapshot, players: [{ ...now, yaw, pitch }], soldiers: { ...ctx.snapshot.soldiers, count: 0 }, vehicles: [] }, level = { ...ctx.level, world: Object.assign(Object.create(ctx.level.world), { groundHeight: world.groundHeight }) };
-    const player = Object.create(c as object, { snapshot: { value: held }, previous: { value: { ...held, players: [{ ...old, yaw, pitch }] } }, alpha: { value: k }, local: { value: null }, level: { value: level } }); run(dt, player); seen = player;
-    chase.yaw = yaw; chase.pitch = pitch - 0.08; chase.update(dt, now, shown, null, eye); 
+    const player = Object.create(c as object, { snapshot: { value: held }, previous: { value: { ...held, players: [{ ...old, yaw, pitch }] } }, alpha: { value: k }, local: { value: null }, level: { value: level } }); aim(); run(dt, player); seen = player;
+    chase.yaw = yaw; chase.pitch = pitch - 0.08; chase.update(dt, now, shown, null, eye);
   };
   // The gun is drawn by the combat module, which must see the same player.
   const arms = game.modules.find((x: { name: string }) => x.name === 'combat'), shoot = arms?.update.bind(arms); if (arms) { arms.events = () => {}; arms.update = (dt: number, c: unknown) => shoot(dt, seen ?? c); }
   const eye = cam.clone(), draw = ctx.draw as () => void; let grab: (() => void) | null = null;
-  ctx.draw = () => {
+  /** Puts the lens where the picture is taken from. A body chooses its level of detail by the camera, so this comes before it moves, too. */
+  const aim = () => {
     if (options.view === 'play') { cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion); cam.fov = eye.fov; }
     else { const a = yaw + ({ side: Math.PI / 2, front: Math.PI * 0.85, quarter: 0.7 }[options.view] ?? 0), d = 3.4; cam.position.set(shown[0] + Math.sin(a) * d, shown[1] + 1.15, shown[2] + Math.cos(a) * d); cam.lookAt(shown[0], shown[1] + 0.9, shown[2]); cam.fov = 46; }
-    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); draw(); grab?.();
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   };
+  ctx.draw = () => { aim(); draw(); grab?.(); };
   return {
     async play(name) {
       const scene = SCENES[name]; for (const p of Object.keys(sets) as Place[]) sets[p]!.visible = p === (scene.place ?? 'flat'); place = scene.place ?? 'flat'; ctx.render?.shadows?.changed?.();

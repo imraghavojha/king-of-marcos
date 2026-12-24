@@ -1,3 +1,4 @@
+import { otherGame } from '../../lab/build.ts';
 import './lab.css';
 import type * as THREE from 'three/webgpu';
 import { WEAPONS, WEATHERS, TICK_DT } from '../../shared/constants.ts';
@@ -234,8 +235,8 @@ export class Lab {
     window.addEventListener('keyup', (e) => this.fly.keys.delete(e.code));
     window.addEventListener('blur', () => this.fly.keys.clear());
     if (this.replay) {
-      if (this.replay.build !== BUILD) this.say('Recorded on another build. It may play out differently.');
-      else this.say('');
+      // An empty line takes away what stood there.
+      this.say(otherGame(this.replay.build, BUILD) ?? '');
       return;
     }
     if (navigator.webdriver || this.params.has('go')) { this.say(''); return; }

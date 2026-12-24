@@ -23,7 +23,7 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `water_check.py` | Measures `swim`, `afloat`, `vest` and `parcel`: mouth over the water, body on the ground, parcel between arm and ribs |
 | `clips.py grips`, `grips.json` | How fingers close on four things: phone, handle, cloth, another hand. Solved once, minutes long; run it only when a thing changes size |
 | `pack.mjs` | Drops what clothes hide, four levels (about 30,000 / 10,000 / 2,300 / 550 triangles), baked occlusion, 0.8 MB each. Refuses to stay silent when a body part is lost |
-| `holes.mjs` | Rays from 20 sides against the built body: how much of the packed one lies too deep, per level. Exit code 1 for holes |
+| `holes.mjs` | Rays from 20 sides against the built body: how much of the packed one lies too deep, per level. The outline does not count. Exit code 1 for holes, and `publish.sh` asks it first |
 | `peek.mjs` | The built and the packed body side by side as a picture, holes in red. No graphics chip, two seconds |
 | `way.ts` | Replays a lab recording: where the player walked, whether a spot is free, and a floor plan in half metres. For people beside the way |
 | `publish.sh` | Into `assets/built/characters/people`, `people.json` last |
@@ -53,4 +53,4 @@ In the game: [src/client/stage/people.ts](../../../src/client/stage/people.ts) a
 
 ## Still weak
 
-Hems of the ranch coat and the apron look torn close up. White beards are strands with gaps. Hands do not close round a phone or a bag. Cloth does not fold further when an arm bends, as the players' does.
+White beards are strands with gaps. Hands do not close round a phone or a bag. Cloth does not fold further when an arm bends, as the players' does.

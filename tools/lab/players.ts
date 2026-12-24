@@ -413,7 +413,10 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       // Far to go and a car beside the road: anybody would take it. Not a third time, though.
       const ride = away > 60 && foe < 0 && (tried.get('ride') ?? 0) < 2 ? s.vehicles.find((c) => c.health > 0 && c.kind !== 'horse' && !wont(i, c, s.tick) && flat(c.position, p.position) < 18) : undefined;
       if (ride) {
-        if (body.go(f, s, i, ride.position, 2.6, true) < 3.4 || boards) f.buttons |= body.tap(s, i, 10);
+        const left = body.go(f, s, i, ride.position, 2.6, true);
+        if (left < 3.4 || boards) f.buttons |= body.tap(s, i, 10);
+        // A person who stands beside a car and is offered no seat goes on after two seconds. The others wait out their time, as they always have.
+        if (smooth && left < 3.4 && !boards) { const waits = (tried.get('ride waits') ?? 0) + 1; tried.set('ride waits', waits); if (waits > 60) { dead[i] = { car: ride.id, until: s.tick + 699 }; tried.set('ride', (tried.get('ride') ?? 0) + 1); tried.delete('ride waits'); tried.delete('ride at'); return f; } }
         if ((tried.get('ride at') ?? s.tick) + 450 < s.tick) { tried.set('ride', (tried.get('ride') ?? 0) + 1); tried.delete('ride at'); } else tried.set('ride at', tried.get('ride at') ?? s.tick);
         return f;
       }
@@ -427,6 +430,8 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
         plan ??= interest(s, p.position, target);
         if (plan) {
           const left = body.go(f, s, i, plan.at, plan.shoot ? 9 : 0.9, true);
+          // Here, and it asks for nothing: a person looks at something else instead of waiting for it.
+          if (smooth && left < (plan.shoot ? 9 : 0.9) && !p.use) { const waits = (tried.get(`waits ${plan.key}`) ?? 0) + 1; tried.set(`waits ${plan.key}`, waits); if (waits > 60) { tried.delete(`waits ${plan.key}`); plan.until = s.tick; } }
           if (plan.shoot && fight && left < 14 && body.sees(p.position, ...plan.at)) body.shootAt(f, s, i, plan.at);
         }
       }

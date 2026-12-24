@@ -73,7 +73,9 @@ export function replacement(slug) {
       rows.push([name, r3(hero.origin[0] + x * c + z * s), r3(hero.origin[1] + q.lo[1] - 0.05), r3(hero.origin[2] - x * s + z * c), r3(rnd() * 6.283), r3(size), r3(size), r3(rnd()), Math.floor(rnd() * 65536), q.node]);
     }
   }
-  return { boxes, rows };
+  // Clumps overlap where a builder wanted them thick. Real plants need room, and the small renderer draws at most some 150 new ones in 50 m.
+  const apart = []; for (const r of rows) if (!apart.some((q) => Math.hypot(q[1] - r[1], q[3] - r[3]) < 0.5)) apart.push(r);
+  return { boxes, rows: apart };
 }
 /** Is this face part of a plant that is replaced? `x, y, z` is its middle in the model's axes. */
 export const goes = (boxes, node, material, x, y, z) => KIT.has(plain(material)) && boxes.some((b) => b[0] === node && x > b[1] && y > b[2] && z > b[3] && x < b[4] && y < b[5] && z < b[6]);

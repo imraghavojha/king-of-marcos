@@ -126,7 +126,10 @@ export class SiegeTower {
         const u = i / set.count, lets = u < 0.1 ? 3.4 : u < 0.24 ? 6.2 : u < 0.34 ? 8.2 : LANDS - 0.05 + 0.12 * r(), x = (r() - 0.5) * 5, y = lets < LANDS - 0.2 ? 11 + 7 * r() : 1 + 18 * r(), z = lets === 6.2 ? -5 - 6 * r() : (r() - 0.5) * 5.6, a = r() * 6.283, out = 1.5 + r() * 5.5, high = 1 + r() * (lets > 9 ? 7 : 3), turn = r() * 6.283, spin = (r() - 0.5) * 14, t = motion.fall - lets, size = k ? 0.6 + r() * 0.9 : 0.45 + r() * 1.2;
         if (t < 0) { set.setMatrixAt(i, this.m.makeScale(0, 0, 0)); continue; }
         const c = this.v.set(x, y, z).applyMatrix4(motion.at(Math.min(lets, LANDS), this.n)), drag = k ? 0.45 : 0.12, fallen = k ? 3.4 : 4.9;
-        const floor = this.ground(i + k * 1000, c, motion) + 0.05 + 0.02 * (i % 4), h = Math.max(0, c.y - floor), end = (high + Math.sqrt(high * high + 4 * fallen * h)) / (2 * fallen), air = Math.min(t, end), go = (1 - Math.exp(-drag * air)) / drag + (t > end ? 0.12 : 0);
+        const long = (on: number) => (high + Math.sqrt(high * high + 4 * fallen * Math.max(0, c.y - on))) / (2 * fallen), far = (time: number) => (1 - Math.exp(-drag * time)) / drag;
+        // The ground where it comes down, not where it set out: beyond the edge of a roof nothing lies at the height of the roof.
+        const land = (on: number) => { const d = out * far(long(on)); return motion.floor(c.x + Math.cos(a) * d, c.z + Math.sin(a) * d); };
+        const floor = this.ground(i + k * 1000, () => { const low = land(motion.now.elements[13]); return Math.min(low, land(low)); }) + 0.05 + 0.02 * (i % 4), end = long(floor), air = Math.min(t, end), go = far(air) + (t > end ? 0.12 : 0);
         c.x += Math.cos(a) * out * go; c.z += Math.sin(a) * out * go; if (this.shoved) { const s = (i + k * (this.bits?.count ?? 0)) * 2; c.x += this.shoved[s]; c.z += this.shoved[s + 1]; } c.y = t < end ? c.y + high * air - fallen * air * air : floor;
         // In the air it turns about everything, on the ground it lies.
         const left = t < end ? 1 : 0; this.q.setFromAxisAngle(this.w.set(0, 1, 0), turn + spin * 0.2 * air); this.r.setFromAxisAngle(this.w.set(0.7, 0.1, 0.7).normalize(), left * spin * (end - air)); this.q.multiply(this.r);
@@ -136,7 +139,7 @@ export class SiegeTower {
     }
   }
   private readonly floors = new Map<number, number>();
-  private ground(i: number, c: T.Vector3, motion: Motion) { let y = this.floors.get(i); if (y === undefined) this.floors.set(i, (y = motion.floor(c.x, c.z))); return y; }
+  private ground(i: number, find: () => number) { let y = this.floors.get(i); if (y === undefined) this.floors.set(i, (y = find())); return y; }
   dispose() { this.group.removeFromParent(); this.bits?.dispose(); this.rags?.dispose(); }
 }
 export const point = (m: T.Matrix4, [x, y, z]: Vec3): Vec3 => { const e = m.elements; return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; };
