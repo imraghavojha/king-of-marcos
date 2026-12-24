@@ -6,7 +6,7 @@
 
 **The table in short.**
 - All sixteen are written in acts. Nobody stands in the old chain any more.
-- Whoever sees the marker gets to the end everywhere, with one exception. **12 `fire`: two of four pairs never get out of it** (tried again with four seeds; the one who behaves gets through). One of them walks off as the act begins, both come back and go up and down the stairs, and the big moment never starts.
+- Whoever sees the marker gets to the end everywhere, with one exception: **a pair in 12 `fire`** (two of four seeds; whoever is alone gets through). It is no dead end, the way is open all the time. The big moment waits for somebody who *stays* in `scribes`: 7 s when a friend is missing, 12 s when he does not look at the first piece. The marker stands 2.5 m inside that area. The lab's player stopped one metre behind its edge, looked elsewhere, left after 8 s, and later only touched the edge, eleven times in five minutes, while his friend was in the town. A person who walks up to the marker starts it. One who looks in at the door does not, and nothing tells him to wait. An area that begins three metres earlier would end it.
 - Two missions have no big moment built as `Act.big`: **11 and 16**. In 4 and 13 it is missed by nearly everybody, also by whoever plays along. In 13 it is one step, `street`, which came in today: nobody sees it.
 - The rule broken most often, in thirteen missions, is *stranger lost*: somebody who does not look at the marker does not find the way by light, voices and people. That stops nobody who has the marker. It says that the place itself does not lead.
 
@@ -19,7 +19,7 @@
 
 ## The sixteen missions
 
-2026-12-24 23:01 UTC, commit b62c332c, lab build 0c89775d, 332 games, each played to its end.
+2026-12-24 23:03 UTC, commit b62c332c, lab build 0c89775d, 332 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -59,7 +59,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 11-last-mile | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
 | 13-bus-loop | 9.5 different in a game, 11.8 in 10 min, 3x the same within two | 2x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 133, 24 not known | 3.6 · 0.5 · 0.5; waiting 19% · 17% | 3 of 4 |
-| 14-office-hours | not measured yet | | | | |
+| 14-office-hours | 6.0 different in a game, 10.5 in 10 min, 0x the same within two | 1x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 71, 26 not known | 0.0 · 1.7 · 1.8; waiting 21% · 18% | 4 of 4 |
 | 15-open-gym | not measured yet | | | | |
 | 16-first-day | not measured yet | | | | |
 
