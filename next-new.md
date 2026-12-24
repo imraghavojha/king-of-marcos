@@ -34,7 +34,7 @@ Goals: alone 1 to 2.5, with four 2 to 4.5. Nothing was repaired.
 - Not finished: quiet 1. No standstill: he moves until the end, but needs 17 min for "quiet" and is still in "dark" when the 25 min are over, at about (-398, 2). The other three quiet players need 13 to 19 min for the whole mission.
 - Strangers lost, 1 and 2, in the same three acts as before: "quiet" (-408, -3, 68) and (-422, -3, 89), "dark" (-407, -3, 29) and (-402, 13, 82), "door" (-417, 9, 4) and (-430, -3, 17). Both finish with the marker's help.
 - Soldiers stacked: none any more.
-- Falls: being counted from the replays.
+- Falls of more than 5 m (21 of 29 games replayed so far): 30 m in "fire" at about (-409, -3, -4), pair 1 twice and pair 2 once; both get up again and finish. 12 m in "quiet" at (-419, -3, -4), pacifist 2. 21 m in "dark" at (-390, -3, 92), stranger 1. Most others are the 6.6 m in "door" at (-392, -3, 92), without harm.
 
 **Downs**
 
@@ -49,3 +49,26 @@ Goals: alone 1 to 2.5, with four 2 to 4.5. Nothing was repaired.
 
 - **Alone 1.50: in the goal on average only.** Two seeds go down two or three times, two never. All 5 downs are in "dark", which is 10 in ten minutes there.
 - **With four 0.15: far too easy**, goal 2 to 4.5. One down in two games of four players. Costs most: "dark", the only one.
+
+## 15 Open Gym
+
+**Lab: 24 of 25 finished without the moment games**, and all 7 moment games as well, each with its moment.
+
+- **Standstill: vandal 2, act "officers", at (-1340, 24, 225)**, the stairwell in Blanco Hall. He goes up and down there from about 13:00 to 17:38 between y 18 and 27, the marker is always the next flight (y 20.8, 23.7, 26.5, 29.4), and he never gets above y 27 for good. The other 24 games get through.
+- **Five games miss most of the mission**: driver 1, runner 1 and vandal 1 (one and the same game), trespasser 1 and 2. They leave the gym in act "stable" and walk up the hill, "officers" begins at once, and "ready", "stampede", "ride", "field" and "duel" never happen. They are through in 4:15 to 5:36 instead of 7 to 14 min. The plan allows it ("go straight up to Holland"; "stable" has the region `heights`), so it may be meant. But it is 3 different games of 23.
+- Strangers lost: stranger 1 in "stable" (-1272, 22, -7), "ready" (-1195, 19, 73, with enemies about) and "officers" (-1318, 22, 169); stranger 2 in "officers" (-1259, 23, 221). Both finish with the marker's help.
+- Falls: being counted from the replays.
+
+**Downs**
+
+| | seed | downs | length | downs in act |
+|---|---|---|---|---|
+| alone | 1 | 3.28 | 9:08 | duel 3 |
+| alone | 2 | 0 | 9:08 | none |
+| alone | 3 | 0 | 8:52 | none |
+| alone | 4 | 1.21 | 8:14 | duel 1 |
+| four | 1 | 0.38 | 6:37 | officers 1 |
+| four | 2 | 0.34 | 7:17 | stampede 1 |
+
+- **Alone 1.12: in the goal, at its lower end.** All 4 downs are in "duel". Two of four seeds never go down.
+- **With four 0.36: far too easy**, goal 2 to 4.5. One down in each game, in "officers" and in "stampede"; no act costs much.
