@@ -1,5 +1,18 @@
-state: ready
-step: Downs with the old walk, 32 of 32 games. After it: the table of the words with the new state of the changed missions
+state: working
+step: The repair of 67607024, with and without, 16 of 64 games. After it: the table of the words with the new state of the changed missions
+
+<!-- unrest -->
+## The guard who recognises a player again: without > with the repair (16 of 64 games)
+Commit 67607024. Without: the same commit with `src/sim` of de81cabf (three files differ: fields.ts, nerve.ts, wits.ts). `zz-acts.ts play`, the new walk on both sides, missions 09 to 16, crews 1 and 4, seeds 1 and 2. All lines unchanged in `unrest-without.jsonl` and `unrest-with.jsonl`.
+
+| Mission | Downs per ten minutes alone, without > with (seed 1, seed 2) | With four, without > with (seed 1, seed 2) | Minutes, alone · with four | Games not to the end |
+|---|---|---|---|---|
+| 09-top-down | 0.00 > 0.00 (0.00 > 0.00, 0.00 > 0.00) | 0.14 > 0.24 (0.00 > 0.25, 0.28 > 0.24) | 11.3 > 11.3 · 9.2 > 10.0 | 0 > 0 |
+| 10-epiphany | 1.19 > 1.78 (1.69 > 2.72, 0.75 > 0.75) | 0.83 > 1.30 (0.60 > 1.53, 1.08 > 1.08) | 12.6 > 14.1 · 12.1 > 11.5 | 0 > 0 |
+| **All** | 0.63 > 0.99 | 0.53 > 0.81 | | 0 > 0 |
+
+Downs are per player. Both seeds together are weighted by time. Pushes the lab needed: 1 > 1. Games that are the same to the tick on both sides: 4 of 8 (09 alone 1, 09 alone 2, 10 alone 2, 10 four 2).
+<!-- /unrest -->
 
 <!-- old walk -->
 ## Downs with the OLD walk, as the "before" for the new one (32 of 32 games)
