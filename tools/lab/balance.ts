@@ -37,12 +37,13 @@ export interface Part {
   dry: number; near: number;
   /** Intensity 0 to 1 in ten equal parts of the act, and shares of the time in which it is below 0.1 and above 0.75. */
   heat: number[]; calm: number; hot: number;
-  /** Squares of 4 m that somebody stood on, "x,z". */
+  /** Squares of 4 m that somebody stood on, and the storey, "x,z,y" in steps of 4, 4 and 3 m. */
   cells: string[];
 }
 export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string }
 
-const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, CELL = 4, COMPUTING = 240;
+const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 240;
+export const CELL = 4, STOREY = 3;
 
 /** The director's own feeling (feel in director.ts), so that old missions without it can be compared. */
 class Heat {
@@ -152,7 +153,7 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
         if (isRestore(events)) { p.restarts++; p.redo += Math.max(0, before - g.s.time); failed++; }
         if (tick % 10 === 0) for (const [i, q] of s.players.entries()) {
           if (q.health <= 0) continue;
-          p.seen.add(`${Math.floor(q.position[0] / CELL)},${Math.floor(q.position[2] / CELL)}`);
+          p.seen.add(`${Math.floor(q.position[0] / CELL)},${Math.floor(q.position[2] / CELL)},${Math.round(q.position[1] / STOREY)}`);
           let close = false;
           for (let j = 0; j < v.count && !close; j++) close = g.s.army.hp[j] > 0 && !v.pose?.[j] && !g.s.army.passive[j] && Math.hypot(v.x[j] - q.position[0], v.z[j] - q.position[2]) < 25;
           if (close) { p.near += 10; if (!rounds(g, i)[0]) p.dry += 10; }
