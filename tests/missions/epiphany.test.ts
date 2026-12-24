@@ -14,7 +14,7 @@ import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
-import { ENGINE, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
+import { ENGINE, haulTo, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
 import { next as nextTo, SILL_A, SILL_B, WEDGE } from '../../content/missions/10-epiphany/door.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
@@ -1111,6 +1111,9 @@ test('the front door: two of them shut it in front of him, wedge it, and the thi
   assert.ok(share.at(-1) === 1 && share.filter((k) => k > 0 && k < 1).length >= 3, `all at once: ${share}`);
   assert.ok(leafIn(g) && g.s.props.find((p) => p.id === 'wedge')!.active);
   for (const j of men(g, 'doors')) g.s.army.hp[j] = 0;
+  // Whoever is out in the street is not sent to a door that is shut.
+  g.s.players[0].position = [...CORD];
+  assert.ok(flat(haulTo(ctx(g)), SILL_B) < 0.1, `sent to ${haulTo(ctx(g))}`);
   const way: Vec3[] = [];
   g.s.players[0].position = [-168.05, -25.4, 652.2];
   let out = -1;
