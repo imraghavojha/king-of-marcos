@@ -24,8 +24,8 @@ export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 export const PUSH = {
   /** From standing, and what is left of it at full sprint. */
   start: 8.5, late: 2.6,
-  /** Against the way he goes: letting go of the keys, or turning back. */
-  brake: 8.5,
+  /** Against the way he goes: letting go of the keys, or turning back. Hard first and soft at the end: so much, and more for every metre per second he has. */
+  brake: 5.5, harder: 1.3,
   /** Across it: how tight a bend can be. Radius = speed² / bend. */
   bend: 9,
 };
@@ -63,7 +63,7 @@ export function drive(v: [number, number, number], wantX: number, wantZ: number,
   }
   let most = PUSH.start;
   if (now > 0.25) {
-    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake;
+    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake + PUSH.harder * now;
     most = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (PUSH.bend * PUSH.bend));
   }
   // The last of it comes softly, or he would jerk as he arrives at his pace.

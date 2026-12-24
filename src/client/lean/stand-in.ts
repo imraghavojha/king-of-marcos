@@ -12,7 +12,7 @@ export class StandIn {
   /** Nothing here has a buffer, and nothing is a WebGPU device. */
   readonly backend = { isLean: true, has: () => false, get: () => ({}) };
   /** Pictures that must be on the graphics chip before they are first seen. */
-  readonly waiting: THREE.Texture[] = [];
+  readonly waiting: THREE.Texture[] = []; /** Takes over pictures that shall lie ready before they are seen. */ ready: ((t: THREE.Texture) => void) | null = null;
   /**
    * The picture of the last step, drawn before the next step is worked out. A browser hands out the next frame when the chip has finished this one. Drawing
    * at the end of a step made the two take turns; drawn first, the chip paints while the processor is already at the next step.
@@ -22,7 +22,7 @@ export class StandIn {
   constructor(canvas: HTMLCanvasElement) { this.domElement = canvas; }
   async init(): Promise<this> { return this; }
   hasFeature(name: string): boolean { return name === 'texture-compression-bc'; }
-  initTexture(texture: THREE.Texture): void { this.waiting.push(texture); }
+  initTexture(texture: THREE.Texture): void { if (this.ready) this.ready(texture); else this.waiting.push(texture); }
   setPixelRatio(ratio: number): void { this.ratio = ratio; }
   getPixelRatio(): number { return this.ratio; }
   /** The canvas keeps the size the lean renderer gives it. */

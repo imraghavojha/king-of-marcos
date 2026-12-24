@@ -8,8 +8,9 @@ import { AMBITIOUS, disobey, seeker, type Name } from './players.ts';
 import { watch, type Habit } from './moments.ts';
 import { Ears, quiet, type Hush } from './quiet.ts';
 import { Rules, type Failure } from './rules.ts';
+import { stray, type Stray } from './stranger.ts';
 
-export type Who = Name | 'control' | 'quiet' | `moment, ${Habit}`;
+export type Who = Name | 'control' | 'quiet' | 'stranger' | `moment, ${Habit}`;
 class TooLong extends Error {}
 export interface Job { mission: string; who: Who; /** The act of the big moment to watch, if the mission names its own. */ act?: string; seed: number; minutes: number; finish: number;
   /** Enough when the finisher gets two acts further. The control plays the rest of the mission anyway. */
@@ -22,6 +23,8 @@ export interface Result {
   failures: (Failure & { own?: boolean; /** What that player saw, drawn. */ picture?: string; /** Which player. */ as?: number; /** Which part of a big moment. */ part?: string })[];
   /** Of the quiet player. */
   hush?: Hush;
+  /** Of the stranger. */
+  stray?: Stray;
   /** Files with the whole game, and with what the scripted player did when it was asked. */
   recording: string; second?: string;
   /** Seconds of computing. */
@@ -55,6 +58,14 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     writeFileSync(`${file}.json`, JSON.stringify(recording));
     const { user, system } = process.cpuUsage(cpu), seconds = recording.ticks / 30;
     return { job, failures: misses.map((m) => ({ rule: m.rule, what: m.what, at: m.at, tick: m.tick, act: m.act, picture: m.picture, as: m.player, part: m.rule === 'moment missed' ? `${m.step}${m.player ? ', second player' : ''}` : '' })), recording: `${file}.json`, cost: (user + system) / 1e6, finished: misses.length ? null : 'onward', left: acts[0], reached: acts.at(-1) ?? '', seconds, wall: performance.now() - began, acts: [], track: [], tick: { middle: 0, p99: 0 }, kbps: 0, quiet: 0 };
+  }
+  if (who === 'stranger') {
+    const used = () => { const { user, system } = process.cpuUsage(cpu); return (user + system) / 1e6; }, most = job.enough ?? (job.brief ? ENOUGH : WHOLE);
+    const { session, failures, stray: way, track, finished, reached, broken } = await stray({ mission: job.mission, seed, players: [{ id: 0, character: 'raghav', name: '' }] }, level(), seed, job.finish * 1800, () => used() > most);
+    if (broken) console.error(`${job.mission}: the lamps and people of the stage fail for the stranger: ${broken}`);
+    writeFileSync(`${file}.json`, JSON.stringify(session.recording(build)));
+    // Helped on its way, so a finished game says that it can be done, and one that ran out of time says nothing.
+    return { job, failures, stray: way, recording: `${file}.json`, cost: used(), finished: finished ? 'seeker' : 'late', left: reached, reached, seconds: session.tick / 30, wall: performance.now() - began, acts: [], track, tick: { middle: 0, p99: 0 }, kbps: 0, quiet: 0 };
   }
   // Half of the vandals carry what later missions hand out.
   const heavy: WeaponId[] = ['grenadeLauncher', 'dynamite', 'battleRifle', 'knife'];

@@ -5,7 +5,7 @@ import { BY_NAME, BY_THING, KIND, THING_SHADERS } from './things.ts';
 /**
  * Draws what the game's modules put into their three.js scene: props, people, weapons, film sets, loose pieces, sparks. three.js itself draws
  * nothing. A thing needs no code of its own here. Materials written in the shader language say what they roughly look like in
- * `userData.lean`; without it, their plain colour is used.
+ * `userData.lean`; without it, the colours of their corners are used, or else their plain colour. `unknown` lists what had neither.
  */
 export interface LeanLook {
   color?: THREE.ColorRepresentation; /** Unlit and bright, in nits. */ glow?: number; opacity?: number; skip?: boolean; /** Soft round spot instead of the whole square. */ spot?: boolean;
@@ -29,12 +29,13 @@ export class Bridge {
   private readonly stores = new WeakMap<object, Store>();
   private readonly bones = new WeakMap<THREE.Skeleton, { gl: WebGLTexture; rows: number; stamp: number }>(); private readonly morphs = new WeakMap<THREE.BufferGeometry, { gl: WebGLTexture; width: number; count: number } | null>();
   private readonly solid: Item[] = []; private readonly clear: Item[] = []; private readonly casters: Item[] = []; private stamp = 0;
-  private readonly white: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
+  private readonly white: WebGLTexture; /** Stands in for a picture that is still being unpacked. */ private readonly nothing: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
+  private readonly strange = new WeakSet<THREE.Material>(); /** Materials whose colour nobody has told this renderer. For the tools. */ readonly unknown: string[] = [];
   draws = 0; triangles = 0; objects = 0;
   /** For measuring: called with the name of each kind before the first of it is drawn. */
   onKind: ((name: string) => void) | null = null;
   constructor(gl: GL) {
-    this.gl = gl; this.white = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    this.gl = gl; const one = (v: number): WebGLTexture => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([v, v, v, v])); return t; }; this.white = one(255); this.nothing = one(0);
     // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
     for (const k of [0, 4, 8, 12, 128 | 8, 2, 2 | 8, 2 | 64, 1 | 8, 1, 1 | 8 | 256, 1 | 256, 16, 16 | 8, 16 | 4, 16 | 4 | 8, 16 | 2, 32 | 4, 4 | 8 | 32]) this.program(k, false); for (const k of [0, 1, 2, 32 | 4]) this.program(k, true);
     const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('sigh', 2 | 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('prop', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
@@ -76,7 +77,10 @@ export class Bridge {
   private keyOf(o: THREE.Mesh, m: THREE.Material): number {
     const s = m as THREE.MeshStandardMaterial, a = o.geometry.attributes, look = m.userData.lean as LeanLook | undefined, unlit = look?.glow !== undefined || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial || (m as unknown as { isMeshBasicNodeMaterial?: boolean }).isMeshBasicNodeMaterial;
     const kind = look?.kind ? KIND[look.kind] : BY_NAME[m.name] ?? BY_THING[o.name] ?? 0;
-    return kind * 4096 | ((o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0) | ((o as THREE.InstancedMesh).isInstancedMesh ? 2 : 0) | (s.map || look?.map ? 4 : 0) | (m.vertexColors && a.color ? 8 : 0) | (unlit ? 16 : 0) | (m.alphaTest > 0 ? 32 : 0) | (!kind && a.look && a.size ? 64 : 0) | (a.finish && a.finish.itemSize === 3 ? 128 : 0) | (o.morphTargetInfluences?.length && a.position.count < 60000 ? 256 : 0);
+    // A colour worked out by a node usually starts from the colours of the corners.
+    const strange = !kind && !look && !!(m as unknown as { colorNode?: unknown }).colorNode, corners = a.color && (m.vertexColors || strange && a.color.itemSize >= 3);
+    if (strange && !corners && !s.map && !this.strange.has(m)) { this.strange.add(m); this.unknown.push(`${o.name || o.parent?.name || o.type} / ${m.name || m.type}: ${Object.keys(a).join(' ')}`); }
+    return kind * 4096 | ((o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0) | ((o as THREE.InstancedMesh).isInstancedMesh ? 2 : 0) | (s.map || look?.map ? 4 : 0) | (corners ? 8 : 0) | (unlit ? 16 : 0) | (m.alphaTest > 0 ? 32 : 0) | (!kind && a.look && a.size ? 64 : 0) | (a.finish && a.finish.itemSize === 3 ? 128 : 0) | (o.morphTargetInfluences?.length && a.position.count < 60000 ? 256 : 0);
   }
 
   // ---- what three.js holds, on this chip
@@ -103,10 +107,18 @@ export class Bridge {
   private leave(source: object, s: Store): void { if (--s.users > 0) return; this.gl.deleteBuffer(s.gl); if (this.stores.get(source) === s) this.stores.delete(source); }
   private forget(g: THREE.BufferGeometry): void { const s = this.shapes.get(g); if (!s) return; for (const { source, store } of s.buffers.values()) this.leave(source, store); if (s.index) this.leave(s.indexSource!, s.index); this.gl.deleteVertexArray(s.vao); this.shapes.delete(g); }
 
+  private readonly unpacked = new WeakMap<THREE.Texture, ImageBitmap | null>();
+  /** Unpacks a picture file away from the page's own thread and sends it to the chip. A small laptop stands still for half a second if that happens at the first explosion. */
+  prepare(t: THREE.Texture): void {
+    const image = t.image as unknown; if (!(image instanceof HTMLImageElement)) { this.picture(t); return; } if (this.unpacked.has(t)) return; this.unpacked.set(t, null);
+    void fetch(image.currentSrc || image.src).then((r) => r.blob()).then((b) => createImageBitmap(b, { imageOrientation: t.flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((b) => { this.unpacked.set(t, b); this.picture(t); this.unpacked.set(t, null); b.close(); }, (e) => { this.unpacked.delete(t); this.plain.add(t); console.warn('A picture could not be unpacked ahead:', String(e)); });
+  }
+  private readonly plain = new WeakSet<THREE.Texture>();
   /** A picture as three.js describes it: an image, a canvas, plain numbers or compressed blocks. */
   picture(t: THREE.Texture): WebGLTexture {
     const { gl } = this, had = this.pictures.get(t); if (had && had.version === t.version) return had.gl;
-    const image = t.image as (TexImageSource & { width: number; height: number; data?: ArrayBufferView | null }) | undefined, packed = t as THREE.CompressedTexture, ready = packed.isCompressedTexture ? !!packed.mipmaps?.length : !!image && (image.width > 0 || (image as unknown as HTMLImageElement).naturalWidth > 0); if (!ready) return had?.gl ?? this.white;
+    if (t.image instanceof HTMLImageElement && !this.unpacked.get(t) && !this.plain.has(t)) { this.prepare(t); return had?.gl ?? this.nothing; }
+    const image = (this.unpacked.get(t) ?? t.image) as (TexImageSource & { width: number; height: number; data?: ArrayBufferView | null }) | undefined, packed = t as THREE.CompressedTexture, ready = packed.isCompressedTexture ? !!packed.mipmaps?.length : !!image && (image.width > 0 || (image as unknown as HTMLImageElement).naturalWidth > 0); if (!ready) return had?.gl ?? this.white;
     const id = had?.gl ?? gl.createTexture()!; this.pictures.set(t, { gl: id, version: t.version }); if (!had) t.addEventListener('dispose', () => { gl.deleteTexture(id); this.pictures.delete(t); });
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, id); const srgb = t.colorSpace === THREE.SRGBColorSpace; let mips = true;
     if (packed.isCompressedTexture) {
@@ -152,7 +164,7 @@ export class Bridge {
       const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
       if (!clip) {
         const adds = mat.blending === THREE.AdditiveBlending || (mat.blending === THREE.CustomBlending && mat.blendDst === THREE.OneFactor), b = mat.transparent || adds ? `${adds ? 'add' : 'mix'}${mat.depthWrite}` : 'none'; if (b !== blend) { blend = b; if (b === 'none') gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, adds ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } gl.depthMask(b === 'none' || mat.depthWrite); }
-        if (look?.color !== undefined) this.color.set(look.color); else if (m.color) this.color.copy(m.color); else this.color.setRGB(1, 1, 1);
+        if (look?.color !== undefined) this.color.set(look.color); else if (this.strange.has(m)) this.color.setRGB(0.24, 0.23, 0.21); else if (m.color) this.color.copy(m.color); else this.color.setRGB(1, 1, 1);
         p.vec('uColor', this.color.r, this.color.g, this.color.b, look?.opacity ?? mat.opacity).float('uCut', mat.alphaTest).float('uGlow', look?.glow ?? 0).vec('uShine', 1 - (m.roughness ?? 0.9), m.metalness ?? 0, 0).int('uSpot', look?.spot ? 1 : 0); const e = m.emissive; if (e) { const k = m.emissiveIntensity ?? 1; p.vec('uEmit', e.r * k, e.g * k, e.b * k); } else p.vec('uEmit', 0, 0, 0);
       }
       if (key & 4) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.picture(look?.map ?? m.map!)); }

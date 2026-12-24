@@ -1,5 +1,6 @@
 import type { Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { gestures } from '../../../src/sim/gesture.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -55,7 +56,7 @@ const position = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; ret
 
 // ---- Horses in somebody's hand
 type Horse = NonNullable<ReturnType<C['vehicle']>> & { held?: number; yaw: number; speed: number };
-const horse = (c: C, tag: string) => c.vehicle(tag) as Horse | undefined;
+export const horse = (c: C, tag: string) => c.vehicle(tag) as Horse | undefined;
 /** Whoever leads it has it, and nobody else gets on. */
 function put(c: C, v: Horse, [x, y, z]: Vec3, yaw: number, speed: number) {
   const h = host(c).world.groundHeight(x, z, y + 0.9), t = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw));
@@ -67,14 +68,14 @@ function put(c: C, v: Horse, [x, y, z]: Vec3, yaw: number, speed: number) {
   v.speed = v.driveSpeed = speed;
 }
 /** One step towards a place. True when it is there. */
-function lead(c: C, v: Horse, to: Vec3, pace: number, looks?: Vec3) {
+export function lead(c: C, v: Horse, to: Vec3, pace: number, looks?: Vec3) {
   const [x, y, z] = v.position, d = Math.hypot(to[0] - x, to[2] - z);
   if (d < 0.15) { put(c, v, [x, y, z], looks ? Math.atan2(x - looks[0], z - looks[2]) : v.yaw, 0); return true; }
   const k = Math.min(1, pace / 30 / d);
   put(c, v, [x + (to[0] - x) * k, y, z + (to[2] - z) * k], Math.atan2(x - to[0], z - to[2]), pace);
   return false;
 }
-function release(v: Horse | undefined) { if (!v || v.held === undefined) return; delete v.held; v.speed = 0; v.velocity = [0, 0, 0]; }
+export function release(v: Horse | undefined) { if (!v || v.held === undefined) return; delete v.held; v.speed = 0; v.velocity = [0, 0, 0]; }
 /** Somebody from town, on his own two feet. */
 function walk(c: C, id: string, [X, , Z]: Vec3, pace: number) {
   const h = c.person(id);
@@ -529,6 +530,8 @@ function deaf(c: C) {
   for (let n = s.lures.length - 1; n >= 0; n--) if (s.army.steady[s.lures[n].slot] >= FOREVER) s.lures.splice(n, 1);
 }
 export function life(c: C) {
+  // Whoever prays or sleeps gets up again only if the engine is asked in every tick.
+  gestures(c);
   deaf(c);
   for (const tick of [broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern]) tick(c);
 }

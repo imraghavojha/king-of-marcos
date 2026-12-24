@@ -10,6 +10,7 @@ import { flatWorld, newMotion, stepMovement } from '../../src/shared/movement.ts
 import type { InputFrame, PlayerState, Snapshot, SoldierView, Vec3 } from '../../src/shared/types.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { Mirror } from '../../src/client/core/mirror.ts';
+import { connect, lastRoom } from '../../src/client/core/transport.ts';
 import { stepVehicle } from '../../src/shared/vehicle.ts';
 import { Game } from '../../src/sim/index.ts';
 import { arena, building, config, wall } from '../sim/arenas.ts';
@@ -257,4 +258,35 @@ test('late steps are counted one after the other, and a horse takes those of a r
   assert.equal(p.vehicle, null, 'he got off');
   assert.equal(v.clock, clock! + 7);
   assert.ok(Math.abs(v.position[2] - z + 7 * 0.4) < 0.05, `the horse has come ${(z - v.position[2]).toFixed(2)} m of 2.80`);
+});
+
+test('who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in', async () => {
+  const kept = new Map<string, string>(), { now } = Date, held = (globalThis as { localStorage?: unknown }).localStorage;
+  const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); }, removeItem: (k: string) => { kept.delete(k); } };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+  const e = new Evening(LINES[80], 1, { mission: arena() });
+  Date.now = () => 1.7e12 + e.time.now;
+  try {
+    const f = await e.arrive('arena');
+    f.hand = () => ({});
+    await e.run(200);
+    const room = lastRoom();
+    assert.ok(room, 'after three minutes of play his place is still written down');
+    // The page is gone without a word.
+    f.hidden = true;
+    (f.net as unknown as { open(): void }).open = () => {};
+    (f.net as unknown as { socket: { close(): void } }).socket.close();
+    clearInterval((f.net as unknown as { timer: number }).timer);
+    await e.run(20);
+    const again = await e.until(connect({ url: 'ws://here/ws', code: 'ABCDE', token: lastRoom()!.token }));
+    assert.deepEqual([again.playerId, again.roster.length], [f.net.playerId, 1]);
+    const stranger = await e.until(connect({ url: 'ws://here/ws', code: 'ABCDE', token: 'a-ticket-from-yesterday-xx' }));
+    assert.deepEqual([stranger.playerId, stranger.roster.length], [1, 2]);
+    again.close();
+    stranger.close();
+  } finally {
+    e.end();
+    Date.now = now;
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: held });
+  }
 });
