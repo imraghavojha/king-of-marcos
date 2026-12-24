@@ -1,5 +1,5 @@
 state: done
-step: the seven buildings are live in build; nothing is rendered in software on cloud machines any more, the Mac does all visual checks
+step: the seven buildings are live in build, but Colorado there (2f74582) is still the version without the tube post, see Take over; nothing is rendered in software on cloud machines any more, the Mac does all visual checks
 ## Take over
 - Not `tools/cloud/look.mjs`: withdrawn by the owner's decision, please leave it out of `build`. Its section in the README is gone again.
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
@@ -8,7 +8,7 @@ step: the seven buildings are live in build; nothing is rendered in software on 
 - `tools/city/heroes/north-pedernales` (Pedernales, c29462), needs `north-kit`
 - `tools/city/heroes/north-trinity` (Trinity, c27783), needs `north-kit`
 - `tools/city/heroes/north-sabinal` (Sabinal, c33133), needs `north-kit`
-- `tools/city/heroes/north-colorado` (Colorado, c23851), needs `north-kit`; the inside is new since the last report
+- **Still missing in `build` 2f74582:** `tools/city/heroes/north-colorado` (Colorado, c23851) with the new inside, commits 852c400 and a2e0b45. `build` has no `post.py` there. The other six and `north-kit` are the same as here.
 
 ## Tested
 - north-pecos, the stop at 0.68, -12.75, 0.08: the rail in front is panel 317 of building 534, the *generated* Pedernales next door. It only stands there when `north-pedernales` is not staged. Reproduced by staging Pecos alone; with `north-pedernales` staged the rail is gone and all 6 routes pass. `origin/build` (ed2a0a7) holds only north-music, north-agriculture and north-pecos: Pedernales, Trinity, Sabinal and Colorado are missing there, so that Colorado is the generated house too. Taking over the folders named above solves both.
