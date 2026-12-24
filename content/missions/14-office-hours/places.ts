@@ -31,7 +31,8 @@ export const areas = {
   building: polygon([[-838, 226], [-787.8, 226], [-787.8, 312], [-838, 314]], 10, 24),
   /** The storeys under the seventh, and the slot: whoever is still down there when it begins has been waited for. */
   below: polygon([[-838, 226], [-776, 226], [-776, 312], [-838, 314]], -9, 31),
-  top: spot([-792.6, 25, 269.4], 4, 1.5),
+  /** The roof itself and not the last landing: there somebody still has the stair to think of. */
+  top: spot([-792.6, 25, 269.4], 4, 0.7),
   yard: spot([-765, -2.6, 289], 7, 3),
   hall: spot([-778, -1.5, 290], 7, 3),
   lobbySite: spot([-791.3, -1.4, 282.7], 6),
