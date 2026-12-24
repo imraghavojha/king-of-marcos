@@ -1,10 +1,12 @@
 diff --git a/content/missions/12-quiet-floor/door.ts b/content/missions/12-quiet-floor/door.ts
-index 9a3ac95..e56ae3c 100644
+index 9a3ac95..9aa2a36 100644
 --- a/content/missions/12-quiet-floor/door.ts
 +++ b/content/missions/12-quiet-floor/door.ts
-@@ -12,11 +12,11 @@ export const LOCK = 75;
+@@ -11,12 +11,13 @@ type C = MissionContext;
+ export const LOCK = 75;
  const lock = (c: C) => (host(c).s.acts.retries ? 45 : LOCK);
  
++const lobby = ([x, , z]: Vec3) => z > 58.4 && x > (z < 66 ? -420 : -424.5) && x < -404;
  /** Next point of a way that nobody has reached yet. Whoever leaves it for another storey is taken from where he is. */
 -export function follow(c: C, key: string, way: Vec3[]): Vec3 {
 -  let k = c.counters[key] ?? 0;
@@ -18,12 +20,15 @@ index 9a3ac95..e56ae3c 100644
      k = way.findIndex((at) => (up ? at[1] > p.position[1] - 1.6 : at[1] < p.position[1] + 1.6));
      // Of the marks on this floor the nearest: the stair beside him, not the door he came in by.
      const far = (at: Vec3) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
-@@ -24,8 +24,16 @@ export function follow(c: C, key: string, way: Vec3[]): Vec3 {
+@@ -24,8 +25,21 @@ export function follow(c: C, key: string, way: Vec3[]): Vec3 {
      // Outside, everything begins at the doors.
      if (k < 0 || !indoors(p.position)) k = 0;
    }
 -  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (TURNS.includes(at) ? 1.1 : 4.5) && Math.abs(p.position[1] - at[1]) < (up ? 0.35 : 1.2)) k = i + 1; });
 -  c.counters[key] = k;
++  // On the ground floor the room behind the side door has no other way in than the corner stair. Whoever fell down the well, or stands outside, goes up to it
++  // first, see follow(): the marker behind that wall kept four of them in front of the glass for a minute.
++  if (!up && p.position[1] < 5) k = lobby(p.position) ? Math.max(k, way.length - 2) : way.length - 3;
 +  way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (TURNS.includes(at) ? 1.1 : 4.5) && Math.abs(p.position[1] - at[1]) < (up ? 0.35 : 1.2)) k = i + 1; });
 +  return (c.counters[own] = k);
 +}
@@ -32,8 +37,23 @@ index 9a3ac95..e56ae3c 100644
 +export function follow(c: C, key: string, way: Vec3[]): Vec3 {
 +  // fire.ts puts them all somewhere on it, when it leaves them there.
 +  const { counters: n } = c, put = n[key] !== n[key + '/was'] ? n[key] : undefined;
-+  const k = Math.max(0, ...c.players.filter((q) => q.health > 0).map((q) => step(c, key + '/' + q.id, put, way, q)));
++  const all = c.players.filter((q) => q.health > 0), ks = all.map((q) => step(c, key + '/' + q.id, put, way, q)), k = all.length ? Math.max(...ks) : n[key] ?? 0;
 +  n[key] = n[key + '/was'] = k;
++  // Up to the corner stair means up the big one in the hall. That has to be said, or they go along the outside of the wall to it.
++  if (way === DOWN && k === way.length - 3 && all.length && all.every((q) => q.position[1] < 5)) return TURNS[0];
    return way[Math.min(k, way.length - 1)];
  }
  export const wayUp = (c: C) => follow(c, 'up', UP);
+diff --git a/content/missions/12-quiet-floor/fire.ts b/content/missions/12-quiet-floor/fire.ts
+index 1bf21d1..9d8824a 100644
+--- a/content/missions/12-quiet-floor/fire.ts
++++ b/content/missions/12-quiet-floor/fire.ts
+@@ -377,7 +377,7 @@ const FALLEN = ['far7', 'far6', 'far5', 'near7', 'near6', 'near5', ...ROWS.map((
+ /** Behind the fire: away from the well, along floor 4 to the corner stair in the south, which leads to the side door. Whoever has already come further down is not sent back up. */
+ export function wayOut(c: C): Vec3 {
+   const p = crew(c)[0]?.position;
+-  if (p && p[1] < 11) c.counters.down = Math.max(c.counters.down ?? 0, DOWN.length - 2);
++  if (p && p[1] < 11) c.counters.down = Math.max(c.counters.down ?? 0, DOWN.length - 3);
+   return wayDown(c);
+ }
+ /** `house` puts everybody in his place. It runs once here, for a game that begins in this act or behind it. */

@@ -1,8 +1,8 @@
 diff --git a/content/missions/15-open-gym/blanco.ts b/content/missions/15-open-gym/blanco.ts
-index a98e755..9965302 100644
+index a98e755..b6d504e 100644
 --- a/content/missions/15-open-gym/blanco.ts
 +++ b/content/missions/15-open-gym/blanco.ts
-@@ -464,19 +464,32 @@ export function hall(c: C) {
+@@ -464,19 +464,34 @@ export function hall(c: C) {
    strings(c, heard); siege(c, heard);
    mess(c, heard); boy(c, heard); clerk(c, heard); roof(c, heard); lantern(c, heard); watch(c, heard); light(c); threshold(c);
  }
@@ -27,9 +27,10 @@ index a98e755..9965302 100644
 -  const stair = STAIRS[broken || (c.counters['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
 +  const m = c.counters, alive = c.players.filter(up), high = alive.some((p) => p.position[1] > ROOF - (m['way/roof'] ? 2.4 : 0.8) && inside(HOUSE, p.position[0], ROOF, p.position[2]));
 +  if (high) m['way/roof'] = 1; else delete m['way/roof'];
-+  if (high || !alive.length) return 'banner';
-+  const inn = alive.filter((p) => within(c, p));
-+  if (!inn.length) { delete m['way/next']; const { position: at } = alive[0]; return flat(at, doorstep.back) + 12 < flat(at, doorstep.portal) ? doorstep.back : doorstep.portal; }
++  if (high) return 'banner';
++  // With everybody down it stays with the first of them.
++  const inn = (alive.length ? alive : c.players.slice(0, 1)).filter((p) => within(c, p));
++  if (!inn.length) { delete m['way/next']; const { position: at } = alive[0] ?? c.players[0]; return flat(at, doorstep.back) + 12 < flat(at, doorstep.portal) ? doorstep.back : doorstep.portal; }
 +  const { position: at } = leads(c, 'way/up', inn, (p) => -p.position[1], 2)!, y = at[1];
 +  const side = sideOf(at[0], at[2]), held = post(c), other = side === 'west' ? 'east' : 'west', broken = !whole(c, side, y) && whole(c, other, y);
 +  const stair = STAIRS[broken || (m['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
@@ -39,7 +40,8 @@ index a98e755..9965302 100644
 -  return next === undefined ? stair.out : [stair.foot[0], next, stair.foot[2]];
 +  const floor = FLOORS.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)), off = flat(at, stair.well), next = off < 3.4 ? FLOORS.find((f) => f > y + 0.7) ?? ROOF : floor;
 +  // On the flight itself one is now a step nearer, now a step further. It goes back down only for somebody who has lost a floor, or walked away.
-+  const to = off < 8 && m['way/next'] > next && y > m['way/next'] - 4.4 ? m['way/next'] : next;
++  // And the last one, to the hut on the roof, sets out eight metres from the well.
++  const to = off < (m['way/next'] === ROOF ? 20 : 8) && m['way/next'] > next && y > m['way/next'] - 4.4 ? m['way/next'] : next;
 +  m['way/next'] = to;
 +  return to === ROOF ? stair.out : [stair.foot[0], to, stair.foot[2]];
  }
