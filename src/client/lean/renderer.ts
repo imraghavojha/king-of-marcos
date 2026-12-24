@@ -24,8 +24,8 @@ export interface Finish { film: number[]; pull: number[]; gain: number[]; shadow
 export interface Marks { data: Float32Array; count: number; version: number; capacity: number }
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
-export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number; /** 1: lamps and rooms are only looked at where they reach. 2: and what none of them reaches gets a shorter program. */ near: 0 | 1 | 2; /** 1: the clock counts every kind of thing for itself. */ split: 0 | 1; /** 0: no film curve, to see what it costs. 2: the last pass also gets what it needs to work the film out itself, for `exactfilm` in tools/lean/freeze.mjs. */ film: 0 | 1 | 2 }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40, near: 2, split: 0, film: 1 };
+export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number; /** 1: lamps and rooms are only looked at where they reach. 2: and what none of them reaches gets a shorter program. */ near: 0 | 1 | 2; /** 1: the clock counts every kind of thing for itself. */ split: 0 | 1; /** 0: no film curve, to see what it costs. 2: the last pass also gets what it needs to work the film out itself, for `exactfilm` in tools/lean/freeze.mjs. */ film: 0 | 1 | 2; /** 1: a picture is drawn at the start of the next step, so that chip and processor work at the same time. */ ahead: 0 | 1 }
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40, near: 2, split: 0, film: 1, ahead: 1 };
 /** Light on a surface that nobody can tell from none, in the units of the film curve. */
 const LEAST_SEEN = 0.0012;
 /** Square of the metres from which a lamp is soft enough for the corners of the ground, which lie two metres apart. */
@@ -156,8 +156,12 @@ export class LeanRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_3D, null); gl.viewport(0, 0, CURVE, CURVE); gl.bindVertexArray(this.empty); const p = this.programs.curve.use().vec('uFilm', now[0], now[1], now[2], 0).vec('uPull', now[3], now[4], now[5], now[6]).vec('uShadows', now[7], now[8], now[9]).vec('uHighlights', now[10], now[11], now[12]);
     for (let i = 0; i < CURVE; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.curveTo[i]); p.float('uSeed', i); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   }
-  private meter(W: number, H: number): void {
+  /** Picks up what `meter` measured. Before anything of this frame has been sent: reading waits until the driver has gone through all that came before. */
+  private read(): void {
     const { gl, reads } = this; for (const r of reads) if (r.fence && gl.getSyncParameter(r.fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(r.fence); r.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.byte); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.measured = 2 ** ((this.byte[0] / 255 - 0.85) * 14) / r.exposure; }
+  }
+  private meter(W: number, H: number): void {
+    const { gl, reads } = this;
     if (++this.beat % (this.hasty > 0 ? 5 : 32)) return; if (this.hasty > 0) this.hasty--; let r = reads.find((q) => !q.fence); if (!r) { if (reads.length > 2) return; const b = gl.createBuffer()!; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ); reads.push(r = { buffer: b, fence: null, exposure: 1 }); } r.exposure = this.f.light.exposure;
     if (!this.meterTo) { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); this.meterTo = this.frameOf(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.meterTo); gl.viewport(0, 0, 1, 1); this.programs.meter.use().int('uPicture', 1).vec('uShare', W / this.width, H / this.height); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -243,7 +247,7 @@ export class LeanRenderer {
     gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_3D, this.probes); if (r.count && r.version !== this.probed) { this.probed = r.version; gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 128); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, 192, Math.min(128, r.height), 64, gl.RGBA, gl.HALF_FLOAT, r.data); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0); }
   }
   draw(f: LeanFrame): void {
-    const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect();
+    const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect(); this.read();
     gl.bindVertexArray(null); this.town.stream(x, z); if (this.beat % 4 === 0 || !this.settled) this.ground.stream(x, z); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
 
     const W = Math.max(8, Math.round(this.width * this.share)), H = Math.max(8, Math.round(this.height * this.share));

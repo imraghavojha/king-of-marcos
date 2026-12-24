@@ -353,7 +353,7 @@ export function heaveTick(g: Game) {
     b.y[i] = spot[1];
     b.z[i] = keptZ[i] = spot[2];
     if (slip < 0.35) {
-      if (!clings(c, on, spot, now)) sways(g, i, on, spot, slip);
+      if (!clings(c, on, spot, now)) sways(g, i, on, spot);
       continue;
     }
     if (holds) {
@@ -378,17 +378,21 @@ export function heaveTick(g: Game) {
   }
   loose(g);
 }
-/** The way down on the ground asked about last, and the push of a man who has to catch himself on it. */
-function downhill(c: Course, slip: number): Vec3 {
-  const [x, , z] = c.normal, d = Math.hypot(x, z) || 1, speed = 0.55 + 1.5 * slip;
+/** The way down on the ground asked about last, and the push of a man who has to catch himself on it. Null: it is as good as level. From 6 degrees on, long before he slides. */
+function downhill(c: Course): Vec3 | null {
+  const [x, , z] = c.normal, d = Math.hypot(x, z), speed = 0.3 + 2.6 * d;
+  if (d < 0.1) return null;
   return [(x / d) * speed, 0, (z / d) * speed];
 }
 /** A jolt throws them the other way. On a slope they sway before they slide, one now and one then. */
-function sways(g: Game, i: number, on: number, at: Vec3, slip: number) {
+function sways(g: Game, i: number, on: number, at: Vec3) {
   const c = g.world.course!, a = g.s.army, b = a.view, now = g.s.time, jolt = joltNow(c, on, at, now);
-  if (!jolt && (slip < 0.04 || a.stun[i] || a.wind[i] || (now + b.look[i] * 7) % (32 + (b.look[i] % 19)))) return;
+  // Once it lies still they have got used to it.
+  if (!jolt && (!c.moving(on, now) || a.stun[i] || a.wind[i] || (now + b.look[i] * 7) % (32 + (b.look[i] % 19)))) return;
   if (!jolt) c.top(at[0], at[2], at[1] + 0.4);
-  const [x, , z] = jolt ? [-jolt[0], 0, -jolt[2]] : downhill(c, slip), speed = Math.hypot(x, z), k = Math.min(1, 3 / speed), push: Vec3 = [x * k, 0, z * k];
+  const way = jolt ? ([-jolt[0], 0, -jolt[2]] as Vec3) : downhill(c);
+  if (!way) return;
+  const [x, , z] = way, speed = Math.hypot(x, z), k = Math.min(1, 3 / speed), push: Vec3 = [x * k, 0, z * k];
   // Whoever sits, climbs or is no ordinary man keeps his place. It is only seen.
   const free = !b.pose[i] && !a.boss[i] && !a.climb[i] && !a.special[i] && !a.thrown[i];
   if (free) {
@@ -399,7 +403,7 @@ function sways(g: Game, i: number, on: number, at: Vec3, slip: number) {
     a.vx[i] = stays ? 0 : push[0];
     a.vz[i] = stays ? 0 : push[2];
   }
-  contact(g, i, { what: 'stagger', cause: 'floor', push, ticks: free ? a.stun[i] : 0, metres: free ? reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) : 0 });
+  contact(g, i, { what: 'stagger', cause: 'floor', push, ticks: free ? Math.min(31, a.stun[i]) : 0, metres: free ? reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) : 0 });
   counter(g.s, 'heave/sways');
 }
 /** Players keep their feet and their aim. Only their bodies are told. */
@@ -407,9 +411,10 @@ function swaying(g: Game, p: PlayerState) {
   if (p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.stance === 'air') return;
   const c = g.world.course!, now = p.clock ?? g.s.time, on = c.under(p.position, now);
   if (on < 0 || !c.age(on, now)) return;
-  const jolt = joltNow(c, on, p.position, now), [nx, ny, nz] = c.normal, slip = (Math.hypot(nx, nz) * ny - 0.2) / 0.22;
+  const jolt = joltNow(c, on, p.position, now), way = !jolt && (now + p.id * 11) % 38 === 0 && c.moving(on, now) ? downhill(c) : null;
   if (jolt) contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'floor', push: [-jolt[0], 0, -jolt[2]] });
-  else if (slip > 0.04 && slip < 0.6 && (now + p.id * 11) % 38 === 0) contactPlayer(g, p, { what: 'shove', part: 'legL', cause: 'floor', push: downhill(c, slip) });
+  // From about 24 degrees on he slides, and that is another matter.
+  else if (way && Math.hypot(way[0], way[2]) < 1.35) contactPlayer(g, p, { what: 'shove', part: 'legL', cause: 'floor', push: way });
 }
 /** The dead lie on it, slide with it, and fall when it is gone. `aboard` tells who has lain on moving ground before. */
 function fallen(g: Game, i: number, spot: Vec3, ride: (at: Vec3) => number) {

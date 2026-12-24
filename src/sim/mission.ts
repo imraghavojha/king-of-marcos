@@ -324,6 +324,8 @@ export interface Big {
   place: Place;
   steps: BigStep[];
   late?: Spot[];
+  /** It may be refused: whoever leaves is not brought back, and the ground of another act leads on as usual. The lab does not mind if somebody misses it. */
+  pass?: true;
 }
 /** Something that can happen in an act. Beats know nothing of each other. */
 export interface Beat {

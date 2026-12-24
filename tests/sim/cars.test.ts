@@ -53,8 +53,9 @@ test('from 3 m/s he stumbles, from 7 he goes down for 1.2 s and is thrown along'
   assert.ok(fast.hurt >= 10 && fast.hurt <= 20 && mad.hurt === 20, `${fast.hurt} ${mad.hurt}`);
   assert.ok(fast.downFor >= 33 && fast.downFor <= 37, `${fast.downFor}`);
   assert.ok(fast.told.some((e) => e.what === 'fall'));
-  assert.ok(fast.at[2] < -3 && fast.at[2] > -16, `thrown to ${fast.at}`);
-  assert.ok(mad.at[2] > -22, `${mad.at}`);
+  if (process.env.SAY) console.log(fast.at, mad.at);
+  assert.ok(fast.at[2] < -2 && fast.at[2] > -8, `thrown to ${fast.at}`);
+  assert.ok(mad.at[2] < fast.at[2] && mad.at[2] > -10, `the faster the farther: ${mad.at}`);
 });
 test('nobody drives through him, however fast', () => {
   for (const speed of [1, 4, 9, 18, 34]) for (const x of [0, 0.4, 0.85]) {
