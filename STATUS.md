@@ -2,7 +2,7 @@ state: ready
 step: on top of cloud/new-walk 129e396a. Take over two test files, nothing of the game: tests/sim/boss-gait.test.ts and tests/sim/chase-pace.test.ts. The three numbers each and mission 11 are below
 
 ## The three numbers you asked for
-Old walk = this state with ?gait=1, ec0bb15b as it is, now = this state. Standing error behind ±.
+Old walk = b588af37 with ?gait=1, ec0bb15b as it is, now = b588af37 with the new walk (what came in since then does not touch how soldiers fight; I have not counted again). Standing error behind ±.
 
 | | seeds | old walk | ec0bb15b | now |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ The fights are as hard as on ec0bb15b, so no number in stride.ts has to change. 
 ## Take over
 This branch is cloud/new-walk 129e396a and two test files. `git diff origin/cloud/new-walk` shows nothing else but this STATUS.md. tests/sim/chase-pace.test.ts has one test more, soldiers on a long flight of stairs.
 1. stride:41: done by you in b588af37, reason beside the number. Nothing left for me.
-2. boss-gait:47: TEST, chance. Every attack is now counted until there are 60 of each, the limits are as they were. After 0.6 s the rider's cut in the house hits 6 of 62 with the old walk and 7 of 61 with the new, 0.10 and 0.11; over all fourteen attacks he is hit less often than before (-0.15 on average, -0.06 after 0.4 s and after 0.25 s). The file takes 49 s, about four times as long as before.
+2. boss-gait:47: TEST, chance. Every attack is now counted until there are 60 of each, the limits are as they were. After 0.6 s the rider's cut in the house hits 6 of 62 with the old walk and 7 of 61 with the new, 0.10 and 0.11; over all fourteen attacks he is hit less often than before (-0.15 on average, -0.06 after 0.4 s and after 0.25 s). The file takes 49 s now.
 3. quiet:33: done twice. While I was at it, 129e396a came into cloud/new-walk and does the same in a better way, so my own answer (15bdd772) is taken out again: do not take that commit. I played 129e396a over six places and twenty players of my own choice as a check: past without a fight 111 of 120, with the old walk 101 of 120.
 
 tests/sim, tests/core and tests/lab on this state: 946 pass, none fails.
@@ -39,7 +39,7 @@ Twelve games each, `person`, alone, regular, seeds 1 to 12, played with tools/la
 
 If yours were played by somebody else, on hard, or over a few games only, that would explain the difference. The value is still above the bar of 2.5 for one alone, with either walk.
 
-A fault I found on the way, not mine: **the truck chase of mission 11 is skipped.** On 15bdd772 the act `chase` ends after one tick in all 24 games, with either walk; on ec0bb15b it lasts 40 to 70 s. Since 40a6aa55 the lab's player gets into the car the marker stands on, so he jumps into the truck 0.4 s after it is stolen, while it does 5.6 m/s with three thieves in it, and the mission takes that for won back. A real player who stands at the bonnet can do the same. It shows in the labs on 16b25ba8 (5 of 12) and 558fd3ea (1 of 12) as well. For the author of 11: nobody gets in while a thief sits at the wheel and the truck is moving. For the lab: until then its numbers for `chase` and `run` say little.
+A fault I found on the way, not mine: **the truck chase of mission 11 is skipped.** On 15bdd772 the act `chase` ends after one tick in all 24 games, with either walk; on ec0bb15b it lasts 40 to 70 s. Since 40a6aa55 the lab's player gets into the car the marker stands on, so he jumps into the truck 0.4 s after it is stolen, while it does 5.6 m/s with three thieves in it, and the mission takes that for won back. A real player who stands at the bonnet can do the same. It could happen before that commit too, only more rarely: 5 of 12 games in the lab on 16b25ba8, 1 of 12 on 558fd3ea. For the author of 11: nobody gets in while a thief sits at the wheel and the truck is moving. For the lab: until then its numbers for `chase` and `run` say little.
 
 ## Open
 Nothing of mine. The full lab has not been played on this commit.
