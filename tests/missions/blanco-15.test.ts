@@ -325,3 +325,15 @@ test('the field is over: whoever is still awake behind the players runs, and tho
   assert.ok(men('stampede/street').length === 3 && men('stampede/street').every((i) => v.pose[i] === poses.indexOf('flee')));
   assert.ok(men('stay').length && men('stay').every((i) => v.pose[i] !== poses.indexOf('flee')));
 });
+test('whoever loses the fight at the door begins again before the lawn, and the arrow never points at the roof meanwhile', () => {
+  for (const crew of [1, 4]) {
+    const r = new Run(crew), { g } = r, before: Vec3 = [-1304, 23.4, 150];
+    r.wait(3, AWAY); assert.equal(g.s.counters['hall/near'], undefined);
+    r.put(before); r.wait(2); assert.ok(g.s.counters['hall/near'] !== undefined);
+    r.wait(3, doorstep.portal.map((v, i) => v - [0, 0, 5][i]) as Vec3);
+    g.s.players.forEach((p) => { p.health = 0; p.stance = 'dead'; });
+    assert.ok(off(beacon(g.runtime as never) as Vec3, doorstep.portal) < 0.1);
+    g.s.retry = true; r.events.length = 0; g.tick();
+    for (const p of g.s.players) assert.ok(p.health > 0 && off(p.position, before) < 14, `${p.position}`);
+  }
+});

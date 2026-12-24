@@ -441,6 +441,8 @@ function threshold(c: C) {
   if (some && mark(c, 'hall/in')) { cue(c, 'hall/in'); }
   if (all) m['hall/all'] ??= c.tick; else delete m['hall/all'];
   const shut = since(c, 'hall/all') > 1;
+  // Whoever loses the fight at the door begins again before the lawn, and not with 190 m of field.
+  if (!some && c.elapsed > 3 && m['hall/bell'] === undefined && alive.some((p) => flat(p.position, doorstep.portal) < 75) && mark(c, 'hall/near')) c.act({ checkpoint: true });
   // Whoever falls on the stair begins again in the house, and not with the ride across the field.
   if (shut && mark(c, 'hall/saved')) c.act({ checkpoint: true });
   for (let i = 0; i < v.count; i++) {
@@ -465,7 +467,7 @@ export function hall(c: C) {
 /** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
 export function beacon(c: C): Vec3 | string | null {
   if (fallen(c)) return null;
-  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0];
+  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0] ?? c.players[0];
   if (high || !p) return 'banner';
   if (!within(c, p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
   const side = sideOf(p.position[0], p.position[2]), held = post(c);
