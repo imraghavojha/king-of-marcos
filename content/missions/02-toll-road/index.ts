@@ -76,7 +76,7 @@ const riders = (from: string, group = 'rush') => send(['cavalry', 'cavalry', 'ca
 const line = (c: C) => volley(c, { id: 'line', shields: PIECES, bows: 'bows', along: [0.786, 0.619], front: [0.619, -0.786], near: 16, far: 130, every: 8 });
 const exit = (c: C) => volley(c, { id: 'exit', shields: ['trestle'], bows: 'pier', along: [0, 1], front: [1, 0], near: 9, far: 70, every: 7 });
 /** The wall is gone and the bows are still there, across the gap. */
-const across = (c: C) => volley(c, { id: 'gap', shields: [], bows: 'pier', along: [0, 1], front: [1, 0], near: 5, far: 60, every: 4 });
+const across = (c: C) => volley(c, { id: 'gap', shields: [], bows: 'pier', along: [0, 1], front: [1, 0], near: 5, far: 60, every: 4, beside: c.players.length === 1 });
 /** The host on the interstate, far enough back to be a colour and not yet men. */
 const host = (side: number, back: number, count: number): Action => ({
   spawn: { unit: 'levy', at: deck(side, back, -28.2), count, group: 'host', yaw: SOUTH, pose: 'guard', fixed: true },

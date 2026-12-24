@@ -11,7 +11,7 @@ import { poses } from '../../src/sim/roles.ts';
 import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.ts';
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
-import { course, landing, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
+import { course, landing, LIP, PIER_AT, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
 import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
@@ -1197,6 +1197,24 @@ test('the batteries: whoever came after them loses them in the dark, and nobody 
   walk(two, [2403, -28.7, -360], { use: Button.use });
   hold(two, 1.5);
   assert.equal(two.s.director.enabled, true, 'two of them: one can watch the road');
+});
+test('whoever hangs over the edge alone is shot at and not hit: his hands are full', () => {
+  const g = start(1, 'out'), c = g.runtime, p = g.s.players[0], a = g.s.army;
+  drive(g);
+  let volleys = 0, hits = 0, hung = 0;
+  follow(g, 60, () => c.big === 'climb');
+  for (const z of [-3, -1.5, 0, 1.5, 3]) c.act({ spawn: { unit: 'crossbowman', at: [PIER_AT + 1.6, TOP, Z + z], group: 'pier', yaw: EAST, pose: 'guard', fixed: true } });
+  // He holds on at one place, everybody on the pier is alive, and the picture is held there for five volleys.
+  const at: Vec3 = [...p.position];
+  for (let t = 0; t < 20 * 30; t++) {
+    p.position = [...at]; p.velocity = [0, 0, 0];
+    volleys += hold(g, 1 / 30).filter((e) => e.type === 'mission' && e.phase === 'volley/gap').length;
+    hung++;
+    if (p.health < 96) hits++;
+  }
+  assert.ok(hung > 90 && men(g, 'pier').length > 1, `he hangs there for ${hung} ticks, ${men(g, 'pier').length} on the pier`);
+  assert.ok(volleys >= 1, `${volleys} volleys`);
+  assert.equal(hits, 0);
 });
 test('alone at a hood or at the chain: nobody shoots at him from the dark', () => {
   const bows = [unit.crossbowman, unit.longbowman];
