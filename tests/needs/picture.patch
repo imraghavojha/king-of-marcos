@@ -1,0 +1,13 @@
+diff --git a/src/client/audio/picture.ts b/src/client/audio/picture.ts
+index b3ba330..93ae2a7 100644
+--- a/src/client/audio/picture.ts
++++ b/src/client/audio/picture.ts
+@@ -54,7 +54,7 @@ export const PICTURES: Record<string, Picture> = {
+     warn: /^(mast\/loose|tower\/rolls)$/, first: /^tower\/(falls|struck)$/, worse: /^(tower\/lands|mast\/falls)$/, finish: /^mast\/lands$/, after: /^(moment\/lookback|champion\/dead)$/, blows: /./ },
+   // Fog. An oar that is not yours, and your own hull. Nothing else dares.
+   '05': { leads: [{ id: 'hull.creak', every: [5, 13], round: 1.6 }, { id: 'oar.far', every: [10, 24], round: 48 }, { id: 'drop.well', every: [3, 9], round: 14, only: 'in' }], silent: { ...NOBODY, wind: -10, gust: true, air: -5 }, begin: [8, 12], end: { id: 'drop.gutter', every: [1, 3], quiet: 9 },
+-    warn: /^vent\/boil$/, first: /^vent\/rush$/, after: /^vent\/silence$/ },
++    warn: /^hall\/listen$/, first: /^glass\/falls$/, worse: /^room\/slides$/, finish: /^room\/splash$/, after: /^room\/gone$/, blows: /^room\// },
+   // A hall that is too large for what happens in it: lamps that hum, a roof that ticks, a ball nobody threw.
+   '06': { leads: [{ id: 'lamp.hum', up: 9, only: 'in', off: /^strahan\/dark/, on: /^strahan\/power/ }, { id: 'roof.tick', every: [3.5, 11], round: 9, up: 12, only: 'in' }, { id: 'ball.far', every: [24, 55], round: 19, only: 'in' }], silent: { ...NOBODY }, begin: [4, 6], end: { id: 'ball.far', every: [6, 12], quiet: 6 },
+     warn: /^dock\/ram$/, first: /^seats\/drop$/, worse: /^dock\/breaks$/, finish: /^board\/fall$/, after: /^(court\/quiet|front\/open)$/, blows: /./ },

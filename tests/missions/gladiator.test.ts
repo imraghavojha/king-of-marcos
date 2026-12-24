@@ -57,19 +57,22 @@ test('hands are tied, and nobody has to do anything about it', { skip: !installe
   assert.ok(said.includes('hands/cut') && !g.s.weaponsLowered);
 });
 test('the evening reaches midnight and a way out with nobody lifting a hand', { skip: !installed }, () => {
-  const { said, run, act } = game();
+  const { g, said, run, act, c } = game();
   run(1, grass);
   assert.equal(act(), 'The bowl');
   run(1100, grass, () => said.includes('moment/tower'));
   // From here on nobody holds him to the grass, and somebody pulls him up.
   run(100, undefined, () => act() === 'Out');
   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
-  // Outside alone is not enough. Two and a half minutes later the others have found their own way.
+  // Outside alone is not enough. Three minutes and forty seconds after midnight the others have found their own way.
+  const midnight = () => (g.s.time - c.midnight) / 30;
   run(20, bowl(0, 147));
   assert.equal(act(), 'Out');
   assert.ok(said.includes('mast/lands'));
-  run(160, bowl(0, 147), () => !act());
-  assert.ok(said.includes('stadium/encore') && said.includes('complete'));
+  run(300, bowl(0, 147), () => midnight() > 218);
+  assert.ok(act() === 'Out' && !said.includes('stadium/encore'));
+  run(4, bowl(0, 147));
+  assert.ok(!act() && said.includes('stadium/encore') && said.includes('complete'));
 });
 test('each way of breaking it works, once', { skip: !installed }, () => {
   for (const [prop, cause] of [['breaker', 'break/breaker'], ['wire', 'break/show'], ['mastWinch', 'break/mast']]) {
