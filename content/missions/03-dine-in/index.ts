@@ -14,6 +14,8 @@ import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons 
 import { course, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { cold, fires4, first, warden, warmProps } from './fires.ts';
+import { burnt, choreProps, idle } from './chores.ts';
 import { lines } from './lines.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
@@ -41,7 +43,7 @@ const lane: Encounter[] = [
 
 /** Lives in every act: nobody has to do any of it in this order. */
 const always: Beat[] = [
-  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life),
+  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life), alive('warm', fires4),
   alive('fires', (c) => { if (!['hide', 'call', 'home'].includes(c.id)) keepFires(c, fires); }),
 ];
 /** One file of the company for each player, one after the other. The others have eaten with you. */
@@ -61,11 +63,12 @@ const place = (c: C) => (c.big === 'seat' && !seated(c) ? 'seat' : c.big === '' 
 
 /** The violet sign, then the door, and then whoever is short of two men sends them round the house. The marker goes ahead. */
 function arriving(c: C) {
-  const p = c.players.find((q) => q.health > 0), { counters: n } = c;
-  if (!p || n.rude !== undefined) return 'porch';
-  if (n['door/told'] === undefined) { if (Math.hypot(p.position[0] - areas.neon.center[0], p.position[2] - areas.neon.center[2]) < 16) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
+  // Whoever is there first. Friends who are still at a fire do not hold him up.
+  const team = c.players.filter((q) => q.health > 0), { counters: n } = c, by = ([x, , z]: Vec3, far: number) => team.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < far);
+  if (!team.length || n.rude !== undefined) return 'porch';
+  if (n['door/told'] === undefined) { const warm = first(c); if (warm) return warm; if (by(areas.neon.center, 16)) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
   const k = n['round/leg'] ?? 0;
-  if (k < round.length - 1 && Math.hypot(p.position[0] - round[k][0], p.position[2] - round[k][2]) < 3) n['round/leg'] = k + 1;
+  if (k < round.length - 1 && by(round[k], 3)) n['round/leg'] = k + 1;
   return round[n['round/leg'] ?? 0];
 }
 function surround(c: C) {
@@ -120,7 +123,8 @@ export default {
     { vehicle: 'sedan', at: delivery, yaw: deliveryYaw, tag: 'delivery' },
     ...peopled,
     { throttle: 'delivery', enabled: false },
-    ...cleared,
+    warden,
+    ...cleared, ...cold, ...idle,
     { reward: 'doubleBarrel', at: room(1.2, 2.6) },
     { reward: 'heal', at: room(-1, 3) },
     { reward: 'ammo', at: room(1.5, 6.4) },
@@ -132,7 +136,7 @@ export default {
   ],
   props: [
     cartProp,
-    ...bowlProps,
+    ...bowlProps, ...warmProps, ...choreProps,
     { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
     // Everybody who has eaten here is in it.
     { id: 'book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
@@ -196,7 +200,7 @@ export default {
       beacon: place,
       quiet: true,
       pace: 'walk',
-      arrive: [cue('supper/laid'), ...cleared, { setProp: 'breakerPin', active: true }, { setProp: 'pullChain', active: true }],
+      arrive: [cue('supper/laid'), ...cleared, ...idle, { setProp: 'breakerPin', active: true }, { setProp: 'pullChain', active: true }],
       big: {
         place: 'guests',
         late: beside,
@@ -221,7 +225,7 @@ export default {
         alive('usher', usher),
         alive('manners', manners),
         alive('round', (c) => { const r = ['count', 'boy', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
-        { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
+        { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (burnt(c) ? lines.seatBurnt : c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
         { id: 'eat', when: (c) => c.big !== '' && since(c, 'sat') > 11 && since(c, 'ate') < 0 && !ruined(c) && c.counters['tb/ask'] === undefined, actions: [lines.eat] },
         { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
         { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },

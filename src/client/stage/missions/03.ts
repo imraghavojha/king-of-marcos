@@ -1,7 +1,7 @@
 import { ANIMS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leavers, letter, nets, off, riggers, room, speaker, stew, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
@@ -211,6 +211,30 @@ function life(f: Frame) {
   else if (f.age('life/stew/spilt') < 8) for (let i = 0; i < 5; i++) f.put('scald' + i, 'steam', off(stew.pot, Math.cos(i * 1.3) * 1.4, Math.sin(i * 1.3) * 1.4, 0.4 + f.age('life/stew/spilt') * 0.2), { size: 1.1 });
 }
 
+/** The four small fires behind the gaps in the rows, each with a box to sit on. When he has seen them he puts wood on, and when the sergeant comes he keeps low. */
+function hearths(f: Frame) {
+  for (const [k, q] of stoves.entries()) {
+    const [does, age] = last(f, 'told' + k, 'sits', 'wood', 'calls', 'tells', 'hush'), high = does === 'hush' ? 0.35 : does === 'calls' || does === 'tells' ? 1.5 : 1;
+    if (f.has('camp/rude')) continue;
+    fire(f, 'stove' + k, q.fire, 1100 * high, 9);
+    if (does === 'wood' && age < 4) f.put('sparks' + k, 'steam', f.at(q.fire, 0, 1.1 + age * 0.3), { size: 0.3 });
+    f.put('stoveBox' + k, 'crate', f.at(q.man, 0.5, 0, 0.35), { ground: true, size: 0.5, yaw: k });
+  }
+}
+/** The pot that rises, and the rain that comes through the ceiling. Both are drawn from what can be used now, so somebody who joins late sees them too. */
+function idleHands(f: Frame) {
+  if (!f.is('kitchen')) return;
+  const live = (id: string) => f.s.props?.find((p) => p.id === id && p.active)?.position as Vec3 | undefined, over = f.age('pot/over');
+  if (live('stir')) { const stirred = f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - stew.pot[0], p.position[2] - stew.pot[2]) < 2); f.put('potRises', 'steam', off(stew.pot, 0, 0, 1.25), { size: stirred ? 0.6 : 1.3 + 0.2 * Math.sin(f.t * 9) }); if (!stirred) f.light('potGlow', off(stew.pot, 0, 0, 1.3), 500 * flicker(f, 3), 3.5, FIRE); }
+  if (f.has('pot/over') && over < 5) for (let i = 0; i < 4; i++) f.put('potOver' + i, 'steam', off(stew.pot, Math.cos(i * 1.6) * 0.55, Math.sin(i * 1.6) * 0.55, 0.3 + over * 0.15), { size: 0.7 });
+  const drip = live('catch');
+  if (!drip) return;
+  const floor = off(drip, 0, 0, -0.9), caught = f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - drip[0], p.position[2] - drip[2]) < 1.6);
+  f.put('leakBucket', 'bucket', caught ? off(floor, 0, 0, 0.75) : off(floor, 0.7, 0.3), { size: 1.2 });
+  for (let i = 0; i < 4; i++) { const down = (f.t * 1.6 + i * 0.25) % 1; f.put('leakDrop' + i, 'steam', off(floor, 0.02 * Math.sin(i * 5), 0.02 * Math.cos(i * 5), 2.7 - down * down * 2.6), { size: 0.11 }); }
+  if (!caught) f.put('leakSplash', 'steam', off(floor, 0, 0, 0.08), { size: 0.35 + 0.08 * Math.sin(f.t * 10) });
+  f.light('leak', off(floor, 0, 0, 2.3), 160 * hum(f), 3, NEON);
+}
 /** Before supper: four bowls on trays, on the counter, in somebody's hands, or where they were wanted. */
 function bringing(f: Frame) {
   if (!f.is('kitchen', 'supper') || f.has('now/over')) return;
@@ -412,6 +436,7 @@ export const dineIn: Score = (f) => {
     f.put('hoodFlag2', 'flag', room(3.4, -12.2), { yaw, size: 1.5 });
   }
   life(f);
+  if (early) { hearths(f); idleHands(f); }
   // The queue and the cook who feeds it. They say thank you, unless somebody has started to shoot.
   if (early) {
     const cart = f.at('cook', 1.5, 0, 2.6), ran = f.has('camp/rude');

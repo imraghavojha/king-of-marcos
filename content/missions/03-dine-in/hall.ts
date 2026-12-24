@@ -17,7 +17,7 @@ const cue = (signal: string): Action => ({ signal });
 
 // ---- The truce in the camp
 /** Groups that were told to let you through. */
-const GUARDS = ['pikes', 'guard', 'door', 'hunt'], FOLK = ['mess', 'hungry', 'tailor'];
+const GUARDS = ['pikes', 'guard', 'warden', 'door', 'hunt'], FOLK = ['mess', 'hungry', 'tailor'];
 export const rude = (c: C) => c.counters.rude !== undefined;
 /** Somebody has a gun up, or has used one, on the way in. Then there is a fight in the car park, and supper all the same. */
 export function truce(c: C) {

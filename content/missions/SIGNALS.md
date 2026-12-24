@@ -165,6 +165,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 |---|---|
 | film/soup | Soup, a paper cup, a mail glove, the line, the men who have the violet sign on ropes. Then control. |
 | camp/shadow | They look up, then at each other. |
+| warm/<k> | Hold `use` by one of the four small fires along the lane, 5 s. 0 to 3, from the road to the door. |
+| hint/<k> | The one by that fire has said what he was asked. |
+| warm/shut/<k> | The sergeant has come. The one by the fire looks into his bowl. |
+| warden/talks | The sergeant stops for somebody who stands in his way, and points. |
+| life/told<k>/sits, wood, calls, tells, hush, off | What the one by fire k does: sits, puts wood on, has seen them, talks, keeps quiet, has run. |
 | camp/rude | A gun was up on the way in. The camp runs, the guards fight. Supper takes place all the same. |
 | camp/hush | He has called them off. |
 | guard/open | The two at the door step aside, and one explains how to nod. |
@@ -176,6 +181,14 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | tray/slides/<i> | It slides on his hands. A moment later it goes over, or not. |
 | tray/spilt/<i> | It has gone over. A new one is filled. |
 | tray/down/<id> | It is where it belongs. |
+| pot/ladle | With three or four: somebody has been given the ladle. |
+| stir | Hold `use` at the pot. `stir/open` and `stir/shut` come with it. Only there while it rises. |
+| pot/rises | It wants stirring. |
+| pot/over | It has boiled over. |
+| catch | Hold `use` under the leak, 5 s. `catch/open` and `catch/shut` come with it. |
+| leak/at/<k> | With four: rain comes through the ceiling, 0 to 3. Where it is, the prop `catch` says. |
+| leak/dry/<k> | That one has stopped. The next one comes 3 s later. |
+| life/stew/away | The one at the pot has gone to his shelf. |
 | cooler/knock | From inside the cooler, softly. She has seen the tray. |
 | wall/back | The one by the wall gets up and goes out. |
 | his/looks | The Quartermaster looks at who has brought it. |
@@ -257,6 +270,9 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | ride/horn | Two riders behind the car. |
 | ride/gate | Under the interstate pikes close one half of the road. |
 | ride/horn2 | Two more, from the side. |
+| crate/<i> | Player i, who does not drive, has taken a bottle from under the seat. |
+| crate/out/<i> | He has thrown it. |
+| horse/shies | It has come down in front of a rider. He stands for three seconds. |
 | light/out | The sign goes out, and the engine with it. The plug lies behind the car. |
 | light/turn | They stop, look round, and go back towards her. |
 | light/plug | The plug is in again. A moment later it is lit. |

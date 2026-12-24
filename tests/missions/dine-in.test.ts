@@ -11,11 +11,13 @@ import { cloudy } from '../../content/missions/03-dine-in/boss.ts';
 import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
-import { areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
+import { down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
 import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
+import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
+import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
-import { how, over, plan, spoons } from '../../content/missions/03-dine-in/table.ts';
+import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
 const level = await levelFor('03-dine-in');
@@ -603,8 +605,9 @@ test('kitchen: four bowls, one after the other, alone and with four, and then he
     // With four hands more than one bowl is on its way at once.
     const at = (phase: string) => events.findIndex((e) => e.type === 'mission' && e.phase === phase);
     assert.equal(at('tray/up/wall') < at('tray/down/window'), n === 4);
-    const then = dine(g, 16, [{}], (e) => line(e, lines.seatServed));
-    assert.ok(line(then, lines.seatServed));
+    // With four somebody ought to have stood at the pot.
+    const word = (g.s.counters['pot/burnt'] ?? 0) > 1 ? lines.seatBurnt : lines.seatServed, then = dine(g, 16, [{}], (e) => line(e, word));
+    assert.ok(line(then, word));
   }
 });
 test('kitchen: what somebody was told there is asked for at the table, and never of a table that knows nothing', () => {
@@ -1150,3 +1153,131 @@ test('call: whoever does nothing is helped, a saved game goes on in the middle, 
   stay(road, 3, [areas.homeward.center], 0, () => (road.s.players[0].health = 100));
   assert.equal(ctx(road).id, 'home');
 });
+
+// ---- A part for the third and the fourth friend
+const warm = (g: Game, k: number) => g.s.props.find((p) => p.id === 'warm/' + k)!, hint = (g: Game, ask: string) => g.s.counters['hint/' + ask] !== undefined;
+const keeper = (g: Game) => { const a = g.s.army, i = [...a.group].findIndex((q, k) => a.groups[q] === 'warden' && a.hp[k] > 0), v = a.view; return { i, at: [v.x[i], v.y[i], v.z[i]] as Vec3 }; };
+const HINT = { loaded: lines.hintLoaded, all: lines.hintAll, order: lines.hintOrder, road: lines.hintRoad } as const;
+test('among: as many fires call as he has questions, and whoever stays by one hears his', () => {
+  for (const n of [1, 2, 3, 4]) {
+    const g = start(n), want = plan(n)[0].map(([ask]) => ask);
+    stay(g, 0.2);
+    assert.deepEqual(KNOWS.filter((_, k) => asked(ctx(g), k)).sort(), [...want].sort(), String(n));
+    assert.deepEqual(KNOWS.filter((_, k) => warm(g, k).active).sort(), want.filter((ask) => Math.abs(stoves[KNOWS.indexOf(ask)].s - POST) > 4.5).sort());
+    const e = stay(g, 6, [stoves[0].guest], Button.use);
+    assert.ok(line(e, lines.comeWarm) && line(e, lines.hintLoaded) && hint(g, 'loaded') && g.s.weaponsLowered);
+    assert.equal(line(e, lines.askRow), n > 1);
+    assert.equal(count(g, /./, true), 0, 'nobody minds');
+    // Whoever only walks by has missed it, and nothing else.
+    assert.ok(!hint(g, 'road'));
+  }
+});
+test('among: four at four fires. The sergeant can only be at one, he stops for whoever stands in his way, and nobody is hurt', () => {
+  const g = start(4), e = stay(g, 6, stoves.map((q) => q.guest), Button.use), got = KNOWS.filter((ask) => hint(g, ask));
+  assert.ok(line(e, lines.shoo) && got.length === 3, got.join());
+  // The one who was chased off comes back, and a friend asks the sergeant the way meanwhile.
+  const k = KNOWS.findIndex((ask) => !hint(g, ask)), late = stay(g, 40, [stoves[k].guest], Button.use);
+  assert.ok(line(late, HINT[KNOWS[k] as 'all']) && KNOWS.every((ask) => hint(g, ask)));
+  assert.ok(g.s.players.every((p) => p.health === 100) && g.s.weaponsLowered);
+  const h = start(2);
+  stay(h, 0.2);
+  // In front of him: he stands and points, and the fire next to him burns on.
+  const held = stay(h, 5.6, [stoves[1].guest, down(POST - 1, 0.9)], Button.use);
+  assert.ok(line(held, lines.warden) && line(held, lines.hintAll) && !line(held, lines.shoo));
+  const free = start(2), alone = stay(free, 5.6, [stoves[1].guest], Button.use), [s] = laneOf(keeper(free).at);
+  // Without that he is on his way there at once.
+  assert.ok(line(alone, lines.shoo) || s < POST - 5, String(s));
+});
+test('among: a gun up, and the four run like everybody else. Nobody is left warming his hands', () => {
+  const g = start(2);
+  stay(g, 1, [stoves[0].guest]);
+  stay(g, 1.5, [], Button.aim);
+  assert.ok(g.s.counters.rude !== undefined && g.s.props.every((p) => !p.id.startsWith('warm/') || !p.active));
+  assert.ok(warmProps.length === 4 && KNOWS.every((_, k) => g.s.counters[`life/told${k}/off`] !== undefined));
+});
+test('supper: what somebody has heard by a fire is worth a spoon if the answer is true, and nothing if it is a lie', () => {
+  const play = (heard: boolean, head: Head) => {
+    const g = inside();
+    g.tick();
+    if (heard) g.s.counters['hint/loaded'] = 1;
+    const e = dine(g, 40, [{ say: (ask) => (ask === 'loaded' ? head : 'still') }], (e) => line(e, questions.road.ask));
+    return { said: line(e, lines.ready), credit: g.s.counters.credit ?? 0, ends: g };
+  };
+  assert.deepEqual([play(true, 'nod'), play(false, 'nod'), play(true, 'shake'), play(true, 'still')].map((r) => [r.said, r.credit]), [[true, 1], [false, 0], [false, 0], [false, 0]]);
+  // It is there afterwards as well, when time has begun to put the spoons down.
+  const g = inside(), h = inside();
+  for (const q of [g, h]) q.tick();
+  for (let k = 0; k < 4; k++) credit(ctx(h));
+  const quiet = (q: Game) => { dine(q, 26, [{}]); return spoons(ctx(q)); };
+  assert.ok(quiet(h) < quiet(g));
+});
+test('kitchen: with three there is a ladle, with four a bucket too, with one or two neither', () => {
+  for (const n of [1, 2, 3, 4]) {
+    const g = helping(n), seen = new Set<string>();
+    stay(g, 30, [], 0, () => { for (const id of ['stir', 'catch']) if (g.s.props.find((p) => p.id === id)!.active) seen.add(id); });
+    assert.deepEqual([...seen].sort(), n < 3 ? [] : n < 4 ? ['stir'] : ['catch', 'stir'], String(n));
+  }
+});
+test('kitchen: stirred it does not burn and that counts, left alone he shouts, and either way supper begins', () => {
+  const g = helping(4), pot: Vec3 = room(4.4, 1.6), e: SimEvent[] = [];
+  for (let k = 0; k < 60 && !line(e, lines.stirred); k++) e.push(...stay(g, 1, [pot], Button.use));
+  assert.ok(line(e, lines.stirred) && !said(e, 'pot/over') && g.s.counters.credit! >= 1);
+  const h = helping(4), left = stay(h, 2 * BOILS + 12);
+  assert.ok(said(left, 'pot/over') && line(left, lines.burns) && line(left, lines.burns2) && !g.s.counters['pot/burnt']);
+  serve(h, 150, reach('supper')(h));
+  assert.equal(ctx(h).id, 'supper');
+  assert.ok(line(dine(h, 16, [{}], (x) => line(x, lines.seatBurnt)), lines.seatBurnt));
+  assert.ok(h.s.props.every((p) => !['stir', 'catch'].includes(p.id) || !p.active) && h.s.props.find((p) => p.id === 'taste')!.active, 'his pot is his own again');
+});
+test('kitchen: the rain comes through in one place after the other, and the third bucket is worth a spoon', () => {
+  const g = helping(4), e: SimEvent[] = [], where = new Set<number>();
+  for (let k = 0; k < 90 && !line(e, lines.leakDone); k++) { const at = g.s.counters['leak/k']; if (at !== undefined) where.add(at); e.push(...stay(g, 1, at === undefined ? [] : [leaks[at]], Button.use)); }
+  assert.ok(line(e, lines.leak) && line(e, lines.leak2) && line(e, lines.leakDone) && where.size >= 3 && g.s.counters.credit! >= 1);
+  // Nobody is pushed onto a bench by it, and it does not hang over a place where a bowl is wanted.
+  assert.ok(!g.s.players[0].stunt && leaks.every((q) => apart(q, stew.pot) > 4));
+});
+test('kitchen: one sits down early, and three who are still busy are not called to the table', () => {
+  const g = helping(4);
+  stay(g, 12);
+  const seat = room(-1.99, -5), e = stay(g, 14, [seat], Button.use);
+  assert.ok(!e.some((x) => x.type === 'mission' && x.phase === 'supper'), 'fourteen seconds are not enough');
+});
+test('ride: whoever does not drive has a bottle in his hand, and a horse does not like glass', () => {
+  const g = start(2);
+  g.tick();
+  act(g, 'ride');
+  stay(g, 0.5);
+  const v = car(g);
+  g.s.players.forEach((p) => { p.position = [...v.position]; p.vehicle = v.id; v.occupants.push(p.id); p.stance = 'driving'; });
+  const e = stay(g, 3, [], 0, () => (v.speed = 0));
+  assert.equal(g.s.players[0].holding, undefined, 'he has a wheel');
+  assert.equal(g.s.players[1].holding, 'bottle');
+  assert.ok(line(e, lines.crate) && said(e, 'crate/1'));
+  // A rider beside where it lands.
+  const [x, , z] = v.position, i = [...g.s.army.group].findIndex((k, j) => g.s.army.groups[k] === 'hounds' && g.s.army.hp[j] > 0), r = g.s.army.view;
+  if (i < 0) { g.runtime.act({ spawn: { unit: 'cavalry', at: [x + 14, -32, z], group: 'hounds', count: 1, pose: 'join' } } as never); }
+  const j = [...g.s.army.group].findIndex((k, q) => g.s.army.groups[k] === 'hounds' && g.s.army.hp[q] > 0), p = g.s.players[1], events: SimEvent[] = [];
+  for (let k = 0; k < 75; k++) {
+    v.speed = 0;
+    const yaw = Math.atan2(p.position[0] - r.x[j], p.position[2] - r.z[j]);
+    g.s.players.forEach((q) => g.input(q.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: q === p ? yaw : q.yaw, pitch: -0.12, buttons: q === p && k < 4 ? Button.throwItem : 0, weaponSlot: 0 }));
+    events.push(...g.tick().events);
+    if (said(events, 'horse/shies')) break;
+  }
+  assert.ok(said(events, 'crate/out/1') && said(events, 'horse/shies') && g.s.army.dazed[j] > 0);
+  stay(g, 2, [], 0, () => (v.speed = 0));
+  assert.equal(p.holding, 'bottle', 'and there is another one');
+});
+test('ride: somebody who gets out for a moment has not lost the light', () => {
+  const g = start();
+  g.tick();
+  act(g, 'ride');
+  stay(g, 0.3);
+  const v = car(g), p = g.s.players[0];
+  p.position = [...v.position]; p.vehicle = v.id; v.occupants.push(0); p.stance = 'driving';
+  stay(g, 1, [], 0, () => (v.speed = 0));
+  v.occupants.length = 0; p.vehicle = null; p.stance = 'stand';
+  stay(g, 25, [off3(v.position, 4)], 0, () => (p.health = 100));
+  assert.equal(ctx(g).id, 'ride');
+});
+function off3([x, y, z]: Vec3, d: number): Vec3 { return [x + d, y, z]; }
