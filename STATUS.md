@@ -1,100 +1,100 @@
-state: working
-step: build `fbde4cf7` merged, the van and the endless restart in `lean` mended: lab 43 of 43, no rule broken. **Not clean:** `moments 09` calls "goes down" missed on seeds 2 and 3 (19 of 21), I am looking at it. (The commit before this one said clean; that was wrong.) Everything below is still the round before
+state: ready
+step: a part for the third and fourth friend is in (his last round, the ceiling in the hospital), the van and two restarts without end are mended. Lab 43 of 43, no rule broken; the big moment seen by all seven habits on seeds 1 to 3. The critique (`critique/09.md` on `cloud/high-water`) is not there yet; I do its five when it is
 
 ## Take over
 
-`origin/build` is merged up to `552917b`, and everything below was measured with that engine and with the city of `cloud-inputs-1224-1021`. You already have the first half of this round in build. Nothing outside my own files is changed; my new tests stand in the parts you split my test file into.
+`origin/build` is merged up to `88cbdb9`. Lab, moments, curve, tests, network and step time were measured on `0bd152f`; only two pages in `reports/gameplay` came after it. The table of the four friends is from `a4cc5ac` and the sentences from just before `0b6aca5`: after them only the timing of some lines, one reminder and drawing changed, with the city of `cloud-inputs-1224-1145`. Nothing outside my own files is changed.
 
-The new city has the tower with its beam, thank you: nothing needs compiling any more.
+### 1. First of all: the mission that could stand still
 
-### 1. "It ends in `down` instead of `end`"
+- **The van.** Whoever got out and walked ahead was taken for somebody who breaks the truce. Now his sister drives home whoever does what, once they have been let pass; only a wrecked van, or a broken truce, ends the drive. If nobody ever looks round outside, it falls all the same after 40 s.
+- **A restart without end in `lean`.** Out of the window, dead, back at the same window, every three seconds. Whoever falls there is up again.
+- **A stone into the red cloth** did not come while somebody was on the ground.
+- **The hospital could be over as it began.** Somebody who had fallen past the surgeon two floors earlier used up his patience of 130 s. It begins with the act now.
+- Together with the new scene at the crack: whoever still hung from the edge when the rim came up hung there until the half fell. He is taken by the collar now, alone after 1.8 s, with friends after 3.5. And the picture of the last part lay half behind that rim, for people who looked straight at it.
 
-Reproduced with `c77885ae` and the released city, seed 1. **My mission, not the map.** The player on eight had nothing to do: the boards wait until the crown above has come down, and that waited for him to go further from it. So the lab's player went for the next thing in sight, a roll of cloth on *five*, straight below, walked out of the front window at (−8.4, 12.7), died, began again on nine and did the same thirty times.
+### 2. A part for the third and fourth friend
 
-- The rolls are there only once somebody is on seven or below.
-- The boards wait twelve seconds for the crown, no longer.
+- **`down`: his last round is done for him.** Window, door, book, three places. Alone he does it himself, as before, and it is as quiet.
+- **`ward`: under the crack.** The stone that shakes the lamp cracks the ceiling. One has the lamp, three men lie at the window, and every seven seconds a lump comes down on whoever carries one. A bed on its end holds it up, as long as somebody leans on it.
+- **What made the difference was the marker.** It stood on one thing for all four. Now it shows whoever has his hands free what nobody has begun yet. That may be worth trying in other missions.
 
-### 2. "Moment never began" in `lean`, six games
+`crew.ts`, four players. The longest time one of them has nothing to do, in seconds:
 
-Reproduced on `f295c93` with the released city, all six. **Nobody was put or led to a wrong place, and no line of the engine is wrong.** (86, 33) is where they stood after falling. Who begins in act `lean` had to fight on eight for some 25 seconds. On `86eaa4c4` it was 22; the lab's player loses patience at 25, goes up to nine and out of the window on the hill side, and then my mission left the moment out, because somebody was "already further down". It had been hanging by a thread before. Two holes of mine: in act `lean` itself neither the silence nor the fetching back applied, and "somebody is below" was asked before "fetch him".
+| | Before (seeds 1, 2) | Now (seeds 1, 2, 3) |
+|---|---|---|
+| `down` | 83, 83 | 27, 28, 28 |
+| `ward` | 44, 50 | 40, 60, 31 |
+| `lean` | 14, 9 | 10, 7, 0 |
+| `cloth` | 21, 21 | 25, 14, 6 |
+| `lift` | 19, 18 | 22, 33, 25 |
+| `saws` | 11, 17 | 7, 11, 12 |
+| `drive` | 20, 19 | 17, 51, 19 |
 
-- In `lean` the silence holds, nobody new comes near them, and whoever leaves eight is brought back after nine seconds, by whatever way.
-- Whoever fights too long is pulled to the boards, and whoever runs away from them again and again sees it begin the third time.
+Each of the four does something that counts 31, 35, 32 and 40 % of the time (before: 22, 22, 33, 27). Two different things at once 12 % of the time (before 10).
 
-Test: `nobody misses the moment: not for a fight, not for the stairs, and not through a window`, five ways of missing it. It fails on the version before.
+**What is not good yet:** `ward` on seed 2. One of the four stood in one place for most of a minute, with five things to do around him; the first half minute there is quiet on purpose. In `drive` on seed 2 three of the machines lost their way on foot while the fourth drove. I would not build anything for either before people have played it.
 
-### 3. "Waiting" in `cloth`, pair 1
+### 3. One voice at a time
 
-**Your case, a pair on five, I could not reproduce**: more than a dozen games of pairs on four states, all to the end. I cannot say what it was.
+All sentences go through `voice.ts`: nobody begins while somebody talks, hints wait for three seconds of silence, and what one cannot do without is said in any case. `words.ts 09 --rule`:
 
-One of the same name did turn up, in another place: a player who is safe on eight and does not look round had nothing to do for up to 32 seconds, because the half hangs until somebody has faced it. Now it waits ten seconds less for him. Test: `whoever is across and does not look round has the way on within half a minute`.
+| | Before, 1 / 4 players | Now, 1 / 4 / 4 / 4 |
+|---|---|---|
+| Cannot be read in time | 1 to 2 | 0 / 0 / 1 / 0 |
+| Kept back by the client | 5 | 0 / 1 / 0 / 1 |
 
-### 4. The late joiner
+The one kept back is the players' own "Hey! They're walking off with our stuff!" (Need 5). Out of order until now, and mended: Lena asked who they were bringing when he was in the back already; "What do you usually put?" came after he had signed; the surgeon asked for "those three" when one was left.
 
-The city you had then still had the tower without the beam. `stages.ts` names the panels of the new beam, and in the old tower those numbers belong to **the house next door**. The server knocked down 12 to 40 of its panels with every stage, and nobody's machine was told. 44 panels after the first stage, 192 after the third, the numbers you had. A stage now takes only what belongs to the tower, with a test. `tests/net/life.ts 09-top-down` `late`, `loading`, `back`, `asleep`: good.
+### 4. Walk, jog, sprint
 
-### 5. Out of the way
-
-`Later`, `square`, `queue` and `remap` are gone, and so is my helper for men who flee (Need 8). The torn edge catches along 14 metres instead of 7, over the desks, now that the hand leads one along to where there is room (Need 5).
-
-### 6. New: the bales
-
-Out of "Reasons to help each other". The lift needs ballast, and that was a button beside the shaft. Now two bales stand at the far end of the red floor, 10 m away, and four men come down while one pulls. With a hand on it one has only a pistol: so one pulls and the other covers, or both pull and are nearly twice as fast. For three or four, one bale is enough. The floor is askew, and with every jolt they slide two metres by themselves: whoever does nothing gets away too, half a minute later.
-
-### 7. What the lab found on the way
-
-- The man behind the door on nine gets it open himself after two minutes. One player tried for four to pick up the crowbar, which wanted the key held; now it takes one press.
-- Two of theirs in one place: one steps aside, whoever he is, also on the ramp, and of two who have fled into the same corner one gives up and sits down.
-- **The drive was too long at its first stop.** The lab's players get out now when a car has not moved for 17 seconds, and that was how long he looked in. It takes twelve now. And whoever then walks ahead no longer ends the scene: the sister drives after him.
+Nothing here needs 7.65 m/s. `tests/missions/top-down-gait.test.ts` plays the whole way down with `gait.on`.
 
 ### The curve
 
-`npm run lab -- curve 09`, one player who goes straight for the goal, seeds 1 to 4:
+`tools/lab/shape.ts 09 --seeds 4`, one player who goes straight for the goal: 11:45, 10:42, 12:36 and **4:31**. Eight kinds of play, no silence, longest of one kind 2:42. With seeds 1 and 2 alone the tool says "meets the measure", with all four it puts a cross because of seed 4.
 
-| | Before all this | Last round | Now |
-|---|---|---|---|
-| Minutes | 2:48, 3:21 | 11:46, 10:42, 9:52, 9:55 | 11:21, 11:41, 11:29, 11:17 |
-| Kinds of play (counted by me) | 3 | 8 | 8 |
-| Longest nothing at all | 0 s | 4 s | 7 s |
-
-Nobody was helped on, nobody had to start again. One remark of the lab, in 1 of 4 games: "3:01 the same fight (indoors, foot), from 4:08 in down", one second over the three minutes. I left that.
+Seed 4: he drops through the gap after the leaning, lands on six with the red floor 3.7 m under him, and walks off the open edge over the ponds instead of taking the stairs eight steps away. I checked in that very state that the stairs are open. Outside, the mission goes on by `out`, as it is meant to for whoever leaves the tower, and half of it is left out. Whether people do that, only people can show.
 
 ## Tested
 
-On the pushed state, `npm run lab -- 09 --seeds 3 --budget 1500`. No rule broken:
+`npm run lab -- 09 --seeds 3 --budget 1500` on `0bd152f`:
 
 ```
 09-top-down
 player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+stranger                  2 of 2                       0      0      0.0   
 moment, plays along       1 of 1                       0      0      0.0   
 moment, looks away        1 of 1                       0      0      0.0   
+control                   1 of 1                       0     21     10.2   
 moment, stops             1 of 1                       0      0      0.0   
 moment, runs back         1 of 1                       0      0      0.0   
 moment, shoots elsewhere  1 of 1                       0      0      0.0   
 moment, goes down         1 of 1                       0      0      0.0   
 moment, stays behind      1 of 1                       0      0      0.0   
-wanderer                  3 of 3                       0     19      6.9   
-control                   1 of 1                       0      9      6.1   
-sitter                    3 of 3                       0     11      6.4   
-jumper                    3 of 3                       0     13      6.6   
-runner                    3 of 3                       2     25      7.5   
-vandal                    3 of 3                       2     17      8.7   
-backtracker               3 of 3                       0     18      6.3   
-driver                    3 of 3                       2     25      7.7   
-speedrunner               3 of 3                       0     12      7.2   
-pair                      3 of 3                       0     14     10.0   
-pacifist                  3 of 3                       0     22     12.4   
-trespasser                3 of 3                       0      9      7.5   
+wanderer                  3 of 3                       0     16      8.8   
+jumper                    3 of 3                       0     20      8.2   
+runner                    3 of 3                       0     19      9.0   
+sitter                    3 of 3                       0     19      9.1   
+vandal                    3 of 3                       0      9      9.2   
+backtracker               3 of 3                       0     21      8.7   
+driver                    3 of 3                       0     19      9.5   
+speedrunner               3 of 3                       0     13      9.8   
+pair                      3 of 3                       0     31     16.3   
+pacifist                  3 of 3                       0     23     10.2   
+trespasser                3 of 3                       0     15     10.0   
+stranger 1: found the way in 6 of 6 acts. roof alone (1:45), knocking alone (0:04), ward alone (0:00), saws alone (1:54), out alone (0:08), look alone (0:15)
+stranger 2: found the way in 9 of 9 acts. roof alone (3:23), knocking alone (0:05), door alone (2:05), lean alone (1:16), cloth alone (2:48), lift alone (0:00), ward alone (0:04), out alone (0:14), look alone (0:15)
 
-41 games, 303 minutes of play in 753 s (2309 s of computing). Lists: content/missions/<mission>/LAB.md
+43 games, 334 minutes of play in 963 s (2987 s of computing). Lists: content/missions/<mission>/LAB.md
 ```
 
-- **Step time.** The column is the slowest hundredth of the worst game, with several games at once on four processors. One game alone on the machine: 4.2 ms with one player, 5.7 with two, about 1 on average. Below your 6, but the leaning itself still has single steps of 20 to 25 (Need 2). After the merge it was 8.6 at first: Need 1, avoided in `dazed` in `people.ts`.
-- `lab -- moments 09`, seven habits, seeds 2 to 4: 20 of 21. "Runs back", once, had the first part in sight for 50 %, and more than half is asked. Played one small commit earlier, before `dazed`; the lab above has all seven habits once on the final state.
-- `tests/missions/top-down*.test.ts`: 65 tests, all pass.
-- `tests/net/life.ts 09-top-down`: `late`, `loading`, `asleep`, `back` good. `every-*` 47 of 48 (`14-office-hours goes on the same way every time a checkpoint ... is loaded`); `all` and `c-signals` 42 of 48 (missions 1, 2, 4, 12, 14 and 16: cues without a description). Mission 9 is good everywhere. These also one commit earlier.
-- `npx tsc --noEmit`: nothing in my files. Five errors in `tools/lab/arrow.ts` (`dive` on `World`), as they stand in the build.
-- **Nobody has seen any of it.** The bales are drawn where they are pulled; what that looks like I cannot say from here.
+- `moments 09`: 21 of 21, seven habits on seeds 1 to 3.
+- `tests/missions/top-down*.test.ts`: 72 tests, all pass.
+- `tests/net/life.ts 09-top-down`: `late`, `loading`, `asleep`, `back` good.
+- **Step time: not below your 6 ms.** One game alone on the machine: 1.4 ms on average, the slowest hundredth 6.8 (4.2 in my last round), all of it in `lean`, single steps up to 32. In the lab, several games at once, 8 to 10, the pair 16. The cause and a tried patch: Need 1.
+- `npx tsc --noEmit`: nothing in my files. `tools/lab/arrow.ts` (`dive` on `World`) and `tests/sim/gait.test.ts` (2 arguments) as they stand in build.
+- Nobody has seen any of it.
 
 ## Pictures, please
 
@@ -105,28 +105,54 @@ trespasser                3 of 3                       0      9      7.5
 5. Stills: the hospital with the crack over the beds; the archive with the three ropes, and the same ropes from outside at the windlass; the aerial lying down and standing.
 6. Film, 60 s, nobody shoots, down from ten to one with a stop at each small situation: boots (10), sweeper (9), telephone (7), window cleaner (6), copier (4), listener (2), seventh bowl (1). Do they look like men with something to do?
 7. Still open from before: the leaning through the player's eyes, from `lean` to `cloth`; and from outside, (175.5, −5.4, 101.7) → (148.3, −5.4, 64.4).
+8. Film, act `down`, three friends: the round for him. Do they find window, door and book by the marker, and is it still the quiet floor?
+9. Still, act `ward`: the bed on its end under the crack, once leaning and once held up. Does one see that it holds the ceiling?
 
 ## Needs from others
 
-Done since the last round, thank you: the map that mends itself, the guard's hand, men who flee round obstacles, the real things for the small situations, nearly all sounds, and the city with the beam. What is left:
+1. **`src/shared/course.ts`, `overlap()`: half of the cost of `lean`.** Every body is worked out against all 56 blocks of the leaning half, also those ten metres off. Tried in a copy, act `lean`, seed 1: mean 4.0 → 2.6 ms, slowest hundredth 28 → 12 ms, and after 1153 steps the players and soldiers stand exactly where they stood without it.
 
-1. **`src/sim/army.ts:475`, a fault, 7 ms a step.** `a.jam[i] === 5` calls `freePosition`, and the counter goes on only at line 1224. A man who is dazed (`a.stun`, line 587) leaves the loop before that, so it stays at 5 and he is searched a way out in every step. Seen on `552917b`: one player who goes straight for the goal, seed 1, soldier 193 on the sliding half, 546 steps. `&& !a.stun[i]`, or setting it to 6 after the search, would do.
+```diff
+@@ -472,7 +472,10 @@ export class Course {
+       if (!this.here(i)) continue;
+       const { min, max, solids } = this.placed(i, this.now);
+       if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
+-      for (const s of solids)
++      for (const s of solids) {
++        // Out of reach of this block, whichever way it is turned.
++        const mx = x - s.c[0], my = (low + high) / 2 - s.c[1], mz = z - s.c[2], far = Math.hypot(s.h[0], s.h[1], s.h[2]) + (high - low) / 2 + r;
++        if (mx * mx + my * my + mz * mz > far * far) continue;
+         for (let j = 0; j < n; j++) {
+           const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1], X = x - s.c[0], Z = z - s.c[2];
+           const o = [0, 1, 2].map((k) => s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z);
+@@ -493,6 +496,7 @@ export class Course {
+           this.found = i;
+           for (let m = 0; m < 3; m++) this.normal[m] = s.r[m] * n0[0] + s.r[m + 3] * n0[1] + s.r[m + 6] * n0[2];
+         }
++      }
+     }
+     return deep;
+   }
+```
+
+   And `src/sim/army.ts:475`, from my last round, if it is still open: a man who is dazed while `a.jam[i] === 5` is searched a way out in every step. I go round it in `dazed` in `people.ts`.
 2. `src/shared/course.ts`, `loose()`: things that have come to rest are tried again in every step for as long as the floor is steep, and all of it is worked out anew when the start of a piece changes. Leaving things alone that have rested for a second would do. (With director-learns.)
 3. `src/sim/lure.ts`, `stepTo`: four ways for everybody (`lane & 3`). More than four men led to different places throw each other's way out. (With director-learns.)
 4. `tools/lab/person.ts` and `players.ts`: nobody there can pull a `heavy` thing. They stand beside my bales until the house lets them slide. Holding use while `p.use === 'drag'` for something that is no person, and walking to the goal, would do. Every mission with a `heavy` needs it.
-5. `src/sim`: a piece that waits. The half hangs until everybody has seen it, and for that I move `course.state.starts` myself. And a `when` for the end of a `big`; today only `goto` or `lasts` end it.
-6. `src/sim`, `Land`: soldiers do not know course pieces. `rubble` in `people.ts` cuts the squares out by hand.
-7. The engine takes a table top for a floor and puts people on it. `tables` in `people.ts` puts them beside it.
-8. `src/sim`: `weaponsLowered` binds only the four. A truce in which the others stop too is hand work (`truce` in `below.ts`).
-9. `src/sim`: a wounded man who is hidden (`mode: 'hide'`) can still be lifted by somebody standing over him. I move him away as well.
-10. `src/sim/mission.ts`: `active: false` in the definition of a prop is accepted and does nothing. Only `setProp` in the setup works.
-11. `src/client/audio`: `cloth/horn` (I send `host/recall` in its place), `ward/crack`, and new: `five/askew`, wood that slides over floorboards.
-12. `src/client/stage/lines.ts`: a place for the speakers `surgeon` and `caller`, the second at the telephone on seven, as if down a line. Both fall back to the party.
-13. Street population walks against glass at (118, −33, 59), (130, −32, 35) and (123, −31, 30).
-14. `tools/city/heroes/jc-kellam`: the lobby's curved wall (panels 1709 to 1719) runs out through the outer wall beside the entrance. This mission takes three of them out, others near the tower still have it.
-15. Weather: torn cloud with a hard low sun. There is only `overcast`.
-16. Residents: a **window cleaner** (overall, harness, cap). `janitor` stands in for him.
-17. `src/sim`: soldiers who come down the ramp in front of the tower, around (131.9, −34.0, 86.7), stand up to 0.4 m deep in it. I have not looked for the cause.
+5. Player barks ("Hey! They're walking off with our stuff!") begin into a sentence of the mission although `crew.spoke` is set, and the client then keeps them back.
+6. `src/sim`: a piece that waits. The half hangs until everybody has seen it, and for that I move `course.state.starts` myself. And a `when` for the end of a `big`; today only `goto` or `lasts` end it.
+7. `src/sim`, `Land`: soldiers do not know course pieces. `rubble` in `people.ts` cuts the squares out by hand.
+8. The engine takes a table top for a floor and puts people on it. `tables` in `people.ts` puts them beside it.
+9. `src/sim`: `weaponsLowered` binds only the four. A truce in which the others stop too is hand work (`truce` in `below.ts`).
+10. `src/sim`: a wounded man who is hidden (`mode: 'hide'`) can still be lifted by somebody standing over him. I move him away as well.
+11. `src/sim/mission.ts`: `active: false` in the definition of a prop is accepted and does nothing. Only `setProp` in the setup works.
+12. `src/client/audio`: `cloth/horn` (I send `host/recall` in its place), `ward/crack`, and new: `five/askew`, wood that slides over floorboards.
+13. `src/client/stage/lines.ts`: a place for the speakers `surgeon` and `caller`, the second at the telephone on seven, as if down a line. Both fall back to the party.
+14. Street population walks against glass at (118, −33, 59), (130, −32, 35) and (123, −31, 30).
+15. `tools/city/heroes/jc-kellam`: the lobby's curved wall (panels 1709 to 1719) runs out through the outer wall beside the entrance. This mission takes three of them out, others near the tower still have it.
+16. Weather: torn cloud with a hard low sun. There is only `overcast`.
+17. Residents: a **window cleaner** (overall, harness, cap). `janitor` stands in for him.
+18. `src/sim`: soldiers who come down the ramp in front of the tower, around (131.9, −34.0, 86.7), stand up to 0.4 m deep in it. I have not looked for the cause.
 
 ## Open
 
@@ -136,3 +162,4 @@ Done since the last round, thank you: the map that mends itself, the guard's han
 - The first stone's corner is a way down for whoever falls through it, and then the rest of the radio call is left out.
 - In the opening a hand should take the cup. No body can do that yet, so it goes over the edge.
 - The sloped red sheet above the beam round the roof is still only drawn. One sees it from outside.
+- `reports/gameplay/orders.md` has three orders for this mission (`down`, `lift`, `last`), which came into build while the last checks ran. None of them is begun. The one for `down` puts two sappers on the stairs of the quiet floor, where his round is now: both fit only if they come after it.
