@@ -101,7 +101,7 @@ export function people(c: C) {
   other(c);
   // He counts aloud, so that every group is a number one hears. What has been overtaken by the next one is not said.
   const n = seated(c);
-  if (c.id === 'queue' && lines.count[n]) once(c, 'count/' + n, lines.count[n], 4);
+  if (c.id === 'queue' && lines.counts[n]) once(c, 'count/' + n, lines.counts[n], 4);
   if (since(c, 'alone') >= 0) once(c, 'alone', lines.alone, 4);
   const g = host(c), { counters } = c;
   for (const [k, id] of ids.entries()) {

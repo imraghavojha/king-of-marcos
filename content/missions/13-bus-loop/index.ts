@@ -2,9 +2,10 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, busYaw, CART, groups, ids, start, starts, structures } from './places.ts';
 import { ahead, away, board, called, calm, coach, door, off, upstairs, downstairs, everybody, people, queued, ride, volley } from './crowd.ts';
-import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
+import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS, WALL } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { drive, gawk, jolt } from './home.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { aside, turnProps, turnSetup } from './turn.ts';
 import { says } from './voice.ts';
@@ -66,7 +67,9 @@ export default {
   yaw: 1.5,
   areas,
   structures,
-  course,
+  // The army's things on the plaza where it begins: a hitching rail, a trough, a cart, a cold cooking spot.
+  heroSets: { 'west-elliott-b': { occupied: true } },
+  course: { ...course, pieces: [...course.pieces!, jolt] },
   weapons: ['battleRifle', 'doubleBarrel', 'knife'],
   objectives: [],
   setup: [
@@ -155,6 +158,7 @@ export default {
         // Both only to somebody who has just come and has found nobody yet. Otherwise the first is not true and the second is late.
         says('zero', (c) => c.elapsed < 20 && !!c.near('bus', 16) && !ids.some((id) => called(c, id)), lines.driver1),
         says('where', (c) => c.elapsed > 3 && c.elapsed < 40 && !!c.near('bus', 24) && !ids.some((id) => called(c, id)), lines.driver2),
+        says('where/two', (c) => c.elapsed > 3 && !!c.near('bus', 24) && called(c, 'ballroom') && !called(c, 'jackson') && !called(c, 'deck') && c.counters['line/ballroom'] === undefined, lines.driver3),
         says('what', (c) => {
           const t = rolling(c.piece('roller'));
           return c.piece('roller') > 0 && !rolled(c) && !!c.looks([t[0], t[1] + 13, t[2]], 150);
@@ -169,7 +173,7 @@ export default {
       goal: 'Up on the garage',
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
-      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : upstairs(c, areas.deckEdge.center as Vec3)),
+      beacon: (c) => (['street', 'comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : upstairs(c, WALL)),
       // Dusk. What is left of the day is a strip behind the tower.
       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
       quiet: true,
@@ -191,7 +195,8 @@ export default {
         // The bus is the goal for as long as nobody sits in it, wherever it is by then.
         return bus ? (aboard ? ahead(bus.position) : downstairs(c, door(bus))) : 'lobby';
       },
-      arrive: [cue('bus/go'), { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
+      // Whoever begins here finds the road without a tower in it.
+      arrive: [cue('bus/go'), cue('bus/horn'), { piece: 'roller', do: 'remove' }, { piece: 'keep', do: 'remove' }, { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [
         { id: 'carts', kind: 'camp', at: 'comanche', count: [6, 7, 9, 10], contingent: 'pilgrims' },
         { id: 'mccoymen', kind: 'patrol', at: 'mccoy', count: [4, 5, 6, 7], contingent: 'redBoar' },
@@ -201,13 +206,14 @@ export default {
       pressure: { limit: 10, rest: [10, 18], mix: chase },
       beats: [
         alive('ride', ride),
+        alive('drive', drive),
+        { id: 'gawk', when: (c) => (c.elapsed > 0.2 ? (gawk(c), true) : false), actions: [] },
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
         // At the bus, where the wheel is. On the roof it would be an order nobody can follow.
         says('sit', (c) => ids.every((id) => queued(c, id)) && here(c, 14), lines.go, 10),
         says('van', (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), lines.late, 6),
-        // Somebody sits there and nothing happens. Then, once it rolls, which way.
-        says('pedal', (c) => { const n = c.counters; n.seated = driven(c) && off(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, lines.pedal),
+        // Which way, once it rolls. Which pedal is said in home.ts.
         says('route', (c) => { if (driven(c) && rolls(c)) mark(c, 'bus/rolls'); return since(c, 'bus/rolls') > 3; }, lines.route, 6),
         alive('gone', (c) => c.elapsed > 1.2 && board(c)),
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
@@ -223,7 +229,7 @@ export default {
       done: (c) => {
         const bus = coach(c);
         if (c.id !== 'out') return false;
-        if (bus) return Math.hypot(bus.position[0] - -420, bus.position[2] - 221) < 24 && !!c.near(bus.position, 26);
+        if (bus) return Math.hypot(bus.position[0] - -420, bus.position[2] - 221) < 24 && !!c.near(bus.position, 34);
         return c.elapsed > 4 && c.inside('lobby');
       },
     },

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import loop from '../../content/missions/13-bus-loop/index.ts';
+import built from '../../content/missions/13-bus-loop/index.ts';
 import { busWay, CART, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, door, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
-import { aboard, down, edge, ROLL, rolled } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
+
+// The army's things on the plaza belong to a building of the city, and this world has none.
+const { heroSets: _, ...rest } = built, loop = rest as typeof built;
 
 // Missions 13 to 15 on flat, empty ground. The lab plays them in the real city.
 const LOOP: Vec3 = [-586, 13.6, -39];
@@ -63,8 +66,8 @@ test('a man in their way holds them up, but not for ever', () => {
   for (let k = 0; k < 1500; k++) { hold(); run(g, 1 / 30, LOOP); }
   assert.ok(g.s.counters['way/' + id] > 5);
 });
-/** On the top deck, looking at the drive. The world has no garage, so he is held there. */
-const DECK = edge(14, -7);
+/** On the top deck, at the wall, looking at the drive. The world has no garage, so he is held there. */
+const DECK: Vec3 = [...WALL];
 function watch(g: Game, seconds: number, at: Vec3 | null = DECK) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
@@ -86,15 +89,18 @@ function ready() {
   assert.ok(rolled(g.runtime));
   return g;
 }
-test('the tower waits in front of the garage until somebody is up there', () => {
+test('the tower waits in front of the garage until somebody looks over the wall', () => {
   const g = ready();
+  // In the middle of the roof one sees nothing of the street, so nothing begins there.
+  watch(g, 2, edge(14, -9));
   assert.equal(step(g), '');
   assert.ok(!down(g.runtime));
-  assert.equal(said(watch(g, 3), 'big/comes'), 1);
+  assert.equal(said(watch(g, 3), 'big/street'), 1);
+  assert.equal(said(watch(g, 4), 'big/comes'), 1);
   assert.equal(said(watch(g, 5), 'big/rams'), 1);
 });
 test('bridge, cable, tilt, fall: every step once, and then the way is free', () => {
-  const g = ready(), events = watch(g, 14);
+  const g = ready(), events = watch(g, 18.5);
   assert.equal(step(g), 'across');
   assert.ok(g.runtime.alive('bridgemen') > 4);
   assert.ok(g.runtime.alive('ladder') > 0);
@@ -108,7 +114,7 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
   events.push(...watch(g, 4, aboard(0, 12, 0)));
   events.push(...watch(g, 40));
-  for (const id of ['comes', 'rams', 'across', 'taut', 'tips', 'falls', 'look back', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
+  for (const id of ['street', 'comes', 'rams', 'across', 'taut', 'tips', 'falls', 'look back', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
   assert.ok(down(g.runtime));
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
@@ -118,7 +124,7 @@ test('if nobody dares to cross, the tower does not stand there for ever', () => 
   watch(g, 150);
   assert.ok(down(g.runtime));
 });
-test('a wrecked bus is replaced, and the empty one drives home by itself', () => {
+test('a wrecked bus is replaced, and the empty one follows whoever walks home', () => {
   const g = start();
   run(g, 0.2, [-690, 10, 70]);
   assert.equal(act(g), 'out');
@@ -148,13 +154,13 @@ test('the empty bus comes after whoever walks on, and never drives away from any
 
 test('a ladder that is pushed off brings nobody up any more, and the winch gives in by itself', () => {
   const g = ready();
-  watch(g, 14);
+  watch(g, 18.5);
   for (const id of ['ladderFar', 'ladderNear']) g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
   g.s.army.hp.fill(0, 0, g.s.army.view.count);
   watch(g, 8);
   assert.equal(g.runtime.alive('ladder'), 0);
   const h = ready();
-  watch(h, 14 + 30);
+  watch(h, 18.5 + 30);
   assert.ok(h.runtime.prop('eye')!.active || down(h.runtime));
 });
 test('the cover on the roof is where the stage draws it', async () => {
@@ -233,7 +239,7 @@ test('whoever sits at the wheel and does nothing hears where the pedal is, and w
   run(g, 1, beside(g));
   g.s.players[0].vehicle = bus.id; g.s.players[0].stance = 'driving'; coach(g.runtime)!.occupants.push(0);
   ride(12, 0);
-  assert.equal(lineAt(events, 'The pedal'), 1);
+  assert.equal(lineAt(events, 'The long one'), 1);
   assert.equal(lineAt(events, 'Tower Hall.'), 0);
   ride(9, 1);
   assert.equal(lineAt(events, 'Tower Hall.'), 1);

@@ -6,9 +6,12 @@ export const lines = {
   idleRain: say('raghav', 'It’s behind the building. Through, under, I don’t care.'),
   // The queue
   driver1: say('driver', 'I’ve got room for eighteen and I count zero.'),
-  // Nine from the ballroom, five from Jackson, four from the roof, in any order. The eighteenth is `full`.
-  count: { 4: say('driver', 'Four.'), 5: say('driver', 'Five.'), 9: say('driver', 'Nine.'), 13: say('driver', 'Thirteen. Keep them coming.'), 14: say('driver', 'Fourteen. Keep them coming.') } as Record<number, { speaker: string; line: string }>,
   driver2: say('driver', 'Ballroom. Jackson, second floor. And some genius on the garage roof.'),
+  driver3: say('driver', 'Jackson, second floor. And some genius on the garage roof.'),
+  // After every group, whatever the sum is. The last number belongs to the end.
+  counts: {
+    4: say('driver', 'Four. It’s a start.'), 5: say('driver', 'Five. Who’s next?'), 9: say('driver', 'Nine. That’s half.'), 13: say('driver', 'Thirteen. I’m not leaving on thirteen.'), 14: say('driver', 'Fourteen. Keep them coming.'),
+  } as Record<number, ReturnType<typeof say>>,
   found: {
     ballroom: say('student', 'Is it a real bus?'),
     jackson: say('student', 'We thought you were them.'),
@@ -25,6 +28,7 @@ export const lines = {
   idleTower: say('driver', 'Top deck! It’s going to put that bridge down on the top deck!'),
   bridge: say('raghav', 'It’s aiming at us. That whole bridge is aiming at us.'),
   hook: { ...say('driver', 'There’s the eye. Get my cable on it and I’ll do the rest!'), must: true },
+  fire: say('student', 'That was for the car.'),
   winch: say('driver', 'Get him off that winch!'),
   ladders: { ...say('aadin', 'Ladders! On the left! Push them off!'), must: true },
   hooked: say('driver', 'Got it! Hold on. No. Don’t hold on. Run!'),
@@ -32,7 +36,10 @@ export const lines = {
   // Out
   go: { ...say('driver', 'You drive. I’ll count.'), must: true },
   crew: say('driver', 'Not yet. You’re not all in.'),
-  pedal: say('driver', 'The pedal on the right. It’s a bus, not a horse.'),
+  pedal: say('driver', 'The long one. No. The other long one.'),
+  wood: say('driver', 'It’s wood. It’s only wood. Don’t stop!'),
+  door: say('student', 'There’s one on the door! There’s one on the DOOR!'),
+  ticket: say('driver', 'He didn’t have a ticket.'),
   late: say('driver', 'My sister’s got a van. She’ll get the others. Go!'),
   spare: say('driver', 'I’ve got the keys to another one. Don’t ask.'),
   route: say('driver', 'Tower Hall. Down Comanche, left on Woods.'),

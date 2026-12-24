@@ -137,6 +137,9 @@ export function tower(c: C) {
   climbers(c);
   winch(c);
   voices(c);
+  // Lee's petrol. It never reaches anybody: the fire is for the eye, and for the light. stage/siege/inferno.ts draws it.
+  if (c.big === 'across' && since(c, 'bridge/first') > BURNS && mark(c, 'tower/burns')) c.act({ signal: 'tower/burns' });
+  if (c.big === 'across' && since(c, 'tower/burns') >= 0 && since(c, 'tower/burns') < 4) once(c, 'fire', lines.fire, 4);
   waves(c);
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
 }
@@ -144,6 +147,8 @@ export function tower(c: C) {
 function voices(c: C) {
   for (const [id, line] of [['comes', lines.bridge], ['across', lines.winch], ['taut', lines.hooked], ['look back', lines.quiet]] as const) if (c.big === id && mark(c, 'voice/' + id)) hold(c, takes(line.line) + 0.4);
   // The picture of this mission. Nobody says a word over it.
+  // The street from above, and the fall, stand alone.
+  if (c.big === 'street' && mark(c, 'voice/street')) hold(c, 4.2);
   if (c.big === 'falls' && mark(c, 'voice/falls')) hold(c, 5);
   if (since(c, 'seat') >= 0 && c.big === '') once(c, 'seat', lines.seat, 6);
   if (c.big !== 'across') return;
@@ -251,12 +256,21 @@ const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3
 /** Nobody of the living stands on it any more. */
 const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefined || (p.position[0] - DOCK[0]) * 0.71 + (p.position[2] - DOCK[2]) * -0.704 < -10.4);
 
+/** At the wall, left of where the bridge will come down. From here one looks straight down on all of them. */
+export const WALL: Vec3 = edge(9, -1.5);
+const wall: Spot[] = [WALL, edge(10.6, -1.5), edge(7.4, -1.5), edge(5.8, -1.5)];
+/** Seconds into 'across' at which somebody on the roof has had enough of that tower. */
+const BURNS = 2.6;
 export const bridge: Big = {
-  place: 'deckEdge',
+  // Not the whole edge: the wall itself. Whoever goes up to it sees the street once in full, before anything else happens.
+  // A place given as a point reaches six metres. This one lies in the air in front of the wall, so only its last three metres count.
+  place: edge(9, 3),
   late: deck,
   steps: [
+    // Two hundred and fifty men with torches, twelve metres below. Nobody has to say a word.
+    { id: 'street', late: wall, matters: { at: edge(14, 32, 19.5), half: [9, 5, 9], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
+    { id: 'comes', after: 4.2, atMost: 9, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
     { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 11), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,

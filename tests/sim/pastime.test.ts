@@ -147,6 +147,52 @@ test('a group the mission calls by name is left alone, unless it says so', () =>
   }
 });
 
+test('whoever his mission holds is left alone, and gets nothing to do while it does', () => {
+  const g = game([camp]);
+  until(g, 'fire');
+  const { army } = g.s,
+    i = alive(g)[0];
+  // As a mission does it: life.ts of 14, the queue for the stamp.
+  army.steady[i] = 4e9;
+  for (let t = 0; t < 90; t++) g.tick();
+  assert.equal(gestureOf(g, i), '', 'his hands are free');
+  for (let t = 0; t < 1500; t++) {
+    g.tick();
+    assert.equal(pastimeOf(g, g.s.acts.squads[0]), '');
+  }
+});
+
+// docs/GAMEPLAY.md: whoever sneaks past has to be able to rely on a back.
+test('a back stays a back: nobody turns round and round again within a few seconds', () => {
+  const least: number[] = [];
+  let turns = 0,
+    minutes = 0;
+  for (const seed of [5, 6, 7]) {
+    const g = game([camp, guard, looters], seed),
+      men = alive(g),
+      { yaw, pose } = g.s.army.view,
+      off = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))),
+      // The way he faced when he last stood still in it, and when he last turned his back on that.
+      held = men.map((i) => ({ yaw: yaw[i], still: yaw[i], since: 0, turned: -9999 }));
+    for (let t = 0; t < 30 * 180; t++) {
+      g.tick();
+      men.forEach((i, k) => {
+        const h = held[k];
+        // On his way to a chest he looks where he goes, and that is plain to see.
+        if (off(yaw[i], h.still) > 0.15 || pose[i] === 8) [h.still, h.since] = [yaw[i], t];
+        if (t - h.since !== 15 || off(yaw[i], h.yaw) < Math.PI / 2) return;
+        turns++;
+        least.push((t - h.turned) / 30);
+        [h.yaw, h.turned] = [yaw[i], t];
+      });
+    }
+    minutes += men.length * 3;
+  }
+  least.sort((a, b) => a - b);
+  assert.ok(turns / minutes < 2, `${(turns / minutes).toFixed(2)} times a minute`);
+  assert.ok(least[0] > 5, `again after ${least.slice(0, 6).map((s) => s.toFixed(1)).join()} s`);
+});
+
 test('the same seed gives the same evening', () => {
   const play = () => {
     const g = game([camp, guard, looters], 11),

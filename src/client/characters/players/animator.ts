@@ -118,7 +118,7 @@ export class Animator {
   private own: Body | null;
 
   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
-  shot(kick: number) { this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
+  shot(kick: number) { this.carries = Math.min(this.carries, 0.1); /* The flash is where the bullet leaves, and that is not at the knee. */ this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
   hit(yaw: number, amount: number) { this.gesture = null; this.hurt = Math.min(1, this.hurt + 0.25 + amount / 45); this.hurtYaw = yaw; }
   /** How he goes, for whoever moves the body after this (../physical). Filled again every frame. */
   readonly going = { down: [true, true] as [boolean, boolean], vx: 0, vz: 0, wishX: 0, wishZ: 0, recorded: false };
@@ -648,12 +648,12 @@ export class Animator {
    * At ease: long guns hang in the right hand beside the leg, the other arm swings free. 3 s after the last aim, shot or blow, and only while
    * nobody dangerous is near. The gun comes up at once: the shot is never late, only the picture of the arm.
    */
-  private carries = 0; private quiet = 0;
+  private carries = 0; private quiet = 0; private lifts = 0;
   /** A gun that hangs in the hand points forwards and to the ground, whatever the wrist of the take does, and swings with the arm a little. */
   private hangs(Q: Flat, relYaw: number, hold: Hold) { rotate(v1, 0, Q, 0, 0, 0, -1); const yaw = Math.atan2(-v1[0], -v1[2]), up = Math.asin(clamp(v1[1], -1, 1)); void relYaw; qeuler(q0, 0, clamp(yaw, -0.5, 0.5) * 0.35 - 0.06 + this.hang[0], clamp(up, -1.2, 0.6) * 0.3 - (hold.kind === 'long' || hold.kind === 'pole' ? 0.62 : 0.95) + this.hang[1] * 3, 0.12); qblend(Q, 0, Q, 0, q0, 0, 0.85); }
   private relax(dt: number, s: Shown, mode: string) {
     const p = s.state, busy = !this.walk || p.aiming || p.reloading || s.zoom > 0.05 || this.sinceShot < 3 || this.hurt > 0.05 || !!p.arming || p.dragging !== undefined || !!p.carrying || !!p.netTicks || this.swap < 1 || this.act !== null || !s.safe || mode !== 'ground' || p.stance !== 'stand' || HOLDS[p.weapon].kind === 'heavy' || s.seat !== null;
-    this.quiet = busy ? 0 : this.quiet + dt; const on = this.quiet > (p.motion?.wish ? 0.4 : 3) + (this.sinceShot < 9 ? 1.5 : 0); this.carries = ease(this.carries, on ? 1 : 0, on ? 4.5 : 20, dt);
+    this.quiet = busy ? 0 : this.quiet + dt; this.lifts = busy ? this.lifts + dt : 0; const on = this.quiet > (p.motion?.wish ? 0.4 : 3) + (this.sinceShot < 9 ? 1.5 : 0); this.carries = ease(this.carries, on ? 1 : 0, on ? 4.5 : mix(7, 22, smooth(0, 0.1, this.lifts)), dt);
   }
 
   /** Fingers from the solved grips, opened by `loose`, with the forefinger between the frame and the trigger. */

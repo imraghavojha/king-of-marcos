@@ -85,8 +85,8 @@ export const busLoop: Score = (f) => {
       f.put('bag', 'bag', bay(-0.9, 1.06, 0.38), { yaw: yaw + 0.4, roll: 0.1 });
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
     } else {
-      // The player drives. He stands in the aisle, looks back along the seats, and counts.
-      if (lit) f.actor('driver', 'mechanic', bay(0, 0.63, -3.75), 'wait', yaw + Math.PI);
+      // He has given up his seat, and stands between them with one hand on the rail.
+      if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
       for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
     }
   }

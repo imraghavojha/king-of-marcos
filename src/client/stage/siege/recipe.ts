@@ -5,15 +5,20 @@ import { Build, rand } from './build.ts';
 // walks on or runs into comes from content/missions/13-bus-loop/bridge.ts: posts at (2.05, 2.35), floors at 0.9, 4, 8, 11.95 and 15.2,
 // the bridge out to z -11.55. What is drawn beyond that hangs on the outside, where nobody stands.
 const oak = 0x5a4029, dark = 0x33241a, raw = 0x7c603f, grey = 0x5b5145, iron = 0x35322e, rope = 0x6f5d40;
-const HIDES = [0x6e3318, 0x854223, 0x54281a, 0x8f5730, 0x43261b, 0x7d5a3c, 0x97683f];
+/** From sand to dark brown. */
+const HIDES = [0xb0966c, 0x8a6a44, 0x9c7e55, 0x6d4d30, 0x523824, 0x7a5a3a, 0xa38a63];
 const wine = 0x5a1518, linen = 0x857659;
 export const TOP = 11.95;
+/** Where men climb up the back, and where they stand to look over the hides at the top. */
+export const BACK = [-0.95, 0.95], STEP = 15.98;
+/** Height of the floor of a scaffold on wheels. */
+export const SCAFFOLD = 11.8;
 /** Wheels taller than a man. */
 export const WHEELS: { at: Vec3; r: number }[] = [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 2.95, 1.08, z * 1.7] as Vec3, r: 1.08 })));
 
 type Draw = (b: Build) => void;
 /** Boards from a to b with gaps, some missing, some slipped. `lie` is the direction the wall goes on in. */
-function boards(b: Build, seed: number, count: number, at: (i: number, t: number) => Vec3, { w = 0.27, h = 0.05, miss = 0.1, joints = 2, lean = 0 }: { w?: number; h?: number; miss?: number; joints?: number; lean?: number } = {}) {
+export function boards(b: Build, seed: number, count: number, at: (i: number, t: number) => Vec3, { w = 0.27, h = 0.05, miss = 0.1, joints = 2, lean = 0 }: { w?: number; h?: number; miss?: number; joints?: number; lean?: number } = {}) {
   const r = rand(seed), n = b.fine === 2 ? 1 : joints;
   for (let i = 0; i < count; i++) {
     let from = 0;
@@ -26,16 +31,16 @@ function boards(b: Build, seed: number, count: number, at: (i: number, t: number
   }
 }
 const both = [-1, 1];
-const log = (b: Build, color: number, p: Vec3, q: Vec3, d: number) => b.rod('wood', color, b.fine === 2 ? [p, q] : [p, [(p[0] + q[0]) / 2 + d * 0.16, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 - d * 0.12], q], d, 0.86);
-const lash = (b: Build, at: Vec3, d: number) => { if (!b.fine) for (let i = 0; i < 4; i++) b.rod('cloth', rope, Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * 6.283; return [at[0] + Math.cos(a) * d * 0.56, at[1] + i * 0.06 + 0.03 * Math.sin(a), at[2] + Math.sin(a) * d * 0.56] as Vec3; }), 0.045, 1, 4); };
-function ladder(b: Build, a: Vec3, c: Vec3, wide: Vec3) {
+export const log = (b: Build, color: number, p: Vec3, q: Vec3, d: number) => b.rod('wood', color, b.fine === 2 ? [p, q] : [p, [(p[0] + q[0]) / 2 + d * 0.16, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 - d * 0.12], q], d, 0.86);
+export const lash = (b: Build, at: Vec3, d: number) => { if (!b.fine) for (let i = 0; i < 4; i++) b.rod('cloth', rope, Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * 6.283; return [at[0] + Math.cos(a) * d * 0.56, at[1] + i * 0.06 + 0.03 * Math.sin(a), at[2] + Math.sin(a) * d * 0.56] as Vec3; }), 0.045, 1, 4); };
+export function ladder(b: Build, a: Vec3, c: Vec3, wide: Vec3) {
   for (const s of both) log(b, raw, [a[0] + wide[0] * s, a[1], a[2] + wide[2] * s], [c[0] + wide[0] * s, c[1], c[2] + wide[2] * s], 0.085);
   if (b.fine === 2) return;
   const n = Math.round((c[1] - a[1]) / 0.34);
   for (let i = 1; i < n; i++) { const t = i / n, m: Vec3 = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t]; b.rod('wood', i % 5 ? oak : raw, [[m[0] - wide[0] * 1.15, m[1], m[2] - wide[2] * 1.15], [m[0] + wide[0] * 1.15, m[1] + 0.012 * (i % 3), m[2] + wide[2] * 1.15]], 0.05, 1, b.fine ? 3 : 5); }
 }
 /** Rows of skins like tiles, the lowest first. `miss` of them have been shot or torn away. */
-function hides(b: Build, seed: number, top: (u: number, y: number) => Vec3, right: Vec3, down: Vec3, rows: number[], columns: number, wide: number, miss: number, more: Parameters<Build['sheet']>[8] = {}, long = 2.5) {
+export function hides(b: Build, seed: number, top: (u: number, y: number) => Vec3, right: Vec3, down: Vec3, rows: number[], columns: number, wide: number, miss: number, more: Parameters<Build['sheet']>[8] = {}, long = 2.5) {
   const r = rand(seed);
   rows.slice().sort((x, y) => x - y).forEach((y, row) => {
     for (let i = 0; i < columns; i++) {
@@ -44,13 +49,13 @@ function hides(b: Build, seed: number, top: (u: number, y: number) => Vec3, righ
     }
   });
 }
-function arrow(b: Build, at: Vec3, dir: Vec3) {
+export function arrow(b: Build, at: Vec3, dir: Vec3) {
   if (b.fine === 2) return;
   const q: Vec3 = [at[0] + dir[0] * 0.72, at[1] + dir[1] * 0.72, at[2] + dir[2] * 0.72];
   b.rod('wood', raw, [at, q], 0.018, 1, 3);
   if (!b.fine) for (const a of [0, 1.57]) b.plate('cloth', 0x9a917c, [q[0] - dir[0] * 0.07, q[1] - dir[1] * 0.07, q[2] - dir[2] * 0.07], dir, [Math.sin(a), Math.cos(a), 0.01], [[-0.08, -0.035], [0.05, -0.045], [0.07, 0.045], [-0.08, 0.035]], 0.003);
 }
-const poly = (n: number, r: number, turn = 0): [number, number][] => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 6.2832 + turn) * r, Math.sin((i / n) * 6.2832 + turn) * r]);
+export const poly = (n: number, r: number, turn = 0): [number, number][] => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 6.2832 + turn) * r, Math.sin((i / n) * 6.2832 + turn) * r]);
 
 /** One name for each part that can come off by itself, in the order in which they are built. */
 export const PARTS: Record<string, Draw> = {
@@ -122,6 +127,8 @@ export const PARTS: Record<string, Draw> = {
     if (b.fine < 2) for (let i = 0; i < 17; i++) log(b, i % 3 ? oak : grey, [-2.5 + i * 0.3125, 2.75 + 0.25 * Math.sin(i * 2), -3.15], [-2.6 + i * 0.325, 0.28 + 0.08 * Math.sin(i * 5), -4.05], 0.29);
   },
   back(b) {
+    // Two long ladders up the outside. Against the bright sky one sees them climb through the open floor, from the other side.
+    for (const x of BACK) ladder(b, [x, 0.6, 3.35], [x, 16.9, 3.02], [0.24, 0, 0]);
     // A shop's awning over the way in, and whatever cloth there was.
     b.sheet('cloth', 0x31543d, [0, 5.4, 2.75], [1, 0, 0], [0, -0.45, 1], 4.4, 1.7, 61, { stripe: 9, ragged: 0.06, sway: 0.12, curl: 0.05 });
     b.sheet('cloth', linen, [-1, 11.3, 2.7], [1, 0, 0], [0, -1, 0.03], 2.1, 2.9, 62, { ragged: 0.16, sway: 0.16 });
@@ -151,6 +158,9 @@ export const PARTS: Record<string, Draw> = {
     b.sheet('cloth', 0x43201a, [-2.02, 14.5, -3.05], [-1, 0, 0], [0, -1, 0], 0.62, 2.3, 83, { ragged: 0.16, sway: 0.16, bulge: 0.05 }); b.sheet('cloth', linen, [2.05, 14.5, -3.05], [-1, 0, 0], [0, -1, 0], 0.55, 1.8, 84, { ragged: 0.18, sway: 0.18, bulge: 0.05 });
   },
   headSides(b) {
+    // A step all round behind the hides. Whoever stands on it looks over them.
+    boards(b, 97, 2, (i, t) => [-2.2 + 4.4 * t, STEP - 0.04, -2.35 + i * 0.36], { w: 0.05, h: 0.33, miss: 0, joints: 1 }); boards(b, 98, 2, (i, t) => [-2.2 + 4.4 * t, STEP - 0.04, 2.35 - i * 0.36], { w: 0.05, h: 0.33, miss: 0, joints: 1 });
+    if (b.fine < 2) for (const x of [-2, 0, 2]) for (const z of [-2.2, 2.2]) log(b, grey, [x, 15.28, z], [x, STEP - 0.06, z], 0.12);
     for (const x of both) { boards(b, 85 + x, 4, (i, t) => [x * 2.48, 15.5 + i * 0.4, -2.7 + 5.4 * t], { w: 0.35, miss: 0.12 }); hides(b, 88 + x, (u, y) => [x * (2.58 + (17.2 - y) * 0.05), y, x * u], [0, 0, -x], [0.05 * x, -1, 0], [17.15, 16.2, 15.4], 5, 5.6, 0.07, { ragged: 0.12, curl: 0.2 }, 1.35); boards(b, 95 + x, 2, (i, t) => [x * 2.36, 12.25 + i * 0.42, -1.3 + 3.8 * t], { w: 0.36, miss: 0, joints: 1 }); }
     boards(b, 91, 4, (i, t) => [-2.45 + 4.9 * t, 15.5 + i * 0.4, 2.78], { w: 0.35, miss: 0.1 });
     hides(b, 92, (u, y) => [u, y, 2.88 + (17.1 - y) * 0.05], [1, 0, 0], [0, -1, 0.05], [17.1, 16.1], 4, 5, 0.14, { ragged: 0.12, curl: 0.2 }, 1.5);
@@ -173,6 +183,17 @@ export const PARTS: Record<string, Draw> = {
     for (const [x, y, z] of [[0.9, 3.2, -1.2], [-1.1, 6.9, -1], [0.7, 10.6, -1.4], [-1.6, 14.5, 1.6]]) { b.beam('wood', 0xff9b3c, [x, y, z], [x, y + 0.2, z], 0.12, 0.12, 0, 0, 60); if (b.fine < 2) { b.rod('iron', iron, [[x, y + 0.2, z], [x, y + 0.75, z]], 0.02, 1, 3); b.beam('iron', iron, [x, y + 0.2, z], [x, y + 0.24, z], 0.18, 0.18); } }
   },
 };
+/** A scaffold on a wagon, as high as the wall: what they had time for besides the towers. Its front towards -z, 4 m wide. */
+export function scaffold(b: Build) {
+  for (const x of both) for (const z of both) { log(b, dark, [x * 1.85, -1.6, z * 1.05], [x * 1.75, SCAFFOLD + (z < 0 ? 1.1 : 0.2), z * 0.95], 0.24); if (b.fine < 2) for (const y of [3.6, 7.4, 11.3]) lash(b, [x * 1.8, y, z], 0.3); }
+  for (const y of [3.7, 7.5, SCAFFOLD - 0.2]) { for (const z of both) log(b, oak, [-2.15, y, z], [2.15, y, z], 0.2); for (const x of both) log(b, oak, [x * 1.8, y, -1.3], [x * 1.8, y, 1.3], 0.18); }
+  for (const [y, h] of [[0, 3.5], [3.9, 3.4], [7.7, 3.6]] as const) { log(b, grey, [-1.8, y, -1.05], [1.8, y + h, -1.05], 0.13); log(b, raw, [1.8, y, 1.05], [-1.8, y + h, 1.05], 0.13); for (const x of both) log(b, grey, [x * 1.85, y, -1], [x * 1.85, y + h, 1], 0.12); }
+  boards(b, 201, 6, (i, t) => [-2.1 + 4.2 * t, SCAFFOLD - 0.03, -1.05 + i * 0.42], { w: 0.055, h: 0.39, miss: 0, joints: 2 });
+  boards(b, 202, 3, (i, t) => [-2.05 + 4.1 * t, SCAFFOLD + 0.25 + i * 0.33, -1.12], { w: 0.3, miss: 0.12 });
+  hides(b, 203, (u, y) => [u, y, -1.22], [-1, 0, 0], [0, -1, -0.04], [SCAFFOLD + 1.05, SCAFFOLD - 0.6, SCAFFOLD - 2.3], 4, 4.1, 0.12, {}, 1.7);
+  for (const x of [-1.2, 1.2]) ladder(b, [x, -0.4, 1.9], [x, SCAFFOLD + 0.9, 1.15], [0.22, 0, 0]);
+  if (b.fine < 2) for (const [x, c] of [[-1.5, wine], [1.55, linen]] as const) { log(b, raw, [x, SCAFFOLD, 0.9], [x, SCAFFOLD + 4.4, 0.95], 0.06); b.sheet('cloth', c, [x + 0.5, SCAFFOLD + 4.2, 0.95], [1, 0.03, 0.1], [0, -1, 0], 0.95, 1.5, 204 + x * 2, { nails: false, sway: 0.3, ragged: 0.18, bulge: 0.12 }); }
+}
 /** The iron eye: a ring as wide as a head, on a swivel. Origin where the chain ends, it hangs down from there. */
 export function eye(b: Build) {
   b.rod('iron', 0x6b5a48, Array.from({ length: 17 }, (_, i) => [Math.cos((i / 16) * 6.2832) * 0.19, -0.36 + Math.sin((i / 16) * 6.2832) * 0.19, 0] as Vec3), 0.075, 1, 8);

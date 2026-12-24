@@ -88,10 +88,14 @@ export const ids = Object.keys(groups) as GroupId[];
 
 
 /** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
-// Around the car that stands across the drive at x -742, on the side where a bus fits.
+/** Through the middle of what is left of the tower. Its planks give, see src/client/stage/siege. */
+const WRECK_WAY: Vec3 = edge(27, 12, 13);
 export const busWay: Vec3[] = [
-  [-599.5, 13.2, -56], [-606, 13, -66], [-617, 12, -76], [-629, 10, -91], [-640, 10, -99], [-659, 10, -89], [-687, 10, -74], [-722, 10, -54], [-740, 11, -44], [-758, 11, -40], [-776, 12, -36],
-  [-778, 13, -21], [-764, 13, -4], [-742, 13, 18], [-716, 12, 45], [-690, 10, 70], [-660, 8, 94], [-630, 5, 120], [-601, 2, 149], [-575, 0, 175], [-556, -1, 195], [-547, -2, 214], [-544, -2, 231], [-532, -1, 236], [-508, -1, 232], [-478, -1, 228], [-449, -2, 223], [-430, -4, 221], [-420, -5, 219],
+  [-600.5, 13.2, -53.5], WRECK_WAY, [-618, 12, -76.5], [-629, 10, -91], [-640, 10, -99], [-659, 10, -89], [-687, 10, -74],
+  // Around the car that stands across the drive at x -742, on the side where a bus fits.
+  [-722, 10, -54], [-740, 11, -44], [-758, 11, -40],
+  // Inside the bend: at (-779, -27) lies an island whose kerb stops a bus.
+  [-772, 12, -31], [-770, 13, -18], [-762, 13, -5], [-742, 13, 18], [-716, 12, 45], [-690, 10, 70], [-660, 8, 94], [-630, 5, 120], [-601, 2, 149], [-575, 0, 175], [-556, -1, 195], [-547, -2, 214], [-544, -2, 231], [-532, -1, 236], [-508, -1, 232], [-478, -1, 228], [-449, -2, 223], [-430, -4, 221], [-420, -5, 219],
 ];
 
 // The ground behind the student centre was cut away for its lower floors, wider than the building is: a trench of nine metres

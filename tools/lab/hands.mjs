@@ -128,4 +128,5 @@ const parts = {
 try { await parts[part](); } catch (error) { check('the check itself', false, String(error).split('\n').slice(0, 3).join(' ')); await shot('broken').catch(() => {}); }
 check('no errors on the page', !errors.length, [...new Set(errors)].slice(0, 5).join(' | '));
 await browser.close(); await server?.close(); await end();
-process.exit(results.every(Boolean) ? 0 : 1);
+// On this system a pipe loses what has not been read yet when the program ends.
+process.stdout.write('', () => process.exit(results.every(Boolean) ? 0 : 1));

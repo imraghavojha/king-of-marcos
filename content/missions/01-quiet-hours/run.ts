@@ -3,11 +3,11 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { dress, things } from './dropped.ts';
+import { dress, getaway, things } from './dropped.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, RIDES, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
@@ -59,8 +59,9 @@ const T = {
 const BUILDING = 100;
 /** What leaves the building with a piece: a, c and up, from and to, in the metres above. */
 type Take = [a0: number, a1: number, c0: number, c1: number, up0: number, up1: number];
-const piece = (id: string, a: number, c: number, up: number, takes: Take[], blocks: Block[], keys: Key[], cues: Piece['cues']): Piece => ({
+const piece = (id: string, a: number, c: number, up: number, takes: Take[], blocks: Block[], keys: Key[], cues: Piece['cues'], dress: Broken[] = []): Piece => ({
   id,
+  dress,
   at: court(a, c, up),
   yaw: YAW,
   from: {
@@ -71,6 +72,14 @@ const piece = (id: string, a: number, c: number, up: number, takes: Take[], bloc
   keys,
   cues,
 });
+type Broken = NonNullable<Piece['dress']>[number];
+/** What sticks out where it broke, in the piece's own metres. `toward` is the way out of the cut: along the wall, or out of the house. */
+const TOWARD = { '+x': Math.PI / 2, '-x': -Math.PI / 2, '+z': 0, '-z': Math.PI } as const;
+const torn = (model: string, x: number, y: number, z: number, toward: keyof typeof TOWARD): Broken => ({ model, at: [x, y, z], yaw: TOWARD[toward] });
+/** One storey's floor edge after the other, two metres each. */
+const edge = (model: string, from: number, to: number, ups: number[], at: number, toward: '+z' | '-z'): Broken[] => ups.flatMap((y) => Array.from({ length: Math.round((to - from) / 2) }, (_, i) => torn(model, from + 1 + 2 * i, y, at, toward)));
+/** The side that stays. Only for the eye, and there from the tick on in which the other half goes. */
+const scar = (id: string, a: number, c: number, up: number, dress: Broken[]): Piece => ({ id, at: court(a, c, up), yaw: YAW, blocks: [], keys: [], cues: [], late: true, dress });
 /** Something to stand on, run into and be hit by. What one sees are the real walls. */
 const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
 
@@ -103,7 +112,17 @@ export const course: CourseDef = {
         { t: 0.8, what: 'creak', at: [0, 1, 0], energy: 0.8 },
         { t: 1.5, what: 'crack', at: [-2, 0, 0], energy: 0.8 },
         { t: 2.6, what: 'hit', at: [0, 3, 2], energy: 1 },
+        { t: 1.1, what: 'crack', at: [-3.6, 0, 0], energy: 0.5, dust: 0.3 },
         { t: 3.1, what: 'hit', at: [-2, 5, 2], energy: 0.7 },
+        { t: 3.45, what: 'hit', at: [-3, 7.5, 3], energy: 0.6 },
+      ],
+      [
+        // Its open end, which turns towards whoever stands in the court: two floors, a wall, what was in it.
+        ...[0, 3.3, 6.5].map((y) => torn('joists', -3.55, y, -1.4, '-x')),
+        torn('wallend', -3.55, 0.05, 0, '-x'), torn('wallend', -3.55, 3.35, 0, '-x'), torn('halfwindow', -3.5, 4.2, -0.9, '-x'), torn('wires', -3.5, 2.9, -0.8, '-x'), torn('wires', -3.5, 6.2, -1.9, '-x'), torn('wool', -3.5, 5.6, -0.3, '-x'), torn('wool', -3.5, 2.2, -2.2, '-x'), torn('bulb', -3.2, 3, -1.4, '-x'),
+        ...edge('studs', -3.6, 4.4, [0.05, 3.35], -2.85, '-z'), torn('wallend', 3.7, 0.05, 3.95, '+z'), torn('wallend', 3.7, 3.35, 3.95, '+z'), torn('joists', 3.4, 3.3, 3.95, '+z'),
+        // Its underside, seen when it tips over.
+        ...edge('joists', -3.6, 4.4, [0], 0.1, '+z'),
       ],
     ),
     // The wall over the garden door they came in by. It drops like a curtain, a hand in front of the door.
@@ -145,7 +164,16 @@ export const course: CourseDef = {
         { t: 3.6, what: 'creak', at: [0, 5, 0], energy: 1 },
         { t: 4.85, what: 'crack', at: [2, 0.4, 0], energy: 0.9 },
         { t: T.fall - T.hole, what: 'crack', at: [0, 0, 0], energy: 1 },
+        { t: T.fall - T.hole - 2.4, what: 'creak', at: [0, 0, 0], energy: 0.6 },
+        { t: T.fall - T.hole - 0.9, what: 'crack', at: [-3, 0, 0], energy: 0.4, dust: 0.3 },
         { t: T.flat - T.hole, what: 'hit', at: [0, 5, 0], energy: 1 },
+        { t: T.flat - T.hole + 0.35, what: 'hit', at: [0, 10, 1], energy: 0.6 },
+      ],
+      [
+        // Along its lower edge, over the heads of everybody who runs under it, and up both sides.
+        ...edge('joists', -5, 5, [0, 3.1, 6.4], -0.35, '-z'),
+        ...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -5.5, y, 0, '-x'), torn('wallend', 5.4, y, 0, '+x')]),
+        torn('wires', -3.4, -0.05, -0.2, '+z'), torn('wires', 0.8, -0.05, -0.2, '+z'), torn('wires', 4.3, -0.05, -0.2, '+z'), torn('wool', -1.9, -0.05, -0.1, '+z'), torn('wool', 2.9, -0.05, -0.1, '+z'), torn('bulb', -0.9, -0.1, -0.5, '-z'), torn('bulb', 3.6, 3, -0.5, '-z'),
       ],
     ),
     // The wall panel itself, with its window. It is knocked in and is gone in a third of a second.
@@ -212,7 +240,13 @@ export const course: CourseDef = {
         { t: 4, what: 'creak', at: [0, 0, -3], energy: 0.9 },
         { t: T.shut - 0.4, what: 'hit', at: [0, 0, -5], energy: 0.9 },
       ],
+      [torn('joists', 0, 0.1, -5.5, '-z'), torn('wires', -0.7, -0.15, -3.2, '-z'), torn('wires', 0.6, -0.15, -1.2, '-z'), torn('bulb', 0.1, -0.15, -2.2, '-z'), torn('wool', 0.7, -0.15, -4.4, '-z'), torn('wool', -0.8, -0.15, -5.2, '-z')],
     ),
+    scar('scar/corner', 9.2, 0.2, THREE, [
+      ...[0, 3.3, 6.5].map((y) => torn('joists', -3.65, y, -1.4, '+x')), torn('wallend', -3.65, 0.05, -0.2, '+x'), torn('wallend', -3.65, 3.35, -0.2, '+x'), torn('wires', -3.6, 3, -1, '+x'), torn('wires', -3.6, 6.2, -1.8, '+x'), torn('bulb', -3.3, 3, -1.9, '+x'),
+      ...edge('joists', -3.6, 4.4, [0], -2.9, '+z'), torn('wool', 0.5, 2.6, -2.8, '+z'), torn('halfwindow', 2.6, 0.9, -2.8, '+z'),
+    ]),
+    scar('scar/front', 0, 0.05, TWO + 0.1, [...edge('joists', -5, 5, [0, 3.1, 6.4], -0.45, '+z'), torn('wires', -4.2, 2.8, -0.4, '+z'), torn('wires', 1.6, 2.8, -0.4, '+z'), torn('wires', 3.1, 6.1, -0.4, '+z'), torn('bulb', -1.6, 2.9, -0.9, '+z'), torn('bulb', 2.3, 6.2, -0.9, '+z'), torn('wool', 4.1, 6, -0.4, '+z')]),
     // The roller shutter of building 4. It has been down since the mission began, and somebody has to find the key.
     {
       id: 'shutter',
@@ -268,9 +302,13 @@ export const course: CourseDef = {
         { t: 2.1, what: 'crack', at: [-6, 4, 0], energy: 1 },
         { t: 4.1, what: 'hit', at: [3, 2, 0], energy: 1 },
         { t: 6.4, what: 'hit', at: [-5, 6, 0], energy: 1 },
+        { t: 3.2, what: 'crack', at: [6, 1, 0], energy: 0.5, dust: 0.3 },
         { t: 6.5, what: 'hit', at: [5, 6, 0], energy: 1 },
+        { t: 6.9, what: 'hit', at: [0, 9, -3], energy: 0.7 },
       ],
+      [...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -10.6, y, 0, '-x'), torn('wallend', 10.6, y, 0, '+x')]), torn('halfwindow', -10.6, 4, 0.6, '-x'), torn('wool', 10.6, 5, 0.4, '+x'), torn('wires', -10.6, 6.2, 0.9, '-x')],
     ),
+    scar('scar/wing', -1, -12.4, TWO + 0.1, [...edge('joists', -10, 10, [0, 3.1, 6.4], 0, '-z'), torn('wires', -7, 2.8, 0, '-z'), torn('wires', 3, 6.1, 0, '-z'), torn('bulb', -2, 2.9, 0.3, '-z'), torn('bulb', 6, 6.2, 0.3, '-z'), torn('halfwindow', -4.5, 0.9, 0, '-z')]),
   ],
 };
 
@@ -295,7 +333,7 @@ export const big: Big = {
       matters: { on: 'corner', at: [0, 3.2, 0.8], half: [3.7, 3.2, 2.6], pull: 1, wider: 8 },
       stand: [court(-2.6, 7), court(-3.4, 8.4), court(-2.4, 9.6), court(-3.6, 10.8)],
       // The door they came by is no way back.
-      actions: [{ signal: 'run/stone' }, start('corner', T.stone), start('curtain', 0.5)],
+      actions: [{ signal: 'run/stone' }, start('corner', T.stone), start('scar/corner', T.stone), start('curtain', 0.5)],
       behind: 'west',
       men: 'flee',
     },
@@ -304,7 +342,7 @@ export const big: Big = {
       after: 7,
       matters: { on: 'front', at: [0, 4.8, 0], half: [5.5, 4.8, 0.4], pull: 0.9, wider: 10 },
       stand: FRONT,
-      actions: [{ signal: 'run/stone' }, start('front', T.hole), start('plug', T.hole), start('left', T.hole + 0.6), start('right', T.hole + 0.8)],
+      actions: [{ signal: 'run/stone' }, start('front', T.hole), start('scar/front', T.hole), start('plug', T.hole), start('left', T.hole + 0.6), start('right', T.hole + 0.8)],
       behind: 'east',
       men: 'flee',
     },
@@ -339,7 +377,7 @@ export const big: Big = {
       atMost: 32,
       matters: { on: 'wing', at: [0, 5, 0.6], half: [10.5, 5, 1.2], pull: 1, wider: -10 },
       stand: beside(PORCH),
-      actions: [{ signal: 'run/stone' }, start('wing', 0.7)],
+      actions: [{ signal: 'run/stone' }, start('wing', 0.7), start('scar/wing', 0.7)],
       men: 'flee',
     },
     {
@@ -405,6 +443,14 @@ export function run(c: C) {
   mark(c, 'run/' + c.big);
   dress(c);
   if (since(c, 'run/lot') >= 0) riders(c);
+  if (since(c, 'run/lot') > 1.2) getaway(c);
+  // The garden doors are wide enough for a horse now. In the court nobody has room for one, least of all the camera.
+  if ((c.big === 'corner' || c.big === 'front') && c.tick % 10 === 0) {
+    const g = host(c),
+      { army } = g.s,
+      v = army.view;
+    for (let i = v.count - 1; i >= 0; i--) if (army.hp[i] > 0 && Math.hypot(v.x[i] - court(1, 8)[0], v.z[i] - court(1, 8)[2]) < 21 && (v.unit[i] === unit.cavalry || hidden(g, v.x[i], v.y[i], v.z[i]))) c.retire(v.id[i]);
+  }
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);

@@ -9,6 +9,8 @@ import { ANIMS } from '../../../shared/constants.ts';
 import { bits, half2, unorm2 } from './crowd.ts';
 import type { MotionData, Clip } from './data.ts';
 import type { Outfit } from './outfit.ts';
+import { putFeet, treadOf, type Tread } from '../motion/army.ts';
+import { on } from '../motion/switch.ts';
 
 export const death = ANIMS.indexOf('death');
 export const wrap = (a: number) => a - Math.floor(a + 0.5);
@@ -100,6 +102,8 @@ export class Man implements SoldierPose {
   slopeZ = 0;
   recoil = new Recoil();
   planted = 0;
+  /** Feet and weight of motion/, none while their switches are off: see motion/switch.ts. */
+  tread?: Tread;
   staging = 0;
   duck = 0;
   freeze = 0;
@@ -394,7 +398,7 @@ export function pose(
   } else m.cycle = Math.min(1, m.elapsed / clip.seconds);
   // Once the simulation releases a strike, let the outgoing weapon follow through.
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
-  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
+  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : on.rise && anim === 13 ? 1.8 : 6));
   const load = seat >= FIRST_LIFE ? m.load : undefined;
   hold(m, load);
   const t = m.blend * m.blend * (3 - 2 * m.blend),
@@ -454,6 +458,7 @@ export function pose(
       m.slopeZ = sn * sx + cs * sz;
     }
   }
+  const tread = treadOf(c.data, m, t, near, seat, ctx.world, dt, fresh);
   const trip = m.trip > 0.32 ? Math.sin((m.trip - 0.32) * 7.14) : 0;
   const duck = Math.min(1, m.duck * 4) * (m.freeze ? 0.2 : 1);
   const f = m.flinch,
@@ -462,13 +467,14 @@ export function pose(
   a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
   a[o + 1] = bits(p[1] + m.seatY);
   a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
-  a[o + 3] = bits(m.yaw);
+  a[o + 3] = bits(tread ? tread.hips : m.yaw);
+  putFeet(a, o + 36, tread);
   a[o + 8] = unorm2(fa, fb);
   a[o + 9] = unorm2(ua, ub);
   a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
   a[o + 11] = half2(m.armMix, m.offset);
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
-  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31, m.turn) : 0;
+  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
   a[o + 15] = half2(m.push * f, 0);
   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);

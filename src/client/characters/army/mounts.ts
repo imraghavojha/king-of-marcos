@@ -14,6 +14,7 @@ import { bits, type Crowd } from './crowd.ts';
 import type { TextureCrowd } from './webgl.ts';
 import type { Support } from './support.ts';
 import type { Man } from './march.ts';
+import { hoofed, standOn } from '../motion/mount.ts';
 
 const X = new Vector3(1, 0, 0),
   Y = new Vector3(0, 1, 0),
@@ -100,6 +101,8 @@ export class MountHorse {
   private blend = 1;
   private clock = 0;
   private lastGait = '';
+  /** Hooves of motion/, none while the switch is off: see motion/switch.ts. */
+  private hoofed = hoofed();
   private damage = 0;
   private dirt = 0;
   private slot = -1;
@@ -315,6 +318,7 @@ export class MountHorse {
       }
       bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
     }
+    if (this.hoofed?.show(this, this.clock, p, g, rest)) for (let b = 0; b < BONES; b++) bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
     // The hands separate as the rider leans over the rising neck.
     for (let i = 0; i < 2; i++) {
       reinTravel(point, i ? 1 : -1, this.rider.open)
@@ -408,6 +412,7 @@ export class Mounts {
     this.support = support;
   }
   update(ctx: ClientContext, dt: number, frame: number, vehicles: VehicleState[]) {
+    standOn(ctx);
     const before = ctx.previous?.vehicles;
     for (const v of vehicles) {
       if (v.kind !== 'horse') continue;

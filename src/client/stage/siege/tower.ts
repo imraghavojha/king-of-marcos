@@ -54,7 +54,31 @@ export class SiegeTower {
     }
     this.group.add(this.near); this.group.name = 'Siege tower'; this.group.visible = false; scene.add(this.group);
   }
-  reset() { this.loose.clear(); }
+  reset() { this.loose.clear(); this.shoved?.fill(0); this.pushed.clear(); }
+  /** How far fire has eaten it, 0 to 1. Splinters and scraps are charred, not gone. */
+  burn(level: number) { for (const o of [this.mid, this.far, ...this.parts.map((p) => p.mesh), ...this.wheels]) o.userData.burn = level; if (this.bits) this.bits.userData.burn = level * 0.34; if (this.rags) this.rags.userData.burn = level * 0.16; }
+  /** Where a point of a part is now, on the tower or under it. */
+  where(name: string, at: Vec3): Vec3 { const p = this.near.visible ? this.parts.find((q) => q.name === name) : undefined; return point(p ? p.mesh.matrix : this.mid.visible ? this.mid.matrix : this.far.matrix, at); }
+  private readonly pushed = new Map<string, T.Vector3>(); private shoved: Float32Array | null = null;
+  /** Something heavy drives through what is left of it. Calls back with every place where it has just hit something. */
+  drive(cars: readonly { at: Vec3; yaw: number; half: [number, number] }[], dt: number, hit: (at: Vec3, big: boolean) => void) {
+    if (!cars.length || !this.loose.size) return;
+    const aside = (x: number, z: number, r: number): [number, number] | null => {
+      for (const { at, yaw, half } of cars) {
+        const dx = x - at[0], dz = z - at[2], c = Math.cos(yaw), s = Math.sin(yaw), lx = dx * c - dz * s, lz = dx * s + dz * c, w = half[0] + r; if (Math.abs(lx) > w || Math.abs(lz) > half[1] + r) continue;
+        // Out to the side it already is on, and a little along with the bumper.
+        const out = Math.min(w - Math.abs(lx), dt * 9) * (lx < 0 ? -1 : 1), on = -dt * 1.6; return [out * c + on * s, -out * s + on * c];
+      }
+      return null;
+    };
+    for (const { name, mesh, middle } of this.parts) {
+      const l = this.loose.get(name); if (!l || name === 'shot') continue;
+      const c = this.v.copy(middle).applyMatrix4(mesh.matrix), by = aside(c.x, c.z, Math.min(1.7, 0.4 + l.thin * 0.5)); if (!by) continue;
+      let p = this.pushed.get(name); if (!p) { this.pushed.set(name, (p = new T.Vector3())); hit([c.x, c.y, c.z], true); } p.x += by[0]; p.z += by[1];
+    }
+    if (!this.bits) return; this.shoved ??= new Float32Array((this.bits.count + (this.rags?.count ?? 0)) * 2); let n = 0;
+    for (const set of [this.bits, this.rags]) { if (!set) continue; for (let i = 0; i < set.count; i++, n++) { set.getMatrixAt(i, this.n); const by = aside(this.n.elements[12], this.n.elements[14], 0.3); if (!by) continue; if (!this.shoved[n * 2] && !this.shoved[n * 2 + 1]) hit([this.n.elements[12], this.n.elements[13], this.n.elements[14]], false); this.shoved[n * 2] += by[0]; this.shoved[n * 2 + 1] += by[1]; } }
+  }
   /** Everything follows from where it is and how far it has fallen, so a player who comes late sees the same wreck. */
   update(motion: Motion | null, eye: T.Vector3) {
     this.group.visible = !!motion;
@@ -74,7 +98,7 @@ export class SiegeTower {
     const lets = EARLY[name] ?? LANDS - 0.02;
     if (motion.fall < lets) { mesh.matrix.copy(motion.now); if (own) mesh.matrix.multiply(own); mesh.matrixWorldNeedsUpdate = true; return; }
     let l = this.loose.get(name); if (!l) this.loose.set(name, (l = this.free(name, middle, lets, motion, i, mesh)));
-    this.fly(l, motion.fall - lets, mesh.matrix); if (own) mesh.matrix.multiply(this.m.makeTranslation(...WHEELS[i - 20].at)); mesh.matrixWorldNeedsUpdate = true;
+    this.fly(l, motion.fall - lets, mesh.matrix); const by = this.pushed.get(name); if (by) { mesh.matrix.elements[12] += by.x; mesh.matrix.elements[14] += by.z; } if (own) mesh.matrix.multiply(this.m.makeTranslation(...WHEELS[i - 20].at)); mesh.matrixWorldNeedsUpdate = true;
   }
   /** What a part does from the moment it lets go: the speed it had, a push outwards, a fall, a short slide, and it lies flat. */
   private free(name: string, middle: T.Vector3, lets: number, motion: Motion, i: number, mesh: T.Mesh): Loose {
@@ -103,7 +127,7 @@ export class SiegeTower {
         if (t < 0) { set.setMatrixAt(i, this.m.makeScale(0, 0, 0)); continue; }
         const c = this.v.set(x, y, z).applyMatrix4(motion.at(Math.min(lets, LANDS), this.n)), drag = k ? 0.45 : 0.12, fallen = k ? 3.4 : 4.9;
         const floor = this.ground(i + k * 1000, c, motion) + 0.05 + 0.02 * (i % 4), h = Math.max(0, c.y - floor), end = (high + Math.sqrt(high * high + 4 * fallen * h)) / (2 * fallen), air = Math.min(t, end), go = (1 - Math.exp(-drag * air)) / drag + (t > end ? 0.12 : 0);
-        c.x += Math.cos(a) * out * go; c.z += Math.sin(a) * out * go; c.y = t < end ? c.y + high * air - fallen * air * air : floor;
+        c.x += Math.cos(a) * out * go; c.z += Math.sin(a) * out * go; if (this.shoved) { const s = (i + k * (this.bits?.count ?? 0)) * 2; c.x += this.shoved[s]; c.z += this.shoved[s + 1]; } c.y = t < end ? c.y + high * air - fallen * air * air : floor;
         // In the air it turns about everything, on the ground it lies.
         const left = t < end ? 1 : 0; this.q.setFromAxisAngle(this.w.set(0, 1, 0), turn + spin * 0.2 * air); this.r.setFromAxisAngle(this.w.set(0.7, 0.1, 0.7).normalize(), left * spin * (end - air)); this.q.multiply(this.r);
         set.setMatrixAt(i, this.m.compose(c, this.q, this.w.set(size, k ? size : 1, 0.7 + size * 0.4)));
