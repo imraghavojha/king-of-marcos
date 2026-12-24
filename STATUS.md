@@ -1,7 +1,9 @@
 state: ready
-step: length and shape of missions 5 and 6: the new parts, the big moments with room around them, the measure. All built and tested.
+step: mission 5: the coat on the player is in. Next: the faults of the lab, one commit each, then swimming in `house`
 ## Take over
-**New since your last take-over (e094e2b1):** a rail at the chest in the cabins of the sky ride (`cable.ts`) with its test, the final numbers in both NOTES.md, and this file. Everything else below is in build already.
+**New since your last take-over (e094e2b1):** the coat on the player instead of the shawl (`src/client/stage/missions/05.ts`, `wear-stage-05.patch` applied as it was), a rail at the chest in the cabins of the sky ride (`cable.ts`) with its test, and the final numbers in both NOTES.md. Everything else below is in build already.
+
+**Mission 6, for `command-performance`:** whole and finished as pushed in ec0056e4 (twelve acts, 65 of 65 of its tests on build 5e06bbeb), nothing half done; from here on I do not touch its files. Hands for its people (`src/sim/gesture.ts`): `laces` for the jailer (`life.ts`, `laces()`), and for the man with the shoe while he kneels (`box.ts`); `parcel` for the pilgrim who writes on his parcel (`life.ts`); `tend` for whoever holds up something small. `halts()` in `people.ts` may need the `q.pause` line the owner of the engine suggests: the microphone test passes here three times of three on 5e06bbeb, so I could not see the fault.
 
 Everything I own, on top of `build` at 5e06bbeb:
 - **Mission 5**, eleven acts: `content/missions/05-still-water/`. New files: `choir.ts` (hill door, choir), `house.ts` (theatre under water), `walk.ts` (boardwalk), `cable.ts` (sky ride), `call.ts` (the last boat). `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`
@@ -80,7 +82,6 @@ If only one thing is possible: 1 with 5. The rest I can do in the mission.
 - **Engine, soldiers under a stand**: at (617, -36, 73) in mission 6 a man who is up walks on the spot between the beams. `recovery.ts` does not get him out.
 - **Engine, `src/sim/groups`**: with a `pavise` in a drum or hook band he stopped at shooting range, and the band stayed `loose` and never began. I suspect that `place` gives him nothing while the band is loose. Suspected, not proven. I use a man-at-arms instead.
 - **Residents (`src/client/stage/people.ts`)**, who I need and what stands in for them now. Mission 5: the woman of the ticket booth in a work vest (only a hand and a light so far), an old skipper in shirt sleeves (`elder`), his passenger under a blanket (`resident`). Mission 6: a father in a winter jacket with a parcel under his arm (`elder`), a mascot in a maroon jersey and long sleeves under the ball (`someone`, a basketball is put where his head is), and one who kneels and holds up something small (`tend`).
-- **A player who wears a Brother's coat** (mission 5, signals `coat/taken/<player>` and `coat/off/<player>`): the guards are fooled by it, but nobody can see it on him. Wanted: a cowl over the player model from the first signal to the second.
 - **A treadmill as a model**: now put together out of four boxes, two rails and a console.
 
 ## Open
