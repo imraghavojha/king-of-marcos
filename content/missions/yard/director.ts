@@ -3,7 +3,8 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 
 // The training yard for an army that learns: ?mission=yard-spread and so on. Needs the hooks of src/sim/choice/hooks/.
 // In each one the army has already heard of one habit of yours. The first group, after about ten seconds, is an ordinary
-// one. The answer comes with the second, after half a minute, and stays until you have fought twice without the habit. None of this is ever shown to players.
+// one. The answer comes with the second, after half a minute, and stays until you have fought twice without the habit.
+// With the dogs and the spears it can take longer: they stand across a way, and that never happens twice in a row. None of this is ever shown to players.
 //
 // The streets around the flats, with ways in from all sides. A few of them live there, as in any mission.
 
@@ -29,8 +30,8 @@ const station = (id: string, goal: string, habits: number[], pressure: Pressure 
 
 /** You throw grenades. They keep four metres apart, so take the rifle. */
 export const spread = station('spread', 'Pick them off', heard(1));
-/** You shoot from far away. A wall of planks on wheels comes first. Go round it. */
-export const mantlet = station('mantlet', 'Go around the planks', heard(2));
+/** You shoot from far away. A wall of planks on wheels comes first. Throw something behind it, or come from the side. */
+export const mantlet = station('mantlet', 'Get at them behind the planks', heard(2));
 /** You stand still. Pots fly, and then smoke. Leave, and look where they storm. */
 export const smoke = station('smoke', 'Get out of there', heard(3));
 /** You shoot officers. The one who shouts wears a borrowed coat. Watch whom the others look at. */
