@@ -6,6 +6,7 @@ import { LAKE, RIVER } from './basin.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
 import { EDGE, men } from './shallows.ts';
+import { HANDS } from './hands.ts';
 
 // Who sits where once the park is a lake, and what they float on. No logic here: the host and the stage both read it.
 type P = readonly [x: number, z: number];
@@ -125,6 +126,8 @@ export const HOLDS: (typeof UNITS)[number][] = ['levy', 'crossbowman', 'levy', '
 /** Every soldier of the lake, in the order in which they come. */
 export const crew: { spot: string; unit: (typeof UNITS)[number]; at: Vec3 }[] = [
   ...spots.flatMap((s) => Array.from({ length: s.men }, (_, k) => ({ spot: s.id, unit: (({ roof: ['crossbowman'], post: ['levy', 'spearman'], table: ['knight'], drum: ['sergeant'], bus: ['levy', 'levy', 'engineer', 'spearman'] }) as Record<string, (typeof UNITS)[number][]>)[s.id][k], at: [s.at[0] + (s.stand?.[k][0] ?? 0), -41, s.at[2] + (s.stand?.[k][1] ?? 0)] as Vec3 }))),
+  // Those who take hold of the door, tide.ts.
+  ...HANDS.map((h) => ({ spot: '', unit: h.unit, at: [h.from[0], -41, h.from[1]] as Vec3 })),
   ...SWIMMERS.map((s) => ({ spot: '', unit: 'levy' as const, at: [s.from[0], -41, s.from[1]] as Vec3 })),
   // edge.ts
   ...Array.from({ length: EDGE }, (_, k) => ({ spot: '', unit: (['hookman', 'levy', 'spearman', 'levy', 'levy', 'spearman', 'levy', 'sergeant', 'levy', 'levy', 'levy'] as const)[k], at: [men(k)[0], -41, men(k)[1]] as Vec3 })),

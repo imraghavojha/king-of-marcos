@@ -3,6 +3,7 @@ import { across, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, st
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
 import { braces } from './mend.ts';
+import { PLANKS } from './hands.ts';
 import { begun, drives, hauls, next, pins } from './pins.ts';
 import { BOTTLES, BUS, nests, PILE, POST, SAW, TOW } from './posts.ts';
 import { BEATS, beaten, calls, drum, SKIN } from './drum.ts';
@@ -73,7 +74,7 @@ export default {
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
     // Nobody needs it before the wall stands, and whoever tried it earlier had the whole act behind him without seeing it.
     { setProp: 'bigDrum', active: false },
-    ...['lake/tent', 'lake/push', 'lake/tube'].map((setProp) => ({ setProp, active: false })),
+    ...['lake/tent', 'lake/push', 'lake/tube', 'raft/hand', ...PLANKS.map((_, n) => 'raft/plank' + n)].map((setProp) => ({ setProp, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -100,6 +101,9 @@ export default {
     // At the edge of the lake, edge.ts.
     { id: 'lake/push', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
     { id: 'lake/tube', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
+    // On the door, tide.ts: somebody's wrist, and the planks that lie there.
+    { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
+    ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
     ...things,
   ],

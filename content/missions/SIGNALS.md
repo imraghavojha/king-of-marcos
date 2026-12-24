@@ -1058,6 +1058,20 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | wave/after | The river runs at its usual height, brown, with everything they had. |
 | moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
 | lake/rises | The river has stopped going away, and comes up over the lawn. 32 s. |
+| raft/holds/<n> | Somebody in iron takes hold of the edge of the door, with both arms and all his weight. The door goes down on his side, wood in water. |
+| raft/off/<n> | He has let go, whatever the reason. It comes up again. |
+| raft/tires/<n> | His arms have given out, or the car has knocked him off. He floats away. |
+| raft/kicked/<n> | Somebody has kicked or hit him. He lets go, with a splash. |
+| raft/hand | His hand at the edge, for whoever wants to pull him up. |
+| raft/up/<n> | He is up, sits down and holds his knees. Water runs out of his armour. |
+| raft/plank0, raft/plank1 | A plank on the door. The second one only for three and four players. |
+| raft/gives/<n>/<man> | Somebody has pushed him the plank. He has it under his arms. |
+| raft/believes | On the roof of the river centre, 35 m away, a lamp, a shout, and a crossbow is wound. 2.5 s until the first bolt. The same warning for all of them. |
+| raft/enough | He puts it down and kneels. |
+| raft/tree | A tree that has caught in the bed groans and turns, ahead. One branch hangs over the way of the door, as high as a chin. |
+| raft/struck | It has somebody in the face. |
+| raft/car | A car with its lights on comes free with a jolt, on the right, and turns. 3 s until it is here. |
+| raft/bump | Its side against the door. |
 | lake/bolt | A crossbow from the roof of the shed. The bolt stands in the door. |
 | save/table | A man in all of his iron kneels on a picnic table that floats. Nine seconds, the longest. All eight work the same way: a hand over the side, within reach of the boat. |
 | save/rice | The gardener up on a lamp post with a tub of wild rice. The tub goes first. |
