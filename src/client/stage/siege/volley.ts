@@ -10,7 +10,7 @@ import { skin } from './tower.ts';
  */
 export class Volley {
   private readonly mesh: T.InstancedMesh; private readonly shots: { from: Vec3; to: Vec3; late: number; lasts: number; high: number }[] = [];
-  private readonly m = new T.Matrix4(); private readonly q = new T.Quaternion(); private readonly v = new T.Vector3(); private readonly w = new T.Vector3(); private readonly one = new T.Vector3(1, 1, 1); private readonly ahead = new T.Vector3(0, 0, -1);
+  private readonly m = new T.Matrix4(); private readonly q = new T.Quaternion(); private readonly v = new T.Vector3(); private readonly w = new T.Vector3(); private readonly one = new T.Vector3(1.5, 1.5, 1.25); private readonly ahead = new T.Vector3(0, 0, -1);
   constructor(scene: T.Object3D, count: number) {
     const b = new Build(0); b.rod('wood', 0x9a7a50, [[0, 0, 0.8], [0, 0, 0]], 0.022, 1, 4); b.rod('iron', 0x55524c, [[0, 0, 0], [0, 0, -0.09]], 0.034, 0.1, 4);
     for (const r of [[1, 0, 0], [0, 1, 0]] as Vec3[]) b.plate('cloth', 0xb4a98e, [0, 0, 0.7], [0, 0, 1], r, [[-0.1, -0.05], [0.07, -0.055], [0.1, 0.055], [-0.1, 0.05]], 0.004);

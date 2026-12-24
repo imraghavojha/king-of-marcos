@@ -202,9 +202,18 @@ export function setPanels(index: CityIndex, slug: string, set: string): number[]
 
 /** The part of the sim's World that sets touch. */
 export interface PanelStore { hiddenHp?: Map<number,number>; boxes: readonly { b: number; base: number; panel: Panel }[]; hp: Float32Array; revision: number }
+/** Where each building's panels begin. A mission switches dozens of sets at a restart, and looking through the whole town each time took 60 ms. */
+const starts = new WeakMap<object, Map<number, number>>();
+function baseOf(world: PanelStore, building: number): number | undefined {
+  let known = starts.get(world.boxes); if (!known) starts.set(world.boxes, known = new Map());
+  let base = known.get(building);
+  // The box is asked again, because a world may still have been growing when it was first looked up.
+  if (base === undefined || world.boxes[base]?.b !== building) { base = world.boxes.find((box) => box.b === building)?.base; if (base !== undefined) known.set(building, base); }
+  return base;
+}
 /** Puts panels in place or takes them away without breaking anything. Used by the sim and by client prediction. */
 export function placePanels(world: PanelStore, building: number, panels: readonly number[], present: boolean): void {
-  const base = world.boxes.find((box) => box.b === building)?.base;
+  const base = baseOf(world, building);
   if (base === undefined) return;
   let changed = false;
   for (const p of panels) {

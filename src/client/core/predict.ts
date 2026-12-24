@@ -26,6 +26,9 @@ export class Predictor {
     if (this.current.health > 0 || this.current.stance === 'downed') this.current = stepMovement(this.current, frame, this.world);
   }
 
+  /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
+  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; }
+
   /** For somebody whom another one moves. He only looks where he likes. */
   look(frame: InputFrame) {
     this.pending.push(frame);
@@ -79,6 +82,8 @@ export class DrivePredictor {
   private impact?: Impact<DrivingState>;
   /** `impact`: what gives way when he drives into it. */
   constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
+
+  forget() { this.pending.length = 0; this.current = this.from = this.shown = null; }
 
   step(frame: InputFrame) {
     this.pending.push(frame);
