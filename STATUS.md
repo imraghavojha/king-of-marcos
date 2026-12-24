@@ -1,47 +1,46 @@
-state: working
-step: the rooms of mission 12: the first furnishing of all seven floors and the stairs passes its test; the bare stretches are next
+state: done
+step: the halls of the library in mission 12 are furnished, floors 1 to 7 and the stairs, and tested against every way
 
 ## Take over
-Nothing in the missions is changed. `critique/13.md`, `critique/14.md`, `critique/15.md` and `critique/16.md` are for their authors. Each begins with the sentence somebody will say, the three best moments and the five changes with act, second, place, reason and what to do.
-
-### All changes, sorted by what a player gains
-1. **15, act `officers`:** the rope hangs at the front door, not on the roof. The act takes 3½ to 21 minutes today, and with nobody left alive the marker still leads nobody up.
-2. **14, act `forge`:** while the master talks, the goal is "Answer him", the marker is on him and the chain cannot be used. Today the goal "Break the chain" ends the best scene of the mission after 1 to 6 s, in every game I recorded.
-3. **13, act `out`:** the player drives, and is told so ("You drive. I'll count."). The marker stays on the bus until somebody is in it. The bus does not leave while somebody is on the stairs above it.
-4. **16, act `king`:** the goal becomes "Hold the rope", the surgeon says so after 6 s, and the king's men do not take it before a minute has passed. Today doing nothing and pressing the key once lead to the same end after the same 70 s.
-5. **15, act `field`:** ten seconds more, in which one sees and hears what the stampede has done, before the captain comes.
-6. **14, opening:** the patrol `gatemen` starts 60 m away. Today it shoots the player during the opening film in six of eight games, and that ends the film.
-7. **16, act `quad`:** a sentence about the beam across the gate ("There's a beam across it. Cover me."), and the marker does not leave while somebody lifts it. One player got lost for 3½ minutes.
-8. **14, act `site`** (and 13, `rain`): the lines that tell the plan can play. One word in the engine, see below.
-9. **13, act `queue`:** the group on the deck comes down by itself 6 s after the tower stands. Two minutes less of the same fight.
-10. **16, act `wall`:** two of the people one has saved say one sentence each, in the half minute that is empty today.
-11. **15, act `duel`:** when the clock ends it (six times out of six), he rides away and somebody says so. The hint once, and when one can see it.
-12. **14, act `store`:** the goal is "Shoot the window".
-13. **13, act `queue`:** the driver counts aloud after each group, so that "Eighteen." at the end is earned.
-14. **15, act `ready`:** the goal is "Saddles, ramp, horn", and the reminder names only what is left.
-15. **13, act `rain`:** the hunt does not begin because somebody walked 45 m, today 3½ s after the opening.
-16. **14, act `gun`:** the barrel stands still once the fuse is lit, and nobody names a new target after that.
-17. **14, printers:** "Those are firing pins.", so that the ending is understood.
-18. **16, act `wall`:** no reminder about the rack once the towers burn, and four seconds of silence when one first sees the host.
-19. **15, act `stampede`:** four sentences in four seconds, two of them in the wrong order; the groom's first sentence after his second.
-20. **13:** four lines at the wrong moment, and "Down!" four times at most.
-21. **14:** three lines for the way in front of the muzzle, one for the flag.
-
-### Where two of the four feel the same
-- **15 `officers` and 16 `quad`** are one act played twice: a sign far off ("as long as it's up", "the last thing they've got"), through camps, a prop. Change 1 ends that.
-- **13, 14 and 15 all end with a walk**, 330, 160 and 370 m to a lit place, after the best moment is over. 13 has a bus for it. 14 can lose the men at `lower`. In 15 a horse stands below the house: put it at the front door, where the rope is, and the last way is a ride.
-- **The friend on the telephone** says the same sentences in all four missions ("Still there? Good. Drink something.", "That was a lot of screaming. Was any of it you?", "Somebody's stealing your ammo, man."). Each comes once in a mission, but the campaign is played in a row. Remember across missions what has been said, or write three for each mission.
+- New: `src/client/stage/missions/12-rooms.ts`. In `12.ts` two lines: the import and `rooms(f);`.
+- New: `tests/missions/rooms-12.test.ts` (10 tests), `rooms-12.ways.ts` and `.json` (the ways of nine games), `rooms-12.solids.ts` and `.json` (the list for the author).
+- 2822 things of 71 kinds, everything instanced, no new light, no shadow thrown. Each floor has its reason:
+  1. what may burn: shelves sawn up, covers torn off, the pages tied and kept; the machines stand behind tables like prisoners
+  2. the gate: whatever comes in is counted in rows of ten; the kitchen where the copiers were; the way to the street blocked with desks and shelves
+  3. the sorting by tongue, each heap with its sign in chalk; the maps in a room of their own
+  4. the school: benches before a board, two copies on every desk, beds for the shift that writes at night
+  5. the old books: no flame, no loose paper on the floor, cords from shelf to shelf for the one who does not see
+  6. beds, bowls, and pages hung up to dry; everybody has got up and gone to write
+  7. what is finished, in rows along the walls, and more desks than there are writers
+- The stairs from 2 to 7: on the landings the number of the floor, an arrow, strokes, papers. On floor 1 the stair rooms have no wall there, so it has none.
+- In fourteen places a few papers move in the draught.
+- All lamps are cold, on purpose: in this mission a light is a man (`12.ts`).
 
 ## Tested
-Bots of the lab, recorded second by second, what is on the screen and what is said. 13: four games alone, three with four. 14: three alone, three with four. 15: four alone, three with four, of which one each was stopped at 30 minutes. 16: four alone, three with four. Beyond that, one question each: eight openings of 13, 14 and 15 with nobody touching anything; the talk at the bench by the goal and in silence; the gun lit early and late on each target; the window from six distances; the way to the banner with nobody alive, four times; the captain with somebody who only stands there; the rope held, tapped and left alone; the beam lifted at once and after 45 s; 130 s of standing still in 13 to 16.
-None of it can show whether something is fun. I saw no picture and heard no sound. A bot does not find stairs as a person does, does not press where it is not told to, and shoots at people who kneel. Where that touches a finding, the page says so.
-For 13 I had opened PLAN.md and NOTES.md before my page was written. For 14, 15 and 16 I had not.
+- `rooms-12.test.ts`, 10 of 10. The ways are from quiet, control and pair, seeds 1 to 3. Players keep 0.42 m from everything that is not flat, the army 0.24 m. Also clear: the fire (where one stands, is led, what falls, the hole) and the ten situations.
+- Eight of the nine games reached `complete`. **Pair, seed 1, ended in the fire at 501 s and did not.** Its way up to there is in the test. The games were played before the furniture, which is only drawn and cannot change them.
+- "The army" means wherever somebody was in at least two of the nine games. 146 of the 2822 things lie where somebody has strayed in a single game; there a man can walk through a heap.
+- Cost, counted from 2397 places where somebody has stood: at most 35 draw calls and 69,370 triangles on the large machine, 33 and 41,844 on the small laptop. On the processor 0.06 ms in a frame that sorts anew (after each metre), 0.01 ms in the others, here in Node.
+- **Not shown: the half millisecond on the small laptop.** There is no graphics chip here. No picture has been seen either.
+- Green as well: `quiet-floor`, `quiet-hours`, `life-12`, `things`. Type check: nothing in these files.
+- **Red, and just as red without the furniture (commit ef8c538, build 5a86579 merged):** `fire-12.test.ts` no. 4 (blind man killed: the player is not on floor 4 at the end) and `stage.test.ts` no. 39 (line cancellation: one child stays after the reset). 13 tests of `stage.test.ts` were skipped here. I repaired neither.
 
 ## Pictures, please
-None are needed for the list. One thing a person can settle in two minutes, and I cannot: from the front door of Blanco (-1325, 24, 211), how long does somebody who does not know the house need to the banner on the roof?
+Metres of the house (x east, z south); `outside()` in `rooms-12.ways.ts` turns them into those of the city.
+1. Floor 7, x 0, z 19, looking north: the dearest view. With the time of the graphics chip on the small laptop, with and without `rooms(f);`. This one decides the budget.
+2. Floor 2, x -11, z -23, looking west: the kitchen, and the most draw calls on the small laptop.
+3. Floor 1, x -3, z 12, looking north: was the barest hall.
+4. Floor 5, x 12, z -10, looking west: are the cords seen, and is it still calm?
+5. The south stair, landing of floor 4: can the chalk be read on concrete?
 
 ## Needs from others
-**Engine, `src/sim/acts.ts`, the loop over `act.beats`:** a beat with `once: false` (the horn in 13, the hammer in 14) sets `lastBeat` and `progressAt` every time it plays. While it repeats, no nudge can come, and no line whose `gap` is longer than the pause between two of them. In a copy I wrote `if (beat.once !== false) s.acts.lastBeat = s.acts.progressAt = s.time;` and stood still for 130 s: in 13 `idleRain` came at 60 and 121 s, in 14 `barred`, `crane` and `idleSite` came for the first time. Without it: none of them. With it these tests pass: `tests/sim/acts` 22, `tests/sim/big` 9, `tests/missions/west` 11, `office` 10, `office-bench` 13, `way-14` 16. The other missions I have not run with it. The same kind of beat is in 02, 03, 08, 09 and 10.
+For the author of mission 12:
+- Everything is drawn only: one walks through it. What a body would bump into is in `tests/missions/rooms-12.solids.json`: 346 boxes, floor by floor, with `center`, `half` and `yaw` as a `Panel` or `Furniture` has them, in metres of the city. If only a few: `tableUp`, `tangle`, `shelfStands`, `counter`. Please play the nine games again afterwards.
+- Several brothers had candles at the height of a table with no table under them. Where there was room they now have a desk. Seven still have none, because people walk there: floor 2 (-12.85, -22.3), floor 4 (4.5, -30.8) and (12.2, -21.6), floor 7 (-3.6, -35.8), (2.3, -34.5), (2.4, -27.9) and (-9, -33.5).
+- If ways, brothers or the fire change: `node --experimental-strip-types tests/missions/rooms-12.ways.ts` (about ten minutes), then the test. The file does not notice by itself.
+
+For whoever has the stage: `rooms` hangs on one ordinary thing and finds the scene through `globalThis.__game`. A hook in the score that takes an object of one's own would be cleaner. Not urgent.
 
 ## Open
-Nothing of the brief.
+- The tests show that nothing stands in a way and what is drawn. They cannot show that it's fun, nor that it looks like people live there.
+- About 1270 of the things were placed by a tool along walls and in empty corners, after rules for each floor. If a picture shows a spot that looks strewn, name floor and place: they are single numbers in `ABOUT` and `HUNG`.

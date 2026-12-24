@@ -7,6 +7,7 @@ import * as life from '../../content/missions/12-quiet-floor/life.ts';
 import { CANE, CLOTH, DRYING, FIVE, HOLE, STANDS, at as well, fireCourse } from '../../content/missions/12-quiet-floor/well.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
+import { SOLIDS, solids, written } from './rooms-12.solids.ts';
 import { floorOf, inside, outside, unpack, WAYS } from './rooms-12.ways.ts';
 
 // The furniture of mission 12 is only drawn: nobody is stopped by it. So nothing that looks solid may stand where somebody walks. The ways
@@ -123,4 +124,8 @@ test('it costs little: draw calls and triangles from every place where somebody 
 test('it runs without a window, and the score asks for it', async () => {
   const asked: string[] = []; rooms({ t: 0, put: (k: string) => asked.push(k) } as never); assert.deepEqual(asked, ['rooms']);
   assert.match(readFileSync('src/client/stage/missions/12.ts', 'utf8'), /\n {2}rooms\(f\);/); assert.ok(structures.length > 0 && FIVE === FLOORS[4]);
+});
+test('the list of what is solid is the furniture as it stands now', () => {
+  const list = solids(); assert.ok(list.every((f) => f.length > 10)); assert.equal(readFileSync(SOLIDS, 'utf8'), written(), 'write it again: tests/missions/rooms-12.solids.ts');
+  for (const [k, f] of list.entries()) for (const o of f) { const [x, y, z] = inside(o.center); assert.equal(floorOf(y - o.half[1]), k); assert.ok(Math.abs(x) < 34 && Math.abs(z) < 56 && o.half.every((v) => v > 0)); }
 });
