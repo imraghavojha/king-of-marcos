@@ -1,8 +1,9 @@
 cloud/next, 4d65fd8e, beside 2e34ca2f (trial). Clean checkouts, 24 December 2026. All of tests/ except missions and lab.
-next, part 2 of 5, new red 0
+next, part 3 of 5, new red 0
 
 part 1: 32 files, 173 tests, 0 red, 2 skipped, 174 s
 part 2: 18 files, 132 tests, 12 red, 11 skipped, 79 s
+part 3: 32 files, 328 tests, 0 red, 0 skipped, 43 s
 
 NEW, red on 4d65fd8e and not on 2e34ca2f, 0
 
