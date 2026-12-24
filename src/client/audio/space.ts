@@ -1,4 +1,5 @@
 import type { World } from '../../sim/world.ts';
+import { OP, type Core } from './core.ts';
 
 /** What the ear is standing in. It picks gun tails and the reverb. */
 export type Place = 'room' | 'stair' | 'garage' | 'gym' | 'library' | 'street' | 'open' | 'stadium'
@@ -47,67 +48,17 @@ const HEROES: [name: RegExp, small: Place, big: Place, height: number, width: nu
 ];
 const AROUND = 8;
 
-/** One convolver per place, all built while the game loads, because making one takes longer than a frame has. Only those in use are connected. */
+/** Tells the mixer which room everything rings in. What already sounds in the old one rings out there. */
 export class Reverb {
-  readonly input: GainNode;
-  private readonly ac: BaseAudioContext;
-  private readonly rooms = {} as Record<Place, { feed: GainNode; idleAt: number }>;
+  private readonly core: Core;
   private place: Place | null = null;
   private since = -10;
-
-  constructor(ac: BaseAudioContext, out: AudioNode) {
-    this.ac = ac;
-    this.input = new GainNode(ac);
-    for (const place of Object.keys(ROOMS) as Place[]) {
-      const feed = new GainNode(ac, { gain: 0 });
-      feed.connect(new ConvolverNode(ac, { disableNormalization: true, buffer: this.room(place) })).connect(out);
-      this.rooms[place] = { feed, idleAt: Infinity };
-    }
-  }
-
+  constructor(core: Core) { this.core = core; }
   set(place: Place, now: number) {
-    for (const key in this.rooms) { const r = this.rooms[key as Place]; if (now > r.idleAt) { this.input.disconnect(r.feed); r.idleAt = Infinity; } }
     if (place === this.place || now - this.since < 0.9) return;
-    this.since = now;
-    const old = this.place && this.rooms[this.place], next = this.rooms[place];
-    this.place = place;
-    // Only the feeds cross over. What already sounds in the old room rings out there.
-    if (old) { old.feed.gain.setTargetAtTime(0, now, 0.12); old.idleAt = now + 1.2; }
-    if (next.idleAt === Infinity) this.input.connect(next.feed);
-    next.idleAt = Infinity;
-    next.feed.gain.setTargetAtTime(ROOMS[place].level, now, 0.12);
-  }
-
-  /** Three bands of noise that die at their own pace, after a few early echoes spaced by the size of the place. */
-  private room(place: Place) {
-    const { low, mid, high, size, flutter } = ROOMS[place], rate = this.ac.sampleRate, gap = Math.min(0.055, size / 343 / 2.6), n = Math.ceil((gap + Math.max(low, mid) * 0.9) * rate), first = Math.floor(gap * rate);
-    const ir = this.ac.createBuffer(2, n, rate), step = (t: number) => Math.exp(-6.91 / (t * rate)), kl = step(low), km = step(mid), close = Math.exp((-6.91 * (1 / high - 1 / mid)) / rate);
-    let seed = 7919;
-    for (const c of place) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) | 0;
-    const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) | 0) / 2147483648), bounce = Math.floor((size / 343) * rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = ir.getChannelData(ch);
-      let l = 0, dc = 0, top = 0, el = 1, em = 1, open = 1, sum = 0;
-      for (let i = first; i < n; i++) {
-        const x = random();
-        l += (x - l) * 0.05; dc += (l - dc) * 0.008;
-        el *= kl; em *= km; open = Math.max(0.03, open * close);
-        // The treble closes like a lowpass, which is what air, cloth and plaster do to it.
-        top += ((x - l) * em - top) * open;
-        // Large rooms take a moment to fill.
-        const build = 1 - Math.exp(-(i - first) / (rate * Math.max(0.003, size / 1100)));
-        data[i] = ((l - dc) * 2.4 * el + top) * build;
-      }
-      for (let e = 0; e < 9; e++) {
-        const at = first + Math.floor((bounce * (0.25 + e * 0.42 + 0.3 * Math.abs(random())))), g = 1.5 * Math.exp(-e * 0.42);
-        for (let j = 0; j < 70 && at + j < n; j++) data[at + j] += random() * g * Math.exp(-j / 22);
-      }
-      if (flutter) for (let e = 1, at = first; at < n; e++, at += bounce) for (let j = 0; j < 40 && at + j < n; j++) data[at + j] += random() * flutter * 1.6 * Math.exp(-e * (6.91 * bounce) / (mid * rate) - j / 14);
-      for (let i = 0; i < n; i++) sum += data[i] * data[i];
-      const scale = 1 / Math.sqrt(sum || 1);
-      for (let i = 0; i < n; i++) data[i] *= scale;
-    }
-    return ir;
+    this.since = now; this.place = place;
+    const r = ROOMS[place];
+    this.core.say(OP.room, r.low, r.mid, r.high, r.size, r.level, r.flutter);
   }
 }
 

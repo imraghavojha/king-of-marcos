@@ -1,5 +1,6 @@
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from '../core/context.ts';
+import type { Core } from './core.ts';
 
 /** Offset, bytes, seconds. */
 type Blob_ = [offset: number, bytes: number, seconds: number];
@@ -11,7 +12,9 @@ export interface SoundManifest {
   voice?: Record<string, SpeechEntry>;
   music?: Record<string, SectionEntry[]>;
 }
-export interface Sound { loop: number; buffers: (AudioBuffer | null)[]; pending: Promise<void> | null; last: number; when: Float64Array; used: number; bytes: number }
+/** One decoded recording. The samples themselves live with the mixer in core.ts, under this number. */
+export interface Take { slot: number; seconds: number; bytes: number }
+export interface Sound { loop: number; buffers: (Take | null)[]; pending: Promise<void> | null; last: number; when: Float64Array; used: number; bytes: number }
 
 /**
  * Holds every sound as Opus in memory (about 20 MB) and decodes only what a mission really uses.
@@ -24,6 +27,13 @@ export class Bank {
   private voice: ArrayBuffer | null = null;
   private more?: Promise<ArrayBuffer>;
   private readonly scores = new Map<string, Promise<ArrayBuffer>>();
+  /** Where decoded sound goes. Only the menu has none: it takes the stems of its theme as they are. */
+  core: Core | null = null;
+  /** Tools look at every take before it is handed over. Null in the game. */
+  seen: ((id: string, take: Take, buffer: AudioBuffer) => void) | null = null;
+  /** Decoding during play takes turns, so that ten new sounds in one frame do not fill every core of a small machine. */
+  private readonly line: (() => void)[] = [];
+  private busy = 0; private most = 64;
   private held = 0;
   private clock = 0;
   private readonly ac: BaseAudioContext;
@@ -48,7 +58,7 @@ export class Bank {
   }
 
   /** The next variant, never the same one twice running. Null while it is still being decoded. */
-  pick(id: string): AudioBuffer | null {
+  pick(id: string): Take | null {
     const sound = this.sound(id);
     if (!sound) return null;
     sound.used = ++this.clock;
@@ -90,21 +100,36 @@ export class Bank {
 
   ids(prefix: string) { return Object.keys(this.manifest.sfx).filter((id) => id.startsWith(prefix)); }
 
-  decode(id: string): Promise<void> {
+  /** From now on the game runs. */
+  playing() { this.most = this.lean ? 1 : 4; }
+  get lean() { return this.tier === 'low'; }
+  /** Waits until it may decode. What was asked for by a sound that is due now goes first. */
+  private turn(now: boolean): Promise<void> | void {
+    if (this.busy < this.most) { this.busy++; return; }
+    return new Promise((go) => { if (now) this.line.unshift(go); else this.line.push(go); });
+  }
+  private done() { const next = this.line.shift(); if (next) next(); else this.busy--; }
+
+  decode(id: string, now = false): Promise<void> {
     const sound = this.sound(id);
     if (!sound) return Promise.resolve();
     if (sound.pending) return sound.pending;
     if (sound.buffers.every((b) => b)) return Promise.resolve();
-    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.manifest.sfx[id].v;
+    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.takes(id);
     const store = speech ? this.voice : this.manifest.sfx[id].extra
       ? (this.more ??= Promise.resolve(this.assets.afterStart).then(() => this.assets.buffer('audio/extra.bin')).catch(e => { this.more = undefined; throw e; }))
       : this.sfx;
     if (!store) return Promise.resolve();
     sound.pending = Promise.all(blobs.map(async ([at, bytes], i) => {
       if (sound.buffers[i]) return;
-      const buffer = await this.ac.decodeAudioData((await store).slice(at, at + bytes));
-      sound.buffers[i] = buffer;
-      const size = buffer.length * buffer.numberOfChannels * 4;
+      const data = await store;
+      await this.turn(now);
+      let buffer: AudioBuffer;
+      try { buffer = await this.ac.decodeAudioData(data.slice(at, at + bytes)); } finally { this.done(); }
+      const size = buffer.length * buffer.numberOfChannels * 4, take: Take = { slot: 0, seconds: buffer.duration, bytes: size };
+      this.seen?.(id, take, buffer);
+      take.slot = this.core?.put(buffer) ?? 0;
+      sound.buffers[i] = take;
       sound.bytes += size;
       this.held += size;
     })).then(() => { sound.pending = null; this.trim(); }, (error) => { sound.pending = null; console.warn(`Sound ${id} could not be decoded`, error); });
@@ -130,12 +155,16 @@ export class Bank {
 
   get decodedBytes() { return this.held; }
 
+  /** Small machines know five footsteps instead of sixteen. */
+  private takes(id: string) { const { v } = this.manifest.sfx[id]; return this.lean && v.length > 5 ? v.slice(0, 5) : v; }
+
   private sound(id: string): Sound | null {
     let sound = this.sounds.get(id);
     if (sound) return sound;
     const entry = this.manifest.sfx[id], speech = this.manifest.voice?.[id];
     if (!entry && !speech) return null;
-    sound = { loop: entry?.loop ?? 0, buffers: new Array(entry ? entry.v.length : 1).fill(null), pending: null, last: -1, when: new Float64Array(entry ? entry.v.length : 1), used: this.clock, bytes: 0 };
+    const n = entry ? this.takes(id).length : 1;
+    sound = { loop: entry?.loop ?? 0, buffers: new Array(n).fill(null), pending: null, last: -1, when: new Float64Array(n), used: this.clock, bytes: 0 };
     this.sounds.set(id, sound);
     return sound;
   }
@@ -147,6 +176,7 @@ export class Bank {
       if (!oldest || oldest.used > this.clock - 40) return;
       this.held -= oldest.bytes;
       oldest.bytes = 0;
+      for (const take of oldest.buffers) if (take) this.core?.free(take.slot);
       oldest.buffers.fill(null);
     }
   }

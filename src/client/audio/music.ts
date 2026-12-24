@@ -1,12 +1,17 @@
 import type { Bank } from './bank.ts';
+import { BUS, FLAT_MODE, OP, type Core } from './core.ts';
 import type { Scene } from './engine.ts';
 import { toGain } from './sounds.ts';
 
 /** How open each layer is, in decibels. -60 is closed. */
 type Mix = Record<'bed' | 'pulse' | 'lead' | 'power', number>;
-interface Section { cue: string; index: number; start: number; end: number; bar: number; out: GainNode; stems: Map<string, GainNode>; sources: AudioBufferSourceNode[] }
+interface Section { cue: string; index: number; start: number; end: number; bar: number; parts: Part[] }
+/** One layer of a section: its voice and samples in core.ts, and the level it was last told. */
+interface Part { stem: string; voice: number; slot: number; level: number }
 interface Next { cue: string; index: number; buffers: Record<string, AudioBuffer> | null; bar: number; length: number }
 
+/** Voices for the score: four layers each of what plays, what fades and what fades behind that. */
+export const SCORE = 16;
 /** Keeps the score under the shooting. */
 const TRIM = 0.75;
 const QUIET = new Set(['dread', 'library', 'water', 'theme']);
@@ -25,7 +30,8 @@ export class Music {
   private readonly ac: BaseAudioContext;
   private readonly bank: Bank;
   private readonly scene: Scene;
-  private readonly out: GainNode;
+  private readonly core: Core;
+  private readonly first: number; private readonly inUse = new Float64Array(SCORE);
   private now: Section | null = null;
   private fading: Section[] = [];
   private next: Next | null = null;
@@ -45,11 +51,8 @@ export class Music {
   private bossUntil = 0; private bossCue = '';
   private ended = false;
 
-  constructor(ac: BaseAudioContext, bank: Bank, scene: Scene, out: AudioNode) {
-    this.ac = ac; this.bank = bank; this.scene = scene;
-    this.out = new GainNode(ac);
-    this.out.connect(out);
-  }
+  /** `first`: the first of its own voices in core.ts. */
+  constructor(ac: BaseAudioContext, bank: Bank, scene: Scene, core: Core, first: number) { this.ac = ac; this.bank = bank; this.scene = scene; this.core = core; this.first = first; }
 
   reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.mood = ''; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** A goal reached after a real fight earns its music. */
@@ -57,9 +60,8 @@ export class Music {
 
   update(dt: number) {
     const t = this.ac.currentTime;
-    this.out.gain.setTargetAtTime(this.volume * TRIM, t, 0.08);
     // Scenes carry themselves, and the silence after one belongs to nobody. The score returns well after it.
-    if (this.scene.film.clear) { if (this.now || this.next) this.stopAll(0.5); this.want = this.wanted = ''; this.restUntil = t + 3; this.fading = this.fading.filter((s) => { if (s.end + 4 > t) return true; s.out.disconnect(); return false; }); return; }
+    if (this.scene.film.clear) { if (this.now || this.next) this.stopAll(0.5); this.want = this.wanted = ''; this.restUntil = t + 3; this.tidy(t); return; }
     const cue = this.choose(t, dt);
     if (cue !== this.want) { this.want = cue; this.since = t; }
     // Hold a new idea for a moment. Going up is quick, coming down takes patience.
@@ -67,8 +69,8 @@ export class Music {
     const patience = up ? (this.want === 'approach' ? 1.2 : 0.35) : QUIET.has(this.want) && this.wanted === 'approach' ? 14 : 3;
     if (this.want !== this.wanted && t - this.since > patience) { this.wanted = this.want; this.next = null; this.played = 0; if (up) this.restUntil = 0; }
     this.advance(t);
-    this.layers(t);
-    this.fading = this.fading.filter((s) => { if (s.end + 4 > t) return true; s.out.disconnect(); return false; });
+    this.layers();
+    this.tidy(t);
   }
 
   private choose(t: number, dt: number): string {
@@ -116,8 +118,7 @@ export class Music {
     const bars = Math.ceil((t + 0.12 - now.start) / now.bar), at = Math.min(now.end, now.start + bars * now.bar);
     if (at - t > 0.4) return;
     const loud = !QUIET.has(n.cue) && n.cue !== 'defeat';
-    now.out.gain.setTargetAtTime(0, at, loud ? 0.06 : now.bar * 0.35);
-    for (const s of now.sources) s.stop(at + (loud ? 0.5 : now.bar * 2.2));
+    this.stopParts(now, loud ? 0.06 : now.bar * 0.35, at);
     now.end = at;
     this.fading.push(now);
     this.begin(n, at);
@@ -136,16 +137,17 @@ export class Music {
   }
 
   private begin(n: Next, at: number) {
-    const out = new GainNode(this.ac), stems = new Map<string, GainNode>(), sources: AudioBufferSourceNode[] = [], mix = this.mix(n.cue);
+    const mix = this.mix(n.cue), parts: Part[] = [];
     if (this.merged) mix.power = Math.max(mix.power, mix.pulse - 2);
     for (const [stem, buffer] of Object.entries(n.buffers!)) {
-      const gain = new GainNode(this.ac, { gain: toGain(mix[stem as keyof Mix]) }), source = new AudioBufferSourceNode(this.ac, { buffer });
-      source.connect(gain).connect(out);
-      source.start(at);
-      stems.set(stem, gain); sources.push(source);
+      const v = this.inUse.findIndex((until) => until <= at), length = buffer.duration, slot = this.core.put(buffer);
+      if (v < 0) { this.core.free(slot); continue; }
+      const level = this.level(mix[stem as keyof Mix]);
+      this.inUse[v] = at + length + 0.1;
+      this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000);
+      parts.push({ stem, voice: v, slot, level });
     }
-    out.connect(this.out);
-    this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, out, stems, sources };
+    this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
     this.lastIndex.set(n.cue, n.index);
     this.played++;
     if (n.cue === 'combat' || n.cue === 'seven') this.alternate = n.cue === 'combat';
@@ -159,11 +161,19 @@ export class Music {
     return { bed: 0, pulse: Math.max(-7, open(0.1, 0.5)), lead: Math.max(-10, open(0.3, 0.7)), power: Math.max(-26, open(0.42, 0.85)) };
   }
 
-  private layers(t: number) {
+  private layers() {
     if (!this.now) return;
     const mix = this.mix(this.now.cue);
     if (this.merged) mix.power = Math.max(mix.power, mix.pulse - 2);
-    for (const [stem, gain] of this.now.stems) { const db = mix[stem as keyof Mix]; gain.gain.setTargetAtTime(db < -50 ? 0 : toGain(db), t, 0.9); }
+    // Told only when it makes a difference one could hear.
+    for (const p of this.now.parts) { const to = this.level(mix[p.stem as keyof Mix]); if (Math.abs(to - p.level) > 0.02 * Math.max(to, p.level) + 1e-4) { p.level = to; this.core.say(OP.aim, this.first + p.voice, to, 20000, 0, 0.9); } }
+  }
+  private level(db: number) { return db < -50 ? 0 : toGain(db) * this.volume * TRIM; }
+  /** `at`: the moment the fade begins, in seconds. Left out: now. */
+  private stopParts(s: Section, tau: number, at = 0) { for (const p of s.parts) { this.core.say(OP.stop, this.first + p.voice, tau, Math.round(at * this.core.rate)); this.inUse[p.voice] = Math.min(this.inUse[p.voice], (at || this.ac.currentTime) + tau * 11); } }
+  /** Lets go of what has sounded. */
+  private tidy(t: number) {
+    for (let i = this.fading.length - 1; i >= 0; i--) if (this.fading[i].end + 4 < t) { for (const p of this.fading[i].parts) this.core.free(p.slot); this.fading.splice(i, 1); }
   }
 
   /** Low downloads two layers instead of four: pulse and power share one. */
@@ -171,7 +181,7 @@ export class Music {
 
   private stopAll(fade: number) {
     const t = this.ac.currentTime;
-    if (this.now) { this.now.out.gain.setTargetAtTime(0, t, fade / 3); for (const s of this.now.sources) s.stop(t + fade * 2); this.now.end = t; this.fading.push(this.now); }
+    if (this.now) { this.stopParts(this.now, fade / 3); this.now.end = t; this.fading.push(this.now); }
     this.now = null; this.next = null;
   }
 }

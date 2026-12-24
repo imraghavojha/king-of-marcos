@@ -3,14 +3,14 @@ import type { ClientContext } from '../core/context.ts';
 import { settings } from '../core/settings.ts';
 import { Bank } from './bank.ts';
 import { Garage, Players } from './body.ts';
+import { Core, OP } from './core.ts';
 import { Cues } from './cues.ts';
 import { Fight } from './fight.ts';
 import { Film } from './film.ts';
 import { Host, Voices } from './host.ts';
-import { createMaster, type Master } from './master.ts';
 import { Mass } from './mass.ts';
-import { Mixer } from './mixer.ts';
-import { Music } from './music.ts';
+import { Mixer, voicesOf } from './mixer.ts';
+import { Music, SCORE } from './music.ts';
 import { Surroundings } from './place.ts';
 import { Reverb, Space } from './space.ts';
 import { Touch } from './touch.ts';
@@ -34,7 +34,7 @@ export class Scene {
   readonly ctx: ClientContext;
   readonly bank: Bank;
   readonly space = new Space();
-  mixer!: Mixer; music!: Music; reverb!: Reverb; master!: Master; out!: GainNode; hearing!: BiquadFilterNode;
+  mixer!: Mixer; music!: Music; reverb!: Reverb; core!: Core; out!: AudioNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
   readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly mass = new Mass(this);
   mission = '';
@@ -50,15 +50,14 @@ export class Scene {
   async open(destination: AudioNode, meter?: (levels: Float32Array) => void) {
     const { ac, ctx } = this;
     await this.bank.open();
-    this.master = await createMaster(ac, meter);
-    this.out = new GainNode(ac, { gain: 0 });
-    // After a blast at your feet the world goes dull for a moment.
-    this.hearing = new BiquadFilterNode(ac, { type: 'lowpass', frequency: 22000, Q: 0.2 });
-    this.master.output.connect(this.hearing).connect(this.out).connect(destination);
-    this.reverb = new Reverb(ac, this.master.world);
-    this.mixer = new Mixer(ac, this.bank, this.master, this.reverb.input, ctx.tier);
+    const voices = voicesOf(ctx.tier);
+    this.core = this.bank.core = await Core.open(ac, { voices: voices + SCORE, lean: ctx.tier === 'low', meter: !!meter }, meter);
+    this.out = this.core.output;
+    this.out.connect(destination);
+    this.reverb = new Reverb(this.core);
+    this.mixer = new Mixer(ac, this.bank, this.core, ctx.tier);
     this.mixer.muffle = this.space.muffle;
-    this.music = new Music(ac, this.bank, this, this.master.music);
+    this.music = new Music(ac, this.bank, this, this.core, voices);
     this.mission = ctx.level?.mission.id ?? '';
     this.quietGuns = this.mission.startsWith('12');
     const city = ctx.level?.cityIndex;
@@ -73,8 +72,11 @@ export class Scene {
     if (this.mission.startsWith('01')) first.push(...this.bank.ids('film.'));
     first.push(...this.bank.ids('special.'), 'horn.orsola', 'horn.household');
     await this.bank.opening(first.filter((id) => this.bank.has(id)));
-    // Shouts are short and must not miss their moment either. They load while the game starts.
-    void this.bank.prepare(Object.keys(this.bank.manifest.voice ?? {}).filter((id) => id.startsWith('v:') || id.startsWith('calm:')));
+    // Shouts are short and must not miss their moment either. They load while the game starts. Small machines have no room for
+    // six hundred of them: there only the cries that everybody shares are ready, and words are decoded when somebody says them.
+    this.bank.playing();
+    const lean = ctx.tier === 'low';
+    void this.bank.prepare(Object.keys(this.bank.manifest.voice ?? {}).filter((id) => lean ? id.startsWith('v:any.') : id.startsWith('v:') || id.startsWith('calm:')));
   }
 
   /** What a boot meets at this spot. */
@@ -117,7 +119,8 @@ export class Scene {
     // The ear sits between the camera and the head, so walls behind the camera do not muffle the fight.
     const at = ctx.local?.position, k = at && !this.film.playing ? 0.6 : 0, x = c.x + ((at?.[0] ?? c.x) - c.x) * k, y = c.y + ((at ? at[1] + 1.6 : c.y) - c.y) * k, z = c.z + ((at?.[2] ?? c.z) - c.z) * k;
     mixer.frame(x, y, z, -m[8], -m[9], -m[10]);
-    if (this.paused(dt)) return;
+    if (this.paused(dt)) { this.master(); this.core.flush(); return; }
+    mixer.din = this.fight.heat;
     space.update(dt, x, y, z, at?.[1] ?? y);
     this.reverb.set(space.place, ac.currentTime);
     this.fight.update(dt);
@@ -127,10 +130,10 @@ export class Scene {
     this.garage.update(dt);
     this.around.update(dt);
     this.cues.update();
-    this.master.duck(this.cues.duck);
     this.music.update(dt);
-    this.hearing.frequency.setTargetAtTime(22000 * this.fight.hearing ** 3, ac.currentTime, 0.05);
     if ((this.wait -= dt) <= 0) { this.wait = 0.1; mixer.sweep(); }
+    this.master();
+    this.core.flush();
   }
 
   /** Solo time stands still in the menu. So does the sound, apart from the score, which steps back. */
@@ -144,18 +147,20 @@ export class Scene {
     return true;
   }
 
-  private shown = '';
+  /** Volume, night mode and mono as the player wants them, how far the rest steps back, and how well he still hears. Said when one of them changes. */
+  private readonly told = [-1, -1, -1, -1, -1];
+  private master() {
+    const { told } = this, volume = curve(settings.volume), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(this.fight.hearing * 100) / 100;
+    if (told[0] === volume && told[1] === night && told[2] === mono && told[3] === duck && told[4] === hearing) return;
+    told[0] = volume; told[1] = night; told[2] = mono; told[3] = duck; told[4] = hearing;
+    this.core.say(OP.set, volume, night, mono, duck, hearing);
+  }
+
   private settings() {
-    const s = settings, key = `${s.volume}|${s.music}|${s.effects}|${s.voices}|${s.night}|${s.mono}|${this.asleep}`;
-    if (key === this.shown) return;
-    this.shown = key;
-    const t = this.ac.currentTime, fx = curve(s.effects), { trim } = this.mixer;
-    this.out.gain.setTargetAtTime(curve(s.volume), t, 0.04);
+    const s = settings, fx = curve(s.effects), { trim } = this.mixer;
     // The music slider is balanced so that its default, 0.7, is the intended mix.
     this.music.volume = Math.min(1.7, curve(s.music) / curve(0.7)) * (this.asleep ? 0.5 : 1);
     trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = curve(s.voices);
-    this.master.night(s.night);
-    this.master.mono(s.mono);
   }
 
   reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.mass.reset(); this.music.reset(); }

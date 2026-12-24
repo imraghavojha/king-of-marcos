@@ -1,6 +1,6 @@
 import type { TierName } from '../../shared/types.ts';
-import type { Bank } from './bank.ts';
-import type { Master } from './master.ts';
+import type { Bank, Take } from './bank.ts';
+import { BUS, Core, FLAT_MODE, NEAR_MODE, OP, PAN_MODE } from './core.ts';
 import { airCutoff, falloff, specOf, toGain, type Bus, type Spec } from './sounds.ts';
 
 /** Heard inside the head: own gun, weather, interface. No position. */
@@ -13,165 +13,109 @@ export const OPEN = 4;
 export const NOW = 8;
 
 const SOUND_SPEED = 343, PAD = 0.12;
+/** Voices, and how many of them stay free so that a new sound never waits for an old one to fade. */
+const VOICES: Record<TierName, [voices: number, spare: number]> = { low: [36, 4], medium: [56, 5], high: [80, 6] };
+export const voicesOf = (tier: TierName) => VOICES[tier][0];
+const LINE: Record<Bus, number> = { call: BUS.ui, hit: BUS.ui, loud: BUS.loud, world: BUS.world, bed: BUS.world, voice: BUS.voice, music: BUS.music, ui: BUS.ui };
 
 interface Channel {
-  filter: BiquadFilterNode; gain: GainNode; pan: PannerNode | null; send: GainNode | null; hrtf: boolean;
-  id: string; source: AudioBufferSourceNode | null; spec: Spec | null;
+  /** Its voice in core.ts. */
+  readonly index: number;
+  id: string; take: Take | null; spec: Spec | null; mode: number;
   start: number; end: number; level: number; score: number;
   x: number; y: number; z: number; db: number; flags: number; loop: Loop | null;
 }
-type Mode = 'flat' | 'room' | 'pan' | 'hrtf';
-interface Pool { channels: Channel[]; spare: number }
 export interface Loop { id: string; channel: Channel | null; x: number; y: number; z: number; db: number; rate: number; flags: number; seen: number; muffle: number }
 
 /** Answers "how much stands between the ear and this point", 0 clear to 1 solid. */
 export type Muffle = (x: number, y: number, z: number) => number;
 
 /**
- * Every sound in the game goes through a fixed set of channels built at the start, so a shot costs one source node and
- * nothing else. When all are busy the least important one makes way: short sounds in 6 ms, long ones in a quarter second.
+ * Decides what is worth hearing. Every sound goes through a fixed set of voices, so a shot costs a few numbers and nothing else.
+ * When all are busy the least important one makes way: short sounds in 6 ms, long ones in a quarter second.
  */
 export class Mixer {
   readonly ear = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1 };
   muffle: Muffle = () => 0;
   now = 0;
+  /** How loud the fight is, 0 to 1. Small sounds that nobody could hear in it are not played at all. */
+  din = 0;
   /** Trims set by the player, as linear gains. */
   readonly trim: Record<Bus, number> = { call: 1, hit: 1, loud: 1, world: 1, bed: 1, voice: 1, music: 1, ui: 1 };
   /** Tests listen in here. Null in the game. */
-  heard: ((kind: 'play' | 'loop' | 'cut' | 'full', id: string, buffer: AudioBuffer | null, at: number, level: number, bus: Bus, flags: number, left: number) => void) | null = null;
+  heard: ((kind: 'play' | 'loop' | 'cut' | 'full', id: string, take: Take | null, at: number, level: number, bus: Bus, flags: number, left: number) => void) | null = null;
   played = 0;
   dropped = 0;
   private readonly ac: BaseAudioContext;
   private readonly bank: Bank;
-  private readonly pools: Record<'loud' | 'loudFlat' | 'world' | 'near' | 'flat' | 'voice' | 'voiceFlat' | 'call' | 'hit' | 'ui', Pool>;
-  private readonly all: Channel[] = [];
+  private readonly core: Core;
+  private readonly all: Channel[];
+  private readonly spare: number;
+  private readonly lean: boolean;
   private readonly loops = new Map<string, Loop>();
   private readonly waiting = new Set<string>();
+  private readonly cuts: { x: number; send: number } = { x: 20000, send: 0 };
   private turn = 0;
   private scan = 1;
 
-  constructor(ac: BaseAudioContext, bank: Bank, master: Master, reverb: AudioNode, tier: TierName) {
-    this.ac = ac;
-    this.bank = bank;
-    const low = tier === 'low';
-    const pool = (n: number, spare: number, out: AudioNode, mode: Mode): Pool => {
-      const channels = Array.from({ length: n + spare }, () => this.channel(out, mode, reverb));
-      this.all.push(...channels);
-      return { channels, spare };
-    };
-    this.pools = {
-      loud: pool(low ? 12 : 18, 3, master.loud, 'pan'),
-      loudFlat: pool(8, 2, master.loud, 'room'),
-      world: pool(low ? 24 : 38, 4, master.world, 'pan'),
-      near: pool(low ? 4 : 9, 1, master.world, 'hrtf'),
-      flat: pool(14, 2, master.world, 'flat'),
-      voice: pool(low ? 6 : 10, 1, master.voice, 'pan'),
-      voiceFlat: pool(2, 1, master.voice, 'flat'),
-      call: pool(3, 1, master.ui, 'hrtf'),
-      hit: pool(low ? 4 : 6, 2, master.ui, 'pan'),
-      ui: pool(5, 1, master.ui, 'flat'),
-    };
-  }
-
-  private channel(out: AudioNode, mode: Mode, reverb: AudioNode): Channel {
-    const { ac } = this;
-    const filter = new BiquadFilterNode(ac, { type: 'lowpass', frequency: 20000, Q: 0.3 }), gain = new GainNode(ac, { gain: 0 });
-    filter.connect(gain);
-    let pan: PannerNode | null = null, send: GainNode | null = null;
-    if (mode === 'flat' || mode === 'room') {
-      gain.connect(out);
-      // Your own gun has no position, but it still fills the room you stand in.
-      if (mode === 'room') { send = new GainNode(ac, { gain: 0 }); gain.connect(send).connect(reverb); }
-    } else {
-      pan = new PannerNode(ac, { panningModel: mode === 'hrtf' ? 'HRTF' : 'equalpower', distanceModel: 'inverse', rolloffFactor: 0 });
-      send = new GainNode(ac, { gain: 0 });
-      gain.connect(pan).connect(out);
-      gain.connect(send).connect(reverb);
-    }
-    return { filter, gain, pan, send, hrtf: mode === 'hrtf', id: '', source: null, spec: null, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null };
+  constructor(ac: BaseAudioContext, bank: Bank, core: Core, tier: TierName) {
+    this.ac = ac; this.bank = bank; this.core = core; this.lean = tier === 'low';
+    this.spare = VOICES[tier][1];
+    this.all = Array.from({ length: VOICES[tier][0] }, (_, index) => ({ index, id: '', take: null, spec: null, mode: FLAT_MODE, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null }));
   }
 
   /** Call once a frame, before anything plays. */
   frame(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
-    const { ac, ear } = this, l = ac.listener;
-    this.now = ac.currentTime;
+    const { ear, all } = this, h = Math.hypot(fx, fz) || 1;
+    this.now = this.ac.currentTime;
     ear.x = x; ear.y = y; ear.z = z; ear.fx = fx; ear.fy = fy; ear.fz = fz;
-    // Any upright vector that is not parallel to the view will do.
-    const h = Math.hypot(fx, fz) || 1, ux = (-fx / h) * fy, uy = h, uz = (-fz / h) * fy;
-    if (l.positionX) {
-      l.positionX.value = x; l.positionY.value = y; l.positionZ.value = z;
-      l.forwardX.value = fx; l.forwardY.value = fy; l.forwardZ.value = fz;
-      l.upX.value = ux; l.upY.value = uy; l.upZ.value = uz;
-    } else { l.setPosition(x, y, z); l.setOrientation(fx, fy, fz, ux, uy, uz); }
+    // To the right of the view, always level.
+    this.core.say(OP.ear, x, y, z, -fz / h, 0, fx / h);
     // Long sounds follow the ear and the walls between. A few each frame is enough.
-    const n = this.all.length;
-    for (let k = 0; k < 10; k++) {
-      const c = this.all[(this.turn = (this.turn + 1) % n)];
-      if (c.end > this.now + 0.25 && c.start <= this.now && c.pan && !c.loop) this.place(c, 0.08);
+    for (let k = 0; k < 6; k++) {
+      const c = all[(this.turn = (this.turn + 1) % all.length)];
+      if (c.end > this.now + 0.25 && c.start <= this.now && c.mode !== FLAT_MODE && !c.loop) this.aim(c, 0.08);
     }
   }
 
-  distance(x: number, y: number, z: number) { const e = this.ear; return Math.hypot(x - e.x, y - e.y, z - e.z); }
+  distance(x: number, y: number, z: number) { const e = this.ear, dx = x - e.x, dy = y - e.y, dz = z - e.z; return Math.sqrt(dx * dx + dy * dy + dz * dz); }
 
-  /** Loudness for a channel at its position. Also sets tone and reverb. Returns linear gain. */
-  private place(c: Channel, glide: number): number {
+  /** Loudness for a channel at its position. Leaves tone and reverb in `cuts`. */
+  private place(c: Channel): number {
     const spec = c.spec!, d = this.distance(c.x, c.y, c.z), urgent = (c.flags & URGENT) !== 0;
     const wall = c.flags & OPEN ? 0 : this.muffle(c.x, c.y, c.z) * (urgent ? 0.45 : 1);
     let level = toGain(spec.gain + c.db - wall * 9) * falloff(spec, d);
     if (urgent) level = Math.max(level, 0.16);
-    level *= this.trim[spec.bus];
     const e = this.ear, behind = d > 1 && ((c.x - e.x) * e.fx + (c.y - e.y) * e.fy + (c.z - e.z) * e.fz) / d < -0.2;
-    const cut = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * (1 - wall) + 750 * wall;
+    this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * (1 - wall) + 750 * wall;
     // More of the room and less of the source as it moves away.
-    const send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
-    const t = this.now;
-    if (glide) {
-      c.gain.gain.setTargetAtTime(level, t, glide);
-      c.filter.frequency.setTargetAtTime(cut, t, glide);
-      c.send!.gain.setTargetAtTime(send, t, glide);
-    } else {
-      c.gain.gain.value = level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1); c.filter.frequency.value = this.dull(spec, cut);
-      c.send!.gain.value = send;
-      c.pan!.positionX.value = c.x; c.pan!.positionY.value = c.y; c.pan!.positionZ.value = c.z;
-    }
-    c.level = level;
-    return level;
+    this.cuts.send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
+    return (c.level = level * this.trim[spec.bus]);
   }
-
-  private poolFor(spec: Spec, flags: number, d: number): Pool {
-    const p = this.pools;
-    if (spec.bus === 'ui') return p.ui;
-    if (spec.bus === 'hit') return flags & FLAT ? p.flat : p.hit;
-    if (spec.bus === 'call') return flags & FLAT ? p.ui : p.call;
-    if (flags & FLAT && spec.bus === 'voice') return p.voiceFlat;
-    if (flags & FLAT || spec.bus === 'bed' && !(flags & OPEN)) return spec.bus === 'loud' ? p.loudFlat : p.flat;
-    if (spec.bus === 'loud') return p.loud;
-    if (spec.bus === 'voice') return p.voice;
-    return flags & URGENT || (d < 16 && spec.priority >= 4) ? p.near : p.world;
-  }
+  private aim(c: Channel, glide: number) { const level = this.place(c); this.core.say(OP.aim, c.index, level, this.cuts.x, this.cuts.send, glide); }
 
   /** What a sound is still worth. The tail of an old one matters less than its start did. */
   private worth(c: Channel) { return c.loop || c.start > this.now ? c.score : c.score * (0.35 + (0.65 * (c.end - this.now)) / Math.max(0.01, c.end - c.start)); }
   private yield(c: Channel) { this.stop(c, c.loop ? 0.12 : Math.max(0.006, Math.min(0.12, (c.end - this.now) * 0.15))); }
 
   /** A free channel, or one taken from something that matters less. */
-  private claim(pool: Pool, score: number): Channel | null {
-    let free: Channel | null = null, idle = 0, worst: Channel | null = null;
-    for (const c of pool.channels) {
-      if (c.end <= this.now) { idle++; free ??= c; } else if (!worst || this.worth(c) < this.worth(worst)) worst = c;
+  private claim(score: number): Channel | null {
+    let free: Channel | null = null, idle = 0, worst: Channel | null = null, least = Infinity;
+    for (const c of this.all) {
+      if (c.end <= this.now) { idle++; free ??= c; continue; }
+      const worth = c.score ? this.worth(c) : Infinity;
+      if (worth < least) { least = worth; worst = c; }
     }
-    if (idle > pool.spare) return free;
-    if (!worst || this.worth(worst) >= score) return null;
+    if (idle > this.spare) return free;
+    if (!worst || least >= score) return null;
     this.yield(worst);
     return free;
   }
 
   private stop(c: Channel, fade: number) {
     const t = this.now;
-    if (this.heard && c.source?.buffer) this.heard('cut', c.loop?.id ?? '', c.source.buffer, t, c.level, c.spec!.bus, c.flags, c.end - t);
-    c.gain.gain.cancelScheduledValues(t);
-    c.gain.gain.setTargetAtTime(0, t, fade / 3);
-    try { c.source?.stop(t + fade * 2); } catch { /* It never started. */ }
+    if (this.heard && c.take) this.heard('cut', c.loop?.id ?? '', c.take, t, c.level, c.spec!.bus, c.flags, c.end - t);
+    this.core.say(OP.stop, c.index, fade / 3);
     c.end = t + fade * 2 + 0.005;
     c.score = 0;
     if (c.loop) { c.loop.channel = null; c.loop = null; }
@@ -182,31 +126,32 @@ export class Mixer {
     const spec = specOf(id), flat = (flags & FLAT) !== 0 || spec.bus === 'ui' || (spec.bus === 'bed' && !(flags & OPEN));
     const d = flat ? 0 : this.distance(x, y, z);
     const rough = toGain(spec.gain + db) * (flat ? 1 : falloff(spec, d));
-    if (rough < 0.0011 && !(flags & URGENT)) return 0;
-    let live = 0, fresh = 0, quietest: Channel | null = null;
-    for (const c of this.all) if (c.spec === spec && c.end > this.now) {
+    if (!(flags & URGENT) && rough < (spec.priority < 5 ? 0.0016 + 0.05 * this.din * this.din : 0.0011)) return 0;
+    let live = 0, fresh = 0, quietest: Channel | null = null, least = Infinity;
+    for (const c of this.all) if (c.spec === spec && c.end > this.now && c.score) {
       live++;
       if (this.now - c.start < 0.03) fresh++;
-      if (!quietest || this.worth(c) < this.worth(quietest)) quietest = c;
+      const worth = this.worth(c);
+      if (worth < least) { least = worth; quietest = c; }
     }
     // Ten pellets land in one tick. Three sounds are as big as ten and far cleaner.
     if (fresh >= 3 && !flat) return 0;
     const score = spec.priority * 0.1 + Math.min(1, rough) + (flags & URGENT ? 2 : 0) + (flags & FLAT ? 0.5 : 0);
-    if (live >= spec.max) { if (!quietest || this.worth(quietest) >= score) { this.dropped++; return 0; } this.yield(quietest); }
-    const buffer = this.bank.pick(id);
-    if (!buffer) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay); return 0; }
-    const c = this.claim(this.poolFor(spec, flags, d), score);
-    if (!c) { this.dropped++; this.heard?.('full', id, buffer, this.now, 0, spec.bus, flags, d); return 0; }
+    const most = this.lean && spec.max > 4 ? Math.ceil(spec.max * 0.6) : spec.max;
+    if (live >= most) { if (!quietest || least >= score) { this.dropped++; return 0; } this.yield(quietest); }
+    const take = this.bank.pick(id);
+    if (!take) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay); return 0; }
+    const c = this.claim(score);
+    if (!c) { this.dropped++; this.heard?.('full', id, take, this.now, 0, spec.bus, flags, d); return 0; }
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
     const at = this.now + delay + (flat || flags & NOW || d < 10 ? 0 : d / SOUND_SPEED);
-    this.load(c, spec, buffer, x, y, z, db, flags, null, at, at + buffer.duration / speed, score);
+    this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed, score, flat, d);
     c.id = id;
-    const s = c.source!;
-    s.playbackRate.value = speed;
-    s.start(at);
+    const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);
+    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z);
     this.played++;
-    this.heard?.('play', id, buffer, at, c.level, spec.bus, flags, d);
-    return buffer.duration / speed + (at - this.now);
+    this.heard?.('play', id, take, at, c.level, spec.bus, flags, d);
+    return take.seconds / speed + (at - this.now);
   }
 
   /** The first time a sound is needed it may still be Opus. Decoding takes a few milliseconds, which is better than silence. */
@@ -214,23 +159,19 @@ export class Mixer {
     const asked = this.now;
     if (this.waiting.has(id) || !this.bank.has(id)) return;
     this.waiting.add(id);
-    void this.bank.decode(id).then(() => {
+    void this.bank.decode(id, true).then(() => {
       this.waiting.delete(id);
       const gone = this.ac.currentTime - asked;
       if (gone < 0.35 + delay && this.bank.ready(id)) this.play(id, x, y, z, db, flags, rate, Math.max(0, delay - gone));
     });
   }
 
-  private load(c: Channel, spec: Spec, buffer: AudioBuffer, x: number, y: number, z: number, db: number, flags: number, loop: Loop | null, start: number, end: number, score: number) {
-    c.source?.disconnect();
-    const s = (c.source = new AudioBufferSourceNode(this.ac, { buffer }));
-    s.connect(c.filter);
-    c.spec = spec; c.x = x; c.y = y; c.z = z; c.db = db; c.flags = flags; c.loop = loop; c.start = start; c.end = end; c.score = score;
-    const t = this.now;
-    c.gain.gain.cancelScheduledValues(t); c.filter.frequency.cancelScheduledValues(t); c.send?.gain.cancelScheduledValues(t);
-    if (c.pan) { c.pan.positionX.cancelScheduledValues(t); c.pan.positionY.cancelScheduledValues(t); c.pan.positionZ.cancelScheduledValues(t); }
-    if (c.pan) this.place(c, 0);
-    else { c.level = toGain(spec.gain + db) * this.trim[spec.bus]; c.gain.gain.value = c.level; c.filter.frequency.value = this.dull(spec, 20000); if (c.send) c.send.gain.value = spec.send; }
+  private load(c: Channel, spec: Spec, take: Take, x: number, y: number, z: number, db: number, flags: number, loop: Loop | null, start: number, end: number, score: number, flat: boolean, d: number) {
+    c.take = take; c.spec = spec; c.x = x; c.y = y; c.z = z; c.db = db; c.flags = flags; c.loop = loop; c.start = start; c.end = end; c.score = score;
+    // A head between the ears for what is close or matters. On small machines only for what matters.
+    c.mode = flat ? FLAT_MODE : flags & URGENT || spec.bus === 'call' || (d < 16 && spec.priority >= 4 && !this.lean) ? NEAR_MODE : PAN_MODE;
+    // Your own gun has no position, but it still fills the room you stand in.
+    if (flat) { c.level = toGain(spec.gain + db) * this.trim[spec.bus]; this.cuts.x = 20000; this.cuts.send = spec.bus === 'loud' ? spec.send : 0; } else this.place(c);
   }
 
   /** No two steps or hits have quite the same edge. */
@@ -259,11 +200,9 @@ export class Mixer {
       }
       if (!c) { this.begin(l); continue; }
       c.x = l.x; c.y = l.y; c.z = l.z; c.db = l.db; c.flags = l.flags;
-      c.source!.playbackRate.setTargetAtTime(l.rate, this.now, 0.05);
-      if (c.pan) {
-        this.place(c, 0.12);
-        c.pan.positionX.setTargetAtTime(l.x, this.now, 0.06); c.pan.positionY.setTargetAtTime(l.y, this.now, 0.06); c.pan.positionZ.setTargetAtTime(l.z, this.now, 0.06);
-      } else { c.level = toGain(c.spec!.gain + l.db) * this.trim[c.spec!.bus]; c.gain.gain.setTargetAtTime(c.level, this.now, 0.25); }
+      this.core.say(OP.rate, c.index, l.rate);
+      if (c.mode !== FLAT_MODE) { this.aim(c, 0.12); this.core.say(OP.move, c.index, l.x, l.y, l.z, 0.06); }
+      else { c.level = toGain(c.spec!.gain + l.db) * this.trim[c.spec!.bus]; this.core.say(OP.aim, c.index, c.level, 20000, c.spec!.bus === 'loud' ? c.spec!.send : 0, 0.25); }
       c.score = c.spec!.priority * 0.1 + Math.min(1, c.level) + 0.15;
     }
     this.scan++;
@@ -273,23 +212,18 @@ export class Mixer {
     const spec = specOf(l.id), flat = (l.flags & FLAT) !== 0 || (spec.bus === 'bed' && !(l.flags & OPEN)) || spec.bus === 'ui';
     const d = flat ? 0 : this.distance(l.x, l.y, l.z), level = toGain(spec.gain + l.db) * (flat ? 1 : falloff(spec, d));
     if (level < 0.0011) return;
-    const buffer = this.bank.pick(l.id);
-    if (!buffer) return;
-    const score = spec.priority * 0.1 + Math.min(1, level) + 0.15, c = this.claim(this.poolFor(spec, l.flags, d), score);
+    const take = this.bank.pick(l.id);
+    if (!take) return;
+    const score = spec.priority * 0.1 + Math.min(1, level) + 0.15, c = this.claim(score);
     if (!c) return;
-    this.load(c, spec, buffer, l.x, l.y, l.z, l.db, l.flags, l, this.now, Infinity, score);
+    this.load(c, spec, take, l.x, l.y, l.z, l.db, l.flags, l, this.now, Infinity, score, flat, d);
     c.id = l.id;
     l.channel = c;
-    this.heard?.('loop', l.id, buffer, this.now, c.level, spec.bus, l.flags, d);
-    const target = c.level;
-    c.gain.gain.value = 0;
-    c.gain.gain.setTargetAtTime(target, this.now, 0.14);
-    const s = c.source!, end = buffer.duration - PAD;
-    s.loop = true; s.loopStart = PAD; s.loopEnd = end;
-    s.playbackRate.value = l.rate;
-    // Two loops of the same recording must not run in step.
-    // A chant begins at its first word.
-    s.start(this.now, PAD + (l.id.startsWith('mass.chant') ? 0 : Math.random() * Math.max(0, end - PAD - 0.05)));
+    this.heard?.('loop', l.id, take, this.now, c.level, spec.bus, l.flags, d);
+    const { rate } = this.core, from = PAD * rate, to = (take.seconds - PAD) * rate;
+    // Two loops of the same recording must not run in step. A chant begins at its first word.
+    const offset = l.id.startsWith('mass.chant') ? from : from + Math.random() * Math.max(0, to - from - 0.05 * rate);
+    this.core.say(OP.start, c.index, take.slot, 0, l.rate, from, to, offset, LINE[spec.bus], c.mode, c.level, this.cuts.x, this.cuts.send, 0.14, l.x, l.y, l.z);
   }
 
   /** Ends every sound whose name starts like this, including those still waiting to start. */
