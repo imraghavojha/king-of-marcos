@@ -40,7 +40,7 @@ test('on the field his line has room on both sides', { skip }, () => {
   const y = Yard.open(riderYard);
   let left = 0;
   y.play(45, (_, q) => {
-    if (q.said.at(-1)?.what === 'rider/line' && q.said.at(-1)!.t === q.t) left = 20;
+    if (q.when('rider/line').at(-1) === q.t) left = 20;
     const yaw = face(q.p().position, q.boss);
     return left-- > 0 ? { yaw, moveX: 1, buttons: B.sprint } : { yaw };
   });

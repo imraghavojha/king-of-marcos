@@ -1,7 +1,6 @@
 import type { Vec3 } from '../../shared/types.ts';
-import { hurt } from '../combat.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
-import { charge, clear, frights, mounts, pass, rearing, rears, riding, shows, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, mounts, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
 
 // The captain of Saint Orsola and her horse, mission 15.
 //   field   a line, shown, and then ridden to its end. A falcon over somebody makes him surer of the line. Out of it, or into a house.
@@ -109,16 +108,18 @@ function field(b: Body, l: Country) {
 
 /** The sabre from the saddle, to both sides. He goes on riding. */
 function cut(b: Body) {
-  const t = b.since('cutAt'), tell = Math.max(TELL, shows(b, { ...PASS, tell: 17 }));
+  const t = b.since('cutAt'), tell = b.get('cutTell');
   if (t > 80) {
     const at = b.at, p = b.standing().find((q) => {
       const dx = q.position[0] - at[0], dz = q.position[2] - at[2], d = Math.hypot(dx, dz);
       return d < 5.5 && Math.abs(q.position[1] - at[1]) < 1.6 && (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw)) / Math.max(d, 0.1) > 0.3 && b.sees(q);
     });
-    if (!p || b.open || b.spared(p)) return;
+    if (!p || b.open || b.respite || b.spared(p)) return;
     b.mark('cutAt');
+    b.set('cutTell', Math.max(28, b.slow('cut', 17)));
     b.chose(p);
     b.say('tell/cut');
+    b.announce('cut');
   } else if (t < tell) {
     const p = b.standing().find((q) => q.id === b.get('last', -1));
     if (p) b.aims(p);
@@ -126,7 +127,8 @@ function cut(b: Body) {
     const at = b.at;
     b.say('blow/cut');
     for (const p of b.standing())
-      if (flat(p.position, at) < 2.2 && Math.abs(p.position[1] - at[1]) < 1.6 && p.stance !== 'dive' && p.stance !== 'slide' && b.sees(p)) hurt(b.g, p, 34, [at[0], at[1] + 2, at[2]], false, true);
+      if (flat(p.position, at) < 2.2 && Math.abs(p.position[1] - at[1]) < 1.6 && p.stance !== 'dive' && p.stance !== 'slide' && b.sees(p)) b.hurts('cut', p, 34, [at[0], at[1] + 2, at[2]]);
+    b.shown('cut');
   }
 }
 function house(b: Body, l: Country) {
