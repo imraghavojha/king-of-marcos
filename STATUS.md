@@ -1,4 +1,4 @@
-state: ready
+state: done
 step: the whole brief is built: four pieces of cloth, four commanders. Waiting for what the Mac sees in the game
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
