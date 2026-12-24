@@ -20,6 +20,17 @@ export function calm(c: C, id: string) {
   const q = squad(c, id), { army } = host(c).s;
   return q && !q.awake && army.hp[q.first] > 0 ? { i: q.first, q, at: [army.view.x[q.first], army.view.y[q.first], army.view.z[q.first]] as Vec3 } : undefined;
 }
+/** Men who stand and wait do not stand in one another. Whoever is too close shuffles aside, a hand a second. */
+export function apart(c: C, ...ids: string[]) {
+  const { s, world } = host(c), a = s.army, v = a.view, men: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] && ids.includes(a.groups[a.group[i]])) men.push(i);
+  for (let p = 0; p < men.length; p++) for (let q = p + 1; q < men.length; q++) {
+    const i = men[p], j = men[q], x = v.x[j] - v.x[i], z = v.z[j] - v.z[i], d = Math.hypot(x, z);
+    if (d > 0.5 || Math.abs(v.y[i] - v.y[j]) > 1) continue;
+    const at = d > 0.02 ? Math.atan2(z, x) : j, X = v.x[j] + Math.cos(at) * 0.01, Z = v.z[j] + Math.sin(at) * 0.01;
+    if (!world.blocked(X, v.y[j], Z, 0.26, 1.6)) { v.x[j] = X; v.z[j] = Z; }
+  }
+}
 /** Everybody of a group stops where he is and is nobody's enemy. Old wounds do not count: the engine wakes a squad that has less life than it remembers. */
 export function rest(c: C, id: string) {
   const { s } = host(c), a = s.army, n = a.groups.indexOf(id);

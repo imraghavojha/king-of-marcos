@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
-import { cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
+import { apart, cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
 import { EDGE, FOOT, HATCH, HORNS, roofAt } from './ladder.ts';
 import { areas, court, inHall, HALL, WALK } from './places.ts';
 import { ahead, wayUp } from './fall.ts';
@@ -29,6 +29,7 @@ export function among(c: C) {
     if (since(c, id) > 0.5 + i * 0.6 && mark(c, id + '/goes')) c.act({ herd: id, way: f.way, pace: 1.9, width: 1 });
     if (since(c, id + '/goes') > 26 && mark(c, id + '/stops')) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
   });
+  apart(c, ...FILES.map((_, i) => 'torch' + i));
   const g = (i: number) => a.groups.indexOf('torch' + i), nearest = (p: ArrayLike<number>, reach: number, all = false) => FILES.map((_, i) => ({ i, d: Math.min(99, ...Array.from({ length: v.count }, (_x, j) => (a.group[j] === g(i) && a.hp[j] > 0 ? Math.hypot(v.x[j] - p[0], v.z[j] - p[2]) : 99))) })).filter((x) => x.d < reach && k['torch/up/' + x.i] === undefined).sort((x, y) => x.d - y.d).slice(0, all ? 9 : 1);
   const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
   if (since(c, 'wait') < 2) return;

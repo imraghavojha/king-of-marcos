@@ -147,7 +147,9 @@ export function building(c: C) {
     eachSoldier(c, (i) => { if (g.s.army.group[i] > 0 && inside.includes(g.s.army.group[i])) ids.push(v.id[i]); });
     for (const id of ids) c.retire(id);
   }
-  // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now.
+  // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now:
+  // the floor goes from under him, and he is down on his knees with the rest and holds on.
+  if (t > T.slides - 0.6 && t < T.under) { const pose = poseOf(c), a = g.s.army, v = a.view; eachSoldier(c, (i, X, y, z) => { if (!a.boss[i] && !v.pose[i] && within(pose, [X, y, z])) { v.pose[i] = 6; a.wind[i] = 0; } }); }
   if (t > 1) eachSoldier(c, (i, X, y, z) => {
     const v = g.s.army.view, a = g.s.army;
     if (t > T.drops && !v.pose?.[i] && Math.hypot(X - 860, z + 530) < 40) a.panic[i] = Math.max(a.panic[i], 60);

@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { pressed } from '../06-home-court/small.ts';
 import { along, areas, pocket, STRINGS, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
-import { allSilent, asks, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
+import { allSilent, asks, bells, boatNear, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, knocks, over, wayDown } from './house.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
@@ -149,7 +149,7 @@ export default {
       quiet: true,
       arrive: [
         cue('hall/lamps'), { pace: 'run' },
-        { reward: 'heal', at: hall(9, 0.23, 2) }, { reward: 'ammo', at: hall(-9, 0.23, 2) },
+        { reward: 'heal', at: hall(9, 0.23, 4) }, { reward: 'ammo', at: hall(-9, 0.23, 4) },
       ],
       population: [
         // On their knees in front of the glass tanks. One can walk between them.
@@ -192,7 +192,7 @@ export default {
       goal: 'Stop three bells',
       region: ['lake', 'hotel', 'park', 'slip'],
       enter: 'done',
-      beacon: (c) => nextBell(c) ?? 'spring',
+      beacon: (c) => byWater(c, nextBell(c) ?? areas.spring.center),
       quiet: true,
       arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
       beats: [
@@ -211,7 +211,7 @@ export default {
       region: ['lake'],
       enter: 'done',
       // To the light, and once it has happened, down to it. The narrows are still open to whoever would rather not.
-      beacon: 'spring',
+      beacon: (c) => byWater(c, areas.spring.center),
       quiet: true,
       arrive: [cue('lake/dark'), cue('sky/opens')],
       beats: [

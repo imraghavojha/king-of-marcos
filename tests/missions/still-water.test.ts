@@ -913,3 +913,38 @@ test('every camera of the film stands in free air, over the water, and sees what
   assert.ok(COMES_ON > lamp.shots[1].at + 1 && lamp.black! > COMES_ON + 2 && KNOCKS.every((t) => t > still.shots[1].at && t < still.shots[2].at));
   assert.ok(still.control > 10 && still.control < 13);
 });
+
+test('whatever lies about can be picked up, in every act', () => {
+  let n = 0;
+  for (const id of ACTS) {
+    const g = from(id);
+    for (const { position: [x, y, z], reward } of g.s.pickups) {
+      n++;
+      // Anybody who stands next to it takes it, from most sides. Two of them once lay inside a counter.
+      const free = Array.from({ length: 16 }, (_, i) => [x + Math.sin(i / 8 * Math.PI) * 0.8, z + Math.cos(i / 8 * Math.PI) * 0.8]).filter(([X, Z]) => {
+        const Y = g.world.groundHeight(X, Z, y + 0.6);
+        return Math.abs(Y - y) < 0.8 && !g.world.blocked(X, Y + 0.1, Z, 0.3, 1.6) && !g.world.covered(X, Y + 1, Z, x, y + 0.16, z);
+      }).length;
+      assert.ok(free >= 8, `${id}: ${reward} at ${[x, y, z].map((v) => v.toFixed(1))} has ${free} free sides of 16`);
+    }
+  }
+  assert.ok(n > 6, `only ${n} looked at`);
+});
+
+test('the arrow on the lake goes round the headland, from everywhere, and nobody is led onto land', () => {
+  const g = from('lake'), v = boat(g), rest = aboard(g), arrow = () => shown(g).objective!.target!;
+  const land = (a: ArrayLike<number>, b: ArrayLike<number>) => { const d = flat(a, b); for (let q = 6; q < d - 3; q += 1) if (g.world.groundHeight(a[0] + ((b[0] - a[0]) * q) / d, a[2] + ((b[2] - a[2]) * q) / d, LAKE + 6) > LAKE - 0.6) return true; return false; };
+  // Two are still. From beside the first, the third lies behind the headland, where the lab's boat ran aground.
+  for (const i of [0, 1]) { put(g, [BELLS[i][0] + 4, LAKE, BELLS[i][2]]); run(g, 0.4, { each: rest }); use(g, 'bell' + i); run(g, 0.4, { each: rest }); }
+  // The watch has had its answer.
+  run(g, 4, { each: rest }); g.s.counters['watch/done'] = g.s.time;
+  let round = 0;
+  for (const at of [[700, LAKE, -416], [BELLS[0][0] + 8, LAKE, BELLS[0][2]], [BELLS[1][0] + 8, LAKE, BELLS[1][2] + 4], [BELLS[2][0] + 14, LAKE, BELLS[2][2] - 6], [860, LAKE, -515]] as Vec3[]) {
+    put(g, at);
+    run(g, 0.7, { each: (h) => { rest(h); put(h, at); } });
+    const to = arrow();
+    assert.ok(!land(v.position, to), `from ${at} straight over land to ${to}`);
+    if (!BELLS.some((b) => flat(b, to) < 4)) round++;
+  }
+  assert.ok(round >= 1, 'it never had to go round');
+});

@@ -71,6 +71,19 @@ export function noise(c: C): { at: Vec3; loud: number; bell?: boolean } | null {
 const RING = 7;
 export const silent = (c: C, i: number) => c.counters['still/' + i] !== undefined;
 export const allSilent = (c: C) => BELLS.every((_, i) => silent(c, i)) && !asked(c);
+/** Off the headland, with open water to every bell, the slip and the spring. */
+export const HEAD: Vec3 = [688, LAKE, -426];
+/** Where the arrow points on the water. In the fog nobody sees the headland, and straight on over it one runs aground. */
+export function byWater(c: C, to: Vec3): Vec3 {
+  const k = c.counters, p = up(c)[0];
+  if (p && (c.tick % 15 === 0 || k['way/round'] === undefined)) {
+    const [x, , z] = p.position, dx = to[0] - x, dz = to[2] - z, d = Math.hypot(dx, dz), { world } = host(c);
+    let land = false;
+    if (p.vehicle !== null || p.swimming) for (let q = 6; q < d - 3 && !land; q += 3) land = world.groundHeight(x + (dx * q) / d, z + (dz * q) / d, LAKE + 6) > LAKE - 0.6;
+    k['way/round'] = land && flat(p.position, HEAD) > 9 ? 1 : 0;
+  }
+  return k['way/round'] ? HEAD : to;
+}
 /** The nearest one that still rings. */
 export function nextBell(c: C): Vec3 | null {
   const p = up(c)[0], still = asked(c);

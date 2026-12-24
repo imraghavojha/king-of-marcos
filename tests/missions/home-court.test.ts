@@ -881,3 +881,32 @@ test('nobody has to go up there twice: whoever falls off the roof is alive, and 
     assert.ok(to && to.every(Number.isFinite), 'no arrow');
   }
 });
+
+test('whatever lies about can be picked up, in every act', () => {
+  let n = 0;
+  for (const id of ACTS) {
+    const g = from(id);
+    for (const { position: [x, y, z], reward } of g.s.pickups) {
+      n++;
+      // Anybody who stands next to it takes it, from most sides. Two of them once lay inside a counter.
+      const free = Array.from({ length: 16 }, (_, i) => [x + Math.sin(i / 8 * Math.PI) * 0.8, z + Math.cos(i / 8 * Math.PI) * 0.8]).filter(([X, Z]) => {
+        const Y = g.world.groundHeight(X, Z, y + 0.6);
+        return Math.abs(Y - y) < 0.8 && !g.world.blocked(X, Y + 0.1, Z, 0.3, 1.6) && !g.world.covered(X, Y + 1, Z, x, y + 0.16, z);
+      }).length;
+      assert.ok(free >= 8, `${id}: ${reward} at ${[x, y, z].map((v) => v.toFixed(1))} has ${free} free sides of 16`);
+    }
+  }
+  assert.ok(n > 10, `only ${n} looked at`);
+});
+
+test('nobody slides into the crack by the pool, and whoever stands and waits does not stand in somebody else', () => {
+  const g = from('zero');
+  for (let x = 591.2; x < 595.2; x += 0.1) for (let z = 162.4; z < 162.9; z += 0.05) assert.ok(g.world.groundHeight(x, z, -35.66) > -36.2, `no floor at ${x.toFixed(1)}, ${z.toFixed(2)}`);
+  run(g, 34, { at: UP });
+  assert.ok(alive(g, 'torch2') > 2);
+  const v = g.s.army.view, men = soldiers(g, (name) => /^torch/.test(name));
+  // Two of them in one another, as the lab once found them.
+  const [a, b] = men; v.x[b] = v.x[a] + 0.03; v.z[b] = v.z[a];
+  run(g, 3, { at: UP });
+  for (const i of men) for (const j of men) assert.ok(i >= j || Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.25, `${v.id[i]} stands in ${v.id[j]}`);
+});
