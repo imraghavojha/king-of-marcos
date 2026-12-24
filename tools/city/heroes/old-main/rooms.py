@@ -7,8 +7,10 @@ showing. Everything else fits rooms between the real walls and windows and is ma
 
 import math
 
-from inside import STEEL, Inside, Looks
+import ground
+from inside import STEEL, Looks
 from kit import NAMES
+from props import Rooms
 from shell import BEAD, CASING, EAVE, F0, F1, F2, IRON, PLASTER, RAIL, T, TX, TY, YC, half_at
 
 TERRAZZO, CARPET, OAK, TILE = "granite#d2cdc3@0.1", "carpet#6f665f@0.2", "woodFloor#8d6a45@0.15", "ceilingTile#e4e0d8@0.1"
@@ -21,13 +23,18 @@ TURNED = {"top": "planks#5a3a24@0.1", "bars": "paint#cdbfae@0.1"}
 PIPE = {"top": "steel#55575a@0.2", "bars": "steel#55575a@0.2", "steel": True}
 
 
+NE1, NE2, LOOSE = (-22.4, -13.95, -18.8, -12.6), (-22.9, -7.85, -17.0, -5.35), (-4.75, 5.45, -3.35, 7.25)
+
+
 def door(at, wide=1.1, high=2.55, leaf="open", **more): return {"at": at, "wide": wide, "high": high, "leaf": leaf, "bullseye": True, **more}
 def arch(at, wide, high): return {"at": at, "wide": wide, "high": high, "round": True}
 
 
 def rooms(kit, fronts):
-    b = Inside(kit, OLD)
-    floors(kit, b); walls(kit, b); stairs(kit, b); foyer(kit, b); furnish(kit, b); attic(kit, b, fronts); towers(kit, b); places(kit)
+    import second  # it needs LOOSE from here
+
+    b = Rooms(kit, OLD)
+    floors(kit, b); walls(kit, b); stairs(kit, b); foyer(kit, b); furnish(kit, b); ground.ground(kit, b); second.loose(kit, b); attic(kit, b, fronts); towers(kit, b); places(kit)
 
 
 def floors(kit, b):
@@ -40,6 +47,8 @@ def floors(kit, b):
     b.tiled("f1", shape, F1, 0.35, "steelDeck", 1, lambda x, y: OAK if upper(x, y) or abs(x) < 4.98 and y > 0 else CARPET, TILE, holes=[*west, (X0, -4.77, -19.12, 4.77)], ceiling=low)
     corridor = lambda x, y: (F1 + 3.0, TILE) if abs(y) < 1.3 and abs(x) < 14.85 else None
     b.tiled("f2", shape, F2, 0.35, "steelDeck", 2, lambda x, y: "woodFloor#9a7a52@0.35" if abs(x) < 15 else "planks#8a6b48@0.35", TILE, holes=[(X0, -4.77, -18.56, 4.77), (17.0, 5.35, 22.9, 7.85)], ceiling=corridor)
+    # Cut on purpose, and named in cut.json: the contractor's stair in the north-east corner, and the loose boards over the great room.
+    b.cut(NE1, F1, CARPET, TILE); b.cut(NE2, F2, "planks#8a6b48@0.35", TILE); b.cut(LOOSE, F2, "woodFloor#9a7a52@0.35", TILE)
     # Worn stone thresholds: the floor runs on through the thickness of the outer wall.
     for i, r in enumerate(((24.2, -0.76, 24.95, 0.76), (-24.95, -0.76, -24.2, 0.76), *((x - 0.83, 14.5, x + 0.83, YC + 0.45) for x in (-3.07, 0.0, 3.07)))):
         kit.slab(f"sill.{i}", *r, F0, 0.2, "slab", 0, "stucco#bdb4a2@0.5", edge="stucco#bdb4a2@0.5", inside=False)
@@ -200,18 +209,16 @@ def furnish(kit, b):
     for k, (x, y, t) in enumerate(((18.2, 7.6, 0), (21.6, 7.6, 0), (18.2, 11.4, 2), (21.6, 11.4, 2))): office(f"adv{k}", x, y, t)
     b.solid("adv.counter", 16.6, 5.9, 17.2, 9.0, z, z + 1.08, 0, "boardBatten#cdbfae@0.1", top="planks#6d4a2e@0.1")
     b.shelf("adv.shelf", 15.3, 11.3, 15.65, 13.9, z, 2.1, 0, face=(1, 0), seed=3)
-    b.classroom("newsroom", 5.1, 1.8, 14.7, 10.7, z, 0, "y-", rows=1, wide=2, circuit="southwest0", ceiling=F1 - 0.35)
+    b.classroom("newsroom", 5.1, 1.8, 14.7, 10.7, z, 0, "y-", rows=0, circuit="southwest0", ceiling=F1 - 0.35)
     for i in range(6): office(f"news{i}", 7.0 + (i % 3) * 2.9, 5.6 + (i // 3) * 3.0, 0 if i < 3 else 2)
-    b.classroom("lab106", -14.7, 1.8, -5.1, 10.7, z, 0, "x-", rows=3, wide=6, circuit="southeast0", ceiling=F1 - 0.35)
+    b.classroom("lab106", -14.7, 1.8, -5.1, 10.7, z, 0, "x-", rows=0, circuit="southeast0", ceiling=F1 - 0.35)
     for r in range(3):
         b.solid(f"lab.row{r}", -11.5 + r * 2.1, 3.3, -10.9 + r * 2.1, 9.4, z, z + 0.75, 0, "planks#a5835c@0.15", top="planks#b08e66@0.1")
-        q = b.on(-11.2 + r * 2.1, 6, z)
-        for k in range(6): s = 3.8 + k * 1.02; q.box((-11.25 + r * 2.1, s - 0.26, z + 0.87), (-11.21 + r * 2.1, s + 0.26, z + 1.2), "paint#15171a@0.05"); q.box((-11.3 + r * 2.1, s - 0.08, z + 0.75), (-11.15 + r * 2.1, s + 0.08, z + 0.9), STEEL)
     for i, (x0, x1) in enumerate(((7.5, 14.7), (0.1, 7.3), (-7.3, -0.1), (-14.7, -7.5))):
-        b.classroom(f"g{i + 101}", x0, YN0 + 0.05, x1, -1.7, z, 0, "x+" if i % 2 else "x-", rows=4, wide=6, circuit=f"north0{i}", ceiling=F1 - 0.35)
+        b.classroom(f"g{i + 101}", x0, YN0 + 0.05, x1, -1.7, z, 0, "x+" if i % 2 else "x-", rows=0, circuit=f"north0{i}", ceiling=F1 - 0.35)
         b.shelf(f"g{i + 101}.shelf", x0 + 0.9, -2.15, x0 + 2.5, -1.75, z, 1.9, 0, face=(0, -1), seed=11 + i)
-    b.classroom("ne0", X0 + 0.1, -14.2, -15.0, -5.0, z, 0, "y-", rows=5, wide=7, circuit="northeast0", ceiling=F1 - 0.35)
-    b.classroom("se0", X0 + 0.1, 5.0, -15.0, 14.2, z, 0, "x-", rows=5, wide=7, circuit="southeast0", ceiling=F1 - 0.35)
+    b.classroom("ne0", X0 + 0.1, -14.2, -15.0, -5.0, z, 0, "y-", rows=0, board=False, circuit="northeast0", ceiling=F1 - 0.35)
+    b.classroom("se0", X0 + 0.1, 5.0, -15.0, 14.2, z, 0, "x-", rows=0, board=False, circuit="southeast0", ceiling=F1 - 0.35)
     b.solid("conf.table", 17.6, -11.2, 21.8, -9.6, z, z + 0.76, 0, "planks#5f4028@0.1", top="planks#6d4a2e@0.1")
     for k in range(5):
         for s in (-1, 1): b.chair(18.1 + k * 0.85, -10.4 + s * 1.25, z, 0.0 if s > 0 else math.pi, "paint#2b2b2e@0.1")
@@ -220,7 +227,6 @@ def furnish(kit, b):
     for x in (-3.2, 3.2): b.lamp(x, 11.4, F1 - 0.35, 0.6, 1.2, "south", 1300, 9)
     b.lamp(0, 5.0, F1 - 0.35, 0.6, 1.2, "south", 1100, 8)
     for k in (-1, 1):
-        b.solid(f"south.bench{k}", k * 4.55 - 0.25, 11.6, k * 4.55 + 0.25, 13.8, z, z + 0.46, 0, "planks#6d4a2e@0.1")
         b.shelf(f"south.shelf{k}", k * 4.65 - 0.2, 2.0, k * 4.65 + 0.2, 4.0, z, 2.2, 0, face=(-k, 0), seed=30 + k)
     m = b.on(0, 12, z); m.box((-3.9, 13.2, z), (3.9, 14.4, z + 0.012), "carpet#29272a@0.4")
     # Second floor.
@@ -403,7 +409,7 @@ def towers(kit, b):
             for z, r, cd in ((F2 + 3.2, 7, 120), (z4 + 2.0, 5, 60)): kit.light((*at(0, 0), z), "#ffcf96", cd, r, f"tower{tag}")
             # Attic clutter gives cover behind the dormers.
             for j, (u, v, wu, wv, hh) in enumerate(((3.1, 3.1, 0.9, 0.9, 0.8), (-3.2, 3.0, 1.2, 0.6, 1.0), (3.2, -1.4, 0.6, 1.0, 0.7))):
-                if tag == "WS" and v < 0: continue
+                if tag in ("WS", "EN") and v < 0: continue
                 r = box(u - wu / 2, v - wv / 2, u + wu / 2, v + wv / 2)
                 b.solid(f"crate{tag}{j}", *r, F2, F2 + hh, 2, "osb#b59468@0.3", top="planks#8a6b48@0.3")
 
