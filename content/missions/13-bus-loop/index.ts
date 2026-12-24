@@ -224,7 +224,7 @@ export default {
           actions: [{ vehicle: 'bus', at: 'relief', yaw: 1.05, tag: 'second' }, lines.spare],
         },
       ],
-      nudge: (c) => (driven(c) || coach(c) === undefined ? [] : [cue('bus/horn'), ...(here(c, 25) ? [lines.go] : [])]),
+      nudge: (c) => (driven(c) || coach(c) === undefined ? [] : [cue('bus/horn'), ...(here(c, 25) && (c.counters['go/again'] = (c.counters['go/again'] ?? 0) + 1) < 3 ? [lines.go] : [])]),
       // The bus is home. Or there is no bus left in the world, and somebody walked.
       done: (c) => {
         const bus = coach(c);
