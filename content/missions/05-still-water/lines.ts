@@ -9,6 +9,8 @@ export const lines = {
   shot: say('dhruv', 'Great. Now everybody’s up.'),
   back: say('raghav', 'That’s the same ticket booth.'),
   idleShore: say('mohit', 'Can we please not stand around in this.'),
+  /** From behind the shutter of the ticket booth. */
+  ticket: say('neighbour', 'We open at ten.'),
   // The hall
   pray: say('aadin', 'They’re praying. Leave them. Just walk.'),
   upstairs: say('raghav', 'Ballroom’s upstairs. You get in from the hill.'),
@@ -25,6 +27,8 @@ export const lines = {
   stops: say('mohit', 'We stop, he stops.'),
   lastBell: say('aadin', 'Last one. Then it’s only us out here.'),
   idleLake: say('dhruv', 'I can still hear one.'),
+  /** The skipper. */
+  coat: say('neighbour', 'That’s my coat on the bell out there. Take it.'),
   // The light
   glass: say('aadin', 'Why is it bright down there?'),
   under: say('mohit', 'Where’s his boat? There’s no boat under that lamp.'),

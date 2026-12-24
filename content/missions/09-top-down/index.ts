@@ -8,6 +8,7 @@ import { banner, climbers, curious, empty, guard, hospital, rubble, run, runners
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { CHAIR, life, things } from './life.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -78,6 +79,7 @@ const tower: Beat[] = [
   alive('runners', runners),
   alive('sidestep', sidestep),
   alive('stitchers', sewers),
+  alive('life', life),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
 ];
 /** What they say about it, wherever they are when it happens. */
@@ -112,6 +114,9 @@ export default {
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
     { setProp: 'hang', active: false },
+    ...things.map(({ id }) => ({ setProp: id, active: false })),
+    // Beside the chair on top of the plant box, for whoever climbs up there.
+    { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
     { reward: 'ammo', at: 'viewing' }, { reward: 'heal', at: 'conference' },
     // Not on eight: whoever crosses the gap there should look back, and not at the floor.
     { reward: 'ammo', at: spot(7, 4.2, 4.2) }, { reward: 'grenadeLauncher', at: spot(7, 6.2, 9) },
@@ -120,6 +125,7 @@ export default {
     { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'counter' },
   ],
   props: [
+    ...things,
     { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [cue('radio/on')] },
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
@@ -233,7 +239,7 @@ export default {
         { id: 'wounded', kind: 'guard', at: spot(3, 2.6, 3.4), count: 1, units: ['surgeon'], pose: 'work', calm: true },
         { id: 'bridge', kind: 'guard', at: spot(3, 28, -2), count: [6, 7, 8, 10], units: ['crossbowman', 'crossbowman', 'pavise'] },
         { id: 'saws', kind: 'guard', at: spot(2, -3, 4), count: [4, 5, 6, 7], units: ['engineer', 'sapper', 'engineer'], pose: 'work' },
-        { id: 'mess', kind: 'camp', at: spot(1, -15, 14), count: 6, units: ['levy', 'engineer', 'levy'], pose: 'eat' },
+        { id: 'mess', kind: 'camp', at: spot(1, -15, 14), count: 6, units: ['levy', 'engineer', 'levy'], pose: 'eat', calm: true },
         { id: 'pondmen', kind: 'patrol', at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       pressure: { limit: 9, mobs: false, every: [14, 22], rest: [18, 28], mix: stairs },

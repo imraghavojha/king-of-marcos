@@ -4,7 +4,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { wound } from '../../../src/sim/combat.ts';
-import { GATES, onRing, PADS, RING } from './camp.ts';
+import { GATES, onRing, PADS, RING, ringed } from './camp.ts';
 import { BEAT, moment } from './moment.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -483,13 +483,16 @@ function fair(ctx: MissionContext) {
     c = ctx.counters,
     a = g.s.army,
     v = a.view;
+  // The marshals and the spears at the wall keep people out of the seats. What happens in the ring is none of their business.
+  if (c.broken === undefined && ctx.tick % 10 === 0 && ctx.players.every((p) => p.health <= 0 || ringed(local(p.position)[0], local(p.position)[2]) < 1.25))
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && /^(marshal|line)\//.test(a.groups[a.group[i]] ?? '')) a.delay[i] = Math.max(a.delay[i], 25);
   for (const e of g.events) {
     if (e.type === 'playerDowned') c['fell/' + e.player] = (c['fell/' + e.player] ?? 0) + 1;
     if (e.type !== 'playerHurt') continue;
     const p = g.s.players[g.playerIndex(e.player)];
     if (!p) continue;
     // It is a show. In the first round nobody has been told to kill them, and in the second only the horses have not been told.
-    const held = c.broken !== undefined ? 0 : ([0, 0.5, 0.35, 0.2, 0][c.round ?? 0] ?? 0);
+    const held = c.broken !== undefined ? 0 : ([0, 0.6, 0.55, 0.5, 0.25][c.round ?? 0] ?? 0);
     if (held && p.health > 0) p.health = Math.min(100, p.health + Math.floor(e.amount * held));
     const ahead = (x: number, z: number) => {
         const X = x - p.position[0],
@@ -498,7 +501,7 @@ function fair(ctx: MissionContext) {
       },
       blind = !ahead(e.from[0], e.from[2]),
       guard = guardOf(g, p),
-      rest = (c['fell/' + p.id] ?? 0) >= 2 ? 110 : blind ? 75 : e.amount >= 24 ? 40 : 0;
+      rest = (c['fell/' + p.id] ?? 0) >= 2 ? 110 : blind ? 90 : e.amount >= 20 ? 60 : 24;
     guard.strike = Math.max(guard.strike, ctx.tick + rest);
     // The same for bolts, and longer: whoever has been hit from somewhere has to be able to find out from where.
     if (blind || rest >= 100) guard.shot = Math.max(guard.shot, ctx.tick + 120);

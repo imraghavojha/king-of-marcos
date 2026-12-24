@@ -118,13 +118,16 @@ const block = (at: Vec3, count: number, group: string, yaw = -Math.PI / 2): Acti
   spawn: { unit: 'levy', at, count, group, yaw, pose: 'guard', fixed: true },
 });
 
-const host: Action[] = [
+const van: Action[] = [
   // The first two are the front rank of the title scene. Behind them the haze does the counting.
   // 1,740 in all: after a long game with four players about 1,000 of the 3,000 slots are taken.
   block([2508, -31.2, -418], 210, 'van'),
   block([2480, -30.8, -418], 210, 'van'),
   block([2452, -30.3, -418], 210, 'van'),
   block([2425, -30, -418], 210, 'van'),
+];
+/** The rest comes when somebody is up there. All of it at once is too much for one line. */
+const main: Action[] = [
   block([2410, -29.8, -418], 200, 'main'),
   block([2396, -29.6, -418], 200, 'main'),
   block([2379, -29.2, -416], 200, 'main'),
@@ -484,8 +487,8 @@ export default {
         },
         { id: 'again', when: (c) => c.elapsed > 7, actions: [...all(chasers, 'resume'), { director: true }] },
         ...sights,
-        // Seen from the top of the bank, before anybody has stopped. 1,740 of them, and the haze does the rest.
-        { id: 'there', when: (c) => (c.counters['drive/s'] ?? 0) > 1215, actions: [...host, cue('road/host')] },
+        // Seen from the top of the bank, before anybody has stopped. 840 of them, and the haze does the rest.
+        { id: 'there', when: (c) => (c.counters['drive/s'] ?? 0) > 1215, actions: [...van, cue('road/host')] },
       ],
       nudge: () => [lines.idleRoad],
       done: (c) => c.inside('deck'),
@@ -506,7 +509,8 @@ export default {
       ],
       beats: [
         // For whoever came up another way.
-        { id: 'there', when: (c) => !c.alive('van'), actions: host },
+        { id: 'there', when: (c) => !c.alive('van'), actions: van },
+        { id: 'behind', when: (c) => c.elapsed > 0.5, actions: main },
         { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
         {
           // Everything counts that a person does when they see that: look, however briefly, walk up to him, shoot.

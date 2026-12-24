@@ -9,7 +9,7 @@ import { basename, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 export interface Panel { image: string; text: string }
-interface Reference { file: string; at?: number; text: string; for?: string }
+interface Reference { file: string; at?: number; text: string; for?: string; /** The step of the big moment it is like. */ step?: string }
 interface Film { steps?: unknown[]; stills: { file: string; text: string }[]; build: string; tier: string; mission: string; moments: { tick: number }[]; rows: [number, number][] }
 
 /** Draws a page of pictures. No GPU and no turn needed. */
@@ -57,7 +57,7 @@ export async function beside(args: string[], project: string): Promise<number> {
     // A film of the big moment has references of its own, if somebody has chosen any.
     const own_ = refs_.filter((r) => r.for === 'moment'), refs = read(here).steps && own_.length ? own_ : refs_.filter((r) => r.for !== 'moment');
     const used = new Set<number>(), take = (i: number) => { if (i >= 0) used.add(i); return i; };
-    const match = refs.map((r) => take(stills.findIndex((s, k) => !used.has(k) && r.for && s.text.includes(r.for)))).map((i) => (i >= 0 ? i : take(stills.findIndex((_, k) => !used.has(k)))));
+    const match = refs.map((r) => take(stills.findIndex((s, k) => !used.has(k) && (r.step ?? r.for) && s.text.includes(r.step ?? r.for!)))).map((i) => (i >= 0 ? i : take(stills.findIndex((_, k) => !used.has(k)))));
     // A short film has few pictures. The same one twice says nothing new.
     const rows = refs.flatMap((r, n): [Panel, Panel][] => {
       const i = match[n];

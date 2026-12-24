@@ -3,10 +3,10 @@ import type { AssetStore } from '../core/context.ts';
 /** Everything the weather and the hour decide, in the units of the full renderer. */
 export interface Light {
   sunDirection: number[]; sun: number[]; skyUp: number[]; skySide: number[]; bounce: number[]; fog: number[]; fogSun: number[];
-  /** Thickness of the air a metre, how fast it thins out upwards, the height it starts from, mist on the ground a metre. */
-  air: number[]; exposure: number; /** How much brighter each sky is shown than it was photographed. */ gains: number[]; night: number; wind: number; haze: number[];
+  /** Thickness of the fog a metre, how fast it thins out upwards, the height it starts from, haze a metre. Then the mist that lies on the ground: thickness, height of its surface, softness, how much lower it gets dense. */
+  air: number[]; mist: number[]; exposure: number; /** How much brighter each sky is shown than it was photographed. */ gains: number[]; night: number; wind: number;
   /** The last step of the picture, before a mission adds its grade: contrast, its share in the dark, colour, how far shade loses and warm light turns its colour, how far skies come down and shade comes up. */
-  look: number[]; hazed: number;
+  look: number[]; hazed: number; /** White balance. */ balance: number[];
 }
 /** The full renderer's numbers for one hour, see tools/lean/sky.mjs. */
 export interface Taken { weather: string; hour: number; picture: string; sunDirection: number[]; sun: number[]; up: number[]; side: number[]; down: number[]; settled: number[]; gain: number[]; fogColor: number[]; fogDensity: number; fogHeight: number; haze: number; mist: number[] | null; exposure: number; look: { contrast: number; foot: number; saturation: number; drain: number[]; calm: number[] }; balance: number[]; hazed: number }
@@ -18,12 +18,12 @@ export function lightFrom(t: Taken, base: number, wind = 0.6): Light {
   const by = (a: number[], k: number): number[] => a.map((v, i) => v * k * t.balance[i] * (a === t.sun || a === t.fogColor ? 1 : t.settled[i] / Math.max(t.up[i], 1e-6))), sky = 1 / Math.PI, open = (t.up[0] + t.up[1] + t.up[2]) / 3 / Math.PI, exposure = t.exposure * EXPOSED;
   // With a low sun the full renderer lets the light from all around step back, so that everything has a bright and a dark side.
   const low = Math.max(0, 1 - Math.abs(t.sunDirection[1] - 0.06) / 0.3) * Math.min(1, t.sun[1] / 5000), soft = 1 - low * 0.62, haze = by(t.fogColor, 1 - low * 0.55).map((v, i) => v + t.sun[i] * t.balance[i] * 0.006);
-  return { sunDirection: [...t.sunDirection], sun: by(t.sun, sky), skyUp: by(t.up, sky * soft), skySide: by(t.side, sky * soft * 0.8), bounce: by(t.up, sky * 0.12).map((v, i) => v + t.sun[i] * sky * 0.02), fog: haze, fogSun: haze.map((v, i) => v + t.sun[i] * t.balance[i] * 0.03), air: [(t.fogDensity + t.haze) * (1 - low * 0.35), 1 / Math.max(t.fogHeight, 5), base, t.mist ? t.mist[0] * 0.35 : 0], exposure, gains: [exposure / t.exposure, exposure / t.exposure], night: open * 6, wind, haze: [...haze.map((v) => { const c = v * exposure; return c / (c + 0.155) * 1.019; }), Math.min(0.85, (t.fogDensity + t.haze) * 90)], look: [t.look.contrast, t.look.foot, t.look.saturation, ...t.look.drain, ...t.look.calm], hazed: t.hazed };
+  return { sunDirection: [...t.sunDirection], sun: by(t.sun, sky), skyUp: by(t.up, sky * soft), skySide: by(t.side, sky * soft * 0.8), bounce: by(t.up, sky * 0.12).map((v, i) => v + t.sun[i] * sky * 0.02), fog: haze, fogSun: haze.map((v, i) => v + t.sun[i] * t.balance[i] * 0.03), air: [t.fogDensity, 1 / Math.max(t.fogHeight, 5), base, t.haze], mist: t.mist?.[0] ? [t.mist[0], base + t.mist[1], t.mist[2], t.mist[3]] : [0, base - 9, 0.4, 2.6], exposure, gains: [exposure / t.exposure, exposure / t.exposure], night: open * 6, wind, look: [t.look.contrast, t.look.foot, t.look.saturation, ...t.look.drain, ...t.look.calm], hazed: t.hazed, balance: t.balance };
 }
 /** Light doubles and halves at dawn, so it passes from one hour to the next in steps of that kind. */
 const between = (x: number, y: number, k: number): number => (x > 1e-7 && y > 1e-7 ? x * (y / x) ** k : x + (y - x) * k);
 const mixed = (a: Light, b: Light, k: number): Light => {
-  const out = {} as Record<string, number | number[]>; for (const key of Object.keys(a) as (keyof Light)[]) { const x = a[key], y = b[key]; out[key] = Array.isArray(x) ? x.map((v, i) => (key === 'sunDirection' || key === 'air' || key === 'look' ? v + ((y as number[])[i] - v) * k : between(v, (y as number[])[i], k))) : between(x as number, y as number, k); }
+  const out = {} as Record<string, number | number[]>; for (const key of Object.keys(a) as (keyof Light)[]) { const x = a[key], y = b[key]; out[key] = Array.isArray(x) ? x.map((v, i) => (key === 'sunDirection' || key === 'air' || key === 'mist' || key === 'look' ? v + ((y as number[])[i] - v) * k : between(v, (y as number[])[i], k))) : between(x as number, y as number, k); }
   const d = out.sunDirection as number[], l = Math.hypot(...d); out.sunDirection = d.map((v) => v / l); out.gains = [a.gains[0], b.gains[0]]; return out as unknown as Light;
 };
 /** Roughly what a grey thing in the open sends to the eye. */

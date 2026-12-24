@@ -29,7 +29,8 @@ const DOORS: Vec3[] = [
   [-623.6, -3.7, 217], [-626.4, -3.7, 219.4], [-641.2, -3.3, 226.3], [-654.5, -3.3, 238.1], [-679.9, -3.1, 225.5], [-676.3, -3.9, 236.2], [-618.2, -3.9, 203.2], [-649.3, -3.6, 214], [-669.2, -3.6, 231.7],
 ];
 export function doors(c: C) {
-  if (!mark(c, 'doors')) return;
+  // Until the crane has been through one of them, or somebody has got further some other way, every door is barred.
+  if ((c.id === 'site' && c.counters['crane/in'] === undefined) || !mark(c, 'doors')) return;
   const w = host(c).world;
   for (const [x, y, z] of DOORS)
     for (const j of w.around(x, z, 1.5)) {
@@ -47,7 +48,7 @@ export const stored = (c: C) => c.counters['store/gone'] === undefined;
 // ---- The bell
 /** A smith runs for it when they notice somebody. Eight seconds, and he can be stopped by killing whoever stands there. */
 export function bell(c: C) {
-  if (c.used('bell') || c.counters['bell/rung'] !== undefined || !c.seen) return;
+  if (c.id !== 'forge' || c.used('bell') || c.counters['bell/rung'] !== undefined || !c.seen || c.elapsed < 4) return;
   if (mark(c, 'bell/seen')) c.act({ signal: 'bell/runs' });
   if (since(c, 'bell/seen') < 8 || !c.alive('bellmen')) return;
   mark(c, 'bell/rung');

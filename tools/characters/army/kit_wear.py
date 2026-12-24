@@ -1,5 +1,7 @@
 """Clothes and armour. blender -b --python run.py -- wear [names...]"""
+import cloth as C
 from kitlib import *
+from kitlib import _bf
 
 PARTS = {}
 
@@ -197,21 +199,6 @@ def helmet_sallet(p):
     p.add(bound(chunks + strap, "head"))
 
 
-@part
-def helmet_crown(p):
-    # A war crown: a hinged gold circlet with leaves, over the bare head.
-    W, F, B = 0.1, 0.133, 0.129
-    band = thick(head_shell([(1.694, W, F, B), (1.71, W * 1.006, F * 1.006, B * 1.006), (1.724, W * 0.995, F * 0.995, B * 0.995)], 48, **BRASS), 0.003)
-    chunks = [band] + [tube(rim_loop(y, W * 1.01, F * 1.01, B * 1.01, 48), 0.0028, 6, closed=True, **BRASS) for y in (1.695, 1.723)]
-    for i in range(12):
-        q = rim_loop(1.722, W, F, B, 2, i * 30, i * 30 + 1)[0]; n = unit(q * [1, 0, 1] - [0, 0, SKULL[2]]); big = i % 2 == 0
-        o = [(-0.011, 0), (0.011, 0), (0.008, 0.012), (0.017, 0.02), (0.012, 0.029), (0.004, 0.027), (0.0, 0.042), (-0.004, 0.027), (-0.012, 0.029), (-0.017, 0.02), (-0.008, 0.012)] if big else [(-0.007, 0), (0.007, 0), (0.007, 0.012), (0, 0.02), (-0.007, 0.012)]
-        r = np.stack([np.cross([0, 1, 0], n), [0, 1, 0], n], 1); chunks.append(slab(o, 0.003, 0.0008, **BRASS).move(rot=r).move(q))
-        if big:
-            chunks.append(revolve([(0.0065, 0), (0.0055, 0.003), (0.002, 0.005), (0.0002, 0.0055)], 10, mat="glass", slot="blood" if i % 4 == 0 else "field").move(rot=frame(n)).move(q + n * 0.003 - [0, 0.0135, 0]))
-    p.add(bound(chunks, "head"))
-
-
 def soft_head(rows, noise=0.0, seg=40, **k):
     ch = head_shell(rows, seg, sharp=80, **k)
     n = weld_normals(ch); f = np.sin(ch.v[:, 0] * 90 + ch.v[:, 1] * 60) * np.sin(ch.v[:, 2] * 75 - ch.v[:, 1] * 110)
@@ -333,65 +320,74 @@ def hood_top(mat, slot, open_deg, noise, thickness=0.004, back=0.0, w=0.092, f=0
     return out, edge, chin
 
 
-def cowl(mat, slot, length, lift, wide=(0.1, 0.126, 0.128), open_deg=54, peak=0.03, neck=(0.098, 0.118, 0.092), rolls=0.009, folds=0.016, waves=7, dag=0.0, grow=0.1, stiff=2.5, thickness=0.004, seg=96):
-    """A hood cut from one piece: over the skull, loose at the neck, out over the shoulders. Returns the cloth and the line of its face opening."""
-    ang = np.linspace(-180, 180, seg, endpoint=False); a = np.radians(ang); c, s_ = np.cos(a), np.sin(a); w, f, b = wide; rows, ys = [], []
-    for t in np.linspace(0.04, 1, 13):  # the skull, drawn out at the back
-        q = np.pi / 2 * t; y = 1.708 + 0.108 * np.cos(q); r = np.sin(q); back = np.clip(-c, 0, 1)
-        rows.append(np.stack([s_ * w * r, np.full(seg, y) + peak * 0.5 * back ** 2 * (1 - t), SKULL[2] - np.where(c > 0, c * f, c * (b + peak * (1 - 0.6 * t))) * r], 1)); ys.append(y)
-    nw, nf, nb = neck
-    for t in np.linspace(0, 1, 13)[1:]:  # falling to the neck: straight at the sides, close at the nape, a loose bag under the chin
-        y = 1.708 - 0.2 * t; k = smooth(0.25, 1, t); W, F, B = lerp(w, nw, k), lerp(f, nf, smooth(0.55, 1, t)), lerp(b + peak * 0.4, nb, k)
-        rows.append(np.stack([s_ * W, np.full(seg, y) - 0.012 * k * np.clip(c, 0, 1), SKULL[2] + 0.012 * k - np.where(c > 0, c * F, c * B)], 1)); ys.append(y)
-    pv, pf = _padded(); tree = make_bvh(pv, pf); o = np.array([0, 1.30, -0.03]); first = len(rows); prof = []
-    for j in range(seg):
-        path = []
-        for e in np.radians(np.linspace(66, -45, 90)):
-            d = np.array([s_[j] * np.cos(e), np.sin(e), -c[j] * np.cos(e)]); h = tree.ray_cast(Vector(o + d * 0.7), Vector(-d), 0.7)
-            if h[0] is not None:
-                path.append(np.array(h[0]) + d * lift)
-        path = np.array(path); start = rows[-1][j]; path = path[path[:, 1] < start[1] - 0.006]; path = path[np.linalg.norm((path - o) * [1, 0, 1], axis=1) > np.linalg.norm((start - o) * [1, 0, 1]) * 1.02]
-        path = np.concatenate([[start], path]); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); prof.append((l, path))
-    for t in np.linspace(0, 1, 15)[1:]:
-        L = t * (length * (1 + 0.1 * c + 0.05 * np.sin(a * 2 + 1)) - dag * (np.sin(a * 13) > 0) * t); rows.append(np.array([[np.interp(L[j], prof[j][0], prof[j][1][:, m]) for m in range(3)] for j in range(seg)])); ys.append(1.5 - t)
-    P = np.array(rows)
-    for _ in range(4):
-        Q = P.copy(); Q[first - 6:-1] = (P[first - 7:-2] + 2 * P[first - 6:-1] + P[first - 5:]) / 4; P = Q
-    # The hole for the face: a rounded arch, lowest under the lip.
-    top, low = 1.738, 1.578; half = lambda y: open_deg * np.sqrt(np.clip(1 - ((y - 1.652) / 0.089) ** 2, 0, 1)) ** 0.75; R = len(P); hole = np.zeros((R, seg), bool)
-    for i in range(first):
-        hole[i] = (np.abs(ang) < half(ys[i])) & (ys[i] < top) & (ys[i] > low)
-    ch = outward(grid(P, close=True, mat=mat, slot=slot, sharp=80), (0, 1.5, -0.04)); fi, inv = welded(ch); order = np.sort(fi); at = np.searchsorted(order, fi[inv]); quads = [[int(at[i]) for i in q] for q in ch.f]; base = ch.v[order]
-    flat = P.reshape(-1, 3); key = {tuple(np.round(q, 6)): i for i, q in enumerate(flat)}; cell = np.array([key[tuple(np.round(q, 6))] for q in base]); gone = hole.reshape(-1)[cell]
-    keep = [k for k, q in enumerate(quads) if not all(gone[i] for i in q)]; quads = [quads[k] for k in keep]; ch.f = [ch.f[k] for k in keep]
-    n = normals(base, quads); y = base[:, 1]; az = np.arctan2(base[:, 0], -(base[:, 2] + 0.045)); deg = np.degrees(np.abs(az)); face = np.zeros(len(base), bool); count = {}
-    for q in quads:
-        for u, v_ in zip(q, q[1:] + q[:1]):
-            count[tuple(sorted((u, v_)))] = count.get(tuple(sorted((u, v_))), 0) + 1
-    for (u, v_), k in count.items():
-        if k == 1 and y[u] > 1.52 and y[v_] > 1.52 and y[u] < 1.76:
-            face[u] = face[v_] = True
-    pin = np.maximum(smooth(1.775, 1.80, y), face * 0.9); out = drape(base, quads, pin=pin, grow=grow, frames=26, gap=0.005, stiff=stiff, bend=0.35, mass=0.35, body=True, extra=[_padded()])
-    out = clamp_normal(out, base, n, np.where(y > 1.52, -0.003, -0.002), np.where(y > 1.52, 0.014, 0.03))
-    # What a heavy cloth does and a short simulation does not: rolls under the chin, a sag from brow to nape, broad waves over the shoulders.
-    ridge = lambda u: np.abs(np.sin(u)) ** 0.75 - 0.5; free = 1 - np.clip(face * 1.0, 0, 1); throat = smooth(1.475, 1.505, y) * smooth(1.60, 1.565, y); side = smooth(open_deg + 2, open_deg + 40, deg) * smooth(1.79, 1.74, y) * smooth(1.52, 1.56, y); down = smooth(1.5, 1.38, y)
-    out = out + n * (free * (rolls * 1.5 * throat * ridge(y * 118 + 1.6 * np.cos(az) + 0.4 * np.sin(az * 3)) + rolls * 1.3 * side * ridge((y - 1.6) * 58 + deg * 0.034 + np.sign(az) * 0.7) + folds * down * ridge(az * waves / 2 + 0.7 * np.sin(az * 2 + 1))))[:, None]
-    ch.v = out[at]; ch.w = nearest_weights(ch.v, only=["neck", "chest", "clavL", "clavR", "upperarmL", "upperarmR", "spine2"]); t = smooth(1.485, 1.545, ch.v[:, 1])[:, None]; ch.w = ch.w * (1 - t) + head_neck_weights(ch.v) * t
-    # The opening as a closed line, for its hem.
+def cowl(mat, slot, cape=0.25, wide=(0.1, 0.122, 0.11), face=(50, 1.728, 1.532), peak=0.05, neck=1.0, spare=0.05, stiff=9, bend_=1.2, mass=0.45, frames=44, sweep=0.005, under=0.029, waves=5, wave=0.014, thickness=0.006, seg=100, seed=0, crumple=1.0, soft=3, brow=0.0055):
+    """A hood cut from one piece: over the skull, straight off the back of the head on to the shoulders, out over the arms.
+
+    Seen from behind a worn hood has no neck. The cloth leaves the head at the ears, slopes to the shoulders like a tent and folds
+    where the slope ends, because the piece is longer there than the way it has to go. Returns the cloth, the line of the face
+    opening and a function that finds the surface, for whatever is sewn on.
+    """
+    ang = np.linspace(-180, 180, seg, endpoint=False); a = np.radians(ang); c, s_ = np.cos(a), np.sin(a); back = np.clip(-c, 0, 1); front = np.clip(c, 0, 1); w, f, b = wide; rows, ys = [], []; g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 6)
+    for t in np.linspace(0.05, 1, 12):  # the skull, drawn out to a blunt point at the back
+        q = np.pi / 2 * t; y = 1.708 + 0.1 * np.cos(q); r = np.sin(q)
+        rows.append(np.stack([s_ * w * r, np.full(seg, y) + peak * 0.22 * back ** 3 * np.sin(np.pi * t), SKULL[2] - np.where(c > 0, c * f, c * b) * r + peak * back ** 6 * np.sin(np.pi * min(1, t * 1.15)) ** 2], 1)); ys.append(y)
+    # From here down: height, then the distance from the axis of the head at the side, behind and in front.
+    prof = np.array([(1.708, w, b, f), (1.66, w * 1.04, b * 1.02, f * 1.03), (1.61, w * 1.08 * neck, b * 1.05, f * 1.06), (1.56, w * 1.24 * neck, b * 1.16, f * 1.09), (1.525, w * 1.52, b * 1.36, f * 1.14), (1.495, w * 1.92, b * 1.6, f * 1.22), (1.468, w * 2.34, b * 1.86, f * 1.36), (1.43, w * 2.68, b * 2.06, f * 1.5), (1.38, w * 2.86, b * 2.16, f * 1.58), (1.31, w * 2.96, b * 2.22, f * 1.62), (1.22, w * 3.04, b * 2.28, f * 1.66)])
+    way = np.concatenate([[0], np.cumsum(np.hypot(np.diff(prof[:, 0]), np.diff(prof[:, 1])))]); total = np.interp(1.495, prof[::-1, 0], way[::-1]) + cape
+    for l in np.linspace(0, 1, 34)[1:]:
+        L = total * l * (1 + 0.05 * smooth(0.55, 1, l) * np.sin(a * 2 + ph[0]) + 0.03 * smooth(0.55, 1, l) * c); y, W, B, F = (np.interp(L, way, prof[:, k]) for k in range(4)); m = np.interp(total * l, way, prof[:, 0]); r = np.where(c > 0, F, B)
+        # Spare cloth is there before the fall: slack rolls round the neck, higher on one side, and broad waves in the cape.
+        slack_ = np.exp(-((m - 1.55) / 0.045) ** 2) * 0.017 * crumple * np.sin(y * 105 + 1.5 * np.sin(a + ph[1]) + ph[2]) * (0.35 + 0.65 * smooth(20, 60, np.abs(ang))); out = 1 + (slack_ + wave * 1.6 * smooth(1.5, 1.4, m) * np.sin(a * waves + ph[3] + 0.6 * np.sin(a * 2 + ph[4]))) / 0.2
+        rows.append(np.stack([s_ * W * out, y, SKULL[2] + 0.012 * smooth(1.6, 1.48, y) - c * r * out], 1)); ys.append(m)
+    P = np.array(rows); ys = np.array(ys); R = len(P); half, top, low = face; mid, tall = (top + low) / 2, (top - low) / 2
+    # The hole for the face. Its edge is moved on to a smooth egg, or the opening would be a staircase.
+    arch = lambda y: half * np.sqrt(np.clip(1 - ((y - mid) / tall) ** 2, 0, 1)) ** 0.8; hole = np.abs(ang)[None] < arch(P[:, :, 1]) - 0.01; hole[~((P[:, :, 1] < top) & (P[:, :, 1] > low))] = False; cut = np.array([hole[i, j] or hole[i, (j + 1) % seg] or hole[i + 1, j] or hole[i + 1, (j + 1) % seg] for i in range(R - 1) for j in range(seg)])
+    v, quads, dress = C.closed(P, mat=mat, slot=slot); kept = [q for q, x in zip(quads, cut) if not x]; count = {}
+    for q in kept:
+        for u, x in zip(q, q[1:] + q[:1]):
+            k = (min(u, x), max(u, x)); count[k] = count.get(k, 0) + 1
     nxt = {}
-    for (u, v_), k in count.items():
-        if k == 1 and face[u] and face[v_]:
-            nxt.setdefault(u, []).append(v_); nxt.setdefault(v_, []).append(u)
-    loop = [min(nxt, key=lambda i: out[i][1])]
+    for (u, x), k in count.items():
+        if k == 1 and u // seg > 0 and x // seg < R - 1 and u // seg < R - 1:
+            nxt.setdefault(u, []).append(x); nxt.setdefault(x, []).append(u)
+    loop = [min(nxt, key=lambda i: v[i, 1])]
     while True:
         go = [i for i in nxt[loop[-1]] if i not in loop[-2:]]
-        if not go or go[0] == loop[0] or len(loop) > 400:
+        if not go or go[0] == loop[0] or len(loop) > 300:
             break
         loop.append(go[0])
-    line = out[loop]
-    for _ in range(5):
+    line = v[loop]
+    for _ in range(14):
         line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4
-    return thick(ch, thickness), line
+    move = np.zeros_like(v); move[loop] = line - v[loop]; near = np.zeros(len(v)); near[loop] = 1
+    for _ in range(3):  # neighbours come along
+        move = np.where((near > 0)[:, None], move, C.even(move, kept, 2, 0.8)); near = np.maximum(near, 0)
+    v = v + move; used = np.zeros(len(v), bool); used[np.unique(kept)] = True
+    solids = [(C.body(), _bf[(REF[_bf][:, :, 1] > 1.5).all(1)]), C.padded(under, low=1.05)]; row = np.arange(len(v)) // seg; edge = np.zeros(len(v)); edge[loop] = 1
+    pin = np.maximum(smooth(1.755, 1.80, v[:, 1]), edge * 0.55 * smooth(1.60, 1.70, v[:, 1])); ids = np.flatnonzero(used); to = np.full(len(v), -1); to[ids] = np.arange(len(ids)); fs = [[int(to[i]) for i in q] for q in kept]
+    out = C.fall(v[ids], fs, solids, pin=pin[ids], frames=frames, mass=mass, stiff=stiff, bend_=bend_, spare=spare, quality=6); rim_ = np.maximum(edge[ids], (row[ids] == R - 1) * 1.0)
+    # Round the skull the cloth lies on hair and lining and loses its pleats; the rest is only evened a little. Then the few long
+    # folds a worn hood really has there: from the temples down and round to the nape, where the weight of the cape pulls.
+    out = C.even(out, fs, 14, 0.7, pin=np.maximum(rim_, 1 - smooth(1.58, 1.67, out[:, 1]))); out = C.even(out, fs, soft, 0.5, pin=rim_ * 0.7)
+    # Behind the armpit the arm pinches the cape to a navel no wool would make: deep narrow pits are pulled flat.
+    out = C.flat(out, fs, pin=rim_, where=smooth(1.5, 1.47, out[:, 1]))
+    th = ang[ids % seg]; y = out[:, 1]; way_ = y + 0.13 * smooth(45, 180, np.abs(th)) + 0.012 * np.sin(np.radians(th) + ph[5]); fold = np.abs(np.cos(np.pi * way_ / 0.052)) ** 3 - 0.3; out = out + normals(out, fs) * (sweep * fold * smooth(48, 80, np.abs(th)) * smooth(1.785, 1.74, y) * smooth(1.53, 1.6, y) * (0.75 + 0.25 * np.sin(np.radians(th) * 2 + ph[2])))[:, None]
+    out = C.clear(out, fs, solids, 0.006); out = C.even(out, fs, 1, 0.5, pin=rim_)
+    ws = C.weights_at(out, ["chest", "clavL", "clavR", "upperarmL", "upperarmR"]); ws = C.even(ws, fs, 34, 0.8); t = smooth(1.485, 1.56, out[:, 1])[:, None]; up = smooth(1.545, 1.6, out[:, 1])[:, None]; ws = C.four(C.even(C.four(C.even(ws * (1 - t) + (rigid(len(out), "neck") * (1 - up) + rigid(len(out), "head") * up) * t, fs, 20, 0.6)), fs, 4, 0.5)); top_ = row[ids] == 0; out[top_] = out[top_].mean(0) + [0, 0.0035, 0]; ws[top_] = ws[top_].mean(0); still = C.unbend(out, ws)
+    full, W = v.copy(), np.zeros((len(v), len(NAMES))); full[ids] = still; W[ids] = ws; W[~used, INDEX["head"]] = 1; ch = outward(dress(full, W, cut), (0, 1.5, -0.04)); at = np.unique([i for q in ch.f for i in q]); back_ = np.full(len(ch.v), -1); back_[at] = np.arange(len(at)); ch = Chunk(ch.v[at], [[int(back_[i]) for i in q] for q in ch.f], ch.uv[at], mat, slot, "none", ch.w[at], 80)
+    line, lw = full[loop], W[loop]
+    for _ in range(8):  # the line itself is as smooth as the band sewn over it, and the cloth goes to meet it
+        line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4; lw = (np.roll(lw, 1, 0) + 2 * lw + np.roll(lw, -1, 0)) / 4
+    kd = C.KDTree(len(loop))
+    for k, i in enumerate(loop):
+        kd.insert(full[i], k)
+    kd.balance()
+    for i, q in enumerate(ch.v):
+        _, k, d = kd.find(q)
+        if d < 0.02:
+            ch.v[i] = q + (line[k] - full[loop[k]]) * (1 - d / 0.02)
+    band = tube(line, brow, 7, closed=True, squash=0.75, mat=mat, slot=slot, sharp=80); band.w = np.repeat(np.concatenate([lw, lw[:1]]), 8, 0) if band.v.shape[0] == (len(line) + 1) * 8 else None
+    return [C.hem(ch, thickness, 0.034, 0.0018, 0.013), band], (line, ch), make_bvh(still, fs)
 
 
 def head_neck_weights(v):
@@ -410,27 +406,43 @@ def helmet_coif(p):
 
 @part
 def helmet_hood(p):
-    cloth, line = cowl("wool", "under", 0.2, 0.013, peak=0.045, dag=0.016, seg=112)
-    tail = tube([(0, 1.772, 0.075), (0.006, 1.765, 0.118), (0.016, 1.715, 0.15), (0.021, 1.63, 0.152), (0.016, 1.53, 0.142), (0.02, 1.44, 0.17)], [0.036, 0.026, 0.02, 0.017, 0.014, 0.009], 12, squash=0.75, mat="wool", slot="under", sharp=80)
-    tail.v = tail.v + weld_normals(tail) * (0.0035 * np.sin(tail.v[:, 1] * 130 + tail.v[:, 0] * 60))[:, None]
-    hem = tube(line, 0.0055, 7, closed=True, squash=0.7, mat="wool", slot="under", sharp=80)
-    for c in (tail, hem):
-        c.w = head_neck_weights(c.v)
-    p.add(cloth, tail, hem)
+    cloth, (_, plain), tree = cowl("wool", "under", 0.235, spare=0.03, bend_=2.0, wave=0.024)
+    # The point is drawn out into a tail and hangs down the back of the head on to the cape, wherever that turns.
+    def behind(x, y):
+        h = tree.ray_cast(Vector((x, y, 0.6)), Vector((0, 0, -1)), 1.0)[0]; return h.z if h is not None else 0.05
+    ys = np.linspace(1.735, 1.33, 15); xs = 0.004 + 0.018 * np.sin(np.arange(15) * 0.36); r = np.interp(np.arange(15), [0, 3, 14], [0.027, 0.02, 0.0135]); floor = np.array([max(behind(x, y + e) for e in (-0.012, 0, 0.012)) for x, y in zip(xs, ys)]) + r * 0.62; z = floor.copy()
+    for _ in range(12):
+        z[1:-1] = (z[:-2] + 2 * z[1:-1] + z[2:]) / 4; z = np.maximum(z, floor)
+    for _ in range(3):
+        z[1:-1] = (z[:-2] + 2 * z[1:-1] + z[2:]) / 4
+    at = np.concatenate([[(0, 1.785, behind(0, 1.785) - 0.034), (0.001, 1.762, behind(0, 1.762) - 0.012)], np.stack([xs, ys, z], 1)]); at[1:7] = (at[:6] + 2 * at[1:7] + at[2:8]) / 4; r = np.concatenate([[0.026, 0.029], r])
+    tail = tube(at, np.array(r), 10, squash=0.72, up=(0, 0, 1), mat="wool", slot="under", sharp=80); tail.v = tail.v + weld_normals(tail) * (0.002 * np.sin(tail.v[:, 1] * 90 + tail.v[:, 0] * 40))[:, None]
+    still = plain.v; kd = C.KDTree(len(still))
+    for i, q in enumerate(still):
+        kd.insert(q, i)
+    kd.balance(); tail.w = np.array([np.mean([plain.w[j] for _, j, _ in kd.find_n(q, 6)], 0) for q in tail.v])
+    p.add(cloth, tail)
 
 
 @part
 def helmet_leatherHood(p):
     # The Guild's fire hood: heavy leather, riveted seam, glass eyepieces pushed up on the brow.
-    hide, line = cowl("leather", "leather", 0.165, 0.018, wide=(0.098, 0.124, 0.12), open_deg=48, peak=0.0, neck=(0.1, 0.116, 0.096), rolls=0.006, folds=0.009, waves=5, grow=0.04, stiff=12, thickness=0.005)
-    chunks = [tube(line, 0.006, 7, closed=True, **LEATHER)]
-    seam = [(0, 1.70 + 0.108 * np.sin(a), SKULL[2] - np.cos(a) * (0.127 if np.cos(a) > 0 else 0.121)) for a in np.linspace(0.1, np.pi - 0.05, 16)]
-    chunks.append(tube(seam, 0.007, 6, squash=0.4, **LEATHER))
-    chunks += [rivet(q, unit(np.array(q) - SKULL), 0.0035, **BRASS) for q in seam[::2]]
+    hide, _, tree = cowl("leather", "leather", 0.2, wide=(0.1, 0.124, 0.112), face=(47, 1.722, 1.532), peak=0.0, neck=1.04, under=lambda q: lerp(0.031, 0.054, smooth(1.5, 1.42, q[:, 1])), spare=0.0, sweep=0.0025, soft=6, stiff=25, bend_=9, mass=0.9, waves=4, wave=0.01, thickness=0.007, seed=3, crumple=0.6)
+    # Seam over the crown, strap and eyepieces lie on the hood as it fell.
+    def on(d, off=0.0, o=A3(0, 1.70, -0.05)):
+        d = unit(np.asarray(d, float)); h = tree.ray_cast(Vector(o + d * 0.4), Vector(-d), 0.36)[0]; return np.array(h if h is not None else tree.find_nearest(Vector(o + d * 0.12))[0]) + d * off
+    chunks = []; seam = [on((0, np.sin(a), -np.cos(a)), 0.002) for a in np.linspace(0.4, np.pi - 0.1, 18)]
+    seam = np.array(seam)
+    for _ in range(3):
+        seam[1:-1] = (seam[:-2] + 2 * seam[1:-1] + seam[2:]) / 4
+    chunks.append(tube(seam, 0.0036, 6, squash=2.6, up=(1, 0, 0), **LEATHER)); chunks += [rivet(q + unit(q - [0, 1.70, -0.05]) * 0.003, unit(q - [0, 1.70, -0.05]), 0.0038, **BRASS) for q in seam[1::2]]
+    strap = np.array([on((np.sin(a), 0.2 + 0.1 * np.cos(a), -np.cos(a)), 0.0035) for a in np.linspace(0, 2 * np.pi, 40, endpoint=False)])
+    for _ in range(3):
+        strap = (np.roll(strap, 1, 0) + 2 * strap + np.roll(strap, -1, 0)) / 4
+    chunks.append(tube(strap, 0.0095, 6, squash=0.3, closed=True, mat="leather", slot="dark"))
     for s in (1, -1):
-        q = rim_loop(1.735, 0.098, 0.13, 0.12, 2, s * 17, s * 18)[0]; n = unit((q - SKULL) * [1, 0.9, 1])
-        chunks += [revolve([(0.026, -0.006), (0.027, 0.006), (0.024, 0.012), (0.0205, 0.012), (0.02, 0.006)], 16, **BRASS).move(rot=frame(n)).move(q), revolve([(0.0215, 0.007), (0.012, 0.0095), (0.0003, 0.0105)], 14, mat="glass", slot="dark").move(rot=frame(n)).move(q)]
-    chunks.append(tube(rim_loop(1.733, 0.1, 0.131, 0.123), 0.008, 6, squash=0.3, closed=True, **LEATHER))
+        d = unit(A3(s * 0.27, 0.32, -1)); q = on(d, 0.004); n = unit(d * [1, 0.8, 1])
+        chunks += [revolve([(0.024, -0.01), (0.0265, 0.006), (0.024, 0.013), (0.0205, 0.013), (0.02, 0.006)], 16, **BRASS).move(rot=frame(n)).move(q), revolve([(0.0215, 0.007), (0.012, 0.0095), (0.0003, 0.0105)], 14, mat="glass", slot="dark").move(rot=frame(n)).move(q)]
     for c in chunks:
         c.w = head_neck_weights(c.v); p.add(c)
     p.add(hide)
@@ -485,15 +497,22 @@ HAND_W = [INDEX[b] for b in ("handL", "handR", "fingAL", "fingAR", "thumbL", "th
 CHEST = lambda v: 0.012 * np.exp(-((v[:, 1] - 1.21) / 0.14) ** 2) * smooth(0.0, -0.08, v[:, 2])
 
 
+def neck_hole(v, neck=1.49):
+    """Positive inside the neckline, in metres from its edge: a plane through the root of the neck, higher at the nape than in front."""
+    return np.where(np.abs(v[:, 0]) < 0.16, v[:, 1] - neck - 0.006 - 0.2 * (v[:, 2] + 0.036), -1)
+
+
 def torso_piece(offset, arm=0.62, neck=1.50, low=1.01, sub=1, ease=6, over=False, sleeve=0.02):
     """The trunk, moved out by `offset` and closing down to the sleeve at the armhole and to the neck at the collar. Returns points, faces, weights, unmoved points and normals."""
-    v, f, w = cut_tights(lambda p, w: (w[:, ARM_W].sum(1) < arm) & (p[:, 1] > low) & (p[:, 1] < neck) & (w[:, [INDEX["neck"], INDEX["head"]]].sum(1) < 0.75), sub)
+    v, f, w = cut_tights(lambda p, w: (w[:, ARM_W].sum(1) < 0.995) & (p[:, 1] > low) & (p[:, 1] < 1.56) & (w[:, INDEX["head"]] < 0.5), sub)
     smoothv = relax(v, f, ease, 0.5)
     v = np.where((np.linalg.norm(smoothv - v, axis=1) < 0.03)[:, None], smoothv, v)
     n = normals(v, f)
     off = offset + (CHEST(v) if over else 0)
     off = lerp(off, min(offset, sleeve + 0.004), smooth(arm - 0.4, arm - 0.05, w[:, ARM_W].sum(1)))
-    return v + n * np.asarray(off)[..., None] if np.ndim(off) else v + n * off, f, w, v, n
+    # Armhole and neckline are cut through the faces, so their edges are lines and reach the sleeve everywhere, under the arm too.
+    f, out, w, v, n = C.trim(f, np.maximum((C.even(w[:, ARM_W].sum(1), f, 6, 0.5) - arm) * 0.1, neck_hole(v, neck)), v + n * np.broadcast_to(off, len(v))[:, None], w, v, n)
+    return out, f, w, v, n
 
 
 def skirt(top, hem, lo, hi, seg=184, rows=24, grow=0.06, slits=(), frames=30, pleats=9, folds=13, stiff=5, mass=0.3, **k):
@@ -540,18 +559,21 @@ def skirt(top, hem, lo, hi, seg=184, rows=24, grow=0.06, slits=(), frames=30, pl
     return Chunk(ch_v, ch_f, ch_uv, w=np.array(ch_w), sharp=80, **k)
 
 
-def collar(y, offset, r=0.009, **k):
-    a = np.radians(np.linspace(0, 360, 36, endpoint=False)); base = []
-    for t in a:
-        base.append((np.sin(t) * (0.082 + offset), y - 0.012 * np.cos(t) - 0.02 * max(0, np.cos(t)) + 0.012 * abs(np.sin(t)), -0.028 - np.cos(t) * (0.078 + offset)))
-    c = tube(base, r, 8, closed=True, sharp=80, **k); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"])
-    return c
+def collar(p, r=0.009, stand=0.0, turn=0.012, **k):
+    """A band sewn along the neckline of the trunk that was added last; stand makes it a standing collar of that height."""
+    base = next(c for c in reversed(p.chunks) if hasattr(c, 'neck')); line, w = base.neck; o = line.mean(0); out = unit((line - o) * [1, 0, 1])
+    if stand:
+        rows = [line - [0, 0.008, 0], line + [0, stand * 0.35, 0] - out * 0.004, line + [0, stand * 0.75, 0] - out * 0.006, line + [0, stand, 0] - out * 0.003]; c = thick(outward(grid(np.array(rows), close=True, sharp=80, **k), o + [0, stand / 2, 0]), r); W = np.stack([w] * 4); kd = C.KDTree(len(line))
+        for i, q in enumerate(line):
+            kd.insert(q * [1, 0, 1], i)
+        kd.balance(); c.w = np.array([w[kd.find(q * [1, 0, 1])[1]] for q in c.v]); rim = tube(rows[-1] - out * r * 0.5, r * 0.75, 6, closed=True, sharp=80, **k); rim.w = np.array([w[kd.find(q * [1, 0, 1])[1]] for q in rim.v]); return [c, rim]
+    c = tube(line, r, 8, closed=True, sharp=80, **k); c.w = np.repeat(np.concatenate([w, w[:1]]), len(c.v) // (len(line) + 1), 0); return c
 
 
-def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.49, stiff=5, mass=0.3, sub=2, over=False, sharp=80, sim=True):
-    v, f, w, base, n = torso_piece((lo + hi) / 2, arm, neck, 1.01, sub, over=over)
+def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.49, stiff=5, mass=0.3, sub=2, over=False, sharp=80, sim=True, sleeve=0.02):
+    v, f, w, base, n = torso_piece((lo + hi) / 2, arm, neck, 1.01, sub, over=over, sleeve=sleeve)
     if sim:
-        edge = np.maximum.reduce([smooth(1.05, 1.015, v[:, 1]), smooth(neck - 0.045, neck - 0.01, v[:, 1]), smooth(arm - 0.2, arm - 0.06, w[:, ARM_W].sum(1))])
+        edge = np.maximum.reduce([smooth(1.05, 1.015, v[:, 1]), smooth(-0.03, -0.006, neck_hole(base, neck)), smooth(arm - 0.2, arm - 0.06, w[:, ARM_W].sum(1))])
         out = drape(v, f, pin=edge, grow=grow, frames=20, gap=max(lo - 0.004, 0.004), stiff=stiff, bend=0.3, mass=mass)
         d = ((v - base) * n).sum(1) - (lo + hi) / 2
         v = clamp_normal(out, base, n, lo + d, hi + d)
@@ -559,24 +581,37 @@ def trunk_cloth(p, lo, hi, mat, slot, arms="none", grow=0.05, arm=0.62, neck=1.4
         # Cloth pulled up through the belt hangs over it, and the belt bites in below.
         a = np.arctan2(v[:, 0], -(v[:, 2] + 0.03)); soft_ = 0.75 + 0.25 * np.sin(a * 7 + 1) + 0.2 * np.sin(a * 13); v = v + n * ((0.017 if mat != "mail" else 0.01) * np.exp(-((v[:, 1] - 1.088) / 0.027) ** 2) * soft_)[:, None]
         v[:, 1] -= 0.012 * np.exp(-((v[:, 1] - 1.088) / 0.03) ** 2) * soft_
-    p.add(with_seams(v, f, w, mat=mat, slot=slot, arms=arms, sharp=sharp))
+    sew(p, v, f, w, n, sleeve, mat=mat, slot=slot, arms=arms, sharp=sharp)
 
 
-def garment(p, trunk_lo, trunk_hi, lo, hi, mat, slot, hem, arms="none", grow=0.05, arm=0.62, neck=1.49, slits=(), pleats=9, folds=13, stiff=5, mass=0.3, frames=30, over=False):
-    trunk_cloth(p, trunk_lo, trunk_hi, mat, slot, arms, grow * 0.7, arm, neck, stiff, mass, over=over)
+def sew(p, v, f, w, n, sleeve=0.02, **k):
+    """Adds a trunk with its armholes turned down on to the sleeve, and remembers the neckline for a collar."""
+    c = with_seams(v, f, w, **k); loops = C.rims(v, f, lambda q: q[:, 1] > 1.2); extra = []
+    for l in loops:
+        line, lw = v[l], w[l]
+        if abs(line[:, 0].mean()) < 0.03:
+            for _ in range(6):
+                line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4; lw = (np.roll(lw, 1, 0) + 2 * lw + np.roll(lw, -1, 0)) / 4
+            keep = np.linspace(0, len(l), 48, endpoint=False).astype(int); c.neck = (line[keep], lw[keep])
+        depth = 0.010; m = len(l); q = np.concatenate([v[l], v[l] - n[l] * depth]); uv = np.stack([np.tile(np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(v[l], axis=0), axis=1))]), 2), np.repeat([0, depth], m)], 1)
+        extra.append(Chunk(q, [[(i + 1) % m, i, i + m, (i + 1) % m + m] for i in range(m)], uv, w=np.concatenate([w[l], w[l]]), wear=np.repeat([1.0, 0.0], m), **k))
+    p.add(c, extra)
+
+
+def garment(p, trunk_lo, trunk_hi, lo, hi, mat, slot, hem, arms="none", grow=0.05, arm=0.62, neck=1.49, slits=(), pleats=9, folds=13, stiff=5, mass=0.3, frames=30, over=False, sleeve=0.02):
+    trunk_cloth(p, trunk_lo, trunk_hi, mat, slot, arms, grow * 0.7, arm, neck, stiff, mass, over=over, sleeve=sleeve)
     p.add(skirt(HIP_Y, hem, lo, hi, slits=slits, grow=grow, pleats=pleats, folds=folds, stiff=stiff, mass=mass, frames=frames, mat=mat, slot=slot, arms=arms))
 
 
-def sleeves(p, lo, hi, mat, slot, to=0.94, grow=0.12, cuff=None, start=0.12, stiff=5, sub=2):
-    v, f, w = cut_tights(lambda q, w: (w[:, ARM_W].sum(1) > start) & (w[:, HAND_W].sum(1) < 0.5), sub)
+def sleeves(p, lo, hi, mat, slot, to=0.94, grow=0.12, cuff=None, start=0.05, stiff=5, sub=2):
+    v, f, w = cut_tights(lambda q, w: (w[:, ARM_W].sum(1) > 0.004) & (w[:, HAND_W].sum(1) < 0.7), sub)
     d = {}
     for S in "LR":
         a, b = J["forearm" + S], J["hand" + S]; d[S] = (v - a) @ unit(b - a) / np.linalg.norm(b - a)
-    t = np.where(v[:, 0] < 0, d["L"], d["R"])
-    keep = t < to; f = [q for q in f if keep[q].all()]
-    use = np.unique(np.array(f)); back = np.full(len(v), -1); back[use] = np.arange(len(use)); v, w, t = v[use], w[use], t[use]; f = [[int(back[i]) for i in q] for q in f]
+    t = np.where(v[:, 0] < 0, d["L"], d["R"]); aw = C.even(w[:, ARM_W].sum(1), f, 6, 0.5)
+    f, v, w, t, aw = C.trim(f, np.maximum((start - aw) * 0.1, (t - to) * 0.2), v, w, t, aw)
     base = relax(v, f, 4, 0.5); n = normals(base, f)
-    under = smooth(start + 0.4, start, w[:, ARM_W].sum(1)); low = lo * (1 - 0.6 * under); high = lerp(hi, lo, np.maximum(under, smooth(to - 0.08, to, t)))
+    under = smooth(0.5, 0.12, aw); seam = smooth(0.8, 0.62, aw); low = lo * (1 - 0.6 * under); high = lerp(hi, lo + 0.002, np.maximum(seam, smooth(to - 0.08, to, t))) - 0.6 * lo * under
     v = base + n * ((low + high) / 2)[:, None]
     pin = np.maximum(under, smooth(to - 0.16, to - 0.04, t))
     out = drape(v, f, pin=pin, grow=grow, frames=20, gap=max(lo - 0.004, 0.003), stiff=stiff, bend=0.25, mass=0.2)
@@ -601,15 +636,15 @@ def belt(p, y=1.02, offset=0.045, width=0.022, tongue=True, slot="leather", buck
 
 @part
 def body_tunic(p):
-    garment(p, 0.009, 0.02, (0.012, 0.006), (0.02, 0.044), "linen", "cloth", 0.60, grow=0.12)
-    p.add(collar(1.487, 0.0, 0.006, mat="linen", slot="cloth"))
+    garment(p, 0.009, 0.02, (0.012, 0.006), (0.02, 0.044), "linen", "cloth", 0.60, grow=0.12, sleeve=0.011)
+    p.add(collar(p, 0.0062, mat="linen", slot="cloth"))
     belt(p, 1.03, 0.022, 0.015, buckle="iron")
 
 
 @part
 def body_gambeson(p):
     garment(p, 0.022, 0.027, (0.022, 0.018), (0.028, 0.032), "quilt", "cloth", 0.66, grow=0.03, stiff=16, slits=(0,), pleats=7, mass=0.5)
-    p.add(collar(1.50, 0.004, 0.014, mat="quilt", slot="cloth"))
+    p.add(collar(p, 0.008, 0.026, mat="quilt", slot="cloth"))
     ys = np.linspace(1.42, 1.08, 7)
     for y in ys:
         q = over_body(trunk, [y], [0.5], TORSO, 0.032, 0)[0][0]
@@ -620,14 +655,14 @@ def body_gambeson(p):
 @part
 def body_mail(p):
     garment(p, 0.026, 0.032, (0.026, 0.014), (0.032, 0.038), "mail", "metal", 0.57, grow=0.035, stiff=9, slits=(0, 180), mass=0.9)
-    p.add(collar(1.497, 0.004, 0.008, mat="mail", slot="metal"))
+    p.add(collar(p, 0.007, mat="mail", slot="metal"))
     belt(p, 1.03, 0.037)
 
 
 @part
 def body_robe(p):
-    garment(p, 0.018, 0.028, (0.022, 0.006), (0.03, 0.068), "wool", "under", 0.13, grow=0.1, frames=36, pleats=8)
-    p.add(collar(1.49, 0.002, 0.01, mat="wool", slot="under"))
+    garment(p, 0.018, 0.028, (0.022, 0.006), (0.03, 0.068), "wool", "under", 0.13, grow=0.1, frames=36, pleats=8, sleeve=0.013)
+    p.add(collar(p, 0.0085, mat="wool", slot="under"))
     q = over_body(trunk, [1.04], np.linspace(0, 360, 40, endpoint=False), TORSO, 0.036, 0)[0]
     c = tube(q, 0.009, 8, closed=True, mat="rope", slot="rope"); p.add(c.bind("pelvis"))
     for s in (0.0, 0.025):
@@ -638,7 +673,7 @@ def body_robe(p):
 def body_coatOfPlates(p):
     # Cloth-faced coat with rows of rivets showing where the plates sit, over a mail skirt.
     v, f, w, *_ = torso_piece(0.04, 0.45, 1.47, 1.01, 2, ease=14)
-    p.add(with_seams(v, f, w, mat="leather", slot="field", sharp=60))
+    sew(p, v, f, w, normals(v, f), mat="leather", slot="field", sharp=60)
     rows = np.linspace(1.40, 1.04, 7); ang = np.arange(-172, 180, 16)
     P = over_body(trunk, rows, ang, TORSO, 0.0435, 6)
     for i, y in enumerate(rows):
@@ -648,7 +683,7 @@ def body_coatOfPlates(p):
             for d in (-0.006, 0.006):
                 c = rivet(P[i][j] + [0, d * 1.6, 0], unit((P[i][j] - trunk(y)[0]) * [1, 0, 1]), 0.0042, mat="brass", slot="gold"); c.w = nearest_weights(c.v, only=TORSO, k=3); p.add(c)
     p.add(skirt(HIP_Y, 0.80, (0.038, 0.055), (0.043, 0.066), grow=0.02, stiff=16, mass=0.6, slits=(0, 180), mat="leather", slot="field"), skirt(HIP_Y, 0.60, (0.026, 0.026), (0.032, 0.05), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal"))
-    p.add(collar(1.475, 0.012, 0.009, mat="leather", slot="field"))
+    p.add(collar(p, 0.008, mat="leather", slot="field"))
     belt(p, 1.035, 0.05)
 
 
@@ -666,7 +701,7 @@ def body_plate(p):
     m = skirt(HIP_Y, 0.66, (0.022, 0.024), (0.028, 0.045), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal")
     # Behind the lames of the fauld the mail stays with the hips and lies close, or every step pushes it through the steel.
     k = smooth(0.86, 0.93, m.v[:, 1])[:, None]; m.w = m.w * (1 - k) + rigid(len(m.v), "pelvis") * k; m.v[:, [0, 2]] = m.v[:, [0, 2]] * (1 - 0.09 * k) + np.array([0, -0.02]) * 0.09 * k; p.add(m)
-    v, f, w, *_ = torso_piece(0.018, 0.5, 1.5, 1.01, 1); p.add(with_seams(v, f, w, mat="mail", slot="metal", sharp=80))
+    v, f, w, *_ = torso_piece(0.018, 0.5, 1.455, 1.01, 1); p.add(with_seams(v, f, w, mat="mail", slot="metal", sharp=80))
     # Breastplate with a keel and a globular belly, backplate, both with rolled edges.
     def bulge(t, a):
         k = np.cos(np.radians(np.clip(a, -90, 90)))
@@ -717,12 +752,18 @@ def plate_weights(v):
 
 
 def gorget():
-    out = []
-    for i, (y0, y1, r0, r1) in enumerate(((1.535, 1.50, 0.076, 0.08), (1.505, 1.462, 0.083, 0.115))):
-        a = np.radians(np.linspace(0, 360, 36, endpoint=False)); rows = []
-        for t in np.linspace(0, 1, 4):
-            r = lerp(r0, r1, t ** 1.3); rows.append(np.stack([np.sin(a) * r * 1.05, np.full(36, lerp(y0, y1, t)) - 0.02 * np.maximum(0, np.cos(a)) * (1 + t), -0.045 + 0.02 * t - np.cos(a) * r], 1))
-        c = thick(outward(grid(rows, close=True, **STEEL), (0, 1.45, -0.03)), 0.003); c.w = rigid(len(c.v), "neck" if i == 0 else "chest"); out.append(c)
+    """A collar plate round the neck, and a lower one that lies on the shoulders: wider at the sides and long at the nape, over the mail."""
+    a = np.radians(np.linspace(0, 360, 40, endpoint=False)); c, s_ = np.cos(a), np.sin(a); out = []; tree = make_bvh(*C.padded(0.033, "rest", 1.0))
+    def ring(r, y, sink=0.0):
+        return np.stack([s_ * r * 1.05, np.full(40, y) - 0.02 * np.maximum(0, c) * (1 + sink), np.full(40, -0.045 + 0.02 * sink) - c * r], 1)
+    def lie(r):  # what lies on the shoulders at this distance from the neck
+        q = ring(r, 1.0, 1.0); hit = [tree.ray_cast(Vector((x, 1.62, z)), Vector((0, -1, 0)), 0.5)[0] for x, _, z in q]; q[:, 1] = [h.y if h is not None and h.y > 1.33 else 1.40 for h in hit]; return q
+    up = np.array([ring(lerp(0.076, 0.081, t ** 1.3), lerp(1.535, 1.498, t), t * 0.6) for t in np.linspace(0, 1, 4)]); foot = [lie(0.104), lie(0.118), lie(0.131)]; low = np.array([ring(0.083, 1.507, 0.3), ring(0.0875, 1.494, 0.5)] + foot)
+    for _ in range(2):
+        low[2:] = (np.roll(low[2:], 1, 1) + 2 * low[2:] + np.roll(low[2:], -1, 1)) / 4
+    low[2, :, 1] = np.minimum(low[2, :, 1], 1.488); low[3, :, 1] = np.minimum(low[3, :, 1], low[2, :, 1] - 0.006); low[4, :, 1] = np.minimum(low[4, :, 1], low[3, :, 1] - 0.006)
+    for i, rows in enumerate((up, low)):
+        g = thick(outward(grid(rows, close=True, **STEEL), (0, 1.45, -0.03)), 0.003); g.w = rigid(len(g.v), "neck" if i == 0 else "chest"); e = tube(rows[-1 if i else 0], 0.0036, 6, closed=True, **STEEL); e.w = rigid(len(e.v), "neck" if i == 0 else "chest"); out += [g, e]
     return out
 
 
@@ -799,7 +840,6 @@ def hand_mesh(offset, sub=0, cuff=0.0, only="handfing", ease=0):
     return vv, ff, WEIGHTS[use], use, f
 
 
-from kitlib import _bf  # noqa: E402
 
 
 @part
@@ -1020,7 +1060,7 @@ def feet_sabatons(p):
 @part
 def over_surcoat(p):
     garment(p, 0.041, 0.052, (0.046, 0.04), (0.054, 0.098), "linen", "field", 0.42, arms="chest", grow=0.11, arm=0.42, neck=1.47, slits=(0, 180), frames=36, folds=13, over=True)
-    p.add(collar(1.468, 0.018, 0.006, mat="linen", slot="field"))
+    p.add(collar(p, 0.006, mat="linen", slot="field"))
     belt(p, 1.035, 0.057)
 
 
@@ -1086,14 +1126,82 @@ def over_scapular(p):
     shoulder_straps(p, 0.14, 0.045, "wool", "field")
 
 
+def hull(lift, top=1.04, low=0.42, cols=48, rows=12, spread=0.02):
+    """The coats below as one closed bell round hips and legs, for cloth to fall over: points, faces."""
+    a = np.linspace(-180, 180, cols, endpoint=False); r_ = np.radians(a); P = []
+    for y in np.linspace(top, low, rows):
+        R = envelope(np.full(cols, y), a) + lift * smooth(top + 0.02, top - 0.09, y) + spread * (top - y); P.append(np.stack([np.sin(r_) * R, np.full(cols, y), -0.02 - np.cos(r_) * R], 1))
+    h = outward(grid(np.array(P), close=True), (0, 0.75, -0.02)); first, inv = welded(h); return h.v[first], np.array([[inv[i] for i in q] for q in h.f])
+
+
+def strap(path, width, thick_, out, **k):
+    """A flat strap along a path that keeps its broad side on what it lies on. out(points) gives the way off the body."""
+    P = np.asarray(path, float); d = unit(np.gradient(P, axis=0)); n = unit(out(P)); n = unit(n - d * (n * d).sum(1)[:, None]); b = np.cross(d, n) * width / 2; n = n * thick_ / 2; ring = np.stack([P - b - n, P - b * 0.96 + n, P + b * 0.96 + n, P + b - n], 1)
+    c = grid(ring, close=True, **k); m = len(P) - 1; base = len(c.v); caps = np.concatenate([ring[0][::-1], ring[m]]); c.v = np.concatenate([c.v, caps]); c.uv = np.concatenate([c.uv, np.zeros((8, 2))]); c.wear = np.concatenate([c.wear, np.ones(8)]); c.f += [[base, base + 1, base + 2, base + 3], [base + 4, base + 5, base + 6, base + 7]]; c.sharp = 40; q = n[:1]
+    if ((c.v[1] - c.v[0]) @ normals(c.v[: len(P) * 5], c.f[: m * 4])[1]) < 0:
+        c.f = [x[::-1] for x in c.f]
+    return c
+
+
+def bow(at, size=0.085, width=0.017, tails=(0.24, 0.3), seed=0, mat="leather", slot="leather", off=0.012):
+    """A knot with two loops and two hanging ends on a man's back, big enough to be read from four metres."""
+    g = np.random.default_rng(seed); o = np.asarray(at, float); away = lambda P: np.tile([0, 0.0, 1.0], (len(P), 1)); out = []
+    for s in (1, -1):
+        t = np.linspace(0, 1, 11); droop = g.uniform(0.25, 0.5); L = size * g.uniform(0.9, 1.15); x = L * np.sin(np.pi * t) ** 0.8 * s; up = 0.34 * L * np.sin(2 * np.pi * t); loop = np.stack([x, up - droop * np.abs(x), off + 0.02 * np.sin(np.pi * t)], 1) + o
+        out.append((strap(loop, width * 1.0, 0.0035, lambda P: np.stack([np.zeros(len(P)), np.cos(2 * np.pi * t) * 0.3 + np.sin(np.pi * t) * 0 + 0.2, np.ones(len(P))], 1), mat=mat, slot=slot), "knot"))
+        T = tails[0 if s > 0 else 1]; u = np.linspace(0, 1, 9); tail = np.stack([s * (0.012 + 0.05 * u ** 0.7 + 0.008 * np.sin(u * 7 + seed)), -T * u, off + 0.012 * np.sin(u * 5 + s)], 1) + o; out.append((strap(tail, width, 0.0035, away, mat=mat, slot=slot), "tail"))
+    out.append((tube([o + [-0.017, 0.004, off + 0.012], o + [0, 0, off + 0.019], o + [0.017, -0.004, off + 0.012]], [0.012, 0.0165, 0.012], 7, mat=mat, slot=slot, sharp=80), "knot")); return out
+
+
 @part
 def over_apron(p):
-    panel(p, 0.165, 1.36, 0.40, 0.045, "leather", "leather", back=False, grow=0.09, spread=0.12, cols=33, rows=44, sag=0.03)
-    for s in (1, -1):
-        c = tube([(s * 0.13, 1.355, -0.175), (s * 0.12, 1.45, -0.115), (s * 0.095, 1.495, -0.02), (s * 0.05, 1.44, 0.115), (0, 1.36, 0.14)], 0.011, 6, squash=0.25, up=(1, 0, 0), **LEATHER); c.w = nearest_weights(c.v, only=TORSO); p.add(c, rivet((s * 0.135, 1.345, -0.19), (0, 0, -1), 0.006, **BRASS).bind("chest"))
-    belt(p, 1.03, 0.05, 0.02)
-    for x, l in ((-0.12, 0.1), (-0.155, 0.13)):
-        c = tube([(x, 1.02, -0.17), (x, 1.02 - l, -0.175)], 0.006, 6, mat="iron", slot="metal"); c.bind("pelvis"); p.add(c)
+    # A smith's apron: one hide, a bib on a strap round the neck, wings that reach round the hips, tied behind with a thong that has
+    # gone round twice. Cut after aprons in the housebooks of the Nuremberg foundations (15th century), which show bib, thong and wings.
+    rows, cols, top, waist, hem_ = 50, 45, 1.365, 1.045, 0.43; u = np.linspace(-1, 1, cols); solids = [C.padded(lambda q: 0.044 * smooth(1.0, 0.6, WEIGHTS[:, ARM_W].sum(1)), pose="rest", low=0.9), hull(0.082)]; trees = [make_bvh(*x) for x in solids]; P = []
+    ys = np.concatenate([np.linspace(top, waist, 20)[:-1], np.linspace(waist, hem_, rows - 19)])
+    for y in ys:
+        half = lerp(lerp(37, 48, smooth(top, 1.16, y)), 118, smooth(1.13, waist - 0.02, y) ** 1.2) + 8 * smooth(waist, hem_, y); a = np.radians(u * half); d = np.stack([np.sin(a), np.zeros(cols), -np.cos(a)], 1); o = np.array([0, y, -0.03]); row = []
+        for k in range(cols):
+            far = 0.12
+            for t in trees:
+                h = t.ray_cast(Vector(o + d[k] * 0.7), Vector(-d[k]), 0.7)[0]
+                if h is not None:
+                    far = max(far, np.linalg.norm(np.array(h) - o))
+            row.append(far)
+        r = np.array(row); r = np.convolve(np.pad(r, 2, mode="edge"), np.ones(5) / 5, "valid") + 0.006; below = smooth(waist - 0.02, hem_, y); r = r + below * (0.035 + 0.03 * np.sin(a * 4.2 + 0.8) + 0.012 * np.sin(a * 7 + 2)); P.append(o + d * r[:, None])
+    P = np.array(P); v = P.reshape(-1, 3); idx = np.arange(rows * cols).reshape(rows, cols); f = [[int(idx[i, j]), int(idx[i, j + 1]), int(idx[i + 1, j + 1]), int(idx[i + 1, j])] for i in range(rows - 1) for j in range(cols - 1)]; U = np.tile(u, rows); Y = np.repeat(ys, cols)
+    pin = np.maximum(smooth(top - 0.03, top, Y) * smooth(0.7, 0.95, np.abs(U)), smooth(0.02, 0.006, np.abs(Y - waist)) * 0.9); out = C.fall(v, f, solids, pin=pin, frames=40, mass=1.1, stiff=18, bend_=8, spare=0.02, quality=6, apart=0, friction=20); rim = C.rims(v, f)[0]; edge = np.zeros(len(v)); edge[rim] = 1
+    out = C.flat(out, f, 0.005, 0.012, pin=edge); out = C.even(out, f, 4, 0.5, pin=edge * 0.5); out = C.clear(out, f, solids, 0.004)
+    # Below the thong it is one heavy hide: the front bone pushes it when a knee comes up, the thighs hardly pull it along.
+    low = out[:, 1] < waist - 0.005; ang = np.degrees(np.abs(np.arctan2(out[:, 0], -(out[:, 2] + 0.02)))); t = smooth(waist, waist - 0.26, out[:, 1]); side = smooth(50, 100, ang); left = smooth(0.085, -0.085, out[:, 0]); pull = 0.66 - 0.2 * side; legs_ = np.zeros((len(out), len(NAMES)))
+    for b, x in (("pelvis", 1 - t), ("skirtF", t * (1 - pull) * (1 - side)), ("skirtL", t * (1 - pull) * side * (out[:, 0] < 0)), ("skirtR", t * (1 - pull) * side * (out[:, 0] >= 0)), ("thighL", t * pull * left), ("thighR", t * pull * (1 - left))):
+        legs_[:, INDEX[b]] = x
+    w = np.where(low[:, None], legs_, C.weights_at(out, TORSO, "rest")); w = C.four(C.even(w, f, 5, 0.5)); uv = np.stack([np.cumsum(np.concatenate([np.zeros((rows, 1)), np.linalg.norm(np.diff(P, axis=1), axis=2)], 1), 1), np.repeat(np.concatenate([[0], np.cumsum(np.abs(np.diff(ys)))])[:, None], cols, 1)], 2); uv[..., 0] -= uv[:, cols // 2, None, 0]
+    ch = outward(Chunk(out, f, uv.reshape(-1, 2), "leather", "leather", "none", w, 80), (0, 1.0, -0.02)); p.add(C.hem(ch, 0.0055, 0.035, 0.0016, 0.012)); q = out.reshape(rows, cols, 3); n = weld_normals(ch).reshape(rows, cols, 3)
+    # The strap goes from the corners of the bib over the collar and round the nape; the thong twice round the waist, over the hide.
+    skin = make_bvh(*C.padded(0.04, "rest", 0.9)); neck_ = [q[1, 2] + n[1, 2] * 0.004]
+    for x, y, z in ((0.125, 1.43, -0.6), (0.112, 1.6, -0.09), (0.1, 1.6, -0.045), (0.09, 1.6, 0.0), (0.06, 1.485, 0.6), (0.0, 1.475, 0.6)):
+        x = -x; d = Vector((0, 0, np.sign(-z))) if abs(z) > 0.5 else Vector((0, -1, 0)); h = skin.ray_cast(Vector((x, y, z)), d, 1.0)[0]; neck_.append(np.array(h) if h is not None else np.array([x, 1.5, np.clip(z, -0.1, 0.06)]))
+    neck_ = np.array(neck_); neck_ = np.concatenate([neck_, (neck_[:-1] * [-1, 1, 1])[::-1]]); t = np.linspace(0, len(neck_) - 1, 41); path = np.stack([np.interp(t, np.arange(len(neck_)), neck_[:, k]) for k in range(3)], 1)
+    for _ in range(5):
+        path[1:-1] = (path[:-2] + 2 * path[1:-1] + path[2:]) / 4
+    for _ in range(4):
+        for i in range(2, len(path) - 2):
+            h, m_, _, _ = skin.find_nearest(Vector(path[i])); h, m_ = np.array(h), np.array(m_); gap = (path[i] - h) @ m_; path[i] += m_ * max(0, 0.006 - gap)
+        path[2:-2] = (path[1:-3] + 4 * path[2:-2] + path[3:-1]) / 6
+    c = strap(path, 0.024, 0.0045, lambda X: X - np.array([0, 1.36, -0.03]), **LEATHER); c.w = nearest_weights(c.v, only=["chest", "clavL", "clavR", "neck"]); p.add(c)
+    for e in (1, -2):
+        k = q[1, e if e < 0 else 2] + n[1, e if e < 0 else 2] * 0.007; p.add(rivet(k, n[1, cols // 2], 0.0062, **BRASS).bind("chest"))
+    for lift, y0, tilt in ((0.0, waist + 0.006, 0.006), (0.004, waist - 0.012, -0.008)):
+        aa = np.radians(np.linspace(-180, 180, 49)); path = []
+        for a in aa:
+            d = np.array([np.sin(a), 0, -np.cos(a)]); o = np.array([0, y0 + tilt * np.cos(a * 2), -0.03]); reach = [h for t in (make_bvh(out, f), trees[0]) if (h := t.ray_cast(Vector(o + d * 0.7), Vector(-d), 0.68)[0]) is not None]; path.append(o + d * (max(np.linalg.norm(np.array(h) - o) for h in reach) + 0.003 + lift))
+        path = np.array(path); c = strap(path, 0.017, 0.005, lambda X: (X - [0, 0, -0.03]) * [1, 0, 1], **LEATHER); p.add(c.bind("pelvis"))
+    for c, kind in bow(path[0] + [0, 0.004, 0.0], seed=2):
+        c.w = rigid(len(c.v), "pelvis") if kind == "knot" else skirt_weights(c.v, waist, waist - 0.4, 0.2); p.add(c)
+    k = q[21, 33] + n[21, 33] * 0.012
+    for x, l in ((0.0, 0.11), (0.03, 0.15)):
+        p.add(tube([k + [x, 0.03, 0], k + [x + 0.004, 0.03 - l, -0.006]], 0.0055, 6, mat="iron", slot="metal").bind("pelvis"))
 
 
 @part
@@ -1159,48 +1267,58 @@ def scarf(p):
     p.add(chunks)
 
 
+CLOSE = "rest+close"
+
+
+def cape(length=1.27, wide=(142, 84), throw=0.36, flare=0.40, folds=6.5, wave=0.055, rows=46, cols=86, mass=0.9, stiff=8, bend_=6.0, frames=60, seed=0, lift=(0.055, 0.095), arm=0.048, thickness=0.007, mat="wool", slot="field", ragged=0.0, collar_=0.105, roll=0.026):
+    """A cloak that hangs from the shoulders of a standing man. Returns its chunks and the two corners at the collar bones.
+
+    wide: how far round the body it reaches at the neck and below the shoulders, in degrees from the spine: 92 is thrown back behind
+    the arms, 125 closes over them. The weight hangs from the shoulder blades, so the folds start there and open towards the hem.
+    """
+    g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 6); s = np.linspace(-1, 1, cols); L = np.linspace(0, length, rows) ** 1.0; P = []
+    for l in L:
+        k = smooth(0.0, throw, l); a = np.radians(s * lerp(wide[0], wide[1], k)); over = min(l, 0.2); down = max(l - 0.2, 0); R = 0.1 + over * 0.86 + down * flare; y = 1.505 - 0.035 * np.maximum(-np.cos(a), 0) - over * 0.45 - down * np.sqrt(1 - flare ** 2)
+        w = 1 + wave / 0.3 * smooth(0.16, 0.7, l) * (np.sin(a * folds + ph[0]) + 0.45 * np.sin(a * folds * 1.7 + ph[1])); P.append(np.stack([np.sin(a) * R * w * 1.06, np.broadcast_to(y, a.shape), -0.03 + np.cos(a) * R * w * 0.94], 1))
+    P = np.array(P); v = P.reshape(-1, 3); idx = np.arange(rows * cols).reshape(rows, cols); f = [[int(idx[i, j]), int(idx[i, j + 1]), int(idx[i + 1, j + 1]), int(idx[i + 1, j])] for i in range(rows - 1) for j in range(cols - 1)]; aw = WEIGHTS[:, ARM_W].sum(1)
+    stood = C.body(CLOSE)
+    solids = [C.padded(lambda q: lerp(lerp(lift[0], lift[1], smooth(1.12, 0.9, q[:, 1])), lerp(arm, 0.0, smooth(1.42, 1.2, stood[:, 1])), smooth(0.3, 0.8, aw)), pose=CLOSE, low=0.3)]
+    # The arms taper away below the shoulder, or the cloak would lie on the elbows like washing.
+    keep_ = ~((aw > 0.5) & (stood[:, 1] < 1.12)); solids = [(q, t[keep_[t].all(1)]) for q, t in solids]
+    # The coat below closes the gap between the legs, so the cloak falls straight over it.
+    ha = np.linspace(-180, 180, 48, endpoint=False); hy = np.linspace(1.04, 0.42, 12); hull = outward(grid(np.array([np.stack([np.sin(np.radians(ha)) * (R := envelope(np.full(48, t), ha) + lift[1] * smooth(1.06, 0.95, t) - 0.01 + 0.02 * (1.04 - t)), np.full(48, t), -0.02 - np.cos(np.radians(ha)) * R], 1) for t in hy]), close=True), (0, 0.75, -0.02)); first, inv = welded(hull); solids.append((hull.v[first], np.array([[inv[i] for i in q] for q in hull.f]))); row = np.repeat(np.arange(rows), cols); pin = np.where(row == 0, 1.0, np.where(row == 1, 0.5, 0.0))
+    out = C.fall(v, f, solids, pin=pin, frames=frames, mass=mass, stiff=stiff, bend_=bend_, spare=0.0, quality=6, apart=0.008, friction=25); edge = np.zeros(len(v)); edge[np.unique([i for l in C.rims(v, f)[:1] for i in l])] = 1
+    out = C.flat(out, f, 0.006, 0.012, where=smooth(0.95, 1.0, out[:, 1]) * smooth(1.35, 1.25, out[:, 1]), pin=np.maximum(edge, pin)); out = C.even(out, f, 3, 0.5, pin=np.maximum(edge * 0.6, pin)); out = C.clear(out, f, solids, 0.004); out = C.even(out, f, 1, 0.5, pin=np.maximum(edge, pin))
+    # Shoulders carry it, the back leads it as far as it lies on the back, and what hangs free belongs to the three cloak bones.
+    y = out[:, 1]; top = C.even(C.weights_at(out, ["chest", "clavL", "clavR", "upperarmL", "upperarmR"], CLOSE), f, 30, 0.7); near = C.weights_at(out, ["chest", "spine2", "spine1", "pelvis"], CLOSE); near = C.even(near, f, 20, 0.7)
+    side = smooth(0.12, 0.22, np.abs(out[:, 0])); free_ = 0.08 * smooth(1.46, 1.32, y)[:, None]; top = top * (1 - free_) + nearest_weights(np.array([[0, 1.36, 0.08]]), only=["chest"]) * free_; k0 = smooth(1.24 - 0.2 * side, 1.40 - 0.08 * side, y); k3 = smooth(0.85, 0.5, y); k2 = smooth(1.2, 0.92, y) * (1 - k3); k1 = 1 - k2 - k3; hang = np.zeros_like(top); hang[:, INDEX["cloak1"]], hang[:, INDEX["cloak2"]], hang[:, INDEX["cloak3"]] = k1, k2, k3; tail = 0.75 * smooth(1.04, 0.8, y); hang = hang * (1 - tail)[:, None]; hang[:, INDEX["skirtB"]] = tail  # what the coat below does, the cloak over it does too
+    lean = 0.75 * smooth(0.80, 1.05, y); w = top * k0[:, None] + (near * lean[:, None] + hang * (1 - lean)[:, None]) * (1 - k0)[:, None]; w[row <= 1] = nearest_weights(np.array([[0, 1.42, 0.06]]), only=["chest"])[0]; w = C.four(C.even(C.four(C.even(w, f, 6, 0.5)), f, 3, 0.5)); q = out.reshape(rows, cols, 3)
+    if ragged:
+        q = q.copy(); q[-6:, :, 1] += ragged * np.linspace(0, 1, 6)[:, None] * (np.sin(s * 23 + ph[2]) * 0.5 + np.sin(s * 9 + ph[3]) * 0.5 + 0.4 * g.normal(0, 1, cols)); out = q.reshape(-1, 3)
+    uv = np.stack([np.concatenate([np.zeros((rows, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), 1)], 1), np.repeat(L[:, None], cols, 1)], 2); uv[..., 0] -= uv[:, cols // 2, None, 0]; ch = outward(Chunk(C.unbend(out, w, CLOSE), f, uv.reshape(-1, 2), mat, slot, "none", w, 80), (0, 1.0, -0.2)); chunks = [C.hem(ch, thickness, 0.045, 0.002, 0.014)]
+    # The collar lies on the cloak: up out of the neck in a thick roll, over, and down on the shoulders with an edge of its own.
+    if collar_:
+        n = normals(out, f); n = n if (n[cols // 2 + 6 * cols] @ [0, 0.5, 1]) > 0 else -n; n = n.reshape(rows, cols, 3); W = w.reshape(rows, cols, -1); m = max(3, int(round(collar_ / (length / (rows - 1))))); keep = np.arange(0, cols, 2); c0 = q[0].mean(0); R0 = unit((q[0] - c0) * [1, 0, 1]); A, B = [], []
+        for t in (0.0, 0.5, 1.0):  # inside of the neck, up
+            A.append(q[0] - R0 * 0.008 * np.sin(np.pi * t) + [0, -0.012 + (roll + 0.012) * t, 0]); B.append(W[0])
+        bulge = 1 + 0.25 * np.sin(s * 9 + ph[4])
+        for t in np.linspace(0, 1, m + 1)[0:]:
+            i = t * m; lo = int(min(i, m - 1)); base = lerp(q[lo], q[lo + 1], i - lo); nn = unit(lerp(n[lo], n[lo + 1], i - lo)); up_ = lerp(roll, 0.0, smooth(0, 0.35, t)); A.append(base + nn * (0.013 * bulge * (0.6 + 0.7 * np.sin(np.pi * t)))[:, None] + [0, 1, 0] * np.array([up_])); B.append(lerp(W[lo], W[lo + 1], i - lo))
+        A, B = np.array(A)[:, keep], C.four(np.array(B)[:, keep].reshape(-1, len(NAMES)))
+        for _ in range(3):
+            D = A.copy(); D[1:-1] = (A[:-2] + 2 * A[1:-1] + A[2:]) / 4; D[:, 1:-1] = (D[:, :-2] + 2 * D[:, 1:-1] + D[:, 2:]) / 4; A = D
+        col = outward(grid(A, mat=mat, slot=slot, sharp=80), (0, 1.38, -0.03)); col.v = C.unbend(col.v, B, CLOSE); col.w = B; chunks.append(C.hem(col, 0.007, 0.03, 0.002, 0.012, only=lambda e: e[:, 1] < 1.505))
+    return chunks, [(q[2, j] + q[1, j]) / 2 for j in (1, -2)], w
+
+
 @part
 def cloak(p):
-    # Clasped at the collar bones, thrown back over the shoulders and hanging behind the arms.
-    seg, rows = 60, 42; s = np.linspace(-1, 1, seg); pts = []
-    for t in np.linspace(0, 1, rows):
-        k = smooth(0, 0.17, t); a = np.radians(s * lerp(142, 74, k)); r = lerp(0.118, 0.235, smooth(0, 0.14, t)) + 0.13 * t; y = 1.472 - 0.045 * k * np.abs(s) ** 2 * (1 - k) * 2 - 0.03 * k - 1.13 * np.maximum(t - 0.06, 0)
-        w = 1 + (0.05 * np.sin(a * 13) + 0.025 * np.sin(a * 21 + 1)) * smooth(0.1, 0.9, t)
-        pts.append(np.stack([np.sin(a) * r * 1.08 * w, np.broadcast_to(y, a.shape) - 0.035 * (1 - k) * smooth(0.55, 1, np.abs(s)), -0.02 + np.cos(a) * r * 0.86 * w], 1))
-    ch = outward(grid(pts, mat="wool", slot="field", arms="none", sharp=80), (0, 1.0, -0.15))
-    top = np.repeat(np.linspace(0, 1, rows), seg); pin = smooth(0.06, 0.02, top)
-    ch.v = drape(ch.v, ch.f, pin=pin, grow=0.04, frames=45, gap=0.022, stiff=4, bend=0.3, mass=0.35, body=False, extra=[_padded()])
-    # The gather at the collar crumples like paper in the solver. Heavy wool rolls over the shoulder in soft waves.
-    roll = smooth(1.27, 1.36, ch.v[:, 1]); ch.v = relax(ch.v, ch.f, 14, 0.6, 1 - roll * 0.95); ch.v = ch.v + weld_normals(ch) * (0.007 * roll * (1 + 0.8 * np.sin(np.arctan2(ch.v[:, 0], ch.v[:, 2]) * 9)))[:, None]
-    tree = make_bvh(*_padded())
-    for i in np.flatnonzero(roll > 0.01):  # clear of mail and the cape of a coif
-        hit, hn, _, dist = tree.find_nearest(Vector(ch.v[i])); hit, hn = np.array(hit), np.array(hn); out = (ch.v[i] - hit) @ hn
-        if out < 0.05 and dist < 0.12:
-            ch.v[i] = ch.v[i] + hn * (0.05 - out) * roll[i]
-    ch.v = relax(ch.v, ch.f, 2, 0.4, 1 - roll * 0.8)
-    low = smooth(1.12, 0.9, ch.v[:, 1])[:, None]; r = np.linalg.norm(ch.v * [1, 0, 1] - [0, 0, -0.02], axis=1); a = np.degrees(np.arctan2(ch.v[:, 0], -(ch.v[:, 2] + 0.02))); need = envelope(ch.v[:, 1], a) + layer(ch.v[:, 1], (0.075, 0.135)) + 0.03 * (0.5 + 0.5 * np.sin(np.radians(a) * 15 + 0.8)) * low[:, 0]
-    ch.v += (ch.v * [1, 0, 1] - [0, 0, -0.02]) / r[:, None] * (np.maximum(need - r, 0)[:, None] * low)
-    # Weight gathers it into deep pleats that open towards the hem.
-    y = ch.v[:, 1]; th = np.radians(a); pleat = np.abs(np.sin(th * 5.5 + 0.5 * np.sin(th * 3 + 1) + 0.25 * np.sin(y * 4))) ** 0.8 - 0.35; ch.v += (ch.v * [1, 0, 1] - [0, 0, -0.02]) / np.linalg.norm(ch.v * [1, 0, 1] - [0, 0, -0.02], axis=1)[:, None] * (0.042 * smooth(1.3, 0.55, y) * np.maximum(pleat, -0.12))[:, None]
-    v = ch.v; w = np.zeros((len(v), len(NAMES))); top = nearest_weights(v, only=["chest", "clavL", "clavR", "upperarmL", "upperarmR"])
-    bones = [J["cloak1"][1] - 0.0, J["cloak2"][1], J["cloak3"][1]]; y = v[:, 1]
-    k0 = smooth(1.28, 1.44, y); k3 = smooth(0.85, 0.5, y); k2 = smooth(1.22, 0.92, y) * (1 - k3); k1 = 1 - np.maximum(k2 + k3, 0)
-    w = top * k0[:, None]; rest = (1 - k0)[:, None]; w[:, INDEX["cloak1"]] += rest[:, 0] * k1; w[:, INDEX["cloak2"]] += rest[:, 0] * k2; w[:, INDEX["cloak3"]] += rest[:, 0] * k3
-    ch.w = w / w.sum(1, keepdims=True); p.add(ch)
-    # A turned-down collar: up round the neck, over, and down on the shoulders, open where the clasps sit.
-    a = np.radians(np.linspace(-146, 146, 61)); rows = []
-    for t in np.linspace(0, 1, 11):
-        over = np.sin(np.pi * min(1, t * 1.5) * 0.5); r = lerp(0.092, 0.168, smooth(0.18, 1, t)); y = 1.47 + 0.05 * np.sin(np.pi * np.clip(t * 1.25, 0, 1)) - 0.052 * smooth(0.45, 1, t); wave = 1 + 0.035 * smooth(0.4, 1, t) * np.sin(a * 6 + 0.5); ends = smooth(0.84, 1, np.abs(a) / a[-1])
-        rows.append(np.stack([np.sin(a) * r * 1.12 * wave, y + 0.016 * np.cos(a) - 0.02 * ends * t, -0.03 + np.cos(a) * r * 0.98 * wave], 1))
-    C = np.array(rows); solid = make_bvh(*_padded())
-    for i in range(C.shape[0]):
-        for j in range(C.shape[1]):
-            hit, hn, _, dist = solid.find_nearest(Vector(C[i, j])); hit, hn = np.array(hit), np.array(hn); gap = (C[i, j] - hit) @ hn
-            if gap < 0.066 and dist < 0.15 and i > 4:
-                C[i, j] += hn * (0.066 - gap)
-    for _ in range(3):
-        D = C.copy(); D[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4; D[:, 1:-1] = (D[:, :-2] + 2 * D[:, 1:-1] + D[:, 2:]) / 4; C = D
-    c = thick(outward(grid(C, mat="wool", slot="field", sharp=80), (0, 1.40, -0.03)), 0.009); c.w = nearest_weights(c.v, only=["chest", "clavL", "clavR", "neck"]); p.add(c)
-    for s in (1, -1):
-        p.add(revolve([(0.017, 0), (0.016, 0.004), (0.006, 0.007), (0.0005, 0.008)], 12, **BRASS).move(rot=frame((0, 0.35, -1))).move((s * 0.075, 1.425, -0.158)).bind("chest"))
-    p.add(tube([(-0.075, 1.425, -0.163), (0, 1.405, -0.178), (0.075, 1.425, -0.163)], 0.004, 5, **BRASS).bind("chest"))
+    chunks, corners, _ = cape(); p.add(chunks)
+    # Two bosses as large as a hand's hollow carry it, with a cord between them that hangs a little.
+    ends = []
+    for q in corners:
+        o = np.array([np.sign(q[0]) * max(abs(q[0]), 0.07), q[1] - 0.012, q[2] - 0.02]); d = unit(np.array([np.sign(q[0]) * 0.35, 0.45, -1])); ends.append(o + d * 0.006)
+        p.add([c.move(rot=frame(d)).move(o).bind("chest") for c in (revolve([(0.0245, 0), (0.0245, 0.004), (0.019, 0.0065), (0.0165, 0.005), (0.011, 0.0095), (0.0005, 0.0115)], 16, **BRASS),)])
+    a, b = ends
+    for k in (0, 0.012):
+        p.add(tube([a, lerp(a, b, 0.25) - [0, 0.016 + k, 0.012], lerp(a, b, 0.5) - [0, 0.024 + k * 1.6, 0.016], lerp(a, b, 0.75) - [0, 0.016 + k, 0.012], b], 0.0045, 6, mat="rope", slot="rope").bind("chest"))

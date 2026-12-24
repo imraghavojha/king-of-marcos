@@ -85,7 +85,7 @@ export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
     case 'deck': grid(0.8, 0.8, false, (a, b, c, d) => add('rough', a, b, c, d, 0, 0.5, p.outer, 1.8)); grid(1.3, 1.2, false, (a, b, c, d) => add('block', a, b, c, d, 0.85, 1, RAW.steel, 0.9)); break;
     case 'sheet': grid(1.1, 1.2, false, (a, b, c, d) => add('block', a, b, c, d, 0, 0.12, p.outer, 0.8)); for (let x = -W + 0.05; x < W; x += 1.2) add('block', x, -H, x + 0.05, H, 0.4, 0.9, RAW.steel); break;
     case 'board':
-      if (p.kind === 'column') { const at = H * (r() - 0.5); add('board', -W, -H, W, at, 0, 1, p.outer, 1.6); add('board', -W, at, W, H, 0, 1, p.outer, 1.6); add('board', -W, at - 0.2, -W * 0.3, at + 0.3, 0, 0.4, p.outer); add('board', W * 0.2, at - 0.35, W, at + 0.15, 0.5, 1, p.outer); break; }
+      if (p.kind === 'column') { const at = H * (r() - 0.5); add('block', -W, -H, W, at, 0, 1, p.outer, 1.6); add('block', -W, at, W, H, 0, 1, p.outer, 1.6); for (let k = 0; k < 5; k++) { const x = -W + (2 * W * k) / 5, l = 0.12 + r() * 0.35; add('board', x, at - l * r(), x + Math.max(0.031, W * 0.34), at + l, k / 5, k / 5 + 0.2, p.outer); } break; }
       if (p.build === 'woodDoor') { grid(0.17, 1.15, false, (a, b, c, d) => add('board', a, b, c, d, 0, 1, p.outer, 1)); break; }
       grid(0.55, 0.5, true, (a, b, c, d) => add('flake', a, b, c, d, 0, p.kind === 'partition' ? 0.12 : 1, p.outer, 0.8));
       if (p.kind === 'partition') { grid(0.6, 0.55, true, (a, b, c, d) => add('flake', a, b, c, d, 0.88, 1, p.inner, 0.8)); snapped(0.5, 0.15, 0.85); }

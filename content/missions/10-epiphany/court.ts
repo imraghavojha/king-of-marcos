@@ -10,6 +10,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { areas, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
 import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
+import { gotAway } from './life.ts';
 
 // The court, and who waits behind its wooden door. All memory is in the saved counters.
 type C = MissionContext;
@@ -140,6 +141,8 @@ export function reading(c: C) {
   }
   const t = since(c, 'reading');
   lines.reading.forEach(([at, line], i) => { if (t >= at) say(c, 'name' + i, line); });
+  // One of them would not be here to answer, and somebody in the crew knows it.
+  if (t >= 11.6 && gotAway(c)) say(c, 'away', lines.away);
   if (t >= BULB && mark(c, 'names/bulb')) c.act({ signal: 'names/bulb' });
   if (t >= STRING && mark(c, 'string')) c.act({ signal: 'freed/square' });
 }

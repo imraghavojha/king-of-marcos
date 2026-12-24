@@ -13,10 +13,12 @@ import type { Town } from './town.ts';
 export interface LeanFrame {
   eye: ArrayLike<number>; /** World to camera, and the camera's turn. */ view: ArrayLike<number>; world: ArrayLike<number>; fov: number; aspect: number; time: number;
   /** What the shadows are drawn around: the player, or the camera in a film. */ centre: ArrayLike<number>;
-  light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks; grade: Finish;
+  light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks; grade: Finish; rooms: Rooms;
 }
 /** `cone` is the cosine of its edge, -2 for all round. The colour is radiance on a white surface one metre away. */
-export interface Lamp { at: ArrayLike<number>; reach: number; color: [number, number, number]; to: ArrayLike<number>; cone: number }
+export interface Lamp { at: ArrayLike<number>; reach: number; color: [number, number, number]; to: ArrayLike<number>; cone: number; /** The room it may not leave. */ low: ArrayLike<number>; high: ArrayLike<number> }
+/** The baked light of up to four furnished places, stacked in one 3D picture. */
+export interface Rooms { count: number; low: Float32Array; scale: Float32Array; rows: Float32Array; gain: number[]; data: Uint16Array; version: number; height: number }
 /** What the last pass does to the whole picture. */
 export interface Finish { film: number[]; pull: number[]; gain: number[]; shadows: ArrayLike<number>; highlights: ArrayLike<number>; grain: number }
 export interface Marks { data: Float32Array; count: number; version: number; capacity: number }
@@ -24,7 +26,7 @@ export interface Marks { data: Float32Array; count: number; version: number; cap
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
 export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number }
 export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 0 };
-const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, SPOTS = 1100, MARKS = 1536;
+const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends of outfits made while playing. */ MORE = [420_000, 1_300_000], SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
   readonly gl: GL; readonly clock: Clock; readonly knobs: Knobs; readonly programs = {} as Record<ShaderName, Program>; readonly canvas: HTMLCanvasElement; readonly plants: Plants;
@@ -38,7 +40,7 @@ export class LeanRenderer {
   private walls!: WebGLTexture; private readonly skies = new Map<string, WebGLTexture>(); private readonly skyAsked = new Set<string>(); private grain!: WebGLTexture; private readonly empty: WebGLVertexArrayObject; private assets!: AssetStore;
   private shadow!: WebGLTexture; private still!: WebGLTexture; private shadowTo!: WebGLFramebuffer; private stillTo!: WebGLFramebuffer; private picture: WebGLTexture | null = null; private depth: WebGLRenderbuffer | null = null; private to: WebGLFramebuffer | null = null;
   private readonly proj = mat(); readonly vp = mat(); private readonly viewM = mat(); private readonly nearM = mat(); private readonly farM = mat(); private readonly nearClip = mat(); private readonly farClip = mat(); readonly seen = new Float32Array(24); private readonly cast = new Float32Array(24);
-  private nearAt = [Infinity, 0, 0]; private farAt = [Infinity, 0, 0]; private sunAt = [0, 0, 0]; private readonly turn = new Float32Array(9); private readonly lampA = new Float32Array(32); private readonly lampB = new Float32Array(32); private readonly lampC = new Float32Array(24); private stale = false; private staleFar = false; private staleAge = 0;
+  private nearAt = [Infinity, 0, 0]; private farAt = [Infinity, 0, 0]; private sunAt = [0, 0, 0]; private readonly turn = new Float32Array(9); private readonly lampA = new Float32Array(32); private readonly lampB = new Float32Array(32); private readonly lampC = new Float32Array(24); private readonly lampLow = new Float32Array(24); private readonly lampHigh = new Float32Array(24); private probes: WebGLTexture | null = null; private probed = -1; private stale = false; private staleFar = false; private staleAge = 0;
 
   constructor(canvas: HTMLCanvasElement, knobs: Partial<Knobs> = {}) {
     this.canvas = canvas; this.knobs = { ...KNOBS, ...knobs };
@@ -55,9 +57,9 @@ export class LeanRenderer {
   async load(assets: AssetStore): Promise<void> {
     this.assets = assets; const { gl } = this, [men, menData, walls] = await Promise.all([assets.json<MenInfo>('lean/men.json'), assets.buffer('lean/men.bin').then(unzip), assets.buffer('city/buildings/textures/low/a.bc7'), this.plants.load(assets)]);
     // Room for the outfits that are only made when somebody in them turns up.
-    const V = men.vertices + 140_000, I = men.indices + 420_000, vb = gl.createBuffer()!, ib = gl.createBuffer()!, bytes = new Uint8Array(menData, 0, men.vertices * 24); for (let i = 0; i < men.vertices; i++) bytes[i * 24 + 19] = bytes[i * 24 + 20];
+    const V = men.vertices + MORE[0], I = men.indices + MORE[1], vb = gl.createBuffer()!, ib = gl.createBuffer()!, bytes = new Uint8Array(menData, 0, men.vertices * 24);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V * 24, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bytes); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I * 4, gl.STATIC_DRAW); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint32Array(menData, men.vertices * 24, men.indices));
-    const MEN: Attribute[] = [[0, 3, gl.SHORT, 0, true], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 1, gl.UNSIGNED_BYTE, 12, true], [5, 2, gl.UNSIGNED_BYTE, 13, false, true], [6, 1, gl.UNSIGNED_BYTE, 15, true], [7, 4, gl.UNSIGNED_BYTE, 16, true]];
+    const MEN: Attribute[] = [[0, 3, gl.SHORT, 0, true], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 1, gl.UNSIGNED_BYTE, 12, true], [5, 2, gl.UNSIGNED_BYTE, 13, false, true], [6, 1, gl.UNSIGNED_BYTE, 15, true], [7, 2, gl.HALF_FLOAT, 16], [8, 1, gl.UNSIGNED_BYTE, 20, true]];
     this.menVao = vertexArray(gl, vb, 24, MEN, ib); this.menBuffers = [vb, ib]; this.menUsed = [men.vertices, men.indices]; this.menRoom = [V, I]; this.men = men;
     this.poses = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.poses); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 120, men.frames); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 120, men.frames, gl.RGBA, gl.HALF_FLOAT, new Uint16Array(menData, men.vertices * 24 + men.indices * 4, 120 * men.frames * 4)); nearest(gl, gl.TEXTURE_2D);
     this.wallPictures(new Uint8Array(walls)); this.noise(); this.shadowMaps(); this.plants.portraits();
@@ -147,9 +149,10 @@ export class LeanRenderer {
   /** Gives a program everything that light needs. */
   readonly lit = (p: Program): Program => {
     const f = this.f, l = f.light, { gl } = this, v = (n: string, a: ArrayLike<number>): void => { gl.uniform3f(p.loc(n), a[0], a[1], a[2]); };
-    p.use().mat('uViewProj', this.vp).mat('uNear', this.nearM).mat('uFar', this.farM).float('uExposure', l.exposure).int('uShadow', 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]);
+    p.use().mat('uViewProj', this.vp).mat('uNear', this.nearM).mat('uFar', this.farM).float('uExposure', l.exposure).int('uShadow', 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]);
     v('uEye', f.eye); v('uSunDir', l.sunDirection); v('uSun', l.sun); v('uSkyUp', l.skyUp); v('uSkySide', l.skySide); v('uBounce', l.bounce); v('uFog', l.fog); v('uFogSun', l.fogSun);
-    p.int('uLamps', this.lampCount); if (this.lampCount) { gl.uniform4fv(p.loc('uLampAt'), this.lampA); gl.uniform4fv(p.loc('uLampTo'), this.lampB); gl.uniform3fv(p.loc('uLampLight'), this.lampC); }
+    p.int('uLamps', this.lampCount); if (this.lampCount) { gl.uniform4fv(p.loc('uLampAt'), this.lampA); gl.uniform4fv(p.loc('uLampTo'), this.lampB); gl.uniform3fv(p.loc('uLampLight'), this.lampC); gl.uniform3fv(p.loc('uLampLow'), this.lampLow); gl.uniform3fv(p.loc('uLampHigh'), this.lampHigh); }
+    const r = f.rooms; p.int('uProbes', 9).int('uVolumes', r.count); if (r.count) { gl.uniform3fv(p.loc('uVolLow'), r.low); gl.uniform3fv(p.loc('uVolScale'), r.scale); gl.uniform4fv(p.loc('uVolRows'), r.rows); v('uRoomGain', r.gain); }
     return p;
   };
   /** The same for things from the scene, some of which turn to the lens or burn. */
@@ -168,7 +171,9 @@ export class LeanRenderer {
   look(f: LeanFrame): void {
     this.f = f; const w = f.world; this.viewM.set(f.view as Float32Array); perspective(this.proj, f.fov, f.aspect, 0.1, 2600); multiply(this.vp, this.proj, this.viewM); planes(this.seen, this.vp);
     for (let i = 0; i < 3; i++) { this.right[i] = w[i]; this.up[i] = w[4 + i]; } const s = f.light.sunDirection; this.side = (w[0] * s[0] + w[1] * s[1] + w[2] * s[2]) * 0.5;
-    this.lampCount = Math.min(8, f.lamps.length); f.lamps.slice(0, 8).forEach((l, i) => { this.lampA.set([l.at[0], l.at[1], l.at[2], l.reach], i * 4); this.lampB.set([l.to[0], l.to[1], l.to[2], l.cone], i * 4); this.lampC.set(l.color, i * 3); });
+    this.lampCount = Math.min(8, f.lamps.length); f.lamps.slice(0, 8).forEach((l, i) => { this.lampA.set([l.at[0], l.at[1], l.at[2], l.reach], i * 4); this.lampB.set([l.to[0], l.to[1], l.to[2], l.cone], i * 4); this.lampC.set(l.color, i * 3); this.lampLow.set(l.low, i * 3); this.lampHigh.set(l.high, i * 3); });
+    const { gl } = this, r = f.rooms; if (!this.probes) { this.probes = gl.createTexture()!; gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_3D, this.probes); gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA16F, 192, 128, 64); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_3D, k, v); }
+    gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_3D, this.probes); if (r.count && r.version !== this.probed) { this.probed = r.version; gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 128); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, 192, Math.min(128, r.height), 64, gl.RGBA, gl.HALF_FLOAT, r.data); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0); }
   }
   draw(f: LeanFrame): void {
     const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect();
@@ -179,7 +184,7 @@ export class LeanRenderer {
     part('things'); gl.bindFramebuffer(gl.FRAMEBUFFER, this.to); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); this.bind(0, gl.TEXTURE_2D, this.shadow);
     // Near things first: they hide most of the rest.
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawSolid(this.litThings);
-    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men); this.menPass(p); for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
+    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
     part('town'); const houses = lit(P.town).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
     // Rooms are small and full of walls: without this pass every pixel of them would be painted several times over.
     if (knobs.first) { gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); houses.use(); }
@@ -188,7 +193,7 @@ export class LeanRenderer {
     part('ground'); gl.enable(gl.CULL_FACE); this.bind(2, gl.TEXTURE_2D, this.grain);
     this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); this.bind(3, gl.TEXTURE_2D_ARRAY, this.ground.sky); return lit(P.ground).float('uSide', 64).int('uGround', 1).int('uGrain', 2).int('uOpen', 3); }, () => lit(P.land).int('uGrain', 2), seen, x, z, drawn);
     this.plants.drawCards(lit, drawn);
-    { const p = P.sky.use(), t = this.turn, tan = Math.tan(f.fov * Math.PI / 360), h = f.light.haze, a = this.sky(f.skies[0]), b = this.sky(f.skies[1]), g = f.light.gains; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) t[c * 3 + r] = f.world[c * 4 + r]; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix3fv(p.loc('uTurn'), false, t); p.vec('uLens', tan * f.aspect, tan, 0, 0).vec('uHaze', h[0], h[1], h[2], h[3]).int('uSky', 1).int('uSky2', 2); const one = a ?? b; if (one) { this.bind(1, gl.TEXTURE_2D, one); this.bind(2, gl.TEXTURE_2D, b ?? one); p.vec('uGain', a ? g[0] : g[1], g[1], a && b ? f.skyMix : 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn(1); } }
+    { const p = P.sky.use(), t = this.turn, tan = Math.tan(f.fov * Math.PI / 360), l = f.light, a = this.sky(f.skies[0]), b = this.sky(f.skies[1]), g = f.light.gains; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) t[c * 3 + r] = f.world[c * 4 + r]; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix3fv(p.loc('uTurn'), false, t); p.vec('uLens', tan * f.aspect, tan, 0, 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]).vec('uFog', l.fog[0] * l.exposure, l.fog[1] * l.exposure, l.fog[2] * l.exposure).vec('uFogSun', l.fogSun[0] * l.exposure, l.fogSun[1] * l.exposure, l.fogSun[2] * l.exposure).vec('uSunDir', l.sunDirection[0], l.sunDirection[1], l.sunDirection[2]).float('uHigh', f.eye[1]).int('uSky', 1).int('uSky2', 2); const one = a ?? b; if (one) { this.bind(1, gl.TEXTURE_2D, one); this.bind(2, gl.TEXTURE_2D, b ?? one); p.vec('uGain', a ? g[0] : g[1], g[1], a && b ? f.skyMix : 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn(1); } }
 
     // Whatever can be seen through, from the ground up: dark spots under feet, marks, panes, and at the end smoke and sparks.
     part('clear'); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);

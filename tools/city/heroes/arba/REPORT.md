@@ -7,8 +7,9 @@ Five models: building 2 with the roommates' flat (`arba`), buildings 1, 3 and 4 
 **A, car park: live.** Bays, numbers, stains, tyre arcs, silt, drains, weeds and one burning lamp at the hedge. Stains are drawn by a multiplying material (`stain` in `arba-props/client.mjs`), because lit ones mirror the sky and get mist added. The lamp has 9,000 candela: the sky at 6:41 is bright enough to hide less.
 Checked: city check, `route.ts` (only the known balcony-to-kitchen fault), `baths.ts`, pictures `refs/shots/arba/lot4-*.png`. Plants of the courtyards are asked for in `plants.json`; when the vegetation owner confirms, set `OLD_PLANTS = False` in `grounds.py`.
 
-**B, common building: built privately, not yet published.** Rooms are in `arba-club/furnish.py`, new pieces in `arba-props/club.py`, cameras in `arba/club.json`, walks in `arba/lanes.ts`. The old box furniture is out of `model.py`.
-Found on the way: soldiers could not path through both east doors and the games room door to the pool, so from building 4 they walked round the house (17 s instead of 3). `shell()` now moves outer doors onto the path grid. Next: look at `refs/shots/arba/club1-*.png`, fix, `make.sh arba-club`, city check, lanes, bake `arba-club:club`.
+**B, common building: live.** Seven rooms, each with its own colour, floor and ceiling, dressed in `arba-club/furnish.py` with pieces from `arba-props/club.py`. Cameras: `arba/club.json`. The windows have no pane, because the usual one hides a painted dark room; two are smashed. Battery lamps (`battery=True`, material flag `&always`) burn when the power is off.
+Outer doors now sit on the soldiers' path grid: before, both east doors and the games room door to the pool could not be crossed, and from building 4 soldiers walked round the house. `arba/lanes.ts` walks every way mission 1 needs and measures it (all at least 2.3 m wide, 2 m free round the lounge middle). Weak: grass and one tree grow into the rooms (vegetation owner), the gym floor and the lane through the lounge are still plain. Next: C.
+Open tests: `route.ts` now also stops at the door jamb of bedroom 2 on the way to bedroom 3 (3515.68, -290.28), where the walker used to slide for four seconds; walking only that stretch works. Cause not found, today's change of `movement.ts` is not it. `lab -- moments 01` fails one of its players ("stops" misses "quiet"). Sheet: `refs/shots/arba/before-after-common-building.jpg`.
 
 ## Second pass, December 23
 
@@ -17,7 +18,7 @@ Everything that stands, hangs or lies about is now drawn by the prop library in 
 | Done | Not yet |
 |---|---|
 | The flat, its balcony, the neighbour's flat with a balcony of its own | The other car parks, lawns, fences, river edge |
-| Corridors, stair halls and galleries of all four blocks | Clubhouse, office, gym, pool deck |
+| Corridors, stair halls and galleries of all four blocks | Pool deck |
 | Laundry with a running dryer, store, steel arrow door | Balconies of the other flats, dressed windows seen from outside |
 | Car park between buildings 1 and 2: hedge island with the horse's traces, repairs, bins (`lot.py`) | Building 3 for the run: 2 m openings, clear line, court; steel door of building 4 |
 | All ordinary flats, by ten kinds of tenant (`flats.py`); nine in building 2 have an open door | The set `after`, roof hatch, maintenance corner, corner of building 1 |

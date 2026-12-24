@@ -17,8 +17,8 @@ export const HER = { trunk: 0, car: 1, taken: 2, road: 3 } as const;
 const NAME = 'ybarra';
 const state = (c: C) => c.counters.her ?? HER.trunk;
 const carOf = (c: C): Car | undefined => host(c).s.vehicles[c.counters['her/car']];
-/** Where she sits: behind the cab, her back against it, or on the back seat. */
-export const lap = (car: Car): Vec3 => point(car, car.kind === 'pickup' ? [0.1, -0.72, 0.78] : [0.42, -0.62, 0.32]);
+/** Where she sits: on the trunk she came out of, looking back at whoever follows, or on the back seat. */
+export const lap = (car: Car): Vec3 => point(car, car.kind === 'pickup' ? [0, -1.1, 0.95] : [0.42, -0.62, 0.32]);
 const thief = (c: C) => {
   const a = host(c).s.army;
   for (let i = 0; i < a.view.count; i++) if (a.view.id[i] === c.counters['her/by']) return a.hp[i] > 0 ? i : -1;

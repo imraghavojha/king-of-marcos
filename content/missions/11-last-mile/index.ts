@@ -4,7 +4,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, EAST, SPARES, start, starts, structures, TRUCK } from './places.ts';
 import { ahead } from './ahead.ts';
 import { beds, driven, ours } from './bed.ts';
-import { again, barrels, flight, kerb, leaps, lift, patch, rival, spears, theft, touch, truck } from './crew.ts';
+import { again, barrels, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck } from './crew.ts';
 import { grab, guest, her, lane, ready, takes, toward } from './guest.ts';
 import { hunted, riders } from './riders.ts';
 import { through, wagons, wall } from './wall.ts';
@@ -16,7 +16,7 @@ const cue = (signal: string): Action => ({ signal });
 const gift = (reward: 'heal' | 'repair' | 'ammo', at: [number, number, number]): Action => ({ reward, at });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
-const wheels = [again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, spears, wagons];
+const wheels = [again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, limit, wagons];
 
 const horse: Encounter[] = [
   { id: 'dogs', contingent: 'orsola', units: ['dog', 'dog', 'dog', 'levy'] },
