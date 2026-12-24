@@ -61,6 +61,24 @@ async function living(folder) {
   return alive;
 }
 
+/** When the last job with GPU_FIRST ended, if no other has had a turn since. */
+const URGENT = '/tmp/king-of-marcos-gpu.urgent', PATIENT = 40 * 60_000;
+const urgentLast = () => { try { return Number(readFileSync(URGENT, 'utf8')) > 0; } catch { return false; } };
+
+/**
+ * Who is next, first to last. `names` are the names in the line, oldest first.
+ * A timing that may not start keeps its place, but nobody waits behind it: on an empty battery one of them once held up every ordinary picture for two hours.
+ * Jobs with GPU_FIRST go first, but when one of them has just ended, a picture that has waited 40 minutes has its turn before the next one.
+ */
+export function order(names, { own = '', frozen = new Set(), room = PICTURES_AT_ONCE, together = false, urgentLast = false, now = Date.now() } = {}) {
+  const timing = (n) => n.endsWith('_timing'), urgent = (n) => n.startsWith('0_');
+  let line = names.filter((n) => n === own || !(frozen.has(n.split('_')[1]) || (timing(n) && room < PICTURES_AT_ONCE)));
+  // Right after a timing the other timings come first, but nobody goes ahead of a release check.
+  if (together && line.some(timing) && !urgent(line[0])) line = [...line.filter(timing), ...line.filter((n) => !timing(n))];
+  const patient = urgentLast && line.length && urgent(line[0]) ? line.find((n) => !urgent(n) && !timing(n) && now - Number(n.split('_')[0]) > PATIENT) : undefined;
+  return patient ? [patient, ...line.filter((n) => n !== patient)] : line;
+}
+
 /**
  * One GPU, many agents. First come, first served. Timings get the GPU to themselves; pictures may share it.
  * While pictures are being taken, a picture may pass the timings ahead of it, until one of those has waited half an hour.
@@ -89,9 +107,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
       waited += 5000; await new Promise((r) => setTimeout(r, 5000)); continue;
     }
     const all = await living(LINE), before = asleep(all.slice(0, all.indexOf(name)));
-    let line = all.filter((n) => n === name || !before.has(n.split('_')[1]));
-    // Right after a timing the other timings come first, but nobody goes ahead of a release check.
-    if (batch() && line.some((n) => n.endsWith('_timing')) && !line[0].startsWith('0_')) line = [...line.filter((n) => n.endsWith('_timing')), ...line.filter((n) => !n.endsWith('_timing'))];
+    const line = order(all, { own: name, frozen: before, room, together: batch() > 0, urgentLast: urgentLast(), now: Date.now() });
     const ahead = line.slice(0, line.indexOf(name));
     if (near && ahead.length <= 2) { near(); near = null; }
     const pass = kind === 'picture' && ahead.length > 0 && !batch() && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
@@ -126,6 +142,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
   return async () => {
     clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit);
     if (kind === 'timing') writeFileSync(BATCH, `${first} ${Date.now()}`);
+    if (name.startsWith('0_')) writeFileSync(URGENT, String(Date.now())); else rmSync(URGENT, { force: true });
     leave();
   };
 }
