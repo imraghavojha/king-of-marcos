@@ -7,6 +7,8 @@ src/shared/movement.ts begins with f656a794 as sha1. Compared with build b62c332
 Every one of the 27 is either old or has a reason with a name. 10 are old: red on build and with the switch off. 17 come with this branch.
 ONE THING I WOULD NOT GIVE TO PLAYERS AS IT IS: the captain's horse sticks in the entrance of the gym (mission 15 leads him the same way). It comes from
 558fd3ea itself, src/sim/horse.ts, and not from the walk. 0aec911a does not have it.
+LATER: de81cabf, the head of cloud/new-walk when this was pushed, no longer has it: the same six tries, 6 of 6 through in 60 to 69 s, and boss-yards.test.ts is green.
+Only that was checked on de81cabf. Everything else in this file is about 558fd3ea.
    GAME 4                the captain's horse; men who fall hang above the ground (an old fault, worse now); two in how the player is drawn
    GAME, not in use 2    awnings, old
    TEST 14               they count steps of the old walk, or walk straight at something and expect to slip past it; 1 of them is old
