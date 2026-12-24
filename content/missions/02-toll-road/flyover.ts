@@ -27,21 +27,32 @@ const column = (x: number, z: number, top: number): Block => ({ at: [x, (top - (
  * The workmen's stair, on the south side of the head: four flights folded over each other, from the road below to the new road.
  * Whoever ends up under the bridge, on foot, does not have to go back eighty metres to the foot of the ramp.
  */
-const STAIR = [5.8, 10.4] as const, LANDING = 1.3, RISERS = 10, FLIGHTS = 4, LANES = [-5.25, -6.45] as const;
+const STAIR = [3.6, 10.4] as const, LANDING = 1.4, RISERS = 12, FLIGHTS = 4, LANES = [-5.4, -6.9] as const, HALF = 0.7;
 export const stairFoot: Vec3 = [LIP + STAIR[1] + 0.9, GROUND + 0.1, Z - LANES[0]];
+const board = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'wood', surface: 'wood' });
+const rail = (at: Vec3, half: Vec3, pitch = 0): Block => ({ at, half, look: 'steel', surface: 'metal', ...(pitch && { pitch }) });
+const flight = (n: number): Block[] => {
+  const high = TOP - GROUND, up = high / FLIGHTS / RISERS, long = STAIR[1] - STAIR[0], deep = long / (RISERS - 1), y = (k: number) => -high + (n * RISERS + k) * up;
+  // Even flights go toward the lip, odd ones back, and the last landing lies level with the road.
+  const away = n % 2 === 0, from = away ? STAIR[1] : STAIR[0], way = away ? -1 : 1, x = LANES[n % 2], last = n === FLIGHTS - 1;
+  const end = away ? STAIR[0] - LANDING / 2 : STAIR[1] + LANDING / 2, top = y(RISERS), tilt = Math.atan2(high / FLIGHTS, long) * (away ? 1 : -1), middle = (LANES[0] + LANES[1]) / 2, out = middle - 1.45;
+  return [
+    ...Array.from({ length: RISERS - 1 }, (_, k) => board([x, y(k + 1) - 0.04, from + way * deep * (k + 0.5)], [HALF, 0.04, deep / 2])),
+    board([middle + (last ? 0.03 : 0), top - 0.06, end], [last ? 1.53 : 1.5, 0.06, LANDING / 2]),
+    // A rail on the open side of every flight, round every landing, and across the hole beside the last one.
+    rail([x + (away ? 1 : -1) * (HALF + 0.02), (y(0) + top) / 2 + 0.75, (STAIR[0] + STAIR[1]) / 2], [0.03, 0.55, long / 2 / Math.cos(tilt)], tilt),
+    rail([middle, top + 0.5, end - (away ? 1 : -1) * (LANDING / 2 - 0.04)], [1.45, 0.5, 0.03]), rail([out, top + 0.5, end], [0.03, 0.5, LANDING / 2]),
+    ...(last ? [rail([LANES[0], top + 0.5, STAIR[1]], [HALF, 0.5, 0.03])] : []),
+  ];
+};
 const stairs: Piece = {
   id: 'stairs', at: at(LIP), yaw: WEST, keys: [],
-  blocks: Array.from({ length: FLIGHTS }, (_, n) => {
-    const high = TOP - GROUND, up = high / FLIGHTS / RISERS, deep = (STAIR[1] - STAIR[0]) / (RISERS - 1), y = (k: number) => -high + (n * RISERS + k) * up;
-    // Odd flights come back toward the ramp, and the last landing lies level with the road.
-    const there = n % 2 === 0, from = there ? STAIR[1] : STAIR[0], way = there ? -1 : 1, end = there ? STAIR[0] - LANDING / 2 : STAIR[1] + LANDING / 2;
-    return [
-      ...Array.from({ length: RISERS - 1 }, (_, k): Block => ({ at: [LANES[n % 2], y(k + 1) - 0.04, from + way * deep * (k + 0.5)], half: [0.56, 0.04, deep / 2], look: 'wood', surface: 'wood' })),
-      { at: [(LANES[0] + LANES[1]) / 2 - 0.02 + (n === FLIGHTS - 1 ? 0.04 : 0), y(RISERS) - 0.06, end], half: [n === FLIGHTS - 1 ? 1.24 : 1.18, 0.06, LANDING / 2], look: 'wood', surface: 'wood' } as Block,
-    ];
-  }).flat().concat([STAIR[0] - LANDING, STAIR[1] + LANDING].map((z): Block => ({ at: [-7.12, -(TOP - GROUND) / 2 + 0.5, z], half: [0.05, (TOP - GROUND) / 2 + 0.5, 0.05], look: 'steel', surface: 'metal' })),
-    [STAIR[0] - LANDING].map((z): Block => ({ at: [-4.72, -(TOP - GROUND) / 2, z], half: [0.05, (TOP - GROUND) / 2, 0.05], look: 'steel', surface: 'metal' })),
-    [{ at: [-7.12, 0.95, (STAIR[0] + STAIR[1]) / 2], half: [0.04, 0.04, (STAIR[1] - STAIR[0]) / 2 + LANDING], look: 'steel', surface: 'metal' }]),
+  blocks: [
+    ...Array.from({ length: FLIGHTS }, (_, n) => flight(n)).flat(),
+    // Boards between the flights, all the way up: nobody jumps over a rail into the well.
+    board([(LANES[0] + LANES[1]) / 2, -(TOP - GROUND) / 2 + 0.6, (STAIR[0] + STAIR[1]) / 2], [0.04, (TOP - GROUND) / 2 + 0.6, (STAIR[1] - STAIR[0]) / 2 - 0.05]),
+    ...[STAIR[0] - LANDING, STAIR[1] + LANDING].flatMap((z) => [-7.68, -4.7].map((x) => rail([x, -(TOP - GROUND) / 2 - 0.1, z], [0.05, (TOP - GROUND) / 2 - 0.1, 0.05]))),
+  ],
 };
 const road: Piece = {
   id: 'ramp', at: at(LIP), yaw: WEST, keys: [],

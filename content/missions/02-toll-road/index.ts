@@ -3,11 +3,11 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, strays, truck } from './road.ts';
 import { keepFires } from './fires.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { volley } from './volley.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
-import './bands.ts';
+import { offIt } from './bands.ts';
 import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
 import { afterwards, big, moment, shy, wayOut } from './moment.ts';
 
@@ -93,8 +93,8 @@ const stretch = (c: C): Vec3 | null => {
   // Up there already, from the ramp or over their own gangway.
   if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
   if (p[1] > -27 && p[0] < 2606) return [2640, -33, -448];
-  // On foot, below the new bridge: up the workmen's stair. Halfway up it, simply on.
-  if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < 2668 && p[1] < -19) return p[1] > -31 && p[2] < -420.6 && p[2] > -424 ? areas.span.center as Vec3 : stairFoot;
+  // On foot, below the new bridge: up the workmen's stair. At its foot and on it, simply on.
+  if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < 2668 && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
   if (p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4) return [2606, -31.9, -410];
   if (p[0] < 2640 && c.id === 'out') return [2650, -32.2, -411];
   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
@@ -126,6 +126,7 @@ const always: Beat[] = [
   alive('load', load),
   alive('strays', strays),
   alive('shy', shy),
+  alive('offIt', (c) => offIt(game(c))),
   { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
   { id: 'told', when: (c) => calmly(c) && since(c, 'freed') > 4.4 && !open(c) && mark(c, 'said/walt2'), actions: [lines.walt2] },
   { id: 'sister', when: (c) => calmly(c) && since(c, 'freed') > 9 && mark(c, 'said/rosa'), actions: [lines.rosa] },

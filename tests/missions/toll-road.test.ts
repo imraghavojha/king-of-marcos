@@ -180,6 +180,10 @@ test('the builders raise a breastwork, unless somebody stops the hammers', () =>
     if (stop) { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.engineer) a.hp[i] = 0; }
     hold(g, stop ? 25 : 50, 0, () => k.state.starts.some((s, i) => s > 0 && SITES.some((q) => k.piece(q.id) === i)));
     assert.equal(k.state.starts[east] > 0, !stop, stop ? 'dead men do not build' : 'it stands');
+    if (stop) continue;
+    hold(g, 5);
+    const { hp, view: v } = g.s.army, [x, y, z] = SITES[1].at;
+    for (let i = 0; i < v.count; i++) assert.ok(!(hp[i] > 0 && Math.hypot(v.x[i] - x, v.z[i] - z) < 2.9 && v.y[i] > y + 0.7), 'nobody was lifted up with it and stands on top');
   }
 });
 test('the road gives way: in the truck, alone, and up the slab', () => {

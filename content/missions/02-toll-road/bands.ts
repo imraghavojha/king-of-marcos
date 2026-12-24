@@ -81,32 +81,54 @@ export const works: Plan<Works> = {
   },
   think(c, s) {
     const at = SITES[s.site]?.at;
-    if (!at || c.phase === 'built') return;
-    const b = c.g.s.army.view, busy = c.in('hammer').filter((i) => Math.hypot(b.x[i] - at[0], b.z[i] - at[2]) < 3).length;
+    if (!at) return;
+    const b = c.g.s.army.view;
+    if (c.phase === 'built') return;
+    // Hands off, everybody behind it, and up with it: it needs the road it lies on.
+    if (c.phase === 'lift') {
+      if (c.age < 90 && ['hammer', 'cover', 'bow'].some((r) => c.in(r).some((i) => Math.hypot(b.x[i] - at[0], b.z[i] - at[2]) < 1.8))) return;
+      c.g.runtime.act({ piece: SITES[s.site].id, do: 'start' });
+      return void c.enter('built');
+    }
+    const busy = c.in('hammer').filter((i) => Math.hypot(b.x[i] - at[0], b.z[i] - at[2]) < 3).length;
     if (busy && c.phase === 'form' && c.age > 60) c.enter('work');
     if (c.phase !== 'work') return;
     s.done += busy * 2.5;
-    if (s.done < WORK) return;
-    c.g.runtime.act({ piece: SITES[s.site].id, do: 'start' });
-    c.enter('built');
+    if (s.done >= WORK) c.enter('lift');
   },
   place(c, i, s, out) {
     const site = SITES[s.site];
     if (!site) return false;
-    const hammer = c.is(i, 'hammer'), built = c.phase === 'built', row = c.in(hammer ? 'hammer' : c.is(i, 'bow') ? 'bow' : 'cover'), side = (row.indexOf(i) - (row.length - 1) / 2) * (hammer ? 1.7 : built ? 1.2 : 0.8);
+    const hammer = c.is(i, 'hammer'), rising = c.phase === 'lift' || (c.phase === 'built' && c.age < 70), built = c.phase === 'built' || rising, row = c.in(hammer ? 'hammer' : c.is(i, 'bow') ? 'bow' : 'cover'), side = (row.indexOf(i) - (row.length - 1) / 2) * (hammer ? 1.7 : built ? 1.2 : 0.8);
     // The hammers have done what they came for, and are men like others now.
-    if (hammer && built) return false;
-    const { x, z } = facing(c, site.at), back = hammer ? 0.2 : c.is(i, 'bow') ? 2 : built ? 1.3 : -1.7;
+    if (hammer && built && !rising) return false;
+    const { x, z } = facing(c, site.at), back = rising ? (hammer ? 2.4 : c.is(i, 'bow') ? 3.6 : 3) : hammer ? 0.2 : c.is(i, 'bow') ? 2 : built ? 1.3 : -1.7;
     // Once it stands, they stand behind it, wherever that is then.
     out.x = site.at[0] + x * back + (built ? Math.cos(site.yaw) : z) * side;
     out.z = site.at[2] + z * back - (built ? Math.sin(site.yaw) : x) * side;
     out.pace = hammer ? 3.4 : 3;
-    if (hammer) { out.yaw = site.yaw + (row.indexOf(i) % 2 ? 1.4 : -1.4); if (Math.hypot(c.g.s.army.view.x[i] - out.x, c.g.s.army.view.z[i] - out.z) < 0.7) out.anim = anim.operate; }
+    if (hammer && !rising) { out.yaw = site.yaw + (row.indexOf(i) % 2 ? 1.4 : -1.4); if (Math.hypot(c.g.s.army.view.x[i] - out.x, c.g.s.army.view.z[i] - out.z) < 0.7) out.anim = anim.operate; }
     else if (c.is(i, 'cover') && !built) out.anim = anim.shieldWall;
   },
   strikes: (c, i) => (c.is(i, 'bow') ? c.phase === 'built' || c.age % 150 > 90 : !c.is(i, 'hammer') && c.far(i) < 3),
-  broken: (c, s) => c.phase !== 'built' && !!SITES[s.site] && run(c, SITES[s.site].at[0], SITES[s.site].at[2]),
+  broken: (c, s) => c.phase !== 'built' && c.phase !== 'lift' && !!SITES[s.site] && (stands(c.g, s.site) || run(c, SITES[s.site].at[0], SITES[s.site].at[2])),
 };
+const stands = (g: Band['g'], site: number) => { const k = g.world.course; return !!k && k.state.starts[k.piece(SITES[site].id)] > 0; };
+/** Nobody stays on top of one. Whoever was lifted up with it slides off to the side he is nearer to. Lives in every act. */
+export function offIt(g: Band['g']) {
+  const a = g.s.army, v = a.view;
+  SITES.forEach(({ at, yaw }, k) => {
+    if (!stands(g, k)) return;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    for (let i = 0; i < v.count; i++) {
+      const x = v.x[i] - at[0], z = v.z[i] - at[2], across = x * sin + z * cos;
+      if (!(a.hp[i] > 0) || v.y[i] < at[1] + 0.6 || v.y[i] > at[1] + 2.4 || Math.abs(x * cos - z * sin) > 3 || Math.abs(across) > 0.8) continue;
+      const step = across < 0 ? -0.06 : 0.06;
+      v.x[i] += sin * step;
+      v.z[i] += cos * step;
+    }
+  });
+}
 /** Away from the player, one metre. */
 function facing(c: Band, at: readonly number[]) {
   const p = c.player.position, x = at[0] - p[0], z = at[2] - p[2], d = Math.hypot(x, z) || 1;
