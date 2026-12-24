@@ -420,6 +420,30 @@ patch that is in is deleted here.
 | `busStopTorn` | The same after somebody has taken the page | 0.883 × 2.764 × 0.477 | 808 | standing |  | the same place |
 | `hoursPage` | The page | 0.35 × 0.029 × 0.47 | 130 | the hand | carried, lies | under it |
 
+### The last round: missions 10, 9 and 5
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `generator` | Five kilowatts in a frame of tube: tank with cap and gauge, engine with fins, silencer in a cage, plug lead, starter with an open cover, alternator, sockets, a strip of tape with a name | 1.134 × 0.716 × 0.74 | 3988 | standing | `yaw` while it is dragged | its foot; stands on two wheels at -x, the handles and whoever drags it at +x, sockets at -z |
+| `coolingFan` | The fan behind the open cover, one blade red | 0.19 × 0.19 × 0.025 | 540 | the hand | `roll` while it runs | its middle; `f.at(generator, -0.262, 0.29, 0, yaw)`, `yaw + π/2` |
+| `pullCord` | Cord with its grip | 0.11 × 0.033 × 0.647 | 452 | the hand | slides out of the starter along -z | where the cord leaves; the grip is 0.63 m on |
+| `heavyPlug` | Plug of a heavy cable, orange, with a hand's breadth of it | 0.064 × 0.332 × 0.067 | 620 | the hand | plugged in: `pitch` -1.2 | the prongs; the cable goes up |
+| `doorBar` | A squared beam of oak with iron ends, bright where it is lifted, how many are inside in chalk | 1.72 × 0.15 × 0.107 | 484 | standing | lifted, falls | its middle, back at z = 0 |
+| `barHook` | The hook it lies in, bent out of one flat iron | 0.06 × 0.32 × 0.139 | 476 | the hand |  | in the middle of the bar; one at each side of the door |
+| `slipHook` | Eye on a plate, a hook that one blow opens, its red ring, three links of chain and a tag | 0.278 × 0.427 × 0.224 | 1384 | the hand |  | on the floor; the chain leaves 0.42 m up |
+| `latticeMast` | Aerial: three legs with struts, red and white, collar with three rings at 2.3 m, whip, a pilot's lamp, coax taped to a leg | 0.64 × 3.511 × 0.553 | 2526 | standing | `pitch` falls over -z | its hinge |
+| `mastFoot` | The plate with the hinge, and three sandbags | 0.846 × 0.132 × 0.641 | 1068 | standing |  | the same place, stays when the mast falls |
+| `radioPost` | Field radio with knobs, dials and whip on a crate, twisted leads to a car battery beside it | 1.099 × 1.626 × 0.594 | 3301 | standing |  | its foot, front at -z |
+| `radioHandset` | Handset with its button and coiled cord | 0.425 × 0.065 × 0.169 | 1434 | the hand | is taken up | under its middle |
+| `wreckingBar` | 36 inches of hexagon, goose neck, split claw, a ring of yellow tape | 0.042 × 0.172 × 0.892 | 592 | the hand | is carried and used | its middle; along z, the neck at -z |
+| `pipeWrench` | Fourteen inches, red, with its jaws and the nut | 0.045 × 0.086 × 0.416 | 352 | the hand | strikes | where the hand is; jaws at -z |
+| `grateFrame` | Angle iron round a hole in the floor of the tin box, hung from its roof, weed along one edge | 1.02 × 1.666 × 1.032 | 664 | standing |  | middle of the opening |
+| `grateLeaf` | Eleven bars, two bent apart and scraped | 0.91 × 0.037 × 0.94 | 1338 | standing | `pitch` -1.35 hangs open | its hinge; reaches 0.92 m to -z |
+| `skyLever` | Stand of the driver: foot, two cheeks with notches, a plate worn with polishing, bell push | 0.34 × 0.878 × 0.34 | 1610 | standing |  | its foot; the driver at -z |
+| `skyLeverArm` | The lever with its wooden grip and the catch | 0.048 × 0.57 × 0.08 | 530 | the hand | `pitch` -0.7 to 0.7 | its pivot, 0.66 m up |
+| `keyCrook` | Crook on three feet, forged, twisted in the middle, a burnt candle on its shoulder | 0.437 × 1.525 × 0.405 | 1685 | standing |  | its foot; the hook is 1.286 m up, 0.186 m to -z |
+| `boatKey` | Iron key on a ring with a float of cork and a brass tag | 0.066 × 0.297 × 0.057 | 1388 | the hand | `roll` swings | the ring it hangs by |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
