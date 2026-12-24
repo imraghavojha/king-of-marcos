@@ -140,7 +140,7 @@ export default {
         { id: 'waterers', kind: 'camp', at: 'pool', count: [4, 5, 6, 7], units: ['levy'], pose: 'work', calm: true },
         { id: 'poolmen', kind: 'guard', at: 'ramp', count: [2, 2, 3, 4], units: ['spearman', 'levy'] },
         { id: 'hornman', kind: 'guard', at: 'ledge', count: [1, 1, 2, 2], units: ['crossbowman'] },
-        { id: 'tackmen', kind: 'patrol', at: 'tack', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'weights', 'lobby', 'tack'] },
+        { id: 'tackmen', kind: 'patrol', at: 'tack', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'lobby', 'tack'] },
       ],
       pressure: { limit: 6, rest: [30, 45], mix: grooms },
       beats: [

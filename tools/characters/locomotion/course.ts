@@ -1,0 +1,110 @@
+// The fixed course on which walking is judged, docs/LOCOMOTION.md. No three.js and no browser: film.mjs draws it, measure.ts counts on it.
+// The player is steered by keys and mouse only, by the game's own movement code. A leg of the course ends at a place or after a time, so a
+// slower man walks the same way, only longer.
+import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared/movement.ts';
+import { Button as K, type CharacterId, type PlayerState, type Vec3, type WeaponId } from '../../../src/shared/types.ts';
+
+/** Solid pieces: x from, x to, d from, d to, bottom, top. d is the way from the start, against z. */
+export type Box = [number, number, number, number, number, number];
+const STEP = 0.17, TREAD = 0.29, STEPS = 10, HIGH = STEP * STEPS;
+/** Stairs up, a landing, stairs down; then a ramp of 1 in 4; a kerb; a wall with a door, a corridor with a corner, a long wall. */
+export const S0 = 4, S1 = S0 + STEPS * TREAD, S2 = S1 + 3, S3 = S2 + STEPS * TREAD, R0 = S3 + 5, R1 = R0 + 6, R2 = R1 + 2.5, R3 = R2 + 6;
+const LANE = 24;
+export const STAIRS: Box[] = Array.from({ length: STEPS }, (_, i) => [[LANE - 1.6, LANE + 1.6, S0 + i * TREAD, S0 + (i + 1) * TREAD, 0, STEP * (i + 1)], [LANE - 1.6, LANE + 1.6, S2 + i * TREAD, S2 + (i + 1) * TREAD, 0, HIGH - STEP * i]] as Box[]).flat().concat([[LANE - 1.6, LANE + 1.6, S1, S2, 0, HIGH]]);
+export const KERB: Box = [30, 34, 14, 20, 0, 0.15];
+export const WALLS: Box[] = [
+  [28, 31.5, 10, 10.25, 0, 2.6], [32.45, 36, 10, 10.25, 0, 2.6], [31.5, 32.45, 10, 10.25, 2.1, 2.6],
+  [31.1, 31.3, 3.2, 10, 0, 2.6], [32.65, 32.85, 1.6, 10, 0, 2.6], [26, 31.3, 3.2, 3.4, 0, 2.6], [26, 32.85, 1.4, 1.6, 0, 2.6],
+];
+export const SIZE = { from: [-14, -10], to: [40, 60] };
+const ramp = (d: number) => d < R0 || d > R3 ? 0 : d < R1 ? (d - R0) / 4 : d < R2 ? 1.5 : 1.5 - (d - R2) / 4;
+const inside = (b: Box, x: number, d: number, r = 0) => x > b[0] - r && x < b[1] + r && d > b[2] - r && d < b[3] + r;
+export function height(x: number, d: number, max: number) {
+  let h = 0;
+  for (const b of STAIRS) if (b[5] <= max && b[5] > h && inside(b, x, d)) h = b[5];
+  if (inside(KERB, x, d) && KERB[5] <= max) h = Math.max(h, KERB[5]);
+  if (Math.abs(x - LANE) < 1.6) h = Math.max(h, Math.min(ramp(d), max));
+  return h;
+}
+const solid = (x: number, y: number, d: number, r: number, h: number) =>
+  WALLS.some((b) => y < b[5] && y + h > b[4] && Math.hypot(x - Math.max(b[0], Math.min(b[1], x)), d - Math.max(b[2], Math.min(b[3], d))) < r)
+  || STAIRS.some((b) => y + 0.39 < b[5] && y + h > 0 && inside(b, x, d, r)) || (y + 0.39 < 1.5 && Math.abs(x - LANE) < 1.6 + r && d > R0 && d < R3 && y + 0.39 < ramp(d));
+
+export interface Leg {
+  /** What is judged here. */
+  name: string;
+  /** Right and forward, and the buttons. */
+  move?: [number, number]; keys?: number;
+  /** The scene is a quiet one, so he walks. */
+  calm?: boolean;
+  /** Seconds, or a place to go to: x, d and how near counts. */
+  time?: number; to?: [number, number, number?];
+  /** The mouse: a turn by so many radians in so many seconds, or a steady turn in radians per second. */
+  flick?: [number, number]; spin?: number;
+  /** A shot is fired every so many seconds. */
+  shots?: number;
+  weapon?: WeaponId;
+}
+const RUN = K.sprint, F: [number, number] = [0, 1];
+export const COURSE: Leg[] = [
+  { name: 'stand', time: 1.6, calm: true },
+  { name: 'walk off', move: F, time: 3.4, calm: true },
+  { name: 'walk stops', time: 1.3, calm: true },
+  { name: 'jog off', move: F, time: 2.6 },
+  { name: 'sprint', move: F, keys: RUN, time: 3 },
+  { name: 'sprint stops', time: 1.8 },
+  { name: 'turn on the spot', flick: [Math.PI / 2, 0.35], time: 1.1 },
+  { name: 'turn on the spot', flick: [Math.PI / 2, 0.35], time: 1.1 },
+  { name: 'jog', move: F, time: 1.9 },
+  { name: 'jog turns back', move: F, flick: [Math.PI, 0.3], time: 1.9 },
+  { name: 'jog stops', time: 1.2 },
+  { name: 'key back', move: [0, -1], time: 1.6 },
+  { name: 'key forward', move: F, time: 1.5 },
+  { name: 'sprint', move: F, keys: RUN, time: 1.8 },
+  { name: 'sprint turns back', move: F, keys: RUN, flick: [Math.PI, 0.35], time: 2.8 },
+  { name: 'circle at a jog', move: F, spin: 1.7, time: 3.7 },
+  { name: 'circle at a sprint', move: F, keys: RUN, spin: -1.25, time: 5 },
+  { name: 'zigzag', move: [-0.7, 0.7], time: 0.6 }, { name: 'zigzag', move: [0.7, 0.7], time: 0.6 }, { name: 'zigzag', move: [-0.7, 0.7], time: 0.6 }, { name: 'zigzag', move: [0.7, 0.7], time: 0.6 },
+  { name: 'to the stairs', move: F, to: [LANE, 0.6, 0.9] },
+  { name: 'stairs', move: F, to: [LANE, S3 + 0.8] },
+  { name: 'slope', move: F, to: [LANE, R1 + 1.2] }, { name: 'stop on the slope', move: F, to: [LANE, R2 + 3] }, { name: 'stop on the slope', time: 1.1 }, { name: 'slope', move: F, to: [LANE, R3 + 0.8] },
+  { name: 'kerb', move: F, to: [32, 24.5, 1.4] }, { name: 'kerb', move: F, to: [32, 12.4] },
+  { name: 'door', move: F, to: [32, 9] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] },
+  { name: 'out', move: F, to: [19, 1] },
+  { name: 'aimed walk', move: F, keys: K.aim, time: 1.8 }, { name: 'aimed side step', move: [1, 0], keys: K.aim, time: 1.5 }, { name: 'aimed side step', move: [-1, 0], keys: K.aim, time: 1.5 }, { name: 'aimed back', move: [0, -1], keys: K.aim, time: 1.4 },
+  { name: 'side step', move: [1, 0], time: 1.1 }, { name: 'side step', move: [-1, 0], time: 1.3 },
+  { name: 'shots at a jog', move: F, shots: 0.25, time: 1.6 },
+  { name: 'crouched', move: F, keys: K.crouch, time: 2 },
+  { name: 'stand', time: 1.6 },
+];
+
+export interface Seen { state: PlayerState; before: PlayerState; /** Between the last two steps, 0 to 1. */ alpha: number; position: Vec3; yaw: number; pitch: number; leg: Leg; index: number; shot: boolean; time: number }
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Walks the course. `at` is the start in the world. */
+export class Walker {
+  readonly world: MovementWorld; readonly seen: Seen; done = false;
+  private tick = 0; private clock = 0; private began = 0; private goal = 0; private from = 0; private lastShot = 0; private legs: Leg[]; private at: Vec3;
+  constructor(at: Vec3, who: CharacterId = 'raghav', weapon: WeaponId = 'carbine', legs = COURSE) {
+    this.at = at; this.legs = legs;
+    this.world = { groundHeight: (x, z, max = Infinity) => at[1] + height(x - at[0], at[2] - z, max - at[1]), blocked: (x, y, z, r, h) => solid(x - at[0], y - at[1], at[2] - z, r, h) };
+    const state: PlayerState = { id: 0, character: who, position: [...at], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon, ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() };
+    this.seen = { state, before: state, alpha: 0, position: [...at], yaw: 0, pitch: -0.04, leg: legs[0], index: 0, shot: false, time: 0 };
+  }
+  step(dt: number): Seen {
+    const s = this.seen; this.clock += dt; s.time = this.clock; s.shot = false;
+    const x = s.position[0] - this.at[0], d = this.at[2] - s.position[2]; let leg = s.leg, t = this.clock - this.began;
+    const there = leg.to ? Math.hypot(leg.to[0] - x, leg.to[1] - d) < (leg.to[2] ?? 0.7) || t > 14 : t >= leg.time!;
+    if (there) { if (s.index + 1 >= this.legs.length) { this.done = true; return s; } leg = s.leg = this.legs[++s.index]; this.began = this.clock; t = 0; this.from = s.yaw; this.lastShot = this.clock; if (leg.weapon) s.state = { ...s.state, weapon: leg.weapon }; }
+    if (leg.flick) { const k = Math.min(1, t / leg.flick[1]); s.yaw = this.from + leg.flick[0] * k * k * (3 - 2 * k); }
+    else if (leg.spin) s.yaw += leg.spin * dt;
+    else if (leg.to) { this.goal = Math.atan2(-(leg.to[0] - x), leg.to[1] - d); s.yaw += Math.max(-4.2 * dt, Math.min(4.2 * dt, wrap(this.goal - s.yaw) * (1 - Math.exp(-7 * dt)))); }
+    if (leg.shots && this.clock - this.lastShot > leg.shots) { this.lastShot = this.clock; s.shot = true; }
+    while (this.tick < this.clock * 30) {
+      this.tick++; s.before = s.state; const now = { ...s.state }; if (leg.calm) now.stroll = true; else delete now.stroll;
+      s.state = stepMovement(now, { seq: this.tick, moveX: leg.move?.[0] ?? 0, moveY: leg.move?.[1] ?? 0, yaw: s.yaw, pitch: s.pitch, buttons: (leg.keys ?? 0) | (s.shot ? K.fire : 0), weaponSlot: 0 }, this.world);
+    }
+    const k = s.alpha = Math.max(0, Math.min(1, 1 - (this.tick - this.clock * 30))); for (let i = 0; i < 3; i++) s.position[i] = s.before.position[i] + (s.state.position[i] - s.before.position[i]) * k;
+    return s;
+  }
+}

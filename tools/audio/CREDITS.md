@@ -14,11 +14,13 @@ The score was written and rendered for this game. Effects without an entry here 
 | Bagpipe, World percussion | FreePats project | CC0 1.0 | github.com/freepats | drones and frame drums |
 | VocalSet 1.0 | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo | CC BY 4.0 | zenodo.org/records/1193957 | the wordless choir, cut and layered |
 | Chatterbox Multilingual | Resemble AI | MIT | github.com/resemble-ai/chatterbox | the voices of the host and the players |
-| Kokoro 82M | hexgrad | Apache 2.0 | huggingface.co/hexgrad/Kokoro-82M | synthetic reference speakers; no real person was copied |
+| Kokoro 82M | hexgrad | Apache 2.0 | huggingface.co/hexgrad/Kokoro-82M | synthetic reference speakers, and the calm voice of every line; no real person was copied |
+| kokoro-onnx | thewh1teagle | MIT | github.com/thewh1teagle/kokoro-onnx | the same model for machines without a graphics chip |
+| Whisper small.en | OpenAI, converted by k2-fsa (sherpa-onnx, Apache 2.0) | MIT | github.com/k2-fsa/sherpa-onnx | listens to the voices and throws out what it does not understand; nothing of it is in the game |
 
 ## Made here
 
-Made by our own scripts from noise and struck bodies, with no recording in them, CC0 1.0: everything in `sfx/acts.py` (hands, blades, doors, slides, water, and the big pieces that come down), `sfx/places.py` (what each mission is remembered by, and the blows of a big moment), `sfx/calls.py` (whistles, a hand bell and a horn that goes away), `sfx/scenes.py` (the film scenes), `sfx/tells.py` (what the bosses announce), `sfx/signals.py` (bells, the hall and the lake, the scoreboard, dam, wave and bridge), `sfx/siege.py` (the siege tower) and `sfx/ranks.py` (the far crowd, the ranks and their drum; the voices are computed, nobody was recorded or copied).
+Made by our own scripts from noise and struck bodies, with no recording in them, CC0 1.0: everything in `sfx/acts.py` (hands, blades, doors, slides, water, and the big pieces that come down), `sfx/places.py` (what each mission is remembered by, and the blows of a big moment), `sfx/calls.py` (whistles, a hand bell and a horn that goes away), `sfx/scenes.py` (the film scenes), `sfx/tells.py` (what the bosses announce), `sfx/signals.py` (bells, the hall and the lake, the scoreboard, dam, wave and bridge), `sfx/detail.py` (saws, keys, seats, telephones, oars, a lift and other small things), `sfx/touch.py` (cracking walls, rubble, magazines, drawn guns), `sfx/siege.py` (the siege tower) and `sfx/ranks.py` (the far crowd, the ranks and their drum; the voices are computed, nobody was recorded or copied).
 
 ## Single recordings
 
