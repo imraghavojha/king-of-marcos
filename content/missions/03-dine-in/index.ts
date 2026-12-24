@@ -75,6 +75,8 @@ function surround(c: C) {
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
 export default {
   id: '03-dine-in',
+  // He is a guest, and later somebody in a dark hall and under a car. Nobody rings.
+  phone: false,
   day: 1,
   contingent: 'redBoar',
   structures: [stock],

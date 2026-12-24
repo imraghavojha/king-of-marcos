@@ -906,6 +906,19 @@ test('wash: saved in the foam and loaded again, and whoever falls there does not
   stay(g, 0.5);
   assert.ok(ctx(g).id === 'wash' && along(g.s.players[0].position)[0] > -25, `${ctx(g).id} ${along(g.s.players[0].position)[0]}`);
 });
+test('wash: slipping away ends it, and so does winning. Only whoever sits there waits for the belt', () => {
+  const took = (kind: 'sits' | 'slips' | 'wins') => {
+    const { g } = washing(), p = g.s.players[0], from = g.s.counters['wash/in'], a = g.s.army;
+    while (ctx(g).id === 'wash' && g.s.time - from < 1800) {
+      const t = (g.s.time - from) / 30;
+      if (kind === 'wins' && t > 14) for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'gropers') a.hp[i] = 0;
+      stay(g, 1 / 30, [], kind === 'sits' ? 0 : t < 11.5 ? Button.use : kind === 'slips' ? Button.crouch : t < 12 ? Button.fire : 0, () => (p.health = 100));
+    }
+    return (g.s.time - from) / 30;
+  };
+  const sits = took('sits'), slips = took('slips'), wins = took('wins');
+  assert.ok(slips < 22 && wins < 22 && sits > 32 && sits < 42, [sits, slips, wins].join(' '));
+});
 test('home: whoever walks up to the empty car afterwards is not sitting in it again', () => {
   const { g } = washing(), p = g.s.players[0];
   stay(g, BELT.idea + 1.2);

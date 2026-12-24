@@ -228,6 +228,8 @@ function wash(c: C) {
   shut(c, t > BELT.idea + 2 && !inside(c).length);
   // As soon as nobody is near the car any more, the foam has done what it is there for. Slowly and low is quicker than waiting.
   if (t > 17 && !caught && !inside(c).length && alive(c).every((p) => flat(p.position, v.position) > 5.5) && mark(c, 'wash/clear') && mark(c, 'wash/alone')) c.act(lines.good);
+  // Found, and the men by the car are beaten: nobody is left who knows where they are.
+  if (t > 15 && caught && !slotsOf(c, 'gropers').length && !inside(c).length) mark(c, 'wash/clear');
   if (t > BELT.gone - 3 && n['wash/taken'] === undefined && !caught && mark(c, 'wash/alone')) c.act(lines.good);
 }
 
