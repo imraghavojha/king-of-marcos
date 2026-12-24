@@ -195,7 +195,7 @@ function march(c: C, i: number, to: Vec3, pace: number): boolean {
   if (g.s.army.stun[i] || g.s.army.vy[i]) return false;
   if (flat(at, to) < 0.35 && Math.abs(at[1] - to[1]) < 1) { delete m[key + '/x']; delete m[key + '/z']; return true; }
   if (m[key + '/x'] === undefined || (c.tick + i * 5) % 20 === 0) {
-    const from = land?.near(at, 2) ?? -1, goal = from < 0 ? -1 : land!.near(to, 1.6, land!.part[from]);
+    const from = land?.near(at, 4) ?? -1, goal = from < 0 ? -1 : land!.near(to, 1.6, land!.part[from]);
     let next: number[] = [to[0], 0, to[2]];
     if (goal >= 0 && goal !== from) { land!.spread(from, 400, goal); const way = land!.route(goal); if (!way) { doing(c, i, 'stand'); return false; } if (way.length > 6 || way.length === 6 && flat(at, to) > 2) next = way.slice(3, 6); }
     else if (goal < 0) { doing(c, i, 'stand'); return false; }
@@ -501,9 +501,9 @@ export const officers = (first: Beat[], last: Beat[]): Act => ({
     { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
-    { id: 'colours', kind: 'guard', at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
-    { id: 'readmen', kind: 'patrol', at: 'read', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
-    { id: 'door', kind: 'guard', at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
+    { id: 'colours', kind: 'guard', pastime: true, at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
+    { id: 'readmen', kind: 'patrol', pastime: true, at: 'read', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
+    { id: 'door', kind: 'guard', pastime: true, at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
     { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
   ],
   beats: [

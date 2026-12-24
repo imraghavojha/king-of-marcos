@@ -27,7 +27,8 @@ export const POSES = [
   'stand', 'cold', 'mouth', 'head', 'film', 'call', 'talk', 'point', 'beckon', 'help', 'cough', 'breathless', 'bang', 'listen', 'shawl', 'child', 'bag', 'hug', 'hugged', 'comfort',
   'kerb', 'despair', 'huddle', 'floor', 'floorHug', 'tend', 'lie', 'cower', 'yield', 'pace', 'flee', 'limp', 'support', 'glance',
   'swim', 'afloat', 'vest',
-  'lead', 'led', 'clutch', 'case', 'start',
+  'lead', 'led', 'clutch', 'case', 'start', 'push', 'lines', 'shake', 'bread', 'asleep', 'hark',
+  'sitShake', 'sitHold',
 ] as const;
 export type Pose = (typeof POSES)[number];
 
@@ -35,10 +36,10 @@ export type Pose = (typeof POSES)[number];
 const PLAIN: Partial<Record<Pose, string>> = {
   hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
-  swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start',
+  swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
-const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case' };
+const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
 /** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
@@ -70,9 +71,10 @@ export class Mind {
   think(pose: Pose, here: Vec3, yaw: number, speed: number, talk: boolean, key: string, motion: Motion, still = false): Wish {
     const { wish, who } = this,
       now = around.time;
-    wish.talk = talk;
+    wish.talk = talk || pose === 'lines';
     wish.reach = null;
     wish.lean = 0;
+    wish.shake = pose === 'shake' || pose === 'sitShake' ? 1 : 0;
     wish.still = still;
     if (still) {
       wish.clip = pose === 'lie' ? 'lie' : 'restR';
@@ -103,7 +105,8 @@ export class Mind {
         wish.fade = fresh ? 0.55 : 1.1;
       }
       wish.clip = motion.clips[this.choice] ? this.choice : 'restR';
-      wish.arms = null;
+      // On a seat only the arms say what somebody does.
+      wish.arms = pose === 'sitShake' ? 'cold' : pose === 'sitHold' ? 'armRound' : null;
       doing.set(key, this.choice);
     }
     this.eyes(pose, here, yaw, key, fear, moving);
@@ -112,6 +115,11 @@ export class Mind {
     m[FACE.worry] = Math.min(0.9, 0.12 + fire * 0.5 + fear * 0.6);
     m[FACE.wide] = Math.min(0.7, fear * 0.7 + (now - this.noticed < 1.6 ? 0.5 : 0));
     m[FACE.jaw] = Math.min(0.35, fire * 0.12 + fear * 0.25 + (pose === 'breathless' || speed > 2.4 ? 0.3 : 0));
+    if (pose === 'asleep') {
+      m.fill(0);
+      m[FACE.blink] = 1;
+      m[FACE.jaw] = 0.12;
+    }
     if (pose === 'lie' || wish.clip === 'cough' || pose === 'limp') m[FACE.pain] = 0.6;
     if (pose === 'help' || pose === 'flee' || wish.clip === 'waveHelp') m[FACE.shout] = 0.35;
     void who;
@@ -192,9 +200,11 @@ export class Mind {
       void fear;
     }
     // Some poses say themselves where the head is.
-    const own = pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || wish.clip === 'panic' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
+    const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || wish.clip === 'panic' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
     // Whoever has given up does not look up, whatever happens.
-    if (own && (now - this.noticed > 1.8 || pose === 'despair' || pose === 'floorHug')) wish.look = null;
+    if (own && (now - this.noticed > 1.8 || pose === 'despair' || pose === 'floorHug' || pose === 'shake' || pose === 'sitShake' || pose === 'asleep')) wish.look = null;
+    // Up to where the noise comes from, a little ahead, and nowhere else.
+    else if (pose === 'hark') wish.look = [here[0] - Math.sin(yaw) * 3 + 0.4 * Math.sin(now * 0.7), here[1] + 4.2, here[2] - Math.cos(yaw) * 3];
     else if (this.target) {
       const player = around.players.some((q) => q.at === this.target);
       this.aim[0] = this.target[0];

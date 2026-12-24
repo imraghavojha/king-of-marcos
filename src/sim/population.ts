@@ -14,6 +14,7 @@ import type { Ground } from './land.ts';
 import { newMotion } from '../shared/movement.ts';
 import { handling } from './vehicles.ts';
 import { startingReserve } from '../shared/weapons.ts';
+import { fit } from '../shared/stride.ts';
 
 /** Men who belong together, until the first of them notices something. */
 export interface Squad {
@@ -586,7 +587,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     }
   }
   const mounted = !!(v.flags[lead] & 8),
-    pace = (hunting ? (mounted ? 7 : 3.3) : mounted ? 1.9 : 1.2) / 30,
+    pace = fit(hunting ? (mounted ? 7 : 3.3) : mounted ? 1.9 : 1.2) / 30,
     gap = mounted ? 3 : 1.35;
   const near = away(g, v.x[lead], v.z[lead]) < 60;
   // Two groups on the same way do not walk inside each other. The later one lets the first go ahead.

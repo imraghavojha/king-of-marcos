@@ -4,11 +4,12 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { problems } from '../../src/sim/population.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { PACE } from '../../src/shared/gait.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
-import { HOLDS } from '../../content/missions/06-home-court/army.ts';
+import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CLOCK, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
@@ -249,9 +250,14 @@ test('the reversal: the clock runs to zero, they stop, and only the horn sends t
 test('three ways not to wait for zero: lean on it yourself, clear the court for the student, or let the rows out', () => {
   const lean = from('dark'), on = run(lean, 40, { at: [605.9, -36, 84.6], look: [605.9, -35.1, 83.2], buttons: Button.use, each: tidy(2), until: (e) => said(e, 'zero/nothing') });
   assert.ok(said(on, 'buzzer/on'), 'the horn is silent');
-  const hers = from('dark'), events = run(hers, 75, { at: UP, each: tidy(1), until: (e) => said(e, 'zero/nothing') });
+  const hers = from('dark'), was = [...ctx(hers).person('student')!.position];
+  let way = 0, runs = 0, leans = 0;
+  const events = run(hers, 75, { at: UP, each: (g) => { tidy(1)(g); const her = ctx(g).person('student')!.position; way += flat(her, was); was.splice(0, 3, ...her); if (g.s.counters.leans) leans++; else if (g.s.counters['student/down']) runs++; }, until: (e) => said(e, 'zero/nothing') });
   assert.ok(said(events, 'student/leans') && said(events, 'zero/nothing'), 'she does not go');
-  assert.ok(hers.s.time - hers.s.counters.night < (CLOCK - 12) * 30, 'and it is no use');
+  // The way down takes her as long as it is. But she runs it, then only the buzzer is left, and all of it is over before the clock is.
+  assert.ok(way / (runs / 30) > (PACE.walk + PACE.jog) / 2, `she strolls: ${way} m in ${runs / 30} s`);
+  assert.ok(Math.abs(leans / 30 - LEANS) < 0.5, `she leans for ${leans / 30} s`);
+  assert.ok(hers.s.time - hers.s.counters.night < CLOCK * 30, 'and it is no use');
   const rows = from('dark');
   clear(rows);
   run(rows, 7, { at: UP });
@@ -718,7 +724,7 @@ test('the small things on the stage: each once, each in its place, and nothing l
   play(42, AWAY);
   for (const key of ['coatParcel', 'phoneBox', 'taken3', 'overIt', 'drying', 'hornItself', 'hornPost']) assert.ok(seen.has(key), key);
   play(3, [612, -36.1, 128]);
-  for (const key of ['belt01', 'beltMark2', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
+  for (const key of ['belt', 'beltMarks', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
   play(2, [599, -36.1, 50]);
   for (const key of ['leashPost', 'leashRope']) assert.ok(seen.has(key), key);
   play(2, court(8, 0, 0));

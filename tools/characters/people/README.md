@@ -19,8 +19,13 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `shape.py` | Puts a body of any sex, age and weight on the players' joints, so every garment and clip fits. Height, shoulders, head, hands and feet are bone scales (`size`) |
 | `build.py`, `one.sh` | One person in one Blender |
 | `textures.py` | Ten skins (young, middle-aged, old; light and dark), three reliefs, one hair sheet |
-| `clips.py` | 50 clips: captured walks, runs and limps, keyed standing, sitting, helping |
+| `clips.py` | 59 clips: captured walks, runs and limps, keyed standing, sitting, helping, and close scenes (suitcase, car, script) |
+| `water_check.py` | Measures `swim`, `afloat`, `vest` and `parcel`: mouth over the water, body on the ground, parcel between arm and ribs |
+| `clips.py grips`, `grips.json` | How fingers close on four things: phone, handle, cloth, another hand. Solved once, minutes long; run it only when a thing changes size |
 | `pack.mjs` | Drops what clothes hide, four levels (about 30,000 / 10,000 / 2,300 / 550 triangles), baked occlusion, 0.8 MB each. Refuses to stay silent when a body part is lost |
+| `holes.mjs` | Rays from 20 sides against the built body: how much of the packed one lies too deep, per level. Exit code 1 for holes |
+| `peek.mjs` | The built and the packed body side by side as a picture, holes in red. No graphics chip, two seconds |
+| `way.ts` | Replays a lab recording: where the player walked, whether a spot is free, and a floor plan in half metres. For people beside the way |
 | `publish.sh` | Into `assets/built/characters/people`, `people.json` last |
 | `repack.sh` | Packs and publishes everybody again after a change in `pack.mjs` |
 | `look.mjs`, `look.ts` | Pictures in the test yard |
@@ -43,6 +48,7 @@ In the game: [src/client/stage/people.ts](../../../src/client/stage/people.ts) a
 - The test yard is not the game. People were fine there and missing in every film, because the lab stops time before a film and a division by a time step of 0 spread from the player to everybody. `tests/stage/people-in-mission.test.ts` plays the real mission 1, with a pause and a jump.
 - A normal that a vertex shader adds up in a variable comes out as nothing: three.js works it out in a pass of its own. Keep it one expression (`folk/material.ts`).
 - Garments are cut one by one and do not know of each other. Call `tuck()` for whatever lies under a coat, or it comes through.
+- A coat that looks torn may only be thinned too far. meshoptimizer keeps every edge where two normals or weaves meet, so a coat stopped at 9,000 triangles and was crushed trying to get lower. `Permissive` lets those edges go. Look with `peek.mjs` before you blame the cloth.
 - Who plays whom must never depend on the order of loading, or two players see different people.
 
 ## Still weak

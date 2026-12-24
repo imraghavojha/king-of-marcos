@@ -80,8 +80,10 @@ test('it never kills him, and hits him at most once in four seconds', () => {
   assert.ok(hits.length >= 2 && hits.length <= 3, hits.join());
 });
 test('a graze along its side is only a push or a stumble', () => {
-  // He walks into the flank of a car that passes.
-  const r = pass(8, { x: -1.6, hands: () => ({ moveX: -1, moveY: 0 }), from: 10, seconds: 2 });
+  // He walks into the flank of a car that passes: he sets off when its nose is level with him.
+  let t = 0;
+  const r = pass(8, { x: -1.6, hands: () => (++t > 29 ? { moveX: -1, moveY: 0 } : {}), from: 10, seconds: 2 });
+  assert.ok(Math.max(...r.bumps) > 0 || r.told.length, 'he touched it');
   assert.equal(r.downFor, 0);
   assert.ok(r.hurt <= 5, `${r.hurt}`);
 });

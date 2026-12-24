@@ -121,8 +121,8 @@ def water():
          hips=[(0, (0, -76, 0)), (0.5, (0, -76, 1.5))], head=[(0, (0, -66, 0)), (0.3, (16, -64, 4)), (0.6, (10, -66, 2)), (0.85, (-6, -64, 0))],
          lf=[(0, (-0.15, -0.8, 16, 0, -34)), (0.5, (-0.15, -0.8, 19, 0, -34))], rf=[(0, (0.17, -0.47, -10, 0, -6)), (0.5, (0.15, -0.49, -8, 0, -6))])
     # A parcel under the left arm: the fingers under its edge, the other hand on it, so that nobody takes it from him. Only the arms count, the legs walk.
-    hold("parcel", 5.0, back({**EVEN, "spine": (3, 4, -2), "head": (0, 4, 0), "lp": (-0.27, -0.50, -0.13), "ld": (0.5, 0.05, -0.85), "le": (-0.8, 0.1, 0.6), "lg": 0.55, "rp": (-0.125, -0.33, -0.24), "rd": (-0.55, 0.8, 0.15), "re": (0.75, -0.65, 0.1), "rg": 0.14},
-                             (0.4, dict(head=(10, 14, 3))), (0.5, dict(rp=(-0.135, -0.31, -0.245))), (0.75, dict(head=(-4, 3, 0)))), carries="parcel")
+    hold("parcel", 5.0, back({**EVEN, "spine": (3, 4, -2), "head": (0, 4, 0), "lp": (-0.27, -0.50, -0.13), "ld": (0.5, 0.05, -0.85), "le": (-0.8, 0.1, 0.6), "lg": 0.55, "rp": (-0.125, -0.33, -0.222), "rd": (-0.55, 0.8, 0.15), "re": (0.75, -0.65, 0.1), "rg": 0.14},
+                             (0.4, dict(head=(10, 14, 3))), (0.5, dict(rp=(-0.135, -0.31, -0.227))), (0.75, dict(head=(-4, 3, 0)))), carries="parcel")
 
 
 def clinging():
@@ -132,13 +132,21 @@ def clinging():
 
 
 def close():
-    """Three things one remembers: a suitcase that is too heavy, a car that will not start."""
+    """Things one remembers: a suitcase that is too heavy, a car that will not start and whoever pushes it, somebody who still learns the lines."""
     # Both hands on the handle in front, heels dug in, a jerk, and a breath. The case lies where they look.
     c = dict(root=(0, -0.17, 0.20), hips=(-6, 6, 0), spine=(0, 22, 0), head=(0, 10, 0), lf=(-0.14, -0.20, 10, 0, 0), rf=(0.15, 0.10, -20, 0, 0), rp=(0.055, -0.44, -0.33), rd=(-1, 0.05, 0), re=(0.8, -0.3, 0.4), lp=(-0.055, -0.44, -0.33), ld=(1, 0.05, 0), le=(-0.8, -0.3, 0.4), rg=1.0, lg=1.0)
     hold("case", 2.6, back(c, (0.16, dict(root=(0, -0.20, 0.13), spine=(0, 30, 0))), (0.30, dict(root=(0, -0.13, 0.31), spine=(0, 10, 0), head=(0, -4, 0)), "in"), (0.46, dict(root=(0, -0.15, 0.27), spine=(0, 14, 0), head=(26, 0, 0))), (0.74, dict(head=(30, -2, 0)))), breathe=2.0, grip=dict(R="handle", L="handle"), prop="case")
     s = dict(root=(0, -0.44, 0.05), hips=(0, -10, 0), spine=(0, 16, 0), head=(4, 14, 0), lf=(-0.13, -0.50, 4, 0.02, -10), rf=(0.12, -0.52, -4, 0.02, -14)); wheel = dict(lp=(-0.13, -0.17, -0.44), ld=(0.35, 0.9, 0.15), le=(-0.8, -0.6, 0.2), lg=0.9); key = dict(rp=(0.16, -0.31, -0.47), rd=(-0.75, 0.55, -0.2), re=(0.7, -0.7, 0.2), rg=0.75)
     turn_ = dict(rd=(-0.35, 0.9, -0.2), rp=(0.17, -0.30, -0.475)); hit = dict(rp=(0.13, -0.17, -0.42), rd=(-0.35, 0.9, 0.15), rg=0.9)
     hold("start", 6.4, back({**s, **wheel, **key}, (0.05, turn_), (0.20, {**turn_, "head": (6, 22, 0), "spine": (0, 20, 0)}), (0.26, key), (0.33, {**hit, "rp": (0.14, -0.05, -0.33), "lp": (-0.14, -0.05, -0.33)}), (0.37, {**hit, "lp": (-0.13, -0.17, -0.44)}, "in"), (0.43, {**hit, "rp": (0.14, -0.06, -0.34), "lp": (-0.14, -0.06, -0.34)}), (0.47, {**hit, "lp": (-0.13, -0.17, -0.44)}, "in"), (0.58, {"spine": (0, 34, 0), "head": (0, 44, 0)}), (0.72, {"head": (0, 40, 0)}), (0.80, {"spine": (0, 14, 0), "head": (62, 2, 0)}), (0.90, {**key, "head": (40, 4, 0)})), at="low", breathe=1.8, grip=dict(L="handle"))
+
+    # Against the back of a car: arms almost straight, head between them, one leg far behind. Three heaves, the last one long, and it does not go.
+    p = dict(root=(0, -0.20, 0.02), hips=(0, 16, 0), spine=(0, 30, 0), head=(0, -6, 0), lf=(-0.12, -0.10, 6, 0, 0), rf=(0.13, 0.52, -14, 0, 0), rp=(0.21, 0.02, -0.50), rd=(-0.45, 0.85, -0.25), re=(0.75, -0.6, 0.2), lp=(-0.21, 0.02, -0.50), ld=(0.45, 0.85, -0.25), le=(-0.75, -0.6, 0.2), rg=0.05, lg=0.05)
+    heave = dict(root=(0, -0.23, -0.08), spine=(0, 34, 0), head=(0, 22, 0), rp=(0.21, 0.05, -0.41), lp=(-0.21, 0.05, -0.41))
+    hold("push", 5.2, back(p, (0.10, heave, "in"), (0.20, p), (0.30, heave, "in"), (0.40, p), (0.50, {**heave, "root": (0, -0.25, -0.11)}, "in"), (0.66, {**heave, "root": (0, -0.26, -0.12), "head": (0, 28, 0)}), (0.80, {"root": (0, -0.17, 0.05), "spine": (0, 24, 0), "head": (24, -4, 0)}), (0.90, {"head": (20, 6, 0)})), breathe=2.2)
+    # A script in both hands. Down to the page, then up with the eyes on nothing and the words on the lips, and down again because one is missing.
+    b = dict(lp=(-0.125, -0.13, -0.30), ld=(0.35, 0.75, -0.55), le=(-0.75, -0.65, 0.1), rp=(0.125, -0.13, -0.30), rd=(-0.35, 0.75, -0.55), re=(0.75, -0.65, 0.1), rg=0.5, lg=0.5)
+    hold("lines", 7.0, back({**LEFT, **b, "head": (0, 26, 0), "spine": (0, 8, 0)}, (0.24, dict(head=(5, 28, 0))), (0.34, dict(head=(16, -10, 4), spine=(0, 2, 0), lp=(-0.125, -0.19, -0.28), rp=(0.125, -0.19, -0.28))), (0.56, dict(head=(-8, -12, -3), hips=(8, 1, 3))), (0.63, dict(head=(0, 30, 0), spine=(0, 10, 0), lp=(-0.125, -0.10, -0.30), rp=(0.125, -0.10, -0.30)))), grip=dict(R="cloth", L="cloth"), prop="script")
 
 
 FINGERS = ["index", "mid", "ring", "pink"]

@@ -1,9 +1,11 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { strike } from '../../../src/shared/movement.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, stagePoint, STAGE } from './machines.ts';
-import { company, house, rigs, type By } from './fight.ts';
+import { coming, company, house, rigs, type By } from './fight.ts';
 import { boo, clears, loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
@@ -64,7 +66,7 @@ export const over = (c: C, id: string) => c.counters[id + '/done'] !== undefined
 /** Metres. */
 const POOL = 1.5;
 /** Seconds: before the first cue, until he does it himself, between two, for each event, and for a fight. */
-const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 85;
+const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 105;
 export const LASTS: Record<Event, number> = { wave: 2.6, beam: 3.2, charge: 2.2, arrows: 1.6 };
 /** What the light is doing: it waits, he has it, it has gone wrong. */
 const OPEN = 0, HIS = 1, WRONG = 2;
@@ -118,10 +120,17 @@ export function scenes(c: C) {
     if (cue.real) {
       house(c);
       // Whoever has gone down in it and begins again meets one lot fewer each time, never weaker men.
-      const lots = Math.max(2, 4 - g.s.acts.retries), time = REAL - 18 * (4 - lots);
+      const lots = Math.max(2, 5 - g.s.acts.retries), time = REAL - 18 * (5 - lots);
       if (m[k + 'event'] === undefined && w > 1) starts(c, s);
-      for (const [n, at] of [[1, 3], [2, 13], [3, 26], [4, 42]]) if (n <= lots && w > at && (n === 1 || left < 5 || w > at + 6) && mark(c, k + 'wave' + n)) company(c, n, Math.min(7, n + 4), 3);
-      if (w > time || (m[k + 'wave' + lots] !== undefined && w > [0, 0, 18, 31, 46][lots] && left < 2)) ends(c, s, 'spoiled');
+      // The next lot comes when this one is nearly beaten, or when it has had its time. Whoever is quick is through sooner.
+      const few = c.players.length < 2 ? 2 : 2 + c.players.length, here = coming(c);
+      for (let n = 1; n <= lots; n++) {
+        const age = n < 2 ? w : since(c, k + 'wave' + (n - 1));
+        if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }
+        if (m[k + 'wave' + n] === undefined) break;
+      }
+      // The last few see that they are the last few.
+      if (w > time || (since(c, k + 'wave' + lots) > 9 && here <= few)) ends(c, s, 'spoiled');
       return;
     }
     if (w > 3 && (w > BRAWL || c.alive('extras') + c.alive('company') < 2)) ends(c, s, 'spoiled');
@@ -256,7 +265,7 @@ function event(c: C, s: Scene) {
     if (what === 'beam' && Math.hypot(u - beamAt(t)[0], v - beamAt(t)[1]) < 1.5 && Math.hypot(p.velocity[0], p.velocity[2]) > 0.8) push = to(0, 0.8);
     if (!push) continue;
     m[key] = stamp;
-    p.velocity[0] += push[0]; p.velocity[2] += push[2];
+    strike(p, p.velocity[0] + push[0], p.velocity[2] + push[2]);
     if (what !== 'beam') p.velocity[1] = Math.max(p.velocity[1], push[1]);
     if (p.health > 30) { const from: Vec3 = [p.position[0] - push[0], STAGE + 1, p.position[2] - push[2]]; p.health -= 4; host(c).events.push({ type: 'playerHurt', player: p.id, from, amount: 4 }); }
     c.act({ signal: 'event/takes' });
@@ -271,7 +280,7 @@ export function reads(c: C) {
   const boss = c.boss('herald'), g = host(c), s = sceneOf(c);
   if (!boss?.health) return;
   const m = c.counters, k = (s?.id ?? '') + '/', v = g.s.army.view, i = v.id.indexOf(boss.id), down = since(c, 'h/down') >= 0 && since(c, 'h/down') < 3.2, his = m[k + 'st'] === HIS && m[k + 'at'] !== undefined, lamp = pool(c), dead = c.big === 'cut' && since(c, 'big/still') >= 0 ? c.players.find(upon) : undefined, to: Vec3 = dead ? [dead.position[0] + 1.1, 0, dead.position[2]] : down ? [v.x[i], 0, v.z[i]] : his && lamp ? lamp : DESK;
-  const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, (his ? 3.8 : 2.6) / 30), [hx, , hz] = stagePoint(0, 11);
+  const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, fit(his ? 3.8 : 2.6) / 30), [hx, , hz] = stagePoint(0, 11);
   if (d > 0.05) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
   v.y[i] = g.world.groundHeight(v.x[i], v.z[i], STAGE + 0.6);
   v.yaw[i] = d > 0.3 ? Math.atan2(-dx, -dz) : Math.atan2(v.x[i] - hx, v.z[i] - hz);

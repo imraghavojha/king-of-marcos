@@ -10,6 +10,8 @@ import type { Failure } from './rules.ts';
 import { Body, flat, seeker } from './players.ts';
 import { route } from './route.ts';
 import { drawing, Lens } from './view.ts';
+import './gait.ts';
+import { stretch } from '../../src/shared/stride.ts';
 
 // Somebody who plays for the first time and never reads the marker. Goes where it is brightest, where people look, where a voice comes from,
 // and otherwise where he has not been. What there is to see and hear comes from the same script that places the lamps and the people in the
@@ -18,12 +20,12 @@ import { drawing, Lens } from './view.ts';
 // He does not die and does not run dry: this is about the way, not about the fight.
 
 const DEATH = ANIMS.indexOf('death'), FACING = new Set(['point', 'film', 'watch', 'look', 'wait', 'pray', 'cheer', 'wave']);
-/** Lost: so many seconds with nobody to fight and nobody speaking, and not three metres nearer. */
-export const LOST = 60;
+/** Lost: so many seconds with nobody to fight and nobody speaking, and not three metres nearer. Longer for slower legs. */
+export const LOST = Math.round(stretch(60));
 /** Without a marker nobody can say what nearer is. Then it is so many quiet seconds in which nothing new happens. */
-const ADRIFT = 120;
+const ADRIFT = Math.round(stretch(120));
 /** With enemies about he has other worries. After so many seconds in all he is lost even so. */
-const HUNTED = 180;
+const HUNTED = Math.round(stretch(180));
 /** How far a lamp draws somebody, a voice carries, and a look can be followed. */
 const FAR = 70, HEARD = 45, FOLLOWED = 26;
 

@@ -18,6 +18,7 @@ import { availableParallelism, homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Recording } from '../../src/lab/session.ts';
+import './gait.ts';
 import { gather, type Problem } from './gather.ts';
 import type { Job, Result, Who } from './play.ts';
 import { dealt, pack, shareOf, Shelf, unpack } from './share.ts';
@@ -159,7 +160,7 @@ async function merge(from: string, commit: string): Promise<number> {
     return missing.length || results.some((r) => r.failures.length) || broken.length ? 1 : 0;
   } catch (error) { console.error(error instanceof Error ? error.message : error); return 2; } finally { rmSync(folder, { recursive: true, force: true }); }
 }
-export interface Summary { build: string; games: number; won: number; doubt: string; /** Games that watched the big moment. */ moments: number; broken: string[]; problems: { rule: string; act: string; what: string; games: number; report?: string }[]; /** Ways of the disobedient players, x and z twice a second. */ tracks: { act: string; way: [number, number][] }[] }
+export interface Summary { build: string; games: number; won: number; doubt: string; /** Games that watched the big moment. */ moments: number; /** How many should have, if there had been time. */ watchers?: number; broken: string[]; problems: { rule: string; act: string; what: string; games: number; report?: string }[]; /** Ways of the disobedient players, x and z twice a second. */ tracks: { act: string; way: [number, number][] }[] }
 
 async function main() {
   const values = new Set(args.flatMap((a, i) => (a.startsWith('--') ? [i, i + 1] : []))), wanted = args.filter((_, i) => !values.has(i));
@@ -205,7 +206,7 @@ async function main() {
     left = await play([...jobs], build, folder, all, budget, () => { began ||= Date.now(); }, (r) => results.push(r), (b) => broken.push(b));
     if (all) { mkdirSync(join(memory, '..'), { recursive: true }); writeFileSync(memory, JSON.stringify({ turn: (turn + Math.max(1, Math.floor((results.length - missions.length) / missions.length))) % others.length })); }
     const lines: string[] = [];
-    for (const mission of missions) lines.push(await tell(mission, results.filter((r) => r.job.mission === mission), broken.filter((b) => b.job.mission === mission), build, !all));
+    for (const mission of missions) lines.push(await tell(mission, results.filter((r) => r.job.mission === mission), broken.filter((b) => b.job.mission === mission), build, !all, jobs.filter((j) => j.mission === mission && j.who.startsWith('moment')).length));
     if (all) console.log(`\n\n${'mission'.padEnd(26)}${'games'.padStart(6)}${'finished'.padStart(10)}${'by accident'.padStart(13)}   problems\n${lines.join('\n')}\nFinished: to the end, or two acts further after the misbehaviour. +n: still getting on when the time was up.`);
     console.log(`\n${results.length} games, ${Math.round(results.reduce((n, r) => n + r.seconds, 0) / 60)} minutes of play in ${Math.round((Date.now() - began) / 1000)} s (${Math.round(results.reduce((n, r) => n + r.cost, 0))} s of computing)${began - asked > 5000 ? ` after waiting ${Math.round((began - asked) / 1000)} s for a free place` : ''}.${left ? ` No time for ${left} more${all ? '; the next run starts with those' : ''}.` : ''}${broken.length ? ` ${broken.length} did not run.` : ''} Lists: content/missions/<mission>/LAB.md`);
   } finally { rmSync(folder, { recursive: true, force: true }); }
@@ -258,7 +259,7 @@ async function play(queue: Job[], build: string, folder: string, heavy: boolean,
 function clock(tick: number) { return `${Math.floor(tick / 1800)}:${String(Math.floor(tick / 30) % 60).padStart(2, '0')}`; }
 
 /** One list for the author, one report for each problem, one map. Returns the line for the big table. */
-async function tell(mission: string, results: Result[], broken: Broken[], build: string, aloud: boolean): Promise<string> {
+async function tell(mission: string, results: Result[], broken: Broken[], build: string, aloud: boolean, watchers = 0): Promise<string> {
   const [{ levelFor }, { map }, { cut }, { saveReport, REPORTS }, { World }, { appendStructures }, { loadCityTile }, { hasActs }] = await Promise.all([import('./level.ts'), import('./map.ts'), import('./play.ts'), import('../../server/lab.ts'), import('../../src/sim/world.ts'), import('../../src/sim/structures.ts'), import('../../src/shared/city-load.ts'), import('../../src/lab/adapter.ts')]);
   const say = (text: string) => { if (aloud) console.log(text); }, problems = gather(results), home = join(PROJECT, 'content/missions', mission);
   const good = (r: Result) => !!r.finished && r.finished !== 'late', won = results.filter(good).length, late = results.filter((r) => r.finished === 'late').length, chance = results.filter((r) => r.finished === 'accident').length, control = results.find((r) => r.job.who === 'control');
@@ -283,7 +284,8 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   mkdirSync(join(REPORTS, 'maps'), { recursive: true });
   if (world) writeFileSync(join(REPORTS, 'maps', `${mission}.svg`), map(world, results.map((r) => ({ who: r.job.who, track: r.track })), problems.map((p, i) => ({ n: i + 1, at: [p.at[0], p.at[2]] }))));
 
-  const doubt = results.length && !results.some((r) => r.finished === 'seeker' || r.finished === 'pilot' || r.finished === 'self') ? (late === results.length ? 'Everybody was still getting on when the time was up. Whether it can be finished is not known yet: use a larger --finish.' : modern ? 'Nobody at all could finish, the well-behaved control included. Start there.' : 'Not even the player that knows this script could finish. It may be out of date.') : '';
+  // Whoever only watched the big moment was never meant to get to the end.
+  const whole = results.filter((r) => !r.job.who.startsWith('moment')), doubt = whole.length && !whole.some((r) => r.finished === 'seeker' || r.finished === 'pilot' || r.finished === 'self') ? (late === whole.length ? 'Everybody was still getting on when the time was up. Whether it can be finished is not known yet: use a larger --finish.' : modern ? 'Nobody at all could finish, the well-behaved control included. Start there.' : 'Not even the player that knows this script could finish. It may be out of date.') : '';
   const whoRows = [...new Set(results.map((r) => r.job.who))].map((who) => {
     const mine = results.filter((r) => r.job.who === who), most = (f: (r: Result) => number) => Math.max(...mine.map(f));
     return { who, finished: `${mine.filter(good).length} of ${mine.length}`, accident: mine.filter((r) => r.finished === 'accident').length, quiet: most((r) => r.quiet).toFixed(0), kbps: most((r) => r.kbps).toFixed(0), ms: most((r) => r.tick.p99).toFixed(1), rules: problems.flatMap((p, i) => (mine.some((r) => r.failures.some((f) => f.rule === p.rule && f.act === p.act && (f.part ?? '') === (p.f?.part ?? ''))) ? [i + 1] : [])).join(' ') };
@@ -307,7 +309,7 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   ];
   if (existsSync(home)) writeFileSync(join(home, 'LAB.md'), list.join('\n'));
   // For judge.ts.
-  if (option('summary', '')) writeFileSync(option('summary', ''), JSON.stringify({ build, games: results.length, won: results.filter((r) => good(r) && !r.job.who.startsWith('moment')).length, doubt, moments: results.filter((r) => r.job.who.startsWith('moment')).length, broken: broken.map((b) => `${b.job.who ?? ''}: ${b.error.split('\n')[0]}`), problems: problems.map(({ rule, act, what, games, report }) => ({ rule, act, what, games, report })), tracks: results.filter((r) => !r.job.who.startsWith('moment')).flatMap((r) => r.acts.map((a) => ({ act: a.id, way: r.track.slice(Math.floor((a.end - a.ticks) / 15), Math.floor(a.end / 15)) }))) } satisfies Summary));
+  if (option('summary', '')) writeFileSync(option('summary', ''), JSON.stringify({ build, games: results.length, won: results.filter((r) => good(r) && !r.job.who.startsWith('moment')).length, doubt: doubt || '', watchers, moments: results.filter((r) => r.job.who.startsWith('moment')).length, broken: broken.map((b) => `${b.job.who ?? ''}: ${b.error.split('\n')[0]}`), problems: problems.map(({ rule, act, what, games, report }) => ({ rule, act, what, games, report })), tracks: results.filter((r) => !r.job.who.startsWith('moment')).flatMap((r) => r.acts.map((a) => ({ act: a.id, way: r.track.slice(Math.floor((a.end - a.ticks) / 15), Math.floor(a.end / 15)) }))) } satisfies Summary));
 
   const count = new Map<string, number>();
   for (const p of problems) count.set(p.rule, (count.get(p.rule) ?? 0) + 1);

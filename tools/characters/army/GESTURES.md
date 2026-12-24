@@ -31,6 +31,10 @@ and calls `gestures(ctx)` once per tick, without a list. Tried patches for missi
 
 **A person of the mission with a bowl:** `carries(ctx, 'old', 'bowl')`, and `carries(ctx, 'old', null)` when he has handed it over. If he goes with `{ person, to, pace: 'walk' }` he goes at 0.8 m/s with it (third number: another pace). If the scene moves him itself, it moves him at its own pace. The picture chooses the walk by his speed.
 
+**A person of the mission with a parcel:** `carries(ctx, 'father', 'parcel')`. It is 34 by 26 by 10 cm, under the left arm with the other hand on it, and they walk at the pace of everybody. While they have it their arms are taken: no hug and no hands at the head.
+
+**People of the town in the water:** poses of the stage, `f.actor(id, role, place, 'swim', yaw)`. `swim`: the breast stroke, the mission moves them. `afloat`: held by a life jacket, leaning back, the shoulders at the surface. Both are placed with the feet **1.24 m below the surface**, times their height over 1.76 m. `vest`: on the back on land in the same jacket, one hand on the chest, breathing hard; placed on the ground. The jacket itself is a garment and not part of the clip. A pack without these clips lets them stand.
+
 ## Which there are
 
 | Gesture | Up from | Good to know |
@@ -64,7 +68,7 @@ What he held stays where he put it for two minutes, and then until nobody is wit
 
 ## Making and measuring
 
-Everything in `gestures.py`, and the clip `bowl` in `../people/clips.py`, is **made by hand for this game: curves through poses, no captures, nothing taken from anywhere. CC0.** What the people hold is made of the pieces in `src/client/stage/kit.ts`.
+Everything in `gestures.py`, and the clips `bowl`, `swim`, `afloat`, `vest` and `parcel` in `../people/clips.py`, are **made by hand for this game: curves through poses, no captures, nothing taken from anywhere. CC0.** What the people hold is made of the pieces in `src/client/stage/kit.ts`.
 
 ```sh
 python extend.py gestures <folder with motion.bin and motion.json> <output>    # adds them to a finished pack, no captures needed

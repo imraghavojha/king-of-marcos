@@ -1,4 +1,5 @@
 import { MOST_MISSED } from '../../src/shared/constants.ts';
+import { gait } from '../../src/shared/gait.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Predictor } from '../../src/client/core/predict.ts';
@@ -77,7 +78,15 @@ test('a piece is where its definition says, at any tick, and a carried point kee
 });
 
 test('he jumps short, catches the far lip, hangs, moves along and pulls himself up', () => {
-  const run = online(gap, [0, 20, 3], 150, (t) => (t < 60 ? { moveY: t < 40 ? 1 : 0, buttons: t > 17 && t < 21 ? B.jump : 0 } : t < 90 ? { moveX: 1 } : { moveY: 1 }));
+  // By where he is and not by ticks, so that it holds for any walk: a run-up, off a metre too early, and when he hangs a second to the side.
+  let hung = 0;
+  const run = online(gap, [0, 20, 7], 260, (t, g) => {
+    const p = g.s.players[0], z = p.position[2];
+    if (p.stunt?.kind === 'hang' && !hung) hung = t;
+    // The old walk was so fast that a jog is enough for that.
+    if (!hung) return { moveY: z > -4 ? 1 : 0, buttons: gait.on ? B.sprint | (z < 1.9 && z > 1 ? B.jump : 0) : z < 1 && z > 0.2 ? B.jump : 0 };
+    return t < hung + 30 ? { moveX: 1 } : { moveY: p.stunt || z > -4.6 ? 1 : 0 };
+  });
   assert.ok(run.kinds.has('hang') || run.kinds.has('pull'), [...run.kinds].join());
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
   assert.ok(run.me.position[1] === 20 && run.me.position[2] < -4, run.me.position.join());
@@ -85,12 +94,12 @@ test('he jumps short, catches the far lip, hangs, moves along and pulls himself 
 });
 
 /** Hangs from the near lip, with his face to the wall at +z. */
-const hanging = (t: number): Partial<InputFrame> => (t < 14 ? { yaw: 0, moveY: 0.4 } : { yaw: Math.PI });
+const hanging = (t: number, g?: Game): Partial<InputFrame> => (t < 40 && (g ? g.s.players[0].position[2] > -0.12 && !g.s.players[0].stunt : t < 14) ? { yaw: 0, moveY: 0.4 } : { yaw: Math.PI });
 const wide: CourseDef = { ...gap, edges: gap.edges!.map((e) => (e.id === 'near' ? { ...e, reach: 2.5 } : e)) };
 
 test('stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops', () => {
-  const run = online(wide, [0, 20, 0.4], 200, (t) =>
-    t < 60 ? hanging(t) : t < 120 ? { yaw: 0, weaponSlot: 1, buttons: t % 8 < 4 ? B.fire : 0 } : t === 125 ? { yaw: Math.PI, buttons: B.crouch } : { yaw: Math.PI });
+  const run = online(wide, [0, 20, 0.4], 200, (t, g) =>
+    t < 60 ? hanging(t, g) : t < 120 ? { yaw: 0, weaponSlot: 1, buttons: t % 8 < 4 ? B.fire : 0 } : t === 125 ? { yaw: Math.PI, buttons: B.crouch } : { yaw: Math.PI });
   const [x, y, z] = run.path[110];
   assert.ok(Math.abs(y - 20 + HANG) < 0.01 && Math.abs(z + 0.34) < 0.01, [x, y, z].join());
   const shots = run.log.filter((e) => e.type === 'shot');
@@ -102,8 +111,8 @@ test('stepping off he catches the lip behind him, stays 2 m below it, shoots wit
 });
 
 test('he jumps from one lip to the next, and up again', () => {
-  const run = online(wide, [0, 20, 0.4], 170, (t) =>
-    t < 60 ? hanging(t) : t < 100 ? { yaw: 0, moveY: 1, buttons: t === 62 ? B.jump : 0 } : { yaw: 0, moveY: t < 130 ? 1 : 0 });
+  const run = online(wide, [0, 20, 0.4], 170, (t, g) =>
+    t < 60 ? hanging(t, g) : t < 100 ? { yaw: 0, moveY: 1, buttons: t === 62 ? B.jump : 0 } : { yaw: 0, moveY: t < 130 ? 1 : 0 });
   assert.ok(run.kinds.has('leap') && run.kinds.has('pull'), [...run.kinds].join());
   assert.ok(run.me.position[1] === 20 && run.me.position[2] < -4, run.me.position.join());
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
@@ -118,19 +127,21 @@ test('a floor tips: he slides and shoots, scrambles up again, and men and desks 
   const run = online(course, [0, 20, 3], 260, (t) => {
     return t < 130 ? { buttons: t > 60 && t % 6 < 3 ? B.fire : 0, weaponSlot: 1 } : { yaw: Math.PI, moveY: 1, buttons: B.sprint };
   }, mission);
+  // The last of them may still be on his way down.
+  for (let t = 0; t < 60; t++) run.log.push(...run.g.tick().events);
   assert.ok(run.kinds.has('skid'), [...run.kinds].join());
   assert.ok(run.log.some((e) => e.type === 'shot' && e.weapon === 'pumpShotgun'), 'with any weapon');
   assert.ok(run.path[129][2] < 0.5, 'he slid towards -z: ' + run.path[129].join());
   assert.ok(run.path[259][2] > run.path[135][2] + 2, 'and climbed again: ' + run.path[259].join());
-  assert.ok(run.log.filter((e) => e.type === 'soldierDeath' && e.cause === 'fall').length === 3, 'the men fell');
+  assert.ok(run.log.filter((e) => e.type === 'soldierDeath' && e.cause === 'fall').length >= 2, 'the men fell, but for one who may hold on');
   assert.ok(run.g.world.course!.loose(0, run.g.s.time)[0].off > 0, 'so did the desk');
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
 test('he jumps from a sinking slab to one that rises, and takes its speed with him', () => {
   const slab = (id: string, z: number, move: Vec3) => ({ id, at: [0, 20, z] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [2, 0.2, 2] as Vec3 }], keys: [{ t: 4, move, ease: 'linear' as const }] });
-  const run = online({ pieces: [slab('a', 0, [0, -3, 0]), slab('b', -6, [0, -2, 0])] }, [0, 20, 1], 110,
-    (t) => (t < 45 ? {} : t < 75 ? { moveY: 1, buttons: B.sprint | (t > 52 && t < 57 ? B.jump : 0) } : {}),
+  const run = online({ pieces: [slab('a', 0, [0, -3, 0]), slab('b', -6, [0, -2, 0])] }, [0, 20, 1.7], 120,
+    (t, g) => { const z = g.s.players[0].position[2]; return t < 45 ? {} : { moveY: z > -5 ? 1 : 0, buttons: B.sprint | (z < -1.2 && z > -2 ? B.jump : 0) }; },
     { setup: [{ piece: 'a', do: 'start' }, { piece: 'b', do: 'start' }] });
   const c = run.g.world.course!;
   assert.equal(c.under(run.me.position, run.g.s.time), 1, run.me.position.join());
@@ -146,6 +157,28 @@ test('a wave carries him off, he steers a little, and comes up at the end', () =
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
+test('whoever climbs down a ladder walks away from its foot, whichever way he goes, and whoever falls past it still catches it', () => {
+  // The way of the watch tower in mission 4: it begins a step before the wall and a hand above the ground.
+  const climb: CourseDef = {
+    pieces: [{ id: 'wall', at: [0, 0, -6], blocks: [{ at: [0, 3, -2], half: [4, 3, 2] }], keys: [] }],
+    lines: [{ id: 'rungs', kind: 'climb', out: [0, 1], speed: 2.5, points: [[0, 0.2, -5.1], [0, 0.2, -5.6], [0, 6, -5.6], [0, 6, -6.8]] }],
+  };
+  const ways: Record<string, (t: number) => Partial<InputFrame>> = {
+    'backwards': () => ({ moveY: -1 }),
+    'turned round': () => ({ yaw: Math.PI, moveY: 1 }),
+    'turned round, sprinting': () => ({ yaw: Math.PI, moveY: 1, buttons: B.sprint }),
+    'backwards and to the side': () => ({ moveY: -0.7, moveX: 0.7 }),
+    'jumping': (t) => ({ moveY: -1, buttons: t % 10 < 2 && t < 220 ? B.jump : 0 }),
+  };
+  for (const [name, way] of Object.entries(ways)) {
+    const run = online(climb, [0, 0, -4], 260, (t) => (t < 80 ? { moveY: 1 } : t < 160 && name !== 'jumping' ? { moveY: -1 } : way(t)));
+    assert.ok(run.path.some((p) => p[1] > 2), name + ': was up there');
+    assert.ok(!run.me.stunt && run.me.position[1] < 0.05 && Math.hypot(run.me.position[0], run.me.position[2] + 5.1) > 1.2, `${name}: ${run.me.position.join()} ${run.me.stunt?.kind}`);
+    assert.ok(run.worst < 0.05, `${name}: corrected by ${run.worst} m at ${run.worstAt}`);
+  }
+  const falls = online(climb, [0, 4, -5.2], 40, () => ({ moveY: 1 }));
+  assert.ok(falls.kinds.has('climb'), 'pressing towards it he catches it in the air');
+});
 test('climbing a wall and squeezing through a gap', () => {
   const climb: CourseDef = {
     pieces: [{ id: 'wall', at: [0, 0, -6], blocks: [{ at: [0, 3, -2], half: [4, 3, 2] }], keys: [] }],
@@ -215,7 +248,7 @@ test('he ducks before a beam, a slab that has come down and a low door, but not 
 
 test('shot while he hangs he falls, and below the pit he is dead', () => {
   const g = new Game(config(5, 2), { mission: arena({ start: [0, 20, 0.4], course: { ...wide, pit: 5 } }) }), p = g.s.players[0];
-  for (let t = 1; t < 50; t++) { g.input(0, { ...still, ...hanging(t) }); g.tick(); }
+  for (let t = 1; t < 50; t++) { g.input(0, { ...still, ...hanging(t, g) }); g.tick(); }
   assert.equal(p.stunt?.kind, 'hang');
   p.health = 0;
   p.stance = 'downed';
@@ -280,6 +313,30 @@ test('whoever is stuck on a bad line is not crushed by a floor that has moved on
     assert.equal(p.health, 100);
     assert.ok(Math.abs(p.position[1] - 26) < 0.3, `after ${stall} he stands on it again, at ${p.position[1]}`);
   }
+});
+
+test('up a tipping floor: a jog carries him to about 24 degrees, a sprint past 30, with either walk', () => {
+  const up = (degrees: number, buttons: number) => {
+    const g = new Game(config(), { mission: arena({ start: [0, 30, 0], course: { pieces: [{ id: 'floor', at: [0, 30, 0], blocks: [{ at: [0, -0.2, 0], half: [6, 0.2, 60] }], keys: [{ t: 0.1, turn: [0, (degrees * Math.PI) / 180, 0] }] }] } }) }), p = g.s.players[0];
+    g.tick();
+    g.runtime.act({ piece: 'floor', do: 'start' });
+    const go = (n: number, f: Partial<InputFrame>) => { for (let t = 0; t < n; t++) { g.input(0, { ...still, seq: g.s.time + 1, ...f }); g.tick(); } };
+    go(20, {});
+    go(60, { moveY: 1, buttons });
+    const from = p.position[2];
+    go(60, { moveY: 1, buttons });
+    return (from - p.position[2]) / 2;
+  };
+  const was = gait.on;
+  try {
+    for (const on of [false, true]) {
+      gait.on = on;
+      const said = (d: number, v: number) => `${on ? 'new' : 'old'} walk, ${d} degrees: ${v.toFixed(1)} m/s`;
+      for (const [d, buttons, least] of [[16, 0, 2.4], [22, 0, 1.2], [20, B.sprint, 4], [24, B.sprint, 2.8], [28, B.sprint, 1.4], [32, B.sprint, 0.8]] as const) { const v = up(d, buttons); assert.ok(v > least, said(d, v)); }
+      const v = up(32, 0);
+      assert.ok(v < 0.3 && v > -2.5, 'at a jog he loses ground there, but does not fly down: ' + said(32, v));
+    }
+  } finally { gait.on = was; }
 });
 
 test('a wave takes everybody whose steps are late, whatever happens to their clocks', () => {

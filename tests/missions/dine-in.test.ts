@@ -1,3 +1,4 @@
+import { later } from '../sim/clock.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { apart as makeRoom } from '../../content/missions/03-dine-in/lane.ts';
@@ -828,7 +829,7 @@ test('keys: whoever was still on his way runs as well, and nobody has a reason t
   assert.equal(hostile, 0);
 });
 test('keys: the lanterns get in, somebody who stands about is told once, and a shot, a dash or no keys at all go on as well', () => {
-  const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = 60) => {
+  const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = later(60)) => {
     const g = start();
     g.tick();
     act(g, 'keys');

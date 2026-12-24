@@ -30,6 +30,7 @@ import { gestures } from './gesture.ts';
 import { pastimes } from './pastime.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
+import { stable } from './horse.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
 import { meetCars } from './cars.ts';
@@ -458,6 +459,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
+    stable(this);
     if (this.mission.acts) pastimes(this);
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
     if ((s as { gestures?: unknown }).gestures) gestures(this);

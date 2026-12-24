@@ -1,9 +1,10 @@
 import type { Block, Line, Piece } from '../../../src/shared/course.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, violence, type C } from '../06-home-court/small.ts';
 import { along, DECK, LAKE, LAST, LONG, ROTTEN, STRINGS, walk, WALK_WAY } from './places.ts';
-import { lines } from './lines.ts';
+import { say } from './talk.ts';
 
 // The boardwalk. Strings across it with a bell at each end, men who hold them and do not dare to turn round, planks that no longer
 // hold, and under it something that goes wherever a bell rings. Its last forty metres go under behind whoever runs.
@@ -83,7 +84,7 @@ export function strings(c: C) {
     if (!cut(c, i)) for (const p of up(c)) {
       const w = along(p.position);
       if (Math.abs(w.s - s) > 0.4 || w.off > WIDE + 0.3 || !onIt(p.position[1]) || p.position[1] > DECK + 0.32) continue;
-      if (p.stance === 'crouch' || Math.hypot(p.velocity[0], p.velocity[2]) < 2.3) continue;
+      if (p.stance === 'crouch' || Math.hypot(p.velocity[0], p.velocity[2]) < fit(2.3)) continue;
       rings(c, i);
       break;
     }
@@ -102,10 +103,12 @@ export function strings(c: C) {
       for (const id of ids) c.retire(id);
       for (const back of [2, 6]) falls(c, planksAt(s - back, 1));
       for (const p of up(c)) if (flat(p.position, at) < 4.5) { p.health = Math.max(15, p.health - 18); if (!p.stunt) p.velocity[1] = 3; }
-      if (mark(c, 'say/ram')) c.act(lines.ram);
+      mark(c, 'rammed');
     }
   });
 }
+/** Seconds from the first bell that nobody has touched to the first plank that goes. */
+const TOUCHED = 3.4;
 function rings(c: C, i: number) { if (mark(c, 'string/' + i)) cue(c, 'string/rings/' + i); }
 /** Half a second on one of these, and it is gone. */
 export function rotten(c: C) {
@@ -127,10 +130,12 @@ export const over = (c: C) => front(c) > LONG + 4;
 export function breaks(c: C) {
   const k = c.counters, there = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6);
   const lead = Math.max(-1, ...there.map((w) => w.s));
-  if (lead > LAST - 7 && mark(c, 'say/all')) c.act(lines.all);
   // Nobody touches it. It comes up under the posts, and all of them ring.
-  if (lead > LAST && mark(c, 'walk/last')) { cue(c, 'walk/rings'); }
-  if (since(c, 'walk/last') > 1.3 && mark(c, 'walk/breaks')) { k['walk/from'] = Math.max(0, Math.min(...there.map((w) => w.s), lead) - LEAD); cue(c, 'walk/breaks'); c.act(lines.run); }
+  if (lead > LAST - 9 && mark(c, 'walk/last')) cue(c, 'walk/rings');
+  if (since(c, 'walk/last') > 0.4 && k['walk/breaks'] === undefined) say(c, 'all', { fresh: 1 });
+  if (since(c, 'rammed') > 0.8 && k['walk/last'] === undefined) say(c, 'ram', { fresh: 4 });
+  if (since(c, 'walk/breaks') >= 0) say(c, 'run', { shout: true, fresh: 1.5 });
+  if (since(c, 'walk/last') > TOUCHED && mark(c, 'walk/breaks')) { k['walk/from'] = Math.max(0, Math.min(...there.map((w) => w.s), lead) - LEAD); cue(c, 'walk/breaks'); }
   const at = front(c);
   if (at < 0) return;
   planks.forEach((q, i) => { if (q.from >= k['walk/from'] - 0.1 && q.from < at) falls(c, i); });

@@ -63,6 +63,14 @@ export function army(capacity: number) {
     vx: f(),
     vz: f(),
     vy: f(),
+    /** How fast he goes, since which tick, and for how many ticks without looking up. See legs.ts. */
+    goX: f(),
+    goZ: f(),
+    goAt: new Uint32Array(capacity),
+    goFor: new Uint8Array(capacity),
+    /** The same for somebody whom a scene or a boss's plan leads. */
+    ledV: f(),
+    ledAt: new Uint32Array(capacity),
     morale: f(),
     wind: u(),
     delay: u(),

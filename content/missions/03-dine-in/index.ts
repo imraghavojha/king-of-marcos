@@ -245,8 +245,8 @@ export default {
       enter: 'done',
       beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
       population: [
-        { id: 'pans', kind: 'looters', at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
-        { id: 'yard', kind: 'patrol', at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
+        { id: 'pans', kind: 'looters', pastime: true, at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
+        { id: 'yard', kind: 'patrol', pastime: true, at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
       ],
       // The house has only just come down. For a while nobody comes in to look.
       breath: 14,
@@ -297,7 +297,7 @@ export default {
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
       arrive: [{ director: false }, cue('lane/roll')],
       population: [
-        { id: 'pickets', kind: 'guard', at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
+        { id: 'pickets', kind: 'guard', pastime: true, at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       pressure: { limit: 6, rest: [22, 32], mix: lane },
       beats: [

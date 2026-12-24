@@ -1,3 +1,4 @@
+import { later } from './clock.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { field, alive, band, phases, run, wall, type Game } from './groups-field.ts';
@@ -29,7 +30,7 @@ const house = [wall([0, 2, -5], [5, 2, 0.1]), wall([-5, 2, 0], [0.1, 2, 5]), wal
 test('out of his sight engineers sent to shut him in build their wall, and do not stand about waiting for him', () => {
   for (const seed of [1, 2, 3]) {
     const { g } = field({ kind: 'engineers', seed, walls: house, band: { goal: 'door', about: { player: 0 } } }),
-      all = run(g, 40, watch);
+      all = run(g, later(40), watch);
     assert.ok(phases(all, 'band/engineers/built').length, `seed ${seed}: ${band(g)?.phase}`);
   }
 });

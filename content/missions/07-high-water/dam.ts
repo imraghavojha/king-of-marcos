@@ -5,6 +5,7 @@ import { wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { fit, stretch } from '../../../src/shared/stride.ts';
 import { LANE, MEN, PACE } from './bed.ts';
 import { along, bays, CROSSING, DAM, down, FULL, wedges } from './places.ts';
 import { RIDE } from './course.ts';
@@ -134,7 +135,7 @@ function release(c: C) {
   const free = g.s.players.filter((p) => p.health > 0 && p.stunt?.kind !== 'swept').map((p) => along(p.position[0], p.position[2]).s), taken = g.s.players.some((p) => p.stunt?.kind === 'swept') || m['wave/took'] !== undefined;
   const last = free.length ? Math.min(...free) : Infinity;
   const age = since(c, 'dam/breaks'), least = LEAST * Math.min(1, 0.15 + age / POURS);
-  const speed = taken || was > FAIR || age > 16 ? FULL_SPEED : Math.max(least, Math.min(FULL_SPEED, 7 + (last - BEHIND - was) * 0.8));
+  const speed = taken || was > FAIR || age > stretch(16) ? FULL_SPEED : Math.max(fit(least), Math.min(FULL_SPEED, fit(7) + (last - BEHIND - was) * 0.8));
   const s = (m['wave/s'] = was + speed / 30);
   // The ground asks for its depth, not for its way. Where the bed runs across it the water is there a little early.
   const z = (m['wave/z'] = s < 205 ? Math.max(z0, down(s).z - 1) : z0 + 0.5);

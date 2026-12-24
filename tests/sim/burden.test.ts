@@ -6,6 +6,7 @@ import { stepMovement } from '../../src/shared/movement.ts';
 import { wired } from './wire.ts';
 import { Button as B, type SimEvent } from '../../src/shared/types.ts';
 import { arena, config } from './arenas.ts';
+import { gait } from './clock.ts';
 
 const frame = { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
 function lifted(how: 'carry' | 'drag') {
@@ -42,7 +43,7 @@ test('hands full or pistol up: that is the choice', () => {
     d.g.tick();
   }
   const speed = (v: number[]) => Math.hypot(v[0], v[2]);
-  assert.ok(speed(c.p.velocity) > 2.5 * speed(d.p.velocity));
+  assert.ok(speed(c.p.velocity) > (gait.on ? 2 : 2.5) * speed(d.p.velocity));
 });
 test('a blow fells the one who carries, not the one who drags, and hits the neighbour four times as hard', () => {
   const c = lifted('carry'),

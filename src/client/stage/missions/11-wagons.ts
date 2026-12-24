@@ -145,8 +145,8 @@ export function wheel(f: Frame, car: Car) {
   const yaw = heading(car.rotation), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, yaw), speed = Math.hypot(car.velocity[0], car.velocity[2]);
   const bed = car.kind === 'pickup', side = bed ? -0.42 : -0.4, low = bed ? 0.62 : 0.55;
   f.actor('ybarra', 'shawl', on(side, low + 0.012 * Math.sin(f.t * 13) * clamp(speed / 8), -0.12), 'sit', yaw + 0.05 * Math.sin(f.t * 1.7));
-  if (f.s.players.length < 3) f.put('cold', 'cooler', on(-side, low + 0.05, -0.1), { yaw, size: 0.8 });
-  else f.put('cold', 'cooler', on(0, bed ? 0.76 : 1.5, bed ? 0.6 : 1.4), { yaw, size: 0.8 });
+  if (f.s.players.length < 3) f.put('cold', 'iceChest', on(-side, low + 0.05, -0.1), { yaw, size: 0.8 });
+  else f.put('cold', 'iceChest', on(0, bed ? 0.76 : 1.5, bed ? 0.6 : 1.4), { yaw, size: 0.8 });
   // Soft, she said.
   if (f.recent('hers/brakes', 1.9) && f.age('hers/brakes') > 0.6) for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
     const u = (f.t * 2.2 + i / 2) % 1;

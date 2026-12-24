@@ -2,7 +2,7 @@
 // The page's clock is ours: each picture is 1/60 s after the last, and we wait for the simulation's answer before the next one.
 if (!game) return;
 const { ctx, input, view, modules } = game, { renderer, params } = ctx, combat = modules.find((m) => m.name === 'combat');
-// `carbine.hip.low.cut`: words after the gun. hip, low (crouched), dark (midnight), walk, empty (fires until nothing is left), swap (changes to
+// `carbine.hip.low.cut`: words after the gun. hip, low (crouched), walk, empty (fires until nothing is left), swap (changes to
 // the pistol, or from it to the carbine, instead of loading), cut (breaks the reload off with another gun and comes back).
 const wanted = (params.get('guns') ?? 'pistol').split(','), all = params.get('weapons').split(','), units = params.get('units')?.split(',') ?? null;
 const seconds = Number(params.get('seconds') ?? 3.2), near = Number(params.get('near') ?? 10), W = Number(params.get('w') ?? 960), H = Math.round(W * 9 / 16);
@@ -111,7 +111,7 @@ const report = [];
 for (const name of wanted) {
   const [gun, ...words] = name.split('.'), is = (word) => words.includes(word);
   where = `load ${gun}`;
-  worker.postMessage({ type: 'again', recipe: is('dark') ? { ...recipe, hour: 0 } : recipe });
+  worker.postMessage({ type: 'again', recipe });
   await frame(false);
   for (const what of params.has('reload') ? ['god'] : ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
   worker.postMessage({ type: 'command', command: { do: 'teleport', player: 0, to: at } });

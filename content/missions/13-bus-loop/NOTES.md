@@ -6,6 +6,7 @@ PLAN.md says what it is. This says where things are.
 |---|---|
 | `places.ts` | Ground of the acts, marks, the ways people, tower and bus take. The people's ways come from a search over the real floor |
 | `crowd.ts` | The three groups, the arrows on the queue, the bus. All memory is in saved counters |
+| `home.ts` | The drive home: men who jump aside, the one at the door, the wreck, the driver's words |
 | `bridge.ts` | The siege tower, its way, its bridge and the seven steps of the big moment |
 | `index.ts` | The five acts |
 | `lines.ts` | What is said |
@@ -83,3 +84,16 @@ If nobody has fetched anybody, or everybody is in the line at once, there is no 
 Two can share 3 and 4 (one strikes or presses, the other one goes past) and 5 (one lets go above, the other one waits below). 2, 6 and 9 are the quiet ones.
 
 The men of 1, 4, 5, 7, 8 and 10 fight nobody unless somebody hurts them, those of 4 after a shot, when the sign lets them. A noise leads none of them away.
+
+## After the critic
+
+reports/critique/13.md, "Five changes". Tests in `tests/missions/home-13.test.ts`.
+
+1. **One of the crew drives.** The marker is the bus until somebody sits in it, however long that takes. The empty bus stands for 40 s, and as long as somebody is within 16 m (height counts threefold). After that it follows whoever walks at 3.4 m/s, and after 40 s without anybody near it comes after them at 8.5. It never goes home alone. Whoever sits at the wheel and does nothing hears after 5 s which pedal it is.
+2. **The way** leads through the middle of the wreck, `edge(27, 12)`. The wreck has no collision, its planks are pushed aside by src/client/stage/siege. At (-779, -27) lies an island whose kerb stops a bus on the slope, so the way runs inside the bend there. A test player is home in about 50 s.
+3. **Beside it:** whoever stands in the way of a driven bus throws himself aside, some later than others, spearmen not at all. Once it is through the wreck one of them holds on to the door for 11 s, or until it brakes hard or he is hurt.
+4. **The group on the deck** comes by itself 6 s after the tower stands, unless the king's men stand in line at that moment.
+5. **The driver counts** after every group. There is a line for every sum that can come about; "Eighteen" belongs to the ending.
+6. **The first act** wakes only when somebody is seen or heard, or after 75 s. The horn is no beat any more, or the hint about the way would never come.
+7. "And up" comes when the last arrow has landed. Four volleys, none in act `tower`.
+

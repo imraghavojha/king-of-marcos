@@ -45,4 +45,5 @@ try {
 } finally {
   await session.close();
 }
-process.exit(failed ? 1 : 0);
+// On this system a pipe loses what has not been read yet when the program ends.
+process.stdout.write('', () => process.exit(failed ? 1 : 0));

@@ -56,7 +56,7 @@ const pressing = (at: Vec3): Action[] => [
 /** When each comes, how far away he stands, and what brings him to it. */
 const ACTS = [
   { at: 2, far: 4.2, side: 0.4, contingent: 'pilgrims', unit: 'levy', kind: 'beg' },
-  { at: 13, far: 8, side: 0.6, contingent: 'redBoar', unit: 'spearman', kind: 'drops' },
+  { at: 13, far: 15, side: 0.6, contingent: 'redBoar', unit: 'spearman', kind: 'drops' },
   { at: 25, far: 7.5, side: -0.4, contingent: 'redBoar', unit: 'manAtArms', kind: 'dead' },
   { at: 40, far: 9, side: 1.5, contingent: 'orsola', unit: 'manAtArms', kind: 'helps' },
 ] as const;

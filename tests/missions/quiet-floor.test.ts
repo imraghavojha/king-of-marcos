@@ -1,3 +1,4 @@
+import { fit } from '../../src/shared/stride.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
@@ -137,8 +138,8 @@ test('walking is heard close by, running from far away', () => {
     for (const s of sounds({ g, players: g.s.players } as never)) reach = Math.max(reach, s.reach);
     return reach;
   };
-  assert.ok(heard(4.8) < 6 && heard(4.8) > 3);
-  assert.ok(heard(7.6) > 10);
+  assert.ok(heard(fit(4.8)) < 6 && heard(fit(4.8)) > 3);
+  assert.ok(heard(fit(7.6)) > 10);
 });
 
 test('the scribe keeps quiet for whoever comes quietly, even if a bell rang long ago, but not for a killer', () => {
