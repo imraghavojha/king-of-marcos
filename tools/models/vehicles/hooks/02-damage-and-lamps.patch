@@ -21,7 +21,7 @@ index 81be391..3fae40b 100644
      this.burnt = this.wrecked ? Math.min(1, this.burnt + dt * 0.22) : 0;
      old.set([...linear(paint), fade, ...linear(second), rust, this.mud, this.dust, this.blood, this.burnt, lit, lit * 0.45 + (this.braking && this.engine ? 2.2 : 0), this.steer < 0 ? flash : 0, this.steer > 0 ? flash : 0,
 -      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), 0], start);
-+      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : this.kind === 'pickup' ? 0.08 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), this.model.part.has('glassHeadFR') ? (lit && Math.abs(this.speed) > 9 ? 2 : 1) : 0], start);
++      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' ? 0.6 : this.kind === 'pickup' || this.kind === 'golfCart' ? 0.08 : this.kind === 'bus' ? 0.15 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), this.model.part.has('glassHeadFR') ? (lit && Math.abs(this.speed) > 9 ? 2 : 1) : 0], start);
      const s = pool.spheres, c = this.row * 4; s[c] = this.position.x; s[c + 1] = this.position.y; s[c + 2] = this.position.z; s[c + 3] = model.radius + 0.6;
    }
  

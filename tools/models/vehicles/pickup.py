@@ -6,19 +6,14 @@ import bpy
 import numpy as np
 
 import atlas
+from aged import Kit, gradnormal
 from carbody import Car
 from lib import A, Chart, area2, clean, curve, fillet, grow, inside, resample, spline, unit
 
 TAU = 2 * math.pi
 
 
-def gradnormal(P, out):
-    """Normals of a grid of points, on the side of `out`."""
-    n = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)); n = unit(n)
-    return n * np.where((n * A(out)).sum(-1, keepdims=True) < 0, -1, 1)
-
-
-class Pickup(Car):
+class Pickup(Kit, Car):
     def __init__(self, *a):
         super().__init__(*a); round_box = self.m.box
         def box(c, half, mat, part='body', r=.01, rot=None, taper=None, seg=1, sub=1, puff=0.0, **kw):
@@ -32,48 +27,7 @@ class Pickup(Car):
             self.m.add(P @ M.T + A(c), N @ M.T, [[k * 4 + a, k * 4 + b, k * 4 + e] for k in range(6) for a, b, e in ((0, 1, 2), (0, 2, 3))], mat, part, uv, **kw)
         self.m.box = box
 
-    # ------------------------------------------------ tools
-    def surf(self, P, out, mat, part='body', **kw): P = A(P); self.m.grid(P, gradnormal(P, out), mat, part, **kw)
-
-    def ink(self, name, dx, dy, n):
-        """One solid colour of the atlas, for things whose colour no material has."""
-        r = atlas.sticker(name); return np.tile([r[0] + (r[2] - r[0]) * dx, r[1] + (r[3] - r[1]) * dy], (n, 1))
-
-    def inked(self, k, name, dx, dy):
-        """Everything added since chunk k takes that colour."""
-        for c in self.m.chunks[k:]: c['mat'] = 'decal'; c['uv'] = self.ink(name, dx, dy, len(c['pos']))
-
-    def dent(self, parts, c, r, push, mats=None):
-        """Pushes the sheet metal in around a point. push is a vector, r how far the bruise reaches."""
-        c, push = A(c), A(push)
-        for k in self.m.chunks:
-            if k['part'] not in parts or mats and k['mat'] not in mats: continue
-            q = k['pos'] - c; t = np.linalg.norm(q, axis=1) / r; w = t < 1
-            if not w.any(): continue
-            f = np.where(w, (1 - np.minimum(t, 1) ** 2) ** 2, 0)
-            slope = np.where(w, 4 * t * (1 - np.minimum(t, 1) ** 2) / r, 0)[:, None] * (k['nrm'] @ push)[:, None]
-            k['nrm'] = unit(k['nrm'] + q / np.maximum(t * r, 1e-6)[:, None] * slope); k['pos'] = k['pos'] + push * f[:, None]
-
-    def wear(self, P, name, part='body', off=.0022, keep=None, surf=None, detail=2, flipu=False, flipv=False):
-        """A worn patch that follows the surface: P is a grid of points on it, first axis along the picture, second down."""
-        P = A(P); a, b = P.shape[:2]; n = (surf or self.s).normal(P.reshape(-1, 3)); u0, v0, u1, v1 = atlas.wear(name); e = 1.5 / 2048
-        u, v = np.meshgrid(np.linspace(0, 1, a), np.linspace(0, 1, b), indexing='ij'); u = 1 - u if flipu else u; v = 1 - v if flipv else v
-        uv = np.stack([u0 + e + (u1 - u0 - 2 * e) * u, v0 + e + (v1 - v0 - 2 * e) * v], -1).reshape(-1, 2)
-        i, j = np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing='ij'); i, j = i.ravel(), j.ravel(); q = lambda x, y: x * b + y
-        T = np.vstack([np.c_[q(i, j), q(i + 1, j), q(i + 1, j + 1)], np.c_[q(i, j), q(i + 1, j + 1), q(i, j + 1)]])
-        if keep is not None: T = T[keep(P.reshape(-1, 3))[T].all(1)]
-        self.m.add(P.reshape(-1, 3) + n * off, n, T, 'decal', part, uv, detail=detail)
-
-    def sidegrid(self, z, y, sx=1): return self.s.side([(a, b) for a in z for b in y]).reshape(len(z), len(y), 3) * [sx, 1, 1]
-    def topgrid(self, x, z): return self.s.top([(a, b) for a in x for b in z]).reshape(len(x), len(z), 3)
-
-    def polar(self, ax, a0, a1, r0, r1, n, k, sx=1):
-        """Round a wheel arch: angle from straight back over the top, then outward."""
-        t = np.radians(np.linspace(a0, a1, n)); r = np.linspace(r0, r1, k); p = 2 / self.S['archp']; c, s = np.cos(t), np.sin(t)
-        c, s = np.sign(c) * np.abs(c) ** p, np.sign(s) * np.abs(s) ** p
-        q = np.stack([ax + c[:, None] * r, self.S['tyre'] + s[:, None] * r], -1)
-        return self.s.side(q.reshape(-1, 2)).reshape(n, k, 3) * [sx, 1, 1]
-
+    # ------------------------------------------------ tools, more of them in aged.py
     def text(self, words, height, depth):
         """Letters as solid meshes, centred, in x and y, rising in z."""
         cu = bpy.data.curves.new('t', 'FONT'); cu.body = words; cu.size = 1; cu.extrude = depth / 2; cu.resolution_u = 2; cu.space_character = 1.18

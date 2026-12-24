@@ -9,7 +9,7 @@ const OUT = new URL('../../../assets/built/vehicles/', import.meta.url), RAW = n
 const HERO = ['pickup', 'sedan', 'suburban', 'bus', 'golfCart', 'dirtBike', 'glassBoat'];
 const SIEGE = ['wagon', 'cart', 'ram', 'siegeTower', 'mantlet', 'trebuchet', 'ballista'];
 /** Triangles at the nearest level, glass and all, for the models that are seen from three metres for minutes. Wear lies on the paint in its own skin and is never thinned out. */
-const BUDGET = { pickup: 59500 };
+const BUDGET = { pickup: 59500, bus: 122000 };
 const CLEAR = ['glass', 'lensClear', 'lensRed', 'lensAmber'];
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 

@@ -14,7 +14,7 @@ Made against `build`, tried with `node tools/models/vehicles/hooks/try.mjs`: it 
   | below 25% | nearly dead | bonnet up, passenger door gone, back bumper hangs, windscreen white, back window out |
 
   Steam (70%), smoke (40%) and fire (15%) stay as they are in `trail.ts`. If health goes up again, the vehicle is whole again. One headlamp always stays.
-- `car.ts`: `hang(name, angle)`, `has(name)`, `mend()`. The truck's glass is clearer (0.25 to 0.08), so that people can be seen in the cab. Free cell 5.w now says that a car has pairs of lamps, and whether the high beam is on (above 9 m/s at night).
+- `car.ts`: `hang(name, angle)`, `has(name)`, `mend()`. The truck's glass is clearer (0.25 to 0.08), so that people can be seen in the cab. So is the glass of the bus (0.6 to 0.15): the people it carries out are the point of mission 13. And the golf cart (0.25 to 0.08). Free cell 5.w now says that a car has pairs of lamps, and whether the high beam is on (above 9 m/s at night).
 - `material.ts`: brake lamps and high beam light apart from tail lamps and dipped beam. Dust on the windscreen outside the arcs of the wipers. Only for models with cell 5.w set; all others draw as before.
 - `trail.ts`: with one headlamp out there is half the light, from the other side.
 

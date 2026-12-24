@@ -109,17 +109,18 @@ def cars():
         tlamps=[[('s', 2.3, .66), ('s', 2.43, .66), ('s', 2.43, .96), ('s', 2.3, .96)]], tlampKind=[(R, [(.5, .7, .03, 'bulbTail'), (.5, .25, .024, 'bulbReverse')], .05)], badgeR=[('Rangor', 0, .84, .3)], gateMat='paint', two=True, hip=.82, hipX=.36, hipZ=.14, benchF=True, solidAxle=True, exhaust=(.6, .3), handleY=.9, plateF=.46, stickers=[('HONK', -.35, 1.14, .06)], mould=[(.62, .05, 'trim')], floor=.48, mirror=(-.5, 1.1, .17, .13, 'trim'), fuel=(1.02, .9), rR2=.06)
     C['van'] = auto(2.02, 2.1, -1.98, 1.62, -2.72, 2.72, .37, .235, .2, 'steelcap', 1.22, 1.08, [(-1.92, 1.22), (-1.42, 1.98)], [(2.58, 2.0), (2.68, 1.26)], [-1.4, -.4], gate=True, barn=True, botY=.38, rocker=.5, arch=.44, archp=2.4, taperF=.95, taperR=.99, bowF=.07, bowR=.01, rF=.08, rR=.05, oldR=True, bumpR=(.42, .62), bumpMat='paint', bumpGap=.07, gwb=.93, gwr=.82, rC=.05, gateX=[(.4, .8), (1.2, .81), (2.1, .74)], bbow=.02,
         lamps=[[(.56, .76), (.88, .76), (.88, 1.0), (.56, 1.0)]], lampKind=[(H, [(.45, .55, .06, 'bulbHead'), (.88, .5, .024, 'bulbTurn')], .08)], grille=[[(-.53, .76), (.53, .76), (.53, 1.0), (-.53, 1.0)]], bars=('h', 4, 'trim', .002), badgeF=('FORT', 0, .88, .1), tlamps=[[(.84, .82), (.93, .82), (.93, 1.2), (.835, 1.2)]], tlampKind=[(R, [(.5, .72, .028, 'bulbTail'), (.5, .25, .024, 'bulbReverse')], .05)], badgeR=[('Econolane', -.46, 1.1, .11), ('FORT', .46, 1.1, .09)], plateY=(.72, .88), hip=1.02, hipX=.46, hipZ=-.62, rows=[], seamF=-2.44, seamR=2.55, mirror=(-1.22, 1.38, .2, .24, 'trim'), mould=[(.7, .05, 'trim')], floor=.56, solidAxle=True, handleY=1.08, cowl=.08, fuel=(-.4, 1.0), hoodX=[(-2.72, .74), (-1.92, .8)], stickers=[('FLEET', -.45, 1.34, .05)], creases=[(1.12, -2.5, 2.65, .008, .03)])
+    C['van']['cargoVan'] = True
     return C
 
 
 if __name__ == '__main__':
-    from carbody import Car
+    from aged import Aged
     from pickup import Pickup
     here = os.path.dirname(os.path.abspath(__file__)); root = os.path.abspath(f'{here}/../../..')
     specs = json.loads(subprocess.check_output(['node', '--experimental-strip-types', '--no-warnings', '-e', f"import('{root}/src/client/vehicles/specs.ts').then(m=>console.log(JSON.stringify(m.SPECS)))"]))
     names = [a for a in sys.argv[sys.argv.index('--') + 1:] if not a.startswith('-')]; C = cars(); fast = '--fast' in sys.argv
     for n in names:
-        try: car = (Pickup if n == 'pickup' else Car)(n, C[n], specs.get(n)).build()
+        try: car = (Pickup if n == 'pickup' else Aged)(n, C[n], specs.get(n)).build()
         except Exception:
             import traceback; print('FAILED', n); traceback.print_exc(); continue
         car.bake(rays=6 if fast else 28); car.write(f'{root}/data/raw/vehicles/mesh')
