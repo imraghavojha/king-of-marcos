@@ -85,7 +85,7 @@ export function judge(film: Film, floor: Floor, skip = 14): Verdict {
       const a = high(f, heel), b = high(f, ball), h = high(f - 1, heel), c = high(f - 1, ball), down: number[] = []; if (a < ON && h < ON) down.push(moved(f, heel)); if (b < ON && c < ON) down.push(moved(f, ball));
       const low = Math.min(a, b); if (-low > v.sink) { v.sink = -low; v.sinkAt = f * dt; }
       if (down.length) { if (!open) steps.push(open = { foot: foot as 0 | 1, from: f, to: f, slide: 0 }); open.to = f; open.slide += Math.min(...down); } else open = null;
-      if (f + 2 < n && Math.max(moved(f, ball), moved(f - 1, ball), moved(f + 1, ball), moved(f + 2, ball)) < STILL * dt && low > v.float) { v.float = low; v.floatAt = f * dt; }
+      if (f + 2 < n && Math.max(moved(f, ball), moved(f - 1, ball), moved(f + 1, ball), moved(f + 2, ball)) < STILL * dt && low > v.float && low < 0.3) { v.float = low; v.floatAt = f * dt; }
     }
   }
   for (const s of steps) if (s.slide > v.slide) { v.slide = s.slide; v.slideAt = s.from * dt; } v.slideMean = steps.length ? steps.reduce((q, s) => q + s.slide, 0) / steps.length : 0;
