@@ -23,6 +23,8 @@ export const CHANGE = 40;
 /** Ticks for which somebody who has just joined is not chosen. */
 const NEW = 120;
 const PATROL = 8;
+/** Corners of his way that he remembers. */
+const CORNERS = 4;
 
 export type End = 'dead' | 'yields' | 'talks' | 'leaves';
 const ENDS: End[] = ['dead', 'yields', 'talks', 'leaves'];
@@ -254,20 +256,31 @@ export class Body {
     if (!this.mounted && this.wounds > 1) pace *= 0.75;
     let next: Vec3 = [to[0], to[1], to[2]];
     if (land) {
-      const stale = this.since('wayAt') >= 12 || flat(this.place('goal'), to) > 1.5 || flat(this.place('way'), at) < 0.3;
-      if (stale) {
+      // A long way is looked for less often, and its next corners are remembered. It costs a millisecond.
+      const far = flat(at, to), old = this.since('wayAt');
+      if (this.get('corner') < CORNERS && flat(this.place('way' + this.get('corner')), at) < 0.5) this.add('corner');
+      const corner = this.get('corner');
+      if (old >= (far > 60 ? 60 : 12) || flat(this.place('goal'), to) > (far > 60 ? 6 : 1.5) || corner >= this.get('corners')) {
         this.mark('wayAt');
         this.put('goal', to);
         const from = land.near(at, 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
         let way: ArrayLike<number> | undefined | null;
         if (goal >= 0 && from !== goal) {
-          land.spread(from, 90, goal);
+          land.spread(from, Math.min(420, Math.max(90, far * 2.2)), goal);
           way = land.route(goal);
         }
-        const n = way && way.length > 5 ? 3 : 0;
-        this.put('way', way && way.length > 2 ? [way[n], way[n + 1], way[n + 2]] : to);
+        const n = way && way.length > 5 ? Math.min(CORNERS, way.length / 3 - 1) : 0;
+        for (let k = 0; k < n; k++) this.put('way' + k, [way![k * 3 + 3], way![k * 3 + 4], way![k * 3 + 5]]);
+        if (!n) this.put('way0', to);
+        this.set('corners', n || 1);
+        this.set('corner', 0);
       }
-      next = this.place('way');
+      next = this.place('way' + this.get('corner'));
+    }
+    // Going round something, he keeps to it for a moment instead of turning back into it.
+    if (this.since('bendAt') < 10) {
+      const h = this.get('bend');
+      if (this.step([at[0] + Math.sin(h) * 2, at[1], at[2] + Math.cos(h) * 2], pace)) return false;
     }
     this.turn(next, 7);
     if (this.step(next, pace)) return false;
@@ -277,6 +290,8 @@ export class Body {
       const h = yaw + a * side;
       if (!this.step([at[0] + Math.sin(h) * 2, at[1], at[2] + Math.cos(h) * 2], pace)) continue;
       if (a < 0) this.set('side', -side);
+      this.mark('bendAt');
+      this.set('bend', h);
       return false;
     }
     this.act('idle');
@@ -330,6 +345,9 @@ function watch(b: Body) {
 function suffer(b: Body) {
   const { g, i, def } = b, a = g.s.army, v = a.view, parts = def.phases.length, last = b.get('hp', a.max[i]), id = v.id[i];
   let hp = a.hp[i];
+  const struck = b.has('struck');
+  b.del('struck');
+  if (struck && !b.end) hp = Math.min(hp, last - a.max[i] / parts - 1);
   if (hp >= last) return;
   const hits = g.events.filter((e): e is Extract<SimEvent, { type: 'soldierHit' }> => e.type === 'soldierHit' && e.soldier === id),
     blast = g.events.some((e) => e.type === 'explosion');
@@ -344,7 +362,7 @@ function suffer(b: Body) {
     v.anim[i] = anim.stagger;
     v.phase[i] = 0;
   };
-  const front = def.ward !== undefined && !b.open && !b.end && !b.changing && !blast && b.get('unwarded') === 0;
+  const front = !struck && def.ward !== undefined && !b.open && !b.end && !b.changing && !blast && b.get('unwarded') === 0;
   if (front) {
     // A knife leaves no direction behind. Its owner stands somewhere.
     const from = hits.length
@@ -440,6 +458,8 @@ export function body(c: C, def: Def): Body | null {
   return b;
 }
 
+/** Something of the mission's own has come down on him: a weight, a gate, a machine. One wound, and nothing he carries turns it. */
+export const strikes = (c: C, name: string) => { c.counters['boss/' + name + '/struck'] = 1; };
 /** How it ended, for a mission: null while it goes on. */
 export function ended(c: C, name: string): End | null {
   const n = c.counters['boss/' + name + '/end'];

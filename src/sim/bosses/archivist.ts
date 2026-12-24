@@ -97,7 +97,9 @@ function hunt(b: Body, now: Sound[], pace: number): boolean {
   }
   if (was) {
     // The staff is out of the floor again. Did he hit anything?
-    if (b.get('missed')) fooled(b);
+    // A thing in the wrong place fools him. Somebody who only got out of the way does not: they have his back, and that is enough.
+    if (b.get('missed') && b.get('who', -1) < 0) fooled(b);
+    else if (b.get('missed')) b.say('misses');
     b.del('missed');
     b.del('goes');
     b.mark('waits');
@@ -111,7 +113,10 @@ function hunt(b: Body, now: Sound[], pace: number): boolean {
   const close = now.find((s) => s.who !== undefined && s.kind !== 'shot' && flat(s.at, at) < 2.4);
   if (close && b.taught('sound')) {
     const p = b.c.players.find((q) => q.id === close.who)!;
-    b.strike('staff', [p.position[0] + p.velocity[0] * 0.3, p.position[1], p.position[2] + p.velocity[2] * 0.3], p);
+    // Where they will be when it comes down. Whoever runs on runs into it; whoever stops or turns does not.
+    const lead = b.tell(STAFF) / 30;
+    b.set('who', p.id);
+    b.strike('staff', [p.position[0] + p.velocity[0] * lead, p.position[1], p.position[2] + p.velocity[2] * lead], p);
     return true;
   }
   if (!b.has('goes')) return false;

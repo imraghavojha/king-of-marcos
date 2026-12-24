@@ -2,7 +2,7 @@ import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { Button } from '../../shared/types.ts';
 import { hurt, wound } from '../combat.ts';
 import { pose, poses } from '../roles.ts';
-import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './basis.ts';
+import { body, CHANGE, flat, strikes, type Blow, type Body, type C, type Def } from './basis.ts';
 
 // The Herald, mission 8. He writes the next scene while you play it, and what you improvise becomes true.
 //   reads     he reads a scene from his desk, and two and a half seconds later it happens. Whatever somebody on the stage does
@@ -126,12 +126,8 @@ function weight(b: Body, his: boolean) {
     b.set('hit', 1);
   }
   for (let i = 0; i < v.count; i++) if (i !== b.i && a.hp[i] > 0 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < LIGHT && Math.abs(v.y[i] - at[1]) < 2) wound(g, i, 170, [0, 0, 0], 'crush');
-  if (his && flat(b.at, at) < LIGHT) {
-    // Not a bullet, and nothing his staff can turn. One wound, as from anything as heavy as that.
-    b.set('unwarded', 1);
-    wound(g, b.i, a.max[b.i] / 3 + 1, [0, 0, 0], 'crush');
-    b.set('unwarded', 2);
-  }
+  // Not a bullet, and nothing his staff can turn.
+  if (his && flat(b.at, at) < LIGHT) strikes(b.c, 'herald');
   b.teach('light');
 }
 
@@ -146,9 +142,14 @@ function study(b: Body, p: PlayerState) {
 function begins(b: Body, s: Stage) {
   const on = b.standing().filter((p) => upon(s, p));
   let scene: (typeof SCENES)[number] = SCENES[b.add('scenes') % SCENES.length];
-  const p = b.pick(s.radius * 2.2, (q) => upon(s, q));
+  let p = b.pick(s.radius * 2.2, (q) => upon(s, q));
   if (!b.taught('light')) scene = 'light';
-  else if (!p) return void b.set('next', b.c.tick + 60);
+  else if (!p) {
+    // Nobody wants to act. Then somebody has to fetch them.
+    p = b.pick(s.radius * 2.2);
+    if (!p || b.c.alive(COMPANY) > 1) return void b.set('next', b.c.tick + 60);
+    scene = 'army';
+  }
   else if (scene === 'army' && b.c.alive(COMPANY) > 1 + on.length) scene = 'light';
   b.mark('scene');
   b.set('what', SCENES.indexOf(scene));
@@ -200,7 +201,7 @@ function happens(b: Body, s: Stage) {
     }
     weight(b, false);
   } else if (scene === 'army') {
-    b.c.act({ spawn: { unit: 'levy', at: s.wings[b.get('wing')], count: 1 + b.standing().filter((p) => upon(s, p)).length, fixed: true, group: COMPANY } });
+    b.c.act({ spawn: { unit: 'levy', at: s.wings[b.get('wing')], count: 1 + Math.max(1, b.standing().filter((p) => upon(s, p)).length), fixed: true, group: COMPANY } });
   } else b.set('duel', b.c.tick + 210);
 }
 
@@ -243,7 +244,6 @@ export function herald(c: C, s: Stage) {
 }
 function play(b: Body, s: Stage) {
   const { c } = b;
-  if (b.get('unwarded') === 2) b.del('unwarded');
   if (b.has('mourns') && c.tick >= b.get('mourns')) {
     b.del('mourns');
     b.del('dead');

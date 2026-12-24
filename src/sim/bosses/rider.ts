@@ -158,17 +158,24 @@ function house(b: Body, l: Country) {
     b.mark('slips');
     b.opens(24, 'slips');
   }
-  b.turn(to, 4);
   cut(b);
-  if (flat(at, to) < 1.2) return b.set('leg/n', n + by);
-  if (b.step(to, slow ? 2.4 : 6.8)) return void b.del('stuck');
-  // Shut, or something across it. She will not.
-  if (b.add('stuck') < 8) return;
-  b.del('stuck');
+  const left = flat(at, to);
+  if (b.go(to, slow ? 2.4 : 6.8, 1)) {
+    b.del('left');
+    return b.set('leg/n', n + by);
+  }
+  if (!b.has('left') || left < b.get('left') - 0.3) {
+    b.set('left', left);
+    b.mark('leftAt');
+  }
+  // Shut, or something across it. She dances in front of it for a moment, and then she will not.
+  if (b.since('leftAt') < 45) return;
+  b.del('left');
   b.teach('horse');
   b.set('leg/by', -by);
   b.set('leg/n', n - by);
-  if (rears(b)) fall(b, l);
+  // A shut door stops them. It does not throw him: that has to be somebody's doing.
+  rears(b);
 }
 
 function foot(b: Body, l: Country) {
@@ -241,6 +248,7 @@ export function rider(c: C, l: Country) {
     const away = b.pick(60)?.position ?? b.at, at = b.at;
     b.del('ride');
     b.del('leg/n');
+    b.del('left');
     if (b.since('hurtAt') === CHANGE - 1) {
       // The second one takes him out of the saddle.
       if (b.wounds >= 2 && b.mounted) return fall(b, l);
@@ -258,8 +266,9 @@ export function rider(c: C, l: Country) {
     // Before the first pass the horse shows what she is like: she shies at his own falcon.
     if (!b.taught('horse')) {
       const near = b.pick(90);
-      if (!near) return b.act('mounted');
-      b.turn(near.position, 2);
+      // Whoever runs off at once does not get to see it out here, and he does not wait for them for ever.
+      if (!near && b.t < 240) return b.act('mounted');
+      if (near) b.turn(near.position, 2);
       b.act('mounted');
       if (b.t < 45) return;
       b.teach('horse');

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Button as B } from '../../src/shared/types.ts';
 import { archivist, type Library } from '../../src/sim/bosses/archivist.ts';
 import { ended, TELL } from '../../src/sim/bosses/basis.ts';
-import { far, Ring, shoot, toss, walk, type Keys } from './boss-ring.ts';
+import { face, far, Ring, shoot, toss, walk, type Keys } from './boss-ring.ts';
 
 // A dark floor, and one old man who hears everything.
 const LIB: Library = { floor: 0, way: [[0, 0, -20], [12, 0, -20], [12, 0, -32], [-12, 0, -32]], book: [-9, 0, -13], desk: [0, 0, -27] };
@@ -53,6 +53,22 @@ test('between the raised staff and the blow there is time to walk out of it, on 
     assert.ok(told >= TELL && told / 30 >= 0.45, `${told} ticks`);
     assert.deepEqual(r.hurt, {}, `${d}`);
   }
+});
+test('running past him is the worst idea of all, and dodging him is no way to win', () => {
+  const r = lesson(start());
+  const from = [r.boss[0] - 9, 0, r.boss[2] + 1], to = [r.boss[0] + 30, 0, r.boss[2] + 1];
+  r.p().position = [from[0], 0, from[2]];
+  r.play(5, (_, q) => walk(q, 0, to, B.sprint), (q) => !!q.hurt[0]);
+  assert.ok(r.hurt[0] > 0, 'straight on into the staff');
+  const d = lesson(start());
+  // In and out again, for a minute and a half.
+  d.play(90, (_, q) => {
+    const tell = q.when('archivist/tell/staff').at(-1) ?? 0, away = q.t - tell < 40;
+    q.p().health = 100;
+    return away ? { yaw: face(q.p().position, q.boss) + Math.PI, moveY: 1, buttons: B.sprint } : walk(q, 0, q.boss);
+  });
+  assert.ok(d.count('archivist/misses') > 3);
+  assert.equal(d.mem('archivist/phase'), 0);
 });
 test('a bottle leads him away from somebody', () => {
   const r = lesson(start());
