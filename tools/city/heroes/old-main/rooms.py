@@ -8,9 +8,10 @@ showing. Everything else fits rooms between the real walls and windows and is ma
 import math
 
 import ground
+import second
 from inside import STEEL, Looks
 from kit import NAMES
-from props import Rooms
+from props import Pen, Rooms
 from shell import BEAD, CASING, EAVE, F0, F1, F2, IRON, PLASTER, RAIL, T, TX, TY, YC, half_at
 
 TERRAZZO, CARPET, OAK, TILE = "granite#d2cdc3@0.1", "carpet#6f665f@0.2", "woodFloor#8d6a45@0.15", "ceilingTile#e4e0d8@0.1"
@@ -23,7 +24,7 @@ TURNED = {"top": "planks#5a3a24@0.1", "bars": "paint#cdbfae@0.1"}
 PIPE = {"top": "steel#55575a@0.2", "bars": "steel#55575a@0.2", "steel": True}
 
 
-NE1, NE2, LOOSE = (-22.4, -13.95, -18.8, -12.6), (-22.9, -7.85, -17.0, -5.35), (-4.75, 5.45, -3.35, 7.25)
+NE1, NE2 = (-22.4, -13.95, -18.8, -12.6), (-22.9, -7.85, -17.0, -5.35)
 
 
 def door(at, wide=1.1, high=2.55, leaf="open", **more): return {"at": at, "wide": wide, "high": high, "leaf": leaf, "bullseye": True, **more}
@@ -31,10 +32,8 @@ def arch(at, wide, high): return {"at": at, "wide": wide, "high": high, "round":
 
 
 def rooms(kit, fronts):
-    import second  # it needs LOOSE from here
-
     b = Rooms(kit, OLD)
-    floors(kit, b); walls(kit, b); stairs(kit, b); foyer(kit, b); furnish(kit, b); ground.ground(kit, b); second.loose(kit, b); attic(kit, b, fronts); towers(kit, b); places(kit)
+    floors(kit, b); walls(kit, b); stairs(kit, b); foyer(kit, b); furnish(kit, b); ground.ground(kit, b); second.second(kit, b); attic(kit, b, fronts); towers(kit, b); places(kit)
 
 
 def floors(kit, b):
@@ -43,12 +42,15 @@ def floors(kit, b):
     b.tiled("g", shape, F0, 0.4, "slab", 0, lambda x, y: TERRAZZO if hall(x, y) else CARPET if x < 0 or y < 0 else OAK)
     west = [(19.63, -1.4, 22.6, 1.4), (19.63, 2.9, 22.6, 4.77), (19.63, -4.77, 22.6, -2.9), (22.6, -4.77, X1, 4.77)]
     upper = lambda x, y: abs(y) < 1.3 or (abs(y) < 4.85 and abs(x) > 14.85)
-    low = lambda x, y: (F0 + 3.4, TILE) if abs(y) < 1.6 and -14.85 < x < 17.7 else None
-    b.tiled("f1", shape, F1, 0.35, "steelDeck", 1, lambda x, y: OAK if upper(x, y) or abs(x) < 4.98 and y > 0 else CARPET, TILE, holes=[*west, (X0, -4.77, -19.12, 4.77)], ceiling=low)
-    corridor = lambda x, y: (F1 + 3.0, TILE) if abs(y) < 1.3 and abs(x) < 14.85 else None
-    b.tiled("f2", shape, F2, 0.35, "steelDeck", 2, lambda x, y: "woodFloor#9a7a52@0.35" if abs(x) < 15 else "planks#8a6b48@0.35", TILE, holes=[(X0, -4.77, -18.56, 4.77), (17.0, 5.35, 22.9, 7.85)], ceiling=corridor)
+    b.tiled("f1", shape, F1, 0.35, "steelDeck", 1, lambda x, y: OAK if upper(x, y) or abs(x) < 4.98 and y > 0 else CARPET, TILE, holes=[*west, (X0, -4.77, -19.12, 4.77)])
+    b.tiled("f2", shape, F2, 0.35, "steelDeck", 2, lambda x, y: "woodFloor#9a7a52@0.35" if abs(x) < 15 else "planks#8a6b48@0.35", TILE, holes=[(X0, -4.77, -18.56, 4.77), (17.0, 5.35, 22.9, 7.85)])
+    # Lowered ceilings of the two halls, from wall to wall and no further.
+    for name, z, half, end in (("f1.", F0 + 3.4, 1.5, 17.62), ("f2.", F1 + 3.0, 1.22, 14.77)):
+        for a, c, d, e, _, p in b.floors:
+            r = max(a, -14.77), max(c, -half), min(d, end), min(e, half)
+            if p.name.startswith(name) and r[2] - r[0] > 0.01 and r[3] - r[1] > 0.01: p.mesh((0, 0, 0), True).face([(r[0], r[1], z), (r[2], r[1], z), (r[2], r[3], z), (r[0], r[3], z)], TILE, (0, 0, -1))
     # Cut on purpose, and named in cut.json: the contractor's stair in the north-east corner, and the loose boards over the great room.
-    b.cut(NE1, F1, CARPET, TILE); b.cut(NE2, F2, "planks#8a6b48@0.35", TILE); b.cut(LOOSE, F2, "woodFloor#9a7a52@0.35", TILE)
+    b.cut(NE1, F1, CARPET, TILE); b.cut(NE2, F2, "planks#8a6b48@0.35", TILE); b.cut(second.LOOSE, F2, "woodFloor#9a7a52@0.35", TILE)
     # Worn stone thresholds: the floor runs on through the thickness of the outer wall.
     for i, r in enumerate(((24.2, -0.76, 24.95, 0.76), (-24.95, -0.76, -24.2, 0.76), *((x - 0.83, 14.5, x + 0.83, YC + 0.45) for x in (-3.07, 0.0, 3.07)))):
         kit.slab(f"sill.{i}", *r, F0, 0.2, "slab", 0, "stucco#bdb4a2@0.5", edge="stucco#bdb4a2@0.5", inside=False)
@@ -166,14 +168,14 @@ def foyer(kit, b):
             q.box((19.35, y, z + 1.25), (20.05, y + 0.030, z + 2.15), BRONZE)
             for a_, b_ in (((19.35, 1.25), (20.05, 1.28)), ((19.35, 2.12), (20.05, 2.15)), ((19.35, 1.28), (19.38, 2.12)), ((20.02, 1.28), (20.05, 2.12))): q.box((a_[0], y + 0.03, z + a_[1]), (b_[0], y + 0.045, z + b_[1]), "steel#6d5636@0.3", "y-")
             name = NAMES["SOUTHWEST TEXAS STATE NORMAL SCHOOL"].split(); school = [" ".join(name[:2]), " ".join(name[2:])]
-            for i, line in enumerate(("OLD MAIN", *school[:1], *school[1:], "ERECTED 1903", "E. NORTHCRAFT", "ARCHITECT")): q.text(line, (19.70, y + 0.031, z + 1.96 - i * 0.125), 0.075 if i in (0, 1, 2) else 0.055, "steel#c2a468@0.1", 0.004, right=(-1, 0, 0), fit=0.64, font="serif")
+            for i, line in enumerate(("OLD MAIN", *school[:1], *school[1:], "ERECTED 1903", "E. NORTHCRAFT", "ARCHITECT")): (q.text(line, (19.70, y + 0.031, z + 1.96), 0.075, "steel#c2a468@0.1", 0.004, right=(-1, 0, 0), fit=0.64, font="serif") if i == 0 else Pen(q, 19.70, y + 0.03, z).write(line, 0, 1.96 - i * 0.125, 0.075 if i < 3 else 0.055, "steel#c2a468@0.1", 0.005, fit=0.64, lean=0, wobble=0))
             for s in (20.6, 21.2):
                 for d in (0.05, 0.35): q.tube((s, y + d, z), (s, y + d, z + 0.95 if d < 0.1 else z + 0.6), 0.008, IRON, 5)
             for h in (0.25, 0.5): q.box((20.6, y + 0.05, z + h), (21.2, y + 0.35, z + h + 0.012), IRON); q.box((20.65, y + 0.08, z + h + 0.012), (21.15, y + 0.33, z + h + 0.10), "paint#d9d4c6@0.1")
-            q.box((20.6, y + 0.04, z + 0.85), (21.2, y + 0.06, z + 1.0), IRON); q.text("UNIVERSITY STAB", (20.9, y + 0.061, z + 0.90), 0.06, WHITEWOOD, 0.002, right=(-1, 0, 0), fit=0.60)
+            q.box((20.6, y + 0.04, z + 0.85), (21.2, y + 0.06, z + 1.0), IRON); Pen(q, 20.9, y + 0.06, z).write("UNIVERSITY STAB", 0, 0.90, 0.06, WHITEWOOD, 0.003, fit=0.60, lean=0, wobble=0)
             q.tube((19.0, y + 0.55, z), (19.0, y + 0.55, z + 1.35), 0.018, IRON, 6); q.box((18.85, y + 0.53, z + 1.35), (19.15, y + 0.57, z + 1.75), WHITEWOOD);
             for i, (line, high) in enumerate((("OFFICES CLOSED", 0.034), ("WINTER BREAK", 0.034), ("DEC 19 - JAN 4", 0.026), ("ADVISING CENTER", 0.022), ("OPENS JAN 5", 0.022))):
-                for o in (1, -1) if i < 2 else (1,): q.text(line, (19.0, y + 0.55 + 0.02 * o, z + 1.67 - i * 0.062), high, IRON, 0.003, right=(-o, 0, 0), fit=0.30)
+                for o in (1, -1) if i < 2 else (1,): Pen(q, 19.0, y + 0.55, z, 0.0 if o > 0 else math.pi).write(line, 0, 1.67 - i * 0.062, high, IRON, 0.023, fit=0.30, lean=0, wobble=0)
             for o in (1, -1): q.face([(18.85, y + 0.55 + 0.022 * o, z + 1.725), (19.15, y + 0.55 + 0.022 * o, z + 1.725), (19.15, y + 0.55 + 0.022 * o, z + 1.75), (18.85, y + 0.55 + 0.022 * o, z + 1.75)], "paint#501214@0.1", (0, o, 0))
             q.box((18.6, y + 0.15, z), (19.5, y + 0.95, z + 0.012), "carpet#3b2a26@0.2")
     m.box((22.9, -0.95, z), (24.2, 0.95, z + 0.012), "carpet#29272a@0.4")
@@ -231,13 +233,15 @@ def furnish(kit, b):
     m = b.on(0, 12, z); m.box((-3.9, 13.2, z), (3.9, 14.4, z + 0.012), "carpet#29272a@0.4")
     # Second floor.
     z = F1
-    for i, (x0, x1) in enumerate(((7.5, 14.7), (0.1, 7.3), (-7.3, -0.1), (-14.7, -7.5))): b.classroom(f"u{i + 201}", x0, YN0 + 0.05, x1, -1.45, z, 1, "x+" if i % 2 else "x-", rows=4, wide=6, circuit=f"north1{i}", ceiling=F2 - 0.35)
-    b.classroom("u211", 5.1, 1.5, 14.7, 10.7, z, 1, "x-", rows=5, wide=7, circuit="southwest1", ceiling=F2 - 0.35)
-    b.classroom("u213", -14.7, 1.5, -5.1, 10.7, z, 1, "x+", rows=5, wide=7, circuit="southeast1", ceiling=F2 - 0.35)
-    b.classroom("u212", -4.85, 1.5, 4.85, 14.4, z, 1, "y-", rows=8, wide=7, circuit="lecture1", ceiling=F2 - 0.35, aisle=1.8)
-    b.classroom("u216", X0 + 0.1, -14.2, -15.0, -5.0, z, 1, "y-", rows=4, wide=7, circuit="corner1", ceiling=F2 - 0.35)
-    b.classroom("u215", X0 + 0.1, 5.0, -15.0, 14.2, z, 1, "x-", rows=4, wide=7, circuit="corner1", ceiling=F2 - 0.35)
-    for k, (x, y, t) in enumerate(((18.0, -7.6, 0), (21.8, -7.6, 0), (18.0, -11.6, 2), (21.8, -11.6, 2))): office(f"dean{k}", x, y, t, 1, z)
+    # Room 201 keeps its four rows, where the last class sits. The rest are furnished in second.py.
+    for i, (x0, x1) in enumerate(((7.5, 14.7), (0.1, 7.3), (-7.3, -0.1), (-14.7, -7.5))): b.classroom(f"u{i + 201}", x0, YN0 + 0.05, x1, -1.45, z, 1, "x+" if i % 2 else "x-", rows=0 if i else 4, wide=6, desk=i < 2, circuit=f"north1{i}", ceiling=F2 - 0.35)
+    b.classroom("u211", 5.1, 1.5, 14.7, 10.7, z, 1, "x-", rows=0, board=False, desk=False, circuit="southwest1", ceiling=F2 - 0.35)
+    b.classroom("u213", -14.7, 1.5, -5.1, 10.7, z, 1, "x+", rows=0, board=False, desk=False, circuit="southeast1", ceiling=F2 - 0.35)
+    b.classroom("u212", -4.85, 1.5, 4.85, 14.4, z, 1, "y-", rows=0, circuit="lecture1", ceiling=F2 - 0.35, aisle=1.8)
+    b.classroom("u216", X0 + 0.1, -14.2, -15.0, -5.0, z, 1, "y-", rows=0, board=False, desk=False, circuit="corner1", ceiling=F2 - 0.35)
+    b.classroom("u215", X0 + 0.1, 5.0, -15.0, 14.2, z, 1, "x-", rows=0, board=False, desk=False, circuit="corner1", ceiling=F2 - 0.35)
+    for k, (x, y, t) in enumerate(((-18.0, 7.6, 0), (-21.8, 7.6, 0), (-18.0, 11.2, 2), (-21.8, 11.2, 2))): office(f"u215.{k}", x, y, t, 1, z)
+    for k, (x, y, t) in enumerate(((18.0, -7.6, 0), (21.8, -7.6, 0), (18.0, -11.6, 2), (21.8, -11.6, 2))): desk(b, f"dean{k}", x, y, z, t, 1, chair=k > 0)
     b.shelf("dean.shelf", 15.3, -13.9, 15.65, -10.6, z, 2.3, 1, face=(1, 0), seed=5)
     b.solid("sw1.table", 18.6, 10.6, 22.2, 12.0, z, z + 0.76, 1, "planks#7b5a3c@0.1", top="planks#94704a@0.1")
     for x in (12.3, 7.4, 2.5, -2.5, -7.4, -12.3): b.lamp(x, 0, F1 + 3.0, 0.6, 1.2, "hall1", 1100, 8)
@@ -246,14 +250,14 @@ def furnish(kit, b):
     for x, y in ((18, -11), (22, -8), (18, 11), (22, 11)): b.lamp(x, y, F2 - 0.35, circuit="corner1", candela=1500, radius=10)
 
 
-def desk(b, name, x, y, z, turn, storey):
+def desk(b, name, x, y, z, turn, storey, chair=True):
     """A desk with a screen and a chair. It stops bullets."""
     s = 1 if turn == 0 else -1
     b.solid(f"{name}.desk", x - 0.8, y - 0.38, x + 0.8, y + 0.38, z, z + 0.75, storey, "planks#8d6d4a@0.1", top="planks#a07c52@0.1")
     m = b.on(x, y, z)
     m.box((x - 0.28, y - s * 0.12, z + 0.90), (x + 0.28, y - s * 0.15, z + 1.24), "paint#15171a@0.05"); m.box((x - 0.1, y - s * 0.2, z + 0.75), (x + 0.1, y - s * 0.05, z + 0.90), STEEL)
     m.box((x + 0.4, y + s * 0.05, z + 0.75), (x + 0.66, y + s * 0.28, z + 0.80), "paint#e8e4da@0.1")
-    b.chair(x, y + s * 0.75, z, 0.0 if s > 0 else math.pi, "paint#2b2b2e@0.1")
+    if chair: b.chair(x, y + s * 0.75, z, 0.0 if s > 0 else math.pi, "paint#2b2b2e@0.1")
 
 
 def attic(kit, b, fronts):
@@ -275,7 +279,7 @@ def attic(kit, b, fronts):
             for r0, r1 in ((0.52, 0.44), (0.16, 0.10)):
                 for a, c, e, f in zip(ring(r0), ring(r0)[1:], ring(r1)[1:], ring(r1)): m.face([(*a, -0.34), (*c, -0.34), (*e, -0.34), (*f, -0.34)], WHITEWOOD, (0, 0, -1))
             for i in range(8):
-                t = math.pi * i / 4 + 0.39; m.beam((cx + 0.14 * math.cos(t), cy + 0.14 * math.sin(t), -0.335), (cx + 0.46 * math.cos(t), cy + 0.46 * math.sin(t), -0.335), 0.07, 0.012, WHITEWOOD, up=(0, 0, 1), caps=False)
+                t = math.pi * i / 4 + 0.39; c, s = math.cos(t), math.sin(t); m.face([(cx + r * c - k * s, cy + r * s + k * c, -0.336) for r, k in ((0.14, -0.035), (0.46, -0.035), (0.46, 0.035), (0.14, 0.035))], WHITEWOOD, (0, 0, -1))
     # Low boarded walls under the eaves.
     for f in fronts.values():
         for p in [q for q in kit.panels if q.name.startswith(f"{f.name}.1.") and q.kind == "wall"]:

@@ -332,9 +332,11 @@ class Rooms(Inside):
             elif abs(y1 + t) < 1e-6: skip += " y+"
             if abs(min(low[2], high[2]) - z0) < 0.02: skip += " z-"
             real(m, low, high, material, skip)
-        Mesh.box = box
+        face = Mesh.face
+        def dot(m, points, *a): face(m, points[::2] if len(points) == 10 else points, *a)  # the round corner blocks of the doors
+        Mesh.box, Mesh.face = box, dot
         try: return super().partition(name, a, b, z0, z1, storey, *more, thick=thick, **kw)
-        finally: Mesh.box = real
+        finally: Mesh.box, Mesh.face = real, face
 
     def board(self, m_at, a, b, z0, z1, **kw):
         """A whiteboard in front of the wooden rail, which would otherwise run across it."""
@@ -348,14 +350,29 @@ class Rooms(Inside):
         try: super().classroom(*a, **kw)
         finally: self.__dict__.pop("board", None); self.__dict__.pop("solid", None)
 
-    def lamp(self, x, y, z, w=0.6, d=1.2, *more, **kw):
-        """The light stays where the plan has it. Its box is left out where a floor has been cut for a stair."""
-        for x0, y0, x1, y1, top in self.open:
-            if abs(top - 0.35 - z) < 0.05 and x0 - w / 2 < x < x1 + w / 2 and y0 - d / 2 < y < y1 + d / 2:
-                self.above = lambda *_: Mesh(self.kit)
-                try: return super().lamp(x, y, z, w, d, *more, **kw)
-                finally: del self.above
-        super().lamp(x, y, z, w, d, *more, **kw)
+    def lamp(self, x, y, z, w=0.6, d=1.2, circuit="room", candela=420, radius=7.5, color="#ffe2bd", hang=0.0, light=True):
+        """A flat ceiling panel under a ceiling at z. The light stays where the plan has it, its box is left out where a floor has been cut for a stair."""
+        if light: self.kit.light((x, y, z - hang - 0.35), color, candela, radius, circuit)
+        if any(abs(top - 0.35 - z) < 0.05 and x0 - w / 2 < x < x1 + w / 2 and y0 - d / 2 < y < y1 + d / 2 for x0, y0, x1, y1, top in self.open): return
+        q = Pen(self.above(x, y, z - 2.0), x, y, z - hang); q.box(-w / 2, -d / 2, -0.07, w / 2, d / 2, 0, "paint#e8e6e0@0.05", "h- h+"); q.face([(-w / 2, -d / 2, -0.07), (w / 2, -d / 2, -0.07), (w / 2, d / 2, -0.07), (-w / 2, d / 2, -0.07)], "paint#fff4e0@0!0.35", (0, 0, -1))
+
+    def rail(self, name, a, b, z, storey, high=1.0, rail=None, build="railing", supports=None):
+        """As in the kit, with the spindles a little further apart."""
+        length = math.dist(a, b); p = self.kit.panel(name, "rail", build, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + high / 2), math.atan2(b[1] - a[1], b[0] - a[0]), 0.0, (length, high, 0.08), storey, supports=supports); n = max(2, round(length / 0.155))
+        self.banister(p.mesh(None, True), [(-length / 2 + length * (i + 0.5) / n, 0, -high / 2) for i in range(n)], lambda x, y, zz: (x, y, zz), {**(rail or {}), "high": high - 0.03}); return p
+
+    def shelf(self, name, x0, y0, x1, y1, z, high, storey, material="planks#7d5b3b@0.15", face=(0, 1), seed=1):
+        """A bookcase. The books are spines and one line of tops, as in the kit, and a little thicker."""
+        along = x1 - x0 > y1 - y0; w, d = (x1 - x0, y1 - y0) if along else (y1 - y0, x1 - x0)
+        def fill(m, *_):
+            q = Pen(m, 0, 0, -high / 2, math.atan2(-face[0], face[1])); q.box(-w / 2, -d / 2, 0, w / 2, d / 2 - 0.02, high, material); rows = max(2, int(high / 0.36)); r = dice(seed); step = (high - 0.1) / rows
+            for e in (-1, 1): q.box(e * (w / 2 - 0.02) - 0.02, d / 2 - 0.02, 0, e * (w / 2 - 0.02) + 0.02, d / 2 + 0.03, high, material, "h- v-")
+            for i in range(rows + 1): q.box(-w / 2 + 0.04, d / 2 - 0.02, 0.04 + i * step, w / 2 - 0.04, d / 2 + 0.03, 0.08 + i * step, material, "u- u+ v- h-" if i < rows else "u- u+ v-")
+            for i in range(rows):
+                h, u = 0.08 + i * step, -w / 2 + 0.05; q.pin(-w / 2 + 0.04, h, w / 2 - 0.04, h + step - 0.04, "paint#241d18@0.2", d / 2 - 0.018)
+                while u < w / 2 - 0.09:
+                    wide = min(0.055 + next(r) * 0.10, w / 2 - 0.05 - u); tall = min(step - 0.06, 0.19 + next(r) * 0.09); o = d / 2 + 0.024 - 0.02 * next(r); q.pin(u + 0.002, h, u + wide - 0.002, h + tall, BOOKS[int(next(r) * 7.99)], o); q.flat(u + 0.002, d / 2 - 0.018, u + wide - 0.002, o, h + tall, "canvas#b5ab95@0.3"); u += wide + (0.16 if next(r) < 0.1 else 0)
+        return self.solid(name, x0, y0, x1, y1, z, z + high, storey, material, fill=fill)
 
     # Sets.
 
@@ -401,7 +418,7 @@ class Rooms(Inside):
         h = z1 - z0; p = self.kit.panel(name, "column", "steelColumn", (x, y, (z0 + z1) / 2), 0, 0, (0.24, h, 0.24), storey); m = p.mesh((0, 0, 0), True); q = Pen(m, x, y, z0)
         q.box(-0.15, -0.15, 0, 0.15, 0.15, 0.12, tone); m.lathe([(0.13, 0.12), (0.10, 0.2), (0.085, 0.3), (0.075, h - 0.55), (0.11, h - 0.5), (0.08, h - 0.44), (0.16, h - 0.14)], (x, y, z0), tone, 8); q.box(-0.18, -0.18, h - 0.14, 0.18, 0.18, h, tone)
 
-    def wainscot(self, a, b, z, high=1.5, m=None, wood="planks#4f3322@0.2", rail="planks#3d2718@0.2", off=0.085):
+    def wainscot(self, a, b, z, high=1.5, m=None, wood="planks#4f3322@0.2", rail="planks#3d2718@0.2", off=0.055):
         """Dark boarding with raised panels along a wall from a to b, seen from its left."""
         l = math.dist(a, b); q = Pen(m or self.on((a[0] + b[0]) / 2 - (b[1] - a[1]) / l * 0.4, (a[1] + b[1]) / 2 + (b[0] - a[0]) / l * 0.4, z), *a, z, math.atan2(b[1] - a[1], b[0] - a[0])); q.pin(0, 0, l, high, wood, off); n = max(1, round(l / 0.75))
         q.box(0, off, high - 0.06, l, off + 0.05, high, rail, "v-"); q.box(0, off, 0, l, off + 0.03, 0.2, rail, "v- h-")

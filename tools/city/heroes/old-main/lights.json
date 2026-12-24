@@ -1091,6 +1091,54 @@
   },
   {
    "position": [
+    -4.75,
+    6.97,
+    1.83
+   ],
+   "color": "#ffb766",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "court",
+   "flicker": 0.25
+  },
+  {
+   "position": [
+    -0.09,
+    6.97,
+    1.21
+   ],
+   "color": "#ffb766",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "court",
+   "flicker": 0.25
+  },
+  {
+   "position": [
+    -6.04,
+    6.47,
+    -3.25
+   ],
+   "color": "#ffb766",
+   "candela": 300,
+   "radius": 6,
+   "circuit": "court",
+   "flicker": 0.25
+  },
+  {
+   "position": [
+    -0.49,
+    6.47,
+    -3.99
+   ],
+   "color": "#ffb766",
+   "candela": 300,
+   "radius": 6,
+   "circuit": "court",
+   "flicker": 0.25
+  },
+  {
+   "position": [
     5.22,
     16.52,
     -16.05
