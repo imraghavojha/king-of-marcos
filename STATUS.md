@@ -1,5 +1,5 @@
-state: ready
-step: a turn in the middle of act `queue` of mission 13: built, measured, origin/build merged and tested again
+state: working
+step: the turn in `queue` is finished, tested and in this branch. Of the critic's five changes of mission 13 none is begun yet; missing: all five, sentences that fall on each other, the marker at the broken stair (tests/needs/arrow/13.patch), the games that stay in `tower` at the new speeds
 
 # The turn in `queue`: the other line
 
