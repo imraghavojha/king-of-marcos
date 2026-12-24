@@ -23,6 +23,19 @@ def fountain(b, at, face, z):
 def wash(n): n.dorm.washroom(n, 3, 3, 2, 1)
 
 
+def entry(n, seed=0):
+    """A room one only walks through: a mat, a bench against one wall, hooks, a board with what is still lost."""
+    m = n.on(n.w / 2, n.deep / 2); a, c = n.P(n.w / 2 - 0.6, n.deep - 1.75, 0), n.P(n.w / 2 + 0.6, n.deep - 0.85, 0); n.deep > 4 and m.box((min(a[0], c[0]), min(a[1], c[1]), n.z), (max(a[0], c[0]), max(a[1], c[1]), n.z + 0.012), "carpet#3d3a36@0.6", "z-")
+    n.put("bench", 0.27, n.deep * 0.45, min(2.2, n.deep - 1.4), 0.4, 0.46, (1, 0), low_table); a, c = n.P(0.03, n.deep * 0.45 - 0.9, 1.65), n.P(0.03, n.deep * 0.45 + 0.9, 1.65); m.beam(a, c, 0.03, 0.11, WOOD); f = n.way((1, 0))
+    for i in range(6): p = [q + (r - q) * (i + 0.5) / 6 for q, r in zip(a, c)]; m.tube((p[0], p[1], p[2]), (p[0] + f[0] * 0.1, p[1] + f[1] * 0.1, p[2] + 0.03), 0.009, STEEL, 5); (i * 3 + seed) % 5 < 2 and m.lathe([(0.02, 0), (0.1, -0.12), (0.15, -0.62), (0.13, -0.64), (0, -0.55)], (p[0] + f[0] * 0.12, p[1] + f[1] * 0.12, p[2]), CLOTHS[(i + seed) % 6], 9)
+    n.poster(n.w, n.deep * 0.35, (-1, 0), (seed + 1) % 6); n.poster(n.w, n.deep * 0.35 + 0.75, (-1, 0), (seed + 4) % 6, 0.4, 0.5, 1.35)
+    if n.deep > 4:
+        x, y = n.T(n.w - 0.03, n.deep * 0.75); q, _, r = signs.frame(m, x, y, n.z + 1.2, n.way((-1, 0)), 0.9, 0.6, "planks#7a5a3a@0.2", "paint#b98f5f@0.3", 0.02); m.text(("LOST", "FOUND", "NOTES")[seed % 3], q(0, 0.46, 0.002), 0.08, BLACK, 0.001, right=r, fit=0.7); g = rnd(seed + 3)
+        for i in range(5): u, v = -0.36 + 0.15 * i, 0.08 + 0.18 * next(g); m.face([q(u, v, 0.003), q(u + 0.12, v, 0.003), q(u + 0.12, v + 0.15, 0.003), q(u, v + 0.15, 0.003)], (PAPER, "paint#e9d27a@0.1", "paint#a9c8d2@0.1")[(i + seed) % 3], (*n.way((-1, 0)), 0))
+        x, y, z = n.P(n.w - 0.3, n.deep - 0.5); m.lathe([(0.12, 0), (0.14, 0.5), (0.12, 0.5), (0.1, 0.05), (0, 0.05)], (x, y, z), "paint#4d5b57@0.3", 12); [m.tube((x + 0.04 * i, y, z + 0.06), (x + 0.09 * i, y + 0.05, z + 0.85), 0.02, (BLACK, RED, "paint#2f5a6a@0.2")[i + 1], 6) for i in (-1, 0, 1)]
+    n.dorm.ceiling(n)
+
+
 def larder(n):
     """The hall kitchen, without a window: a counter along the end, a fridge, what the last ones cooked."""
     n.put("counter", n.w / 2, n.deep - 0.32, n.w - 0.9, 0.62, 0.92, (0, -1), kitchen(True, 0.5, -0.8)); n.put("fridge", n.w - 0.36, 2.9, 0.72, 0.68, 1.75, (-1, 0), fridge()); n.put("table", 0.42, 3.0, 1.6, 0.75, 0.74, (1, 0), low_table); m = n.on(1, 3)

@@ -3,7 +3,7 @@ import math
 
 import plant as pl
 import signs
-from common import basket, bicycles, boilers, fountain, lantern, lantern_on, laundry, music, shop, tennis, trunks, wash
+from common import basket, bicycles, boilers, entry, fountain, lantern, lantern_on, laundry, music, shop, tennis, trunks, wash
 from dorm import CLOAK, SET, WARM, library, seat, shield, spears, sword, tile_roof, under
 from heraldry import hang, sandbags, standard
 from modern import fridge, kitchen, plant_pot, sofa
@@ -23,17 +23,17 @@ def inside(h, dorm, site, plan):
     def wall(name, a, c, z, doors=(), **k): top, st = LEVEL[z]; return b.partition(name, a, c, z, top, st, doors, thick=k.pop("thick", 0.14), **k)
     door = lambda at, leaf="open", **k: {**dict(at=at, wide=0.95, high=2.08, leaf=leaf, panels="none", swing=1), **k}
     row = lambda tag, p, q, z, cuts, rooms, number, ends, **k: dorm.row(f"{tag}{LEVEL[z][1]}", p, q, 5.57 if abs(p[0] - q[0]) < 0.01 else 5.54, z, *LEVEL[z], cuts, rooms, number, {}, ends, **k)
-    bays = lambda n, w: [w * i for i in range(n + 1)]; passage = lambda n: None; way = lambda w, at: dict(wide=1.7, at=at, leaf=None, high=2.3, number=False)
+    bays = lambda n, w: [w * i for i in range(n + 1)]; passage = lambda k: lambda n: entry(n, k); way = lambda w, at: dict(wide=1.7, at=at, leaf=None, high=2.3, number=False)
     # North wing, court side (going south) and North LBJ side (going north).
-    row("c", (XE, -20.3), (XE, 9.59), L, bays(8, PC), ["stay", "shut", wash, "shut", "bare", (passage, way(1.7, 5.5 * PC)), "shut", "pack"], 101, (True, True))
+    row("c", (XE, -20.3), (XE, 9.59), L, bays(8, PC), ["stay", "shut", wash, "shut", "bare", (passage(0), way(1.7, 5.5 * PC)), "shut", "pack"], 101, (True, True))
     row("c", (XE, -9.1), (XE, 9.59), M, bays(5, PC), ["shut", "army", "shut", wash, "shut"], 201, (True, True)); row("ca", (XE, -20.3), (XE, -12.83), T, bays(2, PC), ["shut", "shut"], 301, (True, True)); row("cb", (XE, -9.1), (XE, 9.59), T, bays(5, PC), ["bare", "shut", "stay", wash, "shut"], 303, (True, True))
     row("w", (XW, 14.02), (XW, -20.3), L, [0, 5.2, 8.7, 15.55, 19.15, 25.95, 29.55, 34.32], [tennis, bicycles, laundry, trunks, boilers, shop, music], None, (True, True), door_at=1.0)
     row("w", (XW, 14.02), (XW, -9.1), M, bays(7, PW), ["stay", "shut", "shut", "bare", "shut", "pack", "shut"], 221, (True, True)); row("w", (XW, 14.02), (XW, -23.8), T, [*bays(7, PW), *[23.12 + PC * i for i in (1, 2, 3)], 37.82], ["shut", "pack", "shut", "shut", "army", "shut", "shut", "shut", "stay", "shut", "shut"], 321, (True, False))
     # South wing, court side (going east) and street side (going west).
     row("n", (2.34, YN), (-14.55, YN), L, bays(5, PN), ["shut", "shut", "shut", wash, "shut"], 141, (True, True)); row("n", (2.34, YN), (-14.55, YN), M, bays(5, PN), ["shut", wash, "shut", "army", "shut"], 241, (True, True)); row("n", (2.34, YN), (-14.55, YN), T, bays(5, PN), ["shut", "bare", "shut", "shut", "shut"], 341, (True, True))
-    row("n", (2.34, YN), (-14.55, YN), K, [0, 2 * PN, 3 * PN, 4 * PN, 5 * PN], [canteen, "shut", (passage, way(1.7, 3.5 * PN)), "shut"], None, (True, True))
+    row("n", (2.34, YN), (-14.55, YN), K, [0, 2 * PN, 3 * PN, 4 * PN, 5 * PN], [canteen, "shut", (passage(1), way(1.7, 3.5 * PN)), "shut"], None, (True, True))
     row("s", (-17.9, YS), (6.77, YS), L, bays(7, PS), ["shut", "bare", "shut", "shut", "stay", "shut", "shut"], 161, (False, True)); row("s", (-17.9, YS), (6.77, YS), M, bays(7, PS), ["shut", "stay", "shut", "bare", "shut", "shut", "pack"], 261, (False, True)); row("s", (-17.9, YS), (6.77, YS), T, bays(7, PS), ["army", "shut", "shut", "stay", "shut", "pack", "shut"], 361, (False, True))
-    row("s", (-17.9, YS), (6.77, YS), K, bays(7, PS), ["shut", "bare", "shut", "shut", "shut", (passage, way(1.7, 5.5 * PS)), "shut"], 61, (False, True))
+    row("s", (-17.9, YS), (6.77, YS), K, bays(7, PS), ["shut", "bare", "shut", "shut", "shut", (passage(2), way(1.7, 5.5 * PS)), "shut"], 61, (False, True))
 
     # Stairs, corners and ends.
     for z in (K, L, M, T):
