@@ -5,7 +5,7 @@ export class Program {
   readonly program: WebGLProgram; private readonly at = new Map<string, WebGLUniformLocation | null>(); private readonly gl: GL; private readonly name: string; private linked = false;
   constructor(gl: GL, name: string, vertex: string, fragment: string, defines: Record<string, number | string> = {}) {
     this.gl = gl; this.name = name; this.program = gl.createProgram()!;
-    const head = `#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
+    const head = `#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;precision highp sampler3D;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, head + source); gl.compileShader(s); gl.attachShader(this.program, s); }
     // Not asked about yet: the driver works on all of them at the same time that way.
     gl.linkProgram(this.program);

@@ -2,6 +2,7 @@ import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
@@ -340,9 +341,10 @@ export const big: Big = {
       men: 'flee',
     },
     {
+      // The open floors where the wing was. The point is in the air before them: inside it is behind their own ceilings.
       id: 'quiet',
       after: 8.2,
-      matters: { at: court(-1, -14.4, 8.4), pull: 0.9, wider: -8 },
+      matters: { at: court(-1, -17, 9), pull: 0.9, wider: -8 },
       actions: [{ signal: 'run/door' }, start('shutter', 2.2), { reward: 'huntingRifle', at: 'hall' }],
       // The first gun of the morning leans in the staircase behind it. Not a second earlier, or people look for a back way in.
       men: 'flee',
@@ -419,6 +421,14 @@ export function run(c: C) {
   }
   // Behind the corner that lies there now nothing of the front can be seen. In the dust of the second stone they are on this side of it.
   if (at('front', 0, 'round')) c.players.forEach((p, i) => { const [a, d] = local(p.position); if (a > 5.4 && d < 13 && p.health > 0) put(c, i, FRONT[i % FRONT.length], court(0, 0)); });
+  // They do not stop at the next corner, all in one heap. Out of sight they are gone.
+  if ((c.big === 'wing' || c.big === 'quiet') && c.tick % 15 === 7) {
+    const g = host(c),
+      { army } = g.s,
+      v = army.view;
+    for (let i = v.count - 1; i >= 0; i--)
+      if (army.hp[i] > 0 && v.pose[i] === FLEES && Math.hypot(v.x[i] - PORCH[0], v.z[i] - PORCH[2]) > 30 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
+  }
   // Nobody has gone in and the step would not wait any longer. From the court its ceiling cannot be seen, so they are under the wall when it breaks.
   if (at('slab', 0, 'pulled') && !deep(c, -2.4)) c.players.forEach((_, i) => put(c, i, SLAB[i % SLAB.length], court(LANE, MOUTH)));
   // To the left, to the right, never where they run.

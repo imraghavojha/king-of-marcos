@@ -94,6 +94,8 @@ export interface PlayerState {
   reloading: boolean;
   aiming: boolean;
   vehicle: EntityId | null;
+  /** Online, his line is stuck: so many ticks he should have moved on already. His friends show him that much further. */
+  behind?: number;
   /** Last input the sim has applied, for client prediction. */
   ackSeq: number;
 }

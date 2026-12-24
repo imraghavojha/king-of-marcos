@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
-import { anim, unit } from '../../../src/sim/state.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
 import { CREW, roads, TRUCK, type RoadId } from './places.ts';
@@ -229,28 +229,9 @@ export function touch(c: C) {
 }
 
 const TOP = 26;
-/** A spear stops a car once, and the engine takes down whoever held it. Here it costs a little less, because there are so many of them. */
-export function spears(c: C) {
-  const { counters } = c, g = host(c), a = g.s.army, v = a.view;
-  for (const car of driven(c)) {
-    const k = 'car/' + car.id + '/hp', lost = (counters[k] ?? car.health) - car.health;
-    counters[k] = car.health;
-    // A January engine. Flat out into a house would be the end of any car, and this mission is about driving.
-    if (car.speed > TOP) car.speed = Math.max(TOP, car.speed - 0.7);
-    if (lost < 95) continue;
-    let best = -1, near = 5;
-    for (let i = 0; i < v.count; i++) {
-      if (v.unit[i] !== unit.spearman) continue;
-      const d = Math.hypot(v.x[i] - car.position[0], v.z[i] - car.position[2]);
-      if (d < near) [near, best] = [d, i];
-    }
-    if (best < 0) continue;
-    // It was going seventeen metres a second. Something of that is left.
-    car.speed = 4;
-    car.health += 45;
-    counters[k] = car.health;
-    c.act({ signal: 'spear/breaks' });
-  }
+/** A January engine. Flat out into a house would be the end of any car, and this mission is about driving. */
+export function limit(c: C) {
+  for (const car of driven(c)) if (car.speed > TOP) car.speed = Math.max(TOP, car.speed - 0.7);
 }
 /** The second truck. He who learned it best drives, and he has only one idea: into you. */
 export function rival(c: C, road: RoadId, leaveAt: Vec3) {

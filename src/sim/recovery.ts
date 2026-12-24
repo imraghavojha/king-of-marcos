@@ -425,8 +425,7 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
   return true;
 }
 
-// Avoid pushing a partner off a step or out of a revive. Walkers may pass
-// through each other in a one-person doorway when no side space is free.
+/** Soldiers do not stand inside a player. How players make room for each other is in shared/movement.ts. */
 export function separate(g: Game) {
   const s = g.s,
     a = s.army,
@@ -435,32 +434,7 @@ export function separate(g: Game) {
   for (let j = 0; j < s.players.length; j++) {
     const p = s.players[j],
       q = p.position;
-    if (
-      !p.health ||
-      p.vehicle !== null ||
-      p.deck !== undefined ||
-      p.swimming ||
-      p.stance === 'mantle' ||
-      p.stance === 'air'
-    )
-      continue;
-    for (let k = 0; k < j; k++) {
-      const other = s.players[k],
-        r = other.position;
-      if (!other.health || other.vehicle !== null || Math.abs(r[1] - q[1]) > 0.52) continue;
-      const dx = q[0] - r[0],
-        dz = q[2] - r[2],
-        d = Math.sqrt(dx * dx + dz * dz);
-      if (d >= 0.58) continue;
-      const step = Math.min(0.1, (0.59 - d) * 0.5);
-      const x = q[0] + (d > 0.001 ? dx / d : Math.cos(p.yaw)) * step,
-        z = q[2] + (d > 0.001 ? dz / d : -Math.sin(p.yaw)) * step;
-      const y = w.groundHeight(x, z, q[1] + 0.32);
-      if (Math.abs(y - q[1]) < 0.32 && !w.blocked(x, y, z, 0.31, 1.75)) {
-        q[0] = x;
-        q[2] = z;
-      }
-    }
+    if (!p.health || p.vehicle !== null || p.deck !== undefined || p.swimming || p.stance === 'mantle' || p.stance === 'air') continue;
     for (let n = 0; n < g.crowd.count; n++) {
       const i = g.crowd.index[n];
       if (

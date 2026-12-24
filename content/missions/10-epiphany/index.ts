@@ -9,6 +9,7 @@ import { KNOT, ring } from './ring.ts';
 import { course, moment, passed, pointer } from './moment.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { life, props, QUARTERS, setup } from './life.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -19,6 +20,7 @@ const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (t
 /** The Square goes on with its evening whatever act it is. One can come to it from every side, and in every order. */
 const square = [
   alive('hush', hush),
+  alive('life', life),
   alive('lookout', lookout),
   alive('door', door),
   alive('trial', trial),
@@ -70,12 +72,14 @@ export default {
     { person: 'okafor', kind: 'neighbour', at: DOCK },
     ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at })),
     ...KITCHEN.map((person, i): Action => ({ person, kind: 'neighbour', at: [middle.barfish[0] + (i % 2) * 1.6 - 0.8, middle.barfish[1], middle.barfish[2] - 5 - i * 1.1] })),
+    ...setup,
     { vehicle: 'horse', at: [-189.6, -24.3, 652], yaw: 0.2 },
     { vehicle: 'horse', at: [-188.6, -24.3, 646], yaw: 2.9 },
     { reward: 'heal', at: 'midRoof' }, { reward: 'ammo', at: 'view' }, { reward: 'ammo', at: 'saloon' }, { reward: 'heal', at: 'taproom' },
     { reward: 'ammo', at: 'harvers' }, { reward: 'heal', at: 'root' }, { reward: 'ammo', at: 'eastRoof' }, { reward: 'heal', at: 'hall' }, { reward: 'ammo', at: 'hall' },
   ],
   props: [
+    ...props,
     { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
     { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
     { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
@@ -102,8 +106,7 @@ export default {
         { id: 'east', kind: 'guard', at: 'eastRoof', count: [2, 2, 3, 3], units: ['crossbowman'], yaw: 3.1 },
         { id: 'top', kind: 'guard', at: 'deck', count: [2, 2, 2, 3], units: ['longbowman', 'levy'], yaw: 3.1 },
         { id: 'supper', kind: 'camp', at: 'yard', count: [2, 2, 3, 4], units: ['levy'] },
-        { id: 'drinkers', kind: 'camp', at: 'taproom', count: [3, 3, 4, 5], units: ['levy', 'manAtArms'] },
-        { id: 'store', kind: 'looters', at: 'root', count: [2, 2, 3, 4], units: ['looter', 'levy'] },
+        { id: 'store', kind: 'looters', at: 'root', count: QUARTERS[4], units: ['looter', 'levy'] },
       ],
       beats: [
         ...square,
@@ -140,9 +143,9 @@ export default {
       arrive: [cue('square/dark')],
       settle: [cue('square/dark')],
       population: [
-        { id: 'saloonmen', kind: 'guard', at: 'saloon', count: [2, 3, 4, 5], units: ['levy', 'spearman'] },
-        { id: 'stage', kind: 'guard', at: 'harvers', count: [3, 3, 4, 5], units: ['manAtArms', 'levy', 'penitent'] },
-        { id: 'barmen', kind: 'looters', at: 'barfish', count: [2, 3, 3, 4], units: ['levy', 'porter'] },
+        { id: 'saloonmen', kind: 'guard', at: 'saloon', count: QUARTERS[0], units: ['levy', 'spearman'] },
+        { id: 'stage', kind: 'guard', at: 'harvers', count: QUARTERS[2], units: ['manAtArms', 'levy', 'penitent'] },
+        { id: 'barmen', kind: 'looters', at: 'barfish', count: QUARTERS[3], units: ['levy', 'porter'] },
       ],
       pressure: { limit: 9, rest: [16, 28], every: [12, 22], mix: files, mobs: false },
       beats: [

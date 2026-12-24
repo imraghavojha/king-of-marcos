@@ -63,13 +63,15 @@ test('letting go stops, standing still for 0.3 s begins the revive', () => {
   assert.equal(p.use, 'help');
   for (let t = 0; t < 43; t++) g.tick();
   assert.equal(q.stance === 'downed', false);
-  assert.equal(q.health, 57);
+  // A hand is worth more than getting up by oneself (57). See crew.ts.
+  assert.equal(q.health, 78);
 });
 test('a plain press on a friend still revives in 1.4 s', () => {
   const { g, q } = pair();
   g.input(0, { ...frame, buttons: B.use });
   for (let t = 0; t < 44; t++) g.tick();
-  assert.equal(q.health, 57);
+  // A hand is worth more than getting up by oneself (57). See crew.ts.
+  assert.equal(q.health, 78);
 });
 test('caught behind a corner nobody is pulled through the wall', () => {
   const { g, p, q } = pair({}, [wall([0.9, 1, 0.6], [1, 1, 0.1])]);

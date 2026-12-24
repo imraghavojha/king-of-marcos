@@ -1,7 +1,9 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, bars, building, gaps, rooms, seats, start, traps } from './places.ts';
-import { along, bus, cast, depart, evening, everybody, freed, hint, hits, next, rigs, stopped, target, ties } from './show.ts';
+import { areas, bars, building, gaps, rooms, seats, start } from './places.ts';
+import { along, bus, cast, depart, evening, everybody, freed, next, stopped, ties } from './show.ts';
+import { hint, hits, silenced, target } from './fight.ts';
 import { stagePoint } from './machines.ts';
+import { course } from './sets.ts';
 import { lines } from './lines.ts';
 
 // A theatre on an island, and a play about how you died. Get the four off the stage and across the water, any way you like.
@@ -26,7 +28,7 @@ const chase: Encounter[] = [
 ];
 
 export default {
-  id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas, objectives: [],
+  id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas, course, objectives: [],
   setup: [
     { weather: 'clear', hour: 17.65 },
     { collapse: building, panels: gaps },
@@ -35,7 +37,7 @@ export default {
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
     ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
     { person: 'driver', kind: 'neighbour', at: [144.5, -36, 321.2] },
-    enable('weight', false), enable('spot', false),
+    ...['weight', 'spot', 'mark', 'thrown'].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
@@ -45,13 +47,15 @@ export default {
     { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/swing', false), cue('rig/swung')] },
     { id: 'rig/deck', at: 'crank', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/deck', false), cue('rig/turned')] },
     { id: 'rig/weight', at: 'weightRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/weight', false)] },
-    { id: 'lever', at: 'lever', via: 'use', radius: 2.6, actions: [{ collapse: building, panels: [traps[1]] }, cue('trap/open')] },
+    { id: 'lever', at: 'lever', via: 'use', radius: 2.6, repeat: true, actions: [enable('lever', false)] },
     ...ties.map((id, i) => ({ id, at: stagePoint(4 * (i - 1), 3, 5), via: 'shot' as const, radius: 0.55, actions: [cue('tie/cut')] })),
     { id: 'board', at: 'dimmer', via: 'use', radius: 2.4, actions: [cue('booth/dark')] },
     { id: 'coats', at: 'dressingA', via: 'use', radius: 2.4, actions: [cue('part/coats'), lines.coats] },
     // Not targets. They carry the light, the falling weight and the middle of the play to the client.
     { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
+    { id: 'mark', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
+    { id: 'thrown', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
   ],
   acts: [
     {
@@ -115,7 +119,7 @@ export default {
       ],
       pressure: { limit: 13, rest: [18, 30], mix: household },
       nudge: (c) => [hint(c)],
-      done: (c) => !c.boss('herald')?.health,
+      done: (c) => silenced(c),
     },
     {
       id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next,

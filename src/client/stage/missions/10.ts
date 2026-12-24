@@ -2,6 +2,7 @@ import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
 import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
+import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
 import { DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -235,8 +236,128 @@ function hers(f: Frame) {
   }
 }
 
+/** One letter of the blessing each, as lines from here to there, in metres. */
+const LETTERS: [number, number, number, number][][] = [
+  [[0.16, 0.3, 0, 0.3], [0, 0.3, 0, 0], [0, 0, 0.16, 0]], [[0.33, 0.15, 0.23, 0.15], [0.28, 0.2, 0.28, 0.1]],
+  [[0.4, 0, 0.4, 0.3], [0.4, 0.3, 0.49, 0.14], [0.49, 0.14, 0.58, 0.3], [0.58, 0.3, 0.58, 0]], [[0.75, 0.15, 0.65, 0.15], [0.7, 0.2, 0.7, 0.1]],
+  [[0.82, 0, 0.82, 0.3], [0.82, 0.3, 0.95, 0.23], [0.95, 0.23, 0.82, 0.16], [0.82, 0.16, 0.97, 0.08], [0.97, 0.08, 0.82, 0]],
+];
+const BLESSING = LETTERS.flat(), WALL = 0.1417;
+/** Chalk on a wall that looks at the street. */
+function stroke(f: Frame, key: string, at: Vec3, [x, y, X, Y]: readonly number[]) {
+  const long = Math.hypot(X - x, Y - y);
+  f.put(key, 'stripe', f.at(at, (x + X) / 2 - 0.45, (y + Y) / 2, 0.03, WALL), { yaw: WALL + Math.PI / 2, roll: Math.PI / 2, pitch: Math.atan2(X - x, Y - y), size: long / 1.91 });
+}
+/** Ten small things that go on whether anybody comes or not. Each is drawn only for somebody who is near enough to see it. */
+function life(f: Frame) {
+  const near = (at: Vec3, r: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r), when = (cue: string) => (f.has(cue) ? f.age(cue) : -1);
+  const note = (id: string) => f.notes.find((n) => n.key === 'person:' + id);
+  // The rope of coats is no ladder made of oak.
+  const rope = f.m.ladders?.findIndex((l) => l.id === 'coats') ?? -1;
+  for (const key of ['ladder' + rope, 'ladderLight' + rope]) { const k = f.notes.findIndex((n) => n.key === key); if (k >= 0) f.notes.splice(k, 1); }
+
+  if (near(SNOWMEN[0], 55)) {
+    const cues = ['snow/helmet', 'snow/second', 'snow/third'], t = f.t % 62, n = cues.filter((c) => f.has(c)).length, off = when('snow/knocked');
+    SNOWMEN.forEach((at, k) => {
+      // The next one grows for as long as he rolls it.
+      const grown = f.has(cues[k]) ? 1 : k === n ? clamp(t / 13) : 0, tall = k ? 0.72 : 1;
+      if (!grown) return;
+      [[0.42, 6.6, 0], [1.04, 4.9, 0.35], [1.5, 3.3, 0.72]].forEach(([up, size, from], i) => { const g = clamp((grown - from) / 0.28); if (g > 0) f.put(`snowball${k}${i}`, 'coldBulb', f.at(at, 0, (up + 0.062 * size) * tall), { size: size * tall * (0.4 + 0.6 * g), yaw: i }); });
+    });
+    const [x, y, z] = SNOWMEN[0], set = when('snow/straight'), crooked = set < 0 ? 1 : 1 - clamp(set / 0.5);
+    if (off >= 0) f.put('snowHelmet', 'helmet', f.at([x, y, z], 0.5 + 0.7 * clamp(off * 2), 1.62 - 1.58 * clamp(off * 2) ** 2, 0.4), { roll: 1.9 * clamp(off * 2), size: 1.15 });
+    else if (f.has('snow/helmet')) f.put('snowHelmet', 'helmet', f.at([x, y, z], 0.06 * crooked, 1.62), { yaw: Math.PI, roll: 0.42 * crooked, pitch: -0.2 * crooked, size: 1.15 });
+  }
+  DOORS.forEach((at, k) => {
+    const t = when('chalk/' + k), n = when('count/' + k), stop = when('chalk/stop');
+    if (t < 0 || !near(at, 15)) return;
+    // Whoever is chased off in the middle of a word leaves it there.
+    BLESSING.slice(0, Math.ceil((t - (stop >= 0 && stop < t ? stop : 0)) * 6)).forEach((s, i) => stroke(f, `chalk${k}/${i}`, at, s));
+    if (n >= 0) for (let i = 0, all = QUARTERS[k][Math.min(3, f.s.players.length - 1)]; i < all; i++) stroke(f, `count${k}/${i}`, f.at(at, 0, -0.36), i === 4 ? [0.2, 0, 0.68, 0.24] : [0.26 + i * 0.11, 0, 0.27 + i * 0.11, 0.24]);
+  });
+  if (near(CAKE, 22)) {
+    const a = f.s.soldiers;
+    f.put('cakeTray', 'tray', CAKE, { size: 1.5 });
+    for (let i = 0; i < 5; i++) if (i < 2 || f.t < 8 - i) f.put('cake' + i, 'bread', f.at(CAKE, 0.2 * Math.cos(i * 1.26), 0.11, 0.2 * Math.sin(i * 1.26)), { yaw: -i * 1.26, size: 0.8 });
+    for (let i = 0; i < 3; i++) f.put('kingCup' + i, 'cup', f.at(CAKE, 0.62 * Math.cos(i * 2.1), 0, 0.62 * Math.sin(i * 2.1)), { size: 1.2 });
+    f.lamp('kingLamp', f.at(CAKE, 0.05, 0.05, -0.55), true, 190);
+    if (f.active('slice')) { f.put('sliceTray', 'tray', SLICE, { size: 0.55 }); f.put('slice', 'bread', f.at(SLICE, 0, 0.05), {}); f.light('sliceLight', f.at(SLICE, 0, 0.35), f.has('king/share') ? 190 : 40, 2.6, FLAME); }
+    // A pint measure from the bar. It is a little too large for him.
+    let head = -1, best = 0.75;
+    if (f.has('king/bean') && f.age('king/bean') > 1.6) for (let i = 0; i < a.count; i++) { const d = Math.hypot(a.x[i] - CAKE[0], a.z[i] - CAKE[2] + 1.25); if (d < best && Math.abs(a.y[i] - CAKE[1]) < 1) [head, best] = [i, d]; }
+    const low = head >= 0 && (a.pose?.[head] === 1 || a.pose?.[head] === 2);
+    if (head >= 0) f.put('crown', 'cup', [a.x[head], a.y[head] + (low ? 1.08 : 1.74), a.z[head]], { size: 2.5, roll: 0.16 });
+  }
+  if (near(SLEEPER, 60)) {
+    // From below it looks as if there were two of them.
+    f.put('standIn', 'staff', f.at(POSTS[1], 2.2, 1.4, 1.2), { roll: Math.PI / 2, yaw: 0.2 });
+    f.put('standInHelmet', 'helmet', f.at(POSTS[1], 2.2, 1.86, 1.2), { yaw: Math.PI - 0.2, roll: 0.1 });
+    f.put('standInCloak', 'shawl', f.at(POSTS[1], 2.2, 1.72, 1.2), { size: 1.25 });
+  }
+  const grocer = note('grocer');
+  if (grocer) {
+    const p = grocer.position, out = p[2] > 675.6, kind = f.recent('shop/open', 24), t = f.t % 56;
+    grocer.role = 'owner';
+    if (out && !kind) { if (t < 13 || (t > 20 && t < 36)) grocer.pose = 'pull'; const w = t < 20 ? Math.PI / 2 : -Math.PI / 2; f.put('shopBroom', 'broom', f.at(p, 0, 0, -0.75, w), { yaw: w, ground: true, size: 1.1 }); }
+    else { f.put('shopBroom', 'broom', f.at(SHOP[1], 0.9, 0, 0.6), { yaw: 2.6, pitch: -0.4 }); if (kind && p[2] > 672.6) grocer.pose = 'beckon'; }
+    // What he has pushed together so far this evening.
+    for (let i = 0; i < 3; i++) f.put('heap' + i, 'coldBulb', f.at(SHOP[3], -0.7 - 0.25 * i, 0.04 + 0.1 * (i % 2), 0.5 * (i - 1)), { size: 3 + i % 2 });
+  }
+  const lodger = note('lodger'), dark = f.has('candle/out');
+  if (lodger) {
+    const covered = f.age('candle/covered') >= 0 && (f.age('candle/clear') < 0 || f.age('candle/covered') < f.age('candle/clear')), wick = f.at(PANE, 0.1, -0.42, 0.45), basket = f.age('candle/basket');
+    lodger.role = 'elder';
+    lodger.yaw = Math.PI;
+    lodger.position = f.at(LODGER, 0, 0, 0);
+    if (!dark) {
+      f.put('sillCandle', 'flame', wick, { size: 0.75, far: 130 });
+      f.light('sillLight', f.at(wick, 0, 0.12), covered ? 22 : 230 + 25 * Math.sin(f.t * 6.1), 6, FLAME, 130);
+      if (covered) lodger.rightHand = f.at(wick, 0, 0.04, -0.12);
+    }
+    if (basket >= 0 && basket < 14) {
+      const down = clamp(basket / 3.2) - clamp((basket - 9) / 3.4), y = PANE[1] - 0.5 + (BASKET[1] + 0.05 - PANE[1] + 0.5) * down;
+      f.put('basket', 'bucket', [BASKET[0], y, BASKET[2]], { yaw: 0.4 * Math.sin(f.t * 1.7) * (1 - down) });
+      chain(f, 'cord', [BASKET[0], PANE[1] - 0.45, BASKET[2] + 1.1], [BASKET[0], y + 0.5, BASKET[2]]);
+    }
+  }
+  if (near(ROPE, 45)) {
+    for (let i = 0; i < 11; i++) f.put('coat' + i, 'shawl', [ROPE[0] + 0.05 * Math.sin(i * 2 + f.t * 0.7), ROPE[1] - 0.05 - i * 0.58, ROPE[2] + 0.32], { yaw: i * 1.57 + 0.1 * Math.sin(f.t * 0.7), size: 0.95 });
+    f.put('fell', 'lakeShadow', LANDED, { yaw: 0.6, size: 0.9, ground: true });
+    f.put('shoe', 'boot', f.at(LANDED, -0.9, 0.02, 0.5), { yaw: 2.2, ground: true });
+    // One foot after the other, long steps, and none of them comes back.
+    if (near(LANDED, 24)) for (let i = 0; i < 15; i++) f.put('print' + i, 'wetPrint', f.at(mix(LANDED, BAG, (i + 0.8) / 16), (i % 2 ? 0.14 : -0.14) + 0.5 * Math.sin(i * 0.4), 0.02), { yaw: face(LANDED, BAG), size: 1.35, ground: true });
+    f.put('bag', 'bag', BAG, { yaw: 0.7, roll: f.active('bag') ? 0 : 1.4, ground: true });
+    if (near(BAG, 9)) for (let i = 0; i < 13; i++) f.put('cell' + i, 'battery', f.at(BAG, -0.85 + 0.12 * i, 0.02, 0.75), { size: 0.17, ground: true });
+  }
+  if (near(TREE, 48)) {
+    const on = when('tree/on');
+    f.put('treeLadder', 'ladder', f.at(TREE, 0.75, 0, 0.6), { height: 3.1, yaw: 0.9, pitch: 0.2, ground: true });
+    for (let i = 0; i < 14; i++) { const a = i * 1.35, up = 0.5 + i * 0.19; f.put('treeString' + i, 'festive', f.at(TREE, Math.cos(a) * 0.42, up, Math.sin(a) * 0.42), { yaw: -a, size: 0.95 }); if (on >= 0 && i < on * 6) f.put('lit' + i, 'headlamp', f.at(TREE, Math.cos(a) * 0.47, up - 0.02, Math.sin(a) * 0.47), { size: 0.75, far: 120 }); }
+    // As far as she had got. The rest of it is still on the reel.
+    f.put('reel', 'spool', f.at(TREE, 1.5, 0.22, 1.2), { yaw: 0.5, ground: false });
+    f.put('treeTools', 'tools', f.at(TREE, 1.9, 0.02, 0.5), { yaw: 2, ground: true });
+    f.put('treeCup', 'cup', f.at(TREE, 1.1, 0.02, 1.7), { roll: 1.5, ground: true });
+    f.put('treePlug', 'wire', f.at(PLUG, 0, 0.03), { yaw: 0.9, size: 0.4, ground: true });
+    f.light('treeLight', f.at(TREE, 0.3, 2, 0.9), on >= 0 ? 620 * clamp(on / 2.2) : 0, 11, BULB, 140);
+    if (f.active('plug')) f.light('plugLight', f.at(PLUG, 0, 0.3), 70 + 30 * Math.sin(f.t * 5), 2.4, BULB);
+  }
+  if (f.recent('bread/given', 2.5)) f.put('supper', 'bread', f.at(SILL_OUT, -0.85, 2.2 + 0.25 * clamp(f.age('bread/given')), -0.1), { yaw: 1.3 });
+  if (near(VIGIL, 45)) {
+    const t = when('vigil/round'), blown = f.has('vigil/wind') && f.age('vigil/wind') < t ? f.age('vigil/wind') : -1, all = f.has('vigil/all');
+    let burn = 0;
+    // The fortieth he has never lit. It is not for him to say.
+    for (let k = 0; k < 40; k++) {
+      if (!all && (k === 39 || k > (t / LIGHTS) * 39 || (blown > 0 && k % 7 && blown * 26 > k))) continue;
+      burn++;
+      f.put('vigil' + k, 'flame', f.at(flame(k), 0, 0.09), { size: 0.36 + 0.05 * Math.sin(f.t * 8 + k * 1.9) });
+    }
+    f.light('vigilLight', f.at(VIGIL, 0, 0.7), burn * 26 + 6 * Math.sin(f.t * 7), 9, FLAME);
+  }
+}
+
 export const epiphany: Score = (f) => {
   trial(f);
+  life(f);
   lesson(f);
   walls(f);
   row(f);

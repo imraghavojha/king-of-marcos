@@ -210,7 +210,7 @@ export function routes(ways: [number, number][][]): number {
   return kinds.length;
 }
 
-export interface Turn { mission: string; seed: number; crew: number; minutes: number; act?: string }
+export interface Turn { mission: string; seed: number; crew: number; minutes: number; act?: string; }
 /** One game by people, with nothing made easier. */
 export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 240): Game {
   const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' })), recipe: Recipe = { mission: turn.mission, seed: turn.seed, players: who, ...(turn.act && { act: turn.act }) };

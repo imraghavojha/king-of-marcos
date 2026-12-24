@@ -146,7 +146,11 @@ export function spaceTick(g: Game) {
         next--;
         r = CLOSE;
       }
-      if (behind && rear > 2) r = Math.max(r, BEHIND + (b.look[i] % 4) * 0.12);
+      if (behind && rear > 2) {
+        r = Math.max(r, BEHIND + (b.look[i] % 4) * 0.12);
+        // Whom he has just run past hangs back, instead of being at his heels.
+        if (moves) pace = 0.15;
+      }
       if (ahead > 0.4) {
         // He comes at them. A few get out of his way as fast as he runs. Where they stand packed there is nowhere to go,
         // and he has to shoulder his way through: slowly, but he is never shut in.

@@ -18,9 +18,12 @@ const clock = () => {
 const session = await open({ query: `play&mission=${args.mission ?? 'yard-tower'}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: (page) => page.addInitScript(clock) });
 try {
   const { page } = session;
+  // tools/guard may freeze all of this for minutes when the battery is low. The clock on the wall goes on meanwhile.
+  page.setDefaultTimeout(900_000);
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   await page.evaluate(() => window.__game?.pause(true));
-  await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 90_000 }).catch(() => console.log('buildings still loading'));
+  await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 240_000 }).catch(() => console.log('buildings still loading'));
+  await page.waitForFunction(() => window.__game?.ctx.snapshot);
   await page.waitForTimeout(Number(args.settle ?? 3000));
   await page.evaluate(() => { window.__clock.start(); window.__game.pause(false); });
   const stills = args.stills?.split(',').map(Number), total = Math.round(Number(args.seconds ?? 36) * fps), log = [];
