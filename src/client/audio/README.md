@@ -22,7 +22,14 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 
 Everything between a decoded sample and the loudspeaker runs in one worklet, because a graph of a hundred Web Audio nodes costs the same whether they sound or not. The numbers are million processor cycles for each frame of a 30 fps game, all threads together, from `cost.mjs`:
 
-COSTTABLE
+| Scene, 24 s | Low before | Low now | of that the audio thread | Medium before | Medium now |
+|---|---|---|---|---|---|
+| `battle`: 290 men, rain, riders, a truck, four guns, score | 65.3 | 8.0 | 3.2 | 76.3 | 17.1 |
+| `storm`: everything at once | 62.4 | 8.7 | 3.1 | 73.9 | 15.8 |
+| `mass`: 300 men | 36.8 | 4.2 | 2.0 | 45.0 | 7.9 |
+| `quiet`: an empty street | 19.9 | 2.9 | 1.0 | 25.4 | 6.8 |
+
+The rest is almost all decoding, which happens on threads of the browser's own. Measured with made-up sounds of the real lengths on a 2.8 GHz Xeon, rendered offline, so a game that also draws pays somewhat more.
 
 Rules that keep it there:
 
