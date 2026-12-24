@@ -1,5 +1,17 @@
 state: working
-step: the build moved to 05868b4 this afternoon: 13 and 15 made again for it, all eight patches are being played before and after once more
+step: the trial “seen and pressed”: interrupted after the first games, the test lab goes first
+
+## The trial “seen and pressed”: which part is there
+
+Measured on 922d1fe6 (`cloud/trial-seen-and-pressed`), a clean checkout, nothing repaired. Everything lies in `tests/needs/seen-and-pressed/`.
+
+- **Games:** 9 of 128 in `press.jsonl`, the lines as they were printed; the first 32 are the ones asked for first. All with KOM_HOLD=off and KOM_PULL=0; KOM_PRESS stands in each line as `press`, and `press-settings.tsv` has all three variables for each line number.
+- **Moments (a),** KOM_HOLD=off KOM_PULL=0 KOM_PRESS=0: not there yet.
+- **Moments (b),** KOM_HOLD=both KOM_PULL=0 KOM_PRESS=0: not there yet.
+- **Moments (c),** KOM_HOLD=both KOM_PULL=60 KOM_PRESS=0: not there yet.
+- **Moments (d),** KOM_HOLD=both KOM_PULL=120 KOM_PRESS=0: not there yet.
+
+The work on the arrow, below, is interrupted. Its text and numbers are older than its patches.
 
 Based on build 552917b. Task E's table of all sixteen missions, taken on c18095e, stands further down.
 
