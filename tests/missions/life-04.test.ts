@@ -223,8 +223,9 @@ test('3, Walter: what the cross on his wall is lies in the ring, for whoever has
   assert.deepEqual(found.map((p) => p.reward).sort(), ['heal', 'poleaxe']);
   for (const p of found) assert.ok(flat(p.position, bowl(...HIDDEN)) < 6 && !g.world.blocked(p.position[0], p.position[1] + 0.05, p.position[2], 0.3, 1.5));
 });
+// The house only gives when the herald has said who they are: after 28 seconds.
 test('3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it', { skip }, () => {
-  const fav = (shirt: boolean) => { const all = game(), { said, run, use, c } = all; if (shirt) use('life/shirt'); run(1, NOWHERE); run(9, GRASS); assert.equal(said.includes('shirt/seen'), shirt); assert.equal(said.includes('gift/0'), shirt); return (c()['fav/6'] ?? 0) - (c()['fav/3'] ?? 0); };
+  const fav = (shirt: boolean) => { const all = game(), { said, run, use, c } = all; if (shirt) use('life/shirt'); run(1, NOWHERE); run(32, GRASS); assert.equal(said.includes('shirt/seen'), shirt); assert.equal(said.includes('gift/0'), shirt); return (c()['fav/6'] ?? 0) - (c()['fav/3'] ?? 0); };
   assert.ok(fav(true) > fav(false) + 8);
 });
 test('3, Walter: a blow at the plaster, and nobody ever reads it', { skip }, () => {
