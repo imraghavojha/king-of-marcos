@@ -49,17 +49,6 @@ a, c = (B1[0] + 0.3, B1[1], BTOP - 0.02), (B1[0] + 4.2, B1[1] - 0.6, land(B1[0] 
 kit.panel("hill", "floor", "concrete", ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (low_ + 0.3) / 2), math.atan2(c[1] - a[1], c[0] - a[0]), 0, (3.9, 3.4, low_ - 0.3), 0); s.ramp(a, c, 3.4, WALK, deep=0.4)
 
 
-def bike(at, turn, tint, z, storey=1, supports=None, lean=0.12):
-    """A bicycle leaning on something."""
-    p = kit.panel(s.name("bike"), "rail", "railing", (*at, z + 0.52), turn, 0, (1.7, 1.0, 0.18), storey, supports=supports, health=30); m = p.mesh((*at, z)); G_ = "paint#1c1c1e@0.2"; tilt = lambda u, h_: (u, -h_ * lean, h_)
-    for c in (-0.52, 0.52):
-        for i in range(10):
-            a, e = math.pi * i / 5, math.pi * (i + 1) / 5; q = lambda t, r: tilt(c + r * math.cos(t), 0.34 + r * math.sin(t))
-            for o in (1, -1): m.face([q(a, 0.34), q(e, 0.34), q(e, 0.305), q(a, 0.305)], G_, (0, o, 0))
-        for i in range(4): t = math.pi * i / 4; m.beam(tilt(c - 0.31 * math.cos(t), 0.34 - 0.31 * math.sin(t)), tilt(c + 0.31 * math.cos(t), 0.34 + 0.31 * math.sin(t)), 0.006, 0.006, STEEL, up=(0, 1, 0), caps=False)
-    J = {"bb": (-0.08, 0.3), "seat": (-0.2, 0.78), "head": (0.36, 0.76), "rear": (-0.52, 0.34), "front": (0.52, 0.34)}
-    for a, e in (("bb", "seat"), ("bb", "head"), ("seat", "head"), ("bb", "rear"), ("seat", "rear"), ("head", "front")): m.beam(tilt(*J[a]), tilt(*J[e]), 0.032, 0.032, tint, up=(0, 1, 0), caps=False)
-    a = tilt(-0.23, 0.9); m.box((a[0] - 0.13, a[1] - 0.05, a[2] - 0.03), (a[0] + 0.12, a[1] + 0.05, a[2] + 0.02), G_); a = tilt(0.34, 0.95); m.beam((a[0], a[1] - 0.26, a[2]), (a[0], a[1] + 0.26, a[2]), 0.026, 0.026, G_); m.beam(tilt(0.36, 0.76), a, 0.028, 0.028, STEEL, up=(0, 1, 0), caps=False)
 way = math.atan2(e_[1], e_[0])
 for t, o, tint in ((0.10, 1, "paint#7f2620@0.2"), (0.135, 1, "paint#2c4a5c@0.2"), (0.33, -1, "paint#c9b37a@0.2"), (0.36, -1, "paint#3f5a3f@0.2"), (0.72, 1, "paint#d8d6d0@0.2")): bike(bp(t, o * (BW - 0.32)), way + (math.pi if o < 0 else 0), tint, bz(t), 1, f"bridge.{int(t * NB)}")
 for u, tint in ((1.0, "paint#5b2f6a@0.2"), (3.1, "paint#26282b@0.2")): bike(S(u, PV + 0.42), S.angle + math.pi, tint, BZ, 1, "landing.0")
