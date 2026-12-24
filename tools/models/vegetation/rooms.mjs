@@ -56,5 +56,5 @@ export function share(rooms, shapes, r) {
   for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); if (rooms.inRoom(r[0] + px * c + pz * s + lx * lean, r[1] + py, r[2] + pz * c - px * s + lz * lean)) n++; }
   return n / Math.max(pts.length, 1);
 }
-/** From here on a branch in a room is seen: two of the 420 points. Set by the crape myrtle in the lounge of the clubhouse, which had 1.2% go through. */
-export const TOO_MUCH = 0.0045;
+/** One of the 420 points is one leaf in a room, and one leaf is seen: it sticks out of a wall. */
+export const TOO_MUCH = 0.0022;

@@ -3,6 +3,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, benches, building, gates, held, seat, sides, start, type Side } from './places.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
+import { gather } from './lead.ts';
 
 // Four pens. Whoever comes out of one does something for you at once and something else in the dark, and each pen is answered from another
 // side. So the order is a decision: the coach has the dogs, the janitor has the front door, the nurse has a bag and the student the microphone.
@@ -27,11 +28,12 @@ const send = (c: C, from: string, units: UnitId[], more: UnitId[], group: string
 /** Everybody of theirs stops, looks up, and waits for the rest of the order. */
 export function halt(c: C, seconds: number) { c.counters['halt/until'] = c.tick + Math.round(seconds * 30); }
 export const halted = (c: C) => (c.counters['halt/until'] ?? 0) > c.tick;
-/** Held still: no step and no blow. Whoever is hit does not wait. */
+/** No step and no blow: they brace, and look round for the others, as after a bang (src/sim/nerve.ts). */
 export function halts(c: C) {
-  const a = host(c).s.army;
+  const { s } = host(c), a = s.army;
   if (!halted(c)) return;
-  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.boss[i]) { a.hold[i] = Math.max(a.hold[i], 6); a.wind[i] = 0; }
+  const until = Math.min(c.counters['halt/until'], c.tick + 22);
+  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.boss[i]) { a.deaf[i] = Math.max(a.deaf[i], until); a.wind[i] = 0; }
 }
 
 /** Each pen has its own idea to beat, not just more men. The plans are those of src/sim/groups. */
@@ -63,13 +65,13 @@ export function pens(c: C) {
   for (const s of sides) {
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
     c.act({ collapse: building, panels: [gates[s]] });
-    for (const id of held[s]) c.act({ person: id, to: benches[id], pace: 'run' });
+    for (const id of held[s]) if (c.id === 'pens') gather(c, id); else c.act({ person: id, to: benches[id], pace: 'run' });
     helps[s](c);
     if (c.id === 'pens') answers[s](c);
   }
   halts(c);
   // As long as somebody of theirs has a bag, there is always something by the bench.
-  if (open(c, 'SW') && c.id !== 'star' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
+  if (open(c, 'SW') && c.id !== 'star' && c.id !== 'pens' && c.id !== 'out' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
   if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; bag(c, 'ammo', -24.6, 3); }
 }
 /** Skipped over: they are out, and nobody has to see how. */

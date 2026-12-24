@@ -294,3 +294,46 @@ test('whoever takes her rides beside the car, never on it', () => {
     }
   }
 });
+
+test('whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind', () => {
+  const g = start('load');
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 5);
+  const truck = g.s.vehicles[0], p = g.s.players[0], away = () => { p.position = [truck.position[0] + 60, 0, truck.position[2] + 60]; return {}; };
+  assert.ok(heard(run(g, 16, away), 'crew/stalls'));
+  run(g, 4, away);
+  assert.ok(Math.abs(truck.speed) < 1.5, String(truck.speed));
+  // Now the other thing: she stands at the beginning of Read Street, and somebody has run ahead of her.
+  const t = track(roads.out), far = owned('gold');
+  far.g.s.counters.her = 3;
+  far.g.runtime.act({ person: 'ybarra', kind: 'neighbour', at: [t.x[60], 0, t.z[60]] });
+  for (const v of far.g.s.vehicles) v.health = 0;
+  far.g.s.counters.lifts = 6;
+  const q = far.g.s.players[0], n = 200;
+  run(far.g, 0.3, () => { q.vehicle = null; q.position = [t.x[n], 0, t.z[n]]; return {}; });
+  const to = far.g.s.objective!.target!;
+  assert.ok(nearest(t, to[0], to[2]) < n - 8, 'back along the street');
+});
+
+test('with two of them far apart the goal stays with whoever has her in the car, also when the other goes down', () => {
+  const mission = { ...mile, structures: [], acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+  const g = new Game({ seed: 5, mission: mission.id, players: [{ id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'aadin' }] }, { mission, capacity: 600 });
+  for (const v of g.s.vehicles) v.position[1] = 0;
+  g.s.counters['pack/next'] = 1e9;
+  g.s.next = 'run';
+  g.tick();
+  const truck = g.s.vehicles[0], [a, b] = g.s.players, t = track(roads.river);
+  put(g, truck, 'river', 260);
+  sit(g, truck);
+  Object.assign(g.s.counters, { lid: 1, knock: 1, stolen: 1, her: 1, 'her/car': 0 });
+  for (let k = 0; k < 200; k++) {
+    b.position = [-1101 + 50, 0, 18];
+    b.health = k % 40 < 20 ? 100 : 0;
+    a.health = 100;
+    g.tick();
+    if (k < 2) continue;
+    const to = g.s.objective!.target!;
+    assert.ok(Math.hypot(to[0] - t.x[280], to[2] - t.z[280]) < 12, `${k} ${to}`);
+  }
+});

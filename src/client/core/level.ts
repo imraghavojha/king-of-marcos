@@ -58,6 +58,16 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
 /** Keeps the client's copy of the walls in step with the simulation. */
 export function applyDamage(world: World, events: SimEvent[]) {
   for (const e of events) {
+    if (e.type === 'walls') {
+      const base = world.panelBase(e.building);
+      if (base === undefined) continue;
+      for (const [panels, up] of [[e.gone, false], [e.back, true]] as const) for (const p of panels) {
+        world.hp[base + p] = up ? world.boxes[base + p].panel.health || 1 : 0;
+        world.hiddenHp.delete(base + p);
+      }
+      world.revision++;
+      continue;
+    }
     if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
     const at = world.panelBase(e.building);
     if (at === undefined) continue;

@@ -32,6 +32,9 @@ export interface Spot {
 /** A wreck takes the size of the car it was, so that what one sees is what one bumps into. */
 const stretch = (born: Model, model: Model): THREE.Vector3 => (born === model ? new THREE.Vector3(1, 1, 1) : new THREE.Vector3((born.max.x - 0.143) / model.max.x, (born.max.y - 0.17) / model.max.y, (born.max.z - born.min.z) / (model.max.z - model.min.z)).clamp(LEAST, MOSTLY));
 
+/** Height of the ground at the four sides of every car, by its number in the file. */
+const grounds = new WeakMap<ParkedFile, [front: number, back: number, left: number, right: number][]>();
+
 /** True where the mission can take the player. Same reach as `parkedForMission`. */
 const inPlay = (mission: ParkingArea, x: number, z: number): boolean => Math.hypot(x - mission.start[0], z - mission.start[2]) <= 160 || Object.values(mission.areas).some(({ center, radius }) => Math.hypot(x - center[0], z - center[2]) <= 120 + radius);
 
@@ -49,6 +52,8 @@ export class Parked {
 
   /** `mission` null shows the whole town as scenery, for test pages. */
   fill(library: Library, file: ParkedFile, mission: ParkingArea | null): void {
+    // A restart puts every car in town back where it was. The ground under them has not changed since the first time.
+    let felt = grounds.get(file); if (!felt) grounds.set(file, felt = []);
     this.library = library;
     const hosted = new Set(mission ? parkedForMission(file, mission) : []);
     file.cars.forEach(([kind, x, z, yaw, seed, mood], id) => {
@@ -56,8 +61,8 @@ export class Parked {
       // A car the host does not have would be a ghost to walk through.
       if (!born || !model || (mission && !hosted.has(id) && inPlay(mission, x, z))) return;
       const row = this.still.take(model.name); if (row < 0) return;
-      const home = { x, y: this.floor(x, z, yaw), z, yaw }, spot: Spot = { id, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed, mood, born, scale: stretch(born, model), hosted: hosted.has(id), health: mood & Mood.burnt ? 0 : mood & Mood.crashed ? 55 : 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
-      this.stand(spot, 0, 0, 0); this.dress(spot); this.place(spot); this.spots.push(spot); this.byId.set(id, spot); this.index(spot);
+      const u = (felt[id] ??= this.under(x, z, yaw)), home = { x, y: (u[0] + u[1] + u[2] + u[3]) / 4, z, yaw }, spot: Spot = { id, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed, mood, born, scale: stretch(born, model), hosted: hosted.has(id), health: mood & Mood.burnt ? 0 : mood & Mood.crashed ? 55 : 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
+      this.stand(spot, 0, 0, 0, u); this.dress(spot); this.place(spot); this.spots.push(spot); this.byId.set(id, spot); this.index(spot);
     });
   }
   private cell(x: number, z: number): number { return (Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096; }
@@ -70,8 +75,8 @@ export class Parked {
   private floor(x: number, z: number, yaw: number): number { const u = this.under(x, z, yaw); return (u[0] + u[1] + u[2] + u[3]) / 4; }
 
   /** Sets a car on the slope it stands on, leaning as it is pushed. */
-  private stand(spot: Spot, pitch: number, roll: number, lift: number): void {
-    const { model, mood, at } = spot, [f, b, l, right] = this.under(at.x, at.z, at.yaw), slope = (d: number, span: number): number => Math.max(-0.35, Math.min(0.35, d / span));
+  private stand(spot: Spot, pitch: number, roll: number, lift: number, ground = this.under(spot.at.x, spot.at.z, spot.at.yaw)): void {
+    const { model, mood, at } = spot, [f, b, l, right] = ground, slope = (d: number, span: number): number => Math.max(-0.35, Math.min(0.35, d / span));
     q.setFromAxisAngle(UP, at.yaw).multiply(r.setFromEuler(euler.set(slope(f - b, 2.7) + pitch, 0, slope(right - l, 1.5) + roll, 'YXZ'))); v.set(at.x, at.y + lift, at.z);
     if (mood & Mood.roof) { q.multiply(r.setFromEuler(euler.set(0.06, 0, Math.PI - 0.05))); v.y += model.max.y - 0.1; }
     else if (mood & Mood.side) { q.multiply(r.setFromEuler(euler.set(0, 0, Math.PI / 2 - 0.06))); v.y += model.max.x - 0.16; }

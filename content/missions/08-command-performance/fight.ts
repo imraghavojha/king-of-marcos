@@ -1,5 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
 import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
 import { bossIndex } from '../../../src/sim/roles.ts';
@@ -91,8 +91,15 @@ function hides(c: C) {
   if (t < 0) return;
   // It may be over while he is still behind it.
   const which = m['hides/n'];
-  if (t > 2.6 && mark(c, 'company/' + n)) company(c, n);
-  if (t < HIDES[0] || (t < HIDES[1] && c.alive('company') > 1)) return;
+  if (t > 2.6 && mark(c, 'company/' + n)) company(c, n, 2 + n, 3);
+  // Friends get a second lot, seven seconds later and all of them up the west ramp: that is when somebody should be at the rope of the flap.
+  const more = c.players.length - 1;
+  if (more > 0 && t > 9.6 && mark(c, 'company/late/' + n)) {
+    const [x, y, z] = areas.dockWest.center as Vec3;
+    for (let k = 0; k < 1 + 2 * more; k++) c.act({ spawn: { unit: LATE[k], at: [x + (k % 3 - 1) * 0.9, y, z - (k > 2 ? 1 : 0)], group: 'company', fixed: true } });
+    c.act({ signal: 'company/west' });
+  }
+  if (t < HIDES[0] || (t < HIDES[1] + 5 * more && c.alive('company') > 1)) return;
   delete m['hides'];
   c.act({ piece: 'castle/' + which, do: 'then' });
   c.act({ signal: 'castle/up' });
@@ -167,12 +174,25 @@ function gently(c: C, tick: () => void) {
   if (heard.has('herald/blow/staff')) c.act({ signal: 'herald/staff' });
 }
 
-/** His company, from under the stage. More of them for more players, never stronger ones. */
-export function company(c: C, wave: number, least = 2) {
-  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0;
-  for (const [k, unit] of (['levy', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy'] as const).entries())
-    if (k < least + n) c.act({ spawn: { unit, at: (west !== (k > 2) ? areas.dockWest : areas.dockEast).center as Vec3, group: 'company' } });
+const LATE: UnitId[] = ['spearman', 'crossbowman', 'levy', 'manAtArms', 'spearman', 'crossbowman', 'levy'];
+/** Who comes on, in this order: a crowd, one who shoots over their heads, a shield he shoots from behind, and a sergeant who keeps them together. */
+const CALLED: UnitId[] = ['levy', 'manAtArms', 'crossbowman', 'spearman', 'levy', 'pavise', 'sergeant', 'spearman', 'crossbowman', 'manAtArms', 'levy', 'spearman', 'manAtArms', 'crossbowman', 'levy', 'spearman'];
+/** His company, from under the stage, up both ramps. More of them for more players, never stronger ones: `each` more for every friend. */
+export function company(c: C, wave: number, least = 2, each = 2) {
+  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0, many = Math.min(CALLED.length, least + 1 + each * (n - 1), 6 + 3 * n - c.alive('company'));
+  // Up one ramp, up the other, and one in four through the side of the house, so that no single place holds all of them.
+  const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
+  for (let k = 0; k < many; k++) {
+    const [x, y, z] = doors[k % 4].center as Vec3;
+    c.act({ spawn: { unit: CALLED[k], at: [x + ((k >> 2) - 1) * 0.9, y, z], group: 'company', fixed: true } });
+  }
   c.act({ signal: 'company/enters' });
+  if (c.players.length > 1 && c.prop('bolt')?.active && mark(c, 'said/bolt')) c.act(lines.bolt);
+}
+/** The rope of the flap at the west ramp is worth something as long as men come up there in earnest. */
+export function bolts(c: C) {
+  const on = c.id === 'herald' || c.id === 'swords', q = c.prop('bolt');
+  if (q && q.active !== on && !c.used('bolt')) { c.act({ setProp: 'bolt', active: on }); if (!on) c.act({ piece: 'flap', do: 'shut' }); }
 }
 /** The house is on somebody's side. It throws what it has at whoever stands nearest to the footlights. */
 export function house(c: C) {

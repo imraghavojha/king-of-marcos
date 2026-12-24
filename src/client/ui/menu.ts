@@ -159,7 +159,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
   const draw = () => {
     const code = options.code();
     const link = code ? `${location.origin}/?join=${code}` : '';
-    const copy: HTMLButtonElement | null = code ? pick(code, () => { void navigator.clipboard.writeText(link).then(() => { copy!.textContent = 'Link copied'; setTimeout(() => { copy!.textContent = code; }, 1500); }, () => {}); }) : null;
+    const copy: HTMLButtonElement | null = code ? pick(code, () => { if (!navigator.clipboard) { copy!.textContent = link; return; } void navigator.clipboard.writeText(link).then(() => { copy!.textContent = 'Link copied'; setTimeout(() => { copy!.textContent = code; }, 1500); }, () => {}); }) : null;
     screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => { screen.replaceChildren(settingsPanel(draw, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Leave', () => { location.search = ''; })));
   };
   ui.append(screen);
