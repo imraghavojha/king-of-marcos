@@ -468,7 +468,7 @@ test('9, the clicker: with his lamp up those who are still inside find the door 
     assert.equal(said.includes('count/lamp'), lamp);
     g.s.counters.broken = g.s.counters.midnight = g.s.counters.leaving = g.s.time;
     for (const id of ['bars', 'farBars', 'back', 'farBack']) g.runtime.prop(id)!.active = false;
-    run(60, bowl(46, 18));
+    run(60, bowl(46, -22));
     return { far: g.s.people.filter((h) => h.kind === 'prisoner' && local(h.position)[0] > 82).length, said, person };
   };
   const dark = out(false), lit = out(true);
@@ -584,6 +584,18 @@ test('life: whoever stands beside one of them sees it, and nothing is drawn twic
   assert.ok(after.n('chalk') === 0 && after.n('crumbs') === 5 && !after.keys.includes('life/shirt') && !after.keys.includes('life/walterFlame') && SHIRT.length === 3);
   assert.equal(from(KENNELS).get('life/bucket').pitch, 1.5);
   assert.ok(from(bowl(62, 4)).keys.includes('life/fallsLight'));
+  // The other six, each from where somebody would stand.
+  for (const [at, ...keys] of [[BOOK, 'life/slate', 'life/oddsLight'], [AT_RACK, 'life/saddle3', 'life/girth0', 'life/pail'], [SOFA, 'life/couch', 'life/seat1', 'life/tapeLight'], [PASSAGE, 'life/cap1', 'life/waltzLight'], [bowl(77, -7), 'life/desk', 'life/usherfire'], [CART, 'life/box', 'life/fold2', 'life/gapLight']] as [Vec3, ...string[]][]) {
+    const seen = from(at).keys;
+    for (const k of keys) assert.ok(seen.includes(k), k);
+  }
+  assert.equal(from(SOFA).get('person:trainer').role, 'coach');
+  const low = local(from(bowl(77, -7)).get('life/usher').position)[1];
+  use('life/lamp');
+  run(1, NOWHERE);
+  from(NOWHERE); run(0.1, NOWHERE);
+  const old = from(bowl(77, -7));
+  assert.ok(old.get('person:usher').role === 'elder' && local(old.get('life/usher').position)[1] > low + 0.8, 'he holds it up');
   run(75, NOWHERE);
   assert.ok(from(hall).n('line') >= 23);
   run(6, GRASS);

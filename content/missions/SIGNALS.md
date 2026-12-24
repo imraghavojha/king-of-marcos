@@ -430,6 +430,39 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | dogs/fed | It is empty. |
 | dogs/loose | Nobody holds them. |
 | dogs/knows | A dog from under a lid sits down. |
+| life/step | Where somebody has walked through the paint. |
+| life/blot | Where the hand was not steady. |
+| life/bet | The barrel with the slate. |
+| odds/bet | Somebody has put something on himself. One of them writes, the other cheers. |
+| odds/won | They cheer, and something is thrown over. |
+| odds/lost | They cheer too. |
+| odds/spilt | The slate is in the grass. |
+| life/girth | The saddle rack. |
+| girth/loose | One strap is on the ground. |
+| girth/caught | He has seen it. He ties it double. |
+| girth/runs | The groom runs. |
+| girth/slips | The first rider falls off at the charge. |
+| life/tape | The trainer's table. |
+| tape/asks | He asks whoever has stayed to sit down. |
+| tape/done | He has done it. |
+| tape/bottle | He throws a bottle over the lists. |
+| tape/over | He is under the table. |
+| life/bow | The two in the passage. |
+| waltz/seen | They look at a wall. |
+| waltz/foot | One has stepped on the other's foot. |
+| waltz/bowed | Somebody has bowed to them, and they bow. |
+| waltz/salutes | Two squires come into the ring and salute. |
+| life/lamp | The usher's lamp. |
+| count/again | He looks at his clicker from the beginning. |
+| count/one | A click, for whoever has gone through. |
+| count/lost | Back to nought. |
+| count/lamp | The lamp is held up. |
+| count/come | The first of those inside sets out for it. |
+| count/fits | The number is right. |
+| life/blanket | The blankets beside the cart. |
+| cart/blanket | Somebody has taken one. |
+| cart/lamps | A loose wire: its lamps come on. |
+| cart/horn | It has been hit, and the horn does not stop. |
 
 ## 05 · Still Water
 

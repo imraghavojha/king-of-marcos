@@ -324,7 +324,8 @@ function odds(c: C) {
 
 // ---- 6. The saddle rack, behind the south gate. Four girths have to hold tonight, and one groom has a needle.
 export const RACK: P = [25.6, 66.2];
-const SEWS: P = [27, 65.4], TROUGH: P = [27.2, 60.4];
+export const TROUGH: P = [27.2, 60.4];
+const SEWS: P = [27, 65.4];
 function girths(c: C) {
   const n = c.counters, [t] = round(c, 'girths', 40), [groom] = cast(c, 'life/groom'), sits = t < 18 || t > 32;
   slips(c);
