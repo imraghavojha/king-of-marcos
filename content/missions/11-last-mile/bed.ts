@@ -1,3 +1,4 @@
+import { hasTyres } from '../../../src/shared/car.ts';
 import type { Game } from '../../../src/sim/index.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
@@ -107,7 +108,9 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
   for (const car of g.s.vehicles) {
     const k = 'car/' + car.id, yaw = counters[k + '/yaw'] ?? car.yaw, speed = counters[k + '/speed'] ?? car.speed;
     // To the side, and against the windscreen. In metres per second, per second.
-    sway.set(car.id, [wrap(car.yaw - yaw) * 30 * car.speed, (Math.abs(speed) - Math.abs(car.speed)) * 30]);
+    // Real tyres hold less than half of what cars without them did.
+    const hard = hasTyres(car.kind) ? 64 : 30;
+    sway.set(car.id, [wrap(car.yaw - yaw) * hard * car.speed, (Math.abs(speed) - Math.abs(car.speed)) * hard]);
     counters[k + '/yaw'] = car.yaw;
     counters[k + '/speed'] = car.speed;
   }
