@@ -114,18 +114,18 @@ def postroom(F, u0, u1, v0, v1, k=0):
     for i in range(9): u = -1.7 + 0.42 * i; s_ = (0.02, 0.38, 0.98, 0.38, 0.98, 1.58, 0.02, 0.98, 0.38)[i]; r.carton(m, turned(W2, u, 0.03 if False else 0.2, 0.1 * (i % 3 - 1)), z + s_, 0.36, 0.3, (0.3, 0.22, 0.36)[i % 3])
     r.quadon(m, W2, -0.9, z + 2.0, 0.9, z + 2.3, 0.0, MAROON); m.text("HOLD FOR JANUARY", W2(0, 0.004, z + 2.08), 0.14, "paint#efe9dc@0.05", 0.003, right=W2.way(-1, 0), fit=1.6)
     for u in ((u0 * 3 + u1) / 4, (u0 + u1 * 3) / 4): lamp(turned(F, u, (v0 + v1) / 2, math.pi / 2), k, 2.0, 0.16, 480, 7.0, "commons")
-def floorlounge(F, k, style, w=9.0):
+def floorlounge(F, k, style, w=9.0, tight=False):
     """What stands by the big windows of floors two to seven. v is the way into the building from the glass."""
     z = L[k]; m = b.on(*F(0, 2.5), z); n = f"fl{k}"; P = lambda u, v, a=0.0: turned(F, u, v, a)
     rug(F, -w / 2, 0.55, w / 2, 5.6, z, ("carpet#6b2f35@0.2", "carpet#50606b@0.2", "carpet#59554a@0.2")[k % 3]); [lamp(P(u, 3.0), k, 0.3, 2.0, 560, 8.5, f"hall-{k + 1}") for u in (-w / 4, w / 4)]
     if style == "tv":
-        redsofa(n + "s", P(-1.2, 2.9), 1.55, -1.25, 1.25, 5, z, k); r.lowtable(m, P(-1.2, 2.9), z, 1.0, 0.6, stuff=k); r.screen(m, P(-1.2, 0.62), z, 1.4); r.sofa(n + "t", P(3.3, 4.4, math.pi / 2 + 0.2), z, k, 1.8, "canvas#3f4d5f@0.2", "canvas#8fa3b8@0.2")
-        for i, (u, v) in enumerate(((2.0, 2.2), (2.6, 3.1), (3.5, 1.8))): m.lathe([(0.3, 0.0), (0.42, 0.2), (0.3, 0.42), (0.0, 0.36)], F(u, v, z), ("canvas#8c6b3a@0.2", "canvas#5f6f5a@0.2", "canvas#7a3b3f@0.2")[i], 7)
+        redsofa(n + "s", P(-1.2, 2.9), 1.55, -1.25, 1.25, 5, z, k); r.lowtable(m, P(-1.2, 2.9), z, 1.0, 0.6, stuff=k); r.screen(m, P(-1.2, 0.62), z, 1.4); r.sofa(n + "t", P(3.3, 4.4, math.pi / 2 + 0.2), z, k, 1.8, "canvas#3f4d5f@0.2", "canvas#8fa3b8@0.2") if not tight else None
+        for i, (u, v) in enumerate(((1.7, 2.2), (2.2, 3.0)) if tight else ((2.0, 2.2), (2.6, 3.1), (3.5, 1.8))): m.lathe([(0.3, 0.0), (0.42, 0.2), (0.3, 0.42), (0.0, 0.36)], F(u, v, z), ("canvas#8c6b3a@0.2", "canvas#5f6f5a@0.2", "canvas#7a3b3f@0.2")[i], 7)
     elif style == "study":
-        for i, (u, v, a) in enumerate(((-2.6, 2.2, 0.0), (1.6, 2.2, 0.0), (-0.4, 4.6, 0.12))): G = P(u, v, a); longtable(b.on(G.x, G.y, z), G, z, 2.4, 0.95); seats(G, z, 2.4, 0.95, 3, k * 3 + i, 0.35, R_.NAVY); q = b.on(G.x, G.y, z); r.flat(q, G, -0.6, -0.2, -0.3, 0.2, z + 0.755, R_.PAPER) if i != 1 else G.box(q, (0.2, -0.15, z + 0.75), (0.5, 0.1, z + 0.86), R_.CLOTHS[k % 6], "z-")
+        for i, (u, v, a) in enumerate(((-1.6, 2.0, 0.0), (1.6, 2.0, 0.0), (0.2, 4.4, 0.12)) if tight else ((-2.6, 2.2, 0.0), (1.6, 2.2, 0.0), (-0.4, 4.6, 0.12))): G = P(u, v, a); longtable(b.on(G.x, G.y, z), G, z, 2.4, 0.95); seats(G, z, 2.4, 0.95, 3, k * 3 + i, 0.35, R_.NAVY); q = b.on(G.x, G.y, z); r.flat(q, G, -0.6, -0.2, -0.3, 0.2, z + 0.755, R_.PAPER) if i != 1 else G.box(q, (0.2, -0.15, z + 0.75), (0.5, 0.1, z + 0.86), R_.CLOTHS[k % 6], "z-")
     else:  # a game table and a corner for sitting
-        G = P(-1.8, 2.9, 0.15); q = big(n + "g", G, z, k, 2.74, 1.52, 0.76, None, None); q.box((-1.37, -0.76, 0.72), (1.37, 0.76, 0.76), "paint#2f5a6b@0.1"); [q.face([(a, c, 0.763), (d, c, 0.763), (d, e, 0.763), (a, e, 0.763)], R_.WHITE, (0, 0, 1)) for a, c, d, e in ((-1.37, -0.01, 1.37, 0.01), (-1.37, -0.76, 1.37, -0.735), (-1.37, 0.735, 1.37, 0.76))]; q.box((-0.01, -0.85, 0.76), (0.01, 0.85, 0.91), "canvas#e0dfd8@0.1", "z-"); [q.box((s_ * 1.0 - 0.04, -0.6, 0), (s_ * 1.0 + 0.04, 0.6, 0.72), R_.BLACKMETAL, "z- z+") for s_ in (-1, 1)]; [q.face([(u + 0.08 * math.cos(j), v + 0.08 * math.sin(j), 0.775) for j in range(6)], "paint#9c2a30@0.1", (0, 0, 1)) for u, v in ((-1.0, 0.4), (0.9, -0.2))]
-        redsofa(n + "s", P(3.1, 2.7), 1.0, -1.3, 1.3, 4, z, k); r.lowtable(m, P(3.1, 2.7), z, 0.7, 0.5, stuff=k + 1)
+        G = P(-1.5 if tight else -1.8, 2.9, 0.15); q = big(n + "g", G, z, k, 2.74, 1.52, 0.76, None, None); q.box((-1.37, -0.76, 0.72), (1.37, 0.76, 0.76), "paint#2f5a6b@0.1"); [q.face([(a, c, 0.763), (d, c, 0.763), (d, e, 0.763), (a, e, 0.763)], R_.WHITE, (0, 0, 1)) for a, c, d, e in ((-1.37, -0.01, 1.37, 0.01), (-1.37, -0.76, 1.37, -0.735), (-1.37, 0.735, 1.37, 0.76))]; q.box((-0.01, -0.85, 0.76), (0.01, 0.85, 0.91), "canvas#e0dfd8@0.1", "z-"); [q.box((s_ * 1.0 - 0.04, -0.6, 0), (s_ * 1.0 + 0.04, 0.6, 0.72), R_.BLACKMETAL, "z- z+") for s_ in (-1, 1)]; [q.face([(u + 0.08 * math.cos(j), v + 0.08 * math.sin(j), 0.775) for j in range(6)], "paint#9c2a30@0.1", (0, 0, 1)) for u, v in ((-1.0, 0.4), (0.9, -0.2))]
+        g_ = 2.1 if tight else 3.1; redsofa(n + "s", P(g_, 2.7), 1.0, -1.3, 1.3, 4, z, k); r.lowtable(m, P(g_, 2.7), z, 0.7, 0.5, stuff=k + 1)
     if k % 2: a, c = F(-w / 2 + 0.3, 0.45, z + 2.9), F(w / 2 - 0.3, 0.45, z + 2.9); r.lightstring(m, a, c, 18, k != 5, seed=k, out=F.way(0, 1))
 def stairfloors(g):
     """Concrete where a stair stands; the boards of the bedrooms stop at its wall."""
@@ -133,3 +133,13 @@ def stairfloors(g):
     for k in range(7):
         q = well(0, 0, L[k - 1], L[k], SW["wide"], SW["landing"], SW["slope"]) if k else None
         for v0, v1 in ((C2 + 0.07, e),) if k == 0 else ((C2 + 0.07, C2 + 0.94), (C2 + 0.95 + q[3] + 0.02, e)): rug(g.F, g.st - 1.52, s_ * v0, g.st + 1.5, s_ * v1, L[k], "concrete#9c9a94@0.2") if v1 - v0 > 0.1 else None
+def bow(C, r0, r1, a0, a1, n, z, mat):
+    for i in range(n): e = [a0 + (a1 - a0) * j / n for j in (i, i + 1)]; q = [C(rr_ * math.sin(a), rr_ * math.cos(a)) for rr_, a in ((r0, e[0]), (r1, e[0]), (r1, e[1]), (r0, e[1]))]; b.on(*C((r0 + r1) / 2 * math.sin((e[0] + e[1]) / 2), (r0 + r1) / 2 * math.cos((e[0] + e[1]) / 2)), z).face([(*c, z + 0.005) for c in q], mat, (0, 0, 1))
+def deskkit(DC, R, z=L[0]):
+    """What the clerk left behind: two chairs, two screens, a box of cards for whoever stays."""
+    m = b.on(*DC(0, 0.8), z); r.chair(m, turned(DC, 0.5, 0.9, 0.3), z, "paint#2f3236@0.1", R_.NAVY); r.chair(m, turned(DC, -1.3, 0.6, -0.2), z, "paint#2f3236@0.1", R_.NAVY)
+    for a, zz in ((-0.45, 0.75), (0.3, 0.75)): q = turned(DC, (R - 0.55) * math.sin(a), (R - 0.55) * math.cos(a), -a + math.pi); r_m = b.on(q.x, q.y, z); q.box(r_m, (-0.26, -0.02, z + 0.86), (0.26, 0.02, z + 1.2), DARK_); q.box(r_m, (-0.09, -0.06, z + 0.745), (0.09, 0.06, z + 0.87), DARK_, "z-"); r.quadon(r_m, q, -0.24, z + 0.88, 0.24, z + 1.18, 0.023, "paint#22384a@0!0.12")
+    q = turned(DC, (R - 0.16) * math.sin(0.72), (R - 0.16) * math.cos(0.72), -0.72); q.box(b.on(q.x, q.y, z), (-0.2, -0.13, z + 1.09), (0.2, 0.13, z + 1.22), "paint#b08d5f@0.2", "z-"); b.on(q.x, q.y, z).text("STAY CARDS", q(0, 0.133, z + 1.13), 0.05, DARK_, 0.002, right=q.way(-1, 0), fit=0.36)
+def towerseats():
+    """A sofa on every floor behind the stack of dark glass."""
+    for k in range(1, 7): r.sofa(f"seat{k}", by(T_, CORE["glass"][k % 2] + (0.09 if k % 2 == 0 else -0.09), -1.75, "u+" if k % 2 == 0 else "u-"), L[k], k, 1.8, *(("canvas#9c2a30@0.15", "canvas#b9898a@0.2") if k % 3 == 0 else ("canvas#3f4d5f@0.2", "canvas#8fa3b8@0.2")))

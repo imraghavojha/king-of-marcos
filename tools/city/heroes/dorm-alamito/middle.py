@@ -10,9 +10,7 @@ for i, (u, v) in enumerate(((-4.6, 5.2), (4.7, 4.6), (-3.5, 11.6), (3.9, 11.2)))
 
 # Lobby. One comes in between the maroon walls and looks along the bow of the desk into the glass.
 DC = turned(GM, -0.2, 2.6); desk("desk", DC, 3.0, -1.0, 1.0, 9, Z)
-m = b.on(*DC(0, 0.8), Z); r.chair(m, turned(DC, 0.5, 0.9, 0.3), Z, "paint#2f3236@0.1", R_.NAVY); r.chair(m, turned(DC, -1.3, 0.6, -0.2), Z, "paint#2f3236@0.1", R_.NAVY)
-for a, zz in ((-0.45, 0.75), (0.3, 0.75)): q = turned(DC, 2.45 * math.sin(a), 2.45 * math.cos(a), -a + math.pi); r_m = b.on(q.x, q.y, Z); q.box(r_m, (-0.26, -0.02, Z + 0.86), (0.26, 0.02, Z + 1.2), DARK_); q.box(r_m, (-0.09, -0.06, Z + 0.745), (0.09, 0.06, Z + 0.87), DARK_, "z-"); r.quadon(r_m, q, -0.24, Z + 0.88, 0.24, Z + 1.18, 0.023, "paint#22384a@0!0.12")
-q = turned(DC, 2.84 * math.sin(0.72), 2.84 * math.cos(0.72), -0.72); q.box(b.on(q.x, q.y, Z), (-0.2, -0.13, Z + 1.09), (0.2, 0.13, Z + 1.22), R_.CARD if hasattr(R_, "CARD") else "paint#b08d5f@0.2", "z-"); b.on(q.x, q.y, Z).text("STAY CARDS", q(0, 0.133, Z + 1.13), 0.05, DARK_, 0.002, right=q.way(-1, 0), fit=0.36)
+deskkit(DC, 3.0)
 MW = by(A.F, -0.075, -4.3, "u-"); m = b.on(*MW(0, 0.5), Z); m.text("ALAMITO", MW(0, 0.0, Z + 1.75), 0.86, BIRCH, 0.05, right=MW.way(-1, 0), fit=5.2); m.text("HOME UNTIL MAY", MW(0, 0.0, Z + 1.38), 0.18, "paint#cdb9a4@0.05", 0.01, right=MW.way(-1, 0), fit=3.4)
 MB = by(B.F, -0.075, 4.3, "u-"); m = b.on(*MB(0, 0.5), Z); r.cork(m, turned(MB, 0.0, 0), Z + 1.05, 3.6, 1.3, seed=8, title="WHO IS STILL HERE", fit=3.2)
 for u in (-2.35, 2.35): r.bag(m, turned(MB, u, 0.1), Z, int(u > 0))
@@ -25,8 +23,6 @@ rug(T_, -1.6, -3.0, 1.6, -0.45, Z, "carpet#33363a@0.3")
 
 for k in range(7):
     for p_, q_ in ((B0, Q3), (P4, P5), (P6, P7)): skin(p_, q_, k, MAROON)
-def bow(C, r0, r1, a0, a1, n, z, mat):
-    for i in range(n): e = [a0 + (a1 - a0) * j / n for j in (i, i + 1)]; q = [C(rr_ * math.sin(a), rr_ * math.cos(a)) for rr_, a in ((r0, e[0]), (r1, e[0]), (r1, e[1]), (r0, e[1]))]; b.on(*C((r0 + r1) / 2 * math.sin((e[0] + e[1]) / 2), (r0 + r1) / 2 * math.cos((e[0] + e[1]) / 2)), z).face([(*c, z + 0.005) for c in q], mat, (0, 0, 1))
 bow(DC, 3.25, 3.75, -1.25, 1.25, 16, Z, "tileFloor#6b2730@0.1"); bow(DC, 4.1, 4.2, -1.35, 1.35, 16, Z, "tileFloor#6f716f@0.1"); bow(DC, 4.8, 4.85, -1.4, 1.4, 16, Z, "tileFloor#6f716f@0.1")
 
 # The lounge: a blue streaked carpet, the red bow of a sofa, tubes of light, glass from floor to ceiling.
@@ -54,3 +50,4 @@ for k in range(1, 7):
     floorlounge(FL, k, ("tv", "study", "game")[(k - 1) % 3]); [lamp(turned(GM, u, v), k, 1.6, 0.16, 560, 9.0) for u, v in ((-2.4, 8.4), (2.6, 8.0), (0.0, 11.8), (-5.6, 10.6))]; streaks(GM, -5.0, 6.2, 5.0, 11.0, L[k], 14, k)
     MW = by(A.F, -0.075, -4.3, "u-"); m = b.on(*MW(0, 0.5), L[k]); r.quadon(m, MW, -2.9, L[k] + 0.1, 2.9, HI[k], 0.002, MAROON); r.cork(m, turned(MW, 0, 0), L[k] + 1.1, 2.2, 1.1, seed=k + 60, title=("QUIET HOURS", "MOVIE NIGHT", "BIKE FOR SALE", "FLOOR MEETING", "WATER THE PLANT", "WHO TOOK MY PAN")[k - 1], fit=1.9)
     for i, (x, y) in enumerate((GM(-4.6, 5.9), GM(4.7, 5.6))): column(f"mc{k}{i}", x, y, k, 0, 0.2)
+towerseats()

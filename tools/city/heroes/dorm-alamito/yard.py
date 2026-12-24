@@ -26,4 +26,4 @@ def named(title, legs):
         pl("Doors", f"End door, {long_[g.name]}", (*g.F(g.long - 1.0, 0), L[0]))
     S = turned(T_, (CORE["stair"][0] + CORE["stair"][1]) / 2, CORE["back"] + 0.95)
     for k in range(7): pl("Stairs", f"Main stair, level {k + 1}", (*S(0, -0.45), L[k])); pl("Tower", f"Behind the glass, level {k + 1}", (*T_(0, -1.6), L[k]))
-    pl("Roof", "Roof, at the tower", (*T_(0, -5.2), TOP), "the main stair comes out here"); [pl("Roof", f"Roof, {long_[g.name]}", (*g.F(g.long - 6, 0), TOP), "") for g in LEGS]
+    pl("Roof", "Roof, at the tower", (*T_(0, CORE["back"] - 1.7), TOP), "the main stair comes out here"); [pl("Roof", f"Roof, {long_[g.name]}", (*g.F(g.long - 6, 0), TOP), "") for g in LEGS]

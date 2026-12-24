@@ -1,6 +1,6 @@
 # What Alamito and Cibolo share: a bent bar of two legs with a corridor in the middle, seven storeys, and a tower of two grey boxes
 # with a stack of dark glass between them. Runs inside the model.py of each hall, which gives LEGS, T_, CORE and MID first.
-RENDERS = ("stucco#dcdad4@0.25", "stucco#bcbcb9@0.25", "stucco#90918f@0.25"); BASE_, PLINTH = "block#a3a29d@0.3", "block#84837f@0.35"; GREY = "stucco#7d7f80@0.25"
+RENDERS = ("stucco#dcdad4@0.25", "stucco#bcbcb9@0.25", "stucco#989996@0.25"); BASE_, PLINTH = "block#a3a29d@0.3", "block#84837f@0.35"; GREY = "stucco#7d7f80@0.25"
 PINK, STRIP, CAP = "membrane#b4655c@0.3", "membrane#b7b2a9@0.3", "seamMetal#8f9294@0.2"
 SASH, PANE, DARKPANE = "paint#1d1f21@0.1", "glass#4d5e69@0.6", "glass#27313a@0.6"; BLIND = "paint#dcdad2@0.1"
 WALL, SKIRT, TRIM, DOOR, INSET = "paint#e4e2dc@0.06", "paint#55575a@0.1", "paint#6d6f72@0.05", "planks#b99a72@0.06", "paint#a88a63@0.06"
@@ -58,16 +58,16 @@ def wide(w=2.8, h_=2.3, sill=0.35, pane="clear", cols=3): return dict(w=w, h=h_,
 def door(w=1.8, h_=2.5, **more): return {**dict(w=w, h=h_, door=True, cols=2 if w > 1.5 else 1, rows=1, frame=SASH, pane="clear", deep=0.18), **more}
 
 sh = Shell(h, L, TOP, RENDERS[0], thick=T, build="studStucco"); FRONTS = []; DOORS_OUT = []
-def wall(name, a, z, ks, bays, mitre=(1, 1), foot=None, paint=None, top=None, inside=True, last=True, tall=None):
+def wall(name, a, z, ks, bays, mitre=(1, 1), foot=None, paint=None, low=None, inside=True, last=True):
     """`bays(k, length)` gives (s0, s1, opening) for each storey; `paint(k, s)` its colour."""
     f = Facade(kit, name, a, z, *mitre); keep = sh.wall, sh.build; FRONTS.append((f, ks, foot, paint, bays))
     for n, k in enumerate(ks):
-        lo, hi = LV[k], (LV + [TT])[k + 1]; row = bays(k, f.length); base = foot if n == 0 and foot is not None else lo; end = k == 6 and last
+        lo, hi = LV[k], (LV + [TT])[k + 1]; row = bays(k, f.length); base = foot if n == 0 and foot is not None else lo; end = k == 6 and last or low is not None
         for i, (s0, s1, o) in enumerate(row):
             sh.wall = (paint or (lambda k, s: RENDERS[0]))(k, (s0 + s1) / 2); sh.build = "block" if k == 0 else "studStucco"
-            p = sh.bay(f, k, i, s0, s1, lo, hi + PAR if end else hi, o, end, hi, CAP if end else None, inside, i == 0, i == len(row) - 1, base, PLINTH if k == 0 else None); m = f.mesh(p); e0, e1 = f.mitre0 if i == 0 else 0, f.mitre1 if i == len(row) - 1 else 0
+            p = sh.bay(f, k, i, s0, s1, lo, hi + (PAR if low is None else low) if end else hi, o, end, hi, CAP if end else None, inside, i == 0, i == len(row) - 1, base, PLINTH if k == 0 else None); m = f.mesh(p); e0, e1 = f.mitre0 if i == 0 else 0, f.mitre1 if i == len(row) - 1 else 0
             if k == 1 and not (o or {}).get("wall"): m.sweep([(0, lo - 0.1), (0.05, lo - 0.08), (0.05, lo + 0.04), (0, lo + 0.06)], s0, s1, CAP, e0, e1)
-            if o and o.get("door"): DOORS_OUT.append((f, o["at"], o["w"], lo))
+            if o and (o.get("door") or o.get("open")): DOORS_OUT.append((f, o["at"], o["w"], lo))
     sh.wall, sh.build = keep
     return f
 def bend(p, q, n):
@@ -96,7 +96,7 @@ def paintleg(g, s):
     def paint(k, at_):
         u = (g.L(s) if s < 0 else g.pre[0]) - at_ if s < 0 else at_ + g.pre[0]; i = int(max(u, 0) / g.P) + g.shift
         if k == 0: return BASE_
-        band = 0 if k < 3 else 1 if k < 5 else 2; q = (i // 2 * 5 + band * 3 + (3 if s > 0 else 0)) % 8; return RENDERS[(0, 1, 0, 0, 2, 1, 0, 1)[q]]
+        band = 0 if k < 3 else 1 if k < 5 else 2; return RENDERS[int(("010020010200", "002001100102", "100100201000")[band][(i // 2 + (5 if s > 0 else 0)) % 12])]
     return paint
 def legwall(g, s, ground, mitre=(1, 1), foot=None):
     """The long front of a leg. `ground(i)` gives the opening of module i on the lowest storey; -1 is the piece before the first module."""
@@ -114,7 +114,7 @@ def endwalls(g, foot, dooring=True):
     sg = g.side; q = [(g.long, -sg * g.W / 2), (g.long, sg * (g.W / 2 - g.notch)), (g.short, sg * (g.W / 2 - g.notch)), (g.short, sg * g.W / 2)]
     def last_(k, n):  # the corridor's own window stands where the corridor is, not in the middle of the wall
         c = g.W / 2; o = door(1.7) if k == 0 and dooring else window(k, w=1.5, blind=0); e = o["w"] / 2 + 0.3; row = [(0, c - e, None), (c - e, c + e, {**o, "at": c}), (c + e, n, None)]; row = [r_ for r_ in row if r_[1] - r_[0] > 0.05]
-        return row if sg > 0 else [(n - y, n - x, dict(o_, at=n - o_["at"]) if o_ else None) for x, y, o_ in row[::-1]]
+        return row
     for i, (p, w_) in enumerate(zip(q, q[1:])):
         if sg > 0: p, w_ = w_, p  # clockwise either way
         bays = last_ if i == 0 else (lambda k, n: cut(n)) if i == 1 else (lambda k, n: one_(n, window(k + 2)) if k else cut(n))
@@ -196,14 +196,14 @@ def dressroom(G, P, deep, k, st, i, leg):
     for q, (u, way) in enumerate(((0.09, "u+"), (P - 0.09, "u-"))):
         if q and lone: continue
         state = {"b": "slats" if (i + q) % 5 == 4 else "bare", "h": "messy" if (i + q) % 2 else "bare", "l": "made" if q == 0 else "bare", "s": "bare"}[st]; keep = st == "l" and q == 0
-        r.bed(m, by(G, u, deep - 1.08, way), z, state, metal, i + q); D = by(G, u, deep - 2.68, way); r.desk(m, D, z, "books laptop lamp mug" if keep else "paper" if st == "h" and q else "", maple, i + q); x, y = D(0.0, 1.0); r.chair(m, lab.Frame(x, y, D.angle + math.pi + rnd.uniform(-0.6, 0.6)), z, R_.MAPLE if maple else "paint#4b4d50@0.1", None if (i + q) % 3 else R_.NAVY)
+        r.bed(m, by(G, u, deep - 1.08, way), z, state, metal, i + q); D = by(G, P / 2, deep - 0.06, "v-") if q == 0 and deep < 6.4 else by(G, u, deep - 2.68, way); r.desk(m, D, z, "books laptop lamp mug" if keep else "paper" if st == "h" and q else "", maple, i + q); x, y = D(0.0, 1.0); r.chair(m, lab.Frame(x, y, D.angle + math.pi + rnd.uniform(-0.6, 0.6)), z, R_.MAPLE if maple else "paint#4b4d50@0.1", None if (i + q) % 3 else R_.NAVY)
         if keep: kit.light((*D(0.35, 0.4), z + 1.35), "#ffd19a", 170, 4.0, "rooms")
         if st in "lh" and q == 0 or (st == "b" and (i + q) % 4 == 0): r.poster(m, by(G, u - 0.02 if q == 0 else u + 0.02, deep - 1.2, way), z + 1.35, seed=i + q)
     r.dresser(m, by(G, 2.35, VB + 0.08, "v+"), z, 2 if st == "h" else 0, maple, i)
-    if deep > 6.0 and not lone and st not in "sl": r.dresser(m, by(G, 0.09, VB + 0.55, "u+"), z, 0, maple, i + 1)
+    if deep > 6.4 and not lone and st not in "sl": r.dresser(m, by(G, 0.09, VB + 0.55, "u+"), z, 0, maple, i + 1)
     if st in "lh" or i % 5 == 0: r.lightstring(m, G(0.1, deep - 0.03, z + 2.9), G(P - 0.1, deep - 0.03, z + 2.9), 10, st == "l", seed=i, fallen=st == "h", out=G.way(0, -1))
     if st == "h": r.suitcase(m, turned(G, P / 2, deep - 1.6, rnd.uniform(-0.5, 0.5)), z, True, i) if i % 2 else r.heap(m, turned(G, P / 2, deep - 1.5), z, i, 3); r.carton(m, by(G, P - 0.12, VB + 0.45, "u-"), z, open_=True, fill=R_.CLOTHS[i % 6])
-    if st == "l": r.flat(m, G, 1.1, deep - 2.3, 2.3, deep - 0.5, z + 0.006, ("carpet#6d4a3c@0.2", "carpet#5e6d58@0.2")[i % 2]); r.fridge(m, by(G, 0.09, VB + 0.45, "u+"), z)
+    if st == "l": r.flat(m, G, 1.1, deep - 2.3, 2.3, deep - 0.5, z + 0.006, ("carpet#6d4a3c@0.2", "carpet#5e6d58@0.2")[i % 2]); r.fridge(m, by(G, 3.06, VB + 0.08, "v+"), z)
     if st == "b" and i % 4 == 1: r.carton(m, by(G, 0.12, VB + 0.2 if lone else deep - 3.6, "u+"), z) if lone else None
     F = turned(G, P / 2, deep - 2.0); flatlamp(F, k, 0.5, 0.5)
     if st in "lh" or i % 3 == 0: kit.light((F.x, F.y, HI[k] - 0.5), "#ffeccf", 380 if st != "b" else 220, 6.0, "rooms")
@@ -235,16 +235,17 @@ def tower():
     F = T_; stair, glass, lift, back = CORE["stair"], CORE["glass"], CORE["lift"], CORE["back"]
     for tag, (u0, u1, pr) in (("ts", stair), ("tl", lift)):
         c = [(u0, 0.0), (u0, pr), (u1, pr), (u1, 0.0)]; foot = min(land(*F(*q)) for q in c) - 0.7
+        near = [CORE.get("prev") if tag == "ts" and "prev" in CORE else F(u0 - 1, 0), *(F(*q) for q in c), CORE["next"] if tag == "tl" and "next" in CORE else F(u1 + 1, 0)]
         for i, (p, q) in enumerate(zip(c, c[1:])):
-            mit = ((-1, 1), (1, 1), (1, -1))[i]; bays = lambda k, n: cut(n, 5.2)
+            mit = tuple(round(bend(*near[j:j + 3]), 6) for j in (i, i + 1)); bays = lambda k, n: cut(n, 5.2)
             if i == 1: bays = lambda k, n: [(0, n, dict(window(1, w=0.7, h=2.6 if k else 2.9, sill=0.35, blind=0, pane=DARKPANE), at=n * 0.5))] if tag == "tl" and k else cut(n, 5.2)
             if math.dist(p, q) < 0.3: continue
             wall(f"{tag}{i}", F(*p), F(*q), range(7), bays, mit, foot, lambda k, s: GREY, last=False)
-        d = [(u0, back), (u0, pr), (u1, pr), (u1, back)]; dr = [None, None, None, {"at": (u1 - u0) / 2, "wide": 1.2}] if tag == "ts" else [None] * 4
+        b7 = back - (0.6 if tag == "ts" else 0.0); d = [(u0, b7), (u0, pr), (u1, pr), (u1, b7)]; dr = [None, None, None, {"at": (u1 - u0) / 2, "wide": 1.2}] if tag == "ts" else [None] * 4
         for i, (p, q) in enumerate(zip(d, d[1:] + d[:1])):  # the storey over the roof
             f = Facade(kit, f"{tag}7{i}", F(*p), F(*q), 1, 1); n = f.length; row = [(0, n / 2 - 0.9, None), (n / 2 - 0.9, n / 2 + 0.9, door(1.2, 2.1, pane="glass#30363a@0.6", at=n / 2)), (n / 2 + 0.9, n, None)] if dr[i] else cut(n, 5.2); FRONTS.append((f, (7,), None, lambda k, s: GREY, None)); DOORS_OUT.extend([(f, n / 2, 1.2, TOP)] if dr[i] else []); sh.wall, sh.build = GREY, "studStucco"
             for j, (s0, s1, o) in enumerate(row): sh.bay(f, 7, j, s0, s1, TOP, TT, o, False, TT, None, True, j == 0, j == len(row) - 1, TOP, None); f.mesh(kit.panels[-1 if not o else -2]) if False else None
-        o_ = 0.0; made = sheet(F, tag + "roof", rect(u0 + 0.02, back + 0.02, u1 - 0.02, pr - 0.02), TT + 0.1, 8, PINK, CEIL, kind="roof", build="steelDeck", shown=False)
+        o_ = 0.0; made = sheet(F, tag + "roof", rect(u0 + 0.02, b7 + 0.02, u1 - 0.02, pr - 0.02), TT + 0.1, 8, PINK, CEIL, kind="roof", build="steelDeck", shown=False)
     u0, u1 = glass; n = u1 - u0
     def stack(k, n): return [(n * i / 2, n * (i + 1) / 2, door(1.75, 2.6, at=n * (i + 0.5) / 2)) for i in range(2)] if k == 0 else [(n * i / 2, n * (i + 1) / 2, dict(wide(n / 2 - 0.34, 3.0, 0.12, "clear", 2), at=n * (i + 0.5) / 2, wall=GREY)) for i in range(2)]
     wall("tg", F(u0, 0), F(u1, 0), range(7), stack, (-1 if stair[2] else 0, -1 if lift[2] else 0), min(land(*F(u0, 1)), land(*F(u1, 1))) - 0.7, lambda k, s: GREY)
@@ -297,7 +298,7 @@ def steps_out(door_, way, top, out, wide_, breaks=14, flat=0.0):
     while True:
         n = 1
         while n < breaks and (z - land(*at_(v + 0.32 * (n - 1)))) / n > 0.17: n += 1
-        run = 0.32 * (n - 1); done = (z - land(*at_(v + run))) / n <= 0.171; zf = land(*at_(v + run)) if done else z - n * 0.165
+        run = max(0.32 * (n - 1), 0.23 * n) if n > 1 else 0.0; done = (z - land(*at_(v + run))) / n <= 0.171; zf = land(*at_(v + run)) if done else z - n * 0.165
         if run > 0.1: s.steps((*at_(v + run), zf), (*at_(v), z), wide_, n, WALK, cheeks=KERB, nosing="paint#5b544b@0.2", deep=max(0.5, zf - min(land(*at_(v + run * q, e * wide_ / 2)) for q in (0, 0.5, 1) for e in (-1, 1)) + 0.5))
         if n > 2:
             for o in (-1, 1): e = o * (wide_ / 2 - 0.12); s.pipe_rail((*at_(v + run, e), zf), (*at_(v, e), z))

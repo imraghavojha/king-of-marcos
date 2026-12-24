@@ -11,7 +11,7 @@ def crates(m, G, n, seed=0):
 def billets():
     """The rooms they sleep in: a crate with a candle beside the bed, a pack on the wall."""
     for n, (G, P, deep, k, st, i, leg) in enumerate(q for q in ROOMS if q[4] == "s"):
-        C = by(G, 0.09, deep - 3.55, "u+"); r.cot(f"cot{n}", C, L[k], k, i); r.oc(f"kit{n}", by(G, P - 0.09, deep - 3.62, "u-"), L[k], k, 0.62, 0.36, 0.66, lambda m, H: r.pack(m, H, 0.0), "woodFloor", health=30)
+        C = by(G, 3.05, VB + 0.09, "v+"); r.cot(f"cot{n}", C, L[k], k, i); r.oc(f"kit{n}", by(G, 0.09, 1.98, "u+"), L[k], k, 0.62, 0.36, 0.66, lambda m, H: r.pack(m, H, 0.0), "woodFloor", health=30)
 def pile(name, F, z, k=0):
     """Muskets stacked in a pyramid."""
     def draw(m, G):
@@ -41,4 +41,4 @@ def corridorarmy(leg, seed=0):
     for k in range(1, 7):
         rr = random.Random(k * 7 + seed)
         if (k + seed) % 2: packs(f"packs{leg.name}{k}", by(leg.F, leg.P * (3 + k % 3) + 0.95, -0.88, "v+"), k)
-        if (k + seed) % 3 == 1: washing(f"wash{leg.name}{k}", turned(leg.F, leg.P * 7 + 2.4, 0), k, 4)
+        if (k + seed) % 3 == 1: washing(f"wash{leg.name}{k}", turned(leg.F, leg.P * 6 + 1.9, 0.62), k, 4)
