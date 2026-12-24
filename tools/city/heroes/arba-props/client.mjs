@@ -149,8 +149,9 @@ export async function installProps(ctx, panels) {
     for (const site of Object.values(sites)) if (slugs.includes(site.slug)) {
       const [ox, oy, oz] = site.origin, dx = eye.x - ox, dz = eye.z - oz, k = Math.cos(site.yaw), q = Math.sin(site.yaw), x = dx * k - dz * q, y = -(dx * q + dz * k), h = eye.y - oy;
       const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(site.court !== false && Math.abs(x) < 9.2 && Math.abs(y) < 8);
+      const court = site.court !== false && Math.abs(x) < 9.5 && Math.abs(y) < 8.3 && h > -1.5;
       const storey = Math.floor((h + 0.3) / 3.25), within = (r) => r.bounds && Math.abs(r.floor - oy - storey * 3.25) < 0.5 && x > r.bounds[0] && x < r.bounds[2] && y > r.bounds[1] && y < r.bounds[3];
-      spots[site.slug] = { inside, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
+      spots[site.slug] = { inside, court, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
     }
     return spots;
   }
@@ -161,6 +162,8 @@ export async function installProps(ctx, panels) {
     if (!r) return d < limit;
     const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
     if (r.yard) return d < limit;
+    // Corridors look into the court through their windows, and only from there can one look in.
+    if (r.court && spot.court) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (spot.inside) {
       if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));

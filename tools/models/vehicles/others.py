@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import atlas
+import service
 from carbody import wheel
 from lib import A, Chart, Model, Surface, clean, curve, fillet, grow, resample, rmax, rotm, spline, unit
 
@@ -69,7 +70,7 @@ def bus(spec):
             for c in m.chunks[k:]: c['pos'] = c['pos'] * [-1, 1, 1]; c['nrm'] = c['nrm'] * [-1, 1, 1]; c['tri'] = c['tri'][:, ::-1]
             for p in m.parts:
                 if p['name'].startswith('glassL'): p['pivot'][0] *= -1
-        q = s.side([(2.0, 1.27)])[0]; m.quad([sx * (W + .005), .96, -.9 if sx > 0 else .2], [0, 0, -sx * 1.35], [0, .17, 0], atlas.sign('BUS_SIDE'))
+        q = s.side([(2.0, 1.27)])[0]; m.quad([sx * (W + .005), .96, -1.32 if sx > 0 else .2], [0, 0, -sx * 1.35], [0, .17, 0], atlas.sign('BUS_SIDE'))
         a = atlas.sign('BUS_NUM'); m.quad([sx * (W + .004), .98, 5.35], [0, 0, -sx * .3], [0, .1, 0], (a[0], a[1], a[0] + .195, a[3]), detail=1)
         a = atlas.sign('BUS_DEST'); q = s.side([(-3.5, 2.6)])[0]; m.quad([sx * (q[0] + .004), 2.64, -3.4 if sx > 0 else -4.4], [0, 0, -sx * .55], [0, .07, 0], a, 'bulbTurn' if 0 else 'gauge', detail=1)
     # doors: two folding leaves each
@@ -94,7 +95,7 @@ def bus(spec):
     for sx, w, nm in ((1, wsr, 'glassWSR'), (-1, mirr(wsr), 'glassWS')):
         m.part(nm, w.mean(0), kind='glass'); m.panel(CF, w, 'glass', nm, gap=-.004, grid=.25, off=-.01, lip=0, thick=.007, refine=1)
         uv = CF.inv(w); m.panel(CF, w, 'rubber', holes=[CF.fwd(clean(grow(uv if __import__('lib').area2(uv) > 0 else uv[::-1], -.028)))], gap=-.002, grid=.8, off=.004, lip=.02, refine=0)
-    gp = m.part('glassSign', sg.mean(0), kind='glass'); m.panel(F, sg, 'glass', gp, gap=-.003, grid=.5, off=-.005, lip=0, refine=0, detail=1); c = sg.mean(0); m.quad(c + [0, 0, .06], [-.82, 0, 0], [0, .11, 0], atlas.sign('BUS_DEST'), 'gauge')
+    gp = m.part('glassSign', sg.mean(0), kind='glass'); m.panel(F, sg, 'glass', gp, gap=-.003, grid=.5, off=-.005, lip=0, refine=0, detail=1); c = sg.mean(0); m.quad(c + [0, 0, .06], [-.82, 0, 0], [0, .11, 0], atlas.sign('BUS_DEST'), 'gauge'); m.box(c + [0, 0, .12], [.95, .19, .05], 'under', r=.01, detail=1)
     from carbody import Car
     lampf = Car.lamp; H_ = type('X', (), {})(); H_.m, H_.s = m, s
     for i, q in enumerate(lamps): lampf(H_, CF, q, 'body', 'lensClear', [(.5, .5, .06, 'bulbHead')], .08)
@@ -112,8 +113,12 @@ def bus(spec):
     m.panel(CR, np.vstack([mirr(half), half[::-1]]), 'paint', holes=[CR.fwd(q * [sx, 1]) for q in rl for sx in (1, -1)], gap=0, grid=.14, hole_lip=.03, refine=1)
     for q, lens, b in zip(rl, ('lensRed', 'lensAmber', 'lensRed'), ('bulbTail', 'bulbTurn', 'bulbTail')): lampf(H_, CR, q, 'body', lens, [(.5, .5, .05, b)], .05)
     ep = m.part('hood', (0, 1.72, zr - .02), (-1, 0, 0)); o = s.rear(fillet([(-.86, .62), (.86, .62), (.86, 1.72), (-.86, 1.72)], .04, .1)); m.panel(R, o, 'paint', ep, gap=0, grid=.2, off=.012, lip=.02, refine=0)
-    for i in range(9):
-        q = s.rear([(-.7, .8 + i * .07), (.7, .8 + i * .07)]); m.sweep(q + [0, 0, .02], [(-.02, -.01), (.02, -.012), (.016, .014), (-.02, 0)], 'under' if i % 1 else 'trim', ep, up=(0, 0, 1), detail=1)
+    zl = float(s.rear([(0, 1.1)])[0][2]) + .032  # a dark opening with straight slats in a frame, two latches and a handle below it
+    m.box([0, 1.12, zl - .012], [.72, .36, .006], 'under', ep, r=.004, detail=1); m.sweep([(-.73, .75, zl), (.73, .75, zl), (.73, 1.49, zl), (-.73, 1.49, zl)], [(-.018, -.016), (.018, -.016), (.014, .012), (-.014, .012)], 'trim', ep, up=(0, 0, 1), closed=True, detail=1)
+    for i in range(13): m.box([0, .795 + i * .054, zl], [.715, .021, .0035], 'paint', ep, r=.002, rot=(-.6, 0, 0), detail=1)
+    for sx in (-1, 0, 1): m.box([sx * .36, 1.12, zl + .003], [.008, .36, .012], 'trim', ep, r=.003, detail=2)
+    for sx in (-1, 1): m.box([sx * .62, .685, zl + .004], [.05, .022, .008], 'steel', ep, r=.005, detail=1)
+    m.tube([(-.12, .69, zl - .004), (-.12, .69, zl + .028), (.12, .69, zl + .028), (.12, .69, zl - .004)], .008, 'chrome', ep, smooth=False, detail=1)
     a = atlas.sign('BUS_DEST'); rw = s.rear(fillet([(-.7, 2.0), (.7, 2.0), (.66, 2.55), (-.66, 2.55)], .06, .1)); m.panel(R, rw, 'frit', gap=0, grid=.3, off=.004, lip=.01, refine=0); m.quad([0, 2.4, float(rw[:, 2].max()) + .008], [.3, 0, 0], [0, .04, 0], a, 'gauge', detail=1)
     q = CR.fwd(np.c_[np.linspace(-1.2, 1.2, 40) * .85, np.full(40, .52)]); m.part('bumperR', (0, .52, zr), (0, 0, 1)); m.sweep(q, [(-.12, -.05), (.12, -.05), (.12, .07), (-.12, .07)], 'rubber', 'bumperR', up=s.normal(q) * [1, 0, 1])
     m.quad([0, 1.86, zr - .02], [.1525, 0, 0], [0, .0762, 0], atlas.PLATE, detail=1)
@@ -154,6 +159,7 @@ def bus(spec):
     wheel(m, 'wheelRR', [1.1, .48, aR], .48, .28, 'steel', .29, 'alu', seg=40)
     for sx in (-1, 1): m.lathe([sx * .77, .48, aR], [sx, 0, 0], [(.28, -.12), (.4, -.14), (.468, -.12), (.48, -.09), (.48, .09), (.468, .12), (.4, .14), (.28, .12)], 'tyre', 'wheelRR' if sx > 0 else 'wheelRL', seg=30, detail=1)
     m.tube([(-1.1, 2.3, 6.1), (-1.1, 2.9, 6.05), (-1.1, 2.98, 6.15)], .05, 'iron', detail=1)
+    service.bus(m, s, wins, dF, dR, zf, zr, H, W, aF, aR)
     return m
 
 
@@ -207,6 +213,7 @@ def cart(spec):
     for sx in (-1, 1): m.quad([sx * .5515, .64, .8], [0, 0, -sx * .4], [0, .05, 0], atlas.sign('CART'), detail=1); m.box([sx * .46, .66, 1.235], [.045, .035, .012], 'lensRed', r=.01, detail=0)
     m.box([0, .3, .2], [.34, .05, .95], 'under', r=.03); m.cyl([-.4, .23, aR], [.4, .23, aR], .04, 'iron', detail=1); m.cyl([-.4, .23, aF], [.4, .23, aF], .022, 'iron', detail=1); m.box([0, .27, .75], [.13, .1, .16], 'iron', r=.05, seg=2, detail=1)
     for tag, ax in (('F', aF), ('R', aR)): wheel(m, 'wheel' + tag + 'R', [.47, .23, ax], .23, .2, 'steel', .105, 'steel', seg=28)
+    service.cart(m, s, spec)
     return m
 
 

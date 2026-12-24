@@ -252,7 +252,7 @@ export async function run(params: URLSearchParams) {
       }
       // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
       const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
-      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
+      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : net ? net.blend(now) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
       if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {

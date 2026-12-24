@@ -5,9 +5,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { arguments_, open } from '../../bench/page.mjs';
 
 const a = arguments_(), all = JSON.parse(readFileSync('assets/built/characters/people/people.json', 'utf8')).people.map((p) => p.id), ids = a.ids ? a.ids.split(',') : all, views = (a.views ?? 'row').split(','), folder = 'refs/shots/people', name = a.out ?? 'look'; mkdirSync(folder, { recursive: true });
-const s = await open({ query: `only=render,terrain,characters,stage&play&mission=yard&hour=${a.hour ?? 5.4}&gear=0&drs=0&character=raghav&people=${a.people ?? 'full'}&${a.query ?? 'tier=high'}`, size: a.size ?? '1720x900' });
+const s = await open({ ready: 300_000, query: `only=render,terrain,characters,stage&play&mission=yard&hour=${a.hour ?? 5.4}&gear=0&drs=0&character=raghav&people=${a.people ?? 'full'}&${a.query ?? 'tier=high'}`, size: a.size ?? '1720x900' });
 try {
-  const { page } = s; await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 60000 }).catch(() => {});
+  const { page } = s; await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 240000 }).catch(() => {});
   await page.evaluate(async (o) => { const { stand } = await import('/tools/characters/people/look.ts'); window.__look = await stand(window.__game, o); }, { ids, poses: (a.poses ?? 'wait').split(','), gap: Number(a.gap ?? 0.95), fire: 'fire' in a });
   if (a.probe) await page.evaluate(async (list) => { const m = await import('/tools/characters/people/probe.ts'); window.__probe = m.probe(window.__game); void list; }, a.probe);
   await page.waitForTimeout(Number(a.settle ?? 2500)); const files = [];

@@ -1,0 +1,139 @@
+diff --git a/src/client/vehicles/car.ts b/src/client/vehicles/car.ts
+index 81be391..3fae40b 100644
+--- a/src/client/vehicles/car.ts
++++ b/src/client/vehicles/car.ts
+@@ -45,7 +45,12 @@ export class Car {
+   dispose(): void { this.pool.release(this.row); }
+ 
+   part(name: string): number { return this.model.part.get(name) ?? -1; }
+-  open(name: string, wide: boolean): void { const p = this.part(name); if (p >= 0) this.wanted[p] = wide ? 1.12 : 0; }
++  open(name: string, wide: boolean): void { this.hang(name, wide ? 1.12 : 0); }
++  /** Leaves a part standing at an angle: a bonnet on its catch, a bumper on its last bracket. */
++  hang(name: string, angle: number): void { const p = this.part(name); if (p >= 0) this.wanted[p] = angle; }
++  has(name: string): boolean { const p = this.part(name); return p >= 0 && this.state[p * 4] < GONE; }
++  /** As it left the yard. */
++  mend(): void { this.state.fill(0); this.wanted.fill(0); this.flat.fill(0); this.nextDent = 0; const o = (this.row * this.pool.width + 8) * 4; this.pool.data.fill(0, o, o + LIVE.dents * 4); }
+   carries(player: number): boolean { return this.riders?.includes(player) ?? false; }
+   /** Someone in this seat shoots or aims, so their window goes down for a while. */
+   lower(player: number): void {
+@@ -191,7 +196,7 @@ export class Car {
+     const flash = this.blink > 0.35 && this.blink * 1.5 % 1 < 0.55 ? 1 : 0;
+     this.burnt = this.wrecked ? Math.min(1, this.burnt + dt * 0.22) : 0;
+     old.set([...linear(paint), fade, ...linear(second), rust, this.mud, this.dust, this.blood, this.burnt, lit, lit * 0.45 + (this.braking && this.engine ? 2.2 : 0), this.steer < 0 ? flash : 0, this.steer > 0 ? flash : 0,
+-      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), 0], start);
++      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' ? 0.6 : this.kind === 'pickup' || this.kind === 'golfCart' ? 0.08 : this.kind === 'bus' ? 0.15 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), this.model.part.has('glassHeadFR') ? (lit && Math.abs(this.speed) > 9 ? 2 : 1) : 0], start);
+     const s = pool.spheres, c = this.row * 4; s[c] = this.position.x; s[c + 1] = this.position.y; s[c + 2] = this.position.z; s[c + 3] = model.radius + 0.6;
+   }
+ 
+diff --git a/src/client/vehicles/hurt.ts b/src/client/vehicles/hurt.ts
+new file mode 100644
+index 0000000..654985f
+--- /dev/null
++++ b/src/client/vehicles/hurt.ts
+@@ -0,0 +1,29 @@
++import * as THREE from 'three/webgpu';
++import type { Car } from './car.ts';
++
++const at = new THREE.Vector3();
++/**
++ * How badly a vehicle is hurt, told from thirty metres: scratched, limping, nearly dead.
++ * Hits leave their own marks where they land (impacts.ts). These steps come on top, always in the same order and on the same side,
++ * so that everybody in the room sees the same truck and learns to read it.
++ */
++export const STEPS = [0.75, 0.5, 0.25] as const;
++export const step = (health: number): number => STEPS.reduce((n, limit) => n + (health < limit ? 1 : 0), 0);
++
++const MARKS: ((car: Car, front: number, back: number) => void)[] = [
++  // Scratched: one eye out, a corner pushed in, the first crack.
++  (car, front) => { car.lose(car.part('glassHeadFL')); car.dent(at.set(-0.82, 0.72, front + 0.06), 0.42); car.crack(car.part('glassWS'), 0.22, at.set(-0.35, 1.35, front * 0.35)); },
++  // Limping: the bumper drags, the bonnet stands on its catch, a tyre is flat and a tail lamp dark.
++  (car, front, back) => { car.hang('bumperF', car.has('glassHeadFR') ? 0.17 : 0.05); car.hang('hood', 0.13); car.dent(at.set(-0.86, 0.8, front + 0.35), 0.62); car.dent(at.set(0.9, 0.75, back - 0.3), 0.45); car.lose(car.part('glassTailRR')); car.puncture(car.spec.wheels.length - 1); },
++  // Nearly dead: the bonnet is up, a door is gone, the back bumper hangs, the glass is white.
++  (car, front, back) => { car.hang('hood', 0.44); car.lose(car.part('doorFR')); car.hang('bumperR', car.has('glassHeadFR') ? -0.13 : -0.04); car.crack(car.part('glassWS'), 0.4, at.set(0.3, 1.4, front * 0.35)); car.lose(car.part('glassBL')); car.dent(at.set(0.2, 0.95, front + 0.1), 0.6); car.dent(at.set(-0.9, 0.85, 0.2), 0.5); car.dent(at.set(-0.92, 0.75, back - 0.25), 0.4); },
++];
++const done = new WeakMap<Car, number>();
++
++export function hurt(car: Car): void {
++  if (car.kind === 'glassBoat' || car.kind === 'dirtBike' || car.kind === 'golfCart') return;
++  const now = step(car.health); let was = done.get(car) ?? 0;
++  if (now < was) { car.mend(); was = 0; }
++  for (; was < now; was++) MARKS[was](car, car.model.min.z, car.model.max.z);
++  done.set(car, now);
++}
+diff --git a/src/client/vehicles/index.ts b/src/client/vehicles/index.ts
+index f334507..7c9773c 100644
+--- a/src/client/vehicles/index.ts
++++ b/src/client/vehicles/index.ts
+@@ -8,6 +8,7 @@ import * as THREE from 'three/webgpu';
+ import { wellMaterial } from './material.ts';
+ import { loadLibrary, type Library } from './library.ts';
+ import { Demo } from './demo.ts';
++import { hurt } from './hurt.ts';
+ import { Impacts } from './impacts.ts';
+ import { Marks } from './marks.ts';
+ import type { ParkedFile } from '../../shared/parked.ts';
+@@ -54,7 +55,7 @@ export function create(): VehiclesModule {
+       if (car && car.kind !== state.kind) { drop(car); cars.delete(state.id); car = undefined; }
+       if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
+       const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
+-      car.update(dt, last, state, alpha, around);
++      car.update(dt, last, state, alpha, around); hurt(car);
+       if (demo && ctx.params.get('cars') === 'hurt' && car.kind === 'bus') { car.puncture(0); car.puncture(2); }
+       if (car.kind === 'glassBoat') { well(car); const aboard = (ctx.local?.state.vehicle === state.id || ctx.local?.state.deck === state.id) && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
+       for (const p of ctx.snapshot!.players) if (p.vehicle === state.id && p.aiming) car.lower(p.id);
+diff --git a/src/client/vehicles/material.ts b/src/client/vehicles/material.ts
+index d08e1da..2065946 100644
+--- a/src/client/vehicles/material.ts
++++ b/src/client/vehicles/material.ts
+@@ -11,7 +11,7 @@ const { Fn, If, Discard, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, fl
+  *   0 paint, fade   1 second colour, rust   2 mud, dust, blood, burnt   3 head, tail, left and right indicator
+  *   4 plate, cabin light, metallic, glass tint
+  * Still rows:  5-7 where it stands   8-11 dents   12-21 one number per part (see Still)
+- * Live rows:   5 canopy, reverse light, snow   6 model   8-15 dents   16.. seven per part: matrix, last matrix, state and where it was hit
++ * Live rows:   5 canopy, reverse light, snow, lamps (0 one bulb does it all, 1 high beam and brake have their own, 2 high beam on)   6 model   8-15 dents   16.. seven per part: matrix, last matrix, state and where it was hit
+  */
+ export const LIVE = { width: 16 + MOST_PARTS * 7, parts: 16, stride: 7, dents: 8 } as const;
+ export const STILL = { width: 22, parts: 12, dents: 4 } as const;
+@@ -150,8 +150,11 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
+   const lamps = (): Node => Fn(() => {
+     const on = head(3).toConst(), out = vec3(0).toVar(), left = vRest.x.lessThan(0).toConst(), front = vRest.z.lessThan(0).toConst(), turn = select(left, on.z, on.w).toConst();
+     const reverse = live ? cell(5, row).y : float(0);
+-    If(is('bulbHead').or(is('lensClear').and(front)), () => { out.assign(vec3(1, 0.86, 0.66).mul(on.x).mul(select(is('bulbHead'), 60000, 1700))); })
+-      .ElseIf(is('bulbTail').or(is('lensRed')), () => { out.assign(vec3(1, 0.035, 0.02).mul(on.y).mul(select(is('bulbTail'), 9000, 2600))); })
++    // Where lamps come in pairs, `edge` tells the second one: high beam in front, brake behind.
++    const pairs = (live ? cell(5, row).w : float(0)).toConst(), second = pairs.greaterThan(0.5).and(vInfo.z.greaterThan(0.5)).toConst();
++    const beam = select(second, on.x.mul(pairs.sub(1).max(0)), on.x).toConst(), red = select(pairs.greaterThan(0.5), select(second, on.y.sub(0.45).max(0), on.y.min(0.45)), on.y).toConst();
++    If(is('bulbHead').or(is('lensClear').and(front)), () => { out.assign(vec3(1, 0.86, 0.66).mul(beam).mul(select(is('bulbHead'), 60000, 1700))); })
++      .ElseIf(is('bulbTail').or(is('lensRed')), () => { out.assign(vec3(1, 0.035, 0.02).mul(red).mul(select(is('bulbTail'), 9000, 2600))); })
+       .ElseIf(is('bulbTurn').or(is('lensAmber')), () => { out.assign(vec3(1, 0.36, 0.04).mul(turn.mul(4).add(select(front, on.x, 0).mul(0.25))).mul(select(is('bulbTurn'), 6000, 1700))); })
+       .ElseIf(is('bulbReverse'), () => { out.assign(vec3(1, 0.93, 0.8).mul(reverse).mul(4000)); });
+     return out;
+@@ -267,6 +270,11 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
+     const alpha = select(pane, misc.w.mod(4).mul(0.55).mul(smoothstep(-0.2, 0.5, vRest.z).mul(0.7).add(0.3)).add(0.2), select(is('lensClear'), 0.16, 0.8)).toVar();
+     // Dust, with the swept arcs left clearer by the wipers.
+     const film = grime.y.mul(0.34).add(grime.x.mul(0.25)).mul(wide.r.mul(0.8).add(0.35)).mul(near.r.mul(0.4).add(0.8)).toVar();
++    // Two blades leave two clean fans on the truck's windscreen, and a rim of dirt where they turn.
++    if (live) If(pane.and(cell(5, row).w.greaterThan(0.5)).and(n.z.lessThan(-0.35)).and(vRest.z.lessThan(0)), () => {
++      const y = vRest.y.sub(1.12).mul(1.25).toConst(), a = vec2(vRest.x.add(0.5), y).length().toConst(), b = vec2(vRest.x.sub(0.1), y).length().toConst(), ring = (r: Node): Node => smoothstep(0.13, 0.16, r).mul(smoothstep(0.56, 0.53, r));
++      film.assign(mix(film.mul(1.9).add(grime.y.mul(0.16)), film.mul(0.22), max(ring(a), ring(b))).add(grime.y.mul(0.3).mul(smoothstep(0.012, 0, a.sub(0.55).abs().min(b.sub(0.55).abs())))));
++    });
+     const lying = environment.snow.mul(smoothstep(0.25, 0.75, normalLocal.y.add(wide.r.mul(0.3)))).mul(snowed).clamp().toConst();
+     tint.assign(mix(tint, vec3(0.2, 0.17, 0.12), film)); alpha.assign(max(alpha, film.mul(0.75)));
+     const lines = max(web.mul(smoothstep(0, 0.35, broken)), crumbs.g.mul(smoothstep(0.45, 0.8, broken)).mul(0.75)).mul(select(pane, 1, 0)).toConst();
+diff --git a/src/client/vehicles/trail.ts b/src/client/vehicles/trail.ts
+index 9d0b328..a0b0c2f 100644
+--- a/src/client/vehicles/trail.ts
++++ b/src/client/vehicles/trail.ts
+@@ -52,8 +52,10 @@ export class Trail {
+     if (!on) { if (b) { b.front.set({ candela: 0 }); b.back.set({ candela: 0 }); } return; }
+     if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 60, direction: [0, 0, -1], angle: 0.7, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
+     const { points } = car.spec, l = points.headL ?? [0, 1, -1], t = points.tailL ?? [0, 1, 1];
+-    p.set(0, l[1], l[2] - 0.25).applyMatrix4(car.body); way.set(0, -0.075, -1).transformDirection(car.body);
+-    b.front.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.kind === 'glassBoat' ? 5200 : car.kind === 'dirtBike' || car.kind === 'golfCart' ? 12000 : 38000 });
++    // One lamp out: half the light, from the side that still has it, and it squints.
++    const lost = car.part('glassHeadFL') >= 0 && !car.has('glassHeadFL') ? 1 : 0;
++    p.set(lost * 0.7, l[1], l[2] - 0.25).applyMatrix4(car.body); way.set(lost * 0.05, -0.075, -1).transformDirection(car.body);
++    b.front.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.kind === 'glassBoat' ? 5200 : car.kind === 'dirtBike' || car.kind === 'golfCart' ? 12000 : 38000 * (1 - lost * 0.45) });
+     p.set(0, t[1], t[2] + 0.3).applyMatrix4(car.body); way.set(0, -0.25, 1).transformDirection(car.body); b.back.set({ position: [p.x, p.y, p.z], direction: [way.x, way.y, way.z], candela: car.braking ? 130 : 28 });
+   }
+ }

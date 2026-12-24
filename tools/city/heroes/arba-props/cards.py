@@ -1139,6 +1139,137 @@ def mark_wet(c):
     soft(c, 91, lambda r: [(128 + r.gauss(0, 34), 128 + r.gauss(0, 40), r.uniform(8, 30), 1) for _ in range(26)] + [(128 + r.gauss(0, 60), 128 + r.gauss(0, 60), r.uniform(1.5, 6), r.uniform(.4, 1)) for _ in range(60)], 0.5, ["#17150f"], 2.2)
 
 
+# Doors and corridors
+@card(200, 136)
+def door_board(c):
+    c.box(0, 0, 200, 136, "#eceeec")
+    c.lines(["gone home!", "back Jan 8", "plants: 304"], 100, 30, 25, "#2447a8", "marker", 1.35, "mm")
+    c.scribble(130, 118, 50, 1, "#a8433a", 5, 4, 1.6)
+
+
+for i, (a, b, tone) in enumerate((("NOODLE BAR", "open till 3 am", "#a8433a"), ("PIZZA BY", "THE METER", "#2f4a43"))):
+    def hanger(c, a=a, b=b, tone=tone):
+        c.box(0, 0, 105, 240, "#efe8d6")
+        c.box(0, 60, 105, 74, tone)
+        c.oval(52, 26, 17, 17, "#8a8478")
+        c.text(a, 52, 86, 17, "#efe8d6", "futura", "mm", 94)
+        c.text(b, 52, 110, 13, "#efe8d6", "futura", "mm", 94)
+        c.scribble(12, 156, 80, 7, "#6a6458", 2.4, 3)
+    CARDS[f"hanger_{i}"] = (105, 240, hanger)
+
+
+@card(100, 240)
+def hanger_dnd(c):
+    c.box(0, 0, 100, 240, "#26323a")
+    c.oval(50, 28, 17, 17, "#8a8478")
+    c.lines(["I HAVE", "A FINAL", "OR I AM", "ASLEEP."], 50, 92, 19, "#e8dfc8", "futura", 1.5, "mm", 88)
+
+
+@card(512, 36)
+def door_tape(c):
+    c.box(0, 0, 512, 36, "#c9a52c")
+    for x in (128, 384):
+        c.text("CAUTION  GENIUS AT WORK", x, 19, 17, "#1c1c1a", "black", "mm", 236)
+
+
+@card(256, 256)
+def cut_stickers(c):
+    c.im = Image.new("RGBA", c.im.size, (60, 60, 60, 0))
+    c.d = ImageDraw.Draw(c.im)
+    c.oval(62, 60, 44, 44, "#2f4a43")
+    c.text("RIVER", 62, 52, 22, "#e8dfc8", "futura")
+    c.text("RATS", 62, 74, 20, "#c9a55c", "futura")
+    c.box(126, 24, 112, 48, "#7d2a2a", 6)
+    c.text("HONK IF YOU", 182, 40, 14, "#efe8d6", "bold")
+    c.text("CAN PARK", 182, 58, 15, "#efe8d6", "bold")
+    c.poly([(60, 128), (104, 212), (16, 212)], "#c9a52c")
+    c.text("!", 60, 186, 46, "#1c1c1a", "black")
+    c.oval(168, 136, 50, 40, "#e8e2d0")
+    c.text("KETTLE CO-OP", 168, 130, 13, "#2b3a3e", "rock")
+    c.text("est. in a dorm", 168, 148, 11, "#7a6a50", "hand")
+    c.box(120, 192, 110, 40, "#26323a", 4)
+    c.text("low fi, high rent", 175, 212, 14, "#e8dfc8", "mono", "mm", 100)
+
+
+@card(216, 280)
+def door_notice(c):
+    c.box(0, 0, 216, 280, "#f1ecdf")
+    c.box(0, 0, 216, 46, "#28464a")
+    c.text("ARBO", 108, 24, 26, "#efeadd", "futura")
+    c.lines(["Freeze warning", "tonight, 24 F"], 108, 74, 21, "#2b3a3e", "serif", 1.3, "mm", 190)
+    c.lines(["Leave the heat at 60.", "Drip every faucet.", "Cabinet doors open.", "Leak? Call, don't text."], 108, 138, 14.5, "#3a4448", "sans", 1.75, "mm", 190)
+    c.scribble(70, 252, 80, 1, "#2447a8", 5, 3, 1.4)
+
+
+# Wear on walls
+@card(256, 96)
+def mark_scuff(c):
+    """Where furniture and bags have gone along."""
+    def blobs(r):
+        out = []
+        for _ in range(16):
+            x, y, L, t = r.uniform(14, 200), r.uniform(14, 82), r.uniform(18, 90), r.uniform(-0.14, 0.14)
+            for i in range(int(L)):
+                if r.random() < 0.8:
+                    out.append((min(246, x + i), y + i * t + r.gauss(0, 0.5), r.uniform(0.5, 1.3), r.uniform(.3, .9)))
+        return out
+    soft(c, 92, blobs, 0.5, ["#17150f"], 0.5)
+
+
+@card(96, 160)
+def mark_shoe(c):
+    """The sole of somebody who leant here."""
+    def blobs(r):
+        out = []
+        for row in range(17):
+            y = 16 + row * 7.6
+            w = (15 if y < 84 else 11) * math.sin(math.pi * min(1, max(0.12, (y - 6) / 138)) ** 0.8) + 4
+            if 84 < y < 102:
+                continue
+            for i in range(14):
+                out.append((48 + (i / 13 * 2 - 1) * w, y + 2.4 * math.sin(i * 1.4), 1.9, r.uniform(.35, 1)))
+        return out
+    soft(c, 93, blobs, 0.55, ["#17150f"], 0.8)
+
+
+@card(160, 128)
+def mark_hands(c):
+    """Grease round a switch or a door frame."""
+    soft(c, 94, lambda r: [(80 + r.gauss(0, 24), 64 + r.gauss(0, 20), r.uniform(4, 14), r.uniform(.15, .6)) for _ in range(60)], 0.34, ["#17150f"], 5)
+
+
+@card(96, 96)
+def mark_dent(c):
+    """A door handle was here, often."""
+    def blobs(r):
+        return [(48 + 13 * math.cos(a / 9) + r.gauss(0, 1), 48 + 12 * math.sin(a / 9) + r.gauss(0, 1), r.uniform(1.4, 3), r.uniform(.5, 1)) for a in range(57)] + [(48 + r.gauss(0, 6), 50 + r.gauss(0, 6), 4, 0.35) for _ in range(14)] + [(48 + i * 1.2, 60 + i * 0.7 + r.gauss(0, 1), 0.9, 0.8) for i in range(22)]
+    soft(c, 95, blobs, 0.7, ["#17150f"], 0.9)
+
+
+def leak(i):
+    """Water that came through: a tea-coloured cloud with a dark rim, running down on walls. This one is drawn lit."""
+    def f(c):
+        import numpy as np
+        rng, r = np.random.default_rng(96 + i), random.Random(96 + i)
+        W_, H_ = c.im.size
+        yy, xx = np.mgrid[0:H_, 0:W_].astype(float)
+        f_ = np.zeros((H_, W_))
+        for _ in range(9):
+            x, y, q = W_ * r.uniform(.3, .7), H_ * (r.uniform(.3, .7) if i == 0 else r.uniform(0, .3)), W_ * r.uniform(.10, .22)
+            f_ = np.maximum(f_, 1 - np.hypot(xx - x, (yy - y) * (1 if i == 0 else 0.45)) / q / 1.5)
+        n = np.asarray(Image.fromarray((rng.random((max(2, H_ // 24), max(2, W_ // 24))) * 255).astype("uint8")).resize((W_, H_), Image.BICUBIC), float) / 255
+        f_ = f_ + (n - 0.5) * 0.35
+        inside = np.clip(f_ / 0.10, 0, 1)
+        rim = np.exp(-((f_ - 0.10) / 0.05) ** 2) + 0.6 * np.exp(-((f_ - 0.32) / 0.04) ** 2)
+        a = np.clip(inside * 0.20 + rim * 0.42 * inside, 0, 0.75)
+        edge = np.clip(np.minimum(np.minimum(xx, W_ - 1 - xx), np.minimum(yy if i == 0 else H_, H_ - 1 - yy)) / (W_ * 0.05), 0, 1)
+        c.im = Image.fromarray(np.dstack([np.full((H_, W_), v, float) for v in (112, 82, 44)] + [a * edge * 255]).astype("uint8"), "RGBA")
+    return f
+
+
+CARDS["mark_leak_0"], CARDS["mark_leak_1"] = (192, 192, leak(0)), (160, 256, leak(1))
+
+
 def draw():
     out = {}
     for name, (w, h, f) in CARDS.items():
