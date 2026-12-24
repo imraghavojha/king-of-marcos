@@ -1,5 +1,12 @@
-state: done
-step: mission 15 after the critic: all five changes are in, tested and measured on this version
+state: working
+step: what is new in the lab between 2f6ebf13 and de81cabf. Mission 14 is found, mission 2 follows. (Mission 15 itself is done, everything below "Take over" is unchanged.)
+
+## Lab, 2f6ebf13 to de81cabf
+**Mission 14, "goes down" and "looks away": it is the lab's player, not the game.** A person gets up there.
+- **Which commit:** de81cabf (falling men), alone. Taken back, both games are fine; with any of the other three taken back, they still fail. But it only tips the first domino: from 22.8 s a levy who falls beside the south stair falls differently, and after that every man in the tower stands a little elsewhere.
+- **What happens:** at 35.4 to 37.2 s the player stands on the stair at (-793.6, 7.0, 267.3) and shoots at two levies outside. Seven of the bullets hit the column at (-795.2, 9.5, 264.5) in between. It breaks, and one second later all landings of that staircase from level 3 to the roof are gone, and with them the floor under the marker (-792.6, 25, 269.4).
+- **What a person does:** takes the other stair, at (-816, 288), or the scaffold. The game says so at 95 s ("Two staircases, or the scaffold round the back"). Measured on the broken house: a clear way up by both, and 22 places to stand inside the circle where the moment waits.
+- **What the lab's player does:** walks off the broken stair twice (50.8 s and 66.2 s, 4.4 m down), goes to the other stair at 138 s, and then goes *down* it to -5.6. Where he looks for the floor under the marker there is none any more, so he takes the ground floor for his goal.
 
 ## Take over
 Task `blanco`, fourth job: `critique/15.md`. `origin/build` (552917bc) is merged. Mission 15 is mine now, with the captain's pens.
