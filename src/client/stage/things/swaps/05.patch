@@ -1,9 +1,9 @@
 diff --git a/src/client/stage/missions/05.ts b/src/client/stage/missions/05.ts
-index 3eac383..a072ab1 100644
+index 547bc80..555deb1 100644
 --- a/src/client/stage/missions/05.ts
 +++ b/src/client/stage/missions/05.ts
-@@ -86,9 +86,8 @@ function boats(f: Frame) {
-   if (f.is('shore', 'hall')) return;
+@@ -97,9 +97,8 @@ function boats(f: Frame) {
+   if (f.is(...EARLY)) return;
    BELLS.forEach((b, i) => {
      const hush = f.has('bell/hush/' + i) && !f.recent('bell/rings/' + i, 9), t = f.age('bell/' + i), swing = t >= 0 && t < 5 ? Math.sin(t * 4.4) * 0.5 * Math.exp(-t * 0.6) : 0, buoy: Vec3 = [b[0], LAKE + 0.04 * Math.sin(f.t + i), b[2]];
 -    f.put('raft' + i, 'crate', f.at(buoy, 0, -0.25), { yaw: i, size: 1.7 });
@@ -14,7 +14,7 @@ index 3eac383..a072ab1 100644
      f.lamp('bellLamp' + i, f.at(buoy, 0.5, 0.45), !hush, 150);
    });
  }
-@@ -170,6 +169,7 @@ function onShore(f: Frame) {
+@@ -185,6 +184,7 @@ function onShore(f: Frame) {
      const up = Math.max(...['booth/looks', 'booth/gives'].map((q) => { const t = f.age(q); return t < 0 || t > 3 ? 0 : Math.min(1, t * 3, (3 - t) * 3); }));
      f.put('ticketShutter', 'shutter', [SHUTTER[0], SHUTTER[1] + 0.24 * up, SHUTTER[2]], { yaw: VIEW, size: 0.44 });
      f.put('ticketTray', 'tray', f.at(SHUTTER, 0, -0.03, 0.12, VIEW), { yaw: VIEW });
@@ -22,7 +22,7 @@ index 3eac383..a072ab1 100644
      if (up > 0 && f.recent('booth/gives', 3)) f.put('ticketHand', 'glove', f.at(SHUTTER, 0.1, 0.05, 0.1 + 0.16 * up, VIEW), { yaw: VIEW, pitch: 1.4, size: 0.8 });
    }
    if (close(f, SHOES)) {
-@@ -178,16 +178,16 @@ function onShore(f: Frame) {
+@@ -193,16 +193,16 @@ function onShore(f: Frame) {
        const pair = i >> 1, hurry = pair === 5;
        f.put('shoe' + i, 'boot', f.at(SHOES, (i % 2) * 0.17 + (hurry && i % 2 ? 0.5 : 0), 0, pair * 0.62, 0.45), { ground: true, yaw: hurry ? 2.1 + i : 1.2 + 0.09 * Math.sin(i * 2.3), roll: hurry && i % 2 ? 1.5 : 0, size: 0.78 + 0.05 * (pair % 4) });
      }
@@ -42,10 +42,10 @@ index 3eac383..a072ab1 100644
      // It goes into the lake, and a little later a ring comes back from where there is nobody.
      const IN: Vec3 = [875.4, LAKE + 0.04, -513.6];
      if (pours >= 0 && pours < 3) f.put('poured', 'bubbles', IN, { size: 0.3 + pours * 0.2 });
-@@ -195,20 +195,20 @@ function onShore(f: Frame) {
+@@ -210,20 +210,20 @@ function onShore(f: Frame) {
    }
    birds(f);
-   if (!f.is('hall') || f.has('room/slides')) return;
+   if (f.is('shore') || f.has('room/slides')) return;
 -  if (close(f, CRUMBS) && !f.has('flock/fed')) f.put('crust', 'bread', CRUMBS, { ground: true, yaw: 0.6 });
 +  if (close(f, CRUMBS) && !f.has('flock/fed')) f.put('crust', 'breadSlice', CRUMBS, { ground: true, yaw: 0.6 });
    if (close(f, COUNTER)) {
@@ -68,7 +68,7 @@ index 3eac383..a072ab1 100644
      if (!out) f.put('lineDown', 'rope', [over[0] + 0.03 * Math.sin(f.t * 40) * taut, LAKE - 0.6, over[2]], { yaw: HALL, roll: 0.05 * Math.sin(f.t * 1.4) * (1 - taut) });
      if (runs >= 0 && runs < 2.5) f.put('lineRuns', 'springBoil', [over[0], LAKE + 0.05, over[2]], { size: 0.5 + runs * 0.4 });
      f.put('lineBook', 'ledger', f.at(LINE, 0.9, 0.05, 0.9, HALL), { yaw: 0.4 });
-@@ -231,16 +231,15 @@ function onLake(f: Frame) {
+@@ -246,16 +246,15 @@ function onLake(f: Frame) {
    if (!f.is('lake', 'sky')) return;
    if (close(f, COAT, 60)) {
      const buoy: Vec3 = [COAT[0], LAKE + 0.05 * Math.sin(f.t * 0.9), COAT[2]], off = f.has('coat/have') || f.has('coat/falls'), t = Math.min(...['coat/knock', 'coat/rings'].map((q) => (f.has(q) ? f.age(q) : 99))), swing = t < 5 ? Math.sin(t * 4.4) * 0.4 * Math.exp(-t * 0.6) : 0;
@@ -90,17 +90,12 @@ index 3eac383..a072ab1 100644
    const boat = f.at('skiff'), away = f.age('skipper/gone');
    if (f.is('lake') && Number.isFinite(boat[0]) && away < 7 && close(f, boat, 60)) {
      const yaw = lies(boat), at: Vec3 = [boat[0] + Math.max(0, away) * 1.1, LAKE + 0.02 * Math.sin(f.t), boat[2] - Math.max(0, away) * 2.6], flat = latest(f, 'skipper/flat', 'skipper/up') || away >= 0;
-@@ -264,11 +263,11 @@ function onLake(f: Frame) {
- function onFarBank(f: Frame) {
-   if (!f.is('far', 'complete')) return;
-   // He is across, and so is somebody with a blanket round the shoulders.
--  if (!f.has('skipper/gone')) { f.put('skiffHull', 'kayak', [596, -36.7, -117], { ground: true, yaw: 0.8, size: 1.5 }); f.put('skipperPole', 'pole', [597.4, -36.8, -117.6], { ground: true, roll: 1.5, yaw: 0.8, size: 0.8 }); f.put('ferryBlanket', 'shawl', [595.2, -36.6, -115.4], { ground: true, pitch: 1.5 }); }
-+  if (!f.has('skipper/gone')) { f.put('skiffHull', 'kayak', [596, -36.7, -117], { ground: true, yaw: 0.8, size: 1.5 }); f.put('skipperPole', 'pole', [597.4, -36.8, -117.6], { ground: true, roll: 1.5, yaw: 0.8, size: 0.8 }); f.put('ferryBlanket', 'groundBlanket', [595.2, -36.6, -115.4], { ground: true, yaw: 0.4 }); }
+@@ -307,7 +306,7 @@ function onFarBank(f: Frame) {
    const ring = f.at('ring');
    if (Number.isFinite(ring[0])) f.put('swimRing', 'tube', f.has('lesson/ring') ? ring : f.at(ring, 0, 0.1), { pitch: 1.5708, size: 0.95 });
    // Whoever has drunk with the one at the boat finds the second cup here.
 -  if (f.has('cup/shared')) f.put('secondCup', 'cup', f.at(areas.lamp.center, -1, 0, 0.5), { ground: true });
 +  if (f.has('cup/shared')) f.put('secondCup', 'tinMug', f.at(areas.lamp.center, -1, 0, 0.5), { ground: true });
  }
- export const stillWater: Score = (f) => {
-   shore(f);
+ // ---- The theatre under the light
+ const POSE = (f: Frame, id: string) => { if (f.s.course) room.state = f.s.course; return room.poseAt(room.piece(id), f.s.tick); };

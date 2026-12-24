@@ -52,6 +52,7 @@ const RULES: [string, Spec][] = [
   rule('gun.suppressed', -4, 3, 1, 'loud', 9, 6, 0.3),
   rule('gun.', -3, 5, 0.72, 'loud', 9, 14, 0.16, 0.03),
   rule('tail.', -9, 14, 0.55, 'loud', 6, 7, 0, 0.03),
+  rule('draw.', -6, 1.2, 1.2, 'world', 5, 2, 0.15, 0.04), rule('mag.', -5, 2.2, 1, 'world', 4, 3, 0.2, 0.05), rule('fall.', -2, 7, 0.8, 'loud', 5, 7, 0.3, 0.08), rule('wall.crack', -2, 8, 0.75, 'loud', 7, 3, 0.35, 0.06), rule('wall.skin', -4, 6, 0.8, 'world', 5, 3, 0.3, 0.05), rule('wall.leans', -2, 9, 0.7, 'world', 7, 2, 0.3, 0.04),
   rule('mech.', -8, 1.2, 1.2, 'world', 6, 6, 0.2, 0.02),
   rule('shell.', -15, 1.5, 1.2, 'world', 1, 6, 0.15, 0.1),
   rule('blast.far', -4, 60, 0.6, 'loud', 7, 4, 0),

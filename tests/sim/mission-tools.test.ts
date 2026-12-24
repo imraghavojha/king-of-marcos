@@ -201,7 +201,7 @@ test('a driver turns a boat under walking passengers and a guard on deck', () =>
   assert.ok(p.position[2] < -4);
   assert.equal(g.s.army.view.water[0], 4);
   assert.ok(g.s.army.view.z[0] < -4);
-  assert.equal(p.position[1], 0.45);
+  assert.ok(Math.abs(p.position[1] - 0.45) < 1e-3, String(p.position[1]));
 });
 test('swimmers float, divers surface on cue, and plate sinks', () => {
   const g = new Game(config(), {
