@@ -1,6 +1,6 @@
 import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
+import { areas, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
@@ -193,7 +193,7 @@ export default {
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // Everybody has a place, and what there is to see is in front of them. When he has her taken away, it is her.
-      beacon: (c) => (c.counters['hear/taken'] !== undefined || stopped(c) ? DOCK : waits(c.counters.place)),
+      beacon: (c) => (c.counters.chair !== undefined && !stopped(c) ? CLERK : c.counters['hear/taken'] !== undefined || stopped(c) ? DOCK : waits(c.counters.place)),
       arrive: [cue('trial/seen')],
       beats: [
         ...square,

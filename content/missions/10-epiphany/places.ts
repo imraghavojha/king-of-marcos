@@ -14,6 +14,8 @@ export const starts: Vec3[] = [[-208, -24, 636], [-210, -24, 634.5], [-206, -24,
 // ---- The trial, on its stage before the north door
 export const DOCK: Vec3 = [-186.97, -25, 700.04];
 export const JUDGE: Vec3 = [-184.01, -25, 703.05];
+/** Beside him, where he has made room. */
+export const CLERK: Vec3 = [-182.8, -25, 704.65];
 export const READER: Vec3 = [-181.57, -25, 701.79];
 /** Where the next one on the list stands while he answers. */
 export const ANSWER: Vec3 = [-184.6, -25.15, 698.3];

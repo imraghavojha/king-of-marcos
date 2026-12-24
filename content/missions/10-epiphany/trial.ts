@@ -175,7 +175,10 @@ function listen(c: C) {
       return stop(c, WALKED, [x, y, z]);
     }
   }
-  if (since(c, 'chair') > 2.6) return stop(c, BEHIND, JUDGE);
+  // He dictates, and wants to hear it. Then it is quiet, and then he looks. Whoever gets up again before that is looked at at once.
+  const sits = since(c, 'chair');
+  lines.dictates.forEach(([at, line], i) => { if (sits >= at) say(c, 'clerk' + i, line); });
+  if (sits > 13.6 || (sits > 2.6 && !standing.some((p) => flat(p.position, JUDGE) < 5))) return stop(c, BEHIND, JUDGE);
 }
 
 /**
@@ -185,6 +188,8 @@ function listen(c: C) {
 const VERDICT = 47, HOLDS = 7.5;
 function hearing(c: C) {
   const { counters } = c;
+  // He is busy with his clerk, and she waits.
+  if (counters.chair !== undefined) return true;
   if (counters.hear === undefined) {
     // Whoever is being asked finishes first.
     if (c.elapsed < 1.5 || (counters.name && c.tick - counters.nameAt > 30 && c.tick - counters.nameAt < 345)) return false;
@@ -218,7 +223,7 @@ export function trial(c: C) {
   if (stopped(c)) return after(c);
   listen(c);
   if (stopped(c)) return after(c);
-  if (c.id === 'shot' && hearing(c)) return;
+  if ((c.id === 'shot' && hearing(c)) || c.counters.chair !== undefined) return;
   read(c);
   if ((c.counters.name ?? 0) >= 5 && since(c, 'said/five') < 0 && c.tick - c.counters.nameAt > 75) say(c, 'five', lines.five);
 }

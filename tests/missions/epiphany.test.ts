@@ -148,7 +148,15 @@ test('ending 5: out of the courthouse, behind his chair', () => {
   assert.ok(!said(events, 'trial/ends'));
   const chair = run(g, 1.5, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6] });
   assert.ok(line(chair, 'Sit, sit. There’s room.') && !said(chair, 'trial/ends'), 'he should make room before he looks');
-  assert.ok(said(run(g, 9, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6] }), 'trial/behind'));
+  // Then he dictates. Whoever stays sitting gets to hear it all, and only then does he look.
+  const clerk = run(g, 15, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6], until: (e) => said(e, 'trial/behind') }), order = ['Write down that she laughed.', 'I didn’t laugh.', 'Read that back to me.'].map((s) => clerk.findIndex((e) => e.type === 'line' && e.id === s));
+  assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])) && said(clerk, 'trial/behind'), `${order}`);
+  assert.ok(!line(clerk, 'Say that you are sorry, and go home.'), 'two things at once');
+  // Whoever gets up again is looked at at once.
+  const h = start();
+  startAt(h, 'shot');
+  run(h, 4, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6] });
+  assert.ok(said(run(h, 1, { at: NORTH_DOOR }), 'trial/behind'));
   reachesHer(g);
 });
 test('a shot three streets away is not heard', () => {
@@ -249,11 +257,18 @@ test('from the front nothing stops him. From behind, a knee, and one walks past'
   // The door is locked for as long as the iron still hangs, and he has the key.
   assert.ok(!said(run(g, 4, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
 });
-test('the duel: the key is on his belt, for whoever is beside him while he is down, or after the third time for everybody', () => {
+test('the duel: the key is on his belt, not at the first grab, then for whoever is beside him while he is down, or after the third time for everybody', () => {
   const g = toDuel(), i = who(ctx(g)), v = g.s.army.view, beside = (): Vec3 => [v.x[i] + Math.sin(v.yaw[i]) * 1.5, v.y[i], v.z[i] + Math.cos(v.yaw[i]) * 1.5];
   const belt = g.s.props.find((q) => q.id === 'belt')!;
   // The ring has just come down on him.
   assert.ok(belt.active && !g.s.props.find((q) => q.id === 'waiting')!.active, 'the door is open to everybody');
+  // The first hand on it is too early.
+  const early = run(g, 3, { at: beside(), look: [v.x[i], v.y[i] + 0.9, v.z[i]], buttons: Button.use, until: (e) => said(e, 'captain/grips') });
+  assert.ok(said(early, 'captain/grips') && line(early, 'Take your hand off that.') && !belt.active, 'he lets them have it at once');
+  // He is up again, and has to go down once more.
+  const again = run(g, 40, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/leans') });
+  assert.ok(said(again, 'captain/swing') && said(again, 'captain/leans') && !said(again, 'captain/yields'));
+  run(g, 0.2);
   const got = run(g, 3, { at: beside(), look: [v.x[i], v.y[i] + 0.9, v.z[i]], buttons: Button.use, until: (e) => line(e, 'Got it. Got it, got it!') });
   assert.ok(line(got, 'Got it. Got it, got it!') && !belt.active);
   const open = run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });

@@ -944,7 +944,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | stay | A small awning on the first roof hangs by one iron pin with a lamp over it. |
 | stay/fall | It drops on the two lookouts who sat under it. |
 | awning | The awning over the stage hangs by the same pin, larger, and lit. |
-| judge/chair | The judge moves his chair aside without looking up. |
+| judge/chair | The judge moves his chair aside without looking up. For fourteen seconds whoever sits there is his clerk. |
 | trial/ends | Nothing at all for most of a second. Then the crowd breaks from the middle outwards. |
 | trial/awning | Canvas and a foot of snow come down on her four guards. |
 | trial/judge | The judge stands up and points. |
@@ -1022,6 +1022,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | wire/dark | Her window goes out. She needs the fuse. |
 | wire/come | Candles, at the foot of her stairs. |
 | captain/leans | He is out of breath, and leans on the sword. |
+| captain/grips | His fist closes over the key, and he gets up. Whoever had a hand on it is pushed off. Once. |
 | belt | The key, on his belt. It is where he is. |
 | now/free-saloon, now/free-taproom, now/free-harvers, now/free-barfish, now/free-root | Nothing new, as above. |
 | pull0, pull1, pull2 | The cord of the same generator, one pull after the other. |

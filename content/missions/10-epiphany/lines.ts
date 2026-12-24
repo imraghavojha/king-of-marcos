@@ -113,6 +113,12 @@ export const lines = {
   took: say('okafor', 'Well, don’t just stand there. Which way?'),
   who: say('pilgrimCaptain', 'Who let him through?'),
   sit: say('pilgrimCaptain', 'Sit, sit. There’s room.'),
+  // Whoever sits down behind him is his clerk. Seconds after he has made room.
+  dictates: [
+    [3.4, say('pilgrimCaptain', 'Write down that she laughed.')],
+    [6.6, say('okafor', 'I didn’t laugh.')],
+    [9.4, say('pilgrimCaptain', 'Read that back to me.')],
+  ] as const,
   you: say('pilgrimCaptain', 'You are not the clerk.'),
   canvas: say('guard', 'Get it off me! Get it off!'),
   roof: say('pilgrimCaptain', 'There! Up there!'),
@@ -202,6 +208,7 @@ export const lines = {
   walk: say('pilgrimCaptain', 'This is a court. You will walk.'),
   stand: say('pilgrimCaptain', 'Thirty-nine names. I have read every one.'),
   locked: say('aadin', 'Locked. He’s got the key. On his belt.'),
+  grip: say('pilgrimCaptain', 'Take your hand off that.'),
   got: say('mohit', 'Got it. Got it, got it!'),
   yields: say('pilgrimCaptain', 'It is on my belt. I can’t get up.'),
   knee: say('mohit', 'His knee! Get behind him, get his knee!'),

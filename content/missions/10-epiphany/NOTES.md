@@ -49,6 +49,8 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **`south` empties the street** 2.4 s after her light and saves the game. Whoever has a player within ten metres stays. Before this the way over took four minutes of plain fighting.
 - `waiting` is closed until `place`, open until the trial ends, and closed again until somebody has the key. Whoever was in there before the shot does not have to open it twice.
 - **A waypoint that flips on a line is worse than none.** `toHers` and `upTo` say one thing until it is done. Two of them used to change their minds on the second step of a stair and on the last rung of a ladder, and whoever followed the arrow went to and fro or fell.
+- **He takes the first one who sits beside him for his clerk** (`CLERK`, `lines.dictates`). Fourteen seconds, or until somebody gets up. She waits as long.
+- **The first hand on the belt is too early** (`captain/grips`), once. And only what happens in the hall counts towards `ENOUGH`.
 - **Nobody is lost** (`stray`): on foot more than 150 m from the Square, or off the north end, a line after 4 s, back at the start after 20 s. Whoever drives is on a trip. Before this a crew waited for minutes for a friend who had walked to the next county.
 - **The roof waits for nobody's eyes.** All of them on the saloon's roof (`platform`), and it begins after two seconds (`together`), looked at or not. The engine alone wants a look or twelve seconds, and whoever finds nothing up there climbs down again. One of them alone sees the arrow point straight up.
 - **Nobody watches from the gutter** (`stay`): at the west edge the camera hangs in the alley and the mast is behind the roof.
