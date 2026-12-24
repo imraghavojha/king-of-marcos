@@ -30,5 +30,35 @@ export const PUSH = {
   bend: 9,
 };
 
-/** The new way of moving is behind `?gait=2` until soldiers and missions fit it. */
-export const gait = { on: false };
+/** What is left of the pace on stairs or a slope as steep as stairs, up and down. */
+const CLIMB = 0.68, DESCEND = 0.8;
+
+/**
+ * The new way of moving is behind `?gait=2` until soldiers and missions fit it. The simulation of solo play runs in a worker that has the
+ * page's query as its name. Before it goes online this becomes a constant: both sides have to agree.
+ */
+const asked = globalThis as { location?: { search?: string }; name?: string };
+export const gait = { on: /[?&]gait=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) };
+
+/** What of his pace is left when he goes this way without turning his body: 1 forwards, 0 sideways, -1 backwards. */
+export const facing = (along: number) => SIDEWAYS + ((along > 0 ? 1 : BACKWARDS) - SIDEWAYS) * along * along;
+/** `rise`: metres up per metre forwards. */
+export const steepness = (rise: number) => 1 - (1 - (rise > 0 ? CLIMB : DESCEND)) * Math.min(1, Math.abs(rise) / 0.6);
+
+/**
+ * One step of the simulation from the speed he has to the one he wants. Legs can only push so hard, and how hard depends on the way:
+ * least into a run that is already fast, most against it and across it. So speed builds up, runs out, and a fast man takes a wide bend.
+ * `grip` is 1 on firm ground. Nothing is remembered but the speed itself.
+ */
+export function drive(v: [number, number, number], wantX: number, wantZ: number, grip: number, dt: number) {
+  const x = wantX - v[0], z = wantZ - v[2], far = Math.sqrt(x * x + z * z), now = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
+  if (far < 0.02) { v[0] = wantX; v[2] = wantZ; return; }
+  let most = PUSH.start;
+  if (now > 0.25) {
+    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake;
+    most = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (PUSH.bend * PUSH.bend));
+  }
+  // The last of it comes softly, or he would jerk as he arrives at his pace.
+  const step = Math.min(most * grip * dt, far * 0.5) / far;
+  v[0] += x * step; v[2] += z * step;
+}
