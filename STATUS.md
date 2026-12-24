@@ -1,20 +1,30 @@
 state: done
-step: hill end of the bridge opened for Roy's south walk; all four folders are complete: `landmark-joann`, `landmark-joann-wing`, `west-870`, `west-science-greenhouse`
+step: your notes from the first pictures: name MITTE, paler brick, no curtains, trees out of the way, roof, the blue wall; `build` is merged; all four folders are ready to take in
 
 ## Take over
 - `tools/city/heroes/landmark-joann/`, whole folder. Replaces the empty shell. Make `model.glb` with `python3 tools/city/heroes/landmark-joann/model.py`; it runs the other scripts in the folder.
   In: four storeys furnished, stairs, hall with bridges, court with the glass front, concrete bridge from the hill, roofs, annex, sheds, kiln yard, sculpture yard, far model, 166 lamps, `PLACES.md`, `NOTES.md`, the set `occupied`.
 - `tools/city/heroes/landmark-joann-wing/`, whole folder. Tower of 16 m, four storeys, one stair, hoist loft. Set `occupied`: the pigeon post, roll of arms, great banner, a plank bridge from level 3 to the low roof of the west block. 206 panels, 3,656 triangles outside, 10,976 inside, 34 far.
 - `tools/city/heroes/west-870/` (c36234), new. Equipment house, two rooms, four doors, pallets up to the roof. Set `occupied`: four bicycles that make the light. 65 panels, 3,969 outside, 4,050 inside, 10 far.
-- `tools/city/heroes/west-science-greenhouse/` (c20641), new. Three glass bays stepping down the slope beside a head house of five rooms, five ways in. Set `occupied`: the last tomato, beds under the bananas, helmets as flower pots, a still. 357 panels, 26,770 outside (the plants count here, one sees them through the glass), 10,101 inside, 66 far.
+- `tools/city/heroes/west-science-greenhouse/` (c20641), new. Three glass bays stepping down the slope beside a head house of five rooms, five ways in. Set `occupied`: the last tomato, beds under the bananas, helmets as flower pots, a still. 357 panels, 26,726 outside (the plants count here, one sees them through the glass), 10,101 inside, 66 far.
 - The last three use `common.py` and `things.py` in `landmark-joann/`, so take that folder with them. Each is made with `python3 tools/city/heroes/<folder>/model.py`.
 
+## Your notes from the pictures
+- **Name:** MITTE on wall and sign, in the notes too.
+- **Brick:** `brickTan#d0b9a2@0.22`, low walls `brickTan#c8b19a@0.3`, exactly the twin's strings. The wing has the same. The head house of the greenhouse was too yellow as well and is now `brickTan#c8ae96@0.35`.
+- **The dark blue wall in the kiln yard is not on the main block.** It is the old shell of `landmark-joann-wing`, which stands at the right edge of that picture: `landmark-kit/campus.mjs`, line 265, gives it one plain box of `paint#4c5457`, 4.9 m wide, over its whole height. My wing has brick, windows and a door there. **Taking `landmark-joann-wing/` in removes the blue wall.** I drew all walls of the main block again from that camera: brick everywhere.
+- **Curtains:** the shader has no kind for offices; it draws lots for every pane. I use what `mitte-roy` found (`panes.py`: a pane states its size and place, so the curtains start outside it). Checked on the compiled panes of all four buildings with the shader's own rule, 200 seeds and five angles: blinds in off-white 52 %, nothing 48 %, curtains 0.2 to 0.3 %, only when one looks along the wall at 69 degrees.
+- **Greenhouse and skylights:** their panes were drawn as glass, and glass in the game shows a painted room. Nobody could have seen the plants. The panes are open now: frames, algae along the lower edge, a few sheets white with lime.
+- **Trees:** `clear` in all four `hero.json`. With the rule of `settle.mjs` on `data/geo/trees.json`: the tree at (65.9, -31.7), at the hill end of the bridge where the paths meet, goes; the one at (55.3, -25.7), whose crown hung over the deck, steps back 2.4 m; one in the sculpture yard, one at the greenhouse and a few others move a little. The big plane beside the walk at (37.6, -39.6) stays. The plants that `place.py` adds itself are not on this machine, so I could not see which one came through the deck; whatever stands there is now inside the outline.
+- **Roof:** pipes on old timbers over rubber mats, laps every 2.4 m, flashing and dirt along every parapet, 18 drains with puddle marks and leaves, patches, walking pads to the units, a thin pipe along the parapets, rolls of membrane, a tar kettle, and three folding chairs over the court where the sign painters take their break. The red is a little brighter, as in the aerial.
+- **The hall from far off** (from a note by `mitte-roy`): the game draws rooms only within 20 m of the camera. 60 pieces that one sees through the glass front from further away are now part of the outside.
+
 ## Tested
-- Compiled and staged: `landmark-joann` has 3,066 panels, 53,279 triangles outside, 118,182 inside, 160 far (Ingram: 3,904 panels, 77,757 and 146,630). All four models come out the same, byte for byte, when made twice.
-- **The seam with `landmark-roy`** (`build` merged into this branch, both staged together, `quad-kit/walk.ts` for both, the game's own movement): 25 of 25 routes pass with Roy as in `build`, 27 of 27 with Roy's newest version (`cloud/mitte-roy`, 45a8c64). Before the change Roy's route "street, long outside stair, south walk, forecourt" stopped at my bridge, as you wrote. My folder has a `walks.json` of its own now, ten routes.
+- Compiled and staged: `landmark-joann` has 3,070 panels, 59,533 triangles outside, 116,450 inside, 160 far (Ingram: 3,904 panels, 77,757 and 146,630). All four models come out the same, byte for byte, when made twice.
+- **The seam with `landmark-roy`** (`build` merged into this branch, both staged together, `quad-kit/walk.ts` for both, the game's own movement): 25 of 25 routes pass with Roy as in `build`, 27 of 27 with Roy's newest version (`cloud/mitte-roy`, 802333e), both repeated with the model as it is now. Before the change Roy's route "street, long outside stair, south walk, forecourt" stopped at my bridge, as you wrote. My folder has a `walks.json` of its own now, ten routes.
   What changed: the white rails stop 3 m before the hill end on both sides, and one low step runs along each edge there, because the deck lies up to 0.4 m above the ground. The openings of the joint have not moved.
 - **Doors, a correction:** the flood check opens every door, but in the game a closed door is a panel that has to be broken. My status did not say so. Six pairs stand open in `landmark-joann` now: bridge, court, footpath, sculpture yard, kiln yard, south block. The others are shut, as in Ingram.
-- `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge) on the furnished model with the set: every named place is reached. With `--ways`, in eight parts, all eight finished: no named place hangs on a single door. (Two earlier `--ways` runs did not pass: one lost a part to lack of memory and I reported it as passed too early; its repeat found the annex behind a single door. The annex has a second door since.)
+- `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge) on the furnished model with the set: every named place is reached. With `--ways`, in eight parts, all eight finished on the version before this one: no named place hangs on a single door. On the version as it is now the plain walk passes; the eight parts are running again. (Two earlier `--ways` runs did not pass: one lost a part to lack of memory and I reported it as passed too early; its repeat found the annex behind a single door. The annex has a second door since.)
 - **Supports of `landmark-joann`, a correction.** I wrote that nothing else falls when any one panel goes. That was wrong: my script had been started without the option for single panels and printed 0 without measuring. Measured now, with furniture and set:
   - One wall panel gone: at most 4 others fall. One partition gone: fewer than 3. One floor panel: at most 8, the bridges of the hall that hang on it included. One column of the frame: at most 5.
   - One post of a stair landing gone: the landing, its flight and everything of that stair above it, up to 20 pieces. The stair is the one from `science-kit/lab.py`, which I may not change.
@@ -23,7 +33,7 @@ step: hill end of the bridge opened for Roy's south walk; all four folders are c
 - Holes to the sky: `quad-kit/leaks.ts` counts every clear pane as a hole, so its long list says little here, as with Ingram. With the panes closed for the test, what is left outside the glass front of the hall is single rays at joints; one real sliver was found this way and closed. In the glass front about 4,400 rays of 1.1 million still pass, because the grid's clear panes are not in the mesh. I take that for the glass and not for gaps, but have not proved it pane by pane.
 - The other three, staged with their sets, `--ways` on: every named place reached and none hangs on a single door. Wing 8 buildings and 830,140 standing places (before the last change, which moved no panel; the plain walk was repeated after it), `west-870` 53,276, greenhouse 68,256.
 - Supports of the other three: in the wing one lost trestle leg drops the plank bridge (16 set panels), no wall takes more than 20 with it. In the greenhouse one lost post takes 5 pieces of frame, a whole row of posts 13, which is the roof of that bay, and the panes on them. In `west-870` the whole back wall gone drops the roof.
-- `npx tsc --noEmit` clean, `tests/sim` 291 of 291 pass, with `build` merged. No mission was played: the lab was not run with these buildings.
+- `npx tsc --noEmit` clean, `tests/sim` 300 of 300 pass, with `build` merged. No mission was played: the lab was not run with these buildings.
 - I looked at the shapes in a plain viewer of my own (flat colours, no game). That says nothing about materials, light or trees.
 
 ## For `mitte-roy`: the glass joint
@@ -37,18 +47,25 @@ My east side ends exactly on the surveyed line, model (44.976, 19.755) to (45.38
 World metres. The long corridor of each floor runs straight at them. The wall is 0.4 m thick and lies on my side of the line. The hill stands about 1.3 to 1.7 m above my lowest floor there, so nothing of mine is under the joint except wall.
 
 ## Pictures, please
-Of `landmark-joann`, 10:00, clear. World metres.
+You have judged court, bridge, kiln yard and roof; these are for what changed since. `landmark-joann`, 10:00, clear. World metres.
 
 | View | Camera | Target | Question |
 |---|---|---|---|
-| Court from the slope | -851.1, 15.9, 54.4 | -847.6, 19.3, 27.0 | Is the brick pale enough, does the glass show the hall? |
-| Bridge toward the glass | -834.5, 18.5, 51.2 | -847.6, 20.3, 27.0 | Does the bridge meet the city's path at the hill end? |
-| Under the bridge | -851.1, 14.0, 34.4 | -849.0, 14.8, 23.7 | Shaded, but not black? |
+| Bridge from the hill | -825.6, 18.9, 62.0 | -840.9, 20.3, 24.2 | Is the tree gone from the deck, does one see banners and stairs in the hall from here? |
+| Court with the plane tree | -860.0, 17.3, 43.5 | -843.7, 20.3, 23.9 | Does the big plane stand well beside the walk? Is the brick right now? |
+| Kiln yard, with the new wing | -849.6, 13.8, -75.6 | -846.4, 16.3, -52.5 | Brick instead of the blue wall at the right edge? |
+| Windows of the yard side | -793.9, 13.9, -10.0 | -816.5, 22.3, -4.6 | Off-white blinds or nothing, no curtains? |
+| Main roof | -845.6, 34.2, -5.5 | -832.9, 32.3, 29.3 | Pipes on timbers, seams, marks: enough, or too much? |
+| Painters' break on the main roof | -832.1, 34.3, 28.6 | -836.0, 32.9, 35.6 |  |
+| Low roof with skylights | -851.7, 23.0, -12.1 | -853.2, 21.3, -41.8 | Does one see down into the studios? |
+
+Still open from the first list:
+
+| View | Camera | Target | Question |
+|---|---|---|---|
 | Yard, north-east side | -783.9, 13.7, 2.4 | -819.5, 18.3, -9.9 | Do my paving strips fight with the city's service road? |
-| Kiln yard | -849.6, 13.8, -75.6 | -846.4, 16.3, -52.5 | Is the city's yard wall there, and does anything stand in it? |
 | Sculpture yard | -859.2, 13.9, -52.4 | -880.0, 13.9, -30.4 | Trees through the sculptures? |
 | South side from the path | -891.2, 13.9, 22.5 | -862.2, 19.3, 17.0 | Calm enough? |
-| Roofs from the main roof | -848.1, 34.2, -8.6 | -855.0, 21.3, -37.7 | |
 | Hall from the bridge, level 3 | -844.2, 22.9, 23.7 | -835.5, 20.8, 16.6 | Do the drying banners read, is it too dark? |
 | Shields, level 2 | -829.4, 18.1, 5.8 | -816.8, 17.2, 11.1 |  |
 | Scribe's desk | -845.3, 18.3, 6.6 | -846.8, 17.6, 4.8 | Can you read the notice about the cat? |
@@ -74,7 +91,7 @@ The small buildings and the wing, same hour and weather:
 | Four bicycles | -776.0, 14.0, 0.2 | -771.9, 13.3, 1.0 |  |
 
 ## Needs from others
-- `content/names.ts`: MITTA is decided and the building reads JOANN COLE MITTA, but the file on `build` (3bd4dce) has no line for it yet. Please add `MITTE: 'MITTA'`; the head of the file still says that buildings named after people keep their real names.
+- `src/client/world/buildings/material.ts`: a real kind for offices, so that `panes.py` can go; `mitte-roy` describes it exactly in its status.
 - Please take Roy's newest version along with this one. In the version on `build` one white rail of the long stair still stands on my deck (building 60, -31); one can walk round it, and the newer version has left it out.
 - `docs/CAMPUS.md`, line 143: the row for Joann Cole Mitte can change from `shell` when it goes in.
 - For information: `cuts` lower the hill inside my outline. Beds close the edge along my east wall, except from model y -11 to 4, where the glass joint comes. Whoever builds the joint covers that strip.

@@ -52,6 +52,7 @@ def cut(ring, step, holes=()):
     return out
 
 
+ROOFS = []  # (sheet, frame, outline in that frame, height, panel) of every piece of flat roof
 def sheet(name, ring, z, t, build, st, over, under, F=E, holes=(), step=6.3, kind="floor", shown=False, edge=None, set_=None, supports=None):
     """A level floor or roof over any outline, cut along the axes of a frame."""
     made = []; local = [inv(F, p) for p in ring]
@@ -62,6 +63,7 @@ def sheet(name, ring, z, t, build, st, over, under, F=E, holes=(), step=6.3, kin
         square = len(q) == 4 and abs(abs(area2(q)) - (x1 - x0) * (y1 - y0)) < 1e-3
         p = kit.slab(f"{name}.{i}", x0, y0, x1, y1, z, t, build, st, over, under, kind=kind, outline=None if square else q, inside=not shown, edge=edge, set=set_, supports=supports)
         b.floors.append((x0, y0, x1, y1, z, p)); made.append(p); m = p.mesh((0, 0, 0), True)
+        if kind == "roof": ROOFS.append((name, F, r, z, p))
         for hx0, hy0, hx1, hy1 in holes:  # the finished edge of an opening
             for a, e in zip(r, r[1:] + r[:1]):
                 on = (abs(a[0] - e[0]) < 0.01 and min(abs(a[0] - hx0), abs(a[0] - hx1)) < 0.02 and hy0 - 0.02 <= min(a[1], e[1]) and max(a[1], e[1]) <= hy1 + 0.02) or (abs(a[1] - e[1]) < 0.01 and min(abs(a[1] - hy0), abs(a[1] - hy1)) < 0.02 and hx0 - 0.02 <= min(a[0], e[0]) and max(a[0], e[0]) <= hx1 + 0.02)

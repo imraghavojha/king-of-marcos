@@ -197,7 +197,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 ## What is documented
 
 - **Outline, levels, yard wall, footpaths:** city survey c40699 and the ground data, used corner by corner. The south block and the wall of the court stand 4.8 degrees out of square, as surveyed.
-- **Outside:** the brief's description of the photographs (pale tan brick, thin brown coping, the two plain walls and the glass front between them, one narrow strip of window high up, the bridge on round tan columns with white pipe rails, bicycles, low wall in the shade below, sign on two posts) and the 2024 aerial (red roofs, rows of grey pipes, one long light in the west roof, annex with a red roof, dark metal sheds, stacks of material).
+- **Outside:** the brief's description of the photographs (pale tan brick with a little pink, `brickTan#d0b9a2`, the same as the twin, thin brown coping, the two plain walls and the glass front between them, one narrow strip of window high up, the bridge on round tan columns with white pipe rails, bicycles, low wall in the shade below, sign on two posts) and the 2024 aerial (red roofs, rows of grey pipes, one long light in the west roof, annex with a red roof, dark metal sheds, stacks of material).
 - **Uses:** art and design, as in the brief.
 
 ## What is inferred
@@ -212,7 +212,10 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 - `model.py` shell, floors, stairs, walls; `outside.py` bridge, court, roofs, far model; `yard.py` annex, sheds, kilns, sculptures; `things.py` furniture and the grid that keeps it out of doorways; `dress.py` rooms; `army.py` the set, and small things on bare walls; `places.py` names. `python3 model.py --count` prints where the triangles go and which furniture found no room.
 - `hero.json` cuts the hill inside the outline and under the court to floor level. Along the east wall beds close the edge, except where the glass joint of Roy Mitte comes.
-- The hall behind the glass front belongs to the outside mesh, so that it does not appear late.
+- The hall behind the glass front belongs to the outside mesh, so that it does not appear late. The game builds rooms only within 20 m of the camera; what one sees of them through the open glass from further off is picked by `seen.py`, which writes `seen.json`. Run it again after moving walls, floors or open windows (its head says how).
+- `roof.py`: laps, flashing, drains, puddle marks, patches, walking pads, the thin pipe along the parapets, and what was left up there.
+- `panes.py`, taken over from `landmark-roy`, runs after the model is written. Each drawn pane states its size and place, so the game hangs off-white blinds or nothing behind it, never curtains. Skylights and the glass front have open panes.
+- `hero.json` holds `clear`: bridge, court, sign, yards, sheds, doorsteps. No plant stands there. The big plane tree beside the walk (37.6, -39.6) stays.
 - The name on wall and sign is one constant, `TITLE` in `outside.py`.
 
 ## For mission 14
@@ -222,6 +225,6 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 - Set `occupied` (shown until somebody hides it): banners drying from the bridges of the hall, shields painted in rows (level 2), decrees off the big press (level 1), helmets and blanks in the forge, casts in ranks with helmets (level 3), and **the scribe's desk** (level 2), where the notice about a lost cat is copied in gold leaf. The casts, the presses and the forge stay when the set is hidden; only what the army brought goes.
 - Lamps in `lights.json`, circuits `level1` to `level4`, `hall1` to `hall4`, `stairs`, `gallery`, `scriptorium`, `darkroom` (red), `forge` (orange, and one white-blue arc), `kiln`, `casts`, `skylight`, `court`, `yard`, `occupied`.
 - Low roofs over the west block and the south block can be walked, from level 3 and from the stairs.
-- The sign reads JOANN COLE MITTA: one letter changed, as the brief asks, like the twin. `TITLE` in `outside.py`.
+- The sign reads JOANN COLE MITTE: buildings named after people keep their names (`content/names.ts`). `TITLE` in `outside.py`.
 - The hill end of the bridge has no rails for its last 3 m, so that the long stair, the south walk of `landmark-roy` and the bridge meet as one path.
 - Six pairs of doors stand open: bridge, court, footpath, sculpture yard, kiln yard, south block. `walks.json` has ten routes for `quad-kit/walk.ts`.

@@ -22,7 +22,8 @@ exec(compile((HERE / "common.py").read_text(), "common.py", "exec"))
 
 
 
-TAN, COPE, BLACK, BRONZE, RED = "brickTan#c9b594@0.25", "paint#5a4534@0.2", "paint#17181a@0.1", "paint#2e2620@0.1", "membrane#8a4f45@0.5"
+TAN, COPE, BLACK, BRONZE, RED = "brickTan#d0b9a2@0.22", "paint#5a4534@0.2", "paint#17181a@0.1", "paint#2e2620@0.1", "membrane#985648@0.5"
+SOFT = "brickTan#c8b19a@0.3"  # low walls; both brick tones are those of the twin
 WALL, CONC, BLOCKW, OAK = "paint#e2ddd0@0.1", "concrete#b1ada2@0.25", "block#c4bfb2@0.15", "paint#a98a5e@0.1"
 CEIL, DECKED, WALK, MULCH = "paint#cfcbc0@0.1", "corrugated#b9b7b0@0.15", "concrete#c6bfb0@0.4", "gravelRoof#4f3b2c@0.6"
 FLOOR = {0: "concrete#9c988e@0.5", 1: "granite#cbc6ba@0.08", 2: "tileFloor#5d7078@0.15", 3: "planks#a88a63@0.4"}  # one floor finish for each storey, to know them apart
@@ -217,13 +218,19 @@ for i, (x0, y0, x1, y1) in enumerate(LIGHTS):  # a curb with a sloping light on 
     c = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]
     for j, (a, e) in enumerate(zip(c, c[1:] + c[:1])): p = kit.panel(f"sky{i}.{j}", "parapet", "metalSheet", ((a[0] + e[0]) / 2, (a[1] + e[1]) / 2, RW + 0.27), math.atan2(e[1] - a[1], e[0] - a[0]), 0, (math.dist(a, e), 0.54, 0.1), 2); m = p.mesh(None); w = math.dist(a, e) / 2; m.box((-w, -0.05, -0.59), (w, 0.05, 0.27), "paint#b9b3a4@0.3", "z-")
     n = max(3, round((y1 - y0) / 2))
-    for j in range(n): u0, u1 = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n; p = kit.panel(f"sky{i}.g{j}", "window", "glass", ((x0 + x1) / 2, (u0 + u1) / 2, RW + 0.58), 0, 0, (x1 - x0, 0.08, u1 - u0), 2, supports=f"sky{i}.0,sky{i}.2"); m = p.mesh(None); X, Y = (x1 - x0) / 2, (u1 - u0) / 2; [m.face([(-X, -Y, 0.03 * o), (X, -Y, 0.03 * o), (X, Y, 0.03 * o), (-X, Y, 0.03 * o)], "glass#c9d4d2", (0, 0, o)) for o in (1, -1)]; m.box((-X, -Y - 0.03, -0.04), (X, -Y + 0.03, 0.06), "paint#b9b3a4@0.3"); [m.box((q - 0.03, -Y, -0.04), (q + 0.03, Y, 0.06), "paint#b9b3a4@0.3") for q in (-X + 0.03, 0, X - 0.03)]
+    for j in range(n): u0, u1 = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n; p = kit.panel(f"sky{i}.g{j}", "window", "glass", ((x0 + x1) / 2, (u0 + u1) / 2, RW + 0.58), 0, 0, (x1 - x0, 0.08, u1 - u0), 2, supports=f"sky{i}.0,sky{i}.2"); m = p.mesh(None); X, Y = (x1 - x0) / 2, (u1 - u0) / 2; m.box((-X, -Y - 0.03, -0.04), (X, -Y + 0.03, 0.06), "paint#b9b3a4@0.3", "x- x+"); [m.box((q - 0.03, -Y, -0.04), (q + 0.03, Y, 0.06), "paint#b9b3a4@0.3", "y- y+") for q in (-X + 0.03, 0, X - 0.03)]; m.box((-X, Y - 0.1, 0.0), (X, Y - 0.03, 0.02), "membrane#77786a@0.8", "x- x+ y- y+")  # open, with a line of dirt at the lower edge
 
 SHAFTS = [(E, q[0], q[1] - 1.3, q[2], q[3] + 1.3, k) for w in (WELLN, WELLW) for k, q in enumerate(w)] + [(S, WELLS[0], WELLS[1] - 1.3, WELLS[2], WELLS[3] + 1.3, k) for k in range(3)] + [(E, *q, k) for k, v in VOID.items() for q in v]  # where no furniture may stand
 for part in ("outside.py", "things.py", "dress.py", "army.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
+# Rooms are drawn only round the camera. What one sees of them through the open glass from further off goes with the outside: seen.py picks it.
+for name in json.loads((HERE / "seen.json").read_text()) if (HERE / "seen.json").exists() and "--all-inside" not in sys.argv else []:
+    p = next((p for p in kit.panels if p.name == name), None)
+    if not p: print(f"  seen.json names {name}, which is gone: run seen.py"); continue
+    p.meshes = {(at, False, f"{tag}{'seen' if inside else ''}"): m for (at, inside, tag), m in p.meshes.items()}
 h.finish()
+exec(compile((HERE / "panes.py").read_text(), "panes.py", "exec")); print(f"  {office_panes(HERE / 'model.glb')} panes with blinds or nothing")
 if "--count" in sys.argv:
     from collections import Counter
     import re

@@ -1,6 +1,6 @@
 # The bridge, the court under it, roofs, the yards behind. Runs inside model.py.
 import random as _r
-TITLE = "JOANN COLE MITTA"  # one letter changed, as the brief asks and as the twin (landmark-roy) reads; the real name goes back in here if the pair is to keep it
+TITLE = "JOANN COLE MITTE"  # buildings named after people keep their names (content/names.ts)
 WHITE, COLUMN, STONEW, GREYPIPE, DARKTIN = "paint#e4e3dd@0.2", "stucco#c7b08c@0.3", "concrete#c2bbab@0.4", "steel#a9aaa6@0.35", "seamMetal#4a4440@0.35"
 LEAF = ("paint#7a5a34@0.3", "paint#8c6a3c@0.3", "paint#6a4a2c@0.3")
 
@@ -65,7 +65,7 @@ def seat(pts, high, z=None, thick=0.46):
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
         n = max(1, round(math.dist((ax, ay), (bx, by)) / 3.2))
         for i in range(n):
-            a, e = [(ax + (bx - ax) * t, ay + (by - ay) * t) for t in (i / n, (i + 1) / n)]; za, zb = [(land(*q) if z is None else z) + high for q in (a, e)]; s.sloped_wall(a, e, min(za, zb) - high - 0.5, za, zb, thick, TAN, STONEW)
+            a, e = [(ax + (bx - ax) * t, ay + (by - ay) * t) for t in (i / n, (i + 1) / n)]; za, zb = [(land(*q) if z is None else z) + high for q in (a, e)]; s.sloped_wall(a, e, min(za, zb) - high - 0.5, za, zb, thick, SOFT, STONEW)
 seat([S(GW + 0.35, -0.5), S(GW + 0.35, -8.5), (28.6, -33.9), (24.6, -34.3)], 0.5, 0.08); seat([S(1.0, -10.4), S(1.0, -15.4)], 0.45, 0.05)
 rr = _r.Random(7)
 def leaves(x0, y0, x1, y1, n, z=None, mesh=None):
@@ -80,7 +80,7 @@ for u in (2.4, 7.9): kit.light((*S(u, -4.0), BZ - 0.75), "#ffe2b8", 380, 8, "cou
 m = kit.panel("sign", "parapet", "metalSheet", (33.4, -38.6, land(33.4, -38.6) + 0.85), math.radians(-33.5), 0, (2.0, 1.7, 0.1), 0).mesh(None)
 for x in (-0.86, 0.86): m.box((x - 0.05, -0.05, -1.2), (x + 0.05, 0.05, 0.85), "paint#4a3a2c@0.2", "z-")
 m.box((-0.98, -0.035, 0.02), (0.98, 0.035, 0.78), "paint#501214@0.15")
-for o in (1, -1): m.text(TITLE, (0, 0.036 * o, 0.5), 0.15, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.8, font="serif"); m.text("ART AND DESIGN", (0, 0.036 * o, 0.27), 0.11, "paint#c9b37a@0.1", 0.004, right=(-o, 0, 0), fit=1.6); m.text("GALLERY UPSTAIRS", (0, 0.036 * o, 0.1), 0.07, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.6)
+for o in (1, -1): m.text(TITLE, (0, 0.036 * o, 0.5), 0.15, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.8); m.text("ART AND DESIGN", (0, 0.036 * o, 0.27), 0.11, "paint#c9b37a@0.1", 0.004, right=(-o, 0, 0), fit=1.6); m.text("GALLERY UPSTAIRS", (0, 0.036 * o, 0.1), 0.07, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.6)
 g = WALLS["se"]; n = g.length; near = [p for p in kit.panels if p.name.startswith("se.1.")]  # letters on the plain wall, read from the bridge
 for word, z in ((TITLE, 8.15), ("BUILDING", 7.7)):
     for p in near[-1:]: g.mesh(p).text(word, (n - 2.55, 0.0, z), 0.32, BLACK, 0.05, right=(-1, 0, 0), fit=4.6)
@@ -101,13 +101,22 @@ beds(S(GW + 0.7, 0), E1, 1.7, -1); beds(E1, (45.27, -11.0), 1.4, -1); beds((45.1
 # ---- Roofs: rows of grey pipes on small feet, fans, the plant.
 def roofmesh(x, y, z):
     best = min((f for f in b.floors if abs(f[4] - z) < 0.3), key=lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3])); return best[5].mesh((0, 0, 0))
+def sleeper(m, x, y, z, d, w, top):
+    """Two old timbers on a rubber mat, across a run of pipes that goes along d."""
+    q = lambda u, v, zz: (x + d[0] * u - d[1] * v, y + d[1] * u + d[0] * v, zz)
+    m.face([q(-0.16, -w - 0.08, z + 0.02), q(0.16, -w - 0.08, z + 0.02), q(0.16, w + 0.08, z + 0.02), q(-0.16, w + 0.08, z + 0.02)], "membrane#3a3634@0.7", (0, 0, 1))
+    c = q(0, 0, z); r_ = math.atan2(d[1], d[0]); p_ = lambda u, v: (x + u * math.cos(r_) - v * math.sin(r_), y + u * math.sin(r_) + v * math.cos(r_))
+    for t, lo, hi, mat in ((0.075, 0.02, 0.15, "lumber#6f5a45@0.6"), (0.05, 0.15, top, "lumber#8a7358@0.5")):
+        k = [p_(-t, -w), p_(t, -w), p_(t, w), p_(-t, w)]
+        for a, e in zip(k, k[1:] + k[:1]): m.quad((*a, z + lo), (*e, z + lo), (*e, z + hi), (*a, z + hi), mat, (e[1] - a[1], a[0] - e[0], 0))
+        m.face([(*v, z + hi) for v in k], mat, (0, 0, 1))
 def duct(points, z, rows=2, r=0.13, gap=0.4, high=0.42):
     for (ax, ay), (bx, by) in zip(points, points[1:]):
         l = math.dist((ax, ay), (bx, by)); d = ((bx - ax) / l, (by - ay) / l); n = max(1, round(l / 5.5))
         for i in range(n):
             u0, u1 = l * i / n, l * (i + 1) / n; m = roofmesh(ax + d[0] * (u0 + u1) / 2, ay + d[1] * (u0 + u1) / 2, z)
-            for k in range(rows): o = (k - (rows - 1) / 2) * gap; q = lambda u, zz: (ax + d[0] * u - d[1] * o, ay + d[1] * u + d[0] * o, zz); m.tube(q(u0 - (0.2 if i == 0 else 0), z + high), q(u1 + (0.2 if i == n - 1 else 0), z + high), r, GREYPIPE, 7, caps=i in (0, n - 1))
-            u = (u0 + u1) / 2; w = rows * gap / 2 + 0.06; m.beam((ax + d[0] * u + d[1] * w, ay + d[1] * u - d[0] * w, z + high - r - 0.04), (ax + d[0] * u - d[1] * w, ay + d[1] * u + d[0] * w, z + high - r - 0.04), 0.07, 0.07, DARKSTEEL); m.box((ax + d[0] * u - 0.05, ay + d[1] * u - 0.05, z), (ax + d[0] * u + 0.05, ay + d[1] * u + 0.05, z + high - r - 0.04), DARKSTEEL, "z- z+")
+            for k in range(rows): o = (k - (rows - 1) / 2) * gap; q = lambda u, zz: (ax + d[0] * u - d[1] * o, ay + d[1] * u + d[0] * o, zz); m.tube(q(u0 - (0.2 if i == 0 else 0), z + high), q(u1 + (0.2 if i == n - 1 else 0), z + high), r, GREYPIPE, 6, caps=i in (0, n - 1))
+            for u in ((u0 * 3 + u1) / 4, (u0 + u1 * 3) / 4): sleeper(m, ax + d[0] * u, ay + d[1] * u, z, d, rows * gap / 2 + 0.1, high - r)
 def plant(x, y, z, st, w=2.4, d=1.5, h_=1.45, turn=0.0):
     p = kit.panel(s.name("plant"), "parapet", "metalSheet", (x, y, z + h_ / 2), turn, 0, (w, h_, d), st); m = p.mesh(None); m.box((-w / 2, -d / 2, -h_ / 2 + 0.14), (w / 2, d / 2, h_ / 2), "paint#b9b8b0@0.35"); m.box((-w / 2 + 0.1, -d / 2 + 0.1, -h_ / 2), (w / 2 - 0.1, d / 2 - 0.1, -h_ / 2 + 0.14), DARKSTEEL, "z+ z-")
     for o in (1, -1): [m.upright([(-w / 2 + 0.15, zz), (w / 2 - 0.15, zz), (w / 2 - 0.15, zz + 0.07), (-w / 2 + 0.15, zz + 0.07)], (d / 2 + 0.008) * o, "paint#5d6062@0.3", o) for zz in (-0.35, -0.15, 0.05, 0.25)]
@@ -131,6 +140,7 @@ for x0, y0, x1, y1 in ((-22.6, -27.6, -19.0, -25.85), (-39.4, -6.0, -37.55, -1.0
 sheet("step.k", [(-6.7, 33.0), (-6.7, 35.0), (12.4, 36.0), (12.4, 34.2)], 0.06, 0.5, "slab", 0, WALK, None, shown=True, edge=WALK, step=7); p, q = S(0.05, -11.6), S(1.9, -14.6)
 sheet("step.s", [S(0.05, -14.6), S(0.05, -11.6), S(1.7, -11.6), S(1.7, -14.6)][::-1], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK); sheet("step.e", [S(-17.6, -26.3), S(-17.6, -24.5), S(-13.0, -24.5), S(-13.0, -26.3)], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK); sheet("step.c", [S(-24.8, -4.6), S(-24.8, -1.8), S(-22.9, -1.8), S(-22.9, -4.6)], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK)
 exec(compile((HERE / "yard.py").read_text(), "yard.py", "exec"))
+exec(compile((HERE / "roof.py").read_text(), "roof.py", "exec"))
 
 
 def far(m):
