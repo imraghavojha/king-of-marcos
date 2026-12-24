@@ -1,0 +1,53 @@
+diff --git a/content/missions/09-top-down/cloth.ts b/content/missions/09-top-down/cloth.ts
+index bc6c928..bf379b1 100644
+--- a/content/missions/09-top-down/cloth.ts
++++ b/content/missions/09-top-down/cloth.ts
+@@ -35,7 +35,7 @@ export function hang(c: C, i: number) {
+   const g = host(c), { at, side } = WINDOWS[i];
+   c.counters['cloth/window'] = i;
+   forget(c, 'cloth/hung');
+-  for (const k of ['horn', 0, 1, 2, 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
++  for (const k of ['horn', 's0', 's1', 's2', 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
+   mark(c, 'cloth/hung');
+   c.act({ signal: 'cloth/hung' });
+   c.act({ signal: 'cloth/' + side });
+@@ -101,7 +101,7 @@ function stones(c: C) {
+   const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
+   if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
+   LAND.forEach((land, k) => {
+-    if (t >= land - FLIGHT && mark(c, 'cloth/' + k)) {
++    if (t >= land - FLIGHT && mark(c, 'cloth/s' + k)) {
+       c.act({ signal: 'stone/loose' });
+       // The front is thrown at by the two in front of it, the hill side by the one on the hill.
+       hurl(c, side === 'front' ? (k === 1 ? 'engineWest' : 'engineSouth') : k === 1 ? 'engineWest' : 'engineHill', to[k], FLIGHT, 8.5, 420);
+diff --git a/tests/missions/top-down-stones.test.ts b/tests/missions/top-down-stones.test.ts
+new file mode 100644
+index 0000000..7a5ec74
+--- /dev/null
++++ b/tests/missions/top-down-stones.test.ts
+@@ -0,0 +1,25 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { existsSync } from 'node:fs';
++import { INDEX_PATH } from '../../src/shared/city-load.ts';
++import { Game } from '../../src/sim/index.ts';
++import { hang } from '../../content/missions/09-top-down/cloth.ts';
++
++// `cloth/1` was both "player 1 carries it" and "stone 1 is on its way". With player 1 on the ground the second was
++// forgotten in every tick, and a stone came in every tick.
++test('red cloth brings three stones, also when somebody is on the ground', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
++  const { levelFor } = await import('../../tools/lab/level.ts');
++  const g = new Game({ mission: '09-top-down', seed: 1, players: [1, 2, 3, 4].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id - 1] })) } as never, (await levelFor('09-top-down'))() as never);
++  let stones = 0;
++  const known = new Set<object>();
++  for (let t = 0; t < 30 * 14; t++) {
++    if (t === 60) hang(g.runtime, 0);
++    g.s.players.forEach((p, i) => (p.health = i === 0 && t > 60 ? 0 : 100));
++    g.tick();
++    for (const m of g.s.missiles) if (!known.has(m)) {
++      known.add(m);
++      stones++;
++    }
++  }
++  assert.ok(stones >= 3 && stones < 9, `${stones} stones`);
++});
