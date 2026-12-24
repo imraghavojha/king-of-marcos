@@ -1,3 +1,4 @@
+import type { Game } from '../../../src/sim/index.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { walk } from '../06-home-court/walkers.ts';
@@ -36,6 +37,29 @@ export function knock(c: C) {
 }
 
 /**
+ * He stands still from now on. Not inside somebody else: then he takes one step first. The engine wakes everybody who
+ * poses and has a wound, in every tick, so what he has left is all he ever had.
+ */
+function calm(g: Game, i: number) {
+  const a = g.s.army, v = a.view, w = g.world;
+  const free = (x: number, y: number, z: number) => { for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.x[j] - x) < 0.6 && Math.abs(v.z[j] - z) < 0.6 && Math.abs(v.y[j] - y) < 1.5) return false; return true; };
+  if (!free(v.x[i], v.y[i], v.z[i])) {
+    for (let k = 0; k < 8; k++) {
+      const x = v.x[i] + 0.15 * Math.sin(k * 0.785 + i), z = v.z[i] + 0.15 * Math.cos(k * 0.785 + i), y = w.groundHeight(x, z, v.y[i] + 0.4);
+      if (Math.abs(y - v.y[i]) > 0.3 || w.blocked(x, y, z, 0.28, 1.6)) continue;
+      const near = (px: number, pz: number) => { let d = 9; for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.5) d = Math.min(d, Math.hypot(v.x[j] - px, v.z[j] - pz)); return d; };
+      if (near(x, z) <= near(v.x[i], v.z[i])) continue;
+      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+      break;
+    }
+    return false;
+  }
+  pose(g, i, 'patrol');
+  a.max[i] = a.hp[i];
+  return true;
+}
+
+/**
  * Whoever ran after them stops here. It is a court: those who are in already go down on their knees and wait for him to
  * finish, the others stay outside the door. Hurt one, and he gets up.
  */
@@ -47,19 +71,20 @@ export function hold(c: C) {
   if (c.tick % 10) return;
   const v = a.view, up = c.players.filter((p) => p.health > 0);
   if (!up.length || !up.every((p) => inside(areas.court, ...p.position))) return;
-  const free = (i: number) => { for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.x[j] - v.x[i]) < 0.6 && Math.abs(v.z[j] - v.z[i]) < 0.6 && Math.abs(v.y[j] - v.y[i]) < 1.5) return false; return true; };
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.stun[i] || a.climb[i]) continue;
     const within = inside(areas.court, v.x[i], v.y[i], v.z[i]);
-    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && free(i)) { pose(g, i, within ? 'patrol' : 'guard'); a.steady[i] = c.tick + 90; }
-    if (within && v.pose[i] === 8) v.anim[i] = anim.kneel;
+    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && calm(g, i)) a.steady[i] = c.tick + 90;
+    if (v.pose[i] === 8) v.anim[i] = within ? anim.kneel : anim.brace;
   }
 }
 /** It is over, and everybody who is left knows it. */
 export function peace(c: C) {
   if (c.tick % 10) return;
   const g = host(c), a = g.s.army, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i] && !v.engine[i]) { pose(g, i, 'guard'); [a.steady[i], a.calm[i]] = [4e9, 1]; }
+  // Nobody goes to look what that noise was, either.
+  g.s.lures.length = 0;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (!v.pose[i] || v.pose[i] === 3) && !a.boss[i] && !v.engine[i] && !a.climb[i] && !a.stun[i] && calm(g, i)) [v.anim[i], a.steady[i], a.calm[i]] = [anim.brace, 4e9, 1];
   g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
 }
 

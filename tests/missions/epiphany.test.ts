@@ -369,3 +369,15 @@ test('every signal and every prop of the mission has a staging direction', () =>
   assert.ok(names.length > 45);
   assert.deepEqual(names.filter((n) => !rows.has(n)), []);
 });
+
+test('when it is over everybody stands still, the wounded too, and nobody inside another', async () => {
+  const { peace } = await import('../../content/missions/10-epiphany/court.ts');
+  const g = start(), a = g.s.army, v = a.view;
+  run(g, 1);
+  // Four men who run at somebody. Two are wounded, and they are in one place.
+  const men = [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && !a.boss[i] && !v.engine[i]).slice(0, 4);
+  men.forEach((i, k) => { v.pose[i] = a.passive[i] = a.steady[i] = a.calm[i] = 0; if (k < 2) { a.hp[i] = a.max[i] / 2; [v.x[i], v.y[i], v.z[i]] = [-186 + k * 0.05, -25, 700]; } });
+  for (let k = 0; k < 90; k++) { peace(ctx(g)); g.tick(); }
+  for (const i of men) assert.ok(v.pose[i] === 8 && a.calm[i] === 1, `${i}: pose ${v.pose[i]}`);
+  assert.ok(Math.hypot(v.x[men[0]] - v.x[men[1]], v.z[men[0]] - v.z[men[1]]) > 0.4);
+});
