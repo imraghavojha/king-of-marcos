@@ -1,5 +1,5 @@
-state: ready
-step: missions 8 (theatre), 9 (tower), 10 (snow), 6 (home court), 5 (still water) and 7 (high water) are ready, each with the patch that puts its things in. What missions 2 and 3 need is next.
+state: working
+step: finished. Missions 2, 3 and 5 to 10 each have a patch in `src/client/stage/things/swaps/` that puts their things in.
 
 # The things missions play with
 
@@ -34,6 +34,8 @@ After applying `shared.patch` and `08.patch`:
 12. Mission 5, the fourth bell with the coat, from a boat 5 m away, dusk and fog as they are. A coat round a bell?
 13. Mission 7, the table in the east camp from 1.5 m, before anybody has touched it. Does one see at once that it is this river and this dam?
 14. Mission 7, the pin at (464.2, -43.15) in `water`, from where the player stands, night. Does it still catch the eye?
+15. Mission 3, the table in `supper` from the door, eight candles lit. Do the flames sit on the wicks?
+16. Mission 3, the net in the air between the two men, 5 m. Does one see a net or a cobweb?
 
 ## Needs from others
 
@@ -46,10 +48,13 @@ After applying `shared.patch` and `08.patch`:
 - The same author, if you want to: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
 - Author of mission 5: `git apply src/client/stage/things/swaps/05.patch`. All four buoys and bells, the coat in its three states, coats of the cloakroom, booth bell, cups, sounding line, towels, blanket.
 - Author of mission 7: `git apply src/client/stage/things/swaps/07.patch`. Pin, wedges, crate of wedges, life jackets, the table with river, dam and pegs, a cup, the bundle at the ford.
+- Author of mission 3: `git apply src/client/stage/things/swaps/03.patch`. Bowls, loaves, candles, bags, pennies, net, letter, pots, onions, sacks, folded coats, fire cans. `fireCan` has glowing holes but no flames: add your own at 0.5 m if you want them.
+- Author of mission 2: `git apply src/client/stage/things/swaps/02.patch`. A mug and a towel for the steward. The rest of that mission is already drawn in `toll-kit.ts`.
+- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All 97 together take about 0.4 s in the cloud, the slowest (`waves`) 49 ms with a cold start.
 
 ## Open
 
+- With `ground: true` the stage throws the height away that a mission gives. Cups that lie on their side (missions 5 and 10) are therefore a few centimetres deep in the ground, as they were before.
 - NOTES.md of mission 10 gives the king a pint measure for a crown, my brief a paper crown. The patch puts the paper one on; NOTES would need that word changed.
 - NOTES.md of mission 9 says the cake's candles are missing; my brief says they lie beside it. The patch puts a carton of small ones there. Whoever wants them missing leaves out the line with `cakeCandles`.
 - The king in the shop now stands upright at the place of the trestles, 3 m high and 2.1 m wide, so that the carpenter paints his mouth at 1.5 m. I have not measured whether the shop has a wall closer than that.
-- Order: now then what missions 2 and 3 still need.

@@ -156,6 +156,13 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `looseCoat` | A coat over shoulders, on a rack or over something; sleeves empty | 0.694 × 0.887 × 0.364 | 1872 | standing |  | between the shoulders, 1.4 m up; open towards -z |
 | `coatHeap` | A coat somebody has dropped | 0.826 × 0.205 × 0.544 | 1392 | standing |  | ground |
 | `groundBlanket` | Striped blanket, 1.5 by 1.05 m, just left | 1.5 × 0.07 × 1.06 | 2234 | standing |  | ground |
+| `soupPot` | The pot of `stewPot` without stand and fire | 0.55 × 0.373 × 0.445 | 1692 | standing |  | foot; for a cart or a stove |
+| `stewPotSpilt` | The same kicked over: pot, stand, ashes, what was in it | 2.19 × 0.549 × 0.839 | 2910 | standing |  | ground, where the fire was |
+| `fireCan` | Half an oil drum with punched holes that glow; flames are not in it | 0.594 × 0.595 × 0.594 | 1412 | standing |  | ground, rim 0.6 m up |
+| `takeawayBag` | Brown paper bag with a ticket and a spot of grease | 0.24 × 0.27 × 0.16 | 338 | the hand |  | foot |
+| `flourSack` | Twenty-five kilos in printed cotton, one seam open | 0.72 × 0.2 × 0.46 | 1714 | standing |  | ground, lying |
+| `foldedCoat` | A coat folded as one was taught to, badge half off | 0.42 × 0.12 × 0.35 | 1054 | standing |  | underneath |
+| `foldedTowel` | Clean towel with red stripes | 0.3 × 0.05 × 0.2 | 488 | the hand |  | underneath |
 
 ## Where the sizes come from
 
