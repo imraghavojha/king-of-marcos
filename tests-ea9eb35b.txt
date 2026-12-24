@@ -1,0 +1,51 @@
+Tests on ea9eb35b (trial): tests/missions m to z, tests/net, and the ten files of tests/sim as before. Clean checkout, src/shared/movement.ts begins with f656a794, packs in place, Node 22, 4 cores. Nothing was repaired.
+
+== Bare list ==
+778 tests ran to the end: 760 passed, 18 failed, 0 skipped, no file hung. de81cabf had 19 red.
+tests/net: 12 files, 95 tests, all green.
+
+NEW since de81cabf: none.
+
+OLD, the three that were not old on de81cabf (3):
+  tests/missions/still-water.test.ts:1186  whoever goes in beside the walk: the arrow leads to steps, and one gets up them
+      44/2.4: at 42.7
+  tests/missions/top-down-way.test.ts:365  the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+      drive/off,drive/halt,drive/stood,drive/looks,drive/pass,drive/lena,drive/throw,drive/kin,drive/found,drive/touched,drive/through,drive/home true !== false
+  tests/missions/water.test.ts:488  the ramp goes, and nobody who hangs from it goes under the river with it
+      7: 432.30029296875,-43.4287109375,207.868896484375
+
+OLD, red on build with the old walk too (15):
+  tests/missions/tower.ts:127  2 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 2 + ] - []
+  tests/missions/tower.ts:127  4 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 3 + ] - []
+  tests/missions/turn-13.test.ts:225  afterwards the last group waits a minute to be fetched, and then comes by itself
+      it did not wait
+  tests/missions/turn-13.test.ts:100  whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+      after 131 s
+  tests/missions/water.test.ts:363  crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+      they never formed
+  tests/missions/west.test.ts:13  a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  a man in their way holds them up, but not for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  a wrecked bus is replaced, and the empty one follows whoever walks home
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  bridge, cable, tilt, fall: every step once, and then the way is free
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  if nobody dares to cross, the tower does not stand there for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  if nobody fetches them they come by themselves
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  people can be fetched in any order, and before anybody has seen the bus
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  the empty bus waits for people on foot, but not for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  the tower waits in front of the garage until somebody looks over the wall
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  whoever walks onto the loop skips the student centre, and its people still wait
+      Hero sets require SimOptions.cityIndex
+
+GONE since de81cabf (1):
+  tests/net/server.test.ts  wrong codes, wrong versions and full servers are refused
+      The test was changed and is green, and the file ends by itself again.
