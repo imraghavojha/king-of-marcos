@@ -301,7 +301,7 @@ void main() { vec3 d = normalize(uTurn * vec3((vAt) * uLens.xy, -1.)); float up 
   c = mix(c, mix(uFog, uFogSun, glow * glow), 1. - exp(-depth)); color = vec4(c / (c + .155) * 1.019, 1.); }`;
 
 /** The last pass: enlarges the picture, sharpens what the enlarging softened, and darkens the corners. */
-const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; uniform vec4 uFilm, uPull; uniform vec3 uGainBy, uShadows, uHighlights; uniform float uCalm, uSeed; layout(location = 0) out vec4 color;
+const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; uniform vec4 uFilm, uPull; uniform vec3 uGainBy, uShadows, uHighlights; uniform float uCalm, uSeed; uniform int uPlain; layout(location = 0) out vec4 color;
 float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 /** The full game's own film: the same curve, contrast, colours of shade and sun, and the mission's grade. */
 vec3 film(vec3 light) {
@@ -314,7 +314,7 @@ vec3 film(vec3 light) {
 }
 void main() { vec2 uv = min((vAt * .5 + .5) * uShare, uShare - uPixel); vec3 c = texture(uPicture, uv).rgb, l = texture(uPicture, uv - vec2(uPixel.x, 0.)).rgb, r = texture(uPicture, uv + vec2(uPixel.x, 0.)).rgb, u = texture(uPicture, uv + vec2(0., uPixel.y)).rgb, d = texture(uPicture, uv - vec2(0., uPixel.y)).rgb;
   vec3 lo = min(c, min(min(l, r), min(u, d))), hi = max(c, max(max(l, r), max(u, d))); c = clamp(c + (c * 4. - l - r - u - d) * .16, lo, hi);
-  c = min(c, 1.012); c = .155 * c / (1.019 - c) * uGainBy * (1. - smoothstep(.35, .85, length(vAt * vec2(.5, .4))) * uFilm.w); c = film(c);
+  c = min(c, 1.012); c = .155 * c / (1.019 - c) * uGainBy * (1. - smoothstep(.35, .85, length(vAt * vec2(.5, .4))) * uFilm.w); if (uPlain == 0) c = film(c);
   float grain = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453) - .5, b = luma(c); color = vec4(c + grain * (uCalm * .028 * (b * (1. - b) * 2.4 + .12) + .004), 1.); }`;
 /** How bright the picture is: thirty-two spots of it, most of them near the middle, as one number. */
 const meterFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uShare; layout(location = 0) out vec4 color;

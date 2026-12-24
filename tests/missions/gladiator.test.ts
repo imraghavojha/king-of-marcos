@@ -70,7 +70,8 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   assert.equal(act(), 'Out');
   assert.ok(said.includes('mast/lands'));
   run(300, bowl(0, 147), () => midnight() > 218);
-  assert.ok(act() === 'Out' && !said.includes('stadium/encore'));
+  // The walk through the camp is an act of its own (road.ts), and it begins in silence.
+  assert.equal(act(), 'The road');
   run(4, bowl(0, 147));
   assert.ok(!act() && said.includes('stadium/encore') && said.includes('complete'));
 });

@@ -36,7 +36,7 @@ test('the people of mission 1 are drawn when the real stage plays the real missi
   world.matchMedia ??= () => ({ matches: false, addEventListener() {} });
   world.OffscreenCanvas = Canvas;
   world.createImageBitmap = async (b: { width?: number; height?: number }, o?: { resizeWidth?: number; resizeHeight?: number }) => ({ width: o?.resizeWidth ?? b.width ?? 64, height: o?.resizeHeight ?? b.height ?? 256, close() {} });
-  const [{ Session }, { levelFor }, { create }, { count }] = await Promise.all([import('../../src/lab/session.ts'), import('../../tools/lab/level.ts'), import('../../src/client/stage/index.ts'), import('../../src/client/stage/people.ts')]);
+  const [{ Session }, { levelFor }, { create }, { count, onStage }] = await Promise.all([import('../../src/lab/session.ts'), import('../../tools/lab/level.ts'), import('../../src/client/stage/index.ts'), import('../../src/client/stage/people.ts')]);
   const level = (await levelFor('01-quiet-hours'))(), session = new Session({ mission: '01-quiet-hours', act: 'run', seed: 1, players: [{ id: 0, character: 'raghav' }], difficulty: 'easy' } as never, level), idle = { seq: 0, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
   let snapshot = session.step([idle as never]).snapshot;
   for (let i = 0; i < 420; i++) snapshot = session.step([idle as never]).snapshot;
@@ -52,6 +52,11 @@ test('the people of mission 1 are drawn when the real stage plays the real missi
   const near = people.filter((p) => Math.hypot(p.position[0] - camera.position.x, p.position[2] - camera.position.z) < 40 && p.position[2] < camera.position.z).length, group = scene.getObjectByName('People');
   assert.ok(near > 2, `only ${near} people near the camera, the test looks the wrong way`);
   assert.ok(count().drawn >= Math.min(3, near), `${near} people stand before the camera, ${count().drawn} are drawn, ${count().people} on stage, ${count().cast.length} loaded. Warnings: ${warnings.join(' / ').slice(0, 900)}`);
+  // Time stands still: a pause, and the lab before every film. Once, that made everybody's place 'not a number', for the rest of the mission.
+  for (let i = 0; i < 3; i++) { stage.update!(0, ctx); scene.updateMatrixWorld(); }
+  for (let i = 0; i < 10; i++) { stage.update!(1 / 60, ctx); scene.updateMatrixWorld(); }
+  const lost = onStage().filter((s) => !s.world.elements.every(Number.isFinite) || !s.body.matrix.every(Number.isFinite));
+  assert.equal(lost.length, 0, `after a pause ${lost.length} of ${onStage().length} people have no place any more`);
   // A checkpoint, or the lab jumping to another second: everybody leaves the stage and comes back.
   const before = count().drawn;
   stage.reset!({}, ctx);

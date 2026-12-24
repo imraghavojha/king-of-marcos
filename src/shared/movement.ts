@@ -177,7 +177,8 @@ export function onGrid(p: PlayerState) {
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
   const p = walk(state, input, world, out);
-  if (world.crew) makeRoom(p, world);
+  // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
+  if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);
   onGrid(p);
   return p;
 }

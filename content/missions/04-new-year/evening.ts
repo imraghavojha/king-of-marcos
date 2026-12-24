@@ -884,7 +884,8 @@ export function away(ctx: MissionContext): boolean {
   const m = since(ctx, 'midnight'),
     // Seven of ten, so both cells, and time for the horse outside to have found them.
     ok = m > 66 && ctx.players.some((p) => p.health > 0 && outside(p.position)) && (together(ctx) >= 7 || m > 220);
-  if (ok && mark(ctx, 'away')) cue(ctx, 'stadium/encore');
+  // No fireworks. What comes now begins in silence: road.ts.
+  if (ok) mark(ctx, 'away');
   return ok;
 }
 /** Where they are waiting, until some of them are with you. */

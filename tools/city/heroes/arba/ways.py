@@ -193,7 +193,7 @@ def corridors(b):
                 q.raw(kind, hx, hy, s * 3.25 + 0.003, face, leaf, tint=tint, depth="big")
                 hung = decor[n] if n < len(decor) else None
                 if hung:
-                    q.raw(hung, x - z * 0.0235, y + c * 0.0235, s * 3.25, face, leaf, depth="big" if hung in ("dec_wrapped", "dec_garland", "wreath") else "home")
+                    q.raw(hung, x - z * 0.0295, y + c * 0.0295, s * 3.25, face, leaf, depth="big" if hung in ("dec_wrapped", "dec_garland", "wreath") else "home")
             q.wall(f"plate_{n % 8}", *at(0.78, 0), face)
             if r.random() < 0.8:
                 q.put(("doormat", "doormat_4", "doormat_2", "doormat_1", "doormat_4", "doormat_3", "doormat_2")[(n * 3 + s) % 7], *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.1, 0.1))
