@@ -1,5 +1,5 @@
 state: ready
-step: tests on 894f210a are done, see `tests-894f210a.txt`: 5 of 502 fail in my files; 4 failures are new since c18095e3 and 10 are gone, tests/sim included. Look at tests/sim/course.test.ts:266 first. The buildings below are unchanged since 6c2f55b
+step: tests on 552917bc are done, see `tests-552917bc.txt`: 4 of 508 fail in my files, none in the ten files of tests/sim; 1 failure is new since 894f210a and 3 are gone. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
