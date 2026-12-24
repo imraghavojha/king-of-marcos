@@ -329,6 +329,12 @@ test('the bridge: a length that floats comes round to the ramp', () => {
   assert.ok(Math.abs(away(CLOSES)) < 1, `it does not come back, ${away(CLOSES).toFixed(2)} m`);
 });
 
+test('no patrol goes on with its round while the river takes the army', () => {
+  const g = toMoment(), v = g.s.army.view, rounds = () => g.s.acts.squads.filter((q) => !q.awake && q.going === 'walk' && v.z[q.first] > 30 && v.z[q.first] < 250 && along(v.x[q.first], v.z[q.first]).off < 90 && Array.from({ length: q.count }, (_, k) => q.first + k).some((i) => g.s.army.hp[i] > 0));
+  assert.ok(rounds().length > 0, 'there was none');
+  race(g, 80, { until: () => g.runtime.big === 'bridge' });
+  assert.equal(rounds().length, 0);
+});
 test('the ramp goes, and nobody who hangs from it goes under the river with it', () => {
   // One grabs it in good time and is pulled up, one just before it slides. Both are on the bank afterwards.
   for (const when of [7, 9.9]) {

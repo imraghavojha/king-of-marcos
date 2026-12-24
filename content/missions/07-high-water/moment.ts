@@ -141,6 +141,9 @@ export function moment(c: C) {
   if (c.tick % 15 === 0 && step !== 'lookback') {
     const a = s.army, v = a.view;
     for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !a.boss[i] && v.pose[i] !== RUNS && v.pose[i] !== LOOKS && v.z[i] > 30 && v.z[i] < 250 && along(v.x[i], v.z[i]).off < 45) pose(g, i, 'flee');
+    // A patrol that got out of its way would go on with its round now, along a river that takes three hundred men, and all of
+    // them towards the same point.
+    for (const q of s.acts.squads) if (!q.awake && q.going === 'walk' && v.z[q.first] > 30 && v.z[q.first] < 250 && along(v.x[q.first], v.z[q.first]).off < 90) { q.going = undefined; q.way = []; }
   }
   // ---- It takes whoever it reaches, on the bank as well as in the bed
   const at = front(c), lead = 5.5;
