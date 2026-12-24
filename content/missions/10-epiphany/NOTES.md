@@ -9,7 +9,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `crowd.ts` | Silence, the wave of knees, the fright, the four ways out, the jam, those who stay, those who come back |
 | `market.ts` | The hood: four pairs who talk, the sergeant, what is under the coat, the rail, three places for the first shot |
 | `stalls.ts` | The four small situations at the market |
-| `list.ts` | Three from the list: five houses with one idea each, their way to her room, her stairs in the dark |
+| `list.ts` | Three from the list: five houses with one idea each, their way to her room, her stairs in the dark, the generator and its way out (`TRACK`) |
 | `trial.ts` | The endless list and the five ways it stops (a sixth: the waiting room is opened first). `go` walks a person along a way |
 | `houses.ts` | The charge, the ram, a bulb for every house that is free, her window, the files from the lawn, the hooks, the kitchen |
 | `breach.ts` | Which panels of a wall a charge takes out |
@@ -34,8 +34,9 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `shot` | Stop the trial | one shot | It is her turn. Rope, judge, any shot, walking up, sitting down behind him. If nobody does anything he has her taken in after 47 s, and she bites |
 | `houses` | The lit window | escaping | 0.7 s of nothing, then 280 people run. She lights a bulb, and calls the ranks to the south side. The street empties while you cross it |
 | `list`, `two`, `one` | Three from the list · Two more · One more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
-| `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Whoever comes up carries a candle |
-| `power` | Start the generator | sabotage | Her fuse holds, the star wants more. Three pulls at the cord in the taproom, each lights the star for a second and brings somebody to the door |
+| `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Whoever comes up carries a candle. Two, two, and then, when she is nearly done, all of them in one procession |
+| `drag` | Drag the generator out | carrying, with a door to watch | Her cable ends in front of the taproom, the generator stands on the stage at the other end of it. One drags it out in 15 s, two in 8, and one of the freed pushes: slow, but it always gets there. It screams on the boards, and that brings the first group |
+| `power` | Start the generator | sabotage | Out in the street now, under the star. Three pulls at the cord, each lights it for a second, and the first one brings somebody |
 | `star` | Follow the star | the big moment | `Act.big`. Eleven quiet seconds under a star that lights up, then the mast, the run over the street, the dome, the planks and down |
 | `court` | Get them out | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
 | `names` | | quiet | She reads them. One does not answer. Then it is light |
@@ -47,6 +48,14 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **Several goals of the same kind are several acts** (`list`, `two`, `one`), because each is a place to come back to, and because the lab counts two minutes without progress in one act as being stuck.
 - **`send` waits for quiet.** Nine seconds after a restart and more. Whoever has to come at a certain second is spawned at a hidden spot instead, see `COMES` in `list.ts`.
 - **`south` empties the street** 2.4 s after her light and saves the game. Whoever has a player within ten metres stays. Before this the way over took four minutes of plain fighting.
+- **Whoever is set down somewhere else is told so:** `brought` in `trial.ts` turns them to what matters there and sends the event that closes the eyes of their machine. Only the few steps back to the middle of the roof (`stay`) go without: the event puts the view level, and the star hangs overhead. The engine's own `moved` closes their eyes there.
+- **An arrow never points through a floor or a party wall.** `down` leads whoever is in her room or on her roof back to the stairs, `haulTo` goes to the nearest door of the taproom first. Without them somebody stood on the edge of the roof over the right door for a minute.
+- **A point at the foot of a stair lies behind it, not on the last step** (`BELOW`). Close enough counts as there, so whoever followed the arrow stopped on the last step but two, and went up again. Out of her room it leads by the front door, never to the house next door through the wall.
+- **`TRACK` is measured between the tables**, 0.34 m of free room on both sides. Two cannot walk side by side there, only one before the other. It has to go north all the way, because the next point is the first one further north. The prop `engine` goes along: the sounds ask where it is.
+- **Whoever pushes stops while a soldier is within three metres of them**, and goes on with one hand after ten seconds. With nobody within nine metres of the generator nobody pushes.
+- **There is one place with boards over the low wall along the lawn** (`structures`), 0.44 m high, at x -171.5. A second one at x -194.5 was where 21 of the crowd got stuck.
+- **The signs hang on the wall** (`DOORS`, `HERE`), measured: 0.66 m before it is where a hand with chalk belongs. A test looks for anybody who floats or stands in a parked car.
+- **`own` in `cast.ts` lists what has a movement of its own** (sleep, chalk, pray, drink, laces, tend). `play` and `doing` wait until he is on his feet again before he does something else.
 - `waiting` is closed until `place`, open until the trial ends, and closed again until somebody has the key. Whoever was in there before the shot does not have to open it twice.
 - **A waypoint that flips on a line is worse than none.** `toHers` and `upTo` say one thing until it is done. Two of them used to change their minds on the second step of a stair and on the last rung of a ladder, and whoever followed the arrow went to and fro or fell.
 - **He takes the first one who sits beside him for his clerk** (`CLERK`, `lines.dictates`). Fourteen seconds, or until somebody gets up. She waits as long.
@@ -80,7 +89,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 
 **Ten small situations** (`life.ts`, see docs/LIFE.md). Place · cause · what goes on · what one can do · what stays
 
-1. **Yard behind the row** · a boy of the baggage train has his first snow · he makes a snowman and gives it a helmet, is told off and sent for wood, the officer looks round and straightens the helmet; 62 s, then a smaller one, then a third · watch; put the helmet straight oneself, and they leave as friends; shoot it off; walk up, and they send the boy away before they fight · one to three snowmen, the helmet on or beside it.
+1. **Yard behind the row** · a boy of the baggage train has his first snow · he makes a snowman and gives it a helmet, is told off and sent for wood, the officer looks round and straightens the helmet; 62 s, then a smaller one, then a third · watch; put the helmet straight oneself, and they leave as friends; shoot it off; walk up, and they send the boy away before they fight · one to three snowmen, the helmet on or beside it, and what is left of the first when they came through him.
 2. **The five bar doors** · tonight every house gets its blessing and its soldiers · a priest chalks C + M + B, a clerk one stroke for each man who sleeps there; 22 s a door, then they argue at the corner · read it: the number is true; disturb them, and they run · the chalk, broken off in the middle if they were disturbed.
 3. **Taproom** (the light one) · whoever finds the bean in the cake is king until midnight · the king wears a pint measure, and when he drinks, all drink; every 34 s · come in without a shot and get the piece that is always left for a stranger, it heals; shoot, and all stand up, he last · an empty tray.
 4. **Roof of the Ballot** · two watches, one of them has not slept since yesterday · one sleeps, the other walks for both, with a staff and a helmet put up as a third man · go past while he is at the far end; take the bolts beside the sleeper; be seen, and he shakes him awake first · the third man, who fools nobody any more.

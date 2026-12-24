@@ -125,7 +125,7 @@ class Buildings implements ClientModule, CityHost {
     // Each asset read owns its buffers. The worker caches all detailed heroes
     // before checking whether it also needs the tile.
     const transfer = body.kind === 'far' ? body.tiles.map(([, data]) => data) : body.data ? [body.data] : [];
-    if (body.kind !== 'panels') for (const [, bytes] of body.heroes) transfer.push(bytes);
+    if (body.kind !== 'panels' && body.kind !== 'dress') for (const [, bytes] of body.heroes) transfer.push(bytes);
     const target = this.workers[worker];
     target.worker.postMessage({ ask, body }, transfer);
     return new Promise((resolve) => this.waiting.set(ask, { worker, done(reply) {

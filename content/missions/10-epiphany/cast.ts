@@ -17,7 +17,11 @@ const FOREVER = 4e9;
 const DO = {
   stand: [8, anim.idle], work: [8, anim.operate], kneel: [8, anim.kneel], pray: [8, anim.pray], shout: [8, anim.shout], point: [8, anim.point],
   cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle], sleep: [1, anim.idle], chalk: [8, anim.operate],
+  drink: [8, anim.cheer], laces: [8, anim.operate], tend: [8, anim.operate],
 } as const;
+/** Those of them that have a movement of their own, with whatever belongs into the hands. See src/sim/gesture.ts. */
+const OWN = ['sleep', 'chalk', 'pray', 'drink', 'laces', 'tend'] as const;
+const own = (does: Doing) => OWN.find((k) => k === does) ?? null;
 export type Doing = keyof typeof DO;
 /** From second `t` on he does this at `at`, facing `to`. Without a place he stays where he was. */
 export type Step = [t: number, does: Doing, at?: Vec3, to?: Vec3];
@@ -53,6 +57,7 @@ function turn(c: C, i: number, dx: number, dz: number) {
 }
 export function doing(c: C, i: number, does: Doing, to?: Vec3) {
   const v = host(c).s.army.view;
+  if (!own(does) && !gesture(host(c), i, null)) return;
   [v.pose[i], v.anim[i]] = DO[does];
   if (to) turn(c, i, v.x[i] - to[0], v.z[i] - to[2]);
 }
@@ -62,9 +67,9 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
   if (i === undefined || a.hp[i] <= 0 || !a.view.pose[i] || a.stun[i] || a.vy[i]) return;
   let now = steps[0], at = steps[0][2];
   for (const s of steps) { if (s[0] > t) break; now = s; at = s[2] ?? at; }
-  // Whoever sleeps lies down for it, and nobody walks before he is on his feet again. See src/sim/gesture.ts.
+  // Whoever sleeps lies down for it, and nobody walks before he is on his feet again.
   const there = !at || Math.hypot(at[0] - a.view.x[i], at[2] - a.view.z[i]) < 0.12;
-  if (!gesture(host(c), i, there && (now[1] === 'sleep' || now[1] === 'chalk') ? now[1] : null)) return;
+  if (!gesture(host(c), i, there ? own(now[1]) : null)) return;
   if (!at || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
 }
 /** On foot to any place, round whatever stands in between, one square of the land after another. True when he is there. */

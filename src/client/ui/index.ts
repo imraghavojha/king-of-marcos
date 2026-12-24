@@ -92,7 +92,7 @@ export function create(): ClientModule {
       }
       ammo.style.opacity = now < armedUntil && !calm ? '1' : '0';
       damage = Math.max(0, damage - dt * 1.4);
-      hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.85 + damage * 0.5));
+      hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.6 + damage * 0.5));
 
       for (const blow of blows) {
         if (blow.left > 0) {

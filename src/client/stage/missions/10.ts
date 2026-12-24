@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
 import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TALLY, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
-import { ENGINE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
+import { ENGINE, OUTSIDE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
 import { middleOf, TALKS } from '../../../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, KNOTS, PAIRS, RELICS, RUG, SALE, SEAT, swapped } from '../../../../content/missions/10-epiphany/stalls.ts';
 import { DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
@@ -264,14 +264,23 @@ function stands(f: Frame) {
 function kept(f: Frame) {
   if (f.is('market', 'reader', 'place', 'shot')) return;
   const near = (at: Vec3, r = 26) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
-  const [x, y, z] = ENGINE, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || [0, 1, 2].some((k) => f.active('pull' + k));
-  if (near(ENGINE)) {
-    const shake = runs >= 0 || coughs ? 0.015 * Math.sin(f.t * 90) : 0, from: Vec3 = [x, y + shake, z];
+  const engine = f.s.props?.find((p) => p.id === 'generator')?.position ?? ENGINE, [x, y, z] = engine, moves = f.recent('engine/drags', 1.4), out = z > OUTSIDE[2] - 1.3, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || f.active('generator') || [0, 1, 2].some((k) => f.active('pull' + k));
+  if (near(engine)) {
+    const shake = runs >= 0 || coughs ? 0.015 * Math.sin(f.t * 90) : moves ? 0.02 * Math.abs(Math.sin(f.t * 23)) : 0, from: Vec3 = [x, y + shake, z];
     f.put('engineBody', 'chemDrum', from, { roll: Math.PI / 2, yaw: 0.3 });
     f.put('engineWheel', 'wheelRim', f.at(from, 0.62, 0.32, 0), { yaw: Math.PI / 2, roll: runs >= 0 || coughs ? f.t * 14 : 0 });
     f.put('engineCord', 'wire', f.at(from, 0.7, 0.3, 0.3), { size: 0.5 });
     f.light('engineLight', f.at(from, 0, 1.1, 0.6), runs >= 0 ? 760 : coughs ? 500 + 260 * Math.sin(f.t * 37) : waits ? 90 : 0, runs >= 0 || coughs ? 9 : 3, BULB);
     if (runs >= 0 || coughs) f.put('engineSmoke', 'fume', f.at(from, -0.5, 0.7), { size: 0.8 });
+  }
+  // Her cable: out of her window, along the fronts, and down in front of the taproom. Its end hangs there until something stands under it.
+  if (f.is('drag', 'power', 'star', 'court', 'names') && near(OUTSIDE, 60)) {
+    const from: Vec3 = [-155, -20.2, 664.1], corner: Vec3 = [-168.8, -22.4, 666.3], half: Vec3 = [-162, -21.7, 665.1], end: Vec3 = out ? f.at(engine, 0.3, 0.5) : [corner[0] - 0.15, corner[1] - 2 + 0.05 * Math.sin(f.t * 1.3), corner[2] + 0.5];
+    ([[from, half], [half, corner], [corner, end]] as const).forEach(([a, b], k) => {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      f.put('cable' + k, 'wireRope', a, { yaw: face(a, b), pitch: Math.acos((a[1] - b[1]) / d), size: d / 6, far: 60 });
+    });
+    if (!out) f.light('cableEnd', end, 120 + 60 * Math.sin(f.t * 5), 3, BULB);
   }
   if (near(TABLE)) {
     f.put('drillTable', 'table', TABLE, { yaw: 0.05, ground: true });

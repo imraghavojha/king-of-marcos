@@ -4,6 +4,7 @@ import { ahead, board, called, calm, coach, everybody, people, place, queued, ri
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps, lifeSetup } from './life.ts';
 
 // Eighteen people, one bus, and a siege tower. See PLAN.md.
 type C = MissionContext;
@@ -66,12 +67,14 @@ export default {
     { reward: 'heal', at: 'games' },
     { reward: 'grenadeLauncher', at: 'launcher' },
     { reward: 'ammo', at: 'lowDeck' },
+    ...lifeSetup,
   ],
   // The only iron eye that will hold the cable is on their side.
   props: [
     { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, work: 1.3, actions: [cue('hook/on')] },
     // Whoever puts a shoulder to it is rid of that ladder, and of everybody on it.
     ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, work: 0.7, actions: [cue(id + '/topple')] })),
+    ...lifeProps,
   ],
   acts: [
     {
@@ -109,6 +112,7 @@ export default {
         { id: 'candles', gap: 4, when: (c) => !!c.near('shop', 14) || !!c.near('market', 12), actions: [lines.looters] },
         alive('people', people),
         alive('tower', tower),
+        alive('life', life),
       ],
       nudge: () => [lines.idleRain, cue('bus/horn')],
       done: (c) => !!c.near('bus', 16),
@@ -132,6 +136,7 @@ export default {
       pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         ...towerParts,
+        alive('life', life),
         { id: 'count', when: (c) => !!c.near('bus', 14), actions: [lines.driver1] },
         { id: 'where', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24), actions: [lines.driver2] },
         {
@@ -156,7 +161,7 @@ export default {
       // Dusk. What is left of the day is a strip behind the tower.
       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
       quiet: true,
-      beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      beats: [...towerParts, alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],
       done: (c) => c.id === 'tower' && c.big === 'over',
@@ -183,6 +188,7 @@ export default {
       pressure: { limit: 10, rest: [10, 18], mix: chase },
       beats: [
         alive('ride', ride),
+        alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
         { id: 'sit', when: (c) => c.elapsed > 1 && ids.every((id) => queued(c, id)), actions: [lines.go] },
         { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), actions: [lines.late] },

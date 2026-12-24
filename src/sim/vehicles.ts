@@ -9,6 +9,7 @@ import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
 import { rolled, runaway } from './truck.ts';
+import { ownTick } from './own-tick.ts';
 
 export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
   g.s.vehicles.push({
@@ -99,7 +100,9 @@ export function exit(g: Game, p: PlayerState) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
-  const index = v.occupants.indexOf(p.id);
+  const index = v.occupants.indexOf(p.id),
+    { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {};
+  if (index === 0 && moves) v.owes = moves.length;
   if (index >= 0) v.occupants.splice(index, 1);
   clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
@@ -143,7 +146,6 @@ export function drive(g: Game) {
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
     if (W.course) {
-      v.clock = s.time - 1;
       // Into the depths with it.
       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
     }
@@ -156,10 +158,13 @@ export function drive(g: Game) {
     const driver = g.playerIndex(v.occupants[0]),
       self = runaway(g, v),
       // As on foot: none while the driver's line is stuck, and all of them when it comes free.
-      steps = (!self && driver >= 0 && s.kit[driver].moves) || [self ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame)],
+      alone = self ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame),
+      steps = (!self && driver >= 0 && s.kit[driver].moves) || Array.from({ length: driver < 0 ? (v.owes ?? 1) : 1 }, () => alone),
       before = v.speed;
-    steps.forEach((step, n) => {
-    if (W.course) v.clock = s.time - steps.length + n;
+    delete v.owes;
+    steps.forEach((step) => {
+    // Counted like the steps of whoever drives.
+    if (W.course) v.clock = ownTick(v.clock, s.time, W.course, p);
     integrateVehicle(
       v,
       step,

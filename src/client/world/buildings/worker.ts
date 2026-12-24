@@ -1,7 +1,7 @@
 import { loadCityTile } from '../../../shared/city-load.ts';
 import { releaseBytes } from '../../core/bytes.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { buildFar, buildMeshes, contextOf, type Context, type Near } from './facade.ts';
+import { buildDress, buildFar, buildMeshes, contextOf, type Context, type Near } from './facade.ts';
 import type { PanelSpec } from './chunks.ts';
 import type { Dress } from './occupation.ts';
 import { readLooks } from './look.ts';
@@ -15,10 +15,12 @@ export type Ask =
   | { kind: 'far'; tiles: [name: string, data: ArrayBuffer][]; heroes: [string, ArrayBuffer][]; origin: Vec3 }
   | { kind: 'mid'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; origin: Vec3; gone: [number, number[]][]; army: [number, Dress][] }
   | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[]; army?: Dress }
-  | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] };
+  | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] }
+  /** Only what the army leaves on the houses of a tile. */
+  | { kind: 'dress'; tile: string; data: ArrayBuffer | null; army: [number, Dress][] };
 /** `slots` gives building and level for every vertex. `signs` lists the first vertex of each sign and its words. */
 export interface Sent extends MeshData { slots: Uint16Array; signs: [number, string][]; /** Per building of a tile: where each of its panels lies in the index. */ parts?: Map<number, Uint32Array> }
-export type Reply = { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null } | { ask: number; specs: PanelSpec[] } | { ask: number; missing: true } | { ask: number; error: string };
+export type Reply = { ask: number; dress: Sent; /** Panels that make room for it, by building. */ away: [number, number[]][] } | { ask: number; origin: Vec3; solid: Sent; glass: Sent; inside: Sent | null } | { ask: number; specs: PanelSpec[] } | { ask: number; missing: true } | { ask: number; error: string };
 
 const tiles = new Map<string, Map<number, Context>>();
 const heroes = new Map<string, Record<string, MeshData>>();
@@ -69,7 +71,14 @@ function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
 
 export function clearCache() { tiles.clear(); heroes.clear(); }
 
-export function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
+/** For the lean renderer, whose houses are ready-made. Nothing if the tile is not known here yet. */
+export function dressed(ask: Extract<Ask, { kind: 'dress' }>): Omit<Extract<Reply, { dress: Sent }>, 'ask'> | null {
+  const t = open(ask.tile, ask.data); if (!t) return null; const list: { id: number; mesh: MeshData; origin: Vec3 }[] = [], away: [number, number[]][] = [];
+  for (const [id, army] of ask.army) { const c = t.get(id); if (!c || c.look.hero) continue; const made = buildDress(c, army); if (made.away.length) away.push([id, made.away]); if (made.solid.index.length) list.push({ id, mesh: made.solid, origin: c.origin }); }
+  return { dress: join(list, [0, 0, 0], 1), away };
+}
+
+export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Extract<Reply, { solid: Sent }>, 'ask'> | null {
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
@@ -108,6 +117,7 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' }>): Omit<Extract<Repl
 if (typeof self !== 'undefined') self.onmessage = ({ data: { ask, body } }: MessageEvent<{ ask: number; body: Ask }>) => {
   try {
     if (body.kind === 'panels') { const found = specs(body); postMessage((found ? { ask, specs: found } : { ask, missing: true }) satisfies Reply); return; }
+    if (body.kind === 'dress') { const made = dressed(body); if (!made) { postMessage({ ask, missing: true } satisfies Reply); return; } const { dress: d } = made; postMessage({ ask, ...made } satisfies Reply, { transfer: [d.position, d.normal, d.uv, d.tint, d.info, d.index, d.slots].map((a) => a.buffer) as ArrayBuffer[] }); return; }
     const made = answer(body);
     // Message buffers are transferred, and the decoded arrays own their bytes.
     for (const [, bytes] of body.heroes) releaseBytes(bytes);
