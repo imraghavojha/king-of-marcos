@@ -6,6 +6,7 @@ import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
 import { growls, mute } from './life.ts';
+import { holds } from './ready.ts';
 
 // Three hundred men in a yard. They march away, come home for dinner, find the door shut, and then come in by all the others.
 type C = MissionContext;
@@ -46,12 +47,12 @@ export function gone(c: C) {
 }
 
 // ---- They come back
-/** The ram on the loading door. After a minute and a quarter it is through, and then they trickle in until somebody shuts the tunnel. */
-export const HOLDS = 75;
+/** The ram on the loading door. After a minute and fifty seconds it is through, and then they trickle in until somebody shuts the tunnel. */
+export const HOLDS = 110;
 /** The pose of somebody who is on his way in, see `send`. */
 const MARCH = 8;
 export function ram(c: C) {
-  if (c.id !== 'board' || c.big !== '') return;
+  if ((c.id !== 'board' && c.id !== 'ready') || c.big !== '') return;
   mark(c, 'ram');
   const t = since(c, 'ram');
   if (t > 5 && t < HOLDS && c.tick % 135 === 0) c.act(cue('dock/ram'));
@@ -60,7 +61,7 @@ export function ram(c: C) {
   // First a few who climb in at the back. Then the door. The next ones only when these are nearly beaten and one has had time to breathe:
   // whoever needs longer must not have it harder and harder. Who marches in counts, who still sits at dinner does not.
   const k = c.counters, n = k['ram/n'] ?? 0;
-  if (t < (n === 0 ? 14 : n === 1 ? 54 : HOLDS) || t - (k['ram/last'] ?? -99) < (n > 3 ? 30 : 18)) return;
+  if (t < (n === 0 ? 24 : n === 1 ? 58 : HOLDS) || t - (k['ram/last'] ?? -99) < (n > 3 ? 30 : 18)) return;
   let many = 0;
   eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army, pose = a.view.pose[i]; if ((!pose || pose === MARCH) && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && p[1] > -7 && p[1] < 13 && !/^host/.test(a.groups[a.group[i]] ?? '')) many++; });
   // And for a while not when somebody is near the steps.
@@ -69,17 +70,19 @@ export function ram(c: C) {
   if (many > 2 + 2 * crew(c) || (up && k['ram/up'] < 60 * 30)) return;
   k['ram/n'] = n + 1;
   k['ram/last'] = t;
+  const from = n < 2 ? (n % 2 ? 'northGate' : 'weights') : 'dock';
+  if (holds(c, from)) return;
   const more: UnitId[] = ['levy', 'manAtArms', 'levy'], plan = n ? another(c, 'hooks', 'shields', 'smoke') : null, units: UnitId[] = plan ? COMPANY[plan] : ['levy', 'sergeant', 'levy', 'manAtArms'];
   if (plan) came(c, plan);
-  c.act({ send: [...units, ...more.slice(0, crew(c) - 1)], from: n < 2 ? (n % 2 ? 'northGate' : 'weights') : 'dock', group: 'ram' + (n % 4), ...(plan && { plan }) });
+  c.act({ send: [...units, ...more.slice(0, crew(c) - 1)], from, group: 'ram' + (n % 4), ...(plan && { plan }) });
 }
 /** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. Twice: when it starts, and when it hits. */
-function scatter(c: C) {
+export function scatter(c: C) {
   const a = host(c).s.army, groups = new Set<string>();
   eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood|hound)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 44) groups.add(name); });
   for (const group of groups) { c.act({ group, pose: 'flee' }); c.counters['scatter/' + group] = c.tick; }
 }
-function scattered(c: C) {
+export function scattered(c: C) {
   const a = host(c).s.army;
   eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (ago >= 0 && ago < 12 && (ago > 7 || !c.players.some((p) => flat(p.position, [x, y, z]) < 26))) c.retire(a.view.id[i]); });
 }
@@ -134,6 +137,7 @@ export function night(c: C) {
     if (t < w.at || (w.crew ?? 1) > crew(c) || !mark(c, 'night/' + i)) return;
     // Nine thousand times. It holds for as long as he said.
     if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
+    if (holds(c, w.from)) return;
     c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
     const plan = w.units[0] in COMPANY ? another(c, ...(w.units as Plan[])) : null;
     if (plan) came(c, plan);
@@ -161,7 +165,7 @@ export const LEANS = 12;
  */
 export function student(c: C) {
   const k = c.counters, her = c.person('student');
-  if (!her || !open(c, 'SE') || since(c, 'night') < 32) return;
+  if (!her || !open(c, 'SE') || since(c, 'night') < 45) return;
   if (c.tick % 10 === 0) {
     let near = 99, inside = 0;
     eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army; if (a.groups[a.group[i]] !== 'hound' && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && Math.abs(p[1]) < 9) { inside++; near = Math.min(near, flat([x, y, z], table), flat([x, y, z], her.position)); } });

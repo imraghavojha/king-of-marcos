@@ -25,6 +25,10 @@ export const areas = {
   moment: mark([147.14, -33.67, 262.85], 13, 2.5),
   // The back of the stage, from about v -1.8 on: it burns, and the grid comes down there. A large circle, because an edge should be straight.
   upstage: mark([143.53, -33.67, 238.11], 18.2, 2.5),
+  /** Where one holds the rope of the flap, three steps in front of it. */
+  bolt: mark([141.04, -33.67, 255.65], 2),
+  /** At the south end of the causeway, behind their shields. One comes at them from the water, on either side. */
+  post: mark([155.6, -35.9, 320.6], 2.5),
   busStop: mark([142, -36, 324], 7, 4),
   spare: mark([118, -35.6, 322], 5, 4),
   westDoor: mark([121.036, -35.315, 263.861]),

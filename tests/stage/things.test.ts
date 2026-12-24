@@ -36,7 +36,9 @@ test('every number is a number, and every normal is one long', () => each((_, { 
   for (let i = 0; i < n; i++) if (Math.abs(Math.hypot(o.normal[i * 3], o.normal[i * 3 + 1], o.normal[i * 3 + 2]) - 1) > 1e-3) return 'normal ' + i;
 }));
 test('drawn twice it is the same', () => each((n, m) => { const again = new Make(); (things[n] as Thing).draw(again); return JSON.stringify(again.out) !== JSON.stringify(m.out) && 'differs'; }));
-test('none is of one colour', () => each((_, { out: o }) => { const seen = new Set<string>(); for (let i = 0; i < o.color.length; i += 3) seen.add(o.color.slice(i, i + 3).map((x) => x.toFixed(3)).join()); return seen.size < 2 && 'one colour'; }));
+/** Not things but what is written on one: lit figures and the print on a belt. They have one colour and many parts. */
+const WRITTEN = new Set<ThingName>(['treadMarks', 'treadFigures', 'treadFiguresDone']);
+test('none is of one colour', () => each((name, { out: o }) => { const seen = new Set<string>(); for (let i = 0; i < o.color.length; i += 3) seen.add(o.color.slice(i, i + 3).map((x) => x.toFixed(3)).join()); return !WRITTEN.has(name) && seen.size < 2 && 'one colour'; }));
 
 test('nothing is inside out', () => each((_, { out: o, starts }) => {
   const at = (a: number[], i: number) => new T.Vector3().fromArray(a, i * 3), bad = new Map<number, number>();
@@ -66,9 +68,9 @@ function apart(m: Make, gap: number): number[][] {
   const groups = new Map<number, number[]>(); for (let i = 0; i < n; i++) groups.set(find(i), [...(groups.get(find(i)) ?? []), i]);
   return [...groups.values()].sort((a, b) => b.length - a.length);
 }
-/** What is worn or lies about in several pieces. The tree is a hat and two boards, the ropes are two, and the ashes lie under the pot. Five signs of chalk are five. */
-const PIECES: Partial<Record<ThingName, number>> = { treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5 };
-test('nothing on them hangs in the air', () => each((n, m) => { const g = apart(m, 0.005); return g.length !== (PIECES[n] ?? 1) && `${g.length} pieces that do not touch: ${g.slice(1, 6).map((x) => { const { low, high } = extent(m.out.position.slice(m.starts[x[0]] * 3, (m.starts[x[0] + 1] ?? 1e9) * 3)); return `${x} at ${low.map((l, i) => ((l + high[i]) / 2).toFixed(2))}`; }).join('; ')}`; }));
+/** What is worn or lies about in several pieces. The tree is a hat and two boards, the ropes are two, and the ashes lie under the pot. Five signs of chalk are five, and a card stands beside the bell. A hammer leans at the wedge. */
+const PIECES: Partial<Record<ThingName, number>> = { treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5, ticketBell: 2, oakWedge: 2 };
+test('nothing on them hangs in the air', () => each((n, m) => { if (WRITTEN.has(n)) return; const g = apart(m, 0.005); return g.length !== (PIECES[n] ?? 1) && `${g.length} pieces that do not touch: ${g.slice(1, 6).map((x) => { const { low, high } = extent(m.out.position.slice(m.starts[x[0]] * 3, (m.starts[x[0] + 1] ?? 1e9) * 3)); return `${x} at ${low.map((l, i) => ((l + high[i]) / 2).toFixed(2))}`; }).join('; ')}`; }));
 
 test('the README has a row for each, with its real numbers', () => {
   const text = readFileSync(new URL('../../src/client/stage/things/README.md', import.meta.url), 'utf8');

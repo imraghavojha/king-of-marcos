@@ -3,10 +3,14 @@ import { Make, type Thing } from './make.ts';
 import { material } from './material.ts';
 import { table } from './table.ts';
 import { theatre } from './theatre.ts';
+import { cloth } from './cloth.ts';
+import { dam } from './dam.ts';
+import { lake } from './lake.ts';
 import { snow } from './snow.ts';
+import { sport } from './sport.ts';
 import { tower } from './tower.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 
