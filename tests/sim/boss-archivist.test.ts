@@ -4,6 +4,7 @@ import { Button as B } from '../../src/shared/types.ts';
 import { archivist, type Library } from '../../src/sim/bosses/archivist.ts';
 import { ended, TELL } from '../../src/sim/bosses/basis.ts';
 import { face, far, Ring, shoot, toss, walk, type Keys } from './boss-ring.ts';
+import { later } from './clock.ts';
 
 // A dark floor, and one old man who hears everything.
 const LIB: Library = { floor: 0, way: [[0, 0, -20], [12, 0, -20], [12, 0, -32], [-12, 0, -32]], book: [-9, 0, -13], desk: [0, 0, -27] };
@@ -70,8 +71,8 @@ test('he keeps coming for as long as it goes on', () => {
   // Somebody runs in circles, twelve metres away.
   const from = [...r.boss], mid = [r.boss[0], 0, r.boss[2] + 12];
   r.p().position = [mid[0] + 2, 0, mid[2]];
-  r.play(3, (_, q) => { const p = q.p().position, a = Math.atan2(p[0] - mid[0], p[2] - mid[2]) + 0.8; return walk(q, 0, [mid[0] + Math.sin(a) * 2, 0, mid[2] + Math.cos(a) * 2], B.sprint); }, (q) => q.count('archivist/tell/staff') > 1);
-  assert.ok(far(r.boss, from) > 6, `${far(r.boss, from).toFixed(1)} m in three seconds`);
+  r.play(later(3), (_, q) => { const p = q.p().position, a = Math.atan2(p[0] - mid[0], p[2] - mid[2]) + 0.8; return walk(q, 0, [mid[0] + Math.sin(a) * 2, 0, mid[2] + Math.cos(a) * 2], B.sprint); }, (q) => q.count('archivist/tell/staff') > 1);
+  assert.ok(far(r.boss, from) > 6, `${far(r.boss, from).toFixed(1)} m in the time for it`);
 });
 test('running past him is the worst idea of all, and dodging him is no way to win', () => {
   const r = lesson(start());

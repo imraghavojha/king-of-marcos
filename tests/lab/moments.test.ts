@@ -50,7 +50,7 @@ const mission = (piece: Partial<Piece>, after = 3, goal = -8): Mission => ({
 });
 let n = 0;
 // Each made-up mission has a name of its own, because the lab remembers where the moment of a mission is.
-const play = (m: Mission, habit: Habit, buildings: CompiledBuilding[] = []) => watch(`${m.id}-${n++}`, () => ({ mission: m, buildings }), 'test', habit);
+const play = (m: Mission, habit: Habit, buildings: CompiledBuilding[] = [], seed = 1) => watch(`${m.id}-${n++}`, () => ({ mission: m, buildings }), 'test', habit, seed);
 
 test('the box follows the piece, and only while it moves', () => {
   const m = mission({}), s = new Session({ mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m }), still = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
@@ -122,9 +122,14 @@ test('part of a thing is not hidden by the rest of it, but by a wall it is', () 
   assert.ok(sight(new World(tower), up, me, top).good); assert.equal(sight(new World(tower), up, me, { ...top, rest: undefined }).good, false);
   assert.equal(sight(new World([...tower, ...house(wall(0, -8, 20, 12)).map((b) => ({ ...b, id: 2 }))]), up, me, top).good, false);
 });
-test('players find the place where it waits, even without a goal, and see every step', () => {
+/**
+ * A yard round that place, with walls as high as a man. Once he is there he has nothing to do, and strolls to any spot within 25 m. On an open field
+ * chance decides whether he is then so far away that the tower no longer fills a quarter of the picture. From inside the yard it always does.
+ */
+const yard = () => house(...[[-12, -5, 0.2, 11.2], [12, -5, 0.2, 11.2], [0, 6, 12.2, 0.2], [0, -16, 12.2, 0.2]].map(([x, z, w, d]) => ({ ...wall(x, z, w, 0.9), half: [w, 0.9, d] }) as unknown as Panel));
+for (const seed of [1, 2, 3, 4]) test(`players find the place where it waits, even without a goal, and see every step (${seed})`, () => {
   for (const habit of ['plays along', 'looks away', 'stops', 'goes down', 'stays behind'] as const) {
-    const w = play(stepped(), habit), missed = w.misses.filter((m) => !/nothing asked/.test(m.what));
+    const w = play(stepped(), habit, yard(), seed), missed = w.misses.filter((m) => !/nothing asked/.test(m.what));
     assert.deepEqual(missed.map((m) => m.what), [], habit); assert.deepEqual([...new Set(w.seen.map((x) => x.step))], ['warning', 'fall', 'look back'], habit);
   }
 });

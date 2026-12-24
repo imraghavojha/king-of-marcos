@@ -4,6 +4,7 @@ import { anim, unit, counter, ACTIVE } from './state.ts';
 import { hidden } from './director.ts';
 import { hold, HOLD } from './nerve.ts';
 import type { Vec3 } from '../shared/types.ts';
+import { fit } from '../shared/stride.ts';
 
 // Sample actual travel rather than the walk animation or contact counter.
 // Turning in place or oscillating at a door is still a stall.
@@ -39,7 +40,7 @@ function mapped(g: Game, i: number, x: number, y: number, z: number, q: Vec3) {
   }
   return path;
 }
-const RAIL = 0.1;
+const RAIL = 3;
 /**
  * A man who gains no ground, at an angled door or on a half-turn stair, walks a few squares exactly
  * from centre to centre. Land.passes() has tried that line. Whoever stands on it is waited for.
@@ -104,7 +105,7 @@ function ride(g: Game, i: number) {
     dz = land.z[to] - z;
     d = Math.hypot(dx, dz);
   }
-  const step = Math.min(1, RAIL / Math.max(0.001, d)),
+  const step = Math.min(1, fit(RAIL) / 30 / Math.max(0.001, d)),
     X = x + dx * step,
     Z = z + dz * step,
     Y = w.groundHeight(X, Z, Math.max(y, Math.min(land.y[to], y + 0.5)) + 0.42);

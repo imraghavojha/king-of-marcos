@@ -4,6 +4,7 @@ import type { PlayerState, UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { World } from '../../../src/sim/world.ts';
+import { fit, unfit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, BROTHERS, type Mark } from './places.ts';
 import { along, alarmed, own, ring, sees, slot, sounds, step, wayTo, type Sound } from './ears.ts';
@@ -279,12 +280,12 @@ export function covers(c: C): Cover[] {
 }
 /** A foot under something louder is not heard, by anybody. A shot is. For whatever listens through the mission: see index.ts. */
 export function hushed(c: C): C {
-  const all = covers(c), soft = (p: PlayerState) => barefoot(c, p) && Math.hypot(p.velocity[0], p.velocity[2]) > 5.5;
+  const all = covers(c), soft = (p: PlayerState) => barefoot(c, p) && Math.hypot(p.velocity[0], p.velocity[2]) > fit(5.5);
   const under = (p: PlayerState) => all.some((m) => Math.abs(p.position[1] - m.at[1]) < 2.4 && flat(p.position, m.at) < m.reach);
   if (!c.players.some((p) => under(p) || soft(p))) return c;
   // The same players in everything else: whoever hurts one of them hurts him.
   const players = c.players.map((p) => {
-    const share = under(p) ? 0 : soft(p) ? 4 / Math.hypot(p.velocity[0], p.velocity[2]) : 1;
+    const share = under(p) ? 0 : soft(p) ? 4 / unfit(Math.hypot(p.velocity[0], p.velocity[2])) : 1;
     return share < 1 ? new Proxy(p, { get: (t, k) => (k === 'velocity' ? t.velocity.map((v) => v * share) : Reflect.get(t, k)) }) : p;
   });
   return new Proxy(c as object, { get: (t, k) => { if (k === 'players') return players; const v = Reflect.get(t, k, t); return typeof v === 'function' ? v.bind(t) : v; } }) as C;

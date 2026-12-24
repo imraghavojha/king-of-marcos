@@ -5,12 +5,12 @@ import { ending, opening, take } from '../compose.ts';
 import type { SetPiece } from '../film.ts';
 import type { Frame } from '../../score.ts';
 
-/** The glass boat at its landing, and the middle of the glass in its floor. */
+/** The glass boat at its landing, and a place in the glass of its floor, clear of the bar across it. */
 const BOAT: Vec3 = [873, LAKE, -518];
 const cos = Math.cos(bearing), sin = Math.sin(bearing);
 /** A point in the boat: x right, z astern. */
 export const aboard = (x: number, y: number, z: number): Vec3 => [BOAT[0] + x * cos + z * sin, BOAT[1] + y, BOAT[2] - x * sin + z * cos];
-const GLASS = aboard(0, 0.02, 0.7);
+const GLASS = aboard(0.02, 0.02, 0.2);
 /** Two knocks, and then one more, because nobody answers. */
 export const KNOCKS = [5.6, 6.05, 7.6] as const;
 const LAST: Vec3 = [areas.lamp.center[0] - 0.25, -34.9, areas.lamp.center[2] - 0.45];
@@ -25,20 +25,33 @@ const DARK = 4.4, BOW = aboard(0, 1.55, -4.15);
 /** Birds have their own hours. Seen through a film's lens one of them would hang in front of what matters. */
 const quiet = (f: Frame) => { f.notes = f.notes.filter((n) => !/^(heron|coot|gull|glide)/.test(n.model)); };
 
-/** A fist from below against the glass. It opens and stays there, flat. */
+/** Light in mist: bright in the middle, nothing at the edge. */
+function glowing() {
+  const n = 64, px = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { const d = Math.hypot((i % n) - 31.5, Math.floor(i / n) - 31.5) / 32, k = Math.max(0, 1 - d), v = 255 * Math.min(1, k * k * 0.55 + Math.exp(-d * d * 60) * 0.6); px.set([v, v, v, 255], i * 4); }
+  const map = new T.DataTexture(px, n, n); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
+  return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+}
+/** How bright the glow has to be to come through a picture five stops down. */
+const GLOW = 16;
+
+/** The lamp at the bow, and later a glove from below against the glass. It opens and stays there, flat. */
 function hand(root: T.Group): SetPiece {
-  const skin = new T.MeshStandardMaterial({ color: 0x8f9a98, roughness: 0.55 }), set = new T.Group(), fingers: T.Group[] = [];
+  const air = glowing(), water = glowing(), halo = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), air), streak = new T.Mesh(new T.PlaneGeometry(1.5, 9).rotateX(-Math.PI / 2), water), side = Math.atan2(-11.5, 8.8);
+  halo.position.set(BOW[0] - 0.2, BOW[1] + 0.18, BOW[2] + 0.15); streak.position.set(BOW[0] - 2.4, LAKE + 0.03, BOW[2] + 1.9); halo.rotation.y = streak.rotation.y = side; halo.renderOrder = streak.renderOrder = 6; root.add(halo, streak);
+  // Wet leather. Against pale gravel it is a dark hand, and nobody looks for its nails.
+  const skin = new T.MeshStandardMaterial({ color: 0x17120e, roughness: 0.34 }), set = new T.Group(), fingers: T.Group[] = [];
   const part = (to: T.Group, r: number, l: number, x: number, z: number, turn = 0) => { const m = new T.Mesh(new T.CapsuleGeometry(r, l, 4, 10).rotateX(Math.PI / 2), skin); m.position.set(x, 0, z); m.rotation.y = turn; to.add(m); return m; };
   part(set, 0.036, 0.05, -0.022, 0.03); part(set, 0.036, 0.05, 0.022, 0.03);
-  part(set, 0.032, 0.5, 0, 0.36).position.y = -0.07;
+  part(set, 0.031, 0.07, 0, 0.085).position.y = -0.012; part(set, 0.047, 0.05, 0, 0.17).position.y = -0.03; part(set, 0.041, 0.5, 0, 0.42).position.y = -0.075;
   for (let i = 0; i < 4; i++) {
     const f = new T.Group();
     f.position.set(-0.042 + i * 0.028, 0, -0.03);
-    part(f, 0.0105, 0.07 - Math.abs(i - 1.4) * 0.009, 0, -0.045);
+    part(f, 0.0135, 0.07 - Math.abs(i - 1.4) * 0.009, 0, -0.045);
     fingers.push(f);
     set.add(f);
   }
-  part(set, 0.013, 0.055, 0.075, 0.0, 0.9);
+  part(set, 0.0155, 0.055, 0.075, 0.0, 0.9);
   set.position.set(...GLASS);
   set.rotation.y = bearing + 0.5;
   root.add(set);
@@ -46,6 +59,9 @@ function hand(root: T.Group): SetPiece {
     // One lamp on the bow. It is all that is left of the morning.
     staged(f, t) { if (t < DARK) { f.lamp('bowLamp', BOW, true, 1500); f.light('bowWater', [BOW[0], LAKE + 0.5, BOW[2]], 420, 7, 0xffa24e, 120); } quiet(f); },
     update(t) {
+      halo.visible = streak.visible = t < DARK;
+      const burns = ((globalThis as { __glow?: number }).__glow ?? GLOW) * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
+      air.color.setRGB(1, 0.42, 0.13).multiplyScalar(burns); water.color.setRGB(1, 0.38, 0.1).multiplyScalar(burns * 0.35);
       const knock = KNOCKS.reduce((n, at) => Math.max(n, 1 - Math.min(1, Math.abs(t - at) / 0.13)), 0), here = clamp((t - 4.7) / 0.6), open = clamp((t - 7.85) / 0.5);
       set.position.y = GLASS[1] - 0.05 - 0.55 * (1 - here) - 0.13 * (1 - Math.max(knock, open));
       set.rotation.x = 0.35 * (1 - open);
@@ -73,11 +89,11 @@ function sunk(root: T.Group): SetPiece {
 /** Ten past seven on New Year's Day. A lake one cannot see, a boat with a floor of glass, and somebody who wants to come in. */
 export const still = opening('Still Water', [
   // Black water, then a light that lies on it, then what it hangs from. Somewhere in there a bell.
-  take(DARK, { from: [BOAT[0] - 12.5, LAKE + 0.3, BOAT[2] + 9.6], to: [BOAT[0] - 10.6, LAKE + 0.24, BOAT[2] + 8], look: [BOAT[0] - 8.6, LAKE - 0.35, BOAT[2] + 6.2], lookTo: [BOW[0], LAKE + 1.15, BOW[2]], lens: 30, lensTo: 27, hand: 0.2, grade: { stops: -5, haze: 2.4, saturation: 0.7, contrast: 1.3, vignette: 0.5 } }),
+  take(DARK, { from: [BOAT[0] - 12.5, LAKE + 0.3, BOAT[2] + 9.6], to: [BOAT[0] - 10.6, LAKE + 0.24, BOAT[2] + 8], look: [BOAT[0] - 8.6, LAKE - 0.35, BOAT[2] + 6.2], lookTo: [BOW[0], LAKE + 1.15, BOW[2]], lens: 30, lensTo: 27, hand: 0.2, grade: { stops: -4.4, haze: 2.4, saturation: 0.7, contrast: 1.3, vignette: 0.5 } }),
   // Down through the floor. A knock, from the wrong side.
-  take(4.1, { from: aboard(0.12, 1.55, 1.5), to: aboard(0.08, 1.2, 1.32), look: aboard(0, 0, 0.66), lens: 'normal', sharp: GLASS, range: 0.5, hand: 0.5 }),
+  take(4.1, { from: aboard(0.14, 1.55, 1), to: aboard(0.1, 1.15, 0.8), look: aboard(0.02, 0, 0.14), lens: 'normal', sharp: GLASS, range: 0.5, hand: 0.5 }),
   // The four of them at the edge of a car park, and a bell.
-  take(3.6, { from: [start[0] + Math.sin(yaw) * 5.4 + 0.8, start[1] + 1.9, start[2] + Math.cos(yaw) * 5.4], to: [start[0] + Math.sin(yaw) * 3.5 + 0.5, start[1] + 1.8, start[2] + Math.cos(yaw) * 3.5], look: [start[0] - Math.sin(yaw) * 12, start[1] + 1.3, start[2] - Math.cos(yaw) * 12], lens: 42, hand: 0.7 }),
+  take(3.6, { from: [start[0] + Math.sin(yaw) * 5.4 + 0.8, start[1] + 1.9, start[2] + Math.cos(yaw) * 5.4], to: [start[0] + Math.sin(yaw) * 3.5 + 0.5, start[1] + 1.8, start[2] + Math.cos(yaw) * 3.5], look: [start[0] - Math.sin(yaw) * 12, start[1] + 1.3, start[2] - Math.cos(yaw) * 12], lens: 42, hand: 0.7, grade: { stops: -1.3, contrast: 1.24, haze: 0.7 } }),
 ], {
   facing: yaw, grade: { stops: -0.25, saturation: 0.6, contrast: 1.12, vignette: 0.42 },
   noises: [{ at: 1.2, id: 'hall/bell', position: BELLS[0] }, ...KNOCKS.map((at) => ({ at, id: 'diver/knock', position: GLASS })), { at: 9.9, id: 'hall/bell', position: BELLS[0] }],

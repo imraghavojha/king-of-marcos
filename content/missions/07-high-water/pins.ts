@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { broken, loose, out, pull } from './dam.ts';
 import { change, facing, first, over, scenes, wayOf } from './life.ts';
@@ -69,7 +70,7 @@ function timber(c: C) {
     if (p.health <= 0 || p.vehicle !== null || p.stunt || busy || loose(c)) { delete m[key]; delete m[odd]; c.act(cue('plank/down/' + p.id)); continue; }
     if (!fooled(c)) continue;
     // Nobody runs with a timber. Not for pay, and not here.
-    const near = flat(p.position, wedges[POST]) < 11, fast = Math.hypot(p.velocity[0], p.velocity[2]) > 4.6;
+    const near = flat(p.position, wedges[POST]) < 11, fast = Math.hypot(p.velocity[0], p.velocity[2]) > fit(4.6);
     m[odd] = Math.max(0, (m[odd] ?? 0) + (near && fast ? 1 : -0.5));
     if (m[odd] > 12 && mark(c, 'plank/fire')) c.act(lines.fire);
     if (m[odd] > 50) { delete m[key]; delete m[odd]; c.act(cue('plank/down/' + p.id)); alarm(c, 'gang'); continue; }

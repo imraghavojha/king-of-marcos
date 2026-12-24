@@ -43,3 +43,26 @@ test('dogs catch a jogger and bite while they run', () => {
   assert.ok(jog.hurt > 15 && jog.hurt < 100, JSON.stringify(jog));
   assert.ok(sprint.hurt < jog.hurt / 2, JSON.stringify({ jog, sprint }));
 });
+/** The same number of men in front of him, and he walks backwards with his eyes on them. */
+function backs(unit: UnitId, count: number, seconds = 10) {
+  let chased = 0, least = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    const g = new Game(config(seed), { capacity: 20, mission: arena({ setup: [{ spawn: { unit, count, at: [0, 0, -6], fixed: true, yaw: Math.PI } }] }) }), p = g.s.players[0], f = g.s.kit[0].frame;
+    let near = Infinity;
+    for (let t = 0; t < seconds * 30; t++) {
+      p.health = 100;
+      Object.assign(f, { yaw: 0, moveY: -1, buttons: 0 });
+      g.tick();
+      const a = g.s.army;
+      for (let i = 0; i < a.view.count; i++) { if (a.breath[i]) chased++; near = Math.min(near, Math.hypot(a.view.x[i] - p.position[0], a.view.z[i] - p.position[2])); }
+    }
+    least += near / 4;
+  }
+  return { chased, least };
+}
+test('whoever steps back and keeps his eyes on them fights, and nobody runs him down', () => {
+  const face = backs('levy', 8);
+  assert.equal(face.chased, 0, JSON.stringify(face));
+  // They come all the same.
+  assert.ok(face.least < 6.5, JSON.stringify(face));
+});

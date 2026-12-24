@@ -2,7 +2,9 @@ import { randomInt } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
 import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { availableParallelism, networkInterfaces } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -52,6 +54,8 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
   const missions = options.missions.length ? options.missions : [...listMissions()];
   const site = new StaticSite(options.site, options.packMbps);
   await site.index();
+  // Which build this server gives out. Whoever comes with another one has other walls under his feet than the game here.
+  const build = await readFile(join(options.site, 'packs/manifest.json'), 'utf8').then((text) => String(JSON.parse(text).build), () => null);
 
   const rooms = new Map<string, RoomHandle>(), connections = new Map<number, Connection>(), perAddress = new Map<string, number>();
   const tries = new Map<string, RateLimit>();
@@ -105,7 +109,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
       const hello = isBinary ? null : parseText(raw.toString());
       clearTimeout(greeting);
       if (hello?.t !== 'hello') return refuse('bad-request');
-      if (hello.protocol !== PROTOCOL) return refuse('version');
+      if (hello.protocol !== PROTOCOL || (build && hello.build && hello.build !== build)) return refuse('version');
       const now = Date.now();
       let room: RoomHandle | undefined;
       if (hello.action === 'create') {

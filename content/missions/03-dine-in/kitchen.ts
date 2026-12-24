@@ -3,6 +3,7 @@ import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/ty
 import { stepTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { unfit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, depthOf, eaters, HEAD, indoors, mourner, off, outside, room, stew, trays } from './places.ts';
 import { alive, flat, gestures, ruined, sits } from './table.ts';
@@ -57,10 +58,11 @@ function whose(c: C, at: Vec3, fits: (i: number) => boolean) {
 /** Whoever has had the key down for a while already. */
 const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + i] ?? 0) > 12 && flat(p.position, at) < 2.4);
 
-/** Running, jumping and whipping round. It slides first, and everybody can see that. */
+/** Running, jumping and whipping round. It slides first, and everybody can see that. W alone is a walk here and safe. A sprint
+ * slides after 3.5 m and spills after 6, and the ways from the counter are longer. The numbers are for the old gait, `unfit` turns his pace into it. */
 const SLIDES = 0.45, MANY = 3;
 function balance(c: C, i: number, p: PlayerState, id: Bowl) {
-  const { counters: n } = c, k = `tilt/${i}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = Math.hypot(p.velocity[0], p.velocity[2]), was = n[k] ?? 0;
+  const { counters: n } = c, k = `tilt/${i}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = unfit(Math.hypot(p.velocity[0], p.velocity[2])), was = n[k] ?? 0;
   n[k + '/yaw'] = p.yaw;
   const now = Math.max(0, was - 0.5 / 30) + (Math.max(0, pace - 2.4) * 0.35 + Math.max(0, turn - 8) * 0.3 + (p.velocity[1] > 1.5 && host(c).s.kit[i].frame.buttons & B.jump ? 9 : 0)) / 30;
   n[k] = now;

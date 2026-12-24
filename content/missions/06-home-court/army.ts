@@ -165,7 +165,7 @@ export const LEANS = 12;
  */
 export function student(c: C) {
   const k = c.counters, her = c.person('student');
-  if (!her || !open(c, 'SE') || since(c, 'night') < 45) return;
+  if (!her || !open(c, 'SE') || since(c, 'night') < 42) return;
   if (c.tick % 10 === 0) {
     let near = 99, inside = 0;
     eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army; if (a.groups[a.group[i]] !== 'hound' && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && Math.abs(p[1]) < 9) { inside++; near = Math.min(near, flat([x, y, z], table), flat([x, y, z], her.position)); } });

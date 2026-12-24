@@ -105,7 +105,7 @@ export function create(): ClientModule {
       }
 
       const objective = snapshot.objective, id = objective?.id ?? '', words = objective?.goal ?? '';
-      if (id !== shownGoal) { shownGoal = id; goalUntil = words ? now + 4000 : 0; }
+      if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
       goal.textContent = words || (asking && !objective?.act ? id : '');
       goal.classList.toggle('on', asking || now < goalUntil);

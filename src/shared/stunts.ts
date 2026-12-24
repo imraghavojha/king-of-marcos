@@ -140,8 +140,8 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
       line = i;
       u = at ? l.length - 0.05 : 0.05;
     }
-    // In the air a climbing line can be caught anywhere.
-    if (def.kind === 'climb' && line < 0 && !grounded)
+    // In the air a climbing line can be caught anywhere, but not by somebody who goes away from it: he has just come off its foot.
+    if (def.kind === 'climb' && line < 0 && !grounded && wish.x * l.out[0] + wish.z * l.out[1] < 0.3)
       for (let k = 0.6; k < l.length - 0.6; k += 0.3) {
         const at = along(l.points, l.along, k).at;
         if (Math.hypot(at[0] - x, at[2] - z) < 0.6 && Math.abs(at[1] - y) < 0.3) [line, u] = [i, k];

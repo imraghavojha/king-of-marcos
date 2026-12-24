@@ -118,10 +118,11 @@ test('walking through an open side of a damaged deck does not force a climb', ()
   });
   g.world.collapse(g, 6, [0]);
   g.input(0, { ...frame, moveY: 1 });
-  for (let i = 0; i < 16; i++) {
+  // Until he is well out from under it, however long he takes to get going. Two seconds are plenty for two metres.
+  for (let i = 0; i < 60 && g.s.players[0].position[2] >= -2; i++) {
     const p = g.tick().snapshot.players[0];
     assert.equal(p.position[1], 0);
     assert.notEqual(p.stance, 'mantle');
   }
-  assert.ok(g.s.players[0].position[2] < -2);
+  assert.ok(g.s.players[0].position[2] < -2, `he gets out: ${g.s.players[0].position[2]}`);
 });

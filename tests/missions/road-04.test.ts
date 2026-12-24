@@ -5,7 +5,6 @@ import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
 import { DOOR, FIRES, FOOT, KERB, PEOPLE, ROAD, TOWN, WAYS, bears, championAt, front, groupPace, limps, members, rides, sleeps, verdict } from '../../content/missions/04-new-year/road.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
-import { gait } from '../../src/shared/gait.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { Game } from '../../src/sim/index.ts';
@@ -88,9 +87,8 @@ for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, eve
   assert.ok(!t.said.some((s) => /^road\/(turn|up)\d/.test(s)), 'whoever walks is let through');
   assert.ok(FIRES.every((f, k) => t.men('road/fire' + k).length === f.men.length));
 });
-test('way: with the new gait it is as long, because they are as fast as the slowest', { skip }, () => {
-  gait.on = true;
-  try { const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 180 && long < 250, `${long.toFixed(0)} s`); } finally { gait.on = false; }
+test('way: it is as long as ever, because they are as fast as the slowest', { skip }, () => {
+  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 180 && long < 250, `${long.toFixed(0)} s`);
 });
 test('way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster', { skip }, () => {
   const t = game({ love: -30, from: [82, 27] }), { c } = t;
@@ -259,7 +257,7 @@ test('camp: the Champion walks behind them, slower than they are, and people mak
 // ---- The camp
 test('camp: somebody who runs is noticed, and it goes from fire to fire and runs out', { skip }, () => {
   const t = game({ people: 0 });
-  t.walk([[100, 8], [117, 0], [100, -4], [117, 0], [100, -4]], { runs: true, seconds: 7 });
+  t.walk([[100, 8], [117, 0], [100, -4], [117, 0], [100, -4]], { runs: true, seconds: 10 });
   assert.ok(t.heat(0) > 0.5 && t.said.some((s) => /^road\/turn\d/.test(s)));
   t.put(60, 60);
   t.stand(4);

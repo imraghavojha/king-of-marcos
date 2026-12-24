@@ -181,11 +181,13 @@ material.colorNode = particleLight(color, { thickness: 0.6 });  // sun, shadow, 
 material.opacityNode = opacity.mul(softEdge(0.5));              // fades over 0.5 m where it meets a surface
 ```
 
-Use both on an unlit transparent material. `particleLight` is evaluated per vertex, so it is cheap on big sprites.
+Use both on an unlit transparent material. `particleLight` is evaluated per vertex, so it is cheap on big sprites. Lamps outside do not reach a sprite under a roof, and lamps with a shadow map are asked for their shadow. A wall outdoors in front of a lamp without a shadow map still lets its light through.
 
 Dense smoke whose sheet stores how much light gets through from the sun's side should use `smokeLight(color, toSun)` instead. It keeps the core dark and lets the edge toward a low sun burn.
 
 Light out of the sun comes from somewhere. `Cover.skyView` says how much sky a place sees and on which side it is open, so the side of a wall that faces the free street is brighter than the side in the corner. What looks down is dark, with a little warm light from the ground. `bodies.ts` keeps a small map around the camera of everybody who stands there, of vehicles and of the dead, painted on the CPU and read once per pixel. It gives the dark contact under feet and cars and between men in a crowd, which screen space occlusion misses. It takes the soldiers from the snapshot. A film or test that draws its own men sets `render.crowd` to that list, and back to null afterwards.
+
+`Cover.returned` says what the sun does close by. Below the heights in the same texture lies a map of 256 x 256 cells, 192 m wide. Each cell looks at 20 places on the ground within 11 m and asks the heights whether the sun reaches them, and in 12 directions for the first wall within 28 m. It keeps how much of the ground is sunny, and on which side sunny walls stand. In a street that lies in the shade the ground then only passes on the sky, and the side across from a sunny wall glows with the colour of its stone. The map is drawn again when the heights are, or when the sun has turned by a third of a degree. Low and WebGL do without it and count all ground as sunny.
 
 **Big fires light the place.** Add a light with `fire`, the size of the flames in metres, and keep its `candela` above 0 while it burns. From 1.2 m on, `fires.ts` works out the rest: neighbours within 20 m become one light, the 3 that matter most from where one stands are lit, it stands on the open side of the wall the flames come out of, reaches 21 to 60 m, breathes slowly, the first of them is ahead of all lamps for a shadow, and lights walls, wet ground, mist and the underside of its smoke like any other lamp. Its strength follows the light of the sky, not what the eye is used to (that would grow with the fire, and the fire with it), so the same fire is the key light at dawn, a warm spot by day, and no sheet of white at night. The combat effects do this for every `blaze`, so a mission needs no lamp of its own beside one.
 
@@ -232,6 +234,17 @@ render.addPass({
 - `Underwater.release(at, count, size, spread)` lets bubbles go. Divers breathe out by themselves.
 - Want of breath closes the picture in from the edge, in time with `pulse()`. With "reduce motion" it closes without a beat.
 
+## Water in rooms
+
+`waters.ts` and `room-water.ts`. A lake mirrors the sky, and a room has none. Where water stands in a room, the surface of the lake is left out and the room gets its own sheet: dark, clear, slow.
+
+- `ROOMS` in `waters.ts` says which rooms a mission has: middle, turn, half the inside, level, and how high the ceiling is. That is all it needs. The sheet, the view of it from below, the plants and the steam follow from it.
+- What it mirrors is first looked for in the picture (18 steps on high, 9 on medium, none on low). What is not in the picture is worked out from the room itself: `roomSight` gives the wall or ceiling a line of sight meets, in the light of the lamps that are there. So a mirror never shows sky, and nothing jumps at the edge of the picture.
+- Down through it one sees what is really there, bent, without its red after a metre and without anything after four. Lamps under water make it glow.
+- Day comes through a gap in the ceiling (`GAP`). `net()` gives the moving lines that light makes on its way through or back from small waves. The walls in `stage/drowned.ts` use the same gap and the same waves, so the lines on the ceiling move when somebody moves.
+- `Ripples` is one surface for all missions: 12.8 m around the lens, 5 cm from point to point. Whoever wades, swims or stands in it makes rings and a wake, hands part it, and the walls of a room throw it back. `stirred(p)` gives its height and slope to any material. It costs nothing while nobody is in the water, and low does without.
+- `?plain=rooms` shows it all as it was before, to compare and to measure.
+
 ## Weather and time
 
 Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. The first snapshot of a mission always jumps. `wetness` and `snow` follow the weather by themselves (rain soaks the ground in under a minute, it dries over several) and the result is written back to `ctx.environment`. Set either one yourself and it stays yours. 
@@ -239,6 +252,18 @@ Set `ctx.environment` and the look follows. `weather` blends over `render.weathe
 Two weathers belong to the early morning. `mist` changes with the hour: a dark blue dawn at 6.68 with a layer of mist 2 to 3 m deep that lies on the low ground like water, the sun over the edge at 6.95 and above the roofs at 7.28. When a mission sets a later hour in it, the picture glides there in fifteen seconds. `sunrise` is the gold minute after that and does not change. The mist finds its height from the ground around the start of the mission.
 
 Before dawn the picture is dark and blue, but only outdoors. In a room its lamps decide: most of what the camera sees must be under a roof, so a balcony or a tree does not count. In a room with baked light the world behind the window keeps its night (`environment.outdoors`), the exposure ignores it, and the soft light beside the lens steps back so that corners without a lamp stay dark. Films may set `render.fill` (0 to 1) for less soft light beside the lens, and must put it back to `null`; `environment.fill` itself is written every frame.
+
+What makes a dark street look like a film and not like fog:
+
+- **Clear air near the camera.** The mist on the ground begins to count some 24 m out (`CLEARING` in `fog.ts`), and before sunrise it hardly has light of its own. One sees it where a lamp or a fire stands in it (`environment.halo`), so whoever stands between the camera and a light becomes a dark shape.
+- **Warm light stays warm.** The picture is pushed to blue before sunrise and by `navy` in a grade. Whatever is clearly warm is left out of that push (`warmth` in the last step of `post.ts`). Weak firelight that goes through it turns pink.
+- **People are never holes.** Before sunrise the soft light beside the lens is 2.6 times as strong on whatever moves (`environment.body`), and only there. Walls and ground stay dark.
+- **The hour must not be darker than the air.** Clear air has no light of its own. `stops` of the first hours in `weather.ts` was made for glowing mist, and without it a street without a fire became a black sheet. Look at a place without any fire after every change there.
+- Lights that belong to flames should use 0xffaa4b. A deeper orange turns salmon in a dark picture.
+
+A light may say how wide the thing is that glows (`wide`, metres). Nearer than that it hardly gets stronger. Muzzle flashes need it, or they burn out the shoulder beside them. Big fires throw their light in moving tongues (`eachLight` in `lights.ts`), because an evenly lit wall looks like a stage.
+
+Rain is thin, short and faint close to the lens, and it is lit by lamps far more than by the sky. Lightning is a hard stroke of three pictures from one side and a weaker one a tenth of a second later. It gives almost nothing to fog and sky, or the whole picture would turn white.
 
 For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the address win over the mission. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
 
@@ -251,7 +276,7 @@ For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the ad
 - the sky glows around the sun, and there is more haze. The air is peach and nearly white around the sun and blue grey away from it (`farGlow` in `fog.ts`);
 - the last step (`drain` in `post.ts`) takes most of the colour out of deep shade and turns yellow light toward orange. In the films this is measured against, the darkest third of a picture is almost grey. Blue is left alone.
 
-- whoever turns his back to the sun is lit by what stands in front of him: grass, clods, people and walls all show him their sunny side. Nothing checks whether that ground lies in shadow itself. Strength: `environment.bounce`, 2.3;
+- whoever turns his back to the sun is lit by what stands in front of him: grass, clods, people and walls all show him their sunny side. If the ground in front lies in shadow itself, only a fifth of it is left. Strength: `environment.bounce`, 2.3;
 - the extra contrast spares the deepest shade (`look.foot` in `post.ts`), so dark cloth keeps its colour and folds. Dark coats end up around 20 of 255, common wool around 28.
 
 Polished metal keeps the dot of sun on it up to about 60 m, at any hour. `metalness` above 0.8 with `roughness` 0.35 to 0.5 shines brightest and steadiest there; smoother metal has a dot smaller than a pixel and flickers a little.
@@ -310,7 +335,7 @@ npm run bench -- --query "only=render,terrain" --tiers low,high
 
 `node tools/bench/moments.mjs --missions 4,8 --tier high --out refs/shots/you` plays real missions with their own pilots and photographs the start and two key moments of each. `--ask "render.frame.exposure.value"` prints a value at each picture.
 
-`?plain=edges,lamps,rim` in the address puts single effects back to their simple form, to time them on one build: `edges` is the fine soft edge of sun shadows on High, `lamps` the soft lamp shadows (the simple form has 4 compares and one fixed blur), `rim` the bright edge against a low sun. The words can be used alone. They count from page load.
+`?plain=edges,lamps,rim,returned` in the address puts single effects back to their simple form, to time them on one build: `edges` is the fine soft edge of sun shadows on High, `lamps` the soft lamp shadows (the simple form has 4 compares and one fixed blur), `rim` the bright edge against a low sun. The words can be used alone. They count from page load. `returned` is the map of light that sunny ground and walls send back.
 
 `npm run bench` is what to quote. It has the GPU to itself and reports GPU time per pass, main-thread time per module, memory and a fixed flight. Two things to know when you read GPU times from anywhere:
 

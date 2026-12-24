@@ -1,4 +1,5 @@
 // What the tests of 09-top-down share.
+import { gait } from '../../src/shared/gait.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -63,7 +64,9 @@ export function walk(t: Tower, points: Vec3[], seconds = 40) {
   const p = t.g.s.players[0];
   let n = 0, stuck = 0, last: Vec3 = [...p.position];
   for (let k = 0; k < seconds * 30 && n < points.length; k++) {
-    t.step(() => ({ yaw: toward(p, points[n]), walk: 1, buttons: Button.sprint | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
+    // He slows down before a corner, or he runs past the door.
+    const near = gait.on && flat(p.position, points[n]) < 4;
+    t.step(() => ({ yaw: toward(p, points[n]), walk: near ? 0.5 : 1, buttons: (near ? 0 : Button.sprint) | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
     if (k % 6 === 0) {
       stuck = flat(p.position, last) < 0.3 ? stuck + 6 : 0;
       last = [...p.position];
@@ -109,7 +112,7 @@ export const played = (crew: number, seed: number) =>
       const before = g.s.players.map((p) => [...p.position] as Vec3);
       // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
       g.s.players.forEach((p, i) => {
-        const f = bots[i].play(snap, i), waits = g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
+        const f = bots[i].play(snap, i), waits = crew > 1 && g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
         g.input(p.id, { ...f, ...(waits && { moveX: 0, moveY: 0, buttons: f.buttons & (Button.fire | Button.reload) }), seq: k + 2 });
       });
       const out = g.tick();

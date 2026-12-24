@@ -18,8 +18,10 @@ fetch() {
     if [ -z "$said" ] && [ -n "$(git ls-remote --heads "$remote" "refs/heads/took/$id" 2> /dev/null)" ]; then echo "A cloud machine has it." >&2; said=1; fi
     sleep "${SEND_POLL:-15}"
   done
-  git fetch -q "$remote" "refs/heads/ran/$id"
-  local sha; sha=$(git rev-parse FETCH_HEAD)
+  # By its own number and without touching FETCH_HEAD or origin/*: others fetch in this folder at the same moment, and one would read their answer.
+  local sha try; sha=$(git ls-remote --heads "$remote" "refs/heads/ran/$id" | cut -f1)
+  for try in 1 2 3 4 5; do git fetch -q --no-write-fetch-head --refmap= "$remote" "refs/heads/ran/$id" && git cat-file -e "$sha:CODE" 2> /dev/null && break; sleep 3; done
+  git cat-file -e "$sha:CODE" || { echo "The answer is there but could not be fetched. Again: tools/cloud/send.sh --fetch $id" >&2; exit 75; }
   git show "$sha:OUT"; code=$(git show "$sha:CODE")
   if git cat-file -e "$sha:FILES.tgz" 2> /dev/null; then mkdir -p "reports/ran/$id"; git show "$sha:FILES.tgz" | tar -xzf - -C "reports/ran/$id"; echo "Files: $PWD/reports/ran/$id" >&2; fi
   for n in run took ran; do git push -q "$remote" --delete "refs/heads/$n/$id" 2> /dev/null || true; done
@@ -34,7 +36,8 @@ cp "$list" "$mine"; export GIT_INDEX_FILE=$mine
 read -r -a only <<< "${SEND_FILES:-src content tests tools server}"
 [ -z "${SEND_FILES:-}" ] || git read-tree HEAD
 have=(); for f in "${only[@]}"; do [ ! -e "$f" ] || have+=("$f"); done
-git add -u -- "${have[@]}"
+# A new file that git does not know yet would stop all the others. It comes with the next command.
+for f in ${have[@]+"${have[@]}"}; do [ -z "$(git ls-files -- "$f" | head -1)" ] || git add -u -- "$f"; done
 git ls-files -z --others --exclude-standard -- "${have[@]}" | while IFS= read -r -d '' f; do
   case $f in *.ts|*.mjs|*.js|*.json|*.py|*.sh|*.patch) [ "$(stat -f %z "$f")" -gt 1000000 ] || printf '%s\0' "$f";; esac
 done | git update-index --add -z --stdin

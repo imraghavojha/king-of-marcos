@@ -82,6 +82,7 @@ the same health for one as for four; a wound that shows; giving up; save, restar
   when that is allowed. For a grab, a pull or a lamp of your own: `b.free(p)` may he, `b.grip(p, ticks)` he begins, `b.takes(p)` it happens (false: not now, so do nothing).
   `b.strike()` says false while somebody has the player in a net or on a hook. While he raises his arm (`b.aims(p)` for your own things) nobody else may seize that player.
 * **`b.warned(ticks)`** for every warning: longer on easy, shorter on hard, by the same factors as for the army, and never under 14 ticks.
+* **The way counts** (`way.ts`, `GAIT.md`): with the new way of moving every blow with a `reach` is announced longer, and he is open longer after it, by what the player needs more for that way. Nothing to do for a blow. For something of your own: `b.warned(ticks, metres)` or `b.slow(id, ticks, metres)`, where `metres` is the way out of it. Measure it with `tests/sim/boss-dodge.ts` and `boss-react.ts`: add it to `ATTACKS`.
 * **`b.opens(ticks, why)`** whenever he cannot do anything. `ward` does not work then.
 * `ward` is for something he visibly carries. From the side and from behind every gun does what it always does.
 * `b.go` finds the way, also for 200 m. `b.step` is one straight step and says whether there was room.

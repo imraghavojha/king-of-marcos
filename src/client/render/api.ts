@@ -3,12 +3,13 @@ import { GRADES, NEUTRAL, type Grade } from './grade.ts';
 import { fogOver } from './fog.ts';
 import { distanceFromDepth, isLit } from './gpu.ts';
 import { eachLight, Lights } from './lights.ts';
+import type { LampShadows } from './lamp-shadows.ts';
 import { Probes } from './probes.ts';
 import { Decals } from './decals.ts';
 import { Layer, type Shadows } from './shadows.ts';
 import { phaseM, skyIrradiance } from './sky.ts';
 import type { Column } from './smoke.ts';
-import { skyOpen } from './surface.ts';
+import { skyOpen, underRoof } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
@@ -52,7 +53,7 @@ class RenderApi {
   snap = true;
   /** Set by the render module. */
   staticListener: ((box: THREE.Box3 | undefined, casts: boolean) => void) | null = null;
-  sun: Shadows | null = null;
+  sun: Shadows | null = null; lampShadow: LampShadows | null = null;
   /** Aiming: blurs what is far from `distance` metres. 0 turns it off, 1 is strong. */
   focus = { distance: 10, amount: 0 };
   /** A scene's lens, instead of the one for aiming. `range` is how much stays sharp on either side in metres, `spread` how soft the rest is (aiming is 1). */
@@ -132,15 +133,19 @@ export const softEdge = (metres = 0.5): Node => sceneDistance().add(positionView
 /** A sprite is metres wide, so the light a hand's breadth from a flame must not count for all of it. */
 const near = (distance: Node): Node => { const square = distance.mul(distance); return square.div(square.add(2.5)); };
 
+/** Lamps on something without a surface. Roofs keep them out, and the few lamps with a shadow map are asked for their shadow. */
+const lampsOn = (p: Node, add: (lux: Node) => void): void => eachLight(p, ({ lux, distance, direction, core }) => { add(lux.mul(near(distance)).mul(core.greaterThan(0).select(float(1.8).div(distance.mul(distance).div(core.max(1).mul(10)).add(1)), 1)).mul(underRoof(p, direction, distance))); }, (layer, clip) => render.lampShadow ? render.lampShadow.at1(layer, clip) : float(1));
+
 /** Light on smoke, dust and spray, worked out per vertex. `thickness` 0 lets the sun shine through, 1 is solid. */
-export const particleLight = (color: Node, options: { thickness?: number } = {}): Node => {
-  const { thickness = 0.6 } = options;
+export const particleLight = (color: Node, options: { thickness?: number; /** How much of the light from sky and sun counts. Lamps always count in full. */ sky?: number } = {}): Node => {
+  const { thickness = 0.6, sky = 1 } = options;
   const lit = Fn(() => {
     const p = positionWorld.toConst(), total = skyIrradiance(vec3(0, 1, 0)).mul(0.32).add(skyIrradiance(vec3(0, -1, 0)).mul(0.2)).mul(skyOpen(p).mul(0.88).add(0.12)).toVar();
     const toward = p.sub(frame.cameraPosition).normalize(), forward = toward.dot(environment.sunDirection).max(0);
     const sun = render.sun ? render.sun.sunAtPoint(p) : float(1);
     total.addAssign(environment.sunColor.mul(sun).mul(mix(0.34, 0.2, thickness).add(forward.pow(6).mul(1 - thickness * 0.75))));
-    eachLight(p, ({ lux, distance }) => { total.addAssign(lux.mul(0.4).mul(near(distance))); });
+    if (sky !== 1) total.mulAssign(sky);
+    lampsOn(p, (lux) => { total.addAssign(lux.mul(0.4)); });
     return total.div(Math.PI);
   })().toVarying();
   return vec3(color).mul(lit).mul(frame.exposure);
@@ -155,7 +160,7 @@ export const smokeLight = (color: Node, toSun: Node): Node => {
     return environment.sunColor.mul(sun).mul(phaseM(cosine, 0.6).mul(0.75).add(phaseM(cosine, -0.2).mul(0.45)).add(0.05)).mul(2.6);
   })().toVarying(), rest = Fn(() => {
     const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(skyOpen(positionWorld).mul(0.88).add(0.12)).toVar();
-    eachLight(positionWorld, ({ lux, distance }) => { total.addAssign(lux.mul(0.5 / Math.PI).mul(near(distance))); });
+    lampsOn(positionWorld.toConst(), (lux) => { total.addAssign(lux.mul(0.5 / Math.PI)); });
     return total;
   })().toVarying();
   const through = toSun.clamp().toConst();

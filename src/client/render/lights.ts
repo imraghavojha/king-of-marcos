@@ -24,11 +24,13 @@ export interface LightOptions {
   shadow?: boolean;
   /** Metres of flame, for something that burns. From 1.2 on the renderer works out its light and reach, and `candela` only says whether it is lit. See fires.ts. */
   fire?: number;
+  /** Metres. How wide the thing is that glows. Nearer than this its light hardly grows any more. Without it a flash half a metre from a shoulder burns the cloth white. */
+  wide?: number;
 }
 
 export class LocalLight {
   readonly position = new THREE.Vector3(); readonly color = new THREE.Color(1, 1, 1); readonly direction = new THREE.Vector3(0, -1, 0);
-  candela = 0; radius = 1; fire = 0; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
+  candela = 0; radius = 1; fire = 0; wide = 0; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
   /** Set while it owns a shadow map. */
   layer = 0; matrix: THREE.Matrix4 | null = null; power = 0;
   life = Infinity; age = 0; readonly seed = Math.random() * 100; alive = true;
@@ -45,6 +47,7 @@ export class LocalLight {
     if (options.room !== undefined) this.room = options.room;
     if (options.shadow !== undefined) this.shadow = options.shadow;
     if (options.fire !== undefined) this.fire = options.fire;
+    if (options.wide !== undefined) this.wide = options.wide;
     if (options.seconds !== undefined) { this.life = options.seconds; this.age = 0; }
     return this;
   }
@@ -243,7 +246,7 @@ export class Lights {
     put(0, light.position.x, light.position.y, light.position.z, light.radius);
     put(1, light.color.r * power, light.color.g * power, light.color.b * power, (light.room ? 1 : 0) + light.layer * 2 + 0.49 * (light.spot ? (1 - Math.cos(Math.min(light.angle, Math.PI))) / 2 : 1));
     const edge = Math.cos(light.angle), core = Math.cos(light.angle * (1 - light.softness)), scale = light.spot ? 1 / Math.max(core - edge, 1e-3) : 0;
-    put(2, -light.direction.x * scale, -light.direction.y * scale, -light.direction.z * scale, light.spot ? -edge * scale : Hearths.takes(light) ? 10 + (light.fire * CORE) ** 2 : 1);
+    put(2, -light.direction.x * scale, -light.direction.y * scale, -light.direction.z * scale, light.spot ? -edge * scale : Hearths.takes(light) ? 10 + (light.fire * CORE) ** 2 : light.wide ? 10 + light.wide ** 2 : 1);
     if (light.layer && light.matrix) for (let r = 0; r < 4; r++) { const e = light.matrix.elements; put(5 + r, e[r], e[r + 4], e[r + 8], e[r + 12]); }
     if (light.room) { const { min, max } = light.room; put(3, min.x, min.y, min.z, 0); put(4, max.x, max.y, max.z, 0); }
   }
@@ -272,6 +275,11 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
           const cone = smoothstep(0, 1, direction.dot(aim.xyz).add(aim.w));
           // Flames are metres wide. As a mere point they would burn a white spot into the wall beside them and look pale in front of it.
           const core = aim.w.sub(10).max(0).toConst(), power = window.mul(window).div(square.add(core).max(0.02)).mul(cone).toVar(), kept = float(1).toVar();
+          // Flames throw their light in tongues. Lit evenly, a burning wall looks like a stage under floodlights.
+          If(core.greaterThan(0), () => {
+            const t = frame.time, wave = (x: number, y: number, z: number, beat: number, off: number): Node => position.dot(vec3(x, y, z)).sub(t.mul(beat)).add(off).sin();
+            power.mulAssign(wave(0.62, 0.45, 0.5, 3.1, 0).mul(0.13).add(wave(0.3, 0.8, -0.24, 4.3, 1.7).mul(0.1)).add(wave(-0.4, 0.15, 0.55, 2.3, 4).mul(0.09)).add(1));
+          });
           If(tint.w.mod(2).greaterThan(0.75), () => {
             const low = textureLoad(lightSheet, ivec2(id, 3)).xyz, high = textureLoad(lightSheet, ivec2(id, 4)).xyz;
             const inside = position.sub(low).min(high.sub(position));

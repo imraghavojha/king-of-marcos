@@ -60,12 +60,14 @@ export class Plumes {
     // Lit on the side toward the sun, dark in the core. The bake is soft, so its middle tones are pulled apart.
     const toSun=smoothstep(.06,.8,transmittance);
     const ash=api?api.smokeLight(tint,toSun):tint.mul(this.level).mul(transmittance.mul(1.24).add(.18));
-    const ember=gas.b.mul(state.y);
-    mat.colorNode=ash.add(color(0xff681d).mul(ember.pow(1.65).mul(1.8)));
+    const ember=gas.b.mul(state.y.max(0));
+    // A column over a fire stands in the flames: its foot glows until it has climbed out of their light. A negative heat says how much.
+    const foot=uv().y.oneMinus().clamp().pow(2.2).mul(gas.a).mul(state.y.negate().max(0));
+    mat.colorNode=ash.add(color(0xff9a35).mul(ember.pow(1.65).mul(2.4))).add(color(0xff9438).mul(foot.mul(.6)));
     // Thin parts go first as it fades, and a cloud around the camera never becomes a wall.
     const worn=smoothstep(state.z.oneMinus().mul(.62),state.z.oneMinus().mul(.62).add(.38),gas.a).mul(gas.a).mul(state.z.mul(1.6).min(1));
-    const lens=smoothstep(.7,4.2,positionView.z.negate());
-    mat.opacityNode=worn.mul(lens).mul(api?api.softEdge(.48):float(1));
+    const lens=smoothstep(1,8,positionView.z.negate());
+    mat.opacityNode=worn.mul(lens).mul(state.y.lessThan(0).select(smoothstep(.03,.34,uv().y),1)).mul(api?api.softEdge(.48):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,capacity);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -117,7 +119,9 @@ export class Plumes {
       obj.scale.set(size,size,1);
       obj.updateMatrix();
       this.mesh.setMatrixAt(i,obj.matrix);
-      this.frame.setXYZW(i,phase,p.heat,p.rise?Math.min(1,(1-t)*3.7,.15+p.age*1.4)*p.body:Math.min(1,1.25*(1-t)),p.flip);
+      // Whoever stands in it sees through it: a cloud thins out before its middle reaches the camera. Several on top of each other would be plain black.
+      const near=(obj.position.distanceTo(camera.position)/(size*.5)-.4)/.75,open=near>=1?1:near<=0?0:near*near*(3-2*near);
+      this.frame.setXYZW(i,phase,p.rise?Math.min(-.001,-1.1*Math.exp(-p.age/1.1)):p.heat,(p.rise?Math.min(1,(1-t)*3.7,.15+p.age*1.4)*p.body:Math.min(1,1.25*(1-t)))*open,p.flip);
       // Dust loses its colour as it thins out.
       const grey=(p.tint.r*.21+p.tint.g*.72+p.tint.b*.07),pale=p.rise?0:.25+.5*t;
       this.tint.setXYZ(i,p.tint.r+(grey-p.tint.r)*pale,p.tint.g+(grey-p.tint.g)*pale,p.tint.b+(grey-p.tint.b)*pale);

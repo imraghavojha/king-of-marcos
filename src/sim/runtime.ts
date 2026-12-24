@@ -410,7 +410,11 @@ export class Runtime implements MissionContext {
     } else if ('flood' in action) {
       if (s.flood) Object.assign(s.flood, action.flood);
     } else if ('advanceBoss' in action) this.advancePhase();
-    else if ('director' in action) s.director.enabled = action.director;
+    else if ('director' in action) {
+      s.director.enabled = action.director === true;
+      s.director.noWaves = action.director === 'no waves';
+      if (s.acts) s.acts.stillAt = s.time;
+    }
     else if ('pace' in action) s.stroll = action.pace === 'walk';
     else if ('setProp' in action) {
       for (const p of s.props) if (p.id === action.setProp) p.active = action.active;

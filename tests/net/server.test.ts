@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { WebSocket as Raw } from 'ws';
 import { startServer } from '../../server/main.ts';
@@ -133,20 +136,30 @@ test('hostile messages never stop the room', async () => {
   bot.stop();
 });
 
-test('wrong codes, wrong versions and full servers are refused', async () => {
+test('wrong codes, wrong versions and full servers are refused, an old token is not', async () => {
   const small = await startServer({ ...quiet, sim: battle, missions: BATTLES, maxRooms: 1 });
-  open.push(() => small.close());
   const why = (options: object) => new Bot().join({ url: direct(small), ...options }).then(() => 'joined', (e: NetError) => e.reason);
   assert.equal(await why({ code: 'ZZZZZ' }), 'not-found');
   const bot = await new Bot().join({ url: direct(small), mission: 'battle-10' });
   assert.equal(await why({ mission: 'battle-10' }), 'busy');
-  const answer = (hello: object) => new Promise((r) => { const raw = new Raw(direct(small)); raw.on('open', () => raw.send(JSON.stringify({ t: 'hello', ...hello }))); raw.on('message', (d) => r(JSON.parse(String(d)))); });
-  // The server knows no such place. The client then comes in like anybody else, and not in the place of somebody who is there.
-  assert.deepEqual(await answer({ protocol: PROTOCOL, action: 'resume', code: bot.net.code, token: 'x'.repeat(24) }), { t: 'refused', reason: 'not-found' });
-  const late = await new Bot().join({ url: direct(small), code: bot.net.code, token: 'x'.repeat(24) });
-  assert.notEqual(late.net.playerId, bot.net.playerId);
-  assert.deepEqual(await answer({ protocol: 'old', action: 'create' }), { t: 'refused', reason: 'version' });
+  assert.equal(await why({ code: bot.net.code, token: 'x'.repeat(24) }), 'joined', 'a place that is gone: he comes in like anybody else');
+  assert.equal(await why({ code: 'ZZZZZ', token: 'x'.repeat(24) }), 'not-found');
+  const old = new Raw(direct(small));
+  const said = await new Promise((r) => { old.on('open', () => old.send(JSON.stringify({ t: 'hello', protocol: 'old', action: 'create' }))); old.on('message', (d) => r(JSON.parse(String(d)))); });
+  assert.deepEqual(said, { t: 'refused', reason: 'version' });
   bot.stop();
+  await small.close();
+});
+
+test('a browser with another build than the server is told to update, one with the same build or in development plays', async () => {
+  const site = join(tmpdir(), 'kom-server-build'); mkdirSync(join(site, 'packs'), { recursive: true });
+  writeFileSync(join(site, 'packs/manifest.json'), JSON.stringify({ format: 1, build: 'aaaa1111' }));
+  const server = await startServer({ ...quiet, site, sim: battle, missions: BATTLES }), code = (await new Bot().join({ url: direct(server), mission: 'battle-10', build: 'aaaa1111' })).net.code;
+  const why = (build?: string) => { const b = new Bot(); return b.join({ url: direct(server), code, build }).then(() => { b.stop(); return 'joined'; }, (e: NetError) => e.reason); };
+  assert.equal(await why('bbbb2222'), 'version');
+  assert.equal(await why('aaaa1111'), 'joined');
+  assert.equal(await why(), 'joined');
+  await server.close();
 });
 
 });

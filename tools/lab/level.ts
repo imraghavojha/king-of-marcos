@@ -1,10 +1,11 @@
+import './gait.ts';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Campaign } from '../../content/missions/campaign.ts';
 import { missionFor } from '../../content/missions/campaign.ts';
-import type { CityIndex } from '../../src/shared/city.ts';
+import { CITY_ROOT, type CityIndex } from '../../src/shared/city.ts';
 import { cutGround, INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../../src/shared/height.ts';
 import { missionTiles } from '../../src/shared/mission-tiles.ts';
@@ -30,12 +31,27 @@ export async function levelFor(id: string, campaign?: Campaign): Promise<() => S
   };
 }
 
-/** Eight characters for the simulation, the missions and the city. The page and the machines get the same one for the same game. */
+/** Two times eight characters: the simulation with the missions, and the city. The page and the machines get the same one for the same game. */
 export function simBuild(): string {
   const hash = createHash('sha1');
   const walk = (dir: string) => { for (const f of readdirSync(join(ROOT, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) { const path = `${dir}/${f.name}`; if (f.isDirectory()) walk(path); else if (/\.(ts|json)$/.test(f.name) && !f.name.includes('.test.')) hash.update(path).update(readFileSync(join(ROOT, path))); } };
   for (const dir of ['src/sim', 'src/shared', 'content/missions']) walk(dir);
   for (const file of ['src/lab/session.ts', 'src/lab/adapter.ts', 'src/lab/math.ts']) hash.update(readFileSync(join(ROOT, file)));
-  for (const path of [INDEX_PATH, PARKED_PATH, GROUND_PATH]) { try { const s = statSync(join(ROOT, 'assets/built', path)); hash.update(`${path}${s.size}`); if (s.size < 2e7) hash.update(readFileSync(join(ROOT, 'assets/built', path))); } catch { hash.update(`${path} missing`); } }
-  return hash.digest('hex').slice(0, 8);
+  return `${hash.digest('hex').slice(0, 8)}-${cityBuild()}`;
+}
+
+let city: { stamp: string; hash: string } | undefined;
+/** Everything of the city that a level reads, by content: a wall that moved ten centimetres sends a recording another way. 180 MB, so it is read again only when a file has changed. */
+function cityBuild(): string {
+  const root = join(ROOT, 'assets/built'), tiles = `${CITY_ROOT}/tiles`;
+  let names: string[] = [];
+  try { names = readdirSync(join(root, tiles)).filter((f) => f.endsWith('.bin')).sort().map((f) => `${tiles}/${f}`); } catch { /* No city here. */ }
+  const paths = [INDEX_PATH, PARKED_PATH, GROUND_PATH, ...names], stats = paths.map((p) => statSync(join(root, p), { throwIfNoEntry: false }));
+  const stamp = paths.map((p, i) => `${p} ${stats[i]?.size} ${stats[i]?.mtimeMs}`).join();
+  if (city?.stamp !== stamp) {
+    const hash = createHash('sha1');
+    paths.forEach((p, i) => { hash.update(p); if (stats[i]) hash.update(readFileSync(join(root, p))); else hash.update(' missing'); });
+    city = { stamp, hash: hash.digest('hex').slice(0, 8) };
+  }
+  return city.hash;
 }

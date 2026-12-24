@@ -3,6 +3,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { crept } from '../../../src/shared/stride.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
@@ -228,7 +229,7 @@ function loaders(c: C, t: number) {
   if (down && mark(c, 'lift/lamp')) c.act({ signal: 'lift/lamp' });
   if (t > 17 && mark(c, 'lift/knock')) c.act({ signal: 'lift/knock' });
   // He looks straight up through the grating. Whoever keeps still is a sack of flour.
-  const loud = living(c).some((p) => aboard(c, p) && (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee' || (looks && (down ? stuck > 6 : t > LOOK[0] + 0.7) && Math.hypot(p.velocity[0], p.velocity[2]) > (p.stance === 'crouch' ? 1.6 : 0.8))));
+  const loud = living(c).some((p) => aboard(c, p) && (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee' || (looks && (down ? stuck > 6 : t > LOOK[0] + 0.7) && Math.hypot(p.velocity[0], p.velocity[2]) > (p.stance === 'crouch' ? crept(1.6) : 0.8))));
   if (loud && ((t > 6.4 && t < 21) || (stuck >= 0 && stuck < 12))) hears(c, men);
 }
 /** They run out from under it and one of them lets go of the brake. It is not a long way, but it is a quick one. */

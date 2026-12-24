@@ -30,6 +30,8 @@ export class Parade {
       if (o.parent === this.group || !(o as THREE.Mesh).material) return;
       const kind = kindOf(o as THREE.Mesh);
       if (this.seen.has(kind)) return;
+      // Made for none, so its list is empty, and one stand-in would ask the chip for more than there is. The next of its kind gets the chance.
+      if ((o as THREE.InstancedMesh).isInstancedMesh && !(o as THREE.InstancedMesh).instanceMatrix.array.length) return;
       this.seen.add(kind);
       const twin = standIn(o as THREE.Mesh);
       if (twin) { this.add(twin, kind); found++; }

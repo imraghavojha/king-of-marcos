@@ -1,3 +1,4 @@
+import { later } from '../sim/clock.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
@@ -163,7 +164,7 @@ test('a red flag goes before it: they lie down, and the master too. Afterwards h
 
 test('four: one goes before the muzzle, and nobody touches the other three. One of them may light it', () => {
   const g = start(4), e = chain(g), post: Vec3[] = [HOIST, [-741, 16, 82], [-729, 15.5, 66], [-741.5, 16, 77]], hp = () => g.s.players.map((p) => p.health);
-  e.push(...play(g, 6, (k) => ({ to: k ? post[k] : line(g) })));
+  e.push(...play(g, later(6), (k) => ({ to: k ? post[k] : line(g) })));
   assert.ok(n(g)['way/came'] !== undefined && awake(g) === 0);
   const was = hp();
   e.push(...play(g, 11, (k) => ({ to: k ? post[k] : line(g) })));

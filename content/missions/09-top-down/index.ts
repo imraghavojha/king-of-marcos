@@ -1,5 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
@@ -52,7 +53,7 @@ const turned = (p: PlayerState) => {
 function seen(c: C) {
   if (!standing(c).length || living(c).filter((p) => !outside(c, p)).length) return forget(c, 'outside'), false;
   mark(c, 'outside');
-  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
+  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < fit(3)) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
 }
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });

@@ -4,7 +4,7 @@ Tiles 0-15 are the first atlas, bake/fx-base.png. The rest is made here from noi
 16-23 muzzle flash from behind or in front   24-27 flame along the barrel, muzzle at the bottom   28-31 side jets
 32-39 torn smoke and dust   40-43 blood spray, wound at the bottom   44-45 blood drops   46-47 thread and cloth
 48 spark burst   49 pressure ring   50-51 dust skirt   52-53 splinters   54 star glint   55 paint and rust flakes
-56-63 clods.py, which runs at the end
+16-31 flash.py and 56-63 clods.py, which run at the end
 """
 from pathlib import Path
 import numpy as np
@@ -60,46 +60,6 @@ for i in range(16):
     r, c = i // 4 * N, i % 4 * N
     t = base[r:r + N, c:c + N]
     sheet[i // 8 * N:i // 8 * N + N, i % 8 * N:i % 8 * N + N] = t
-
-# Muzzle flash, end on. Uneven petals of burning gas around a white core, no two alike.
-petals = [(3, .5), (4, .2), (5, .35), (3, .15), (6, .45), (2, .1), (5, .15), (4, .55)]
-for k, (n, odd) in enumerate(petals):
-    rng = np.random.default_rng(40 + k)
-    f = np.zeros((N, N), np.float32)
-    turn0 = rng.random() * 6.28
-    for j in range(n):
-        a = turn0 + j * 6.283 / n + (rng.random() - .5) * 1.5 * (.3 + odd)
-        reach, wide = .52 + .40 * rng.random(), .10 + .13 * rng.random()
-        along, across = x * np.cos(a) + y * np.sin(a), -x * np.sin(a) + y * np.cos(a)
-        w = wide * np.clip(1 - along / reach, 0, 1) ** .55 * (.35 + 1.5 * np.clip(along, 0, 1)) + .012
-        f = np.maximum(f, np.exp(-(across / w) ** 2) * step(-.05, .08, along) * step(reach, reach * .45, along))
-    ball = np.exp(-(R / (.24 + .05 * rng.random())) ** 2)
-    f = warp(np.maximum(f, ball), 200 + 7 * k, .17, 4)
-    tear = noise(300 + k, 7, 5)
-    heat = np.clip(f * (.55 + .95 * tear) - .10, 0, 1.2)
-    heat = np.maximum(heat, np.exp(-(R / .17) ** 2) * 1.2)
-    glow = np.exp(-(R / .42) ** 1.7) * .30
-    put(16 + k, fire(np.maximum(heat ** .85, glow * .6)), np.maximum(step(.05, .42, heat), glow))
-
-# Flame along the barrel. Bottom centre is the muzzle.
-for k in range(4):
-    rng = np.random.default_rng(80 + k)
-    v = (y + 1) / 2
-    w = (.10 + .34 * v ** .7) * step(1.0, .52, v) + .02
-    body = np.exp(-((x - (rng.random() - .5) * .3 * v) / w) ** 2) * step(0, .06, v) * step(1, .55, v)
-    body = warp(body, 400 + 9 * k, .13 + .03 * k, 4)
-    tear = noise(420 + k, 6, 5)
-    heat = np.clip(body * (.5 + 1.0 * tear) * (1.18 - .75 * v) - .07, 0, 1.2)
-    heat = np.maximum(heat, np.exp(-((x / .11) ** 2 + ((v - .08) / .13) ** 2)) * 1.2)
-    put(24 + k, fire(heat ** .8), step(.04, .34, heat))
-
-# Side jets from brakes and cylinder gaps, thin and hard.
-for k in range(4):
-    v = (y + 1) / 2
-    w = .045 + (.10 + .05 * k) * v
-    body = warp(np.exp(-(x / w) ** 2) * step(0, .04, v) * step(1, .30, v), 500 + 5 * k, .09, 5)
-    heat = np.clip(body * (.6 + .9 * noise(520 + k, 8, 5)) - .08, 0, 1.2)
-    put(28 + k, fire(heat ** .8), step(.04, .30, heat))
 
 # Smoke and dust. Torn sheets with holes and trailing threads, lit from above, never a ball.
 for k in range(8):
@@ -192,4 +152,5 @@ for j in range(40):
 put(55, np.repeat((.6 + .4 * noise(1061, 20, 2))[..., None], 3, -1), gaussian_filter(a, .5))
 
 Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype(np.uint8)).save(HERE.parent / 'fx.png', optimize=True)
+import flash  # noqa: E402,F401  the muzzle fire
 import clods  # noqa: E402,F401  the last row

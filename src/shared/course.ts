@@ -16,7 +16,7 @@ export interface Block {
    * What it is drawn as. Default concrete. floor: carpet above, ceiling tiles below. facade: storeys with windows
    * all round, for the mass of a building. window: a row of broken windows. none: only there to stand on.
    */
-  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'none';
+  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'pipe' | 'plate' | 'guard' | 'none';
   /** Sides that have been torn off: rubble edge and reinforcing bars. */
   torn?: ('x0' | 'x1' | 'z0' | 'z1')[];
   /** look 'floor': the paper, tiles and rubble on it slide once it tips, and fall over its torn sides. Only for the eye. */
@@ -258,6 +258,8 @@ const REST: Key = { t: 0 };
 /** Steepest surface anybody can have under his feet: 60 degrees. */
 const STEEP = 0.5;
 
+/** A bar or a post, no thicker than a leg. */
+const thin = (h: Vec3) => +(h[0] <= 0.07) + +(h[1] <= 0.07) + +(h[2] <= 0.07) > 1;
 export class Course {
   readonly def: CourseDef;
   state: CourseState;
@@ -462,7 +464,7 @@ export class Course {
     return best;
   }
   /** Deepest overlap of a body with any piece. `normal` then points the way out. */
-  overlap(x: number, y: number, z: number, r: number, h: number) {
+  overlap(x: number, y: number, z: number, r: number, h: number, eye = false) {
     let deep = 0;
     const all = this.whole(this.now);
     if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2] || y + h < all.min[1] || y > all.max[1]) return deep;
@@ -473,7 +475,7 @@ export class Course {
       const { min, max, solids } = this.placed(i, this.now);
       if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
       for (const s of solids)
-        for (let j = 0; j < n; j++) {
+        for (let j = 0; j < n && !(eye && thin(s.h)); j++) {
           const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1], X = x - s.c[0], Z = z - s.c[2];
           const o = [0, 1, 2].map((k) => s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z);
           const q = o.map((v, k) => Math.max(-s.h[k], Math.min(s.h[k], v)));
@@ -496,8 +498,21 @@ export class Course {
     }
     return deep;
   }
-  /** Nearest piece on a line, or -1. The direction must have length 1. Sets distance, normal and surface. */
-  ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) {
+  /** Every upright block within reach, as a box with a yaw: for bodies that lean on it or run into it. Blocks that have tipped are left out. */
+  around(x: number, y: number, z: number, reach: number, tick: number, give: (x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw: number) => void) {
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max, solids } = this.placed(i, tick);
+      if (x + reach < min[0] || x - reach > max[0] || z + reach < min[2] || z - reach > max[2] || y + 2 < min[1] || y > max[1]) continue;
+      for (const { r, c, h } of solids) {
+        if (r[4] < 0.97 || c[1] + h[1] < y + 0.3 || c[1] - h[1] > y + 1.9) continue;
+        const X = x - c[0], Z = z - c[2], u = Math.abs(r[0] * X + r[2] * Z) - h[0], w = Math.abs(r[6] * X + r[8] * Z) - h[2];
+        if (u < reach && w < reach) give(c[0], c[1], c[2], h[0], h[1], h[2], Math.atan2(r[6], r[8]));
+      }
+    }
+  }
+  /** Nearest piece on a line, or -1. The direction must have length 1. Sets distance, normal and surface. `eye`: for a lens, which looks past bars and posts no thicker than a leg. */
+  ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number, eye = false) {
     let hit = -1;
     this.distance = limit;
     const all = this.whole(this.now), endX = x + dx * limit, endY = y + dy * limit, endZ = z + dz * limit;
@@ -507,6 +522,7 @@ export class Course {
       const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
       if (Math.max(x, X) < min[0] || Math.min(x, X) > max[0] || Math.max(y, Y) < min[1] || Math.min(y, Y) > max[1] || Math.max(z, Z) < min[2] || Math.min(z, Z) > max[2]) continue;
       for (const s of solids) {
+        if (eye && thin(s.h)) continue;
         const a = x - s.c[0], b = y - s.c[1], c = z - s.c[2];
         let near = 0, far = this.distance, axis = -1, sign = 1;
         for (let k = 0; k < 3 && far >= near; k++) {

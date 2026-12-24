@@ -38,6 +38,30 @@ too far out. All chance comes from the push and from `who`, so every machine sho
 (`struggle` in `player.ts`), for down there nothing more happens. **More time on the floor from the simulation (now 20 to 36 ticks) would show more of it.**
 After a strong push he keeps his breath for about a second (`breath`): a small stoop, a hand on the thigh, a look at where it came from. Aiming or walking ends it.
 
+## Arms, runs, floors
+
+* **Arms** (`tipsy`, `uneven`): how high they go follows the distance between his weight and the point his feet press on, up at once, down again in half a second.
+  One arm always does more than the other. They only swing wide from .74 on, or when the fight is lost.
+* **Running into things** (`PlayerBody.runs` → `Body.meet`): the simulation stops him at a wall and lets him shoulder his way through people, and says nothing about either.
+  When the speed he had towards something near is gone within a tick, his body still has it: hands or the shoulder in front take it. Shortly before a wall his hands
+  come up (`expect`). Not while he aims. No foot goes into a wall (`clear`).
+* **Blasts** (`cover`, `away`, `facing`): forearms before the face, one higher than the other, elbows forward, chin down, the trunk turns one shoulder to it, and a knee
+  gives way about a quarter of a second later. From behind the hands go over the back of his head. Whoever aims does none of it.
+* **Fingers:** a palm that lies on something gets its shape from `press()` in `players/hands.ts`, in `hook.ts`; the hand on the gun does not.
+* **Low walls:** whoever is going down and meets one with his hips folds over it (`goes over the`). His hips stay on the side on which the game has him; before that he
+  went all the way over and came back through the wall.
+* **Stairs** (`steep`): where the ground falls away by more than about 40 % for 1.2 m he loses sooner and goes over and over, the way the simulation leads him.
+  Soldiers who fight back write the slide for the simulation (2.5 m/s, at most 4 m, `ticks` and `metres` in the event hold the whole of it).
+* **Floors that move** (`Ground.drift`, `shared/footing.ts`): planted feet ride along, his weight comes after. What the course offers to hold is a rail.
+* Walls come from buildings (`world.boxes`) and from the course (`Course.around`, upright blocks only).
+
+## A player who is out of strength or dies
+
+* The simulation has him `downed` at once and the animator crawls. The body first fights and falls (`Hook.sinks`), what it wants meanwhile is his last standing pose
+  (`PlayerBody.kept`), and then `crawl()` turns him in one movement: about his own long axis on to his front, limbs under him, 0.9 s, 0.6 when his player asks for something.
+* Dead (`Hook.dies`): the body stays with him. Hips or trunk that stay up by chance are tipped over sideways. Who joins later sees the animator's pose.
+* The game may let him go before he has hit the ground. He finishes the fall (`over`, 0.75 s at most) unless his player aims or moves.
+
 ## Soldiers
 
 * Nobody has a body until something happens to him. Then the pool gives one (12 on high, 10 on medium, 2 on low), at the pose last drawn. When all are taken, or
@@ -52,13 +76,15 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
 
 No graphics chip needed, except for the last. Same numbers every time.
 
-    node tools/characters/physical/check.mjs                       the rules; also npm test -- tests/characters/physical.test.ts. ONLY=text for one case
+    node tools/characters/physical/check.mjs                       the rules; also npm test -- tests/characters/physical.test.ts. ONLY=text for one case,
+                                                                   TRACE=1 numbers, PICTURES=folder strips
     node tools/characters/physical/course.mjs --scenes 'shove*' --by a,b,c --size 180 --out folder       42 scenes for a player. --seed 2 for another chance
     node tools/characters/physical/soldiers.mjs --who levy,knight --by a,b --size 180 --out folder       9 scenes for four kinds of soldier, through army.ts as in the game
-    node tools/characters/physical/many.mjs crowd|slow|long       many deaths: is anybody stuck, lost or left out of the picture?
+    node tools/characters/physical/many.mjs crowd|slow|long|mixed [seed]       many deaths, or everything at random: is anybody stuck, lost or left out of the picture?
     GPU_FIRST=1 node tools/characters/physical/army.mjs            the real game, its own camera, ?mission=yard-bodies: he shoots nine soldiers
     node tools/characters/physical/cost.mjs                        milliseconds for 1, 4 and 16
-    GPU_FIRST=1 node tools/characters/physical/game.mjs --body 2   strips from the real game, through the queue
+    GPU_FIRST=1 node tools/characters/physical/game.mjs --body 2   strips from the real game, through the queue. --own: its own camera behind him
+    GPU_FIRST=1 node tools/characters/physical/critic.mjs          one film of a minute along the way of ?mission=yard-street, for judging beside GTA IV and V
 
 a is today's reaction, b this body, c every limb pulled to its animated place (the method of active-ragdoll-rs).
 
@@ -87,6 +113,13 @@ On a busy machine (load 8) the same run gave 0.85 for 16 on their feet and 2.9 f
 * `input.scripted.yaw` and `.pitch` are turns for one frame, not angles.
 * **Rapier: switching a body on also switches on its joints to bodies that are off.** Hips therefore only have joints while the legs are bodies. Before that the
   second fall of the same man exploded.
+* Hands have a place in the world (`Hand.x`). At a run they must be carried along with his speed first, or they hang behind him and nothing shows.
+* A foot that carries him must not be the one that steps (`LOAD` in `steps.ts`): a light push once became five steps.
+* The floor of the engine (`bed`) is not the floor of the game: that one grows when somebody falls on him, and lifting his limbs on to it made dead men tremble.
+* More damping does not calm a trembling limb in Rapier. Find what pushes it.
+* Garbage: about 42 KB a picture for each body on his feet, 35 KB while falling. Half of it is the engine's own JavaScript. Replacing every `Math.hypot` saved 4 %, so it stayed.
+* What tips a dead man over has to be a couple: trunk one way, lower legs the other. A plain push went through his weight, and on his knees he slid 14 m.
+* The page can read a ground file that is being built at that moment (`Map maximum size exceeded`). `critic.mjs` says so at once; film again.
 * The stance stays `dive` one tick longer than `floored`. Do not let go there.
 * Speeds at the start come from the last frames before the event; `end()` must forget them.
 * Blasts that throw no player come with `metres` 0 and up to 9 m/s: that is only to be seen, not a distance.
@@ -96,15 +129,16 @@ On a busy machine (load 8) the same run gave 0.85 for 16 on their feet and 2.9 f
 
 * In a player's fall the simulation leaves room for about half of the fight.
 * While he aims, a strong push takes his head below the line of the gun.
-* Stairs: he stays lying on them instead of tumbling down, and is 0.6 m from the truth when he gets up. A hard throw: up to about 1 m, gone by the time he stands.
+* Stairs: until the simulation slides him he stays lying on them, and is 0.6 m from the truth when he gets up. A hard throw: up to about 1 m, gone by the time he stands.
 * Hit by a fast car he can get up through its corner.
 * Sixteen men falling at once cost more than 2 ms. At most about ten should fall as bodies at a time.
-* A few KB a frame are still allocated.
+* 0.3 to 15 KB a frame are still allocated.
+* The crawl take itself has a knee about 20 cm and the toes about 7 cm in the ground.
 * The army's clip `getUp` itself throws both arms about 20 cm within a frame, 0.2 s after its start. Shows with and without a body.
 
 ## Next
 
-1. Stairs, edges, cars with the real events, moving floors (`shared/footing.ts`), the animator's own steps (`animator.adopt`, `animator.going`).
-2. Holding on to rails, walls and people; a player's death; two bodies on low, looked at.
+1. Stairs with the slide of the simulation, once it is there.
+2. Holding on to people; cars with their real events; edges.
 3. A simpler class for the next 30 men. Today they have clips with a recoil, and falls.ts when they die.
-4. Nothing allocated per frame.
+4. Two bodies on low, looked at. Nothing allocated per frame.
