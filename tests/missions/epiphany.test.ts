@@ -381,3 +381,17 @@ test('when it is over everybody stands still, the wounded too, and nobody inside
   for (const i of men) assert.ok(v.pose[i] === 8 && a.calm[i] === 1, `${i}: pose ${v.pose[i]}`);
   assert.ok(Math.hypot(v.x[men[0]] - v.x[men[1]], v.z[men[0]] - v.z[men[1]]) > 0.4);
 });
+
+test('nothing on the stage survives a rewind to an earlier checkpoint', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { epiphany } = await import('../../src/client/stage/missions/10.ts');
+  const g = start(), fresh = new Timeline(), used = new Timeline();
+  run(g, 1);
+  const names = [...readFileSync('content/missions/SIGNALS.md', 'utf8').split('## 10 ·')[1].split(/\n## /)[0].matchAll(/^\| ([a-z][^|]*?) \|/gm)].flatMap((m) => m[1].split(', '));
+  const cue = (phase: string) => ({ type: 'mission', id: g.mission.id, phase }) as unknown as SimEvent;
+  const notes = (t: InstanceType<typeof Timeline>, e: SimEvent[]) => { const f = t.read(g.mission, shown(g), e); epiphany(f); return f.notes; };
+  const before = notes(fresh, []), after = notes(used, names.map(cue));
+  assert.ok(names.length > 60);
+  assert.notDeepEqual(after, before, 'the cues do nothing');
+  used.reset();
+  assert.deepEqual(notes(used, [cue('restore')]), before);
+});

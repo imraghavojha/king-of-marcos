@@ -9,6 +9,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `crowd.ts` | Silence, the wave of knees, the fright, the four ways out, the jam, those who stay, those who come back |
 | `trial.ts` | The endless list and the five ways it stops (a sixth: the waiting room is opened first). `go` walks a person along a way |
 | `houses.ts` | The charge, the ram, a bulb for every house that is free, her window, the files from the lawn, the hooks, the kitchen |
+| `breach.ts` | Which panels of a wall a charge takes out |
 | `captain.ts` | The judge once he is the guard. Only this file moves him |
 | `ring.ts` | The bridge, the iron ring, the chain, the stone through the dome. `course` is the piece people ride on |
 | `court.ts` | The wooden door, the knocking, soldiers who wait, the ten, the names |
@@ -38,5 +39,13 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - A piece of a `course` may not sink faster than 16 m/s, or people lose it under their feet. `ring.ts` stays below 15.
 - What lasts is repeated as `now/…` every four seconds for whoever joins late. Give a new lasting thing its name in `remind`.
 - `freed/square` lights the Square in the campaign. It is sent when she turns the bulb.
+
+**Not there yet**, of the plan and of row 10 in docs/SETPIECES.md
+
+- The way over the roofs to the dome. No roof of the row reaches the courthouse, and there is no zip line in the engine. The ring is reached by the stairs of the courthouse.
+- The engine and its crew who shoot the stone. One hears it come and sees what it does.
+- The client does not draw pieces of a `course`. The score draws the ring itself.
+- Her hands on the bulb and the glove on the wrist. The scene has the bulb, the light, the sound and the look, no acted hand.
+- The judge keeps his sword in his hand when he lays it down: the figure has no empty hand.
 
 **Costs**, on the real level with one player: the trial standing 0.3 ms a step, the first four seconds of the flight 1.3 to 1.4 ms (p95 3.7, longest 5.4) and 31 KB/s, after half a minute under 1 ms.
