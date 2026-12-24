@@ -22,6 +22,19 @@ export function empty(c: C) {
   }
 }
 
+/**
+ * Whoever thinks he has seen something walks over to look. The engine remembers four ways for that, and with a fifth man they
+ * all work out theirs again on every step. A hundred and eighty in ranks see a lot, so four go and the others only look.
+ */
+export function curious(c: C) {
+  const { lures } = host(c).s, walks = (l: (typeof lures)[number]) => l.goes || l.stage === 'back' || l.stage === 'look';
+  if (lures.length < 4) return;
+  let going = 0;
+  for (const l of lures) if (walks(l) && ++going > 4 && (l.stage === 'hear' || l.stage === 'stare')) l.goes = false;
+  // Each of the four has a way of his own if they come first.
+  lures.sort((p, q) => Number(walks(q)) - Number(walks(p)));
+}
+
 // ---- Climbers. They come up the outside, hand over hand, and can be shot off it. The nets catch them.
 const PACE = 1.25;
 export function climbers(c: C) {
@@ -29,10 +42,10 @@ export function climbers(c: C) {
   let up = 0;
   const own = a.groups.indexOf('climbers');
   for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== own) continue;
     const key = 'climb/' + v.id[i], net = nets[(n[key] ?? 0) - 1];
     if (!net) continue;
-    // Numbers are given out again. A newcomer must not inherit a dead man's place on the net.
-    if (a.group[i] !== own || !(a.hp[i] > 0)) {
+    if (!(a.hp[i] > 0)) {
       delete n[key];
       delete n[key + '/t'];
       continue;

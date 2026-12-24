@@ -25,20 +25,32 @@ export function drop(c: C, panels: number[], crush = true) {
   const fx = { events: sink, random: () => g.random(), crush: (p: { center: Vec3; half: Vec3; mass: number }) => { if (crush) under(c, p); } };
   for (const id of panels) if (w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
   if (gone.size) g.events.push({ type: 'collapse', building, panels: [...gone], seed: Math.floor(g.random()) });
-  // The map of where men can walk looks again, but not at everything within one step.
-  for (const [x0, z0, x1, z1] of w.stale)
-    for (let x = Math.floor(x0 / TILE); x <= Math.floor(x1 / TILE); x++) for (let z = Math.floor(z0 / TILE); z <= Math.floor(z1 / TILE); z++) c.counters[`map/${x}/${z}`] = 1;
-  w.stale.length = 0;
 }
-const TILE = 5;
+/** The map of where men can walk looks again at whatever broke, but not at everything within one step. Runs after everything else. */
+function queue(c: C) {
+  const { stale } = host(c).world;
+  for (const [x0, z0, x1, z1] of stale)
+    for (let x = Math.floor(x0 / TILE); x <= Math.floor(x1 / TILE); x++) for (let z = Math.floor(z0 / TILE); z <= Math.floor(z1 / TILE); z++) c.counters[`map/${x}/${z}`] = 1;
+  stale.length = 0;
+}
+/** Small: a tile is looked at again on all twelve storeys, and that has to fit into a step beside everything else. */
+const TILE = 2;
 export function remap(c: C) {
+  queue(c);
+  let best = '', near = Infinity;
   for (const k in c.counters) {
     if (!k.startsWith('map/')) continue;
     const [, x, z] = k.split('/').map(Number);
-    delete c.counters[k];
-    host(c).world.stale.push([x * TILE + 1, z * TILE + 1, x * TILE + TILE - 1.01, z * TILE + TILE - 1.01]);
-    return;
+    // Where somebody of ours is, men come after him first.
+    for (const p of c.players) {
+      const d = Math.hypot((x + 0.5) * TILE - p.position[0], (z + 0.5) * TILE - p.position[2]);
+      if (d < near) [near, best] = [d, k];
+    }
   }
+  if (!best) return;
+  const [, x, z] = best.split('/').map(Number);
+  delete c.counters[best];
+  host(c).world.stale.push([x * TILE + 1, z * TILE + 1, x * TILE + TILE - 1.01, z * TILE + TILE - 1.01]);
 }
 /**
  * Only the stages take floors. Their stones, a sapper or a grenade launcher would otherwise wear down what carries a floor until

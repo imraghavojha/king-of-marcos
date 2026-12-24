@@ -3,7 +3,7 @@ import type { PlayerState } from '../../../src/shared/types.ts';
 import { AWAY, BACK, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+import { banner, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -63,12 +63,12 @@ const block = (x: number, y: number, group: string, unit: 'manAtArms' | 'spearma
 const tower: Beat[] = [
   alive('brace', brace),
   alive('dressing', open),
-  alive('map', remap),
   alive('drops', drops),
   alive('follow', follow),
   alive('tilt', tilt),
   alive('linger', linger),
   alive('cloth', cloth),
+  alive('curious', curious),
   alive('climbers', climbers),
   alive('banner', banner),
   alive('guard', guard),
@@ -96,7 +96,7 @@ const talk: Beat[] = [
   once('sling', (c) => !c.used('sling') && !!c.near('sixWindow', 4) && !!c.looks('engineHill', 120), [lines.sling], 3),
   once('cut', (c) => c.used('sling'), [cue('sling/cut'), lines.cut]),
 ];
-const always = [...tower, ...talk];
+const always = [...tower, ...talk, alive('map', remap)];
 
 export default {
   id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course,
@@ -235,7 +235,6 @@ export default {
       // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
       arrive: [{ director: false }, cue('look/back'), cue('film/down')],
       beats: [
-        alive('map', remap),
         alive('drops', drops),
         alive('fall', (c) => {
           run(c, 'front', 'ranks', 'bridge');
@@ -244,6 +243,7 @@ export default {
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
           finale(c, FALLS);
         }),
+        alive('map', remap),
         { id: 'last', when: (c) => c.elapsed > FALLS - 6.2, actions: [cue('stone/loose')] },
         { id: 'lasthit', when: (c) => c.elapsed > FALLS - 3.8, actions: [cue('stone/hit'), cue('kellam/warn/6')] },
         { id: 'dust', when: (c) => since(c, 'fell/6') > 1.6, actions: [cue('dust/over')] },
