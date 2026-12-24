@@ -37,3 +37,16 @@ PLAN.md says what it is. This says where things are.
 - `clearDecks` keeps the stairs empty while everybody looks at the tower. Two who came up behind the players were enough to turn them round.
 - Nobody can sit in the bus during `tower`: a test player drove it to and fro for five minutes.
 - `COVER` in places.ts is the collision for what src/client/stage/siege/roof.ts draws. A test compares the two.
+
+## Life
+
+`life.ts`, staging in `src/client/stage/missions/13-life.ts`, tests in `tests/missions/life-13.test.ts`. An army has met a system that everybody obeys and nobody explains. Nobody waits for a player, nothing here is a condition for anything. The men are soldiers of the simulation. The driver on his round, the woman at the bend and the man at the parapet are props nobody can press, so that their place is in the save and in every snapshot.
+
+| | Place | Cause | What goes on | What one can do | What stays |
+|---|---|---|---|---|---|
+| 1 `count` | the line at the kerb | a deserter saw people being fetched, and stood behind them | the driver walks along the line and counts, stops at the last one, holds his head, goes back and begins again | use: he hands over his bolts and may stay, and the number is right from then on. A shot right beside him: he runs | a helmet on the kerb. One more in the bus, or not |
+| 2 `number` | the shelter at the bend | her line has another number, and it has always come | she sits, gets up, looks at the front of that bus, sits down again | use the number on the shelter's board: it hangs in the windscreen, and it is her bus. Three frights: she goes home | something warm on the bench, and a seat taken. Without it she is still there when you leave |
+| 3 `lookout` | parapet of the garage, one below the top deck | he sold tickets here and knows every car that comes in | he walks between two places and looks up the drive. 4.5 s before the arrows his lamp turns red | strike his saucepan: whoever has not noticed anybody below turns round. A shot beside him: 40 s without a warning | strokes on the wall |
+| 4 `crossing` | Matthews Street, behind the student centre | three men have orders to go over there, and the sign says wait | every nine seconds the sergeant presses the button. White: they hurry over. Then they wait to come back | press it for them: they go and do not come back. Shoot: they are furious, and wait for the sign before they come. Shoot the sign: they never come | a dead sign |
+
+Two can share 3 and 4: one strikes or presses, the other one goes past.

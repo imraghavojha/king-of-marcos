@@ -1266,6 +1266,39 @@ Acts: candles, quiet, dark, door, names.
 | tower/falls | It goes over along the drive. |
 | tower/lands | Timber and dust on the road. |
 
+**Life** (`13-bus-loop/life.ts`, drawn by `stage/missions/13-life.ts`)
+
+| Signal or prop | What the player sees |
+|---|---|
+| life/begins | Nothing. The rounds are counted from here. |
+| tally | Where the driver is while he counts. Nobody can use it. |
+| count/again | He leaves his door and goes along the line, one finger for each. |
+| count/more | At the end of it he points twice at the same man and holds his head. |
+| count/right | The number is right. A hand goes up. |
+| count/home | He is back at his door. |
+| nineteenth | The last one in the line. He is wearing the wrong helmet. |
+| count/handed | He puts his helmet and his bolts down on the kerb. |
+| count/ran | He runs. The helmet stays. |
+| count/rides | He gets in with the others. |
+| waiter | Where the woman from the shelter is. Nobody can use it. |
+| card | The number on the shelter's board, lit from above. |
+| number/up | It hangs in the windscreen of the bus. She takes her bag. |
+| number/aboard | She sits behind the driver. |
+| number/ducks | She crouches beside the bench. |
+| number/gone | She goes towards Jackson. |
+| attendant | Where the man at the parapet is. Nobody can use it. |
+| look/warns | His lamp swings and is red, both arms up. The arrows follow in 4.5 s. |
+| pan | A saucepan on the wall. |
+| look/pan | It rings. |
+| look/hides | He is down behind the wall, his lamp is out. |
+| look/leaves | He takes the stairs. |
+| button | The button on the post, on the side of the student centre. |
+| sign | The sign on the other side, to be shot at. |
+| cross/red, cross/white | The hand, and the man. White blinks for its last three seconds. |
+| cross/pressed | The button lights up. |
+| cross/angry | They shout across the street, and stay on the kerb. |
+| cross/dark | Splinters under a dead sign. |
+
 ## 14 · Office Hours
 
 Made of acts, see its NOTES.md. The gun's direction is the place of the inactive prop `aim`.
