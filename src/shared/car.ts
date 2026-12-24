@@ -153,13 +153,16 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
 
   // ---- What the wheels want
   // A top-heavy load would go over before the tyres let go. Hands know that and turn the wheel less.
-  const limit = Math.min(grip[0], (s.track / h) * 0.68) * G;
+  // And who feels the wheels on the inside go light opens the corner again. So it takes a kerb, a slope or a blow to turn a car over.
+  const heavyR = press[1] + press[3], heavyL = press[0] + press[2], light = (-Math.min(heavyL, heavyR) * K) / (front0 + rear0), ease = clamp((light - 0.6) / 0.4, 0, 1);
+  const limit = Math.min(grip[0], (s.track / h) * 0.68) * G * (1 - ease * 0.75);
   // The front wheels point the way the car goes by themselves, as they do when a driver lets the wheel run through his hands. Whoever
   // holds the key into the slide, or the handbrake, keeps it going.
   const into = c.steer * r < -0.02, share = hand ? 0.35 : into ? 0.55 : 0.88;
   // As much lock as the tyres can use at this speed, and a little more. The rest would only push the nose out.
   const most = Math.min(s.lock, ACROSS * 1.02 * Math.min(1, limit / (grip[0] * G)) + (2 * s.base * limit * 0.62) / (fast * fast + 0.5));
-  const drift = fast > 3 ? angle((w - r * A[0]) / fast) * (u > 0 ? 1 : 0) : 0, steerAt = clamp(drift * share * Math.min(1, (fast - 3) / 4) + c.steer * most, -s.lock, s.lock);
+  // On a road that falls to one side it does not follow the slope: whoever sits at the wheel holds against it without thinking.
+  const drift = fast > 3 ? (angle((w - r * A[0]) / fast) + (slopeR * ACROSS) / (2 * grip[0])) * (u > 0 ? 1 : 0) : 0, steerAt = clamp(drift * share * Math.min(1, (fast - 3) / 4) + c.steer * most, -s.lock, s.lock);
   const sd = sine(steerAt), cd = cosine(steerAt);
   const gearRatio = ratio(s, c.gear), turns = (Math.abs(u) / s.radius) * gearRatio * (60 / TURN);
   if (c.shift > 0) c.shift--;
@@ -185,7 +188,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       // From where the wheel has been to where the ground will be.
       if (!k) g0[i] = Math.min(g1[i] + 0.6, Math.max(g1[i] - 0.6, press[i] <= -0.499 ? g1[i] : press[i] + up + h + (A[i] * sp + (Bs[i] * sr - h * cr) * cp)));
       const at = g0[i] + (g1[i] - g0[i]) * t, now = at - up - h - (A[i] * sp + (Bs[i] * sr - h * cr) * cp);
-      load[i] = clamp((now - press[i]) / dt, -3, 3) * D + now * K + (i < 2 ? front0 : rear0) + (now > stop ? (now - stop) * K * 7 : 0);
+      // Dampers hold back harder than they give way, and the rubber at the end of the way keeps most of what it takes.
+      const rate = clamp((now - press[i]) / dt, -3, 3);
+      load[i] = rate * D * (rate < 0 ? 1.35 : 0.8) + now * K + (i < 2 ? front0 : rear0) + (now > stop ? (now - stop) * K * (rate < 0 ? 1.5 : 8) : 0);
       press[i] = clamp(now, -0.5, 0.5);
     }
     if (cr > 0.4) {
@@ -280,6 +285,7 @@ function meet<T extends DrivingState>(v: T, s: CarSpec, W: VehicleWorld, oldX: n
   if (c.bumpedFor > 0 && --c.bumpedFor === 0) c.bumped = 0;
   const lead = v.speed < 0 ? -1 : 1, moves = Math.abs(v.speed) + Math.abs(v.slip!) + Math.abs(body.turn) * reach;
   if (moves < 0.02) return;
+  nose = sine(clamp(c.pitch, -1, 1)) * reach * 1.3; side = sine(clamp(c.roll, -1, 1)) * r;
   for (let n = 0; n < 2; n++) {
     const end = n ? -lead : lead, a = end * reach - ahead;
     // The other end only when it swings about.
@@ -340,10 +346,13 @@ function meet<T extends DrivingState>(v: T, s: CarSpec, W: VehicleWorld, oldX: n
   }
 }
 const hit = { push: 0 };
+/** How much higher the nose is than the middle, and the right edge. */
+let nose = 0, side = 0;
 /** Is there anything here that does not give way? */
 function solid(W: VehicleWorld, x: number, y: number, z: number, r: number, a: number, sy: number, cy: number, end: number) {
   if (W.blocked?.(x, y, z, r, 1.5, true)) return true;
-  if (W.course) for (let k = -0.7; k < 1; k += 0.7) if (W.course.overlap(x - sy * end * 0.3 * Math.abs(a) + cy * k * r, y + 0.25, z - cy * end * 0.3 * Math.abs(a) - sy * k * r, 0.3, 1.2) > 0.05) return true;
+  // At the height of the bumper, which has gone up with the wheels if it is on a ramp.
+  if (W.course) for (let k = -0.7; k < 1; k += 0.7) if (W.course.overlap(x - sy * end * 0.3 * Math.abs(a) + cy * k * r, y + 0.34 + Math.max(0, nose * end) + Math.max(0, side * k), z - cy * end * 0.3 * Math.abs(a) - sy * k * r, 0.3, 1.2) > 0.05) return true;
   return false;
 }
 /** Which way the wall faces that somebody has run into who went along mx, mz. */

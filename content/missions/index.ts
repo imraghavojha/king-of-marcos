@@ -18,6 +18,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-phone': () => import('./yard/stations.ts').then((m) => ({ default: m.phone })),
   'yard-truck': () => import('./yard/stations.ts').then((m) => ({ default: m.truck })),
   'yard-corner': () => import('./yard/corner.ts').then((m) => ({ default: m.corner })),
+  'yard-drive': () => import('./yard/drive.ts').then((m) => ({ default: m.drive })),
   'yard-hunted': () => import('./yard/hunted.ts').then((m) => ({ default: m.hunted })),
   'yard-deck': () => import('./yard/deck.ts').then((m) => ({ default: m.deck })),
   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower_ })),

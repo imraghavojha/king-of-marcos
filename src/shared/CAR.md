@@ -48,7 +48,7 @@ Fields that exist and stay:
 
 **Rounding.** `onRoad()` runs at the end of every step on both sides: clamp to the range, `floor(v * step + 0.5) / step`, no minus zero. `position`, `driveSpeed` and `slip` are rounded in the same place. The next step starts from the rounded numbers only.
 
-**Bytes.** With today's codec the whole list is sent whenever one of its numbers changes, which is always while a car moves. See "Measured" for the size. If you give it a `Kind`: send the difference of each number to the last known one, one bit for "same". Most of the list is then 0 to 7 bits per number, and a car that stands costs nothing in either case. Only the driver needs all of it. Everybody else needs yaw, pitch, roll, steer, treads and springs for the picture, and half the precision would do.
+**Bytes.** With today's codec the whole list is sent whenever one of its numbers changes, which is always while a car moves. About 100 bytes for a whole packet with one car that moves and nothing else in it. If you give it a `Kind`: send the difference of each number to the last known one, one bit for "same". Most of the list is then 0 to 7 bits per number, and a car that stands costs nothing in either case. Only the driver needs all of it. Everybody else needs yaw, pitch, roll, steer, treads and springs for the picture, and half the precision would do.
 
 **The server may write** `position`, `speed` and `yaw` between two steps as missions do now (a rope that holds the truck, rubble that takes a third of its speed). The model starts from what it finds there. Wheels remember their tread speed and are dragged along within a step or two, as real ones are.
 
@@ -65,6 +65,55 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 5. **Engine.** Torque over revolutions as a curve of three points, gears that change by themselves and take a moment, drag, rolling resistance, engine brake.
 6. **Body.** `u' = Fx/m - w r`, `w' = Fy/m + u r`, `Iz r' = sum(-a Fy + b Fx)`, vertical `m y'' = sum N - m g`, pitch `Iy p'' = sum(a N) + h Fx`, roll `Ix q'' = sum(b N) + h Fy`. So it dives, squats, leans, lifts a wheel, and goes over when the wheels outside are its only support for long enough. Beyond about 50 degrees corners of the body touch the ground and scrape.
 7. **Hands.** What the key means depends on speed: full lock at walking pace, at speed as much as the front tyres can use and hardly more. Part of the counter-steer comes by itself, the rest is the driver's.
+
+## Measured: beside real cars and GTA IV and V
+
+`node --experimental-strip-types --no-warnings tests/sim/driving/numbers.ts` prints the first table. Flat, dry asphalt, one person. `tests/sim/driving/driving.test.ts` keeps the numbers where they are.
+
+| | pickup | sedan | suburban | bus | golfCart |
+|---|---|---|---|---|---|
+| 0 to 60 km/h, s | 4.1 | 4.2 | 4.7 | 9.4 | – |
+| 0 to 100 km/h, s | 9.2 | 9.2 | 10.3 | – | – |
+| top, km/h | 121 | 142 | 118 | 88 | 46 |
+| 60 km/h to 0, m | 18.4 | 17.2 | 19.0 | 22.1 | – |
+| 60 mph to 0, m | 45.9 | 43.0 | 47.0 | – | – |
+| nose down when braking, degrees | 2.3 | 2.3 | 3.0 | 1.1 | 2.3 |
+| nose up under gas, degrees | 1.5 | 1.7 | 1.7 | 0.6 | 1.9 |
+| turning circle, m | 11.5 | 9.3 | 11.6 | 18.3 | 5.7 |
+| bend at 50 km/h, g | 0.74 | 0.80 | 0.72 | 0.51 | 0.59 |
+| lean in it, degrees | 5.6 | 4.6 | 5.9 | 3.1 | 4.0 |
+| tug at the handbrake at 60: tail out, degrees | 40 | 52 | 43 | 15 | 73 |
+| back in line after, s | 1.4 | 1.5 | 1.3 | 0.9 | 1.2 |
+| handbrake held until it stands: turned, degrees | 148 | 147 | 150 | 112 | 150 |
+
+**Sources are thin, and this is said plainly.** The network here opens no car magazine and no video. "Found" means: read in the excerpt of a web search, the page itself could not be opened. "Guess" means ordinary values from memory, or what films of the games look like, without a measurement behind it. Nobody seems to have published stopping distances, lean or grip for GTA IV or V: a search for them found opinions and handling mods only.
+
+| | Ours | Real | GTA IV | GTA V |
+|---|---|---|---|---|
+| Pickup, 0 to 60 mph | 8.8 s | 9.1 s, 1997 F-150 4x2, engine not named (found: The Auto Channel) | guess 9 to 11 s | guess 7 to 9 s |
+| Pickup, 60 mph to 0 | 46 m | guess 43 to 48 m | guess 50 m and more | guess 30 to 35 m |
+| Pickup, turning circle | 11.5 m | guess 12 to 13 m | guess wider | guess 11 m |
+| Pickup, grip and lean in a bend | 0.74 g, 5.6° | guess 0.70 to 0.75 g, 5 to 6° | guess 0.7 g, 8 to 10° | guess 1 g or more, 3 to 4° |
+| Pickup, top speed | 121 km/h | guess 160 km/h, held back by its electronics | – | about 154 km/h, Bobcat XL (found: GTABoom) |
+| Saloon, 0 to 60 mph | 8.6 s | 8.0 s with six cylinders, 1998 Accord (found: MotorWeek); about 9 s with four, as its maker says (found: Cars.com) | guess 8 to 10 s | guess 7 to 8 s |
+| Saloon, 60 mph to 0 | 43 m | 36.6 m, the same Accord (found: MotorWeek) | guess 45 m and more | guess 28 to 32 m |
+| Saloon, turning circle | 9.3 m | guess 11 to 12 m | – | – |
+| Bus, 0 to 80 km/h | 17 s | 16.4 s, a 7.6 m diesel bus (found: Altoona test); a full 12 m one is slower, guess 25 to 30 s | – | guess 12 to 15 s |
+| Bus, 60 km/h to 0 | 22 m, 6.3 m/s² | guess 20 to 28 m in an emergency. With people standing, planners allow 2.4 m/s² (found: TxDOT) | – | – |
+| Character | – | – | heavy, soft, leans a lot (found: Kotaku, Car Throttle and players, all agree) | light, brakes late, changes its mind at once (found, the same) |
+
+**Where ours is poorer, or bent on purpose**
+- Top speeds are those the missions were built for, below real cars and below GTA V. The numbers above 100 km/h mean little on our maps.
+- The saloon brakes 6 m longer than a real one. On purpose: long braking is half of what weight feels like. It is still shorter than what GTA IV feels like.
+- Turning circles are one or two metres smaller than real ones, for car parks and keys. The bus turns in 18 m, a real one needs 21 or more.
+- The saloon is driven from behind, a real one of its kind from the front. Else no tail would come round.
+- The bus pulls a third harder than a real one.
+- No tyre temperature, no wear, no clutch, no locked differential. One tyre curve for all kinds of tyre.
+- A spin dies down sooner than in a real car, and part of the counter-steer comes by itself.
+
+## The driving course
+
+`content/missions/yard/drive.ts`: thirteen stations as data, one after the other on a real road of the map, in one go of two minutes. `?mission=yard-drive&car=2`: the course drives, the player sits beside it. Each station says what one should see. `tests/sim/driving/course.ts [station] [every]` plays it without pictures and prints what each car did.
 
 ## Where it comes from
 

@@ -1,5 +1,5 @@
 import { bumpParked } from './parked-combat.ts';
-import type { PlayerState, Vec3, VehicleId } from '../shared/types.ts';
+import type { InputFrame, PlayerState, Vec3, VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
 import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
@@ -13,7 +13,13 @@ import { hasTyres } from '../shared/car.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
 
-const YAW_RATE = FIELDS.findIndex(([name]) => name === 'yawRate');
+const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
+const YAW_RATE = field('yawRate'), WET = field('wet'), CARGO = field('cargo');
+/**
+ * What a mission does with a car that no player drives: its keys, and rain and cargo if they are not to be those of the world. Only the
+ * host moves such a car, so nobody else has to know.
+ */
+export const hands = new WeakMap<Car, { frame?: InputFrame; wet?: number; cargo?: number }>();
 
 export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
   g.s.vehicles.push({
@@ -162,10 +168,11 @@ export function drive(g: Game) {
     const driver = g.playerIndex(v.occupants[0]),
       self = runaway(g, v),
       // As on foot: none while the driver's line is stuck, and all of them when it comes free.
-      alone = self ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame),
+      alone = self ?? (driver < 0 ? (hands.get(v)?.frame ?? patrol(g, v)) : s.kit[driver].frame),
       steps = (!self && driver >= 0 && s.kit[driver].moves) || Array.from({ length: driver < 0 ? (v.owes ?? 1) : 1 }, () => alone),
       before = v.speed;
     delete v.owes;
+    if (v.chassis) burden(g, v, v.chassis);
     steps.forEach((step) => {
     // Counted like the steps of whoever drives.
     if (W.course) v.clock = ownTick(v.clock, s.time, W.course, p);
@@ -269,6 +276,17 @@ export function drive(g: Game) {
       for (let k = 0; k < 3; k++) rider.velocity[k] = v.velocity[k];
     }
   }
+}
+
+/** Rain on the road, and tanks on the bed. Written between two steps, the driver's own machine hears of it with the next answer. */
+function burden(g: Game, v: Car, chassis: number[]) {
+  const own = hands.get(v), w = g.s.weather, rain = own?.wet ?? (w === 'storm' ? 1 : w === 'rain' ? 0.8 : w === 'lightSnow' ? 0.6 : w === 'mist' ? 0.2 : 0);
+  const wet = Math.round(rain * 15);
+  // A road gets wet in half a minute and not at once.
+  if (chassis[WET] !== wet && (own || g.s.time % 60 === 0)) chassis[WET] += own ? wet - chassis[WET] : Math.sign(wet - chassis[WET]);
+  let kg = own?.cargo ?? 0;
+  for (const tank of g.s.tanks) if (tank.on === v.id) kg += 35;
+  chassis[CARGO] = Math.min(255, Math.round(kg / 25));
 }
 
 /** Another car has run into this one. Along and across are its own. */

@@ -62,13 +62,14 @@ export const CARS: Partial<Record<VehicleId, CarSpec>> = {
     wide: 1, long: 2.79, tall: 1.92, belly: 0.28,
     seats: [[0.08, -0.44, 1], [0.08, 0.44, 1], [-0.86, -0.44, 1.02], [-0.86, 0.44, 1.02]], cargo: [-1.9, 0.9], tender: 0.28,
   },
-  // Faster than any real one. With four grown people on it, it is twice as heavy and stands on its toes.
+  // Faster than any real one. With four grown people on it, it is twice as heavy and stands on its toes. They sit lower here than people
+  // do: as they are, a zigzag at full speed would turn it over.
   golfCart: {
     mass: 430, h: 0.42, ahead: -0.1, base: 0.83, track: 0.47, radius: 0.23, Iz: 260, Iy: 240, Ix: 105,
     hz: 1.9, damping: 0.3, lean: 4.5, travel: 0.05, front: 0.72, rear: 0.78, slide: 0.82, sensitive: 0.06, lock: 0.6,
     torque: 42, best: 2000, red: 5200, gears: [9.2], reverse: 9.2, awd: 0, drag: 0.6, most: 13, back: 5,
     wide: 0.61, long: 1.31, tall: 1.8, belly: 0.14,
-    seats: [[-0.28, -0.27, 0.95], [-0.28, 0.27, 0.95], [-0.78, -0.27, 0.95], [-0.78, 0.27, 0.95]], cargo: [-1, 0.7], tender: 0.28,
+    seats: [[-0.28, -0.27, 0.7], [-0.28, 0.27, 0.7], [-0.78, -0.27, 0.7], [-0.78, 0.27, 0.7]], cargo: [-1, 0.7], tender: 0.28,
   },
   // Twelve metres and twelve tonnes. Its engine is a third stronger than a real one: nobody wants to wait twenty seconds.
   bus: {
