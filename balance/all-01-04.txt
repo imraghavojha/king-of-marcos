@@ -1,0 +1,27 @@
+GAME {"mission":"01-quiet-hours","level":"easy","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":98,"unseen":98}
+  SENT none/leave shields/hold
+GAME {"mission":"01-quiet-hours","level":"easy","crew":2,"seed":1,"minutes":5,"downs":2,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":188,"unseen":13}
+  SENT shields/hold
+  DOWN 222s armed mood fade unseen 100% director 0% within8m 2 by spearman 13
+  DOWN 267s armed mood peak unseen 0% director 0% within8m 5 by sergeant 45
+GAME {"mission":"01-quiet-hours","level":"easy","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT drum/hold
+GAME {"mission":"01-quiet-hours","level":"easy","crew":4,"seed":1,"minutes":5,"downs":3,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":544,"unseen":63}
+  SENT shields/hold riders/kill
+  DOWN 245s drive mood fade unseen 0% director 0% within8m 1 by fire, blast or fall 90
+  DOWN 261s drive mood fade unseen 0% director 0% within8m 1 by fire, blast or fall 100
+  DOWN 275s drive mood rest unseen 0% director 0% within8m 9 by penitent 7
+GAME {"mission":"01-quiet-hours","level":"regular","crew":1,"seed":1,"minutes":5,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":169,"unseen":58}
+  SENT drum/hold none/leave lances/burn
+  DOWN 274s drive mood peak unseen 16% director 0% within8m 2 by levy 47, manAtArms 35
+GAME {"mission":"01-quiet-hours","level":"regular","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":123,"unseen":40}
+  SENT shields/hold
+GAME {"mission":"01-quiet-hours","level":"regular","crew":3,"seed":1,"minutes":5,"downs":2,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":246,"unseen":15}
+  SENT drum/hold
+  DOWN 257s drive mood fade unseen 0% director 0% within8m 4 by spearman 69, levy 6
+  DOWN 280s drive mood rest unseen 25% director 0% within8m 6 by spearman 40, cavalry 20
+GAME {"mission":"01-quiet-hours","level":"regular","crew":4,"seed":1,"minutes":5,"downs":3,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":605,"unseen":84}
+  SENT shields/hold none/leave drum/kill
+  DOWN 233s drive mood fade unseen 0% director 0% within8m 16 by cavalry 7, levy 3
+  DOWN 250s drive mood rest unseen 0% director 0% within8m 12 by spearman 76, dog 24
+  DOWN 255s drive mood peak unseen 40% director 0% within8m 6 by spearman 45, levy 17, looter 13

@@ -1,5 +1,5 @@
 state: working
-step: measuring for you: 144 balance games of missions 01 to 04 (build 8529f1c2), then 28 network jobs (0d072bad). Groups finished
+step: measuring for you: 8 of 144 balance games so far (balance/ is PARTIAL, build 8529f1c2), then 28 network jobs (0d072bad). Groups finished
 ## Take over
 - `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
 - Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
