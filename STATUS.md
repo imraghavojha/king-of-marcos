@@ -1,5 +1,5 @@
 state: ready
-step: fifth round: both failures from the Mac explained and mended, late joiners see the same tower, their bales have to be pulled across the red floor
+step: build `fbde4cf7` merged, the van and the endless restart in `lean` mended: lab 43 of 43, no rule broken, `moments 09` on seeds 1 to 3 clean; the part for the third and fourth friend follows next. Everything below is still the round before
 
 ## Take over
 
