@@ -740,7 +740,6 @@ const { army } = host(ctx).s,
       ctx.act({ weather: 'clear', hour: 0 });
       cue(ctx, 'stadium/salvo');
       for (const door of ['bars', 'farBars', 'back', 'farBack']) ctx.act({ setProp: door, active: false });
-      ctx.act({ weaponsLowered: false });
     },
     () => undefined,
   );
@@ -825,11 +824,10 @@ function strays(ctx: MissionContext) {
   }
   if (due(ctx, 'said/leave', 'said/gone', 26)) say(ctx, lines.leave);
   // In a net or on the ground, he goes back in over somebody's saddle.
-  const caught = gone.filter((p) => p.netTicks || p.stance === 'downed');
-  if (!caught.length || c.strayed > 1e6) {
-    delete c.dragged;
-    return;
-  }
+  // Getting up again in between does not help: once he has been down among them, they have him.
+  const down = gone.filter((p) => p.netTicks || p.stance === 'downed');
+  if (!down.length && c.dragged === undefined) return;
+  const caught = down.length ? down : gone;
   c.dragged ??= ctx.tick;
   if (ctx.tick - c.dragged < 75) return;
   delete c.dragged;

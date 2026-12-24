@@ -21,7 +21,9 @@ interface Taken { sunDirection: number[]; sun: number[]; up: number[]; side: num
 function lightFrom(t: Taken, base: number, exposure: number): Light {
   // The full renderer counts part of a clouded sky as a key light from above, takes some blue out of it and balances its white at the end.
   const by = (a: number[], k: number): number[] => a.map((v, i) => v * k * t.gain[i] * (a === t.sun || a === t.fogColor ? 1 : t.settled[i] / Math.max(t.up[i], 1e-6))), sky = 1 / Math.PI, open = (t.up[0] + t.up[1] + t.up[2]) / 3 / Math.PI;
-  return { sunDirection: t.sunDirection, sun: by(t.sun, sky), skyUp: by(t.up, sky), skySide: by(t.side, sky), bounce: by(t.up, sky * 0.2), fog: by(t.fogColor, 1), fogSun: by(t.fogColor, 1).map((v, i) => v + t.sun[i] * t.gain[i] * 0.03), air: [t.fogDensity + t.haze, 1 / Math.max(t.fogHeight, 5), base, t.mist ? t.mist[0] * 0.35 : 0], exposure, skyGain: exposure / t.exposure, night: open * 6, wind: 0.6, haze: [0, 0, 0, 0] };
+  // With a low sun the full renderer lets the light from all around step back, so that everything has a bright and a dark side.
+  const low = Math.max(0, 1 - Math.abs(t.sunDirection[1] - 0.06) / 0.3) * Math.min(1, t.sun[1] / 5000), soft = 1 - low * 0.62, haze = by(t.fogColor, 1 - low * 0.55).map((v, i) => v + t.sun[i] * t.gain[i] * 0.006);
+  return { sunDirection: t.sunDirection, sun: by(t.sun, sky), skyUp: by(t.up, sky * soft), skySide: by(t.side, sky * soft * 0.8), bounce: by(t.up, sky * 0.12).map((v, i) => v + t.sun[i] * sky * 0.02), fog: haze, fogSun: haze.map((v, i) => v + t.sun[i] * t.gain[i] * 0.03), air: [(t.fogDensity + t.haze) * (1 - low * 0.35), 1 / Math.max(t.fogHeight, 5), base, t.mist ? t.mist[0] * 0.35 : 0], exposure, skyGain: exposure / t.exposure, night: open * 6, wind: 0.6, haze: [...haze.map((v) => { const c = v * exposure; return c / (c + 0.155) * 1.019; }), Math.min(0.85, (t.fogDensity + t.haze) * 90)] };
 }
 
 /** More men than the mission has, so that the crowd asked for is there: files that march round the car park, and groups that stand about. */

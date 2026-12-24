@@ -3,7 +3,8 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { UNITS } from '../shared/constants.ts';
 import { anim as A, counter, unit as U } from './state.ts';
 import { launch } from './combat.ts';
-import { guardOf, rules } from './pressure.ts';
+import { mayControl, spared } from './control.ts';
+import { guardOf, rules, warned } from './pressure.ts';
 
 // Men on ground that moves: floors that tip, slabs in the air. heave.ts carries them and lets them slide.
 // Here is what they do about it. Who holds on keeps shooting, or grabs somebody who slides past. Who cannot
@@ -34,7 +35,7 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
     b = a.view,
     c = g.crowd,
     q = p.position;
-  if (a.delay[i] || d < 3 || d > 19 || !throws.has(b.unit[i]) || b.flags[i] & 8 || !p.health) return false;
+  if (a.delay[i] || spared(g, p, i) || d < 3 || d > 19 || !throws.has(b.unit[i]) || b.flags[i] & 8 || !p.health) return false;
   const rule = rules(g),
     guard = guardOf(g, p);
   if (c.arrows[k] >= rule.ranged || s.time < guard.shot) return false;
@@ -42,7 +43,7 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
   c.arrows[k]++;
   guard.shot = s.time + Math.round(rule.shots * 0.7);
   a.hurl[i] = 1;
-  a.wind[i] = a.windup[i] = 26;
+  a.wind[i] = a.windup[i] = warned(g, 26);
   a.target[i] = p.id;
   // Where he will be, if he goes on like this. Who slides has to be led.
   const t = 0.35 + d / 17 + 26 / 30;
@@ -52,7 +53,7 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
   b.yaw[i] = Math.atan2(b.x[i] - q[0], b.z[i] - q[2]);
   b.anim[i] = A.throw;
   b.phase[i] = 0;
-  g.events.push({ type: 'rangedWarning', soldier: b.id[i], player: p.id, unit: UNITS[b.unit[i]], position: [b.x[i], b.y[i] + 1.4, b.z[i]], ticks: 26 });
+  g.events.push({ type: 'rangedWarning', soldier: b.id[i], player: p.id, unit: UNITS[b.unit[i]], position: [b.x[i], b.y[i] + 1.4, b.z[i]], ticks: a.wind[i] });
   return true;
 }
 export function hurl(g: Game, i: number, from: Vec3) {
@@ -79,7 +80,7 @@ export function clinging(g: Game, i: number, k: number, p: PlayerState, d: numbe
   b.yaw[i] = Math.atan2(b.x[i] - q[0], b.z[i] - q[2]);
   // Somebody comes past, sliding or running. He gets hold of him.
   const m = guardOf(g, p);
-  if (d < 1.5 && Math.abs(b.y[i] - q[1]) < 1.3 && !m.held && s.time >= m.grab) {
+  if (d < 1.5 && Math.abs(b.y[i] - q[1]) < 1.3 && !m.held && s.time >= m.grab && mayControl(g, p, i)) {
     m.held = i + 1;
     m.until = s.time + 36;
     m.grab = s.time + 150;

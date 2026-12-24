@@ -222,7 +222,7 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
       u = b.unit[i];
     if (d > FAR || d > cost + 12) break;
     if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i]) continue;
-    if (!inFront(u) || helpers.has(u) || b.engine[i]) continue;
+    if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i]) continue;
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.
     const side = (outX * (b.x[i] - p.position[0]) + outZ * (b.z[i] - p.position[2])) / Math.max(1, d);
@@ -281,6 +281,19 @@ export function holdBack(g: Game, i: number, k: number, q: Vec3, d: number, out:
     camp = camping[k],
     radius = (rider ? 19 : helpers.has(u) ? 17 : 12.6) - lean * 4.4 + depth * (rider ? 6 : 13 * Math.max(1, Math.min(2.7, Math.sqrt(crowd[k] / 45))));
   let turn = 0;
+  if (a.apart[i] && !rider) {
+    // Explosives taught them this. Each has a place of his own, four metres from the next, on three rings.
+    const n = a.apart[i] - 1,
+      ring = 13 + (n % 3) * 4.2,
+      mean = turned[k] ? sideOf[k] : Math.atan2(meanX[k], meanZ[k]),
+      side = Math.floor(n / 3) + 1,
+      want = mean + ((side & 1 ? 1 : -1) * (side >> 1) * 4.2) / ring;
+    out.x = Math.sin(want) * ring - x * d;
+    out.z = Math.cos(want) * ring - z * d;
+    const off = Math.hypot(out.x, out.z);
+    out.pace = off < 0.6 ? 0 : Math.min(4.6, 0.8 + off * 0.8);
+    return off > 6 ? Mood.come : Mood.stand;
+  }
   const l = at(here - 1),
     r = at(here + 1);
   if (at(here) > 5 && Math.min(l, r) + 1 < at(here)) turn = l < r ? -1 : r < l ? 1 : i & 1 ? 1 : -1;

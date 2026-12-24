@@ -123,8 +123,8 @@ export interface SoldierView {
 export interface VehicleState {
   /** As for players: the tick this state belongs to, only where the ground moves. */
   clock?: number;
-  /** A piece of the course has taken its place. Nobody can see it, use it or hit it. */
-  gone?: true;
+  /** The piece of the course whose body it is now, by position in the course. Nobody can drive it, and `rotation` is its whole attitude. */
+  held?: number;
   driveSpeed?: number;
   slip?: number;
   throttleLocked?: boolean;
@@ -171,6 +171,8 @@ export interface Snapshot {
   hour?: number;
   pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
+  /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
+  told?: { id: string; at: number }[];
   tick: number;
   players: PlayerState[];
   soldiers: SoldierView;

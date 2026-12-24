@@ -1,8 +1,8 @@
 import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
-import { HANG, hands, OFF, type StuntKind } from '../shared/stunts.ts';
+import { HANG, hands, OFF, start as onLine, type StuntKind } from '../shared/stunts.ts';
 import { anim as A, counter, LIMIT } from './state.ts';
-import { toWorld } from '../shared/course.ts';
+import { toLocal, toWorld, type Course } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import { letGo } from './drag.ts';
 
@@ -13,9 +13,12 @@ import { letGo } from './drag.ts';
 export const LEAD = 12;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
-export function startPiece(g: Game, id: string, seconds = 0) {
-  const c = g.world.course!, i = c.piece(id);
-  if (!c.state.starts[i]) c.state.starts[i] = g.s.time + Math.max(LEAD, Math.round(seconds * 30));
+export function startPiece(g: Game, id: string, seconds = 0, then = false) {
+  const c = g.world.course!, i = c.piece(id), at = g.s.time + Math.max(LEAD, Math.round(seconds * 30)), { starts, thens } = c.state;
+  if (then && !c.def.pieces![i].then) throw new Error(id + ' has nothing to do then');
+  // The second part of a piece that never began is its first.
+  if (!starts[i]) starts[i] = at;
+  if (then && !thens[i]) thens[i] = Math.max(at, starts[i]);
 }
 /** The way is open where it stood, or closed where it lies. Whoever has planned a way through there thinks again. */
 function shifted(g: Game, i: number) {
@@ -27,14 +30,49 @@ function shifted(g: Game, i: number) {
     g.world.stale.push([x - 0.5, z - 0.5, X + 0.5, Z + 0.5]);
   }
 }
+/** The vehicle a piece has taken goes wherever the piece goes. */
+function hold(g: Game, i: number) {
+  const c = g.world.course!, def = c.def.pieces![i], v = g.s.vehicles.find((o) => o.tag === def.vehicle);
+  if (!v || g.s.time < c.state.starts[i]) return;
+  if (v.held === undefined) {
+    c.state.held = [...c.state.held.filter((h) => h[0] !== i), [i, ...v.position, v.yaw]];
+    v.held = i;
+    v.speed = 0;
+    const line = c.def.lines?.findIndex((l) => l.id === def.aboard) ?? -1;
+    [...v.occupants].forEach((id, n) => {
+      const p = g.s.players[g.playerIndex(id)];
+      if (!p) return;
+      p.vehicle = null;
+      p.velocity = [0, 0, 0];
+      p.stance = 'mantle';
+      if (line >= 0) onLine(p, c, c.def.lines![line].kind as 'climb', line, 0.05 + n * 0.75, c.line(line).out);
+    });
+    v.occupants = [];
+  }
+  const { r, p } = c.pose(i, g.s.time), was = v.position;
+  v.velocity = p.map((n, k) => (n - was[k]) * 30) as Vec3;
+  v.position = [...p];
+  v.rotation = attitude(r);
+  v.yaw = Math.atan2(r[6], r[8]);
+  if (c.state.gone.includes(i)) v.position[1] = -900;
+}
+/** A turned frame as a quaternion. */
+function attitude(r: number[]): [number, number, number, number] {
+  const [a, b, c, d, e, f, g, h, i] = r, q: [number, number, number, number] = [
+    Math.sqrt(Math.max(0, 1 + a - e - i)) / 2 * Math.sign(f - h || 1), Math.sqrt(Math.max(0, 1 - a + e - i)) / 2 * Math.sign(g - c || 1), Math.sqrt(Math.max(0, 1 - a - e + i)) / 2 * Math.sign(b - d || 1), Math.sqrt(Math.max(0, 1 + a + e + i)) / 2,
+  ];
+  const l = Math.hypot(...q);
+  return q.map((n) => n / l) as [number, number, number, number];
+}
 /** First thing in a tick. What a piece takes from its building leaves it now, for everybody at once. */
 export function beginPieces(g: Game) {
   const c = g.world.course;
   if (!c) return;
   c.now = g.s.time;
   c.def.pieces?.forEach((def, i) => {
-    const start = c.state.starts[i], last = def.keys.length ? def.keys[def.keys.length - 1].t : 0;
-    if (start && !c.state.gone.includes(i) && (g.s.time === start + 1 || g.s.time === start + Math.ceil(last * 30))) shifted(g, i);
+    const start = c.state.starts[i], second = c.state.thens[i], end = (from: number, keys?: { t: number }[]) => from + Math.ceil((keys?.length ? keys[keys.length - 1].t : 0) * 30);
+    if (start && !c.state.gone.includes(i) && [start + 1, end(start, def.keys), second && end(second, def.then?.keys)].includes(g.s.time)) shifted(g, i);
+    if (def.vehicle !== undefined && start) hold(g, i);
     if (!def.from || start !== g.s.time) return;
     g.world.take(i);
     const ids = new Set(c.taken[i]);
@@ -233,8 +271,8 @@ export function heaveTick(g: Game) {
       if (c.def.pit !== undefined && b.y[i] < c.def.pit) wound(g, i, 1e4, [0, -4, 0], 'fall');
       continue;
     }
-    // One in three finds something to hold on to, as long as it is not too steep.
-    const holds = b.look[i] % 3 === 0 && slip < 0.95;
+    // One in three finds something to hold on to, as long as it is not too steep. Some have a pillar to cling to.
+    const holds = clings(c, on, spot, now) ?? (b.look[i] % 3 === 0 && slip < 0.95);
     if (holds && slip >= 0.35) {
       spot[0] = b.x[i];
       spot[1] = b.y[i];
@@ -268,6 +306,14 @@ export function heaveTick(g: Game) {
   }
   loose(g);
 }
+/** Is there a place to cling to here? True as long as the grip lasts, false once it is gone. */
+function clings(c: Course, i: number, at: Vec3, now: number) {
+  const { cling } = c.def.pieces![i];
+  if (!cling) return undefined;
+  const [x, , z] = toLocal(c.pose(i, now), at),
+    place = cling.find((p) => Math.hypot(p.at[0] - x, p.at[2] - z) < 1.1);
+  return place && c.age(i, now) < place.until;
+}
 const keptX = new Float32Array(LIMIT),
   keptZ = new Float32Array(LIMIT);
 /** After the army has moved: nobody walks off a slab in the air. He stands at its edge and fights from there. */
@@ -292,10 +338,12 @@ function cues(g: Game) {
     a = s.army,
     b = a.view;
   c.def.pieces?.forEach((def, i) => {
-    const start = c.state.starts[i];
+    const start = c.state.starts[i],
+      second = c.state.thens[i];
     if (!start || c.state.gone.includes(i)) return;
-    for (const cue of def.cues ?? []) {
-      if (s.time !== start + Math.round(cue.t * 30)) continue;
+    // Whatever the first part had still in store is off once the second begins.
+    for (const cue of [...(second && s.time >= second ? [] : (def.cues ?? [])), ...(second ? (def.then?.cues ?? []) : [])]) {
+      if (s.time !== (def.then?.cues?.includes(cue) ? second : start) + Math.round(cue.t * 30)) continue;
       const position = toWorld(c.pose(i), cue.at ?? [0, 0, 0]),
         energy = cue.energy ?? 0.5;
       g.events.push({ type: 'heave', piece: def.id, what: cue.what, position, energy, seed: g.random() });

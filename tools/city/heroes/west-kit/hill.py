@@ -34,7 +34,8 @@ _plain = _kit.Kit.write
 
 
 def _write(self):
-    """Every building on this kit: write the model, then tell the window shader what kind of windows these are (panes.py)."""
+    """Every building on this kit: write the model, then tell the window shader what kind of windows these are (panes.py). Then cut the hill out of its rooms."""
+    if (self.folder / "ground.json").exists(): save_info(self, cuts=earthworks(self, terrain(self.folder), json.loads((self.folder / "hero.json").read_text()).get("cuts") or []))
     _plain(self); office(self.folder / "model.glb")
 
 
@@ -493,6 +494,59 @@ def terrain(folder):
         a, c = (x + reach) / step, (y + reach) / step; i, j = max(0, min(len(rows[0]) - 2, int(a))), max(0, min(len(rows) - 2, int(c))); f, e = a - i, c - j; r = lambda p, q: rows[q][p]
         return (r(i, j) * (1 - f) + r(i + 1, j) * f) * (1 - e) + (r(i, j + 1) * (1 - f) + r(i + 1, j + 1) * f) * e
     return land
+
+
+def earthworks(kit, land, cuts=(), gap=0.1, step=0.4, tell=0.15):
+    """Cuts the hill where it would come up through a floor. The game's ground is a grid of 2 m along the world's axes, a cut lowers its corners only, and
+    every square is split from (x, z + 2) to (x + 2, z); so earth can slope far into a room whose cut ends at the wall. The corners of a triangle that
+    rises above a floor or a stair of this building go down, no further than they must. `cuts` are the ones made by hand. Returns all of them, and says where ground
+    outside sinks by more than `tell` with nothing of ours over it."""
+    (ox, oy, oz), yaw = kit.info["origin"], kit.info["yaw"]; c, s = math.cos(yaw), math.sin(yaw); out = lambda x, y: (ox + x * c - y * s, oz - x * s - y * c)
+    back = lambda X, Z: ((X - ox) * c - (Z - oz) * s, -(X - ox) * s - (Z - oz) * c); known, need, covered = {}, [], set()
+    def inside(ring, x, y):
+        odd = False
+        for a, b in zip(ring, [*ring[1:], ring[0]]): odd ^= (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]
+        return odd
+    def tri(X, Z):
+        i, j = math.floor(X / 2), math.floor(Z / 2); u, v = X / 2 - i, Z / 2 - j
+        return ((i, j, 0), ((i, j), (i + 1, j), (i, j + 1)), (1 - u - v, u, v)) if u + v <= 1 else ((i, j, 1), ((i + 1, j), (i, j + 1), (i + 1, j + 1)), (1 - v, 1 - u, u + v - 1))
+    def high(q):
+        if q not in known: x, y = back(q[0] * 2, q[1] * 2); known[q] = min([land(x, y)] + [k["top"] - oy for k in cuts if inside(k["outline"], x, y)])
+        return known[q]
+    for p in kit.panels:
+        if p.kind not in ("floor", "stair") or p.props.get("set") or "foot" in p.name: continue  # a footing belongs under the earth
+        w, l, t = p.props["size"]; ring = p.props.get("outline"); ring = list(zip(ring[::2], ring[1::2])) if ring else None; cy, sy, ct, st = math.cos(p.yaw), math.sin(p.yaw), math.cos(p.tilt), math.sin(p.tilt)
+        nu, nv = max(2, math.ceil(w / step) + 1), max(2, math.ceil(l / step) + 1)
+        for i in range(nu):
+            for j in range(nv):
+                u, v = -w / 2 + w * i / (nu - 1), -l / 2 + l * j / (nv - 1)
+                if ring and not inside(ring, u, v): continue
+                d = v * ct + t / 2 * st; x, y, z = p.center[0] + u * cy - d * sy, p.center[1] + u * sy + d * cy, p.center[2] - v * st + t / 2 * ct; X, Z = out(x, y); key, corners, share = tri(X, Z)
+                g = sum(high(q) * e for q, e in zip(corners, share)); covered.add((round(X), round(Z)))
+                if g > z - 0.06: need.append((corners, share, sum(e * e for e in share), z - gap))
+    low, rows, bare = {}, {}, {}; made = list(cuts)
+    for turn in range(400):
+        worst = 0
+        for corners, share, square, top in need:
+            over = sum(low.get(q, high(q)) * e for q, e in zip(corners, share)) - top
+            if over <= 0: continue
+            worst = max(worst, over)
+            for q, e in zip(corners, share):
+                if e > 1e-6: low[q] = low.get(q, high(q)) - over * e / square
+        if worst < 0.01: break
+    for (i, j), z in low.items(): low[i, j] = z = math.floor(z * 20) / 20; rows.setdefault((j, z), []).append(i)
+    for (j, z), line in sorted(rows.items()):
+        line.sort(); start = last = line[0]
+        for i in line[1:] + [None]:
+            if i is not None and i == last + 1: last = i; continue
+            made.append(cut_ring(kit, [back(start * 2 - 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 + 0.3), back(start * 2 - 0.3, j * 2 + 0.3)], z)); start = last = i
+    for i, j in low:
+        for a in range(-2, 2):
+            for b in range(-2, 2):
+                X, Z = i * 2 + a + 0.5, j * 2 + b + 0.5; _, corners, share = tri(X, Z); d = sum((high(q) - low.get(q, high(q))) * e for q, e in zip(corners, share))
+                if d > tell and not any((math.floor(X) + m, math.floor(Z) + n) in covered for m in (0, 1) for n in (0, 1)): bare[X, Z] = d
+    for (X, Z), d in sorted(bare.items(), key=lambda q: -q[1])[:4]: x, y = back(X, Z); print(f"   the ground sinks {d:.2f} m at {x:.1f}, {y:.1f} with nothing over it")
+    print(f"earthworks: {len(made)} cuts, {len(made) - len(cuts)} of them for {len(low)} corners of the ground, {len(bare)} m2 sunk and bare"); return made
 
 
 def way_down(s, land, a, out, wide, top, set_=None, slope=9.0, always=None, over="concrete#bdb4a3@0.45", cheeks=None):
