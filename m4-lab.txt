@@ -1,0 +1,58 @@
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 04 --share 1/1 --into <scratch>/m4-share
+
+Share 1 of 1: 43 of 43 games on build 478bfb84, 4 at a time
+...........................................
+43 games played, 0 did not run, 4.5 min. <scratch>/m4-share/lab-1-of-1.json.gz
+exit 0
+
+results[].acts, in seconds (ticks / 30)
+player         seed      Below   The bowl  The tower        Out   The road   whole   broken rules
+control           1         48        372        116         29        250     815   
+backtracker       1         48        423        108         27        234     841   
+backtracker       2        185        429        108         38        236     996   
+backtracker       3         75        385        176         34        249     918   
+driver            1         83        410        112         30        248     884   
+driver            2        308        322        135         27        258    1050   
+driver            3         69        574         69         27        236     975   
+jumper            1        224        558        148         25        243    1197   goal out of reach: no way on foot to "Below", 51 m away (Below)
+jumper            2        200        457        111         27        240    1035   
+jumper            3        409        349        160         26        245    1189   goal out of reach: no way on foot to "Below", 51 m away (Below); soldiers stacked: two men in one place for 3 s (The bowl)
+pacifist          1         94        302         93         29        241     759   
+pacifist          2         84        294        157         29        233     797   
+pacifist          3        118        453        134         37        243     985   
+pair              1         48        325        149         28        221     771   
+pair              2         52        294         75         29        230     681   
+pair              3         72        346        112         23        237     790   
+runner            1         83        410        112         30        248     884   
+runner            2        308        322        135         27        258    1050   
+runner            3         69        574         69         27        236     975   
+sitter            1        201        296         84         30        247     857   
+sitter            2        200        263         78         28        244     813   
+sitter            3        199        339         99         27        243     906   
+speedrunner       1         48        357        128         32        245     809   
+speedrunner       2         52        466        117         39        255     929   
+speedrunner       3         72        398         82         33        262     846   
+stranger          1          -          -          -          -          -    1332   stranger lost: 81 s without getting nearer, still 104 m to go. Followed light "road/4/fire" 8x, light "road/6/light" 8x, light "road/4/light" 7x. At the goal there is no light, nobody looks there and no voice comes from there (The road)
+stranger          2          -          -          -          -          -    1358   stranger lost: 81 s without getting nearer, still 153 m to go. Followed light "road/5/fire" 8x, light "road/6/fire" 8x, light "road/2/fire" 7x. At the goal there is no light, nobody looks there and no voice comes from there (The road)
+trespasser        1         77        354        174         29        237     872   
+trespasser        2         72        361         74         30        250     787   
+trespasser        3        142        431        164         30        239    1007   
+vandal            1         83        410        112         30        248     884   
+vandal            2        308        422        168         28        242    1169   
+vandal            3         69        574         69         27        236     975   
+wanderer          1        121        508         67         29        254     979   
+wanderer          2         61        390        116         31        252     850   
+wanderer          3        124        339         70         26        241     800   
+least                       48        263         67         23        221     681
+middle                      83        388        112         29        243     884
+most                       409        574        176         39        262    1197
+
+The games of "The tower" alone (big moment), broken rules
+moment, goes down: 61 s, moment missed: goes down: after the fall in "midnight", "mast" in sight for 38% of the 7.9 s, more than half is needed; moment missed: goes down: after the fall in "midnight", "thousands" in sight for 28% of the 6.0 s, more than half is needed
+moment, looks away: 62 s, moment missed: looks away: "mast" in sight for 37% of the 7.9 s, more than half is needed; moment missed: looks away: "thousands" in sight for 34% of the 6.0 s, more than half is needed
+moment, plays along: 63 s, moment missed: plays along: "mast" in sight for 28% of the 7.9 s, more than half is needed
+moment, runs back: 61 s, moment missed: runs back: "mast" in sight for 27% of the 7.9 s, more than half is needed
+moment, shoots elsewhere: 62 s, nothing
+moment, stays behind: 63 s, moment missed: stays behind: "mast" in sight for 28% of the 7.9 s, more than half is needed; moment missed: stays behind, second player: "thousands" in sight for 35% of the 6.0 s, more than half is needed
+moment, stops: 62 s, moment missed: stops: "mast" in sight for 6% of the 7.9 s, more than half is needed; moment missed: stops: "thousands" in sight for 37% of the 6.0 s, more than half is needed

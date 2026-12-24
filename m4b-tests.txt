@@ -1,0 +1,342 @@
+TAP version 13
+# Subtest: places survive the trip through world space, and the stand is full
+ok 1 - places survive the trip through world space, and the stand is full
+  ---
+  duration_ms: 0.85097
+  type: 'test'
+  ...
+# Subtest: hands are tied, and nobody has to do anything about it
+ok 2 - hands are tied, and nobody has to do anything about it
+  ---
+  duration_ms: 5644.789159
+  type: 'test'
+  ...
+# Subtest: the evening reaches midnight and a way out with nobody lifting a hand
+ok 3 - the evening reaches midnight and a way out with nobody lifting a hand
+  ---
+  duration_ms: 21710.752125
+  type: 'test'
+  ...
+# Subtest: each way of breaking it works, once
+ok 4 - each way of breaking it works, once
+  ---
+  duration_ms: 14069.190914
+  type: 'test'
+  ...
+# Subtest: dark in the first round: eighteen seconds, lanterns, and the evening goes on
+ok 5 - dark in the first round: eighteen seconds, lanterns, and the evening goes on
+  ---
+  duration_ms: 1201.987843
+  type: 'test'
+  ...
+# Subtest: darkness before the first round is put right, and the breaker can be used again
+ok 6 - darkness before the first round is put right, and the breaker can be used again
+  ---
+  duration_ms: 1096.444973
+  type: 'test'
+  ...
+# Subtest: a won crowd takes its own marshals, and that ends the evening
+ok 7 - a won crowd takes its own marshals, and that ends the evening
+  ---
+  duration_ms: 1027.542414
+  type: 'test'
+  ...
+# Subtest: an act never begins with everybody on the ground
+ok 8 - an act never begins with everybody on the ground
+  ---
+  duration_ms: 1654.436346
+  type: 'test'
+  ...
+# Subtest: a group that goes down in the first round is helped up before the game goes back to its checkpoint
+ok 9 - a group that goes down in the first round is helped up before the game goes back to its checkpoint
+  ---
+  duration_ms: 2171.87008
+  type: 'test'
+  ...
+# Subtest: the king asks one question, and whoever waits is back in the ring and will see him again
+ok 10 - the king asks one question, and whoever waits is back in the ring and will see him again
+  ---
+  duration_ms: 1148.606685
+  type: 'test'
+  ...
+# Subtest: a hand raised against the king brings the Champion at once
+ok 11 - a hand raised against the king brings the Champion at once
+  ---
+  duration_ms: 1031.613394
+  type: 'test'
+  ...
+# Subtest: plate is plate: he can be hammered at from morning to night, and he does not even stop
+ok 12 - plate is plate: he can be hammered at from morning to night, and he does not even stop
+  ---
+  duration_ms: 964.979652
+  type: 'test'
+  ...
+# Subtest: he kneels, and whoever stands beside him then has him on their side
+ok 13 - he kneels, and whoever stands beside him then has him on their side
+  ---
+  duration_ms: 1049.215258
+  type: 'test'
+  ...
+# Subtest: the mood, the round and the lights survive a checkpoint
+ok 14 - the mood, the round and the lights survive a checkpoint
+  ---
+  duration_ms: 1208.080087
+  type: 'test'
+  ...
+# Subtest: walking off ends in a net, and back at the mouth of the tunnel
+ok 15 - walking off ends in a net, and back at the mouth of the tunnel
+  ---
+  duration_ms: 1696.439856
+  type: 'test'
+  ...
+# Subtest: a dog under the grass never gets further than its chain
+ok 16 - a dog under the grass never gets further than its chain
+  ---
+  duration_ms: 1276.884044
+  type: 'test'
+  ...
+# Subtest: whoever stands in line has something to do, stays where he stands, and is still when the stadium is
+ok 17 - whoever stands in line has something to do, stays where he stands, and is still when the stadium is
+  ---
+  duration_ms: 2160.221546
+  type: 'test'
+  ...
+# Subtest: way: fires, on foot, everybody arrives and nobody has been fought
+ok 18 - way: fires, on foot, everybody arrives and nobody has been fought
+  ---
+  duration_ms: 11541.339835
+  type: 'test'
+  ...
+# Subtest: way: south, on foot, everybody arrives and nobody has been fought
+ok 19 - way: south, on foot, everybody arrives and nobody has been fought
+  ---
+  duration_ms: 6971.934848
+  type: 'test'
+  ...
+# Subtest: way: north, on foot, everybody arrives and nobody has been fought
+ok 20 - way: north, on foot, everybody arrives and nobody has been fought
+  ---
+  duration_ms: 3659.731132
+  type: 'test'
+  ...
+# Subtest: way: it is as long as ever, because they are as fast as the slowest
+ok 21 - way: it is as long as ever, because they are as fast as the slowest
+  ---
+  duration_ms: 3243.809266
+  type: 'test'
+  ...
+# Subtest: way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster
+ok 22 - way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster
+  ---
+  duration_ms: 4890.96682
+  type: 'test'
+  ...
+# Subtest: way: with the truck out of the south tunnel, six lie in the back and four walk behind
+ok 23 - way: with the truck out of the south tunnel, six lie in the back and four walk behind
+  ---
+  duration_ms: 3874.37037
+  type: 'test'
+  ...
+# Subtest: way: from "Out" through the real door, and the mission ends only up there
+ok 24 - way: from "Out" through the real door, and the mission ends only up there
+  ---
+  duration_ms: 3025.19042
+  type: 'test'
+  ...
+# Subtest: riders: love decides what he says, and there is something in between
+ok 25 - riders: love decides what he says, and there is something in between
+  ---
+  duration_ms: 6082.571689
+  type: 'test'
+  ...
+# Subtest: riders: he liked it, so they ride to the river and nobody is asked anything
+ok 26 - riders: he liked it, so they ride to the river and nobody is asked anything
+  ---
+  duration_ms: 2968.293545
+  type: 'test'
+  ...
+# Subtest: riders: he did not like it, and points. Nobody stands up for the last one, and they take him along
+ok 27 - riders: he did not like it, and points. Nobody stands up for the last one, and they take him along
+  ---
+  duration_ms: 3146.384918
+  type: 'test'
+  ...
+# Subtest: riders: somebody puts himself in between with empty hands, and he has no answer to that
+ok 28 - riders: somebody puts himself in between with empty hands, and he has no answer to that
+  ---
+  duration_ms: 1774.90979
+  type: 'test'
+  ...
+# Subtest: riders: in the dark, down on the ground, they are not found
+not ok 29 - riders: in the dark, down on the ground, they are not found
+  ---
+  duration_ms: 2031.973137
+  type: 'test'
+  location: '/tmp/claude-0/s/765399848243/scratchpad/m4b/tests/missions/road-04.test.ts:195:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(t.said.includes('road/leave') && !t.said.includes('road/found'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-0/s/765399848243/scratchpad/m4b/tests/missions/road-04.test.ts:204:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: riders: a cart with everybody in it is looked at. Whoever stays where he is has blankets, whoever drives off has not
+ok 30 - riders: a cart with everybody in it is looked at. Whoever stays where he is has blankets, whoever drives off has not
+  ---
+  duration_ms: 2861.946397
+  type: 'test'
+  ...
+# Subtest: riders: whoever is alone is not the one they are looking for
+ok 31 - riders: whoever is alone is not the one they are looking for
+  ---
+  duration_ms: 1824.582143
+  type: 'test'
+  ...
+# Subtest: riders: struck, all three fight, and it is over when they are down
+ok 32 - riders: struck, all three fight, and it is over when they are down
+  ---
+  duration_ms: 3103.882054
+  type: 'test'
+  ...
+# Subtest: riders: the Champion is with them, and nobody takes anybody
+ok 33 - riders: the Champion is with them, and nobody takes anybody
+  ---
+  duration_ms: 1870.266032
+  type: 'test'
+  ...
+# Subtest: camp: the Champion walks behind them, slower than they are, and people make room
+ok 34 - camp: the Champion walks behind them, slower than they are, and people make room
+  ---
+  duration_ms: 2746.931022
+  type: 'test'
+  ...
+# Subtest: camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+ok 35 - camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+  ---
+  duration_ms: 1101.67877
+  type: 'test'
+  ...
+# Subtest: camp: in the dark round the outside running is not seen
+ok 36 - camp: in the dark round the outside running is not seen
+  ---
+  duration_ms: 961.778287
+  type: 'test'
+  ...
+# Subtest: camp: a blow brings a few of them to their feet, never many, and empty hands end it
+ok 37 - camp: a blow brings a few of them to their feet, never many, and empty hands end it
+  ---
+  duration_ms: 1089.826441
+  type: 'test'
+  ...
+# Subtest: camp: a blade in the hand is noticed at a fire, even if nobody is struck
+ok 38 - camp: a blade in the hand is noticed at a fire, even if nobody is struck
+  ---
+  duration_ms: 941.410171
+  type: 'test'
+  ...
+# Subtest: camp: the other end of the cart. They are easier with whoever has helped
+ok 39 - camp: the other end of the cart. They are easier with whoever has helped
+  ---
+  duration_ms: 861.385279
+  type: 'test'
+  ...
+# Subtest: camp: they do something else at every fire, and somebody looks for Thomas
+ok 40 - camp: they do something else at every fire, and somebody looks for Thomas
+  ---
+  duration_ms: 1023.784851
+  type: 'test'
+  ...
+# Subtest: group: one is lame and one asleep on somebody’s back, and all of them are as fast as he is
+ok 41 - group: one is lame and one asleep on somebody’s back, and all of them are as fast as he is
+  ---
+  duration_ms: 1103.773961
+  type: 'test'
+  ...
+# Subtest: group: whoever runs ahead is called, and in the end they come by themselves
+ok 42 - group: whoever runs ahead is called, and in the end they come by themselves
+  ---
+  duration_ms: 2487.551823
+  type: 'test'
+  ...
+# Subtest: group: when he goes down on his knees, they do as well
+ok 43 - group: when he goes down on his knees, they do as well
+  ---
+  duration_ms: 893.171894
+  type: 'test'
+  ...
+# Subtest: group: any number of them, down to one
+ok 44 - group: any number of them, down to one
+  ---
+  duration_ms: 6133.03661
+  type: 'test'
+  ...
+# Subtest: group: four players, and they follow somebody else when the first one is far away
+ok 45 - group: four players, and they follow somebody else when the first one is far away
+  ---
+  duration_ms: 2915.193646
+  type: 'test'
+  ...
+# Subtest: group: somebody who only stands there does not hold them up when a friend walks on
+ok 46 - group: somebody who only stands there does not hold them up when a friend walks on
+  ---
+  duration_ms: 1163.222261
+  type: 'test'
+  ...
+# Subtest: life of the save: a checkpoint in the middle goes on as if nobody had saved
+ok 47 - life of the save: a checkpoint in the middle goes on as if nobody had saved
+  ---
+  duration_ms: 5599.762533
+  type: 'test'
+  ...
+# Subtest: life of the save: whoever joins late is told who is lame and who sleeps, and nothing begins again
+ok 48 - life of the save: whoever joins late is told who is lame and who sleeps, and nothing begins again
+  ---
+  duration_ms: 2725.471096
+  type: 'test'
+  ...
+# Subtest: life of the save: the stage has seven fires, one who limps, one on a back and three under blankets
+not ok 49 - life of the save: the stage has seven fires, one who limps, one on a back and three under blankets
+  ---
+  duration_ms: 1041.532976
+  type: 'test'
+  location: '/tmp/claude-0/s/765399848243/scratchpad/m4b/tests/missions/road-04.test.ts:427:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'breathless'
+    - 'limp'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'limp'
+  actual: 'breathless'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/claude-0/s/765399848243/scratchpad/m4b/tests/missions/road-04.test.ts:439:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 47
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96316.995302

@@ -32,6 +32,8 @@ export const areas = {
   westBank: polygon([[2452, -440], [2470, -462], [2530, -520], [2600, -545], [2618, -530], [2556, -452], [2500, -430]], -29.6, 3.2),
   under: polygon([[2553, -438], [2592, -438], [2592, -382], [2553, -384]], -31.4, 1.8),
   west: polygon([[2330, -430], [2450, -436], [2500, -434], [2553, -438], [2553, -384], [2500, -392], [2462, -338], [2420, -318], [2330, -330]], -29.8, 3),
+  /** From the gate to the ramp, and the workmen's stair between the two. It belonged to no act, so whoever walked there counted as gone and had riders sent after them, up the stair as well. */
+  between: polygon([[2588, -446], [2680, -446], [2680, -380], [2588, -380]], -26, 7.6),
   east: polygon([[2676, -470], [2690, -520], [2724, -540], [2790, -530], [2836, -470], [2820, -400], [2770, -372], [2756, -330], [2690, -330], [2676, -396]], -31.4, 2.6),
 
   // The line on the bridge

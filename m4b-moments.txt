@@ -1,0 +1,16 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts moments 04 --draw
+
+
+04-new-year
+plays along       MISSED  midnight 100%, mast 93%, tips 100%, thousands 21%, tunnel 100%, look back 82%
+  plays along: "thousands" in sight for 21% of the 6.0 s, more than half is needed
+looks away        saw it  midnight 100%, mast 67%, tips 100%, thousands 70%, tunnel 100%, look back 67%
+stops             saw it  midnight 100%, mast 96%, tips 100%, thousands 88%, tunnel 100%, look back 100%
+runs back         saw it  midnight 100%, mast 67%, tips 100%, thousands 2%, tunnel 96%, look back 81%   (refused to look at thousands, one each time is allowed)
+shoots elsewhere  saw it  midnight 100%, mast 98%, tips 100%, thousands 2%, tunnel 100%, look back 80%   (refused to look at thousands, one each time is allowed)
+goes down         MISSED  midnight 100%, mast 90%, tips 100%, thousands 17%, tunnel 100%, look back 83%
+  goes down: after the fall in "midnight", "thousands" in sight for 17% of the 6.0 s, more than half is needed
+stays behind      MISSED  midnight 100%, 2nd: midnight 100%, mast 93%, 2nd: mast 99%, tips 100%, 2nd: tips 100%, thousands 9%, 2nd: thousands 87%, tunnel 100%, 2nd: tunnel 100%, look back 83%, 2nd: look back 100%
+  stays behind: "thousands" in sight for 9% of the 6.0 s, more than half is needed
