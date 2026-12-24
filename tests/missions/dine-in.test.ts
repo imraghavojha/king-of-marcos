@@ -396,6 +396,10 @@ test('life: thirteen situations go through all they do while nobody is anywhere 
   for (const [who, what] of seen) assert.ok(what.size > 1, who + ' only does ' + [...what]);
   assert.equal(count(g, /^life/, true), 0);
   assert.equal(count(g, /^life\/leave/), 0, 'the two who had enough have gone by themselves');
+  {
+    const a = g.s.army, v = a.view;
+    for (let i = 0; i < v.count; i++) if (!(a.hp[i] > 0) && /^life/.test(a.groups[a.group[i]] ?? '')) assert.equal(v.pose[i], 0, 'and are not left standing there');
+  }
   assert.ok(said(events, 'life/leave/go'));
   assert.equal(g.s.counters.unease ?? 0, 0);
 });

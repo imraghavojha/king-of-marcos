@@ -79,6 +79,8 @@ function perform(s: Stage, k: number, [to, doing, look, pace = PACE]: Stand) {
     return !blocked;
   }
   const i = s.slots[k], a = g.s.army, v = a.view, posed = POSED.includes(doing), walks = going && !blocked;
+  // Sent away in this very tick. Nobody puts him back on his feet: he would stand there for good.
+  if (!(a.hp[i] > 0)) return false;
   a.passive[i] = a.calm[i] = 1;
   a.startle[i] = a.flinch[i] = 0;
   const want = !going && posed ? poses.indexOf(doing as 'sit') : WALKS, move = walks ? anim.walk : blocked ? anim.idle : posed ? [anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle][POSED.indexOf(doing)] : anim[doing as 'idle'];
