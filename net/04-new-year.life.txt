@@ -1,0 +1,16 @@
+04-new-year late: 
+  three seconds after the fourth came: 5 panels stand differently for friend 0
+  three seconds after the fourth came: 5 panels stand differently for friend 1
+  three seconds after the fourth came: 5 panels stand differently for friend 2
+  three seconds after the fourth came: 5 panels stand differently for friend 3 (6 s)
+04-new-year back: 
+  somebody has been away for more than two minutes: 6 panels stand differently for friend 0
+  somebody has been away for more than two minutes: 6 panels stand differently for friend 2 (16 s)
+04-new-year host: good (9 s)
+04-new-year down: 
+  after the checkpoint: 5 panels stand differently for friend 0
+  after the checkpoint: 5 panels stand differently for friend 1
+  after the checkpoint: 5 panels stand differently for friend 2
+  after the checkpoint: 5 panels stand differently for friend 3 (6 s)
+04-new-year asleep: good (5 s)
+04-new-year stall: good (3 s)

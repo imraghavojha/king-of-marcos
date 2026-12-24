@@ -1,0 +1,23 @@
+GAME {"mission":"03-dine-in","ping":20,"seed":1,"minutes":5.4,"acts":"among supper house lane home over","complete":4,"pulls5cm":2,"pulls30cm":0.21,"jumps":0,"kbs":13,"kbsTop":30.5,"missing":17,"late":34,"twice":0,"waited":5.5,"dropped":0,"statuses":"","wall":76,"stopped":""}
+  PULL on foot                      43  >5cm    20  >30cm    1  middle 0.05  worst 0.48
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 6.19  worst 9.23
+  PULL in a net                      4  >5cm     4  >30cm    2  middle 0.46  worst 1.85
+  PULL stunt squeeze                 3  >5cm     3  >30cm    1  middle 0.18  worst 0.47
+  PULL downed                        2  >5cm     2  >30cm    0  middle 0.08  worst 0.08
+  PULL dead                          2  >5cm     2  >30cm    2  middle 30.14  worst 30.14
+  PULL beside a vehicle              2  >5cm     2  >30cm    0  middle 0.13  worst 0.13
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.12  worst 0.12
+  JERKS a minute: on foot 0.6, riding 0 in 0 minutes, worst 9.23 m
+  NOT HEARD panelBreak 385 114 (tick 1) x1, panelBreak 385 121 (tick 1) x1, panelBreak 385 123 (tick 1) x1, panelBreak 385 149 (tick 1) x1, panelBreak 385 157 (tick 1) x1, panelBreak 385 177 (tick 1) x1, panelBreak 385 217 (tick 1) x1, mission 03-dine-in among (tick 1) x1, mission 03-dine-in film/soup (tick 1) x1, mission 03-dine-in life/till/ticket (tick 1,781,1561,2341,3121,3901) x1, mission 03-dine-in life/bowls/wipe (tick 1,301,601,1561,1861,2161,3121,3421,3721) x1, mission 03-dine-in life/glow/fill (tick 1,1261,2521,3781) x1, mission 03-dine-in life/letter/write (tick 1,961,1921,2881,3841) x1, mission 03-dine-in life/leave/pack (tick 1,1441) x1, mission 03-dine-in life/car/served (tick 1,1561,3121) x1, mission 03-dine-in life/tooth/next (tick 1,781,1561,2341,3121,3901) x1, mission 03-dine-in life/stew/stir (tick 1,1201,2401,3601,4801,6001,7201) x1
+  PICTURE a soldier near by is in the wrong place: 154 in 2588 looks
+  PICTURE told differ: 45 in 2588 looks
+  PICTURE a friend is more than 0.5 m away from his place: 10 in 2588 looks
+  PICTURE a soldier near by is missing: 3 in 2588 looks
+  PICTURE course differ: 1 in 2588 looks
+  PICTURE props differ: 1 in 2588 looks
+  AT 146s friend 0 0.47 m stunt squeeze 2661.6 -32.3 -333.9 | velocity [0.93,0,0.92] -> [3.96,0,2.27]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "stand"; stunt {"kind":"squeeze","on":0,"t":1459,"n":0,"u":3.62,"face":0} -> undefined
+  AT 209s friend 0 30.14 m dead 2644.5 -32.3 -351.5 | position [2665.36,-32.29,-329.74] -> [2644.5,-32.34,-351.5]; stance "dead" -> "stand"; health 0 -> 45; clock 6177 -> 6237
+  AT 264.2s friend 0 0.48 m on foot 2671.9 -32.3 -325.9 | velocity [0,0,0] -> [-3.28,0,-2.38]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":2} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 315s friend 0 1.85 m in a net 2704.7 -31.8 -376.4 | position [2705.63,-31.73,-375.07] -> [2704.71,-31.77,-376.4]; velocity [4.13,0,6.01] -> [0.19,0,0.28]; netTicks undefined -> 62
+  AT 276.6s friend 1 0.46 m in a net 2681.9 -32 -415.6 | velocity [-1.81,0,-1.12] -> [-0.2,0,-0.09]; netTicks undefined -> 63
+  AT 244.7s friend 2 27.32 m dead 2678.5 -32.5 -347.5 | position [2658.15,-32.29,-329.27] -> [2678.5,-32.52,-347.5]; stance "dead" -> "stand"; health 0 -> 45; clock 7247 -> 7306

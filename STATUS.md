@@ -1,5 +1,91 @@
-state: working
-step: network matrix on a clean 0d072bad: 28 jobs, four at a time; outputs follow in net/, tables here
+state: ready
+step: network matrix, 28 of 28 jobs ran on 0d072bad; outputs in net/, tables below
+## Network matrix: missions 01-04, four clients against the real server
+Clean checkout of `0d072bad` in its own folder, `tools/cloud/setup.sh --no-check` there, four jobs at a time. One file per job in `net/`: `<mission>.tour30.ping<P>.txt`, `<mission>.12min.ping<P>.txt`, `<mission>.life.txt`.
+- **28 of 28 jobs ran.** None ended with an error (all exit code 0, nothing on the error output, no `stopped`), and none took more than twenty minutes; the longest took 5 min 18 s (02-toll-road.12min.ping20). Nothing repaired.
+- **`life.ts` ends with exit code 0 also when it finds faults.** Of its 24 cases 19 are good and 5 are not: 02-toll-road late; 03-dine-in down; 04-new-year late, back and down. Full text below.
+- Each table row is one run with seed 1, so small differences between rows prove little.
+- The 12-minute runs end when all four have completed the mission. Three played the whole time without completing it: 01-quiet-hours at 150 (reached `drive`), 04-new-year at 20 and at 150 (both still in `The bowl`). The other nine ended after 5.4 to 9.6 minutes.
+- `evening.ts` prints at most 25 AT lines a run, in the order of the friends, not the worst ones. 15 files reach that limit, so their AT lists are cut and lean to the first friends: 01-quiet-hours.12min.ping150, 01-quiet-hours.12min.ping20, 01-quiet-hours.12min.ping80, 01-quiet-hours.tour30.ping150, 01-quiet-hours.tour30.ping80, 02-toll-road.12min.ping150, 02-toll-road.12min.ping20, 02-toll-road.12min.ping80, 03-dine-in.12min.ping150, 03-dine-in.tour30.ping150, 04-new-year.12min.ping150, 04-new-year.12min.ping20, 04-new-year.12min.ping80, 04-new-year.tour30.ping150, 04-new-year.tour30.ping80. The PULL and PICTURE lines count everything.
+
+Jobs of 1, `--tour 30`:
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+01-quiet-hours            20     1      3.1       8.0       0.37      0  12.7     27.3          2     0
+01-quiet-hours            80     1      3.1      17.6       1.19      0  13.4     28.2          0     0
+01-quiet-hours           150     1      3.1      24.9       4.04      0  14.1     38.1          0     0
+02-toll-road              20     1      2.6      32.2       0.55      0  26.2     39.9          8     0
+02-toll-road              80     1      2.6      28.8       0.71      0  26.5     40.3          0     0
+02-toll-road             150     1      2.6      16.5       1.70      0  27.7     40.1          0     0
+03-dine-in                20     1      2.6       5.0       0.22      1  12.8     30.2         17    13
+03-dine-in                80     1      2.6       6.2       0.48      0  15.8     32.8          0     0
+03-dine-in               150     1      2.6      13.7       4.05      1  15.7     35.7          0     0
+04-new-year               20     1      2.1      18.5       2.06      6   8.7     15.5          4     0
+04-new-year               80     1      2.1      31.9       5.61      9   9.5     16.9          0     0
+04-new-year              150     1      2.1      38.9      13.52      0   9.5     17.6          0     0
+```
+Jobs of 2, `--minutes 12`:
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+01-quiet-hours            20     1      6.2      10.8       1.24      4  13.9     38.5          2     0
+01-quiet-hours            80     1      9.0      16.3       2.08      4  14.8     35.9          0     0
+01-quiet-hours           150     1     12.1      10.5       2.93      1  14.0     27.2          0     0
+02-toll-road              20     1      9.6      10.1       1.07      0  18.2     39.6          8     0
+02-toll-road              80     1      7.4      15.0       4.49      1  21.7     39.8          0     0
+02-toll-road             150     1      6.9      15.4       3.86      4  17.7     33.4          0     0
+03-dine-in                20     1      5.4       2.0       0.21      0  13.0     30.5         17    34
+03-dine-in                80     1      5.4       2.8       0.68      0  13.0     33.3          0     0
+03-dine-in               150     1      5.6       8.3       3.53     16  12.5     23.1          0     0
+04-new-year               20     1     12.1      27.8       3.52      5   7.9     14.5          4     2
+04-new-year               80     1      7.2      52.9       8.59     10   9.1     19.5          0     0
+04-new-year              150     1     12.1      62.6      30.82      6   8.6     14.2          0     0
+```
+Jobs of 3, `life.ts`:
+```
+01-quiet-hours late: good (11 s)
+01-quiet-hours back: good (19 s)
+01-quiet-hours host: good (12 s)
+01-quiet-hours down: good (8 s)
+01-quiet-hours asleep: good (9 s)
+01-quiet-hours stall: good (5 s)
+02-toll-road late: 
+  the third stands 45 m from the nearest friend
+  three seconds after the fourth came: 18 panels stand differently for friend 0
+  three seconds after the fourth came: 18 panels stand differently for friend 1
+  three seconds after the fourth came: 18 panels stand differently for friend 2
+  three seconds after the fourth came: 18 panels stand differently for friend 3 (15 s)
+02-toll-road back: good (37 s)
+02-toll-road host: good (13 s)
+02-toll-road down: good (13 s)
+02-toll-road asleep: good (13 s)
+02-toll-road stall: good (4 s)
+03-dine-in late: good (9 s)
+03-dine-in back: good (21 s)
+03-dine-in host: good (9 s)
+03-dine-in down: 
+  after the checkpoint: friend 0 knows 12 of 13 things that were told
+  after the checkpoint: friend 1 knows 12 of 13 things that were told
+  after the checkpoint: friend 2 knows 12 of 13 things that were told
+  after the checkpoint: friend 3 knows 12 of 13 things that were told (5 s)
+03-dine-in asleep: good (8 s)
+03-dine-in stall: good (3 s)
+04-new-year late: 
+  three seconds after the fourth came: 5 panels stand differently for friend 0
+  three seconds after the fourth came: 5 panels stand differently for friend 1
+  three seconds after the fourth came: 5 panels stand differently for friend 2
+  three seconds after the fourth came: 5 panels stand differently for friend 3 (6 s)
+04-new-year back: 
+  somebody has been away for more than two minutes: 6 panels stand differently for friend 0
+  somebody has been away for more than two minutes: 6 panels stand differently for friend 2 (16 s)
+04-new-year host: good (9 s)
+04-new-year down: 
+  after the checkpoint: 5 panels stand differently for friend 0
+  after the checkpoint: 5 panels stand differently for friend 1
+  after the checkpoint: 5 panels stand differently for friend 2
+  after the checkpoint: 5 panels stand differently for friend 3 (6 s)
+04-new-year asleep: good (5 s)
+04-new-year stall: good (3 s)
+```
 ## Measuring: missions 13-16
 Clean checkout of origin/build `f7188525` in a second folder, `tools/cloud/setup.sh` run there, `tools/lab/downs.ts`, four games at a time. All lines: `balance/all-13-16.txt`, table: `balance/sum-13-16.txt`.
 - **144 of 144 games are in the table.** All ended with exit code 0 and wrote one GAME line; none wrote an error, none has `stopped`, none hung. The longest took 79 s.

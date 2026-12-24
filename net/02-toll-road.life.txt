@@ -1,0 +1,11 @@
+02-toll-road late: 
+  the third stands 45 m from the nearest friend
+  three seconds after the fourth came: 18 panels stand differently for friend 0
+  three seconds after the fourth came: 18 panels stand differently for friend 1
+  three seconds after the fourth came: 18 panels stand differently for friend 2
+  three seconds after the fourth came: 18 panels stand differently for friend 3 (15 s)
+02-toll-road back: good (37 s)
+02-toll-road host: good (13 s)
+02-toll-road down: good (13 s)
+02-toll-road asleep: good (13 s)
+02-toll-road stall: good (4 s)
