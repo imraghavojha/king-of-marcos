@@ -6,7 +6,7 @@ import { wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
-import { areas, BAY8, building, floorOf, HALF, HANGS, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
+import { areas, BAY8, building, clearance, floorOf, HALF, HANGS, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
 // Half the tower leans over the ponds, with everybody in it. After the collapsing hotel in Uncharted 2; row 9 of docs/SETPIECES.md.
@@ -18,7 +18,7 @@ import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts'
 // walls: the piece `half` takes them out of the building when it starts.
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
-const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 36, goes: HANGS, down: HANGS + 3.7 };
+const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 30, goes: HANGS, down: HANGS + 3.7 };
 /**
  * What the picture is about: the torn edge, as much of it as is seen past the wall of the stairs. It rises while the half goes over. Whoever has crossed has
  * the open storey of seven in front of him in the end, and no longer eight.
@@ -116,8 +116,16 @@ function panels(c: C, from: number, to: number, take: (x: number, y: number, kin
   return list;
 }
 
+/**
+ * Out of a window while it is about to happen, or while it does: nobody dies of that. He would only begin again and be out of the same
+ * window three seconds later. The nets are slower than this, and the gap has its own hands.
+ */
+function caught(c: C) {
+  living(c).forEach((p, i) => { if (p.velocity[1] < -9 && floorOf(p) < 8 && clearance(p.position[0], p.position[2]) > 0) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
+}
 export function lean(c: C) {
   if (settled(c)) return;
+  if (acting(c) === 'lean') caught(c);
   if (!split(c)) return gather(c);
   const t = c.piece('half'), at = (key: string, seconds: number) => t >= seconds && mark(c, 'lean/' + key);
   if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) {

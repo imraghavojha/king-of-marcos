@@ -133,6 +133,20 @@ test('whoever begins again above eight does not stand about there, and nothing o
   assert.equal(u.g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length, 3);
 });
 
+test('nobody dies of a window while the house splits: he is up there again, before it and after it', built, async () => {
+  const t = await later('lean', spot(8, 3, 3)), { p, n } = t;
+  delete n['lean/skip'];
+  // The windows on the hill side, over the car park.
+  const out = () => t.put(p, [93, spot(8, 0, 0)[1], 28]);
+  for (const when of ['lean/ready', 'lean/back']) {
+    assert.ok(t.until(() => n[when] !== undefined, 60, () => (t.g.s.time % 15 || t.quiet(), {})), when);
+    out();
+    for (let k = 0; k < 60; k++) t.step(undefined, false);
+    assert.ok(p.health > 0 && storey(p.position[1]) === 8, `${when}: ${p.stance} on ${storey(p.position[1])}`);
+    assert.equal(t.act(), 'lean');
+  }
+});
+
 test('two of theirs in one place: one steps aside, whoever he is', built, async () => {
   const t = await later('lift', spot(5, -9, 9)), { g } = t, a = g.s.army, v = a.view, at = spot(5, 4, 3);
   t.quiet();
