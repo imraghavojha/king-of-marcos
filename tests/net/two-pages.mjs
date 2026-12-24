@@ -47,9 +47,10 @@ try {
   await click(host, 'With friends');
   await began(host);
   await host.screenshot({ path: `${out}/1-host.png` });
+  // A person presses Escape, and the browser itself takes the mouse back from the page. Keys from a script do not do that, so it is done here.
+  // Escape on top of it would close the menu again.
+  await host.waitForFunction(() => document.pointerLockElement, null, { timeout: 30_000 });
   await host.evaluate(() => document.exitPointerLock());
-  await host.waitForTimeout(300);
-  await host.keyboard.press('Escape');
   const code = await host.evaluate(() => window.__game.net.code);
   await click(host, code);
   await host.screenshot({ path: `${out}/2-code.png` });
@@ -98,7 +99,7 @@ try {
   assert.equal(again.players.length, 2);
   assert.deepEqual([...new Set(errors)], []);
   note('good');
-} catch (error) { note(`FAILED ${String(error.stack ?? error).slice(0, 1200)}`); process.exitCode = 1; } finally {
+} catch (error) { for (const [n, page] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries()) await page.screenshot({ path: `${out}/failed-${n}.png`, timeout: 10_000 }).catch(() => {}); note(`FAILED ${String(error.stack ?? error).slice(0, 1200)}`); process.exitCode = 1; } finally {
   await browser?.close(); await vite?.close(); await end?.(); game?.kill();
 }
 process.exit(process.exitCode ?? 0);

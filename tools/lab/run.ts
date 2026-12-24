@@ -3,6 +3,7 @@
 // npm run lab -- film 01            A film of real play on High. See film.ts. `beside 01` puts it next to references. See beside.ts.
 // npm run lab -- numbers 01         Groups, tactics, lost control, wounds without a tell, ways through, alone and together. See numbers.ts.
 // npm run lab -- curve 01           Danger, noise, talk and quiet over the minutes, and the stretches that are too long. `curve all`: one sheet. See curve.ts.
+// npm run lab -- armies pilgrims redBoar   Two contingents side by side, in numbers: how each of them fights. See armies.ts.
 // npm run lab -- judge 01           Everything a critic needs, in one folder with one page. See judge.ts.
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 // npm run lab -- all --share 2/6 --into <folder>   One of six machines plays its share of all games, to the last one. See share.ts.
@@ -24,7 +25,7 @@ const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = proces
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
 /** Which commit of build the games of a merge were played on. */
 let played = '';
-const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve'];
+const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve', 'armies'];
 const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = PICTURES.includes(args[0]) && !args.includes('--no-film'), LONGEST = 600_000, GRACE = 25_000;
 
 if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
@@ -61,6 +62,7 @@ async function frozen(): Promise<number> {
       sync('src', 'server', 'content', 'package.json', 'index.html', 'vite.config.ts', 'tsconfig.json', `${copy}/`);
       sync('tools/lab', `${copy}/tools/`);
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
+      sync('--include=*.ts', '--exclude=*', 'tests/sim/', `${copy}/tests/sim/`);
       // The renderer also reads light and pictures from there.
       // For a picture everything comes along but what the page never reads, as in tools/release.sh. A list of what may come would silently lose every new kind of file.
       if (SCREEN) sync(...['*.py', '*.pyc', '__pycache__', '*.png', '*.blend*', '*.glb', '*.md'].map((k) => `--exclude=${k}`), 'tools/city/heroes', `${copy}/tools/city/`);

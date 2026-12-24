@@ -603,7 +603,7 @@ export class Effects {
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,1.17);
+        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,size>=1.2?2.1:1.17);
         fire.pos.x+=r.signed()*size*.46;
         fire.pos.z+=r.signed()*size*.46;
         fire.pos.y+=size*.38;

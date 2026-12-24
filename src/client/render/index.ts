@@ -167,7 +167,8 @@ export function create(): ClientModule {
     // Half corrected yellow turns olive. A little less green makes it the peach of a real sunrise.
     balance.y *= 1 - 0.045 * drama;
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
-    if (now.blue > 0) balance.lerp(BLUE, now.blue * (1 - room));
+    const navy = Math.max(now.blue, render.grade.navy);
+    if (navy > 0) balance.lerp(BLUE, navy * (1 - room));
     post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance, drama);
     // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
     // In a room with baked lamplight it steps back further, or it washes grey over every wall that the lamp leaves dark.

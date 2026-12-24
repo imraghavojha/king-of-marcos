@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { life } from './12-life.ts';
 
 const WARM = 0xffa54a;
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
@@ -86,6 +87,7 @@ function door(f: Frame) {
 
 export const quietFloor: Score = (f) => {
   house(f);
+  life(f, dark(f));
   steps(f);
   door(f);
   const names = f.is('names', 'complete');

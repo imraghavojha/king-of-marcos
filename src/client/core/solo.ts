@@ -9,7 +9,7 @@ export interface SoloTransport extends Transport { onReset(listener: (broken: Br
 
 /** Solo play: the simulation runs in a worker here and advances one step for every input sent. */
 export async function soloTransport(config: SessionConfig, level: { ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | null): Promise<SoloTransport> {
-  const worker = new Worker(new URL('./solo-worker.ts', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./solo-worker.ts', import.meta.url), { type: 'module', name: location.search });
   const playerId = config.players[0].id;
   let snapshotListener = (_: Snapshot) => {}, eventListener = (_: SimEvent[]) => {}, resetListener = (_: Broken) => {};
   await new Promise<void>((resolve, reject) => {
