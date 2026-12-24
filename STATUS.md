@@ -21,45 +21,7 @@ step: the old walk before the new one, four missions of sixteen
 
 ## Restarts on 5a86579a
 
-| restart | the step itself, ms | longest of the 90 behind it, ms |
-|---|---|---|
-| 14-office-hours.0, step 8250 | 223 → 84 | 9 → 9 |
-| 01-quiet-hours.0, step 9970 | 163 → 41 | 6 → 9 |
-| 14-office-hours.1, step 4861 | 156 → 75 | 5 → 11 |
-| 14-office-hours.0, step 2249 | 154 → 26 | 7 → 9 |
-| 16-first-day.0, step 4861 | 152 → 38 | 4 → 8 |
-| 09-top-down.2, step 4861 | 141 → 32 | 5 → 7 |
-| 01-quiet-hours.0, step 3969 | 136 → 16 | 3 → 12 |
-| 13-bus-loop.0, step 10862 | 136 → 29 | 3 → 5 |
-| 13-bus-loop.0, step 4861 | 134 → 26 | 4 → 9 |
-| 16-first-day.0, step 10862 | 109 → 42 | 2 → 4 |
-| 16-first-day.2, step 4861 | 101 → 41 | 2 → 7 |
-| 02-toll-road.1, step 4861 | 99 → 54 | 9 → 20 |
-| 11-last-mile.1, step 4861 | 95 → 27 | 2 → 5 |
-| 02-toll-road.0, step 4861 | 70 → 64 | 8 → 9 |
-| 15-open-gym.0, step 2772 | 58 → 22 | 13 → 12 |
-| 11-last-mile.0, step 4861 | 55 → 30 | 2 → 6 |
-| 03-dine-in.1, step 2488 | 54 → 29 | 5 → 7 |
-| 15-open-gym.0, step 8773 | 46 → 16 | 4 → 7 |
-| 06-home-court.0, step 3545 | 45 → 10 | 7 → 4 |
-| 06-home-court.1, step 3232 | 41 → 9 | 3 → 4 |
-| 12-quiet-floor.2, step 4861 | 39 → 40 | 4 → 3 |
-| 10-epiphany.0, step 4861 | 37 → 18 | 6 → 3 |
-| 07-high-water.2, step 3958 | 34 → 19 | 5 → 6 |
-| 08-command-performance.0, step 10862 | 29 → 16 | 2 → 5 |
-| 08-command-performance.0, step 15545 | 27 → 11 | 2 → 4 |
-| 08-command-performance.0, step 4861 | 27 → 23 | 4 → 8 |
-| 05-still-water.1, step 2276 | 26 → 26 | 5 → 3 |
-| 03-dine-in.0, step 2751 | 26 → 37 | 1 → 4 |
-| 05-still-water.0, step 2353 | 25 → 26 | 4 → 3 |
-| 06-home-court.2, step 3006 | 25 → 11 | 5 → 5 |
-| 03-dine-in.2, step 2712 | 24 → 81 | 5 → 9 |
-| 05-still-water.1, step 8277 | 22 → 9 | 1 → 2 |
-| 12-quiet-floor.1, step 4861 | 22 → 25 | 1 → 2 |
-| 07-high-water.1, step 3934 | 21 → 14 | 2 → 3 |
-| 07-high-water.3, step 3899 | 20 → 12 | 2 → 3 |
-| 07-high-water.0, step 2976 | 18 → 23 | 2 → 9 |
-| **mean of 36** | **72 → 31** | **4 → 7** |
+Next, after the table above: `every-1` to `every-8`, `restart.ts`, every checkpoint of all sixteen missions loaded twice.
 
 ## Take over
 
