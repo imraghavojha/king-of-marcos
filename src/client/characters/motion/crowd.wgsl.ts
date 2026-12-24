@@ -1,6 +1,6 @@
 // legsPlanted of legs.ts for the pose shader of the army (src/client/characters/army/compute.ts). It uses that shader's own functions and its
 // arrays P, G and the clip's skeleton. The numbers of crowd.ts come in eight words of the command, two half floats each.
-// Not run on a graphics chip from here: legs.ts is what was measured, line for line the same. motion.test.ts holds both against each other in text.
+// bench/shader.mjs compiles it and runs it as plain arithmetic against legs.ts: 48 poses, the same places. Never seen on a real graphics chip from here.
 
 /** Words this adds to a command. */
 export const LEG_WORDS = 8;
@@ -14,7 +14,7 @@ fn legsPlanted(w: u32) {
     let high = smoothstep(0.004, 0.05, up); let rest0 = restAt(foot); let rest1 = restAt(foot + 1u);
     let roll = smoothstep(0.02, 0.05, P[foot].y - P[foot + 1u].y - rest0.y + rest1.y);
     was[s] = P[foot] - P[hip]; knee[s] = P[hip + 1u] - P[hip];
-    var side = qrot(G[foot], vec3f(1.0, 0.0, 0.0)); let from = atan2(-side.z, side.x); let gap = (more.y - from) / 6.2831853; let q = turn(vec3f(0.0, 1.0, 0.0), (gap - floor(gap + 0.5)) * 6.2831853 * lock);
+    var side = qrot(G[foot], vec3f(1.0, 0.0, 0.0)); let facing = atan2(-side.z, side.x); let gap = (more.y - facing) / 6.2831853; let q = turn(vec3f(0.0, 1.0, 0.0), (gap - floor(gap + 0.5)) * 6.2831853 * lock);
     G[foot] = qmul(q, G[foot]); G[foot + 1u] = qmul(q, G[foot + 1u]);
     side = qrot(G[foot], vec3f(1.0, 0.0, 0.0)); let level = normalize(vec3f(side.x, 0.0, side.z));
     let flat = qmul(turn(level, select(tilts.x, tilts.y, s == 1u)), turn(vec3f(0.0, 1.0, 0.0), atan2(-level.z, level.x)));
@@ -22,7 +22,7 @@ fn legsPlanted(w: u32) {
     let ball = vec3f(place.x, more.x + rest1.y, place.y); let from0 = P[hip] + vec3f(0.0, hips.x, 0.0); var lifted = 0.0; var short = 0.0; var back = vec3f(0.0);
     for (var k = 0u; k < 4u; k++) {
       back = qrot(G[foot], rest0 - rest1); let d = ball + back - from0; let len = length(d); short = len - 0.862; if (short < 0.002 || k == 3u || high > 0.5) { break; }
-      let near = -dot(cross(level, back), d) / len; if (near < 0.02) { break; } let a = min(min(short / near, 0.45), 1.1 - lifted); if (a <= 0.0) { break; }
+      let near = dot(cross(level, back), d) / len; if (near < 0.02) { break; } let a = min(min(short / near, 0.45), 1.1 - lifted); if (a <= 0.0) { break; }
       lifted += a; G[foot] = qmul(turn(level, -a), G[foot]);
     }
     let under = max(0.0, rest1.y - back.y - qrot(G[foot], vec3f(0.0, -rest0.y, 0.055)).y) * smoothstep(0.0, 0.02, up); aim[s] = ball + back + vec3f(0.0, under, 0.0);
