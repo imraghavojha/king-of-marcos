@@ -667,3 +667,14 @@ test('two patrols do not walk inside one another behind somebody\'s back, and no
     assert.equal(there().length, left);
   }
 });
+
+test('nothing in the camp leaves a slot along the rail in which men get stuck in one another', () => {
+  const g = start(), free = (side: number, along: number) => { const p = deck(side, along, -25.6), y = g.world.groundHeight(p[0], p[2], -24.6); return y > -27.5 && !g.world.blocked(p[0], y + 0.35, p[2], 0.05, 1.3); };
+  for (const way of [-1, 1]) for (let along = 2; along < 19; along += 0.5) {
+    // From the middle of the gap outward and inward, as far as it goes.
+    let rail = 7.1; while (rail < 9.5 && free(way * rail, along)) rail += 0.1;
+    if (rail >= 9.5) continue;
+    let inner = rail - 0.2; while (inner > 2.5 && free(way * inner, along)) inner -= 0.1;
+    assert.ok(rail - inner > 1.2, `${(rail - inner).toFixed(1)} m between the rail and something at side ${(way * inner).toFixed(1)}, along ${along}`);
+  }
+});
