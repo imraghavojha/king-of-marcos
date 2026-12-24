@@ -11,7 +11,7 @@ def crates(m, G, n, seed=0):
 def billets():
     """The rooms they sleep in: a crate with a candle beside the bed, a pack on the wall."""
     for n, (G, P, deep, k, st, i, leg) in enumerate(q for q in ROOMS if q[4] == "s"):
-        C = by(G, 3.05, VB + 0.09, "v+"); r.cot(f"cot{n}", C, L[k], k, i); r.oc(f"kit{n}", by(G, 0.09, 2.25, "u+"), L[k], k, 0.62, 0.36, 0.66, lambda m, H: r.pack(m, H, 0.0), "woodFloor", health=30)
+        C = by(G, 3.05, VB + 0.09, "v+"); r.cot(f"cot{n}", C, L[k], k, i); r.oc(f"kit{n}", by(G, 0.09, 2.6, "u+"), L[k], k, 0.62, 0.36, 0.66, lambda m, H: r.pack(m, H, 0.0), "woodFloor", health=30)
 def pile(name, F, z, k=0):
     """Muskets stacked in a pyramid."""
     def draw(m, G):
@@ -38,7 +38,8 @@ def fire(x, y, logs=((1.7, 0.2, 1.7), (-0.8, 1.7, 3.0))):
     for i, (dx, dy, a) in enumerate(logs): r_ = land(x + dx, y + dy); q = kit.panel(f"oc.log{i}", "parapet", "woodPost", (x + dx, y + dy, sunk(r_, 0.4)[0]), a, 0, (1.6, sunk(r_, 0.4)[1], 0.4), 0, set=OC); q.mesh((x + dx, y + dy, r_)).tube((-0.8, 0, 0.2), (0.8, 0, 0.2), 0.2, "lumber#5a4532@0.4", 7)
 def freewall(leg, k, s, u, half):
     """The place nearest to u where something against the wall of side s stands before no door that opens."""
-    P = leg.P; shut = [(min(leg.U(q, i), leg.U(q, i + 1)), 2 * P) for (q, i) in OPEN.get((leg, k), {}) if q == s] + [(f_ * P + 0.3, 2.2) for f_ in (3, 7)] + ([(leg.st - 1.6, 3.2)] if s == -leg.side else [])
+    P, F = leg.P, leg.F; along = lambda p: (p[0] - F.x) * F.c + (p[1] - F.y) * F.s
+    shut = [(along(leg.H(q)(min(leg.U(q, i), leg.U(q, i + 1)) + P, 0)) - P, 2 * P) for (q, i) in OPEN.get((leg, k), {}) if q == s] + [(f_ * P + 0.3, 2.2) for f_ in (3, 7)] + ([(leg.st - 1.6, 3.2)] if s == -leg.side else [])
     ok = [q for q in (u + j * 0.35 * o for j in range(60) for o in (1, -1)) if 1.5 * P < q < leg.short - 6 and all(q + half < a or q - half > a + w for a, w in shut)]
     return ok[0] if ok else None
 def corridorarmy(leg, seed=0):
