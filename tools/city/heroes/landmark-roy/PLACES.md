@@ -94,6 +94,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Lift lobby | -774.4 | 17.8 | 71.83 |  |
 | Preparation room | -808.79 | 17.8 | 58.42 |  |
 | Link, entrance floor | -807.34 | 17.8 | 38.29 |  |
+| Joint with the twin, foot of the steps | -817.7 | 16.5 | 29.67 |  |
+| Joint with the twin, head of the ramp | -809.09 | 17.8 | 34.15 |  |
 | Common room | -823.29 | 17.8 | 40.45 |  |
 | Machine hall, street end | -742.78 | 17.8 | 46.28 |  |
 | Machine hall, welding end | -754.89 | 17.8 | 57.93 |  |
@@ -117,6 +119,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Gowning room | -776.59 | 22.6 | 64.5 |  |
 | Hall gallery | -783.3 | 22.6 | 74.55 |  |
 | Link, second floor | -807.34 | 22.6 | 38.29 |  |
+| Joint with the twin, foot of the steps | -817.7 | 21.3 | 29.67 |  |
+| Joint with the twin, head of the ramp | -809.09 | 22.6 | 34.15 |  |
 | North corridor, middle | -778.82 | 22.6 | 55.26 |  |
 | Yard side room 1 | -787.6 | 22.6 | 41.51 |  |
 | Yard side room 2 | -778.24 | 22.6 | 51.24 |  |
@@ -194,10 +198,10 @@ Guessed: every room. The entrance floor lies one storey over the yard, so the wo
 - `python3 tools/city/heroes/landmark-roy/model.py` writes everything. `model.py` is structure, floors, stairs and walls; `roof.py`, `plant.py` (what stands on the roofs, letters, lamps outside), `outside.py`, `places.py` say what they are; `dress.py` holds the pieces the rooms share, `works.py` the yard floor and the machine hall, `rooms.py` the hall, the lecture hall and the upper floors, `occupied.py` the set; `bearing.py` decides what each slab rests on.
 - `collapse.ts` shows what falls: one wall or column takes at most a few slabs with it, a row of columns on the entrance floor takes its strip down through every floor to the roof.
 - `walks.json` has the routes for `quad-kit/walk.ts`. Nine doors stand open, so all floors can be reached without breaking anything except the clean room.
-- The link ends exactly on the shared line with the western twin, on the two openings the twin has there: 3.0 by 3.0 m, building y -10 to -7, floors at world y 16.50 and 21.30. Our floors are 1.3 m higher, so the last five metres of the link step down between glass rails. The two upper storeys end in a wall; the fourth has a window over the twin's roof.
+- The link ends exactly on the shared line with the western twin, on the two openings the twin has there: 3.0 by 3.0 m, building y -10 to -7, without doors, floors at world y 16.50 and 21.30. Our floors are 1.3 m higher. Seven steps take that up, 4.4 m wide, and beside them a ramp of 1.55 m by 7.85 m (about 1 in 6) along the well. Between the two stands a concrete wall 1 m over our floor: cover against the twin, as the edge of the steps is cover the other way. On the second floor the low landing goes on past the ramp to the north glass, over the well. The two upper storeys have windows and no doors: the third looks into a window of the twin that sits exactly opposite (2.6 m wide, y 27.25 to 28.80, so it lies low over our floor), the fourth looks out over the twin's roof.
 - Near about 37,800 triangles, inside about 119,500 (limit 120,000), far 90, glass 426. Both are well under Ingram. Whoever adds something inside has to take something else away.
 - `clear` panes: the four entrance fields and the link have frames and no drawn pane, as in Ingram.
-- The name on the building differs from the real one by one letter, as the brief asks: MITTE becomes MITTA.
+- The name on the building differs from the real one by one letter: MITTE becomes MITTA, on both buildings.
 
 ## The floors at a glance
 | Floor | What it is | How one knows it |

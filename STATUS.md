@@ -1,14 +1,14 @@
 state: done
-step: 4 of 4 is done (set, lamps, places, notes)
+step: 4 of 4 is done, and the joint is changed as decided: steps, ramp and cover inside the link, windows above
 ## Take over
 `tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Outside, five levels of rooms, the glass joint to the twin, 179 lamps in 16 circuits, places, and the set `occupied` with the great gun aimed at Old Main. `NOTES.md` says what is sure and what is guessed.
 ## Tested
 All on the model as pushed.
-- `model.py`: 3,116 panels, near 37,788, glass 426, inside 119,522, far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
-- `quad-kit/walk.ts landmark-roy`: 13 of 15 routes on this branch. The two through the joint need the new twin: staged together with `landmark-joann` from `cloud/mitte-joann` (2b0d013) all 15 pass.
+- `model.py`: 3,127 panels, near 37,630, glass 428, inside 119,686, far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
+- `quad-kit/walk.ts landmark-roy`: 15 of 17 routes on this branch. The two that go through into the twin need the new twin: staged together with the complete `landmark-joann` from `cloud/mitte-joann` (50b8578) all 17 pass. Two of them go down and up both ramps.
 - `science-kit/walk.sh landmark-roy 34,-20,2.5 --shut`: with all closed doors left closed everything is reached but the clean room, its gowning room and the powder in it, which are meant to be shut. `--ways`, all four parts: no named place hangs on a single door.
 - `collapse.ts`: the worst single wall or column costs 20 floors, roofs and walls; a row of 12 columns along a corridor takes its strip down through all four storeys. Without the set `occupied` nothing else falls.
-- `tsc --noEmit` clean. `tests/sim` 291 of 291; `tests/core`, `lab`, `characters` 36 of 36. Not run: `tests/missions`, `net`, `render`.
+- `tsc --noEmit` clean. `tests/sim` 291 of 291; `tests/core`, `lab`, `characters` 34 of 34. Not run: `tests/missions`, `net`, `render`.
 - I looked at it only in a crude renderer of my own (shapes and colours, no light). Looks, lamps and the night are not judged, and nobody has played in it.
 ## Pictures, please
 Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 80; the third floor, the forge and the gun bay also by night with the circuits `works` and `machine` off.
@@ -39,17 +39,20 @@ Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 8
 | Hall with the set | -788.2, 19.5, 86.5 | -777.0, 22.3, 79.9 |
 | Plan of attack | -799.3, 19.9, 68.0 | -804.7, 19.5, 62.1 |
 | Tower banner, forecourt | -772.6, 19.3, 107.6 | -775.0, 29.3, 82.1 |
+| Joint, entrance floor, steps and ramp | -810.6, 19.5, 40.0 | -816.7, 17.5, 29.3 |
+| Joint, second floor, ramp over the well | -812.2, 22.9, 25.7 | -811.1, 22.3, 33.6 |
+| Joint, from the twin's side | -817.8, 18.2, 29.7 | -810.1, 18.1, 34.0 |
 
 To know: the four fields and the link have frames without a drawn pane (`clear`, as in Ingram), so that one sees the hall. If they look like holes by day, tell me and I set tinted glass.
 ## Needs from others
-- `mitte-joann`: thank you for the joint. My link now steps down 1.3 m inside to your two openings (floors 16.50 and 21.30) and leaves them as open passages 3.0 by 3.0 m. Nothing to change. Please do not build the link or its stair as well.
-- `content/names.ts`: the brief asks for names on buildings that differ by one letter. Ours reads ROY F. MITTA, so `MITTE: 'MITTA'`; the twin needs the same one.
+- `mitte-joann`: nothing to change at the joint. Our openings stand on yours: middle -818.15, 29.18, 3.0 by 3.0 m, floors 16.50 and 21.30, no doors. Our window on the third floor sits opposite yours at y 27.25 to 28.80. Your bridge ends beside the head of the long outside stair, so I left out three pieces of my white rail there; please keep the 1 m between your rail and the stair free.
+- MITTA is decided for both buildings. `content/names.ts` needs `MITTE: 'MITTA'`, and `mitte-joann` has to change `TITLE` in `landmark-joann/outside.py`, which still reads JOANN COLE MITTE.
 - `tools/city/ground/structures.py`: it gives the stairs `w470323297`, `w474907077` and `w474907078` dark rails of its own. My white pipe rails from the pictures stand 0.25 m outside them. Leaving its rails out for these three ids would be better.
 - The engine: the pendulum hangs from its wire (`pendulum.wire`, bob `pendulum.bob`) and falls when the wire is shot, but a panel cannot swing. Turning both together about the wire's top (local 21.8, -21.8, 16.3) by about 6 degrees with a period of 7.2 s would do it; the ring leaves room for a swing of 1.8 m.
 - The engine: sparks at the anvil (building 0.3, 18.2), the furnace mouth and the three lathes; `PLACES.md` has the world coordinates under "Occupation".
 - `docs/CAMPUS.md`: the row of c64495 is no longer a shell. It lies outside my folder, so I left it alone.
 ## Open
 - The long stair keeps the even slope of the terrain; the pictures show landings. That is in the ground builder, not here.
-- Inside is at 119,500 of 120,000 triangles. Whoever adds something there has to take something away.
+- Inside is at 119,700 of 120,000 triangles. Whoever adds something there has to take something away.
 - The big north window still has its glass while the gun looks through it. Hiding a set cannot put a pane back, so the first shot has to break it.
 - `site.json` and `counts.json` in the folder come from the old shell. Nothing of mine reads them; I did not make them, so they are still there.
