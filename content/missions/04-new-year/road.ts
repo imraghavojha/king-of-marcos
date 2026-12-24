@@ -205,7 +205,7 @@ function calmer(c: C) {
 }
 /** Everybody else who was still after somebody. There is nobody left who would thank them for it. */
 function givesUp(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, mine = new Set([...FIRES.keys()].map(fire).concat(SEEKERS.map((_, k) => seeker(k)), RIDERS, 'champion').map((id) => a.groups.indexOf(id)));
+  const g = host(c), a = g.s.army, v = a.view, mine = new Set([...FIRES.keys()].map(fire).concat(SEEKERS.map((_, k) => seeker(k)), RIDERS, c.counters.spared === undefined ? [] : 'champion').map((id) => a.groups.indexOf(id)));
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !mine.has(a.group[i]) && c.players.some((p) => flat(p.position, where(c, i)) < 150)) pose(g, i, 'flee');
   // And once nobody can see them they are gone.
   const flees = 7;
@@ -247,7 +247,7 @@ function route(c: C, from: Vec3, to: Vec3): number[][] {
 export const leader = (c: C) => c.players.find((p) => p.id === c.counters['rd/leader'] && p.health > 0);
 export const front = (c: C): Vec3 | undefined => (c.counters['rd/n'] === undefined ? undefined : along(c, c.counters['rd/at']));
 /** Metres from the leader at which they stop and call, and at which they go on. */
-const FAR = 24, NEAR = 12;
+const FAR = 24, NEAR = 12, PATIENCE = 45;
 
 /** Who is with you: everybody who has come out, or was right behind you. The rest have found another way. */
 function joins(c: C) {
@@ -274,13 +274,14 @@ function tellWho(c: C) {
 function halted(c: C): '' | 'down' | 'fear' | 'far' {
   const n = c.counters, p = leader(c), f = front(c);
   if (!p || !f) return 'far';
+  if (!row(c).length) return '';
   if (awake(c).some((i) => flat(where(c, i), f) < 18)) return 'fear';
   if (p.stance === 'crouch' && flat(p.position, f) < 9) return 'down';
   const d = flat(p.position, f);
-  if (n['rd/far'] !== undefined ? d > NEAR : d > FAR) {
+  // They wait for three quarters of a minute in all. After that they know who they are walking with, and go where they saw you go.
+  if ((n['rd/waited'] ?? 0) < PATIENCE && (n['rd/far'] !== undefined ? d > NEAR : d > FAR)) {
     if (mark(c, 'rd/far')) { cue(c, 'road/wait'); if (mark(c, 'rd/say/wait')) c.act(LINES.wait); }
-    // They have seen where you went. After three quarters of a minute they go there by themselves.
-    return since(c, 'rd/far') > 45 ? '' : 'far';
+    return 'far';
   }
   delete n['rd/far'];
   return '';
@@ -310,15 +311,36 @@ function people(c: C) {
     p = f ? [...out].sort((a, b) => flat(a.position, f) - flat(b.position, f))[0] : out[0];
     n['rd/leader'] = p.id;
   }
+  // Somebody who only stands there does not hold them up when a friend walks on.
+  if (p && f) {
+    const was = p, goal = roadGoal(c);
+    n['rd/idle'] = pace(was) < 0.3 ? (n['rd/idle'] ?? 0) + 1 : 0;
+    const on_ = n['rd/idle'] > 90 && out.find((q) => q !== was && flat(q.position, f) < FAR && (pace(q) > 0.5 || flat(q.position, goal) < flat(was.position, goal) - 3));
+    if (on_) { p = on_; n['rd/leader'] = p.id; n['rd/idle'] = 0; }
+  }
   if (!p) return;
   if (n['rd/n'] === undefined) { drop(c, p.position); n['rd/at'] = 0; }
+  // Too often left behind: they find the way over the bank by themselves, until he is back with them.
+  const alone = us.length > 0 && f !== undefined && (n['rd/waited'] ?? 0) >= PATIENCE && flat(f, p.position) > (n['rd/alone'] === undefined ? FAR : NEAR);
+  if (alone !== (n['rd/alone'] !== undefined)) { n['rd/n'] = Math.min(n['rd/n'], Math.ceil(n['rd/at'])); if (alone) mark(c, 'rd/alone'); else delete n['rd/alone']; }
+  if (alone) {
+    const end = crumb(c, n['rd/n']), z = local(end)[2], to = z > -80 ? FOOT : z > -94 && end[1] < -33 ? KERB : TOWN;
+    if (n['rd/n'] - n['rd/at'] < 6 && flat(end, at(TOWN)) > 1.5) for (const q of route(c, end, on(c, to, to === FOOT ? undefined : -26)).slice(0, 40)) drop(c, q);
+  }
   // The trail. Whoever has jumped, fallen or driven far ahead is found by the map.
-  const last = crumb(c, n['rd/n']), gap = flat(last, p.position), behind = n['rd/n'] - n['rd/at'], ok = p.stance !== 'air' && p.stance !== 'mantle';
+  const last = crumb(c, n['rd/n']), gap = flat(last, p.position), behind = n['rd/n'] - n['rd/at'], ok = !alone && p.stance !== 'air' && p.stance !== 'mantle';
   if (ok && gap >= STEP && behind < KEPT - 24) {
-    if (gap < 2.5) drop(c, p.position);
+    // Whoever turns round and comes back to them has not made a longer way. The loop goes.
+    let back = Math.ceil(n['rd/at']);
+    while (back < n['rd/n'] - 3 && flat(crumb(c, back), p.position) > STEP * 1.2) back++;
+    if (back < n['rd/n'] - 3) n['rd/n'] = back;
+    else if (gap < 2.5) drop(c, p.position);
     else if (c.tick % 10 === 0) for (const q of route(c, last, p.position).slice(0, KEPT - 24 - Math.ceil(behind))) drop(c, q);
   }
   const why = us.length ? halted(c) : '', here = along(c, n['rd/at']);
+  if (why === 'far') n['rd/waited'] = (n['rd/waited'] ?? 0) + 1 / 30;
+  // With all of them in the cart there is nobody who could fall behind.
+  if (us.length && !row(c).length) { n['rd/at'] = n['rd/n']; delete n['rd/far']; }
   // A step behind him, and right behind him if he stands beside the lame one.
   if (!why && flat(here, p.position) > (p.vehicle === null ? 1.3 : 3.4)) {
     const k = Math.floor(n['rd/at']), len = Math.max(0.3, flat(along(c, k), along(c, k + 1)));
@@ -457,7 +479,7 @@ const beside = (p: Vec3, from: Vec3, k: number): Vec3 => { const d = Math.max(0.
 /** Somebody a rider could see from his horse: on his feet, not under a blanket, not flat on the ground in the dark. */
 function visible(c: C, from: Vec3, r: number) {
   const down = halted(c) === 'down';
-  return row(c).filter((id) => { const h = c.person(id)!.position; return flat(h, from) < (down ? (lit(h) ? r * 0.55 : 4) : lit(h) ? r : r * 0.8); });
+  return row(c).filter((id) => { const h = c.person(id)!.position; return flat(h, from) < (down ? (lit(h) ? r * 0.55 : 1.6) : lit(h) ? r : r * 0.8); });
 }
 const follows = (c: C, to: Vec3, from: Vec3) => halted(c) !== 'down' && flat(to, from) < (lit(to) ? 46 : 15);
 const go = (c: C, next: string) => { mark(c, 'rd/r/' + next); cue(c, 'road/' + next); };
@@ -476,7 +498,7 @@ function riders(c: C) {
   }
   const men = alive(c, RIDERS), fighting = men.some((i) => !quietly(c, i));
   if (!men.length) { mark(c, 'rd/r/over'); return; }
-  if (!fighting && hurt(c, RIDERS) && t('strikes') < 0) { go(c, 'strikes'); rise(c, RIDERS); mark(c, 'rd/fight'); return; }
+  if (!fighting && hurt(c, RIDERS) && t('strikes') < 0) { go(c, 'strikes'); rise(c, RIDERS); mark(c, 'rd/fight'); [n['rd/struck'], n['rd/struck/x'], n['rd/struck/z']] = [c.tick, p.position[0], p.position[2]]; return; }
   if (fighting) return;
   const all = (to: Vec3, speed: number) => { const from = where(c, men[0]), was = [n['rd/r/x'], 0, n['rd/r/z']]; if (n['rd/r/x'] === undefined || flat(was, to) > 0.5) [n['rd/r/x'], n['rd/r/z'], n['rd/r/fx'], n['rd/r/fz']] = [to[0], to[2], from[0], from[2]]; const back: Vec3 = [n['rd/r/fx'], 0, n['rd/r/fz']]; return men.map((i, k) => gallop(c, i, beside(to, back, k), speed * (1 - 0.04 * k))).every(Boolean); };
   const leave = (key: string) => { if (t(key) >= 0 && t('leave') < 0) go(c, 'leave'); };
