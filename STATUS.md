@@ -30,9 +30,13 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 8 of 8 played. The cri
 
 **Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1; 13-bus-loop with four, 3.8: `tower` 27, `out` 12, `queue` 6; 14-office-hours alone, 2.0: `store` 3, `learned` 2; 16-first-day alone, 1.1: `king` 2, `quad` 1.
 
-**How firm it is:** 13 alone is over the bar by less than one down in 27 minutes. 16 alone is inside it only through seed 1; in seed 2 nobody goes down. 11 with four is inside it only as a mean: 1.7 and 3.7. North-halls played the same seeds on the older ec0bb15b: 11 of 16 cells fall on the same side of the bar. The other five: 11 with four (1.4 there, 2.8 here), 13 alone (0.0 and 2.6), 14 alone (2.6 and 2.0), 14 with four (3.9 and 0.6), 16 alone (0.0 and 1.1). Missions 13 and 16 and some of the engine were changed between the two commits, 14 was not: that much is chance with two games.
+**How firm it is:** 13 alone is over the bar by less than one down in 27 minutes. 16 alone is inside it only through seed 1; in seed 2 nobody goes down. 11 with four is inside it only as a mean: 1.7 and 3.7. North-halls played the same seeds on the older ec0bb15b: 11 of 16 cells fall on the same side of the bar. The other five: 11 with four (1.4 there, 2.8 here), 13 alone (0.0 and 2.6), 14 alone (2.6 and 2.0), 14 with four (3.9 and 0.6), 16 alone (0.0 and 1.1). Missions 11, 13, 14 and 16 and some of the engine were changed between the two commits, so this does not say how much is the change and how much is chance.
 
 **Before it goes live: `setup.sh` ends with NOT READY, 21 of 800 quick tests fail on this commit, and only with the new walk.** The nine files with the failures, 104 tests, same checkout: with the new walk 83 pass, with the old one (`LAB_GAIT=1 node --import ./tools/lab/gait.ts --test …`) all 104. I have not looked into whether the walk is wrong or the tests press the keys for the old one. Both are possible.
+
+**On the newest state of the branch, 558fd3ea, 12 of the 21 are left** (the same nine files: 92 of 104 pass): all nine of `course`, one of `boss-rules` (nets), one of `mission-tools` (the wounded), one of `plays` (somebody on his shoulders). The nine others are mended there. The table of downs above is of 28841ca6; the walk was changed again after it ("The walk, final", 0aec911a), and I have not played that.
+
+What failed on 28841ca6:
 
 - **Look at these first, a player does them. `tests/sim/course.test.ts` (9):** whoever jumps short hangs and does not get up again; whoever steps off the edge still stands on it instead of hanging; the leap from lip to lip, the jump from a sinking slab to a rising one, and being pulled up by a neighbour or a friend do not happen in the test; on the tipping floor not all three men fall.
 - **`water-and-traps` (2):** whoever walks forward out of the theatre trap does not reach the stage (mission 8); he does not get through the open side of a damaged deck.
