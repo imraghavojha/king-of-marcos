@@ -42,3 +42,21 @@ Smiths and apprentices in shifts, a master who draws on the whiteboards, carters
 **New mechanics, at most two** (docs/references/mechanics.md): *Drop it!* (10), because these are craftsmen and not soldiers, and *their shield* (9), first lying on a bench in Ingram.
 
 **Waits for buildings:** Ingram's atrium and makerspace, Supple's outer wall, Mitte's bay, McCoy's lobby. I asked their builder for doors, panels and a `workshop` set on December 23.
+
+## The big moment: the crane (docs/SETPIECES.md)
+
+Not built yet. Model: the winch in Uncharted 4. Two to three minutes, between act 1 and act 2: it becomes the loud way into Ingram.
+
+| Step | What happens | How it gets tight, and what must be seen |
+|---|---|---|
+| 1 Up | Sima Hall, the building site on Academy Street. Fire behind you on the ramp. Up through floors without walls | One stair, open side always towards Ingram, whose forge glows below |
+| 2 The hook | Top floor. The load, a bundle of steel, hangs a jump away. The Guild lets the brake go | Waits for the crew and for a look. Jump, or be pulled across by the wrist |
+| 3 Out | The arm swings. Ground falls away to 30 m. Crossbows from Supple's roof, one hand on the chain, pistol in the other | You steer by leaning. Shots at the bundle drop beams on those below |
+| 4 Worse | They turn the winch: you drop 12 m and stop dead. One of the two chains goes, the bundle tips | Climb to the high side. A friend's hand counts here |
+| 5 In | It swings back, lower and faster, straight at the makerspace doors. Through them, into the forge | Fills the picture for the last three seconds |
+| 6 Quiet | On your back among sparks. The hammering has stopped. Somebody at a bench looks at you | This is where act 2 begins |
+
+Distances: Sima Hall (-795, 280) to the forge (-656, 228.5) is 148 m. A tower crane's arm reaches 60 to 75 m, so the crane cannot stand at Sima itself. It has to stand between the two, near (-725, 252), and serve both. Whoever builds Sima Hall should place it there.
+
+Needs from others: Sima Hall (missing in the city, belongs to "Full campus, part 1"), the crane as a drawn moving `piece`, and hanging from an edge that swings, which `edges` with `on` already allows.
+

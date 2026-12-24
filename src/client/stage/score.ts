@@ -9,6 +9,7 @@ import type { street } from './street.ts';
 import type { supplies } from './supplies.ts';
 import type { arena } from './arena.ts';
 import type { river } from './river.ts';
+import type { workshops } from './workshops.ts';
 
 export type Model =
   | keyof typeof models
@@ -19,6 +20,7 @@ export type Model =
   | keyof typeof supplies
   | keyof typeof arena
   | keyof typeof river
+  | keyof typeof workshops
   | 'ladder'
   | 'actor'
   | 'light'
@@ -28,6 +30,7 @@ export type Model =
   | 'spring'
   | 'torchFire'
   | 'steam'
+  | 'fume'
   | 'spume'
   | 'silt'
   | 'bore';

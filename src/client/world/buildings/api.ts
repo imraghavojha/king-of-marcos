@@ -1,4 +1,6 @@
+import type { Material } from 'three/webgpu';
 import type { Vec3 } from '../../../shared/types.ts';
+import type { PanelSpec } from './chunks.ts';
 
 /** The army's five contingents and the king's household. Decides banner colours and charges. Append only. */
 export const CONTINGENTS = ['pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const;
@@ -12,6 +14,8 @@ export interface CityHost {
   set(slug: string, set: string, shown: boolean): void;
   zones(zones: readonly Zone[]): void;
   light(building: string | number, share: number): void;
+  moving: Material;
+  rubble(specs: PanelSpec[], seed: number, push: Vec3): void;
 }
 
 class CityApi {
@@ -20,6 +24,11 @@ class CityApi {
   private readonly list = new Map<string, Zone>();
   attach(host: CityHost) { this.host = host; for (const call of this.early.splice(0)) call(host); }
   private run(call: (host: CityHost) => void) { if (this.host) call(this.host); else this.early.push(call); }
+
+  /** The walls' own material, for pieces of building that move. The mesh needs the fields of mesh.ts and a `slot`. */
+  moving(use: (material: Material) => void) { this.run((h) => use(h.moving)); }
+  /** Breaks what is described into loose pieces that fall and stay. */
+  rubble(specs: PanelSpec[], seed: number, push: Vec3) { this.run((h) => h.rubble(specs, seed, push)); }
 
   /** Shows or hides one of a hero's named sets, in the picture and in this machine's own collision. */
   showSet(slug: string, set: string) { this.run((h) => h.set(slug, set, true)); }

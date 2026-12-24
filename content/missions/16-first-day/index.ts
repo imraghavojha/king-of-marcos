@@ -147,7 +147,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         region: ['main', 'ridge', 'hill'],
         beacon: wayUp,
         quiet: true,
-        arrive: [{ weather: 'clear', hour: 7.72 }, { reward: 'heal', at: 'upper' }],
+        arrive: [{ weather: 'clear', hour: 7.95 }, { reward: 'heal', at: 'upper' }],
         beats: [alive('king', king, release)],
         nudge: (c) => [c.counters.asked === undefined ? lines.idleKing : lines.idleRope],
         done: (c) => c.id === 'king' && c.counters.sky2 !== undefined && (c.tick - c.counters.sky2) / 30 > 5,

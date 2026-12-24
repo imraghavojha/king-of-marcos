@@ -1,12 +1,17 @@
 import * as T from 'three/webgpu';
 import type { ClientContext, FilmControl } from '../../core/context.ts';
 import type { SimEvent, Vec3 } from '../../../shared/types.ts';
+import { ANIMS } from '../../../shared/constants.ts';
 import type { Animator } from '../../characters/players/animator.ts';
 import type { Rig } from '../../characters/players/skeleton.ts';
 import { smooth } from '../../characters/players/maths.ts';
-import { render, type Grade } from '../../render/api.ts';
+import { bodies } from '../../characters/players/api.ts';
+import { environment, render, type Grade } from '../../render/api.ts';
 import { sound } from '../lines.ts';
+import type { Frame } from '../score.ts';
 import type { Touch } from './touch.ts';
+import type { Gaze } from './gaze.ts';
+import type { Walks } from './walk.ts';
 import { Actor, type Performance, type Place } from './actor.ts';
 import { drift, number, point, type Key } from './tracks.ts';
 
@@ -19,6 +24,8 @@ export interface Shot {
   lens: Key<number>[];
   /** What is sharp. Left out, everything is. `range` and `spread` as in render.lens. */
   focus?: Key<Vec3>[]; range?: number; spread?: number;
+  /** The camera tilts to its side, in degrees: 90 lies on its right ear. */
+  roll?: Key<number>[];
   /** How much the operator's hands move: 0 a tripod, 1 held still, 3 hurried. */
   hand?: number;
   /** This take happens somewhere else than the scene, for example at the player's head. Asked when the take starts. */
@@ -26,7 +33,8 @@ export interface Shot {
   /** The look of this take alone, over the scene's: a brighter face, thinner mist. */
   grade?: Look;
 }
-export type Look = Partial<Pick<Grade, 'stops' | 'contrast' | 'saturation' | 'vignette' | 'grain' | 'warmth' | 'haze'>>;
+/** `fill` is the soft light beside the lens that keeps near things readable during play (0.65). In a scene it flattens faces, so scenes have 0.15 unless they say otherwise. */
+export type Look = Partial<Pick<Grade, 'stops' | 'contrast' | 'saturation' | 'vignette' | 'grain' | 'warmth' | 'haze'>> & { fill?: number };
 export interface Line { at: number; seconds: number; text: string; speaker: string }
 export interface Noise { at: number; id: string; position: Vec3 }
 export interface Scene {
@@ -52,15 +60,20 @@ export interface Scene {
   /** Where the lines come from: the phone, a doorway. */
   voice?: Vec3;
   noises?: Noise[];
-  /** Things on the set. `root` stands in the scene's frame. */
+  /** Things on the set. `root` stands in the scene's frame. Built once while the mission loads and then kept hidden, so nothing is made during play. */
   dress?(root: T.Group, ctx: ClientContext): SetPiece;
 }
-export interface SetPiece { update(t: number, dt: number, actor: Actor, ctx: ClientContext): void; dispose(): void }
+/** Lights, smoke and everything else that counts while it exists belong in `begin`, and go again in `end`. A scene can play more than once. */
+export interface SetPiece {
+  /** People and props the staging already knows, as notes in this frame's score. */
+  staged?(f: Frame, t: number): void;
+  begin?(ctx: ClientContext): void; update?(t: number, dt: number, actor: Actor, ctx: ClientContext): void; end?(): void }
 
 const HOLD = 0.55, SKIP = ['Space', 'KeyE', 'Enter'];
 const eye = new T.Vector3(), turn = new T.Quaternion(), homeTurn = new T.Quaternion(), look = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), away = new T.Vector3(), shake = new T.Euler();
 const STYLE = `
-#ui.filming .hud { opacity: 0; }
+#ui.filming .hud, #ui.over .hud { opacity: 0; }
+#ui.filming .hud, #ui.over .hud { transition: none; }
 #ui .hud { transition: opacity .5s; }
 .film { position: absolute; inset: 0; pointer-events: none; }
 .film .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
@@ -75,12 +88,13 @@ const STYLE = `
 
 /** Plays one scene at a time on this machine. The simulation runs on, and nothing here ever reaches it. */
 export class Film implements FilmControl {
-  private scene: Scene | null = null; private t = 0; private set: SetPiece | null = null;
+  private scene: Scene | null = null; private t = 0; private set: SetPiece | null = null; private stand: T.Group | null = null;
+  private readonly sets = new Map<Scene, { root: T.Group; set: SetPiece }>();
   private readonly root = new T.Group(); private readonly actor = new Actor();
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
   private dom: { root: HTMLElement; dark: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
-  private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
+  private usual: Grade | null = null; private fill: number | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
   /** An ending has been seen: the picture stays dark until the next mission. */
   private dark = false;
   private lens: { distance: number; range: number; spread: number } | null = null;
@@ -102,25 +116,35 @@ export class Film implements FilmControl {
   /** Seconds into the scene, for tests. */
   get time() { return this.t; }
 
+  /** While the mission loads. The renderer's parade finds the hidden things and writes their shaders behind the title card. */
+  build(scene: Scene, ctx: ClientContext) {
+    if (!scene.dress || this.sets.has(scene)) return;
+    const root = new T.Group(); root.visible = false; this.root.add(root); this.sets.set(scene, { root, set: scene.dress(root, ctx) });
+  }
+  /** The set stands in the scene's frame, also when that frame drives. */
+  private carry() { if (this.stand) { const { origin, yaw } = this.place; this.stand.position.set(origin[0], origin[1], origin[2]); this.stand.rotation.set(0, yaw, 0); this.stand.updateMatrixWorld(true); } }
   /** False when the player is in danger: then there is no scene. */
   play(scene: Scene, ctx: ClientContext): boolean {
-    this.stop(ctx);
+    this.stop(ctx); this.gaze?.reset(); this.walks?.reset();
     if (scene.black === undefined && danger(ctx)) return false;
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
     this.scene = scene; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
     this.startTick = ctx.snapshot?.tick ?? 0;
     if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
-    this.root.position.fromArray(this.place.origin); this.root.rotation.set(0, this.place.yaw, 0); this.root.updateMatrixWorld(true);
-    this.set = scene.dress?.(this.root, ctx) ?? null;
+    this.build(scene, ctx); const built = this.sets.get(scene); this.set = built?.set ?? null; this.stand = built?.root ?? null;
+    if (this.stand) this.stand.visible = true; this.carry(); this.set?.begin?.(ctx);
     ctx.ui.classList.add('filming');
     return true;
   }
   stop(ctx: ClientContext) {
     if (!this.scene) return;
-    this.set?.dispose(); this.set = null; this.scene = null; this.ended = true; this.root.clear(); render.lens = null; this.lens = null;
+    this.set?.end?.(); if (this.stand) this.stand.visible = false; this.set = this.stand = null; this.scene = null; this.ended = true; render.lens = null; this.lens = null;
     if (this.usual) { render.grade = this.usual; this.usual = null; }
+    if (this.fill !== null) { environment.fill.value = this.fill; this.fill = null; }
     this.keys.clear(); ctx.ui.classList.remove('filming'); this.dom?.say.classList.remove('on'); this.dom?.skip.classList.remove('on'); if (this.dom) this.dom.title.style.opacity = '0';
   }
+  /** The mission starts again, or goes back to a checkpoint: out of the dark. */
+  reset(ctx: ClientContext) { this.stop(ctx); this.dark = false; this.black = 0; ctx.ui.classList.remove('over'); }
   events(events: SimEvent[], ctx: ClientContext) {
     if (this.holds && this.scene?.black === undefined) for (const e of events) if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) this.yield();
   }
@@ -133,10 +157,10 @@ export class Film implements FilmControl {
     const d = this.dom!, scene = this.scene;
     // Out of the dark again after a skip.
     if (!this.dark) this.black = Math.max(0, this.black - dt / 0.4); d.dark.style.opacity = String(this.black);
-    // Nothing of the game shows over a dark ending.
-    if (this.dark) ctx.ui.classList.add('filming');
+    // Nothing of the game shows over a dark ending, whoever else turns `filming` off.
+    ctx.ui.classList.toggle('over', this.dark);
     if (this.named > 0) this.named -= dt; d.name.classList.toggle('on', this.named > 0);
-    if (!scene) return;
+    if (!scene) { if (this.dark) return; this.gaze?.apply(ctx); this.walks?.apply(ctx, this.head); return; }
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
     const waiting = !!ctx.ui.querySelector('.card:not(.off)') || (this.t === 0 && (ctx.snapshot?.tick ?? 0) < this.startTick + 2);
     if (!waiting) this.t += dt;
@@ -163,7 +187,7 @@ export class Film implements FilmControl {
     from[0] += drift(t, 31) * 0.004 * hand; from[1] += (Math.sin(t * 1.55) * 0.0025 + drift(t * 1.3, 32) * 0.003) * hand; from[2] += drift(t, 33) * 0.004 * hand;
     world(from, eye); world(to, away);
     look.lookAt(eye, away, UP); turn.setFromRotationMatrix(look);
-    homeTurn.setFromEuler(shake.set(drift(t * 1.6, 34) * 0.0042 * hand * wide, drift(t * 1.4, 35) * 0.0048 * hand * wide, drift(t * 0.9, 36) * 0.0045 * hand)); turn.multiply(homeTurn);
+    homeTurn.setFromEuler(shake.set(drift(t * 1.6, 34) * 0.0042 * hand * wide, drift(t * 1.4, 35) * 0.0048 * hand * wide, drift(t * 0.9, 36) * 0.0045 * hand - (s.roll ? (number(s.roll, t) * Math.PI) / 180 : 0))); turn.multiply(homeTurn);
 
     // ---- and the way back to the player, without a cut
     const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
@@ -173,18 +197,21 @@ export class Film implements FilmControl {
     if (focus === undefined || k > 0.98) this.lens = null;
     else this.lens = { distance: focus, range: (s.range ?? focus * 0.12) * (1 + k * 40), spread: (s.spread ?? 2) * (1 - k * 0.7) };
     render.lens = this.lens;
+    const soft = (this.fill ??= environment.fill.value as number), { fill = 0.15, ...tint } = { ...scene.grade, ...s.grade }; environment.fill.value = fill + (soft - fill) * k;
     if (scene.grade || this.usual || s.grade) {
       const usual = (this.usual ??= render.grade), mixed: Grade = { ...usual };
-      for (const [name, value] of Object.entries({ ...scene.grade, ...s.grade }) as [keyof Look, number][]) mixed[name] = value + (usual[name] - value) * k;
+      for (const [name, value] of Object.entries(tint) as [keyof typeof tint, number][]) mixed[name] = value + (usual[name] - value) * k;
       render.grade = mixed;
     }
   }
   /** After the players have been posed, before the picture is drawn. */
-  update(dt: number, ctx: ClientContext) { if (this.scene) this.set?.update(this.t, dt, this.actor, ctx); }
+  update(dt: number, ctx: ClientContext) { if (this.scene) { this.carry(); this.set?.update?.(this.t, dt, this.actor, ctx); } }
 
+  /** Before the notes of this frame are drawn. */
+  staged(f: Frame) { if (this.scene) this.set?.staged?.(f, this.t); }
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
     if (id !== this.me) return false;
-    if (this.scene) { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
+    { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
     const star = this.scene?.star, p = group.position;
     if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return false; }
     this.actor.play(star, this.t, this.place, animator, rig, [p.x, p.y, p.z]);
@@ -195,22 +222,27 @@ export class Film implements FilmControl {
   private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */
   touch: Touch | null = null;
-  get pace() { return this.touch?.pace ?? 1; }
+  /** The lens of somebody who stands still and looks. */
+  gaze: Gaze | null = null;
+  walks: Walks | null = null;
+  get pace() { return Math.min(this.touch?.pace ?? 1, this.walks?.pace ?? 1); }
 
   private speak(scene: Scene, t: number) {
     const { origin, yaw } = this.place, c = Math.cos(yaw), q = Math.sin(yaw), say = this.dom!.say, lines = scene.lines ?? [], noises = scene.noises ?? [];
     const out = (p: Vec3): Vec3 => [origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c];
     while (this.heard < noises.length && t >= noises[this.heard].at) { const n = noises[this.heard++]; sound({ id: n.id, position: out(n.position), scene: true }); }
-    while (this.said < lines.length && t >= lines[this.said].at) { const l = lines[this.said++]; say.textContent = l.text; sound({ id: `voice/${l.speaker}/${this.said}`, position: out(scene.voice ?? [0, 1.5, 0]), scene: true, seconds: l.seconds, text: l.text }); }
+    while (this.said < lines.length && t >= lines[this.said].at) { const l = lines[this.said++]; say.textContent = l.text; if (l.speaker === 'player') (bodies.get(this.me) as { say?(text: string, seconds: number): void } | undefined)?.say?.(l.text, l.seconds); sound({ id: `voice/${l.speaker}/${this.said}`, position: out(scene.voice ?? [0, 1.5, 0]), scene: true, seconds: l.seconds, text: l.text }); }
     const now = lines[this.said - 1]; say.classList.toggle('on', !!now && t < now.at + now.seconds + 0.25);
   }
 }
 
+/** Dead, or on the way out. Somebody who is only knocked down gets up again while the scene still plays. */
+const HARMLESS = new Set([ANIMS.indexOf('idle'), ANIMS.indexOf('death'), ANIMS.indexOf('flee')]);
 /** A scene must never cost anyone their life. */
 function danger(ctx: ClientContext): boolean {
   const me = ctx.local?.state ?? ctx.snapshot?.players.find((p) => p.id === ctx.transport.playerId), s = ctx.snapshot?.soldiers;
   if (!me || !s) return false;
   if (me.stance === 'downed' || me.stance === 'dead') return true;
-  for (let i = 0; i < s.count; i++) if (!s.pose?.[i] && s.anim[i] !== 0 && (s.x[i] - me.position[0]) ** 2 + (s.y[i] - me.position[1]) ** 2 * 4 + (s.z[i] - me.position[2]) ** 2 < 144) return true;
+  for (let i = 0; i < s.count; i++) if (!s.pose?.[i] && !HARMLESS.has(s.anim[i]) && (s.x[i] - me.position[0]) ** 2 + (s.y[i] - me.position[1]) ** 2 * 4 + (s.z[i] - me.position[2]) ** 2 < 144) return true;
   return false;
 }

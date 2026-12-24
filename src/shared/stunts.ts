@@ -31,7 +31,9 @@ const PULL = 18,
   /** Hanging from a hand he is a little lower. */
   ARM = 0.3,
   SETTLE = 8,
-  /** Seconds until somebody who needs a hand finds his own way up. */
+  /** With somebody coming to help him, he gives them so long. */
+  WAIT = 50,
+  /** Ticks until somebody who needs a hand finds his own way up. */
   STUBBORN = 240;
 
 /** Weapons in these states: one hand is free, or none. Anything else is up to the player. */
@@ -289,7 +291,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       return true;
     }
     const jumps = s.t > 4 && pressed & B.jump, look = -Math.sin(input.yaw) * e.ox - Math.cos(input.yaw) * e.oz;
-    const ready = s.t > SETTLE && (def.alone !== false || s.t > STUBBORN);
+    const ready = s.t > SETTLE && (def.alone !== false || s.t > STUBBORN) && (!def.hand || s.t > WAIT);
     if (jumps) {
       const away = toward < -0.35 || (wish.strength < 0.3 && look > 0.5) || Math.abs(side) > 0.6;
       const goal = away ? next(p, course, s.on, wish.strength > 0.3 ? wish : { x: -Math.sin(input.yaw), z: -Math.cos(input.yaw), strength: 1 }, false) : next(p, course, s.on, wish, true);

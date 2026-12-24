@@ -25,7 +25,7 @@ function start(mission: string, act = '') {
   for (const key of ['hour', 'weather', 'soldiers'] as const) if (choice[key] !== '') q.set(key, choice[key]);
   location.search = q.toString().replace(/=(?=&|$)/g, '');
 }
-export const watch = (r: Report, whole = false) => { location.search = `?lab&play&mission=${r.mission}&report=${r.id}${whole ? '&from=0' : ''}`; };
+export const watch = (r: Report, whole = false) => { location.search = `?lab&play&mission=${r.mission}&report=${r.id}${r.as ? `&as=${r.as}` : ''}${whole ? '&from=0' : ''}`; };
 
 export async function showLab(ui: HTMLElement) {
   const list = el('div', 'days'), places = el('div', 'acts'), options = el('div', 'options'), found = el('div', 'reports');

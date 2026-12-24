@@ -55,13 +55,14 @@ export function front({ s, ring, run, clear, doorway, walls, F, W, U, B, post })
     const mid = run(s, 'track wall', a, b, 3.96, 7.9, tan, 1, { most: 7, build: 'brick', t: 0.42, back: khaki, holes })[0];
     const up = run(s, 'track wall', a, b, 7.9, 12.3, tan, 2, { most: 7, build: 'brick', t: 0.42, back: wallPaint, holes: holes.map((h) => ({ ...h, z: 0.6, h: 1.35 })) })[0];
     for (const q of [mid, up]) for (const k of sides) q.foot.box(k * 3.1, 0.38, q === mid ? 1.97 : 1.88, 0.7, 0.36, q === mid ? 3.94 : 3.76, tan, 60);
+    for (const q of [mid, up]) q.foot.box(-bay / 2, -0.33, q === mid ? 1.97 : 1.85, 0.8, 0.25, q === mid ? 3.94 : 3.7, khaki, 62); // pilasters along the track, as in the photograph
     for (const [q, zs] of [[mid, [0.1, 0.34, 3.3, 3.54]], [up, []]]) for (const z of zs) q.foot.box(0, 0.22, z, 5.5, 0.035, 0.15, brown, 58);
     up.foot.box(0, 0.35, 3.42, bay, 0.62, 0.66, tan); up.foot.box(0, 0.42, 3.92, bay, 0.86, 0.36, trim); up.foot.box(0, 0.5, 4.2, bay, 1.04, 0.2, trim); up.foot.box(0, 0.2, 4.34, bay, 0.7, 0.12, 'seamMetal#d8d1bf');
     walls.old.push(up); walls.old.push(mid);
   }
   // The wall behind the arcade. Doors in the first bay, the big court gate in the fifth.
   s.gates.court = []; s.gates.front = []; s.gates.east = [];
-  const inner = run(s, 'court wall', [2.7, 34.75], [71.9, 34.75], F - 0.6, U - 0.25, tan, 0, { build: 'brick', t: 0.3, back: 'block#d8caa9', most: 3.9, holes: [
+  const inner = run(s, 'court wall', [2.7, 34.75], [71.9, 34.75], F - 0.6, U - 0.25, 'brickTan#8a7050', 0, { build: 'brick', t: 0.3, back: 'block#d8caa9', most: 3.9, holes: [
     { at: 3.4, w: 3.6, z: 0.6, h: 2.5, label: 'arcade doors', fill: (q, h) => doorway(q, h) },
     { at: 31.15, w: 4.8, z: 0.6, h: 3.1, edge: 0.4, label: 'court gate frame' }, { at: 63.8, w: 1.1, z: 0.6, h: 2.3, label: 'arcade exit', fill: (q, h) => doorway(q, h, { leaves: 1, glassy: false }) },
     ...[14, 21, 49].map((at) => ({ at, w: 3.2, z: 1.5, h: 1.5, fill: (q) => clear(s, q, { nx: 2 }) }))] });

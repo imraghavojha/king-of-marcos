@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Pass, distanceFromDepth, internalUv, isLit, luma, noiseAt, octDecode, octEncode, pixelNoise, target, viewPositionAt, worldDirection, worldFromView, type Gpu } from './gpu.ts';
-import { farGlow, fogAt, fogDepth, fogGlow, indoors } from './fog.ts';
-import { indirectShare } from './lighting.ts';
+import { farGlow, fogAt, fogDepth, fogGlow, indoors, mistDepth } from './fog.ts';
+import { aboveSkyline, indirectShare, roomShare, wallLight } from './lighting.ts';
 import { eachLight } from './lights.ts';
 import type { Quality } from './quality.ts';
 import { Layer, type Cover, type Shadows } from './shadows.ts';
@@ -39,6 +39,8 @@ export class Screen {
   readonly far: THREE.RenderTarget;
   private readonly occlusion: THREE.RenderTarget; private occlusionOld: THREE.RenderTarget; private occlusionNew: THREE.RenderTarget;
   private readonly occlusionOldNode: Node; private readonly occlusionNode: Node;
+  /** Rain and snow, colour times cover. */
+  readonly air: THREE.RenderTarget;
   private readonly mirror: THREE.RenderTarget | null; private readonly shafts: THREE.RenderTarget; private readonly rays: THREE.RenderTarget;
   private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly softenPass: Pass; private readonly composePass: Pass;
   private readonly gpu: Gpu; private readonly shaftDivide: number; private readonly settles: boolean; private readonly thrifty: boolean; private mirrored = false;
@@ -65,7 +67,8 @@ export class Screen {
     });
     const outputs: Record<string, Node> = {
       output: lightFrom(),
-      normal: Fn(() => vec4(octEncode(normalWorld), roughness, onFixedLayer()))(),
+      // The last one says two things: a whole 1 for things that never move, and up to a half more for the share of a baked room.
+      normal: Fn((_: Node, { material }: Node) => vec4(octEncode(normalWorld), roughness, isLit(material) ? onFixedLayer().add(roomShare.clamp().mul(0.49)) : onFixedLayer()))(),
       velocity: new Motion() as Node,
     };
     if (this.base) outputs.base = Fn((_: Node, { material }: Node) => isLit(material) ? vec4(diffuseColor.rgb, metalness) : vec4(0))();
@@ -87,6 +90,7 @@ export class Screen {
     this.occlusion = target('Occlusion', w2, h2); this.occlusionOld = target('Occlusion A', w2, h2); this.occlusionNew = target('Occlusion B', w2, h2);
     this.occlusionOldNode = texture(this.occlusionOld.texture); this.occlusionNode = texture(this.occlusionNew.texture);
     this.mirror = quality.reflectionSteps > 0 ? target('Reflections', w2, h2) : null;
+    this.air = target('Falling', width, height);
     this.shaftDivide = 4;
     this.shafts = target('Shafts', Math.ceil(width / this.shaftDivide), Math.ceil(height / this.shaftDivide)); this.rays = target('Shaft rays', this.shafts.width, this.shafts.height);
 
@@ -132,7 +136,9 @@ export class Screen {
               const inside = spot.x.min(spot.y).greaterThan(0).and(spot.x.max(spot.y).lessThan(1));
               If(inside.and(rise.greaterThan(horizon)), () => {
                 if (quality.bounce) {
-                  const source = texture(this.color, internalUv(spot)).level(0).rgb.min(8);
+                  // Small bright things such as bulbs and phones light a room as lamps do, through render.lights. Here they would only draw rings,
+                  // because the few places looked at either hit them or miss them.
+                  const source = texture(this.color, internalUv(spot)).level(0).rgb.min(1.2);
                   light.addAssign(source.mul(rise.sub(horizon)).mul(n.dot(there.div(gap)).max(0)).mul(1.25));
                 }
                 horizon.assign(rise);
@@ -170,7 +176,8 @@ export class Screen {
     this.mirrorPass = this.mirror && this.base ? new Pass('Reflections', Fn(() => {
       const at = uv().toConst(), n4 = texture(this.normal, internalUv(at)).level(0).toConst(), distance = farAt(at).toConst();
       const result = vec4(0).toVar();
-      If(n4.z.lessThan(0.5).and(distance.lessThan(200)).and(n4.z.greaterThan(0)), () => {
+      // Satin paint and plaster only smear a lamp into rings, so they are left out.
+      If(n4.z.lessThan(0.3).and(distance.lessThan(200)).and(n4.z.greaterThan(0)), () => {
         const p = viewPositionAt(at, distance).toConst(), n = frame.view.mul(vec4(octDecode(n4.xy), 0)).xyz.toConst(), v = p.normalize().toConst();
         const ray = v.reflect(n).toConst(), noise = pixelNoise().toConst();
         const step = distance.mul(0.035).add(0.12).toVar(), t = step.mul(noise.add(0.3)).toVar(), hit = float(0).toVar(), before = float(0).toVar();
@@ -194,8 +201,10 @@ export class Screen {
             const under = q.z.negate().greaterThan(farAt(project(q)));
             t.assign(under.select(mid, t)); before.assign(under.select(before, mid));
           }
-          spot.assign(project(p.add(ray.mul(t))));
-          const edge = spot.min(spot.oneMinus()).toConst(), sure = smoothstep(0, 0.08, edge.x).mul(smoothstep(0, 0.08, edge.y)).mul(float(1).sub(smoothstep(0.24, 0.5, n4.z)));
+          const found = p.add(ray.mul(t)).toConst(); spot.assign(project(found));
+          // The steps grow to many metres. A ray that passes far behind a wall has not hit it, or roofs would mirror a dark house in place of the sky.
+          const slack = distance.add(t).mul(0.02).add(0.2).toConst(), close = smoothstep(slack, slack.mul(0.5), found.z.negate().sub(farAt(spot)).abs()).toConst();
+          const edge = spot.min(spot.oneMinus()).toConst(), sure = smoothstep(0, 0.08, edge.x).mul(smoothstep(0, 0.08, edge.y)).mul(float(1).sub(smoothstep(0.14, 0.3, n4.z))).mul(close);
           // The rougher the surface and the farther the thing, the wider the smear. A satin floor must not mirror a lamp.
           const smear = n4.z.mul(n4.z).mul(t).mul(0.75).mul(frame.lens.y).div(distance.add(t)).min(0.12).toConst(), turn = noise.mul(6.2831853).toConst();
           const sum = vec3(0).toVar(), weight = float(0).toVar(), taps = quality.reflectionSteps > 10 ? 5 : 3;
@@ -218,7 +227,7 @@ export class Screen {
       const end = farAt(at).mul(along).min(REACH).toConst();
       // Sixteen neighbours each start at a different depth, and the next pass averages exactly those sixteen.
       const half = (a: Node): Node => a.x.mul(0.5).add(a.y.mul(a.y).mul(0.75)).fract(), pixel = screenCoordinate.xy.floor().toConst();
-      const noise = half(pixel.mul(0.5).floor()).mul(0.25).add(half(pixel)).add(frame.index.mul(0.618034).fract().mul(0.0625)).toConst(), light = vec3(0).toVar(), left = float(1).toVar(), last = float(0).toVar();
+      const noise = half(pixel.mul(0.5).floor()).mul(0.25).add(half(pixel)).add(frame.index.mul(0.618034).fract().mul(0.0625)).toConst(), light = vec3(0).toVar(), left = float(1).toVar(), last = float(0).toVar(), passed = float(0).toVar();
       Loop(quality.shaftSteps, ({ i }: Node) => {
         const share = float(i).add(noise).div(quality.shaftSteps).toConst(), t = share.mul(share).mul(end).toConst(), step = t.sub(last).toConst();
         last.assign(t);
@@ -232,7 +241,9 @@ export class Screen {
           const mean = ahead.negate().div(side).atan().sub(ahead.negate().sub(step).div(side).atan()).div(side.mul(step.max(1e-3)));
           source.addAssign(lux.mul(d.mul(d)).mul(mean).mul(unit.dot(direction).mul(0.4).add(0.65)).mul(0.09));
         });
-        const thin = thick.mul(step).negate().exp().toConst();
+        // The mist is shallower than a step is long, so what lies in between is taken exactly.
+        const mist = mistDepth(unit, t).toConst(), more = mist.sub(passed).max(0).toConst(); passed.assign(mist);
+        const thin = thick.mul(step).add(inside.select(float(0), more)).negate().exp().toConst();
         light.addAssign(source.mul(left).mul(thin.oneMinus()));
         left.mulAssign(thin);
       });
@@ -286,17 +297,25 @@ export class Screen {
           });
         });
         contact.assign(mix(contact, 1, smoothstep(18, 28, distance)));
+        // Only what the sun or the moon gives can be taken away by it. By a lamp at night the moon's share is next to nothing.
+        const gives = environment.sunColor.mul(this.base ? textureLoad(this.base, pixel).rgb.max(0.03) : vec3(0.3)).mul(world.dot(environment.sunDirection).max(0)).mul(frame.exposure).mul(1.25 / Math.PI).toConst(), has = scene.rgb.mul(scene.a.oneMinus()).toConst();
+        contact.assign(mix(1, contact, gives.x.add(gives.y).add(gives.z).div(has.x.add(has.y).add(has.z).max(1e-6)).clamp()));
         color.assign(scene.rgb.mul(mix(contact, occlusion.a, scene.a)));
         if (this.base) {
           const base = textureLoad(this.base, pixel).toConst();
           if (quality.bounce) color.addAssign(occlusion.rgb.mul(base.rgb).mul(base.a.oneMinus()));
-          const mirrored = unit.reflect(world).toConst(), f0 = mix(vec3(0.04), base.rgb, base.a);
-          const edge = float(1).sub(unit.negate().dot(world).clamp()).pow(5).mul(n4.z.oneMinus());
-          // Take out what the material put there before, which was a wall if one stands in the way of the sky.
-          const point = frame.cameraPosition.add(unit.mul(length)).add(world.mul(0.1)), free = cover.clearPath(point, mirrored, pixelNoise());
-          const before = mix(environment.groundRadiance.mul(0.95), skyMirror(mirrored, n4.z), free);
-          const instead = glint.rgb.sub(before.mul(frame.exposure)).mul(f0.add(vec3(1).sub(f0).mul(edge))).mul(glint.a);
-          color.assign(color.add(instead).max(color.mul(0.35)));
+          If(glint.a.greaterThan(0.004), () => {
+            const mirrored = unit.reflect(world).toConst(), f0 = mix(vec3(0.04), base.rgb, base.a);
+            const edge = float(1).sub(unit.negate().dot(world).clamp()).pow(5).mul(n4.z.oneMinus());
+            // Take out exactly what lighting.ts put there before, or the rest turns black: sky or walls outdoors, the baked light in a room.
+            const point = frame.cameraPosition.add(unit.mul(length)).add(world.mul(0.1)).toConst(), noise = pixelNoise().toConst();
+            const free = cover.clearPath(point, mirrored, noise).mul(aboveSkyline(world, mirrored)), room = n4.w.fract().mul(2).clamp().toConst();
+            const outside = mix(wallLight(cover.skyShare(point.add(world.mul(0.05)), noise)), skyMirror(mirrored, n4.z), free).mul(frame.exposure);
+            // Light that comes from all sides, read back from what it did to the surface.
+            const inside = scene.rgb.mul(scene.a).div(base.rgb.max(0.04));
+            const instead = glint.rgb.sub(mix(outside, inside, room)).mul(f0.add(vec3(1).sub(f0).mul(edge))).mul(glint.a);
+            color.assign(color.add(instead).max(color.mul(0.35)));
+          });
         }
       });
       const within = fogDepth(unit, indoors(unit, length.min(REACH), pixelNoise())).toConst();
@@ -345,7 +364,7 @@ export class Screen {
   };
 
   dispose(): void {
-    for (const t of [this.opaque, this.lit, this.behind, this.far, this.occlusion, this.occlusionOld, this.occlusionNew, this.mirror, this.shafts, this.rays]) t?.dispose();
+    for (const t of [this.opaque, this.lit, this.behind, this.far, this.occlusion, this.occlusionOld, this.occlusionNew, this.mirror, this.shafts, this.rays, this.air]) t?.dispose();
     for (const p of [this.farPass, this.occlusionPass, this.settlePass, this.mirrorPass, this.shaftPass, this.softenPass, this.composePass]) p?.dispose();
   }
 }
