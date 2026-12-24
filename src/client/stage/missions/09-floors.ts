@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { clamp, type Frame, type Model } from '../score.ts';
 import { floors as light } from '../../../../content/missions/09-top-down/floors.ts';
-import { RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { HALF, RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
 import data from './09-floors.json' with { type: 'json' };
 
 /** Spots beside walls, open places to hang things over, and every window, from tests/missions/b-floors.ts. */
@@ -170,9 +170,9 @@ const gone = (level: number) => (level === 11 ? 2 : level >= 9 ? 3 : level >= 7 
 
 /** The whiteboard at each crossing: 1.85 m from the middle of it, facing back at the stairs. */
 const BOARD = { x: 141.7, z: 64.99, yaw: 5.651 };
-/** Wherever the eighth floor went, and what it swept off the two floors under it. */
-export function swept(f: Frame, level: number, x: number, y: number) {
-  return f.has('eight/goes') && level >= 6 && level <= 8 && x > -13 && x < 7 && y > (level === 8 ? 0.4 : 4.2);
+/** Wherever the pond half went: with four storeys of its own, and with the walls and lamps of the floor it leant on. */
+export function swept(f: Frame, level: number, x: number, _y: number) {
+  return f.has('eight/goes') && ((level >= 7 && level <= 10 && x < HALF.crack + 0.4) || (level === 6 && x < -8.5));
 }
 const flicker = (t: number, k: number) => 0.84 + 0.1 * Math.sin(t * 11 + k * 3) + 0.06 * Math.sin(t * 27 + k * 5);
 

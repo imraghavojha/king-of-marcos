@@ -6,6 +6,7 @@ import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { areas, flat, FURNITURE, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { blow, taken } from './cloth.ts';
 import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
+import { leaning, settled } from './lean.ts';
 import { lines } from './lines.ts';
 
 // Who lives here, as far as it needs more than a group in the act.
@@ -72,7 +73,7 @@ export function climbers(c: C) {
   // Only to a floor somebody is on or will come through, and never to one that is about to go.
   const low = lowest(c), high = highest(c);
   if (low > 9 || high < 4 || c.intensity > 0.75) return;
-  const open = nets.filter((k) => k.level >= low - 1 && k.level <= high + 1 && !(k.level === 8 && warned(c, 4)) && !(k.level === 6 && warned(c, 5)));
+  const open = nets.filter((k) => !(k.level === 8 && !settled(c)) && k.level >= low - 1 && k.level <= high + 1 && !(k.level === 8 && warned(c, 4)) && !(k.level === 6 && warned(c, 5)));
   n['climb/next'] = c.tick + 30 * (11 - Math.min(4, c.players.length));
   if (!open.length || v.count >= v.id.length - 1) return;
   const net = open[(n['climb/sent'] ?? 0) % open.length], unit = (n['climb/sent'] ?? 0) % 4 === 3 ? 'hookman' : 'climber';
@@ -107,7 +108,7 @@ export function guard(c: C) {
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
-  if (friend && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
+  if (friend && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
     n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
     if (n['guard/lost'] > 150 && friend.stance === 'stand') {
