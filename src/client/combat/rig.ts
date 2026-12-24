@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import { kickCurve, SIGNATURES } from './signatures.ts';
-import { TICK_RATE, WEAPONS } from '../../shared/constants.ts';
+import { WEAPONS } from '../../shared/constants.ts';
 import { Button } from '../../shared/types.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import type { PlayerState, Vec3, WeaponId } from '../../shared/types.ts';
@@ -8,7 +8,7 @@ import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Armory } from './models.ts';
 import { eventSeed, type Effects, type EventOf } from './effects.ts';
-import { darkness, fumble, Heft, LOADING, wanted, type Six } from './handling.ts';
+import { Brace, brought, darkness, Heft, Loader, LOADING, wanted, type Six } from './handling.ts';
 import { frame } from '../render/uniforms.ts';
 
 const clamp=T.MathUtils.clamp;
@@ -23,16 +23,13 @@ export class Rig {
   private mount?: T.Object3D;
   private weapon: WeaponId='pistol';
   private age=10;
-  private reload=0;
   private rounds=0;
-  private insertions=1;
   private seed=0;
   private eject=-1;
   /** Shots whose fire has not been drawn yet. It waits until the gun is where this frame puts it. */
   private readonly fired:EventOf<'shot'>[]=[];
   /** What is left of earlier kicks when the next one lands. */
   private carried=0;
-  private lift=0;
   /** The hand has begun to work the bolt, pump or lever of the last shot. */
   private cycled=true;
   /** Barrel heat, 0 to 1. A hot barrel smokes after the last shot. */
@@ -40,8 +37,10 @@ export class Rig {
   private wisp=0;
   private readonly heft=new Heft();
   private readonly goal:Six=[0,0,0,0,0,0];
-  /** The empty magazine has left the gun and the full one is not there yet. */
-  private dropped=false;
+  /** One clock for hands, gun and magazine, and what the gun does to the body. The player's animator reads both from `root.userData`. */
+  readonly load=new Loader();
+  readonly brace=new Brace();
+  private readonly out:Vec3=[0,0,0];
   private pulled=false;
   private readonly v=new T.Vector3();
   private readonly right=new T.Vector3();
@@ -55,6 +54,7 @@ export class Rig {
     this.id=id;
     this.mountName='weaponMount:'+id;
     this.root.name='weapon:'+id;
+    this.root.userData.load=this.load;this.root.userData.body=this.brace.out;
     for (const w of WEAPONS) this.models[w]=source[w].clone();
     this.root.add(this.models[this.weapon]);
     this.parent.add(this.root);
@@ -66,11 +66,12 @@ export class Rig {
     this.root.remove(this.models[this.weapon]);
     this.root.add(this.models[w]);
     this.weapon=w;
-    this.age=10; this.reload=this.rounds=0; this.eject=-1;
+    this.age=10; this.rounds=0; this.eject=-1;
     // It comes up from the sling or the belt, turned in, and swings into the hands.
-    this.heft.equip(w);this.heft.jump([-.22,.34,.62,.01,-.04,.05]);this.dropped=false;this.fresh=true;
+    this.heft.equip(w);this.heft.jump([-.22,.34,.62,.01,-.04,.05]);this.fresh=true;
   }
   private fresh=false;
+  private low=false; private aiming=false; private pace=0;
 
   shot(e:EventOf<'shot'>, fx:Effects) {
     this.equip(e.weapon);
@@ -85,6 +86,7 @@ export class Rig {
     if(feel.flash)this.heat=Math.min(1,this.heat+.045+feel.flash*.13);
     fx.report(e);
     this.fired.push(e);
+    this.brace.shot(w,this.low,this.aiming,this.pace);
     // The hands read the gun before combat's own update. Moving it now puts the kick of gun, hands and camera in one frame.
     this.recoil(0);
   }
@@ -130,11 +132,11 @@ export class Rig {
   }
 
   reset(){
-    this.search=this.reload=this.rounds=this.seed=this.lift=this.heat=this.wisp=this.carried=0;
+    this.search=this.rounds=this.seed=this.heat=this.wisp=this.carried=0;
     this.fired.length=0;
     this.age=10;this.eject=-1;this.mount=undefined;
     this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);
-    this.heft.reset();this.dropped=this.pulled=this.fresh=false;
+    this.heft.reset();this.load.reset();this.brace.reset();this.pulled=this.fresh=false;
     this.hide();
   }
 
@@ -178,33 +180,25 @@ export class Rig {
     const pull=!!((p.motion?.buttons??0)&Button.fire),empty=spec.reload.length>0&&p.ammo===0;
     if(pull&&!this.pulled&&empty&&!p.reloading&&this.age>.12){this.tell(fx,'dry');this.heft.knock(-.5,.1,.5,0,-.05,0);}
     this.pulled=pull;
-    let open=0,insert=0,chamber=0;
-    const loading=LOADING[w],heavy=Math.min(1.7,.7+.09*(SIGNATURES[w].push*100)/3);
-    if (p.reloading && spec.reload.length) {
-      const [a,b,c]=spec.reload;
-      if (this.reload===0) this.insertions=spec.perShell?Math.max(1,Math.min(p.reserve,spec.magazine-p.ammo)):1;
-      const end=a.ticks+b.ticks*this.insertions;
-      const old=this.reload;
-      this.reload+=dt*TICK_RATE;
-      if(old===0){this.tell(fx,'open');this.dropped=false;this.heft.knock(.6,0,1.2,0,-.1,.1);}
-      const before=Math.floor((old-a.ticks)/b.ticks),after=Math.floor((this.reload-a.ticks)/b.ticks);
-      // A round or a magazine is home when its stroke ends.
-      // It goes home with the heel of the hand. The whole gun jumps.
-      if(after>before&&after>=1&&after<=this.insertions){this.tell(fx,'insert');this.heft.knock((loading==='shells'?.7:1.9)*heavy,.15,(loading==='shells'?.5:-1.1)*heavy,0,(loading==='shells'?.05:.3)*heavy,-.06);}
-      if(old<end&&this.reload>=end)this.tell(fx,'chamber');
-      // The action slams shut half-way through its stroke.
-      const shut=end+c.ticks*.5;
-      if(old<shut&&this.reload>=shut)this.heft.knock((loading==='break'?2.6:-.9)*heavy,0,(loading==='break'?.4:1.5)*heavy,0,-.05,(loading==='break'?0:-.35)*heavy);
-      open=unit(this.reload/a.ticks);
-      insert=this.reload>=end?1:unit(((this.reload-a.ticks)%b.ticks)/b.ticks);
-      chamber=unit((this.reload-end)/c.ticks);
-      if (old<a.ticks && open===1 && (w==='doubleBarrel'||w==='revolver'||w==='grenadeLauncher')) {
-        for (let i=0;i<Math.min(this.rounds,spec.magazine);i++) this.case(fx,i);
-        this.rounds=0;
-      }
-    } else this.reload=0;
-    const lift=open-chamber, removal=open-insert;
-    this.lift=lift;
+    const load=this.load,loading=LOADING[w],heavy=Math.min(1.7,.7+.09*(SIGNATURES[w].push*100)/3);
+    // The animator may have moved the clock on in this picture already, so that hand and magazine are drawn at the same moment.
+    load.dark=darkness(Number(frame.exposure.value));
+    if(!load.moved)load.step(p,dt);
+    load.moved=false;
+    const {open,insert,chamber}=load;
+    this.low=p.stance==='crouch';this.aiming=p.aiming;this.pace=Math.hypot(p.velocity[0],p.velocity[2]);
+    if(load.began){this.tell(fx,'open');this.heft.knock(.6,0,1.2,0,-.1,.1);}
+    if(load.dropped&&(w==='doubleBarrel'||w==='revolver'||w==='grenadeLauncher')) {
+      for(let i=0;i<Math.min(this.rounds,spec.magazine);i++)this.case(fx,i);
+      this.rounds=0;
+    }
+    // A round or a magazine goes home with the heel of the hand. The whole gun jumps.
+    for(let i=0;i<load.fed;i++){this.tell(fx,'insert');this.heft.knock((loading==='shells'?.7:1.9)*heavy,.15,(loading==='shells'?.5:-1.1)*heavy,0,(loading==='shells'?.05:.3)*heavy,-.06);}
+    if(load.closing)this.tell(fx,'chamber');
+    // The action slams shut half-way through its stroke.
+    if(load.shut)this.heft.knock((loading==='break'?2.6:-.9)*heavy,0,(loading==='break'?.4:1.5)*heavy,0,-.05,(loading==='break'?0:-.35)*heavy);
+    const lift=open-chamber,gone=load.missing(w);
+    this.brace.update(dt,w,load,Math.max(0,1-this.pace/3));
     wanted(loading,open,insert,chamber,this.goal);
     // An empty gun is held to be looked at, until somebody does something about it.
     if(empty&&!p.reloading&&t>.16){this.goal[0]+=.05;this.goal[2]+=.2;this.goal[4]-=.02;}
@@ -216,12 +210,12 @@ export class Rig {
     const rack=Math.sin(Math.PI*chamber);
     const shell=model.getObjectByName('shell');
     if (shell) {
-      shell.visible=insert>0 && insert<1;
-      shell.position.set(-.044*(1-insert),.036-.16*(1-insert),.08*(1-insert));
+      shell.visible=insert>.34 && insert<1;
+      const at=brought(loading,load,this.out);shell.position.set(at[0],.036+at[1],at[2]);
     }
     const slide=model.getObjectByName('slide');
     // Locked open on an empty magazine.
-    if (slide) slide.position.z=.04*Math.min(1,Math.max(travel+rack,p.ammo===0&&insert<1?1:0));
+    if (slide) slide.position.z=.04*Math.min(1,Math.max(travel+rack,(p.ammo===0||gone)&&chamber===0?1:0));
     const bolt=model.getObjectByName('bolt');
     if (bolt) {
       const hand=w==='huntingRifle'||w==='fiftyCal'||w==='pumpShotgun'||w==='leverAction';
@@ -246,20 +240,18 @@ export class Rig {
     }
     const mag=model.getObjectByName('magazinePart');
     if (mag) {
-      const drops=loading==='rifle'||loading==='pistol';
-      if(drops&&p.reloading&&open>.42&&!this.dropped&&insert===0) {
+      const drops=loading==='rifle'||loading==='pistol',at=brought(loading,load,this.out);
+      if(drops&&load.dropped) {
         // Out it falls, with a flick of the wrist. What was in it does not matter now.
-        this.dropped=true;mag.position.set(0,-.05,.004);fx.drops.let(mag,p.velocity,this.seed+this.reload);
+        mag.position.set(0,-.05,.004);fx.drops.let(mag,p.velocity,this.seed+w.length);
         this.heft.knock(-.8,.3,-1.2,0,.08,0);
       }
       // The full one comes up from the belt, already in the hand.
-      const gone=this.dropped&&insert<.14,[fx0,fy,fz]=drops&&p.reloading?fumble(insert,darkness(Number(frame.exposure.value))):[0,0,0];
-      mag.visible=!gone&&!(this.dropped&&insert===0&&open>.42);
-      mag.position.set(-.037*removal+fx0,-.31*(this.dropped?removal:insert>0?removal:0)+fy,.036*removal+fz);
-      if(!p.reloading){mag.visible=true;this.dropped=false;}
+      mag.visible=!gone&&!(drops&&open>=.42&&insert<.14&&chamber===0);
+      mag.position.fromArray(at);
     }
     const belt=model.getObjectByName('belt');
-    if (belt) { belt.position.x=.013*travel; belt.position.y=.043*lift; belt.visible=removal<.64; }
+    if (belt) { belt.position.x=.013*travel; belt.position.y=.043*lift; belt.visible=!(open>.5&&insert<.45&&chamber===0); }
     this.blaze(p,dt,fx);
   }
 }

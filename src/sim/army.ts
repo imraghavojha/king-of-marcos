@@ -26,6 +26,8 @@ import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } fr
 import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
+import { merciful, mercyTick } from './mercy.ts';
+import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, shoved, sway } from './body.ts';
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
 import { askew, glide, slid } from './slide.ts';
@@ -99,6 +101,8 @@ function range(g: Game, i: number) {
     u = b.unit[i];
   if (b.flags[i] & 8) return reach[U.cavalry];
   if (b.engine[i]) return engineReach[b.engine[i]];
+  // What he had in his hand lies on the ground.
+  if (a.maimed[i] & HAND) return 1.3;
   if (u === U.looter && a.loot[i] && (g.mission.armedLooters ?? (g.mission.day ?? 0) >= 8)) return 38;
   if (u === U.porter && !b.shield[i]) return 2.4;
   if (u === U.lantern && a.deployed[i]) return 1.9;
@@ -406,7 +410,8 @@ function strike(g: Game, i: number, p: PlayerState) {
     if (far > 0.6 && (point ? along < 0 || Math.abs(px * dz - pz * dx) / Math.max(0.05, d) > 0.85 : along < far * 0.55)) return;
     if (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) return;
     if (g.world.covered(...o, q[0], q[1] + 1, q[2])) return;
-    hurt(g, p, e ? 28 : damage[u], o, u === U.cavalry, true);
+    const fists = a.maimed[i] & HAND ? 0.4 : 1;
+    hurt(g, p, e ? 28 : damage[u] * fists, o, u === U.cavalry, true);
     // A dog hangs on to his leg for a moment. A spear only pushes.
     if (u === U.dog && mayControl(g, p, i)) {
       took(g, p);
@@ -415,6 +420,7 @@ function strike(g: Game, i: number, p: PlayerState) {
     }
     if (u === U.cavalry) knock(p, dx, dz, 9, 2.6);
     else if (u !== U.dog) knock(p, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6);
+    if (u !== U.dog) shoved(g, p, i, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6, false);
   }
 }
 
@@ -444,6 +450,7 @@ export function armyTick(g: Game) {
   const total = select(g);
   crowdTick(g);
   bandTick(g);
+  mercyTick(g);
   mannerTick(g);
   frontTick(g);
   wallTick(g);
@@ -580,6 +587,7 @@ export function armyTick(g: Game) {
       a.pressKind[i] = a.press[i] = a.gap[i] = 0;
       a.special[i] = 0;
       a.climb[i] = 0;
+      if (sway(g, i)) continue;
       b.anim[i] = a.stun[i] > 8 ? A.knockdown : A.stagger;
       b.phase[i] = 1 - a.stun[i] / 15;
       a.stun[i]--;
@@ -595,6 +603,7 @@ export function armyTick(g: Game) {
       b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
       continue;
     }
+    if ((a.maimed[i] & GONE || s.mercy.slot === i || s.mercy.friend === i) && merciful(g, i, p, d)) continue;
     if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {
       const lip = w.climbExit(x, y, z, q[0] - x, q[2] - z);
@@ -803,6 +812,7 @@ export function armyTick(g: Game) {
       continue;
     }
     if (a.cling[i]) continue;
+    if (a.maimed[i] & KNEE && kneeling(g, i, k, p, d)) continue;
     // Right under or over somebody, for two seconds, and no way there: back a few steps, where he can at least throw.
     const beside = Math.hypot(x - q[0], z - q[2]);
     if (beside < 2.6 && Math.abs(y - q[1]) > 1.1 && !a.climb[i] && !ranged) {
@@ -1150,6 +1160,7 @@ export function armyTick(g: Game) {
       continue;
     }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
+    if (a.maimed[i] & LEGS) pace *= legsLeft(a.maimed[i]);
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.

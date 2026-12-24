@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { wound } from './combat.ts';
 import { pose } from './roles.ts';
+import { contact } from './body.ts';
 
 // A kick turns a man into something that hits other things: his friends, a window,
 // a railing, the bottom of the stairs. From the kick until he is back on his feet he
@@ -59,6 +60,14 @@ function throwMan(g: Game, i: number, dx: number, dz: number, push: number, lift
   b.yaw[i] = Math.atan2(dx * seen, dz * seen);
 }
 
+/** He loses his balance and goes over: down the stairs, over an edge, or flat on the ground. False for somebody too heavy. */
+export function topple(g: Game, i: number, dx: number, dz: number, push: number) {
+  const a = g.s.army;
+  if (steadfast(g, i) || a.thrown[i] || !(a.hp[i] > 0)) return false;
+  a.doomed[i] = a.thrownLinks[i] = 0;
+  throwMan(g, i, dx, dz, push, 1.2, i);
+  return true;
+}
 /** False for someone too heavy, who takes the blow the ordinary way. */
 export function kickAway(g: Game, p: PlayerState, i: number, dx: number, dz: number) {
   if (steadfast(g, i)) return false;
@@ -180,7 +189,10 @@ export function flying(g: Game, i: number) {
     const left = (a.stun[i] = --a.thrownTicks[i]);
     b.anim[i] = left > 11 ? A.knockdown : A.getUp;
     b.phase[i] = left > 11 ? 1 : 1 - left / 12;
-    if (!left) a.thrown[i] = 0;
+    if (!left) {
+      a.thrown[i] = 0;
+      contact(g, i, { what: 'up', push: [0, 0, 0] });
+    }
     return true;
   }
   const ticks = ++a.thrownTicks[i],

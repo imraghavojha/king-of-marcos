@@ -32,6 +32,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/jam | Three empty cars across the road, one with its hazard lights on. |
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
+| home/box | Somebody has emptied the parcel box by the north door. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
 | road/column | Thirty men cross the road on foot. |

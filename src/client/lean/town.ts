@@ -8,6 +8,8 @@ interface Head { vertices: number; indices: number; runs: number; clusters: numb
 interface Loaded { head: Head; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; bytes: number; /** Sorted: building * 65536 + panel, first index, how many. */ runs: Uint32Array; /** First index, how many, and the box in the square. */ clusters: Float32Array; indices: Uint32Array | null }
 interface Tile { name: string; x0: number; z0: number; x1: number; z1: number; ids: number[]; plain: Loaded | null; full: Loaded | null; asked: { plain: boolean; full: boolean } }
 export const TOWN_VERTEX = (gl: GL): Attribute[] => [[0, 3, gl.SHORT, 0], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 2, gl.UNSIGNED_SHORT, 12], [5, 4, gl.UNSIGNED_BYTE, 16, true]];
+/** Asks which lamps and rooms reach a box, and tells the program. */
+export interface Touch { of(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): number; set(p: Program, state: number): void }
 /** Bytes that go to the chip with one picture. A large tile takes a few. */
 const BITE = 1_500_000;
 
@@ -84,8 +86,8 @@ export class Town {
   }
 
   /** `pass` draws one stretch of the index. Houses near the camera are whole, and their rooms show within `rooms` metres. Panes there are left out: `panes` draws them once everything behind them stands. */
-  draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false): void {
-    const { gl } = this, order = this.order; order.length = 0;
+  draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false, touch: Touch | null = null): void {
+    const { gl } = this, order = this.order; order.length = 0; let state = -1;
     for (const t of this.tiles) if ((t.plain || t.full) && this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]);
     for (const [away, t] of order) for (const source of [t.full, t.plain]) {
       if (!source) continue; const full = source === t.full; if (full && away > detail) continue; let bound = false;
@@ -96,7 +98,8 @@ export class Town {
           // Clusters that lie next to each other in the index and are both in view become one call.
           let at = 0, count = 0; for (let i = from; i < from + n; i++) {
             const o = i * 8, x0 = X + c[o + 2], y0 = c[o + 3], z0 = Z + c[o + 4], x1 = X + c[o + 5], y1 = c[o + 6], z1 = Z + c[o + 7]; const ax = x0 > x ? x0 - x : x > x1 ? x - x1 : 0, az = z0 > z ? z0 - z : z > z1 ? z - z1 : 0, d = Math.sqrt(ax * ax + az * az); if (d > reach || d <= least || !sees(seen, x0, y0, z0, x1, y1, z1)) continue;
-            if (!begun) { begun = true; if (first && !bound) { bound = true; gl.bindVertexArray(source.vao); } p.vec('uCorner', X, 0, Z); } if (count && at + count === c[o]) count += c[o + 1]; else { if (count) pass([at, count]); at = c[o]; count = c[o + 1]; }
+            if (!begun) { begun = true; if (first && !bound) { bound = true; gl.bindVertexArray(source.vao); } p.vec('uCorner', X, 0, Z); } const s_ = touch ? touch.of(x0, y0, z0, x1, y1, z1) : state; if (s_ !== state) { if (count) pass([at, count]); count = 0; state = s_; touch!.set(p, state); }
+            if (count && at + count === c[o]) count += c[o + 1]; else { if (count) pass([at, count]); at = c[o]; count = c[o + 1]; }
           } if (count) pass([at, count]);
         };
         if (!full) { if (!panes) draw(s[1], Infinity); continue; } if (panes) { if (near < rooms) draw(s[3], rooms); continue; } draw(s[0], Infinity); if (near < rooms) draw(s[2], rooms); draw(s[3], Infinity, near < rooms ? rooms : -1);

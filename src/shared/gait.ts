@@ -30,6 +30,8 @@ export const PUSH = {
   bend: 9,
 };
 
+/** Metres per second that are left to him right after a blow that was faster than he can run. */
+const THROWN = 3;
 /** What is left of the pace on stairs or a slope as steep as stairs, up and down. */
 const CLIMB = 0.68, DESCEND = 0.8;
 
@@ -53,6 +55,12 @@ export const steepness = (rise: number) => 1 - (1 - (rise > 0 ? CLIMB : DESCEND)
 export function drive(v: [number, number, number], wantX: number, wantZ: number, grip: number, dt: number) {
   const x = wantX - v[0], z = wantZ - v[2], far = Math.sqrt(x * x + z * z), now = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
   if (far < 0.02) { v[0] = wantX; v[2] = wantZ; return; }
+  // Faster than legs go he was thrown: a blow, a blast, a slide. Going that way anyway he runs it out, else he catches himself within a
+  // step or two and does not skate.
+  if (now > PACE.sprint * 1.06) {
+    const goes = wantX * v[0] + wantZ * v[2] > 0.5 * now * PACE.jog, left = goes ? Math.max(PACE.sprint, now - 16 * dt) : Math.max(THROWN, now * 0.45);
+    v[0] *= left / now; v[2] *= left / now; return;
+  }
   let most = PUSH.start;
   if (now > 0.25) {
     const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake;
