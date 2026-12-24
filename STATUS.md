@@ -1,39 +1,66 @@
-state: working
-step: length and shape, part 1a: the new act `kitchen` (help carrying the bowls before supper) runs, with its tests; staging, the chase and the car wash are next
+state: ready
+step: length and shape, all three parts: before supper and after it, room round the big moment, life in the new places
 ## Take over
-- `content/missions/03-dine-in/` (new: `life.ts`)
+- `content/missions/03-dine-in/` (new: `kitchen.ts`, `boy.ts`, `keys.ts`, `lane.ts`, `ride.ts`)
 - `src/client/stage/missions/03.ts`
 - `tests/missions/dine-in.test.ts`
 - section 03 of `content/missions/SIGNALS.md`
+## What is new
+Nine acts now: `among`, `kitchen`, `supper`, `house`, `keys`, `lane`, `ride`, `wash`, `home`. NOTES.md, "The shape", says what each is for.
+1. **Before supper**: in as help. Four bowls to four people, a tray that slides if you run, the cook in the cooler, who sits where. What was told there is asked for at the table, and always asked of somebody who was not told.
+2. **At the table**: a boy who lay under her van is brought in. "Whose is he?" He comes along, or he does not.
+3. **After the roof**: 16 s of silence. He has his men count off, one does not answer, then he comes. The cook does not walk past him while he stands there.
+4. **Her keys**: they hang by the counter, so somebody goes back into the hall they have eaten in. Dark, the sign in the soup, everybody has run out except three men by the wall, with a gap between two of them. A party with lanterns comes in and has them count off. Whoever sits in the gap is "Three". Then the Quartermaster has his say, and that was decided at the table: fed him, he covers for you and the men at her van are called away; lied to him twice, he gives you up.
+5. **The wrong house**: the whole camp searches the front of a dark hall while they walk out of the back. The van does not start and has to be pushed.
+6. **The chase**: they follow the light. The delivery car has the only violet sign that still works, so somebody drives it away from her. Along the shops the plug falls out.
+7. **The car wash**, still running: belt, brushes, foam, men who feel their way along the car. Out of the car in there, and the light goes on without them.
+8. **The end**: two riders come back for the lamp and ride off with it. It gets quiet. Two headlights that are not headlights. The net.
+
+**Other than you asked, and why.** You asked for a chase. It is a chase to be followed, not to get away: whoever shakes them off sends them back to her. That gives driving, foam and hiding one reason. They leave the car in the foam, because otherwise the wash is only a tunnel. And `keys` is my own addition: a place that comes back changed, pretending a second time, and a rest between the two fights that used to run into each other.
+## The curve
+`npm run lab -- curve 03 --seeds 6`: one player who goes straight for the goal and answers nothing at the table. The tool has nothing to complain about.
+
+| | before | now |
+|---|---|---|
+| straight through | 7:42 on the Mac, 8:03 and 9:30 here | 9:28, 7:50, 8:32, 9:25, 9:02, 10:31 (9:08 on average) |
+| acts | 5 | 9 |
+| longest fight of one kind | 3:20 on foot, from `house` on | 0:58 to 1:30 on foot in five games, 2:18 in one, around `lane` |
+| nothing at all | not noted | 0 s, as the tool counts it |
+
+**Still short of ten minutes on average, by 52 s, and I have not stretched it.** Only one game in six gets there. A player who answers him at the table and keeps low at the end (my own script, not the lab, three games) needs 9:38 to 10:19. The first four minutes are without a fight: sneaking, carrying, talking. If you want it longer: another round at the table is the place that suits this mission; I would not lengthen the walk to the van.
+
+**Your number will differ from mine.** Between my last two measurements this mission hardly changed, but `build` did (147df8ab to 6680d1eb): six games went from 9:32 to 9:08 on average.
+
+Kinds of play: sneaking in, pretending and carrying, talking, a duel, a rescue, pretending again in the dark, slipping past, pushing under attack, driving, no sight, hiding.
 ## Tested
-All on the last state, with `build` at 8e9ab0e merged in.
-- `npm run lab -- 03 --seeds 3 --budget 300`: 41 games of 41, 196 minutes of play in 115 s. **All finish, 0 by accident, 0 s too quiet, 15 KB/s at most, no findings.** Before, on the merged `build` without my change (`--budget 60`, 24 games): 22 finished, three findings, all "moment missed".
-- `npm run lab -- moments 03 --draw`, seeds 1 to 4: 7 of 7 each time. It varies a little: an earlier state of today had 27 of 28.
-- `npm run lab -- curve 03`: nothing to complain about.
-- `tests/missions/dine-in.test.ts`: 41 of 41, eleven of them new. Ten for life: every situation goes through all it does with nobody near; watching changes nothing; whoever stands in the way is waited for; every use and what follows from it; a shot; save and restore in the middle, alone and with four.
-- One fault of my own found on the way and fixed: the Quartermaster stepped back into one of his own shields and walked on the spot. The new test fails without the fix (10 s).
-- `tests/missions/caught.test.ts`, `strip.test.ts`: pass. `c-signals.test.ts`: 03 passes, missing are 01, 04 and 11.
-- `tests/stage/stage.test.ts`: 45 of 50. The same five fail on a clean copy of `build`: `12-quiet-floor starts from any act`, `blackout, toppling`, and three that need `assets/built/characters/people/people.json`, which is not in the cloud inputs.
-- `npx tsc --noEmit`: three errors, not mine: `tests/missions/c-pilot.ts`, `tests/missions/c-places.ts`.
+All on the last state of the code, with `build` at 6680d1eb merged in.
+- `npm run lab -- 03 --seeds 3 --budget 300`: 41 games, 41 finished, no findings.
+- `npm run lab -- moments 03 --draw`: seeds 1 and 2: seen by all seven. **Seed 3: six of seven.** One runs out of the front door while the roof creaks and has that warning in sight for 45 % of 4.1 s. He sees the roof come down, as all 21 do. I left it: the only cure I know is an invisible wall in the doorway.
+- `tests/missions/dine-in.test.ts`: 70 of 70. It was 41 before this assignment.
+- `caught.test.ts` 4 of 4, `strip.test.ts` 13 of 13. `c-signals.test.ts`: 03 passes; 01, 02, 04, 11 and 14 lack lines.
+- `tests/stage/stage.test.ts`: 57 tests in the file, 42 pass, 4 fail, 11 without a result. The same four fail on a clean copy of `build` 6680d1eb. **Correction:** my last report said "45 of 50"; I had counted only those with a result.
+- Whole games through `03.ts`, one and three players: no position that is not a number, no unknown model, no key twice.
+- `npx tsc --noEmit`: clean.
+- Found on the way and fixed, all mine. The worst: **a man from the life scenes stood in the road as a statue, with no health left, for the rest of the game (in the game I looked at from 1:50 on).** That has been in `build` since the life scenes. Also: latecomers in the dark hall were enemies for a third of a second, so that somebody shot and lost the scene without a fault of his own; men stood inside each other; the camera slipped out through the broken window as the roof fell; whoever walked up to the empty car at the end was sitting in it again; the net fell on whoever had hidden well for a minute.
 ## Pictures, please
-Night, hour 21.4, rain. World metres, camera then target. Colours were not tuned against the grass.
-1. **The film for life: act `among` from the start, 60 s, nobody shoots, walking.** Way: start (2737, -400), the nets (2722, -407), the soup cart (2698, -400), the bowls (2684, -383), the pole sign (2664, -353), the speaker (2679, -333). Is it plain in each place what they want, before one is close? Does it look like people, or like men who change poses? Too much in one place?
-2. Stills, one each, to see whether hands and things meet. Nothing of this has been rendered:
-   - net in the air and on him: (2722.5, -30.4, -414.5) to (2718, -31.4, -410.5), 4 s and 8 s after the start
-   - bowl with violet light: (2664.5, -30.8, -352.5) to (2662, -31.6, -349.2), 3 s and 12 s
-   - shield over the letter: (2654, -30.8, -386) to (2657, -31.6, -382.8), 8 s and 16 s
-   - toothache: (2706, -29.9, -366.5) to (2708.6, -30.7, -369.4), 8 s and 12 s
-   - the old man, his car, somebody in it: (2688.5, -30.4, -410.5) to (2685, -31.2, -414.8), 26 s
-   - speaker, bags, pennies, tickets: (2674, -30.7, -336) to (2674, -31.6, -331.5), 11 s
-   - eleven bowls: (2684, -30.2, -381.5) to (2684, -32, -386.6)
-   - the pot, act `house`: (2664, -30.7, -325) to (2660.8, -31.5, -324.4)
-3. The four from last time (opening and walk, supper with one player, the sign, the Quartermaster) are on your list already.
+Night, rain. **None of the new parts has ever been rendered.** World metres.
+1. **A film of the whole mission, one player, straight through.** Most of all: does the light read as the reason for everything after the roof?
+2. `ride` and `wash`, 90 s from the driver's seat: the violet box on the roof, dark along the shops at about (2465, -409), the brushes and the foam in the bay at about (2349, -371). The brushes are turning cloths, because there is no round brush among the models. **Is it a car wash, or washing in the wind? And does one really see nothing in the foam?**
+3. `home`: two riders lift the lamp off the car at about (2339, -327) and ride away with it. Then the two lights, side by side, that come apart after 6.5 s.
+4. `keys`: the dark hall, from (2664, -30.6, -338) to (2664, -31.6, -329): dust, three men by the wall, lanterns coming in. **Does one see the gap, and that it is meant for you? Is it dark, or only black?**
+5. `kitchen`: tray and bowl in the hands of the one who carries, standing and running.
+6. Stills of the three new situations: tins behind the stoves (act `kitchen`), the cart before the shops at (2460, -399) (act `ride`), the shirts in front of the car wash (act `wash`).
+7. The film for life from last time (act `among`, 60 s, nobody shoots) is still open, if you have not done it.
 ## Needs from others
-- `src/client/stage/blocking.ts`: a mission cannot give its soldiers the new gestures (`write`, `mend`, `nap`, `groom`, `chat`). Wish: a score may say `f.gesture(place, 'write')` for the soldier nearest to it. The letter, the nets, the friend by the wall and the washing of the bowls would gain most. Until then they use the old movements.
-- "Residents": a dentist in a clinic tunic with a head torch (person `dentist`, now `student`), and an old couple (`old`, now `neighbour`; she sits in the car as `elder`). `common.ts` gives a person of the simulation only the poses wait and run: an old man with a bowl should walk.
-- The cloud inputs lack `assets/built/characters/people/people.json`.
-- As before: a prompt while somebody is on a `squeeze` line (E eats), a body that sits there, and in `src/sim/army.ts` the step round a thin edge at 45 degrees.
+- **Models, whoever makes them:** a car-wash brush (upright, about 2 m, bristles, turns) and a delivery sign for a car roof. Until then cloths and a cooler box stand in.
+- `tools/lab`: the players never answer a question at the table and never keep low when somebody searches. So the curve of this mission is measured too short, and nobody in the lab hears the ending in which they are not found.
+- The curve's help rule (120 s without getting nearer) does not know that an act can have several goals one after the other.
+- `src/sim/population.ts`: two squads on one way walk inside each other, because both leaders have the same place; and a man who comes past may stop inside one who has orders to stand. I keep them apart in this mission (`apart` in `lane.ts`); others will have it too.
+- `src/sim/course`: a line of kind `squeeze` takes hold of whoever walks into it. Wish: a line that only takes whom the mission puts on it. I shut it by hand now.
+- As before: gestures for soldiers of a mission (`write`, `mend`, `nap`), a dentist and an old couple among the people, `people.json` in the cloud inputs, a prompt on a `squeeze` line.
 ## Open
-- **Not judged, because nothing here can see or play:** whether one understands the situations without words, whether they are funny or touching, whether ten are too many on one car park. The straight way to the door passes 3, 4 and 9 and comes near 6 and 8; 1, 2, 5 and 7 are for whoever looks round.
-- 10 is met mostly in the fight after supper, because the kitchen is closed before. That is meant, but he may go unnoticed there.
-- `silent` and `late` have their own test since last time.
+- **Not judged, because nothing here can see, hear or play:** whether one understands that they follow the light; whether the foam is frightening or only annoying; whether the silence after the roof is long or only slow; whether carrying four bowls is a pleasure the second time; whether anybody hopes when the two lights come.
+- The lab's players rarely push the van; it then catches by itself after 60 s. Whether a person sees that it wants pushing, I do not know.
+- `phone: false` is set: nobody rings during supper.
+- The lab's players and my script seldom keep still in the gap, so in their games the lanterns mostly find them. That the count works, with each of his answers, is shown by tests, not by games.
+- Whether anybody thinks of sitting down in the gap without being told. If they stand about, they are told once, and then have two and a half seconds.

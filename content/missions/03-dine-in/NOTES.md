@@ -22,15 +22,15 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 | Act | What it is | Straight through |
 |---|---|---|
-| `among` | in under their eyes | 1:15 to 1:35 |
-| `kitchen` | pretending: they take you for the help | 1:25 to 1:55 |
-| `supper` | talking, then the roof | 1:10 to 1:35 |
-| `house` | quiet, the Quartermaster, the cook | about 0:25 |
-| `keys` | back into the dark hall, and pretending once more | 0:25 to 0:35 |
-| `lane` | past them while they search the wrong house, then the van that will not start | 1:20 to 2:20 |
-| `ride` | driving: the light draws them off her | 0:55 to 1:05 |
+| `among` | in under their eyes | 1:15 to 1:40 |
+| `kitchen` | pretending: they take you for the help | 1:25 to 1:45 |
+| `supper` | talking, then the roof | 1:20 to 1:45 |
+| `house` | quiet, the Quartermaster, the cook | 0:20 to 1:20 |
+| `keys` | back into the dark hall, and pretending once more | 0:08 to 0:35 |
+| `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
+| `ride` | driving: the light draws them off her | 0:50 to 1:10 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
-| `home` | hiding, hoping, the net | 0:30 to 0:50, hidden longer |
+| `home` | hiding, hoping, the net | 0:25 to 1:20 |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
 
