@@ -121,6 +121,8 @@ export function sleepers(c: C) {
  * Whoever wakes ten has those to deal with for a while, and then it is quiet again.
  */
 const LOWER = ['stores', 'pondmen', 'papers', 'street'];
+/** Whoever has been disturbed up here himself is not told to be quiet. */
+const OURS = ['crate/0', 'crate/1'];
 export function hush(c: C) {
   // It has split. Now everybody is awake.
   // Also for whoever begins, or begins again, right before it splits.
@@ -131,6 +133,7 @@ export function hush(c: C) {
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
     // Those who belong further down stay there, and stand still. The house makes noises they do not like.
+    if (OURS.includes(a.groups[a.group[i]])) continue;
     if (LOWER.includes(a.groups[a.group[i]])) freeze(c, i);
     else if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
     else freeze(c, i);

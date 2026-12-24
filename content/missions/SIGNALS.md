@@ -1380,6 +1380,17 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | pile6 | Rubble and shelves lie across the hill stairs on six. They can be pulled apart. |
 | guard/found | The night guard puts down his pipe and stands up. |
 | guard/thermos | He pours the last of a thermos into its lid and holds it out. |
+| crate | A chest with a lamp on it, wherever the two who carry it are. Once nobody has it any more the lamp can be taken. |
+| crate/steps | Two men and something heavy on the stairs above nine, step by step. Their light comes down ahead of them. |
+| crate/down | They set it down on the landing below nine, and talk under their breath. |
+| crate/hammer | One of them has left his hammer upstairs. He comes back up for it, without a light. |
+| crate/found | He has it in his hand again. |
+| crate/up | They take hold of the chest and go on down. |
+| crate/there | It stands in the room on eight, and one kneels down beside it. |
+| crate/wonders | One of the two lifts his head and looks into the dark. |
+| crate/heard | They have seen somebody, or missed somebody. Both let go of the chest and draw. |
+| crate/free | Nobody is left to carry it. The lamp still burns. |
+| crate/lamp/n | Player n has taken the lamp off the chest and carries it. |
 | banner/up | One of theirs climbs in at the window with a red banner, and is hit by his own side's stone. |
 | eight/groan | The lamps on eight begin to swing, and stop hanging straight. Two and a half seconds later a stone comes. |
 | big/splits | The big moment begins: they stand at the boards on eight and look at them. Their men run. |
