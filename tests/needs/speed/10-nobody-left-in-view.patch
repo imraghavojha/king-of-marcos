@@ -1,0 +1,27 @@
+diff --git a/src/sim/population.ts b/src/sim/population.ts
+index d6621bfb..44188c49 100644
+--- a/src/sim/population.ts
++++ b/src/sim/population.ts
+@@ -781,11 +781,21 @@ export function regroup(g: Game) {
+     }
+     return list;
+   };
++  const tooClose = (i: number) => !(a.hp[i] <= 0 || v.pose[i] || a.passive[i] || a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || away(g, v.x[i], v.z[i]) > 40);
++  let men = 0;
++  for (let i = 0; i < v.count; i++) if (tooClose(i)) men++;
++  if (men) free = places();
++  if (free && free.length < men) {
++    // The map is still being finished, see remap(). Before somebody stays where they can see him for want of a place, all of it.
++    const { revision } = land;
++    land.settle();
++    if (land.revision !== revision) free = places();
++  }
+   for (let i = 0; i < v.count; i++) {
+     if (a.hp[i] <= 0 || v.pose[i] || a.passive[i]) continue;
+     a.wind[i] = a.special[i] = 0;
+     a.delay[i] = Math.max(a.delay[i], 150 + (v.look[i] % 60));
+-    if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || away(g, v.x[i], v.z[i]) > 40 || !(free ??= places()).length) continue;
++    if (!free?.length || !tooClose(i)) continue;
+     [v.x[i], v.y[i], v.z[i]] = free.pop()!;
+     a.climb[i] = a.stun[i] = a.vy[i] = a.detour[i] = a.progress[i] = 0;
+     a.paths.delete(i);
