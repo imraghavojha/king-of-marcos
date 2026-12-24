@@ -1,4 +1,4 @@
-import { FIELDS, onRoad, readChassis, roundTo, STEPS, type Chassis } from './car-grid.ts';
+import { FIELDS, onRoad, readChassis, roundTo, STEPS, yawOf, type Chassis } from './car-grid.ts';
 import { CARS, GROUND, ROAD, type CarSpec } from './car-specs.ts';
 import { cars } from './solid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from './types.ts';
@@ -120,9 +120,11 @@ const ratio = (s: CarSpec, gear: number) => (gear < 0 ? s.reverse : s.gears[Math
 function due(k: 'owedU' | 'owedW' | 'owedTurn') { const left = c[k], now = Math.abs(left) < 0.08 ? left : left * 0.25; c[k] = left - now; return now; }
 const OWED = FIELDS.findIndex(([name]) => name === 'owedU'), LOSS = OWED + 3;
 /** How fast it goes along and across once it has taken what it is owed, metres per second. */
-export function willGo(v: DrivingState): [along: number, across: number] {
-  const c = v.chassis, left = 1 - (c?.[LOSS] ?? 0) / 1024;
-  return [(v.speed + (c?.[OWED] ?? 0) / 512) * left, ((v.slip ?? 0) + (c?.[OWED + 1] ?? 0) / 512) * left];
+export const willGo = (v: DrivingState) => afterwards(v.speed, v.slip ?? 0, v.chassis);
+/** For a car as it came over the wire, which has no `speed`. */
+function afterwards(u: number, w: number, c: readonly number[] | undefined): [along: number, across: number] {
+  const left = 1 - (c?.[LOSS] ?? 0) / 1024;
+  return [(u + (c?.[OWED] ?? 0) / 512) * left, (w + (c?.[OWED + 1] ?? 0) / 512) * left];
 }
 /**
  * For the server, between two steps, whatever the driver's own machine cannot know: another car has hit it. Metres and radians per
@@ -432,11 +434,14 @@ function meet<T extends DrivingState>(v: T, s: CarSpec, W: VehicleWorld, oldX: n
       if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || o.kind === 'horse') continue;
       const dx = x - o.position[0], dz = z - o.position[2], O = handling[o.kind];
       if (dx * dx + dz * dz > (O.length + O.width + r) * (O.length + O.width + r) || Math.abs(o.position[1] - y) > 1.6) continue;
-      const os = 2 * o.rotation[1] * o.rotation[3], oc = 1 - 2 * o.rotation[1] * o.rotation[1];
+      // A car with tyres sends its heading and speed exactly. Its rotation and velocity are rounded more coarsely on the wire.
+      const exact = o.chassis && hasTyres(o.kind) ? yawOf(o.chassis) : null;
+      const os = exact === null ? 2 * o.rotation[1] * o.rotation[3] : sine(exact), oc = exact === null ? 1 - 2 * o.rotation[1] * o.rotation[1] : cosine(exact);
       if (!boxed(x, z, o.position[0], o.position[2], os, oc, O.width, -O.length, O.length, r)) continue;
       // With what it is owed already: else it would be hit again and again until it gets going.
-      const [gu, gw] = willGo(o as DrivingState), ou = gu - (o.driveSpeed ?? 0), ow = gw - (o.slip ?? 0);
-      const M = heft(o), blow = knock(v, way.x, way.z, a, x, z, r, body.yaw, m, Iz, M, o.velocity[0] - os * ou + oc * ow, o.velocity[2] - oc * ou - os * ow);
+      let ovx = o.velocity[0], ovz = o.velocity[2];
+      if (exact !== null) { const [ou, ow] = afterwards(roundTo(o.driveSpeed ?? 0, STEPS), roundTo(o.slip ?? 0, STEPS), o.chassis); ovx = oc * ow - os * ou; ovz = -oc * ou - os * ow; }
+      const M = heft(o), blow = knock(v, way.x, way.z, a, x, z, r, body.yaw, m, Iz, M, ovx, ovz);
       if (blow <= 0) continue;
       if (blow > 4) v.health = Math.max(0, v.health - blow * blow * s.tender * 0.5 * (M / (m + M)) * 2);
       const push = hit.push / M, lat = (x - way.x * r - o.position[0]) * way.z - (z - way.z * r - o.position[2]) * way.x;

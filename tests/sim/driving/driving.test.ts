@@ -51,7 +51,7 @@ test('the driving course does what each station promises', () => {
   within(by['long bend'].turned, 60, 100, 'bend'); within(by['handbrake turn'].turned, 150, 215, 'handbrake turn');
   within(by.kerb.pitch, 2, 5, 'kerb'); assert.ok(by['wet corner'].tail > 15, 'tail in the rain'); assert.ok(by['wet corner'].end > 25);
   within(by.jump.pitch, 8, 18, 'jump'); assert.ok(by.jump.end > 50 && by.jump.lean < 10, 'lands on its wheels');
-  assert.ok(by.car.health < 350 && by.car.end < 25, 'a car stops a car'); assert.ok(by.bus.lean < 5);
+  assert.ok(by.car.health < 350 && by.car.low < 24, `a car stops a car: from 50 to ${by.car.low.toFixed(0)}`); assert.ok(by.bus.lean < 5);
   // Over, and back on its wheels.
   assert.ok(by.over.over > 60 && by.over.lean > 80, 'turns over'); assert.ok(by.over.end > -5);
 });

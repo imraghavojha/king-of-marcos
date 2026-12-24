@@ -134,3 +134,24 @@ test('every number stays in its range and is a whole number of its steps', () =>
   whole.forEach((n, i) => { const [name, steps, least, most] = FIELDS[i]; assert.ok(Number.isInteger(n) && !Object.is(n, -0), name); assert.ok(n >= least * steps && n <= most * steps, name); });
   assert.deepEqual(onRoad(readChassis(whole, {} as Chassis)), whole);
 });
+
+test('into another car: the driver counts with what came over the wire, and has only the other one\'s part of it to put right', () => {
+  car.on = true;
+  try {
+    for (const owed of [false, true]) {
+      let me = { ...fresh('pickup'), driveSpeed: 13, velocity: [0, 0, -13] } as VehicleState as DrivingState, him = { ...fresh('sedan'), id: 1, position: [0.6, 0, -22], occupants: [] } as VehicleState as DrivingState, met = 0;
+      const none: InputFrame = { seq: 0, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }, ground: VehicleWorld = { groundHeight: () => 0 };
+      for (let t = 0; t < 90; t++) {
+        me = stepVehicle(me, none, ground); him = stepVehicle(him, null, ground);
+        if (owed && t % 20 === 5) { shoved(him, 0.4, 0.2, 0.1); slowed(him, 0.95); }
+        // As the server has them, and as they arrive: without `speed` and `yaw`.
+        const a = stepVehicle(me, none, { ...ground, boats: [me, him] }), b = stepVehicle(sent(me), none, { ...ground, boats: [sent(me), sent(him)] });
+        assert.ok([...b.position, b.speed, b.slip!, ...b.chassis!].every(Number.isFinite), `step ${t} is a number`);
+        same(b, a, `step ${t}`);
+        if (Math.abs(a.speed - stepVehicle(me, none, ground).speed) > 1) met++;
+        me = a;
+      }
+      assert.ok(met > 0, 'they met');
+    }
+  } finally { car.on = false; }
+});
