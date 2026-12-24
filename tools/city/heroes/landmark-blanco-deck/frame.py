@@ -116,6 +116,7 @@ def ways():
     out = west(0.66, 9.0)
     G.drives["west end to the top"] = {"points": [(*out, G.land(*out)), (*west(0.66, 0.0), Z[0]), (*west(0.66, -4.5), Z[0]), (*leg(0.935, 0.45), Z[0]), (*leg(0.87, 0.58), Z[0]), (*leg(0.75, 0.52), Z[0]), (*leg(0.13, 0.5), Z[0]), (10, -17, Z[0]), (10, -8, Z[0]), (10, 30, Z[0]), (10.7, 33.6, Z[0]), (12.9, 36, Z[0]), (15.3, 38.4, Z[0]), (16.2, 42, Z[0]), (16.2, 80, Z[0]), (16.2, 86.0, Z[0]), (12.8, 89.9, Z[0]), (9.4, 86.0, Z[0]), (9.8, 80, Z[0]), (10, HIGH, Z[0]), (10, LOW, Z[1]), (11.2, 34, Z[1]), (11.2, 0, Z[1]), (*leg(0.1, 0.45), Z[1]), (*leg(0.85, 0.45), Z[1])], "cruise": 7, "round": 14}
     G.falls["one column"] = {"columns": [[0, 7.1, YS[4]]], "least": 0, "most": 30}; G.falls["two side by side"] = {"columns": [[0, 7.1, YS[4]], [0, 12.9, YS[4]]], "least": 2, "most": 60}
+    G.falls["one leg of the trestle in the road"] = {"columns": [[0, -8.55, 19.99]], "least": 1, "most": 6}
 
 
 def far_and_places():

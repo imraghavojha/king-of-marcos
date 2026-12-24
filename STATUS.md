@@ -13,8 +13,8 @@ Both buildings in one stage, after the last change:
 - On foot (`science-kit/flood.ts`), set shown and hidden: doors open from the lawn, every named place of the hall. Doors shut from the lobby, every indoor place; the balconies and the outdoors lie behind glass doors that break. Two fire doors are barred by the army (third floor west, top floor middle), each floor has a way past them.
 - On foot between the two, doors shut, set shown: garage to every indoor place of the hall, lobby to every place of the garage. Set hidden: no way across, as meant.
 - `landmark-blanco/moves.ts` with the game's own movement: three stacks of balconies climbed from the lawn to the top floor, the laundry chute, five corridors end to end with the set hidden. Longest view in a corridor 37 m.
-- `quad-kit/walk.ts`: garage 5 of 5. Hall: with the set shown the third and the top corridor stop at the army's bars, on purpose; the other ways pass.
-- `drive.ts`: a pickup from the west end to the top and back. `fall.ts` 2 of 2. No holes in the decks.
+- `quad-kit/walk.ts`: garage 5 of 5. Hall 6 of 6, the three stairs up and down with the set shown.
+- `drive.ts`: a pickup from the west end to the top and back. `fall.ts` 3 of 3. No holes in the decks. One leg of any trestle shot away brings its landing and the flights on it down.
 - `supports.ts`: hall, one missing panel costs at most 9 more; lowest storey gone, 2,348 fall and what rests on the hill stays, which the script counts as a fault. Garage, at most 10; lowest storey gone, everything falls.
 - `ways.sh` (hall, set shown, step 4): 188 places, 71 with one door only, eight of them in the fight, among them the map room, the captain and the switch room.
 - `npx tsc --noEmit`: 3 errors in `tests/missions` (missions 11 and 12). `tests/sim`: 587 of 592 pass. The same five fail on plain `build`, so they are not from here. I wrote earlier that these five belong to missions 11 and 12; that was wrong, they are tests of nerve, movement and reviving.
@@ -34,7 +34,7 @@ All `clear`, in the game's real light with textures and trees:
 - Mission 15: its area `blanco` ends at world height 27, below the two upper floors (26.5 and 29.4) and the roof (32.3).
 - Mission 15: the points `banner`, `portal`, `wing`, `lawn`, `deck` are better taken from PLACES.md. Upper deck, foot of the siege stair: -1329.0, 22.2, 263.2. Its head at the roof: -1317.7, 33.5, 246.8. `war banner` hangs from the panel `mast`.
 - Mission 15, the horse: the lobby has a rail, straw, hay and a trough but no animal. It should be a living one from the sim at the place "horse in the lobby".
-- `tools/city/heroes/landmark-kit/catalog.mjs:8` and `:14`: `blanco` and `blancoDeck` should become `existing`, like `rec`, or the next run of that kit writes the shells over these two buildings. `site.json` and `counts.json` in both folders are still the shells'; I left them because tools of that kit read them.
+- `tools/city/heroes/landmark-kit/catalog.mjs:9` and `:14`: `blanco` and `blancoDeck` should become `existing`, like `rec`, or the next run of that kit writes the shells over these two buildings. `site.json` and `counts.json` in both folders are still the shells'; I left them because tools of that kit read them.
 - `tools/city/heroes/quad-kit/halls.py:150`, `Block.bay`: the coping runs from the inside to the outside, so `sweep` turns its top face downward and one looks through the parapet from above. It hits every building that passes `coping`. Turning the profile round repairs it: `[(0, hi - 0.06), (0.05, hi - 0.06), (0.05, hi + 0.09), (-t - 0.04, hi + 0.09)]`. Blanco draws its own.
 
 ## Open
