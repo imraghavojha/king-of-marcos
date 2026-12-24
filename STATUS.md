@@ -14,7 +14,7 @@ step: fourth round, length and shape: all three parts done. 10 to 12 minutes str
 | | Before | Now |
 |---|---|---|
 | Minutes | 2:48, 3:21 (4:14 in GAMEPLAY.md, 3:30 to 5 on your Mac) | 11:46, 10:42, 9:52, 9:55 (seeds 1 to 4) |
-| Acts one plays | 6 | 12 |
+| Acts one plays | 7 | 12 |
 | Kinds of play | 3 | 8: holding a place, sneaking, sabotage, riding, rescue, talking or pretending, driving, escaping |
 | Longest stretch of one kind | 61 s | 2:00 at most (the silence on nine and the last round) |
 | Longest nothing at all | 0 s | 4 s |
