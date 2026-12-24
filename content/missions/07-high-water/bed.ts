@@ -5,7 +5,7 @@ import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, down, WAGON } from './places.ts';
-import { beaten, calls, CLEAR, tame } from './drum.ts';
+import { beaten, calls, CLEAR, enough, tame } from './drum.ts';
 
 /**
  * The men in the bed. They stand in files of six like people on a platform, and they move as one body: in with the
@@ -27,7 +27,7 @@ export const companyOf = (i: number) => Math.floor(i / (FILES * DEEP));
 export const bearerOf = (k: number) => k * FILES * DEEP + 2 * FILES + 3;
 /** Metres down the bed of the first rank while they wait. The last one stands 47 m nearer to the dam. */
 export const WAIT = 112;
-const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, PRESS = 1.1, FILE = 1.9, FOREVER = 4e9;
+const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, PRESS = 1.1, DAWDLE = 0.45, FILE = 2.3, FOREVER = 4e9;
 /** The posture whose picture is exactly the animation given here. */
 const OURS = 8;
 const [walk, runs, idle, brace, stagger, fallen, rises, climbs, flees] = (['walk', 'run', 'idle', 'brace', 'stagger', 'knockdown', 'getUp', 'climb', 'flee'] as const).map((n) => ANIMS.indexOf(n));
@@ -145,12 +145,13 @@ export function bed(c: C) {
   for (let n = g.s.lures.length - 1; n >= 0; n--) if (g.s.lures[n].slot < MEN && v.pose[g.s.lures[n].slot]) g.s.lures.splice(n, 1);
   // ---- The body as a whole
   let going = 0;
-  const both = since(c, 'dam/loose') >= 0, led = calls(c), foot = both && !beaten(c) ? PRESS : FOOT;
+  const both = since(c, 'dam/loose') >= 0, led = calls(c) || enough(c), foot = both && !beaten(c) ? PRESS : FOOT;
   if (gone) going = 0;
   // Back to their files, past whoever beats the drum. Then they stand, and nobody has told them for what.
   else if (led) going = head(c) < CLEAR ? FILE : 0;
-  else if (tame(c)) going = 0;
-  else if (turned(c)) going = head(c) > foot && since(c, 'bed/turned') > 2.5 ? -(both && c.id !== 'drum' ? HURRY : TURNED) : 0;
+  // Half of it, and they no longer know what they came for. They stay where the drum has left them.
+  else if (tame(c) || (c.id === 'drum' && c.work('bigDrum') > 0.5)) going = 0;
+  else if (turned(c)) going = head(c) > foot && since(c, 'bed/turned') > 2.5 ? -(both ? (c.id === 'drum' && since(c, 'drum/begun') >= 0 ? DAWDLE : c.id === 'drum' ? TURNED : HURRY) : TURNED) : 0;
   else if (at(c) < WAIT) going = 1.1;
   m['bed/at'] = at(c) + going / 30;
   if (turned(c) && going === 0 && head(c) <= foot) mark(c, 'bed/here');
@@ -166,7 +167,7 @@ export function bed(c: C) {
   // Men who move by themselves down here. The files give way to them too.
   const loose: number[] = [];
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.y[i] < -42.2 && (i >= MEN || !v.pose[i])) loose.push(i);
-  const most = both ? 1 + g.s.players.length : c.id === 'dam' ? 1 + g.s.players.length : 1 + 2 * g.s.players.length, rout = routed(c) ? m['bed/rout'] : Infinity;
+  const most = led ? 0 : both ? 1 + g.s.players.length : c.id === 'dam' ? 1 + g.s.players.length : 1 + 2 * g.s.players.length, rout = routed(c) ? m['bed/rout'] : Infinity;
   // Everybody who is hit wakes, and in ten minutes that would be all of them. Those with nobody in front of them go back to their files.
   if (awake > most && c.tick % 6 === 0) for (let i = 0; i < MEN && awake > most; i++) {
     if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.stun[i] || a.vy[i] || a.climb[i] || v.y[i] > -41.9 || g.s.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < (both ? 2.4 : 5))) continue;
@@ -332,7 +333,9 @@ function answer(c: C, awake: number) {
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && v.pose[i] === OURS) files++;
   const before = m['bed/files'] ?? files;
   m['bed/files'] = files;
-  if (c.big !== '') return;
+  // At the drum there is enough to do. Nobody comes out of the files there who has not been hit.
+  // And it is not without end: whoever has seen a dozen go up there and not come back stays with his file.
+  if (c.big !== '' || c.id === 'drum' || (m['bed/sent'] ?? 0) >= 6 + 6 * g.s.players.length) return;
   if (before > files) m['bed/angry'] = Math.min(6, (m['bed/angry'] ?? 0) + (before - files));
   const wanted = since(c, 'dam/loose') >= 0 ? 1 : since(c, 'bed/here') >= 0 ? 3 : (m['bed/angry'] ?? 0) > 0 ? 3 : 0;
   if (c.tick % 75 || !wanted || awake >= wanted + 2 * (g.s.players.length - 1)) return;
@@ -346,6 +349,8 @@ function answer(c: C, awake: number) {
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && v.pose[i] === OURS && !a.fleeX[i] && i !== bearerOf(companyOf(i))) men.push(i);
   men.sort((i, j) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) - Math.hypot(v.x[j] - p.position[0], v.z[j] - p.position[2]));
   if (!rested(c)) return;
-  for (const i of men.slice(0, c.id === 'bed' ? 2 : 1)) release(g, i, 'join');
+  const more = men.slice(0, c.id === 'bed' ? 2 : 1);
+  for (const i of more) release(g, i, 'join');
+  m['bed/sent'] = (m['bed/sent'] ?? 0) + more.length;
   if (m['bed/angry']) m['bed/angry']--;
 }

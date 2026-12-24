@@ -84,6 +84,8 @@ test('the ford: watched he goes on, and the water is higher each time', () => {
   const g = start(), level = () => g.s.flood!.drawdown, was = level(), here = near(SOUTH, -14, 3), wet = [0, 0, 0, 0];
   /** How much of him is under water at the deepest place of each time across. */
   const each = (g: Game) => { const m = man(g, 'ford'), k = [3, 2, 1, 0].find((k) => told(g, 'life/ford/up' + k)); if (k !== undefined && m.anim === 'carry') wet[k] = Math.max(wet[k], g.world.ground!.waterLevel(m.x, m.z) - m.y); };
+  // No patrol comes by. One with dynamite beside him is a fight, and then he is a soldier: that is `loud`, not this.
+  g.s.acts.calmUntil = Infinity;
   const e = hold(g, 100, here, { each, until: (e) => said(e, 'life/ford/over0') });
   assert.ok(said(e, 'life/ford/over0'), 'he never brought it');
   assert.ok(level() < was - 0.05);

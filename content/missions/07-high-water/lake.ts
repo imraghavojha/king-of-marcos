@@ -409,8 +409,10 @@ export const landed = (c: C) => since(c, 'lake/step') >= 0 && !aboard(c).length;
 /** Where the arrow points: at the water line, because whoever swims has his feet two metres below it. */
 export function heading(c: C): Vec3 | null {
   const at = point(c), me = lead(c), w = host(c).world;
-  if (at && me && me.vehicle !== null && me.vehicle === boat(c)?.id) { const [x, z] = sail([me.position[0], me.position[2]], [at[0], at[2]]); return [x, at[1], z]; }
-  if (!at || !me || me.vehicle !== null || me.deck !== undefined) return at;
+  // Over a lawn it lies on the water and still within reach of legs that stand on the grass. Somebody else may be wading there.
+  const afloat = ([x, y, z]: Vec3): Vec3 => { const ground = w.groundHeight(x, z, LAKE + 0.3); return [x, ground > LAKE - 2.4 ? Math.min(y, ground + 1.65) : y, z]; };
+  if (at && me && me.vehicle !== null && me.vehicle === boat(c)?.id) { const [x, z] = sail([me.position[0], me.position[2]], [at[0], at[2]]); return afloat([x, at[1], z]); }
+  if (!at || !me || me.vehicle !== null || me.deck !== undefined) return at && at[1] < LAKE + 1.5 ? afloat(at) : at;
   if (at[1] > LAKE + 1.5) return at;
   return [at[0], Math.min(at[1], w.groundHeight(at[0], at[2], LAKE + 0.3) + 1.5), at[2]];
 }

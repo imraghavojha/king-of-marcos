@@ -84,6 +84,7 @@ export function dam(c: C) {
   settle(g.world, g.mission.structures, g.s.props);
   if (over(c)) return;
   rail(c);
+  tired(c);
   blasts(c);
   const n = count(c);
   wedges.forEach((_, k) => { if (out(c, k) && mark(c, 'jet/' + k + '/' + (c.counters['mended/' + k] ?? 0))) {
@@ -209,6 +210,22 @@ function rail(c: C) {
     if (Math.abs((m[key] ?? 0) % 1e7 - at) > 1.5) m[key] = at;
     else if (m[key] < 1e7) m[key] += 1e7;
     else { delete m[key]; if (near > 4) pose(g, i, 'spectate'); }
+  }
+}
+/** Whoever runs away runs until something stops him, and then the next one stands in the same place. The second one sits down beside him. */
+function tired(c: C) {
+  if (c.tick % 45) return;
+  const g = host(c), a = g.s.army, v = a.view, runs: number[] = [];
+  for (let i = 300; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === 7 && !v.engine[i]) runs.push(i);
+  for (const i of runs) {
+    if (!runs.some((j) => j < i && v.pose[j] === 7 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.25)) continue;
+    for (let k = 0; k < 8; k++) {
+      const x = v.x[i] + 0.6 * Math.cos(k * 0.785 + i), z = v.z[i] + 0.6 * Math.sin(k * 0.785 + i), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+      if (Math.abs(y - v.y[i]) > 0.4 || g.world.blocked(x, y, z, 0.3, 1.6)) continue;
+      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+      pose(g, i, 'sit');
+      break;
+    }
   }
 }
 /** Nobody gives an order any more. Those further off sit down where they are, the others go. Asked again and again, because habit is strong. */
