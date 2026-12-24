@@ -6,7 +6,7 @@ import { toWorld } from '../../../src/shared/course.ts';
 import { CLOSES, LANDS, MAST, WIDTH } from './course.ts';
 import { calm, front, out, pull } from './dam.ts';
 import { hurry, MEN } from './bed.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 
 // The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
 //
@@ -16,6 +16,7 @@ import { pose } from '../../../src/sim/roles.ts';
 // which breaks under them length by length. A ranger they may have met has somebody by the collar. Then it is quiet.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
+const RUNS = poses.indexOf('flee');
 const alive = (p: PlayerState) => p.health > 0;
 const rides = (p: PlayerState) => p.stunt?.kind === 'swept';
 
@@ -54,7 +55,7 @@ export const big: Big = {
       actions: [{ setProp: 'pin', active: false }],
     },
     {
-      id: 'run', after: 3.2, matters: { at: FACE, half: FOOT, pull: 0.95, wider: 10, back: 0.8 }, stand: OFF, behind: 'shut', lost: 300, men: 'flee',
+      id: 'run', after: 4.4, matters: { at: FACE, half: FOOT, pull: 0.95, wider: 10, back: 0.8 }, stand: OFF, behind: 'shut', lost: 300, men: 'flee',
       actions: [cue('dam/lets'), { ladder: 'dam/west', state: 'topple' }, { ladder: 'dam/east', state: 'topple' }],
     },
     {
@@ -66,7 +67,7 @@ export const big: Big = {
       actions: [cue('bridge/breaks'), ...(['landing', 'middle', 'adrift', 'ramp'].map((piece) => ({ piece, do: 'start' as const })))],
     },
     {
-      id: 'lookback', after: 5, atMost: 17, when: (c) => host(c).s.players.filter(alive).every(onBank), matters: { at: across(0, -40.9, -5), half: [8, 2.2, 6], pull: 0.95, back: -0.2 }, stand: ASHORE, lost: 9, lasts: 8,
+      id: 'lookback', after: 5, atMost: 17, when: (c) => host(c).s.players.filter(alive).every(onBank), matters: { at: across(0, -40.4, -5), half: [8, 2.9, 6], pull: 0.95, back: -0.2 }, stand: ASHORE, lost: 9, lasts: 8,
       actions: [cue('moment/lookback')],
     },
   ],
@@ -87,15 +88,25 @@ export function moment(c: C) {
   if (!step || step === 'over') return;
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.
   for (const p of s.players) if (alive(p) && p.health < 35) p.health = 35;
+  // Two jets as thick as a man on both sides of him. Whoever was at his throat goes back to the others.
+  if ((step === 'pin' || step === 'gives') && c.tick % 10 === 0) {
+    const a = s.army, v = a.view;
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !v.pose[i] && v.y[i] < -41 && v.z[i] < 84 && v.z[i] > 30 && Math.abs(v.x[i] - PIN[0]) < 30) pose(g, i, 'flee');
+  }
   if (step === 'gives') {
     const t = since(c, 'gives');
     mark(c, 'gives');
     if (mark(c, 'dam/goes')) for (const a of [cue('dam/jet2'), cue('wave/birds'), { director: false }] as Action[]) c.act(a);
-    if (t > 1.1 && mark(c, 'bed/rout')) c.act(cue('bed/turns'));
-    if (t > 2.9 && mark(c, 'dam/breaks')) c.act(cue('dam/breaks'));
+    if (t > 1.9 && mark(c, 'bed/rout')) c.act(cue('bed/turns'));
+    if (t > 4.1 && mark(c, 'dam/breaks')) c.act(cue('dam/breaks'));
     return;
   }
   if (since(c, 'dam/breaks') < 0) return;
+  // Everybody hears it. Those on the banks and on the footbridges want to be higher up, and nobody has an eye for a swimmer.
+  if (c.tick % 15 === 0 && step !== 'lookback') {
+    const a = s.army, v = a.view;
+    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !a.boss[i] && v.pose[i] !== RUNS && v.z[i] > 30 && v.z[i] < 250 && along(v.x[i], v.z[i]).off < 45) pose(g, i, 'flee');
+  }
   // ---- It takes whoever it reaches, on the bank as well as in the bed
   const at = front(c), lead = 5.5;
   if (step === 'run' || step === 'swept') s.players.forEach((p) => {
@@ -124,14 +135,14 @@ export function moment(c: C) {
 /**
  * What it is about, from second to second. Whoever stands still looks at the dam that comes down on him. Whoever runs is in
  * the middle of an army that runs, and then under its standard. Whoever swims sees what comes next: round the bend, under
- * the footbridge, through the narrows, and then the planks. Each part has a name of its own, so that the lab can tell them apart.
+ * the footbridge, through the narrows, and then the planks.
  */
 function look(c: C, first: number) {
   const { s } = host(c), riders = s.players.filter(rides), view = { pull: 0.95, wider: 12, back: 0.8 };
   if (c.big === 'run') {
-    if (first < 5) c.act({ gaze: { step: 'gives', at: FACE, half: FOOT, ...view } });
-    else if (first < WAGON - 26 || first > WAGON + 4) { const d = down(first + 9); c.act({ gaze: { step: 'run', at: [d.x, -42.4, d.z], half: [6, 1.3, 9.5], ...view } }); }
-    else c.act({ gaze: { step: 'standard', on: 'mast', at: [0, MAST - 3, 0], half: [1.6, 2.6, 0.7], ...view } });
+    if (first < 5 || since(c, 'dam/breaks') < 1.8) c.act({ gaze: { step: 'run', at: FACE, half: FOOT, ...view } });
+    else if (first < WAGON - 26 || first > WAGON + 4) { const d = down(first + 9); c.act({ gaze: { step: 'run', at: [d.x, -42.2, d.z], half: [6, 1.8, 9.5], ...view } }); }
+    else c.act({ gaze: { step: 'run', on: 'mast', at: [0, MAST - 3, 0], half: [1.6, 2.6, 0.7], ...view } });
     return;
   }
   const u = riders.length ? riders.reduce((n, p) => n + along(p.position[0], p.position[2]).s, 0) / riders.length : first, near = u > 150, to = down(Math.min(CROSSING, u + 13));

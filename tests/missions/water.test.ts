@@ -91,8 +91,8 @@ test('a death among them runs through the files, and the hole closes', () => {
   const g = start();
   run(g, 16);
   const v = g.s.army.view, i = 24 * FILES + 3, near = Array.from({ length: MEN }, (_, k) => k).filter((k) => k !== i && Math.hypot(v.x[k] - v.x[i], v.z[k] - v.z[i]) < 2.2), was = near.map((k) => [v.x[k], v.z[k]]), at = [v.x[i], v.z[i]];
-  // A bolt from above, as somebody on the lawn would send it.
-  launch(g, 'bolt', [at[0], v.y[i] + 5, at[1]], [0, -60, 0], false, 400, 0);
+  // Something small that goes off at his feet.
+  launch(g, 'grenade', [at[0], v.y[i] + 5, at[1]], [0, -60, 0], false, 400, 0, 'grenade', 1.6);
   let far = 0;
   const events: SimEvent[] = [];
   for (let t = 0; t < 45; t++) { events.push(...run(g, 1 / 30)); far = Math.max(far, ...near.map((k, n) => Math.hypot(v.x[k] - was[n][0], v.z[k] - was[n][1]))); }
@@ -223,12 +223,12 @@ test('off the bridge and into the river: somebody has him by the collar', () => 
   const g = toMoment();
   race(g, 80, { until: () => g.runtime.big === 'bridge' });
   run(g, 1);
-  // Right in front of the wall, falling.
-  const p = g.s.players[0], at = across(BANK - 0.8, -42.4, 0);
+  // Short of the ramp.
+  const p = g.s.players[0], at = across(6.9, -42.4, 0);
   p.position = at; p.velocity = [0, -2, 0]; delete p.stunt; p.stance = 'air';
   const events = race(g, 12, { idle: [0], until: () => onBank(p) });
-  assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'hang'), 'he did not catch the wall');
-  assert.ok(said(events, 'hand/bank') && line(events, 'got you'), 'nobody took his hand');
+  assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'hang'), 'he did not catch the end of it');
+  assert.ok(said(events, 'hand/ramp') && line(events, 'got you'), 'nobody took his hand');
   // And in the middle of the pool, where no hand reaches.
   const h = toMoment();
   race(h, 80, { until: () => h.runtime.big === 'bridge' });

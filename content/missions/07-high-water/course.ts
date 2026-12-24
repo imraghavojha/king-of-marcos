@@ -125,7 +125,6 @@ export const course: CourseDef = {
     { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6 },
     { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8 },
   ],
-  // The wall of the bank. The ranger runs its whole length.
-  edges: [{ id: 'bank', a: across(BANK, LIP, -5), b: across(BANK, LIP, 5), out: [-w0()[0], -w0()[1]], hand: 'ranger', reach: 2.4 }],
+  // The torn end of the ramp. Whoever jumps short has it in his hands, and the ranger lies on the planks above him.
+  edges: [{ id: 'ramp', on: 'ramp', a: [-2.6, 0, -1.6], b: [-2.6, 0, 1.6], out: [-1, 0], hand: 'ranger', reach: 2.2 }],
 };
-function w0(): [number, number] { const a = across(0, 0), b = across(1, 0); return [b[0] - a[0], b[2] - a[2]]; }
