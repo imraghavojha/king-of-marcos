@@ -4,16 +4,21 @@ Used at the end of a model, when every wall, door and stair is there: `begin` lo
 name and colours, `fill` stands things along its walls between doors and windows, and `paint` colours the walls, floors and
 ceilings that exist already. Nothing that existed is moved: new panels are only added at the end.
 A piece is drawn round a point on the floor, x along the wall behind it, y out into the room, z up."""
-import json, math
+import json
+import math
 import random
+import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-for folder in ("science-kit", "quad-kit"):
+for folder in ("landmark-supple", "science-kit", "quad-kit"):
     if str(HERE.parent / folder) not in sys.path: sys.path.insert(0, str(HERE.parent / folder))
 from kit import LETTERS, Mesh, dot, newell, unit  # noqa: E402
+import halls  # noqa: E402
+_glaze = halls.glaze
 from lab import Frame  # noqa: E402
+halls.glaze = _glaze  # lab.py swaps the way windows are drawn for its own; these buildings keep the windows they had
 
 R9 = math.pi / 2
 def _query():
@@ -591,6 +596,25 @@ def only_desks(inside):
             for n in (1, -1):
                 far = hi if side > 0 else lo; a, c = sorted((far - side * 0.13, far - side * 0.28)); m.quad((x + 0.026 * n, a, z0 + 0.95), (x + 0.026 * n, c, z0 + 0.95), (x + 0.026 * n, c, z0 + 1.85), (x + 0.026 * n, a, z0 + 1.85), "paint#8fa0a6@0.05", (n, 0, 0)); a, c = sorted((far - side * 0.05, far - side * 0.1)); m.quad((x + 0.024 * n, a, z0 + 0.92), (x + 0.024 * n, c, z0 + 0.92), (x + 0.024 * n, c, z0 + 1.12), (x + 0.024 * n, a, z0 + 1.12), BRASS, (n, 0, 0))
     inside._door = door; inside.classroom = classroom; inside.lamp = lambda *a, **k: None
+
+
+# ---- The end of a model.
+def finish(hall, bare=lambda p: False, blinds="glass#93a4ad"):
+    """Writes everything, then tells the glass what hangs behind it: off-white blinds by chance, never curtains, and nothing at doors and where `bare(panel)`."""
+    from panes import state_panes
+    plain = blinds[:-1] + ("0" if blinds[-1] != "0" else "1")
+    for p in hall.kit.panels:
+        if p.kind == "door" or bare(p):
+            for mesh in p.meshes.values():
+                if blinds in mesh.parts: mesh.parts[plain] = mesh.parts.pop(blinds)
+    hall.finish(); folder = hall.kit.folder; info = json.loads((folder / "hero.json").read_text()); n = state_panes(folder / "model.glb", blinds); print("  windows with blinds by chance: %d, windows without: %d" % tuple(n))
+    (ox, oy, oz), c, q = info["origin"], math.cos(info["yaw"]), math.sin(info["yaw"]); world = lambda x, y, z: [round(ox + x * c - y * q, 3), round(oy + z, 3), round(oz - x * q - y * c, 3)]  # for walk.sh and falls.ts
+    Path(f"/tmp/{folder.name}-panels.json").write_text(json.dumps([p.name for p in hall.kit.panels]))
+    lines = (folder / "PLACES.md").read_text().splitlines(); found = [["PLACES.md", a.strip(), [float(x), float(y), float(z)], ""] for a, x, y, z in (line.split("|")[1:5] for line in lines if re.match(r"\| [^|]+ \| -?\d", line))]
+    for r in ROOMS:  # and one free spot in every room, so that the walk has to reach them all
+        x0, y0, x1, y1 = r.box; spots = [(x0 + 0.6 + i * (x1 - x0 - 1.2) / 12, y0 + 0.6 + j * (y1 - y0 - 1.2) / 12) for i in range(13) for j in range(13)]; clear = [p for p in spots if all(apart(rect(Frame(*p), -0.4, -0.4, 0.4, 0.4), t, 0) for t in TAKEN[r.k])]
+        if r.name and clear and "stair" not in r.name: found.append(["rooms", f"{r.k} {r.name}", world(*min(clear, key=lambda p: math.dist(p, r.mid)), L[r.k]), ""])
+    Path(f"/tmp/{folder.name}-places.json").write_text(json.dumps(found))
 
 
 __all__ = [n for n in dir() if not n.startswith("_") and n not in ("kit", "b", "s", "L", "TOP", "OF", "HERE", "Path", "sys", "folder", "R")]  # a model has its own

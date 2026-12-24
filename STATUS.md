@@ -1,27 +1,36 @@
-state: working
-step: rooms of quad-evans, quad-flowers, quad-centennial; Evans first (record of all panels and places taken before any change)
+state: ready
+step: Evans is ready to go in (rooms, brick, windows, trees); Flowers next, then Centennial
 ## Take over
-`tools/city/heroes/landmark-supple/`, the whole folder: `model.py`, `rooms.py`, `fit.py`, `dress.py`, `outside.py`, `roof.py`, `occupied.py`, `places.py`, `lights.json`, `hero.json` (with two `cuts`), `ground.json`, `walks.json`, `falls.ts`, `NOTES.md`, `PLACES.md`. Run `python3 tools/city/heroes/landmark-supple/model.py` for `model.glb`. It needs `panes.py` beside it, and `curtains.ts` is a new check. `hero.json` now has `clear`, so run `tools/models/vegetation/settle.mjs` again.
-In `build` are steps 1 to 3. New since then: the last rooms, the set `occupied`, notes, and your remarks:
-- Brick: `brickTan#b49d8a` instead of `#b09a76`, 40 % more blue and a little pink. Soldier courses, stains and joints moved with it and keep their contrast. Worked out from your two colours, not seen in the game.
-- Court: two trees stood before the gable, one in its own square of soil, one just south-west of the paving. Both go; the square now has low agaves. Two others step aside by about a metre (garden steps, court ramp). `clear` also covers the car park, back, street and aquarium doors. All other survey trees stay.
-- Windows: no curtains any more. 71 windows get an off-white blind in about half the cases, 90 stay empty (lobby, doors, stairs, greenhouse). My own grey-yellow blinds are gone.
-- Roof: laps of the sheets, 16 dried puddles, 9 patches, more dirt, and a worn track with rubber pads from door to door.
-- Names: SUPPLE keeps its name, as it did. The university's name is nowhere on the building.
-- Found on the way: a beam of the lobby stuck 4 cm out through the wall onto the roof. Fixed.
+**`tools/city/heroes/quad-evans/`**, the whole folder. Run `python3 tools/city/heroes/quad-evans/model.py` for `model.glb`. It needs `landmark-supple/panes.py`. `hero.json` has `clear` now, for all three buildings, so run `tools/models/vegetation/settle.mjs` again.
+- 50 rooms and corridors, each somebody's. What nobody else has: the mock parliament, tally 31 to 31, the casting vote missing. The surprise: a door marked STORE on the second floor opens on a painted rock shelter. Also the store of casts of skulls, and behind the snack kiosk, in the tall block that stood empty, the hall with everything the town has pawned.
+- Outside only colour changed: brick `#c6ae9a` instead of `#c6af8a`, soffits to match. Windows: off-white blinds in about half, never curtains.
+- Trees: four step aside by 1.2 to 2 m (covered entry, south front). The others stay.
+- The end of `quad-evans/NOTES.md` lists what I found in the structure and left alone.
+
+**`tools/city/heroes/landmark-supple/`**: `build` at ed2a0a7 holds Supple as it was before your first remarks (84268ec). Brick, roof, windows without curtains, `clear` and names came later (d863589, 1c2a2a6). If they are in `build` by now, there is nothing to do. New since then: `curtains.ts` and `falls.ts` also take another building.
 ## Tested
-- Setup: Ready in 116 s (types, sim tests, lab 01).
-- Staged: 2601 panels, 59,262 triangles outside, 119,937 inside, 473 far, 228 lamps. Under the budget of 60k and 120k, and under Ingram, but there is almost no room left, inside or outside. One note is left: 61 panels stay when the ground storey is gone. They are paving and garden beds, and one cabinet on level 2, where the hill carries the floor.
-- `science-kit/walk.sh`: all named places reached, with doors open, with doors shut, and without the set. Seven ways in, three stairs. With `--ways` five places have a single door: the end room behind the stair (levels 1 and 2), the brick fin (levels 2 and 3), the upper roof.
-- `quad-kit/walk.ts` with the game's movement: all three routes in `walks.json`, from the street over each stair to the roof.
-- `falls.ts`: one column takes at most 21 panels with it, furniture included, a stair landing 19. All columns of level 1: 174 fall, 55 of them floors. Take the whole set away: nothing falls.
+- **Nothing moved:** `node --test tools/city/heroes/quad-evans/places.test.ts` compares every old panel of all three buildings (number, name, kind, place, size, opening, set), every place, circuit and set, and all standing spots, those of mission 16 included, with the record taken before I began: 9 of 9.
+- Triangles outside are the same per panel as before, but for the chapel's three banners (fewer rows) and 3 faces that close a slit over the kiosk, and ceilings that are now cut where two rooms with different colours meet.
+- Staged: 2071 panels, 20,815 triangles outside, 119,648 inside, 130 far. Under the budget, inside with nothing to spare.
+- `quad-evans/check.sh quad-evans 11.6,18,-0.3 chapel`: curtains 0.00 %. The flood walk reaches every room but kiosk, pawn store and debate store, with doors open, shut and without the set; with doors shut the green room is also cut off. Kiosk and debate store were out of its reach in the old model too. With the game's own movement they are reached, with a hop or bent (8 of 8 routes in `walks.json`).
 - `npx tsc --noEmit`: clean.
-- `curtains.ts` runs the glass shader's sums on the compiled panes, for every seed and seven directions: curtains 0.00 %. Looking along the wall at more than about 65 degrees, one seed in 256 still shows a sliver.
-- Trees: worked out from `data/geo/trees.json` with the rules of `settle.mjs`. I could not run `settle.mjs` itself, its plants are not in the repo.
-- Lab, mission 14, with `build` merged in and this building staged: 9 of 9 games were finished (runner with seeds 1 to 4, vandal 1 and 2, driver 1, 2 and 4), no rule broken. As always in the lab, a second player that knows the way ends the game after the first one's 15 seconds. The full set of games was not played.
-- Ceilings, floors and walls looked through with rays: no gaps. Rooms looked at with a small renderer of my own (flat colours). That says nothing about materials, lamps or glow.
-- Not tested: how it looks in the game (no GPU here).
+- Not tested: missions 12 and 16 in the lab (comes when all three buildings are done), and how it looks in the game (no GPU here).
 ## Pictures, please
+Evans, 24 December, eye level, field of view 70, clear weather.
+| # | Camera | Target | Hour | Question |
+|---|---|---|---|---|
+| E1 forecourt | -279.6, -7.7, 19.5 | -261.5, -5.3, 49.4 | 12 | Brick brownish with a little pink, no yellow? Windows without curtains? |
+| E2 kiosk | -223.2, -8.5, 79.7 | -239.0, -8.1, 67.6 | 16 | Kiosk with the pawn store behind it: does one see that it goes on? |
+| E3 pawn store | -237.7, -8.3, 69.8 | -250.7, -8.1, 70.7 | 16 | Too full, or right for a pawnshop? |
+| E4 dig | -280.1, -7.8, 69.0 | -282.9, -9.5, 75.4 | 11 | Does the trench read as a dig indoors? |
+| E5 store of casts | -303.5, -3.0, 60.0 | -310.4, -3.7, 53.3 | 16 | Nine skulls: skulls, or eggs? |
+| E6 rock shelter | -294.4, -3.1, 71.4 | -292.9, -3.9, 82.8 | 12 | Fire light on the painted rock |
+| E7 parliament | -284.9, 1.5, 63.6 | -282.7, 0.5, 80.4 | 11 | Two sides and the speaker; the tally legible? |
+| E8 corridor, 3rd floor | -255.6, 1.3, 56.4 | -302.2, 0.7, 62.5 | 12 | Lamps in a rhythm, too bare or too full? |
+| E9 green room | -221.1, -7.9, 34.4 | -232.1, -8.3, 35.0 | 17 | The open side with the two stage flats |
+
+Supple, second round, still open:
+
 Day 24 December, all at eye level, field of view 65, clear weather unless it says otherwise. Camera, then target, in world metres.
 | # | Camera | Target | Hour | Question |
 |---|---|---|---|---|
@@ -42,10 +51,13 @@ Day 24 December, all at eye level, field of view 65, clear weather unless it say
 Numbers 2 and 6 are settled and left out.
 For "set on" switch on the hero set `occupied`.
 ## Needs from others
-- `docs/CAMPUS.md`: the row for Supple can say that it is right and can be entered.
+`docs/CAMPUS.md`: the row for Supple can say that it is right and can be entered.
 - `landmark-kit`: `catalog.mjs` still lists `supple`. Take the line out, or building it again will write the old shell over this model.
 - Mission 14: the set `occupied` and its places (PLACES.md) are there to be used. The mission does not switch the set on yet.
 - Lab: before `build` was merged, the test player got stuck at a corner of the shed (-712.1, 9.1, 160.6) in the act `store` with seed 1. With `build` that no longer happens. Nothing to do.
 - `material.ts`: the glass shader has no kind for offices, curtains come by chance for every authored building. Each of us now works round that in the own folder (`panes.py`, here and in `landmark-roy`). Better for all: let a name such as `glass#rrggbb@0.9` without a stated size mean blinds or nothing. The room behind an empty pane also still has a sofa and a picture on the wall.
 ## Open
-Only what the pictures show.
+- Evans, kiosk: both outer doors have a sill 0.27 to 0.35 m high, a walking player stops there. A doorstep outside each would cure it. I left it, because the outside stays as it is. May I add them?
+- Evans, green room: the block at the north-east has never had a wall on its slanted side. May I close it, or is the way in wanted?
+- Evans, west door: the stoop `pad.6` alone carries the second floor of the west wing. One explosive there brings 124 old panels down (197 with the furniture).
+- Centennial: only the ground floor of the north block can be reached; there is no way up. I furnish that floor. For more, a floor would have to be cut.

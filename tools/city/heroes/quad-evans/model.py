@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent / "quad-kit"))
 from halls import Hall, switchback, well  # noqa: E402
 import stock  # noqa: E402
 
-BRICK, SOFFIT, DARK, BASE = "brickTan#c6af8a@0.35", "stucco#c4b698@0.35", "paint#33302c@0.2", "concrete#a89c88@0.5"
+BRICK, SOFFIT, DARK, BASE = "brickTan#c6ae9a@0.35", "stucco#c9b7a3@0.35", "paint#33302c@0.2", "concrete#a89c88@0.5"
 L = [-0.3, 4.6, 9.0]; ROOF = 13.4
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; stock.only_desks(b)
 ribbon = dict(w=2.9, h=1.45, sill=1.45, cols=2, rows=1, frame="paint#3b3a38@0.1", deep=0.22, shelf=BASE)
@@ -129,4 +129,4 @@ for n, q, note in (("Covered entry", (11.6, 18, L[0]), "north, on the Quad"), ("
 for n, q in (("Second-floor corridor, west door", (-56, 0.2, L[1])), ("Second-floor corridor, east end", (16, 0.2, L[1])), ("Classroom 201", (-33, -5, L[1])), ("Third-floor corridor", (0, 0.2, L[2])), ("Third floor, west", (-45, -7, L[2])), ("Main stair, foot", (-0.3, 1.6, L[0])), ("Second stair, foot", (-14.2, 1.6, L[0]))): p("Evans, upper floors and stairs", n, q)
 # Everything above keeps its number and its place (places.test.ts). What the rooms are is in rooms.py, and it only adds.
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
-h.finish()
+stock.finish(h, bare=lambda p: p.name.startswith("K."))

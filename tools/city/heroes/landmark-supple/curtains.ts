@@ -1,10 +1,10 @@
 // What hangs behind the panes? Reads the compiled building and runs the sums of makeGlass (src/client/world/buildings/material.ts) for
 // every seed, a grid of points on each pane and seven directions of view, up to 64 degrees
 // from straight on. (Flatter than that, one seed in 256 shows a sliver of curtain.) Curtains must be none; blinds only where the model allows them.
-// GAME_ROOT=/tmp/stage node --experimental-strip-types tools/city/heroes/landmark-supple/curtains.ts
+// GAME_ROOT=/tmp/stage node --experimental-strip-types tools/city/heroes/landmark-supple/curtains.ts [slug]
 import { readFileSync } from 'node:fs';
 import { readMeshes } from '../../../../src/client/world/buildings/mesh-file.ts';
-const file = readFileSync(`${process.env.GAME_ROOT ?? '.'}/assets/built/city/buildings/heroes/landmark-supple.mesh`), { glass } = readMeshes(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+const file = readFileSync(`${process.env.GAME_ROOT ?? '.'}/assets/built/city/buildings/heroes/${process.argv[2] ?? 'landmark-supple'}.mesh`), { glass } = readMeshes(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
 const { uv, tint, info, index } = glass, fract = (x: number) => x - Math.floor(x), mix = (a: number, b: number, t: number) => a + (b - a) * t, step = (e: number, x: number) => (x < e ? 0 : 1);
 const seen = { curtain: 0, blind: 0, nothing: 0 }, never = { curtain: 0, blind: 0, nothing: 0 }; let unsized = 0;
 const seeds = Array.from({ length: 256 }, (_, i) => { const seed = (i + 0.5) / 256; return { other: fract(seed * 17.37), kind: fract(seed * 41.71) }; });

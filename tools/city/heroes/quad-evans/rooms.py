@@ -171,6 +171,16 @@ stand(put(58.6, 8.2, R9), 5, 3.1, 0.6, flats, must=False)
 r = Room(6, "green room", 44.8, 16.2, 55.7, 22.2, "paint#a9b59a@0.12", "paint#55654d@0.15", "carpet#6b4a3a@0.25", GRID_, None, CREAM)
 def vanity(G, k): m = solid(turn(G, 0, 0.27), "vanity table", 1.6, 0.5, 0.78, k); m.box((-0.8, -0.25, 0.72), (0.8, 0.25, 0.78), CREAM); [m.box((x, -0.25, 0), (x + 0.05, 0.25, 0.72), CREAM, "z- z+") for x in (-0.8, 0.75)]; m.box((-0.55, -0.26, 0.95), (0.55, -0.23, 1.75), "steel#cfd6d6@0.02"); [m.lathe([(0, -0.04), (0.04, 0), (0, 0.04)], (x, -0.2, z), "paint#fff0c8@0!0.9", 5) for x in (-0.62, 0.62) for z in (1.0, 1.25, 1.5, 1.75)]; [m.lathe([(0.03, 0), (0.03, 0.1)], (x, 0, 0.78), pick(RED, OCHRE, WHITE), 5) for x in (-0.5, -0.4, 0.1, 0.55)]
 item("vanity", 1.7, 0.55, vanity); r.fill({"n": ["vanity", "vanity", "vanity", "coats"], "e": ["couch"], "s": ["lockers", "coats", "frames"], "w": ["palm"]}); [seat(x, 21.0, 6, 0, "canvas#7a2e30@0.15") for x in (47, 49.5, 52)]; r.lamps(3, 1, "panel", C0, 1300, 8)
+# The slanted side of this block has never had a wall (it is left out in model.py, and stays so). Stage flats stand before it: here the scenery goes in and out.
+def flat_(G, k, w, night):
+    """A stage flat: painted canvas towards the room, laths and a brace behind."""
+    m = solid(G, "flat", w, 0.12, 3.3, k, "woodPost", "partition"); a = w / 2; m.quad((-a, 0.06, 0.02), (a, 0.06, 0.02), (a, 0.06, 3.3), (-a, 0.06, 3.3), "canvas#2c3f63@0.2" if night else "canvas#8fb0c0@0.2", (0, 1, 0)); m.quad((-a, -0.02, 0.02), (a, -0.02, 0.02), (a, -0.02, 3.3), (-a, -0.02, 3.3), "canvas#b9ab8b@0.35", (0, -1, 0))
+    for x in (-a + 0.05, a - 0.05): m.box((x - 0.05, -0.06, 0), (x + 0.05, 0.06, 3.3), "lumber#a5855c@0.3", "z- y+")
+    for z in (0.05, 1.6, 3.25): m.box((-a + 0.1, -0.06, z - 0.05), (a - 0.1, -0.02, z + 0.05), "lumber#a5855c@0.3", "x- x+ y+")
+    m.beam((-a + 0.1, -0.05, 0.1), (a - 0.1, -0.05, 1.55), 0.06, 0.04, "lumber#a5855c@0.3", caps=False)
+    m.face([(-a, 0.063, 0.02), (a, 0.063, 0.02), (a, 0.063, 1.1), (a * 0.3, 0.063, 1.45), (-a * 0.35, 0.063, 1.05), (-a, 0.063, 1.3)], "canvas#2f4a35@0.2" if night else "canvas#6f7f4a@0.2", (0, 1, 0))
+    if night: m.face([(a * 0.45 + 0.24 * math.cos(q * 0.7854), 0.063, 2.7 + 0.24 * math.sin(q * 0.7854)) for q in range(8)], "canvas#efe6c4@0.1", (0, 1, 0)); [m.box((x - 0.02, 0.06, z), (x + 0.02, 0.063, z + 0.04), "canvas#efe6c4@0.1", "y- x- x+ z- z+") for x, z in ((-0.6, 2.9), (-0.35, 2.3), (-0.7, 1.9), (0.0, 2.75), (0.1, 2.0))]
+_slant = put(42.85 + 0.54, 18.45 - 0.44, math.atan2(-4.5, -3.7)); flat_(turn(_slant, -1.8), 6, 1.8, True); flat_(turn(_slant, 1.1), 6, 1.2, False)
 r = Room(6, "debate store", 45.2, -14.4, 55.7, -8.9, "paint#c3b79f@0.15", "paint#6b5a48@0.2", SLAB_, GRID_); r.fill({"s": ["rack", "trophies", "rack", "boxes"], "e": ["rack"], "n": ["placards", "rack", "frames"]}); r.lamps(2, 1, "tube", C0, 1300, 8, None, 0.8, w=0.2, d=1.4)
 # The snack kiosk. It is called PAWN & GO, and it does take pawns.
 r = Room(3, "kiosk", 27.33, -20.6, 36.2, -8.9, "paint#efe3c6@0.1", "paint#7a2a30@0.12", "tileFloor#b9a98f@0.2", GRID_, None, OCHRE)
@@ -197,7 +207,7 @@ r.fill({"n": ["hotdogs", "cold1", "crisps"]}); [stand(put(x, y), 3, 0.95, 1.6, l
 # The kiosk sells crisps; the hall behind it, which nobody expects from the street, holds what this town has pawned.
 store = Room(8, "pawn store", 18.7, -22.7, 27.4, -8.9); m = loose(put(27.39, -15, -R9), 8, 0.5); m.quad((-6.0, 0, -0.36), (6.0, 0, -0.36), (6.0, 0, 0.0), (-6.0, 0, 0.0), "steel#4a4c50@0.4", (0, 1, 0)); m.quad((-6.0, 0.002, -0.05), (6.0, 0.002, -0.05), (6.0, 0.002, 0.0), (-6.0, 0.002, 0.0), OCHRE, (0, 1, 0))
 for i in range(3):  # between the kiosk's roof and the wall over it one looked into the sky
-    q = next(p for p in kit.panels if p.name == f"SA.e2.0.{i}"); w = q.props["size"][0] / 2; [q.mesh((27.4, q.center[1], 0), o < 0).face([(x_, -w, 2.85), (x_, w, 2.85), (x_, w, 4.02), (x_, -w, 4.02)], "brickTan#c6af8a@0.35", (o, 0, 0)) for x_, o in ((0.0, 1), (-0.4, -1))]
+    q = next(p for p in kit.panels if p.name == f"SA.e2.0.{i}"); w = q.props["size"][0] / 2; [q.mesh((27.4, q.center[1], 0), o < 0).face([(x_, -w, 2.85), (x_, w, 2.85), (x_, w, 4.02), (x_, -w, 4.02)], BRICK, (o, 0, 0)) for x_, o in ((0.0, 1), (-0.4, -1))]
 def bicycle(m, x, z, mat, y=0.14):
     for dx in (-0.52, 0.52): [m.beam((x + dx + 0.33 * math.cos(a), y, z + 0.33 * math.sin(a)), (x + dx + 0.33 * math.cos(a + 0.8976), y, z + 0.33 * math.sin(a + 0.8976)), 0.03, 0.03, BLACK, caps=False) for a in [i * 0.8976 for i in range(7)]]
     P_ = {"bb": (-0.05, 0.0), "seat": (-0.2, 0.55), "head": (0.38, 0.55), "rear": (-0.52, 0), "front": (0.52, 0), "sad": (-0.24, 0.68), "bar": (0.36, 0.72)}; [m.beam((x + P_[a][0], y, z + P_[a][1]), (x + P_[c][0], y, z + P_[c][1]), 0.035, 0.035, mat, caps=False) for a, c in (("bb", "seat"), ("seat", "head"), ("bb", "head"), ("rear", "bb"), ("rear", "seat"), ("head", "front"), ("seat", "sad"), ("head", "bar"))]; m.box((x - 0.36, y - 0.05, z + 0.67), (x - 0.12, y + 0.05, z + 0.72), BLACK); m.beam((x + 0.36, y - 0.12, z + 0.74), (x + 0.36, y + 0.2, z + 0.74), 0.03, 0.03, BLACK)
@@ -466,3 +476,6 @@ for k, side, rows in ((0, "s", ((-13.0, "THE DIG"), (-4.6, "POLITICS"), (4.2, "M
     for x, t in rows: plate(x + 1.05, 1.52 if side == "n" else -1.12, k, "s" if side == "n" else "n", t, 0.8, (DADO0, TERRA, BLUE_)[k])
 paint({WALL_}, {TILE_}, {GRID_}, {FOOT_}); OPEN.update((4, 5, 7, 8)); print(f"  {trim()} triangles nobody could have seen are left out")
 if MISSED: print("  things that found no wall:", ", ".join(f"{k} {n}" for k, n in MISSED if n != "none") or "none")
+for n, q, note in (("Pawn store behind the kiosk", (23.1, -15.8, L[0]), "the hall nobody expects; from the kiosk one step up"), ("Teaching dig", (-14.6, -13.4, L[0]), "trench frame, finds, buckets"), ("Store of casts", (-35.1, 9.2, L[1]), "nine skulls in a row and an empty stand"),
+                   ("Painted rock shelter", (-23.5, -12.2, L[1]), "the surprise, behind a door marked STORE"), ("Mock parliament", (-13.2, -13.4, L[2]), "two sides, speaker, tally 31 to 31"), ("Green room", (50.2, 19.2, L[0]), "make-up tables; its slanted side is open to the street")):
+    kit.place("Evans, rooms", n, q, note)
