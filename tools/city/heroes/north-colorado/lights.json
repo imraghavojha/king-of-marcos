@@ -332,6 +332,39 @@
   },
   {
    "position": [
+    -23.01,
+    -25.78,
+    -205.41
+   ],
+   "color": "#ffe0b4",
+   "candela": 230,
+   "radius": 3.6,
+   "circuit": "hall"
+  },
+  {
+   "position": [
+    -22.28,
+    -25.78,
+    -203.44
+   ],
+   "color": "#ffe0b4",
+   "candela": 230,
+   "radius": 3.6,
+   "circuit": "hall"
+  },
+  {
+   "position": [
+    -21.94,
+    -24.38,
+    -204.69
+   ],
+   "color": "#ffe0b4",
+   "candela": 420,
+   "radius": 5,
+   "circuit": "hall"
+  },
+  {
+   "position": [
     -16.82,
     -24.48,
     -208.08

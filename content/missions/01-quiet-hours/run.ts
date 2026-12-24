@@ -4,7 +4,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cos, court, DOOR, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
+import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
 //
@@ -206,6 +206,24 @@ export const course: CourseDef = {
         { t: T.shut - 0.4, what: 'hit', at: [0, 0, -5], energy: 0.9 },
       ],
     ),
+    // The roller shutter of building 4. It has been down since the mission began, and somebody has to find the key.
+    {
+      id: 'shutter',
+      at: front4(-1.6, -2.2),
+      yaw: YAW,
+      blocks: [
+        { at: [0, 1.5, 0], half: [0.05, 1.5, 3.2], surface: 'metal', look: 'steel' },
+        ...Array.from({ length: 9 }, (_, i): Block => ({ at: [0.07, 0.18 + i * 0.33, 0], half: [0.02, 0.05, 3.2], surface: 'metal', look: 'steel' })),
+      ],
+      keys: [
+        { t: 0.25, move: [0, 0.22, 0], ease: 'stop' },
+        { t: 1, move: [0, 0.26, 0], ease: 'linear' },
+        { t: 1.5, move: [0, 0.8, 0] },
+        { t: 1.8, move: [0, 0.84, 0], ease: 'linear' },
+        { t: 3, move: [0, 2.75, 0] },
+      ],
+      cues: [{ t: 0, what: 'creak', at: [0, 0, 0], energy: 0.2 }],
+    },
     // The outside of the whole north-east wing above the ground floor, twenty metres of it.
     piece(
       'wing',
@@ -243,7 +261,9 @@ export const course: CourseDef = {
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 /** Somebody in the passage has come this far. */
 const deep = (c: C, d: number) => up(c).some((p) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < d);
-const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 6;
+/** Somebody stands outside, on the side of the car park. */
+const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 0.8);
+const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 10;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
 
@@ -274,7 +294,7 @@ export const big: Big = {
       when: (c) => deep(c, -3.4),
       atMost: 7,
       matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 0.85, wider: 6 },
-      stand: [court(LANE, -3.6), court(LANE + 0.7, -2.2), court(LANE - 0.7, -2), court(LANE, -1.2)],
+      stand: [court(LANE, -5), court(LANE + 0.4, -4.2), court(LANE - 0.4, -3.8), court(LANE, -3)],
       actions: [start('slab'), start('flight', 0.9)],
       behind: 'court',
       men: 'flee',
@@ -283,7 +303,7 @@ export const big: Big = {
       id: 'lot',
       after: 1,
       // With friends it waits until the last one has been under it as well. Whoever is out first looks back for them.
-      when: (c) => deep(c, MOUTH + 0.8) && (c.players.length < 2 || since(c, 'run/slab') > 6.5),
+      when: (c) => outside(c) && (c.players.length < 2 || since(c, 'run/slab') > 7.5),
       atMost: 11.5,
       matters: { at: LAMP, pull: 0.45, wider: 4 },
       stand: [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6), court(LANE - 2.4, MOUTH - 2.2), court(LANE - 4.4, MOUTH - 1.4)],
@@ -300,7 +320,7 @@ export const big: Big = {
     {
       id: 'wing',
       // He has to find the key. Long enough for everybody to have their hands on that door.
-      when: (c) => c.counters['run/knock'] > 150,
+      when: (c) => c.counters['run/knock'] > 270,
       atMost: 32,
       matters: { on: 'wing', at: [0, 5, 0.6], half: [10.5, 5, 1.2], pull: 1, wider: -10 },
       stand: beside(PORCH),
@@ -310,8 +330,8 @@ export const big: Big = {
     {
       id: 'quiet',
       after: 8.2,
-      matters: { at: court(-1, -12, 8), half: [7, 5, 7], pull: 0.6, wider: -6 },
-      actions: [{ signal: 'run/door' }],
+      matters: { at: court(-1, -14.4, 8.4), pull: 0.6, wider: -8 },
+      actions: [{ signal: 'run/door' }, start('shutter', 2.2)],
       men: 'flee',
       lasts: 7,
     },
@@ -344,5 +364,6 @@ export function run(c: C) {
   ([[2, [3602, -32.2, -338]], [5, [3574, -32, -346]], [8, [3604, -32.4, -358]], [12, [3600, -32.4, -345]]] as [number, Vec3][]).forEach(([seconds, to], i) => {
     if (c.big === 'lot' && at('lot', seconds, 'stone' + i)) stone(c, to, 1.5, true);
   });
-  if (c.big === 'lot' && up(c).length && up(c).every(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + 1;
+  // Five seconds with everybody at the door, or nine with one of them. Nobody has to wait for a friend who has gone to make tea.
+  if (c.big === 'lot' && up(c).some(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + (up(c).every(atDoor) ? 1.8 : 1);
 }

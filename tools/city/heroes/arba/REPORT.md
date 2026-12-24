@@ -8,9 +8,10 @@ Everything that stands, hangs or lies about is now drawn by the prop library in 
 
 | Done | Not yet |
 |---|---|
-| The flat, its balcony, the neighbour's flat | Car parks, hedge island, lawns, bins, fences, river edge |
+| The flat, its balcony, the neighbour's flat with a balcony of its own | The other car parks, lawns, fences, river edge |
 | Corridors, stair halls and galleries of all four blocks | Clubhouse, office, gym, pool deck |
 | Laundry with a running dryer, store, steel arrow door | Balconies of the other flats, dressed windows seen from outside |
+| Car park between buildings 1 and 2: hedge island with the horse's traces, repairs, bins (`lot.py`) | Building 3 for the run: 2 m openings, clear line, court; steel door of building 4 |
 | All ordinary flats, by ten kinds of tenant (`flats.py`); nine in building 2 have an open door | The set `after`, roof hatch, maintenance corner, corner of building 1 |
 
 | File | What it holds |
@@ -30,7 +31,7 @@ Everything that stands, hangs or lies about is now drawn by the prop library in 
 
 In reach means before off-screen parts are left out. The buildings' own indoor meshes shrank from 62,628 to 132,802 triangles a block to 32,584 to 45,080. Frame time was not measured.
 
-`try.sh` builds a private copy without touching the shared city. `route.ts` walks every route there, `shots.mjs` with `VIEWS=./cameras.json`, `close.json` or `break.json` takes pictures.
+`try.sh` builds a private copy without touching the shared city, `make.sh` publishes. The prop list that belongs to the published building is kept as `props.live.json`; the game takes whichever list fits the city. `baths.ts` checks that a body gets in and out of every bathroom. `route.ts` walks every route there, `shots.mjs` with `VIEWS=./cameras.json`, `close.json` or `break.json` takes pictures.
 
 Known: the balcony-to-kitchen walk has no soldier path from the exact spot in the door, and a walker slides along the door jamb of bedroom 2 for four seconds. Both were so before this pass.
 Pieces on a broken panel vanish with it. They do not fall as loose objects.

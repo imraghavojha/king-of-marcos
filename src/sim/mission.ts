@@ -15,6 +15,8 @@ export interface Encounter {
   id: string;
   contingent: Contingent;
   units: UnitId[];
+  /** They fight by this plan. See BANDS.md. */
+  plan?: string;
 }
 export interface Director {
   entries: (Vec3 | string)[];
@@ -67,7 +69,7 @@ export interface Spawn {
 export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
-  | { piece: string; do: 'start' | 'remove'; in?: number }
+  | { piece: string; do: 'start' | 'then' | 'remove'; in?: number }
   /** Pulls the view of everybody gently towards something. null ends it. */
   | { gaze: import('../shared/course.ts').Gaze | null }
   /** An edge or line can be used from now on, or no longer. */
@@ -113,7 +115,11 @@ export type Action =
    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
    */
   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string }
+  /** The men of a group fight by a plan from now on. See BANDS.md. */
+  | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
+  /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
+  | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
   | { goto: string };
 export interface Trigger {
@@ -236,8 +242,8 @@ export interface Pressure {
   /** Seconds between small groups. Default [15, 25]. */
   every?: [number, number];
 }
-/** A place in the world, an area by name, or a point in the metres of a piece that moves. */
-export type Spot = Place | { on: string; at: Vec3 };
+/** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
+export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
 /** One step of a big moment: warning, first hit, worse, a different worse, the finish, the look back. */
 export interface BigStep {
   id: string;

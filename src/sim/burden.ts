@@ -1,5 +1,6 @@
 import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
+import { helpless } from './control.ts';
 import { counter, dist, type Inventory } from './state.ts';
 
 // Two ways to bring somebody wounded home. On your shoulders is quick, but both hands are full, whoever
@@ -29,7 +30,8 @@ export function jolt(g: Game, p: PlayerState, amount: number, from: Vec3) {
   if (carried && (!h.health || (near && g.s.time >= k.sure))) {
     g.runtime.act({ person: id, mode: 'drop' });
     h.position = [...p.position];
-    if (near) {
+    // Not on top of a net or a hook, and not twice in a row.
+    if (near && g.s.time >= (g.s.controls[p.id]?.next ?? 0) && !helpless(g, p)) {
       p.floored = FLOORED;
       k.sure = g.s.time + FLOORED + STEADY;
       p.reloading = false;

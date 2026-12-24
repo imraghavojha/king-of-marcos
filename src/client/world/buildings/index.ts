@@ -369,7 +369,10 @@ class Buildings implements ClientModule, CityHost {
     this.debris.clear();
     for (const [id, spot] of this.spots) if (spot.broken.size) { spot.broken.clear(); spot.holes.length = 0; this.touch(id); }
     for (const [key, panels] of Object.entries(broken)) {
-      const id = Number(key), spot = this.spots.get(id) ?? this.spots.set(id, { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: true, fade: 0 }).get(id)!;
+      const id = Number(key);
+      // A mission's own doors and barriers are not in the city index, and are drawn elsewhere.
+      if (!this.index.buildings[id]?.panels) continue;
+      const spot = this.spots.get(id) ?? this.spots.set(id, { holes: [], piece: null, asked: false, around: null, broken: new Set(), stale: true, fade: 0 }).get(id)!;
       for (const p of panels) spot.broken.add(p);
       this.touch(id);
     }

@@ -26,15 +26,6 @@ export const rain: Scene = {
   noises: [0.8, 1.5, 2.2, 5.2, 7, 7.7, 8.4].map((at) => ({ at, id: 'bus/horn', position: LOOP })),
 };
 
-/** The cable has done it. From behind the queue, over their heads, all of them looking the same way. It starts with the first lean. */
-export const topple: Scene = {
-  place: world, control: 4.7, home: [4, 5.5], facing: [0.81, 0.06], leave: 0.35,
-  shots: [
-    { at: 0, eye: [[0, [-578.6, 15.3, -31.6]], [4.7, [-579.4, 15.1, -32.3]]], look: [[0, [-603, 20.6, -52.6]], [1.4, [-604, 19.6, -53.4]], [2.4, [-608, 15.4, -57]], [4.7, [-608.5, 15, -57.4]]], lens: [[0, 44], [4.7, 40]], hand: 1.5 },
-  ],
-  grade: { stops: -0.15, saturation: 0.74, contrast: 1.28, vignette: 0.38 },
-};
-
 /** Tower Hall. The engine stops and the rain is loud. The driver counts, and comes out one short. */
 export const counted = ending([
   // The bus under the hall, small in front of it.

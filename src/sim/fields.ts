@@ -43,6 +43,12 @@ export function crowdings(n: number) {
     narrow: new Uint8Array(n),
     /** His part in a squad: 1 keeps the player busy, 2 and 3 go round him. */
     part: new Uint8Array(n),
+    /** Ordered to keep four metres from the next man: his number among them, from 1. */
+    apart: new Uint8Array(n),
+    /** Ordered to watch roofs and windows. */
+    skyward: new Uint8Array(n),
+    /** Id of the band whose plan he follows. 0 when in none. See bands.ts. */
+    band: new Uint16Array(n),
     /** In a herd: the next point of its way, from 1. 0 when in none. */
     herd: new Uint8Array(n),
     /** Ticks for which he holds on to something, because the floor has tipped. */

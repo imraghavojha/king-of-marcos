@@ -3,6 +3,7 @@
 // Points are in the first hero's own axes. `plan:z` looks straight down on everything below z. Several views make one sheet.
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../../../../', import.meta.url), read = (p) => readFileSync(new URL(p, root));
 const flags = process.argv.slice(2), wide = Number(flags.includes('--wide') ? flags.splice(flags.indexOf('--wide'), 2)[1] : 900), occupied = flags.includes('--occupied'), [slugs, out, ...views] = flags.filter((a) => a !== '--occupied');
 const info = (s) => JSON.parse(read(`tools/city/heroes/${s}/hero.json`)), home = info(slugs.split('+')[0]), [ox, oy, oz] = home.origin, C = Math.cos(home.yaw), S = Math.sin(home.yaw);
@@ -27,7 +28,11 @@ for (const slug of slugs.split('+')) {
   for (const i of g.scenes[0].nodes) draw(i, []);
 }
 { // the land as the game has it: a grid of 2 m along the world's axes, cut at its corners only, each square split like the ground mesh
-  const t = JSON.parse(read('data/geo/terrain.json')), raw = read('data/geo/terrain.bin'), land = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), R = 90, near = (a) => [Math.floor((a - R) / t.step), Math.ceil((a + R) / t.step)];
+  // A staged or built city has the finished ground (roads and yards levelled); the survey alone can lie some decimetres off it.
+  const made = [process.env.GAME_ROOT, '/tmp/stage', fileURLToPath(root)].filter(Boolean).map((r) => `${r.replace(/\/$/, '')}/assets/built/city/ground/height.bin`).find(existsSync);
+  let t, land; const whole = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+  if (made) { const b = whole(readFileSync(made)), h = new Int32Array(b, 0, 16); t = { x: h[2], z: h[3], width: h[4], height: h[5], step: h[6], scale: 0.01 }; land = new Int16Array(b, 64, t.width * t.height); } else { t = JSON.parse(read('data/geo/terrain.json')); land = new Int16Array(whole(read('data/geo/terrain.bin'))); console.log('The survey stands in for the ground: no built height.bin was found'); }
+  const R = 90, near = (a) => [Math.floor((a - R) / t.step), Math.ceil((a + R) / t.step)];
   const at = (i, j) => { const X = t.x + i * t.step - ox, Z = t.z + j * t.step - oz, x = X * C - Z * S, y = -(X * S + Z * C); let z = land[j * t.width + i] * t.scale - oy; for (const k of cuts) if (inside(k.ring, x, y)) z = Math.min(z, k.top); return [x, y, z]; };
   const [i0, i1] = near(ox - t.x), [j0, j1] = near(oz - t.z);
   for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) for (const p of [[at(i, j), at(i, j + 1), at(i + 1, j)], [at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)]]) { const u = p[1].map((v, k) => v - p[0][k]), v = p[2].map((v, k) => v - p[0][k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) * Math.sign(n[2]), shade = (Math.floor(i / 2) + Math.floor(j / 2)) & 1 ? [0.11, 0.13, 0.05] : [0.13, 0.15, 0.06]; for (const q of p) verts.push(...q, ...n.map((v) => v / l), ...shade, 0); }
