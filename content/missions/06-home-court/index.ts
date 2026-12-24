@@ -78,7 +78,7 @@ export default {
     { id: 'button', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.2, work: 1.2, actions: [] },
     { id: 'balls', at: BALLS, via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'hatch', at: [FOOT[0], FOOT[1] + 1, FOOT[2]], via: 'use', radius: 1.6, repeat: true, actions: [] },
-    { id: 'splice', at: [HORNS[0], HORNS[1] + 0.9, HORNS[2]], via: 'use', radius: 2, work: 9, actions: [] },
+    { id: 'splice', at: [HORNS[0], HORNS[1] + 0.9, HORNS[2]], via: 'use', radius: 2, work: 5, actions: [] },
     { id: 'rope', at: [EDGE[0], EDGE[1] + 0.9, EDGE[2]], via: 'use', radius: 2.6, repeat: true, actions: [] },
     // In the dark. The breaker and the motor are on the wall behind the top row, the buzzer is down on the court.
     { id: 'breaker', at: seat(-26.4, 9.4).map((v, i) => v + (i === 1 ? 1.1 : 0)) as [number, number, number], via: 'use', radius: 2.4, actions: [] },

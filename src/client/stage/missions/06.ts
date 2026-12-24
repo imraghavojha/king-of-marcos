@@ -189,10 +189,10 @@ function small(f: Frame, id: string, note: Note, at: Vec3): boolean {
     if (f.has('father/meets')) return as('hug', other('student'));
     if (!still) { if (note.pose === 'walk' && f.active('coat')) note.pose = 'bag'; return true; }
     if (f.recent('father/hides', 40)) return as('cower');
-    if (f.recent('father/turned', 5)) return as(f.age('father/turned') < 2.5 ? 'talk' : 'despair', areas.front.center);
-    if (f.recent('father/writes', 7)) return as('write', areas.front.center);
+    if (f.recent('father/turned', 5)) return as(f.age('father/turned') < 2.5 ? 'talk' : 'despair', areas.passage.center);
+    if (f.recent('father/writes', 7)) return as('write', areas.passage.center);
     if (f.recent('father/gives', 5)) return as('talk');
-    return as(apart(at, WALL) < 2 ? 'cold' : 'wait', areas.front.center);
+    return as(apart(at, WALL) < 2 ? 'cold' : 'wait', areas.passage.center);
   }
   if (id === 'mascot') {
     if (f.recent('saint/bolts', 30) || (f.has('saint/speaks') && !still)) return true;

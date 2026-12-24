@@ -95,10 +95,12 @@ export function wayOut(c: C): Vec3 {
   return toWorld(pose, [0, 1.95, 0]);
 }
 /** From the floor of the hall to the bridge: aisle, top row, steps. */
-export function wayUp(c: C): Vec3 {
+export function wayUp(c: C, west = false): Vec3 {
   const p = upright(c).map((q) => inHall(q.position)).sort((a, b) => b[1] - a[1])[0];
   if (!p) return court(-1, WALK, LINE);
-  const west = p[0] < 8, side = west ? -1 : 1;
+  // Once the bridge is broken only one of its ends leads anywhere. Whoever is up on the other one comes down again first.
+  if (west && p[0] > 0 && p[1] > 0.6) return p[1] > row(26) + 0.35 ? court(25.6, row(25.6) + 0.1, 10.2) : p[1] > row(18) + 0.8 ? court(18, row(18) + 0.1, 9.4) : court(10, 0, 9.4);
+  const side = west || p[0] < 8 ? -1 : 1;
   const x = Math.abs(p[0]), onSteps = p[1] > row(26) + 0.35 && Math.abs(p[0]) > 21;
   if (p[1] > WALK - 0.8) return court(-1, WALK, LINE);
   if (onSteps || (p[1] > 6.6 && Math.hypot(x - 25.6, p[2] - 10.2) < 2)) return court(side * 24, WALK, LINE);

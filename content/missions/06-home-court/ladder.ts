@@ -10,7 +10,8 @@ export const roofAt = (x: number) => 16.92 - Math.abs(x - 4) * 0.0715;
 const rungs = [FOOT, court(-25.75, 11.15, 3.9), court(-25.75, 14.98, 3.9), HATCH];
 export const ways: Line[] = [
   { id: 'ladder', kind: 'climb', out: out(1, 0), speed: 2, points: rungs, shut: true },
-  { id: 'rungs', kind: 'sweep', speed: 1.9, width: 0.1, points: rungs },
+  // Out of it a step beside the hatch: whoever is let go over the ladder is caught by its uppermost rung again.
+  { id: 'rungs', kind: 'sweep', speed: 1.9, width: 0.1, points: [...rungs.slice(0, 2), court(-25.75, 15.1, 3.9), court(-24.1, 15.05, 3.9)] },
   // The banner rope over the front, down to the star.
   { id: 'banner', kind: 'sweep', speed: 5, width: 0.4, points: [court(26.8, 15.32, -1.6), court(28.1, 16.9, -1.6), court(33.8, 15.2, -1.6), court(34.9, 7, -1.6), court(35.4, 0.1, -1.6)] },
 ];

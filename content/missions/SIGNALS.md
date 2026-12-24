@@ -673,8 +673,8 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | saint/speaks | A muffled voice out of the ball, and a long breath. |
 | saint/bolts | He runs for the passage. The ball rolls after him for a bit. |
 | coat | A parcel under somebody’s arm, with a name on it. |
-| father/goes | He gets up from the wall and walks to the doors with it. |
-| father/turned | A spear across his way. He says something, and nobody answers. |
+| father/goes | He gets up from the wall and walks towards the pool door with it. |
+| father/turned | He stands before the door and says something, too quietly. Nobody answers. |
 | father/back | He goes back to the wall. |
 | father/writes | He writes one more line on the parcel. |
 | father/gives | Paper changes hands. |

@@ -131,22 +131,25 @@ export function saint(c: C) {
 }
 
 // ---- 5 The father. She was at the game. He has brought her coat every day.
-export const WALL: Vec3 = [647.4, -36.17, 86.6], ROPE: Vec3 = [640.4, -36.15, 83.2];
+const FRONT: Vec3 = [647.4, -36.17, 86.6];
+export const WALL: Vec3 = [627, -36.1, 147.4], ROPE: Vec3 = [614, -36.1, 152.4];
 export function father(c: C) {
   const k = c.counters, him = c.person('father');
   if (!him) return;
   k.father ??= c.tick;
   const zero = since(c, 'zero'), near = flat(him.position, ROPE) < 1;
   if (zero >= 0) {
-    if (zero > 1 && mark(c, 'father/comes')) goes(c, 'father', [areas.star.center[0] + 1.6, areas.star.center[1], areas.star.center[2] + 2.4]);
+    if (zero > 1 && mark(c, 'father/comes')) goes(c, 'father', [areas.star.center[0] + 1.6, areas.star.center[1], areas.star.center[2] + 2.4], flat(him.position, areas.star.center) > 16 ? 'run' : 'walk');
     const her = c.person('student');
     if (zero > 4 && her && flat(her.position, him.position) < 5 && mark(c, 'father/meets')) cue(c, 'father/meets');
     return on(c, 'coat', false);
   }
+  // While it is night in there he goes round to the front: that is the way out they will take.
+  if (since(c, 'night') > 5 && mark(c, 'father/round')) goes(c, 'father', FRONT);
   if (pressed(c, 'coat') && mark(c, 'father/gives')) { cue(c, 'father/gives'); c.act(lines.father); goes(c, 'father', WALL); }
-  if (violence(c, him.position, 40) || since(c, 'host/early') >= 0) { if (mark(c, 'father/hides')) { cue(c, 'father/hides'); goes(c, 'father', WALL, 'run'); } }
+  if (violence(c, him.position, 40) || since(c, 'host/early') >= 0 || since(c, 'out/opens') >= 0) { if (mark(c, 'father/hides')) { cue(c, 'father/hides'); goes(c, 'father', WALL, 'run'); } }
   on(c, 'coat', k['father/gives'] === undefined);
-  if (k['father/gives'] !== undefined || k['father/hides'] !== undefined) return;
+  if (k['father/gives'] !== undefined || k['father/hides'] !== undefined || k['father/round'] !== undefined) return;
   // Up, to the doors, sent back, and he writes one more line on the parcel. Forty seconds.
   if (beat(c, 'father', 46, 8)) { cue(c, 'father/goes'); goes(c, 'father', ROPE); }
   if (near && !(since(c, 'father/turned') >= 0 && since(c, 'father/turned') < 30)) { k['father/turned'] = c.tick; cue(c, 'father/turned'); }

@@ -8,13 +8,14 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { toLocal } from '../../src/shared/course.ts';
+import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
 import { boxOf } from '../../content/missions/05-still-water/house.ts';
 import { FOOT, GO, HOME, LEVER } from '../../content/missions/05-still-water/cable.ts';
 import { planks } from '../../content/missions/05-still-water/walk.ts';
 import { route } from '../../tools/lab/route.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
 import { CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
-import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
+import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, inHall, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -856,6 +857,45 @@ test('the lesson: a ring for the one who cannot swim opens the pier, and whoever
   assert.ok(q.awake && !squadOf(s, 'teacher')!.awake && flat(where(s, 'teacher'), TEACHER) < 2, 'he does not look after him first');
   run(s, 6, { at: SIDE });
   assert.ok(squadOf(s, 'teacher')!.awake);
+});
+
+test('the lobby: no arch that leads nowhere, and the arrow leads out by the side door, round the corner and up', () => {
+  const g = from('coats'), p = g.s.players[0], at = hall(20, 0.3, 0), stops: Vec3[] = [];
+  run(g, 0.3, { at });
+  // Straight for the arrow, on foot, and never held up.
+  for (let i = 0; i < 30 * 45 && flat(p.position, areas.hillDoor.center) > 2.5; i++) {
+    const to = wayDoor(ctx(g)), d = [to[0] - p.position[0], to[2] - p.position[2]];
+    if (!stops.some((q) => flat(q, to) < 0.1)) stops.push(to);
+    p.health = 100;
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[1]), pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+  }
+  assert.ok(stops.length === 5 && flat(p.position, areas.hillDoor.center) < 2.6, `${stops.length} stops, ends at ${inHall(p.position).map((v) => v.toFixed(1))}`);
+  assert.ok(g.world.blocked(...hall(32.2, 0.3, 3.5), 0.3, 1.7), 'the arch is open');
+});
+test('the theatre: whoever reaches out of a box for a boat above it is pushed back down with the pole', () => {
+  const g = from('house'), p = g.s.players[0], [x, y, z] = pocket(0);
+  p.position = [x, y, z]; p.velocity = [0, 0, 0];
+  for (let i = 0; i < 10; i++) { p.position = [x, y, z]; p.velocity = [0, 0, 0]; g.tick(); }
+  assert.equal(boxOf(p), 0);
+  const v = g.s.vehicles.find((q) => q.tag !== 'glass') ?? boat(g);
+  p.vehicle = v.id; v.occupants.push(p.id); p.stance = 'driving';
+  const e = g.tick().events;
+  assert.ok(said(e, 'house/pole') && p.vehicle === null && !v.occupants.includes(p.id) && flat(p.position, [x, y, z]) < 1);
+});
+test('the tower on foot: from landing to landing by the crates, and nobody gets stuck between them', () => {
+  const g = from('ride'), p = g.s.players[0];
+  g.s.counters['keeper/shows'] = g.s.time - 300;
+  p.position = [...FOOT]; p.position[1] = g.world.groundHeight(FOOT[0], FOOT[2], FOOT[1] + 2);
+  let most = 0;
+  for (let i = 0; i < 30 * 40 && flat(p.position, LEVER) > 2.2; i++) {
+    const to = shown(g).objective!.target!, d = [to[0] - p.position[0], to[2] - p.position[2]], high = to[1] - p.position[1] > 0.4;
+    p.health = 100;
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[1]), pitch: 0, weaponSlot: 0, buttons: high && (Math.hypot(...d) < 2 || Math.hypot(p.velocity[0], p.velocity[2]) < 0.6) && i % 20 === 0 ? Button.jump : 0 });
+    g.tick();
+    most = Math.max(most, p.position[1] - TOWER[1]);
+  }
+  assert.ok(flat(p.position, LEVER) < 2.4 && most > 5, `${most.toFixed(1)} m up, ${flat(p.position, LEVER).toFixed(1)} m from the lever`);
 });
 
 test('every camera of the film stands in free air, over the water, and sees what it looks at', async () => {

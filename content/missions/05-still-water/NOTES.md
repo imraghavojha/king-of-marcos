@@ -46,11 +46,11 @@ What was good stays the heart: the ballroom, the bells, the lamp that is no lamp
 
 | Straight through | before | now |
 |---|---|---|
-| minutes (seeds 1, 2) | 4:01, 4:05 (6:57 on the Mac) | @NOW@ |
+| minutes (seeds 1, 2) | 4:01, 4:05 (6:57 on the Mac) | 9:44, 8:00 here; not measured on the Mac yet |
 | acts | 5 | 10 |
 | kinds of play | driving, sneaking | pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding |
-| longest of one kind | the lake | @KIND@ |
-| longest nothing | @OLDEMPTY@ | @EMPTY@ |
+| longest of one kind | the lake | the theatre, 1:28 and 2:55 |
+| longest nothing | 6 s, 4 s | 23 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
 
 Nobody can be lost: a pole takes 16 health and never the last, air lasts for every line, whoever stays in a box is swept after the others, whoever falls off the walk finds landings or a wave, whoever jumps out of the cabin is not waited for.
 

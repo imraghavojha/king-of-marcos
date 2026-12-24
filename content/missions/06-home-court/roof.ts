@@ -92,6 +92,8 @@ export function cutter(c: C) {
   const near = someone(c).filter((p) => flat(p.position, [a.view.x[i], 0, a.view.z[i]]) < 15);
   if (near.length && mark(c, 'cutter/turns')) { cue(c, 'cutter/turns'); c.act(lines.cutter); }
   if (k['cutter/turns'] === undefined) { a.calm[i] = 1; return; }
+  // He wants a fight and not a fall: while nobody stands on the roof he waits, sword down.
+  if (!someone(c).some((p) => !p.stunt)) { a.deaf[i] = Math.max(a.deaf[i], c.tick + 12); a.wind[i] = 0; return; }
   if (since(c, 'cutter/turns') > 1.2 && mark(c, 'cutter/comes')) { a.calm[i] = 0; c.act({ group: 'cutter', pose: 'join' }); }
 }
 export function climb(c: C) {
@@ -108,10 +110,10 @@ export function climb(c: C) {
 export function wayHorn(c: C): Vec3 {
   if (someone(c).some((p) => !p.stunt)) return HORNS;
   // Still on the rungs: up, and nowhere else.
-  if (up(c).some((p) => p.stunt?.kind === 'climb')) return HATCH;
+  if (up(c).some((p) => p.stunt && flat(p.position, FOOT) < 2.6)) return HATCH;
   const all = up(c).map((p) => ({ p, h: inHall(p.position) })).sort((a, b) => b.h[1] - a.h[1])[0];
   if (all && all.h[1] > WALK - 0.6 && all.h[0] < -20) return FOOT;
-  const to = wayUp(c);
+  const to = wayUp(c, true);
   return flat(to, court(-1, WALK, 3.9)) < 1 ? FOOT : to;
 }
 export const splice = (c: C) => {
