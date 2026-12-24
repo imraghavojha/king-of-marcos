@@ -102,10 +102,12 @@ function broom(c: C) {
   // In the opening the picture has him (15.ts). From then on he is a man like the others, on the same spot.
   if (c.id === 'stable' && c.elapsed < 16) return;
   enlist(c, id, [['levy', spotOn(4), LINE[1]]]);
-  if (n['herd/hush'] !== undefined || hurt(c, g) || scared(c, id)) end(c, id);
+  // Whoever has gone home counts as fallen to the engine, so nobody asks after him from here on.
+  const home = c.used('life/broom');
+  if (n['herd/hush'] !== undefined && !home || !home && (hurt(c, g) || scared(c, id))) end(c, id);
   // Nobody is ever that quick without a broom in his hand.
   if (over(c, id)) { leave(c, g, [hall(-7.5, 11), hall(-16, 13), [-1123.7, 21.1, 90.4]], 4.8); return; }
-  if (c.used('life/broom')) { homeward(c, g); return; }
+  if (home) { homeward(c, g); return; }
   const at = c.players.find((p) => p.health > 0 && Math.abs(p.position[1] - LINE[0][1]) < 1.2 && off(p.position) < 0.75);
   // Boots. On the line. While he looks.
   if (at && since(c, 'life/broom/boots') < 0) { n['life/broom/boots'] = c.tick; c.act({ signal: 'life/broom/again' }); }
@@ -151,7 +153,7 @@ function treadmill(c: C) {
   if (from(c, 'stampede') && n['life/tread/in'] === undefined) return;
   enlist(c, id, [['penitent', TREAD.scribe], ['levy', TREAD.scribe, TREAD.at]]);
   const h = host(c), a = h.s.army, v = a.view, [pilgrim, scribe] = members(c, g), up = (i?: number) => i !== undefined && a.hp[i] > 0 && v.pose[i] > 0, ahead = beside(TREAD.at, TREAD.yaw, 0, -30);
-  if (!over(c, id) && (hurt(c, g) || bang(c, TREAD.at, 17) || n['herd/go'] !== undefined || scared(c, id))) { end(c, id); if (up(pilgrim)) foot(c, pilgrim, TREAD.scribe); }
+  if (!over(c, id) && since(c, 'life/tread/rome') < 13 && (hurt(c, g) || bang(c, TREAD.at, 17) || n['herd/go'] !== undefined || scared(c, id))) { end(c, id); if (up(pilgrim)) foot(c, pilgrim, TREAD.scribe); }
   if (over(c, id)) {
     const t = since(c, 'life/tread/over');
     if (t < 2.2 && up(pilgrim)) { v.pose[pilgrim] = 8; v.anim[pilgrim] = t < 1.1 ? anim.knockdown : anim.getUp; v.phase[pilgrim] = Math.min(0.99, (t % 1.1) / 1.1); if (up(scribe)) doing(c, scribe, 'duck'); return; }
@@ -202,8 +204,9 @@ function colic(c: C) {
   }
   const v = horse(c, MARE.tag), vet = c.person('life/vet'), prop = c.prop('life/mare');
   if (!v || !vet || !prop) return;
-  if (hurt(c, g) || scared(c, 'groom')) end(c, 'groom');
-  if (over(c, 'groom') || after(c, 'duel')) leave(c, g, [[-1166, 16.6, 104], [-1186, 16.8, 103]], 4);
+  const late = after(c, 'duel');
+  if (!late && (hurt(c, g) || scared(c, 'groom'))) end(c, 'groom');
+  if (over(c, 'groom') || late) leave(c, g, [[-1166, 16.6, 104], [-1186, 16.8, 103]], 4);
   if (v.health <= 0) {
     if (mark(c, 'life/mare/dead')) { c.act({ signal: 'life/mare/dead' }); prop.active = false; }
     walk(c, 'life/vet', beside(v.position, v.yaw, 0.9, -0.6), 2.4);
@@ -253,7 +256,7 @@ function keeper(c: C) {
   if (c.id === 'last') return;
   enlist(c, id, [['spearman', GOAL.at, goal(0, -20)]]);
   if (over(c, id)) return;
-  if (hurt(c, g)) { end(c, id); rise(c, g); return; }
+  if (!c.used('life/goal') && hurt(c, g)) { end(c, id); rise(c, g); return; }
   const [i] = cast(c, g), ahead = goal(0, -30);
   if (i === undefined) return;
   if (scared(c, id)) return;
@@ -278,6 +281,223 @@ function keeper(c: C) {
   play(c, g, 0, [[0, 'salute', GOAL.at, ahead], [12, 'work', goal(-GOAL.half + 0.35, -0.1), goal(-GOAL.half, 0)], [17, 'salute', undefined, ahead], [20, 'work', goal(GOAL.half - 0.35, -0.1), goal(GOAL.half, 0)], [25, 'stand', goal(0.4, 1), goal(0, 3)], [28, 'work', undefined, goal(0, 3)], [33, 'stand', GOAL.at, ahead]], t);
 }
 
+// ---- 5. Blanco, top floor. Three who snore, and a fourth who has not slept for two nights.
+export const BEDS = {
+  /** On the upper bunks of three beds. The fourth bed is his. */
+  sleep: [[-1231.59, 30.94, 219.42], [-1232.33, 30.94, 220.12], [-1235.1, 30.94, 222.72]] as Vec3[], lies: 0.75,
+  /** Where he stands at the foot of each of them. */
+  foot: [[-1230.7, 29.39, 220.4], [-1231.4, 29.39, 221.1], [-1234, 29.39, 223.9]] as Vec3[],
+  rest: [-1232.7, 29.39, 223] as Vec3, boots: [-1235.66, 29.39, 217.27] as Vec3, round: 40,
+};
+const TOP: Vec3[] = [[-1231.5, 29.39, 224.6], [-1227.6, 29.39, 226.6]];
+function beds(c: C) {
+  const id = 'beds', g = 'life/beds', n = c.counters, h = host(c), a = h.s.army, v = a.view;
+  if (!from(c, 'duel') || c.id === 'last') return;
+  enlist(c, id, [['levy', BEDS.rest, BEDS.sleep[1]], ['knight', BEDS.sleep[0]], ['levy', BEDS.sleep[1]], ['levy', BEDS.sleep[2]]]);
+  const [awake, ...sleepers] = members(c, g), up = (i?: number) => i !== undefined && a.hp[i] > 0 && v.pose[i] > 0;
+  if (!over(c, id) && (hurt(c, g) || scared(c, id) || bang(c, BEDS.sleep[1], 11))) { n['life/beds/tied'] = c.used('life/beds') ? 1 : 0; end(c, id); }
+  if (over(c, id)) {
+    const t = since(c, 'life/beds/over'), tied = n['life/beds/tied'] === 1;
+    // He has been waiting for a reason to get up. The others need a moment, and their boots.
+    if (up(awake)) rise(c, g, awake);
+    sleepers.forEach((i, k) => {
+      if (!up(i)) return;
+      const s = t - 1.2 - k * 0.8;
+      if (s < 0) { asleep(c, i, k); return; }
+      if (mark(c, 'life/beds/down' + k)) foot(c, i, BEDS.foot[k]);
+      if (!tied) { if (s < 1.1) { v.pose[i] = 8; v.anim[i] = anim.getUp; v.phase[i] = Math.min(0.99, s / 1.1); } else rise(c, g, i); return; }
+      // Two pairs of boots, one lace. They find out one after the other, and then again.
+      const u = (s + k) % 3.4;
+      if (s > 15) { leaveOne(c, i, k, TOP); return; }
+      v.pose[i] = 8;
+      v.anim[i] = u < 1 ? anim.walk : u < 2.3 ? anim.knockdown : anim.getUp;
+      v.phase[i] = u < 1 ? (v.phase[i] + 0.04) % 1 : Math.min(0.99, u < 2.3 ? (u - 1) / 0.8 : (u - 2.3) / 1.1);
+    });
+    if (tied && t > 2.2) tell(c, 'life/beds/laces');
+    return;
+  }
+  sleepers.forEach((i, k) => asleep(c, i, k));
+  if (!up(awake)) return;
+  const guest = seen(c, position(c, awake), 5);
+  if (guest) cue(c, 'life/beds/please', 14);
+  // It is all he asks for. It took him since midnight.
+  if (since(c, 'at/life/beds/please') >= 0 && since(c, 'at/life/beds/please') < 4) { play(c, g, 0, [[0, 'pray', undefined, guest?.position]], 0); return; }
+  const [t, k] = round(c, id, BEDS.round, 6);
+  [4, 13, 22].forEach((at, j) => once(c, id, k, t, at, 'life/beds/snore' + j));
+  play(c, g, 0, [[0, 'sit', BEDS.rest, BEDS.sleep[1]], [4, 'stand', BEDS.foot[0], BEDS.sleep[0]], [8, 'work'], [13, 'stand', BEDS.foot[1], BEDS.sleep[1]], [16, 'work'], [22, 'stand', BEDS.foot[2], BEDS.sleep[2]], [26, 'work'], [31, 'pray', BEDS.rest, BEDS.sleep[1]]], t, 1.1);
+}
+function asleep(c: C, i: number, k: number) {
+  const v = host(c).s.army.view;
+  if (!v.pose[i] || host(c).s.army.hp[i] <= 0) return;
+  [v.x[i], v.y[i], v.z[i]] = BEDS.sleep[k];
+  [v.yaw[i], v.pose[i], v.anim[i], v.phase[i]] = [BEDS.lies, 8, anim.knockdown, 0.99];
+}
+/** One of a group goes his way alone. */
+function leaveOne(c: C, i: number, k: number, way: readonly Vec3[]) {
+  const key = `life/one/${host(c).s.army.view.id[i]}`, leg = c.counters[key] ?? 0;
+  if (leg >= way.length) { if (reach(c, way[way.length - 1]) > 14 || k >= 0 && since(c, 'life/beds/over') > 40) host(c).runtime.retire(host(c).s.army.view.id[i]); else doing(c, i, 'duck'); return; }
+  if (towards(c, i, way[leg], 2.2 - k * 0.2)) c.counters[key] = leg + 1;
+}
+
+// ---- 6. Blanco, garden floor. Two who live here. They were in the shower when the army moved in, each in the wrong room.
+export const WALL = { one: [-1323.1, 20.81, 236.1] as Vec3, two: [-1324.6, 20.81, 235.4] as Vec3, way: [[-1320.5, 20.8, 236.2], [-1320, 20.8, 235.3], [-1323.5, 20.8, 232.9], [-1324.2, 20.8, 233.2], [-1325.2, 20.8, 235.6]] as Vec3[], round: 34 };
+function students(c: C) {
+  if (!from(c, 'duel') || c.id === 'last') return;
+  if (mark(c, 'life/wall/in')) { c.act({ person: 'life/one', kind: 'student', at: WALL.one }); c.act({ person: 'life/two', kind: 'student', at: WALL.two }); }
+  const n = c.counters, one = c.person('life/one');
+  if (!one) return;
+  if (c.used('life/wall')) {
+    // That was not her knock, and it was not one of theirs either. It is the first good news for nine days.
+    tell(c, 'life/wall/clear');
+    const t = since(c, 'life/wall/clear'), leg = n['life/wall/leg'] ?? 0;
+    if (t < 1.6) return;
+    if (leg < WALL.way.length - 1) { if (walk(c, 'life/one', WALL.way[leg], 2.6)) n['life/wall/leg'] = leg + 1; return; }
+    if (!walk(c, 'life/one', beside(WALL.two, 0.9, 0.55, 0.2), 1.6)) return;
+    if (mark(c, 'life/wall/met')) { c.act({ signal: 'life/wall/met' }); c.act({ reward: 'heal', at: [-1324.9, 20.95, 236.9] }); }
+    return;
+  }
+  // A shot in the corridor: nobody lives here.
+  if (bang(c, WALL.one, 22)) { if (!(since(c, 'at/life/wall/hush') >= 0 && since(c, 'at/life/wall/hush') < 12)) cue(c, 'life/wall/hush', 0); n['at/life/wall/hush'] = c.tick; }
+  if (since(c, 'at/life/wall/hush') >= 0 && since(c, 'at/life/wall/hush') < 14) { delete n['life/wall/from']; return; }
+  const [t, k] = round(c, 'wall', WALL.round);
+  // Two short, one long. Then the other one.
+  once(c, 'wall', k, t, 4, 'life/wall/knock');
+  once(c, 'wall', k, t, 9, 'life/wall/answer');
+  once(c, 'wall', k, t, 20, 'life/wall/count');
+}
+
+// ---- 7. Blanco, garden floor. He broke his leg under his horse, and has himself put where he can see her.
+export const PANE = { cot: [-1251.8, 21.36, 252.47] as Vec3, looks: -2.39, side: [-1253.5, 20.81, 251.4] as Vec3, from: [-1243, 18, 255] as Vec3, under: [-1248.6, 18, 260.4] as Vec3, tag: 'life/charger', round: 40 };
+function pane(c: C) {
+  const id = 'pane', g = 'life/pane', h = 'life/bridle', n = c.counters, a = host(c).s.army, v = a.view;
+  if (!from(c, 'duel') || c.id === 'last') return;
+  if (n['life/pane/in'] === undefined) {
+    c.act({ vehicle: 'horse', at: PANE.from, yaw: 0, tag: PANE.tag });
+    c.act(one(h, 'levy', by(PANE.from, 0.9, 0.6)));
+    settle(c, h);
+    enlist(c, id, [['knight', PANE.cot]]);
+  }
+  const m = horse(c, PANE.tag), [he] = members(c, g), lives = he !== undefined && a.hp[he] > 0 && v.pose[he] > 0;
+  if (!m) return;
+  if (!over(c, id) && (hurt(c, g) || hurt(c, h) || scared(c, 'bridle') || bang(c, m.position, 14) || bang(c, PANE.cot, 9) || m.health <= 0)) end(c, id);
+  const lies = (does: number, phase?: number) => {
+    if (!lives) return;
+    [v.x[he], v.y[he], v.z[he]] = PANE.cot;
+    [v.yaw[he], v.pose[he], v.anim[he]] = [PANE.looks, does === anim.idle ? 1 : 8, does];
+    v.phase[he] = phase ?? (v.phase[he] + 0.02) % 1;
+  };
+  if (over(c, id)) {
+    // He cannot get up. He can shout, and the one he shouts at is not the one with the gun.
+    const t = since(c, 'life/pane/over');
+    lies(m.health <= 0 ? anim.cower : t < 6 ? anim.shout : anim.idle);
+    leave(c, h, [by(PANE.from, 4, -5), [-1230, 18.6, 243]], 4.4);
+    release(m);
+    return;
+  }
+  if (c.used('life/pane')) {
+    if (mark(c, 'life/pane/given')) c.act({ signal: 'life/pane/given' });
+    const t = since(c, 'life/pane/given');
+    // A mug of water. For that he lends you the only thing he has.
+    lies(t < 2.5 ? anim.point : t < 9 ? anim.cheer : anim.idle);
+    if (m.held !== undefined) {
+      if (!lead(c, m, PANE.under, 1.6, PANE.cot)) { play(c, h, 0, [[0, 'stand', beside(m.position, m.yaw, 0.95, -0.4)]], 0, 2.2); return; }
+      release(m);
+      c.act({ signal: 'life/pane/yours' });
+    }
+    play(c, h, 0, [[0, 'salute', by(PANE.under, 1.6, 1.8), PANE.cot]], 0);
+    return;
+  }
+  const [t, k] = round(c, id, PANE.round, 26), back = t >= 24, here = back ? PANE.from : PANE.under;
+  const there = t < 1 || t >= 24 && t < 25 ? false : lead(c, m, here, 1.15, back ? PANE.under : PANE.cot);
+  play(c, h, 0, there ? [[0, back ? 'stand' : 'salute', undefined, back ? PANE.under : PANE.cot]] : [[0, 'stand', beside(m.position, m.yaw, 0.95, -0.4)]], 0, 1.9);
+  // There she is.
+  const sees = !back && t > 7;
+  if (sees) once(c, id, k, t, 9, 'life/pane/sees');
+  lies(sees && t > 9 && t < 14 ? anim.cheer : anim.idle);
+}
+
+// ---- 8. Blanco, laundry. The banner on the roof is a new one. This is what became of the old one.
+export const WASH = { sews: [-1262.69, 17.95, 265.08] as Vec3, bench: [-1262.82, 18.83, 263.69] as Vec3, dryer: [-1260.97, 17.95, 261.67] as Vec3, out: [[-1261.5, 17.95, 265], [-1260.9, 17.95, 264.3], [-1261.4, 17.95, 262.8]] as Vec3[], round: 44 };
+const CELLAR: Vec3[] = [[-1266.6, 18, 268.7], [-1267.2, 18, 269], [-1271.7, 18, 262.1], [-1284, 18, 262]];
+function laundry(c: C) {
+  const id = 'wash', g = 'life/wash', at = WASH.sews;
+  if (!from(c, 'duel') || c.id === 'last') return;
+  enlist(c, id, [['engineer', at, WASH.bench]]);
+  if (!over(c, id) && !c.counters['life/wash/tore'] && (hurt(c, g) || scared(c, id) || bang(c, at, 14))) end(c, id);
+  if (over(c, id)) {
+    const t = since(c, 'life/wash/over');
+    if (t < 3) play(c, g, 0, [[0, 'duck', undefined, WASH.bench]], t); else leave(c, g, CELLAR, 4);
+    return;
+  }
+  if (c.used('life/wash')) {
+    // Two can pull harder than one. So they pull, and then each of them has half a banner.
+    if (mark(c, 'life/wash/tore')) { c.act({ signal: 'life/wash/tore' }); c.act({ reward: 'ammo', at: by(WASH.sews, -1.2, 0.4, 0.05) }); }
+    const t = since(c, 'life/wash/tore');
+    if (t < 7) play(c, g, 0, [[0, 'duck', undefined, WASH.bench], [2, 'stand', undefined, c.nearest(at)?.position], [4, 'cheer'], [6, 'salute']], t); else leave(c, g, CELLAR, 1.7);
+    return;
+  }
+  const [t, k] = round(c, id, WASH.round, 9), guest = seen(c, at, 4.5);
+  once(c, id, k, t, 26, 'life/wash/holds');
+  if (guest) cue(c, 'life/wash/dryer', 16);
+  // It was not his fault. It was that thing there.
+  if (guest && since(c, 'at/life/wash/dryer') < 4) { play(c, g, 0, [[0, 'point', at, WASH.dryer]], 0); return; }
+  play(c, g, 0, [[0, 'work', at, WASH.bench], [17, 'stand', WASH.out[0], WASH.dryer], [18, 'stand', WASH.out[1], WASH.dryer], [19, 'work', WASH.out[2], WASH.dryer], [22, 'carry', WASH.out[1], WASH.dryer], [23.6, 'carry', WASH.out[0], WASH.dryer], [24.4, 'carry', at, WASH.bench], [33, 'pray', undefined, WASH.bench], [37, 'work']], t, 1.3);
+}
+
+// ---- 9. The road up. A helmet on a stake, and a horse that does not leave it.
+export const WAITS = { stake: [-1356, 23.74, -10] as Vec3, tag: 'life/waits', runs: [-1364, 23, -30] as Vec3, round: 48 };
+function waits(c: C) {
+  const n = c.counters;
+  if (!from(c, 'duel')) return;
+  const [x, y, z] = WAITS.stake, own = by(WAITS.stake, 1.7, 0.6);
+  if (mark(c, 'life/waits/in')) c.act({ vehicle: 'horse', at: own, yaw: 1.2, tag: WAITS.tag });
+  const m = horse(c, WAITS.tag), prop = c.prop('life/waits');
+  if (!m || !prop) return;
+  if (m.health <= 0) { if (mark(c, 'life/waits/dead')) { c.act({ signal: 'life/waits/dead' }); prop.active = false; } return; }
+  if (c.used('life/waits')) {
+    // The helmet comes along. After that she goes wherever you go.
+    if (mark(c, 'life/waits/taken')) c.act({ signal: 'life/waits/taken' });
+    release(m);
+    return;
+  }
+  if (bang(c, m.position, 26)) { if (!(since(c, 'at/life/waits/runs') >= 0 && since(c, 'at/life/waits/runs') < 14)) cue(c, 'life/waits/runs', 0); n['at/life/waits/runs'] = c.tick; }
+  const scare = since(c, 'at/life/waits/runs');
+  if (scare >= 0 && scare < 14) { lead(c, m, WAITS.runs, 6.5, WAITS.stake); return; }
+  const guest = seen(c, WAITS.stake, 9), [t, k] = round(c, 'waits', WAITS.round);
+  once(c, 'waits', k, t, 22, 'life/waits/calls');
+  // Round to the other side of it, and she looks down to the field from there too.
+  const side: Vec3 = [x - 1.5, y, z + 1.4], over: Vec3 = [x + 0.4, y, z + 2.4], goal = guest ? null : t < 24 ? own : t < 27 ? over : t < 45 ? side : over;
+  if (goal) lead(c, m, goal, 0.9, t < 24 ? [-1242, y, 10] : [-1290, y, -28]);
+  else lead(c, m, m.position as Vec3, 0.9, guest!.position);
+}
+
+// ---- 10. Below the ridge. Somebody asks Old Main something with a lantern, five times. Old Main answers twice.
+export const LAMP = { at: [-1388.3, 27.4, -114.5] as Vec3, stand: [-1387.4, 27.4, -114.6] as Vec3, far: [-23.5, 19.9, 1] as Vec3, round: 24, beats: [0, 0.7, 1, 1.35, 2], reply: [3.1, 3.8] };
+const AWAY: Vec3[] = [[-1398, 27.2, -110], [-1408, 27.2, -120], [-1424, 27, -140]];
+function lantern(c: C) {
+  const id = 'lamp', g = 'life/lamp', n = c.counters;
+  if (!from(c, 'officers')) return;
+  if (c.id === 'last' && n['life/lamp/in'] === undefined) return;
+  enlist(c, id, [['levy', LAMP.at, LAMP.stand]]);
+  if (!over(c, id) && !c.used('life/lamp') && (hurt(c, g) || scared(c, id) || bang(c, LAMP.at, 20))) end(c, id);
+  if (over(c, id)) {
+    leave(c, g, AWAY, 4.4);
+    // Nobody is there any more to ask. It answers all the same.
+    if (since(c, 'life/lamp/over') > 9) tell(c, 'life/lamp/still');
+    return;
+  }
+  if (c.used('life/lamp')) {
+    if (mark(c, 'life/lamp/yours')) c.act({ signal: 'life/lamp/yours' });
+    const t = since(c, 'life/lamp/yours');
+    // To him it has always said two. To you it says all five.
+    if (t < 9) play(c, g, 0, [[0, 'stand', undefined, LAMP.far], [6, 'duck']], t); else leave(c, g, AWAY, 2);
+    return;
+  }
+  const [t, k] = round(c, id, LAMP.round, 20);
+  if (t < 3) once(c, id, k, t, 0, 'life/lamp/asks');
+  play(c, g, 0, [[0, 'work', LAMP.at, LAMP.far], [2.6, 'stand', undefined, LAMP.far], [5, 'talk', undefined, LAMP.far], [16, 'kneel', undefined, LAMP.stand]], t);
+}
+
 // ---- What index.ts takes from here
 const up = ([x, y, z]: Vec3, h: number): Vec3 => [x, y + h, z];
 export const lifeProps: NonNullable<Mission['props']> = [
@@ -285,6 +505,12 @@ export const lifeProps: NonNullable<Mission['props']> = [
   { id: 'life/tread', at: beside(TREAD.at, TREAD.yaw, -0.3, 0.3, 1), via: 'use', radius: 2.4, work: 0.7, actions: [] },
   { id: 'life/mare', at: up(onLap(0, MARE.r), 1), via: 'use', radius: 2.2, work: 7, actions: [] },
   { id: 'life/goal', at: up(GOAL.at, 1), via: 'use', radius: 1.9, work: 1.5, actions: [] },
+  { id: 'life/beds', at: up(BEDS.boots, 0.6), via: 'use', radius: 1.9, work: 2.5, actions: [] },
+  { id: 'life/wall', at: up(WALL.one, 1), via: 'use', radius: 1.7, work: 1.2, actions: [] },
+  { id: 'life/pane', at: up(PANE.cot, 0.6), via: 'use', radius: 2.8, work: 2, actions: [] },
+  { id: 'life/wash', at: up(WASH.bench, 0.2), via: 'use', radius: 2, work: 2.5, actions: [] },
+  { id: 'life/waits', at: up(WAITS.stake, 1), via: 'use', radius: 1.6, work: 2, actions: [] },
+  { id: 'life/lamp', at: up(LAMP.stand, 1), via: 'use', radius: 1.8, work: 2, actions: [] },
 ];
 /** A noise is nothing to somebody who has something to do. Without this the engine walks him back to where he heard it. */
 function deaf(c: C) {
@@ -293,5 +519,5 @@ function deaf(c: C) {
 }
 export function life(c: C) {
   deaf(c);
-  for (const tick of [broom, treadmill, colic, keeper]) tick(c);
+  for (const tick of [broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern]) tick(c);
 }

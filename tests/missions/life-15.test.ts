@@ -4,11 +4,12 @@ import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
-import { beside, BROOM, GOAL, lifeProps, LINE, MARE, spotOn, TREAD } from '../../content/missions/15-open-gym/life.ts';
+import { BEDS, beside, GOAL, LAMP, lifeProps, MARE, PANE, spotOn, TREAD, WAITS, WALL, WASH } from '../../content/missions/15-open-gym/life.ts';
 import { COUNT, horse, WAYS } from '../../content/missions/15-open-gym/herd.ts';
 import { rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
 import { areas, hall } from '../../content/missions/15-open-gym/places.ts';
 import { openGym } from '../../src/client/stage/missions/15.ts';
+import { common } from '../../src/client/stage/common.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 
 // Ten small situations, docs/LIFE.md. Each one runs without anybody, and each way of meeting it comes to an end.
@@ -212,11 +213,150 @@ test('the goal: shoved or hurt, he is a soldier again', () => {
   }
 });
 
+// ---- Blanco Hall and the road up. They begin with the duel, before anybody is allowed in
+const HOUSE = ['life/beds', 'life/pane', 'life/bridle', 'life/wash', 'life/lamp'];
+/** On the lawn, forty metres from the nearest of them. */
+const LAWN: Vec3 = [-1300, 17.5, 150];
+function house(seconds = 3) { const g = start(); g.runtime.act({ goto: 'officers' }); hold(g, seconds, LAWN); return g; }
+const animal = (g: Game, tag: string) => g.s.vehicles.find((v) => v.tag === tag)!;
+const folk = (g: Game, id: string) => { const p = g.s.people.find((q) => q.id === id)!.position; return { x: p[0], y: p[1], z: p[2] }; };
+test('the house: all of it goes on without anybody', () => {
+  const g = house(1), was = new Map<number, [number, number]>(), path = new Map<string, number>();
+  const e = hold(g, 100, LAWN, { each: (g, t) => { for (const id of HOUSE) for (const m of men(g, id)) {
+    assert.ok(m.pose > 0, `${id} is up at ${t}`);
+    const old = was.get(m.i), step = old ? Math.hypot(m.x - old[0], m.z - old[1]) : 0;
+    assert.ok(step < 0.2, `${id} jumps ${step} at ${t}`);
+    path.set(id, (path.get(id) ?? 0) + step); was.set(m.i, [m.x, m.z]);
+    assert.ok(Math.abs(g.world.groundHeight(m.x, m.z, m.y + 0.6) - m.y) < 0.2, `${id} is off the ground at ${t}`);
+  } } });
+  for (const cue of ['life/beds/snore0', 'life/beds/snore2', 'life/wall/knock', 'life/wall/answer', 'life/pane/sees', 'life/wash/holds', 'life/waits/calls', 'life/lamp/asks']) assert.ok(count(e, cue) >= 2, `${cue} ${count(e, cue)}`);
+  for (const [id, metres] of [['life/beds', 15], ['life/bridle', 25], ['life/wash', 8]] as const) assert.ok(path.get(id)! > metres, `${id} ${path.get(id)}`);
+  assert.ok(!g.s.told.some((t) => /^life\/.*\/(over|please|clear|given|tore|taken|yours|runs|hush|dryer)$/.test(t.id)));
+});
+test('the house: nobody walks through a wall', () => {
+  const g = house(1), w = g.world;
+  hold(g, 48, LAWN, { each: () => { for (const id of ['life/beds', 'life/wash', 'life/bridle']) for (const m of men(g, id)) if (!(id === 'life/beds' && m.anim === 'knockdown')) assert.ok(!w.blocked(m.x, m.y + 0.05, m.z, 0.12, 1.5), `${id} ${m.x.toFixed(1)} ${m.z.toFixed(1)}`); } });
+});
+
+// ---- 5. Eight beds
+test('the beds: he asks for quiet, and goes on when nobody makes any noise', () => {
+  const g = house(), e = hold(g, 30, BEDS.rest);
+  assert.ok(said(e, 'life/beds/please') && men(g, 'life/beds').length === 4 && men(g, 'life/beds').every((m) => m.pose > 0));
+});
+test('the beds: a shot, and all four are up within four seconds', () => {
+  const g = house();
+  shoot(g, BEDS.rest);
+  hold(g, 5, LAWN);
+  assert.ok(told(g, 'life/beds/over') && men(g, 'life/beds').every((m) => m.pose === 0));
+});
+test('the beds: with their laces tied only one comes, and the others never fight', () => {
+  const g = house();
+  hold(g, 4, [-1236, 29.4, 218.7], { buttons: Button.use, until: () => g.runtime.used('life/beds') });
+  assert.ok(g.runtime.used('life/beds'));
+  shoot(g, BEDS.rest);
+  hold(g, 6, LAWN);
+  assert.ok(told(g, 'life/beds/laces'));
+  assert.equal(men(g, 'life/beds').filter((m) => m.pose === 0).length, 1);
+  hold(g, 45, LAWN, { each: () => assert.ok(men(g, 'life/beds').filter((m) => m.pose === 0).length <= 1) });
+  assert.ok(men(g, 'life/beds').length <= 1, 'they are still there');
+});
+
+// ---- 6. The wall
+test('the wall: watched, they go on; a shot, and nobody lives here for a while', () => {
+  const g = house(), there: Vec3 = [-1320.5, 20.8, 236.2];
+  assert.ok(said(hold(g, 36, there), 'life/wall/knock'));
+  shoot(g, there);
+  assert.ok(told(g, 'life/wall/hush') && !said(hold(g, 13, LAWN), 'life/wall/knock'));
+  assert.ok(said(hold(g, 10, LAWN), 'life/wall/knock'));
+});
+test('the wall: whoever knocks brings them together', () => {
+  const g = house(), had = g.s.pickups.length;
+  hold(g, 3, [-1322, 20.81, 236.6], { buttons: Button.use, until: () => g.runtime.used('life/wall') });
+  const e = hold(g, 25, LAWN, { until: (e) => said(e, 'life/wall/met') });
+  const a = folk(g, 'life/one'), b = folk(g, 'life/two');
+  assert.ok(said(e, 'life/wall/met') && Math.hypot(a.x - b.x, a.z - b.z) < 1.2 && Math.abs(a.y - b.y) < 0.3 && g.s.pickups.length > had);
+});
+
+// ---- 7. The clean window
+test('the window: water for him, and he lends you his horse', () => {
+  const g = house();
+  assert.ok(animal(g, PANE.tag).held !== undefined);
+  hold(g, 4, PANE.side, { buttons: Button.use, until: () => g.runtime.used('life/pane') });
+  const e = hold(g, 25, LAWN, { until: (e) => said(e, 'life/pane/yours') }), m = animal(g, PANE.tag);
+  assert.ok(said(e, 'life/pane/yours') && m.held === undefined && off({ x: m.position[0], z: m.position[2] }, PANE.under) < 1);
+});
+test('the window: watched, nothing changes; a shot, and the groom runs and the horse is anybody\'s', () => {
+  const g = house();
+  hold(g, 20, PANE.side);
+  assert.ok(!told(g, 'life/pane/over'));
+  shoot(g, [-1250, 18, 266]);
+  assert.ok(told(g, 'life/pane/over'));
+  hold(g, 30, LAWN);
+  assert.ok(animal(g, PANE.tag).held === undefined && men(g, 'life/bridle').length === 0 && men(g, 'life/pane').length === 1);
+});
+
+// ---- 8. The laundry
+const TUB: Vec3 = [-1264.2, 17.95, 265.6];
+test('the laundry: watched, he shows whose fault it was', () => {
+  const g = house(), e = hold(g, 20, TUB);
+  assert.ok(said(e, 'life/wash/dryer') && men(g, 'life/wash')[0].pose > 0 && !told(g, 'life/wash/over'));
+});
+test('the laundry: pull with him, and it tears, and he goes home', () => {
+  const g = house();
+  hold(g, 5, [-1261.7, 17.95, 264.7], { buttons: Button.use, until: () => g.runtime.used('life/wash') });
+  assert.ok(g.runtime.used('life/wash'));
+  hold(g, 60, LAWN, { until: () => !men(g, 'life/wash').length });
+  assert.ok(told(g, 'life/wash/tore') && !men(g, 'life/wash').length && !told(g, 'life/wash/over'));
+});
+test('the laundry: a shot, and he is under the bench, and then gone', () => {
+  const g = house();
+  shoot(g, TUB);
+  hold(g, 1, LAWN);
+  assert.equal(men(g, 'life/wash')[0]?.anim, 'cower');
+  hold(g, 40, LAWN);
+  assert.equal(men(g, 'life/wash').length, 0);
+});
+
+// ---- 9. The horse that waits
+test('the stake: she looks at whoever comes, runs from a shot, and comes back', () => {
+  const g = house(), near: Vec3 = [-1350, 23, -5], pos = () => ({ x: animal(g, WAITS.tag).position[0], z: animal(g, WAITS.tag).position[2] });
+  hold(g, 6, near);
+  assert.ok(off(pos(), WAITS.stake) < 3 && animal(g, WAITS.tag).held !== undefined);
+  shoot(g, near);
+  hold(g, 6, LAWN);
+  assert.ok(off(pos(), WAITS.stake) > 12 && told(g, 'life/waits/runs'));
+  hold(g, 45, LAWN);
+  assert.ok(off(pos(), WAITS.stake) < 3);
+});
+test('the stake: take the helmet, and she is yours', () => {
+  const g = house();
+  hold(g, 4, by(WAITS.stake), { buttons: Button.use, until: () => g.runtime.used('life/waits') });
+  assert.ok(told(g, 'life/waits') && animal(g, WAITS.tag).held === undefined);
+});
+const by = ([x, y, z]: Vec3): Vec3 => [x - 0.9, y, z - 0.6];
+
+// ---- 10. The light that answers
+test('the lantern: watched, he asks again; send it yourself, and he has seen enough', () => {
+  const g = house();
+  assert.ok(said(hold(g, 26, [-1394, 27.3, -112]), 'life/lamp/asks'));
+  hold(g, 4, LAMP.at, { buttons: Button.use, until: () => g.runtime.used('life/lamp') });
+  hold(g, 1, LAWN);
+  assert.ok(told(g, 'life/lamp/yours'));
+  hold(g, 70, LAWN, { until: () => !men(g, 'life/lamp').length });
+  assert.ok(!men(g, 'life/lamp').length && !told(g, 'life/lamp/over'));
+});
+test('the lantern: he runs, and Old Main answers all the same', () => {
+  const g = house();
+  wound(g, 'life/lamp');
+  hold(g, 11, LAWN);
+  assert.ok(told(g, 'life/lamp/over') && told(g, 'life/lamp/still'));
+});
+
 // ---- All of them
-const GROUPS = [...new Set(FIRST)];
-const look = (g: Game) => JSON.stringify([GROUPS.map((id) => men(g, id)), mare(g), g.s.people, g.s.told.filter((t) => t.id.startsWith('life/'))]);
-test('after a save each of them goes on where it was', () => {
-  const g = start();
+const GROUPS = [...FIRST, ...HOUSE];
+const look = (g: Game) => JSON.stringify([GROUPS.map((id) => men(g, id)), g.s.vehicles.filter((v) => v.tag?.startsWith('life/')), g.s.people, g.s.told.filter((t) => t.id.startsWith('life/'))]);
+for (const late of [false, true]) test('after a save each of them goes on where it was: ' + (late ? 'the house' : 'the stable'), () => {
+  const g = late ? house() : start();
   hold(g, 40, AWAY);
   const save = g.save();
   hold(g, 25, AWAY);
@@ -225,14 +365,14 @@ test('after a save each of them goes on where it was', () => {
   hold(g, 25, AWAY);
   assert.equal(look(g), one);
 });
-test('somebody who joins late sees the same', () => {
-  const g = start(), m = level().mission, early = new Timeline();
-  const draw = (t: Timeline, near: Vec3) => { hold(g, 0.04, near); const f = t.read(m, structuredClone(g.tick().snapshot), g.events); openGym(f); for (const n of f.notes) assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), n.key); return f.notes.filter((n) => n.key.startsWith('life/')); };
-  hold(g, 40, HALL);
-  for (const [at, keys] of [[HALL, ['life/broom', 'life/line0.5', 'life/straw7']], [TREAD.scribe, ['life/mile20', 'life/romeFlame']], [GOAL.at, ['life/bar', 'life/ball']], [MARE.bucket, ['life/bucket']]] as [Vec3, string[]][]) {
+for (const late of [false, true]) test('somebody who joins late sees the same: ' + (late ? 'the house' : 'the stable'), () => {
+  const g = late ? house() : start(), m = level().mission, early = new Timeline();
+  const draw = (t: Timeline, near: Vec3) => { hold(g, 0.04, near); const f = t.read(m, structuredClone(g.tick().snapshot), g.events); common(f, null, 1); openGym(f); for (const n of f.notes) assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), n.key); return f.notes.filter((n) => /life\//.test(n.key)); };
+  hold(g, 40, late ? LAWN : HALL);
+  for (const [at, keys] of (late ? [[BEDS.rest, ['life/night3', 'life/bedCandle', 'person:life/one']], [WALL.one, ['person:life/one', 'life/watch1/3']], [PANE.side, ['life/mug', 'life/small']], [WASH.sews, ['life/small', 'life/dryerSock']], [WAITS.stake, ['life/stake', 'life/stakeHelmet']], [LAMP.at, ['life/lampCase', 'life/lampLight']]] : [[HALL, ['life/broom', 'life/line0.5', 'life/straw7']], [TREAD.scribe, ['life/mile20', 'life/romeFlame']], [GOAL.at, ['life/bar', 'life/ball']], [MARE.bucket, ['life/bucket']]]) as [Vec3, string[]][]) {
     const one = draw(early, at), snap = structuredClone(g.tick().snapshot), a = early.read(m, snap, []), b = new Timeline().read(m, snap, []);
-    openGym(a); openGym(b);
-    const mine = (n: typeof a) => JSON.stringify(n.notes.filter((q) => q.key.startsWith('life/')));
+    for (const f of [a, b]) { common(f, null, 1); openGym(f); }
+    const mine = (n: typeof a) => JSON.stringify(n.notes.filter((q) => /life\//.test(q.key)));
     assert.equal(mine(b), mine(a));
     for (const k of keys) assert.ok(one.some((n) => n.key === k), k);
   }
