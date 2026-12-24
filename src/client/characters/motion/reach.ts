@@ -38,14 +38,16 @@ export class Reach {
   }
 }
 
-/** A hand on a rail: it stays at one place while the body goes by, and moves on ahead when it has fallen behind. */
+/** A hand on a rail: it stays at one place while the body goes by, and moves on ahead when it has fallen behind or the arm is nearly straight. */
 export class Rail {
   readonly hand = new Reach(); /** Metres along the rail. */ at = 0; readonly place = new Float32Array(3);
   /** The rail from a to b, the shoulder, the hand of the clip, and the way the man goes. Returns false when the rail is out of reach. */
   step(dt: number, a: ArrayLike<number>, b: ArrayLike<number>, sx: number, sy: number, sz: number, hx: number, hy: number, hz: number, vx: number, vz: number, size = 1): boolean {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l, near = (sx - a[0]) * ux + (sy - 0.35 * size - a[1]) * uy + (sz - a[2]) * uz, go = vx * ux + vz * uz, h = this.hand, p = this.place;
-    const next = Math.max(0, Math.min(l, near + Math.max(-0.28, Math.min(0.28, go * 0.3)))), off = Math.hypot(a[0] + ux * next - sx, a[1] + uy * next - sy, a[2] + uz * next - sz), ok = off < ARM * size * 0.97; if (!ok) h.drop();
-    else if (h.phase === 'free' || (h.phase === 'holds' && (near - this.at) * Math.sign(go || 1) > 0.26)) { this.at = next; h.take(hx, hy, hz, a[0] + ux * next, a[1] + uy * next, a[2] + uz * next); }
+    // As far ahead as the way of the hand will take, and no further than the arm.
+    let lead = Math.max(-0.5, Math.min(0.5, go * 0.45)), next = 0, off = 0; for (let k = 0; k < 5; k++, lead *= 0.7) { next = Math.max(0, Math.min(l, near + lead)); off = Math.hypot(a[0] + ux * next - sx, a[1] + uy * next - sy, a[2] + uz * next - sz); if (off < ARM * size * 0.95) break; }
+    const ok = off < ARM * size * 0.97, now = Math.hypot(p[0] - sx, p[1] - sy, p[2] - sz); if (!ok) h.drop();
+    else if (h.phase === 'free' || (h.phase === 'holds' && ((near - this.at) * Math.sign(go || 1) > 0.26 || (now > ARM * size * 0.92 && off < now - 0.06)))) { this.at = next; h.take(hx, hy, hz, a[0] + ux * next, a[1] + uy * next, a[2] + uz * next); }
     p[0] = a[0] + ux * this.at; p[1] = a[1] + uy * this.at; p[2] = a[2] + uz * this.at; h.step(dt, p[0], p[1], p[2], sx, sy, sz, size); return ok;
   }
 }
