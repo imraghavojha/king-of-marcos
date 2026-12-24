@@ -39,8 +39,18 @@ const seat = (c: C, car: Car) => {
   c.counters.her = HER.car;
   c.counters['her/car'] = car.id;
 };
-const stand = (c: C, at: Vec3) => {
-  const g = host(c), y = g.world.groundHeight(at[0], at[2], at[1] + 1.5);
+/** Beside the street and not in somebody's hallway, wherever the car ended. */
+const kerb = (c: C, at: Vec3): Vec3 => {
+  const { t, at: n, off } = here(c, at);
+  if (off < 5 || off > 60) return at;
+  for (const k of [0, 2, -2, 4, -4, 7]) for (const side of [3.2, -3.2]) {
+    const p = spotOn(c, t, n + k, side, at[1]);
+    if (p) return p.at;
+  }
+  return at;
+};
+const stand = (c: C, from: Vec3) => {
+  const g = host(c), at = kerb(c, from), y = g.world.groundHeight(at[0], at[2], at[1] + 1.5);
   c.counters.her = HER.road;
   c.counters['her/down'] = c.tick;
   if (!c.person(NAME)) c.act({ person: NAME, kind: 'neighbour', at: [at[0], y, at[2]] });
@@ -231,7 +241,17 @@ export function guest(c: C) {
     if (since(c, 'said/down') > 0 && mark(c, 'said/back')) c.act(lines.back);
     return;
   }
-  const walker = c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 30);
+  // She comes along when you are near, and she does not give up because you walk faster.
+  const walker = c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < (p.mode === 'follow' ? 80 : 30));
   if (walker && p.mode !== 'follow') c.act({ person: NAME, mode: 'follow', player: walker.id });
   else if (!walker && p.mode === 'follow') c.act({ person: NAME, mode: 'wait' });
+  // She has tried a door that does not open. Out again.
+  const far = walker ? Math.hypot(walker.position[0] - p.position[0], walker.position[2] - p.position[2]) : 0, moved = Math.hypot(p.position[0] - (counters['her/px'] ?? 0), p.position[2] - (counters['her/pz'] ?? 0)) > 1.5;
+  if (far < 7 || moved) {
+    [counters['her/px'], counters['her/pz']] = [p.position[0], p.position[2]];
+    counters['her/still'] = c.tick;
+  } else if (c.tick - (counters['her/still'] ?? c.tick) > 120) {
+    p.position = [...kerb(c, p.position)];
+    counters['her/still'] = c.tick;
+  }
 }

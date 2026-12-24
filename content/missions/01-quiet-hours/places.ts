@@ -114,7 +114,7 @@ const stretch = Object.fromEntries(
   road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
 );
 /** Parts of the road that lie well away from home. Standing there means having left. */
-export const away = ['road3', 'road4', ...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
+export const away = [...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
 
 export const areas: Record<string, Area> = {
   complex: polygon(

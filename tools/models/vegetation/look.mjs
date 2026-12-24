@@ -12,6 +12,8 @@ export const VIEWS = {
   // One lawn before and after men walked over it: from, to, how many, how wide. Thirty in a column, five in a line, one alone. `lawn` has to come first.
   lawn: ['world', [-290.5, 171], [-287, 175], 1.65, 15, 'clear', 62], track: ['world', [-290.5, 171], [-287, 175], 1.65, 15, 'clear', 62, [[[-292, 176], [-283, 173], 30, 0.8], [[-291.5, 173], [-284, 170.5], 5, 0.2], [[-290, 180], [-281, 177], 1, 0]]],
   trackwet: ['world', [-290.5, 171], [-287, 175], 1.65, 15, 'rain', 62], lounge: ['arba-club', [7.9, -2.4], [-2.5, 6.4], 1.65, 9.5, 'clear', 74], games: ['arba-club', [-2.6, -17.2], [-12, -9.5], 1.65, 9.5, 'clear', 74],
+  // Rooms: nothing may grow in here.
+  bar: ['arba-club', [3.5, 8.5], [-6, 2], 1.65, 9.5, 'clear', 74], office: ['arba-club', [9.5, 4.5], [12.9, 11.5], 1.65, 9.5, 'clear', 74], gym: ['arba-club', [-9, -8], [-14, 0], 1.65, 9.5, 'clear', 74], terrace: ['world', [3546, -334], [3549, -327], 1.65, 9.5, 'clear', 70],
   quad: ['world', [-261, 23], [-158, 8], 1.65, 15, 'clear', 60], hedgewet: ['world', [-287, -24], [-296, -32], 1.65, 17, 'rain', 60],
 };
 const heroes = {}, world = (place, [x, y]) => { if (place === 'world') return [x, y]; const h = heroes[place] ??= JSON.parse(readFileSync(new URL(`../../city/heroes/${place}/hero.json`, import.meta.url), 'utf8')), c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [h.origin[0] + x * c - y * s, h.origin[2] - x * s - y * c]; };

@@ -37,6 +37,8 @@ export function readRooms(built, { W, H, X, Z }) {
   const covered = (k) => floor[k] === 2 && top[k] > low[k] + 1.8;
   const at = (x, z) => { const i = Math.floor(x - X), j = Math.floor(z - Z); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
   return { floor, room, land, at, inRoom: (x, y, z) => { const k = at(x, z); return k >= 0 && room[k] === 1 && y > low[k] + 0.1 && y < top[k] - 0.1; }, 
+    /** Height of an open deck at a place, or -Infinity. */
+    deck: (x, z) => { const k = at(x, z); return k >= 0 && floor[k] === 2 && !covered(k) ? low[k] : -Infinity; },
     /** Under a ceiling, or coming up through an open deck from the soil below it. A pot or a bed on a deck is fine. */
     onFloor: (x, y, z) => { const k = at(x, z); return k >= 0 && floor[k] === 2 && (covered(k) ? y < top[k] - 0.5 : y < low[k] - 0.12); } };
 }

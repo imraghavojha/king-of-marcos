@@ -262,3 +262,16 @@ test('nobody runs after a horse for ever: on foot she can be pulled down, and in
     assert.ok(near ? seconds < 8 : seconds > 40 && seconds < 80, String(seconds));
   }
 });
+
+test('whoever sits down in the truck first has not won it back, and is put out of it when it is stolen', () => {
+  const g = start('load'), truck = g.s.vehicles[0], p = g.s.players[0];
+  run(g, 0.2);
+  sit(g, truck);
+  run(g, 1);
+  assert.equal(g.s.step, 0);
+  g.s.used.push('cooler', 'bonnet');
+  assert.ok(heard(run(g, 3.4), 'crew/drives'));
+  assert.equal(p.vehicle, null);
+  run(g, 1.2);
+  assert.equal(g.mission.acts![g.s.step].id, 'chase');
+});

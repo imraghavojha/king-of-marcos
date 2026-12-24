@@ -8,6 +8,7 @@ import { lines } from './lines.ts';
 // at it, and through the roll-up door into the forge. After the winch in Uncharted 4. The arc was measured in the real city.
 type C = MissionContext;
 
+// Mast and arm are drawn in src/client/stage/missions/14.ts, as lattice. Here they are only there to be hit.
 /** The mast, on free ground beside Thornton House. The load hangs 66.7 m from it at first, and 70.6 m at the end. */
 export const MAST: Vec3 = [-719, -1.4, 267];
 export const JIB = 47;
@@ -53,9 +54,9 @@ export const armAt = (t: number) => { const [x, , z] = loadAt(t); return Math.at
 
 export const course: CourseDef = {
   pieces: [
-    { id: 'mast', at: MAST, keys: [], blocks: [{ at: [0, 24.6, 0], half: [0.95, 24.6, 0.95], look: 'steel', surface: 'metal' }, { at: [0, 0.6, 0], half: [2.6, 0.6, 2.6] }, { at: [0, 50.6, 0], half: [0.5, 3, 0.5], look: 'steel' }] },
+    { id: 'mast', at: MAST, keys: [], blocks: [{ at: [0, 24.6, 0], half: [0.95, 24.6, 0.95], look: 'none', surface: 'metal' }, { at: [0, 0.6, 0], half: [2.6, 0.6, 2.6] }] },
     {
-      id: 'arm', at: [MAST[0], JIB, MAST[2]], blocks: [{ at: [-36, 0.4, 0], half: [37, 0.35, 0.55], look: 'steel', surface: 'metal' }, { at: [9, 0.4, 0], half: [9, 0.35, 0.55], look: 'steel', surface: 'metal' }, { at: [15.5, -0.9, 0], half: [2, 1.3, 1] }, { at: [-2.2, -1.4, 0.2], half: [0.9, 1.1, 0.9], look: 'window' }],
+      id: 'arm', at: [MAST[0], JIB, MAST[2]], blocks: [{ at: [-36, 0.4, 0], half: [37, 0.35, 0.55], look: 'none', surface: 'metal' }, { at: [9, 0.4, 0], half: [9, 0.35, 0.55], look: 'none', surface: 'metal' }, { at: [15.5, -0.9, 0], half: [2, 1.3, 1], look: 'none' }, { at: [-2.2, -1.4, 0.2], half: [0.9, 1.1, 0.9], look: 'none' }],
       keys: swing.map(({ t, turn, ease }) => ({ t, turn: [turn![0], 0, 0] as Vec3, ...(ease && ease !== 'fall' && { ease }) })),
     },
     {
@@ -77,8 +78,13 @@ const on = (c: C, p: { position: Vec3; health: number }, way = 1.75) => {
   const across = dx * Math.cos(a) - dz * Math.sin(a);
   return p.health <= 0 || (across < 1.75 && across > -way && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 2.45 && Math.abs(p.position[1] - y) < 1.2);
 };
-/** All of them are on it, or on the gangway. */
-const aboard = (c: C) => c.players.every((p) => on(c, p, 2.9));
+/** All who have come up are on it, or on the gangway. Nobody up there waits for a friend who is still down in the street. */
+const aboard = (c: C) => {
+  if (!c.players.some((p) => p.health > 0 && on(c, p, 2.9))) return false;
+  // Five seconds of somebody standing on it are enough. The others are pulled on.
+  const waited = (c.counters['crane/waits'] = (c.counters['crane/waits'] ?? 0) + 1);
+  return waited > 150 || c.players.every((p) => on(c, p, 2.9) || p.position[1] < DECK - 6);
+};
 /** Breaks what stands in these circles. Everything by place, because panel numbers change with every build. */
 function breaks(c: C, circles: readonly (readonly [number, number, number, number])[], kinds: string[]) {
   const w = host(c).world, broken = new Map<number, number[]>();
@@ -93,12 +99,12 @@ function breaks(c: C, circles: readonly (readonly [number, number, number, numbe
 /** What the load does to the house it comes through. */
 export function crane(c: C) {
   const t = c.piece('load');
-  // Nobody goes on without somebody who lies on the floor up there, or stands on the gangway. The others have pulled them on.
+  // Nobody goes on without somebody who lies on the floor up there, or has not made up their mind. The others have pulled them on.
   if (c.big === 'out' && t < 3) {
     const { s } = host(c), goes = mark(c, 'crane/goes');
     s.players.forEach((p, i) => {
       const here = { position: p.position, health: 1 };
-      if (on(c, here) || !(p.stance === 'downed' || (goes && on(c, here, 3.1)))) return;
+      if (on(c, here) || !(p.stance === 'downed' || (goes && p.position[1] > DECK - 6))) return;
       p.position = loadAt(t, seat(i % 2 ? 0.7 : -0.7, i > 1 ? 1 : -1));
       p.velocity = [0, 0, 0];
       host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
@@ -136,6 +142,6 @@ export const ride: Big = {
     { id: 'rope', after: 4.4, matters: { at: [-658, -2, 287], half: [10, 7, 8], pull: 1, wider: 6 }, stand: seats, behind: 'fallenEast', men: 'flee', actions: [{ signal: 'crane/rope' }, lines.rope, { spawn: { unit: 'levy', at: [-662, -8.2, 292], count: 5, fixed: true, group: 'under', contingent: 'guild' } }] },
     { id: 'in', after: 10, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
     // The load stands in what is left of the door, and its rope still swings.
-    { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'busy', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
+    { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'flee', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
   ],
 };

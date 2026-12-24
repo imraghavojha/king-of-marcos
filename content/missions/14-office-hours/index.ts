@@ -12,6 +12,8 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 const free = (c: C) => c.used('chain');
+/** A second of it, and not just a corner cut. */
+const stays = (c: C) => (c.counters['elsewhere'] = (c.counters['elsewhere'] ?? 0) + 1) > 30;
 
 const smiths: Encounter[] = [
   { id: 'apprentices', contingent: 'guild', units: ['engineer', 'levy', 'engineer'] },
@@ -120,7 +122,7 @@ export default {
         { id: 'idea', gap: 3.5, when: (c) => c.elapsed > 21, actions: [lines.crane] },
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 22 || c.elapsed > 110), actions: [{ director: true }] },
         // Somebody has got into Ingram on foot after all and set the prisoner free. Then the mission is there.
-        { id: 'opposite', when: (c) => c.used('chain') && c.big === '', actions: [{ goto: 'forge' }] },
+        { id: 'opposite', when: (c) => c.big === '' && (c.used('chain') || (['hill', 'lawn'].some((a) => c.inside(a)) && stays(c))), actions: [{ goto: 'forge' }] },
       ],
       nudge: () => [lines.idleSite],
       done: (c) => c.id === 'site' && c.big === 'over',

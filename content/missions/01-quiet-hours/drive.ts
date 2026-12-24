@@ -38,8 +38,10 @@ export function onward(c: C): Vec3 {
     truck = c.vehicle('truck'),
     p = car?.position ?? c.players.find((q) => q.health > 0)?.position;
   if (!p) return on(1e4).at;
-  // It runs, and nobody sits in it. That is the way, until somebody is really gone without it.
-  if (!car && truck && truck.health > 0 && far(p, truck.position) < 70) return truck.position;
+  // It runs, and nobody sits in it. That is the way: to the driver's door, not onto the roof. Whoever has stood beside it
+  // for twenty seconds does not want it, and is shown the road.
+  if (!car && truck && truck.health > 0 && far(p, truck.position) < 70 && (c.counters['drive/beside it'] ?? 0) < 600)
+    return [truck.position[0] - Math.cos(truck.yaw) * 1.9, truck.position[1], truck.position[2] + Math.sin(truck.yaw) * 1.9];
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
   // Shorter round the corner of building 4, or people cut it.
@@ -48,6 +50,7 @@ export function onward(c: C): Vec3 {
 /** Counts how far they have come. Never less than before. */
 function measure(c: C) {
   const truck = c.vehicle('truck');
+  if (truck && !lead(c) && c.near(truck.position, 6)) c.counters['drive/beside it'] = (c.counters['drive/beside it'] ?? 0) + 1;
   for (const p of c.players) {
     if (p.health <= 0) continue;
     // People on foot count once nobody can be waiting for them in the truck.

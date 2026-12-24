@@ -37,7 +37,7 @@ export const LOOKS = {
   crates(b: Build, seed: number) {
     const r = rand(seed);
     for (const [x, y, z, s] of [[-0.55, 0, 0, 0.72], [0.35, 0, 0.12, 0.8], [-0.2, 0.74, 0.05, 0.62], [1.15, 0, -0.2, 0.5]]) { const h = s * 0.92; for (let i = 0; i < 4; i++) for (const k of both) { b.beam('wood', [oak, 0x57412c][i % 2], [x - s / 2, y + (i + 0.5) * (h / 4), z + (k * s) / 2], [x + s / 2, y + (i + 0.5) * (h / 4) + 0.01 * r(), z + (k * s) / 2], 0.025, h / 4 - 0.015); b.beam('wood', oak, [x + (k * s) / 2, y + (i + 0.5) * (h / 4), z - s / 2], [x + (k * s) / 2, y + (i + 0.5) * (h / 4), z + s / 2], 0.025, h / 4 - 0.015); } b.beam('wood', 0x7a5e40, [x - s / 2, y + h, z], [x + s / 2, y + h, z], s, 0.025); }
-    b.sheet('cloth', 0x2d4152, [-0.4, 1.36, -0.32], [1, 0, 0], [0, -0.96, -0.2], 1.5, 1.15, seed, { nails: false, curl: 0.25, ragged: 0.06, sway: 0.1 });
+    b.sheet('cloth', 0x2d4152, [-0.3, 1.38, 0.2], [1, 0, 0], [0, -0.42, -1], 1.5, 1.3, seed, { nails: false, curl: 0.25, ragged: 0.06, sway: 0.1 });
   },
   /** Where people have slept: a tarp from a railing to two poles, bags and blankets under it. */
   shelter(b: Build, seed: number) {
@@ -56,7 +56,7 @@ export const LOOKS = {
   /** Concrete kerb blocks with a rail laid over them. */
   blocks(b: Build, seed: number) {
     const r = rand(seed); for (const x of [-1, 0.15, 1.15]) b.beam('paint', 0x6d6b66, [x - 0.5, 0.36, (r() - 0.5) * 0.1], [x + 0.46, 0.36, (r() - 0.5) * 0.1], 0.46, 0.72, 0, 0.05);
-    b.beam('wood', oak, [-1.7, 0.82, 0.02], [1.75, 0.86, -0.04], 0.24, 0.16, 0, 0.1); b.sheet('cloth', 0x5a5145, [0.3, 0.92, -0.1], [-1, 0, 0], [0, -1, -0.1], 1.3, 0.7, seed, { nails: false, ragged: 0.12, sway: 0.05 });
+    b.beam('wood', oak, [-1.7, 0.82, 0.02], [1.75, 0.86, -0.04], 0.24, 0.16, 0, 0.1); b.sheet('cloth', 0x5a5145, [0.3, 0.97, -0.16], [-1, 0, 0], [0, -1, -0.22], 1.3, 0.75, seed, { nails: false, ragged: 0.12, sway: 0.05 });
   },
   tyres(b: Build, seed: number) { const r = rand(seed); for (const [x, z, n] of [[0, 0, 4], [0.68, 0.12, 3], [0.3, 0.62, 2]]) for (let i = 0; i < n; i++) tyre(b, [x + (r() - 0.5) * 0.08, 0.1 + i * 0.19, z + (r() - 0.5) * 0.08], true); tyre(b, [1.35, 0.1, 0.6], true); },
   /** One of the deck's own lamp posts, brought down across its spaces. */
@@ -81,7 +81,7 @@ export const DECK: Prop[] = [
   // Left end: where they slept and what they parked.
   { kind: 'burntCar', a: -8.5, o: -4.6, turn: 1.15, seed: 5 }, { kind: 'shelter', a: -18.2, o: -4.2, turn: 0.08, seed: 6 }, { kind: 'crates', a: -14.2, o: -3.2, turn: 0.4, seed: 7 }, { kind: 'generator', a: -3.4, o: -8.6, turn: 0.2 }, { kind: 'tyres', a: -4.6, o: -2.2, turn: 1, seed: 8 }, { kind: 'crates', a: -19.4, o: -10.5, turn: 1.3, seed: 9 },
   // Right end: a barricade somebody gave up.
-  { kind: 'burntCar', a: 30.4, o: -5.4, turn: -0.5, seed: 12 }, { kind: 'sandbags', a: 28.6, o: -9.6, turn: 0.9, seed: 13 }, { kind: 'lampPost', a: 38.5, o: -8.8, turn: 1.35 }, { kind: 'tyres', a: 33.8, o: -2.6, turn: 2, seed: 14 }, { kind: 'blocks', a: 45.6, o: -4.4, turn: 1.2, seed: 15 }, { kind: 'crates', a: 47, o: -9.4, turn: 0.2, seed: 16 },
+  { kind: 'burntCar', a: 30.4, o: -5.4, turn: -0.5, seed: 12 }, { kind: 'sandbags', a: 31.6, o: -9.2, turn: 0.35, seed: 13 }, { kind: 'lampPost', a: 38.5, o: -8.8, turn: 1.35 }, { kind: 'tyres', a: 33.8, o: -2.6, turn: 2, seed: 14 }, { kind: 'blocks', a: 45.6, o: -4.4, turn: 1.2, seed: 15 }, { kind: 'crates', a: 47, o: -9.4, turn: 0.2, seed: 16 },
   // Behind, along the far wall.
   { kind: 'burntCar', a: 25, o: -32.6, turn: 1.6, seed: 18 }, { kind: 'crates', a: 3.5, o: -34, turn: 0.1, seed: 19 },
   { kind: 'arrows', a: 5, o: -5, turn: 0, seed: 21 }, { kind: 'arrows', a: 21, o: -4, turn: 0, seed: 22 }, { kind: 'arrows', a: -6, o: -7, turn: 0, seed: 23 }, { kind: 'arrows', a: 13, o: -10, turn: 0, seed: 24 }, { kind: 'arrows', a: 31, o: -8, turn: 0, seed: 25 },
