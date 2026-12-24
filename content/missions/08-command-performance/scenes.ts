@@ -4,7 +4,7 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, stagePoint, STAGE } from './machines.ts';
 import { company, house, rigs, type By } from './fight.ts';
-import { boo, loud, part } from './wardrobe.ts';
+import { boo, clears, loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
 // Three scenes on three sets: a storm at sea, a wood, a battle. They run the same way whoever is in them and however they came.
@@ -163,6 +163,7 @@ function begins(c: C, s: Scene) {
   c.act({ setProp: 'mark', active: true });
   c.act({ signal: 'mark/waits' });
   c.act({ signal: `cue/${s.id}/${i}` });
+  clears(c);
   c.act(cue.say);
   if (cue.real) {
     m[k + 'st'] = WRONG; m[k + 'wrong'] = c.tick;

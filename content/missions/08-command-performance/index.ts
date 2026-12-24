@@ -1,4 +1,5 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { mark, since } from '../06-home-court/host.ts';
 import { areas, bars, building, gaps, rooms, seats, start } from './places.ts';
 import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
@@ -195,7 +196,9 @@ export default {
       beats: [
         always,
         { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters['called'] === undefined, actions: [lines.inside] },
-        { id: 'riders', when: (c) => outOfDoors(c), actions: [{ send: ['cavalry', 'cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
+        // One lance after the other. Two at once and whoever is out in front has no answer to the second.
+        { id: 'riders', when: (c) => outOfDoors(c) && (mark(c, 'riders/at'), true), actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
+        { id: 'rider2', when: (c) => since(c, 'riders/at') > 14, actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola' }] },
         { id: 'horn', once: false, when: (c) => c.elapsed % 17 > 15, actions: [cue('bus/horn')] },
         { id: 'spare', when: (c) => c.elapsed > 1 && !bus(c), actions: [{ vehicle: 'bus', at: 'spare', yaw: 1.7, tag: 'second' }, lines.spare] },
       ],

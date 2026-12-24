@@ -20,8 +20,9 @@ export const areas = {
   westBank: mark([82, -34.7, 269], 6, 4), northBank: mark([138, -35.9, 194], 6, 4), eastBank: mark([212, -36, 250], 6, 4), southBank: mark([156.5, -35.8, 324], 6, 4),
   westBridge: mark([103, -34.6, 266.5], 3, 3), northBridge: mark([140.5, -35.4, 213], 3, 3), eastBridge: mark([191, -35.4, 253.5], 3, 3), southBridge: mark([154.4, -35.4, 305], 3, 3),
   wings: mark([146.4, -33.67, 257.9], 9, 2.5),
-  // Where the two big moments can begin: the whole stage and the pit into its corners, where a charge likes to push people.
-  moment: mark([146.57, -33.67, 258.89], 9.8, 2.5),
+  // Where the two big moments can begin: the stage, the pit, and the hall in front of it. Whoever would rather shoot at him from the seats is
+  // fetched up. He parries that for as long as anybody likes, and the last scene would wait for ever.
+  moment: mark([147.14, -33.67, 262.85], 13, 2.5),
   // The back of the stage, from about v -1.8 on: it burns, and the grid comes down there. A large circle, because an edge should be straight.
   upstage: mark([143.53, -33.67, 238.11], 18.2, 2.5),
   busStop: mark([142, -36, 324], 7, 4),

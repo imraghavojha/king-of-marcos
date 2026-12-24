@@ -28,10 +28,15 @@ What it is and why is in PLAN.md. This is what somebody needs who changes it.
 - **More players get more men and a second light, never more health.**
 - **`done` is asked in every act before it, too.** `death` and `fall` ask for their own `c.id` as well, or the first big moment would finish the second.
 
+- **What matters in a big moment is tied to the piece (`on`), not to a place.** The castle leans two metres out of a box that stands still, and then hides it from the lab and from the camera's pull.
+- **From the castle on the back of the stage is closed** (`upstage`). The grid comes down there, and whoever stands beside it sees nothing but one end of it.
+- **Lancers come one at a time**, fourteen seconds apart. Two at once took somebody down in three seconds.
+
 ## Traps in the building
 
 - **The boards can be shot away.** `joists` in sets.ts is a second floor 7 cm below, open only at the two traps. Without it he fell through the front of the stage for ever.
 - **Whoever steps off the front stands in the pit**, 1.6 m down. The first rope and the crank are on the front edge and can be reached from there.
+- **The big moments begin in `moment`**: the stage, the pit and the hall in front of it. Somebody who stood in the seats and shot at the Herald was once waited for without end, because he parries that. Now they are fetched up.
 - **The house has three painted flats of its own** at u -4 v 1, u 4 v -1.3 and u 0 v -3.6. What has to be seen stands in front of the last one.
 - Bars 524, 526 and 528 and traps 487 and 507 come from the theatre model. The raked seats cannot be reached on foot.
 - **The bus** stands just west of the long sign wall. The spare one waits further along the road, and `HOME` starts at whatever point lies ahead of the bus. Nobody can step out during `page`.

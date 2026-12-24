@@ -123,6 +123,11 @@ export function haunted(c: C) {
   if (gone) c.act({ signal: 'men/haunted' });
   return gone;
 }
+/** Guests from the queue outside who have wandered up onto the stage are shown off it before a scene. Whoever comes on would run into them. */
+export function clears(c: C) {
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.boss[i] && (a.groups[a.group[i]] ?? '').endsWith('/street') && Math.hypot(v.x[i] - areas.wings.center[0], v.z[i] - areas.wings.center[2]) < 8 && Math.abs(v.y[i] - areas.wings.center[1]) < 2.5) { pose(host(c), i, 'flee'); a.passive[i] = a.steady[i] = 0; }
+}
 /** Whoever has run away has got away as soon as nobody sees him. Otherwise they all end up in the same corner of the workshop. */
 export function gone(c: C) {
   if (c.tick % 20) return;

@@ -276,6 +276,26 @@ test('the last scene begins for whoever a charge has pushed into a corner of the
     assert.ok(c.big, 'nothing began at u ' + u);
   }
 });
+test('the last scene does not wait for somebody who stands in the seats and shoots at him', () => {
+  const { g, c, step, put } = evening('death'), [x, , z] = stagePoint(-5, 12);
+  put([x, -35.29, z]);
+  const p = g.s.players[0], [bx, , bz] = areas.lectern.center;
+  for (let i = 0; i < 30 * 25 && !c.big; i++) step(1, { yaw: Math.atan2(p.position[0] - bx, p.position[2] - bz), buttons: i % 12 < 3 ? Button.fire : 0 });
+  assert.ok(c.big, 'nothing began');
+  step(30 * 9);
+  assert.ok(Math.abs(p.position[1] - stagePoint(0, 0)[1]) < 1.3, 'not fetched up: ' + p.position.map((v) => v.toFixed(1)));
+});
+test('guests from the queue who stand on the stage are shown off it when a scene begins', () => {
+  const { g, s, step } = evening('storm'), a = g.s.army, up = () => { let n = 0; for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] ?? '').endsWith('/street') && Math.hypot(a.view.x[i] - areas.wings.center[0], a.view.z[i] - areas.wings.center[2]) < 6) n++; return n; };
+  s.do({ do: 'spawn', units: ['levy', 'levy'], at: stagePoint(2, -1) });
+  step(2);
+  // The lab's own men, put into the group they would have come with.
+  const street = a.groups.push('queue/street') - 1;
+  for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'lab') a.group[i] = street;
+  assert.ok(up() >= 2);
+  step(30 * 20);
+  assert.equal(up(), 0);
+});
 test('whoever comes in with a gun gets the same three scenes, and the same evening goes on', () => {
   const { c, heard, step, put } = evening('play');
   put(areas.balcony.center);
