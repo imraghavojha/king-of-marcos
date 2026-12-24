@@ -62,7 +62,8 @@ test('net pins sprint and jump, two rounds free the player or a friend can cut t
     if (n === 2) g.s.kit[1].frame.buttons = B.use;
     run(g, n === 1 ? 7 : 1);
     assert.equal(p.netTicks, 0);
-    assert.equal(p.position[1], 0);
+    // On the ground, whichever side of zero the grid rounds to.
+    assert.equal(p.position[1] + 0, 0);
     assert.ok(p.position[2] > -0.2);
     assert.equal(g.s.counters[n === 1 ? 'shotNet' : 'cutNet'], 1);
   }

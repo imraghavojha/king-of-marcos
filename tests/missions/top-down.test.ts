@@ -120,6 +120,9 @@ const ways: Record<string, { from: Vec3; points: Vec3[] }> = {
 for (const [name, { from, points }] of Object.entries(ways))
   test('way out: ' + name, built, async () => {
     const t = await tower(), { g } = t, p = g.s.players[0];
+    // The act in which people come out of here. Before it the besiegers stand in ranks in front of the door.
+    t.step();
+    g.runtime.act({ goto: 'out' } as never);
     t.put(p, from);
     t.wait(0.5);
     if (name === 'pond')
