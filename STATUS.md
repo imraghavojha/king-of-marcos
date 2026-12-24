@@ -1,8 +1,7 @@
 state: ready
-step: now running my share on de81cabf (it replaces 2f6ebf13, which I stopped), into `tests-de81cabf.txt`; the bare list first.
-Tests of tests/missions, a to l, on 558fd3ea (the final new walk): finished, with reasons and a second run, in `tests-558fd3ea.txt`. 34 files, 745 tests, 725 passed, 20 failed; in ten files of tests/sim 11 more.
-Of the 31 red ones 16 are old (red on build b62c332c too); the other 15 each have a named reason: 9 tests count the old steps, 6 are the game's. New among those six: the captain on his horse
-sticks in the gym (`src/sim/horse.ts`, not the walk), and riders linger at the courthouse door (the same file). Nothing repaired. Before: `tests-ec0bb15b.txt`.
+step: my whole share of the tests on de81cabf (the candidate for the trial build): the bare list is in `tests-de81cabf.txt`, the reasons for the two that are not old follow there.
+34 files a to l: 745 tests, 727 passed, 18 failed; eleven files of tests/sim: 175 tests, all passed. Of the 18 red ones 16 are old (red on build too), 2 are not. Nothing new since 558fd3ea, 13 gone.
+2f6ebf13 left out, it was replaced. Before: `tests-558fd3ea.txt`, finished with reasons and a second run. Nothing repaired.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - **`cloud/encino-tests`** (622c4840, one commit on 544f4c44, only files in tests/missions): the tests that expected the old walk. All pass with both walks. Each was also run against a
