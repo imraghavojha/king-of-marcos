@@ -1189,8 +1189,9 @@ export function armyTick(g: Game) {
           field = round >= 0 ? c.flanks[k] : route,
           m = round >= 0 ? round : route.next(x, z, w, y);
         if (m >= 0) {
-          dx = field.tx(m) - x;
-          dz = field.tz(m) - z;
+          field.toward(m, x, z);
+          dx = field.turnX - x;
+          dz = field.turnZ - z;
         }
       }
     } else a.gap[i] = 0;
