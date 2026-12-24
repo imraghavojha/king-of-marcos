@@ -260,7 +260,11 @@ function work(g: Game) {
     const job = c.jobs[n],
       q = s.acts.squads.find((o) => o.first === job.first && mine(g, o.first, job.ids[0])),
       men = job.ids.map((_, k) => job.first + k).filter((i, k) => mine(g, i, job.ids[k]) && a.hp[i] > 0);
-    if (!q || q.awake || !men.length || men.some((i) => !v.pose[i])) {
+    // Somebody drove it away under their hands, or was quicker.
+    const car = s.vehicles.find((o) => o.id === job.car),
+      crates = () => s.pickups.findIndex((o) => Math.hypot(o.position[0] - job.to[0], o.position[2] - job.to[2]) < 1.5),
+      lost = job.goal === 'burn' ? !car || Math.hypot(car.position[0] - job.to[0], car.position[2] - job.to[2]) > 4 : job.goal === 'steal' && job.stage !== 'away' && crates() < 0;
+    if (!q || q.awake || lost || !men.length || men.some((i) => !v.pose[i])) {
       // What he had under his arm lies where he fell.
       if (job.loot) {
         const i = men[0] ?? job.first;
@@ -281,21 +285,17 @@ function work(g: Game) {
       const close = s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - job.to[0], p.position[2] - job.to[2]) < 3);
       if (job.goal === 'door' ? !close && s.time < job.until : s.time < job.until) continue;
       say(g, job, 'done');
-      const car = s.vehicles.find((o) => o.id === job.car);
       if (job.goal === 'burn' && car) {
         // It burns where they put the torch. It still drives, and it is not worth staying in.
         ignite(g, [v.x[men[0]], v.y[men[0]], v.z[men[0]]], 1.7);
         car.health = Math.max(1, car.health * 0.6);
       }
       if (job.goal === 'steal') {
-        const at = s.pickups.findIndex((o) => Math.hypot(o.position[0] - job.to[0], o.position[2] - job.to[2]) < 1.5);
-        if (at >= 0) {
-          [job.loot] = s.pickups.splice(at, 1);
-          const back: number[] = [];
-          for (let k = job.way.length - 3; k >= 0; k -= 3) back.push(job.way[k], job.way[k + 1], job.way[k + 2]);
-          Object.assign(job, { way: back, done: 0, stage: 'away', until: s.time + 1500 });
-          continue;
-        }
+        [job.loot] = s.pickups.splice(crates(), 1);
+        const back: number[] = [];
+        for (let k = job.way.length - 3; k >= 0; k -= 3) back.push(job.way[k], job.way[k + 1], job.way[k + 2]);
+        Object.assign(job, { way: back, done: 0, stage: 'away', until: s.time + 1500 });
+        continue;
       }
       wake(g, q);
       c.jobs.splice(n, 1);

@@ -58,6 +58,20 @@ test('the truck: one shot stops it, and the truck stays whole', () => {
   });
   assert.ok(at(log, 'goal/burn/stopped') && !at(log, 'goal/burn/done'));
 });
+test('the truck: whoever drives off in time keeps it whole, and they turn on him', () => {
+  let whole = 0;
+  const { g, log } = until('burn', {}, (g) => {
+    car(g);
+    whole = g.s.vehicles[0].health;
+  }, (g, log) => {
+    // Four seconds after the fuse, one before the fire.
+    const work = at(log, 'goal/burn/work');
+    if (work && g.s.time === work.at + 120) g.s.vehicles[0].position[0] += 12;
+    return !work || g.s.time < work.at + 240;
+  }, 'goal/burn/work');
+  assert.equal(g.s.vehicles[0].health, whole);
+  assert.ok(at(log, 'goal/burn/stopped') && !at(log, 'goal/burn/done'), log.map((l) => l.phase).join());
+});
 const crate = (g: Game) => g.s.pickups.push({ position: [-15, 0, -14], reward: 'ammo' });
 test('the cargo: they carry it off, and it lies where the thief falls', () => {
   let taken = 0;
@@ -79,6 +93,13 @@ test('the cargo: nobody hinders them, then it is gone, and nothing else', () => 
   assert.ok(at(log, 'goal/steal/gone'), log.map((l) => l.phase).join());
   assert.equal(g.s.pickups.length, 0);
   assert.equal(JSON.stringify([g.s.players[0].weapon, g.s.players[0].reserve]), guns);
+});
+test('the cargo: whoever is quicker has it, and they turn on him', () => {
+  const { log } = until('steal', {}, crate, (g, log) => {
+    if (doings(g).jobs.length) g.s.pickups.length = 0;
+    return !at(log, 'goal/steal/stopped') && !at(log, 'goal/steal/done');
+  });
+  assert.ok(at(log, 'goal/steal/stopped') && !at(log, 'goal/steal/done'), log.map((l) => l.phase).join());
 });
 test('the door: whoever is in a house is shut in from outside, and it is no prison', () => {
   // In a house with a door to the south, twelve metres deep.
