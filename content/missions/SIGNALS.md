@@ -53,6 +53,37 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | office/cables | Jumper cables off their hook in the office. |
 | film/title | The engine dies. One rider. The host. The title. |
 
+### Life
+
+Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/client/stage/missions/01-life.ts`. `life/<id>` is sent whenever the thing is used, `life/<id>/spoiled` once, when a noise or somebody too close has ended it.
+
+| Signal | What happens |
+|---|---|
+| life/car | The key: a car 14 m further on blinks and sounds for five seconds. Three men go there. |
+| life/car/chirps | One has leaned on a car. It blinks and sounds three times. |
+| life/car/spoiled | The three run. |
+| life/sleeper/stirs | The sleeper on the stairs moves. Somebody in socks stands still. |
+| life/sleeper/spoiled | He wakes and runs. A door shuts. |
+| life/monitor | A voice out of the pram downstairs. He goes to look and rocks it. |
+| life/door/open, /shut, /wedged | Somebody holds the door, has let go, has jammed it. |
+| life/door/through | They have carried her out. |
+| life/door/spoiled | A shot. The door shuts from inside. |
+| life/chalk | The four strokes beside their own door are wiped off. |
+| life/chalk/again | There are five. |
+| life/star | The switch on the battery. |
+| life/star/off, /on | The tree of lights goes out, or on. |
+| life/star/spoiled | The three before it run. |
+| life/fire | Somebody eats from the pot. |
+| life/fire/spoiled | A hole in the pot, steam, the fire is out. `life/pot` is the shot itself. |
+| life/ice/falls | A handful of ice falls into a helmet. |
+| life/ice | All of it falls. |
+| life/ice/spoiled | The two run. |
+| life/nurse | She gives you a bandage. |
+| life/nurse/spoiled | He stands in front of her, then both run. |
+| life/lamp/trips | The lamp in the east lot goes on for six seconds. |
+| life/lamp | Somebody has turned it. |
+| life/lamp/spoiled | It is shot out. `life/bulb` is the shot itself. |
+
 ## 02 · Toll Road
 
 Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the act, the props, or a signal that late joiners are told as well.
