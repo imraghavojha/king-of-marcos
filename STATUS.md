@@ -1,12 +1,19 @@
 state: ready
-step: 3 of 5, rooms and lobby. Going on with 4 (the set, lamps, places, notes).
+step: 4 of 5, the set, lamps, places, notes. Going on with 5 (the garage).
 
 ## Take over
 - `tools/city/heroes/landmark-blanco/`: new frame in `hero.json` (turned to the portal front, y toward the lawn), `model.py` with `frame.py`, `plan.py`, `outside.py`, `places.py`, `routes.py`. It replaces the shell. `suites.py` says which rooms open and why, `lobby.py` and `dress.py` furnish them.
 - `hero.json` now cuts the hill in two levels. Two of five floors look out at the back only.
 - New: portals with openwork brick, hoods and name, ledges and piers on the wings, paving, benches, stone beds, handrail, bicycles, the roof with vents, fans and the builders' shelter.
 
+- `occupied.py` with the set `occupied` (243 panels, 23 of the 335 lights): horse rail and sacks in the lobby, shields on the gallery, mess, map room, sleeping hall of eight, captain, armourer in the laundry, saddles in the showers, wounded man, two barred fire doors, sealed and marked doors, the war banner on its mast.
+- `NOTES.md` new; `PLACES.md` has a section "the fight" with 22 places named after what happens there.
+
 ## Tested
+- Step 4, with the set shown and hidden, doors open and shut: every indoor place is reached. With doors shut the two bars hold and each floor still has a way past them. 11 of 11 ways and all balcony climbs with the set shown, except the third and top corridor from end to end, which the bars block on purpose; both pass with the set hidden (`moves.ts`).
+- `ways.sh` with the set shown: 188 places, 71 have one door only. Most are bedrooms, balconies and lounges at the end of a way; of the places of the fight it is eight, among them the map room, the captain and the switch room.
+- Seen in pictures with the set: lobby, mess, map room, sleeping hall, armourer, showers, wounded man, top corridor, roof, banner from the lawn. Not looked at: kitchens, study and linen rooms, the builders' stair, the captain's and the students' room.
+- The next lines are from step 3; the numbers now are 3,508 panels, 56,200 triangles outside, 113,900 inside, 494 far.
 - `try.sh landmark-blanco`: compiles, nothing floats. 3,265 panels, 53,400 triangles outside, 95,800 inside, 494 far.
 - `quad-kit/walk.ts landmark-blanco`: 11 of 11 ways, up and down three stairs from the cellar to the roof, all five corridors from end to end.
 - `science-kit/walk.sh`, doors open from the lawn: all named places. Doors shut, from the lobby: everything indoors and the roof; the balconies and the outdoors lie behind glass doors.
@@ -24,7 +31,10 @@ All `clear`, once in the game's real light with textures and trees:
 
 ## Needs from others
 - `tools/city/heroes/quad-kit/halls.py:150`, `Block.bay`: the coping runs from the inside to the outside, so `sweep` turns its top face downward and one looks through the parapet from above. It hits every building that passes `coping`. Turning the profile round repairs it: `[(0, hi - 0.06), (0.05, hi - 0.06), (0.05, hi + 0.09), (-t - 0.04, hi + 0.09)]`. Blanco draws its own.
-- Mission 15: `heroSets: {'landmark-blanco': {occupied: true}}` once the set exists (step 4). Its area `blanco` ends at world height 27, below the two upper floors (26.5 and 29.4) and the roof (32.3).
+- Mission 15: `heroSets: {'landmark-blanco': {occupied: true}}` now that the set exists. Its area `blanco` ends at world height 27, below the two upper floors (26.5 and 29.4) and the roof (32.3).
+
+- Mission 15, the horse: the lobby has rail, straw, hay and trough, but no animal. It should be a living one from the sim at the place "horse in the lobby" (PLACES.md); a model of a horse in the building would be a statue.
+- Mission 15, its points `banner`, `portal`, `wing`, `lawn`: better taken from PLACES.md, section "the fight" and `war banner`.
 
 ## Open
-Steps 4 and 5. The portals stand 1.35 m in front of the survey's line, so that the lobby keeps its depth.
+Step 5. The portals stand 1.35 m in front of the survey's line, so that the lobby keeps its depth.

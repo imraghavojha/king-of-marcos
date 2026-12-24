@@ -3431,6 +3431,282 @@
    "candela": 500,
    "radius": 9.0,
    "circuit": "floor-5"
+  },
+  {
+   "position": [
+    -1330.04,
+    24.12,
+    218.6
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1335.87,
+    26.98,
+    211.49
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1337.66,
+    25.17,
+    207.68
+   ],
+   "color": "#ffbf7a",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1279.38,
+    28.03,
+    252.38
+   ],
+   "color": "#ffbf7a",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1233.07,
+    30.34,
+    220.4
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1323.35,
+    30.79,
+    238.52
+   ],
+   "color": "#ffbf7a",
+   "candela": 260,
+   "radius": 6,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1261.96,
+    19.35,
+    263.35
+   ],
+   "color": "#ffbf7a",
+   "candela": 300,
+   "radius": 6,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1228.32,
+    18.4,
+    227.74
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1253.11,
+    21.26,
+    250.13
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1353.03,
+    24.62,
+    186.8
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1346.61,
+    27.6,
+    198.17
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1354.47,
+    30.58,
+    183.62
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1324.81,
+    27.48,
+    228.5
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1313.49,
+    30.46,
+    234.98
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1296.91,
+    27.72,
+    249.68
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1292.65,
+    30.34,
+    254.05
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1260.07,
+    24.74,
+    248.77
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1256.47,
+    30.58,
+    243.83
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1240.83,
+    27.48,
+    232.74
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1318.25,
+    19.02,
+    233.07
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1350.55,
+    22.0,
+    192.27
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1261.53,
+    21.76,
+    250.14
+   ],
+   "color": "#ffbf7a",
+   "candela": 170,
+   "radius": 5.0,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    -1329.54,
+    33.45,
+    212.97
+   ],
+   "color": "#ffbf7a",
+   "candela": 700,
+   "radius": 10,
+   "circuit": "occupied",
+   "flicker": 0.3
   }
  ]
 }
