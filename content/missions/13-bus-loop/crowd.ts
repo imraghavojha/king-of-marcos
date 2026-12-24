@@ -49,6 +49,27 @@ export function upstairs(c: C, to: Vec3): Vec3 {
   while (k < STAIR.length - 1 && up.some((p) => flat(p, STAIR[k]) < 2.2 && Math.abs(p[1] - STAIR[k][1]) < 1.6)) k++;
   return STAIR[(n['deck/up'] = k)];
 }
+/**
+ * And down again, for whoever is furthest behind. The bus itself lies straight ahead through the breach, eleven metres down: with the mark on it one
+ * walks over the broken edge, catches it, and hangs there with the whole drive shooting at one.
+ */
+const DOWN = groups.deck.way.slice(0, -3);
+export function downstairs(c: C, to: Vec3): Vec3 {
+  let next = DOWN.length;
+  for (const p of c.players) {
+    const at = p.position;
+    if (p.health <= 0 || p.vehicle !== null || at[1] < 15.5 || flat(at, DOWN[1]) > 60) continue;
+    let k = 1, best = Infinity;
+    for (let i = 1; i < DOWN.length; i++) {
+      const a = DOWN[i - 1], b = DOWN[i], d = b.map((v, n) => v - a[n]), long = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1, t = Math.max(0, Math.min(1, d.reduce((sum, v, n) => sum + v * (at[n] - a[n]), 0) / long));
+      const off = away(at, a.map((v, n) => v + d[n] * t) as Vec3);
+      if (off < best - 0.01) [best, k] = [off, i];
+    }
+    while (k < DOWN.length && away(at, DOWN[k]) < 2.2) k++;
+    next = Math.min(next, k);
+  }
+  return DOWN[next] ?? to;
+}
 
 function call(c: C, id: GroupId) {
   if (!mark(c, 'go/' + id)) return;
@@ -256,7 +277,18 @@ export function calm(c: C) {
   for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i]) pose(g, i, Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 32 ? 'flee' : 'guard');
   s.missiles.length = 0;
 }
-/** They sit in the bus now. */
+/**
+ * They sit in the bus now. Only Lee does not leave before the last of the crew: he holds somebody's hand in this very second, or somebody
+ * walks over the broken edge once more. When nobody is up there he runs down after them.
+ */
 export function board(c: C) {
-  host(c).s.people.length = 0;
+  const { s, world } = host(c), shut = world.course?.state.shut, lee = s.people.find((h) => h.id === 'lee'), bus = coach(c);
+  // The tower lies there, and the edge has done what it was for. With two on it at once one hand is not enough, and both hung there for minutes
+  // while the drive shot at them. Whoever goes over it now comes down beside the bus.
+  if (shut && !shut.includes('lip') && c.elapsed > 7) shut.push('lip');
+  if (!lee || !bus) { s.people.length = 0; return; }
+  const goes = c.counters['lee/goes'] !== undefined, busy = lee.grip !== undefined || c.players.some((p) => p.vehicle === null && p.position[1] > 20 && flat(p.position, lee.position) < 40);
+  const stays = busy || (goes ? s.errands.lee !== undefined && away(lee.position, bus.position) < 90 : true);
+  if (s.people.length > (stays ? 1 : 0)) s.people = stays ? [lee] : [];
+  if (stays && !busy && mark(c, 'lee/goes')) c.act({ person: 'lee', to: door(bus), pace: 'run' });
 }

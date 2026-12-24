@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, busYaw, CART, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, away, board, called, calm, coach, door, off, upstairs, everybody, people, queued, ride, volley } from './crowd.ts';
+import { ahead, away, board, called, calm, coach, door, off, upstairs, downstairs, everybody, people, queued, ride, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -189,7 +189,7 @@ export default {
       beacon: (c) => {
         const bus = coach(c), aboard = off(c) && c.players.some((p) => p.vehicle !== null);
         // The bus is the goal for as long as nobody sits in it, wherever it is by then.
-        return bus ? (aboard ? ahead(bus.position) : door(bus)) : 'lobby';
+        return bus ? (aboard ? ahead(bus.position) : downstairs(c, door(bus))) : 'lobby';
       },
       arrive: [cue('bus/go'), { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [
@@ -209,7 +209,7 @@ export default {
         // Somebody sits there and nothing happens. Then, once it rolls, which way.
         says('pedal', (c) => { const n = c.counters; n.seated = driven(c) && off(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, lines.pedal),
         says('route', (c) => { if (driven(c) && rolls(c)) mark(c, 'bus/rolls'); return since(c, 'bus/rolls') > 3; }, lines.route, 6),
-        { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
+        alive('gone', (c) => c.elapsed > 1.2 && board(c)),
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },
         {

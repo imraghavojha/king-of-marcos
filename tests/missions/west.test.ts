@@ -176,8 +176,37 @@ const goal = (g: Game) => g.s.objective!.target!, lineAt = (events: SimEvent[], 
 const beside = (g: Game): Vec3 => { const at = coach(g.runtime)!.position; return [at[0] + 2.4, at[1], at[2]]; };
 const near = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 1;
 test('the marker stays on the bus until somebody sits in it, however long that takes', () => {
-  const g = out(), roof = edge(14, -7);
-  for (let k = 0; k < 9; k++) { run(g, 10, roof); assert.ok(near(goal(g), door(coach(g.runtime)!)), k * 10 + ' s'); }
+  const g = out(), at: Vec3 = [-575, 0, -41];
+  for (let k = 0; k < 9; k++) { run(g, 10, at); assert.ok(near(goal(g), door(coach(g.runtime)!)), k * 10 + ' s'); }
+});
+test('from the roof the marker leads down the stair, landing by landing, and not over the broken edge', () => {
+  const g = out(), way = groups.deck.way.slice(0, -3), at = [...edge(16, -4)] as Vec3;
+  let seen = 0;
+  // Always straight towards it, three metres a second, as somebody walks who has never been there.
+  for (let s = 0; s < 90 && at[1] > 14.5; s += 0.2) {
+    run(g, 0.2, at);
+    // On the last steps it already shows the bus.
+    if (at[1] < 17 && near(goal(g), door(coach(g.runtime)!))) break;
+    const to = goal(g), d = to.map((v, i) => v - at[i]), long = Math.hypot(...d);
+    assert.ok(way.some((v) => near(v, to)), to.join());
+    seen = Math.max(seen, way.findIndex((v) => near(v, to)));
+    for (let i = 0; i < 3; i++) at[i] += (d[i] / long) * Math.min(long, 0.6);
+    // The breach is at o > 0.
+    assert.ok((at[0] + 600) * 0.71 + (at[2] + 36.1) * -0.704 < 0.5, 'over the edge at ' + at.join());
+  }
+  assert.equal(seen, way.length - 1);
+  run(g, 0.2, [-595, 0, -31]);
+  assert.ok(near(goal(g), door(coach(g.runtime)!)));
+});
+test('Lee stays on the roof as long as somebody is up there, and then he runs down as well', () => {
+  const g = out(), lee = () => g.s.people.find((h) => h.id === 'lee');
+  g.runtime.act({ person: 'lee', kind: 'student', at: edge(14, -3) });
+  run(g, 20, edge(14, -7));
+  assert.ok(lee() && Math.hypot(lee()!.position[0] - edge(14, -3)[0], lee()!.position[2] - edge(14, -3)[2]) < 1);
+  assert.ok(g.world.course!.state.shut.includes('lip'), 'whoever walks over the edge now must not hang there');
+  run(g, 1, beside(g));
+  run(g, 60, beside(g));
+  assert.equal(lee(), undefined);
 });
 test('the bus does not leave while somebody is still on the deck above it', () => {
   const g = out(), from = [...coach(g.runtime)!.position], roof = edge(14, -7);
