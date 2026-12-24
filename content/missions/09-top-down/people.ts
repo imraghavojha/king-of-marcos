@@ -245,3 +245,21 @@ export function sewers(c: C) {
     v.phase[i] = (v.phase[i] + 0.03) % 1;
   }
 }
+
+/** Soldiers know nothing of the rubble that has come up in front of the steps, and would walk against it for ever. So its squares are taken off their map. */
+export function rubble(c: C) {
+  if (!c.counters['took/front'] && c.piece('heap') <= 0) return;
+  const { land } = host(c);
+  // A check point or a stone near by can bring them back, so this looks again.
+  if (c.tick % 20) return;
+  for (let j = 0; j < land.count; j++) {
+    const [x, y] = inTower(land.x[j], land.z[j]);
+    if (Math.abs(x + 3.3) > 7.6 || y < 29.5 || y > 39 || land.y[j] > levels[0] + 1.5) continue;
+    for (let d = 0; d < 8; d++) {
+      const to = land.links[j * 8 + d];
+      if (to < 0) continue;
+      land.links[j * 8 + d] = -1;
+      for (let e = 0; e < 8; e++) if (land.links[to * 8 + e] === j) land.links[to * 8 + e] = -1;
+    }
+  }
+}

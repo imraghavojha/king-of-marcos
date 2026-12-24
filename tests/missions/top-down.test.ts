@@ -36,6 +36,13 @@ async function tower(crew = 1, seed = 5) {
     for (const e of events) if (e.type === 'mission' && e.phase) heard.push(String((e as { signal?: string }).signal ?? e.phase));
     return events;
   };
+  /** For measuring the building alone: nobody pushes, drags or shoots. */
+  const calm = (seconds: number) => {
+    for (let t = 0; t < seconds * 30; t++) {
+      if (t % 15 === 0) g.s.army.hp.fill(0);
+      step();
+    }
+  };
   const wait = (seconds: number, drive?: Parameters<typeof step>[0]) => { for (let t = 0; t < seconds * 30; t++) step(drive); };
   const men = (group: string) => {
     const a = g.s.army, code = a.groups.indexOf(group);
@@ -43,7 +50,7 @@ async function tower(crew = 1, seed = 5) {
     for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0 && a.view.pose[i] !== 7) up++;
     return up;
   };
-  return { g, heard, act, put, step, wait, men };
+  return { g, heard, act, put, step, wait, calm, men };
 }
 type Tower = Awaited<ReturnType<typeof tower>>;
 const toward = (p: PlayerState, [x, , z]: Vec3) => Math.atan2(p.position[0] - x, p.position[2] - z);
@@ -119,23 +126,23 @@ test('every stage waits for the last of four, whichever stairs the others took',
   t.put(c, spot(6, 3, 2));
   t.put(d, spot(10, 8, -10));
   const fallen = () => stages.map((_, n) => (g.s.counters['fell/' + n] !== undefined ? n : -1)).filter((n) => n >= 0);
-  t.wait(60);
+  t.calm(60);
   assert.deepEqual(fallen(), [0], 'the last one stands under the hill corner');
   t.put(d, spot(9, -4, 2));
-  t.wait(30);
+  t.calm(30);
   assert.deepEqual(fallen(), [0, 1, 2], 'he stands on nine');
   // A floor lands on the one below it, so that one has to be empty as well.
   t.put(d, spot(8, 9, -4));
-  t.wait(30);
+  t.calm(30);
   assert.deepEqual(fallen(), [0, 1, 2], 'nine would come down on his head');
   t.put(d, spot(7, 3, -4.5));
-  t.wait(30);
+  t.calm(30);
   assert.deepEqual(fallen(), [0, 1, 2, 3], 'he stands on seven');
   t.put(d, spot(4, 3, 3));
-  t.wait(30);
+  t.calm(30);
   assert.deepEqual(fallen(), [0, 1, 2, 3], 'the other three are on six, right under it');
   for (const p of [a, b, c]) t.put(p, spot(5, -8 + p.id, 2));
-  t.wait(30);
+  t.calm(30);
   assert.deepEqual(fallen(), [0, 1, 2, 3, 4]);
   assert.ok(g.s.players.every((p) => p.health > 0));
 });
@@ -157,7 +164,7 @@ test('the one who joins late starts beside a friend, and the tower waits for him
 
 const ways: Record<string, { from: Vec3; points: Vec3[] }> = {
   // Door on three, bridge, down to the hill.
-  hill: { from: spot(3, 6, -0.6), points: [spot(3, 13, -0.6), spot(3, 20, -4), spot(3, 34, -4), spot(3, 40.6, -4), spot(3, 40.4, 4.8), spot(3, 52, 6), spot(3, 66, 2)] },
+  hill: { from: spot(3, 4, 4.6), points: [spot(3, 8, 4.6), spot(3, 8, -0.6), spot(3, 13, -0.6), spot(3, 20, -4), spot(3, 34, -4), spot(3, 40.6, -4), spot(3, 40.4, 4.8), spot(3, 52, 6), spot(3, 66, 2)] },
   front: { from: spot(1, -3.3, 6), points: [spot(1, -3.3, 20), spot(1, -3.3, 31), spot(1, -3.3, 60)] },
   // Any pane of the ground floor.
   pond: { from: spot(1, -20, 5), points: [spot(1, -32, 5), spot(1, -54, 5)] },

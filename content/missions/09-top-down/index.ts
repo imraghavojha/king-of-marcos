@@ -2,7 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import { areas, piles, building, clearance, course, OPEN, spot, start, starts, structures, TO, floorOf } from './places.ts';
 import { drops, fell, finale, follow, highest, linger, living, lowest, remap, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, climbers, empty, guard, hospital, run, runners, sewers, sidestep } from './people.ts';
+import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep } from './people.ts';
 import { open } from './floors.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -43,6 +43,7 @@ const tower: Beat[] = [
   alive('guard', guard),
   alive('helper', helper),
   alive('hospital', hospital),
+  alive('rubble', rubble),
   alive('runners', runners),
   alive('sidestep', sidestep),
   alive('stitchers', sewers),
