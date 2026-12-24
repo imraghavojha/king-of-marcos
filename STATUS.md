@@ -1,5 +1,5 @@
-state: working
-step: net6: the two tables, the ten places and the causes are in STATUS.md and can be used; the ten places are being played again with other seeds
+state: ready
+step: net6 is done: two tables, ten places, causes, checked with other seeds. Next: `home` of mission 1 with crew.ts
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
@@ -7,9 +7,10 @@ step: net6: the two tables, the ten places and the causes are in STATUS.md and c
 Commit 552917bc, all sixteen missions, 30 s in each act, 80 and 150 ms, four at a time, your command word for word. **All 64 jobs ran to the end: no error, none stopped, the longest 206 s.** Raw output: `net6/*.txt`; the plain tables of `sum`: `net6/sum-gait1.txt` (old), `net6/sum-gait2.txt` (new).
 
 **In short**
-- **Walking itself costs nothing more.** Starting, stopping, turning, stairs, slopes, walls and aiming are not corrected more often with the new gait (table below).
-- **Blows do.** Whoever is struck is pulled back about twice as far, and corrections over 30 cm after a blow go from 103 to 192. That is the gait, and it is reproduced below with nothing but one blow.
-- **Nearly everything else in the table is chance, or in the game with both gaits:** friends standing inside each other, falling floors, men who push in the mud. One game for each cell; with the new gait the bots walk elsewhere, so the two games drift apart after a few seconds.
+- **On the line the new gait is not worse than the old one.** In the two tables it is better in 16 rows, worse in 15 and equal in one. Starting, stopping, turning, slopes, walls and aiming are corrected about as often.
+- **One thing does get worse: a blow that leaves him on his feet pulls him further**, 0.22 → 0.48 m in the 64 jobs. In 112 more games it was only 0.23 → 0.30 m. With one blow on an empty plain it is certain, see below.
+- **The ten places are not places of the gait.** I played each of them again with other seeds, and in none is the new gait worse in most games at both pings. This corrects what stood here in the first version ("blows are the gait's doing, 103 → 192"): that count was mostly luck in who was hit.
+- **Two causes in the game itself are proven**, both with either gait: friends standing inside each other (03 `ride`), and a mission that moves players without their machines knowing (07 `water`).
 
 ### The two tables side by side
 Old is without `--gait 2`, new with it. Corrections and jerks are per player and minute.
@@ -52,8 +53,6 @@ Old is without `--gait 2`, new with it. Corrections and jerks are per player and
 | **all, by time** | 80 | **6.84** | **9.55** | **0.93** | **1.1** | **3.05** | **2.8** | 2 | 5 | | |
 | **all, by time** | 150 | **10.53** | **8.35** | **1.4** | **1.46** | **3.34** | **3.79** | 8 | 14 | | |
 
-**Still running: the ten places again with other seeds**, to separate the gait from chance. Until that is here, take the ten places as one game each. Seed 2 already turns 15 `stampede` round (150 ms: 7.3 → 4.2).
-
 ### The ten places with the largest difference
 Measured in metres of correction per player and minute (corrections over 5 cm, without teleports, getting in or out, and the dead). The act counts once, at the ping where it differs most. Seconds count from the start of the act.
 
@@ -63,19 +62,34 @@ Measured in metres of correction per player and minute (corrections over 5 cm, w
 | 2 | 03 `ride`, 150 ms | all the time | stands at her car or pushes against it | **64.4** → 54.7 | friends inside each other |
 | 3 | 07 `water`, 80 ms | 3 to 9 | aims and turns in the mud | 4.3 → **13.1** | the crowd's push |
 | 4 | 05 `sky`, 80 ms | 19 to 23 | turns or stands on the boat | **12.2** → 3.4 | moving boat |
-| 5 | 09 `look`, 80 ms | 1 to 9 | stands, starts, against a wall | 0 → **8.3** | not settled; friends 0.1 to 0.8 m away |
-| 6 | 09 `lift`, 80 ms | 5 | turns in the air | 0.6 → **8.8** | one single jump of 5.1 m |
+| 5 | 09 `look`, 80 ms | 1 to 9 | stands, starts, against a wall | 0 → **8.3** | the bots climb in and out of the parked van; this is what remains after each time |
+| 6 | 09 `lift`, 80 ms | 5 | steps off the edge, turns in the air | 0.6 → **8.8** | the mission sets him back from the edge (`haul()`, `lean.ts:93`), 5.1 m; `evening.ts` counted this one as "on foot" |
 | 7 | 04 `The tower`, 80 ms | 22 to 29 | walks up the slope of the falling tower | 8.0 → **15.9** | moving floor |
 | 8 | 04 `Out`, 150 ms | 19 to 28 | runs straight on, sprints | 1.6 → **9.1** | blows |
 | 9 | 01 `drive`, 80 ms | 22 to 29 | runs straight on | 1.4 → **7.6** | blows |
-| 10 | 04 `The road`, 80 ms | 12 to 15 | sprints, straight on | **5.8** → 0.2 | blows, with the old gait only |
+| 10 | 04 `The road`, 80 ms | 12 to 15 | sprints, straight on | **5.8** → 0.2 | blows, in this one game |
 
-In four of the ten the new gait is the better one or the other ping turns the sign round (2, 3, 4, 10), so do not read this list as ten faults of the gait.
+Rows 2, 4 and 10 are places where the **new** gait is the better one.
+
+**The same places with other seeds.** Metres of correction per player and minute, seed 1 (the table above) and then seeds 2 to 4; mission 09 has seeds 2 and 3 only, because `--act` does not start `look` and `lift` and whole tours were needed. "Worse" counts the seeds in which the new gait is the worse one.
+
+| Place | ping | old | new | worse | other ping: old | new | worse |
+|---|---|---|---|---|---|---|---|
+| 15 `stampede` | 150 | 2.9 7.2 1.4 3.9 | 14.5 4.2 0.4 3.8 | 1 of 4 | 1.5 6.8 5.5 5.1 | 5.1 1.1 0.5 3.1 | 1 of 4 |
+| 03 `ride` | 150 | 64.4 66.1 58.8 59.0 | 54.7 58.6 56.6 55.3 | 0 of 4 | 37.5 66.5 56.1 54.3 | 43.4 62.4 58.5 55.0 | 3 of 4 |
+| 07 `water` | 80 | 4.3 5.4 1.9 4.4 | 13.1 6.4 0.3 11.0 | 3 of 4 | 14.1 10.3 1.8 0.7 | 9.1 3.8 2.0 2.7 | 2 of 4 |
+| 05 `sky` | 80 | 12.1 0.0 0.0 0.0 | 3.4 0.0 0.0 0.0 | 0 of 4 | 1.8 0.0 0.0 0.0 | 0.0 0.0 0.0 0.0 | 0 of 4 |
+| 09 `look` | 80 | 0.0 2.1 0.2 | 8.3 5.2 5.1 | 3 of 3 | 4.1 4.9 2.9 | 1.8 0.1 0.1 | 0 of 3 |
+| 09 `lift` | 80 | 0.6 0.0 0.5 | 8.8 0.0 0.0 | 1 of 3 | 0.8 0.0 | 0.0 19.7 | 1 of 2 |
+| 04 `The tower` | 80 | 8.0 32.9 4.4 38.1 | 15.9 22.9 32.1 27.6 | 2 of 4 | 38.8 6.0 37.7 44.4 | 35.9 33.1 34.3 35.8 | 1 of 4 |
+| 04 `Out` | 150 | 1.6 1.1 1.8 1.0 | 9.1 1.5 1.1 0.0 | 2 of 4 | 6.8 0.9 0.4 0.0 | 4.0 1.5 0.6 0.1 | 3 of 4 |
+| 01 `drive` | 80 | 1.4 0.7 0.7 4.0 | 7.6 1.5 0.0 0.1 | 2 of 4 | 0.3 0.0 3.6 0.0 | 2.9 0.0 0.2 1.9 | 2 of 4 |
+| 04 `The road` | 80 | 5.8 0.3 0.0 0.0 | 0.2 0.5 0.1 0.4 | 3 of 4 | 0.0 0.4 0.0 0.7 | 0.2 0.0 0.0 0.1 | 1 of 4 |
 
 ### My reading of the cause for the worst three
-1. **15 `stampede`: the gait.** Every pull there is a blow while he runs: 2 with the old gait, 9 with the new. The size is what the table of blows above gives. What to look at: `stagger()` and `thrown` in `src/shared/gait.ts`. His own machine cannot know of the blow before it arrives; the longer the blow lasts, the longer the two disagree.
-2. **03 `ride`: not the gait.** All four stand on the same spot beside her car (2688.65, −372.93) and `makeRoom` pushes them apart, on the server and on each machine, but each machine has the friends where they were a moment ago. **Proof:** with nobody making room, on both sides, the same 30 s have 4 corrections over 5 cm and not 374. Four bots go to exactly the same point; people will hardly do that, so the size is exaggerated.
-3. **07 `water`: not the gait.** `push()` in `content/missions/07-high-water/bed.ts:306` moves everybody who stands in the crowd by writing to `position`, only on the server. His own machine learns of it a ping later, all the time. Direction and speed fit: he is pulled straight up the river, by 2.3 m/s; the crowd turns back with 2.4 m/s.
+1. **15 `stampede`: riders who throw him into the air, not the gait.** Every pull there is a blow while he runs, 2 with the old gait and 9 with the new in seed 1. With seeds 2 to 4 the old gait is the worse one all six times. A blow that lifts him pulls 0.8 to 1.0 m **with both gaits**, because in the air nothing brakes him and his own machine learns of it a ping later. The difference is how many were hit.
+2. **03 `ride`: friends inside each other, not the gait.** All four stand on the same spot beside her car (2688.65, −372.93). `makeRoom` pushes them apart, on the server and on each machine, but each machine has the friends where they were a moment ago. **Proof:** with nobody making room, on both sides, the same act has 4 corrections over 5 cm and not 374. Four bots go to exactly the same point; people will hardly do that, so the size is exaggerated.
+3. **07 `water`: the crowd's push, not the gait.** `push()` in `content/missions/07-high-water/bed.ts:306` moves everybody who stands in the crowd by writing to `position`, only on the server. His own machine learns of it a ping later, all the time. He is pulled up the river at 2.3 m/s, and the crowd turns back at 2.4 m/s. **Proof:** without `push()` the same act has 0 corrections with the new gait and not 111, and 5 with the old one and not 27.
 
 ### What the new gait does, and what it does not
 **Walking.** Corrections over 5 cm for each minute in which somebody does that; on foot, without blows and crowds, and without the few spots where one friend is corrected twenty times and more:
@@ -87,7 +101,12 @@ In four of the ten the new gait is the better one or the other ping turns the si
 
 Stairs are only two minutes in each game, so they say little. The rest is 6 to 68 minutes for each number.
 
-**Blows.** In the 64 games: 252 corrections after a blow with the old gait, 257 with the new one. The middle one is 0.23 m → 0.49 m; over 30 cm 103 → 192; over 1 m 17 → 46. Without blows, corrections over 30 cm go from 390 to 326.
+**Blows.** The middle correction after a blow, and in brackets how many there were:
+
+| | old, 64 jobs | new, 64 jobs | old, 112 more games | new, 112 more games |
+|---|---|---|---|---|
+| he stays on his feet | 0.22 m (216) | **0.48 m** (222) | 0.23 m (56) | 0.30 m (45) |
+| he is thrown into the air | 0.89 m (22) | 1.01 m (32) | 0.82 m (59) | 0.94 m (24) |
 
 One blow of 6 m/s on an empty plain, only `stepMovement` and `strike`; his own machine learns of it 6 steps later (about 80 ms) or 10 steps later. So far he is pulled:
 
@@ -100,11 +119,12 @@ One blow of 6 m/s on an empty plain, only `stepMovement` and `strike`; his own m
 | sprints | the front | 0.20 / 0.21 m | 1.06 / 1.72 m | 1.01 / 1.53 m |
 
 - Why: with the old gait half of the speed of a blow is gone after one step. With the new one `stagger()` leaves 73 % in each step, and his keys count for little for eleven steps. On the server he staggers, on his own screen he runs on, and that difference is the pull. It grows with the ping; with the old gait it does not.
-- **Five places push the player by adding to `velocity`, not with `strike()`:** `content/missions/10-epiphany/captain.ts:99` and `:151`, `content/missions/08-command-performance/machines.ts:21`, `big.ts:58` and `scenes.ts:259`. With the new gait he then slides 1 to 1.5 m, last column. I have only read these places, not played each of them alone.
+- **Five places push the player by adding to `velocity`, not with `strike()`:** `content/missions/10-epiphany/captain.ts:99` and `:151`, `content/missions/08-command-performance/machines.ts:21`, `big.ts:58` and `scenes.ts:259`. With the new gait he then slides 1 to 1.5 m, last column. `big.ts` and mostly `scenes.ts` also lift him, and in the air the gait matters little. I have only read these places, not played each of them alone.
 
 ### How far to trust this
 - **Bots, not people.** This says where the picture jumps, not whether anybody minds.
-- The two tables are one game for each cell. The sign turns round between 80 and 150 ms in 03 `ride` and 07 `water`.
+- The two tables are one game for each cell, and the bots walk elsewhere with another gait. A single row says nothing about the gait.
+- The ten places were chosen because they differ most, so with other seeds the difference had to shrink.
 - What the player does at each correction is not in the output of `evening.ts` (`--pulls` lists 25, without keys). So a recorder that only watches was loaded beside your unchanged command. The 8 jobs of missions 01 and 02 ran both with it and without it and gave the same output apart from the time they took; the other 56 ran with it only.
 
 ## Take over

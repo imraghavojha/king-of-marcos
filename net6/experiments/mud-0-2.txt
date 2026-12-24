@@ -1,0 +1,8 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":0.6,"acts":"rain water","complete":0,"pulls5cm":37.6,"pulls30cm":0.98,"jumps":0,"kbs":21.9,"kbsTop":28.2,"missing":0,"late":0,"twice":0,"waited":4.9,"dropped":0,"lost":0,"statuses":"","wall":20,"stopped":""}
+  PULL on foot                     108  >5cm    74  >30cm    1  middle 0.06  worst 0.48
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 93.46  worst 94.65
+  PULL in a crowd                    3  >5cm     3  >30cm    1  middle 0.08  worst 0.34
+  JERKS a minute: on foot 0, riding 0 in 0 minutes, worst 0 m
+  PICTURE a soldier near by is in the wrong place: 281 in 275 looks
+  PICTURE a soldier near by is missing: 94 in 275 looks
+  PICTURE a friend is more than 0.5 m away from his place: 1 in 275 looks

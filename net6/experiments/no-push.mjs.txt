@@ -1,0 +1,2 @@
+import { registerHooks } from 'node:module';
+registerHooks({ load(url, ctx, next) { const r = next(url, ctx); if (process.env.NOPUSH && url.endsWith('/07-high-water/bed.ts')) { const s = String(r.source), t = s.replace('if (!led) push(c, going, near.length);', ''); if (s === t) throw new Error('nothing replaced'); console.error('push taken out'); return { ...r, source: t }; } return r; } });

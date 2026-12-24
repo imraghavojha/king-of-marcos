@@ -1,0 +1,6 @@
+GAME {"mission":"03-dine-in","ping":150,"seed":1,"minutes":0.6,"acts":"among ride","complete":0,"pulls5cm":2,"pulls30cm":2.05,"jumps":1,"kbs":14.3,"kbsTop":13.9,"missing":0,"late":0,"twice":0,"waited":14.2,"dropped":0,"lost":0,"statuses":"","wall":15,"stopped":""}
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 55.48  worst 56.46
+  PULL beside a vehicle              4  >5cm     4  >30cm    4  middle 2.04  worst 4.12
+  JERKS a minute: on foot 2.2, riding 0 in 0 minutes, worst 4.12 m
+  PICTURE a soldier near by is missing: 89 in 277 looks
+  PICTURE a friend is more than 0.5 m away from his place: 1 in 277 looks

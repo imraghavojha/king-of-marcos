@@ -1,0 +1,13 @@
+// Experiment in memory: NOROOM=1 takes everybody else out of "make room" on both sides; WHERE=1 prints where the server has them.
+import { Evening } from '/home/user/kom-net6/tests/net/friends.ts';
+import { Mirror } from '/home/user/kom-net6/src/client/core/mirror.ts';
+const none = (w: any) => { if (w && !w.noRoom) { w.noRoom = true; Object.defineProperty(w, 'crew', { get: () => [], set() {}, configurable: true }); } };
+const E = Evening.prototype as any, note = E.note; let last = 0;
+E.note = function (this: any) {
+  if (process.env.NOROOM) none(this.game.world);
+  const g = this.game, t = this.time.now;
+  if (process.env.WHERE && t - last > 6000) { last = t; console.error((t / 1000).toFixed(0), g.s.objective?.id, g.s.players.map((p: any, i: number) => `${p.position.map((x: number) => x.toFixed(2))} ${p.stance}${p.vehicle !== null ? ' car ' + p.vehicle : ''}${p.deck !== undefined ? ' deck' : ''} b${g.s.kit[i].frame.buttons} m${Math.hypot(g.s.kit[i].frame.moveX, g.s.kit[i].frame.moveY).toFixed(1)}`).join(' | '), 'cars', g.s.vehicles.map((v: any) => `${v.id}:${v.position.map((x: number) => x.toFixed(1))} [${v.occupants}]`).filter((_: any, i: number) => Math.hypot(g.s.vehicles[i].position[0] - g.s.players[2].position[0], g.s.vehicles[i].position[2] - g.s.players[2].position[2]) < 8).join(' ')); }
+  return note.call(this);
+};
+const ground = Mirror.prototype.ground;
+Mirror.prototype.ground = function (this: any, ...a: any[]) { const r = (ground as any).apply(this, a); if (process.env.NOROOM) none(this.level.world); return r; } as any;

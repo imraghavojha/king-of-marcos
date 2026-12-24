@@ -1,0 +1,16 @@
+// One blow, nothing else: the server knows it, his own machine learns of it `late` steps later. How far is he pulled? With each gait.
+import { stepMovement, flatWorld, strike, newMotion } from '/home/user/kom-net6/src/shared/movement.ts';
+import { gait } from '/home/user/kom-net6/src/shared/gait.ts';
+import { Button as B } from '/home/user/kom-net6/src/shared/types.ts';
+const base = (): any => ({ id: 0, position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, health: 100, stance: 'stand', vehicle: null, ackSeq: 0, motion: newMotion() });
+const f = (seq: number, y: number, b = 0): any => ({ seq, moveX: 0, moveY: y, yaw: 0, pitch: 0, buttons: b, weaponSlot: 0 });
+for (const [name, y, b] of [['stands', 0, 0], ['walks (W)', 1, 0], ['sprints', 1, B.sprint]] as const) for (const [from, sx, sz] of [['from the side', 1, 0], ['from the front', 0, 1]] as const) {
+  const row: string[] = [];
+  for (const on of [false, true]) for (const mark of on ? [true, false] : [true]) for (const late of [6, 10]) {
+    gait.on = on; let p = base(); for (let i = 0; i < 40; i++) p = stepMovement(p, f(i, y, b), flatWorld as any);
+    let hit = structuredClone(p), own = structuredClone(p); strike(hit, hit.velocity[0] + sx * 6, hit.velocity[2] + sz * 6); if (!mark) delete hit.motion.thrown;
+    for (let i = 0; i < late; i++) { hit = stepMovement(hit, f(50 + i, y, b), flatWorld as any); own = stepMovement(own, f(50 + i, y, b), flatWorld as any); }
+    row.push(`${on ? (mark ? 'new' : 'new, without strike()') : 'old'} ${late} steps ${Math.hypot(hit.position[0] - own.position[0], hit.position[2] - own.position[2]).toFixed(2)} m`);
+  }
+  console.log(`${name}, 6 m/s ${from}: ${row.join(' | ')}`);
+}
