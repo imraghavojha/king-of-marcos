@@ -1,0 +1,6 @@
+GAME {"mission":"08-command-performance","ping":150,"seed":1,"minutes":0.3,"acts":"queue page over","complete":4,"pulls5cm":0,"pulls30cm":0,"jumps":0,"kbs":19.1,"kbsTop":19.1,"missing":0,"late":0,"twice":0,"waited":16.7,"dropped":0,"lost":0,"statuses":"","wall":10,"stopped":""}
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 57.55  worst 58.17
+  JERKS a minute: on foot 0, riding 203.7 in 1.2 minutes, worst 5.02 m
+  PICTURE a soldier near by is in the wrong place: 99 in 149 looks
+  PICTURE a friend is more than 0.5 m away from his place: 20 in 149 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 6 in 149 looks

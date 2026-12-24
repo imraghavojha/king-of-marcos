@@ -1,5 +1,178 @@
-state: working
-step: network matrix on e5d77a39: all sixteen missions, the ride alone and the two single games done, raw outputs in net5/; the rest is running
+state: ready
+step: network matrix on e5d77a39 for all sixteen missions, the ride alone and the two single games done: the five worst things first, outputs in net5/
+## Network matrix on e5d77a39: all sixteen missions
+Clean checkout of `e5d77a39` (the newest commit of build when I fetched), `tools/cloud/setup.sh --no-check`. Raw outputs in `net5/`, replays that show a cause in `net5/watch/`. Compared with `86eaa4c4` (`net3/` of this branch and of the three branches that measured the other missions). Nothing repaired.
+
+### The five worst things
+All five are at ping 80 or 150. One evening each, seed 1.
+
+1. **14-office-hours, act `site` (step `site/3`), 64.1 s, twelve minutes at ping 150: a friend falls off the load of the crane.** His picture jumps back 11.78 m and he falls for a second before he is brought after the others at 65.0 s. The replay shows how: from 63.8 to 64.07 s the server leaves him standing still in the air at one spot while the load goes on under him and his own screen still rides on it. It looks as if a passenger is only carried on in ticks in which steps of his arrive; that is my reading, I have not looked for the line. Two friends who lie there are carried in single leaps of 4 to 5 m in the same seconds (63.5 and 64.4 s).
+2. **15-open-gym, act `ride` (step `ride/5`), 103.7 s, twelve minutes at ping 150: 6.85 m at the horse.** It is not one moment: 110 corrections over 30 cm at the horse from 62 to 113 s, for all four friends together. With the ride alone at ping 150 it is 85, and still 87 with the "use" key held back, so this is not the test players' doing.
+3. **04-new-year, act `The tower` (step `The tower/2`), 330.8 s, twelve minutes at ping 150: 6.93 m**, before that 5.98 m at 323.1 s and 5.21 m at 324.3 s. Whoever steps off the edge is put back, and **the server does not say so every time**, so the player sees the jump instead of the blink. The same in **09-top-down, `cloth`, 166.9 s: 6.11 m** and **10-epiphany, `court`, 141.8 s: 4.07 m** (both tours at 150). In the stretches I replayed, 3 of 17, 6 of 32 and 8 of 26 put-backs were not told. `unsaid()` in `src/sim/index.ts` tells only what is further than 1.3 m + 1.2 m for every step worked off in that tick: a put-back of less than 2.5 m is never told, and when 7 or 8 steps come at once after a gap, nothing under 9.7 to 10.9 m is.
+4. **04-new-year, act `The bowl`, from 64 to 654 s, twelve minutes at ping 80: 367 corrections over 30 cm in ten minutes**, 9 a minute for each friend, in the crowd (195), on foot (146) and while dragging (22); the worst 1.95 m at 87.9 s and again at 475.6 s. At ping 150 it is 189 in four and a half minutes, the worst 2.34 m at 67.3 s. Still less than half of what it was a minute on `86eaa4c4`.
+5. **03-dine-in, act `among`, 33.8 s, twelve minutes at ping 150: 4.03 m.** From 17 to 38 s one friend runs past the van on his own screen while the server holds him at the same spot beside it, and he is pulled back 42 times. The tour at 150 has it too (24 times). The corrections I compared are the same to the centimetre as on `86eaa4c4`, so nothing has touched it.
+
+Close behind: 13-bus-loop `queue` 154.5 s at 150 (4.19 m on foot, cause not looked into); 02-toll-road `out/9` 215.2 s at 80 and 359.3 s at 150 (3.85 and 3.78 m: the server lets him hang on the edge, his own screen does not); 05-still-water `call` 284.6 s in the tour at 150 (3.72 m on foot); 11-last-mile `run` 649.1 s at 80 (3.36 m at the wheel); 09-top-down `drive` 442.4 s at 150 (3.23 m at the wheel).
+
+**Not on the list although the numbers are the largest of all:** the jerks up to 16.9 m in the bus of 08-command-performance, act `page`. The test players press "use" and change seats all the time. The act alone gives 183, 210 and 204 jerks a minute at 20, 80 and 150, and 0 at all three with the key held back.
+
+### What ran
+- **117 of 117 jobs**, exit code 0, nothing on the error output, no `stopped`: 16 `life.ts`, 96 evenings, 3 rides, 2 single games. Nothing was skipped, none took more than twenty minutes.
+- The longest: 05-still-water, twelve minutes, 16 min 46 s at ping 80, about 15 min 20 s at 20 and 150, for 8 to 9 minutes of play. The old mission 05 took about one minute. Next is 02 with 8 min 53 s. Four jobs at a time.
+- **What is counted has changed a little:** `friends.ts` now counts a jump within 1.5 s after a restart from a checkpoint as "put somewhere", so some jumps and corrections disappear by counting alone; that cannot be recounted from the old outputs. `life.ts` now waits up to 2 s before it calls something wrong, and its `loading` case says "good" without having compared anything when there is no wall near the start.
+
+### life.ts
+**127 of 128 cases good.** The one: 03-dine-in `late`: "the third stands 16 m from the nearest friend (10 s)". The faults of the last time in 02, 04, 05 and 09 are gone; part of that can be the longer wait.
+
+### The two single games
+| game | two answers at once | seen | sent | not asked |
+|---|---|---|---|---|
+| 12-quiet-floor `still,blast`, seed 1 | **0 s** | `still` at 4:02, `indoors` at 5:09 | — | bell 1, the same goal again 1 |
+| 13-bus-loop `roof,indoors`, seed 2 | **0 s** | none | 1 | fuse 2 |
+
+In the second game no answer was ever seen, so its 0 s proves little.
+
+### Mission 15, the ride alone (`--act ride --minutes 1.2`)
+Jerks of the picture a minute of riding:
+
+| ping | friend 0 / 1 / 2 / 3 | worst | the same without the "use" key | worst | corrections >30 cm a minute, with / without the key |
+|---|---|---|---|---|---|
+| 20 | 241 / 250 / 233 / 237 | 1.82 m | 19 / 17 / 16 / 11 | 1.91 m | 2.96 / 2.54 |
+| 80 | 192 / 227 / 219 / 268 | 3.00 m | 14 / 14 / 11 / 29 | 3.00 m | 3.96 / 2.86 |
+| 150 | 244 / 311 / 262 / 273 | 6.50 m | 28 / 78 / 81 / 85 | 3.93 m | 19.97 / 20.21 |
+
+The left half is mostly the test players' "use" key; the right half is the ride. More on it in the next section.
+
+### The twelve missions there were before, old → new
+Averages over the twelve:
+
+| | ping 20 | ping 80 | ping 150 |
+|---|---|---|---|
+| tour, >5 cm a minute | 9.71 → 3.12 | 10.70 → 4.52 | 12.70 → 6.08 |
+| tour, >30 cm a minute | 0.42 → 0.22 | 1.85 → 0.85 | 2.87 → 1.49 |
+| tour, jumps in a game | 0.00 → 0.08 | 1.17 → 0.17 | 2.17 → 0.58 |
+| 12 min, >5 cm a minute | 9.49 → 9.85 | 20.08 → 8.19 | 22.30 → 7.80 |
+| 12 min, >30 cm a minute | 0.82 → 0.56 | 2.75 → 1.84 | 4.51 → 2.24 |
+| 12 min, jumps in a game | 1.25 → 0.00 | 2.00 → 0.50 | 4.17 → 2.58 |
+
+- **Better nearly everywhere:** fewer corrections over 5 cm in 65 of 72 runs, over 30 cm in 49 (more in 21), less sent in 63. The one that did not get better is over 5 cm in the 12-minute runs at ping 20, and that is 04 (33.6 → 60.9, `The bowl`) and 02 (12.1 → 21.7, `out`). Jerks while riding rose in the tour of 01 at 80 (34 → 250 a minute, around getting in and out in `overpass`); I have not checked how much of that is the "use" key.
+- **Finish now and did not before:** 14 at all three pings, 01 and 04 at 150, 11 at 80, 12 at 20.
+- **Do not finish now and did before:** 04 at 20 (`The bowl`), 10 at 20 (`star`, three restarts, at 3:06, 3:30 and 11:20), 12 at 150 (`dark`), 13 at 150 (`out`). One evening each: for 04 I found chance and the clock when I looked at 80 and 150, see below; for the others I cannot say.
+- **As before not finished:** 02 at 20, 04 at 80 (now gets as far as `Out`), 11 at 20 and 150, 12 at 80, 15 at all three.
+- The 15 jumps left in 03 at 150 are the friend at the van (number 5).
+- Mission 15 on `86eaa4c4` was measured with a Blanco Hall built by hand, and the old tour of 07 at ping 20 had stopped with an error before its end.
+
+All numbers a minute, except jumps (in the game). "Worst correction" leaves out getting in and out and what the mission has told; "tour" gives every act 30 s.
+
+| run | ping | minutes | finished | >5 cm | >30 cm | jumps | jerks on foot | jerks riding | KB/s | worst correction now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours tour | 20 | 3.1 → 3.1 | 4 → 4 | 6.4 → 2.3 | 0.44 → 0.35 | 0 → 0 | 1.2 → 1.8 | 31.2 → 52.3 | 13.8 → 11.1 | 1.17 m, `drive`, 145.1 s, in a crowd |
+| 01-quiet-hours tour | 80 | 3.1 → 3.1 | 4 → 4 | 15 → 4.6 | 2.81 → 0.91 | 0 → 0 | 1.6 → 2.9 | 34.0 → 249.7 | 13.8 → 11 | 1.4 m, `armed`, 72.9 s, on a moving piece |
+| 01-quiet-hours tour | 150 | 3.1 → 3.1 | 4 → 4 | 15.1 → 6.4 | 3.06 → 2.77 | 4 → 0 | 3.8 → 3.0 | 33.3 → 13.5 | 13 → 11.6 | 1.55 m, `over`, 183.6 s, on foot |
+| 01-quiet-hours 12 min | 20 | 8.2 → 10.3 | 4 → 4 | 5.7 → 3.9 | 0.39 → 0.34 | 3 → 0 | 1.7 → 1.1 | 7.9 → 9.7 | 15.3 → 11.7 | 1.08 m, `drive`, 342.6 s, on foot |
+| 01-quiet-hours 12 min | 80 | 11.7 → 9.5 | 4 → 4 | 8.3 → 4.6 | 1.43 → 1.64 | 3 → 0 | 1.7 → 2.1 | 4.7 → 22.1 | 15.1 → 11.6 | 1.69 m, `drive`, 519.1 s, on foot |
+| 01-quiet-hours 12 min | 150 | 12.1 → 7.4 | 0 → 4 | 9.8 → 7.6 | 2.8 → 2.81 | 3 → 0 | 1.2 → 1.7 | 45.4 → 9.6 | 13.8 → 11 | 2.45 m, `drive`, 376.8 s, at the wheel |
+| 02-toll-road tour | 20 | 2.6 → 2.6 | 0 → 0 | 15.5 → 1.7 | 0.21 → 0.42 | 0 → 0 | 2.5 → 1.7 | 6.0 → 8.2 | 25.4 → 20.9 | 1.8 m, `strip`, 32.5 s, at the wheel |
+| 02-toll-road tour | 80 | 2.6 → 2.6 | 0 → 0 | 6.7 → 5.6 | 1.09 → 0.65 | 0 → 0 | 1.9 → 1.6 | 10.3 → 6.7 | 27 → 21.4 | 0.82 m, `line`, 16.7 s, at the wheel |
+| 02-toll-road tour | 150 | 2.6 → 2.6 | 0 → 0 | 27.8 → 6.7 | 3.88 → 0.68 | 1 → 1 | 2.2 → 1.3 | 7.3 → 7.2 | 26.1 → 23.1 | 2.65 m, `gate`, 49.5 s, at the wheel |
+| 02-toll-road 12 min | 20 | 12.1 → 12.1 | 0 → 0, stays in `out` | 12.1 → 21.7 | 1.13 → 0.51 | 4 → 0 | 1.9 → 1.1 | 12.1 → 6.6 | 20.5 → 16.5 | 1.8 m, `strip`, 32.5 s, at the wheel |
+| 02-toll-road 12 min | 80 | 9.4 → 4.6 | 4 → 4 | 11.9 → 22.3 | 3.31 → 3.44 | 0 → 2 | 1.6 → 2.8 | 9.3 → 9.9 | 18.9 → 22 | 3.85 m, `out/9`, 215.2 s, stunt hang |
+| 02-toll-road 12 min | 150 | 3.4 → 6.9 | 4 → 4 | 21.8 → 10.1 | 3.94 → 1.7 | 3 → 1 | 5.3 → 3.9 | 8.6 → 10.0 | 23 → 18.9 | 3.78 m, `out/9`, 359.3 s, stunt hang |
+| 03-dine-in tour | 20 | 2.6 → 2.6 | 0 → 0 | 1.6 → 1.9 | 0.21 → 0.42 | 0 → 0 | 0.0 → 0.7 | 0.0 → 0.0 | 11.8 → 10.1 | 0.99 m, `house`, 63.6 s, on foot |
+| 03-dine-in tour | 80 | 2.6 → 2.6 | 0 → 0 | 2.8 → 1.3 | 0.54 → 0.65 | 0 → 0 | 0.5 → 0.2 | 0.0 → 0.0 | 14.6 → 11.5 | 0.84 m, `house`, 64.2 s, on foot |
+| 03-dine-in tour | 150 | 2.6 → 2.6 | 0 → 0 | 8.9 → 6.7 | 3.42 → 3.42 | 0 → 0 | 2.1 → 2.4 | 0.0 → 0.0 | 15.5 → 11.9 | 2.49 m, `among`, 29.2 s, beside a vehicle |
+| 03-dine-in 12 min | 20 | 5.4 → 4.4 | 4 → 4 | 2.5 → 0.9 | 0.3 → 0 | 0 → 0 | 0.0 → 0.2 | 0.0 → 0.0 | 12.6 → 10.3 | — |
+| 03-dine-in 12 min | 80 | 5.4 → 4.8 | 4 → 4 | 2.9 → 2.3 | 0.46 → 0.53 | 0 → 0 | 0.5 → 0.4 | 0.0 → 0.0 | 11.2 → 11 | 0.94 m, `supper/4`, 152.1 s, on foot |
+| 03-dine-in 12 min | 150 | 5.6 → 4.8 | 4 → 4 | 6.5 → 5.1 | 2.84 → 3.2 | 15 → 15 | 2.5 → 3.3 | 0.0 → 0.0 | 14.3 → 10.9 | 4.03 m, `among`, 33.8 s, beside a vehicle |
+| 04-new-year tour | 20 | 2.1 → 2.1 | 0 → 0 | 21.5 → 6.9 | 1.81 → 0.26 | 0 → 0 | 0.6 → 0.4 | 0.0 → 0.0 | 8.9 → 9.5 | 0.35 m, `Out`, 109.1 s, on foot |
+| 04-new-year tour | 80 | 2.1 → 2.1 | 0 → 0 | 27.8 → 8.1 | 7.69 → 2.29 | 0 → 0 | 2.2 → 0.4 | 0.0 → 0.0 | 9.7 → 10.1 | 1.45 m, `Out`, 118.7 s, on foot |
+| 04-new-year tour | 150 | 2.1 → 2.1 | 0 → 0 | 26 → 13.7 | 6.26 → 4.55 | 0 → 0 | 3.5 → 1.1 | 0.0 → 0.0 | 10.5 → 10.3 | 1.56 m, `The bowl`, 41.5 s, on foot |
+| 04-new-year 12 min | 20 | 7.6 → 12.1 | 4 → 0, stays in `The bowl` | 33.6 → 60.9 | 3.12 → 3.84 | 0 → 0 | 1.7 → 0.7 | 0.0 → 0.0 | 8.3 → 7.6 | 1.53 m, `The bowl`, 621.8 s, on foot |
+| 04-new-year 12 min | 80 | 12.1 → 12.1 | 0 → 0, stays in `Out` | 124 → 40.4 | 17.83 → 8.67 | 3 → 0 | 2.5 → 1.7 | 0.0 → 0.0 | 8.5 → 8.3 | 1.95 m, `The bowl`, 475.6 s, on foot |
+| 04-new-year 12 min | 150 | 12.1 → 6.5 | 0 → 4 | 160.5 → 37.4 | 30.22 → 9.97 | 6 → 3 | 5.2 → 2.6 | 0.0 → 0.0 | 8.4 → 10.1 | 6.93 m, `The tower/2`, 330.8 s, on a moving piece |
+| 07-high-water tour | 20 | 2 → 2.6 | 0 → 4 | 5.1 → 0.5 | 0 → 0.1 | 0 → 0 | 3.7 → 1.4 | 0.0 → 0.0 | 26.1 → 17.7 | 0.52 m, `bed`, 49.4 s, on foot |
+| 07-high-water tour | 80 | 2.6 → 2.6 | 4 → 4 | 7.2 → 1.6 | 0 → 0.33 | 0 → 0 | 3.1 → 2.1 | 0.0 → 0.0 | 20.9 → 19.1 | 0.44 m, `bed`, 35 s, in a crowd |
+| 07-high-water tour | 150 | 2.6 → 2.6 | 4 → 4 | 10 → 0.8 | 2.05 → 0.57 | 0 → 0 | 2.1 → 4.1 | 0.0 → 0.0 | 24.5 → 17.9 | 1.33 m, `water/3`, 105.9 s, stunt swept |
+| 07-high-water 12 min | 20 | 2.6 → 2.6 | 4 → 4 | 7.6 → 1.2 | 0 → 0.21 | 0 → 0 | 3.8 → 5.4 | 0.0 → 0.0 | 26.7 → 19.5 | 0.64 m, `water/4`, 130.6 s, stunt grip |
+| 07-high-water 12 min | 80 | 4.2 → 2.3 | 4 → 4 | 8 → 4.4 | 0.33 → 1.22 | 0 → 0 | 3.2 → 5.5 | 0.0 → 0.0 | 20.5 → 19.9 | 1.31 m, `water/4`, 113.4 s, stunt grip |
+| 07-high-water 12 min | 150 | 2.4 → 3.4 | 4 → 4 | 7.2 → 1.9 | 0.49 → 0.6 | 0 → 0 | 4.1 → 5.2 | 0.0 → 0.0 | 24.4 → 17.3 | 1.49 m, `dam`, 59.3 s, in a crowd |
+| 10-epiphany tour | 20 | 3.1 → 3.1 | 0 → 4 | 18.6 → 2.9 | 0.26 → 0.35 | 0 → 1 | 5.6 → 4.4 | 0.0 → 0.0 | 21.8 → 14 | 3.39 m, `court`, 138.7 s, on a moving piece |
+| 10-epiphany tour | 80 | 3.1 → 3.1 | 0 → 0 | 10.9 → 1.5 | 2.09 → 0.18 | 12 → 1 | 5.3 → 2.8 | 0.0 → 0.0 | 22.4 → 14.6 | 3.72 m, `court`, 134.7 s, on a moving piece |
+| 10-epiphany tour | 150 | 3.1 → 3.1 | 0 → 0 | 11.5 → 6.1 | 1.91 → 1.34 | 5 → 5 | 5.2 → 5.9 | 0.0 → 0.0 | 23.1 → 14.8 | 4.07 m, `court`, 141.8 s, on a moving piece |
+| 10-epiphany 12 min | 20 | 3.1 → 12.1 | 4 → 0, stays in `star` | 4.3 → 3.4 | 1.19 → 0.24 | 4 → 0 | 5.1 → 1.7 | 0.0 → 0.0 | 18.9 → 9.1 | 1.15 m, `star`, 675.8 s, in a crowd |
+| 10-epiphany 12 min | 80 | 2.9 → 5.7 | 4 → 4 | 5.6 → 1.6 | 1.05 → 0.39 | 0 → 0 | 0.7 → 1.7 | 0.0 → 0.0 | 21.4 → 10.6 | 0.8 m, `houses`, 179.9 s, in a crowd |
+| 10-epiphany 12 min | 150 | 5.2 → 4.3 | 4 → 4 | 6.2 → 0.8 | 1.13 → 0.14 | 4 → 0 | 3.1 → 4.1 | 0.0 → 0.0 | 19.3 → 12.9 | 0.47 m, `star`, 212.2 s, on foot |
+| 11-last-mile tour | 20 | 3.1 → 3.1 | 4 → 4 | 19.5 → 13.9 | 0.78 → 0.44 | 0 → 0 | 1.2 → 0.0 | 3.3 → 1.8 | 12.9 → 7.9 | 0.65 m, `load`, 12.9 s, beside a vehicle |
+| 11-last-mile tour | 80 | 3.1 → 3.1 | 4 → 4 | 23.1 → 15 | 3.26 → 2.27 | 2 → 0 | 1.4 → 2.5 | 0.0 → 5.7 | 14.1 → 8.7 | 2.32 m, `wagons`, 118.1 s, at the wheel |
+| 11-last-mile tour | 150 | 3.1 → 3.1 | 4 → 4 | 10.5 → 15.1 | 2.1 → 2.48 | 2 → 0 | 3.5 → 2.6 | 9.7 → 5.9 | 12.8 → 9.9 | 1.82 m, `chase`, 15.8 s, beside a vehicle |
+| 11-last-mile 12 min | 20 | 12.1 → 12.1 | 0 → 0, stays in `run` | 7.4 → 5 | 0.73 → 0.33 | 0 → 0 | 2.3 → 1.5 | 8.2 → 7.7 | 9.5 → 9.4 | 0.73 m, `run`, 593.3 s, on foot |
+| 11-last-mile 12 min | 80 | 12.1 → 11.9 | 0 → 4 | 8.8 → 7.1 | 0.78 → 1.69 | 1 → 2 | 1.5 → 0.8 | 5.4 → 8.6 | 11.7 → 10 | 3.36 m, `run`, 649.1 s, at the wheel |
+| 11-last-mile 12 min | 150 | 12.1 → 12.1 | 0 → 0, stays in `wagons` | 8.8 → 9.8 | 1.28 → 1.43 | 0 → 0 | 1.2 → 2.3 | 7.9 → 6.2 | 9.1 → 9.3 | 2.37 m, `run`, 163.6 s, at the wheel |
+| 12-quiet-floor tour | 20 | 2.6 → 2.6 | 0 → 0 | 3.6 → 0.3 | 0.1 → 0 | 0 → 0 | 4.0 → 2.5 | 0.0 → 0.0 | 7.1 → 6.9 | — |
+| 12-quiet-floor tour | 80 | 2.6 → 2.6 | 0 → 0 | 5.5 → 3.6 | 0.98 → 1.19 | 0 → 0 | 2.2 → 3.4 | 0.0 → 0.0 | 7.4 → 6.4 | 0.97 m, `door`, 95.1 s, on foot |
+| 12-quiet-floor tour | 150 | 2.6 → 2.6 | 0 → 0 | 8 → 1.7 | 0.8 → 0.34 | 0 → 0 | 2.7 → 2.0 | 0.0 → 0.0 | 8.3 → 7.4 | 1 m, `door`, 100.8 s, downed |
+| 12-quiet-floor 12 min | 20 | 12.1 → 9.1 | 0 → 4 | 2.8 → 0.9 | 0.22 → 0.18 | 4 → 0 | 3.9 → 4.5 | 0.0 → 0.0 | 7.2 → 7.5 | 0.78 m, `door`, 529.1 s, on foot |
+| 12-quiet-floor 12 min | 80 | 12.1 → 12.1 | 0 → 0, stays in `dark` | 5.7 → 0.9 | 1.31 → 0.39 | 0 → 0 | 5.0 → 4.8 | 0.0 → 0.0 | 6.8 → 6.8 | 1.46 m, `quiet`, 121 s, on foot |
+| 12-quiet-floor 12 min | 150 | 6.6 → 12.1 | 4 → 0, stays in `dark` | 5.3 → 1.9 | 0.72 → 0.56 | 0 → 0 | 4.6 → 5.4 | 0.0 → 0.0 | 7.7 → 6.9 | 1.89 m, `dark`, 587.6 s, on foot |
+| 13-bus-loop tour | 20 | 2.6 → 2.6 | 4 → 4 | 13.8 → 2.2 | 0.52 → 0 | 0 → 0 | 2.1 → 3.0 | 0.0 → 0.0 | 11.3 → 10 | — |
+| 13-bus-loop tour | 80 | 2.6 → 2.6 | 4 → 4 | 8.8 → 3.6 | 0.54 → 0.43 | 0 → 0 | 2.6 → 2.7 | 0.0 → 0.0 | 12.9 → 11.2 | 0.42 m, `out`, 117.8 s, on foot |
+| 13-bus-loop tour | 150 | 2.6 → 2.6 | 4 → 4 | 8.8 → 6 | 0.91 → 0.34 | 0 → 0 | 5.8 → 1.5 | 0.0 → 0.0 | 13.2 → 11.8 | 0.63 m, `queue`, 45.1 s, on foot |
+| 13-bus-loop 12 min | 20 | 9.3 → 8.5 | 4 → 4 | 21 → 14.5 | 0.77 → 0.38 | 0 → 0 | 3.7 → 5.5 | 7.8 → 4.8 | 10.2 → 9.2 | 1.29 m, `out`, 425 s, stunt grip |
+| 13-bus-loop 12 min | 80 | 8 → 9.9 | 4 → 4 | 42.4 → 2.6 | 2.01 → 0.34 | 0 → 0 | 2.8 → 10.1 | 8.5 → 0.0 | 10.7 → 9.9 | 2.32 m, `out`, 446.1 s, stunt grip |
+| 13-bus-loop 12 min | 150 | 11.4 → 12.1 | 4 → 0, stays in `out` | 18.7 → 3 | 2.83 → 0.41 | 0 → 1 | 15.0 → 7.9 | 0.0 → 7.2 | 10.9 → 10.7 | 4.19 m, `queue`, 154.5 s, on foot |
+| 14-office-hours tour | 20 | 3.1 → 3.1 | 4 → 4 | 3.6 → 2.1 | 0.26 → 0.09 | 0 → 0 | 1.7 → 2.2 | 0.0 → 0.0 | 15 → 11.9 | 0.58 m, `forge/-1`, 44 s, on foot |
+| 14-office-hours tour | 80 | 3.1 → 3.1 | 4 → 4 | 5.9 → 1.1 | 1.18 → 0 | 0 → 0 | 2.0 → 2.4 | 0.0 → 0.0 | 15.8 → 11.4 | — |
+| 14-office-hours tour | 150 | 3.1 → 3.1 | 4 → 4 | 6.1 → 3.1 | 0.96 → 0.48 | 0 → 0 | 2.8 → 2.2 | 0.0 → 11.5 | 16.2 → 11.7 | 0.64 m, `store`, 70.2 s, on foot |
+| 14-office-hours 12 min | 20 | 12.1 → 7 | 0 → 4 | 7.1 → 1.5 | 0.82 → 0.15 | 0 → 0 | 2.5 → 3.0 | 0.0 → 0.0 | 12.2 → 10.8 | 2.16 m, `site/2`, 49.5 s, on a moving piece |
+| 14-office-hours 12 min | 80 | 12.1 → 6.4 | 0 → 4 | 6.5 → 4.2 | 0.71 → 1.14 | 3 → 0 | 2.2 → 3.1 | 0.0 → 0.0 | 13.3 → 12 | 1.4 m, `learned`, 326.9 s, on foot |
+| 14-office-hours 12 min | 150 | 12.1 → 8.8 | 0 → 4 | 5 → 5.5 | 1.18 → 1.43 | 9 → 4 | 1.6 → 2.6 | 0.0 → 0.0 | 13.2 → 12.2 | 11.78 m, `site/3`, 64.1 s, on foot |
+| 15-open-gym tour | 20 | 4.6 → 4.6 | 4 → 4 | 5.2 → 2.2 | 0.47 → 0.23 | 0 → 0 | 1.6 → 1.2 | 4.9 → 0.0 | 19.5 → 15.4 | 0.6 m, `officers`, 206.4 s, on foot |
+| 15-open-gym tour | 80 | 4.6 → 4.6 | 4 → 4 | 8.4 → 6.2 | 1.04 → 0.85 | 0 → 1 | 1.3 → 1.4 | 7.2 → 46.2 | 19.3 → 16.5 | 3.02 m, `field`, 136 s, at the wheel |
+| 15-open-gym tour | 150 | 4.6 → 4.6 | 4 → 4 | 13.7 → 5.7 | 8.21 → 0.77 | 14 → 1 | 2.9 → 1.8 | 40.9 → 30.5 | 20 → 15.3 | 2.64 m, `ridge`, 231.4 s, at the wheel |
+| 15-open-gym 12 min | 20 | 12.1 → 12.1 | 0 → 0, stays in `officers` | 5.9 → 3.3 | 1.06 → 0.51 | 0 → 0 | 2.0 → 3.0 | 25.0 → 155.4 | 15.5 → 12.3 | 2.48 m, `ride/5`, 215.5 s, at the wheel |
+| 15-open-gym 12 min | 80 | 12.1 → 12.1 | 0 → 0, stays in `ridge` | 12 → 6.7 | 2.62 → 2.23 | 14 → 2 | 2.6 → 4.5 | 7.3 → 160.7 | 15.6 → 12.8 | 2.74 m, `officers`, 328.1 s, at the wheel |
+| 15-open-gym 12 min | 150 | 12.1 → 12.1 | 0 → 0, stays in `officers` | 13.1 → 9.2 | 6.08 → 4.47 | 10 → 7 | 2.7 → 4.6 | 20.3 → 219.3 | 16.1 → 14.3 | 6.85 m, `ride/5`, 103.7 s, at the wheel |
+| 16-first-day tour | 20 | 2.6 → 2.6 | 4 → 4 | 2.1 → 0.6 | 0 → 0 | 0 → 0 | 1.9 → 0.9 | 0.0 → 0.0 | 22.8 → 23.6 | — |
+| 16-first-day tour | 80 | 2.6 → 2.6 | 4 → 4 | 6.3 → 2.1 | 0.98 → 0.43 | 0 → 0 | 3.4 → 2.6 | 0.0 → 0.0 | 22.8 → 22.8 | 0.58 m, `quad`, 38.4 s, in a crowd |
+| 16-first-day tour | 150 | 2.6 → 2.6 | 4 → 4 | 6 → 0.9 | 0.91 → 0.11 | 0 → 0 | 1.2 → 3.1 | 0.0 → 0.0 | 22.4 → 22.1 | 0.3 m, `class`, 138.8 s, on foot |
+| 16-first-day 12 min | 20 | 7.9 → 8.1 | 4 → 4 | 3.9 → 1 | 0.1 → 0 | 0 → 0 | 2.9 → 3.0 | 0.0 → 0.0 | 27.3 → 24.1 | — |
+| 16-first-day 12 min | 80 | 10.7 → 10.2 | 4 → 4 | 4.9 → 1.2 | 1.2 → 0.35 | 0 → 0 | 2.3 → 3.0 | 0.0 → 0.0 | 26.3 → 23.7 | 1.09 m, `quad`, 281.3 s, on foot |
+| 16-first-day 12 min | 150 | 9.2 → 8 | 4 → 4 | 4.7 → 1.3 | 0.57 → 0.18 | 0 → 0 | 2.5 → 2.7 | 0.0 → 0.0 | 28.2 → 25.6 | 1.89 m, `king`, 269.9 s, on foot |
+
+### The new ones: only what is bad
+05, 06 and 09 are new. 08 has changed so much (1,200 lines) that I treat it the same way.
+- **05-still-water:** `call`, on foot, in all three tours: 1.91 m at 282 s (ping 20), 2.47 m at 281.7 s (80), 3.72 m at 284.6 s (150). In `lake` at 80 and 150 the picture jerks 27 to 39 times a minute while riding, up to 3.7 m; about half of the big ones are getting in and out. (The largest jerk, 8.65 m in `house` at 254.1 s, is the mission putting them somewhere, and it says so.) And it takes very long to compute, see above.
+- **06-home-court:** 11 to 14 jerks a minute on foot at every ping, also at 20, where the other missions have 0 to 5; nearly all of 0.2 m while standing, in `zero`, `roof`, `board` and `dark`. `dark`: 3.16 m on foot at 230 s (tour, 150) and 15 corrections up to 1.32 m on the grip from 216 to 238 s (tour, 80).
+- **08-command-performance:** at ping 150 the evening is not finished in twelve minutes: one restart in `battle` at 5:47, `swords` only at 7:05, they are in `herald` at the end. Soldiers near by stand in the wrong place in 225 and 298 of 1,000 looks in the tours at 80 and 150. Corrections stay small, 1.35 m at most.
+- **09-top-down:** `cloth`: put-backs that are not told (number 3), and they fall there a lot: 30 to 64 put-backs in one tour. `drive` at the wheel: 39 corrections over 30 cm from 442 to 498 s at ping 150, up to 3.23 m. `lift` 2.51 m at 349.1 s (80). `lean/2` on foot 3.32 m at 173.4 s (20) and 3.68 m at 228.4 s (80). In the tour at 80 soldiers near by are missing in 226 of 1,000 looks, 11 inputs lost and a restart at 3:50. The 158 jerks a minute while riding at 80 are nearly all getting in and out in `out`; I have not checked how much of that is the "use" key.
+
+| run | ping | minutes | finished | >5 cm | >30 cm | jumps | jerks on foot | jerks riding | KB/s | worst correction now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 05-still-water tour | 20 | 5.6 | 4 | 6.1 | 0.1 | 0 | 5.1 | 0.0 | 8 | 1.91 m, `call`, 282 s, on a moving piece |
+| 05-still-water tour | 80 | 5.6 | 4 | 3.8 | 0.15 | 0 | 2.6 | 4.6 | 8 | 2.47 m, `call`, 281.7 s, on foot |
+| 05-still-water tour | 150 | 5.6 | 4 | 4.2 | 0.42 | 1 | 4.5 | 8.1 | 7.7 | 3.72 m, `call`, 284.6 s, on foot |
+| 05-still-water 12 min | 20 | 9.1 | 4 | 3 | 0.09 | 0 | 4.6 | 7.7 | 7 | 0.62 m, `call`, 444.1 s, at the wheel |
+| 05-still-water 12 min | 80 | 8.6 | 4 | 10.7 | 0.13 | 0 | 5.5 | 38.7 | 7.9 | 0.52 m, `sky`, 183.2 s, on a vehicle |
+| 05-still-water 12 min | 150 | 7.9 | 4 | 7.9 | 0.6 | 0 | 6.1 | 26.8 | 8.3 | 1.1 m, `sky`, 165.4 s, on a vehicle |
+| 06-home-court tour | 20 | 6.1 | 0 | 3 | 0.09 | 0 | 12.2 | 0.0 | 8.1 | 0.68 m, `dark`, 231.1 s, stunt grip |
+| 06-home-court tour | 80 | 6.1 | 0 | 4.5 | 0.78 | 0 | 13.6 | 0.0 | 8.7 | 1.32 m, `dark`, 236.4 s, stunt grip |
+| 06-home-court tour | 150 | 6.1 | 0 | 4.7 | 0.63 | 1 | 12.6 | 0.0 | 8.8 | 3.16 m, `dark`, 230 s, on foot |
+| 06-home-court 12 min | 20 | 8 | 4 | 3.6 | 0 | 0 | 11.4 | 0.0 | 7.6 | — |
+| 06-home-court 12 min | 80 | 8 | 4 | 9.9 | 0.45 | 0 | 12.8 | 0.0 | 7.7 | 1.03 m, `board/3`, 270.8 s, stunt swept |
+| 06-home-court 12 min | 150 | 10.4 | 4 | 3.6 | 0.2 | 0 | 13.7 | 0.0 | 8.2 | 1.15 m, `star`, 556.5 s, on foot |
+| 08-command-performance tour | 20 | 6.6 | 4 | 2.2 | 0.41 | 0 | 0.9 | 92.3 | 10.6 | 0.65 m, `swords`, 215.2 s, on foot |
+| 08-command-performance tour | 80 | 6.6 | 4 | 0.9 | 0.3 | 0 | 0.8 | 221.1 | 10.8 | 1.24 m, `storm`, 57.7 s, on foot |
+| 08-command-performance tour | 150 | 6.6 | 4 | 1.7 | 0.58 | 0 | 0.3 | 92.9 | 11.4 | 0.93 m, `battle`, 191 s, downed |
+| 08-command-performance 12 min | 20 | 9.4 | 4 | 0.8 | 0.03 | 0 | 1.3 | 191.0 | 9.4 | 0.31 m, `swords`, 205.2 s, on foot |
+| 08-command-performance 12 min | 80 | 8.6 | 4 | 2.4 | 0.81 | 0 | 1.2 | 222.4 | 10.9 | 0.92 m, `swords`, 199.5 s, in a crowd |
+| 08-command-performance 12 min | 150 | 12.1 | 0, stays in `herald` | 1.7 | 0.46 | 0 | 0.5 | 0.0 | 9.5 | 1.35 m, `storm`, 53.1 s, on foot |
+| 09-top-down tour | 20 | 6.6 | 4 | 4.9 | 0.12 | 0 | 2.6 | 23.8 | 10.2 | 1.58 m, `drive`, 307.1 s, at the wheel |
+| 09-top-down tour | 80 | 6.6 | 4 | 7.6 | 1.39 | 0 | 3.3 | 31.2 | 10.4 | 1.56 m, `drive`, 303.4 s, at the wheel |
+| 09-top-down tour | 150 | 6.6 | 4 | 6.3 | 0.31 | 4 | 1.0 | 0.0 | 10.4 | 6.11 m, `cloth`, 166.9 s, stunt hang |
+| 09-top-down 12 min | 20 | 8.8 | 4 | 16.7 | 0.34 | 1 | 1.4 | 2.4 | 9.7 | 3.32 m, `lean/2`, 173.4 s, on foot |
+| 09-top-down 12 min | 80 | 11.8 | 4 | 11.8 | 0.35 | 2 | 2.3 | 157.9 | 9.5 | 3.68 m, `lean/2`, 228.4 s, on foot |
+| 09-top-down 12 min | 150 | 8.8 | 4 | 52.9 | 1.86 | 2 | 0.8 | 5.1 | 10.6 | 3.23 m, `drive`, 442.4 s, at the wheel |
+
 ## Correction: most of the jerks in the ride of mission 15 come from the test players
 For the author of mission 15. I reported that the picture jerks four times a second during the ride. That number is right, but **about nine in ten of them at ping 20 and 80 are not the fault of the ride**. The test players press the "use" key about once a second while they sit on a horse. `mount()` in `content/missions/15-open-gym/ride.ts` (line 103) puts whoever has just let go back on at once, and for that one step he is at the origin of the horse instead of in the saddle: 46 cm to the side and 15 cm too low, then back. That makes four jerks of 0.48 m each time. A person who does not press the key sees none of this; one who does sees one twitch.
 
