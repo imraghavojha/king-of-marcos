@@ -7,8 +7,10 @@ showing. Everything else fits rooms between the real walls and windows and is ma
 
 import math
 
+import after
 import ground
 import second
+import upstairs
 from inside import STEEL, Looks
 from kit import NAMES
 from props import Pen, Rooms
@@ -33,7 +35,7 @@ def arch(at, wide, high): return {"at": at, "wide": wide, "high": high, "round":
 
 def rooms(kit, fronts):
     b = Rooms(kit, OLD)
-    floors(kit, b); walls(kit, b); stairs(kit, b); foyer(kit, b); furnish(kit, b); ground.ground(kit, b); second.second(kit, b); attic(kit, b, fronts); towers(kit, b); places(kit)
+    floors(kit, b); walls(kit, b); stairs(kit, b); foyer(kit, b); furnish(kit, b); ground.ground(kit, b); second.second(kit, b); attic(kit, b, fronts); towers(kit, b); upstairs.upstairs(kit, b, fronts); after.after(kit, b); places(kit)
 
 
 def floors(kit, b):
@@ -275,7 +277,7 @@ def attic(kit, b, fronts):
         cx, cy = sum(q[0] for q in cell) / len(cell), sum(q[1] for q in cell) / len(cell)
         wide = max(q[0] for q in cell) - u0
         if wide > 2.8 and hash_(p.name) % 3 == 0:
-            ring = lambda r: [(cx + r * math.cos(math.pi * i / 8), cy + r * math.sin(math.pi * i / 8)) for i in range(17)]
+            ring = lambda r: [(cx + r * math.cos(math.pi * i / 6), cy + r * math.sin(math.pi * i / 6)) for i in range(13)]
             for r0, r1 in ((0.52, 0.44), (0.16, 0.10)):
                 for a, c, e, f in zip(ring(r0), ring(r0)[1:], ring(r1)[1:], ring(r1)): m.face([(*a, -0.34), (*c, -0.34), (*e, -0.34), (*f, -0.34)], WHITEWOOD, (0, 0, -1))
             for i in range(8):
@@ -335,25 +337,22 @@ def attic(kit, b, fronts):
     # Studio bays: pin-up screens, drawing tables, easels, plan chests.
     for i, x in enumerate((-11.6, -6.6, 0.0, 6.6, 11.6)):
         for s in (-1, 1):
+            if (i, s) == (2, 1): continue  # open toward the south wing, where the king sleeps
             y0, y1 = s * 3.4, s * 8.3
             b.partition(f"bay{i}{'n' if s < 0 else 's'}", (x, y0), (x, y1), F2, F2 + 2.3, 2, dado=(False, False), looks=STUDIO, plain=True, thick=0.12, build="studSiding")
-            m = b.on(x, (y0 + y1) / 2, F2)
-            for k in range(5):
-                n = hash_(f"{i}{s}{k}"); u = y0 + (y1 - y0) * (k + 0.6) / 5.4; w, h = 0.35 + n % 4 * 0.1, 0.4 + n // 7 % 4 * 0.1; side = 1 if n % 2 else -1
-                m.box((x + side * 0.062, u - w / 2, F2 + 1.0), (x + side * 0.07, u + w / 2, F2 + 1.0 + h), ("canvas#d8d2c2@0.1", "canvas#a34a35@0.1", "canvas#3d5f78@0.1", "canvas#cfa24c@0.1", "canvas#4d6b4a@0.1", "canvas#20242a@0.1")[n // 3 % 6])
     for i, x in enumerate((-13.3, -9.1, -3.3, 3.3, 9.1, 13.3)):
         for s in (-1, 1):
             y = s * 6.3
-            if abs(x) == 3.3 and s > 0: continue
+            if abs(x) == 3.3 and s > 0 or (x, s) in ((9.1, -1), (-9.1, -1), (-3.3, -1), (3.3, -1), (13.3, 1)): continue
             b.solid(f"draw{i}{s}", x - 0.9, y - 0.45, x + 0.9, y + 0.45, F2, F2 + 0.92, 2, "planks#7d5f3f@0.2", top="planks#b3936a@0.3")
             m = b.on(x, y, F2); m.face([(x - 0.6, y - 0.35, F2 + 0.95), (x + 0.6, y - 0.35, F2 + 0.95), (x + 0.6, y + 0.35, F2 + 1.12), (x - 0.6, y + 0.35, F2 + 1.12)], "paint#efece2@0.1", (0, 0, 1))
             m.lathe([(0.17, 0.62), (0.17, 0.66), (0.0, 0.66)], (x, y + s * 0.95, F2), "planks#6d4a2e@0.2", 8); m.tube((x, y + s * 0.95, F2), (x, y + s * 0.95, F2 + 0.62), 0.025, STEEL, 6)
-    for i, (x, y) in enumerate(((-1.4, -5.4), (1.6, -7.9), (-7.9, 8.1), (8.2, -8.6), (12.6, 3.0), (-12.8, -3.2), (1.8, 9.6), (-2.2, 12.0))):  # easels
+    for i, (x, y) in enumerate(((1.6, -5.9), (-7.9, 8.1), (8.2, -6.6), (12.6, 3.0), (-12.8, -3.2))):  # easels
         m = b.on(x, y, F2); t = hash_(str(i)) % 7 * 0.9; c, s = math.cos(t), math.sin(t); q = lambda u, v, h: (x + u * c - v * s, y + u * s + v * c, F2 + h)
         for u in (-0.32, 0.32): m.beam(q(u, 0.0, 0), q(u * 0.3, 0.18, 1.75), 0.04, 0.03, "lumber#a07c50@0.2")
         m.beam(q(0, 0.65, 0), q(0, 0.2, 1.6), 0.04, 0.03, "lumber#a07c50@0.2"); m.beam(q(-0.4, 0.03, 0.72), q(0.4, 0.03, 0.72), 0.05, 0.04, "lumber#a07c50@0.2")
         m.face([q(-0.4, 0.02, 0.75), q(0.4, 0.02, 0.75), q(0.4, 0.14, 1.55), q(-0.4, 0.14, 1.55)], "canvas#ddd6c4@0.1", (s, -c, 0.1)); m.face([q(-0.4, 0.04, 0.75), q(0.4, 0.04, 0.75), q(0.4, 0.16, 1.55), q(-0.4, 0.16, 1.55)], "canvas#b5aa90@0.1", (-s, c, 0))
-    for i, (x, y) in enumerate(((-15.0 + 3.6, 0.0), (11.4, -2.6), (0, 11.8))): b.solid(f"chest{i}", x - 0.65, y - 0.45, x + 0.65, y + 0.45, F2, F2 + 1.1, 2, "planks#8a6844@0.2", top="planks#6d4a2e@0.2")
+    for i, (x, y) in enumerate(((-15.0 + 3.6, 0.0), (11.4, -2.6))): b.solid(f"chest{i}", x - 0.65, y - 0.45, x + 0.65, y + 0.45, F2, F2 + 1.1, 2, "planks#8a6844@0.2", top="planks#6d4a2e@0.2")
 
 
 def hash_(text):
@@ -429,6 +428,13 @@ def places(kit):
     for n, x, y, z in (("Studio hall under the chapel ceiling", 0, 0, F2), ("West loft, between the towers", 21, 0, F2), ("East stair head", -17.5, 3.7, F2), ("Catwalk", 0, 0, 17.5)): P(g, n, (x, y, z), "")
     for sx, sy, n in ((1, 1, "South-west"), (1, -1, "North-west"), (-1, 1, "South-east"), (-1, -1, "North-east")):
         P(g, f"{n} tower room, dormer windows", (sx * 22.6, sy * 12.6, F2), "sill 1.35 above the floor"); P(g, f"{n} tower look-out", (sx * (TX + 1.0), sy * (TY - 1.0), 18.58), "roof hatch on the inner side, 1.2 wide")
+    P("Rooms, ground floor", "Contractor's stair, foot, north-east corner", (-18.2, -11.95, F0), "the third way up: two flights to each floor, up to the attic")
+    P("Rooms, second floor", "Drummers' gallery in the great room", (-4.1, 5.0, F1 + 3.55), "climb the two risers at its north end; three loose boards in the ceiling"); P("Attic and towers", "Loose boards", (-4.05, 6.35, F2), "1.4 x 1.8, health 60: one good shot from above or below opens them")
+    P("Attic and towers", "The king's bed, and the drawing", (-0.8, 12.6, F2), "")
+    g = "Set `court`: the king is here"
+    for n, p in (("Throne", (0, 11.6, F1)), ("Field kitchen", (0.5, 11.8, F0)), ("Guard's register", (-0.2, 7.0, F0)), ("Surgeon, room 101", (11.2, -3.4, F0)), ("Surrendered sticks, room 104", (-11.2, -3.4, F0)), ("Model of the campus, room 211", (9.9, 4.2, F1)), ("Maps with his names", (4.6, 5.9, F2)), ("First landing, the card game", (-23.0, 1.0, 3.33)), ("Second landing, the book", (-23.0, 1.0, 8.76)), ("Attic door, the shoes", (-17.0, -2.4, F2)), ("Catwalk, the scarf", (-4.4, 0.3, 17.5))): P(g, n, p)
+    g = "Set `after`: the morning when it is over"
+    for n, p in (("Rolled banners and the sheet in the foyer", (20.4, 0, F0)), ("Coffee in the cross hall", (-0.5, 3.0, F0)), ("The note at room 201", (12.9, 0.2, F1)), ("Great room, swept", (-1.0, 3.0, F1))): P(g, n, p)
     g = "Doors"
     P(g, "West door (Quad side), open", (24.8, 0, F0), "1.0 clear"); P(g, "South doors, middle pair open", (0, YC, F0), "1.6 clear; side pairs shut, breakable"); P(g, "East door under the canopy", (-24.8, 0, F0), "shut, breakable")
     g = "Stairs"

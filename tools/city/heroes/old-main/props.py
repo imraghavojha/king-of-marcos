@@ -31,7 +31,7 @@ HAND = {k: [[tuple(int(c) / 8 for c in q) for q in line.split()] for line in v.s
     "I": "20 28", "J": "58 52 30 02", "K": "00 08,58 04 50", "L": "08 00 50", "M": "00 08 23 58 50", "N": "00 08 50 58", "O": "28 04 20 54 28", "P": "00 08 47 45 04", "Q": "28 04 20 54 28,32 60", "R": "00 08 47 45 04 50",
     "S": "57 28 06 43 41 20 01", "T": "08 58,28 20", "U": "08 01 30 52 58", "V": "08 20 58", "W": "08 10 24 40 58", "X": "00 58,08 50", "Y": "08 24 58,24 20", "Z": "08 58 00 50",
     "0": "28 04 20 54 28", "1": "06 28 20", "2": "06 28 56 00 50", "3": "08 58 24 42 20 01", "4": "40 48 03 53", "5": "58 08 05 44 42 20 01", "6": "58 03 20 42 24 03", "7": "08 58 10", "8": "24 07 28 57 24 01 20 51 24", "9": "20 55 28 06 24 55",
-    ".": "20 21", ",": "21 10", "-": "14 44", ":": "21 22,25 26", "?": "06 28 56 24 23,20 21", "!": "28 23,20 21", "/": "00 58", "'": "28 26", " ": ""}.items() for v in [v]}
+    ".": "20 21", ",": "21 10", "-": "14 44", ":": "21 22,25 26", "?": "06 28 56 24 23,20 21", "!": "28 23,20 21", "/": "00 58", "'": "28 26", "=": "13 53,15 55", " ": ""}.items() for v in [v]}
 HAND[" "] = []
 
 
@@ -269,7 +269,7 @@ class Pen:
         if draw: draw(self, u, h, w, high, v)
         for i, q in enumerate(words): self.write(q, u, h + high * 0.06 + (len(words) - 1 - i) * size * 1.35, size, ink, v + 0.004, fit=w)
 
-    def banner(self, wide, tall, u=0.0, h=0.0, v=0.04, seed=0, sun=True, field=RED, back=True, rows=5):
+    def banner(self, wide, tall, u=0.0, h=0.0, v=0.04, seed=0, sun=True, field=RED, back=True, rows=4):
         """The king's cloth for indoors: field, pale border, swallow tail, sun and waves. h is its top."""
         cols = 6; pos = lambda i, j, o=0.0: (u - wide / 2 + wide * i / cols, v + o + (0.02 + 0.03 * j / rows) * math.sin(i * 1.9 + seed + j * 0.5), h - (tall - tall * 0.12 * (1 - abs(i / cols - 0.5) * 2)) * j / rows)
         for side in (1, -1) if back else (1,): self.m.grid([[self.p(*pos(i, j)) for i in range(cols + 1)] for j in range(rows + 1)], field, self.d(0, side, 0))

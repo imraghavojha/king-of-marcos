@@ -1,5 +1,5 @@
 state: ready
-step: 2 of 6, ground floor and second floor are dressed; the attic is next
+step: 5 of 6, both floors, the attic, the towers, the climb and the sets `court` and `after` are built; the last checks are running
 ## Take over
 `tools/city/heroes/old-main/`. New: `props.py` (cheap things, sets), `ground.py` (ground floor), `second.py` (second floor), `walks.json`, `places.test.ts` with its records, `cut.json` (seven floor tiles cut on purpose).
 ## Tested
