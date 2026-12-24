@@ -1,5 +1,5 @@
 state: ready
-step: now running my share on 2f6ebf13, only the difference to 558fd3ea, into `tests-2f6ebf13.txt`.
+step: now running my share on de81cabf (it replaces 2f6ebf13, which I stopped), into `tests-de81cabf.txt`; the bare list first.
 Tests of tests/missions, a to l, on 558fd3ea (the final new walk): finished, with reasons and a second run, in `tests-558fd3ea.txt`. 34 files, 745 tests, 725 passed, 20 failed; in ten files of tests/sim 11 more.
 Of the 31 red ones 16 are old (red on build b62c332c too); the other 15 each have a named reason: 9 tests count the old steps, 6 are the game's. New among those six: the captain on his horse
 sticks in the gym (`src/sim/horse.ts`, not the walk), and riders linger at the courthouse door (the same file). Nothing repaired. Before: `tests-ec0bb15b.txt`.
