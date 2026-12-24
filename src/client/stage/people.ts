@@ -9,6 +9,7 @@ import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
+import { forget } from './meet.ts';
 
 export type { Pose } from './folk/mind.ts';
 export { isPerson, roles };
@@ -124,7 +125,7 @@ class Actor extends T.Object3D {
       far = troupe!.distance(this.matrixWorld),
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
-      attached = this.carried || tipped || this.pose === 'sit' || this.pose === 'start',
+      attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start',
       paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
@@ -386,6 +387,7 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   step = Math.min(dt, 0.1);
   clock += Math.max(step, 1e-5);
   around.time = clock;
+  forget(f.t);
   const { sights, people, players } = around;
   sights.length = people.length = players.length = 0;
   while (bangs.length && clock - bangs[0].time > 1.2) bangs.shift();
@@ -494,6 +496,7 @@ export function facing(key: string, at: Vec3): number {
 
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
+  forget();
   inHand.reset();
   soot = 0;
   bangs.length = 0;

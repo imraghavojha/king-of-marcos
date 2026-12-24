@@ -27,13 +27,14 @@ export class Props {
   private readonly bag: T.InstancedMesh;
   private readonly case: T.InstancedMesh;
   private readonly script: T.InstancedMesh;
+  private readonly bread: T.InstancedMesh;
   constructor(group: T.Object3D) {
     const make = (g: T.BufferGeometry, m: T.Material, name: string) => {
       const mesh = new T.InstancedMesh(g, m, MOST);
       mesh.name = name;
       mesh.count = 0;
       mesh.frustumCulled = false;
-      mesh.castShadow = name === 'Bags' || name === 'Suitcases' || name === 'Scripts';
+      mesh.castShadow = name === 'Bags' || name === 'Suitcases' || name === 'Scripts' || name === 'Bread';
       group.add(mesh);
       return mesh;
     };
@@ -45,6 +46,16 @@ export class Props {
     for (let i = 0; i < leaf.count; i++) { const u = Math.abs(leaf.getX(i)) / 0.145; leaf.setZ(i, 0.034 * Math.sin(u * 2.1) - 0.026 * u + 0.004 * u * Math.sin(leaf.getY(i) * 22)); }
     page.computeVertexNormals();
     this.script = make(page, new T.MeshStandardMaterial({ color: 0xcfc6b2, roughness: 0.95, side: T.DoubleSide, map: writing() }), 'Scripts');
+    // Half of a small dark loaf, torn: the crust round and dull, the torn side pale and rough. That side looks to +x.
+    const half = new T.SphereGeometry(0.052, 16, 10), h = half.attributes.position, crust = new Float32Array(h.count * 3);
+    for (let i = 0; i < h.count; i++) {
+      const u = h.getX(i), torn = u > 0.012, rough = 0.004 * Math.sin(h.getY(i) * 260) * Math.sin(h.getZ(i) * 310 + 1);
+      h.setXYZ(i, torn ? 0.012 + rough : u, h.getY(i) * 0.72, h.getZ(i) * 0.95);
+      crust.set(torn ? [0.62, 0.5, 0.33] : [0.2, 0.1, 0.04], i * 3);
+    }
+    half.setAttribute('color', new T.BufferAttribute(crust, 3));
+    half.computeVertexNormals();
+    this.bread = make(half, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), 'Bread');
     // A sports bag, hanging from its handles.
     const bag = new T.CapsuleGeometry(0.115, 0.27, 5, 14).rotateX(Math.PI / 2).scale(0.9, 1, 1).translate(0, -0.25, 0),
       p = bag.attributes.position;
@@ -68,7 +79,8 @@ export class Props {
     let phones = 0,
       bags = 0,
       cases = 0,
-      scripts = 0;
+      scripts = 0,
+      loaves = 0;
     for (const { seen, far } of list) {
       const { body, world } = seen,
         held = body.holds;
@@ -114,6 +126,17 @@ export class Props {
         z.copy(x).cross(y);
         place.makeBasis(x, y, z).setPosition(at.x - origin[0], at.y - origin[1], at.z - origin[2]);
         this.case.setMatrixAt(cases++, place);
+      } else if (held === 'bread' && loaves + 1 < MOST) {
+        // A half in each hand. Until it is torn the two lie against each other, because the hands do.
+        const right = inside(at, 'handle').clone(), left = inside(at, 'handle', true).clone();
+        x.copy(right).sub(left).normalize();
+        y.set(0, 1, 0).addScaledVector(x, -x.y).normalize();
+        z.copy(x).cross(y);
+        for (const side of [-1, 1]) {
+          const p = side < 0 ? left : right;
+          place.makeBasis(side < 0 ? x : x.clone().negate(), y, side < 0 ? z : z.clone().negate()).setPosition(p.x - origin[0], p.y - origin[1] + 0.03, p.z - origin[2]);
+          this.bread.setMatrixAt(loaves++, place);
+        }
       } else if (held === 'script' && scripts < MOST) {
         // Between both hands, its lower corners in the fingers, and turned to the eyes.
         const right = inside(at, 'cloth').clone();
@@ -128,7 +151,7 @@ export class Props {
         this.script.setMatrixAt(scripts++, place);
       }
     }
-    for (const [mesh, n] of [[this.phone, phones], [this.glass, phones], [this.bag, bags], [this.case, cases], [this.script, scripts]] as const) {
+    for (const [mesh, n] of [[this.phone, phones], [this.glass, phones], [this.bag, bags], [this.case, cases], [this.script, scripts], [this.bread, loaves]] as const) {
       mesh.count = n;
       mesh.visible = n > 0;
       if (n) mesh.instanceMatrix.needsUpdate = true;
