@@ -2091,7 +2091,7 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | herd/go | All of them at once. |
 | saddles | Four saddles on the rails of the treadmills. |
 | job/saddles | They are on the four horses in the middle of the hall. |
-| winch | A small winch at the edge of the pool, and the watering ramp drawn up on its chain. |
+| winch | A small winch at the edge of the pool, and the watering ramp drawn up on its chain. For whoever looks round: nobody is sent there. |
 | job/ramp | The ramp goes down into the water. |
 | horn | The lookout's horn on the ledge of the climbing wall. |
 | job/horn | Somebody has it now. |
@@ -2102,7 +2102,9 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | ride/glass | One bay of the west glass goes, brick and all. |
 | ride/sun | Out, three metres down, into the low sun. |
 | ride/grass | Up the slope onto the field. |
-| captain/comes | One rider at the far end of the field, against the light. |
+| captain/comes | One rider out of the dust the herd has left, against the light. He rides up, stops, and waits. |
+| rider/end/yields | Somebody holds his horse, or sits on her. He sees it and kneels. |
+| captain/leaves | He has had enough. He turns his horse and rides off the field the way he came. |
 | line/horn | A trumpet at the far end of the field. |
 | line/charge | The riders come. |
 | rope | The one rope that holds the banner. |

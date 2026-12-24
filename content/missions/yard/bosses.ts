@@ -47,7 +47,7 @@ export const THROUGH: Vec3[] = [
   [-1057.8, 21.1, 101], [-1054, 21, 99], [-1051, 20.7, 101.7], [-1040.5, 20.4, 109.5],
 ];
 /** What the siege has left on the field: four pens of timber round the racks for the lances, closed towards the side people come from. Whoever chases the captain off one finds the next one across the field. */
-const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1222, 34]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
+const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1218, 26]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
 export const COUNTRY: Country = {
   at: [-1274, 21.9, -8], yaw: -1.5, field: { center: [-1242, 21.9, 0], radius: 44 }, through: THROUGH,
   inside: (at) => inside(grounds.gym, at[0], at[1], at[2]), kennel: [-1128.5, 21.09, 59.6], tag: 'orsola/horse', pens: PENS, company: true,
