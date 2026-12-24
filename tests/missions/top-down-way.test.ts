@@ -305,6 +305,10 @@ test('the lift: a shot over their heads, and they let go of the brake', built, a
 
 test('the hospital: a lamp, three men, and nobody lifts them twice; what went astray before does not count', built, async () => {
   const t = await later('lift', spot(5, -9, 3)), { g, has, n } = t, a = g.s.army;
+  // One has fallen past everything and stands there long before the others.
+  t.put(t.p, spot(3, 2.4, 2));
+  t.wait(1);
+  assert.equal(n['ward/asked'], undefined, 'he does not begin to wait yet');
   g.runtime.act({ goto: 'ward' } as never);
   t.put(t.p, spot(3, 2.4, 2));
   t.step();

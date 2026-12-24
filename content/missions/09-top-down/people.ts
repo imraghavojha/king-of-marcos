@@ -266,7 +266,8 @@ export function hospital(c: C) {
   if (since(c, 'ward/shot') >= 0) return stayDown(c);
   if (!inside.length) return;
   if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
-  if (c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
+  // Somebody who fell past here an hour ago has not been asked. His patience is counted from this, and it would be used up when they come.
+  if (c.id === 'ward' && c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
   if (since(c, 'ward/pact') >= 0) return;
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
   // Once they have an agreement, a shot at somebody else who has come up the stairs does not end it. One of the wounded does.

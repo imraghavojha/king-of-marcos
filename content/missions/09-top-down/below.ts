@@ -51,6 +51,9 @@ export function fetch(c: C) {
     c.act({ signal: 'ward/crack' });
     lying.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
   }
+  // How many are up, and since when.
+  const up = lying.filter((id, k) => fetched(c, k) || c.person(id)?.mode === 'carry').length;
+  if (up > (c.counters['ward/up'] ?? 0)) (c.counters['ward/up'] = up), (c.counters['ward/upAt'] = c.tick);
   lying.forEach((person, k) => {
     const h = c.person(person);
     if (!h || fetched(c, k)) return;
@@ -87,12 +90,9 @@ export function wardGoal(c: C): Vec3 | string {
   const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
   if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
   const carries = (id: string) => c.person(id)?.mode === 'carry', carried = lying.findIndex((id, k) => !fetched(c, k) && carries(id));
-  // As long as somebody has his hands free the marker is for him: who still lies there, and then the bed frame that holds the ceiling up.
-  const post = c.prop('post'), held = (c.counters['hold/post'] ?? 0) > 0 || !post?.active, next = lying.find((id, k) => !fetched(c, k) && c.person(id) && !carries(id));
-  if (carried >= 0 && living(c).length > lying.filter(carries).length + (held && post?.active ? 1 : 0)) {
-    if (next) return c.person(next)!.position;
-    if (!held && living(c).length > 2) return [post!.position[0], post!.position[1] - 0.9, post!.position[2]];
-  }
+  // Right after somebody has lifted one of them the marker is for those with their hands free: who still lies there. Then it shows him where to go.
+  const next = lying.find((id, k) => !fetched(c, k) && c.person(id) && !carries(id));
+  if (carried >= 0 && next && since(c, 'ward/upAt') < 5 && living(c).length > lying.filter(carries).length) return c.person(next)!.position;
   return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(lying[k])!.position;
 }
 /** He is in the middle of something, and has two hands. */
