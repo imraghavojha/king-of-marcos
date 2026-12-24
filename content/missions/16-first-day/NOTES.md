@@ -43,6 +43,7 @@ Ten things, `life.ts` (what happens) and `src/client/stage/missions/16-life.ts` 
 **Rules that are easy to break**
 - Nobody here may be left to `lure.ts`: a noise far off sends them back to where they stood, against their own steps. `mine` takes them out of it every tick.
 - Whoever is retired counts as dead. "One of them is hurt" must look at the living only, or the others take up arms because the first has gone home.
+- A prop here is active only while somebody stands within 7 m of it (`on` in life.ts). The lab's machine tries every active prop when it has lost its way, and spent a minute in the tower with the birds.
 - Two doors of Derrick, 126 and 903, are taken out in `lifeSetup`. Without that only a shot opens the house.
 - The jailer's actor is called `neighbour`: lines.ts finds the voice by that name.
 - Near the palisade, the gap and the way to the stockade there is nothing of this, on purpose.
