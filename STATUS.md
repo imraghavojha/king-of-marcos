@@ -2,11 +2,11 @@ state: ready
 step: mission 4, life: all ten are done and tested in the simulation. Nobody has seen them yet: the film comes next.
 
 ## Take over
-- The other six, on top of the first four that are in `build` (6680d1eb): `content/missions/04-new-year/life.ts`, `src/client/stage/missions/04-life.ts`, `tests/missions/life-04.test.ts`, the part "Life" in the mission's NOTES.md and in section 04 of SIGNALS.md. In `build` these were my own earlier versions, unchanged, so mine can be taken whole. SIGNALS.md also has lines of others and is merged.
-- **No new hook lines.** The seven in `index.ts` and the call in `04.ts` that are already in `build` carry all ten.
+- **`build` (e94549d) has all ten as I pushed them at d19cd03, before the owner's notes. These four files are the corrected ones:** `content/missions/04-new-year/life.ts`, `tests/missions/life-04.test.ts`, the part "Life" in the mission's NOTES.md, and four lines in section 04 of SIGNALS.md. Nobody has changed them in `build`, so mine can be taken whole. `build` is merged up to c18095e.
+- **No new hook lines**, and `04-life.ts` is unchanged. The seven lines in `index.ts` and the call in `04.ts` carry all ten.
 - The ten: 1 the line, 2 the fall, 3 Walter's corner, 4 the Guild's dogs, 5 the odds, 6 the girths, 7 the ankles, 8 the waltz, 9 the clicker, 10 the cart outside. The table in NOTES.md has place, cause, what one can do and what stays.
 - The owner's notes, one by one:
-  - The inside of the ring in rounds 1 to 4: 5 to 10 put nothing in it and nobody dies in it because of them. For that four things have moved since my last push: what a won bet pays lies beside the barrel, the loosened girth gives way between the door and the gate, the trainer's bottle stands outside the gate to the cells, and the squires salute outside their gate.
+  - The inside of the ring in rounds 1 to 4: 5 to 10 put nothing in it and nobody dies in it because of them. For that four things have moved since d19cd03: what a won bet pays lies beside the barrel, the loosened girth gives way between the door and the gate, the trainer's bottle stands outside the gate to the cells, and the squires salute outside their gate.
   - "The tower": all of it is silent. Only those already on their way home go on walking, and dogs and squires that had been borrowed are given back at once. The usher's lamp calls only in "Out".
   - The king's box and the watch tower: nothing of mine is near them.
   - Nothing solid in the passage (x 54 to 69, z 10 to 46): nothing of mine stands there. The only solid thing of the ten is the golf cart, outside the wall at (79.4, 30).
@@ -14,14 +14,12 @@ step: mission 4, life: all ten are done and tested in the simulation. Nobody has
 - For somebody alone: 1, 2, 4, 6 and 8 each make one round easier, 3, 5 and 7 give something to heal or to fight with, 9 and 10 help on the way out.
 
 ## Tested
-Everything again after the merge, next to a clean copy of `build` (b065ab1).
+Everything again after the merge, next to a clean copy of `build` (c18095e).
 - `tests/missions/life-04.test.ts`: 44 of 44. New: during "The tower" nothing is said, done or called for; the bottle and the winnings lie outside the lists; the rider falls and the squires salute outside them.
 - `gladiator.test.ts`: 14 of 14. `lab -- moments 04 --draw`: the same output as `build`, line for line.
-- `lab -- 04 --seeds 3 --budget 300`: 41 games each. All 34 ordinary games finish here; on `build` 33, one jumper stays in the cell, by chance as before.
-- The lab named two things here that it did not name on `build` in that run. Neither comes from this work:
-  - "snapshot over 40 KB/s", only in the pair. A player of the lab whose hands hold only a knife and the gas bottle of round 3 throws a bottle every two seconds to the end, and bottles that have come to rest are never cleared away: over 200 of them, 121 KB/s. 32 games of the pair each: 6 on `build`, 7 here. See "Needs from others".
-  - "soldiers stacked", men of `hunt` outside the east wall: 1 of 8 vandals here, 0 of 8 on `build`, and 1 of 32 pairs on `build`, 0 of 32 here.
-- `tests/sim`: 6 of 664 fail, the same 6 on `build`. The six other files that load this mission or the campaign: 5 of 79 fail and 11 are skipped, the same on `build`.
+- `lab -- 04 --seeds 3 --budget 300`: 41 games each, all 34 ordinary games finish in both, and the findings are the same four.
+- One of those four is worth a look, and is not from this work: "snapshot over 40 KB/s", only in the pair, up to 121. A player of the lab whose hands hold only a knife and the gas bottle of round 3 throws a bottle every two seconds to the end, and bottles are never cleared away: over 200 of them. Counted before this last merge in 32 games of the pair each: 6 on `build`, 7 here. See "Needs from others".
+- `tests/sim`: 6 of 688 fail, the same 6 on `build`. The six other files that load this mission or the campaign: 4 of 79 fail and 11 are skipped, the same on `build`.
 - Not measured: how much it helps somebody alone. The players of the lab do not go looking for it, so 8.7 times down in ten minutes will not change in the lab by itself.
 - Not tested: how anything looks. It has been counted and measured, not seen.
 
