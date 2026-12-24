@@ -13,7 +13,7 @@
 
 ## The sixteen missions
 
-2026-12-24 22:01 UTC, commit b62c332c, lab build 0c89775d, 165 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 04-new-year, 05-still-water, 06-home-court, 07-high-water, 08-command-performance, 11-last-mile.**
+2026-12-24 22:13 UTC, commit b62c332c, lab build 0c89775d, 185 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 04-new-year, 06-home-court, 07-high-water, 08-command-performance, 11-last-mile.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@
 | 02-toll-road | acts, 7 | not played yet | | out | |
 | 03-dine-in | acts, 10 | **yes**, 14 of 14 | none | yes: supper | no, 7 of 7 saw it |
 | 04-new-year | acts, 5 | not played yet | | The tower | |
-| 05-still-water | acts, 11 | not played yet | | hall | |
+| 05-still-water | acts, 11 | not all, 12 of 13. Not over when the time was up: stranger 1 in "coats". Given up: stranger 2 (still not over after 600 s) | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
 | 06-home-court | acts, 12 | not played yet | | board | |
 | 07-high-water | acts, 10 | not played yet | | water | |
 | 08-command-performance | acts, 13 | not played yet | | death, fall | |
@@ -29,7 +29,7 @@
 | 10-epiphany | acts, 14 | **yes**, 14 of 14 | stranger lost 8x (author) | yes: star | no, 7 of 7 saw it |
 | 11-last-mile | acts, 8 | not played yet | | none | |
 | 12-quiet-floor | acts, 6 | not all, 13 of 14. Not: pair 1 in "fire" | cannot finish (author), moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: fire | **yes**, by 1 of 7: goes down |
-| 13-bus-loop | acts, 5 | not all, 13 of 14, 1 still getting on when their time was up | moment missed 2x (author), stranger lost 2x (author) | yes: tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
+| 13-bus-loop | acts, 5 | not all, 13 of 14. Not over when the time was up: stranger 2 in "tower" | moment missed 2x (author), stranger lost 2x (author) | yes: tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
 | 14-office-hours | acts, 6 | **yes**, 14 of 14 | moment missed (author), stranger lost 5x (author) | yes: site | **yes**, by 1 of 7: goes down |
 | 15-open-gym | acts, 9 | **yes**, 14 of 14 | stranger lost 2x (author), fixed wait (author) | yes: ride | no, 7 of 7 saw it |
 | 16-first-day | acts, 5 | **yes**, 14 of 14 | stranger lost 3x (author), soldiers stacked (engine, soldiers) | **none** | - |
@@ -41,6 +41,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
 | 03-dine-in | not measured yet | | | | |
+| 05-still-water | not measured yet | | | | |
 | 09-top-down | 3.5 different in a game, 3.6 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 27, 17 not known | 0.5 · 0.0 · 0.3; waiting 27% · 30% | 4 of 4 |
 | 10-epiphany | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
@@ -53,6 +54,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
+| 05 | fixed wait | reeds | takes 39 s for everybody, whatever they do | 633, 0, -185 | 12 | author |
 | 09 | moment missed | lean | "hangs and falls" missed by whoever runs back, stays behind. runs back: "hangs and falls" in sight for 20% of the 16.4 s, more than half is needed | 136, -7, 64 | 2 | author |
 | 09 | moment missed | lean | "hangs and falls, second player" missed by whoever stays behind. stays behind, second player: "hangs and falls" in sight for 7% of the 90.0 s, more than half is needed | 138, -7, 62 | 1 | author |
 | 10 | stranger lost | houses | 2 strangers got lost here. The first: 60 s without getting nearer, still 75 m to go. Followed light "droppedLight" 6x, light "ovenLight" 4x, light "bulbIn" 3x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him | -212, -25, 702 | 2 | author |
