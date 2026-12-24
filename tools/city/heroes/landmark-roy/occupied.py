@@ -79,7 +79,7 @@ def draw(m, q, lines_, dots=(), thick=0.014):
 INK_, RED_I = "paint#2a3340@0.1", "paint#9d2b28@0.1"
 
 # ================================================================ The great gun
-AIM = (0.6332, 0.7740); GTURN = -math.atan2(AIM[0], AIM[1]); GX, GY = 2.5, 34.6; ELEV = math.radians(24.0); TZ = 2.5
+AIM = (0.652, 0.758); GTURN = -math.atan2(AIM[0], AIM[1]); GX, GY = 2.5, 34.6; ELEV = math.radians(24.0); TZ = 2.5
 cx, cy = GX - AIM[0] * 0.9, GY - AIM[1] * 0.9
 m = thing("gun", cx, cy, 1.9, 4.0, 2.3, 0, GTURN, build="woodPost", set_=OCC, name="gun.carriage")
 for s_ in (-1, 1):  # stepped cheeks

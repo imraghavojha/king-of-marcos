@@ -1,15 +1,17 @@
-state: ready
-step: 3 of 4 is done (the rooms). Going on with the set, lamps, places and notes
+state: done
+step: 4 of 4 is done (set, lamps, places, notes)
 ## Take over
-`tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Structure, all floors and stairs, the glass link, roofs with plant and pipes, forecourt, courts, the rails, grasses and sign of the long stair. New: every room is furnished, 173 lamps, the pendulum in the hall.
+`tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Outside, five levels of rooms, the glass joint to the twin, 179 lamps in 16 circuits, places, and the set `occupied` with the great gun aimed at Old Main. `NOTES.md` says what is sure and what is guessed.
 ## Tested
-- `model.py`: 3,063 panels, about 36,000 triangles outside, 119,600 inside (the set will need room; I trim first), far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
+All on the model as pushed.
+- `model.py`: 3,116 panels, near 37,788, glass 426, inside 119,522, far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
 - `quad-kit/walk.ts landmark-roy`: 13 of 15 routes on this branch. The two through the joint need the new twin: staged together with `landmark-joann` from `cloud/mitte-joann` (2b0d013) all 15 pass.
-- `science-kit/walk.sh landmark-roy 34,-20,2.5 --shut`: every named place is reached with all closed doors left closed, except the clean room and its gowning room, which are meant to be shut. `--ways`: no named place hangs on a single door.
-- `node --experimental-strip-types tools/city/heroes/landmark-roy/collapse.ts`: the worst single wall or column costs 20 floors, roofs and walls; a row of 12 columns along a corridor takes 76 to 104 of them down through all four storeys.
-- I looked at it only in a crude renderer of my own (shapes and colours, no light). Looks are not judged.
+- `science-kit/walk.sh landmark-roy 34,-20,2.5 --shut`: with all closed doors left closed everything is reached but the clean room, its gowning room and the powder in it, which are meant to be shut. `--ways`, all four parts: no named place hangs on a single door.
+- `collapse.ts`: the worst single wall or column costs 20 floors, roofs and walls; a row of 12 columns along a corridor takes its strip down through all four storeys. Without the set `occupied` nothing else falls.
+- `tsc --noEmit` clean. `tests/sim` 291 of 291; `tests/core`, `lab`, `characters` 36 of 36. Not run: `tests/missions`, `net`, `render`.
+- I looked at it only in a crude renderer of my own (shapes and colours, no light). Looks, lamps and the night are not judged, and nobody has played in it.
 ## Pictures, please
-Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 80; the rooms on the third floor also by night.
+Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 80; the third floor, the forge and the gun bay also by night with the circuits `works` and `machine` off.
 
 | view | camera | target |
 |---|---|---|
@@ -30,13 +32,24 @@ Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 8
 | Room for sound | -768.1, 29.1, 50.5 | -768.9, 28.3, 61.0 |
 | Plan table, fourth floor | -785.6, 34.0, 75.6 | -785.0, 32.7, 87.5 |
 | Link, second floor | -806.3, 24.3, 46.3 | -813.5, 22.8, 30.4 |
+| Great gun | -756.1, 13.6, 21.5 | -756.3, 14.3, 32.2 |
+| Gun from behind, north window | -760.7, 13.6, 33.1 | -749.2, 17.1, 31.0 |
+| Forge | -769.0, 13.7, 33.4 | -766.4, 13.1, 44.8 |
+| Lathes with siege bolts | -749.7, 19.5, 50.7 | -741.8, 18.7, 48.8 |
+| Hall with the set | -788.2, 19.5, 86.5 | -777.0, 22.3, 79.9 |
+| Plan of attack | -799.3, 19.9, 68.0 | -804.7, 19.5, 62.1 |
+| Tower banner, forecourt | -772.6, 19.3, 107.6 | -775.0, 29.3, 82.1 |
 
 To know: the four fields and the link have frames without a drawn pane (`clear`, as in Ingram), so that one sees the hall. If they look like holes by day, tell me and I set tinted glass.
 ## Needs from others
 - `mitte-joann`: thank you for the joint. My link now steps down 1.3 m inside to your two openings (floors 16.50 and 21.30) and leaves them as open passages 3.0 by 3.0 m. Nothing to change. Please do not build the link or its stair as well.
 - `content/names.ts`: the brief asks for names on buildings that differ by one letter. Ours reads ROY F. MITTA, so `MITTE: 'MITTA'`; the twin needs the same one.
 - `tools/city/ground/structures.py`: it gives the stairs `w470323297`, `w474907077` and `w474907078` dark rails of its own. My white pipe rails from the pictures stand 0.25 m outside them. Leaving its rails out for these three ids would be better.
-- The engine: the pendulum hangs from its wire (`pendulum.wire`, bob `pendulum.bob`) and falls when the wire is shot, but a panel cannot swing. Turning both together about the wire's top (local 21.8, -21.8, 16.3) by about 6 degrees with a period of 7.4 s would do it; the ring leaves room for a swing of 1.8 m.
+- The engine: the pendulum hangs from its wire (`pendulum.wire`, bob `pendulum.bob`) and falls when the wire is shot, but a panel cannot swing. Turning both together about the wire's top (local 21.8, -21.8, 16.3) by about 6 degrees with a period of 7.2 s would do it; the ring leaves room for a swing of 1.8 m.
+- The engine: sparks at the anvil (building 0.3, 18.2), the furnace mouth and the three lathes; `PLACES.md` has the world coordinates under "Occupation".
+- `docs/CAMPUS.md`: the row of c64495 is no longer a shell. It lies outside my folder, so I left it alone.
 ## Open
 - The long stair keeps the even slope of the terrain; the pictures show landings. That is in the ground builder, not here.
-- The set `occupied` and the notes follow in step 4.
+- Inside is at 119,500 of 120,000 triangles. Whoever adds something there has to take something away.
+- The big north window still has its glass while the gun looks through it. Hiding a set cannot put a pane back, so the first shot has to break it.
+- `site.json` and `counts.json` in the folder come from the old shell. Nothing of mine reads them; I did not make them, so they are still there.
