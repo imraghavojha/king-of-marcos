@@ -335,8 +335,10 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
         const find = (s.pickups ?? []).filter((q) => ((q.reward in WEAPON_STATS && empty) || (q.reward === 'ammo' && empty && !p.unarmed) || (q.reward === 'heal' && p.health < 55)) && flat(q.position, p.position) < 32 && Math.abs(q.position[1] - p.position[1]) < 3 && (tried.get(`take ${q.position.join()}`) ?? 0) < 1500).sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0];
         if (find) {
           const key = `take ${find.position.join()}`;
-          tried.set(key, (tried.get(key) ?? 0) + 1);
-          if (body.go(f, s, i, find.position, 0.8, true) < 1.9) f.buttons |= body.tap(s, i, 8);
+          const left = body.go(f, s, i, find.position, 0.8, true);
+          // Fifty seconds to get there, but five beside it: it can lie under the stair he is standing on.
+          tried.set(key, (tried.get(key) ?? 0) + (left < 2.5 ? 10 : 1));
+          if (left < 1.9) f.buttons |= body.tap(s, i, 8);
           return f;
         }
       }
