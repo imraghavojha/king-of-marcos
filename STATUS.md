@@ -1,5 +1,25 @@
 state: ready
-step: all sixteen missions on 894f210a measured, old length beside the new one; KINDS up to date; tests/lab/shape.test.ts fails when a mission has an act that KINDS does not know
+step: the baked light of the seven northern houses is made, 38 files in one tar in the conversation; nothing else is in work
+
+## The baked light of the northern houses
+**`north-probes.tar`**, 696,320 bytes, 38 files with their path `assets/built/probes/north-<house>-<room>-on.bin` and `-off.bin`: unpack it in the root of the project. In git there is none of it.
+
+sha256 `89d16c396a17b6bbf78236b69a8a234b9ba1e7ce275bd5a59185aa394cf34267`
+
+- **How:** `tools/city/heroes/quad-kit/bake.ts north-<house> --day 13 --hour 10`, spacing 1.8 and 96 rays as given there, on build b6c51938 after a new `setup.sh`. On the processor, 1:27 for all seven. The models were built again from the scripts in build and are the same bytes as before.
+- **Why 13 and 10:** no mission has a place or a goal in these houses or right beside them. 11 only drives past, 17 m from Trinity at the nearest.
+- **Nothing is missing:** `asked.mjs` named 38 probe files before and none after. It still ends with 1 because of 90 other files: sounds, weapons, players, plants and the like, which are not in the cloud's packs.
+
+| What I looked at | Result |
+|---|---|
+| Points in all 38 files | none zero, not finite or clipped |
+| On against off, point by point | on is never darker |
+| Brightest point | 36,684 lux in the open court of Music, 30,747 under glass in Agriculture; the twelve older files reach 26,949 |
+| Where one can stand, at eye height, power on | the middle of a room is 59 lux (hall of Music) to 9,465 (its court) |
+| Darkest place to stand, power on | 12 lux or more in 18 of 19 rooms |
+
+- **The one dark place is the archive in Colorado** (`stacks`): 4 of 361 places on its floor get under 5 lux, the darkest 1.9, between shelves that stand close. The middle of the room is 116. A grid twice as fine makes it darker and not brighter, so it is dark there and not a fault of the grid. The lamps' direct light comes on top.
+- Nobody has seen it in a picture: I render nothing here. A look on the Mac is still needed.
 
 ## All sixteen missions on 894f210a, in five lines
 1. **Meet the whole measure: 5, 6 and 10.** On b065ab1d it was only 9. The curve of 5 is flat (0.02 and 0.03), which section 7 does not forbid.
@@ -599,6 +619,8 @@ north-sabinal, hour 10, clear sky, set `occupied` off for 5 and 6. Is the printe
 north-colorado: only one wanted, for the brass and the wall textures. Hour 22, `occupied` off.
 1. Exchange of the tube post: camera -19.4, -25.6, -208.0 · target -22.2, -25.7, -202.4 · fov 80
 ## Needs from others
+- **`src/client/stage/venues.ts`, line 249: the northern houses get this light only in mission 16.** `campus()` is called there only `if (this.day === 16)`, and it loads the lamps of the rooms as well as the baked light. In every other mission, 11 on the road past them included, their rooms still have neither. Whoever wants it there has to call it for those missions too.
+- **The hour of mission 16:** it begins at 5.85, before sunrise, and the files hold the sun of ten o'clock. `probes.power` is there to scale them, but I found nobody who sets it. That goes for `old-main` and the four `quad-*` too, if they were baked as in the example. Please look at a room of Old Main at the beginning of 16.
 - `tools/lab/curve.ts`, new on 894f210a: a goal that moves on by three metres counts as progress, so whoever is sent to and fro is never helped. In 4 `The road` nobody was helped in ten minutes. If that is not wanted, count only a goal that is new and further on.
 - `tools/lab/run.ts`: `'shape'` is still not in `TOOLS` on 894f210a, so `npm run lab -- shape` does not work, only the call by file. For `tools/lab/README.md`: "Which missions miss the measure? | `npm run lab -- shape`, or `shape 05 06`: one row for each mission against docs/GAMEPLAY.md, section 7. Ten to fifteen minutes for all on four processors, no picture. Whoever adds an act adds it to `KINDS` in `shape.ts`."
 - `tests/needs/speed/ways.ts`, line 5: `tsc -p tsconfig.json` fails on 894f210a, because `src/sim/navigation.ts` has no export `Ways`.
