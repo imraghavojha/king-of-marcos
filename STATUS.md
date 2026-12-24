@@ -1,5 +1,5 @@
 state: working
-step: downs on the second new walk, 28841ca6: 1 of my 8 missions played (education-commons has 09 to 16)
+step: downs on the second new walk, 28841ca6: 2 of my 8 missions played (education-commons has 09 to 16)
 
 ## Downs on the second new walk, 28841ca6, missions 01 to 08
 Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act.
@@ -7,13 +7,15 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 | mission | downs alone | downs with four | ec0bb15b alone | ec0bb15b with four | minutes alone | minutes with four | helped alone | helped with four |
 |---|---|---|---|---|---|---|---|---|
 | 01-quiet-hours | ▼ **0.9** (0.8 / 1.0) | ▼ **1.2** (1.1 / 1.4) | ▼ **0.7** (0.0 / 1.3) | ▼ **1.5** (1.0 / 2.0) | 11:52 / 20:00 (to the end: yes / no) | 9:14 / 10:59 | 2 / 2 | no / 1 |
-| **all 1** | **0.9** | **1.2** | **0.7** | **1.5** | | | | |
+| 02-toll-road | ▲ **4.0** (5.5 / 0.0) | ▼ **0.9** (0.6 / 1.0) | **2.0** (0.0 / 3.1) | ▼ **1.3** (0.0 / 2.5) | 20:00 / 7:14 (to the end: no / yes) | 7:51 / 12:28 | 4 / no | 1 / 2 |
+| **all 2** | **2.4** | **1.0** | **1.3** | **1.4** | | | | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
 - **01-quiet-hours** alone too few, 0.9: `drive` 3; with four too few, 1.2: `drive` 5, `armed` 5.
+- **02-toll-road** alone too many, 4.0: `gate` 5, `out` 5, `batteries` 1; with four too few, 0.9: `out` 6, `ines` 1.
 
-**Not to the end in 20 minutes** (on ec0bb15b every game reached it): 01-quiet-hours alone, seed 2: from 8:13 to the stop at 20:00 in `drive`, downs there at 9:55, 10:11, helped 1 times there.
+**Not to the end in 20 minutes** (on ec0bb15b every game reached it): 01-quiet-hours alone, seed 2: from 8:13 to the stop at 20:00 in `drive`, downs there at 9:55, 10:11, helped 1 times there; 02-toll-road alone, seed 1: from 19:39 to the stop at 20:00 in `motel`, downs there at no time, helped 0 times there.
 
 How: the same as for ec0bb15b, both seeds with four players too (`npm run lab -- curve` plays four only once) and no cut at 420 s of processor time. `curve.ts` and `person.ts` are the same in both builds, `players.ts` and `route.ts` of the lab are not, so a part of the difference can come from the lab's players. Two games a cell: a single number moves easily by one.
 
