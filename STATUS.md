@@ -1,5 +1,5 @@
-state: done
-step: walls repainted in eleven buildings, view to the doors of quad-boiler and quad-chiller, red cloth away
+state: working
+step: measuring missions 13-16 on a clean origin/build (f7188525), 144 games, four at a time; table follows in balance/
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
