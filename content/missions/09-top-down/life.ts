@@ -270,11 +270,11 @@ function plumb(c: C) {
   if (c.used('plumb') && mark(c, 'life/plumb')) c.act({ reward: 'brick', at: spot(8, ...PLUMB, 0.05) });
 }
 
-/** It rings while he does his last round, on a desk he walks past. It has never been for him. Answered or shot, it is quiet. */
+/** It rings while he does his last round, on a desk he walks past. It has never been for him. Answered or shot, it is quiet. Before it rings nobody can use it up. */
 function phone(c: C) {
   const answered = c.used('phone'), shot = c.used('phoneShot'), gone = warned(c, 3), rings = since(c, 'guard/signs') - 3;
-  lies(c, 'phone', spot(9, ...PHONE, 1), !gone && !shot);
-  lies(c, 'phoneShot', spot(9, ...PHONE, 0.9), !gone && !answered);
+  lies(c, 'phone', spot(9, ...PHONE, 1), rings >= 0 && !gone && !shot);
+  lies(c, 'phoneShot', spot(9, ...PHONE, 0.9), rings >= 0 && !gone && !answered);
   if (answered && mark(c, 'life/phone/answered')) c.act(lines.hold);
   if (answered || shot || gone || rings < 0 || since(c, 'guard/follows') > 6 || highest(c) < 9) return;
   if (rings % 7 < 1 / 31) c.act({ signal: 'phone/rings' });

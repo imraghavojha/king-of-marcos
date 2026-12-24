@@ -112,6 +112,7 @@ test('life on nine: it rings while he does his round; answered or shot, it is qu
     t.put(p, spot(9, -6.6, 7));
     t.wait(8);
     assert.equal(rings(), 0, 'nobody is there who could tell them whom it is for');
+    assert.ok(!on('phone') && !on('phoneShot'));
     n['guard/found'] = n['guard/signs'] = g.s.time;
     t.wait(5);
     assert.equal(rings(), 1);
@@ -206,7 +207,7 @@ test('life: nothing on another floor can be used, and nothing at all while the t
   const t = await tower(), ids = things.map((q) => q.id), on = () => t.g.s.props.filter((q) => q.active && ids.includes(q.id)).map((q) => q.id).sort(), p = t.g.s.players[0];
   t.wait(1);
   assert.deepEqual(on(), []);
-  for (const [level, x, y, there] of [[10, 5, 6.5, ['cake', 'pair']], [9, 7, 7.2, ['candles', 'phone', 'phoneShot', 'sweeper']], [11, 5, 2, []]] as const) {
+  for (const [level, x, y, there] of [[10, 5, 6.5, ['cake', 'pair']], [9, 7, 7.2, ['candles', 'sweeper']], [11, 5, 2, []]] as const) {
     t.put(p, spot(level, x, y));
     t.wait(0.5);
     assert.deepEqual(on(), there, 'on ' + level);
