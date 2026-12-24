@@ -10,7 +10,7 @@ Made with `tools/lab/words.ts`. The table of all sixteen missions, the thirty wo
 - Whoever shouts (his sentence ends with “!”) does not wait. The other one gets a second first. Nobody shouts into a shout.
 - A line has a moment: 3 s, a shout 2 s, and 6 s if it was given in the same breath as the line before it. Then it is dropped. So it is when another act or another step of the big moment has begun.
 - When the picture of a mission is there (`finish` in `src/client/audio/picture.ts`), nobody speaks for 4 s. What somebody has to say about the picture comes after that and is not lost.
-- Nobody says the same words twice within 20 s, and then not within 40, 80 and so on. Today a hint comes every 45 s for as long as somebody is stuck, up to 19 times in one game.
+- Nobody says the same words twice within 20 s, and then not within 40, 80 and so on. A hint is given every 45 s for as long as somebody is stuck, up to 19 times in one game.
 - `must: true` in an action: he cannot go on without it. It is next, waits up to 10 s, and is said over the picture as well.
 
 The rule itself is in build since fbde4cf. `rule.patch` is only what came after that: what somebody has to say about the picture waits until the four seconds are over. Before, exactly the sentences written for the biggest moment were lost in every game (“My ears. Whose idea was that?” in 14, “Again!” in 11, “Well. Now they know.” in 12).
@@ -19,7 +19,7 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 
 ### Before and after
 
-96 games. The rule does not touch the simulation, so both columns are the same games, once as the lines go out today and once through `turns.ts`. “After” is with the marks of part 2 and with the old sentences. I set its numbers by the first games of missions 1 to 8 and did not touch them for 9 to 16, where they hold as well. The marks came later, from all sixteen. In bold the four I looked at line by line.
+96 games. The rule does not touch the simulation, so both columns are the same games, once as the lines went out before the rule and once through `turns.ts`. “After” is with the marks of part 2 and with the old sentences. I set its numbers by the first games of missions 1 to 8 and did not touch them for 9 to 16, where they hold as well. The marks came later, from all sixteen. In bold the four I looked at line by line.
 
 | Mission | Cannot be read | Heard over 1 s late | Longest talk | Sentences a game |
 |---|---|---|---|---|
@@ -52,13 +52,13 @@ It keeps back 158 of 4845 sentences for good, and 125 repetitions. The first are
 
 **These are missing in build, and the rule is in.** Until they are there, a question that waits for a nod can be dropped like any other remark.
 
-Nine missions. Questions he has to nod to (3, 14), cues he has to follow (8), where to go or what to fetch (2, 3, 6, 9, 10, 13, 15). They need, for the same mission, `lines/NN.patch`.
+Nine missions. Mission 14 has marked its own questions already. Questions he has to nod to (3), cues he has to follow (8), where to go or what to fetch (2, 3, 4, 6, 9, 10, 13, 15). They need, for the same mission, `lines/NN.patch`.
 
-Order: `rule.patch`, then `lines/*.patch`, then `must/*.patch`. All of them together apply to this branch and compile.
+Order: `lines/*.patch`, then `must/*.patch`; `rule.patch` whenever you like. All of them together apply to this branch and compile.
 
 ## 3. Fifty sentences (`lines/NN.patch`, for the authors)
 
-The new ones have no recording yet. `tools/audio/voice/script.py` finds them. They are held against build 30f4a17. Two of mine for the cook in mission 3 have been taken already (one as it was, one in a better form by the author), and the sentence at the cart is gone with its scene, so there are three more from mission 15 here instead.
+The new ones have no recording yet. `tools/audio/voice/script.py` finds them. They are held against build 05868b4. Five of my first fifty are settled: two for the cook in mission 3 and two for the student in mission 5 are in build (the author's own shorter form in three of them), and the one at the cart is gone with its scene. Five others from missions 5, 14 and 15 stand here instead.
 
 ### The four
 
@@ -92,9 +92,8 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 | 04 `cart` | aadin | Get behind the cart. A horse won’t go through a cart. | A horse won’t run into a cart. Right? | A lesson. Aadin is not sure either. |
 | 04 `wheels` | dhruv | That truck’s got keys in it. | Who leaves the keys in a truck? | Points at it. Dhruv complains, and one looks. |
 | 04 `foot` | aadin | It’s only tied together. Look at the bottom of it. | So it’s just rope? All of it? | A lesson about the tower. |
-| 05 `turns` | student | Hold on to each other. When he turns round, the whole lake goes with him. | When he turns, the whole lake turns. | An order first. The second sentence is the one that frightens. |
-| 05 `iron` | student | It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those. | There’s a trident on the stage. Real iron. | Four sentences, one of them useful. |
 | 05 `cable` | student | Three of them took the sky ride up. It won’t move till somebody gets in on this side. | It won’t move till somebody gets in. | The first half is the past, the second is the thing. |
+| 05 `steers` | student | That’s the ferry guy. He took nine of us over. He’s going by this lamp. | The ferry guy. He steers by this lamp. | Three sentences. The second is about yesterday. |
 | 06 `plan` | raghav | One more hole. Drop the scoreboard on that tunnel. | What if the scoreboard just… fell? | A mission briefing. This is how somebody has an idea. |
 | 07 `skin` | dhruv | They go wherever that drum tells them. | All those guys, and the drum decides. | Explains the rule of the drum. |
 | 07 `idleDrum` | dhruv | The big drum. On their wagon. | Somebody should steal that drum. | Two labels, no person. |
@@ -113,6 +112,7 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 | 13 `winch` | driver | I need that iron eye, and somebody’s winding it up! Get him off that winch! | Get him off that winch! | The whole plan first, and only then the shout. |
 | 14 `idleSite` | mohit | Top floor. Two staircases, or the scaffold round the back. Pick one. | I’m taking the scaffold. You coming? | A menu, and “Pick one.” is said in missions 8, 9 and 10 already. |
 | 14 `step` | raghav | Half a metre. It’s half a metre. Don’t look at the other thirty. | It’s two feet. It’s just two feet. | Nobody in Texas measures in metres. |
+| 14 `store` | student | Yellow smoke, out of Supple. The aquarium hall. They’ve put the whole chemistry store in there. | They put the chemistry store in the aquarium. | Smoke and name of the hall are what one sees. This is what makes one duck. |
 | 15 `jobs` | aadin | Okay. Saddles, somewhere. And that man on the climbing wall has a horn. | Saddles first? Or that guy’s horn? | A list of tasks, read out. Aadin asks. |
 | 15 `saddles1` | dhruv | Four saddles. They’ve hung them on the treadmills. | Finally somebody uses the treadmills. | He has them in his hands. |
 | 15 `banner` | raghav | That’s their banner. On the roof. As long as it’s up, they come back. | That flag’s up, they keep coming. | Explains the rule of the banner in three steps. |
@@ -127,14 +127,16 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 
 ## 4. What has changed since the table was played
 
-The table and the before and after are played on build 1dad490. Build 5a86579 has changed missions 3, 4, 11, 12 and 15. One new game each of four of them, alone, seed 1, with the sentences from part 3 (one game says little, it only shows the direction):
+The table and the before and after are played on build 1dad490. Since then the authors have rewritten missions 3, 4, 5, 9, 11, 12, 13, 14 and 15. One new game each of six of them, on build 30f4a17 with my sentences and marks, alone, seed 1. One game shows a direction and no more:
 
-| Mission | Cannot be read, then | now | now, with the rule |
+| Mission | Cannot be read, 1dad490 | 30f4a17, as the mission gives it | after the rule |
 |---|---|---|---|
-| 03 dine-in | 33 % | 22 % | 4 % |
-| 04 new-year | 16 % | 14 % | 3 % |
-| 12 quiet-floor | 11 % | 19 % | 11 % |
-| 15 open-gym | 15 % | 0 % | 0 % |
+| 03 dine-in | 33 % | 2 % | 0 % |
+| 04 new-year | 16 % | 16 % | 3 % |
+| 09 top-down | 25 % | 30 % | 2 % |
+| 12 quiet-floor | 11 % | 9 % | 7 % |
+| 14 office-hours | 17 % | 0 % | 0 % |
+| 15 open-gym | 15 % | 3 % | 0 % |
 
-- Mission 15 now has its own rule (`content/missions/15-open-gym/words.ts`), and it works. With the rule in the engine it would not need it, and the two do not get in each other's way: the engine keeps back nothing more there.
-- Mission 12 no longer ends the program. The line I had sent for it is in build.
+- Missions 3, 14 and 15 have cured it themselves. The rule leaves them alone: it kept back nothing there.
+- Mission 12 no longer ends the program. The line I had sent for it is in build. In that game “North side. The stairs by the window.” was given seven times and “He’s not looking. He’s listening.” five times.

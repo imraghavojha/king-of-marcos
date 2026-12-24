@@ -1,6 +1,6 @@
 # What is said in sixteen missions, and what arrives
 
-`node --experimental-strip-types --no-warnings tools/lab/words.ts all --into <folder>`, then `… words.ts table <folder>`. Build 1dad490, seeds 1 to 3, alone and with four; missions 3, 4, 11, 12 and 15 have changed since (README.md, part 4). What is never said is looked for in ten games of each mission. People of `tools/lab/person.ts` play, not testers: they follow the marker, look at little and do not nod, so conversations that need an answer are heard less often here than by a real player.
+`node --experimental-strip-types --no-warnings tools/lab/words.ts all --into <folder>`, then `… words.ts table <folder>`. Build 1dad490, seeds 1 to 3, alone and with four; missions 3, 4, 5, 9 and 11 to 15 have changed since (README.md, part 4). What is never said is looked for in ten games of each mission. People of `tools/lab/person.ts` play, not testers: they follow the marker, look at little and do not nod, so conversations that need an answer are heard less often here than by a real player.
 
 - **Cannot be read:** the next line pushed it off the screen before 0.33 s and 17 letters a second had passed.
 - **Heard late:** voices queue, so a sentence comes this long after it was given.

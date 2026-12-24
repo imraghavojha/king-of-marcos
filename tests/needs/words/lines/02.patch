@@ -1,5 +1,5 @@
 diff --git a/content/missions/02-toll-road/index.ts b/content/missions/02-toll-road/index.ts
-index 5f363c8..de7d6ac 100644
+index e15b4a6..9ab4a5b 100644
 --- a/content/missions/02-toll-road/index.ts
 +++ b/content/missions/02-toll-road/index.ts
 @@ -208,7 +208,6 @@ const always: Beat[] = [
