@@ -1,9 +1,10 @@
 state: ready
-step: `tools/city/heroes/west-elliott-b` with the promenade is ready (and `west-elliott-a`, `west-encino`); working on `west-elliott-c`
+step: `tools/city/heroes/west-elliott-c` is ready (and `west-elliott-b` with the promenade, `west-elliott-a`, `west-encino`); working on `west-tank`
 ## Take over
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
 - `tools/city/heroes/west-elliott-a`: Elliott Hall A (c24629). It needs `west-kit` too.
 - `tools/city/heroes/west-elliott-b`: Elliott Hall B (c28581) and the stepped promenade beside the student centre. It needs `west-kit` too.
+- `tools/city/heroes/west-elliott-c`: Elliott Hall C (c38358), the common house. It needs `west-kit` too.
 ## Tested
 - Setup: `tools/cloud/setup.sh` ready in 103 s, types and simulation tests pass, lab 01 plays 9 games.
 - `west-encino`: model 2,640 panels, 73,860 triangles outside (about 19,000 of them in the set `occupied`), 123,720 inside, far 310. It stages.
@@ -17,6 +18,9 @@ step: `tools/city/heroes/west-elliott-b` with the promenade is ready (and `west-
   11 of 11 routes walked, two of them down the whole promenade past the student centre's real panels. Reachability: every place in and round the
   house reached; the upper promenade lies outside that search and is covered by the two routes only. The darkroom has one door.
   Leaks: only at window panes. The stage notes a height of 13.2 m: that is a lamp on the promenade, which is higher ground.
+- `west-elliott-c`: model 577 panels, 27,568 triangles outside, 28,630 inside, far 40. It stages. 11 of 11 routes walked, one of them up the
+  steps to Elliott B; the routes of A (6) and B (11) were walked again beside it. Reachability: every place reached, only the lavatories have
+  one door. Leaks: only at window panes. The stage notes "2 panels still stand": the upper half of the oak flight and its rail.
 ## Pictures, please
 `west-encino`, 3 pm, clear, then the last one as it is indoors with the power on:
 1. The bite from the lawn: camera (-627.2, 23.1, 73.4) target (-648.1, 20.1, 39.8)
@@ -41,8 +45,16 @@ step: `tools/city/heroes/west-elliott-b` with the promenade is ready (and `west-
 4. North end and the light well: camera (-562.3, 6.9, 93.8) target (-542.7, 4.5, 83.6)
 5. Inside, study abroad: camera (-523.2, 5.3, 84.0) target (-525.0, 5.2, 83.2)
 6. Inside, darkroom: camera (-520.2, 5.3, 71.6) target (-523.4, 4.7, 77.8)
+
+`west-elliott-c`, 3 pm, clear, the last two as they are indoors with the power on:
+1. The corner towards Elliott A: camera (-484.8, 5.0, 112.3) target (-515.0, 5.0, 104.5)
+2. The terrace from Elliott B's steps: camera (-522.9, 6.7, 87.1) target (-515.8, 4.5, 105.0)
+3. South gable and door: camera (-497.9, 3.5, 94.0) target (-515.0, 4.9, 104.5)
+4. Along the patio: camera (-500.6, 4.0, 111.1) target (-512.8, 2.5, 116.0)
+5. Inside, the common room: camera (-507.5, 3.4, 111.1) target (-520.4, 3.5, 97.2)
+6. Inside, the kitchen: camera (-509.2, 3.3, 103.2) target (-502.8, 2.7, 105.4)
 ## Needs from others
-- docs/CAMPUS.md: the rows of Elliott A and B are hero buildings now too (`west-elliott-a`, `west-elliott-b`).
+- docs/CAMPUS.md: the rows of Elliott A, B and C are hero buildings now too (`west-elliott-a`, `west-elliott-b`, `west-elliott-c`).
 - docs/CAMPUS.md: the row of Encino Hall says "box"; it is a hero building now (`west-encino`).
 ## Open
-Elliott C; water tank; pumps; Parking Services.
+Water tank; pumps; Parking Services.
