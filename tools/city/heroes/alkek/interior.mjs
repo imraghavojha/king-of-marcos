@@ -88,8 +88,10 @@ export function interior(ctx,info,fixtures){
     }
   }
   const details=dress(root,ctx,info,fixtures);markStatic(root);
+  let whole;
   return {root,change(on){electric.change(on);details.change(on);},update(){electric.update();details.update();},break(id){details.break(id);
-    if(owners.has(id)){for(const i of owners.get(id))panes.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));panes.instanceMatrix.needsUpdate=true;}
+    if(owners.has(id)){whole??=panes.instanceMatrix.array.slice();for(const i of owners.get(id))panes.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0));panes.instanceMatrix.needsUpdate=true;}
+  },mend(){details.mend();if(whole){panes.instanceMatrix.array.set(whole);panes.instanceMatrix.needsUpdate=true;}
   },dispose(){
     electric.dispose();ctx.scene.remove(root);
     root.traverse(m=>{if(m.isMesh){m.dispose?.();m.geometry.dispose();m.material.map?.dispose();m.material.dispose();}});

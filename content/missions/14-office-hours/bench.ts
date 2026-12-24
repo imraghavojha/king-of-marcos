@@ -27,6 +27,7 @@ export const stands: Vec3[] = [[-652.1, FLOOR, 225], [-650.8, FLOOR, 225.1], [-6
 
 export const words = {
   rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
+  door: say('master', 'That was my door.'),
   here: say('master', 'Come here. Slowly. Where I can see your hands.'),
   smiths: say('master', 'You come through my door on a beam. Are you smiths?'),
   sent: say('master', 'Has somebody sent you for my scholar?'),
@@ -105,8 +106,9 @@ function watched(c: C) {
   n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
   if (n['bn/gone'] > 105 && free(c)) { speak(c, words.enough); return finish(c, 'silent'); }
   if (away(c)) return;
-  // From the far side of the shop the tank stands right beside him. Whoever looks at him looks at him.
-  const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK) && gaze(p, TANK) > gaze(p, FACE));
+  // Only a look that somebody makes: standing, not in the first two seconds, because one way in leads past the tank, and nearer to the tank
+  // than to him. From the far side of the shop it stands right beside him, and whoever looks at him looks at him.
+  const eyes = since(c, 'bn/near') > 2 && c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) < 0.8 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK) && gaze(p, TANK) > gaze(p, FACE));
   n['bn/eyes'] = Math.max(0, (n['bn/eyes'] ?? 0) + (eyes ? 1 : -0.25));
   // The first time he only asks. That is the warning, and there is no second one.
   if (n['bn/eyes'] > 34 && free(c) && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
@@ -255,6 +257,8 @@ export function bench(c: C) {
   }
   // The sentences of the first two steps come from the moment itself. Here they get their time as well.
   for (const [step, a] of [['rule', words.rule], ['come', words.here]] as const) if (c.big === step && mark(c, 'bn/said/' + step)) hold(c, a);
+  // A load of steel has just come through it. He says so when they are on their way to him: his first sentence is not to be cut off.
+  if ((c.big === 'come' || c.big === 'talk') && c.counters['crane/in'] !== undefined && c.counters['bn/ask'] === undefined && c.counters['bn/open'] === undefined && free(c) && mark(c, 'bn/said/door')) speak(c, words.door);
   order(c);
   if (talking(c)) {
     if (since(c, 'bn/taken') < 2.5 && c.used('proof') && free(c) && mark(c, 'bn/said/takes')) speak(c, words.takes);

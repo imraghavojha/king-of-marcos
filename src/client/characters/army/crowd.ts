@@ -17,9 +17,12 @@ export interface Budget {
 }
 const BUDGETS: Record<TierName, Budget> = {
   low: { slots: 3900, live: 1200, triangles: 700_000, cards: 225_000, shadowTriangles: 260_000, near: 60 },
-  medium: { slots: 4096, live: 2550, triangles: 1_600_000, cards: 280_000, shadowTriangles: 600_000, near: 120 },
-  high: { slots: 4096, live: 4096, triangles: 3_000_000, cards: 420_000, shadowTriangles: 1_100_000, near: 220 },
+  medium: { slots: 4096, live: 2550, triangles: 1_000_000, cards: 280_000, shadowTriangles: 600_000, near: 120 },
+  high: { slots: 4096, live: 4096, triangles: 1_600_000, cards: 420_000, shadowTriangles: 1_100_000, near: 220 },
 };
+
+/** Triangles for the ranks behind: at most 260 men at the third level, everybody else at the fourth, and room to spare. */
+const REAR: Record<TierName, number> = { low: 700_000, medium: 1_300_000, high: 1_700_000 };
 
 const f32 = new Float32Array(1),
   u32 = new Uint32Array(f32.buffer);
@@ -77,7 +80,7 @@ export class DrawList {
 
 /**
  * Draws every soldier. Each one owns a slot: his clothes and colours in the dress buffer and his bones in the bone buffer.
- * Compute shaders pose the slots and write three triangle lists (solid, hair, shadow), so the army costs three draws.
+ * Compute shaders pose the slots and write four triangle lists (solid, ranks behind, hair, shadow), so the army costs four draws.
  */
 export class Crowd {
   readonly budget: Budget;
@@ -87,6 +90,8 @@ export class Crowd {
   readonly solid: DrawList;
   readonly cards: DrawList;
   readonly shadow: DrawList;
+  /** The ranks behind: small, many, and drawn from the front side only. */
+  readonly rear: DrawList;
   readonly group = new THREE.Group();
   /** Index ranges of the shadow list by distance from the camera, so each shadow cascade draws only its own ring. */
   readonly bands: { far: number; end: number }[] = [];
@@ -145,7 +150,8 @@ export class Crowd {
     this.solid = new DrawList(budget.triangles, budget.slots, false);
     this.cards = new DrawList(budget.cards, 1400, true);
     this.shadow = new DrawList(budget.shadowTriangles, budget.slots, false);
-    const { solid, hair, shadow, now, then } = armyMaterial(data, this.buffers, tier);
+    this.rear = new DrawList(REAR[tier], budget.slots, false);
+    const { solid, rear, hair, shadow, now, then } = armyMaterial(data, this.buffers, tier);
     this.nowUniform = now;
     this.thenUniform = then;
     const mesh = (list: DrawList, material: THREE.Material, name: string) => {
@@ -160,6 +166,7 @@ export class Crowd {
     mesh(this.cards, hair, 'Army hair');
     const caster = mesh(this.shadow, shadow, 'Army shadows');
     markShadowOnly(caster);
+    mesh(this.rear, rear, 'Army ranks');
     caster.onBeforeRender = (_r, _s, camera) => {
       const c = camera as THREE.OrthographicCamera,
         reach = c.isOrthographicCamera ? (c.right - c.left) * 0.75 : Infinity;
@@ -198,7 +205,7 @@ export class Crowd {
     data.skeletons.forEach((s, k) => {
       for (let b = 0; b < BONES; b++) rest.set([s.rest[b * 3], s.rest[b * 3 + 1], s.rest[b * 3 + 2], s.parents[b]], (k * BONES + b) * 4);
     });
-    const entryBytes = (this.solid.entries.length + this.cards.entries.length + this.shadow.entries.length) * 4;
+    const entryBytes = (this.solid.entries.length + this.cards.entries.length + this.shadow.entries.length + this.rear.entries.length) * 4;
     this.gpu = {
       commands: make(this.commands.byteLength, STORAGE),
       entries: make(entryBytes, STORAGE),
@@ -210,7 +217,7 @@ export class Crowd {
       attachUniform: make(16, UNIFORM),
       source: make(data.indices.byteLength, STORAGE, data.indices as Uint32Array<ArrayBuffer>),
     };
-    this.batches = make(256 * 3, UNIFORM);
+    this.batches = make(256 * 4, UNIFORM);
     const pipeline = (code: string, label: string) =>
       device.createComputePipeline({
         label,
@@ -234,7 +241,7 @@ export class Crowd {
     this.groups = {
       pose: group(this.pipelines.pose, [g.frameUniform, g.frames, g.commands, g.rest, bones, g.cloth, dress]),
       attach: group(this.pipelines.attach, [g.attachUniform, g.attach, bones]),
-      index: [this.solid, this.cards, this.shadow].map((list, i) =>
+      index: [this.solid, this.cards, this.shadow, this.rear].map((list, i) =>
         group(this.pipelines.index, [
           { buffer: this.batches, offset: i * 256, size: 16 },
           g.entries,
@@ -256,7 +263,7 @@ export class Crowd {
   alloc(outfit: Outfit): number {
     const slot = this.free.pop();
     if (slot === undefined) return -1;
-    this.solid.dirty = this.cards.dirty = this.shadow.dirty = true;
+    this.solid.dirty = this.cards.dirty = this.shadow.dirty = this.rear.dirty = true;
     this.outfits[slot] = outfit;
     this.write(this.buffers.dress, slot * DRESS_WORDS, outfit.dress as Uint32Array<ArrayBuffer>);
     return slot;
@@ -273,7 +280,7 @@ export class Crowd {
 
   /** Sends changed dress words of a slot: hidden parts, wounds, soot. */
   redress(slot: number, from = 0, to = DRESS_WORDS): void {
-    if (from < 32 || to > 63) this.solid.dirty = this.cards.dirty = this.shadow.dirty = true;
+    if (from < 32 || to > 63) this.solid.dirty = this.cards.dirty = this.shadow.dirty = this.rear.dirty = true;
     const o = this.outfits[slot];
     if (o) this.write(this.buffers.dress, slot * DRESS_WORDS + from, o.dress.subarray(from, to) as Uint32Array<ArrayBuffer>);
   }
@@ -299,6 +306,7 @@ export class Crowd {
     this.solid.clear();
     this.cards.clear();
     this.shadow.clear();
+    this.rear.clear();
     this.bands.length = 0;
     this.nowUniform.value = this.parity * this.budget.slots * BONES;
     this.thenUniform.value = (1 - this.parity) * this.budget.slots * BONES;
@@ -327,7 +335,7 @@ export class Crowd {
       floats = this.floats,
       ints = this.ints,
       header = this.header;
-    if (!this.commandCount && !this.attachCount && !this.solid.written && !this.shadow.written && !this.cards.written) {
+    if (!this.commandCount && !this.attachCount && !this.solid.written && !this.rear.written && !this.shadow.written && !this.cards.written) {
       for (const m of this.group.children) m.visible = false;
       return;
     }
@@ -365,8 +373,8 @@ export class Crowd {
       pass.dispatchWorkgroups(Math.ceil(this.attachCount / 64));
     }
     pass.setPipeline(this.pipelines.index);
-    for (let i = 0; i < 3; i++) {
-      const list = i === 0 ? this.solid : i === 1 ? this.cards : this.shadow;
+    for (let i = 0; i < 4; i++) {
+      const list = i === 0 ? this.solid : i === 1 ? this.cards : i === 2 ? this.shadow : this.rear;
       if (list.count && list.dirty) {
         header[0] = first;
         header[1] = list.count;

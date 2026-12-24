@@ -311,6 +311,7 @@ export class Runtime implements MissionContext {
     const g = this.g,
       s = g.s;
     if ('heroSets' in action) applyHeroSets(g.world, g.cityIndex, s.heroSets, action.heroSets);
+    else if ('cars' in action) s.softCars = action.cars === 'soft';
     // Before 'pace', which a herd may have as well.
     else if ('herd' in action) {
       if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);

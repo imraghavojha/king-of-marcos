@@ -156,6 +156,8 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
   return q;
 }
 /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
+/** Metres from a player at which a group with a plan forms, seen or not. */
+const READY = 34;
 /** Ticks a group waits where it was sent to be first. */
 const PATIENCE = 1350;
 /** What a group is sent for. `stay`: they are there first and wait, looking away from this yaw. */
@@ -768,17 +770,22 @@ export function regroup(g: Game) {
     for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !a.boss[i]) g.runtime.retire(v.id[i]);
   }
   // Whoever the mission itself had sent, and is close, starts again from further away.
-  const n = home < 0 ? 0 : land.spread(home, 100),
-    free: Vec3[] = [];
-  for (let k = n - 1; k > n * 0.3 && free.length < 80; k -= 7) {
-    const at = land.point(land.reached[k]);
-    if (away(g, at[0], at[2]) > 35 && hidden(g, ...at)) free.push(at);
-  }
+  // The places are only looked for if there is such a man: it takes thousands of lines of sight.
+  let free: Vec3[] | undefined;
+  const places = () => {
+    const n = home < 0 ? 0 : land.spread(home, 100),
+      list: Vec3[] = [];
+    for (let k = n - 1; k > n * 0.3 && list.length < 80; k -= 7) {
+      const at = land.point(land.reached[k]);
+      if (away(g, at[0], at[2]) > 35 && hidden(g, ...at)) list.push(at);
+    }
+    return list;
+  };
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || v.pose[i] || a.passive[i]) continue;
     a.wind[i] = a.special[i] = 0;
     a.delay[i] = Math.max(a.delay[i], 150 + (v.look[i] % 60));
-    if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || away(g, v.x[i], v.z[i]) > 40 || !free.length) continue;
+    if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || away(g, v.x[i], v.z[i]) > 40 || !(free ??= places()).length) continue;
     [v.x[i], v.y[i], v.z[i]] = free.pop()!;
     a.climb[i] = a.stun[i] = a.vy[i] = a.detour[i] = a.progress[i] = 0;
     a.paths.delete(i);
@@ -893,6 +900,11 @@ export function watch(g: Game) {
           q.alert = s.time + 1200;
         }
       if (q.awake) continue;
+    }
+    // Those with a plan need room for it. They get ready round the corner, before he stands in front of them.
+    if (check && q.hired && a.band[lead] && !full && away(g, v.x[lead], v.z[lead]) < READY) {
+      wake(g, q);
+      continue;
     }
     if (q.calm) continue;
     // One pair of eyes at a time, taking turns. Hunters know whom they are looking for.

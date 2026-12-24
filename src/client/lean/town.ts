@@ -2,7 +2,7 @@ import type { AssetStore } from '../core/context.ts';
 import type { CityIndex } from '../../shared/city.ts';
 import type { Sent } from '../world/buildings/worker.ts';
 import type { Unpacked } from './unpack.ts';
-import { sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
+import { nearest, sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
 
 type Range = [first: number, count: number];
 interface Head { vertices: number; indices: number; runs: number; clusters: number; buildings: number[]; squares: { i: number; j: number; y: [number, number]; /** Walls, the plain shape for far out, rooms, panes: which clusters. */ sections: [Range, Range, Range, Range] }[] }
@@ -24,7 +24,11 @@ export class Town {
   readonly reach: { detail: number; full: number; plain: number };
   /** Called when something that casts a shadow has changed. */
   changed: (x: number, z: number) => void = () => {};
+  /** The share of lit windows, a byte for each building. */
+  readonly lit: WebGLTexture; private readonly shares = new Uint8Array(128 * 128).fill(115); private dim = true;
+  light(id: number, share: number): void { const v = Math.round(Math.min(1, Math.max(0, share)) * 255); if (this.shares[id] !== v) { this.shares[id] = v; this.dim = true; } }
   constructor(gl: GL, assets: AssetStore, index: CityIndex, reach: Town['reach']) {
+    this.lit = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.lit); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 128, 128); nearest(gl, gl.TEXTURE_2D);
     this.gl = gl; this.assets = assets; this.index = index; this.reach = reach; const by = new Map<string, Tile>();
     index.buildings.forEach((b, id) => { let t = by.get(b.tile); if (!t) { by.set(b.tile, t = { name: b.tile, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, ids: [], plain: null, full: null, worn: null, asked: { plain: false, full: false } }); this.tiles.push(t); } t.ids.push(id); t.x0 = Math.min(t.x0, b.min[0]); t.z0 = Math.min(t.z0, b.min[2]); t.x1 = Math.max(t.x1, b.max[0]); t.z1 = Math.max(t.z1, b.max[2]); this.byBuilding.set(id, t); });
   }
@@ -49,7 +53,7 @@ export class Town {
     const id = ++this.asks; this.worker.postMessage({ id, data }, data instanceof ArrayBuffer ? [data] : [data.position, data.normal, data.uv, data.tint, data.info, data.index, data.slots].map((a) => a.buffer) as ArrayBuffer[]); return new Promise((done) => this.waiting.set(id, done));
   }
   /** Sends the next bite of whatever has arrived. */
-  private upload(): void { const next = this.feed[0]; if (next && next()) this.feed.shift(); }
+  private upload(): void { if (this.dim) { this.dim = false; const { gl } = this; gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.lit); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 128, gl.RED, gl.UNSIGNED_BYTE, this.shares); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } const next = this.feed[0]; if (next && next()) this.feed.shift(); }
   private async load(t: Tile, kind: 'plain' | 'full'): Promise<void> {
     t.asked[kind] = true; this.busy++;
     try {
