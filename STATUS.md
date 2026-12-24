@@ -1,5 +1,5 @@
 state: ready
-step: life in mission 14, "Office Hours": all ten are in. Two comparisons over more seeds are still running, see Tested
+step: life in mission 14, "Office Hours": all ten are in.
 
 ## Take over
 - `content/missions/14-office-hours/life.ts` (new), `src/client/stage/missions/14-life.ts` (new), `tests/missions/life-14.test.ts` (new, 37 tests)
@@ -31,19 +31,18 @@ Before is my first commit (4f56e54), after is d254a33, both on the same new pack
 - `every-6`, the game's own checks of mission 14 (late joiners see the same, four players under 40 KB/s, the same after every checkpoint): pass. `b-game`, `c-game`, `opening`, `explore`, `caught`, `session`, `save`: 6 fail, all in other missions, and the same 6 without my work.
 
 **Two things that are not simply "as before":**
-- With only the first four in, two of 48 games did not finish (wanderer 1 at (-513, 7, 37), trespasser 1 at (-711, 12, 10)). None of my men or props is within 75 m of either. The second is a pit about three metres deep, and the bot hops in it until its time is over. With all ten in, the same players finish. @@PAIRS@@
+- With only the first four in, two of 48 games did not finish (wanderer 1 at (-513, 7, 37), trespasser 1 at (-711, 12, 10)). None of my men or props is within 75 m of either. The second is a pit about three metres deep, and the bot hops in it until its time is over. With all ten in, the same players finish. To be sure I played these two players with twenty seeds each: 38 of 40 finish before, 39 of 40 after. The places where they get stuck have nothing to do with the ten: (-667, 12, -63) twice before; (-832, 1, 349) after, where six of the game's own hunters circle at (-836, 0, 370) and do not get to the player.
 - In the ride with the crane, "runs back" now has the drop into the forge in sight for 49 % of it, before 60 %; half is needed. So I played this one player with eight seeds: the whole ride is seen in 3 of 8 games before and 2 of 8 after, and where the player looks away at the drop the share is 60, 51, 65, 49 before and 49, 48, 60, 61 after. It lies on the edge either way, and a different roll of the dice tips it. Not caused by the situations, but worth a look by the author: this player misses the ride more often than not (`npm run lab -- moments 14 --habit "runs back" --seed 2`).
 
 ## Pictures, please
-**One film, 60 s, in which nobody shoots.** Mission 14, act `gun`, night as the mission has it, start at (-716, 14, 98), weapon down:
-1. 0–15 s: walk to (-719, 15, 90), look at the row of recruits (-723.7, 15, 87). At the shout and the red flag, crouch with them. One of the three should be down late.
-2. 15–30 s: on to the table (-750, 16.7, 91), look at the queue: the first is sent to the back.
-3. 30–45 s: take the spare flag at (-724.6, 15, 90). Everybody around the gun should lie down, one after another, not all in one tick.
-4. 45–60 s: pull the wedge at (-731.3, 15.6, 78.3), stand back at (-727, 15.5, 82) and watch the barrel follow the chalk to the candle.
+**One film, 60 s, in which nobody shoots.** Mission 14, three pieces. I have let a machine walk the first one with four seeds: 33 s, no shot, no damage.
+1. **0–35 s, act `gun`**, start at (-716, 14, 98). Walk to the crate at (-724.6, 15, 91.2) and raise the red flag (about second 5; the recruits stand 4 m further on). On to (-730.2, 15.6, 79.4), pull the wedge (hold for 2.4 s). Step back to (-727, 15.5, 80) and watch the barrel follow the chalk to the candle. By second 29 to the match, (-735, 15.8, 71.2), light it, look west to the wagons. The flag holds until about second 31: do not dawdle.
+2. **35–47 s, act `forge`**, from (-642.5, 4.83, 202.6) to the printer at (-638, 4.83, 204). Stay at least 2 m away. Not longer than about 12 s, then the guards on the gallery see you.
+3. **47–60 s, act `site`**, from (-755, -3.2, 302) to the waiting room, (-761, -3.2, 297.5). A number is called every 22 s, the first one 5 s after the start. The patrol sees you after about 10 s.
 
-Questions it should answer: does one understand the rule of the flag without a word? Does the barrel really end at the candle? Does the queue read as a queue?
+Questions it should answer: does one see why they all lie down? Do they go down one after another and not all at once? Does the barrel really end at the candle? Does the printer read as "in order of size"? Does one understand that the number is nobody's?
 
-If there is time for two stills: the printer from (-641.5, 6.4, 206.5) to (-637.8, 4.9, 203.8) (does it read as "in order of size"?), and the lobby from (-631, -3.4, 209) to (-622, 5, 213) six seconds after `life/planes/fly` (does the folded sheet read as a paper plane?).
+If there is time for two stills: the queue from (-744, 18, 85) to (-750, 17.2, 90.5) (does it read as a queue?), and the lobby from (-631, -3.4, 209) to (-622, 5, 213) six seconds after `life/planes/fly` (does the folded sheet read as a paper plane?).
 
 ## Needs from others
 - **Author of 14, one line:** the beacon in `gun` points to `hoist` as long as the hoist is active. After the wedge it should point to the match. In `index.ts`, act `gun`, `beacon`, change `!c.prop('hoist')?.active` to `(!c.prop('hoist')?.active || c.used('life/wedge'))`. I cannot do it from my side, because `works.ts` reads a hoist that is off as a chain that runs. Without it the goal marker sends whoever has pulled the wedge to a chain they do not need. They can still light the gun.
