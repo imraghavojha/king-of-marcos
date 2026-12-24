@@ -33,10 +33,12 @@ const SLIPS = 4.6;
 export const roofGoal = (c: C) => (!c.used('radio') || (c.used('mast') && !(since(c, 'mast/slips') >= 0 && !c.used('stay'))) ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
 
 // ---- The door on nine
+/** Seconds after which he has got it open himself, from the inside. That is loud. */
+const SHOULDER = 120;
 /** The wall it is in, and the two beside his room. Whoever makes a hole has made a way. */
 const WALLS: [x: number, y: number][] = [[-5.42, -10.68], [-7.83, -12.86], [-3, -12.86]];
 export function opened(c: C) {
-  if (c.counters['door/open'] || c.used('door')) return true;
+  if (c.counters['door/open'] || c.used('door') || since(c, 'door/heard') > SHOULDER) return true;
   if (split(c)) return true;
   if (c.tick % 5) return false;
   const w = host(c).world, door = w.panelBase(DOOR);

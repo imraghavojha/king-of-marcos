@@ -153,7 +153,7 @@ export default {
     { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 5, actions: [cue('mast/up')] },
     { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 14, actions: [cue('mast/held')] },
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
-    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, work: 0.8, actions: [cue('bar/taken')] },
+    { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },

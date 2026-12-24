@@ -429,6 +429,27 @@ test('a stage takes nothing from the house next door, however old the tower in t
   assert.equal(up(), was);
 });
 
+test('two of theirs in one place: one steps aside, whoever he is', built, async () => {
+  const t = await later('lift', spot(5, -9, 9)), { g } = t, a = g.s.army, v = a.view, at = spot(5, 4, 3);
+  t.quiet();
+  g.runtime.act({ spawn: { unit: 'levy', at, group: 'pairs', fixed: true, pose: 'spectate' } } as never);
+  g.runtime.act({ spawn: { unit: 'levy', at, group: 'pairs', fixed: true, pose: 'spectate' } } as never);
+  t.step();
+  const code = a.groups.indexOf('pairs'), two = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.group[i] === code && a.hp[i] > 0), gap = () => Math.hypot(v.x[two[0]] - v.x[two[1]], v.z[two[0]] - v.z[two[1]]);
+  assert.equal(two.length, 2);
+  for (const axis of [v.x, v.z]) axis[two[1]] = axis[two[0]];
+  t.wait(3);
+  assert.ok(gap() > 0.4, 'they are ' + gap().toFixed(2) + ' m apart');
+});
+
+test('the man behind the door does not wait for ever', built, async () => {
+  const t = await later('knocking', spot(9, -5.4, -8.7)), { has } = t;
+  assert.ok(t.until(() => has('door/heard'), 5), 'somebody hears him');
+  t.put(t.p, spot(9, 4, 9));
+  assert.ok(t.until(() => has('door/open'), 125, () => (t.g.s.time % 15 || t.quiet(), {})), 'he puts his shoulder to it');
+  assert.ok(t.until(() => t.n['guard/found'] !== undefined, 5) || t.act() === 'door');
+});
+
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
   await leaned(t);
