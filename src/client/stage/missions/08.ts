@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
-import { RACKS, WORN } from '../../../../content/missions/08-command-performance/wardrobe.ts';
+import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
 import { kingHangs, MOUTH } from '../things/index.ts';
@@ -54,7 +54,9 @@ function theFour(f: Frame) {
 /** Lit from in front and below by a row of footlights, and by nothing else: what is not on the stage is velvet black. */
 function theStage(f: Frame, yaw: number) {
   const playing = onStageNow(f);
-  for (const u of [-3.4, 0, 3.4]) f.light('footlight' + u, stagePoint(u, 4.7, 0.42), 640, 6.5, FOOT);
+  // The evening is over: nothing in there is worth going back for, and the light is outside.
+  const out = f.is('bridge', 'page', 'complete');
+  if (!out) for (const u of [-3.4, 0, 3.4]) f.light('footlight' + u, stagePoint(u, 4.7, 0.42), 640, 6.5, FOOT);
   f.put('readerStand', 'lecternStand', 'lectern', { yaw });
   f.put('script', 'paper', stagePoint(0, 0.49, 1.135), { yaw, pitch: -1.23 });
   if (playing) {
@@ -68,7 +70,7 @@ function theStage(f: Frame, yaw: number) {
   const i = boss(f.s, 'herald'), a = f.s.soldiers;
   if (i < 0) return;
   const him: Vec3 = [a.x[i], a.y[i] + 1.28, a.z[i]];
-  if (!playing) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
+  if (!playing && !out) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
   if (f.recent('herald/staff', 0.61)) f.put('swing', 'staff', him, { yaw: a.yaw[i] + 10.3 * f.age('herald/staff') });
   if (f.recent('herald/parry', 0.42)) f.put('strike', 'flash', him, { size: 0.34 });
   if (f.recent('herald/raises', 0.62) || (f.recent('herald/first/staff', 1.6))) { const t = f.age('herald/raises'); f.put('raised', 'staff', f.at(him, 0, 0.75), { yaw: a.yaw[i] + 1.57, pitch: 0.4, roll: -1.1 + 0.2 * Math.sin(t * 20) }); f.light('raisedLight', f.at(him, 0, 1.2), f.recent('herald/first/staff', 1.6) ? 900 : 420, 3.4, 0xff5a30); }
@@ -102,15 +104,15 @@ function theMachines(f: Frame, yaw: number) {
   f.put('hangingBridge', 'setBridge', bridge, { yaw, roll: -0.075 * u });
   for (const s of [-1, 1]) f.put('bridgeRope' + s, 'rope', stagePoint(u * 0.75 + s * 1.05, SWING.lane, up + 2.6), { size: 2.4, roll: 0.06 * u });
   if (going) f.light('bridgeRush', f.at(bridge, 0, 1.6), 520, 4, 0xffd9a0);
-  for (const [id, model, by] of [['rig/swing', 'rope', 'swing'], ['rig/deck', 'wheel', 'deck'], ['rig/weight', 'rope', 'weight']] as const) {
-    const at = f.at(id, 0, id === 'rig/weight' ? 1.15 : 0.35);
-    f.put(id, model, at, { size: model === 'wheel' ? 1.1 : 0.85, yaw, roll: id === 'rig/deck' && f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 });
-    f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
+  for (const [id, by] of [['rig/swing', 'swing'], ['rig/deck', 'deck'], ['rig/weight', 'weight']] as const) {
+    // Each stands with its front to the middle of the stage, where whoever needs it comes from.
+    const at = f.at(id, 0, id === 'rig/weight' ? 1.15 : 0.35), foot = f.at(at, 0, -1.15), front = face(foot, f.at('lectern'));
+    if (id === 'rig/deck') { f.put(id, 'deckWheel', f.at(foot, 0, 1, -0.24, front), { yaw: front, roll: f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 }); f.put(id + '-post', 'deckGear', foot, { yaw: front }); }
+    else f.put(id, 'pinRail', foot, { yaw: front });
     if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'swords', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
   }
   // The rope of the flap at the west ramp. It is only a rope: what it holds can be seen.
-  f.put('bolt', 'rope', f.at('bolt', 0, 0.9), { size: 0.85, yaw });
-  f.put('bolt-post', 'post', f.at('bolt', 0.22, -0.3, 0.16));
+  f.put('bolt', 'pinRail', f.at('bolt', 0, 0), { yaw: face(f.at('bolt'), f.at('lectern')) });
   if (f.active('bolt')) f.light('bolt-lamp', f.at('bolt', 0, 1.6, 0.3), 260 * pulse, 2.6, 0xffe2b4);
   for (const p of f.s.props ?? []) {
     if (!p.active && !(p.id === 'lever' && !f.has('trap/open'))) continue;
@@ -123,7 +125,7 @@ function theMachines(f: Frame, yaw: number) {
       f.put('base', 'breaker', p.position, { yaw });
       f.put('lever', 'lever', f.at(p.position, 0, 0, 0.18, yaw), { yaw, pitch: -0.67 });
       if (!spent('trap')) { f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), 210 * pulse, 3, GOLD); f.light('trapGlow', f.at('trapEast', 0, 0.12), 90 * pulse, 1.8, GOLD); }
-    } else if (p.id === 'board') { f.put('sliders', 'sliders', f.at(p.position, 0, -0.1), { yaw }); f.light('boardLight', f.at(p.position, 0, 0.5), 130, 2.6, GOLD); }
+    } else if (p.id === 'board') { f.put('sliders', 'lightDesk', f.at(p.position, 0, -0.99), { yaw }); f.light('boardLight', f.at(p.position, 0, 0.5), 130, 2.6, GOLD); }
   }
   // The house curtain hangs over the footlights on three ties. Every tie that goes lets a third of it sag.
   const cut = [0, 1, 2].filter((n) => !f.active('tie/' + n)).length, fall = f.has('curtain/fall') ? clamp(f.age('curtain/fall') / 0.9) : 0;
@@ -163,14 +165,6 @@ function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
   if (part === 'king') f.put(key, 'stageCrown', f.at(at, 0, -0.07), { yaw });
   else if (part === 'sergeant') f.put(key, 'stageSash', f.at(at, 0, -0.42), { yaw });
   else f.put(key, 'treeCostume', at, { yaw, roll: 0.015 * Math.sin(f.t * 2) });
-}
-function costumes(f: Frame) {
-  for (const part of WORN) {
-    const at = f.s.props?.find((p) => p.id === 'worn/' + part && p.active)?.position;
-    // The simulation says roughly where. The one who stands there says exactly.
-    const who = at && [...f.s.players].sort((p, q) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) - Math.hypot(q.position[0] - at[0], q.position[2] - at[2]))[0];
-    if (who && who.health > 0 && who.vehicle === null) dress(f, 'on/' + part, part, f.at(who.position, 0, who.stance === 'crouch' ? 1.22 : 1.76), who.yaw);
-  }
 }
 
 /** She sits in a hole in the floor with a candle and the only copy that has every page. */
@@ -325,7 +319,10 @@ function theIsland(f: Frame) {
   f.put('bill', 'playbill', BILL, { yaw: turn + 0.05 * Math.sin(f.t * 1.7), size: 1.25 });
   f.light('billLight', f.at(BILL, -0.7, 0.5, -0.5), 24 * flicker(4), 2.6, GOLD);
   // One warm door on every side.
-  for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), 1300 * flicker(n + 7), 7.5, FOOT);
+  const home = f.is('bridge', 'page', 'complete');
+  for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), (home ? (door === 'southDoor' ? 3200 : 260) : 1300) * flicker(n + 7), 7.5, FOOT);
+  // On the way home there are lanterns on the causeway, one after the other, all the way to the bus.
+  if (home) for (const [n, [x, y, z]] of ([[153.4, -35.3, 293], [154.3, -35.4, 299.5], [155.5, -35.5, 306], [156.3, -35.6, 312.5], [156.6, -35.8, 319]] as Vec3[]).entries()) f.lamp('homeward' + n, [x, y, z], true, 420 * flicker(n + 31));
   // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
   for (const [n, [x, z]] of [[136.1, 232.6], [126.3, 242.1], [122.4, 270.9], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [159.3, 285.8], [161.4, 235.5], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.
@@ -334,11 +331,11 @@ function theIsland(f: Frame) {
     if (part === 'coats') f.put('rail', 'coats', f.at(at, 0, 0, 0.9), { yaw: 0 });
     else if (f.active('coat/' + part)) dress(f, 'rack/' + part, part, f.at(at, 0, 1.75), 0.6);
     if (part !== 'coats') f.put('hook/' + part, 'costumeStand', at, { yaw: 0.6 });
-    if (f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
+    if (!home && f.active('coat/' + part)) f.light('coatLight/' + part, f.at(at, 0, 2.2), 420, 4.2, GOLD);
   }
   f.put('vanity', 'table', f.at('dressingB', -1.2, 0, -1.2), { yaw: 0.145 });
   for (let i = 0; i < 4; i++) f.put('mask' + i, 'mask', f.at('dressingB', -1.62 + i * 0.28, 0.83, -1.15), { yaw: i * 0.3 });
-  f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), 420, 4.4, GOLD);
+  if (!home) f.light('vanityLight', f.at('dressingB', -1.2, 1.7, -1), 420, 4.4, GOLD);
 }
 
 function theBus(f: Frame) {
@@ -377,6 +374,19 @@ function theFire(f: Frame) {
   for (const s of [-1, 1]) f.light('roofFire' + s, [147 + 11 * s, -21.4, 266], 9000 * grown * lick(s + 5), 40, FIRE);
 }
 
+/** The others he has caught for his play, in the passage before the line. Drawing only: they stand along the wall, tools/characters/people. */
+function theOthers(f: Frame) {
+  if (!f.is('queue', 'wardrobe', 'call', 'play') || !f.s.players.some((p) => Math.hypot(p.position[0] - 137, p.position[2] - 254) < 30)) return;
+  // One has been out there already and cannot stop shaking. Somebody holds them, and says nothing, because there is nothing to say.
+  const wall = -Math.PI / 2, ended = f.has('play/stops');
+  f.actor('others/shakes', 'student', [136.68, -35.29, 255.6], ended ? 'cower' : 'shake', wall + 0.15);
+  f.actor('others/holds', 'cook', [136.66, -35.29, 256.02], ended ? 'cower' : 'comfort', wall);
+  // And one still learns the lines, turned to the shelves, because there it is quiet.
+  f.actor('others/learns', 'coach', [137.9, -35.29, 248.9], ended ? 'cower' : 'lines', wall - 0.5);
+  f.lamp('othersLamp', [136.55, -35.29, 254.7], true, 210);
+  f.lamp('learnsLamp', [137.5, -35.29, 248.2], true, 170);
+}
+
 export const performance: Score = (f) => {
   const yaw = face(f.at('lectern'), f.at('house'));
   theIsland(f);
@@ -390,7 +400,7 @@ export const performance: Score = (f) => {
   theDeath(f);
   theFall(f);
   thePrompter(f, yaw);
-  costumes(f);
+  theOthers(f);
   theLight(f);
   theMachines(f, yaw);
 };

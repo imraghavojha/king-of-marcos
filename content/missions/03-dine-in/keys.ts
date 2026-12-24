@@ -20,7 +20,7 @@ const cue = (signal: string): Action => ({ signal });
 const LANTERNS: readonly Vec3[] = [room(0.4, -5.2), room(-1.6, -7.4), room(0, 1.6), room(2, -7.2)];
 const FRONT: Vec3 = room(0.4, -10.4), WITHIN: Vec3 = room(0.4, -8), OUTSIDE: Vec3 = room(0.4, -13.5);
 /** Seconds after which they come, keys or no keys, and after which she starts it without. */
-const PATIENCE = 26, WITHOUT = 100, LOOKS = 26, SEES = 6.5, /** After he has told somebody to sit down. */ GRACE = 75;
+const PATIENCE = 26, WITHOUT = 100, LOOKS = 26, SEES = 6.5, /** After he has told somebody to sit down. */ GRACE = 130;
 export const keysProp: Prop = { id: 'keys', via: 'use', at: HOOK, radius: 2.1, work: 1.4, phase: 'nobody', actions: [] };
 export const have = (c: C) => c.counters['keys/have'] !== undefined;
 /** Across the hall. */

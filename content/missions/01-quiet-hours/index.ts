@@ -1,7 +1,9 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, away, BOX, BUZZER, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } from './places.ts';
+import { areas, away, BOX, BUZZER, court, DOORSTEP, HUDDLE, CROSS, look, on, PARENT, starts, truckAt, truckYaw } from './places.ts';
 import { drive, onward, sights } from './drive.ts';
+import { dress, shy } from './dropped.ts';
+import { host } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { big, course, drivenHome, run, runAreas, way } from './run.ts';
 import { lifeBeat, lifeProps, lifeSetup } from './life.ts';
@@ -39,7 +41,7 @@ const alone = (c: C) => c.players.length === 1;
 /** Near things wait a little after far ones, unless somebody is already looking at them. */
 const calm = (c: C, seconds: number) => c.elapsed - (c.counters.lastFind ?? -99) > seconds;
 const inTown = (p: Vec3) => Math.hypot(p[0] - 3540, p[2] + 300) < 150;
-/** Remembers what the players have come across. Four of six is enough to know that something is very wrong. */
+/** Remembers what the players have come across. Five of six is enough to know that something is very wrong. */
 function found(c: C, what: string, now: boolean) {
   if (!now || !up(c)) return false;
   if (!c.counters['found/' + what]) c.counters.lastFind = c.elapsed;
@@ -47,7 +49,10 @@ function found(c: C, what: string, now: boolean) {
   return true;
 }
 const finds = (c: C) => Object.keys(c.counters).filter((k) => k.startsWith('found/')).length;
-const knows = (c: C) => finds(c) >= 4 && c.elapsed - c.counters.lastFind > 14;
+const knows = (c: C) => finds(c) >= 5 && c.elapsed - c.counters.lastFind > 14;
+/** Somebody stands where the horn and the first stone can be seen: on a balcony, or under the open sky. */
+const looksOut = (c: C) =>
+  !!c.near('balcony', 2.6) || c.players.some((p) => p.health > 0 && host(c).world.ray(p.position[0], p.position[1] + 1.8, p.position[2], 0, 1, 0, 9) < 0);
 /** The battery charges by itself while somebody is around, and faster with hands on the cables. */
 const charge = (c: C) => (c.counters.charge ?? 0) + c.work('cables');
 const running = (c: C) => charge(c) >= 1;
@@ -78,6 +83,19 @@ const lastPush: Encounter[] = [
   { id: 'crush', contingent: 'pilgrims', units: ['levy', 'levy', 'levy', 'spearman', 'levy', 'penitent', 'levy'] },
 ];
 
+/** Whoever took the leads has them, and so does everybody who has been beside somebody with them, on their feet or down. True when they are at the truck. */
+function carried(c: C) {
+  const has = (id: number) => !!c.counters['leads/' + id],
+    up = c.players.filter((p) => p.health > 0),
+    far = (p: { position: Vec3 }, at: Vec3) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
+  if (!c.players.some((p) => has(p.id))) {
+    const taker = [...up].sort((a, b) => far(a, areas.lounge.center) - far(b, areas.lounge.center))[0];
+    if (taker) c.counters['leads/' + taker.id] = 1;
+  }
+  for (const p of up) if (!has(p.id) && c.players.some((q) => has(q.id) && far(p, q.position) < 6)) c.counters['leads/' + p.id] = 1;
+  const truck = c.vehicle('truck');
+  return !!truck && up.some((p) => has(p.id) && far(p, truck.position) < 9);
+}
 /** Three ways between the shutter and the office, as areas. */
 const WAYS = ['four', 'pool', 'north'] as const;
 /** Neighbours who saw the truck. They run there, so there is somebody to run after. */
@@ -197,8 +215,8 @@ export default {
       settle: [...morning, cue('moment/power')],
       population: [
         { id: 'dryer', kind: 'guard', at: areas.dryer.center, count: 1, units: ['levy'], pose: 'sit', yaw: 0.8, calm: true },
-        { id: 'scouts', kind: 'guard', at: areas.frontEntry.center, count: 3, units: ['levy', 'spearman', 'levy'], yaw: 0.4 },
-        { id: 'lanterns', kind: 'patrol', at: areas.backGate.center, count: 3, units: ['levy'], yaw: 3 },
+        { id: 'scouts', kind: 'guard', pastime: true, at: areas.frontEntry.center, count: 3, units: ['levy', 'spearman', 'levy'], yaw: 0.4 },
+        { id: 'lanterns', kind: 'patrol', pastime: true, at: areas.backGate.center, count: 3, units: ['levy'], yaw: 3 },
       ],
       beats: [
         lifeBeat,
@@ -266,16 +284,18 @@ export default {
           actions: [cue('moment/lights'), lines.lights],
         },
         { id: 'crank', gap: 6, when: (c) => c.elapsed > 70, actions: [cue('truck/cranks')] },
+        // The best thing out there must not depend on where somebody happens to look. It makes itself heard under the balcony.
+        { id: 'snort', gap: 3, when: (c) => c.elapsed > 70 && !c.counters['found/horse'], actions: [cue('moment/horse')] },
       ],
       nudge: () => [lines.idleHome],
-      // Seen, loud, gone, at the truck, certain that something is wrong, or three minutes on the clock.
-      // Everything that is found brings the horn 20 seconds closer, but never on top of the find.
+      // Seen, loud, gone, at the truck, certain that something is wrong, or three minutes on the clock. Whoever looks around
+      // loses no time by it. The horn waits up to twenty seconds for somebody to stand where one can see what comes with it.
       done: (c) =>
-        during(c, 'home') && (c.seen || c.noise > 24 || outside(c) || atTruck(c, 9) || knows(c) || (c.elapsed > 170 - 20 * finds(c) && calm(c, 8))),
+        during(c, 'home') && (c.seen || c.noise > 24 || outside(c) || atTruck(c, 9) || knows(c) || (c.elapsed > 170 && calm(c, 8) && (looksOut(c) || c.elapsed > 190))),
     },
     {
       id: 'run',
-      goal: 'Get out',
+      goal: 'After them',
       region: ['complex'],
       // Everybody out here has a place in it. Nobody else stands about and draws the eye away.
       quiet: true,
@@ -288,8 +308,8 @@ export default {
         ...runners,
       ],
       population: [
-        { id: 'looters', kind: 'looters', groups: 3, count: [2, 3, 3, 4], units: ['levy', 'looter', 'levy'] },
-        { id: 'first', kind: 'stragglers', groups: 4, count: [2, 2, 3, 3] },
+        { id: 'looters', kind: 'looters', pastime: true, groups: 3, count: [2, 3, 3, 4], units: ['levy', 'looter', 'levy'] },
+        { id: 'first', kind: 'stragglers', pastime: true, groups: 4, count: [2, 2, 3, 3] },
       ],
       pressure: { limit: 4, rest: [18, 28], mix: foot },
       beats: [
@@ -299,6 +319,7 @@ export default {
           id: 'moment',
           when: (c) => {
             run(c);
+            shy(c);
             return false;
           },
           actions: [],
@@ -306,18 +327,23 @@ export default {
         { id: 'inside', when: (c) => c.elapsed > 1, actions: [lines.horn] },
         { id: 'stone', when: (c) => c.elapsed > 1.6, actions: [cue('moment/stone')] },
         { id: 'hit', when: (c) => c.elapsed > 3.4, actions: [{ blast: 'corner', radius: 5 }] },
-        { id: 'door', when: (c) => c.elapsed > 2.5 && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn1] },
-        { id: 'swords', when: (c) => c.elapsed > 7 && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn2] },
-        { id: 'where', when: (c) => c.elapsed > 13 && alone(c) && !!c.near(matePlace(c), 12), actions: [lines.mateHorn3] },
-        { id: 'follow', when: (c) => c.elapsed > 15 && alone(c), actions: [{ person: 'mate', to: 'court', pace: 'run' }] },
+        // The roommate knows where to and is the first to run. Whatever has not been said when it begins is left out.
+        { id: 'follow', when: (c) => c.elapsed > 1.2 && alone(c), actions: [lines.mateRun1, { person: 'mate', to: court(-0.4, 4.8), pace: 'run' }] },
+        { id: 'swords', when: (c) => c.elapsed > 7 && !c.big && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn2] },
         {
           // The wall is open. Whoever is in the court runs for it, and shouts.
           id: 'through',
           when: (c) => c.counters['run/front'] > 0 && c.tick - c.counters['run/front'] > 55,
-          actions: [lines.mateRun, ...DOORSTEP.map((to, i): Action => ({ person: i ? 'runner' + (i - 1) : 'mate', to, pace: 'run' }))],
+          actions: DOORSTEP.map((to, i): Action => ({ person: i ? 'runner' + (i - 1) : 'mate', to, pace: 'run' })),
         },
-        { id: 'duck', when: (c) => c.big === 'slab', actions: [lines.duck] },
+        { id: 'through/mate', when: (c) => c.big === 'front' && c.tick - c.counters['run/front'] > 55 && alone(c), actions: [lines.mateRun] },
+        // With friends there is no roommate. One of them says it.
+        { id: 'duck', when: (c) => c.big === 'slab' && alone(c), actions: [lines.duck] },
+        { id: 'duck/crew', when: (c) => c.big === 'slab' && !alone(c), actions: [lines.duckCrew] },
         { id: 'here', when: (c) => c.big === 'lot', actions: [lines.door] },
+        // Never alone between the first riders and the door.
+        { id: 'parent', when: (c) => c.big === 'lot', actions: [{ person: 'parent', kind: 'neighbour', at: PARENT.from }, { person: 'parent', to: PARENT.to, pace: 'run' }] },
+        { id: 'across', when: (c) => c.big === 'wing', actions: CROSS.flatMap(({ from, to }, i): Action[] => [{ person: 'cross' + i, kind: 'neighbour', at: from }, { person: 'cross' + i, to, pace: 'run' }]) },
         { id: 'kitchen', when: (c) => c.big === 'quiet', actions: [lines.safe] },
         {
           // Miles away when it begins. They have not walked past an army for nothing: it drives them home.
@@ -358,26 +384,30 @@ export default {
       settle: [{ setProp: 'leads', active: false }],
       population: [
         // The obvious way. He gathers everybody who is afraid around a fire and shouts louder than he believes it.
-        { id: 'flock', kind: 'camp', at: 'pool', count: [6, 7, 8, 9], units: ['priest', 'levy', 'penitent', 'levy', 'spearman', 'levy'] },
-        { id: 'edge', kind: 'patrol', at: 'deck4', count: [2, 3, 3, 4], units: ['levy', 'spearman'] },
+        { id: 'flock', kind: 'camp', pastime: true, at: 'pool', count: [6, 7, 8, 9], units: ['priest', 'levy', 'penitent', 'levy', 'spearman', 'levy'] },
+        { id: 'edge', kind: 'patrol', pastime: true, at: 'deck4', count: [2, 3, 3, 4], units: ['levy', 'spearman'] },
         // The quick way. Two who have found a refrigerator, and one who has had enough. None of them wants to fight.
-        { id: 'thieves', kind: 'looters', at: 'four', count: 2, units: ['looter', 'looter'] },
+        { id: 'thieves', kind: 'looters', pastime: true, at: 'four', count: 2, units: ['looter', 'looter'] },
         { id: 'homesick', kind: 'guard', at: areas.homesick.center, count: 1, units: ['levy'], pose: 'sit', calm: true },
         // The long way. A father, two sons and an uncle with what hung in the barn, and their dogs.
-        { id: 'family', kind: 'camp', at: 'north', count: [4, 4, 5, 5], units: ['levy', 'levy', 'levy', 'penitent'] },
+        { id: 'family', kind: 'camp', pastime: true, at: 'north', count: [4, 4, 5, 5], units: ['levy', 'levy', 'levy', 'penitent'] },
         { id: 'dogs', kind: 'patrol', at: 'northBack', count: [1, 2, 2, 3], units: ['dog'], contingent: 'orsola' },
-        { id: 'pickets', kind: 'guard', at: 'carports', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
+        { id: 'pickets', kind: 'guard', pastime: true, at: 'carports', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
       ],
       // Pilgrims on their first morning: who they are matters more than how many.
       pressure: { limit: 7, rest: [22, 36], bands: ['drum', 'falcon', 'shields', 'riders'], goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         lifeBeat,
         { id: 'errand', when: (c) => c.elapsed > 2.5, actions: [lines.mechanic0] },
+        // The call that broke off in the first minute.
+        { id: 'callback', gap: 6, when: (c) => c.elapsed > 12 && alone(c), actions: [lines.callback] },
         { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
         // Which way they came. Written down, because they will not get back by it.
         {
           id: 'ways',
           when: (c) => {
+            dress(c);
+            shy(c);
             if (!c.used('leads')) for (const [n, name] of WAYS.entries()) if (c.near(areas[name].center, areas[name].radius + 2)) c.counters['way/came'] = n + 1;
             return false;
           },
@@ -405,7 +435,7 @@ export default {
         },
       ],
       nudge: (c) => [c.used('leads') ? lines.idleBack : lines.idleArmed, cue('truck/cranks')],
-      done: (c) => c.used('leads') && atTruck(c, 9),
+      done: (c) => c.used('leads') && carried(c),
     },
     {
       id: 'truck',
@@ -423,12 +453,21 @@ export default {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
           id: 'battery',
           when: (c) => {
+            dress(c);
+            shy(c);
+            // It can burn and look like it. It is not lost in six seconds while they fight for it.
+            const t = c.vehicle('truck');
+            if (t && t.health > 0) {
+              c.counters['truck/low'] = Math.min(c.counters['truck/low'] ?? t.health, t.health);
+              t.health = Math.max(t.health, 150);
+            }
             if (atTruck(c, 22)) c.counters.charge = Math.min(1, (c.counters.charge ?? 0) + 1 / (30 * 110));
             return false;
           },
           actions: [],
         },
         { id: 'ask', when: (c) => c.elapsed > 3, actions: [lines.mechanic2] },
+        { id: 'lit', gap: 1, when: (c) => c.counters['truck/low'] < 330, actions: [lines.lit] },
         // Each side in turn, then two at once. All of them are far away when they are called.
         // More hands to hold the lot, more men to hold it against.
         {
@@ -480,12 +519,12 @@ export default {
         { director: false },
       ],
       population: [
-        { id: 'cart', kind: 'guard', at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: on(575).yaw + Math.PI },
+        { id: 'cart', kind: 'guard', pastime: true, at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: on(575).yaw + Math.PI },
         // No spears here: a spear stops a car, and nobody could know.
-        { id: 'fires', kind: 'camp', at: 'camp', count: [8, 9, 10, 12], units: ['levy', 'levy', 'priest', 'penitent'] },
-        { id: 'bridge', kind: 'guard', at: 'underpass', count: [5, 6, 7, 8] },
-        { id: 'shop', kind: 'looters', at: 'shop', count: [3, 4, 4, 5], units: ['looter', 'levy', 'looter'] },
-        { id: 'verge', kind: 'stragglers', groups: 8, count: 3 },
+        { id: 'fires', kind: 'camp', pastime: true, at: 'camp', count: [8, 9, 10, 12], units: ['levy', 'levy', 'priest', 'penitent'] },
+        { id: 'bridge', kind: 'guard', pastime: true, at: 'underpass', count: [5, 6, 7, 8] },
+        { id: 'shop', kind: 'looters', pastime: true, at: 'shop', count: [3, 4, 4, 5], units: ['looter', 'levy', 'looter'] },
+        { id: 'verge', kind: 'stragglers', pastime: true, groups: 8, count: 3 },
       ],
       pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
       beats: [

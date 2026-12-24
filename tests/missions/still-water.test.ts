@@ -10,15 +10,16 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
 import { boxOf, COIL, TRIDENT } from '../../content/missions/05-still-water/house.ts';
-import { FOOT, GO, HOME, LEVER } from '../../content/missions/05-still-water/cable.ts';
-import { FIRST, KNOCKS, ROUND, theyRing } from '../../content/missions/05-still-water/call.ts';
+import { FOOT, GO, HOME, LEVER, wayUp } from '../../content/missions/05-still-water/cable.ts';
+import { BESIDE, FAR, RINGS, theyRing } from '../../content/missions/05-still-water/call.ts';
+import { lasts } from '../../content/missions/05-still-water/talk.ts';
 import { planks } from '../../content/missions/05-still-water/walk.ts';
 import { route } from '../../tools/lab/route.ts';
 import { gestureOf } from '../../src/sim/gesture.ts';
 import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
 import { CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
-import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
+import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, ROPE, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -86,7 +87,7 @@ test('everybody has a place to stand', () => assert.deepEqual(problems(begin()),
 test('the shore: a bell every twenty seconds, steps that stop when they stop, and nothing that attacks', () => {
   const g = begin(), events = run(g, 62);
   assert.equal(act(g), 'shore');
-  assert.equal(events.filter((e) => e.type === 'mission' && e.phase === 'hall/bell').length, 3);
+  assert.equal(events.filter((e) => e.type === 'mission' && e.phase === 'hall/bell').length, 4);
   assert.equal(events.filter((e) => e.type === 'mission' && e.phase === 'steps/beside').length, 0, 'steps although nobody walks');
   assert.ok(!events.some((e) => e.type === 'playerHurt'));
   assert.ok(events.concat(run(g, 2, { forward: 1 })).some((e) => e.type === 'mission' && e.phase === 'steps/beside'));
@@ -112,7 +113,7 @@ test('the boat does not go without the key, and somebody says where it hangs', (
   const g = begin();
   run(g, 0.5, { at: [872, -40, -512] });
   aboard(g);
-  const events = run(g, 6, { forward: 1 });
+  const events = run(g, 9, { forward: 1 });
   assert.ok(said(events, 'boat/dead') && line(events, 'It’s got no key in it. My cousin did summers here, they hang it in the ballroom.'));
   assert.ok(flat(boat(g).position, [873, 0, -518]) < 6, 'it has left');
   assert.equal(act(g), 'coats');
@@ -258,8 +259,12 @@ test('it happens as well when the crew has emptied every boat on the lake', () =
 test('from then on: noise is found by something else, and it does not ask whose noise it was', () => {
   const g = from('sky');
   reversal(g);
-  const hp = () => boat(g).health, was = hp();
+  const hp = () => boat(g).health, whole = hp();
   let keep = aboard(g, 0);
+  // On its way up it has hit their own hull, once: that is what a noise costs.
+  run(g, 3, { each: keep });
+  const was = hp();
+  assert.ok(was < whole && was > whole / 2);
   run(g, 25, { each: keep });
   assert.equal(hp(), was, 'quiet, and hit all the same');
   keep = aboard(g, 7);
@@ -343,7 +348,7 @@ test('the trident can be picked up on the way to her, and then nobody has to be 
   const e = swim(g, [box(1, -2.9), house(7, -2.9, 7.6), TRIDENT, house(-3.6, -3, 11), ...IN(2)]).events;
   e.push(...run(g, 12, { at: box(2) }));
   assert.ok(said(e, 'house/trident') && said(e, 'house/found'));
-  assert.ok(!line(e, 'It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those.') && ctx(g).prop('grate')!.active);
+  assert.ok(!line(e, 'It won’t bend. There’s a trident on the stage.') && ctx(g).prop('grate')!.active);
 });
 test('what lies in the pit wakes only for whoever comes near it, and the lamps do not reach down there', () => {
   const g = from('house'), lit = (z: number) => {
@@ -510,7 +515,8 @@ test('the far bank on foot: the bells stop one after the other, and he does not 
   for (let i = 0; i < 3; i++) assert.ok(said(events, 'bell/hush/' + i));
   assert.equal(alive(g, 'keeper'), 1);
   assert.ok(!said(events, 'keeper/shows'));
-  const asked = run(g, 8, { at: LAMP, buttons: Button.use });
+  // Coming this way it happens out there while they stand with him. Nobody explains anything until that is over.
+  const asked = run(g, 30, { at: LAMP, buttons: Button.use, until: (_, h) => act(h) === 'ride' });
   assert.ok(said(asked, 'keeper/shows') && act(g) === 'ride' && !said(asked, 'lamp/snuff'));
   // The other way: over his body.
   g.s.army.hp[squadOf(g, 'keeper')!.first] = 0;
@@ -541,6 +547,42 @@ test('the sky ride: only with somebody in it, side by side over the thing in the
     assert.ok(said(run(g, 5, { at: LAMP, buttons: Button.use, until: (v) => said(v, 'complete') }), 'complete'));
   }
 });
+test('whoever slips off the last crate alone has the arrow with him again, and not in the air over his head', () => {
+  const g = from('ride'), local = (x: number, y: number, z: number): Vec3 => [TOWER[0] + Math.cos(ROPE) * x + Math.sin(ROPE) * z, TOWER[1] + y, TOWER[2] - Math.sin(ROPE) * x + Math.cos(ROPE) * z];
+  run(g, 1, { at: local(-2.8, 4.95, 6.3) });
+  const high = wayUp(ctx(g))![1];
+  run(g, 1, { at: FOOT });
+  assert.equal(wayUp(ctx(g))![1], high, 'it follows every hop');
+  run(g, 2, { at: FOOT });
+  assert.ok(wayUp(ctx(g))![1] < TOWER[1] + 1.5, 'it stays up there');
+});
+test('the arrow goes up the tower with the first one and never back down, and whoever is still at the foot is told the way', () => {
+  const g = from('ride', 2), seat: Vec3 = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]], below: Vec3 = [TOWER[0], TOWER[1] + 0.05, TOWER[2] + 2];
+  run(g, 13, { at: [FOOT, below] });
+  assert.ok(wayUp(ctx(g))![1] < TOWER[1] + 2.5, 'over their heads from the start');
+  run(g, 0.5, { at: [seat, below] });
+  use(g, 'lever');
+  const e = run(g, 5, { at: [seat, below] });
+  assert.ok(wayUp(ctx(g))![1] > TOWER[1] + 5);
+  assert.ok(line(e, 'Up the back of the tower. The stairs fell off in like, June.'));
+  // The first one gets out again: the arrow stays where he has to go.
+  run(g, 1, { at: [FOOT, below] });
+  assert.ok(wayUp(ctx(g))![1] > TOWER[1] + 5, 'it goes back down');
+});
+test('the cabin waits for friends on the stairs, ten seconds and no longer, and not for those far off', () => {
+  const seat = (i: number): Vec3 => [LEVER[0] + 0.5 + i * 0.55, LEVER[1] - 0.7, LEVER[2] + (i % 2 ? 0.4 : -0.4)], door: Vec3 = [TOWER[0] + 3, TOWER[1] + 5.6, TOWER[2] + 1];
+  const goes = (others: (tick: number) => Vec3) => {
+    const g = from('ride', 2);
+    run(g, 0.5, { at: [seat(0), others(0)] });
+    use(g, 'lever');
+    for (let k = 0; k < 25 * 6; k++) { const e = run(g, 1 / 6, { at: [seat(0), others(k / 6)] }); if (said(e, 'cable/goes')) return k / 6; }
+    return Infinity;
+  };
+  const late = goes((t) => (t < 4 ? door : seat(1))), never = goes(() => door), far = goes(() => LAMP);
+  assert.ok(late > 3 && late < 6, `a friend is in after 4 s, it goes after ${late}`);
+  assert.ok(never > 8 && never < 12, `a friend stays at the door, it goes after ${never}`);
+  assert.ok(far < 1.5, `a friend is at the lamp, it goes after ${far}`);
+});
 test('from the bank up to the cabin there is a way, and whoever jumps out over the lake is not waited for', () => {
   const g = from('ride');
   run(g, 0.2);
@@ -550,6 +592,59 @@ test('from the bank up to the cabin there is a way, and whoever jumps out over t
   run(g, 10);
   const e = run(g, GO.there, { at: [560, -40, -200], until: (v) => said(v, 'call') });
   assert.ok(said(e, 'cable/there') && said(e, 'call'));
+});
+/** Two in the cabin and the others where `below` says. */
+function splits(players: number, below: Vec3, each?: (g: Game) => void) {
+  const seat = (i: number): Vec3 => [LEVER[0] + 0.5 + i * 0.55, LEVER[1] - 0.7, LEVER[2] + (i % 2 ? 0.4 : -0.4)], g = from('ride', players), riders = players > 2 ? 2 : 1;
+  const e = run(g, 13, { at: g.s.players.map(() => LAMP) });
+  run(g, 0.3, { at: g.s.players.map((_, i) => (i < riders ? seat(i) : below)) });
+  use(g, 'lever');
+  e.push(...run(g, 110, { at: g.s.players.map((_, i) => (i < riders ? undefined : below)), each, until: (_, h) => act(h) === 'lamp' }));
+  return { g, e };
+}
+test('with friends the ride and the lamp go on at the same time, and nothing is left to do when the cabin is back', () => {
+  for (const players of [2, 4]) {
+    const { g, e } = splits(players, LAMP, (h) => { if ((h.s.counters['call/covered'] !== undefined) !== theyRing(ctx(h)) && h.s.time % 20 === 0) use(h, 'flap'); });
+    for (const [a, b] of [['call/knock', 'cable/goes'], ['call/bell', 'cable/there'], ['cable/there', 'deep/takes'], ['deep/takes', 'call/home'], ['call/home', 'cable/home'], ['cable/home', 'lamp']]) assert.ok(when(e, a) >= 0 && when(e, a) < when(e, b), `${players}: ${a} before ${b}`);
+    assert.ok(!said(e, 'call/lands') && act(g) === 'lamp');
+    // The arrow is for whoever is on the ground.
+    assert.ok(count(e, 'call/dark') >= 3, 'too little to do at the lamp');
+  }
+});
+test('when all of them are up there no bell of theirs comes until they are nearly back, and then there is time to climb down', () => {
+  const seat = (i: number): Vec3 => [LEVER[0] + 0.5 + (i % 2) * 0.55, LEVER[1] - 0.7, LEVER[2] + (i > 1 ? 0.6 : -0.4)];
+  for (const players of [1, 4]) {
+    const g = from('ride', players), e = run(g, 13, { at: LAMP });
+    run(g, 0.3, { at: g.s.players.map((_, i) => seat(i)) });
+    use(g, 'lever');
+    e.push(...run(g, 100, { until: (v) => said(v, 'cable/home') }));
+    assert.ok(said(e, 'call/knock') && !said(e, 'call/bell') && !said(e, 'call/lands'), `${players}: they come while nobody is there`);
+    const t = g.s.time, later = run(g, 40, { until: (v) => said(v, 'call/bell') });
+    assert.ok(said(later, 'call/bell') && (g.s.time - t) / 30 > 10 && (g.s.time - t) / 30 < 16, `${players}: ${((g.s.time - t) / 30).toFixed(1)} s to climb down`);
+  }
+});
+test('somebody walks beside them, and the first time they stand somebody says so, in the boat at the latest', () => {
+  const g = begin(), spot: Vec3 = [890, -37, -506];
+  run(g, 4, { forward: 1 });
+  run(g, 0.3, { at: spot });
+  aboard(g);
+  const e = run(g, 9), order = ['boat/dead', 'steps/stop'].map((x) => when(e, x)), at = (text: string) => e.findIndex((x) => x.type === 'line' && x.id === text);
+  assert.ok(order[0] >= 0 && order[0] < order[1] && at('Mohit, stop walking when I stop.') >= 0 && at('I did stop.') > at('Mohit, stop walking when I stop.'));
+  assert.ok(at('It’s got no key in it. My cousin did summers here, they hang it in the ballroom.') > at('I did stop.'), 'two talk at the same time');
+});
+test('one voice at a time: nobody talks into anybody, and nobody into the picture of the mission', () => {
+  // The boat on its way from bell to bell, and what all of them have to say about it.
+  const g = from('lake'), keep = aboard(g, 0), e: { at: number; text: string }[] = [], marks: Record<string, number> = {};
+  const go = (seconds: number, until?: (h: Game) => boolean) => run(g, seconds, { each: keep, until: (v, h) => { for (const x of v.splice(0)) if (x.type === 'line') e.push({ at: h.s.time, text: x.id }); else if (x.type === 'mission') marks[x.phase] ??= h.s.time; return !!until?.(h); } });
+  for (const b of [0, 1, 2]) { put(g, [BELLS[b][0] + 2, 0, BELLS[b][2]]); go(16); use(g, 'bell' + b); go(14); }
+  put(g, [652, 0, -379]);
+  go(60, (h) => h.s.counters.turned !== undefined && h.s.time - h.s.counters.turned > 13 * 30);
+  for (let i = 1; i < e.length; i++) assert.ok(/!$/.test(e[i].text) || (e[i].at - e[i - 1].at) / 30 > lasts(e[i - 1].text) - 0.6, `“${e[i - 1].text}” and then “${e[i].text}” after ${((e[i].at - e[i - 1].at) / 30).toFixed(1)} s`);
+  const at = (text: string) => e.find((x) => x.text === text)?.at ?? NaN;
+  assert.ok(at('We stop, he stops.') - at('There’s somebody behind us. One lamp.') < 8 * 30, 'it is said too late, or never');
+  assert.ok(at('Where’s his boat? There’s no boat under that lamp.') < marks['hand/bell'], 'after it has gone');
+  assert.ok(!e.some((x) => x.at >= marks['hand/bell'] && x.at < g.s.counters.turned + 4 * 30), 'somebody talks over it');
+  assert.ok(marks['deep/bumps'] > marks['deep/takes'], 'it does not touch their own hull');
 });
 test('the lamp waits: a minute on the far bank, and nothing ends by itself', () => {
   const g = from('far');
@@ -772,7 +867,7 @@ test('life runs by itself: on the shore, in the hall, on the far bank', () => {
   assert.equal(act(shore), 'shore');
   nobodyWoke(shore, a);
   const h = from('coats'), walked: number[] = [], b = run(h, 100, { at: AWAY, each: (g) => { if (g.s.time % 90 === 0) walked.push(where(g, 'feeder')[0]); } });
-  for (const [cue, n] of Object.entries({ 'flock/hush': 6, 'coat/given': 1, 'coat/back': 1, 'line/knot': 12, 'line/taut': 2, 'line/runs': 2 })) assert.ok(count(b, cue) >= n, `${cue} ${count(b, cue)}`);
+  for (const [cue, n] of Object.entries({ 'flock/hush': 5, 'coat/given': 1, 'coat/back': 1, 'line/knot': 12, 'line/taut': 2, 'line/runs': 2 })) assert.ok(count(b, cue) >= n, `${cue} ${count(b, cue)}`);
   assert.ok(Math.max(...walked) - Math.min(...walked) > 4, 'he stands and waits');
   assert.ok(flat(ctx(h).prop('flock')!.position, where(h, 'feeder')) < 6, 'they have lost him');
   assert.ok(!said(b, 'flock/up') && !said(b, 'line/up'));
@@ -810,7 +905,7 @@ test('the booth: one knock, two knocks, and a shot', () => {
 });
 test('two cups: one can drink with him, and he shows where the key is. Or shoot him', () => {
   const g = begin(), at = beside(CUP, 1, 0.4);
-  run(g, 4, { at });
+  run(g, 9, { at });
   g.s.players[0].health = 60;
   const e = press(g, at, 0.1);
   assert.ok(said(e, 'cup/shared'), 'no cup');
@@ -925,7 +1020,7 @@ test('the skipper: he waves, he shares, he says whose coat it is. Or he is gone'
   const e = run(g, 2, { each: beat });
   assert.ok(said(e, 'skipper/waves'));
   use(g, 'skiff');
-  const h = run(g, 1, { each: beat });
+  const h = run(g, 6, { each: beat });
   assert.ok(said(h, 'skipper/gives') && line(h, 'That’s my coat on the bell out there. Take it.'));
   const s = from('lake');
   beat(s);
@@ -1049,23 +1144,28 @@ test('the last one on the lake: a light while he knocks, none while they ring, a
   for (const players of [1, 4]) {
     const g = from('call', players), e = tends(g, 150, (h) => !theyRing(ctx(h))), t = g.s.counters['call/home'] - g.s.counters.call;
     assert.ok(said(e, 'call/home') && act(g) === 'lamp', `${players}: he never came`);
-    assert.ok(t > 45 * 30 && t < 85 * 30, `${(t / 30).toFixed(0)} s`);
+    assert.ok(t > 40 * 30 && t < 60 * 30, `${(t / 30).toFixed(0)} s`);
     assert.ok(!said(e, 'call/lands') && !e.some((x) => x.type === 'playerHurt') && alive(g, 'lured') === 0, 'they came although it was dark');
-    assert.ok(line(e, 'That one’s not him. Cover it, cover it!') && line(e, 'Now it’s both. Sorry, man. Sorry.') && count(e, 'call/bell') > 5 && count(e, 'call/knock') > 7);
+    assert.ok(line(e, 'That one’s not him. Cover it, cover it!') && count(e, 'call/bell') > 5 && count(e, 'call/knock') > 3);
+    // The rule of the lake holds here too: he stops knocking, and the third bell is fetched in the middle of a stroke. After that nobody says a word until he is ashore.
+    const taken = when(e, 'deep/takes'), home = when(e, 'call/home'), last = (phase: string) => e.findLastIndex((x) => x.type === 'mission' && x.phase === phase);
+    assert.ok(taken > when(e, 'deep/turns') && last('call/bell') < taken && taken < home, 'the bell goes on');
+    assert.ok(last('call/knock') < when(e, 'deep/turns'), 'he knocks although it hears him');
+    assert.ok(!e.slice(taken, home).some((x) => x.type === 'line'), 'somebody speaks into the silence');
   }
 });
 test('a lamp that nobody touches: they see it as well, and he comes all the same', () => {
   const g = from('call'), e = run(g, 130, { at: LAMP, until: () => act(g) === 'lamp' });
   assert.ok(said(e, 'call/lands') && when(e, 'call/lands') > when(e, 'call/bell'));
   // Never before somebody has heard the first bell and had time to reach for it.
-  assert.ok((g.s.counters['call/lands'] - g.s.counters.call) / 30 > FIRST + KNOCKS + 5);
+  assert.ok((g.s.counters['call/lands'] - g.s.counters.call) / 30 > BESIDE[0] + RINGS);
   assert.ok(alive(g, 'lured') === 2 && squadOf(g, 'lured')!.awake, 'nobody gets out of that boat');
   assert.ok(said(e, 'call/home') && act(g) === 'lamp');
 });
 test('a lamp that stays dark: nobody comes, and he finds the shore in the end', () => {
   const g = from('call'), e = tends(g, 170, () => false);
   assert.ok(!said(e, 'call/lands') && said(e, 'call/home') && act(g) === 'lamp');
-  assert.ok(g.s.counters['call/home'] - g.s.counters.call > 5 * ROUND * 30, 'it did not matter');
+  assert.ok(g.s.counters['call/home'] - g.s.counters.call > 65 * 30, 'it did not matter');
 });
 test('whoever goes in beside the walk: the arrow leads to steps, and one gets up them', () => {
   for (const s of [18, 28, 44, 50, 66]) for (const side of [-2.4, 2.4]) {

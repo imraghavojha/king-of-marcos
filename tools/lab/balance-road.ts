@@ -72,7 +72,10 @@ export function roadDriver() {
     }
     if (!car || car.kind === 'horse' || car.occupants[0] !== p.id || !goal || flat(car.position, goal) < 25) { if (!car) { key = ''; waited = 0; } return; }
     const now = `${car.id} ${goal.map((v) => Math.round(v / 6))}`;
-    if (now !== key) { key = now; at = 0; still = 0; tries = 0; backing = 0; asked = s.tick; way = route(car.position, goal); }
+    if (now !== key) { key = now; at = 0; still = 0; tries = 0; backing = 0; asked = s.tick; way = route(car.position, goal);
+      // An arrow that travels ahead of the car already keeps to the road. A detour to a place this near would be driven for ever, in a circle.
+      if (way && flat(car.position, goal) < 60) { let long = Math.hypot(way[0][0] - car.position[0], way[0][1] - car.position[2]); for (let k = 1; k < way.length; k++) long += Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]); if (long > flat(car.position, goal) * 1.4) way = [[goal[0], goal[2]]]; }
+    }
     if (!way) return;
     const [cx, , cz] = car.position, speed = Math.hypot(car.velocity[0], car.velocity[2]), q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0]));
     // Knocked far off the road: look for a new way from here.

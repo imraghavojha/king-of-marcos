@@ -1,6 +1,6 @@
 // The shape of all missions against docs/GAMEPLAY.md, section 7: one row for each, with a cross at whatever misses the measure.
 //
-//   node --experimental-strip-types --no-warnings tools/lab/shape.ts              All of them. Four processors: eight to ten minutes.
+//   node --experimental-strip-types --no-warnings tools/lab/shape.ts              All of them. Four processors: ten to fifteen minutes.
 //   ... shape.ts 05 06 09       Only these.
 //   --seeds 2   --lanes 4   --out folder (shape.md, and shape.json with every curve in it)
 //
@@ -23,27 +23,25 @@ import { pool, worker } from './pool.ts';
 
 /** The nine of section 7. `pretending` is talking or pretending, `driving` is driving or riding. */
 const NINE = ['sneaking', 'pretending', 'driving', 'climbing', 'sabotage', 'rescue', 'holding', 'escaping', 'duel'];
-/** Every act once: its main kind, then what else is in it. `fight` is an ordinary fight and none of the nine, `-` is nothing of all that. */
+/** Whoever adds an act or renames one adds it here: tests/lab/shape.test.ts fails until then. Every act once: its main kind, then what else is in it. `fight` is an ordinary fight and none of the nine, `-` is nothing of all that. */
 export const KINDS: Record<string, string> = {
   '01-quiet-hours': 'home -, run escaping, armed fight, truck holding, drive driving, overpass -',
-  '02-toll-road': 'line driving, strip fight, gate sabotage+rescue, out escaping+driving+climbing, motel -',
-  '03-dine-in': 'among sneaking, supper pretending, house duel+rescue, lane escaping, home -',
-  '04-new-year': 'Below -, The bowl duel+sabotage, The tower climbing, Out rescue',
+  '02-toll-road': 'line driving, strip fight+driving, ines sneaking+pretending+rescue+escaping, batteries holding, gate driving+sabotage+climbing, out climbing+escaping+driving, motel -',
+  '03-dine-in': 'among sneaking, kitchen pretending, supper pretending, house duel+rescue, keys sneaking+pretending, lane sneaking+escaping, ride driving, wash escaping, hide sneaking, call -, home -',
+  '04-new-year': 'Below -, The bowl duel+sabotage, The tower climbing, Out rescue, The road sneaking+rescue',
   '05-still-water': 'shore -, coats pretending, hall sneaking+escaping, lake sabotage+driving, sky driving+sneaking, house rescue, reeds sneaking+escaping, far pretending, ride climbing+driving+rescue, call -, lamp -',
   '06-home-court': 'doors sneaking, keys sneaking, pens rescue, out sneaking+rescue, missing rescue+sneaking, ready holding, board climbing+sabotage, dark holding, zero pretending, box sneaking, roof duel+climbing, star -',
-  '07-high-water': 'rain sneaking, bed fight, dam sabotage, water escaping, after -',
+  '07-high-water': 'rain sneaking, bed fight, dam sabotage+sneaking+pretending+driving, drum holding, water escaping, tide driving+pretending, lake rescue+driving, horse rescue+driving, drift driving, after -',
   '08-command-performance': 'queue sneaking, wardrobe pretending, call pretending, play rescue, storm pretending, wood pretending, battle pretending, swords sabotage, death pretending, herald duel, fall escaping, bridge rescue, page -',
   '09-top-down': 'roof holding, knocking fight, door sneaking+rescue, down -, lean escaping+climbing, cloth sabotage, lift climbing, ward rescue, saws sabotage+sneaking, last rescue, drive driving+pretending, out escaping, look -',
-  '10-epiphany': 'roofs sneaking, shot rescue, houses fight, star escaping+climbing, court duel+rescue, names -',
-  '11-last-mile': 'load -, chase driving, run driving+rescue, wagons driving, gold driving, porch -',
-  '12-quiet-floor': 'candles sneaking, quiet sneaking, dark sneaking, door holding+escaping, names -',
+  '10-epiphany': 'market pretending, reader pretending, place climbing+sneaking, shot rescue, houses escaping, list rescue+sabotage, two rescue+sabotage, one rescue+sabotage, wire holding, drag holding+sabotage, power sabotage, star escaping+climbing, court duel+rescue, names -',
+  '11-last-mile': 'load -, chase driving, run driving+rescue, wagons sneaking+sabotage, bed escaping, ride holding, gold driving, porch -',
+  '12-quiet-floor': 'candles sneaking, quiet sneaking, dark sneaking, fire escaping+climbing, door holding+escaping+rescue, names -',
   '13-bus-loop': 'rain fight, queue rescue, tower holding+sabotage, out driving, counted -',
-  '14-office-hours': 'site climbing, forge rescue+sabotage, store sabotage, gun holding, learned escaping, last -',
+  '14-office-hours': 'site climbing, forge rescue+pretending+sabotage, store sabotage, gun holding, learned escaping, last -',
   '15-open-gym': 'stable sneaking, ready sabotage, stampede sabotage, ride driving, field driving, duel duel, officers fight, ridge -, last -',
   '16-first-day': 'wall holding, quad fight, hill -, king rescue, class -',
 };
-/** A big moment that is not built as Act.big, by the act it fills. curve.ts cannot see it. */
-const MOMENT: Record<string, string> = { '10-epiphany': 'star' };
 
 /** Section 7. Only ROOM has no number there: "room before and after it" is read as this many seconds. */
 const SHORT = 600, LONG = 840, ACTS = 5, PLAY = 4, STRETCH = 180, SILENCE = 60, ROOM = 45, TWINS = 0.75, FLAT = 0.2;
@@ -119,7 +117,7 @@ export function row(games: Played[]): Row {
   const played = [...new Set(acts.filter((id) => kinds.has(id)).flatMap((id) => kinds.get(id)!))].filter((k) => NINE.includes(k));
   const one = curves.map((c) => longest(same(c, kinds))), fight = curves.map((c) => longest(fights(c))), quiet = curves.map((c) => longest(runs(c, c.empty)));
   const thing = games.map((g) => g.game.longest).reduce((a, b) => (b.seconds > a.seconds ? b : a));
-  const own = MOMENT[mission], big = curves.map((c) => (own ? c.acts.flatMap(([from, id], i) => (id === own ? [{ from, to: c.acts[i + 1]?.[0] ?? c.seconds, what: '', act: id }] : [])) : runs(c, c.big)));
+  const big = curves.map((c) => runs(c, c.big));
   const none = big.some((l) => !l.length), before = Math.min(...big.map((l) => l[0]?.from ?? 0)), after = Math.min(...big.map((l, i) => curves[i].seconds - (l.at(-1)?.to ?? 0)));
   const flat = curves.filter((c) => swing(c) < FLAT);
   if (flat.length === curves.length) notes.push(`flat: ${flat.map((c) => swing(c).toFixed(2)).join(' / ')} between its calm and its wild parts`);
@@ -132,7 +130,7 @@ export function row(games: Played[]): Row {
     each(fight, (s) => (seconds(s) ? `${clock(seconds(s))}, ${s.act}` : '0:00')),
     `${thing.what} ${clock(thing.seconds)}, ${thing.act}`,
     miss(each(quiet, inAct), worst(quiet, SILENCE, 'nothing at all')),
-    miss(each(big, (l) => l.map((s) => `${clock(s.from)}–${clock(s.to)} ${s.act}`).join(', ') || 'none') + (own ? ' (the whole act)' : ''), none ? 'no big moment' : (before < ROOM || after < ROOM) && `big moment without room: ${[before < ROOM && `${clock(before)} before it`, after < ROOM && `${clock(after)} after it`].filter(Boolean).join(', ')}`)];
+    miss(each(big, (l) => l.map((s) => `${clock(s.from)}–${clock(s.to)} ${s.act}`).join(', ') || 'none'), none ? 'no big moment' : (before < ROOM || after < ROOM) && `big moment without room: ${[before < ROOM && `${clock(before)} before it`, after < ROOM && `${clock(after)} after it`].filter(Boolean).join(', ')}`)];
   return { mission, cells, misses, notes };
 }
 

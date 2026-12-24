@@ -6,6 +6,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { nits, surface, markStatic, render } from '../../../../src/client/render/api.ts';
+import { locate, reachOf, seen as visible } from './see.mjs';
 import { fogDepth } from '../../../../src/client/render/fog.ts';
 import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
 
@@ -14,7 +15,6 @@ const library = Object.values(import.meta.glob('./library.json', { eager: true, 
 const files = import.meta.glob('./*.bin', { eager: true, query: '?url', import: 'default' });
 // props.json is the newest build of a block, props.live.json the one that was published with the city. The one that fits the city is used.
 const built = import.meta.glob(['../arba*/props.json', '../arba*/props.live.json'], { eager: true, import: 'default' });
-const REACH = { lean: [24, 9, 0], low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
 const STRIDE = 32;
 
 /** Low takes the half-size textures out of the same file. */
@@ -84,7 +84,7 @@ export async function installProps(ctx, panels) {
   const sites = {};
   // A trial build often has as many panels as the published one. `trial` in the address asks for the newest list.
   const trial = new URLSearchParams(globalThis.location?.search ?? '').has('trial') ? -1 : 1;
-  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
+  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if ((s.panels === undefined || panels[s.slug] === s.panels) && !sites[s.slug]) sites[s.slug] = s;  // without `panels`: things in the open that belong to no building
   const slugs = Object.keys(sites);
   // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
   const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';
@@ -95,7 +95,7 @@ export async function installProps(ctx, panels) {
   const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bin', './surface.bin'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
   const maps = [array(colour, true, ctx.tier, bc), array(relief, false, ctx.tier, bc)], small = TSL.uniform(1), lamps = TSL.uniform(1), looks = materials(maps, small, lamps);
   const floats = new Float32Array(mesh, 0, library.vertices * STRIDE / 4), bytes = new Uint8Array(mesh, 0, library.vertices * STRIDE), signed = new Int8Array(mesh, 0, library.vertices * STRIDE), indices = new Uint16Array(mesh, library.vertices * STRIDE);
-  const reach = ctx.renderer.isStandIn ? REACH.lean : REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();
+  const reach = reachOf(ctx.renderer.isStandIn ? 'lean' : ctx.tier), cells = [], hidden = new Set(), broken = new Set();
   for (const [path, site] of Object.entries(sites)) {
     if (!slugs.includes(site.slug)) continue;
     const rooms = new Map();
@@ -115,8 +115,8 @@ export async function installProps(ctx, panels) {
   /** Merges a room. Around 5 ms for a full flat, so at most one a frame. */
   function build(c) {
     const lod = ctx.tier === 'low' ? 1 : 0;
-    // On Low the big soft pieces keep enough shape to be looked at from close by.
-    const pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < 2700 ? 0 : lod];
+    // On Low small things keep enough shape to be looked at from close by. The lean renderer's machines have to be thriftier: a furnished flat has 40,000 triangles.
+    const whole = ctx.renderer.isStandIn ? 900 : 2700, pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < whole ? 0 : lod];
     let nv = 0, ni = 0, nc = 0;
     for (const i of c.items) { const [, v, , n, solid] = pick(i); nv += v; ni += solid; nc += n - solid; }
     const position = new Float32Array(nv * 3), normal = new Int8Array(nv * 4), at = new Float32Array(nv * 2), tint = new Uint8Array(nv * 4), info = new Uint8Array(nv * 4), index = new Uint32Array(ni + nc);
@@ -150,34 +150,32 @@ export async function installProps(ctx, panels) {
     markStatic(c.mesh);
   }
 
-  /** Where the eye is in each block: outdoors, or on a storey, and in which home. */
-  function locate(eye) {
-    const spots = {};
-    for (const site of Object.values(sites)) if (slugs.includes(site.slug)) {
-      const [ox, oy, oz] = site.origin, dx = eye.x - ox, dz = eye.z - oz, k = Math.cos(site.yaw), q = Math.sin(site.yaw), x = dx * k - dz * q, y = -(dx * q + dz * k), h = eye.y - oy;
-      const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(site.court !== false && Math.abs(x) < 9.2 && Math.abs(y) < 8);
-      const court = site.court !== false && Math.abs(x) < 9.5 && Math.abs(y) < 8.3 && h > -1.5;
-      const storey = Math.floor((h + 0.3) / 3.25), within = (r) => r.bounds && Math.abs(r.floor - oy - storey * 3.25) < 0.5 && x > r.bounds[0] && x < r.bounds[2] && y > r.bounds[1] && y < r.bounds[3];
-      spots[site.slug] = { inside, court, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
-    }
-    return spots;
+  // Rooms are merged when somebody comes near, and a set of the mission only when its signal is given. The title card shows one point of
+  // every kind first, or its shaders are written in the middle of the run.
+  const speck = (groups) => {
+    const g = new THREE.BufferGeometry(), four = () => new THREE.BufferAttribute(new Uint8Array(12), 4, true);
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(12), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
+    g.setAttribute('tint', four()); g.setAttribute('info', four()); g.setIndex(new THREE.BufferAttribute(new Uint32Array(groups ? 6 : 3), 1));
+    if (groups) { g.addGroup(0, 3, 0); g.addGroup(3, 3, 1); }
+    return g;
+  };
+  const kinds = new Set(cells.map((c) => `${c.soft ? 'soft' : c.depth < (ctx.tier === 'low' ? 1 : 2) ? 'cast' : 'plain'}`));
+  for (const kind of kinds) for (const two of [false, true]) {
+    const first = kind === 'soft' ? 2 : 0, m = new THREE.Mesh(speck(two), two ? looks.slice(first, first + 2) : looks[first]);
+    m.castShadow = kind === 'cast'; m.receiveShadow = true; markStatic(m); render.prepare(m);
   }
+
   const opened = new Set();
-  const seen = (c, eye, spots) => {
-    if (c.set && hidden.has(c.set)) return false;
-    const r = c.room, d = c.box.distanceToPoint(eye), limit = reach[c.depth] * (r?.near ?? 1) * (c.near ? 1.12 : 1);
-    if (!r) return d < limit;
-    const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
-    if (r.yard) return d < limit;
-    // Corridors look into the court through their windows, and only from there can one look in.
-    if (r.court && spot.court) return c.depth ? c.depth < 2 && d < 9 && Math.abs(eye.y - 1.6 - r.floor) < 2 : d < 17 && Math.abs(eye.y - 1.6 - r.floor) < 8;
-    if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
-    if (spot.inside) {
-      if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));
-      // Stairs show the floors above and below. From inside a home the way out shows only through its door.
-      return r.windows ? Math.abs(eye.y - 1.6 - r.floor) < 4.6 && d < (spot.flat ? Math.min(limit, 16) : limit) : same && d < (spot.flat ? Math.min(limit, 18) : limit);
-    }
-    return Boolean(r.windows) && d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
+  // A site may say which signal of the mission its sets wait for: "shows": { "run": "run/dressed" }. The snapshot keeps every signal
+  // that was given, so this holds for whoever joins late, and after a restart the set is gone again.
+  const awaits = Object.assign({}, ...Object.values(sites).map((s) => s.shows ?? {}));
+  const told = new Set();
+  const shown = (c, eye, spots) => {
+    if (c.set && (hidden.has(c.set) || (awaits[c.set] && !told.has(awaits[c.set])))) return false;
+    const d = c.box.distanceToPoint(eye);
+    // What a broken wall has laid open
+    if (opened.has(c.key)) return d < reach[c.depth] * (c.room?.near ?? 1) && Math.abs(eye.y - 1.6 - c.room.floor) < 14;
+    return visible(c, d, eye.y, spots, reach);
   };
   const size = new THREE.Vector3();
   let started = false;
@@ -186,10 +184,11 @@ export async function installProps(ctx, panels) {
     /** True once everything in reach is standing. */
     settled: false,
     update() {
-      const eye = ctx.camera.position, spots = locate(eye);
+      const eye = ctx.camera.position, spots = locate(sites, eye);
+      told.clear(); for (const t of ctx.snapshot?.told ?? []) told.add(t.id);
       const waiting = [];
       for (const c of cells) {
-        c.near = seen(c, eye, spots);
+        c.near = shown(c, eye, spots);
         if (c.mesh) c.mesh.visible = c.near;
         else if (c.near) waiting.push(c);
       }

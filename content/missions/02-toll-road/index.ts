@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { below, calledUp, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
@@ -150,6 +150,8 @@ const stretch = (c: C): Vec3 | null => {
   if (c.id === 'out' && p[1] > -21 && p[0] > LIP && p[0] < 2668 && Math.abs(p[2] - Z) < 11) return areas.span.center as Vec3;
   // On foot, below the new bridge: up the workmen's stair. At its foot and on it, simply on.
   if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < (c.counters['way/stair'] ? 2700 : 2668) && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
+  // Beside the ramp, at its rail: round the foot of it. The marker up on the ramp lay eight metres away and could not be reached from there.
+  if (c.id === 'out' && c.counters['way/beside']) return areas.foot.center as Vec3;
   if (inBay(p, c.counters['way/bay'] ? -412.5 : -417)) return [2606, -31.9, -410];
   // It changes where nothing stands beside the road. At the stair a truck went to and fro between the two for a minute and a half.
   // In the last act too: straight at the motel led back into the strip above, and two people went to and fro there for four minutes.
@@ -328,14 +330,14 @@ export default {
       arrive: [cue('film/hazard')],
       settle: [...[...PIECES, 'bows'].map((group): Action => ({ group, pose: 'flee' })), tollGate],
       population: [
-        { id: 'tent', kind: 'camp', at: 'tents', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'priest', 'levy'] },
-        { id: 'west', kind: 'guard', at: [2606, -29.4, -520], count: [3, 4, 5, 6], units: ['spearman', 'levy', 'spearman'] },
+        { id: 'tent', kind: 'camp', pastime: true, at: 'tents', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'priest', 'levy'] },
+        { id: 'west', kind: 'guard', pastime: true, at: [2606, -29.4, -520], count: [3, 4, 5, 6], units: ['spearman', 'levy', 'spearman'] },
         // Close on both sides of the first two hundred metres. They have never seen one of these drive at them.
-        { id: 'first', kind: 'looters', at: deck(-10.4, 206, -27.2), count: [3, 3, 4, 4], units: ['levy', 'looter', 'levy'] },
-        { id: 'second', kind: 'guard', at: deck(10.2, 176, -27), count: [4, 4, 5, 6], units: ['levy', 'spearman', 'levy', 'priest'] },
-        { id: 'third', kind: 'camp', at: deck(-11, 112, -26.3), count: [5, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
-        { id: 'jam', kind: 'looters', at: 'jam', count: [3, 3, 4, 5], units: ['looter', 'looter', 'levy'], contingent: 'redBoar' },
-        { id: 'bank', kind: 'patrol', at: [2672, -31.5, -470], count: [3, 4, 5, 5] },
+        { id: 'first', kind: 'looters', pastime: true, at: deck(-10.4, 206, -27.2), count: [3, 3, 4, 4], units: ['levy', 'looter', 'levy'] },
+        { id: 'second', kind: 'guard', pastime: true, at: deck(10.2, 176, -27), count: [4, 4, 5, 6], units: ['levy', 'spearman', 'levy', 'priest'] },
+        { id: 'third', kind: 'camp', pastime: true, at: deck(-11, 112, -26.3), count: [5, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
+        { id: 'jam', kind: 'looters', pastime: true, at: 'jam', count: [3, 3, 4, 5], units: ['looter', 'looter', 'levy'], contingent: 'redBoar' },
+        { id: 'bank', kind: 'patrol', pastime: true, at: [2672, -31.5, -470], count: [3, 4, 5, 5] },
       ],
       pressure: { limit: 9, rest: [16, 28], mix: road },
       beats: [
@@ -375,11 +377,11 @@ export default {
       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
-        { id: 'lot', kind: 'camp', at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
-        { id: 'penned', kind: 'looters', at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
-        { id: 'inn', kind: 'patrol', at: 'innLot', count: [4, 5, 6, 7] },
+        { id: 'lot', kind: 'camp', pastime: true, at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
+        { id: 'penned', kind: 'looters', pastime: true, at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
+        { id: 'inn', kind: 'patrol', pastime: true, at: 'innLot', count: [4, 5, 6, 7] },
         { id: 'corner', kind: 'guard', at: 'frontage', count: [3, 4, 5, 5], units: ['pavise', 'crossbowman', 'levy'], contingent: 'redBoar' },
-        { id: 'fires', kind: 'camp', at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },
+        { id: 'fires', kind: 'camp', pastime: true, at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },
         { id: 'sleepers', kind: 'stragglers', at: 'sleepers', count: [4, 5, 6, 7] },
         { id: 'gap', kind: 'guard', at: 'gap', count: [2, 2, 3, 3], units: ['spearman', 'levy'] },
       ],
@@ -408,7 +410,7 @@ export default {
       quiet: true,
       arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 22) }, ...pickers, { reward: 'brick', at: [2462, -29.4, -346] }],
       population: [
-        { id: 'lanterns', kind: 'patrol', at: patrolWay[0], count: [2, 2, 3, 4], units: ['lantern', 'levy', 'spearman'], route: patrolWay },
+        { id: 'lanterns', kind: 'patrol', pastime: true, at: patrolWay[0], count: [2, 2, 3, 4], units: ['lantern', 'levy', 'spearman'], route: patrolWay },
       ],
       beats: [
         ...always,
@@ -519,11 +521,11 @@ export default {
       beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
-        { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
-        { id: 'stores', kind: 'camp', at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
-        { id: 'shop', kind: 'looters', at: 'store', count: [2, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
+        { id: 'cornermen', kind: 'guard', pastime: true, at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
+        { id: 'stores', kind: 'camp', pastime: true, at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
+        { id: 'shop', kind: 'looters', pastime: true, at: 'store', count: [2, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
         // A fixed place, so that they are there from the start. `drive` is seen from the bridge and from the gate, and nobody appears in plain view: they were missing in every third game.
-        { id: 'drive', kind: 'patrol', at: [2744, -32.2, -430], count: [2, 4, 5, 6] },
+        { id: 'drive', kind: 'patrol', pastime: true, at: [2744, -32.2, -430], count: [2, 4, 5, 6] },
         { id: 'stables', kind: 'horses', at: 'stores', count: [2, 2, 3, 4], contingent: 'orsola' },
       ],
       pressure: { limit: 9, rest: [20, 32], mix: push },
@@ -539,6 +541,7 @@ export default {
         // Somebody alone meets half of them, and one rider instead of three.
         // Whoever got to the first box emptied it, and the other walked on with nothing.
         { id: 'boxToo', when: (c) => c.players.length > 1, actions: [{ reward: 'ammo', at: [2590.4, -31.9, -407] }, { reward: 'ammo', at: [2641.4, -32, -418.4] }] },
+        { id: 'boxForThree', when: (c) => c.players.length > 2, actions: [{ reward: 'ammo', at: [2591.4, -31.9, -409] }, { reward: 'ammo', at: [2592.4, -31.9, -413] }, { reward: 'ammo', at: [2643, -32, -418.4] }] },
         { id: 'downToo', when: (c) => !c.big && c.players.length > 1, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'levy' : 'manAtArms', at: rampAt(46.5 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
         alive('deck', moment),
         alive('truck', tough),
@@ -550,10 +553,14 @@ export default {
           const p = foremost(c);
           if (p && p.vehicle === null && p.position[0] > 2600 && p.position[0] < 2664) c.counters['way/stair'] = 1;
           else if (!p || p.vehicle !== null || p.position[0] > 2700) delete c.counters['way/stair'];
+          if (p && !onRamp(p.position) && p.position[1] < -30.6 && p.position[0] > 2690 && p.position[0] < 2722 && Math.abs(p.position[2] - Z) > 4.4 && Math.abs(p.position[2] - Z) < 12) c.counters['way/beside'] = 1;
+          else if (!p || onRamp(p.position) || p.position[0] > 2727 || p.position[0] < 2685 || Math.abs(p.position[2] - Z) < 4) delete c.counters['way/beside'];
         }),
         // Room before the deck: at the foot of the ramp nobody new comes from the streets. What stands there stays, and so does what is up there.
         { id: 'hush', when: (c) => !c.big && c.elapsed > 4 && below(c), actions: [{ director: false }] },
         alive('calledUp', calledUp),
+        alive('rounds', rounds),
+        alive('heldBack', heldBack),
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
         { id: 'keys', gap: 4, when: (c) => !riding(c) && !c.big && c.elapsed > 8 && freed(c), actions: [lines.keys] },

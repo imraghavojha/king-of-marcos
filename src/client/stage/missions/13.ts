@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, RAILS, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { areas, groups, ids, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
@@ -67,6 +67,7 @@ export const busLoop: Score = (f) => {
     for (const id of ids) crowd(f, id);
   }
 
+  for (const [i, r] of RAMP.entries()) f.put('rampRail' + i, 'deckRail', r.at, { yaw: r.yaw });
   for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
 
   // ---- The bus
@@ -83,7 +84,11 @@ export const busLoop: Score = (f) => {
       f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2);
       f.put('bag', 'bag', bay(-0.9, 1.06, 0.38), { yaw: yaw + 0.4, roll: 0.1 });
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
-    } else for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+    } else {
+      // He has given up his seat, and stands between them with one hand on the rail.
+      if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
+      for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+    }
   }
 
   life(f, bay, yaw);
@@ -98,9 +103,9 @@ export const busLoop: Score = (f) => {
     const loose = f.age('winch/free');
     if (f.has('winch/turns') && !f.has('hook/taut') && !(loose > 0.55)) {
       const at = aboard(0, loose < 0 ? WOUND + 0.05 * Math.sin(f.t * 5) : WOUND - (WOUND - 13.1) * clamp(loose / 0.45) ** 2, 2.1);
-      f.put('eyeRing', 'latch', at, { size: 2, yaw: 2.35, roll: 0.12 * Math.sin(f.t * 7) }); f.light('eyeLight', at, 700, 5, 0xff6a3a);
+      f.light('eyeLight', at, 700, 5, 0xff6a3a);
     }
-    if (f.active('eye') && !(loose >= 0 && loose <= 0.55)) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); f.put('eyeRing', 'latch', f.at('eye'), { size: 2, yaw: 2.35 }); }
+    if (f.active('eye') && !(loose >= 0 && loose <= 0.55)) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); }
   }
   // The roof as people left it, and what burns in the field between the garage and the houses. The rest is in stage/siege.
   for (const [i, c] of PARKED.entries()) f.put('deckCar' + i, 'sedan', edge(c.a, c.o, 24.915), { yaw: 2.352 + c.turn, far: 90 });

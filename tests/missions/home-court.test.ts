@@ -718,7 +718,7 @@ test('the small things on the stage: each once, each in its place, and nothing l
   play(42, AWAY);
   for (const key of ['coatParcel', 'phoneBox', 'taken3', 'overIt', 'drying', 'hornItself', 'hornPost']) assert.ok(seen.has(key), key);
   play(3, [612, -36.1, 128]);
-  for (const key of ['belt01', 'beltMark2', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
+  for (const key of ['belt', 'beltMarks', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
   play(2, [599, -36.1, 50]);
   for (const key of ['leashPost', 'leashRope']) assert.ok(seen.has(key), key);
   play(2, court(8, 0, 0));

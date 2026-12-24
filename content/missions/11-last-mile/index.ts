@@ -1,13 +1,14 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, EAST, SPARES, start, starts, structures, TRUCK } from './places.ts';
+import { areas, EAST, SPARES, start, starts, structures, TRUCK, WALL } from './places.ts';
 import { ahead } from './ahead.ts';
 import { beds, driven, ours } from './bed.ts';
 import { again, aside, barrels, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck } from './crew.ts';
 import { grab, guest, her, lane, ready, takes, toward } from './guest.ts';
 import { hunted, riders } from './riders.ts';
-import { through, wagons, wall } from './wall.ts';
+import { wagons, wall } from './wall.ts';
+import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 
@@ -18,6 +19,8 @@ const gift = (reward: 'heal' | 'repair' | 'ammo', at: [number, number, number]):
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
 const wheels = [aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, limit, wagons];
+/** While she waits for you or drives herself: no spare cars, and nobody is thrown aside twice. */
+const onFoot = [again, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), limit, wagons];
 
 const horse: Encounter[] = [
   { id: 'dogs', contingent: 'orsola', units: ['dog', 'dog', 'dog', 'levy'] },
@@ -35,8 +38,8 @@ export function lastMile(state: Campaign = {}): Mission {
     start,
     starts,
     yaw: 0.2,
-    areas,
-    structures,
+    areas: { ...areas, ...campAreas },
+    structures: [...structures, ...campStructures],
     weapons: ['leverAction', 'pumpShotgun', 'knife'],
     objectives: [],
     setup: [
@@ -55,12 +58,14 @@ export function lastMile(state: Campaign = {}): Mission {
       ...(freed.stadium === false ? [] : [gift('repair', [-186, -25, 686.5])]),
       ...(freed.square === false ? [] : [gift('ammo', [-179, -25.1, 698])]),
       ...lifeSetup,
+      ...campSetup,
     ],
     props: [
       { id: 'cooler', at: 'cooler', via: 'use', radius: 2.8, actions: [{ setProp: 'bonnet', active: true }, cue('cooler/up'), lines.bonnet] },
       { id: 'bonnet', at: 'bonnet', via: 'use', radius: 2.8, work: 2.2, actions: [cue('engine/starts')] },
       { id: 'her', at: TRUCK, via: 'shot', radius: 0, repeat: true, actions: [] },
       ...lifeProps,
+      ...campProps,
     ],
     acts: [
       {
@@ -106,19 +111,41 @@ export function lastMile(state: Campaign = {}): Mission {
         pressure: street,
         beats: [alive('life', life), alive('drive', guest, ...wheels, (c) => { if (c.counters.lid !== undefined) hunted(c, 33, 2, 4, ['bed', 'guest'], 5); }, wall)],
         nudge: () => [lines.idleRun],
-        done: (c) => c.counters.lid !== undefined && !!c.near('before', 34),
+        done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
       },
       {
         id: 'wagons',
-        goal: 'Through or around',
-        region: ['before'],
+        goal: 'Open the wall',
+        region: ['before', 'camp'],
         enter: 'done',
-        beacon: (c) => toward(c, 'beyond'),
-        arrive: [{ checkpoint: true }, { weather: 'clear', hour: 17 }],
-        pressure: { ...street, mobs: false },
-        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, guest, ...wheels, wall)],
-        nudge: () => [lines.idleRun],
-        done: through,
+        beacon: inside,
+        arrive: [{ checkpoint: true }, { director: false }, { weather: 'clear', hour: 17 }],
+        population: campPeople,
+        pressure: { ...street, limit: 7, mobs: false, specials: false, goals: ['kill', 'hold'] },
+        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, camp, guest, ...onFoot, wall)],
+        nudge: hints,
+        done: opened,
+        settle: [{ collapse: WALL, panels: [GATE] }, cue(`wagon/${GATE}/gone`), cue('wall/breaks')],
+      },
+      {
+        id: 'bed',
+        goal: 'Onto the truck',
+        region: ['camp'],
+        enter: 'done',
+        beacon: behind,
+        arrive: [{ checkpoint: true }, { director: false }],
+        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) ready(c); }, boarding, guest, ...onFoot, wall)],
+        done: boarded,
+      },
+      {
+        id: 'ride',
+        goal: 'Keep them off her',
+        region: ['camp'],
+        enter: 'done',
+        beacon: onward,
+        arrive: [{ checkpoint: true }, { director: false }, { weather: 'clear', hour: 17.2 }],
+        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) ready(c); }, riding, guest, ...onFoot, wall)],
+        done: rode,
       },
       {
         id: 'gold',
@@ -126,11 +153,11 @@ export function lastMile(state: Campaign = {}): Mission {
         region: ['field', 'porch'],
         enter: 'done',
         beacon: (c) => toward(c, 'porch'),
-        arrive: [cue('gold/light'), { weather: 'clear', hour: 17.45 }],
+        arrive: [cue('gold/light'), { director: true }, { weather: 'clear', hour: 17.45 }],
         pressure: { ...street, limit: 7 },
         beats: [
           alive('life', life),
-          alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, guest, ...wheels, (c) => { if (c.elapsed > 3) rival(c, 'out', areas.porch.center); }, (c) => hunted(c, 16, 3, 6, ['bed', 'guest'], 3)),
+          alive('drive', (c) => { if (c.elapsed < 0.1) (handed(c), ready(c), patch(c)); }, guest, ...wheels, (c) => { if (c.elapsed > 3) rival(c, 'out', areas.porch.center); }, (c) => hunted(c, 16, 3, 6, ['bed', 'guest'], 3)),
           { id: 'left', when: (c) => c.elapsed > 11, actions: [lines.gold] },
         ],
         nudge: () => [lines.gold],

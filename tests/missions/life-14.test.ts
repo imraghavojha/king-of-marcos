@@ -111,10 +111,10 @@ test('the printer: the last screw lies by the door, and his box is worth it', ()
   const g = start('forge');
   alone(g);
   use(g, [SCREW[0] - 0.8, 4.83, SCREW[2]], 1);
-  const had = g.s.pickups.length;
+  const here = () => g.s.pickups.filter((x) => Math.hypot(x.position[0] - PARTS[0], x.position[2] - PARTS[2]) < 4).length, had = here();
   assert.ok(told(g, 'life/printer') && ['idle', 'cheer'].includes(men(g, 'life/printer')[0].anim));
   hold(g, 12, [PARTS[0] - 4.5, 4.83, PARTS[2] - 5]);
-  assert.equal(g.s.pickups.length, had + 1);
+  assert.equal(here(), had + 1);
   assert.ok(busy(g, 'life/printer'));
 });
 test('the printer: whoever runs through it ends it, and nobody fights over it', () => {

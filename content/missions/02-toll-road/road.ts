@@ -387,6 +387,37 @@ export function gateLost(c: C, still = false) {
   // Those at the ramp and the pumps, on the other side, know nothing of it.
   if (open(c) && c.elapsed > 0.5 && (c.elapsed < 14 || still)) letGo(c, 2600);
 }
+/**
+ * The column on the bridge is being counted. A shot wakes them, and they all came down the bank: thirty-eight of them for four players, and nobody had written that.
+ * Now three may go and one more for each player, those nearest to them. The others stand to be counted again, and who is down there too many runs back.
+ */
+export function heldBack(c: C) {
+  if (c.big || c.tick % 10) return;
+  const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column'), awake: [number, number][] = [];
+  for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== column || !(a.hp[i] > 0) || v.pose[i]) continue;
+    let near = Infinity;
+    for (const p of c.players) if (p.health > 0) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i], p.position[1] - v.y[i]));
+    awake.push([near, i]);
+  }
+  awake.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  // Somebody at arm's length goes on fighting, or he would be shot in the back.
+  for (const [near, i] of awake.slice(3 + c.players.length)) if (near > 8) pose(g, i, v.y[i] > -29.5 ? 'guard' : 'flee');
+}
+/** Whoever has nothing left to shoot with for eight seconds is called to one of the two cars: there are crates in it, one for each of them. Once in forty seconds, and never while one still lies close by. */
+export function rounds(c: C) {
+  const n = c.counters, dry = c.big ? [] : c.players.filter((p) => p.health > 0 && p.ammo === 0 && p.reserve === 0), empty = dry[0];
+  if (!empty || host(c).s.pickups.some((q) => q.reward === 'ammo' && flat(q.position, empty.position) < 14)) { delete n['rounds/empty']; return; }
+  n['rounds/empty'] ??= c.tick;
+  if (c.tick - n['rounds/empty'] < 240 || (n['rounds/last'] !== undefined && c.tick - n['rounds/last'] < 1200)) return;
+  const near = ['one', 'two'].map((tag) => c.vehicle(tag)).filter((v) => !!v && v.health > 0 && flat(v.position, empty.position) < 70).sort((a, b) => flat(a!.position, empty.position) - flat(b!.position, empty.position))[0];
+  if (!near) return;
+  const [x, y, z] = near.position, d = Math.max(1, flat(near.position, empty.position)), t = 2.6 / d;
+  n['rounds/last'] = c.tick;
+  dry.forEach((_, k) => c.act({ reward: 'ammo', at: [x + (empty.position[0] - x) * t + 0.7 * k, y + 0.1, z + (empty.position[2] - z) * t] }));
+  c.act({ signal: 'rounds/out' });
+  c.act(lines.rounds);
+}
 /** The two ways up onto the deck begin here: the ramp, and the workmen's stair under it. Twenty metres and no more: across the road from the stair the builders raise their breastwork. */
 const STAIR: Vec3 = [2637, -32, -423];
 export const below = (c: C) => !!c.near('foot', 26) || c.players.some((p) => {

@@ -3,29 +3,38 @@
 //   node tests/net/two-pages.mjs [folder for the pictures]        One job in the picture queue, about three minutes on the chip.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { takeTurn } from '../../tools/bench/page.mjs';
 
 const out = process.argv[2] ?? 'reports/net/two-pages', port = 9100 + Math.floor(Math.random() * 400), said = [];
 await mkdir(out, { recursive: true });
-let game, vite, browser, end;
+let game, vite, browser, end, copy;
 const note = (text) => { said.push(text); console.log(text); };
+/** A picture is for whoever reads the report. On a busy machine one may be missing. */
+const shoot = (page, name) => page.screenshot({ path: `${out}/${name}.png`, timeout: 90_000 }).catch(() => note(`no picture ${name}, the machine is too busy`));
 try {
   // Nothing is started before it is our turn, so that a long queue costs nobody anything.
   end = await takeTurn('picture');
-  game = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', 'server/main.ts'], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  // Others save files all the time, and a page that loads for a minute would get half of the old and half of the new. So it has its own copy.
+  const root = resolve('.');
+  copy = await mkdtemp(join(tmpdir(), 'kom-two-pages-'));
+  for (const name of ['src', 'content', 'server', 'index.html', 'package.json', 'tsconfig.json', 'vite.config.ts']) await cp(join(root, name), join(copy, name), { recursive: true });
+  for (const name of ['assets', 'node_modules', 'tools', 'public']) await symlink(join(root, name), join(copy, name)).catch(() => {});
+  game = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', 'server/main.ts'], { cwd: copy, env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve, reject) => { game.stdout.once('data', resolve); game.once('exit', (code) => reject(new Error(`Server stopped with ${code}`))); });
   // Page and rooms at one address, as on the real server. So the link needs nothing but the code.
-  vite = await createServer({ logLevel: 'error', server: { port: port + 600, strictPort: false, hmr: false, proxy: { '/ws': { target: `ws://127.0.0.1:${port}`, ws: true } } } });
+  vite = await createServer({ root: copy, configFile: join(copy, 'vite.config.ts'), cacheDir: join(copy, '.vite'), logLevel: 'error', resolve: { preserveSymlinks: true }, server: { watch: null, fs: { allow: [copy, root] }, port: port + 600, strictPort: false, hmr: false, proxy: { '/ws': { target: `ws://127.0.0.1:${port}`, ws: true } } } });
   await vite.listen();
   const base = `http://localhost:${vite.config.server.port}`;
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] });
   const errors = [];
   const sit = async (who) => {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 }, permissions: ['clipboard-read', 'clipboard-write'] });
-    await context.addInitScript(() => { if (!localStorage.getItem('kom-settings')) localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' })); });
+    await context.addInitScript(() => { if (location.protocol === 'http:' && !localStorage.getItem('kom-settings')) localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' })); });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(`${who}: ${e}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`${who}: ${m.text()}`); });
@@ -46,14 +55,14 @@ try {
   await click(host, 'Play');
   await click(host, 'With friends');
   await began(host);
-  await host.screenshot({ path: `${out}/1-host.png` });
+  await shoot(host, '1-host');
   // A person presses Escape, and the browser itself takes the mouse back from the page. Keys from a script do not do that, so it is done here.
   // Escape on top of it would close the menu again.
   await host.waitForFunction(() => document.pointerLockElement, null, { timeout: 30_000 });
   await host.evaluate(() => document.exitPointerLock());
   const code = await host.evaluate(() => window.__game.net.code);
   await click(host, code);
-  await host.screenshot({ path: `${out}/2-code.png` });
+  await shoot(host, '2-code');
   const link = await host.evaluate(() => navigator.clipboard.readText());
   assert.equal(link, `${base}/?join=${code}`, 'the link is the address and the code, nothing else');
   await click(host, 'Resume');
@@ -73,8 +82,8 @@ try {
   for (const yaw of [0, Math.PI / 2, Math.PI / 2, Math.PI / 2]) { await guest.evaluate((turn) => { window.__game.input.scripted.yaw = turn; }, yaw); await guest.waitForTimeout(1200); }
   await guest.evaluate(() => { window.__game.input.scripted.moveY = 0; });
   await guest.waitForTimeout(1200);
-  await host.screenshot({ path: `${out}/3-host-together.png` });
-  await guest.screenshot({ path: `${out}/4-guest-together.png` });
+  await shoot(host, '3-host-together');
+  await shoot(guest, '4-guest-together');
   const [a, b, seen] = [await see(host), await see(guest), await guest.evaluate(() => window.__seen)];
   const apart = Math.hypot(...a.players.find((p) => p.id === b.me).at.map((v, i) => v - b.own[i]));
   note(JSON.stringify({ mission: '01-quiet-hours', host: { ...a, players: a.players.length }, guest: { ...b, players: b.players.length }, walked: +seen.walked.toFixed(2), worstCorrection: +seen.worst.toFixed(3), apart: +apart.toFixed(3) }));
@@ -86,7 +95,7 @@ try {
   await began(guest);
   const again = await see(guest);
   note(`after closing and opening the link again: player ${b.me} is player ${again.me}, ${again.players.length} players`);
-  await host.screenshot({ path: `${out}/5-host-after.png` });
+  await shoot(host, '5-host-after');
 
   if (errors.length) note('errors: ' + [...new Set(errors)].slice(0, 12).join('\n  ').slice(0, 2500));
   assert.ok(a.webgpu && b.webgpu, 'both pages draw with WebGPU');
@@ -101,5 +110,6 @@ try {
   note('good');
 } catch (error) { for (const [n, page] of (browser?.contexts() ?? []).flatMap((c) => c.pages()).entries()) await page.screenshot({ path: `${out}/failed-${n}.png`, timeout: 10_000 }).catch(() => {}); note(`FAILED ${String(error.stack ?? error).slice(0, 1200)}`); process.exitCode = 1; } finally {
   await browser?.close(); await vite?.close(); await end?.(); game?.kill();
+  if (copy) await rm(copy, { recursive: true, force: true });
 }
 process.exit(process.exitCode ?? 0);

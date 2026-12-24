@@ -135,8 +135,12 @@ export function create(): ClientModule & { film(id: string): void } {
     pending = [];
     speech.clear();
     publish(null);
-    for (const i of items.values()) drop(i);
-    items.clear();
+    // What stands there before and after stays: making it all again in one frame is a standstill. Whatever is not wanted any more goes with the next update.
+    for (const [key, i] of items)
+      if (i.actor) {
+        drop(i);
+        items.delete(key);
+      }
   }
   function present(n: Note, ctx: ClientContext, time: number) {
     const eye = ctx.camera.position,
@@ -173,7 +177,7 @@ export function create(): ClientModule & { film(id: string): void } {
       }
     }
     item.seen = serial;
-    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius });
+    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
     const obj = item.object;
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
@@ -234,8 +238,23 @@ export function create(): ClientModule & { film(id: string): void } {
       ctx.scene.add(group);
       const day = Number(ctx.level.mission.id.slice(0, 2));
       const car = day === 1 || day === 2 ? 'sedan' : null;
+      // What a mission puts down stands in no scene until its moment comes. One of each kind is shown behind the title card, or its shader is written in that moment.
+      const early = [piece('latch', models.latch), build('backpack')].flatMap((m) =>
+        [true, false].map((casts) => {
+          const one = m.clone();
+          one.castShadow = casts;
+          return one as T.Object3D;
+        }),
+      );
+      for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
+      if (day === 5) early.push(spring(true), spring(false));
+      if (day === 7) early.push(bore());
+      render.prepare(...early);
       await Promise.all([
-        car && loadTransport(ctx.assets, car).catch((e) => console.warn('Stage transport', e)),
+        car &&
+          loadTransport(ctx.assets, car)
+            .then(() => render.prepare(transport(car)!))
+            .catch((e) => console.warn('Stage transport', e)),
         wardrobe()
           .then(() => {
             ready = true;
@@ -254,6 +273,7 @@ export function create(): ClientModule & { film(id: string): void } {
       film.events(events, ctx);
       company.events(events);
       heaving.events(events, ctx);
+      siege.events(events, ctx);
       for (const e of events) {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') timeline.reset();

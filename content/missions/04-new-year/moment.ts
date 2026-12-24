@@ -76,6 +76,8 @@ export const course: CourseDef = {
         { model: 'barrel', at: [1.3, 13.98, 1.4], half: [0.32, 0.45, 0.32], grip: 0.2 },
         { model: 'crate', at: [1.5, 13.98, -1.3], half: [0.4, 0.35, 0.4], grip: 0.26 },
         { model: 'crate', at: [0.4, 13.98, 1.75], half: [0.35, 0.3, 0.3], grip: 0.23 },
+        // A basket of coals. Drawn by stage/bowl/tower.ts, which knows it as the fourth.
+        { model: 'barrel', at: [-1.55, 13.98, -1.7], half: [0.3, 0.45, 0.3], grip: 0.3 },
       ],
       cues: [{ t: 0, what: 'crack', energy: 0.7 }, { t: 1, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: HIT, what: 'hit', energy: 1 }, { t: HIT + 0.9, what: 'crack', at: [0, 5, 0], energy: 0.7 }, { t: HIT + 1.5, what: 'creak', at: [0, 10, 0], energy: 1 }, { t: HIT + 1.9, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: DOWN, what: 'hit', at: [-2, 14, 0], energy: 1 }],
     },
@@ -132,6 +134,8 @@ function haul(p: PlayerState, i: number) {
 const deck: Spot[] = [0, 1, 2, 3].map((i) => ({ on: 'tower', at: [0.6 - (i % 2) * 1.2, TOWER.top + 0.2, i > 1 ? 1.1 : -1.1] }));
 /** A few steps inside the mouth. From further back the stand hides three quarters of the ring. */
 const COVE: Vec3[] = [0, 1, 2, 3].map((i) => bowl(45.8 + (i > 1 ? 1.3 : 0), 46 + (i % 2) * 1.2, 0.2));
+/** Half the deck, less the width of a man. */
+const EDGE = 1.9;
 const swept = (p: PlayerState) => p.health > 0 && !p.stunt && local(p.position)[0] > 50;
 
 /**
@@ -151,10 +155,9 @@ export const big: Big = {
     },
     { id: 'tips', after: BEAT.struck + 0.4 - BEAT.slam, matters: { at: bowl(-47, 40, 6), half: [3.5, 2.4, 6], pull: 0.6, wider: 8, back: 0.6 }, truce: true, men: 'busy' },
     { id: 'thousands', after: BEAT.flood - BEAT.struck - 0.8, matters: { at: bowl(-2, 46, 2.5), half: [9, 3, 9], pull: 0.6, wider: 8 }, stand: [0, 1, 2, 3].map((i) => seat(-44.6, 38.6 + i * 0.7, 0.2)), lost: 999, truce: true, men: 'busy' },
-    // Always what is ahead: the hole they are all running for, and then the dark end of it.
-    { id: 'tunnel', after: 5, matters: { at: bowl(38, 45.6, 2.2), half: [4, 3, 5], pull: 0.7, wider: 8 }, truce: true, men: 'busy' },
-    { id: 'through', after: 5.2, matters: { at: bowl(58, 45.6, 1.6), half: [5, 2, 3], pull: 0.7, wider: 8 }, truce: true, men: 'busy' },
-    { id: 'look back', after: 3, when: (ctx) => ctx.players.every(swept), atMost: 9, matters: { at: bowl(12, 46, 3), half: [6, 3, 2.6], pull: 1, wider: -20, back: -0.3 }, stand: COVE, lost: 999, truce: true, lasts: 9 },
+    // What is ahead: the hole they are all running for, a few metres deep, so that it stays ahead until they are in it.
+    { id: 'tunnel', after: 5, matters: { at: bowl(45, 45.7, 2.3), half: [5, 2.5, 2.8], pull: 0.8, wider: 4 }, truce: true, men: 'busy' },
+    { id: 'look back', after: 8, when: (ctx) => ctx.players.every(swept), atMost: 14, matters: { at: bowl(12, 46, 3), half: [6, 3, 2.6], pull: 1, wider: -20, back: -0.3 }, stand: COVE, lost: 999, truce: true, lasts: 9 },
   ],
 };
 
@@ -173,8 +176,13 @@ export function moment(ctx: MissionContext, midnight: () => void) {
   }
   if (!step) {
     // Everything else is burning. Who has not found the ladder by now is pulled up it.
-    if (s.players.some(onDeck) || since(ctx, 'tm') < 21) return;
-    s.players.forEach((p, i) => {
+    // Once, and only whoever is still down there: up here they may walk about as they like until it begins.
+    if (since(ctx, 'tm') < 21 || since(ctx, 'tm/pull') >= 0 && since(ctx, 'tm/pull') < 8) return;
+    const below = s.players.filter((p) => local(p.position)[1] < 12.4 && !p.stunt);
+    if (!below.length || s.players.some(onDeck)) return;
+    c['tm/pull'] = ctx.tick;
+    below.forEach((p) => {
+      const i = s.players.indexOf(p);
       if (p.vehicle !== null) exit(g, p);
       haul(p, i);
       brought(ctx, p, BANK);
@@ -199,7 +207,18 @@ export function moment(ctx: MissionContext, midnight: () => void) {
         x = p.position[0] - pose.p[0],
         y = p.position[1] - pose.p[1],
         z = p.position[2] - pose.p[2];
-      if (p.stunt || pose.r[3] * x + pose.r[4] * y + pose.r[5] * z > TOWER.top - 1.6) return;
+      if (p.stunt) return;
+      // Both hands on the rail: he comes up against it and does not go over. No jump, and nothing to see.
+      const up = pose.r[3] * x + pose.r[4] * y + pose.r[5] * z,
+        u = pose.r[0] * x + pose.r[1] * y + pose.r[2] * z,
+        w = pose.r[6] * x + pose.r[7] * y + pose.r[8] * z,
+        U = Math.max(-EDGE, Math.min(EDGE, u)),
+        W = Math.max(-EDGE, Math.min(EDGE, w));
+      if (up > TOWER.top - 0.7 && (U !== u || W !== w) && Math.hypot(U - u, W - w) < 0.8) {
+        p.position = toWorld(pose, [U, up, W]);
+        return;
+      }
+      if (pose.r[3] * x + pose.r[4] * y + pose.r[5] * z > TOWER.top - 1.6) return;
       haul(p, i);
       p.position = toWorld(pose, [0.6 - (i % 2) * 1.2, TOWER.top + 0.2, i > 1 ? 1.1 : -1.1]);
       cue('moment/hauled');
@@ -215,6 +234,9 @@ export function moment(ctx: MissionContext, midnight: () => void) {
         p.stance = 'crouch';
         p.motion = newMotion();
         p.health = 70;
+        // He opens his eyes on what everybody else is looking at.
+        const look = big.steps.find((q) => q.id === step)?.matters.at;
+        if (Array.isArray(look)) brought(ctx, p, look as Vec3);
       }
       p.health = Math.max(35, p.health);
     });
@@ -232,7 +254,6 @@ export function moment(ctx: MissionContext, midnight: () => void) {
     ctx.act({ sweep: 'flood' });
   }
   begins('tunnel');
-  begins('through');
   if (begins('look back')) {
     // They have been run over by everybody who was behind them. When they open their eyes it has gone quiet.
     s.players.forEach((p, i) => {

@@ -472,6 +472,70 @@ test('nobody counts as gone between the gate and the ramp, or on the stair, and 
   hold(g, 3);
   assert.equal(act(g), 'stall', 'walking ahead of the car');
 });
+test('whoever has nothing left to shoot with is called to a crate at one of the cars, once, and not while a box lies there', () => {
+  for (const box of [false, true]) {
+    const g = start(1, 'out'), c = g.runtime, p = g.s.players[0], at: Vec3 = [2600, -32, -404];
+    c.act({ director: false });
+    hold(g, 1);
+    g.s.pickups.length = 0;
+    const car = c.vehicle('one')!;
+    car.position = [2606, -32, -411];
+    if (box) c.act({ reward: 'ammo', at: [2607, -32, -398] });
+    stand(g, at);
+    let put = 0;
+    for (let t = 0; t < 30; t++) {
+      const had = g.s.pickups.length;
+      p.ammo = p.reserve = 0;
+      hold(g, 0.5, 0, () => { p.ammo = p.reserve = 0; return false; });
+      stand(g, at);
+      put += Math.max(0, g.s.pickups.filter((q) => q.reward === 'ammo').length - had);
+    }
+    assert.equal(put, box ? 0 : 1, `box ${box}`);
+    if (box) continue;
+    const crate = g.s.pickups.find((q) => q.reward === 'ammo')!.position;
+    stand(g, [crate[0], crate[1], crate[2] + 1]);
+    hold(g, 0.5);
+    assert.ok(p.reserve > 0, 'and it can be taken');
+  }
+});
+test('beside the ramp, at its rail, the marker leads round the foot of it', () => {
+  for (const at of [[2708, -32, -422.5], [2697, -32, -422], [2716, -32, -434]] as Vec3[]) {
+    const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
+    c.act({ director: false });
+    hold(g, 1);
+    c.counters['ramp/foot'] = g.s.time;
+    stand(g, at);
+    follow(g, 45, () => p.position[1] > -30 && Math.abs(p.position[2] - Z) < 5, () => quietly(g));
+    assert.ok(p.position[1] > -30 && Math.abs(p.position[2] - Z) < 5, `${at}: ${p.position.map(Math.round)}, ${g.s.objective?.target?.map(Math.round)}`);
+  }
+});
+test('a crate for everybody whose gun is empty, not one for all four', () => {
+  const g = start(4, 'out'), c = g.runtime, dry = () => { for (const p of g.s.players.slice(1)) p.ammo = p.reserve = 0; return false; };
+  c.act({ director: false });
+  hold(g, 1);
+  g.s.pickups.length = 0;
+  c.vehicle('one')!.position = [2606, -32, -411];
+  let most = 0;
+  for (let t = 0; t < 24; t++) { stand(g, [2590, -32, -396]); dry(); hold(g, 0.5, 0, dry); most = Math.max(most, g.s.pickups.filter((q) => q.reward === 'ammo').length); }
+  assert.equal(most, 3);
+});
+test('a shot below the bridge does not empty it: three of the column come down, and one more for each player', () => {
+  for (const players of [1, 4]) {
+    const g = start(players, 'out'), a = g.s.army, v = a.view;
+    g.runtime.act({ director: false });
+    hold(g, 1);
+    stand(g, [2600, -32, -426]);
+    for (const i of men(g, 'column')) v.pose[i] = 0;
+    let most = 0;
+    hold(g, 20, 0, () => {
+      quietly(g);
+      if (g.s.time % 10 === 1) most = Math.max(most, men(g, 'column').filter((i) => !v.pose[i] && g.s.players.every((p) => Math.hypot(v.x[i] - p.position[0], v.y[i] - p.position[1], v.z[i] - p.position[2]) > 8)).length);
+      return false;
+    });
+    assert.ok(most <= 3 + players, `${players}: ${most} at once`);
+    assert.ok(men(g, 'column').filter((i) => v.pose[i] === 3).length > 30, 'the others stand to be counted');
+  }
+});
 test('one or two at the foot of the ramp, or of the stair: the men from the houses are called away before it begins, and those at the ramp are not', () => {
   const left = (players: number) => {
     const g = start(players, 'out'), c = g.runtime, a = g.s.army;

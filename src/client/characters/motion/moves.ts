@@ -23,6 +23,8 @@ export class Moves {
   readonly path: Float32Array; readonly end: Int32Array;
   /** Metres per second of the ground point. */
   readonly pace: Float32Array;
+  /** Balls of both feet in the frame of the ground point, left then right, unmirrored. */
+  readonly balls: Float32Array;
   private features: Float32Array; private from: Int32Array; readonly mean = new Float32Array(WIDE); readonly scale = new Float32Array(WIDE); private rows = 0;
 
   constructor(bin: Int16Array, info: MovesFile, rig: Rig, scratch: Pose) {
@@ -32,7 +34,7 @@ export class Moves {
     const far = AHEAD[AHEAD.length - 1], last = (i: number) => this.end[i];
     for (let i = 0; i < n; i++) { const a = Math.max(i - 1, 0), b = Math.min(i + 1, last(i)), s = last(a) === last(i) ? a : i; this.pace[i] = Math.hypot(this.path[b * 3] - this.path[s * 3], this.path[b * 3 + 1] - this.path[s * 3 + 1]) * this.fps / Math.max(b - s, 1); }
     // Balls of the feet in the frame of the ground point.
-    const balls = new Float32Array(n * 6); for (let i = 0; i < n; i++) { this.pose(scratch, i, false); rig.solve(scratch, 0, 1); rig.solve(scratch, 20, 28); balls.set(scratch.p.subarray(TOE_L * 3, TOE_L * 3 + 3), i * 6); balls.set(scratch.p.subarray(TOE_R * 3, TOE_R * 3 + 3), i * 6 + 3); }
+    const balls = this.balls = new Float32Array(n * 6); for (let i = 0; i < n; i++) { this.pose(scratch, i, false); rig.solve(scratch, 0, 1); rig.solve(scratch, 20, 28); balls.set(scratch.p.subarray(TOE_L * 3, TOE_L * 3 + 3), i * 6); balls.set(scratch.p.subarray(TOE_R * 3, TOE_R * 3 + 3), i * 6 + 3); }
     this.features = new Float32Array(n * 2 * WIDE); this.from = new Int32Array(n * 2); const row = new Float32Array(WIDE);
     for (const t of info.takes) {
       for (let i = t.start; i < t.start + t.count; i += EVERY) {
@@ -93,6 +95,13 @@ export class Mover {
   phase = 0;
   stop() { this.frame = -1; this.had = false; this.off.fill(0); this.offV.fill(0); this.rootOff.fill(0); this.rootV.fill(0); }
 
+  /** When and where the take puts this foot down next: seconds from now, x and z of the ball in the body frame. False: not within this take. */
+  lands(n: number, out: Float32Array): boolean {
+    if (this.frame < 0) return false; const { moves } = this, from = Math.round(this.frame), last = moves.end[from];
+    for (let i = from + 1; i <= last && i < from + 26; i++) if (moves.carries(i, this.mirror, n as 0 | 1)) { const o = i * 6 + ((n === 1) !== this.mirror ? 3 : 0); out[0] = (i - this.frame) / (moves.fps * this.quick); out[1] = (this.mirror ? -1 : 1) * moves.balls[o]; out[2] = moves.balls[o + 2]; return true; }
+    return false;
+  }
+
   /** Faster than the recordings go is asked for as the fastest they have; the rest comes from longer and quicker steps. */
   private ask(w: Way) {
     const c = Math.cos(w.yaw), s = Math.sin(w.yaw), speed = Math.hypot(w.vx, w.vz), k = tame(speed) / Math.max(speed, 1e-3), f = this.feet, { mean, scale } = this.moves;
@@ -114,7 +123,8 @@ export class Mover {
     }
     // Longer steps for a small part, quicker ones for the rest: that is how people go faster.
     const speed = Math.hypot(w.vx, w.vz), pace = this.at(moves.pace), ratio = pace < 0.4 || speed < 0.25 ? 1 : clamp(speed / pace, 0.5, 1.9), fit = 1 - Math.exp(-14 * dt);
-    this.quick += (clamp(ratio ** (ratio > 1 ? 0.45 : 0.6), 0.75, 1.32) - this.quick) * fit; this.stretch = pace < 0.4 || speed < 0.25 ? this.stretch + (1 - this.stretch) * fit : clamp(ratio / this.quick, 0.6, 1.6);
+    this.quick += (clamp(ratio ** 0.6, 0.75, 1.4) - this.quick) * fit; // Neither may jump when another take begins: the foot in the air would.
+    this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, 0.7, 1.45)) - this.stretch) * (1 - Math.exp(-9 * dt));
     this.frame = Math.min(this.frame + dt * moves.fps * this.quick, moves.end[this.frame | 0]);
     this.sample(out, this.frame); const i = Math.round(this.frame); this.down[0] = moves.carries(i, this.mirror, 0); this.down[1] = moves.carries(i, this.mirror, 1);
     const swing = this.feetPhase(); this.phase = swing; this.fade(dt, out); this.measure(out, this.a, dt); this.a.copy(out);
@@ -162,8 +172,8 @@ export class Mover {
     this.had = true;
   }
 }
-/** The speed a recording is looked for by. The man in them runs up to 4 m/s. */
-export const tame = (v: number) => (v < 3.2 ? v : 3.2 + 0.75 * (1 - Math.exp(-(v - 3.2) / 1.6)));
+/** The speed a recording is looked for by. The men in them run up to 4 and 5 m/s. */
+export const tame = (v: number) => (v < 3.8 ? v : 3.8 + (v - 3.8) * 0.42);
 
 /** The turn from b to a as an axis times an angle, times k. */
 function turnOf(A: Flat, a: number, C: Flat, b: number, out: Flat, o: number, k: number) { qmulinv(q1, 0, A, a, C, b); const s = q1[3] < 0 ? -1 : 1, l = Math.hypot(q1[0], q1[1], q1[2]), t = l < 1e-6 ? 2 * s * k : ((2 * Math.atan2(l, q1[3] * s) * s) / l) * k; out[o] = q1[0] * t; out[o + 1] = q1[1] * t; out[o + 2] = q1[2] * t; }

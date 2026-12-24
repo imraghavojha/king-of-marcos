@@ -311,6 +311,7 @@ export class Runtime implements MissionContext {
     const g = this.g,
       s = g.s;
     if ('heroSets' in action) applyHeroSets(g.world, g.cityIndex, s.heroSets, action.heroSets);
+    else if ('cars' in action) s.softCars = action.cars === 'soft';
     // Before 'pace', which a herd may have as well.
     else if ('herd' in action) {
       if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
@@ -427,7 +428,7 @@ export class Runtime implements MissionContext {
     else if ('weather' in action) {
       s.weather = action.weather;
       s.hour = action.hour ?? s.hour;
-    } else if ('line' in action) g.events.push({ type: 'line', speaker: action.speaker, id: action.line });
+    } else if ('line' in action) g.events.push({ type: 'line', speaker: action.speaker, id: action.line, ...(action.must && { must: true }) });
     else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels);
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);

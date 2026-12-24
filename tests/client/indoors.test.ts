@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 // @ts-expect-error the tools are plain JavaScript
-import { FLOOR, TOO_MUCH, own, readRooms, readShapes, share } from '../../tools/models/vegetation/rooms.mjs';
+import { FLOOR, TOO_MUCH, own, readRooms, readShapes, share, tall } from '../../tools/models/vegetation/rooms.mjs';
 
 // Nothing grows in a room: no blade, no bush, no trunk, no branch, in any building of the town. If this fails after a city build or a change of
 // the plants, run `node tools/models/vegetation/planted.mjs`. INDOORS=<folder> checks another set of plant files.
@@ -24,7 +24,7 @@ test('no grass, bush, trunk or branch inside any building', { skip }, () => {
   const note = (what: string, r: Float32Array) => { found[what] = (found[what] ?? 0) + 1; if (where.length < 12) where.push(`${names[r[7]]} at ${r[0].toFixed(1)}, ${r[2].toFixed(1)}: ${what}`); };
   for (let i = 0; i < count; i++) {
     if (onRoof.has(i)) continue; const r = rows.subarray(i * 8, i * 8 + 8);
-    if (rooms.onFloor(r[0], r[1], r[2])) note(i < trees ? 'trunks' : 'bushes', r); else if (i < trees && share(rooms, shapes, r) > TOO_MUCH) note('branches', r);
+    if (rooms.onFloor(r[0], r[1], r[2])) note(i < trees ? 'trunks' : 'bushes', r); else if (i < trees && rooms.under(r[0], r[2], r[1] + tall(shapes, r) * 0.8)) note('trees through a floor', r); else if (i < trees && share(rooms, shapes, r) > TOO_MUCH) note('branches', r);
   }
   assert.ok(floors > 100_000, `the town has floors: ${floors}`);
   assert.deepEqual({ 'squares of grass on a floor': grass, ...found }, { 'squares of grass on a floor': 0 }, where.join('\n'));

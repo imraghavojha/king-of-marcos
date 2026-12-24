@@ -4,7 +4,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -33,10 +33,21 @@ export function own(g: Game, i: number) {
   a.calm[i] = a.passive[i] = 1;
   a.startle[i] = 0;
 }
+/** Up on a horse, or down from it. The unit has to change as well: whoever is cavalry is drawn with a horse under him, also on the bed of a truck. */
+export function saddle(g: Game, i: number, up: boolean) {
+  const v = g.s.army.view;
+  if (up) {
+    v.flags[i] |= 8;
+    v.unit[i] = unit.cavalry;
+  } else {
+    v.flags[i] &= ~8;
+    if (v.unit[i] === unit.cavalry) v.unit[i] = unit.manAtArms;
+  }
+}
 export function loose(g: Game, i: number) {
   const a = g.s.army;
   a.steady[i] = a.calm[i] = a.passive[i] = a.deck[i] = 0;
-  a.view.flags[i] &= ~8;
+  saddle(g, i, false);
   pose(g, i, 'join');
 }
 /** Who stands where on it, by index in the army. */
@@ -56,7 +67,7 @@ export function board(c: C, i: number, car: Car, slot: number) {
   c.counters[k + '/s'] = slot;
   c.counters[k + '/t'] = c.tick;
   c.counters[k + '/g'] = 1;
-  g.s.army.view.flags[i] &= ~8;
+  saddle(g, i, false);
   g.s.army.deck[i] = car.id + 1;
   own(g, i);
   if (slot && ours(c, car)) {

@@ -135,6 +135,7 @@ export const lines = {
   liked: say('player', 'I liked that truck.'),
   gone: say('sergeant', 'Leave them! The road’s gone! Back to the bridge!'),
   stand: say('walt', 'Well. They’re not using that exit.'),
+  rounds: say('walt', 'You’re out? Here! There’s a crate under the seat!'),
   called: say('sergeant', 'Leave them! Everybody up on the deck! You are being counted!'),
   // The motel
   keeps: say('walt', 'You still got that receipt?'),

@@ -1,0 +1,35 @@
+diff --git a/content/missions/16-first-day/index.ts b/content/missions/16-first-day/index.ts
+index 6689b72..f10ebe7 100644
+--- a/content/missions/16-first-day/index.ts
++++ b/content/missions/16-first-day/index.ts
+@@ -159,7 +159,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
+         id: 'class',
+         // Not the town around it: whoever is in there has been put there.
+         region: ['main'],
+-        beacon: 'seat',
++        beacon: (c) => (c.used('seat') ? null : 'seat'),
+         quiet: true,
+         pace: 'walk',
+         arrive: [
+diff --git a/content/missions/16-first-day/king.ts b/content/missions/16-first-day/king.ts
+index 40550d6..df3fe5e 100644
+--- a/content/missions/16-first-day/king.ts
++++ b/content/missions/16-first-day/king.ts
+@@ -33,11 +33,16 @@ function hatch(c: C) {
+ /** The next point on the way up that nobody has reached. */
+ export function wayUp(c: C): Vec3 {
+   const { counters } = c;
+-  if (c.players.some((p) => p.health > 0 && p.position[1] > 22)) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
++  // Up is up until everybody is on the floor below again.
++  const top = c.players.some((p) => p.health > 0 && p.position[1] > (counters['up/top'] ? 19.5 : 22));
++  if (top) counters['up/top'] = 1; else delete counters['up/top'];
++  if (top) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
+   let k = counters.up ?? 0;
+   const p = c.players.find((q) => q.health > 0);
+   if (p) UP.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 3 && Math.abs(p.position[1] - at[1]) < 1.6) k = i + 1; });
+   counters.up = k;
++  // At the foot of the last ladder there is nothing more to walk to: the marker goes up it. Left at the foot it is out, five metres round, and nobody looks up.
++  if (k >= UP.length && p && p.position[1] > UP[UP.length - 1][1] - 2) return [UP[UP.length - 1][0], UP[UP.length - 1][1] + 7.7, UP[UP.length - 1][2]];
+   return UP[Math.min(k, UP.length - 1)];
+ }
+ 

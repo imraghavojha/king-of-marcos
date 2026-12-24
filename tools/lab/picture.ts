@@ -11,17 +11,17 @@ const W = 160, H = 90, FPS = 30, COLS = 16, ROWS = 9;
 
 /** Small pictures of a film, one after the other. */
 async function* pictures(file: string, fps = FPS, seconds = 1e4): AsyncGenerator<Buffer> {
-  const child = spawn('ffmpeg', ['-loglevel', 'error', '-t', String(seconds), '-i', file, '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdio: ['ignore', 'pipe', fps === FPS ? 'inherit' : 'ignore'] });
+  const child = spawn('ffmpeg', ['-loglevel', 'error', ...(process.platform === 'darwin' ? ['-hwaccel', 'videotoolbox'] : []), '-t', String(seconds), '-i', file, '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdio: ['ignore', 'pipe', fps === FPS ? 'inherit' : 'ignore'] });
   let rest: Buffer = Buffer.alloc(0);
   for await (const part of child.stdout) {
     rest = rest.length ? Buffer.concat([rest, part as Buffer]) : (part as Buffer);
     for (; rest.length >= W * H * 3; rest = rest.subarray(W * H * 3)) yield rest.subarray(0, W * H * 3);
   }
 }
-/** Second of the film at which the white flash appears. */
+/** Second of the film at which the white flash appears. On a busy machine the first picture can stand for many seconds. */
 export async function flash(file: string): Promise<number> {
   let i = 0;
-  for await (const p of pictures(file, 60, 4)) { let sum = 0; for (let k = 0; k < p.length; k += 30) sum += p[k]; if (sum / (p.length / 30) > 235) return i / 60; i++; }
+  for await (const p of pictures(file, 60, 40)) { let sum = 0; for (let k = 0; k < p.length; k += 30) sum += p[k]; if (sum / (p.length / 30) > 235) return i / 60; i++; }
   throw new Error('The film has no beginning');
 }
 interface Look { light: number; spread: number; one: number; change: number; blocks: Float32Array }

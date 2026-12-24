@@ -98,6 +98,14 @@ export function freeze(c: C, i: number) {
   pose(g, i, 'spectate');
   a.calm[i] = 1;
 }
+/**
+ * Whoever is dazed while he is stuck: the engine counts up to five and then looks for free ground around him, but a dazed man is not
+ * counted on, so it looks in every step, 7 ms each time (army.ts, `a.jam[i] === 5`). One further, and it looks once a second.
+ */
+export function dazed(c: C) {
+  const a = host(c).s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.jam[i] === 5 && a.stun[i]) a.jam[i] = 6;
+}
 /** Two in one place, whatever brought them there: one steps aside. The engine keeps those who walk apart, but not from one who stands and looks. */
 export function apart(c: C) {
   if (c.tick % 3) return;
@@ -109,8 +117,18 @@ export function apart(c: C) {
         const x = v.x[i] - v.x[j], z = v.z[i] - v.z[j];
         if (x * x + z * z > 0.07 || !(a.hp[j] > 0) || v.engine[j] || Math.abs(v.y[i] - v.y[j]) > 0.5) continue;
         // The one who has nothing to do there. Whoever works or sits stays where his work is.
-        const k = v.pose[i] ? j : i;
+        const k = v.pose[i] ? j : i, runs = [k, i, j].find((q) => v.pose[q] === FLEE || (!v.pose[q] && a.panic[q] > 0));
         if (!v.pose[k] || v.pose[k] === 6) c.counters['apart/' + v.id[k]] = 12;
+        // Two have run into the same corner, and their legs would push them back into it for ever. After two seconds one gives up and sits down beside it.
+        if (runs === undefined) continue;
+        // Only where he has not moved from the spot meanwhile: in a crowd that runs they brush past each other all the time.
+        const n = c.counters, key = 'corner/' + v.id[runs], stays = Math.hypot(v.x[runs] - n[key + '/x'], v.z[runs] - n[key + '/z']) < 0.5;
+        if (!stays) [n[key], n[key + '/x'], n[key + '/z']] = [0, v.x[runs], v.z[runs]];
+        if (++n[key] < 4) continue;
+        for (const k of [key, key + '/x', key + '/z']) delete n[k];
+        c.counters['ran/' + v.id[runs]] = CORNERED;
+        c.counters['apart/' + v.id[runs]] = 12;
+        pose(g, runs, 'sit');
       }
     }
   for (const key in c.counters) {
@@ -128,10 +146,11 @@ export function apart(c: C) {
       dz += d > 0.02 ? (z / d) * near : Math.sin(turn);
     }
     if (!crowd) { delete c.counters[key]; continue; }
-    const way = Math.atan2(dz, dx);
+    // The ground under him, and not his feet: on a ramp the engine lets them stand almost half a metre deep in it.
+    const way = Math.atan2(dz, dx), floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.6);
     for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.6]) {
-      const x = v.x[i] + 0.1 * Math.cos(way + turn), z = v.z[i] + 0.1 * Math.sin(way + turn), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
-      if (Math.abs(y - v.y[i]) > 0.15) continue;
+      const x = v.x[i] + 0.1 * Math.cos(way + turn), z = v.z[i] + 0.1 * Math.sin(way + turn), y = g.world.groundHeight(x, z, v.y[i] + 0.6);
+      if (Math.abs(y - floor) > 0.15) continue;
       [v.x[i], v.y[i], v.z[i]] = [x, y, z];
       break;
     }
@@ -259,6 +278,8 @@ export function banner(c: C) {
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
 const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6, saws: 6, 'life/listener/0': 6 };
 const FLEE = 7;
+/** In `ran/`: he has got as far as he can. Nobody sends him on. */
+const CORNERED = 2;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
 }
@@ -280,7 +301,7 @@ export function runners(c: C) {
     }
     // Any noise makes the engine put a running man back on guard. These have heard enough.
     for (let i = 0; i < v.count; i++) {
-      if (a.group[i] !== code || !(a.hp[i] > 0) || !c.counters['ran/' + v.id[i]]) continue;
+      if (a.group[i] !== code || !(a.hp[i] > 0) || c.counters['ran/' + v.id[i]] !== 1) continue;
       a.startle[i] = 0;
       if (v.pose[i] !== FLEE) pose(g, i, 'flee');
     }
@@ -393,6 +414,7 @@ export function rubble(c: C) {
       const to = land.links[j * 8 + d];
       if (to < 0) continue;
       land.links[j * 8 + d] = -1;
+      land.cuts++;
       for (let e = 0; e < 8; e++) if (land.links[to * 8 + e] === j) land.links[to * 8 + e] = -1;
     }
   }

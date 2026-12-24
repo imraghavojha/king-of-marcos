@@ -330,6 +330,12 @@ test('line cancellation, disposal and rewinds exercise the registered module', a
   stage.update!(1 / 60, ctx);
   assert.ok(ctx.scene.getObjectByName('stage/ladder0'));
   stage.reset!({}, ctx);
+  // What still stands there after a restart is not made twice. It goes with the first picture that does not want it any more.
+  const kept = ctx.scene.getObjectByName('stage/ladder0');
+  stage.update!(1 / 60, ctx);
+  assert.equal(ctx.scene.getObjectByName('stage/ladder0'), kept);
+  ctx.camera.position.x += 1000;
+  stage.update!(1 / 60, ctx);
   assert.equal(ctx.scene.getObjectByName('Stage')!.children.length, 0);
   assert.ok(render.lights.all.slice(start).every((l) => !l.alive));
   assert.equal(speaks.length, 2);

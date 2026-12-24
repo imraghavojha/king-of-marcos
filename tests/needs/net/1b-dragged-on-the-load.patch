@@ -1,0 +1,218 @@
+diff --git a/src/client/core/mirror.ts b/src/client/core/mirror.ts
+index e05576e2..a6e74356 100644
+--- a/src/client/core/mirror.ts
++++ b/src/client/core/mirror.ts
+@@ -71,6 +71,7 @@ export class Mirror {
+     const { self, newest } = net;
+     if (!self || !newest || newest === this.confirmed) return false;
+     this.confirmed = newest;
++    net.ride ??= (at, from, to) => this.level.world.course?.shift(at, from, to);
+     this.ground(newest.world, newest.vehicles, newest.players);
+     this.predictor.answer(self, inOtherHands(self));
+     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
+@@ -89,7 +90,7 @@ export class Mirror {
+    */
+   show(dt: number, alpha: number, net: NetTransport | null, previous: Snapshot | null, snapshot: Snapshot | null, blend: number): Vec3 {
+     const position = this.predictor.show(dt, alpha), me = this.predictor.current, id = me?.vehicle;
+-    if (net && me && snapshot) this.follow(dt, position, me, previous ?? snapshot, snapshot, blend);
++    if (net && me && snapshot) this.follow(dt, position, me, previous ?? snapshot, snapshot, blend, alpha);
+     if (!net?.self || !net.vehicle || !snapshot || id === null || id === undefined || net.vehicle.id !== id) return position;
+     let car = this.drive.show(dt, alpha);
+     if (car) for (const s of [previous, snapshot]) { const at = s?.vehicles.findIndex((v) => v.id === id) ?? -1; if (at >= 0) s!.vehicles[at] = car; }
+@@ -105,9 +106,16 @@ export class Mirror {
+     return position;
+   }
+   /** Puts `position` where the others see him, as long as he is in other hands. */
+-  private follow(dt: number, position: Vec3, me: PlayerState, previous: Snapshot, snapshot: Snapshot, blend: number) {
++  private follow(dt: number, position: Vec3, me: PlayerState, previous: Snapshot, snapshot: Snapshot, blend: number, alpha: number) {
+     const led = inOtherHands(me), a = led && previous.players.find((p) => p.id === me.id), b = led && snapshot.players.find((p) => p.id === me.id);
+-    if (a && b) for (let i = 0; i < 3; i++) position[i] = a.position[i] + (b.position[i] - a.position[i]) * blend;
++    if (a && b) {
++      const { course } = this.level.world, from: Vec3 = [...a.position], to: Vec3 = [...b.position];
++      // The others are shown as they were some ticks ago, but the piece they all stand on is drawn where it is for him.
++      if (course && me.clock !== undefined && a.clock !== undefined && b.clock !== undefined) { course.shift(from, a.clock, me.clock - 1); course.shift(to, b.clock, me.clock - 1); }
++      for (let i = 0; i < 3; i++) from[i] += (to[i] - from[i]) * blend;
++      if (course && me.clock !== undefined) { to.splice(0, 3, ...from); course.shift(to, me.clock - 1, me.clock); for (let i = 0; i < 3; i++) from[i] += (to[i] - from[i]) * alpha; }
++      position.splice(0, 3, ...from);
++    }
+     if (led !== this.led) {
+       this.led = led;
+       const gap = this.last ? this.last.map((v, i) => v - position[i]) : [0, 0, 0];
+diff --git a/src/client/core/net-playout.ts b/src/client/core/net-playout.ts
+index b5ff8643..46d2edcc 100644
+--- a/src/client/core/net-playout.ts
++++ b/src/client/core/net-playout.ts
+@@ -47,7 +47,10 @@ export class Playout {
+   /** Where each player and vehicle was heading when last shown, and the correction still fading out. */
+   private bodies = new Map<string, { tick: number; guessing: boolean; next: Vec3; offset: Vec3 }>();
+ 
+-  constructor(self: PlayerId) { this.self = self; }
++  /** Takes a point along with the moving ground it stands on, from one tick to another. */
++  private ride: (at: Vec3, from: number, to: number) => void;
++
++  constructor(self: PlayerId, ride: (at: Vec3, from: number, to: number) => void = () => {}) { this.self = self; this.ride = ride; }
+ 
+   get newest() { return this.history.at(-1)?.tick ?? this.pending.at(-1)?.tick ?? -1; }
+   /**
+@@ -107,7 +110,7 @@ export class Playout {
+       // The player's own state is never held back: prediction needs the newest one.
+       // Unless somebody else moves him. Then he is shown like everybody else.
+       if (p.id === this.self && !(mine && inOtherHands(mine))) return mine ?? p;
+-      if (p.id === this.self) return { ...mine!, position: this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick).position };
++      if (p.id === this.self) return { ...mine!, position: this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick).position, ...(p.clock !== undefined && { clock: tick }) };
+       return this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
+     });
+     const vehicles = before.vehicles.map((v): VehicleState => (
+@@ -119,12 +122,15 @@ export class Playout {
+   }
+ 
+   /** Between two packets, blend. Past the newest one, keep going at the same speed. */
+-  private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch' | 'behind'>>>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
+-    const key = kind + a.id, out = { ...a, position: [...a.position] as Vec3 };
++  private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch' | 'behind'>> & { clock?: number; held?: number }>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
++    // Where somebody stands on moving ground belongs to a tick. All of it is brought to this one first.
++    const at = (o: T) => { const p: Vec3 = [...o.position]; if (o.clock !== undefined && o.held === undefined) this.ride(p, o.clock, tick); return p; };
++    const key = kind + a.id, out = { ...a, position: at(a) };
+     const guessing = (tick > aTick && !(b && bTick > aTick)) || !!a.behind;
+     if (tick <= aTick) { /* exactly as sent */ } else if (b && bTick > aTick) {
+       const t = (tick - aTick) / (bTick - aTick);
+-      for (let i = 0; i < 3; i++) out.position[i] += (b.position[i] - a.position[i]) * t;
++      const to = at(b);
++      for (let i = 0; i < 3; i++) out.position[i] += (to[i] - out.position[i]) * t;
+       if (a.yaw !== undefined && b.yaw !== undefined) out.yaw = a.yaw + Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw)) * t;
+       if (a.rotation && b.rotation) {
+         const sign = a.rotation.reduce((s, v, i) => s + v * b.rotation![i], 0) < 0 ? -1 : 1;
+@@ -137,7 +143,9 @@ export class Playout {
+       for (let i = 0; i < 3; i++) offset[i] = last.offset[i] * (kind === 'v' || (a as Partial<PlayerState>).vehicle != null ? FADE_CAR : FADE) + (last.guessing && !guessing ? last.next[i] - out.position[i] : 0);
+       if (Math.hypot(...offset) > JUMP) offset.fill(0);
+     }
+-    this.bodies.set(key, { tick, guessing, offset, next: out.position.map((v, i) => v + a.velocity[i] / TICK_RATE) as Vec3 });
++    const next = out.position.map((v, i) => v + a.velocity[i] / TICK_RATE) as Vec3;
++    if (a.clock !== undefined && a.held === undefined) this.ride(next, tick, tick + 1);
++    this.bodies.set(key, { tick, guessing, offset, next });
+     for (let i = 0; i < 3; i++) out.position[i] += offset[i];
+     return out;
+   }
+diff --git a/src/client/core/predict.ts b/src/client/core/predict.ts
+index 913fc835..e2592ecc 100644
+--- a/src/client/core/predict.ts
++++ b/src/client/core/predict.ts
+@@ -33,7 +33,20 @@ export class Predictor {
+   look(frame: InputFrame) {
+     this.pending.push(frame);
+     if (this.pending.length > 60) this.pending.shift();
+-    if (this.current) this.current = { ...this.current, yaw: frame.yaw, pitch: frame.pitch };
++    if (this.current) this.current = this.ride({ ...this.current, yaw: frame.yaw, pitch: frame.pitch }, 1);
++  }
++  /** So many ticks he is ahead of the server. How many steps wait for an answer goes up and down with the line, and the picture must not. */
++  private ahead(next: PlayerState, old: PlayerState | null) {
++    const ticks = this.pending.length, off = next.clock === undefined || old?.clock === undefined ? 0 : next.clock + ticks - old.clock;
++    return Math.abs(off) < 30 ? ticks - off + Math.sign(off) : ticks;
++  }
++  /** The ground under him is drawn where his own next step would find it, also while he takes none. So he goes with it. */
++  private ride(p: PlayerState, ticks: number) {
++    const { course } = this.world;
++    if (!course || p.clock === undefined || !ticks) return p;
++    const position: Vec3 = [...p.position];
++    course.shift(position, p.clock, p.clock + ticks);
++    return { ...p, position, clock: p.clock + ticks };
+   }
+ 
+   /** `led`: nothing is guessed, he is where the simulation has him. */
+@@ -42,7 +55,7 @@ export class Predictor {
+     while (this.pending.length && this.pending[0].seq <= state.ackSeq) this.pending.shift();
+     let next = copy(state);
+     const last = this.pending.at(-1);
+-    if (led) { if (last) { next.yaw = last.yaw; next.pitch = last.pitch; } } else for (const frame of this.pending) next = stepMovement(next, frame, this.world);
++    if (led) { if (last) { next.yaw = last.yaw; next.pitch = last.pitch; } next = this.ride(next, this.ahead(next, old)); } else for (const frame of this.pending) next = stepMovement(next, frame, this.world);
+     this.current = next;
+     if (!old) { this.from = [...next.position]; return; }
+     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3;
+diff --git a/src/client/core/transport.ts b/src/client/core/transport.ts
+index 65bbf391..f6d0c06f 100644
+--- a/src/client/core/transport.ts
++++ b/src/client/core/transport.ts
+@@ -1,5 +1,5 @@
+ import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
+-import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
++import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState, Vec3 } from '../../shared/types.ts';
+ import { Playout } from './net-playout.ts';
+ import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
+ 
+@@ -58,6 +58,8 @@ export interface NetTransport extends Transport {
+   readonly vehicle: VehicleState | null;
+   /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
+   readonly newest: StatePacket | null;
++  /** Set by mirror.ts, which knows the ground: takes a point along with the piece it stands on, from one tick to another. */
++  ride: ((at: Vec3, from: number, to: number) => void) | null;
+   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+   /** Where the picture stands between the last two snapshots, 0 to 1. */
+   blend(now?: number): number;
+@@ -126,6 +128,7 @@ class NetClient implements NetTransport {
+   private socket: WebSocket | null = null;
+   private decoder: SnapshotDecoder | null = null;
+   private playout = new Playout(0);
++  ride: ((at: Vec3, from: number, to: number) => void) | null = null;
+   /** Inputs that have not gone out yet. */
+   private frames: TimedInput[] = [];
+   private echo: { stamp: number; at: number } | null = null;
+@@ -237,7 +240,7 @@ class NetClient implements NetTransport {
+   private welcome(m: Welcome) {
+     this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.seed = m.seed; this.roster = m.roster;
+     this.decoder = new SnapshotDecoder(m.epoch);
+-    this.playout = new Playout(m.playerId);
++    this.playout = new Playout(m.playerId, (at, from, to) => this.ride?.(at, from, to));
+     this.echo = null;
+     this.tries = 0;
+     this.frames.length = 0;
+diff --git a/tests/net/load-dragged.test.ts b/tests/net/load-dragged.test.ts
+new file mode 100644
+index 00000000..e1c76796
+--- /dev/null
++++ b/tests/net/load-dragged.test.ts
+@@ -0,0 +1,45 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import type { CourseDef } from '../../src/shared/course.ts';
++import { Button as B, type Vec3 } from '../../src/shared/types.ts';
++import { startPiece } from '../../src/sim/heave.ts';
++import { arena } from '../sim/arenas.ts';
++import { Evening, LINES } from './friends.ts';
++
++const course: CourseDef = { pieces: [{ id: 'load', at: [0, 20, 0], blocks: [{ at: [0, -0.5, 0], half: [4, 0.5, 9] }], keys: [{ t: 1, move: [8, 0, 0], ease: 'fall' }, { t: 9, move: [136, 0, 0], ease: 'linear' }] }] };
++
++for (const ping of [80, 150]) test(`on a load that flies a friend is taken by the collar and let go, and nobody's picture leaves the load, at ${ping} ms`, async () => {
++  const e = new Evening(LINES[ping], 1, { mission: arena({ start: [0, 20, 0], course }) });
++  await e.arrive('arena');
++  await e.arrive();
++  await e.arrive();
++  const seats: Vec3[] = [[0, 20, -6], [0, 20, -7.4], [2, 20, 0]], { game, friends } = e, load = game.world.course!;
++  seats.forEach((at, i) => { game.s.players[i].position = [...at]; });
++  Object.assign(game.s.players[1], { health: 0, stance: 'downed' });
++  game.s.kit[1].bleed = 900;
++  for (const f of friends) f.hand = () => ({});
++  await e.run(1.7);
++  startPiece(game, 'load');
++  await e.run(1.5);
++  for (const f of friends) f.pulls.length = f.worst.length = f.steps = 0;
++  // He drags for a second and a third, lets go, and takes hold again.
++  friends[0].hand = (t) => (t % 50 < 40 ? { moveY: -1, buttons: B.use } : {});
++  let held = 0, apart = 0;
++  for (const ms of [0, 200, 0, 300, 0, 0, 200]) {
++    if (ms) e.stall(friends[0], ms);
++    for (let i = 0; i < 6; i++) {
++      await e.run(0.1);
++      held += +(game.s.players[1].draggedBy === 0);
++      // The third one sees both of them where the load is on his screen for that tick.
++      const s = friends[2].snapshot!, at = s.players.find((p) => p.id === 1)!, local = at.position[0] - load.pose(0, s.tick).p[0];
++      apart = Math.max(apart, Math.abs(local - seats[1][0]));
++    }
++  }
++  e.end();
++  assert.ok(held > 15, `he is dragged: ${held}`);
++  assert.ok(apart < 1, `a friend sees him ${apart.toFixed(2)} m beside his place on the load`);
++  for (const f of friends) {
++    const worst = Math.max(0, ...f.worst.map((w) => w.jerk));
++    assert.ok(worst < 1.5, `the picture of friend ${f.n} jumps by ${worst.toFixed(2)} m`);
++  }
++});

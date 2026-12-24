@@ -46,6 +46,7 @@ export const turtle = opening('High Water', [
 /** Brown water, slow. Half a bridge, and everything they had goes by under it. On the other bank a man empties a boot. */
 export const brown = ending([
   take(6.8, { from: across(13.6, -41, 4.6), to: across(13.2, -41.1, 2.6), look: across(1, -42.5, -9), lookTo: across(-1, -42.5, -3), lens: 40, lensTo: 'normal', hand: 0.8 }),
-  take(6, { from: across(-6.6, -41.4, 0.6), to: across(-6.9, -41.35, 0), look: across(-10.4, -41, -2.1), lens: 24, lensTo: 20, sharp: across(-10.5, -40.95, -2.2), range: 1.4 }),
+  // From the water above the army's bridge: below it the planks would stand in front of him.
+  take(6, { from: across(-6.5, -40.75, -5.6), to: across(-6.9, -40.75, -5.1), look: across(-10.4, -41.02, -2.2), lens: 24, lensTo: 20, sharp: across(-10.5, -40.95, -2.2), range: 1.4 }),
   take(5.6, { from: across(17, -39.6, 9), to: across(19.5, -37.6, 12), look: across(0, -42.2, -8), lookTo: across(-2, -42.2, -22), lens: 42, lensTo: 'wide', hand: 0.6 }),
 ], { grade: { saturation: 0.72, contrast: 1.2, vignette: 0.36 } });

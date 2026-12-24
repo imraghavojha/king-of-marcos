@@ -2,7 +2,7 @@ import type { Game } from './index.ts';
 import type { MissionContext } from './mission.ts';
 import type { SoldierView, Vec3 } from '../shared/types.ts';
 import { stepTo, turnTo } from './lure.ts';
-import { pose } from './roles.ts';
+import { pose, poses } from './roles.ts';
 import { anim, type State } from './state.ts';
 
 // What a soldier does with his hands while nothing is wrong: he writes, mends a net, sleeps, saws with a friend. A mission
@@ -74,6 +74,19 @@ const kinds = {
   tend: { shown: 49, from: 'knees' },
   /** Signs on a door or a wall 0.67 m before him. */
   chalk: { shown: 50, from: 'feet' },
+  /** Giving up. mercy.ts shows them by itself, because these men are not at peace. */
+  letGo: { shown: 51, from: 'feet' },
+  beg: { shown: 52, from: 'knees' },
+  handsUp: { shown: 53, from: 'feet', walks: true },
+  /** Of their own accord, pastime.ts: at a fire, 0.95 m before him if he feeds it; two who quarrel; at the side of a car 0.42 m before him. */
+  warm: { shown: 54, from: 'feet' },
+  stoke: { shown: 55, from: 'knees', full: true },
+  argue: { shown: 56, from: 'feet' },
+  answer: { shown: 57, from: 'feet' },
+  peek: { shown: 58, from: 'feet' },
+  /** Backwards with a chest, and the one who pushes it, 1.86 m from him. Whoever asks for it moves them. */
+  drag: { shown: 59, from: 'feet', full: true, walks: true },
+  push: { shown: 60, from: 'feet', walks: true },
 } as const satisfies Record<string, Kind>;
 export type Gesture = keyof typeof kinds;
 export const GESTURES = Object.keys(kinds) as Gesture[];
@@ -132,6 +145,7 @@ function doings(g: Game): Doings {
 }
 const GUARD = 3,
   FLEES = 7,
+  WALKING = 8,
   STOREY = 1.6;
 /** Ticks it takes to stand up, and the numbers of the movement in CrowdPose with empty and with full hands. The clips are as long. */
 const RISE = {
@@ -146,7 +160,7 @@ const PUTS_DOWN = 14;
 /** Metres in a tick, on the way to where he has to stand. */
 const PACE = 1.1 / 30;
 
-function show(g: Game, i: number, shown: number) {
+export function show(g: Game, i: number, shown: number) {
   const v = g.s.army.view as Gestured;
   (v.gesture ??= new Uint8Array(v.id.length))[i] = shown;
 }
@@ -161,6 +175,8 @@ const free = (g: Game, i: number) => {
     v = a.view;
   return a.hp[i] > 0 && !v.engine[i] && !(v.flags[i] & 8) && !a.climb[i] && !a.thrown[i] && !a.dazed[i] && a.diver[i] !== 2;
 };
+/** What gesture() has noted about him: how far he is with it, and `to` while he is still on his way there. */
+export const doing = (g: Game, i: number): Readonly<Pick<Doing, 'does' | 'stage' | 'to'>> | undefined => doingOf(g, i);
 const doingOf = (g: Game, i: number) => (g.s as State & { gestures?: Doings }).gestures?.list.find((d) => d.slot === i && d.id === g.s.army.view.id[i]);
 
 /** What he does with his hands right now. '' for nothing, or while he gets up. */
@@ -195,6 +211,8 @@ export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: 
   d = { id: v.id[i], slot: i, does, cue: more.cue ?? -1, stage: 'does', since: g.s.time, until: more.until ?? 0, then: GUARD, yaw: more.yaw, mate: more.mate, to: more.to, x: v.x[i], z: v.z[i] };
   list.push(d);
   passive[i] = 1;
+  // Nobody walks anywhere sitting.
+  if (more.to && v.pose[i] !== GUARD) v.pose[i] = WALKING;
   show(g, i, more.to ? 0 : shownAs(does));
   if (kindOf(does).once) v.anim[i] = anim.getUp;
   return true;
@@ -244,9 +262,12 @@ function goes(g: Game, d: Doing, to: Vec3) {
     stepTo(g, i, to, Math.min(PACE, far), i);
     v.anim[i] = anim.walk;
     v.phase[i] = (v.phase[i] + 0.025) % 1;
-    if (g.s.time - d.since < 240 && Math.hypot(v.x[i] - x, v.z[i] - z) > 0.004) return;
+    // Whoever carries a wall of wood needs a moment before he moves at all.
+    const been = g.s.time - d.since;
+    if (been < 12 || (been < 240 && Math.hypot(v.x[i] - x, v.z[i] - z) > 0.004)) return;
   }
   delete d.to;
+  if (v.pose[i] === WALKING) v.pose[i] = GUARD;
   v.anim[i] = anim.idle;
   show(g, i, shownAs(d.does));
 }
@@ -368,7 +389,7 @@ function tick(g: Game, d: Doing) {
       was = [flinch[i], roused[i], calm[i]];
     pose(g, i, 'join');
     [flinch[i], roused[i], calm[i]] = was;
-  } else pose(g, i, d.then === FLEES ? 'flee' : 'patrol');
+  } else pose(g, i, poses[d.then] as 'patrol');
   return !d.peace;
 }
 
