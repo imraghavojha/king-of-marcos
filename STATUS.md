@@ -1,5 +1,5 @@
 state: ready
-step: the tests on 68b1e00a (branch trial): the bare list is in `tests-68b1e00a.txt`, 16 red, 8 old, 8 new; the reasons follow. The buildings below are unchanged since 6c2f55b
+step: THE GROUND, 352bcf3e (branch cloud/trial-ground). Mission 1, first run, ONLY 4 OF 43 GAMES (the command's own time limit): both strangers finished, no fall and no hanging; 3 of 3 `stranger lost` are people who lose the way, not the ground. The run with all games and mission 7 follow; `ground-01.txt`. | the tests on 68b1e00a (branch trial): the bare list is in `tests-68b1e00a.txt`, 16 red, 8 old, 8 new; the reasons follow. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 

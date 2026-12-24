@@ -1,0 +1,23 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 01
+
+Up to 43 games on build 4d176ec6-295c6b8c
+....
+
+01-quiet-hours
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+stranger                  2 of 2                       0      0      0.0   3 4 5
+control                   1 of 1                       0     33      5.3   
+moment, plays along       0 of 1                       0      0      0.0   1 2
+stranger 1: found the way in 4 of 6 acts. home alone (2:50), run NOT alone (6:52), armed alone (3:15), truck alone (1:41), drive NOT alone (7:22), overpass alone (0:26)
+stranger 2: found the way in 4 of 6 acts. home alone (3:10), run NOT alone (4:48), armed NOT alone (7:27), truck alone (6:28), drive alone (1:25), overpass alone (0:13)
+  1  moment missed       run                         1 games   "wing" missed by whoever plays along. plays along: "wing" in sight for 48% of the 8.2 s, more than half is needed   (3585, -32, -359) 1:03 moment, plays along 1
+  2  moment missed       run                         1 games   "quiet" missed by whoever plays along. plays along: "quiet" in sight for 20% of the 9.0 s, more than half is needed   (3588, -33, -361) 1:09 moment, plays along 1
+  3  stranger lost       run                         2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 69 m to go. Followed voice "neighbour: Oh my God. Get inside. Get inside!". At the goal there is light "courtLamp", but it did not draw him   (3518, -32, -318) 6:50 stranger 2
+  4  stranger lost       drive                       1 games   81 s without getting nearer, still 158 m to go. Followed light "amber", light "highBeams". At the goal there is light "busFireA" and light "busFireB", but it did not draw him   (2942, -30, -412) 19:55 stranger 1
+  5  stranger lost       armed                       1 games   81 s without getting nearer, still 188 m to go. Followed light "back/light" 11x, light "loungeLamp" 6x, light "flockGlow" 4x. At the goal there is light "worklight" and light "amber", but it did not draw him   (3483, -32, -266) 14:40 stranger 2
+
+4 games, 58 minutes of play in 81 s (202 s of computing). No time for 39 more. Lists: content/missions/<mission>/LAB.md
+
+[82 s. The command ends after its own time limit: 4 of 43 games were played. The run with time for all of them follows below in this file.]
