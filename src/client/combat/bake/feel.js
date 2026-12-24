@@ -7,6 +7,8 @@ const seconds = Number(params.get('seconds') ?? 3.2), near = Number(params.get('
 /** `count`: no pictures, only the question whether anything had to be made on the GPU while playing. */
 const counting = params.has('count');
 const hip = params.has('hip'), still = params.has('still');
+/** `lob`: something thrown, once, aimed so many radians above the men. They stand still for it. */
+const lob = params.has('lob') ? Number(params.get('lob')) : null;
 const tick = renderer.getAnimationLoop();
 await renderer.setAnimationLoop(null);
 let now = performance.now(), sent = 0, worker = null;
@@ -78,7 +80,18 @@ for (let i = 0; i < 20; i++) await frame();
 for (let i = 0; i < 600 && modules.some((m) => (typeof m.settled === 'function' ? m.settled(ctx) : m.settled) === false); i++) { await frame(); await device?.queue.onSubmittedWorkDone(); if (i === 599) console.log('PLAY never settled: ' + modules.filter((m) => (typeof m.settled === 'function' ? m.settled(ctx) : m.settled) === false).map((m) => m.name)); }
 const start = [...ctx.level.mission.start], recipe = { mission: params.get('mission'), seed: 5, players: [{ id: 0, character: params.get('character') ?? 'raghav', name: '' }], weapons: all, soldiers: units ? 0 : Number(params.get('soldiers') ?? 10), ...(params.has('hour') && { hour: Number(params.get('hour')) }), ...(params.has('weather') && { weather: params.get('weather') }) };
 const at = params.get('at')?.split(',').map(Number) ?? [start[0], start[1], start[2] - Number(params.get('ahead') ?? 38)];
+if (params.has('on')) {
+  // The nearest open ground of that kind: under the player and under the men.
+  const is = (x, z) => ctx.world.raycast([x, ctx.world.groundHeight(x, z) + 1, z], [0, -1, 0], 3)?.surface === params.get('on');
+  search: for (let r = 6; r < 260; r += 6) for (let a = 0; a < 6.28; a += 6 / r) {
+    const x = start[0] + Math.cos(a) * r, z = start[2] + Math.sin(a) * r, y = ctx.world.groundHeight(x, z);
+    let good = Math.abs(ctx.world.groundHeight(x, z - near) - y) < 1.5;
+    for (let d = -4; d <= near + 8 && good; d += 3) for (const s of [-3, 0, 3]) good &&= is(x + s, z - d) && !ctx.level.world.blocked(x + s, ctx.world.groundHeight(x + s, z - d) + .4, z - d, .4, 1.4);
+    if (good) { at.splice(0, 3, x, y, z); console.log(`PLAY ground ${params.get('on')} ${at.map((v) => v.toFixed(1))}`); break search; }
+  }
+}
 const report = [];
+{ const old = combat.events.bind(combat); combat.events = (batch, c) => { if (where.startsWith('load')) for (const e of batch) if (e.type === 'explosion') console.log('PLAY before ' + JSON.stringify([e.kind, e.radius, e.position.map((v) => +v.toFixed(1))])); old(batch, c); }; }
 for (const gun of wanted) {
   where = `load ${gun}`;
   worker.postMessage({ type: 'again', recipe });
@@ -86,6 +99,7 @@ for (const gun of wanted) {
   for (const what of ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
   worker.postMessage({ type: 'command', command: { do: 'teleport', player: 0, to: at } });
   if (units) worker.postMessage({ type: 'command', command: { do: 'spawn', units, at: [at[0], at[1], at[2] - near - 1] } });
+  if (lob !== null) worker.postMessage({ type: 'command', command: { do: 'freeze', on: true } });
   input.clear(); input.select(all.indexOf(gun)); view.yaw = 0; view.pitch = 0;
   for (let i = 0; i < 30; i++) { await frame(i > 26); }
   if (!hip) input.press(2);
@@ -96,24 +110,36 @@ for (const gun of wanted) {
   }
   for (let i = 0; i < 14; i++) { aim(14); await frame(); }
   const events = [], old = combat.events.bind(combat);
-  let marks = '';
-  combat.events = (batch, c) => { for (const e of batch) if (['shot', 'soldierHit', 'soldierDeath', 'explosion'].includes(e.type)) { marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
+  let marks = ''; const died = [];
+  combat.events = (batch, c) => { for (const e of batch) if (e.type === 'soldierDeath') died.push(e.soldier), marks += 'D'; else if (['shot', 'soldierHit', 'soldierDeath', 'explosion'].includes(e.type)) { marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
   where = gun; const from = made.length;
-  let shots = 0;
+  let shots = 0, blown = null;
+  const { soldierPose } = await import('/src/client/characters/index.ts'), heads = () => { const b = ctx.snapshot.soldiers, m = new Map(); for (let k = 0; k < b.count; k++) { const h = soldierPose(ctx, b.id[k])?.head; if (h) m.set(b.id[k], [...h]); } return m; };
   const trace = [];
+  if (lob !== null) view.pitch += lob;
   for (let i = 0; i < seconds * 60; i++) {
-    marks = '';
-    if (!still) aim();
-    if (i === 12) input.press(1);
-    if (i === Math.round((seconds - .9) * 60)) input.release(1);
+    marks = ''; died.length = 0; const before = blown ? null : heads();
+    if (!still && lob === null) aim();
+    if (i === 12 && !params.has('fake')) input.press(1);
+    if (i === (lob === null ? Math.round((seconds - .9) * 60) : 16)) input.release(1);
+    // `fake=propane`: looks only, for what a player cannot set off alone. Everybody hears of it, but nobody is hurt.
+    if (i === 12 && params.has('fake')) {
+      const [x, , z] = ctx.local.position, d = near + 2, e = { type: 'explosion', position: [x - 1, ctx.world.groundHeight(x - 1, z - d) + .4, z - d], radius: { propane: 6, firePot: 4, boulder: 4, grenade: 5 }[params.get('fake')] ?? 4, kind: params.get('fake'), seed: .37 };
+      for (const m of modules) m.events?.([e], ctx);
+      view.shake(Math.max(0, .9 - d / (e.radius * 5))); marks += 'e';
+    }
     await frame();
     if (marks.includes('s')) { shots++; events.push(i); }
+    // How many pictures pass until those who die of it have visibly moved (3 cm).
+    if (marks.includes('e') && !blown) blown = { at: i, from: before, dead: new Set(died), moved: {} };
+    if (blown && i <= blown.at + 20) { const now = heads(); for (const id of blown.dead) { const a = blown.from.get(id), b = now.get(id); if (a && b && blown.moved[id] === undefined && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > .03) blown.moved[id] = i - blown.at; } }
     trace.push([drew, ctx.snapshot.tick, +ctx.alpha.toFixed(2), +(ctx.camera.position.x * 1000 % 1000).toFixed(1)].join('/'));
     if (!counting) await keep(gun, i, marks);
     if (i % 8 === 7) { await saving; await device?.queue.onSubmittedWorkDone(); }
   }
   combat.events = old; input.release(3); await saving;
   if (trace.some((t) => t[0] !== '1')) console.log(`PLAY undrawn ${gun} ${trace.filter((t) => t[0] !== '1').length} of ${trace.length}: ${trace.slice(0, 14).join('  ')}`);
+  if (blown) console.log('PLAY blown ' + JSON.stringify({ dead: blown.dead.size, picturesUntilMoved: Object.values(blown.moved) }));
   report.push({ gun, shots, first: events[0], made: made.length - from });
   console.log('PLAY gun ' + JSON.stringify({ gun, blank, shots, at: events.slice(0, 12), made: made.length - from, exposure: window.__render?.frame.exposure.value, alive: alive().length }));
 }

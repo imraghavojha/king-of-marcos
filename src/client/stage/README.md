@@ -35,7 +35,9 @@ export const end = ending([
 - Send the opening with `{ signal: 'film/<id>' }` in the first act's `arrive`. Register an ending under the mission's id in `ENDS`: it plays when the mission is complete and the menu waits for it. An ending that must come earlier can also be sent as a signal. Nothing may hurt anybody during either.
 - An ending leaves the player's own camera without a cut and goes black while something still moves.
 - `...arrive(start, yaw, goal)` gives Left 4 Dead's nine seconds: out of the air, down behind the party, into one head.
-- `dress` puts things on the set, `star` lets the player's own body act. `place: around()` makes x, y, z mean right, up and behind the player, wherever they are. A place whose `origin` and `yaw` are getters is read every frame, for a scene on something that drives.
+- `dress` puts things on the set, `star` lets the player's own body act. `place: around()` makes x, y, z mean right, up and behind the player, wherever they are. A place whose `origin` and `yaw` are getters is read every frame, for the camera and for the things on the set. `aboard(ctx, bus, otherwise)` makes one for a vehicle.
+- **`dress` runs once, while the mission loads.** Its things stay in the scene, hidden, so that no shader and no texture is made during play. List the scene in `SETS` in film/index.ts; a test checks this against the missions' signals. It returns `{ begin?, update?, end? }`. Lights, smoke and everything else that counts while it exists go on in `begin` and off in `end`.
+- `roll` tilts the camera to its side, in degrees. `grade.fill` is the soft light beside the lens: 0.65 in play, 0.15 in scenes, close to 0 for a face with a dark side. `spread` 5 to 6 is a real close-up, 2 to 3 a medium shot.
 - Look at it: `node tests/stage/film.mjs --mission 02-toll-road --live --scene <id> --seconds 14`, or stills with `--stills 1,4,8`.
 
 ### A scene
@@ -53,7 +55,13 @@ One file with the shots, and one with the acting if a player performs in it. See
 
 `spots` are the places where it can happen. Before it starts it may move to a better one, and it starts as soon as somebody looks. After `patience` seconds it plays for the corner of the eye, or with `unseen: 'drop'` not at all. `draw` gets the frame of the scores below, so it uses the same actors, props and lights.
 
+### Walks: one shot from behind, and the player plays
+
+For a way that should look like a film and must not be one ([walk.ts](film/walk.ts), used by [gladiator.ts](film/scenes/gladiator.ts)). The player keeps every control. While `on(frame)` is true the camera comes closer on its own line, so it cannot end up in a wall, the lens gets longer and `look(frame)` sets the light, for example white for half a second when a gate opens. It fades in and out without an edge.
+
 ### Quiet scenes
+
+Whoever stands still and looks at something that matters gets it closer: [gaze.ts](film/gaze.ts). Only the lens moves, never the view. A step ends it, and with reduced motion it does not happen. `worth()` in [morning.ts](film/morning.ts) lists what is worth it in mission 1, with the metres of world that belong in the picture.
 
 While nobody is armed and nothing is wrong, people walk at half the stick unless they sprint, and [touch.ts](film/touch.ts) lets a hand trail along a wall or rest on a railing. `HOLDS` lists places worth touching.
 
@@ -61,7 +69,8 @@ While nobody is armed and nothing is wrong, people walk at half the stick unless
 
 ```sh
 node tests/stage/film.mjs --scene wake --live --walk wake --seconds 54 --out refs/shots/stage/film/opening
-tests/stage/film-stills.sh wake 0.6,3.1,8.4 --tier low
+tests/stage/film-stills.sh wake 0.6,3.1,8.4 --tier low        # half a minute: it skips what nobody looks at
+node tests/stage/film.mjs --scene wake --live --walk balcony --from 26 --seconds 48   # walks there, then films
 node --test --experimental-strip-types tests/stage/film/film.test.ts
 node tests/stage/film/run.mjs scenes.test.ts
 node --experimental-strip-types tests/stage/film/route.mjs wake

@@ -1,5 +1,6 @@
 import type { ClientContext } from '../../core/context.ts';
-import type { Vec3 } from '../../../shared/types.ts';
+import type { Snapshot, Vec3 } from '../../../shared/types.ts';
+import type { Place } from './actor.ts';
 import type { Scene, Shot } from './film.ts';
 
 /**
@@ -22,7 +23,9 @@ export interface Take {
   look: Vec3; lookTo?: Vec3;
   lens?: Lens; lensTo?: Lens;
   /** What is sharp. Everything else melts. Left out, everything is sharp. */
-  sharp?: Vec3; sharpTo?: Vec3; range?: number;
+  sharp?: Vec3; sharpTo?: Vec3; range?: number; /** How soft the rest is: 2 a medium shot, 5 a close-up. */ spread?: number;
+  /** Degrees to the side: 80 is somebody lying on the ground. */
+  roll?: number; rollTo?: number;
   /** 0 a crane or a tripod, 1 held by somebody calm, 3 by somebody who runs. */
   hand?: number;
   /** This take's own frame, for example `face`. Then `from`, `look` and `sharp` are right, up and back from there. */
@@ -40,7 +43,7 @@ function shots(takes: readonly Timed[]): { list: Shot[]; seconds: number } {
     const a = at, b = (at += t.seconds), lens = height(t.lens ?? 'normal');
     return {
       at: a, eye: [[a, t.from], [b, t.to ?? t.from]], look: [[a, t.look], [b, t.lookTo ?? t.look]], lens: [[a, lens], [b, height(t.lensTo ?? lens)]],
-      ...(t.sharp && { focus: [[a, t.sharp], [b, t.sharpTo ?? t.sharp]] }), ...(t.range !== undefined && { range: t.range }), ...(t.place && { place: t.place }), ...(t.grade && { grade: t.grade }), hand: t.hand ?? 1,
+      ...(t.sharp && { focus: [[a, t.sharp], [b, t.sharpTo ?? t.sharp]] }), ...(t.range !== undefined && { range: t.range }), ...(t.roll !== undefined && { roll: [[a, t.roll], [b, t.rollTo ?? t.roll]] as const }), ...(t.spread !== undefined && { spread: t.spread }), ...(t.place && { place: t.place }), ...(t.grade && { grade: t.grade }), hand: t.hand ?? 1,
     };
   });
   return { list, seconds: at };
@@ -63,11 +66,30 @@ export function arrive(at: Vec3, yaw: number, goal: Vec3): Timed[] {
   const back = (m: number, up: number, side = 0): Vec3 => [at[0] + Math.sin(yaw) * m + Math.cos(yaw) * side, at[1] + up, at[2] + Math.cos(yaw) * m - Math.sin(yaw) * side];
   return [take(5.5, { from: back(9, 6), to: back(3.4, 2.3, 0.5), look: [goal[0], goal[1] + 14, goal[2]], lookTo: goal, lens: 38, lensTo: 42, hand: 0.6 }), take(3.5, { from: back(3.4, 2.3, 0.5), to: back(3, 2.1, 0.5), look: goal, lens: 42, hand: 0.6 })];
 }
+type Car = Snapshot['vehicles'][number];
+const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
+/**
+ * The frame of a vehicle as it is drawn now, between two ticks: x right, y up from its ground, z to the back. It is read again in every
+ * frame, so a camera or a prop in it stays where it is on something that drives. `at` moves the origin within the vehicle.
+ */
+export function aboard(ctx: ClientContext, find: (v: Car) => boolean, otherwise: Place, at: Vec3 = [0, 0, 0]): Place {
+  const now = (): Place => {
+    const v = ctx.snapshot?.vehicles.filter(find).at(-1); if (!v) return otherwise;
+    const was = ctx.previous?.vehicles.find((o) => o.id === v.id) ?? v, k = ctx.alpha, a = heading(was.rotation), b = heading(v.rotation), yaw = a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, c = Math.cos(yaw), q = Math.sin(yaw);
+    const [x, y, z] = [0, 1, 2].map((i) => was.position[i] + (v.position[i] - was.position[i]) * k); return { origin: [x + at[0] * c + at[2] * q, y + at[1], z - at[0] * q + at[2] * c], yaw };
+  };
+  return { get origin() { return now().origin; }, get yaw() { return now().yaw; } };
+}
+/** The bus that somebody drives or drove last. */
+export const bus = (v: Car) => v.kind === 'bus' && v.health > 0;
 /** The player's head, looking towards `goal`: `from: [0.1, 0, -0.9]` is a close-up from the front. In a car it is seen through the driver's window. */
 export const face = (goal: Vec3): Shot['place'] => (ctx, head) => {
   const id = ctx.local?.state.vehicle ?? null, car = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id);
   if (!car) return { origin: head, yaw: Math.atan2(head[0] - goal[0], head[2] - goal[2]) };
-  return { origin: head, yaw: 2 * Math.atan2(car.rotation[1], car.rotation[3]) + 1.05 };
+  // Where the head is in the car. The camera rides along if it still rolls.
+  const still = aboard(ctx, (v) => v.id === id, { origin: head, yaw: 0 }), o = still.origin, c = Math.cos(still.yaw), q = Math.sin(still.yaw), dx = head[0] - o[0], dz = head[2] - o[2];
+  const seat = aboard(ctx, (v) => v.id === id, { origin: head, yaw: 0 }, [dx * c - dz * q, head[1] - o[1], dx * q + dz * c]);
+  return { get origin() { return seat.origin; }, get yaw() { return seat.yaw + 1.05; } };
 };
 /** For scenes that happen wherever the player stands: x to their right, y up from their feet, z behind them. */
 export const around = (yaw?: number) => (ctx: ClientContext) => {

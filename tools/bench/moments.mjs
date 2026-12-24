@@ -23,8 +23,6 @@ const MOMENTS = {
   '11-last-mile': [['Drive to the kitchens', 22], ['Reach the Square', 20]],
   '12-quiet-floor': [['Cross the third floor', 4], ['Cross the study', 5]],
   '13-bus-loop': [['queue', 20], ['tower', 12]],
-  '16-quad': [['Bring the tower around', 40], ['Face the remaining captains', 8]],
-  '16-first-day': [['Pass the drawn bows', 22], ['Finish the climb', 6]],
 };
 
 /** Rooms that were too dark once. `--set rooms` photographs these instead. */

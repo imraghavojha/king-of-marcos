@@ -2,12 +2,13 @@ import { writeFileSync } from 'node:fs';
 import type { InputFrame, SimEvent, Snapshot, Vec3, WeaponId } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import type { World } from '../../src/sim/world.ts';
-import { actOf, hasActs, isComplete, isQuiet } from '../../src/lab/adapter.ts';
+import { actOf, hasActs, isComplete, isQuiet, mattersNow } from '../../src/lab/adapter.ts';
 import { Player, Session, type Recipe, type Recording } from '../../src/lab/session.ts';
 import { AMBITIOUS, disobey, seeker, type Name } from './players.ts';
+import { watch, type Habit } from './moments.ts';
 import { Rules, type Failure } from './rules.ts';
 
-export type Who = Name | 'control';
+export type Who = Name | 'control' | `moment, ${Habit}`;
 class TooLong extends Error {}
 export interface Job { mission: string; who: Who; seed: number; minutes: number; finish: number;
   /** Enough when the finisher gets two acts further. The control plays the rest of the mission anyway. */
@@ -15,14 +16,14 @@ export interface Job { mission: string; who: Who; seed: number; minutes: number;
 export interface Result {
   job: Job;
   /** `own`: the failure belongs to the second recording. */
-  failures: (Failure & { own?: boolean })[];
+  failures: (Failure & { own?: boolean; /** What that player saw, drawn. */ picture?: string; /** Which player. */ as?: number; /** Which part of a big moment. */ part?: string })[];
   /** Files with the whole game, and with what the scripted player did when it was asked. */
   recording: string; second?: string;
   /** Seconds of computing. */
   cost: number;
   finished: 'self' | 'seeker' | 'pilot' | 'accident' | 'onward' | 'late' | null; left: string; reached: string; seconds: number; wall: number;
   /** How long each act took that ended. */
-  acts: { id: string; ticks: number; end: number; quiet: boolean }[];
+  acts: { id: string; ticks: number; end: number; quiet: boolean; /** Something big happened in it. There the clock may lead. */ big?: boolean }[];
   track: [number, number][]; tick: { middle: number; p99: number }; kbps: number; quiet: number;
 }
 type Level = () => SimOptions & { mission: Mission };
@@ -44,6 +45,12 @@ async function scripted(mission: Mission, seed: number, world: World): Promise<D
 /** One disobedient player, and then someone who wants to finish from exactly there. */
 export async function run(job: Job, level: Level, build: string, file: string): Promise<Result> {
   const began = performance.now(), cpu = process.cpuUsage(), { who, seed } = job;
+  if (who.startsWith('moment, ')) {
+    const { misses, recording, acts } = watch(job.mission, level, build, who.slice(8) as Habit, seed);
+    writeFileSync(`${file}.json`, JSON.stringify(recording));
+    const { user, system } = process.cpuUsage(cpu), seconds = recording.ticks / 30;
+    return { job, failures: misses.map((m) => ({ rule: m.rule, what: m.what, at: m.at, tick: m.tick, act: m.act, picture: m.picture, as: m.player, part: m.rule === 'moment missed' ? `${m.step}${m.player ? ', second player' : ''}` : '' })), recording: `${file}.json`, cost: (user + system) / 1e6, finished: misses.length ? null : 'onward', left: acts[0], reached: acts.at(-1) ?? '', seconds, wall: performance.now() - began, acts: [], track: [], tick: { middle: 0, p99: 0 }, kbps: 0, quiet: 0 };
+  }
   // Half of the vandals carry what later missions hand out.
   const heavy: WeaponId[] = ['grenadeLauncher', 'dynamite', 'battleRifle', 'knife'];
   const recipe: Recipe = {
@@ -52,7 +59,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
   };
   const session = new Session(recipe, level()), rules = new Rules(session), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
   session.every = 150;
-  let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game) };
+  let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game), big: false };
   const used = () => { const { user, system } = process.cpuUsage(cpu); return (user + system) / 1e6; };
   /** Milliseconds a step really took. Another program on the same core makes the clock run on, but not our own computing. */
   const timed = <T>(work: () => T): [T, number] => { const c = process.cpuUsage(), t = performance.now(), out = work(), wall = performance.now() - t, { user, system } = process.cpuUsage(c); return [out, Math.min(wall, (user + system) / 1000)]; };
@@ -64,9 +71,10 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     if (s !== session) return;
     rules.after(snapshot, events, frames, ms);
     if (s.tick % 15 === 0) track.push([+snapshot.players[0].position[0].toFixed(1), +snapshot.players[0].position[2].toFixed(1)]);
+    if (!act.big && mattersNow(s.game).length) act.big = true;
     if (actOf(snapshot) !== act.id || done) {
-      acts.push({ id: act.id, ticks: s.tick - act.from, end: s.tick, quiet: act.quiet });
-      act = { id: actOf(snapshot), from: s.tick, quiet: isQuiet(s.game) };
+      acts.push({ id: act.id, ticks: s.tick - act.from, end: s.tick, quiet: act.quiet, big: act.big });
+      act = { id: actOf(snapshot), from: s.tick, quiet: isQuiet(s.game), big: false };
     }
   };
   const steps = who === 'control' ? 0 : Math.round(job.minutes * 1800);
@@ -79,7 +87,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     if (who === 'vandal') session.do({ do: 'ammo', on: true });
     while (session.tick < steps && !done) { step(session, recipe.players.map((_, i) => bot.play(snapshot, i))); if (session.tick % 900 === 0) rules.reach(snapshot); }
   });
-  const mine = who !== 'control' && AMBITIOUS.includes(who);
+  const mine = who !== 'control' && AMBITIOUS.includes(who as Name);
   if (done && !mine) rules.note('won by accident', `the mission was over after ${Math.round(session.tick / 30)} s of ${who === 'sitter' ? 'sitting about' : 'misbehaving'}`, snapshot);
   const left = actOf(snapshot);
   let finished: Result['finished'] = done ? (mine ? 'self' : 'accident') : null, reached = left, second: string | undefined;

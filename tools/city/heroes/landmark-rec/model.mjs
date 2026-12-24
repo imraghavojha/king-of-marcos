@@ -36,7 +36,12 @@ function strips(label, xs, y0, y1, z, m, st, { size = 5, holes = [], ...opt } = 
 }
 const nearest = (list, x, y, n = 3) => [...list].sort((a, b) => hypot(a.p[0] - x, a.p[1] - y) - hypot(b.p[0] - x, b.p[1] - y)).slice(0, n);
 const post = (label, x, y, lo, hi, w, m, st, opt = {}) => { const q = s.panel(label, [x, y, (lo + hi) / 2], 0, [w, hi - lo, w], 'column', 'concrete', st, opt); q.box(0, 0, 0, w, w, hi - lo, m, 60); q.foot = q.at(0, 0, (lo - hi) / 2); return q; };
-const round = (label, x, y, lo, hi, r, m, st, opt = {}) => { const q = s.panel(label, [x, y, (lo + hi) / 2], 0, [r * 1.8, hi - lo, r * 1.8], 'column', 'concrete', st, opt); q.rod([0, 0, (lo - hi) / 2], [0, 0, (hi - lo) / 2], r, m, 14, r, false); q.foot = q.at(0, 0, (lo - hi) / 2); return q; };
+/** A round column with a smooth skin: normals point outwards from the axis instead of facet by facet. */
+const round = (label, x, y, lo, hi, r, m, st, opt = {}) => {
+  const q = s.panel(label, [x, y, (lo + hi) / 2], 0, [r * 1.8, hi - lo, r * 1.8], 'column', 'concrete', st, opt), h = (hi - lo) / 2, n = 18, g = (q.channels[m] = { p: [], n: [], i: [] });
+  for (let i = 0; i < n; i++) { const a = (i * 2 * PI) / n, b = ((i + 1) * 2 * PI) / n, k = g.p.length / 3; for (const [t, z] of [[a, -h], [b, -h], [b, h], [a, h]]) { g.p.push(r * cos(t), z, -r * sin(t)); g.n.push(cos(t), 0, -sin(t)); } g.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  q.foot = q.at(0, 0, -h); return q;
+};
 
 // ---------------------------------------------------------------- ground cuts
 const cut = (x, y, X, Y, top) => ({ outline: [[x, y], [X, y], [X, Y], [x, Y]], top: +(s.info.origin[1] + top).toFixed(2) });

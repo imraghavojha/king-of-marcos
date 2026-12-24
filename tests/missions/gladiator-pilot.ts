@@ -2,6 +2,7 @@ import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
 import { bowl, local, outside } from '../../content/missions/04-new-year/places.ts';
+import { LADDER, TOWER } from '../../content/missions/04-new-year/moment.ts';
 import { route } from './b-path.ts';
 
 const dead = ANIMS.indexOf('death'),
@@ -25,6 +26,14 @@ export function gladiator(habit: Habit, seed: number, w: World) {
     const go = (label: string, at: Vec3, work = false) => { if (!goal) { goal = at; use = work; name = label; } };
     const work = (id: string, x: number, z: number, y = 0.2) => { const q = prop(id); if (q) go(id, bowl(x, z, y), true); return !!q; };
     // What this one has in mind.
+    if (act === 'The tower') {
+      // Up the ladder, whatever else he had in mind, except for the one who does nothing.
+      note.goal = 'tower';
+      const near = Math.hypot(pos[0] - LADDER[0], pos[2] - LADDER[2]) < 1.3 || p.stunt?.kind === 'climb', to = near ? bowl(TOWER.x - 3, TOWER.z) : LADDER;
+      if (habit === 'refuses' || (y > 13 && !p.stunt)) { f.yaw = Math.atan2(pos[0] - bowl(-66, 52)[0], pos[2] - bowl(-66, 52)[2]); f.pitch = 0.15; return f; }
+      if (near) { f.yaw = Math.atan2(pos[0] - to[0], pos[2] - to[2]); f.moveY = 1; return f; }
+      go('ladder', to);
+    }
     if (outside(pos) && act === 'Out') go('wait', pos);
     else if (act === 'Out') go('exit', s.objective!.target ?? bowl(0, 146));
     else if (act === 'Below') {
@@ -35,6 +44,8 @@ export function gladiator(habit: Habit, seed: number, w: World) {
       if (habit === 'leaver') go('leave', bowl(87, 14, 0.3));
       if (habit === 'showman') { if (!prop('bars')) go('box', bowl(68.9, 20, 13.2), true); }
       if (prop('bars') && habit !== 'refuses') go('wait', [bowl(63.4, 15.6, 0.3), bowl(62.6, 12.8, 0.3), bowl(66.4, 13.4, 0.3)][Math.floor(t / 11) % 3], habit === 'fighter' && seed % 2 === 0 && t > 20);
+      // A good prisoner waits behind the boards with the others until they go up.
+      else if (!prop('bars') && prop('mouth') && (habit === 'fighter' || habit === 'driver')) go('wait', bowl(46, 46));
       else if (!prop('bars')) go('light', bowl(30, 44));
     } else {
       if (habit === 'refuses') go('stand', bowl(20, 34));

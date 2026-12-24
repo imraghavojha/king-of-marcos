@@ -47,19 +47,19 @@ export const areas = {
   courtDoor: spot([-646, 4.83, 193], 4),
 
   // The hill
-  store: spot([-713, 9.3, 160.4], 5, 3),
-  storeWindow: spot([-711.7, 10.7, 162.1], 1.4),
+  store: spot([-721.8, 9.4, 165.6], 5, 3),
+  storeWindow: spot([-721.45, 10.8, 167.1], 1.4),
   supple: spot([-722, 12.6, 122], 8, 4),
-  drums: spot([-705, 8.7, 160], 7, 4),
+  drums: spot([-716, 9, 170], 7, 4),
   slope: spot([-690, 7.5, 178], 8, 4),
 
   // The gun
-  gun: spot([-731, 15.71, 58], 5, 3),
-  hoist: spot([-725.6, 15.4, 62.4], 2.4),
-  fuse: spot([-733.8, 15.85, 61.8], 2),
-  wagons: spot([-700, 14, 84], 6, 5),
-  camp: spot([-748, 16.5, 94], 7, 4),
-  watch: spot([-782, 17.6, 97], 5, 5),
+  gun: spot([-734, 15.78, 76], 5, 3),
+  hoist: spot([-738.6, 16, 79.6], 2.4),
+  fuse: spot([-735.6, 15.9, 72.4], 2),
+  wagons: spot([-694, 10.4, 116], 6, 5),
+  camp: spot([-764, 16.2, 106], 7, 4),
+  watch: spot([-775, 17.8, 87], 5, 5),
   encino: spot([-714, 13.2, 32], 7, 4),
   walk: spot([-692, 12.6, 82], 8, 5),
   scienceLot: spot([-790, 17.5, 108], 8, 4),
@@ -71,7 +71,7 @@ export const areas = {
   lower: spot([-612, 3.2, 138], 9, 4),
   north: spot([-742, 13.3, 14], 8, 4),
   door: spot([-583.2, 2, 147.7], 2.4),
-  inside: spot([-581.1, 2.35, 144.7], 1.7, 1.6),
+  inside: spot([-581, 2.3, 145.3], 2.2, 1.6),
 };
 
 /** What the gun can be turned on, in the order in which its barrel passes them, and after how many seconds of the hoist. */
@@ -91,16 +91,17 @@ const box = (kind: Panel['kind'], build: Panel['build'], surface: Panel['surface
 const against = (foot: Vec3, yaw: number) => (x: number, y: number, z: number): Vec3 => [foot[0] + x * Math.cos(yaw) - z * Math.sin(yaw), foot[1] + y, foot[2] - x * Math.sin(yaw) - z * Math.cos(yaw)];
 
 // The store: a shed of doors and boards against Supple's brick, 5.2 by 3.4 m. One window, and through it everything is yellow.
-const SHED = -2.24, s = against([-716, 9.05, 158.4], SHED);
+const SHED = -2.987, s = against([-722, 9.2, 163.7], SHED);
+export const shedYaw = SHED;
 export const shed = s;
 export const STORE = 140001, WINDOW = 4;
-// McCoy has no inside yet. Until it has, this is its way in: a glass porch with a lamp in it, five metres by three and a half.
+// McCoy has no inside yet. Everything ends in front of its doors, under the lamp. x along the wall, z out of it.
 const PORCH = 2.5044, m = against([-579.6, 2.2, 142.8], PORCH);
 export const porch = m;
 export const porchYaw = PORCH;
 export const structures: CompiledBuilding[] = [
   {
-    id: STORE, name: 'Chemistry store', hero: false, enterable: false, min: [-722, 8, 152], max: [-708, 13, 167],
+    id: STORE, name: 'Chemistry store', hero: false, enterable: false, min: [-726, 8, 162], max: [-717, 13, 169],
     panels: [
       box('wall', 'studSiding', 'wood', s(-2.6, 1.25, 1.7), [1.7, 1.3, 0.06], SHED + Math.PI / 2, 260),
       box('wall', 'studSiding', 'wood', s(2.6, 1.25, 1.7), [1.7, 1.3, 0.06], SHED - Math.PI / 2, 260),
@@ -112,22 +113,11 @@ export const structures: CompiledBuilding[] = [
     ],
   },
   {
-    id: 140002, name: 'McCoy porch', hero: false, enterable: true, min: [-586, 1, 138], max: [-574, 6, 150],
-    panels: [
-      box('wall', 'brick', 'brick', m(-2.6, 1.3, 1.75), [1.75, 1.45, 0.12], PORCH + Math.PI / 2, 4000),
-      box('wall', 'brick', 'brick', m(2.6, 1.3, 1.75), [1.75, 1.45, 0.12], PORCH - Math.PI / 2, 4000),
-      box('wall', 'brick', 'brick', m(-1.75, 1.3, 3.5), [0.85, 1.45, 0.12], PORCH, 4000),
-      box('wall', 'brick', 'brick', m(1.75, 1.3, 3.5), [0.85, 1.45, 0.12], PORCH, 4000),
-      box('roof', 'steelDeck', 'metal', m(0, 2.85, 1.8), [2.9, 0.1, 2], PORCH, 4000, [0, 1, 2, 3]),
-      box('floor', 'slab', 'concrete', m(0, 0.02, 1.8), [2.6, 0.09, 1.95], PORCH, 9000),
-    ],
-  },
-  {
     // The turntable it stands on, and the timber behind it. The barrel turns above.
-    id: 140003, name: 'Gun bed', hero: false, enterable: false, min: [-735, 14, 54], max: [-727, 18, 62],
+    id: 140003, name: 'Gun bed', hero: false, enterable: false, min: [-738, 14, 72], max: [-730, 18, 80],
     panels: [
-      box('floor', 'woodFloor', 'wood', [-731, 15.98, 58], [1.7, 0.32, 1.7], 0.3, 9000),
-      box('floor', 'woodFloor', 'wood', [-731, 16.45, 58], [0.75, 0.3, 0.75], 0.3, 9000),
+      box('floor', 'woodFloor', 'wood', [-734, 16.02, 76], [1.7, 0.32, 1.7], 0.3, 9000),
+      box('floor', 'woodFloor', 'wood', [-734, 16.5, 76], [0.75, 0.3, 0.75], 0.3, 9000),
     ],
   },
 ];

@@ -105,7 +105,7 @@ export default {
   structures: [barrier, closed, queue],
   objectives: [],
   setup: [
-    { weather: 'rain', hour: 17.3 },
+    { weather: 'rain', hour: 17.78 },
     { vehicle: 'pickup', at: truckAt, yaw: SOUTH, tag: 'truck' },
     // What was taken as toll. The keys are in the dining room, but these two belong to people who are there.
     { vehicle: 'suburban', at: [2411, -29.1, -386], yaw: -1.9, tag: 'one' },
@@ -194,7 +194,7 @@ export default {
       region: everywhere,
       // From far away the sign, close up the door under it.
       beacon: (c) => (c.near('bar', 45) ? 'bar' : 'sign'),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.42 }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
+      arrive: [{ director: true }, { weather: 'rain', hour: 17.84 }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
         { id: 'lot', kind: 'camp', at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
@@ -224,7 +224,7 @@ export default {
       goal: 'Open the gate',
       region: everywhere,
       beacon: gateBeacon,
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.55 }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires')],
+      arrive: [{ director: true }, { weather: 'rain', hour: 17.88 }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires')],
       pressure: { limit: 11, rest: [18, 28], mix: push },
       beats: [
         ...always,
@@ -243,7 +243,7 @@ export default {
         const at = convoyAt(c);
         return at && !c.near(at, 60) ? at : 'court';
       },
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.75 }, { reward: 'ammo', at: 'corner' }],
+      arrive: [{ director: true }, { weather: 'rain', hour: 17.94 }, { reward: 'ammo', at: 'corner' }],
       population: [
         { id: 'cornermen', kind: 'guard', at: 'corner', count: [4, 5, 6, 7], units: ['spearman', 'levy', 'manAtArms'] },
         { id: 'stores', kind: 'camp', at: 'pumps', count: [6, 7, 8, 10], units: ['levy', 'levy', 'looter', 'spearman'] },
@@ -273,7 +273,7 @@ export default {
       beats: [
         ...always,
         catchUp,
-        { id: 'scene', when: (c) => settled(c) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: 18.05 }, cue('film/tray')] },
+        { id: 'scene', when: (c) => settled(c) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: 18.12 }, cue('film/tray')] },
         { id: 'calm', when: (c) => since(c, 'scene') > 0.1 && (calm(c), true), actions: [] },
         { id: 'count', when: (c) => since(c, 'scene') > 2.5, actions: [lines.count] },
         { id: 'who', when: (c) => since(c, 'scene') > 7, actions: [lines.outside] },

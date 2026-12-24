@@ -28,6 +28,10 @@ Main doors, arcade doors and court gate (street), east stair door and roll door 
 
 **Level ways for horses,** 4 m wide and 3 m high, checked in three lanes: courts to the lobby and the main doors, courts through the gate to the arcade, courts through the east hall to the roll door. \`site.json\` lists them as \`horse\`, and the panels of each door as \`gates\` (\`front\`, \`court\`, \`east\`, \`lobby\`, \`pool\`).
 
+## Light
+
+Lamps only, no baked volumes. They were tried on 23 December 2026 and taken out. A probe volume is a box along the compass and the hall stands at 45 degrees to it, so the four boxes overlapped: ceilings read probes above the red roof and turned red, paint and steel showed dark blotches, and the front lost its daylight. \`bake.mjs\` still makes them, for the day the renderer can turn a volume.
+
 ## Set \`cavalry\`
 
 Off in the winter break. The stalls along both long sides of the courts, mangers, tack on the treadmills, smithy and bedrolls on the weight floor, washing between the climbing towers, guard's table and the king's cloth in the lobby, chapel in the studio, water butts by the pool, hitching rails on the arcade. Its lamps (\`set\` in \`site.json\`) burn only while it is shown. The set keeps the three ways for horses and the middle of the hall free.
@@ -39,7 +43,6 @@ A set is shown unless \`src/sim/hero-sets.ts\` says otherwise. To keep it off un
 \`\`\`
 node --experimental-strip-types tools/city/heroes/landmark-rec/model.mjs            model, site.json, this file
 node --experimental-strip-types tools/city/heroes/landmark-rec/check.mjs 0/3        routes, places, horse ways (SETS=1 with the set)
-node --experimental-strip-types tools/city/heroes/landmark-rec/bake.mjs             baked light, after publishing
 node --experimental-strip-types tools/city/heroes/landmark-rec/shots.mjs <run>      the fixed cameras
 \`\`\`
 `;

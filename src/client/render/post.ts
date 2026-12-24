@@ -23,11 +23,13 @@ export class Post {
   private readonly focused: THREE.RenderTarget; private readonly focusPass: Pass; private readonly focusIn: Node;
   private readonly downs: THREE.RenderTarget[] = []; private readonly ups: THREE.RenderTarget[] = [];
   private readonly downPasses: Pass[] = []; private readonly upPasses: Pass[] = []; private readonly bloomIn: Node;
-  private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0; private era = 0;
+  private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0; private era = 0; private asked = -Infinity;
   /** What the camera saw a few frames ago: average brightness in nits, and whether the sky is right above it. */
   measured: { nits: number; open: number; id: number } | null = null;
   private readonly carry = own(1); private lastExposure = 0;
   private readonly finalPass: Pass; private readonly finalIn: Node;
+  /** 1 while there is rain or snow to lay over the picture. */
+  readonly falling = own(0);
   private readonly shutter = own(0.2);
   /** Motion blur: 0 none, 1 the usual. `near` is the distance in metres up to which nothing blurs, so the player and the gun stay sharp. */
   readonly blur = { amount: 1, near: own(3) };
@@ -213,6 +215,7 @@ export class Post {
       const low = middle.min(a).min(b).min(c).min(d), high = middle.max(a).max(b).max(c).max(d);
       const sharp = middle.add(middle.mul(4).sub(a).sub(b).sub(c).sub(d).mul(this.look.sharp)).clamp(low.mul(0.9), high.mul(1.06).add(0.002)).min(0.997);
       const light = unsqueeze(sharp).toVar();
+      If(this.falling.greaterThan(0.5), () => { const drops = texture(screen.air.texture, internalUv(at)).level(0).toConst(); light.assign(light.mul(drops.a.oneMinus()).add(drops.rgb)); });
       light.assign(mix(light, glow.sample(at).level(0).rgb, float(0.055).mul(this.look.bloom).min(0.4)));
       const corner = at.sub(0.5).mul(vec2(1, 0.8)).length();
       light.mulAssign(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus());
@@ -220,7 +223,7 @@ export class Post {
       const near = luma(around.sample(at).level(0).rgb.mul(this.look.gain)).max(0.0015).toConst(), detail = luma(light).max(1e-4).div(near).clamp(0.2, 5);
       // Bright skies and windows come down a little so they keep their drawing, and small differences are pushed apart.
       // Deep shade comes up a little, as it does for an eye that rests on it.
-      light.mulAssign(near.div(0.42).max(1).pow(-0.3).mul(near.div(0.06).min(1).pow(-0.2)).mul(detail.pow(this.look.clarity)));
+      light.mulAssign(near.div(0.5).max(1).pow(-0.24).mul(near.div(0.06).min(1).pow(-0.2)).mul(detail.pow(this.look.clarity)));
       const shown = filmic(light, this.look.contrast, this.look.saturation).toVar();
       const bright = luma(shown).toConst();
       shown.addAssign(this.look.shadows.mul(bright.oneMinus().pow(3))).addAssign(this.look.highlights.mul(bright.mul(bright)));
@@ -282,7 +285,11 @@ export class Post {
     this.downPasses.forEach((pass, i) => pass.render(gpu, this.downs[i], undefined, undefined, false));
     this.upPasses.forEach((pass, i) => pass.render(gpu, this.ups[this.ups.length - 1 - i], undefined, undefined, false));
     gpu.end();
-    if (!this.reading && (!this.measured || this.turn++ % 4 === 0)) { this.meterPass.render(gpu, this.meterTarget); void this.read(); }
+    // On WebGL2 fetching a reading stops this thread until the graphics process has worked off its queue, 30 to 100 ms on a small laptop.
+    // After the first few the eye has settled, and one now and then is enough.
+    const now = performance.now(), rest = gpu.webgpu || this.count < 6 ? 0 : 1500;
+    if (!this.reading && now - this.asked >= rest && (!this.measured || this.turn++ % 4 === 0)) {
+      this.asked = now; this.meterPass.render(gpu, this.meterTarget); void this.read(); }
     this.finalIn.value = last.texture;
     const { toneMapping, outputColorSpace } = renderer;
     renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
