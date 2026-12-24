@@ -1,6 +1,6 @@
 # Big moments, cloud/next, 53d2176c
 
-9 of 10 missions with all three seeds. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3): without pictures from the game, there is no graphics chip here. Everything was played on 53d2176c, nothing on ea800de7. Nothing was repaired.
+9 of 10 missions with all three seeds, 16 has no big moment to play. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3): without pictures from the game, there is no graphics chip here. Everything was played on 53d2176c, nothing on ea800de7. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: it passes by that rule, but not by the one the lab itself uses: there only the impatient one, "runs back", may be the seventh. Seen: in sight for more than half of the step, and large enough. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but the lab counts it as seen, because this player refused on purpose with a hand on the mouse (that may cost him one step each time), or because he saw another piece that began in the same second. **†**: it passes only because of that; if these players counted as missing it, it would fail.
 
@@ -22,6 +22,7 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | 09-top-down | 3 | 3 | 3 | - | - | - |
 | 10-epiphany | 3 | 7 | 7 | - | - | - |
 | 14-office-hours | 3 | 7 | 7 | - | - | - |
+| 16-first-day | none | - | - | **not a pass: no game was played.** The lab says "has no big moment yet: its course has no piece that moves." | - | - |
 
 ## Every step
 ### 02-toll-road
@@ -80,7 +81,7 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | run | 7 | 7 | 7 | yes |  |
 | swept | 7 | 7 | 7 | yes | forgiven: runs back 29 % (1), runs back 15 % (2), shoots elsewhere 30 % (2) |
 | bridge | 7 | 7 | 7 | yes |  |
-| lookback | 7 | 6 | 6 | yes |  |
+| lookback | 7 | 6 | 6 | yes | runs back: 34 % (2), 49 % (3) |
 
 ### 08-command-performance
 | act | step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
@@ -92,19 +93,19 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | death | cut | 5 | 4 | 4 (1 not there) | **NO** | plays along: 2 % (1), 37 % (3); stays behind: 30 % (1), 29 % (2); shoots elsewhere: 49 % (2); goes down: 43 % (2); runs back: 44 % (3); not there: shoots elsewhere (3); forgiven: runs back 2 % (1), shoots elsewhere 38 % (1) |
 | death | rise | 3 | 3 | 4 | **NO** | plays along: 32 % (1), 13 % (2), 28 % (3); runs back: 29 % (1); goes down: 24 % (1), 24 % (2), 23 % (3); stays behind: 49 % (1), 0 % (2), 0 % (3); shoots elsewhere: 1 % (2); forgiven: shoots elsewhere 6 % (1), runs back 3 % (2), shoots elsewhere 1 % (3) |
 | death | theirs | 3 | 3 | 5 | **NO** | plays along: 29 % (1), 0 % (2); shoots elsewhere: 25 % (1), 14 % (2); goes down: 47 % (1), 31 % (2), 31 % (3); stays behind: 14 % (1), 32 % (2), 39 % (3) |
-| fall | sparks | 6 | 7 | 7 | yes |  |
+| fall | sparks | 6 | 7 | 7 | yes | runs back: 48 % (1) |
 | fall | mast | 7 | 7 | 7 | yes | forgiven: runs back 2 % (3), shoots elsewhere 5 % (3) |
 | fall | trees | 7 | 7 | 7 | yes | forgiven: runs back 6 % (1), shoots elsewhere 9 % (1) |
 | fall | castle | 7 | 7 | 7 | yes | forgiven: runs back 35 % (2), shoots elsewhere 2 % (2) |
-| fall | grid | 7 | 7 | 6 | yes |  |
+| fall | grid | 7 | 7 | 6 | yes | runs back: 49 % (3) |
 | fall | look back | 7 | 7 | 7 | yes |  |
 
 ### 09-top-down
 | step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|
 | splits | 7 | 7 | 7 | yes |  |
-| slides | 6 | 6 | 7 | yes |  |
-| hangs and falls | 7 | 6 | 7 | yes |  |
+| slides | 6 | 6 | 7 | yes | runs back: 42 % (1); shoots elsewhere: 49 % (2) |
+| hangs and falls | 7 | 6 | 7 | yes | runs back: 47 % (2) |
 
 ### 10-epiphany
 | step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
@@ -120,10 +121,10 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 ### 14-office-hours
 | step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|
-| hook | 7 | 7 | 6 | yes | forgiven: shoots elsewhere 44 % (2) |
+| hook | 7 | 7 | 6 | yes | stops: 6 % (3); forgiven: shoots elsewhere 44 % (2) |
 | out | 7 | 7 | 7 | yes |  |
 | round | 7 | 7 | 7 | yes | forgiven: runs back 2 % (3), shoots elsewhere 2 % (3) |
 | rope | 7 | 7 | 7 | yes |  |
-| street | 7 | 7 | 6 | yes | forgiven: runs back 41 % (1), runs back 30 % (2), shoots elsewhere 43 % (2) |
-| in | 7 | 6 | 7 | yes |  |
+| street | 7 | 7 | 6 | yes | runs back: 49 % (3); forgiven: runs back 41 % (1), runs back 30 % (2), shoots elsewhere 43 % (2) |
+| in | 7 | 6 | 7 | yes | runs back: 2 % (2) |
 | quiet | 7 | 7 | 7 | yes |  |
