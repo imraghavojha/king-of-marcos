@@ -19,10 +19,16 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `shape.py` | Puts a body of any sex, age and weight on the players' joints, so every garment and clip fits. Height, shoulders, head, hands and feet are bone scales (`size`) |
 | `build.py`, `one.sh` | One person in one Blender |
 | `textures.py` | Ten skins (young, middle-aged, old; light and dark), three reliefs, one hair sheet |
-| `clips.py` | 49 clips: captured walks, runs and limps, keyed standing, sitting, helping |
-| `pack.mjs` | Drops what clothes hide, four levels (about 21,000 / 11,000 / 2,100 / 500 triangles), baked occlusion, 0.7 MB each |
+| `clips.py` | 50 clips: captured walks, runs and limps, keyed standing, sitting, helping |
+| `pack.mjs` | Drops what clothes hide, four levels (about 30,000 / 10,000 / 2,300 / 550 triangles), baked occlusion, 0.8 MB each. Refuses to stay silent when a body part is lost |
 | `publish.sh` | Into `assets/built/characters/people`, `people.json` last |
-| `look.mjs`, `look.ts` | Pictures |
+| `repack.sh` | Packs and publishes everybody again after a change in `pack.mjs` |
+| `look.mjs`, `look.ts` | Pictures in the test yard |
+| `poses.mjs` | Every clip on one sheet, without the graphics chip |
+| `inside.mjs` | Asks a **real mission** who is loaded and drawn, and visits people: `--watch mate,neighbour` |
+| `seen.ts` | Which people a lab film must show, from its recording. An empty film is found at once |
+| `cost.mjs` | Time per frame with 0, 30 and 60 people |
+| `probe.ts` | Shows one quantity of the material, or the buffers, when something is black |
 
 Needs what the players' build needs (MPFB data, MakeHuman assets, CMU captures, the army's cache; see its README) and `refs/work/players/built/pores.webp`. Sources and licences are the players' too: MakeHuman CC0, Poly Haven CC0, CMU motion capture.
 
@@ -31,3 +37,14 @@ In the game: [src/client/stage/people.ts](../../../src/client/stage/people.ts) a
 ## Format
 
 `<id>.json` says where each array begins in `<id>.bin.gz`. Per vertex: position int16 x4 (metres = v / 32767 * `range`, y + 0.9), normal int8 x4, uv half x2, bones u8 x4, weights u8 x4, tint u8 x4 (sRGB, then occlusion), extra u8 x4 (layer, wear, fold, skin sheet). `body` and `hair` are the four levels as [byte, count]. The first `moving` vertices have six expressions, int16 x4, metres = v / 32767 * `morphRange`.
+
+## Learned the hard way
+
+- The test yard is not the game. People were fine there and missing in every film, because the lab stops time before a film and a division by a time step of 0 spread from the player to everybody. `tests/stage/people-in-mission.test.ts` plays the real mission 1, with a pause and a jump.
+- A normal that a vertex shader adds up in a variable comes out as nothing: three.js works it out in a pass of its own. Keep it one expression (`folk/material.ts`).
+- Garments are cut one by one and do not know of each other. Call `tuck()` for whatever lies under a coat, or it comes through.
+- Who plays whom must never depend on the order of loading, or two players see different people.
+
+## Still weak
+
+Hems of the ranch coat and the apron look torn close up. White beards are strands with gaps. Hands do not close round a phone or a bag. Cloth does not fold further when an arm bends, as the players' does.

@@ -5,7 +5,7 @@ import { LIGHT, SHADE } from './shaders.ts';
  * Kinds of things that need more than a colour. The full renderer has a shader for each; here they are variants of one, and each reads the
  * same attributes as the original. The number is the KIND the shader is built for.
  */
-export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22, prop: 23 } as const;
+export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22, prop: 23, rank: 24 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
 /** Materials that need nothing but their name. Everything else says it in `userData.lean`. */
@@ -84,9 +84,18 @@ void main() {
     vec4 a = texelFetch(uRows, ivec2(o, row), 0), b = texelFetch(uRows, ivec2(o + 1, row), 0), c = texelFetch(uRows, ivec2(o + 2, row), 0), q = vec4(l, 1.); p = vec3(dot(a, q), dot(b, q), dot(c, q)); n = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)); if (uLive == 1 && texelFetch(uRows, ivec2(o + 6, row), 0).x >= 100.) p = vec3(0., -9999., 0.); }
 #elif KIND == 7 || KIND == 8
   // Upright pictures that turn to the lens. The height is the scale of the thing.
-  { vec3 at = uModel[3].xyz; float h = length(uModel[1].xyz); vec3 to = uEye - at; vec3 side = normalize(vec3(to.z, 0., -to.x));
+#ifdef INSTANCED
+  vec3 at = aA.xyz; float h = abs(aA.w) * 1.75;
+#else
+  vec3 at = uModel[3].xyz; float h = length(uModel[1].xyz);
+#endif
+  { vec3 to = uEye - at; vec3 side = normalize(vec3(to.z, 0., -to.x));
     p = at + side * p.x * h * (KIND == 7 ? .62 : 1.) + vec3(0., p.y * h, 0.);
     vExtra = vec4(at.x * 3.7 + at.z * 2.3, h, 0., 0.); n = vec3(0., 1., 0.); }
+#elif KIND == 24
+  // A man of the far ranks: an outline that turns to the lens, with what he carries over it. The colours of his cloth in whole steps, those of his house in what is left.
+  { float l = (p.y + 1.45) * aB.z, load = floor(aB.y / 16.), body = aB.y - load * 16., row = floor(load / 8.); n = vec3(-uRight.z, .18, uRight.x); p = aA.xyz + uRight * p.x * aColor.w + vec3(0., l * (1. - aA.w) + aA.w * .18, 0.) + vec3(uRight.z, 0., -uRight.x) * (l - .9) * aA.w;
+    vUv = (aUv + vec2(aB.x, 9. - body)) / vec2(8., 10.); vUv2 = (aUv + vec2(load - row * 8., 1. - row)) / vec2(8., 10.); tint = vec4(floor(aColor.rgb) / 255., aB.w); vExtra = vec4(fract(aColor.rgb), 0.); }
 #elif KIND >= 10 && KIND <= 12
   {
     int row = int(aA.x + .5);
@@ -134,7 +143,7 @@ void main() {
   // Furniture: which picture, metal, how open it lies, and whose current makes it glow.
   tint = vec4(aColor.rgb * aColor.rgb * 4. * mix(.5, 1., aA.z), 1.); vLayer = floor(aA.x * 255. + .5); shine = aA.y * .5; { int f = int(aA.w * 255. + .5); vExtra.x = aColor.a * aColor.a * 1200. * (((f & 1) > 0 ? uPower.x : 0.) + ((f & 2) > 0 ? uPower.y : 0.) + ((f & 32) > 0 ? 1. : 0.)); }
 #endif
-#if KIND != 6 && (KIND < 17 || KIND >= 22)
+#if KIND != 6 && KIND != 24 && (KIND < 17 || KIND >= 22)
   p = (uModel * vec4(p, 1.)).xyz; n = mat3(uModel) * n;
 #endif
 #endif
@@ -181,7 +190,7 @@ void main() {
 #ifdef MAP
   vec4 m = texture(uMap, vUv); t.rgb *= m.rgb; a *= m.a;
 #endif
-#ifdef CUT
+#if defined(CUT) && KIND != 24
   if (a < uCut) discard;
 #endif
 #if KIND == 1
@@ -220,6 +229,10 @@ void main() {
 #else
 #if KIND == 23
   { vec4 m = texture(uLayers, vec3(vUv, vLayer)); if (m.a < uCut) discard; t.rgb = clamp(t.rgb * m.rgb, .012, .86); color = vec4(show(lit(t.rgb) + t.rgb * vExtra.x * vKeep).rgb, 1.); return; }
+#endif
+#if KIND == 24
+  { vec4 load = texture(uMap, vUv2); if (max(m.a, load.a) < .38 || fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) >= vTint.a) discard; a = 1.;
+    t.rgb = vec3(.036, .028, .022) + mix(vTint.rgb * m.r + vec3(.2, .115, .07) * m.b, vExtra.rgb * load.r + vec3(.6, .34, .1) * load.b, load.a) + vec3(.2, .2, .195) * mix(m.g, load.g, load.a); }
 #endif
 #if KIND == 9
   // Creases of the cloth: one lookup.

@@ -2,6 +2,7 @@ import { onStageLine, type Speech } from '../../stage/lines.ts';
 import type { ClientContext, AssetStore } from '../../core/context.ts';
 import type { SoundManifest } from '../../audio/bank.ts';
 import { BOSSES } from '../../../shared/look.ts';
+import { shouted } from '../../core/turns.ts';
 
 const RATE = 60;
 const commanders = new Set<string>(BOSSES);
@@ -93,9 +94,10 @@ export class Dialogue {
     if (!this.manifest && !this.loading) void this.load();
     const key = 'line.' + cue.speaker + '.' + slug(cue.id);
     const entry = this.manifest?.voice?.[key];
-    const start = Math.max(this.busy, now),
+    // As in audio/cues.ts: whoever shouts does not wait.
+    const start = shouted(cue.id) ? now : Math.max(this.busy, now),
       end = start + (entry?.v[2] ?? cue.duration);
-    if (entry) this.busy = end + 0.15;
+    if (entry) this.busy = Math.max(this.busy, end + 0.15);
     if (!commanders.has(cue.speaker)) return;
     const line: Line = {
       speaker: cue.speaker,

@@ -111,7 +111,8 @@ export type Action =
   | { spawn: Spawn }
   | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string }
   | { weather: WeatherId; hour?: number }
-  | { line: string; speaker: string }
+  /** must: he cannot go on without it. It waits for its turn instead of being dropped (client/core/turns.ts). For questions he answers, and where he has to be. */
+  | { line: string; speaker: string; must?: boolean }
   | { collapse: number; panels?: number[] }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
@@ -241,6 +242,9 @@ export interface Group {
   calm?: boolean;
   /** Up on a roof or a wall, where nobody can walk to: exactly `at` this point, side by side across `yaw`. */
   perch?: boolean;
+  /** For a group with an `id`: until they notice somebody they warm their hands, quarrel, pray and so on by themselves (pastime.ts).
+   * Groups without a name do that anyway. */
+  pastime?: boolean;
 }
 /** Settings for the director. All of them have defaults. */
 export interface Pressure {

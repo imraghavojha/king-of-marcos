@@ -66,3 +66,20 @@ export async function run(name: string, unit: UnitId, which: 'a' | 'b', o: { fol
     if (o.size && f % (o.every ?? 8) === 0 && t > 0.35) { const pic = new Picture(o.size, Math.round(o.size * 1.15), [at(0, 0), 0.85, at(0, 2)], scene.view); pic.floor(() => 0, 0, 0, 4); for (let i = 0; i < ALL; i++) { for (let a = 0; a < 3; a++) for (let c = 0; c < 4; c++) matrix[i * 16 + c * 4 + a] = drawn[i * 12 + a * 4 + c]; matrix[i * 16 + 15] = 1; } for (let i = 28; i < rig.parent.length; i++) { let b = i; while (b >= 28) b = rig.parent[b]; matrix.copyWithin(i * 16, b * 16, b * 16 + 16); } pic.skin(skin, matrix, [0, 0, 0], 0); tiles.push(pic); } }
   return { log: own?.body.log.map((l) => `${l.t.toFixed(2)} ${l.what}`) ?? [], picture: tiles.length ? sheet(tiles, o.cols ?? 14) : null, row: { scene: name, who: unit, by: which, steps, 'off cm': +(far * 100).toFixed(0), 'jump cm': +(jump * 100).toFixed(1), at: +jumpAt.toFixed(2), joint, 'head low': +low.toFixed(2) } };
 }
+
+/** Many at once, through the same door as the game: `n` men in rows, all shot within `over` seconds. Who ends how, and what it costs. */
+export async function many(n: number, over = 0.4, seconds = 9, act?: (f: number, men: Man[], bodies: ArmyBodies, crowd: Crowd) => void) {
+  const d = army(), men: Man[] = [], wrote = new Set<number>(), ctx = { camera: new PerspectiveCamera(), world: { groundHeight: () => 0 }, environment: { wetness: 0 }, tier: 'high', snapshot: { players: [], vehicles: [], maimed: [] } } as unknown as ClientContext;
+  const crowd = { data: d, budget: { near: 240 }, commands: new Uint32Array(64), setBones: (slot: number, rows: Float32Array) => { for (const v of rows) if (!Number.isFinite(v)) throw new Error('not a number in slot ' + slot); wrote.add(slot); }, redress() {}, solid: { add: () => true }, alloc: () => -1, hide() {}, outfits: [] as unknown[] } as unknown as Crowd;
+  for (let i = 0; i < n; i++) { const unit = KINDS[i % 4], m = new Man(d, dressUp(d, lookOf(unit, 33 + i)), i + 1, UNITS.indexOf(unit), 33 + i); m.position = [(i % 5) * 1.1, 0, Math.floor(i / 5) * 1.3]; m.yaw = Math.PI; m.slot = i + 1; m.distance = 4 + i * 0.4; crowd.outfits[i + 1] = m.outfit; men.push(m); }
+  const falls = new Falls(crowd), bodies = new ArmyBodies(ctx, crowd, falls, (id) => men[id - 1]); while (!engine()) await new Promise((r) => setTimeout(r, 5));
+  let time = 3, most = 0, cost = 0, worst = 0; const dt = 1 / 60, gaps: string[] = [];
+  for (let f = 0; f * dt < seconds; f++) {
+    const at = (i: number) => Math.round(30 + i / n * over * 60);
+    for (const [i, m] of men.entries()) { m.seen = f; m.drawn = f - 1; if (f === at(i) && m.alive) { const impulse: Vec3 = [0.4, 0, -2.6], p = m.position, hit: Strike = { type: 'soldierHit', part: 'torso', armor: 'none', position: [p[0], 1.25, p[2] + 0.1], impulse, soldier: m.id }, end = { type: 'soldierDeath', impulse, cause: 'bullet', soldier: m.id, look: m.seed, yaw: m.yaw, unit: KINDS[i % 4], position: p } as Fatal; m.dying = new DeathMotion(m, end, ctx, hit); m.fall = m.dying.clip; bodies.die(m, m.dying, end, hit, ctx, time, f - 1); m.alive = false; falls.queue(m); } }
+    time += dt; wrote.clear(); falls.launch(crowd, time); falls.update(dt, ctx, crowd); for (const m of men) { m.anim = ANIMS.indexOf((m.alive ? 'idle' : 'death') as never); if (!m.physics && !m.frozen) march(crowd as never, m, 0, ctx, dt, time, f === 0, true, 0); }
+    act?.(f, men, bodies, crowd); const own = men.filter((m) => m.physics); const t = performance.now(); bodies.update(dt, ctx, time, f); const c = performance.now() - t; cost += c; worst = Math.max(worst, c); most = Math.max(most, bodies.bodies.filter((s) => s.man).length);
+    for (const m of own) if (!wrote.has(m.slot) && m.physics) gaps.push(`${m.id} at ${f}`);
+  }
+  return { most, busy: bodies.bodies.filter((s) => s.man).length, stuck: men.filter((m) => m.physics).length, resting: men.filter((m) => m.frozen).length, gaps, lost: bodies.lost, ms: cost / (seconds * 60), worst, low: Math.min(...men.map((m) => m.chest[1])), high: Math.max(...men.filter((m) => m.frozen && m.physics === false).map((m) => m.chest[1])) };
+}

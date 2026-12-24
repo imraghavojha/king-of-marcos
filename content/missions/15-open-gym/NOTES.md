@@ -16,7 +16,9 @@ PLAN.md says what it is. This says where things are.
 | `src/client/stage/herd.ts` | Draws the horses, 36, 22 or 12 of them by tier, the nearest first |
 | `src/client/stage/missions/15.ts` | Lanterns, dust, the groom, the banner |
 | `src/client/stage/film/scenes/open-gym.ts` | Opening and ending |
-| `tests/missions/gym.test.ts` | One test for each way it can be played wrongly |
+| `tests/missions/gym.test.ts` | One test for each way it can be played wrongly, and who speaks when |
+| `tests/missions/ground-15.test.ts` | The hollow below the gym and the road home, on the real ground |
+| `PROOF.md` | One game before and after the critic, second by second |
 
 **Built differently from the plan**
 - There are 44 horses that run, not 200.
@@ -41,7 +43,11 @@ PLAN.md says what it is. This says where things are.
 
 **The captain** is the finished boss in src/sim/bosses/rider.ts. Three ends, each with its sentence: his horse is frightened twice and somebody holds her or sits on her; he is shot; or a hundred seconds are over (70, 45, 24 for whoever he has ridden down before) and he turns round and rides home. Until `rider()` is called he stands like a statue: `captain()` uses that on purpose.
 
-**The ride home.** The banner is the end of the fighting. An hour is left out, and with it the way down through the house: everybody sits on a horse behind Blanco Hall, the hill in front. Nobody there fights.
+**The ride home.** The banner is the end of the fighting. An hour is left out, and with it the way down through the house: everybody sits on a horse behind Blanco Hall, the hill in front. Nobody there fights. It takes 23 seconds. It begins beyond the low wall at z = 97, which stops a horse, and the arrow lies first on the bend (`BEND`) and then on the hill: straight ahead are gardens.
+
+**Before Blanco.** `housed()` asks for a roof over somebody's head. The outline alone (`indoors`) reaches a metre beyond the south-east wall. `homewards()` sends everybody home who is still awake on the field, or groups from the streets behind the gym come after the players. The act saves 75 m before the door, and again in the house.
+
+**Below the gym** is a hollow without a way out. `lift()` in `home.ts` puts whoever has fallen into it back on the floor after two seconds.
 
 **Blanco:** both sets, hall and garage, have to be on, or the siege stair is missing. The soldiers' map ends at its glass doors until one of them is open. `officers` opens three, see "Officers".
 
