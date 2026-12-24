@@ -57,7 +57,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
     const i = c.index[j],
       d = c.distance[i];
     if (d > 45) break;
-    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || !usual(b.unit[i])) continue;
+    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i] || !usual(b.unit[i])) continue;
     if (n === MOST) {
       far++;
       break;

@@ -134,6 +134,23 @@ test('weapons are down: the others see the hand move, and then the scene answers
   assert.deepEqual(phases(run(quiet, 600)), ['supper', 'toast', 'after', 'over'], 'nobody drew');
 });
 
+test('a restart leaves him on the piece he stood on, above the ground', () => {
+  const high: Mission['course'] = { pit: 2, pieces: [{ id: 'mast', at: [0, 0, -14], blocks: [{ at: [0, 8, 0], half: [0.5, 8, 0.5] }], keys: [] }, { id: 'roof', at: [0, 12, 0], blocks: [{ at: [0, -0.5, 0], half: [6, 0.5, 6] }], keys: [] }] };
+  const on = { ...big, late: undefined, steps: big.steps.map((s) => ({ ...s, behind: undefined, actions: undefined, faces: undefined, stand: s.id === 'warning' ? [{ on: 'roof', at: [0, 0, 0] as Vec3 }] : undefined })) };
+  const g = new Game(config(), { mission: mission(on, { course: high, start: [0, 12, 0] }) });
+  run(g, 500, {}, () => g.runtime.big === 'back');
+  g.s.players[0].stance = 'dead';
+  g.s.players[0].health = 0;
+  run(g, 3);
+  assert.equal(g.runtime.big, 'warning', 'the last step that had a place to stand');
+  assert.ok(g.s.players[0].health > 0 && g.s.players[0].position[1] === 12, g.s.players[0].position.join());
+  run(g, 700, {}, () => g.s.step === 1);
+  g.s.players[0].health = 0;
+  g.s.players[0].stance = 'dead';
+  run(g, 60);
+  assert.ok(g.s.players[0].health > 0 && g.s.players[0].position[1] === 12, 'also when it is long over: ' + g.s.players[0].position);
+});
+
 test('mistakes are named at load', () => {
   assert.throws(() => new Game(config(), { mission: mission({ ...big, place: 'nowhere' }) }), /no such area: nowhere/);
   assert.throws(() => new Game(config(), { mission: mission({ place: 'spot', steps: [big.steps[0]] }) }), /at least a warning and a finish/);

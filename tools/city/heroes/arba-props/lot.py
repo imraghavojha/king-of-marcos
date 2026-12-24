@@ -140,7 +140,7 @@ def wheel_stop(k):
 @piece
 def tar_patch(k):
     """A slab that was cut out and cast anew, 2.4 x 1.6 m: a shade darker than the old paving, in a thin sealed joint."""
-    k.raw([(-1.2, -0.8, 0.004), (1.2, -0.8, 0.004), (1.2, 0.8, 0.004), (-1.2, 0.8, 0.004)], [(0, 1, 2, 3)], "cardboard#7d7a74")
+    k.raw([(-1.2, -0.8, 0.004), (1.2, -0.8, 0.004), (1.2, 0.8, 0.004), (-1.2, 0.8, 0.004)], [(0, 1, 2, 3)], "cardboard#9b9790")
     k.tube([(-1.2, -0.8, 0), (1.2, -0.8, 0), (1.2, 0.8, 0), (-1.2, 0.8, 0), (-1.2, -0.8, 0)], 0.007, "flat#4a4845", 4, 1)
 
 
