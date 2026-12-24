@@ -82,19 +82,25 @@ test('when the habit fades they give it up, and one can hear them', () => {
   assert.ok(!army(g).bearers.some((b) => b.id === 'blast'), 'and nobody comes like that any more');
 });
 test('it changes who comes and never how many: no men added, plans left alone, and what an act forbids stays forbidden', () => {
-  const list = [
-    { band: 'a', units: ['levy', 'dog', 'cavalry', 'spearman'] as const, contingent: 'pilgrims' as const, goals: ['kill', 'hold', 'cut'] as const },
-    { band: 'b', units: ['pavise', 'crossbowman'] as const, contingent: 'pilgrims' as const, goals: ['kill'] as const, plan: 'wall' },
-  ];
+  const goals = ['kill', 'hold', 'cut'] as const,
+    contingent = 'pilgrims' as const,
+    list = [
+      { band: 'a', units: ['levy', 'manAtArms', 'spearman'] as const, contingent, goals },
+      { band: 'b', units: ['falconer', 'dog', 'cavalry'] as const, contingent, goals },
+      { band: 'c', units: ['pavise', 'crossbowman'] as const, contingent, goals, plan: 'wall' },
+    ];
   for (const { id, goal } of ANSWERS) {
     const g = town({ habits: [had(id)], start: id === 'indoors' ? [-30, 0.1, 30] : undefined });
     run(g, 60);
     assert.deepEqual(changed(g, list), list, 'the first fight is ordinary');
     g.s.director.waves = 1;
+    assert.deepEqual(changed(g, list).map((o) => o.band), ['a'], 'until it has been seen, only whoever can carry it');
+    army(g).said.push(id);
     const out = changed(g, list);
-    assert.notDeepEqual(out, list, id);
-    assert.ok(out.every((o) => !o.plan), 'a plan needs its own men, so it does not come this time');
+    assert.deepEqual(out.slice(1), list.slice(1), 'then horses, dogs and plans come as ever');
     if (goal) assert.deepEqual(out[0].goals, [goal]);
+    // Those who carry it bring their own men too.
+    if (id !== 'wheels') assert.ok(out[0].units.includes('manAtArms') && out[0].units.includes('levy'), id);
     const count = g.s.army.view.count;
     placed(g, { ...out[0], goal: goal ?? 'kill', side: 0, square: 0, target: 0, units: [...out[0].units] });
     assert.equal(g.s.army.view.count, count, id + ' brought somebody');

@@ -329,6 +329,30 @@ test('the bridge: a length that floats comes round to the ramp', () => {
   assert.ok(Math.abs(away(CLOSES)) < 1, `it does not come back, ${away(CLOSES).toFixed(2)} m`);
 });
 
+test('no patrol goes on with its round while the river takes the army', () => {
+  const g = toMoment(), v = g.s.army.view, rounds = () => g.s.acts.squads.filter((q) => !q.awake && q.going === 'walk' && v.z[q.first] > 30 && v.z[q.first] < 250 && along(v.x[q.first], v.z[q.first]).off < 90 && Array.from({ length: q.count }, (_, k) => q.first + k).some((i) => g.s.army.hp[i] > 0));
+  assert.ok(rounds().length > 0, 'there was none');
+  race(g, 80, { until: () => g.runtime.big === 'bridge' });
+  assert.equal(rounds().length, 0);
+});
+test('the ramp goes, and nobody who hangs from it goes under the river with it', () => {
+  // One grabs it in good time and is pulled up, one just before it slides. Both are on the bank afterwards.
+  for (const when of [7, 9.9]) {
+    const g = toMoment();
+    race(g, 80, { until: () => g.runtime.big === 'bridge' });
+    const course = g.world.course!, ramp = course.piece('ramp'), p = g.s.players[0], floor = -44.6;
+    const idle = (until: () => boolean, seconds: number) => { for (let i = 0; i < seconds * 30 && !until(); i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); assert.ok(p.position[1] > floor, `${when}: ${p.position} ${JSON.stringify(p.stunt)}`); } };
+    idle(() => g.s.time >= course.state.starts[ramp] + when * 30, 14);
+    p.stunt = { kind: 'hang', on: 0, u: 1.6, t: 0, n: 0, face: 0 }; p.stance = 'mantle'; p.velocity = [0, 0, 0];
+    idle(() => false, 9);
+    assert.ok(!p.stunt && (p.stance as string) === 'stand' && p.health > 0, `${when}: ${p.stance} ${JSON.stringify(p.stunt)}`);
+    assert.ok(onPool(p.position).u > BANK - 1.6, `${when}: ${p.position}`);
+    // Nor does the one who came to help.
+    assert.ok(onPool(ctx(g).person('ranger')!.position).u > BANK, String(ctx(g).person('ranger')!.position));
+    assert.ok(finished(race(g, 60, { until: finished })) || g.runtime.id === '' , `${when}: it does not end`);
+  }
+});
+
 // ---- One to four
 test('four players: any two wedges at once, all of them in the moment, and one who stays behind is brought along', () => {
   const g = start(4);
@@ -402,7 +426,8 @@ test('a checkpoint puts the dam back, and the standard, and the bridge', () => {
   assert.ok(stands() && g.world.hp[base] > 0);
   assert.equal(living(g), MEN);
   assert.ok(g.s.course!.starts.every((t) => t === 0));
-  assert.equal(g.s.flood!.drawdown, 3);
+  // Lower than with any wedge out. Only the rain has been at work.
+  assert.ok(g.s.flood!.drawdown > 2.4, String(g.s.flood!.drawdown));
   assert.ok(g.world.groundHeight(...([across(0, 0)[0], across(0, 0)[2]] as [number, number]), -40) > -41.5, 'the bridge is not there');
 });
 test('dying in it costs seconds', () => {

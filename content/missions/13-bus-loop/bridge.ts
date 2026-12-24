@@ -2,6 +2,7 @@ import type { Block, CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { kickAway } from '../../../src/sim/kick.ts';
 import { lines } from './lines.ts';
 
 // Their siege tower, nineteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
@@ -18,7 +19,7 @@ export const DOCK = edge(15, 10.6, ROAD), SHORT = edge(15, 15.6, ROAD);
 export const aboard = (x: number, y: number, z: number): Vec3 => [DOCK[0] + x * Math.cos(YAW) + z * Math.sin(YAW), DOCK[1] + y, DOCK[2] - x * Math.sin(YAW) + z * Math.cos(YAW)];
 const TOP = 11.95;
 
-const wood = (at: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at, half, look: 'wood', surface: 'wood', ...more });
+const wood = (at: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at, half, look: 'none', surface: 'wood', ...more });
 const both = [-1, 1];
 const blocks: Block[] = [
   ...both.flatMap((x) => both.map((z) => wood([x * 2.05, 9.4, z * 2.35], [0.17, 9.4, 0.17]))),
@@ -111,7 +112,18 @@ export function tower(c: C) {
   if (c.big === 'rams' && since(c, 'big/rammed') < 0 && c.piece('keep') > 1.85) {
     mark(c, 'big/rammed');
     crush(c);
+    overboard(c);
   }
+  if (c.big === 'across' && mark(c, 'bridge/first')) {
+    mark(c, 'winch/turns');
+    mark(c, 'ladders/up');
+    for (const { id } of LADDERS) c.act({ setProp: id, active: true });
+  }
+  // The ladders go with the men on them, by hand or when the tower does.
+  if (c.big === 'falls' && mark(c, 'ladders/gone')) for (const { id } of LADDERS) c.act({ setProp: id, active: false });
+  climbers(c);
+  winch(c);
+  waves(c);
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
 }
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
@@ -133,9 +145,80 @@ function crush(c: C) {
   }
 }
 
+// ---- What makes it a fight: two ladders beside the bridge, and a man at a winch who takes the eye away
+/** Metres along the parapet. Left of the bridge both of them, because on its right the roof has a gap. */
+export const LADDERS = [{ id: 'ladderFar', a: 1.5 }, { id: 'ladderNear', a: 7.5 }] as const;
+/** The winch on the fighting floor, the man at it, and how far up he has wound the eye. */
+export const WINCH: Vec3 = [-1.6, TOP, 0.35], WINDER: Vec3 = [-0.85, TOP, 0.35], WOUND = 15;
+/** Their feet, and where they come over. */
+export const ladderFoot = (i: number): Vec3 => edge(LADDERS[i].a, 2.6, 13.5);
+export const ladderUp = (c: C, i: number) => since(c, 'ladders/up') >= 0 && !c.used(LADDERS[i].id);
+/** One man after another over the parapet, as long as the ladder stands. */
+function climbers(c: C) {
+  const t = since(c, 'ladders/up');
+  if (t < 0 || !['across', 'taut'].includes(c.big)) return;
+  const most = 3 + Math.min(3, c.players.length), { army } = host(c).s, code = army.groups.indexOf('ladder');
+  // Over the parapet head first, a few stumbling steps, and only then after somebody. Beside the wall he would turn round and look for another way.
+  if (code >= 0) for (let i = 0; i < army.view.count; i++) {
+    if (army.group[i] !== code || !(army.hp[i] > 0) || army.climb[i] || army.view.y[i] < 24.5) continue;
+    if (army.view.y[i] < 25) army.vy[i] = 0;
+    const o = 0.71 * (army.view.x[i] + 600) - 0.704 * (army.view.z[i] + 36.1);
+    if (army.stun[i] > 2 || o < -3.6 || o > 0.4) continue;
+    army.stun[i] = 7;
+    // Or it counts as a fall of thirty metres when he stands again.
+    army.vy[i] = 0;
+    army.vx[i] = 0.71 * -4.4;
+    army.vz[i] = -0.704 * -4.4;
+  }
+  LADDERS.forEach(({ a }, i) => {
+    const n = c.counters['climbed/' + i] ?? 0;
+    if (!ladderUp(c, i) || n >= most || t < 1.6 + i * 1.3 + n * 3.1 || c.remaining('ladder') > 5) return;
+    c.counters['climbed/' + i] = n + 1;
+    if (mark(c, 'said/ladders')) c.act(lines.ladders);
+    c.act({ spawn: { unit: n % 3 === 1 ? 'manAtArms' : 'levy', at: edge(a, 0.55, 23.1), yaw: YAW, count: 1, group: 'ladder', contingent: 'guild' } });
+    // He is on the last rungs, below the edge. One pull, and he comes over it.
+    const k = army.view.count - 1, over = edge(a, -1.5);
+    army.view.y[k] = 23.1;
+    army.climb[k] = 18;
+    [army.aimX[k], army.aimY[k], army.aimZ[k]] = [over[0], 26.05, over[2]];
+  });
+}
+/** As long as he turns it, the eye hangs out of reach under the roof. He tires, so nobody has to shoot him. */
+function winch(c: C) {
+  if (c.big !== 'across' || since(c, 'winch/turns') < 0 || c.counters['winch/free'] !== undefined) return;
+  if (since(c, 'winch/turns') < 2.5 || (c.remaining('winch') > 0 && since(c, 'winch/turns') < 28)) return;
+  mark(c, 'winch/free');
+  c.act({ signal: 'winch/free' });
+  c.act({ setProp: 'eye', active: true });
+  c.act(lines.hook);
+}
+/** The second wave comes out from under the roof, and does not stop at the end of the bridge. */
+function waves(c: C) {
+  if (c.big !== 'across' || since(c, 'bridge/first') < 0) return;
+  const next = (id: string, after: number, left: number) => since(c, 'bridge/first') > after && c.remaining('bridgemen') <= left && mark(c, id);
+  if (next('bridge/second', 5, 3) || (since(c, 'bridge/first') > 16 && mark(c, 'bridge/second'))) {
+    for (const [u, x, z] of [['manAtArms', -0.7, -2.3], ['spearman', 0.7, -2.1], ['levy', 0, -1.4], ['manAtArms', 0.9, -1.1], ['levy', -0.4, -0.4], ['levy', 0.8, 0.4], ['sergeant', 0.1, 1.1]] as const) c.act(man(u, x, z, false));
+    c.act({ signal: 'bridge/more' });
+  }
+  if (c.players.length > 2 && since(c, 'bridge/second') > 9 && next('bridge/third', 20, 3)) for (const [u, x, z] of [['spearman', -0.7, -1.8], ['manAtArms', 0.7, -1.6], ['levy', 0, -0.8], ['levy', 0.8, 0.1], ['levy', -0.3, 0.8], ['manAtArms', 0.4, 1.5]] as const) c.act(man(u, x, z, false));
+}
+/** Nobody ties the men on the outside down. When the bridge hits the stone, two of them go over its side. */
+function overboard(c: C) {
+  const g = host(c), a = g.s.army, b = a.view, code = a.groups.indexOf('outside');
+  if (code < 0) return;
+  for (let i = 0; i < b.count; i++) {
+    if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
+    const x = (b.x[i] - DOCK[0]) * Math.cos(YAW) - (b.z[i] - DOCK[2]) * Math.sin(YAW), side = x > 0 ? 1 : -1;
+    kickAway(g, g.s.players[0], i, side * Math.cos(YAW), -side * Math.sin(YAW));
+  }
+}
+
 const deck: Spot[] = [edge(12, -5.5), edge(17, -7), edge(9.5, -6.5), edge(14.5, -8.5)];
 const floor: Spot[] = [[-0.7, 1], [0.8, 1], [-0.8, -1], [0.8, -1]].map(([x, z]) => ({ on: 'keep', at: [x, TOP + 0.02, z] as Vec3 }));
-const man = (unit: 'levy' | 'manAtArms' | 'spearman' | 'crossbowman' | 'sergeant', x: number, z: number) => ({ spawn: { unit, at: aboard(x, TOP + 0.05, z), yaw: YAW, count: 1, fixed: true, group: 'bridgemen', contingent: 'guild' as const } });
+const man = (unit: 'levy' | 'manAtArms' | 'spearman' | 'crossbowman' | 'sergeant' | 'pavise' | 'engineer', x: number, z: number, fixed = true, group = 'bridgemen', back = 0) => ({ spawn: { unit, at: aboard(x, TOP + 0.05, z + back), yaw: YAW, count: 1, fixed, group, contingent: 'guild' as const } });
+type Rank = readonly [Parameters<typeof man>[0], number, number, string?];
+/** They stand on it before it comes down. In front two with shields, between and behind them the one with the hook for the parapet. */
+const first: Rank[] = [['pavise', -0.75, -9.5], ['pavise', 0.75, -9.5], ['engineer', 0, -8.5], ['manAtArms', -0.8, -7.2], ['spearman', 0.8, -7], ['levy', -0.6, -5.5], ['levy', 0.75, -5.1], ['sergeant', 0.9, -1.2], ['levy', 1.65, -8.1, 'outside'], ['levy', -1.65, -6.2, 'outside']];
 /** Two bowmen under the roof. They have the first word, from where it stands. */
 const nest = [-1.2, 1.2].map((x) => ({ spawn: { unit: 'crossbowman' as const, at: [SHORT[0] + x * Math.cos(YAW) - 1.8 * Math.sin(YAW), SHORT[1] + 15.4, SHORT[2] - x * Math.sin(YAW) - 1.8 * Math.cos(YAW)] as Vec3, yaw: YAW, count: 1, fixed: true, group: 'nest', contingent: 'guild' as const } }));
 /** Its head, with the fire under the roof. The parapet hides the bridge itself until it comes through it. */
@@ -149,12 +232,12 @@ export const bridge: Big = {
   steps: [
     // It stands there with its bridge in the air, and everybody can see where that will come down.
     { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 145 || since(c, 'keep/ready') > 11), faces: true, matters: HEAD, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 145 || since(c, 'keep/ready') > 11), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
-        ...([['manAtArms', -0.8, -8.6], ['spearman', 0.8, -8.4], ['levy', -0.7, -6.8], ['manAtArms', 0.8, -6.5], ['levy', -0.8, -4.8], ['spearman', 0.7, -4.4], ['crossbowman', -1.2, -0.8], ['sergeant', 0.9, 0]] as const).map(([u, x, z]) => man(u, x, z)),
-        { setProp: 'eye', active: true }, { signal: 'bridge/men' }, lines.hook,
+        { spawn: { unit: 'engineer', at: aboard(...WINDER), yaw: YAW + Math.PI / 2, count: 1, fixed: true, group: 'winch', contingent: 'guild' } }, man('crossbowman', 1.2, 1.2),
+        { signal: 'bridge/men' }, { signal: 'winch/turns' }, { signal: 'ladders/up' }, lines.winch,
       ],
     },
     { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked] },

@@ -101,9 +101,10 @@ export class Troupe {
   async load(bare = false) {
     const { assets, tier } = this.ctx;
     await assets.ensure('characters');
-    // The full material is being worked on: ?people=full shows it. Until then everybody gets the plain version, at a finer level.
+    // The XPS gets plain bodies with colours per vertex. ?people=plain shows them anywhere, at a finer level.
     const xps = !bare && isLean(this.ctx),
-      lean = xps || (!bare && this.ctx.params.get('people') !== 'full');
+      asked = bare ? null : this.ctx.params.get('people'),
+      lean = xps || (!bare && asked === 'plain');
     const [people, motion, sheets] = await Promise.all([loadCast(assets), loadMotion(assets), bare || lean ? null : loadSheets(assets, tier)]);
     this.motion = motion;
     let texels = 0;

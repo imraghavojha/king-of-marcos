@@ -61,7 +61,10 @@ export function applyDamage(world: World, events: SimEvent[]) {
     if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
     const at = world.panelBase(e.building);
     if (at === undefined) continue;
-    for (const panel of e.type === 'panelBreak' ? [e.panel] : e.panels) world.hp[at + panel] = 0;
+    for (const panel of e.type === 'panelBreak' ? [e.panel] : e.panels) {
+      world.hp[at + panel] = 0;
+      if (world.hiddenHp.has(at + panel)) world.hiddenHp.set(at + panel, 0);
+    }
     world.revision++;
   }
 }

@@ -9,6 +9,8 @@ interface Nest {
   posts: Record<number, [number, number]>;
   /** Tick and place of the last thing they heard. */
   heard: number;
+  /** Id of the last player who made himself heard, -1 before that. */
+  who: number;
   x: number;
   z: number;
 }
@@ -28,20 +30,28 @@ registerPlan({
   roles: [{ id: 'bow', units: ['crossbowman', 'longbowman'], least: 1 }, { id: 'shield', units: ['pavise', 'manAtArms', 'spearman', 'levy', 'sergeant', 'knight'] }],
   begin: (c): Nest => {
     const v = c.g.s.army.view;
-    return { posts: Object.fromEntries(c.men.map((i) => [i, [v.x[i], v.z[i]]])), heard: c.g.s.time, x: c.player.position[0], z: c.player.position[2] };
+    return { posts: Object.fromEntries(c.men.map((i) => [i, [v.x[i], v.z[i]]])), heard: c.g.s.time, who: -1, x: c.player.position[0], z: c.player.position[2] };
   },
   think(c, n: Nest) {
     const { s } = c.g,
       k = loud(c);
-    for (const e of c.g.events)
-      if (e.type === 'clatter' || e.type === 'ring') [n.heard, n.x, n.z] = [s.time + 45, e.position[0], e.position[2]];
     if (k >= 0 && s.time >= n.heard) {
       const p = s.players[k];
       [n.heard, n.x, n.z] = [s.time, p.position[0], p.position[2]];
-      if (c.data.player !== p.id) c.enter('turn');
-      c.data.player = p.id;
+      if (n.who !== p.id) c.enter('turn');
+      n.who = p.id;
+    }
+    // They stand behind something already, and nobody runs out from there.
+    for (const i of c.men) {
+      c.call(i);
+      s.army.coverUntil[i] = Math.min(s.army.coverUntil[i], s.time);
     }
     if (c.phase === 'turn' && c.age > 20) c.enter('watch');
+  },
+  // A second and a half they look there, and at nobody else.
+  notices(c, n: Nest, at) {
+    [n.heard, n.x, n.z] = [c.g.s.time + 45, at[0], at[2]];
+    c.enter('turn');
   },
   place(c, i, n: Nest, out) {
     const v = c.g.s.army.view,
@@ -49,7 +59,8 @@ registerPlan({
     Object.assign(out, { x, z, pace: Math.hypot(x - v.x[i], z - v.z[i]) > 0.5 ? 2 : 0, yaw: Math.atan2(v.x[i] - n.x, v.z[i] - n.z) });
   },
   // Only at whoever they are looking at, and only while he makes himself heard.
-  strikes: (c, i, n: Nest) => c.g.s.army.target[i] === c.data.player && c.g.s.time - n.heard < LATE,
+  aims: (_, n: Nest) => n.who,
+  strikes: (c, i, n: Nest) => n.who >= 0 && c.g.s.army.target[i] === n.who && c.g.s.time >= n.heard && c.g.s.time - n.heard < LATE,
   // Somebody else beside them, and it is over.
   broken: (c) => {
     const v = c.g.s.army.view;

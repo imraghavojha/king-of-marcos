@@ -32,7 +32,7 @@ What comes after the wave must top it or be over. It is over.
 
 ## Who lives here
 
-Looters in the hire shed, trying on life jackets. A cooking fire in the breezeway. Men asleep under the tables. Crossbows on the lower footbridge. Engineers with props on the crown. Riders on University Drive. In the bed: files of six, a torch in every second rank, the drum in the middle. A park ranger under the counter of the hire shed who knows what the dam is made of.
+On the grass by the hire shed three who take turns with one life jacket. Nine more places like that one: NOTES.md, Life. A cooking fire in the breezeway. Men asleep under the tables. Crossbows on the lower footbridge. Engineers with props on the crown. Riders on University Drive. In the bed: files of six, a torch in every second rank, the drum in the middle. A park ranger under the counter of the hire shed who knows what the dam is made of.
 **New here:** a crowd that pushes, a river as a weapon, engineers who put your work back.
 
 ## Somebody does the opposite

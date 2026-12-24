@@ -1,3 +1,4 @@
+import { bandsNotice } from './bands.ts';
 import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { TOSS_GRAVITY, isJunk, tossFrom, type Junk } from '../shared/toss.ts';
@@ -52,6 +53,7 @@ export function landed(g: Game, m: Projectile, struck: number) {
     a = g.s.army,
     b = a.view;
   if (m.kind === 'phone') return plant(g, at, m.owner);
+  bandsNotice(g, at);
   g.events.push({ type: 'clatter', kind: m.kind, position: at, reach: noise, ...(struck >= 0 && { soldier: b.id[struck] }) });
   if (struck >= 0 && !b.engine[struck] && !a.boss[struck] && !(b.flags[struck] & 8) && !a.deck[struck] && !a.thrown[struck]) {
     const l = Math.max(0.1, Math.hypot(m.velocity[0], m.velocity[2]));
