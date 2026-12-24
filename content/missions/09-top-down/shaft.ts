@@ -72,6 +72,14 @@ export function lift(c: C) {
   prop('brake', ready && loaded(c) && living(c).some((p) => aboard(c, p)));
   if (c.used('brake') && since(c, 'lift/go') < 0) return board(c);
   if (riding(c)) ride(c);
+  else if (ready && loaded(c)) lose(c);
+}
+/** The bales are on. Whoever has not seen where they went looks for them on the stairs that are left, and nobody new comes: getting in is for holding one's breath. */
+function lose(c: C) {
+  if (mark(c, 'lift/lost')) c.act({ director: false });
+  if (c.tick % 15) return;
+  const { army: a } = host(c).s, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.hypot(...inTower(v.x[i], v.z[i])) < 24 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
 }
 /** It does not leave without anybody. Whoever dawdles is pulled on by the collar. */
 function board(c: C) {
