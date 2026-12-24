@@ -66,7 +66,7 @@ def trial(m, w, d, t):
         for j, y in enumerate(along(ny, -d / 2 + 0.03, d / 2 - 0.03)):
             if rn.random() < 0.08: continue
             pot(m, x, y, t, 0.085, 0.13, ("paint#3a3c3b@0.25", TERRA)[i % 5 == 4]); rosette(m, x, y, t + 0.12, 0.1 + 0.1 * (i / nx), 5, 1.0, 0.7, (GREEN[(i // 4) % 5],), 0.22, 1); j == 0 and m.box((x + 0.05, y - 0.075, t + 0.1), (x + 0.075, y - 0.07, t + 0.2), PAPER, "z-")
-staging(-5.55, -2.0, 1.15, 1.5, trial); staging(-1.62, -2.3, 1.1, 1.2, trial); staging(-1.62, 1.36, 1.1, 1.2, trial); staging(-5.6, 1.42, 1.1, 0.6, trial); staging(-3.75, 0.95, 0.9, 1.35, trial)
+staging(-5.55, -2.0, 1.15, 1.5, trial); staging(-1.62, -2.3, 1.1, 1.2, trial); staging(-1.62, 1.36, 1.1, 1.2, trial); staging(-3.75, 0.95, 0.9, 1.35, trial)
 # ==== Third bay: half desert, half climbers.
 def desert(m, w, d, t):
     m.box((-w / 2 + 0.1, -d / 2 + 0.1, t - 0.01), (w / 2 - 0.1, d / 2 - 0.1, t + 0.02), "gravelRoof#b59a6c@0.3", "z-")
@@ -153,7 +153,7 @@ def tomato(m, w, d, hh):
 ob("tomato", E, -3.72, -0.75, G0, 0.8, 0.8, 1.5, tomato, 0.0, SET, build="limestone"); kit.light((-3.72, -1.2, GZ + 2.4), "#ffd08a", 520, 5, "occupied")
 for x, y in ((-4.2, 0.16), (-3.2, 0.16)): standard(kit, s, (x, y, GZ), 2.6, SET, support=min((f for f in b.floors if abs(f[4] - GZ) < 0.01), key=lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]))[5].name)
 def bedroll(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, hh / 2), "canvas#8a7a55@0.45", "z-"); m.box((-w / 2 + 0.1, -d / 2 - 0.01, hh / 2), (w / 2 - 0.5, d / 2 + 0.01, hh / 2 + 0.03), rn.choice(("canvas#6f1a24@0.35", "canvas#4a5a45@0.35", "canvas#5a4a3a@0.35")), "z-"); m.tube((w / 2 - 0.2, -d / 2 + 0.08, hh / 2 + 0.07), (w / 2 - 0.2, d / 2 - 0.08, hh / 2 + 0.07), 0.09, "canvas#cfc3a6@0.4", 7)
-for x, y, t in ((-6.94, 3.6, math.pi / 2), (-0.35, -8.15, 0.0), (-5.3, 7.65, math.pi / 2)): ob("bedroll", E, x, y, G0, 1.85, 0.6, 0.12, bedroll, t, SET)  # under the bananas: the warmest beds in the army
+for x, y, t in ((-6.94, 3.6, math.pi / 2), (-5.3, 7.65, math.pi / 2)): ob("bedroll", E, x, y, G0, 1.85, 0.6, 0.12, bedroll, t, SET)  # under the bananas: the warmest beds in the army
 kit.light((-6.4, 4.4, GZ + 0.7), "#ffa850", 160, 4, "occupied")
 def helmpots(m, w, d, hh):
     """Steel caps upside down, planted with cress."""

@@ -1,6 +1,6 @@
 # The bridge, the court under it, roofs, the yards behind. Runs inside model.py.
 import random as _r
-TITLE = "JOANN COLE MITTE"  # content/names.ts: a building named after people keeps its name. If the pair is to read MITTA, change it here
+TITLE = "JOANN COLE MITTA"  # one letter changed, as the brief asks and as the twin (landmark-roy) reads; the real name goes back in here if the pair is to keep it
 WHITE, COLUMN, STONEW, GREYPIPE, DARKTIN = "paint#e4e3dd@0.2", "stucco#c7b08c@0.3", "concrete#c2bbab@0.4", "steel#a9aaa6@0.35", "seamMetal#4a4440@0.35"
 LEAF = ("paint#7a5a34@0.3", "paint#8c6a3c@0.3", "paint#6a4a2c@0.3")
 
