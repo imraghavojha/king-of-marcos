@@ -1,9 +1,181 @@
-# Joann Cole Mitte (JCM)
+# Joann Cole Mitte (JCM): places
 
-Survey c40699. Exterior model. The plan, holes and maximum height come from the city survey. Entrance detail, floor division and furnishings are reconstructed. See ../landmark-kit/REPORT.md for references and limits.
+World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
-World metres, east / up / south. Foot positions unless specified.
+## Exterior doors
 
-| Place | X | Y | Z |
-|---|---:|---:|---:|
-| Approach | -813.992 | 12.012 | -29.112 |
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Court doors under the bridge, west leaf | -846.94 | 12.41 | 25.62 | level 1, through the glass |
+| Court doors under the bridge, east leaf | -845.21 | 12.41 | 27.42 | level 1 |
+| Bridge doors, west leaf | -846.94 | 16.5 | 25.62 | level 2, from the bridge |
+| Bridge doors, east leaf | -845.21 | 16.5 | 27.42 | level 2 |
+| Joint to Roy Mitte, level 2 | -818.78 | 16.5 | 28.4 | 3 m wide and high, open |
+| Joint to Roy Mitte, level 3 | -818.78 | 21.3 | 28.4 | 3 m wide and high, open |
+| Footpath doors, west block | -876.11 | 12.41 | -8.8 | level 1 |
+| Sculpture yard doors | -869.67 | 12.41 | -34.36 | level 1, end of the long corridor |
+| Sculpture studio, roller door | -880.65 | 12.41 | -25.2 | level 1, 3.4 wide |
+| Clay studio, roller door | -853.46 | 12.41 | -47.24 | level 1 |
+| Kiln yard doors | -832.76 | 12.41 | -43.94 | level 1 |
+| Glaze store, roller door | -827.79 | 12.41 | -37.8 | level 1 |
+| Kiln room, roller door west | -820.65 | 12.41 | -30.59 | level 1, 4.2 wide |
+| Kiln room, roller door east | -816.44 | 12.41 | -26.02 | level 1 |
+| Kiln room, side door | -812.8 | 12.41 | -22.02 | level 1 |
+| Wood shop, door to the annex | -820.52 | 12.41 | -5.98 | level 1 |
+| Wood shop, roller door to the lumber shed | -812.85 | 12.41 | 2.22 | level 1, 4.4 wide |
+| Wood shop, roller door to the yard | -805.77 | 12.41 | 10.0 | level 1 |
+| Yard stair, outside door | -802.79 | 12.41 | 13.51 | level 1 |
+| South block, end doors | -877.49 | 12.41 | 28.88 | level 1 |
+| South block, side door to the court | -859.94 | 12.41 | 31.87 | level 1 |
+| South block, corner door | -868.71 | 12.41 | 8.89 | level 1, by the footpath |
+
+## Stairs
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Yard stair, level 1 to 2: foot | -807.81 | 12.41 | 18.6 |  |
+| Yard stair, level 1 to 2: head | -808.75 | 16.5 | 17.44 |  |
+| West stair, level 1 to 2: foot | -851.71 | 12.41 | -8.24 |  |
+| West stair, level 1 to 2: head | -850.7 | 16.5 | -7.0 |  |
+| South stair, level 1 to 2: foot | -874.66 | 12.41 | 14.54 |  |
+| South stair, level 1 to 2: head | -873.62 | 16.5 | 15.62 |  |
+| Yard stair, level 2 to 3: foot | -807.81 | 16.5 | 18.6 |  |
+| Yard stair, level 2 to 3: head | -808.75 | 21.3 | 17.44 |  |
+| West stair, level 2 to 3: foot | -851.71 | 16.5 | -8.24 |  |
+| West stair, level 2 to 3: head | -850.7 | 21.3 | -7.0 |  |
+| South stair, level 2 to 3: foot | -874.66 | 16.5 | 14.54 |  |
+| South stair, level 2 to 3: head | -873.62 | 21.3 | 15.62 |  |
+| Yard stair, level 3 to 4: foot | -807.81 | 21.3 | 18.6 |  |
+| Yard stair, level 3 to 4: head | -808.75 | 26.1 | 17.44 |  |
+| West stair, level 3 to 4: foot | -851.71 | 21.3 | -8.24 |  |
+| West stair, level 3 to 4: head | -850.7 | 26.1 | -7.0 |  |
+| South stair, level 3 to 4: foot | -874.66 | 21.3 | 14.54 |  |
+| South stair, level 3 to 4: head | -873.62 | 26.06 | 15.62 |  |
+| Yard stair, level 4 to 5: foot | -807.81 | 26.1 | 18.6 |  |
+| Yard stair, level 4 to 5: head | -808.75 | 32.51 | 17.44 |  |
+| West stair, level 4 to 5: foot | -851.71 | 26.1 | -8.24 |  |
+| West stair, level 4 to 5: head | -850.7 | 32.51 | -7.0 |  |
+| Hall stair, level 1 to 2: foot | -836.29 | 12.41 | 14.27 |  |
+| Hall stair, level 1 to 2: head | -844.37 | 16.5 | 20.82 |  |
+| Hall stair, level 2 to 3: foot | -842.6 | 16.5 | 23.0 |  |
+| Hall stair, level 2 to 3: head | -834.68 | 21.3 | 16.57 |  |
+
+## Level 1
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Hall floor | -837.9 | 12.41 | 21.5 |  |
+| Forge | -826.96 | 12.41 | 27.05 |  |
+| Print shop | -846.63 | 12.41 | 4.38 |  |
+| Paper store | -854.4 | 12.41 | 10.67 |  |
+| Wood shop | -826.94 | 12.41 | 6.44 |  |
+| Wood store | -839.53 | 12.41 | -9.1 |  |
+| Kiln room | -825.55 | 12.41 | -20.44 |  |
+| Clay studio | -860.02 | 12.41 | -37.55 |  |
+| Slip room | -847.59 | 12.41 | -47.62 |  |
+| Glaze store | -832.79 | 12.41 | -29.37 |  |
+| Glaze room | -845.22 | 12.41 | -19.29 |  |
+| Sculpture studio | -877.11 | 12.41 | -23.69 |  |
+| Plaster shop | -862.31 | 12.41 | -5.44 |  |
+| South corridor | -865.03 | 12.41 | 21.23 |  |
+| South block, big room | -864.26 | 12.41 | 28.82 |  |
+| South block, middle room | -870.5 | 12.41 | 22.33 |  |
+| South block, near room | -859.82 | 12.41 | 19.0 |  |
+| South block, corner room | -866.06 | 12.41 | 12.52 |  |
+| Long corridor, middle | -837.8 | 12.41 | 4.94 |  |
+| Spine beside the hall | -841.07 | 12.41 | 14.41 |  |
+| Corridor by the yard stair | -813.84 | 12.41 | 22.59 |  |
+
+## Level 2
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Bridge landing | -844.47 | 16.5 | 24.51 |  |
+| Gallery | -826.96 | 16.5 | 27.05 |  |
+| Balcony over the hall | -833.4 | 16.5 | 20.69 |  |
+| Scriptorium | -846.63 | 16.5 | 4.38 |  |
+| Reading room | -854.4 | 16.5 | 10.67 |  |
+| Critique room | -842.05 | 16.5 | -12.21 |  |
+| Drawing office | -834.5 | 16.5 | -2.89 |  |
+| Design studio | -823.16 | 16.5 | 11.1 |  |
+| Metal bench room | -825.55 | 16.5 | -20.44 |  |
+| Life drawing | -860.02 | 16.5 | -37.55 |  |
+| Drawing studio, yard side | -847.59 | 16.5 | -47.62 |  |
+| Drawing studio, corner | -877.11 | 16.5 | -23.69 |  |
+| Still life room | -862.31 | 16.5 | -5.44 |  |
+| Colour room | -845.22 | 16.5 | -19.29 |  |
+| Model store | -832.79 | 16.5 | -29.37 |  |
+| Darkroom | -864.26 | 16.5 | 28.82 |  |
+| Photograph studio | -870.5 | 16.5 | 22.33 |  |
+| Film drying | -859.82 | 16.5 | 19.0 |  |
+| Print finishing | -866.06 | 16.5 | 12.52 |  |
+| Long corridor, middle | -837.8 | 16.5 | 4.94 |  |
+| Spine beside the hall | -841.07 | 16.5 | 14.41 |  |
+| Corridor by the yard stair | -813.84 | 16.5 | 22.59 |  |
+
+## Level 3
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Hall bridge, level 3 | -844.24 | 21.3 | 23.68 |  |
+| Cast room | -826.96 | 21.3 | 27.05 |  |
+| Cloth studio | -846.63 | 21.3 | 4.38 |  |
+| Dye room | -854.4 | 21.3 | 10.67 |  |
+| Type room | -840.79 | 21.3 | -10.65 |  |
+| Graphic design | -830.72 | 21.3 | 1.77 |  |
+| Classroom | -820.01 | 21.3 | 14.98 |  |
+| Art history room | -864.26 | 21.3 | 28.82 |  |
+| Teachers' room | -870.5 | 21.3 | 22.33 |  |
+| Office by the lifts | -859.82 | 21.3 | 19.0 |  |
+| Corner office | -866.06 | 21.3 | 12.52 |  |
+| Long corridor, middle | -837.8 | 21.3 | 4.94 |  |
+| Spine beside the hall | -841.07 | 21.3 | 14.41 |  |
+| Corridor by the yard stair | -813.84 | 21.3 | 22.59 |  |
+
+## Level 4
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Hall bridge, level 4 | -839.58 | 26.1 | 19.9 |  |
+| Painting racks | -826.96 | 26.1 | 27.05 |  |
+| Degree studios | -846.63 | 26.1 | 4.38 |  |
+| Degree studios, back | -854.4 | 26.1 | 10.67 |  |
+| Painting studio | -826.94 | 26.1 | 6.44 |  |
+| Small painting studio | -840.79 | 26.1 | -10.65 |  |
+| Lift lobby | -854.65 | 26.1 | 25.82 |  |
+| Long corridor, middle | -837.8 | 26.1 | 4.94 |  |
+| Spine beside the hall | -841.07 | 26.1 | 14.41 |  |
+| Corridor by the yard stair | -813.84 | 26.1 | 22.59 |  |
+
+## Roofs
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Low roof, west block | -854.65 | 21.26 | -27.74 | door from level 3 |
+| Low roof over the kiln room | -821.81 | 21.26 | -22.18 | door from level 3 |
+| South roof | -868.42 | 26.06 | 24.49 | from the south stair and the lift tower |
+| Main roof, yard side | -825.09 | 32.51 | 2.36 |  |
+| Main roof, court side | -832.4 | 32.51 | 31.46 | looks down on the bridge |
+
+## Outside
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Bridge, hill end | -829.26 | 17.41 | 57.88 | the end toward Bobcat Trail |
+| Bridge, middle | -838.63 | 16.89 | 45.52 | 4 m above the grass |
+| Landing in front of the glass | -849.43 | 16.47 | 29.82 | level 2, bicycles |
+| Under the bridge | -849.43 | 12.39 | 29.82 | in shadow, benches, low wall to sit on |
+| Sign on the grass | -854.88 | 12.32 | 42.48 | by the path |
+| Annex | -816.33 | 12.41 | -10.02 | store with a red roof |
+| Lumber shed | -808.61 | 12.35 | -0.18 | open to the yard |
+| Service yard, middle | -799.0 | 12.24 | 4.38 |  |
+| Kiln yard | -842.94 | 12.04 | -62.21 | wood kiln and brick stacks |
+| Raku corner | -822.61 | 12.09 | -39.04 | one drum still glows |
+| Sculpture yard, north | -863.65 | 12.22 | -43.61 | scrap horse |
+| Sculpture yard, south | -880.05 | 12.21 | -29.55 |  |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`court` 3, `kiln` 2, `yard` 13
