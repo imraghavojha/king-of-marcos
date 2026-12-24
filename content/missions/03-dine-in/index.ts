@@ -2,6 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van } from './hall.ts';
+import { fooled, loud } from './lane.ts';
 import { stores } from './boss.ts';
 import { atWash, base, boarded, dark, from, heading, hide, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
@@ -44,7 +45,7 @@ const always: Beat[] = [
 /** One file of the company for each player, one after the other. The others have eaten with you. */
 function files(c: C) {
   const n = c.counters.files ?? 0, want = Math.min(c.players.length, 4);
-  if (n < want && c.elapsed > 3 + n * 8) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
+  if (n < want && loud(c) > 2 + n * 10) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
 }
 /** The table with everybody at it. In the metres of the frame in sign.ts: across, up, towards the street. */
 const TABLE = { on: 'board', at: [-1.5, 1, 4.9] as Vec3, half: [2.7, 1.5, 3.8] as Vec3, pull: 0.65, wider: 0, back: 0 };
@@ -115,8 +116,8 @@ export default {
     ...[-2.6, 2.6].map((x): Action => ({ spawn: { unit: 'manAtArms', at: room(x, -11.6), group: 'door', yaw: campYaw + Math.PI, pose: 'guard', fixed: true } })),
     ...eaters.map((at, i): Action => ({ spawn: { unit: i % 3 === 1 ? 'spearman' : 'manAtArms', at, yaw: Math.atan2(at[0] - HEAD[0], at[2] - HEAD[2]), group: 'eater' + i, pose: 'eat', fixed: true } })),
     { spawn: { unit: 'spearman', at: mourner, group: 'mourner', yaw: campYaw + Math.PI / 2, pose: 'sit', fixed: true } },
-    ...peopled,
     { vehicle: 'sedan', at: delivery, yaw: deliveryYaw, tag: 'delivery' },
+    ...peopled,
     { throttle: 'delivery', enabled: false },
     ...cleared,
     { reward: 'doubleBarrel', at: room(1.2, 2.6) },
@@ -200,10 +201,10 @@ export default {
         steps: [
           { id: 'seat', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy', actions: [cue('ledger/open')] },
           { id: 'count', after: 1.5, when: (c) => ruined(c) || seated(c), atMost: 15, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
-          { id: 'knock', after: 0.1, when: (c) => ruined(c) || roundDone(c, 0), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Somebody wants something. It has nothing to do with them, and they are asked.
-          { id: 'boy', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 1) && !covered(c)), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
-          { id: 'terms', after: 0.1, when: (c) => ruined(c) || boyDone(c), atMost: 45, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'boy', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 0) && !covered(c)), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'knock', after: 0.1, when: (c) => ruined(c) || boyDone(c), atMost: 45, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'terms', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
           { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > 2.2, atMost: 22, behind: 'back_rooms', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.6, 5], half: [3, 1.2, 3.4], pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
           { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
@@ -217,13 +218,13 @@ export default {
         alive('hush', (c) => { if (c.big !== '') { if (mark(c, 'tb/since')) c.counters['tb/next'] = c.tick + 90; hush(c); } }),
         alive('usher', usher),
         alive('manners', manners),
-        alive('round', (c) => { const r = ['count', 'knock', 'boy', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
+        alive('round', (c) => { const r = ['count', 'boy', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
         { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
         { id: 'eat', when: (c) => c.big !== '' && since(c, 'sat') > 11 && since(c, 'ate') < 0 && !ruined(c) && c.counters['tb/ask'] === undefined, actions: [lines.eat] },
         { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
         { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },
         // Dust in the soup. He brushes it off the page and says nothing.
-        { id: 'dust1', when: (c) => (c.big === 'count' || c.big === 'knock') && since(c, 'sat') > 12, actions: [cue('roof/dust'), cue('roof/heave')] },
+        { id: 'dust1', when: (c) => (c.big === 'count' || c.big === 'boy' || c.big === 'knock') && since(c, 'sat') > 12, actions: [cue('roof/dust'), cue('roof/heave')] },
         { id: 'dust2', when: (c) => (c.big === 'knock' || c.big === 'boy' || c.big === 'terms') && since(c, 'sat') > 26, actions: [cue('roof/dust2')] },
         // Bread for whoever is at home. He has been told, or he has guessed.
         { id: 'wrap', when: (c) => c.big === 'terms' && !ruined(c) && mark(c, 'wrapped'), actions: [cue('meal/wrap')] },
@@ -242,26 +243,28 @@ export default {
         { id: 'pans', kind: 'looters', at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'yard', kind: 'patrol', at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
       ],
+      // The house has only just come down. For a while nobody comes in to look.
+      breath: 14,
       pressure: { limit: 9, rest: [16, 26], mix: house },
       beats: [
         ...always,
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
-        { id: 'windows', when: (c) => c.elapsed > 6, actions: [{ collapse: 1965, panels: [229, 230] }] },
-        { id: 'sides', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [208, 211] }] },
+        { id: 'windows', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [229, 230] }] },
+        { id: 'sides', when: (c) => c.elapsed > 26, actions: [{ collapse: 1965, panels: [208, 211] }] },
         { id: 'bang', once: false, when: (c) => !free(c) && c.elapsed % 9 > 7.6, actions: [cue('cooler/bang')] },
-        { id: 'cold', gap: 3, when: (c) => !free(c) && c.elapsed > 9, actions: [lines.cold] },
+        { id: 'cold', gap: 3, when: (c) => !free(c) && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
         { id: 'hold', when: (c) => !free(c) && c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
         { id: 'half', when: (c) => !free(c) && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
-        { id: 'up', when: (c) => c.elapsed > 14, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
+        { id: 'up', when: (c) => c.elapsed > 34, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
         // Somebody who has not been given away sends them round the wrong side.
         { id: 'wrong', when: (c) => c.elapsed > 26 && !outdoors(c) && c.counters['wall/covered'] !== undefined, actions: [lines.wrongWay, cue('wall/points')] },
         // The men he sent to her van stand there.
         { id: 'posted', when: (c) => c.counters['van/watched'] !== undefined && c.elapsed > 1, actions: [{ spawn: { unit: 'manAtArms', at: 'van', group: 'posted', count: 3, pose: 'guard' } }] },
-        { id: 'glass', when: (c) => c.elapsed > 26 && !outdoors(c) && c.counters['wall/covered'] === undefined, actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
+        { id: 'glass', when: (c) => c.elapsed > 44 && !outdoors(c) && c.counters['wall/covered'] === undefined, actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
         { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 40, actions: [send(['firePot', 'crossbowman'], 'line')] },
       ],
       nudge: (c) => [free(c) ? lines.idleOut : lines.idleHouse, cue('cooler/bang')],
@@ -273,22 +276,23 @@ export default {
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : 'van'),
-      arrive: [{ director: true }, { group: 'guard', pose: 'join' }, { group: 'posted', pose: 'join' }, { group: 'pikes', pose: 'join' }, cue('lane/roll')],
+      arrive: [{ director: false }, cue('lane/roll')],
       population: [
-        { id: 'waking', kind: 'stragglers', at: 'fire', count: [3, 4, 5, 6] },
-        { id: 'pickets', kind: 'guard', at: 'station', count: [3, 4, 5, 6], units: ['spearman', 'levy'] },
+        { id: 'pickets', kind: 'guard', at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
-      pressure: { limit: 8, rest: [18, 28], mix: lane },
+      pressure: { limit: 6, rest: [22, 32], mix: lane },
       beats: [
         ...always,
+        alive('fooled', fooled),
+        { id: 'walks', when: (c) => c.elapsed > 4.5 && loud(c) < 0 && free(c), actions: [lines.walks] },
         // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
         alive('files', files),
-        { id: 'friend', gap: 3, when: (c) => (c.counters.files ?? 0) < 4 && c.elapsed > 6, actions: [lines.friend] },
+        { id: 'friend', gap: 3, when: (c) => (c.counters.files ?? 0) < 4 && loud(c) > 5, actions: [lines.friend] },
         // What he was told, he uses. The hall is where the others are.
-        { id: 'told', gap: 4, when: (c) => c.counters['tb/told'] === 1 && c.elapsed > 11, actions: [lines.riders, cue('camp/riders')] },
+        { id: 'told', gap: 4, when: (c) => c.counters['tb/told'] === 1 && loud(c) > 8, actions: [lines.riders, cue('camp/riders')] },
         { id: 'paid', when: (c) => c.used('sole') && c.elapsed > 2, actions: [lines.paid, cue('cobbler/divert'), { group: 'hunt', pose: 'flee' }] },
         // Three men by the fire have been asked which way you went.
-        { id: 'chase', when: (c) => c.elapsed > 5 && !kindness(c), actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
+        { id: 'chase', when: (c) => loud(c) > 3 && !kindness(c), actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
         { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
         { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
         { id: 'plan', gap: 3.4, when: (c) => c.counters['van/go'] !== undefined, actions: [lines.van2, lines.van3, cue('delivery/lit')] },

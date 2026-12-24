@@ -62,7 +62,10 @@ export function locked(c: C) {
   const v = c.vehicle(TAG), g = host(c);
   // Nobody sets fire to it while it is just a parked car.
   if (v && !boarded(c) && c.counters['ride/on'] === undefined) v.health = 350;
-  if (!v || c.counters['van/go'] !== undefined) return;
+  // The family's car has had a flat battery since noon. Nobody sits in there and waits for it.
+  const dead = c.vehicle('wagon');
+  for (const p of g.s.players) if (dead && p.vehicle === dead.id) exit(g, p);
+  if (!v || c.id === 'ride' || c.id === 'wash' || c.id === 'home' || c.counters['van/go'] !== undefined) return;
   for (const p of g.s.players) if (p.vehicle === v.id) { exit(g, p); if (mark(c, 'said/locked')) c.act(cue('delivery/locked')); }
 }
 
@@ -96,7 +99,7 @@ function crowd(c: C) {
   if (c.tick % 10 === 0 && inWash(c) < 0) {
     let k = a.groups.indexOf('crowd');
     if (k < 0) k = a.groups.push('crowd') - 1;
-    for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.boss[i] && !/^(crowd|angry|hounds|gate|curious|company)/.test(a.groups[a.group[i]] ?? '') && ((!b.pose[i] && !a.passive[i]) || /street|waking|pickets|posted/.test(a.groups[a.group[i]] ?? '')) && flat([b.x[i], 0, b.z[i]], areas.road.center) < 110) { a.group[i] = k; a.band[i] = 0; }
+    for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.boss[i] && !/^(crowd|angry|hounds|gate|curious)/.test(a.groups[a.group[i]] ?? '') && ((!b.pose[i] && !a.passive[i]) || /street|waking|pickets|posted/.test(a.groups[a.group[i]] ?? '')) && flat([b.x[i], 0, b.z[i]], areas.road.center) < 110) { a.group[i] = k; a.band[i] = 0; }
   }
   // Whoever shoots at them has the attention of the nearest after all.
   if (since(c, 'crowd') > 7 && !boarded(c) && c.noise > 60 && mark(c, 'crowd/loose')) {
@@ -220,8 +223,11 @@ function wash(c: C) {
 }
 
 export function ride(c: C) {
+  // Somebody has got to the car. The marker goes on ahead, and does not come back for two steps to the side.
+  { const v = c.vehicle(TAG), near = v ? Math.min(...alive(c).map((p) => flat(p.position, v.position))) : 99; if (near < 11) c.counters['ride/by'] = 1; else if (near > 22) c.counters['ride/by'] = 0; }
   if (c.id !== 'ride' && c.id !== 'wash') return;
   const g = host(c), { counters: n } = c, v = c.vehicle(TAG);
+  locked(c);
   // An act of its own: whoever falls in there does not drive the whole way again.
   if (c.id === 'wash') {
     if (n['wash/near'] === undefined || !v) return;
@@ -231,8 +237,8 @@ export function ride(c: C) {
   }
   if (mark(c, 'ride/at')) c.act({ throttle: TAG, enabled: true });
   if (!v || n['wash/near'] !== undefined) return;
-  // Nine bags of soup in the boot and a sign on the roof: it does what it can.
-  v.speed = Math.max(-5, Math.min(13, v.speed));
+  // Nine bags of soup in the boot and a sign on the roof: a little faster than a horse, and not much.
+  v.speed = Math.max(-5, Math.min(11, v.speed));
   // A brick belongs on a pedal, and this one is needed.
   if (!boarded(c)) c.players.forEach((q, i) => { if (flat(q.position, v.position) < 5) delete g.s.players[i].holding; });
   crowd(c);
@@ -263,7 +269,7 @@ export function heading(c: C): Vec3 {
   if (!v) return delivery;
   if (c.counters['light/out'] !== undefined && c.counters['light/on'] === undefined) return host(c).s.props.find((p) => p.id === 'plug')!.position;
   // Beside the car it is the road that counts, and that is too far to walk.
-  if (!boarded(c)) return alive(c).some((p) => flat(p.position, v.position) < 11) ? way[Math.min(way.length - 1, (c.counters['ride/leg'] ?? 0) + 3)] : v.position;
+  if (!boarded(c)) return c.counters['ride/by'] ? way[Math.min(way.length - 1, (c.counters['ride/leg'] ?? 0) + 3)] : v.position;
   return way[c.counters['ride/leg'] ?? 0];
 }
 

@@ -16,7 +16,7 @@ const DOOR = room(8.4, -1.4), AISLE = room(1.6, -1.5), STAND = room(0.45, -3.1),
 const inWay: Vec3[] = [room(5.6, -1.4), AISLE, STAND];
 export const ours = (c: C) => c.counters['boy/ours'] !== undefined;
 /** Everybody has heard whose boy it is, or nobody will. */
-export const boyDone = (c: C) => (c.counters['boy/ours'] ?? c.counters['boy/theirs']) !== undefined && (c.counters['tb/round'] ?? 0) > 2;
+export const boyDone = (c: C) => (c.counters['boy/ours'] ?? c.counters['boy/theirs']) !== undefined && (c.counters['tb/round'] ?? 0) > 1;
 /** He is still being brought. */
 export const boyHere = (c: C) => since(c, 'boy/said') > 2.6;
 

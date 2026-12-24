@@ -109,6 +109,16 @@ export const lines = {
   wheel: say('neighbour', 'Second gear! Push, push, now I let it go!'),
   catches: say('cook', 'It’s running! Oh, you beautiful wreck, it’s running!'),
   idlePush: say('cook', 'From behind! With your whole back!'),
+  // The dust comes down, and he wants to know who is left
+  countOff: say('quartermaster', 'Quiet. …Quiet, all of you. Count off.'),
+  countOne: say('levy', 'One.'),
+  countTwo: say('spearman', 'Two.'),
+  countFour: say('levy', '…Four.'),
+  countThree: say('quartermaster', 'Three. …Where’s three?'),
+  // They think we are still in there
+  inside: say('marshal', 'Into the house! Nobody gets out of that house!'),
+  walks: say('cook', 'They think we’re still in there. Walk. Don’t run.'),
+  there: say('marshal', 'At the van! They’re at the van!'),
   // With the light
   taco: say('player', 'Nobody ever tell anyone I drove this.'),
   light: say('marshal', 'The light! After the light!'),

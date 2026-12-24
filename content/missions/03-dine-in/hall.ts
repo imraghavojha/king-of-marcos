@@ -3,9 +3,10 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
-import { alive, bring, endSupper, finish, flat, gestures, over } from './table.ts';
+import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { rise, settle } from './boss.ts';
 import { letGo, upend } from './sign.ts';
+import { slotsOf, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
 
@@ -108,6 +109,16 @@ export function strays(c: C) {
 
 // ---- What follows when it is over
 /** Second by second after the last word, with the sign or, for somebody who was never at the table, without him. */
+/** Whoever is on his feet in there stands and looks at the hole. Nobody lifts a hand for as long as the dust takes to come down. */
+function dazed(c: C) {
+  const a = host(c).s.army, v = a.view;
+  let k = a.groups.indexOf('dazed');
+  if (k < 0) k = a.groups.push('dazed') - 1;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.boss[i] && !v.pose[i] && a.group[i] !== k && !(a.groups[a.group[i]] ?? '').startsWith('life') && flat([v.x[i], 0, v.z[i]], areas.guests.center) < 40) { a.group[i] = k; a.band[i] = 0; }
+  for (const i of slotsOf(c, 'dazed')) walk(c, i, [v.x[i], v.y[i], v.z[i]], 1, areas.guests.center);
+}
+/** Seconds after the last word at the table until he comes at them. The sign is down after twelve. */
+const QUIET = 29.5;
 export function aftermath(c: C) {
   if (c.id === 'supper' && c.big !== '' && c.big !== 'over' && !over(c)) {
     if (c.big !== 'groan') return;
@@ -127,8 +138,15 @@ export function aftermath(c: C) {
   at('after/up', 2.3, lines.up1);
   at('after/yet', 9.4, lines.up2);
   settle(c);
-  // While it comes down nobody has time for anybody. Then they remember what they are.
-  if (t > (c.id === 'supper' ? 16.5 : 3)) rise(c);
+  // While it comes down nobody has time for anybody, and then for a while it is quiet: he has them count off. One of them
+  // does not answer, and after that he is no host any more. Whoever shoots into the silence has him sooner.
+  if (how(c) === 'late') { if (t > 3) rise(c); }
+  else if (c.counters.risen === undefined) {
+    if (t > 15 && (c.melee() || host(c).events.some((e) => e.type === 'shot' || e.type === 'explosion'))) mark(c, 'quiet/broken');
+    if (t > 12.5 && c.counters['quiet/broken'] === undefined) dazed(c);
+    if (t > QUIET || since(c, 'quiet/broken') > 0.6) { c.act({ group: 'dazed', pose: 'join' }); const a = host(c).s.army; for (const i of slotsOf(c, 'dazed')) a.passive[i] = 0; rise(c); }
+    else if (c.counters['quiet/broken'] === undefined) { at('quiet/off', 16.6, lines.countOff, cue('hall/quiet')); at('quiet/one', 20, lines.countOne); at('quiet/two', 21.3, lines.countTwo); at('quiet/four', 24, lines.countFour); at('quiet/three', 26, lines.countThree); }
+  }
   letGo(c);
 }
 export { over, spoons } from './table.ts';

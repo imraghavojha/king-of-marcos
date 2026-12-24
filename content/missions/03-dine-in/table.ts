@@ -74,13 +74,13 @@ function room8(c: C) {
 }
 
 // ---- What he asks, whom, and in which round
-/** Rounds of questions: before the knocking, after it, the boy, and the price. Alone he asks one person everything. */
+/** Rounds of questions: before the knocking, the boy, after the knocking, and the price. Alone he asks one person everything. */
 export function plan(n: number, knows: { van?: number; wall?: number } = {}): [Ask, number][][] {
   // Whoever carried a bowl was told something. He asks the one who carried it about his man, and somebody else about her van.
   return [
     [['loaded', 0], n > 1 ? ['all', 1] : ['road', 0], ...(n > 2 ? [['road', 2] as [Ask, number]] : []), ...(n > 3 ? [['order', 3] as [Ask, number]] : []), ...(knows.wall === undefined ? [] : [['eaten', knows.wall] as [Ask, number]])],
-    [knows.van === undefined ? ['heard', n - 1] : ['van', (knows.van + 1) % n], ...(n > 1 ? [] : [['all', 0] as [Ask, number]]), ['others', 0], ...(n > 3 ? [['lead', 0] as [Ask, number]] : [])],
     [['boy', -1]],
+    [knows.van === undefined ? ['heard', n - 1] : ['van', (knows.van + 1) % n], ...(n > 1 ? [] : [['all', 0] as [Ask, number]]), ['others', 0], ...(n > 3 ? [['lead', 0] as [Ask, number]] : [])],
     [['terms', -1]],
   ];
 }
@@ -154,7 +154,7 @@ function put(c: C, ask: Ask, to: number) {
 /** One round. True when everything in it has been asked. */
 export function askRound(c: C, r: number) {
   const { counters: n } = c;
-  if (ruined(c) || (n['tb/round'] ?? 0) !== r || (r === 2 && !(since(c, 'boy/said') > 2.8))) return;
+  if (ruined(c) || (n['tb/round'] ?? 0) !== r || (r === 1 && !(since(c, 'boy/said') > 2.8))) return;
   if (n['tb/ask']) {
     const ask = ASKS[n['tb/ask'] - 1], t = since(c, 'tb/asked'), talk = spoken(questions[ask].ask), to = n['tb/to'], from = n['tb/asked'] + Math.round(talk * 0.55 * 30);
     // Eyes. He asks a face.

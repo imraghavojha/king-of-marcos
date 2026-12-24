@@ -178,7 +178,7 @@ function life(f: Frame) {
   if (f.has('life/leave/go')) f.put('second coat', 'shawl', off(leavers.wall, 0, 0, 0.45), { ground: true, yaw: 2.2 });
 
   // 8 A car with fogged windows. Somebody in it has not had anything warm since yesterday.
-  const car = f.s.vehicles.find((v) => v.kind === 'sedan');
+  const car = f.s.vehicles.filter((v) => v.kind === 'sedan')[1];
   if (car && car.health > 0) {
     const turn = 2 * Math.atan2(car.rotation[1], car.rotation[3]), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, turn);
     f.actor('wife', 'elder', on(-0.36, 0.22, 0.1), 'sit', turn);
@@ -243,7 +243,7 @@ function bringing(f: Frame) {
 
 /** The brightest thing in town: a violet box on the roof of a small car. */
 function light(f: Frame) {
-  const car = f.s.vehicles.filter((v) => v.kind === 'sedan')[1];
+  const car = f.s.vehicles.find((v) => v.kind === 'sedan');
   if (!car || !(car.health > 0) || car.position[1] < -200) return;
   const turn = 2 * Math.atan2(car.rotation[1], car.rotation[3]), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, turn);
   f.put('topper', 'cooler', on(0, 1.42, 0.1), { yaw: turn, size: 1.55 });

@@ -70,7 +70,7 @@ test('a camp of three hundred lets you through, and everybody in it has room to 
 });
 
 test('nobody says a word: the spoons go down one after the other, and the last one ends it', () => {
-  const g = inside(), seen = new Set<number>(), events = dine(g, 75, [{}], (e) => (seen.add(spoons(ctx(g))), ended(e)));
+  const g = inside(), seen = new Set<number>(), events = dine(g, 100, [{}], (e) => (seen.add(spoons(ctx(g))), ended(e)));
   assert.equal(how(ctx(g)), 'spoons');
   assert.deepEqual([...seen].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   assert.ok(line(events, lines.silence) && said(events, 'truce/over'));
@@ -378,6 +378,8 @@ function stay(g: Game, seconds: number, spots: Vec3[] = [], buttons = 0, each?: 
 const slot = (g: Game, name: string) => { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === name) return i; return -1; };
 const where = (g: Game, id: string, k = 0): Vec3 => { const i = slot(g, group(id, k)), v = g.s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
 const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** How many of a group stand along the front of the hall. */
+const slotsAt = (g: Game, name: string, within: number) => { const a = g.s.army, v = a.view; let n = 0; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === name && apart([v.x[i], 0, v.z[i]], room(0, -14.5)) < within + 4) n++; return n; };
 const part = (g: Game, id: string) => Object.keys(scenes.find((s) => s.id === id)!.parts)[g.s.counters['life/' + id] ?? 0];
 
 test('life: ten situations go through all they do while nobody is anywhere near', () => {
@@ -594,7 +596,7 @@ test('kitchen: what somebody was told there is asked for at the table, and never
   const events = dine(g, 100, [{ say: honest, eats: true }], ended);
   assert.ok(line(events, questions.heard.ask) && !line(events, questions.eaten.ask) && !line(events, questions.van.ask));
   // It is somebody else he asks about her van: those two should have talked to each other.
-  for (const n of [2, 3, 4]) for (let by = 0; by < n; by++) assert.notEqual(plan(n, { van: by })[1][0][1], by);
+  for (const n of [2, 3, 4]) for (let by = 0; by < n; by++) assert.notEqual(plan(n, { van: by })[2][0][1], by);
 });
 test('kitchen: whoever has lied to him twice is not believed about the van', () => {
   const g = helping();
@@ -699,6 +701,46 @@ test('ride: her van has to be pushed, half as far with the boy at the wheel, fas
   assert.ok(four < one * 0.55, String(four));
   assert.ok(Math.abs(late - PUSH.late) < 2, 'nobody pushed: ' + late);
 });
+test('quiet: after the sign he has them count off, and only then comes for them. A shot, and it is over', () => {
+  const run = (shoots: boolean) => {
+    const g = inside(1);
+    let events = dine(g, 100, [{ say: honest, eats: true }], ended), t = 0;
+    const heard = new Map<string, number>(), n = g.s.counters;
+    for (; t < 40 && n.risen === undefined; t += 0.2) {
+      const now = stay(g, 0.2, [], shoots && t > 20 ? Button.fire : 0, () => (g.s.players[0].health = 100));
+      for (const e of now) if (e.type === 'line' && !heard.has(e.id)) heard.set(e.id, t);
+      events = events.concat(now);
+    }
+    const when = (l: object) => ('line' in l ? heard.get(l.line as string) ?? -1 : -1);
+    return { said: [lines.countOff, lines.countOne, lines.countTwo, lines.countFour, lines.countThree].map(when), up: (n.risen - n['truce/end']) / 30, down: (n['sign/down'] ?? 0) };
+  };
+  const calm = run(false), hasty = run(true);
+  assert.ok(calm.said.every((t, i, all) => t > 0 && (!i || t > all[i - 1])), calm.said.join());
+  assert.ok(calm.up > 28 && calm.up < 31, String(calm.up));
+  assert.ok(hasty.up > 19 && hasty.up < 23.5 && hasty.said[4] < 0, hasty.up + ' ' + hasty.said.join());
+});
+test('lane: they search the wrong house until somebody shoots, is looked at for a second, or the van coughs', () => {
+  const loudAfter = (what: 'waits' | 'shoots' | 'stands' | 'pushes') => {
+    const g = start();
+    g.tick();
+    for (let k = 0; k < 14; k++) ctx(g).act({ spawn: { unit: 'levy', at: areas.behind.center, count: 1, group: 'hunt' } });
+    act(g, 'lane');
+    const c = ctx(g), n = g.s.counters, back = room(8, 27);
+    let events: SimEvent[] = [];
+    for (let t = 0; t < 40 && n['lane/loud'] === undefined; t += 0.5) {
+      const spot = what === 'stands' && t > 14 ? room(0, -11) : what === 'pushes' && t > 14 ? g.s.props.find((q) => q.id === 'push')!.position : what === 'pushes' && t > 13 ? areas.van.center : back;
+      events = events.concat(stay(g, 0.5, [spot], what === 'pushes' ? Button.use : what === 'shoots' && t > 14 ? Button.fire : 0, () => (g.s.players[0].health = 100)));
+      if (t === 12) assert.ok(slotsAt(g, 'house', 6) > 5, 'they stand before the house: ' + slotsAt(g, 'house', 6));
+    }
+    assert.ok(line(events, lines.inside));
+    assert.equal(line(events, lines.there), n['lane/loud'] !== undefined);
+    assert.equal(c.id, 'lane');
+    return n['lane/loud'] === undefined ? Infinity : (n['lane/loud'] - n['lane/at']) / 30;
+  };
+  const [waits, shoots, stands, pushes] = [loudAfter('waits'), loudAfter('shoots'), loudAfter('stands'), loudAfter('pushes')];
+  assert.equal(waits, Infinity);
+  for (const [who, t] of Object.entries({ shoots, stands, pushes })) assert.ok(t > 13.5 && t < 30, who + ' ' + t);
+});
 /** Drives the way there. What happens on it is up to `each`. */
 function drive(g: Game, seconds: number, until: (e: SimEvent[]) => boolean, each?: (events: SimEvent[]) => number) {
   const events: SimEvent[] = [];
@@ -747,6 +789,20 @@ test('ride: they run after her until the light moves, the sign goes out at the s
   for (const [a, b] of [['ride/on', 'ride/horn'], ['ride/horn', 'light/out'], ['light/out', 'light/on'], ['light/on', 'wash/in']]) assert.ok(list.includes(a) && list.indexOf(a) < list.indexOf(b), `${a} before ${b}: ${list.join(' ')}`);
   assert.ok(plugged && line(events, lines.again) && ctx(g).id === 'wash');
   assert.equal(car(g).health > 0, true);
+});
+test('ride: nobody sits in the family\u2019s car and waits, and the marker does not run to and fro', () => {
+  const g = start();
+  g.tick();
+  act(g, 'ride');
+  const old = car(g, 'wagon'), own = car(g), p = g.s.players[0];
+  old.occupants.push(0);
+  p.vehicle = old.id;
+  stay(g, 0.2);
+  assert.equal(p.vehicle, null);
+  // Beside the car the marker is ahead of it. Four steps back, and it is still there. Then it is the car again.
+  const away = (m: number): Vec3 => { const d = apart(old.position, own.position); return [own.position[0] + ((old.position[0] - own.position[0]) / d) * m, own.position[1], own.position[2] + ((old.position[2] - own.position[2]) / d) * m]; };
+  const far = (m: number) => { stay(g, 0.3, [away(m)], 0, () => (p.health = 100)); return apart(heading(ctx(g)), own.position); };
+  assert.ok(far(16) < 1 && far(6) > 60 && far(15) > 60 && far(-27) < 1);
 });
 test('ride: in the dark they go back to her, and it does not end there', () => {
   const g = start();

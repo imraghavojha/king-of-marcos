@@ -1,0 +1,73 @@
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas, depthOf, HEAD, room } from './places.ts';
+import { lines } from './lines.ts';
+import { alive, flat } from './table.ts';
+import { slotsOf, walk } from './ride.ts';
+
+// The roof is down and the hall is dark, and everybody outside thinks they are still in there. So the whole camp runs to the
+// front of the house, and they walk away from the back of it. That lasts until somebody shoots, or is seen, or a van coughs.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+export const loud = (c: C) => since(c, 'lane/loud');
+/** Across the hall's front, in its own metres. */
+const across = (p: Vec3) => { const o = room(0, 0), e = room(1, 0); return (p[0] - o[0]) * (e[0] - o[0]) + (p[2] - o[2]) * (e[2] - o[2]); };
+/** Who belongs to somebody else, or has seen them. */
+const OTHERS = /^(house|angry|life|eater|finder|company|mourner|posted|mess|hungry|tailor|rig|roof)/, SEES = 7.5, LOOK = 32, LASTS = 80, FILES = ['company0', 'company1', 'company2', 'company3'];
+
+export function fooled(c: C) {
+  if (c.id !== 'lane') return;
+  const g = host(c), a = g.s.army, v = a.view, { counters: n } = c;
+  if (n['lane/loud'] !== undefined) return;
+  if (mark(c, 'lane/at')) { c.act(lines.inside); c.act(cue('lane/search')); }
+  const t = since(c, 'lane/at');
+  // Where it began they are still at each other's throats. A second, and those are out of sight too.
+  if (c.tick % 10 === 0) {
+    let k = a.groups.indexOf('house');
+    if (k < 0) k = a.groups.push('house') - 1;
+    for (let i = 0; i < v.count; i++) {
+      const name = a.groups[a.group[i]] ?? '';
+      if (!(a.hp[i] > 0) || a.boss[i] || (OTHERS.test(name) && !name.includes('street')) || v.pose[i] || a.passive[i] || flat([v.x[i], 0, v.z[i]], areas.guests.center) > 95) continue;
+      a.group[i] = k;
+      a.band[i] = 0;
+    }
+  }
+  // Only what they do themselves: the sign goes on creaking up there, and that tells nobody anything.
+  let seen = t > 2.5 && (c.melee() || g.events.some((e) => e.type === 'shot' || e.type === 'explosion'));
+  // The company too, as many of it as had got loose: they are to surround a house.
+  const files = FILES.flatMap((f) => slotsOf(c, f)).filter((i) => !v.pose[i] || v.pose[i] === 8);
+  let eyes = false;
+  for (const [k, i] of [...slotsOf(c, 'house'), ...files].entries()) {
+    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at), d = depthOf(at), side = x < 0 ? -11 : 11;
+    // Round the corner of the house, then along its front, where the windows were.
+    const to = d > -11 && Math.abs(x) < 10 ? room(side, d) : d > -11 ? room(side, -14) : room(((k * 5) % 13) - 6, -13.5 - (k % 3) * 1.3);
+    const runs = walk(c, i, to, 4.4, HEAD, anim.brace) > 0.4;
+    if (alive(c).some((p) => flat(p.position, at) < (runs ? 1.8 : p.stance === 'crouch' ? 3 : SEES) && depthOf(p.position) - d < 40 && !g.world.covered(at[0], at[1] + 1.6, at[2], p.position[0], p.position[1] + 1.2, p.position[2]))) eyes = true;
+  }
+  // A man who runs past in the rain has not seen anybody. One who has had a second to look, has.
+  n['lane/eyes'] = Math.max(0, (n['lane/eyes'] ?? 0) + (eyes && t > 4 ? 1 : -1));
+  if (t > 5 && n['lane/eyes'] > LOOK) seen = true;
+  // The men he has sent to the van are not fooled by anything.
+  const post = c.near('van', 11) && slotsOf(c, 'posted').length > 0;
+  if (seen || post || (n['push/x'] !== undefined && c.work('push') > 0.3) || n['van/go'] !== undefined || t > LASTS) wake(c, seen || !!post);
+}
+/** Not all three hundred turn round at once. The nearest do, and then the camp's own order has them again. */
+function wake(c: C, seen: boolean) {
+  const g = host(c), a = g.s.army, v = a.view;
+  mark(c, 'lane/loud');
+  if (seen) mark(c, 'lane/seen');
+  let k = a.groups.indexOf('hunt');
+  if (k < 0) k = a.groups.push('hunt') - 1;
+  const far = (i: number) => Math.min(...alive(c).map((p) => flat(p.position, [v.x[i], 0, v.z[i]])));
+  const list = slotsOf(c, 'house').sort((x, y) => far(x) - far(y)), turn = 2 + 2 * c.players.length;
+  for (const i of list.slice(0, turn)) { a.group[i] = k; a.passive[i] = 0; }
+  c.act({ director: true });
+  // Whoever has a post keeps it, until somebody comes to it.
+  for (const group of ['hunt', 'posted']) c.act({ group, pose: 'join' });
+  for (const f of FILES) { for (const i of slotsOf(c, f)) a.passive[i] = 0; c.act({ group: f, pose: 'guard' }); }
+  if (list.length > turn) c.act({ group: 'house', pose: 'guard' });
+  c.act(cue('lane/loud'));
+  c.act(lines.there);
+}

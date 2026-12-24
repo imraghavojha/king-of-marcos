@@ -81,6 +81,8 @@ export const cloudy = (c: C) => { const t = since(c, 'dust'); return t >= 0 && t
 export function stores(c: C) {
   const him = c.boss('quartermaster');
   if (!him || beaten(c)) return;
+  // They have gone, and he has a house to put in order.
+  if (c.id !== 'supper' && c.id !== 'house' && !alive(c).some((p) => indoors(p.position, 9))) return;
   const g = host(c), a = g.s.army, v = a.view, i = v.id.indexOf(him.id), { counters: n } = c;
   if (i < 0) return;
   const at: Vec3 = [v.x[i], v.y[i], v.z[i]];
@@ -110,7 +112,7 @@ export function stores(c: C) {
     if (t > 1.5 && mark(c, 'said/behind')) c.act(lines.behind);
     const dry = guns.find((p) => empty(p) && depthOf(p.position) < 3), quiet = Math.min(t, n['shot/at'] === undefined ? 99 : since(c, 'shot/at'));
     if (t > 2.5 && (dry || inside || (guns.length && quiet > BORED))) {
-      c.act(dry ? lines.none : inside ? lines.behind : lines.saving);
+      if (dry) c.act(lines.none); else if (!inside) c.act(lines.saving); else if (mark(c, 'said/behind')) c.act(lines.behind);
       c.act(cue('host/out'));
       enter(c, OUT);
       n['host/walks'] = c.tick;
@@ -138,7 +140,7 @@ export function stores(c: C) {
       n.dust = c.tick;
       delete n['dust/lit'];
       [n['dust/x'], n['dust/z']] = [at[0], at[2]];
-      c.act(lines.dust);
+      if ((n['said/dust'] = (n['said/dust'] ?? 0) + 1) < 3) c.act(lines.dust);
       c.act(cue('dust/up'));
       for (const k of ['a', 'b', 'c']) c.act(cue('dust/' + k));
     }
@@ -159,11 +161,12 @@ export function stores(c: C) {
 function count(c: C, guns: PlayerState[]) {
   const { counters: n } = c, p = guns.sort((a, b) => flat(a.position, areas.pass.center) - flat(b.position, areas.pass.center))[0];
   if (!p || c.kills < 0) return;
+  // Three times, so that they know what he does. After that now and then.
   const was = n['heard/ammo'] ?? 99, by = n['heard/by'];
   n['heard/ammo'] = p.ammo;
   n['heard/by'] = p.id;
   if (by !== p.id || p.ammo >= was || p.reloading) return;
-  for (const [left, line] of [[5, lines.five], [2, lines.two]] as const) if (was > left && p.ammo <= left && p.ammo > 0 && !(since(c, 'said/left') >= 0 && since(c, 'said/left') < 2)) { n['said/left'] = c.tick; c.act(line); }
+  for (const [left, line] of [[5, lines.five], [2, lines.two]] as const) if (was > left && p.ammo <= left && p.ammo > 0 && !(since(c, 'said/left') >= 0 && since(c, 'said/left') < ((n['said/often'] ?? 0) < 3 ? 2 : 20))) { n['said/often'] = (n['said/often'] ?? 0) + 1; n['said/left'] = c.tick; c.act(line); }
 }
 /** He sits down on what is left of his bench and counts. Nobody who still fights fights for him. */
 function down(c: C, i: number, at: Vec3, book: boolean) {
