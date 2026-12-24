@@ -5,7 +5,7 @@ import { anim as A, counter, unit as U } from './state.ts';
 import { launch, wound } from './combat.ts';
 import { HAND } from './body.ts';
 import { mayControl, spared } from './control.ts';
-import { guardOf, rules, warned } from './pressure.ts';
+import { rulesFor, crossfire, guardOf, rules, warned } from './pressure.ts';
 
 // Men on ground that moves: floors that tip, slabs in the air. heave.ts carries them and lets them slide.
 // Here is what they do about it. Who holds on keeps shooting, or grabs somebody who slides past. Who cannot
@@ -57,9 +57,9 @@ export function mayHurl(g: Game, i: number, k: number, p: PlayerState, d: number
     c = g.crowd,
     q = p.position;
   if (a.delay[i] || spared(g, p, i) || d < 3 || d > 19 || !throws.has(b.unit[i]) || a.maimed[i] & HAND || b.flags[i] & 8 || !p.health) return false;
-  const rule = rules(g),
+  const rule = rulesFor(g, p),
     guard = guardOf(g, p);
-  if (c.arrows[k] >= rule.ranged || s.time < guard.shot) return false;
+  if (c.arrows[k] >= rule.ranged || s.time < guard.shot || (c.arrows[k] >= rules(g).ranged && !crossfire(g, p, i))) return false;
   if (g.world.covered(b.x[i], b.y[i] + 1.7, b.z[i], q[0], q[1] + 1.1, q[2])) return false;
   c.arrows[k]++;
   guard.shot = s.time + Math.round(rule.shots * 0.7);

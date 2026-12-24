@@ -25,6 +25,11 @@ export interface BigState {
   director: boolean;
   /** What they have to do in this step, if anything. */
   play: PlayState | null;
+  /** Ticks in a row that enough of them have had the next step's thing in view, and since when it waits for them. */
+  seen?: number;
+  /** Ticks in all that enough of them have had this step's own thing in view. */
+  had?: number;
+  held?: number;
   /** Ticks each player has had his hand on his weapon during a truce. */
   reaching: Record<number, number>;
 }
@@ -48,6 +53,22 @@ export function spot(g: Game, at: Spot): Vec3 {
     return along(l.points, l.along, at.u ?? 0.1).at;
   }
   return toWorld(c.pose(c.piece(at.on), g.s.time), at.at);
+}
+/** Trial: what KOM_HOLD says, or both. */
+const TRY = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.KOM_HOLD ?? 'both', LEADS = TRY === 'both' || TRY === 'lead', HOLDS = TRY === 'both' || TRY === 'hold';
+/** Ticks the view is led on before a step ends, ticks somebody must have had the next thing in view, and ticks a step waits for that at most. */
+const LEAD = 30, SEEN = 21, MOST = 120;
+const aimOf = (g: Game, step: BigStep) => spot(g, step.matters.on ? { on: step.matters.on, at: step.matters.at as Vec3 } : step.matters.at);
+/** In the picture and not at its edge, with nothing solid in between. */
+function sees(g: Game, p: PlayerState, at: Vec3) {
+  const x = at[0] - p.position[0], y = at[1] - p.position[1] - 1.6, z = at[2] - p.position[2], d = Math.hypot(x, z), l = Math.hypot(x, y, z);
+  return d < 1 || (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / d > 0.84;
+}
+/** Something begins to move or bursts in it, and nothing big is on its way already. What is moving cannot wait. */
+function mayWait(g: Game, step: BigStep) {
+  if (!step.actions?.some((a) => ('piece' in a && 'do' in a && a.do === 'start') || 'blast' in a || 'collapse' in a || 'sweep' in a)) return false;
+  const c = g.world.course!, lasts = (c as unknown as { lasts: [number, number][] }).lasts;
+  return !c.state.starts.some((start, i) => start > 0 && !c.state.gone.includes(i) && g.s.time < start + Math.min(lasts[i][0], 1800) - 1);
 }
 const alive = (p: PlayerState) => p.health > 0 && p.stance !== 'dead';
 const far = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -119,6 +140,9 @@ function enter(g: Game, index: number) {
   b.step = index;
   b.since = s.acts.progressAt = s.time;
   b.reaching = {};
+  delete b.seen;
+  delete b.had;
+  delete b.held;
   b.play = step?.play ? newPlay() : null;
   for (const p of s.players) {
     delete p.reaching;
@@ -264,6 +288,28 @@ export function bigTick(g: Game) {
   // The last step ends by itself, so that nothing holds the mission up.
   const { after = 4, atMost = Infinity, place, faces: must, when } = next ?? { after: step.lasts ?? 8 };
   const ready = (!b.play || b.play.done) && age >= after && (!place || crew.some((p) => there(g, p, place))) && (!must || crew.some((p) => faces(p, spot(g, next!.matters.on ? { on: next!.matters.on, at: next!.matters.at as Vec3 } : next!.matters.at)))) && (!when || when(c));
+  if (next && !next.onlyDrawn && !next.stand?.length) {
+    const at = aimOf(g, next), gaze = course.state.gaze, plain = !step.play && !place && !when,
+      soon = LEADS && plain && age >= after - Math.min(LEAD / 30, after * 0.3);
+    const enough = (at: Vec3) => crew.filter((p) => sees(g, p, at)).length >= (crew.length > 2 ? Math.ceil(crew.length / 2) : 1);
+    b.seen = enough(at) ? (b.seen ?? 0) + 1 : 0;
+    if (enough(aimOf(g, step))) b.had = (b.had ?? 0) + 1;
+    // What nobody has seen yet is not over: first this one, then the way to the next.
+    const missed = (b.had ?? 0) < SEEN;
+    if (gaze && soon && !missed && !gaze.lead) gaze.lead = { at: next.matters.on ? (next.matters.at as Vec3) : at, ...(next.matters.on && { on: next.matters.on }) };
+    if (HOLDS && ready && (missed || b.seen < SEEN) && (b.held !== undefined || mayWait(g, next)) && s.time - (b.held ?? s.time) < MOST) {
+      if (b.held === undefined) {
+        b.held = s.time;
+        g.events.push({ type: 'mission', id: g.mission.id, phase: 'big/soon', at });
+      }
+      if (!missed && course.state.gaze?.step) {
+        const { pull, wider, back } = next.matters;
+        course.state.gaze = { at: next.matters.on ? (next.matters.at as Vec3) : at, ...(next.matters.on && { on: next.matters.on }), pull: Math.max(0.9, pull ?? 0), wider: wider ?? 5, back: back ?? 0.4 };
+      }
+      return;
+    }
+    if (b.held !== undefined) s.counters['big/held'] = (s.counters['big/held'] ?? 0) + s.time - b.held;
+  }
   if (crew.length && (ready || age >= atMost)) {
     let to = b.step + 1;
     // A step that only answers a drawn weapon is passed over.

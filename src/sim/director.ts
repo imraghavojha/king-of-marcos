@@ -9,7 +9,7 @@ import { approach, BANDS, compose, note, options, suggest, type Goal, type Optio
 import { answered, army, placed, WAIT } from './answers.ts';
 import { begin } from './jobs.ts';
 import { formBand } from './bands.ts';
-import { guardOf } from './pressure.ts';
+import { clean, guardOf } from './pressure.ts';
 import { isAlone, strayDone } from './crew.ts';
 import { crewFactor, levelOf, menFactor } from './difficulty.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
@@ -174,6 +174,16 @@ function feel(g: Game) {
     if (e.type === 'playerHurt') s.acts.contactAt = s.time;
     if (e.type === 'playerHurt') heat[e.player] = Math.min(1, (heat[e.player] ?? 0) + e.amount / 110);
     if (e.type === 'playerDowned') heat[e.player] = 1;
+    if (HARDER) {
+      const hit = (e.type === 'playerHurt' || e.type === 'playerDowned') && s.players.find((p) => p.id === e.player);
+      if (hit) {
+        guardOf(g, hit).clean = 0;
+        if (e.type === 'playerDowned' || hit.health < 50) guardOf(g, hit).open = 0;
+      }
+      const m = s.acts as { untouched?: Record<number, number>; downAt?: number };
+      if (e.type === 'playerHurt') (m.untouched ??= {})[e.player] = Math.max(0, (m.untouched[e.player] ?? 0) - e.amount * 30);
+      if (e.type === 'playerDowned') { m.untouched = {}; m.downAt = s.time; }
+    }
     // Whoever kills well is under pressure too, and has earned a rest.
     if (e.type === 'soldierDeath')
       for (const p of s.players) {
@@ -182,6 +192,11 @@ function feel(g: Game) {
       }
   }
   if (s.time % 6) return;
+  if (HARDER) {
+    const near = (id: number) => s.time - (s.acts.crew.busy[id] ?? -99) < 30;
+    untouchedTick(g, near);
+    for (const p of s.players) clean(g, p, near(p.id));
+  }
   for (const p of s.players) {
     let close = 0,
       looming = 0,
@@ -200,6 +215,20 @@ function feel(g: Game) {
     // Down is the worst there is. The dead feel nothing, and must not hold up the others.
     heat[p.id] = p.health > 0 ? Math.max(0, Math.min(1, (heat[p.id] ?? 0) + change)) : p.stance === 'dead' ? 0 : 1;
   }
+}
+const HARDER = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.KOM_PRESS === '1';
+/** Trial. 0 to 1: how long a crew has been in fights that cost it nothing. A down takes all of it back, and for a minute nothing is added. */
+export function pushOf(g: Game) {
+  if (!HARDER || g.s.acts.retries) return 0;
+  const { untouched = {} } = g.s.acts as { untouched?: Record<number, number> }, up = g.s.players.filter((p) => p.health > 0);
+  if (!up.length) return 0;
+  const mean = up.reduce((n, p) => n + (untouched[p.id] ?? 0), 0) / up.length;
+  return Math.max(0, Math.min(1, (mean - 900) / 1800));
+}
+function untouchedTick(g: Game, engaged: (p: number) => boolean) {
+  const m = g.s.acts as { untouched?: Record<number, number>; downAt?: number }, u = (m.untouched ??= {});
+  if (g.s.time - (m.downAt ?? -9999) < 1800) return;
+  for (const p of g.s.players) if (p.health > 0 && engaged(p.id)) u[p.id] = Math.min(2700, (u[p.id] ?? 0) + 6);
 }
 /** Hurt, or nearly out of ammunition. */
 function weak(g: Game) {
@@ -271,7 +300,7 @@ function mixOf(g: Game, mix?: Encounter[]) {
 export function limitOf(g: Game) {
   const { pressure } = g.mission.acts![g.s.step] ?? {};
   // Those who still stand. Two left of four do not face what was meant for four.
-  return (pressure?.limit ?? 14) * menFactor(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
+  return (pressure?.limit ?? 14) * menFactor(g) * (1 + 0.25 * Math.max(0, pushOf(g) * 2 - 1)) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
 }
 /** The part of it that people who live here may fill. The rest is for what the director has in mind. */
 const RESIDENTS = 0.6;
@@ -375,8 +404,10 @@ export function press(g: Game) {
     m.moodAt = s.time;
     return;
   }
-  const { rest = [25, 45], mix, mobs = true, specials: heralded = true, every = [15, 25], goals } = act.pressure ?? {},
-    level = levelOf(g),
+  const k = pushOf(g), { rest: rests = [25, 45], mix, mobs = true, specials: heralded = true, every: gaps = [15, 25], goals } = act.pressure ?? {},
+    rest = rests.map((v) => v * (1 - 0.5 * k)),
+    every = gaps.map((v) => v * (1 - 0.4 * k)),
+    level = k > 0.5 ? { ...levelOf(g), pairs: 1, late: 2 } : levelOf(g),
     all = mixOf(g, mix),
     crew = s.players.length,
     intensity = g.runtime.intensity,

@@ -26,7 +26,46 @@ export const rules = (g: Game) => RULES[g.s.difficulty];
 /** A warning of this many ticks on this level. Never under 0.35 s. */
 export const warned = (g: Game, ticks: number) => Math.max(11, Math.round(ticks * rules(g).tell)) + heed();
 
+/** Trial: the number of men who may raise a weapon at one player at once grows with the time nobody has touched him in a fight. */
+const OPENS = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.KOM_PRESS === '1';
+/** Ticks in a fight without a scratch until a third man may strike, and until a second archer may shoot. */
+const THIRD = 1800, SECOND = 2700;
+/** The rules for one player. The warnings and the wounds stay what they are. Two blows may begin closer together, or a third man would never get his turn. */
+export function rulesFor(g: Game, p: PlayerState) {
+  const r = rules(g), m = g.s.guards[p.id], c = g.s.controls[p.id], open = m?.open ?? 0;
+  // Held, or with a net or a hook on its way to him: nothing on top of that.
+  return open && !m.held && !(c && g.s.time < c.until) ? { ...r, melee: r.melee + 1, gap: Math.round(r.gap * 0.67), ...(open > 1 && { ranged: r.ranged + 1, shots: Math.round(r.shots * 0.5) }) } : r;
+}
+/** Two blows at an opened player never begin closer together than this, however much is taken off elsewhere. */
+export const FLOOR = 16, NEXT_SHOT = 20;
+export const isOpen = (g: Game, p: PlayerState) => (g.s.guards[p.id]?.open ?? 0) > 0;
+/** The second archer stands in front of him too, and at least 50 degrees away from the first. */
+export function crossfire(g: Game, p: PlayerState, i: number) {
+  const { army: a } = g.s, b = a.view, [px, , pz] = p.position;
+  if (behind(p, b.x[i], b.z[i])) return false;
+  const mine = Math.atan2(b.x[i] - px, b.z[i] - pz);
+  for (let n = 0; n < g.crowd.count; n++) {
+    const j = g.crowd.index[n];
+    if (j === i || !(a.hp[j] > 0) || !a.wind[j] || a.target[j] !== p.id || g.crowd.distance[j] < 3) continue;
+    const other = Math.atan2(b.x[j] - px, b.z[j] - pz) - mine;
+    if (behind(p, b.x[j], b.z[j]) || Math.cos(other) > 0.643) return false;
+  }
+  return true;
+}
+/** Every sixth tick, for a player with men around him who are after him. */
+export function clean(g: Game, p: PlayerState, engaged: boolean) {
+  if (!OPENS) return;
+  const m = guardOf(g, p);
+  if (p.health < 50 || g.s.acts.retries || g.s.difficulty === 'easy') m.open = m.clean = 0;
+  else if (engaged) {
+    m.clean = (m.clean ?? 0) + 6;
+    if (m.clean >= THIRD) m.open = Math.max(m.open ?? 0, m.clean >= SECOND ? 2 : 1);
+  }
+}
 export interface Guard {
+  /** Ticks without a scratch in a fight, and what that has opened: 1 a third man, 2 a second archer too. */
+  clean?: number;
+  open?: number;
   /** Tick and amount of every counted wound of the last second. */
   log: number[];
   /** No melee start, shove or grab before these ticks. */

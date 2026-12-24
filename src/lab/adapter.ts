@@ -160,9 +160,10 @@ function boxOf(course: Course, i: number, tick: number, step: string): Matter {
   return { step, middle: toWorld(course.poseAt(i, tick), low.map((v, k) => (v + high[k]) / 2) as Vec3), half: low.map((v, k) => (high[k] - v) / 2) as Vec3, r: course.poseAt(i, tick).r };
 }
 /** Where the camera is gently drawn, exactly as core/game.ts works it out. */
-export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back: number } | null {
+export function guideOf(g: Game, led = true): { at: Vec3; pull: number; wider: number; back: number } | null {
   const course = g.world.course, gaze = course?.state.gaze;
-  return gaze ? { at: gaze.on ? toWorld(course!.poseAt(course!.piece(gaze.on), g.s.time), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
+  const to = (led && gaze?.lead) || gaze;
+  return gaze && to ? { at: to.on ? toWorld(course!.poseAt(course!.piece(to.on), g.s.time), to.at) : to.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
 }
 /** The acts that have a big moment of their own (Act.big, see sim/big.ts). */
 export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big && !a.big.pass ? [a.id] : []));
@@ -194,8 +195,8 @@ export function mattersNow(g: Game): Matter[] {
   if (g.mission.acts?.[g.s.step]?.big && !gaze?.step) return [];
   if (gaze) {
     const i = gaze.on === undefined ? -1 : course.piece(gaze.on), name = gaze.step ?? `${gaze.on ?? 'place'} ${gaze.at.map(Math.round).join()}`;
-    if (gaze.half) return [{ step: name, middle: guideOf(g)!.at, half: gaze.half, r: i >= 0 ? course.poseAt(i, tick).r : [1, 0, 0, 0, 1, 0, 0, 0, 1], ...(i >= 0 && { rest: blocksOf(course, i, gaze.at) }) }];
-    return i >= 0 && !course.state.gone.includes(i) ? [boxOf(course, i, tick, name)] : [{ step: name, middle: guideOf(g)!.at, half: [2, 2, 2], r: [1, 0, 0, 0, 1, 0, 0, 0, 1], point: true }];
+    if (gaze.half) return [{ step: name, middle: guideOf(g, false)!.at, half: gaze.half, r: i >= 0 ? course.poseAt(i, tick).r : [1, 0, 0, 0, 1, 0, 0, 0, 1], ...(i >= 0 && { rest: blocksOf(course, i, gaze.at) }) }];
+    return i >= 0 && !course.state.gone.includes(i) ? [boxOf(course, i, tick, name)] : [{ step: name, middle: guideOf(g, false)!.at, half: [2, 2, 2], r: [1, 0, 0, 0, 1, 0, 0, 0, 1], point: true }];
   }
   if (bigActs(g.mission).length) return [];
   return (course.def.pieces ?? []).flatMap((piece, i) => {

@@ -12,6 +12,8 @@ const DUCT = OPEN | NOW;
 
 /** What a staged moment sounds like. The first rule that matches the signal wins. See content/missions/SIGNALS.md. */
 const RULES: [RegExp, ...Hit[]][] = [
+  // Something big is about to begin over there and waits until somebody looks: it gives, dust runs, a man shouts. A mission that has something better says so in signals.ts.
+  [/^big\/soon$/, ['heave.creak.wood', 5, 0, OPEN], ['rubble.trickle', 2, 0.5, OPEN], ['strike.shout', 3, 0.9, OPEN]],
   // What men of the director are busy with (src/sim/jobs.ts), from the place where they do it: there is time to go and stop them. `stopped` and `gone` are heard as the fight, or as nothing.
   [/^goal\/burn\/work/, ['spark', 4, 0, OPEN], ['spark', 5, 0.5, OPEN], ['torch.flutter', 4, 1.1, OPEN]], [/^goal\/burn\/done/, ['fire.catch', 5, 0, OPEN]], [/^goal\/steal\/work/, ['gear', 6], ['pocket.bottle', 2, 0.4], ['coins', 0, 0.9]], [/^goal\/steal\/done/, ['cloth.snap', 0], ['coins', 3, 0.1]],
   [/^goal\/free\/work/, ['chain', 6, 0, OPEN], ['gear', 9, 0.7], ['chain', 5, 1.2, OPEN]], [/^goal\/free\/done/, ['chain', 7, 0, OPEN], ['shelf.creak', 6, 0.2], ['crowd.roar', -10, 0.7, OPEN]], [/^goal\/door\/work/, ['ram.hit', 3, 0, OPEN], ['ram.hit', 4, 2.3, OPEN], ['ram.hit', 5, 4.6, OPEN]], [/^goal\/door\/done/, ['door.break', 6, 0, OPEN]],

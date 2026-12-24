@@ -143,6 +143,8 @@ export interface Gaze {
   /** The step of a big moment this belongs to, and half the size of what matters. For the test lab. */
   step?: string;
   half?: Vec3;
+  /** Where the view goes already, a second before this step ends. */
+  lead?: { at: Vec3; on?: string };
   /** 0 to 1. Default 0.5. */
   pull?: number;
   /** Degrees the lens is wider, and metres the camera is further back. */

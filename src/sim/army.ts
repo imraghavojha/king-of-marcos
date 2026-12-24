@@ -18,7 +18,7 @@ import { lureTick } from './lure.ts';
 import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
-import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
+import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, crossfire, FLOOR, NEXT_SHOT, isOpen, rules, rulesFor, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, dropping, hurl, mayHurl, slabTick } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
@@ -755,7 +755,7 @@ export function armyTick(g: Game) {
       a.progress[i] = 0;
     }
     const attacks = ranged ? c.arrows : c.attacks,
-      rule = rules(g),
+      rule = rulesFor(g, p),
       guard = guardOf(g, p);
     // Foot soldiers move into peripheral vision before a blind-side swing.
     // Keep pressing down a narrow hall if both shoulders are obstructed.
@@ -791,6 +791,7 @@ export function armyTick(g: Game) {
       !a.delay[i] &&
       d <= r &&
       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
+      !(ranged && attacks[k] >= rules(g).ranged && !crossfire(g, p, i)) &&
       (e > 0 || s.time >= (ranged ? guard.shot : guard.strike)) &&
       e !== 5 &&
       (u !== U.longbowman || a.band[i] > 0 || s.time % 108 < 10) &&
@@ -815,8 +816,8 @@ export function armyTick(g: Game) {
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
       a.hurl[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
-      if (!ranged) guard.strike = s.time + Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
-      else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
+      if (!ranged) guard.strike = s.time + Math.max(isOpen(g, p) ? FLOOR : 0, Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k))));
+      else if (!e) guard.shot = s.time + Math.max(isOpen(g, p) ? NEXT_SHOT : 0, Math.round(between(rule.shots, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k))));
       if (ranged || cry)
         g.events.push({
           type: 'rangedWarning',

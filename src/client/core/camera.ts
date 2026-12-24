@@ -16,6 +16,8 @@ const SEAT: Record<VehicleId, [back: number, height: number]> = {
   pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [5.7, 2.35],
 };
 /** Asked for less motion: nothing but the mouse moves the view. */
+/** Trial: radians per second at most, sideways. 0: as it was, up to 3.4. */
+const GENTLE = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.KOM_PULL ?? 0) * Math.PI / 180;
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
 /** Half width, height and half length of the engines, in the order of their kind. */
 const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
@@ -77,12 +79,14 @@ export class ChaseCamera {
   private further = 0;
 
   private follow(dt: number, player: PlayerState, shown: Vec3) {
-    const g = calm.matches ? null : this.guide;
+    const g = calm.matches || !settings.leadView ? null : this.guide;
     this.idle += dt;
     this.wider = ease(this.wider, g && !player.aiming ? g.wider : 0, 1.6, dt);
     this.further = ease(this.further, g && !player.aiming ? g.back : 0, 1.6, dt);
     // The mouse always wins. Half a second after it rests the pull comes back, softly.
-    const want = g && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
+    // Whoever runs from the thing keeps his eyes on where he runs to.
+    const [vx, , vz] = player.velocity, pace = Math.hypot(vx, vz), flees = GENTLE > 0 && !!g && pace > 2.5 && vx * (g.at[0] - shown[0]) + vz * (g.at[2] - shown[2]) < -0.35 * pace * Math.hypot(g.at[0] - shown[0], g.at[2] - shown[2]);
+    const want = g && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && !flees ? g.pull : 0;
     this.lean = ease(this.lean, want, want > this.lean ? 2 : 14, dt);
     if (!g || this.lean < 0.01) return;
     const x = g.at[0] - shown[0], y = g.at[1] - shown[1] - 1.6, z = g.at[2] - shown[2], flat = Math.hypot(x, z);
@@ -91,7 +95,8 @@ export class ChaseCamera {
     // A few degrees off is close enough. Beyond that never faster than a person turns the head.
     // Far out of sight it is a hand on the shoulder: a second, whatever the pull.
     const lost = Math.max(0, Math.min(1, (Math.max(Math.abs(side), Math.abs(up) * 1.4) - 0.6) / 0.8)), lean = this.lean / g.pull * (g.pull + (1 - g.pull) * lost);
-    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most * (1 + lost)) * lean * dt;
+    const slow = GENTLE ? 0.55 + 0.45 * lost : 1 + lost;
+    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, (GENTLE ? GENTLE * (most / 1.7) : most) * slow) * lean * dt;
     // Straight above or below there is no side to turn to.
     if (flat > 0.8) this.yaw += step(side, 0.08, 1.7);
     this.pitch += step(up, 0.05, 0.9);

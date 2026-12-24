@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { anim as A, counter, unit as U } from './state.ts';
-import { guardOf, heading, rules } from './pressure.ts';
+import { rulesFor, isOpen, guardOf, heading, rules } from './pressure.ts';
 import { contact, GONE, KNEE, reel } from './body.ts';
 
 // Room round a player. A crowd is afraid of his gun: it closes in, but it stops at about 1.8 metres. Inside are
@@ -133,7 +133,7 @@ export function spaceTick(g: Game) {
     // In a packed mass he gets on step by step. pressure.ts makes that of it.
     m.mass = mass;
     // Whose turn is next may come closer, but not before it is.
-    let next = s.time >= m.strike - 22 ? rules(g).melee + 1 - inside : 0,
+    let next = s.time >= m.strike - (isOpen(g, p) ? 12 : 22) ? rulesFor(g, p).melee + 1 - inside : 0,
       rear = 0;
     for (const j of order) {
       const i = who[j],
