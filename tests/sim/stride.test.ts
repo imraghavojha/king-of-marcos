@@ -2,7 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UNITS } from '../../src/shared/constants.ts';
 import { gait, PACE, PUSH } from '../../src/shared/gait.ts';
-import { arrive, build, crept, fit, GEARS, gearOf, glimpse, heed, HORSE, horsey, jolt, LIMP, runOut, shove, storm, stretch, stride, swing, unfit, WAS, type Gear } from '../../src/shared/stride.ts';
+import { arrive, build, crept, fit, GEARS, gearOf, glimpse, heed, HORSE, horsey, LIMP, nudge, runOut, storm, stretch, stride, swing, unfit, WAS, type Gear } from '../../src/shared/stride.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import { onWay } from '../../src/sim/legs.ts';
@@ -18,9 +18,8 @@ test('a number written for the old player means the same beside the new one, and
   for (let v = 0; v < 12; v += 0.1) { close(unfit(fit(v)), v, 1e-9); assert.ok(fit(v + 0.1) > fit(v)); }
   gait.on = false;
   try {
-    for (const v of [0.5, 3, 6.4, 9]) assert.deepEqual([fit(v), unfit(v), crept(v), stretch(v), jolt(v), horsey(v), storm(v, 0, GEARS.mail)], [v, v, v, v, v, v, v]);
+    for (const v of [0.5, 3, 6.4, 9]) assert.deepEqual([fit(v), unfit(v), crept(v), stretch(v), nudge(v), horsey(v), storm(v, 0, GEARS.mail)], [v, v, v, v, v, v, v]);
     assert.equal(heed(), 0); assert.equal(glimpse(7, false), 1);
-    const push = [1, 0, 2]; shove(push, 3, -1); assert.deepEqual(push, [4, 0, 1]);
   } finally { gait.on = true; }
 });
 

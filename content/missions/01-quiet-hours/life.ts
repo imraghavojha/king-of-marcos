@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { gestures } from '../../../src/sim/gesture.ts';
 import { host } from '../06-home-court/host.ts';
 import { bang, cast, dismiss, engage, hurt, leave, one, play, seen, type Step } from '../10-epiphany/cast.ts';
 
@@ -382,6 +383,8 @@ const belongs = (id: string): Id => (id === 'pot' ? 'fire' : id === 'bulb' ? 'la
 /** Every tick, in every act. */
 export function life(c: C) {
   const k = clock(c), n = c.counters, acts = (id: string) => scenes[belongs(id)].acts;
+  // Whoever prays, chalks or tends something gets up only if this is asked in every tick. See src/sim/gesture.ts.
+  gestures(c);
   if (n['life/act/' + c.id] === undefined) {
     n['life/act/' + c.id] = c.tick;
     if (c.id === 'home') { for (const id of ['car', 'sleeper', 'star']) engage(c, 'life/' + id); for (const a of toFind) c.act(a); }

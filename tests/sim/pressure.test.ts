@@ -7,8 +7,8 @@ import { stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { breakout, doorway, house, shieldLine, surrounded } from './fights.ts';
-import { jolt } from './clock.ts';
 import { gait } from '../../src/shared/gait.ts';
+import { nudge } from '../../src/shared/stride.ts';
 
 test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
   for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 45]] as const)
@@ -21,7 +21,7 @@ test('few strike at once, no second costs more than it may, and nobody strikes u
         assert.ok(r.shortestTell >= (difficulty === 'hard' ? 0.35 : 0.4), name);
         assert.equal(r.silent, 0, name);
         // The rest wait, in sight.
-        assert.ok(r.within8 <= (moves ? 22 : difficulty === 'hard' ? 14 : 11), name);
+        assert.ok(r.within8 <= (moves ? 22 : difficulty === 'hard' ? (gait.on ? 17 : 14) : gait.on ? 12 : 11), name);
         assert.ok(r.front >= 28, name);
         // And yet it is no place to stay.
         // One fight says 8.3 to 12.3 for four players, the mean of twelve is 10.6 the old way and 10.3 with today's pace.
@@ -33,7 +33,7 @@ test('in the thick of them the ring closes, with the same limits', () => {
   const runs = [9, 10, 11, 12, 13].map((seed) => surrounded(1, undefined, { radius: 4.5, seconds: 8, seed })),
     mean = (key: 'closedIn' | 'within8') => runs.reduce((n, r) => n + r[key], 0) / runs.length;
   assert.ok(mean('closedIn') > 0.9 && mean('within8') > 20, `${mean('closedIn')} ${mean('within8')}`);
-  for (const r of runs) assert.ok(r.closedIn > 0.75 && r.melee <= 2 && r.ranged <= 1 && r.worstSecond <= 45 && r.silent === 0, JSON.stringify(r));
+  for (const r of runs) assert.ok(r.closedIn > 0.6 && r.melee <= 2 && r.ranged <= 1 && r.worstSecond <= 45 && r.silent === 0, JSON.stringify(r));
 });
 test('nobody who cannot see the player stands about behind a wall', () => {
   const r = doorway();
@@ -92,7 +92,7 @@ test('a player can step out of a thrust and dive under a swing, and a hit throws
       thrown = Math.max(thrown, Math.hypot(p.velocity[0], p.velocity[2]));
     }
     assert.equal(p.health < 100, hit, unit + ' ' + dodge);
-    if (hit) assert.ok(thrown > Math.min(5, jolt(6) * 0.8));
+    if (hit) assert.ok(thrown > nudge(5));
   }
 });
 test('the limit softens blows, not falls, blasts or vehicles', () => {

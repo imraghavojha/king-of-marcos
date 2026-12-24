@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BOOKS, CARRY, CHESS, CHESTS, EXAM, GAP, MIC, OUTSIDE, PHONES, SHOES, SLEEPER, SLOT, SPEAKER, TALLY, VOLUME, pushed, waits } from '../../../../content/missions/12-quiet-floor/life.ts';
 import { along } from '../../../../content/missions/12-quiet-floor/ears.ts';
-import { clamp, mix, type Frame, type Model } from '../score.ts';
+import { clamp, face, mix, type Frame, type Model } from '../score.ts';
 
 // What the small situations of this library are done with (content/missions/12-quiet-floor/life.ts). The people in them are soldiers and
 // persons of the simulation. Here is only what they have in their hands, and what stays behind. Nothing here is brighter than a candle.
@@ -57,10 +57,10 @@ function chests(f: Frame, put: Put) {
   for (let k = 0; k < CHESTS; k++) {
     const hand = k === done, at = k < done ? pushed(k) : hand ? f.at('strap', 0, -0.3) : along(CARRY, waits(k)).at, turn = heading(at);
     if (!Number.isFinite(at[0])) continue;
-    put('chest' + k, 'crate', at, turn, 1, hand && open ? { roll: 0.5 * clamp(crash * 4) } : undefined);
+    put('chest' + k, hand && open ? 'bookChestOpen' : 'bookChest', at, turn, 1, hand && open ? { roll: 0.5 * clamp(crash * 4) } : undefined);
     // The strap across the lid. Cut, it lies on it as before. One has to look.
-    if (!hand || !cut) put('chestStrap' + k, 'stripe', [at[0], at[1] + 0.49, at[2]], turn + Math.PI / 2, 0.32);
-    else if (!open) for (const s of [-1, 1]) put('chestStrap' + s, 'stripe', [at[0] + 0.06 * s, at[1] + 0.49, at[2] + 0.16 * s], turn + Math.PI / 2 + 0.25 * s, 0.14);
+    if (!hand || !cut) put('chestStrap' + k, 'chestStrap', at, turn);
+    else if (!open) put('chestStrapCut', 'chestStrapCut', at, turn);
   }
   if (!open) return;
   // Forty psalters. They come to rest one after another, and are picked up again in the same order.
@@ -74,10 +74,10 @@ function chests(f: Frame, put: Put) {
 function sleeper(f: Frame, put: Put) {
   const [last, t] = newest(f, 'life/sleeper/covered', 'life/sleeper/father', 'life/sleeper/slips', 'life/sleeper/wakes'), on = (last === 'life/sleeper/covered' || last === 'life/sleeper/father') && t < 90;
   put('sleeperPillow', 'ledger', off(SLEEPER, 0.42, 0.02, 0.1), 0.3, 0.9);
-  put('sleeperBoots1', 'boot', off(SLEEPER, 0.3, 0, -0.75), 0.4);
-  put('sleeperBoots2', 'boot', off(SLEEPER, 0.46, 0, -0.78), 0.2);
-  if (on) put('sleeperBlanket', 'shawl', off(SLEEPER, -0.12, 0.62, 0), Math.PI / 2, 1.25);
-  else put('sleeperBlanket', 'shawl', off(SLEEPER, -0.5, 0.2, 0.35), 1.1, 1, { pitch: 1.35 });
+  put('sleeperBoots1', 'turnShoe', off(SLEEPER, 0.3, 0, -0.75), 0.4);
+  put('sleeperBoots2', 'turnShoe', off(SLEEPER, 0.46, 0, -0.78), 0.2);
+  if (on) put('sleeperBlanket', 'lapBlanket', SLEEPER, Math.PI / 2);
+  else put('sleeperBlanket', 'blanketHeap', off(SLEEPER, -0.6, 0, 0.35), 1.1, 0.85);
 }
 
 function volume(f: Frame, put: Put) {
@@ -97,7 +97,11 @@ function volume(f: Frame, put: Put) {
 const PAIRS = 11;
 function slot(f: Frame, put: Put) {
   // A flap of tin on both sides of the wall, and what somebody has laid down there because his hands were full.
-  for (const s of [-1, 1]) put('flap' + s, 'tray', off(SLOT, 0, 0, 0.16 * s), 0, 0.8, { pitch: Math.PI / 2 + (f.recent('life/slot/falls', 0.8) ? 0.5 * Math.sin(f.age('life/slot/falls') * 14) * (0.8 - f.age('life/slot/falls')) : 0) });
+  for (const s of [-1, 1]) {
+    const swings = f.recent('life/slot/falls', 0.8) ? 0.7 * Math.sin(f.age('life/slot/falls') * 14) * (0.8 - f.age('life/slot/falls')) : 0;
+    put('slot' + s, 'slotFrame', off(SLOT, 0, 0, 0.03 * s - 0.045), s > 0 ? Math.PI : 0);
+    put('flap' + s, 'slotFlap', off(SLOT, 0, 0.062, 0.042 * s - 0.045), s > 0 ? Math.PI : 0, 1, { pitch: Math.max(0.03, Math.abs(swings)) });
+  }
   let pushed = 0;
   while (pushed < 3 && f.has(`life/slot/pushed/${pushed + 1}`)) pushed++;
   for (let i = 0; i < 3 - pushed; i++) put('overdue' + i, 'cover', off(OUTSIDE, 0.75, 0.03 + 0.06 * i, -0.8), 0.2 * i, 0.7);
@@ -108,7 +112,7 @@ function slot(f: Frame, put: Put) {
   }
 }
 function shoes(f: Frame, put: Put) {
-  const pair = (key: string, k: number, size: number) => { for (const s of [-1, 1]) put(key + s, 'boot', off(SHOES, -0.3 * (k % 6) - 0.07 * s, 0, 0.42 * Math.floor(k / 6) + 0.015 * Math.sin(k * 5 + s)), Math.PI + 0.12 * Math.sin(k * 7), size); };
+  const pair = (key: string, k: number, size: number) => { for (const s of [-1, 1]) put(key + s, key.startsWith('own') ? 'runShoe' : 'turnShoe', off(SHOES, -0.3 * (k % 6) - 0.07 * s, 0, 0.42 * Math.floor(k / 6) + 0.015 * Math.sin(k * 5 + s)), Math.PI + 0.12 * Math.sin(k * 7), size); };
   // As straight as in a barrack room, and one pair is so small that it must be somebody's little brother.
   for (let k = 0; k < PAIRS; k++) pair('shoes' + k, k, k === 7 ? 0.68 : 0.9 + 0.03 * (k % 4));
   let own = PAIRS;
@@ -116,30 +120,31 @@ function shoes(f: Frame, put: Put) {
 }
 function voice(f: Frame, put: Put) {
   const [last, t] = newest(f, 'life/voice/1', 'life/voice/2', 'life/voice/3', 'life/voice/4'), dead = f.has('life/voice/dead'), on = !dead && !!last && t < 11;
-  put('mic', 'phone', MIC, 0.6, 1.4, { roll: dead ? 1 : 0 });
-  put('micStem', 'candle', off(MIC, 0.1, 0, 0), 0, 1.5);
+  // On the counter, and the counter ends a hand's breadth west of MIC.
+  const mic = off(MIC, -0.26, 0, 0);
+  put('mic', 'deskMic', mic, 1.2, 1, { roll: dead ? 1.3 : 0 });
   // The only lamp in the house that is red. It has been on for a week.
-  if (!dead) put('micLed', 'led', off(MIC, 0.02, 0.06, 0.1), 0, on ? 1.4 : 0.6);
-  for (const [k, y] of [0, 5.42, 9.82].entries()) {
+  if (!dead) put('micLed', 'led', f.at(mic, 0.035, 0.047, -0.04, TURN + 1.2), 1.2, on ? 0.5 : 0.25, { pitch: -Math.PI / 2 });
+  // They hang on pipes under the ceiling. On two it is a metre higher than above.
+  for (const [k, y] of [1.02, 5.42, 9.82].entries()) {
     const at = off(SPEAKER, 0, y, 0);
-    put('speaker' + k, 'cooler', at, 0, 0.6);
-    if (on) put('speakerLed' + k, 'led', off(at, 0.12, 0.14, 0.14), 0, 1);
+    put('speaker' + k, 'ceilingSpeaker', at, Math.PI);
+    if (on) put('speakerLed' + k, 'led', off(at, 0.118, -0.118, 0.07), 0, 0.5);
   }
 }
 
 // ---- Four
 /** A lamp in a window three hundred feet away. It asks, it waits, it answers. */
+const BOARD = 0.052;
 function chess(f: Frame, put: Put, dark: boolean) {
   const [last, t] = newest(f, 'life/chess/sends', 'life/chess/answers', 'life/chess/moves', 'life/chess/wax', 'life/chess/stares', 'life/chess/mate'), moved = f.has('life/chess/moved');
   const at = (x: number, y: number, up = 0): Vec3 => off(CHESS.board, 0.055 * (x - 3.5), up, 0.055 * (y - 3.5));
   put('chessStand', 'crate', off(CHESS.board, 0, -0.76, 0), Math.PI / 2, 0.9);
   put('chessStand2', 'crate', off(CHESS.board, 0, -0.34, 0), Math.PI / 2, 0.8);
-  for (let i = 0; i < 9; i++) for (const s of [0, 1]) put(`chess${s}/${i}`, 'stripe', s ? off(CHESS.board, 0.055 * (i - 4.5), 0.05, 0) : off(CHESS.board, 0, 0.05, 0.055 * (i - 4.5)), s ? Math.PI / 2 : 0, 0.26);
-  // Candle ends against coins. The one that has been moved is the tallest.
-  const white = [[0, 6], [1, 6], [2, 5], [4, 4], [6, 6], [7, 6], [6, 7]], black = [[0, 1], [1, 2], [3, 3], [5, 1], [6, 1], [6, 0]], king = moved ? [5, 2] : [3, 5];
-  for (const [i, [x, y]] of white.entries()) put('white' + i, 'candle', at(x, y, 0.055), i, 0.5);
-  for (const [i, [x, y]] of black.entries()) put('black' + i, 'cup', at(x, y, 0.055), i, 0.36);
-  put('whiteQueen', 'candle', at(king[0], king[1], 0.055), 0, 0.85);
+  // White to move: queen takes the long diagonal to h7, covered by the knight, and it is mate.
+  put('chessGame', 'chessGame', off(CHESS.board, 0, BOARD, 0));
+  const queen = moved ? [7, 1] : [3, 5];
+  put('whiteQueen', 'chessQueen', at(queen[0], queen[1], BOARD + 0.019));
   if (!dark && (last === 'life/chess/sends' || last === 'life/chess/mate') && t < 4 && Math.sin(t * 7) > -0.2) f.light('life/chessLamp', off(CHESS.at, 0.5, 1.5, 0), 70, 5, WARM);
   const mate = last === 'life/chess/mate' ? t : -1, answers = (last === 'life/chess/answers' && t < 4.4 && Math.sin(t * 6.1) > 0) || (mate > 4 && mate < 5.5), asks = dark && f.t % 14 < 3 && Math.sin(f.t * 6.1) > 0;
   if (answers || asks) {
@@ -178,9 +183,13 @@ function people(f: Frame) {
 // ---- Six
 function phones(f: Frame, put: Put) {
   const loud = f.has('life/phones/loud') ? f.age('life/phones/loud') : -1, off_ = f.has('life/phones/off');
-  put('player', 'phone', PHONES.plug, 0.4, 1.3);
-  put('playerLed', 'led', off(PHONES.plug, 0, 0.05, 0), 0, off_ ? 0 : 0.6 + (loud >= 0 ? 0.8 * Math.abs(Math.sin(f.t * 8)) : 0.2), { pitch: -Math.PI / 2 });
+  // Everything here lies on the table, and that is 8 cm under the place where one takes hold. When it was too loud he has torn them off.
+  const top = off(PHONES.plug, 0, -0.08, 0), him = face(PHONES.plug, PHONES.at) - TURN;
+  put('player', 'phone', top, 0.4, 1.3);
+  if (loud < 0 && !off_) put('cord', 'headphoneCord', off(top, 0.02, 0, 0.12), him);
+  else { put('cord', 'headphoneCordOff', off(top, 0.02, 0, 0.12), him + 2.6); put('headphones', 'headphones', off(top, -0.36, 0, 0.14), 0.7); }
+  put('playerLed', 'led', off(top, 0, 0.05, 0), 0, off_ ? 0 : 0.6 + (loud >= 0 ? 0.8 * Math.abs(Math.sin(f.t * 8)) : 0.2), { pitch: -Math.PI / 2 });
   // The breviary he is supposed to read is open at the page where it was open last night.
-  put('breviary', 'ledger', off(PHONES.plug, 0.6, 0, 0.1), Math.PI, 0.8);
+  put('breviary', 'ledger', off(top, 0.6, 0.02, 0.1), Math.PI, 0.8);
   if (!off_) f.light('life/playerLight', off(PHONES.plug, 0, 0.2, 0), 5, 1.6, 0x9fd0ff);
 }

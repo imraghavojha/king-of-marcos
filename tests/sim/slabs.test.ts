@@ -86,3 +86,29 @@ test('one who holds on grabs a player who comes past', () => {
   }
   assert.ok(grabbed, JSON.stringify(g.s.counters));
 });
+
+test('nobody hangs in the air: whoever has lost the floor falls', () => {
+  const g = new Game(config(3), {
+      capacity: 30,
+      mission: arena({
+        start: [0, 20, 3],
+        course: { pit: -60, pieces: [{ id: 'floor', at: [0, 20, 0], blocks: [{ at: [0, -0.2, 0], half: [5, 0.2, 6] }], keys: [{ t: 1.5, turn: [0, -0.25, 0] }, { t: 3, turn: [0, -0.62, 0] }] }] },
+        setup: [{ spawn: { unit: 'levy' as const, at: [-3, 20, -3] as Vec3, count: 8, fixed: true } }, { piece: 'floor', do: 'start' }],
+      }),
+    }),
+    { army: a } = g.s,
+    b = a.view,
+    still = new Array(8).fill(0);
+  let longest = 0;
+  for (let t = 0; t < 300; t++) {
+    const was = b.y.slice(0, 8);
+    g.s.players[0].health = 100;
+    g.tick();
+    for (let i = 0; i < 8; i++) {
+      const hangs = a.hp[i] > 0 && !a.climb[i] && Math.abs(b.y[i] - was[i]) < 0.004 && g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4) < b.y[i] - 0.6;
+      longest = Math.max(longest, (still[i] = hangs ? still[i] + 1 : 0));
+    }
+  }
+  assert.ok(longest <= 2, `${longest} ticks in the air without falling`);
+  assert.ok(a.hp.slice(0, 8).some((h) => !(h > 0)), 'twenty metres are too deep');
+});

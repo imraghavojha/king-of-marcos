@@ -12,7 +12,6 @@ import { rider } from '../../src/sim/bosses/rider.ts';
 import { archivist } from '../../src/sim/bosses/archivist.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { face, far, Ring, shoot, toss, type Keys } from './boss-ring.ts';
-import { jolt } from './clock.ts';
 
 // What bosses share with the rest of the army: control.ts, bands.ts, armour.ts and the director.
 const DEF: Def = {
@@ -37,7 +36,7 @@ test('he strikes as often as he likes, but throws somebody only once in twenty s
   r.play(90, () => {}, (q) => {
     heal(q);
     if (q.events.some((e) => e.type === 'playerHurt')) blows++;
-    if (Math.hypot(q.p().velocity[0], q.p().velocity[2]) > Math.min(4, jolt(9) * 0.8) && q.t - (thrown.at(-1) ?? -99) > 15) thrown.push(q.t);
+    if (Math.hypot(q.p().velocity[0], q.p().velocity[2]) > 4 && q.t - (thrown.at(-1) ?? -99) > 15) thrown.push(q.t);
     return false;
   });
   assert.ok(blows > 15, `${blows} blows`);
@@ -133,8 +132,8 @@ test('all three of them: nobody is killed by an attack that is new to him, stand
     ['archivist', (c) => archivist(c, { floor: 0, way: [[0, 0, -20], [12, 0, -20]], book: [-9, 0, -13], desk: [0, 0, -27] })],
   ];
   for (const [name, run] of who) {
-    // Everybody is nearly dead already, and nobody moves out of the way.
-    const r = new Ring(run, 1, [[0, 0, 0]]), known = new Set<string>();
+    // Everybody is nearly dead already, and nobody moves out of the way. Two steps inside the stage: on its edge a blow puts him off it.
+    const r = new Ring(run, 1, [[0, 0, -2]]), known = new Set<string>();
     let lessons = 0;
     r.play(60, (n, q) => (name === 'archivist' ? { yaw: face(q.p().position, q.boss), moveY: q.t % 60 < 40 && far(q.p().position, q.boss) > 1.5 ? 1 : 0 } : {}), (q) => {
       const down = q.events.some((e) => e.type === 'playerDowned'), now = q.said.filter((s) => s.t === q.t).map((s) => s.what);

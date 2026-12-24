@@ -116,9 +116,9 @@ export class ChaseCamera {
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
-    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, player.aiming ? 10 : 8, dt);
+    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 10 : 8, dt);
     this.side = ease(this.side, this.shoulder, 11, dt);
-    this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
+    this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
     const low = !driving && player.stance === 'crouch' && !player.under;
     this.height = ease(this.height, driving ? seat[1] : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
@@ -149,15 +149,17 @@ export class ChaseCamera {
     // Next to a window the ray goes through the opening, and the point beside the shoulder stands inside the wall.
     while (!driving && beside > 0 && world?.blocked(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside, 0.15, 0.2)) beside = Math.max(0, beside - 0.08);
     // Nor behind the boards of an engine.
-    while (!driving && beside > 0 && this.inEngine(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside)) beside = Math.max(0, beside - 0.08);
+    while (!driving && beside > 0 && !this.inEngine(...pivot) && this.inEngine(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside)) beside = Math.max(0, beside - 0.08);
     const side = sign * beside;
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
-    const over = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side] as Vec3, rise = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z);
+    const over = [pivot[0] + right[0] * side, pivot[1] - 0.06 * (1 - z), pivot[2] + right[2] * side] as Vec3, rise = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z);
     // Under a ceiling only as far as there is room.
     this.lift = rise < 0.01 ? 0 : Math.max(0, Math.min(ease(this.lift, rise, 8, dt), solidRay(world, over, [0, 1, 0], rise + 0.3) - 0.3));
     this.tip = Math.atan(this.lift / 7);
     const base: Vec3 = [over[0], over[1] + this.lift, over[2]];
-    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.38 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
+    // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
+    // From further away nobody sees the weight on his feet.
+    const far = 2.3 + 0.5 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
@@ -179,7 +181,7 @@ export class ChaseCamera {
     camera.position.fromArray(this.position);
     camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
+    const fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   }
@@ -202,8 +204,16 @@ export class ChaseCamera {
   /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
   private beforeEngines(from: Vec3, d: Vec3, far: number) {
     if (!this.army?.engine) return far;
-    for (let t = 0; t < far; t += 0.15) if (this.inEngine(from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t)) return Math.max(0, t - 0.25);
-    return far;
+    // Whoever pushes against one is a hand's breadth inside it for a moment, until the host has put him back. That is not a
+    // wall behind his back: first out of it, and only then does it count.
+    let within = this.inEngine(...from);
+    for (let t = 0; t < far; t += 0.1) {
+      const hit = this.inEngine(from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t);
+      if (hit && !within) return Math.max(0, t - 0.25);
+      if (!hit) within = false;
+    }
+    // All the way through boards: really in there.
+    return within ? 0 : far;
   }
   private inEngine(px: number, py: number, pz: number) {
     const v = this.army;

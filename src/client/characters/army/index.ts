@@ -11,6 +11,7 @@ import { Support } from './support.ts';
 import { TextureCrowd } from './webgl.ts';
 import { backup } from './standin.ts';
 import { Falls } from './falls.ts';
+import { ArmyBodies } from '../physical/army.ts';
 import { Ranks } from './ranks.ts';
 import { Drill } from './drill.ts';
 import * as T from 'three/webgpu';
@@ -95,6 +96,8 @@ export class Army implements ClientModule {
   private crowd?: Crowd;
   private gl?: TextureCrowd;
   private falls!: Falls;
+  /** Bodies with muscles for the nearest, with ?body=2. See characters/physical/army.ts. */
+  bodies?: ArmyBodies;
 
   private cold = true;
   private speech!: Dialogue;
@@ -138,6 +141,7 @@ export class Army implements ClientModule {
     this.crowd = new Crowd(ctx.renderer, data, ctx.tier, !!this.drill && ctx.params.has('armyProfile'));
     ctx.scene.add(this.crowd.group);
     this.falls = new Falls(this.crowd);
+    if (ArmyBodies.wanted(ctx)) this.bodies = new ArmyBodies(ctx, this.crowd, this.falls, (id) => this.men[id]);
     if (this.main) this.mounts = new Mounts(data, this.crowd, undefined, this.support);
   }
   reset() {
@@ -151,6 +155,7 @@ export class Army implements ClientModule {
     this.breath.flush();
     this.support.reset();
     this.gl?.flush();
+    this.bodies?.reset();
     this.falls?.reset();
     this.ranks.flush();
     this.men.fill(undefined);
@@ -205,6 +210,7 @@ export class Army implements ClientModule {
           }
         }
       }
+      if (e.type === 'body' && !e.player) this.bodies?.event(e, this.men[e.who], this.time, this.frame);
       if (e.type !== 'soldierHit' && e.type !== 'soldierDeath') continue;
       const m = this.men[e.soldier];
       if (!m) continue;
@@ -216,9 +222,10 @@ export class Army implements ClientModule {
         d = Math.max(Math.sqrt(x * x + z * z), 0.001);
       if (e.type === 'soldierDeath') {
         this.alarm(e.position, 12, ctx);
-        if (m.unit === 10 || m.physics || m.frozen || m.dying) continue;
+        if (m.unit === 10 || (m.physics && !m.alive) || m.frozen || m.dying) continue;
         const impact = new DeathMotion(m, e, ctx, hit?.soldier === m.id ? hit : undefined, shot, blast);
         m.dying = impact;
+        this.bodies?.die(m, impact, e, hit?.soldier === m.id ? hit : undefined, ctx, this.time, this.frame);
         m.fall = impact.clip;
         m.outfit.dress[60] = 0;
         if (c && m.slot >= 0) {
@@ -378,9 +385,10 @@ export class Army implements ClientModule {
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
       band = 0,
-      // Men drawn so far at the two finest levels.
+      // Men drawn so far at the three finer levels.
       fine = 0,
-      rich = 0;
+      rich = 0,
+      some = 0;
     for (let k = 0; k < this.first.length && count < this.limit; k++) {
       if (c && band < this.bands.length && k === this.bands[band].far) {
         const b = this.bands[band++];
@@ -399,6 +407,7 @@ export class Army implements ClientModule {
           continue;
         }
         const engine = v.engine?.[i] ?? 0;
+        if (m.physics && m.alive && !m.dying && (engine || m.flags & 8 || (seat && seat !== 3 && seat !== 7))) this.bodies?.leave(m);
         i = m.next;
         // Keep a distant specialist visible even if nearer passive ranks fill this tier.
         if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority--;
@@ -447,7 +456,7 @@ export class Army implements ClientModule {
         // lens cannot eat everything. Whoever has a level keeps it a little longer, or he would flicker on the border.
         const tall = (cam.projectionMatrix.elements[5] * 972 * outfit.look.height) / Math.max(0.3, m.distance),
           keep = (l: number) => (m.level <= l && !fresh ? 0.92 : 1);
-        let level = near && fine < 12 && tall > 468 * keep(0) ? 0 : near && rich < 70 && tall > 180 * keep(1) ? 1 : tall > 67 * keep(2) ? 2 : 3;
+        let level = near && fine < 6 && tall > 560 * keep(0) ? 0 : near && rich < 36 && tall > 215 * keep(1) ? 1 : some < 260 && tall > 105 * keep(2) ? 2 : 3;
         if (dense) {
           // Keep detailed faces in the front row, with a dead band at both edges.
           const d = m.distance,
@@ -455,9 +464,13 @@ export class Army implements ClientModule {
           level =
             d < 2.45 && count < 1 ? 0 : d < 4.85 + keep && count < 6 ? 1 : d < 7.4 + (m.level === 2 ? 0.5 : 0) && count < 30 ? 2 : 3;
         }
-        while (level < 3 && c.solid.written + outfit.solid[level] > c.solid.capacity * 0.78) level++;
+        for (; level < 3; level++) {
+          const into = level >= 2 ? c.rear : c.solid;
+          if (into.written + outfit.solid[level] <= into.capacity * 0.78) break;
+        }
         if (level === 0) fine++;
         else if (level === 1) rich++;
+        else if (level === 2) some++;
         // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
         const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
         m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
@@ -472,7 +485,7 @@ export class Army implements ClientModule {
         // Opaque front-to-back drawing lets early depth rejection skip most of the rear ranks.
         // Fading meshes and damaged shields join the cutout pass.
         const cutout = distant || veiled || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0)));
-        const list = cutout ? c.cards : c.solid;
+        const list = cutout ? c.cards : level >= 2 ? c.rear : c.solid;
         const tag = m.slot | (cutout ? 32768 : 0);
         if (!list.add(tag, level, outfit.solid[level])) {
           if (!cutout || !c.solid.add(m.slot, level, outfit.solid[level])) {
@@ -515,6 +528,10 @@ export class Army implements ClientModule {
             }
         }
         if (m.physics || (!m.alive && m.frozen)) {
+          // A living man with a body: his clips go on, only nobody draws them.
+          if (m.alive && this.bodies) pose(this.bodies.spare, m, 0, ctx, dt, this.time, fresh, near, seat);
+          m.drawn = this.frame;
+          m.level = level;
           count++;
           continue;
         }
@@ -549,6 +566,7 @@ export class Army implements ClientModule {
         count++;
       }
     }
+    this.bodies?.update(dt, ctx, this.time, this.frame);
     this.breath.flush();
     this.support.finish(ctx, this.time);
     this.ranks.flush();

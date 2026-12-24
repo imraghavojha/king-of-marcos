@@ -13,9 +13,11 @@ Holland Street is cut off, and somebody there needs what is in the cooler before
 | 1 Load | the Square | a dead truck, a cooler on the steps, three prisoners on the kerb who watch how you do it | they are gone with it | **The Italian Job, the garage:** you do everything right for somebody else |
 | 2 Chase | their road, 2.8 km by the river | your own truck, always just ahead | one of you is in it | **Uncharted 4, the convoy:** barrels first, then beside them, then over |
 | 3 Run | any of three roads | the street itself, about forty metres ahead of you | you are at Academy Street, with her | **Stagecoach, the flats:** riders beside you, not behind you |
-| 4 The wagon wall | Academy and Read | five wagons in chains, a drum | *she* is past it | **Mad Max, the canyon:** the only gate is shut and everybody behind you knows it |
-| 5 Gold | Read, the soccer field, Moore | a porch light, on before dark | she is at her door and the car stands still | **Mad Max: Fury Road, the last chase:** their second truck, and he has only one idea |
-| 6 A porch | Holland Street | an engine that ticks | | The breath is the ending |
+| 4 The wagons, on foot | Academy and Read | five wagons chained double, a ditch and stakes on both lawns, a camp behind them | the pin is out, or their own oxen have pulled the gate away | **Hussite wagon forts:** the wall is only opened from inside |
+| 5 Onto the truck | through the gap | Mrs. Ybarra at the wheel, and she does not stop well | everybody is on it | **Raiders of the Lost Ark:** you get onto a truck that rolls |
+| 6 Her way home | Read, a wrong turn, the soccer field | she drives, you stand on the bed, riders from behind and from the front | she stops and gives the wheel back | **Uncharted 4, Madagascar:** somebody else has the wheel |
+| 7 Gold | Read, the soccer field, Moore | a porch light, on before dark | she is at her door and the car stands still | **Mad Max: Fury Road, the last chase:** their second truck, and he has only one idea |
+| 8 A porch | Holland Street | an engine that ticks | | The breath is the ending |
 
 ## The load has an opinion
 
@@ -52,7 +54,8 @@ Riders come in turns, about every half minute: first for the bed, then for her. 
 | never chase | the thieves wait where they can be seen |
 | wreck the truck | something with wheels stands every 400 m, and if nothing does, somebody leaves a car at the corner |
 | leave her behind | the goal is she |
-| go around the wall | that is a way. There is a lawn on both sides |
+| go around the wall | with the truck: not this time. Ditch and stakes on both lawns. On foot: through the gardens on the right, through the stadium on the left, or over the wagons |
+| drive round the whole block | that is a way, and it counts: she is past the wall and one of you is at the wheel |
 | go on foot | she comes along |
 
 ## Four players

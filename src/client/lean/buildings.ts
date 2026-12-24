@@ -48,7 +48,7 @@ export class LeanBuildings implements CityHost {
     this.rest = 0; this.index.buildings.forEach((b, id) => {
       if (!b.panels || b.hero) return; const x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2; let now: Dress | undefined;
       for (const zone of zones) { const [cx, cz] = zone.center.length === 2 ? zone.center : [zone.center[0], zone.center[2]]; if (Math.hypot(x - cx, z - cz) <= zone.radius) now = zone.level ? { level: zone.level, contingent: zone.contingent } : undefined; }
-      if (now) this.army.set(id, now); else this.army.delete(id);
+      if (now) this.army.set(id, now); else this.army.delete(id); this.town.light(id, now ? [0.45, 0.3, 0.1, 0.05][now.level] : 0.45);
     });
   }
   private async dress(dt: number): Promise<void> {
@@ -61,7 +61,7 @@ export class LeanBuildings implements CityHost {
       } catch (error) { this.worn.set(t.name, text); console.warn('Nothing hangs on the houses of', t.name, (error as Error).message); } finally { this.making = false; this.rest = 0; } return;
     }
   }
-  light(_building: string | number, _share: number): void {}
+  light(building: string | number, share: number): void { this.town.light(typeof building === 'string' ? heroId(this.index, building) : building, share); }
   rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true): void { this.debris.spawn(specs, seed, push, null, dusty); }
 
   private ask(body: Ask): Promise<Reply | null> {

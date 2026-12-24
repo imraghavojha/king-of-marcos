@@ -59,8 +59,13 @@ export class Precipitation {
       const flat = eye.sub(p).mul(vec3(1, 0, 1)).normalize(), across = vec3(flat.z, 0, flat.x.negate());
       return ground.sub(eye.y).abs().greaterThan(9).select(vec3(0, -1e4, 0), p.add(across.mul(side.mul(size).mul(1.7))).add(vec3(0, 1, 0).mul(along.mul(size))));
     })(), particleLight(vec3(1.2), { thickness: 0.2 }), Fn(() => {
-      const p = uv().sub(vec2(0.5, 0)).toConst(), rise = p.x.abs().mul(2).pow(0.7).mul(0.85);
-      return smoothstep(0.24, 0.04, p.y.sub(rise).abs()).mul(smoothstep(0.5, 0.42, p.x.abs())).mul(age.oneMinus()).mul(environment.rain.mul(0.3).add(0.2));
+      // A crown of droplets: they fly up and apart and fall back, the middle ones highest. Drawn as lines they would look like birds.
+      const p = uv().sub(vec2(0.5, 0)).toConst(), up = age.mul(age.oneMinus()).mul(4).toConst(), sum = float(0).toVar();
+      for (const [x, high, thick] of [[-0.4, 0.42, 0.055], [-0.19, 0.7, 0.07], [0.03, 0.86, 0.06], [0.22, 0.6, 0.075], [0.41, 0.36, 0.05]]) {
+        const off = p.sub(vec2(age.mul(0.75).add(0.25).mul(x), up.mul(high).add(0.05))).mul(vec2(1.7, 1));
+        sum.addAssign(smoothstep(thick * 1.5, thick * 0.5, off.length()));
+      }
+      return sum.min(1).mul(age.oneMinus().sqrt()).mul(environment.rain.mul(0.35).add(0.25)).mul(smoothstep(0.5, 1.5, eye.sub(tsl.positionWorld).length()));
     })());
 
     this.snow = make('Snow', Fn(() => {

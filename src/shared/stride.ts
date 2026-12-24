@@ -30,18 +30,20 @@ export function unfit(v: number): number {
   if (v <= PACE.sprint) return WAS.jog + ((v - PACE.jog) * (WAS.sprint - WAS.jog)) / (PACE.sprint - PACE.jog);
   return (v * WAS.sprint) / PACE.sprint;
 }
+/** What legs hold against a speed `v`: hard first and soft at the end. */
+const hold = (v: number) => PUSH.brake + PUSH.harder * v;
 /**
- * A push on a player who stands on his feet. It used to be gone within a tenth of a second, 3.5 cm for every metre per second. Now he runs it
- * out like a run of his own, and 12 m/s would carry him fifteen metres. This is the push that costs him as many of his own steps as it did:
- * half of them by throwing him back, the other half by the time his legs need to get going again.
+ * A push that comes again with every tick, up to 1 m/s each time: a crowd that leans on him. His legs take back so much in a tick and no
+ * more. Whatever is above that adds up, and the crowd throws him across the street. So it is what they hold at SWAY metres per second.
  */
-/** `far`: metres for every metre per second. */
-export const jolt = (speed: number, far = 0.018) => (gait.on ? Math.sqrt((2 * PUSH.brake * far * speed * PACE.sprint) / WAS.sprint) : speed);
+const SWAY = 0.7;
+export const LEAN = () => (gait.on ? hold(SWAY) / 30 : 1);
 /**
- * A push that comes again with every tick, up to 1 m/s each time: a crowd that leans on him. His legs take back PUSH.brake / 30 in a tick and
- * no more. Whatever is above that adds up, and the crowd throws him across the street. So it stays just below.
+ * A blow or a shove from one of the many round him, m/s for `strike`. One comes every second, and used to move him 2 cm for every metre per
+ * second, 3.5 if he ran. Whoever staggers goes 9. So this is the push that moves him as far as it always did, or each blow would throw him out of reach of
+ * the next. A commander, a rider, a car or a blast comes rarely and throws in full.
  */
-export const LEAN = () => (gait.on ? (0.9 * PUSH.brake) / 30 : 1);
+export const nudge = (speed: number) => (gait.on ? speed * 0.25 : speed);
 /**
  * THE SECOND RULE. Whoever sees a blow coming used to be a step and a half away in a third of a second. Now he has to get going first. So
  * every warning is longer by the time he needs for that, in ticks: as many as before then get out of reach by stepping aside, not only by a dive.
@@ -109,14 +111,6 @@ const CREPT = 2.65;
 /** `fit` for somebody who crouches: what used to be a number of metres a second for his careful steps. */
 export const crept = (v: number) => (gait.on ? (v * PACE.crouch) / CREPT : v);
 
-/** Pushes a player on his feet as far as this push always did. For whatever hits him outside src/sim/pressure.ts: scenery, a sword, a wave. */
-export function shove(velocity: { [k: number]: number }, x: number, z: number) {
-  const now = Math.sqrt(x * x + z * z),
-    k = gait.on && now > 0.01 ? jolt(now) / now : 1;
-  velocity[0] += x * k;
-  velocity[2] += z * k;
-}
-
 /**
  * A horse has four ways of going and does not like the speeds between them, metres per second from and to. The first three from the manuals named
  * above, the last from what is left of PACE for a man in armour on its back.
@@ -126,8 +120,14 @@ export const HORSE = { walk: [0, 2], trot: [2.8, 4.4], canter: [4.5, 6.6], gallo
 export const horsey = (v: number) => (gait.on && v > HORSE.walk[1] && v < HORSE.trot[0] ? (v < 2.4 ? HORSE.walk[1] : HORSE.trot[0]) : v);
 
 /** From how far off somebody who goes at `v` has to slow down to stand still, and how fast he may still be with so many metres to go. */
-export const runOut = (v: number, gear: Gear) => (v * v) / (2 * PUSH.brake * gear.brake);
-export const arrive = (metres: number, gear: Gear) => (metres <= 0 ? 0 : Math.sqrt(2 * PUSH.brake * gear.brake * 0.8 * metres));
+export const runOut = (v: number, gear: Gear) => (v * v) / (2 * hold(v * MEAN) * gear.brake);
+export function arrive(metres: number, gear: Gear) {
+  if (metres <= 0) return 0;
+  const m = metres * gear.brake * 0.8, k = m * PUSH.harder * MEAN;
+  return k + Math.sqrt(k * k + 2 * m * PUSH.brake);
+}
+/** Over the whole way to a stand legs hold as much as at this share of the speed he began with. Within 4 % for whoever runs, 6 for a horse. */
+const MEAN = 2 / 3;
 
 /**
  * One step of his legs from the velocity he has (v[0], v[1]: x and z) to the one he wants, as `drive` in gait.ts does it for the player.
@@ -140,7 +140,7 @@ export function stride(v: [number, number], wantX: number, wantZ: number, gear: 
   let push = PUSH.start * gear.start * left;
   if (now > 0.25) {
     const along = (x * v[0] + z * v[1]) / (far * now), bend = PUSH.bend * gear.bend,
-      on = along > 0 ? push + (PUSH.late * gear.start * left - push) * Math.min(1, now / most) : PUSH.brake * gear.brake;
+      on = along > 0 ? push + (PUSH.late * gear.start * left - push) * Math.min(1, now / most) : hold(now) * gear.brake;
     push = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (bend * bend));
   }
   const step = Math.min(push * dt, far) / far;
@@ -150,7 +150,7 @@ export function stride(v: [number, number], wantX: number, wantZ: number, gear: 
 export const swing = (speed: number, gear: Gear, dt: number) => dt * (speed < 0.5 ? gear.spin : Math.min(gear.spin, (2.2 * PUSH.bend * gear.bend) / speed));
 /** Straight ahead only: the speed after one step from `now` on the way to `want`, whatever the most is that he could do by himself. */
 export function build(now: number, want: number, gear: Gear, dt: number) {
-  if (now >= want) return Math.max(want, now - PUSH.brake * gear.brake * dt);
+  if (now >= want) return Math.max(want, now - hold(now) * gear.brake * dt);
   const late = Math.min(1, now / PACE.sprint);
   return Math.min(want, now + (PUSH.start + (PUSH.late - PUSH.start) * late) * gear.start * dt);
 }

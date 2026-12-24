@@ -9,5 +9,5 @@ export const later = (time: number) => (gait.on ? Math.ceil(time * 1.35) : time)
 /** Ticks until a blow, a net or a flame that is announced for so long. */
 export const told = (ticks: number) => ticks + heed();
 export { gait };
-export { fit, heed, jolt } from '../../src/shared/stride.ts';
+export { fit, heed } from '../../src/shared/stride.ts';
 export { PACE } from '../../src/shared/gait.ts';
