@@ -5,7 +5,7 @@ import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
-import { act as fire, ashes, saved } from './fire.ts';
+import { act as fire, ashes, peopled, wayOut } from './fire.ts';
 import { fireAreas, fireCourse } from './well.ts';
 import { lines } from './lines.ts';
 
@@ -25,7 +25,7 @@ const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
   if (copyistsLeft(c) >= 4) c.act(cue('stacks/safe'));
   const g = host(c), a = g.s.army, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !saved(c, i)) c.retire(v.id[i]);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i]);
   g.s.missiles.length = 0;
 };
 
@@ -117,18 +117,18 @@ export default {
       settle: [cue('list/taken')],
       done: (c) => since(c, 'list') > 2,
     },
-    fire,
+    fire(house),
     {
       id: 'door',
       goal: 'The side door',
       region: ['low', 'high', 'quad', 'terrace'],
-      beacon: wayDown,
+      beacon: wayOut,
       enter: 'done',
       quiet: true,
       breath: 20,
       pressure: { limit: 10, rest: [16, 26], mix: night },
       arrive: [{ setProp: 'list', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
-      beats: [alive((c) => ears(hushed(c)), door, ashes)],
+      beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes)],
       nudge: () => [lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),
     },
