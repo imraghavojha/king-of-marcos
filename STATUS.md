@@ -1,5 +1,41 @@
-state: ready
-step: downs on the second new walk, 28841ca6: 8 of my 8 missions played (education-commons has 09 to 16)
+state: working
+step: the three unfinished games are explained and the lab's player is repaired; replays on the final walk and the swap test of 04 are running
+
+## Why three games alone did not reach the end on 28841ca6
+Two causes in the lab's player, one old defect of the game that the old walk has as well, and one fight that has become longer. The wall he leans on is in none of the three.
+
+**1. 01 `drive`, seeds 2 and 3, and 02 `gate`, seed 1: he does not get into the car the marker stands on. The lab's player.**
+He pressed the key for a car only when the goal was more than 40 m away. In 01 the goal is the driver's door of the truck (`drive.ts`, `onward`), in 02 the middle of the truck (`gateBeacon` returns `pulls.position`).
+- 01 seed 2: from 8:13 to 12:30 he circles round the truck at [3622, -33, -376], never more than 15 m from it. The game offers `drive` for 49 s, the truck is whole, empty and not locked, and he presses the key in no step of it. After 20 s beside it the marker goes to the road, and he walks the 1.2 km on foot: 3603,-403 at 12:36, 3069,-185 at 19:48. Only 5% of the time does he push without moving.
+- 01 seed 3: the same truck, but he climbs onto it (see 2), and from 8:48 he walks to [3117, -32, -181].
+- 01 seed 4 is the same on both builds: he never drives there, on 28841ca6 and on ec0bb15b, and is put on by the lab.
+- 02 seed 1: from 3:36 to 5:46 he stands on the truck at [2411 to 2414, -27.2, -385], two metres above the marker.
+
+**2. On a car he hangs at the edge of the roof. The game, on every walk; the lab's player made it long.**
+Whoever steps over the edge of a car's roof stays in the air 1 cm below it, for ever, whatever direction he holds. Only a jump gets him off (0.7 s). Measured with nobody but the player, 4 starts from 2 cars, up to 37 s: 5a86579a (old walk), ec0bb15b and 28841ca6 all hang. Cause: `freePosition` in `movement.ts`. With his feet up to 15 cm outside the edge the nearest free place is back on the roof, so he is put there and his speed is taken, in every step again. So the new walk did not bring it. It creeps along the edge more slowly, though: forward 0 to 0.2 m in 8 s, on the old walk 0.7 to 1.8 m.
+In the games: 01 seed 3 hung 56 s in all (18 s at once, [3619.7, -31.0, -376.8]), 02 seed 1 68 s (16 s at once, [2413.5, -27.2, -385.1]); on ec0bb15b up to 13 s in a game, on the old walk 8 s in 01 seed 2. The lab's player never jumped there. A person will, after a moment of wondering.
+
+**3. 04 `The bowl`, seed 2: no standstill.** He fights all the time inside the ring (x 1270 to 1330, z -237 to -170), pushes without moving 2% of the time, and is never longer than 17 s within three metres. The act took 13:23 with 8 downs in it and a restart in the last round. But it is no single unlucky game: it is longer in all four seeds, 621, 803, 891 and 642 s against 513, 605, 518 and 344 s on ec0bb15b. Whether the walk does that or the men who no longer take a step back for flight (`chase.ts`) is being played now.
+
+**02 `out`, seed 1 (5:33):** downs, not a standstill: six of them, and a restart. `gate` after 5:46 as well: five downs and two restarts. On ec0bb15b seed 4 did not finish either, with 18 downs.
+
+**The repair: `ba85fcb3`,** one commit straight on 2f6ebf13, the tip of `cloud/new-walk` as I found it: `git fetch origin cloud/north-halls && git cherry-pick ba85fcb3`. Only `tools/lab/players.ts`, `tools/lab/person.ts` and a new test, `tests/lab/players.test.ts`, which fails without it. He gets in when the marker is within 2.5 m of the car beside him, and he jumps after hanging for a second. The merge below it on this branch is only there so that the commit has its place.
+
+| alone, 28841ca6 | before | with the repair |
+|---|---|---|
+| 01 seed 1 | 11:52 | 8:55 |
+| 01 seed 2 | not finished | 10:37 |
+| 01 seed 3 | not finished | 10:38 |
+| 01 seed 4 | 13:06 | 12:12 |
+| 02 seed 2 | 7:14 | 7:19 |
+| 02 seed 3 | 8:53 | 10:00 |
+| 02 seed 4 | 8:13 | 11:46 |
+
+In all four games of 01 he drives now, for a minute and a half, and hangs for no longer than a second. 02 seed 1 is being played again.
+
+**Said wrongly before:** I wrote that ec0bb15b and 28841ca6 cannot be compared cleanly because the lab's player changed. That was not all: the missions (01, 02, a barrel in 04) and `src/sim` (`chase.ts`, `army.ts`, `navigation.ts`, `pastime.ts`, `gesture.ts`) changed between them too. The differences are those of the build and not of the walk alone.
+
+**Needs from others:** `src/shared/movement.ts`, `freePosition`: whoever is already falling beside a roof should be let go outwards and not be lifted back onto it.
 
 ## Downs on the second new walk, 28841ca6, missions 01 to 08
 Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act.
