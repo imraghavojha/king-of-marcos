@@ -1603,7 +1603,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 
 ## 12 · Quiet Floor
 
-Acts: candles, quiet, dark, door, names.
+Acts: candles, quiet, dark, fire, door, names.
 
 | Cue or prop | What it is |
 |---|---|
@@ -1688,6 +1688,33 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
 | plug | The plug of the headphones on 6 |
 | life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
+
+### The fire
+
+What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound yet. All that was quiet becomes loud here, so the first of it should be very small: a pen that stops. After `fire/pages` it should be quieter than before.
+
+| Cue | What it is |
+|---|---|
+| fire/nods | A pen stops, and nobody has been heard. A head on a table, 2 s later a candle that rolls |
+| fire/line | Paper catches, and the flame runs along a line overhead: a flutter that comes closer |
+| fire/beam | Wood gives over the passage. One second later a beam comes down with sparks |
+| fire/out | The line burns on along the passage, past them. Behind them the ceiling shuts the way |
+| fire/far | The far half of three floors falls into the well, one after another, 0.8 s apart, with all the stacks. Then the draught: the fire breathes in |
+| fire/near | The near half. Cords snap, and a heavy cloth unrolls, seven metres of it |
+| fire/slide | They hang on the cloth. Shelves come over the edge at every floor, books past the ears |
+| cloth, jump | The lines themselves, `fireCourse.lines` |
+| fire/smoke | Everything dull. Coughing, and in it a stick |
+| fire/taps | The Archivist's iron-shod stick, twice a second, at the piece `cane`. The same sound as `blind/cane`, and now it means: this way |
+| fire/rings | If he is dead: the novice's handbell instead |
+| fire/rows | Five shelves, one pushes over the next, 100 books each |
+| fire/cane | He walks on, hands on shoulders behind him |
+| fire/sheet | The edge of floor 5 gives way behind them |
+| fire/caught | Somebody lands in a cloth that two men hold |
+| fire/bell | Iron groans for 1.5 s, then the bell falls from floor 4 to the cellar and rings at every edge. The loudest sound of the mission |
+| fire/pages | Nothing. Pages come down, a far crackle, nine seconds. No music |
+| fire/home | The people from floor 5 are outside |
+| fire/slot/1 to 12 | One more book out through the flap, every 4 s |
+| fire/saved/0 to 13, fire/saved/blind | Who sits in the grass afterwards. For the stage, no sound |
 
 ## 13 · Bus Loop
 

@@ -1,12 +1,26 @@
-state: working
-step: mission 12, the big moment "The fire climbs": the act is hooked in and plays from the first page to the bell; now the moments test, then the staging
+state: ready
+step: mission 12, the big moment "The fire climbs": it can be played through, and nobody misses it in 21 games; the long measurement is running
 ## Take over
-Nothing yet. New files: `content/missions/12-quiet-floor/fire.ts` (who does what), `well.ts` (what falls, the lines, the places).
+Mission 12, a new act `fire` between `dark` and `door`. How it works: `content/missions/12-quiet-floor/NOTES.md`, "The fire". Its signals: `content/missions/SIGNALS.md`, section 12, "The fire".
+
+New files, all mine: `12-quiet-floor/fire.ts`, `12-quiet-floor/well.ts` (what falls, lines, places), `src/client/stage/missions/12-fire.ts`, `tests/missions/fire-12.test.ts`.
+
+Hook lines in `12-quiet-floor/index.ts`:
+- `import { act as fire, ashes, peopled, wayOut } from './fire.ts'` and `import { fireAreas, fireCourse } from './well.ts'`
+- `areas: { ...areas, ...fireAreas }` and `course: fireCourse`
+- `fire(house),` between `dark` and `door`
+- in `door`: `beacon: wayOut`, `breath: 20`, `beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes)]` in place of `[house, gallery]`
+- in `names`: `alive(ashes)` as the first beat
+
+Hook lines in `src/client/stage/missions/12.ts`: the import, `fire(f)` after `life(...)`, `dark()` is also true after `fire/line`, `bell()` returns after `fire/bell`.
 ## Tested
-`moments 12 --draw`, "plays along" and "stops", seed 1: all thirteen steps happen, some are not seen well enough yet. Nothing else yet.
+See the last lines of this file for the long measurement.
+- `tests/missions/fire-12.test.ts` 9 of 9, `quiet-floor.test.ts` 13 of 13, `life-12.test.ts` 27 of 27, `every-4.test.ts` for mission 12 3 of 3, tsc clean.
 ## Pictures, please
-None yet.
+One film decides more than pictures: act `fire` from the start to the first seconds of `door`, one player. What I cannot judge here: whether it is light enough on 7 and dark enough on 5, whether the banner reads as cloth, whether the flames in the well hide the edge.
+If pictures: `fire/far` + 2.5 s, `fire/slide` + 1 s, `fire/cane` + 3 s, `fire/bell` + 2 s, and the Quad in `names`.
 ## Needs from others
-Nothing yet.
-## Open
-Staging, tests, notes, signals, the long measurement.
+- **ears.ts:** the horn (`boy`) should not come once `fire` is marked. I set the mark `boy` myself; a line `if (counters.fire !== undefined) return;` in front of it would say it more honestly.
+- **door.ts:** `DOWN` could begin at the foot of the open stair when `counters.fire` is set. I set `counters.down` and lead the first piece with my own `wayOut`.
+- **blind.ts:** nothing. The fire uses the boss `archivist`, the groups `novice/0`, `novice/1`, and no counter of blind.ts. If the archivist patch renames the groups, `chain` in fire.ts is the one line to change.
+- **Sound (`src/client/audio/told.ts`):** all `fire/...` signals are silent so far. The three that matter: `fire/nods` (a pen stops), `fire/taps` (the stick, twice a second, at the piece `cane`), `fire/bell`.
