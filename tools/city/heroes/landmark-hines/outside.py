@@ -15,10 +15,14 @@ def terr(f, widths, gaps=(), seed=0, hedge=1.5, cell=3.0):
                 v0 += wide
         e = c + w / 2
 wide3 = (1.5, 1.5, 1.2)
-terr(FN["ws"], wide3, [(12.88, 4.6)], 1); terr(FN["ww"], wide3, [(12.8, 3.0)], 2); terr(FN["wm"], wide3, [(7.4, 1.0)], 3); terr(FN["tw0"], (1.5, 1.3), (), 4); terr(FN["tn0"], (1.5, 1.3), (), 5); terr(FN["te0"], (1.5, 1.3), (), 6); terr(FN["wn"], (1.5, 1.3), [(0.0, 2.8)], 7)
-terr(FN["en"], (1.4,), [(2.4, 3.4)], 8); terr(FN["ee"], (1.5, 1.3), [(11.85, 4.4)], 9); terr(FN["tb0"], (1.5, 1.3), (), 10); terr(FN["tb1"], (1.5, 1.3), [(11.4, 2.6)], 11); terr(FN["fw"], (1.5, 1.3), (), 12)
+terr(FN["ws"], wide3, [(12.78, 3.52)], 1); terr(FN["ww"], wide3, [(12.8, 3.0)], 2); terr(FN["wm"], wide3, [(7.4, 1.0)], 3); terr(FN["tw0"], (1.5, 1.3), (), 4); terr(FN["tn0"], (1.5, 1.3), (), 5); terr(FN["te0"], (1.5, 1.3), (), 6); terr(FN["wn"], (1.5, 1.3, 1.3), [(0.0, 2.8)], 7)
+terr(FN["en"], (1.4,), [(2.4, 3.4)], 8); terr(FN["ee"], (1.5, 1.3, 1.2), [(11.85, 4.4)], 9); terr(FN["tb0"], (1.5, 1.3), (), 10); terr(FN["tb1"], (1.5, 1.3, 1.4), [(11.4, 1.9)], 11); terr(FN["fw"], (1.5, 1.3), (), 12)
 [quadslab("bed", q, t, MULCH) for q, t in ((rect(X1, -20.9, X1 + 2.8, -18.12), 0.05 + land(26, -19.5)), (rect(X0 - 2.8, Y1, X0, Y1 + 2.8), land(-26.4, 13.2) + 0.05), (rect(TX0 - 2.8, TY, TX0, TY + 2.8), land(-18.6, 21.8) + 0.05), (rect(TX1, TY, TX1 + 2.8, TY + 2.8), land(-11, 21.8) + 0.05))]
 
+for i, (cx, cy) in enumerate(((X0, Y0), (X0, Y1))):  # the two west corners, square by square
+    if i: continue
+    for a in range(3):
+        for c in range(3): u0, u1 = [sum(wide3[:t]) for t in (a, a + 1)]; v0, v1 = [sum(wide3[:t]) for t in (c, c + 1)]; quadslab("bed", rect(cx - u1, cy - v1, cx - u0, cy - v0), sum(land(cx - u, cy - v) for u in (u0, u1) for v in (v0, v1)) / 4 + 0.05, MULCH if not a and not c else LAWN, 1.4)
 # ---- The forecourt under the folded roof: flags, a wall that holds the hill, steps on the low side.
 PZ = 2.18; PX0, PX1, PY = -0.1, 14.3, -21.6
 for i in range(5):
@@ -31,12 +35,20 @@ s.lamp(5.6, -23.2, land(5.6, -23.2)); s.lamp(18.4, -22.4, land(18.4, -22.4)); s.
 for x in (3.8, 7.8, 11.8): m = next(p for p in kit.panels if p.name == f"fold.{min(5, int((x - CX0) / w_))}").mesh((0, 0, 0)) if (w_ := (CX1 - CX0) / 6) else None; m.box((x - 0.5, -19.8, CZ - 0.02), (x + 0.5, -19.65, CZ + 0.06), "paint#fff1d8@0!0.8", ""); kit.light((x, -19.7, CZ - 0.4), "#ffe6bd", 800, 8, "walk")
 
 # ---- The way in from the street above: down between two walls to the reading room door.
-QX0, QX1 = -14.85, -11.95; qy, zq = -19.9, land(-13.4, -19.9) + 0.02; quadslab("walk", rect(QX0, -15.4, QX1, Y0), PZ, WALK, PZ + 0.5); s.steps((-13.4, -15.4, PZ), (-13.4, qy, zq), QX1 - QX0, 13, WALK); REGIONS.append((rect(QX0, -15.4, QX1, Y0), PZ)); [REGIONS.append((rect(QX0, -15.4 - 1.5 * (i + 1), QX1, -15.4 - 1.5 * i), PZ + (zq - PZ) * i / 3)) for i in range(3)]
+QX0, QX1 = -14.85, -11.95; qy, zq = -19.9, land(-13.4, -20.9) + 0.02; quadslab("walk", rect(QX0, -15.4, QX1, Y0), PZ, WALK, PZ + 0.5); s.steps((-13.4, -15.4, PZ), (-13.4, qy, zq), QX1 - QX0, 13, WALK); REGIONS.append((rect(QX0, -15.4, QX1, Y0), PZ)); [REGIONS.append((rect(QX0, -15.4 - 1.5 * (i + 1), QX1, -15.4 - 1.5 * i), PZ + (zq - PZ) * i / 3)) for i in range(2)]
 for x in (QX0 - 0.15, QX1 + 0.15): s.wall([(x, Y0 - 0.02), (x, -15.4), (x, qy)], 0.2, [max(PZ + 0.5, land(x, Y0) + 0.35), land(x, -15.4) + 0.45, zq + 0.55], 0.3, BRICK, BAND, "brick")
-s.pipe_rail((-13.4, -15.6, PZ), (-13.4, qy, zq)); f = Facade(kit, "porch", (-11.8, Y0 - 1.5), (-15.0, Y0 - 1.5)); p = kit.panel("porch", "roof", "slab", (-13.4, Y0 - 0.8, 5.35), 0, 0, (3.4, 1.6, 0.18), 2, supports=",".join(q.name for q in kit.panels if q.name.startswith("ws.1.") and abs(q.center[0] + 13.5) < 2.6 and q.kind == "wall"), shows=True) if False else None
+quadslab("walk", [(QX0 - 0.3, qy - 1.5), (QX1 + 0.3, qy - 1.5), (QX1 + 0.3, qy), (QX0 - 0.3, qy)], zq, WALK, zq + 0.3); s.pipe_rail((-13.4, -15.6, PZ), (-13.4, qy, zq)); f = Facade(kit, "porch", (-11.8, Y0 - 1.5), (-15.0, Y0 - 1.5)); p = kit.panel("porch", "roof", "slab", (-13.4, Y0 - 0.8, 5.35), 0, 0, (3.4, 1.6, 0.18), 2, supports=",".join(q.name for q in kit.panels if q.name.startswith("ws.1.") and abs(q.center[0] + 13.5) < 2.6 and q.kind == "wall"), shows=True) if False else None
+
+for x0, x1 in ((QX0 - 2.7, QX0 - 0.3), (QX1 + 0.3, QX1 + 2.7)):  # grass steps on both sides of the sunken stair
+    for i in range(4): y = Y0 - 4.2 - 1.3 * i; quadslab("bed", rect(x0, y - 1.3, x1, y), sum(land(a, c) for a in (x0, x1) for c in (y, y - 1.3)) / 4 + 0.05, LAWN, 5)
+def bank(a, z, width, host="plaza", over=WALK):
+    """Sloping pavement on a hillside; it is carried by the forecourt beside it."""
+    n = len(kit.panels); s.ramp((*a, land(*a) + 0.05), (*z, land(*z) + 0.05), width, over, 0.9)
+    for p in kit.panels[n:]: p.props["supports"] = min((q for q in kit.panels if q.name.startswith(host)), key=lambda q: math.dist(q.center[:2], p.center[:2])).name
+bank((-4.1, PY - 1.95), (7.1, PY - 1.95), 3.4); bank((-2.2, FY), (-2.2, PY - 0.3), 3.7); quadslab("plaza", rect(FX1 + 0.02, FY, 14.3, -18.12), PZ, WALK, PZ + 0.6)
 
 # ---- West, north and east doors.
-f = FN["ww"]; quadslab("walk", rect(X0 - 2.9, -1.6, X0, 1.4), PZ, WALK, PZ + 0.5); REGIONS.append((rect(X0 - 2.9, -1.6, X0, 1.4), PZ)); walllamp(f, "ww.1", 14.2, S_ + 2.6)
+f = FN["ww"]; quadslab("walk", rect(X0 - 2.9, -1.6, X0, 1.4), PZ, WALK, PZ + 0.5); REGIONS.append((rect(X0 - 2.9, -1.6, X0, 1.4), PZ)); quadslab("walk", rect(X0 - 5.0, -1.6, X0 - 2.9, 1.4), PZ - 0.02, WALK, PZ + 0.5) if land(X0 - 4, 0) < PZ + 0.1 else s.name("walk"); walllamp(f, "ww.1", 14.2, S_ + 2.6)
 f = FN["en"]; quadslab("walk", rect(6.2, Y1, 9.6, Y1 + 2.4), G - 0.02, WALK, 0.8); s.ramp((7.9, Y1 + 4.6, land(7.9, Y1 + 4.6) + 0.02), (7.9, Y1 + 2.4, G - 0.02), 2.6, WALK); walllamp(f, "en.0", 3.9, G + 2.7); walllamp(f, "en.0", 0.9, G + 2.7)
 f = FN["ee"]; quadslab("walk", rect(X1, -1.7, X1 + 1.7, 1.7), G - 0.02, WALK, 1.9); xe = X1 + 4.3; s.steps((xe, 0.0, land(xe, 0) + 0.02), (X1 + 1.7, 0.0, G - 0.02), 2.4, 9, WALK); [s.pipe_rail((X1 + 1.7, y, G), (xe, y, land(xe, y))) for y in (-1.25, 1.25)]; [s.pipe_rail((X1 + 0.05, y, G), (X1 + 1.65, y, G)) for y in (-1.62, 1.62)]; walllamp(f, "ee.0", 10.6, G + 2.7)
 # A rack of forgotten bicycles by the back door.
@@ -59,5 +71,5 @@ TOP = R; unit("ac.2", O, 11.2, 5.4, 4.2, 2.2, 1.9, 0.0, 0); unit("ac.3", O, 17.4
 for i, (x, y, z) in enumerate(((-3.6, -8.6, U), (-21.6, 6.6, U), (2.6, 9.0, U), (7.4, -10.4, R), (21.8, 9.8, R), (8.0, 9.4, R))): k = 2 if z < 7 else 3; p = kit.panel(f"hatch.{i}", "parapet", "metalSheet", (x, y, z + 0.3), 0, 0, (1.3, 0.6, 1.3), k); m = p.mesh(None); m.box((-0.65, -0.65, -0.3), (0.65, 0.65, 0.18), "paint#e3e2dc@0.3", "z-"); m.box((-0.7, -0.7, 0.18), (0.7, 0.7, 0.28), "paint#a9c4cc@0.1!0.1", "z-")
 for i, (x, y, z) in enumerate(((-23.4, -3.0, U), (-15.8, 4.4, U), (-10.2, -10.9, U), (1.4, -4.6, U), (9.4, -16.2, U), (4.2, -14.4, U), (13.4, -3.0, R), (21.0, -10.6, R), (15.2, 10.2, R))): p = kit.panel(f"vent.{i}", "column", "steelColumn", (x, y, z + 0.45), 0, 0, (0.24, 0.9, 0.24), 3 if z < 7 else 4); p.mesh(None).lathe([(0.09, -0.45), (0.09, 0.3), (0.16, 0.32), (0.13, 0.45), (0.0, 0.45)], (0, 0, 0), "steel#9b9ea0@0.3", 9)
 p = kit.panel("aerial", "column", "steelColumn", (-14.9, 16.2, R + 1.25), 0, 0, (0.3, 2.5, 0.3), 4); m = p.mesh((-14.9, 16.2, R)); m.tube((0, 0, 0), (0, 0, 2.5), 0.035, STEEL_, 7); [m.beam((-0.7 + 0.12 * i, 0, 1.35 + 0.3 * i), (0.7 - 0.12 * i, 0, 1.35 + 0.3 * i), 0.02, 0.02, STEEL_) for i in range(4)]
-s.bench(-17.0, -10.8, U, 0) if False else None; m = b.on(-14.9, 13.0, U); m.box((-17.1, 12.6, U), (-16.7, 14.4, U + 0.45), "planks#a88a5c@0.3", "z-")
+s.bench(-17.0, -10.8, U, 0) if False else None; m = b.on(-14.9, 13.0, U); m.box((-16.86, 12.5, U), (-16.46, 14.0, U + 0.45), "planks#a88a5c@0.3", "z-")
 kit.light((-14.9, 19.4, U + 3.4), "#ffd9a0", 420, 8, "roof"); m = b.above(-14.9, 19.4, U); m.box((-15.1, 19.2, TTOP - 1.5), (-14.7, 19.6, TTOP - 1.35), "paint#fff0d0@0!0.8", "") if False else None

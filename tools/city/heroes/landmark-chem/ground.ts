@@ -1,4 +1,4 @@
-// Where the ground, after this building's cuts, comes up through its lowest floor. Every line is grass in a room. Then the trenches the cuts leave open outside.
+// Where the ground, after this building's cuts, comes up through its lowest floor. Every line is grass in a room. Then the trenches the cuts leave open outside, where no paving or bed covers them.
 //   node --experimental-strip-types tools/city/heroes/landmark-chem/ground.ts [slug]
 import { readFileSync } from 'node:fs';
 import { cutGround } from '../../../../src/shared/city-load.ts';
@@ -25,7 +25,7 @@ for (let x = Math.min(...xs) - 5; x < Math.max(...xs) + 5; x += 0.4) for (let y 
   for (let i = 0; i < sheets.length; i++) if (!sheets.some((q, j) => j > i && q[0] < sheets[i][1] + 1.2)) { low = sheets[i][1]; break; }
   for (const q of sheets) if (q[1] < was + 1.2) high = Math.max(high, q[1]);
   const g = land.terrainHeight(wx, wz); n++;
-  if (!indoors) { if (was - Math.max(g, high) > 0.25) { const key = `${Math.round(x / 2) * 2}, ${Math.round(y / 2) * 2}`, o = pits.get(key) ?? { n: 0, most: 0 }; o.n++; o.most = Math.max(o.most, was - Math.max(g, high)); pits.set(key, o); } continue; }
+  if (!indoors) { if (high < g && was - g > 0.25) { const key = `${Math.round(x / 2) * 2}, ${Math.round(y / 2) * 2}`, o = pits.get(key) ?? { n: 0, most: 0 }; o.n++; o.most = Math.max(o.most, was - Math.max(g, high)); pits.set(key, o); } continue; }
   if (g > low + 0.03) { const key = `${Math.round(x / 2) * 2}, ${Math.round(y / 2) * 2}`, o = found.get(key) ?? { n: 0, most: 0 }; o.n++; o.most = Math.max(o.most, g - low); found.set(key, o); }
 }
 console.log(`${slug}: ${n} spots, ground above the floor near ${found.size} places`);

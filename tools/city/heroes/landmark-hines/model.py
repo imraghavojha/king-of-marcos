@@ -99,13 +99,13 @@ outer(shT, "ts0", (TX1, Y1), (TX0, Y1), (2,), lambda k: [(2.4, door(1.3))], par=
 
 # ---- Floors. Terrazzo below, a red roof above; the foyer and the wing end one storey lower than the house.
 P_ = lambda name, ring, z, t, build, st, over, under, **more: pieces(kit, b, name, ring, z, t, build, st, over, under, **more)
-CORE, TOWER = lab.Frame(22.75, 1.2, 0), lab.Frame((TX0 + TX1) / 2, 14.75, 0)
+CORE, TOWER = lab.Frame(22.75, 1.2, 0), lab.Frame((TX0 + TX1) / 2 - 0.35, 14.75, 0)
 hole = lambda F, k: (lambda r: (F.x + r[0], F.y + r[1], F.x + r[2], F.y + r[3]))(well(0, 0, LV[k], LV[k + 1]))
 SDX0, SDX1, SUY, SDY = 6.4, 15.4, -5.55, -8.1; DOWN, VOID = (7.6, -9.25, SDX1, -6.95), (XM, -11.0, SDX1, -4.4)  # the hall: up along the mural, down beside it
 HOUSE = [(X0, Y0), (X1, Y0), (X1, Y1), (TX1, Y1), (TX1, TY), (TX0, TY), (TX0, Y1), (X0, Y1)]
 P_("g", HOUSE, G, 0.45, "slab", 0, "concrete#a8a396@0.25", None); P_("gt", rect(FX1, -18.12, X1, Y0), G, 0.45, "slab", 0, "concrete#a8a396@0.25", None); P_("sf", rect(FX0, FY, FX1, Y0), S_, 2.6, "slab", 0, TERRAZZO, None)
 P_("s", HOUSE, S_, 0.35, "slab", 1, TERRAZZO, WAFFLE, holes=[hole(CORE, 0), hole(TOWER, 0), DOWN]); P_("st", rect(FX1, -18.12, X1, Y0), S_, 0.35, "slab", 1, "tileFloor#b3664a@0.25", WAFFLE)
-P_("u", [(XM, Y0), (X1, Y0), (X1, Y1), (XM, Y1)], U, 0.35, "slab", 2, "carpet#3f5670@0.12", WAFFLE, holes=[hole(CORE, 1), VOID]); P_("ut", rect(TX0, Y1, TX1, TY), U, 0.35, "slab", 2, TERRAZZO, WAFFLE, holes=[hole(TOWER, 1)])
+P_("u", [(XM, Y0), (X1, Y0), (X1, Y1), (XM, Y1)], U, 0.35, "slab", 2, "carpet#3f5670@0.12", WAFFLE, holes=[hole(CORE, 1), VOID]); P_("ut", rect(TX0, Y1, TX1, TY), U, 0.35, "slab", 2, TERRAZZO, WAFFLE, holes=[(*hole(TOWER, 1)[:3], 18.2)])
 P_("rw", [(X0, Y0), (FX0, Y0), (FX0, FY), (FX1, FY), (FX1, Y0), (XM, Y0), (XM, Y1), (X0, Y1)], U, 0.35, "steelDeck", 2, RED, WAFFLE, kind="roof", shown=True)
 P_("re", rect(XM, Y0, X1, Y1), R, 0.35, "steelDeck", 3, RED, WAFFLE, kind="roof", shown=True, holes=[hole(CORE, 2)]); P_("rt", rect(TX0, Y1, TX1, TY), R, 0.35, "steelDeck", 3, RED, WAFFLE, kind="roof", shown=True)
 

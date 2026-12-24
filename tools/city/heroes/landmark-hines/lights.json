@@ -1330,6 +1330,138 @@
    "candela": 420,
    "radius": 8,
    "circuit": "roof"
+  },
+  {
+   "position": [
+    57.28,
+    -17.37,
+    -89.13
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    65.6,
+    -21.87,
+    -95.57
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    36.79,
+    -17.37,
+    -88.35
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    52.95,
+    -17.39,
+    -79.94
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    65.53,
+    -17.39,
+    -80.74
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    68.51,
+    -17.37,
+    -87.44
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    60.58,
+    -22.61,
+    -114.69
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    23.13,
+    -17.39,
+    -100.01
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    77.63,
+    -22.99,
+    -100.14
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    36.51,
+    -12.87,
+    -112.68
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
+  },
+  {
+   "position": [
+    37.13,
+    -12.87,
+    -89.37
+   ],
+   "color": "#ff9a4a",
+   "candela": 170,
+   "radius": 8,
+   "circuit": "occupied",
+   "flicker": 0.3
   }
  ]
 }

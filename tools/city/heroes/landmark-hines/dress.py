@@ -143,8 +143,15 @@ def tone(x0, y0, x1, y1, k, wall, floor=None, hh=1.05, rail=None, border=None, s
 CKN = CN + 0.08; CKS = CS - 0.08; HI = 2.45
 tone(-24.72, CKN, -17.38, YB, 1, "paint#7f9f8a@0.1", "tileFloor#8d9a80@0.2", HI, WALNUT); tone(-17.22, CKN, -12.48, YB, 1, "paint#d9b25a@0.1", None, HI, WALNUT, None, "e"); tone(-12.32, CKN, -5.08, YB, 1, "paint#b5714a@0.1", "tileFloor#a58a6a@0.2", HI, WALNUT); tone(-4.92, CKN, 5.42, YB, 1, "paint#7d92a8@0.1", "tileFloor#8b8f8f@0.2", HI, WALNUT)
 tone(5.58, CKN, 15.42, YB, 1, "paint#4f6274@0.1", "carpet#6b6f70@0.15", HI, "paint#c98f2e@0.1"); tone(15.58, CKN, 20.97, YB, 1, "paint#8c8a4e@0.1", "carpet#7a6a4a@0.15", HI, WALNUT); tone(21.13, 6.43, XB, YB, 1, "paint#b5714a@0.1", "carpet#6b5a4a@0.15")
-tone(-24.72, YA, -20.48, CKS, 1, "planks#8a5c38@0.08", "carpet#77734f@0.15", 1.1, "planks#5a3a24@0.08"); tone(-20.32, YA, -15.48, CKS, 1, "planks#8a5c38@0.08", "carpet#5a6a70@0.15", 1.1, "planks#5a3a24@0.08"); tone(-15.32, YA, -11.88, CKS, 1, "paint#b5714a@0.1", None, HI, WALNUT, None, "e"); tone(-11.72, YA, -0.68, CKS, 1, "paint#3f5a4c@0.1", "carpet#5c5a44@0.15", HI, WALNUT)
+tone(-24.72, YA, -20.48, CKS, 1, "planks#8a5c38@0.08", "carpet#77734f@0.15", 1.1, "planks#5a3a24@0.08"); tone(-20.32, YA, -15.48, CKS, 1, "planks#8a5c38@0.08", "carpet#5a6a70@0.15", 1.1, "planks#5a3a24@0.08"); tone(-15.32, YA, -11.88, CKS, 1, "paint#b5714a@0.1", None, HI, WALNUT, None, "ew"); tone(-11.72, YA, -0.68, CKS, 1, "paint#3f5a4c@0.1", "carpet#5c5a44@0.15", HI, WALNUT)
 tone(15.68, YA, XB, CKS, 1, "paint#d9b25a@0.1", "tileFloor#a8927a@0.2", 1.05, WALNUT); tone(-0.52, YA, 5.3, -4.5, 1, "planks#8a5c38@0.08", None, HI, "planks#5a3a24@0.08", None, "w")
 [tone(x0, -4.32, x1, CKS, 1, c, "tileFloor#cfc9b8@0.1", 1.5, WHITE) for x0, x1, c in ((2.48, 7.12, "tileFloor#6f8f9a@0.05"), (7.28, 11.12, "tileFloor#c08a5a@0.05"), (11.28, 15.52, "paint#8c8a4e@0.1"))]
 floor_(-24.6, CS + 0.55, 24.2, CN - 0.55, "granite#a8927a@0.06", None, 1) if False else [floor_(a, -0.75, a + 5.3, 0.55, "granite#a5907a@0.06", None, 1) for a in (-24.4, -19.1, -13.8, -8.5, -3.2, 2.1, 7.4, 12.7, 18.0)]  # a darker strip of terrazzo down the corridor
 floor_(6.0, -12.1, 15.2, -9.9, "granite#a5907a@0.06", "granite#5f5345@0.06", 1); floor_(0.4, -17.4, 12.4, -13.4, "granite#a5907a@0.06", "granite#5f5345@0.06", 1)
+# The west wall of the foyer: walnut, and a board of little brass plates for everyone who gave money.
+tone(FX0 + T, FY + 0.5, FX1 - T, Y0 - 0.1, 1, "planks#8a5c38@0.08", None, HI, "planks#5a3a24@0.08", None, "ew"); W1 = lab.Frame(FX0 + T + 0.03, 0, -q90); m = on(W1, 14.6, 0.5, 1)
+W1.box(m, (13.5, 0.0, S_ + 0.95), (15.7, 0.04, S_ + 2.25), "planks#4a2f1e@0.08", "y-")
+for i in range(9):
+    for j in range(7): (i * 5 + j * 3) % 11 and m.face([W1(13.62 + i * 0.22 + a, 0.045, S_ + 1.05 + j * 0.13 + c) for a, c in ((0, 0), (0.18, 0), (0.18, 0.08), (0, 0.08))], ("paint#b8903f@0.05", "paint#a8842f@0.1")[(i + j) % 2], W1.way(0, 1))
+m.text("WITH THANKS", W1(14.6, 0.045, S_ + 2.08), 0.11, "paint#c9a13d@0.05", 0.002, right=W1.way(-1, 0), fit=1.6)
+bigmap(lab.Frame(FX0 + T + 0.03, 0, -q90), 0, 0, 1, 1, 0.01) if False else None
