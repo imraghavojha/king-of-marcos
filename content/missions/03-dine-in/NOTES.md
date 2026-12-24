@@ -4,7 +4,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 | File | What is in it |
 |---|---|
-| `index.ts` | the nine acts, the steps of the supper, who stands where |
+| `index.ts` | the eleven acts, the steps of the supper, who stands where |
 | `table.ts` | the supper: gestures, spoons, questions, contradictions, the ways it can end |
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
 | `kitchen.ts` | before supper: four bowls, a tray that slides, who sits where |
@@ -13,6 +13,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `keys.ts` | her keys in the dark hall, and who is three |
 | `lane.ts` | the camp searches the wrong house |
 | `ride.ts` | the delivery car, the light, the car wash, the two riders who come back |
+| `call.ts` | she follows the wrong light, and the cart that lights another one |
 | `hall.ts` | the camp, who is brought back, what follows the last word, the cook and her van, the net |
 | `life.ts` | thirteen small situations, which run whether anybody comes or not |
 | `lines.ts`, `places.ts` | words, places |
@@ -30,9 +31,13 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
 | `ride` | driving: the light draws them off her | 0:50 to 1:10 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
-| `home` | hiding, hoping, the net | 0:25 to 1:20 |
+| `hide` | two riders come back for the lamp. Low and still under the roof | 0:35 to 0:40 |
+| `call` | her van drives past behind the wrong lamp. Something heavy has to go into the wash, so that it lights up | 0:55 to 1:00 |
+| `home` | hoping, the net | 0:20 to 1:25 |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
+
+**She follows the light as well.** That is the price of the trick. The riders have carried the lamp off, the wash has come to the end of its programme and is dark, and her van drives past on the road behind the wrong lamp. So they need another light. The wash starts for anything that weighs as much as a car, and an army cart stands behind it (`heavy`, from the building blocks): 26 m, alone at a walk, two almost twice as fast. It rattles. Two who are late look round for 4.4 s: let go and stay low, and it is a cart. A pilgrim sits there with soap in his eyes. He hears a cart, takes the other end and vouches for them: "Only me, and some of the lads." He cannot see whose cart it is. Hit him, and he runs, and nobody vouches. The light that is meant for her is then the brightest thing in town, and it is not she who comes. Whoever does nothing is helped by him after 38 s; if he is gone too, the net comes after 95 s without hope.
 
 **The kitchen.** The one at the pot sees hands, not faces. Four bowls, one after the other: by the window, for the cook in the cooler, by the wall, his. Running, jumping and turning fast make the tray slide, which everybody can see before it goes over. What is told there can be used at the table: the one by the window says that he has a list about the toll road, the cook says that her van does not run, the one by the wall walks out and covers for you later. He asks about it, and he asks whoever was not told. Nobody has to carry anything: sit down, or raise a gun, and supper begins.
 
@@ -195,9 +200,10 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 - A marker that goes on ahead at 11 m and comes back at 11 m. Somebody walked to and fro beside the car for 85 s. It comes back at 22 m now.
 - A second car nearby with a flat battery. People sat down in it and waited. Nobody can stay in it now.
 - The creaking of the sign and of the belt counted as noise and gave people away who had done nothing. In the wash and in the lane only shots, blasts and blows count.
+- Letting the one with the soap in his eyes just sit there. The engine woke him, for a moment he was an enemy, and he was shot before anybody had met him. He is kept harmless every tick.
 - One act for the drive and the wash: whoever fell in the foam drove the whole way again.
 - Letting the camp run on for ever: 43 KB/s. Whoever is 34 m away is gone: about 10.
 
 ## Not judged here
 
-Bots nod when they are told to. Whether a person understands within one question that a nod is an answer, whether shaking the head feels natural with a mouse, whether the silence is long or only slow, and whether anybody notices the candles: nobody has played it yet.
+Bots nod when they are told to. Whether a person understands within one question that a nod is an answer, whether shaking the head feels natural with a mouse, whether the silence is long or only slow, and whether anybody notices the candles, whether one understands that a cart can start a car wash: nobody has played it yet.
