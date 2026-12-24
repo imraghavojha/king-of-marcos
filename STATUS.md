@@ -1,5 +1,21 @@
-state: ready
-step: on top of cloud/new-walk 129e396a. Take over two test files, nothing of the game: tests/sim/boss-gait.test.ts and tests/sim/chase-pace.test.ts. The three numbers each and mission 11 are below
+state: working
+step: which part of the walk makes the missions harder alone: b588af37 is played (table below), now one part taken back at a time in scratch copies
+
+## Alone: downs in ten minutes, by part
+tools/lab/zz-acts.ts, one player, seeds 1 to 4, mission 10, 11, 13. In brackets the number of downs. Four games are few: with five downs the true value can be anything from half to twice as much.
+
+| | 10 | 11 | 13 | all three |
+|---|---|---|---|---|
+| ec0bb15b, 28841ca6, 558fd3ea, as you wrote | 0.8, 0.8, 3.8 | 3.8, 5.2, 7.3 | 0.0, 2.6, 5.3 | |
+| **b588af37** | 1.0 (5) | 4.2 (21) | 1.6 (8) | 2.3 (34) |
+| b588af37, soldiers without `hurry` | playing | | | |
+| b588af37, player with PUSH.rest = 1 | playing | | | |
+| b588af37, `heed` as on ec0bb15b | playing | | | |
+| b588af37, soldiers lose nothing on stairs | playing | | | |
+| b588af37, the lab's player as on 28841ca6 | playing | | | |
+
+**b588af37 is much nearer to ec0bb15b than to 558fd3ea.** I play 558fd3ea with the same seeds too, to see whether we measure the same thing.
+The last two lines are my addition: soldiers on stairs and the lab's own player (tools/lab/players.ts, he brakes before the end of his way) changed between 28841ca6 and 558fd3ea as well.
 
 ## The three numbers you asked for
 Old walk = b588af37 with ?gait=1, ec0bb15b as it is, now = b588af37 with the new walk (what came in since then does not touch how soldiers fight; I have not counted again). Standing error behind ±.
