@@ -179,6 +179,8 @@ const inside = [on(-0.2, 0.05, 3.4), on(1.4, 0.05, 4.2), on(-1, 0.05, 4.6), on(2
 const floor = inside.map(({ at }) => hall(at[0] + MID, at[1] + FLOOR, at[2]));
 const wet = [on(SX + 2.6, 0.1, 1.2), on(SX, 0.9, 2.2), on(SX - 2.6, 0.1, 2), on(SX + 2.8, 0.1, 2.8)];
 const above = [on(2.4, TOP + 0.05, 1.4), on(3.4, TOP + 0.05, 3), on(1, TOP + 0.05, 4.2), on(4, TOP + 0.05, -0.4)];
+/** At the open end. Whoever has jumped back in through the glass comes up at the other one, eighteen metres from what passes there. */
+const near = [on(7.4, TOP + 0.05, 0), on(8.4, TOP + 0.05, 1.8), on(6.4, TOP + 0.05, 1.6), on(8.8, TOP + 0.05, -1.2)];
 /** Where the surface rises, in the metres of the room as it lies at last: off the open end, where the water is deep. On all other sides the bank is near. */
 export const RISES: Vec3 = [13, 5.1, -1];
 /** The view is led to the shaft of grey light with the glass at its upper end. What happens is all round them: the room fills. */
@@ -194,7 +196,7 @@ export const big: Big = {
     { id: 'slides', after: 6.7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.4], pull: 1, wider: 4 }, late: inside, stand: inside, behind: 'hole', men: 'busy' },
     { id: 'flood', after: 6.4, matters: { on: 'room', ...WATER, pull: 0.9, wider: 6 }, actions: [lines.up], late: wet, stand: wet, men: 'busy' },
     { id: 'out', after: 5, when: outside, atMost: 14, matters: { on: 'room', at: [0, TOP, 1], half: [HALF, 0.3, 5], pull: 0.8, wider: 8 }, actions: [{ signal: 'room/roof' }], late: above, stand: above, lost: 16, men: 'busy' },
-    { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: 1 }, actions: [{ signal: 'deep/passes' }], late: above, stand: above, men: 'flee', lasts: 8 },
+    { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: 1 }, actions: [{ signal: 'deep/passes' }], late: near, stand: near, lost: 10, men: 'flee', lasts: 8 },
   ],
 };
 /** All who still stand are on the roof. */

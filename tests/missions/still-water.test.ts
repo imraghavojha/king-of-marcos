@@ -19,7 +19,7 @@ import { gestureOf } from '../../src/sim/gesture.ts';
 import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
 import { CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
-import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
+import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, house, inHall, inHouse, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, ROPE, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -546,6 +546,15 @@ test('the sky ride: only with somebody in it, side by side over the thing in the
     startAt(g, 'lamp');
     assert.ok(said(run(g, 5, { at: LAMP, buttons: Button.use, until: (v) => said(v, 'complete') }), 'complete'));
   }
+});
+test('whoever slips off the last crate alone has the arrow with him again, and not in the air over his head', () => {
+  const g = from('ride'), local = (x: number, y: number, z: number): Vec3 => [TOWER[0] + Math.cos(ROPE) * x + Math.sin(ROPE) * z, TOWER[1] + y, TOWER[2] - Math.sin(ROPE) * x + Math.cos(ROPE) * z];
+  run(g, 1, { at: local(-2.8, 4.95, 6.3) });
+  const high = wayUp(ctx(g))![1];
+  run(g, 1, { at: FOOT });
+  assert.equal(wayUp(ctx(g))![1], high, 'it follows every hop');
+  run(g, 2, { at: FOOT });
+  assert.ok(wayUp(ctx(g))![1] < TOWER[1] + 1.5, 'it stays up there');
 });
 test('the arrow goes up the tower with the first one and never back down, and whoever is still at the foot is told the way', () => {
   const g = from('ride', 2), seat: Vec3 = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]], below: Vec3 = [TOWER[0], TOWER[1] + 0.05, TOWER[2] + 2];

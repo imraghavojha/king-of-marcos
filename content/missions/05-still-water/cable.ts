@@ -186,14 +186,17 @@ export function meanwhile(c: C) {
 export const home = (c: C) => (c.counters['keeper/gone'] !== undefined && c.counters['cable/goes'] === undefined) || since(c, 'cable/home') > 0.5 || (since(c, 'cable/there') > 1 && !up(c).some((p) => aboard(c, p)));
 /** Up to the empty cabin, and then in it for as long as somebody is. Nobody in it needs an arrow, so whoever has stayed below has it: the lamp. */
 export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined && below(c) ? areas.lamp.center : c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : step(c));
-/** One landing after the other: whoever stands right under the cabin sees no way up from there. As far as the first of them has got, and never
- *  back down. All of them see the same arrow, and whoever waits in the cabin would follow it out again. */
+/** One landing after the other: whoever stands right under the cabin sees no way up from there. As far as the first of them has got, and not
+ *  back down for a hop. All of them see the same arrow, and whoever waits in the cabin would follow it out again. */
 function climbs(c: C) {
   const k = c.counters, p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
   if (!p) { delete k['cable/landing']; return; }
   if (p.stance === 'air' || p.stance === 'mantle') return;
   const y = p.position[1] - TOWER[1], next = STAIR.findIndex(([, top]) => y < top - 0.2);
-  k['cable/landing'] = Math.max(k['cable/landing'] ?? 0, next < 0 ? STAIR.length : next);
+  const high = next < 0 ? STAIR.length : next;
+  // He has slipped, and nobody else is up there: after two seconds it comes down to him, or it would hang in the air over his head.
+  if (high >= (k['cable/landing'] ?? 0)) { k['cable/landing'] = high; k['cable/high'] = c.tick; }
+  else if (since(c, 'cable/high') > 2) k['cable/landing'] = high;
 }
 function step(c: C): Vec3 {
   const k = c.counters['cable/landing'];
