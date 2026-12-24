@@ -5,6 +5,8 @@ import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
+import { act as fire, ashes, saved } from './fire.ts';
+import { fireAreas, fireCourse } from './well.ts';
 import { lines } from './lines.ts';
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
@@ -23,7 +25,7 @@ const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
   if (copyistsLeft(c) >= 4) c.act(cue('stacks/safe'));
   const g = host(c), a = g.s.army, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i]);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !saved(c, i)) c.retire(v.id[i]);
   g.s.missiles.length = 0;
 };
 
@@ -34,7 +36,8 @@ export default {
   start,
   starts,
   yaw: WEST,
-  areas,
+  areas: { ...areas, ...fireAreas },
+  course: fireCourse,
   structures,
   weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
   objectives: [],
@@ -114,6 +117,7 @@ export default {
       settle: [cue('list/taken')],
       done: (c) => since(c, 'list') > 2,
     },
+    fire,
     {
       id: 'door',
       goal: 'The side door',
@@ -121,9 +125,10 @@ export default {
       beacon: wayDown,
       enter: 'done',
       quiet: true,
+      breath: 20,
       pressure: { limit: 10, rest: [16, 26], mix: night },
       arrive: [{ setProp: 'list', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
-      beats: [house, { ...alive(gallery), id: 'gallery' }],
+      beats: [alive((c) => ears(hushed(c)), door, ashes)],
       nudge: () => [lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),
     },
@@ -136,6 +141,7 @@ export default {
       pace: 'walk',
       arrive: [{ director: false }, { setProp: 'names', active: true }, cue('alkek/still')],
       beats: [
+        alive(ashes),
         { id: 'gone', when: (c) => (c.elapsed > 0.1 ? (calmDown(c), true) : false), actions: [] },
         { id: 'read', when: (c) => c.elapsed > 1.5 && !!c.near('bench', 6), actions: [lines.read] },
       ],
