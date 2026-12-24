@@ -33,18 +33,20 @@ export function watchtower(b: Build) {
   boards(b, 421, 13, (i, t) => [-2.42 + 4.86 * t, DECK - 0.028, -2.2 + i * 0.367], { w: 0.055, h: 0.345, miss: 0, joints: 2 });
   if (!b.fine) for (let i = 0; i < 13; i++) for (const x of [-1.2, 0, 1.2]) if (r() > 0.15) b.beam('iron', 0x6a6258, [x + 0.05 * r(), DECK - 0.01, -2.2 + i * 0.367 + 0.09 * (r() - 0.5)], [x + 0.05 * r(), DECK + 0.012, -2.2 + i * 0.367 + 0.09 * (r() - 0.5)], 0.028, 0.028);
   // --- Parapets of whatever was lying about, with skins nailed over them on the outside and hanging in over the top.
-  for (const z of both) {
+  for (const z of [-1]) {
     for (const y of [14.3, 14.95]) log(b, oak, [-2.4, y, z * 2.2], [2.4, y + 0.04, z * 2.2], 0.12);
     boards(b, 430 + z, 11, (i, t) => [-2.18 + i * 0.436 + 0.03 * Math.sin(i * 3), 13.72 + (1.42 + 0.22 * Math.sin(i * 2.3 + z)) * t, z * 2.29], { w: 0.05, h: 0.4, miss: 0.08, joints: 1, lean: 1.57 });
     hides(b, 440 + z, (u, y) => [u * z, y, z * (2.38 + (15.2 - y) * 0.03)], [z, 0, 0], [0, -1, 0.04 * z], [15.12], 3, 4.5, 0.12, { ragged: 0.13, curl: 0.24, bulge: 0.12, sway: 0.05 }, 1.7);
   }
   // Laid over the rail and hanging in on both sides, where one leans on it.
-  b.sheet('hide', 0x6d4d30, [0.7, 15.22, 2.12], [-1, 0, 0], [0, -1, 0.02], 1.25, 0.72, 451, { ragged: 0.16, curl: 0.1, bulge: 0.05 });
+  for (const [y, d] of [[14.36, 0.1], [14.8, 0.1], [15.14, 0.15]] as const) log(b, y > 15 ? raw : oak, [-2.4, y, 2.24], [2.4, y + 0.03, 2.24], d);
+  for (const x of [-1.1, 0, 1.1, 2.2]) { log(b, dark, [x, 13.75, 2.24], [x, 15.24, 2.24], 0.12); if (!b.fine) lash(b, [x, 15.02, 2.24], 0.16); }
+  b.sheet('hide', 0x6d4d30, [2.05, 15.22, 2.2], [-1, 0, 0], [0, -1, 0.02], 0.8, 0.6, 451, { ragged: 0.16, curl: 0.1, bulge: 0.05 });
   b.sheet('hide', 0x9c7e55, [-1.1, 15.24, -2.12], [1, 0, 0], [0, -1, -0.02], 1.05, 0.6, 452, { ragged: 0.18, curl: 0.12, bulge: 0.05 });
   // Shields hung outside, and what the town had: a road sign, a car door.
   if (b.fine < 2) {
-    for (const [x, z, c] of [[-1.5, 1, wine], [0.1, 1, 0x6d5a35], [1.5, -1, 0x24394f], [-0.4, -1, wine]] as const) b.plate('paint', c, [x, 14.35, z * 2.52], [z, 0.04, 0], [0, 1, 0.1 * z], [[0, -0.56], [0.33, -0.1], [0.36, 0.38], [0, 0.46], [-0.36, 0.38], [-0.33, -0.1]], 0.05, 0x3a2c1c);
-    b.plate('paint', 0xb98a1e, [1.35, 14.25, 2.54], [1, 0.14, 0], [-0.14, 1, 0.08], poly(4, 0.48), 0.02, 0x9b9b98);
+    for (const [x, z, c] of [[-1.5, 1, wine], [0.1, 1, 0x6d5a35], [1.5, -1, 0x24394f], [-0.4, -1, wine]] as const) b.plate('paint', c, [x, z > 0 ? 13.1 : 14.35, z * 2.52], [z, 0.04, 0], [0, 1, 0.1 * z], [[0, -0.56], [0.33, -0.1], [0.36, 0.38], [0, 0.46], [-0.36, 0.38], [-0.33, -0.1]], 0.05, 0x3a2c1c);
+    b.plate('paint', 0xb98a1e, [1.35, 13, 2.54], [1, 0.14, 0], [-0.14, 1, 0.08], poly(4, 0.48), 0.02, 0x9b9b98);
     b.plate('paint', 0x8f8e88, [-1.75, 12.6, -2.5], [-1, 0.1, 0], [0.1, 1, 0], [[-0.4, -0.5], [0.4, -0.5], [0.4, 0.5], [-0.4, 0.5]], 0.03, 0x55534f);
   }
   // --- Towards the stand only a rail, so that the marshals could see. It is what everybody lands on.

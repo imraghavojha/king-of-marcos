@@ -1,13 +1,16 @@
 import type { ClientContext } from '../core/context.ts';
 import type { Army } from '../characters/army/index.ts';
 import type { SoldierView, Vec3 } from '../../shared/types.ts';
+import { toWorld } from '../../shared/course.ts';
 import { ANIMS, UNITS } from '../../shared/constants.ts';
 import { HOUSES_OF, packLook } from '../../shared/look.ts';
 import { GATES, onRing, RING, things } from '../../../content/missions/04-new-year/camp.ts';
 import { BLOCKS, bowl, east, eastSeats, local, northSeats, seats, south, west, yaw as MODEL } from '../../../content/missions/04-new-year/places.ts';
-import { BEAT, FLOOD } from '../../../content/missions/04-new-year/moment.ts';
+import { BEAT, FLOOD, MAST } from '../../../content/missions/04-new-year/moment.ts';
+import { danger } from './bowl/danger.ts';
 import { Bowl } from './bowl/index.ts';
 import type { Frame } from './score.ts';
+import { MORE } from './gestures.ts';
 
 // The spectators of Gladiator. They are the same for everybody because their seats are, so none of them is ever sent.
 // The simulation says one number for each block, in the position of the props mood0 to mood6.
@@ -17,13 +20,21 @@ const SIT = 1,
   RUN = 7;
 /** Who runs where once it is over: out through every hole the building has. Local x, z. The first is the one that carries the players. */
 const WAYS: [number, number][][] = [
-  FLOOD.map((p) => { const [x, , z] = local(p); return [x, z] as [number, number]; }),
+  // They come down the rows to where the players lie, and take them along.
+  [[-54, 47], [-44.6, 45.6], ...FLOOD.map((p) => { const [x, , z] = local(p); return [x, z] as [number, number]; })],
   [[-37, 52], [-12, 70], [0, 86], [0, 142], [6, 178]],
   [[-37, 59], [-9, 74], [1.5, 88], [1.2, 142], [-22, 174]],
   [[-37, 17], [-37.5, 7], [-58, 7], [-70, 7], [-95, -10]],
   [[-36, 33], [6, 40], [30, 45.6], [58, 46.2], [92, 40]],
   [[-36, 20], [8, 4], [31, -5.4], [58, -6.2], [94, -16]],
 ];
+/** Metres of the first way before it reaches the players. */
+const PREFIX = 14.4;
+/** The mast lies across their way, from the foot of the rows to the tower: up, and over it. */
+const hop = (x: number, z: number) => {
+  const dx = x + 44.2, dz = z - 54.9, u = dx * 0.635 - dz * 0.772, off = Math.abs(dx * 0.772 + dz * 0.635);
+  return u < 0 || u > 22 || off > 1 ? 0 : (2.9 - u * 0.11) * (1 - off * off);
+};
 const RUNNERS = 340,
   /** How many of them are on the players' own way, all round them. */
   WITH_YOU = 130,
@@ -34,13 +45,17 @@ const RUNNERS = 340,
   PACE = 98,
   DEAD = 99,
   /** Two men and what they are pulling, over and over. */
-  CREW = 3;
+  CREW = 3,
+  /** The marshals who kept watch on the tower, in its own metres. The second is on the high side when it goes. */
+  ABOARD: [number, number][] = [[-1.85, 1.75], [0.35, -1.95]];
 
 /** The way of those who come down from the seats: x, z, and how much of their own line they keep. The first is the foot of the rows. */
 const EAST = [[-38.4, 42, -1], [-22, 44, 1], [12, 45.4, 1], [33, 45.2, 0.4], [41, 45.9, 0.17], [57, 45.9, 0.17]] as const,
   SOUTH = [[-38.4, 60, -1], [-18, 68, 1], [0, 84, 0.35], [0, 100, 0.35], [0, 142, 0.35]] as const;
 
 interface Person { at: Vec3; block: number; half: number; yaw: number; late: number }
+/** Seconds after the mast lets go: when he runs along his row, how far, and when he comes down. */
+const FLED = 3;
 export class Stand {
   private army?: Army;
   private bowl?: Bowl;
@@ -52,9 +67,13 @@ export class Stand {
   /** Local x and z of every seat, and what everybody wears. */
   private spots = new Float32Array(0);
   private worn = new Uint16Array(0);
+  private flight = new Float32Array(0);
   private turn = 0;
   private turns = 4;
   private readonly step: [number, number, number, number] = [0, 0, 0, 0];
+  /** Two guards beside a gate, what they have with each other, and which of the two he is. */
+  private readonly pairs = new Map<number, [pair: number, second: number]>();
+  private gesture = new Uint8Array(0);
   private readonly roles = new Map<number, { role: number; unit: number }>();
   /** How far each of those at the barrier has stepped back from a horse, a truck or a man with an axe. */
   private shy = new Float32Array(0);
@@ -81,6 +100,15 @@ export class Stand {
     this.turns = low ? 8 : 4;
     this.spots = new Float32Array(this.seated * 2);
     this.people.forEach((p, i) => { const [x, , z] = local(p.at); this.spots[i * 2] = x; this.spots[i * 2 + 1] = z; });
+    // Who has something coming down on him sees it lean and goes, a few steps aside or straight down the rows in front of it.
+    // The others get up, turn round, and stand there until the tower has gone over as well.
+    this.flight = new Float32Array(this.seated * FLED);
+    this.people.slice(0, this.seated).forEach((p, i) => {
+      if (p.block > 6) return;
+      const x = this.spots[i * 2], z = this.spots[i * 2 + 1], hit = danger(x, z), chance = ((i * 7919) % 101) / 101, aside = hit && Math.abs(hit.aside) < 7;
+      this.flight.set([aside ? Math.max(0.5 + chance * 0.8, hit.at - Math.abs(hit.aside) / 4.2 - 0.7 - chance * 0.8) : 0, aside ? hit.aside : 0,
+        hit && !aside ? 0.4 + chance * 0.9 : BEAT.over - BEAT.mast + 0.2 + chance * 6 + Math.abs(z - 46) * 0.05], i * FLED);
+    });
     // Round the barrier they stand three deep: whoever could not get a seat, and those who would not sit.
     const edge: Vec3[] = [];
     for (let k = 0; k < (low ? 90 : 420); k++) {
@@ -98,7 +126,8 @@ export class Stand {
       this.people.push({ at: p, block: POSTED, half: 0, yaw: Math.atan2(p[0] - q[0], p[2] - q[2]), late: 0 });
     };
     for (const [n, g] of GATES.entries()) for (const s of [-1, 1]) for (const k of [0, 1]) {
-      const dx = g.x - RING.x, dz = g.z - RING.z, l = Math.hypot(dx, dz), out = 0.6 + k * 2.3;
+      const dx = g.x - RING.x, dz = g.z - RING.z, l = Math.hypot(dx, dz), pair = n * 2 + (s > 0 ? 1 : 0), out = 0.6 + k * (pair % 3 === 2 ? 0.95 : 1.15);
+      this.pairs.set(this.people.length, [pair, k]);
       post(g.x + (dx / l) * out - (dz / l) * (g.half + 0.95) * s, g.z + (dz / l) * out + (dx / l) * (g.half + 0.95) * s, [RING.x, RING.z], GUARD, n % 2 ? 'spearman' : 'manAtArms');
     }
     // Marshals between the fence and the fight, and the next horsemen, who would rather it were already their turn.
@@ -109,10 +138,11 @@ export class Stand {
     this.shy = new Float32Array(this.people.length * 2);
     // Near people answer first, and the far end of the bowl a good second later.
     this.people.forEach((p, i) => (p.late = 0.2 + ((i * 7919) % 97) / 160));
-    const n = this.people.length + RUNNERS + CREW,
+    const n = this.people.length + RUNNERS + CREW + ABOARD.length + 1,
       bytes = () => new Uint8Array(n),
       floats = () => new Float32Array(n);
-    this.view = { count: n, id: new Uint16Array(n), unit: bytes(), anim: bytes(), phase: floats(), x: floats(), y: floats(), z: floats(), yaw: floats(), look: new Uint16Array(n), flags: bytes(), pose: bytes() };
+    this.gesture = bytes();
+    this.view = { count: n, id: new Uint16Array(n), unit: bytes(), anim: bytes(), phase: floats(), x: floats(), y: floats(), z: floats(), yaw: floats(), look: new Uint16Array(n), flags: bytes(), pose: bytes(), gesture: this.gesture } as SoldierView;
     // For tests/missions/gladiator-look.mjs, which counts who is really there.
     if (import.meta.env?.DEV) (window as unknown as { __standView?: SoldierView }).__standView = this.view;
     const v = this.view;
@@ -130,8 +160,8 @@ export class Stand {
         const [a, b] = [way[k], way[k + 1]],
           steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1])));
         for (let j = 0; j < steps; j++) {
-          const p = bowl(a[0] + ((b[0] - a[0]) * j) / steps, a[1] + ((b[1] - a[1]) * j) / steps, 0.8);
-          points.push(p[0], world.groundHeight(p[0], p[2], p[1] + 0.8), p[2]);
+          const x = a[0] + ((b[0] - a[0]) * j) / steps, z = a[1] + ((b[1] - a[1]) * j) / steps, rows = Math.max(0, -40.8 - x) * 0.475, p = bowl(x, z, 0.8 + rows);
+          points.push(p[0], rows ? p[1] - 0.24 : world.groundHeight(p[0], p[2], p[1] + 0.8) + hop(x, z), p[2]);
         }
       }
       return { length: points.length / 3, points: new Float32Array(points) };
@@ -193,9 +223,12 @@ export class Stand {
           for (const threat of threats) { const dx = x - threat[0], dz = z - threat[2], d = Math.hypot(dx, dz); if (d < threat[3] + 0.6 && d > 0.01) { x += (dx / d) * (threat[3] + 0.6 - d); z += (dz / d) * (threat[3] + 0.6 - d); } }
           yaw += u < 1 ? -Math.PI / 2 : Math.PI / 2;
         }
+        const pair = this.pairs.get(i), [does, round] = pair && flight <= 0 ? this.between(t, ...pair) : [0, 0];
+        yaw += round * Math.PI;
         v.id[n] = i + 1;
         v.unit[n] = unit;
         this.place(n, i, x, y, z, flight > 0 ? yaw + Math.PI : yaw, flight > 0 ? RUN : role === DEAD || role === PACE ? 0 : role, role === DEAD ? 1 : role === PACE ? (t * 0.95 + i * 0.31) % 1 : role === WORK ? (t * 1.7 + i * 0.5) % 1 : (t * 0.3 + i * 0.31) % 1);
+        this.gesture[n] = does;
         if (role === DEAD) v.anim[n] = ANIMS.indexOf('death');
         else if (role === PACE && flight <= 0) v.anim[n] = ANIMS.indexOf('walk');
         n++;
@@ -223,10 +256,11 @@ export class Stand {
       v.unit[n] = i % 11 === 3 ? UNITS.indexOf('penitent') : UNITS.indexOf('levy');
       this.place(n++, i, x, y, z, yaw, pose, (t * (0.8 + (i % 7) * 0.05) + i * 0.137) % 1);
     }
-    if (flood > -1.5) {
-      n = this.running(n, flood, t);
+    if (flood > -1.5 || f.has('tower/over')) {
+      n = this.running(n, f.has('crowd/flood') || past ? flood : f.age('tower/over') - (BEAT.flood - BEAT.over - 0.35), t);
     }
     else if (ringGone < 0) n = this.dragging(n, t, f);
+    n = this.aboard(n, t, f, ctx);
     v.count = n;
     this.extra.snapshot = { ...f.s, soldiers: v, birds: [], vehicles: [], smoke: [] };
     this.extra.previous = this.extra.snapshot;
@@ -249,11 +283,17 @@ export class Stand {
         since = t - (this.changed[p.block] ?? -99) - p.late - far / 110,
         pose = since < 0 ? v.pose![i] || SIT : level === 0 ? SIT : level === 2 || p.half ? CHEER : level === 4 ? GUARD : SIT;
       if (gone >= 0 && p.block < 7) {
-        // Down the rows and into the stream. Those furthest from the mast have the longest to think about it.
-        const run = (gone - ((i * 7919) % 101) * 0.16 - (6 - p.block) * 0.25) * (4.6 + (i % 7) * 0.35);
-        if (run <= 0) this.place(i, i, p.at[0], p.at[1], p.at[2], p.yaw, CHEER, phase);
-        else if (this.down(run, this.spots[i * 2], this.spots[i * 2 + 1], ((i * 31) % 17) / 1.3 - 6.2, i % 3 > 0) && !this.hidden(this.step[0], this.step[2])) this.place(i, i, this.step[0], this.step[1], this.step[2], this.step[3], RUN, phase);
-        else this.place(i, i, 0, -900, 0, 0, SIT, 0);
+        const from = this.flight[i * FLED], far = this.flight[i * FLED + 1], run = (gone - this.flight[i * FLED + 2]) * (4.6 + (i % 7) * 0.35), went = far ? Math.max(0, Math.min(1, ((gone - from) * 4.2) / Math.abs(far))) * far : 0;
+        if (run > 0) {
+          if (this.down(run, this.spots[i * 2], this.spots[i * 2 + 1] + went, ((i * 31) % 17) / 1.3 - 6.2, i % 3 > 0) && !this.hidden(this.step[0], this.step[2])) this.place(i, i, this.step[0], this.step[1], this.step[2], this.step[3], RUN, phase);
+          else this.place(i, i, 0, -900, 0, 0, SIT, 0);
+          continue;
+        }
+        const x = p.at[0] + Math.sin(MODEL) * went, z = p.at[2] + Math.cos(MODEL) * went;
+        if (went && went !== far) { this.place(i, i, x, p.at[1], z, far > 0 ? MODEL + Math.PI : MODEL, RUN, phase); continue; }
+        // Up, and round to what makes that noise behind them.
+        const up = gone - p.late * 1.4, turn = Math.atan2(x - this.mast[0], z - this.mast[2]) - p.yaw, u = Math.max(0, Math.min(1, (up - 0.7) / 0.5));
+        this.place(i, i, x, p.at[1], z, p.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * u * u * (3 - 2 * u), up < 0 ? (p.half ? CHEER : SIT) : (i + Math.floor(gone / 1.7)) % 4 === 0 ? CHEER : GUARD, phase);
         continue;
       }
       const leaving = gone >= 0 ? gone - p.late * 9 - 1 : level === 3 ? since : -1;
@@ -270,17 +310,51 @@ export class Stand {
     let ax = sx, az = sz;
     const way = wide ? SOUTH : EAST;
     for (const [bx, to, share] of way) {
-      const bz = share < 0 ? sz + (to - sz) * 0.3 : wide ? to : to + spread * share,
+      // Round the tower that lies there, not through it.
+      const bz = share < 0 ? (sz < 40 ? sz + (32 - sz) * 0.3 : sz + (to - sz) * 0.3) : wide ? to : to + spread * share,
         cx = wide && share > 0 ? bx + spread * share : bx,
         dx = cx - ax, dz = bz - az, l = Math.hypot(dx, dz);
       if (run > l) { run -= l; ax = cx; az = bz; continue; }
-      const x = ax + (dx * run) / l, z = az + (dz * run) / l, p = bowl(x, z, x < -40.8 ? 0.56 + ((-40.8 - x) / 0.8) * 0.38 : 0.17);
+      const x = ax + (dx * run) / l, z = az + (dz * run) / l, p = bowl(x, z, (x < -40.8 ? 0.56 + ((-40.8 - x) / 0.8) * 0.38 : 0.17) + (x > -44.5 && x < -29 ? hop(x, z) : 0));
       this.step[0] = p[0]; this.step[1] = p[1]; this.step[2] = p[2];
       this.step[3] = Math.atan2(-dx * Math.cos(MODEL) - dz * Math.sin(MODEL), dx * Math.sin(MODEL) - dz * Math.cos(MODEL));
       return true;
     }
     return false;
   }
+  /** Two who were up there first. When the deck tips one goes over the rail he holds, the other slides the whole way past the players. */
+  private aboard(n: number, t: number, f: Frame, ctx: ClientContext) {
+    const course = ctx.level?.world.course;
+    if (!course || !f.is('The tower')) return n;
+    const s = course.piece('stream'), now = f.s.tick - 1 + ctx.alpha;
+    if (course.state.starts[s] > 0 && now >= course.state.starts[s] && !this.still) {
+      // With the colours in his hands. Pole, cloth and torch: bowl/tower.ts.
+      const id = this.people.length + RUNNERS + CREW + ABOARD.length, pose = course.poseAt(s, now), [x, , z] = toWorld(pose, [8, 0, 0]), on = toWorld(pose, [9, 0, 0]);
+      const [lx, , lz] = local([x, 0, z]), y = bowl(0, 0, 0.17)[1] + hop(lx, lz);
+      this.view.id[n] = id + 1; this.view.unit[n] = UNITS.indexOf('penitent');
+      this.place(n++, id, x, y, z, Math.atan2(x - on[0], z - on[2]), RUN, (t * 1.6) % 1);
+    }
+    const k = course.piece('tower'), tick = f.s.tick - 1 + ctx.alpha, start = course.state.starts[k], tips = BEAT.struck - BEAT.slam + 1.4, age = start ? course.age(k, tick) : 0;
+    ABOARD.forEach(([x, z], i) => {
+      const lets = tips + (i ? 0 : 0.5), slid = Math.max(0, age - lets), out = x + 2.2, off = Math.sqrt(out / 2.6), over = slid - off, edge = Math.min(slid, off);
+      const pose = course.poseAt(k, over > 0 ? start + (lets + off) * 30 : tick), at = toWorld(pose, [x - 2.6 * edge * edge, 13.99, z]);
+      let y = at[1], lies = false;
+      const e = bowl(-1, 0), o = bowl(0, 0);
+      if (over > 0) {
+        const [lx] = local(at), floor = (q: number) => 0.56 + Math.max(0, (-40.8 - q) / 0.8) * 0.38, fall = (s: number) => at[1] - 1.2 * s - 4.9 * s * s;
+        let s = 0; while (s < over && fall(s) > bowl(0, 0, floor(lx - 4 * s))[1]) s += 0.03;
+        lies = s < over; y = lies ? bowl(0, 0, floor(lx - 4 * s))[1] : fall(s);
+        at[0] += (e[0] - o[0]) * 4 * s; at[2] += (e[2] - o[2]) * 4 * s;
+      }
+      const id = this.people.length + RUNNERS + CREW + i, rocks = age > 0;
+      this.view.id[n] = id + 1; this.view.unit[n] = UNITS.indexOf('manAtArms');
+      this.place(n, id, at[0], y, at[2], i && !rocks ? west : east, rocks ? 0 : GUARD, lies ? 1 : (t * 0.9 + i * 0.4) % 1);
+      if (rocks) this.view.anim[n] = ANIMS.indexOf(lies ? 'death' : slid > 0 ? 'stagger' : 'cower');
+      n++;
+    });
+    return n;
+  }
+  private readonly mast = bowl(MAST.x, MAST.z);
   /** Somebody has to clear the ring. They come in by the south gate, take the nearest by the heels, and go out again. */
   private dragging(n: number, t: number, f: Frame) {
     const period = 46, trip = Math.floor(t / period), u = (t % period) / period, a = trip * 2.1, r = 0.3 + ((trip * 37) % 40) / 100;
@@ -304,6 +378,18 @@ export class Stand {
     }
     return n;
   }
+  /** What a guard at a gate does, and how far he has turned from the ring to the other one: a bet, a quarrel, or the one in front is
+   * asleep on his spear until the one behind him has had enough. Most of the time they only stand there. */
+  private between(t: number, pair: number, second: number): [does: number, round: number] {
+    const u = (t + pair * 23.7) % 64, turned = (from: number, to: number) => (second ? 0 : Math.max(0, Math.min(1, (u - from) / 0.8, (to - u) / 0.8)));
+    if (pair % 3 < 2) {
+      const from = pair % 3 ? 14 : 20, to = 34;
+      return [u > from + 0.8 && u < to - 0.8 ? (pair % 3 === 0 ? MORE.bet : second ? MORE.answer : MORE.argue) : 0, turned(from, to)];
+    }
+    // The boot lands a second after it begins: gestures.py.
+    if (second) return [u > 40 && u < 43.6 ? MORE.kick : u > 44 && u < 54 ? MORE.argue : 0, 0];
+    return [u < 41 ? MORE.doze : u > 42.4 && u < 54 ? MORE.answer : 0, turned(41.4, 55)];
+  }
   private place(n: number, i: number, x: number, y: number, z: number, yaw: number, pose: number, phase: number) {
     const v = this.view;
     v.x[n] = x;
@@ -311,6 +397,7 @@ export class Stand {
     v.z[n] = z;
     v.yaw[n] = yaw;
     v.pose![n] = pose;
+    this.gesture[n] = 0;
     v.phase[n] = phase;
     v.anim[n] = pose === RUN ? ANIMS.indexOf('flee') : pose === CHEER ? ANIMS.indexOf('cheer') : pose === GUARD ? ANIMS.indexOf('brace') : 0;
     v.look[n] = this.worn[i];
@@ -347,7 +434,7 @@ export class Stand {
       const with_ = r < WITH_YOU,
         way = this.ways[with_ ? 0 : 1 + (r % (this.ways.length - 1))],
         speed = with_ ? 6.9 + (r % 9) * 0.17 : 4.2 + (r % 9) * 0.17,
-        along = with_ ? flood * speed + 12 - (r < 60 ? ((r * 37) % 60) * 0.42 : 14 + (r - 60) * 0.9) : (flood + 1.5 - ((r * 37) % 101) * 0.16) * speed;
+        along = with_ ? flood * speed + 12 + PREFIX - (r < 60 ? ((r * 37) % 60) * 0.42 : 14 + (r - 60) * 0.9) : (flood + 1.5 - ((r * 37) % 101) * 0.16) * speed;
       if (along < 0 || flood > 95) continue;
       const lap = along % (way.length + 6),
         k = Math.min(way.length - 2, Math.floor(lap));
@@ -360,7 +447,7 @@ export class Stand {
         // Shoulder to shoulder in the tunnels, wider on the grass, and never on the very line the players are carried along.
         tight = local([p[k * 3], 0, p[k * 3 + 2]])[0] > 37,
         off = ((r * 13) % 17) / 16,
-        side = with_ ? (r % 2 ? 1 : -1) * (0.75 + off * (tight ? 0.5 : 2.4)) : (off - 0.5) * 2.1;
+        side = with_ ? (r % 2 ? 1 : -1) * (0.75 + off * (tight ? 0.3 : 2.4)) : (off - 0.5) * 2.1;
       const X = p[k * 3] + dx * u - (dz / length) * side,
         Z = p[k * 3 + 2] + dz * u + (dx / length) * side;
       if (this.hidden(X, Z)) continue;

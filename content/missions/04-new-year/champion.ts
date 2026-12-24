@@ -140,7 +140,7 @@ export function champion(ctx: MissionContext): boolean {
   if (c['champion/dead'] !== undefined) return killed(ctx);
   if (i < 0) return true;
   // Whoever was in the middle of a swing when he knelt gets to stop.
-  if (c.yield !== undefined && since(ctx, 'yield') < 2.5) {
+  if (c.yield !== undefined && since(ctx, 'yield') < 5) {
     const at = g.events.findIndex((e) => e.type === 'soldierDeath' && e.soldier === v.id[i]);
     if (at >= 0) {
       g.events.splice(at, 1);
@@ -157,6 +157,11 @@ export function champion(ctx: MissionContext): boolean {
     return false;
   }
   if (c.yield !== undefined) return lost(ctx, i);
+  // He has been on his feet in that iron since before midnight mass. When it has gone on for too long it ends the same way.
+  if (since(ctx, 'champion/foot') > 110 && since(ctx, 'r4') > 210 && c['ch/mode'] !== DOWN) {
+    beaten(ctx, i, false);
+    return false;
+  }
   // Blows cost everybody else their nerve.
   a.morale[i] = 100;
   a.panic[i] = 0;
@@ -530,7 +535,7 @@ function lost(ctx: MissionContext, i: number): boolean {
   v.z[i] = c['ch/kz'];
   a.vx[i] = a.vz[i] = 0;
   v.anim[i] = anim.kneel;
-  if (t > 4 && mark(ctx, 'king/hand')) {
+  if (t > 2.5 && mark(ctx, 'king/hand')) {
     cue(ctx, 'king/hand');
     // Somebody has to say that there is something to decide.
     ctx.act(lines.ask);

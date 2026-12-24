@@ -82,13 +82,13 @@ for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, eve
   const t = game({ love: 30 }), long = t.walk(way);
   assert.ok(over(t) && t.said.includes('road/town') && t.said.includes('road/end'));
   assert.equal(t.n()['rd/brought'], 10);
-  assert.ok(long > 180 && long < 265, `${long.toFixed(0)} s`);
+  assert.ok(long > 150 && long < 265, `${long.toFixed(0)} s`);
   assert.equal(t.up(), 0);
   assert.ok(!t.said.some((s) => /^road\/(turn|up)\d/.test(s)), 'whoever walks is let through');
   assert.ok(FIRES.every((f, k) => t.men('road/fire' + k).length === f.men.length));
 });
 test('way: it is as long as ever, because they are as fast as the slowest', { skip }, () => {
-  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 180 && long < 250, `${long.toFixed(0)} s`);
+  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 150 && long < 250, `${long.toFixed(0)} s`);
 });
 test('way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster', { skip }, () => {
   const t = game({ love: -30, from: [82, 27] }), { c } = t;

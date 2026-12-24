@@ -290,8 +290,9 @@ function halted(c: C): '' | 'down' | 'fear' | 'far' {
   delete n['rd/far'];
   return '';
 }
-/** Metres in a second: as fast as the slowest of those on their feet. */
-export function groupPace(c: C) {
+/** Metres in a second: as fast as the slowest of those on their feet. Past the last man who asks they can see the road, and nobody dawdles any more. */
+export const groupPace = (c: C) => slowest(c) * (since(c, 'rd/say/seek') > 8 ? 1.25 : 1);
+function slowest(c: C) {
   const us = members(c).filter((id) => rides(c, id) === undefined), lame = limps(c), p = leader(c);
   // Nobody to wait for them: two take him under the arms, and they hurry.
   if (c.counters['rd/alone'] !== undefined) return 1.9;
@@ -367,7 +368,7 @@ function people(c: C) {
     if (far > 5 && Math.abs(h.position[1] - to[1]) < 40) { if (!errand || (c.tick + k * 7) % 45 === 0) c.act({ person: id, to, pace: far > 12 ? 'run' : 'walk' }); return; }
     if (errand) delete g.s.errands[id];
     if (far < 0.06) return;
-    const w = g.world, most = Math.min(far, Math.max(far > 1 ? 1.7 : 1.45, n['rd/alone'] !== undefined ? 2.2 : 0) / 30) / far, x = h.position[0] + (to[0] - h.position[0]) * most, z = h.position[2] + (to[2] - h.position[2]) * most, y = w.groundHeight(x, z, h.position[1] + 0.7);
+    const w = g.world, most = Math.min(far, Math.max(far > 1 ? 2 : 1.85, n['rd/alone'] !== undefined ? 2.2 : 0) / 30) / far, x = h.position[0] + (to[0] - h.position[0]) * most, z = h.position[2] + (to[2] - h.position[2]) * most, y = w.groundHeight(x, z, h.position[1] + 0.7);
     // The middle of the trail is always free: somebody has just walked there.
     if (w.blocked(x, y, z, 0.24, 1.6) && k % 2 === 0) { h.position = [h.position[0] + (base[0] - h.position[0]) * 0.05, h.position[1], h.position[2] + (base[2] - h.position[2]) * 0.05]; h.position[1] = w.groundHeight(h.position[0], h.position[2], h.position[1] + 0.7); return; }
     h.position = [x, Math.abs(y - h.position[1]) < 1.2 ? y : to[1], z];
@@ -415,7 +416,10 @@ function boards(c: C, us: string[]) {
 
 // ---- The cart that is too heavy
 function lift(c: C) {
-  const n = c.counters, g = host(c), men = alive(c, fire(2)), ok = men.length > 1 && men.every((i) => quietly(c, i)) && (n['rd/heat2'] ?? 0) < 0.6 && n['rd/helped'] === undefined;
+  const n = c.counters, g = host(c), men = alive(c, fire(2)), calm = men.length > 1 && men.every((i) => quietly(c, i)) && (n['rd/heat2'] ?? 0) < 0.6;
+  // Somebody who only looks round for a moment has not let go of his end.
+  if (calm) n['rd/lift/calm'] = c.tick;
+  const ok = n['rd/lift/calm'] !== undefined && c.tick - n['rd/lift/calm'] < 60 && n['rd/helped'] === undefined;
   if (c.prop('road/lift')?.active !== ok) c.act({ setProp: 'road/lift', active: ok });
   if (ok && living(c).some((p) => flat(p.position, g.runtime.prop('road/lift')!.position) < 8) && mark(c, 'rd/say/lift')) { c.act(LINES.lift); cue(c, 'road/lift/asks'); }
   if (c.used('road/lift') && mark(c, 'rd/helped')) { c.act(LINES.thanks); cue(c, 'road/helped'); }

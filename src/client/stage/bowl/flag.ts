@@ -72,5 +72,6 @@ export class Flag {
     }
     for (let k = 1; k < POINTS * 3; k += 3) if (now[k] < ground) { now[k] = ground; was[k - 1] = now[k - 1]; was[k + 1] = now[k + 1]; }
   }
+  set shown(on: boolean) { this.mesh.visible = on; if (!on) this.started = false; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as T.Material).dispose(); }
 }

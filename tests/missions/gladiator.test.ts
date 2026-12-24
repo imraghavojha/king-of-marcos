@@ -44,7 +44,7 @@ const grass = bowl(25, 40);
 
 test('places survive the trip through world space, and the stand is full', { skip: !installed }, () => {
   for (const [x, y, z] of [[0, 0.18, 27], [66, 0.3, 15], [-46, 5, 27]]) local(bowl(x, z, y)).forEach((v, i) => assert.ok(Math.abs(v - [x, y, z][i]) < 1e-9));
-  assert.ok(seats.length > 1200 && seats.length < 1900, String(seats.length));
+  assert.ok(seats.length > 2400 && seats.length < 3400, String(seats.length));
   assert.ok(outside(bowl(0, 146)) && outside(bowl(3, -83)) && outside(bowl(86, 14)) && !outside(grass));
 });
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
@@ -225,4 +225,30 @@ test('a dog under the grass never gets further than its chain', { skip: !install
   run(70, grass, () => said.some((s) => s.startsWith('dog/')));
   const k = Number(said.find((s) => s.startsWith('dog/'))!.slice(4)), a = g.s.army, group = a.groups.indexOf('chain/' + k), i = a.group.indexOf(group);
   for (let n = 0; n < 200; n++) { run(1 / 30, grass); assert.ok(Math.hypot(a.view.x[i] - bowl(...COVERS[k])[0], a.view.z[i] - bowl(...COVERS[k])[2]) < 6.2); }
+});
+// idle.ts. The line at the foot of the seats and the men by the cells are looked at longer than anybody else.
+test('whoever stands in line has something to do, stays where he stands, and is still when the stadium is', { skip: !installed }, () => {
+  const { g, run, c } = game(),
+    a = g.s.army,
+    v = a.view as typeof a.view & { gesture?: Uint8Array },
+    mine = [...Array(v.count).keys()].filter((i) => /^(line|marshal|escort)/.test(a.groups[a.group[i]])),
+    from = mine.map((i) => [v.x[i], v.z[i]]),
+    did = new Map<string, Set<string>>();
+  let most = 0;
+  assert.ok(mine.length > 40);
+  for (let s = 0; s < 150; s++) {
+    run(1);
+    mine.forEach((i, k) => {
+      most = Math.max(most, Math.hypot(v.x[i] - from[k][0], v.z[i] - from[k][1]));
+      const name = a.groups[a.group[i]], n = v.gesture?.[i];
+      if (n) did.set(name, (did.get(name) ?? new Set()).add(String(n)));
+      assert.ok(v.pose[i], name + ' has woken from it');
+    });
+  }
+  for (let k = 0; k < 7; k++) assert.ok((did.get('line/' + k)?.size ?? 0) >= 3, `line/${k}: ${[...(did.get('line/' + k) ?? [])]}`);
+  assert.ok((did.get('escort')?.size ?? 0) >= 2);
+  assert.ok(most < 1.05, `${most} m`);
+  c.hush = g.s.time + 900;
+  run(8);
+  assert.equal(mine.filter((i) => v.gesture?.[i]).length, 0, 'somebody goes on while everybody holds his breath');
 });

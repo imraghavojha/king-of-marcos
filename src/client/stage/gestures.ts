@@ -48,6 +48,10 @@ export const MORE = {
   peek: 58,
   drag: 59,
   push: 60,
+  /** src/sim/duo.ts. */
+  doze: 61,
+  kick: 62,
+  bet: 63,
 } as const;
 export const names = Object.keys(MORE) as (keyof typeof MORE)[];
 export const FIRST_MORE = MORE.putDown;
@@ -55,8 +59,8 @@ const RISES = MORE.upLedge;
 
 /** What the simulation says he does with his hands. 0: nothing, his `pose` counts. */
 export const gestured = (v: SoldierView, i: number): number => (v as { gesture?: ArrayLike<number> }).gesture?.[i] ?? 0;
-/** He takes a step back with whatever he holds. Everybody else in a scene has laid his weapon aside. */
-export const armed = (seat: number) => seat === MORE.back;
+/** He takes a step back with whatever he holds, sleeps on it, or has it in his hand while he kicks. Everybody else in a scene has laid his weapon aside. */
+export const armed = (seat: number) => seat === MORE.back || seat === MORE.doze || seat === MORE.kick;
 
 /** Arms that hold something while the legs do as they like. They take the place of the arms he has ready, and give it back. */
 export function hold(m: Man, load: Clip | undefined) {
@@ -209,6 +213,19 @@ const things: Partial<Record<number, Thing[]>> = {
         for (const s of [-1, 1]) p.box(k.wood, [s * 0.22, 0.03, z], [0.06, 0.06, 0.84]);
         p.box(k.brass, [0.274, 0.45, z], [0.016, 0.11, 0.09]);
         for (const s of [-1, 1]) p.line(k.steel, [[-0.12, 0.44, z + s * 0.4], [-0.12, 0.52, z + s * 0.46], [0.12, 0.52, z + s * 0.46], [0.12, 0.44, z + s * 0.4]], 0.02);
+      },
+    },
+  ],
+  // White, because nothing else on a man is. At 15 m this is what one sees first, and it means the same everywhere.
+  [MORE.handsUp]: [
+    {
+      hold: 'grip',
+      low: 0.01,
+      flat: true,
+      draw: (p, k) => {
+        p.box(k.paper, [0.13, 0.13, 0], [0.27, 0.34, 0.006], [0.1, 0, 0.12]);
+        p.box(k.paper, [0.36, 0.1, 0.02], [0.22, 0.32, 0.006], [-0.15, 0.25, -0.1]);
+        p.box(k.paper, [0.0, -0.08, 0], [0.05, 0.14, 0.03]);
       },
     },
   ],
