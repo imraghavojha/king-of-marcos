@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { registerHooks } from 'node:module';
 import { Game } from '../../src/sim/index.ts';
 import type { Checkpoint } from '../../src/sim/index.ts';
 import { problems } from '../../src/sim/population.ts';
@@ -827,4 +828,42 @@ test('saved and restored while she is on her way back, and while Walt pulls', ()
     return { act: act(g), who: c.person(id === 'ines' ? 'ines' : 'walt')?.position, cart: c.prop('cart/pull')?.position };
   };
   for (const id of ['ines', 'batteries'] as const) assert.deepEqual(play(id, true), play(id, false));
+});
+
+// ---- What is drawn, for whoever was there and for whoever joins now and has never heard a signal
+/** Pictures and programs become their address under Vite. Node needs to be told. */
+const address = (url: string) => 'export default ' + JSON.stringify(url);
+test('the stage: whoever joins late sees Ines, the cart and the hoods as everybody else does', async () => {
+  registerHooks({
+    load(url, context, next) {
+      const source = url.endsWith('/client/combat/index.ts') ? 'export const combatFor = () => undefined;' : /\.(png|bin)$|\?url$/.test(url) && address(url);
+      return source ? { format: 'module', source, shortCircuit: true } : next(url, context);
+    },
+  });
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { tollRoad } = await import('../../src/client/stage/missions/02.ts');
+  const drawn = (g: Game, t: InstanceType<typeof Timeline>, now: Snapshot, events: SimEvent[]) => {
+    const f = t.read(g.mission, now, events);
+    tollRoad(f);
+    const keys = f.notes.map((n) => n.key);
+    for (const n of f.notes) assert.ok(n.position.every(Number.isFinite), n.key);
+    assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], 'two things under one name');
+    return ['person:ines', 'inesDome', 'batteries', 'openHoodone', 'openHoodtwo', 'hoodLightone', 'hoodLighttwo'].map((k) => f.notes.find((n) => n.key === k)).filter((n) => n).map((n) => [n!.key, n!.position, n!.yaw]);
+  };
+  /** One who has heard all of it, and one who comes in now. */
+  const same = (g: Game, always: InstanceType<typeof Timeline>, when: string, events: SimEvent[]) => {
+    const out = g.tick(), here = drawn(g, always, out.snapshot, [...events, ...out.events]);
+    assert.deepEqual(drawn(g, new Timeline(), out.snapshot, []), here, when);
+    return here.map((n) => n[0] as string);
+  };
+  const g = queue(UNLOCKS), t = new Timeline();
+  assert.ok(same(g, t, 'locked in', []).includes('person:ines'));
+  assert.ok(same(g, t, 'open, and still in it', knock(g)).includes('person:ines'));
+  const way = hold(g, 9);
+  assert.ok(g.runtime.person('ines'));
+  assert.ok(!same(g, t, 'on foot', way).includes('person:ines'), 'she is not in two places');
+  const b = start(1, 'batteries'), u = new Timeline(), quiet = () => { for (const i of men(b, 'keepers', 'hoods', 'toll', 'rush')) b.runtime.retire(b.s.army.view.id[i]); return false; };
+  b.runtime.act({ director: false });
+  assert.deepEqual(same(b, u, 'by the fence', hold(b, 1, 0, quiet)), ['batteries', 'openHoodone', 'openHoodtwo']);
+  assert.equal(same(b, u, 'between the cars', hold(b, 150, 0, () => { quiet(); return there(b.runtime); })).length, 5);
+  assert.equal(same(b, u, 'one is done', hold(b, 60, 0, () => { quiet(); return ['one', 'two'].some((id) => b.s.counters['fitted/' + id] !== undefined); })).length, 3);
 });
