@@ -1,4 +1,4 @@
 state: working
-step: all tests of 5c3f14b6 against base 93d394b2, part 1 of 4: tests/missions. Parts after it: tests/sim, the rest of tests, src
+step: all four parts have run, 248 files; the reasons for the new red ones are being written down
 ## Take over
 Only next-tests.txt.
