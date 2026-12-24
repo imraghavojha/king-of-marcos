@@ -61,7 +61,7 @@ All of it on 5a86579a merged, unless it says otherwise.
 - **The full lab**, `lab -- 05 --seeds 3 --budget 1500 --draw`, on f97dfbb3, just before that merge: **41 of 41 games finished**, moments 7 of 7, nobody won by accident. It ends with exit 1 for two findings: "fixed wait" in `reeds`, a false alarm, and "soldiers stacked" in `hall`, see Needs.
 - `lab -- moments 05 --draw`: 7 of 7 with seeds 1 and 2 (with seed 3 on f97dfbb3).
 - `tests/net/life.ts 05-still-water`: 7 of 8 good; `late` says 15 m, which is the threshold described above.
-- **Four players:** `arrow.ts`, seed 1, the whole mission to the end in 10:30, helped on 0 times (before the last change to the cabin). Two players, `crew.ts`, seed 1: 10:23, nobody restarted. `crew.ts` with four over the whole mission has shown nothing: twice stopped by my limit of 15 minutes, without a line. That was before 31f52589, which was probably the reason.
+- **Four players, the whole mission**, `crew.ts`, seed 1: to the end in 8:44, no restart, nobody down. The same game had twice not ended within 15 minutes of computing before 31f52589 and 59fa9a78; it takes less than four now. Two players, seed 1, on an earlier version: 10:23, no restart.
 - **Failing, and not from my files:** `b-game` 3 of 4 ("10 both ladders carry a player between street and roof"). Four of `tests/stage/stage.test.ts`: at least two of them because the models of the people are not in this container, the others I have not looked into. Both seen on earlier builds, not repeated today. `tsc`: one error in `tests/lab/film.browser.ts` since 5a86579a.
 - Seen in passing: mission 13, trespasser 1, two soldiers in one place for 3 s.
 ## Pictures, please
@@ -85,6 +85,6 @@ Films of real play, 30 to 60 s:
 ## Open
 - **Nobody has seen, heard or swum it.** Light, faces, whether one can read anything under water: written, not judged.
 - Not judged, because bots cannot: whether any of it is fun; whether fourteen seconds frighten or annoy; whether `call` is tense or a chore; whether one gets lost in the fog. Bots show that it works and is fair, and no more.
-- **The ride with four is quiet, and it is long:** 47 s out and 33 s back in which there is little to do but look. That is meant, and it is the thing I trust least. If it bores in the film, the way home can be shorter.
+- **The ride with four is quiet, and it is long:** 47 s out and 33 s back. `crew.ts` counts up to 89 s in a row in which none of the four has anything to do but look and listen. `shape.ts` lets it pass, because something is said or happens at least every 25 s. It is meant as the calm of the mission, and it is the thing I trust least. Please look at it first. The simplest cure is a shorter way home (`HOME` in `cable.ts`).
 - The minutes are those of a machine that goes straight for the goal. How long people need, nobody has measured.
 - The lab's players never look for small things. That those work is shown by the tests only.
