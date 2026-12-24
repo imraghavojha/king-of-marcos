@@ -19,7 +19,8 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `shape.py` | Puts a body of any sex, age and weight on the players' joints, so every garment and clip fits. Height, shoulders, head, hands and feet are bone scales (`size`) |
 | `build.py`, `one.sh` | One person in one Blender |
 | `textures.py` | Ten skins (young, middle-aged, old; light and dark), three reliefs, one hair sheet |
-| `clips.py` | 49 clips: captured walks, runs and limps, keyed standing, sitting, helping |
+| `clips.py` | 55 clips: captured walks, runs and limps, keyed standing, sitting, helping, and in the water |
+| `water_check.py` | Measures `swim`, `afloat`, `vest` and `parcel`: mouth over the water, body on the ground, parcel between arm and ribs |
 | `pack.mjs` | Drops what clothes hide, four levels (about 21,000 / 11,000 / 2,100 / 500 triangles), baked occlusion, 0.7 MB each |
 | `publish.sh` | Into `assets/built/characters/people`, `people.json` last |
 | `look.mjs`, `look.ts` | Pictures |
