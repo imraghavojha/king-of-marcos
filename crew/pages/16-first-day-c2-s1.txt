@@ -1,0 +1,46 @@
+16-first-day, 2 players, seed 1, regular: 7:54, 0 restarts, 0 downs
+
+wall "Hold the wall", quiet: 157 s
+  first   counts  33%  behind   4%  nothing  59%   stands 36%, fights 32%, walks in front 19%, the bot has lost its way 8%, walks behind 4%, climbs 1%
+  second  counts  34%  behind  11%  nothing  52%   fights 32%, stands 31%, the bot has lost its way 14%, walks behind 12%, walks in front 10%, uses 1%
+  there to do at once: 1 in the middle, 2 at most (use basket, fight, use rack); done at once: 0.4, 1 at most
+  apart: 6 m, 25 m at most; all within 8 m 73%, somebody alone 0%
+  longest nothing: 35 s, second, from 0:35 (35 s into the act) at field [-308 -7 36], 54% of it still, a friend has something to do 10% of it (stands, walks in front), there was: nothing, somebody speaks 36%
+
+quad "Their signal fire": 59 s
+  first   counts  53%  behind   1%  nothing  31%   fights 43%, walks in front 26%, creeps past men who suspect nothing 15%, uses 10%, stands 4%, walks behind 1%
+  second  counts  46%  behind  19%  nothing  35%   fights 40%, walks behind 20%, creeps past men who suspect nothing 20%, stands 13%, uses 6%, walks in front 3%
+  there to do at once: 1 in the middle, 2 at most (fight, work bar); done at once: 0.6, 1 at most
+  apart: 7 m, 19 m at most; all within 8 m 62%, somebody alone 0%
+  two needed at once: 1 times, 6% of the time (two at the same thing 4 s)
+  longest nothing: 11 s, first, from 3:06 (29 s into the act) at low [-202 -10 24], 5% of it still, a friend has something to do 5% of it (walks behind, stands), there was: fight, somebody speaks 36%
+
+hill "Old Main", quiet: 39 s
+  first   counts  60%  behind   0%  nothing  14%   fights 60%, creeps past men who suspect nothing 23%, walks somewhere else 8%, stands 7%, the bot has lost its way 3%
+  second  counts  44%  behind   0%  nothing  29%   fights 42%, creeps past men who suspect nothing 27%, walks somewhere else 17%, stands 8%, walks in front 4%, climbs 3%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.6, 1 at most
+  apart: 28 m, 57 m at most; all within 8 m 0%, somebody alone 35%
+  longest nothing: 7 s, second, from 3:57 (21 s into the act) at slope [-110 -4 -3], 0% of it still, a friend has something to do 31% of it (walks somewhere else, fights), there was: fight
+
+king "The king", quiet: 187 s
+  first   counts  23%  behind   8%  nothing  48%   creeps past men who suspect nothing 28%, walks in front 24%, climbs 21%, stands 14%, walks behind 8%, walks somewhere else 2%
+  second  counts   9%  behind  15%  nothing  68%   stands 32%, creeps past men who suspect nothing 23%, walks in front 17%, walks behind 15%, climbs 6%, walks somewhere else 4%
+  there to do at once: 0 in the middle, 1 at most (fight, use rope); done at once: 0.0, 1 at most
+  apart: 12 m, 38 m at most; all within 8 m 42%, somebody alone 0%
+  longest nothing: 34 s, first, from 4:32 (18 s into the act) at main [-23 6 -1], 31% of it still, a friend has something to do 4% of it (walks in front, walks behind), there was: nothing
+
+class "Class", quiet: 33 s
+  first   counts   0%  behind  29%  nothing 100%   stands 53%, walks behind 29%, walks in front 18%
+  second  counts   5%  behind   0%  nothing  95%   walks in front 56%, stands 39%, uses 5%
+  there to do at once: 1 in the middle, 1 at most (use seat); done at once: 0.0, 1 at most
+  apart: 3 m, 6 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 33 s, first, from 7:21 (0 s into the act) at main [-12 5 -9], 53% of it still, a friend has something to do 5% of it (walks in front, stands), there was: use seat, somebody speaks 39%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |wall                                                                         |quad                         |hill
+ first  AAASSSSSSSSSSASALBAAASBSSAAAAASSSFFFFFFFSAFFFFFFFFFFFFFF???SASASSFFFF???FFFFSSSFFFFFFFFFFFFFFAAAAANNNNNUUUAAFFFFFFFFFFFF
+second  BBBSSSSSSSSSSSSBSLASSBSBABSSSSSSSAAFFFFBFFFFFFFFFFFFFFFFFF????BAAU??????FFFFBSSAFFFFFFBFFFFFFSBBBBNNNNNNUUSSFFFFFFFFFSOO
+  4:00         |king                                                                                        |class
+ first  OSSNNNNNNNNNNAALASBABAAASBAAASAAALBAAAAASLLASSSLAANAASOOLLLLLLLLLLLL?LLLBLLNNLNNNNNNNNNNNNNNNNNFFSBBSAAASBBBBBSSBSSSS
+second  OONNNNNLNSSAAAAAAAABSSAAAAABBLBBBASBNNBNFFFBBLBOBBBSBLSOOOLAASSSSALLNLNNNNNNNNNNBSSSSSSSNNNNNNNSSSSASAAAAASAAUSSAAASA
+(50 s to play)

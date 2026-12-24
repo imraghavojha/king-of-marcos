@@ -1,0 +1,79 @@
+14-office-hours, 2 players, seed 2, regular: 15:51, 3 restarts, 11 downs
+
+site "Up to the crane", quiet: 70 s
+  first   counts   8%  behind   9%  nothing  49%   watches the big moment 43%, walks in front 32%, walks behind 9%, stands 8%, climbs 8%
+  second  counts   8%  behind  26%  nothing  50%   watches the big moment 42%, walks behind 26%, walks in front 17%, climbs 8%, stands 7%
+  there to do at once: 1 in the middle, 4 at most (distract, fight, work chain, work printers, work bell); done at once: 0.0, 0 at most
+  apart: 2 m, 8 m at most; all within 8 m 97%, somebody alone 0%
+  longest nothing: 19 s, first, from 0:00 (0 s into the act) at site [-785 0 290], 5% of it still, a friend has something to do 0% of it (walks behind, walks in front), there was: fight
+  on the screen, "hook": first 100%, second 99%
+  on the screen, "out": first 97%, second 100%
+  on the screen, "round": first 98%, second 98%
+  on the screen, "rope": first 61%, second 77%
+  on the screen, "in": first 100%, second 100%
+  on the screen, "quiet": first 90%, second 94%
+
+forge "Break the chain": 15 s
+  first   counts  37%  behind   0%  nothing  23%   uses 37%, watches the big moment 30%, walks in front 20%, creeps past men who suspect nothing 10%, stands 3%
+  second  counts  30%  behind   0%  nothing  33%   walks in front 30%, watches the big moment 27%, uses 23%, creeps past men who suspect nothing 10%, fights 7%, stands 3%
+  there to do at once: 1 in the middle, 4 at most (work chain, work printers, work bell, fight); done at once: 0.5, 2 at most
+  apart: 2 m, 4 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 13% of the time (two at the same thing 2 s)
+  longest nothing: 5 s, second, from 1:18 (9 s into the act) at street [-648 -5 221], 10% of it still, a friend has something to do 50% of it (uses, walks in front), there was: fight, somebody speaks 100%
+  on the screen, "rule": first 100%, second 94%
+  on the screen, "end": first 100%, second 100%
+
+store "The yellow smoke": 221 s
+  first   counts  72%  behind   4%  nothing  17%   fights 72%, the bot has lost its way 10%, stands 6%, walks in front 5%, walks behind 4%, lies on the ground 2%
+  second  counts  73%  behind   2%  nothing   9%   fights 71%, the bot has lost its way 18%, walks in front 3%, stands 2%, walks behind 2%, walks somewhere else 2%
+  there to do at once: 1 in the middle, 4 at most (fight, shoot drums, work tap); done at once: 0.9, 1 at most
+  apart: 17 m, 42 m at most; all within 8 m 29%, somebody alone 2%
+  two needed at once: 1 times, 2% of the time (a friend needs a hand 4 s, one works and one covers him 2 s)
+  longest nothing: 10 s, first, from 3:52 (148 s into the act) at hill [-704 7 186], 0% of it still, a friend has something to do 25% of it (walks in front, fights), there was: fight, shoot drums, work tap, somebody speaks 100%
+  down: first at 1:30, 13 m from road: 4.2 s, a friend; 1 stood, the nearest 7 m away, could be there and lift 2.6 s later, 0 men around, came as close as 1 m
+
+gun "Turn it round": 122 s
+  first   counts  47%  behind   0%  nothing   0%   the bot has lost its way 53%, fights 47%, stands 0%
+  second  counts  68%  behind   0%  nothing  25%   fights 63%, walks somewhere else 21%, the bot has lost its way 7%, stands 4%, uses 3%, climbs 2%
+  there to do at once: 1 in the middle, 2 at most (fight, distract, work hoist, work fuse); done at once: 0.9, 2 at most
+  apart: 88 m, 137 m at most; all within 8 m 0%, somebody alone 97%
+  longest nothing: 22 s, second, from 6:05 (61 s into the act) at lawn [-705 11 118], 12% of it still, a friend has something to do 37% of it (the bot has lost its way, fights), there was: fight, somebody speaks 72%
+
+learned "McCoy, the lamp": 524 s
+  first   counts  63%  behind   3%  nothing  15%   fights 63%, the bot has lost its way 13%, lies on the ground 8%, stands 7%, walks somewhere else 4%, walks behind 3%
+  second  counts  65%  behind   1%  nothing  16%   fights 64%, lies on the ground 14%, walks somewhere else 7%, stands 5%, the bot has lost its way 5%, walks in front 3%
+  there to do at once: 1 in the middle, 2 at most (fight, distract); done at once: 0.9, 1 at most
+  apart: 28 m, 109 m at most; all within 8 m 23%, somebody alone 22%
+  two needed at once: 6 times, 21% of the time (a friend needs a hand 112 s)
+  longest nothing: 18 s, first, from 8:58 (112 s into the act) at road [-611 12 71], 53% of it still, a friend has something to do 53% of it (fights, stands), there was: fight
+  down: second at 7:12, lawn: 22 s, came back; 1 stood, the nearest 101 m away, could be there and lift 28.7 s later, 0 men around, came as close as 79 m
+  down: second at 8:24, road: 22 s, came back; 1 stood, the nearest 29 m away, could be there and lift 7.4 s later, 1 men around, came as close as 29 m
+  down: first at 8:48, road: 9.9 s, restart; 1 stood, the nearest 8 m away, could be there and lift 2.8 s later, 21 men around, came as close as 8 m
+  down: second at 8:56, road: 2 s, restart; 0 stood
+  down: second at 9:13, road: 22 s, came back; 1 stood, the nearest 64 m away, could be there and lift 15.5 s later, 1 men around, came as close as 55 m
+  down: second at 10:19, road: 4 s, restart; 1 stood, the nearest 15 m away, could be there and lift 4.1 s later, 3 men around, came as close as 14 m
+  down: first at 10:21, road: 2 s, restart; 0 stood
+  down: first at 12:16, road: 22 s, came back; 1 stood, the nearest 57 m away, could be there and lift 13.2 s later, 3 men around, came as close as 37 m
+  down: first at 13:29, road: 9.8 s, restart; 1 stood, the nearest 29 m away, could be there and lift 6.9 s later, 10 men around, came as close as 28 m
+  down: second at 13:37, road: 2 s, restart; 0 stood
+
+last "Last", quiet: 1 s
+  first   counts   0%  behind   0%  nothing   0%   creeps past men who suspect nothing 100%
+  second  counts   0%  behind   0%  nothing 100%   stands 100%
+  there to do at once: 0 in the middle, 0 at most (nothing); done at once: 0.0, 0 at most
+  apart: 41 m, 41 m at most; all within 8 m 0%, somebody alone 100%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |site                             |forge  |store
+ first  AAAAAAABALLABLSBSWWWWWWWAAWWWWWLWWWWUUWAUASFAZZFFFFFFFFFFFSFFFSFFFFFFFFFSSOFFFFFFFF?FFFFFFFFFFFFFFF?FFF?FFF??FFFF?FFABBB
+second  BBBBBBBABLLBASAABLWWWWWWAAWWWWWLWWWWUUWAAAFFFFOHFFFFFFFFFFFFFFFF?????OFFFFFSOFFF?FFFF?FFF??FFFFF???????FFF?FF?FFFFFLBAAA
+  4:00                                  |gun                                                         |learned
+ first  BFFFFFAFFFAASFFFFFFFFFFFFFF??FFFFFFFFFFF?????FF??F?????FFFF?????F?FF?F???FFFFF???FFF?FFF??FFFFFFFFFFFFFFFFFFFFFFFFFOFFFF
+second  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFOOFFFFFFFFFFF??LFFFFFFFFFFF?FFOOOSOOOOOOULFFFFFFFFFFFFFFUSFFFFFZZZZZZZZZZZSAOOOFFFFOOOO
+  8:00  
+ first  FFFFFFFFFFSOSFFFFFFFFFFFZZZZZSOOOSSSSOFFFFFFFFFFFF?FFF??FFFFFFFFFFFF??ZZSBBFFFFFFFFBSFFFFF?F?FF?????F???BAAOOOFFFFFFFFFF
+second  OOOFF??FFFFFZZZZZZZZZZZFFFFFZSSSFFFFFZZZZZZZZZZZFFFFFFFFFFFFFFFFFFFFFZZZAAAAFFFFFFFFFFFFFFFFFFSLFFFFFFOSSFFFFFFFFFFFFFFF
+ 12:00                                                                                                                     |last
+ first  FFFFFFFFZZZZZZZZZZZFFFFFFFFFFFFFFFFFFFFFFFFFFZZZZZSBBAFFFFFFFFSFFFFFFFFFFFFFFFFF?FF??????F??????F??FFN???SOSSSFFOFFN
+second  FFFFFFFFFFFFFFFFFFFF?FFF?????FFFFFFF?FFFFFFF?FFFFZASABBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFSOSOOOFFFFFOOOS
+(86 s to play)

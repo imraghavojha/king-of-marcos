@@ -1,0 +1,70 @@
+05-still-water, 1 player, seed 1, regular: 9:25, 0 restarts, 0 downs
+
+shore "Follow the bell", quiet: 22 s
+  first   counts   5%  behind   0%  nothing  95%   stands 54%, walks in front 42%, uses 5%
+  there to do at once: 2 in the middle, 2 at most (use shutter, use cup); done at once: 0.0, 1 at most
+  longest nothing: 12 s, first, from 0:09 (10 s into the act) at park [879 -38 -513], 83% of it still, a friend has something to do 0% of it (alone), there was: use shutter, use cup, somebody speaks 33%
+
+coats "Look like them", quiet: 39 s
+  first   counts   6%  behind   0%  nothing  31%   creeps past men who suspect nothing 50%, walks in front 28%, the bot has lost its way 13%, uses 4%, stands 3%, climbs 3%
+  there to do at once: 6 in the middle, 8 at most (use shutter, use cowl, use crumbs, ram boards, shoot bandstand, ram door, use knock, use key, work line); done at once: 0.0, 1 at most
+  longest nothing: 7 s, first, from 0:21 (0 s into the act) at hotel [877 -38 -525], 15% of it still, a friend has something to do 0% of it (alone), there was: use shutter, use cowl
+
+hall "The boat key", quiet: 48 s
+  first   counts  17%  behind   0%  nothing   3%   watches the big moment 66%, fights 11%, creeps past men who suspect nothing 8%, climbs 6%, is held or knocked down 5%, walks in front 3%
+  there to do at once: 4 in the middle, 5 at most (ram boards, shoot bandstand, use key, use crumbs, fight, use shutter, use cup); done at once: 0.1, 1 at most
+  on the screen, "listen": first 100%
+  on the screen, "gives": first 100%
+  on the screen, "slides": first 100%
+  on the screen, "flood": first 100%
+  on the screen, "out": first 100%
+  on the screen, "below": first 93%
+
+lake "Stop three bells", quiet: 44 s
+  first   counts  79%  behind   0%  nothing  16%   drives 54%, fights 25%, walks in front 13%, is held or knocked down 5%, stands 3%
+  there to do at once: 4 in the middle, 6 at most (use crumbs, fight, use shutter, ram boards, drive, use skiff, use bell0, shoot follower, use pull0, use coat, use bell1, use pull1, use bell2); done at once: 0.8, 1 at most
+  longest nothing: 7 s, first, from 1:48 (0 s into the act) at park [860 -40 -520], 21% of it still, a friend has something to do 0% of it (alone), there was: use shutter, use crumbs, ram boards, fight, drive, use skiff, somebody speaks 71%
+
+sky "Not a sound", quiet: 15 s
+  first   counts  17%  behind   0%  nothing  43%   is held or knocked down 40%, walks in front 33%, uses 10%, stands 10%, fights 7%
+  there to do at once: 1 in the middle, 2 at most (shoot follower); done at once: 0.2, 2 at most
+  longest nothing: 7 s, first, from 2:34 (3 s into the act) at lake [646 -40 -376], 23% of it still, a friend has something to do 0% of it (alone), there was: shoot follower
+
+house "Follow the knocking", quiet: 85 s
+  first   counts  24%  behind   0%  nothing  19%   is held or knocked down 51%, uses 23%, stands 10%, walks in front 10%, the bot has lost its way 7%, climbs 1%
+  there to do at once: 1 in the middle, 2 at most (use pull2, work grate); done at once: 0.2, 1 at most
+  longest nothing: 10 s, first, from 3:08 (22 s into the act) at lake [635 -40 -368], 60% of it still, a friend has something to do 0% of it (alone), there was: use pull2, somebody speaks 100%
+
+reeds "Over the water", quiet: 52 s
+  first   counts  36%  behind   0%  nothing  64%   walks in front 54%, uses 34%, stands 11%, climbs 2%
+  there to do at once: 2 in the middle, 3 at most (work string0, work string1, work string2, work string3); done at once: 0.3, 1 at most
+  longest nothing: 17 s, first, from 4:46 (36 s into the act) at walk [650 -38 -198], 30% of it still, a friend has something to do 0% of it (alone), there was: nothing, somebody speaks 42%
+
+far "The last lamp", quiet: 17 s
+  first   counts   6%  behind   0%  nothing  94%   walks in front 64%, stands 30%, climbs 6%
+  there to do at once: 0 in the middle, 1 at most (use ring); done at once: 0.0, 0 at most
+  longest nothing: 14 s, first, from 5:05 (3 s into the act) at far [599 -37 -161], 25% of it still, a friend has something to do 0% of it (alone), there was: use ring, somebody speaks 61%
+
+ride "Bring them home", quiet: 119 s
+  first   counts   8%  behind   0%  nothing  92%   stands 66%, walks in front 26%, climbs 7%, uses 1%
+  there to do at once: 0 in the middle, 2 at most (use ring, use lever); done at once: 0.0, 1 at most
+  longest nothing: 88 s, first, from 5:51 (32 s into the act) at ride [494 -32 -178], 83% of it still, a friend has something to do 0% of it (alone), there was: nothing, somebody speaks 25%
+
+call "Light him home", quiet: 116 s
+  first   counts   9%  behind   0%  nothing  41%   the bot has lost its way 51%, stands 25%, walks in front 16%, uses 8%, climbs 1%
+  there to do at once: 2 in the middle, 3 at most (use flap, use ring, shoot others); done at once: 0.1, 1 at most
+  longest nothing: 12 s, first, from 8:43 (85 s into the act) at ride [569 -39 -146], 17% of it still, a friend has something to do 0% of it (alone), there was: use flap, shoot others
+
+lamp "Put it out", quiet: 10 s
+  first   counts   0%  behind   0%  nothing 100%   walks in front 85%, stands 15%
+  there to do at once: 1 in the middle, 1 at most (use hood); done at once: 0.0, 0 at most
+  longest nothing: 10 s, first, from 9:14 (0 s into the act) at ride [567 -40 -141], 15% of it still, a friend has something to do 0% of it (alone), there was: use hood, somebody speaks 55%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |shore    |coats              |hall                   |lake                |sky    |house
+ first  SAAAUSSSAASAAANLNNNNNUNNNN??ANNNWWWWFFFWWLWLWWWXWWWWWWSAADDDDDXDDDDFFFDDFDDXUSAAXXXXXXXSAAAXXXSSSAAXXXXXXXUUUUUUUU???XXX
+  4:00       |reeds                    |far    |ride                                                       |call
+ first  XXXXXXAAAAAUUUUUAUUUAUUSAAAAAASSLAAAAASSAAAAALLLLALLSLAUSSSSSSSSSSSAAASSSSSSSSSASAAASSSSSSSSSSSSSSSSALAAUSSSSUSSSSSU????
+  8:00                                       |lamp
+ first  ???U?????????????????AASAAAUSSSUU????SAAAAA
+(74 s to play)

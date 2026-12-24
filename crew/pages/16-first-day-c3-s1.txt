@@ -1,0 +1,55 @@
+16-first-day, 3 players, seed 1, regular: 6:21, 0 restarts, 1 downs
+
+wall "Hold the wall", quiet: 148 s
+  first   counts  13%  behind  15%  nothing  87%   stands 56%, walks behind 15%, walks in front 13%, fights 9%, climbs 4%, walks somewhere else 2%
+  second  counts  48%  behind   8%  nothing  51%   fights 48%, stands 36%, walks behind 8%, walks in front 7%, climbs 1%, the bot has lost its way 0%
+  third   counts  29%  behind   5%  nothing  59%   stands 38%, fights 28%, walks in front 16%, lies on the ground 13%, walks behind 5%, uses 1%
+  there to do at once: 1 in the middle, 2 at most (use basket, fight, use rack); done at once: 0.5, 1 at most
+  apart: 15 m, 45 m at most; all within 8 m 32%, somebody alone 3%
+  two needed at once: 1 times, 13% of the time (a friend needs a hand 19 s); the others meanwhile: something that counts 77%, nothing 22%
+  longest nothing: 90 s, first, from 0:40 (40 s into the act) at field [-324 -7 39], 66% of it still, a friend has something to do 72% of it (fights, stands), there was: fight, somebody speaks 28%
+  down: third at 2:09, field: 22 s, came back; 2 stood, the nearest 36 m away, could be there and lift 9 s later, 0 men around, came as close as 1 m
+
+quad "Their signal fire": 65 s
+  first   counts  69%  behind  16%  nothing  31%   fights 63%, walks behind 16%, stands 7%, uses 6%, walks in front 4%, walks somewhere else 4%
+  second  counts  74%  behind   2%  nothing  26%   fights 68%, walks in front 11%, stands 6%, walks somewhere else 6%, uses 6%, walks behind 2%
+  third   counts  53%  behind  12%  nothing  42%   fights 52%, stands 15%, walks somewhere else 15%, walks behind 12%, lies on the ground 5%, climbs 1%
+  there to do at once: 1 in the middle, 2 at most (fight, work bar); done at once: 1.1, 2 at most
+  apart: 38 m, 107 m at most; all within 8 m 12%, somebody alone 61%
+  two needed at once: 2 times, 18% of the time (one works and one covers him 8 s, a friend needs a hand 4 s); the others meanwhile: something that counts 73%, nothing 27%
+  longest nothing: 16 s, third, from 2:38 (10 s into the act) at low [-260 -10 9], 42% of it still, a friend has something to do 87% of it (fights, walks behind), there was: fight, somebody speaks 29%
+
+hill "Old Main", quiet: 28 s
+  first   counts  18%  behind  11%  nothing  82%   walks somewhere else 55%, fights 16%, walks behind 11%, walks in front 11%, stands 6%, climbs 2%
+  second  counts  87%  behind   4%  nothing  13%   fights 87%, stands 6%, walks behind 4%, walks in front 2%, walks somewhere else 2%
+  third   counts  84%  behind   2%  nothing  16%   fights 84%, walks somewhere else 9%, stands 6%, walks behind 2%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 1.0, 1 at most
+  apart: 51 m, 125 m at most; all within 8 m 0%, somebody alone 62%
+  longest nothing: 23 s, first, from 3:37 (5 s into the act) at slope [-82 -2 -4], 7% of it still, a friend has something to do 100% of it (fights, walks somewhere else), there was: fight
+
+king "The king", quiet: 114 s
+  first   counts  31%  behind  11%  nothing  67%   climbs 29%, walks in front 28%, stands 19%, walks behind 12%, walks somewhere else 8%, creeps past men who suspect nothing 3%
+  second  counts   6%  behind  48%  nothing  78%   walks behind 48%, stands 20%, creeps past men who suspect nothing 15%, walks in front 8%, climbs 5%, walks somewhere else 3%
+  third   counts  13%  behind  26%  nothing  60%   stands 28%, creeps past men who suspect nothing 26%, walks behind 26%, climbs 9%, walks in front 5%, fights 4%
+  there to do at once: 0 in the middle, 1 at most (use rope); done at once: 0.0, 1 at most
+  apart: 21 m, 131 m at most; all within 8 m 2%, somebody alone 12%
+  longest nothing: 32 s, second, from 5:22 (82 s into the act) at ridge [-6 17 -11], 35% of it still, a friend has something to do 41% of it (stands, walks behind), there was: use rope, somebody speaks 46%
+
+class "Class", quiet: 28 s
+  first   counts   7%  behind  29%  nothing  93%   walks in front 38%, walks behind 29%, stands 26%, uses 6%, climbs 2%
+  second  counts   0%  behind  49%  nothing 100%   walks behind 49%, stands 33%, walks in front 18%
+  third   counts   0%  behind  42%  nothing 100%   walks behind 42%, stands 35%, walks in front 24%
+  there to do at once: 0 in the middle, 1 at most (use seat); done at once: 0.1, 1 at most
+  apart: 6 m, 16 m at most; all within 8 m 43%, somebody alone 0%
+  longest nothing: 28 s, second, from 5:53 (0 s into the act) at main [-12 5 -10], 33% of it still, a friend has something to do 7% of it (walks behind, walks in front), there was: nothing, somebody speaks 44%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |wall                                                                     |quad                           |hill
+ first  AAASSSSSSSSSSALALALLSSSSSSBBSSSSSBSBSASSBSSSBBSSBBSSASOOSAAAASSSSLBFFFFFFFFFFFFFFFFFFFBABFFOFFSBBFFFFFUUFFFFFBAOOOOOOSOO
+second  BBBSSSSSSSSSSABBSSSSSBASSABSSSSSSFFFFFFFFFFFFFFFFFFFFFFFFFFFFASSFSAFFFFFFFFFFFFFFFFFFFAFFAFOOSAFFFFUUFFFFFFFFFFFFFFFFFFF
+ third  SAASSSSSSSSSSSBBSSSSAABSSSSSSAAAAAFFFFFAAASSSSFFAFFFBFFFFFFFFFFFFZZZZZZZZZZZFFFBBBSSSSOFFFFFFFFFFFOOFFFSOOSOFFFFFFFFFFFF
+  4:00  |king                                                   |class
+ first  SOOOOSOALAAAAAALAASSSSLLLLLLLLLLAAAAAASAABNBBBBSNLLLFSBLLSAAAAAUSSBBBBB
+second  FONNNNNNNNNBBBBLBBBLBBBSSBLBBBBBBBBBBSBBLBSSSAAAAABBSBBBBAAABBBSSBSSBBA
+ third  FONNNNNNNNNNNNNNBLBBLBBBSBSSBBBBBBLBSSSBLAASSSSSLLLNFFSSSSBBBSBBBSSSAAA
+(53 s to play)

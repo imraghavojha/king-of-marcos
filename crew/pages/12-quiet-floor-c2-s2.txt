@@ -1,0 +1,47 @@
+12-quiet-floor, 2 players, seed 2, regular: 7:15, 0 restarts, 1 downs
+
+candles "The lit floor", quiet: 7 s
+  first   counts   0%  behind   8%  nothing   8%   creeps past men who suspect nothing 92%, walks behind 8%
+  second  counts   0%  behind   0%  nothing  31%   creeps past men who suspect nothing 69%, walks in front 31%
+  there to do at once: 1 in the middle, 5 at most (distract); done at once: 0.0, 0 at most
+  apart: 4 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+
+quiet "Quiet", quiet: 204 s
+  first   counts  54%  behind   9%  nothing  36%   fights 49%, walks in front 16%, stands 11%, walks behind 9%, creeps past men who suspect nothing 6%, climbs 3%
+  second  counts  65%  behind   4%  nothing  17%   fights 61%, walks in front 9%, the bot has lost its way 9%, creeps past men who suspect nothing 8%, stands 5%, walks behind 4%
+  there to do at once: 7 in the middle, 10 at most (use wick/desk, use breakIn, shoot silence, use exit, use wick/kettle, use wick/maps, distract, use wick/ringer, work rope, fight, use wick/reader); done at once: 0.7, 2 at most
+  apart: 7 m, 26 m at most; all within 8 m 63%, somebody alone 0%
+  two needed at once: 1 times, 1% of the time (one works and one covers him 2 s)
+  longest nothing: 14 s, first, from 1:23 (77 s into the act) at quad [-396 -3 18], 33% of it still, a friend has something to do 100% of it (fights), there was: use wick/desk, use breakIn, shoot silence, use exit, use wick/kettle, use wick/maps, fight
+
+dark "The list, seventh floor", quiet: 36 s
+  first   counts  11%  behind   8%  nothing  64%   walks in front 44%, creeps past men who suspect nothing 25%, stands 11%, walks behind 8%, uses 7%, climbs 4%
+  second  counts   3%  behind   1%  nothing  65%   walks in front 50%, creeps past men who suspect nothing 32%, stands 14%, climbs 3%, walks behind 1%
+  there to do at once: 2 in the middle, 3 at most (use wick/reader, distract, use wick/ringer, work list); done at once: 0.1, 1 at most
+  apart: 1 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 15 s, first, from 3:46 (16 s into the act) at high [-398 23 0], 20% of it still, a friend has something to do 0% of it (walks in front, stands), there was: distract, work list
+
+door "The side door", quiet: 175 s
+  first   counts  64%  behind   7%  nothing  24%   fights 61%, walks in front 13%, the bot has lost its way 8%, walks behind 7%, creeps past men who suspect nothing 3%, uses 3%
+  second  counts  50%  behind   8%  nothing  27%   fights 48%, walks in front 13%, lies on the ground 13%, walks behind 8%, the bot has lost its way 7%, stands 6%
+  there to do at once: 4 in the middle, 6 at most (distract, fight, use wick/ringer, use wick/reader, work cable, use exit, use breakIn, use wick/kettle, use wick/desk, shoot silence, use wick/maps); done at once: 0.8, 2 at most
+  apart: 12 m, 33 m at most; all within 8 m 42%, somebody alone 0%
+  two needed at once: 2 times, 15% of the time (a friend needs a hand 22 s, one works and one covers him 3 s, two at the same thing 2 s)
+  longest nothing: 13 s, second, from 5:37 (91 s into the act) at low [-418 17 83], 12% of it still, a friend has something to do 24% of it (walks behind, fights), there was: distract, use wick/reader, somebody speaks 28%
+  down: second at 4:38, low: 22 s, came back; 1 stood, the nearest 22 m away, could be there and lift 5.8 s later, 2 men around, came as close as 10 m
+
+names "Names", quiet: 14 s
+  first   counts   4%  behind  85%  nothing  96%   walks behind 85%, stands 11%, fights 4%
+  second  counts   4%  behind   0%  nothing  96%   walks in front 89%, stands 7%, fights 4%
+  there to do at once: 1 in the middle, 4 at most (use wick/desk, use names); done at once: 0.0, 1 at most
+  apart: 12 m, 15 m at most; all within 8 m 0%, somebody alone 0%
+  longest nothing: 13 s, first, from 7:01 (1 s into the act) at quad [-367 -2 41], 12% of it still, a friend has something to do 0% of it (walks in front, stands), there was: use names, somebody speaks 42%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |ca|quiet                                                                                                |dark
+ first  NNNSNNNNAANNBBBSSFXFAAASALFFFFFFXFFFFFFFFFAAASASLFFFFFFFFFFFAAAFFFFSFFFFFFFSBABFFFFFFLLBUUFFFFAFFFFF??BBBLAANNANNAAAABBS
+second  NNASNNNNBBNNANNNLSFFFFFFXFFFFFFFFFFFFFFFFFFFFFFFFFSFFFFFFFFFFASFFFFFFFFFFFFFALFFFBFFFL???FFFFUFF?L????AAALAANNANNAAAAAAS
+  4:00     |door                                                                                  |names
+ first  AUUSNSNBAAFFFFF???AOFFFFFFFFFFFFAFFFFFFFFFFFFFFFAFASBBN??BBBFFAAN?UUAAAUFFFFFFFFFFFFFFFFFFFBBBBBBB
+second  NNNSNNNSAAFFFFFFFFFZZZZZZZZZZZBFFFFFFFFAFFFFFFFFFBBAAAAAAFFFFBSBAFFUSBBFF????FFFFFFF?LSFFFFAAAAAAA
+(40 s to play)

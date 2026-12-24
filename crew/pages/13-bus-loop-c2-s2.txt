@@ -1,0 +1,61 @@
+13-bus-loop, 2 players, seed 2, regular: 10:54, 0 restarts, 4 downs
+
+rain "The bus horn", quiet: 91 s
+  first   counts  72%  behind   1%  nothing  23%   fights 72%, walks in front 19%, the bot has lost its way 5%, stands 3%, creeps past men who suspect nothing 1%, walks behind 1%
+  second  counts  62%  behind  20%  nothing  33%   fights 61%, walks behind 20%, stands 7%, the bot has lost its way 5%, walks somewhere else 3%, walks in front 2%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.8, 1 at most
+  apart: 7 m, 34 m at most; all within 8 m 74%, somebody alone 0%
+  longest nothing: 17 s, second, from 0:00 (0 s into the act) at under [-489 7 29], 12% of it still, a friend has something to do 9% of it (walks in front, fights), there was: nothing
+
+queue "Fetch them": 302 s
+  first   counts  68%  behind   5%  nothing  17%   fights 51%, drives 16%, lies on the ground 9%, the bot has lost its way 7%, walks behind 5%, stands 5%
+  second  counts  57%  behind   1%  nothing  38%   fights 56%, walks somewhere else 20%, stands 10%, walks in front 7%, the bot has lost its way 5%, walks behind 1%
+  there to do at once: 1 in the middle, 2 at most (fight, drive); done at once: 1.0, 2 at most
+  apart: 26 m, 45 m at most; all within 8 m 4%, somebody alone 8%
+  two needed at once: 2 times, 9% of the time (a friend needs a hand 28 s)
+  longest nothing: 45 s, second, from 4:13 (163 s into the act) at loop [-625 14 -39], 30% of it still, a friend has something to do 93% of it (fights, drives), there was: fight, drive
+  down: first at 3:35, centre: 22 s, came back; 1 stood, the nearest 38 m away, could be there and lift 8.9 s later, 0 men around, came as close as 11 m
+  down: first at 6:26, back: 11.4 s, a friend; 1 stood, the nearest 15 m away, could be there and lift 4.5 s later, 0 men around, came as close as 1 m
+
+tower "Up on the garage", quiet: 85 s
+  first   counts  26%  behind   5%  nothing  44%   walks in front 27%, watches the big moment 23%, fights 22%, lies on the ground 7%, stands 7%, walks behind 5%
+  second  counts  41%  behind  21%  nothing  38%   fights 37%, walks behind 21%, watches the big moment 21%, stands 8%, walks in front 8%, helps up 4%
+  there to do at once: 1 in the middle, 4 at most (fight, work ladderFar, work ladderNear, work eye); done at once: 0.4, 2 at most
+  apart: 8 m, 30 m at most; all within 8 m 57%, somebody alone 0%
+  two needed at once: 2 times, 10% of the time (a friend needs a hand 6 s, one works and one covers him 3 s)
+  longest nothing: 30 s, second, from 6:46 (15 s into the act) at 21 m from deckEdge [-609 14 -6], 15% of it still, a friend has something to do 3% of it (walks in front, stands), there was: fight
+  on the screen, "comes": first 100%, second MISSES it (100%, watches the big moment)
+  on the screen, "rams": first 100%, second 100%
+  on the screen, "across": first 83%, second MISSES it (46%, fights)
+  on the screen, "taut": first 100%, second MISSES it (0%, fights)
+  on the screen, "tips": first 100%, second 100%
+  on the screen, "falls": first 100%, second 100%
+  on the screen, "look back": first 100%, second 100%
+
+out "Tower Hall": 176 s
+  first   counts  20%  behind  12%  nothing  34%   lies on the ground 25%, the bot has lost its way 21%, fights 20%, walks somewhere else 15%, walks behind 12%, stands 7%
+  second  counts  46%  behind   0%  nothing  14%   fights 46%, the bot has lost its way 40%, walks somewhere else 6%, walks in front 6%, stands 3%, climbs 0%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.6, 1 at most
+  apart: 56 m, 211 m at most; all within 8 m 17%, somebody alone 58%
+  two needed at once: 2 times, 25% of the time (a friend needs a hand 44 s)
+  longest nothing: 33 s, first, from 10:19 (143 s into the act) at road [-455 3 90], 6% of it still, a friend has something to do 42% of it (the bot has lost its way, fights), there was: fight
+  down: first at 9:09, road: 22 s, came back; 1 stood, the nearest 55 m away, could be there and lift 14.6 s later, 0 men around, came as close as 28 m
+  down: first at 9:57, road: 22 s, came back; 1 stood, the nearest 79 m away, could be there and lift 18.8 s later, 2 men around, came as close as 54 m
+
+counted "Counted", quiet: 1 s
+  first   counts   0%  behind   0%  nothing 100%   stands 100%
+  second  counts 100%  behind   0%  nothing   0%   fights 100%
+  there to do at once: 1 in the middle, 1 at most (nothing); done at once: 1.0, 1 at most
+  apart: 0 m, 0 m at most; all within 8 m 0%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |rain                                        |queue
+ first  AAAAAAAFFFAFFFFFFAFFFFFFFFFFFFFFFFFFF?FFFF?FFFFFFFFFLFFFFFFF?????L?FFFFFFFFFFFFFFFFFBSFFFFFFFFFF??SFFLSFF?FZZZZZZZZZZZZB
+second  BBBBBBBBFFBBSFFFFFFFFFFFFFFFFFFFFFFFFF??FFASOFFFFFFFFFAFFFFFFFF???FFFFFFFFFFFFFFFFFFFAAL??FFFFFFFF??FFALOOSOOSFFFFFFFFFF
+  4:00                                                                              |tower                                    |out
+ first  SFFFFSOODDDFFFDDDFFFDDDFFFFFFFFFDDDDDDDDDDDDFFFDFDFDDFFFFFOOOBBSFBBBBAAFFZZZZZZBBAOOASAAAAAABUAAASWWWFFFFFFFFUFWWWWWWWSB
+second  FFFSFFFOOAAOOOOSSOSSSOOOOOOOOFOOOFFFFFFOSAFSOOFFAOOSOOFFFFFOOFFAFFFFFFBFFFFFFSHHFFFOBSBBSBAAABBBBBWWWFFFFFFFFFFFFWWWWWSA
+  8:00                                                                                        |counted
+ first  SFFSLBFFFFFFF?F??F???????F???F????ZZZZZZZZZZZZBSBBBFFFSFFFFZZZZZZZZZZZBBSOOOOOOOOOOOOOS
+second  FFFAAAAFAAOOOOFFFOFFFFFFFF??????????FFFFFFFFFF?????????F????F??FFFFFFFF?FF??FF?????FFFF
+(92 s to play)

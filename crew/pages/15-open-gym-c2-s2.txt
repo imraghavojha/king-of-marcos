@@ -1,0 +1,97 @@
+15-open-gym, 2 players, seed 2, regular: 16:10, helped on 1 times (101 s lost), 2 restarts, 6 downs
+
+stable "The hooves", quiet: 14 s
+  first   counts  46%  behind  18%  nothing  54%   fights 36%, walks in front 29%, walks behind 18%, uses 11%, stands 7%
+  second  counts  39%  behind  21%  nothing  61%   walks in front 32%, fights 25%, walks behind 21%, uses 14%, stands 7%
+  there to do at once: 3 in the middle, 5 at most (work gateFront, fight, work horn, work gateCourt, work saddles, work alarm); done at once: 0.5, 1 at most
+  apart: 3 m, 4 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 11% of the time (two at the same thing 2 s)
+
+ready "Get them ready", quiet: 126 s
+  first   counts  54%  behind   0%  nothing  19%   fights 45%, the bot has lost its way 16%, creeps past men who suspect nothing 11%, walks in front 10%, stands 9%, uses 6%
+  second  counts  57%  behind   0%  nothing  22%   fights 51%, walks in front 11%, the bot has lost its way 11%, creeps past men who suspect nothing 10%, stands 6%, walks somewhere else 4%
+  there to do at once: 3 in the middle, 4 at most (work horn, work gateCourt, work saddles, work alarm, fight, work winch); done at once: 0.7, 2 at most
+  apart: 13 m, 72 m at most; all within 8 m 67%, somebody alone 14%
+  two needed at once: 2 times, 6% of the time (one works and one covers him 5 s, two at the same thing 3 s)
+  longest nothing: 8 s, first, from 1:46 (92 s into the act) at gym [-1182 21 64], 33% of it still, a friend has something to do 100% of it (fights), there was: fight, work winch, somebody speaks 87%
+
+stampede "Let them go": 26 s
+  first   counts  77%  behind   0%  nothing  23%   fights 75%, stands 12%, walks somewhere else 12%, climbs 2%
+  second  counts  42%  behind   0%  nothing  42%   walks somewhere else 31%, fights 25%, watches the big moment 15%, uses 14%, stands 12%, climbs 4%
+  there to do at once: 2 in the middle, 3 at most (fight, work alarm, work gateCourt, distract); done at once: 0.9, 2 at most
+  apart: 54 m, 77 m at most; all within 8 m 0%, somebody alone 77%
+  longest nothing: 7 s, second, from 2:26 (6 s into the act) at gym [-1119 21 50], 7% of it still, a friend has something to do 71% of it (fights, stands), there was: fight, work gateCourt, work alarm, somebody speaks 100%
+  on the screen, "place -1097,23,86": first MISSES it (0%, fights), second 69%
+
+ride "The four with saddles", quiet: 51 s
+  first   counts  79%  behind   0%  nothing   4%   fights 43%, drives 36%, watches the big moment 17%, walks somewhere else 4%
+  second  counts  70%  behind   0%  nothing  11%   fights 62%, watches the big moment 20%, walks somewhere else 11%, drives 8%
+  there to do at once: 2 in the middle, 3 at most (fight, distract, drive); done at once: 1.1, 2 at most
+  apart: 11 m, 38 m at most; all within 8 m 77%, somebody alone 0%
+  longest nothing: 6 s, second, from 2:49 (3 s into the act) at courts [-1118 21 70], 0% of it still, a friend has something to do 64% of it (fights, walks somewhere else), there was: fight, distract
+  on the screen, "saddles": first 96%, second 99%
+  on the screen, "go": first 92%, second 98%
+  on the screen, "corner": first 91%, second 62%
+  on the screen, "wall": first 94%, second 59%
+  on the screen, "pool": first 82%, second 52%
+  on the screen, "sun": first 81%, second 62%
+  on the screen, "grass": first 95%, second 82%
+  on the screen, "free": first 100%, second 100%
+
+field "Across the field": 10 s
+  first   counts  95%  behind   0%  nothing   5%   fights 95%, stands 5%
+  second  counts 100%  behind   0%  nothing   0%   fights 100%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 1.0, 1 at most
+  apart: 5 m, 8 m at most; all within 8 m 100%, somebody alone 0%
+
+duel "Unhorse their captain", quiet: 130 s
+  first   counts  94%  behind   0%  nothing   6%   fights 92%, walks somewhere else 4%, helps up 2%, walks in front 2%, is held or knocked down 0%
+  second  counts  79%  behind   0%  nothing  14%   fights 75%, stands 7%, lies on the ground 7%, walks in front 4%, walks somewhere else 4%, drives 4%
+  there to do at once: 1 in the middle, 2 at most (fight, drive); done at once: 1.0, 2 at most
+  apart: 30 m, 63 m at most; all within 8 m 11%, somebody alone 30%
+  two needed at once: 1 times, 7% of the time (a friend needs a hand 9 s, one works and one covers him 1 s)
+  down: second at 5:33, west: 8.8 s, a friend; 1 stood, the nearest 33 m away, could be there and lift 7.8 s later, 0 men around, came as close as 1 m
+
+officers "The war banner": 432 s and 101 s lost
+  first   counts  80%  behind   0%  nothing  10%   fights 79%, lies on the ground 9%, walks somewhere else 6%, stands 3%, helps up 1%, uses 1%
+  second  counts  62%  behind   1%  nothing  23%   fights 57%, walks somewhere else 18%, lies on the ground 8%, the bot has lost its way 7%, helps up 4%, stands 4%
+  there to do at once: 1 in the middle, 2 at most (fight); done at once: 0.9, 1 at most
+  apart: 76 m, 184 m at most; all within 8 m 6%, somebody alone 72%
+  two needed at once: 4 times, 16% of the time (a friend needs a hand 68 s, two at the same thing 2 s, one works and one covers him 2 s)
+  longest nothing: 34 s, second, from 11:04 (308 s into the act) at blanco [-1269 18 111], 12% of it still, a friend has something to do 75% of it (fights, stands), there was: fight
+  down: second at 6:07, heights: 18 s, restart; 1 stood, the nearest 53 m away, could be there and lift 12.2 s later, 6 men around, came as close as 1 m
+  down: first at 6:23, heights: 2 s, restart; 0 stood
+  down: first at 9:30, blanco: 35 s, a friend; 1 stood, the nearest 63 m away, could be there and lift 14.1 s later, 8 men around, came as close as 0 m
+  down: second at 10:22, blanco: 14.4 s, restart; 1 stood, the nearest 6 m away, could be there and lift 2.7 s later, 6 men around, came as close as 1 m
+  down: first at 10:34, blanco: 2 s, restart; 0 stood
+
+ridge "Up to Holland": 80 s
+  first   counts  13%  behind  12%  nothing  84%   walks somewhere else 54%, walks behind 12%, fights 12%, stands 11%, walks in front 8%, creeps past men who suspect nothing 3%
+  second  counts  73%  behind   0%  nothing  20%   fights 72%, walks in front 16%, the bot has lost its way 4%, creeps past men who suspect nothing 3%, stands 3%, climbs 1%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.7, 1 at most
+  apart: 146 m, 329 m at most; all within 8 m 25%, somebody alone 70%
+  longest nothing: 35 s, first, from 15:03 (15 s into the act) at heights [-1403 23 66], 6% of it still, a friend has something to do 89% of it (fights, walks in front), there was: fight
+
+last "Last", quiet: 1 s
+  first   counts   0%  behind   0%  nothing 100%   stands 100%
+  second  counts   0%  behind   0%  nothing   0%   creeps past men who suspect nothing 100%
+  there to do at once: 0 in the middle, 0 at most (nothing); done at once: 0.0, 0 at most
+  apart: 0 m, 0 m at most; all within 8 m 0%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |stable|ready                                                         |stampede    |ride                    |fiel|duel
+ first  AAFFBBUSNNNSSSNNNNNALSFFFFFFFFFFUFUF?FFF?FFFFFFFFL?FFAASAUU??FFFF?L?FFSOFFSFFFFFFFFFFFOFWWWWDDFDFFFFFDDDDDDDDFFFFFFFFFFF
+second  BBFFAUUSNNNNNLSNNLALAAFFFFSAFAAFUFF??FFFFFFFFFFFFFF?FFFFFFFFFFFF???OOOUSLOOOUUWWFFFFFOOWWWWWWFFDFFFFFFFFFFFFFFFFFFFFFFFF
+  4:00                                                            |officers
+ first  FFFFFFFFFFFFFFFOFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFOHHFFFFFFOFOOFFFFFFFFFHZOFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFOFFFFFFFFF
+second  FFFFFFFAAFFFFFFFFFFFFFOSFFFFFFFFFFFFFFFFFSDDDDZZZZZFFFFFAFFFFFFZZZZZZZZZZOOFFFFFFSOFFFFFFFFFFFFFFFFFFFFBFFAFFFFFFFFFFFFF
+  8:00  
+ first  OFFFFFFFFFFFFFFFFFFFFOFFFFFFFFFFFFFFFFFFFFFFFZZZZZZZZZZZZZZZZZZFFFFFFFFFFXFFHZOFFFFFOFFFFSSFFFFFFFOSFFFFFFFFFFFFFFSFFFFF
+second  FFFFFFFFFFFFFFFFF??F??FFFFFFF???FF????OOOOOOFFFFFFFFFFHHHHHHHHHFFUFFFFFZZZZZZZOOSOOFFOSOOOOFOSOOOOOOOOOOOOOSOFFFOFFOFFFF
+ 12:00                                                                                      |ridge
+ first  FFFFFFFFFFOFFFFFFFFFFFFFFFFFFFFF--------------------------------------------------UASBBBBBLNABAOOOSOOOOOOOOOOFFSOSOOOOFF
+second  FFFFFFFFF???OOOFFFFFFFFFFFFFFFFF--------------------------------------------------USSAAAAALNAAFFFFFFFFFFFFFFFFFFFFFFFFFF
+ 16:00      |last
+ first  FFOOS
+second  FF?FN
+(105 s to play)

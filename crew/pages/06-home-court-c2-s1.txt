@@ -1,0 +1,109 @@
+06-home-court, 2 players, seed 1, regular: 9:11, 0 restarts, 0 downs
+
+doors "Get inside", quiet: 23 s
+  first   counts   0%  behind  16%  nothing  67%   creeps past men who suspect nothing 33%, stands 29%, walks in front 22%, walks behind 16%
+  second  counts   9%  behind  11%  nothing  62%   creeps past men who suspect nothing 29%, walks in front 27%, stands 24%, walks behind 11%, uses 9%
+  there to do at once: 3 in the middle, 4 at most (use saint, use belt, use coat, use horn, use phones, use ringBox); done at once: 0.1, 1 at most
+  apart: 2 m, 2 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 8 s, second, from 0:15 (15 s into the act) at jowers [600 -36 102], 60% of it still, a friend has something to do 0% of it (stands, walks behind), there was: use saint, use horn, use phones, use ringBox, somebody speaks 47%
+
+keys "Get his keys", quiet: 26 s
+  first   counts  73%  behind   0%  nothing  20%   fights 73%, walks in front 18%, creeps past men who suspect nothing 8%, stands 2%
+  second  counts  59%  behind  24%  nothing  39%   fights 59%, walks behind 24%, stands 14%, creeps past men who suspect nothing 2%, walks in front 2%
+  there to do at once: 5 in the middle, 6 at most (use horn, use phones, use ringBox, use keys, fight, use register, use leash); done at once: 0.8, 1 at most
+  apart: 12 m, 23 m at most; all within 8 m 33%, somebody alone 0%
+  longest nothing: 6 s, second, from 0:25 (3 s into the act) at hall [601 -36 103], 42% of it still, a friend has something to do 42% of it (walks in front, fights), there was: use phones, use ringBox, use keys, fight, somebody speaks 67%
+
+pens "Open four pens", quiet: 51 s
+  first   counts  81%  behind   4%  nothing  19%   fights 47%, uses 34%, walks in front 10%, stands 5%, walks behind 4%
+  second  counts  95%  behind   1%  nothing   5%   fights 75%, uses 21%, walks in front 4%, walks behind 1%
+  there to do at once: 8 in the middle, 9 at most (use phones, use ringBox, fight, use register, use leash, work cell/NW, work cell/SW, work cell/NE, work cell/SE, use horn); done at once: 1.4, 2 at most
+  apart: 5 m, 10 m at most; all within 8 m 85%, somebody alone 0%
+  two needed at once: 4 times, 40% of the time (one works and one covers him 17 s, two at the same thing 4 s)
+
+out "Lead them out", quiet: 64 s
+  first   counts   5%  behind  25%  nothing  57%   creeps past men who suspect nothing 38%, walks behind 25%, stands 16%, walks in front 16%, uses 6%
+  second  counts  18%  behind   8%  nothing  41%   creeps past men who suspect nothing 41%, uses 18%, stands 17%, walks in front 16%, walks behind 8%
+  there to do at once: 2 in the middle, 7 at most (use phones, use ringBox, fight, use register, use horn, use ball, use wave, use saint, work bar); done at once: 0.2, 1 at most
+  apart: 5 m, 18 m at most; all within 8 m 69%, somebody alone 0%
+  two needed at once: 1 times, 2% of the time (two at the same thing 1 s)
+  longest nothing: 14 s, second, from 1:46 (7 s into the act) at hall [599 -36 116], 0% of it still, a friend has something to do 7% of it (walks in front, walks behind), there was: use phones, use ringBox, use register, use ball, use wave, somebody speaks 68%
+
+missing "Find the student", quiet: 51 s
+  first   counts  15%  behind   8%  nothing  70%   walks in front 37%, stands 26%, creeps past men who suspect nothing 12%, fights 9%, walks behind 8%, uses 6%
+  second  counts  38%  behind  21%  nothing  48%   fights 33%, walks behind 21%, stands 15%, creeps past men who suspect nothing 13%, walks in front 12%, uses 5%
+  there to do at once: 5 in the middle, 6 at most (use horn, fight, work locker, use ball, use phones, use register, use ringBox); done at once: 0.5, 1 at most
+  apart: 8 m, 21 m at most; all within 8 m 44%, somebody alone 0%
+  two needed at once: 1 times, 5% of the time (two at the same thing 3 s)
+  longest nothing: 27 s, first, from 3:06 (24 s into the act) at hall [598 -36 99], 44% of it still, a friend has something to do 50% of it (fights, stands), there was: use horn, use phones, use ringBox, fight, use register, use ball
+
+ready "Make it hold", quiet: 66 s
+  first   counts  23%  behind   9%  nothing  29%   creeps past men who suspect nothing 25%, uses 24%, the bot has lost its way 23%, walks in front 14%, walks behind 9%, stands 6%
+  second  counts  36%  behind  13%  nothing  51%   uses 34%, walks in front 28%, walks behind 13%, creeps past men who suspect nothing 12%, stands 10%, climbs 2%
+  there to do at once: 6 in the middle, 9 at most (use horn, use ball, use phones, use register, use ringBox, work rack, work wax, work cage, work chain, use leash); done at once: 0.4, 1 at most
+  apart: 7 m, 21 m at most; all within 8 m 58%, somebody alone 0%
+  two needed at once: 3 times, 17% of the time (two at the same thing 11 s)
+  longest nothing: 11 s, second, from 3:40 (7 s into the act) at hall [593 -36 93], 5% of it still, a friend has something to do 41% of it (walks in front, uses), there was: use phones, use ringBox, use leash, use register, use ball, work wax, work cage, work chain, somebody speaks 82%
+
+board "Drop the scoreboard": 77 s
+  first   counts  16%  behind  13%  nothing  25%   watches the big moment 56%, walks behind 13%, fights 11%, walks somewhere else 6%, climbs 5%, stands 3%
+  second  counts  10%  behind   2%  nothing  31%   watches the big moment 55%, walks in front 15%, stands 7%, fights 7%, walks somewhere else 7%, is held or knocked down 4%
+  there to do at once: 0 in the middle, 5 at most (use register, use ringBox, use ball, use phones, fight); done at once: 0.1, 1 at most
+  apart: 7 m, 33 m at most; all within 8 m 71%, somebody alone 0%
+  longest nothing: 16 s, second, from 4:39 (0 s into the act) at hall [589 -36 91], 10% of it still, a friend has something to do 10% of it (walks behind, walks somewhere else), there was: use phones, use ringBox, use register, use ball, somebody speaks 29%
+  on the screen, "brake": first 91%, second 100%
+  on the screen, "snaps": first 98%, second 89%
+  on the screen, "drops": first 77%, second 78%
+  on the screen, "runs": first 99%, second 99%
+  on the screen, "shuts": first 100%, second 100%
+  on the screen, "quiet": first 100%, second 100%
+
+dark "Hold until zero", quiet: 80 s
+  first   counts  57%  behind   9%  nothing  24%   fights 39%, creeps past men who suspect nothing 18%, uses 18%, stands 11%, walks behind 9%, walks in front 4%
+  second  counts  44%  behind   0%  nothing  36%   fights 44%, stands 21%, creeps past men who suspect nothing 20%, walks in front 11%, walks somewhere else 4%
+  there to do at once: 6 in the middle, 8 at most (use ball, use balls, use breaker, use motor, work buzzer, use ringBox, fight, use phones, use horn); done at once: 0.8, 2 at most
+  apart: 13 m, 34 m at most; all within 8 m 53%, somebody alone 0%
+  two needed at once: 1 times, 1% of the time (one works and one covers him 1 s)
+  longest nothing: 14 s, second, from 6:28 (32 s into the act) at bowl [575 -29 91], 74% of it still, a friend has something to do 70% of it (fights, walks behind), there was: use phones, use ringBox, fight, use ball, use balls, use breaker, work buzzer, somebody speaks 26%
+
+zero "Press it by hand", quiet: 12 s
+  first   counts  71%  behind  17%  nothing  29%   fights 71%, walks behind 17%, stands 13%
+  second  counts  58%  behind   0%  nothing  42%   fights 42%, walks in front 33%, uses 17%, stands 8%
+  there to do at once: 5 in the middle, 6 at most (use ringBox, fight, use ball, work button, use phones, use horn); done at once: 1.2, 2 at most
+  apart: 10 m, 14 m at most; all within 8 m 17%, somebody alone 0%
+  two needed at once: 1 times, 17% of the time (one works and one covers him 2 s)
+
+box "Borrow his keys again", quiet: 38 s
+  first   counts  89%  behind   0%  nothing  11%   fights 76%, uses 12%, walks in front 7%, stands 4%, climbs 1%
+  second  counts  75%  behind   9%  nothing  25%   fights 75%, walks in front 9%, walks behind 9%, stands 7%
+  there to do at once: 5 in the middle, 6 at most (use ringBox, fight, use ball, use phones, use key22, work box, use horn); done at once: 1.0, 2 at most
+  apart: 6 m, 18 m at most; all within 8 m 63%, somebody alone 0%
+  longest nothing: 6 s, second, from 8:00 (33 s into the act) at hall [599 -35 73], 36% of it still, a friend has something to do 64% of it (uses, walks in front), there was: use horn, use phones, use ringBox, fight, use ball, work box
+
+roof "Up to the horn", quiet: 26 s
+  first   counts  35%  behind   0%  nothing  52%   walks in front 44%, fights 15%, is held or knocked down 14%, uses 14%, stands 8%, climbs 6%
+  second  counts  12%  behind  13%  nothing  75%   walks in front 46%, stands 15%, is held or knocked down 14%, walks behind 14%, climbs 6%, uses 6%
+  there to do at once: 3 in the middle, 5 at most (use ringBox, fight, use ball, use phones, use horn, use hatch, work splice); done at once: 0.3, 1 at most
+  apart: 2 m, 9 m at most; all within 8 m 85%, somebody alone 0%
+  two needed at once: 1 times, 6% of the time (two at the same thing 2 s)
+  longest nothing: 11 s, second, from 8:06 (0 s into the act) at hall [596 -36 87], 14% of it still, a friend has something to do 33% of it (walks in front, fights), there was: use phones, use ringBox, fight, use ball, somebody speaks 52%
+
+star "Everybody to the star", quiet: 39 s
+  first   counts   9%  behind   9%  nothing  79%   walks in front 60%, is held or knocked down 12%, stands 10%, walks behind 9%, uses 6%, climbs 3%
+  second  counts  15%  behind   0%  nothing  73%   walks in front 56%, stands 17%, uses 14%, is held or knocked down 12%, climbs 1%
+  there to do at once: 2 in the middle, 5 at most (use hatch, use rope, use register, use horn, use ball, use phones); done at once: 0.2, 1 at most
+  apart: 3 m, 11 m at most; all within 8 m 85%, somebody alone 0%
+  two needed at once: 1 times, 4% of the time (two at the same thing 2 s)
+  longest nothing: 18 s, first, from 8:33 (2 s into the act) at bowl [613 -20 82], 3% of it still, a friend has something to do 0% of it (walks in front), there was: use hatch, use rope, somebody speaks 67%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |doors     |keys        |pens                    |out                            |missing                 |ready
+ first  AAANNBNNSSSNNAFFFFFFFFFFUFFUFFFFFFUUUUFFFFAAUUUFBUSSUAAUBBASBNNNNNNNNNNBNNNNNSSBBBBBANUUNNXFFSBAAASSSAASAASBUUBAAUUUUAU?
+second  BUANNANNSSABBSBFFBFFFFFFFFUFFFUUUFFFFUFFFFFFFFFAUUSSUBBBAAAAUNNNUNUNUNNNNNNSSUUUSSAABNUUNNXFBBSSFBFFFFBBSFFSUUABBBBBULUU
+  4:00                     |board                                 |dark                                   |zero |box
+ first  ??????BBNUUNNNSNNNNSOOOBBBLFFFBWWWWWWWWWWLWWFFXXLWWWWWWWWWNNUNNNNNFFSSFFFFFFBUFFFFUUUUUUFSFFSBAFFSSFFFFFFFFFFFFFFFFFFFFF
+second  UAAUUAANUUUUNNANASAAOOOAAAAFFASWWWWWWWWSWLWWWFXXWWWWWWWWWWNNNNNNNNFFSAFFFFSSSAASSFOFFFSFFFAASFFFFFFFAAUSFFFAAFFFFFFFFFFF
+  8:00     |roof        |star
+ first  AUUSFAAAAXXAAFUUUAAAAAAAAASXXLSBBAAA
+second  SBBSAAAALXXASBBUUAAAAAAAAAUUSSUXXAAA
+(45 s to play)

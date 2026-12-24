@@ -1,0 +1,68 @@
+09-top-down, 1 player, seed 1, regular: 8:27, 0 restarts, 0 downs
+
+roof "The radio": 93 s
+  first   counts  59%  behind   0%  nothing  41%   uses 30%, fights 26%, walks in front 22%, stands 19%, climbs 3%
+  there to do at once: 2 in the middle, 2 at most (work radio, work mast, fight, work answer, work stay); done at once: 0.6, 1 at most
+  longest nothing: 12 s, first, from 0:06 (6 s into the act) at crown [145 9 63], 61% of it still, a friend has something to do 0% of it (alone), there was: work mast, somebody speaks 100%
+
+knocking "Whoever is knocking": 18 s
+  first   counts  51%  behind   0%  nothing  49%   fights 51%, walks in front 37%, stands 11%
+  there to do at once: 3 in the middle, 3 at most (fight, use candles, use sweeper); done at once: 0.5, 1 at most
+  longest nothing: 6 s, first, from 1:33 (0 s into the act) at upper [137 9 60], 18% of it still, a friend has something to do 0% of it (alone), there was: fight
+
+door "Get him out", quiet: 36 s
+  first   counts  25%  behind   0%  nothing  64%   walks in front 42%, uses 25%, stands 22%, creeps past men who suspect nothing 11%
+  there to do at once: 2 in the middle, 3 at most (use candles, use sweeper, shoot pair, use cake, work door); done at once: 0.3, 1 at most
+  longest nothing: 11 s, first, from 2:00 (10 s into the act) at upper [142 -4 58], 36% of it still, a friend has something to do 0% of it (alone), there was: use candles, use sweeper, somebody speaks 59%
+
+down "The red floor", quiet: 85 s
+  first   counts   5%  behind   0%  nothing  95%   walks in front 57%, stands 38%, uses 4%, climbs 1%
+  there to do at once: 1 in the middle, 2 at most (use candles, use plumb, work pile6); done at once: 0.0, 1 at most
+  longest nothing: 52 s, first, from 2:28 (2 s into the act) at upper [143 -4 67], 39% of it still, a friend has something to do 0% of it (alone), there was: use candles, somebody speaks 43%
+
+lean "Lean", quiet: 37 s
+  first   counts   0%  behind   0%  nothing   9%   watches the big moment 91%, walks in front 5%, stands 4%
+  there to do at once: 2 in the middle, 2 at most (work pile6, fight); done at once: 0.0, 0 at most
+  on the screen, "splits": first 98%
+  on the screen, "slides": first 100%
+  on the screen, "hangs and falls": first 87%
+
+cloth "The red floor": 68 s
+  first   counts  43%  behind   0%  nothing  57%   walks in front 38%, fights 29%, stands 19%, uses 13%, climbs 2%
+  there to do at once: 5 in the middle, 7 at most (work pile6, fight, use roll1, use cleaner, use roll0, use roll2, distract, use copier); done at once: 0.4, 2 at most
+  longest nothing: 25 s, first, from 5:05 (37 s into the act) at red [139 -18 59], 49% of it still, a friend has something to do 0% of it (alone), there was: fight, work pile6, use roll1, use roll0, use roll2, distract, somebody speaks 43%
+
+lift "The lift": 20 s
+  first   counts  87%  behind   0%  nothing  13%   fights 77%, uses 10%, stands 8%, walks in front 5%
+  there to do at once: 3 in the middle, 3 at most (fight, distract, work lamp); done at once: 0.9, 1 at most
+
+ward "The hospital", quiet: 83 s
+  first   counts  39%  behind   0%  nothing  61%   stands 31%, walks in front 30%, uses 21%, carries 16%, fights 2%
+  there to do at once: 4 in the middle, 4 at most (distract, work lamp, carry bed0, carry bed1, carry bed2); done at once: 0.4, 2 at most
+  longest nothing: 17 s, first, from 6:23 (28 s into the act) at low [136 -26 65], 53% of it still, a friend has something to do 0% of it (alone), there was: distract, carry bed0, carry bed1, carry bed2, somebody speaks 35%
+
+saws "Stop the saws", quiet: 38 s
+  first   counts  65%  behind   0%  nothing  29%   uses 56%, walks in front 24%, fights 9%, stands 5%, creeps past men who suspect nothing 5%
+  there to do at once: 6 in the middle, 9 at most (distract, carry bed0, carry bed1, carry bed2, work shore, work rope0, work rope1, work rope2, work beam, fight); done at once: 0.7, 1 at most
+
+last "The last man", quiet: 1 s
+  first   counts   0%  behind   0%  nothing 100%   stands 100%
+  there to do at once: 5 in the middle, 5 at most (nothing); done at once: 0.0, 0 at most
+
+out "Get outside": 15 s
+  first   counts  47%  behind   0%  nothing  53%   fights 43%, walks in front 40%, stands 13%, uses 3%
+  there to do at once: 5 in the middle, 5 at most (distract, carry bed0, carry bed1, carry bed2, fight); done at once: 0.5, 1 at most
+  longest nothing: 6 s, first, from 8:05 (9 s into the act) at around [98 -26 32], 9% of it still, a friend has something to do 0% of it (alone), there was: distract, somebody speaks 73%
+
+look "Look", quiet: 15 s
+  first   counts  93%  behind   0%  nothing   0%   fights 57%, uses 37%, creeps past men who suspect nothing 7%
+  there to do at once: 1 in the middle, 2 at most (distract, fight); done at once: 0.9, 1 at most
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |roof                                         |knocking|door             |down                                     |lean
+ first  AAUAASSASSSSSAFFFFFFFFUUUFFFAAUFAAALUUUUUUUUUAAAAFFFAFFAAANNASAAAAUASUUUUUAAAAASAAAAAASASAAAASSSSAAALAASAASSASAAAAUSAWWW
+  4:00                |cloth                            |lift    |ward                                     |saws             ||out
+ first  WWWWWWWWWWWWWWAFFFFFFFAAUUFFFAUAUASSAAAAAASSSAUFFSFFFFFFFUFUUUAAAAAUUUUUASASSAAACCCASSCAASSCCCCSAASSANFFUUAUUAUUUUUUUASF
+  8:00       |look
+ first  FFFAAUUUUFFFFF
+(64 s to play)

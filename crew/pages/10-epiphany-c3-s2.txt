@@ -1,0 +1,136 @@
+10-epiphany, 3 players, seed 2, regular: 8:48, 0 restarts, 5 downs
+
+market "Hear what they say", quiet: 61 s
+  first   counts  20%  behind  47%  nothing  80%   walks behind 47%, stands 30%, uses 18%, walks in front 3%, climbs 2%
+  second  counts  40%  behind  18%  nothing  60%   uses 41%, walks in front 28%, walks behind 18%, stands 13%
+  third   counts  46%  behind  16%  nothing  54%   uses 46%, walks in front 26%, walks behind 16%, stands 12%
+  there to do at once: 7 in the middle, 11 at most (shoot jukebox, use charge, shoot candle, use snowman, shoot helmet, use slice, work rows, use flask, shoot awning, work rope, work chair, use boots, work book); done at once: 0.5, 1 at most
+  apart: 6 m, 25 m at most; all within 8 m 58%, somebody alone 0%
+  two needed at once: 2 times, 40% of the time (two at the same thing 25 s); the others meanwhile: something that counts 0%, nothing 100%
+  longest nothing: 36 s, first, from 0:25 (25 s into the act) at street [-195 -25 699], 46% of it still, a friend has something to do 45% of it (uses, walks behind), there was: use flask, shoot awning, work rope, work chair, work book, somebody speaks 100%
+
+reader "Find out who reads", quiet: 24 s
+  first   counts  35%  behind  29%  nothing  65%   uses 35%, walks somewhere else 29%, walks behind 29%, stands 6%
+  second  counts  67%  behind  13%  nothing  33%   uses 67%, walks in front 17%, walks behind 13%, stands 4%
+  third   counts  67%  behind  21%  nothing  33%   uses 67%, walks behind 21%, walks in front 10%, stands 2%
+  there to do at once: 7 in the middle, 8 at most (use flask, shoot awning, work chair, work book, use charge, use slice, work light, use bag, use boots); done at once: 0.8, 1 at most
+  apart: 11 m, 33 m at most; all within 8 m 33%, somebody alone 0%
+  two needed at once: 2 times, 67% of the time (two at the same thing 16 s); the others meanwhile: something that counts 0%, nothing 100%
+  longest nothing: 16 s, first, from 1:00 (0 s into the act) at street [-182 -25 705], 10% of it still, a friend has something to do 71% of it (uses, walks in front), there was: use flask, shoot awning, work chair, use boots, work book, work light, use bag, somebody speaks 100%
+
+place "Choose your place", quiet: 7 s
+  first   counts  15%  behind  77%  nothing  85%   walks behind 77%, uses 15%, stands 8%
+  second  counts  15%  behind  46%  nothing  85%   walks behind 46%, stands 31%, climbs 15%, walks in front 8%
+  third   counts   0%  behind   0%  nothing 100%   walks in front 77%, stands 23%
+  there to do at once: 7 in the middle, 7 at most (use flask, shoot awning, work chair, work light, use bag, use boots, work waiting); done at once: 0.2, 1 at most
+  apart: 6 m, 11 m at most; all within 8 m 33%, somebody alone 0%
+  longest nothing: 7 s, third, from 1:24 (0 s into the act) at lawnWest [-216 -26 727], 23% of it still, a friend has something to do 31% of it (walks behind, stands), there was: use flask, shoot awning, work chair, use boots, work light, use bag, work waiting, somebody speaks 100%
+
+shot "Stop the trial", quiet: 19 s
+  first   counts   0%  behind  11%  nothing 100%   stands 66%, walks in front 24%, walks behind 11%
+  second  counts   0%  behind  16%  nothing 100%   stands 71%, walks behind 16%, walks in front 13%
+  third   counts   0%  behind  26%  nothing 100%   stands 63%, walks behind 26%, walks in front 11%
+  there to do at once: 5 in the middle, 6 at most (use flask, shoot awning, work chair, work light, use bag, work waiting); done at once: 0.0, 0 at most
+  apart: 2 m, 13 m at most; all within 8 m 89%, somebody alone 0%
+  longest nothing: 19 s, first, from 1:31 (0 s into the act) at street [-192 -25 708], 66% of it still, a friend has something to do 0% of it (stands, walks behind), there was: use flask, shoot awning, work chair, work light, work waiting, somebody speaks 100%
+
+houses "The lit window": 42 s
+  first   counts  74%  behind   1%  nothing  11%   fights 74%, the bot has lost its way 13%, walks in front 8%, creeps past men who suspect nothing 2%, stands 1%, walks behind 1%
+  second  counts  31%  behind  13%  nothing  63%   fights 24%, walks somewhere else 24%, walks in front 14%, walks behind 13%, stands 12%, climbs 7%
+  third   counts  68%  behind  14%  nothing  17%   fights 68%, walks behind 14%, the bot has lost its way 13%, creeps past men who suspect nothing 2%, stands 2%
+  there to do at once: 7 in the middle, 10 at most (use flask, work chair, work light, fight, use slice, use charge, shoot jukebox, use phone, use plug); done at once: 1.0, 1 at most
+  apart: 18 m, 54 m at most; all within 8 m 14%, somebody alone 0%
+  longest nothing: 15 s, second, from 2:12 (22 s into the act) at street [-155 -26 662], 23% of it still, a friend has something to do 100% of it (fights, the bot has lost its way), there was: shoot jukebox, use charge, use slice, use flask, work chair, work light, fight, use phone, use plug, somebody speaks 67%
+
+list "Three from the list", quiet: 40 s
+  first   counts  87%  behind  10%  nothing  13%   fights 85%, walks behind 10%, uses 3%, walks in front 1%, stands 1%
+  second  counts  73%  behind  11%  nothing  23%   fights 71%, stands 11%, walks behind 11%, the bot has lost its way 4%, climbs 3%
+  third   counts  77%  behind   5%  nothing  23%   fights 67%, uses 10%, stands 9%, walks in front 9%, walks behind 5%
+  there to do at once: 7 in the middle, 8 at most (fight, use slice, use charge, shoot jukebox, use phone, use plug, use ring0, use ring1, work engine, use ring2); done at once: 1.1, 2 at most
+  apart: 16 m, 33 m at most; all within 8 m 0%, somebody alone 0%
+  longest nothing: 5 s, second, from 2:45 (14 s into the act) at street [-150 -21 665], 50% of it still, a friend has something to do 100% of it (fights, walks in front), there was: shoot jukebox, use charge, use slice, fight, use phone, use plug, use ring0, somebody speaks 100%
+
+two "Two more", quiet: 27 s
+  first   counts  13%  behind  52%  nothing  87%   walks behind 52%, stands 35%, fights 9%, climbs 4%
+  second  counts  20%  behind   2%  nothing  80%   walks somewhere else 35%, stands 33%, fights 20%, walks in front 9%, walks behind 2%
+  third   counts  15%  behind  54%  nothing  85%   walks behind 54%, stands 26%, fights 15%, walks in front 6%
+  there to do at once: 7 in the middle, 7 at most (fight, use slice, use charge, shoot jukebox, use plug, work engine, use panel); done at once: 0.4, 1 at most
+  apart: 17 m, 45 m at most; all within 8 m 29%, somebody alone 14%
+  longest nothing: 21 s, second, from 3:18 (7 s into the act) at street [-157 -26 652], 44% of it still, a friend has something to do 24% of it (walks behind, stands), there was: shoot jukebox, use charge, use slice, fight, work engine, use panel, somebody speaks 100%
+
+one "One more", quiet: 18 s
+  first   counts  47%  behind  31%  nothing  53%   fights 47%, walks behind 31%, stands 14%, walks in front 8%
+  second  counts  56%  behind   0%  nothing  44%   fights 50%, walks in front 33%, stands 11%, climbs 6%
+  third   counts  31%  behind  42%  nothing  69%   walks behind 42%, stands 19%, fights 14%, climbs 11%, walks in front 8%, uses 6%
+  there to do at once: 7 in the middle, 7 at most (fight, use slice, use charge, shoot jukebox, work engine, use panel, use plug); done at once: 0.6, 2 at most
+  apart: 6 m, 13 m at most; all within 8 m 44%, somebody alone 0%
+  longest nothing: 12 s, third, from 3:38 (0 s into the act) at street [-153 -26 654], 25% of it still, a friend has something to do 50% of it (fights, walks in front), there was: shoot jukebox, use charge, use slice, fight, use plug, work engine, use panel, somebody speaks 63%
+
+wire "Keep the stairs clear", quiet: 82 s
+  first   counts  26%  behind  15%  nothing  51%   the bot has lost its way 23%, stands 22%, fights 21%, walks behind 15%, walks in front 14%, climbs 4%
+  second  counts  28%  behind  14%  nothing  72%   stands 33%, walks in front 25%, fights 20%, walks behind 14%, uses 6%, climbs 3%
+  third   counts  15%  behind  29%  nothing  85%   stands 33%, walks behind 29%, walks in front 22%, fights 10%, climbs 4%, uses 1%
+  there to do at once: 5 in the middle, 7 at most (fight, use charge, shoot jukebox, work engine, use panel, shoot candle, use plug, use again); done at once: 0.5, 2 at most
+  apart: 12 m, 46 m at most; all within 8 m 33%, somebody alone 3%
+  longest nothing: 23 s, third, from 3:56 (0 s into the act) at street [-156 -26 657], 18% of it still, a friend has something to do 29% of it (walks behind, walks in front), there was: shoot jukebox, use charge, fight, use plug, use panel, somebody speaks 40%
+
+power "Start the generator", quiet: 42 s
+  first   counts  77%  behind  19%  nothing  23%   fights 58%, walks behind 19%, uses 14%, climbs 5%, walks in front 4%
+  second  counts  35%  behind  19%  nothing  65%   walks in front 31%, uses 21%, walks behind 19%, stands 16%, fights 8%, climbs 5%
+  third   counts  31%  behind  36%  nothing  69%   walks behind 36%, uses 20%, walks somewhere else 13%, walks in front 12%, fights 10%, stands 8%
+  there to do at once: 5 in the middle, 6 at most (fight, shoot jukebox, use plug, shoot candle, use again, work pull0, work pull1, work pull2); done at once: 1.0, 2 at most
+  apart: 15 m, 48 m at most; all within 8 m 14%, somebody alone 0%
+  two needed at once: 3 times, 25% of the time (two at the same thing 8 s, one works and one covers him 3 s); the others meanwhile: something that counts 37%, nothing 63%
+  longest nothing: 17 s, third, from 5:18 (1 s into the act) at 15 m from street [-159 -26 623], 6% of it still, a friend has something to do 97% of it (fights, walks in front), there was: shoot jukebox, shoot candle, fight, use plug, use again, work pull0, somebody speaks 64%
+
+star "Follow the star", quiet: 93 s
+  first   counts  12%  behind  17%  nothing  44%   watches the big moment 44%, walks behind 17%, walks in front 17%, stands 9%, helps up 7%, climbs 5%
+  second  counts   6%  behind  18%  nothing  45%   watches the big moment 49%, walks in front 21%, walks behind 18%, stands 6%, climbs 6%
+  third   counts   8%  behind  16%  nothing  45%   watches the big moment 45%, walks in front 21%, walks behind 16%, stands 8%, climbs 8%, is held or knocked down 2%
+  there to do at once: 3 in the middle, 5 at most (shoot jukebox, use again, shoot candle, use plug, shoot stay, work light, work chair, use bag, work nails); done at once: 0.0, 0 at most
+  apart: 5 m, 26 m at most; all within 8 m 68%, somebody alone 0%
+  longest nothing: 23 s, second, from 6:00 (0 s into the act) at street [-164 -25 656], 7% of it still, a friend has something to do 11% of it (walks in front, walks behind), there was: shoot jukebox, use plug, use again, somebody speaks 98%
+  on the screen, "light": first 99%, second 100%, third 100%
+  on the screen, "whistle": first 100%, second 100%, third 92%
+  on the screen, "falls": first 100%, second 100%, third 100%
+  on the screen, "bridge": first 100%, second 100%, third 100%
+  on the screen, "sinks": first 92%, second 87%, third 99%
+  on the screen, "planks": first 100%, second 100%, third 100%
+  on the screen, "down": first 74%, second 63%, third 82%
+
+court "Get them out", quiet: 20 s
+  first   counts  57%  behind  10%  nothing  13%   fights 23%, helps up 23%, creeps past men who suspect nothing 15%, lies on the ground 15%, uses 13%, walks behind 10%
+  second  counts  55%  behind   5%  nothing   8%   helps up 35%, creeps past men who suspect nothing 30%, uses 13%, fights 8%, lies on the ground 8%, walks behind 5%
+  third   counts  65%  behind   0%  nothing   8%   uses 30%, helps up 23%, lies on the ground 18%, fights 13%, creeps past men who suspect nothing 10%, walks in front 8%
+  there to do at once: 5 in the middle, 6 at most (work light, work chair, use bag, use plug, work nails, work waiting); done at once: 0.7, 2 at most
+  apart: 3 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 2 times, 57% of the time (a friend needs a hand 6 s, two at the same thing 4 s, one works and one covers him 2 s); the others meanwhile: something that counts 67%, nothing 10%
+  down: first at 7:35, court: 1.4 s, a friend; 2 stood, the nearest 1 m away, could be there and lift 1.4 s later, 0 men around, came as close as 1 m
+  down: third at 7:38, court: 1.4 s, a friend; 2 stood, the nearest 1 m away, could be there and lift 1.4 s later, 0 men around, came as close as 1 m
+  down: second at 7:40, court: 1.5 s, a friend; 2 stood, the nearest 2 m away, could be there and lift 1.5 s later, 0 men around, came as close as 1 m
+  down: first at 7:42, court: 1.8 s, a friend; 1 stood, the nearest 3 m away, could be there and lift 1.7 s later, 0 men around, came as close as 1 m
+  down: third at 7:42, court: 1.8 s, a friend; 1 stood, the nearest 1 m away, could be there and lift 1.4 s later, 0 men around, came as close as 0 m
+
+names "Names", quiet: 56 s
+  first   counts   5%  behind   2%  nothing  12%   creeps past men who suspect nothing 84%, stands 5%, walks in front 5%, uses 3%, walks behind 2%, climbs 2%
+  second  counts   5%  behind   0%  nothing   6%   creeps past men who suspect nothing 89%, walks in front 6%, uses 5%
+  third   counts   5%  behind   4%  nothing  14%   creeps past men who suspect nothing 81%, stands 7%, walks in front 4%, walks behind 4%, uses 3%, climbs 2%
+  there to do at once: 5 in the middle, 6 at most (work light, work chair, use bag, use plug, work nails, use page); done at once: 0.0, 1 at most
+  apart: 6 m, 18 m at most; all within 8 m 44%, somebody alone 0%
+  two needed at once: 1 times, 3% of the time (two at the same thing 2 s); the others meanwhile: something that counts 0%, nothing 0%
+  longest nothing: 5 s, first, from 7:54 (2 s into the act) at court [-172 -25 717], 30% of it still, a friend has something to do 0% of it (walks in front, walks behind), there was: work chair, work light, use bag, use plug, work nails, use page, somebody speaks 100%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |market                       |reader     |pl|shot     |houses              |list              |two          |one     |wire
+ first  ABBBBBUUUUUULBBBBSBBSSBSBSSSSBSOOOOBBBUUUUUBBBSSSBAASSANAFFFFFFFFFFF??FFFFFFFFFFFFFFFFFFFFFFBUFBBBBLBBFBBBSBSSBBBFFFFBSB
+second  SABAAAUUUUUBBAASASBBSBAUUUUUUUUAUUAUUUUUUBSLBBBBSSASSSALLFFFFBBFF?OOOSAOOLOAFFFFFFFSBFFFBFFF?FFFFFFOOOOOSSSSASLAAFFFFAUU
+ third  SAAAAAUUUUUUUUBBSAASAABUUUUUUUUAUUBUUUUUUBSAAASSSBBSSSBNFFFFFFFFBF?FFFFF??BBBFFFFFFAFFFUFFFFUASUBBBBBBFFBSBASSBBBBBFULSA
+  4:00                                         |power               |star                                         |court    |names
+ first  BBBBBBALALAASSSSSSBSFFFFF??????U?FF?FFFFFFFFFFFUUFFFFLBBBBUUSLBBABBBBAALAALALBLBAASWWWWWWWWWWWWWWWWWHHHWWWNFFFHZHNBUUAAN
+second  UBBBBBBAALAASSSSSSASFFFFSSSSSFFFSFFASAASBBAASUUUFFAAUUAALBBBBBBBBBBBBAALAAAALALABAAWWWWWWWWWWWWWWWWWLLWWWWNNHHZHHUNUUAAN
+ third  AABAAASBBLBBSSSFFFBSSSBAALBBLBSSSSSBBFFSAOOOBBBUFFAAUBBBAUUUAALAAAABAAALASBBBBLBBBBWWWWWWWWWWWWWWWWWXLLWWWNFHZHZUUUUUABN
+  8:00  
+ first  NNNNNNSNNNNNNLNNNNNNNNNN
+second  NNNNNNNUNNNNNNNNNNNNNNNN
+ third  NNNNSSNNNNNLNNNNNNNNNNNN
+(117 s to play)

@@ -1,0 +1,87 @@
+04-new-year, 3 players, seed 1, regular: 15:21, 1 restarts, 24 downs
+
+Below "Below", quiet: 62 s
+  first   counts  15%  behind   0%  nothing  10%   the bot has lost its way 73%, fights 11%, stands 5%, walks in front 5%, uses 5%, creeps past men who suspect nothing 2%
+  second  counts  11%  behind   0%  nothing  24%   the bot has lost its way 65%, stands 15%, uses 8%, walks in front 8%, fights 3%
+  third   counts  20%  behind   1%  nothing  24%   the bot has lost its way 54%, uses 17%, stands 13%, walks in front 7%, walks somewhere else 3%, creeps past men who suspect nothing 2%
+  there to do at once: 10 in the middle, 10 at most (work breaker, work farBars, use striper, use cannon, use valveA, shoot farBack, work cut, use bars, work back, use mouth, use valveB, fight); done at once: 0.4, 2 at most
+  apart: 8 m, 40 m at most; all within 8 m 71%, somebody alone 0%
+  two needed at once: 1 times, 4% of the time (two at the same thing 3 s); the others meanwhile: something that counts 0%, nothing 0%
+  longest nothing: 15 s, second, from 0:02 (3 s into the act) at under [1349 -36 -212], 66% of it still, a friend has something to do 0% of it (the bot has lost its way, stands), there was: work breaker, work farBars, use striper, use cannon, use valveA, shoot farBack, work cut, use bars, work back, use mouth, somebody speaks 41%
+
+The bowl "Win the crowd", quiet: 771 s
+  first   counts  76%  behind   2%  nothing   4%   fights 66%, lies on the ground 18%, helps up 9%, walks in front 2%, uses 2%, walks behind 2%
+  second  counts  74%  behind   4%  nothing   7%   fights 63%, lies on the ground 15%, helps up 8%, walks behind 4%, uses 3%, the bot has lost its way 3%
+  third   counts  78%  behind   1%  nothing   6%   fights 62%, helps up 13%, lies on the ground 8%, the bot has lost its way 8%, uses 3%, walks in front 2%
+  there to do at once: 5 in the middle, 11 at most (work farBars, use striper, use cannon, use valveA, shoot farBack, use valveB, fight, work breaker, shoot laneA0, shoot laneB0, shoot laneA1, shoot laneB1, work lashing0, work lashing1, work grilleB, work grilleA, work wire); done at once: 0.9, 3 at most
+  apart: 11 m, 73 m at most; all within 8 m 48%, somebody alone 6%
+  two needed at once: 15 times, 36% of the time (a friend needs a hand 249 s, one works and one covers him 20 s, two at the same thing 9 s); the others meanwhile: something that counts 70%, nothing 5%
+  longest nothing: 11 s, third, from 1:12 (11 s into the act) at under [1302 -36 -192], 52% of it still, a friend has something to do 100% of it (fights), there was: work breaker, work farBars, use striper, use cannon, use valveA, shoot farBack, use valveB, fight
+  down: third at 2:55, aroundWest: 1.4 s, a friend; 1 stood, the nearest 2 m away, could be there and lift 1.5 s later, 2 men around, came as close as 2 m
+  down: first at 2:09, under: 65.2 s, a friend; 2 stood, the nearest 5 m away, could be there and lift 2.2 s later, 5 men around, came as close as 0 m
+  down: first at 3:54, under: 1.4 s, a friend; 0 stood
+  down: second at 3:37, aroundSouth: 28.7 s, a friend; 2 stood, the nearest 1 m away, could be there and lift 1.4 s later, 17 men around, came as close as 1 m
+  down: third at 3:46, 1 m from under: 22 s, came back; 1 stood, the nearest 4 m away, could be there and lift 2 s later, 3 men around, came as close as 4 m
+  down: first at 7:07, aroundSouth: 2.9 s, a friend; 2 stood, the nearest 3 m away, could be there and lift 1.8 s later, 9 men around, came as close as 2 m
+  down: second at 7:29, aroundSouth: 2 s, a friend; 2 stood, the nearest 1 m away, could be there and lift 1.4 s later, 2 men around, came as close as 0 m
+  down: third at 7:50, 3 m from aroundSouth: 1.5 s, a friend; 2 stood, the nearest 3 m away, could be there and lift 1.8 s later, 7 men around, came as close as 1 m
+  down: first at 9:15, under: 3.1 s, a friend; 1 stood, the nearest 2 m away, could be there and lift 1.6 s later, 3 men around, came as close as 1 m
+  down: second at 9:14, under: 19.5 s, a friend; 2 stood, the nearest 0 m away, could be there and lift 1.4 s later, 4 men around, came as close as 0 m
+  down: first at 9:52, aroundSouth: 22 s, came back; 2 stood, the nearest 52 m away, could be there and lift 11.6 s later, 2 men around, came as close as 29 m
+  down: third at 10:15, under: 8.3 s, restart; 2 stood, the nearest 5 m away, could be there and lift 2.2 s later, 9 men around, came as close as 5 m
+  down: second at 10:18, under: 5.7 s, restart; 1 stood, the nearest 13 m away, could be there and lift 3.8 s later, 7 men around, came as close as 2 m
+  down: first at 10:22, under: 2 s, restart; 0 stood
+  down: second at 11:21, aroundEast: 13.7 s, a friend; 2 stood, the nearest 18 m away, could be there and lift 4.9 s later, 2 men around, came as close as 1 m
+  down: first at 11:49, under: 1.8 s, a friend; 2 stood, the nearest 3 m away, could be there and lift 1.8 s later, 0 men around, came as close as 1 m
+  down: first at 12:17, aroundSouth: 22 s, came back; 2 stood, the nearest 65 m away, could be there and lift 15 s later, 2 men around, came as close as 44 m
+  down: second at 12:21, under: 22 s, came back; 1 stood, the nearest 15 m away, could be there and lift 7.7 s later, 3 men around, came as close as 9 m
+  down: third at 12:42, under: 9.8 s, a friend; 1 stood, the nearest 18 m away, could be there and lift 4.8 s later, 2 men around, came as close as 1 m
+  down: first at 12:52, under: 17.4 s, a friend; 2 stood, the nearest 3 m away, could be there and lift 1.7 s later, 5 men around, came as close as 0 m
+  down: second at 13:03, under: 22 s, came back; 1 stood, the nearest 2 m away, could be there and lift 2.2 s later, 8 men around, came as close as 1 m
+  down: third at 13:18, under: 17.5 s, a friend; 1 stood, the nearest 1 m away, could be there and lift 1.4 s later, 6 men around, came as close as 0 m
+  down: first at 13:50, under: 3.7 s, a friend; 1 stood, the nearest 1 m away, could be there and lift 1.5 s later, 22 men around, came as close as 1 m
+  down: second at 13:47, under: 19.5 s, a friend; 2 stood, the nearest 23 m away, could be there and lift 5.4 s later, 1 men around, came as close as 0 m
+
+The tower "Up", quiet: 60 s
+  first   counts  14%  behind   4%  nothing  26%   watches the big moment 35%, is held or knocked down 23%, walks in front 19%, helps up 9%, walks behind 4%, stands 3%
+  second  counts  11%  behind   0%  nothing  11%   watches the big moment 30%, lies on the ground 25%, is held or knocked down 23%, walks in front 8%, fights 6%, climbs 5%
+  third   counts  19%  behind   4%  nothing  31%   watches the big moment 27%, walks in front 24%, is held or knocked down 23%, helps up 14%, walks behind 4%, fights 3%
+  there to do at once: 2 in the middle, 7 at most (use cannon, use valveA, work farBars, shoot farBack, work breaker, use valveB, fight, shoot laneB0); done at once: 0.1, 1 at most
+  apart: 2 m, 9 m at most; all within 8 m 97%, somebody alone 0%
+  two needed at once: 1 times, 25% of the time (a friend needs a hand 15 s); the others meanwhile: something that counts 17%, nothing 76%
+  longest nothing: 10 s, first, from 13:53 (2 s into the act) at aroundEast [1340 -36 -208], 5% of it still, a friend has something to do 16% of it (lies on the ground, walks in front), there was: work breaker, work farBars, use cannon, use valveA, shoot farBack, use valveB, fight
+  on the screen, "midnight": first 100%, second MISSES it (8%, stands), third 94%
+  on the screen, "mast": first 90%, second 91%, third 98%
+  on the screen, "rows": first 76%, second 88%, third 65%
+  on the screen, "tips": first 83%, second 75%, third MISSES it (19%, walks in front)
+  on the screen, "thousands": first 84%, second 84%, third 83%
+  on the screen, "tunnel": first 79%, second 81%, third 79%
+  on the screen, "through": first 56%, second 50%, third MISSES it (49%, is held or knocked down)
+  on the screen, "look back": first 74%, second 68%, third 96%
+
+Out "Get them out": 29 s
+  first   counts  79%  behind  12%  nothing  21%   fights 79%, walks behind 12%, walks in front 5%, walks somewhere else 3%
+  second  counts  83%  behind  14%  nothing  16%   fights 83%, walks behind 14%, is held or knocked down 2%, walks in front 2%
+  third   counts  55%  behind   9%  nothing  45%   fights 55%, walks in front 33%, walks behind 9%, stands 2%, walks somewhere else 2%
+  there to do at once: 4 in the middle, 5 at most (use cannon, use valveB, fight, use valveA, work breaker); done at once: 1.0, 1 at most
+  apart: 13 m, 32 m at most; all within 8 m 7%, somebody alone 0%
+  longest nothing: 8 s, third, from 14:54 (3 s into the act) at aroundEast [1349 -36 -201], 6% of it still, a friend has something to do 94% of it (fights, walks behind), there was: work breaker, use cannon, use valveA, use valveB, fight
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |Below                        |The bowl
+ first  AAA????????????UU???????????FFFFSFFFFFFFFFFUFFFFFFFFFFFFFFFFFFFXZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZFAABFFFFFFFFHHHHHHHHZHH
+second  USASASSAU?????????????????U???FUFFFFFFFFFFFFFFFFUFFXFFFFFFFFFFFFFXFHHHHFFHFFHHHHHHHHFFFHHHHHHHHHHHBSFFFFFFFFFZZZZZZZZZZZ
+ third  A???????????????UUUU?NFAOUSSSSUAFFFFAASSAFUFFFFFFFFFXFFFFFFFFFFFFHHHHHHHHHHHHHHHFHHHHHHHHHHHFFHHHHFFFXFFFFFFFHHHHZZZZZZZ
+  4:00  
+ first  HHHHFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFZZFFXFFFFFFFFFFFFFFFFFHHFFF
+second  ZZZFFFFFFFFFFFFFFFFFFFFUFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFXFFFFFFFFFFFFFFFFFZFFFFFFFFFHHFFF
+ third  ZZZZBFFFFFFFFFFFFFFFFFFFFFUFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFUUFFFFFFFFFFFFFFFFHHFFFFFFFFFHHFFFFFFFFZFFFF
+  8:00  
+ first  FFFFFFFFFFFFFFFFFXFFFFFFFFFFUUUUFFUFFZZHFHHHFFFXFFFFFUFFZZZZZZZZZZZAAFHZAAUFFFFAFFF?BUFFFFFFFFFFFFFFFFFFHHHHFFFUFFZZFFFF
+second  FFFFFFFFFFFFFFFFFFFFFFFFFUFFFUUFFUUFFZZZZZZZZZZFFUUFFBBSUUFFFFFUFUFUUZZZBSSLBBFBBFFBFBBAFFFFF?FFF?FFFZZZZZZZFBFFFFAHFSSS
+ third  FFFFFFFFFFFUUFFFFFFFFFFFFFFFUUUUFFUFFHHHHHHHHHHHFUFUF???U?FFFFFFFFFFZZZZBBSABFFFBAOAFFFF?FFFFXFF???FFFFOOFFFFFFFFFBH????
+ 12:00                                                          |The tower                   |Out
+ first  FFFFFFOFFZZZZZZZZZZZBFFFFFZZZZZZZZZFFFFHHHHHHHHHHFFFFFFZZAAAAHHHBFFWWWAWWWXXXXXXXLWWWWFBOBFFFFFFFFFFF
+second  SF??????FFZZZZZZZZZZZZXFHHHFFFFZZZZZZZZZZZZFFFHHHFFFFFZZZZZZZZZZAFFLWWLWWWXXXXXXXLWWWWFFFFFFFFFBBFFFF
+ third  ??????????????????FFFZZZZZFFFFFFFFHHFFFZZZZZZZZZFFFFFFFHHHAAAHHHBFFWWWAWAAXXXXXXXLWWWWFAAABFFFAAFFFFF
+(58 s to play)

@@ -1,0 +1,139 @@
+08-command-performance, 3 players, seed 1, regular: 9:16, 0 restarts, 3 downs
+
+queue "The theatre", quiet: 9 s
+  first   counts  39%  behind  11%  nothing  61%   walks in front 39%, fights 39%, stands 11%, walks behind 11%
+  second  counts  44%  behind   0%  nothing  56%   fights 44%, walks in front 39%, stands 17%
+  third   counts  50%  behind  39%  nothing  50%   fights 50%, walks behind 39%, stands 11%
+  there to do at once: 19 in the middle, 23 at most (work buy, work coat/coats, work coat/sergeant, work applaud, work shoes, work sever, use rig/deck, work coat/king, shoot tie/0, use board, work sew, work coat/tree, fight, shoot tie/1, shoot candle, shoot paint, use rig/swing, shoot tie/2, work brush, use lever); done at once: 0.5, 1 at most
+  apart: 2 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 5 s, first, from 0:00 (0 s into the act) at pond [91 -35 269], 20% of it still, a friend has something to do 10% of it (walks in front, walks behind), there was: work buy, work coat/coats, work coat/sergeant, work applaud, work shoes, work sever, somebody speaks 60%
+
+wardrobe "Find a costume", quiet: 16 s
+  first   counts  56%  behind  19%  nothing  44%   fights 28%, uses 25%, walks behind 19%, stands 13%, walks in front 13%, climbs 3%
+  second  counts  88%  behind  13%  nothing  13%   fights 78%, walks behind 13%, uses 9%
+  third   counts  69%  behind   9%  nothing  31%   fights 69%, walks in front 19%, walks behind 9%, stands 3%
+  there to do at once: 23 in the middle, 23 at most (work buy, work coat/coats, work coat/sergeant, work applaud, work shoes, work sever, use rig/deck, work coat/king, shoot tie/0, use board, work sew, work coat/tree, fight, shoot tie/1, shoot candle, shoot paint, use rig/swing, shoot tie/2, work brush, use lever, use rig/weight, use sheet, work net, shoot worn/king); done at once: 1.2, 3 at most
+  apart: 6 m, 18 m at most; all within 8 m 50%, somebody alone 0%
+  two needed at once: 1 times, 25% of the time (one works and one covers him 4 s); the others meanwhile: something that counts 88%, nothing 13%
+
+call "Stand in line", quiet: 25 s
+  first   counts   0%  behind  29%  nothing 100%   stands 59%, walks behind 29%, walks in front 12%
+  second  counts   0%  behind  14%  nothing  96%   stands 71%, walks behind 14%, walks in front 10%, is held or knocked down 4%
+  third   counts   0%  behind  18%  nothing 100%   stands 71%, walks behind 18%, walks in front 10%
+  there to do at once: 21 in the middle, 21 at most (work buy, work shoes, work sever, use rig/deck, shoot tie/0, use board, work sew, work coat/tree, shoot tie/1, shoot candle, shoot paint, use rig/swing, shoot tie/2, work brush, use lever, use rig/weight, use sheet, work net, shoot worn/king, work coat/coats, work coat/sergeant, shoot worn/tree); done at once: 0.0, 0 at most
+  apart: 4 m, 19 m at most; all within 8 m 83%, somebody alone 0%
+  longest nothing: 25 s, first, from 0:25 (0 s into the act) at pond [139 -35 251], 59% of it still, a friend has something to do 0% of it (stands, walks behind), there was: work buy, work coat/coats, work coat/sergeant, work shoes, work sever, use rig/deck, shoot tie/0, use board, work sew, work coat/tree, shoot tie/1, shoot candle, shoot paint, use rig/swing, shoot tie/2, work brush, use lever, use rig/weight, use sheet, work net, shoot worn/king, somebody speaks 100%
+
+play "The four on stage", quiet: 10 s
+  first   counts  21%  behind  37%  nothing  79%   stands 42%, walks behind 37%, climbs 21%
+  second  counts   0%  behind  32%  nothing 100%   stands 58%, walks behind 32%, walks in front 11%
+  third   counts   0%  behind   0%  nothing 100%   stands 79%, walks in front 21%
+  there to do at once: 21 in the middle, 21 at most (work buy, work shoes, work sever, use rig/deck, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, use rig/swing, shoot tie/2, work brush, use lever, use rig/weight, use sheet, work net, shoot worn/king, work coat/coats, work coat/sergeant, shoot worn/tree); done at once: 0.0, 0 at most
+  apart: 3 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 10 s, second, from 0:49 (0 s into the act) at pond [142 -35 252], 58% of it still, a friend has something to do 21% of it (stands, walks behind), there was: work buy, work coat/coats, work coat/sergeant, work shoes, work sever, use rig/deck, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, use rig/swing, shoot tie/2, work brush, use lever, use rig/weight, use sheet, work net, shoot worn/king, shoot worn/tree, somebody speaks 100%
+
+storm "Play along. Or don’t.", quiet: 71 s
+  first   counts  10%  behind  43%  nothing  90%   walks behind 43%, walks in front 31%, stands 16%, fights 5%, climbs 5%
+  second  counts   4%  behind  40%  nothing  96%   walks behind 40%, walks in front 38%, stands 18%, fights 3%, climbs 1%
+  third   counts  16%  behind  38%  nothing  84%   walks behind 38%, walks in front 33%, stands 14%, fights 9%, climbs 8%
+  there to do at once: 20 in the middle, 22 at most (work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, work coat/coats, work coat/sergeant, shoot worn/tree, shoot mark, shoot mark2, use rig/swing, work coat/tree, shoot worn/sergeant); done at once: 0.1, 1 at most
+  apart: 4 m, 11 m at most; all within 8 m 77%, somebody alone 0%
+  longest nothing: 42 s, second, from 1:09 (10 s into the act) at pond [135 -35 268], 18% of it still, a friend has something to do 17% of it (walks behind, walks in front), there was: work buy, work coat/coats, work shoes, work sever, shoot tie/0, use board, work sew, work coat/tree, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, shoot mark, shoot mark2, somebody speaks 30%
+
+wood "The second scene", quiet: 57 s
+  first   counts   9%  behind  41%  nothing  91%   walks behind 41%, walks in front 37%, stands 13%, uses 5%, climbs 3%, fights 1%
+  second  counts   4%  behind  50%  nothing  96%   walks behind 50%, walks in front 28%, stands 17%, fights 4%, climbs 1%
+  third   counts  10%  behind  38%  nothing  90%   walks in front 41%, walks behind 38%, stands 12%, fights 7%, climbs 3%
+  there to do at once: 19 in the middle, 20 at most (work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, work coat/coats, work coat/tree, shoot worn/sergeant, shoot mark, shoot mark2, use rig/weight); done at once: 0.1, 2 at most
+  apart: 4 m, 13 m at most; all within 8 m 75%, somebody alone 0%
+  two needed at once: 1 times, 3% of the time (one works and one covers him 2 s); the others meanwhile: something that counts 0%, nothing 100%
+  longest nothing: 34 s, second, from 2:32 (23 s into the act) at pond [136 -35 266], 22% of it still, a friend has something to do 15% of it (walks in front, walks behind), there was: work buy, work coat/coats, work shoes, work sever, shoot tie/0, use board, work sew, work coat/tree, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, shoot mark, shoot mark2, somebody speaks 41%
+
+battle "The third scene", quiet: 44 s
+  first   counts  16%  behind  38%  nothing  84%   walks behind 38%, walks in front 30%, stands 16%, fights 12%, uses 3%, climbs 1%
+  second  counts  18%  behind  41%  nothing  82%   walks behind 41%, walks in front 26%, fights 15%, stands 14%, climbs 3%
+  third   counts  26%  behind  40%  nothing  74%   walks behind 40%, walks in front 25%, fights 24%, stands 8%, uses 2%
+  there to do at once: 20 in the middle, 22 at most (work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, work coat/tree, shoot worn/sergeant, work coat/coats, shoot mark, shoot mark2, use lever, use rig/deck); done at once: 0.3, 2 at most
+  apart: 4 m, 11 m at most; all within 8 m 82%, somebody alone 0%
+  longest nothing: 23 s, first, from 3:06 (0 s into the act) at pond [141 -34 261], 11% of it still, a friend has something to do 11% of it (walks behind, walks in front), there was: work buy, work coat/coats, work shoes, work sever, shoot tie/0, use board, work sew, work coat/tree, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use lever, use sheet, work net, shoot worn/sergeant, shoot worn/king, shoot mark, shoot mark2, somebody speaks 36%
+
+swords "With real swords", quiet: 64 s
+  first   counts  78%  behind   0%  nothing   0%   fights 73%, lies on the ground 22%, uses 5%
+  second  counts  98%  behind   1%  nothing   2%   fights 91%, uses 7%, stands 2%, walks behind 1%
+  third   counts  98%  behind   1%  nothing   2%   fights 94%, helps up 4%, stands 2%, walks behind 1%
+  there to do at once: 23 in the middle, 25 at most (work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, work coat/tree, shoot worn/sergeant, work coat/coats, hold bolt, use rig/swing, fight, use rig/weight, use lever, use rig/deck); done at once: 1.1, 2 at most
+  apart: 12 m, 26 m at most; all within 8 m 3%, somebody alone 0%
+  two needed at once: 2 times, 27% of the time (a friend needs a hand 14 s, one works and one covers him 3 s); the others meanwhile: something that counts 98%, nothing 2%
+  down: first at 4:39, pond: 18.7 s, a friend; 2 stood, the nearest 2 m away, could be there and lift 1.5 s later, 1 men around, came as close as 0 m
+
+death "The last scene", quiet: 63 s
+  first   counts   0%  behind   2%  nothing   2%   watches the big moment 87%, lies on the ground 7%, is held or knocked down 4%, walks behind 2%
+  second  counts   3%  behind   0%  nothing  16%   watches the big moment 77%, walks in front 11%, stands 5%, is held or knocked down 4%, fights 3%
+  third   counts   6%  behind   4%  nothing   4%   watches the big moment 86%, walks behind 4%, helps up 4%, is held or knocked down 4%, fights 2%
+  there to do at once: 16 in the middle, 19 at most (work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, shoot worn/sergeant, shoot mark); done at once: 0.0, 1 at most
+  apart: 4 m, 25 m at most; all within 8 m 81%, somebody alone 0%
+  two needed at once: 1 times, 7% of the time (a friend needs a hand 5 s); the others meanwhile: something that counts 44%, nothing 56%
+  longest nothing: 10 s, second, from 4:55 (2 s into the act) at pond [147 -35 263], 30% of it still, a friend has something to do 25% of it (watches the big moment, walks behind), there was: work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, shoot mark, somebody speaks 45%
+  on the screen, "king": first 100%, second MISSES it (46%, walks in front), third 97%
+  on the screen, "first": first 100%, second 100%, third 100%
+  on the screen, "second": first 100%, second 100%, third 100%
+  on the screen, "fall": first 100%, second 100%, third 100%
+  on the screen, "cut": first 99%, second 100%, third 100%
+  on the screen, "rise": first 96%, second 100%, third 100%
+  on the screen, "theirs": first 100%, second 100%, third 91%
+
+herald "Silence the Herald", quiet: 112 s
+  first   counts  34%  behind  19%  nothing  66%   fights 29%, stands 26%, walks in front 20%, walks behind 19%, uses 3%, helps up 2%
+  second  counts  58%  behind  12%  nothing  39%   fights 53%, stands 21%, walks behind 12%, walks in front 6%, helps up 3%, lies on the ground 3%
+  third   counts  34%  behind  10%  nothing  63%   fights 30%, stands 30%, walks in front 23%, walks behind 10%, lies on the ground 3%, uses 2%
+  there to do at once: 17 in the middle, 19 at most (work buy, work shoes, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, shoot worn/sergeant, shoot mark, fight, hold bolt, use rig/deck, use rig/swing); done at once: 0.8, 2 at most
+  apart: 4 m, 14 m at most; all within 8 m 71%, somebody alone 0%
+  two needed at once: 2 times, 9% of the time (a friend needs a hand 7 s, one works and one covers him 4 s); the others meanwhile: something that counts 52%, nothing 48%
+  longest nothing: 23 s, third, from 7:25 (89 s into the act) at pond [152 -35 261], 63% of it still, a friend has something to do 59% of it (stands, fights), there was: work buy, work sever, shoot tie/0, use board, work sew, fight, shoot tie/1, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, hold bolt
+  down: third at 6:54, pond: 3.3 s, a friend; 2 stood, the nearest 5 m away, could be there and lift 2.1 s later, 0 men around, came as close as 2 m
+  down: second at 7:44, pond: 3 s, a friend; 2 stood, the nearest 3 m away, could be there and lift 2 s later, 0 men around, came as close as 2 m
+
+fall "Out of there", quiet: 50 s
+  first   counts   1%  behind   0%  nothing   6%   watches the big moment 93%, stands 5%, helps up 1%, walks in front 1%
+  second  counts   1%  behind   0%  nothing   6%   watches the big moment 93%, stands 6%, uses 1%
+  third   counts   4%  behind   6%  nothing  18%   watches the big moment 76%, stands 9%, walks behind 6%, walks in front 3%, climbs 2%, is held or knocked down 2%
+  there to do at once: 14 in the middle, 17 at most (work buy, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, shoot worn/sergeant, fight); done at once: 0.0, 1 at most
+  apart: 3 m, 8 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 8 s, third, from 7:48 (0 s into the act) at pond [150 -35 260], 50% of it still, a friend has something to do 6% of it (watches the big moment, stands), there was: work buy, work sever, shoot tie/0, use board, work sew, fight, shoot tie/1, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, somebody speaks 94%
+  on the screen, "sparks": first 100%, second 100%, third 69%
+  on the screen, "mast": first 99%, second 100%, third 96%
+  on the screen, "trees": first 100%, second 97%, third 100%
+  on the screen, "castle": first 91%, second 91%, third 95%
+  on the screen, "grid": first 100%, second 100%, third 99%
+  on the screen, "look back": first 100%, second 100%, third 96%
+
+bridge "Everyone on the bus": 24 s
+  first   counts  38%  behind  33%  nothing  63%   walks behind 33%, fights 27%, stands 17%, walks in front 13%, uses 6%, climbs 4%
+  second  counts  27%  behind  27%  nothing  73%   stands 27%, walks behind 27%, fights 27%, walks in front 19%
+  third   counts  46%  behind   4%  nothing  54%   fights 42%, walks in front 40%, stands 10%, walks behind 4%, uses 4%
+  there to do at once: 9 in the middle, 17 at most (work buy, work sever, shoot tie/0, use board, work sew, shoot tie/1, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/king, shoot worn/sergeant, fight, distract); done at once: 0.5, 1 at most
+  apart: 3 m, 9 m at most; all within 8 m 83%, somebody alone 0%
+  longest nothing: 14 s, second, from 8:37 (0 s into the act) at pond [143 -35 275], 22% of it still, a friend has something to do 33% of it (walks in front, walks behind), there was: work buy, work sever, shoot tie/0, use board, work sew, fight, shoot tie/1, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, somebody speaks 100%
+
+page "Page", quiet: 14 s
+  first   counts  21%  behind   0%  nothing  79%   sits in the car 79%, fights 21%
+  second  counts  21%  behind   0%  nothing  79%   sits in the car 79%, fights 21%
+  third   counts  21%  behind   0%  nothing  79%   sits in the car 79%, fights 21%
+  there to do at once: 4 in the middle, 5 at most (shoot worn/king, shoot worn/sergeant, drive, fight, distract); done at once: 0.2, 1 at most
+  apart: 1 m, 2 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 9 s, first, from 9:06 (5 s into the act) at pond [102 -35 318], 100% of it still, a friend has something to do 0% of it (sits in the car), there was: fight, distract, drive, somebody speaks 83%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |que|wardrob|call       |play|storm                             |wood                        |battle              |swords
+ first  SAFFFFFBAUUUBBBBSSSSSAASSBBLLSABBAFBBAAASBSABBSBABBLABBSSBAABBBAFAABAABBBBBBABBSBLABUUBABBAASSBBABBAABBBAASAUFFSABBUFFFF
+second  SAFFFFFFFFFUBBSSSSSBXSBSSSSBBSBAAFFAABBSAAABBSBBSABBBAALAABBBBSBBBBABBBBABBFABBBBABBBBABBSSABSBBBAABBBAABLSAFFSBBAFFFFFF
+ third  BBFFFFFBFFFAAASSSSSBBBBSSASASSBLAFFLABBSBBSAAFLABBAABBSSLBABBLAFFBLABBABBAAFAAAAABBAFABBAABBSSABBBFBBABBBBSSFFFAAUFFFFFF
+  4:00                            |death                          |herald                                                 |fall
+ first  FFFFFFFFFFFFFFFFFFFZZZZZZZZZZWWWWWWWWWWWWWWWWWWWWXWWWWWWWWBAAAAAAFFUFFFFFFSBSSBBFFFSABUSFFFFSBAABBSFASSSSSAAABFFBHSWWWWW
+second  FFFUFFFFFUFFFFFFFFFFFFUFFFFFAASAWWWWWWWWWWWWWWWWWXWWWWWWWWSSFFFFFBFFFLSAFBBSBFSSSFFFFFFFHHSFFBFFFFFUSFFFFFBBSSFFZZSWWWWW
+ third  FFFFFFFFFFFFFFFFFFFFFFHFFFFBHHWWWWWWWWWWWWWWWWWWWXWWWWWWWWFFFFLFAAAFFSAAFFSAFFAASSSSAFFZZUFFUSSFFBBBBSSSAAASASASASSSBAWL
+  8:00                    |bridge     |page
+ first  WWWWWWWWWWWWWWWWWWWAALUBBFFSSFBRFRRRRR
+second  WWWWWWWWWWWWWWWWWWWSAASBBFFSSFFRFRRRRR
+ third  WWWWWWWWWWFWWWWWWWWBAAAUAFFSFFFRFRRRRR
+(80 s to play)

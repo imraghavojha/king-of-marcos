@@ -1,0 +1,97 @@
+05-still-water, 3 players, seed 2, regular: 20:00, not to the end, 0 restarts, 1 downs
+
+shore "Follow the bell", quiet: 9 s
+  first   counts   0%  behind  76%  nothing 100%   walks behind 77%, stands 18%, walks in front 6%
+  second  counts  24%  behind  47%  nothing  76%   walks behind 47%, uses 24%, stands 18%, walks in front 12%
+  third   counts   0%  behind  12%  nothing 100%   walks in front 77%, stands 12%, walks behind 12%
+  there to do at once: 2 in the middle, 2 at most (use shutter, use cup); done at once: 0.1, 1 at most
+  apart: 3 m, 6 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 9 s, first, from 0:00 (0 s into the act) at park [897 -37 -489], 18% of it still, a friend has something to do 24% of it (walks in front, walks behind), there was: use shutter, use cup
+
+coats "Look like them", quiet: 41 s
+  first   counts  12%  behind   1%  nothing  27%   creeps past men who suspect nothing 49%, walks in front 24%, the bot has lost its way 12%, uses 9%, climbs 4%, stands 1%
+  second  counts   4%  behind  15%  nothing  39%   creeps past men who suspect nothing 48%, walks in front 18%, walks behind 15%, the bot has lost its way 10%, stands 6%, uses 2%
+  third   counts   7%  behind  26%  nothing  38%   creeps past men who suspect nothing 45%, walks behind 26%, stands 10%, the bot has lost its way 10%, uses 5%, walks in front 2%
+  there to do at once: 7 in the middle, 9 at most (use shutter, use cowl, ram boards, distract, shoot bandstand, ram door, use knock, use key, use crumbs, work line); done at once: 0.1, 1 at most
+  apart: 2 m, 6 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 8 s, third, from 0:08 (0 s into the act) at hotel [877 -38 -524], 20% of it still, a friend has something to do 13% of it (walks in front, walks behind), there was: use shutter, use cowl
+
+hall "The boat key", quiet: 49 s
+  first   counts   6%  behind   1%  nothing   5%   watches the big moment 77%, creeps past men who suspect nothing 8%, climbs 6%, is held or knocked down 4%, stands 3%, walks in front 1%
+  second  counts  16%  behind   0%  nothing   3%   watches the big moment 66%, creeps past men who suspect nothing 9%, climbs 9%, is held or knocked down 5%, fights 4%, walks in front 3%
+  third   counts  10%  behind   0%  nothing   2%   watches the big moment 72%, creeps past men who suspect nothing 10%, climbs 7%, is held or knocked down 5%, uses 3%, walks in front 2%
+  there to do at once: 4 in the middle, 6 at most (ram boards, distract, shoot bandstand, use key, use crumbs, work line, fight, use shutter, use cup); done at once: 0.1, 1 at most
+  apart: 2 m, 5 m at most; all within 8 m 100%, somebody alone 0%
+  on the screen, "listen": first 100%, second 100%, third 100%
+  on the screen, "gives": first 100%, second 100%, third 100%
+  on the screen, "slides": first 100%, second 100%, third 100%
+  on the screen, "flood": first 100%, second 100%, third 100%
+  on the screen, "out": first 100%, second 100%, third 100%
+  on the screen, "below": first 93%, second 94%, third 92%
+
+lake "Stop three bells", quiet: 53 s
+  first   counts  40%  behind   0%  nothing  60%   sits in the car 45%, fights 23%, helps up 11%, walks in front 10%, uses 6%, stands 5%
+  second  counts  57%  behind  11%  nothing  30%   drives 30%, fights 18%, sits in the car 16%, walks behind 11%, lies on the ground 10%, uses 9%
+  third   counts  52%  behind   9%  nothing  45%   sits in the car 31%, fights 20%, drives 16%, helps up 11%, walks behind 9%, uses 5%
+  there to do at once: 4 in the middle, 7 at most (use crumbs, use shutter, use cup, ram boards, drive, use skiff, distract, fight, use bell0, shoot follower, use pull0, use coat, use bell1, use bell2); done at once: 0.8, 2 at most
+  apart: 1 m, 4 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 10% of the time (a friend needs a hand 6 s); the others meanwhile: something that counts 100%, nothing 0%
+  longest nothing: 15 s, first, from 1:38 (0 s into the act) at park [873 -39 -517], 63% of it still, a friend has something to do 53% of it (walks behind, drives), there was: use shutter, use cup, ram boards, use crumbs, drive, use skiff, somebody speaks 80%
+  down: second at 2:14, lake: 5.3 s, a friend; 2 stood, the nearest 1 m away, could be there and lift 1.4 s later, 0 men around, came as close as 1 m
+
+sky "Not a sound", quiet: 31 s
+  first   counts  37%  behind  29%  nothing  63%   walks behind 29%, stands 27%, fights 24%, uses 13%, walks in front 7%
+  second  counts  23%  behind   2%  nothing  77%   walks in front 56%, drives 23%, stands 19%, walks behind 2%
+  third   counts  23%  behind  24%  nothing  76%   walks in front 24%, walks behind 24%, sits in the car 14%, stands 13%, fights 11%, uses 8%
+  there to do at once: 1 in the middle, 3 at most (shoot follower, drive, fight); done at once: 0.7, 3 at most
+  apart: 6 m, 12 m at most; all within 8 m 19%, somebody alone 0%
+  two needed at once: 1 times, 3% of the time (one drives and one shoots 1 s); the others meanwhile: something that counts 100%, nothing 0%
+  longest nothing: 24 s, second, from 2:38 (7 s into the act) at lake [658 -40 -377], 25% of it still, a friend has something to do 25% of it (walks behind, stands), there was: shoot follower, somebody speaks 31%
+
+house "Follow the knocking", quiet: 65 s
+  first   counts  16%  behind  20%  nothing  38%   is held or knocked down 26%, walks behind 20%, the bot has lost its way 20%, stands 14%, fights 11%, uses 5%
+  second  counts  18%  behind   9%  nothing  24%   is held or knocked down 59%, uses 15%, stands 12%, walks behind 9%, walks in front 2%, fights 2%
+  third   counts  22%  behind   0%  nothing  15%   is held or knocked down 55%, uses 20%, stands 9%, the bot has lost its way 9%, walks in front 5%, climbs 2%
+  there to do at once: 0 in the middle, 2 at most (use pull2, fight, work grate); done at once: 0.4, 2 at most
+  apart: 6 m, 15 m at most; all within 8 m 31%, somebody alone 0%
+  two needed at once: 1 times, 13% of the time (two at the same thing 9 s); the others meanwhile: something that counts 12%, nothing 0%
+  longest nothing: 13 s, first, from 3:23 (21 s into the act) at lake [642 -40 -373], 15% of it still, a friend has something to do 31% of it (is held or knocked down, stands), there was: nothing, somebody speaks 100%
+
+reeds "Over the water", quiet: 61 s
+  first   counts  50%  behind  20%  nothing  50%   climbs 39%, walks in front 25%, walks behind 21%, uses 12%, stands 4%
+  second  counts  58%  behind  10%  nothing  42%   climbs 39%, walks in front 30%, uses 20%, walks behind 10%, stands 3%
+  third   counts  45%  behind  21%  nothing  55%   climbs 39%, walks behind 21%, walks somewhere else 15%, stands 13%, walks in front 6%, uses 6%
+  there to do at once: 1 in the middle, 3 at most (work string0, work string1, work string2, work string3); done at once: 0.2, 1 at most
+  apart: NaN m, NaN m at most; all within 8 m 6%, somebody alone 10%
+  two needed at once: 3 times, 16% of the time (two at the same thing 10 s); the others meanwhile: something that counts 0%, nothing 100%
+  longest nothing: 23 s, third, from 4:23 (16 s into the act) at walk [709 -40 -245], 33% of it still, a friend has something to do 42% of it (uses, walks in front), there was: work string3
+
+far "The last lamp", quiet: 892 s
+  first   counts 100%  behind   0%  nothing   0%   climbs 100%
+  second  counts 100%  behind   0%  nothing   0%   climbs 100%
+  third   counts 100%  behind   0%  nothing   0%   climbs 100%
+  there to do at once: 0 in the middle, 0 at most (nothing); done at once: 0.0, 0 at most
+  apart: NaN m, NaN m at most; all within 8 m 0%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |sho|coats              |hall                    |lake                     |sky            |house
+ first  SBBBUAAANLNNNNNUUNAN???ANNNWWWWWWWLWWWLWWWXLWWWWWSAAARRRRFUFRRRFFUUHHHHRRRRFUUFSBBBSUBBSFFSSASUFFFFSBUBBBBBBU??????XXXXX
+second  SBBUUABBNNNNNNNBNNNNN??ANNNLWWWUWWWLLWFFWWXWWWWWWSBBBDDDDFUDDDDDXUUZZZURRRRFDDDSAAAAAAAAAAASBBBFBXXXXXXXXXXXUUUUASSXXXXX
+ third  AAAASBBBNLNNNNNNUSSBN??BNNNLWWWUWWWWWLWWWWXWWWWWWSBBBRRRRFXRRRRFFUUHHHHDDDDFURRDABBBUSBBFAAXXXXXXXXXXSSSAAUUUUUU???XXXXX
+  4:00     |reeds                         |far
+ first  XXXXAAAAABBBBUAUUSAUUBBLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+second  XXXXAAAAABUUUUBUUBBUUAALLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+ third  XXXXABBBBAUUBSBOOSOOSOOLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+  8:00  
+ first  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+second  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+ third  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+ 12:00  
+ first  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+second  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+ third  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+ 16:00  
+ first  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+second  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+ third  LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL
+(248 s to play)

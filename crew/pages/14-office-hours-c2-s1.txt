@@ -1,0 +1,62 @@
+14-office-hours, 2 players, seed 1, regular: 5:53, 0 restarts, 1 downs
+
+site "Up to the crane", quiet: 71 s
+  first   counts   4%  behind   7%  nothing  48%   watches the big moment 48%, walks in front 33%, stands 8%, walks behind 7%, climbs 4%
+  second  counts   4%  behind  27%  nothing  47%   watches the big moment 49%, walks behind 27%, walks in front 16%, stands 4%, climbs 4%, fights 1%
+  there to do at once: 1 in the middle, 4 at most (distract, fight, work chain, work printers, work bell); done at once: 0.0, 1 at most
+  apart: 3 m, 12 m at most; all within 8 m 83%, somebody alone 0%
+  longest nothing: 25 s, first, from 0:00 (0 s into the act) at site [-789 3 275], 6% of it still, a friend has something to do 4% of it (walks behind, walks in front), there was: fight
+  on the screen, "hook": first 100%, second 95%
+  on the screen, "out": first 87%, second 88%
+  on the screen, "round": first 100%, second 100%
+  on the screen, "rope": first 95%, second 84%
+  on the screen, "in": first 92%, second 96%
+  on the screen, "quiet": first 100%, second 100%
+
+forge "Break the chain": 19 s
+  first   counts  27%  behind   0%  nothing  43%   watches the big moment 30%, walks in front 27%, uses 19%, stands 16%, fights 8%
+  second  counts  16%  behind   5%  nothing  54%   stands 30%, watches the big moment 30%, walks in front 19%, uses 14%, walks behind 5%, climbs 3%
+  there to do at once: 1 in the middle, 4 at most (fight, work chain, work printers, work bell); done at once: 0.4, 1 at most
+  apart: 4 m, 12 m at most; all within 8 m 78%, somebody alone 0%
+  longest nothing: 7 s, second, from 1:11 (1 s into the act) at street [-657 -4 234], 85% of it still, a friend has something to do 15% of it (walks in front, stands), there was: fight, work chain, work printers, work bell, somebody speaks 69%
+  on the screen, "rule": first 100%, second 100%
+  on the screen, "end": first 100%, second 100%
+
+store "The yellow smoke": 69 s
+  first   counts  83%  behind   0%  nothing  17%   fights 78%, stands 7%, walks somewhere else 6%, walks in front 5%, climbs 5%
+  second  counts  41%  behind   1%  nothing  48%   fights 41%, walks somewhere else 27%, stands 12%, the bot has lost its way 12%, walks in front 8%, walks behind 1%
+  there to do at once: 3 in the middle, 3 at most (fight, shoot drums, work tap); done at once: 0.9, 1 at most
+  apart: 51 m, 90 m at most; all within 8 m 12%, somebody alone 62%
+  longest nothing: 15 s, second, from 1:50 (22 s into the act) at hill [-713 9 156], 30% of it still, a friend has something to do 100% of it (fights), there was: fight, shoot drums, work tap
+
+gun "Turn it round": 59 s
+  first   counts  51%  behind   5%  nothing  49%   fights 42%, walks somewhere else 19%, stands 14%, walks in front 11%, uses 6%, walks behind 5%
+  second  counts  71%  behind   9%  nothing  29%   fights 71%, stands 12%, walks behind 9%, walks somewhere else 7%, walks in front 2%
+  there to do at once: 2 in the middle, 2 at most (fight, work hoist, work fuse); done at once: 0.9, 2 at most
+  apart: 28 m, 59 m at most; all within 8 m 10%, somebody alone 27%
+  two needed at once: 1 times, 3% of the time (one works and one covers him 2 s)
+  longest nothing: 10 s, first, from 2:38 (0 s into the act) at lawn [-718 10 145], 15% of it still, a friend has something to do 5% of it (stands, walks in front), there was: fight, somebody speaks 50%
+
+learned "McCoy, the lamp": 136 s
+  first   counts  80%  behind   0%  nothing   4%   fights 80%, lies on the ground 16%, walks in front 2%, stands 1%, walks somewhere else 0%
+  second  counts  92%  behind   1%  nothing   2%   fights 78%, drives 14%, the bot has lost its way 6%, walks behind 2%, stands 0%
+  there to do at once: 1 in the middle, 2 at most (fight, drive); done at once: 1.0, 2 at most
+  apart: 29 m, 111 m at most; all within 8 m 7%, somebody alone 19%
+  two needed at once: 1 times, 16% of the time (a friend needs a hand 22 s)
+  longest nothing: 5 s, first, from 5:47 (131 s into the act) at road [-590 2 148], 30% of it still, a friend has something to do 100% of it (drives, fights), there was: drive
+  down: first at 5:25, road: 22 s, came back; 1 stood, the nearest 114 m away, could be there and lift 24.6 s later, 2 men around, came as close as 8 m
+
+last "Last", quiet: 1 s
+  first   counts   0%  behind   0%  nothing 100%   stands 100%
+  second  counts   0%  behind   0%  nothing 100%   stands 100%
+  there to do at once: 0 in the middle, 0 at most (nothing); done at once: 0.0, 0 at most
+  apart: 0 m, 0 m at most; all within 8 m 0%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |site                              |forge   |store                             |gun                         |learned
+ first  AAAAAAAABBABSAALSWWWWWWWWWWWWWWWLWWSSAUUWWWAFFFAFFFFFFFFFFFFFFFFFFOLFFFFFFOOFFASBAAOLOOOULSSSOFFFFFFFFFFUFFFFFFFFFFFFFFF
+second  BBBBBBBBBABABAAABLWWWWWWWWWWWWWWWWWLBSSWUUWAAAFFFAAOOOFOSOOOOOOFFFFF????SFFFFFFSSSBSFOFFFFFFFFFOBFFFFFFFFFFFFFFFFFFFFFFB
+  4:00                                                          |last
+ first  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFZZZZZZZZZZZSAO
+second  FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF???DDDDFDDDDFDFDDD
+(36 s to play)

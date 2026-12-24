@@ -1,0 +1,52 @@
+11-last-mile, 2 players, seed 1, regular: 20:00, not to the end, 2 restarts, 6 downs
+
+load "The cooler", quiet: 12 s
+  first   counts  29%  behind  13%  nothing  33%   creeps past men who suspect nothing 38%, uses 29%, stands 21%, walks behind 13%
+  second  counts  25%  behind   4%  nothing  38%   creeps past men who suspect nothing 38%, uses 25%, stands 21%, walks in front 13%, walks behind 4%
+  there to do at once: 1 in the middle, 1 at most (use cooler, work bonnet); done at once: 0.3, 1 at most
+  apart: 1 m, 2 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 21% of the time (two at the same thing 3 s)
+
+chase "Catch the truck": 1165 s
+  first   counts  51%  behind   1%  nothing  27%   fights 31%, sits in the car 23%, drives 20%, the bot has lost its way 16%, lies on the ground 5%, walks in front 1%
+  second  counts  83%  behind   1%  nothing   2%   drives 53%, fights 29%, the bot has lost its way 14%, walks in front 1%, walks behind 1%, lies on the ground 1%
+  there to do at once: 2 in the middle, 2 at most (fight, drive); done at once: 1.2, 2 at most
+  apart: 253 m, 1052 m at most; all within 8 m 30%, somebody alone 63%
+  two needed at once: 5 times, 5% of the time (a friend needs a hand 64 s, one drives and one shoots 1 s)
+  longest nothing: 37 s, first, from 14:58 (886 s into the act) at 851 m from bend [-711 11 -212], 100% of it still, a friend has something to do 100% of it (drives), there was: fight, drive
+  down: first at 6:23, 153 m from bend: 22 s, came back; 1 stood, the nearest 1029 m away, could be there and lift 220.8 s later, 0 men around, came as close as 1029 m
+  down: second at 6:56, 1077 m from square: 3.7 s, restart; 1 stood, the nearest 8 m away, could be there and lift 2.7 s later, 6 men around, came as close as 7 m
+  down: first at 6:57, 1084 m from square: 2 s, restart; 0 stood
+  down: first at 12:50, 1080 m from square: 22 s, came back; 1 stood, the nearest 766 m away, could be there and lift 171.1 s later, 4 men around, came as close as 766 m
+  down: first at 16:14, 1104 m from square: 15.7 s, restart; 1 stood, the nearest 30 m away, could be there and lift 8 s later, 2 men around, came as close as 0 m
+  down: second at 16:28, 1102 m from square: 2 s, restart; 0 stood
+
+run "Holland Street": 4 s
+  first   counts 100%  behind   0%  nothing   0%   fights 100%
+  second  counts  75%  behind   0%  nothing  25%   fights 75%, stands 25%
+  there to do at once: 2 in the middle, 2 at most (fight); done at once: 1.0, 1 at most
+  apart: 9 m, 10 m at most; all within 8 m 50%, somebody alone 0%
+
+wagons "Through or around": 20 s
+  first   counts  59%  behind   0%  nothing  41%   fights 59%, walks in front 39%, stands 3%
+  second  counts  85%  behind   8%  nothing  15%   fights 85%, walks behind 8%, stands 8%
+  there to do at once: 2 in the middle, 2 at most (fight, shoot her); done at once: 1.0, 1 at most
+  apart: 11 m, 15 m at most; all within 8 m 11%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |load |chase
+ first  NNUBUSSAF?????????????????FFF????????????FFFFFFFFFFFFFFFFFFFFF?FF??FF?FFF?FFF?FFFFFFFFFFFFFFFFFFFFF?FF?FFFF?FF?????F????
+second  SNNUUSSBFFFFFFFFFFFFFFFFFFFDDDDDDDDDDDFDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD?F?FFFFFFFFFFFFF?FFF?????FFFF??FFFFFFFFFFFFFFFFF
+  4:00  
+ first  ?????????FFF???FFF?F??L?DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDFDDDDDFZZZZZZZZZZZZFFFFFFZOSAANOOOOOOOFF?FFF??FFFFFFFF??
+second  DDDDDDDDDDFDDFDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDFDDDDDDDDDDDDDDDDDDFFDDDDDDDFFFFFXFZZDDDDDDDDDFFFFFDDDDDDDDDDDDDDDD
+  8:00  
+ first  ??????FFFFF??????????FFF??FFFFFF??FDDDDDDDDDDDDFDDDDDDDDDDFDDDFDDDDDDDDDDDDDDDDDDDDDDDDFDDDDDDDDDDDDDFFDDDDDDDDDDFDFFFFF
+second  DDDDFFFFDFDDDDDDDDFFFFFFFFF????FF????????????????FFFFFFFFFFFFFFF??FFFFFFFFFFFFF??FF?????????????????????????????FFFFFF??
+ 12:00  
+ first  FFFFFFFFFFFFFFFFFFFFFFFFFZZZZZZZZZZZRRRRRRFRRRRRRRRFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRFRRRRFRRRRRRRRRRRRRRRRRRFFRRFRAAFFFFB
+second  ???????????DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDFDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDFDDDDDDDDDDDDDDDDDDDDDDDDBUAFFFF
+ 16:00                                                                                                              |r|wagons
+ first  BBFFFFFZZZZZZZZRRRRRRFRRRRFRRRRRRRRRRRRRFRRRRRFRRRRRRRRFRRRRRFRRRRRRRRRRRRFRRRRRFRRFRAASFFFFFFFFFFFFFBFFFFFFFFFFFFFFAFAA
+second  FFAAFOFFFFFFHHZDDDDDDFDDDDDDDDDDDDDDDDDDFDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDSFFFFFFFFFFFFFFFFFFFUBFFFFBFFFFFFFS
+(191 s to play)

@@ -1,0 +1,101 @@
+03-dine-in, 3 players, seed 2, regular: 8:23, 0 restarts, 1 downs
+
+among "Supper", quiet: 82 s
+  first   counts   0%  behind  66%  nothing 100%   walks behind 67%, walks in front 18%, stands 15%
+  second  counts   1%  behind  14%  nothing  99%   walks in front 70%, stands 15%, walks behind 14%, uses 1%
+  third   counts   0%  behind  65%  nothing 100%   walks behind 65%, walks in front 21%, stands 13%
+  there to do at once: 11 in the middle, 14 at most (work holdLight, work secondBowl, work cutCords, work turnBowl, work liftFriend, work holdShield, work speak, work pennies, work breakerPin, shoot cutBand, shoot shootLatch, work taste, work turnTin, use pullChain, shoot spill, distract); done at once: 0.0, 0 at most
+  apart: 3 m, 11 m at most; all within 8 m 85%, somebody alone 0%
+  longest nothing: 82 s, first, from 0:00 (0 s into the act) at campFront [2654 -32 -339], 15% of it still, a friend has something to do 1% of it (walks in front, walks behind), there was: work liftFriend, work speak, work pennies, work breakerPin, shoot cutBand, shoot shootLatch, work taste, work turnTin, use pullChain, shoot spill, somebody speaks 38%
+
+kitchen "Carry the bowls", quiet: 81 s
+  first   counts   8%  behind  20%  nothing  92%   stands 36%, walks in front 35%, walks behind 21%, uses 7%, climbs 1%
+  second  counts  17%  behind  17%  nothing  83%   walks in front 40%, stands 26%, walks behind 17%, uses 12%, climbs 5%
+  third   counts   2%  behind  40%  nothing  98%   stands 46%, walks behind 40%, walks in front 12%, climbs 1%, uses 1%
+  there to do at once: 7 in the middle, 11 at most (work liftFriend, work speak, work pennies, shoot cutBand, shoot shootLatch, work taste, work turnTin, shoot spill, distract); done at once: 0.1, 1 at most
+  apart: 2 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 2% of the time (two at the same thing 2 s); the others meanwhile: something that counts 0%, nothing 100%
+  longest nothing: 44 s, third, from 1:41 (20 s into the act) at top [2665 -31 -329], 53% of it still, a friend has something to do 15% of it (walks in front, stands), there was: work liftFriend, work speak, work pennies, shoot cutBand, shoot shootLatch, shoot spill, distract, somebody speaks 99%
+
+supper "Supper", quiet: 82 s
+  first   counts  21%  behind   0%  nothing   7%   watches the big moment 72%, fights 12%, climbs 10%, walks in front 4%, stands 3%
+  second  counts  65%  behind   4%  nothing   7%   climbs 53%, watches the big moment 27%, fights 10%, walks behind 4%, stands 3%, uses 2%
+  third   counts  38%  behind   4%  nothing   7%   watches the big moment 56%, climbs 29%, fights 9%, walks behind 4%, stands 3%
+  there to do at once: 8 in the middle, 10 at most (work liftFriend, work speak, work pennies, shoot cutBand, shoot shootLatch, shoot spill, distract, work breakerPin, use pullChain, fight); done at once: 0.1, 1 at most
+  apart: 3 m, 8 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 1% of the time (a friend needs a hand 1 s); the others meanwhile: something that counts 100%, nothing 0%
+  longest nothing: 6 s, first, from 2:42 (0 s into the act) at top [2662 -32 -330], 45% of it still, a friend has something to do 0% of it (walks behind, stands), there was: work liftFriend, work speak, work pennies, work breakerPin, shoot cutBand, shoot shootLatch, use pullChain, shoot spill, distract
+  on the screen, "seat": first 100%, second 100%, third 100%
+  on the screen, "count": first 100%, second 100%, third 100%
+  on the screen, "terms": first 100%, second 100%, third 100%
+  on the screen, "groan": first 94%, second 100%, third 100%
+  on the screen, "roof": first 100%, second 100%, third 100%
+  on the screen, "through": first 99%, second 100%, third 100%
+  on the screen, "down": first 100%, second 100%, third 90%
+  on the screen, "look back": first 100%, second 100%, third 97%
+  down: second at 3:51, top: 1.3 s, a friend; 2 stood, the nearest 6 m away, could be there and lift 2.4 s later, 5 men around, came as close as 3 m
+
+house "The cooler": 17 s
+  first   counts  39%  behind   3%  nothing  18%   creeps past men who suspect nothing 42%, uses 24%, stands 12%, fights 9%, climbs 6%, walks behind 3%
+  second  counts  64%  behind   0%  nothing   3%   uses 61%, creeps past men who suspect nothing 33%, climbs 3%, stands 3%
+  third   counts  64%  behind   0%  nothing   3%   uses 61%, creeps past men who suspect nothing 33%, fights 3%, walks in front 3%
+  there to do at once: 8 in the middle, 9 at most (work liftFriend, work speak, work pennies, shoot shootLatch, shoot spill, work breakerPin, use pullChain, distract, work book, fight); done at once: 1.0, 2 at most
+  apart: 3 m, 8 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 33% of the time (two at the same thing 6 s); the others meanwhile: something that counts 100%, nothing 0%
+
+keys "Her keys", quiet: 22 s
+  first   counts  50%  behind   0%  nothing  11%   creeps past men who suspect nothing 39%, climbs 34%, stands 9%, uses 9%, fights 7%, walks in front 2%
+  second  counts   7%  behind   0%  nothing   7%   creeps past men who suspect nothing 86%, stands 7%, fights 7%
+  third   counts  25%  behind   0%  nothing   9%   creeps past men who suspect nothing 66%, uses 11%, stands 7%, climbs 7%, fights 7%, walks in front 2%
+  there to do at once: 7 in the middle, 8 at most (work liftFriend, work speak, work pennies, shoot shootLatch, shoot spill, use pullChain, distract, work keys); done at once: 0.2, 1 at most
+  apart: 2 m, 6 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 9% of the time (two at the same thing 2 s); the others meanwhile: something that counts 0%, nothing 0%
+
+lane "Her van": 82 s
+  first   counts  85%  behind   9%  nothing  14%   fights 79%, walks behind 9%, uses 6%, stands 3%, walks in front 1%, the bot has lost its way 1%
+  second  counts  79%  behind   6%  nothing  21%   fights 68%, uses 10%, stands 8%, walks in front 7%, walks behind 6%
+  third   counts  89%  behind   4%  nothing  10%   fights 87%, walks behind 4%, walks in front 4%, uses 3%, stands 2%, the bot has lost its way 1%
+  there to do at once: 10 in the middle, 12 at most (work liftFriend, work speak, work pennies, shoot shootLatch, shoot spill, use pullChain, distract, fight, work holdShield, work turnBowl, work holdLight, work secondBowl, work push, work cutCords); done at once: 1.1, 2 at most
+  apart: 16 m, 42 m at most; all within 8 m 10%, somebody alone 2%
+  two needed at once: 2 times, 13% of the time (one works and one covers him 7 s, two at the same thing 4 s); the others meanwhile: something that counts 64%, nothing 36%
+  longest nothing: 8 s, first, from 5:24 (41 s into the act) at campLane [2682 -32 -385], 25% of it still, a friend has something to do 100% of it (fights, uses), there was: work holdLight, work secondBowl, work cutCords, work turnBowl, work liftFriend, work holdShield, work speak, work pennies, fight, work push
+
+ride "Lead them away", quiet: 46 s
+  first   counts  30%  behind  21%  nothing  61%   sits in the car 33%, walks behind 21%, fights 16%, uses 12%, creeps past men who suspect nothing 9%, stands 5%
+  second  counts  71%  behind   1%  nothing  26%   drives 35%, fights 19%, uses 17%, sits in the car 17%, walks in front 4%, creeps past men who suspect nothing 3%
+  third   counts  55%  behind  21%  nothing  38%   drives 30%, walks behind 21%, uses 16%, sits in the car 13%, fights 9%, creeps past men who suspect nothing 7%
+  there to do at once: 3 in the middle, 8 at most (work holdShield, work turnBowl, work holdLight, work secondBowl, work liftFriend, work cutCords, drive, fight, work sole, work plug, work cart, work otherEnd); done at once: 1.1, 2 at most
+  apart: 7 m, 42 m at most; all within 8 m 61%, somebody alone 4%
+  two needed at once: 2 times, 16% of the time (two at the same thing 8 s); the others meanwhile: something that counts 33%, nothing 17%
+  longest nothing: 14 s, first, from 6:12 (8 s into the act) at campFront [2636 -32 -404], 33% of it still, a friend has something to do 100% of it (drives, walks behind), there was: drive, work holdShield, fight, work sole, somebody speaks 56%
+
+wash "Wash", quiet: 17 s
+  first   counts  85%  behind   0%  nothing  15%   climbs 64%, fights 21%, stands 9%, sits in the car 3%, walks in front 3%
+  second  counts  88%  behind   0%  nothing  12%   climbs 64%, fights 24%, stands 6%, sits in the car 3%, walks in front 3%
+  third   counts  88%  behind   3%  nothing  12%   climbs 64%, fights 21%, stands 9%, drives 3%, walks behind 3%
+  there to do at once: 2 in the middle, 3 at most (fight, work otherEnd); done at once: 0.3, 1 at most
+  apart: 1 m, 3 m at most; all within 8 m 100%, somebody alone 0%
+
+home "Home", quiet: 76 s
+  first   counts  32%  behind   3%  nothing  46%   fights 31%, stands 23%, creeps past men who suspect nothing 18%, walks in front 18%, walks behind 3%, is held or knocked down 3%
+  second  counts  26%  behind  11%  nothing  30%   fights 24%, the bot has lost its way 22%, creeps past men who suspect nothing 19%, stands 16%, walks behind 11%, is held or knocked down 3%
+  third   counts  25%  behind   6%  nothing  40%   stands 27%, fights 20%, the bot has lost its way 20%, creeps past men who suspect nothing 10%, walks in front 7%, walks behind 6%
+  there to do at once: 1 in the middle, 1 at most (work otherEnd, fight); done at once: 0.4, 1 at most
+  apart: 7 m, 31 m at most; all within 8 m 58%, somebody alone 0%
+  two needed at once: 3 times, 6% of the time (a friend needs a hand 3 s, two at the same thing 2 s); the others meanwhile: something that counts 15%, nothing 0%
+  longest nothing: 22 s, first, from 7:55 (48 s into the act) at washYard [2341 -28 -337], 50% of it still, a friend has something to do 25% of it (the bot has lost its way, fights), there was: nothing
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |among                                   |kitchen                                |supper
+ first  SBBBBBBBBBBAASBBBBBSAAAAASSBBBBBBBBBSBBBBSBBBBAASUSASSSBAAUAASBAAAAUSBBBBAAAASSUBSAAWWWWWWWLLWWWWWWWLWWWWWWWWWWLLFFFFWFW
+second  SAAAABBBBBBAAAASAAASAAAAAAAASAAAAAAAUASAASLUAABUBLSSALASAAUAAAAULBBBAAASAAASBBAUBSBBWWWWWWWLLLLLLLLLLLLLLLLLLLLLLFFZUWFW
+ third  BBBBBAAAAAAAABBBBBBBBBBBBBBBBBBBBBBBBBBASSBBBBSBBBSSSSSSSBAASSBSBBBBSASBBUBASSBBSSBBWWWWWLLLLLLWWWWWWWWWWWWLLLLLLFFFFWWW
+  4:00    |house  |keys      |lane                                    |ride                  |wash   |home
+ first  WWSNNNLFUUSSNULLLLNNNFFFFFFFFFFFFFFFFFFFFFSBBBUUFFFFFFFFFFBFFFSNNUBBBBBRRFRUFUUFFRRRRLLLLLLFFSNNNNNNUNNFFFFFFFSSSFFFFFSO
+second  WWUUUNNUUUSNNNNNNNNNNFFFFFFFFFFFFFFSBBFFFFFFUUUUUAFFFFFSBFAFFSANUUDDDDDDDFUUFUUFFRRRRLLLLLLFFSNNNNNNUNNFFFFFFSSSBBSBSFFF
+ third  WWNNNUUUUUSNUUNNNNNNLFFFFFFFFFFFFFFBAAFUUFFFFFFFFFFFFFFFFFFFFFSNUUBBBBRRRFDUFUUDDDDDDDLLLLLFFSSSSNNUUNNFXFFFFSSSFFBBSSBF
+  8:00  
+ first  AAAASSSSXXAA
+second  ????????XXBS
+ third  ????????XXSS
+(47 s to play)

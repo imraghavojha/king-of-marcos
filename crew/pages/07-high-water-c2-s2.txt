@@ -1,0 +1,40 @@
+07-high-water, 2 players, seed 2, regular: 2:52, 0 restarts, 0 downs
+
+rain "The drum", quiet: 22 s
+  first   counts  66%  behind   0%  nothing  25%   fights 66%, walks in front 21%, creeps past men who suspect nothing 9%, stands 5%
+  second  counts  68%  behind   0%  nothing  30%   fights 68%, walks in front 25%, stands 5%, creeps past men who suspect nothing 2%
+  there to do at once: 1 in the middle, 1 at most (use life/vest, fight); done at once: 0.7, 1 at most
+  apart: 2 m, 5 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 7 s, second, from 0:00 (0 s into the act) at lawn [501 -39 183], 15% of it still, a friend has something to do 0% of it (walks in front, creeps past men who suspect nothing), there was: use life/vest
+
+dam "Let it go": 23 s
+  first   counts 100%  behind   0%  nothing   0%   fights 100%
+  second  counts  91%  behind   7%  nothing   9%   fights 91%, walks behind 7%, stands 2%
+  there to do at once: 2 in the middle, 2 at most (fight, work life/wedges); done at once: 1.0, 1 at most
+  apart: 13 m, 21 m at most; all within 8 m 17%, somebody alone 0%
+
+water "The last pin", quiet: 117 s
+  first   counts  58%  behind   0%  nothing   0%   fights 54%, watches the big moment 30%, is held or knocked down 12%, uses 2%, climbs 2%, stands 0%
+  second  counts  64%  behind   0%  nothing   0%   fights 55%, watches the big moment 27%, is held or knocked down 9%, climbs 5%, uses 4%, walks behind 0%
+  there to do at once: 3 in the middle, 4 at most (fight, work life/wedges, shoot dam, use life/cup, work pin, use life/bucket, work life/candles, use life/shield); done at once: 0.6, 1 at most
+  apart: 14 m, 33 m at most; all within 8 m 45%, somebody alone 0%
+  two needed at once: 1 times, 2% of the time (two at the same thing 3 s)
+  on the screen, "pin": first 100%, second 100%
+  on the screen, "gives": first 100%, second 100%
+  on the screen, "run": first 90%, second 87%
+  on the screen, "swept": first 100%, second 100%
+  on the screen, "bridge": first 100%, second 100%
+  on the screen, "lookback": first 100%, second 100%
+
+after "After", quiet: 10 s
+  first   counts   0%  behind   0%  nothing 100%   stands 85%, walks in front 15%
+  second  counts   0%  behind   0%  nothing 100%   stands 80%, walks in front 20%
+  there to do at once: 2 in the middle, 2 at most (use life/bucket, use life/shield); done at once: 0.0, 0 at most
+  apart: 2 m, 4 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 10 s, first, from 2:41 (0 s into the act) at park [437 -42 216], 85% of it still, a friend has something to do 0% of it (stands, walks in front), there was: use life/bucket, use life/shield, somebody speaks 30%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |rain      |dam       |water                                                    |after
+ first  SNAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFWWUWWWWWWWWWWXXXXXWWXXWWWWWASSSS
+second  AAAFFFFFFFFFFFFFFFFFFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFUUUWWWWWWWWWWXXXXXWWLLWWWWWSSSAS
+(32 s to play)
