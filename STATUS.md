@@ -1,5 +1,5 @@
 state: ready
-step: hoods and the tunic's armpit (with every trunk and sleeve cut the same way) are ready; now the cloak, then apron and the four commanders
+step: hoods, tunic armpit and cloak are ready; now the apron, then the four commanders
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -11,14 +11,20 @@ step: hoods and the tunic's armpit (with every trunk and sleeve cut the same way
   - Cause: trunk and sleeve were picked vertex by vertex before they were subdivided, so their edges ended in teeth and did not overlap under the arm. Now both are cut through the faces along one line (`trim` in `cloth.py`), the edge of the armhole is turned down on to the sleeve, and the collar is sewn on that very edge.
   - From behind: one level line at the nape. The gambeson has a low standing collar. From the side: the armhole is a seam. From the front: no gap at the arm in a raised blow.
   - Some second levels are over budget (surcoat 2077 of 1700): the simplifier stops at its error limit.
+- `cloak` 3598/999/239/56. A half circle of heavy wool that really falls over a standing man with hanging arms.
+  - From behind: a turned-down collar with an edge of its own, a clean slope over both shoulders, four or five large folds that open towards a thick, uneven hem. It no longer sinks into the back when he leans: the part that lies on the back goes with the spine, the free part with the cloak bones, the hem partly with `skirtB`, so the coat below does not swing through it.
+  - From the side: it lies on the shoulder and falls behind the arm. From the front: two bosses at the collar bones with a double cord carry it.
+  - What is left: when an elbow goes far out or back (a pole carried on the shoulder, a run) it comes through the edge of the cloak by up to 5 cm.
 ## Tested
 - `tools/cloud/setup.sh --army` on an untouched `origin/build` (8e9ab0e): NOT READY. `tsc`: three errors in `tests/missions/c-pilot.ts:5` and `c-places.ts:6,36`. `tests/sim`: 587 of 592 pass, 5 fail. None of it is in my folders.
 - Blender 5.3.1 with numpy builds `helmet_hood` in 4 s.
 - `fit.py` over tunic and sleeves, 30 poses: on average 0.5 % of what lies under the hood comes through it, 6.5 % in the worst pose; leather hood 0.15 % and 2 %.
 - The trunks' bind pose stayed: median distance old to new between 0 and 1.2 mm, 95 % within 5 to 13 mm (the folds fall a little differently, the biggest on the surcoat).
+- `fit.py` cloak over mail, 30 poses: 0.9 % comes through on average, 5.6 % in the worst pose (before: 6 % and 25 %).
 ## Pictures, please
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others
 - `tools/cloud/inputs.json` still names the release `cloud-inputs-1224-0026`, which has no army archive, and has no `army` entry at all. `setup.sh --army` then skips the soldiers' cache without a word (`have` compares two empty strings). The archive is in `cloud-inputs-1224-0334`; I fetched it by hand and checked it against GitHub's digest (sha256 f63e825e...). Please commit the new `inputs.json`.
+- `look.ts`: please no cloak together with `helmet_hood` or `leatherHood` (lantern unit, 25 %). The cape of a hood and the cloak want the same place on the shoulders and cut each other.
 ## Open
 - The cache has no `motion.bin`, so I test the clothes in poses made with `rig.py` and `poses.py`, not in the packed clips.

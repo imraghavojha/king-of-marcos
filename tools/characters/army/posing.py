@@ -94,7 +94,12 @@ def pose(text):
         return Pose()
     body, _, grip = text.partition("+"); name, _, t = body.partition("@"); t = float(t or 0)
     p = Pose() if name == "rest" else _scene(name, t) if name.startswith(("stand_", "life_", "arms_")) else _gait(name, t)
-    if grip:
+    if grip == "close":  # arms hanging as they do when he walks: what a cloak has to fall over
+        q = pose("walk@0.2").G
+        for i, n in enumerate(NAMES):
+            if n.startswith(("upperarm", "forearm", "hand", "fing", "thumb")):
+                p.G[i] = q[i]
+    elif grip:
         _grip(p, *grip.split(":"))
     return _hang(p)
 

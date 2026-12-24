@@ -200,3 +200,10 @@ def rims(v, faces, pick=lambda p: np.ones(len(p), bool)):
         if ok[loop].all():
             loops.append(loop)
     return sorted(loops, key=len, reverse=True)
+
+
+def flat(v, faces, small=0.003, deep=0.009, pin=None, where=1.0, times=3):
+    """Pulls narrow deep pits flat, the navels a solver leaves where cloth was pinched. Broad folds stay."""
+    for _ in range(times):
+        broad = even(v, faces, 24, 0.6, pin=pin); d = np.abs(((v - broad) * normals(broad, faces)).sum(1)) if where is None else -((v - broad) * normals(broad, faces)).sum(1); pit = even(smooth(small, deep, d) * (1.0 if where is None else where), faces, 5, 0.6); v = v + (broad - v) * np.clip(pit * 2.5, 0, 1)[:, None]
+    return v
