@@ -1,6 +1,7 @@
 state: ready
-step: tests of tests/missions, a to l, on c18095e3 of build are done: `tests-c18095e3.txt`. 29 files, 614 tests, 603 passed, 11 failed, 0 skipped. New since 6680d1eb: 6 in my
-share, 1 in the ten files of tests/sim I ran besides (specialists:53). Gone: 4 and 5. Nothing repaired. The run on 6680d1eb is in `tests-6680d1eb.txt`.
+step: tests of tests/missions, a to l, on 894f210a of build are done: `tests-894f210a.txt`. 30 files, 656 tests, 643 passed, 13 failed, 0 skipped. New since c18095e3: 7 in my
+share, 1 in the ten files of tests/sim I ran besides (course:266). Gone: 5 and 2. Five of the new ones have one cause in the game: `pray` in 10-epiphany/cast.ts. Nothing repaired.
+Lab share 2 of 4 on 894f210a is on `cloud/lab-894f210a-2-of-4`. Older runs: `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.

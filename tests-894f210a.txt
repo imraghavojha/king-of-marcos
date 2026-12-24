@@ -1,0 +1,241 @@
+Tests on 894f210a of build, 24 December 2026
+Done as on c18095e3: clean checkout with the packs that its tools/cloud/inputs.json names (the new ones, fetched by setup.sh --no-check). Linux, 4 processors, node 22.24.
+Every file a process of its own, four at once, at most eight minutes a file. No file ran out of time, none was cancelled, no test was skipped.
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      32       0        0     28.8
+tests/missions/b-game.test.ts                  4       4       0        0      6.7
+tests/missions/c-game.test.ts                  2       1       1        0      1.4
+tests/missions/c-signals.test.ts              16      10       6        0      1.5
+tests/missions/caught.test.ts                  4       4       0        0      8.4
+tests/missions/command.test.ts                36      36       0        0    104.6
+tests/missions/dine-in.test.ts                74      74       0        0    280.4
+tests/missions/epiphany.test.ts               72      72       0        0    319.9
+tests/missions/every-1.test.ts                 6       6       0        0     45.3
+tests/missions/every-2.test.ts                 6       6       0        0     45.7
+tests/missions/every-3.test.ts                 6       6       0        0     24.3
+tests/missions/every-4.test.ts                 6       6       0        0     20.2
+tests/missions/every-5.test.ts                 6       6       0        0     25.4
+tests/missions/every-6.test.ts                 6       6       0        0     30.4
+tests/missions/every-7.test.ts                 6       6       0        0     34.7
+tests/missions/every-8.test.ts                 6       6       0        0     27.4
+tests/missions/explore.test.ts                 3       3       0        0     18.1
+tests/missions/fire-12.test.ts                10      10       0        0     99.2
+tests/missions/first-day.test.ts              15      15       0        0     17.9
+tests/missions/gladiator.test.ts              15      14       1        0     69.3
+tests/missions/gym.test.ts                    15      15       0        0      4.6
+tests/missions/home-court.test.ts             65      65       0        0    210.5
+tests/missions/last-mile.test.ts              19      19       0        0      7.8
+tests/missions/life-01.test.ts                17      14       3        0     95.9
+tests/missions/life-04.test.ts                44      43       1        0    112.2
+tests/missions/life-11.test.ts                21      21       0        0     71.7
+tests/missions/life-12.test.ts                27      27       0        0     78.2
+tests/missions/life-14.test.ts                37      37       0        0    156.0
+tests/missions/life-15.test.ts                39      38       1        0    118.2
+tests/missions/life-16.test.ts                41      41       0        0    196.5
+30 files                                     656     643      13        0
+
+SHORT, against c18095e3
+
+- tests/missions a to l: 13 failures in 6 files (11 in 5 files on c18095e3). The new file fire-12 passes, and so do the 42 tests more that my share has now, except where named here.
+- NEW, 7 in my share:
+    life-01:44     "home: all of it goes on without anybody ..."                since 894f210a
+    life-01:60     "cars: the key calls all three away, twice ..."              since 894f210a
+    life-01:161    "star: out, and they do not know what to do ..."             since 894f210a
+    life-04:69     "life: all of it goes on without anybody ..."                since 894f210a
+    life-15:242    "the house: all of it goes on without anybody"               since 894f210a
+    c-game:18      "every flag of the campaign is still earned ..."             since 894f210a
+    gladiator:59   "the evening reaches midnight and a way out ..."             since 3b8250b8
+- NEW, 1 in the ten files of tests/sim that I ran besides my share:
+    course:266     "whoever is stuck on a bad line is not crushed ..."          since 894f210a
+- GONE, 5 in my share:  b-game:101, c-signals:9 for 10-epiphany, command:256, epiphany:539, gym:60
+- GONE, 2 in tests/sim: specialists:53, town:284. With that all of your first eleven are gone.
+- STILL THERE, 6: c-signals:9 for 01, 02, 04, 12, 14 and 16. Fewer names are missing than before in 01 (4, new: buzzer, box), 02 (2, both new) and 12 (2);
+  more in 04 (20, the nine road/ names are new) and 14 (10, new: bench/come); 16 has the same 10.
+- The other files of tests/sim I did not run, so under, body, gait, mercy, lost and the groups are not covered by this.
+- The files with a failure now or on c18095e3 ran a second time, but for epiphany: the same tests failed at the same places, those that are gone passed again.
+- "since" was found by running the eight tests on every commit from c18095e3 to 894f210a, with the new packs. So none of the eight comes from the packs.
+
+How they went away:
+- c-signals for 10, epiphany:539: SIGNALS.md has the rows now.
+- b-game:101: the test asks each ladder for its own height now. gym:60: the test fires real shots now, and the herd does go.
+- command:256: the test counts only the men on the stage and below it now, not those on the gantries, and gives it 95 s instead of 75. At most 20 is unchanged.
+- specialists:53: the test accepts -0 now. town:284: the test plays alone, on four seeds, and allows 18 instead of 15.
+
+LIKELY CAUSES of the eight new ones. Nothing repaired. What is said to be tried was tried in throwaway copies.
+
+1. life-01 (three), life-04, life-15: ONE CAUSE, AND IT IS IN THE GAME, not in the tests. content/missions/10-epiphany/cast.ts belongs to mission 10, but missions 1, 4, 11, 15 and 16
+   play their small situations with it too. Since 894f210a the list OWN there also holds pray, drink, laces and tend, so whoever prays does it as a gesture of src/sim/gesture.ts. A
+   gesture is only ended by `gestures(c)`, which the mission has to call in every tick. Missions 1, 11, 15 and 16 never call it, and mission 4 only in road.ts:122. So a soldier
+   there who has begun to pray never gets up again, and his situation stands still: the three at the star, the three at the cars, `life/falls`, `life/beds`.
+   Tried: with OWN back to sleep and chalk the four of the five that I repeated pass; with the whole old cast.ts all five. The missing call is read from the code, I did not try to add it.
+   Missions 11 and 16 pray (16 also laces) with the same file and do not call it either. Their tests pass, but I would look at them.
+2. c-game.test.ts:18. 894f210a took `stadium/encore` out of 04-new-year/evening.ts (`away`), because the road begins in silence. Nothing in the game sends it any more, and
+   campaign.ts:23 frees the stadium by it. The two places that ask (11-last-mile/index.ts:55, 16-first-day/friends.ts:21) only look for `false`, and I found nothing that ever
+   writes `false`, so today no player should notice. Certain.
+3. gladiator.test.ts:59. Two things, both in the test. It waits until 218 s after midnight, but `away` opens the way after 220 s, so the act is still "Out". Tried with 222 s: then
+   it gets to "The road" and fails two lines further down, because it still wants `stadium/encore` and the end of the mission within 4 s, and the road is an act of its own now.
+4. course.test.ts:266. The new src/sim/own-tick.ts (players.ts and vehicles.ts use it). The player has not been heard of for 50 ticks while the floor rose 6 m, then his 51 steps come at
+   once. Before, he stood on the floor again at 26 m; now he ends at 0, on the ground below. Tried: with the old players.ts and vehicles.ts it passes. Probably the count falls more than the 30
+   ticks of BEHIND back and then starts at the present, where the floor is already above him. This can happen to somebody with a bad line on any floor that moves, so I take it
+   for a fault of the game. That it is own-tick.ts is certain, the rest is likely.
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  every flag of the campaign is still earned somewhere in its mission
+  test at tests/missions/c-game.test.ts:18, the line that failed: 30
+  | 04-new-year never signals stadium/encore, so stadium can no longer be freed
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/door',
+  | +   'buzzer',
+  | +   'box'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'cart/pull',
+  | +   'cars/horns'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love',
+  | +   'road/lift',
+  | +   'road/who',
+  | +   'road/heat0',
+  | +   'road/heat1',
+  | +   'road/heat2',
+  | +   'road/heat3',
+  | +   'road/heat4',
+  | +   'road/heat5',
+  | +   'road/heat6'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  14-office-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'proof',
+  | +   'lay',
+  | +   'bench/back',
+  | +   'bench/look',
+  | +   'bench/ask',
+  | +   'bench/rule',
+  | +   'bench/come',
+  | +   'bench/talk',
+  | +   'bench/taken',
+  | +   'bench/laid'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
+
+not ok  the evening reaches midnight and a way out with nobody lifting a hand
+  test at tests/missions/gladiator.test.ts:59, the line that failed: 74
+  | Expected values to be strictly equal:
+  | 
+  | 'Out' !== 'The road'
+
+not ok  home: all of it goes on without anybody, and nobody is told anything or hurt
+  test at tests/missions/life-01.test.ts:44, the line that failed: 53
+  | the three at the lights did only 1
+
+not ok  cars: the key calls all three away, twice, and whoever comes close or shoots is alone
+  test at tests/missions/life-01.test.ts:60, the line that failed: 71
+  | they did not come back
+
+not ok  star: out, and they do not know what to do; on again by hand, or by one of them; a shot ends it
+  test at tests/missions/life-01.test.ts:161, the line that failed: 166
+  | nobody has found the switch
+  | 
+  | 1 !== 2
+
+not ok  life: all of it goes on without anybody, on free ground, and nobody waits for a player
+  test at tests/missions/life-04.test.ts:69, the line that failed: 97
+  | life/falls went 2.7889860088041596 m
+
+not ok  the house: all of it goes on without anybody
+  test at tests/missions/life-15.test.ts:242, the line that failed: 252
+  | life/beds 8.102613413328744
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as on c18095e3
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      2.5
+tests/sim/boss-yards.test.ts                   7       7       0        0     26.8
+tests/sim/courage.test.ts                      8       8       0        0      3.6
+tests/sim/course.test.ts                      26      25       1        0      5.9
+tests/sim/fifth.test.ts                       16      16       0        0      1.3
+tests/sim/manner.test.ts                       7       7       0        0     10.3
+tests/sim/mission-tools.test.ts               15      15       0        0      1.4
+tests/sim/nerve.test.ts                        7       7       0        0      4.4
+tests/sim/specialists.test.ts                 22      22       0        0      1.5
+tests/sim/town.test.ts                        40      40       0        0     17.8
+10 files                                     170     169       1        0
+
+The one that fails there, word for word
+
+not ok  whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+  test at tests/sim/course.test.ts:266, the line that failed: 279
+  | he stands on it again, at 0
