@@ -11,7 +11,7 @@ import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
 import { offIt } from './bands.ts';
 import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
-import { afterwards, big, moment, shy, wayOut } from './moment.ts';
+import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
 type C = MissionContext;
@@ -168,6 +168,7 @@ const always: Beat[] = [
   alive('life', life),
   alive('foremost', (c) => { const p = foremost(c); if (p) c.counters['way/who'] = p.id; }),
   alive('shy', shy),
+  alive('fell', fell),
   alive('offIt', (c) => offIt(game(c))),
   { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
   { id: 'told', when: (c) => calmly(c) && since(c, 'freed') > 4.4 && !open(c) && mark(c, 'said/walt2'), actions: [lines.walt2] },

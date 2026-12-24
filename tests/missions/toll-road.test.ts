@@ -678,3 +678,15 @@ test('nothing in the camp leaves a slot along the rail in which men get stuck in
     assert.ok(rail - inner > 1.2, `${(rail - inner).toFixed(1)} m between the rail and something at side ${(way * inner).toFixed(1)}, along ${along}`);
   }
 });
+
+test('nobody who went down with the trestle lies on down there, stunned for ever and inside the next one', () => {
+  const g = start(1, 'out'), a = g.s.army, v = a.view;
+  hold(g, 1);
+  const own = a.groups.indexOf('trestle'), men = Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => a.group[i] === own);
+  assert.ok(men.length > 1);
+  // As a recording of the lab had two of them: 9.2 m down, stunned anew by every slope, one in the other. Those who still stand on it stay as they are.
+  const down = men.slice(0, 2);
+  for (const i of down) { v.pose[i] = 0; v.x[i] = 2608.4; v.y[i] = TOP - 9.2; v.z[i] = -430.6; }
+  hold(g, 1, 0, () => { for (const i of down) if (a.hp[i] > 0) a.stun[i] = 14; return false; });
+  assert.deepEqual(men.map((i) => a.hp[i] > 0), men.map((i) => !down.includes(i)));
+});
