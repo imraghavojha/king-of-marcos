@@ -1,5 +1,5 @@
-state: pictures
-step: ten small situations are in, tested, and staged; nobody has seen them yet
+state: working
+step: length and shape: build merged, measuring the curve before anything is built
 ## Take over
 - `content/missions/10-epiphany/` (new: `life.ts`, `cast.ts`)
 - `content/missions/SIGNALS.md`, section 10 only
