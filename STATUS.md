@@ -32,5 +32,5 @@ With the patches applied to 52c317e:
 - **It is a little harder for a careful player too.** 88 of 100 get through instead of 92, over 600 games on each side. No single way of coming is to blame. If that is too much, `judgement` in `WITS` is the number to turn.
 - **Fewer rests with the eight groups.** A bot that shoots from afar had 28 rests in 60 games instead of 76. Every peak is followed by a rest as before, but it takes less damage from them and so has fewer peaks, and a rest only follows a peak. People may get closer. Watch it, `director.ts` is yours.
 - With the eight groups the same one came back within three encounters 5 times in 632.
-- The answers do not make a careless bot die sooner. They change what happens, not how hard it is.
+- Six of the eight answers change what happens, not how hard it is. Smoke and the watch on the roofs cost a careless bot 9 to 10 of 62 seconds, and a careful one nothing (300 and 100 games each).
 - What I cannot judge: whether it is fun, whether people notice that the army has noticed, how any of it looks and sounds. Bots do not look at signs. Nobody has played this with others over a network.
