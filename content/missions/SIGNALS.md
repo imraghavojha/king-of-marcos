@@ -1352,7 +1352,7 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | host/kneels | The first of them kneels |
 | house/ward | Old Main, full of wounded. Low voices |
 | king/hurt | A shot has hit the king |
-| king/dead | He is dead. His men go on |
+| king/dead | He is dead. His men go on. It can also happen in his last steps, when everybody else has crossed |
 | rope/out | The rope lies ready |
 | sky/arrows-rise | Arrows lift from the lawn, straight up |
 | sky/litter | The wounded cross |

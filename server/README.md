@@ -21,9 +21,9 @@ One of you hosts, on a Mac with Node 22.18 or newer and [Homebrew](https://brew.
 5. Open that address yourself, not `localhost`, or the link you copy later works only for you.
 6. Press **Play**, choose a mission, then **With friends**. Wait for the loading bar and press **Start**.
 7. Press **Escape**. The five letters are your room. Click them to copy the link, and send it to the others.
-8. The others open the link, wait for their loading bar and press **Start**. They can come at any time, also in the middle of a mission.
+8. The others open the link, wait for their loading bar and press **Start**. They can come at any time, also in the middle of a mission. The first time, each of them loads about 250 MB before the start and up to 1 GB in all. With `PACK_MBPS=20` three friends together wait about five minutes, so send the link early.
 9. If somebody's line breaks, the game comes back by itself, and their place is kept for two minutes. If the page is closed, open the same link again.
-10. After a mission the one who has been there longest presses the next one, and everybody comes along. To stop, press Control-C in both windows.
+10. After a mission the host presses the next one, and everybody comes along. If the host is gone, the next friend can. To stop, press Control-C in both windows.
 
 ## Hosting in detail
 

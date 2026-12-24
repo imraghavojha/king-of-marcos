@@ -233,7 +233,16 @@ def remember(v, f, w, target, which, **k):
         low = k.pop("low", 0.95); pin = smooth(low + 0.10, low + 0.04, v[:, 1]) * (arm < 0.3); pin = np.maximum(pin, smooth(1.44, 1.49, v[:, 1]) * (arm < 0.3)); pin = np.maximum(pin, smooth(k.pop("cuff", 0.9) - 0.10, 0.93, sleeve_t(v)) * (arm > 0.6))
     else:
         pin = np.maximum(smooth(0.92, 0.99, v[:, 1]), smooth(0.10, 0.05, v[:, 1]))
-    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); a = posed.folds(v, f, w, posed.AIM, pin * 0.95, **k) if which == "arms" else (d * 0, n * 0); SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, np.concatenate([d, a[0]], 1), np.concatenate([n, a[1]], 1)))
+    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); a = posed.folds(v, f, w, posed.AIM, pin * 0.95, **k) if which == "arms" else (d * 0, n * 0)
+    if which == "arms":
+        # In the armpit two sheets of cloth press on each other and the simulation throws neighbours apart. There the offset is evened out and calmed.
+        near = smooth(0.13, 0.07, np.linalg.norm((np.abs(v) - [0.205, 1.31, 0]) * [1, 0.72, 0.8] + [0, 0, 0.012], axis=1)); near = relax(np.repeat(near[:, None], 3, 1), f, 8, 0.5)[:, :1]
+        def calm(x):
+            for _ in range(5):
+                x = lerp(x, relax(x, f, 8, 0.5), near)
+            return x * (1 - 0.6 * near)
+        flat = normals(v, f); d = calm(d); n = lerp(n, normals(v + d, f) - flat, near); d4, n4 = a; d4 = calm(d4); a = (d4, lerp(n4, normals(v + d4, f) - flat, near))
+    SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, np.concatenate([d, a[0]], 1), np.concatenate([n, a[1]], 1)))
 
 
 def fold_deltas(points, reach=0.05):

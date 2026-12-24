@@ -84,7 +84,13 @@ function king(f: Frame) {
   // Whoever is held up there is a metre and a half from him, and he does not lean back.
   const asked = f.recent('king/guests', 20) && !f.has('moment/thrown'),
     rises = f.recent('moment/yield', 30);
-  f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
+  // What he thinks of it, for whoever looks up. Bored, he has his side to them and his supper in his hand. When the stand
+  // likes them he comes to the edge and looks down.
+  const love = f.at('love')[0] || 0,
+    held = f.has('king/guests') && !f.has('moment/thrown');
+  if (!held && !rises && love < -4) f.actor('king', 'king', seat, 'eat', north);
+  else if (!held && !rises && love >= 24) f.actor('king', 'king', bowl(-43.2, 28.4, 5.12), 'wait', east);
+  else f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
   f.light('kingLight', bowl(-43.8, 27.6, 7.8), rises ? 900 : asked ? 700 : 420, 8, 0xffd18a);
 }
 /** What he has asked for, carried across the whole ring, so that everybody can see it and one of them can think about it. */
@@ -157,6 +163,41 @@ function floor(f: Frame) {
   }
 }
 
+/**
+ * The line a rider is going to take. Men run along it and throw torches down on both sides, from his end to the other,
+ * so that it is a lane of fire a second before he is in it. They lie there until he is through.
+ */
+function lanes(f: Frame) {
+  for (const L of [0, 1]) {
+    if (!f.active('laneA' + L)) continue;
+    const a = f.at('laneA' + L),
+      b = f.at('laneB' + L),
+      t = f.age('rider/lane' + L),
+      long = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1,
+      nx = (b[2] - a[2]) / long,
+      nz = -(b[0] - a[0]) / long,
+      n = Math.max(4, Math.min(9, Math.round(long / 3.2)));
+    for (let k = 0; k < n; k++)
+      for (const s of [-1, 1]) {
+        const u = (k + 0.5 + s * 0.12) / n,
+          born = t - 0.1 - k * (1.05 / n);
+        if (born < 0) continue;
+        const fall = clamp(born / 0.35),
+          at: Vec3 = [a[0] + (b[0] - a[0]) * u + nx * s * 1.75, a[1] + 0.14 + 1.5 * (1 - fall * fall), a[2] + (b[2] - a[2]) * u + nz * s * 1.75];
+        const id = 'lane' + L + k + s;
+        f.put(id + 'pole', 'torchPole', at, { pitch: 1.35 * fall + (1 - fall) * 5, yaw: some(k * 3 + s + L) * 6.2 });
+        f.put(id, 'flame', [at[0], at[1] + 0.22, at[2]], { size: 1.7 + 0.5 * Math.sin(f.t * 11 + k * 2 + s) });
+        if (s === (k % 2 ? 1 : -1)) f.light(id + 'light', [at[0], at[1] + 0.5, at[2]], 120 + 30 * Math.sin(f.t * 9 + k), 5.5, 0xff8a3a);
+      }
+    // The horse at its end does not want to stand still.
+    if (t < 2.6)
+      for (let k = 0; k < 4; k++) {
+        const p = (t * 1.4 + k * 0.27) % 1;
+        f.put('stamp' + L + k, 'dust', [a[0] + (some(k + L) - 0.5) * 1.8, a[1] + 0.2 + p * 0.8, a[2] + (some(k + 5) - 0.5) * 1.8], { size: 0.5 + p * 1.5, yaw: k });
+      }
+  }
+}
+
 /** What the stand thinks, thrown. */
 function overTheWall(f: Frame) {
   const me = f.s.players.find((p) => p.health > 0)?.position;
@@ -170,7 +211,7 @@ function overTheWall(f: Frame) {
     f.light('giftGlow' + i, p, 60, 4, 0xffe0b0);
   }
   if (!me) return;
-  for (const [cue, model, n] of [['crowd/boo', 'bread', 7], ['crowd/bottles', 'bottle', 9]] as const) {
+  for (const [cue, model, n] of [['crowd/coins', 'bread', 8], ['crowd/boo', 'rock', 6], ['crowd/bottles', 'bottle', 9]] as const) {
     if (!f.recent(cue, 6)) continue;
     const age = f.age(cue),
       [x, , z] = local(me);
@@ -214,6 +255,7 @@ export const newYear: Score = (f) => {
   box(f);
   furniture(f);
   squire(f);
+  lanes(f);
   floor(f);
   overTheWall(f);
   ending(f);

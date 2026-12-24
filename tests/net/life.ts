@@ -102,6 +102,22 @@ export const CASES: Record<string, (mission: string) => Case> = {
     const chars = e.game.s.players.map((p) => p.character).sort().join();
     if (chars !== [next, other].map((f) => f.net.roster.find((r) => r.id === f.net.playerId)!.character).sort().join()) wrong('not the same characters');
   },
+  /** The host's line breaks after the mission, and does not come back. Somebody else must be able to go on. */
+  lost: (mission) => async (e, wrong) => {
+    await crew(e, mission, 3);
+    await e.run(4);
+    const [host, next, other] = e.friends;
+    if (!host.net.leads || next.net.leads || other.net.leads) wrong('not only the host may choose the mission');
+    host.hidden = true;
+    (host.net as unknown as { open(): void }).open = () => {};
+    unplug(host);
+    await e.run(2);
+    if (!next.net.leads || other.net.leads) wrong('nobody can choose the next mission, or two can');
+    const to = mission === '13-bus-loop' ? '14-office-hours' : '13-bus-loop';
+    next.net.startMission(to);
+    await e.run(8, () => [next, other].every((f) => f.missions.at(-1) === to && !f.busy));
+    if (e.room.mission !== to || other.missions.at(-1) !== to) wrong('they do not get to the next mission');
+  },
   /** Everybody goes down. Then all of them stand at the same checkpoint again, with the same walls. */
   down: (mission) => async (e, wrong) => {
     await crew(e, mission, 4);
