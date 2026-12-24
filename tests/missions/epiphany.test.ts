@@ -7,7 +7,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
-import { mode, who } from '../../content/missions/10-epiphany/captain.ts';
+import { ENOUGH, mode, who } from '../../content/missions/10-epiphany/captain.ts';
 import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
@@ -344,7 +344,14 @@ test('straight to the waiting room: the door ends the trial by itself', () => {
   startAt(g, 'star');
   assert.ok(!said(run(g, 6, { at: FAR }), 'dome/whistle'));
   run(g, 40, { at: [-179.6, -25.34, 723.6], until: (e) => said(e, 'dome/whistle') });
-  run(g, 30, { until: () => act(g) === 'names' });
+  run(g, 30, { until: () => act(g) === 'court' });
+  // An open door is no use to anybody while he stands in front of it.
+  run(g, 8, { at: SILL });
+  assert.equal(act(g), 'court');
+  assert.ok(!g.s.props.find((q) => q.id === 'belt')!.active, 'nobody needs a key for an open door');
+  g.s.counters['captain/knees'] = ENOUGH;
+  g.s.counters['captain/knee'] = g.s.counters['captain/last'] = g.s.time - 40;
+  run(g, 4, { at: SILL, until: () => act(g) === 'names' });
   assert.equal(act(g), 'names');
 });
 test('the ten come out into the snow, and those who ran are back with empty hands', () => {

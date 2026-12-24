@@ -14,7 +14,8 @@ type C = MissionContext;
 const SEATED = 0, STEPS = 1, WALKS_IN = 2, WAITS = 3, FIGHTS = 4, YIELDS = 5;
 const REACH = 5, WIND = 27, REST = 34, KNEELS = 5.5;
 /** After so many swings an old man has to lean on something, and after so many times on his knees he stays there. */
-const BREATH = 4, ENOUGH = 3;
+const BREATH = 4;
+export const ENOUGH = 3;
 /** In front of the north door. Whoever wants to run in behind her has to pass him. */
 const GUARD: Vec3 = [-182.3, -25.3, 705.4];
 const IN: Vec3[] = [GUARD, NORTH_DOOR, [-181.1, -25.34, 713.4], [-179.6, -25.34, 719], DOME];
@@ -137,7 +138,7 @@ function belt(c: C, i: number) {
   if (counters['captain/knee'] !== counters['captain/last']) { counters['captain/last'] = counters['captain/knee']; counters['captain/knees'] = (counters['captain/knees'] ?? 0) + 1; if (c.id === 'court' && c.players.every((p) => p.health > 0)) c.act({ checkpoint: true }); }
   if (!prop) return;
   prop.position = [v.x[i], v.y[i] + 0.9, v.z[i]];
-  const can = c.id === 'court' && down(c) && !c.used('belt');
+  const can = c.id === 'court' && down(c) && !c.used('belt') && counters.opened === undefined;
   if (prop.active !== can) prop.active = can;
 }
 /** Men who only stand there step aside for him. */
@@ -168,7 +169,7 @@ export function captain(c: C) {
       if (e.part === 'leg' && behind && !down(c) && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS + 3)) { counters['captain/knee'] = c.tick; delete counters['captain/long']; c.act({ signal: 'captain/kneels' }); }
     }
   // The door is open, and somebody comes out and looks at him.
-  if (counters.opened !== undefined && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
+  if (counters.opened !== undefined && c.used('belt') && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
   belt(c, i);

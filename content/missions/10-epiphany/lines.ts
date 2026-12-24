@@ -196,6 +196,7 @@ export const lines = {
   legs: say('aadin', 'Everybody got legs? Say something.'),
   // The court
   knock: say('held', 'Hello? Is it our turn?'),
+  past: say('held', 'We’ve had an open door for an hour. We’re not walking past that.'),
   wood: say('aadin', 'It’s a door. It’s just wood.'),
   hat: say('pilgrimCaptain', 'You did not knock.'),
   walk: say('pilgrimCaptain', 'This is a court. You will walk.'),

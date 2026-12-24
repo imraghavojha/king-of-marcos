@@ -12,6 +12,7 @@ import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
 import { gotAway } from './life.ts';
 import { early } from './market.ts';
+import { key } from './captain.ts';
 
 // The court, and who waits behind its wooden door. All memory is in the saved counters.
 type C = MissionContext;
@@ -118,8 +119,9 @@ export function peace(c: C) {
 
 /** Ten of them walk out through the hall. The others are behind them. */
 export function out(c: C) {
-  if (!opened(c)) return;
-  const t = Math.min(since(c, 'opened'), since(c, 'mo/done'));
+  if (!opened(c) || !key(c)) return;
+  mark(c, 'court/won');
+  const t = Math.min(since(c, 'opened'), since(c, 'mo/done'), since(c, 'court/won'));
   if (t > 1.2) say(c, 'over', lines.over);
   if (t > 2.6) say(c, 'no', lines.no);
   if (t > 1.6) walk(c, 'snow', toSnow, 0.8);

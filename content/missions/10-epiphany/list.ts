@@ -94,9 +94,10 @@ function off(c: C, k: number, to: Vec3, pace: number) {
 // ---- The saloon. Music. While it plays they look at the machine, and when it stops they look round.
 export const SONG = 9, SILENCE = 3.6;
 /** Seconds into the song. Past its end nobody makes a sound. */
-export const song = (c: C) => since(c, 'set/0') % (SONG + SILENCE);
+const ROUND = Math.round((SONG + SILENCE) * 30), ticks = (c: C) => Math.round(since(c, 'set/0') * 30);
+export const song = (c: C) => (ticks(c) % ROUND) / 30;
 function saloon(c: C) {
-  const t = song(c), stops = t >= SONG, { counters } = c, round = Math.floor(since(c, 'set/0') / (SONG + SILENCE)), men = HOUSES[0].men, here = up(c).filter((p) => barAt(p.position) === 0 && level(p.position, JUKE));
+  const t = song(c), stops = t >= SONG, { counters } = c, round = Math.floor(ticks(c) / ROUND), men = HOUSES[0].men, here = up(c).filter((p) => barAt(p.position) === 0 && level(p.position, JUKE));
   if (hurt(c, key(0)) || here.some((p) => bang(c, p.position, 3))) wake(c, 0);
   const awake = counters['woke/0'] !== undefined, calm = freed(c, 0);
   if (!awake && !calm) {

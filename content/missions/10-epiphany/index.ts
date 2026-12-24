@@ -285,13 +285,13 @@ export default {
     },
     {
       id: 'court',
-      goal: 'Open the waiting room',
+      goal: 'Get them out',
       quiet: true,
       // The hall is quiet, and empty but for him, for whoever looks in earlier. Nothing ends here before the star has come down.
       enter: 'done',
       region: ['court'],
       // The door is open, but nobody comes out of it past a man with a sword.
-      beacon: (c) => (opened(c) || !passed(c) ? pointer(c) : key(c) ? SILL : (his(c) ?? SILL)),
+      beacon: (c) => (!passed(c) ? pointer(c) : key(c) ? SILL : (his(c) ?? SILL)),
       arrive: [cue('court/still'), { setProp: 'waiting', active: false }],
       beats: [
         ...square,
@@ -303,10 +303,12 @@ export default {
         { id: 'key', when: (c) => passed(c) && key(c) && !opened(c), actions: [{ setProp: 'waiting', active: true }] },
         { id: 'got', when: (c) => c.used('belt'), actions: [lines.got] },
         { id: 'locked', gap: 3, when: (c) => passed(c) && !key(c) && !opened(c) && (c.elapsed > 7 || !!c.near(SILL, 4)), actions: [lines.locked] },
+        // Somebody has opened it at the very beginning, and it was no use to them.
+        { id: 'past', gap: 3, when: (c) => passed(c) && !key(c) && opened(c) && c.elapsed > 5, actions: [lines.past] },
         { id: 'wood', gap: 4, when: (c) => !opened(c) && key(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
       ],
       nudge: () => [lines.idleCourt, cue('court/knock')],
-      done: (c) => opened(c) && passed(c),
+      done: (c) => opened(c) && passed(c) && key(c),
     },
     {
       id: 'names',
