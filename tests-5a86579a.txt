@@ -1,0 +1,285 @@
+Tests on 5a86579a, clean checkout, 24 December 2026. One file at a time, four files at once, as on 552917bc. No file came near the eight minutes.
+Packs from tools/cloud/inputs.json in place: core, meshes, arba, models (cloud-inputs-1224-1145), audio (cloud-inputs-1224-1021).
+Run twice, with the same result both times.
+
+== 1. New since 552917bc, and gone
+6 of 510 tests fail in my files, 491 pass, 13 are skipped. In the ten files of tests/sim none of 172 fails.
+The failing files were also run on 552917bc and on each commit in between, all with today's packs, to see where a failure comes from.
+
+NEW, 3 tests
+  src/client/stage/gestures.test.ts:40         every gesture has its movement in the pack.   Not from these commits: it fails on 552917bc too with today's packs. Until now it was skipped for want of the army.
+  tests/characters/players-whole.test.ts:12    every player is whole at every level of detail, in the poses of play   since b6dfec0d
+  tools/audio/listen/signals.test.mjs:55       no name in the tables that the missions do not know, and every place exists   since 45635bb9
+
+STAY, 3 tests
+  tests/stage/stage.test.ts:301    line cancellation, disposal and rewinds: as on 552917bc
+  signals.test.mjs:44     38 signals without a sound. None of the 49 of last time is among them: 22 in mission 3, 15 in mission 11, 1 in mission 15
+  signals.test.mjs:169    17 signals sent without a sound, all others than the 20 of last time: 12 in mission 11, 4 in mission 3, 1 in mission 15
+
+GONE, 1 test
+  signals.test.mjs:131    the script that makes the voices knows every line: script.py reads the helper of mission 15 now, and has a voice for prisoner and rider
+
+CAN RUN NOW, 10 tests that were skipped for want of the army
+  army.test.ts 2, life.test.ts 1, mounts.test.ts 6: all pass. gestures.test.ts 1: fails, see above.
+
+New file: src/client/core/camera.test.ts, 2 tests, both pass.
+
+NOT COVERED by my files, or only in part: the restarts that no longer make the whole map in one step, the rule for heavy cars, missions 1, 3, 4, 11 and 15 as they are played. Their tests are in tests/net (cars, together), tests/missions and the rest of tests/sim (cars, footing, slabs); of these I ran only the ten files below. The garments are in no pack, so nobody has tried them on here.
+
+== 2. Likely causes. Nothing repaired.
+gestures.test.ts:40 and players-whole.test.ts:12
+    The same cause: these built files are there, but older than the program. Whoever makes a fresh copy gets them like this.
+    The army's motion.json in the pack is from 24 December 09:03 UTC. It has 15 movements of daily life and none of the 29 gestures in src/client/stage/gestures.ts (putDown, tray, saw, hammer, beg, handsUp, ...). The test stops at the first. tools/characters/army/gestures.py makes them, so the army has to be built and packed again. Until then a man who should do one of these does nothing special (march.ts, scene); that is read, not looked at.
+    The players' bodies in the pack are from 13:13 UTC. b6dfec0d changed tools/characters/players/pack.mjs, so that no triangle has two materials, and taught whole.ts to look for it. The bodies were not packed again after that. Seen from further away such triangles are drawn in the wrong material, says whole.ts; I have not looked at a picture.
+signals.test.mjs:55
+    Mission 3 was changed in 45635bb9 and no longer sends wash/sleeps, call/her, cart/rattle, soap/up, late/looks, late/seen and call/lit. src/client/audio/detail.ts still has sounds for them.
+signals.test.mjs:44 and :169
+    Missions 3, 11 and 15 have new signals (the moths, the soup, the camp and the wagons, the captain who rides away). src/client/audio has no sound for them and no reason.
+stage.test.ts:301
+    As before: since 38c5015f a restart leaves things standing until the next update, and the test still expects an empty stage at once.
+
+== 3. Skipped, so not shown to work
+stage.test.ts, 11 tests: written for old objectives that are gone, as before.
+indoors.test.ts, plants inside buildings, and wear.test.ts, the fit of the garments: no pack holds them. The plants are more than a test here: see fresh-copy.md.
+
+== 4. My files
+file                                                 tests  passed  failed  skipped  seconds
+src/client/characters/army/army.test.ts                 19      19       0        0      1.1
+src/client/characters/army/falls.test.ts                11      11       0        0      1.1
+src/client/characters/army/life.test.ts                  2       2       0        0      0.5
+src/client/characters/army/mounts.test.ts                9       9       0        0      1.4
+src/client/characters/army/shock.test.ts                 2       2       0        0      0.3
+src/client/characters/motion/motion.test.ts             17      17       0        0      2.0
+src/client/characters/motion/switch.test.ts              8       8       0        0      1.5
+src/client/core/camera.test.ts                           2       2       0        0      0.4
+src/client/stage/gestures.test.ts                       10       9       1        0      0.8
+src/client/vehicles/hurt.test.ts                         4       4       0        0      0.9
+src/client/vehicles/wgsl.test.ts                         1       1       0        0      1.4
+src/client/vehicles/wrecks.test.ts                       1       1       0        0      0.6
+src/client/world/buildings/debris.test.ts                5       5       0        0      1.8
+tests/characters/physical.test.ts                        1       1       0        0      6.2
+tests/characters/players-stunts.test.ts                  1       1       0        0      7.9
+tests/characters/players-whole.test.ts                   1       0       1        0      8.6
+tests/client/indoors.test.ts                             2       1       0        1      0.3
+tests/client/mend.test.ts                                1       1       0        0      1.1
+tests/client/trodden.test.ts                             2       2       0        0      0.4
+tests/client/wear.test.ts                                6       5       0        1      0.7
+tests/render/fires.test.ts                               5       5       0        0      0.9
+tests/render/lean-blocks.test.ts                         1       1       0        0      0.3
+tests/render/lean-dress.test.ts                          2       2       0        0      2.4
+tests/render/light.test.ts                               5       5       0        0      1.1
+tests/render/lights.test.ts                              2       2       0        0      0.5
+tests/render/mains.test.ts                               5       5       0        0      2.4
+tests/render/under.test.ts                               5       5       0        0      0.5
+tests/render/warm.test.ts                                1       1       0        0      0.3
+tests/stage/film/film.test.ts                           20      20       0        0      0.7
+tests/stage/film/scenes.test.ts                          2       2       0        0      0.9
+tests/stage/people-in-mission.test.ts                    1       1       0        0      6.5
+tests/stage/people.test.ts                              11      11       0        0      2.7
+tests/stage/speakers.test.ts                             1       1       0        0      1.2
+tests/stage/stage.test.ts                               57      45       1       11     13.9
+tests/stage/things.test.ts                              10      10       0        0      9.9
+tools/audio/listen/calls.test.mjs                       10      10       0        0      0.6
+tools/audio/listen/core.test.mjs                        12      12       0        0      6.4
+tools/audio/listen/crowd.test.mjs                        5       5       0        0      1.2
+tools/audio/listen/exact.test.mjs                        4       4       0        0      0.6
+tools/audio/listen/music.test.mjs                        4       4       0        0      0.7
+tools/audio/listen/picture.test.mjs                      7       7       0        0      1.8
+tools/audio/listen/rooms.test.mjs                        5       5       0        0      0.3
+tools/audio/listen/signals.test.mjs                     22      19       3        0      2.9
+tools/audio/listen/steps.test.mjs                        8       8       0        0      0.6
+tools/audio/listen/under.test.mjs                       10      10       0        0      0.6
+tools/city/buildings/check-names.test.mjs                3       3       0        0      0.6
+tools/city/buildings/doors.test.ts                       1       1       0        0     67.3
+tools/city/buildings/facade.test.ts                      4       4       0        0      7.9
+tools/city/buildings/footprint.test.ts                   3       3       0        0      2.1
+tools/city/buildings/fronts.test.ts                      4       4       0        0     40.6
+tools/city/buildings/furniture.test.ts                   2       2       0        0      0.3
+tools/city/buildings/hero.test.ts                        6       6       0        0      0.7
+tools/city/buildings/lots.test.ts                        4       4       0        0     12.5
+tools/city/buildings/mesh.test.ts                        4       4       0        0      0.4
+tools/city/buildings/pack.test.ts                        5       5       0        0      0.3
+tools/city/buildings/publish.test.ts                     5       5       0        0      0.6
+tools/city/buildings/roofs.test.ts                       3       3       0        0     61.1
+tools/city/buildings/shapes.test.ts                      1       1       0        0      1.4
+tools/city/buildings/stability.test.ts                   5       5       0        0      9.8
+tools/city/buildings/strip.test.ts                       6       6       0        0      5.9
+tools/city/buildings/tile-breaks.test.ts                 2       2       0        0      1.0
+tools/city/buildings/works.test.ts                       3       3       0        0      6.3
+tools/city/buildings/yards.test.ts                       3       3       0        0     29.4
+tools/city/ground/height.test.ts                        13      13       0        0      0.8
+tools/city/heroes/dorm-kit/reflections.test.mjs          2       2       0        0      0.2
+tools/city/heroes/jc-kellam/effects.test.mjs             3       3       0        0      0.7
+tools/city/heroes/old-main/places.test.ts                5       5       0        0      5.4
+tools/city/heroes/quad-academic/places.test.ts           7       7       0        0      4.7
+tools/city/heroes/quad-brazos/places.test.ts             7       7       0        0      2.4
+tools/city/heroes/quad-comal/places.test.ts              3       3       0        0      1.9
+tools/city/heroes/quad-derrick/places.test.ts            3       3       0        0      2.8
+tools/city/heroes/quad-evans/places.test.ts              9       9       0        0     38.5
+tools/city/heroes/quad-lampasas/places.test.ts          18      18       0        0      2.9
+tools/city/heroes/quad-math/places.test.ts               3       3       0        0      2.0
+tools/city/heroes/quad-nueces/places.test.ts             7       7       0        0      3.6
+tools/city/heroes/quad-taylor-murphy/places.test.ts      7       7       0        0      2.8
+tools/city/heroes/quad-trauth-huffman/places.test.ts    18      18       0        0      4.7
+tools/city/heroes/stadium/runtime.test.mjs               2       2       0        0      0.4
+tools/city/heroes/strip-kit/access.test.mjs             15      15       0        0      2.9
+tools/city/heroes/strip-kit/detail.test.mjs              4       4       0        0      0.8
+80 files                                               510     491       6       13    424.6
+
+== 5. The ten files with the failures known on 77ac5f7d, run in addition
+file                                                 tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                                  22      22       0        0      2.4
+tests/sim/boss-yards.test.ts                             7       7       0        0     19.4
+tests/sim/courage.test.ts                                8       8       0        0      4.1
+tests/sim/course.test.ts                                28      28       0        0      6.7
+tests/sim/fifth.test.ts                                 16      16       0        0      0.9
+tests/sim/manner.test.ts                                 7       7       0        0      9.1
+tests/sim/mission-tools.test.ts                         15      15       0        0      1.0
+tests/sim/nerve.test.ts                                  7       7       0        0      4.4
+tests/sim/specialists.test.ts                           22      22       0        0      1.7
+tests/sim/town.test.ts                                  40      40       0        0     13.5
+10 files                                               172     172       0        0     63.2
+
+== 6. Every failing test in my files
+Word for word; only the path of the checkout is cut off.
+
+--- every gesture has its movement in the pack
+test at src/client/stage/gestures.test.ts:40:1, fails in line 42: for (const name of names) assert.ok(clips.some((c) => c.mood === 'life' && c.cls === name), name);
+message: 'putDown'
+
+--- every player is whole at every level of detail, in the poses of play
+test at tests/characters/players-whole.test.ts:12:1, fails in line 14: assert.equal(run.status, 0, run.stdout + run.stderr);
+message: |-
+    raghav: body level 2 has 936 triangles of more than one material
+    raghav: body level 3 has 369 triangles of more than one material
+    raghav: hat level 3 has 26 triangles of more than one material
+    raghav: shoes level 3 has 152 triangles of more than one material
+    raghav: pack level 3 has 105 triangles of more than one material
+    raghav: rig level 2 has 81 triangles of more than one material
+    raghav: extras level 3 has 13 triangles of more than one material
+    aadin: body level 3 has 236 triangles of more than one material
+    aadin: shoes level 3 has 113 triangles of more than one material
+    aadin: pack level 3 has 58 triangles of more than one material
+    aadin: rig level 2 has 84 triangles of more than one material
+    aadin: rig level 3 has 10 triangles of more than one material
+    aadin: extras level 3 has 3 triangles of more than one material
+    dhruv: body level 3 has 252 triangles of more than one material
+    dhruv: shoes level 3 has 105 triangles of more than one material
+    dhruv: pack level 3 has 65 triangles of more than one material
+    dhruv: rig level 2 has 32 triangles of more than one material
+    dhruv: rig level 3 has 6 triangles of more than one material
+    dhruv: extras level 3 has 13 triangles of more than one material
+    mohit: body level 3 has 306 triangles of more than one material
+    mohit: shoes level 3 has 146 triangles of more than one material
+    mohit: pack level 3 has 125 triangles of more than one material
+    mohit: rig level 2 has 76 triangles of more than one material
+    mohit: rig level 3 has 12 triangles of more than one material
+    mohit: extras level 3 has 21 triangles of more than one material
+    raghav_home: body level 3 has 141 triangles of more than one material
+    aadin_home: body level 3 has 141 triangles of more than one material
+    dhruv_home: body level 3 has 141 triangles of more than one material
+    mohit_home: body level 3 has 141 triangles of more than one material
+    
+    
+    1 !== 0
+
+--- line cancellation, disposal and rewinds exercise the registered module
+test at tests/stage/stage.test.ts:301:1, fails in line 333: assert.equal(ctx.scene.getObjectByName('Stage')!.children.length, 0);
+message: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+
+--- every signal an author has written down has a sound, or a reason why it has none
+test at tools/audio/listen/signals.test.mjs:44:1, fails in line 47: assert.deepEqual([...new Set(open)], []); assert.ok(count.heard > 3 * count.silent, JSON.stringify(count));
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '03 warm/0',
+    +   '03 warm/1',
+    +   '03 warm/2',
+    +   '03 warm/3',
+    +   '03 hint/<k>',
+    +   '03 warm/shut/<k>',
+    +   '03 warden/talks',
+    +   '03 life/told<k>/sits',
+    +   '03 life/told<k>/wood',
+    +   '03 calls',
+    +   '03 pot/ladle',
+    +   '03 pot/rises',
+    +   '03 pot/over',
+    +   '03 leak/at/<k>',
+    +   '03 leak/dry/<k>',
+    +   '03 life/stew/away',
+    +   '03 crate/<i>',
+    +   '03 crate/out/<i>',
+    +   '03 moths/up',
+    +   '03 moths/turn',
+    +   '03 moths/down',
+    +   '03 soap/told',
+    +   '11 camp/alarm',
+    +   '11 camp/jury/looks',
+    +   '11 camp/jury/points',
+    +   '11 camp/jury/shouts',
+    +   '11 camp/jury/3',
+    +   '11 wagons/loose',
+    +   '11 oxen/bolt',
+    +   '11 hers/wheel',
+    +   '11 hers/up',
+    +   '11 camp/mare',
+    +   '11 camp/mare/runs',
+    +   '11 camp/mare/stands',
+    +   '11 riders/meet',
+    +   '11 hers/brakes',
+    +   '11 hers/yours',
+    +   '15 captain/leaves'
+    + ]
+    - []
+
+--- no name in the tables that the missions do not know, and every place exists
+test at tools/audio/listen/signals.test.mjs:55:1, fails in line 65: assert.deepEqual(wrong, []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '03: nobody sends wash/sleeps',
+    +   '03: nobody sends call/her',
+    +   '03: nobody sends cart/rattle',
+    +   '03: nobody sends soap/up',
+    +   '03: nobody sends late/looks',
+    +   '03: nobody sends late/seen',
+    +   '03: nobody sends call/lit'
+    + ]
+    - []
+
+--- what the missions really send is known to the ear, whether or not it is on the list
+test at tools/audio/listen/signals.test.mjs:169:1, fails in line 170: const open = unheard().map(([m, n, at]) => `${m} ${n} (${at})`); assert.deepEqual(open, []); assert.ok(Object.values(sent()).reduce((n, s) => n + s.size, 0) > 700);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '11 camp/alarm (11-last-mile/wagons.ts:221)',
+    +   '11 camp/jury/shouts (11-last-mile/wagons.ts:219)',
+    +   '11 oxen/bolt (11-last-mile/wagons.ts:246)',
+    +   '11 wagons/loose (11-last-mile/wagons.ts:258)',
+    +   '11 hers/up (11-last-mile/wagons.ts:348)',
+    +   '11 hers/wheel (11-last-mile/wagons.ts:397)',
+    +   '11 camp/mare/runs (11-last-mile/wagons.ts:430)',
+    +   '11 camp/mare/stands (11-last-mile/wagons.ts:432)',
+    +   '11 camp/jury/3 (11-last-mile/wagons.ts:455)',
+    +   '11 riders/meet (11-last-mile/wagons.ts:475)',
+    +   '11 hers/brakes (11-last-mile/wagons.ts:483)',
+    +   '11 hers/yours (11-last-mile/wagons.ts:504)',
+    +   '15 captain/leaves (15-open-gym/field.ts:118)',
+    +   '03 moths/up (03-dine-in/moths.ts:40)',
+    +   '03 moths/turn (03-dine-in/moths.ts:42)',
+    +   '03 moths/down (03-dine-in/moths.ts:56)',
+    +   '03 soap/told (03-dine-in/soaped.ts:32)'
+    + ]
+    - []
+
+== 7. In the ten files of tests/sim nothing fails.

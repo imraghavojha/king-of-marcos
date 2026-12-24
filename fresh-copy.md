@@ -21,6 +21,13 @@ Commit 5a86579a, 24 December 2026. New clone in an empty folder, `KOM_INPUTS` po
 | Server image: `tools/city/heroes/arba-club/fixtures.json` | 1 | `src/sim/pool.ts` | **The server stops at once**, nobody can play together on it. Only with `server/Dockerfile`. |
 | Server image: `assets/built/vehicles/parked.json` | 1 | `server/host-sim.ts` | The server knows none of the parked cars that everybody sees (42 to 321 a mission, 3 in mission 12). Only with `server/Dockerfile`. |
 
+## There, but older than the program
+
+The tests on the same commit found two kinds of files that every fresh copy gets out of date. `asked.mjs` cannot see this, it only asks whether a file is there.
+
+- **The army's movements** (`characters/army/motion.json`): none of the 29 gestures of `src/client/stage/gestures.ts` is in it. The army has to be built and packed again.
+- **The players' bodies** (`characters/players/*.bin.gz`): packed before `pack.mjs` was changed in b6dfec0d. `tools/characters/players/whole.mjs` finds triangles of more than one material in all eight.
+
 ## Why nobody noticed
 
 - `tools/cloud/pack.sh` does not name `vegetation`, `weapons`, `lean`, `menu` and `city/buildings/textures`, so no pack has them, with or without `--models --audio`.
