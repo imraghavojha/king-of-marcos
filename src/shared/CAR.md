@@ -138,20 +138,22 @@ Twenty evenings of two minutes with four bots on a line that loses 2 %, build b6
 
 | act, ping | pulls over 5 cm | over 30 cm | worst, m | jerks |
 |---|---|---|---|---|
-| 01 drive, 80 | 53 → 33 | 10.0 → 4.1 | 3.2 → 3.8 | 9.4 → 7.2 |
-| 01 drive, 150 | 53 → 23 | 8.9 → 3.5 | 1.8 → 4.4 | 7.9 → 5.8 |
-| 02 out, 80 | 9 → 37 | 3.2 → 2.1 | 1.0 → 0.5 | 12.5 → 6.3 |
-| 02 out, 150 | 30 → 27 | 2.0 → 1.8 | 1.4 → 1.0 | 11.5 → 7.4 |
-| 02 strip, 80 | 29 → 26 | 1.8 → 1.5 | 2.2 → 0.6 | 7.0 → 5.7 |
-| 02 strip, 150 | 22 → 24 | 1.2 → 1.3 | 1.6 → 2.8 | 8.4 → 4.6 |
-| 11 chase, 80 | 0 → 16 | 0 → 5.7 | 0 → 2.2 | 114 → 61 |
-| 11 chase, 150 | 16 → 5 | 7.5 → 0 | 2.6 → 0.2 | 127 → 147 |
-| 11 wagons, 80 | 1 → 14 | 0 → 0.2 | 0.1 → 0.3 | 7.6 → 4.6 |
-| 11 wagons, 150 | 0 → 4 | 0 → 0 | 0.1 → 0.2 | 7.7 → 9.3 |
-| all | 26 → 24 | 3.0 → 1.8 | 3.2 → 4.4 | 15.1 → 11.5 |
+| 01 drive, 80 | 53 → 20 | 10.0 → 1.6 | 3.2 → 2.6 | 9.4 → 8.0 |
+| 01 drive, 150 | 53 → 23 | 8.9 → 3.4 | 1.8 → 3.9 | 7.9 → 5.0 |
+| 02 out, 80 | 9 → 37 | 3.2 → 1.2 | 1.0 → 1.1 | 12.5 → 5.9 |
+| 02 out, 150 | 30 → 28 | 2.0 → 1.5 | 1.4 → 0.8 | 11.5 → 4.3 |
+| 02 strip, 80 | 29 → 31 | 1.8 → 1.1 | 2.2 → 2.5 | 7.0 → 4.6 |
+| 02 strip, 150 | 22 → 35 | 1.2 → 1.9 | 1.6 → 3.0 | 8.4 → 8.6 |
+| 11 chase, 80 | 0 → 1 | 0 → 1.0 | 0 → 0.4 | 114 → 122 |
+| 11 chase, 150 | 16 → 40 | 7.5 → 2.7 | 2.6 → 0.7 | 127 → 63 |
+| 11 wagons, 80 | 1 → 2 | 0 → 0.4 | 0.1 → 0.7 | 7.6 → 7.2 |
+| 11 wagons, 150 | 0 → 3 | 0 → 0.6 | 0.1 → 2.7 | 7.7 → 9.2 |
+| all | 26 → 22 | 3.0 → 1.5 | 3.2 → 3.9 | 15.1 → 9.7 |
 
-Better together, not in every row. What is known:
-- The largest in 01 at 80 ms were followed one by one: men with a braced spear. Only the server knows of them, and they stop a car as docs/DESIGN.md wants it. The largest at 150 ms (4.4 m, from 16 to 4.5 m/s) looks the same and was not followed.
+The right-hand numbers are from build 7e98a630 with the three patches of STATUS.md. An act is played for three to thirteen minutes here, so a row by itself wavers: the same row in two rounds was 24 and 35.
+
+Better together, not in every row: 02 strip at 150 ms and 11 wagons got worse. What is known:
+- The largest in 01 at 80 ms were followed one by one: men with a braced spear. Only the server knows of them, and they stop a car as docs/DESIGN.md wants it. The largest at 150 ms (3.9 m) was not followed.
 - The small ones in 11 wagons come in rows while the car slows down by itself, as when men are run over. The server alone knows what each of them costs.
 - 11 chase says little about driving: a minute or two of it, in which the bots climb in and out of a parked truck. The meter counts the step to the seat as a jerk of the ride.
 
