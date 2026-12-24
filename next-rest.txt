@@ -24,3 +24,14 @@ OLD, red on both, 12
   tests/stage/people.test.ts | whoever films sees the picture, and the fingers are round the phone | red again alone
   tests/stage/people.test.ts | whoever pushes has both hands on the car, and whoever learns lines holds the script | red again alone
   tests/stage/people.test.ts | whoever tears bread has it in the hands, and a roar above only lifts the head | red again alone
+
+NOTES
+  144 files, 1138 tests, 1113 green, 12 red, 13 skipped. No file ran empty, none was over time. The five new files ran: ranks 5, roads 6, scatter 5, toss 11, uneasy 2, all green.
+  The 12 old ones say word for word the same on both commits.
+  10 of the 12 are the PACK: this branch's inputs.json still names the older core (93b2f705). With the core of 352bcf3e (ec75bb97) and the code of 4d65fd8e the 9 in people.test.ts and players-ground are green,
+  and of players-hands only `the hand closes in 800 ms` is left: that is the TEST, it starts to count before the hand begins to close (417 ms from the least bend, 500 allowed).
+  physical stays red with both: 21.5 mm from hand to weapon when shoved while aiming, 12 allowed, measured on 352bcf3e.
+  Under PACK stands nothing, because no test of this part looks at the built files of mission 6's hall or of the stadium. That is no proof that they are right.
+  NOT TESTED: the 13 skipped, the same 13 as on 2e34ca2f. 11 in tests/stage/stage.test.ts, whose objectives are gone: mission 5 once, 6 four times, 9 three times, 11 once, 12 twice. So this file says nothing about these places in
+  missions 6 and 9, which are new in this build. The other two lack built files: indoors (no town) and wear (clothes).
+  All of it on the old ground. tests/sim was not run with the new ground of 352bcf3e.
