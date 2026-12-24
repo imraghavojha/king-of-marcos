@@ -1,0 +1,37 @@
+{
+ "lights": [
+  {
+   "position": [
+    -729.16,
+    6.21,
+    254.66
+   ],
+   "color": "#ffd6a0",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -732.13,
+    6.21,
+    256.2
+   ],
+   "color": "#ffd6a0",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "porch"
+  },
+  {
+   "position": [
+    -735.02,
+    6.21,
+    257.7
+   ],
+   "color": "#ffd6a0",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "porch"
+  }
+ ]
+}

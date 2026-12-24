@@ -1,5 +1,5 @@
-state: done
-step: all 5 are on this branch, not only the outside. New since the last report: the open floors can be read from the street, as wished. The pictures below are still wanted; I will act on them
+state: working
+step: 6 of 8, Thornton House (`west-thornton`): the outside stands, the garage and the rooms follow. Then 7 the greenhouses, 8 the ground between them and the fence. Sima Hall (1 to 5) is finished; I will act on its pictures
 ## Take over
 `tools/city/heroes/sima-hall/`, all of it. Build it with `python3 tools/city/heroes/sima-hall/model.py`, then `hero.ts build sima-hall` or the stage. It replaces `c289924` and brings its own ground cuts in `hero.json`.
 ## Tested
@@ -32,10 +32,9 @@ Camera and target in world metres, x y z. Clear weather.
 - `occupied` has to be hidden everywhere but in its mission.
 - `src/client/stage/campus.ts`, near line 135: lamps of the circuit `occupied` should follow the set, as `camp` and `chapel` do. Now they follow the power and would burn with the set hidden.
 - Paint the ground inside the site fence as gravel or dirt.
-- Survey trees inside the fence should go, if picture 4 or 6 shows any. Likely ones, world x z: (-765.8, 274.5), (-774.1, 295.4), (-808.1, 231.9), (-784.1, 299.2), (-770.6, 264.4).
+- Run `tools/models/vegetation/settle.mjs` again. Sima's `hero.json` now has `clear` with the area inside the site fence, so trees and grass leave it.
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 ## Open
-- `origin/build`, as I can fetch it, does not hold `sima-hall/` yet. If step 1 is merged on the Mac, it is not pushed.
 - The brief puts James Street at the north-east corner. In `data/geo` it runs past the north-west one. I followed the data.
 - The slabs add up to about 143,000 sq ft, not 168,000. `NOTES.md` says why.
 - Steps 4 and 5 came as one commit, not two.

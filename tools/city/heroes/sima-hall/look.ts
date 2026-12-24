@@ -1,6 +1,7 @@
 // Quick pictures of this model without a graphics chip: a z-buffer, one sun with a shadow map, sky light, the lamps.
 // It shows shapes, colours and holes. It says nothing about how the game looks: ask for real pictures for that.
 //   node --experimental-strip-types tools/city/heroes/sima-hall/look.ts <out folder> [ids ...]     cameras in looks.json, in the model's axes
+//   HERO=west-thornton takes another hero, with the looks.json and lights.json in its folder
 //   --plan z cuts everything above that height and looks straight down
 //   --people people.json puts figures at the places in the file and says how much of each one every camera sees
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,9 +12,9 @@ import { isFlat, type Panel } from '../../../../src/shared/city.ts';
 import { buildHero } from '../../buildings/hero.ts';
 
 type V = [number, number, number];
-const root = new URL('../../../../', import.meta.url), here = new URL('./', import.meta.url), args = process.argv.slice(2), folder = args.shift()!;
+const root = new URL('../../../../', import.meta.url), args = process.argv.slice(2), folder = args.shift()!, slug = process.env.HERO ?? 'sima-hall', here = new URL(`../${slug}/`, import.meta.url);
 const W = Number(process.env.W ?? 1200), H = Number(process.env.H ?? 750), hide = new Set((process.env.HIDE ?? '').split(','));
-const { info, building, meshes, cuts, sets } = await buildHero('sima-hall', 0);
+const { info, building, meshes, cuts, sets } = await buildHero(slug, 0);
 const [ox, oy, oz] = info.origin, c = Math.cos(info.yaw), s = Math.sin(info.yaw);
 const local = (x: number, y: number, z: number): V => { const a = x - ox, b = z - oz; return [a * c - b * s, -(a * s + b * c), y - oy]; };
 const buffer = (p: URL) => { const b = readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
