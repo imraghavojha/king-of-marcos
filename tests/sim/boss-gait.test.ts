@@ -36,11 +36,13 @@ test('whoever sees it after 0.25 or 0.4 seconds gets out of everything as before
   assert.deepEqual(worse, []);
 });
 
-// Hits out of attacks, over a few fights of a minute each.
+// Hits out of attacks, over fights of a minute each. Some attacks come two or three times in a minute, so four fights gave nine of them, and one hit more was 0.11.
+// Now every one is counted until there are 60: two shares as they are here (0.1 and 0.2) then differ by chance by 0.07, and 0.3 is four times that.
+const COUNT = 60;
 const share = (a: Attack, late: number, dive: boolean) => {
   let attacks = 0, hits = 0;
-  for (let seed = 1; seed <= 4; seed++) { const f = fight(a, late, dive, seed); attacks += f.attacks; hits += f.hits; }
-  assert.ok(attacks >= 4, `${a.id}: ${attacks} attacks`);
+  for (let seed = 1; seed <= 60 && attacks < COUNT; seed++) { const f = fight(a, late, dive, seed); attacks += f.attacks; hits += f.hits; }
+  assert.ok(attacks >= COUNT, `${a.id}: ${attacks} attacks`);
   return hits / attacks;
 };
 for (const [late, name] of [[8, '0.25'], [12, '0.4'], [18, '0.6']] as const)
