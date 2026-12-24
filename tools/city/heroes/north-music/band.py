@@ -12,7 +12,7 @@ def bent(p, points, r, material, sides=6):
     for a, b in zip(points, points[1:]): p.tube(a, b, r, material, sides, caps=False)
 
 
-def page(p, x, y, z, w=0.21, h=0.29, up=(0, 0.25, 0.97), right=(1, 0, 0), staves=5, tone=PAPER, heads=2):
+def page(p, x, y, z, w=0.21, h=0.29, up=(0, 0.25, 0.97), right=(1, 0, 0), staves=4, tone=PAPER, heads=2):
     """A sheet of music: five lines run together into a band, with a few dark heads on it."""
     n = (right[1] * up[2] - right[2] * up[1], right[2] * up[0] - right[0] * up[2], right[0] * up[1] - right[1] * up[0]); n = n if n[1] < 0 or abs(n[1]) < 0.2 else mul(n, 1); at = lambda u, v, o=0.0: add((x, y, z), add(mul(right, u), add(mul(up, v), mul(n, o))))
     p.face([at(-w / 2, 0), at(w / 2, 0), at(w / 2, h), at(-w / 2, h)], tone, n)
@@ -32,7 +32,7 @@ def seat_row(m, w, d, h, n, cloth=RED, seed=1, back=OAK):
     """Folding hall seats side by side, tipped up, looking to +y. Middle of the mesh is the middle of the panel."""
     b = -h / 2; pitch = w / n; dice = Dice(seed)
     for i in range(n + 1):
-        u = -w / 2 + pitch * i; m.box((u - 0.022, -d / 2 + 0.05, b), (u + 0.022, d / 2 - 0.02, b + 0.55), "paint#2c2826@0.2", "z- z+"); m.face([(u - 0.03, -d / 2 + 0.05, b + 0.56), (u + 0.03, -d / 2 + 0.05, b + 0.56), (u + 0.03, d / 2 - 0.02, b + 0.56), (u - 0.03, d / 2 - 0.02, b + 0.56)], back, (0, 0, 1))
+        u = -w / 2 + pitch * i; m.box((u - 0.022, -d / 2 + 0.05, b), (u + 0.022, d / 2 - 0.02, b + 0.55), "paint#2c2826@0.2", "z- z+ y-"); m.face([(u - 0.03, -d / 2 + 0.05, b + 0.56), (u + 0.03, -d / 2 + 0.05, b + 0.56), (u + 0.03, d / 2 - 0.02, b + 0.56), (u - 0.03, d / 2 - 0.02, b + 0.56)], back, (0, 0, 1))
     for i in range(n):
         u0, u1 = -w / 2 + pitch * i + 0.028, -w / 2 + pitch * (i + 1) - 0.028; y0, y1 = -d / 2 + 0.05, -d / 2 - 0.05
         for (a, za), (c, zc), o, mat in (((y0 + 0.05, b + 0.36), (y1 + 0.05, b + h), 1, cloth), ((y0, b + 0.3), (y1, b + h), -1, back)): m.face([(u0, a, za), (u1, a, za), (u1, c, zc), (u0, c, zc)], mat, (0, o, 0.1 * o))
@@ -127,17 +127,17 @@ def harp(p, gold="planks#a77f3a@0.08"):
 
 
 def kettledrum(p, r=0.36, cover=False):
-    p.lathe([(0.05, 0.22), (r * 0.62, 0.3), (r * 0.92, 0.5), (r, 0.76)], COPPER, sides=12); p.lathe([(r, 0.76), (r + 0.025, 0.77), (r + 0.025, 0.82), (r, 0.83)], STEEL, sides=12); p.lathe([(r, 0.825), (0.0, 0.827)], "canvas#5a5348@0.3" if cover else SKIN, sides=12)
-    for i in range(6): a = math.pi * i / 3; c, s = math.cos(a), math.sin(a); p.tube((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03), s * (r + 0.03), 0.64), 0.008, STEEL, 3, caps=False); p.beam((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03) + 0.04 * s, s * (r + 0.03) - 0.04 * c, 0.86), 0.012, 0.01, STEEL, caps=False)
+    p.lathe([(r * 0.3, 0.24), (r * 0.8, 0.4), (r, 0.76)], COPPER, sides=12); p.lathe([(r + 0.025, 0.76), (r + 0.025, 0.82), (r, 0.83)], STEEL, sides=12); p.lathe([(r, 0.825), (0.0, 0.827)], "canvas#5a5348@0.3" if cover else SKIN, sides=12)
+    for i in range(0 if cover else 6): a = math.pi * i / 3; c, s = math.cos(a), math.sin(a); p.tube((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03), s * (r + 0.03), 0.64), 0.008, STEEL, 3, caps=False); p.beam((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03) + 0.04 * s, s * (r + 0.03) - 0.04 * c, 0.86), 0.012, 0.01, STEEL, caps=False)
     for i in range(3): a = 2 * math.pi * i / 3 + 0.3; c, s = math.cos(a), math.sin(a); p.beam((c * r * 0.9, s * r * 0.9, 0.6), (c * r * 0.75, s * r * 0.75, 0.05), 0.03, 0.02, STEEL, up=(c, s, 0)); p.tube((c * r * 0.75 - 0.02 * s, s * r * 0.75 + 0.02 * c, 0.035), (c * r * 0.75 + 0.02 * s, s * r * 0.75 - 0.02 * c, 0.035), 0.035, RUBBER, 6)
 
 
 def marimba(p, long=2.3):
     """Bars in two rows over resonators that grow toward the low end."""
     for s in (-1, 1): p.box((s * long / 2 - 0.03, -0.1 if s > 0 else -0.42, 0.1), (s * long / 2 + 0.03, 0.3 if s > 0 else 0.42, 0.88), DARK); p.box((s * long / 2 - 0.05, -0.3, 0.04), (s * long / 2 + 0.05, 0.36, 0.1), DARK)
-    p.box((-long / 2, -0.02, 0.24), (long / 2, 0.02, 0.29), DARK); n = 30
+    p.box((-long / 2, -0.02, 0.24), (long / 2, 0.02, 0.29), DARK); n = 24
     for i in range(n):
-        x = -long / 2 + 0.07 + (long - 0.14) * i / (n - 1); t = i / (n - 1); l = 0.42 - 0.22 * t; p.box((x - 0.03, -0.02 - l * 0.92, 0.87), (x + 0.03, -0.02, 0.895), "planks#5e2c1c@0.05", "z- y+"); p.tube((x, -l * 0.5, 0.84), (x, -l * 0.5, 0.84 - 0.56 * (1 - t) - 0.1), 0.026, BRASS, 5, caps=False)
+        x = -long / 2 + 0.07 + (long - 0.14) * i / (n - 1); t = i / (n - 1); l = 0.42 - 0.22 * t; p.box((x - 0.03, -0.02 - l * 0.92, 0.87), (x + 0.036, -0.02, 0.895), "planks#5e2c1c@0.05", "z- y+"); p.tube((x, -l * 0.5, 0.84), (x, -l * 0.5, 0.84 - 0.56 * (1 - t) - 0.1), 0.03, BRASS, 4, caps=False)
         if i % 7 not in (2, 6): p.box((x + 0.01, 0.03, 0.90), (x + 0.065, 0.03 + l * 0.85, 0.925), "planks#5e2c1c@0.05", "z-")
     for k in range(2): p.beam((-0.2 + 0.1 * k, -0.3, 0.905), (0.1 + 0.12 * k, -0.05, 0.93), 0.008, 0.008, OAK); p.lathe([(0, 0), (0.02, 0.015), (0.02, 0.03), (0, 0.045)], RED, (0.1 + 0.12 * k, -0.05, 0.91), 7)
 
@@ -145,10 +145,10 @@ def marimba(p, long=2.3):
 def drum(p, r, h, z=0.0, shell=RED, legs=0, axis="z", lugs=6):
     """A drum on its end, or lying on its side with its heads to the left and right."""
     if axis == "z":
-        p.lathe([(r, z), (r, z + h)], shell, sides=12)
-        for v in (z, z + h): p.lathe([(r + 0.012, v - 0.02), (r + 0.012, v + 0.02)], SILVER, sides=12)
-        p.lathe([(r + 0.012, z + h + 0.02), (0, z + h + 0.004)], SKIN, sides=12)
-        for i in range(lugs): a = 2 * math.pi * i / lugs; p.tube((math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z), (math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z + h), 0.005, SILVER, 3, caps=False)
+        n = 12 if lugs else 10; p.lathe([(r, z), (r, z + h)], shell, sides=n)
+        for v in (z, z + h) if lugs else (): p.lathe([(r + 0.012, v - 0.02), (r + 0.012, v + 0.02)], SILVER, sides=n)
+        p.lathe([(r + 0.012, z + h + 0.02), (0, z + h + 0.004)], SKIN, sides=n)
+        for i in range(lugs): a = 2 * math.pi * i / lugs; c, s = math.cos(a) * (r + 0.014), math.sin(a) * (r + 0.014); p.quad((c + 0.03 * s, s - 0.03 * c, z), (c - 0.03 * s, s + 0.03 * c, z), (c - 0.03 * s, s + 0.03 * c, z + h), (c + 0.03 * s, s - 0.03 * c, z + h), SILVER, (c, s, 0))
         for i in range(legs): a = 2 * math.pi * i / legs; p.tube((math.cos(a) * (r + 0.02), math.sin(a) * (r + 0.02), z + h * 0.5), (math.cos(a) * (r + 0.05), math.sin(a) * (r + 0.05), 0), 0.009, SILVER, 5)
     else:
         for x, n in ((-h / 2, -1), (h / 2, 1)): p.ring((x, 0, z + r), r, 0.018, SILVER, (1, 0, 0), 18, 3); p.face([(x, r * math.cos(2 * math.pi * i / 18), z + r + r * math.sin(2 * math.pi * i / 18)) for i in range(18)], SKIN, (n, 0, 0))
@@ -216,7 +216,7 @@ def microphone(p, high=1.7, reach=0.0):
 
 def organ_pipe(m, x, y, z, r, tall, metal="steel#a9a79c@0.08", foot=0.45, mouth=1):
     """One speaking pipe: a cone for a foot, a flattened mouth with its lips toward -y (or +y with mouth = -1), and the body."""
-    m.tube((x, y, z), (x, y, z + foot), r * 0.28, metal, 7, r, caps=False); m.tube((x, y, z + foot), (x, y, z + tall), r, metal, 9, caps=False); m.face([(x + r * 0.98 * math.cos(2 * math.pi * i / 7), y + r * 0.98 * math.sin(2 * math.pi * i / 7), z + tall - 0.004) for i in range(7)], "paint#1a1918@0.2", (0, 0, 1)); f = y - mouth * r * 1.01; w = r * 0.62
+    m.tube((x, y, z), (x, y, z + foot), r * 0.28, metal, 6, r, caps=False); m.tube((x, y, z + foot), (x, y, z + tall), r, metal, 7, caps=False); m.face([(x + r * 0.98 * math.cos(2 * math.pi * i / 7), y + r * 0.98 * math.sin(2 * math.pi * i / 7), z + tall - 0.004) for i in range(7)], "paint#1a1918@0.2", (0, 0, 1)); f = y - mouth * r * 1.01; w = r * 0.62
     m.face([(x - w, f, z + foot + 0.02), (x + w, f, z + foot + 0.02), (x + w, f, z + foot + 0.02 + r * 0.5), (x - w, f, z + foot + 0.02 + r * 0.5)], "paint#1a1918@0.2", (0, -mouth, 0)); m.face([(x - w, f, z + foot + 0.02 + r * 0.5), (x + w, f, z + foot + 0.02 + r * 0.5), (x + w * 0.05, f - mouth * 0.002, z + foot + r * 3.4), (x - w * 0.05, f - mouth * 0.002, z + foot + r * 3.4)], "steel#c4c1b4@0.05", (0, -mouth, 0.1))
     m.face([(x - w, f, z + foot), (x + w, f, z + foot), (x + w * 0.1, f + mouth * r * 0.7, z + 0.04), (x - w * 0.1, f + mouth * r * 0.7, z + 0.04)], "steel#c4c1b4@0.05", (0, -mouth, -0.2))
 

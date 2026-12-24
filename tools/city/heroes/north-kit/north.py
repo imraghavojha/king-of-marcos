@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "quad-kit"))
 from halls import WHITEWALL, Block, Hall, cells, joints  # noqa: E402,F401
+import kit as kit_module  # noqa: E402
 from kit import NAMES, Facade, add, mul  # noqa: E402,F401
 from street import BLACK, CAPSTONE, CONCRETE, CREAMY, MAROON  # noqa: E402,F401
 
@@ -27,6 +28,11 @@ class Dice:
     def pick(self, things): return things[int(self(0, len(things) - 1e-6))]
 
 
+def sides_for(r, sides):
+    """No more sides than a round thing of radius `r` needs at arm's length."""
+    return min(sides, 3 if r < 0.013 else 4 if r < 0.026 else 5 if r < 0.04 else 6 if r < 0.06 else 8 if r < 0.13 else 10 if r < 0.24 else 12)
+
+
 class Prop:
     """Draws on a mesh in a frame of its own: (x, y, z) is its middle on the floor and `turn` its angle seen from above. Local +y is its back."""
 
@@ -40,8 +46,8 @@ class Prop:
     def at(self, p): return add(self.o, self.way(p))
     def face(self, pts, material, toward=None, normals=None): self.m.face([self.at(p) for p in pts], material, None if toward is None else self.way(toward), [self.way(n) for n in normals] if normals else None)
     def quad(self, a, b, c, d, material, toward=None): self.face([a, b, c, d], material, toward)
-    def beam(self, a, b, w, h, material, up=(0, 0, 1), caps=True): self.m.beam(self.at(a), self.at(b), w, h, material, self.way(up), caps)
-    def tube(self, a, b, r, material, sides=6, r2=None, caps=True): self.m.tube(self.at(a), self.at(b), r, material, sides, r2, caps)
+    def beam(self, a, b, w, h, material, up=(0, 0, 1), caps=True): self.m.beam(self.at(a), self.at(b), w, h, material, self.way(up), caps and max(w, h) > 0.025)
+    def tube(self, a, b, r, material, sides=6, r2=None, caps=True): self.m.tube(self.at(a), self.at(b), r, material, sides_for(max(r, r2 or 0), sides), r2, caps and max(r, r2 or 0) > 0.013)
     def sheet(self, pts, material, toward): self.face(pts, material, toward); self.face(pts, material, mul(toward, -1))  # seen from both sides
     def text(self, words, at, height, material, depth=0.002, right=(1, 0, 0), **more): self.m.text(words, self.at(at), height, material, depth, right=self.way(right), up=self.way((0, 0, 1)), **more)
 
@@ -54,6 +60,7 @@ class Prop:
 
     def lathe(self, profile, material, at=(0, 0, 0), sides=12):
         """Upright turned shape. Under a tilt it leans with the prop."""
+        sides = sides_for(max(q[0] for q in profile), sides)
         for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
             l = math.hypot(z1 - z0, r0 - r1) or 1; k, w = (z1 - z0) / l, (r0 - r1) / l
             for i in range(sides):
@@ -65,6 +72,7 @@ class Prop:
 
     def ring(self, centre, r, thick, material, axis=(0, 0, 1), sides=12, tube=4):
         """A hoop."""
+        sides, tube = min(sides, 8 if r < 0.1 else 10 if r < 0.2 else 14), min(tube, 3 if thick < 0.02 else 4)
         u = (1, 0, 0) if abs(axis[0]) < 0.9 else (0, 1, 0); u = tuple(a - b * sum(p * q for p, q in zip(u, axis)) for a, b in zip(u, axis)); l = math.sqrt(sum(a * a for a in u)); u = mul(u, 1 / l); v = (axis[1] * u[2] - axis[2] * u[1], axis[2] * u[0] - axis[0] * u[2], axis[0] * u[1] - axis[1] * u[0])
         p = lambda i: add(centre, add(mul(u, r * math.cos(2 * math.pi * i / sides)), mul(v, r * math.sin(2 * math.pi * i / sides))))
         for i in range(sides): self.tube(p(i), p(i + 1), thick, material, tube, caps=False)
@@ -352,9 +360,130 @@ def stand_light(p, high=1.6, n=5, iron="paint#26221e@0.25"):
     p.tube((0, 0, 0.12), (0, 0, high), 0.016, iron, 6); p.lathe([(0.03, high - 0.02), (0.17, high), (0.17, high + 0.015), (0.0, high + 0.015)], iron, sides=12); candles(Prop(p.m, *p.at((0, 0, high + 0.015))), n, 0.13)
 
 
-def finish(h, here, floor_cuts, clear, storeys, probes=None):
+def _groups(idx):
+    """Runs of triangles that share corners: one polygon, or one letter."""
+    run, seen = [], set()
+    for i in range(0, len(idx), 3):
+        t = idx[i:i + 3]
+        if run and not seen.intersection(t): yield run; run, seen = [], set()
+        run.append(t); seen.update(t)
+    if run: yield run
+
+
+def prune(kit, keep=(), small=7.0, low=1.3, near=0.12):
+    """Take away what nobody sees indoors: pieces under `small` square centimetres, undersides less than `low` above their own floor, and backs that
+    stand against a wall. `keep` are the first words of panel names that are seen from below (things on steps)."""
+    cells_, gone = {}, [0, 0, 0, 0]
+    for p in kit.panels:
+        if p.kind not in ("wall", "partition", "column") or p.tilt or not any(p.meshes.values()): continue
+        w, hh, t = p.props["size"]; c, s_ = abs(math.cos(p.yaw)), abs(math.sin(p.yaw)); rx, ry = (w * c + t * s_) / 2 + 0.1, (w * s_ + t * c) / 2 + 0.1; op = p.props.get("opening"); entry = (p, w / 2 + 0.02, hh / 2 + 0.02, t / 2, op)
+        for i in range(math.floor((p.center[0] - rx) / 2), math.floor((p.center[0] + rx) / 2) + 1):
+            for j in range(math.floor((p.center[1] - ry) / 2), math.floor((p.center[1] + ry) / 2) + 1): cells_.setdefault((i, j), []).append(entry)
+    def buried(q):
+        for p, w, hh, t, op in cells_.get((math.floor(q[0] / 2), math.floor(q[1] / 2)), ()):
+            x, y, z = p.local(q)
+            if abs(x) <= w and abs(y) <= t and abs(z) <= hh and not (op and op[0] < x < op[2] and op[1] < z < op[3]): return True
+        return False
+    for p in kit.panels:
+        c, s_, ct, st = math.cos(p.yaw), math.sin(p.yaw), math.cos(p.tilt), math.sin(p.tilt); turned = lambda v: (v[0] * c - (v[1] * ct + v[2] * st) * s_, v[0] * s_ + (v[1] * ct + v[2] * st) * c, v[2] * ct - v[1] * st); size = p.props["size"]
+        ground = p.center[2] + size[2] / 2 if p.kind == "floor" else p.center[2] - size[1] / 2 if p.kind in ("parapet", "wall", "partition") else None; stands = p.name.split(".")[0] not in keep
+        for (origin, inside, _), m in p.meshes.items():
+            if not inside: continue
+            for mat, (pos, nor, idx) in list(m.parts.items()):
+                out = []
+                for g in _groups(idx):
+                    area = 0.0
+                    for a, b, d in g: u, v = [pos[b][k] - pos[a][k] for k in range(3)], [pos[d][k] - pos[a][k] for k in range(3)]; area += math.dist((0, 0, 0), (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])) * 5000
+                    flat_ = len({tuple(round(x, 3) for x in nor[i]) for t in g for i in t}) == 1; corners = sorted({i for t in g for i in t})
+                    letter = any(a <= g[0][0] < b for a, b in getattr(m, 'words', {}).get(mat, ()))
+                    if letter: gone[3] += len(g); out.extend(i for t in g for i in t); continue
+                    if area < small: gone[0] += len(g); continue
+                    if flat_ and area < 60000:
+                        n = turned(nor[corners[0]]); world_ = [add(origin, turned(pos[i])) for i in corners]
+                        if stands and ground is not None and n[2] < -0.9 and ground - 0.05 < min(q[2] for q in world_) < ground + low: gone[1] += len(g); continue
+                        if abs(n[2]) < 0.3 and all(buried(add(q, mul(n, near))) for q in world_): gone[2] += len(g); continue
+                    out.extend(i for t in g for i in t)
+                m.parts[mat] = (pos, nor, out)
+            for mat in [k for k, v in m.parts.items() if not v[2]]: del m.parts[mat]
+            for mat, (pos, nor, idx) in list(m.parts.items()):  # corners nobody uses any more
+                used = sorted(set(idx)); new = {o: k for k, o in enumerate(used)}; m.parts[mat] = ([pos[i] for i in used], [nor[i] for i in used], [new[i] for i in idx])
+    print(f"pruned: {gone[0]} tiny, {gone[1]} undersides, {gone[2]} against walls; letters {gone[3]}")
+
+
+def finish(h, here, floor_cuts, clear, storeys, probes=None, keep=()):
     """hero.json with the ground lowered under the floors, the plots kept free of plants, and the model."""
     kit = h.kit; cut = lambda x0, y0, x1, y1, z: {"outline": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "top": round(kit.info["origin"][1] + z, 2)}; box = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
     info = json.loads((here / "hero.json").read_text()); info.update(storeys=storeys, clear=[box(*c) for c in clear], cuts=[cut(*c) for c in floor_cuts])
     if probes: info["probes"] = [{"name": n, "box": list(v)} for n, v in probes.items()]
-    (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); h.finish()
+    (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); prune(kit, keep); h.finish()
+
+
+# ---- Lighter versions of what quad-kit's rooms use by the hundred. `light(h)` puts them in place of the kit's own for one building.
+
+def chair(b, x, y, z, turn=0.0, seat="paint#5b2230@0.2", legs=STEEL, tablet=False):
+    """The kit's stacking chair in half the triangles: flat bar legs instead of tubes."""
+    p = Prop(b.on(x, y, z), x, y, z, turn); f = ((-0.22, -0.2), (0.22, -0.2), (0.22, 0.22), (-0.22, 0.22)); p.face([(*q, 0.45) for q in f], seat, (0, 0, 1)); p.face([(*q, 0.42) for q in f], seat, (0, 0, -1)); p.quad((-0.22, -0.2, 0.42), (0.22, -0.2, 0.42), (0.22, -0.2, 0.45), (-0.22, -0.2, 0.45), seat, (0, -1, 0))
+    for o, d in ((1, 0.015), (-1, -0.015)): p.quad((-0.21, 0.23 + d, 0.48), (0.21, 0.23 + d, 0.48), (0.21, 0.27 + d, 0.86), (-0.21, 0.27 + d, 0.86), seat, (0, o, 0))
+    p.quad((-0.21, 0.255, 0.86), (0.21, 0.255, 0.86), (0.21, 0.285, 0.86), (-0.21, 0.285, 0.86), seat, (0, 0, 1))
+    for u in (-0.19, 0.19):
+        for a, c, top in ((-0.17, -0.15, 0.43), (0.21, 0.24, 0.6)): e = 0.012 if u > 0 else -0.012; p.sheet([(u - e, a - 0.012, 0), (u + e, a + 0.012, 0), (u + e, c + 0.012, top), (u - e, c - 0.012, top)], legs, (e, -abs(e), 0))
+    if tablet:
+        t = [(0.05, -0.42), (0.36, -0.42), (0.36, -0.12), (0.05, -0.12)]; p.face([(*q, 0.70) for q in t], "planks#a5835c@0.15", (0, 0, 1)); p.face([(*q, 0.685) for q in t], "planks#a5835c@0.15", (0, 0, -1)); p.tube((0.22, -0.18, 0.44), (0.24, -0.26, 0.68), 0.014, legs, 3, caps=False)
+
+
+def shelf(b, name, x0, y0, x1, y1, z, high, storey, material="planks#7d5b3b@0.15", face=(0, 1), seed=1):
+    """A bookcase whose books stand in small runs of one binding, as sets and series do."""
+    along = x1 - x0 > y1 - y0; turn = math.atan2(-face[0], face[1]) + math.pi; w, d = (x1 - x0, y1 - y0) if along else (y1 - y0, x1 - x0); r = Dice(seed); tones = ("canvas#4a2b28@0.35", "canvas#2e3a47@0.35", "canvas#5e5440@0.35", "canvas#39443a@0.35", "canvas#8f8671@0.35", "canvas#2b2826@0.35", "canvas#6e4a36@0.35", "canvas#a39c8c@0.35")
+    def fill(m, *_):
+        p = Prop(m, 0, 0, -high / 2); n = max(2, int(high / 0.36)); step = (high - 0.12) / n; p.box((-w / 2, -d / 2 + 0.2, 0), (w / 2, d / 2, high), material, "z- y-"); p.quad((-w / 2, -d / 2 + 0.2, 0), (w / 2, -d / 2 + 0.2, 0), (w / 2, -d / 2 + 0.2, high), (-w / 2, -d / 2 + 0.2, high), "paint#241d18@0.2", (0, -1, 0))
+        for s in (-1, 1): p.box((s * w / 2, -d / 2, 0), (s * (w / 2 - 0.035), -d / 2 + 0.2, high), material, "z- y+")
+        for k in range(n + 1):
+            v = 0.06 + k * step; p.box((-w / 2 + 0.035, -d / 2, v - 0.03), (w / 2 - 0.035, -d / 2 + 0.2, v), material, "y+ x- x+"); u = -w / 2 + 0.05
+            while k < n and u < w / 2 - 0.1:
+                if r() < 0.14: u += r(0.08, 0.25); continue
+                l, t, o = min(r(0.16, 0.5), w / 2 - 0.05 - u), min(r(0.2, 0.3), step - 0.05), r(0.02, 0.06); c = r.pick(tones); p.quad((u, -d / 2 + o, v), (u + l - 0.004, -d / 2 + o, v), (u + l - 0.004, -d / 2 + o, v + t), (u, -d / 2 + o, v + t), c, (0, -1, 0)); p.quad((u, -d / 2 + o, v + t), (u + l - 0.004, -d / 2 + o, v + t), (u + l - 0.004, -d / 2 + 0.2, v + t), (u, -d / 2 + 0.2, v + t), "canvas#b5ab95@0.3", (0, 0, 1))
+                if l > 0.16: [p.quad((u + l * q, -d / 2 + o - 0.001, v), (u + l * q + 0.004, -d / 2 + o - 0.001, v), (u + l * q + 0.004, -d / 2 + o - 0.001, v + t), (u + l * q, -d / 2 + o - 0.001, v + t), "paint#1d1814@0.2", (0, -1, 0)) for q in ((0.4,) if l < 0.4 else (0.3, 0.7))]
+                u += l
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; return b.solid(name, cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2, z, z + high, storey, material, fill=fill, yaw=turn)
+
+
+def cork(b, x, y, z, face, w=1.8, h=1.1, seed=1, low=1.05):
+    """A pin board whose papers carry one block of grey writing each."""
+    m, at, r = b.hung(x, y, z + low, face, w, h, "planks#7a5a3c@0.15", "paint#a98557@0.3"); d = Dice(seed); u = -w / 2 + 0.1; f = (*face, 0)
+    while u < w / 2 - 0.24:
+        v = h - 0.1
+        while v > 0.24:
+            a, c, k = 0.17 + 0.04 * int(d(0, 3)), 0.2 + 0.05 * int(d(0, 3)), d(-0.016, 0.016)
+            if v - c < 0.05 or u + a > w / 2 - 0.05: break
+            if d() > 0.16:
+                m.face([at(u, v - c + k, 0.036), at(u + a, v - c - k, 0.036), at(u + a, v - k, 0.036), at(u, v + k, 0.036)], d.pick(("paint#ece6d6@0.1", "paint#dcd6c4@0.12", "paint#d8c07a@0.12", "paint#b9ccd0@0.1", "paint#d0a08e@0.12")), f)
+                for i in range(2): t = v - 0.045 - i * 0.055; m.face([at(u + 0.02, t - 0.026 * (1 + i), 0.038), at(u + a * (0.9 - 0.25 * i), t - 0.026 * (1 + i), 0.038), at(u + a * (0.9 - 0.25 * i), t, 0.038), at(u + 0.02, t, 0.038)], "paint#a39d90@0.1", f)
+            v -= c + 0.045
+        u += 0.31
+
+
+def door(b, p, m, q, z0, t, L, storey, name, i, centre):
+    """The kit's door with casings of two faces instead of boxes and the leaf's panels drawn once a side."""
+    if q.get("round") or q.get("bullseye"): return type(b)._door(b, p, m, q, z0, t, L, storey, name, i, centre)
+    s0, s1, top, trim, w = q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2, z0 + q["high"], L.trim or L.wall, q.get("casing", 0.13)
+    for s, n in ((s0, 1), (s1, -1)): m.quad((s, -t - 0.035, z0), (s, t + 0.035, z0), (s, t + 0.035, top), (s, -t - 0.035, top), trim, (n, 0, 0))
+    m.quad((s0, -t - 0.035, top), (s1, -t - 0.035, top), (s1, t + 0.035, top), (s0, t + 0.035, top), trim, (0, 0, -1))
+    for o in (1, -1):
+        y0, y = t * o, (t + 0.035) * o
+        for s, e in ((s0, -w), (s1, w)): m.quad((s, y, z0), (s + e, y, z0), (s + e, y, top + w), (s, y, top + w), trim, (0, o, 0)); m.quad((s + e, y0, z0), (s + e, y, z0), (s + e, y, top + w), (s + e, y0, top + w), trim, (e, 0, 0))
+        m.quad((s0, y, top), (s1, y, top), (s1, y, top + w), (s0, y, top + w), trim, (0, o, 0)); m.quad((s0 - w, y0, top + w), (s1 + w, y0, top + w), (s1 + w, y, top + w), (s0 - w, y, top + w), trim, (0, 0, 1))
+    leaf, side, hinge, style = q.get("leaf"), q.get("swing", 1), q.get("hinge", 0), q.get("door", L.door)
+    if leaf == "open":
+        s = s0 + 0.03 if hinge == 0 else s1 - 0.03; lo, hi = (t, t + q["wide"] - 0.06) if side > 0 else (-t - q["wide"] + 0.06, -t); m.box((s - 0.022, lo, z0 + 0.01), (s + 0.022, hi, top - 0.02), style, "z- z+"); b._panels(m, q, lambda u, v, o: (s + 0.026 * o, lo + u, z0 + v), hi - lo, q["high"], (1, 0, 0), L)
+    elif leaf:
+        d = b.kit.panel(f"{name}.{i}d", "door", q.get("build", "woodDoor"), (*centre, z0 + q["high"] / 2), p.yaw, 0.0, (q["wide"], q["high"], 0.05), storey); k = d.mesh(None, True); w2, h2 = q["wide"] / 2, q["high"] / 2
+        k.box((-w2 + 0.01, -0.022, -h2 + 0.01), (w2 - 0.01, 0.022, h2 - 0.01), style, "z- z+ x- x+"); b._panels(k, q, lambda u, v, o: (-w2 + 0.02 + u, 0.026 * o, -h2 + v), q["wide"] - 0.04, q["high"], (0, 1, 0), L)
+
+
+def light(h):
+    b = h.inside; b.chair = lambda *a, **k: chair(b, *a, **k); b.shelf = lambda *a, **k: shelf(b, *a, **k); b._door = lambda *a, **k: door(b, *a, **k); b.cork = lambda *a, **k: cork(b, *a, **k); tube = kit_module.Mesh.tube
+    text = kit_module.Mesh.text
+    def lettering(self, words, at, height, material, *a, **k):  # remembers which corners are letters, so that prune() leaves words whole
+        start = len(self.parts.get(material, ((),))[0]); done = text(self, words, at, height, material, *a, **k); self.__dict__.setdefault("words", {}).setdefault(material, []).append((start, len(self.parts[material][0]))); return done
+    kit_module.Mesh.text = lettering
+    kit_module.Mesh.tube = lambda self, a, b_, r, material, sides=8, r2=None, caps=True: tube(self, a, b_, r, material, sides_for(max(r, r2 or 0), sides) if r < 0.03 else sides, r2, caps and max(r, r2 or 0) > 0.013)

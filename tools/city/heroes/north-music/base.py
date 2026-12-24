@@ -18,7 +18,7 @@ WALNUT, BIRCH, OAKW = "planks#6b452b@0.08", "planks#c39d6c@0.08", "planks#94683f
 
 looks = Looks(PLASTER, None, None, "paint#6d5a44@0.12", "planks#80573a@0.1", "paint#3b332b@0.2")
 h = Hall(HERE, looks); kit, b, s = h.kit, h.inside, h.street
-P = b.partition
+P = b.partition; light(h)
 walls = Walls(h, "O", WHITE, 0.4, "brick", BUFF, TRIM); h.kit.far.append(walls.far)
 
 
@@ -64,4 +64,4 @@ def frames(b_, spots_, seed=1, low=1.2):
         w, hh = ((0.9, 0.68), (0.66, 0.9), (1.15, 0.7))[(i + seed) % 3]; m, at, r = b_.hung(x, y, z + low, face_, w, hh, ("planks#3a2a1e@0.1", BRASS, DARK)[(i + seed) % 3], "paint#e2dccb@0.1"); a, c = w / 2 - 0.1, hh - 0.1; tone = d.pick(("paint#35566b@0.1", "paint#8a4a34@0.1", "paint#4f6b57@0.1", "paint#b08a3e@0.1", "paint#5a3a4e@0.1")); f = (*face_, 0)
         m.face([at(-a, 0.1, 0.034), at(a, 0.1, 0.034), at(a, c, 0.034), at(-a, c, 0.034)], tone, f)
         for k in range(5): v = 0.1 + (c - 0.1) * (k + 1) / 6; m.face([at(-a, v, 0.036), at(a, v, 0.036), at(a, v + 0.008, 0.036), at(-a, v + 0.008, 0.036)], "paint#e2dccb@0.1", f)
-        for k in range(6): u, v = -a + 0.08 + (2 * a - 0.16) * k / 5, 0.12 + (c - 0.2) * d(); m.face([at(u + 0.03 * math.cos(q), v + 0.022 * math.sin(q), 0.038) for q in (0, 0.8, 1.6, 2.4, 3.14, 3.9, 4.7, 5.5)], "paint#e2dccb@0.1", f)
+        for k in range(5): u, v = -a + 0.08 + (2 * a - 0.16) * k / 4, 0.12 + (c - 0.2) * d(); m.face([at(u + 0.036 * math.cos(q), v + 0.026 * math.sin(q), 0.038) for q in (0.3, 1.35, 2.4, 3.44, 4.5, 5.55)], "paint#e2dccb@0.1", f)

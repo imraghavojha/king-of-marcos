@@ -72,21 +72,21 @@ for side, o in (("w", -1), ("e", 1)):
         if i in (1, 4, 7, 10, 14): lamp_light(o * 10.3, 0.3 + s2, 5.2, "hall", 420, 7)
 
 for tag, z0, z1, floor in (("Hs0", G + 0.0, 4.0, 0), ("Hs2", U + 0.05, 8.0, 1), ("Hs3", T, 11.6, 2)):  # the back wall: upright slats
-    for i in range(62):
-        u = 0.18 + i * 0.36
+    for i in range(48):
+        u = 0.2 + i * 0.465
         if abs(abs(u - 11.15) - 6.0) < 1.15 and floor < 2: continue
-        m = wallmesh(tag, u, z0 + 2); y = 0.15; m.box((u - 0.06, y, z0), (u + 0.06, y + 0.05, z1), BIRCH if (i * 7) % 5 else OAKW, "y- z-")
+        m = wallmesh(tag, u, z0 + 2); y = 0.15; m.box((u - 0.07, y, z0), (u + 0.07, y + 0.05, z1), BIRCH if (i * 7) % 5 else OAKW, "y- z-")
 
 # ---- Ceiling: hung shells of birch, a lighting bridge, and long quiet lamps between them.
 for j, (y, z, pitch) in enumerate(((6.4, 10.9, 0.10), (10.6, 10.5, 0.14), (14.8, 10.1, 0.18), (19.0, 9.8, 0.24), (23.2, 9.6, 0.3))):
     for i, x in enumerate((-7.0, 0.0, 7.0)):
         m = b.above(x, y, 9); at = lambda u, v, d=0.0: (x + u, y + v, z + v * -pitch * (1 if j > 2 else -0.4) + 0.32 * (u / 3.2) ** 2 * (1 if i == 1 else 0.6) + (0.1 * u * (1 if i == 2 else -1 if i == 0 else 0)) * 0.6 + d)
-        for d, n in ((0.0, -1), (0.05, 1)): m.grid([[at(-3.2 + 6.4 * a / 6, -1.6 + 3.2 * c, d) for a in range(7)] for c in (0, 1)], BIRCH if n < 0 else "planks#8a6a44@0.3", (0, 0, n))
-        for v in (-1.6, 1.6): [m.quad(at(-3.2 + 6.4 * a / 6, v), at(-3.2 + 6.4 * (a + 1) / 6, v), at(-3.2 + 6.4 * (a + 1) / 6, v, 0.05), at(-3.2 + 6.4 * a / 6, v, 0.05), OAKW, (0, v, 0)) for a in range(6)]
+        for d, n in ((0.0, -1),): m.grid([[at(-3.2 + 6.4 * a / 5, -1.6 + 3.2 * c, d) for a in range(6)] for c in (0, 1)], BIRCH if n < 0 else "planks#8a6a44@0.3", (0, 0, n))
+        for v in (-1.6, 1.6): [m.quad(at(-3.2 + 6.4 * a / 5, v), at(-3.2 + 6.4 * (a + 1) / 5, v), at(-3.2 + 6.4 * (a + 1) / 5, v, 0.05), at(-3.2 + 6.4 * a / 5, v, 0.05), OAKW, (0, v, 0)) for a in range(5)]
         for u in (-2.6, 2.6): m.tube(at(u, 0, 0.05), (x + u, y, ROOF - 0.3), 0.012, STEEL, 4, caps=False)
 def spot(m, x, y, z, aim): e = add((x, y, z), mul(aim, 0.34)); m.tube((x, y, z), e, 0.07, DARK, 6, 0.1); m.face([add(e, (0.085 * math.cos(math.pi * k / 3), 0, 0.085 * math.sin(math.pi * k / 3))) for k in range(6)], "paint#ffe9c4@0!1.2", aim); m.tube((x, y, z + 0.05), (x, y, z + 0.2), 0.012, DARK, 4)
 for y, aimy in ((12.7, 0.75), (17.0, 0.6), (21.2, 0.15)):
-    for i in range(6): x0 = -10.8 + i * 3.6; m = b.above(x0 + 1.8, y, 9); [m.tube((x0, y + d, 9.2 + e), (x0 + 3.6, y + d, 9.2 + e), 0.025, DARK, 4, caps=False) for d, e in ((-0.2, 0), (0.2, 0), (0, 0.32))]; [m.beam((x0 + k * 0.9, y - 0.2 if k % 2 else y + 0.2, 9.2), (x0 + (k + 1) * 0.9, y, 9.52), 0.02, 0.02, DARK, caps=False) for k in range(4)]; m.tube((x0 + 1.8, y, 9.5), (x0 + 1.8, y, ROOF - 0.3), 0.015, STEEL, 4, caps=False); [spot(m, x0 + k, y, 8.98, (0.12 * (-1) ** i, aimy * 0.8, -0.8)) for k in (0.7, 2.6)]
+    for i in range(6): x0 = -10.8 + i * 3.6; m = b.above(x0 + 1.8, y, 9); [m.tube((x0, y + d, 9.2 + e), (x0 + 3.6, y + d, 9.2 + e), 0.025, DARK, 3, caps=False) for d, e in ((-0.2, 0), (0.2, 0), (0, 0.32))]; [m.beam((x0 + k * 0.9, y - 0.2 if k % 2 else y + 0.2, 9.2), (x0 + (k + 1) * 0.9, y, 9.52), 0.02, 0.02, DARK, caps=False) for k in range(4)]; m.tube((x0 + 1.8, y, 9.5), (x0 + 1.8, y, ROOF - 0.3), 0.015, STEEL, 4, caps=False); [spot(m, x0 + k, y, 8.98, (0.12 * (-1) ** i, aimy * 0.8, -0.8)) for k in (0.7, 2.6)]
 for x, y in ((-6, 22.0), (0, 21.0), (6, 22.0), (-4, 26.5), (4, 26.5)): lamp_light(x, y, 8.4, "stage", 2600, 13, "#ffe6c0")
 for x in (-7, 0, 7):
     for y in (8.5, 12.7): lamp_light(x, y, 8.6, "hall", 1300, 12)

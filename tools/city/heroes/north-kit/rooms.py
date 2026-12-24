@@ -34,7 +34,7 @@ def papers(q, x, y, z, n=2, seed=1, w=0.21, d=0.29):
         for k in range(2): s.quad((-w * 0.4, d * (0.36 - 0.13 * k), 0.0035), (w * (0.1 + 0.25 * r()), d * (0.36 - 0.13 * k), 0.0035), (w * 0.2, d * (0.38 - 0.13 * k), 0.0035), (-w * 0.4, d * (0.38 - 0.13 * k), 0.0035), "paint#6b6862@0.1", (0, 0, 1))
 
 
-def mug(q, x, y, z, tone=CREAMY): q.lathe([(0.032, 0), (0.038, 0.09), (0.033, 0.09), (0.0, 0.02)], tone, (x, y, z), 9); q.ring((x + 0.045, y, z + 0.045), 0.024, 0.005, tone, (0, 1, 0), 5, 3)
+def mug(q, x, y, z, tone=CREAMY): q.lathe([(0.032, 0), (0.038, 0.09), (0.033, 0.09), (0.0, 0.02)], tone, (x, y, z), 7); q.ring((x + 0.045, y, z + 0.045), 0.024, 0.005, tone, (0, 1, 0), 5, 3)
 
 
 def books(q, x0, x1, y, z, deep=0.18, tall=0.26, seed=1, lean=True):
@@ -48,7 +48,7 @@ def books(q, x0, x1, y, z, deep=0.18, tall=0.26, seed=1, lean=True):
 
 def desk(q, w=1.5, d=0.72, high=0.74, top="planks#94704a@0.12", body=GREY, seed=1, screen=True, lamp=False, drawers=1):
     """A desk seen by a person sitting at -y... its drawers and chair are on that side."""
-    q.box((-w / 2, -d / 2, high - 0.035), (w / 2, d / 2, high), top); q.box((-w / 2 + 0.03, d / 2 - 0.05, 0.12), (w / 2 - 0.03, d / 2 - 0.03, high - 0.035), body, "z+"); legs(q, w, d, high - 0.035, material=STEEL); r = Dice(seed)
+    q.box((-w / 2, -d / 2, high - 0.035), (w / 2, d / 2, high), top); q.box((-w / 2 + 0.03, d / 2 - 0.05, 0.12), (w / 2 - 0.03, d / 2 - 0.03, high - 0.035), body, "z+"); r = Dice(seed); [q.box((s * w / 2, -d / 2 + 0.04, 0), (s * (w / 2 - 0.035), d / 2 - 0.03, high - 0.035), body, "z+ z-") for s in (-1, 1)]
     for s in ((1,) if drawers == 1 else (-1, 1) if drawers else ()):
         a, b = sorted((s * (w / 2 - 0.06), s * (w / 2 - 0.46))); q.box((a, -d / 2 + 0.04, 0.08), (b, d / 2 - 0.08, high - 0.035), body, "z+")
         for k in range(3): z0 = 0.1 + k * 0.2; q.box((a + 0.015, -d / 2 + 0.028, z0), (b - 0.015, -d / 2 + 0.04, z0 + 0.185), body, "y+"); q.box((a + 0.13, -d / 2 + 0.01, z0 + 0.13), (b - 0.13, -d / 2 + 0.028, z0 + 0.145), STEEL)
@@ -68,8 +68,8 @@ def computer(q, seed=1):
 
 def swivel(q, cloth="canvas#37404a@0.2"):
     """An office chair on castors; the sitter looks to -y."""
-    for i in range(5): a = 2 * math.pi * i / 5; q.beam((0, 0, 0.1), (0.27 * math.cos(a), 0.27 * math.sin(a), 0.06), 0.04, 0.03, DARK); q.tube((0.27 * math.cos(a), 0.27 * math.sin(a) - 0.02, 0.028), (0.27 * math.cos(a), 0.27 * math.sin(a) + 0.02, 0.028), 0.028, RUBBER, 4)
-    q.tube((0, 0, 0.1), (0, 0, 0.44), 0.025, STEEL, 7); q.box((-0.24, -0.23, 0.44), (0.24, 0.23, 0.52), cloth); q.box((-0.03, 0.22, 0.46), (0.03, 0.27, 0.75), DARK); q.box((-0.22, 0.2, 0.62), (0.22, 0.26, 1.02), cloth)
+    for i in range(5): a = 2 * math.pi * i / 5; q.beam((0, 0, 0.1), (0.3 * math.cos(a), 0.3 * math.sin(a), 0.03), 0.04, 0.03, DARK, caps=False)
+    q.tube((0, 0, 0.1), (0, 0, 0.44), 0.025, STEEL, 5, caps=False); q.box((-0.24, -0.23, 0.44), (0.24, 0.23, 0.52), cloth); q.box((-0.03, 0.22, 0.46), (0.03, 0.27, 0.75), DARK); q.box((-0.22, 0.2, 0.62), (0.22, 0.26, 1.02), cloth)
     for s in (-1, 1): q.box((s * 0.27 - 0.025, -0.12, 0.68), (s * 0.27 + 0.025, 0.14, 0.71), DARK); q.box((s * 0.27 - 0.015, 0.0, 0.48), (s * 0.27 + 0.015, 0.03, 0.68), DARK)
 
 

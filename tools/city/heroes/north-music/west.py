@@ -80,20 +80,20 @@ solid("chamber.harpsichord", -19.2, 5.6, G, 0.95, 2.35, 0.92, 1, harpsichord, tu
 for i, a in enumerate((-0.9, -0.25, 0.4, 1.0)): x, y = -17.3 + 1.75 * math.sin(a), 2.2 + 1.9 * math.cos(a) * 0.9; b.chair(x, y, G, -a, seat="paint#23262b@0.2"); band.music_stand(prop(x - 0.62 * math.sin(a), y - 0.62 * math.cos(a), G, math.pi - a), 1.05, 2)
 band.viol(prop(-15.6, 3.0, G, -0.9, -0.22), pin=0.15); band.viol(prop(-17.3, 4.75, G, 0.1, -0.2), 0.42, 0.06, pin=0.48, bow=False)
 for x in (-21.0, -19.6, -16.2, -14.8): prop(x, 8.5, G).box((-0.55, -0.06, 0.7), (0.55, 0, 2.6), "canvas#8d8468@0.2" if x < -18 else "canvas#7f8a7c@0.2", "y+")
-b.shelf("chamber.shelf", -22.05, 1.0, -21.75, 4.2, G, 1.9, 1, WALNUT, face=(1, 0), seed=41); b.clock(-13.77, 2.2, G, (-1, 0), 2.6); b.cork(-13.77, 4.2, G, (-1, 0), 1.6, 1.0, 44)
+b.shelf("chamber.shelf", -22.05, 1.0, -21.75, 4.2, G, 1.9, 1, WALNUT, face=(1, 0), seed=41); b.cork(-13.77, 4.2, G, (-1, 0), 1.6, 1.0, 44)
 for x, y in ((-19.6, 2.6), (-16.0, 2.6), (-19.6, 6.2), (-16.0, 6.2)): b.lamp(x, y, Z1, 0.6, 1.2, "backstage", 780, 6)
 
 # ---- Instrument lockers.
 R.solid(h, "lock.a", -20.0, 13.65, G, 3.6, 0.5, 2.0, 1, lambda q: R.lockers(q, 6, 0.6, 0.5, 2.0, "paint#7d8a80@0.3", 2, 3), build="metalSheet"); R.solid(h, "lock.b", -17.6, 8.98, G, 6.4, 0.5, 2.0, 1, lambda q: R.lockers(q, 16, 0.4, 0.5, 2.0, "paint#7d8a80@0.3", 3, 5), math.pi, build="metalSheet"); R.solid(h, "lock.c", -21.75, 11.3, G, 3.6, 0.6, 2.0, 1, lambda q: R.lockers(q, 4, 0.9, 0.6, 2.0, "paint#7d8a80@0.3", 1, 9), math.pi / 2, build="metalSheet")
 import front
-solid("lock.bench", -18.0, 11.3, G, 2.2, 0.5, 0.52, 1, front.bench_); band.case(prop(-17.4, 11.3, G, 0.2, 0, 0.52), 0.8, 0.28, 0.14, tag=PAPER); band.case(prop(-15.2, 13.2, G, 0.1), 0.5, 0.36, 1.34, "paint#6a2f2a@0.2", PAPER, True); band.case(prop(-14.5, 13.3, G, -0.1), 0.62, 0.42, 1.75, "canvas#2c2f36@0.2", PAPER, True); b.lamp(-20, 11.3, Z1, 0.6, 1.2, "backstage", 720, 6); b.lamp(-16, 11.3, Z1, 0.6, 1.2, "backstage", 720, 6); b.poster(-13.77, 13.2, G, (-1, 0), ("LOCK", "YOUR HORN"), ("NO KEY, NO HORN",), low=1.1)
+solid("lock.bench", -18.0, 11.3, G, 2.2, 0.5, 0.52, 1, front.bench_); band.case(prop(-17.4, 11.3, G, 0.2, 0, 0.52), 0.8, 0.28, 0.14, tag=PAPER); band.case(prop(-15.2, 13.2, G, 0.1), 0.5, 0.36, 1.34, "paint#6a2f2a@0.2", PAPER, True); band.case(prop(-14.5, 13.3, G, -0.1), 0.62, 0.42, 1.75, "canvas#2c2f36@0.2", PAPER, True); b.lamp(-20, 11.3, Z1, 0.6, 1.2, "backstage", 720, 6); b.lamp(-16, 11.3, Z1, 0.6, 1.2, "backstage", 720, 6); b.poster(-13.77, 13.2, G, (-1, 0), ("LOCK", "YOUR HORN"), (), low=1.1)
 
 # ---- Green room.
 R.solid(h, "green.sofa", -21.55, 17.6, G, 2.2, 0.84, 0.8, 1, lambda q: R.sofa(q, 2.2, "canvas#4f6b57@0.25"), math.pi / 2); R.solid(h, "green.sofa2", -19.9, 14.6, G, 1.6, 0.84, 0.8, 1, lambda q: R.sofa(q, 1.6, "canvas#4f6b57@0.25"), math.pi); R.low_table(prop(-20.0, 17.0, G, math.pi / 2)); R.mug(prop(-20.0, 17.1, G), 0, 0, 0.4); R.papers(prop(-20.0, 16.8, G), 0, 0, 0.4, 3, 8)
 def dressing(q): q.box((-1.7, -0.3, 0.7), (1.7, 0.25, 0.76), WALNUT); [q.box((u, -0.28, 0), (u + 0.05, 0.22, 0.7), WALNUT, "z- z+") for u in (-1.68, -0.02, 1.63)]; [R.mirror(sub(q, u, 0.27), 1.2, 0.95, 0.9, True) for u in (-0.85, 0.85)]; [q.lathe([(0.025, 0), (0.025, 0.09), (0.01, 0.1), (0.0, 0.13)], ("paint#a8543f@0.1", CREAMY, "paint#3f5f6e@0.1")[i % 3], (-1.3 + i * 0.32, 0.05, 0.76), 7) for i in range(9)]
 solid("green.dressing", -17.6, 20.15, G, 3.4, 0.6, 0.8, 1, dressing); [b.chair(x, 19.4, G, math.pi + t) for x, t in ((-18.5, 0.1), (-16.8, -0.3))]; R.coats(prop(-14.9, 20.42, G), 1.8, 7, 5); lamp_light(-17.6, 19.4, G + 1.8, "backstage", 260, 4)
 def fridge(q): q.box((-0.3, -0.3, 0.03), (0.3, 0.3, 1.45), CREAMY); q.box((-0.3, -0.315, 1.0), (0.3, -0.3, 1.01), DARK); q.box((-0.27, -0.35, 0.6), (-0.24, -0.3, 0.95), STEEL); [q.box((-0.05 + (i % 2) * 0.14, -0.306, 0.62 + i * 0.13), (0.05 + (i % 2) * 0.14, -0.3, 0.72 + i * 0.13), ("paint#c9a24a@0.1", PAPER, "paint#a8543f@0.1")[i], "y+") for i in range(3)]
-solid("green.fridge", -14.1, 17.4, G, 0.6, 0.6, 1.45, 1, fridge, turn=-math.pi / 2, build="metalSheet"); b.lamp(-19.6, 17.2, Z1, 0.6, 1.2, "backstage", 620, 6); b.lamp(-15.8, 17.2, Z1, 0.6, 1.2, "backstage", 620, 6); R.flowerpot(prop(-21.8, 19.9, G), 0.2, 0.9, 3); b.clock(-17.9, 14.1, G, (0, 1), 2.4)
+solid("green.fridge", -14.1, 17.4, G, 0.6, 0.6, 1.45, 1, fridge, turn=-math.pi / 2, build="metalSheet"); b.lamp(-19.6, 17.2, Z1, 0.6, 1.2, "backstage", 620, 6); b.lamp(-15.8, 17.2, Z1, 0.6, 1.2, "backstage", 620, 6); R.flowerpot(prop(-21.8, 19.9, G), 0.2, 0.9, 3); pass
 
 # ---- The repair shop: benches, instruments hanging to dry, a piano action out of its case.
 def action(q):
@@ -111,7 +111,7 @@ R.basin(prop(-24.9, 23.95, G, math.pi), 1, 1.0); b.lamp(-24.2, 26.0, Z1, 0.6, 0.
 b.stairs("g.step", (-13.75, 29.3, STAGE), (-15.2, 29.3, G), 1.95, 0, "tileFloor#a99f8c@0.3", "paint#8f8674@0.2", steps=5)
 for x, y in ((-24.6, 29.3), (-18.4, 29.3)): b.lamp(x, y, Z1, 1.2, 0.3, "backstage", 720, 7)
 for y in (4.6, 10.4, 16.0, 21.6, 27.0): b.lamp(-12.5, y, Z1, 0.3, 1.2, "backstage", 620, 6.5)
-b.cork(-22.0, 28.42, G, (0, 1), 2.0, 1.1, 51); extinguisher(b, -13.52, 24.6, STAGE, (1, 0)); b.poster(-13.53, 20.0, G - 0.6, (1, 0), ("SILENCE",), ("CONCERT ON STAGE",), low=1.2); prop(-11.47, 22.9, STAGE).box((-0.04, -0.12, 2.05), (0.0, 0.12, 2.2), "paint#c2402c@0!0.6"); exit_sign(b, -13.9, 29.3, Z1, (0, 1))
+b.cork(-22.0, 28.42, G, (0, 1), 2.0, 1.1, 51); extinguisher(b, -13.52, 24.6, STAGE, (1, 0)); b.poster(-13.53, 20.0, G - 0.6, (1, 0), ("SILENCE",), (), low=1.2); prop(-11.47, 22.9, STAGE).box((-0.04, -0.12, 2.05), (0.0, 0.12, 2.2), "paint#c2402c@0!0.6"); exit_sign(b, -13.9, 29.3, Z1, (0, 1))
 for i, y in enumerate((23.8, 25.2, 26.6)): solid(f"back.case{i}", -13.2, y, STAGE, 1.2, 0.5, (0.7, 1.0, 0.8)[i], 1, lambda q, i=i: band.case(q, 1.2, 0.5, (0.7, 1.0, 0.8)[i], tag=PAPER), turn=math.pi / 2)
 
 # ---- The stage door: a small house set on its corner.
@@ -154,7 +154,7 @@ for k, (r_, n) in enumerate(rings):
 for i, (x, y, w) in enumerate(((-28.7, 9.0, "planks#6b3a1c@0.08"), (-29.3, 11.4, "planks#8a4f28@0.08"))): band.viol(prop(x, y, U, 1.0, -0.15), 1.08, 0.2, w, pin=0.12, neck=0.68, bow=False)
 band.viol(prop(-17.6, 6.6, U, -0.9, -0.2), pin=0.15); band.viol(prop(-16.0, 9.3, U, -0.8, -0.2), pin=0.15)
 R.solid(h, "reh.bass", -17.0, 20.6, U, 0.5, 0.95, 0.96, 3, lambda q: band.drum(q, 0.46, 0.46, 0.04, "paint#7a2b2a@0.1", axis="x"), 0.4); band.drum(prop(-18.6, 21.2, U), 0.18, 0.15, 0.62, STEEL, 3); band.cymbal(prop(-19.6, 21.4, U), 0.26, 1.2); band.tuba(prop(-26.2, 14.2, U, 2.4)); band.horn(prop(-21.0, 12.9, U, 0.3), 0.72)
-R.solid(h, "reh.piano", -29.2, 3.0, U, 1.54, 2.76, 1.0, 3, lambda q: band.grand(q, 0.02), 0.9); R.board(prop(-22.4, 0.42, U, math.pi), 3.0, 1.3, 0.95, True, ("SCHERZO", "FROM BAR 41", "WATCH ME"), 3)
+R.solid(h, "reh.piano", -29.2, 3.0, U, 1.54, 2.76, 1.0, 3, lambda q: band.grand(q, 0.02), 0.9); R.board(prop(-22.4, 0.42, U, math.pi), 3.0, 1.3, 0.95, True, ("SCHERZO",), 3)
 for x in (-29.6, -24.6, -19.6, -15.4):
     for tag, y, t in (("n", 23.58, 0.0),): q = Prop(wallmesh("tall.n", x + 31.25, 9.5), 0, 0, 0); q.box((x + 31.25 - 1.1, -0.18, Z2 + 0.4), (x + 31.25 + 1.1, -0.1, 12.0), "canvas#8d8468@0.2", "y+")
     prop(x, 23.58, U).box((-1.1, -0.08, 0.6), (1.1, 0, 3.4), "canvas#8d8468@0.2" if x > -22 else "canvas#7f8a7c@0.2", "y+")
@@ -165,7 +165,7 @@ for i, (x, y) in enumerate(((-27.6, 6.0), (-22.4, 6.0), (-17.2, 6.0), (-27.6, 12
     m.tube((x + 2.6, y, 9.4), (x + 2.6, y, ROOF - 0.3), 0.008, STEEL, 3, caps=False); m.lathe([(0.26, 9.0), (0.2, 9.25), (0.06, 9.4)], (x + 2.6, y, 0), "paint#4d5f52@0.1", 12); m.lathe([(0.0, 9.02), (0.25, 9.01)], (x + 2.6, y, 0), "paint#fff0d2@0!0.8", 12); lamp_light(x + 2.6, y, 8.6, "upstairs", 1500, 10)
 
 # ---- Library of parts: grey boxes on steel, a sorting table; beside it the conductor's room.
-for i, x in enumerate((-26.4, -24.4, -22.4)): R.solid(h, f"parts.{i}", x, 25.4, U, 2.8, 0.5, 2.2, 3, lambda q, i=i: R.rack(q, 2.8, 0.5, 2.2, 5, 60 + i, lambda s_, w, d, room, k: [s_.box((-w / 2 + j * 0.13, -d / 2 + 0.03, 0), (-w / 2 + j * 0.13 + 0.12, d / 2 - 0.05, 0.31), ("paint#a9a695@0.2", "paint#8f9a94@0.2", "paint#b7a986@0.2")[(j * 7 + k * 3 + i) % 3], "z- y+ x-") for j in range(int(w / 0.13)) if (j * 5 + k * 11 + i) % 17] if k < 5 else None), math.pi / 2, build="metalSheet")
+for i, x in enumerate((-26.4, -24.4, -22.4)): R.solid(h, f"parts.{i}", x, 25.4, U, 2.8, 0.5, 2.2, 3, lambda q, i=i: R.rack(q, 2.8, 0.5, 2.2, 5, 60 + i, lambda s_, w, d, room, k: [s_.box((-w / 2 + j * 0.13, -d / 2 + 0.03, 0), (-w / 2 + j * 0.13 + 0.12, d / 2 - 0.05, 0.31), ("paint#a9a695@0.2", "paint#8f9a94@0.2", "paint#b7a986@0.2")[(j * 7 + k * 3 + i) % 3], "z- y+ x- x+") for j in range(int(w / 0.13)) if (j * 5 + k * 11 + i) % 17] if k < 5 else None), math.pi / 2, build="metalSheet")
 b.table(-20.2, 25.6, U, 1.2, 2.4, 0.92); [R.papers(prop(-20.2, 24.8 + j * 0.42, U), -0.25 + 0.5 * (j % 2), 0, 0.92, 5, j) for j in range(5)]; b.lamp(-24.4, 26.0, Z2, 0.6, 1.2, "upstairs", 820, 6.5); b.lamp(-20.2, 26.0, Z2, 0.6, 1.2, "upstairs", 820, 6.5)
 R.office(h, "maestro", -16.0, 25.8, U, math.pi, 3, 6); b.shelf("maestro.shelf", -18.3, 24.0, -18.0, 25.0, U, 2.0, 3, WALNUT, face=(1, 0), seed=71); R.mirror(prop(-15.0, 23.82, U, math.pi), 0.8, 1.6, 0.4); b.lamp(-16.0, 26.0, Z2, 0.6, 1.2, "upstairs", 820, 6.5)
 for x, y in ((-24.6, 29.3), (-18.4, 29.3), (-12.6, 29.0)): b.lamp(x, y, Z2, 1.2, 0.3, "upstairs", 720, 7)

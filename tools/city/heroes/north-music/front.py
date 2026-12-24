@@ -47,7 +47,7 @@ def plant(q, r=0.3, tall=1.5, seed=1):
         a, e, l = i * 2.4, d(0.75, 1.4), tall * d(0.6, 1.0); tip = (l * math.cos(a) * math.cos(e), l * math.sin(a) * math.cos(e), r * 1.4 + l * math.sin(e)); mid = (tip[0] * 0.55, tip[1] * 0.55, r * 1.4 + l * math.sin(e) * 0.72); w = (-math.sin(a) * 0.06, math.cos(a) * 0.06, 0); o = (0, 0, r * 1.4); tone = d.pick(("paint#4c6a43@0.15", "paint#5d7c4c@0.15", "paint#3f5c3e@0.15")); q.sheet([o, add(mid, w), tip, add(mid, mul(w, -1))], tone, (-math.cos(a), -math.sin(a), 1.2))
 for i, (x, y) in enumerate(((-14.2, -9.3), (14.9, -9.3), (14.9, -5.9), (2.5, -3.5))): solid(f"lobby.plant{i}", x, y, G, 0.6, 0.6, 0.5, 1, lambda q, i=i: plant(q, 0.3, 1.5, i + 3))
 bills = (("WINTER", "CONCERT"), ("ORGAN", "RECITAL"), ("OPERA", "SCENES"), ("STUDENT", "COMPOSERS"), ("SYMPHONIC", "BAND")); tones = ("paint#7a2b2a@0.1", "paint#2f4f5e@0.1", "paint#8a6a2a@0.1", "paint#3d5a42@0.1", "paint#5a3a5e@0.1")
-for i, x in enumerate((-13.0, -11.9, -6.6, -4.3, -3.1)): b.poster(x, S, G, (0, -1), bills[i], ("DECEMBER 4",) if i % 2 == 0 else ("NOVEMBER 20",), 0.78, 1.15, "paint#e9e0ca@0.12", tones[i], 1.05)
+for i, x in enumerate((-13.0, -11.9, -6.6, -4.3, -3.1)): b.poster(x, S, G, (0, -1), bills[i], (), 0.78, 1.15, "paint#e9e0ca@0.12", tones[i], 1.05)
 b.clock(-1.95, S, G, (0, -1), 3.25, 0.24); plaque(b, 0.0, S, G, (0, -1), ("RECITAL HALL",), 2.6, 0.3, "paint#4a3d2e@0.15", CREAMY, 0.18, 3.05); plaque(b, -9.0, S, G, (0, -1), ("STUDIOS AND PRACTICE",), 2.6, 0.24, "paint#4a3d2e@0.15", CREAMY, 0.13, 3.0)
 def showcase(q, w=1.6, inside=None):
     q.box((-w / 2, -0.3, 0), (w / 2, 0.3, 0.72), WALNUT, "z-"); q.box((-w / 2, -0.3, 0.72), (w / 2, 0.3, 0.76), "canvas#cfc6b0@0.1"); q.box((-w / 2, -0.3, 1.95), (w / 2, 0.3, 2.02), WALNUT)
@@ -64,11 +64,11 @@ def drum_case(q): band.drum(sub_(q, -0.35, 0, 0.76), 0.2, 0.34, 0, "paint#7a2b2a
 z = G
 for x, y in [(x, -1.15) for x in (-28, -22, -16.2, -9, -3, 3, 9, 17.2, 23, 28.4)]: [b.lamp(x, y, zz, 1.2, 0.3, "corridor", 900, 7.5) for zz in ((U - 0.3, T - 0.3) if abs(x) > 11.4 else (U - 0.3,))]
 for i, (x, look) in enumerate(((-3.0, brass_case), (3.0, viol_case))): solid(f"corridor.case{i}", x, -0.2, G, 1.6, 0.6, 2.02, 1, lambda q, look=look: showcase(q, 1.6, look)); lamp_light(x, -0.4, G + 1.8, "corridor", 40, 1.6)
-b.cork(9.2, 0.14, G, (0, -1), 2.2, 1.1, 5); b.poster(-9.2, 0.14, G, (0, -1), ("CHOIR", "AUDITIONS"), ("SIGN BELOW",)); b.waste(-8.2, -0.1, G); extinguisher(b, 10.6, 0.14, G, (0, -1)); b.cork(-12.4, -2.6, G, (0, 1), 1.8, 1.1, 8); b.clock(12.6, 0.1, G, (0, -1), 2.6)
+b.cork(9.2, 0.14, G, (0, -1), 2.2, 1.1, 5); b.poster(-9.2, 0.14, G, (0, -1), ("CHOIR", "AUDITIONS"), ()); b.waste(-8.2, -0.1, G); extinguisher(b, 10.6, 0.14, G, (0, -1)); b.cork(-12.4, -2.6, G, (0, 1), 1.8, 1.1, 8); b.clock(12.6, 0.1, G, (0, -1), 2.6)
 def fountain(q): q.box((-0.24, -0.3, 0.55), (0.24, 0.0, 0.92), STEEL); q.lathe([(0.0, 0.0), (0.15, 0.012), (0.17, 0.02)], "steel#6b6d70@0.1", (0, -0.16, 0.915), 10); q.tube((0.1, -0.05, 0.92), (0.1, -0.12, 0.99), 0.012, STEEL, 6); q.box((-0.2, -0.05, 0.2), (0.2, 0.0, 0.55), STEEL)
 fountain(prop(-10.4, 0.12, G)); fountain(prop(26.2, 0.38, G))
 for x in (-24.4, 21.0): solid(f"corridor.bench{x}", x, -2.25, G, 2.2, 0.5, 0.52, 1, bench_, turn=math.pi)
-b.cork(-20.0, -2.6, G, (0, 1), 2.4, 1.1, 11); b.poster(24.6, -2.6, G, (0, 1), ("QUIET", "PLEASE"), ("CLASSES IN SESSION",)); exit_sign(b, -30.6, -1.15, U - 0.3, (0, 1)); exit_sign(b, 30.1, -1.15, U - 0.3, (0, 1)); b.cork(18.0, 0.14, G, (0, -1), 2.0, 1.1, 15); b.waste(12.0, 0.0, G)
+b.cork(-20.0, -2.6, G, (0, 1), 2.4, 1.1, 11); b.poster(24.6, -2.6, G, (0, 1), ("QUIET", "PLEASE"), ()); exit_sign(b, -30.6, -1.15, U - 0.3, (0, 1)); exit_sign(b, 30.1, -1.15, U - 0.3, (0, 1)); b.cork(18.0, 0.14, G, (0, -1), 2.0, 1.1, 15); b.waste(12.0, 0.0, G)
 
 # ---- Upper foyer: carpet, a bar for the intervals, sofas under the skylights, a rail of photographs without faces: instruments and halls.
 z = U
@@ -87,4 +87,4 @@ for x, y in ((-8.4, 0.6), (-3.6, 0.6), (3.6, 0.6), (8.6, 0.6)):  # globes on lon
     lamp_light(x, y, 6.9, "foyer", 1300, 10)
 solid("foyer.plant0", -3.0, 3.1, U, 0.6, 0.6, 0.5, 3, lambda q: plant(q, 0.3, 1.6, 21)); solid("foyer.plant1", 10.7, 1.6, U, 0.6, 0.6, 0.5, 3, lambda q: plant(q, 0.3, 1.4, 24))
 solid("foyer.drums", 9.6, -2.0, U, 1.6, 0.6, 2.02, 3, lambda q: showcase(q, 1.6, drum_case), turn=math.pi); plaque(b, -6.0, 3.55, U, (0, -1), ("BALCONY LEFT",), 1.2, 0.18, "paint#4a3d2e@0.15", CREAMY, 0.09, 2.5); plaque(b, 6.0, 3.55, U, (0, -1), ("BALCONY RIGHT",), 1.2, 0.18, "paint#4a3d2e@0.15", CREAMY, 0.09, 2.5)
-b.cork(-22.0, 0.14, U, (0, -1), 2.2, 1.1, 31); extinguisher(b, -16.0, 0.14, U, (0, -1)); b.waste(-24.4, -2.2, U); solid("upper.bench", -27.0, -2.25, U, 2.2, 0.5, 0.52, 3, bench_, turn=math.pi); b.poster(22.0, -2.6, U, (0, 1), ("MARCHING", "BAND"), ("BRING YOUR HAT",))
+b.cork(-22.0, 0.14, U, (0, -1), 2.2, 1.1, 31); extinguisher(b, -16.0, 0.14, U, (0, -1)); b.waste(-24.4, -2.2, U); solid("upper.bench", -27.0, -2.25, U, 2.2, 0.5, 0.52, 3, bench_, turn=math.pi); b.poster(22.0, -2.6, U, (0, 1), ("MARCHING", "BAND"), ())
