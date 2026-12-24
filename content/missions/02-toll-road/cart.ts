@@ -23,6 +23,10 @@ export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: fa
 export const ready = (c: C) => c.counters.ready !== undefined;
 export const there = (c: C) => c.counters['cart/there'] !== undefined;
 export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
+/** It is on its way, whoever's hand is on it at the moment. Once it has stood still for five seconds it is the cart again that wants somebody. */
+export const cartRolls = (c: C) => c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5;
+/** Seconds Walt leaves it to them. He says something about it meanwhile. */
+const LEAVES = 40, AGAIN = 7;
 const EMPTY = 91;
 /** Where his hands are when he works on it. */
 const beside = (id: Hood): Vec3 => [HOODS[id][0] + 0.7, HOODS[id][1] - 0.6, HOODS[id][2] + 0.9];
@@ -54,10 +58,12 @@ function pulls(c: C) {
     if (mark(c, 'cart/moves')) c.act({ signal: 'cart/moves' });
   }
   n['cart/last'] ??= c.tick;
+  // First she has something to say to him.
+  if (n['said/inesHome'] === undefined && c.elapsed < 7 && c.person('ines')) return;
   if (theirs) walt(c, cart.position, 3);
   else if (n['cart/walt'] === undefined) {
     // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
-    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? 16 : 7)) {
+    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
     }
@@ -69,6 +75,7 @@ function pulls(c: C) {
       if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
     }
   }
+  if (n['cart/moves'] === undefined && n['cart/walt'] === undefined) ([[17, lines.waltBack], [29, lines.waltWaits]] as const).forEach(([at, line], k) => { if (since(c, 'cart/last') > at && mark(c, 'said/waltWaits/' + k)) c.act(line); });
   n['cart/left'] = flat(cart.position, CARS_AT);
   if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 3) {
     mark(c, 'cart/there');

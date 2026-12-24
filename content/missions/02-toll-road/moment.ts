@@ -98,7 +98,7 @@ export const big: Big = {
     {
       id: 'look', after: 4.4, atMost: 11, when: (c) => alive(c).every(lifted),
       matters: { at: [2606, -16.4, Z], half: [9, 6, 6], pull: 1, wider: 6, back: 0.8 },
-      actions: [lines.liked, { signal: 'deck/over' }],
+      actions: [{ signal: 'deck/over' }],
       stand: four('ramp', 2.4),
       men: 'flee',
       lasts: 8,
@@ -195,6 +195,8 @@ export function moment(c: C) {
   const g = host(c), { counters } = c, step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
   const car = caught(c), crew = alive(c);
   groans(c);
+  // Four seconds after it has let go, and not before: until then it has the word.
+  if (now === 'look' && g.s.time - g.s.acts.big!.since > 45 && mark(c, 'said/liked')) c.act(lines.liked);
   // They ran up behind the truck, and stay behind the edge.
   if (mark(c, 'deck/friends')) for (const [id, kind, side] of [['walt', 'neighbour', 1.4], ['teo', 'student', -1.4]] as const) {
     c.act({ person: id, kind, at: rampAt(26, side) });

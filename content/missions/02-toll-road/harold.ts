@@ -11,10 +11,10 @@ export const WALKIN: Vec3 = [2370.6, -28.1, -353.8];
 export const props = [{ id: 'harold/knock', at: [WALKIN[0] + 0.6, WALKIN[1] + 1.2, WALKIN[2] - 0.6] as Vec3, via: 'use' as const, radius: 2.4, actions: [] as Action[] }];
 export const closed: Action[] = [{ setProp: 'harold/knock', active: false }];
 
-const TELLS = [[0.8, lines.haroldTen], [3.6, lines.haroldWhere]] as const;
+const TELLS = [[4.2, lines.haroldTen], [7.4, lines.haroldWhere]] as const;
 const TALKS = [[0.4, lines.haroldTaken], [2.8, lines.haroldLeaving], [6, lines.haroldBuns], [9, lines.haroldNo], [11, lines.haroldCarries]] as const;
 /** From the moment they let somebody in. */
-const ASKED = 5.4, ALONE = 15, OUT = 13.6;
+const ASKED = 9.4, ALONE = 15, OUT = 13.6;
 
 /** Only in its own act: whoever has let them out from elsewhere finds him among the others. */
 export function harold(c: C) {

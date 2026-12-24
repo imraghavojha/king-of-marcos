@@ -98,7 +98,9 @@ function hush(c: C) {
     pose(g, i, 'flee');
     sent ||= !!c.near([v.x[i], v.y[i], v.z[i]], 25);
   }
-  if (sent && mark(c, 'said/mine')) c.act(lines.fareMine);
+  if (sent) c.counters['fare/shoos'] ??= c.tick;
+  // After what he has shouted first, and only as long as nobody else has begun.
+  if (c.counters['fare/shoos'] !== undefined && since(c, 'fare/come') > 4.1 && since(c, 'fare/come') < 4.4 && mark(c, 'said/mine')) c.act(lines.fareMine);
 }
 /** Lives in its own act, from the first second of it. */
 export function fare(c: C) {
@@ -155,24 +157,28 @@ export function fare(c: C) {
       const p = who && g.s.players.find((q) => q.id === who.id && q.holding === 'brick');
       if (p) { delete p.holding; c.act({ signal: 'fare/brick' }); if (mark(c, 'said/head/armed')) c.act(lines.fareBrick); }
       else if (mark(c, 'said/head/' + (who ? 'armed' : k > 2 ? 'last' : k))) c.act(line);
+      if (who) n['fare/armed'] ??= k;
     }
-    if (since(c, 'fare/head') < HEAD) return;
+    // He says something longer about the small one, and about whoever carries a gun.
+    if (since(c, 'fare/head') < (k === 2 || (who && n['fare/armed'] === k) ? HEAD + 1.1 : HEAD)) return;
     delete n['fare/head'];
     if ((n['fare/n'] = k + 1) >= heads.length) mark(c, 'fare/counted');
     return;
   }
   // He wants to see the wagons as well. It ends sooner if somebody stands in his light.
   if (n['fare/looked'] === undefined) {
-    says(c, 'fare/counted', [[0.3, lines.fareWagons], [2.8, lines.fareBlankets]]);
+    says(c, 'fare/counted', [[0.7, lines.fareWagons], [3.6, lines.fareBlankets]]);
     if (there) mark(c, 'fare/peeps');
     const before = c.players.find((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - WINDOW[0], p.position[2] - WINDOW[2]) < 1.8);
-    if (before && since(c, 'fare/peeps') > 1 && since(c, 'fare/peeps') < 4) { mark(c, 'fare/looked'); c.act(lines.fareLight); return; }
+    if (before && since(c, 'fare/peeps') > 1 && since(c, 'fare/peeps') < 4) { mark(c, 'fare/looked'); mark(c, 'fare/light'); c.act(lines.fareLight); return; }
     says(c, 'fare/peeps', [[4, lines.fareBoot], [7.5, lines.fareMyBoot], [10.5, lines.fareOneBoot]]);
     if (since(c, 'fare/peeps') < 12.5 && since(c, 'fare/counted') < 24) return;
     mark(c, 'fare/looked');
   }
-  says(c, 'fare/looked', [[1.6, lines.fareYesterday], [3.8, lines.farePrice], [7.2, lines.fareCard], [9.2, lines.fareWhat]]);
-  if (since(c, 'fare/looked') < 10.2) return;
+  if (since(c, 'fare/looked') < (n['fare/light'] === undefined ? 1.6 : 4.2)) return;
+  mark(c, 'fare/haggle');
+  says(c, 'fare/haggle', [[0, lines.fareYesterday], [2.2, lines.farePrice], [5.6, lines.fareCard], [7.6, lines.fareWhat]]);
+  if (since(c, 'fare/haggle') < 8.8) return;
   // Somebody empties a pocket into his hand. If nobody does, Ines has an idea.
   if (mark(c, 'fare/asks')) c.act({ setProp: 'fare/pay', active: true });
   if (n['fare/given'] === undefined) {
@@ -195,9 +201,11 @@ export function fare(c: C) {
     c.act({ setProp: 'fare/paper', active: false });
     c.act({ signal: 'fare/paid' });
   }
-  if (!paid(c)) return;
-  says(c, 'fare/paid', [[0.5, lines.fareStay], [3.6, lines.fareWhere], [5.4, lines.fareToll], [8.6, lines.fareThanks]]);
-  if (since(c, 'fare/paid') > 11) ends(c, 'fare/over');
+  // He finishes his sentence, however fast somebody takes it out of his hand.
+  if (!paid(c) || since(c, 'fare/paper') < 4) return;
+  mark(c, 'fare/toll');
+  says(c, 'fare/toll', [[0.2, lines.fareStay], [2.6, lines.fareWhere], [5.2, lines.fareToll], [8.2, lines.fareThanks]]);
+  if (since(c, 'fare/toll') > 10.6) ends(c, 'fare/over');
 }
 
 /** What the receipt is good for: the men under the bridge have heard that these people are done, and look away until the chain rattles. */

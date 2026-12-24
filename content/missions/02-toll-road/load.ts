@@ -27,6 +27,8 @@ const CHEST = 5;
 export function load(c: C) {
   const g = host(c), { counters } = c, has = loadOf(c);
   if (!has) {
+    // Nobody loads a truck in front of a man who counts.
+    if (c.id === 'fare' && counters['fare/come'] !== undefined) { for (const id of LOADS) if (c.prop('load/' + id)?.active) c.act({ setProp: 'load/' + id, active: false }); return; }
     // Offered as soon as something with a bed stands beside it, until they are through the gate.
     const car = ['strip', 'ines', 'batteries', 'fare', 'gate'].includes(c.id) ? g.s.vehicles.find((v) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban') && flat(v.position, LOT) < 15 && Math.abs(v.speed) < 3) : undefined;
     const taken = LOADS.findIndex((id) => c.used('load/' + id));
@@ -71,7 +73,8 @@ export function boils(c: C, car: number) {
   const { counters } = c, v = host(c).s.vehicles[car], hood = c.prop('hood');
   if (!hood || counters.cooled !== undefined) return false;
   if (counters.steam === undefined) {
-    if (v.health >= BOILS) return false;
+    // A grille that has been through a wall of shields has holes in it, however well the rest of the truck has got away.
+    if (v.health >= BOILS && !(counters['truck/holed'] !== undefined && v.tag === 'truck')) return false;
     counters.steam = c.tick;
     c.act({ signal: 'truck/steam' });
     c.act(lines.steam);

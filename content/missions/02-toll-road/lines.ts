@@ -4,9 +4,7 @@ import type { Action } from '../../../src/sim/mission.ts';
 const say = (speaker: string, line: string): Action => ({ speaker, line });
 export const lines = {
   // The line
-  look: say('player', 'That’s the whole bridge.'),
   behind: say('player', 'They’re behind us, too.'),
-  hold: say('player', 'Hold on to something.'),
   over: say('player', 'Is everybody still in the truck?'),
   walked: say('player', 'Okay. So we walk.'),
   idleLine: say('player', 'We can’t sit here. Through them or down the bank.'),
@@ -30,7 +28,6 @@ export const lines = {
   doorAnswer: say('player', 'Eleven ninety-nine. Fries are extra.'),
   doorOpen: say('rosa', 'Fries are extra. Okay. They’re from here.'),
   walt1: say('walt', 'You’re not with them. Oh, thank God, you’re not with them.'),
-  walt2: say('walt', 'Now there’s just the gate under the bridge.'),
   rosa: say('rosa', 'My sister runs the motel on the other side. She’s got the lights on.'),
   load: say('walt', 'They sorted all of it. We got room for one.'),
   doors: say('walt', 'Shop doors. Wire them on the front.'),
@@ -42,9 +39,6 @@ export const lines = {
   recall: say('sergeant', 'The bridge! Everybody to the bridge! Leave the list!'),
   counts: say('rosa', 'Eight. Nine. Ten. Who’s missing?'),
   missing: say('walt', 'Ines. She’s up on the interstate, locked in her car. Since yesterday.'),
-  careful: say('rosa', 'They’re just knocking. Don’t give them a reason to stop just knocking.'),
-  receiptHint: say('walt', 'Stay low. Or get a receipt off that table. They don’t bother you if you’ve paid.'),
-  receiptHas: say('walt', 'You got a receipt? Then just walk up there. Walk. Don’t run.'),
   knocks: say('keeper', 'Ma’am. We can see you, ma’am. It is still eight dollars.'),
   inesOpens: say('ines', 'I had the keys the whole time. Nobody asked nicely.'),
   inesAlarm: say('ines', 'Oh. That would be the alarm.'),
@@ -54,6 +48,8 @@ export const lines = {
   // The batteries
   dead: say('walt', 'It won’t turn over. None of them. They took the batteries.'),
   cartSeen: say('rosa', 'That cart by the fence. That’s not potatoes.'),
+  waltBack: say('walt', 'I’d pull it. But my back. Ask Rosa about my back.'),
+  waltWaits: say('walt', 'It’s raining on the batteries. I’m only saying.'),
   waltPulls: say('walt', 'Fine. I’ll pull. You do the shooting.'),
   cartThere: say('walt', 'Red to red. I’ll take one, somebody take the other.'),
   fitted: say('walt', 'That’s one. Listen to that. That’s beautiful.'),
@@ -95,6 +91,7 @@ export const lines = {
   fareBroken: say('clerk', 'Not paid! Write it down! Not paid!'),
   idleFare: say('rosa', 'Just come stand with us. It’s a line. We know how lines work.'),
   // The gate
+  takeDoors: say('walt', 'Take the doors. You’ll want doors.'),
   steam: say('walt', 'She’s boiling! Get the hood up, there’s a jug behind the seat!'),
   waltFixes: say('walt', 'Fine. I got it. I got it. Ow.'),
   hammers: say('player', 'You hear hammering?'),
@@ -124,6 +121,9 @@ export const lines = {
   lost: say('rosa', 'Leave the car. Run, run!'),
   // The deck
   ramp: say('walt', 'They’re coming down the new ramp. They’ll be at the motel before us.'),
+  getIn: say('rosa', 'Get in! You drive!'),
+  getInWalt: say('walt', 'Get in! You drive!'),
+  letOut: say('rosa', 'Okay. We’ll walk from here. You go.'),
   keys: say('rosa', 'That’s my sister’s truck by the ramp. Keys are under the mat.'),
   idleRamp: say('player', 'Put a truck across it. Nobody gets down here.'),
   behindYou: say('walt', 'Heads up! Truck! Truck!'),
