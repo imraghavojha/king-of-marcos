@@ -1,5 +1,5 @@
-state: pictures
-step: third round done: a body for the beam round the roof, more ways into every act, small situations on every floor but three, five and eleven (docs/LIFE.md)
+state: working
+step: fourth round: length and shape. Measuring the curve before, then new parts, then the moment, then the situations. Section 7 of docs/GAMEPLAY.md is not on origin/build yet (8e9ab0e), so I work from the measure as it was sent to me
 
 ## Take over
 
