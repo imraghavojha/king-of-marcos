@@ -244,6 +244,13 @@ outside.build(globals())
 if "--bare" not in sys.argv:
     import dress  # noqa: E402
     dress.build(globals())
+# The middle bays of the wing hang on the two nearest columns of their line: one gone is carried by the next, a whole row is not.
+for p in kit.panels:
+    if p.name.startswith("colm"): p.props["supports"] = p.name.replace("colm", "col")
+    fam = p.name.split(".")[0]
+    if fam in ("f", "ml", "mr") and p.kind == "floor" and p.name.count(".") == 1:
+        x, y = p.center[:2]; i = min((0, 1), key=lambda k: abs((-3.5, 6.6)[k] - x)); ys = (-22.0, -17.2, -12.4, -7.2, -2.2)
+        if abs((-3.5, 6.6)[i] - x) < 3.1: p.props["supports"] = ",".join(f"{'colm' if fam == 'f' else 'col'}{i}{j}" for j in sorted(range(5), key=lambda j: abs(ys[j] - y))[:2])
 P.beds(kit, s, land, [((XW, -24.9), (XW, 2.9), C)])
 P.dig(h, HERE, [([(-13.2, -24.6), (15.3, -24.6), (15.3, -0.2), (-13.2, -0.2)], -3.75)], land)
 P.sills(h, sh, pv, lw, kit.upper)

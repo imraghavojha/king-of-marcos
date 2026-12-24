@@ -66,7 +66,7 @@ Known: outline, height (5.3 m, middle 9.3 m), ground on all sides (survey); the 
 
 Guessed: the names and colours of the six counters, all rooms, the loft in the raised middle, the floor at yard level (the hill falls about 5 m from the end block to the yard, so the dock lies one floor lower), the fire stair, where the screen has gaps.
 
-`hero.json` has four cuts: yard floor, far end of the hall, terrace, upper deck. The main floor lies 1.2 m above the origin, so the terrace hangs over the stream bed at one end and is cut into the hill at the other.
+`hero.json` has four cuts: yard floor, far end of the hall, terrace, upper deck. `P.dig` in `landmark-commons/pieces.py` adds the grid corners beside them and writes all of them; `P.beds` covers the hollow outside the walls with planting (see the notes of Education). The main floor lies 1.2 m above the origin, so the terrace hangs over the stream bed at one end and is cut into the hill at the other.
 
 ## Inside
 

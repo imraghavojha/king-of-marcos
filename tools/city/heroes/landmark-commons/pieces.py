@@ -273,7 +273,7 @@ def rack(crew, x, y, z, storey, turn=0.0, w=1.5, d=0.5, h=1.95, load="stores", s
         u = -a + 0.06
         while u < a - 0.16:
             q = r.uniform(0.2, 0.52); q = min(q, a - 0.05 - u); k = r.random(); c = u + q / 2; tall = min(room, r.uniform(0.14, 0.34))
-            if k < 0.13: pass
+            if k < 0.18: pass
             elif load == "pans": [m.box((u, -b + 0.04, zz + j * 0.05), (u + q, b - 0.04, zz + 0.012 + j * 0.05), INOX, "z-") for j in range(r.randint(1, max(1, int(room / 0.055))))] if k < 0.6 else m.lathe([(0.0, 0), (q / 2.3, 0), (q / 2.1, tall)], (c, 0, zz), INOX, 8)
             elif load == "plates": [m.lathe([(0.12, 0), (0.12, tall * 0.98), (0.0, tall)], (u + 0.13, v, zz), WHITE, 6) for v in ((-0.12, 0.12) if d > 0.45 else (0,))]; q = 0.27
             elif load == "stores":
@@ -541,9 +541,6 @@ def beds(kit, s, ground, walls, wide=4.6, step=2.9, seed=5, over="gravelRoof#6e5
     print(f"  {n} planting beds along the walls")
 
 
-WHY = [tuple(map(float, w.split(','))) for w in __import__('os').environ.get('WHY', '').split()]
-
-
 def dig(h, here, cuts, raw, grid=2.0, dip=0.3):
     """Writes the cuts of hero.json. The game lowers whole corners of a 2 m grid, so earth slopes into a room from the first corner outside
     its outline. Where floors or paving of this building lie over the hollow, the next corners go down too and the slope stays out of sight."""
@@ -573,7 +570,6 @@ def dig(h, here, cuts, raw, grid=2.0, dip=0.3):
                 around = [(local(X + a, Z + d), (1 - abs(a) / grid) * (1 - abs(d) / grid)) for a in near for d in near]
                 if not any(share > 0 and within(p, ring) for p, share in around): continue
                 # Where the lawn beside it shows, the corner goes down only so far that nobody sees the dip.
-                if WHY: [print('WHY', [round(v, 1) for v in q], 'raw', round(raw(*q), 2), 'floor', round(top, 2), 'blocked at', [round(v, 1) for v in p], round(share, 2), 'raw', round(raw(*p), 2)) for p, share in [max(((p, s_) for p, s_ in around if s_ > 0.02 and not hidden(*p)), key=lambda o: o[1], default=(None, 0))] if p and any(math.dist(q, w) < 2.9 for w in WHY)]
                 deep = min((dip / share for p, share in around if share > 0.02 and not hidden(*p)), default=99.0); low = max(top, math.ceil((raw(*q) - deep) * 10) / 10)
                 if low < min(raw(*q) - 0.1, more.get((i, j), 1e9)): more[i, j] = low
     out = [(ring, top) for ring, top in cuts]
@@ -628,7 +624,7 @@ def rock(m, x, y, z, r, seed, flat=0.55):
 
 def tuft(m, x, y, z, r, seed, tone=("paint#b9a468@0.2", "paint#a48f55@0.2", "paint#8f8a58@0.2")):
     """Ornamental grass: a fountain of blades."""
-    n = 11
+    n = 9
     for i in range(n):
         a = i * 2.4 + seed; k = 0.55 + 0.45 * ((i * 7 + seed) % 5) / 4; c, s_ = math.cos(a), math.sin(a); w = 0.03; p0, p1, p2 = (x, y, z), (x + c * r * 0.4 * k, y + s_ * r * 0.4 * k, z + r * 1.25 * k), (x + c * r * k, y + s_ * r * k, z + r * (1.5 if i % 3 == 0 else 0.95) * k)
         for o in (1, -1): m.face([(p0[0] - s_ * w, p0[1] + c * w, p0[2]), (p0[0] + s_ * w, p0[1] - c * w, p0[2]), (p1[0] + s_ * w, p1[1] - c * w, p1[2]), p2, (p1[0] - s_ * w, p1[1] + c * w, p1[2])], tone[(i + seed) % 3], (o * c, o * s_, o * 0.3))

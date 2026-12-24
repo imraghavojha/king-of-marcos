@@ -1,22 +1,25 @@
-state: ready
-step: Commons done, Jones done (steps 1 to 4 each: structure, outside, inside, set `occupied`, lamps, places, notes). Education is next.
+state: done
+step: Commons, Jones and Education done, steps 1 to 4 each: structure, outside, inside, ground, set `occupied`, lamps, places, notes.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
-`hero.json` was turned by half a turn: +y is now the real front, toward the Quad. The cuts lower the terrain inside the cellar only.
-`tools/city/heroes/landmark-jones/`: the same files, on `landmark-commons/pieces.py`. Its four cuts lower the terrain under the yard floor, the far end of the hall, the terrace and the upper deck; without them the hill stands on the terrace.
+`hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
+`tools/city/heroes/landmark-jones/` and `tools/city/heroes/landmark-education/`: the same files, on `landmark-commons/pieces.py`.
+`cuts` in all three `hero.json` are written by `model.py`. They now hold many small squares: the terrain grid is 2 m wide, and a cut that ends at the wall leaves earth sloping into the room. Take the new cuts together with the new models, not one without the other.
 ## Tested
-Commons:
-- Compiles on this machine: 1223 panels, 58,010 triangles outside, about 120,000 inside, far 41. Note from the compiler: 320 panels stand with the ground storey gone. These are the floors on the rock under the hall and what stands on them; the outer walls, posts, wings and roofs come down.
-- Walked with the game's movement (`science-kit/walk.sh --ways`) from the front lawn with all furniture: every named place reached, each by at least two routes ("all good"). Also without the set `occupied`. With all doors left shut (`--shut`) nothing inside is reached: the way in is always a door, a player opens or breaks it.
-- Collapse, with `Structure` from `city-load.ts`: any single wall or column brings down at most 9 other panels.
-- After helpers moved from its `dress.py` to `pieces.py`: made again, same panels and triangles.
-Jones:
-- Compiles: 1363 panels, 58,439 triangles outside, 104,729 inside, far 12. Note from the compiler: 294 panels stand with the ground storey gone (floors on the earth and what stands on them).
-- Walked with `--ways` from the lawn, with furniture, with and without `occupied`: every named place reached, each by at least two routes ("all good"). The last small changes (terrace tables, two work lights) were walked with the set only.
-- Collapse: any single wall or column brings down at most 8 others; a row of columns brings down 22 to 57 others in the kitchen wing, 39 or 99 from the yard floor, 39 under the raised middle.
-Both:
-- `npx tsc --noEmit`: clean.
-- Not tested: frame rate, the look in the game, the lamps at night.
+All with furniture, staged with `stage.ts`:
+
+| | Panels | Outside | Inside | Far |
+|---|---|---|---|---|
+| Commons | 1278 | 59,964 | 119,640 | 539 |
+| Jones | 1409 | 59,463 | 105,129 | 425 |
+| Education | 1803 | 35,592 | 119,574 | 342 |
+
+- Walked with the game's movement (`science-kit/walk.sh --ways`), once with and once without the set `occupied`: "all good" for all three, every named place reached by at least two routes. Starts: Commons 0,-32,4; Jones -20,3,0.3; Education -4,30,-3.5.
+- Collapse, with `Structure` from `city-load.ts`. Education with furniture: any single wall or column brings down at most 39 others (the tall pier; everything else at most 11), a row of five columns on the lowest level 265. Commons: at most 8 for one, 68 to 102 for a row of columns in the wing, 23 for a row of posts in the hall. Jones: at most 8 for one, 39 to 57 for a row.
+- Slots in the floor at doorways: found and closed with thresholds. Left over: four in Commons and one in Jones, not at a walking door (windows of the gallery, the loft's own stairs).
+- Earth above floors, measured with the client's own `cutGround`: it had stood up to 4.5 m high in rooms of Education, 4 m in the cellar of Commons, 2 m in the yard floor of Jones. Now every room is free but for slivers at a wall; outdoors some paving edges have up to 0.3 m of earth on them, one corner of Education's west porch 1.35 m.
+- `npx tsc --noEmit` clean, `tests/sim` 291 of 291.
+- Not tested: frame rate, the look in the game, the lamps at night, mission scripts in these buildings. My own previews are plain renderings without the game's materials.
 ## Pictures, please
 Noon and dusk, clear. World metres, camera -> target. Commons (c23587):
 - north front: -135.3, -15.2, 96.0 -> -132.2, -13.4, 116.8
@@ -56,7 +59,47 @@ Jones at night with `occupied`:
 - kit: -387.1, -2.6, 170.8 -> -379.7, -3.1, 185.9
 - hall: -400.1, -2.6, 164.5 -> -422.5, -3.2, 146.4
 - loft: -422.2, 0.5, 157.2 -> -420.8, -0.7, 168.7
+The new planting beds, day:
+- Commons west: -156.9, -17.4, 154.8 -> -145.3, -18.4, 151.1
+- Commons wests: -148.9, -17.4, 167.8 -> -145.9, -18.4, 147.1
+- Jones bank: -407.2, 0.0, 119.3 -> -417.3, -4.0, 118.8
+- Jones lawnw: -340.8, -5.5, 181.9 -> -352.8, -5.0, 169.6
+Education (c23402), noon and dusk, all four sides and the roofs:
+- south: -21.8, -28.5, 179.3 -> -22.4, -22.1, 147.1
+- sw: 3.7, -29.5, 159.5 -> -14.7, -24.1, 144.0
+- recess: -4.5, -28.9, 151.6 -> -15.0, -26.6, 142.0
+- d: 26.3, -30.1, 148.1 -> -2.0, -26.1, 134.0
+- west: 33.9, -28.1, 116.7 -> 15.1, -25.1, 119.4
+- north: -8.6, -16.6, 88.5 -> -13.9, -20.1, 107.5
+- bikes: -18.2, -19.2, 105.9 -> 3.4, -20.5, 101.9
+- ne: -49.9, -18.8, 110.6 -> -35.7, -20.1, 124.8
+- east: -66.8, -23.7, 147.4 -> -49.8, -22.1, 138.9
+- roof: 5.9, -8.1, 118.8 -> -29.7, -14.1, 138.0
+- roofd: 14.9, -19.1, 132.1 -> -6.7, -19.1, 129.7
+- bed: 39.9, -31.1, 172.4 -> 47.0, -32.9, 165.4
+Education inside, by day without the set:
+- class: -24.5, -28.1, 146.4 -> -33.8, -28.7, 137.6
+- mirror: -28.0, -28.1, 135.8 -> -38.1, -28.5, 143.3
+- play: -44.4, -28.1, 137.1 -> -49.0, -28.8, 147.9
+- corr: -6.7, -28.1, 129.5 -> -36.4, -28.3, 133.8
+- arch: -27.6, -23.7, 117.5 -> -28.6, -24.3, 110.6
+- clinic: -2.7, -23.7, 126.9 -> 4.0, -24.3, 120.0
+- lounge: -3.4, -19.2, 121.5 -> 11.5, -19.9, 122.5
+- common: -9.4, -19.2, 146.0 -> -17.4, -20.0, 139.3
+- lib: -21.3, -14.9, 133.4 -> -39.2, -15.5, 142.4
+- kids: -46.3, -14.9, 138.4 -> -49.5, -15.7, 148.0
+- stack: -23.9, -14.9, 147.9 -> -25.7, -15.2, 135.4
+Education at night with `occupied`:
+- dark: -42.0, -28.1, 140.4 -> -35.1, -28.7, 142.9
+- inter: -13.3, -23.7, 128.4 -> -21.6, -24.3, 123.3
+- watch: -23.9, -23.7, 129.3 -> -19.7, -24.3, 123.9
+- print: -51.5, -23.7, 138.2 -> -40.5, -24.5, 147.7
+- lect: 14.3, -23.7, 116.9 -> -3.2, -22.1, 112.0
+- court: -4.2, -19.2, 117.2 -> 12.8, -23.9, 110.7
+- hall: -14.6, -19.2, 108.2 -> -7.3, -19.9, 118.6
+- cage: -22.7, -19.2, 119.8 -> -28.1, -20.1, 114.6
 ## Needs from others
-- `docs/CAMPUS.md`: the rows for Commons and Jones can say "done, inside and outside, set occupied" (I do not touch that file).
+- `docs/CAMPUS.md`: rows Commons, Jones Dining and Education can say "done, inside and outside, set occupied" (I do not touch that file).
+- Whoever owns `cutGround` in `src/shared/city-load.ts` or Ingram: the 2 m grid leaves earth inside other cut rooms too. Measured in Ingram: 1.4 to 5.7 % of the cut area lies above the floor, at worst 5.57 m. `P.dig` and `P.beds` in `landmark-commons/pieces.py` solve it from the building's side.
 ## Open
-Education.
+Nothing left to build. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.

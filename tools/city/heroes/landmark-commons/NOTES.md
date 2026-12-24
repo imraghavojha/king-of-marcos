@@ -14,6 +14,10 @@ Main floor: great hall (tables under the ridge, small tables in the aisles, fire
 
 The officers' mess: nine tables laid as one, a high seat at the west end, the king's cloth on four trusses and on the balcony. In the east end an armourer: forge, anvil, cold work lights and the thing no other building has, **a horse of planks wearing armour riveted from the dining hall's own steel trays**, finished on one side only. The war map upstairs, colanders turned into helmets on the mezzanine, casks and hay in the cellar. Circuit `occupied` (forge, fires, flicker) and `workshop` (white-blue).
 
+## The cellar and the hill
+
+The cut of the cellar and the grid corners beside it are written to `hero.json` by `P.dig` in `pieces.py`. The planting beds along the west wall (`P.beds`) cover the hollow; without them earth lies in the boiler room and the dry store.
+
 ## Lamps
 
 Circuits: outside, walk, hall, servery, dining, gallery, kitchen, office, upstairs, cellar, cold, occupied, workshop.

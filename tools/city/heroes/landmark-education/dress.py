@@ -43,7 +43,7 @@ def shelf(g, name, x0, y0, x1, y1, z, high, st, material, face, seed=1, boxes=Fa
             if boxes: w, hh, o, tone = 0.3, step - 0.08, d - 0.03, q.choice(("canvas#8d8a7c@0.3", "canvas#7a7f7c@0.3", "canvas#a39a80@0.3"))
             else: w, hh, o, tone = q.uniform(0.07, 0.19), q.uniform(0.2, step - 0.07), d - 0.03 - 0.05 * q.random(), q.choice(SPINES)
             v = min(u + w, a - 0.04)
-            if q.random() > 0.07: m.upright([(u + 0.003, zb), (v - 0.003, zb), (v - 0.003, zb + hh), (u + 0.003, zb + hh)], o, tone); zb + hh < 0.95 and m.quad((u, d - 0.2, zb + hh), (v, d - 0.2, zb + hh), (v, o, zb + hh), (u, o, zb + hh), "canvas#b5ab95@0.3", (0, 0, 1)); boxes and q.random() < 0.5 and m.upright([(u + 0.09, zb + 0.1), (v - 0.09, zb + 0.1), (v - 0.09, zb + 0.18), (u + 0.09, zb + 0.18)], o + 0.002, PAPER)
+            if q.random() > 0.14: m.upright([(u + 0.003, zb), (v - 0.003, zb), (v - 0.003, zb + hh), (u + 0.003, zb + hh)], o, tone); zb + hh < 0.95 and m.quad((u, d - 0.2, zb + hh), (v, d - 0.2, zb + hh), (v, o, zb + hh), (u, o, zb + hh), "canvas#b5ab95@0.3", (0, 0, 1)); boxes and q.random() < 0.5 and m.upright([(u + 0.09, zb + 0.1), (v - 0.09, zb + 0.1), (v - 0.09, zb + 0.18), (u + 0.09, zb + 0.18)], o + 0.002, PAPER)
             u = v if q.random() > 0.05 else v + 0.12
     return p
 
