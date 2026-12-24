@@ -80,6 +80,16 @@ test('the truth, a clean bowl and a no: he understands, and most of the room goe
   assert.ok(count(g, /^eater/, true) <= 2, 'they had made up their minds');
   assert.ok(count(g, /^eater/) >= 6, 'whoever kept his seat is out of the way of it');
 });
+test('no answer to the last question is an answer, and never having sat down is one too', () => {
+  const g = inside(), events = dine(g, 90, [{ say: (q) => (q === 'terms' ? 'still' : honest(q)), eats: true }], ended);
+  assert.equal(how(ctx(g)), 'silent');
+  assert.ok(line(events, questions.terms.none) && said(events, 'truce/over'));
+  const late = start();
+  enterAct(late, late.mission.acts!.findIndex((a) => a.id === 'house'));
+  dine(late, 5, [{ stays: room(3, -4) }]);
+  assert.equal(how(ctx(late)), 'late');
+  assert.equal(count(late, /^eater/, true), count(late, /^eater/), 'nobody has eaten with him, so nobody stays seated');
+});
 test('nearly away: everybody says yes, he puts the pen down, and then he hears the roof', () => {
   const g = inside(), events = dine(g, 90, [{ say: (a) => (a === 'terms' ? 'nod' : honest(a)), eats: true }], ended);
   assert.equal(how(ctx(g)), 'deal');
@@ -252,6 +262,21 @@ test('he counts what is in the gun, stays where no bullet comes, and comes out w
   const events = dine(g, 3, [at], (e) => said(e, 'host/out'));
   assert.ok(line(events, lines.none));
   assert.equal(+g.s.counters.host, 2);
+});
+test('when he comes out he comes out: off his corner, onto the floor, and towards you, wherever you stand', () => {
+  for (const [x, d] of [[-4.8, 5.1], [3, -2], [-1.4, -0.3], [2.4, 5.3]] as const) {
+    const g = fight(), at = { stays: room(x, d) };
+    g.s.players[0].ammo = g.s.players[0].reserve = 0;
+    dine(g, 6, [at], (e) => said(e, 'host/out'));
+    assert.equal(+g.s.counters.host, 2, `${x} ${d}`);
+    let stuck = 0;
+    for (let k = 0; k < 8; k++) {
+      dine(g, 1, [at]);
+      const a = g.s.army, i = a.view.id.indexOf(ctx(g).boss('quartermaster')!.id);
+      stuck = Math.max(stuck, a.jam[i]);
+    }
+    assert.ok(stuck < 100, `he walks on the spot at ${x} ${d}: ${stuck}`);
+  }
 });
 const beaten = (g: Game, events: SimEvent[]) => said(events, 'host/beaten') && !ctx(g).boss('quartermaster');
 test('his book in your hands: he gives up without a shot', () => {

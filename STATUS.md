@@ -13,7 +13,7 @@ All on the last state, with `build` merged in.
   - soldiers stacked, (2664, -32, -337): two spearmen push into the same corner of the hall for 3 s. Engine.
   - The findings change from run to run. The run before had one other: a man against the edge of an open front door. The doors now go down with the sign.
 - `npm run lab -- moments 03 --draw`: all seven players see it. Seeds 1, 2 and 3: 7 of 7. Seed 4: 6 of 7, "stays behind" misses `roof` (0 %) and is just under half in `through` (48 %).
-- `tests/missions/dine-in.test.ts`: 29 of 29. Every ending of the supper but `silent` and `late`, the sign, contradictions, the doorway, the strays, the Quartermaster by aim, book, strap and flour, a late joiner and save and restore in all five acts, a crew of four at the table, the net alone and with four.
+- `tests/missions/dine-in.test.ts`: 30 of 30. Every ending of the supper, the sign, contradictions, the doorway, the strays, the Quartermaster by aim, book, strap and flour, a late joiner and save and restore in all five acts, a crew of four at the table, the net alone and with four.
 - `tests/missions/caught.test.ts`: 4 of 4.
 - `tests/stage/stage.test.ts`: 50 of 52. The two that fail failed before my first change in the client: `12-quiet-floor starts from any act`, `blackout, toppling, active shot points`.
 - `tests/missions/c-signals.test.ts`: 14 of 16, missing are missions 01 and 04.
@@ -33,6 +33,5 @@ Night, hour 21.4, rain. World metres.
 - `tests/missions/c-pilot.ts(5)` asks for `soundSources` from mission 12.
 ## Open
 - **Not judged, because bots cannot:** whether it is fun; whether a nod with the mouse feels natural; whether 47 s of supper is long or slow; whether anybody reads the candles. A person has to play it.
-- `silent` and `late` have no test of their own. Bots reach them.
 - Nothing has been seen as a picture: light, candles, ropes, rain and flour are built from numbers.
 - The study of the scenes rests on search extracts, the pages could not be opened from here. NOTES.md marks what is from memory.
