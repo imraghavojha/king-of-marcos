@@ -139,6 +139,11 @@ function house(b: Body, l: Country) {
       b.set('leg/n', back ? last - 1 : 1);
       b.set('leg/by', back ? -1 : 1);
       b.say('inside');
+    } else if (b.since('comes') > 1500) {
+      // There is no way to the door today. Then he waits outside, and the dogs go.
+      b.del('comes');
+      b.mark('outAt');
+      b.enter(0);
     }
     return;
   }

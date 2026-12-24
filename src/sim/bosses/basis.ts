@@ -454,6 +454,9 @@ export function body(c: C, def: Def): Body | null {
   a.startle[i] = a.flinch[i] = a.stun[i] = a.wind[i] = a.special[i] = a.dazed[i] = a.burn[i] = 0;
   a.vx[i] = a.vy[i] = a.vz[i] = 0;
   v.flags[i] &= ~4;
+  // A trapdoor, a stair that is gone: he falls like anybody else, and gets up.
+  const under = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  if (under < v.y[i] - 0.05) v.y[i] = Math.max(under, v.y[i] - 0.28);
   // With hooks/wounds.patch the engine itself stops here.
   c.counters['floor/' + v.id[i]] = b.end ? 0 : b.wounds < def.phases.length - 1 ? a.max[i] * (1 - (b.wounds + 1) / def.phases.length) : (a.max[i] / def.phases.length) * (def.gives ?? 0.4);
   return b;

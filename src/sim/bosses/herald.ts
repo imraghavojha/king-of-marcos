@@ -151,6 +151,7 @@ function begins(b: Body, s: Stage) {
     scene = 'army';
   }
   else if (scene === 'army' && b.c.alive(COMPANY) > 1 + on.length) scene = 'light';
+  b.del('walks');
   b.mark('scene');
   b.set('what', SCENES.indexOf(scene));
   fresh(b);
@@ -305,7 +306,9 @@ function play(b: Body, s: Stage) {
   if (b.busy) return void b.blow();
   // In the second phase he does not stay at his desk. That is when it can be read.
   const at = b.phase === 0 ? s.desk : s.marks[b.get('scenes') % s.marks.length];
-  if (!b.go(at, 2.4, 0.8)) return;
+  // A hole in the floor, or somebody's cupboard in the way: after four seconds he reads from where he is.
+  if (!b.has('walks')) b.mark('walks');
+  if (!b.go(at, 2.4, 0.8) && b.since('walks') < 120) return;
   const near = b.pick(30);
   if (near) b.turn(near.position, 3);
   b.act('idle');

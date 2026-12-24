@@ -110,6 +110,21 @@ test('somebody who comes later is told where the fight stands, and gets four sec
     assert.ok(r.said.some((s) => s.what.startsWith(name + '/now/') && s.t - from <= 2), name);
   }
 });
+test('a place that cannot be reached any more stops nobody', () => {
+  // Somebody has blown up the floor: what the mission gave him now lies ten metres above him.
+  const up = (p: readonly number[]) => [p[0], 10, p[2]] as [number, number, number];
+  const a = ring((c) => archivist(c, { ...LIB, way: [LIB.way[0], up([0, 0, -32]), LIB.way[2]] }));
+  a.play(60, () => ({ buttons: B.crouch }));
+  assert.ok(a.mem('archivist/n') >= 2, 'the Archivist goes on with his round');
+  const h = ring((c) => herald(c, { ...STAGE, desk: STAGE.desk, marks: STAGE.marks.map(up) }));
+  h.play(1);
+  h.g.s.counters['boss/herald/phase'] = 1;
+  h.play(40, () => ({ yaw: 0 }), (q) => q.said.filter((s) => s.what.startsWith('herald/writes/')).length > 2);
+  assert.ok(h.said.filter((s) => s.what.startsWith('herald/writes/')).length > 2, 'the Herald goes on reading');
+  const r = ring((c) => rider(c, { ...LAND, through: LAND.through.map(up), inside: () => true }));
+  r.play(75);
+  assert.ok(r.count('rider/phase/field') >= 1, 'the rider gives the house up');
+});
 /** Plays a bit of everything, the same way every time. */
 const busy = (n: number, q: Ring): Keys => {
   const k = Math.floor(q.t / 40 + n) % 5;

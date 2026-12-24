@@ -156,7 +156,14 @@ function rounds(b: Body, l: Library, all: Sound[]) {
 }
 function walk(b: Body, l: Library) {
   if (b.c.tick % 40 === 0) b.say('chain');
-  if (b.go(l.way[b.get('n') % l.way.length], 1.05)) b.add('n');
+  round(b, b.go(l.way[b.get('n') % l.way.length], 1.05));
+}
+/** On to the next place, also when this one cannot be reached: a shelf has fallen over, or somebody has blown it up. */
+function round(b: Body, there: boolean) {
+  if (!b.has('from')) b.mark('from');
+  if (!there && b.since('from') < 900) return;
+  b.del('from');
+  b.add('n');
 }
 
 function listens(b: Body, l: Library, all: Sound[]) {
@@ -222,7 +229,7 @@ function listens(b: Body, l: Library, all: Sound[]) {
     return;
   }
   // From shelf to shelf between the taps, without a sound.
-  if (b.go(l.way[(b.get('n') * 3 + 1) % l.way.length], b.get('nextTap') - b.c.tick > 45 ? 1.5 : 0.01)) b.add('n');
+  round(b, b.go(l.way[(b.get('n') * 3 + 1) % l.way.length], b.get('nextTap') - b.c.tick > 45 ? 1.5 : 0.01));
   if (b.get('nextTap') - b.c.tick <= 45) b.act('idle');
 }
 
