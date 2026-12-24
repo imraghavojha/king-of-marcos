@@ -51,6 +51,18 @@ function theFour(f: Frame) {
   else if (f.is('bridge')) driver.pose = 'wave';
 }
 
+/** On the way home, in the second row: one cannot stop shaking, and somebody has moved over and holds them. tools/characters/people */
+function thePair(f: Frame) {
+  const bus = f.is('bridge', 'page', 'complete') ? carriage(f) : null, sits = (i: number) => (f.s.people?.find((p) => p.id === 'cast' + i)?.mode === 'wait' ? f.notes.find((n) => n.key === 'person:cast' + i) : undefined);
+  if (!bus) return;
+  const shakes = sits(2), holds = sits(3);
+  if (shakes) shakes.pose = 'sitShake';
+  if (!holds) return;
+  // On the seat by the aisle from the start, so that nobody jumps across it when the other gets in.
+  holds.position = bus.at(-0.47, 0.63, -1.44);
+  if (shakes) holds.pose = 'sitHold';
+}
+
 /** Lit from in front and below by a row of footlights, and by nothing else: what is not on the stage is velvet black. */
 function theStage(f: Frame, yaw: number) {
   const playing = onStageNow(f);
@@ -393,6 +405,7 @@ export const performance: Score = (f) => {
   if (!f.is('bridge', 'page', 'complete')) theLife(f);
   theBus(f);
   theFour(f);
+  thePair(f);
   theFire(f);
   if (f.is('page', 'complete')) return;
   theStage(f, yaw);

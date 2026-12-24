@@ -90,7 +90,7 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
       position: shift(
         actor.position,
         0,
-        ['sit', 'eat', 'write', 'wrap', 'hide'].includes(actor.pose ?? '') ? 1.24 : 1.59,
+        ['sit', 'sitShake', 'sitHold', 'eat', 'write', 'wrap', 'hide'].includes(actor.pose ?? '') ? 1.24 : 1.59,
       ),
       source: 'actor',
       entity: actor.key,
