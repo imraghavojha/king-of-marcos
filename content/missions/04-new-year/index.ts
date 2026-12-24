@@ -133,6 +133,7 @@ export default {
     cue('stadium/relay'),
     cue('stadium/floodlights'),
     { weaponsLowered: true, allowRaise: false },
+    ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Action => ({ setProp: id, active: false })),
     ...seated,
     // It has been standing at the north end all evening under a sheet. Nobody has explained it.
     { spawn: { unit: 'siegeTower', at: 'northEnd', group: 'tower', yaw: south, contingent: 'guild', pose: 'work' } },
@@ -175,6 +176,10 @@ export default {
     prop('striper', 22, 13, 0.8, 'striper/burst'),
     prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
     ...gifts,
+    // Where the riders will ride, from A to B. Read by stage/missions/04.ts, which lights the torches.
+    ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),
+    // What the whole stand thinks of them, -40 to 100, in x.
+    { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
   ],

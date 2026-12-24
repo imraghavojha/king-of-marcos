@@ -63,11 +63,11 @@ export class Siege {
   reset() { this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
   update(f: Frame, ctx: ClientContext, dt: number) {
     const course = ctx.level?.world.course; if (!this.tower || !course || !ctx.snapshot) return;
-    const state = ctx.snapshot.course ?? course.state, kept = course.state, eye = ctx.camera.position, clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
-    course.state = state;
-    const roller = course.piece('roller'), keep = course.piece('keep'), arrived = state.gone.includes(roller), then = state.thens[keep], fall = then ? (clock - then) / 30 : -1, down = fall >= LANDS || (then > 0 && state.gone.includes(keep));
+    // Where it is follows the clock that moves this player's feet. Whether it is still there follows the picture, like the events do.
+    const { state } = course, gone = (ctx.snapshot.course ?? state).gone, eye = ctx.camera.position, clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
+    const roller = course.piece('roller'), keep = course.piece('keep'), arrived = gone.includes(roller), then = state.thens[keep], fall = then ? (clock - then) / 30 : -1, down = fall >= LANDS || (then > 0 && gone.includes(keep));
     // Which of the two pieces is there. After its fall the course knows it no longer, but its parts still lie on the road.
-    const i = !arrived ? roller : keep, here = !state.gone.includes(i) || down, age = arrived ? 0 : course.age(roller, clock);
+    const i = !arrived ? roller : keep, here = !gone.includes(i) || down, age = arrived ? 0 : course.age(roller, clock);
     put(this.now, course.poseAt(i, down ? then + LANDS * 30 : clock));
     // Its wheels turn with the way it has made, not with the clock.
     const step = Math.hypot(this.now.elements[12] - this.last.x, this.now.elements[14] - this.last.z); if (step < 2) this.rolled -= step; this.last.set(this.now.elements[12], 0, this.now.elements[14]);
@@ -81,7 +81,6 @@ export class Siege {
     const scene: Scene | null = on ? { motion, rolling: rolls && age < ROLL - 7.5, docked, surge: this.surge, t: f.t, eye, players: [] } : null;
     this.host?.update(scene, dt, ctx);
     this.ropes!.visible = !!scene?.rolling; if (scene?.rolling) { this.ropes!.matrix.copy(this.now); this.ropes!.matrixWorldNeedsUpdate = true; }
-    course.state = kept;
     this.gear(f, here && !down && arrived, dt);
     this.lights(f, motion, here && !down, on, dt, floor);
   }

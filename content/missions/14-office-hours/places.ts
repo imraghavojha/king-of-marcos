@@ -124,7 +124,7 @@ export const porchYaw = PORCH;
 // Two flights a storey: the first climbs towards the west, the second back towards the east, 1.5 m wide each.
 const FLOORS = [-1.4, 3, 7.4, 11.8, 16.2, 20.6];
 /** One railing beside a flight: its line in z, height at the west and at the east end. */
-export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
+export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.29, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
 const WEST = -796.35, EAST = -793.05;
 const railing: Panel[] = RAILS.flatMap(({ z, west, east }) =>
   [0.125, 0.375, 0.625, 0.875].map((t): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [WEST + (EAST - WEST) * t, west + (east - west) * t + 0.52, z], half: [0.43, 0.56, 0.035], yaw: 0, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null })));
