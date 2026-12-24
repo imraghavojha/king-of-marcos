@@ -13,6 +13,8 @@ What rests on such an excerpt has its address. What has none is general knowledg
 | Psycho Mantis, *Metal Gear Solid* [4] | knows what you are about to do | says so | stop playing as you always do | The Herald's second phase and the Champion's: both say aloud what they have learnt before they use it. |
 | Revenge system, *Metal Gear Solid V* [5] | the army answers your habits: helmets, lamps | seen on the men before the fight | change your habits, or undo it | Counted habits instead of guessed ones, forgotten again after half a minute. |
 | The End, *Metal Gear Solid 3* [6] | an old man who can be shot early, stunned, or simply outlived | – | patience is a weapon | An end without a kill for each of them, and waiting that counts. |
+| The same old man, his forest [10] | three large areas; he hides, is lost, and is somewhere else after every hit | tracks, a glint, his breath, a parrot | find him, by what he leaves behind | The nooks: hurt, he is gone, and there are always traces, the chain, the tap, the lamps that have gone out. A hit begins a search and not a second volley. |
+| Librarians, *Metro 2033* | they see well, but the shelves of a dark library belong to them | heard before seen | look at them, back off; ammunition is wasted | A library is a place in which a gun has no long line. We kept that and left out their health. |
 | Sander Cohen, *BioShock* [7] | an artist who directs the player in his own theatre | light, music, applause | the player may spare him | The Herald's applause and yawns, and that he may walk off his own stage. |
 | The Writer's Room, *Alan Wake 2* [8] | what is written becomes the room | the page, then the change | write something else | The Herald reads two and a half seconds ahead. What you improvise in that time is written in. |
 | Captains, *Shadow of Mordor* [9] | each has a few strengths and fears | found out before, or shouted | use what he fears | One rule each and not five. An earlier, fuller version of theirs was too complicated to read, they say. |
@@ -35,6 +37,19 @@ Ticks are thirtieths of a second, on regular. Hard shortens a tell to 0.7, easy 
 | Champion's study, late swing | 34 | 14 | 55 | patience |
 | Champion's study, rush | 24 | 16 | 66 | one step aside |
 
+## What the place does, here
+
+Articles on boss arenas [11] say the same thing in several ways: the arena is half of the boss, cover that can be destroyed gives a fight its own clock, and helpers fill the time in which he himself cannot be reached. From that:
+
+| | What protects | What a player sees of it | How it is taken away |
+|---|---|---|---|
+| Archivist | shelves, 135 health each | he disappears between them, lamps go out on his way | bullets; his own staff, two blows; wait for the tap |
+| Archivist, book | his front, or his back while he flees | sparks; the book swings round | be on the other side |
+| Captain, pens | timber, 620 a plank | the captain rides in there for the next lance, or to bind a wound | walk in at the side, fire, five bullets for a hole |
+| Captain, riders | 1 to 4 bodies between | they ride at the captain's side | two or three bullets each, like every rider |
+
+Tried and thrown away: mantlets on wheels (in this engine they let every rifle bullet through after the first), a single wall instead of a pen (four people simply stand on both sides), and a guard that turns every bullet (nobody can see why).
+
 ## Rules that came out of it
 
 1. **The first blow belongs to nobody.** A book, an empty mark, his own falcon. Until the rule has been seen, it hurts no one.
@@ -42,7 +57,9 @@ Ticks are thirtieths of a second, on regular. Hard shortens a tell to 0.7, easy 
 3. **What he learns he says.** Otherwise it is only bad luck.
 4. **Whatever he does ends in something he cannot do.** The opening is the back half of the blow, not a reward from outside.
 5. **A wound shows.** The helmet goes with the first, he limps from the second. Then forty ticks in which nobody does anything to anybody.
-6. **Giving up is an end.** After it he can still be shot. That is the player's to decide and the mission's to remember.
+6. **A hit begins a search.** Whoever is hurt goes where nobody has a line, and leaves a trace on the way there.
+7. **Everything that protects can be broken, burnt or walked round**, by one person alone.
+8. **Giving up is an end.** After it he can still be shot. That is the player's to decide and the mission's to remember.
 
 [1] gamepressure.com, primagames.com, segmentnext.com, shacknews.com, guides to the Garrador ·
 [2] gamesradar.com, techradar.com, gamewith.net/sekiro/article/show/8529, gamepressure.com ·
@@ -52,6 +69,8 @@ Ticks are thirtieths of a second, on regular. Hard shortens a tell to 0.7, easy 
 [6] whatculture.com, destructoid.com, gamesradar.com ·
 [7] pcgamer.com on the making of Fort Frolic, giantbomb.com ·
 [8] gamedeveloper.com, news.xbox.com ·
-[9] gameinformer.com, pcgamer.com, gamesradar.com.
+[9] gameinformer.com, pcgamer.com, gamesradar.com ·
+[10] superjumpmagazine.com/an-ode-to-the-end, en.wikipedia.org/wiki/The_End_(Metal_Gear) ·
+[11] gamedeveloper.com/design/boss-battle-design-and-structure, gamedesignskills.com/game-design/game-boss-design.
 On tells, punishing and recovery in general: gamedesignskills.com, choostgames.com, uxdesign.cc. Wanted and not readable: M. Botta, "Infected AI in The Last of Us", *Game AI Pro 2*, chapter 33.
 Nothing was copied: no text, no picture, no code.

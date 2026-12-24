@@ -29,9 +29,9 @@ const YARDS: Record<string, Mission> = {
   'archivist@bare': open(archivistYard, (c) => archivist(c, { ...LIBRARY, nooks: undefined, lamps: undefined, way: BLIND_WAY })),
   'rider@bare': open({ ...riderYard, structures: [] }, (c) => rider(c, { ...COUNTRY, pens: undefined, company: false })),
 };
-/** How far somebody can be made out: at night among shelves, and out on a field. Half of it where no lamp burns within 8 m of him. Nobody has measured that on a screen. */
 /** What can be heard of him. The other signals are for the picture. */
 const LOUD = /\/(chain|tap|hurt|wound\/\d|blow\/\w+|shelf|asks|hooves|whistle|rack|broken)$/;
+/** How far somebody can be made out: at night among shelves, and out on a field. Half of it where no lamp burns within 8 m of him. Nobody has measured that on a screen. */
 const SIGHT: Record<string, number> = { archivist: 16, rider: 90 };
 const WHO: Record<string, (c: C) => void> = {
   archivist: (c) => archivist(c, { floor: 0, way: [[0, 0, -20], [12, 0, -20], [12, 0, -32], [-12, 0, -32]], book: [-9, 0, -13], desk: [0, 0, -27] }),
@@ -55,7 +55,7 @@ function fight(which: string, players: number, difficulty: 'easy' | undefined | 
   // Another moment to begin. On the real map everybody starts where the mission puts them.
   if (yard) r.play(any() * 3);
   /** Where each of them believes he is, since when they see him, how far off they aim, and what they make of the last tell. */
-  const mind = starts.map(() => ({ at: null as number[] | null, seen: 0, off: [0, 0], tell: -1, asleep: false, front: any() < SKILL.front, frontAt: 0 }));
+  const mind = starts.map(() => ({ at: null as number[] | null, seen: 0, off: [0, 0], tell: -1, asleep: false, front: any() < SKILL.front, frontAt: 0, was: [0, 0, 0], since: 0, free: -99 }));
   const bell = () => Math.sqrt(-2 * Math.log(1 - any())) * Math.cos(6.283 * any());
   const go = (q: Ring, n: number, to: ArrayLike<number>, buttons = 0): Keys => walk(q, n, yard ? (q as unknown as Yard).way(n, [to[0], to[1], to[2]]) : to, buttons);
   const aim = (q: Ring, n: number, at: ArrayLike<number>, up: number, fire = true): Keys => {
@@ -66,7 +66,14 @@ function fight(which: string, players: number, difficulty: 'easy' | undefined | 
   };
   let downs = 0, lost = false;
   const was: boolean[] = [], sparks: boolean[] = [];
-  const keys = (n: number, q: Ring): Keys => { const k = play(n, q); return k && { weaponSlot: q.g.s.kit[n].slot, ...k }; };
+  const keys = (n: number, q: Ring): Keys => {
+    const k = play(n, q), m = mind[n], at = q.p(n).position;
+    // The way is one for soldiers, and a corner of a shelf can hold a player up on it. Anybody would take a step back and to the side.
+    if (far(at, m.was) > 0.4 || !k?.moveY) [m.was, m.since] = [[...at], q.t];
+    if (q.t - m.since > 45) [m.free, m.since] = [q.t, q.t];
+    const back = q.t - m.free < 14 ? { moveY: -1, moveX: q.t & 256 ? 1 : -1 } : {};
+    return k && { weaponSlot: q.g.s.kit[n].slot, ...k, ...back };
+  };
   const play = (n: number, q: Ring): Keys => {
     const p = q.p(n), last = q.said.findLast((s) => MOVE.some(([m]) => m.test(s.what))), t = last ? q.t - last.t : 999, how = last && MOVE.find(([m]) => m.test(last.what))!, m = mind[n];
     if (last && last.t !== m.tell) [m.tell, m.asleep] = [last.t, any() < SKILL.miss];

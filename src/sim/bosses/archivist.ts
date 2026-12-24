@@ -85,12 +85,19 @@ export function hears(b: Body, all: Sound[]): Sound[] {
 }
 
 // ---- The place
-/** The nook in which nobody sees him, and the furthest from everybody. He knows the way in the dark. */
+/** The nook in which nobody sees him, as far from everybody as he can get, and by a way on which he is seen little. He knows the way in the dark. */
 function hides(b: Body, l: Library) {
   let best = -Infinity, to: Vec3 | undefined;
+  const { world: w } = b.g, at = b.at, people = b.standing();
+  const seen = (p: PlayerState, x: number, z: number) => !w.covered(p.position[0], p.position[1] + 1.5, p.position[2], x, l.floor + 1.2, z);
   for (const n of l.nooks ?? []) {
-    let worth = -flat(n, b.at) * 0.4;
-    for (const p of b.standing()) worth += Math.min(24, flat(n, p.position)) - (b.g.world.covered(p.position[0], p.position[1] + 1.5, p.position[2], n[0], n[1] + 1.2, n[2]) ? 0 : 40);
+    let worth = -flat(n, at) * 0.2;
+    for (const p of people) {
+      worth += (Math.min(60, flat(n, p.position)) - (seen(p, n[0], n[2]) ? 40 : 0)) / people.length;
+      // The first ten metres are the ones that count.
+      const d = flat(n, at);
+      for (let k = 2; k <= 10 && k < d; k += 2) if (seen(p, at[0] + ((n[0] - at[0]) * k) / d, at[2] + ((n[2] - at[2]) * k) / d)) worth -= 2 / people.length;
+    }
     if (flat(n, b.at) > 6 && worth > best) [best, to] = [worth, n];
   }
   if (!to) return;
