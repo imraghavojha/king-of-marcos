@@ -1,5 +1,5 @@
-state: done
-step: second round. Your points from the first pictures are in; the inside was judged floor by floor and changed; six places for pictures inside are below.
+state: working
+step: San Jacinto Hall (dorm-san-jacinto), then Alamito and Cibolo. McCoy is finished; its second round is on this branch, but `origin/build` still holds the first one (identical to 0ec5422).
 ## Take over
 `tools/city/heroes/landmark-mccoy/`: everything in the folder. New files: `colours.py`, `marvels.py`. Make the model with `python3 tools/city/heroes/landmark-mccoy/model.py`. `hero.json` has `clear` now, so `tools/models/vegetation/settle.mjs` must run again, or the oak stays in front of the name.
 What changed, by your list:
