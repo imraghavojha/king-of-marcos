@@ -1,5 +1,45 @@
 state: working
-step: the critic's five changes for mission 2 are all built, on top of build dd508b90. Green: toll-road 107 of 107, strip 13 of 13, every-2 6 of 6, moments (all seven saw it, least `falls` 54 %); stage 76 pass, 4 fail, 11 skipped, and the same four fail on untouched build. MISSING: `lab -- 2 --seeds 3` and eight whole games without help are running now; then the before/after table, the voices list and the line numbers. `ready` follows when the lab is clean
+step: the critic's five changes are built and measured (next section). MISSING: the lab. `lab -- 2 --seeds 3` played only 5 of its 43 games before its time was up, so it has shown nothing yet; all 43 are running now with `--share 1/1`. The toll-road tests run whole once more on this state. Then `ready`
+## The critic's brief for mission 2
+All five are built, in their order, on build dd508b90. Everything can go in by itself. Seen the critic's way: the lab's person, whole games, **no help at all**, second by second.
+
+| | Before (dd508b90) | Now |
+|---|---|---|
+| Alone, seeds 1 to 4 | 10:39, 11:12, 11:12, 11:33; down 0, 1, 1, 2 times | 11:38, 12:14, 11:07, 10:47; down 0, 2, 0, 0 times (both of seed 2 in the big moment, mended since, see 6) |
+| Four, seeds 1 and 2 | **neither finished in 15:00**; down 15 and 11 times; one still in `out`, one 384 s in it | **11:53 and 12:11**; down 1 and 3 times; `out` 78 and 104 s |
+| Two, seeds 1 and 2 | not measured | 12:34 and 11:25, nobody down |
+| Marker jumps in `batteries` | alone 99 to 281, four 396 and 437 | 4 to 6 |
+| Given lines that reached the screen, all games | 552 of 584 (six games) | 702 of 705 (eight games) |
+
+New length: **10:47 to 12:34**. Not shorter than ten minutes, because Walt waits longer now.
+
+**1. `out`.** Seconds from the start of the act, four players, seed 1. Before: more than 300 s and not through it. Now: 3 s the car stops, 34 s the deck groans, 78 s over.
+- Rosa's car stops beside whoever is on foot, she calls "Get in! You drive!", the marker is her car. She waits half a minute, a whole one while somebody fights there.
+- *My way:* from two on foot on Walt stops as well, or two of four stay behind. And at the door the marker already shows where to drive; lying on the car, it held players beside it in earlier rounds.
+- Nobody alone and on foot is ridden down. *Further than asked:* in `out` nobody new comes from the streets at all, also with four. The reminder comes once.
+
+**2. Hoods.** Alone three on foot come, no wall and no bow. *Found on the way, the same fault in four more places:* the men at the corner, the clerk's, those at the chain and those who mend the gate also shot bolts for 34 from 27 to 55 m. Alone none of them does now.
+- The critic's `takers('innLot')` as written never arrived: the engine lets nobody appear where somebody looks, and whoever pushes the cart looks at the inn all the way. They come from the washers then.
+
+**3. `line`.** Before: 0:09 "That's the whole bridge.", 0:10 volley, 0:11 "Hold on to something.", and never the rule. Now: 0:07 the wall opens, 0:09 "They open up to shoot. That's when we go.", 0:14 through the wall. *Not 0:04:* the truck is not in reach before 0:07, also with `far` 130.
+
+**4. `ines`.** Only the two sentences, at 4.8 and 7.6 s. The marker stays on Walt until he has said it. "Two days, Walt…" waits until she stands before him.
+
+**5. The marker in `batteries`.** On the cars once the cart rolls, back when it has stood for 5 s. In `ines` on her way home it flipped at the edge of the bank, 40 times in 40 steps; now at most 3.
+
+**6. The rest of the critique**
+- Walt waits 40 s at the cart and complains twice. He says "Take the doors. You'll want doors." at the start of `gate`, not at the end of `batteries`: `fare` lies between, and nobody can drive there.
+- A truck that went through the toll wall boils at its first pull.
+- At the chain he waits 15 s before he takes the wheel. The gate no longer wounds whoever hung it on, only those who built it.
+- Being seen in the queue costs something: then men from the bridge come after both of you. Unseen, nobody does.
+- The closing scene is calm from its first tick.
+- *Found on the way:* whoever hung over the edge alone was shot at by five crossbows with both hands full, 15 hits in 37 s in seed 2. Alone the bolts strike the wood beside him now. From two on nothing changed there.
+
+**Sentences.** Every pair of ours in the same second is apart. A test plays five acts and fails when one is given while the one before can still be read. Gone: "That's the whole bridge.", "Hold on to something.", three about Ines, four about the receipt and at the gate. "Timber!" comes before the fall, "I liked that truck." four seconds after it, so the picture stands alone.
+Not mine to fix: what the friends on the phone and the soldiers' tricks say comes from the engine, and now and then falls between two of ours.
+
+I found no place where the critic is wrong. Two things I could not follow to the letter: 0:04, and `innLot`.
+
 ## Mission 4, measured for the coordinator
 Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh --no-check`. Nothing repaired. Raw output at the top of this branch.
 
@@ -54,9 +94,9 @@ Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh 
 - The moment again as in 1: one of seven sees it.
 
 ## Take over
-Everything is on `cloud/toll-road`, with `build` as of 05868b40 merged in f993b071. It has moved since. **Do not take f993b071 yet:** after the merge only the curve and single tests have run on it. The last state on which everything ran is 5b5672a6. Files:
+Everything is on `cloud/toll-road`, with `build` as of dd508b90 merged. Files:
 
-- `content/missions/02-toll-road/` (all of it; new: `fare.ts`, `stall.ts`, `harold.ts`), section 02 of `content/missions/SIGNALS.md`
+- `content/missions/02-toll-road/` (all of it), section 02 of `content/missions/SIGNALS.md`
 - `src/client/stage/missions/02.ts`, `toll-kit.ts` (new models `tollWalkin`, `tollBuns`)
 - `src/client/stage/index.ts`, seven lines, see point 2
 - `tests/missions/toll-road.test.ts`, `strip.test.ts`
@@ -72,7 +112,7 @@ In the games that failed the riders did not flee late: there were none. They wer
 - line 30: `import { tied } from '../../../content/missions/02-toll-road/camp.ts';`
 - line 43: `let weave: ReturnType<typeof material> | undefined;`
 - line 77, in `make`: `if (rough.has(n.model)) object.material = weave ??= material();`
-- line 302, after `horses?.update`: `if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));`
+- line 322, after `horses?.update`: `if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));`
 
 `material()` is on 15 models (`rough` in `toll-kit.ts`: tents, barricade, desk, cart, washing, picket), not on every name that begins with `toll`: glass, phones, a hot kettle and wet steel would have got cloth and mud.
 
@@ -169,6 +209,15 @@ In rain, at the hour the acts set.
 Still wanted from last time: `ines` filmed by a person who does not know it, and Ines at the wheel (2489.5, -24.4, -307.2 to 2489.9, -25.2, -300.5).
 ## Needs from others
 **`grade.ts`:** the row above.
+
+**Voices.** Seven new lines without one, in `lines.ts`:
+| Who | Line |
+|---|---|
+| Rosa, and Walt in his car | "Get in! You drive!" |
+| Rosa, and Walt in his car | "Okay. We'll walk from here. You go." |
+| Walt | "Take the doors. You'll want doors." |
+| Walt | "I'd pull it. But my back. Ask Rosa about my back." |
+| Walt | "It's raining on the batteries. I'm only saying." |
 
 **Session `sound`** (`src/client/audio/cues.ts`, section 2). These are silent now:
 ```ts

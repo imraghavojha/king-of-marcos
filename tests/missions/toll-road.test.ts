@@ -1249,6 +1249,22 @@ test('the batteries: whoever lets go of the shafts again and again does not send
   assert.ok(c.counters['cart/moves'] !== undefined, 'it moves');
   assert.ok(turns <= 3, `${turns} times`);
 });
+test('on the way home with her the marker does not go to and fro at the edge of the bank', () => {
+  const g = start(1, 'ines'), c = g.runtime;
+  hold(g, 1);
+  stand(g, UNLOCKS); knock(g); hold(g, 3);
+  assert.ok(opened(c));
+  let turns = 0, was = '';
+  for (let t = 0; t < 40; t++) {
+    // One step up and one step down, as in a fight.
+    stand(g, t % 2 ? [2489, -29, -366] : [2495, -27, -368]);
+    hold(g, 0.1);
+    const now = g.s.objective!.target!.map(Math.round).join();
+    if (now !== was) turns++;
+    was = now;
+  }
+  assert.ok(turns <= 3, `${turns} times`);
+});
 test('beyond the gate: a car stops beside whoever is on foot, the marker is that car, and at its door it shows where to drive', () => {
   for (const n of [1, 2]) {
     const g = start(n, 'out'), c = g.runtime, said: string[] = [];

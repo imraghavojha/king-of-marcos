@@ -201,7 +201,10 @@ const homeward = (c: C): Vec3 | string => {
     if (c.near(shoulder, 10)) mark(c, 'way/round');
     else if (onDeck(p) && along(p) < -84 && 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424) > -30) return shoulder;
   }
-  return down(c) ?? 'bar';
+  // Whoever is down once is led home, also if a step in the fight takes him up the bank again. At its edge it went to and fro several times a second.
+  const bank = p && p[0] < 2512 && c.counters['way/down'] !== undefined ? null : down(c);
+  if (p && p[0] < 2500 && !bank) mark(c, 'way/down');
+  return bank ?? 'bar';
 };
 /** They have a receipt, and there is a boot on it. */
 const boot = (c: C) => c.counters['fare/paid'] !== undefined && c.counters['fare/peeps/2'] !== undefined;
