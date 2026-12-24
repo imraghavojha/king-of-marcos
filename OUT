@@ -1,0 +1,12 @@
+
+16-first-day, seed 1
+runs back         may miss  light 56%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 65%, turns 23%, look 60%
+  runs back: "turns" in sight for 23% of the 6.5 s, more than half is needed
+
+16-first-day, seed 2
+runs back         may miss  light 82%, goes 100%, silence 100%, meet 92%, crush 100%, hand 100%, hold 61%, turns 23%, look 63%
+  runs back: "turns" in sight for 23% of the 6.5 s, more than half is needed
+
+16-first-day, seed 3
+runs back         may miss  light 100%, goes 100%, silence 100%, meet 77%, crush 100%, hand 100%, hold 90%, turns 23%, look 30%   (refused to look at turns, one each time is allowed)
+  runs back: "look" in sight for 30% of the 9.0 s, more than half is needed
