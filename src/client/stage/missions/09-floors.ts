@@ -55,7 +55,7 @@ const looks: Record<number, Look> = {
   10: {
     walls: [[['litter', 0, 0.12, 0.1, 1.57], ['boot', 0.75, 0, 0.3, 0.6]], [['coats', 0, 0, 0, 0, 0.8]], [['boot', -0.7, 0, 0.2, 0], ['boot', -0.5, 0, 0.2, 0.1]]],
     room: [
-      ...along((x, i): Piece[] => (i > 1 ? [] : [['litter', x, WALL, 0.12, 1.571], ['boot', x - 1.35, WALL, 0, 0.1], ['boot', x - 1.35, WALL - 0.2, 0, 0.02]])),
+      ...along((x, i): Piece[] => (i > 1 ? [] : [['litter', x, WALL, 0.12, 1.571], ...(i ? [] : [['boot', x - 1.35, WALL, 0, 0.1], ['boot', x - 1.35, WALL - 0.2, 0, 0.02]] as Piece[])])),
       ...offices((x): Piece[] => [-1.75, 1.75].flatMap((s): Piece[] => [['litter', x + s, 10.1, 0.12, s > 0 ? 0 : 0.06], ['boot', x + s - 0.1, 8.7, 0, 0.1], ['boot', x + s + 0.12, 8.7, 0, 0.02]])),
     ],
     board: [['coats', 0, 0, 0.45], ['sheet', -0.75, 1.75, 0.14, 0, 0.8]],
@@ -191,6 +191,7 @@ export function floors(f: Frame) {
   // A floor is 27 m across and nobody sees through its ceiling, so nothing here has to be drawn from far away.
   for (const q of f.notes.slice(from)) if (q.model !== 'light') q.far ??= SMALL.has(q.model) ? 13 : 24;
 }
+// The second pair in the corridor of ten belongs to 09-life.ts, because somebody has his eye on it.
 const SMALL = new Set<Model>(['boot', 'led', 'flame', 'spool', 'ammo', 'aid', 'parcel', 'meal', 'bread', 'brick', 'battery', 'bucket', 'tools', 'flask', 'post', 'phone']);
 function dress(f: Frame, n: number) {
   const look = looks[n], at = places[n], y = levels[n - 1], from = light[n];

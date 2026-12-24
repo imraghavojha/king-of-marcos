@@ -13,6 +13,7 @@ import { REPORTS, saveReport } from '../../server/lab.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { levelFor, simBuild } from './level.ts';
 import { person } from './person.ts';
+import { contender } from './plays.ts';
 import { flat } from './players.ts';
 import { pool, worker } from './pool.ts';
 import { route } from './route.ts';
@@ -72,7 +73,7 @@ function outOfReach(g: Session['game'], from: Vec3, to: { at: Vec3; radius: numb
 export function watch(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed = 1, which?: string): Watched {
   const options = level(), act = which ?? placeOf(mission, level), own = bigActs(options.mission).includes(act), crew = habit === 'stays behind' ? 2 : 1;
   const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act }) };
-  const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i));
+  const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
   const known = new Set<string>();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;
   const trail: Vec3[] = [], pictures = new Map<Seen, string>(), acts = [actOf(s)];
@@ -104,7 +105,7 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
       else if (habit === 'shoots elsewhere') w.gaze = [elsewhere, 0];
       const f = w.play(led(game, s));
       if (habit === 'stays behind' && i === 1) return { ...f, moveX: 0, moveY: 0, buttons: 0 };
-      if (!misbehaves) return f;
+      if (!misbehaves) return wins[i](f, (yaw) => { w.gaze = [yaw, 0]; });
       if (habit === 'stops' || habit === 'looks away') return { ...f, moveX: 0, moveY: 0, buttons: 0 };
       if (habit === 'shoots elsewhere') return { ...f, moveX: 0, moveY: 0, buttons: B.aim | (t % 12 < 3 ? B.fire : 0) };
       if (habit === 'runs back' && back) { const p = s.players[0].position, h = Math.atan2(p[0] - back[0], p[2] - back[2]) - f.yaw, on = flat(p, back) > 1 ? 1 : 0; return { ...f, moveX: -Math.sin(h) * on, moveY: Math.cos(h) * on, buttons: B.sprint | (t % 20 === 0 ? B.jump : 0) }; }

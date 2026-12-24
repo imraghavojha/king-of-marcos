@@ -1,19 +1,81 @@
-# Toll Road
+# Toll Road: how it is built
 
-Get a trapped ambulance out from under the bridge, then drive through the army that is keeping it off the freeway.
+PLAN.md says what it is. This says where things are and what is easy to break.
 
-## First solo plan · 12–16 minutes
+| File | What |
+|---|---|
+| `places.ts` | The bridge, the strip, the gate, the motel; the ranks of the wall; regions |
+| `road.ts` | The gate and the four ways to open it, the chain, the people from the burger place, the two cars of the convoy |
+| `load.ts` | The three heaps by the scale, what each does for the rest of the mission, and the engine that boils |
+| `volley.ts` | A posed wall that opens for one volley and closes: on the interstate, at the head of the new ramp, across the gap |
+| `bands.ts` | Two groups with an idea, for the free fight: `tollwall` and `tollworks` |
+| `flyover.ts` | Every piece of the new bridge: ramp, workmen's stair, slab, trestle, pier, leaf, the truck once it hangs, the two breastworks. Edges and lines to climb |
+| `moment.ts` | The big moment: its ten steps, who is where, who is caught, who gets a hand |
+| `fires.ts`, `lines.ts` | Fires; what is said |
+| `index.ts` | The five acts. `always` is what goes on in all of them |
+| `src/client/stage/missions/02.ts`, `toll-kit.ts` | Lamps, gate, chain, loads, steam, wreck |
+| `src/client/stage/film/scenes/toll-road.ts` | `hazard` opens, `tray` closes |
+| `tests/missions/toll-road.test.ts` | One test for each promise, on the real road. `strip.test.ts` has the older ones on flat ground |
 
-- **0–3 min.** Follow the red reflections, pry the medic out and back the ambulance towards cover. The first bolt strikes the bonnet before the crossbowman gets a shot at the player.
-- **3–5 min.** Use the deck shadow and the body of the moving ram for cover. A glint and a spoken warning precede the first live crossbow. Shoot the retaining pin while it lines up with the ram or bring the engine down directly. A fast stop denies the first archer his opportunity.
-- **5–8 min.** Walk the backed-up traffic out across the lower road. Either take the shallower wet ditch as debris washes through or cross the painted island onto the dry shoulder and risk a second sightline. Hook the line to shorten the tow. Take the battery up the embankment.
-- **8–11 min.** Let the pickup catch, board and face the gate. The front spans both I-35 decks with 26 and 34 overlapping shields, then two more ranks. The central median stays clear. The left-hand spears can stop the truck. A hit on the shield front routes the line and breaks the toll structure.
-- **11–16 min.** The lane is still chained behind the gate. Get out to free the wheels or hold until they buckle. Signal the ambulance through from the north side. The enemy copies its emergency light farther along the deck. Follow the reflection, douse the stolen beacon and turn their pikes before the ambulance arrives.
+## What happens
 
-**New.** Pickup, lever action, spearmen, crossbows, men-at-arms and a working ram. The same crossing has two levels. The prop at the grille checks vehicle speed and physical contact.
+1. **Past the bridge.** A pickup, an army on both decks, a wall of 126 shields with six crossbows behind it. It opens every eight seconds, 1.5 s, and closes. Through it, round it, or down either bank.
+2. **The burger place.** A car horn under the one lit sign. Eleven people behind a rail. Beside the scale lies what the toll took, in three heaps, and a truck has room for one.
+3. **Open the gate.** Their own chain and a truck; their winch; explosives; or going round, and then the people open it themselves. Hanging the chain on is heard. A truck below 330 of its 540 boils when it pulls: somebody lifts the hood for four seconds while the toll comes, or Walt does it later and worse. Two men with hammers put up a breastwork next to it if nobody stops them.
+4. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, or walk up the workmen's stair from below. Their sergeant shouts his men off the new part, and the road gives way. The column stands at the other side of the gap and looks across.
+5. **The motel.** Down the ramp, or whatever way they like. Their road is gone: a sergeant calls the rest of them back, and nobody hunts anybody any more. It rains, there is light, and a man with a tray.
 
-**If it goes wrong.** Brake and flank the bearer, lose the truck completely or run straight through the cart. Getting beyond the banner opens the foot route. A broken timing chain on the gate cannot block the ending.
+## The deck, step by step
 
-**Quiet.** The last wiper stroke stops as the van rolls under the deck. **Memory.** The ambulance's lights pass through the gap punched by the truck.
+Seconds from the first groan. The clock leads up to `climb`; from there the players do, each step with an `atMost`.
 
-**Fit.** The lower road and two deck heights follow the compiled ground. The toll gate and camp panels belong to the strip restaurant tile and use its current survey.
+| s | Step | Who moves |
+|---|---|---|
+| 0 | `groans` | A warning. It creaks, dust falls, "Did you feel that?" Time to turn round for whoever would not look. The car stays where it is: the plank under a wheel is through |
+| 2.6 | `gives` | The slab shudders |
+| 6 | `trestle` | The planks in front fold with thirty shields on them |
+| 10.4 | `hangs` | The slab drops at its far end, the truck slides to the torn edge and is caught by its axle |
+| 13.2 | `abyss` | One second of nothing but the road, 13 m down, in the headlights |
+| 15.8 | `climb` | Out through the back window, over the bed, tailgate |
+| 18.3 | `slips` | It slips by a metre. The bows on the pier shoot across the gap |
+| about 21 | `truck` | Someone has the lip. The truck groans for 1.1 s, goes past, and burns below |
+| + 3 | `hand` | Walt and Teo each pull one. The other two get up by themselves |
+| all up | `falls` | The slab goes |
+| + 3 | `look` | Eight seconds to turn round |
+
+## The scenes it is built on
+
+- **Uncharted 2, the train on the cliff** (`docs/references/openings-and-endings.md`, footage `XteoJ-tzrpQ`). A face, blood, a seat, a window, and *the window is below* at 0:52. He falls, hangs from the last rail, looks up, and it is the player's turn at about 1:16. *It works because* of the order: a person, something is wrong, then the space, then the fall, then you. And because the way out is through the thing that is falling. *Taken:* the order, the look straight down before the first move, the seat as the bottom of a ladder. *Not taken:* sixty seconds of film. Here the player has the stick again after about four seconds.
+- **Kingmakers, a car through a line** (`docs/references/kingmakers.md`, deep dive 1:47 to 2:02). 12 to 18 m/s and hardly slowed, five to eight men a pass and not fifty, over the hood and two to three metres above the driver, a pistol over the door all the while. One officer for 20 to 30 men. *It works because* the men are light and the car pays with dents and not with its speed. *Taken:* those speeds, a wall three deep that has holes while it shoots, an officer or a banner for every thirty of the host.
+- **Kingmakers, blue rain at dusk** (same file). Two colours: navy, and the orange of the guns. Haze from about a hundred metres. *Taken:* slate, and every warm light is a fire, a lamp or a car.
+- **Kingdom of Heaven, the towers pulled down with ropes** (`docs/references/war-films.md`, footage `3Dup5OSK5LQ`, 2:13 to 2:26). Hook, rope, the ropes tighten, a lean, a long fall into their own men. *It works because* one sees the pull well before anything moves. *Taken:* two seconds of a tight chain and spinning wheels before the leaves give.
+- **Left 4 Dead** (`docs/references/left-4-dead-flow.md`). After something big it is quiet. *Taken:* no pressure for 35 s in the motel.
+
+## Rules that are easy to break
+
+- **The car on the deck changes its name.** Whatever they came in gets the tag `deck`, and `c.vehicle('one')` is gone from then on. The convoy has to live with that (`road.ts`).
+- **The lines `cab` and `slab` are shut until `hangs`.** Open on a level road, everybody who walks over it takes hold of it.
+- **The truck piece is removed when it blows up.** It rides on the slab and would come up again with it. The stage draws the wreck.
+- **Nobody hangs for ever.** 5.5 s after the truck has gone, whoever is still at the lip is pulled up, whatever his hands do. A test has three of four players do nothing at all.
+- **A posed wall is moved by `volley.ts` alone.** Every second man steps back behind his neighbour's shoulder. Straight aside he would push him, and after ten volleys the wall is a crowd.
+- **The bands remember nothing of their own.** Everything is in the engine's band state or in `c.counters`, so a restore goes on in the same way.
+- **`builders` never close a way.** A breastwork is 5.4 m wide on a road of 20.
+- **The spare pickup stands on the ramp, nose up.** Beside its foot, people drove it into the grass under the bridge.
+- **Whoever is under the new bridge** and on foot is led to the stair on the south side of its head. In a car the marker leads out to the road first. The lab once lost six of twelve players down there.
+- **The stair has boards in the middle, boards toward the ramp and a rail outside.** With rails alone everybody who jumped on it fell into the well: 18 falls in 90 seconds for one player. Now it is none, and 6 to 8 seconds up.
+- **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`, or twelve seconds. In a fight nobody looks, and whoever steps off starts the clock again. So the men back off the span as soon as somebody is on it, and seconds out there add up (`shy`). Do not shorten the twelve seconds: whoever refuses to look then misses `gives`, and `docs/SETPIECES.md` allows nobody to miss the first hit.
+- **In `line` the marker goes down the middle of the road**, fifty metres at a time (`lanes`). At the sides stand dead cars, and one far marker leads straight into them.
+- **The spikes at the edge of town stop a car and do not kill it.** A dead truck half a kilometre out was the end of the mission for whoever got in again.
+- **Stair and ramp lie on opposite sides,** so a marker that changes between them at one line sends people to and fro. Whoever was sent to the stair keeps it until x 2700, and from its top landing the marker goes onto the deck, not back down (`stretch`, counter `way/stair`).
+- **Whoever steps off the side before `hangs` is fetched back at once** (`moment`). `big.ts` does it for somebody alone after six seconds, two parts too late.
+- **After 60 s in `out` the lab leads its players straight to `span`,** whatever the marker says, by the shortest way on foot, and that is the stair. One of them tried it in the truck for a minute and a half. It is not the mission's marker.
+- **Off the bridge the marker goes along it, down the grass, and only then to the sign** (`down`), in `gate` as well for whoever is still up there in a car. Straight at the sign, a truck stood in the rail for a minute and was shot to pieces. The lab never showed it, because its players cannot be hurt: `npm run lab -- numbers 02` did.
+- **`spears`** caps what a second can cost the truck. One spearman stopped it four times in a row, a hundred each time.
+- **`pullBack` keeps the motel quiet.** Before, everybody still awake hunted one player there for up to eight minutes.
+- **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
+- **Whoever hangs on the broken edge after the moment** and does not get up in four seconds is helped up (`afterwards`).
+- **`start(1, 'line')` in the test file begins at the burger place.** For the first act it is `start(1)`.
+- **A breastwork needs the road it lies on.** The builders step behind it before it goes up, and `offIt` slides everybody down who was lifted up with it. One site, one band.
+- **Nobody runs across the gap in `motel`.** The column stood up and ran once, and 42 men in one tick cost 55 KB/s for each player.
+- **Everything the stage draws comes from the act, the props or a signal in `told`.** The prop of the load that was taken travels with its car, so that everybody can see which one has it.
+- Each piece of the course costs every step of every player and soldier, also from far away. Thirteen are enough.

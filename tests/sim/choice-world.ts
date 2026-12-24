@@ -12,6 +12,7 @@ export { wound, explode, hurt, shoot } from '../../src/sim/combat.ts';
 export { limitOf, hunters, hidden } from '../../src/sim/director.ts';
 export { HABITS } from '../../src/shared/habits.ts';
 export { habitOf, habitsTick, taste, keep, recall, LESSON, memory } from '../../src/sim/habits.ts';
+export { LEVELS } from '../../src/sim/difficulty.ts';
 export { strength } from '../../src/sim/army.ts';
 export { enlist } from '../../src/sim/population.ts';
 export * from '../../src/sim/answers.ts';
@@ -29,6 +30,9 @@ for (const x of [-30, 0, 30])
     side([x, 0.05, z], [7, 0.05, 7], { kind: 'floor' });
     side([x, 3.1, z], [7, 0.1, 7], { kind: 'roof' });
   }
+/** Up to the roof of the house in the south-west, along its wall. Without it nobody can follow anybody up there. */
+const stairs: Panel[] = Array.from({ length: 16 }, (_, n) => wall([-22.2, (n + 1) * 0.1, 32 - n * 0.32], [0.8, (n + 1) * 0.1, 0.16], { health: 1e9, kind: 'stair' }));
+stairs.push(wall([-22.2, 3.1, 25.5], [0.8, 0.1, 1.5], { health: 1e9, kind: 'floor' }));
 export const areas: Mission['areas'] = {
   town: polygon([[-50, -50], [50, -50], [50, 50], [-50, 50]], 1.5, 3),
   gate: { center: [45, 0, -45], radius: 4 },
@@ -41,10 +45,12 @@ export interface TownOptions {
   act?: Partial<Act>;
   mission?: Partial<Mission>;
   habits?: (readonly number[] | undefined)[];
+  /** Stairs to one of the roofs. */
+  stairs?: boolean;
 }
 /** The director's own groups of ordinary men and nothing else, unless `act` says otherwise: not those with a plan of
  * their own from groups/, whatever is registered there. For them write `bands: undefined`. */
-export function town({ players = 1, seed = 1, difficulty = 'regular', start = [-15, 0, 15], act = {}, mission = {}, habits = [] }: TownOptions = {}, truck = false) {
+export function town({ players = 1, seed = 1, difficulty = 'regular', start = [-15, 0, 15], act = {}, mission = {}, habits = [], stairs: up = false }: TownOptions = {}, truck = false) {
   const c = config(seed, players),
     pressure = { limit: 12, mobs: false, specials: false, ...act.pressure };
   if (!('bands' in pressure)) pressure.bands = (pressure.mix ?? combinations).map((m) => m.id);
@@ -52,7 +58,7 @@ export function town({ players = 1, seed = 1, difficulty = 'regular', start = [-
     { ...c, difficulty, players: c.players.map((p, i) => ({ ...p, habits: habits[i] })) },
     {
       mission: arena({ start, areas, ...mission, acts: [{ id: 'town', region: ['town'], beacon: 'gate', population: [], quiet: true, done: () => false, ...act, pressure }] }),
-      buildings: [building(...panels)],
+      buildings: [building(...panels, ...(up ? stairs : []))],
       capacity: 1500,
     },
   );

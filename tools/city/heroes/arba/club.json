@@ -1,5 +1,6 @@
 {
-"l1-front": ["arba-club",
+"l1-front": [
+"arba-club",
 [
 2.0,
 9.3,
@@ -15,7 +16,8 @@
 68,
 "mist"
 ],
-"l2-pool": ["arba-club",
+"l2-pool": [
+"arba-club",
 [
 2.6,
 -3.2,
@@ -31,7 +33,8 @@
 70,
 "mist"
 ],
-"l3-reception": ["arba-club",
+"l3-reception": [
+"arba-club",
 [
 3.6,
 5.6,
@@ -47,7 +50,8 @@
 64,
 "mist"
 ],
-"l4-tv": ["arba-club",
+"l4-tv": [
+"arba-club",
 [
 4.2,
 0.4,
@@ -63,7 +67,8 @@
 64,
 "mist"
 ],
-"l5-plans": ["arba-club",
+"l5-plans": [
+"arba-club",
 [
 2.4,
 1.2,
@@ -79,7 +84,8 @@
 64,
 "mist"
 ],
-"h1-bar": ["arba-club",
+"h1-bar": [
+"arba-club",
 [
 -3.3,
 -1.2,
@@ -95,7 +101,8 @@
 66,
 "mist"
 ],
-"h2-wall": ["arba-club",
+"h2-wall": [
+"arba-club",
 [
 -4.0,
 -5.6,
@@ -111,7 +118,8 @@
 66,
 "mist"
 ],
-"g1-pool": ["arba-club",
+"g1-pool": [
+"arba-club",
 [
 -2.3,
 -14.4,
@@ -127,7 +135,8 @@
 68,
 "mist"
 ],
-"g2-west": ["arba-club",
+"g2-west": [
+"arba-club",
 [
 -14.2,
 -9.4,
@@ -143,7 +152,8 @@
 68,
 "mist"
 ],
-"y1-gym": ["arba-club",
+"y1-gym": [
+"arba-club",
 [
 -3.8,
 3.0,
@@ -159,7 +169,8 @@
 68,
 "mist"
 ],
-"c1-computer": ["arba-club",
+"c1-computer": [
+"arba-club",
 [
 9.6,
 -0.9,
@@ -175,7 +186,8 @@
 68,
 "mist"
 ],
-"o1-office": ["arba-club",
+"o1-office": [
+"arba-club",
 [
 9.5,
 5.9,
@@ -191,7 +203,8 @@
 68,
 "mist"
 ],
-"m1-mail": ["arba-club",
+"m1-mail": [
+"arba-club",
 [
 19.6,
 8.4,
@@ -207,7 +220,8 @@
 70,
 "mist"
 ],
-"m2-mail": ["arba-club",
+"m2-mail": [
+"arba-club",
 [
 14.0,
 7.4,
@@ -223,7 +237,8 @@
 70,
 "mist"
 ],
-"x1-poolside": ["arba-club",
+"x1-poolside": [
+"arba-club",
 [
 6.4,
 -10.5,
@@ -239,7 +254,8 @@
 66,
 "mist"
 ],
-"x2-street": ["arba-club",
+"x2-street": [
+"arba-club",
 [
 4.5,
 17.5,
@@ -255,7 +271,8 @@
 66,
 "mist"
 ],
-"n1-lounge": ["arba-club",
+"n1-lounge": [
+"arba-club",
 [
 2.4,
 8.6,
@@ -271,7 +288,8 @@
 68,
 "mist"
 ],
-"d1-day": ["arba-club",
+"d1-day": [
+"arba-club",
 [
 3.6,
 -2.8,
@@ -287,7 +305,8 @@
 70,
 "clear"
 ],
-"l6-lane": ["arba-club",
+"l6-lane": [
+"arba-club",
 [
 8.2,
 6.1,
@@ -301,6 +320,58 @@
 "off",
 7.06,
 68,
+"mist"
+],
+"b1-broken": [
+"arba-club",
+[
+4.2,
+1.4,
+1.65
+],
+[
+-3.0,
+3.4,
+1.2
+],
+"off",
+7.06,
+66,
+"mist",
+"await game.breach('arba-club',['i.gymside.0','i.gymside.1'])"
+],
+"k1-cover": [
+"arba-club",
+[
+3.75,
+-3.5,
+1.65
+],
+[
+2.4,
+2.5,
+0.7
+],
+"off",
+7.06,
+70,
+"mist"
+],
+"k2-cover": [
+"arba-club",
+[
+16.9,
+-0.6,
+1.65
+],
+[
+10.5,
+-2.2,
+0.8
+],
+"off",
+7.06,
+66,
 "mist"
 ]
 }

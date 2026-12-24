@@ -246,7 +246,7 @@ function arrivals(g: Game) {
   }
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */
-export function mapTick(g: Game) {
+export function mapTick(g: Game, steps = 250) {
   const { stale } = g.world,
     s = g.s;
   if (!g.land) return;
@@ -264,8 +264,12 @@ export function mapTick(g: Game) {
       g.crowd.swap(k);
     }
   }
-  for (const r of stale) g.land.refresh(...r);
-  stale.length = 0;
+  if (stale.length) {
+    g.land.refresh(stale);
+    stale.length = 0;
+  }
+  // A house that comes down changes thousands of squares. Nobody notices whether the last way is open a second later.
+  g.land.settle(steps);
 }
 /** After a checkpoint: the undamaged town, and then everything that was broken by then. */
 export function remap(g: Game) {
@@ -275,7 +279,7 @@ export function remap(g: Game) {
   w.stale.length = 0;
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
-  mapTick(g);
+  mapTick(g, Infinity);
 }
 export function actTick(g: Game) {
   const s = g.s,

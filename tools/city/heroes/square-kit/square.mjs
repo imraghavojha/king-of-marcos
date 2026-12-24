@@ -95,7 +95,8 @@ export async function mountSquare(ctx, index, { power = true, occupied = true, s
     const c = Math.cos(info.yaw), s = Math.sin(info.yaw), unit = { id, slug, info, bins, c, s, shown: '', broken: new Set(), lamps: [], groups: new Map(), wires: null };
     const byShape = new Map(), at = new T.Object3D();
     for (const l of list.lights) {
-      unit.lamps.push({ l, now: 0, want: 0, light: render.lights.add({ ...l, radius: l.circuit === 'shops' || l.circuit === 'courthouse' ? Math.min(l.radius, 7.6) : l.radius, candela: 0 }) });
+      // In our list `room` is the name of the shop. For a light it would be a box.
+      unit.lamps.push({ l, now: 0, want: 0, light: render.lights.add({ ...l, room: undefined, radius: l.circuit === 'shops' || l.circuit === 'courthouse' ? Math.min(l.radius, 7.6) : l.radius, candela: 0 }) });
       if (!shapes[l.shape]) continue;
       const key = `${l.shape}|${l.circuit}|${l.size}|${l.color}`; if (!byShape.has(key)) byShape.set(key, []);
       byShape.get(key).push(l);

@@ -22,7 +22,14 @@ try {
     const { ctx, view, predictor, input, modules } = window.__game, { LADDER, TOWER } = await import('/content/missions/04-new-year/moment.ts'), { bowl, local } = await import('/content/missions/04-new-year/places.ts');
     const raf = () => new Promise(requestAnimationFrame), wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
     let next; const answer = predictor.answer.bind(predictor); predictor.answer = (p) => { answer(p); next?.(); };
-    const log = []; let begun = 0; modules.push({ name: 'log', events(list) { for (const e of list) if (e.type === 'mission') log.push(ctx.snapshot.tick + ' ' + e.phase); } });
+    // Who is close to the player at the look back, and who draws them.
+    let asked = 0;
+    const census = () => {
+      if (!ctx.snapshot || asked > 3) return; const me = ctx.snapshot.players[0].position, near = (v) => { let n = 0; const what = {}; for (let i = 0; i < v.count; i++) if (Math.hypot(v.x[i] - me[0], v.z[i] - me[2]) < 6 && Math.abs(v.y[i] - me[1]) < 3) { n++; const k = 'unit' + v.unit[i] + '/anim' + v.anim[i] + '/' + (v.id[i] > 0 ? Math.floor(v.id[i] / 100) : 0); what[k] = (what[k] ?? 0) + 1; } return n + ' ' + JSON.stringify(what).slice(0, 260); };
+      const meshes = {}; ctx.scene.updateMatrixWorld(); ctx.scene.traverse((o) => { if (o.isInstancedMesh && o.count && o.visible) { const m = o.instanceMatrix?.array; if (!m) return; let n = 0; for (let i = 0; i < o.count; i++) if (Math.hypot(m[i * 16 + 12] - me[0], m[i * 16 + 14] - me[2]) < 6) n++; if (n) meshes[(o.parent?.name || o.parent?.parent?.name || '') + '>' + (o.name || o.type)] = n; } });
+      asked++; log.push('CENSUS at ' + local(me).map((n) => n.toFixed(0)).join('/') + ' sim ' + near(ctx.snapshot.soldiers) + ' people ' + (ctx.snapshot.people ?? []).filter((h) => Math.hypot(h.position[0] - me[0], h.position[2] - me[2]) < 6).length + ' stand ' + JSON.stringify(window.__standNear?.(me) ?? 'n/a') + ' meshes ' + JSON.stringify(meshes).slice(0, 500));
+    };
+    const log = []; let begun = 0; modules.push({ name: 'log', events(list) { for (const e of list) if (e.type === 'mission') { log.push(ctx.snapshot.tick + ' ' + e.phase); if (e.phase === 'moment/lookback') for (const ms of [600, 2500, 5000]) setTimeout(census, ms); } } });
     const send = async (f) => { const done = new Promise((r) => { next = r; }); predictor.step(f); ctx.transport.send(f); await done; next = null; };
     let seq = ctx.snapshot.players[0].ackSeq;
     for (let k = 0; k < length * 30; k++) {
@@ -41,7 +48,7 @@ try {
     }
     return { act: ctx.snapshot.objective?.id, log };
   }, { habit, length: Number(length) });
-  console.log(end.act, end.log.filter((l) => !/crowd|marshal/.test(l)).join('; '));
+  console.log(end.act, end.log.filter((l) => /CENSUS/.test(l) || !/crowd|marshal/.test(l)).join('; '));
 } finally {
   await cdp?.send('Page.stopScreencast').catch(() => {});
   if (ff) { ff.stdin.end(); await once(ff, 'close'); }

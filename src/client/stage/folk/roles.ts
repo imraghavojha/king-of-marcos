@@ -24,7 +24,7 @@ export const ROLES: Record<string, readonly string[]> = {
   rancher: ['rancher'],
   office: ['office', 'blazer'],
   /** Out of bed a minute ago. */
-  sleeper: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'bun', 'nightdress', 'heavy'],
+  woken: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'bun', 'nightdress', 'heavy'],
   resident: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'nightdress', 'parka', 'heavy', 'cardigan', 'hoodie', 'runner', 'vest'],
   elder: ['shawl', 'vest', 'cardigan', 'robe', 'rancher'],
   child: ['child'],
@@ -74,7 +74,7 @@ export class Casting {
     // Somebody named for the role comes in the order of the list, the rest by lot. If everybody is out already, whoever is seen least.
     const least = Math.min(...from.map((id) => used.get(id) ?? 0)),
       list = from.filter((id) => (used.get(id) ?? 0) === least),
-      id = named.includes(list[0]) && role !== 'someone' && role !== 'resident' && role !== 'sleeper' ? list[0] : list[h % list.length];
+      id = named.includes(list[0]) && role !== 'someone' && role !== 'resident' && role !== 'woken' ? list[0] : list[h % list.length];
     this.given.set(key, id);
     this.roleOf.set(key, role);
     return id;
