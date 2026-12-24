@@ -24,6 +24,8 @@ const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 1
  * the open storey of seven in front of him in the end, and no longer eight.
  */
 const torn = (up: number, half: number) => ({ on: 'half', at: [7.2, up, -8.9] as Vec3, half: [0.4, half, 4] as Vec3 });
+/** On the half that stays, clear of its edge. */
+const SAFE = [0, 1, 2, 3].map((i) => spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1));
 /**
  * The moment as the engine knows it: what the picture is about, where a restart puts them, and when the next part begins. All that
  * moves is further down. The last part ends when the half is down: lean() goes on to the next act then.
@@ -35,8 +37,9 @@ export const MOMENT: Big = {
   steps: [
     // Their men understand it first, and run. So nobody has to turn his back on it for a fight. When all of it slides they shoot again.
     { id: 'splits', matters: { ...torn(5.5, 1.75), pull: 0.65, wider: 2 }, stand: [0, 1, 2, 3].map((i) => spot(8, -6.5 + i, 3 + i, 0.1)), men: 'flee' },
-    { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(4.6, 2), pull: 0.65, wider: 3, back: 0.4 } },
-    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: [0, 1, 2, 3].map((i) => spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)), men: 'flee', lasts: 90 },
+    // Whoever dies in this one begins again on the half that stays, and does not have to wait for the first jolt a second time.
+    { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(4.6, 2), pull: 0.65, wider: 3, back: 0.4 }, stand: SAFE },
+    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE, men: 'flee', lasts: 90 },
   ],
 };
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];

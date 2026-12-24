@@ -1450,9 +1450,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | ten/woken | Ten is awake: blankets fly, and everybody looks for his boots. |
 | ten/sky | The ceiling of ten has gone. The sleepers stand among their cots and look at the sky. |
 | eight/desks/n | Desks slide off the hill stairs on eight (0) or off the pond stairs (1): there is a way back up. |
-| guard/pane | On his last round he stops at the window towards the engines and puts his hand flat on it. |
+| guard/pane | On his last round he stops at the window towards the engines and puts his hand flat on it. If one of the friends was there first, it is his own hand. |
 | guard/handle | He tries the handle of a door, as every night. It is locked. |
-| guard/book | He signs his book on nine: a lamp, a pen that moves. |
+| guard/book | He, or a friend for him, signs the book on nine: a lamp, a pen that moves. |
 | cloth/torn | The second cloth tears, and somebody has to fetch another. |
 | five/stairs | The third stone has taken both flights between five and three. Dust comes up out of the stairwells. |
 | load0 | A bale of cloth in a hamper, to be carried onto the roof of the lift. |
@@ -1480,6 +1480,10 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | ward/hit | A stone hits the house while he sews. The lamp shakes, and the bags swing. |
 | ward/crack | A crack runs along the ceiling over the front windows, and something trickles onto three men who cannot get up. |
 | ward/lifted | Somebody has the first of them on his back. |
+| ward/plaster | A lump of the ceiling comes down on whoever has just walked under the crack with somebody on their back. |
+| ward/post | Somebody gets his shoulder under a bed that stands on its end. The ceiling groans once, and nothing trickles. |
+| ward/slips | He has let go. It slides back down the wall. |
+| post/wedged | It stands by itself now, between the floor and the crack. |
 | ward/bed/n | Number n lies in the middle of the house, beside the others. |
 | ward/empty | The beds are empty. One man is left, and the surgeon beside him. |
 | rope0 | A rope on a shore on two, at the pond end of the front. It goes out through the window. |

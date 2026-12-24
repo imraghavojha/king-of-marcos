@@ -50,6 +50,8 @@ const fall = (c: C, n: number) => {
   drop(c, stages[n]);
   c.act({ signal: 'kellam/fall/' + n });
 };
+/** Metres per second: faster than this he runs, and one hears it. More than an old jog (4.8), less than a new sprint (6), see src/shared/gait.ts. */
+export const RUNS = 4.9;
 export const fell = (c: C, n: number) => since(c, 'fell/' + n) >= 0;
 export const warned = (c: C, n: number) => since(c, 'warn/' + n) >= 0;
 

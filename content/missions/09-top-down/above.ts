@@ -7,8 +7,9 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { building, DOOR, floorOf, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze } from './people.ts';
-import { fell, living, standing } from './tower.ts';
+import { fell, living, standing, RUNS } from './tower.ts';
 import { split } from './lean.ts';
 
 // What there is to do above eight: a mast that has to stand up again before anybody hears them, and somebody behind a door that no
@@ -108,7 +109,7 @@ export function sleepers(c: C) {
     for (const p of here) {
       const d = near(at, inTower(p.position[0], p.position[2])), low = p.stance === 'crouch';
       // Asleep they hear boots. Awake they hear whoever runs, and whoever walks into them.
-      if (d < (sky ? 1.3 : 0.7) || (d < (sky ? 7 : 4.5) && pace(p) > 5.2 && !low) || (d < 24 && c.posture(p.id) === 'fire')) up = true;
+      if (d < (sky ? 1.3 : 0.7) || (d < (sky ? 7 : 4.5) && pace(p) > RUNS && !low) || (d < 24 && c.posture(p.id) === 'fire')) up = true;
     }
   });
   if (up) wake(c);
@@ -142,9 +143,9 @@ export function talk(c: C) {
   if (c.used('stay')) mark(c, 'mast/held');
   if (since(c, 'mast/slips') > 0.9 && mark(c, 'said/slips')) c.act(lines.slips);
   if (c.used('radio') && mark(c, 'said/broken')) c.act(since(c, 'warn/0') < 0 ? lines.hello : lines.crackle);
-  if (since(c, 'mast/down') > 1.4 && mark(c, 'said/mast')) c.act(lines.mast);
+  if (since(c, 'mast/down') > 1.4 && !c.used('mast') && mark(c, 'said/mast')) c.act(lines.mast);
   const t = since(c, 'door/heard');
   if (t > 0.4 && !opened(c) && mark(c, 'said/door')) c.act(lines.door);
   if (t > 4.4 && !opened(c) && mark(c, 'said/bar')) c.act(lines.bar);
-  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && mark(c, 'said/sky')) c.act(lines.sky);
+  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && since(c, 'bar/taken') < 12 && calm(c) && living(c).some((p) => floorOf(p) === 10) && mark(c, 'said/sky')) c.act(lines.sky);
 }

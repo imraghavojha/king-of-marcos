@@ -6,8 +6,9 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze, run } from './people.ts';
-import { living, standing, warned } from './tower.ts';
+import { living, standing, warned, RUNS } from './tower.ts';
 import { taken } from './cloth.ts';
 
 // Three, two and three again. The saws on two are under their own hospital, and nobody has told them. Whoever stops them, quietly or
@@ -43,7 +44,9 @@ const fetched = (c: C, k: number) => since(c, 'ward/bed/' + k) >= 0;
 export function fetch(c: C) {
   // Whoever has followed them down here stops at the door like everybody else.
   if (c.id === 'ward' && since(c, 'ward/shot') < 0) truce(c);
-  if (since(c, 'ward/shot') >= 0 || since(c, 'ward/lit') < 1.2 || since(c, 'ward/pact') >= 0) return;
+  if (since(c, 'ward/shot') >= 0 || since(c, 'ward/pact') >= 0) return;
+  // The stone that shakes the lamp has cracked the ceiling as well. Alone he cannot be everywhere, so then it holds until he has put down the lamp.
+  if (since(c, 'ward/crack') < 0 && since(c, living(c).length > 1 ? 'ward/hit' : 'ward/lit') < (living(c).length > 1 ? 5 : 1.2)) return;
   if (mark(c, 'ward/crack')) {
     c.act({ signal: 'ward/crack' });
     lying.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
@@ -60,7 +63,25 @@ export function fetch(c: C) {
     mark(c, 'ward/bed/' + k);
     c.act({ signal: 'ward/bed/' + k });
   });
-  if (lying.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+  plaster(c);
+  if (c.used('lamp') && lying.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+}
+/** A bed on its end between the floor and the crack. As long as somebody leans on it nothing comes down on whoever walks underneath, and after a while it stands by itself. */
+export const FRAME: At = [-0.6, 7.6];
+const LUMP = 7, WIDE = 3.4;
+export const propped = (c: C) => c.used('post') || c.counters['hold/post'] === 1;
+function plaster(c: C) {
+  const q = c.prop('post'), done = lying.every((_, k) => fetched(c, k)), n = c.counters, t = since(c, 'ward/crack');
+  if (q && !c.used('post') && q.active === done) c.act({ setProp: 'post', active: !done });
+  if (done || propped(c)) return;
+  if (c.tick - (n['ward/lump'] ?? -LUMP * 30) < LUMP * 30 || t < 2) return;
+  // Whoever has somebody on his back walks slowly, and right under it.
+  const under = here(c, 3).filter((p) => p.carrying && Math.abs(at(p)[1] - 8.6) < WIDE);
+  if (!under.length) return;
+  n['ward/lump'] = c.tick;
+  c.act({ signal: 'ward/plaster' });
+  mark(c, 'ward/plaster/first');
+  for (const p of under) p.floored = 20;
 }
 export function wardGoal(c: C): Vec3 | string {
   const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
@@ -77,7 +98,7 @@ export function light(c: C) {
     c.act({ signal: 'stone/hit' });
     c.act({ signal: 'ward/hit' });
   }
-  if (since(c, 'ward/hit') > 0.7 && mark(c, 'said/higher')) c.act(lines.higher);
+  if (since(c, 'ward/hit') > 0.7 && since(c, 'ward/hit') < 4 && calm(c, 0) && mark(c, 'said/higher')) c.act(lines.higher);
   if (c.used('lamp')) mark(c, 'ward/lit');
 }
 
@@ -136,7 +157,7 @@ function notices(c: C, i: number, p: PlayerState) {
   const v = host(c).s.army.view, me: At = inTower(v.x[i], v.z[i]), d = near(me, at(p)), low = p.stance === 'crouch';
   if (d > 14) return false;
   const off = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]) - v.yaw[i], front = Math.cos(off) > 0.5;
-  const far = front ? (low ? 5 : 9) : low ? 1 : pace(p) > 5.2 ? 5.5 : 1.8;
+  const far = front ? (low ? 5 : 9) : low ? 1 : pace(p) > RUNS ? 5.5 : 1.8;
   return d < far && !host(c).world.covered(p.position[0], p.position[1] + (low ? 0.9 : 1.4), p.position[2], v.x[i], v.y[i] + 1.5, v.z[i]);
 }
 /** Two to a saw, one on each side of the column, and the rest at the shores. They stand like that before anybody comes down. */
@@ -296,15 +317,16 @@ export function leaves(c: C) {
 export function belowTalk(c: C) {
   const t = since(c, 'ward/moved'), ok = since(c, 'ward/shot') < 0;
   if (ok && since(c, 'ward/crack') > 0.4 && mark(c, 'said/crack')) c.act(lines.crack);
-  if (ok && since(c, 'ward/lifted') > 1.5 && mark(c, 'said/leg')) c.act(lines.leg);
-  if (ok && since(c, 'ward/asked') > 4 && mark(c, 'said/lamp')) c.act(lines.lamp);
+  if (ok && since(c, 'ward/lifted') > 1 && since(c, 'ward/lifted') < 6 && calm(c, 1) && mark(c, 'said/leg')) c.act(lines.leg);
+  if (ok && since(c, 'ward/plaster/first') > 0.8 && !propped(c) && t < 0 && calm(c) && mark(c, 'said/prop')) c.act(lines.prop);
+  if (ok && since(c, 'ward/asked') > 5 && !c.used('lamp') && mark(c, 'said/lamp')) c.act(lines.lamp);
   if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
-  if (ok && t > 5 && mark(c, 'said/ropes')) c.act(lines.ropes);
+  if (ok && t > 5.5 && mark(c, 'said/ropes')) c.act(lines.ropes);
   if (since(c, 'two/slack') > 0.8 && !c.counters['ward/cracked'] && !c.counters['two/nobody'] && mark(c, 'said/slack')) c.act(lines.slack);
   if (since(c, 'two/leans') > 1.6 && mark(c, 'said/leans')) c.act(lines.shore);
   if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
   if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
   if (pact(c) && c.near(spot(3, ...COT), 5) && mark(c, 'said/last')) c.act(lines.last);
-  if (since(c, 'bridge/lowers') > 1.5 && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
-  if (since(c, 'last/home') > 0.8 && mark(c, 'said/home')) c.act(lines.thanks);
+  if (since(c, 'bridge/lowers') > 1.5 && calm(c) && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
+  if (since(c, 'last/home') > 0.6 && since(c, 'last/home') < 5 && calm(c) && mark(c, 'said/home')) c.act(lines.thanks);
 }

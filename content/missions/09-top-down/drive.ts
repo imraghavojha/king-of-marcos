@@ -4,6 +4,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
 import { spot } from './places.ts';
 import { truce } from './below.ts';
@@ -246,15 +247,17 @@ export function strays(c: C) {
   return true;
 }
 export function driveTalk(c: C) {
-  const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home');
-  if (t > 0.8 && mark(c, 'said/theirs')) c.act(lines.theirs);
-  if (t > 3.6 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
-  if (t > 8 && mark(c, 'said/carts')) c.act(lines.carts);
+  const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home'), v = van(c), last = c.person('last');
+  // She sees who it is while they are still coming up with him, and not when he lies in the back already.
+  if (v && last?.mode === 'carry' && flat(last.position, [v.position[0], v.position[2]]) < 26) mark(c, 'van/sees');
+  if (t < 0 && since(c, 'van/sees') > 0 && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
+  if (since(c, 'said/theirs') > 3.7 && t < 1.5 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
+  if (t > 3 && since(c, 'drive/off') < 0 && calm(c) && mark(c, 'said/carts')) c.act(lines.carts);
   if (since(c, 'drive/halt') > 0.3 && since(c, 'drive/stood') < 0 && mark(c, 'said/stop')) c.act(lines.stop);
-  if (since(c, 'drive/looks') > 0.8 && mark(c, 'said/looks')) c.act(lines.smile);
+  if (since(c, 'drive/looks') > 0.8 && !passed(c) && calm(c, 0) && mark(c, 'said/looks')) c.act(lines.smile);
   if (since(c, 'drive/pass') > 3.5 && !broken(c) && mark(c, 'said/hats')) c.act(lines.hats);
   if (since(c, 'drive/lands') > 0.6 && !broken(c) && mark(c, 'said/what')) c.act(lines.what);
-  if (since(c, 'drive/lena') > 0.2 && mark(c, 'said/lena')) c.act(lines.lena);
+  if (since(c, 'drive/lena') > 0.2 && since(c, 'drive/lena') < 5 && calm(c) && mark(c, 'said/lena')) c.act(lines.lena);
   if (since(c, 'drive/kin') > 1.2 && !broken(c) && mark(c, 'said/kin')) c.act(lines.kin);
   if (since(c, 'drive/found') > 2 && !broken(c) && mark(c, 'said/found')) c.act(him ? lines.brother : lines.brotherAlone);
   if (since(c, 'drive/broken') > 0.3 && since(c, 'drive/off') >= 0 && mark(c, 'said/floor')) c.act(lines.floor);

@@ -11,11 +11,11 @@ Thirteen acts, and `phone: false`: half of the way down is somebody holding his 
 | **roof** | The radio | Answer her, stand the aerial up again and hold it while the others hold the roof | The first stone takes the corner with the red standard on it, and the aerial with it, in the middle of her sentence |
 | **knocking** | Whoever is knocking | Past the feast on eleven, through ten where they sleep. In a window one of theirs raises a red banner, and his own side hits him | |
 | **door** | Get him out | *Silence.* The house stands askew and the frame has shut on his door. A crowbar leans between two sleepers one floor up; or a hole in the wall, which wakes them. After two minutes he gets it open himself (`SHOULDER`) | By the time one goes back up for the bar, ten has no ceiling any more, and the sleepers stand there and look at the sky |
-| **down** | The red floor | Nothing. He does his last round first: puts his hand on the window with the engines in it, tries a door, signs his book | Desks on the stairs, boards across eight: a room with no way on |
+| **down** | The red floor | Nothing. He does his last round first: puts his hand on the window with the engines in it, tries a door, signs his book. Whatever a friend has done of it he does not do again | Desks on the stairs, boards across eight: a room with no way on |
 | **lean** | | The moment. Up the slope, over the gap | Half of the house goes |
 | **cloth** | The red floor | Take a roll of red, hang it in a window, be somewhere else when three stones come. Twice | The second time they have understood, turn the engines more slowly and send men to pull it in. The third stone takes the stairs |
 | **lift** | The lift | Pull their bales across the floor for ballast, and one covers the other. Then ride on the roof of the car, against a basket of stones. It stops level with four, two men put a chest in under one's feet, and one looks up | The basket catches on the way past. Push it off without a word; or be heard, and it falls |
-| **ward** | The hospital | Weapons down. Hold his lamp while he sews. Carry three of theirs out from under a crack | A stone hits the house in the middle of it |
+| **ward** | The hospital | Weapons down. Hold his lamp while he sews. Carry three of theirs out from under a crack, and somebody holds the ceiling up meanwhile | A stone hits the house in the middle of it |
 | **saws** | Stop the saws | The saws are under those beds. Between shelves, while they saw, cut three ropes; or make noise, and somebody outside pulls; or see to the two men at the windlass on the canopy | The middle column goes all the same, and somebody has to put the shore back under it and hold it |
 | **last** | The last man | One is left who cannot walk. Over the bridge with him, between crossbows that go down one after the other | |
 | **drive** | Drive him down | His carts are behind his own army. A sergeant stops the van, looks in, and walks ahead of it; they make room as for a coffin | One of their engines throws right over them. A man steps out of the ranks: it is his brother in the back |
@@ -53,6 +53,14 @@ Eleven, because the candles upstairs and the candles downstairs are two halves o
 **The truce.** Lowered weapons bind only the four, as far as the engine is concerned. `truce` in `below.ts` makes the others stand and look, and `hospital` in `people.ts` decides what breaks it: a shot in there, or one of the wounded hit. What was still in the air when they came out of the lift does not count. Whoever breaks it, there or on the bridge, gets the old last third: `out`.
 
 **Silence on nine.** `hush` in `above.ts`. Whoever was after them on the roof has lost them; those who belong further down stand still and listen like everybody else. When the house splits they all wake up.
+
+**His last round** (`round` in `people.ts`). Window, door, book: he names the three, and nobody is asked. Three of them at three places, and he comes along after some twenty seconds; alone he does it himself, and one can stand beside him. The fourth has the seventh candle. It stays quiet: whoever does one of them gets his sentence for it, and nothing else.
+
+**Under the crack** (`plaster` in `below.ts`). The stone that shakes the lamp cracks the ceiling as well, so one is stuck with the lamp while three men lie under it. Every seven seconds a lump comes down on whoever carries one of them, and he sits down. A bed on its end holds it up as long as somebody leans on it, and after twelve seconds it stands by itself. Whoever is alone has the lamp first and the ceiling after it.
+
+**One voice at a time** (`voice.ts`). What somebody cannot go on without has `must` in `lines.ts`. Everything else waits for silence, and is left out when its moment has passed. No hint into a sentence. Lena asks who they are bringing while they come down to her with him, not when he is in the back already.
+
+**No clock against a sprint.** Running is anything above `RUNS` in `tower.ts`, between the old jog and the new sprint (`src/shared/gait.ts`), and a test plays the whole way down with the new legs.
 
 **The bales.** The car is lighter than the stones on the other end. Two bales stand at the far end of the red floor (`BALES` in `shaft.ts`, the engine's `heavy`), and four men come down while somebody pulls: with a hand on it one has only a pistol, so the other one covers him, or both pull and are twice as fast. For three or four one bale is enough. The floor is askew: after nine seconds every jolt lets them slide two metres towards the shaft (`slide`), so whoever does neither gets away too, only later.
 

@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BALES } from '../../../../content/missions/09-top-down/shaft.ts';
-import { BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
+import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
 import { DOORWAY, FAR, RIDE, SHAFT, TO, areas, course, levels, spot, storey } from '../../../../content/missions/09-top-down/places.ts';
@@ -157,6 +157,14 @@ function ward(f: Frame) {
     f.put('wardCrack' + i, 'crack', spot(3, x, 10.7, 3.39), { yaw: TO.hill + 0.12 * (i - 1), roll: Math.PI, size: clamp(t / 0.8 - 0.4 * i) + 0.01, far: 40 });
     const k = (f.t * 0.45 + i * 0.4) % 1.7;
     if (k < 1) f.put('trickle' + i, 'dust', spot(3, x + 0.6, 10.5, 3 - 2.8 * k), { yaw: i + f.t * 0.2, size: 0.28 + 0.2 * k });
+  }
+  // One of the beds, on its end. Leant against the wall of boxes, then under the ceiling, and in the end it stands there by itself.
+  const up = f.has('post/wedged') || (f.has('ward/post') && !(f.has('ward/slips') && f.age('ward/slips') < f.age('ward/post'))), rise = up ? clamp(f.age(f.has('ward/post') ? 'ward/post' : 'post/wedged') / 0.5) : f.has('ward/slips') ? 1 - clamp(f.age('ward/slips') / 0.35) : 0, foot = spot(3, FRAME[0], FRAME[1], 0);
+  for (const s of [-1, 1]) f.put('frame' + s, 'propTimber', f.at(foot, 0.42 * s, 1.35 + 0.32 * rise, -0.5 * (1 - rise), TO.engines), { yaw: TO.engines, pitch: Math.PI / 2 - 0.42 * (1 - rise), size: 1.15 });
+  f.put('frameBed', 'litter', f.at(foot, 0, 1.2 + 0.4 * rise, 0.06 - 0.42 * (1 - rise), TO.engines), { yaw: TO.engines, pitch: Math.PI / 2 - 0.42 * (1 - rise) });
+  if (f.has('ward/plaster') && f.age('ward/plaster') < 1.4) for (let i = 0; i < 4; i++) {
+    const a = f.age('ward/plaster'), k = clamp((a - 0.07 * i) / 0.75);
+    f.put('lump' + i, 'dust', spot(3, FRAME[0] - 3.4 + 2.3 * i, 8.4 + 0.5 * (i % 2), 3.2 - 3.1 * k * k), { yaw: i * 2.1, size: 0.5 + 0.7 * k });
   }
   if (t > 0.6) f.light('crackDay', spot(3, -1, 10.6, 2.9), 120, 7, DAY);
   LYING.forEach(([x, y], k) => { if (!f.has('ward/bed/' + k)) f.put('mat' + k, 'litter', spot(3, x, y, 0.05), { yaw: TO.engines + 1.571 + 0.2 * (k - 1) }); });

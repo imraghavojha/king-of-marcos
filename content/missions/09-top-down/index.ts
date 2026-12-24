@@ -1,18 +1,20 @@
+import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
-import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
+import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, helper, ROLLS, rolls } from './cloth.ts';
-import { apart, banner, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { calm, voiced } from './voice.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
-import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, wardDone, wardGoal } from './below.ts';
+import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -100,21 +102,23 @@ const tower: Beat[] = [
 ];
 /** What they say about it, wherever they are when it happens. */
 const talk: Beat[] = [
-  once('see', (c) => since(c, 'warn/0') > 1.6, [lines.see]),
-  once('late-call', (c) => !c.used('answer') && highest(c) < 11 && c.id !== 'roof', [cue('radio/calls'), lines.after]),
-  once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'], [lines.quiet], 6),
-  once('desks', (c) => !split(c) && !settled(c) && !!c.near('eightA', 4.5), [lines.desks]),
+  once('see', (c) => since(c, 'warn/0') > 1.6 && since(c, 'warn/0') < 25 && c.id === 'roof' && calm(c, 1) && (since(c, 'mast/down') < 0 || since(c, 'said/mast') > 0), [lines.see]),
+  // Who is waiting for them down there, and for whom. As soon as nobody else is talking.
+  once('called', (c) => since(c, 'radio/answered') > 5 && highest(c) > 8 && !c.counters['guard/found'] && calm(c, 2), [lines.called]),
+  once('late-call', (c) => !c.used('answer') && highest(c) < 11 && c.id !== 'roof' && calm(c), [cue('radio/calls'), lines.after]),
+  once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'] && calm(c, 3) && (since(c, 'door/heard') < 0 || since(c, 'said/bar') > 0), [lines.quiet]),
+  once('desks', (c) => !split(c) && !settled(c) && !signing(c) && !!c.near('eightA', 4.5) && calm(c), [lines.desks]),
   once('groan', (c) => leaning(c) > 1.3, [lines.groan]),
   once('slide', (c) => leaning(c) > 5, [lines.slide]),
   once('jump', (c) => leaning(c) > 9 && since(c, 'lean/back') < 0, [lines.jump]),
   once('alive', (c) => since(c, 'lean/rest') > 1.5, [lines.alive]),
-  once('coffee', (c) => since(c, 'guard/found') > 3 && since(c, 'guard/found') < 30, [cue('guard/thermos'), lines.coffee]),
-  once('sister', (c) => since(c, 'guard/found') > 10 && since(c, 'guard/found') < 60, [lines.sister], 3),
+  once('coffee', (c) => since(c, 'guard/found') > 3 && since(c, 'guard/found') < 7 && calm(c), [cue('guard/thermos'), lines.coffee]),
+  once('sister', (c) => since(c, 'guard/follows') > 1 && since(c, 'guard/follows') < 30 && leaning(c) < 0 && (c.counters['said/called'] !== undefined || c.counters['said/late-call'] !== undefined) && calm(c, 1), [lines.sister]),
   once('horn', (c) => since(c, 'cloth/horn') > 0.2, [lines.horn]),
-  once('again', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/done') > 5 && !cut(c), [lines.again]),
-  once('slower', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 3 && since(c, 'cloth/hung') < 9 && since(c, 'cloth/done') > 5, [lines.slower]),
+  once('again', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/done') > 3 && since(c, 'cloth/hung') < 0 && !cut(c) && calm(c), [lines.again]),
+  once('slower', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 3 && since(c, 'cloth/hung') < 9 && since(c, 'cloth/done') > 5 && calm(c, 0), [lines.slower]),
   once('torn', (c) => since(c, 'cloth/torn') > 0.3, [lines.torn]),
-  once('sling', (c) => !c.used('sling') && !!c.near('sixWindow', 4) && !!c.looks('engineHill', 120), [lines.sling], 3),
+  once('sling', (c) => !c.used('sling') && !!c.near('sixWindow', 4) && !!c.looks('engineHill', 120) && calm(c, 2), [lines.sling]),
   once('cut', (c) => c.used('sling'), [cue('sling/cut'), lines.cut]),
 ];
 /** Somebody has gone out of the house, whatever he was asked in there. */
@@ -136,7 +140,7 @@ export default {
     { person: 'guard', kind: 'neighbour', at: 'post' },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
-    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'hook', 'brake', ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
+    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'post', 'hook', 'brake', ...Object.keys(ROUND).map((k) => 'round/' + k), ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
@@ -156,7 +160,10 @@ export default {
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
+    // His last round, and whoever would like to do some of it for him. people.ts
+    ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['handle', areas.handle.center], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },
+    { id: 'post', at: spot(3, ...FRAME, 0.9), via: 'use', radius: 2, hold: { open: [cue('ward/post')], shut: [cue('ward/slips')], lasts: 1, wedge: 12 }, actions: [] },
     { id: 'brake', at: spot(5, -3, -4.2, 1.1), via: 'use', radius: 2.3, work: 1.2, actions: [cue('lift/brake')] },
     { id: 'hook', at: spot(5, SHAFT.x, SHAFT.middle + 0.35, 0.9 - CAUGHT), via: 'use', radius: 2.2, work: 8, actions: [cue('lift/hook')] },
     ...ROPES.map((at, k) => ({ id: 'rope' + k, at: spot(2, ...at, 0.8), via: 'use' as const, radius: 1.8, work: 2.4, actions: [cue('two/rope/' + k)] })),
@@ -166,7 +173,7 @@ export default {
     ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },
   ],
-  acts: [
+  acts: voiced([
     {
       id: 'roof',
       goal: 'The radio',
@@ -180,9 +187,8 @@ export default {
       pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
       beats: [
         ...always,
-        { id: 'crackle', when: (c) => c.elapsed > 9, gap: 1, actions: [cue('radio/calls'), lines.radio] },
+        { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls'), lines.radio] },
         { id: 'called', when: (c) => since(c, 'radio/answered') > 0.6, actions: [lines.call] },
-        { id: 'called2', when: (c) => c.work('stay') > 0.3 || c.used('stay'), actions: [lines.called] },
         { id: 'climbs', when: (c) => since(c, 'fell/0') > 3, actions: [{ send: ['climber', 'climber', 'levy'], from: 'roofB' }] },
         // While one of them holds the mast, the others hold the roof.
         { id: 'climbs2', when: (c) => c.work('mast') > 0.2 || c.used('mast'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
@@ -207,7 +213,7 @@ export default {
         ...always,
         { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
         { id: 'knock', once: false, when: (c) => !c.counters['guard/found'] && c.elapsed % 7 < 0.5, actions: [cue('nine/knock')] },
-        { id: 'who', gap: 3, when: (c) => c.elapsed > 13 || highest(c) < 11, actions: [lines.knock] },
+        { id: 'who', gap: 3, when: (c) => (c.elapsed > 13 || highest(c) < 11) && calm(c), actions: [lines.knock] },
         { id: 'lamps', when: (c) => lowest(c) <= 10, actions: [cue('ten/lamps')] },
       ],
       nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
@@ -234,11 +240,11 @@ export default {
       region: ['upper'],
       enter: 'done',
       // He will not go before he has signed off. Those who will not wait for that go on.
-      beacon: (c) => back(c) ?? (signing(c) ? (c.person('guard')?.position ?? 'book') : 'leans'),
+      beacon: (c) => back(c) ?? (signing(c) ? roundGoal(c) : 'leans'),
       breath: 26,
       quiet: true,
       beats: always,
-      nudge: () => [lines.desks],
+      nudge: (c) => (signing(c) || (c.counters['said/desks'] !== undefined && since(c, 'said/desks') < 40) ? undefined : [lines.desks]),
       settle: [cue('nine/quiet')],
       done: () => false,
     },
@@ -315,7 +321,7 @@ export default {
         { id: 'pondmen', kind: 'patrol', at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       beats: [...always, away, alive('alone', alone)],
-      nudge: () => [lines.ropes],
+      nudge: (c) => [c.used('lamp') ? (since(c, 'ward/moved') < 0 ? lines.crack : lines.ropes) : lines.lamp],
       settle: [],
       done: wardDone,
     },
@@ -327,7 +333,7 @@ export default {
       enter: 'done',
       quiet: true,
       beacon: sawsGoal,
-      beats: [...always, away, alive('alone', alone), { id: 'saws', gap: 2, when: (c) => since(c, 'two/seen') > 0.5, actions: [lines.saws] }],
+      beats: [...always, away, alive('alone', alone), { id: 'saws', gap: 2, when: (c) => since(c, 'two/seen') > 0.5 && c.counters['said/saws'] === undefined, actions: [lines.saws] }],
       nudge: () => [lines.idleSaws],
       settle: [],
       done: sawsDone,
@@ -340,7 +346,7 @@ export default {
       quiet: true,
       beacon: lastGoal,
       beats: [
-        ...always, away, alive('empties', empties), alive('alone', alone),
+        ...always, away, alive('empties', empties), alive('alone', alone), alive('driveTalk', driveTalk),
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
@@ -415,7 +421,7 @@ export default {
       ],
       done: (c) => c.id === 'look' && fell(c, 6) && since(c, 'fell/6') > 6.2,
     },
-  ],
+  ]),
 } satisfies Mission;
 
 /** While it leans: up to the boards that crack, as soon as they are gone well over the gap, and in the end to where one sees it go. */

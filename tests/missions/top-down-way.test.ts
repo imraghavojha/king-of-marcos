@@ -70,6 +70,52 @@ test('the door on nine: with the bar, and ten goes on sleeping', built, async ()
   assert.ok(t.until(() => t.n['guard/follows'] !== undefined, 12));
 });
 
+test('his last round: three do it for him, at three places, and he is ready three times as soon', built, async () => {
+  const soon: number[] = [];
+  for (const help of [false, true]) {
+    const t = await later('door', spot(9, -5.2, -11.4), help ? 4 : 1), { has, n, g } = t;
+    n['door/heard'] = n['bar/taken'] = g.s.time;
+    delete n['guard/found'];
+    t.g.runtime.act({ setProp: 'round/pane', active: false });
+    g.s.used.push('door');
+    assert.ok(t.until(() => n['guard/found'] !== undefined, 8), 'found');
+    assert.ok(t.until(() => n['guard/signs'] !== undefined, 12), 'and he has something to do');
+    const from = g.s.time;
+    if (help) for (const k of ['pane', 'handle', 'book']) {
+      const at = g.s.props.find((q) => q.id === 'round/' + k)!;
+      assert.ok(at.active, k + ' can be done for him');
+      t.hold([at.position[0], at.position[1] - 0.9, at.position[2]], 3.4);
+      assert.ok(has('guard/' + k), k);
+    }
+    assert.ok(t.until(() => n['guard/follows'] !== undefined, 90), 'he comes along');
+    for (const k of ['pane', 'handle', 'book']) assert.ok(has('guard/' + k), k);
+    soon.push((g.s.time - from) / 30);
+    assert.ok(!g.s.props.some((q) => q.id.startsWith('round/') && q.active), 'and nothing is left to be done');
+  }
+  assert.ok(soon[1] < 25 && soon[0] > 35 && soon[0] < 80, soon.map(Math.round).join(' and '));
+});
+
+test('under the crack: whoever carries gets it on his head, unless somebody holds it up or has wedged it', built, async () => {
+  for (const how of ['nobody', 'held', 'wedged'] as const) {
+    const t = await later('ward', spot(3, 0, 5), how === 'held' ? 2 : 1), { n, g } = t, [p, q] = g.s.players, post = g.s.props.find((o) => o.id === 'post')!;
+    n['ward/asked'] = n['ward/hit'] = n['ward/lit'] = g.s.time - 150;
+    g.s.used.push('lamp');
+    assert.ok(t.until(() => post.active, 3), 'it stands there');
+    if (how === 'wedged') { t.hold(spot(3, -0.6, 6.8), 13); assert.ok(g.s.used.includes('post')); }
+    let hit = 0;
+    p.carrying = 'bed0';
+    g.s.people.find((h) => h.id === 'bed0')!.mode = 'carry';
+    for (let k = 0; k < 30 * 16; k++) {
+      t.put(p, spot(3, -5, 8.6));
+      if (how === 'held') t.put(q, spot(3, -0.6, 6.8));
+      t.step((_, i) => (i === 1 && how === 'held' ? { buttons: Button.use } : {}), false);
+      if (p.floored) hit++;
+    }
+    assert.equal(hit > 0, how === 'nobody', how + ': ' + hit);
+    assert.ok(p.health > 0);
+  }
+});
+
 test('the door on nine: through the wall, and ten is awake', built, async () => {
   const t = await later('knocking', spot(9, -5.4, -8.7)), { g, has } = t, { explode } = await import('../../src/sim/combat.ts');
   t.wait(1);

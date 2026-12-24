@@ -7,6 +7,7 @@ import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze } from './people.ts';
 import { drop, living } from './tower.ts';
 
@@ -246,7 +247,7 @@ function hears(c: C, men: number[]) {
 
 export function liftTalk(c: C) {
   const t = since(c, 'stairs/gone'), him = since(c, 'guard/follows') >= 0;
-  if (t > 1.6 && mark(c, 'said/stairs')) c.act(lines.stairs);
+  if (t > 1.6 && t < 8 && calm(c, 0) && mark(c, 'said/stairs')) c.act(lines.stairs);
   if (t > 5 && since(c, 'lift/go') < 0 && living(c).some((p) => floorOf(p) === 5) && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
   if (t > 9.5 && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
   if (since(c, 'lift/go') > 1.2 && mark(c, 'said/hush')) c.act(him ? lines.hush : lines.hushAlone);
