@@ -157,6 +157,28 @@ test('a wave carries him off, he steers a little, and comes up at the end', () =
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
+test('whoever climbs down a ladder walks away from its foot, whichever way he goes, and whoever falls past it still catches it', () => {
+  // The way of the watch tower in mission 4: it begins a step before the wall and a hand above the ground.
+  const climb: CourseDef = {
+    pieces: [{ id: 'wall', at: [0, 0, -6], blocks: [{ at: [0, 3, -2], half: [4, 3, 2] }], keys: [] }],
+    lines: [{ id: 'rungs', kind: 'climb', out: [0, 1], speed: 2.5, points: [[0, 0.2, -5.1], [0, 0.2, -5.6], [0, 6, -5.6], [0, 6, -6.8]] }],
+  };
+  const ways: Record<string, (t: number) => Partial<InputFrame>> = {
+    'backwards': () => ({ moveY: -1 }),
+    'turned round': () => ({ yaw: Math.PI, moveY: 1 }),
+    'turned round, sprinting': () => ({ yaw: Math.PI, moveY: 1, buttons: B.sprint }),
+    'backwards and to the side': () => ({ moveY: -0.7, moveX: 0.7 }),
+    'jumping': (t) => ({ moveY: -1, buttons: t % 10 < 2 && t < 220 ? B.jump : 0 }),
+  };
+  for (const [name, way] of Object.entries(ways)) {
+    const run = online(climb, [0, 0, -4], 260, (t) => (t < 80 ? { moveY: 1 } : t < 160 && name !== 'jumping' ? { moveY: -1 } : way(t)));
+    assert.ok(run.path.some((p) => p[1] > 2), name + ': was up there');
+    assert.ok(!run.me.stunt && run.me.position[1] < 0.05 && Math.hypot(run.me.position[0], run.me.position[2] + 5.1) > 1.2, `${name}: ${run.me.position.join()} ${run.me.stunt?.kind}`);
+    assert.ok(run.worst < 0.05, `${name}: corrected by ${run.worst} m at ${run.worstAt}`);
+  }
+  const falls = online(climb, [0, 4, -5.2], 40, () => ({ moveY: 1 }));
+  assert.ok(falls.kinds.has('climb'), 'pressing towards it he catches it in the air');
+});
 test('climbing a wall and squeezing through a gap', () => {
   const climb: CourseDef = {
     pieces: [{ id: 'wall', at: [0, 0, -6], blocks: [{ at: [0, 3, -2], half: [4, 3, 2] }], keys: [] }],
