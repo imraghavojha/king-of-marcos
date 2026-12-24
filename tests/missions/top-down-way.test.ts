@@ -148,6 +148,17 @@ test('two of theirs in one place: one steps aside, whoever he is', built, async 
   for (const [k, i] of two.entries()) [v.x[i], v.y[i], v.z[i]] = [131.894 + 0.033 * k, -34.03, 86.672 + 0.034 * k];
   t.wait(3);
   assert.ok(gap() > 0.4, 'on the ramp they are ' + gap().toFixed(2) + ' m apart');
+  // Both have run away from somebody into the same corner of the stairs, and whatever moves them, their legs push them back. One gives up.
+  t.put(t.p, [132.14, -18.37, 62.12]);
+  g.runtime.act({ group: 'pairs', pose: 'flee' } as never);
+  let k = 0;
+  for (; k < 30 * 5 && two.every((i) => v.pose[i] !== 1); k++) {
+    for (const i of two) [v.x[i], v.y[i], v.z[i]] = [153.556, -16.54, 58.715];
+    t.step();
+  }
+  assert.ok(k < 80, 'nobody gives up in the corner');
+  t.wait(3);
+  assert.ok(gap() > 0.3, 'in the corner they are ' + gap().toFixed(2) + ' m apart');
 });
 
 test('whoever is across and does not look round has the way on within half a minute', built, async () => {

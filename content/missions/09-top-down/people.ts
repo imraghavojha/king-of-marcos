@@ -109,8 +109,14 @@ export function apart(c: C) {
         const x = v.x[i] - v.x[j], z = v.z[i] - v.z[j];
         if (x * x + z * z > 0.07 || !(a.hp[j] > 0) || v.engine[j] || Math.abs(v.y[i] - v.y[j]) > 0.5) continue;
         // The one who has nothing to do there. Whoever works or sits stays where his work is.
-        const k = v.pose[i] ? j : i;
+        const k = v.pose[i] ? j : i, runs = [k, i, j].find((q) => v.pose[q] === FLEE || (!v.pose[q] && a.panic[q] > 0));
         if (!v.pose[k] || v.pose[k] === 6) c.counters['apart/' + v.id[k]] = 12;
+        // Two have run into the same corner, and their legs would push them back into it for ever. After two seconds one gives up and sits down beside it.
+        if (runs === undefined || (c.counters['corner/' + v.id[runs]] = (c.counters['corner/' + v.id[runs]] ?? 0) + 1) < 4) continue;
+        delete c.counters['corner/' + v.id[runs]];
+        c.counters['ran/' + v.id[runs]] = CORNERED;
+        c.counters['apart/' + v.id[runs]] = 12;
+        pose(g, runs, 'sit');
       }
     }
   for (const key in c.counters) {
@@ -260,6 +266,8 @@ export function banner(c: C) {
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
 const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6, saws: 6, 'life/listener/0': 6 };
 const FLEE = 7;
+/** In `ran/`: he has got as far as he can. Nobody sends him on. */
+const CORNERED = 2;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
 }
@@ -281,7 +289,7 @@ export function runners(c: C) {
     }
     // Any noise makes the engine put a running man back on guard. These have heard enough.
     for (let i = 0; i < v.count; i++) {
-      if (a.group[i] !== code || !(a.hp[i] > 0) || !c.counters['ran/' + v.id[i]]) continue;
+      if (a.group[i] !== code || !(a.hp[i] > 0) || c.counters['ran/' + v.id[i]] !== 1) continue;
       a.startle[i] = 0;
       if (v.pose[i] !== FLEE) pose(g, i, 'flee');
     }
