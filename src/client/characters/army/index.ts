@@ -377,7 +377,10 @@ export class Army implements ClientModule {
     if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles);
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
-      band = 0;
+      band = 0,
+      // Men drawn so far at the two finest levels.
+      fine = 0,
+      rich = 0;
     for (let k = 0; k < this.first.length && count < this.limit; k++) {
       if (c && band < this.bands.length && k === this.bands[band].far) {
         const b = this.bands[band++];
@@ -440,7 +443,11 @@ export class Army implements ClientModule {
         if (m.slot < 0) continue;
         const near = count < c.budget.near || (!!outfit.look.boss && k < 14);
 
-        let level = near && k < 5 ? 0 : near && k < 14 ? 1 : k < 30 ? 2 : 3;
+        // Detail by how tall he stands in the picture, in pixels of a 1080 line screen, so a rifle sight asks for more and a crowd at the
+        // lens cannot eat everything. Whoever has a level keeps it a little longer, or he would flicker on the border.
+        const tall = (cam.projectionMatrix.elements[5] * 972 * outfit.look.height) / Math.max(0.3, m.distance),
+          keep = (l: number) => (m.level <= l && !fresh ? 0.92 : 1);
+        let level = near && fine < 12 && tall > 468 * keep(0) ? 0 : near && rich < 70 && tall > 180 * keep(1) ? 1 : tall > 67 * keep(2) ? 2 : 3;
         if (dense) {
           // Keep detailed faces in the front row, with a dead band at both edges.
           const d = m.distance,
@@ -449,6 +456,8 @@ export class Army implements ClientModule {
             d < 2.45 && count < 1 ? 0 : d < 4.85 + keep && count < 6 ? 1 : d < 7.4 + (m.level === 2 ? 0.5 : 0) && count < 30 ? 2 : 3;
         }
         while (level < 3 && c.solid.written + outfit.solid[level] > c.solid.capacity * 0.78) level++;
+        if (level === 0) fine++;
+        else if (level === 1) rich++;
         // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
         const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
         m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
