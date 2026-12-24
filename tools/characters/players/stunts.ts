@@ -40,6 +40,8 @@ export const SCENES: Record<string, Scene> = {
   carry: { start: [80, 20, 8], seconds: 4.6, view: [0.9, 0.25, 3.4], steps: [[0, 0, 0, 0], [0.7, 0, 0, 1], [1.9, 0, 0, 0], [2.6, 0, 0, 0]], host: (p, t) => { if (t < 3.5) p.holding = 'bottle'; else delete p.holding; if (t > 2.4 && t < 3.5) p.arming = true; else delete p.arming; } },
   hooked: { start: [80, 20, 8], seconds: 4.4, view: [1.35, 0.25, 3.4], weapon: 'pistol', rope: [80, 20, -10], steps: [[0, 0, 0, 0], [2.4, K.aim, 0, 0], [3.4, 0, 0, 0]], host: (p, t) => { if (t < 0.5) return; p.hooked = 5; p.velocity[0] = 0; p.velocity[2] = -2.2; } },
   drag: { start: [80, 20, -6], seconds: 4.4, view: [1.35, 0.4, 3.8], weapon: 'pistol', drag: true, steps: [[0, 0, 0, 0], [0.4, 0, 0, -1], [2.6, K.aim, 0, -1]] },
+  jump: { start: [80, 20, 0], seconds: 2.0, view: [1.2, 0.15, 3.4], steps: [[0, 0, 0, 0], [0.4, K.jump, 0, 0], [0.5, 0, 0, 0]] },
+  reverse: { start: [80, 20, 0], seconds: 3.2, view: [1.2, 0.15, 3.6], steps: [[0, 0, 0, 1], [1.2, 0, 0, -1], [2.4, 0, 0, 0]] },
   floored: { start: [80, 20, 0], seconds: 3, view: [1.2, 0.3, 3.8], steps: [[0, 0, 0, 0]], host: (p, t) => { if (Math.abs(t - 0.5) < 0.017) p.floored = 24; } },
   held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.2, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
 };

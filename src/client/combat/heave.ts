@@ -55,7 +55,7 @@ export function heave(e:Heave,ctx:ClientContext) {
   const down=!crack&&low[1]-floor<4,at:Vec3=crack?e.position:down?[low[0],floor+.25,low[2]]:low;
   // Chips and splinters in the air, each one sharp.
   for(let i=0,n=(14+40*force)*few;i<n;i++) {
-    const a=r.next()*6.283,out=(1.5+5*force)*(.3+r.next()),g=p.emit(chip&&i%2?TILE.splinter+(i>>1&1):TILE.lump+(i&3),across(at,crack?.1:.7),chip&&i%2?0xb09470:i%3?pale:tint,chip&&i%2?.1+r.next()*.22:.03+r.next()**3*.16,1+r.next()*1.1,1);
+    const a=r.next()*6.283,out=(1.5+5*force)*(.3+r.next()),g=p.emit(chip&&i%2?TILE.splinter+(i>>1&1):TILE.lump+(i&3),across(at,crack?.1:.7),chip&&i%2?(ctx.environment.wetness>.4?0x3d2c1d:0x8a6c49):i%3?pale:tint,chip&&i%2?.1+r.next()*.22:.03+r.next()**3*.16,1+r.next()*1.1,1);
     g.vel.set(Math.cos(a)*out,1.5+r.next()*4.5*force,Math.sin(a)*out);g.gravity=9.81;g.drag=.5;g.spin=r.signed()*12;if(down)g.floor=floor+.03;
   }
   // A sheet pressed out along the ground. In the open air it is a puff on every side.
@@ -67,6 +67,8 @@ export function heave(e:Heave,ctx:ClientContext) {
   }
   if(crack)return;
   if(down) { const ring=p.emit(TILE.wave,[low[0],floor+.05,low[2]],pale,reach,.42,.4);ring.flat=true;ring.growth=reach*2+16*force; }
+  // A part of a house on the ground: that is no puff, that is weather.
+  if(down&&power>=.7&&(house||e.what==='break')){fx.haze.collapse(at,reach,tint,pale);return;}
   // What hangs in the air afterwards: low, torn, and gone with the wind.
   for(let i=0,n=(4+5*force)*few*(.4+.6*dry);i<n;i++) {
     const cloud=fx.haze.puff([at[0]+r.signed()*reach*.8,at[1]+.5+r.next()*1.6,at[2]+r.signed()*reach*.8],[r.signed()*1.6,.4+r.next()*.7,r.signed()*1.6],1.8+force*1.6,2+r.next()*1.6,i%2?tint:pale,.4*dry,2.2+force*2.2,1.7);

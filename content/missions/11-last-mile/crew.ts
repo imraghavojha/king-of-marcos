@@ -5,7 +5,7 @@ import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
-import { CREW, roads, TRUCK, type RoadId } from './places.ts';
+import { CREW, HALVES, roads, TRUCK, type RoadId } from './places.ts';
 import { spotOn } from './riders.ts';
 import { nearest, steer, track } from './wheel.ts';
 import { lines } from './lines.ts';
@@ -67,6 +67,20 @@ export function theft(c: C) {
   c.act(lines.stolen);
 }
 
+const passes = new Map<RoadId, { at: number; lane: number }[]>();
+/** Their own wagons stand across half of the street. They know which half. Metres from the middle, or undefined where nothing stands. */
+export function around(road: RoadId, at: number): number | undefined {
+  let list = passes.get(road);
+  if (!list) {
+    const t = track(roads[road]);
+    list = HALVES.flatMap(([x, , z]) => {
+      const n = nearest(t, x, z), a = Math.max(0, n - 1), b = Math.min(t.x.length - 1, n + 1), dx = t.x[b] - t.x[a], dz = t.z[b] - t.z[a], d = Math.hypot(dx, dz) || 1, side = ((x - t.x[n]) * -dz + (z - t.z[n]) * dx) / d;
+      return Math.hypot(t.x[n] - x, t.z[n] - z) < 6 ? [{ at: n, lane: -Math.sign(side) * 2.4 }] : [];
+    });
+    passes.set(road, list);
+  }
+  return list.find((w) => at > w.at - 16 && at < w.at + 4)?.lane;
+}
 /** How far ahead of the nearest of you along its road, roughly. */
 const lead = (c: C, car: Car) => Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2])));
 /** They drive as people drive who learned it by watching. Fast while nobody is near, badly when somebody is. */
@@ -84,10 +98,14 @@ export function flight(c: C) {
   const far = lead(c, car), t = since(c, 'stolen'), road = roads.river;
   // Uncatchable at first, so that there is a chase. Then tired, then careless. Far ahead they wait to be seen.
   const near = driven(c).reduce((most, v) => Math.max(most, v.speed), 0), calm = Math.max(0, Math.min(1, (t - 42) / 45)), pace = 22 - 8 * calm;
-  const cruise = far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace;
+  // Nobody comes after them but on foot. That makes them careless, and they stall it.
+  counters['truck/bored'] = driven(c).length ? 0 : (counters['truck/bored'] ?? 0) + 1;
+  const stalled = counters['truck/bored'] > 12 * 30;
+  if (counters['truck/bored'] === 12 * 30 + 1) c.act({ signal: 'crew/stalls' });
+  const cruise = stalled ? 0 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace;
   // With somebody on their bumper they take the corners on two wheels.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
-  const lane = Math.sin(c.tick / 34) * (far < 22 ? 1.9 : 0.8);
+  const lane = around('river', counters['truck/at']) ?? Math.sin(c.tick / 34) * (far < 22 ? 1.9 : 0.8);
   const n = track(road).x.length;
   counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 0.9) : cruise, lane, 1.3 - 0.3 * calm);
   // Their car is worth more to them than to you. It smokes, it does not end.
@@ -262,7 +280,7 @@ export function rival(c: C, road: RoadId, leaveAt: Vec3) {
   const here = counters['rival/at'], yours = nearest(t, mine.position[0], mine.position[2]), gap = (yours - here) * 2;
   const side = Math.sin((c.tick - counters.rival) / 50) > 0 ? 1 : -1, level = Math.abs(gap) < 4;
   // Up to your door, then over.
-  counters['rival/at'] = steer(car, roads[road], here, Math.max(5, Math.min(23, mine.speed + (gap > 0 ? Math.min(7, 1 + gap * 0.3) : gap * 0.6))), level ? side * 0.9 : side * 3.2);
+  counters['rival/at'] = steer(car, roads[road], here, Math.max(5, Math.min(23, mine.speed + (gap > 0 ? Math.min(7, 1 + gap * 0.3) : gap * 0.6))), around(road, here) ?? (level ? side * 0.9 : side * 3.2));
   const hop = level && Math.hypot(car.position[0] - mine.position[0], car.position[2] - mine.position[2]) < 4.6;
   counters['rival/hop'] = hop ? (counters['rival/hop'] ?? 0) + 1 : 0;
   if (counters['rival/hop'] === 20) c.act({ signal: 'riders/stands' });

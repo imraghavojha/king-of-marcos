@@ -15,6 +15,9 @@ test('no grass, bush, trunk or branch inside any building', { skip }, () => {
   const file = (name: string) => readFileSync(`${folder}/${name}`), cover = own(gunzipSync(file('cover.bin'))), [, W, H] = new Uint32Array(cover, 0, 4), [X, Z] = new Float32Array(cover, 16, 2), cells = new Uint8Array(cover, 24, W * H);
   const rooms = readRooms(built, { W, H, X, Z }), shapes = readShapes(folder), names: string[] = JSON.parse(file('plants.json').toString()).variants.map((v: { name: string }) => v.name);
   let floors = 0, grass = 0; for (let k = 0; k < cells.length; k++) if (rooms.floor[k]) { floors++; if (cells[k] !== FLOOR) grass++; }
+  // The check itself must not be blind: this crape myrtle reached into the lounge of the clubhouse, just inside the wall, and once went unnoticed.
+  const known = Float32Array.of(3508.9, -31.97, -373.3, 0, 1.25, 0.85, 2080, names.indexOf('crepe')); let most = 0; for (let turn = 0; turn < 6; turn++) { known[3] = turn; most = Math.max(most, share(rooms, shapes, known)); }
+  assert.ok(most > TOO_MUCH, `the known tree in the lounge is noticed: ${most}`); assert.ok(rooms.onFloor(3514.8, -31.9, -363.3), 'and so is a bush in the lounge');
   const list = own(gunzipSync(file('instances.bin'))), [, count, trees] = new Uint32Array(list, 0, 4), rows = new Float32Array(list, 16, count * 8), roofs = new Int32Array(own(file('roofs.bin'))), onRoof = new Set<number>();
   for (let i = 0; i < roofs.length; i += 3) onRoof.add(roofs[i]);
   const found: Record<string, number> = {}, where: string[] = [];

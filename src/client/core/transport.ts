@@ -126,6 +126,7 @@ class NetClient implements NetTransport {
   private socket: WebSocket | null = null;
   private decoder: SnapshotDecoder | null = null;
   private playout = new Playout(0);
+  /** Inputs that have not gone out yet. */
   private frames: TimedInput[] = [];
   private echo: { stamp: number; at: number } | null = null;
   private heardAt = 0;
@@ -160,7 +161,8 @@ class NetClient implements NetTransport {
     if (this.status === 'closed') return;
     const now = performance.now();
     this.frames.push({ ...input, view: this.playout.viewTick(now) });
-    if (this.frames.length > MAX_INPUT_FRAMES) this.frames.splice(0, this.frames.length - MAX_INPUT_FRAMES);
+    // More than two seconds that never went out are of no use to anybody.
+    if (this.frames.length > 60) this.frames.shift();
     if (now - this.sentAt > SEND_EVERY_MS * 0.7) this.flush(now);
   }
   onSnapshot(listener: (s: Snapshot) => void) { this.snapshotListener = listener; }
@@ -182,10 +184,24 @@ class NetClient implements NetTransport {
     if (this.status === 'connected' && now - this.heardAt > SILENCE_MS) { this.lost(); return; }
     if (!this.decoder) return;
     for (const { snapshot, events } of this.playout.advance(now)) {
+      this.keep(events);
       this.snapshotListener?.(snapshot);
       if (events.length) this.eventListener?.(events);
     }
     if (now - this.sentAt > SEND_EVERY_MS * 1.3) this.flush(now);
+  }
+
+  /**
+   * Whoever comes in loads for half a minute, or for five the first time, and hears nothing meanwhile. Walls that break in that time
+   * would stand for him for good. So what `onStart` tells him always includes everything up to now.
+   */
+  private keep(events: SimEvent[]) {
+    if (!this.started) return;
+    for (const e of events) {
+      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      const list = (this.started.broken[e.building] ??= []);
+      if (e.type === 'panelBreak') list.push(e.panel); else list.push(...e.panels);
+    }
   }
 
   private open() {
@@ -247,7 +263,9 @@ class NetClient implements NetTransport {
     this.newest = packet;
     this.self = packet.players.find((p) => p.id === this.playerId) ?? null;
     this.vehicle = packet.vehicles?.find((v) => v.id === this.self?.vehicle) ?? null;
-    if (this.self) { const done = this.self.ackSeq; while (this.frames.length && this.frames[0].seq <= done) this.frames.shift(); }
+    // He is put somewhere else in this very frame, so he must hear of it in this frame too: his eyes close over the jump.
+    const mine = packet.events.filter((e) => (e.type === 'brought' || e.type === 'moved') && e.player === this.playerId);
+    if (mine.length) { packet.events = packet.events.filter((e) => !mine.includes(e)); this.eventListener?.(mine); }
     this.playout.push(packet, now);
     // Timers sleep in a hidden tab but messages do not, so confirm from here when the timer is late.
     if (now - this.sentAt > SEND_EVERY_MS * 2) this.flush(now);
@@ -256,14 +274,17 @@ class NetClient implements NetTransport {
   private flush(now: number) {
     const socket = this.socket;
     if (!this.decoder || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 16_384) return;
-    const data = encodeInput({
-      epoch: this.decoder.epoch, ack: this.decoder.ack, stamp: Math.round(now) & 0xffff,
-      echo: this.echo && { stamp: this.echo.stamp, held: Math.round(now - this.echo.at) }, frames: this.frames,
-    });
-    this.echo = null;
+    // Whatever has been handed to the socket arrives, and in order. So every input goes out once. After a hitch there are many at once.
+    do {
+      const data = encodeInput({
+        epoch: this.decoder.epoch, ack: this.decoder.ack, stamp: Math.round(now) & 0xffff,
+        echo: this.echo && { stamp: this.echo.stamp, held: Math.round(now - this.echo.at) }, frames: this.frames.splice(0, MAX_INPUT_FRAMES),
+      });
+      this.echo = null;
+      this.counts.bytesUp += data.length;
+      socket.send(data as Uint8Array<ArrayBuffer>);
+    } while (this.frames.length);
     this.sentAt = now;
-    this.counts.bytesUp += data.length;
-    socket.send(data as Uint8Array<ArrayBuffer>);
   }
 
   private text(message: object) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }

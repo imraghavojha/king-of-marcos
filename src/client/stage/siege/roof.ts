@@ -68,6 +68,22 @@ export const LOOKS = {
   arrows(b: Build, seed: number) {
     const r = rand(seed); for (let i = 0; i < 15; i++) { const x = (r() - 0.5) * 5, z = (r() - 0.5) * 5, l = 0.5 + 0.14 * r(); b.rod('wood', 0x7c603f, [[x, 0, z], [x + (r() - 0.5) * 0.12, l, z - 0.34 - 0.1 * r()]], 0.016, 1, 3); b.beam('cloth', 0x8d846f, [x + 0.01, l - 0.12, z - 0.3], [x + 0.01, l, z - 0.37], 0.045, 0.006); }
   },
+  /** What gets dropped when people run: nothing one could stumble over. */
+  litter(b: Build, seed: number) {
+    const r = rand(seed), at = () => (r() - 0.5) * 6.4;
+    for (let i = 0; i < 9; i++) { const x = at(), z = at(), a = r() * 6.28, l = 0.3 + r() * 0.7; b.beam('wood', [oak, 0x57412c, 0x7c603f][i % 3], [x, 0.025, z], [x + Math.cos(a) * l, 0.03 + 0.03 * r(), z + Math.sin(a) * l], 0.05 + 0.09 * r(), 0.03, 0, 0.12); }
+    for (let i = 0; i < 2; i++) { const x = at(), z = at(), t = r() * 3; b.plate('wood', [0x6b2320, 0x4c4a38][i], [x, 0.05, z], [Math.cos(t), 0.04, Math.sin(t)], [-Math.sin(t), 0.05, Math.cos(t)], poly(14, 0.4), 0.05, 0x2a1c12); b.beam('iron', steel, [x, 0.06, z], [x, 0.13, z], 0.16, 0.16); }
+    const x = at(), z = at(); b.rod('cloth', 0x8a7b58, Array.from({ length: 26 }, (_, i) => [x + Math.cos(i * 0.62) * (0.34 + 0.05 * Math.sin(i)), 0.03 + (i % 9) * 0.006, z + Math.sin(i * 0.62) * (0.3 + 0.004 * i)] as Vec3), 0.035, 1, 4);
+    b.sheet('cloth', [0x3a4a55, 0x5a4a3a, 0x4a2a28][seed % 3], [at(), 0.05, at()], [1, 0, 0.2], [0, 0.005, 1], 1.3, 1.6, seed, { nails: false, bulge: 0.03, curl: 0.05, ragged: 0.12, sway: 0 });
+    for (let i = 0; i < 14; i++) { const u = at(), w = at(); b.beam('paint', 0xa8893c, [u, 0.012, w], [u + 0.03, 0.012, w + 0.045], 0.014, 0.014); }
+  },
+  /** On top of the wall and hung over it: bags, a door, tarps that beat in the wind. Origin on the crown of the parapet. */
+  crown(b: Build, seed: number) {
+    const r = rand(seed);
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 8 - row; i++) if (r() > 0.14) { const x = (i - 3.5 + row * 0.5) * 0.52; b.rod('cloth', [sand, 0x5e5540, 0x7a6d50][Math.floor(r() * 3)], [[x - 0.27, 0.11 + row * 0.22, 0], [x, 0.14 + row * 0.22, 0.03 * r()], [x + 0.28, 0.11 + row * 0.22, 0]], 0.29, 0.92, 7); }
+    b.sheet('cloth', [0x24425c, 0x5a5145, 0x3b4a35][seed % 3], [-0.9, 0.36, 0.2], [1, 0, 0], [0, -1, 0.06], 1.9, 1.15, seed, { nails: false, ragged: 0.07, sway: 0.14 });
+    b.beam('wood', oak, [0.4, 0.2, 0.22], [2.5, 0.26, 0.24], 0.04, 0.55, 0.12, 0.08); for (let i = 0; i < 4; i++) { const x = (r() - 0.5) * 4; b.rod('wood', 0x7c603f, [[x, 0.2, -0.1], [x + 0.1 * r(), 0.75, -0.55]], 0.018, 1, 3); }
+  },
   /** For the owner of the mission as well: eight metres, two hooks at the top. Foot at the origin, leans towards -z when raised. */
   ladder(b: Build) {
     for (const s of both) { b.rod('wood', 0x7c603f, [[s * 0.27, 0, 0], [s * 0.25, 6, 0.03], [s * 0.23, 12.4, 0]], 0.1, 0.8, 6); b.rod('iron', steel, [[s * 0.23, 12.1, 0], [s * 0.23, 12.45, -0.05], [s * 0.23, 12.4, -0.5], [s * 0.23, 12.1, -0.55]], 0.05, 0.6, 5); }
@@ -84,8 +100,11 @@ export const DECK: Prop[] = [
   { kind: 'burntCar', a: 30.4, o: -5.4, turn: -0.5, seed: 12 }, { kind: 'sandbags', a: 31.6, o: -9.2, turn: 0.35, seed: 13 }, { kind: 'lampPost', a: 38.5, o: -8.8, turn: 1.35 }, { kind: 'tyres', a: 33.8, o: -2.6, turn: 2, seed: 14 }, { kind: 'blocks', a: 45.6, o: -4.4, turn: 1.2, seed: 15 }, { kind: 'crates', a: 47, o: -9.4, turn: 0.2, seed: 16 },
   // Behind, along the far wall.
   { kind: 'burntCar', a: 25, o: -32.6, turn: 1.6, seed: 18 }, { kind: 'crates', a: 3.5, o: -34, turn: 0.1, seed: 19 },
+  ...[[4, -4, 31], [11, -8.5, 32], [19, -8, 33], [13.5, -3, 34], [-7, -11, 35], [31, -13, 36], [-16, -8, 37], [42, -6, 38], [20, -27, 39], [2, -29, 40]].map(([a, o, seed]): Prop => ({ kind: 'litter', a, o, turn: seed, seed })),
   { kind: 'arrows', a: 5, o: -5, turn: 0, seed: 21 }, { kind: 'arrows', a: 21, o: -4, turn: 0, seed: 22 }, { kind: 'arrows', a: -6, o: -7, turn: 0, seed: 23 }, { kind: 'arrows', a: 13, o: -10, turn: 0, seed: 24 }, { kind: 'arrows', a: 31, o: -8, turn: 0, seed: 25 },
 ];
+/** Along the crown of the parapet, 26.05 m up. Not where the bridge comes down, nor where the ladders lean, nor where the wall is missing. */
+export const CROWN: Prop[] = ([[-18, 41], [-12.5, 42], [-6.5, 43], [30, 45], [36, 46], [43, 47]] as const).map(([a, seed]) => ({ kind: 'crown', a, o: 0.02, turn: Math.PI, seed }));
 /** Cars that are still whole. Drawn by the stage's own model. */
 export const PARKED = [{ a: 15, o: -33.4, turn: 0.03 }, { a: 19, o: -33.2, turn: -0.04 }, { a: 33.5, o: -33.4, turn: 0 }, { a: 41, o: -33.3, turn: 0.05 }, { a: -20, o: -17.5, turn: 1.6 }];
 /** Half sizes of what stops people. The rest one steps over. */

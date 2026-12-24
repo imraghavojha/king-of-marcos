@@ -18,7 +18,7 @@ The score was written and rendered for this game. Effects without an entry here 
 
 ## Made here
 
-Made by our own scripts from noise and struck bodies, with no recording in them, CC0 1.0: everything in `sfx/acts.py` (hands, blades, doors, slides, water, and the big pieces that come down), `sfx/places.py` (what each mission is remembered by, and the blows of a big moment), `sfx/calls.py` (whistles, a hand bell and a horn that goes away) and `sfx/ranks.py` (the far crowd, the ranks and their drum; the voices are computed, nobody was recorded or copied).
+Made by our own scripts from noise and struck bodies, with no recording in them, CC0 1.0: everything in `sfx/acts.py` (hands, blades, doors, slides, water, and the big pieces that come down), `sfx/places.py` (what each mission is remembered by, and the blows of a big moment), `sfx/calls.py` (whistles, a hand bell and a horn that goes away), `sfx/scenes.py` (the film scenes), `sfx/tells.py` (what the bosses announce), `sfx/signals.py` (bells, the hall and the lake, the scoreboard, dam, wave and bridge), `sfx/siege.py` (the siege tower) and `sfx/ranks.py` (the far crowd, the ranks and their drum; the voices are computed, nobody was recorded or copied).
 
 ## Single recordings
 

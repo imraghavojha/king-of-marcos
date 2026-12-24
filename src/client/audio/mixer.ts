@@ -72,6 +72,10 @@ export class Mixer {
     this.all = Array.from({ length: VOICES[tier][0] }, (_, index) => ({ index, id: '', take: null, spec: null, mode: FLAT_MODE, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null }));
   }
 
+  /** Something stands between you and every crowd: decibels, and the frequency above which nothing comes through (0: all of it). */
+  wood(db: number, cut: number) { this.boards.db = db; this.boards.cut = cut; }
+  private readonly boards = { db: 0, cut: 0 };
+
   /** Call once a frame, before anything plays. */
   frame(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
     const { ear, all } = this, h = Math.hypot(fx, fz) || 1;
@@ -97,6 +101,7 @@ export class Mixer {
     if (urgent) level = Math.max(level, 0.16);
     const e = this.ear, behind = d > 1 && ((c.x - e.x) * e.fx + (c.y - e.y) * e.fy + (c.z - e.z) * e.fz) / d < -0.2;
     this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * 0.05 ** Math.min(1.2, wall);
+    if ((this.boards.db || this.boards.cut) && spec.crowd) { level *= toGain(this.boards.db); if (this.boards.cut) this.cuts.x = Math.min(this.cuts.x, this.boards.cut); }
     // More of the room and less of the source as it moves away.
     this.cuts.send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
     return (c.level = level * this.trim[spec.bus]);

@@ -55,6 +55,22 @@ export const CASES: Record<string, (mission: string) => Case> = {
     const p = e.game.s.players.find((q) => q.id === fourth.net.playerId)!;
     if (e.game.world.blocked(p.position[0], p.position[1], p.position[2], 0.25, 1.2) && p.vehicle === null) wrong('the fourth stands in a wall');
   },
+  /** One machine is slow. While it loads, the others knock down a wall. */
+  loading: (mission) => async (e, wrong) => {
+    await crew(e, mission, 2);
+    await e.run(3);
+    const { world } = e.game, tick = e.game.tick.bind(e.game), [x, , z] = e.game.s.players[0].position;
+    const near = world.boxes.map((b, i) => ({ i, d: Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) })).filter(({ i, d }) => d < 40 && world.hp[i] > 0 && world.boxes[i].panel.kind === 'wall').sort((a, b) => a.d - b.d).slice(0, 12);
+    if (near.length < 5) wrong('there is no wall to knock down');
+    let left = near.length;
+    e.time.at(e.time.now + 8000, () => { e.game.tick = () => { const out = tick(); if (left) world.damage(e.game, near[--left].i, 1e6, [0, 1, 0], world.boxes[near[left].i].panel.center); return out; }; });
+    const slow = await e.arrive(undefined, 20);
+    if (left) wrong('the wall did not come down in time');
+    await e.run(3);
+    settled(e, wrong, 'after twenty seconds of loading');
+    const still = near.filter(({ i }) => slow.level.world.hp[i] > 0 && !(world.hp[i] > 0)).length;
+    if (still) wrong(`${still} panels stand only for the one who was loading`);
+  },
   /** The line breaks and comes back. The same player, the same place, the same gun. */
   back: (mission) => async (e, wrong) => {
     await crew(e, mission, 3);

@@ -39,7 +39,7 @@ At the end of a mission the two strongest go into the save at half strength (`Ca
 
 ## 3. How the army answers
 
-One answer at a time, in at most two encounters of three, never in the first fight of a mission. It is **seen before it is felt**: at least 4 s, or 25 m, before it matters, with a sound of its own and a line from a soldier or a friend the first time ("They're looking up now"). It changes who comes and how they stand. It never makes them stronger, and never makes your way useless, only dearer.
+One answer at a time, in at most two encounters of three, never in the first fight of a mission. The director brings it with a new group. But he sends only two or three of those while there is something to answer, so a group that **lives there** may take it on as well: three men or more, 16 to 60 m away, who have noticed nobody yet. They have only what they had, so this goes for `still`, `blast`, `roof`, `indoors` and, with a sergeant among them, `officer`. Planks, dogs and stakes have to be brought. It is **seen before it is felt**: at least 4 s, or 25 m, before it matters, with a sound of its own and a line from a soldier or a friend the first time ("They're looking up now"). It changes who comes and how they stand. It never makes them stronger, and never makes your way useless, only dearer.
 
 | Habit | Answer you can see | The weakness it opens |
 |---|---|---|

@@ -60,10 +60,13 @@ export class Prediction {
     this.cooldown=this.cooldown>0?Math.max(-.999,this.cooldown-(frame.seq-this.seq)):0;
     this.seq=frame.seq;
     if (this.cooldown>0 || p.stance==='dead' || p.vehicle!==null && p.deck===undefined)return;
-    if (noHand(p)) return;
-    const grenade=!!(pressed&Button.throwItem) && p.stance!=='downed' && !oneHand(p);
+    if (noHand(p) || p.unarmed || p.floored || p.carrying || ctx.snapshot?.weaponsLowered) return;
+    // One hand is on a friend's collar, on the rope or on the edge. The host puts the pistol into the other.
+    const single=oneHand(p) || p.dragging!==undefined || p.hooked!==undefined;
+    // With something off the street in his hand the key throws that, and it is no shot.
+    const grenade=!!(pressed&Button.throwItem) && p.stance!=='downed' && !single && !p.holding;
     if(!grenade && (!(frame.buttons&Button.fire)||pressed&(Button.melee|Button.reload)))return;
-    const weapon=grenade?'grenade':p.stance==='downed'||oneHand(p)?p.weapon:this.loadout[frame.weaponSlot]??p.weapon;
+    const weapon=grenade?'grenade':p.stance==='downed'||single?p.weapon:this.loadout[frame.weaponSlot]??p.weapon;
     const spec=WEAPON_STATS[weapon];
     if(!grenade && weapon===p.weapon) {
       if(p.reloading && !(spec.perShell && p.ammo))return;

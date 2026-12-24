@@ -546,7 +546,7 @@ class Block(Place):
         m.box((-0.03, 0.05, 3.04), (0.03, 0.30, 3.08), "paint#2b2b2c")
         m.rod((0, 0.27, 2.98), (0, 0.27, 3.06), 0.15, "paint#2b2b2c", 14, 0.05)
         self.attach(name + " lamp", m, name, inside=False)
-        self.lamp(c.x + nx * 0.38, c.y + ny * 0.38, 2.94, 2600, 0xffb066, 18, name, False, direction=(nx * 0.45, ny * 0.45, -0.85), angle=1.2, softness=0.7, far=60, shadow=True, battery=True, face=[0.11, 0.03])
+        self.lamp(c.x + nx * 0.38, c.y + ny * 0.38, 2.94, 9000, 0xffb066, 20, name, False, direction=(nx * 0.45, ny * 0.45, -0.85), angle=1.2, softness=0.7, far=60, shadow=True, battery=True, face=[0.14, 0.03])
 
     def well(self):
         """Walls round the open middle, with a window to every bay and a way out at the bottom."""
@@ -593,15 +593,6 @@ class Block(Place):
         for x, y in self.garden_trees:
             bed.put("myrtle", x, y, self.ground(x, y), size=1.7)
         bed.save(self.folder)
-        m, rnd = M(), random.Random(self.info["slug"])
-        for k in range(14):
-            x, y = rnd.uniform(-7.8, 7.8), rnd.uniform(-6.6, 6.6)
-            if abs(y) > 1.4 and abs(x) > 1.0 and not (self.garden_beds and x < 2.5 and y > -2):
-                grounds.bush(m, x, y, self.ground(x, y), rnd.uniform(0.35, 0.7), rnd.choice(["carpet#43542f", "carpet#566a3c", "carpet#6f7446"]), 7, k)
-        for x, y in self.garden_trees:
-            grounds.myrtle(m, x, y, self.ground(x, y), int(x * y), 1.7)
-        if grounds.OLD_PLANTS:
-            self.attach("garden", m, "y1.0.0", inside=False)
 
     def corridors(self, skip=()):
         """Corridor walls with a door to every flat, then the walls between flats."""

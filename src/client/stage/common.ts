@@ -95,7 +95,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
                   : 'wait';
     const pos = mix(before, p.position, alpha);
     if (p.id === 'ybarra') {
-      f.actor('ybarra', 'elder', pos, walk ? 'run' : 'wave', walk ? face(before, p.position) : facing('ybarra', pos), { ground: true });
+      f.actor('person:ybarra', 'shawl', pos, walk ? 'run' : 'wave', walk ? face(before, p.position) : facing('person:ybarra', pos), { ground: true });
       continue;
     }
     if (p.id.startsWith('held') && f.m.id === '10-epiphany') {
