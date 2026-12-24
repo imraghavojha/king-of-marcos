@@ -2,39 +2,27 @@ diff --git a/src/client/stage/missions/07.ts b/src/client/stage/missions/07.ts
 index 51836bec..0529cddb 100644
 --- a/src/client/stage/missions/07.ts
 +++ b/src/client/stage/missions/07.ts
-@@ -182,11 +182,11 @@ function pins(f: Frame) {
-   if (!bus) return;
-   const [qx, qy, qz, qw] = bus.rotation, nose = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qx * qx));
+@@ -184,3 +184,3 @@ function pins(f: Frame) {
    const back = (d: number, y: number): Vec3 => [bus.position[0] + Math.sin(nose) * d, bus.position[1] + y, bus.position[2] + Math.cos(nose) * d], rear = back(5.05, 0.55), out = f.age('tow/out');
 -  if (f.active('wedge' + TOWED)) { const ring = f.at(wedges[TOWED], 0.2, 0.12, -0.05), long = Math.hypot(rear[0] - ring[0], rear[2] - ring[2]); rope(f, 'chain', ring, rear, Math.max(0.02, 0.9 - 0.06 * long), 'chain', 18); }
 +  if (f.active('wedge' + TOWED)) { const ring = f.at(wedges[TOWED], 0.2, 0.12, -0.05), long = Math.hypot(rear[0] - ring[0], rear[2] - ring[2]); rope(f, 'chain', ring, rear, Math.max(0.02, 0.9 - 0.06 * long), 'towChain', 18); }
    else if (out >= 0) {
-     const log = back(8.4, 0.1), jump = 0.25 * Math.max(0, 1 - out) * Math.abs(Math.sin(out * 9));
+@@ -188,3 +188,3 @@ function pins(f: Frame) {
      f.put('dragged', 'brace', [log[0], log[1] + 0.2 + jump, log[2]], { ground: out > 1, yaw: nose, pitch: 1.15, far: 110 });
 -    rope(f, 'chain', rear, back(7.3, 0.3), 0.12, 'chain', 4);
 +    rope(f, 'chain', rear, back(7.3, 0.3), 0.12, 'towChain', 4);
    }
- }
- /** A rope from here to there, hanging a little. */
 diff --git a/src/client/stage/river.ts b/src/client/stage/river.ts
 index eb6fcd0f..231583bf 100644
 --- a/src/client/stage/river.ts
 +++ b/src/client/stage/river.ts
-@@ -62,7 +62,7 @@ export const river = {
-     p.box(iron, [-0.21, 0.6, 0.05], [0.3, 0.13, 0.13], [0, 0, 0.17], 0.015);
-   },
+@@ -64,3 +64,3 @@ export const river = {
    // What holds the middle: a post out of somebody's porch, beaten through the foot of the wall, with a ring for a rope.
 -  pin(p: Part) {
 +  gatePin(p: Part) {
      p.rod(oak, [0, 0, -0.5], [0, 0.03, 0.62], 0.27);
-     for (const z of [0.1, 0.5]) p.rod(iron, [0, 0.01, z - 0.035], [0, 0.012, z + 0.035], 0.31);
-     p.box(0xd6b98a, [0, 0.03, 0.63], [0.2, 0.2, 0.03], undefined, 0.02);
-@@ -163,7 +163,7 @@ export const river = {
-     p.box(iron, [0.23, 0.68, 0.12], [0.3, 0.14, 0.14], [0, 0, 0.2], 0.015);
-   },
+@@ -165,3 +165,3 @@ export const river = {
    /** One metre of chain along z: links turned against each other. */
 -  chain(p: Part) {
 +  towChain(p: Part) {
      for (let i = 0; i < 6; i++) p.ring(iron, [0, 0, -0.42 + i * 0.167], 0.12, 0.2, i % 2 ? [1.571, 0, 0] : [1.571, 0, 1.571]);
-   },
-   /** Trunks and porch beams, thrown on a heap. */

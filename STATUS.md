@@ -10,7 +10,7 @@ cooler in 3, the bars and the three ties in 8 and the ring in 10 show the **tree
 every chain in 2, 3, 6, 10, 12, 13 and 14 is one metre of tow chain lying across its way instead of hanging along it. Nothing fails; one only sees it.
 
 `git apply src/client/stage/things/swaps/shared.patch` gives river's two their own names (`gatePin`, `towChain`) and changes the two lines of
-mission 7 that mean its chain. It fits `build` and `cloud/high-water`, before or after `07.patch`. Until high-water lands, the pin of the dam is
+mission 7 that mean its chain. It fits `build` and `cloud/high-water`. `07.patch` is made again on top of it: shared first, then 07. Until high-water lands, the pin of the dam is
 the small one; that branch has `dropPin` there already. A line in `score.ts` or a test that refuses double names would stop the next one.
 
 ## The last round: three for each mission, worst first
