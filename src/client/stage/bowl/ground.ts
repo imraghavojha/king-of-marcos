@@ -7,7 +7,7 @@ import { GATES, RING, onRing, ringed, things } from '../../../../content/mission
 
 // What three weeks of horses do to a football field in December. Two painted maps say where: what lies on the ground,
 // and how deep it has been trodden. The shader makes earth, water, sand and straw out of them.
-const { texture, vec2, vec3, float, mix, smoothstep, uv, cameraViewMatrix } = tsl;
+const { texture, vec2, vec3, float, mix, specularColor, specularColorBlended, specularF90, smoothstep, uv, cameraViewMatrix } = tsl;
 
 const X0 = -39.6, Z0 = -33, WIDE = 79.2, LONG = 120;
 let seed = 7;
@@ -176,15 +176,15 @@ export class Ground {
     const blood: Node = smoothstep(0.34, 0.66, under.b.mul(0.92).add(mid.b.sub(0.5).mul(1.1)).add(fine.g.sub(0.5).mul(0.5))).toConst();
     // Wet in the hollows, a drier crust on the edges of the prints.
     const dry: Node = smoothstep(-0.02, 0.24, rise.add(broad.r.sub(0.5).mul(0.35))).toConst();
-    const mud: Node = mix(vec3(0.032, 0.0205, 0.0125), vec3(0.112, 0.071, 0.04), dry).mul(fine.g.mul(0.7).add(0.62));
-    const dead: Node = mix(vec3(0.045, 0.047, 0.018), vec3(0.12, 0.1, 0.045), fine.r).mul(fine.b.mul(0.8).add(0.55));
+    const mud: Node = mix(vec3(0.021, 0.0125, 0.0068), vec3(0.062, 0.036, 0.0178), dry).mul(fine.g.mul(0.7).add(0.62));
+    const dead: Node = mix(vec3(0.026, 0.026, 0.009), vec3(0.066, 0.053, 0.021), fine.r).mul(fine.b.mul(0.8).add(0.55));
     // A yard line can still be read here and there, if somebody looks for it.
     const across: Node = p.y.sub(27).div(4.572).add(0.5).fract().sub(0.5).abs().mul(4.572);
     const paint: Node = smoothstep(0.075, 0.045, across).mul(smoothstep(24.6, 24.3, p.x.abs())).mul(smoothstep(0.56, 0.8, turf.mul(0.5).add(mid.a.mul(0.4)).add(clod.mul(0.3)))).toConst();
     let color: Node = mix(mud, dead, turf);
-    color = mix(color, vec3(0.42, 0.41, 0.37), paint.mul(0.6));
-    color = mix(color, vec3(0.2, 0.152, 0.092).mul(fine.b.mul(0.5).add(0.72)), sand.mul(0.86));
-    color = mix(color, mix(vec3(0.15, 0.105, 0.04), vec3(0.34, 0.26, 0.115), fine.g), straw.mul(0.9));
+    color = mix(color, vec3(0.2, 0.19, 0.165), paint.mul(0.5));
+    color = mix(color, vec3(0.098, 0.066, 0.034).mul(fine.b.mul(0.5).add(0.72)), sand.mul(0.86));
+    color = mix(color, mix(vec3(0.09, 0.06, 0.02), vec3(0.2, 0.142, 0.055), fine.g), straw.mul(0.9));
     color = mix(color, vec3(0.03, 0.0055, 0.0035).mul(fine.r.mul(0.6).add(0.7)), blood.mul(0.86));
     m.colorNode = mix(color, vec3(0.012, 0.011, 0.01), water.mul(0.92));
     const rough: Node = mix(mix(float(0.7), 1, dry), 1, turf.max(sand).max(straw)).toConst();
@@ -194,6 +194,12 @@ export class Ground {
     const step = 1.6 / 1030, a: Node = texture(trod, st.add(vec2(step, 0))).r.sub(texture(trod, st.sub(vec2(step, 0))).r), b: Node = texture(trod, st.add(vec2(0, step * 0.66))).r.sub(texture(trod, st.sub(vec2(0, step * 0.66))).r);
     const lump: Node = low ? vec2(0) : mid.rg.sub(0.5).mul(0.62).add(fine.rg.sub(0.5).mul(0.55));
     const slope: Node = vec2(a, b).mul(1.35).add(lump).mul(water.oneMinus()).toConst();
+    // Loose earth swallows light that comes in low. The usual formula makes frost of it under a floodlight.
+    const shine: Node = smoothstep(0.7, 1, water).max(blood.mul(0.4)).toConst();
+    (m as unknown as { setupSpecular(): void }).setupSpecular = () => {
+      const f0: Node = vec3(0.04).mul(shine.mul(0.8).add(0.2));
+      specularColor.assign(f0); specularColorBlended.assign(f0); specularF90.assign(shine.mul(0.94).add(0.06));
+    };
     const c = Math.cos(yaw), s = Math.sin(yaw);
     m.normalNode = cameraViewMatrix.transformDirection(vec3(slope.x.mul(c).add(slope.y.mul(s)).negate(), 1, slope.y.mul(c).sub(slope.x.mul(s)).negate()).normalize());
     return surface(m as never, { porosity: 1, puddles: 0, sheltered: true }) as unknown as T.MeshStandardNodeMaterial;

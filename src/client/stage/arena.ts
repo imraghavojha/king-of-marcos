@@ -1,7 +1,9 @@
-import { Part, brass, oak, paper, red, steel, tar, wood, yellow } from './kit.ts';
+import { Part, brass, oak, paper, steel, tar, wood, yellow } from './kit.ts';
 const sides = [-1, 1];
 const maroon = 0x6d1f2e,
-  galv = 0x8d9391;
+  galv = 0x8d9391,
+  /** Paint that has stood in the mud for three weeks. */
+  red = 0x58201c;
 /** Things that belong to a football field on an ordinary Saturday, and what has been done to them. Gladiator only. */
 export const arena = {
   // Rebar and a street gate, chained across a restroom door. Two leaves, 2.8 m.

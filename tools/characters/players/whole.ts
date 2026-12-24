@@ -6,11 +6,13 @@ import { gunzipSync } from 'node:zlib';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, WeaponId } from '../../../src/shared/types.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
-import { B, BONES, FRAME, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
+import { B, BONES, FACES, FINGERS, FRAME, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
 import { HOLDS } from '../../../src/client/characters/players/holds.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
 
-export const PEOPLE = ['raghav', 'aadin', 'dhruv', 'mohit'];
+const FOUR = ['raghav', 'aadin', 'dhruv', 'mohit'];
+/** Dressed for the game, and as they got out of bed. */
+export const PEOPLE = [...FOUR, ...FOUR.map((id) => `${id}_home`)];
 const NAMES = Object.keys(B) as (keyof typeof B)[];
 /** Bones whose surface must be there, whatever the level: head, trunk and all four limbs down to the ends. */
 const PARTS: Record<string, number[]> = {
@@ -45,9 +47,10 @@ function poses(rig: Rig): Record<string, Float32Array> {
 }
 
 export function check(folder: string, id: string, rig: Rig, problems: string[]): void {
-  const say = (text: string) => problems.push(`${id}: ${text}`), info = JSON.parse(readFileSync(join(folder, `${id}.json`), 'utf8')) as { bones?: number; bytes?: number; groups: string[]; kinds: Kind[] }, raw = gunzipSync(readFileSync(join(folder, `${id}.bin.gz`))), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
-  if (!existsSync(join(folder, `hair_${id}.webp`))) say('hair picture is missing');
+  const say = (text: string) => problems.push(`${id}: ${text}`), info = JSON.parse(readFileSync(join(folder, `${id}.json`), 'utf8')) as { bones?: number; faces?: number; bytes?: number; groups: string[]; kinds: Kind[] }, raw = gunzipSync(readFileSync(join(folder, `${id}.bin.gz`))), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer;
+  if (!existsSync(join(folder, `hair_${id.split('_')[0]}.webp`))) say('hair picture is missing');
   if (info.bones !== BONES) say(`packed for ${info.bones ?? 'an unknown number of'} bones, the code has ${BONES}`);
+  if (info.faces !== FACES) say(`packed for ${info.faces ?? 'an unknown number of'} expressions, the code has ${FACES}`);
   if (info.bytes !== undefined && info.bytes !== blob.byteLength) { say('the .json and the .bin.gz are from different builds'); return; }
   const area = [0, 1, 2, 3].map(() => new Float64Array(BONES)), shapes = poses(rig), torn = new Map<string, { n: number; worst: number; where: string }>();
   for (const k of info.kinds) {
@@ -62,14 +65,16 @@ export function check(folder: string, id: string, rig: Rig, problems: string[]):
       const index = new Uint32Array(blob, at, count);
       for (let t = 0; t < count; t += 3) {
         const a = index[t], b = index[t + 1], c = index[t + 2]; if (a >= n || b >= n || c >= n) { say(`${k.name} ${info.groups[g]} level ${level} points past its vertices`); return; }
-        if ((k.name === 'skin' || k.name === 'cloth') && info.groups[g] !== 'under') { const u = [0, 1, 2].map((r) => p[b * 3 + r] - p[a * 3 + r]), v = [0, 1, 2].map((r) => p[c * 3 + r] - p[a * 3 + r]); area[level][main(a)] += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }
+        if ((k.name === 'skin' || k.name === 'limb' || k.name === 'cloth') && info.groups[g] !== 'under') { const u = [0, 1, 2].map((r) => p[b * 3 + r] - p[a * 3 + r]), v = [0, 1, 2].map((r) => p[c * 3 + r] - p[a * 3 + r]); area[level][main(a)] += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }
         if (level > 1) continue;
         for (const [e, f] of [[a, b], [b, c], [c, a]]) { const rest = length(p, e, f); for (const [name, q] of moved) { const now = length(q, e, f); if (now > 0.16 && now > rest * 2.6) { const key = `${k.name} ${info.groups[g]} level ${level}`, old = torn.get(key) ?? { n: 0, worst: 0, where: '' }; old.n++; if (now > old.worst) { old.worst = now; const bone = (i: number) => NAMES.find((x) => B[x] === main(i)) ?? main(i); old.where = `${name}, ${bone(e)} to ${bone(f)}, at rest ${[0, 1, 2].map((r) => p[e * 3 + r].toFixed(2))} and ${[0, 1, 2].map((r) => p[f * 3 + r].toFixed(2))}`; } torn.set(key, old); } } }
       }
     }));
   }
   for (const [key, t] of torn) say(`${key} is torn: ${t.n} edges, the worst ${(t.worst * 100).toFixed(0)} cm long (${t.where})`);
+  // Every joint of every finger, or a hand is a palm with floating tips.
+  for (const [S, side] of [['L', 'left'], ['R', 'right']] as const) FINGERS[S].forEach((b, i) => { if (area[0][b] < 1e-4) say(`${side} hand: ${['fore', 'middle ', 'ring ', 'little '][(i / 3) | 0] ?? 'thumb '}${i < 12 ? 'finger' : ''} has no surface at its joint ${(i % 3) + 1}`); });
   for (const [name, bones] of Object.entries(PARTS)) { const of = (l: number) => bones.reduce((s, b) => s + area[l][b], 0), full = of(0); if (full < 0.004) say(`${name} is missing`); else for (const l of [1, 2, 3]) if (of(l) < full * [1, 0.7, 0.4, 0.2][l]) say(`${name} has only ${Math.round(of(l) / full * 100)}% of its surface at level ${l}`); }
 }
 
-export function checkAll(folder: string): string[] { const problems: string[] = [], rig = loadRig(folder, problems); for (const id of PEOPLE) check(folder, id, rig, problems); return problems; }
+export function checkAll(folder: string): string[] { const problems: string[] = [], rig = loadRig(folder, problems); for (const f of ['skin.webp', 'pores.webp', 'detail.webp', 'folds.webp', 'print.webp']) if (!existsSync(join(folder, f))) problems.push(`${f} is missing`); for (const id of PEOPLE) check(folder, id, rig, problems); return problems; }

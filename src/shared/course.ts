@@ -12,6 +12,23 @@ export interface Block {
   yaw?: number;
   pitch?: number;
   surface?: SurfaceId;
+  /**
+   * What it is drawn as. Default concrete. floor: carpet above, ceiling tiles below. facade: storeys with windows
+   * all round, for the mass of a building. window: a row of broken windows. none: only there to stand on.
+   */
+  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'none';
+  /** Sides that have been torn off: rubble edge and reinforcing bars. */
+  torn?: ('x0' | 'x1' | 'z0' | 'z1')[];
+}
+/** What a piece does to the eye and the ear, so many seconds after its start. */
+export interface Cue {
+  t: number;
+  /** creak: under strain. crack: something gives. hit: it strikes something. break: it falls apart and is gone. */
+  what: 'creak' | 'crack' | 'hit' | 'break';
+  /** In the piece's own metres. Default its pivot. */
+  at?: Vec3;
+  /** 0 to 1: 0.2 a window, 0.5 a truck, 1 a storey of a building. Default 0.5. */
+  energy?: number;
 }
 /** Where a piece is `t` seconds after its start, measured from where it was built. */
 export interface Key {
@@ -39,6 +56,7 @@ export interface Piece {
   yaw?: number;
   blocks: Block[];
   keys: Key[];
+  cues?: Cue[];
   loose?: Loose[];
 }
 /** A lip somebody can hang from. */
@@ -81,6 +99,17 @@ export interface CourseDef {
   edges?: Edge[];
   lines?: Line[];
 }
+/** A gentle pull of the view while somebody neither aims nor moves the mouse. */
+export interface Gaze {
+  /** In the world, or in the metres of the piece `on`. */
+  at: Vec3;
+  on?: string;
+  /** 0 to 1. Default 0.5. */
+  pull?: number;
+  /** Degrees the lens is wider, and metres the camera is further back. */
+  wider?: number;
+  back?: number;
+}
 /** All that is ever sent. Indices are positions in the definition. */
 export interface CourseState {
   /** Tick each piece starts, 0 while it rests. May lie ahead, so that every machine knows in time. */
@@ -90,6 +119,8 @@ export interface CourseState {
   /** Edges and lines that cannot be used, by id. */
   shut: string[];
   /** What carries people off along which line, at which tick, and whom. Without `near` everybody. */
+  /** Where the big moment is, for the camera. */
+  gaze?: Gaze;
   sweeps: { on: number; at: number; near?: Vec3; radius: number }[];
 }
 /** Column-major rotation and place. */

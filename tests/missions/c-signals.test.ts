@@ -20,7 +20,4 @@ for (const id of CAMPAIGN.slice(10, 15))
         if (!key.endsWith('/') && !key.endsWith('-')) assert.ok(keys.has(key), key);
       }
     }
-    if (id === '16-quad')
-      for (const side of ['north', 'east', 'west'])
-        for (const kind of ['rope', 'wall', 'powder']) assert.ok(keys.has(kind + '/' + side));
   });

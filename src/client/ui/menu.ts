@@ -1,8 +1,9 @@
 import './style.css';
+import { exploreId, PLACES, readExplore } from '../../../content/missions/explore.ts';
 import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { TITLES } from '../../../content/missions/titles.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
-import { isOpen, keep, save } from '../core/save.ts';
+import { DIFFICULTIES, isOpen, keep, save } from '../core/save.ts';
 import { pickTier, saveSettings, settings, type Settings } from '../core/settings.ts';
 import { parseInvite } from '../core/transport.ts';
 import { el, pick } from './dom.ts';
@@ -13,6 +14,13 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 function who(): HTMLElement {
   const row = el('div', 'row');
   const draw = () => redraw(row, CHARACTERS.map((c) => pick(cap(c), () => { keep({ character: c }); draw(); }, save.character === c)));
+  draw();
+  return row;
+}
+
+function howHard(): HTMLElement {
+  const row = el('div', 'row');
+  const draw = () => redraw(row, DIFFICULTIES.map((d) => pick(cap(d), () => { keep({ difficulty: d }); draw(); }, save.difficulty === d)));
   draw();
   return row;
 }
@@ -62,7 +70,7 @@ function redraw(group: HTMLElement, choices: HTMLElement[]) {
 export function showMenu(ui: HTMLElement) {
   const screen = el('div', 'screen shade');
   const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
-  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
+  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   const play = () => {
     let chosen = CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
     const list = el('div', 'days');
@@ -72,7 +80,20 @@ export function showMenu(ui: HTMLElement) {
       return row;
     }));
     draw();
-    show(list, who(), pick('Alone', () => go({ mission: chosen })), pick('With friends', () => go({ host: chosen })), pick('Back', home));
+    show(list, who(), howHard(), pick('Alone', () => go({ mission: chosen })), pick('With friends', () => go({ host: chosen })), pick('Back', home));
+  };
+  /** Any part of town, any hour, any weather, and no goal. */
+  const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
+  const explore = () => {
+    const at = { area: PLACES[0].id, hour: 12.5 as number, weather: 'clear' as (typeof SKIES)[number][1] };
+    const list = el('div', 'days'), hours = el('div', 'row'), skies = el('div', 'row');
+    const draw = () => {
+      redraw(list, PLACES.map((p) => { const row = pick('', () => { at.area = p.id; draw(); }, p.id === at.area); row.append(el('span', '', p.name), el('span', '', p.about)); return row; }));
+      redraw(hours, HOURS.map(([name, hour]) => pick(name, () => { at.hour = hour; draw(); }, hour === at.hour)));
+      redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
+    };
+    draw();
+    show(list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), pick('With friends', () => go({ host: exploreId(at) })), pick('Back', home));
   };
   const join = () => {
     const input = el('input'), bad = el('p', 'bad');
@@ -100,7 +121,7 @@ async function music() {
 
 /** Covers loading, then waits for a click, which the browser needs before it allows sound and mouse capture. */
 export function titleCard(ui: HTMLElement, mission: string) {
-  const title = TITLES[mission], bar = el('div', 'bar'), text = el('div', '', title?.date ?? '', el('b', '', title?.place ?? '')), card = el('div', 'screen card', text, bar);
+  const place = readExplore(mission), title = place ? { date: '', place: PLACES.find((p) => p.id === place.area)!.name } : TITLES[mission], bar = el('div', 'bar'), text = el('div', '', title?.date ?? '', el('b', '', title?.place ?? '')), card = el('div', 'screen card', text, bar);
   ui.append(card);
   return {
     progress(part: number) { bar.style.width = `${part * 100}%`; },

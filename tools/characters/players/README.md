@@ -4,7 +4,8 @@ Ids are `raghav`, `aadin`, `dhruv` and `mohit`. One command builds a person, fro
 
 ```sh
 tools/characters/players/build.sh aadin     # one person
-tools/characters/players/build.sh           # all four, side by side
+tools/characters/players/build.sh           # all four, side by side, dressed and just out of bed
+tools/characters/players/build.sh aadin_home  # the same person just out of bed
 tools/characters/players/build.sh shared    # motion clips and textures they share
 ```
 
@@ -24,6 +25,7 @@ Glasses, hats, hair and brows are chosen per person in `people.py`.
 | `base.py` | CC0 base body and head, its sliders, joints and skin weights |
 | `fit.py`, `landmarks.swift` | Face from photos |
 | `head.py` | Skin, eyes, hair, hats, glasses, hands |
+| `skin.py` | The two skin sheets: colour, and relief with gloss and beard roots. Every pixel knows its place on the body. The front of the face has three times the share it had |
 | `cloth.py` | Simulated garments, clean cuts, seams, pockets, zips, straps |
 | `posed.py` | Simulates each garment again with arms or knees bent, for folds that follow the pose |
 | `people.py` | What each of the four wears, and the gear |
@@ -32,8 +34,9 @@ Glasses, hats, hair and brows are chosen per person in `people.py`.
 | `pack.mjs` | Four levels of detail, baked occlusion, one compressed file per person |
 | `measure.mjs` | Foot slip, jumps between poses and cost, without a browser |
 | `film.mjs` | Plays scripted moves in the real game and records silent clips |
-| `whole.mjs`, `whole.ts` | Fails when a player is not whole: a part missing at any level of detail, a triangle torn across the body in a pose of play, code and pack for different skeletons. Runs in 2 s, also from `npm test` |
-| `publish.sh` | Copies finished files into the game, all together and only if `whole.mjs` passes. `build.sh` builds in `$PLAYERS_WORK/next` and ends with it |
+| `whole.mjs`, `whole.ts` | Fails when a player is not whole: a part missing at any level of detail, a triangle torn across the body in a pose of play, code and pack for different skeletons. Every joint of every finger is counted. `GAME_ROOT` checks a private copy of the code. Runs in 5 s, also from `npm test` |
+| `publish.sh` | Copies finished files into the game, all together and only if `whole.mjs` passes. With a private copy of the game as second argument, its player code goes in at the same moment. `build.sh` builds in `$PLAYERS_WORK/next` and ends with it |
+| `faces.mjs`, `faces.ts` | Close-ups from half a metre by the light of one lamp. `--say "a line"` films them speaking, without sound |
 | `tiers.mjs` | Pictures of all four on one tier: `low`, `medium`, `high` or `webgl` |
 | `course.mjs`, `course.ts` | Films one player on a training course of stairs, a ramp and boxes, seen by the game's own chase camera (`--view play`) or from beside |
 
@@ -52,7 +55,10 @@ The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `
 - On stairs the simulation climbs in jumps. The feet keep their height in the world, the hips follow smoothly, a foot in the air lifts before the next step and lands with the whole shoe on the tread. On a slope the sole tips with the ground.
 - A leg that cannot reach its foothold lets go of it instead of dragging the shoe. In a bend he leans a bit more than half of what physics asks for, less while aiming.
 - Each `<id>.json` carries `bones` and `bytes`. The loader refuses files that do not fit the code or each other, and says so in the console.
-- Morphs: blink, effort, pain, shout and relief on faces; bent arms, left knee and right knee on clothes. `animator.ts` sets both.
+- Morphs on faces: five whole moods (blink, effort, pain, shout, relief) and ten single muscles, in the order of `FACE` in `data.ts` and `EXPR` in `base.py`. On clothes: bent arms, left knee, right knee, aiming. `animator.ts` sets both.
+- `speech.ts` moves lips and brows to a written line. Any `line` event whose speaker is one of the four starts it, or `bodies.get(id)?.say(text, seconds)`.
+- `wardrobe.wear('home')` in `api.ts` puts all four in what they slept in, `'street'` dresses them again. It waits until the camera does not see the person; `wear(look, true)` does it at once, for a cut. Only mission 1 may start undressed; every other mission dresses them.
+- `light.ts` is how skin, hair and cloth answer a lamp or the sun: light wanders below the skin, red furthest; strands shine across their length; jersey glows at its edge.
 - Standing still and safe, they shift their weight, look at a friend within 4 m, nod back, check a magazine, or stamp their feet when it is cold.
 - `snapshot.weaponsLowered` slings long guns, holsters small ones and lets the arms hang.
 - In a vehicle a passenger who aims leans out of the window. `weaponMount:<id>.userData.armed` tells combat to draw the gun.

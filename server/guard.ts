@@ -46,6 +46,7 @@ export function parseText(raw: string): ClientText | null {
   return {
     t: 'hello', protocol: m.protocol, action: m.action, code, token: text(m.token, 64) ? m.token : undefined, name: cleanName(m.name),
     character: CHARACTERS.includes(m.character) ? (m.character as CharacterId) : undefined, mission: m.mission,
+    difficulty: ['easy', 'regular', 'hard'].includes(m.difficulty) ? m.difficulty : undefined,
   };
 }
 export const isMissionId = (v: unknown): v is string => typeof v === 'string' && (/^[a-z0-9][a-z0-9-]{0,39}$/.test(v) || readExplore(v) !== null);

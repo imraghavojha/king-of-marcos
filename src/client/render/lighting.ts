@@ -10,8 +10,19 @@ import { environment, frame } from './uniforms.ts';
 
 const { negateOnBackSide, cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionView, positionViewDirection, property, roughness, vec3, mix, If, smoothstep } = tsl;
 
+/** Low over the horizon a mirror that stands upright shows houses and trees, not the glow behind them. 1 where it shows the sky. */
+export const aboveSkyline = (normal: Node, toward: Node): Node => {
+  const standing = smoothstep(0.7, 0.3, normal.y.abs()), skyline = smoothstep(0.03, 0.2, toward.y.add(toward.x.mul(9).sin().mul(toward.z.mul(7).cos()).mul(0.03)));
+  return mix(1, skyline, standing);
+};
+
 /** Share of a pixel's light that came from the sky, probes and reflections. Occlusion and bounce only touch that share. */
 export const indirectShare: Node = property('float', 'kmIndirect');
+
+/** How much of a pixel's surroundings are a baked room, 0 outdoors. */
+export const roomShare: Node = property('float', 'kmRoom');
+/** What stands around a place that does not mirror the sky: walls and ground in ordinary light. `share` is how much sky it sees. */
+export const wallLight = (share: Node): Node => environment.groundRadiance.mul(share.mul(1.1).add(0.3));
 
 export interface LightSources { shadows: Shadows; cover: Cover; probes: Probes; lights: Lights; lamps: LampShadows }
 
@@ -55,7 +66,7 @@ class SceneLights extends THREE.LightsNode {
     direct(cameraViewMatrix.transformDirection(environment.sunDirection), environment.sunColor.mul(sun));
     const share = cover.skyShare(position.add(flat.mul(0.15)), pixelNoise()).toVar('kmSky');
     // Lightning throws hard shadows for a moment. The map of heights is enough for them.
-    If(environment.flash.w.greaterThan(5), () => {
+    If(environment.flash.w.greaterThan(1e-3), () => {
       const bolt = environment.bolt.xyz;
       direct(cameraViewMatrix.transformDirection(bolt), environment.flash.rgb.mul(environment.flash.w).mul(3.5).mul(cover.clearPath(position.add(flat.mul(0.12)), bolt, pixelNoise())));
     });
@@ -79,8 +90,9 @@ class SceneLights extends THREE.LightsNode {
     // A mirror shows the sky only where nothing stands in the way. Otherwise it shows a wall in ordinary light, or the baked room.
     const free = share.toVar();
     If(roughness.lessThan(0.65), () => { free.assign(mix(cover.clearPath(position.add(flat.mul(0.1)), toward, pixelNoise()), share, smoothstep(0.35, 0.65, roughness))); });
-    const wall = environment.groundRadiance.mul(share.mul(1.1).add(0.3));
-    const outside = mix(wall, skyMirror(toward, roughness), free).mul(baked.a.oneMinus());
+    free.mulAssign(aboveSkyline(normalWorld, toward));
+    roomShare.assign(baked.a);
+    const outside = mix(wallLight(share), skyMirror(toward, roughness), free).mul(baked.a.oneMinus());
     context.radiance.addAssign(outside.add(baked.rgb.div(Math.PI)));
   }
   override setup(builder: Node): Node {

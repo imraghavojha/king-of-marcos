@@ -8,12 +8,12 @@ import { frame } from '../render/uniforms.ts';
 import { soldierPose } from '../characters/index.ts';
 import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
+import { Bursts } from './bursts.ts';
 import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
 const up: Vec3=[0,1,0], down:Vec3=[0,-1,0];
-const blackPowder: Vec3=[0,2,0];
 const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
@@ -37,6 +37,7 @@ export function eventSeed(x: number) { return (x%1 ? x*4294967296 : x)>>>0; }
 
 export class Effects {
   readonly plumes: Plumes;
+  readonly bursts: Bursts;
   readonly particles: Particles;
   private readonly api;
   /** Every sheet is decoded and on the GPU. */
@@ -61,7 +62,8 @@ export class Effects {
     this.api=lighting(ctx);
     this.plumes=new Plumes(ctx);
     this.particles=new Particles(ctx);
-    this.ready=Promise.all([this.plumes.ready,this.particles.ready]);
+    this.bursts=new Bursts(ctx);
+    this.ready=Promise.all([this.plumes.ready,this.particles.ready,this.bursts.ready]);
     this.debris=new Debris(ctx);
     this.debris.landed=(at,speed,weapon)=>this.tell('case',at,Math.min(1,speed/4),weapon);
     this.wounds=new Wounds(ctx,this.particles);
@@ -83,7 +85,7 @@ export class Effects {
       s.life=s.age=s.intensity=s.power=0;
       if(s.shared)s.shared.candela=0;
     }
-    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();
+    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();
   }
 
   light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
@@ -426,63 +428,114 @@ export class Effects {
       }
       return;
     }
-    const stone=kind==='boulder', gas=kind==='propane', pot=kind==='firePot', stick=kind==='dynamite';
-    const size=radius*(gas?.91:pot?.88:stick?.66:.46);
+    const stone=kind==='boulder', gas=kind==='propane', petrol=gas||kind==='firePot', stick=kind==='dynamite';
     const base=this.position;
     base[0]=pos[0];base[2]=pos[2];base[1]=pos[1]+.15;
     const floor=this.ctx.world.raycast(base,down,radius+1);
-    base[1]=(floor?.point[1]??pos[1])+.035;
-    const ground=floor?.surface??'concrete';
-    const dirt=ground==='dirt'||ground==='mud'||ground==='grass';
-    const ash=stone?0x968f85:gas?0x49433f:stick?0x403c37:0x484749;
-    const width=radius*(gas?1.82:pot?1.05:stick?2.05:1.68);
-    this.plumes.spawn(pos,width,gas?3.4:2.48,ash,stone?0:gas?.93:pot?.83:.31,e.seed);
-    for (let i=0;i<(this.low?2:4);i++) {
-      const lob=this.plumes.spawn(pos,width*(.41+.45*r.next()),1.7+r.next()*1.3,
-        i%2===0?ash:dirt?0x97795a:0x84817e,stone?0:gas?.49:.13,e.seed+i,.46,2+i);
-      lob.pos.x+=r.signed()*radius*.37;
-      lob.pos.z+=r.signed()*radius*.33;
+    base[1]=floor?.point[1]??pos[1];
+    const surface=floor?.surface??'concrete', wet=surface==='water';
+    const soil=surface==='dirt'||surface==='mud'||surface==='grass'||surface==='foliage';
+    // Fresh earth is far darker than what lies on top of it. Paving goes up as grey dust.
+    const earth=soil?0x37322c:wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578;
+    const pale=soil?0x6a6055:wet?0xc3ced1:surface==='asphalt'?0x77726a:surface==='brick'?0x9a705a:0xaaa294;
+    const low=this.low, off=this.vector.fromArray(pos).distanceTo(this.ctx.camera.position);
+    const seed=eventSeed(e.seed);
+    // Half the height of the picture. A stick or a shell throws earth sixteen metres up, a hand grenade eight.
+    const size=radius*(petrol?1.45:stick?2:stone?1.25:1.15)*(soil||wet||petrol?1:.7);
+
+    // 1. White, for two pictures. The light of it reaches everything around, from above the heads, or the first man in its way would shade the road.
+    const lamp:Vec3=[base[0],base[1]+1.2+radius*.45,base[2]];
+    if(!stone) {
+      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13);
+      const flash=fx.emit(TILE.glow,pos,0xfff3df,size*(petrol?2.6:2.2),.05,1,9);flash.nearer=2.5;flash.wide=true;flash.pos.y+=radius*.3;
+      const star=fx.emit(TILE.burst,pos,0xffffff,size*.8,.034,1,9);star.nearer=1.5;
+      this.spray(pos,up,0xffb765,low?8:26,petrol?9:15,5,.016);
     }
-    for (let i=0;i<(this.low?26:54);i++) {
-      const a=i*2.39996;
-      const chip=fx.emit(15,pos,0x1e1914,.039+r.next()*.157,.31+r.next()*.63,.97);
-      const speed=3+r.next()*radius*2;
-      chip.vel.set(Math.cos(a)*speed,3+13*r.next(),Math.sin(a)*speed);
-      chip.stretch=.021; chip.drag=1.7; chip.gravity=21;
-    }
-    // The first dirt jets travel almost ballistically. Slower silt fills in their wake.
-    if(!pot) for(let i=0;i<(this.low?6:11);i++) {
-      const a=i*2.39996, tilt=r.next()*7, lift=stick?17:gas?13:10;
-      const dx=Math.sin(a)*tilt,dz=Math.cos(a)*tilt,dy=lift*(.49+.63*r.next());
-      const trail=fx.emit(i%4,pos,gas?0x28211e:i%2?0x523d30:0x776657,.19+r.next()*.42,.48+r.next()*.38,.91);
-      trail.vel.set(dx,dy,dz);
-      trail.anchored=true;trail.source.copy(trail.pos);
-      trail.drag=2.18;trail.gravity=7;trail.growth=1.26;
-      const cap=fx.emit((i+1)%4,pos,gas?0x372d2a:0x827564,.19,.57+r.next()*.32,.43);
-      cap.vel.copy(trail.vel).multiplyScalar(.96);
-      cap.drag=2.6;cap.gravity=4;cap.growth=1.36;
-    }
-    if (!stone) {
-      this.light(pos,gas?0xff7626:0xffa457,size*344,4+radius*2,.315);
-      fx.emit(8,pos,0xff9b51,size*1.48,.067,.87,3.9);
-      this.spray(pos,up,0xff9b3d,this.low?7:13,gas?6:7,2.3,.012);
-      if (pos[1]-base[1]<radius) {
-        if(floor)fx.mark(floor.point,floor.normal,13,0x160f09,size*.96,.9,floor);
-        if (gas||pot||r.next()>.72) this.ignite(base,Math.max(.21,size*(gas?.16:.12)),gas?28:pot?14:3,eventSeed(e.seed));
+
+    // 2. What goes up.
+    if(petrol) {
+      this.bursts.spawn('fire',base,size,0x4b4138,seed,1);
+      this.light(lamp,0xff8a35,size*300,10+radius*3.4,.95);
+      // Burning drops, thrown wide, that go out on the way down.
+      for(let i=0,n=low?8:26;i<n;i++) {
+        const a=r.next()*6.283,drop=fx.emit(TILE.streak,pos,0xff9a3c,.05+r.next()*.07,.7+r.next()*.9,1,5);
+        const out=radius*(.7+r.next()*1.5);
+        drop.vel.set(Math.cos(a)*out,4+r.next()*radius*1.5,Math.sin(a)*out);
+        drop.gravity=9.81;drop.drag=.5;drop.stretch=.05;drop.floor=base[1]+.03;
       }
+      if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3);
+      this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed);
+    } else this.bursts.spawn('earth',base,size,earth,seed);
+
+    // 3. The pressure runs over the ground ahead of everything: a thin ring, then dust torn off in its wake.
+    const ring=fx.emit(TILE.wave,base,pale,.4,.3,stone?.25:.5);
+    ring.pos.y+=.05;ring.growth=radius*6.4;ring.flat=true;
+    for(let i=0,n=low?10:26;i<n;i++) {
+      const a=(i+r.next())*6.283/n,reach=radius*(5+r.next()*4)*(stone?.6:1);
+      const puff=fx.emit(TILE.smoke,base,pale,.35,.8+r.next()*1.3,.3+r.next()*.22);
+      puff.pos.x+=Math.cos(a)*radius*.3;puff.pos.z+=Math.sin(a)*radius*.3;puff.pos.y+=.15;
+      puff.vel.set(Math.cos(a)*reach,.5+r.next()*.9,Math.sin(a)*reach);
+      puff.drag=4.2;puff.growth=radius*(.35+r.next()*.4);puff.gravity=-.1;puff.wind=.5;
     }
-    const wave=fx.emit(11,base,0xd9c6a1,.25,.44,.77,0,.026);
-    wave.growth=radius*3; wave.flat=true;
-    this.debris.burst(base,blackPowder,stone?'limestone':pot?'tile':'dirt',eventSeed(e.seed),this.low?15:38,stone?.26:stick?.114:.093);
-    for (let i=0;i<(this.low?8:14);i++) {
-      const a=i*2.39996;
-      const dust=i%2===0 || stone;
-      const p=fx.emit(i%4,pos,dust?(dirt?0x998367:i%3?0x898681:0xb1aca2):gas?0x413b36:0x625f5c,size*.4,dust?1.58:4.7,.58,0,.081+r.next()*.21);
-      const speed=radius*(dust?1.41:.59);
-      p.vel.set(Math.sin(a)*speed,(stick?13:4)*r.next(),Math.cos(a)*speed);
-      p.drag=2.65; p.growth=size*(dust?1.2:2.5); p.gravity=dust?.44:-1.16;
+    if(surface==='grass'||surface==='foliage')for(let i=0,n=low?10:34;i<n;i++) {
+      const a=r.next()*6.283,out=radius*(.6+r.next()*1.2),blade=fx.emit(TILE.flake,base,i%3?0x4d5528:0x786a3e,.07+r.next()*.09,1.3+r.next()*1.4,1);
+      blade.pos.x+=Math.cos(a)*out;blade.pos.z+=Math.sin(a)*out;blade.pos.y+=.1;
+      blade.vel.set(Math.cos(a)*(7+r.next()*5),2+r.next()*4,Math.sin(a)*(7+r.next()*5));
+      blade.drag=2.6;blade.gravity=3.2;blade.wind=.8;blade.spin=r.signed()*9;
     }
+    if(!low&&off<70) { const bent=fx.emit(HEAT,pos,0xffffff,radius*.8,.2);bent.growth=radius*4.5; }
+
+    // 4. Heavy pieces, and the grains that rain down after them, on the lens too if it is close.
+    const heave:Vec3=this.direction;heave[0]=heave[2]=0;heave[1]=stick?9:stone?4.5:6;
+    this.debris.burst(base,heave,stone&&!soil?'limestone':soil?'dirt':surface,seed,low?14:34,stone?.3:stick?.24:.16);
+    // A soft dark cloud around the jets, thrown up with them and quick to thin.
+    if(!petrol)for(let i=0,n=low?5:14;i<n;i++) {
+      const a=r.next()*6.283,up1=r.next(),veil=fx.emit(TILE.smoke,base,i%4?earth:pale,size*.3,1.7+r.next()*1.5,.42);
+      veil.pos.y+=size*.1;veil.vel.set(Math.cos(a)*size*(.5+.9*up1),size*(.8+3.1*up1),Math.sin(a)*size*(.5+.9*up1));
+      veil.drag=2.5;veil.growth=size*(.55+.5*r.next());veil.gravity=.5;veil.wind=.6;
+    }
+    // Clods and stones that outrun the dust, each one sharp to the eye.
+    // From far off they are drawn larger than they are, or a shell at forty metres would be a cloud without earth in it.
+    const bold=Math.max(1,Math.min(2.6,off/17));
+    for(let i=0,n=low?24:petrol?22:150;i<n;i++) {
+      if(!petrol&&i%5<3) {
+        // The spike: a dense jet straight up, ahead of everything.
+        const grain=fx.emit(TILE.clod,base,earth,(.04+r.next()**2*.12)*bold,1.3+r.next()*1.2,1),a=r.next()*6.283,out=r.next()**2*size*.42;
+        grain.vel.set(Math.cos(a)*out,(9+13*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
+        grain.gravity=9.81;grain.drag=.22;grain.spin=r.signed()*10;grain.floor=base[1]+.03;grain.nearer=size*.24;
+        continue;
+      }
+      const a=r.next()*6.283,lift=r.next()**.7,clod=fx.emit(TILE.clod,base,i%4?earth:pale,(.035+r.next()**3*.16)*bold,1.5+r.next()*1.1,1);
+      const out=radius*(.35+r.next()*1.5)*(1.25-lift*.6);
+      clod.pos.y+=.2;clod.vel.set(Math.cos(a)*out,(5+15*lift)*Math.sqrt(size/8),Math.sin(a)*out);
+      clod.gravity=9.81;clod.drag=.35;clod.spin=r.signed()*12;clod.floor=base[1]+.03;clod.nearer=size*.24;
+    }
+    if(!petrol)for(let i=0,n=low?12:44;i<n;i++) {
+      const a=r.next()*6.283,out=Math.sqrt(r.next())*size*1.1;
+      const grain=fx.emit(TILE.clod,base,earth,.03+r.next()*.07,.9+r.next()*.5,1,0,.75+r.next()*1.1);
+      grain.pos.x+=Math.cos(a)*out;grain.pos.z+=Math.sin(a)*out;grain.pos.y+=size*(.5+r.next()*.7);
+      grain.vel.set(Math.cos(a)*1.5,-3-r.next()*4,Math.sin(a)*1.5);
+      grain.gravity=9.81;grain.stretch=.014;grain.floor=base[1]+.02;
+    }
+
+    // 5. What stays: it hangs, leans with the wind and thins for a long time.
+    const stays=low?2:petrol?5:4;
+    for(let i=0;i<stays;i++) {
+      const spread=radius*.45,cloud=this.plumes.spawn(base,size*(petrol?.95:.8)*(.75+r.next()*.5),(petrol?15:9)+r.next()*5,
+        petrol?0x40372f:i%2?pale:earth,petrol&&i===0?.12:0,seed+i,.75,9+i*2);
+      cloud.pos.x+=r.signed()*spread;cloud.pos.z+=r.signed()*spread;
+      cloud.body=petrol?.95:.42;
+      cloud.rise=petrol?1.7+r.next()*.7:.8+r.next()*.6;
+      cloud.pos.y+=petrol?size*(.1+.18*i):-size*.12;
+      cloud.age=-(petrol?.85:.55)-i*.16;
+    }
+    if(!stone&&floor&&pos[1]-base[1]<radius)fx.mark(floor.point,floor.normal,13,0x160f09,radius*.62,.9,floor);
+    // The blow in the chest: the picture jumps up once, before the shaking the camera adds by itself.
+    if(!stone&&off<radius*7)this.jolt?.(.03*(1-off/(radius*7)));
   }
+
+  /** Set by the module: moves the picture up by so many radians, in this frame. */
+  jolt?:(radians:number)=>void;
 
   ignite(pos: Vec3, size: number, seconds: number, seed: number) {
     let f: Fire | undefined;
@@ -576,6 +629,7 @@ export class Effects {
     }
     this.wounds.update(dt);
     this.plumes.update(dt);
+    this.bursts.update(dt);
     fx.update(dt,ctx);
     this.debris.update(dt);
   }
