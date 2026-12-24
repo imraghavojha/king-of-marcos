@@ -93,7 +93,7 @@ export default {
         { id: 'papers', kind: 'looters', at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'dance', kind: 'camp', at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 8, rest: [25, 40], mix: looting },
+      pressure: { limit: 6, rest: [26, 40], mix: looting, mobs: false },
       beats: [
         { id: 'again', once: false, when: (c) => c.elapsed % 21 > 19, actions: [cue('bus/horn')] },
         { id: 'who', when: (c) => c.elapsed > 14, actions: [lines.horn] },
@@ -112,7 +112,8 @@ export default {
     {
       id: 'queue',
       goal: 'Fetch them',
-      region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back', 'mall', 'south'],
+      // Not the Mall: nobody has to go back there, and its people would fill up the queue's act.
+      region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back'],
       beacon: next,
       arrive: [cue('bus/lamps')],
       population: [
@@ -124,7 +125,7 @@ export default {
         { id: 'pickets', kind: 'guard', at: 'driveWest', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'levy'] },
         { id: 'street', kind: 'patrol', at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 9, rest: [22, 34], mix: works },
+      pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         ...towerParts,
         { id: 'count', when: (c) => !!c.near('bus', 14), actions: [lines.driver1] },
@@ -147,12 +148,9 @@ export default {
       goal: 'Up on the garage',
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
-      beacon: (c) => (c.big === 'falls' || c.big === 'look back' ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
-      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },
-        // They know where that bridge will come down, and get out from under it. The stairs are free, and it is quiet enough to hear it roll.
-        ...['ramp', 'under', 'deckmen', 'crew', 'boarders'].map((group): Action => ({ group, pose: 'flee' }))],
-      breath: 24,
-      pressure: { limit: 5, rest: [20, 30], mix: works, mobs: false, specials: false },
+      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
+      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
+      quiet: true,
       beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],

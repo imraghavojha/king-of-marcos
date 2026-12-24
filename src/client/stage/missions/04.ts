@@ -49,6 +49,49 @@ function under(f: Frame) {
   }
 }
 
+/**
+ * He sits. He gets up twice in an evening: when the Champion looks at him, and, if somebody has stood in front of him and
+ * waited, to come down. Then he is seen leaving the box while everybody else looks at the man on his knees.
+ */
+function king(f: Frame) {
+  const seat = bowl(-46, 27, 5.12),
+    foot = bowl(-19, 25.4, 0.18),
+    ring = bowl(4.6, 27.6, 0.18);
+  if (f.has('king/leaves')) {
+    if (f.recent('king/leaves', 9)) f.route('king', 'king', seat, bowl(-48.2, 32.4, 5.12), f.age('king/leaves') / 7);
+    return;
+  }
+  if (f.has('king/down')) {
+    const t = f.age('king/down');
+    if (t > 26) return;
+    // Out into the light with the loaf in his own hand, and back the same way.
+    if (t < 9) f.route('king', 'king', foot, ring, t / 9);
+    else if (t < 15) f.actor('king', 'king', ring, 'wait', east);
+    else f.route('king', 'king', ring, foot, (t - 15) / 11);
+    if (t < 10) f.put('loaf', 'bread', f.at(mix(foot, ring, clamp(t / 9)), 0.3, 1.05, 0.25, east), { yaw: 0.6 });
+    f.light('kingsWay', f.at(mix(foot, ring, clamp(t / 9)), 0, 4.6), 1500, 9, 0xffd9a0);
+    return;
+  }
+  if (f.has('king/gone')) return;
+  // Whoever is held up there is a metre and a half from him, and he does not lean back.
+  const asked = f.recent('king/guests', 20) && !f.has('moment/thrown'),
+    rises = f.recent('moment/yield', 30);
+  f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
+  f.light('kingLight', bowl(-43.8, 27.6, 7.8), rises ? 900 : asked ? 700 : 420, 8, 0xffd18a);
+}
+/** What he has asked for, carried across the whole ring, so that everybody can see it and one of them can think about it. */
+function squire(f: Frame) {
+  for (const [name, model, n] of [['shield', 'shield', 1], ['stakes', 'staff', 3], ['cloak', 'warBanner', 1], ['lance', 'staff', 1]] as const) {
+    const cue = 'champion/choice/' + name;
+    if (!f.recent(cue, 11)) continue;
+    const from = bowl(-7, 24.4, 0.18),
+      to = bowl(12, 49, 0.18),
+      t = clamp(f.age(cue) / 9);
+    f.route('squire', 'soldier', from, to, t);
+    for (let i = 0; i < n; i++) f.put('carried' + i, model, f.at(mix(from, to, t), 0.34 + i * 0.09, 1.25, 0.1, east), { roll: name === 'shield' ? 0 : 0.9, yaw: i * 0.2, size: name === 'lance' ? 1.9 : 1.2 });
+  }
+}
+
 /** The box, and the two men in it who matter. */
 function box(f: Frame) {
   const front = bowl(-42.7, 25.4, 5.12),
@@ -58,10 +101,7 @@ function box(f: Frame) {
     f.actor('herald', 'herald', bowl(-43.4, 25.4, 5.12), speaking ? 'read' : 'wave', east);
     f.light('heraldLight', bowl(-42.4, 25.4, 7.4), 210, 6, 0xffdca8);
   }
-  if (!f.has('king/leaves') && !f.has('king/gone')) {
-    f.actor('king', 'king', bowl(-46, 27, 5.12), f.recent('moment/yield', 12) ? 'wait' : 'sit', east);
-    f.light('kingLight', bowl(-43.8, 27.6, 7.8), f.recent('moment/yield', 12) ? 900 : 420, 8, 0xffd18a);
-  } else if (f.recent('king/leaves', 9)) f.route('king', 'king', bowl(-46, 27, 5.12), bowl(-48.2, 32.4, 5.12), f.age('king/leaves') / 7);
+  king(f);
 }
 
 function furniture(f: Frame) {
@@ -165,6 +205,7 @@ export const newYear: Score = (f) => {
   if (f.is('complete')) return;
   box(f);
   furniture(f);
+  squire(f);
   floor(f);
   overTheWall(f);
   ending(f);

@@ -255,9 +255,20 @@
   },
   {
    "position": [
-    -49.4,
-    2.46,
-    30.49
+    -49.16,
+    1.86,
+    27.62
+   ],
+   "color": "#ffd9a0",
+   "candela": 300,
+   "radius": 6,
+   "circuit": "lampasas1"
+  },
+  {
+   "position": [
+    -48.22,
+    1.86,
+    34.16
    ],
    "color": "#ffd9a0",
    "candela": 260,
@@ -266,14 +277,25 @@
   },
   {
    "position": [
-    -49.4,
-    -2.34,
-    30.49
+    -48.82,
+    -2.24,
+    29.6
    ],
    "color": "#ffd9a0",
    "candela": 260,
-   "radius": 6,
-   "circuit": "lampasas1"
+   "radius": 5.5,
+   "circuit": "lampasas0"
+  },
+  {
+   "position": [
+    -48.77,
+    -2.24,
+    34.84
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 5.5,
+   "circuit": "lampasas0"
   },
   {
    "position": [

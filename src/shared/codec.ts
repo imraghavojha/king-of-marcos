@@ -618,7 +618,7 @@ export const POS_SCALE = 64;
 const VEL_SCALE = 32;
 export const GONE = -1;
 const ANIM_BITS = bitsFor(ANIMS.length), UNIT_BITS = bitsFor(UNITS.length);
-const ONCE = new Set(['attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw', 'stagger', 'knockdown', 'getUp', 'death']);
+const ONCE = new Set(['attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw', 'stagger', 'knockdown', 'getUp', 'death', 'flinch', 'shove', 'grab']);
 const LOOPS = ANIMS.map((name) => !ONCE.has(name));
 const loops = (anim: number) => LOOPS[anim] ?? true;
 const phaseSteps = (anim: number) => (loops(anim) ? 64 : 63);

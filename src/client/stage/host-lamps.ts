@@ -17,6 +17,7 @@ export class HostLamps {
   constructor(ctx: ClientContext) {
     const m = glow(), r = tsl.uv().sub(0.5).length().mul(2);
     m.colorNode = nits(0xff9c3e, 5200).mul(tsl.smoothstep(0.15, 0.02, r).mul(9).add(tsl.smoothstep(1, 0, r).pow(3).mul(0.3)));
+    m.userData.lean = { kind: 'glow', color: 0xff9c3e, glow: 5200 };
     this.mesh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), m, LAMPS.length);
     this.mesh.name = 'Host lamps';
     // A tear from the roof upwards. A white edge, a wide pale glow, and nothing in between.

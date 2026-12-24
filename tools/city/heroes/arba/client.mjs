@@ -95,7 +95,7 @@ export async function install(ctx, city) {
       const [ox, oy, oz] = p.site.origin, dx = eye.x - ox, dz = eye.z - oz, c = Math.cos(p.site.yaw), q = Math.sin(p.site.yaw), u = dx * c - dz * q, v = -dx * q - dz * c, h = eye.y - oy;
       const zone = Object.entries(p.site.zones ?? {}).find(([, [a, b, d, e, f, g]]) => u > a && u < d && v > b && v < e && h > f && h < g)?.[0];
       p.site.lights.forEach((l, i) => {
-        const [x, y, z] = l.position, power = (l.grid ? lamps : small) && !p.broken.has(l.panel), away = Math.hypot(x - eye.x, z - eye.z);
+        const [x, y, z] = l.position, power = (l.battery ? 1 : l.grid ? lamps : small) && !p.broken.has(l.panel), away = Math.hypot(x - eye.x, z - eye.z);
         if (l.face && !!l.lit !== !!power) { l.lit = power; shine(p, l, power); }
         // Lamps cast no shadows, so inside a flat only its own count, and outside it only when close.
         if (power && away < (l.far ?? REACH) && (l.far || Math.abs(y - eye.y) < 4.2) && (l.far || (zone ? l.zone === zone : !l.zone || away < 9))) want.push({ p, l, i, away });

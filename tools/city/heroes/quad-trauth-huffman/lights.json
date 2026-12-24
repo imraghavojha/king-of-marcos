@@ -345,9 +345,9 @@
   },
   {
    "position": [
-    -359.96,
+    -362.44,
     -2.87,
-    134.42
+    135.39
    ],
    "color": "#ffd9a0",
    "candela": 560,
@@ -1013,6 +1013,72 @@
    "color": "#ffe0b4",
    "candela": 420,
    "radius": 7.5,
+   "circuit": "trauth4"
+  },
+  {
+   "position": [
+    -362.57,
+    2.13,
+    135.21
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 7,
+   "circuit": "trauth2"
+  },
+  {
+   "position": [
+    -356.81,
+    2.13,
+    139.31
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 7,
+   "circuit": "trauth2"
+  },
+  {
+   "position": [
+    -362.57,
+    6.73,
+    135.21
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 7,
+   "circuit": "trauth3"
+  },
+  {
+   "position": [
+    -356.81,
+    6.73,
+    139.31
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 7,
+   "circuit": "trauth3"
+  },
+  {
+   "position": [
+    -362.57,
+    11.68,
+    135.21
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 7,
+   "circuit": "trauth4"
+  },
+  {
+   "position": [
+    -356.81,
+    11.68,
+    139.31
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 7,
    "circuit": "trauth4"
   }
  ]

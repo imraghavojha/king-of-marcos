@@ -116,23 +116,8 @@ async function layered(assets: AssetStore, path: string, name: string, layers: n
   return texture;
 }
 
-export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyData> {
-  const path = 'characters/army';
-  await assets.ensure('characters');
-  const [info, motion, blob, frames, detail, skin, hide, hairImage, chargeImage] = await Promise.all([
-    assets.json<{
-      range: number;
-      vertexWords: number;
-      morphWords: number;
-      indexCount: number;
-      headFit: number[][];
-      parts: Omit<Part, 'id'>[];
-    }>(`${path}/army.json`),
-    assets.json<{ parents: number[]; rest: number[][]; clips: Clip[]; skeletons?: { parents: number[]; rest: number[][] }[] }>(
-      `${path}/motion.json`
-    ),
-    assets.buffer(`${path}/army.bin.gz`).then(unzip),
-    assets.buffer(`${path}/motion.bin`),
+async function pictures(assets: AssetStore, path: string, low: boolean): Promise<ArmyData['textures']> {
+  const [detail, skin, hide, hairImage, chargeImage] = await Promise.all([
     layered(assets, path, 'detail', 20),
     layered(assets, path, 'skin', 8, low ? 2 : 1),
     layered(assets, path, 'hide', 1, low ? 2 : 1),
@@ -158,6 +143,29 @@ export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyDa
   charges.magFilter = THREE.LinearFilter;
   charges.needsUpdate = true;
   for (const map of [detail, skin, hide, hair, charges]) releasePixels(map);
+  return { detail, skin, hide, hair, charges };
+}
+
+/** `bare` leaves the pictures out, for a renderer that paints men its own way. */
+export async function loadArmy(assets: AssetStore, low: boolean, bare = false): Promise<ArmyData> {
+  const path = 'characters/army';
+  await assets.ensure('characters');
+  const [info, motion, blob, frames, textures] = await Promise.all([
+    assets.json<{
+      range: number;
+      vertexWords: number;
+      morphWords: number;
+      indexCount: number;
+      headFit: number[][];
+      parts: Omit<Part, 'id'>[];
+    }>(`${path}/army.json`),
+    assets.json<{ parents: number[]; rest: number[][]; clips: Clip[]; skeletons?: { parents: number[]; rest: number[][] }[] }>(
+      `${path}/motion.json`
+    ),
+    assets.buffer(`${path}/army.bin.gz`).then(unzip),
+    assets.buffer(`${path}/motion.bin`),
+    bare ? (null as unknown as ArmyData['textures']) : pictures(assets, path, low),
+  ]);
   const parts = info.parts.map((p, id) => ({ ...p, id }) as Part),
     v = info.vertexWords * 4,
     m = info.morphWords * 4;
@@ -178,6 +186,6 @@ export async function loadArmy(assets: AssetStore, low: boolean): Promise<ArmyDa
     clips: motion.clips,
     clip: new Map(motion.clips.map((c) => [c.name, c])),
     skeletons,
-    textures: { detail, skin, hide, hair, charges },
+    textures,
   };
 }

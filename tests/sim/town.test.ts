@@ -4,7 +4,7 @@ import { Game, type Act, type Mission, type Spawn } from '../../src/sim/index.ts
 import { unit } from '../../src/sim/state.ts';
 import { hidden, limitOf, press } from '../../src/sim/director.ts';
 import { polygon } from '../../src/sim/region.ts';
-import { problems } from '../../src/sim/population.ts';
+import { enlist, problems } from '../../src/sim/population.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { Panel } from '../../src/shared/city.ts';
@@ -198,7 +198,8 @@ test('the director builds up, peaks, lets go and rests as long as it should', ()
   for (let i = 1; i < moods.length; i++)
     if (moods[i - 1][0] === 'rest') {
       const seconds = (moods[i][1] - moods[i - 1][1]) / 30;
-      assert.ok(seconds >= 24.9 && seconds <= 45.1, seconds + ' s of rest');
+      // A fifth more for whoever is alone.
+      assert.ok(seconds >= 24.9 && seconds <= 54.1, seconds + ' s of rest');
     }
   assert.equal(late, 0, 'nobody is sent while they rest');
   assert.ok(awake <= 30, awake + ' awake');
@@ -533,7 +534,7 @@ test('rest ends early for a team that walks on, but never before twelve seconds'
     run(g, 2);
     assert.equal(g.s.acts.mood, 'rest');
     const from = g.s.time;
-    run(g, 30 * 45, () => {
+    run(g, 30 * 52, () => {
       if (walk && g.s.time - from < 330) {
         const k = (g.s.time - from) / 330;
         g.s.players[0].position = [-45 + 90 * k, 0, 45 - 60 * k];
@@ -544,7 +545,8 @@ test('rest ends early for a team that walks on, but never before twelve seconds'
   };
   const still = rested(false),
     walking = rested(true);
-  assert.ok(Math.abs(still - 40) < 1, still + ' s');
+  // Alone everybody gets a fifth more.
+  assert.ok(Math.abs(still - 48) < 1, still + ' s');
   assert.ok(walking >= 12 && walking < 14, walking + ' s');
 });
 
@@ -803,4 +805,23 @@ test('signals are remembered with their tick, and a checkpoint forgets what came
   g.restore(saved);
   assert.equal(at('gate/opens'), 10);
   assert.equal(at('gate/falls'), undefined);
+});
+test('a patrol walks up a flight of steps in peace, and notices when the floor is gone', () => {
+  const walk = (from: number, to: number) => {
+    const g = town({ population: [] }, 1, 11, [15, 0, 45]);
+    g.runtime.act({ spawn: { unit: 'levy', at: [-15, 0, 40], count: 3, fixed: true, pose: 'patrol' } });
+    const v = g.s.army.view,
+      first = v.count - 3,
+      q = enlist(g, first, 0, { count: 3, going: 'walk' });
+    // One straight line from the foot to the head of the steps. The ground below stays at 0 almost to the end.
+    q.way = [-15, from, 40, -15, to, 10];
+    for (let t = 0; t < 30 * 18 && !q.awake; t++) {
+      g.tick();
+      g.s.players[0].health = 100;
+      g.s.army.wits.fill(0);
+    }
+    return q.awake;
+  };
+  assert.equal(walk(0, 4), false);
+  assert.equal(walk(3, 4), true);
 });

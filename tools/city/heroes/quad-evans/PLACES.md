@@ -44,7 +44,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Store of casts | -308.37 | -4.74 | 54.34 | nine skulls in a row and an empty stand |
 | Painted rock shelter | -294.08 | -4.74 | 74.05 | the surprise, behind a door marked STORE |
 | Mock parliament | -283.71 | -0.34 | 73.9 | two sides, speaker, tally 31 to 31 |
-| Green room | -225.09 | -9.64 | 33.33 | make-up tables; its slanted side is open to the street |
+| Green room | -225.09 | -9.64 | 33.33 | make-up tables; behind the lecture hall lobby |
 
 ## Light circuits
 
@@ -77,10 +77,11 @@ Everything that was there kept its number, name, place, size, opening and set; `
 
 Checks: `quad-evans/check.sh quad-evans 11.6,18,-0.3 chapel` after `model.py`.
 
-### Found in the structure and left as it is
+### Found in the structure: two things mended, the others left as they are
 
-- The kiosk's two outer doors have a sill 0.27 to 0.35 m over the pavement. A walking player stops there and must hop.
+- The kiosk's two outer doors have a sill 0.27 to 0.35 m over the pavement. **Added on 24 December 2026:** a doorstep outside each, a landing level with the sill and one tread (`pad.*` at the end of the panel list).
 - The door from the lecture hall's stage into the debate store is 1.5 m high above the stage. One must go bent, and jump on the way back.
-- The low block at the north-east (green room) has no wall on its slanted side. Two stage flats stand in the opening; the way stays free.
+- The low block at the north-east (green room) had no wall on its slanted side. **Added on 24 December 2026:** the wall, brick outside like the rest (`NE.e0.0.0`, `NE.e0.0.1`, at the end of the panel list). The room now has one way in, its door from the lobby of the lecture hall. The two stage flats lean before the wall.
 - The stoop at the west door (`pad.6`) alone carries the second floor of the west wing. When it goes, that floor comes down.
 - Two doors on each upper floor, at x -7.8 and 1.2, open against a cross wall.
+- Routes: `walks.json` holds what a walking player can do with every shut door shut, for `quad-kit/walk.ts`. `through.json` holds the ways that lead through a shut door, which has to be broken first; `check.sh` walks both.
