@@ -93,6 +93,10 @@ interface Bearers {
   ids: number[];
   first: number;
   count: number;
+  /** Tick at which somebody could see them for the first time. */
+  shown?: number;
+  /** He came round a corner and stood before them. */
+  met?: boolean;
 }
 interface Mask {
   /** Ids of the man in the coat and of the man who gives the orders. */
@@ -245,7 +249,36 @@ function visible(g: Game, i: number, reach: number) {
 }
 
 const APART = 3;
-/** Do three of those he can see stand well apart from each other? Then one can talk about it. */
+/** front.ts gives each his place four metres from the next, once they stand before him. This does it on the way there. */
+function scatter(g: Game, { slots, ids }: Bearers) {
+  const a = g.s.army,
+    b = a.view,
+    w = g.world,
+    free = slots.filter((i, k) => b.id[i] === ids[k] && a.hp[i] > 0 && !b.pose[i] && !a.wind[i] && !a.stun[i] && !a.climb[i] && !a.rail[i] && !a.deck[i] && !a.panic[i] && !a.narrow[i]);
+  for (const i of free) {
+    if (g.crowd.distance[i] < 6 || g.crowd.distance[i] > 45) continue;
+    let x = 0,
+      z = 0;
+    for (const j of free) {
+      const dx = b.x[i] - b.x[j],
+        dz = b.z[i] - b.z[j],
+        r = Math.hypot(dx, dz);
+      if (r >= APART + 0.6 || r < 0.01) continue;
+      x += (dx / r) * (APART + 0.6 - r);
+      z += (dz / r) * (APART + 0.6 - r);
+    }
+    const l = Math.hypot(x, z);
+    if (l < 0.15) continue;
+    // Never faster than he walks.
+    const step = Math.min(0.3, l * 0.5) / l,
+      X = b.x[i] + x * step,
+      Z = b.z[i] + z * step,
+      y = w.groundHeight(X, Z, b.y[i] + 0.4);
+    if (Math.abs(y - b.y[i]) > 0.35 || w.blocked(X, y, Z, 0.28, 1.66)) continue;
+    [b.x[i], b.y[i], b.z[i]] = [X, y, Z];
+  }
+}
+/** Do two of them, with two metres of nothing between them, stand where he can see it? Then one can talk about it. */
 function apart(g: Game) {
   const c = g.crowd,
     a = g.s.army,
@@ -256,10 +289,10 @@ function apart(g: Game) {
       d = c.distance[i];
     if (d > 40) break;
     if (d < 9 || !a.hp[i] || !a.apart[i] || v.pose[i] || !visible(g, i, 40)) continue;
-    if (seen.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < APART * 0.8)) return -1;
+    if (seen.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < APART)) continue;
     seen.push(i);
   }
-  return seen.length > 2 ? seen[0] : -1;
+  return seen.length > 1 ? seen[0] : -1;
 }
 
 /** Up to three of these men throw a pot between themselves and him. The smoke stands half a second later. */
@@ -289,6 +322,23 @@ export function throwSmoke(g: Game, slots: readonly number[], player: number) {
   return true;
 }
 
+const SHOW = 120;
+/** Seen before it is felt. For four seconds after they have come into sight they do not strike, unless he ran into them. */
+function show(g: Game, b: Bearers) {
+  const s = g.s,
+    a = s.army,
+    v = a.view;
+  b.slots.forEach((i, k) => {
+    if (v.id[i] !== b.ids[k] || !(a.hp[i] > 0)) return;
+    for (const p of s.players) {
+      const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+      if (b.shown !== undefined || d > 60) continue;
+      if (!g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.4, v.z[i])) [b.shown, b.met] = [s.time, d < 12];
+    }
+    if (b.shown !== undefined && !b.met) a.delay[i] = Math.max(a.delay[i], 8);
+  });
+}
+
 export function answersTick(g: Game) {
   const s = g.s,
     a = s.army,
@@ -305,7 +355,7 @@ export function answersTick(g: Game) {
   if (active(g, 'blast')) {
     // Nobody can stand shoulder to shoulder and four metres apart.
     if (s.time % 15 === 0) for (const p of s.players) guardOf(g, p).wall = Math.max(guardOf(g, p).wall, s.time + 60);
-    const i = s.time % 30 || m.said.includes('blast') ? -1 : apart(g);
+    const i = s.time % 10 || m.said.includes('blast') ? -1 : apart(g);
     if (i >= 0) speak(g, 'blast', [v.x[i], v.y[i], v.z[i]]);
   }
   const smoke = active(g, 'still');
@@ -333,6 +383,8 @@ export function answersTick(g: Game) {
     hold(g, i, HOLD.shout, 30);
     signal(g, 'officer', 'order', [v.x[i], v.y[i] + 1.6, v.z[i]]);
   }
+  if (s.time % 3 === 0) for (const b of m.bearers) if (b.id === 'blast') scatter(g, b);
+  if (s.time % 5 === 0) for (const b of m.bearers) if (b.shown === undefined || s.time < b.shown + SHOW) show(g, b);
   if (s.time % 15) return;
   for (let n = m.bearers.length - 1; n >= 0; n--) {
     const b = m.bearers[n],

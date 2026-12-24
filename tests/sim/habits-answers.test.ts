@@ -127,7 +127,8 @@ test('explosives: a group on its way keeps apart, so the best grenade gets fewer
   const before = caught(false),
     after = caught(true);
   assert.ok(after.apart > before.apart * 1.2, JSON.stringify({ before, after }));
-  assert.ok(after.killed < before.killed * 0.85 && after.killed >= 1, JSON.stringify({ before, after }));
+  // Dearer, not useless: it never takes more than a third.
+  assert.ok(after.killed < before.killed * 0.85 && after.killed > before.killed * 0.66, JSON.stringify({ before, after }));
 });
 test('standing still: pots fly half a second before the smoke, it blinds them too, and a blast clears it', () => {
   const { g } = answered('still');
@@ -281,4 +282,33 @@ test('no answer and no level makes anybody harder to kill', () => {
       });
     }
   assert.ok(Object.keys(most).length > 6);
+});
+test('seen before it is felt: 25 m away, or four seconds before the first blow', () => {
+  const early: string[] = [];
+  let all = 0;
+  for (const { id } of ANSWERS)
+    for (let seed = 1; seed <= 5; seed++) {
+      const g = town({ habits: [had(id)], seed, start: id === 'indoors' ? [-30, 0.1, 30] : [-15, 0, 15] }),
+        v = g.s.army.view,
+        p = g.s.players[0];
+      let seen = 0,
+        far = 0,
+        felt = 0;
+      play(g, 150, () => felt > 0, (events) => {
+        const b = army(g).bearers.find((o) => o.id === id);
+        if (!b) return void defend(g, 34, 45);
+        for (const i of men(g, b.slots)) {
+          const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+          if (!seen && d < 60 && !g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.4, v.z[i])) [seen, far] = [g.s.time, d];
+          // Nobody ran into them here: he stands where he stood.
+          // He lets fly at the player, whether it hits or not.
+          if (seen && !felt && g.s.army.wind[i] === 1 && g.s.army.target[i] === p.id) felt = g.s.time;
+        }
+      });
+      if (!felt) continue;
+      all++;
+      if (far < 25 && felt - seen < 120) early.push(`${id} ${seed}: ${far.toFixed()} m, ${((felt - seen) / 30).toFixed(1)} s`);
+    }
+  assert.ok(all >= 20, all + ' of them came to blows');
+  assert.deepEqual(early, []);
 });

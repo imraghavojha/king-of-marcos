@@ -40,7 +40,7 @@ export const MINDS = {
 } as const satisfies Record<string, Mind>;
 const LEVELS = ['easy', 'regular', 'hard'] as const;
 
-/** Whoever has to begin an act again faces the same men with a worse officer. From the second time on there are fewer of them too. */
+/** Whoever has to begin an act again faces a worse officer, and with every further try fewer men, see strengthOf(). */
 export function mind(g: Game): Mind {
   const level = LEVELS.indexOf(g.s.difficulty) - (g.s.acts.retries ? 1 : 0);
   return MINDS[LEVELS[Math.max(0, level)]];
@@ -48,5 +48,5 @@ export function mind(g: Game): Mind {
 /** Share of the men an act allows. One more player means a quarter more men, and otherwise other ideas. */
 export function strengthOf(g: Game) {
   const crew = Math.max(1, g.s.players.filter((p) => p.health > 0).length);
-  return MINDS[g.s.difficulty].men * (1 + 0.25 * (crew - 1)) * Math.max(0.4, 0.67 ** Math.max(0, g.s.acts.retries - 1));
+  return MINDS[g.s.difficulty].men * (1 + 0.25 * (crew - 1)) * Math.max(0.4, 0.67 ** g.s.acts.retries);
 }

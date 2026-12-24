@@ -10,7 +10,7 @@ const { mindTick }: typeof import('../../src/sim/choice.ts') = await import(path
   TICKS = 900,
   RUNS = 5;
 function play(habit: number) {
-  const g = town({ players, seed: 7, difficulty: 'hard', habits: Array.from({ length: players }, () => Array.from({ length: 7 }, (_, i) => (i === habit ? 95 : 0))) }),
+  const g = town({ players, seed: 7, difficulty: 'hard', habits: Array.from({ length: players }, () => Array.from({ length: 8 }, (_, i) => (i === habit ? 95 : 0))) }),
     v = g.s.army.view,
     ms: number[] = [];
   let bytes = 0;

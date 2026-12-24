@@ -42,7 +42,7 @@ export function player(g: Game, k: number, head: Head) {
     if (p.health <= 0) return;
     for (const e of events) {
       if (e.type === 'rangedWarning' && e.player === p.id) dodge = t + 6;
-      if (e.type === 'mission' && e.phase === 'answer/decoy/order' && e.at)
+      if (e.type === 'mission' && e.phase === 'answer/officer/order' && e.at)
         for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && Math.hypot(v.x[i] - e.at[0], v.z[i] - e.at[2]) < 0.6) officer = v.id[i];
     }
     let best = -1,

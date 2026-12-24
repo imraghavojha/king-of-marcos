@@ -224,15 +224,14 @@ test('neither who, nor what for, nor from where: the direction gives way last, a
   assert.equal(what, 0);
   assert.ok(where < pairs * 0.25, `${where} of ${pairs} came from the same side as the one before`);
 });
-test('a second person means a quarter more men, not half as many again, and another try a worse officer first', () => {
+test('a second person means a quarter more men, not half as many again, and another try fewer men and a worse officer', () => {
   const men = (players: number, retries = 0) => {
     const g = town({ players });
     g.s.acts.retries = retries;
     return limitOf(g);
   };
   assert.ok(Math.abs(men(2) / men(1) - 1.25) < 0.01 && Math.abs(men(4) / men(1) - 1.75) < 0.01);
-  assert.equal(men(1, 1), men(1), 'the first new try brings as many');
-  assert.ok(men(1, 2) < men(1) && men(1, 9) >= men(1) * 0.4);
+  assert.ok(men(1, 1) < men(1) * 0.7 && men(1, 2) < men(1, 1) && men(1, 9) >= men(1) * 0.4 - 0.01);
   const g = town({ difficulty: 'hard' });
   assert.equal(mind(g), MINDS.hard);
   g.s.acts.retries = 1;

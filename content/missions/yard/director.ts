@@ -2,8 +2,8 @@ import type { Mission, Pressure } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // The training yard for a director that learns: ?mission=yard-spread and so on. Needs the hooks of src/sim/choice/hooks/.
-// In each one the army has already heard of one habit of yours and answers it with the first group, about ten seconds
-// after the start. After three groups it tries something else. None of this is ever shown to players.
+// In each one the army has already heard of one habit of yours. The first group, after about ten seconds, is an ordinary
+// one. The answer comes with the second, after half a minute. After three groups it tries something else. None of this is ever shown to players.
 //
 // The streets around the flats, with ways in from all sides. A few of them live there, as in any mission.
 
@@ -43,7 +43,7 @@ export const hounds = station('hounds', 'Get to the marker', heard(4));
 export const stakes = station('stakes', 'Drive to the marker', heard(6), {}, { setup: [{ vehicle: 'pickup', at: [3544, -32.1, -341] }] });
 
 /** You fight from inside. They go for the door, not for you, and bar it. Take the window behind them. */
-export const indoors = station('indoors', 'Get out of there', heard(7));
+export const indoors = station('indoors', 'Get out of there', heard(7), {}, { start: [3520.5, -31.9, -348.5] });
 
 /** Everything at once, without a habit: play as you like for ten minutes and see what they make of you. A truck they want
  * to burn, a crate they want to carry off, and a man of theirs in the yard they come to free. */

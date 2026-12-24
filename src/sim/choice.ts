@@ -486,6 +486,8 @@ export function compose(g: Game): boolean {
     const { tactic } = words,
       fights = target.goal === 'kill' || target.goal === 'hold';
     if (bears && (band || (way!.goal ? target.goal !== way!.goal : !fights) || (way!.side && way!.side !== side))) continue;
+    // Horses and dogs keep no distance, throw nothing and follow no officer.
+    if (bears && !way!.side && !way!.goal && (words.band === 'riders' || words.band === 'hounds')) continue;
     if (bears && way!.tactic && way!.tactic !== tactic && mind(g).tactics.includes(way!.tactic)) continue;
     const door = target.goal === 'cut' ? between(g, target.player) : entry(target.player, side);
     if (!door) continue;
@@ -698,7 +700,7 @@ function work(g: Game) {
         v.phase[i] = (v.phase[i] + 0.03) % 1;
         v.yaw[i] = Math.atan2(v.x[i] - job.to[0], v.z[i] - job.to[2]) + (job.goal === 'door' ? Math.PI * 0.5 * (i & 1 ? 1 : -1) : 0);
       }
-      const close = s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - job.to[0], p.position[2] - job.to[2]) < 4.5);
+      const close = s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - job.to[0], p.position[2] - job.to[2]) < 3);
       if (job.goal === 'door' ? !close && s.time < job.until : s.time < job.until) continue;
       say(g, job, 'done');
       const car = s.vehicles.find((o) => o.id === job.car);
