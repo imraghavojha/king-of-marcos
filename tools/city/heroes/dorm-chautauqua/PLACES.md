@@ -143,7 +143,7 @@ and the doors; `places.py` places, tree-free areas and the routes. Shared pieces
 ## Sets and lamps
 - `occupied`: the army in the court. A map table and a radio, crates, cots, sandbags, banners and standards. About 12,000 triangles, nearly all outdoors.
   The soldiers' rooms and the beds in the big room are part of the house.
-- Circuits: `lobby`, `balcony`, `stairs`, `court`, `occupied`, and one for every floor of every wing: `n0` to `n5` and `e0` to `e5` for Chautauqua,
+- Circuits: `lobby`, `balcony`, `stairs`, `walk` (court and forecourt), `occupied`, and one for every floor of every wing: `n0` to `n5` and `e0` to `e5` for Chautauqua,
   `s0` to `s6` and `w0` to `w6` for Gaillardia. `lights.json` has the full list.
 
 ## For whoever changes it

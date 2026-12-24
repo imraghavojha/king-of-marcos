@@ -32,7 +32,7 @@ def cell(k, sd, j, kind):
     t = -s_; e = w / 2 - 0.06; m = b.on(*R(0, 2.0), z); wood = BLACKW if seed % 3 == 0 else MAPLE; wide_door = (k, sd, j + (1 if t * o > 0 else 0)) in JOIN  # the next room's door is on the furniture's side
     dress = {"strip": ("bare", "slats", "bare", "shifted", "bare")[seed % 5], "pack": ("bare", "slept")[seed % 2], "live": "slept" if seed % 2 else "made", "army": "army"}[kind]
     bed(m, R, t * (e - 0.52), 0.14, z, seed, dress, wood=wood); study(m, R, t * (e - 0.02), 2.74, z, seed, {"strip": "bare", "pack": "books", "live": "made", "army": "books"}[kind], turn=t * math.pi / 2, wood=wood, chair_=not (kind == "strip" and seed % 4 == 1))
-    if dress == "slats": R.box(m, (s_ * 0.1 - 0.45, BAND - 0.34, z), (s_ * 0.1 + 0.45, BAND - 0.08, z + 1.93), NAVY, "z-") if not wide_door else bed_top(m, R, t * (e - 0.6), z)
+    if dress == "slats": R.box(m, (s_ * 0.1 - 0.45, BAND - 0.34, z), (s_ * 0.1 + 0.45, BAND - 0.08, z + 1.93), NAVY, "z-") if not wide_door else None
     side = -s_ * o  # where a joining door in the lane's wall would be
     dresser(m, R, s_ * (e - 0.02), 2.35, z, seed, s_ * math.pi / 2, (None, 2, None, 0)[seed % 4] if kind != "live" else None, wood)
     if not wide_door and dress != "slats":  # an open wardrobe against the bath
@@ -47,12 +47,12 @@ def cell(k, sd, j, kind):
     elif kind == "pack":
         carton(m, R, s_ * 0.25, 1.1, z, 0.5, 0.4, 0.38, 0.3, open_=True); carton(m, R, t * 0.2, 1.62, z, 0.45, 0.45, 0.4, -0.2); carton(m, R, t * 0.2, 1.64, z + 0.4, 0.4, 0.34, 0.3, 0.15); suitcase(m, R, s_ * 0.55, 3.2, z, 0.5, seed); heap(m, R, s_ * 0.2, 2.5, z, seed, 0.3)
     elif kind == "live":
-        rug(m, R, s_ * 0.35, 1.75, z, 1.25, 2.0, ("carpet#7a4a3a@0.2", "carpet#4a5b6b@0.2", "carpet#7c8440@0.2")[seed % 3]); put(t, 2.1, z + 1.4, seed + 1, w=0.36, high=0.5); shoes(m, R, s_ * (e - 0.25), 3.6, z, seed); cube_fridge(m, R, s_ * (e - 0.28), 1.42, z, s_ * math.pi / 2) if s_ * o > 0 or True else None
+        rug(m, R, s_ * 0.35, 1.75, z, 1.25, 2.0, ("carpet#7a4a3a@0.2", "carpet#4a5b6b@0.2", "carpet#7c8440@0.2")[seed % 3])
+        if ends != t: put(t, 2.1, z + 1.4, seed + 1, w=0.36, high=0.5)
+        shoes(m, R, s_ * (e - 0.25), 3.6, z, seed); cube_fridge(m, R, s_ * (e - 0.28), 1.42, z, s_ * math.pi / 2)
         fairy_lights(m, Frame(*R(t * (w / 2 - 0.004), 0), A + t * math.pi / 2), *((0.3, 3.1) if t > 0 else (-3.1, -0.3)), 0, z + 2.32, seed, True); sprig(m, R, t * (e - 0.35), 2.28, z + 0.76, seed); kit.light((*R(0, 1.8), z + 1.9), "#ffcf96", 260, 5.5, f"c{k}")
     else:
         heap(m, R, s_ * 0.4, 2.9, z, seed, 0.26); G_ = Frame(*R(s_ * 0.05, 1.3), A); G_.box(m, (-0.3, -0.2, z), (0.3, 0.2, z + 0.36), CRATE, "z-"); m.lathe([(0.05, 0), (0.05, 0.12), (0, 0.12)], G_(0.1, 0, z + 0.36), "steel#8b8e90@0.3", 6); kit.light((*R(0, 2.0), z + 1.9), "#ffb765", 220, 5, "occupied")
-
-def bed_top(m, R, u, z): m.box  # a mattress that would stand in a doorway is gone: only the slats stay
 
 def wardrobe(m, w, d, t, seed, kind, wood):
     """An open wardrobe: two sides, a shelf, a rail and what still hangs on it. It looks to -y."""
