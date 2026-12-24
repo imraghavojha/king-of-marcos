@@ -1,4 +1,4 @@
-GAME {"mission":"01-quiet-hours","ping":150,"seed":1,"minutes":3.1,"acts":"home run armed truck drive overpass over","complete":4,"pulls5cm":2.9,"pulls30cm":0.57,"jumps":0,"kbs":12.8,"kbsTop":22.2,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":0,"statuses":"","wall":110,"stopped":""}
+GAME {"mission":"01-quiet-hours","ping":150,"seed":1,"minutes":3.1,"acts":"home run armed truck drive overpass over","complete":4,"pulls5cm":2.9,"pulls30cm":0.57,"jumps":0,"kbs":12.8,"kbsTop":22.2,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":0,"statuses":"","wall":116,"stopped":""}
   PULL at the wheel                 22  >5cm    17  >30cm    4  middle 0.13  worst 0.72
   PULL put somewhere                21  >5cm    21  >30cm   20  middle 15.52  worst 390.30
   PULL on foot                       9  >5cm     9  >30cm    2  middle 0.16  worst 1.76

@@ -1,0 +1,9 @@
+AWAY faces wall, S held                                 NOT away in 10 s | 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 
+AWAY faces wall, S then nothing at the foot, then S     NOT away in 10 s | 1264.1,-35.9,-177.6/ladder 1264.4,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.6,-36.0,-177.7 1264.4,-36.0,-177.7/ladder 
+AWAY faces wall, S to the foot, then D                  NOT away in 10 s | 1264.2,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.6,-36.0,-177.7 
+AWAY faces wall, S to the foot, then A                  NOT away in 10 s | 1264.1,-35.7,-177.6/ladder 1264.1,-35.0,-177.6/ladder 1264.1,-34.2,-177.6/ladder 1264.1,-33.5,-177.6/ladder 1264.1,-32.8,-177.6/ladder 
+AWAY faces wall, S to the foot, turns, W                NOT away in 10 s | 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 
+AWAY the same, turns only half, W                       NOT away in 10 s | 1264.2,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.6,-36.0,-177.7 
+AWAY the same, turns, W and jump                        NOT away in 10 s | 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 
+AWAY the same, turns, sprints                           NOT away in 10 s | 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 
+AWAY jumps off a metre up, S                            NOT away in 10 s | 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 1264.3,-36.0,-177.7/ladder 1264.4,-36.0,-177.7/ladder 1264.5,-36.0,-177.7/ladder 

@@ -1,10 +1,10 @@
-state: working
-step: net9: 558fd3ea, missions 01 and 04 done and usable; only the old walk's games of 04 are still being filled in
+state: ready
+step: net9: finished. 558fd3ea, missions 01 and 04 at 80 and 150 ms, two seeds, and the tower for three minutes, beside 552917bc and ec0bb15b
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the final version of the new walk (558fd3ea, `net9/`)
-**Is there anything in it that speaks against going live today? No: in missions 01 and 04 the final walk is as good as ec0bb15b on the line or better, at both pings and with both seeds, apart from the two small places below.** Separate from the walk, and just as old as the old walk, is a fault that players can meet today: **who climbs down the ladder of the tower in mission 04 cannot leave it at the bottom.**
+**Is there anything in it that speaks against going live today? No: in missions 01 and 04 the final walk is on the line as good as ec0bb15b or better, in the mean of the two seeds at both pings, and what is worse in single acts is small.**
 
 Commit 558fd3ea, clean checkout, `src/shared/movement.ts` begins with f656a794. Four players, 80 and 150 ms, seeds 1 and 2. Tours: `--tour 30 --pulls --steps --jerks`. *The tower*: `--act "The tower" --minutes 3`, no tour. Corrections and jerks are per player and minute; *old* is the old walk on 552917bc. No job had an error or stopped, and nothing the players are told got lost.
 
@@ -16,21 +16,33 @@ Commit 558fd3ea, clean checkout, `src/shared/movement.ts` begins with f656a794. 
 | 01, tour | 150 | 1 | 3.6 | 2.9 | **3.7** | 1.43 | 0.57 | **0.96** | 2.5 | 1.4 | **0.9** | 0 | 0 | **0** | 12.1, 22 | 12.8, 22.2 | **13.8, 21.1** |
 | 01, tour | 150 | 2 | 10.1 | 2.2 | **0.8** | 1.72 | 0.57 | **0.19** | 3.2 | 2.4 | **1** | 0 | 0 | **0** | 13.7, 29.6 | 12.6, 23.4 | **14.3, 25** |
 | 04, tour | 80 | 1 | 14.7 | 0.9 | **0.9** | 5.21 | 0.22 | **0** | 1.6 | 0.4 | **0** | 0 | 0 | **0** | 12.4, 25.1 | 11.9, 20.3 | **11.9, 19.9** |
-| 04, tour | 80 | 2 | … | 1.9 | **1.2** | … | 0.65 | **0.32** | … | 0.5 | **0.2** | … | 0 | **0** | … | 12.2, 20.3 | **12.1, 19.7** |
+| 04, tour | 80 | 2 | 8.3 | 1.9 | **1.2** | 3.23 | 0.65 | **0.32** | 2.1 | 0.5 | **0.2** | 0 | 0 | **0** | 12.4, 22.9 | 12.2, 20.3 | **12.1, 19.7** |
 | 04, tour | 150 | 1 | 47.8 | 1.5 | **1.7** | 4.11 | 0.57 | **0.34** | 2 | 0.1 | **0.4** | 1 | 0 | **0** | 13.4, 26.1 | 12.5, 20.8 | **12.4, 22.3** |
-| 04, tour | 150 | 2 | … | 5.2 | **2.4** | … | 1.49 | **0.34** | … | 0.4 | **0.7** | … | 0 | **0** | … | 13.4, 24.5 | **12.8, 21** |
-| 04, The tower, 3 min | 80 | 1 | … | 96.4 | **30.3** | … | 3.36 | **1.36** | … | 6.2 | **3.3** | … | 1 | **0** | … | 13.5, 20.7 | **14, 23.3** |
-| 04, The tower, 3 min | 80 | 2 | … | 69.9 | **53.6** | … | 2.34 | **2.07** | … | 5 | **3.4** | … | 1 | **1** | … | 13.9, 25.4 | **13.5, 22.9** |
-| 04, The tower, 3 min | 150 | 1 | … | 86.4 | **69.8** | … | 4.78 | **4.68** | … | 4.7 | **4.5** | … | 2 | **1** | … | 14.3, 23.8 | **14.1, 22.5** |
-| 04, The tower, 3 min | 150 | 2 | … | 64.9 | **63** | … | 4.69 | **4.6** | … | 8.7 | **4** | … | 3 | **2** | … | 13.4, 23.4 | **13.7, 24.8** |
-| **mean, 80 ms (jumps: sum)** | | | **7.70** | **5.90** | **3.07** | **2.70** | **0.83** | **0.36** | **1.40** | **1.27** | **0.60** | **0** | **0** | **0** | **12.1, 22.6** | **12.7, 21.0** | **12.6, 22.6** |
-| **mean, 150 ms (jumps: sum)** | | | **20.50** | **2.20** | **2.07** | **2.42** | **0.57** | **0.50** | **2.57** | **1.30** | **0.77** | **1** | **0** | **0** | **13.1, 25.9** | **12.6, 22.1** | **13.5, 22.8** |
+| 04, tour | 150 | 2 | 9.1 | 5.2 | **2.4** | 2.53 | 1.49 | **0.34** | 1.3 | 0.4 | **0.7** | 0 | 0 | **0** | 13.1, 25.8 | 13.4, 24.5 | **12.8, 21** |
+| 04, The tower, 3 min | 80 | 1 | 100 | 96.4 | **30.3** | 8.17 | 3.36 | **1.36** | 3.2 | 6.2 | **3.3** | 0 | 1 | **0** | 11.8, 21.9 | 13.5, 20.7 | **14, 23.3** |
+| 04, The tower, 3 min | 80 | 2 | 72.2 | 69.9 | **53.6** | 3.96 | 2.34 | **2.07** | 4.4 | 5 | **3.4** | 1 | 1 | **1** | 13, 22.5 | 13.9, 25.4 | **13.5, 22.9** |
+| 04, The tower, 3 min | 150 | 1 | 75 | 86.4 | **69.8** | 7.83 | 4.78 | **4.68** | 4.8 | 4.7 | **4.5** | 0 | 2 | **1** | 13.6, 25.5 | 14.3, 23.8 | **14.1, 22.5** |
+| 04, The tower, 3 min | 150 | 2 | 59.6 | 64.9 | **63** | 7.28 | 4.69 | **4.6** | 3.3 | 8.7 | **4** | 1 | 3 | **2** | 13.2, 21.5 | 13.4, 23.4 | **13.7, 24.8** |
+| **mean, 80 ms (jumps: sum)** | | | **33.93** | **30.98** | **15.72** | **3.91** | **1.47** | **0.81** | **2.32** | **2.58** | **1.45** | **1** | **2** | **1** | **12.2, 22.5** | **13.0, 21.6** | **12.9, 22.3** |
+| **mean, 150 ms (jumps: sum)** | | | **34.20** | **27.18** | **23.57** | **4.15** | **2.11** | **1.85** | **2.85** | **2.95** | **1.92** | **2** | **5** | **3** | **13.2, 25.1** | **13.2, 23.0** | **13.5, 22.8** |
 
-**Worse than on ec0bb15b, by place** (every act of both missions compared where there was a recording):
-- **04 `The road`, 150 ms, in the three-minute game, about second 18:** 27 corrections beside a vehicle at [1371, −34, −205], the worst 0.85 m, 1.7 → 5.3 a minute over 5 cm. That is **seed 2; seed 1 has it only slightly** (0.4 → 1.3).
-- **01, 150 ms, seed 1:** over 30 cm 0.57 → 0.96 a minute; the worst is 1.31 m in `over`, second 20, in a crowd beside a vehicle. **Seed 2 does not have it** (0.57 → 0.19).
+The rows "04, tour" are too good on ec0bb15b and 558fd3ea, see the ladder below. Read the rows of the tower.
 
-**The ladder of the tower, 04**, [1264, −36 to −22, −178]. Tried on copies, ten seconds each: facing the wall and holding S, stepping to either side, turning round and walking, sprinting or jumping. None of them gets him away from the foot; it takes hold of him again every time. Climbing up and off at the top works. **The same with the old walk on 552917bc and on ec0bb15b.** In the three-minute games nobody went down it, so nobody hung there. In the tours the bots do, three of four in each of the four games, because `--tour` jumps to the next act; **so the rows "04, tour" are too good in their last acts**, and the rows of the tower are the ones to read.
+**Worse than on ec0bb15b, every act of both missions compared:**
+
+| act | what | seed 1 | seed 2 |
+|---|---|---|---|
+| 04 `The road`, 150 ms, three-minute game, about second 18 | small corrections beside a vehicle at [1371, −34, −205], the worst 0.85 m; >5 cm a minute | 0.4 → 1.3 | **1.7 → 5.3** |
+| 01 `armed`, 150 ms, seconds 28 and 29 | beside a vehicle at [3590, −32, −336], the worst 0.33 and 0.82 m; >30 cm a minute, that is one or two more | 0 → 1.2 | 0.6 → 1.2 |
+| 01 `drive`, 150 ms, second 24 | 12 corrections in a crowd, the worst 0.36 m; >5 cm a minute | 2.9 → 6.9 | not: 5.3 → 0.6 |
+| 01 `over`, 80 ms, second 3 | beside a vehicle, the worst 0.17 m; >5 cm a minute | not: 9.9 → 0 | 1.2 → 6.9 |
+
+The first version of this section also named a pull of 1.31 m in 01 `over`, 150 ms. That was wrong: ec0bb15b has as many there.
+
+**The ladder of the tower, 04** [1264, −36 to −22, −178], corrected twice now, this is what holds:
+- Who climbs down it does not get away at the bottom: nine ways tried on copies for ten seconds each, holding S, to either side, turning and walking, sprinting, jumping. The same with the old walk on 552917bc and on ec0bb15b, so it is not the new walk.
+- **Nobody is trapped by it in the game.** In four more games with 60 s in each act all four were at the top by second 33 to 45, and midnight ran as it should. Bots lost up to 14 s in one go on it. Who hangs on the ladder is not pulled up with the others after 21 s (`content/missions/04-new-year/moment.ts`, `!p.stunt`).
+- In the tours of 30 s some still hang there when `--tour` jumps on, and then for good: in 0 of 4 tours with the old walk, 3 of 4 on ec0bb15b, 4 of 4 on 558fd3ea. That flatters their last acts, and happens only with `--tour`.
 
 - In one of the four games of 01 (80 ms, seed 2) 12 key steps of a player did not reach the server, under half a second. That happens with every version, the old walk included.
 - Bots played, not people: this says nothing about how the walk feels. Between the versions the missions and the bots changed as well, not only the walk.

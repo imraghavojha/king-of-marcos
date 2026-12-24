@@ -1,4 +1,4 @@
-GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":47.8,"pulls30cm":4.11,"jumps":1,"kbs":13.4,"kbsTop":26.1,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":49,"stopped":""}
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":47.8,"pulls30cm":4.11,"jumps":1,"kbs":13.4,"kbsTop":26.1,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":54,"stopped":""}
   PULL on foot                     379  >5cm   375  >30cm   26  middle 0.11  worst 3.00
   PULL on a moving piece            37  >5cm    26  >30cm    2  middle 0.08  worst 1.02
   PULL put somewhere                36  >5cm    35  >30cm   25  middle 5.09  worst 101.64
@@ -6,6 +6,9 @@ GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.6,"acts":"Below Th
   PULL at the wheel                  4  >5cm     4  >30cm    1  middle 0.30  worst 0.56
   PULL getting in or out             2  >5cm     2  >30cm    2  middle 2.68  worst 2.68
   JERKS a minute: on foot 2, riding 9.1 in 0.4 minutes, worst 3.01 m
+  STEP position | here     -Infinity # | there     -Infinity #: 448 of 16387, worst 0.693 m, player 0 act The tower at [1263.677,-22.07,-176.332] from speed [2.586,0,-0.29] stand input {"seq":2632,"moveX":-0.433,"moveY":-0.346,"yaw":2.321,"pitch":0.174,"buttons":0,"weaponSlot":0} speeds [2.482,-2.4,-0.701] [2.482,-2.4,-0.701], others [[1263.539,-22.07,-177.283],[1258.491,-23.289,-176.56],[1263.728,-22.07,-175.982]]: here [1264.36,-22.269,-176.451], server [1263.674,-22.269,-176.351]; ground     -Infinity -22.07 |     -Infinity -22.07
+  STEP velocity | here     -Infinity # | there     -Infinity #: 19 of 16387, worst 0.400 m, player 2 act The tower at [1263.866,-36.07,-172.398] from speed [0.63,0,-4.747] stand input {"seq":2414,"moveX":0.52,"moveY":0.858,"yaw":0.453,"pitch":-0.044,"buttons":0,"weaponSlot":0} speeds [0.536,0,-4.763] [-7.738,0,-13.455], others [[1263.458,-36.07,-179.943],[1267.265,-36.037,-176.727],[1269.857,-36.07,-176.161]]: here [1263.884,-36.07,-172.557], server [1263.884,-36.07,-172.557]; ground     -Infinity -36.07 |     -Infinity -36.07
+  STEP velocity crush | here     -Infinity # | there     -Infinity #: 2 of 16387, worst 0.200 m, player 3 act Out at [1361.246,-36.284,-235.2] from speed [4.665,0,0.969] stand input {"seq":3493,"moveX":-0.583,"moveY":0.811,"yaw":-2.436,"pitch":-0.013,"buttons":0,"weaponSlot":0} speeds [4.665,0,1.075] [4,0,-4.888], others [[1368.592,-36.277,-233.371],[1359.606,-36.037,-222.271],[1358.945,-36.017,-220.848]]: here [1361.557,-36.285,-235.131], server [1361.557,-36.285,-235.131]; ground     -Infinity -36.28 |     -Infinity -36.28
   PICTURE a soldier near by is in the wrong place: 427 in 1236 looks
   PICTURE a friend is more than 0.5 m away from his place: 110 in 1236 looks
   PICTURE props differ: 25 in 1236 looks
@@ -14,6 +17,24 @@ GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.6,"acts":"Below Th
   PICTURE a vehicle is more than 1 m away from its place: 4 in 1236 looks
   PICTURE course differ: 1 in 1236 looks
   PICTURE panels apart: 1 1 1 1
+  JERK friend 0 86.33s 3.01 m air
+  JERK friend 0 86.35s 2.86 m air
+  JERK friend 0 90.23s 0.27 m air
+  JERK friend 0 89.08s 0.24 m air
+  JERK friend 0 89.33s 0.22 m air
+  JERK friend 0 88.85s 0.17 m air
+  JERK friend 1 86.16s 0.20 m air
+  JERK friend 1 86.99s 0.19 m air
+  JERK friend 1 92.19s 0.16 m stand
+  JERK friend 2 127.24s 2.68 m driving
+  JERK friend 2 127.26s 2.68 m driving
+  JERK friend 2 153.49s 1.35 m stand
+  JERK friend 2 153.51s 1.34 m stand
+  JERK friend 2 88.47s 0.25 m air
+  JERK friend 2 131.26s 0.25 m driving
+  JERK friend 3 92.52s 0.35 m air
+  JERK friend 3 88.47s 0.18 m stand
+  JERK friend 3 92.19s 0.17 m air
   AT 59s friend 0 0.51 m on foot 1300.8 -35.3 -194.7 | velocity [-1.75,3.05,0.18] -> [-1.83,3.05,-0.88]; health 100 -> 92
   AT 86.3s friend 0 3.00 m on foot 1264.2 -21.3 -177.2 | position [1264.83,-22.63,-177.86] -> [1263.49,-22.07,-177.6]; velocity [4.47,-4.2,-0.6] -> [4.47,0,0.44]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "stand"
   AT 86.8s friend 0 0.37 m on foot 1264.1 -22.1 -176.9 | the same

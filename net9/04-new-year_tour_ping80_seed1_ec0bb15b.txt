@@ -1,4 +1,4 @@
-GAME {"mission":"04-new-year","ping":80,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":0.9,"pulls30cm":0.22,"jumps":0,"kbs":11.9,"kbsTop":20.3,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":50,"stopped":""}
+GAME {"mission":"04-new-year","ping":80,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":0.9,"pulls30cm":0.22,"jumps":0,"kbs":11.9,"kbsTop":20.3,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":55,"stopped":""}
   PULL put somewhere                16  >5cm    16  >30cm   16  middle 14.40  worst 149.31
   PULL on foot                       5  >5cm     4  >30cm    1  middle 0.10  worst 0.58
   PULL in a crowd                    4  >5cm     4  >30cm    1  middle 0.22  worst 0.52
