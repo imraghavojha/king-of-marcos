@@ -118,10 +118,14 @@ function watched(c: C) {
   const off = n['bn/said/look'] === undefined && !c.near(MASTER, NEAR + 0.5);
   n['bn/off'] = off ? (n['bn/off'] ?? 0) + 1 : 0;
   if (n['bn/off'] > 40 && free(c)) {
-    n['bn/off'] = 0;
-    if (!mark(c, 'bn/table') && since(c, 'bn/table') > 4) { delete n['bn/table']; mark(c, 'bn/table'); n['bn/none'] = (n['bn/none'] ?? 0) + 1; }
-    if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
-    speak(c, words.table);
+    const first = mark(c, 'bn/table');
+    // Not every two seconds: into his own question he does not say it a second time.
+    if (first || since(c, 'bn/table') > 5) {
+      n['bn/off'] = 0; n['bn/table'] = c.tick;
+      if (!first) n['bn/none'] = (n['bn/none'] ?? 0) + 1;
+      if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
+      speak(c, words.table);
+    }
   }
   // Only a look that somebody makes: standing, not in the first two seconds, because one way in leads past the tank, and nearer to the tank
   // than to him. From the far side of the shop it stands right beside him, and whoever looks at him looks at him.

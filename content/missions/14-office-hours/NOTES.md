@@ -42,6 +42,7 @@ A talk of 40 to 80 s in the act `forge`, on the crane's heels or for whoever com
 | answers, lays the gun on the bench in front of the prisoner, nods | **won**: the shop empties, the printers are dead, no bell, the usual time to get out |
 | stands and looks at the green tank for a second while the master watches | he asks what there is to see. A second look: **caught**, he opens the valve himself, 3 s less to get out |
 | reaches for the chain while he watches | it is out of reach, and he says so once. The talk goes on. While his back is turned the chain is free |
+| takes the hands off the table for more than a second, before they are asked to fetch something | "Hands. On the table." Again after five seconds, and then it counts as a question without an answer |
 | three questions without an answer, or walks out | **silent**: the prisoner is to go on the wagon, and the bell rings |
 | "somebody has noticed" (kind, not true), and no nod at the end | **stays**: like silent |
 | draws | **drawn**: the fight as it was before, with the bell |

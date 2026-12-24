@@ -110,4 +110,5 @@ test('who turns round at once is let go: no hand pulls them back, and their weap
 });
 test('hands off the table: he says it once, and then it costs patience', () => {
   const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 240; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
+  assert.ok(e.filter((x) => x.type === 'line' && x.id === words.table.line).length < 4, 'he does not go on and on');
 });
