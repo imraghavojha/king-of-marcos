@@ -1,11 +1,12 @@
 state: ready
-step: `tools/city/heroes/west-tank` is ready (and `west-elliott-c`, `west-elliott-b` with the promenade, `west-elliott-a`, `west-encino`); working on `west-pumps`
+step: `tools/city/heroes/west-pumps` is ready (and `west-tank`, `west-elliott-c`, `west-elliott-b` with the promenade, `west-elliott-a`, `west-encino`); working on `west-parking-office`
 ## Take over
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
 - `tools/city/heroes/west-elliott-a`: Elliott Hall A (c24629). It needs `west-kit` too.
 - `tools/city/heroes/west-elliott-b`: Elliott Hall B (c28581) and the stepped promenade beside the student centre. It needs `west-kit` too.
 - `tools/city/heroes/west-elliott-c`: Elliott Hall C (c38358), the common house. It needs `west-kit` too.
 - `tools/city/heroes/west-tank`: the water tank of Jackson Hall (c28036). It needs `west-kit` too.
+- `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 ## Tested
 - Setup: `tools/cloud/setup.sh` ready in 103 s, types and simulation tests pass, lab 01 plays 9 games.
 - `west-encino`: model 2,640 panels, 73,860 triangles outside (about 19,000 of them in the set `occupied`), 123,720 inside, far 310. It stages.
@@ -25,6 +26,8 @@ step: `tools/city/heroes/west-tank` is ready (and `west-elliott-c`, `west-elliot
 - `west-tank`: model 496 panels, 24,979 triangles outside, 12,610 inside, far 288. It stages. 5 of 5 routes walked: up the winding stair, up and down
   the dry shaft, through the valve room. Reachability with `--ways`: all good. The caged ladder is drawn but was not climbed, because heroes cannot
   declare ladders. Leaks: no hole; a few single rays pass where the walls meet the floor. The stage notes a height of 23.3 m: a banner pole.
+- `west-pumps`: model 297 panels, 31,322 triangles outside, 21,659 inside, far 126. It stages. 7 of 7 routes walked. Reachability with `--ways`: every
+  place reached; the control room and the chlorine store have one door each, on purpose. Leaks: only at windows and open doors.
 ## Pictures, please
 `west-encino`, 3 pm, clear, then the last one as it is indoors with the power on:
 1. The bite from the lawn: camera (-627.2, 23.1, 73.4) target (-648.1, 20.1, 39.8)
@@ -65,7 +68,20 @@ step: `tools/city/heroes/west-tank` is ready (and `west-elliott-c`, `west-elliot
 4. On the roof with the beacon: camera (-587.9, 34.8, -91.1) target (-587.1, 32.9, -99.4)
 5. Inside, the valve room: camera (-584.0, 15.3, -92.5) target (-589.0, 15.0, -98.7)
 6. Inside, a window into the water: camera (-585.8, 19.2, -96.1) target (-588.2, 18.4, -96.8)
+
+`west-pumps`, 3 pm, clear; 1 and 4 with `occupied` shown; 5 and 6 as they are indoors with the power on:
+1. The whole yard from the north-west: camera (-629.6, 19.9, -88.4) target (-603.4, 13.9, -89.5)
+2. North gate, under the pipe bridge: camera (-607.9, 14.1, -102.8) target (-599.8, 15.1, -86.0)
+3. The chlorine store and the wind sock: camera (-585.3, 14.9, -108.1) target (-593.1, 13.5, -107.3)
+4. The stair to the roof, the flues: camera (-583.8, 17.9, -76.7) target (-594.1, 15.9, -77.6)
+5. Inside, pumps and boilers: camera (-604.4, 15.0, -78.1) target (-594.1, 14.3, -80.4)
+6. Inside, the fire engine: camera (-603.7, 14.7, -87.2) target (-605.2, 13.7, -82.8)
 ## Needs from others
+- Sound for `west-pumps`: the brief calls it loud, and a hero has no way to say so. A list `sounds` in hero.json (`at`, `loop`, `radius`, `circuit`) would do. Wanted:
+  a low hum with a rush of water at the two cooling towers (world (-610.2, 14.5, -89.1) and (-614.3, 14.0, -92.5)), a boiler hum in the plant at (-595.2, 14.5, -77.0),
+  motors at (-600.2, 14.0, -79.6), and with the power off: silence, which players will notice. If soldiers hear less well within 15 m of it, the yard becomes a way in.
+- Chlorine: the panels `chlorine0` (seven bottles) and `chlorine1` (four) of `west-pumps` do nothing when they break. A panel property such as `gas: 7` could start a yellow-green
+  cloud, some 6 m wide, that drifts with the wind for 40 s and hurts everybody in it. The wind sock beside the door is there to be read; today it is still.
 - Ladders in hero buildings: only a mission can make a ladder climbable (`World.ladders` comes from `Mission['ladders']`). A `ladders` list in
   hero.json (`foot` in the building's axes, `height`) that the city loader adds to `World.ladders` would do. Until then missions 11, 13 and 14 need
   `ladders: [{ foot: [-580.66, 13.65, -96.06], height: 18.56 }]` for the water tank.
@@ -77,7 +93,7 @@ step: `tools/city/heroes/west-tank` is ready (and `west-elliott-c`, `west-elliot
      to the pumps' yard), puts out fires, and does heavy damage to light panels within 6 m. The surface sinks with the volume.
   4. When three or more of the legs `leg0` to `leg7` go, the floor falls as it does today; then all the water comes at once as one wave of a few seconds.
   5. A drawn surface that the engine may lower: today it is part of the panels `deck.*`; I can move it to a node of its own once there is a name for it.
-- docs/CAMPUS.md: the rows of Elliott A, B and C are hero buildings now too (`west-elliott-a`, `west-elliott-b`, `west-elliott-c`), and so is the Jackson water tank (`west-tank`).
+- docs/CAMPUS.md: the rows of Elliott A, B and C are hero buildings now too (`west-elliott-a`, `west-elliott-b`, `west-elliott-c`), and so are the Jackson water tank (`west-tank`) and row 109, pump house, well and plant (`west-pumps`).
 - docs/CAMPUS.md: the row of Encino Hall says "box"; it is a hero building now (`west-encino`).
 ## Open
-Pumps; Parking Services.
+ Parking Services.
