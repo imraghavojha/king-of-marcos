@@ -1,6 +1,6 @@
 state: ready
-step: tests of tests/missions, a to l, on 6680d1eb of build are done: `tests-6680d1eb.txt`. 24 files, 369 tests, 360 passed, 9 failed, 0 skipped. Of the 9 one is new since
-77ac5f7d (SIGNALS.md has no rows for four names of mission 11). Of the eleven known ones in tests/sim 6 are still there, 5 gone. Nothing repaired.
+step: tests of tests/missions, a to l, on c18095e3 of build are done: `tests-c18095e3.txt`. 29 files, 614 tests, 603 passed, 11 failed, 0 skipped. New since 6680d1eb: 6 in my
+share, 1 in the ten files of tests/sim I ran besides (specialists:53). Gone: 4 and 5. Nothing repaired. The run on 6680d1eb is in `tests-6680d1eb.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.

@@ -1,0 +1,266 @@
+Tests on c18095e3 of build, 24 December 2026
+Done as on 6680d1eb: clean checkout with the packs that its tools/cloud/inputs.json names. Linux, 4 processors, node 22.24. Every file a process of its own,
+four at once, at most eight minutes a file. No file ran out of time, none was cancelled, no test was skipped.
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      32       0        0     29.9
+tests/missions/b-game.test.ts                  4       3       1        0      6.7
+tests/missions/c-game.test.ts                  2       2       0        0      1.2
+tests/missions/c-signals.test.ts              16       9       7        0      1.2
+tests/missions/caught.test.ts                  4       4       0        0      8.0
+tests/missions/command.test.ts                33      32       1        0     95.8
+tests/missions/dine-in.test.ts                70      70       0        0    245.4
+tests/missions/epiphany.test.ts               70      69       1        0    287.0
+tests/missions/every-1.test.ts                 6       6       0        0     46.7
+tests/missions/every-2.test.ts                 6       6       0        0     41.3
+tests/missions/every-3.test.ts                 6       6       0        0     21.8
+tests/missions/every-4.test.ts                 6       6       0        0     14.8
+tests/missions/every-5.test.ts                 6       6       0        0     22.6
+tests/missions/every-6.test.ts                 6       6       0        0     25.5
+tests/missions/every-7.test.ts                 6       6       0        0     24.4
+tests/missions/every-8.test.ts                 6       6       0        0     24.6
+tests/missions/explore.test.ts                 3       3       0        0     17.2
+tests/missions/first-day.test.ts              15      15       0        0     17.4
+tests/missions/gladiator.test.ts              14      14       0        0     46.0
+tests/missions/gym.test.ts                    15      14       1        0      3.9
+tests/missions/home-court.test.ts             65      65       0        0    184.0
+tests/missions/last-mile.test.ts              19      19       0        0      5.9
+tests/missions/life-01.test.ts                 7       7       0        0     25.6
+tests/missions/life-04.test.ts                43      43       0        0     72.2
+tests/missions/life-11.test.ts                10      10       0        0     29.4
+tests/missions/life-12.test.ts                27      27       0        0     61.6
+tests/missions/life-14.test.ts                37      37       0        0    124.9
+tests/missions/life-15.test.ts                39      39       0        0     90.9
+tests/missions/life-16.test.ts                41      41       0        0    162.3
+29 files                                     614     603      11        0
+
+SHORT, against 6680d1eb
+
+- tests/missions a to l: 11 failures in 5 files (9 in 4 files on 6680d1eb). All five new files life-01, -12, -14, -15 and -16 pass, and so do dine-in and home-court.
+- NEW, 6 in my share:
+    c-signals:9 for 10-epiphany, for 12-quiet-floor and for 16-first-day
+    command:256    "then they are given real swords ..."                         since e5d77a3
+    epiphany:539   "every signal and every prop of the mission has a staging direction"   since c18095e
+    gym:60         "one shot in the stable is a warning ..."                     since c18095e; the test itself is new there
+- NEW, 1 in the ten files of tests/sim that I ran besides my share:
+    specialists:53 "net pins sprint and jump ..."                                since ae4e10e
+- GONE, 4 in my share:   c-signals:9 for 11-last-mile, command:422 (the marker), home-court:123 (the microphone), home-court:436 (the drum)
+- GONE, 5 in tests/sim:  acts:129, boss-yards:23, fifth:46, mission-tools:181, specialists:338. Of your first eleven only town:284 is left.
+- STILL THERE:  b-game:101, c-signals:9 for 01, 02, 04 and 14, town:284. For 01 nine more names are missing than on 6680d1eb, for 04 two fewer.
+- The other files of tests/sim I did not run, so the new tests for swimming (dive.test.ts) and gestures (gesture.test.ts) are not covered by this, nor are missions 5, 7, 9, 12 and 13 beyond what all, every-N and life-NN ask of them.
+- The files with a failure now or on 6680d1eb ran a second time: the same tests failed at the same places, those that are gone passed again.
+- "since" was found for these four by running the one test on every commit between 6680d1eb and c18095e.
+
+How they went away:
+- home-court:123: the game was mended, `halts` in people.ts holds the men by `deaf` now. The test is the same.
+- command:422: the test is the same and passes. I did not check whether soldiers can still push a player off the balcony.
+- home-court:436: the test runs 0.2 s longer before the pen opens, and mission 6 was rewritten. Which of the two did it I do not know.
+- acts:129, fifth:46, mission-tools:181: the tests allow a thousandth of a metre now. boss-yards:23: the test asks for 3 hunts out of 8 instead of one out of one.
+  specialists:338: the player in the test looks away now.
+
+LIKELY CAUSES of the seven new ones. Nothing repaired. None of them has to do with swimming.
+
+1. c-signals.test.ts:9 for 10, 12 and 16. content/missions/SIGNALS.md has no rows for names that came with the rewritten mission 10 and with the life in 12 and 16. The names
+   are in the messages below. Certain.
+2. epiphany.test.ts:539. The same kind: c18095e lets 10-epiphany/life.ts:28 send `snow/trodden`, and SIGNALS.md has no row for it. The picture is there (stage/missions/10.ts:378).
+   Certain.
+3. command.test.ts:256, "4: death 21". With a crew of four 21 soldiers are alive at once, the test allows 20. e5d77a3 made the real battle bigger: three waves instead of two, the
+   third after 25 s, and `company(c, n, n + 4, 3)` in 08-command-performance/scenes.ts. The scene does end by itself, as asked. One man over the limit: either the
+   limit of the test or the third wave. Certain about the commit, likely about the wave.
+4. gym.test.ts:60. The test sets `g.s.noise = 90` before each tick, but the tick begins with `s.noise = 0` (src/sim/index.ts:399, there since 23 December). So the mission never hears
+   anything: in the probe no counter of the herd appeared in 360 ticks. The first half of the test passes for the same reason, so it shows nothing either. The fault is in the test;
+   whether six seconds of real shots set the herd off has not been shown by anything here.
+5. specialists.test.ts:53, "-0" instead of "0". Since ae4e10e `onGrid` (src/shared/movement.ts:159) rounds heights up with Math.ceil(y * GRID - 1e-4) / GRID, and that gives minus
+   zero for a height of exactly 0. The test compares strictly. Harmless as a height, as far as I can see; `+ 0` at the end of that line would remove it. Certain.
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  10 both ladders carry a player between street and roof
+  test at tests/missions/b-game.test.ts:101, the line that failed: 107
+  | coats reaches no roof
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/car',
+  | +   'life/monitor',
+  | +   'life/door',
+  | +   'life/car/spoiled',
+  | +   'life/car/chirps',
+  | +   'life/sleeper/spoiled',
+  | +   'life/sleeper/stirs',
+  | +   'life/door/spoiled',
+  | +   'life/door/through'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'load/doors',
+  | +   'load/chest',
+  | +   'load/gas',
+  | +   'life/stocking',
+  | +   'life/kettle',
+  | +   'life/receipt',
+  | +   'life/wash',
+  | +   'life/phones',
+  | +   'life/drill',
+  | +   'life/wedding',
+  | +   'life/window',
+  | +   'life/roof',
+  | +   'life/towels',
+  | +   'life/roof/ducks',
+  | +   'life/roof/warns'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love'
+  | + ]
+  | - []
+
+not ok  10-epiphany staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'pull0',
+  | +   'pull1',
+  | +   'pull2',
+  | +   'ring0',
+  | +   'ring1',
+  | +   'ring2'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'volume',
+  | +   'gap',
+  | +   'mic',
+  | +   'micShot',
+  | +   'life/exam/taken',
+  | +   'life/chest/cut',
+  | +   'life/priest/volume',
+  | +   'life/priest/back',
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  14-office-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'proof',
+  | +   'lay',
+  | +   'bench/back',
+  | +   'bench/look',
+  | +   'bench/ask',
+  | +   'bench/rule',
+  | +   'bench/talk',
+  | +   'bench/taken',
+  | +   'bench/laid'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
+
+not ok  then they are given real swords: guns are up at once, it ends by itself, and it is a play again after it
+  test at tests/missions/command.test.ts:256, the line that failed: 266
+  | 4: death 21
+
+not ok  every signal and every prop of the mission has a staging direction
+  test at tests/missions/epiphany.test.ts:539, the line that failed: 545
+  | Expected values to be strictly deep-equal:
+  | + actual - expected
+  | 
+  | + [
+  | +   'snow/trodden'
+  | + ]
+  | - []
+
+not ok  one shot in the stable is a warning, and a long fight sets the herd off
+  test at tests/missions/gym.test.ts:60, the line that failed: 69
+  | Expected "actual" to be strictly unequal to:
+  | 
+  | undefined
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as on 6680d1eb
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      1.8
+tests/sim/boss-yards.test.ts                   7       7       0        0     20.5
+tests/sim/courage.test.ts                      8       8       0        0      2.6
+tests/sim/course.test.ts                      26      26       0        0      4.3
+tests/sim/fifth.test.ts                       16      16       0        0      0.9
+tests/sim/manner.test.ts                       7       7       0        0      7.2
+tests/sim/mission-tools.test.ts               15      15       0        0      0.9
+tests/sim/nerve.test.ts                        7       7       0        0      3.6
+tests/sim/specialists.test.ts                 22      21       1        0      1.2
+tests/sim/town.test.ts                        40      39       1        0     12.6
+10 files                                     170     168       2        0
+
+The two that fail there, word for word
+
+not ok  net pins sprint and jump, two rounds free the player or a friend can cut them out
+  test at tests/sim/specialists.test.ts:53, the line that failed: 64
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + -0
+  | - 0
+
+not ok  a shot brings the nearest, up to the limit, and the others as those fall
+  test at tests/sim/town.test.ts:284, the line that failed: 311
+  | 17 at once
