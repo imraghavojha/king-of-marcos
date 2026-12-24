@@ -30,6 +30,10 @@ Any later act can begin early. Whoever skips one still gets the world it leaves 
 
 The dogs, the power and the starter motor behind building 4 come to you wherever you are.
 
+## Two hands at home
+
+The buzzer in the flat opens the parcel box beside the north door, only while somebody holds it. One holds, one runs down past the man at the dryer: a bottle and a bandage. Alone it jams open after 20 s. It does not count as a wrong thing, so the horn does not come sooner.
+
 ## The run
 
 `run.ts`, six steps: the corner falls, the wall opens under three storeys that lean, the ceiling of the passage comes down, the car park with riders crossing, the wing you came out of goes, quiet. It takes real wall panels out of building 3 by boxes. If that building is rebuilt, the mission says at load when a box catches nothing, and `npm run lab -- moments 01` says whether everybody still sees it.
@@ -73,7 +77,7 @@ The host is 1,740 men in nine blocks, front rank first. After a long game with f
 
 Compared with The Last of Us (the first evening) and Kingmakers, from our own films. Honest, so that nobody has to find it twice.
 
-- **Light.** Court and car park are still dark all over. The model keeps a bright edge on every person; ours have it only in front of a fire.
+- **Light.** Much better since fire lights walls and wet ground. Still dull: the way over the pool deck and the porch of the clubhouse.
 - **People.** Six models play everybody, and two of them in the same hoodie stand next to each other. They stand and look; nobody carries, pushes or falls.
 - **Walls.** The corridors and the passage are grey plaster without anything on them.
 - **Plants.** The bushes in the court are green lumps, the leaves of the trees black squares. The camera can end up inside a bush.

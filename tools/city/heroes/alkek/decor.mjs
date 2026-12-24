@@ -201,7 +201,10 @@ export function dress(root,ctx,info,fixtures){
   }
   return {update,change(on){signPower(on);if(mural)mural.emissiveIntensity=on?55:0;},break(id){
     missing.add(id);prev.x=1e5;signPower.remove?.(id);
-    for(const {span,index} of batches)if(span.has(id)){const [a,b]=span.get(id);index.array.fill(0,a,b);index.needsUpdate=true;}
+    for(const batch of batches)if(batch.span.has(id)){const {span,index}=batch,[a,b]=span.get(id);batch.whole??=index.array.slice();index.array.fill(0,a,b);index.needsUpdate=true;}
+  },mend(){
+    missing.clear();prev.x=1e5;signPower.mend?.();
+    for(const batch of batches)if(batch.whole){batch.index.array.set(batch.whole);batch.index.needsUpdate=true;}
   }};
 }
 
@@ -361,7 +364,7 @@ function planting(root,slug){
 }
 function signs(root,info,fixtures){
   const lib=info.slug==='alkek',center=info.slug==='lbj-center',bright=[],slots=new Map();
-  let bookLabels;
+  let bookLabels,whole;
   function add(map,x,y,z,w,h,a,power=0){
     const m=surface(new T.MeshStandardNodeMaterial({map,alphaTest:.1,roughness:.63,emissiveMap:map,emissive:0xffecd6,emissiveIntensity:power}),{sheltered:true});
     const panel=new T.Mesh(new T.PlaneGeometry(w,h),m);panel.position.set(x,z,-y);panel.rotation.y=a;root.add(panel);
@@ -420,8 +423,10 @@ function signs(root,info,fixtures){
   change.remove=id=>{
     if(!slots.has(id))return;
     const i=slots.get(id),hide=new T.Matrix4().makeScale(0,0,0);
+    whole??=bookLabels.instanceMatrix.array.slice();
     bookLabels.setMatrixAt(i,hide);bookLabels.setMatrixAt(i+1,hide);
     bookLabels.instanceMatrix.needsUpdate=true;
   };
+  change.mend=()=>{if(whole){bookLabels.instanceMatrix.array.set(whole);bookLabels.instanceMatrix.needsUpdate=true;}};
   return change;
 }

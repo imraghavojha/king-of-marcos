@@ -1,3 +1,4 @@
+import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { WEAPONS } from '../shared/constants.ts';
@@ -316,8 +317,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
         pulled[0] = X;
         pulled[2] = Z;
       }
-      p.velocity[0] = (-dx / d) * 6;
-      p.velocity[2] = (-dz / d) * 6;
+      strike(p, (-dx / d) * 6, (-dz / d) * 6);
       took(g, p);
       break;
     }

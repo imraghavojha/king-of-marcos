@@ -103,7 +103,7 @@ const FRONT = 0.128;
 const pane = (center: Vec3, half: Vec3, health: number): Panel => ({
   kind: 'wall', surface: 'metal', build: 'metalDoor', storey: 1, center, half, yaw: FRONT, pitch: 0, health, mass: 140, need: 0, supports: [], outline: null, opening: null,
 });
-export const DOOR = 120001, BOARDS = 120002;
+export const DOOR = 120001, BOARDS = 120002, RAILS = 120003;
 /** The solid part under the grand steps, forty centimetres below them: strips across, as [from, to, top] in metres east of the middle. */
 const UNDER: [number, number, number][] = [[-6.6, -4.5, 2.4], [-4.5, -3, 1.7], [-3, -1.5, 1.1], [-1.5, 0, 0.5], [0, 1.5, -0.1], [1.5, 3, -0.7], [3, 4.5, -1.3], [4.5, 9, -1.8], [9, 10.5, -2.4], [10.5, 12, -2.9], [12, 13.4, -3.3]];
 const TURN = 0.139;
@@ -114,7 +114,20 @@ const strip = ([from, to, top]: [number, number, number], v = 4.2, wide = 11.4):
     kind: 'floor', surface: 'concrete', build: 'slab', yaw: TURN,
   };
 };
+/** The flights of the open stair and of the one in the north-west corner, as the building has them: middle, half width and length, turn, slope. */
+const FLIGHTS: [Vec3, number, number, number, number][] = [
+  [[-397.8, -1.5, 16.6], 1.21, 3.12, 0.14, 0.52], [[-395.4, 1.5, 16.3], 1.21, 3.12, -3, 0.52], [[-397.8, 4.4, 16.6], 1.21, 3.03, 0.14, 0.47], [[-395.4, 7.2, 16.3], 1.21, 3.03, -3, 0.47],
+  [[-397.8, 9.6, 16.6], 1.21, 2.92, 0.14, 0.39], [[-395.4, 11.8, 16.3], 1.21, 2.92, -3, 0.39],
+  ...[14, 18.4, 22.8].map((y): [Vec3, number, number, number, number] => [[-398.5, y, 0.6], 1.11, 2.42, 0.14, 0.47]), ...[16.2, 20.6, 25].map((y): [Vec3, number, number, number, number] => [[-396.3, y, 0.3], 1.11, 2.42, -3, 0.47]),
+];
+/** The building shows a railing on both sides of each flight, but one can walk through it, into the well. These stand in the same places and hold. */
+const rails = FLIGHTS.flatMap(([[x, y, z], wide, long, yaw, pitch]) => [-1, 1].flatMap((s) => Array.from({ length: 8 }, (_, k): Panel => {
+  // Short upright pieces, one above the other. Along a slanted bar nobody slides, he sticks to it.
+  const off = s * (wide - 0.03), run = (((k + 0.5) / 8) * 2 - 1) * (long - 0.1), flat = run * Math.cos(pitch), up = -run * Math.sin(pitch) + 0.5;
+  return { ...pane([x + off * Math.cos(yaw) + flat * Math.sin(yaw), y + up, z - off * Math.sin(yaw) + flat * Math.cos(yaw)], [0.03, 0.62, ((long - 0.1) / 8) * Math.cos(pitch) + 0.02], 2600), kind: 'rail', build: 'railing', yaw };
+})));
 export const structures: CompiledBuilding[] = [
+  { id: RAILS, name: 'Railings', hero: false, enterable: false, min: [-401, -4, -4], max: [-393, 28, 21], panels: rails },
   {
     // Floor 1 leads out under the grand steps, and from there nowhere. The brothers have boarded it up against the cold.
     // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it.

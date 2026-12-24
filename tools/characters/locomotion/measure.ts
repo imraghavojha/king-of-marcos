@@ -7,7 +7,7 @@ import { COURSE, Walker } from './course.ts';
 import type { World } from '../../../src/sim/world.ts';
 
 const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(k); return i < 0 ? '' : args[i + 1] ?? ''; };
-gait.on = opt('--gait') === '2';
+gait.on = +opt('--gait') >= 2;
 const root = fileURLToPath(new URL('../../../', import.meta.url)), from = `${opt('--data') || `${root}assets/built/characters/players`}/`, read = (n: string) => readFileSync(from + n), ints = (b: Buffer) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 const { Animator } = await import('../../../src/client/characters/players/animator.ts'), { Rig } = await import('../../../src/client/characters/players/skeleton.ts'), { grips, B } = await import('../../../src/client/characters/players/data.ts');
 const info = JSON.parse(read('motion.json').toString()), moves = gait.on ? { info: JSON.parse(readFileSync(`${opt('--moves') || from}/moves.json`, 'utf8')), bin: ints(readFileSync(`${opt('--moves') || from}/moves.bin`)) } : undefined;
@@ -16,6 +16,7 @@ const rig = new Rig({ moves, frames: ints(read('motion.bin')), clips: Object.fro
 const takeAt = (f: number) => { const t = moves?.info.takes.find((k: { start: number; count: number }) => f >= k.start && f < k.start + k.count); return t ? `${t.name}:${f - t.start}` : '?'; };
 const only = opt('--legs').split(',').filter(Boolean), legs = only.length ? COURSE.filter((l) => only.some((n) => l.name.includes(n))) : COURSE;
 const walker = new Walker([0, 0, 0], 'raghav', 'carbine', legs), a = new Animator(rig), dt = 1 / 60;
+if (opt('--gait') === '3') (a as unknown as { walk: unknown }).walk = (await (await import('./procedural.ts')).procedural(rig, walker, [0, 0, 0], `${root}refs/study/three-procedural-locomotion/src/index.ts`)).hook;
 const shown = { state: walker.seen.state, position: [0, 0, 0] as [number, number, number], yaw: 0, pitch: 0, zoom: 0, shoulder: 1 as const, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
 const world = { groundHeight: walker.world.groundHeight } as unknown as World, HEEL = [0, -0.0723, 0.055], BALL = [0, -0.0084, 0];
 type Row = { leg: string; t: number; body: number[]; yaw: number; v: number; joints: number[]; soles: number[]; floor: number[] };

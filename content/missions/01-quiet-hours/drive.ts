@@ -47,10 +47,18 @@ export function onward(c: C): Vec3 {
   // Shorter round the corner of building 4, or people cut it.
   return on(Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42)).at;
 }
+/** Somebody who fights is within 25 m. */
+function threatened(c: C, at: Vec3) {
+  const { army } = host(c).s,
+    v = army.view;
+  for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && far(at, [v.x[i], 0, v.z[i]]) < 25) return true;
+  return false;
+}
 /** Counts how far they have come. Never less than before. */
 function measure(c: C) {
   const truck = c.vehicle('truck');
-  if (truck && !lead(c) && c.near(truck.position, 6)) c.counters['drive/beside it'] = (c.counters['drive/beside it'] ?? 0) + 1;
+  // Not while they are fighting for it.
+  if (truck && !lead(c) && c.near(truck.position, 6) && !threatened(c, truck.position)) c.counters['drive/beside it'] = (c.counters['drive/beside it'] ?? 0) + 1;
   for (const p of c.players) {
     if (p.health <= 0) continue;
     // People on foot count once nobody can be waiting for them in the truck.

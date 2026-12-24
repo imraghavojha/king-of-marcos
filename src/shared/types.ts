@@ -19,6 +19,8 @@ export type EntityId = number;
 export const Button = {
   fire: 1 << 0, aim: 1 << 1, jump: 1 << 2, sprint: 1 << 3, crouch: 1 << 4, reload: 1 << 5,
   melee: 1 << 6, use: 1 << 7, throwItem: 1 << 8, swapShoulder: 1 << 9, dive: 1 << 10,
+  /** Held down: he walks, whatever goes on around him. */
+  walk: 1 << 11,
 } as const;
 
 export interface InputFrame {
@@ -203,7 +205,7 @@ export type BodyEvent = {
   ticks: number; metres: number;
   /** Where he was touched. */
   at?: Vec3;
-  cause?: 'bullet' | 'blast' | 'vehicle' | 'hands' | 'body' | 'kerb';
+  cause?: 'bullet' | 'blast' | 'vehicle' | 'hands' | 'body' | 'kerb' | 'floor';
   /** The soldier who ran, fell or was thrown into him. */
   by?: number;
 };

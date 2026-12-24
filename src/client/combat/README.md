@@ -78,7 +78,7 @@ The numbers follow The Last of Us Part II in the same framing: a 12 bore climbs 
 node --experimental-strip-types --no-warnings src/client/combat/bake/hands.ts /tmp/x --gun carbine --do "fire@.3-.6 reload@1 swap:pistol@1.8 swap:carbine@2.6" --ammo 0 --aim --dark
 ```
 
-`bake/patches/hands-animator.patch` is a change to animator and camera that waits for its owner. Without it the body stands still in a reload. Delete it once it is in. The host continues an interrupted reload by the same rule (`half` in src/sim/players.ts, tests/sim/reload-half.test.ts).
+The host continues an interrupted reload by the same rule (`half` in src/sim/players.ts, tests/sim/reload-half.test.ts).
 
 Films in the real game take several stances in one run: `feel.py OUT 'carbine,carbine.hip,pistol.low.empty,carbine.cut,pistol.swap,carbine.dark' 'tier=high&reload&seconds=4.6'`. With `GAME_ROOT` and `GAME_CACHE` it films a private copy.
 
