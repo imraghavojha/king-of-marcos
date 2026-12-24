@@ -1,5 +1,5 @@
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index afc71dc..c8c34d6 100644
+index da16bd3..357d268 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
 @@ -26,6 +26,7 @@ import { direct, hunt, press } from './director.ts';
@@ -10,15 +10,15 @@ index afc71dc..c8c34d6 100644
  import { specialistTick } from './specialists.ts';
  import { armyTick } from './army.ts';
  import { leaveLanes, takeLanes } from './lanes.ts';
-@@ -446,6 +447,8 @@ export class Game implements Sim {
+@@ -452,6 +453,8 @@ export class Game implements Sim {
      else if (s.objective && !s.openingHold) this.runtime.advance();
      else if (s.openingHold) s.since = s.time;
      takeLanes(this);
 +    // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
 +    if ((s as { gestures?: unknown }).gestures) gestures(this);
-     tellBodies(this);
-     tell(this);
-     // Mission hooks can govern the motor after the physics step.
+     if (s.vehicles.length) {
+       meetCars(this);
+       brushed(this);
 diff --git a/tests/sim/gesture.test.ts b/tests/sim/gesture.test.ts
 index bae264a..d56f33b 100644
 --- a/tests/sim/gesture.test.ts
