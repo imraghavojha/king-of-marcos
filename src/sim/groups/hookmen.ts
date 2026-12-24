@@ -99,6 +99,8 @@ export const hookmen: Kind = {
           if ((q.d < 14 && stairs(g, b)) || !march(g, b, q, may ? 0.95 : 0.6)) b.stuck += 24;
           else b.stuck = Math.max(0, b.stuck - 12);
         }
+        // On top of him and still a wall between them: this is no place for them.
+        if (!seen && q.d < 3) b.stuck += 36;
       }
       if (b.stuck > 240) return shatter(g, b, 'ground');
       if (b.strikes > 7) return shatter(g, b, 'spent');
@@ -109,7 +111,8 @@ export const hookmen: Kind = {
         const d = Math.hypot(v.x[i] - q.p.position[0], v.z[i] - q.p.position[2]);
         return !a.stun[i] && d > REACH[0] + 1 && d < REACH[1] + 3 && Math.abs(v.y[i] - q.p.position[1]) < 1.6 && sees(g, b.x, b.y, b.z, q.p);
       });
-      if (!may && q.d < NEAR + 1 && seen && s.time >= b.next && q.p.vehicle === null) {
+      // Nor is there any swinging a rope at arm's length.
+      if ((!may || q.d < REACH[0]) && q.d < NEAR + 1 && seen && s.time >= b.next && q.p.vehicle === null) {
         // No rope for somebody whose friends would only cut it. They shout, open, and come at him themselves.
         become(g, b, 'striking');
         b.mark = BLADES;

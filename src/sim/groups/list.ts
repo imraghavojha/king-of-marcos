@@ -36,7 +36,7 @@ export const list: readonly Card[] = [
   },
   {
     id: 'engineers', title: 'Engineers',
-    does: 'Build a barricade, stakes or a stand under cover, and shoot from it.',
+    does: 'Put up wooden shields one after the other, under cover, and shoot from behind them.',
     units: (p, d) => men(['engineer', 2], ['pavise', 2], ['crossbowman', 1 + (p > 1 ? 1 : 0)], ['manAtArms', (p > 1 ? 1 : 0) + (p > 2 ? 1 : 0) + (more(d) > 0 ? 1 : 0)]),
     of: ['guild', 'household'], danger: 2, lasts: 60, again: 180, sound: 'fuse', warning: 105,
     needs: { range: [14, 30], wide: [3.5, 6], land: ['street', 'yard', 'roof'], drop: 2 },
@@ -75,7 +75,7 @@ export const list: readonly Card[] = [
     does: 'Gathers behind smoke where you cannot see it, then comes out all at once.',
     units: (p, d) => men(['censer', 1], ['levy', 4 + p + more(d)], ['penitent', p > 1 ? 2 : 1]),
     of: ['pilgrims', 'lantern', 'redBoar'], danger: 3, lasts: 35, again: 150, sound: 'bell', warning: 105,
-    needs: { range: [12, 24], wide: [3, 7], land: ['street', 'yard', 'room'], drop: 1.6 },
+    needs: { calm: true, range: [12, 24], wide: [3, 7], land: ['street', 'yard', 'room'], drop: 1.6 },
     breaks: ['fire', 'blast', 'losses', 'spent'],
     answers: ['leave: they come out where you were', 'fire along the edge of the smoke', 'a blast into it', 'wind blows it away early'],
   },

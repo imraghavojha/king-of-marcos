@@ -107,11 +107,12 @@ export const wall: Kind = {
       turn(b, q, 0.012);
       const lost = idle(g, b),
         seen = clear(g, b, q),
-        steep = Math.abs(q.p.position[1] - b.y) > 1.7 || stairs(g, b);
+        above = Math.abs(q.p.position[1] - b.y) > 1.7,
+        steep = stairs(g, b);
       if (s.time % BEAT === 0 && (q.d > stop || !seen)) {
         // Before steps, a doorway or a ditch it stops, shields up, and shuts whoever is on the other side in.
         const narrow = b.room < 1.4,
-          held = (steep && q.d < 16) || (narrow && q.d < 9);
+          held = (steep && q.d < 16) || (above && q.d < 11) || (narrow && q.d < 9);
         if (held || !march(g, b, q, Math.min(STEP, Math.max(0.3, q.d - stop)))) b.stuck += BEAT;
         else {
           b.stuck = Math.max(0, b.stuck - 12);

@@ -124,6 +124,8 @@ test('groups: cards. Everything a chooser needs, and nothing that is not there',
     assert.ok(c.units(4, 'hard').length >= c.units(1, 'easy').length);
     const { g } = field({ kind: c.id });
     assert.ok(groups.fits(g, c.id, [0, 0, -(c.needs.range[0] + c.needs.range[1]) / 2], 0) > 0.4, c.id + ' fits an open field');
+    g.s.weather = 'storm';
+    assert.equal(groups.fits(g, c.id, [0, 0, -(c.needs.range[0] + c.needs.range[1]) / 2], 0) > 0, c.id !== 'smokeRush', 'a storm takes the smoke away');
     assert.ok(groups.fits(g, c.id, [0, 12, -20], 0) === 0 || c.needs.drop > 11, 'not twelve metres above him');
   }
   assert.ok(HOME);

@@ -28,13 +28,17 @@ const SPEAR = 0,
   LOUD = 16;
 const SIDES = [1.75, -1.75, 1.35, -1.35, 2.2, -2.2, 2.7, -2.7];
 
+const AT = { y: 0 };
 /** Is there a run from there through him and out on the other side? */
 function run(g: Game, x: number, z: number, p: Vec3, y: number) {
   const dx = p[0] - x,
     dz = p[2] - z,
     d = Math.hypot(dx, dz);
   if (d < 10 || Math.abs(p[1] - y) > 1.2) return 0;
-  return runway(g, x, g.world.groundHeight(x, z, y + 1.2), z, dx / d, dz / d, d + BEYOND) - d;
+  const from = g.world.groundHeight(x, z, y + 1.2);
+  // He may stand on something they would only ride past, or under.
+  if (runway(g, x, from, z, dx / d, dz / d, d, undefined, undefined, AT) < d || Math.abs(AT.y - p[1]) > 1.3) return 0;
+  return runway(g, x, from, z, dx / d, dz / d, d + BEYOND) - d;
 }
 /** Where they start. At his side, seen from the spears. */
 function wing(g: Game, b: Band, q: Quarry, riders: readonly number[]) {
@@ -111,11 +115,11 @@ export const riders: Kind = {
     dx /= l;
     dz /= l;
     const wait = (anim: number) => {
-      let there = true;
+      let there = 0;
       horses.forEach((i, n) => {
         const [ox, oz] = abreast(b, n, horses.length, dx, dz),
           d = Math.hypot(v.x[i] - b.atX - ox, v.z[i] - b.atZ - oz);
-        if (d > 2.2) there = false;
+        if (d < 2.2) there++;
         send(i, b.atX + ox, b.atZ + oz, Math.atan2(-dx, -dz), d > 9 ? 7.5 : 3.6, anim);
       });
       return there;
@@ -140,7 +144,9 @@ export const riders: Kind = {
       }
       // Stairs, water, a fence: ten seconds of riding up and down, then every one of them for himself.
       if (b.stuck > 300) return shatter(g, b, 'ground');
-      if (wait(A.mounted) && s.time >= b.next && q.p.vehicle === null && l > 9 && run(g, b.atX, b.atZ, p, p[1]) >= 3) {
+      // Two are better than one, but nobody waits for ever for somebody who has to go round a car.
+      const ready = wait(A.mounted);
+      if (ready && (ready === horses.length || s.time > b.next + 150) && s.time >= b.next && q.p.vehicle === null && l > 9 && run(g, b.atX, b.atZ, p, p[1]) >= 3) {
         become(g, b, 'striking');
         b.mark = 0;
         g.events.push({ type: 'mission', id: g.mission.id, phase: 'horses/line/group', at: [b.atX, p[1] + 1.6, b.atZ] });
@@ -175,6 +181,8 @@ export const riders: Kind = {
       }
       let gone = true;
       horses.forEach((i, n) => {
+        // Whoever did not stand in line stays where he is. Nobody is hit from where he heard nothing.
+        if (Math.abs((v.x[i] - b.wasX) * ez - (v.z[i] - b.wasZ) * ex) > 4) return;
         const [ox, oz] = abreast(b, n, horses.length, ex, ez),
           X = b.atX + ox,
           Z = b.atZ + oz;

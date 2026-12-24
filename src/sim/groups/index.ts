@@ -143,6 +143,7 @@ export function fits(g: Game, id: GroupId, at: Vec3, player = 0) {
     if (k < 0 || !needs.land.includes(g.land.kind(k))) return 0;
   }
   if (needs.sky && w.sheltered(q[0], q[1] + 1.9, q[2], q[1] + 40)) return 0;
+  if (needs.calm && g.s.weather === 'storm') return 0;
   let score = 1;
   if (d < needs.range[0]) score *= d / needs.range[0];
   if (d > needs.range[1] * 2) score *= 0.6;

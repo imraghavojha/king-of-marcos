@@ -47,6 +47,8 @@ export interface Needs {
   wide: [least: number, best: number];
   /** Open sky over the player. */
   sky?: true;
+  /** Not in a storm. */
+  calm?: true;
   /** Kinds of ground of land.kind() on which it makes sense. */
   land: ('street' | 'yard' | 'room' | 'roof')[];
   /** Greatest difference in height between it and the player, in metres. */

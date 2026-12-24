@@ -290,8 +290,9 @@ export const clear = (g: Game, b: Band, q: Quarry) => sees(g, b.x, b.y, b.z, q.p
 /** The men with this part, in their order. */
 export const part = (b: Band, k: number) => b.men.filter((_, n) => b.parts[n] === k);
 /** Free ground for something fast: no step, no wall, no deep water. Metres of it, from there in this direction. */
-export function runway(g: Game, x: number, y: number, z: number, dx: number, dz: number, far: number, r = 0.42, h = 2.3) {
+export function runway(g: Game, x: number, y: number, z: number, dx: number, dz: number, far: number, r = 0.42, h = 2.3, end?: { y: number }) {
   const w = g.world;
+  if (end) end.y = y;
   if (!w.boxes.length && !w.ground && !w.lot) return far;
   for (let t = 0; t <= far; t += 0.8) {
     const X = x + dx * t,
@@ -299,6 +300,7 @@ export function runway(g: Game, x: number, y: number, z: number, dx: number, dz:
       Y = w.groundHeight(X, Z, y + 0.45);
     if (Math.abs(Y - y) > 0.42 || w.blocked(X, Y, Z, r, h) || w.waterHeight(X, Z) > Y + 0.5) return Math.max(0, t - 0.8);
     y = Y;
+    if (end) end.y = y;
   }
   return far;
 }
@@ -394,7 +396,7 @@ export function march(g: Game, b: Band, q: Quarry, step: number) {
         dz = g.land.z[to] - b.z;
       }
     }
-    if (to < 0) return false;
+    // No way known: straight on, as far as it goes.
   }
   const far = Math.max(0.01, Math.hypot(dx, dz)),
     X = b.x + (dx / far) * Math.min(step, far),
@@ -618,7 +620,16 @@ export function banded(g: Game, i: number) {
     b = a.view,
     u = b.flags[i] & 8 ? U.cavalry : b.unit[i];
   // Too far out of the way: he finds back to them by himself.
-  if (a.jam[i] > 24 || a.detour[i]) return false;
+  if (a.jam[i] > 24 || a.detour[i]) {
+    // Until nothing stands between him and his place any more.
+    if ((s.time + i) % 10 || a.climb[i]) return false;
+    const dx = goalX[i] - b.x[i],
+      dz = goalZ[i] - b.z[i],
+      far = Math.hypot(dx, dz);
+    if (far > 0.5 && runway(g, b.x[i], b.y[i], b.z[i], dx / far, dz / far, Math.min(far, 14), u === U.cavalry ? 0.42 : 0.28, u === U.cavalry ? 2.3 : 1.6) < Math.min(far, 14) - 0.8) return false;
+    a.jam[i] = a.detour[i] = 0;
+    a.paths.delete(i);
+  }
   const x = b.x[i],
     z = b.z[i];
   if (a.wind[i]) {
