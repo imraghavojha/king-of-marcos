@@ -58,6 +58,8 @@ export const areas = {
   /** Far enough in to see him: the hall without its doorways. */
   guests: polygon([corner(-6.2, -8.4), corner(6.2, -8.4), corner(6.2, -0.6), corner(-6.2, -0.6)], -31.3, 1.9),
   /** In front of the house and on its open side: from there nobody sees what happens inside. */
+  // Whoever stands there looks through the glass at the car park, and not at what comes through the roof.
+  windows: polygon([corner(-6.9, -10.1), corner(-4.9, -10.1), corner(-4.9, 0.4), corner(-6.9, 0.4)], -31.8, 2.8),
   doorsteps: polygon([corner(-24, -48), corner(26, -48), corner(26, 14), corner(7.3, 14), corner(7.3, -10.1), corner(-24, -10.1)], -31.8, 2.8),
   /** The middle of the long table. */
   bowls: mark(-1.55, -4.6, 1.2),

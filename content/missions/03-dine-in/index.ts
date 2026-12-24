@@ -206,11 +206,11 @@ export default {
           { id: 'knock', after: 0.1, when: (c) => ruined(c) || boyDone(c), atMost: 45, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           { id: 'terms', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
-          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > 2.2, atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.6 }, men: 'busy' },
+          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > 1.2, atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.2 }, men: 'busy' },
           { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
-          { id: 'through', after: 0.5, late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.85, wider: 10, back: 0.8 }, men: 'busy' },
-          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.8, wider: 10, back: 0.8 }, men: 'busy', stand: clear },
-          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.7, wider: 6, back: 0.6 }, men: 'busy', lasts: 4 },
+          { id: 'through', after: 0.5, behind: 'windows', late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.85, wider: 10, back: 0.8 }, men: 'busy' },
+          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.8, wider: 10, back: 0.2 }, men: 'busy', stand: clear },
+          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.7, wider: 8, back: 0.2 }, men: 'busy', lasts: 4 },
         ],
       },
       beats: [
