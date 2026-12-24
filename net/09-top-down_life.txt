@@ -1,0 +1,13 @@
+09-top-down late: 
+  three seconds after the fourth came: friend 0 knows 24 of 25 things that were told
+  three seconds after the fourth came: friend 2 knows 24 of 25 things that were told (11 s)
+09-top-down back: 
+  somebody has been away for more than two minutes: 192 panels stand differently for friend 0
+  somebody has been away for more than two minutes: 192 panels stand differently for friend 2 (46 s)
+09-top-down host: good (13 s)
+09-top-down down: good (10 s)
+09-top-down asleep: 
+  the tab is in front again: 84 panels stand differently for friend 0
+  the tab is in front again: 84 panels stand differently for friend 1
+  the tab is in front again: 84 panels stand differently for friend 2 (14 s)
+09-top-down stall: good (5 s)

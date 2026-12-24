@@ -1,0 +1,6 @@
+10-epiphany late: good (12 s)
+10-epiphany back: good (42 s)
+10-epiphany host: good (15 s)
+10-epiphany down: good (11 s)
+10-epiphany asleep: good (18 s)
+10-epiphany stall: good (5 s)
