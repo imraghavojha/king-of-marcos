@@ -1,0 +1,14 @@
+GAME {"mission":"15-open-gym","ping":20,"seed":1,"minutes":4.6,"acts":"stable ready stampede ride field duel officers ridge last over","complete":4,"pulls5cm":2.2,"pulls30cm":0.23,"jumps":0,"kbs":15.4,"kbsTop":27,"missing":2,"late":0,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":108,"stopped":""}
+  PULL on foot                      61  >5cm    34  >30cm    2  middle 0.06  worst 0.60
+  PULL put somewhere                32  >5cm    32  >30cm   32  middle 218.96  worst 328.60
+  PULL in a crowd                    6  >5cm     4  >30cm    2  middle 0.14  worst 0.31
+  JERKS a minute: on foot 1.2, riding 0 in 0 minutes, worst 0.38 m
+  NOT HEARD mission 15-open-gym stable (tick 1) x1, mission 15-open-gym film/broom (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 144 in 2192 looks
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 2192 looks
+  PICTURE a soldier near by is missing: 3 in 2192 looks
+  PICTURE told differ: 1 in 2192 looks
+  AT 193.7s friend 1 0.52 m on foot -1114.1 21.9 43.7 | velocity [-2.18,3.05,2.52] -> [6.06,3.05,-1.1]; health 55 -> 30
+  AT 202.5s friend 1 0.31 m in a crowd -1134.6 21.1 62.8 | velocity [-5.7,0,4.71] -> [-15.14,0,-2.7]; health 27 -> 24; crush 1 -> 4
+  AT 202.8s friend 3 0.31 m in a crowd -1111 20.9 41.4 | velocity [1.91,0,2.21] -> [-3.95,0,3.5]; health 100 -> 83; crush undefined -> 16
+  AT 206.4s friend 3 0.60 m on foot -1111.8 21.8 40.6 | position [-1111.2,21.78,40.84] -> [-1111.49,21.78,40.66]; velocity [-0.23,1.85,0.43] -> [-4.43,1.85,-2.19]; health 49 -> 4

@@ -1,0 +1,12 @@
+GAME {"mission":"05-still-water","ping":20,"seed":1,"minutes":5.6,"acts":"shore coats hall lake sky house reeds far ride call lamp over","complete":4,"pulls5cm":6.1,"pulls30cm":0.1,"jumps":0,"kbs":8,"kbsTop":11.9,"missing":3,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":193,"stopped":""}
+  PULL on a moving piece           292  >5cm   100  >30cm    1  middle 0.04  worst 1.91
+  PULL put somewhere                77  >5cm    46  >30cm   40  middle 1.09  worst 111.36
+  PULL on foot                      50  >5cm    26  >30cm    1  middle 0.06  worst 1.55
+  PULL swimming                      1  >5cm     1  >30cm    0  middle 0.15  worst 0.15
+  JERKS a minute: on foot 5.1, riding 0 in 0 minutes, worst 3.91 m
+  NOT HEARD mission 05-still-water shore (tick 1) x1, mission 05-still-water film/still (tick 1) x1, mission 05-still-water shore/fog (tick 1) x1
+  PICTURE a friend is more than 0.5 m away from his place: 27 in 2672 looks
+  PICTURE told differ: 7 in 2672 looks
+  PICTURE props differ: 2 in 2672 looks
+  AT 282s friend 2 1.55 m on foot 543.4 -35.1 -177.7 | velocity [0,0,-0.04] -> [0.41,-0.6,-0.04]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":602.05,"y":-31.12,"z":-178.42} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":602.05,"y":-31.12,"z":-178.42}; stance "stand" -> "air"; health 66 -> 36
+  AT 282s friend 2 1.91 m on a moving piece 541.6 -34.8 -177.7 | health 66 -> 36

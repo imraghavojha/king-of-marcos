@@ -1,0 +1,35 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.1,"acts":"Below The bowl The tower Out","complete":0,"pulls5cm":13.7,"pulls30cm":4.55,"jumps":0,"kbs":10.3,"kbsTop":19.4,"missing":0,"late":0,"twice":0,"waited":12.8,"dropped":0,"lost":0,"statuses":"","wall":47,"stopped":""}
+  PULL on foot                      81  >5cm    51  >30cm    8  middle 0.08  worst 1.56
+  PULL in a crowd                   43  >5cm    41  >30cm   24  middle 0.31  worst 1.20
+  PULL put somewhere                29  >5cm    28  >30cm   25  middle 6.39  worst 101.68
+  PULL on a moving piece             7  >5cm     4  >30cm    0  middle 0.12  worst 0.20
+  JERKS a minute: on foot 1.1, riding 0 in 0 minutes, worst 0.28 m
+  PICTURE a soldier near by is in the wrong place: 107 in 996 looks
+  PICTURE a friend is more than 0.5 m away from his place: 73 in 996 looks
+  PICTURE told differ: 1 in 996 looks
+  PICTURE props differ: 1 in 996 looks
+  AT 110.4s friend 0 0.56 m in a crowd 1370.6 -35.9 -218.1 | velocity [4.29,0,2.09] -> [2.36,0,1.15]; crush 64 -> 4
+  AT 110.5s friend 0 0.34 m in a crowd 1370.7 -35.9 -218.1 | velocity [4.37,0,1.49] -> [4.11,0,1.37]; crush 64 -> 21
+  AT 110.7s friend 0 0.35 m in a crowd 1371.5 -35.9 -217.9 | velocity [4.46,0,1.08] -> [2.51,0,0.61]; crush 1 -> 16448
+  AT 110.8s friend 0 0.41 m in a crowd 1372.5 -35.9 -218.1 | velocity [2.56,0,0.5] -> [15.64,0,-3.59]; health 100 -> 97; crush 16400 -> 64
+  AT 112.4s friend 0 0.41 m on foot 1371.4 -35.9 -219.4 | velocity [-0.15,0,-0.48] -> [8.01,0,7.84]; health 97 -> 94; crush 5376 -> undefined
+  AT 114s friend 0 0.42 m in a crowd 1372.2 -35.9 -220.4 | velocity [2.91,0,1.76] -> [4.93,0,13.75]; health 94 -> 91; crush undefined -> 256
+  AT 121.4s friend 0 0.47 m in a crowd 1371.3 -35.9 -220.7 | crush undefined -> 1
+  AT 62s friend 1 0.31 m in a crowd 1296.8 -36.1 -190.9 | velocity [-2.79,0,-3.21] -> [-5.19,0,0.7]; health 85 -> 83; crush undefined -> 64
+  AT 62.5s friend 1 1.20 m in a crowd 1296.6 -36.1 -191.5 | crush undefined -> 43690
+  AT 116.7s friend 1 0.32 m in a crowd 1373 -35.9 -218.8 | velocity [-0.97,0,0.75] -> [-1.74,0,1.33]; crush 20481 -> undefined
+  AT 117s friend 1 0.31 m in a crowd 1372.6 -35.9 -219 | velocity [-0.76,0,0.58] -> [-4.92,0,-7.4]; health 83 -> 80; crush undefined -> 16
+  AT 57.1s friend 2 0.31 m in a crowd 1300.3 -36.1 -190.8 | velocity [-1.51,0,-1.65] -> [3.47,0,7.16]; health 93 -> 83; crush 256 -> 1024
+  AT 57.3s friend 2 0.30 m in a crowd 1300 -36.1 -191.1 | velocity [-0.21,0,-0.23] -> [-0.4,0,-0.44]; crush 1024 -> undefined
+  AT 58s friend 2 0.63 m in a crowd 1299.3 -36.1 -191.8 | crush undefined -> 43690
+  AT 58.6s friend 2 0.51 m in a crowd 1299.5 -35.4 -191.1 | velocity [0.11,0.65,0.37] -> [0.45,0.65,1.47]; crush 43690 -> undefined
+  AT 73.4s friend 2 0.39 m on foot 1265.3 -36.1 -178 | the same
+  AT 92.1s friend 2 1.04 m on foot 1262.4 -21.1 -175.7 | position [1263.81,-20.95,-175.67] -> [1262.97,-21.14,-175.79]; velocity [0,0,0] -> [-2.25,2.55,-0.58]; motion {"buttons":0,"ticks":9,"cooldown":0,"grace":0,"buffered":0,"action":"climb","x":1263.11,"y":-20.95,"z":-175.07} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "mantle" -> "air"
+  AT 115.9s friend 2 0.56 m in a crowd 1371.3 -35.9 -219.2 | crush undefined -> 64
+  AT 116s friend 2 0.57 m in a crowd 1372 -35.9 -219.7 | velocity [5.18,0,-5.38] -> [3.31,0,-3.72]; crush undefined -> 16
+  AT 116.3s friend 2 0.41 m in a crowd 1371.3 -35.9 -221.1 | velocity [-2.01,0,-3.56] -> [-3.02,0,-15.51]; health 83 -> 80; crush 16 -> 10
+  AT 117.2s friend 2 0.36 m in a crowd 1367.9 -36 -222.8 | crush 4096 -> undefined
+  AT 41.5s friend 3 1.56 m on foot 1300.9 -35.7 -195.2 | position [1301.46,-35.15,-193.66] -> [1300.99,-35.15,-194.71]; velocity [0.08,0.05,-0.34] -> [-0.95,0.05,-2.67]; health 93 -> 86
+  AT 60s friend 3 1.31 m on foot 1302.1 -35.4 -190.8 | velocity [-0.14,0.65,-0.18] -> [7.37,0.65,4.78]; health 79 -> 77
+  AT 73.2s friend 3 0.45 m on foot 1265.2 -36.1 -177.7 | the same
+  AT 83.7s friend 3 0.41 m on foot 1266.3 -36.1 -175.7 | velocity [1.44,0,-0.53] -> [11.88,0,-6.44]; health 77 -> 74

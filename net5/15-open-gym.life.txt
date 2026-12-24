@@ -1,0 +1,8 @@
+15-open-gym late: good (20 s)
+15-open-gym loading: good (15 s)
+15-open-gym back: good (33 s)
+15-open-gym host: good (13 s)
+15-open-gym lost: good (10 s)
+15-open-gym down: good (11 s)
+15-open-gym asleep: good (14 s)
+15-open-gym stall: good (5 s)

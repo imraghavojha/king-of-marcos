@@ -1,5 +1,5 @@
 state: working
-step: network matrix for all sixteen missions on a clean e5d77a39, 117 jobs, four at a time; outputs follow in net5/ after every four missions
+step: network matrix on e5d77a39: missions 15, 04, 09, 05 done, raw outputs in net5/; the rest is running
 ## Mission 15 on the network: 86eaa4c4 against f295c93c, and what stops mission 04
 Clean checkout of `f295c93c` (the newest commit of build when I fetched), `tools/cloud/setup.sh --no-check`, Blanco Hall is there. `tests/net/evening.ts`, `friends.ts` and `life.ts` are the same in both commits, so the rules of counting are the same and nothing had to be recounted. Outputs in `net4/`, old ones: `net3/15-open-gym.*` in commit `9ccf212f` of `cloud/director-learns` (no longer at the tip of that branch), measured there with a Blanco Hall built by hand.
 - **13 of 13 jobs ran**, exit code 0, nothing on the error output, no `stopped`. The longest took 10 min 46 s (15-open-gym.12min.ping80; the old one 3 min 33 s). Nothing repaired.

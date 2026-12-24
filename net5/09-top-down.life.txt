@@ -1,0 +1,8 @@
+09-top-down late: good (20 s)
+09-top-down loading: good (18 s)
+09-top-down back: good (62 s)
+09-top-down host: good (15 s)
+09-top-down lost: good (13 s)
+09-top-down down: good (13 s)
+09-top-down asleep: good (17 s)
+09-top-down stall: good (7 s)

@@ -1,0 +1,12 @@
+GAME {"mission":"04-new-year","ping":20,"seed":1,"minutes":2.1,"acts":"Below The bowl The tower Out","complete":0,"pulls5cm":6.9,"pulls30cm":0.26,"jumps":0,"kbs":9.5,"kbsTop":16.5,"missing":5,"late":0,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":38,"stopped":""}
+  PULL on foot                     135  >5cm    45  >30cm    2  middle 0.04  worst 0.35
+  PULL put somewhere                23  >5cm    22  >30cm   21  middle 14.14  worst 100.55
+  PULL in a crowd                   10  >5cm     6  >30cm    0  middle 0.05  worst 0.23
+  PULL on a moving piece             2  >5cm     2  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 0.4, riding 0 in 0 minutes, worst 0.16 m
+  NOT HEARD mission 04-new-year stadium/relay (tick 1) x1, mission 04-new-year stadium/floodlights (tick 1) x1, mission 04-new-year Below (tick 1) x1, mission 04-new-year line/begins (tick 1) x1, mission 04-new-year film/below (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 41 in 992 looks
+  PICTURE a friend is more than 0.5 m away from his place: 2 in 992 looks
+  PICTURE told differ: 1 in 992 looks
+  AT 109.1s friend 0 0.35 m on foot 1358.1 -35.8 -234.7 | velocity [0,5.45,0] -> [-4.39,5.45,-4.1]; health 100 -> 83
+  AT 123.6s friend 1 0.33 m on foot 1358.8 -35.4 -221.6 | velocity [-0.02,4.85,0.01] -> [1.97,4.85,5.67]; health 50 -> 32

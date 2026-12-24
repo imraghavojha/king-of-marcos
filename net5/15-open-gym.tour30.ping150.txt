@@ -1,0 +1,34 @@
+GAME {"mission":"15-open-gym","ping":150,"seed":1,"minutes":4.6,"acts":"stable ready stampede ride field duel officers ridge last over","complete":4,"pulls5cm":5.7,"pulls30cm":0.77,"jumps":1,"kbs":15.3,"kbsTop":28.2,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":130,"stopped":""}
+  PULL on foot                      72  >5cm    50  >30cm    1  middle 0.10  worst 0.89
+  PULL at the wheel                 43  >5cm    33  >30cm    7  middle 0.08  worst 2.64
+  PULL put somewhere                34  >5cm    33  >30cm   32  middle 81.63  worst 373.29
+  PULL getting in or out             5  >5cm     5  >30cm    5  middle 2.00  worst 2.95
+  PULL in a crowd                    4  >5cm     4  >30cm    4  middle 0.67  worst 0.85
+  PULL beside a vehicle              2  >5cm     2  >30cm    0  middle 0.17  worst 0.17
+  JERKS a minute: on foot 1.8, riding 30.5 in 0.9 minutes, worst 2.72 m
+  PICTURE a soldier near by is in the wrong place: 311 in 2195 looks
+  PICTURE a friend is more than 0.5 m away from his place: 103 in 2195 looks
+  PICTURE a soldier near by is missing: 15 in 2195 looks
+  PICTURE a soldier who is not there: 13 in 2195 looks
+  PICTURE a vehicle is more than 1 m away from its place: 5 in 2195 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 2195 looks
+  PICTURE told differ: 1 in 2195 looks
+  PICTURE a friend is down, or not: 1 in 2195 looks
+  PICTURE panels apart: 0 2 0 1
+  AT 61.4s friend 0 0.67 m in a crowd -1138 20.2 53 | crush undefined -> 43690
+  AT 61.8s friend 0 0.66 m in a crowd -1138.6 20.2 52.3 | crush 43690 -> undefined
+  AT 127.6s friend 0 2.68 m getting in or out -1084.3 21.3 96.4 | position [-1083.11,21.09,94.32] -> [-1084.26,21.27,96.4]; velocity [-3.6,0,-2.8] -> [-0.17,0,-0.17]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-1120.5,"y":26.06,"z":40.45} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1120.5,"y":26.06,"z":40.45}; stance "stand" -> "driving"; vehicle null -> 5
+  AT 142.5s friend 0 0.92 m getting in or out -1129.6 21.1 70.2 | position [-1127.58,21.24,70.42] -> [-1128.87,21.09,70.6]; velocity [-5.54,0,-3.33] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> null; vehicle 5 -> null
+  AT 87.7s friend 2 0.89 m on foot -1128.6 21.1 61.4 | velocity [2.81,0,-1.23] -> [-2.94,2,-2.95]; health 100 -> 84
+  AT 125.2s friend 2 2.95 m getting in or out -1081.5 21.3 99.1 | position [-1083.36,21.09,98.91] -> [-1081.48,21.27,99.13]; velocity [-5,0,-1.68] -> [-0.17,0,-0.17]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-1119.98,"y":26.06,"z":40.18} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1119.98,"y":26.06,"z":40.18}; stance "stand" -> "driving"; vehicle null -> 6
+  AT 135.2s friend 2 0.37 m at the wheel -1085 21.1 96.7 | horse 7.5 m/s, expected 1.4
+  AT 135.3s friend 2 1.73 m at the wheel -1085.5 21.1 96.4 | horse 5.7 m/s, expected 1.1
+  AT 139.5s friend 2 0.82 m getting in or out -1129.8 21.1 70.6 | position [-1125.75,21.24,72.24] -> [-1129.17,21.09,71.13]; velocity [-11.12,0,-6.74] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> null; vehicle 6 -> null
+  AT 142.4s friend 2 0.85 m in a crowd -1129.8 21.1 75.5 | crush undefined -> 43690
+  AT 142.8s friend 2 0.43 m in a crowd -1129.3 21.1 75.2 | crush 43690 -> undefined
+  AT 221.8s friend 2 2.00 m getting in or out -1316 23.3 201.1 | position [-1317.85,23.28,201.91] -> [-1316.01,23.33,201.1]; velocity [0.29,0,-0.18] -> [0,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-1328.18,"y":33.2,"z":206.7} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1328.18,"y":33.2,"z":206.7}; stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 12
+  AT 229.5s friend 2 0.32 m at the wheel -1353 23.1 107.3 | suburban 9.4 m/s, expected 2.8
+  AT 229.5s friend 2 0.65 m at the wheel -1353.1 23.1 107 | suburban 7.0 m/s, expected 3.1
+  AT 231.4s friend 2 2.64 m at the wheel -1362.1 23.3 84.9 | suburban 15.7 m/s, expected 16.1
+  AT 231.8s friend 2 0.35 m at the wheel -1362.7 23.3 83.2 | suburban 5.8 m/s, expected 7.2
+  AT 232.6s friend 2 0.90 m at the wheel -1364.3 23.4 79.2 | suburban 4.2 m/s, expected 8.7

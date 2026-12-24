@@ -1,0 +1,24 @@
+GAME {"mission":"05-still-water","ping":80,"seed":1,"minutes":5.6,"acts":"shore coats hall lake sky house reeds far ride call lamp over","complete":4,"pulls5cm":3.8,"pulls30cm":0.15,"jumps":0,"kbs":8,"kbsTop":10.1,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":200,"stopped":""}
+  PULL on a moving piece           196  >5cm    45  >30cm    1  middle 0.03  worst 0.30
+  PULL put somewhere                64  >5cm    40  >30cm   35  middle 4.39  worst 118.79
+  PULL on foot                      38  >5cm    25  >30cm    2  middle 0.08  worst 2.47
+  PULL getting in or out             8  >5cm     8  >30cm    8  middle 2.59  worst 4.02
+  PULL at the wheel                  4  >5cm     4  >30cm    0  middle 0.13  worst 0.15
+  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.28  worst 0.28
+  JERKS a minute: on foot 2.6, riding 4.6 in 2.4 minutes, worst 4.17 m
+  PICTURE a friend is more than 0.5 m away from his place: 33 in 2675 looks
+  PICTURE a soldier near by is in the wrong place: 27 in 2675 looks
+  PICTURE told differ: 13 in 2675 looks
+  PICTURE props differ: 10 in 2675 looks
+  PICTURE a soldier near by is missing: 1 in 2675 looks
+  AT 205.3s friend 0 3.73 m getting in or out 646.2 -38.6 -370.9 | position [643.75,-39.96,-373.35] -> [646.2,-38.57,-370.94]; velocity [0.15,0,-0.74] -> [-1.04,0,-1.84]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.18,"y":-29.91,"z":-549.06} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":849.18,"y":-29.91,"z":-549.06}; stance "stand" -> "driving"; swimming true -> false; use null -> "drive"; vehicle null -> 2
+  AT 241.3s friend 0 1.47 m getting in or out 603 -38.7 -200.6 | position [601.95,-38.57,-201.65] -> [602.99,-38.73,-200.62]; stance "driving" -> "stand"; use "drive" -> null; vehicle 2 -> null
+  AT 205.9s friend 1 4.02 m getting in or out 645.9 -38.6 -373.6 | position [642.67,-39.96,-371.74] -> [645.88,-38.57,-373.65]; velocity [-0.52,0,-0.5] -> [-3.61,0,-2.56]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.09,"y":-29.91,"z":-549.09} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":849.09,"y":-29.91,"z":-549.09}; stance "stand" -> "driving"; swimming true -> false; use null -> "drive"; vehicle null -> 2
+  AT 241.3s friend 1 2.59 m getting in or out 602.9 -38.7 -200.6 | position [600.7,-38.57,-202.03] -> [602.99,-38.73,-200.62]; stance "driving" -> "stand"; use "drive" -> null; vehicle 2 -> null
+  AT 281.7s friend 1 2.47 m on foot 544 -35.7 -177.7 | velocity [0,0,-0.06] -> [0.66,-0.6,-0.07]; motion {"buttons":40,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":605.26,"y":-35.02,"z":-184} -> {"buttons":40,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":605.26,"y":-35.02,"z":-184}; stance "stand" -> "air"; health 100 -> 70
+  AT 205.3s friend 2 3.37 m getting in or out 646.8 -38.6 -372.5 | position [643.73,-39.96,-372.38] -> [646.77,-38.57,-372.49]; velocity [-0.26,0,-0.64] -> [-0.95,0,-1.75]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.15,"y":-29.91,"z":-549.12} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":849.15,"y":-29.91,"z":-549.12}; stance "stand" -> "driving"; swimming true -> false; vehicle null -> 2
+  AT 241.3s friend 2 2.42 m getting in or out 602.8 -38.7 -200.5 | position [600.39,-38.57,-200.97] -> [602.99,-38.73,-200.62]; velocity [-0.06,0,0.21] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> null; vehicle 2 -> null
+  AT 37.2s friend 3 0.33 m on foot 828.7 -34.2 -529.9 | the same
+  AT 204.9s friend 3 2.53 m getting in or out 645.9 -38.6 -371.3 | position [643.93,-39.96,-372.07] -> [645.91,-38.57,-371.34]; velocity [0.11,0,0.62] -> [-0.59,0,-1.45]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.34,"y":-29.91,"z":-548.66} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":849.34,"y":-29.91,"z":-548.66}; stance "stand" -> "driving"; swimming true -> false; vehicle null -> 2
+  AT 241.3s friend 3 1.24 m getting in or out 602.8 -38.6 -200.2 | position [601.64,-38.57,-200.6] -> [602.99,-38.73,-200.62]; velocity [0,0,0] -> [2.1,0,-5.62]; stance "driving" -> "stand"; health 100 -> 90; use "drive" -> null; vehicle 2 -> null
+  AT 270.8s friend 3 0.30 m on a moving piece 576 -33.4 -178.3 | the same

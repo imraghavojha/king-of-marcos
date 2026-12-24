@@ -1,0 +1,43 @@
+GAME {"mission":"09-top-down","ping":150,"seed":1,"minutes":8.8,"acts":"roof knocking door down lean cloth lift ward saws last drive look over","complete":4,"pulls5cm":52.9,"pulls30cm":1.86,"jumps":2,"kbs":10.6,"kbsTop":24.2,"missing":0,"late":0,"twice":0,"waited":12.8,"dropped":0,"lost":0,"statuses":"","wall":281,"stopped":""}
+  PULL at the wheel               1382  >5cm  1087  >30cm   39  middle 0.05  worst 3.23
+  PULL on a moving piece           556  >5cm   301  >30cm    5  middle 0.06  worst 0.37
+  PULL on foot                     265  >5cm   178  >30cm   10  middle 0.08  worst 0.65
+  PULL beside a vehicle             52  >5cm    25  >30cm    2  middle 0.05  worst 1.08
+  PULL put somewhere                24  >5cm    24  >30cm   23  middle 4.35  worst 12.94
+  PULL getting in or out             2  >5cm     2  >30cm    2  middle 3.43  worst 3.43
+  JERKS a minute: on foot 0.8, riding 5.1 in 1.2 minutes, worst 3.64 m
+  PICTURE a soldier near by is in the wrong place: 380 in 4224 looks
+  PICTURE a friend is more than 0.5 m away from his place: 196 in 4224 looks
+  PICTURE props differ: 70 in 4224 looks
+  PICTURE a soldier near by is missing: 31 in 4224 looks
+  PICTURE told differ: 21 in 4224 looks
+  PICTURE walls that stand here and not there, or the other way round: 6 in 4224 looks
+  PICTURE course differ: 3 in 4224 looks
+  PICTURE a vehicle is more than 1 m away from its place: 3 in 4224 looks
+  PICTURE another act: 1 in 4224 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 324.9s friend 0 0.31 m on foot 140.7 -25.7 62.5 | velocity [-0.76,0,-2.19] -> [-1,0,-2.9]; use "drop" -> null
+  AT 168.9s friend 1 0.41 m on foot 150.3 -5.2 59.6 | velocity [1.3,0,-0.26] -> [0,0,-0.26]
+  AT 341.1s friend 1 0.31 m on foot 136.3 -25.7 60.2 | use "drop" -> null
+  AT 436.5s friend 1 3.43 m getting in or out 92.4 -23.1 22.5 | position [95.3,-23.54,24.7] -> [92.36,-23.13,22.55]; velocity [-2.48,0,-3.82] -> [-0.17,0,-0.13]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":145.36,"y":-28.01,"z":59.34} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":145.36,"y":-28.01,"z":59.34}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 442.4s friend 1 3.23 m at the wheel 105.3 -33.1 67.9 | suburban 2.0 m/s, expected 16.8
+  AT 446.9s friend 1 0.73 m at the wheel 105.3 -33.1 67.7 | suburban 0.0 m/s, expected 3.9
+  AT 447.6s friend 1 0.84 m at the wheel 105.3 -33.1 68 | suburban 0.0 m/s, expected 5.4
+  AT 447.7s friend 1 0.47 m at the wheel 105.4 -33.1 68.4 | suburban 0.0 m/s, expected 3.9
+  AT 448.1s friend 1 0.66 m at the wheel 105.4 -33.1 68.5 | suburban 0.0 m/s, expected 3.6
+  AT 449.5s friend 1 0.66 m at the wheel 105.4 -33.1 68.4 | suburban 0.0 m/s, expected 3.6
+  AT 453.2s friend 1 0.41 m at the wheel 105.5 -33.2 69.1 | suburban 0.0 m/s, expected 3.6
+  AT 453.8s friend 1 0.73 m at the wheel 105.5 -33.2 69.1 | suburban 0.0 m/s, expected 3.9
+  AT 454.3s friend 1 1.25 m at the wheel 105.4 -33.2 68.8 | suburban 0.0 m/s, expected 4.3
+  AT 456.1s friend 1 0.78 m at the wheel 105.4 -33.2 68.6 | suburban 0.0 m/s, expected 3.9
+  AT 456.3s friend 1 0.41 m at the wheel 105.4 -33.2 68.9 | suburban 0.0 m/s, expected 3.6
+  AT 457.5s friend 1 2.60 m at the wheel 106.4 -33.6 72.9 | suburban 0.4 m/s, expected 9.8
+  AT 465.1s friend 1 0.45 m at the wheel 107.8 -34.2 80.6 | suburban 1.6 m/s, expected 5.3
+  AT 469.6s friend 1 0.64 m at the wheel 109.2 -34.4 89.2 | suburban 1.7 m/s, expected 5.3
+  AT 469.9s friend 1 0.45 m at the wheel 109.4 -34.4 90.2 | suburban 1.5 m/s, expected 5.3
+  AT 471.7s friend 1 0.43 m at the wheel 109.9 -34.6 93.6 | suburban 1.6 m/s, expected 5.2
+  AT 472.1s friend 1 0.52 m at the wheel 110.1 -34.6 94.8 | suburban 1.3 m/s, expected 5.4
+  AT 474.3s friend 1 0.41 m at the wheel 110.2 -34.8 97 | suburban 0.4 m/s, expected 4.0
+  AT 475.6s friend 1 0.41 m at the wheel 110.2 -34.8 96.7 | suburban 0.4 m/s, expected 4.0
+  AT 476.7s friend 1 0.37 m at the wheel 110.2 -34.7 95.8 | suburban 0.6 m/s, expected 3.1
+  AT 477.2s friend 1 0.42 m at the wheel 110.2 -34.7 95.8 | suburban 0.6 m/s, expected 3.8

@@ -1,0 +1,22 @@
+GAME {"mission":"09-top-down","ping":150,"seed":1,"minutes":6.6,"acts":"roof knocking door down lean cloth lift cloth ward saws last out drive out look out look over","complete":4,"pulls5cm":6.3,"pulls30cm":0.31,"jumps":4,"kbs":10.4,"kbsTop":32.3,"missing":0,"late":0,"twice":0,"waited":12.8,"dropped":0,"lost":0,"statuses":"","wall":242,"stopped":""}
+  PULL on foot                     226  >5cm   121  >30cm    0  middle 0.06  worst 0.26
+  PULL put somewhere                98  >5cm    93  >30cm   86  middle 5.74  worst 132.47
+  PULL on a moving piece            33  >5cm     9  >30cm    0  middle 0.04  worst 0.30
+  PULL beside a vehicle              7  >5cm     2  >30cm    0  middle 0.04  worst 0.07
+  PULL stunt hang                    4  >5cm     4  >30cm    4  middle 4.79  worst 6.11
+  PULL stunt grip                    3  >5cm     3  >30cm    3  middle 0.64  worst 0.73
+  PULL in a crowd                    3  >5cm     3  >30cm    0  middle 0.16  worst 0.20
+  JERKS a minute: on foot 1, riding 0 in 0 minutes, worst 6.12 m
+  PICTURE a soldier near by is in the wrong place: 205 in 3156 looks
+  PICTURE a friend is more than 0.5 m away from his place: 110 in 3156 looks
+  PICTURE props differ: 40 in 3156 looks
+  PICTURE a soldier near by is missing: 37 in 3156 looks
+  PICTURE told differ: 17 in 3156 looks
+  PICTURE another act: 1 in 3156 looks
+  AT 159.6s friend 0 0.64 m stunt grip 138.5 -7.4 65.6 | velocity [0.03,0,2.63] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":6.05,"face":-2.2,"with":1}
+  AT 160.3s friend 0 0.34 m stunt grip 138.4 -7.4 65.6 | velocity [1.2,0,0.62] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":6.05,"face":-2.2,"with":1}
+  AT 162s friend 0 0.73 m stunt grip 138.7 -7.6 66.3 | stunt {"kind":"grip","on":0,"t":47,"n":0,"u":6.05,"face":-2.2,"with":1} -> undefined; use "help" -> null
+  AT 166.9s friend 0 6.11 m stunt hang 139.1 -7.4 60.3 | position [139,-8.49,66.19] -> [139.03,-7.29,60.86]; velocity [-0.04,-6,1.52] -> [0,0,0]; stance "air" -> "crouch"
+  AT 179.3s friend 1 4.79 m stunt hang 137.6 -7.4 61.8 | position [139.35,-8.11,66.04] -> [137.53,-7.29,61.38]; velocity [1.39,-4.8,2.16] -> [0,0,0]; stance "air" -> "crouch"
+  AT 172.2s friend 2 4.03 m stunt hang 137.9 -7.4 62.9 | position [141.58,-8.26,62.86] -> [137.49,-7.29,62.96]; velocity [0,-5.4,-1.18] -> [0,0,0]; stance "air" -> "crouch"
+  AT 176.9s friend 3 4.39 m stunt hang 136.5 -7.4 63.2 | position [140.17,-8.49,64.55] -> [136,-7.29,63.48]; velocity [3.19,-6,-2.14] -> [0,0,0]; stance "air" -> "crouch"

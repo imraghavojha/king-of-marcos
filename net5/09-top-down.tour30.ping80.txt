@@ -1,0 +1,47 @@
+GAME {"mission":"09-top-down","ping":80,"seed":1,"minutes":6.6,"acts":"roof knocking door down lean cloth lift ward saws last drive out look over","complete":4,"pulls5cm":7.6,"pulls30cm":1.39,"jumps":0,"kbs":10.4,"kbsTop":26.9,"missing":18,"late":3,"twice":0,"waited":6.2,"dropped":0,"lost":11,"statuses":"","wall":208,"stopped":""}
+  PULL at the wheel                613  >5cm    31  >30cm   17  middle 0.03  worst 1.56
+  PULL on foot                     280  >5cm   130  >30cm    5  middle 0.05  worst 0.77
+  PULL put somewhere                90  >5cm    86  >30cm   75  middle 4.60  worst 62.34
+  PULL getting in or out            39  >5cm    39  >30cm   39  middle 1.22  worst 3.15
+  PULL on a moving piece            17  >5cm     3  >30cm    0  middle 0.03  worst 0.10
+  PULL stunt climb                   4  >5cm     4  >30cm    3  middle 0.37  worst 0.44
+  PULL downed                        4  >5cm     4  >30cm    4  middle 0.34  worst 0.45
+  PULL stunt grip                    3  >5cm     3  >30cm    3  middle 0.57  worst 0.97
+  PULL beside a vehicle              2  >5cm     2  >30cm    0  middle 0.16  worst 0.16
+  PULL in a crowd                    2  >5cm     2  >30cm    1  middle 0.34  worst 0.34
+  PULL on a ladder                   1  >5cm     1  >30cm    0  middle 0.08  worst 0.08
+  PULL stunt hang                    1  >5cm     1  >30cm    0  middle 0.11  worst 0.11
+  JERKS a minute: on foot 3.3, riding 31.2 in 1.6 minutes, worst 3.3 m
+  NOT HEARD mission 09-top-down stone/loose (tick 195,1143,1143,1170,3020,4104,5154,5422,5773,6681,6711,6741,6788,6788,6788,6789,6789,6789,6790,6790,6790,6791,6791,6791,6792,6792,6792,6793,6793,6793,6794,6794,6794,6795,6795,6795,6796,6796,6796,6797,6797,6797,6798,6798,6798,6799,6799,6799,6800,6800,6800,6801,6801,6801,6802,6802,6802,6803,6803,6803,6804,6804,6804,6805,6805,6805,6806,6806,6806,6807,6807,6807,6808,6808,6808,6809,6809,6809,6810,6810,6810,6811,6811,6811,6812,6812,6812,6813,6813,6813,6814,6814,6814,6815,6815,6815,6816,6816,6816,6817,6817,6817,6818,6818,6818,6819,6819,6819,6820,6820,6820,6821,6821,6821,6822,6822,6822,6823,6823,6823,6824,6824,6824,6825,6825,6825,6826,6826,6826,6827,6827,6827,6828,6828,6828,6829,6829,6829,6830,6830,6830,6831,6831,6831,6832,6832,6832,6833,6833,6833,6834,6834,6834,6835,6835,6835,6836,6836,6836,6837,6837,6837,6838,6838,6838,6839,6839,6839,6840,6840,6840,6841,6841,6841,6842,6842,6842,6843,6843,6843,6844,6844,6844,6845,6845,6845,6846,6846,6846,6847,6847,6847,9409,9799,10435) x12, mission 09-top-down cloth/off/0 (tick 6609,6788,6789,6790,6791,6792,6793,6794,6795,6796,6797,6798,6799,6800,6801,6802,6803,6804,6805,6806,6807,6808,6809,6810,6811,6812,6813,6814,6815,6816,6817,6818,6819,6820,6821,6822,6823,6824,6825,6826,6827,6828,6829,6830,6831,6832,6833,6834,6835,6836,6837,6838,6839,6840,6841,6842,6843,6844,6845,6846,6847) x4, mission 09-top-down cloth/off/1 (tick 6788,6789,6790,6791,6792,6793,6794,6795,6796,6797,6798,6799,6800,6801,6802,6803,6804,6805,6806,6807,6808,6809,6810,6811,6812,6813,6814,6815,6816,6817,6818,6819,6820,6821,6822,6823,6824,6825,6826,6827,6828,6829,6830,6831,6832,6833,6834,6835,6836,6837,6838,6839,6840,6841,6842,6843,6844,6845,6846,6847) x4, mission 09-top-down cloth/off/2 (tick 6788,6789,6790,6791,6792,6793,6794,6795,6796,6797,6798,6799,6800,6801,6802,6803,6804,6805,6806,6807,6808,6809,6810,6811,6812,6813,6814,6815,6816,6817,6818,6819,6820,6821,6822,6823,6824,6825,6826,6827,6828,6829,6830,6831,6832,6833,6834,6835,6836,6837,6838,6839,6840,6841,6842,6843,6844,6845,6846,6847) x4, projectile 205 boulder (tick 6847) x3, projectile 206 boulder (tick 6847) x3, projectile 207 boulder (tick 6847) x3, projectile 202 boulder (tick 6846) x1, projectile 203 boulder (tick 6846) x1, projectile 204 boulder (tick 6846) x1
+  PICTURE a soldier near by is missing: 712 in 3155 looks
+  PICTURE a soldier near by is in the wrong place: 299 in 3155 looks
+  PICTURE a friend is more than 0.5 m away from his place: 46 in 3155 looks
+  PICTURE props differ: 27 in 3155 looks
+  PICTURE told differ: 14 in 3155 looks
+  PICTURE course differ: 3 in 3155 looks
+  PICTURE another act: 1 in 3155 looks
+  AT 226.6s friend 0 0.37 m stunt climb 131.8 -24.5 54.6 | health 97 -> 28
+  AT 227.6s friend 0 0.34 m downed 133 -25.7 53.4 | stance "stand" -> "downed"; health 28 -> 0
+  AT 357.9s friend 0 2.01 m getting in or out 95 -25.5 34.1 | position [96.12,-25.53,32.04] -> [95,-25.5,34.11]; velocity [1.25,0,4.34] -> [-0.16,0,-0.81]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":94.2,"y":-23.84,"z":27.57} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":94.2,"y":-23.84,"z":27.57}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 359.5s friend 0 1.23 m getting in or out 92.8 -24.9 34 | position [93.84,-25.18,33.46] -> [92.8,-24.91,34.03]; velocity [-0.07,0,-0.35] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 359.9s friend 0 0.48 m getting in or out 94 -25.1 34.4 | position [93.32,-25.1,34.11] -> [94.02,-25.14,34.4]; velocity [2.6,0,0.38] -> [-0.05,0,-0.27]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":94.2,"y":-23.84,"z":27.57} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":94.2,"y":-23.84,"z":27.57}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 360.2s friend 0 1.36 m getting in or out 92.8 -24.8 33.8 | position [94.02,-25.14,34.39] -> [92.76,-24.84,33.85]; velocity [-0.05,0,-0.27] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 360.5s friend 0 1.69 m getting in or out 94.8 -25.1 33 | position [93.25,-25.06,34.04] -> [94.78,-25.1,32.97]; velocity [2.42,0,1.01] -> [-0.04,0,-0.2]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":94.2,"y":-23.84,"z":27.57} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":94.2,"y":-23.84,"z":27.57}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 361.5s friend 0 1.23 m getting in or out 92.7 -24.7 33.3 | position [93.72,-24.97,32.79] -> [92.67,-24.67,33.34]; velocity [-0.07,0,-0.39] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 160.2s friend 1 0.77 m on foot 139.3 -6.7 65.4 | stunt {"kind":"grip","on":0,"t":50,"n":0,"u":5.61,"face":-2.2,"with":0} -> undefined
+  AT 160.3s friend 1 0.97 m stunt grip 138.9 -7.4 65 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "stand"; stunt {"kind":"grip","on":0,"t":51,"n":0,"u":5.61,"face":-2.2,"with":0} -> {"kind":"grip","on":0,"t":0,"n":0,"u":5.34,"face":-2.2,"with":2}
+  AT 161.4s friend 1 0.34 m on foot 138.9 -7.4 65.1 | position [138.77,-7.39,64.22] -> [138.81,-7.39,64.51]; velocity [0.68,0,1.24] -> [1.89,0,9.92]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "crouch"; stunt undefined -> {"kind":"grip","on":0,"t":1,"n":0,"u":5.32,"face":-2.2,"with":2}
+  AT 161.6s friend 1 0.57 m stunt grip 138.8 -7.4 65.2 | velocity [1.07,0,2.12] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":5.56,"face":-2.2,"with":3}
+  AT 163.3s friend 1 0.44 m stunt grip 138.5 -7.4 65.5 | stunt {"kind":"grip","on":0,"t":50,"n":0,"u":5.56,"face":-2.2,"with":3} -> undefined; use "help" -> null
+  AT 226.7s friend 1 0.44 m stunt climb 131.9 -22.6 54.6 | health 74 -> 26
+  AT 227.6s friend 1 0.34 m downed 132.6 -25.7 53.3 | stance "stand" -> "downed"; health 26 -> 0
+  AT 297.8s friend 1 3.15 m getting in or out 92.4 -23.1 22.5 | position [96.04,-23.53,22.8] -> [92.36,-23.13,22.54]; velocity [-2.89,0,-4.73] -> [-0.2,0,-0.16]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":102.48,"y":-25.28,"z":27.56} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":102.48,"y":-25.28,"z":27.56}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 303.4s friend 1 1.56 m at the wheel 105.6 -33 67.7 | suburban 1.0 m/s, expected 16.2
+  AT 304.8s friend 1 0.34 m at the wheel 105.7 -33.1 68.1 | suburban 0.0 m/s, expected 2.6
+  AT 308.2s friend 1 0.34 m at the wheel 105.6 -33.1 68 | suburban 0.0 m/s, expected 2.6
+  AT 309s friend 1 0.34 m at the wheel 105.7 -33.1 68.2 | suburban 0.0 m/s, expected 2.6
+  AT 309.9s friend 1 0.34 m at the wheel 105.7 -33.1 68.2 | suburban 0.0 m/s, expected 2.6
+  AT 310.5s friend 1 0.34 m at the wheel 105.6 -33.1 68.1 | suburban 0.0 m/s, expected 2.6
+  AT 312.9s friend 1 0.37 m at the wheel 105.7 -33.1 68.3 | suburban 0.0 m/s, expected 2.6
+  AT 316.3s friend 1 0.34 m at the wheel 105.7 -33.1 68.2 | suburban 0.0 m/s, expected 2.6
+  AT 316.8s friend 1 0.34 m at the wheel 105.7 -33.1 68.3 | suburban 0.0 m/s, expected 2.6

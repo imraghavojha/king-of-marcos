@@ -1,0 +1,30 @@
+GAME {"mission":"09-top-down","ping":20,"seed":1,"minutes":8.8,"acts":"roof knocking door down lean cloth lift ward saws last drive look over","complete":4,"pulls5cm":16.7,"pulls30cm":0.34,"jumps":1,"kbs":9.7,"kbsTop":24.4,"missing":24,"late":0,"twice":0,"waited":3.7,"dropped":0,"lost":0,"statuses":"","wall":241,"stopped":""}
+  PULL on a moving piece           521  >5cm   365  >30cm    2  middle 0.07  worst 0.44
+  PULL at the wheel                268  >5cm    80  >30cm    3  middle 0.02  worst 1.07
+  PULL on foot                     221  >5cm    80  >30cm    2  middle 0.04  worst 3.32
+  PULL beside a vehicle             78  >5cm    20  >30cm    4  middle 0.04  worst 1.37
+  PULL put somewhere                21  >5cm    20  >30cm   20  middle 4.19  worst 8.60
+  PULL getting in or out             2  >5cm     2  >30cm    2  middle 4.52  worst 4.52
+  PULL stunt grip                    1  >5cm     1  >30cm    0  middle 0.25  worst 0.25
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.11  worst 0.11
+  JERKS a minute: on foot 1.4, riding 2.4 in 1.2 minutes, worst 4.52 m
+  NOT HEARD panelBreak 75 104 (tick 1) x1, panelBreak 75 577 (tick 1) x1, panelBreak 75 734 (tick 1) x1, panelBreak 75 819 (tick 1) x1, collapse 75 820 (tick 1) x1, panelBreak 75 847 (tick 1) x1, panelBreak 75 956 (tick 1) x1, panelBreak 75 1043 (tick 1) x1, collapse 75 1044 (tick 1) x1, panelBreak 75 1065 (tick 1) x1, panelBreak 75 1403 (tick 1) x1, panelBreak 75 1425 (tick 1) x1, panelBreak 75 1526 (tick 1) x1, panelBreak 75 1529 (tick 1) x1, panelBreak 75 1628 (tick 1) x1, panelBreak 75 1658 (tick 1) x1, panelBreak 75 1712 (tick 1) x1, collapse 75 1713 (tick 1) x1, panelBreak 75 1714 (tick 1) x1, mission 09-top-down roof/wind (tick 1) x1, mission 09-top-down roof/flags (tick 1) x1, mission 09-top-down roof (tick 1) x1, mission 09-top-down film/roof (tick 1) x1, collapse 75 762,764,766,794,996,998,1000,1002,1232,1258,1260,1262,1264,1448,1450,1452,1454 (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 225 in 4200 looks
+  PICTURE props differ: 33 in 4200 looks
+  PICTURE a friend is more than 0.5 m away from his place: 12 in 4200 looks
+  PICTURE told differ: 7 in 4200 looks
+  PICTURE course differ: 1 in 4200 looks
+  PICTURE a soldier near by is missing: 1 in 4200 looks
+  AT 503.3s friend 0 1.37 m beside a vehicle 108.6 -35.5 151.2 | the same
+  AT 199.4s friend 1 2.45 m on foot 130.9 -18.4 57.7 | position [132.88,-18.37,58.74] -> [130.98,-18.37,57.63]; velocity [1.47,0,4.52] -> [-5.17,0,-3.04]; health 34 -> 23
+  AT 312.4s friend 1 0.35 m on a moving piece 146 -19.6 60 | velocity [-3.63,0,-2.48] -> [0,0,0]
+  AT 429.6s friend 1 4.52 m getting in or out 92.4 -23.1 22.5 | position [96.16,-23.68,24.95] -> [92.37,-23.13,22.55]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":150.03,"y":-18.93,"z":60.38} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":150.03,"y":-18.93,"z":60.38}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 435.1s friend 1 1.07 m at the wheel 105.6 -33 67.6 | suburban 1.0 m/s, expected 16.6
+  AT 454.5s friend 1 0.44 m at the wheel 106.1 -33.3 69.9 | suburban 1.6 m/s, expected 4.4
+  AT 483.6s friend 1 0.44 m at the wheel 110.6 -35.2 111.8 | suburban 1.7 m/s, expected 4.5
+  AT 503.3s friend 1 1.21 m getting in or out 111.6 -35.6 152.2 | position [110.48,-35.42,152.56] -> [111.62,-35.58,152.22]; velocity [-0.01,0,0.39] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 173.4s friend 2 3.32 m on foot 137.5 -7.4 63 | position [139.66,-7.51,65.16] -> [137.49,-7.29,62.96]; velocity [2.73,-1.8,2.7] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "air" -> "crouch"
+  AT 299.4s friend 2 0.44 m on a moving piece 145.3 -18.4 59.3 | position [144.82,-18.37,59.8] -> [145.13,-18.37,59.37]; velocity [3.17,0,-2.15] -> [0,0,0]
+  AT 503.3s friend 2 1.37 m beside a vehicle 111.4 -35.6 151.8 | position [110,-35.57,151.79] -> [111.37,-35.58,151.79]
+  AT 503.3s friend 3 1.36 m beside a vehicle 111.4 -35.6 150.6 | position [110.04,-35.54,150.63] -> [111.4,-35.58,150.63]
+  AT 507.1s friend 3 0.37 m beside a vehicle 111.4 -35.6 152.1 | velocity [0,0,0] -> [0.33,0,-3.78]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":136.31,"y":-24.89,"z":67.12,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":136.31,"y":-24.89,"z":67.12,"pressing":12}
