@@ -1,0 +1,24 @@
+diff --git a/tests/missions/gladiator.test.ts b/tests/missions/gladiator.test.ts
+index 33de382..995a2c2 100644
+--- a/tests/missions/gladiator.test.ts
++++ b/tests/missions/gladiator.test.ts
+@@ -59,7 +59,8 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', {
+   const { said, run, act } = game();
+   run(1, grass);
+   assert.equal(act(), 'The bowl');
+-  run(700, grass, () => act() === 'Out');
++  // Four rounds of three to four minutes, midnight, and eleven seconds later the mast.
++  run(1000, grass, () => said.includes('mast/lands'));
+   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo', 'mast/lands']) assert.ok(said.includes(step), step);
+   // Outside alone is not enough. Two and a half minutes later the others have found their own way.
+   run(20, bowl(0, 147));
+@@ -72,7 +73,8 @@ test('each way of breaking it works, once', { skip: !installed }, () => {
+     const { said, run, act, work } = game();
+     run(30, grass, () => said.includes('round/1'));
+     work(prop);
+-    run(40, grass, () => act() === 'Out');
++    // Midnight comes a hundred seconds after the evening is broken early.
++    run(130, grass, () => act() === 'Out' && said.includes('mast/falls'));
+     assert.equal(act(), 'Out');
+     assert.deepEqual(said.filter((s) => s.startsWith('break/')), [cause]);
+     assert.equal(said.filter((s) => s === 'mast/falls').length, 1);

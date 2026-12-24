@@ -1,0 +1,132 @@
+diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
+index c90272d..37099de 100644
+--- a/content/missions/SIGNALS.md
++++ b/content/missions/SIGNALS.md
+@@ -28,6 +28,11 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
+ | truck/charged | The battery holds. |
+ | moment/truck | The engine catches, horn stuck on, high beams. Horses shy. |
+ | film/title | The engine dies. One rider. The host. The title. |
++| road/house | The house on the road burns against the sky, far enough away to wonder about it. |
++| road/family | A father and his daughter stand beside the road with their bags. |
++| road/jam | Hazard lights blink over a jam that nobody sits in any more. |
++| road/shop | The shop beside the road comes into view. |
++| road/bridge | The underpass comes into view. |
+ 
+ ## 02 · Toll Road
+ 
+@@ -95,6 +100,7 @@ Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it
+ | meal/load | Her van drives off. |
+ | camp/silence | Nobody is there any more. |
+ | film/caught | The net. The players cannot act from here on. |
++| horn | Outside a horn is blown. The ring closes round the house. |
+ 
+ ## 04 · Gladiator
+ 
+@@ -214,6 +220,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+ | break/left | It was somebody walking out. |
+ | break/mast | It was the mast. |
+ | break/clock | It was midnight, with nobody having won. |
++| mouth | Planks and a bedsheet across the mouth of the tunnel. A shoulder moves them. |
++| grilleA | A metal grille, let down when the evening goes wrong. Somebody has to stand at its wheel. |
++| grilleB | The second grille. |
++| grilleS | The third. |
+ 
+ ## 05 · Still Water
+ 
+@@ -353,6 +363,17 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+ | drift | The dam's timber lies along the east steps. Active while it is solid cover. |
+ | storm/eases | The rain thins and the far bank comes back into view. |
+ | river/sound | The ordinary sound of the river returns. |
++| film/turtle | A turtle in the rain puts its head out. Then control. |
++| dam | Nothing by itself. It is there as long as the dam stands. |
++| wedge0 | The west wedge that holds the river. |
++| wedge1 | The middle wedge. |
++| wedge2 | The east wedge. |
++| wedge/out | A wedge jumps out and the timbers settle. |
++| horn | A horn answers the first jet of water. Everybody has seen it. |
++| bed/crush | The file closes round the party, shoulder to shoulder. |
++| bed/near | The head of the file is under the dam and looks up. |
++| dam/breaks | The bays lean, turn and go with the water, the middle first. |
++| wave/hits | The front reaches the file and takes it off its feet. |
+ 
+ ## 08 · Command Performance
+ 
+@@ -417,6 +438,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+ | bus/aboard2 | The second sits down. |
+ | bus/aboard3 | The third sits down. |
+ | bus/aboard4 | All four are in. |
++| actors/rope | The rope hangs beside the stage. It is what the four get away with. |
+ 
+ ## 09 · Top Down
+ 
+@@ -592,6 +614,39 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
+ | bus/go | Lamps off, engine, everybody inside. |
+ | bus/doors | The doors fold shut. |
+ | bus/loop | The bus stands at Tower Hall. |
++| film/topple | The view goes to the tower by itself for five seconds while it falls. |
++
++## 14 · Office Hours
++
++Made of acts, see its PLAN.md.
++
++| Signal or prop | What the player sees |
++|---|---|
++| film/printer | The print shop at work. Then control. |
++| forge/hammer | A hammer comes down behind the big window every 2.4 seconds. |
++| chain | The chain she hangs on, at the boiler. |
++| chain/off | It comes off, and the valve with it. |
++| printers | The row of printers. |
++| printers/dead | They stop in the middle of a part. |
++| bell | The bell in the hall. |
++| bell/off | It is off its hook and rings no more. |
++| bell/runs | A smith runs for the bell. |
++| bell/rung | He has reached it. The whole house knows. |
++| boiler/valve | Steam at the valve. Everybody runs, for seven seconds. |
++| boiler/burst | The boiler goes up and the hammering is over. |
++| drums | The drums behind the store window. |
++| store/smoke | Yellow smoke stands over the store. |
++| store/gone | One drum after another goes up. |
++| hoist | The chain that turns the gun. |
++| fuse | The fuse, while the barrel points at something worth it. |
++| aim | Nothing by itself. It is twenty metres in front of the barrel. |
++| gun/turns | The chain runs and the barrel swings. |
++| gun/jam | One man at the chain is enough. It stops. |
++| gun/lit | The fuse burns. Everybody runs. |
++| film/recoil | The gun goes off and jumps back. |
++| gun/fired | Flash and smoke. |
++| gun/hits | The ball arrives, a third of a second later. |
++| door/lamp | A lamp over an open door. |
+ 
+ ## 16-quad · The Quad
+ 
+@@ -704,3 +759,30 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
+ | class/door | The door swings inward and a hand holds it there. |
+ | class/chairs | People make space in the front row of classroom 201. The roofline from the crossing is drawn on the whiteboard. |
+ | class/bag-under-chair | A bag slides under the chair and someone takes the empty seat. |
++| film/siege | The Quad from the wall at night. Then control. |
++| basket | The fire basket on the wall. |
++| rack | The rack of torches, once the towers roll. |
++| bar | The bar across the stockade. |
++| rope | The end of the line that lies on the roof. |
++| seat | The free seat in the classroom. |
++| quad/lamps | Every lamp on the Quad is lit in one ripple. |
++| quad/rise | The rows on the Quad get up. |
++| quad/seen | In the light of the burning tower one sees what stands behind it. |
++| quad/out | The wall is behind them and the Quad lies open. |
++| towers/roll | Two siege towers start to roll. |
++| rack/lit | The torches of the rack catch. |
++| light/runs | A man runs for the wall with a light in his hand. |
++| light/falls | He drops it beside the powder. |
++| wall/blown | He got there. The wall goes up. |
++| powder/blows | The powder he dropped the light on goes up. |
++| crush/comes | Men come out of the dust and through the gap. |
++| stockade/falls | The stockade falls over in one piece. |
++| sky/opens | The sky over the hill tears open. |
++| host/kneels | The first of the host goes down on his knees. |
++| house/ward | Wounded men lie along the walls. Nobody looks up for long. |
++| king/hurt | A shot hits him. He only looks at whoever fired it. |
++| king/dead | He falls on the ridge. |
++| rope/out | The line lies ready, and four who can still walk hold its end. |
++| film/swords | Swords in wet grass, where men were. |
++| class/begins | The corridor on an ordinary morning. |
++| film/lesson | Somebody asks for the seat. The bag goes under the chair. |
