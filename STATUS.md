@@ -1,7 +1,18 @@
 state: working
-step: net11: trial ea9eb35b, mission 01 at 80 and 150 ms is running; seed 2 of 02 and 03 is pushed
+step: net11: trial ea9eb35b, 01 at 150 ms done, 80 ms is running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
+
+## Measured: mission 01 of the commit for the first players (trial, ea9eb35b, `net11/`)
+**Does anything speak against putting it in front of players tonight? In mission 01 at 150 ms: no.** The game at 80 ms is running.
+
+Four players, seed 1, `tests/net/evening.ts 01-quiet-hours --tour 30 --pulls --steps --jerks`, clean checkout. Per player and minute; at the wheel counted in full. *old* is the old walk on 552917bc, 558fd3ea the walk alone (all three from `net9/`).
+
+| ping | >5 cm/min | | | | >30 cm/min | | | | jerks/min on foot | | | | jumps | | | | at the wheel, >5 cm, >30 cm | | | | KB/s, top 5 s | | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** |
+| 80 | 2.5 | 6.3 | 2.7 | **4.5** | 0.64 | 1 | 0.36 | **0.82** | 1.3 | 1.1 | 0.8 | **2** | 0 | 0 | 0 | **0** | 1, 1 | 31, 4 | 8, 1 | **29, 5** | 11.6, 21.2 | 13.3, 22.7 | 12.8, 21.5 | **13.5, 23.1** |
+| 150 | 3.6 | 2.9 | 3.7 | **4.1** | 1.43 | 0.57 | 0.96 | **0.96** | 2.5 | 1.4 | 0.9 | **1.8** | 0 | 0 | 0 | **0** | 5, 1 | 17, 4 | 16, 4 | **17, 3** | 12.1, 22 | 12.8, 22.2 | 13.8, 21.1 | **13.6, 21.6** |
 
 ## Measured: the build for the first players (trial, 8f79dc73, `net10/`)
 **Does anything speak against putting it in front of players tonight? No, nothing on the line that stops a game; the weakest place is 03 `ride` at 150 ms, where all four stand beside the car.** All eight games of this build (seeds 1 and 2) ran to the end, no error, nothing the players are told got lost.
@@ -36,7 +47,7 @@ Branch `trial`, commit 8f79dc73, clean checkout. Four players, seed 1, `tests/ne
 ## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
 **Corrected: the 64 games asked for meet the bar, but an extra one does not: mission 01 with four, seed 3, did not get to the end with the repair** (stopped by the limit of 20 minutes, 21 falls; without the repair finished in about 9 minutes, 4 falls). Why is not looked into. Seeds 1 to 6: 01 with four 1.2 > 2.1 downs in ten minutes, finished 6 > 5 of 6; 02 alone 1.4 > 1.3, all finished. What follows is about the 64 games.
 
-**The repair passes the bar.** Alone 0.94 > 0.94 downs in ten minutes over the eight missions, the hardest mission alone is 04 with 2.1, and it is the same without the repair (its worst single game is 2.9, also in both). All 64 games were finished, none less often. **One thing outside the bar: mission 01 with four players gets clearly harder, 1.9 > 3.5, with both seeds, and all of it in the act `armed`.** 
+**In the 64 games the repair meets the bar.** Alone 0.94 > 0.94 downs in ten minutes over the eight missions, the hardest mission alone is 04 with 2.1, and it is the same without the repair (its worst single game is 2.9, also in both). All 64 games were finished, none less often. **One thing outside the bar: mission 01 with four players gets clearly harder, 1.9 > 3.5, with both seeds, and all of it in the act `armed`.** 
 
 Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, missions 01 to 08, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the first figure pools both seeds by time. Nothing was repaired.
 
