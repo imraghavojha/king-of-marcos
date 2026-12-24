@@ -1,5 +1,110 @@
-state: working
-step: network matrix again on a clean 8529f1c2: 28 jobs, four at a time; outputs follow in net2/, tables beside the old ones here
+state: ready
+step: network matrix on 8529f1c2, 28 of 28 jobs ran; outputs in net2/, new and old tables beside each other below
+## Network matrix again: 8529f1c2 beside 0d072bad
+Clean checkout of `8529f1c2` in its own folder, the same 28 commands, four at a time. One file per job in `net2/`, with the same names as in `net/`. In the tables: old → new, `=` where nothing changed.
+- **No job stopped on an error.** 28 of 28 ran with exit code 0, nothing on the error output, no `stopped`. The longest took 7 min 14 s (02-toll-road.12min.ping20). Nothing repaired.
+- **01, 02 and 03 are the same as before, line for line** (all 18 outputs of jobs 1 and 2, apart from the running time). So a run with the same seed repeats exactly, and nothing in this commit touches these three missions on the line. Of the four missions only the folder of 04-new-year has changed.
+- **All five faults of `life.ts` are still there, with the same numbers:** 02-toll-road late; 03-dine-in down; 04-new-year late, back and down. If they were among the three that were mended, the repair does not work or is not in this commit; origin/build had nothing newer when I looked.
+- New in `life.ts` is the case `lost` (the host's line breaks for good, the next one takes over): good in all four missions. There is no old result for it.
+
+Better, all in 04-new-year:
+- Tour at 80: everything (over 5 cm 31.9 → 20.5, over 30 cm 5.61 → 3.10, jumps 9 → 5).
+- Tour at 150: over 5 cm 38.9 → 29.3, over 30 cm 13.52 → 7.82. Tour at 20: over 5 cm 18.5 → 14.8.
+- 12 minutes: at 20 and at 150 all four now complete the mission (7.6 and 7.0 minutes; before they hung in `The bowl` for all 12). At 150 over 30 cm 30.82 → 25.27; at 80 jumps 10 → 3; at 20 late 2 → 0.
+
+Worse, all in 04-new-year:
+- 12 minutes at 80: over 5 cm 52.9 → 133.6, over 30 cm 8.59 → 22.36, and they now hang in `The bowl` for all 12 minutes, where they finished in 7.2 before.
+- 12 minutes at 20: over 5 cm 27.8 → 43.7, jumps 5 → 7. At 150: over 5 cm 62.6 → 98.2, jumps 6 → 12.
+- Tour at 150: jumps 0 → 8, with corrections of up to 8.5 m on a moving piece. Tour at 20: over 30 cm 2.06 → 2.61, jumps 6 → 9.
+
+How far to trust 04: one run a row, with one seed. The mission has changed, so the four play a different evening, and a run that hangs in `The bowl` counts other minutes than one that gets through. Only the tours spend the same time in the same acts. That somebody hangs in `The bowl` is not mended; it has moved from 20 and 150 to 80. More seeds would tell better from worse.
+
+14 files reach the limit of 25 AT lines, so their lists are cut: 01-quiet-hours.12min.ping150, 01-quiet-hours.12min.ping20, 01-quiet-hours.12min.ping80, 01-quiet-hours.tour30.ping150, 01-quiet-hours.tour30.ping80, 02-toll-road.12min.ping150, 02-toll-road.12min.ping20, 02-toll-road.12min.ping80, 03-dine-in.12min.ping150, 03-dine-in.tour30.ping150, 04-new-year.12min.ping150, 04-new-year.12min.ping20, 04-new-year.12min.ping80, 04-new-year.tour30.ping150.
+
+Jobs of 1, `--tour 30`:
+
+| mission | ping | minutes | >5cm/min | >30cm/min | jumps | KB/s | top 5 s | not heard | late |
+|---|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours | 20 | 3.1 = 3.1 | 8.0 = 8.0 | 0.37 = 0.37 | 0 = 0 | 12.7 = 12.7 | 27.3 = 27.3 | 2 = 2 | 0 = 0 |
+| 01-quiet-hours | 80 | 3.1 = 3.1 | 17.6 = 17.6 | 1.19 = 1.19 | 0 = 0 | 13.4 = 13.4 | 28.2 = 28.2 | 0 = 0 | 0 = 0 |
+| 01-quiet-hours | 150 | 3.1 = 3.1 | 24.9 = 24.9 | 4.04 = 4.04 | 0 = 0 | 14.1 = 14.1 | 38.1 = 38.1 | 0 = 0 | 0 = 0 |
+| 02-toll-road | 20 | 2.6 = 2.6 | 32.2 = 32.2 | 0.55 = 0.55 | 0 = 0 | 26.2 = 26.2 | 39.9 = 39.9 | 8 = 8 | 0 = 0 |
+| 02-toll-road | 80 | 2.6 = 2.6 | 28.8 = 28.8 | 0.71 = 0.71 | 0 = 0 | 26.5 = 26.5 | 40.3 = 40.3 | 0 = 0 | 0 = 0 |
+| 02-toll-road | 150 | 2.6 = 2.6 | 16.5 = 16.5 | 1.70 = 1.70 | 0 = 0 | 27.7 = 27.7 | 40.1 = 40.1 | 0 = 0 | 0 = 0 |
+| 03-dine-in | 20 | 2.6 = 2.6 | 5.0 = 5.0 | 0.22 = 0.22 | 1 = 1 | 12.8 = 12.8 | 30.2 = 30.2 | 17 = 17 | 13 = 13 |
+| 03-dine-in | 80 | 2.6 = 2.6 | 6.2 = 6.2 | 0.48 = 0.48 | 0 = 0 | 15.8 = 15.8 | 32.8 = 32.8 | 0 = 0 | 0 = 0 |
+| 03-dine-in | 150 | 2.6 = 2.6 | 13.7 = 13.7 | 4.05 = 4.05 | 1 = 1 | 15.7 = 15.7 | 35.7 = 35.7 | 0 = 0 | 0 = 0 |
+| 04-new-year | 20 | 2.1 = 2.1 | 18.5 → 14.8 | 2.06 → 2.61 | 6 → 9 | 8.7 → 8.9 | 15.5 → 16.1 | 4 = 4 | 0 = 0 |
+| 04-new-year | 80 | 2.1 = 2.1 | 31.9 → 20.5 | 5.61 → 3.10 | 9 → 5 | 9.5 → 9.4 | 16.9 → 17.0 | 0 = 0 | 0 = 0 |
+| 04-new-year | 150 | 2.1 = 2.1 | 38.9 → 29.3 | 13.52 → 7.82 | 0 → 8 | 9.5 → 9.7 | 17.6 → 18.9 | 0 = 0 | 0 = 0 |
+
+Jobs of 2, `--minutes 12`:
+
+| mission | ping | minutes | >5cm/min | >30cm/min | jumps | KB/s | top 5 s | not heard | late |
+|---|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours | 20 | 6.2 = 6.2 | 10.8 = 10.8 | 1.24 = 1.24 | 4 = 4 | 13.9 = 13.9 | 38.5 = 38.5 | 2 = 2 | 0 = 0 |
+| 01-quiet-hours | 80 | 9.0 = 9.0 | 16.3 = 16.3 | 2.08 = 2.08 | 4 = 4 | 14.8 = 14.8 | 35.9 = 35.9 | 0 = 0 | 0 = 0 |
+| 01-quiet-hours | 150 | 12.1 = 12.1 | 10.5 = 10.5 | 2.93 = 2.93 | 1 = 1 | 14.0 = 14.0 | 27.2 = 27.2 | 0 = 0 | 0 = 0 |
+| 02-toll-road | 20 | 9.6 = 9.6 | 10.1 = 10.1 | 1.07 = 1.07 | 0 = 0 | 18.2 = 18.2 | 39.6 = 39.6 | 8 = 8 | 0 = 0 |
+| 02-toll-road | 80 | 7.4 = 7.4 | 15.0 = 15.0 | 4.49 = 4.49 | 1 = 1 | 21.7 = 21.7 | 39.8 = 39.8 | 0 = 0 | 0 = 0 |
+| 02-toll-road | 150 | 6.9 = 6.9 | 15.4 = 15.4 | 3.86 = 3.86 | 4 = 4 | 17.7 = 17.7 | 33.4 = 33.4 | 0 = 0 | 0 = 0 |
+| 03-dine-in | 20 | 5.4 = 5.4 | 2.0 = 2.0 | 0.21 = 0.21 | 0 = 0 | 13.0 = 13.0 | 30.5 = 30.5 | 17 = 17 | 34 = 34 |
+| 03-dine-in | 80 | 5.4 = 5.4 | 2.8 = 2.8 | 0.68 = 0.68 | 0 = 0 | 13.0 = 13.0 | 33.3 = 33.3 | 0 = 0 | 0 = 0 |
+| 03-dine-in | 150 | 5.6 = 5.6 | 8.3 = 8.3 | 3.53 = 3.53 | 16 = 16 | 12.5 = 12.5 | 23.1 = 23.1 | 0 = 0 | 0 = 0 |
+| 04-new-year | 20 | 12.1 → 7.6 | 27.8 → 43.7 | 3.52 → 3.46 | 5 → 7 | 7.9 → 8.3 | 14.5 → 18.9 | 4 = 4 | 2 → 0 |
+| 04-new-year | 80 | 7.2 → 12.1 | 52.9 → 133.6 | 8.59 → 22.36 | 10 → 3 | 9.1 → 7.9 | 19.5 → 16.8 | 0 = 0 | 0 = 0 |
+| 04-new-year | 150 | 12.1 → 7.0 | 62.6 → 98.2 | 30.82 → 25.27 | 6 → 12 | 8.6 → 9.5 | 14.2 → 20.2 | 0 = 0 | 0 = 0 |
+
+Jobs of 3, `life.ts`, new (the old text is in the section below):
+```
+01-quiet-hours late: good (13 s)
+01-quiet-hours back: good (24 s)
+01-quiet-hours host: good (15 s)
+01-quiet-hours lost: good (14 s)
+01-quiet-hours down: good (10 s)
+01-quiet-hours asleep: good (12 s)
+01-quiet-hours stall: good (6 s)
+02-toll-road late: 
+  the third stands 45 m from the nearest friend
+  three seconds after the fourth came: 18 panels stand differently for friend 0
+  three seconds after the fourth came: 18 panels stand differently for friend 1
+  three seconds after the fourth came: 18 panels stand differently for friend 2
+  three seconds after the fourth came: 18 panels stand differently for friend 3 (17 s)
+02-toll-road back: good (44 s)
+02-toll-road host: good (17 s)
+02-toll-road lost: good (12 s)
+02-toll-road down: good (14 s)
+02-toll-road asleep: good (17 s)
+02-toll-road stall: good (6 s)
+03-dine-in late: good (10 s)
+03-dine-in back: good (27 s)
+03-dine-in host: good (11 s)
+03-dine-in lost: good (9 s)
+03-dine-in down: 
+  after the checkpoint: friend 0 knows 12 of 13 things that were told
+  after the checkpoint: friend 1 knows 12 of 13 things that were told
+  after the checkpoint: friend 2 knows 12 of 13 things that were told
+  after the checkpoint: friend 3 knows 12 of 13 things that were told (7 s)
+03-dine-in asleep: good (10 s)
+03-dine-in stall: good (3 s)
+04-new-year late: 
+  three seconds after the fourth came: 5 panels stand differently for friend 0
+  three seconds after the fourth came: 5 panels stand differently for friend 1
+  three seconds after the fourth came: 5 panels stand differently for friend 2
+  three seconds after the fourth came: 5 panels stand differently for friend 3 (8 s)
+04-new-year back: 
+  somebody has been away for more than two minutes: 6 panels stand differently for friend 0
+  somebody has been away for more than two minutes: 6 panels stand differently for friend 2 (18 s)
+04-new-year host: good (12 s)
+04-new-year lost: good (10 s)
+04-new-year down: 
+  after the checkpoint: 5 panels stand differently for friend 0
+  after the checkpoint: 5 panels stand differently for friend 1
+  after the checkpoint: 5 panels stand differently for friend 2
+  after the checkpoint: 5 panels stand differently for friend 3 (6 s)
+04-new-year asleep: good (7 s)
+04-new-year stall: good (3 s)
+```
 ## Network matrix: missions 01-04, four clients against the real server
 Clean checkout of `0d072bad` in its own folder, `tools/cloud/setup.sh --no-check` there, four jobs at a time. One file per job in `net/`: `<mission>.tour30.ping<P>.txt`, `<mission>.12min.ping<P>.txt`, `<mission>.life.txt`.
 - **28 of 28 jobs ran.** None ended with an error (all exit code 0, nothing on the error output, no `stopped`), and none took more than twenty minutes; the longest took 5 min 18 s (02-toll-road.12min.ping20). Nothing repaired.

@@ -1,0 +1,47 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":7,"acts":"Below The bowl The tower Out over","complete":4,"pulls5cm":98.2,"pulls30cm":25.27,"jumps":12,"kbs":9.5,"kbsTop":20.2,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"statuses":"","wall":98,"stopped":""}
+  PULL on foot                     874  >5cm   745  >30cm   88  middle 0.11  worst 25.26
+  PULL dragged                     561  >5cm   443  >30cm  195  middle 0.16  worst 1.60
+  PULL in a crowd                  462  >5cm   400  >30cm  141  middle 0.20  worst 13.31
+  PULL dragging                    213  >5cm   171  >30cm   78  middle 0.21  worst 1.47
+  PULL downed                      171  >5cm    65  >30cm    7  middle 0.04  worst 0.84
+  PULL put somewhere               151  >5cm   151  >30cm   17  middle 0.09  worst 16.22
+  PULL beside a vehicle             42  >5cm    24  >30cm    9  middle 0.08  worst 37.29
+  PULL stunt swept                  36  >5cm    14  >30cm    0  middle 0.03  worst 0.23
+  PULL on a moving piece            35  >5cm    24  >30cm    7  middle 0.09  worst 7.66
+  PULL dead                          2  >5cm     2  >30cm    2  middle 33.12  worst 33.12
+  JERKS a minute: on foot 5.7, riding 0 in 0 minutes, worst 16.22 m
+  PICTURE a soldier near by is in the wrong place: 730 in 3352 looks
+  PICTURE walls that stand here and not there, or the other way round: 332 in 3352 looks
+  PICTURE a friend is more than 0.5 m away from his place: 240 in 3352 looks
+  PICTURE props differ: 25 in 3352 looks
+  PICTURE a soldier near by is missing: 20 in 3352 looks
+  PICTURE told differ: 17 in 3352 looks
+  PICTURE a friend is down, or not: 4 in 3352 looks
+  PICTURE another act: 1 in 3352 looks
+  PICTURE course differ: 1 in 3352 looks
+  PICTURE panels apart: 9 9 9 9
+  AT 36.3s friend 0 1.20 m on foot 1357.3 -36 -216.6 | velocity [0,0,-0.05] -> [2.63,0,-0.05]
+  AT 60.9s friend 0 0.33 m on foot 1332.6 -36.2 -195.1 | the same
+  AT 88.4s friend 0 1.21 m on foot 1348.4 -36 -215.2 | position [1347.17,-36.07,-215.16] -> [1347.59,-35.95,-215.2]; velocity [0,0,0.29] -> [2.59,0,0.21]
+  AT 90.2s friend 0 1.45 m on foot 1346.7 -36.1 -214.8 | position [1347.86,-35.95,-215.78] -> [1347.07,-36.07,-215.15]; velocity [0,0,0] -> [-1.88,0,1.85]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":1331.75,"y":-34.59,"z":-201.61,"pressing":10} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":1331.75,"y":-34.59,"z":-201.61}
+  AT 102.3s friend 0 0.95 m on foot 1350.4 -36 -199.6 | velocity [-0.32,0,-2.4] -> [0.7,0,-2.54]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":1331.75,"y":-34.59,"z":-201.61,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":1331.75,"y":-34.59,"z":-201.61}
+  AT 103.2s friend 0 3.35 m on foot 1347 -35 -198.7 | velocity [0,0,1.27] -> [-6.62,0,1.27]
+  AT 118.4s friend 0 0.48 m dragging 1297.2 -36.1 -182.8 | velocity [0.54,0,0.63] -> [2.16,0,0]
+  AT 118.6s friend 0 0.53 m dragging 1297.9 -36.1 -182 | velocity [1.38,0,1.97] -> [2.41,0,3.04]; health 57 -> 49; use "drag" -> "help"
+  AT 118.6s friend 0 0.51 m dragging 1297.7 -36.1 -182.3 | velocity [0.87,0,1.09] -> [1.88,0,2.33]; health 57 -> 49
+  AT 120.6s friend 0 0.43 m dragging 1299.4 -36.1 -179.7 | use "drag" -> "help"; dragging 1 -> undefined
+  AT 120.7s friend 0 0.48 m dragging 1299.3 -36.1 -179.9 | velocity [0.41,0,0.68] -> [1.23,0,2.01]
+  AT 123.9s friend 0 0.43 m dragging 1302 -36.1 -175.7 | velocity [0.34,0,0.76] -> [1.01,0,2.25]
+  AT 124.3s friend 0 0.53 m dragging 1301.6 -36.1 -176.9 | use "drag" -> "help"; dragging 1 -> undefined
+  AT 125.3s friend 0 0.39 m dragging 1302.8 -36.1 -175 | velocity [2.71,0,0.57] -> [1.3,0,0.59]; use "help" -> "drag"; dragging undefined -> 1
+  AT 125.7s friend 0 0.65 m dragging 1303.3 -36.1 -174.1 | dragging 1 -> undefined
+  AT 125.8s friend 0 0.51 m dragging 1303.3 -36.1 -174.9 | velocity [0.63,0,0.73] -> [2,0,0.71]; health 33 -> 26
+  AT 126s friend 0 0.52 m dragging 1303.6 -36.1 -175.6 | velocity [1.37,0,-3.94] -> [0.46,0,-1.31]; health 33 -> 26; use "drag" -> "help"
+  AT 132.7s friend 0 0.49 m downed 1300.3 -36.1 -174.7 | stance "stand" -> "downed"; health 19 -> 0
+  AT 133.1s friend 0 0.41 m dragged 1300.5 -36.1 -175.1 | velocity [0,0,0] -> [0.88,0,-1.85]
+  AT 133.9s friend 0 0.33 m dragged 1301.6 -36.1 -175.8 | velocity [1.11,0,-1] -> [2.63,0,-1.82]
+  AT 135.4s friend 0 0.96 m dragged 1304.4 -36.1 -176.9 | velocity [1.49,0,-0.57] -> [3.07,0,-0.89]
+  AT 135.6s friend 0 0.64 m dragged 1304.3 -36.1 -176.8 | velocity [1.49,0,-0.57] -> [0,0,0]
+  AT 136s friend 0 0.66 m dragged 1305 -36.1 -176.9 | velocity [0,0,0] -> [1.56,0,-0.17]
+  AT 138.1s friend 0 0.42 m dragged 1307.8 -36.1 -176.4 | velocity [1.51,0,0.47] -> [0,0,0]
+  AT 138.3s friend 0 0.64 m dragged 1308.4 -36.1 -176.2 | velocity [1.51,0,0.47] -> [3.13,0,0.66]

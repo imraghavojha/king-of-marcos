@@ -1,0 +1,21 @@
+GAME {"mission":"03-dine-in","ping":80,"seed":1,"minutes":2.6,"acts":"among supper house lane home","complete":0,"pulls5cm":6.2,"pulls30cm":0.48,"jumps":0,"kbs":15.8,"kbsTop":32.8,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":60,"stopped":""}
+  PULL put somewhere                50  >5cm    29  >30cm   19  middle 0.10  worst 56.50
+  PULL on foot                      42  >5cm    16  >30cm    4  middle 0.04  worst 0.76
+  PULL downed                        2  >5cm     1  >30cm    0  middle 0.14  worst 0.14
+  PULL dead                          2  >5cm     2  >30cm    2  middle 2.34  worst 2.34
+  PULL beside a vehicle              2  >5cm     2  >30cm    0  middle 0.14  worst 0.14
+  PULL stunt squeeze                 1  >5cm     1  >30cm    0  middle 0.30  worst 0.30
+  PULL in a net                      1  >5cm     1  >30cm    0  middle 0.20  worst 0.20
+  JERKS a minute: on foot 1.1, riding 0 in 0 minutes, worst 11.54 m
+  PICTURE a soldier near by is in the wrong place: 241 in 1235 looks
+  PICTURE told differ: 38 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 12 in 1235 looks
+  PICTURE a soldier near by is missing: 8 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 1235 looks
+  PICTURE panels apart: 0 0 3 0
+  AT 64.2s friend 0 0.56 m on foot 2661.1 -32.3 -332.9 | velocity [0,0,0] -> [-2.5,0,2.52]; motion {"buttons":64,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":7} -> {"buttons":64,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 121s friend 0 0.36 m on foot 2667.4 -32.3 -329.5 | velocity [0.81,0,0.47] -> [1.55,0,-1.36]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 64.2s friend 1 0.36 m on foot 2660 -32.3 -334.4 | velocity [0.82,0,0.46] -> [1.54,0,-1.37]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 99.3s friend 1 0.64 m dead 2670.5 -32.3 -330.5 | stance "dead" -> "stand"; health 0 -> 45; use null -> "work"; clock 2880 -> 2938
+  AT 64.3s friend 2 0.76 m on foot 2659.6 -32.3 -336.7 | velocity [0.4,0,0.49] -> [4.13,0,-0.77]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2659.54,"y":-31.86,"z":-336.54} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2659.54,"y":-31.86,"z":-336.54}; stance "crouch" -> "stand"; health 100 -> 98; stunt {"kind":"squeeze","on":0,"t":76,"n":0,"u":0.33,"face":0} -> undefined
+  AT 99.3s friend 3 2.34 m dead 2669.5 -32.3 -330.5 | position [2669.46,-31.39,-328.34] -> [2669.5,-32.29,-330.5]; stance "dead" -> "stand"; health 0 -> 45; use null -> "work"; clock 2881 -> 2938

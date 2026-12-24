@@ -1,0 +1,50 @@
+GAME {"mission":"02-toll-road","ping":20,"seed":1,"minutes":9.6,"acts":"line strip gate out motel over","complete":4,"pulls5cm":10.1,"pulls30cm":1.07,"jumps":0,"kbs":18.2,"kbsTop":39.6,"missing":8,"late":0,"twice":0,"waited":5.4,"dropped":0,"statuses":"","wall":434,"stopped":""}
+  PULL at the wheel                174  >5cm   108  >30cm    3  middle 0.05  worst 1.19
+  PULL stunt climb                 135  >5cm     6  >30cm    2  middle 0.03  worst 0.44
+  PULL dragged                      76  >5cm    55  >30cm    2  middle 0.10  worst 0.55
+  PULL on foot                      55  >5cm    46  >30cm    8  middle 0.14  worst 0.52
+  PULL on a moving piece            30  >5cm     8  >30cm    0  middle 0.04  worst 0.16
+  PULL in a crowd                   28  >5cm    18  >30cm    2  middle 0.09  worst 0.49
+  PULL stunt hang                   26  >5cm    26  >30cm   13  middle 0.40  worst 1.09
+  PULL dragging                     21  >5cm    18  >30cm    2  middle 0.08  worst 0.37
+  PULL put somewhere                17  >5cm    16  >30cm   10  middle 0.85  worst 63.10
+  PULL beside a vehicle             16  >5cm     9  >30cm    1  middle 0.06  worst 0.78
+  PULL getting in or out            15  >5cm    15  >30cm   15  middle 1.91  worst 3.52
+  PULL dead                          7  >5cm     7  >30cm    7  middle 62.73  worst 120.25
+  PULL stunt held                    4  >5cm     4  >30cm    1  middle 0.11  worst 0.34
+  PULL stunt pull                    4  >5cm     3  >30cm    2  middle 0.30  worst 0.39
+  PULL downed                        1  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  PULL stunt lift                    1  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 2.2, riding 13.1 in 3.7 minutes, worst 3.73 m
+  NOT HEARD panelBreak 69 432 (tick 1) x1, panelBreak 69 441 (tick 1) x1, panelBreak 69 449 (tick 1) x1, panelBreak 69 481 (tick 1) x1, panelBreak 69 487 (tick 1) x1, panelBreak 69 645 (tick 1) x1, mission 02-toll-road line (tick 1) x1, mission 02-toll-road film/hazard (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 182 in 4584 looks
+  PICTURE a soldier near by is missing: 83 in 4584 looks
+  PICTURE a friend is more than 0.5 m away from his place: 36 in 4584 looks
+  PICTURE a vehicle is more than 1 m away from its place: 33 in 4584 looks
+  PICTURE a soldier who is not there: 12 in 4584 looks
+  PICTURE told differ: 8 in 4584 looks
+  AT 16.4s friend 0 1.19 m at the wheel 0 0 0 | undefined
+  AT 35.3s friend 0 1.20 m getting in or out 2393.3 -28.3 -358.8 | position [2392.68,-28.04,-359.78] -> [2393.34,-28.33,-358.81]; velocity [0.41,0,-0.1] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 221.2s friend 0 0.31 m in a crowd 2547.6 -30.9 -403.2 | velocity [-2.68,0,3.87] -> [0.53,0,15.44]; health 75 -> 72; crush 1024 -> 256
+  AT 242.4s friend 0 0.30 m on foot 2543.5 -31.9 -395.2 | velocity [0.51,0,1.26] -> [-0.53,0,1.84]; health 75 -> 50
+  AT 273.1s friend 0 62.73 m dead 2526.5 -31.4 -453.5 | position [2549.09,-31.87,-394.98] -> [2526.5,-31.42,-453.5]; stance "dead" -> "stand"; health 0 -> 45; clock 8100 -> 8159
+  AT 311s friend 0 56.71 m dead 2534.5 -31.3 -491.5 | position [2540.46,-31.81,-435.1] -> [2534.5,-31.28,-491.5]; stance "dead" -> "stand"; health 0 -> 45; clock 9236 -> 9296
+  AT 509.6s friend 0 1.09 m stunt hang 2625.7 -19.8 -427.1 | velocity [-4.34,0,2.25] -> [0,0,0]; stance "slide" -> "mantle"; stunt {"kind":"skid","on":2,"t":0,"n":0,"u":0,"face":2.05} -> {"kind":"hang","on":3,"t":0,"n":0,"u":1.7,"face":-1.57}
+  AT 509.7s friend 0 0.39 m stunt pull 2625.7 -20.2 -426.1 | position [2625.56,-19.23,-428.08] -> [2625.73,-19.75,-427.14]; velocity [-4.3,-0.6,2.29] -> [-1.38,-15.62,30.49]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0}; stance "air" -> "mantle"; stunt undefined -> {"kind":"pull","on":3,"t":0,"n":18,"u":1.68,"face":-1.57}
+  AT 1.6s friend 1 1.93 m getting in or out 2737.8 -27.5 -630.6 | position [2739.23,-27.61,-629.32] -> [2737.76,-27.48,-630.56]; velocity [0,0,0] -> [-1.28,0,1.63]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 52.2s friend 1 1.21 m getting in or out 2534.8 -31.3 -411 | position [2535.5,-31,-410.06] -> [2534.77,-31.3,-410.96]; velocity [0.63,0,-0.23] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 53.3s friend 1 0.78 m beside a vehicle 2537.6 -31.2 -411.5 | position [2537.91,-31.33,-411] -> [2537.57,-31.23,-411.5]; velocity [3.78,0,0] -> [0,0,0]
+  AT 108.6s friend 1 3.09 m getting in or out 2533.2 -31.1 -411.4 | position [2534.6,-31.48,-414.2] -> [2533.18,-31.1,-411.43]; velocity [-4.51,0,1.46] -> [-0.28,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 145.5s friend 1 1.15 m getting in or out 2548.7 -30.9 -405.6 | position [2549.34,-30.71,-404.63] -> [2548.71,-30.92,-405.54]; stance "driving" -> "downed"; health 26 -> 0; use "drive" -> null; vehicle 0 -> null
+  AT 167.5s friend 1 110.26 m dead 2439.5 -30.2 -420.5 | position [2548.74,-30.92,-405.55] -> [2439.5,-30.2,-420.5]; stance "dead" -> "stand"; health 0 -> 45; clock 4935 -> 4991
+  AT 365.1s friend 1 0.40 m on foot 2590.3 -31.3 -519.4 | velocity [-4.33,0,2.06] -> [-4.69,0,2.79]; health 5 -> 2
+  AT 505.2s friend 1 0.44 m stunt climb 2622 -24.4 -428.3 | position [2621.52,-23.9,-428.4] -> [2621.63,-24.02,-428.38]; velocity [0.23,-0.25,0.05] -> [3.66,-3.89,0.71]
+  AT 505.3s friend 1 0.35 m stunt climb 2621.8 -24.2 -428.4 | the same
+  AT 510.8s friend 1 0.53 m stunt hang 2624.9 -20.7 -428.3 | velocity [0,0,0] -> [0.45,0.69,0.17]; stunt {"kind":"climb","on":1,"t":236,"n":0,"u":4.51,"face":-1.57} -> {"kind":"climb","on":1,"t":236,"n":0,"u":4.62,"face":-1.57}
+  AT 520.6s friend 1 0.82 m stunt hang 2625.7 -19.2 -428.6 | velocity [-1.82,-1.8,-0.28] -> [0,0,0]; stance "air" -> "mantle"; stunt undefined -> {"kind":"hang","on":0,"t":0,"n":0,"u":1,"face":-1.57}
+  AT 520.6s friend 1 0.30 m stunt pull 2625.7 -20 -428.8 | position [2625.74,-18.42,-428.34] -> [2625.75,-19.2,-428.58]; velocity [-1.78,-2.4,-0.4] -> [-1.59,-25.77,-7.71]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0}; stance "air" -> "mantle"; stunt undefined -> {"kind":"pull","on":0,"t":0,"n":18,"u":1,"face":-1.57}
+  AT 1.5s friend 2 1.91 m getting in or out 2738.6 -27.5 -630 | position [2736.79,-27.63,-629.32] -> [2738.56,-27.48,-630.02]; velocity [0,0,0] -> [-1.1,0,1.39]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 37.2s friend 2 1.21 m getting in or out 2393.2 -28.3 -358.8 | position [2392.61,-28.04,-359.77] -> [2393.24,-28.33,-358.79]; velocity [-0.26,0,0.06] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 38.2s friend 2 2.52 m getting in or out 2392.1 -28 -360.7 | position [2390.24,-28.25,-358.92] -> [2392.06,-28.04,-360.65]; velocity [-0.02,0,0] -> [-1.61,0,0.32]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 53.2s friend 2 0.84 m at the wheel 0 0 0 | undefined
+  AT 53.2s friend 2 1.21 m getting in or out 2535.6 -31.3 -411.1 | position [2535.56,-31,-410.08] -> [2535.63,-31.32,-411.06]; velocity [-0.08,0,0.03] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null

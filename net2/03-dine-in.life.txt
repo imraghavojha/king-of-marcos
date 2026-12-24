@@ -1,0 +1,11 @@
+03-dine-in late: good (10 s)
+03-dine-in back: good (27 s)
+03-dine-in host: good (11 s)
+03-dine-in lost: good (9 s)
+03-dine-in down: 
+  after the checkpoint: friend 0 knows 12 of 13 things that were told
+  after the checkpoint: friend 1 knows 12 of 13 things that were told
+  after the checkpoint: friend 2 knows 12 of 13 things that were told
+  after the checkpoint: friend 3 knows 12 of 13 things that were told (7 s)
+03-dine-in asleep: good (10 s)
+03-dine-in stall: good (3 s)
