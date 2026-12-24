@@ -1,0 +1,41 @@
+GAME {"mission":"05-still-water","ping":20,"seed":1,"minutes":3.5,"acts":"shore hall lake sky far over","complete":4,"pulls5cm":23.5,"pulls30cm":1.6,"jumps":1,"kbs":7.2,"kbsTop":11.2,"missing":3,"late":0,"twice":0,"waited":5.5,"dropped":0,"statuses":"","wall":55,"stopped":""}
+  PULL on a vehicle                232  >5cm   175  >30cm   12  middle 0.06  worst 0.83
+  PULL on foot                      60  >5cm    54  >30cm    5  middle 0.13  worst 2.51
+  PULL on a moving piece            52  >5cm    25  >30cm    3  middle 0.05  worst 1.90
+  PULL getting in or out            41  >5cm    41  >30cm   41  middle 0.87  worst 3.93
+  PULL at the wheel                  2  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  JERKS a minute: on foot 6.7, riding 15 in 3.8 minutes, worst 3.93 m
+  NOT HEARD mission 05-still-water shore (tick 1) x1, mission 05-still-water film/still (tick 1) x1, mission 05-still-water shore/fog (tick 1) x1
+  PICTURE walls that stand here and not there, or the other way round: 140 in 1700 looks
+  PICTURE a friend is more than 0.5 m away from his place: 49 in 1700 looks
+  PICTURE a soldier near by is in the wrong place: 17 in 1700 looks
+  PICTURE told differ: 13 in 1700 looks
+  PICTURE props differ: 9 in 1700 looks
+  PICTURE a soldier near by is missing: 2 in 1700 looks
+  PICTURE a vehicle is missing: 1 in 1700 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 44.1s friend 0 1.75 m on foot 849.8 -30.8 -550.8 | position [850.62,-29.91,-549.56] -> [850.63,-30.67,-549.55]
+  AT 44.3s friend 0 2.51 m on foot 848.9 -31.8 -548 | position [849.5,-31.53,-550.58] -> [850.28,-31.63,-548.99]; velocity [-0.04,-1.2,0] -> [-2.6,0,2.74]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":850.16,"y":-29.91,"z":-550.04} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":850.16,"y":-29.91,"z":-550.04}; stance "air" -> "stand"
+  AT 44.4s friend 0 1.49 m on a moving piece 850.2 -32.2 -548.9 | position [848.92,-31.87,-548.03] -> [850.19,-32,-548.86]; velocity [0.25,-1.2,0.52] -> [-1.4,0,0.14]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":850.16,"y":-29.91,"z":-550.04} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":850.16,"y":-29.91,"z":-550.04}; stance "air" -> "stand"
+  AT 83.3s friend 0 2.65 m getting in or out 872.1 -38.6 -518.3 | position [869.79,-39.96,-518.56] -> [872.1,-38.57,-518.27]; velocity [2.04,0,0.17] -> [-1.24,0,0.63]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; swimming true -> false; use null -> "drive"; vehicle null -> 0
+  AT 93.3s friend 0 0.80 m getting in or out 794.8 -38.3 -477.4 | position [794.79,-38.57,-476.7] -> [794.81,-38.27,-477.44]; velocity [-0.18,0,0.09] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; use "drive" -> "work"; vehicle 0 -> null
+  AT 94.3s friend 0 1.03 m getting in or out 795.4 -38.6 -477 | position [796.41,-38.27,-477.08] -> [795.38,-38.57,-477]; velocity [0,0,0] -> [-1.34,0,0.7]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; deck 0 -> undefined; vehicle null -> 0
+  AT 115.3s friend 0 0.81 m getting in or out 645.9 -38.3 -374.9 | position [646.13,-38.57,-374.21] -> [645.94,-38.27,-374.93]; velocity [-0.54,0,0.52] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; use "drive" -> "work"; vehicle 0 -> null
+  AT 117.2s friend 0 0.57 m on a vehicle 645.2 -38.3 -376.1 | the same
+  AT 118.6s friend 0 0.50 m on a vehicle 645.5 -38.3 -378.6 | the same
+  AT 119s friend 0 0.74 m on a vehicle 645.5 -38.3 -379.5 | the same
+  AT 119.3s friend 0 0.30 m on a vehicle 645.4 -38.3 -380 | the same
+  AT 119.4s friend 0 0.43 m on a vehicle 645.4 -38.3 -380.3 | the same
+  AT 131.9s friend 0 3.93 m getting in or out 649.3 -38.6 -374.8 | position [646.88,-39.96,-377.49] -> [649.34,-38.57,-374.78]; velocity [0.02,0,-0.2] -> [0,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; swimming true -> false; vehicle null -> 0
+  AT 173.2s friend 0 0.75 m getting in or out 585.6 -38.3 -214.7 | position [584.98,-38.57,-214.65] -> [585.63,-38.27,-214.67]; velocity [0.13,0,5.77] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; vehicle 0 -> null
+  AT 173.6s friend 0 0.87 m getting in or out 585 -38.6 -212.8 | position [585.49,-38.27,-212.33] -> [585.02,-38.57,-212.82]; velocity [-0.75,0,6.87] -> [-0.02,0,-0.79]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; deck 0 -> undefined; vehicle null -> 0
+  AT 174.6s friend 0 0.82 m getting in or out 585.7 -38.3 -213 | position [585.02,-38.57,-212.59] -> [585.66,-38.27,-213]; stance "driving" -> "stand"; deck undefined -> 0; vehicle 0 -> null
+  AT 175s friend 0 1.27 m getting in or out 585 -38.6 -212.6 | position [584.38,-38.23,-211.95] -> [585.02,-38.57,-212.59]; velocity [-3.02,0,3.39] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 175.9s friend 0 0.87 m getting in or out 585.6 -38.3 -214 | position [585,-38.57,-213.44] -> [585.64,-38.27,-214.03]; velocity [-0.05,0,-2.48] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; vehicle 0 -> null
+  AT 176.1s friend 0 0.45 m on a vehicle 585.6 -38.3 -214.8 | the same
+  AT 176.2s friend 0 0.74 m getting in or out 585 -38.6 -214.7 | position [585.62,-38.27,-214.91] -> [584.97,-38.57,-214.74]; velocity [0,0,0] -> [-0.08,0,-3.69]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; deck 0 -> undefined; vehicle null -> 0
+  AT 177.2s friend 0 0.86 m getting in or out 585.5 -38.3 -219.5 | position [584.88,-38.57,-219.04] -> [585.52,-38.27,-219.54]; velocity [-0.08,0,-3.69] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; vehicle 0 -> null
+  AT 177.6s friend 0 0.83 m getting in or out 584.9 -38.6 -219.2 | position [585.52,-38.27,-219.7] -> [584.88,-38.57,-219.25]; velocity [0,0,0] -> [0.01,0,0.62]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; deck 0 -> undefined; vehicle null -> 0
+  AT 178.6s friend 0 0.76 m getting in or out 585.6 -38.3 -217.1 | position [584.93,-38.57,-216.97] -> [585.58,-38.27,-217.1]; velocity [0.09,0,4.07] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; vehicle 0 -> null
+  AT 178.9s friend 0 0.67 m on a vehicle 585.6 -38.3 -215.8 | position [585.59,-38.27,-216.49] -> [585.6,-38.27,-215.82]
+  AT 178.9s friend 0 0.93 m getting in or out 585 -38.6 -215 | position [585.59,-38.27,-216.49] -> [584.97,-38.57,-215.04]; velocity [0,0,0] -> [0.12,0,5.44]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":864.66,"y":-38.21,"z":-531.33}; stance "stand" -> "driving"; deck 0 -> undefined; vehicle null -> 0

@@ -1,0 +1,19 @@
+GAME {"mission":"08-command-performance","ping":20,"seed":1,"minutes":2.6,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":31,"pulls30cm":0.94,"jumps":0,"kbs":12.1,"kbsTop":22.8,"missing":14,"late":0,"twice":0,"waited":5.8,"dropped":0,"statuses":"","wall":47,"stopped":""}
+  PULL in a crowd                  291  >5cm   130  >30cm    6  middle 0.04  worst 0.63
+  PULL put somewhere               118  >5cm   108  >30cm   23  middle 0.17  worst 61.03
+  PULL on foot                      47  >5cm    26  >30cm    2  middle 0.06  worst 0.52
+  JERKS a minute: on foot 0.8, riding 95.3 in 1.1 minutes, worst 2.56 m
+  NOT HEARD panelBreak 106 12 (tick 1) x1, panelBreak 106 28 (tick 1) x1, panelBreak 106 63 (tick 1) x1, panelBreak 106 74 (tick 1) x1, panelBreak 106 82 (tick 1) x1, collapseWarning 106 85,377,378 (tick 1) x1, panelBreak 106 89 (tick 1) x1, panelBreak 106 100 (tick 1) x1, panelBreak 106 114 (tick 1) x1, panelBreak 106 176 (tick 1) x1, panelBreak 106 192 (tick 1) x1, mission 08-command-performance queue (tick 1) x1, mission 08-command-performance film/playbill (tick 1) x1, mission 08-command-performance play/drum (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 119 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 30 in 1232 looks
+  PICTURE a soldier near by is missing: 14 in 1232 looks
+  PICTURE told differ: 2 in 1232 looks
+  PICTURE props differ: 1 in 1232 looks
+  AT 109.6s friend 0 0.39 m in a crowd 134.8 -35.3 268.7 | velocity [1.63,0,-2.08] -> [-1.51,0,-0.34]; stance "stand" -> "downed"; health 2 -> 0; crush 1024 -> undefined
+  AT 94.7s friend 1 0.31 m in a crowd 145.2 -33.7 260.9 | velocity [-2.49,0,0.33] -> [-2.5,0,-0.28]; health 78 -> 75; crush 20481 -> 25616
+  AT 113.2s friend 1 0.41 m in a crowd 134.7 -35.3 264.4 | velocity [-0.77,0,2.39] -> [-2.39,0,-0.08]; health 75 -> 72; crush 16389 -> 32774
+  AT 108.3s friend 2 0.51 m in a crowd 134 -35.3 270.1 | velocity [0.47,0,-0.6] -> [2.67,0,-3.41]; crush 640 -> 256
+  AT 111.3s friend 2 0.31 m in a crowd 134.9 -35.3 268.8 | velocity [-1.61,0,2.05] -> [-1.68,0,2.09]; health 76 -> 73; crush 341 -> undefined
+  AT 100.6s friend 3 0.52 m on foot 138 -35 263.4 | velocity [-1.81,-1.8,3.24] -> [-1.1,-1.8,12.21]; health 78 -> 75; crush 256 -> undefined
+  AT 109.3s friend 3 0.63 m in a crowd 135.1 -35.3 268.7 | velocity [2.79,0,-3.62] -> [0.76,0,-0.98]; crush 16 -> 1440
+  AT 117.7s friend 3 0.52 m on foot 135.3 -34.4 275.5 | velocity [0.71,1.25,-1.85] -> [9.34,1.25,0.71]; health 12 -> 9; crush 16384 -> undefined

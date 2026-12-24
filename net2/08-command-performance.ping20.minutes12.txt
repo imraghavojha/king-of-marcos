@@ -1,0 +1,9 @@
+GAME {"mission":"08-command-performance","ping":20,"seed":1,"minutes":2,"acts":"queue play herald bridge","complete":0,"pulls5cm":2,"pulls30cm":0,"jumps":0,"kbs":10.1,"kbsTop":15.3,"missing":14,"late":0,"twice":0,"waited":5.7,"dropped":0,"statuses":"","wall":31,"stopped":"Error: No such piece: castle/3     at Course.piece (file:///home/user/king-of-marcos-net2/src/shared/course.ts:288:32)     at startPiece (file:///home/user/king-of-marcos-net2/src/sim/heave.ts:22:36)"}
+  PULL on foot                      40  >5cm    14  >30cm    0  middle 0.04  worst 0.12
+  JERKS a minute: on foot 1.5, riding 0 in 0 minutes, worst 0.23 m
+  NOT HEARD panelBreak 106 12 (tick 1) x1, panelBreak 106 28 (tick 1) x1, panelBreak 106 63 (tick 1) x1, panelBreak 106 74 (tick 1) x1, panelBreak 106 82 (tick 1) x1, collapseWarning 106 85,377,378 (tick 1) x1, panelBreak 106 89 (tick 1) x1, panelBreak 106 100 (tick 1) x1, panelBreak 106 114 (tick 1) x1, panelBreak 106 176 (tick 1) x1, panelBreak 106 192 (tick 1) x1, mission 08-command-performance queue (tick 1) x1, mission 08-command-performance film/playbill (tick 1) x1, mission 08-command-performance play/drum (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 69 in 956 looks
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 956 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 956 looks
+  PICTURE told differ: 1 in 956 looks
+  PICTURE panels apart: 1 1 1 1

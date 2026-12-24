@@ -1,0 +1,34 @@
+GAME {"mission":"06-home-court","ping":150,"seed":1,"minutes":2.6,"acts":"doors pens board dark star over","complete":4,"pulls5cm":9.2,"pulls30cm":2.09,"jumps":1,"kbs":13.2,"kbsTop":31.6,"missing":0,"late":0,"twice":0,"waited":13.2,"dropped":0,"statuses":"","wall":58,"stopped":""}
+  PULL on foot                      38  >5cm    21  >30cm    6  middle 0.06  worst 0.65
+  PULL on a moving piece            37  >5cm    21  >30cm    0  middle 0.06  worst 0.24
+  PULL put somewhere                17  >5cm    16  >30cm   15  middle 8.15  worst 21.72
+  PULL stunt swept                   6  >5cm     6  >30cm    4  middle 1.01  worst 7.78
+  PULL stunt hang                    2  >5cm     2  >30cm    2  middle 0.42  worst 0.42
+  PULL stunt grip                    2  >5cm     2  >30cm    2  middle 1.94  worst 1.94
+  PULL stunt held                    1  >5cm     1  >30cm    1  middle 0.33  worst 0.33
+  PULL stunt lift                    1  >5cm     1  >30cm    1  middle 0.67  worst 0.67
+  JERKS a minute: on foot 13.2, riding 0 in 0 minutes, worst 7.78 m
+  PICTURE a soldier near by is in the wrong place: 83 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 61 in 1236 looks
+  PICTURE a soldier near by is missing: 45 in 1236 looks
+  PICTURE told differ: 11 in 1236 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1236 looks
+  PICTURE course differ: 2 in 1236 looks
+  PICTURE props differ: 2 in 1236 looks
+  PICTURE panels apart: 3 3 3 3
+  AT 17.9s friend 0 0.32 m on foot 641.5 -36.2 84.5 | motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":9} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1}
+  AT 18.3s friend 0 0.65 m on foot 640.8 -36.2 84.4 | velocity [0,0,0] -> [-2.8,0,0.6]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":6} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 94.8s friend 0 0.42 m stunt hang 598.3 -26.2 84.7 | velocity [-0.88,0,0.91] -> [-1.19,0,1.2]; stance "crouch" -> "stand"
+  AT 95s friend 0 0.31 m stunt hang 597.9 -26.3 84.7 | the same
+  AT 95.9s friend 0 0.33 m stunt held 597.1 -26.9 84.7 | stunt {"kind":"hang","on":3,"t":32,"n":0,"u":0.68,"face":0.04} -> {"kind":"held","on":3,"t":0,"n":0,"u":0.68,"face":0.04,"with":2}
+  AT 96.8s friend 0 0.67 m stunt lift 597.1 -26.5 84.7 | stunt {"kind":"held","on":3,"t":26,"n":0,"u":0.68,"face":0.04,"with":2} -> {"kind":"lift","on":3,"t":0,"n":24,"u":0.68,"face":0.04,"with":2}
+  AT 117.1s friend 0 0.31 m on foot 599.3 -29.7 83 | the same
+  AT 122s friend 0 0.58 m stunt swept 588.2 -30.6 85 | position [589.43,-30.95,83.38] -> [588.99,-31.04,84.45]; velocity [0,0,-0.12] -> [-41.89,7.54,33.55]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":598.01,"y":-28.65,"z":83.47} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":598.01,"y":-28.65,"z":83.47}; stance "stand" -> "dive"; health 100 -> 40; stunt undefined -> {"kind":"swept","on":4,"t":1,"n":0,"u":0.09,"face":2.23}
+  AT 99.4s friend 1 7.78 m stunt swept 582.9 -33.5 86.9 | the same
+  AT 127.6s friend 1 0.36 m on foot 591.6 -36.1 88.9 | the same
+  AT 127.7s friend 1 0.48 m on foot 592.9 -36.1 88.7 | the same
+  AT 127.8s friend 1 0.48 m on foot 592.6 -36.1 88.6 | the same
+  AT 95s friend 2 1.35 m stunt swept 595.8 -25.1 85.3 | position [595.22,-25.32,85.39] -> [595.21,-25.08,85.04]; velocity [-2.04,-0.6,1.31] -> [-2,-2.4,0.91]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":573.49,"y":-25.7,"z":88.42} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":573.49,"y":-25.7,"z":88.42}
+  AT 95.2s friend 2 1.01 m stunt swept 596.1 -25.1 85.3 | velocity [-1.89,0,-0.86] -> [-1.92,0,-0.07]
+  AT 95.9s friend 2 1.94 m stunt grip 597.1 -24.6 84.1 | velocity [-1.1,0,-0.82] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":3,"t":0,"n":0,"u":0.68,"face":-3.11,"with":0}
+  AT 97.6s friend 2 0.41 m stunt grip 596.7 -25.1 84.1 | stunt {"kind":"grip","on":3,"t":50,"n":0,"u":0.68,"face":-3.11,"with":0} -> undefined; use "help" -> null

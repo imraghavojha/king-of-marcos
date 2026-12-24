@@ -1,0 +1,31 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":2.2,"acts":"rain bed dam water after over","complete":4,"pulls5cm":10.4,"pulls30cm":1.64,"jumps":0,"kbs":22.7,"kbsTop":39.5,"missing":0,"late":0,"twice":0,"waited":8.6,"dropped":0,"statuses":"","wall":57,"stopped":""}
+  PULL stunt swept                  50  >5cm    27  >30cm    3  middle 0.06  worst 1.33
+  PULL on foot                      25  >5cm    18  >30cm    1  middle 0.08  worst 0.30
+  PULL in a crowd                   22  >5cm    21  >30cm    2  middle 0.22  worst 0.41
+  PULL on the hook                   4  >5cm     2  >30cm    2  middle 0.41  worst 0.78
+  PULL stunt grip                    2  >5cm     2  >30cm    2  middle 1.64  worst 1.64
+  PULL stunt held                    2  >5cm     2  >30cm    0  middle 0.26  worst 0.26
+  PULL stunt lift                    2  >5cm     2  >30cm    2  middle 0.33  worst 0.33
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 87.04  worst 87.04
+  JERKS a minute: on foot 4.9, riding 0 in 0 minutes, worst 0.67 m
+  PICTURE a soldier near by is in the wrong place: 511 in 1071 looks
+  PICTURE walls that stand here and not there, or the other way round: 48 in 1071 looks
+  PICTURE a friend is more than 0.5 m away from his place: 25 in 1071 looks
+  PICTURE a soldier near by is missing: 24 in 1071 looks
+  PICTURE told differ: 10 in 1071 looks
+  PICTURE course differ: 9 in 1071 looks
+  PICTURE another act: 2 in 1071 looks
+  PICTURE props differ: 1 in 1071 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 102s friend 0 1.64 m stunt grip 433.4 -42.1 208.2 | velocity [1.88,0,1.61] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1.33,"face":0.64,"with":1}
+  AT 103.6s friend 0 0.38 m stunt grip 433.6 -41.9 208.5 | stunt {"kind":"grip","on":0,"t":50,"n":0,"u":1.33,"face":0.64,"with":1} -> undefined; use "help" -> null
+  AT 80.2s friend 1 0.49 m stunt swept 468.4 -43.8 79.3 | velocity [0.11,0,4.57] -> [0.07,0,2.85]
+  AT 102.8s friend 1 0.33 m stunt lift 433.3 -44.1 207.7 | stunt {"kind":"held","on":0,"t":26,"n":0,"u":1.33,"face":-2.5,"with":0} -> {"kind":"lift","on":0,"t":0,"n":24,"u":1.33,"face":-2.5,"with":0}
+  AT 40.4s friend 2 0.39 m in a crowd 470.9 -44.1 116.2 | velocity [1.5,0,-4.45] -> [-3.54,0,6.75]; health 100 -> 97; crush 4096 -> 64
+  AT 41.1s friend 2 0.41 m in a crowd 469.8 -44.1 116.9 | velocity [-1.46,0,2.19] -> [-2.11,0,3.2]; crush 20481 -> 40960
+  AT 80.4s friend 2 0.50 m stunt swept 468.3 -43.3 82.3 | position [468.28,-43.43,82.33] -> [468.2,-43.43,81.83]; stunt {"kind":"swept","on":0,"u":34.62,"t":4,"n":0,"face":-2.99} -> {"kind":"swept","on":0,"t":4,"n":0,"u":34.12,"face":-2.99}
+  AT 103s friend 2 0.33 m stunt lift 432 -44.1 208.7 | stunt {"kind":"held","on":0,"t":30,"n":0,"u":2.91,"face":-2.5} -> {"kind":"lift","on":0,"t":0,"n":24,"u":2.91,"face":-2.5}
+  AT 37.2s friend 3 0.41 m on the hook 485.3 -41.1 145.7 | velocity [-0.04,0,1.88] -> [-2.2,0,0.05]; health 100 -> 89
+  AT 39s friend 3 0.78 m on the hook 482.1 -41 145.2 | velocity [-2.05,0,-0.8] -> [0,0,0]
+  AT 98s friend 3 1.33 m stunt swept 426.3 -43.3 200 | the same
+  AT 113.8s friend 3 0.30 m on foot 436.3 -42.1 214.3 | the same

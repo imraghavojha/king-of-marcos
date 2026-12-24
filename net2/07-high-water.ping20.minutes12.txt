@@ -1,0 +1,18 @@
+GAME {"mission":"07-high-water","ping":20,"seed":1,"minutes":2,"acts":"rain bed dam water after over","complete":4,"pulls5cm":42.2,"pulls30cm":0.14,"jumps":0,"kbs":22.3,"kbsTop":39.6,"missing":3,"late":0,"twice":0,"waited":5.7,"dropped":0,"statuses":"","wall":48,"stopped":""}
+  PULL stunt swept                 218  >5cm   145  >30cm    1  middle 0.07  worst 0.32
+  PULL stunt held                   69  >5cm    69  >30cm    0  middle 0.11  worst 0.20
+  PULL stunt hang                   66  >5cm    66  >30cm    0  middle 0.23  worst 0.29
+  PULL on foot                      30  >5cm    10  >30cm    0  middle 0.05  worst 0.12
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 42.01  worst 42.01
+  PULL in a crowd                    2  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  PULL on a moving piece             2  >5cm     1  >30cm    0  middle 0.08  worst 0.08
+  JERKS a minute: on foot 7.3, riding 0 in 0 minutes, worst 0.85 m
+  NOT HEARD mission 07-high-water rain (tick 1) x1, mission 07-high-water film/turtle (tick 1) x1, mission 07-high-water storm/gutters (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 302 in 940 looks
+  PICTURE walls that stand here and not there, or the other way round: 44 in 940 looks
+  PICTURE a friend is more than 0.5 m away from his place: 8 in 940 looks
+  PICTURE told differ: 5 in 940 looks
+  PICTURE a soldier near by is missing: 3 in 940 looks
+  PICTURE course differ: 3 in 940 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 67.4s friend 2 0.32 m stunt swept 468.7 -43.2 65.7 | position [468.81,-43.68,65.72] -> [468.81,-43.22,65.72]; velocity [-3.99,5.54,9.64] -> [-3.99,-0.39,9.61]

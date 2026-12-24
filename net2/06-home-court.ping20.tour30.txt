@@ -1,0 +1,13 @@
+GAME {"mission":"06-home-court","ping":20,"seed":1,"minutes":2.6,"acts":"doors pens board dark star over","complete":4,"pulls5cm":4.2,"pulls30cm":0,"jumps":0,"kbs":11,"kbsTop":21.7,"missing":4,"late":1,"twice":0,"waited":5.8,"dropped":0,"statuses":"","wall":47,"stopped":""}
+  PULL on foot                      50  >5cm    17  >30cm    0  middle 0.04  worst 0.25
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 4.22  worst 27.67
+  PULL on a moving piece            10  >5cm     3  >30cm    0  middle 0.04  worst 0.26
+  PULL stunt hang                    2  >5cm     2  >30cm    0  middle 0.22  worst 0.22
+  JERKS a minute: on foot 16.7, riding 0 in 0 minutes, worst 3.06 m
+  NOT HEARD mission 06-home-court doors (tick 1) x1, mission 06-home-court film/court (tick 1) x1, mission 06-home-court names/on (tick 1) x1, mission 06-home-court laces/up (tick 1,619) x1
+  PICTURE a soldier near by is in the wrong place: 8 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 6 in 1232 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1232 looks
+  PICTURE course differ: 2 in 1232 looks
+  PICTURE told differ: 2 in 1232 looks
+  PICTURE panels apart: 1 1 1 1

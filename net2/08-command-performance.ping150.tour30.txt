@@ -1,0 +1,40 @@
+GAME {"mission":"08-command-performance","ping":150,"seed":1,"minutes":2.6,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":64,"pulls30cm":11.88,"jumps":0,"kbs":13.6,"kbsTop":26.3,"missing":0,"late":0,"twice":0,"waited":13.2,"dropped":0,"statuses":"","wall":48,"stopped":""}
+  PULL in a crowd                  312  >5cm   297  >30cm   73  middle 0.29  worst 1.27
+  PULL put somewhere               120  >5cm   118  >30cm   39  middle 0.17  worst 41.27
+  PULL on foot                      90  >5cm    56  >30cm   14  middle 0.10  worst 1.12
+  PULL getting in or out             2  >5cm     2  >30cm    1  middle 1.13  worst 1.13
+  PULL downed                        1  >5cm     1  >30cm    1  middle 1.44  worst 1.44
+  JERKS a minute: on foot 2.1, riding 108.4 in 1.8 minutes, worst 19.97 m
+  PICTURE a soldier near by is in the wrong place: 420 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 54 in 1236 looks
+  PICTURE a soldier near by is missing: 8 in 1236 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 6 in 1236 looks
+  PICTURE told differ: 5 in 1236 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1236 looks
+  PICTURE props differ: 2 in 1236 looks
+  PICTURE panels apart: 8 8 8 8
+  AT 37.2s friend 0 0.55 m in a crowd 144.6 -33.7 260.1 | velocity [-0.71,0,1.27] -> [-1.29,0,2.3]; crush 16384 -> undefined
+  AT 50.5s friend 0 1.10 m on foot 140.8 -35.3 265.8 | position [139.28,-35.29,264.76] -> [139.57,-35.18,265.11]; velocity [1.64,0,0] -> [5.52,1.4,4.83]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":138.16,"y":-34.58,"z":260.65} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":138.16,"y":-34.58,"z":260.65}; stance "stand" -> "air"; health 100 -> 60
+  AT 81.8s friend 0 0.75 m in a crowd 142.1 -33.7 261.4 | velocity [-2.06,0,0.45] -> [-0.61,0,0.14]; crush 4096 -> 43690
+  AT 83s friend 0 0.44 m in a crowd 142.4 -33.7 261.3 | velocity [0.55,0,0.18] -> [2.05,0,0.67]; crush 43690 -> 4096
+  AT 84s friend 0 0.32 m in a crowd 145 -33.7 259.7 | crush undefined -> 64
+  AT 84.3s friend 0 0.33 m in a crowd 145.6 -33.7 259.6 | velocity [2.93,0,-1.21] -> [2.55,0,-1.06]; crush 64 -> 16
+  AT 84.6s friend 0 0.34 m in a crowd 146.6 -33.7 259.9 | crush 16 -> 64
+  AT 84.8s friend 0 0.34 m in a crowd 147 -33.7 260 | velocity [2.03,0,0.57] -> [2.86,0,0.8]; crush 16 -> 336
+  AT 85.5s friend 0 0.35 m in a crowd 149 -33.7 260.6 | crush 4160 -> 336
+  AT 85.6s friend 0 0.35 m in a crowd 149.6 -33.7 260.8 | velocity [3.7,0,1.04] -> [2.67,0,0.75]; crush 4160 -> 1024
+  AT 85.7s friend 0 0.31 m in a crowd 149.5 -33.7 260.8 | velocity [3.7,0,1.05] -> [3.44,0,0.97]; crush 256 -> 1040
+  AT 86.6s friend 0 0.34 m in a crowd 147.6 -33.7 262.9 | velocity [-2.63,0,2.83] -> [-1.79,0,1.9]; crush undefined -> 1
+  AT 96.3s friend 0 0.40 m in a crowd 143.2 -35.3 266.8 | velocity [-2.03,0,0.64] -> [-3.66,0,1.15]; crush 4096 -> 5376
+  AT 99.4s friend 0 0.59 m in a crowd 140.7 -35.3 271.3 | velocity [0.41,0,3.79] -> [-2.46,0,-5.08]; health 66 -> 41; crush 16 -> 1
+  AT 105.6s friend 0 1.27 m in a crowd 142 -35.3 275.3 | health 78 -> 90; crush undefined -> 43690; use "help" -> "take"
+  AT 106.8s friend 0 0.64 m in a crowd 143.2 -35.3 276.2 | crush 43690 -> 4096
+  AT 108.7s friend 0 0.34 m in a crowd 147.3 -35.3 279.8 | crush 64 -> 21
+  AT 108.8s friend 0 0.70 m in a crowd 147.7 -35.3 280.7 | velocity [2.33,0,3.91] -> [2.59,0,11.55]; health 90 -> 87; crush 80 -> 16
+  AT 4.2s friend 1 0.37 m on foot 88.6 -34.8 269.5 | the same
+  AT 4.3s friend 1 0.39 m on foot 88.7 -34.8 269.4 | the same
+  AT 4.3s friend 1 0.44 m on foot 89.5 -34.8 269.3 | position [87.82,-34.74,269.53] -> [88.12,-34.75,269.53]; velocity [3.51,0,-1] -> [6.52,0,-1]
+  AT 46.1s friend 1 1.12 m on foot 141.4 -34.8 263.8 | position [141.11,-33.67,263.55] -> [141.11,-33.87,263.55]; velocity [1.76,0,1.27] -> [1.72,-2.4,1.32]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":140.44,"y":-33.67,"z":259.62} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":140.44,"y":-33.67,"z":259.62}; stance "stand" -> "air"
+  AT 77.9s friend 1 0.39 m in a crowd 149.3 -33.7 260.9 | velocity [1.46,0,0.14] -> [1.77,0,0.18]
+  AT 82.1s friend 1 0.31 m in a crowd 147.5 -33.7 260.4 | velocity [-2.43,0,-0.99] -> [5.83,0,2.6]; health 39 -> 16
+  AT 84.1s friend 1 0.37 m in a crowd 144 -33.7 257.1 | crush 64 -> 43690

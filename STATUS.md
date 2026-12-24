@@ -1,5 +1,56 @@
 state: ready
-step: network matrix, missions 05 to 08, on a fresh checkout of 0d072bad: 28 of 28 jobs ran; two of them stopped on an error in 08-command-performance
+step: network matrix again on 8529f1c2: 28 of 28 jobs ran, and every number is the same as on 0d072bad; the same two jobs stop on the same error. Mended faults do not show: that commit changes no simulation code and nothing in missions 05 to 08
+
+## Measured again: the network on 8529f1c2, beside 0d072bad
+Full outputs in `net2/`, named as in `net/`. Same commands, seed 1, four at a time, fresh checkout, `tools/cloud/setup.sh --no-check`. `tests/net/evening.ts` is the same in both commits. Each cell: old / new.
+
+### Jobs of 1: `--tour 30 --pulls`
+| mission | ping | minutes | >5cm/min | >30cm/min | jumps | KB/s | top 5 s | not heard | late |
+|---|---|---|---|---|---|---|---|---|---|
+| 05-still-water | 20 | 2.6 / 2.6 | 48.1 / 48.1 | 1.98 / 1.98 | 4 / 4 | 7.0 / 7.0 | 9.5 / 9.5 | 3 / 3 | 0 / 0 |
+| 05-still-water | 80 | 2.6 / 2.6 | 47.0 / 47.0 | 1.90 / 1.90 | 2 / 2 | 7.8 / 7.8 | 10.2 / 10.2 | 0 / 0 | 0 / 0 |
+| 05-still-water | 150 | 2.6 / 2.6 | 21.6 / 21.6 | 1.83 / 1.83 | 2 / 2 | 8.3 / 8.3 | 12.2 / 12.2 | 0 / 0 | 0 / 0 |
+| 06-home-court | 20 | 2.6 / 2.6 | 4.2 / 4.2 | 0.00 / 0.00 | 0 / 0 | 11.0 / 11.0 | 21.7 / 21.7 | 4 / 4 | 1 / 1 |
+| 06-home-court | 80 | 2.6 / 2.6 | 4.3 / 4.3 | 0.00 / 0.00 | 0 / 0 | 12.8 / 12.8 | 22.0 / 22.0 | 0 / 0 | 0 / 0 |
+| 06-home-court | 150 | 2.6 / 2.6 | 9.2 / 9.2 | 2.09 / 2.09 | 1 / 1 | 13.2 / 13.2 | 31.6 / 31.6 | 0 / 0 | 0 / 0 |
+| 07-high-water | 20 | 2.6 / 2.6 | 13.3 / 13.3 | 0.22 / 0.22 | 1 / 1 | 23.0 / 23.0 | 39.9 / 39.9 | 3 / 3 | 0 / 0 |
+| 07-high-water | 80 | 2.6 / 2.6 | 14.9 / 14.9 | 0.12 / 0.12 | 0 / 0 | 21.7 / 21.7 | 40.2 / 40.2 | 0 / 0 | 0 / 0 |
+| 07-high-water | 150 | 2.6 / 2.6 | 8.7 / 8.7 | 0.00 / 0.00 | 0 / 0 | 23.9 / 23.9 | 39.8 / 39.8 | 0 / 0 | 0 / 0 |
+| 08-command-performance | 20 | 2.6 / 2.6 | 31.0 / 31.0 | 0.94 / 0.94 | 0 / 0 | 12.1 / 12.1 | 22.8 / 22.8 | 14 / 14 | 0 / 0 |
+| 08-command-performance | 80 | 2.6 / 2.6 | 25.4 / 25.4 | 0.36 / 0.36 | 0 / 0 | 12.0 / 12.0 | 32.2 / 32.2 | 0 / 0 | 0 / 0 |
+| 08-command-performance | 150 | 2.6 / 2.6 | 64.0 / 64.0 | 11.88 / 11.88 | 0 / 0 | 13.6 / 13.6 | 26.3 / 26.3 | 0 / 0 | 0 / 0 |
+
+### Jobs of 2: `--minutes 12 --pulls`
+| mission | ping | minutes | >5cm/min | >30cm/min | jumps | KB/s | top 5 s | not heard | late |
+|---|---|---|---|---|---|---|---|---|---|
+| 05-still-water | 20 | 3.5 / 3.5 | 23.5 / 23.5 | 1.60 / 1.60 | 1 / 1 | 7.2 / 7.2 | 11.2 / 11.2 | 3 / 3 | 0 / 0 |
+| 05-still-water | 80 | 5.4 / 5.4 | 93.7 / 93.7 | 9.56 / 9.56 | 7 / 7 | 7.2 / 7.2 | 11.4 / 11.4 | 0 / 0 | 0 / 0 |
+| 05-still-water | 150 | 5.9 / 5.9 | 5.6 / 5.6 | 0.86 / 0.86 | 2 / 2 | 7.3 / 7.3 | 12.5 / 12.5 | 0 / 0 | 0 / 0 |
+| 06-home-court | 20 | 3.4 / 3.4 | 2.8 / 2.8 | 0.25 / 0.25 | 1 / 1 | 10.1 / 10.1 | 21.7 / 21.7 | 4 / 4 | 1 / 1 |
+| 06-home-court | 80 | 3.9 / 3.9 | 7.8 / 7.8 | 0.55 / 0.55 | 0 / 0 | 9.3 / 9.3 | 22.0 / 22.0 | 0 / 0 | 0 / 0 |
+| 06-home-court | 150 | 4.8 / 4.8 | 16.9 / 16.9 | 2.92 / 2.92 | 3 / 3 | 10.5 / 10.5 | 31.6 / 31.6 | 0 / 0 | 0 / 0 |
+| 07-high-water | 20 | 2.0 / 2.0 | 42.2 / 42.2 | 0.14 / 0.14 | 0 / 0 | 22.3 / 22.3 | 39.6 / 39.6 | 3 / 3 | 0 / 0 |
+| 07-high-water | 80 | 2.2 / 2.2 | 10.4 / 10.4 | 1.64 / 1.64 | 0 / 0 | 22.7 / 22.7 | 39.5 / 39.5 | 0 / 0 | 0 / 0 |
+| 07-high-water | 150 | 2.2 / 2.2 | 11.4 / 11.4 | 0.78 / 0.78 | 0 / 0 | 20.3 / 20.3 | 39.5 / 39.5 | 0 / 0 | 0 / 0 |
+| 08-command-performance | 20 | 2.0 / 2.0 | 2.0 / 2.0 | 0.00 / 0.00 | 0 / 0 | 10.1 / 10.1 | 15.3 / 15.3 | 14 / 14 | 0 / 0 |
+| 08-command-performance | 80 | 1.7 / 1.7 | 2.6 / 2.6 | 0.73 / 0.73 | 1 / 1 | 10.6 / 10.6 | 15.0 / 15.0 | 0 / 0 | 0 / 0 |
+| 08-command-performance | 150 | 3.6 / 3.6 | 4.6 / 4.6 | 1.21 / 1.21 | 0 / 0 | 12.5 / 12.5 | 30.5 / 30.5 | 0 / 0 | 0 / 0 |
+
+### Better, worse
+- **Better: nothing in the tables. Worse: nothing.** All 24 outputs of `evening.ts` are the same line for line, apart from the seconds they took.
+- `life.ts` has a new case, `lost` (the host's line breaks and stays away, the next friend goes on). It is good in all four missions. The other 24 cases end as before: 22 good, and the same two not:
+  - `05-still-water late`: after the fourth came, all four friends know 17 of 18 things that were told.
+  - `08-command-performance down`: after the checkpoint, all four friends know 9 of 10 things that were told.
+
+### Jobs that stopped on an error
+- `08-command-performance.ping20.minutes12` and `08-command-performance.ping80.minutes12`, as last time, exit code 0: `Error: No such piece: castle/3`, `src/shared/course.ts:288`, from `src/sim/heave.ts:22`. Their rows cover only the 2.0 and 1.7 minutes before it.
+- From reading the code, not tried: `content/missions/08-command-performance/fight.ts:95` sends the piece `'castle/' + n` back up. `n` is 3 after the third wound, and the course in `sets.ts:29` has only `castle/1` and `castle/2`. Line 89, which lets it down, asks for `n < WOUNDS` first; line 95 does not. So it would need the third wound while he still hides behind the second castle.
+- Did not run: none. More than twenty minutes: none; the longest took 122 s.
+
+### Why nothing moved
+- From 0d072bad to 8529f1c2 (one commit) `src/sim` changes only in its README, `src/shared` in one colour, missions 05 to 08 not at all. What touches the network: who may choose the next mission when the host is gone (that is the case `lost`), and which addresses the server prints. If more was mended, it is not in this commit; 8529f1c2 is also the newest one on `origin/build` as I write.
+- The same seed gives the same evening to the last line. So a mended fault will show clearly here, but the outliers (05-still-water at 80, 08-command-performance at 150) can only be told from chance with other seeds: `--seed 2`, `--seed 3`.
+- Nothing was repaired.
 
 ## Measured: the network, missions 05 to 08
 Full outputs in `net/`, one file per job: `<mission>.ping<P>.tour30.txt`, `<mission>.ping<P>.minutes12.txt`, `<mission>.life.txt`. Set up with `tools/cloud/setup.sh --no-check`, four jobs at a time. The clock in these runs is simulated, so the load of the machine does not enter. One seed (1) each.

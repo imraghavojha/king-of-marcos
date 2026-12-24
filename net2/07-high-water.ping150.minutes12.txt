@@ -1,0 +1,22 @@
+GAME {"mission":"07-high-water","ping":150,"seed":1,"minutes":2.2,"acts":"rain bed dam water after over","complete":4,"pulls5cm":11.4,"pulls30cm":0.78,"jumps":0,"kbs":20.3,"kbsTop":39.5,"missing":0,"late":0,"twice":0,"waited":13.1,"dropped":0,"statuses":"","wall":52,"stopped":""}
+  PULL stunt swept                  64  >5cm    39  >30cm    2  middle 0.09  worst 1.38
+  PULL on foot                      60  >5cm    22  >30cm    1  middle 0.04  worst 0.37
+  PULL on a moving piece            14  >5cm     7  >30cm    0  middle 0.06  worst 0.21
+  PULL stunt skid                    2  >5cm     2  >30cm    0  middle 0.11  worst 0.11
+  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 11.22  worst 11.22
+  PULL stunt held                    1  >5cm     1  >30cm    1  middle 0.31  worst 0.31
+  PULL stunt lift                    1  >5cm     1  >30cm    1  middle 0.87  worst 0.87
+  JERKS a minute: on foot 6.2, riding 0 in 0 minutes, worst 11.32 m
+  PICTURE a soldier near by is in the wrong place: 514 in 1033 looks
+  PICTURE a soldier near by is missing: 54 in 1033 looks
+  PICTURE a friend is more than 0.5 m away from his place: 44 in 1033 looks
+  PICTURE walls that stand here and not there, or the other way round: 44 in 1033 looks
+  PICTURE course differ: 14 in 1033 looks
+  PICTURE told differ: 13 in 1033 looks
+  PICTURE another act: 1 in 1033 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 106.1s friend 0 0.31 m stunt held 433.3 -44.4 207.7 | stunt {"kind":"hang","on":0,"t":37,"n":0,"u":1.38,"face":-2.5} -> {"kind":"held","on":0,"t":0,"n":0,"u":1.38,"face":-2.5}
+  AT 107s friend 0 0.87 m stunt lift 433.2 -43.6 207.7 | stunt {"kind":"held","on":0,"t":26,"n":0,"u":1.38,"face":-2.5} -> {"kind":"lift","on":0,"t":0,"n":24,"u":1.38,"face":-2.5}
+  AT 84.9s friend 1 1.38 m stunt swept 467.6 -43.3 76.5 | the same
+  AT 117.4s friend 1 0.37 m on foot 434.4 -42.9 210.1 | the same
+  AT 84.1s friend 2 0.60 m stunt swept 467.7 -43.7 72 | the same
