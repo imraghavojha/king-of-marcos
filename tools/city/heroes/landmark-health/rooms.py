@@ -25,11 +25,11 @@ def glassfront(name, a, z, k, doors=(), sill=0.0, top=2.5, pitch=2.5, gap=()):
 CN0, CN1, CS0, CS1 = 6.2, 8.2, -1.4, 0.6; XW, XE = -24.94, 27.83; NI = 12.45
 TR = (-21.3, -17.7, -14.1, -10.4)  # walls of the treatment rooms in the west
 P("n.w", (XW, CN1), (-6.9, CN1), 0, [D_(c - XW, 1.25) for c in (-22.6, -19.0, -15.4, -11.8)] + [D_(-8.6 - XW, 1.25)], (False, True)); P("n.e", (0.9, CN1), (XE, CN1), 0, [D_(1.6, 1.2)] + [D_(c - 0.9, 1.25) for c in (6.6, 10.2, 13.8)] + [D_(17.0 - 0.9, 1.5), D_(24.6 - 0.9, 1.5)], (False, True))
-for i, x in enumerate(TR): P(f"tr{i}", (x, CN1), (x, NI), 0)
+for i, x in enumerate(TR): P(f"tr{i}", (x, CN1), (x, NI), 0, [D_(0.95, 1.15, None)] if i in (0, 2) else [])
 P("lob.w", (-6.9, CN1), (-6.9, 15.2), 0, [D_(5.4, leaf=None)], (False, True)); P("lob.e", (0.9, CN1), (0.9, 15.2), 0, [], (True, False)); P("cl", (4.1, CN1), (4.1, NI), 0)
-for i, x in enumerate((7.8, 11.4, 15.0)): P(f"te{i}", (x, CN1), (x, NI), 0)
+for i, x in enumerate((7.8, 11.4, 15.0)): P(f"te{i}", (x, CN1), (x, NI), 0, [D_(0.95, 1.15, None)] if i in (0, 2) else [])
 # Middle row.
-P("m.lab.n", (XW, CN0), (-19.05, CN0), 0, [D_(4.4)], (True, False)); P("m.lab.s", (XW, CS1), (-19.05, CS1), 0, [D_(1.6)], (False, True)); P("m.lab.e", (-19.05, CS1), (-19.05, CN0), 0, [], (False, True))
+P("m.lab.n", (XW, CN0), (-19.05, CN0), 0, [D_(3.35)], (True, False)); P("m.lab.s", (XW, CS1), (-19.05, CS1), 0, [D_(1.6)], (False, True)); P("m.lab.e", (-19.05, CS1), (-19.05, CN0), 0, [], (False, True))
 P("m.st.n", (-19.05, CN0), (-15.45, CN0), 0, [], (True, False)); P("m.st.e", (-15.45, CS1), (-15.45, CN0), 0, [], (True, False)); P("m.nu.s", (-15.45, CS1), (-10.1, CS1), 0, [Op(4.1, 1.6, 2.3)], (False, True)); P("m.nu.e", (-10.1, CS1), (-10.1, CN0), 0, [D_(3.6)], (True, False))
 P("m.nu.n", (-15.45, CN0), (-10.1, CN0), 0, [Op(1.1, 1.3, 2.3), {**Op(3.55, 2.9, 2.3)}], (True, False))
 glassfront("desk", (HE, CS1), (HW, CS1), 0, (), 1.05, 2.35, 2.3, gap=(1,)); P("m.re.n", (-10.1, CN0), (-0.9, CN0), 0, [D_(6.2)], (True, False)); P("m.re.e", (-0.9, CS1), (-0.9, CN0), 0, [], (False, True))
@@ -47,7 +47,7 @@ P("s.ph.w", (HE, -11.0), (HE, CS0), 0, [Op(5.0, 3.6, 2.6)]); P("s.ph.n", (HE, CS
 P("s.de.n", (11.45, CS0), (22.0, CS0), 0, [D_(2.4), D_(7.6)], (True, False)); P("s.de.s", (11.45, -6.5), (21.7, -6.5), 0, [D_(7.4, leaf=None)])
 
 # ---- Upstairs. Where the roof comes down, the walls follow it.
-def under(name, a, z, looks=(None, None), top=None, z0=UP, k=1, step=1.5, thick=0.16, lift=-0.2, cap_=CEILZ(1)):
+def under(name, a, z, looks=(None, None), top=None, z0=UP, k=1, step=1.5, thick=0.16, lift=-0.03, cap_=CEILZ(1)):
     """A wall that ends under the slope."""
     f = Facade(kit, name, a, z); n = max(1, round(f.length / step)); q = lambda t: f.point(f.length * t); fn = top or (lambda x, y: min(roofz(x, y) + lift, cap_)); m0, m1 = (l or LOOK[1].wall for l in looks)
     for i in range(n):
@@ -61,10 +61,10 @@ vt = lambda x, y: min(roofz(x, y) - 0.02, DS + 0.02 if y < meet(DS) else 99)
 under("v.w", (VX0, -11.0), (VX0, VY1), (None, WALL), top=lambda x, y: vt(x, y)); under("v.e", (VX1, -11.0), (VX1, VY1), (WALL, None), top=lambda x, y: vt(x, y))
 under("v.n", (VX0, VY1), (VX1, VY1), (None, WALL), top=lambda x, y: roofz(x, y) - 0.05, z0=FLAT - 0.12, k=2, step=4)
 under("u.w", (UX0, UY0), (UX0, UY1)); under("u.e", (UX1, UY0), (UX1, UY1)); under("u.n", (UX0, UY1), (UX1, UY1), step=3.6); under("u.sw", (UX0, UY0), (VX0, UY0), step=3.6); under("u.se", (VX1, UY0), (UX1, UY0), step=3.6)
-P("u.gr", (UX0, VY1), (VX0, VY1), 1, [D_(8.4)]); P("u.of", (VX1, VY1), (UX1, VY1), 1, [D_(1.4), D_(8.4)])
-P("u.c.w", (UX0, CS1), (-19.0, CS1), 1); P("u.c.m", (-15.4, CS1), (4.6, CS1), 1, [D_(1.8), D_(6.2), Op(9.9, 2.0, 2.4), D_(14.0)]); P("u.c.e", (8.0, CS1), (UX1, CS1), 1)
+P("u.gr", (UX0, VY1), (VX0, VY1), 1, [D_(1.6), D_(8.4)]); P("u.of", (VX1, VY1), (UX1, VY1), 1, [D_(1.4), D_(8.4)])
+P("u.c.w", (UX0, CS1), (-19.0, CS1), 1); P("u.c.m", (-15.4, CS1), (4.6, CS1), 1, [D_(1.8), D_(6.2), Op(9.9, 2.0, 2.4), D_(15.7)]); P("u.c.e", (8.0, CS1), (UX1, CS1), 1)
 P("u.b", (UX0, CN0), (UX1, CN0), 1, [D_(6.2), Op(14.7, 2.0, 2.4), D_(21.6)]); P("u.sa0", (-19.0, CS1), (-19.0, CN0), 1); P("u.sa1", (-15.4, CS1), (-15.4, CN0), 1); P("u.sb0", (4.6, CS1), (4.6, CN0), 1); P("u.sb1", (8.0, CS1), (8.0, CN0), 1)
 for i, x in enumerate((-11.0, -6.6, -4.4)): P(f"u.m{i}", (x, CS1), (x, CN0), 1)
-for i, x in enumerate((-12.5, -2.0)): P(f"u.n{i}", (x, CN0), (x, 8.7), 1, [D_(1.4)]); under(f"u.k{i}", (x, 8.7), (x, UY1))
-P_("cl1", [(-20.2, -6.9), (VX0, -6.9), (VX0, VY1), (VX1, VY1), (VX1, -6.9), (8.8, -6.9), (8.8, 8.85), (-20.2, 8.85)], FLAT, 0.12, "slab", 2, "insulation#c9a7a0@0.2", "ceilingTile#e9e2d0@0.05")
+for i, x in enumerate((-12.5, -2.0)): P(f"u.n{i}", (x, CN0), (x, 8.7), 1, [D_(1.4, leaf=None)]); under(f"u.k{i}", (x, 8.7), (x, UY1))
+P_("cl1", [(-19.86, -6.66), (VX0, -6.66), (VX0, VY1), (VX1, VY1), (VX1, -6.66), (8.72, -6.66), (8.72, 8.71), (-19.86, 8.71)], FLAT, 0.12, "slab", 2, "insulation#c9a7a0@0.2", "ceilingTile#e9e2d0@0.05")
 b.rail("gallery", (VX0 + 0.1, VY1, UP), (VX1 - 0.1, VY1, UP), UP, 1, rail={"top": OAK, "bars": "steel#4a4c50@0.2", "steel": True})

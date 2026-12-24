@@ -21,7 +21,7 @@ def edge(f, wide, gaps=(), seed=0, step=1.5):
             a, q = f.point(e)[:2], f.point(z)[:2]; beds(a, q, wide, 1); n = int((z - e) / step)
             for i in range(n): x, y, _ = f.point(e + (z - e) * (i + 0.5) / n, wide * 0.55); r = 0.42 + 0.14 * ((i * 7 + seed) % 3); shrub(x, y, land(x, y) + 0.03, r, i + seed)
         e = c + w / 2
-edge(FN["n1"], 1.7, seed=1); edge(FN["n2"], 1.5, [(9.99 + AX, 3.4)], 2); edge(FN["n3"], 1.7, seed=3); edge(FN["e1"], 1.6, [(5.6, 2.2), (14.2, 6.6)], 4); edge(FN["e2"], 1.5, [(0.0, 7.0)], 5); edge(FN["s2"], 1.5, [(1.8, 2.4)], 6); edge(FN["s3"], 1.6, seed=7); edge(FN["s4"], 1.7, seed=8); edge(FN["w1"], 1.6, [(24.36, 2.2)], 9); edge(FN["pw"], 1.3, [(1.6, 7.0)], 2) if False else None
+edge(FN["n1"], 1.7, seed=1); edge(FN["n2"], 1.5, [(9.99 + AX, 3.4)], 2); edge(FN["n3"], 2.9, seed=3); quadslab("bed", rect(28.18, 12.8, 31.0, 15.7), 0.32, MULCH); shrub(29.4, 14.2, 0.34, 0.7, 3); edge(FN["e1"], 1.6, [(5.6, 2.2), (14.2, 6.6)], 4); edge(FN["e2"], 1.5, [(0.0, 7.0)], 5); edge(FN["s2"], 1.5, [(1.8, 2.4)], 6); edge(FN["s3"], 1.6, seed=7); edge(FN["s4"], 1.7, seed=8); edge(FN["w1"], 1.6, [(24.36, 2.2)], 9); edge(FN["pw"], 1.3, [(1.6, 7.0)], 2) if False else None
 def pad(f, c, w=2.0, deep=1.6, top=0.1, reach=1.2):
     """A landing before a door, and a ramp or steps to the ground."""
     a, q, u, v = f.point(c - w / 2)[:2], f.point(c + w / 2)[:2], f.point(c + w / 2, deep)[:2], f.point(c - w / 2, deep)[:2]; quadslab("pad", [a, q, u, v], top, WALK); g = f.point(c, deep + reach)[:2]; h_ = f.point(c, deep)[:2]; gz = land(*g) + 0.02
@@ -31,7 +31,7 @@ pad(FN["n2"], 9.99 + AX, 2.8, 1.5); pad(FN["e1"], 5.6); pad(FN["s2"], 1.8, reach
 y1 = 23.2; s.ramp((AX, 17.0, 0.1), (AX, y1, land(AX, y1) + 0.03), 2.4, WALK); [quadslab("bank", [(AX + o * 1.2, 17.05), (AX + o * 1.55, 17.05), (AX + o * 1.55, 22.0), (AX + o * 1.2, 22.0)], land(AX, 19.8) + 0.45, STONE) for o in (-1, 1)]
 
 # ---- The ambulance bay: paving, an L of thin roof on steel posts, the car with its doors open.
-BZ = 0.06; quadslab("bay", rect(22.1, -8.2, 28.2, -4.6), BZ, "concrete#b3aea0@0.4"); quadslab("bay", rect(28.2, -8.2, 31.5, -4.6), BZ, "concrete#b3aea0@0.4"); quadslab("bay", rect(28.2, -4.6, 31.5, 1.1), BZ, "concrete#b3aea0@0.4")
+BZ = 0.1; quadslab("bay", rect(22.1, -8.2, 28.2, -4.6), BZ, "concrete#b3aea0@0.4"); quadslab("bay", rect(28.2, -8.2, 31.5, -4.6), BZ, "concrete#b3aea0@0.4"); quadslab("bay", rect(28.2, -4.6, 31.5, 1.1), BZ, "concrete#b3aea0@0.4")
 for x0, x1 in ((22.6, 27.0), (27.0, 31.4)): x = (x0 + x1) / 2; s.ramp((x, -11.4, land(x, -11.4) + 0.02), (x, -8.2, BZ), x1 - x0, "concrete#b3aea0@0.4")
 s.ramp((29.85, 3.4, land(29.85, 3.4) + 0.02), (29.85, 1.1, BZ), 3.0, "concrete#b3aea0@0.4")
 for x, y in ((31.2, -7.8), (31.2, -3.4), (31.2, 0.8), (26.4, -7.95), (28.55, 0.8)): p = kit.panel(f"baypost.{x}.{y}", "column", "steelColumn", (x, y, (3.2 - 0.6) / 2), 0, 0, (0.16, 3.8, 0.16), 0); p.mesh((x, y, 0)).box((-0.08, -0.08, 0), (0.08, 0.08, 3.2), "paint#c9382c@0.15", "z- z+")
@@ -64,3 +64,9 @@ kit.light((20.5, -1.0, UP + 2.2), "#dfe8ff", 420, 9, "roof")
 # A flag pole and a plate with the street number on the drive side; conduit and a tap on the back.
 f = FN["s3"]; m = f.mesh(next(p for p in kit.panels if p.name == "s3.0.1")) ; m.text("298 STUDENT HEARTH DRIVE", (5.0, 0, 2.95), 0.16, "paint#3a3d3c@0.1", 0.02, right=(-1, 0, 0), fit=3.0)
 f = FN["n3"]; m = f.mesh(next(p for p in kit.panels if p.name == "n3.0.5")); m.box((21.9 + 1.0, 0, 0.7), (21.9 + 1.7, 0.14, 1.7), "paint#8b9088@0.3", "y-"); m.box((23.2, 0, 1.7), (23.25, 0.05, 3.4), "paint#8b9088@0.3", "y-")
+
+# The outer strip of the covered drive lies on its columns and nothing else.
+for p in kit.panels:
+    if p.name.startswith("canopy.o"): p.props["supports"] = ",".join(sorted((q.name for q in kit.panels if q.name.startswith("porch.") and q.kind == "column"), key=lambda n: abs(float(n.split(".", 1)[1]) - p.center[0]))[:2])
+# A way up: the chest by the cab (0.95), the cab (2.25), the box of the ambulance (2.85), the bay roof (3.45), over the parapet.
+m = fix("o2chest", 23.5, -8.42, 0, 1.3, 0.75, 0.95, 0, "metalSheet", z=0.05); m.box((-0.65, -0.36, 0), (0.65, 0.36, 0.9), "paint#c9a13d@0.2", "z-"); m.box((-0.67, -0.38, 0.9), (0.67, 0.38, 0.95), "paint#8a8f86@0.2"); m.text("OXYGEN", (0, -0.36, 0.42), 0.2, INK, 0.004, fit=1.1); [m.box((x, -0.38, 0.66), (x + 0.1, -0.36, 0.84), STEEL_, "y+") for x in (-0.45, 0.35)]

@@ -92,7 +92,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Night room | -718.39 | 14.31 | -156.83 | bunks |
 | Files | -709.44 | 14.31 | -171.28 |  |
 
-## Roofs
+## Roofs, only by climbing
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|

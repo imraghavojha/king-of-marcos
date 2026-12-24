@@ -109,7 +109,7 @@ CANX = (-12.4, -9.0, -2.0, 1.4); COLY = -15.05
 def drum(name, x, y, z0, z1, r, k=0, mat=STONE, n=14, foot=None, inside=False):
     lo = z0 if foot is None else foot; p = kit.panel(name, "column", "concrete", (x, y, (lo + z1) / 2), 0, 0, (2 * r, z1 - lo, 2 * r), k); m = p.mesh((x, y, 0), inside); m.lathe([(r * 1.25, z0 - 0.1), (r * 1.25, z0 + 0.16), (r, z0 + 0.22), (r * 0.94, z1 - 0.3), (r * 1.12, z1 - 0.24), (r * 1.12, z1)], (0, 0, 0), mat, n); return p
 for x in CANX: drum(f"porch.{x}", x, COLY, 0.1, 3.5, 0.29, foot=-1.0)
-P_("canopy", [(-15.12, -15.5), (4.6, -15.5), (4.6, -11.2), (2.2, -11.2), (2.2, -12.6), (-1.2, -12.6), (-1.2, -11.2), (-9.8, -11.2), (-9.8, -12.6), (-13.2, -12.6), (-13.2, -11.2), (-15.12, -11.2)], UP, 0.35, "slab", 1, GRAVEL, "planks#b08a5e@0.08", kind="roof", shown=True)
+P_("canopy.o", rect(-15.12, -15.5, 4.6, -13.4), UP, 0.35, "slab", 1, GRAVEL, "planks#b08a5e@0.08", kind="roof", shown=True); P_("canopy.i", [(-15.12, -13.4), (4.6, -13.4), (4.6, -11.2), (2.2, -11.2), (2.2, -12.6), (-1.2, -12.6), (-1.2, -11.2), (-9.8, -11.2), (-9.8, -12.6), (-13.2, -12.6), (-13.2, -11.2), (-15.12, -11.2)], UP, 0.35, "slab", 1, GRAVEL, "planks#b08a5e@0.08", kind="roof", shown=True)
 f = Facade(kit, "band", (4.6, -15.5), (-15.12, -15.5)); n = f.length
 for i in range(6):
     s0, s1 = n * i / 6, n * (i + 1) / 6; p = f.panel(f"band.{i}", s0, s1, 3.5, PARA + 0.1, "limestone", 0.5, 1, kind="parapet"); m = f.mesh(p); m.box((s0, -0.5, 3.5), (s1, 0, PARA + 0.1), STONE, "x- x+"); m.sweep([(0, PARA - 0.06), (0.09, PARA - 0.06), (0.09, PARA + 0.16), (-0.55, PARA + 0.16), (-0.55, PARA + 0.02)], s0, s1, WHITE); m.sweep([(0, 3.5), (0.05, 3.5), (0.05, 3.66), (0, 3.66)], s0, s1, WHITE)
@@ -177,7 +177,7 @@ for z in (SILL + 0.03, WZ, WZ + 1.3): w = WR if z <= WZ else math.sqrt(WR ** 2 -
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
 def cuts():
     info = json.loads((HERE / "hero.json").read_text()); info["clear"] = [[[-28.0, -20.0], [-28.0, 15.0], [-11.0, 18.5], [5.5, 18.5], [30.5, 15.0], [30.5, 1.5], [33.5, 1.5], [33.5, -18.0], [5.5, -20.0]]]; (HERE / "hero.json").write_text(json.dumps(info, indent=1) + "\n")
-    parts.carve(HERE, land, [(IN, FL)], under=0.16)
+    parts.carve(HERE, land, [(IN, FL), (rect(22.1, -8.2, 31.5, -4.6), 0.1)], under=0.16)
 cuts()
 parts.borrow(globals(), "dress", "furnish", "outside", "occupy")
 for name in ("dress", "furnish", "outside", "occupy", "places"):
