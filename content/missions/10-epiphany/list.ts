@@ -266,15 +266,18 @@ export function wire(c: C) {
   const g = host(c), from = n < STAIRS.length && t > STAIRS[n][0] && wired(c) < wires(c) - 6 ? [...COMES.slice(n), ...COMES.slice(0, n)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 9)) : undefined;
   if (from) {
     counters['wire/sent'] = n + 1;
-    STAIRS[n][1].slice(0, 1 + Math.ceil(c.players.length / 2) + (n > 1 ? 1 : 0)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'stairs', fixed: true } }));
+    STAIRS[n][1].slice(0, many(n, c.players.length)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'stairs', fixed: true } }));
     c.act({ signal: 'wire/come' });
     if (n === 0) say(c, 'candles', lines.candles);
+    if (n === 2) say(c, 'all', lines.procession);
   }
   if (wired(c) > wires(c) / 2) say(c, 'half', lines.half);
 }
 const COMES: Vec3[] = [[-161.6, -25.8, 640.2], [-157.6, -25.9, 646.4], [-152, -26.1, 673], [-163, -25.8, 673.5], [-150, -26, 678], [-172, -25.5, 676]];
-/** When, and who. They have been told that a witch lives up there, and they come in small groups. */
-const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']], [16, ['penitent', 'levy', 'spearman', 'levy']], [29, ['manAtArms', 'levy', 'levy', 'spearman']], [43, ['levy', 'penitent', 'levy', 'levy']]];
+/** When, and who. They have been told that a witch lives up there. Twice a few of them come to have a look, and then, when she is
+ *  nearly done, all of them in one procession. */
+const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman']], [18, ['penitent', 'levy', 'spearman']], [37, ['levy', 'levy', 'spearman', 'penitent', 'levy', 'manAtArms', 'levy', 'levy']]];
+const many = (n: number, players: number) => (n < 2 ? 1 : 4) + Math.ceil(players / 2) * (n < 2 ? 1 : 2);
 
 // ---- The generator. Her cable ends at the front door of the taproom, and the thing stands on the stage at the other end of it.
 // It has to be dragged out: one can do it, two do it almost twice as fast, and meanwhile somebody looks after the door. One of
@@ -353,6 +356,7 @@ export const brought = (c: C) => { if (!isOut(c)) arrive(c); };
 
 // ---- The cord. Every pull lights the star over the roofs for a second, the whole Square sees that, and somebody comes to
 // look. The third pull catches.
+/** Seconds until the cord is back: long enough for those who come after the first pull, and after the second one nobody comes. */
 export const PULLS = 3, REST = 8;
 export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pull') > 1.6;
 export function power(c: C) {
@@ -360,7 +364,7 @@ export function power(c: C) {
   brought(c);
   if (mark(c, 'power')) { c.act({ setProp: 'engine', active: false }); c.act(lines.plugged); }
   for (let k = 0; k < PULLS; k++) {
-    const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > REST);
+    const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > (n === 1 ? REST : REST / 2));
     if (c.prop(id)!.active !== on && !c.used(id)) c.act({ setProp: id, active: on });
     if (k !== n || !c.used(id)) continue;
     counters.pulls = k + 1;

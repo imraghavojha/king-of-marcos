@@ -17,6 +17,7 @@ import { ENGINE, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, REST, SONG, TABLE, TRACK
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { down } from '../../content/missions/10-epiphany/houses.ts';
 import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
 
 // Mission 10 on the real Square. One test for each way it can be played, the wrong ones included.
@@ -332,6 +333,19 @@ test('whoever keeps walking off the open end of the planks stands on the last bo
   run(g, 20, { until: () => passed(c) });
   // Down with them. The end of it lies at the gallery, and whoever is still walking then walks onto that.
   assert.ok(passed(c) && p.health > 0 && p.position[1] < -20.5, `at ${p.position}`);
+});
+test('from her roof and her room the arrow leads down the stairs, and says so until the foot of them', () => {
+  const g = start(), c = ctx(g), p = g.s.players[0], next: Vec3 = [-146.4, -26.2, 658.4], below: Vec3 = [-158.5, -25.8, 642.5];
+  run(g, 0.5);
+  const from = (at: Vec3) => { p.position = at; return down(c, next); };
+  assert.ok(flat(from([-150, -17.6, 650]), [-154.5, 0, 641.4]) < 0.1);
+  assert.ok(flat(from([-155, -21.5, 655]), [-161.5, 0, 646.6]) < 0.1);
+  assert.deepEqual(from([-161, -21.5, 647.5]), below);
+  for (let y = -21.8; y > -25.5; y -= 0.2) assert.deepEqual(from([-161.5, y, 646 - (y + 21.6) * -1.6]), below, `on the stairs at ${y.toFixed(1)}`);
+  // Next door is behind a wall. By the front door, then.
+  assert.ok(from([-161, -25.9, 642])[2] > 665);
+  assert.deepEqual(from([-155, -25.9, 666.5]), next);
+  assert.deepEqual(from([-170, -25.4, 650]), next);
 });
 test('whoever is set down somewhere else is told so, and looks at what matters there', () => {
   const g = start(4), c = ctx(g), jumps: string[] = [];
@@ -1030,7 +1044,7 @@ test('three pulls at the cord: two flashes, the first of which brings somebody, 
     assert.ok(said(pull, n < 2 ? 'engine/coughs' : 'engine/runs'), `pull ${n}`);
     if (n === 2) break;
     // The cord has to come back first.
-    const rest = run(g, REST - 1, { at: by, buttons: Button.use });
+    const rest = run(g, (n ? REST / 2 : REST) - 1, { at: by, buttons: Button.use });
     assert.ok(!said(rest, 'engine/coughs') && !said(rest, 'engine/runs'));
     assert.ok(n || men(g, 'looks').length >= 3, 'nobody comes to see what that was');
     for (const i of men(g, 'looks')) g.s.army.hp[i] = 0;

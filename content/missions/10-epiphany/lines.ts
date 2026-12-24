@@ -186,6 +186,7 @@ export const lines = {
   // Her room
   dark: say('okafor', 'I need my own fuse for this, so it gets dark. Keep them off the stairs.'),
   candles: say('dhruv', 'They’ve got candles. You can count them.'),
+  procession: say('dhruv', 'Uh. That’s not three candles. That’s all the candles.'),
   elbow: say('okafor', 'I can’t do this with him standing there!'),
   half: say('okafor', 'Red to red. Who wired this? I wired this.'),
   gen: say('okafor', 'My end’s fine. It wants more than this house has got. There’s a generator in the taproom.'),
