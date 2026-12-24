@@ -173,6 +173,12 @@ export function captain(c: C) {
     }
     return;
   }
+  // He hears it before they do. He lets them stand there and goes back to his place, and whoever shoots at him looks where it will come down.
+  if (counters['mo/way'] === 2 && counters['mo/done'] === undefined && counters['ring/down'] === undefined && !down(c)) {
+    counters['captain/wind'] = 0;
+    if (flat([v.x[i], 0, v.z[i]], DOME) < 0.7 || !towards(c, i, DOME, 3.2)) { v.anim[i] = anim.kneel; turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.6); }
+    return;
+  }
   if (t > 9) say(c, 'walk', lines.walk);
   if (t > 24) say(c, 'names', lines.stand);
   if (t > 14 && since(c, 'captain/knee') < 0) say(c, 'knee', lines.knee);

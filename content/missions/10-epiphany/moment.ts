@@ -255,6 +255,7 @@ export function moment(c: C) {
     // Her way out of the balcony.
     open(c, (kind, x, y, z) => kind === 'rail' && Math.abs(x + 159) < 0.3 && Math.abs(y + 21) < 0.4 && Math.abs(z - 665.7) < 0.5);
   }
+  if (since(c, 'mo/go') < TIMES.slam) around(c);
   if (counters['mo/go'] === undefined) return gather(c);
   const t = since(c, 'mo/go');
   // The second one has taken its place.
@@ -283,6 +284,17 @@ export function moment(c: C) {
   if (t >= at(SLIPS) && mark(c, 'mo/slips')) {
     c.act({ signal: 'mast/slips' });
     open(c, (kind, x, y, z) => y < -18 && y > -24 && x > -182.8 && x < -177.8 && ((kind === 'floor' && z > 657 && z < 668) || (kind !== 'floor' && kind !== 'stair' && z > 666.5 && z < 668.5)));
+  }
+}
+
+/** Their map of the roof does not know the foot of the mast. Whoever walks against it is shown round it. */
+function around(c: C) {
+  const { s: { army: a }, world } = host(c), v = a.view;
+  for (let i = c.tick % 3; i < v.count; i += 3) {
+    const x = v.x[i] - FOOT[0], z = v.z[i] - FOOT[2];
+    if (a.hp[i] <= 0 || v.pose[i] || Math.abs(x) > 1.8 || Math.abs(z) > 1.6 || Math.abs(v.y[i] - FOOT[1]) > 1) continue;
+    const X = v.x[i] + (x < 0 ? -0.12 : 0.12);
+    if (!world.blocked(X, v.y[i], v.z[i], 0.25, 1.6)) v.x[i] = X;
   }
 }
 
