@@ -3,7 +3,7 @@ import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, 
 import { comeBack, flood, gather, hush } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind } from './houses.ts';
-import { door, hold, knock, opened, out, peace, read, reading } from './court.ts';
+import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
 import { captain } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
 import { course, moment, passed, pointer } from './moment.ts';
@@ -33,6 +33,7 @@ const square = [
   alive('remind', remind),
   alive('knock', knock),
   alive('captain', captain),
+  alive('riders', riders),
   alive('dome', ring),
   alive('moment', moment),
   { id: 'stay', when: (c: C) => c.used('stay') && mark(c, 'stay/down'), actions: [cue('stay/fall'), { blast: 'firstRoof', radius: 2.4, kind: 'boulder', damage: 130 }] },
