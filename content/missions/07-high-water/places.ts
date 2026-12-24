@@ -9,6 +9,8 @@ export const starts: Vec3[] = [start, [505.4, -38.4, 187.6], [502, -38.5, 187], 
 /** Down the lawn, towards the drum. */
 export const look = 0.38;
 
+/** The way up from the ground behind the arena. */
+export const BEHIND: [number, number, number] = [635, -36.5, 43];
 export const areas = {
   // Ground of the acts. PLAN.md, "Acts".
   /** River centre and the lawn, up to six metres from the edge. Shared by every act, so nobody is sent on by turning back. */
@@ -31,6 +33,8 @@ export const areas = {
   /** Behind the east wall of the pool, where one gets out. */
   landing: polygon([[436, 212.6], [441.4, 209.8], [446.4, 204], [449.4, 199.6], [462, 206], [466, 232], [440, 232], [430, 222]], -40.6, 3),
   hire: spot([482, -37.89, 219], 5),
+  /** Behind its counter. */
+  window: spot([481.4, -37.9, 216.6], 2),
   breezeway: spot([510.4, -37.77, 215], 5),
   yard: spot([487, -37.9, 206], 5),
   hut: spot([490, -41, 150], 7),

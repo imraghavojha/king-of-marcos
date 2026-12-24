@@ -13,6 +13,7 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `drum.ts` | Three hundred men who follow a drum, whoever beats it |
 | `basin.ts` | The park as a lake: which squares of the ground get water, and its surface for the picture |
 | `lakeside.ts` | Who sits where on the lake, the door's way, the bus's way, open water for hulls. Data only, host and stage read it |
+| `shallows.ts`, `edge.ts` | Three small situations at its edge, see Life |
 | `lake.ts` | All of the lake: door, boat, hands, tent, horse, bus, the men on the timber bridge, the falling water, the arrow |
 | `moment.ts` | The big moment: its six steps, what it is about from second to second, where the arrow points |
 | `course.ts` | What moves in it: war wagon, standard, the five lengths of the bridge, the way the water takes |
@@ -23,6 +24,7 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `src/client/stage/film/scenes/high-water.ts` | Opening and ending |
 | `tests/missions/water.test.ts` | One test for each way through and each way to play it wrongly |
 | `tests/missions/water-lake.test.ts` | The lake: each person fetched and each left, full, fouled, saved, and what the picture shows |
+| `tests/missions/water-shallows.test.ts` | The three at the edge |
 | `tests/missions/water-life.test.ts` | The ten: without anybody, passed, watched, used, spoiled, saved, and what the river leaves |
 
 ## What it is modelled on
@@ -78,6 +80,16 @@ Ten small situations, [LIFE.md](../../../docs/LIFE.md). Every place comes from t
 | **The angler**, north of the road bridge | The best fishing in forty years: the whole river stands still here | Casts, waits, and the float drifts to the middle of the dam each time. Now and then a fish | Drink from the cup, it heals; shoot, and he points at you | Goes when the drum stops. Sits at the pool afterwards |
 | **The saw**, west wedge. A trace | Somebody came by kayak last night to end this | A bow saw stands in a cut, a lamp nearly empty, the kayak on its rope | Go on where they stopped: that wedge needs 40% less | Nobody finds out who it was |
 | **Four graves**, west bank. A trace | Last night's fight for the bridge | Four spades, three helmets and a cap of the river centre. One candle is always about to go out | Set the candles straight, 3 s | The men by the courts, who dug there, let you pass unless you hurt them |
+
+**And three when it is a lake.** They begin when somebody is near, or after two minutes at the latest.
+
+| Place | Cause | What goes on | What one can do | What stays |
+|---|---|---|---|---|
+| **Somebody who can swim**, east edge | He had the last jacket when the wave came, and it carried him | He fetches one man after the other from their planks, with the last of his breath. The third looks down, and stands up. It goes to the belt | Watch; go and stand beside them, and all of them look at your legs | Four men on the grass who do not talk about it |
+| **The line**, window of the hire shed. The light one | The sign says tubes, and these are people who stand in line | Five men wait their turn, take a step each time, and go and sit on the grass, each in his tube | Wait, and there is something hot on the counter; push in, get it at once, and all of them look at you | Five men in five tubes |
+| **Two in one kayak**, above the old bend | There was one kayak and both were first | They sit back to back, and each paddles where he looks. So it turns. Both change sides at the same time | Give them a push | They land on the west side, or sit in the mud |
+
+`shallows.ts` has them as functions of the seconds since each began. The host moves the men by it (`edge.ts`) and the stage draws planks, tubes and the kayak by it.
 
 How it works: a `Scene` has ways (`''` is the usual one), a way has legs for each man, and where somebody stands follows from the clock of his scene in `c.counters` alone. So all of it is saved, and nothing is planned twice. A scene stops while they stare at somebody, and goes on where it was. At the ford he tends his friend until somebody is within 90 m, for at most two and a half minutes. Otherwise the best one would be over before anybody can see it.
 

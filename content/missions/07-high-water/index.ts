@@ -1,5 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { across, areas, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
+import { across, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
 import { begun, drives, hauls, next, pins } from './pins.ts';
@@ -10,6 +10,8 @@ import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
 import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
+import { COUNTER, KAYAK } from './shallows.ts';
+import { edge } from './edge.ts';
 import { drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
@@ -18,7 +20,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), edge(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -33,8 +35,11 @@ const alarm: Encounter[] = [
   { id: 'fire', contingent: 'guild', units: ['firePot', 'manAtArms', 'levy', 'levy'] },
   { id: 'braces', contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms', 'sapper'] },
 ];
-/** Whoever has run out to the east is led back along University Drive. A straight line would go through the arena. */
-const back = (c: C) => { const up = c.players.filter((p) => p.health > 0); return up.length && up.every((p) => p.position[0] > 572) ? areas.eastRoad.center : null; };
+/** Whoever has run out to the east is led back along University Drive. A straight line would go through the arena, and whoever has dropped down behind it gets out at its north end. */
+const back = (c: C) => {
+  const up = c.players.filter((p) => p.health > 0), behind = ({ position: [x, , z] }: (typeof up)[number]) => x > 585 && x < 650 && z > 48 && z < 112;
+  return !up.length || !up.every((p) => p.position[0] > 572) ? null : up.every(behind) ? BEHIND : areas.eastRoad.center;
+};
 const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k)) || begun(c);
 
 export default {
@@ -60,7 +65,7 @@ export default {
     { flood: closed },
     { setProp: 'pin', active: false },
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
-    { setProp: 'lake/tent', active: false },
+    ...['lake/tent', 'lake/push', 'lake/tube'].map((setProp) => ({ setProp, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -84,6 +89,9 @@ export default {
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 5, actions: [cue('pin/out')] },
     // Hands over the side. Only from a boat, lake.ts.
     ...spots.map((s) => ({ id: 'save/' + s.id, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
+    // At the edge of the lake, edge.ts.
+    { id: 'lake/push', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
+    { id: 'lake/tube', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
     ...things,
   ],
@@ -303,10 +311,10 @@ export default {
         { id: 'quiet', when: (c) => c.elapsed > 3, actions: [cue('river/sound')] },
         { id: 'all', when: (c) => c.elapsed > 6, actions: [lines.boot] },
         // The third time in the same place: mud, straw, a boat on the grass, and everybody sits down.
-        { id: 'kayaks', gap: 4, when: (c) => c.elapsed > 13, actions: [lines.kayaks] },
-        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 20, actions: [lines.tomorrow] },
+        { id: 'kayaks', gap: 4, when: (c) => c.elapsed > 10, actions: [lines.kayaks] },
+        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 14, actions: [lines.tomorrow] },
       ],
-      done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 27,
+      done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 19,
     },
   ],
 } satisfies Mission;

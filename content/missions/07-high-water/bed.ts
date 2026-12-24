@@ -251,8 +251,8 @@ function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number;
   const lies = t % 2.6;
   if (!there && seen && chance(i, turnOf) < (rout ? 0.1 : 0.14) && lies < 1.5) { show(v, i, lies < 0.9 ? fallen : rises, lies < 0.9 ? lies / 0.9 : (lies - 0.9) / 0.6); return; }
   if (there) {
-    // The nearest wall, and somebody else's shoulders.
-    const to = (i % 2 ? 1 : -1) * (wall - 0.55 * (i % 3)), k = (t % TRY) / TRY, up = i % 3 ? 0 : 1;
+    // The nearest wall, and somebody else's shoulders. With the uneven wall from above, two of one row stood in one place for the rest of the evening.
+    const to = (i % 2 ? 1 : -1) * (p.half - 0.4 - 0.12 * chance(i, 13) - 0.55 * (i % 3)), k = (t % TRY) / TRY, up = i % 3 ? 0 : 1;
     off += Math.max(-0.05, Math.min(0.05, to - off));
     a.fleeZ[i] = off;
     if (Math.abs(to - off) > 0.3) { place(c, g, i, s, off, 0, walk, 1.2); return; }

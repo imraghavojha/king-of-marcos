@@ -6,6 +6,7 @@ import { course, GONE, MAST } from '../../../../content/missions/07-high-water/c
 import { PILE, POST, TOW as TOWED } from '../../../../content/missions/07-high-water/posts.ts';
 import { ANGLER, BOATS, CRATE, DRY, first, GRAVES, HEAP, HOOK, LOADS, MUD, NORTH, PLANTS, RICE, SOUTH, TABLE } from '../../../../content/missions/07-high-water/life.ts';
 import { LAKE, RIVER } from '../../../../content/missions/07-high-water/basin.ts';
+import { afloat, CLING, crewOf, GROUND, queue, served, vests } from '../../../../content/missions/07-high-water/shallows.ts';
 import { DECK_Y, FLOTSAM, spots, turns } from '../../../../content/missions/07-high-water/lakeside.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { clamp, face, mix, type Frame, type Model, type Score } from '../score.ts';
@@ -26,7 +27,7 @@ const angles = (r: ArrayLike<number>) => ({ yaw: Math.atan2(r[6], r[8]), pitch: 
 /** Where the river stands now, dammed, let go or over the lawns. */
 const surface = (f: Frame) => RIVER - Math.min(0, f.s.flood?.drawdown ?? 0);
 /** The front of the wave has been here. */
-const drowned = (f: Frame, z: number) => f.has('dam/breaks') && (f.has('lake/rises') || (f.s.flood?.frontZ ?? 0) > z);
+const drowned = (f: Frame, z: number) => f.has('lake/rises') || (f.has('dam/breaks') && (f.s.flood?.frontZ ?? 0) > z);
 
 function dam(f: Frame) {
   const age = f.age('dam/breaks'), shaking = f.has('wave/birds') ? 0.045 : f.has('dam/groan') ? 0.012 : 0;
@@ -390,6 +391,22 @@ function park(f: Frame) {
     const swims = y > ground + 0.15, away = Math.min(1, t / 60), px = x + away * 2.2 * Math.sin(i * 2.1 + t * 0.03), pz = z + away * 2.2 * Math.cos(i * 1.7 + t * 0.026), flat = LOOSE[i] === 'shield' || LOOSE[i] === 'tube';
     if (swims) f.put('loose' + i, LOOSE[i], [px, y - (LOOSE[i] === 'tent' ? 0.5 : 0.05) + 0.03 * Math.sin(f.t * 1.4 + i), pz], { yaw: i * 1.9 + 0.05 * f.t * (i % 2 ? 1 : -1), pitch: flat ? 1.5 : 0.08 * Math.sin(f.t * 0.9 + i), roll: LOOSE[i] === 'tent' ? 0.5 : 0.06 * Math.cos(f.t + i), far: 170 });
     else f.put('loose' + i, LOOSE[i], [px, ground + 0.12, pz], { ground: true, yaw: i * 1.9, pitch: flat ? 1.5 : 0, roll: LOOSE[i] === 'tent' ? 0.4 : 0, far: 170 });
+  }
+  // At the edge: planks for three who cannot swim, a jacket, tubes, and two in one kayak.
+  const wet = (where: keyof typeof GROUND, at: readonly [number, number], up = 0): Vec3 => [at[0], Math.max(GROUND[where](at), y) + up, at[1]];
+  if (f.has('lake/rises')) {
+    const told = f.has('lake/deep') ? f.age('lake/deep') : -1, since = f.has('lake/vests') ? f.age('lake/vests') : 0, [he, ...them] = vests(since, told);
+    CLING.forEach((at, k) => { const has = them[k].holds; f.put('cling' + k, 'plank', wet('vests', at, has ? 0.02 : 0.04), { yaw: 0.8 * k + 0.1 * Math.sin(f.t + k) + (has ? 0 : f.t * 0.03), far: 130 }); });
+    if (!f.has('life/vest')) f.put('hisJacket', 'lifeVest', [he.at[0], GROUND.vests(he.at) + 0.95, he.at[1]], { yaw: he.yaw, far: 90 });
+  }
+  if (f.has('lake/queue')) {
+    const t = f.age('lake/queue');
+    queue(t).forEach((is, k) => { if (served(t, k)) f.put('hisTube' + k, 'tube', wet('queue', is.at, is.anim === 'kneel' ? 0.55 : 0.95), { yaw: is.yaw, pitch: 1.5, far: 120 }); });
+  }
+  if (f.has('lake/kayak')) {
+    const both = afloat(f.age('lake/kayak'), f.has('lake/pushed') ? f.age('lake/pushed') : -1, f.has('lake/jam') ? f.age('lake/jam') : -1), at = wet('kayak', both.at, 0.02);
+    f.put('twoInOne', 'kayak', at, { yaw: both.yaw, roll: y > GROUND.kayak(both.at) + 0.1 ? 0.06 * Math.sin(f.t * 2.2) : 0.16, far: 200 });
+    crewOf(both).forEach((is, k) => f.put('theirPaddle' + k, 'plank', f.at([is.at[0], at[1], is.at[1]], 0.35, 0.55, -0.3, is.yaw), { yaw: is.yaw + 1.57, roll: 0.5 * Math.sin(f.t * 3.4 + k), size: 0.6, far: 90 }));
   }
   // One of twelve.
   if (f.has('lake/jam')) f.put('kayakBridge', 'kayak', [437.4, -39.22, 187.1], { yaw: 0.5, roll: 0.4, far: 200 });

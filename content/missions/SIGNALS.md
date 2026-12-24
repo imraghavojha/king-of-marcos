@@ -682,6 +682,14 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | lake/free | It is out, and the boat goes again. |
 | lake/horn | A bus horn from upstream, long. |
 | lake/jump | The men on the timber bridge jump on the roof of the bus, one after the other. |
+| lake/vests | A man in a life jacket wades out to three who hold on to planks, and brings in the first. |
+| lake/deep | They look at somebody's legs, and stand up. |
+| lake/queue | Five men stand in line at the window of the hire shed. |
+| lake/tube | Tubes and a flask on the counter. |
+| lake/pushy | Everybody in the line looks at whoever did not wait. |
+| lake/kayak | Two men back to back in one kayak. It turns. |
+| lake/push | The kayak, near enough to be pushed. |
+| lake/pushed | It goes straight, for the first time. |
 | lake/jam | Far down the river the bus hits whatever holds the water. A blow, then wood. |
 | lake/gone | The lake has run out. Mud, and everything that floated lies in it. |
 | storm/eases | The rain thins and the far bank comes back into view. |

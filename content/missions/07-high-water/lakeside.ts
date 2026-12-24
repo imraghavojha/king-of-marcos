@@ -5,6 +5,7 @@ import type { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { LAKE, RIVER } from './basin.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
+import { EDGE, men } from './shallows.ts';
 
 // Who sits where once the park is a lake, and what they float on. No logic here: the host and the stage both read it.
 type P = readonly [x: number, z: number];
@@ -48,7 +49,7 @@ export const raft: Piece = {
 export const MOORED: P = [470.4, 160.5];
 /** Where the grass goes under the water, below the terrace, and where whoever gets out sits down. */
 export const SLIP: P = [460.6, 210.5];
-export const SHORE: P[] = [[477.2, 206.4], [478.6, 208], [477.4, 209.8], [479.8, 205.6], [480.2, 209.2], [476.4, 211.6], [478.8, 211.4], [481.4, 207.2], [480.4, 212.6], [481.8, 210.6]];
+export const SHORE: P[] = [[477.2, 206.4], [478.6, 208], [477.4, 209.8], [479.8, 205.6], [480.2, 209.2], [476.4, 211.6], [478.8, 211.4], [481.4, 207.2], [481.6, 211.8], [482.4, 209.4], [483.2, 206.6]];
 
 /** Where she stands afterwards, on the first dry grass. */
 export const STALL: P = [475.5, 203.5];
@@ -125,4 +126,6 @@ export const HOLDS: (typeof UNITS)[number][] = ['levy', 'crossbowman', 'levy', '
 export const crew: { spot: string; unit: (typeof UNITS)[number]; at: Vec3 }[] = [
   ...spots.flatMap((s) => Array.from({ length: s.men }, (_, k) => ({ spot: s.id, unit: (({ roof: ['crossbowman'], post: ['levy', 'spearman'], table: ['knight'], drum: ['sergeant'], bus: ['levy', 'levy', 'engineer', 'spearman'] }) as Record<string, (typeof UNITS)[number][]>)[s.id][k], at: [s.at[0] + (s.stand?.[k][0] ?? 0), -41, s.at[2] + (s.stand?.[k][1] ?? 0)] as Vec3 }))),
   ...SWIMMERS.map((s) => ({ spot: '', unit: 'levy' as const, at: [s.from[0], -41, s.from[1]] as Vec3 })),
+  // edge.ts
+  ...Array.from({ length: EDGE }, (_, k) => ({ spot: '', unit: (['hookman', 'levy', 'spearman', 'levy', 'levy', 'spearman', 'levy', 'sergeant', 'levy', 'levy', 'levy'] as const)[k], at: [men(k)[0], -41, men(k)[1]] as Vec3 })),
 ];

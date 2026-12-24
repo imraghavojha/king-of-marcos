@@ -8,6 +8,7 @@ import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
 import { calm, closed } from './dam.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
+import { EDGE } from './shallows.ts';
 import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
@@ -70,6 +71,8 @@ function begin(c: C) {
     c.act({ setProp: 'dam', active: false });
     const later = ACTS.indexOf(c.id);
     if (later > 0) { m['lake/at'] = c.tick - 30 * (DOOR.ends + 20); mark(c, 'lake/boat'); for (const k of ['lake/hello', 'lake/ride', 'lake/bolt', 'lake/sorry']) m[k] = m['lake/at']; }
+    // The picture goes by this one. It has to know how long the water has been up.
+    if (later > 0) { const at = m['lake/at'], told = (g.s.told ??= []); if (!told.some((o) => o.id === 'lake/rises')) told.push({ id: 'lake/rises', at }); }
     if (later > 1) for (const s of later > 2 ? spots.filter((o) => !late(o)) : [spot('table'), spot('rice'), spot('post')]) m['lake/is/' + s.id] = 2;
     g.s.players.forEach((p, k) => { const [x, z] = later > 0 ? [MOORED[0] - 0.5 + 0.5 * (k % 2), MOORED[1] + 0.8 * (k - 1.5)] : [441 - 1.4 * k, 214]; p.position = [x, later > 0 ? LAKE + DECK_Y : g.world.groundHeight(x, z, -39), z]; });
   }
@@ -77,7 +80,7 @@ function begin(c: C) {
   for (const piece of ['wagon', 'mast', 'ways']) c.act({ piece, do: 'remove' });
   c.act({ piece: 'door', do: 'start' });
   c.act({ vehicle: 'glassBoat', tag: 'glass', at: [MOORED[0], LAKE, MOORED[1]], yaw: 0.6 });
-  c.act({ person: 'ranger', to: 'hire', pace: 'run' });
+  c.act({ person: 'ranger', to: 'window', pace: 'run' });
   c.act({ vehicle: 'horse', tag: 'mare', at: [...spot('horse').at], yaw: 2.1 });
   for (const s of spots) if (!late(s)) c.act({ setProp: 'save/' + s.id, active: true });
   // Everybody who has nothing to do in it is gone. A lawn full of men who sit under water helps nobody.
@@ -90,7 +93,7 @@ function begin(c: C) {
 
 // ---- The men, the woman with her plants, and where they are now
 /** Nobody but this file moves them. */
-function keep(c: C, i: number) {
+export function keep(c: C, i: number) {
   const g = host(c), a = g.s.army;
   if (a.view.pose[i] !== 8) pose(g, i, 'patrol');
   const q = g.s.acts.squads.find((o) => o.first === i);
@@ -106,7 +109,7 @@ const onDeck = (c: C, n: number): Vec3 => {
   const v = boat(c)!, [u, w] = seats[n % seats.length], s = Math.sin(v.yaw), k = Math.cos(v.yaw);
   return [v.position[0] + u * k + w * s, v.position[1] + DECK_Y, v.position[2] - u * s + w * k];
 };
-function put(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof ANIMS)[number]) {
+export function put(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof ANIMS)[number]) {
   const v = host(c).s.army.view;
   v.x[i] = x; v.y[i] = y; v.z[i] = z; v.yaw[i] = yaw;
   const now = code(anim);
@@ -114,7 +117,7 @@ function put(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof ANIMS)
 }
 /** From the boat over the wet grass, up to where it is dry, one after the other. */
 function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; yaw: number; walks: boolean } {
-  const g = host(c), to = SHORE[(spots.indexOf(s) * 2 + n) % SHORE.length], dx = to[0] - now[0], dz = to[1] - now[2], d = Math.hypot(dx, dz), step = Math.min(d, 1.5 / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
+  const g = host(c), to = SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length], dx = to[0] - now[0], dz = to[1] - now[2], d = Math.hypot(dx, dz), step = Math.min(d, 1.5 / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
   // Where it is deep they are in it up to the chest, and hold each other by the belt.
   return { at: [x, Math.max(g.world.groundHeight(x, z, Math.max(now[1], -39) + 0.6), RIVER + height(c) - 1), z], yaw: d > 0.05 ? Math.atan2(-dx, -dz) : Math.atan2(to[0] - SLIP[0], to[1] - SLIP[1]), walks: d > 0.05 };
 }
@@ -313,7 +316,7 @@ function adrift(c: C) {
 }
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
 function swim(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, n0 = crew.length - SWIMMERS.length, t = since(c, 'lake/at');
+  const g = host(c), a = g.s.army, v = a.view, n0 = crew.length - EDGE - SWIMMERS.length, t = since(c, 'lake/at');
   SWIMMERS.forEach(({ from, to, starts }, k) => {
     const i = slot(c, n0 + k);
     if (i < 0 || a.hp[i] <= 0) return;
