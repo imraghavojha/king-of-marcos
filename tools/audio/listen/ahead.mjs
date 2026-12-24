@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { signals } from './known.mjs';
 import { sent } from './sent.mjs';
-const dir = process.argv[2], WHO = { '01': 'education-commons', '02': 'toll-road', '03': 'dine-in', '07': 'high-water', '08': 'command-performance', '09': 'top-down', 10: 'epiphany', 11: 'streets', 13: 'hines-chem-health', 14: 'mitte-joann', 15: 'blanco' }, out = {}, have = new Set(signals().map((s) => s[0] + ' ' + s[1]));
+const dir = process.argv[2], WHO = { '01': 'education-commons', '02': 'toll-road', '03': 'dine-in', '07': 'high-water', '08': 'command-performance', '09': 'top-down', 10: 'epiphany', 11: 'streets', 12: 'river-side', 13: 'hines-chem-health', 14: 'mitte-joann', 15: 'blanco' }, out = {}, have = new Set(signals().map((s) => s[0] + ' ' + s[1]));
 const now = sent();
 for (const [m, branch] of Object.entries(WHO).sort()) {
   const at = `${dir}/${branch}/content/missions/`, id = fs.readdirSync(at).find((f) => f.startsWith(m)), mission = await (await import(`${at}index.ts`)).loadMission(id);
