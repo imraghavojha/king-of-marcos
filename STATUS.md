@@ -1,4 +1,4 @@
-state: ready
+state: working
 step: 6 of 6. lab, please: d8cea995 (the one commit where the new cars are on by default, with the three patches below; 63b489b2 and fa32be4e are out of date; the branch itself has the new cars behind `?car=2`)
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
@@ -34,6 +34,26 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - **Nobody has seen or driven any of this.** No film yet, no hands on a stick.
 ## Pictures, please
 One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720, tier medium. With `station.mjs`: `QUERY='&car=2' EVERY=4 node tests/sim/film/station.mjs yard-drive course.mp4 '[[0,{}]]' 130`. The player sits beside, the course drives. Question for each station: does one see what its line `look` in `content/missions/yard/drive.ts` says?
+## To be measured
+For whoever counts frames in GTA V footage on the Mac. Most important first. **Only 1, 2 and 3 would change the model**; the rest replaces guesses in the table of `src/shared/CAR.md`. If time is short: 1, 2 and 3 with the saloon, then the pickup, then the bus.
+
+How to count, for all of them:
+- Film from the side or from above if there is one, else the ordinary camera behind. Say frames a second of the film, first frame and last frame. Three tries of each, all three numbers, no mean.
+- **Known length: the car itself**, bumper to bumper, seen from the side at the moment that counts. Take a pickup of 5.4 m, a saloon of 4.8 m, a bus of 12 m, and please write which car it is. Those three are my own assumption for cars of that kind, so also give the result in car lengths: that stays right if the metres are wrong.
+- Do not measure against lane marks or lamps, unless a car has stood beside them first and they are given in car lengths.
+- Speed: from how many frames the car needs for its own length, just before. A needle on the screen is good for "it stands" and for "the same speed as before", not for km/h.
+- Dry straight asphalt, undamaged car, no upgrades, only the driver. Say so where it is not.
+
+1. **Braking distance from 60 and from 100 km/h.** Begins: first frame with the brake lights on. Ends: first frame in which the wheels and a mark on the road no longer move against each other. Wanted: car lengths, and frames. No handbrake. Ours: pickup 17.7 m from 60, saloon 16.6, bus 20.6. *Changes: how much of the tyre the foot uses (`FOOT`).*
+2. **Handbrake: slide angle, how long the tail takes to come round, how long until it is caught.** At about 60 km/h, full steering and a short tug. Begins: rear wheels stand still. (a) Frames until the car points farthest away from the way it travels. (b) That angle, best from above: between the long axis and the line its middle draws, five degrees is good enough. (c) Frames from there until both agree again within about five degrees, and whether the driver counter-steered. Also: held until it stands, how many degrees has it turned? Ours: pickup 43° and back after 1.3 s, saloon 55° and 1.4 s, bus 16° and 0.9 s; held until it stands 152°, 152°, 115°. *Changes: what a sliding tyre keeps, and the hand that calms a spin (`slide`, `calm`).*
+3. **Turning radius at speed: how hard it holds in a bend.** Full steering at a steady speed, about 50 km/h and if possible about 90, no handbrake, no slide. Count the frames for a quarter turn (its long axis has turned by 90°) and the speed. The radius follows from both, no length on the ground is needed. Ours at 50 km/h: pickup 0.85 g, which is a radius of 23 m and 2.6 s for a quarter; saloon 0.93 g, 21 m, 2.4 s; bus 0.63 g, 31 m, 3.5 s. *Changes: grip of the tyres (`front`, `rear`) and how much of the steering is left at speed.*
+4. **Body roll in that same bend.** From straight behind or in front: the angle between the line through both tail lights and the line through the feet of both rear wheels. The largest that stays, not the first swing. Ours: 6.6°, 5.5°, 3.9°. *Changes one number for each car (`lean`), nothing else.*
+5. **Nose dive when braking**, from the side, during 1: the angle of the sill or the door line against the road, standing and at the deepest. Also frames from the brake lights to the deepest point. Ours: 2.1°, 2.4°, 1.2°.
+6. **0 to 100 km/h** (0 to 60 for the bus) from standing: first frame in which a wheel turns, until the car needs as many frames for its own length as it does at that speed: saloon 4.8 m in 0.17 s, pickup 5.4 m in 0.19 s; bus 12 m in 0.72 s for 60. Ours: 9.3 s, 9.2 s, and 9.4 s for the bus to 60.
+7. **How far the camera falls back.** Width of the car on the screen as a share of the picture's width: standing, at about 50 and at about 100 km/h, and the most during hard acceleration. Also: frames until the camera is behind the car again after a quick turn of 90° without touching the mouse or the right stick. For the owner of the camera, nothing in the model hangs on it.
+8. Only if it costs nothing: the smallest circle at walking pace, in car lengths across, outer front wheel. Ours: 11.4 m, 9.2 m, 18.2 m.
+
+The same for GTA IV, if there is footage: 1, 2 and 4 are where the two games are said to differ most.
 ## Needs from others
 - **Owner of the camera:** `src/client/core/camera.ts` follows only the mouse in a car. With keys alone or a stick the road leaves the picture in every bend. `src/client/vehicles/view.ts` has the numbers ready, "Keys, stick, camera" in `src/shared/CAR.md` says which goes where. **Without it the new cars will feel worse than they are.**
 - **Owner of `src/client/core/input.ts`:** triggers as gas and brake while he drives, same place in CAR.md.
@@ -42,7 +62,7 @@ One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720,
   - `car-bots.patch`, owner of `tools/lab/players.ts`: one line, how long a bot stays in a car that does not move.
   - `car-mirror.patch`, owner of the engine, see below.
 - **Owner of the engine:** `git apply src/shared/car-mirror.patch` (`src/client/core/mirror.ts`, about ten lines). Without it a driver who breaks two walls in a row jumps back up to 4 m. Why: "A wall on the driver's own machine" in `src/shared/CAR.md`. Thank you for the `chassis` codec. In `src/sim/vehicles.ts` there is a new small function `breaks()`: a car does not wait for a window that is already coming down.
-- Nobody here can open car magazines or videos (network). Whoever can: stopping distance from 60 km/h, 0 to 60 and lean of a pickup, a saloon and a bus in GTA IV and V, by counting frames, would replace the guesses in the table.
+- Frames counted in GTA V footage: see "To be measured".
 ## Open
 - On ground steeper than about 40 degrees the body stands a few degrees steeper than the ground. Only courses that tip have such ground.
 - For whoever owns crowds: in mission 1 two men stand in one place for 3 s at (3583, -31, -299) and (3564, -31, -313), in mission 11 at (-166, -25, 626). In mission 1 with the old cars too. No car is within 60 m.
