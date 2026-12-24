@@ -23,6 +23,10 @@ import { Audience, drawing, missed, type Seen } from './view.ts';
 /** How somebody misses a film: the ways the document names, and one who does nothing wrong. */
 export const HABITS = ['plays along', 'looks away', 'stops', 'runs back', 'shoots elsewhere', 'goes down', 'stays behind'] as const;
 export type Habit = (typeof HABITS)[number];
+/** The one who wants to get on. After his bouts he does not become obedient either: he always takes the view back to his way. */
+export const IMPATIENT: Habit = 'runs back';
+/** What counts against a moment. Six of the seven have to see it, and the impatient one may miss it. That it never begins or cannot be reached counts with him too. */
+export const counted = (w: { habit: Habit; misses: Miss[] }): Miss[] => (w.habit === IMPATIENT ? w.misses.filter((m) => m.rule !== 'moment missed') : w.misses);
 export interface Miss { rule: 'moment missed' | 'moment never began' | 'moment out of reach'; what: string; step: string; player: number; tick: number; at: Vec3; act: string; picture: string }
 export interface Watched { habit: Habit; misses: Miss[]; /** Steps that somebody missed while he refused with a hand on the mouse, one for each time. */ allowed: string[]; seen: Seen[]; recording: Recording; acts: string[] }
 
@@ -89,6 +93,7 @@ function watchFrom(mission: string, level: () => SimOptions & { mission: Mission
   const options = level(), act = which ?? placeOf(mission, level), own = bigActs(options.mission).includes(act), crew = habit === 'stays behind' ? 2 : 1;
   const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act: from ?? act }) };
   const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
+  if (habit === IMPATIENT) who[0].impatient = true;
   const known = new Set<string>();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;
   const trail: Vec3[] = [], pictures = new Map<Seen, string>(), acts = [actOf(s)];
@@ -212,7 +217,7 @@ type Told = Pick<Watched, 'habit' | 'misses' | 'allowed' | 'recording'> & { best
 
 export async function moments(args: string[], project: string): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, all = !args[0] || args[0] === 'all' || args[0].startsWith('--');
-  const build = simBuild(), wanted = (args[0]?.startsWith('yard-') ? [args[0]] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [];
+  const build = simBuild(), wanted = (args[0]?.startsWith('yard-') ? [args[0]] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [], told: { place: string; habit: Habit; missed: boolean; counted: boolean }[] = [];
   if (!wanted.length) { console.error('Which mission? npm run lab -- moments 09'); return 2; }
   const habits = HABITS.filter((h) => !option('habit') || h === option('habit')), turns: Turn[] = [], several = new Set<string>();
   for (const mission of wanted) {
@@ -224,7 +229,8 @@ export async function moments(args: string[], project: string): Promise<number> 
   const saving: Promise<unknown>[] = [];
   await pool<Turn, Told>(fileURLToPath(import.meta.url), turns, build, ({ mission, act, habit }, w) => {
     if (habit === habits[0]) console.log(`\n${mission}${several.has(mission) ? `, "${act}"` : ''}`);
-    console.log(`${habit.padEnd(18)}${w.misses.length ? 'MISSED' : 'saw it'}  ${w.best}${w.allowed.length ? `   (refused to look at ${w.allowed.join(' and ')}, one each time is allowed)` : ''}`);
+    console.log(`${habit.padEnd(18)}${counted(w).length ? 'MISSED' : w.misses.length ? 'may miss' : 'saw it'}  ${w.best}${w.allowed.length ? `   (refused to look at ${w.allowed.join(' and ')}, one each time is allowed)` : ''}`);
+    told.push({ place: `${mission}${several.has(mission) ? `, "${act}"` : ''}`, habit, missed: !!w.misses.length, counted: !!counted(w).length });
     const name = `moment-${mission}${several.has(mission) ? `-${act}` : ''}-${habit.replace(/\W+/g, '-')}-`;
     // What an earlier run of this tool found for the same player. It may be repaired by now.
     if (existsSync(REPORTS)) for (const old of readdirSync(REPORTS)) if (old.startsWith(name) && /^\d+$/.test(old.slice(name.length))) rmSync(join(REPORTS, old), { recursive: true });
@@ -252,7 +258,13 @@ export async function moments(args: string[], project: string): Promise<number> 
       }
     } catch (error) { console.error(`No real picture: ${String(error).split('\n')[0]}. The drawings are in the reports.`); } finally { await scene.close(); }
   }
-  return list.length ? 1 : 0;
+  // ---- The measure ----
+  const places = [...new Set(turns.map((t) => `${t.mission}${several.has(t.mission) ? `, "${t.act}"` : ''}`))];
+  if (habits.length === HABITS.length) {
+    console.log(`\nSeen by six of seven, and only ${IMPATIENT === 'runs back' ? 'the impatient one (runs back)' : IMPATIENT} may miss something:`);
+    for (const p of places) { const mine = told.filter((x) => x.place === p), blind = mine.filter((x) => x.counted).map((x) => x.habit), free = mine.some((x) => x.missed && !x.counted); console.log(`${p.padEnd(44)}${mine.length < HABITS.length ? `only ${mine.length} of ${HABITS.length} were played` : blind.length ? `NO: missed by ${blind.join(', ')}` : 'yes'}${free ? '   (the impatient one misses something)' : ''}`); }
+  }
+  return told.some((x) => x.counted) ? 1 : 0;
 }
 
 const levels = new Map<string, ReturnType<typeof levelFor>>();
