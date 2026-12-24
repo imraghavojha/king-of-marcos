@@ -1,0 +1,9 @@
+// Compiles every shader of the lean renderer in a browser without a graphics chip. node tools/lean/shaders.mjs
+import { build } from 'vite'; import { chromium } from 'playwright'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const dir = '/tmp/lean-shaders'; mkdirSync(dir, { recursive: true });
+writeFileSync(`${dir}/entry.ts`, `import { Bridge } from '${process.cwd()}/src/client/lean/bridge.ts'; import { SHADERS } from '${process.cwd()}/src/client/lean/shaders.ts'; import { Program } from '${process.cwd()}/src/client/lean/gl.ts';
+const gl = document.createElement('canvas').getContext('webgl2'), bad = [], n = Object.keys(SHADERS).length; for (const [name, [v, f, d]] of Object.entries(SHADERS)) try { new Program(gl, name, v, f, d).finish(); } catch (e) { bad.push(String(e).slice(0, 700)); }
+const b = new Bridge(gl); for (const p of b.programs.values()) try { p.finish(); } catch (e) { bad.push(String(e).slice(0, 700)); } window.done = { n: n + b.programs.size, bad };`);
+await build({ configFile: false, logLevel: 'error', build: { outDir: `${dir}/out`, emptyOutDir: true, target: 'es2023', minify: false, lib: { entry: `${dir}/entry.ts`, formats: ['iife'], name: 'x', fileName: () => 'x.js' } } });
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu'] }), page = await browser.newPage(); page.on('pageerror', (e) => console.log('error', String(e).slice(0, 300)));
+await page.addScriptTag({ content: readFileSync(`${dir}/out/x.js`, 'utf8') }); await page.waitForFunction(() => window.done, null, { timeout: 50_000 }).catch(() => {}); const r = await page.evaluate(() => window.done); console.log(r?.n, 'programs,', r?.bad.length, 'bad'); for (const b of r?.bad ?? []) console.log(b); await browser.close(); process.exitCode = r?.bad.length === 0 ? 0 : 1;

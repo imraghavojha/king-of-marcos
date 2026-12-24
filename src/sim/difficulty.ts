@@ -18,13 +18,17 @@ export interface Level {
   behind: boolean;
   /** Seconds between two gifts for a weak team: in a rest, in a fight. */
   gifts: readonly [number, number];
+  /** Fights with evidence of a habit before they answer it. */
+  evidence: number;
+  /** While the players are meant to breathe, marksmen leave alone whoever has less health than this. */
+  mercy: number;
   /** Metres to the gift at most. */
   giftWithin: number;
 }
 export const LEVELS = {
-  easy: { men: 0.85, rest: 1.3, clumsy: 0.4, pairs: Infinity, late: 9, behind: false, gifts: [10, 25], giftWithin: 24 },
-  regular: { men: 1, rest: 1, clumsy: 0.2, pairs: 3, late: 5, behind: true, gifts: [15, 40], giftWithin: 34 },
-  hard: { men: 1.1, rest: 0.75, clumsy: 0.05, pairs: 1, late: 0, behind: true, gifts: [35, Infinity], giftWithin: 34 },
+  easy: { men: 0.85, rest: 1.3, clumsy: 0.4, pairs: Infinity, late: 9, behind: false, evidence: 4, mercy: 65, gifts: [10, 25], giftWithin: 24 },
+  regular: { men: 1, rest: 1, clumsy: 0.2, pairs: 3, late: 5, behind: true, evidence: 3, mercy: 45, gifts: [15, 40], giftWithin: 34 },
+  hard: { men: 1.1, rest: 0.75, clumsy: 0.05, pairs: 1, late: 0, behind: true, evidence: 2, mercy: 0, gifts: [35, Infinity], giftWithin: 34 },
 } as const satisfies Record<string, Level>;
 const ORDER = ['easy', 'regular', 'hard'] as const;
 

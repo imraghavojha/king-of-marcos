@@ -832,6 +832,94 @@ def boxleaf(c):
                 c.poly([(x, y), (m[0] + n[0], m[1] + n[1]), e, (m[0] - n[0], m[1] - n[1])], r.choice(["#3a5a2c", "#466834", "#2f4a26", "#55753c"]))
 
 
+# Marks on the ground. Soft edged: their opacity is blended, not cut.
+def soft(c, seed, blobs, alpha, tones, blur=3.0):
+    """Clouds of many soft dots, clear at the rim."""
+    import numpy as np
+    r = random.Random(seed)
+    veil = Image.new("L", c.im.size, 0)
+    d = ImageDraw.Draw(veil)
+    for x, y, q, a in blobs(r):
+        d.ellipse([(x - q) * S, (y - q) * S, (x + q) * S, (y + q) * S], fill=int(255 * a))
+    veil = veil.filter(ImageFilter.GaussianBlur(blur * S))
+    rng = np.random.default_rng(seed)
+    n = np.asarray(Image.fromarray((rng.random((c.h // 2, c.w // 2)) * 255).astype("uint8")).resize(c.im.size, Image.BICUBIC), float) / 255
+    a = np.asarray(veil, float) / 255 * (0.62 + 0.55 * n) * alpha
+    yy, xx = np.mgrid[0:c.im.size[1], 0:c.im.size[0]]
+    rim = np.minimum(np.minimum(xx, c.im.size[0] - 1 - xx) / (c.im.size[0] * 0.04), np.minimum(yy, c.im.size[1] - 1 - yy) / (c.im.size[1] * 0.04)).clip(0, 1)
+    rgb = np.array(Image.new("RGB", (1, 1), tones[0]).getpixel((0, 0)), float) * (0.85 + 0.3 * n[..., None])
+    c.im = Image.fromarray(np.dstack([rgb.clip(0, 255), (a * rim * 255).clip(0, 255)]).astype("uint8"), "RGBA")
+
+
+def oil(i):
+    def blobs(r):
+        out = [(64 + r.gauss(0, 9), 64 + r.gauss(0, 13), r.uniform(12, 25), 1) for _ in range(5)]
+        out += [(64 + r.gauss(0, 24), 64 + r.gauss(0, 30), r.uniform(1.2, 5), r.uniform(.5, 1)) for _ in range(34)]
+        return out
+    return lambda c: soft(c, 40 + i, blobs, 0.86, ["#17150f"], 1.6)
+
+
+for i in range(3):
+    CARDS[f"mark_oil_{i}"] = (128, 128, oil(i))
+
+
+@card(256, 256)
+def mark_arc(c):
+    """Two tyres turning out of a bay: a quarter circle round the lower left corner, darker where the wheel was forced."""
+    def blobs(r):
+        out = []
+        for q in (150, 222):
+            for j in range(210):
+                t = j / 209
+                a = t * math.pi / 2
+                w = 0.75 * math.sin(math.pi * min(1, t * 1.15)) ** 0.6
+                if r.random() < 0.92:
+                    out.append((q * math.cos(a) + r.gauss(0, 1.6), 256 - q * math.sin(a) + r.gauss(0, 1.6), 4.4, w * r.uniform(.6, 1)))
+        return out
+    soft(c, 51, blobs, 0.62, ["#191816"], 1.0)
+
+
+@card(64, 384)
+def mark_tread(c):
+    """Where wheels always roll: a dark, polished band."""
+    soft(c, 52, lambda r: [(32 + r.gauss(0, 5), r.uniform(-10, 394), r.uniform(7, 14), r.uniform(.25, .7)) for _ in range(330)], 0.42, ["#1d1b18"], 3.5)
+
+
+@card(256, 256)
+def mark_dirt(c):
+    """What rain and brooms leave: a brown cloud with no edge."""
+    soft(c, 53, lambda r: [(128 + r.gauss(0, 48), 128 + r.gauss(0, 44), r.uniform(8, 34), r.uniform(.15, .6)) for _ in range(120)], 0.5, ["#2b241b"], 7)
+
+
+@card(384, 64)
+def mark_edge(c):
+    """Silt along a kerb: thick at the lower edge, gone at the upper."""
+    soft(c, 54, lambda r: [(r.uniform(0, 384), 66 - abs(r.gauss(0, 15)), r.uniform(3, 12), r.uniform(.3, .9)) for _ in range(520)], 0.8, ["#2c241a"], 2.4)
+
+
+def worn(c, draw, seed, keep=0.72):
+    """Road paint after eight summers: chipped, thin where tyres cross."""
+    import numpy as np
+    c.im = Image.new("RGBA", c.im.size, (0, 0, 0, 0))
+    c.d = ImageDraw.Draw(c.im)
+    draw(c)
+    a = np.asarray(c.im, float)[..., 3] / 255
+    rng = np.random.default_rng(seed)
+    def cloud(k):
+        return np.asarray(Image.fromarray((rng.random((max(2, c.h // k), max(2, c.w // k))) * 255).astype("uint8")).resize(c.im.size, Image.BICUBIC), float) / 255
+    n = 0.5 * cloud(3) + 0.3 * cloud(9) + 0.3 * cloud(26)
+    a = a * np.clip((n - (1.04 - keep)) * 5 + 0.45, 0, 0.92)
+    rgb = np.ones((*a.shape, 3)) * [196, 190, 172] * (0.86 + 0.2 * cloud(4))[..., None]
+    c.im = Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).astype("uint8"), "RGBA")
+
+
+for i in range(2):
+    CARDS[f"mark_line_{i}"] = (32, 400, (lambda i: lambda c: worn(c, lambda c: c.box(5, 3, 22, 394, "#ffffff"), 60 + i, (0.70, 0.58)[i]))(i))
+for i in range(10):
+    CARDS[f"mark_digit_{i}"] = (56, 84, (lambda i: lambda c: worn(c, lambda c: c.text(str(i), 28, 46, 86, "#ffffff", "din"), 70 + i, 0.72))(i))
+CARDS["mark_arrow"] = (120, 300, lambda c: worn(c, lambda c: (c.box(50, 110, 20, 180, "#ffffff"), c.poly([(60, 8), (108, 120), (12, 120)], "#ffffff")), 81, 0.62))
+
+
 for i in range(2):
     def print_(c, i=i):
         """A shod hoof in thin mud: the crescent of the shoe, some of it missing, toe upwards."""
@@ -865,6 +953,190 @@ def mirror(c):
     for _ in range(9):
         x, y = r.uniform(0, 160), 210 - r.expovariate(0.05)
         c.oval(x, y, 0.7, 0.9, "#b9c0be")
+
+
+# The common building
+INK, CREAM = "#2b3a3e", "#efeadd"
+
+
+def plan(c, name, beds, rooms_, seed):
+    """A flat from above, as leasing offices hang them."""
+    c.box(0, 0, c.w, c.h, CREAM)
+    c.text(name, c.w / 2, 26, 26, INK, "futura")
+    c.text(beds, c.w / 2, 47, 10, "#7a6a50", "sans")
+    x0, y0, s = 24, 66, 1.0
+    for x, y, w, h, title, tone in rooms_:
+        c.box(x0 + x * s, y0 + y * s, w * s, h * s, tone, 0, INK, 2.4)
+        c.text(title, x0 + (x + w / 2) * s, y0 + (y + h / 2) * s, 8.5, INK, "sans")
+        c.d.arc([(x0 + x + w - 24) * S, (y0 + y + h - 12) * S, (x0 + x + w) * S, (y0 + y + h + 12) * S], 180, 270, "#8a8272", 2)
+    c.line([(x0, y0 + 262), (x0 + 216, y0 + 262)], "#8a8272", 1)
+    c.text("ARBO SAN MARCOS  not to scale", c.w / 2, c.h - 16, 8, "#7a6a50", "sans")
+
+
+WARM, COOL = "#e3d8bf", "#cfd9d6"
+CARDS["plan_a"] = (264, 344, lambda c: plan(c, "THE CYPRESS", "2 bedrooms, 2 baths, 912 sq ft", ((0, 0, 92, 96, "Bedroom", WARM), (92, 0, 44, 60, "Bath", COOL), (136, 0, 80, 96, "Bedroom", WARM), (0, 96, 60, 70, "Bath", COOL), (60, 96, 156, 104, "Living room", CREAM), (0, 166, 60, 84, "Kitchen", COOL), (60, 200, 156, 50, "Balcony", "#dcd9cb")), 1))
+CARDS["plan_b"] = (264, 344, lambda c: plan(c, "THE PECAN", "4 bedrooms, 2 baths, 1,410 sq ft", ((0, 0, 72, 88, "Bed 1", WARM), (72, 0, 72, 88, "Bed 2", WARM), (144, 0, 72, 88, "Bed 3", WARM), (0, 88, 54, 62, "Bath", COOL), (54, 88, 108, 34, "Hall", CREAM), (162, 88, 54, 62, "Bath", COOL), (0, 150, 72, 100, "Bed 4", WARM), (72, 150, 86, 100, "Living", CREAM), (158, 150, 58, 100, "Kitchen", COOL)), 2))
+CARDS["plan_c"] = (264, 344, lambda c: plan(c, "THE MESQUITE", "studio, 1 bath, 498 sq ft", ((0, 0, 140, 150, "Living and sleeping", WARM), (140, 0, 76, 74, "Bath", COOL), (140, 74, 76, 76, "Closet", "#dcd9cb"), (0, 150, 90, 100, "Kitchen", COOL), (90, 150, 126, 100, "Balcony", CREAM)), 3))
+
+
+@card(512, 352)
+def site_map(c):
+    c.box(0, 0, 512, 352, "#dcdcc8")
+    c.poly([(0, 40), (120, 0), (512, 0), (512, 26), (150, 52), (0, 96)], "#a9bfc4")
+    c.text("SAN MARCOS RIVER", 300, 16, 11, "#5f7f88", "sans")
+    c.poly([(0, 318), (512, 268), (512, 300), (0, 350)], "#b9b4a8")
+    c.text("AQUARENA SPRINGS DR", 180, 325, 10, "#6a665c", "sans")
+    for x, y, w, h, n in ((46, 96, 150, 44, "1"), (60, 178, 150, 44, "2"), (300, 70, 160, 44, "3"), (320, 190, 150, 44, "4")):
+        c.box(x, y, w, h, "#b98f6a", 0, INK, 1.6)
+        c.box(x + w / 2 - 24, y + 14, 48, 16, "#9db088", 0, INK, 1)
+        c.text(n, x + 18, y + h / 2, 22, INK, "futura")
+    c.box(222, 226, 78, 42, "#7a3a34", 0, INK, 1.6)
+    c.text("YOU ARE HERE", 261, 247, 9.5, CREAM, "bold")
+    c.oval(262, 172, 30, 18, "#6fa3ad", INK, 1.2)
+    c.text("POOL", 262, 172, 9, INK, "bold")
+    r = random.Random(3)
+    for _ in range(60):
+        x, y = r.uniform(8, 504), r.uniform(52, 268)
+        if not any(a - 8 < x < a + w + 8 and b - 8 < y < b + h + 8 for a, b, w, h in ((46, 96, 150, 44), (60, 178, 150, 44), (300, 70, 160, 44), (320, 190, 150, 44), (222, 150, 80, 120))):
+            c.oval(x, y, 5, 5, r.choice(["#8fa57c", "#9db088", "#7f976e"]))
+    c.box(14, 268, 104, 40, CREAM, 3, INK, 1)
+    c.text("ARBO", 66, 282, 20, INK, "futura")
+    c.text("resident map", 66, 299, 9, "#7a6a50", "sans")
+
+
+@card(200, 164)
+def award(c):
+    c.box(0, 0, 200, 164, CREAM)
+    c.box(8, 8, 184, 148, CREAM, 0, "#b08d4f", 2)
+    c.text("Certificate", 100, 38, 25, INK, "serif")
+    c.lines(["of occupancy", "this building may hold", "148 persons"], 100, 66, 11, "#5a5245", "sans", 1.5, "mm")
+    c.scribble(60, 128, 80, 1, INK, 4, 2)
+    c.oval(164, 126, 13, 13, "#a8433a")
+
+
+@card(300, 384)
+def menu_chalk(c):
+    c.box(0, 0, 300, 384, "#22282a")
+    r = random.Random(2)
+    for _ in range(26):
+        x, y = r.uniform(0, 300), r.uniform(0, 384)
+        c.line([(x, y), (x + r.uniform(20, 90), y + r.uniform(-14, 14))], "#2a3133", 7)
+    c.text("THE KETTLE", 150, 44, 38, "#e6e0cf", "marker")
+    c.line([(50, 70), (250, 66)], "#c9a55c", 2)
+    for i, (a, b) in enumerate((("coffee", "free"), ("tea", "free"), ("second coffee", "free"), ("washing your cup", "priceless"))):
+        c.text(a, 28, 104 + i * 36, 21, "#e6e0cf", "hand", "lm")
+        c.text(b, 272, 104 + i * 36, 21, "#c9a55c", "hand", "rm")
+    c.line([(40, 250), (260, 252)], "#5a6466", 1.5)
+    c.lines(["WINTER BREAK", "machine is off till Jan 4", "take the milk home!"], 150, 282, 21, "#e6e0cf", "hand", 1.5, "mm")
+
+
+@card(200, 280)
+def gym_rules(c):
+    c.box(0, 0, 200, 280, "#26292d")
+    c.box(0, 0, 200, 52, "#c06a34")
+    c.text("RACK IT", 100, 27, 34, "#f1ece0", "impact")
+    c.lines(["Wipe it down.", "Put it back.", "No filming others.", "Open 5 am to midnight.", "You lift alone", "at your own risk."], 100, 80, 15, "#e4dfd2", "bold", 1.9, "mm", 180)
+
+
+@card(200, 330)
+def easel(c):
+    c.box(0, 0, 200, 330, "#f1ecdf")
+    c.box(0, 0, 200, 70, "#28464a")
+    c.text("WINTER BREAK", 100, 26, 23, CREAM, "futura")
+    c.text("office hours", 100, 51, 14, "#c9a55c", "hand")
+    c.lines(["Mon to Fri  10 to 2", "Dec 24, 25, 31  closed", "Jan 1  closed"], 100, 98, 14.5, INK, "sans", 1.65, "mm", 184)
+    c.line([(24, 168), (176, 168)], "#b08d4f", 1.5)
+    c.lines(["Nobody home?", "Drip your faucets", "below 32 degrees.", "Pipes don't care", "that it is Texas."], 100, 190, 15, "#7a3a34", "hand", 1.5, "mm", 184)
+
+
+def brochure(i):
+    tone, title = (("#28464a", "LIVE BY THE RIVER"), ("#a9654a", "BRING A FRIEND"), ("#6f7a56", "RENEW EARLY"))[i]
+
+    def f(c):
+        c.box(0, 0, 105, 210, CREAM)
+        c.fade(0, 0, 105, 96, tone, "#d8cba8" if i else "#9dbcc0")
+        c.poly([(0, 96), (0, 74), (30, 52), (60, 70), (84, 58), (105, 72), (105, 96)], tone)
+        c.lines(title.split(" "), 52, 114, 13.5, INK, "futura", 1.1, "mm", 92)
+        c.scribble(12, 172, 80, 4, "#8a8272", 2.4, i)
+    return f
+
+
+for i in range(3):
+    CARDS[f"brochure_{i}"] = (105, 210, brochure(i))
+
+
+@card(128, 70)
+def exit_sign(c):
+    c.box(0, 0, 128, 70, "#efe6d8")
+    c.text("EXIT", 64, 37, 50, "#c02a1c", "bold", "mm", 104)
+
+
+@card(400, 224)
+def screen_hit(c):
+    """A dark screen with one hole in it and what runs out from there."""
+    c.fade(0, 0, 400, 224, "#0a0b0d", "#121417")
+    r = random.Random(6)
+    x0, y0 = 262, 92
+    for i in range(22):
+        a, x, y = r.uniform(0, 6.28), x0, y0
+        pts = [(x, y)]
+        for _ in range(r.randrange(3, 9)):
+            a += r.gauss(0, 0.22)
+            q = r.uniform(12, 36)
+            x, y = x + q * math.cos(a), y + q * math.sin(a)
+            pts.append((x, y))
+        c.line(pts, r.choice(["#5d666b", "#3f474b", "#7d888c"]), r.uniform(0.4, 1.1))
+    for q in (16, 34, 60):
+        for _ in range(7):
+            a = r.uniform(0, 6.28)
+            c.line([(x0 + q * math.cos(a), y0 + q * math.sin(a)), (x0 + q * math.cos(a + 0.6), y0 + q * math.sin(a + 0.6))], "#4a5357", 0.6)
+    c.oval(x0, y0, 5, 6, "#000000")
+
+
+@card(200, 150)
+def arcade_screen(c):
+    c.fade(0, 0, 200, 150, "#0c0f12", "#15191d")
+    c.box(14, 10, 172, 130, "#101417", 14)
+    c.line([(40, 16), (22, 60)], "#2a3238", 5)
+
+
+@card(200, 72)
+def arcade_top(c):
+    c.fade(0, 0, 200, 72, "#47222c", "#1f2a3c")
+    c.text("RIVER RAIDER", 100, 30, 28, "#d8b25a", "impact", "mm", 184)
+    c.text("1 or 2 players", 100, 57, 10, "#b9b4a6", "sans")
+
+
+@card(160, 220)
+def poster_games(c):
+    paper(c, "#e8dfc8")
+    c.box(0, 0, 160, 84, "#34463a")
+    c.lines(["GAME", "NIGHT"], 80, 28, 36, "#e8dfc8", "impact", 1.05, "mm")
+    c.lines(["Thursdays at 8", "Pool, ping pong,", "one arcade machine", "that takes your quarters"], 80, 108, 12.5, "#34463a", "sans", 1.6, "mm", 146)
+    c.lines(["loser cleans", "the popcorn machine"], 80, 186, 13, "#a8433a", "hand", 1.3, "mm", 146)
+
+
+# On the floor inside
+@card(128, 256)
+def mark_foot(c):
+    """Two wet boots, one step, toes upwards."""
+    def blobs(r):
+        out = []
+        for x, y in ((38, 182), (90, 66)):
+            for _ in range(95):
+                t = r.uniform(-1, 1)
+                w = 13 if t < 0.25 else 10
+                if -0.02 < t < 0.24 and r.random() < 0.85:
+                    continue
+                out.append((x + r.uniform(-w, w) * math.sqrt(max(0.05, 1 - abs(t) ** 3)), y + t * 42, r.uniform(1.6, 3.6), r.uniform(.5, 1)))
+        return out
+    soft(c, 90, blobs, 0.55, ["#17150f"], 1.0)
+
+
+@card(256, 256)
+def mark_wet(c):
+    """Rain and river water that somebody brought in."""
+    soft(c, 91, lambda r: [(128 + r.gauss(0, 34), 128 + r.gauss(0, 40), r.uniform(8, 30), 1) for _ in range(26)] + [(128 + r.gauss(0, 60), 128 + r.gauss(0, 60), r.uniform(1.5, 6), r.uniform(.4, 1)) for _ in range(60)], 0.5, ["#17150f"], 2.2)
 
 
 def draw():

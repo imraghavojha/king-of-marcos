@@ -1,4 +1,5 @@
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
+import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -225,6 +226,15 @@ export const course: CourseDef = {
       ],
       cues: [{ t: 0, what: 'creak', at: [0, 0, 0], energy: 0.2 }],
     },
+    // The same shutter once more, waiting rolled up. Somebody of theirs lets it down while the players are in the office.
+    {
+      id: 'shutter2',
+      at: front4(-1.75, -2.2, 2.78),
+      yaw: YAW,
+      blocks: [{ at: [0, 1.5, 0], half: [0.05, 1.5, 3.2], surface: 'metal', look: 'steel' }],
+      keys: [{ t: 0.9, move: [0, -2.78, 0], ease: 'fall' }],
+      cues: [{ t: 0.9, what: 'hit', at: [0, 0, 0], energy: 0.3 }],
+    },
     // The outside of the whole north-east wing above the ground floor, twenty metres of it.
     piece(
       'wing',
@@ -268,6 +278,8 @@ const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.positi
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
 
+/** In the passage, one behind the other, before the ceiling that comes down. */
+const SLAB: Vec3[] = [court(LANE, -5), court(LANE + 0.4, -4.2), court(LANE - 0.4, -3.8), court(LANE, -3)];
 export const big: Big = {
   place: 'court',
   steps: [
@@ -295,7 +307,7 @@ export const big: Big = {
       when: (c) => deep(c, -3.4),
       atMost: 7,
       matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 0.85, wider: 6 },
-      stand: [court(LANE, -5), court(LANE + 0.4, -4.2), court(LANE - 0.4, -3.8), court(LANE, -3)],
+      stand: SLAB,
       actions: [start('slab'), start('flight', 0.9)],
       behind: 'court',
       men: 'flee',
@@ -393,10 +405,33 @@ export function run(c: C) {
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), 0.7);
+  // Nobody has gone in and the step would not wait any longer. From the court its ceiling cannot be seen, so they are under the wall when it breaks.
+  if (at('slab', 0, 'pulled') && !deep(c, -2.4)) c.players.forEach((_, i) => put(c, i, SLAB[i % SLAB.length], court(LANE, MOUTH)));
   // To the left, to the right, never where they run.
   ([[2, [3602, -32.2, -338]], [5, [3574, -32, -346]], [8, [3604, -32.4, -358]], [12, [3600, -32.4, -345]]] as [number, Vec3][]).forEach(([seconds, to], i) => {
     if (c.big === 'lot' && at('lot', seconds, 'stone' + i)) stone(c, to, 1.5, true);
   });
   // Five seconds with everybody at the door, or nine with one of them. Nobody has to wait for a friend who has gone to make tea.
   if (c.big === 'lot' && up(c).some(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + (up(c).every(atDoor) ? 1.8 : 1);
+}
+/** On their feet at this place, looking at that one. */
+function put(c: C, i: number, at: Vec3, to: Vec3) {
+  const g = host(c),
+    p = g.s.players[i],
+    seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
+  if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
+  p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]];
+  p.velocity = [0, 0, 0];
+  p.vehicle = null;
+  p.health = Math.max(45, Math.min(p.health, 70));
+  p.stance = 'stand';
+  delete p.stunt;
+  p.motion = newMotion();
+  p.yaw = Math.atan2(at[0] - to[0], at[2] - to[2]);
+  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+}
+/** Whoever was miles away when the horn went is found by riders and runs until they are back at the pool, where everybody is running. */
+export function drivenHome(c: C) {
+  c.players.forEach((_, i) => put(c, i, [3527 + (i % 2) * 1.6, -31.5, -311 + (i >> 1) * 1.6], court(-6, 9)));
+  c.counters['run/lost'] = 0;
 }

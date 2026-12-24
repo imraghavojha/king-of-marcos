@@ -6,6 +6,7 @@ import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerT
 import { isMissionId, parseText, RateLimit } from './guard.ts';
 import { eventSize, eventWorth, Interest } from './interest.ts';
 import { LagHistory } from './lag.ts';
+import { habitsTold } from '../src/shared/habits.ts';
 import { onRoomClock } from './room-clock.ts';
 import type { HostedSim, SimFactory } from './sim-contract.ts';
 
@@ -52,6 +53,8 @@ interface Slot {
   /** Ticks we ran on repeated input. That many late frames are folded together, so the player ends where they predicted. */
   owed: number;
   idle: number;
+  /** What the army remembers of him from the mission before. */
+  habits?: readonly number[];
 }
 export interface RoomStats { tick: number; players: number; connected: number; soldiers: number; tickMs: number; tickMaxMs: number; bytesPerPlayer: number }
 
@@ -113,12 +116,12 @@ export class Room {
     const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
     const slot: Slot = {
       id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
-      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, idle: 0,
+      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, idle: 0, habits: hello.habits,
     };
     this.slots[id] = slot;
     this.connect(slot, connection);
     if (this.sim && !this.starting) {
-      this.sim.join({ id, character, name: slot.name });
+      this.sim.join({ id, character, name: slot.name, habits: slot.habits });
       this.welcome(slot);
     } else await this.restart();
     this.roster();
@@ -187,6 +190,8 @@ export class Room {
     this.latest = snapshot;
     this.lag.record(snapshot.tick, snapshot.soldiers);
     this.remember(events);
+    // Said at the end of a mission. The next one in this room begins with it.
+    for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
     this.frame.update(snapshot);
     if (events.some((e) => e.type === 'mission' && e.phase === 'restore')) {
       // Walls are standing again and the dead are back, so everyone starts from a clean picture.
@@ -227,7 +232,7 @@ export class Room {
       do {
         this.startAgain = false;
         this.seed = randomBytes(4).readUInt32LE() >>> 1;
-        const players = this.slots.filter((s) => s !== null).map(({ id, character, name }) => ({ id, character, name }));
+        const players = this.slots.filter((s) => s !== null).map(({ id, character, name, habits }) => ({ id, character, name, habits }));
         const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, seed: this.seed, players });
         if (this.closed) return;
         this.sim = sim;

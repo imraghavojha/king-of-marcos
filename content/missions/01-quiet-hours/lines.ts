@@ -30,8 +30,18 @@ export const lines = {
   runner: say('student', 'My keys. I don’t have my keys!'),
   // Guns
   rifle: say('player', 'Sorry, Dad.'),
+  // Three ways to the office
+  home1: say('homesick', 'I walked here from Lyon. I do not want this. I want to go home.'),
+  home2: say('homesick', 'They are on the roof of the next house. Do not go under them.'),
+  priest: say('priest', 'Do not look at the lights! They are only lamps! They are only lamps!'),
+  loot: say('looter', 'It is cold inside this box. Come and feel. It is winter in the box.'),
+  hurt1: say('ana', 'Hey. Hey, please. I can’t feel my foot.'),
+  hurt2: say('mechanic', 'Put her down here. I’ve got her. Take what’s in the cabinet.'),
+  shutPool: say('player', 'They’ve closed the pool deck. Another way.'),
+  shutFour: say('player', 'They’re inside four now. Not through there.'),
+  shutNorth: say('player', 'That’s a wall of shields. Not that way.'),
   // Truck
-  mechanic0: say('mechanic', 'I’ve got a truck and a dead battery. Cables are in the office. Shotgun too.'),
+  mechanic0: say('mechanic', 'I’ve got a truck and a dead battery. Cables are in the clubhouse. Shotgun too.'),
   mechanic1: say('mechanic', 'Clip them on. Red to red.'),
   mechanic2: say('mechanic', 'Battery’s dead. I need a minute. Keep them off me!'),
   mechanic3: say('mechanic', 'Almost. Hold those cables on!'),
@@ -39,12 +49,13 @@ export const lines = {
   // Way out
   block: say('player', 'I’m not stopping.'),
   stop: say('father', 'Hey! Hey! We’ve got a kid here!'),
+  wrongWay: say('student', 'Wrong way! You’re going the wrong way!'),
   dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'I should see what that was.'),
   idleRun: say('player', 'Everybody’s running into three.'),
   idleRunUpstairs: say('player', 'We can’t stay up here.'),
-  idleArmed: say('player', 'The office. Behind the pool.'),
+  idleArmed: say('player', 'The clubhouse. Behind the pool.'),
   idleBack: say('player', 'Back to the truck. Come on.'),
   idleTruck: say('mechanic', 'Hey! I can’t do this alone!'),
   idleRoad: say('player', 'The interstate. Get up on the interstate.'),

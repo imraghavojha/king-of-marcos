@@ -6,6 +6,7 @@ import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
 import { canReach, haul } from './drag.ts';
+import { guardOf } from './pressure.ts';
 import { fainted, tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
 import { alone, canFree } from './hook.ts';
@@ -294,7 +295,17 @@ function revive(g: Game, i: number) {
   if (by !== null || (players.length === 1 && k.self && k.frame.buttons & B.use)) {
     if (++k.rescue >= (by === null ? 60 : 42)) {
       if (by === null) k.self = false;
-      p.health = 57;
+      p.health = by === null ? 57 : 78;
+      const friend = by === null ? undefined : players.find((q) => q.id === by);
+      if (friend) {
+        // Whoever helps up a friend gets his breath back as well, and nobody falls upon the two while they stand up.
+        friend.health = Math.min(100, friend.health + 12);
+        for (const q of [p, friend]) {
+          const guard = guardOf(g, q);
+          guard.strike = Math.max(guard.strike, g.s.time + 60);
+          guard.shot = Math.max(guard.shot, g.s.time + 75);
+        }
+      }
       p.stance = 'crouch';
       p.motion = newMotion();
       k.rescue = 0;

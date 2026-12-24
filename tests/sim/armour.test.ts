@@ -49,7 +49,9 @@ test('a breastplate turns a pistol round, a tunic does not, and a rifle goes thr
   // From behind, so that shields do not matter either.
   const at = (i: number, w: WeaponId) => (hit(g, i, w, 1.25) as { armor?: string } | undefined)?.armor;
   assert.equal(at(plated, 'pistol'), 'deflect');
-  assert.equal(a.hp[plated], a.max[plated]);
+  // It still hurts, but only as a blow.
+  assert.ok(a.hp[plated] < a.max[plated] && a.hp[plated] > a.max[plated] * 0.75);
+  assert.equal(a.stun[plated], 0);
   assert.equal(at(plated, 'huntingRifle'), 'pierce');
   assert.equal(at(bare, 'pistol'), 'none');
 });

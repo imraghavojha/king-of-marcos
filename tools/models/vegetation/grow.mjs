@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 const OUT = process.argv[2];
 const BARK = { liveoak: 0, juniper: 1, cypress: 2, pecan: 3, elm: 4, crepe: 5, palm: 6, succulent: 7 };
-const CARD = { liveoak_a: 0, liveoak_b: 1, juniper_a: 2, juniper_b: 3, redoak: 4, pecan: 5, elm: 6, cypress: 7, mossball: 8, crepe: 9, sabal: 10, shrub: 11, cane: 12, grass_dry: 13, grass_green: 14, litter: 15, liveoak_far: 16, box: 17, nandina: 18, rosemary: 19, plume: 20, muhly: 21, ivy: 22, weed: 23, pansy_y: 24, pansy_p: 25, cattail_a: 26, cattail_b: 27, rice: 28, drift: 29, mulch: 30, soil: 31 };
+const CARD = { liveoak_a: 0, liveoak_b: 1, juniper_a: 2, juniper_b: 3, redoak: 4, pecan: 5, elm: 6, cypress: 7, mossball: 8, crepe: 9, sabal: 10, shrub: 11, cane: 12, grass_dry: 13, grass_green: 14, litter: 15, liveoak_far: 16, box: 17, nandina: 18, rosemary: 19, plume: 20, muhly: 21, ivy: 22, weed: 23, pansy_y: 24, pansy_p: 25, cattail_a: 26, cattail_b: 27, rice: 28, drift: 29, mulch: 30, soil: 31, yaupon: 32, inside: 33, strap: 34 };
 
 let seed = 1;
 const rnd = () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -129,6 +129,24 @@ function card(mesh, { p, d, roll, size, width = 1, layer, limb, ao, centre, flex
   for (let r = 0; r < rows; r++) { const a = start + r * 2; mesh.tri(a, a + 1, a + 3); mesh.tri(a, a + 3, a + 2); }
 }
 
+/**
+ * The dark inside of a dense bush: a closed lumpy body in the colour of leaves in deep shade. It is drawn before the leaves of the same plant,
+ * so nothing shines through, and whatever lies behind it costs nothing to shade. `square` 1 is an egg, towards 0 a box.
+ */
+function core(mesh, level, { c, r, square = 1, lump = 0.08, s = 1, ao = [0.30, 0.62], dent }) {
+  const nu = [14, 9, 6][level], nv = [7, 5, 3][level], start = mesh.v.length, bend = (x) => Math.sign(x) * Math.abs(x) ** square, at = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const a = (i / nu) * 6.28318, b = (j / nv - 0.5) * 3.14159, d = [bend(Math.cos(a)) * bend(Math.cos(b)), bend(Math.sin(b)), bend(Math.sin(a)) * bend(Math.cos(b))];
+    const w = 1 + lump * (Math.sin(d[0] * 5 + s) + Math.sin(d[1] * 6 + s * 2.3) + Math.sin(d[2] * 5.5 + s * 1.7)); let p = [c[0] + d[0] * r[0] * w, c[1] + d[1] * r[1] * w, c[2] + d[2] * r[2] * w];
+    if (dent) { const e = len(sub(p, dent.p)) / dent.r; if (e < 1) p = mix(p, [p[0], p[1], c[2]], 0.75 * (1 - e * e)); }
+    at.push([p, norm([d[0] / r[0], d[1] / r[1], d[2] / r[2]]), i / nu, d[1]]);
+  }
+  // The picture is about 55 cm of leaves. Whole repeats around, so that the seam closes.
+  const round = Math.max(1, Math.round((3.4 * (r[0] + r[2])) / 0.62));
+  for (const [p, n, u, up] of at) mesh.vert(p, n, 0.04, u * round, (p[1] + 1) / 0.62, 16 + CARD.inside, 0, ao[0] + (ao[1] - ao[0]) * clamp(up * 0.5 + 0.5), 1, 0);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = start + j * (nu + 1) + i; mesh.tri(q, q + nu + 1, q + 1); mesh.tri(q + 1, q + nu + 1, q + nu + 2); }
+}
+
 const LODS = [
   { cards: 1, sides: (r) => (r > 0.16 ? 14 : r > 0.07 ? 9 : r > 0.03 ? 6 : r > 0.012 ? 4 : 3), min: 0, tolerance: 0.012, rows: 1 },
   { cards: 0.62, sides: (r) => (r > 0.16 ? 8 : r > 0.06 ? 5 : 3), min: 0.012, tolerance: 0.05, rows: 1 },
@@ -195,6 +213,7 @@ function tree(spec, s) {
     const n = Math.max(6, Math.round(spots.length * lod.cards)), grow = Math.min(lod.cards ** -0.5 * (spec.leafy ? 0.94 : 0.86), 2.9);
     // Outermost first: they hide the rest, which then costs nothing to shade.
     for (const k of spots.slice(0, n).sort((a, b) => b.ao - a.ao)) card(leaf, { p: k.p, d: k.d, roll: k.roll, size: k.size * grow, width: spec.card.width ?? 1, layer: level > 1 && spec.card.far !== undefined ? spec.card.far : k.layer, limb: k.limb, ao: k.ao, centre: k.centre, flex: 0.65, bend: spec.card.bend ?? 0, rows: lod.rows, puff: spec.leafy ? [0.62, 0.74, 0.86][level] : 0.5 });
+    if (spec.core) { const all = leaf.i; leaf.i = []; core(leaf, level, { ...spec.core, s }); leaf.i.push(...all); }
     if (spec.moss && level < 2) for (let m = 0; m < spec.moss; m++) {
       seed = s * 31 + m; const c = chains[(rnd() * Math.min(chains.length, 60)) | 0], i = 1 + ((rnd() * (c.pts.length - 1)) | 0); if (c.r[i] > 0.11 || c.pts[i][1] < 2) continue;
       const size = range(0.14, 0.30), p = add(c.pts[i], [0, c.r[i] - size * 0.5, 0]); for (const roll of level ? [0.4] : [0.4, 1.97]) card(leaf, { p, d: [0, 1, 0], roll: roll + m, size, layer: CARD.mossball, limb: c.limb, ao: 0.9, centre: add(p, [0, size / 2, 0]), flex: 0.3, puff: 0.6 });
@@ -239,6 +258,7 @@ const redoak = (s, H, R) => tree({ name: 'redoak', H, R, bole: H * 0.2, bark: 'e
 const crepe = (s, H, R, stems) => tree({ name: 'crepe', H, R, bole: H * 0.42, stems, splay: 0.26, bark: 'crepe', crown: egg(R, H * 0.42, H, 0.6), points: 420, step: 0.2, reach: 2.4, kill: 0.36, up: 0.3, wobble: 0.08, boleWobble: 0.03, trunkRadius: 0.052, tipRadius: 0.0055, flare: 0, flareHeight: 0.2, centre: 0.45, tile: 0.55, knuckles: H * 0.56,
   card: { size: 0.62, every: 0.3, maxRadius: 0.018, spread: 0.45, tip: 2, out: 0.15, lift: 0.5, layers: [CARD.crepe] } }, s);
 const shrubLeaf = (s, H, R) => tree({ name: 'shrub', H, R, bole: 0.1, stems: 4, splay: 0.5, leafy: true, bark: 'elm', crown: lumpy(egg(R, 0.12, H, 0.45, 0.3), s, 3, -0.45), points: 260, step: 0.13, reach: 1.6, kill: 0.27, up: 0.05, wobble: 0.15, trunkRadius: 0.022, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
+  core: { c: [0, H * 0.46, 0], r: [R * 0.50, H * 0.30, R * 0.50], lump: 0.13 },
   card: { size: 0.40, every: 0.09, maxRadius: 0.02, spread: 0.95, tip: 2, out: 0.4, lift: 0.2, layers: [CARD.shrub] } }, s);
 const shrubBare = (s, H, R) => tree({ name: 'thicket', H, R, bole: 0.15, stems: 5, splay: 0.45, bark: 'elm', crown: egg(R, 0.2, H, 0.6), points: 240, step: 0.17, reach: 1.8, kill: 0.36, up: 0.12, wobble: 0.18, trunkRadius: 0.02, tipRadius: 0.004, flare: 0, flareHeight: 1, centre: 0.4, tile: 0.5,
   card: { size: 0.5, every: 0.18, maxRadius: 0.02, spread: 0.8, tip: 1, out: 0.3, lift: 0.2, layers: [CARD.elm] } }, s);
@@ -289,15 +309,51 @@ const bunch = (s, H, green) => custom('bunchgrass', H, H * 0.8, 0.1, (_, leaf, l
 const knees = custom('knees', 0.7, 0.9, 0.3, (bark, _, level) => { seed = 8; for (let k = 0; k < 9; k++) { const a = rnd() * 6.28, q = 0.15 + rnd() * 0.75, h = range(0.22, 0.7), x = Math.cos(a) * q, z = Math.sin(a) * q; const c = { pts: [0, 0.25, 0.6, 0.9, 1].map((t) => [x + gauss() * 0.01, -0.2 + (h + 0.2) * t, z]), r: [0.13, 0.085, 0.055, 0.035, 0.004].map((r) => r * (0.6 + h)), limb: 0 }; tube(bark, c, { layer: BARK.cypress, sides: [8, 5, 4][level], picks: level ? [0, 2, 4] : [0, 1, 2, 3, 4], tile: 0.5, flex: () => 0, ao: (p) => 0.5 + clamp(p[1]) }); } });
 
 /** Leaf sprays standing out from the surface of a solid shape, over a dark core that stops light from showing through. */
-const clipped = (name, s, layer, count, size, form, H, R) => custom(name, H, R, 0.05, (bark, leaf, level) => {
-  seed = s; const n = Math.round(count * [1, 0.5, 0.22][level]);
-  for (let k = 0; k < n; k++) { const { p, d, ao } = form(k, n); card(leaf, { p: add(p, d, -size * 0.55), d: norm(add(d, [gauss() * 0.35, 0.25 + gauss() * 0.2, gauss() * 0.35])), roll: rnd() * 6.28, size: size * range(0.8, 1.2) * [1, 1.35, 1.95][level], layer, limb: 0, ao: clamp(ao * range(0.85, 1.05)), centre: add(p, d, -0.5), flex: 0.22, puff: 0.7 }); }
+const clipped = (name, s, layer, count, size, form, H, R, more) => custom(name, H, R, 0.05, (bark, leaf, level) => {
+  seed = s; more?.(bark, leaf, level); const n = Math.round(count * [1, 0.5, 0.22][level]);
+  for (let k = 0; k < n; k++) { const f = form(k, n); if (!f) continue; const { p, d, ao, long = 1 } = f; card(leaf, { p: add(p, d, -size * 0.5), d: norm(add(d, [gauss() * 0.35, 0.35 + gauss() * 0.25, gauss() * 0.35])), roll: rnd() * 6.28, size: size * long * range(0.8, 1.2) * [1, 1.32, 1.9][level], layer, limb: 0, ao: clamp(ao * range(0.82, 1.05)), centre: add(p, d, -0.5), flex: 0.22, puff: 0.7 }); }
 });
-const boxHedge = clipped('box', 31, CARD.box, 120, 0.27, () => { const x = range(-0.55, 0.55), u = rnd(), side = rnd() < 0.5 ? 1 : -1; if (u < 0.36) return { p: [x, range(0.90, 0.98), range(-0.33, 0.33)], d: [0, 1, 0], ao: 1 }; const y = rnd() ** 0.8 * 0.95; return { p: [x, y, side * (0.36 - 0.05 * y)], d: [0, 0.1, side], ao: 0.38 + 0.6 * y }; }, 1.0, 0.65);
-const boxBall = clipped('box', 32, CARD.box, 95, 0.30, (k, n) => { const y = 1 - 1.72 * (k + 0.5) / n, a = k * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), d = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: [d[0] * 0.50, 0.46 + d[1] * 0.46, d[2] * 0.50], d, ao: 0.45 + 0.55 * clamp(y * 0.6 + 0.55) }; }, 0.95, 0.6);
+/** Stems between the soil and the leaves. */
+const legs = (bark, level, s, n, reach, top, r = 0.011) => { if (level === 2) return; seed = s * 13 + 5; for (let k = 0; k < n; k++) { const a = rnd() * 6.283, x = reach[0] * (rnd() * 2 - 1), z = reach[1] * (rnd() * 2 - 1), h = top * range(0.8, 1.2), mid = [x * 1.15 + gauss() * 0.02, h * 0.5, z * 1.15 + gauss() * 0.02]; tube(bark, { pts: [[x * 0.8, -0.08, z * 0.8], mid, [x * 1.5 + Math.cos(a) * 0.05, h, z * 1.5 + Math.sin(a) * 0.05]], r: [r * 1.3, r, r * 0.7], limb: 0 }, { layer: BARK.elm, sides: level ? 3 : 5, picks: level ? [0, 2] : [0, 1, 2], tile: 0.4, flex: () => 0, ao: (p) => 0.75 - 0.5 * clamp(p[1] / top) }); } };
+/**
+ * One metre of clipped hedge along x, 70 cm deep and 85 cm high. Its ends have the same height in every variant, so any two fit together.
+ * `bite`: where something tore a piece out and the twigs show. `shoots`: how many twigs have outgrown the last cut.
+ */
+const hedge = (s, { bite, shoots = 5, sag = 0, name = 'hedge' } = {}) => {
+  const top = (x) => 0.80 - sag * Math.max(0, 1 - (x / 0.36) ** 2) + 0.022 * Math.sin(x * 9 + s) * (1 - (x / 0.55) ** 2), hole = bite && { p: [bite[0], bite[1], bite[2] * 0.33], r: bite[3] };
+  return clipped(name, s, CARD.box, 128, 0.27, (k, n) => {
+    if (k >= n - Math.round(shoots * n / 128)) { const x = range(-0.45, 0.45), z = range(-0.22, 0.22); return { p: [x, top(x) + 0.06, z], d: norm([gauss() * 0.25, 1, gauss() * 0.25]), ao: 1, long: range(0.9, 1.25) }; }
+    const x = range(-0.53, 0.53), side = rnd() < 0.5 ? 1 : -1; let q;
+    if (rnd() < 0.34) q = { p: [x, top(x) + range(-0.03, 0.02), range(-0.31, 0.31)], d: [0, 1, 0], ao: 1 };
+    else { const y = 0.10 + 0.70 * rnd() ** 0.85; q = { p: [x, y, side * (0.33 - 0.05 * y + 0.02 * Math.sin(x * 7 + y * 9 + s))], d: [0, 0.12, side], ao: 0.42 + 0.60 * y }; }
+    return hole && len(sub(q.p, hole.p)) < hole.r * range(0.75, 1.1) ? null : q;
+  }, 1.0, 0.65, (bark, leaf, level) => {
+    core(leaf, level, { c: [0, 0.44 - sag * 0.3, 0], r: [0.54, 0.32 - sag * 0.3, 0.255], square: 0.42, lump: 0.022, s, dent: hole }); legs(bark, level, s, 6, [0.40, 0.12], 0.22);
+    if (hole && level < 2) for (let k = 0; k < 9; k++) { const z = Math.sign(hole.p[2]), p0 = [hole.p[0] + gauss() * 0.10, hole.p[1] - 0.12 + gauss() * 0.05, hole.p[2] - z * 0.20], p1 = add(p0, [gauss() * 0.10, range(0.08, 0.20), z * range(0.10, 0.22)]); tube(bark, { pts: [p0, p1], r: [0.006, 0.0025], limb: 0 }, { layer: BARK.elm, sides: 3, picks: [0, 1], tile: 0.3, flex: () => 0.1, ao: () => 0.6 }); }
+  });
+};
+/** A round bush. `ragged` 0 is clipped to a ball, 1 has not seen shears for years. */
+const bush = (name, s, layer, H, R, count, size, ragged) => {
+  const wave = (d) => 1 + ragged * 0.16 * (Math.sin(d[0] * 4.3 + s) + Math.sin(d[1] * 5.1 + s * 2.1) + Math.sin(d[2] * 4.7 + s * 3.3)), mid = H * 0.50, ry = H * 0.44, rx = R * 0.80;
+  return clipped(name, s, layer, count, size, (k, n) => {
+    const y = 1 - 1.80 * (k + 0.5) / n, a = k * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), d = [Math.cos(a) * q, y, Math.sin(a) * q], w = wave(d) * range(1 - 0.10 * ragged, 1 + 0.06 * ragged);
+    return { p: [d[0] * rx * w, mid + d[1] * ry * w, d[2] * rx * w], d: norm([d[0], d[1] + 0.25 * ragged, d[2]]), ao: 0.45 + 0.55 * clamp(y * 0.6 + 0.55), long: y > 0.35 && rnd() < 0.22 * ragged ? 1.35 : 1 };
+  }, H, R, (bark, leaf, level) => { core(leaf, level, { c: [0, mid, 0], r: [rx * 0.76, ry * 0.78, rx * 0.76], lump: 0.03 + 0.07 * ragged, s }); legs(bark, level, s, 5, [R * 0.18, R * 0.18], H * 0.26, 0.012); });
+};
+const boxHedge = hedge(31, { name: 'box' }), boxBall = bush('box', 32, CARD.box, 0.95, 0.60, 112, 0.25, 0.25);
+/** Fans on long stalks that come straight out of the ground. */
+const palmetto = (s, H) => custom('palmetto', H, 0.9, 0.05, (_, leaf, level) => { seed = s; const n = [13, 9, 6][level]; for (let k = 0; k < n; k++) { const a = k * 2.39996 + s, el = 1.35 - 0.95 * (k / n) ** 0.8; card(leaf, { p: [Math.cos(a) * 0.05, -0.05, Math.sin(a) * 0.05], d: norm([Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)]), roll: 1.5708 + gauss() * 0.35, size: H * range(0.85, 1.1), layer: CARD.sabal, limb: 0, ao: 0.95 - 0.3 * (k / n), centre: [0, -0.2, 0], flex: 0.3, bend: 0.10, rows: [4, 2, 1][level], puff: 0.45 }); } });
 const rosemary = clipped('rosemary', 33, CARD.rosemary, 46, 0.46, (k, n) => { const y = 1 - 0.95 * (k + 0.5) / n, a = k * 2.39996, q = Math.sqrt(Math.max(0, 1 - y * y)), d = [Math.cos(a) * q, y, Math.sin(a) * q]; return { p: [d[0] * 0.42, 0.10 + d[1] * 0.34, d[2] * 0.42], d, ao: 0.55 + 0.45 * y }; }, 0.65, 0.65);
 const stems = (name, s, layer, n, H, R, size, more) => custom(name, H, R, 0.05, (bark, leaf, level) => { seed = s; const m = Math.max(2, Math.round(n * [1, 0.6, 0.35][level])); for (let k = 0; k < m; k++) { const a = k * 2.39996, q = Math.sqrt((k + 0.4) / m) * R * 0.42, p = [Math.cos(a) * q, -0.03, Math.sin(a) * q]; card(leaf, { p, d: norm([p[0] * 0.7 / R + gauss() * 0.10, 1, p[2] * 0.7 / R + gauss() * 0.10]), roll: a + gauss(), size: size * range(0.72, 1.12) * [1, 1.08, 1.2][level], width: [1, 1.15, 1.35][level], layer: Array.isArray(layer) ? layer[k % layer.length] : layer, limb: 0, ao: 0.92, centre: [0, H * 0.2, 0], flex: 0.4, bend: 0.03, rows: level ? 1 : 2, puff: 0.65 }); } more?.(leaf, level); });
-const nandina = (s, H) => stems('nandina', s, CARD.nandina, 9, H, 0.55, H);
+/** Bare canes from one root, each with a loose head of fronds. */
+const nandina = (s, H) => custom('nandina', H, 0.55, 0.05, (bark, leaf, level) => {
+  seed = s; const canes = 10; for (let k = 0; k < canes; k++) {
+    const a = k * 2.39996 + s, q = Math.sqrt((k + 0.4) / canes), h = H * range(0.52, 0.86) * (1.05 - 0.25 * q), foot = [Math.cos(a) * q * 0.11, -0.05, Math.sin(a) * q * 0.11], head = [Math.cos(a) * q * 0.24, h, Math.sin(a) * q * 0.24], fronds = 5, keep = [5, 3, 1][level];
+    if (level < 2) tube(bark, { pts: [foot, add(mix(foot, head, 0.5), [gauss() * 0.02, 0, gauss() * 0.02]), head], r: [0.008, 0.007, 0.005], limb: 0 }, { layer: BARK.elm, sides: level ? 3 : 4, picks: level ? [0, 2] : [0, 1, 2], tile: 0.35, flex: (p) => 0.25 * clamp(p[1] / H), ao: () => 0.55 });
+    for (let f = 0; f < fronds; f++) { const b = a + f * 1.9 + gauss() * 0.3, u = 1 - 0.16 * f, el = 1.15 - 0.27 * f, size = range(0.36, 0.48) * (H + 0.4) / 1.4, roll = 1.5708 + gauss() * 0.7, d = norm([Math.cos(b) * Math.cos(el), Math.sin(el), Math.sin(b) * Math.cos(el)]); if (f >= keep) continue; card(leaf, { p: mix(foot, head, u), d, roll, size: size * [1, 1.25, 2.0][level], layer: CARD.nandina, limb: 0, ao: 0.62 + 0.38 * u * (h / H), centre: [0, H * 0.35, 0], flex: 0.4, bend: 0.16, rows: level ? 1 : 2, puff: 0.6 }); }
+  }
+});
+const border = (s, H) => stems('border', s, CARD.strap, 6, H, 0.28, H * 1.05);
 const muhly = stems('muhly', 41, CARD.muhly, 9, 0.85, 0.6, 0.88);
 const pampas = (s) => stems('pampas', s, CARD.grass_dry, 13, 2.6, 1.3, 1.65, (leaf, level) => { for (let k = 0; k < [11, 8, 6][level]; k++) { const a = k * 2.39996 + s, q = 0.10 + 0.22 * rnd(); card(leaf, { p: [Math.cos(a) * q, 0, Math.sin(a) * q], d: norm([Math.cos(a) * 0.17 + gauss() * 0.04, 1, Math.sin(a) * 0.17 + gauss() * 0.04]), roll: a, size: range(2.0, 2.75), width: [0.62, 0.7, 0.85][level], layer: CARD.plume, limb: 0, ao: 1, centre: [0, 1, 0], flex: 0.5, bend: 0.05, rows: level ? 1 : 3, puff: 0.6 }); } });
 const reed = (s, H) => stems('reed', s, [CARD.cattail_a, CARD.cattail_b], [9, 7, 11][s % 3], H, 0.7, H);
@@ -327,6 +383,10 @@ const VARIANTS = [
   cane(1), cane(2), agave, yucca(1, 0), yucca(2, 0.7), pear(1), pear(2), bunch(1, 0.85, false), bunch(2, 0.6, false), bunch(3, 0.7, true), knees,
   boxHedge, boxBall, rosemary, nandina(51, 1.15), nandina(52, 0.85), muhly, pampas(1), pampas(2), reed(3, 1.9), reed(4, 1.35), reed(5, 2.3), weedy(61, 0.34), weedy(62, 0.55), pansies(1), pansies(2), vine(1), vine(2), sapling(1, 3.4, 0.95), sapling(2, 2.3, 0.7), sapling(3, 4.6, 1.3), rice(1), rice(2),
   patch('drift', CARD.drift, 1.55, 0.55, 0.055, 1), patch('drift', CARD.drift, 1.25, 1.05, 0.05, 2), patch('drift', CARD.drift, 1.5, 0.30, 0.035, 3), patch('mulch', CARD.mulch, 1.45, 1.25, 0.05, 1), patch('soil', CARD.soil, 1.35, 0.80, 0.014, 1), patch('soil', CARD.soil, 1.7, 1.5, 0.016, 2),
+  // instances.bin refers to plants by their place in this list, so new ones go to the end. planted.mjs spreads neighbours over the variants of a family.
+  hedge(71, { shoots: 9 }), hedge(72, { bite: [0.12, 0.52, 1, 0.24], shoots: 4 }), hedge(73, { sag: 0.10, shoots: 6 }), hedge(74, { bite: [-0.2, 0.74, -1, 0.20], shoots: 8 }),
+  bush('ball', 75, CARD.box, 1.0, 0.58, 112, 0.26, 0.45), bush('yaupon', 76, CARD.yaupon, 1.15, 0.68, 118, 0.33, 0.8), bush('yaupon', 77, CARD.yaupon, 1.0, 0.75, 118, 0.33, 1), bush('yaupon', 78, CARD.yaupon, 1.4, 0.62, 118, 0.34, 0.9),
+  nandina(79, 1.0), palmetto(80, 1.15), palmetto(81, 0.85), border(82, 0.36), border(83, 0.28),
 ];
 
 function pack(kind) {

@@ -1,6 +1,6 @@
 import { clamp, face, mix, type Frame, type Model } from './score.ts';
 import type { Snapshot } from '../../shared/types.ts';
-import type { Pose } from './people.ts';
+import { facing, type Pose } from './people.ts';
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
@@ -88,9 +88,11 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
             ? 'wave'
             : walk
               ? 'run'
-              : hidden || p.kind === 'wounded'
-                ? 'hide'
-                : 'wait';
+              : p.kind === 'wounded'
+                ? 'floor'
+                : hidden
+                  ? 'hide'
+                  : 'wait';
     const pos = mix(before, p.position, alpha);
     if (p.id.startsWith('held') && f.m.id === '10-epiphany') {
       const k = Number(p.id.slice(4));
@@ -132,7 +134,8 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
                     : p.kind,
       pos,
       pose,
-      walk ? face(before, p.position) : face(pos, f.s.players[0]?.position ?? f.m.start),
+      // Nobody turns to the player with the whole body. Who comes close is looked at, see folk/mind.ts.
+      walk ? face(before, p.position) : facing('person:' + p.id, pos),
       {},
     );
   }

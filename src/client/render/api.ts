@@ -47,6 +47,8 @@ class RenderApi {
   grade: Grade = NEUTRAL;
   /** Soft light beside the lens, 0 to 1, for films that want a face with a dark side. null: the renderer decides. Put it back to null afterwards. */
   fill: number | null = null;
+  /** Soldiers to darken the ground under instead of the snapshot's, for films and tests. */
+  crowd: import('../../shared/types.ts').SoldierView | null = null;
   snap = true;
   /** Set by the render module. */
   staticListener: ((box: THREE.Box3 | undefined, casts: boolean) => void) | null = null;

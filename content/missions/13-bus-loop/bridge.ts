@@ -99,15 +99,30 @@ export function tower(c: C) {
     state.gone.push(0);
     c.act({ signal: 'tower/here' });
   }
+  if (c.id === 'tower' && mark(c, 'decks/clear')) clearDecks(c);
   // Whoever was quick has not earned a minute of waiting. It is behind the trees on the corner then, and nobody sees the step.
   if (c.id === 'tower' && c.piece('roller') > 0 && c.piece('roller') < ROLL - 24 && mark(c, 'roller/hurried')) state.starts[0] = c.tick - Math.round((ROLL - 24) * 30);
   // The driver keeps the bus alive until it leaves. After that it can burn.
   if (!down(c)) for (const tag of ['coach', 'second']) { const bus = c.vehicle(tag); if (bus) bus.health = Math.max(bus.health, 900); }
+  // It has arrived, and somebody is up there.
+  if (c.big === 'comes' && rolled(c)) mark(c, 'keep/ready');
+  // It takes its time until somebody has had a good look at it.
+  if (c.big === 'comes' && c.players.some((p) => { const x = SHORT[0] - p.position[0], z = SHORT[2] - p.position[2]; return p.health > 0 && (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / Math.hypot(x, z) > 0.86; })) c.counters['comes/seen'] = (c.counters['comes/seen'] ?? 0) + 1;
   if (c.big === 'rams' && since(c, 'big/rammed') < 0 && c.piece('keep') > 1.85) {
     mark(c, 'big/rammed');
     crush(c);
   }
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
+}
+/** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
+function clearDecks(c: C) {
+  const { s } = host(c), v = s.army.view, gone: number[] = [];
+  for (let i = 0; i < v.count; i++) {
+    if (!(s.army.hp[i] > 0) || v.engine[i]) continue;
+    const x = v.x[i] + 600, z = v.z[i] + 36.1, a = -0.704 * x - 0.71 * z, o = 0.71 * x - 0.704 * z;
+    if (a > -24 && a < 48 && o > -46 && o < 3 && !c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 16)) gone.push(v.id[i]);
+  }
+  for (const id of gone) c.retire(id);
 }
 /** The parapet where the bridge comes down. By place: panel numbers change with every build of the garage. */
 function crush(c: C) {
@@ -121,6 +136,8 @@ function crush(c: C) {
 const deck: Spot[] = [edge(12, -5.5), edge(17, -7), edge(9.5, -6.5), edge(14.5, -8.5)];
 const floor: Spot[] = [[-0.7, 1], [0.8, 1], [-0.8, -1], [0.8, -1]].map(([x, z]) => ({ on: 'keep', at: [x, TOP + 0.02, z] as Vec3 }));
 const man = (unit: 'levy' | 'manAtArms' | 'spearman' | 'crossbowman' | 'sergeant', x: number, z: number) => ({ spawn: { unit, at: aboard(x, TOP + 0.05, z), yaw: YAW, count: 1, fixed: true, group: 'bridgemen', contingent: 'guild' as const } });
+/** Two bowmen under the roof. They have the first word, from where it stands. */
+const nest = [-1.2, 1.2].map((x) => ({ spawn: { unit: 'crossbowman' as const, at: [SHORT[0] + x * Math.cos(YAW) - 1.8 * Math.sin(YAW), SHORT[1] + 15.4, SHORT[2] - x * Math.sin(YAW) - 1.8 * Math.cos(YAW)] as Vec3, yaw: YAW, count: 1, fixed: true, group: 'nest', contingent: 'guild' as const } }));
 /** Its head, with the fire under the roof. The parapet hides the bridge itself until it comes through it. */
 const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3, pull: 1, wider: 3 };
 /** Nobody of the living stands on it any more. */
@@ -131,20 +148,19 @@ export const bridge: Big = {
   late: deck,
   steps: [
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge] },
-    { id: 'rams', after: 3.2, atMost: 100, when: rolled, faces: true, matters: HEAD, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
+    { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, ...nest] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 145 || since(c, 'keep/ready') > 11), faces: true, matters: HEAD, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
     {
-      id: 'across', after: 3.4, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
+      id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
         ...([['manAtArms', -0.8, -8.6], ['spearman', 0.8, -8.4], ['levy', -0.7, -6.8], ['manAtArms', 0.8, -6.5], ['levy', -0.8, -4.8], ['spearman', 0.7, -4.4], ['crossbowman', -1.2, -0.8], ['sergeant', 0.9, 0]] as const).map(([u, x, z]) => man(u, x, z)),
-        ...[-1.2, 1.2].map((x) => ({ spawn: { unit: 'crossbowman' as const, at: aboard(x, 15.4, -1.8), yaw: YAW, count: 1, fixed: true, group: 'nest', contingent: 'guild' as const } })),
         { setProp: 'eye', active: true }, { signal: 'bridge/men' }, lines.hook,
       ],
     },
-    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14, -1], half: [2.3, 2.4, 3.4] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked, { piece: 'keep', do: 'then', in: 2.6 }] },
-    // Uphill, over what slides towards them, to where the deck begins.
-    { id: 'tips', after: 2.6, matters: { at: edge(15.4, -1.5, 25.6), half: [3.6, 1.7, 1.7], pull: 1, wider: 8 }, actions: [{ signal: 'bridge/tips' }] },
-    { id: 'falls', after: 3, atMost: 6.4, when: off, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4, 2.9], pull: 1, wider: 8 }, stand: deck, men: 'busy' },
-    { id: 'look back', after: 4, matters: { at: edge(20, 8, 27.5), half: [4, 4.5, 4], pull: 1 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
+    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked] },
+    // The cable holds, the wheels of the bus spin. It gives when somebody looks along the bridge. Uphill, over what slides towards them, to where the deck begins.
+    { id: 'tips', after: 2.4, faces: true, when: (c) => !off(c), atMost: 17, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }] },
+    { id: 'falls', after: 2.8, atMost: 5.8, when: off, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'busy' },
+    { id: 'look back', after: 4.6, matters: { at: edge(20, 8, 27.5), half: [4, 5, 4], pull: 1, wider: 2 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
   ],
 };

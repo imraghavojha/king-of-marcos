@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as first from '../../../../content/missions/16-first-day/places.ts';
-import { INDEX_PATH, cutGround } from '../../../../src/shared/city-load.ts';
+import { cutGround } from '../../../../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../../../../src/shared/height.ts';
 import type { Vec3 } from '../../../../src/shared/types.ts';
 import { World } from '../../../../src/sim/world.ts';
@@ -41,7 +41,8 @@ for (const slug of ['quad-evans', 'quad-flowers', 'quad-centennial']) {
   for (const n of nodes) if (n.extras!.set) sets[n.extras!.set] = (sets[n.extras!.set] ?? 0) + 1;
 
   const built = await buildHero(slug, 0), ground = loadHeight(bytes(GROUND_PATH));
-  cutGround(ground, JSON.parse(readFileSync(new URL('assets/built/' + INDEX_PATH, root), 'utf8')).cuts ?? []); cutGround(ground, built.cuts);
+  // The surveyed ground with this building's own cuts. What other buildings and the grounds round the Quad dig away is not measured here.
+  cutGround(ground, built.cuts);
   const world = new World([built.building], ground), { origin: [ox, oy, oz], yaw } = JSON.parse(readFileSync(here + 'hero.json', 'utf8')) as { origin: Vec3; yaw: number }, c = Math.cos(yaw), s = Math.sin(yaw);
   /** Where people stand: the places, the points of mission 16 in and round the building, and every doorway with a step on either side. */
   const spots: Record<string, Vec3> = {};

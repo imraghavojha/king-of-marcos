@@ -1,5 +1,5 @@
 """Lampasas. python3 tools/city/heroes/quad-lampasas/model.py
-y points south, downhill. Brown stucco, clay tile, arches at the plaza and big windows between white columns above. This file is the shell; rooms.py fills it and moves nothing."""
+y points south, downhill. Brown stucco, clay tile, arches at the plaza and big windows between white columns above. This file is the shell; rooms.py fills it, and cuts what cut.json names."""
 import sys
 from pathlib import Path
 

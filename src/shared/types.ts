@@ -255,7 +255,8 @@ export interface SessionConfig {
   /** What earlier missions decided. Missions play without it. */
   campaign?: import('../../content/missions/campaign.ts').Campaign;
   seed: number;
-  players: { id: PlayerId; character: CharacterId; name: string }[];
+  /** habits: what the army remembers of him from the missions before. See habits.ts. */
+  players: { id: PlayerId; character: CharacterId; name: string; habits?: readonly number[] }[];
 }
 
 /** The client's only link to the simulation, whether it runs in a worker or on a server. */

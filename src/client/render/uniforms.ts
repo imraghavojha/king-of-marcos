@@ -35,6 +35,8 @@ export const environment = {
   lens: v2(),
   /** 1 while the camera is under a roof, and how much dust hangs in the air of rooms. */
   indoor: make(0), roomAir: make(0.001),
+  /** How much darker the world outside is shown while the camera stands in a lit room before dawn. 1 otherwise. */
+  outdoors: make(1),
   /** Soft light beside the lens, as a share of what the exposure expects. */
   fill: make(0.65),
   groundRadiance: v3(),

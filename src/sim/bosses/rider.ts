@@ -1,0 +1,291 @@
+import type { Vec3 } from '../../shared/types.ts';
+import { hurt } from '../combat.ts';
+import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
+import { charge, clear, frights, mounts, pass, rearing, rears, riding, shows, thrown, type Fright, type Pass } from './ride.ts';
+
+// The captain of Saint Orsola and her horse, mission 15.
+//   field   a line, shown, and then ridden to its end. A falcon over somebody makes him surer of the line. Out of it, or into a house.
+//   house   he comes in after you, on horseback, along the same way every time. She slows at corners, and does not go past what frightens her.
+//   foot    without the horse he is a man with a sabre who whistles. If she comes, it begins again. If somebody holds or rides her, it is over.
+// Taught before: something frightens her where everybody can see it. That is the way to win without a shot at either of them.
+
+export interface Country {
+  /** Where he is seen first. */
+  at: Vec3;
+  yaw?: number;
+  field: { center: Vec3; radius: number };
+  /** The way he takes through the house, from the outside to the outside. */
+  through: readonly Vec3[];
+  inside(at: Vec3): boolean;
+  /** Where his dogs come from. None: no dogs. */
+  kennel?: Vec3;
+  /** Anything of the mission's own that a horse is afraid of, in this tick: a bell, a banner coming down, a lot of water. */
+  frights?(c: C): readonly Fright[];
+  /** Tag of the horse once she is free. */
+  tag?: string;
+}
+const SABRE: Blow = { id: 'sabre', tell: 17, fixed: TELL, shape: 'arc', reach: 2.7, arc: 0.3, damage: 34, push: 3, rest: 36, under: true };
+export const def = (l: Country): Def => ({
+  name: 'rider', boss: 'orsolaCaptain', phases: ['field', 'house', 'foot'], blows: [SABRE], gives: 0.5,
+  // A long shield on the side he shows you. Bringing the horse round he cannot hold it up, and from behind there is none.
+  ward: 0.25,
+  spawn: { at: l.at, yaw: l.yaw, mounted: true, group: 'rider' },
+});
+export const TAG = 'orsola/horse';
+export const PASS: Pass = { speed: 12, tell: 30, fixed: 22, reach: 1.2, damage: 46, wheel: 48 };
+const MARKED = 16;
+/** Ticks of whistling before she starts, and how often he tries before he understands. */
+const WHISTLE = 45, CALLS = 2;
+
+function falcon(b: Body, l: Country) {
+  const { g, i } = b, a = g.s.army;
+  if (b.has('falcon') && a.disabled[i] && b.once('falcon/shot')) b.say('falcon/shot');
+  if (a.disabled[i] || g.s.birds.some((x) => x.soldier === i + 1)) return;
+  const p = b.pick(70, (q) => !l.inside(q.position));
+  if (!p || b.since('falcon') < 540) return;
+  b.mark('falcon');
+  const at = b.at;
+  g.s.birds.push({ soldier: i + 1, position: [at[0], at[1] + 3.4, at[2]], target: p.id, ticks: 260 });
+  b.say('falcon');
+}
+/** They find whoever hides. As many as people, never more than four, never while some are left. */
+function dogs(b: Body, l: Country, why: boolean) {
+  if (!l.kennel || !why || b.since('dogs') < 750 || b.c.alive('rider/dogs')) return;
+  b.mark('dogs');
+  b.say('dogs');
+  b.c.act({ spawn: { unit: 'dog', at: l.kennel, count: Math.min(4, 1 + b.standing().length), fixed: true, group: 'rider/dogs', contingent: 'orsola' } });
+}
+/** Something frightened her. */
+function shy(b: Body, l: Country): boolean {
+  if (rearing(b)) return true;
+  const f = frights(b, l.frights?.(b.c));
+  if (!f) return false;
+  // The first time belongs to everybody. Nobody has to be in danger for it.
+  b.teach('horse');
+  if (rears(b)) fall(b, l);
+  return rearing(b);
+}
+function fall(b: Body, l: Country) {
+  thrown(b, l.tag ?? TAG);
+  b.enter(2);
+  b.opens(75, 'thrown');
+}
+
+function field(b: Body, l: Country) {
+  const out = b.standing().filter((p) => !l.inside(p.position));
+  falcon(b, l);
+  if (riding(b)) {
+    const whom = b.c.players.find((p) => p.id === b.get('last')), how = pass(b, { ...PASS, fixed: whom?.markedTicks ? MARKED : PASS.fixed });
+    if (how === 'stopped') {
+      // There was no gap. She knew it before he did.
+      b.teach('horse');
+      if (rears(b)) fall(b, l);
+    }
+    if (how === 'done') b.add('passes');
+    return;
+  }
+  // Everybody has gone in. He gives them a moment, and then he comes after them.
+  if (out.length) b.mark('outAt');
+  else if (b.since('outAt') > 240 && b.phase === 0 && b.standing().length) return b.enter(1);
+  const p = b.pick(75, (q) => !l.inside(q.position) && clear(b, q));
+  if (p) {
+    const d = flat(p.position, b.at);
+    if (d > 11) return charge(b, p);
+    // Too close to get up any speed. Away from them first.
+    const at = b.at, k = 16 / Math.max(1, d), home = l.field.center;
+    const to: Vec3 = [at[0] + (at[0] - p.position[0]) * k, at[1], at[2] + (at[2] - p.position[2]) * k];
+    if (b.go(flat(to, home) < l.field.radius ? to : home, 7.5, 2) || b.since('ridesOff') > 90) b.mark('ridesOff');
+    return;
+  }
+  dogs(b, l, b.t > 450);
+  // Along the edge, looking for a line.
+  const n = b.get('round'), a = n * 1.05, at: Vec3 = [l.field.center[0] + Math.sin(a) * l.field.radius * 0.7, l.field.center[1], l.field.center[2] + Math.cos(a) * l.field.radius * 0.7];
+  if (b.go(at, 6, 2.5) || b.since('roundAt') > 200) {
+    b.mark('roundAt');
+    b.add('round');
+  }
+}
+
+/** The sabre from the saddle, to both sides. He goes on riding. */
+function cut(b: Body) {
+  const t = b.since('cutAt'), tell = Math.max(TELL, shows(b, { ...PASS, tell: 17 }));
+  if (t > 80) {
+    const at = b.at, p = b.standing().find((q) => {
+      const dx = q.position[0] - at[0], dz = q.position[2] - at[2], d = Math.hypot(dx, dz);
+      return d < 5.5 && Math.abs(q.position[1] - at[1]) < 1.6 && (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw)) / Math.max(d, 0.1) > 0.3 && b.sees(q);
+    });
+    if (!p || b.open || b.spared(p)) return;
+    b.mark('cutAt');
+    b.chose(p);
+    b.say('tell/cut');
+  } else if (t < tell) {
+    const p = b.standing().find((q) => q.id === b.get('last', -1));
+    if (p) b.aims(p);
+  } else if (t === tell) {
+    const at = b.at;
+    b.say('blow/cut');
+    for (const p of b.standing())
+      if (flat(p.position, at) < 2.2 && Math.abs(p.position[1] - at[1]) < 1.6 && p.stance !== 'dive' && p.stance !== 'slide' && b.sees(p)) hurt(b.g, p, 34, [at[0], at[1] + 2, at[2]], false, true);
+  }
+}
+function house(b: Body, l: Country) {
+  const inside = b.standing().some((p) => l.inside(p.position)), way = l.through;
+  if (inside) b.mark('inAt');
+  const on = b.has('leg/n');
+  if (!on) {
+    if (riding(b) || (!inside && b.since('inAt') > 90)) return field(b, l);
+    const at = b.at, last = way.length - 1, back = flat(at, way[last]) < flat(at, way[0]), first = way[back ? last : 0];
+    if (!b.has('comes')) b.mark('comes'), b.say('comes');
+    if (b.go(first, 8.5, 2)) {
+      b.del('comes');
+      b.set('leg/n', back ? last - 1 : 1);
+      b.set('leg/by', back ? -1 : 1);
+      b.say('inside');
+    } else if (b.since('comes') > 1500) {
+      // There is no way to the door today. Then he waits outside, and the dogs go.
+      b.del('comes');
+      b.mark('outAt');
+      b.enter(0);
+    }
+    return;
+  }
+  const n = b.get('leg/n'), by = b.get('leg/by'), to = way[n];
+  if (!to) {
+    b.del('leg/n');
+    b.say('outside');
+    return;
+  }
+  // Hooves on a wooden floor. They are heard long before he is seen.
+  if (b.c.tick % 15 === 0) b.say('hooves');
+  const at = b.at, bend = Math.abs(wrap(Math.atan2(at[0] - to[0], at[2] - to[2]) - b.yaw));
+  const slow = bend > 0.7;
+  // Whoever has found a corner he does not come through is not left there.
+  dogs(b, l, inside && b.t > 600);
+  if (slow && b.since('slips') > 45) {
+    b.mark('slips');
+    b.opens(24, 'slips');
+  }
+  cut(b);
+  const left = flat(at, to);
+  if (b.go(to, slow ? 2.4 : 6.8, 1)) {
+    b.del('left');
+    return b.set('leg/n', n + by);
+  }
+  if (!b.has('left') || left < b.get('left') - 0.3) {
+    b.set('left', left);
+    b.mark('leftAt');
+  }
+  // Shut, or something across it. She dances in front of it for a moment, and then she will not.
+  if (b.since('leftAt') < 45) return;
+  b.del('left');
+  b.teach('horse');
+  b.set('leg/by', -by);
+  b.set('leg/n', n - by);
+  // A shut door stops them. It does not throw him: that has to be somebody's doing.
+  rears(b);
+}
+
+function foot(b: Body, l: Country) {
+  const { g, c } = b, tag = l.tag ?? TAG, horse = c.vehicle(tag), at = b.at;
+  const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || horse.held !== undefined;
+  if (b.blow()) return;
+  if (b.open) {
+    b.act(b.since('thrownAt') < 40 ? 'knockdown' : 'getUp', Math.min(0.99, b.since('thrownAt') / 75));
+    return;
+  }
+  // Somebody with a hand on her bridle is as good as somebody in the saddle.
+  const holds = !gone && !taken && horse!.position && b.standing().some((p) => flat(p.position, horse!.position) < 2.2);
+  const w = b.since('whistle');
+  if (w === 0 || w < WHISTLE) {
+    b.act('cheer', w / WHISTLE);
+    return;
+  }
+  if (b.get('calling')) {
+    if (gone || taken || holds) {
+      b.set('calling', 0);
+      b.say('ignored');
+      if (b.add('ignored') >= CALLS) return b.finish('yields');
+    } else {
+      const h = horse!, d = flat(h.position, at);
+      if (d < 1.8) {
+        // Up again, and with everything he has lost so far.
+        mounts(b, h);
+        b.set('calling', 0);
+        b.say('mounts');
+        b.set('ignored', 0);
+        b.mark('outAt');
+        return b.enter(0);
+      }
+      const dx = at[0] - h.position[0], dz = at[2] - h.position[2], k = Math.min(1, 5 / 30 / d), x = h.position[0] + dx * k, z = h.position[2] + dz * k, y = g.world.groundHeight(x, z, h.position[1] + 0.6);
+      h.yaw = Math.atan2(-dx, -dz);
+      h.rotation = [0, Math.sin(h.yaw / 2), 0, Math.cos(h.yaw / 2)];
+      if (!g.world.blocked(x, y, z, 0.42, 1.5, true)) h.position = [x, y, z];
+      else if (b.since('whistle') > 300) {
+        b.set('calling', 0);
+        b.say('ignored');
+      }
+      b.act('idle');
+      b.turn(h.position, 4);
+      return;
+    }
+  }
+  const p = b.pick(40);
+  if (b.since('whistle') > 330 && b.t > 150) {
+    b.mark('whistle');
+    b.set('calling', 1);
+    b.say('whistle');
+    return;
+  }
+  if (!p) return b.act('idle');
+  if (flat(p.position, at) < 2.3 && b.sees(p)) {
+    if (b.turn(p.position, 5) < 0.5) b.strike('sabre', p.position, p);
+    else b.act('brace');
+  } else b.go(p.position, 3.6, 1.8);
+}
+
+export function rider(c: C, l: Country) {
+  const b = body(c, def(l));
+  if (!b) return;
+  if (b.end) {
+    b.act(b.since('endAt') < 30 ? 'idle' : 'kneel');
+    return;
+  }
+  if (b.changing) {
+    const away = b.pick(60)?.position ?? b.at, at = b.at;
+    b.del('ride');
+    b.del('leg/n');
+    b.del('left');
+    if (b.since('hurtAt') === CHANGE - 1) {
+      // The second one takes him out of the saddle.
+      if (b.wounds >= 2 && b.mounted) return fall(b, l);
+      if (b.phase === 0) return b.enter(1);
+    }
+    if (b.mounted) b.go([at[0] * 2 - away[0], at[1], at[2] * 2 - away[2]], 9);
+    else b.act('stagger', b.since('hurtAt') / CHANGE);
+    return;
+  }
+  if (b.mounted && b.phase < 2) {
+    if (shy(b, l)) {
+      if (b.phase < 2) b.act('mounted', 0.99);
+      return;
+    }
+    // Before the first pass the horse shows what she is like: she shies at his own falcon.
+    if (!b.taught('horse')) {
+      const near = b.pick(90);
+      // Whoever runs off at once does not get to see it out here, and he does not wait for them for ever.
+      if (!near && b.t < 240) return b.act('mounted');
+      if (near) b.turn(near.position, 2);
+      b.act('mounted');
+      if (b.t < 45) return;
+      b.teach('horse');
+      b.say('rears');
+      b.mark('showed');
+      return;
+    }
+    if (b.since('showed') < 60) return b.act('mounted', 0.99);
+    if (b.phase === 0) field(b, l);
+    else house(b, l);
+    return;
+  }
+  foot(b, l);
+}

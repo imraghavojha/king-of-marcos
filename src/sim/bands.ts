@@ -42,6 +42,8 @@ export interface Plan<S = any> {
   strikes?(c: Band, i: number, state: S): boolean;
   /** Is the idea lost? Asked with every think. Too few men in a role breaks it in any case. */
   broken?(c: Band, state: S): boolean;
+  /** Told of every explosion, wherever it is, in the moment it happens. */
+  hears?(c: Band, state: S, at: Vec3): void;
   /** When it breaks: 'run' most flee, 'waver' as if an officer had fallen (default), 'hold' they go on as ordinary men. */
   after?: 'run' | 'waver' | 'hold';
 }
@@ -233,6 +235,10 @@ export function dissolve(g: Game, data: BandState, broken: boolean) {
   g.s.bands = g.s.bands.filter((o) => o !== data);
 }
 
+/** A bang. A plan only thinks every fifth tick and would miss most of them. */
+export function bandsHear(g: Game, at: Vec3) {
+  for (const data of g.s.bands) if (data.formed) plans.get(data.plan)?.hears?.(new Band().load(g, data), data.state, at);
+}
 export function bandTick(g: Game) {
   const s = g.s,
     a = s.army,
@@ -275,6 +281,11 @@ const found = (g: Game, i: number) => {
   return id ? g.s.bands.find((o) => o.id === id) : undefined;
 };
 const order: Order = { x: 0, z: 0, pace: 0 };
+/** They have something to do that is not the player: hold a place, burn a car. Then they do it out of his sight as well. */
+export function bandErrand(g: Game, i: number) {
+  const data = found(g, i);
+  return !!data && (data.goal === 'hold' || (data.goal !== 'kill' && !!data.about));
+}
 /** Where the plan wants this man. Null: he is on his own for now. */
 export function bandPlace(g: Game, i: number): Order | null {
   const data = found(g, i);
