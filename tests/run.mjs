@@ -1,5 +1,5 @@
 // Runs test files, each in its own process, and says for every one how long it took and what failed.
-//   node tests/run.mjs                      everything, under two minutes on four cores
+//   node tests/run.mjs                      everything, several minutes on four cores
 //   node tests/run.mjs --quick              types and everything but the slow files in quick.txt
 //   node tests/run.mjs --table              everything, and writes TABLE.md
 //   node tests/run.mjs tests/sim net/codec  only files whose path contains one of these
@@ -21,7 +21,9 @@ const ALONE = ['tests/net/server.test.ts'];
 // Share one process, because they look at the same expensive thing: walk.ts builds the whole town once for all of them.
 const TOGETHER = [['doors', 'fronts', 'roofs'].map((f) => `tools/city/buildings/${f}.test.ts`)];
 
-const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules'));
+const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules')
+  // Patches somebody else has made, with copies of their tests. Where they were taken in the tests run from their own place.
+  && !f.includes('/hooks/'));
 let files = all;
 if (quick) {
   // quick.txt names what is left out, so that a new test is in from its first day.
