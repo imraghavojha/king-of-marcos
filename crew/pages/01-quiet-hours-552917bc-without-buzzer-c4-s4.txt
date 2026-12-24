@@ -1,0 +1,47 @@
+01-quiet-hours, 4 players, seed 4, regular: 4:30, not to the end, 0 restarts, 0 downs
+
+home "Home", quiet: 170 s
+  first   counts   2%  behind   0%  nothing  96%   walks in front 51%, stands 45%, creeps past men who suspect nothing 2%, climbs 2%, uses 1%
+  second  counts   2%  behind   0%  nothing  96%   walks in front 51%, stands 46%, climbs 2%, creeps past men who suspect nothing 2%
+  third   counts   1%  behind   0%  nothing  98%   walks in front 56%, stands 33%, walks somewhere else 10%, creeps past men who suspect nothing 1%, climbs 1%
+  fourth  counts   3%  behind   0%  nothing  88%   walks in front 40%, stands 39%, creeps past men who suspect nothing 9%, walks somewhere else 9%, uses 2%, climbs 2%
+  there to do at once: 6 in the middle, 7 at most (use life/car, use life/monitor, hold life/door, work life/chalk, use life/fire, shoot life/pot, distract, use life/star); done at once: 0.0, 1 at most
+  apart: 15 m, 87 m at most; all within 8 m 31%, somebody alone 8%
+  longest nothing: 87 s, third, from 0:46 (47 s into the act) at complex [3509 -32 -279], 34% of it still, a friend has something to do 1% of it (walks in front, stands), there was: use life/car, use life/monitor, hold life/door, shoot life/pot, distract
+
+run "After them", quiet: 73 s
+  first   counts  10%  behind   6%  nothing  32%   watches the big moment 56%, walks in front 19%, fights 10%, stands 8%, walks behind 6%, the bot has lost its way 2%
+  second  counts   5%  behind  14%  nothing  38%   watches the big moment 56%, walks in front 20%, walks behind 14%, fights 6%, stands 4%
+  third   counts   4%  behind  32%  nothing  45%   watches the big moment 49%, walks behind 32%, stands 10%, walks somewhere else 3%, fights 3%, the bot has lost its way 1%
+  fourth  counts   8%  behind  25%  nothing  37%   watches the big moment 53%, walks behind 25%, fights 8%, walks somewhere else 6%, stands 5%, the bot has lost its way 2%
+  there to do at once: 1 in the middle, 3 at most (distract, fight, work cables); done at once: 0.2, 1 at most
+  apart: 14 m, 88 m at most; all within 8 m 43%, somebody alone 3%
+  longest nothing: 25 s, third, from 2:50 (0 s into the act) at complex [3530 -32 -311], 24% of it still, a friend has something to do 24% of it (walks behind, walks in front), there was: fight, somebody speaks 29%
+  on the screen, "corner": first 90%, second 100%, third 89%, fourth 100%
+  on the screen, "front": first 99%, second 73%, third 98%, fourth 71%
+  on the screen, "slab": first 91%, second 88%, third 66%, fourth 91%
+  on the screen, "lot": first 93%, second 92%, third 94%, fourth 66%
+  on the screen, "wing": first 87%, second 86%, third 86%, fourth 86%
+  on the screen, "quiet": first 100%, second 100%, third 100%, fourth 100%
+
+armed "Cables from the clubhouse": 27 s
+  first   counts  24%  behind  37%  nothing  76%   stands 39%, walks behind 37%, fights 20%, climbs 4%
+  second  counts  35%  behind  26%  nothing  65%   fights 32%, walks behind 26%, walks in front 24%, stands 15%, uses 4%
+  third   counts  65%  behind  28%  nothing  35%   fights 63%, walks behind 28%, stands 7%, uses 2%
+  fourth  counts  70%  behind   0%  nothing  26%   fights 70%, walks in front 19%, stands 7%, creeps past men who suspect nothing 4%
+  there to do at once: 4 in the middle, 5 at most (work cables, carry ana, distract, fight, use leads); done at once: 0.8, 2 at most
+  apart: 13 m, 35 m at most; all within 8 m 0%, somebody alone 0%
+  longest nothing: 9 s, first, from 4:03 (0 s into the act) at complex [3577 -32 -375], 61% of it still, a friend has something to do 28% of it (walks behind, walks in front), there was: distract, work cables, carry ana, somebody speaks 94%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |home                                                                                |run
+ first  SSSASAASSSSSSAAAALAAAAUAAAAASASASSSSSASSSSSSSSAAAAAAAAAAAAAASASAAAAASSSAAAASAAAANALSSFFBBAAAAAASSFWWWWWWWWW?WWWWWAWWWWWW
+second  SASAAAASSSSSSSSAAASLAAAAAASSSAAASSSSSASSSSSAAAAASAAAAASAAAAAAASAAAASAAAASSAASSASNLNSSFFAAAABABBBBBWWWWWWWWWAWWWWWAWWWWWW
+ third  AAAAAAASSSSSSSAAAAASAAAAAAASAAAAAAAAASSSSSSSAASAAAAAAASSASAAAAAAAANASAAAANAAAOOOOOOOOOSSBBBBBBBBSFWWWWWWBBWWWWWWWBWWWWWW
+fourth  AAAAAAAASSSSAASUSSAAAAASSAAAAAAAAAAAASSSSSSSSSSSAAAAASSAASASSSAAAALNNOSOOOOOOONNUNNNNOOOBBBBBBBBBFWWWWWWWWW?WWFFWSWWWWWW
+  4:00   |armed
+ first  WWBSSBFBBFFSBSS
+second  WWBBBFAFFFFAASU
+ third  WUBBBFBFFFFFFFF
+fourth  WWAANFFFFFFFFFF
+(38 s to play)

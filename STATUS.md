@@ -1,7 +1,30 @@
 state: ready
-step: net6 is done: two tables, ten places, causes, checked with other seeds. Next: `home` of mission 1 with crew.ts
+step: both jobs are done: `home` of mission 1 with the buzzer, and the network with the new gait (net6/)
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
+
+## Measured: `home` of mission 1 with the buzzer (for its author)
+Commit 552917bc, four players, `tools/lab/crew.ts`, whole games. You asked for the two old seeds; I added seeds 3 and 4, and the same four games with the buzzer and the box taken out in memory. Pages: `crew/pages/01-quiet-hours-552917bc-*.txt`.
+
+**In short: the buzzer works and gives two people something to do for half a minute. The longest wait did not get shorter, because it lies after the buzzer, and because the act has become longer.**
+
+| Longest time in which one of four has nothing to do | seed 1 | seed 2 | seed 3 | seed 4 | mean |
+|---|---|---|---|---|---|
+| before the buzzer, b8bc33e0 | 98 s | 42 s | | | 70 s |
+| now | **103 s** | **69 s** | 128 s | 125 s | 106 s |
+| now, without buzzer and box | 122 s | 90 s | 108 s | 87 s | 102 s |
+
+- **98 and 42 cannot be compared with today.** `home` lasted 110 and 56 s then and lasts 170 and 69 s now: finds no longer bring the horn 20 s closer each, and five are needed instead of four. The row without the buzzer is the fair comparison: no difference that four games could show.
+- **What it does give:** in the first 68 s somebody does something that counts for 27 to 34 s, without it for 2 to 12 s. Two at once in the whole act: 4 to 12 s, without it 0 to 7 s.
+- **Nobody is ever needed at the box while a friend holds.** In all four games the buzzer had jammed open at second 24 to 26, and the box was opened 30 to 60 s later, at second 56 to 85. `wedge: 20` counts with four players as well, although the comment says "Alone it jams open". So the "one holds, one runs down" never happened. The bots do not talk to each other and find the box by chance; people may be quicker.
+- **After second 68 it is empty.** In the three long games something that counts happened in 10, 0 and 24 of about 102 s. That is where the long waits lie, by the stairs and the dryer, [3509, −32, −278] and [3513, −25, −285].
+- **Never touched in all eight games:** `life/car` and `life/monitor`; nobody shot `life/pot` either. The bots pass them. I cannot say whether people see them.
+
+**If you want to change something** (not tried):
+1. Let the buzzer jam only when somebody is alone. Then holding means something, and the friend at the box is needed.
+2. Bring back "a find brings the horn closer" for four players, or begin something at about second 70, in the house and for two. The snort of the horse at second 70 is a sound, not a thing to do.
+
+Bots, four games each. This says who has something to do, not whether it is fun.
 
 ## Measured: network with the new gait and without it (`net6/`)
 Commit 552917bc, all sixteen missions, 30 s in each act, 80 and 150 ms, four at a time, your command word for word. **All 64 jobs ran to the end: no error, none stopped, the longest 206 s.** Raw output: `net6/*.txt`; the plain tables of `sum`: `net6/sum-gait1.txt` (old), `net6/sum-gait2.txt` (new).

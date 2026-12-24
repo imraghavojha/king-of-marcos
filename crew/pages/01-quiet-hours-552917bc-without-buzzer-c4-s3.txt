@@ -1,0 +1,47 @@
+01-quiet-hours, 4 players, seed 3, regular: 4:30, not to the end, 0 restarts, 0 downs
+
+home "Home", quiet: 170 s
+  first   counts   5%  behind   0%  nothing  95%   walks in front 57%, stands 38%, uses 5%, creeps past men who suspect nothing 0%
+  second  counts   1%  behind   0%  nothing  98%   stands 50%, walks in front 48%, creeps past men who suspect nothing 2%, climbs 1%
+  third   counts   4%  behind   0%  nothing  92%   walks in front 56%, stands 36%, creeps past men who suspect nothing 4%, uses 2%, climbs 2%
+  fourth  counts   2%  behind   0%  nothing  94%   walks in front 53%, stands 41%, creeps past men who suspect nothing 4%, climbs 2%
+  there to do at once: 5 in the middle, 6 at most (use life/car, use life/monitor, hold life/door, work life/chalk, use life/fire, shoot life/pot, distract, use life/star); done at once: 0.1, 1 at most
+  apart: 13 m, 50 m at most; all within 8 m 14%, somebody alone 0%
+  longest nothing: 108 s, first, from 0:54 (54 s into the act) at complex [3504 -32 -286], 44% of it still, a friend has something to do 6% of it (walks in front, stands), there was: use life/car, use life/monitor, use life/fire, shoot life/pot, distract
+
+run "After them", quiet: 75 s
+  first   counts   0%  behind   7%  nothing  41%   watches the big moment 54%, walks in front 26%, stands 7%, walks behind 7%, the bot has lost its way 5%
+  second  counts   0%  behind  14%  nothing  38%   watches the big moment 60%, stands 14%, walks behind 14%, walks in front 10%, the bot has lost its way 2%
+  third   counts   2%  behind  30%  nothing  39%   watches the big moment 57%, walks behind 30%, stands 6%, walks in front 3%, the bot has lost its way 2%, uses 2%
+  fourth  counts  13%  behind  39%  nothing  44%   walks behind 39%, watches the big moment 38%, fights 12%, the bot has lost its way 5%, stands 5%, uses 1%
+  there to do at once: 1 in the middle, 3 at most (distract, fight, work cables); done at once: 0.1, 1 at most
+  apart: 13 m, 54 m at most; all within 8 m 13%, somebody alone 0%
+  longest nothing: 24 s, first, from 2:50 (0 s into the act) at complex [3549 -31 -314], 4% of it still, a friend has something to do 4% of it (walks behind, stands), there was: distract, fight, somebody speaks 30%
+  on the screen, "corner": first 75%, second 100%, third 77%, fourth 100%
+  on the screen, "front": first 72%, second 97%, third 85%, fourth 98%
+  on the screen, "slab": first 87%, second 95%, third 89%, fourth 60%
+  on the screen, "lot": first 88%, second 95%, third 94%, fourth MISSES it (41%, fights)
+  on the screen, "wing": first 77%, second 74%, third 82%, fourth 88%
+  on the screen, "quiet": first 100%, second 100%, third 100%, fourth 100%
+
+armed "Cables from the clubhouse": 26 s
+  first   counts  18%  behind  14%  nothing  80%   sits in the car 63%, walks behind 14%, drives 14%, stands 4%, uses 4%, creeps past men who suspect nothing 2%
+  second  counts  67%  behind  14%  nothing  18%   drives 67%, walks behind 14%, the bot has lost its way 14%, stands 4%, creeps past men who suspect nothing 2%
+  third   counts  31%  behind  33%  nothing  65%   walks behind 33%, fights 31%, stands 12%, walks somewhere else 10%, walks in front 10%, creeps past men who suspect nothing 4%
+  fourth  counts  27%  behind   4%  nothing  57%   fights 28%, stands 26%, creeps past men who suspect nothing 16%, walks in front 14%, walks somewhere else 14%, walks behind 4%
+  there to do at once: 6 in the middle, 6 at most (work cables, carry ana, distract, drive, use leads, fight); done at once: 1.1, 2 at most
+  apart: 52 m, 97 m at most; all within 8 m 0%, somebody alone 0%
+  longest nothing: 16 s, first, from 4:10 (6 s into the act) at complex [3622 -33 -377], 100% of it still, a friend has something to do 100% of it (drives, fights), there was: distract, fight, work cables, carry ana, drive, use leads, somebody speaks 56%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |home                                                                                |run
+ first  SASAAAAASAAAASAASAAAAAAUUUUSASASAAAAAASASSSSAAAAASAAASSSSAASSAAAAAASAAAAAASSASAAAAASSAAAAAAAAABBBWWWWWWWWW??WWWWWWSWWWWW
+second  SASSAAAASSSSSAAASAAAAAAAAASSSSSSSSSSSSSSSSSSASASSAASAAAAASAAASAAAANANASAASSAAAAAAAASASAAABBBBBSSSWWWWWWWWW?WWWWWWWSSWWWW
+ third  ASAAAASUUSSSSAAAAAAAAAAAAASAAAAASASSAAAAASSSSAASAASSASALSAALSSSSSAALAASAAAAAAAAAAANNNBBBBBBBBBBBBWWWWWWWWW?WWWWWWWSWWWWW
+fourth  SAAAAAAASSSSASAAAAAAAASSAASSASSSAAASAASAAAASLSSSSSSAAAAASSSSAAAAAAAASAAAAANNNNAAAAAAABUBBBBBBBBBBWWWWWWBBWFFFFF??BWWWWWW
+  4:00    |armed
+ first  WWSBBRRRRRRRRDD
+second  WWSBBDDDDDDDD??
+ third  WUSBOOBNFFFFBBA
+fourth  WWSAOONNFFFSASB
+(35 s to play)

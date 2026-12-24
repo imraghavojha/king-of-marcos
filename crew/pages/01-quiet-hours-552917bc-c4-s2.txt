@@ -1,0 +1,85 @@
+01-quiet-hours, 4 players, seed 2, regular: 6:17, 0 restarts, 7 downs
+
+home "Home", quiet: 69 s
+  first   counts   5%  behind   0%  nothing  95%   walks in front 56%, stands 39%, uses 5%
+  second  counts   9%  behind   0%  nothing  91%   walks in front 56%, stands 36%, climbs 4%, uses 4%
+  third   counts   0%  behind   0%  nothing 100%   walks in front 73%, stands 27%
+  fourth  counts  38%  behind   0%  nothing  62%   walks in front 46%, uses 37%, stands 16%, climbs 2%
+  there to do at once: 6 in the middle, 8 at most (use life/car, use life/monitor, hold life/door, work life/chalk, use life/fire, shoot life/pot, hold buzzer, use box, distract); done at once: 0.4, 2 at most
+  apart: 8 m, 20 m at most; all within 8 m 20%, somebody alone 0%
+  longest nothing: 69 s, third, from 0:00 (0 s into the act) at complex [3524 -25 -286], 27% of it still, a friend has something to do 46% of it (walks in front, stands), there was: use life/car, use life/monitor, hold life/door, use life/fire, shoot life/pot, use box, somebody speaks 26%
+
+run "After them", quiet: 72 s
+  first   counts   3%  behind  26%  nothing  46%   watches the big moment 51%, walks behind 26%, stands 14%, walks in front 6%, fights 2%, uses 1%
+  second  counts   2%  behind  13%  nothing  44%   watches the big moment 52%, walks in front 18%, stands 14%, walks behind 13%, fights 2%, the bot has lost its way 1%
+  third   counts   3%  behind  21%  nothing  43%   watches the big moment 54%, walks behind 21%, stands 12%, walks in front 6%, walks somewhere else 5%, fights 2%
+  fourth  counts   1%  behind  22%  nothing  43%   watches the big moment 54%, walks behind 22%, stands 13%, walks in front 8%, the bot has lost its way 1%, fights 1%
+  there to do at once: 1 in the middle, 3 at most (distract, fight, work cables); done at once: 0.0, 1 at most
+  apart: 6 m, 37 m at most; all within 8 m 50%, somebody alone 0%
+  longest nothing: 26 s, first, from 1:08 (0 s into the act) at complex [3550 -31 -313], 31% of it still, a friend has something to do 4% of it (walks behind, stands), there was: nothing, somebody speaks 27%
+  on the screen, "corner": first 99%, second 100%, third 100%, fourth 100%
+  on the screen, "front": first 98%, second 73%, third 98%, fourth 97%
+  on the screen, "slab": first 87%, second 89%, third 96%, fourth 95%
+  on the screen, "lot": first 94%, second 94%, third 94%, fourth 94%
+  on the screen, "wing": first 69%, second 70%, third 70%, fourth 73%
+  on the screen, "quiet": first 100%, second 100%, third 100%, fourth 100%
+
+armed "Cables from the clubhouse": 48 s
+  first   counts  20%  behind   8%  nothing  73%   walks somewhere else 47%, stands 13%, fights 13%, walks behind 8%, creeps past men who suspect nothing 7%, walks in front 4%
+  second  counts  74%  behind   9%  nothing  26%   uses 68%, walks in front 12%, walks behind 10%, stands 5%, climbs 5%
+  third   counts  63%  behind  15%  nothing  34%   drives 35%, uses 26%, walks behind 15%, stands 14%, walks in front 5%, the bot has lost its way 3%
+  fourth  counts  60%  behind   8%  nothing  40%   uses 54%, stands 16%, walks in front 16%, walks behind 8%, fights 4%, climbs 2%
+  there to do at once: 4 in the middle, 6 at most (work cables, carry ana, distract, drive, use leads, fight); done at once: 1.3, 3 at most
+  apart: 33 m, 105 m at most; all within 8 m 0%, somebody alone 74%
+  two needed at once: 2 times, 68% of the time (two at the same thing 31 s, one works and one covers him 2 s); the others meanwhile: something that counts 41%, nothing 51%
+  longest nothing: 20 s, first, from 2:47 (27 s into the act) at complex [3568 -32 -368], 10% of it still, a friend has something to do 87% of it (uses, walks in front), there was: distract, fight, work cables, carry ana
+
+truck "Get it running": 12 s
+  first   counts  46%  behind  25%  nothing  54%   fights 46%, walks behind 25%, stands 17%, walks in front 13%
+  second  counts  13%  behind   8%  nothing  88%   stands 54%, walks in front 25%, uses 13%, walks behind 8%
+  third   counts   8%  behind   0%  nothing  92%   walks in front 75%, stands 17%, climbs 8%
+  fourth  counts  58%  behind   0%  nothing  42%   fights 58%, stands 38%, walks in front 4%
+  there to do at once: 3 in the middle, 3 at most (work cables, distract, fight); done at once: 0.7, 2 at most
+  apart: 2 m, 8 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 13% of the time (one works and one covers him 2 s); the others meanwhile: something that counts 50%, nothing 50%
+  longest nothing: 11 s, second, from 3:08 (0 s into the act) at complex [3621 -31 -376], 62% of it still, a friend has something to do 57% of it (walks in front, fights), there was: distract, fight, work cables, somebody speaks 100%
+
+drive "The overpass": 171 s
+  first   counts  68%  behind   1%  nothing   2%   fights 56%, lies on the ground 22%, drives 8%, the bot has lost its way 6%, helps up 4%, is held or knocked down 2%
+  second  counts  79%  behind   8%  nothing  10%   drives 41%, fights 30%, lies on the ground 9%, walks behind 8%, helps up 8%, stands 2%
+  third   counts  69%  behind   6%  nothing  11%   fights 60%, lies on the ground 18%, helps up 8%, walks behind 6%, walks in front 4%, uses 1%
+  fourth  counts  68%  behind   7%  nothing  12%   fights 54%, helps up 14%, lies on the ground 13%, walks behind 7%, the bot has lost its way 7%, walks somewhere else 2%
+  there to do at once: 3 in the middle, 4 at most (distract, fight, carry ana, drive); done at once: 1.4, 2 at most
+  apart: 103 m, 681 m at most; all within 8 m 20%, somebody alone 44%
+  two needed at once: 5 times, 43% of the time (a friend needs a hand 68 s, one works and one covers him 3 s, one drives and one shoots 3 s); the others meanwhile: something that counts 70%, nothing 5%
+  longest nothing: 8 s, fourth, from 3:50 (30 s into the act) at 359 m from road10 [3629 -33 -385], 27% of it still, a friend has something to do 100% of it (fights, the bot has lost its way), there was: fight, carry ana
+  down: third at 4:06, 309 m from road10: 9.6 s, a friend; 3 stood, the nearest 8 m away, could be there and lift 2.7 s later, 23 men around, came as close as 0 m
+  down: second at 4:10, 311 m from road10: 15.9 s, a friend; 2 stood, the nearest 3 m away, could be there and lift 1.8 s later, 25 men around, came as close as 0 m
+  down: first at 4:23, 317 m from road10: 12.9 s, a friend; 2 stood, the nearest 4 m away, could be there and lift 2.1 s later, 7 men around, came as close as 1 m
+  down: first at 4:51, 311 m from road10: 22 s, came back; 3 stood, the nearest 25 m away, could be there and lift 6.8 s later, 16 men around, came as close as 12 m
+  down: third at 5:05, 309 m from road10: 22 s, came back; 1 stood, the nearest 234 m away, could be there and lift 53.3 s later, 1 men around, came as close as 234 m
+  down: fourth at 5:05, 309 m from road10: 22 s, came back; 1 stood, the nearest 234 m away, could be there and lift 53.3 s later, 1 men around, came as close as 234 m
+  down: first at 6:09, road10: 7.6 s, end; 3 stood, the nearest 2 m away, could be there and lift 1.6 s later, 9 men around, came as close as 1 m
+
+overpass "Overpass", quiet: 6 s
+  first   counts   0%  behind   0%  nothing   0%   lies on the ground 100%
+  second  counts   8%  behind   0%  nothing  92%   walks somewhere else 83%, drives 8%, stands 8%
+  third   counts 100%  behind   0%  nothing   0%   fights 58%, helps up 42%
+  fourth  counts   0%  behind   0%  nothing 100%   walks somewhere else 83%, stands 17%
+  there to do at once: 2 in the middle, 3 at most (fight, distract); done at once: 0.7, 2 at most
+  apart: 454 m, 685 m at most; all within 8 m 0%, somebody alone 100%
+  two needed at once: 1 times, 100% of the time (a friend needs a hand 6 s); the others meanwhile: something that counts 26%, nothing 74%
+  longest nothing: 6 s, fourth, from 6:11 (0 s into the act) at 616 m from deck [3201 -31 -273], 17% of it still, a friend has something to do 100% of it (lies on the ground, walks somewhere else), there was: distract, fight, somebody speaks 50%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |home                             |run                                |armed                  |truck|drive
+ first  SASAAASAAUUAAASAAAAAASAASSSSSSSAAASBBBBBBBSBBSSWWWWWBWWWWWWWWFBSWWWWWUAAONFFFOOSONOUOOOOOOOBBLSBAFFFFFFFFFFFFFFFFFFF????
+second  SSSASAAAASAASLAAAAAAUSSAAAAAUAAASSSBBAAAAAABSSSWWWWWAWWWWWWWWFBSWWWWWWBBBUUUUUUUUUUULALUUUUUUASASSBUUFFBBFBBFFFFFFBBF?FF
+ third  ASSASAAAAAAAASAAAAAAAAAAAASAAAAAASSAASBBSOOBBBBWWWWWWWWWWWWWWFBSWWWWWWBBBUDDDDDDDD?BBLSSAUUUUUSALAAAAFFFABFFBFFFFFFFFFFF
+fourth  SUUUUUUUUUUUUSAAAAAAAAAAAAAASSAASSSBBBBBBBAASSSWWWWWWWWWWWWWWWASWWWWWWBBBUUUUUFUUUUUUAAUUAALSSSSFFFFFFFFFFFFFAFFFFFBBSBF
+  4:00                                                                   |overpass
+ first  ?FFFXFFFHHHHZZZZZZFFFFFXFFZZZZZZZZZZZOFXFFFDFDFFFFFFFDFFFFDDDDFFZZZZZ
+second  FFFFHZZZZZZZZHHHHHHSFDDDDDDDDDDDDDDDDDDDDDDDDDFDDFFDDDDDDDDDFDFDDDOOO
+ third  FFFZZZZZHHFFFHHHFHHBAFFFUFBFFFFFZZZZZZZZZZZZFFFFFFFFFFFFFFF?FFFFFFHFF
+fourth  OFFFAFFHHHHHHHHHHHHFFFFFFFFFFFFFZZZZZZZZZZZZBFFFFFBOFFFFFFFFF????SOOO
+(90 s to play)
