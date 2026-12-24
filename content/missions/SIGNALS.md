@@ -1904,7 +1904,7 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | other/bored | They have had enough and go home. |
 | other/fight | They remember what they are. |
 | other/won | Nobody of them is near the line any more. |
-| other/over | The way to the door is free. The last group sets out, and the war goes on. |
+| other/over | The way to the door is free, and the war goes on. The last group waits a minute to be fetched, then sets out by itself. |
 
 **Life** (`13-bus-loop/life.ts`, drawn by `stage/missions/13-life.ts`)
 

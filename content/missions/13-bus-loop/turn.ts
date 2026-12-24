@@ -10,7 +10,7 @@ import { ids, type GroupId } from './places.ts';
 // The turn in the middle of `queue`. A line draws a line: once two groups are on their way, a few of the king's men see it too. They
 // have learned in this town that there is something at the end of a queue, so they put themselves behind the stop sign, in front of
 // the bus door, and wait. While they stand there nobody shoots, and the last group does not dare to come past them. Once they are
-// gone it comes by itself, and the war is back: from fetching to pretending to covering. Four ways: carry the sign somewhere else and they follow it, tell the first of
+// gone the war is back, and somebody fetches the last ones, or after a minute they come by themselves: fetching, pretending, fetching. Four ways: carry the sign somewhere else and they follow it, tell the first of
 // them what the line is for, fight them beside eighteen people, or leave them standing until they have had enough. See NOTES.md, "The other line".
 // All memory is in the counters and in the place of one prop, so that a checkpoint and somebody who joins late have all of it.
 type C = MissionContext;

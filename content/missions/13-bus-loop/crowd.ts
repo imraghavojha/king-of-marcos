@@ -29,6 +29,8 @@ export function along(way: readonly Vec3[], d: number): { at: Vec3; from: Vec3; 
 export const called = (c: C, id: GroupId) => c.counters['go/' + id] !== undefined;
 export const queued = (c: C, id: GroupId) => c.counters['in/' + id] !== undefined;
 export const everybody = (c: C) => ids.every((id) => queued(c, id));
+/** Seconds after the king's men have gone in which the last group waits to be fetched. Then it comes by itself. It decides how long `queue` is. */
+export const PATIENCE = 60;
 /** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
 export const held = (c: C) => c.counters['other/on'] !== undefined && c.counters['other/over'] === undefined;
 /**
@@ -62,8 +64,8 @@ export function people(c: C) {
         c.act(lines.found[id]);
       } else if (held(c)) {
         // They can see the bus from where they are, and who stands in front of it. Not past those.
-      } else if (since(c, 'other/over') > 1.5) {
-        // Now or never. Nobody has to climb up there for the last ones, but the war has begun again.
+      } else if (since(c, 'other/over') > PATIENCE) {
+        // Now or never. Somebody could have come for them, but nobody has to.
         call(c, id);
         if (mark(c, 'alone')) c.act(lines.alone);
       } else if (c.id !== 'rain' && c.elapsed > 210 + k * 25) {

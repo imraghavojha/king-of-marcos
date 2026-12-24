@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
-import { everybody, held } from '../../content/missions/13-bus-loop/crowd.ts';
+import { called, everybody, held, PATIENCE } from '../../content/missions/13-bus-loop/crowd.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { ASIDE, bearer, BORED, FIGHT, how, LED, off, OTHERS, sign, STAND, TAXES } from '../../content/missions/13-bus-loop/turn.ts';
 
@@ -68,7 +68,7 @@ function stands(players = 1, two?: GroupId[], at = LOOP) {
 }
 const tap = (g: G, who = 0) => { const at = [...g.s.players[who].position] as Vec3; return [...run(g, 0.1, { who, at }), ...run(g, 0.2, { who, at, buttons: Button.use }), ...run(g, 0.1, { who, at })]; };
 /** At the end of every way: all eighteen are at the bus, the arrows are back, and the next act begins. */
-function finishes(g: G, result: number, seconds = 75) {
+function finishes(g: G, result: number, seconds = PATIENCE + 75) {
   assert.equal(how(g.runtime), result);
   assert.ok(!held(g.runtime));
   assert.ok(!prop(g, 'stopsign').active && !prop(g, 'first').active);
@@ -87,9 +87,9 @@ test('a second line forms once two groups are on their way, and only then', () =
   run(g, 1, { at: LOOP });
   assert.ok(told(g).includes('other/comes'));
   assert.equal(men(g).length, 4);
-  // The last ones have seen who stands there. They wait until the line is gone, and then nobody has to go up there for them.
+  // The last ones have seen who stands there. They wait until the line is gone, and one minute more for somebody who fetches them.
   for (let s = 0; s < 120 && held(g.runtime); s++) { assert.equal(g.s.counters['go/deck'], undefined); run(g, 1, { at: LOOP }); }
-  run(g, 3, { at: LOOP });
+  run(g, PATIENCE + 2, { at: LOOP });
   assert.ok(g.s.counters['go/deck'] !== undefined && g.s.counters['met/deck'] === undefined);
 });
 test('they come from where nobody looks, walk, and stand one behind the other', () => {
@@ -206,6 +206,17 @@ test('somebody leaves: the sign stays with whoever has it, and stands where it w
     else assert.ok(flat(sign(g.runtime), g.s.players[0].position) < 0.2);
   }
 });
+test('afterwards the last group waits a minute to be fetched, and then comes by itself', () => {
+  for (const fetched of [true, false]) {
+    const g = stands(1), last = ids.find((id) => !called(g.runtime, id))!;
+    for (let i = 0; i < 150 && held(g.runtime); i++) run(g, 1, { at: LOOP });
+    assert.ok(!held(g.runtime) && !called(g.runtime, last));
+    run(g, PATIENCE - 5, { at: LOOP });
+    assert.ok(!called(g.runtime, last), 'it did not wait');
+    if (fetched) { const [x, y, z] = groups[last].way[0]; run(g, 0.3, { at: last === 'deck' ? [x - 2.2, y, z + 1] : [x, y, z] }); assert.ok(g.s.counters['met/' + last] !== undefined); }
+    else { run(g, 6, { at: LOOP }); assert.ok(called(g.runtime, last) && g.s.counters['met/' + last] === undefined); }
+  }
+});
 test('whoever runs loses them, and they wait until the sign comes back or stands', () => {
   const g = stands(1, undefined, [-583, 13.8, -44]);
   run(g, 0.3, { at: [STAND[0], STAND[1], STAND[2] + 1] });
@@ -260,7 +271,7 @@ test('every pair of groups can be the first two, and everybody arrives', () => {
 test('nobody is left standing if the crew walks on to the tower', () => {
   const g = stands();
   g.runtime.act({ goto: 'tower' });
-  run(g, 60, { at: LOOP });
+  run(g, PATIENCE + 60, { at: LOOP });
   assert.ok(!held(g.runtime));
   assert.ok(everybody(g.runtime));
   assert.ok(!prop(g, 'stopsign').active);

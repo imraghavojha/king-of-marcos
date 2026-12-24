@@ -44,9 +44,9 @@ PLAN.md says what it is. This says where things are.
 
 **What brings it about is the queue itself.** As soon as two groups are on their way, at least one of them fetched by a player, and the first one stands at the kerb, the line can be seen from all over the loop. A few of the king's men see it (3 and one for each player). They have learned in this town that there is something at the end of a queue. They stand behind the stop sign, which is in front of the bus door. The last group sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but somebody may, also while the others get rid of the line. Whoever was fetched before stands at the kerb, and is not counted in before the door is free.
 
-**The last group** sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but anybody may, also while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
+**The last group** sees them too and does not dare to come past them. When they are gone it waits a minute to be fetched (`PATIENCE` in crowd.ts), and the marker leads there. Then it comes by itself. It can also be fetched while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
 
-**What it does to the length.** `queue` is shorter with it, not longer, because one of three ways falls away: 2:56 in the middle instead of 4:34, and the whole mission 9:40 instead of 11:37 (`curve 13`, 24 games each). Whoever wants the time back lets the last group wait to be fetched again: the branch `since(c, 'other/over') > 1.5` in `people()` of crowd.ts.
+@@LENGTH@@
 
 **The way to the roof.** As long as nobody of the crew is up there, the marker for the group on the top deck shows the lit stair at the corner, as in act `tower`. On the group itself it was seen through three ceilings, and the players of the lab stood right below it for up to three minutes.
 
