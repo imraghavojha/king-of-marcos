@@ -187,7 +187,7 @@ Dense smoke whose sheet stores how much light gets through from the sun's side s
 
 Light out of the sun comes from somewhere. `Cover.skyView` says how much sky a place sees and on which side it is open, so the side of a wall that faces the free street is brighter than the side in the corner. What looks down is dark, with a little warm light from the ground. `bodies.ts` keeps a small map around the camera of everybody who stands there, of vehicles and of the dead, painted on the CPU and read once per pixel. It gives the dark contact under feet and cars and between men in a crowd, which screen space occlusion misses. It takes the soldiers from the snapshot. A film or test that draws its own men sets `render.crowd` to that list, and back to null afterwards.
 
-**Big fires light the place.** Add a light with `fire`, the size of the flames in metres, and keep its `candela` above 0 while it burns. From 1.2 m on, `fires.ts` works out the rest: neighbours within 15 m become one light (6 at most), it stands on the open side of the wall the flames come out of, reaches 26 to 88 m, breathes slowly, is first in line for a shadow, and lights walls, wet ground, mist and the underside of its smoke like any other lamp. Its strength follows the light of the sky, not what the eye is used to (that would grow with the fire, and the fire with it), so the same fire is the key light at dawn, a warm spot by day, and no sheet of white at night. The combat effects do this for every `blaze`, so a mission needs no lamp of its own beside one.
+**Big fires light the place.** Add a light with `fire`, the size of the flames in metres, and keep its `candela` above 0 while it burns. From 1.2 m on, `fires.ts` works out the rest: neighbours within 20 m become one light, the 3 that matter most from where one stands are lit, it stands on the open side of the wall the flames come out of, reaches 21 to 60 m, breathes slowly, the first of them is ahead of all lamps for a shadow, and lights walls, wet ground, mist and the underside of its smoke like any other lamp. Its strength follows the light of the sky, not what the eye is used to (that would grow with the fire, and the fire with it), so the same fire is the key light at dawn, a warm spot by day, and no sheet of white at night. The combat effects do this for every `blaze`, so a mission needs no lamp of its own beside one.
 
 A dawn that is shown darker than it is (`stops` under `mist`) does not take the lamps down with it: `lights.spared` gives them back most of that outdoors. `RIFTS` in `grade.ts` opens one torn, bright strip of sky under a closed deck, by compass bearing, so that something black can stand in front of it (mission 13, the siege tower). In mission 1 the sun of the drive stands turned (`SUN_TURN` in `grade.ts`) until the cut to the title, because the road runs away from the real sunrise.
 
@@ -220,6 +220,17 @@ render.addPass({
 ```
 
 `sceneColor(uv)` and `sceneDistance(uv)` read the opaque image and its distance in metres. Use them in water, glass and heat haze instead of `viewportSharedTexture` and `viewportDepthTexture`.
+
+## Under water
+
+`under.ts`, only in a mission with `under`. Elsewhere not one shader differs. It draws while the lens is less than 10 cm above the water or below it, for two seconds after it has come up, while somebody is short of breath, and in an air pocket. Otherwise it is skipped.
+
+- Two passes, `Water rays` (a sixteenth of the pixels) and `Under water`, between the finished solid picture and everything transparent. They read depth, so nothing has to know about them.
+- The water takes red first, then blue, and gives back its own green. The numbers for each mission are in `LOOKS`; `3 / murk` is about how many metres one sees.
+- From below the surface is worked out, not drawn: refraction in a hole 48 degrees to every side with the whole sky in it, a mirror around it. What stands above is found on the screen, so a hull that is not in the picture is not in the hole either. Every lamp of `render.lights` breaks up in it.
+- Transparent things below the surface get water instead of fog by themselves. Those above it are left out for a lens under water, and so is any mesh that draws the lake.
+- `Underwater.release(at, count, size, spread)` lets bubbles go. Divers breathe out by themselves.
+- Want of breath closes the picture in from the edge, in time with `pulse()`. With "reduce motion" it closes without a beat.
 
 ## Weather and time
 

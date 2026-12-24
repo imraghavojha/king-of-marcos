@@ -8,7 +8,7 @@ import { stairs, toHers } from './houses.ts';
 import { lines } from './lines.ts';
 import { DOME } from './places.ts';
 import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
-import { flat, say, stopped } from './trial.ts';
+import { brought, flat, say, stopped } from './trial.ts';
 
 // The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
 //
@@ -199,8 +199,8 @@ function inHall(c: C, p: P) {
   return onBridge(p) || y > -26 && y < -10 && flat(p.position, HUNG) < (y > -23 ? 9 : 6) && !host(c).world.covered(x, y + 1.4, z, HUNG[0], Math.max(-22.8, Math.min(y + 1.6, -13)), HUNG[2]);
 }
 
-/** Sets somebody down somewhere, as if a friend had them by the collar. */
-function haul(c: C, p: P, at: Vec3) {
+/** Sets somebody down somewhere, as if a friend had them by the collar, with their face to what matters there. */
+function haul(c: C, p: P, at: Vec3, to: Vec3 | null = HUNG) {
   const g = host(c), seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
   if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
   p.position = [...at];
@@ -211,11 +211,15 @@ function haul(c: C, p: P, at: Vec3) {
   p.netTicks = 0;
   delete p.stunt;
   p.motion = newMotion();
+  // A few steps back to the middle of the roof: the engine closes their eyes for that (`moved`), and they go on looking where they look.
+  if (to) brought(c, p, to);
   c.act({ signal: 'moment/hauled' });
 }
 /** Behind it, with the mast, the street and the dome in front of them. */
 export const WAIT: Vec3 = [-182.4, -16.7, 656.6];
 const footing = (c: C, i: number): Vec3 => { const w = host(c).world.course!; return toWorld(w.poseAt(w.piece('deck'), host(c).s.time), [[0.3, 0.12, -4.4], [1.6, 0.12, -4.9], [-1.1, 0.12, -4], [0.6, 0.12, -6]][i % 4] as Vec3); };
+/** On the roof everything that matters is in front of them and over their heads. */
+const overhead = (c: C): Vec3 => { const w = host(c).world.course!; return toWorld(w.poseAt(w.piece('deck'), host(c).s.time), [1.5, 22, 4]); };
 const onDeck = (c: C, p: P) => { const w = host(c).world.course!, [x, y, z] = toLocal(w.poseAt(w.piece('deck'), host(c).s.time), p.position); return p.health > 0 && Math.abs(x) < 2.6 && y > -0.6 && y < 3 && z < 0.4 && z > -BACK - 0.1; };
 const step = (c: C, u: number): Vec3 => toWorld(pose(c), [0, Math.max(3, Math.min(LONG - 2, u)), -SIDE - 0.12]);
 /** In the middle of the well, at the height of a man's hat. */
@@ -354,7 +358,7 @@ function begin(c: C, way: number) {
   mark(c, 'mo/go');
   atHisPlace(c);
   all.forEach((p, i) => {
-    if (way === ROOF ? !onDeck(c, p) : !inHall(c, p) || p.health <= 0) haul(c, p, way === ROOF ? footing(c, i) : hall(i));
+    if (way === ROOF ? !onDeck(c, p) : !inHall(c, p) || p.health <= 0) way === ROOF ? haul(c, p, footing(c, i), overhead(c)) : haul(c, p, hall(i));
   });
   if (counters['mo/pulled'] === undefined) c.act({ signal: 'dome/whistle' });
   if (way === ROOF) c.act({ piece: 'stone', do: 'start' });
@@ -397,7 +401,7 @@ const stay = (c: C) => {
   mark(c, 'mo/light');
   host(c).s.players.forEach((p, i) => {
     const key = 'mo/off/' + p.id, off = (c.counters[key] = onDeck(c, p) ? 0 : (c.counters[key] ?? 0) + 1);
-    if (off && (!beside(p) || (off > 45 && since(c, 'mo/light') > 5))) { haul(c, p, footing(c, i)); c.counters[key] = 0; }
+    if (off && (!beside(p) || (off > 45 && since(c, 'mo/light') > 5))) { haul(c, p, footing(c, i), beside(p) ? null : overhead(c)); c.counters[key] = 0; }
   });
 };
 function roofs(c: C, t: number) {
@@ -420,7 +424,7 @@ function roofs(c: C, t: number) {
   if (all.some((p) => p.health > 0 && inDrum(p))) mark(c, 'mo/drum');
   if (!there && !late) return;
   mark(c, 'mo/in');
-  all.forEach((p, i) => { if (!onBridge(p)) haul(c, p, toWorld(BEFORE, spot(i))); });
+  all.forEach((p, i) => { if (!onBridge(p)) haul(c, p, toWorld(BEFORE, spot(i)), toWorld(BEFORE, STANDS)); });
 }
 /** On the planks, her star in front of them, forty candles under them, and thirteen metres of nothing under those. */
 function inside(c: C) {
@@ -442,7 +446,7 @@ function inside(c: C) {
     if (p.health > 0 && !p.stunt && Math.abs(x) > END && Math.abs(x) < END + 0.8 && Math.abs(z) < WIDE + 0.3 && y > -0.6 && y < 1.5) {
       p.position = toWorld(now, [Math.sign(x) * END, Math.max(0.05, y), z]);
       p.velocity = [0, Math.max(0, p.velocity[1]), 0];
-    } else if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)));
+    } else if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)), toWorld(now, STANDS));
   });
   if (down > LANDS + 2) over(c);
 }

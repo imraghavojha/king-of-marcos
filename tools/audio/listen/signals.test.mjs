@@ -11,6 +11,9 @@ import { CALL, FLAT, URGENT } from '../../../src/client/audio/mixer.ts';
 import { specOf } from '../../../src/client/audio/sounds.ts';
 import { UNITS, WEAPONS } from '../../../src/shared/constants.ts';
 import { BOSSES } from '../../../src/shared/look.ts';
+import { spoken } from '../../../src/client/audio/words.ts';
+import { sent, unheard } from './sent.mjs';
+import { Cover, breathAt, SNORES } from '../../../src/client/audio/cover.ts';
 import { stage } from './bench.mjs';
 
 const root = new URL('../../../', import.meta.url).pathname, read = (f) => fs.readFileSync(root + f, 'utf8');
@@ -31,7 +34,7 @@ const written = (id) => walk(`${root}content/missions/${id}`).map((f) => fs.read
 const doc = read('content/missions/SIGNALS.md').split(/^## /m).slice(1), named = (m) => [...doc.find((s) => s.startsWith(m)).matchAll(/^\| ([^|]+) \|/gm)].flatMap((r) => r[1].split(',').map((s) => s.trim().replace(/`/g, ''))).filter((s) => s && !/^-+$|^Signal/.test(s));
 
 test('every sound named in the tables exists and has a level of its own', { skip: !sounds && 'no pack here' }, () => {
-  const none = specOf('no such thing'), wrong = [], look = (from, hits) => { for (const [id] of hits ?? []) for (const n of id.includes('#') ? ['0', '1', '2'] : ['']) { const s = id.replace('#', n); if (!sounds[s]) wrong.push(`${from}: ${s} is not packed`); if (/^(sig|tell)\./.test(s) && specOf(s) === none) wrong.push(`${from}: ${s} has no rule`); } };
+  const none = specOf('no such thing'), wrong = [], said = [...read('src/client/audio/detail.ts').matchAll(/says\('(\w+)', '([^']+)'/g)].map(([, who, words]) => spoken(who, words)), look = (from, hits) => { for (const [id] of hits ?? []) for (const n of id.includes('#') ? ['0', '1', '2'] : ['']) { const s = id.replace('#', n); if (s.startsWith('line.')) { if (!said.includes(s)) wrong.push(`${from}: nobody has written ${s} down`); continue; } if (!sounds[s]) wrong.push(`${from}: ${s} is not packed`); if (/^(sig|tell)\./.test(s) && specOf(s) === none) wrong.push(`${from}: ${s} has no rule`); } };
   for (const [m, t] of Object.entries(TOLD)) for (const [k, v] of Object.entries(t)) look(`${m} ${k}`, v.hits);
   for (const n of bossSignals()) look(n, Tells.find(n));
   assert.deepEqual([...new Set(wrong)], []);
@@ -50,13 +53,13 @@ test('the saws on two are heard until somebody listens, and again when he nods',
   o.send('two/saws'); o.run(0.5); o.scene.reset(); o.run(0.5); assert.ok(!saws(), 'a checkpoint ends it');
 });
 test('no name in the tables that the missions do not know, and every place exists', async () => {
-  const wrong = [], films = walk(root + 'src/client/stage/film/scenes').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const code = sent(), wrong = [], films = walk(root + 'src/client/stage/film/scenes').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   for (const [m, table] of Object.entries(TOLD)) {
-    const next = AHEAD[m], id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = [...named(m), ...Object.keys(next?.signals ?? {})], known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
+    const next = AHEAD[m], id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = [...named(m), ...signals().filter((x) => x[0] === m).map((x) => x[1]), ...Object.keys(next?.signals ?? {}), ...(next?.places ?? []), ...[...(doc.find((s) => s.startsWith(m)) ?? '').matchAll(/`([a-z]+\/[^`\s]+)`/g)].map((x) => x[1]), ...(mission.props ?? []).map((p) => p.id)], known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
     for (const [k, { at }] of Object.entries(table)) {
       if (next && !Object.hasOwn(next, 'seen')) { next.seen = names.map((n) => n.replace(/<[^>]*>|\*/g, '1')); }
-      if (!known.has(k) && !names.includes(k) && !(next?.seen ?? []).some((n) => toldAs(m, n)?.told === table[k]) && !family(names, k) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
-      for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (next?.places.some((x) => x === a.split('+')[0] || x.startsWith(a.split('#')[0]))) continue; else if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
+      if (!known.has(k) && !names.includes(k) && !(next?.seen ?? []).some((n) => toldAs(m, n)?.told === table[k]) && !family(names, k) && !family([...code[m].keys()].filter((n) => n.includes('<n>')), k.replace('*', '1')) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
+      for (const a of Array.isArray(at) ? [] : typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (next?.places.some((x) => x === a.split('+')[0] || x.startsWith(a.split('#')[0]))) continue; else if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
     }
   }
   assert.deepEqual(wrong, []);
@@ -161,4 +164,30 @@ test('a dry trigger, a gun that comes up, a magazine, a wall and rubble each hav
   for (const w of ['wood', 'stone', 'brick', 'plaster', 'glass', 'metal']) assert.deepEqual(once(() => { touch.knock(w, [5, 0, -5], 40, 7); touch.knock(w, [5, 0, -5], 0.2, 1); }), [`fall.${w}`], 'a crumb is not heard');
   // A whole front comes down: many pieces, few voices.
   assert.ok(once(() => { for (let i = 0; i < 60; i++) { touch.knock('brick', [5, 0, -5], 12, 6); o.clock.currentTime += 1 / 60; o.scene.mixer.frame(0, 1.6, 0, 0, 0, -1); } }).length <= 21);
+});
+
+test('what the missions really send is known to the ear, whether or not it is on the list', () => {
+  const open = unheard().map(([m, n, at]) => `${m} ${n} (${at})`); assert.deepEqual(open, []); assert.ok(Object.values(sent()).reduce((n, s) => n + s.size, 0) > 700);
+});
+test('mission 12: the chest is heard for as long as it is carried, and where it is', () => {
+  const strap = { id: 'strap', position: [4, 0, -9], active: false }, o = play('12-quiet-floor', [strap, { id: 'plug', position: [3, 9, -4], active: true }]), cues = o.scene.cues, tick = cues.update.bind(cues), bed = () => [...o.scene.mixer.loops].find(([key, l]) => key.includes('life/chest/up') && l.channel)?.[1];
+  cues.update = () => { tick(); o.scene.mixer.sweep(); }; o.send('life/chest/up'); o.run(1); assert.equal(bed()?.x, 4); strap.position = [9, 0, -9]; o.run(0.5); assert.equal(bed()?.x, 9, 'it goes along');
+  for (const end of ['life/chest/down', 'life/chest/crash', 'life/chest/stops']) { o.send('life/chest/up'); o.run(0.6); assert.ok(bed(), end); o.send(end); o.run(0.6); assert.ok(!bed(), `${end} ends it`); }
+  o.send('life/phones/loud'); assert.equal(o.plays.at(-1).id, 'sig.phones.loud'); o.send('life/phones/off'); assert.ok(o.stopped.includes('sig.phones.loud'));
+});
+test('mission 12: he snores in exactly the seconds in which nobody hears a foot', () => {
+  const src = read('content/missions/12-quiet-floor/life.ts'); assert.match(src, /\(c\.tick \/ 30\) % 13 < 8/); assert.match(src, /t >= 0 && t < 90/); assert.match(src, /wakes >= 0 && wakes < 25/); assert.deepEqual(src.match(/SLEEPER: Vec3 = \[([^\]]+)\]/)[1].split(',').map(Number), SNORES.at);
+  const o = play('12-quiet-floor', [], {}, 1), { s, scene, ctx, clock } = o, c = new Cover(scene), log = [], real = scene.mixer.play; [s.x[0], s.y[0], s.z[0]] = SNORES.at; scene.mixer.ear.x = SNORES.at[0]; scene.mixer.ear.y = SNORES.at[1]; scene.mixer.ear.z = SNORES.at[2];
+  scene.mixer.distance = () => 3; scene.mixer.play = (id) => { log.push([id, ctx.snapshot.tick / 30]); return 1; };
+  const run = (a, b) => { log.length = 0; for (let k = a * 30; k < b * 30; k++) { ctx.snapshot.tick = k; c.update(); } return log.map(([, t]) => Math.round(t * 10) / 10); };
+  assert.deepEqual(run(0, 26).filter((t) => t > 1), [2.7, 5.3, 13, 15.7, 18.3]);
+  c.signal('life/sleeper/covered'); assert.equal(run(26, 65).length >= 14, true, 'under a blanket he never stops'); c.signal('life/sleeper/wakes'); assert.deepEqual(run(65, 89), []); assert.ok(run(91, 104).length >= 3);
+  c.signal('alkek/dark'); assert.deepEqual(run(104, 130), []); c.signal('alkek/candles'); assert.ok(run(130, 143).length >= 3); s.x[0] += 9; assert.deepEqual(run(143, 169), [], 'nobody sits there');
+  for (let t = 0; t < 13; t += 0.1) assert.equal(breathAt(t, false) >= 0, t < 7.95); assert.ok(sounds?.['sig.snore.sleeper'].v.every((v) => v[2] < 8 / 3 + 0.35) ?? true);
+  scene.mixer.play = real; void clock;
+});
+test('what covers a foot is louder than the foot, as far as the host says', { skip: !sounds && 'no pack here' }, () => {
+  // Level of the mixer at that distance, both sounds packed to the level that is written in tools/audio/sfx.
+  const at = (id, d, db = 0) => { const o = play('12-quiet-floor'), v = []; o.scene.mixer.heard = (kind, _i, _t, _a, l) => { if (kind === 'play') v.push(20 * Math.log10(l)); }; o.scene.mixer.play(id, d, 0, 0, db, 4); return v[0]; };
+  const foot = at('foot.carpet', 0) - 3; for (const [id, d, db] of [['sig.snore.sleeper', 7.5, 0], ['sig.phones.loud', 30, 0], ['sig.books.crash', 22, 3], ['sig.chime', 80, 2]]) assert.ok(at(id, d, db) > foot - 6, `${id} at ${d} m: ${at(id, d, db)?.toFixed(1)}, a foot: ${foot.toFixed(1)}`);
 });

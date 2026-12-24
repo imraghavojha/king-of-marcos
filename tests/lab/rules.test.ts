@@ -45,6 +45,11 @@ test('rule 4: standing in a later act that does not begin is noticed', () => {
   assert.equal(trespass(game, [60, 0, 0]), 'two');
   assert.equal(trespass(game, [5, 0, 0]), null);
   assert.equal(placesAhead(game)[0].act, 'two');
+  assert.equal(placesAhead(game)[0].open, true);
+  game.mission.acts![1].enter = 'done';
+  assert.equal(trespass(game, [60, 0, 0]), null);
+  assert.equal(placesAhead(game)[0].open, false);
+  delete game.mission.acts![1].enter;
   const snapshot = { tick: 1, players: game.s.players, soldiers: game.s.army.view, vehicles: [], objective: { id: 'one', target: null, progress: 0 } };
   for (let i = 0; i < 70; i++) g.rules.after(snapshot, [], [still], 1);
   assert.ok(g.broken().includes('act does not begin'));

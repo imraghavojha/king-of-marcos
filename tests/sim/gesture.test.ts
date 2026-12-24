@@ -251,9 +251,13 @@ test('one is carried over the shoulder wherever the other goes, and is let down 
   assert.equal(seen(g, 1), shownAs('slung'));
   assert.ok(Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]) < 0.04, 'at most one step behind');
   gesture(g, 0, null);
-  run(g, 80);
+  // Looked at in the moment he is let down: afterwards the other walks back to his post, perhaps right past him.
+  let beside = 0;
+  run(g, 80, [], () => {
+    if (!beside && seen(g, 1) !== shownAs('slung')) beside = Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]);
+  });
   assert.deepEqual([seen(g, 0), seen(g, 1)], [0, 0]);
-  assert.ok(Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]) > 0.5);
+  assert.ok(beside > 0.6 && beside < 0.8, `${beside} m`);
 });
 
 test('a man on patrol carries a tray along, and has both hands full when he is startled', () => {
@@ -327,6 +331,23 @@ test('an old man with a bowl walks, slowly, and everybody sees the bowl', () => 
   frame.update(slow.g.tick().snapshot);
   const got = decoder.decode(encoder.encode(frame, { tolerance: new Float32Array(1).fill(0.04), budget: 1e5, events: [], ref: [0, 0, 0], stamp: 7, echo: { stamp: 9, held: 4 } }))!;
   assert.equal((got.world.people!.find((p) => p.id === 'old') as Carrier).holds, 'bowl', 'a friend who has just come');
+});
+
+test('a father with a parcel goes at the pace of everybody, and after a save he still has it', () => {
+  const g = yard(0, {}, 1, 70);
+  g.runtime.act({ person: 'father', kind: 'neighbour', at: [5, 0, 20] });
+  carries(g, 'father', 'bowl');
+  carries(g, 'father', 'parcel');
+  g.s.errands.father = { way: [5, 0, 20, 5, 0, 60], done: 0, run: false };
+  run(g, 60);
+  g.restore(g.save());
+  const from = g.runtime.person('father')!.position[2];
+  run(g, 90);
+  const metres = (g.runtime.person('father')!.position[2] - from) / 3;
+  assert.ok(metres > 1.3 && metres < 1.5, `${metres} m/s`);
+  assert.equal((g.tick().snapshot.people!.find((p) => p.id === 'father') as Carrier).holds, 'parcel');
+  carries(g, 'father', null);
+  assert.equal((g.tick().snapshot.people!.find((p) => p.id === 'father') as Carrier).holds, undefined);
 });
 
 test('a scene that leads its people itself can use it: he writes, gets up, and only then is walked on', () => {

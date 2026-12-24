@@ -26,6 +26,7 @@ export const POSES = [
   'wait', 'walk', 'run', 'carry', 'sit', 'hide', 'write', 'wrap', 'work', 'eat', 'read', 'wave', 'pull', 'vault',
   'stand', 'cold', 'mouth', 'head', 'film', 'call', 'talk', 'point', 'beckon', 'help', 'cough', 'breathless', 'bang', 'listen', 'shawl', 'child', 'bag', 'hug', 'hugged', 'comfort',
   'kerb', 'despair', 'huddle', 'floor', 'floorHug', 'tend', 'lie', 'cower', 'yield', 'pace', 'flee', 'limp', 'support', 'glance',
+  'swim', 'afloat', 'vest',
 ] as const;
 export type Pose = (typeof POSES)[number];
 
@@ -33,6 +34,7 @@ export type Pose = (typeof POSES)[number];
 const PLAIN: Partial<Record<Pose, string>> = {
   hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
+  swim: 'swim', afloat: 'afloat', vest: 'vest',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
 const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound' };
@@ -84,7 +86,7 @@ export class Mind {
     const fresh = pose !== this.pose;
     this.pose = pose;
     // Which legs.
-    const moving = speed > 0.22 || pose === 'run' || pose === 'flee' || pose === 'walk';
+    const moving = pose !== 'swim' && pose !== 'afloat' && (speed > 0.22 || pose === 'run' || pose === 'flee' || pose === 'walk');
     if (moving && speed > 0.12) {
       wish.clip = this.gait(pose, speed);
       wish.arms = KEEP[pose] ?? null;
@@ -183,7 +185,7 @@ export class Mind {
       void fear;
     }
     // Some poses say themselves where the head is.
-    const own = pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || wish.clip === 'panic' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
+    const own = pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || wish.clip === 'panic' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
     if (own && now - this.noticed > 1.8) wish.look = null;
     else if (this.target) {
       const player = around.players.some((q) => q.at === this.target);

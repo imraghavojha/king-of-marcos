@@ -14,7 +14,9 @@ export class Parade {
   /** Kinds drawn so far, and shaders written since the title card opened. */
   shown = 0;
   private readonly seen = new Set<string>();
-  private readonly queue: THREE.Object3D[] = [];
+  private readonly queue: { twin: THREE.Object3D; kind: string }[] = [];
+  /** Shapes their owners have thrown away while a stand-in was waiting. Ground lets go of its numbers once the chip has them, so drawing it again would find nothing. */
+  private readonly gone = new WeakSet<THREE.BufferGeometry>();
   private readonly group = new THREE.Group();
   private readonly scene: THREE.Scene;
   private rest = 0; private pace = 16; private started = 0;
@@ -30,24 +32,32 @@ export class Parade {
       if (this.seen.has(kind)) return;
       this.seen.add(kind);
       const twin = standIn(o as THREE.Mesh);
-      if (twin) { this.queue.push(twin); found++; }
+      if (twin) { this.add(twin, kind); found++; }
       // three.js adds the colours of instances when the first one is painted, and a mesh with colours has another shader. Nobody has
       // used this one yet, so it may still get them.
       const batch = o as THREE.InstancedMesh;
       if (batch.isInstancedMesh && !batch.instanceColor && (!batch.count || !batch.visible)) {
         const painted = standIn(batch) as THREE.InstancedMesh; painted.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
-        const also = kindOf(painted); if (!this.seen.has(also)) { this.seen.add(also); this.queue.push(painted); found++; }
+        const also = kindOf(painted); if (!this.seen.has(also)) { this.seen.add(also); this.add(painted, also); found++; }
       }
     });
     return found;
   }
 
+  private add(twin: THREE.Object3D, kind: string): void {
+    this.queue.push({ twin, kind }); const shape = (twin as THREE.Mesh).geometry; if (!shape) return;
+    const drop = (): void => { this.gone.add(shape); shape.removeEventListener('dispose', drop); }; shape.addEventListener('dispose', drop);
+  }
   /** Before the passes of a frame: puts the next few stand-ins in the scene. False if there is nothing to show. */
   enter(): boolean {
     if (this.active && this.rest-- <= 0) { this.rest = 6; this.scan(this.scene); }
     if (!this.queue.length) return false;
     // Behind the title a frame may take a while. Later on it may not, so then they come one by one.
-    for (const twin of this.queue.splice(0, this.active ? this.pace : 1)) { this.group.add(twin); this.shown++; }
+    for (const { twin, kind } of this.queue.splice(0, this.active ? this.pace : 1)) {
+      // The next of its kind gets another chance.
+      if (this.gone.has((twin as THREE.Mesh).geometry)) { this.seen.delete(kind); continue; }
+      this.group.add(twin); this.shown++;
+    }
     this.scene.add(this.group); this.started = performance.now();
     return true;
   }

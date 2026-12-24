@@ -19,7 +19,7 @@ export const TALKS: Talk[] = [
   { id: 'rows', at: [[-208.6, -24.7, 685.4], [-207.2, -24.7, 684.6]], near: [-211, -24.7, 687.3], to: DOCK, says: lines.rows },
   { id: 'rope', at: [[-210.4, -25.3, 705.6], [-209, -25.3, 705]], near: [-212.4, -25.4, 708], to: DOCK, says: lines.oneRope },
   { id: 'chair', at: [[-206.2, -25.9, 716.4], [-207.5, -25.9, 717.2]], near: [-209.4, -25.9, 714.3], to: [-184, -25, 706], says: lines.behind },
-  { id: 'book', at: [[-204.6, -26.4, 728.8], [-203.1, -26.4, 729.4]], near: [-206, -26.4, 732], to: JUDGE, says: lines.book },
+  { id: 'book', at: [[-204.8, -26.4, 729], [-203.6, -26.4, 728.2]], near: [-206, -26.4, 732], to: JUDGE, says: lines.book },
 ];
 /** So close that it is no longer a conversation of two. */
 const NOSE = 1.15;

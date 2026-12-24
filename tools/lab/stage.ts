@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
@@ -48,6 +49,36 @@ export async function stage(url: string, project: string, alone: boolean): Promi
     });
     return { url, page, errors, wrong, whole() { if (crashes > 20) throw new Error('The game fails in every frame'); }, close };
   } catch (error) { await close(); throw error; }
+}
+/** How much the page and its processes hold, once a second. After a crash it is the only thing that is left to look at. */
+export class Pulse {
+  readonly beats: { at: number; tick: number; heap: number; geometries: number; textures: number; page: number; gpu: number }[] = [];
+  private readonly began = Date.now();
+  private readonly known = new Set<number>();
+  constructor() { for (const p of helpers()) this.known.add(p.pid); }
+  async beat(page: Page): Promise<void> {
+    const inside = await page.evaluate(() => {
+      const w = window as never as { __lab?: { tick: number }; __game?: { ctx: { renderer: { info: { memory: { geometries: number; textures: number } } } } }; performance: { memory?: { usedJSHeapSize: number } } }, info = w.__game?.ctx.renderer.info.memory;
+      return { tick: w.__lab?.tick ?? 0, heap: (w.performance.memory?.usedJSHeapSize ?? 0) / 1e6, geometries: info?.geometries ?? 0, textures: info?.textures ?? 0 };
+    });
+    // Only the browser of this film: the others were there before it. The largest page and the largest graphics process.
+    const mine = helpers().filter((p) => !this.known.has(p.pid)), most = (kind: string) => Math.max(0, ...mine.filter((p) => p.kind === kind).map((p) => p.mb));
+    this.beats.push({ at: (Date.now() - this.began) / 1000, ...inside, page: most('renderer'), gpu: most('gpu-process') });
+  }
+  /** The first, the largest and the last. */
+  get text(): string {
+    const { beats } = this;
+    if (!beats.length) return 'Memory: never looked at.';
+    const show = (b: (typeof beats)[number]) => `${b.at.toFixed(0)} s, step ${b.tick}: page ${b.page.toFixed(0)} MB (script ${b.heap.toFixed(0)}), graphics ${b.gpu.toFixed(0)} MB, ${b.geometries} geometries, ${b.textures} textures`;
+    const top = beats.reduce((a, b) => (b.page + b.gpu > a.page + a.gpu ? b : a));
+    return `Memory at first: ${show(beats[0])}. Most: ${show(top)}. Last: ${show(beats.at(-1)!)}.`;
+  }
+}
+/** The browser processes on this machine, with what they hold in MB. */
+function helpers(): { pid: number; mb: number; kind: string }[] {
+  try {
+    return execFileSync('ps', ['-axo', 'pid=,rss=,command='], { encoding: 'utf8', maxBuffer: 3e7 }).split('\n').flatMap((l) => { const m = /^\s*(\d+)\s+(\d+)\s+.*--type=(renderer|gpu-process)/.exec(l); return m ? [{ pid: +m[1], mb: +m[2] / 1024, kind: m[3] }] : []; });
+  } catch { return []; }
 }
 interface Lab { tick: number; until: number; speed: number; apart: number | null; build?: string }
 /** The game stands still at the first step, with the lab in charge. */

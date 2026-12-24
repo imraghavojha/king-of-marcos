@@ -159,14 +159,48 @@ test('an old man with a bowl walks and does not run, and carries it between his 
   for (const [i, x] of [[10, -0.16], [11, -0.16], [17, 0.16], [18, 0.16]]) body.p.set([x, 1, -0.3], i * 3);
   const people = [{ id: 'old', holds: 'bowl' }, { id: 'other' }];
   p.things.update(p.ctx, view(1, undefined), 1 / 60, people);
-  assert.deepEqual([...p.things.bearers], ['person:old']);
+  assert.deepEqual([...p.things.bearers.keys()], ['person:old']);
   p.things.serve('person:old', body, new T.Matrix4().makeRotationY(Math.PI / 2).setPosition(4, 2, 1), clips);
   const bowl = p.scene.getObjectByName('gesture/bowl/false')!;
   assert.ok(bowl.position.distanceTo(new T.Vector3(3.7, 3, 1)) < 1e-6, String(bowl.position.toArray()));
-  assert.equal(p.things.arms(clips), 'haul');
-  assert.equal(p.things.arms({ ...clips, bowl: {} }), 'bowl', 'as soon as the pack has it');
+  assert.equal(p.things.arms(clips, 'person:old'), 'haul');
+  assert.equal(p.things.arms({ ...clips, bowl: {} }, 'person:old'), 'bowl', 'as soon as the pack has it');
   for (let k = 0; k < 4; k++) p.things.update(p.ctx, view(1, undefined), 1 / 60, people);
   assert.equal(bowl.visible, false, 'it does not hang in the air when he is not on stage');
   p.things.update(p.ctx, view(1, undefined), 1 / 60, [{ id: 'old' }]);
   assert.equal(p.scene.children.length, 0, 'he has handed it in');
+});
+
+test('a father with a parcel has it under his arm, on whichever side the clip has it, and hands it over', () => {
+  const p = props(),
+    body = { p: new Float32Array(76 * 3), tall: 1 },
+    clips = { parcel: {}, haul: {}, bowl: {} },
+    people = [{ id: 'father', holds: 'parcel' }];
+  // As water_check.py measures it: the left hand low at the hip, the right one higher, in front of it.
+  for (const [i, x, y, z] of [[10, -0.28, 0.9, -0.17], [11, -0.28, 0.9, -0.17], [17, -0.13, 1.08, -0.29], [18, -0.13, 1.08, -0.29]]) body.p.set([x, y, z], i * 3);
+  const serve = () => p.things.serve('person:father', body, new T.Matrix4(), clips);
+  p.things.update(p.ctx, view(1, undefined), 1 / 60, people);
+  assert.equal(p.things.arms(clips, 'person:father'), 'parcel');
+  serve();
+  const it = p.scene.getObjectByName('gesture/parcel/true')!;
+  assert.ok(it.position.distanceTo(new T.Vector3(-0.24, 0.905, -0.1)) < 1e-6, String(it.position.toArray()));
+  // Seen in a mirror.
+  for (const [i, x, y, z] of [[17, 0.28, 0.9, -0.17], [18, 0.28, 0.9, -0.17], [10, 0.13, 1.08, -0.29], [11, 0.13, 1.08, -0.29]]) body.p.set([x, y, z], i * 3);
+  serve();
+  assert.ok(Math.abs(it.position.x - 0.24) < 1e-6);
+  // He gives it away and is handed a bowl: the parcel is gone in the same picture.
+  p.things.update(p.ctx, view(1, undefined), 1 / 60, [{ id: 'father', holds: 'bowl' }]);
+  serve();
+  assert.deepEqual(p.scene.children.map((c) => c.name), ['gesture/bowl/true']);
+});
+
+test('people of the town swim, float and lie in a life jacket, and an old pack without these clips lets them stand', () => {
+  const all = ['restR', 'restL', 'walk', 'stroll', 'swim', 'afloat', 'vest'],
+    pack = (names: string[]) => ({ clips: Object.fromEntries(names.map((n) => [n, {}])) }) as unknown as Motion,
+    think = (pose: 'swim' | 'afloat' | 'vest', speed: number, names = all) => ({ ...new Mind({ id: 'nurse', age: 34 } as Who, 7).think(pose, [0, 0, 0], 0, speed, false, 'person:her', pack(names)) });
+  // The current moves them. They do not begin to walk because of it.
+  for (const speed of [0, 0.8, 3]) for (const pose of ['swim', 'afloat'] as const) assert.deepEqual([think(pose, speed).clip, think(pose, speed).arms], [pose, null]);
+  assert.equal(think('vest', 0).clip, 'vest');
+  assert.equal(think('swim', 0.8, ['restR', 'restL', 'walk', 'stroll']).clip, 'restR');
+  assert.equal(think('afloat', 0).look, null, 'the jacket holds the head');
 });

@@ -12,7 +12,7 @@ const HOST: Vec3 = [2440, -29, -417];
 const NEAR: [x: number, z: number, size: number, design: number][] = [[2453, -419.5, 1.9, 0], [2461, -411, 1.8, 2], [2466, -420, 1.6, 0], [2477, -407, 1.8, 1], [2362, -407.5, 2, 0], [2371, -400.5, 1.8, 2], [2378, -411, 1.7, 1], [2392, -402, 1.9, 0]];
 
 /** Where somebody has left a car, and further on what they could not carry. Between the bridge and the first rank. */
-const CAR: [number, number] = [2531, -414.2], CAR_YAW = 1.95, BAG: [number, number] = [2526.5, -418.4];
+const CAR: [number, number] = [2518.2, -413.4], CAR_YAW = 1.95, BAG: [number, number] = [2517.4, -419.6];
 function dress(root: T.Group, ctx: ClientContext): SetPiece {
   const world = ctx.level!.world, list: Banner[] = [], add = (x: number, z: number, size: number, design: number, i: number) => {
     const y = world.groundHeight(x, z, -25.8); if (y < -26.2) list.push({ at: [x, y, z], wind: 1.02 + Math.sin(i * 2.3) * 0.24, size, pole: 3.7 + size * 0.75 + (i % 4) * 0.2, design });
@@ -24,8 +24,10 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
   // still flashing, a bag that was too heavy, and what was in the folder.
   const paint = new T.MeshStandardNodeMaterial({ color: 0x5b6063, roughness: 0.4 }), white = new T.MeshStandardNodeMaterial({ color: 0xd9d6cc, roughness: 0.9, side: T.DoubleSide }), y = (x: number, z: number) => world.groundHeight(x, z, -25.8);
   const door = new T.Mesh(new T.BoxGeometry(0.06, 0.62, 1.02), paint), pillar = new T.Mesh(new T.BoxGeometry(0.05, 0.42, 0.06), paint), side = new T.Group(); door.position.set(0, 0, 0.51); pillar.position.set(0, 0.5, 0.98); side.add(door, pillar);
-  side.position.set(CAR[0] - 0.62, y(CAR[0], CAR[1]) + 0.62, CAR[1] + 1.02); side.rotation.y = CAR_YAW - 1.15; root.add(side);
-  for (let i = 0; i < 16; i++) { const k = (i * 0.618) % 1, x = BAG[0] - 1 + 5.5 * ((i * 0.37) % 1), z = BAG[1] + 4.4 * (k - 0.5), leaf = new T.Mesh(new T.PlaneGeometry(0.21, 0.297).rotateX(-Math.PI / 2), white); leaf.position.set(x, y(x, z) + 0.02, z); leaf.rotation.set(0.04 * Math.sin(i * 5), i * 2.1, 0.05 * Math.cos(i * 3)); leaf.receiveShadow = true; root.add(leaf); }
+  // The hinge of the driver's door, in the car's own metres, and the door swung out from it.
+  const hinge = [-0.86, -0.5], cos = Math.cos(CAR_YAW), sin = Math.sin(CAR_YAW);
+  side.position.set(CAR[0] + hinge[0] * cos + hinge[1] * sin, y(...CAR) + 0.62, CAR[1] - hinge[0] * sin + hinge[1] * cos); side.rotation.y = CAR_YAW - 1.1; root.add(side);
+  for (let i = 0; i < 16; i++) { const k = (i * 0.618) % 1, x = BAG[0] - 1.6 + 4 * ((i * 0.37) % 1), z = BAG[1] + 4.4 * (k - 0.5), leaf = new T.Mesh(new T.PlaneGeometry(0.21, 0.297).rotateX(-Math.PI / 2), white); leaf.position.set(x, y(x, z) + 0.02, z); leaf.rotation.set(0.04 * Math.sin(i * 5), i * 2.1, 0.05 * Math.cos(i * 3)); leaf.receiveShadow = true; root.add(leaf); }
   for (const m of [door, pillar]) m.castShadow = m.receiveShadow = true;
   // Home is burning, and so is the town around it.
   let usual: typeof render.smoke | null = null;
@@ -45,8 +47,8 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
  * among them the bridge is a line against the sun, and he is not even a dot.
  */
 export const title = ending([
-  // From the dashboard. Outside, the roof is in the way of his face.
-  take(3.8, { place: cab(HOST), from: [0.46, -0.13, -0.72], to: [0.4, -0.1, -0.64], look: [0.03, -0.035, 0], lens: 25, lensTo: 23.5, sharp: [0.02, 0.02, -0.1], range: 0.07, hand: 1.6, grade: { stops: 0.8, contrast: 1.14, haze: 0.5, fill: 0.32 } }),
+  // From the dashboard. Outside, the roof is in the way of his face, and further to the middle what hangs from the mirror.
+  take(3.8, { place: cab(HOST), from: [0.425, -0.112, -0.675], to: [0.385, -0.09, -0.61], look: [0.03, -0.035, 0], lens: 25, lensTo: 23.5, sharp: [0.02, 0.02, -0.1], range: 0.07, hand: 1.6, grade: { stops: 0.8, contrast: 1.14, haze: 0.5, fill: 0.32 } }),
   take(4.0, { from: [2549, -22.4, -419.5], to: [2546.6, -21.5, -419], look: [2450, -28.8, -416.5], lens: 34, lensTo: 30, hand: 1, grade: { haze: 0.3, warmth: 0.22, stops: 0.15 } }),
   take(3.0, { from: [2518.6, -29.7, -421.5], to: [2517.9, -29.65, -420.2], look: [2504, -29.4, -416], lens: 27, lensTo: 25, hand: 1.2, grade: { haze: 0.8, warmth: 0.24, stops: 0.3 } }),
   take(3.8, { from: [2445.2, -28.2, -424.6], to: [2446.8, -27.95, -423.8], look: [2600, -19, -338], lens: 36, lensTo: 33, hand: 1.1 }),

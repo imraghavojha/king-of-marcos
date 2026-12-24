@@ -429,20 +429,20 @@ export function together(g: Game, i: number, j: number, does: Gesture, more: { c
   gesture(g, j, pair as Gesture, { ...more, yaw: facing(g, j, q), mate: v.id[i], to: [p[0] - dx, p[1], p[2] - dz] });
 }
 
-/** A person of the mission carries a bowl in both hands, and walks slowly with it so that nothing spills. null: he has given it away.
+/** A person of the mission carries a bowl in both hands, and walks slowly with it so that nothing spills, or a parcel under the arm, at the
+ * pace of everybody. null: it has been given away.
  * Send him with `{ person, to, pace: 'walk' }`. */
-export function carries(ctx: MissionContext | Game, id: string, what: 'bowl' | null, metres = 0.8) {
+export function carries(ctx: MissionContext | Game, id: string, what: 'bowl' | 'parcel' | null, metres = what === 'bowl' ? 0.8 : undefined) {
   const g = game(ctx),
     h: Carrier | undefined = g.runtime.person(id);
   if (!h) return;
-  if (what) [h.holds, h.pace] = [what, metres];
-  else {
-    delete h.holds;
-    delete h.pace;
-  }
+  if (what) h.holds = what;
+  else delete h.holds;
+  if (what && metres !== undefined) h.pace = metres;
+  else delete h.pace;
 }
 /** What a person of the simulation has besides the usual. Both travel with the snapshot and are saved. */
-export type Carrier = NonNullable<State['people']>[number] & { holds?: 'bowl'; pace?: number };
+export type Carrier = NonNullable<State['people']>[number] & { holds?: 'bowl' | 'parcel'; pace?: number };
 /** errands.ts has just taken him one step on at the pace of everybody. The rest of it he gives back. */
 function slowly(g: Game) {
   for (const h of g.s.people as Carrier[]) {

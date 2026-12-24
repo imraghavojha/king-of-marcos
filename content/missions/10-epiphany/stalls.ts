@@ -14,7 +14,7 @@ const over = (c: C, key: string) => c.counters[key + '/over'] !== undefined;
 const spoiled = (c: C, group: string, at: Vec3) => (hurt(c, group) && mark(c, group + '/fight')) || bang(c, at, 34) || !!caught(c, at, 8) || since(c, 'stopped') > 1;
 
 // ---- 1. Relics. Whoever has come sixty miles for a hanging wants to take something holy home with them.
-export const RUG: Vec3 = [-212, -24.4, 679.4];
+export const RUG: Vec3 = [-206.2, -24.65, 678.8];
 /** How many he has on the rug, and how long he needs to sell one. */
 export const RELICS = 7, SALE = 34;
 export const sold = (c: C) => Math.min(RELICS - 1, c.counters['relic/sold'] ?? 0);
@@ -23,11 +23,11 @@ function relics(c: C) {
   if (!over(c, 'relic') && spoiled(c, 'relics', RUG)) { mark(c, 'relic/over'); tell(c, 'relic/folds'); }
   if (over(c, 'relic')) { if (c.counters['relics/fight'] === undefined) leave(c, 'relics', [[-226, -24.2, 676], [-240, -24, 672]], 4.2); else rise(c, 'relics'); return; }
   if (t > 25 && (counters['relic/sold'] ?? 0) <= n) { counters['relic/sold'] = n + 1; c.act({ signal: 'relic/sold' }); }
-  play(c, 'relics', 0, [[0, 'shout', by(RUG, 0, -1.3), by(RUG, 3, 8)], [6, 'point', undefined, RUG], [13, 'talk', undefined, by(RUG, 0, 2)], [20, 'salute', undefined, by(RUG, 0, 2)], [26, 'work', undefined, RUG]], t);
+  play(c, 'relics', 0, [[0, 'shout', by(RUG, 0, -1.3), by(RUG, 3, 8)], [6, 'point', undefined, RUG], [13, 'talk', undefined, by(RUG, 0, 2)], [20, 'salute', undefined, by(RUG, 0, 2)], [25, 'tend', undefined, RUG]], t);
   // The two of them take turns. The one who has bought something kneels in the snow with it.
   for (const k of [0, 1]) {
     const mine = n % 2 === k, wait = by(RUG, k ? 2.6 : -2.4, 2.6), front = by(RUG, 0.1, 1.5);
-    play(c, 'relics', 1 + k, mine ? [[0, 'stand', wait, RUG], [4, 'stand', front, RUG], [9, 'point', undefined, RUG], [14, 'talk', undefined, by(RUG, 0, -1.3)], [21, 'work', undefined, RUG], [25.5, 'carry', wait, by(wait, 0, 8)], [28, 'pray', undefined, by(wait, 0, 8)]] : [[0, 'stand', wait, RUG], [16, 'talk', undefined, by(RUG, 0, 1.5)], [28, 'stand', undefined, k ? by(RUG, -2.4, 2.6) : by(RUG, 2.6, 2.6)]], t);
+    play(c, 'relics', 1 + k, mine ? [[0, 'stand', wait, RUG], [4, 'stand', front, RUG], [9, 'point', undefined, RUG], [14, 'talk', undefined, by(RUG, 0, -1.3)], [19, 'tend', undefined, RUG], [24.4, 'carry', wait, by(wait, 0, 8)], [28, 'pray', undefined, by(wait, 0, 8)]] : [[0, 'stand', wait, RUG], [16, 'talk', undefined, by(RUG, 0, 1.5)], [28, 'stand', undefined, k ? by(RUG, -2.4, 2.6) : by(RUG, 2.6, 2.6)]], t);
   }
 }
 
@@ -52,12 +52,12 @@ function boots(c: C) {
     return;
   }
   // He sits with his back to them and his feet in the fire.
-  play(c, 'boots', 0, [[0, 'sit', by(FIRE, 1.3, 0.3), FIRE], [22, 'work', undefined, PAIRS[0]], [26, 'point', undefined, PAIRS[0]], [29, 'stand', undefined, by(FIRE, 6, 6)], [33, 'stand', undefined, by(FIRE, -1.6, 0.6)], [38, 'sit', undefined, FIRE]], t);
+  play(c, 'boots', 0, [[0, 'sit', by(FIRE, 1.3, 0.3), FIRE], [21, 'laces', undefined, PAIRS[0]], [26, 'point', undefined, PAIRS[0]], [29, 'stand', undefined, by(FIRE, 6, 6)], [33, 'stand', undefined, by(FIRE, -1.6, 0.6)], [38, 'sit', undefined, FIRE]], t);
   play(c, 'boots', 1, [[0, 'sit', by(FIRE, -1.6, 0.6), FIRE], [9, 'stand', by(FIRE, -0.6, -1.7), by(FIRE, 4, 9)], [13, 'work', by(FIRE, 1, -1.35), PAIRS[0]], [17, 'carry', by(FIRE, -0.6, -1.7), by(FIRE, 6, -6)], [20, 'sit', by(FIRE, -1.6, 0.6), FIRE], [34, 'salute', undefined, by(FIRE, 6, 9)], [41, 'sit', undefined, FIRE]], t);
 }
 
 // ---- 3. Knots. Somebody has to know how many of them there are.
-export const COUNTER: Vec3 = [-221.6, -25.6, 727.4], COURSE: Vec3[] = [COUNTER, [-232, -25.6, 731], [-262, -25, 727]];
+export const COUNTER: Vec3 = [-221.6, -26.4, 727.4], COURSE: Vec3[] = [COUNTER, [-232, -26.6, 731], [-256, -26.5, 728]];
 export const KNOTS = 24;
 /** Knots in her string: one every two seconds, and none while somebody looks at her hands. */
 export const knots = (c: C) => Math.min(KNOTS, Math.floor((c.counters['knot/n'] ?? 0) / 60));

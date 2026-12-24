@@ -55,7 +55,9 @@ export const areas = {
 export type Mark = keyof typeof areas;
 
 /** The way up, for whoever asks. Each once somebody is near the one before. */
-export const UP: Vec3[] = [areas.north.center, areas.rope2.center, areas.rope3.center, areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, areas.list.center];
+/** Where a stair turns round. The next floor is then right above one's head, and a mark up there says nothing about the way. Each stands at the foot of the second flight. */
+export const TURNS: Vec3[] = [[-395.6, 6, 13.2], [-395.6, 10.85, 13.2], [-396.7, 19.65, -2.4], [-398.6, 21.8, 2.9], [-396.7, 24.05, -2.4]];
+export const UP: Vec3[] = [areas.north.center, areas.rope2.center, TURNS[0], areas.rope3.center, TURNS[1], areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, TURNS[2], TURNS[3], TURNS[4], areas.list.center];
 /** And down again: the south-west corner stair, then across the lobby. */
 export const DOWN: Vec3[] = [[-432.7, 21.8, 8.6], [-430.5, 17.4, 8.3], [-404, 17.4, 60], [-420, 15.2, 92], [-415, 13, 88], [-420, 8.6, 89], [-420, 3.18, 86], areas.exit.center];
 
@@ -73,21 +75,21 @@ export const BROTHERS: Brother[] = [
   { id: 'porter', at: [-409, 3.18, 29], rope: 'rope2', pose: 'guard', yaw: 3.1, lamp: true, way: [[-409, 3.18, 27], [-419, 3.18, 17], [-406, 3.18, 11], [-402, 3.18, 22]] },
   { id: 'desk', at: [-413.4, 3.18, 23.4], rope: 'rope2', pose: 'work', yaw: -1.5 },
   { id: 'kettle', at: [-424, 3.18, 24], rope: 'rope2', pose: 'sit', yaw: -1.2, lamp: true },
-  { id: 'cellar', at: [-410, -3, 40], rope: 'rope1', pose: 'work', yaw: 0.4, lamp: true },
+  { id: 'cellar', at: [-409.7, -3, 40.3], rope: 'rope1', pose: 'work', yaw: 0.4, lamp: true },
   { id: 'maps', at: [-412, 8.6, 9.6], rope: 'rope3', pose: 'work', yaw: -1.2 },
   { id: 'stairhead', at: [-401, 8.6, 17], rope: 'rope3', pose: 'guard', yaw: 1.4, lamp: true, way: [[-401, 8.6, 17], [-402, 8.6, 5], [-414, 8.6, 5], [-416, 8.6, 20], [-402.6, 8.6, 26.4]] },
   { id: 'tongues', at: [-423, 8.6, 25], rope: 'rope3', pose: 'sit', yaw: -0.8 },
-  { id: 'atlas', at: [-403, 8.6, 68], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
-  { id: 'ringer', at: [-399.4, 13, 21.6], rope: 'rope4', pose: 'sit', yaw: -0.6, lamp: true },
+  { id: 'atlas', at: [-402.7, 8.6, 68.3], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
+  { id: 'ringer', at: [-398.8, 13, 21.6], rope: 'rope4', pose: 'sit', yaw: -0.6, lamp: true },
   { id: 'ink', at: [-408, 13, 12.5], rope: 'rope4', pose: 'work', yaw: -1.9 },
   { id: 'rounds', at: [-405, 13, 46], rope: 'rope4', pose: 'guard', yaw: 3.0, lamp: true, way: [[-405, 13, 46], [-398, 13, 54], [-400, 13, 70], [-393, 13, 80], [-398, 13, 62], [-410, 13, 58]] },
-  { id: 'reader', at: [-409, 13, 75], rope: 'rope4', pose: 'guard', yaw: 1.4, lamp: true },
+  { id: 'reader', at: [-409.4, 13, 74.3], rope: 'rope4', pose: 'guard', yaw: 1.4, lamp: true },
 ];
 /** Desk candles that can be snuffed, and whose they are. He has to get up and fetch a light. */
 export const WICKS: { id: string; of: string }[] = [{ id: 'wick/desk', of: 'desk' }, { id: 'wick/kettle', of: 'kettle' }, { id: 'wick/maps', of: 'maps' }, { id: 'wick/ringer', of: 'ringer' }, { id: 'wick/reader', of: 'reader' }];
 export const deskOf = (b: Brother): Vec3 => [b.at[0] - Math.sin(b.yaw) * 0.8, b.at[1] + (b.pose === 'guard' ? 0.4 : 0.9), b.at[2] - Math.cos(b.yaw) * 0.8];
 /** Two novices on floor 5. They are the blind man's eyes, and all they can see is a light. */
-export const NOVICES: { at: Vec3; yaw: number }[] = [{ at: [-405.5, 17.4, 58], yaw: 0.2 }, { at: [-404, 17.4, 26], yaw: 2.9 }];
+export const NOVICES: { at: Vec3; yaw: number }[] = [{ at: [-405.5, 17.4, 58], yaw: 0.2 }, { at: [-397.2, 17.4, 26], yaw: 2.9 }];
 /** Their books matter more to them than you do. */
 export const COPYISTS: [number, number, number, number][] = [[-416, 26.2, 9, 0.3], [-410, 26.2, 9.4, -0.4], [-417.5, 26.2, 15, 2.6], [-409, 26.2, 16, -2.6], [-421, 26.2, 12, 1.2], [-405.5, 26.2, 12.6, -1.4]];
 /** Made to read aloud, so that somebody can write it down. */
