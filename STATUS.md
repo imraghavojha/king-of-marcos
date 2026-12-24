@@ -1,5 +1,5 @@
-state: done
-step: all 8, and Sima Hall changed after your pictures 1 to 7. All three folders can go in together. I act on the next pictures when you send what you see
+state: working
+step: 9, Matthews garage: decks and ramps first, then towers, paint and use. Order after that: woods, tower-deck, pleasant, gary
 
 **Sima Hall, your seven points:**
 - North Street: sheathing is `drywall#83868a`, its tape a dull grey blue. The pale blue came from the layer `paint`, which mirrors the sky. The bands are `stucco#b7a688`, warm and without shine.
