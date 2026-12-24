@@ -137,6 +137,14 @@ function lip(g: Game, on: number, u: number, off = 0, depth = 0): Vec3 {
   const e = g.world.course!.edge(on);
   return [e.a[0] + e.tx * u + e.ox * off, e.a[1] + e.ty * u - depth, e.a[2] + e.tz * u + e.oz * off];
 }
+/** Where along the edge there is room to get up, as near as possible to where he hangs. Null: nowhere. */
+function room(g: Game, on: number, u: number): number | null {
+  const { length } = g.world.course!.edge(on), rim = Math.min(0.25, length / 2);
+  for (let d = 0; d <= length; d += 0.25)
+    for (const k of d ? [u + d, u - d] : [u])
+      if (k >= rim && k <= length - rim && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
+  return null;
+}
 /** Somebody who hangs within reach of this player's hand, a friend or a person of the story. */
 export function hanging(g: Game, p: PlayerState): { on: number; u: number; who: PlayerState | string } | null {
   const c = g.world.course;
@@ -174,6 +182,8 @@ function handTick(g: Game) {
       if (!h || h.hang || h.mode === 'carry' || h.mode === 'drag' || h.health === 0 || Math.hypot(...h.position.map((v, n) => v - at[n])) > 25) return;
       delete s.errands[h.id];
       const d = Math.hypot(...h.position.map((v, n) => v - at[n]));
+      // Where nobody could get up, a hand would hold him for ever.
+      if (d <= 0.3 && room(g, s0.on, s0.u) === null) return;
       // He comes running, however he can.
       if (d > 0.3) h.position = h.position.map((v, n) => v + ((at[n] - v) / d) * Math.min(d, 0.27)) as Vec3;
       else {
@@ -187,8 +197,18 @@ function handTick(g: Game) {
       const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)], h = s.people.find((v) => v.grip === p.id);
       if (q ? q.stunt?.kind !== 'grip' || q.stunt.with !== p.id : !h) p.stunt = { ...s0, kind: 'hang', t: 8, with: undefined };
       else if (s0.t >= 26) {
-        const top = lip(g, s0.on, s0.u, -0.5, -0.02);
-        if (!g.world.blocked(...top, 0.31, 1.29)) p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+        const free = room(g, s0.on, s0.u), way = free === null ? 0 : free - s0.u;
+        // A desk stands above him: hand in hand along the edge to where there is room. If there is none any more, he hangs by himself again.
+        if (free === null) {
+          p.stunt = { ...s0, kind: 'hang', t: 8, with: undefined };
+          if (h) delete h.grip;
+          if (q) delete q.stunt;
+        } else if (Math.abs(way) < 0.01) p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+        else {
+          const u = s0.u + Math.max(-0.035, Math.min(0.035, way));
+          p.stunt = { ...s0, u };
+          if (q?.stunt) q.stunt = { ...q.stunt, u };
+        }
       }
     } else if (s0.kind === 'grip') {
       const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)];

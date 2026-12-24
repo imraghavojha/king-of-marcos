@@ -4,6 +4,7 @@ import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, 
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps } from './life.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
@@ -42,7 +43,7 @@ const house: Action[] = [
   sits('priest', [-1277.2, 26.53, 250.5], 0, 'maps', 'work'), sits('knight', [-1322.4, 29.39, 236.1], 0.6, 'captains', 'talk'), sits('levy', [-1321.2, 29.39, 237], -2, 'captains', 'talk'),
   sits('manAtArms', [-1318.6, 32.3, 245.6], 0.6, 'roof'), sits('bearer', [-1325, 32.25, 214.6], -2.4, 'roof'), sits('crossbowman', [-1329, 32.25, 215.4], -2.4, 'roof'),
 ];
-const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride)];
+const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('life', life)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
 const next = (c: C) => {
   if (loose(c)) return null;
@@ -92,6 +93,7 @@ export default {
     { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, actions: [cue('job/horn'), lines.hornGone] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
     { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 2.4, actions: [cue('rope/cut')] },
+    ...lifeProps,
   ],
   acts: [
     {
@@ -218,7 +220,7 @@ export default {
       beacon: () => null,
       quiet: true,
       breath: 4,
-      arrive: [{ signal: 'captain/comes' }, lines.captain, { reward: 'ammo', at: 'near' }, { reward: 'heal', at: 'shed' }],
+      arrive: [{ signal: 'captain/comes' }, lines.captain, { reward: 'ammo', at: 'centre' }, { reward: 'ammo', at: 'far' }, { reward: 'ammo', at: 'near' }, { reward: 'heal', at: 'shed' }],
       beats: [
         ...works,
         alive('captain', captain),
@@ -232,7 +234,7 @@ export default {
       goal: 'The war banner',
       region: ['blanco', 'heights'],
       beacon: (c) => (fallen(c) ? null : 'banner'),
-      arrive: [{ weather: 'clear', hour: 17.2 }, ...house],
+      arrive: [{ weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' }, ...house],
       population: [
         // A house full of officers, on every floor something else: nobody has to meet all of them.
         { id: 'colours', kind: 'guard', at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'bearer'], contingent: 'household' },

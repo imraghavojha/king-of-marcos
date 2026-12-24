@@ -22,3 +22,27 @@ PLAN.md says what it is. This says where things are.
 - Fleeing men run by themselves. `retreat` only takes them out when they are 58 m away.
 - The first half of the film between the hill and the corridor still needs the host: it is removed 7.35 s into act 5.
 - The blind passage under Alkek's broad steps (from the north, between Math and Derrick) is closed by a wall in `places.ts`. Without it people crawl in and stay there.
+
+## Life
+
+Ten things, `life.ts` (what happens) and `src/client/stage/missions/16-life.ts` (what is seen). The round of each is counted from the tick alone, `turn` in life.ts, so simulation, picture and a late joiner agree without a word being sent. Nobody has to stop for any of them, no goal and no marker speaks of them. Eight are echoes: the number of the mission stands behind the cause.
+
+| | Place | Cause | What goes on, and how long a round is | What one can do | What stays |
+|---|---|---|---|---|---|
+| `shirts` | camp behind the wall, by the soup | classes begin at eight, and she who had the towels of eleven rooms (2) has shirts now | Heats the iron at the soup, irons, holds one up, hangs it on the line. 36 s | Hold the sleeves: heals. Shoot beside her: a hole the shape of the iron | one shirt more every round, six at most; the hole |
+| `laces` | camp, the bench | the jailer who was taught laces by a prisoner (6) has a pupil of his own | A boy in his first trainers walks off, a lace opens, he limps back, the jailer kneels. 32 s | Tie it for him: a bottle, and he runs and cannot stop. Shoot: both laces in one bow, he falls | two iron helmets by the bench |
+| `english` | Derrick, lower floor, south door open | he has been in this room since the first night | Practises at an empty desk what one says when one is found. 34 s | Sit down opposite: ammunition, he leaves his helmet and goes. Shoot: he fights | pages, the helmet |
+| `relief` | Derrick, upper floor, east door open | the engineer of the dam (7) was right, and nobody had listened | Goes round the model of the town, puts out a candle for each place that is lost. 44 s | Ask about the stockade: he shows its weak place, leaves dynamite and goes. Shoot: he fights | candles, two pegs lifted out |
+| `lesson` | the last trench, behind Comal | the clerk who could not read (6) can, and teaches | Writes three signs on a door, one pupil copies them, all nod. 40 s | Two chairs are free. Sit: ammunition, and they go home; two who sit are healed as well. Shoot: four fight, the teacher runs | the chalk on the door, four swords under the chairs |
+| `chess` | south trail, between the lines | one move every night with somebody from our side, who has not come since yesterday | He waits at his post, comes over, looks at the board, goes back. 60 s | Move for the missing one, three times: he lays his king down, heals, goes. Shoot: he fights | the board as it was left |
+| `receipts` | Old Main, end of the hall, act `king` | the toll clerk (2) writes one for every sword, so that everybody can have his back | A man every 12 s signs and gets his slip | Hand yours in: heals. Shoot: 14 s everybody takes his own out again | the heap grows |
+| `birds` | look-out of the south-west tower | five birds followed the Brother along the lake (5) and will not let him go | He sends them off, they circle once and come back. 30 s | Take the bread: they follow you. Shoot: they are gone. Either way he can go down now | for the rest of the act, five birds over whoever has the bread |
+| `dog` | Old Main, upper corridor | the coach's dog (6) came back | Lies down beside one wounded after the other. 40 s | Stroke him: he leads to the foot of the attic stair and waits. Shoot: he hides for 14 s | |
+| `phones` | the corridor of the last act | the mechanic had them in a tray (2). They were found on the hill | One rings, somebody knows the sound and runs. 20 s | Give one back, eight times; two are kept for whoever does. Run into the table: all on the floor, 9 s | an empty table |
+
+**Rules that are easy to break**
+- Nobody here may be left to `lure.ts`: a noise far off sends them back to where they stood, against their own steps. `mine` takes them out of it every tick.
+- Whoever is retired counts as dead. "One of them is hurt" must look at the living only, or the others take up arms because the first has gone home.
+- Two doors of Derrick, 126 and 903, are taken out in `lifeSetup`. Without that only a shot opens the house.
+- The jailer's actor is called `neighbour`: lines.ts finds the voice by that name.
+- Near the palisade, the gap and the way to the stockade there is nothing of this, on purpose.
