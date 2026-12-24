@@ -56,7 +56,7 @@ def fur_edge(ch, line, r, seed=0, bald=0.16, own=None):
 def body_king(p):
     k = {x: GOWN[x] for x in ("mat", "slot")}
     W.garment(p, 0.012, 0.030, (0.032, 0.045), (0.046, 0.135), k["mat"], k["slot"], 0.15, grow=0.12, pleats=7, folds=11, slits=(0,), frames=40, sleeve=0.014, stiff=6)
-    gown = p.chunks[-1]; lap(gown); W.swing(gown, 0.7); trunk_ = next(c for c in p.chunks if hasattr(c, "neck"))
+    gown = p.chunks[-1]; W.off_ground(gown, 0.095); lap(gown); W.swing(gown, 0.7); trunk_ = next(c for c in p.chunks if hasattr(c, "neck"))
     line_ = trunk_.neck[0]; fur = W.collar(p, 0.0095, stand=0.042, mat="fur", slot="dark"); kd = C.KDTree(len(line_)); [kd.insert(a, i) for i, a in enumerate(line_ * [1, 0, 1])]; kd.balance()
     low = np.array([line_[kd.find(a)[1]][1] for a in fur[0].v * [1, 0, 1]]); fur[0].v[:, 1] = np.maximum(fur[0].v[:, 1], low + 0.001); p.add(fur)  # or its lower edge shows through the cloth
     # Fur along the hem and up both edges of the opening, moulted.
@@ -102,7 +102,8 @@ def arms_king(p):
 
 @part
 def cloak_king(p):
-    chunks, corners, _ = W.cape(length=1.27, wide=(142, 118), throw=0.3, flare=0.36, folds=5.6, wave=0.13, mass=1.4, stiff=8, bend_=7, seed=6, thickness=0.011, slot="under", ragged=0.028, collar_=0.17, roll=0.034)
+    # Slot coat: a man without a horse has a dull brown there (0x5a4630). `under` comes from the household's wools, and his is the red of the gown.
+    chunks, corners, _ = W.cape(length=1.27, wide=(142, 118), throw=0.3, flare=0.36, folds=5.6, wave=0.13, mass=1.4, stiff=8, bend_=7, seed=6, thickness=0.011, slot="coat", ragged=0.028, collar_=0.17, roll=0.034)
     body, col = chunks[0], chunks[-1]; col.mat, col.slot = "fur", "dark"
     # Slept in: it kept the creases of the floor on the side he lay on.
     n = weld_normals(body); q = body.v; k = smooth(1.3, 1.05, q[:, 1]) * smooth(0.10, 0.3, q[:, 1]) * smooth(-0.12, 0.12, q[:, 0]); cr = np.abs(np.sin(q[:, 0] * 21 + q[:, 1] * 13)) ** 0.5 * np.abs(np.sin(q[:, 1] * 17 - q[:, 0] * 9 + 1)) ** 0.5; body.v = q + n * ((cr - 0.5) * 0.013 * k)[:, None]

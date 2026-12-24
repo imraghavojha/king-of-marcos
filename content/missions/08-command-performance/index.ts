@@ -33,6 +33,8 @@ const wings = 'dockWest';
 /** The light. While there is none, where he reads. */
 const light = (c: C) => pool(c) ?? (areas.lectern.center as [number, number, number]);
 const outOfDoors = (c: C) => c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
+/** Somebody is out on the causeway or at the doors: the way home has begun. */
+const leaving = (c: C) => c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 const household: Encounter[] = [
   { id: 'ushers', contingent: 'household', units: ['manAtArms', 'levy', 'levy', 'spearman'] },
   { id: 'watch', contingent: 'household', units: ['sergeant', 'spearman', 'spearman', 'crossbowman'] },
@@ -57,7 +59,7 @@ export default {
     ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
     ...peopled,
     { person: 'driver', kind: 'neighbour', at: [144.5, -36, 321.2] },
-    ...['weight', 'spot', 'mark', 'mark2', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
+    ...['weight', 'spot', 'mark', 'mark2', 'bolt', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
   ],
@@ -77,6 +79,8 @@ export default {
     { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'mark', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
+    // Held, it keeps the flap shut that his company comes through. Alone one jams it with a broom, which takes a while.
+    { id: 'bolt', at: 'bolt', via: 'use', radius: 2, hold: { open: [{ piece: 'flap', do: 'open' }], shut: [{ piece: 'flap', do: 'shut' }], lasts: 3, wedge: 8 }, actions: [{ piece: 'flap', do: 'open' }, enable('bolt', false)] },
     { id: 'mark2', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     ...WORN.map((w) => ({ id: 'worn/' + w, at: 'lectern', via: 'shot' as const, radius: 0.001, repeat: true, actions: [] })),
     { id: 'thrown', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
@@ -170,7 +174,8 @@ export default {
       done: (c) => c.id === 'death' && c.big === 'over',
     },
     {
-      id: 'herald', goal: 'Silence the Herald', region: ['pond'],
+      // Quiet, as in the scenes: his company is the whole army tonight. While the director lets people breathe nobody grows bold, and he did so for most of this fight.
+      id: 'herald', goal: 'Silence the Herald', region: ['pond'], quiet: true,
       beacon: target,
       // This act begins when the last of them is free. The campaign remembers it by this signal.
       arrive: [cue('actors/rope'), { reward: 'ammo', at: 'apron' }, { reward: 'heal', at: 'trapWest' }],
@@ -179,7 +184,7 @@ export default {
         { id: 'fire', when: (c) => hits(c) > 1, actions: [cue('house/torches')] },
         { id: 'bus', gap: 4, when: (c) => outOfDoors(c), actions: [cue('bus/horn'), lines.bus] },
       ],
-      pressure: { limit: 13, rest: [18, 30], mix: household },
+      pressure: { limit: 13, mix: household },
       nudge: (c) => [hint(c)],
       done: (c) => silenced(c),
     },
@@ -191,13 +196,21 @@ export default {
     },
     {
       id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next,
-      arrive: [cue('bus/horn'), lines.bus, { director: true }],
-      pressure: { limit: 13, rest: [12, 22], mix: chase },
+      // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
+      population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman'], yaw: 0 }],
+      arrive: [cue('bus/horn'), lines.bus, { director: true }, { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
+      pressure: { limit: 14, rest: [10, 18], every: [10, 16], mix: chase, mobs: false },
       beats: [
         always,
         { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters['called'] === undefined, actions: [lines.inside] },
+        { id: 'postCrew', when: (c) => !!c.near('southDoor', 7) && c.alive('post') > 0 && c.players.length > 1, actions: [cue('post/seen'), lines.post] },
+        { id: 'postAlone', when: (c) => !!c.near('southDoor', 7) && c.alive('post') > 0 && c.players.length < 2, actions: [cue('post/seen'), lines.postAlone] },
         // One lance after the other. Two at once and whoever is out in front has no answer to the second.
-        { id: 'riders', when: (c) => outOfDoors(c) && (mark(c, 'riders/at'), true), actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
+        { id: 'riders', when: (c) => leaving(c) && (mark(c, 'riders/at'), true), actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
+        // Dogs, for whoever runs ahead. One gets rid of them with a friend, or with his back to the rail. One pack, and one more for every two friends.
+        { id: 'hounds', when: (c) => since(c, 'riders/at') > 4, actions: [{ send: ['dog', 'dog', 'spearman'], from: 'forecourt', contingent: 'orsola' }] },
+        { id: 'hounds2', when: (c) => c.players.length > 1 && since(c, 'riders/at') > 8, actions: [{ send: ['dog', 'dog', 'manAtArms', 'levy'], from: 'eastDoor', contingent: 'orsola' }] },
+        { id: 'hounds3', when: (c) => c.players.length > 2 && since(c, 'riders/at') > 12, actions: [{ send: ['dog', 'dog', 'manAtArms', 'crossbowman'], from: 'forecourt', contingent: 'orsola' }] },
         { id: 'rider2', when: (c) => since(c, 'riders/at') > 14, actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola' }] },
         { id: 'horn', once: false, when: (c) => c.elapsed % 17 > 15, actions: [cue('bus/horn')] },
         { id: 'spare', when: (c) => c.elapsed > 1 && !bus(c), actions: [{ vehicle: 'bus', at: 'spare', yaw: 1.7, tag: 'second' }, lines.spare] },

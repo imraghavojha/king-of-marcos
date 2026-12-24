@@ -220,7 +220,7 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       const mid = bowl(RING.x, RING.z);
       go(ctx, i, mid[0], mid[2]);
       if (age % 240 === 200) {
-        cue(ctx, 'champion/waits');
+        if (c.broken === undefined) cue(ctx, 'champion/waits');
         please(ctx, 'idle', 2);
       }
       return;
@@ -403,7 +403,7 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
     c.swing = 0;
     go(ctx, i, mid[0], mid[2]);
     if (ctx.tick % 240 === 0) {
-      cue(ctx, 'champion/waits');
+      if (c.broken === undefined) cue(ctx, 'champion/waits');
       please(ctx, 'idle', 2);
     }
     return;

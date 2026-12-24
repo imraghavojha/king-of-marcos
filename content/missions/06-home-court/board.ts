@@ -2,6 +2,7 @@ import { toWorld, type Block, type CourseDef, type Key, type Piece } from '../..
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { solid } from './solid.ts';
+import { ways as climbs } from './ladder.ts';
 import { building, court, HALL, LINE, row, WALK, WIDE } from './places.ts';
 
 // Four tons of scoreboard on a hoist, the bridge beside it, and the stand it goes into. Hall metres, see places.ts.
@@ -166,11 +167,14 @@ const foundation: Piece = {
   id: 'foundation', at: court(41, -2.95, 16), yaw: HALL, keys: [],
   blocks: [[-2.6, -14.6, 0.25, 36.2], [0, 21.4, 2.8, 0.25], [2.4, 37.6, 0.25, 16.6], [-9.4, 54, 12.2, 0.25]].map(([x, z, w, d]): Block => ({ at: [x, 0, z], half: [w, 2.65, d], surface: 'concrete', look: 'concrete' })),
 };
+/** Inside the outer wall by the pool the map has a crack, a hand wide and half a metre deep. A hurt man slid into it and stayed. */
+const sill: Piece = { id: 'sill', at: [593.1, -36.155, 162.62], yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [2.7, 0.045, 0.22], surface: 'concrete', look: 'none' }] };
 export const course: CourseDef = {
-  pieces: [foundation, joint, ...cheeks, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
+  pieces: [foundation, sill, joint, ...cheeks, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : 2.4] as Vec3 })),
   lines: [
+    ...climbs,
     // Whoever is on the outer parts when they go slides down them to the middle. Whoever is still on the bridge when it tips, whoever is still on the board when it strikes, and whoever is still on the rows when they shut.
     ...([['inWest', -1], ['inEast', 1]] as const).map(([id, side]) => ({ id, kind: 'sweep' as const, speed: 11, width: 0.4, points: [21, 14, 7, 1.8].map((x) => court(side * x, WALK, LINE)) })),
     { id: 'over', kind: 'sweep', on: 'board', speed: 3.4, width: 1.2, points: [[-1.5, 2.6, 3.6], [-0.8, 2.3, 2.2], [-0.4, 2.05, 0.6]] },

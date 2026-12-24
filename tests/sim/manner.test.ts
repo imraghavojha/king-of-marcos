@@ -43,7 +43,8 @@ test('when half are down one runs for his pay, one prays, one steps back in line
   assert.ok(x.redBoar.retreating > 0.3 && x.orsola.retreating > 0.25, show(x, 'retreating'));
   assert.ok(x.pilgrims.retreating < 0.1 && x.lantern.retreating < 0.1, show(x, 'retreating'));
   assert.ok(x.pilgrims.praying > 0.25, show(x, 'praying'));
-  assert.ok(x.household.inLine > 0.5, show(x, 'inLine'));
+  // The line loses its shape for a second or two and closes again.
+  first(x, 'inLine', 'household', 2);
 });
 test('the Guild gives up when its sergeant falls, the household and the Brothers do not', () => {
   const setting = { shoots: false, officerFalls: 5 };
