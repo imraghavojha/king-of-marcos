@@ -1,5 +1,5 @@
 state: working
-step: dorm-mesquite is ready; now dorm-laurel, then dorm-brogdon, dorm-retama
+step: dorm-mesquite and dorm-laurel are ready; now dorm-brogdon, then dorm-retama
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
@@ -9,6 +9,7 @@ step: dorm-mesquite is ready; now dorm-laurel, then dorm-brogdon, dorm-retama
 - `tools/city/heroes/quad-stops` (ready): the same command in its folder. Three small stops and the big one along North LBJ, and the guard booth.
 - `tools/city/heroes/quad-stop-woods` (ready): the same command in its folder. It takes the shelter's parts from `quad-stops/stop.py`.
 - `tools/city/heroes/dorm-mesquite` (ready): the same command in its folder. `dorm.py` there holds what the four halls share, so take it together with the other three. It uses helpers of quad-boiler, and the bicycle of quad-stops.
+- `tools/city/heroes/dorm-laurel` (ready): the same command in its folder. It uses `dorm.py` and the new `common.py` in dorm-mesquite.
 ## Tested
 - `tools/cloud/setup.sh`: Ready, types and sim tests pass, lab 01 played 16 games.
 - quad-boiler: staged (792 panels); 9 of 9 routes of walks.json walk with the game's movement and with the occupation shown; 324000 rays from the named places reach the sky only through broken panes; looked at with a plain software renderer from 24 views, not in the game.
@@ -23,6 +24,7 @@ step: dorm-mesquite is ready; now dorm-laurel, then dorm-brogdon, dorm-retama
 - quad-stop-woods: staged (77 panels); 4 of 4 routes walk with the occupation shown; with the wall and all posts gone no roof panel stays up; looked at from 14 software views, not in the game. It is open on all sides, so there was nothing to test for holes.
 - Whole project, 24 December: `npx tsc --noEmit` passes (it does not cover `quad-boiler/nodes.ts` and `quad-hill/campus.ts`, which I checked by themselves). `npm test`: 557 of 568 pass. The 11 that fail are five in `tests/stage/stage.test.ts` and six in `tests/missions`, the groups the README names as known; I did not compare them one by one with an older state. `tools/city/buildings/hero.test.ts` cannot run here: `heroes/example/model.glb` is not in the cloud.
 - dorm-mesquite: staged (1577 panels, 32,900 triangles outside, 126,700 inside: 6,700 over the guide); 9 of 9 routes walk with the occupation shown; 426000 rays from the named places, 9 single ones reach the sky (before the last pieces of furniture moved); with walls and columns gone no roof or ceiling stays up; looked at from 18 software views, not in the game. The stager's note "942 panels still stand with the ground storey gone" is explained in NOTES.md.
+- dorm-laurel: staged (1851 panels, 35,400 triangles outside, 124,800 inside: 4,800 over the guide); 9 of 9 routes walk with the occupation shown; 210000 rays from the named places, none reaches the sky; with walls and columns gone no roof or ceiling stays up; looked at from 30 software views, not in the game. After common.py was split off, dorm-mesquite was staged and all 9 routes walked again.
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -95,9 +97,17 @@ dorm-mesquite:
 4. (-182.6, -12.8, 141.6) -> (-177.1, -11.3, 130.7), 17:00, clear: the stair to the brown door.
 5. (-169.4, -12.6, 128.5) -> (-174.6, -12.9, 115.1), 21:00, inside: the Spanish hall. Is it candle-light, or too bright?
 6. (-173.1, -9.4, 112.9) -> (-172.3, -13.3, 124.9), 21:00, inside, set `occupied`: the hall from the balcony.
+
+dorm-laurel:
+1. (-192.9, -12.2, 149.6) -> (-173.1, -14.7, 162.1), 17:00, clear: porch and lean-to from the walk. Does the stone look flat above the porch?
+2. (-180.4, -15.7, 198.4) -> (-166.1, -13.7, 184.4), 17:00, clear: the round corner with its cone.
+3. (-148.9, -16.2, 161.9) -> (-159.4, -17.2, 174.4), 9:00, clear: the inner corner, both court doors. Do steps and grass meet?
+4. (-152.8, -18.2, 208.8) -> (-156.9, -17.7, 193.2), 21:00, clear: four floors above the street, with the lights of those who stayed.
+5. (-173.5, -14.7, 161.9) -> (-164.1, -15.0, 157.9), 21:00, inside: lobby with globes, piers and hood. Does the hearth carry the room?
+6. (-168.2, -11.1, 159.0) -> (-164.1, -12.7, 162.1), 21:00, inside, set `occupied`: from the lookout down on the hood.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
-- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops, quad-stop-woods and dorm-mesquite as built.
+- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops, quad-stop-woods, dorm-mesquite and dorm-laurel as built.
 - `tools/city/heroes/dorm-kit/exteriors.mjs`: it writes the shells of dorm-mesquite, dorm-laurel, dorm-brogdon and dorm-retama. Please take these four out of it, or it will overwrite their hero.json and PLACES.md the next time it runs.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
