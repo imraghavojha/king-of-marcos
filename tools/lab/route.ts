@@ -1,10 +1,10 @@
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
-import { airAt, lungs, PACE, waysHere } from './dive.ts';
+import { airAt, lungs, PACE, waysHere } from './under.ts';
 
 // Half-metre search over the floors a player can stand on, with everything a player can do: steps, ledges, any drop, ladders and swimming.
 // Began as tests/missions/b-path.ts, which only knows authored routes.
-interface Node { p: Vec3; cost: number; rank: number; from?: Node; /** Seconds since his last air, in a mission with `dive`. */ held?: number }
+interface Node { p: Vec3; cost: number; rank: number; from?: Node; /** Seconds since his last air, in a mission with `under`. */ held?: number }
 export interface Route {
   points: Vec3[];
   reached: boolean;
@@ -73,7 +73,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
   const course = courseState(w, true);
   if (!grid || fresh || grid.course !== course || (grid.revision !== w.revision && ++grid.plans > 10) || grid.plans > 60) { grid = new Grid(); grid.revision = w.revision; grid.course = course; grids.set(w, grid); }
   grid.plans++;
-  const heap: Node[] = [], seen = new Set<number>(), dry = w.dive ? new Map<number, number>() : null, wet = !!dry && !airAt(w, from);
+  const heap: Node[] = [], seen = new Set<number>(), dry = w.under ? new Map<number, number>() : null, wet = !!dry && !airAt(w, from);
   const left = (p: Vec3) => Math.hypot(p[0] - to[0], p[2] - to[2], (p[1] - to[1]) * 1.5);
   const push = (p: Vec3, cost: number, before?: Node) => {
     if (!Number.isFinite(p[1])) return;

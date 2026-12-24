@@ -20,9 +20,9 @@ test('hookmen: he swings before the shields for more than a second and a half be
     const all = run(g, 20, (t, g, k) => {
         watch(t, g, k);
         const b = band(g), m = middle(g), [h] = has(g, 'hookman');
-        if (b?.phase === 'swing' && m && h !== undefined) ahead = Math.max(ahead, g.s.army.view.z[h] - m.z);
+        if (b?.phase === 'rope' && m && h !== undefined) ahead = Math.max(ahead, g.s.army.view.z[h] - m.z);
       }, () => !!g.s.hook),
-      swing = phases(all, `band/${ID}/swing`)[0];
+      swing = phases(all, `band/${ID}/rope`)[0];
     assert.ok(g.s.hook, `${level}: it catches one who only stands there`);
     assert.ok(g.s.time - swing.t >= 45 || all.at(-1)!.t - swing.t >= 45, `${level}: ${all.at(-1)!.t - swing.t} ticks`);
     assert.ok(ahead > 1, `${level}: ${ahead.toFixed(1)} m before the middle`);
@@ -42,7 +42,7 @@ test('hookmen: the shields cover him until he steps out, and then he can be shot
   const { g } = field(near);
   run(g, 20, watch, () => band(g)?.phase === 'near' && g.s.time - band(g)!.since > 25);
   assert.equal(open(g), false, 'covered while they come');
-  run(g, 20, watch, () => band(g)?.phase === 'swing' && g.s.time - band(g)!.since > 20);
+  run(g, 20, watch, () => band(g)?.phase === 'rope' && g.s.time - band(g)!.since > 20);
   assert.equal(open(g), true, 'open while he swings');
   for (const i of has(g, 'hookman')) wound(g, i, 999, [0, 0, -1], 'bullet');
   assert.equal(phases(run(g, 1, watch), `band/${ID}/broken`).length, 1);
@@ -85,7 +85,7 @@ test('hookmen: while nothing may take his control they come with blades, and no 
     watch(t, g, k);
     controlOf(g, g.s.players[k]).next = g.s.time + 300;
   });
-  assert.equal(phases(all, `band/${ID}/swing`).length, 0);
+  assert.equal(phases(all, `band/${ID}/rope`).length, 0);
   assert.ok(phases(all, `band/${ID}/blades`).length >= 1);
 });
 test('hookmen: sent to cut, they stand between two players who are far apart', () => {
