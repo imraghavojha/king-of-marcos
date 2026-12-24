@@ -27,6 +27,32 @@ Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh 
 | riders: the Champion is with them, and nobody takes anybody | `road-04.test.ts:242` | falsy: `t.said.includes('road/sir') && t.lines.includes('Go home, boys.') && t.said.includes('road/leave') && !t.said.includes('road/taken')` |
 | life of the save: the stage has seven fires, one who limps, one on a back and three under blankets | `road-04.test.ts:435` | expected `'limp'`, actual `'breathless'` |
 
+**3. `npm run lab -- 04`** (`m4-lab.txt`): 43 of 43 games, none broke off, 4.5 min. Started with `--share 1/1`, because the plain call keeps no json; the games are the same. Seconds in each act, seeds 1 · 2 · 3 (`control` only 1):
+
+| Player | Below | The bowl | The tower | Out | The road | Whole |
+|---|---|---|---|---|---|---|
+| control | 48 | 372 | 116 | 29 | 250 | 13:35 |
+| backtracker | 48 · 185 · 75 | 423 · 429 · 385 | 108 · 108 · 176 | 27 · 38 · 34 | 234 · 236 · 249 | 14:01 · 16:36 · 15:18 |
+| driver | 83 · 308 · 69 | 410 · 322 · 574 | 112 · 135 · 69 | 30 · 27 · 27 | 248 · 258 · 236 | 14:44 · 17:30 · 16:15 |
+| jumper | 224 · 200 · 409 | 558 · 457 · 349 | 148 · 111 · 160 | 25 · 27 · 26 | 243 · 240 · 245 | 19:57 · 17:15 · 19:49 |
+| pacifist | 94 · 84 · 118 | 302 · 294 · 453 | 93 · 157 · 134 | 29 · 29 · 37 | 241 · 233 · 243 | 12:39 · 13:17 · 16:25 |
+| pair | 48 · 52 · 72 | 325 · 294 · 346 | 149 · 75 · 112 | 28 · 29 · 23 | 221 · 230 · 237 | 12:51 · 11:21 · 13:10 |
+| runner | 83 · 308 · 69 | 410 · 322 · 574 | 112 · 135 · 69 | 30 · 27 · 27 | 248 · 258 · 236 | 14:44 · 17:30 · 16:15 |
+| sitter | 201 · 200 · 199 | 296 · 263 · 339 | 84 · 78 · 99 | 30 · 28 · 27 | 247 · 244 · 243 | 14:17 · 13:33 · 15:06 |
+| speedrunner | 48 · 52 · 72 | 357 · 466 · 398 | 128 · 117 · 82 | 32 · 39 · 33 | 245 · 255 · 262 | 13:29 · 15:29 · 14:06 |
+| trespasser | 77 · 72 · 142 | 354 · 361 · 431 | 174 · 74 · 164 | 29 · 30 · 30 | 237 · 250 · 239 | 14:32 · 13:07 · 16:47 |
+| vandal | 83 · 308 · 69 | 410 · 422 · 574 | 112 · 168 · 69 | 30 · 28 · 27 | 248 · 242 · 236 | 14:44 · 19:29 · 16:15 |
+| wanderer | 121 · 61 · 124 | 508 · 390 · 339 | 67 · 116 · 70 | 29 · 31 · 26 | 254 · 252 · 241 | 16:19 · 14:10 · 13:20 |
+| **least** | 48 | 263 | 67 | 23 | 221 | 11:21 |
+| **middle** | 83 | 388 | 112 | 29 | 243 | 14:44 |
+| **most** | 409 | 574 | 176 | 39 | 262 | 19:57 |
+
+- **Three quarters of it is two acts:** the bowl and the road. The road takes nearly the same for everybody, the bowl twice as long for some as for others.
+- **`runner`, `driver` and `vandal` are one and the same game** with seeds 1 and 3, and `runner` and `driver` with seed 2 as well: with tied hands, no car and no explosives nothing of their misbehaviour arrives. They count as one witness, not as three.
+- The two strangers (22:12 and 22:38, both to the end) get no acts from the lab.
+- Broken rules outside the moment: `goal out of reach` ("no way on foot to Below, 51 m away", `jumper` seeds 1 and 3), `soldiers stacked` (3 s in the bowl, `jumper` seed 3), `stranger lost` (both, on the road, 81 s without getting nearer, they follow the fires).
+- The moment again as in 1: one of seven sees it.
+
 ## Take over
 Everything is on `cloud/toll-road`, with `build` as of 05868b40 merged in f993b071. It has moved since. **Do not take f993b071 yet:** after the merge only the curve and single tests have run on it. The last state on which everything ran is 5b5672a6. Files:
 
