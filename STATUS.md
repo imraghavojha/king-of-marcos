@@ -29,7 +29,7 @@ step: all nine missions of the last list have their things and a patch: 3, 4, 12
 
 ## Tested
 
-All on `build` 552917bc with the inputs of today, `02`, `03`, `06` and `07` applied, whole files, no test left out:
+All on `build` 552917bc (b6152d50 is merged since; the patches fit it, `tsc` and `things.test.ts` were run again, the rest was not) with the inputs of today, `02`, `03`, `06` and `07` applied, whole files, no test left out:
 
 - Pass: `toll-road` 75, `dine-in` 74, `still-water` 71, `home-court` 65, `life-16` 41, `water` 38, `life-14` 37, `life-12` 27, `top-down` 28, `water-life` 22, `life-11` 21, `last-mile` 19, `top-down-life` 15, `water-lake` 14, `office` 10, `water-shallows` 7, `quiet-hours` 5.
 - **Eight tests fail, and they fail in the same way without my patches.** `life-01` 3 of 17 (`home`, `cars`, `star`), `life-04` 1 of 44 (`life: all of it goes on`: life/falls went 2.79 m), `life-13` 2 of 29 (`7 lamp`, `10 hours`), `life-15` 1 of 39 (`the house: all of it goes on`: life/beds 8.10), `stage.test.ts` 1 of 57 (`line cancellation`, new since 1dad4903; 45 pass, 11 skipped). The seven of the missions failed already on 1dad4903, before any of my drawings for these missions was in `build`.
