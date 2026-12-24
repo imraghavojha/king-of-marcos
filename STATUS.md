@@ -1,5 +1,5 @@
 state: ready
-step: Tests on 558fd3ea: the bare list is in tests-558fd3ea.txt, the reasons are being looked for.
+step: Tests on 558fd3ea are in tests-558fd3ea.txt with the reasons. 35 red: 17 old, 11 the test, 7 the game. The two that came with the horse commit 558fd3ea itself: the rider boss is stuck 94 m before the end of the gym, and in mission 4 the riders find people who lie low in the dark. 2f6ebf13 is running.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.

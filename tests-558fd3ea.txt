@@ -1,5 +1,45 @@
 Tests on 558fd3ea (cloud/new-walk): tests/missions m to z, tests/net, and the ten files of tests/sim as before. Clean checkout, src/shared/movement.ts begins with f656a794, packs in place, Node 22, 4 cores. Nothing was repaired.
-The reasons follow in this file; this is only the list.
+The bare list is at the end; the reasons come first.
+
+THE BAR: every red test is old or has a reason. 35 are red:
+  17 OLD: red with the old walk on build too (b62c332c, the build merged into this commit).
+  18 NOT OLD: 7 are faults of the GAME, 11 are the TEST. All 18 have a reason below.
+"Old walk" is gait.on = false in a scratch copy; I checked at the end of each run that it was still off. All trials were in scratch copies.
+
+== GAME (7) ==
+1. boss-yards.test.ts:40  the rider follows into the gym      since 558fd3ea, the horse commit itself
+   The rider boss never gets through the gym any more. After 45 s he stands at (-1118, 21, 56), 94 m from the end of his way, turns on the spot and is still there after 200 s; the test gives him 75. With stable() in src/sim/horse.ts switched off the test passes, and it passes on 0aec911a. It takes both, the horse commit and the new walk: with the old walk on this commit it passes. He is as good as out of the fight for whoever goes into the gym.
+
+2. road-04.test.ts:200  riders: in the dark, down on the ground, they are not found      since 558fd3ea, the same
+   Mission 4: everybody lies low in the dark, and still the riders find one and take him (road/found, road/taken, after 32 s). Without stable() they ride off after 20 s and find nobody. On 0aec911a it passes; with the old walk on this commit it fails too, so it is the horses alone. Likely they stop at another place now and see him from there; that I have not traced.
+
+3. still-water.test.ts:1185  whoever goes in beside the walk      the new walk, not the walls
+   Mission 5: from 6 of the 10 places in the water one does not get up on the board walk again, with the old walk from all 10. The three places are 28, 44 and 50 m, on both sides; he hangs at 42 or at 63 m. The one from 28 m I followed: he gets onto the second step, has to crouch there under the planks, creeps on at 0.7 m/s, slips off the side of the step after 1 s and is in the water again, over and over. Leaning, sliding and the new numbers for slopes make no difference, each switched off.
+
+4. water.test.ts:440  the front stays behind whoever runs      it was 5.8 m on ec0bb15b, now 4.5
+   Mission 7: whoever runs from the water without a mistake is caught. The water takes everybody within 5.5 m of the front (moment.ts, `lead`), and it comes to 4.5 m. He gets as far as 62 m, the race is meant to last until 74. With the old walk 7.1 m and 101 m. Where the bed goes down (24 to 28 m) he only makes 4.2 m/s, the front at least 5.4. With the slope numbers of ec0bb15b it is 5.7 m, so those are half of it and the slower sprint is the other half.
+
+5. water.test.ts:402  the reversal: the wave they made takes them      new
+   Mission 7, the same cause: the 300 men run away from him. At most 4 are within 25 m in front of him, with the old walk 200; the test wants more than 30. All the others are further ahead from the 24th metre on, so he runs alone. 172 still swim with him in the end. With the slope numbers of ec0bb15b it is 99, for a moment.
+
+6. toll-road.test.ts:759  Ines, somebody who runs      as on ec0bb15b
+   Mission 2: ines.ts:69 calls it running above 6.2 m/s, a sprint is 6.0. With 5 there the test passes.
+
+7. course.test.ts:125  a floor tips      
+   'the men fell': men who go down with a tipping floor do not get to the ground in time. It is not the test's old steps: with the new course.test.ts of 2f6ebf13 on this game it is the only one of 29 that still fails. Its author has a repair in 6fe602af (men hung in the air while falling), which comes with 2f6ebf13.
+
+== TEST (11) ==
+   quiet-hours.test.ts:56 thief   Chance, one seed of eight. Mission 1, bots jumper and thief, seeds 1 to 8: 14 of 16 games finished with the new walk, 14 of 16 with the old one on the same commit. On ec0bb15b it was 6 of 16. So this one is healthy again; it only takes longer, 600 to 950 s instead of 260 to 560.
+   way-14.test.ts:170     Health is compared before and after: 100,100,100,66 became 100,100,100,100. The fourth has only recovered. The test of 2f6ebf13 passes on this game.
+   mission-tools.test.ts:113      With somebody on his shoulders he has gone 0.84 m after 20 steps, the test wants 1.
+   course.test.ts, eight of its nine (lines 83, 95, 107, 136, 166, 177, 219, 312)      They count steps at the old speed. All eight pass on this game with the new course.test.ts of 2f6ebf13. Nothing of the game's in them.
+
+== OLD, red with the old walk on build too (17) ==
+   west.test.ts, ten of eleven    TEST, since 05868b40. 'Hero sets require SimOptions.cityIndex': mission 13 now puts up a set, and the test plays on flat, empty ground without the city. So these ten test nothing at the moment. In the real city the mission does start (turn-13 plays it there).
+   turn-13.test.ts:100 and :225   TEST or a number of the mission, since 05868b40: the line stands after 131 s, the test wants 150 to 180; and the last group does not wait its minute any more. Its author has to say which is meant.
+   water.test.ts:363              GAME, since fbde4cf7: the crossbows never form up while the soldiers' pastimes (src/sim/pastime.ts) are on.
+   top-down-1, -2 and -4 (tower.ts:124)   TEST, since 30f4a17d: nobody may be on the half from second 20 on, but it falls at 46. Here somebody is on it until 26.5, 41.8 and 36.2 s, and nobody when it falls. With 46 in the test all three pass, to the end of the mission.
+   tests/net/server.test.ts:142   TEST, since b6dfec0d: the client comes in without its old token. The file hangs after it.
 
 == Bare list ==
 761 tests ran to the end: 727 passed, 34 failed, 0 skipped. Besides them tests/net/server.test.ts: 8 tests, 7 passed, 1 failed, then it hangs. 35 failures in all; ec0bb15b had 22.
