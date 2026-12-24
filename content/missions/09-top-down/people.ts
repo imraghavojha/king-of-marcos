@@ -299,6 +299,7 @@ export function rubble(c: C) {
       const to = land.links[j * 8 + d];
       if (to < 0) continue;
       land.links[j * 8 + d] = -1;
+      land.cuts++;
       for (let e = 0; e < 8; e++) if (land.links[to * 8 + e] === j) land.links[to * 8 + e] = -1;
     }
   }

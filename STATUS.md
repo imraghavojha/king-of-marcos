@@ -1,5 +1,5 @@
 state: ready
-step: points 1 and 3 are ready. Going on with point 4, the ways of men who are led, and point 2, the map after a restart
+step: points 1, 3 and 4 are ready. Going on with point 2, the map after a restart
 
 ## Take over
 
@@ -7,6 +7,7 @@ One commit and one patch per point, tables in `tests/needs/speed/README.md`. All
 
 1. `tests/needs/speed/1-first-wall.patch` (`src/sim/land.ts`): the first thing that breaks in a mission took 13 to 38 ms, now 2 to 4 in most. The same game to the last digit.
 3. `tests/needs/speed/3-course.patch` (`src/shared/course.ts`): whether a body is in a moving piece is answered up to three times faster. `loose()` itself is mended on `build` already. The same game to the last digit.
+4. `tests/needs/speed/4-ways.patch` (`src/sim/navigation.ts`, `lure.ts`, one line each in `land.ts` and mission 9): twelve men led to twelve places cost 0.1 to 0.2 ms a step, was 1 to 2. Nobody has to lead four at a time any more. The same game to the last digit.
 
 ## Tested
 
@@ -23,7 +24,7 @@ Nothing yet.
 
 ## Open
 
-- Points 2 and 4, then what else is slow (`tests/needs/speed/long-steps.md`).
+- Point 2, then what else is slow (`tests/needs/speed/long-steps.md`).
 
 ## Missing from build of my earlier work
 

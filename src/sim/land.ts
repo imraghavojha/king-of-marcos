@@ -223,6 +223,8 @@ export class Land {
 
   /** Goes up with every change, so that ways can be worked out again. */
   revision = 0;
+  /** The same for whoever changes `links` by hand, without anybody having to look for new ways at once. */
+  cuts = 0;
   /** The time of the game, for work that is spread over several ticks. */
   tick = 0;
   private log: [revision: number, x: number, z: number][] = [];
