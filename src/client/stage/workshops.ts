@@ -48,6 +48,24 @@ export const workshops = {
     // Somebody has chalked a skull on it, and under it a saint.
     p.egg(0xd9d4c4, [1.75, 1.62, -3.44], [0.3, 0.34, 0.02]); for (const s of sides) p.egg(tar, [1.75 + s * 0.07, 1.64, -3.455], [0.07, 0.08, 0.02]); p.box(0xd9d4c4, [1.75, 1.36, -3.445], [0.16, 0.1, 0.015]);
   },
+  /** What the prisoner calls a water heater. Green, as tall as a man, a needle that is nearly at the end of its scale. The needle looks along -z. */
+  greenTank(p: Part) {
+    const green = 0x3f7a4c, dark = 0x2c5836;
+    for (const a of [0.6, 2.7, 4.8]) p.rod(iron, [Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24], [Math.cos(a) * 0.24, 0.3, Math.sin(a) * 0.24], 0.05);
+    p.rod(green, [0, 0.26, 0], [0, 1.5, 0], 0.62); p.egg(green, [0, 1.5, 0], [0.62, 0.36, 0.62]); p.egg(dark, [0, 0.27, 0], [0.6, 0.2, 0.6]);
+    for (const y of [0.42, 0.9, 1.38]) p.rod(dark, [0, y - 0.02, 0], [0, y + 0.02, 0], 0.65);
+    p.rod(brass, [0, 1.66, 0], [0, 1.82, 0], 0.07); for (const a of [0, 1.57]) p.rod(red, [Math.cos(a) * 0.13, 1.82, Math.sin(a) * 0.13], [-Math.cos(a) * 0.13, 1.82, -Math.sin(a) * 0.13], 0.025); p.ring(red, [0, 1.82, 0], 0.28, 0.28, [1.57, 0, 0]);
+    p.rod(brass, [0, 1.16, -0.29], [0, 1.16, -0.37], 0.2); p.rod(paper, [0, 1.16, -0.365], [0, 1.16, -0.378], 0.17); p.box(red, [0.03, 1.175, -0.382], [0.075, 0.012, 0.004], [0, 0, 0.5]);
+    p.rod(iron, [0.3, 0.6, 0], [0.62, 0.6, 0], 0.06); p.rod(iron, [0.62, 0.6, 0], [0.62, 0, 0], 0.06);
+    p.box(paper, [0, 0.72, -0.312], [0.3, 0.13, 0.006]);
+  },
+  /** One of theirs: a pipe on a piece of oak, a printed trigger. Nine notches in the stock. It lies along x, on its side. */
+  shopGun(p: Part) {
+    p.box(oak, [0.36, 0.03, 0.02], [0.42, 0.045, 0.13], [0, -0.12, 0], 0.012); p.box(oak, [-0.02, 0.028, 0], [0.46, 0.04, 0.06], undefined, 0.01);
+    p.rod(iron, [0.1, 0.05, -0.012], [-0.66, 0.05, -0.012], 0.034); for (const x of [-0.12, -0.38]) p.rod(weld, [x, 0.05, -0.012], [x - 0.025, 0.05, -0.012], 0.046);
+    p.box(steel, [0.12, 0.056, -0.004], [0.12, 0.03, 0.05]); p.box(0xcfc9bb, [0.15, 0.03, 0.055], [0.05, 0.014, 0.05]); p.box(0xcfc9bb, [0.135, 0.03, 0.07], [0.01, 0.016, 0.045]);
+    for (let i = 0; i < 9; i++) p.box(0xd8bf8e, [0.25 + i * 0.026, 0.054, 0.02 + (i % 2) * 0.004], [0.007, 0.004, 0.07], [0, 0.14 + (i % 3) * 0.08, 0]);
+  },
   /** Railway sleepers in two layers, and what the wheels have done to them. */
   gunBed(p: Part) {
     for (let i = 0; i < 9; i++) p.box(i % 2 ? 0x4e4032 : 0x5d4b39, [-1.52 + i * 0.38, 0.2, 0], [0.35, 0.46, 3.4 - ((i * 5) % 3) * 0.12], undefined, 0.02);

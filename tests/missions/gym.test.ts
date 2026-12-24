@@ -70,15 +70,17 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   let furthest = 0;
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < RIDE - 0.2; n++) {
     all(0.2);
-    // A player who lets go of the reins in the middle of it is back in the saddle at once.
-    if (Math.abs(g.runtime.piece('pen0') - 8) < 0.11) exit(g, g.s.players[2]);
-    if (Math.abs(g.runtime.piece('pen0') - 8) < 0.5) continue;
+    // A player who lets go of the reins again and again is back in the saddle at once.
+    if (n % 5 === 0) exit(g, g.s.players[2]);
+    if (n % 5 < 2) continue;
     g.s.players.forEach((p, k) => { const { at } = rider(k, g.runtime.piece('pen0')); assert.notEqual(p.vehicle, null, 'player ' + k); furthest = Math.max(furthest, Math.hypot(p.position[0] - at[0], p.position[2] - at[2])); });
   }
   assert.ok(furthest < 2.2, 'one was ' + furthest.toFixed(1) + ' m away from his place');
   all(6);
   for (const id of ['saddles', 'go', 'corner', 'wall', 'pool', 'sun', 'grass', 'free', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
   assert.equal(act(g), 'field');
+  // Being put somewhere closes the player's eyes for a moment. Once for each of them, or the ride is a black picture.
+  assert.ok(events.filter((e) => e.type === 'brought').length <= 8, events.filter((e) => e.type === 'brought').length + ' blinks');
   // And the horses are theirs.
   assert.ok(g.s.vehicles.filter((v) => v.tag?.startsWith('ride') && v.health > 0).length === 4);
 });

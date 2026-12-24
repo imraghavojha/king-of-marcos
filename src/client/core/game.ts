@@ -145,13 +145,23 @@ export async function run(params: URLSearchParams) {
     window.addEventListener('resize', resize);
     resize();
 
-    const pause = testing ? null : pauseScreen(ui, { resume: () => { void input.capture(); },  code: () => net?.code ?? null });
+    const pause = testing ? null : pauseScreen(ui, {
+      // The browser may keep the mouse. The menu closes all the same.
+      resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
+      code: () => net?.code ?? null,
+    });
     if (pause) document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;
       if (over || waiting) return;
       pause.show(!locked);
       // Friends keep playing while one of them is in the menu.
       paused = !locked && !net;
+    });
+    // Usually Escape gives the mouse back, and that opens the menu. If the game never had the mouse, nothing else would, and nobody would get to the room code.
+    if (pause) window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || over || waiting || pause.open || document.pointerLockElement) return;
+      pause.show(true);
+      paused = !net;
     });
 
     function step() {

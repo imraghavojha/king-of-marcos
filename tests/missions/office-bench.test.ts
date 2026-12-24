@@ -80,9 +80,22 @@ test('a kind lie, and no word when it matters: the prisoner stays', () => {
 test('the chain while his back is turned is free, and while he watches it is not', () => {
   const at: Vec3 = [-650, -4, 220.4], to = (g: Game) => { g.s.players[0].position = [-650.6, -5.07, 221.2]; return at; };
   const a = start(); play(a, 60, { say: honest, look: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time + 100 || ctx(h).work('chain') > 0 ? to(h) : null), buttons: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time ? Button.use : 0), until: over }); assert.equal(ended(ctx(a)), 'won');
-  const b = start(), e = play(b, 60, { look: (h) => (ctx(h).big === 'talk' ? to(h) : null), buttons: (h) => (ctx(h).big === 'talk' ? Button.use : 0), until: over }); assert.ok(line(e, words.hand)); assert.equal(ended(ctx(b)), 'silent'); assert.ok(said(play(b, 3), 'bell/rung'));
+  const b = start(), e = play(b, 60, { look: (h) => (ctx(h).big === 'talk' ? to(h) : null), buttons: (h) => (ctx(h).big === 'talk' ? Button.use : 0), until: over }); assert.ok(line(e, words.hand)); assert.equal(ended(ctx(b)), 'silent'); assert.ok(said(e, 'bell/rung'));
 });
-test('four people, and a save in the middle: the same scene goes on', () => {
-  const g = start(4); play(g, 14, { say: honest }); assert.equal(ctx(g).big, 'talk');
+test('four people: one answers, one carries, and it can be won', () => {
+  const g = start(4);
   play(g, 90, { say: honest, shows: true, until: over }); assert.equal(ended(ctx(g)), 'won');
+});
+test('save and restore in the middle of it: the same talk goes on', () => {
+  const g = start(); play(g, 21, { say: honest }); assert.equal(ctx(g).big, 'talk'); const saved = g.save();
+  const print = () => JSON.stringify([g.s.players[0].position.map((v) => +v.toFixed(3)), ctx(g).big, Object.entries(g.s.counters).filter(([k]) => k.startsWith('bn/'))]);
+  play(g, 8); const first = print(); g.restore(saved); play(g, 8); assert.equal(print(), first);
+});
+test('out of the door in the middle of it: that is an answer', () => {
+  const g = start(); play(g, 6); g.s.players[0].position = [-640, -5.07, 236]; const e = play(g, 6, { until: over }); assert.equal(ended(ctx(g)), 'silent'); assert.ok(line(e, words.enough));
+});
+test('from the other side of the wall nothing begins, and whoever goes on to the hill or the gun is not held', () => {
+  for (const [at, act_] of [[[-644, -5.07, 233], 'forge'], [[-690, 7.5, 178], 'store'], [[-728, 15.7, 66], 'gun']] as const) {
+    const g = start(); g.s.players[0].position = [...at]; for (let i = 0; i < 20 && act_ !== act(g); i++) { play(g, 0.1); g.s.players[0].position = [...at]; } assert.equal(ctx(g).counters['bn/begins'], undefined, act_); assert.equal(act(g), act_);
+  }
 });

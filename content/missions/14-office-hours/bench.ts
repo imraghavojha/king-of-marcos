@@ -86,6 +86,9 @@ function back(c: C, seconds: number) { c.counters['bn/back'] = c.tick + Math.rou
 /** What eyes and hands do while he watches. */
 function watched(c: C) {
   const { counters: n } = c;
+  // Whoever walks out has answered as well.
+  n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
+  if (n['bn/gone'] > 105) { speak(c, words.enough); return finish(c, 'silent'); }
   if (away(c)) return;
   const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
   n['bn/eyes'] = Math.max(0, (n['bn/eyes'] ?? 0) + (eyes ? 1 : -0.25));
@@ -147,39 +150,54 @@ const press = (c: C, id: string) => { const g = host(c); g.runtime.activate(g.mi
 function after(c: C) {
   const way = ended(c), t = since(c, 'bn/ended');
   if (way === 'won') {
-    if (t > 1.6 && mark(c, 'bn/out')) { c.act(words.out); press(c, 'printers'); scatter(c, areas.forge.center, 30, 16); c.act({ setProp: 'bell', active: false }); }
+    if (t > 1.6 && mark(c, 'bn/out')) { c.act(words.out); press(c, 'printers'); scatter(c, areas.forge.center, 30, 16); }
     if (t > 4 && mark(c, 'bn/valve')) press(c, 'chain');
   } else if (way === 'caught') {
     // Whoever opens it to look inside has opened it. Half the time to get out.
     if (t > 1.4 && mark(c, 'bn/valve')) press(c, 'chain');
     if (t > 1.4 && c.counters['boiler/opened'] !== undefined && mark(c, 'bn/short')) c.counters['boiler/opened'] -= 100;
-  } else if (way && mark(c, 'bell/seen')) {
+  } else if (way && mark(c, 'bn/loud')) {
     if (way === 'drawn') c.act(words.drawn);
     // He is at the bell himself, so nobody has to run for it.
     mark(c, 'bell/rung');
+    c.act({ setProp: 'bell', active: false });
     for (const a of [cue('bell/runs'), cue('bell/rung'), { group: 'master', pose: 'join' }, { director: true }, { send: ['levy', 'spearman', 'manAtArms', 'engineer'], from: 'carts' }] satisfies Action[]) c.act(a);
   }
 }
 /** Lives in the act for as long as it runs. */
 export function bench(c: C) {
   if (c.id !== 'forge') return;
+  // The order is the player's: a moment holds its act, but only once it has begun.
+  if (c.big === '' && !ended(c)) {
+    if (since(c, 'boiler/burst') > 3) return c.act({ goto: 'store' });
+    // Whom the crane has set down in the middle of it, he gets to know. Whoever came on foot may walk past.
+    if (c.counters['crane/in'] === undefined && !['ingram', 'court', 'street', 'road'].some((a) => c.inside(a))) for (const [area, act] of [['lawn', 'gun'], ['hill', 'store']]) if (c.inside(area)) return c.act({ goto: act });
+  }
+  // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
+  const waits = host(c).s.acts.big;
+  if (waits && waits.step < 0 && c.counters['crane/in'] !== undefined && !c.used('chain')) waits.faced = 99;
   if (c.big === 'loud') finish(c, 'drawn');
   if (c.big && c.big !== 'over' && mark(c, 'bn/begins')) for (const id of ['proof']) c.act({ setProp: id, active: true });
-  if (c.used('proof') && mark(c, 'bn/taken')) { c.act({ setProp: 'lay', active: true }); if (talking(c)) speak(c, words.takes); }
+  if (c.used('proof') && mark(c, 'bn/taken')) {
+    c.act({ setProp: 'lay', active: true });
+    // Whose hands it is in, for the picture.
+    const near = c.players.reduce((a, p, i) => (flat(p.position, PROOF) < flat(c.players[a].position, PROOF) ? i : a), 0);
+    c.act(cue('bench/by/' + near));
+    if (talking(c)) speak(c, words.takes); }
   if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else { watched(c); if (c.big === 'talk' && !ended(c)) asks(c); } }
   if (ended(c)) { for (const id of ['proof', 'lay']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); after(c); }
 }
 
-const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [1.2, 1.1, 1.2] as Vec3, wider: -6, back: -0.25 };
+const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [2.2, 1.6, 2.2] as Vec3, wider: -6, back: -0.25 };
 /** Add to the act `forge`. It begins when somebody comes near the bench, on the crane's heels or on foot. */
 export const rule: Big = {
-  place: [-651.2, FLOOR, 223.2],
+  place: 'shop',
   late: stands,
   steps: [
     { id: 'rule', matters: { ...ALL, pull: 1 }, truce: true, drawn: 'loud', stand: stands, men: 'look', actions: [cue('bench/rule'), words.rule] },
     { id: 'talk', after: 3.6, atMost: 6, matters: { ...ALL, pull: 0.35 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/talk')] },
     // Long enough for the last word, and then it belongs to the boiler or to the bell.
-    { id: 'end', after: 0.1, when: (c) => !!ended(c), atMost: 110, matters: { ...ALL, pull: 0.2 }, truce: true, drawn: 'loud', men: 'busy', lasts: 3 },
+    { id: 'end', after: 0.1, when: (c) => !!ended(c), atMost: 110, matters: { ...ALL, pull: 0.6 }, truce: true, drawn: 'loud', men: 'busy', lasts: 3 },
     { id: 'loud', onlyDrawn: true, matters: { ...ALL, pull: 0.2 }, men: 'fight', lasts: 1 },
   ],
 };

@@ -59,7 +59,7 @@ export const openGym: Score = (f) => {
     if (dive > 0 && dive < 1.1) for (let i = 0; i < 8; i++) f.put('dive' + i, 'spume', f.at([-1191, WATER, 75.9], Math.sin(i * 2.4) * (0.6 + dive * 2), 0.4 + Math.sin(Math.min(1, dive) * 3) * (1.2 + (i % 3) * 0.5), Math.cos(i * 2.4) * (0.5 + dive * 1.6)), { size: 1.1 + dive * 1.2, far: 90 });
     // The low sun through the glass. It falls on the water before anybody can see where it comes from.
     if (rode > AT.pool - 4 && rode < AT.grass + 1) { f.light('sunIn', [-1205, 23.6, 75.8], 9000, 16, 0xffb060, 160); f.light('sunWater', [-1196, 21.8, 76], 4200, 11, 0xffa850, 120); }
-    const burst = rode - AT.glass + 0.55;
+    const burst = f.age('ride/glass');
     if (burst > 0 && burst < 5) for (let i = 0; i < 7; i++) f.put('burst' + i, 'silt', f.at([-1210, 21.6, 75.8], (i - 3) * 0.75, 0.4 + (i % 3) * 0.8 - burst * 0.25, 0, Math.PI / 2), { size: 1.6 + burst * 0.9, far: 160 });
   }
 
