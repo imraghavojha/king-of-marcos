@@ -19,25 +19,29 @@ It takes about a minute and has no fight in it, unless somebody goes on pulling 
 **In `hide`**, being seen no longer ends the search: one of the two comes for whoever he has seen, the other fetches the lamp.
 **Your patch** applied cleanly: the letter, the nets, the bowl. I use no other new gestures yet.
 ## The curve
-`npm run lab -- curve 03 --seeds 6`: one player who goes straight for the goal. The tool has nothing to complain about.
+`npm run lab -- curve 03 --seeds 6`: one player who goes straight for the goal. No stretch too long, nothing empty.
 
 | | your measurement | my last report | now |
 |---|---|---|---|
-| straight through | 4:47, 6:11 | 7:50 to 10:31, 9:08 on average | **11:23, 10:53, 11:08, 10:44, 11:50, 12:54; 11:29 on average** |
+| straight through | 4:47, 6:11 | 7:50 to 10:31, 9:08 on average | **10:45, 9:57, 10:48, 12:46, 12:24, 10:35; 11:12 on average** |
 | acts | 5 | 9 | 11 |
 
-**The tool measures `call` too long.** The lab's player does not know how to pull something heavy. He waits until the pilgrim does it for him: 72 to 78 s, once 114. I ran the same player with that one ability added (my own script): **10:34, 10:41 and 10:42.** So it is over ten minutes either way, but not by two. Somebody who also answers at the table and keeps low needs 12:00, 11:11 and 11:18.
+**The tool measures `call` too long.** The lab's player does not know how to pull something heavy, so he waits until the pilgrim does it for him: 70 to 77 s. I ran the same player with that one ability added (my own script, seeds 1 to 3): **11:10, 9:33, 10:14, so 10:19 on average.** It is over the ten minutes, but only just, and a quick game stays under. Somebody who also answers at the table and keeps low needs 11:05, 10:53 and 12:43.
 
-Behind the supper: `house` 0:23 to 1:19, `keys` 0:17 to 0:41, `lane` 1:06 to 2:04, `ride` 0:52 to 1:07, `wash` 0:17, `hide` 0:34 to 0:42, `call` see above, `home` 0:21 to 1:23.
+**The same game is not the same length twice.** On `build` e94549d5 the six games took 11:29 on average, on c18095e3 11:12, with no change of mine in between.
+
+**The tool now says "flat": 0.17, where 0.2 is asked for.** It looks at the first game only; the six have 0.17, 0.40, 0.25, 0.37, 0.23, 0.29. It counts men awake close by and health lost, and there is little of either here: the first four minutes and the last three have no fight. For a negotiation I think that is right, and the cure would be more men, so I have left it. **Your decision** if you see it otherwise.
+
+Behind the supper, in seconds: `house` 21 to 79, `keys` 16 to 35, `lane` 58 to 113, `ride` 56 to 74, `wash` 17, `hide` 31 to 46, `call` see above, `home` 40 to 65.
 
 **What it costs:** from the wash to the net there are now about two minutes without a fight. They are full of things to do, but it is the longest quiet after the supper. If it drags when somebody plays it, `HEARS` in `call.ts` brings the pilgrim sooner.
 ## Tested
-All with `build` at e94549d5 merged in.
+All with `build` at c18095e3 merged in. It already contained my last version, unchanged; for my files I kept the new one.
 - `npm run lab -- 03 --seeds 3 --budget 300`: 41 games, 41 finished, no findings.
 - `npm run lab -- moments 03 --draw`: seeds 1 and 2: seen by all seven. Seed 3: six of seven, the same one as last time (runs out of the front door while the roof creaks, has the warning in sight for 45 %, sees the roof come down). Left as it is.
 - `tests/missions/dine-in.test.ts`: 74 of 74, four of them new, for `call`: alone, with two, without the pilgrim, seen and not seen, nobody does anything, saved in the middle.
-- `caught.test.ts` and `strip.test.ts`: 17 of 17. `c-signals.test.ts`: 03 passes; 01, 02, 04, 14 and 16 lack lines.
-- `tests/stage/stage.test.ts`: 57 tests, 41 pass, 5 fail, 11 without a result. The same five fail on a clean copy of `build` e94549d5.
+- `caught.test.ts` and `strip.test.ts`: 17 of 17. `c-signals.test.ts`: 03 passes; 01, 02, 04, 10, 12, 14 and 16 lack lines.
+- `tests/stage/stage.test.ts`: 57 tests, 42 pass, 4 fail (01, blackout, wardrobe, the civilian wrist), 11 without a result. All four failed on a clean copy of `build` e94549d5 as well; I did not repeat that comparison for c18095e3.
 - Whole games through `03.ts`, one and two players: no position that is not a number, no unknown model, no key twice.
 - `npx tsc --noEmit`: clean.
 - **Correction to my last report:** I wrote that my script answers him at the table in all three games. In one of them (seed 1, 9:38) it never sat down and never answered. It does now; one can answer standing as well.
@@ -60,6 +64,7 @@ Night, rain. **None of the parts after the supper has ever been rendered.** Worl
 - `src/sim/population.ts`: two squads on one way walk inside each other, because both leaders have the same place; and a man who comes past may stop inside one who has orders to stand. I keep them apart in this mission (`apart` in `lane.ts`); others will have it too.
 - `src/sim/course`: a line of kind `squeeze` takes hold of whoever walks into it. Wish: a line that only takes whom the mission puts on it. I shut it by hand now.
 - As before: a dentist and an old couple among the people, `people.json` in the cloud inputs, a prompt on a `squeeze` line.
+- **Voices:** every line of the game is spoken now, but the 15 new ones of `call` are not (`lines.ts`, from `behindYou` to `idleCart`).
 ## Open
 - **Not judged, because nothing here can see, hear or play:** whether one understands that they follow the light; whether the foam is frightening or only annoying; whether the silence after the roof is long or only slow; whether carrying four bowls is a pleasure the second time; whether anybody hopes when the two lights come.
 - **Whether anybody understands that a cart can start a car wash.** It is said in one line and marked; nothing here can tell whether that is enough.

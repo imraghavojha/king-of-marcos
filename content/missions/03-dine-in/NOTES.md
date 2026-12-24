@@ -31,9 +31,9 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
 | `ride` | driving: the light draws them off her | 0:50 to 1:10 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
-| `hide` | two riders come back for the lamp. Low and still under the roof | 0:35 to 0:40 |
+| `hide` | two riders come back for the lamp. Low and still under the roof | 0:30 to 0:45 |
 | `call` | her van drives past behind the wrong lamp. Something heavy has to go into the wash, so that it lights up | 0:55 to 1:00 |
-| `home` | hoping, the net | 0:20 to 1:25 |
+| `home` | hoping, the net | 0:30 to 1:20 |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
 
