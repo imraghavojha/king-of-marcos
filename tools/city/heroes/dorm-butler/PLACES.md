@@ -54,8 +54,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Balcony behind the clay screen, level 2 | -20.4 | -28.03 | 260.0 | you see out, nobody sees in |
-| Balcony behind the clay screen, level 3 | -22.6 | -25.03 | 258.4 | the same |
+| Balcony behind the clay screen, level 2 | -22.6 | -28.03 | 258.4 | you see out, nobody sees in |
+| Balcony behind the clay screen, level 3 | -20.4 | -25.03 | 260.0 | the same |
 | Flat roof of the block | -14.89 | -22.13 | 249.8 | from the block stair |
 | Foot of the brick stair | -26.19 | -31.96 | 265.68 |  |
 | Courtyard | 0.22 | -31.72 | 227.53 |  |

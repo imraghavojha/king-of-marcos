@@ -79,7 +79,7 @@ def dresser(F, u, v, k, turn, state, seed=0, frame=None):
             z0, z1, y = -t + 0.06 + i * (hh - 0.08) / 3, -t + 0.02 + (i + 1) * (hh - 0.08) / 3, -d / 2 - 0.012 - (0.22 if i == out else 0); m.box((-w / 2 + 0.02, y, z0), (w / 2 - 0.02, -d / 2, z1), "planks#a87e4f@0.1", "y+"); m.box((-0.08, y - 0.02, (z0 + z1) / 2), (0.08, y, (z0 + z1) / 2 + 0.015), "steel#6d6e70@0.2", "y+")
             if i == out: heap(m, 0, y + 0.12, z1 - 0.02, 0.16, 0.08, COVERS[seed % 8], seed)
         if state == "home": m.box((-0.25, -0.1, t), (0.12, 0.18, t + 0.24), "paint#d9dad6@0.1", "z-"); m.upright([(-0.23, t + 0.03), (0.02, t + 0.03), (0.02, t + 0.21), (-0.23, t + 0.21)], -0.104, "paint#17191b@0.05", -1)
-    return ob("dresser", F, u, v, k, 0.76, 0.5, 0.76, draw, turn)
+    return ob("dresser", F, u, v, k, 0.76, 0.5, 0.76, draw, turn, force=True)
 def oak_chair(F, u, v, k, turn=0.0, mat=LAMI, pad=None, check=True):
     """The chair of every dormitory: two sledge sides, a seat, a curved back."""
     if check and not fits(F, u, v, 0.44, 0.44, k, turn): return False
@@ -157,7 +157,6 @@ def bedroom(S, uc, D, deep, k, state, seed, built=True, wide=3.34):
     for i, o in enumerate((flip, -flip)): beds.append(bed(S, uc + o * bu, bv, k, math.pi / 2 if q.random() < 0.7 else -math.pi / 2, fr, kinds[i], seed + i))
     if not built:
         for i, o in enumerate((flip, -flip)): desk(S, uc + o * (wide / 2 - 0.33), D - 2.75, k, -o * math.pi / 2, state if i == 0 else "bare", seed + i) if deep > 3.3 else None
-        if deep > 3.8: dresser(S, uc + flip * (wide / 2 - 0.27), D - 3.72, k, -flip * math.pi / 2, state, seed)
     ch = D - 0.82 if built else D - 2.75; cu = (0.42, -0.42) if built else (0.62, -0.62)
     if state != "army":
         for a in cu[:1 if state == "packed" or state == "bare" and seed % 5 < 3 else 2]: oak_chair(S, uc + a, ch, k, (math.pi + q.uniform(-0.2, 0.2)) if built else (math.copysign(math.pi / 2, -a) + q.uniform(-0.3, 0.3)), fr if fr != BLACKF else LAMI, check=not built)
@@ -250,6 +249,7 @@ def fill_wing(wing, seed, force={}, floor=(DARKTER, GREYTER), tile=WTILE, stall=
             for j in (0, 1):
                 r = q.random(); st = force.get((k, sd, round(u0 / PITCH) + j)) or next(n for t, n in share if r <= t); STATE[num, j] = st; uc = u0 + PITCH * (j + 0.5); bedroom(S, uc, D, deep, k, st, num * 2 + j, built, 3.34)
                 bath = D - deep - CLOSET - VC > 1.4; v1 = D - deep; cu = u0 + PITCH; hv = v1 - 0.33 if bath else VC + TW / 2 + 0.32; a, e = [cu + (1 if j else -1) * q_ for q_ in ((1.42, 0.1) if bath else (1.96, 0.1))]; a, e = min(a, e), max(a, e); m = on(S, uc, hv, k); hangers(m, S, a, e, hv, L[k], st, num + j)
+                if not bath and not built: dresser(S, cu + 0.56 * (1 if j else -1), VC + TW / 2 + 0.27, k, math.pi, st, num * 2 + j)  # in the closet, under the clothes; the way to the next room stays open
                 if st in ("home", "army") or q.random() < 0.25: dome(*S(uc, D - deep / 2 - 0.2), k, "rooms", st == "home", 300, 6)
                 if st == "army": pikes(S, u0 + 0.08 if j == 0 else u0 + w - 0.08, 2.4, k, "u+" if j == 0 else "u-", 2)
                 if st == "home": fridge(S, cu + (0.42 if bath else 1.5) * (1 if j else -1), hv + 0.02, k, math.pi, num)
