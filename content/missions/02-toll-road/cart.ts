@@ -16,7 +16,7 @@ export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7
 type Hood = keyof typeof HOODS;
 const FIT = 9, WALT = 21;
 export const props = [
-  { id: 'cart/pull', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 2.4 }, actions: [] as Action[] },
+  { id: 'cart/pull', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 3 }, actions: [] as Action[] },
   ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, work: FIT, actions: [] as Action[] })),
 ];
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
@@ -70,7 +70,7 @@ function pulls(c: C) {
       }
     }
   }
-  if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 2.5) {
+  if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 3) {
     mark(c, 'cart/there');
     if (cart.active) c.act({ setProp: 'cart/pull', active: false });
     c.act({ signal: 'cart/there' });

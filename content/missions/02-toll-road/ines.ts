@@ -20,7 +20,7 @@ export const SEDAN = south(9, -150);
 export const stopped: [number, number, number][] = [
   [-25, -108, 0.04], [-25.4, -117, -0.06], [-24.6, -128, 0.1], [-25, -140, 0], [-19.4, -112, 0.05], [-19.8, -123, -0.12], [-19.2, -133, 0.03], [-19.6, -147, 0.08], [-19.4, -160, -0.04],
   [-11.6, -127, 1.1],
-  [-5.4, -110, 0.02], [-5, -121, 0.14], [-5.6, -134, -0.05], [-5, -147, 0.03], [-5.4, -159, 0], [-0.9, -115, -0.08], [-1, -128, 0.05], [-0.7, -154, 0.1], [3.4, -108, 0], [3.2, -120, -0.1], [3.6, -131, 0.06], [3.3, -159, -0.03],
+  [-5.4, -110, 0.02], [-5, -121, 0.14], [-5.6, -134, -0.05], [-5, -147, 0.03], [-5.4, -159, 0], [-0.9, -115, -0.08], [-1, -128, 0.05], [-0.9, -152, 0.04], [3.4, -108, 0], [3.2, -120, -0.1], [3.6, -131, 0.06],
 ];
 export const stoppedAt = stopped.map(([side, a]) => south(side, a));
 /** Which way each of them faces. */
@@ -49,7 +49,7 @@ export const pickers: Action[] = [
 export const patrolWay: Vec3[] = [south(-13.5, -112), south(-13.5, -140), south(-13.5, -164), south(6.4, -165), south(6.4, -128), south(6.4, -106)];
 export const props = [
   { id: 'ines/window', at: [SEDAN[0], SEDAN[1] + 1.7, SEDAN[2]] as Vec3, via: 'use' as const, radius: 3.7, work: 1.6, actions: [] as Action[] },
-  { id: 'horn/stuck', at: [stoppedAt[HORN][0], stoppedAt[HORN][1] + 1.7, stoppedAt[HORN][2]] as Vec3, via: 'use' as const, radius: 2.8, work: 0.5, actions: [] as Action[] },
+  { id: 'horn/stuck', at: [stoppedAt[HORN][0], stoppedAt[HORN][1] + 1.7, stoppedAt[HORN][2]] as Vec3, via: 'use' as const, radius: 3.2, work: 0.5, actions: [] as Action[] },
 ];
 export const closed: Action[] = [{ vehicle: 'sedan', at: SEDAN, yaw: NORTH, tag: 'ines' }, ...props.map(({ id }): Action => ({ setProp: id, active: false }))];
 
@@ -140,7 +140,7 @@ function onTheWay(c: C) {
     n['ines/in'] = ride.id + 1; n['ines/driven'] = c.tick;
     delete g.s.errands.ines;
     g.s.people = g.s.people.filter((p) => p.id !== 'ines');
-    c.act({ signal: 'ines/in' });
+    c.act({ signal: 'ines/in/' + ride.id });
     return;
   }
   const e = g.s.errands.ines;

@@ -370,7 +370,7 @@ export default {
       quiet: true,
       arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 22) }, ...pickers, { reward: 'brick', at: [2462, -29.4, -346] }],
       population: [
-        { id: 'lanterns', kind: 'patrol', at: patrolWay[0], count: [2, 2, 3, 4], units: ['levy', 'spearman'], route: patrolWay },
+        { id: 'lanterns', kind: 'patrol', at: patrolWay[0], count: [2, 2, 3, 4], units: ['lantern', 'levy', 'spearman'], route: patrolWay },
       ],
       beats: [
         ...always,
