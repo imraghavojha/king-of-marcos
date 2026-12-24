@@ -17,29 +17,29 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 
 ### Before and after
 
-57 games. The rule does not touch the simulation, so both columns are the same games, once as the lines go out today and once through `turns.ts`. “After” is with the marks of part 2 and with the old sentences. I set its numbers by the first games of missions 1 to 8 and did not touch them for 9 to 16, where they hold as well. The marks came later, from all sixteen. In bold the four I looked at line by line.
+96 games. The rule does not touch the simulation, so both columns are the same games, once as the lines go out today and once through `turns.ts`. “After” is with the marks of part 2 and with the old sentences. I set its numbers by the first games of missions 1 to 8 and did not touch them for 9 to 16, where they hold as well. The marks came later, from all sixteen. In bold the four I looked at line by line.
 
 | Mission | Cannot be read | Heard over 1 s late | Longest talk | Sentences a game |
 |---|---|---|---|---|
-| 01 quiet-hours | 10 % → 2 % | 6 % → 0 % | 10 s → 9 s | 36 → 35 |
-| **02 toll-road** | 17 % → 6 % | 8 % → 0 % | 16 s → 12 s | 53 → 50 |
-| **03 dine-in** | 28 % → 8 % | 18 % → 0 % | 49 s → 30 s | 98 → 94 |
-| 04 new-year | 17 % → 3 % | 13 % → 0 % | 11 s → 11 s | 34 → 34 |
-| 05 still-water | 18 % → 2 % | 8 % → 0 % | 14 s → 8 s | 49 → 49 |
-| 06 home-court | 17 % → 0 % | 9 % → 0 % | 13 s → 12 s | 51 → 50 |
-| 07 high-water | 3 % → 0 % | 1 % → 0 % | 5 s → 5 s | 47 → 47 |
-| **08 command-performance** | 23 % → 4 % | 19 % → 0 % | 18 s → 11 s | 64 → 58 |
-| 09 top-down | 26 % → 2 % | 16 % → 0 % | 25 s → 12 s | 59 → 55 |
-| 10 epiphany | 33 % → 3 % | 26 % → 0 % | 57 s → 24 s | 112 → 100 |
-| 11 last-mile | 11 % → 3 % | 5 % → 0 % | 5 s → 5 s | 46 → 43 |
-| 12 quiet-floor | 10 % → 11 % | 1 % → 0 % | 5 s → 5 s | 30 → 24 |
-| 13 bus-loop | 10 % → 2 % | 6 % → 0 % | 12 s → 13 s | 37 → 36 |
-| **14 office-hours** | 20 % → 5 % | 22 % → 0 % | 27 s → 15 s | 41 → 35 |
-| 15 open-gym | 13 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
-| 16 first-day | 6 % → 0 % | 5 % → 0 % | 8 s → 8 s | 37 → 37 |
-| **All** | 20 % → 3 % | 13 % → 0 % | 57 s → 30 s | 53 → 50 |
+| 01 quiet-hours | 8 % → 1 % | 4 % → 0 % | 10 s → 9 s | 37 → 35 |
+| **02 toll-road** | 17 % → 5 % | 8 % → 0 % | 16 s → 12 s | 51 → 49 |
+| **03 dine-in** | 31 % → 9 % | 23 % → 0 % | 55 s → 30 s | 101 → 95 |
+| 04 new-year | 19 % → 4 % | 16 % → 0 % | 13 s → 11 s | 32 → 31 |
+| 05 still-water | 20 % → 3 % | 8 % → 0 % | 14 s → 8 s | 42 → 41 |
+| 06 home-court | 18 % → 0 % | 10 % → 0 % | 13 s → 12 s | 51 → 50 |
+| 07 high-water | 6 % → 0 % | 2 % → 0 % | 6 s → 7 s | 48 → 47 |
+| **08 command-performance** | 22 % → 4 % | 18 % → 0 % | 18 s → 11 s | 63 → 58 |
+| 09 top-down | 29 % → 3 % | 18 % → 0 % | 25 s → 12 s | 59 → 55 |
+| 10 epiphany | 32 % → 2 % | 27 % → 0 % | 57 s → 24 s | 111 → 100 |
+| 11 last-mile | 12 % → 3 % | 5 % → 0 % | 5 s → 5 s | 40 → 35 |
+| 12 quiet-floor | 13 % → 11 % | 3 % → 0 % | 7 s → 6 s | 30 → 26 |
+| 13 bus-loop | 12 % → 3 % | 8 % → 0 % | 12 s → 13 s | 35 → 33 |
+| **14 office-hours** | 20 % → 4 % | 23 % → 0 % | 27 s → 15 s | 35 → 30 |
+| 15 open-gym | 12 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
+| 16 first-day | 7 % → 0 % | 4 % → 0 % | 9 s → 10 s | 36 → 35 |
+| **All** | 20 % → 4 % | 14 % → 0 % | 57 s → 30 s | 50 → 47 |
 
-It keeps back 111 of 3034 sentences for good, and 69 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
+It keeps back 194 of 4808 sentences for good, and 124 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
 
 **Not cured by it:**
 - What is still cut short is nearly always a sentence that somebody shouts into.
@@ -109,7 +109,7 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 | 11 `riders` | aadin | Horses. Both sides. | *nothing* | There are horses on both sides, and he sees them. |
 | 11 `rival` | raghav | They got another truck. | How many trucks do they have now? | Says what drives beside him. |
 | 12 `blind` | dhruv | He doesn’t see. Look at him. He’s listening. | He’s not looking. He’s listening. | The same, said three times. |
-| 13 `winch` | driver | I need that iron eye, and somebody’s winding it up! Get him off that winch! | Get him off that winch! | She explains the whole plan before she gets to the shout. |
+| 13 `winch` | driver | I need that iron eye, and somebody’s winding it up! Get him off that winch! | Get him off that winch! | The whole plan first, and only then the shout. |
 | 14 `idleSite` | mohit | Top floor. Two staircases, or the scaffold round the back. Pick one. | I’m taking the scaffold. You coming? | A menu, and “Pick one.” is said in missions 8, 9 and 10 already. |
 | 14 `step` | raghav | Half a metre. It’s half a metre. Don’t look at the other thirty. | It’s two feet. It’s just two feet. | Nobody in Texas measures in metres. |
 | 15 `jobs` | aadin | Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn. | Why’s there a horn on the climbing wall? | A list of tasks, read out. |
