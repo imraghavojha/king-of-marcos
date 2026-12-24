@@ -9,7 +9,9 @@ import { knock, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
 import { quiet } from './quiet.ts';
 import { gather } from '../legs.ts';
-import { heed } from '../../shared/stride.ts';
+import { gait } from '../../shared/gait.ts';
+import { heed, stretch } from '../../shared/stride.ts';
+import { more } from './way.ts';
 
 // What all the people at the head of the army have in common. See README.md in this folder.
 // Nothing is kept outside the saved counters, so a checkpoint, a restart and a late joiner all find the same fight.
@@ -79,6 +81,11 @@ export interface Def {
   spawn: { at: Vec3; yaw?: number; mounted?: boolean; group?: string };
 }
 
+/** The run he comes out of it with. */
+function carried(g: Game, i: number, pace: number) {
+  if (gait.on) g.s.army.ledV[i] = pace, g.s.army.ledAt[i] = g.s.time;
+  return pace;
+}
 const mounted = (g: Game, i: number) => !!(g.s.army.view.flags[i] & 8);
 
 /** Somebody at the head of the army, for the length of one tick. */
@@ -146,7 +153,7 @@ export class Body {
   /** Has nobody seen this attack yet? */
   first(id: string) { return !this.has('lesson/' + id); }
   /** Ticks of warning for this attack now. Ask when it begins, and keep the answer: it changes when it lands. */
-  slow(id: string, ticks: number) { return this.first(id) ? Math.max(SHOWN, this.warned(ticks * LESSON)) : this.warned(ticks); }
+  slow(id: string, ticks: number, way?: number) { return this.first(id) ? Math.max(SHOWN, this.warned(ticks * LESSON, way)) : this.warned(ticks, way); }
   /** The larger sign. Call it when an attack begins, together with whatever else is said. */
   announce(id: string) { if (this.first(id)) this.say('first/' + id); }
   /** It hits somebody. Whoever has never seen it lives to tell. */
@@ -156,7 +163,7 @@ export class Body {
   }
   /** It has come down, on somebody or on nobody. Whoever was near enough and could see it knows it from now on. */
   shown(id: string) {
-    if (this.first(id)) this.set('respite', this.c.tick + RESPITE);
+    if (this.first(id)) this.set('respite', this.c.tick + stretch(RESPITE));
     this.mark('lesson/' + id);
     for (const p of this.standing()) if (flat(p.position, this.at) < SEEN && this.sees(p)) this.set('saw/' + id + '/' + p.id, 1);
   }
@@ -196,9 +203,11 @@ export class Body {
 
   // ---- Blows
   /** Ticks that this blow is announced, here and now. */
-  tell(b: Blow) { return this.busy && this.def.blows[this.get('blow')].id === b.id ? this.get('long', this.warned(b.tell)) : this.slow(b.id, b.tell); }
-  /** A warning of this many ticks on this difficulty, as for everybody in the army, but never as short as theirs may be. */
-  warned(ticks: number) { return Math.max(TELL, Math.round(ticks * rules(this.g).tell)) + heed(); }
+  tell(b: Blow) { return this.busy && this.def.blows[this.get('blow')].id === b.id ? this.get('long', this.warned(b.tell, b.reach)) : this.slow(b.id, b.tell, b.reach); }
+  /** Ticks after it in which he can do nothing. */
+  rest(b: Blow) { return b.rest > 0 ? b.rest + more(b.reach) : 0; }
+  /** A warning of this many ticks on this difficulty, as for everybody in the army, but never as short as theirs may be. `way`: metres that somebody has to go to be out of it. */
+  warned(ticks: number, way?: number) { return Math.max(TELL, Math.round(ticks * rules(this.g).tell)) + (way === undefined ? heed() : more(way)); }
   get busy() { return this.has('blow'); }
   strike(id: string, at: ArrayLike<number>, whom?: PlayerState) {
     const n = this.def.blows.findIndex((b) => b.id === id);
@@ -223,7 +232,7 @@ export class Body {
     if (!this.busy) return false;
     const b = this.def.blows[this.get('blow')], long = this.tell(b), t = this.since('blowAt'), v = this.g.s.army.view;
     const whom = this.c.players.find((p) => p.id === this.get('whom', -1) && p.health > 0);
-    const lesson = this.first(b.id), fixed = b.fixed === undefined ? undefined : Math.max(TELL, b.fixed) * (lesson ? LESSON : 1) + heed();
+    const lesson = this.first(b.id), fixed = b.fixed === undefined ? undefined : Math.max(TELL, b.fixed) * (lesson ? LESSON : 1) + more(b.reach);
     if (whom && fixed !== undefined && t < long - fixed) this.put('blow', whom.position);
     const to = this.place('blow');
     if (whom && t < long) this.aims(whom);
@@ -236,8 +245,8 @@ export class Body {
     if (t === long) this.lands(b, to, hits);
     if (t <= long) return true;
     v.anim[this.i] = anim.stagger;
-    v.phase[this.i] = Math.min(0.99, (t - long) / Math.max(1, b.rest));
-    if (t < long + b.rest) return true;
+    v.phase[this.i] = Math.min(0.99, (t - long) / Math.max(1, this.rest(b)));
+    if (t < long + this.rest(b)) return true;
     this.del('blow');
     return false;
   }
@@ -260,7 +269,7 @@ export class Body {
     if (shown) this.shown(b.id);
     if (b.rule) this.teach(b.rule);
     this.set('hit', hits.length ? 1 : 0);
-    if (b.rest > 0) this.opens(b.rest, b.id);
+    if (b.rest > 0) this.opens(this.rest(b), b.id);
   }
 
   // ---- Taking control away. The rules are those of control.ts, for bosses and soldiers together.
@@ -294,11 +303,11 @@ export class Body {
     v.yaw[i] += Math.max(-rate / 30, Math.min(rate / 30, left));
     return Math.abs(left);
   }
-  /** One tick straight ahead. False when something stands in the way. */
-  step(to: ArrayLike<number>, pace: number): boolean {
+  /** One tick straight ahead. False when something stands in the way. `ridden`: he is carried along at exactly this pace, by a horse in a ride or by his own rush. */
+  step(to: ArrayLike<number>, pace: number, ridden = false): boolean {
     const { world: w, s } = this.g, v = s.army.view, i = this.i, dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz);
     if (d < 0.02) return true;
-    const k = Math.min(1, gather(this.g, i, dx, dz, pace) / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = w.groundHeight(X, Z, v.y[i] + 0.6);
+    const k = Math.min(1, (ridden ? carried(this.g, i, pace) : gather(this.g, i, dx, dz, pace)) / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = w.groundHeight(X, Z, v.y[i] + 0.6);
     const [r, high, rise] = this.mounted ? [0.42, 2.4, 0.9] : [0.3, 1.8, 0.7];
     if (Math.abs(Y - v.y[i]) > rise || w.blocked(X, Y, Z, r, high)) return false;
     v.x[i] = X;

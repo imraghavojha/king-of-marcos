@@ -1,8 +1,10 @@
 import type { PlayerState, UnitId, Vec3 } from '../../shared/types.ts';
 import { Button } from '../../shared/types.ts';
 import { wound } from '../combat.ts';
+import { stretch } from '../../shared/stride.ts';
 import { pose, poses } from '../roles.ts';
 import { escort } from './escort.ts';
+import { more } from './way.ts';
 import { body, CHANGE, flat, strikes, type Blow, type Body, type C, type Def } from './basis.ts';
 
 // The Herald, mission 8. He writes the next scene while you play it, and what you improvise becomes true.
@@ -45,10 +47,10 @@ export const def = (s: Stage): Def => ({
 export const SCENE = 75;
 /** The first light that falls on somebody, after the one on the empty mark. */
 const lesson = (b: Body) => b.taught('light') && b.first('light');
-const long = (b: Body) => Math.max(60, Math.round((b.phase ? 66 : SCENE) * (b.g.s.difficulty === 'easy' ? 1.2 : b.g.s.difficulty === 'hard' ? 0.85 : 1) * (lesson(b) ? 1.4 : 1)));
+const long = (b: Body) => Math.max(60, Math.round((b.phase ? 66 : SCENE) * (b.g.s.difficulty === 'easy' ? 1.2 : b.g.s.difficulty === 'hard' ? 0.85 : 1) * (lesson(b) ? 1.4 : 1))) + more(LIGHT);
 /** Ticks before the end at which the light stands still. */
 export const STILL = 30;
-const still = (b: Body) => (lesson(b) ? 50 : STILL);
+const still = (b: Body) => (lesson(b) ? 50 : STILL) + more(LIGHT);
 const LIGHT = 1.7;
 const COMPANY = 'herald/company';
 
@@ -215,7 +217,7 @@ function happens(b: Body, s: Stage) {
     weight(b, false);
   } else if (scene === 'army') {
     b.c.act({ spawn: { unit: 'levy', at: s.wings[b.get('wing')], count: 1 + Math.max(1, b.standing().filter((p) => upon(s, p)).length), fixed: true, group: COMPANY } });
-  } else b.set('duel', b.c.tick + 210);
+  } else b.set('duel', b.c.tick + stretch(210));
 }
 
 /** He comes down from his desk himself. */
