@@ -62,7 +62,7 @@ Three existing signals are used where they fit: `horses/line/group`, `garage/pic
 | | Why |
 |---|---|
 | `hears` | A plan thinks every fifth tick and misses four bangs in five. With this it is told by `explode()`. The riders already have their answer to it: **without this patch a loud noise does not scare the horses** |
-| `unseen` | A group with something to do that is not the player drops it as soon as he cannot see them, and comes for him. DIRECTOR.md wants engineers at work out of sight |
+| `unseen` | **The most important one.** A group walks on out of sight until it stands in front of the player, and only then forms, often at 3 to 14 m. With this it gets ready round the corner from 34 m on, keeps its order and waits for him up to 25 s, and those with something to do (hold, burn) do it. The plans know this already (`patient()`) and do without it as before |
 | `men` | Who comes, in `choice.ts`: big shields for those the idea depends on. Without them most groups are shot before they have done anything (numbers in its test, `groups-shown`) |
 | `ride` | A horse stops for half a second in the middle of a charge so that its rider can strike |
 

@@ -2,7 +2,7 @@ import { anim as A, counter, unit as U } from '../state.ts';
 import { spawn } from '../army.ts';
 import { ignite } from '../combat.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { SHUT, behind, abreast, carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+import { SHUT, behind, abreast, carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, patient, sees, type Front } from './ground.ts';
 
 // Two men hammer, others hold shields before them. When two wooden walls stand, crossbows shoot from behind them, and
 // the next pair goes up nearer. Nothing flies before that: the hammering is the warning. Whoever gets to the hammers
@@ -62,7 +62,11 @@ const engineers: Plan<State> = {
       return dissolve(g, c.data, false);
     }
     if (s.works.some(([i, id]) => v.id[i] !== id || !(a.hp[i] > 0))) s.lost = true;
-    s.loose = !s.built && c.phase !== 'build' && !gathered(c, s);
+    // They work out of his sight as well, and what stands is not left.
+    if (s.built || c.phase === 'build') {
+      s.loose = false;
+      s.hid = sees(g, s.x, s.y, s.z, c.player) ? 0 : 5;
+    } else s.loose = !gathered(c, s);
     if (s.loose) return;
     s.beside = s.built && flanked(g, s, 7) ? s.beside + 1 : 0;
     if (c.phase === 'form') {
@@ -134,7 +138,7 @@ const engineers: Plan<State> = {
     if (c.phase === 'volley' && c.age > VOLLEY) c.enter('open');
     else if (c.phase === 'open' && c.age > OPEN) c.enter('wait');
     else if ((c.phase === 'wait' || c.phase === 'burn') && c.age > PAUSE) {
-      if (c.in('bow').length && s.volleys <= s.built / 2 && off(s, p[0], p[2]) < 30) {
+      if (c.in('bow').length && s.volleys <= s.built / 2 && off(s, p[0], p[2]) < 30 && !s.hid) {
         s.volleys++;
         c.enter('volley');
       } else if (s.built < MOST) c.enter('go');
@@ -190,4 +194,4 @@ const engineers: Plan<State> = {
       : c.is(i, 'cover') && c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6,
   broken: (c, s) => s.lost || s.beside > 9 || c.men.length < s.of * 0.45 || down(c, c.in('hammer')) > 1,
 };
-registerPlan(engineers);
+registerPlan(patient(engineers));

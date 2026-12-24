@@ -1,7 +1,7 @@
 import type { Game } from '../index.ts';
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { unit as U } from '../state.ts';
-import type { Band } from '../bands.ts';
+import type { Band, Plan } from '../bands.ts';
 
 // Geometry for plans: where the middle of a formation is, and which ground it can stand on. Nothing here gives an
 // order to anybody, starts a blow or remembers anything. That is all in ../bands.ts and in each plan.
@@ -22,7 +22,18 @@ export interface Front {
   of: number;
   /** It has been to the thing it is about. */
   there: boolean;
+  /** Ticks for which it has been waiting out of his sight, in formation. */
+  hid: number;
 }
+/** Closer than this they do not wait round a corner, and not further away either. */
+const NEAR = 10,
+  WAITS = 38,
+  PATIENCE = 750;
+/** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/unseen.patch. */
+export interface Patient<S> extends Plan<S> {
+  stays(c: Band, state: S): boolean;
+}
+export const patient = <S extends Front>(plan: Plan<S>): Patient<S> => ({ ...plan, stays: (_c, s) => s.hid > 0 });
 /** Ticks between two thinks of a band. */
 export const THINK = 5;
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -31,7 +42,7 @@ const across = (g: Game, f: { yaw: number }, i: number) => g.s.army.view.x[i] * 
 export function front(c: Band, lead = c.men): Front {
   const [x, y, z] = c.centre(lead.length ? lead : c.men),
     p = c.player.position,
-    f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length, there: false };
+    f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length, there: false, hid: 0 };
   f.row = [...c.men].sort((i, j) => across(c.g, f, i) - across(c.g, f, j) || i - j);
   return f;
 }
@@ -109,12 +120,36 @@ export function target(c: Band, f: Front): Vec3 | null {
  * Before anything else in a think. Out of sight of the player they come on by the ordinary way, each for himself, and
  * the middle goes with them. False: there is nothing to do in formation now.
  */
-export function gathered(c: Band, f: Front) {
+export function gathered(c: Band, f: Front, lead = c.men) {
   const { g } = c,
-    v = g.s.army.view;
-  if (sees(g, f.x, f.y, f.z, c.player)) return true;
+    v = g.s.army.view,
+    p = c.player.position;
+  if (sees(g, f.x, f.y, f.z, c.player)) {
+    // He has come round the corner, and what they are doing begins now.
+    if (f.hid && c.phase !== 'form') {
+      const { phase } = c;
+      c.data.phase = '';
+      c.enter(phase);
+    }
+    f.hid = 0;
+    return true;
+  }
   if (!c.men.length) return false;
-  const [x, , z] = c.centre();
+  const [x, , z] = c.centre(lead.length ? lead : c.men),
+    d = off(f, p[0], p[2]);
+  // Close by, but round a corner: they stand there in order and wait for him, and not for ever. Without
+  // patches/unseen.patch the base sends every man on by himself. Then the middle goes with them, as before.
+  const together = Math.hypot(x - f.x, z - f.z) < 3,
+    o = c.data.about,
+    // Something to do that is not him. They go there first, and then wait as long as it takes.
+    errand = c.goal === 'hold' || (c.goal !== 'kill' && !!o && !('player' in o)),
+    to = together && errand ? target(c, f) : null;
+  if (to && off(f, to[0], to[2]) > 3) return true;
+  if (together && (to || (d > NEAR && d < WAITS && f.hid < PATIENCE))) {
+    f.hid += THINK;
+    face(f, p[0], p[2], 0.15);
+    return true;
+  }
   // The man closest to the middle of them stands on real ground. The middle itself may be inside a wall.
   let best = c.men[0];
   for (const i of c.men) if (Math.hypot(v.x[i] - x, v.z[i] - z) < Math.hypot(v.x[best] - x, v.z[best] - z)) best = i;

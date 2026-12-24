@@ -1,7 +1,7 @@
 import { anim as A, unit as U } from '../state.ts';
 import { controlOf, mayControl } from '../control.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
-import { SHUT, abreast, carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+import { SHUT, abreast, carry, face, front, gathered, line, off, reached, spot, step, target, patient, type Front } from './ground.ts';
 
 // A man with a rope behind two big shields, and blades behind him. The shields part, he steps out before them and
 // swings the hook where everybody can see it, and then he throws. Whom it catches comes flying towards the blades.
@@ -73,7 +73,7 @@ const hookmen: Plan<State> = {
       return;
     }
     s.loose = !gathered(c, s);
-    if (s.loose && c.phase !== 'blades') return;
+    if ((s.loose || (s.hid && c.phase !== 'form')) && c.phase !== 'blades') return;
     if (c.phase === 'form') {
       face(s, p[0], p[2], 0.3);
       if (c.age > 60) c.enter('near');
@@ -153,4 +153,4 @@ const hookmen: Plan<State> = {
   },
   broken: (c, s) => s.cut || c.men.length < s.of * 0.45,
 };
-registerPlan(hookmen);
+registerPlan(patient(hookmen));

@@ -1,5 +1,5 @@
 diff --git a/src/sim/army.ts b/src/sim/army.ts
-index b4b129d..062b7fb 100644
+index b4b129d..8b50a31 100644
 --- a/src/sim/army.ts
 +++ b/src/sim/army.ts
 @@ -21,7 +21,7 @@ import { hauling, hookTick } from './hook.ts';
@@ -7,54 +7,79 @@ index b4b129d..062b7fb 100644
  import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
  import { crewFactor } from './difficulty.ts';
 -import { bandPlace, bandStrikes, bandTick } from './bands.ts';
-+import { bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
++import { bandPlace, bandStays, bandStrikes, bandTick } from './bands.ts';
  import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
  import { herdTick } from './herd.ts';
  import { dress } from './armour.ts';
-@@ -945,7 +945,7 @@ export function armyTick(g: Game) {
+@@ -944,8 +944,8 @@ export function armyTick(g: Game) {
+       dz = tz;
        pace = speed[u];
      }
-     // He belongs to a band with a plan. Out of sight he comes on like the others.
+-    // He belongs to a band with a plan. Out of sight he comes on like the others.
 -    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && !unseen && p.health > 0 ? bandPlace(g, i) : null;
-+    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && (!unseen || bandErrand(g, i)) && p.health > 0 ? bandPlace(g, i) : null;
++    // He belongs to a band with a plan. Out of sight he comes on like the others, unless they wait there or have something to do.
++    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && (!unseen || bandStays(g, i)) && p.health > 0 ? bandPlace(g, i) : null;
      if (place) {
        dx = place.x - x;
        dz = place.z - z;
 diff --git a/src/sim/bands.ts b/src/sim/bands.ts
-index 3ce9ecf..a5a4395 100644
+index 3ce9ecf..43c77ab 100644
 --- a/src/sim/bands.ts
 +++ b/src/sim/bands.ts
-@@ -275,6 +275,11 @@ const found = (g: Game, i: number) => {
+@@ -38,6 +38,8 @@ export interface Plan<S = any> {
+   think(c: Band, state: S): void;
+   /** One man's place, whenever he thinks. Return false: he does what a man without a band does. */
+   place(c: Band, i: number, state: S, out: Order): boolean | void;
++  /** Out of the player's sight: true keeps them in formation. Left out: each comes on by himself. */
++  stays?(c: Band, state: S): boolean;
+   /** May he begin a blow or a shot now? The limits for everybody still apply. Left out: always. */
+   strikes?(c: Band, i: number, state: S): boolean;
+   /** Is the idea lost? Asked with every think. Too few men in a role breaks it in any case. */
+@@ -274,6 +276,13 @@ const found = (g: Game, i: number) => {
+   const id = g.s.army.band[i];
    return id ? g.s.bands.find((o) => o.id === id) : undefined;
  };
- const order: Order = { x: 0, z: 0, pace: 0 };
-+/** They have something to do that is not the player: hold a place, burn a car. Then they do it out of his sight as well. */
-+export function bandErrand(g: Game, i: number) {
++/** Does he keep his place out of the player's sight? If they wait for him there, or have something to do that is not him. */
++export function bandStays(g: Game, i: number) {
 +  const data = found(g, i);
-+  return !!data && (data.goal === 'hold' || (data.goal !== 'kill' && !!data.about));
++  if (!data?.formed) return false;
++  if (plans.get(data.plan)!.stays?.(inner.load(g, data), data.state)) return true;
++  return data.goal === 'hold' || (data.goal !== 'kill' && !!data.about && !('player' in data.about));
 +}
+ const order: Order = { x: 0, z: 0, pace: 0 };
  /** Where the plan wants this man. Null: he is on his own for now. */
  export function bandPlace(g: Game, i: number): Order | null {
-   const data = found(g, i);
-diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
-index a049b9b..3ae3bd8 100644
---- a/src/sim/groups/ground.ts
-+++ b/src/sim/groups/ground.ts
-@@ -90,7 +90,7 @@ export function target(c: Band, f: Front): Vec3 | null {
- export function gathered(c: Band, f: Front) {
-   const { g } = c,
-     v = g.s.army.view;
--  if (sees(g, f.x, f.y, f.z, c.player)) return true;
-+  if (sees(g, f.x, f.y, f.z, c.player) || c.goal === 'hold' || (c.goal !== 'kill' && c.data.about)) return true;
-   if (!c.men.length) return false;
-   const [x, , z] = c.centre();
-   // The man closest to the middle of them stands on real ground. The middle itself may be inside a wall.
+diff --git a/src/sim/population.ts b/src/sim/population.ts
+index 2dae866..9e470c7 100644
+--- a/src/sim/population.ts
++++ b/src/sim/population.ts
+@@ -154,6 +154,8 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
+   return q;
+ }
+ /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
++/** Metres from a player at which a group with a plan forms, seen or not. */
++const READY = 34;
+ /** Ticks a group waits where it was sent to be first. */
+ const PATIENCE = 1350;
+ /** What a group is sent for. `stay`: they are there first and wait, looking away from this yaw. */
+@@ -863,6 +865,11 @@ export function watch(g: Game) {
+         }
+       if (q.awake) continue;
+     }
++    // Those with a plan need room for it. They get ready round the corner, before he stands in front of them.
++    if (check && q.hired && a.band[lead] && !full && away(g, v.x[lead], v.z[lead]) < READY) {
++      wake(g, q);
++      continue;
++    }
+     if (q.calm) continue;
+     // One pair of eyes at a time, taking turns. Hunters know whom they are looking for.
+     const turn = q.first + (((s.time / 10) | 0) % q.count),
 diff --git a/tests/sim/groups-unseen.test.ts b/tests/sim/groups-unseen.test.ts
 new file mode 100644
-index 0000000..70f0028
+index 0000000..8260348
 --- /dev/null
 +++ b/tests/sim/groups-unseen.test.ts
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,44 @@
 +import test from 'node:test';
 +import assert from 'node:assert/strict';
 +import { field, alive, band, phases, run, wall, type Game } from './groups-field.ts';
@@ -81,3 +106,21 @@ index 0000000..70f0028
 +  const v = g.s.army.view;
 +  for (const i of alive(g)) assert.ok(Math.hypot(v.x[i] - 4, v.z[i] + 24) < 5, `${v.x[i].toFixed(1)}, ${v.z[i].toFixed(1)}`);
 +});
++for (const [id, first] of [['shields', 'volley'], ['drum', 'roll'], ['hooks', 'swing'], ['archers', 'nock'], ['engineers', 'built']] as const)
++  test(`${id}: round the corner they stand in order and wait for him, and begin when he comes`, () => {
++    // Half a street of wall. He stands behind it for ten seconds, and then steps out.
++    const { g } = field({ kind: id, far: 26, walls: [wall([-10, 3, -12], [18, 3, 0.2])] }),
++      v = g.s.army.view;
++    const before = run(g, 10, (t, g, k) => {
++      watch(t, g, k);
++      g.s.players[k].position = [-14, 0, 0];
++    });
++    assert.ok(band(g)?.formed);
++    for (const i of alive(g)) assert.ok(Math.hypot(v.x[i] + 14, v.z[i]) > 12, `${v.x[i].toFixed(1)}, ${v.z[i].toFixed(1)}`);
++    if (id !== 'engineers') assert.equal(phases(before, `band/${id}/${first}`).length, 0);
++    const after = run(g, 25, (t, g, k) => {
++      watch(t, g, k);
++      g.s.players[k].position = [18, 0, 0];
++    });
++    assert.ok(phases([...before, ...after], `band/${id}/${first}`).length, `${band(g)?.phase}`);
++  });

@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { carry, face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, type Front } from './ground.ts';
+import { carry, face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, patient, type Front } from './ground.ts';
 
 // Spears hold one side, riders come from the other. They ride to his flank, stand there side by side, lower their
 // lances, and go: through the place where he stood, out on the other side, and round again. A step out of the line is
@@ -103,8 +103,8 @@ const riders: Hearing<State & { fled: boolean }> = {
       c.enter('loose');
       return dissolve(g, c.data, false);
     }
-    s.loose = !gathered(c, s);
-    if (s.loose && c.phase !== 'charge' && c.phase !== 'line') return;
+    s.loose = !gathered(c, s, c.in('spear'));
+    if ((s.loose || (s.hid && c.phase !== 'form')) && c.phase !== 'charge' && c.phase !== 'line') return;
     if (c.phase === 'form') {
       face(s, p[0], p[2], 0.3);
       if (!s.far && c.age % 20 < 5) wing(c, s);
@@ -180,6 +180,12 @@ const riders: Hearing<State & { fled: boolean }> = {
     const all = c.in('rider'),
       aside = (all.indexOf(i) - (all.length - 1) / 2) * 2.1,
       ride = c.phase === 'charge';
+    if (s.hid && c.phase !== 'charge' && c.phase !== 'line') {
+      [out.x, out.z] = spot(s, aside, -3.5);
+      out.pace = 7;
+      out.yaw = s.yaw;
+      return;
+    }
     if (!s.far && c.phase !== 'turn') return false;
     out.x = s.px + (ride ? s.dx * s.far : 0) - s.dz * aside;
     out.z = s.pz + (ride ? s.dz * s.far : 0) + s.dx * aside;
@@ -201,4 +207,4 @@ const riders: Hearing<State & { fled: boolean }> = {
   },
   broken: (c, s) => s.fled || c.in('rider').some((i) => c.g.s.army.burn[i] > 0) || rammed(c.g, s, 3) || c.men.length < s.of * 0.45,
 };
-registerPlan(riders);
+registerPlan(patient(riders));

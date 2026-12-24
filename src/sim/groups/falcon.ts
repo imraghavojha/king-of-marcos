@@ -2,7 +2,7 @@ import { anim as A } from '../state.ts';
 import type { Game } from '../index.ts';
 import type { PlayerState } from '../../shared/types.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { carry, between, face, front, gathered, line, off, reached, roofed, sees, spot, step, victim, type Front } from './ground.ts';
+import { carry, between, face, front, gathered, line, off, reached, roofed, sees, spot, step, victim, patient, type Front } from './ground.ts';
 
 // The bird finds him, the dogs drive him, the archers shoot at whatever the bird hangs over. Each of the three is easy
 // to deal with, and without the bird the other two are blind. The bird itself, how it flies and that it can be shot is
@@ -88,6 +88,10 @@ const falcon: Plan<State> = {
     }
     s.loose = !gathered(c, s);
     face(s, p[0], p[2], 0.15);
+    if (s.hid && c.phase === 'search') {
+      s.lost = 0;
+      return heel();
+    }
     if (c.phase === 'form') {
       // The first shot does not send them home before the bird is up.
       for (const i of c.men) if (!c.is(i, 'dog')) g.s.army.steady[i] = Math.max(g.s.army.steady[i], g.s.time + 8);
@@ -164,4 +168,4 @@ const falcon: Plan<State> = {
   // The bird is shot, or there is nobody under it for eleven seconds.
   broken: (c, s) => s.lost > LOST || c.in('master').some((i) => c.g.s.army.disabled[i] > 0),
 };
-registerPlan(falcon);
+registerPlan(patient(falcon));

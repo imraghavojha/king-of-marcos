@@ -1,6 +1,6 @@
 import { anim as A } from '../state.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { carry, face, front, gathered, line, off, reached, roofed, room, sees, spot, step, target, type Front } from './ground.ts';
+import { carry, face, front, gathered, line, off, reached, roofed, room, sees, spot, step, target, patient, type Front } from './ground.ts';
 
 // Bows far back, better still on a roof, and men with blades in front. First those in front step away from you: that is
 // the sign. Then arrows come down where you stand, one after the other, and under them the others walk closer. When the
@@ -63,8 +63,8 @@ const archers: Plan<State> = {
       for (const i of foot) c.call(i);
       return dissolve(g, c.data, false);
     }
-    s.loose = !gathered(c, s);
-    if (s.loose && c.phase !== 'rush') return;
+    s.loose = !gathered(c, s, c.in('bow'));
+    if ((s.loose || (s.hid && c.phase !== 'form')) && c.phase !== 'rush') return;
     s.close = g.s.players.some((q) => q.health > 0 && Math.abs(q.position[1] - s.y) < 2.5 && off(s, q.position[0], q.position[2]) < CLOSE) ? s.close + 1 : 0;
     face(s, p[0], p[2], 0.15);
     if (c.phase === 'form') {
@@ -129,7 +129,7 @@ const archers: Plan<State> = {
     const f = s.foot,
       men = line(c, f, 'foot'),
       n = men.indexOf(i) - (men.length - 1) / 2;
-    if (!sees(c.g, f.x, f.y, f.z, c.player)) return false;
+    if (!s.hid && !sees(c.g, f.x, f.y, f.z, c.player)) return false;
     [out.x, out.z] = spot(f, n * Math.min(1.5, room(c.g, f, men.length * 1.5) / men.length), 0);
     out.yaw = f.yaw;
     out.anim = A.brace;
@@ -143,4 +143,4 @@ function rush(c: Band, s: State) {
   let left = RUN[c.g.s.difficulty];
   for (const i of s.foot.row) if (left && c.in('foot').includes(i) && !c.g.s.army.stun[i] && c.send(i)) left--;
 }
-registerPlan(archers);
+registerPlan(patient(archers));

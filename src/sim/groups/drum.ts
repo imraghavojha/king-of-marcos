@@ -1,7 +1,7 @@
 import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
-import { behind, abreast, carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+import { behind, abreast, carry, face, front, gathered, line, off, reached, spot, step, target, patient, type Front } from './ground.ts';
 
 // A drum behind two big shields, an officer, and a crowd that walks in step. While it beats nobody around loses his
 // nerve, whatever band he belongs to. At a roll the shields part, the officer steps out and points, and some of them run
@@ -56,7 +56,7 @@ const drum: Plan<State> = {
       for (let i = 0; i < v.count; i++)
         if (a.hp[i] > 0 && !v.pose[i] && Math.hypot(v.x[i] - v.x[d], v.z[i] - v.z[d]) < HEARD) a.steady[i] = Math.max(a.steady[i], g.s.time + 8);
     s.loose = !gathered(c, s);
-    if (s.loose && c.phase !== 'rush') return;
+    if ((s.loose || (s.hid && c.phase !== 'form')) && c.phase !== 'rush') return;
     if (c.phase === 'form') {
       face(s, p[0], p[2], 0.3);
       if (c.age > 60) c.enter('walk');
@@ -115,4 +115,4 @@ const drum: Plan<State> = {
   // Hurt and still on his feet he runs, and everybody sees him run. Dead he only takes the rolls with him.
   broken: (c) => c.in('officer').some((i) => c.g.s.army.hp[i] < 0.5 * c.g.s.army.max[i]),
 };
-registerPlan(drum);
+registerPlan(patient(drum));

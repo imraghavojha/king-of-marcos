@@ -1,7 +1,7 @@
 import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
-import { carry, down, face, flanked, front, gathered, kicked, line, off, rammed, reached, room, spot, step, target, type Front } from './ground.ts';
+import { carry, down, face, flanked, front, gathered, kicked, line, off, rammed, reached, room, spot, step, target, patient, type Front } from './ground.ts';
 
 // A front of shields with two or three crossbows behind it. It walks at you a step at a time. Then the shields swing
 // aside like shutters, the crossbows shoot between them, one after the other, and stand there reloading. That is the
@@ -50,7 +50,7 @@ const wall: Plan<State> = {
       return dissolve(g, c.data, false);
     }
     s.loose = !gathered(c, s);
-    if (s.loose) return;
+    if (s.loose || (s.hid && c.phase !== 'form')) return;
     s.beside = flanked(g, s, 8) ? s.beside + 1 : Math.max(0, s.beside - 1);
     s.width = room(g, s, c.in('shield').length * WIDE);
     const d = off(s, p[0], p[2]);
@@ -131,4 +131,4 @@ const wall: Plan<State> = {
     );
   },
 };
-registerPlan(wall);
+registerPlan(patient(wall));
