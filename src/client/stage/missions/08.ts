@@ -86,6 +86,8 @@ function theLight(f: Frame) {
   // From high above, so that it is a pool on the floor, and once more low down, so that it is seen from the wings.
   f.light('mark', f.at(mark, 0, 3.1), (full ? 1500 : 520) * beat * open, full ? 4.8 : 4, full ? 0xffc04a : 0xbcd4ff);
   f.light('markFloor', f.at(mark, 0, 0.35), (full ? 420 : 150) * open, full ? 2.6 : 1.7, full ? 0xffb030 : 0x9cc0ff);
+  const also = f.s.props?.find((p) => p.id === 'mark2' && p.active)?.position;
+  if (also) { const taken = f.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - also[0], p.position[2] - also[2]) < 1.5); f.light('mark2', f.at(also, 0, 3.1), (taken ? 1300 : 480) * beat, taken ? 4.6 : 3.8, taken ? 0xffc04a : 0xbcd4ff); f.light('mark2Floor', f.at(also, 0, 0.35), taken ? 380 : 140, taken ? 2.4 : 1.7, taken ? 0xffb030 : 0x9cc0ff); }
   // Dust hangs in it, and a chalk cross waits on the boards.
   for (const s of [-1, 1]) f.put('cross' + s, 'plank', f.at(mark, 0, 0.015), { yaw: 0.785 * s, size: 0.22 });
 }
@@ -336,6 +338,8 @@ function theBus(f: Frame) {
   }
   f.light('busStrip', bus.at(0, 2.45, -2.2), f.is('page') ? 85 : called ? 480 : 120, 5, 0xffe2b4);
   if (f.is('page')) {
+    // Across the aisle, with her hands in her lap.
+    f.actor('prompterRides', 'elder', bus.at(-0.93, 0.63, -3.08), 'sit', bus.yaw);
     // She has the script on her knees, and turns the last leaf.
     const turned = clamp((f.elapsed - 6.2) / 0.9), page = bus.at(0.93, 1.27, -2.72);
     f.put('page', 'lastPage', page, { yaw: bus.yaw + Math.PI, pitch: -0.62, size: 0.72 });

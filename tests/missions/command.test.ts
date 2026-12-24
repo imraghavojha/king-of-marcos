@@ -215,6 +215,36 @@ test('a cue in every scene can be followed, spoiled or left to him, and each of 
     assert.ok(g.s.weaponsLowered, s.id + ': the play did not go on');
   }
 });
+test('two have a second light, and a chorus wins the house without breaking anything; alone there is none', () => {
+  for (const crew of [1, 2, 4]) {
+    const { s, g, c, heard, step } = evening('storm', crew);
+    c.counters['cast/coats'] = 1;
+    for (let i = 0; i < 30 * 30 && !heard.includes('house/claps'); i++) {
+      const at = pool(c), also = c.prop('mark2')!;
+      if (at) s.do({ do: 'teleport', player: 0, to: at });
+      if (crew > 1 && also.active) s.do({ do: 'teleport', player: 1, to: also.position });
+      step(1);
+      if (crew === 1) assert.ok(!also.active);
+    }
+    assert.ok(heard.includes('house/claps') && !heard.includes('herald/steps'), crew + ': ' + heard.slice(-20).join(' '));
+    assert.equal(heard.includes('house/chorus'), crew > 1);
+    assert.equal(c.counters['house'] ?? 0, crew > 1 ? 1 : 0);
+    assert.ok(g.s.weaponsLowered);
+  }
+});
+test('more players meet more men, and never one who can take more', () => {
+  const most = [1, 2, 3, 4].map((crew) => {
+    const { g, c, step, put } = evening('herald', crew);
+    put(stagePoint(6, 2)); step(30 * 3);
+    c.counters['herald/told'] = 0;
+    const a = g.s.army, by = new Map<number, number>();
+    let men = 0;
+    for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0) { men++; by.set(a.view.unit[i], Math.max(by.get(a.view.unit[i]) ?? 0, a.max[i])); }
+    return { men, by, boss: a.max[a.view.id.indexOf(c.boss('herald')!.id)] };
+  });
+  assert.ok(most[3].men > most[0].men);
+  for (const { by, boss } of most) { assert.equal(boss, most[0].boss); for (const [unit, hp] of by) if (most[0].by.has(unit)) assert.equal(hp, most[0].by.get(unit), 'unit ' + unit); }
+});
 test('nothing a scene does can put somebody down who is standing in the way', () => {
   for (const s of SCENES.filter((s) => s.title)) {
     const { g, c, s: session, step, put } = onStage(s.id);

@@ -12,6 +12,7 @@ import { lines } from './lines.ts';
 //   The prompter whispers what he wants, and a light waits on the boards for whoever is to do it.
 //   Step into it and do it: the scene goes over you and round you, and the house claps.
 //   Pull the rope or the crank that has a lamp instead: it goes wrong, the house roars, and his extras forget that it is a play.
+//   With two or more there is a second light. Whoever does the same in it makes a chorus, and the house likes that better still.
 //   Do nothing: he cannot leave a light empty, so he plays your part himself. And the wave takes whoever stands about.
 //
 // The third is what beats him later. Nothing here kills anybody, and nothing waits: a cue ends as soon as it is answered.
@@ -129,6 +130,11 @@ export function scenes(c: C) {
   }
   const who = g.s.players.find((p) => upon(p) && Math.hypot(p.position[0] - spot[0], p.position[2] - spot[2]) < POOL), low = who && (who.stance === 'crouch' || who.stance === 'dive' || who.stance === 'downed'),
     does = !!who && (cue.need === 'stand' || (cue.need === 'low' ? !!low : Math.hypot(who.velocity[0], who.velocity[2]) < 0.5));
+  const other = second(c, u, v);
+  if (other) {
+    const also = g.s.players.find((p) => p !== who && upon(p) && Math.hypot(p.position[0] - other[0], p.position[2] - other[2]) < POOL), down = also && (also.stance === 'crouch' || also.stance === 'dive');
+    if (also && does && (cue.need === 'stand' || (cue.need === 'low' ? down : Math.hypot(also.velocity[0], also.velocity[2]) < 0.5))) m[k + 'p2'] = (m[k + 'p2'] ?? 0) + 1 / 30 / cue.hold;
+  }
   if (does !== !!m[k + 'in']) { m[k + 'in'] = does ? 1 : 0; if (does) c.act({ signal: 'mark/full' }); }
   // Whoever is dressed as a tree has less to do to be one.
   if (does) m[k + 'p'] = Math.min(1, done + 1 / 30 / (cue.hold * (s.id === 'wood' && part(c, who!.id) === 'tree' ? 0.6 : 1)));
@@ -139,10 +145,20 @@ export function scenes(c: C) {
   // The scene has gone over somebody who then walked out of it.
   if (t > 26) ends(c, s, 'played');
 }
+/** The light for whoever else is there: the same thing three metres further on, or none for somebody alone. */
+function second(c: C, u: number, v: number): Vec3 | null {
+  const q = c.prop('mark2'), on = c.players.filter(alive).length > 1;
+  if (!q) return null;
+  if (q.active !== on) { c.act({ setProp: 'mark2', active: on }); if (on && mark(c, 'said/chorus')) c.act(lines.chorus); }
+  if (!on) return null;
+  const at = stagePoint(u > 0.5 ? u - 3 : u + 3, v, 0.05);
+  if (Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) > 0.02) c.act({ moveProp: 'mark2', at });
+  return at;
+}
 function begins(c: C, s: Scene) {
   const m = c.counters, k = s.id + '/', i = ++m[k + 'i'], cue = s.cues[i];
   m[k + 'at'] = c.tick; m[k + 'p'] = 0; m[k + 'st'] = OPEN; m[k + 'in'] = 0;
-  delete m[k + 'event']; delete m[k + 'his']; delete m[k + 'wrong'];
+  delete m[k + 'event']; delete m[k + 'his']; delete m[k + 'wrong']; delete m[k + 'p2'];
   c.act({ moveProp: 'mark', at: stagePoint(...cue.path[0], 0.05) });
   c.act({ setProp: 'mark', active: true });
   c.act({ signal: 'mark/waits' });
@@ -150,7 +166,7 @@ function begins(c: C, s: Scene) {
   c.act(cue.say);
   if (cue.real) {
     m[k + 'st'] = WRONG; m[k + 'wrong'] = c.tick;
-    c.act({ setProp: 'mark', active: false });
+    dark(c);
     c.act({ signal: 'battle/real' });
     boo(c, REAL);
     c.act({ group: 'extras', pose: 'join' });
@@ -163,17 +179,20 @@ function starts(c: C, s: Scene) {
   m[k + 'event'] = c.tick;
   c.act({ signal: 'event/' + what });
 }
+/** Both lights. */
+const dark = (c: C) => { for (const id of ['mark', 'mark2']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); };
 /** The light goes out, and the house says what it thinks. */
 function ends(c: C, s: Scene, how: 'played' | 'his' | 'spoiled') {
   const m = c.counters, k = s.id + '/', last = m[k + 'i'] >= s.cues.length - 1;
   delete m[k + 'at'];
   m[k + 'next'] = c.tick + GAP * 30;
-  c.act({ setProp: 'mark', active: false });
+  dark(c);
   // Whoever of them is still upright goes back to being a sailor.
   if (how === 'spoiled') delete m['brawl'];
   if (how === 'spoiled' && !loud(c)) { c.act({ group: 'extras', pose: 'patrol' }); c.act({ group: 'company', pose: 'flee' }); }
   if (how !== 'spoiled') c.act({ signal: how === 'played' ? 'house/claps' : 'house/coughs' });
   if (how === 'played') m['obeyed'] = (m['obeyed'] ?? 0) + 1;
+  if (how === 'played' && m[k + 'p2'] > 0.5) { m['house'] = (m['house'] ?? 0) + 1; c.act({ signal: 'house/chorus' }); }
   if (!last) return;
   m[k + 'done'] = c.tick;
   if (!s.keep) for (const id of s.pieces) c.act({ piece: id, do: 'then' });
@@ -191,7 +210,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
   const m = c.counters, k = s.id + '/', his = m[k + 'st'] === HIS;
   m[k + 'st'] = WRONG;
   m[k + 'wrong'] = c.tick;
-  c.act({ setProp: 'mark', active: false });
+  dark(c);
   c.act({ signal: 'house/roars' });
   m['house'] = (m['house'] ?? 0) + (his && spoiled ? 3 : 2);
   if (his && spoiled) { m['h/down'] = c.tick; c.act({ signal: 'herald/pratfall' }); }
@@ -217,7 +236,7 @@ function event(c: C, s: Scene) {
   const lamp = c.prop('mark')?.position, stamp = m[k + 'event'];
   for (const p of c.players) {
     const key = 'swept/' + p.id;
-    if (!upon(p) || m[key] === stamp || (lamp && Math.hypot(p.position[0] - lamp[0], p.position[2] - lamp[2]) < POOL + 0.3)) continue;
+    if (!upon(p) || m[key] === stamp || [lamp, c.prop('mark2')?.active ? c.prop('mark2')!.position : undefined].some((l) => l && Math.hypot(p.position[0] - l[0], p.position[2] - l[2]) < POOL + 0.3)) continue;
     const [u, v] = across(p.position[0], p.position[2]), low = p.stance === 'crouch' || p.stance === 'dive';
     const [x, , z] = stagePoint(0, 0), to = (a: number, b: number): Vec3 => { const q = stagePoint(a, b); return [q[0] - x, 2.2, q[2] - z]; };
     let push: Vec3 | null = null;

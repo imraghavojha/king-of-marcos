@@ -640,6 +640,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | herald/steps | He throws his book down and goes into the empty light himself. |
 | herald/pratfall | A machine has gone off under him while he played your part. He lies on his back, in dust. |
 | house/claps | The house claps, as one claps for somebody's children. |
+| mark2 | The second light of a scene, for a second player. |
+| house/chorus | Two have done the same thing at once, and the house beats time with its feet. |
 | house/coughs | Somebody in the house coughs. |
 | house/leaves | Sixty people get up and go for the side doors. |
 | call/looks/* | A sergeant with a list stops in front of somebody: he kneels to a king, stands up straight before a sergeant, and hangs his helmet on a tree. |
