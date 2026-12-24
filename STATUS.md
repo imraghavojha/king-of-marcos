@@ -1,5 +1,5 @@
 state: ready
-step: MISSION 14, WHERE IT BEGINS: at de81cabf ("Whoever falls does nothing else until he is down"), and not at e3cad3e8. Played from the big act with the habit `plays along`, seed 1: 44cd6ad8, cf2106a8, e3cad3e8 and 1e1f467e go site > forge > store, de81cabf stays in `site` for 420 s, at -817.5,-5.6,288.0. So it is not the lab's player and the car. What he does there, and mission 2, follow. The four adapted tests: `cloud/mitte-tests`, cc5645c6. Report on de81cabf: `tests-de81cabf.txt`. The buildings below are unchanged since 6c2f55b
+step: MISSION 14: begins at de81cabf, not at e3cad3e8, BUT ONLY WITH SEED 1. With seeds 2, 3 and 4 the player is up at the top on de81cabf after 59, 71 and 56 s, to the second as on 1e1f467e (seed 1 there: 60 s). With seed 1 on de81cabf he gets off the stair tower between 6 and 12 m again and again and is not up after 240 s; no car, nobody near him, not hurt. So the way to the top is open. Why he leaves the stairs, and mission 2, follow. The four adapted tests: `cloud/mitte-tests`, cc5645c6. Report on de81cabf: `tests-de81cabf.txt`. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
