@@ -1,5 +1,5 @@
 state: ready
-step: missions 8 (theatre) and 9 (tower) are ready, each with the patch that puts its things in. Mission 10 (snow) is next.
+step: missions 8 (theatre), 9 (tower) and 10 (snow) are ready, each with the patch that puts its things in. Mission 6 is next.
 
 # The things missions play with
 
@@ -26,15 +26,21 @@ After applying `shared.patch` and `08.patch`:
 4. Mission 9, storey 4, two metres in front of the copier while a man sits on it, at `copier/flash` + 0.8 s. Is the light under the glass, and does he sit on it and not in it?
 5. Mission 9, storey 7, the telephone from 1.2 m, once ringing and once after it was answered. Does the cord reach the receiver?
 6. Mission 9, storey 10, the cake from 1 m, whole and cut.
+7. Mission 10, the yard behind the row, 4 m in front of the first snowman at (-226, -23.6, 631), camera at z 635, after `snow/helmet`. Does the helmet sit on him?
+8. Mission 10, the first door at (-178.72, -23.1, 667.3) from the street, 3 m, after `chalk/0` + 4 s. Can one read C + M + B, and is it chalk and not a lamp?
+9. Mission 10, the rope of coats from the ground at (-188.3, -27, 743). Coats or sausages?
 
 ## Needs from others
 
 - Coordinator, once: `git apply src/client/stage/things/swaps/shared.patch` (two lines in `score.ts`, two in `index.ts`).
 - Author of mission 8: `git apply src/client/stage/things/swaps/08.patch`. It replaces crown, sash, tree, their stands, the prompter's things, the waves with their rail, both kings with mouth, the thunder sheet, the falling weights, the refused bell and the good hat.
 - Author of mission 9: `git apply src/client/stage/things/swaps/09.patch`. Cake, night candles, robot, plumb line, chalk, telephone, cradle, copier, bowl and mugs.
+- Author of mission 10: `git apply src/client/stage/things/swaps/10.patch`. Snowmen with helmet, blessing, cake, crown, cups, swept snow, basket, rope of coats.
+- The same author, one line for the third state of the snowman, in `content/missions/10-epiphany/life.ts`, `snowman()`: in the branch that ends in `rise(c, 'snowmen'); }` put `tell(c, 'snow/trodden');` in front of the brace. The patch waits 2.5 s after that signal and then shows him trodden down. Without the line nothing breaks; he only stays whole.
 
 ## Open
 
+- NOTES.md of mission 10 gives the king a pint measure for a crown, my brief a paper crown. The patch puts the paper one on; NOTES would need that word changed.
 - NOTES.md of mission 9 says the cake's candles are missing; my brief says they lie beside it. The patch puts a carton of small ones there. Whoever wants them missing leaves out the line with `cakeCandles`.
 - The king in the shop now stands upright at the place of the trestles, 3 m high and 2.1 m wide, so that the carpenter paints his mouth at 1.5 m. I have not measured whether the shop has a wall closer than that.
-- Order: 10, 6, 5, 7, then what missions 2 and 3 still need.
+- Order: 6, 5, 7, then what missions 2 and 3 still need.

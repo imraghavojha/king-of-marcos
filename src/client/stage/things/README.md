@@ -82,6 +82,24 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `cradleRopes` | Its two ropes with upper blocks and hooks | 2.574 × 3.782 × 0.426 | 1004 | standing | goes with it | the cradle's own |
 | `squeegee` | Brass and rubber on a short handle | 0.36 × 0.23 × 0.05 | 196 | the hand | wipes | the hand; blade up |
 
+### Mission 10, snow
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `snowman` | Three balls with straw in them, coal, the neck of a bottle, two arms | 1.36 × 1.63 × 0.89 | 3245 | standing |  | ground, face towards -z |
+| `snowHelmet` | A soldier's helmet with snow on it | 0.301 × 0.309 × 0.351 | 1040 | the hand | tilts, falls: `roll` | its rim: 1.5 m up on a whole `snowman` |
+| `snowmanTrodden` | What is left when somebody has gone through him | 1.684 × 0.496 × 1.614 | 2921 | standing |  | ground |
+| `snowRolled` | A ball that somebody rolls | 0.9 × 0.85 × 0.88 | 1080 | standing | grows: `size`; turns: `yaw` | ground |
+| `snowball` | One for the hand, with the marks of the fingers | 0.088 × 0.082 × 0.086 | 400 | the hand | flies | its middle |
+| `snowHeap` | Swept together | 0.95 × 0.3 × 0.72 | 900 | standing | `size` | ground |
+| `paperCrown` | Gold card with printed stones, one staple, one bent point | 0.225 × 0.125 × 0.25 | 867 | the hand |  | its rim, 1.74 m up on somebody who stands |
+| `kingCakeRoll` | One roll of the cake of the kings | 0.15 × 0.078 × 0.135 | 776 | the hand | six at 0.142 m round the middle, `yaw = -angle - PI / 2` | tray; torn side towards +z |
+| `kingCakeMiddle` | The large one in the middle | 0.17 × 0.092 × 0.17 | 712 | the hand |  | tray |
+| `breadBasket` | Willow with a cloth and a loaf | 0.37 × 0.35 × 0.29 | 1404 | standing | goes up and down | foot; cord at 0.34 m |
+| `coatRope` | Eleven coats knotted by their sleeves, 6.8 m | 0.384 × 6.807 × 0.382 | 3896 | standing | wind: a little `roll`, `pitch` | 0.2 m in front of the sill; the sill is towards +z |
+| `chalkBlessing` | C + M + B, 0.97 m wide, does not shine | 0.99 × 0.32 × 0.002 | 306 | the hand | while it is written: `blessing` from `snow.ts`, one `chalkTick` each | foot of the letters, on the wall, read from -z |
+| `chalkStroke` | One metre of chalk, broken where the wall is rough; it does not shine | 1 × 0.002 × 0.034 | 30 | the hand | `size` is its length | its middle, lying |
+
 ### Tables and floors, missions 2 to 10
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
@@ -98,12 +116,6 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `netThrown` | The same in the air, 3 m across | 3.05 × 0.7 × 3.05 | 3888 | standing | flies, sinks | its middle, opening downwards |
 | `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.012 × 0.282 | 382 | the hand |  | lying, upper edge towards -z |
 
-### Mission 10, snow
-
-| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
-|---|---|---|---|---|---|---|
-| `chalkStroke` | One metre of chalk, broken where the wall is rough; it does not shine | 1 × 0.002 × 0.034 | 30 | the hand | `size` is its length | its middle, lying |
-
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
@@ -112,3 +124,4 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Prompter's box, where it is and what for: [prompt corner](https://en.wikipedia.org/wiki/Prompt_corner). No drawing with sizes was found; the size is that of a sitting person's head and shoulders.
 - Copier: outside sizes of floor-standing A3 machines, about 0.57 to 0.73 m wide, 0.68 to 0.7 m deep, 0.85 to 1.2 m high ([buyer's guide](https://www.expertmarket.com/uk/photocopiers/what-size-is-a-floorstanding-copier)). Its make and its buttons are invented.
 - Window cleaner's cradle: rail between 0.9 and 1.1 m, a knee rail and a toe board ([guideline for suspended access equipment](https://www.ontario.ca/page/technical-guideline-suspended-access-equipment-construction-projects)). The rail towards the glass is lower, as on older ones.
+- Cake of the kings: a large roll in the middle, smaller ones round it, pearl sugar and sliced almonds ([one recipe](https://dirndlkitchen.com/swiss-kings-cake/), [another](https://eatlittlebird.com/dreikoenigskuchen/)). Its crown: thin gold card out of the box ([a bakery](https://www.confiserie.ch/en/dreikonigskuchen-krone)); one in a museum is 17 cm across ([record](https://smb.museum-digital.de/pdf/object/98648.pdf?lang=en)), ours 22, because it has to go over a grown man's hair.
