@@ -40,7 +40,7 @@ test('no name in the tables that the missions do not know, and every place exist
   for (const [m, table] of Object.entries(TOLD)) {
     const id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = named(m), known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
     for (const [k, { at }] of Object.entries(table)) {
-      if (!known.has(k) && !names.includes(k) && !src.includes(`'${k.split('#')[0]}`)) wrong.push(`${m}: nobody sends ${k}`);
+      if (!known.has(k) && !names.includes(k) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
       for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
     }
   }

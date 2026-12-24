@@ -2,10 +2,11 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { Hit } from './cues.ts';
 import type { Scene } from './engine.ts';
 import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+import { TOWN } from './told.ts';
 
 /**
  * What a signal of one mission sounds like, where it happens, and what it ends. Looked up before the general table in cues.ts, because
- * two missions may use the same word for different things. `#` stands for the number at the end of a name, or its last part.
+ * two missions may use the same word for different things. `#` stands for a number in a name, `*` for whatever follows the first word.
  *
  * at: a prop or an area, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
  * Null hits: meant to be seen, or to be silent. `cut` ends sounds that begin so, `hush` turns the world down for that long.
@@ -16,9 +17,11 @@ const told = (at: Told['at'], ...hits: Hit[]): Told => ({ hits, at });
 const seen: Told = { hits: null };
 
 export const TOLD: Record<string, Record<string, Told>> = {
+  ...TOWN,
   '05': {
-    'hall/bell': told('lobby', ['sig.bell.hall', 0, 0, BIG]), 'heron/#': told('heron#', ['falcon.wing', 3], ['crow', -8, 0.3, 0, 0.7]), 'steps/beside': told('steps', ['foot.wet', 8]), 'steps/stop': told('ahead', ['foot.wet', 3], ['foot.wet', -3, 0.24]),
-    'booth/dark': told('shutter', ['lantern.snuff', 2]), 'booth/light': told('shutter', ['lantern.shutter', -4]), 'booth/looks': told('shutter', ['shelf.creak', -5]), 'booth/knock': told('shutter', ['knock', 2]), 'booth/gives': told('shutter', ['cloth.snap', -12], ['shelf.creak', -9]), 'booth/bolts': told('shutter', ['gear', 2]),
+    'turtles/up': told(undefined, ['splash.big', -16]), 'lesson/back': told(undefined, ['splash.big', -13]),
+    'hall/bell': told('lobby', ['sig.bell.hall', 0, 0, BIG]), 'heron/#': told('heron#', ['falcon.wing', 3], ['crow', -8, 0.3, 0, 0.7]), 'steps/beside': told('steps', ['foot.wet', 20]), 'steps/stop': told('ahead', ['foot.wet', 24], ['foot.wet', 18, 0.24]),
+    'booth/dark': told('shutter', ['lantern.snuff', 2]), 'booth/light': told('shutter', ['lantern.shutter', -4]), 'booth/looks': told('shutter', ['shelf.creak', -5]), 'booth/knock': told('shutter', ['knock', 2]), 'booth/gives': told('shutter', ['cloth.snap', -7], ['shelf.creak', -9]), 'booth/bolts': told('shutter', ['gear', 8]),
     'cup/pours': told('cup', ['drop.gutter', 6], ['drop.gutter', 4, 0.2], ['drop.gutter', 5, 0.35], ['drop.gutter', 4, 0.8]), 'cup/gives': told('cup', ['splash.big', -16]), 'cup/shared': told('cup', ['spoon', 5]), 'cup/drinks': seen, 'cup/answers': told('cup', ['drop.well', 3, 0.5]),
     'flock/hush': told('flock', ['crow', -6]), 'flock/warns': told('flock', ['crow', 4], ['crow', 3, 0.3], ['falcon.wing', 5]), 'flock/up': told('flock', ['crow', 6], ['falcon.wing', 8], ['crow', 5, 0.35], ['falcon.wing', 7, 0.2]), 'flock/fed': told('flock', ['falcon.wing', 0]),
     'line/knot': told('line', ['sig.rope.pull', -6]), 'line/taut': told('line', ['rope.strain', 2]), 'line/runs': told('line', ['rope.torn', 3], ['fly.rope', 4, 0.1]), 'line/up': told('line', ['sig.rope.pull', 0], ['splash.big', -14, 0.4]),
@@ -28,14 +31,15 @@ export const TOLD: Record<string, Record<string, Told>> = {
     'room/roof': told('below', ['sig.water.drains', 2, 0, OPEN], ['hull.creak', 6, 0.6]), 'deep/passes': told('ahead', ['sig.deep.swell', 6, 0, BIG]), 'room/leaves': told('below', ['sig.water.drains', 4, 0, OPEN], ['sig.deep.swell', 3, 0.6, OPEN], ['hull.creak', 8, 0.2]), 'room/gone': { hits: [['drop.well', 0, 2.5]], at: 'ahead', hush: 3 },
     'bell/#': told('bell#', ['sig.bell.#', 0, 0, BIG]), 'bell/hush/#': { hits: [['sig.bell.held', 4, 0, URGENT]], at: 'bell#', cut: 'sig.bell.#' }, 'bell/rings/#': told('pull#', ['sig.rope.pull', 2]), 'lake/begins': seen, 'lake/listens': { hits: [['oar.far', 4]], at: 'ahead', hush: 1.5 }, 'lake/calls': told('ahead', ['trunk.knock', 4, 0, OPEN], ['trunk.knock', 4, 0.35, OPEN]), 'lake/settles': told('ahead', ['oar.far', 2]),
     'follower/lamp': told('follower', ['lantern.shutter', 2]), 'follower/out': told('follower', ['light.break', 3], ['splash.big', -10, 0.4]), 'follower/under': told('follower', ['splash.big', 0], ['sig.deep.swell', -4, 0.3, OPEN]),
-    'boat/drifts': told('ahead', ['hull.creak', 6], ['drop.gutter', 6, 0.7]), 'coat/knock': told('coat', ['sig.bell.wool', 4]), 'coat/have': told('coat', ['cloth.snap', -8], ['sig.bell.wool', 0, 0.3]), 'coat/falls': told('coat', ['splash.big', 0]), 'coat/rings': told('coat', ['sig.bell.coat', 0, 0, BIG]), 'coat/given': told('ahead', ['cloth.snap', -10]), 'coat/back': told('ahead', ['cloth.snap', -10]), 'coat/taken/#': told('me', ['cloth.snap', -10, 0, HERE]), 'coat/off/#': told('me', ['cloth.snap', -10, 0, HERE]),
-    'skipper/lands': told('skiff', ['tire.gravel', -10], ['foot.wet', 4, 0.5], ['foot.wet', 4, 0.75]), 'skipper/fetches': told('skiff', ['paddle', 2]), 'skipper/gone': told('skiff', ['paddle', 3], ['paddle', 1, 0.7]), 'skipper/gives': told('skiff', ['cloth.snap', -12]), 'skipper/flat': told('skiff', ['drop.gutter', 4, 0.5]),
+    'boat/drifts': told('ahead', ['hull.creak', 6], ['drop.gutter', 6, 0.7]), 'coat/knock': told('coat', ['sig.bell.wool', 4]), 'coat/have': told('coat', ['cloth.snap', -8], ['sig.bell.wool', 0, 0.3]), 'coat/falls': told('coat', ['splash.big', 0]), 'coat/rings': told('coat', ['sig.bell.coat', 0, 0, BIG]), 'coat/given': told('ahead', ['cloth.snap', -5]), 'coat/back': told('ahead', ['cloth.snap', -5]), 'coat/taken/#': told('me', ['cloth.snap', -10, 0, HERE]), 'coat/off/#': told('me', ['cloth.snap', -10, 0, HERE]),
+    'skipper/lands': told('skiff', ['tire.gravel', -5], ['foot.wet', 16, 0.5], ['foot.wet', 16, 0.75]), 'skipper/fetches': told('skiff', ['paddle', 2]), 'skipper/gone': told('skiff', ['paddle', 3], ['paddle', 1, 0.7]), 'skipper/gives': told('skiff', ['cloth.snap', -7]), 'skipper/flat': told('skiff', ['drop.gutter', 4, 0.5]),
     'turtles/down': told('ahead', ['splash.big', -14], ['splash.big', -15, 0.3], ['splash.big', -13, 0.55], ['splash.big', -6, 1]), 'lake/dark': { hits: [['sig.lamps.out', 6, 0, OPEN]], at: 'ahead', hush: 2.5 }, 'sky/opens': told('below', ['sig.light.under', 4, 0, OPEN]), 'sky/closes': told('below', ['sig.light.under', -2, 0, OPEN, 0.75]),
     'hand/bell': told('ahead', ['sig.bell.hand', -12]), 'hand/rings': told('ahead', ['sig.bell.hand', 0, 0, URGENT]),
     'deep/takes': told('taken', ['sig.deep.takes', 5, 0, BIG]), 'deep/turns': told('below', ['sig.deep.swell', 0, 0, OPEN]), 'deep/loses': told('below', ['sig.deep.swell', -5, 0, OPEN, 0.8]), 'deep/bumps': told('below', ['sig.hull.bump', 7, 0, URGENT]), 'deep/hunts': seen,
     'dive/down': told('me', ['splash.big', -4, 0, HERE]), 'dive/through': told('me', ['swept.water', -14, 0, HERE]), 'lesson/ring': told('ring', ['splash.big', -10]), 'lesson/over': told('ring', ['splash.big', -6], ['foot.water', 5, 0.5]), hood: told('hood', ['lantern.shutter', 3]), 'lamp/snuff': told('hood', ['lantern.snuff', 4]),
   },
   '06': {
+    'student/leans': told(undefined, ['buzzer', 3, 0, BIG]), 'saint/eats': told(undefined, ['paper.flutter', -4]), 'saint/still': told(undefined, ['ball.far', -4]), 'father/goes': told(undefined, ['mail.move', 6]), 'father/turned': told(undefined, ['shield.clack', 2]), 'father/meets': { hits: null, hush: 1.5 },
     'names/on': told('floor', ['sig.pa.on', 4, 0, OPEN], ['pa.feedback', -10, 0.5, OPEN]), 'names/#': told('floor', ['sig.pa.name', 1, 0, OPEN]), 'names/right': seen, 'names/again': told('floor', ['sig.pa.name', 1, 0.2, OPEN]), 'names/true/#': seen, 'names/book': told('register', ['book.fall', -6]),
     'host/early': told('yard', ['sig.horn.west', 2, 0, BIG], ['host.under', -2, 1.5, OPEN]), 'host/leaves': told('yard', ['host.under', 4, 0, OPEN], ['chant.far', 4, 0.5, OPEN]),
     'host/returns': told('yard', ['sig.horn.west', 4, 0, BIG], ['sig.horn.west', 5, 5.2, BIG], ['sig.horn.west', 6, 10.4, BIG], ['host.under', 4, 3, FLAT], ['stomp.above', 0, 12, OPEN]),
@@ -48,15 +52,18 @@ export const TOLD: Record<string, Record<string, Told>> = {
     'strahan/dark': told('floor', ['light.clunk', 7, 0, OPEN], ['light.clunk', 6, 0.6, OPEN], ['light.clunk', 6, 1.2, OPEN], ['light.clunk', 7, 1.8, OPEN]), 'strahan/power': told('floor', ['sig.lamps.hum', 5, 0, OPEN]), 'clock/run': told('floor', ['light.clunk', 0, 0, OPEN]),
     // First the hinge, then feet, then the light. Behind each of them other people.
     'door/#': told({ 0: 'lobby', 1: 'northGate', 2: 'weights' }, ['sig.door.dark', 6, 0, BIG], ['foot.concrete', 8, 1.1, OPEN], ['foot.concrete', 8, 1.35, OPEN], ['foot.concrete', 7, 1.6, OPEN], ['fire.catch', 0, 2, OPEN]),
-    'breaker/on': told('breaker', ['sig.lamps.hum', 7, 0, BIG]), 'breaker/off': told('breaker', ['light.clunk', 6, 0, BIG]), 'buzzer/on': told('buzzer', ['buzzer', 2, 0, OPEN]), 'buzzer/zero': told('above', ['buzzer', 5, 0, BIG]), 'front/open': told('front', ['shutter', 0]), 'front/coats': told('front', ['cloth.snap', -12]),
-    'laces/bow': told('gateNW', ['rope.tug', 2]), 'laces/open': told('gateNW', ['foot.wood', 0]), 'laces/falls': told('gateNW', ['body.fall', 3]), 'laces/up': seen, 'laces/count': seen, 'mill/mile': told('belt', ['spoon', 8, 0, 0, 0.7]), 'mill/arrived': told('belt', ['gear', 0]), 'mill/slows': seen, 'mill/verse': seen, 'mill/empty': seen,
-    'saint/speaks': seen, 'saint/bread': told('saint', ['cloth.snap', -14]), 'saint/bolts': told('saint', ['ball.far', 4]), 'father/writes': told('coat', ['quill', 2]), 'father/gives': told('coat', ['page', 2]), 'ring/found': told('ringBox', ['spoon', 4, 0, 0, 1.6]),
-    'ball/in': told('ball', ['cloth.snap', -14, 0, 0, 1.5]), 'ball/rim': told('ball', ['ball.far', 6], ['mast.creak', 0, 0.05]), 'ball/helmet': told('ball', ['drop.helmet', 6]), 'ball/goes': seen, 'ball/misses': seen, 'ball/game': seen,
+    'breaker/on': told('breaker', ['sig.lamps.hum', 7, 0, BIG]), 'breaker/off': told('breaker', ['light.clunk', 6, 0, BIG]), 'buzzer/on': told('buzzer', ['buzzer', 2, 0, OPEN]), 'buzzer/zero': told('above', ['buzzer', 5, 0, BIG]), 'front/open': told('front', ['shutter', 0]), 'front/coats': told('front', ['cloth.snap', -7]),
+    'laces/bow': told('gateNW', ['rope.tug', 2]), 'laces/open': told('gateNW', ['foot.wood', 14]), 'laces/falls': told('gateNW', ['body.fall', 3]), 'laces/up': seen, 'laces/count': seen, 'mill/mile': told('belt', ['spoon', 8, 0, 0, 0.7]), 'mill/arrived': told('belt', ['gear', 6]), 'mill/slows': seen, 'mill/verse': seen, 'mill/empty': seen,
+    'saint/speaks': seen, 'saint/bread': told('saint', ['cloth.snap', -9]), 'saint/bolts': told('saint', ['ball.far', 4]), 'father/writes': told('coat', ['quill', 2]), 'father/gives': told('coat', ['page', 2]), 'ring/found': told('ringBox', ['spoon', 4, 0, 0, 1.6]),
+    'ball/in': told('ball', ['cloth.snap', -9, 0, 0, 1.5]), 'ball/rim': told('ball', ['ball.far', 6], ['mast.creak', 0, 0.05]), 'ball/helmet': told('ball', ['drop.helmet', 6]), 'ball/goes': seen, 'ball/misses': seen, 'ball/game': seen,
     'hound/hears': told('leash', ['chain', -4]), 'hound/scratches': told('leash', ['sig.claws', -8]), 'hound/free': told('leash', ['sig.claws', 2]), 'hound/up': told('leash', ['sig.claws', 0]), 'hound/growls': told('ahead', ['dog.growl', 2]),
-    'horn/toot': told('horn', ['horn.pilgrims', -6, 0, 0, 0.8]), 'horn/answer': told('yard', ['horn.pilgrims', -4, 0, OPEN, 0.78], ['crowd.murmur.large', 0, 1.4, OPEN]), 'horn/hangs': told('horn', ['gear', -6]), 'horn/have': told('horn', ['gear', -4]), 'horn/looks': seen,
+    'horn/toot': told('horn', ['horn.pilgrims', -6, 0, 0, 0.8]), 'horn/answer': told('yard', ['horn.pilgrims', -4, 0, OPEN, 0.78], ['crowd.murmur.large', 0, 1.4, OPEN]), 'horn/hangs': told('horn', ['gear', 0]), 'horn/have': told('horn', ['gear', 2]), 'horn/looks': seen,
     'phones/lights/#': told('phones', ['film.buzz', 8]), 'phones/have': told('phones', ['pocket.phone', 4]), 'phones/covers': seen, 'phones/answers': told('phones', ['film.take', 2]),
   },
   '07': {
+    'life/ford/up#': told(undefined, ['mail.move', 4], ['splash.big', -14, 0.7]), 'life/ford/out': told(undefined, ['splash.big', -10]), 'life/ford/over': told(undefined, ['drop.shield', 3], ['blade.draw', 2, 0.5]), 'life/vest/#': told(undefined, ['cloth.snap', -5]), 'life/vests/over': told(undefined, ['blade.draw', 5], ['blade.draw', 3, 0.4]),
+    'life/stuck/down': told(undefined, ['imp.mud', 6], ['imp.mud', 5, 0.2]), 'life/table/left': told(undefined, ['imp.wood', -1]), 'life/table/right': told(undefined, ['imp.wood', -1]), 'life/table/middle': told(undefined, ['imp.wood', -4], ['splash.big', -10, 0.15]), 'life/table/again': told(undefined, ['imp.wood', -3], ['imp.wood', -3, 0.5]),
+    'life/leavers/away': told(undefined, ['drop.shield', 3], ['drop.weapon', 3, 0.1]), 'life/lit/#': told(undefined, ['candle', 3]), 'life/rice/#': told(undefined, ['imp.mud', 4]),
     'storm/gutters': told('ahead', ['splash.big', -12]), 'drum/beat': seen, 'bed/crush': told('ahead', ['mass.groan', 0]), 'bed/breaks': told('ahead', ['drop.shield', 12, 0, OPEN], ['crowd.break', 3, 0.1, OPEN], ['drop.shield', 10, 0.3]), 'bed/near': told('foot', ['crowd.gasp', 0]),
     'wedge/out': told('wedge', ['sig.wedge.out', 6, 0, BIG]), 'dam/jet0': told('wedge0', ['sig.jet.bursts', 5, 0, OPEN]), 'dam/jet1': told('wedge1', ['sig.jet.bursts', 5, 0, OPEN]), 'dam/jet2': told('pin', ['sig.jet.bursts', 7, 0, OPEN], ['dam.break', -6, 0.5, OPEN]), 'dam/mended0': told('wedge0', ['sig.wedge.in', 6, 0, OPEN]), 'dam/mended1': told('wedge1', ['sig.wedge.in', 6, 0, OPEN]),
     'dam/lets': told('pin', ['torrent', 4, 0, OPEN]), 'dam/breaks': told('pin', ['dam.break', 7, 0, BIG], ['collapse.fall', 5, 0.3, OPEN], ['sig.bridge.breaks', 3, 0.1, OPEN]),
@@ -67,11 +74,11 @@ export const TOLD: Record<string, Record<string, Told>> = {
     'mast/falls': told('ahead', ['sig.mast.falls', 6, 0, BIG]), 'bridge/struck': told('upperBridge', ['sig.bridge.struck', 6, 0, BIG]), 'bridge/breaks': told('below', ['sig.bridge.breaks', 6, 0, BIG | NOW]), 'hand/ramp': told('ahead', ['sig.hand.wrist', 6, 0, URGENT], ['hand.clasp', 4, 0.05]),
     'rope/bank': seen, 'storm/eases': seen, 'moment/lookback': seen, dam: seen,
     'life/rope': told('life/rope', ['sig.rope.pull', 0]), 'life/saw': told('life/saw', ['shelf.creak', -4]), 'life/bucket': told('life/bucket', ['splash.big', -14]), 'life/boat': told('life/boat', ['drop.gutter', 0]), 'life/stuck/free': told('life/rope', ['sig.wedge.in', -10]), 'life/table/pour': told('ahead', ['splash.big', -16]),
-    'life/table/over': told('ahead', ['shelf.fall', 0]), 'life/crushed/#': told('life/boat', ['pocket.bottle', 0]), 'life/ford/over#': told('life/shield', ['drop.shield', 4]), 'life/ford/lost': seen,
+    'life/table/over': told('ahead', ['shelf.fall', 0]), 'life/crushed/#': told('life/boat', ['pocket.bottle', 6]), 'life/ford/over#': told('life/shield', ['drop.shield', 4]), 'life/ford/lost': seen,
   },
   // On a car most of it comes through the roof, close and dull. Beside it goes past.
   '11': {
-    'cooler/up': told('cooler', ['car.body', 4], ['pocket.bottle', 4, 0.15], ['glass.fall', -10, 0.2]), 'engine/starts': told('me', ['engine.start', -4, 0, HERE]), 'crew/up': told('crew', ['mail.move', 10], ['mail.move', 9, 0.2], ['foot.concrete', 6, 0.1], ['foot.concrete', 6, 0.35], ['foot.concrete', 6, 0.5]),
+    'cooler/up': told('cooler', ['car.body', 4], ['pocket.bottle', 4, 0.15], ['glass.fall', -10, 0.2]), 'engine/starts': told('me', ['engine.start', -4, 0, HERE]), 'crew/up': told('crew', ['mail.move', 20], ['mail.move', 19, 0.2], ['foot.concrete', 16, 0.1], ['foot.concrete', 16, 0.35], ['foot.concrete', 16, 0.5]),
     'crew/drives': told('crew', ['car.door', 4], ['car.door', 3, 0.35], ['gear', 5, 0.7], ['tire.skid', 6, 1, OPEN], ['engine.start', 3, 0.5]), 'crew/aims': told('ahead', ['crossbow.wind', 6, 0, URGENT]), 'crew/lifts': told('ahead', ['strike.shout', 5, 0, URGENT], ['warn.porter', 4, 0.1, URGENT]),
     'crew/hits': told('ahead', ['break.wood', 7, 0, NOW], ['splash.big', 5, 0.03], ['car.hit', 6, 0, NOW]), 'crew/misses': told('behind', ['break.wood', 2], ['splash.big', -2, 0.05], ['trunk.knock', 2, 0.4]), leap: told('me', ['kick.swing', 0, 0, HERE], ['car.body', 2, 0.35, HERE], ['car.door', -4, 0.7, HERE]), 'truck/ours': told('me', ['car.door', -2, 0, HERE], ['body.fall', 0, 0.3, HERE]),
     'cars/touch': told('me', ['drag.loop', -8, 0, HERE], ['car.hit', -5, 0, HERE]), 'cars/crash': told('me', ['car.crash', 0, 0, HERE]), 'riders/horn': told('behind', ['horn.orsola', 2, 0, BIG], ['horse.herd.far', 4, 1, OPEN]), 'riders/stands': told('ahead', ['horse.harness', 4], ['tell.held', 8, 0.2, URGENT]), 'riders/reaches': told('ahead', ['horse.snort', 4], ['tell.held', 8, 0.2, URGENT], ['rope.tug', 6, 0.5]),
@@ -88,9 +95,10 @@ export const TOLD: Record<string, Record<string, Told>> = {
 export function toldAs(mission: string, name: string): { told: Told; part: string } | undefined {
   const table = TOLD[mission.slice(0, 2)]; if (!table) return undefined;
   if (table[name]) return { told: table[name], part: '' };
+  // `volley/line`, `now/dome`: whatever comes after the first word.
+  const [head] = name.split('/'); if (!/\d/.test(name)) return table[head + '/*'] && { told: table[head + '/*'], part: '' };
   // The number may stand at the end of a word, at the end of the name, or in the middle of it.
-  const n = name.match(/\d+/)?.[0]; if (n === undefined) return undefined;
-  const key = name.replace(/\d+/, '#'); return table[key] && { told: table[key], part: n };
+  const n = name.match(/\d+/)![0], key = name.replace(/\d+/, '#'); return table[key] && { told: table[key], part: n };
 }
 /** Where one of these happens. */
 export function spot(scene: Scene, { at }: Told, part: string, name: string): Vec3 {
