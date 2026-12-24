@@ -1,0 +1,309 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { Game } from '../../src/sim/index.ts';
+import { problems } from '../../src/sim/population.ts';
+import { startAt } from '../../src/lab/adapter.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import type { MissionContext } from '../../src/sim/mission.ts';
+import { toLocal } from '../../src/shared/course.ts';
+import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
+import { BELLS, FLOOR, hall, STAND, start as START } from '../../content/missions/05-still-water/places.ts';
+
+// Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
+const level = await levelFor('05-still-water');
+const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACTS = ['shore', 'hall', 'lake', 'sky', 'far'] as const;
+const ON_STAND = hall(STAND.x, FLOOR + 0.9, STAND.z), LOBBY = hall(4, 0.3, 2), WINDOWS = hall(0, FLOOR + 1.6, -6), LAMP: Vec3 = [586.5, -36.6, -155.2];
+const begin = (players = 1) => new Game({ seed: 3, mission: '05-still-water', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
+const ctx = (g: Game) => g.runtime as unknown as MissionContext;
+const shown = (g: Game) => (g as unknown as { output: { snapshot: Snapshot } }).output.snapshot;
+const act = (g: Game) => g.runtime.id;
+const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const boat = (g: Game, tag = 'glass') => ctx(g).vehicle(tag)!;
+interface How { at?: Vec3 | (Vec3 | undefined)[]; look?: Vec3; buttons?: number; forward?: number; until?(e: SimEvent[], g: Game): boolean; each?(g: Game): void }
+/** Plays. Whoever has a place in `at` is held there. Everybody stays healthy. */
+function run(g: Game, seconds: number, { at, look, buttons = 0, forward = 0, until, each }: How = {}) {
+  const events: SimEvent[] = [], places = at && typeof at[0] === 'number' ? g.s.players.map(() => at as Vec3) : ((at ?? []) as (Vec3 | undefined)[]);
+  for (let i = 0; i < seconds * 30; i++) {
+    g.s.players.forEach((p, k) => {
+      const spot = places[k];
+      if (spot && p.vehicle === null) { p.position = [spot[0], Math.max(g.world.groundHeight(spot[0], spot[2], spot[1] + 0.6), Math.min(spot[1], -39.96)), spot[2]]; p.velocity = [0, 0, 0]; }
+      p.health = 100;
+      const e = [p.position[0], p.position[1] + 1.62, p.position[2]], d = look && [look[0] - e[0], look[1] - e[1], look[2] - e[2]];
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: forward, yaw: d ? Math.atan2(-d[0], -d[2]) : 0, pitch: d ? Math.atan2(d[1], Math.hypot(d[0], d[2])) : 0, weaponSlot: 0, buttons: buttons & (Button.fire | Button.use) && i % 10 ? 0 : buttons });
+    });
+    each?.(g);
+    events.push(...g.tick().events);
+    if (until?.(events, g)) break;
+  }
+  return events;
+}
+const said = (events: SimEvent[], phase: string) => events.some((e) => e.type === 'mission' && e.phase === phase);
+const when = (events: SimEvent[], phase: string) => events.findIndex((e) => e.type === 'mission' && e.phase === phase);
+const line = (events: SimEvent[], text: string) => events.some((e) => e.type === 'line' && e.id === text);
+const alive = (g: Game, group: string) => { const a = g.s.army, k = a.groups.indexOf(group); let n = 0; for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && a.group[i] === k && k > 0) n++; return n; };
+const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findIndex((q) => q.id === id));
+/** From an act on, as a checkpoint or somebody's save would begin it. */
+function from(id: (typeof ACTS)[number], players = 1) {
+  const g = begin(players);
+  startAt(g, id);
+  run(g, 0.2);
+  assert.equal(act(g), id);
+  return g;
+}
+/** Everybody aboard, and the motor at walking pace or not. */
+function aboard(g: Game, speed = 0) {
+  const v = boat(g);
+  g.s.players.forEach((p) => { if (p.vehicle === null) { p.vehicle = v.id; v.occupants.push(p.id); p.stance = 'driving'; delete p.deck; p.swimming = false; } });
+  return (h: Game) => { boat(h).speed = speed; };
+}
+const put = (g: Game, at: Vec3) => { const v = boat(g); v.position = [at[0], v.position[1], at[2]]; };
+/** Through the ballroom, whatever the crew does in there. */
+function throughHall(g: Game) {
+  const events = run(g, 1, { at: LOBBY });
+  events.push(...run(g, 24, { at: ON_STAND, look: WINDOWS, until: (e) => said(e, 'big/gives') }));
+  assert.ok(said(events, 'big/gives'), 'the room has not begun to move');
+  events.push(...run(g, 80, { until: (e) => said(e, 'big/over') }));
+  assert.ok(said(events, 'big/over'), 'the big moment never ended');
+  return events;
+}
+
+test('everybody has a place to stand', () => assert.deepEqual(problems(begin()), []));
+
+test('the shore: a bell every twenty seconds, steps that stop when they stop, and nothing that attacks', () => {
+  const g = begin(), events = run(g, 62);
+  assert.equal(act(g), 'shore');
+  assert.equal(events.filter((e) => e.type === 'mission' && e.phase === 'hall/bell').length, 3);
+  assert.equal(events.filter((e) => e.type === 'mission' && e.phase === 'steps/beside').length, 0, 'steps although nobody walks');
+  assert.ok(!events.some((e) => e.type === 'playerHurt'));
+  assert.ok(events.concat(run(g, 2, { forward: 1 })).some((e) => e.type === 'mission' && e.phase === 'steps/beside'));
+  run(g, 1);
+  assert.ok(!said(run(g, 2), 'steps/beside'), 'they go on walking');
+});
+test('four ways off the shore: the hill, the slip, the water, and round the lake', () => {
+  for (const at of [hall(0.1, FLOOR, 8), [884, -37.6, -518], [870, -40, -520], [806, -30, -575]] as Vec3[]) {
+    const g = begin();
+    run(g, 0.5, { at });
+    assert.equal(act(g), 'hall', at.map(Math.round).join());
+  }
+});
+test('a shot at the car park calls men ashore, and leaves fewer on the lake', () => {
+  const g = begin(), events = run(g, 4, { look: [907, -30, -520], buttons: Button.fire });
+  assert.ok(said(events, 'shore/alarm'));
+  assert.ok(alive(g, 'ashore') >= 3);
+  const crew = begin(4);
+  run(crew, 4, { look: [907, -30, -520], buttons: Button.fire });
+  assert.ok(alive(crew, 'ashore') > alive(g, 'ashore'));
+});
+test('the boat does not go without the key, and somebody says where it hangs', () => {
+  const g = begin();
+  run(g, 0.5, { at: [872, -40, -512] });
+  aboard(g);
+  const events = run(g, 6, { forward: 1 });
+  assert.ok(said(events, 'boat/dead') && line(events, 'It’s got no key in it. My cousin did summers here, they hang it in the ballroom.'));
+  assert.ok(flat(boat(g).position, [873, 0, -518]) < 6, 'it has left');
+  assert.equal(act(g), 'hall');
+});
+test('they can walk through the hall and out again, and nobody on his knees gets up', () => {
+  const g = begin();
+  run(g, 1, { at: LOBBY });
+  const men = alive(g, 'choir');
+  assert.ok(men >= 20, `${men} in the ballroom`);
+  assert.ok(!run(g, 12, { at: hall(-5, 0.3, 1.5) }).some((e) => e.type === 'playerHurt'));
+  assert.equal(act(g), 'hall');
+});
+
+test('the ballroom takes everybody along who stands in it, and gives everybody back on the roof', () => {
+  for (const players of [1, 4]) {
+    const g = begin(players), events = throughHall(g);
+    for (const [a, b] of [['hall/listen', 'glass/falls'], ['glass/falls', 'room/slides'], ['room/slides', 'room/splash'], ['room/splash', 'room/roof'], ['room/roof', 'deep/passes']]) assert.ok(when(events, a) >= 0 && when(events, a) < when(events, b), `${a} before ${b}`);
+    assert.equal(act(g), 'lake');
+    const pose = g.world.course!.pose(0, g.s.time);
+    for (const p of g.s.players) { const at = toLocal(pose, p.position); assert.ok(at[1] > 2.6 && Math.abs(at[0]) < 13 && Math.abs(at[2]) < 8, `player ${p.id} at ${at.map((v) => v.toFixed(1))}`); }
+    // Both the roof and the boat are within a few strokes.
+    assert.ok(flat(g.s.players[0].position, boat(g).position) < 24);
+    assert.ok(!said(events, 'shore/alarm'), 'falling glass is not a shot');
+  }
+});
+test('whoever is not in the room when it breaks is brought in, and those on their knees go under with it', () => {
+  const g = begin(2);
+  run(g, 1, { at: LOBBY });
+  const events = run(g, 24, { at: [ON_STAND, [905, -36, -470]], until: (e) => said(e, 'big/gives') });
+  assert.ok(events.some((e) => e.type === 'brought' && e.player === 1));
+  assert.ok(alive(g, 'choir') > 10);
+  run(g, 80, { until: (e) => said(e, 'big/over') });
+  assert.equal(alive(g, 'choir'), 0);
+});
+
+test('three bells: a hand on the clapper, or nobody left to ring it', () => {
+  const g = from('lake');
+  run(g, 1);
+  for (let i = 0; i < 3; i++) assert.ok(alive(g, 'bell' + i) > 0 && boat(g, 'bell' + i), 'no boat at bell ' + i);
+  const men = g.s.army.view, k = g.s.army.groups.indexOf('bell0');
+  for (let i = men.count - 1; i >= 0; i--) if (g.s.army.group[i] === k) ctx(g).retire(men.id[i]);
+  const first = run(g, 2);
+  assert.ok(said(first, 'bell/hush/0'));
+  use(g, 'bell1');
+  assert.ok(said(run(g, 1), 'bell/hush/1') && !allSilent(ctx(g)) && act(g) === 'lake');
+  use(g, 'bell2');
+  const last = run(g, 1);
+  assert.ok(allSilent(ctx(g)) && act(g) === 'sky' && said(last, 'lake/dark') && said(last, 'sky/opens'));
+});
+test('at walking pace nobody hears the motor, and full throttle brings boats from behind', () => {
+  const quiet = from('lake');
+  put(quiet, [806, 0, -484]);
+  assert.ok(!said(run(quiet, 20, { each: aboard(quiet, 2.5) }), 'lake/listens'));
+  const loud = from('lake');
+  put(loud, [735, 0, -450]);
+  const keep = aboard(loud, 9), events = run(loud, 60, { each: (g) => { keep(g); put(g, [735, 0, -450]); } });
+  assert.ok(when(events, 'lake/listens') < when(events, 'lake/calls') && said(events, 'lake/listens'), 'no warning first');
+  assert.ok(loud.s.vehicles.length > quiet.s.vehicles.length, 'nobody came from behind');
+});
+test('a bell that has been stopped can be rung, and they go there instead', () => {
+  const g = from('lake');
+  put(g, [860, 0, -512]);
+  use(g, 'bell0');
+  run(g, 4, { at: [794, -40, -472] });
+  use(g, 'pull0');
+  const events = run(g, 12, { at: [860, -40, -505] });
+  assert.ok(said(events, 'bell/rings/0') && said(events, 'lake/calls'));
+  const v = boat(g, 'watch'), before = flat(v.position, BELLS[0]);
+  run(g, 10, { at: [860, -40, -505] });
+  assert.ok(flat(v.position, BELLS[0]) < before, 'the search boat does not care');
+});
+test('one lamp follows them, keeps its distance, and does not go out for good', () => {
+  const g = from('lake');
+  put(g, [806, 0, -484]);
+  const keep = aboard(g, 0), at = (h: Game) => h.s.props.find((p) => p.id === 'follower')!;
+  assert.ok(said(run(g, 24, { each: keep }), 'follower/lamp'));
+  const far = flat(at(g).position, boat(g).position);
+  assert.ok(far > 14 && far < 60, `${far} m`);
+  assert.equal(g.s.vehicles.filter((v) => flat(v.position, at(g).position) < 3).length, 0, 'there is a boat under it');
+  use(g, 'follower');
+  assert.ok(said(run(g, 3, { each: keep }), 'follower/out') && !at(g).active);
+  run(g, 8, { each: keep });
+  assert.ok(at(g).active && flat(at(g).position, boat(g).position) < far - 2, 'it has not come nearer');
+});
+
+/** To the light, and until it has happened. */
+function reversal(g: Game) {
+  put(g, [652, 0, -379]);
+  const keep = aboard(g, 0), events = run(g, 60, { each: keep, until: (_, h) => h.s.counters.turned !== undefined });
+  assert.ok(g.s.counters.turned !== undefined, 'it never turned');
+  return events;
+}
+test('the reversal: a hand bell, the lamp goes under, and a boat of theirs is gone with everybody in it', () => {
+  const g = from('sky'), men = () => ['bell0', 'bell1', 'bell2', 'watch', 'late'].reduce((n, t) => n + alive(g, t), 0);
+  run(g, 1);
+  const before = men(), events = reversal(g);
+  for (const [a, b] of [['hand/bell', 'follower/under'], ['follower/under', 'deep/takes']]) assert.ok(when(events, a) >= 0 && when(events, a) < when(events, b), `${a} before ${b}`);
+  assert.ok(men() < before && g.s.vehicles.some((v) => v.gone));
+  assert.ok(!g.s.props.find((p) => p.id === 'follower')!.active);
+});
+test('it happens as well when the crew has emptied every boat on the lake', () => {
+  const g = from('sky');
+  const v = g.s.army.view;
+  for (let i = v.count - 1; i >= 0; i--) if (g.s.army.hp[i] > 0) ctx(g).retire(v.id[i]);
+  reversal(g);
+});
+test('from then on: noise is found by something else, and it does not ask whose noise it was', () => {
+  const g = from('sky');
+  reversal(g);
+  const hp = () => boat(g).health, was = hp();
+  let keep = aboard(g, 0);
+  run(g, 25, { each: keep });
+  assert.equal(hp(), was, 'quiet, and hit all the same');
+  keep = aboard(g, 7);
+  const events = run(g, 30, { each: (h) => { put(h, [625, 0, -340]); keep(h); }, until: (e) => said(e, 'deep/bumps') });
+  assert.ok(said(events, 'deep/turns') && said(events, 'deep/bumps') && hp() < was);
+  assert.ok(hp() > 0, 'the first time is a warning');
+});
+test('down to the light and up again: a swimmer is carried through, and the lake is behind them', () => {
+  const g = from('sky');
+  reversal(g);
+  g.s.players[0].vehicle = null; boat(g).occupants.length = 0; put(g, [700, 0, -430]);
+  for (const v of g.s.vehicles) if (v !== boat(g)) v.position[0] += 60;
+  run(g, 1, { at: [652, -40, -379] });
+  assert.ok(g.s.props.find((p) => p.id === 'under')!.active, 'nothing to dive for');
+  const events = run(g, 12, { buttons: Button.use, until: (e) => said(e, 'far') });
+  assert.ok(said(events, 'dive/down') && events.some((e) => e.type === 'stunt' && e.kind === 'swept'));
+  assert.equal(act(g), 'far');
+});
+test('whoever walks far enough into the fog comes out of it at the ticket booth', () => {
+  const g = begin(2);
+  run(g, 1);
+  const events = run(g, 2, { at: [undefined, [1090, -37, -480]], until: (e) => said(e, 'fog/back') });
+  assert.ok(said(events, 'fog/back') && events.some((e) => e.type === 'brought' && e.player === 1));
+  run(g, 1);
+  assert.ok(flat(g.s.players[1].position, START) < 9 && flat(g.s.players[0].position, START) < 9);
+});
+test('nobody has to swim the lake: an empty boat drifts to them', () => {
+  const g = from('sky');
+  boat(g).health = 0;
+  const events = run(g, 40, { at: [668, -40, -400] });
+  assert.ok(said(events, 'boat/drifts'));
+  assert.ok(g.s.vehicles.some((v) => v.health > 0 && !v.gone && flat(v.position, [668, 0, -400]) < 9), 'it does not get there');
+});
+
+test('the far bank on foot: the bells stop one after the other, and the lamp ends it', () => {
+  const g = from('lake');
+  run(g, 0.5, { at: [624, -36, -127] });
+  assert.equal(act(g), 'far');
+  const events = run(g, 20, { at: [624, -36, -127] });
+  for (let i = 0; i < 3; i++) assert.ok(said(events, 'bell/hush/' + i));
+  assert.equal(alive(g, 'keeper'), 1);
+  const end = run(g, 5, { at: LAMP, buttons: Button.use, until: (e) => said(e, 'complete') });
+  assert.ok(said(end, 'lamp/snuff') && said(end, 'complete'));
+});
+test('the lamp waits: a minute on the far bank, and nothing ends by itself', () => {
+  const g = from('far');
+  assert.ok(!said(run(g, 60, { at: [602, -36, -138] }), 'complete'));
+});
+
+test('a saved game goes on where it was, in the middle of every act and of the slide', () => {
+  const after = (g: Game) => [act(g), g.runtime.big, g.s.army.view.count, ...g.s.players[0].position.map((v) => Math.round(v * 100)), g.s.vehicles.length, Math.round((g.s.counters['deep/x'] ?? 0) * 10)];
+  const middle: [string, () => Game][] = [
+    ...ACTS.map((id): [string, () => Game] => [id, () => { const g = from(id); run(g, 9); return g; }]),
+    ...(['big/gives', 'big/slides', 'big/flood', 'big/out', 'big/below'] as const).map((step): [string, () => Game] => [step, () => { const g = begin(); run(g, 1, { at: LOBBY }); run(g, 24, { at: ON_STAND, look: WINDOWS, until: (e) => said(e, 'big/gives') }); if (step !== 'big/gives') run(g, 60, { until: (e) => said(e, step) }); run(g, 2); return g; }]),
+  ];
+  for (const [name, make] of middle) {
+    const g = make(), saved = structuredClone(g.save());
+    run(g, 12);
+    const once = after(g);
+    g.restore(saved);
+    run(g, 12);
+    assert.deepEqual(after(g), once, name);
+  }
+});
+test('somebody who joins late is put with the others, in the slide and on the lake', () => {
+  const g = begin();
+  run(g, 1, { at: LOBBY });
+  run(g, 24, { at: ON_STAND, look: WINDOWS, until: (e) => said(e, 'big/slides') });
+  assert.ok(g.join({ id: 1, name: '', character: 'aadin' }));
+  const events = run(g, 60, { until: (e) => said(e, 'big/over') });
+  assert.ok(said(events, 'big/over') && flat(g.s.players[0].position, g.s.players[1].position) < 14);
+  put(g, [735, 0, -450]);
+  const v = boat(g); v.occupants.push(0); g.s.players[0].vehicle = v.id;
+  run(g, 1);
+  assert.ok(g.join({ id: 2, name: '', character: 'mohit' }));
+  run(g, 3);
+  assert.ok(flat(g.s.players[2].position, v.position) < 12, 'left behind on the shore');
+});
+test('a crew of four: more men and other men, and never more health', () => {
+  const one = from('lake'), four = from('lake', 4);
+  run(one, 1); run(four, 1);
+  const kinds = (g: Game) => { const a = g.s.army, v = a.view, out: Record<string, number> = {}, hp = new Map<number, number>(); for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) { out[v.unit[i]] = (out[v.unit[i]] ?? 0) + 1; hp.set(v.unit[i], a.max[i]); } return { out, hp }; };
+  const a = kinds(one), b = kinds(four);
+  assert.ok(Object.keys(b.out).length > Object.keys(a.out).length, 'nobody new');
+  for (const [unit, hp] of a.hp) assert.equal(b.hp.get(unit), hp);
+});
+
+test('every signal and every prop of the mission has a staging direction', () => {
+  const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 05 ·')).split(/\n## /)[0];
+  const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/05-still-water/';
+  const source = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(dir + f, 'utf8')).join('\n');
+  const names = [...source.matchAll(/(?:signal: |cue\((?:c, )?)'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id.replace(/\d$/, 'n')));
+  assert.ok(names.length > 40);
+  assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
+});

@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { BELLS, LAKE, areas, bearing } from './places.ts';
+import { BELLS, LAKE, areas, bearing, hall, start } from './places.ts';
 import { lines } from './lines.ts';
 
 // The lake: who hears what, the three bells, the boat that searches, and the one under the water.
@@ -29,6 +29,25 @@ export function pressed(c: C, prop: string) {
 
 /** A boat somebody could climb into from here. */
 export const boatNear = (c: C, at: Vec3) => host(c).s.vehicles.some((v) => v.health > 0 && !v.gone && flat(v.position, at) < 6);
+
+// ---- The fog
+const WAY: Vec3[] = [start, hall(0, 0, 0), ...BELLS, areas.spring.center, areas.round.center, areas.bend.center, areas.bank.center];
+/** On foot it has no far side. Whoever walks into it for long enough comes out of it where he began. */
+export function lost(c: C) {
+  if (c.big !== '' || c.tick % 15) return;
+  up(c).forEach((p) => {
+    if (p.vehicle !== null || WAY.some((w) => flat(w, p.position) < 140)) return;
+    const { s, events, world } = host(c), i = s.players.indexOf(p), at: Vec3 = [start[0] + i * 1.2, 0, start[2] + 6];
+    p.position = [at[0], world.groundHeight(at[0], at[2], start[1] + 2), at[2]];
+    p.velocity = [0, 0, 0];
+    p.swimming = false;
+    delete p.stunt;
+    p.yaw = s.kit[i].frame.yaw = Math.atan2(at[0] - BELLS[0][0], at[2] - BELLS[0][2]);
+    events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+    cue(c, 'fog/back');
+    say(c, 'back', lines.back);
+  });
+}
 
 // ---- Noise
 /** Faster than this and the motor is louder than the lake. */
@@ -127,18 +146,23 @@ export function search(c: C) {
     cue(c, 'lake/settles');
   }
 }
-/** Forty metres behind them, if there is water. */
+/** The deep middle of the lake from the landing to the light. The arms are too narrow to come from just anywhere. */
+const CHANNEL: Vec3[] = [[873, LAKE, -518], [830, LAKE, -497], [794, LAKE, -478], [765, LAKE, -462], [728, LAKE, -446], [690, LAKE, -412], [648, LAKE, -376], [615, LAKE, -330], [590, LAKE, -286], [560, LAKE, -258]];
+/** Some forty metres off, out of the fog, and behind their backs if there is water there. */
 function behind(c: C, tag: string, at: Vec3) {
-  const p = c.nearest(at);
+  const p = up(c).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
   if (!p || floats(c, tag)) return;
-  const back = p.yaw;
-  for (let i = 0; i < 12; i++) {
-    const a = back + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 7, x = at[0] + Math.sin(a) * 44, z = at[2] + Math.cos(a) * 44;
-    if (!wet(c, x, z) || !wet(c, x + 3, z) || !wet(c, x - 3, z) || c.near([x, LAKE, z], 34)) continue;
-    launch(c, tag, [x, LAKE, z], Math.atan2(x - at[0], z - at[2]), WATCH[0]);
-    c.act({ patrol: tag, route: [at], speed: 3.6 });
-    return;
+  let best: Vec3 | null = null, least = Infinity;
+  for (let i = 0; i + 1 < CHANNEL.length; i++) for (let u = 0; u < 1; u += 0.2) {
+    const x = CHANNEL[i][0] + (CHANNEL[i + 1][0] - CHANNEL[i][0]) * u, z = CHANNEL[i][2] + (CHANNEL[i + 1][2] - CHANNEL[i][2]) * u, d = flat(at, [x, 0, z]);
+    if (d < 36 || d > 75 || !wet(c, x, z) || c.near([x, LAKE, z], 34) || host(c).s.vehicles.some((v) => !v.gone && flat(v.position, [x, 0, z]) < 8)) continue;
+    // In front counts as thirty metres further.
+    const ahead = (-Math.sin(p.yaw) * (x - at[0]) - Math.cos(p.yaw) * (z - at[2])) / d, cost = d + ahead * 30;
+    if (cost < least) [least, best] = [cost, [x, LAKE, z]];
   }
+  if (!best) return;
+  launch(c, tag, best, Math.atan2(best[0] - at[0], best[2] - at[2]), WATCH[0]);
+  c.act({ patrol: tag, route: [at], speed: 3.6 });
 }
 
 // ---- What follows them
@@ -188,8 +212,8 @@ export function turn(c: C, boats: readonly string[]) {
   // And if they shoot that one empty as well, its lamp is enough.
   const list = [...boats, 'late'].flatMap((tag) => { const v = floats(c, tag); return v && !taken(c, v) && (c.alive(tag) || t > 45) ? [{ tag, v, d: flat(v.position, who.position) }] : []; }).sort((a, b) => a.d - b.d);
   let chosen = [...boats, 'late'][k['turn/boat'] ?? -1];
-  if (!chosen && list[0] && (list[0].d < 30 || t > 16)) {
-    if (list[0].d > 45) return;
+  // Ten seconds of nothing but light from below. Then, once they are close to it or have waited long enough.
+  if (!chosen && list[0] && t > 10 && ((list[0].d < 30 && flat(who.position, areas.spring.center) < 26) || (list[0].d < 45 && t > 24) || t > 40)) {
     k['turn/boat'] = [...boats, 'late'].indexOf((chosen = list[0].tag));
     k['turn/at'] = c.tick;
     cue(c, 'hand/bell');
@@ -268,8 +292,12 @@ export function drift(c: C) {
     }
     if (!boat) return;
   }
+  // As near as there is water under a keel.
+  let to: Vec3 | null = null;
+  for (let i = 0; i < 48 && !to; i++) { const a = i * 2.4, d = Math.sqrt(i) * 1.7, x = at[0] + Math.sin(a) * d, z = at[2] + Math.cos(a) * d; if (wet(c, x, z) && wet(c, x + 2, z) && wet(c, x - 2, z)) to = [x, LAKE, z]; }
+  if (!to) return;
   if (mark(c, 'boat/drifts')) cue(c, 'boat/drifts');
-  c.act({ patrol: boat.tag, route: [[at[0], LAKE, at[2]]], speed: 3 });
+  c.act({ patrol: boat.tag, route: [to], speed: 3 });
 }
 
 // ---- The light from below

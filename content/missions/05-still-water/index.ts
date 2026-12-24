@@ -2,7 +2,7 @@ import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mis
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { areas, bearing, BELLS, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
-import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
+import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { lines } from './lines.ts';
 
@@ -38,10 +38,10 @@ const noKey = (c: C) => { if (c.players.some((p) => p.vehicle !== null || p.deck
 const choir = once('choir', (c) => {
   const rows = [[-0.9, 8], [-2.3, 7], [-3.2, 3 + 2 * crew(c)]] as const;
   rows.forEach(([z, count], r) => {
-    for (let i = 0; i < count; i++) c.act({ spawn: { unit: 'lantern', at: hall(MID + 1.4 + (i - (count - 1) / 2) * 1.5, FLOOR, z), group: 'choir', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: HALL + (((r * 7 + i * 3) % 5) - 2) * 0.05, contingent: 'lantern' } });
+    for (let i = 0; i < count; i++) c.act({ spawn: { unit: 'lantern', at: hall(MID + 1.4 + (r === 2 ? 0.37 : 0) + (i - (count - 1) / 2) * 1.5, FLOOR, z), group: 'choir', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: HALL + (((r * 7 + i * 3) % 5) - 2) * 0.05, contingent: 'lantern' } });
   });
 });
-const before = [stroke, beside, alarm, noKey];
+const before = [stroke, beside, alarm, noKey, lost];
 
 // ---- On the water
 /** A lamp on the last bank, and an old man beside it. */
@@ -96,12 +96,12 @@ export default {
       ],
       nudge: () => [lines.idleShore],
       // In the hall, at the slip, on the water, or on the way round the lake.
-      done: (c) => c.inside('hotel') || c.inside('slip') || !c.inside('park'),
+      done: (c) => c.inside('hotel') || c.inside('slip') || !c.inside('park') || c.players.some((p) => p.swimming || p.vehicle !== null || p.deck !== undefined),
     },
     {
       id: 'hall',
       goal: 'The boat key',
-      region: ['park', 'hotel', 'slip', 'lake', 'far'],
+      region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : 'hillDoor'),
       quiet: true,
       arrive: [
@@ -154,7 +154,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/dark'), cue('sky/opens')],
       beats: [
-        alive('sky', bells, gather, drift, follow_, (c) => turn(c, LIT), deep, dive('under', 'down')),
+        alive('sky', people, bells, gather, drift, follow_, (c) => turn(c, LIT), deep, dive('under', 'down')),
         { id: 'glass', when: (c) => !!c.near('spring', 20), actions: [lines.glass] },
         { id: 'after', gap: 3, when: (c) => since(c, 'turned') > 4, actions: [lines.after, { checkpoint: true }] },
         { id: 'liar', gap: 3, when: (c) => since(c, 'turned') > 1 && [0, 1, 2].some((i) => since(c, 'rang/' + i) > 5), actions: [lines.liar] },

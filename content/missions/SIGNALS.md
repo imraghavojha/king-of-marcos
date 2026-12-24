@@ -242,63 +242,61 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 ## 05 · Still Water
 
-| Signal or prop | What the player sees |
+`n` is a number from 0. Cues `room/…` come from the piece `room`, whose pose says where it is.
+
+| Signal or prop | What the player sees or hears |
 |---|---|
-| lamp/shutters | A blade of amber light slips through the ticket shutters. |
-| lamp/turn | The beam swings across the approach. |
-| lamp/shed | The boat shed catches the last of the beam. |
-| watch/answer | A distant lamp flashes twice in response to the wake or gunshot. |
-| boat/knot | A tight wet knot strains against the near cleat. |
-| boat/loose | The boat eases away as the knot gives. |
-| glass/print | A wet handprint blooms under the well and fades. |
-| lamp/out | The nearest amber lamp is hooded. |
-| lamp/sweep | A narrow light grazes the tops of the reeds. |
-| diver/submerge | A hood vanishes leaving a circle of bubbles. |
-| diver/cross | A human shadow crosses the viewing well from starboard. |
-| diver/knock | A knuckle taps once from below. |
-| glass/drag | Fingers drag away towards the stern. |
-| bubbles/bow | The trail reappears just beyond the bow. |
-| patrol/oars | Another glass boat and two low silhouettes emerge in the fog. |
-| patrol/beam | A lamp from the patrol sweeps across the intended drift line. |
-| patrol/port | Oar blades cut the surface to port. |
-| diver/line | A diver lifts a sounding cord above the surface. |
-| patrol/astern | The lantern recedes into the wake. |
-| patrol/horn | The patrol bows out of the fog with its lamp raised. |
-| patrol/volley | Bolts leave white streaks across the wake. |
-| patrol/wash | A second wake slaps the hull sideways. |
-| line/slip | A cord scrapes the gunwale and falls away. |
-| vent/rush | Bubbles black out the central glass from underneath. |
-| glass/faces | The bubbles part around two faces looking up. |
-| vent/silence | All bubbles stop at once. |
-| glass/sky | A distant sky opens below the glass with a thin branching crack across it. Keep the real sky fogged. |
-| glass/reach | A hand reaches up from the wrong side of that sky. |
-| glass/fade | The crack thins into the white streak of the next vent. |
-| motor/miss | The prop wash starts skipping. |
-| motor/dead | The wake collapses behind a still propeller. |
-| rope/tight | A wet line pulls taut across the stern. |
-| rope/cut | The first fibres fray alongside the shaft. |
-| motor/choke | The prop turns once and catches again. |
-| diver/hand | A hand holds the last knot up against the glass. |
-| rope/free | The severed end spirals down. |
-| motor/start | A small clean stream of bubbles comes back under the stern. |
-| vent/boil | The south channel begins bubbling on the opposite side of the hull. |
-| diver/surface | A hooded head breaks the wake. |
-| lamp/false | A reflected lantern appears before its source. |
-| net/float | Two cork floats drift apart across the bow. |
-| net/rise | Dark mesh rises between them. |
-| net/knife | A blade appears just above the mesh. |
-| net/fall | The mesh sinks back under the keel. |
-| lamp/pair | Two separate lights resolve above the lower steps. |
-| chain/taut | A chain comes up dripping across the channel. |
-| chain/dip | The middle begins to sag into the water. |
-| chain/slack | The chain drops clear of the bow. |
-| lamp/steps | One of the two lamps moves up the stairs. |
-| glass/leak | A crack in the physical pane takes water as the boat is lost. |
-| rope | Loop the line over the lower cleat. |
-| boat/moored | The line goes tight and the hull settles. |
-| hood | Slide the brass hood down over the last lamp. |
-| lamp/snuff | The wick dies with a thread of smoke. |
-| watch/dark | The answering lights disappear one by one. |
+| shore/fog | Fog down to ten metres. Two street lamps, and between them nothing. |
+| hall/bell | One stroke of a big bell, from the hall. Every twenty seconds. |
+| steps/beside | One footstep on wet asphalt, a few metres to the left, and never anybody there. |
+| steps/stop | Half a step too many, after they have all stopped. |
+| booth/dark | Behind the shutter of the booth something puts out its light. |
+| shore/alarm | The bell, very fast. Lamps on the water turn towards the shore. |
+| fog/back | The booth again, from the front. |
+| boat/dead | The starter turns once and stops. An empty hook where the key should be. |
+| hall/lamps | Lamps on the floor of the lobby, in a row in front of the glass tanks. |
+| hall/listen | The choir stops. Below the floor water runs. |
+| bandstand | The low stage in the ballroom. Not to be touched. |
+| key | The boat key on its cork, on the hook of the music stand. |
+| key/taken | The hook swings. |
+| glass/falls | The roof light bursts. Grey light stands in the room like a pillar. |
+| room/slides | The rest of the hall tears off behind them. Lamps roll along the floor. |
+| room/splash | Black water up to the windows, and through them. |
+| room/roof | Out under the open sky. The roof lies on the lake like a raft. |
+| deep/passes | Beside the roof the lake lifts, longer than the roof, slides past and sinks. |
+| room/leaves | The roof goes down. Lamps go on burning under it. |
+| room/gone | A piece of the hall is missing and nothing is left on the water. |
+| lake/begins | Three bells, each with its own note, near, further, far. |
+| belln | A hand on the clapper of bell n. It is still. |
+| bell/n | One stroke of bell n. Its lamp swings with it. |
+| bell/hush/n | The note is cut off. Its lamp goes out. |
+| pulln | A pull at the rope of bell n. |
+| bell/rings/n | Bell n rings by itself for nine seconds. |
+| lake/listens | All lamps on the water stand still. Oars come out of it. |
+| lake/calls | Two short strokes on wood. A lamp turns towards where the noise was. |
+| lake/settles | The lamps go back to their round. |
+| follower | One lamp low over the water. Not to be touched, only shot. |
+| follower/lamp | It is lit, twenty metres behind them. |
+| follower/out | Shot out. The ring on the water spreads. |
+| boat/drifts | An empty boat comes out of the fog, side first. |
+| lake/dark | Every lamp on the lake goes out in the same moment. |
+| sky/opens | A crack of daylight opens on the ground of the lake and shines up through the water. |
+| sky/closes | It fades to a thread. |
+| hand/bell | Somebody takes out a hand bell. |
+| hand/rings | It rings, small and quick. |
+| follower/under | The lamp behind them goes under, still burning, and moves. |
+| taken | Where the last boat was. Not to be touched. |
+| deep/takes | A boat goes down as if pulled by a rope, with everybody in it, and the water closes. |
+| deep/turns | The lamp under the water turns towards a noise. |
+| deep/loses | It swims on over the place and has lost them. |
+| deep/bumps | A blow from below. The hull jumps sideways. |
+| under | The light, straight below. A swimmer can go down to it. |
+| gap | A dark gap under the two boats in the narrows. |
+| dive/down | Down, along the crack, close enough to look through, and up again. |
+| dive/through | Under two keels, and lamps above them. |
+| far/lamp | One lamp on the far bank. |
+| hood | The brass hood of the last lamp, on a chain. |
+| lamp/snuff | A thread of smoke. |
 
 ## 06 · Home Court
 

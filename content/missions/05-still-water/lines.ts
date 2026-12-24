@@ -7,6 +7,7 @@ export const lines = {
   mine: say('mohit', 'I did stop.'),
   boat: say('raghav', 'It’s got no key in it. My cousin did summers here, they hang it in the ballroom.'),
   shot: say('dhruv', 'Great. Now everybody’s up.'),
+  back: say('raghav', 'That’s the same ticket booth.'),
   idleShore: say('mohit', 'Can we please not stand around in this.'),
   // The hall
   pray: say('aadin', 'They’re praying. Leave them. Just walk.'),
