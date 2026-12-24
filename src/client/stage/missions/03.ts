@@ -1,3 +1,4 @@
+import { ANIMS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { bay, bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
@@ -101,6 +102,7 @@ function along(p: Vec3, i: number): Vec3 {
   return room(-1.55 - right * 0.2 + i * 0.001, d, 0.76);
 }
 
+const DEAD = ANIMS.indexOf('death');
 /** Where the soldier is who does something near this point, or null if nobody is. */
 function doer(f: Frame, at: Vec3, reach: number): Vec3 | null {
   const v = f.s.soldiers;
@@ -246,6 +248,13 @@ function light(f: Frame) {
   const car = f.s.vehicles.find((v) => v.kind === 'sedan');
   if (!car || !(car.health > 0) || car.position[1] < -200) return;
   const turn = 2 * Math.atan2(car.rotation[1], car.rotation[3]), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, turn);
+  // Two riders have lifted it off, and it goes away between them, still lit, with the whole camp behind it.
+  const taken = since(f, 'light/taken', 'taken');
+  if (taken > 1.6) {
+    const a = doer(f, bay(43 + Math.max(0, taken - 2.5) * 4.6, 0.6), 30);
+    if (a) { f.put('topper', 'cooler', f.at(a, 0.2, 1.5, 0.5), { yaw: washYaw, size: 1.55 }); for (const s of [-1, 1]) f.put('topper' + s, 'stripe', f.at(a, 0.2 + 0.36 * s, 1.8, 0.5), { yaw: washYaw + 1.57, pitch: 1.57, size: 0.42 }); f.light('topperLight', f.at(a, 0.2, 2.5, 0.5), 2100 * hum(f), 15, NEON); }
+    return;
+  }
   f.put('topper', 'cooler', on(0, 1.42, 0.1), { yaw: turn, size: 1.55 });
   const out = since(f, 'light/out', 'dark'), again = since(f, 'light/on', 'lit'), driven = since(f, 'ride/on', 'drive') >= 0, wanted = f.has('delivery/lit') || f.has('now/runs') || driven;
   // It goes the way old neon goes: twice, and then not at all.
@@ -308,7 +317,7 @@ export const dineIn: Score = (f) => {
   washing(f);
   hers(f);
   // They come back along the row, with a lantern each.
-  if (f.has('home/search') && !f.has('home/past') && !f.has('home/seen')) for (const x of [-7.5, 7.8]) { const him = doer(f, bay(46 - 2.9 * f.age('home/search'), x), 14); if (him) f.lamp('search' + x, f.at(him, 0.4, 1.9), true, 900); }
+  if (f.has('home/search') && !f.has('home/past') && !f.has('home/seen')) { const v = f.s.soldiers, mid = bay(20); let k = 0; for (let j = 0; j < v.count && k < 2; j++) if (v.anim[j] !== DEAD && Math.hypot(v.x[j] - mid[0], v.z[j] - mid[2]) < 62) f.lamp('search' + k++, [v.x[j], v.y[j] + 1.9, v.z[j]], true, 900); }
   if (f.s.players.length && f.s.players.every((p) => p.position[0] < 2540)) return;
 
   const early = f.is('among', 'kitchen', 'supper') && !f.has('truce/broken') && !f.has('truce/over') && !f.has('now/over') && !f.s.course?.starts[SIGN], broken = !early, last = f.is('home', 'complete');

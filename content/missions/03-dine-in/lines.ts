@@ -142,6 +142,8 @@ export const lines = {
   idleLane: say('player', 'The road. Come on.'),
   // Almost home
   down: say('player', 'Down. Stay down, they’re coming back.'),
+  empty: say('levy', 'It’s empty. It came out by itself, and it’s warm.'),
+  takeIt: say('marshal', 'Then take the lamp. It’s the lamp he wants.'),
   seen: say('marshal', 'There! Under the roof!'),
   hers: say('player', 'Two lights. That’s her. That’s her, come on.'),
   noHer: say('player', 'Those aren’t headlights.'),

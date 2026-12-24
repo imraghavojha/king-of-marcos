@@ -877,9 +877,11 @@ test('home: low under the roof nobody finds them, and the two lights are not her
     stay(g, BELT.idea + 1.2);
     for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, () => (g.s.players[0].health = 100));
     assert.equal(ctx(g).id, 'home');
-    const events = stay(g, 70, [spot], buttons, () => (g.s.players[0].health = 100)), seen = buttons === 0;
+    const events = stay(g, 110, [spot], buttons, () => (g.s.players[0].health = 100)), seen = buttons === 0;
     assert.equal(said(events, 'home/seen'), seen);
     assert.equal(line(events, lines.hers) && line(events, lines.noHer), !seen);
+    // What they came back for was the light, and it rides away with them.
+    assert.equal(line(events, lines.empty) && said(events, 'light/taken') && said(events, 'home/past'), !seen);
     assert.ok(said(events, 'film/caught') && said(events, 'complete'));
   }
 });

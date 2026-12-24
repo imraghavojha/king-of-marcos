@@ -4,7 +4,7 @@ import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, e
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van } from './hall.ts';
 import { fooled, loud } from './lane.ts';
 import { stores } from './boss.ts';
-import { atWash, base, boarded, dark, from, heading, hide, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
+import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
 import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
@@ -66,9 +66,6 @@ function arriving(c: C) {
   if (k < round.length - 1 && Math.hypot(p.position[0] - round[k][0], p.position[2] - round[k][2]) < 3) n['round/leg'] = k + 1;
   return round[n['round/leg'] ?? 0];
 }
-/** At the wash it begins when the riders are past, and then a few seconds later, because somebody has promised to come. */
-const hopes = (c: C) => atWash(c) && c.counters['hide/seen'] === undefined && c.counters['her/followed'] === undefined;
-const waits = (c: C) => (!atWash(c) ? 0 : c.counters['hide/over'] === undefined ? 999 : (c.counters['hide/over'] - c.counters['hide/at']) / 30 + 0.4 + (hopes(c) ? 9 : -4));
 function surround(c: C) {
   const { ring, nets } = from(c), at = base(c);
   c.act({ spawn: { unit: 'cavalry', at: ring, group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
@@ -345,13 +342,13 @@ export default {
         alive('hide', hide),
         { id: 'quiet', when: (c) => c.elapsed > 2.5 && !atWash(c), actions: [lines.quiet] },
         // She has said that she would come. Two lights come round the corner, side by side, and get no louder.
-        { id: 'lights', gap: 2.5, when: (c) => hopes(c) && c.elapsed > waits(c) - 6, actions: [cue('home/lights'), lines.hers] },
-        { id: 'not hers', when: (c) => hopes(c) && c.elapsed > waits(c) + 3, actions: [lines.noHer] },
-        { id: 'horn', when: (c) => c.elapsed > 5 + waits(c), actions: [cue('horn')] },
-        { id: 'ring', when: (c) => c.elapsed > 6 + waits(c) && (surround(c), true), actions: [] },
-        { id: 'said', when: (c) => c.elapsed > 9 + waits(c) && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
-        { id: 'nearer', when: (c) => c.elapsed > 15 + waits(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'manAtArms', 'netter'], from: from(c).more[0], group: 'nets2', contingent: 'redBoar' }), true), actions: [] },
-        { id: 'close', when: (c) => c.elapsed > 24 + waits(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'netter', 'netter'], from: from(c).more[1], group: 'nets2', contingent: 'redBoar' }), true), actions: [{ group: 'ring', pose: 'join' }] },
+        { id: 'lights', gap: 2.5, when: (c) => hopeful(c) && c.elapsed > lull(c) - 6, actions: [cue('home/lights'), lines.hers] },
+        { id: 'not hers', when: (c) => hopeful(c) && c.elapsed > lull(c) + 3, actions: [lines.noHer] },
+        { id: 'horn', when: (c) => c.elapsed > 5 + lull(c), actions: [cue('horn')] },
+        { id: 'ring', when: (c) => c.elapsed > 6 + lull(c) && (surround(c), true), actions: [] },
+        { id: 'said', when: (c) => c.elapsed > 9 + lull(c) && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
+        { id: 'nearer', when: (c) => c.elapsed > 15 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'manAtArms', 'netter'], from: from(c).more[0], group: 'nets2', contingent: 'redBoar' }), true), actions: [] },
+        { id: 'close', when: (c) => c.elapsed > 24 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'netter', 'netter'], from: from(c).more[1], group: 'nets2', contingent: 'redBoar' }), true), actions: [{ group: 'ring', pose: 'join' }] },
         alive('scatter', scatter),
         alive('now', now),
         alive('net', net),

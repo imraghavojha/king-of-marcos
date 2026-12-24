@@ -6,7 +6,7 @@ import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { rise, settle } from './boss.ts';
 import { letGo, upend } from './sign.ts';
-import { slotsOf, walk } from './ride.ts';
+import { lull, slotsOf, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
 
@@ -152,7 +152,7 @@ export function aftermath(c: C) {
 export { over, spoons } from './table.ts';
 
 /** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
-const NOW = { over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', boy: 'boy/said' } as const;
+const NOW = { over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
   if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
@@ -232,10 +232,10 @@ export function net(c: C) {
   const { counters } = c;
   cutNets(c);
   if (counters.caught === undefined) {
-    const g = host(c), all = held(c) === c.players.length;
-    // Whoever is still loose after a minute has the one from the dark behind him.
-    if (c.elapsed > 58) for (const p of g.s.players) if (p.health > 0) p.netTicks = 70;
-    if (c.elapsed < 7 || (!all && !(held(c) && c.elapsed > 34) && c.elapsed < 60)) return;
+    const g = host(c), all = held(c) === c.players.length, t = c.elapsed - lull(c);
+    // Whoever is still loose after a minute of it has the one from the dark behind him.
+    if (t > 58) for (const p of g.s.players) if (p.health > 0) p.netTicks = 70;
+    if (t < 7 || (!all && !(held(c) && t > 34) && t < 60)) return;
     counters.caught = c.tick;
     c.act({ weaponsLowered: true, allowRaise: false });
     c.act({ director: false });

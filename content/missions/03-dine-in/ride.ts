@@ -274,7 +274,9 @@ export function heading(c: C): Vec3 {
 }
 
 // ---- Nobody has said how long she will be
-/** Two riders come back along the row with a lantern each. Whoever stands in the open is seen; in the bay, low and still, nobody is. */
+/** Two riders come back along the row with a lantern each. Whoever stands in the open is seen; in the bay, low and still, nobody is.
+ * One goes through behind the wash and comes back. The other one stays with the car that came out by itself. What they were
+ * after is the light, and they take it with them, and the whole camp follows that. So it gets quiet. */
 export function hide(c: C) {
   // After the camp has gone: these two have only just turned round.
   if (!atWash(c) || c.elapsed < 0.4 || c.counters['hide/over'] !== undefined) return;
@@ -285,19 +287,25 @@ export function hide(c: C) {
     c.act(cue('home/search'));
   }
   const t = since(c, 'hide/at');
-  let gone = t > 4, seen = t > 3 && (c.noise > 45 || c.melee());
-  for (const [k, i] of slotsOf(c, 'search').entries()) {
-    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], [u, x] = along(at), side = x < 0 ? -7.5 : 7.8;
-    // Past the wash on both sides. At the pumps one of them stops and listens.
-    const waits = t > 11 && t < 15 && k === 0;
-    walk(c, i, waits ? at : bay(u - 6, side), 2.9, bay(0), anim.idle);
-    if (u > -22) gone = false;
+  let seen = t > 3 && (c.melee() || g.events.some((e) => e.type === 'shot' || e.type === 'explosion'));
+  const car = c.vehicle(TAG)!, [cu, cx] = along(car.position), stands = inWash(c) > BELT.ends, { counters: n } = c, taken = since(c, 'light/taken');
+  let gone = t > 4;
+  for (const i of slotsOf(c, 'search')) {
+    const at: Vec3 = [v.x[i], v.y[i], v.z[i]], [u, x] = along(at), side = x < cx ? -7.5 : 7.8, first = side < 0, by = first ? -2.4 : 3;
+    if (taken > 2.5) walk(c, i, bay(u + 6, cx + by), 4.6, bay(90), anim.idle);
+    // At the pumps he stops and listens. Then he has been everywhere, and comes back faster than he went.
+    else if (!first && n['hide/back'] === undefined) { if (u < -14) mark(c, 'hide/turns'); if (since(c, 'hide/turns') > 2.5) mark(c, 'hide/back'); walk(c, i, n['hide/turns'] === undefined ? bay(u - 6, side) : at, 2.9, bay(0), anim.idle); }
+    else if (!first && u < cu - 8) walk(c, i, bay(u + 6, side), 4.2, car.position, anim.idle);
+    else walk(c, i, bay(cu + (first ? -0.5 : 0.5), cx + by), first && !stands ? 2.6 : 3.4, car.position, anim.idle);
+    if (first && stands && flat(at, car.position) < 3.6 && mark(c, 'hide/empty')) c.act(lines.empty);
+    if (!first && n['hide/back'] !== undefined && flat(at, car.position) < 4.4 && since(c, 'hide/empty') > 2.5 && mark(c, 'light/taken')) { c.act(lines.takeIt); c.act(cue('light/taken')); }
+    if (u < 62) gone = false;
     for (const p of alive(c)) {
       const [pu, px] = along(p.position), under = Math.abs(pu) < 6 && px > -11.5 && px < 3.6, d = flat(p.position, at), low = p.stance === 'crouch', loud = Math.hypot(p.velocity[0], p.velocity[2]) > 5.5;
       if (t > 3 && d < (low ? 3 : under ? (loud ? 9 : 4) : 13) && !g.world.covered(at[0], at[1] + 2.2, at[2], p.position[0], p.position[1] + 1.1, p.position[2])) seen = true;
     }
   }
-  if (gone || seen || t > 34) {
+  if (gone || seen || t > 64) {
     mark(c, 'hide/over');
     if (seen) { mark(c, 'hide/seen'); c.act(cue('home/seen')); c.act(lines.seen); }
     else c.act(cue('home/past'));
@@ -317,6 +325,10 @@ export function base(c: C): Vec3 {
   return [n['base/x'], n['base/y'], n['base/z']];
 }
 export const atWash = (c: C) => inWash(c) >= 0;
+/** Nobody has been found, and nobody has followed her: then there is something to hope for. */
+export const hopeful = (c: C) => atWash(c) && c.counters['hide/seen'] === undefined && c.counters['her/followed'] === undefined;
+/** Seconds of the last act before the ring. At the wash it begins when the riders are past, and then a few seconds later, because somebody has promised to come. */
+export const lull = (c: C) => (!atWash(c) ? 0 : c.counters['hide/over'] === undefined ? 999 : (c.counters['hide/over'] - c.counters['hide/at']) / 30 + 0.4 + (hopeful(c) ? 9 : -4));
 /** Where they come from, round the place where it ends. */
 export function from(c: C): { ring: Vec3; nets: Vec3[]; more: Vec3[] } {
   if (atWash(c)) return { ring: bay(41), nets: [bay(36, -9), bay(36, 9), bay(-15)], more: [bay(30, -13), bay(30, 13)] };
