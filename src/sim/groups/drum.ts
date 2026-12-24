@@ -1,7 +1,7 @@
 import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
-import { carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+import { behind, abreast, carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
 
 // A drum behind two big shields, an officer, and a crowd that walks in step. While it beats nobody around loses his
 // nerve, whatever band he belongs to. At a roll the shields part, the officer steps out and points, and some of them run
@@ -66,7 +66,7 @@ const drum: Plan<State> = {
       face(s, p[0], p[2], 0.08);
       reached(c, s, to);
       const left = off(s, to[0], to[2]) - (to === p ? STOP : 0.5);
-      if (c.age % BEAT < 5 && left > 0.2) s.stuck = step(g, s, to[0], to[2], Math.min(STEP, left)) ? 0 : s.stuck + 4;
+      if (c.age % BEAT < 5 && left > 0.2 && abreast(c, s, 'shield', 0)) s.stuck = step(g, s, to[0], to[2], Math.min(STEP, left)) ? 0 : s.stuck + 4;
       // The first round of every eight beats, for the sound. The drum itself is heard as long as the drummer lives.
       if (c.age % (BEAT * 8) < 5) g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/drum/beat', at: [s.x, s.y + 1, s.z] });
       if (c.age > WALK && c.in('officer').length && off(s, p[0], p[2]) < 34) c.enter('roll');
@@ -86,14 +86,21 @@ const drum: Plan<State> = {
     const open = c.phase === 'roll' || c.phase === 'rush';
     out.yaw = s.yaw;
     out.pace = 3.6;
-    if (c.is(i, 'drum')) [out.x, out.z] = spot(s, 0, -1.4);
+    const shields = c.in('shield').length;
+    if (!open && shields && !c.is(i, 'shield')) {
+      // A narrow column straight behind the shields: officer and drummer first, then the others. It opens at the roll.
+      const men = [...c.in('officer'), ...c.in('drum'), ...line(c, s, 'foot')],
+        [right, row] = behind(men.indexOf(i), shields);
+      [out.x, out.z] = spot(s, right, -0.75 - row * 0.8);
+      if (c.is(i, 'foot')) out.anim = A.brace;
+    } else if (c.is(i, 'drum')) [out.x, out.z] = spot(s, 0, -1.4);
     else if (c.is(i, 'officer')) {
       [out.x, out.z] = open ? spot(s, 0.5, 1.3) : spot(s, 0, -2.5);
       if (c.phase === 'roll') out.anim = A.cheer;
     } else if (c.is(i, 'shield')) {
       const n = line(c, s, 'shield').indexOf(i);
-      const alone = c.in('shield').length < 2;
-      [out.x, out.z] = spot(s, (n ? 1 : -1) * (open ? 1.25 : alone ? 0 : 0.4), 0);
+      const alone = shields < 2;
+      [out.x, out.z] = spot(s, (n ? 1 : -1) * (open ? 1.25 : alone ? 0 : 0.34), 0);
       out.anim = A.shieldWall;
     } else {
       // To the left and right of the drum, three wide, and the lane in the middle free.

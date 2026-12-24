@@ -1,7 +1,7 @@
 import { anim as A, unit as U } from '../state.ts';
 import { controlOf, mayControl } from '../control.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
-import { carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+import { SHUT, abreast, carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
 
 // A man with a rope behind two big shields, and blades behind him. The shields part, he steps out before them and
 // swings the hook where everybody can see it, and then he throws. Whom it catches comes flying towards the blades.
@@ -19,9 +19,9 @@ interface State extends Front {
   loose: boolean;
 }
 const STOP = 9.5,
-  /** Metres in 25 ticks: slowly before him, faster while they are far. */
-  STEP = 0.8,
-  FAST = 1.6,
+  /** Metres in 5 ticks: slowly before him, faster while they are far. */
+  STEP = 0.16,
+  FAST = 0.42,
   /** Ticks for which he swings before he may throw. The base adds the warning of the throw. */
   SWING = 30,
   /** After so long the shields close again. */
@@ -35,7 +35,7 @@ const hookmen: Plan<State> = {
   roles: [
     { id: 'hook', units: ['hookman'], least: 1, most: 2 },
     { id: 'shield', units: ['pavise', 'manAtArms'], most: 2 },
-    { id: 'blade', units: ['manAtArms', 'spearman', 'levy', 'knight'], least: 1 },
+    { id: 'blade', units: ['manAtArms', 'spearman', 'levy', 'knight'] },
   ],
   // It was all about the rope.
   after: 'run',
@@ -101,9 +101,9 @@ const hookmen: Plan<State> = {
     }
     face(s, p[0], p[2], 0.12);
     reached(c, s, to);
-    if (c.age % 25 < 5) {
+    if (abreast(c, s, 'shield', 0.8)) {
       const left = off(s, to[0], to[2]) - (to === p ? STOP : 0.5);
-      if (left > 0.2) s.stuck = step(g, s, to[0], to[2], Math.min(left > 6 ? FAST : STEP, left)) ? 0 : s.stuck + 5;
+      if (left > 0.2) s.stuck = step(g, s, to[0], to[2], Math.min(left > 6 ? FAST : STEP, left)) ? 0 : s.stuck + 1;
       else s.stuck = 0;
     }
     if (c.phase === 'rest') {
@@ -131,18 +131,19 @@ const hookmen: Plan<State> = {
         n = men.indexOf(i);
       // Only one steps out. The other has the next throw.
       const turn = c.phase === 'swing' && n === s.swings % men.length;
-      [out.x, out.z] = turn ? spot(s, 0, 1.7) : spot(s, n * 0.8, -0.7);
+      // Until then he walks straight behind one of the shields. Between two of them there is a gap.
+      [out.x, out.z] = turn ? spot(s, 0, 1.7) : spot(s, SHUT * (c.in('shield').length > 1 ? 0.5 - n : n), -0.05);
       if (turn) out.anim = A.operate;
     } else if (c.is(i, 'shield')) {
       const men = line(c, s, 'shield'),
         side = men.indexOf(i) - (men.length - 1) / 2;
-      [out.x, out.z] = spot(s, side * (open ? 3 : 1), open ? 0.4 : 0.8);
+      [out.x, out.z] = spot(s, side * (open ? 3 : SHUT), open ? 0.4 : 0.8);
       out.anim = A.shieldWall;
     } else {
       const men = line(c, s, 'blade'),
         n = men.indexOf(i) - (men.length - 1) / 2;
       // A lane for whoever comes along the rope, with blades on both sides.
-      [out.x, out.z] = open ? spot(s, n < 0 || (n === 0 && men[0] < men[men.length - 1]) ? n * 0.8 - 1.1 : n * 0.8 + 1.1, -0.8) : spot(s, n * 0.95, -2);
+      [out.x, out.z] = open ? spot(s, n < 0 || (n === 0 && men[0] < men[men.length - 1]) ? n * 0.8 - 1.1 : n * 0.8 + 1.1, -0.8) : spot(s, (n < 0 ? -0.5 : 0.5) * SHUT, -0.9 - 0.8 * Math.floor(Math.abs(n)));
       out.anim = A.brace;
     }
   },

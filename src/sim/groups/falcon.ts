@@ -2,7 +2,7 @@ import { anim as A } from '../state.ts';
 import type { Game } from '../index.ts';
 import type { PlayerState } from '../../shared/types.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { between, face, front, gathered, line, off, reached, roofed, sees, spot, step, victim, type Front } from './ground.ts';
+import { carry, between, face, front, gathered, line, off, reached, roofed, sees, spot, step, victim, type Front } from './ground.ts';
 
 // The bird finds him, the dogs drive him, the archers shoot at whatever the bird hangs over. Each of the three is easy
 // to deal with, and without the bird the other two are blind. The bird itself, how it flies and that it can be shot is
@@ -57,9 +57,13 @@ const falcon: Plan<State> = {
   roles: [
     { id: 'master', units: ['falconer'], least: 1, most: 1 },
     { id: 'dog', units: ['dog'] },
+    { id: 'cover', units: ['pavise'], most: 2 },
     { id: 'bow', units: ['longbowman', 'crossbowman'], most: 4 },
   ],
-  begin: (c) => ({ ...front(c), seen: 0, lost: 0, dx: 0, dz: 0, sent: false, side: c.data.id & 1 ? 1 : -1, loose: false }),
+  begin(c) {
+    carry(c);
+    return { ...front(c), seen: 0, lost: 0, dx: 0, dz: 0, sent: false, side: c.data.id & 1 ? 1 : -1, loose: false };
+  },
   think(c, s) {
     const { g } = c,
       p = c.player.position,
@@ -137,8 +141,17 @@ const falcon: Plan<State> = {
     if (s.loose) return false;
     out.pace = 3.2;
     out.yaw = s.yaw;
-    if (c.is(i, 'master')) [out.x, out.z] = spot(s, 0, -3);
-    else {
+    const covers = line(c, s, 'cover');
+    if (c.is(i, 'cover')) {
+      [out.x, out.z] = spot(s, covers.indexOf(i) ? 0.68 : 0, 0.4);
+      out.anim = A.shieldWall;
+    } else if (c.is(i, 'master')) [out.x, out.z] = spot(s, 0, covers.length ? -0.35 : -3);
+    else if (covers.length) {
+      // Behind the second shield, or behind his master. He steps out of it to shoot.
+      const n = line(c, s, 'bow').indexOf(i);
+      [out.x, out.z] = c.phase === 'drive' ? spot(s, n & 1 ? -1.4 : 2.1 + n * 0.5, 0) : spot(s, covers.length > 1 ? 0.68 : 0, (covers.length > 1 ? -0.35 : -1.1) - n * 0.8);
+      out.anim = c.phase === 'drive' ? A.shoot : A.idle;
+    } else {
       const men = line(c, s, 'bow');
       [out.x, out.z] = spot(s, (men.indexOf(i) - (men.length - 1) / 2) * 2 + (men.length === 1 ? 1.3 : 0), 0.5);
       out.anim = c.phase === 'drive' ? A.shoot : A.idle;
@@ -146,7 +159,7 @@ const falcon: Plan<State> = {
   },
   strikes(c, i, s) {
     if (c.is(i, 'bow')) return c.phase === 'drive' && c.age > 30 && c.age < LONG - 40 && !!c.player.markedTicks && !hides(c.g, c.player);
-    return c.is(i, 'dog') ? c.phase === 'drive' && s.sent : c.far(i) < 2.4;
+    return c.is(i, 'dog') ? c.phase === 'drive' && s.sent : c.is(i, 'master') && c.far(i) < 2.4;
   },
   // The bird is shot, or there is nobody under it for eleven seconds.
   broken: (c, s) => s.lost > LOST || c.in('master').some((i) => c.g.s.army.disabled[i] > 0),

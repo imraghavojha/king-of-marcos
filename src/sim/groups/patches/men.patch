@@ -1,0 +1,58 @@
+diff --git a/src/sim/choice.ts b/src/sim/choice.ts
+index 2825eb5..5c4be3c 100644
+--- a/src/sim/choice.ts
++++ b/src/sim/choice.ts
+@@ -23,15 +23,18 @@ interface Kind {
+   /** Under a roof they are of no use. */
+   open?: true;
+ }
+-/** The groups with an idea. Each is chosen as soon as a plan of the same name is registered in groups/. */
++/**
++ * The groups with an idea. Each is chosen as soon as a plan of the same name is registered in groups/. The big shields are
++ * for those the idea depends on: without them the group is shot before it has done anything (tests/sim/groups-shown.test.ts).
++ */
+ export const BANDS: Record<string, Kind> = {
+-  shields: { goals: ['hold', 'kill', 'door'], of: ['pilgrims', 'household', 'redBoar'], units: ['manAtArms', 'manAtArms', 'spearman', 'manAtArms', 'crossbowman', 'crossbowman'], more: ['manAtArms'] },
+-  riders: { goals: ['kill', 'cut'], of: ['orsola', 'household'], units: ['cavalry', 'cavalry', 'spearman', 'spearman', 'levy'], more: ['cavalry'], open: true },
+-  drum: { goals: ['kill', 'hold', 'free'], of: ['pilgrims', 'household'], units: ['drummer', 'sergeant', 'levy', 'spearman', 'levy', 'manAtArms'], more: ['levy'] },
+-  engineers: { goals: ['hold', 'burn', 'door'], of: ['guild', 'redBoar'], units: ['engineer', 'engineer', 'manAtArms', 'crossbowman'], more: ['levy'] },
+-  falcon: { goals: ['cut', 'kill'], of: ['orsola'], units: ['falconer', 'dog', 'dog', 'longbowman'], more: ['dog'], open: true },
+-  hooks: { goals: ['steal', 'cut'], of: ['redBoar', 'guild'], units: ['hookman', 'pavise', 'manAtArms', 'levy'], more: ['levy'] },
+-  archers: { goals: ['hold', 'kill'], of: ['redBoar', 'pilgrims', 'household'], units: ['longbowman', 'longbowman', 'manAtArms', 'spearman', 'levy'], more: ['manAtArms'], open: true },
++  shields: { goals: ['hold', 'kill', 'door'], of: ['pilgrims', 'household', 'redBoar'], units: ['pavise', 'pavise', 'pavise', 'spearman', 'crossbowman', 'crossbowman'], more: ['manAtArms'] },
++  riders: { goals: ['kill', 'cut'], of: ['orsola', 'household'], units: ['cavalry', 'cavalry', 'pavise', 'spearman', 'levy'], more: ['cavalry'], open: true },
++  drum: { goals: ['kill', 'hold', 'free'], of: ['pilgrims', 'household'], units: ['drummer', 'sergeant', 'pavise', 'pavise', 'levy', 'spearman', 'levy'], more: ['levy'] },
++  engineers: { goals: ['hold', 'burn', 'door'], of: ['guild', 'redBoar'], units: ['engineer', 'engineer', 'pavise', 'pavise', 'pavise', 'crossbowman'], more: ['levy'] },
++  falcon: { goals: ['cut', 'kill'], of: ['orsola'], units: ['falconer', 'pavise', 'dog', 'dog', 'longbowman'], more: ['dog'], open: true },
++  hooks: { goals: ['steal', 'cut'], of: ['redBoar', 'guild'], units: ['hookman', 'pavise', 'pavise', 'manAtArms', 'levy'], more: ['levy'] },
++  archers: { goals: ['hold', 'kill'], of: ['redBoar', 'pilgrims', 'household'], units: ['longbowman', 'longbowman', 'pavise', 'pavise', 'spearman', 'levy'], more: ['manAtArms'], open: true },
+   smoke: { goals: ['kill', 'burn', 'door'], of: ['pilgrims', 'lantern', 'guild'], units: ['censer', 'manAtArms', 'manAtArms', 'levy', 'levy'], more: ['levy'] },
+ };
+ /** A group the director could send now. */
+diff --git a/tests/sim/groups-shown.test.ts b/tests/sim/groups-shown.test.ts
+new file mode 100644
+index 0000000..0460b1e
+--- /dev/null
++++ b/tests/sim/groups-shown.test.ts
+@@ -0,0 +1,21 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { field, band, gunner, phases, run, PLAIN } from './groups-field.ts';
++import '../../src/sim/groups/index.ts';
++
++// A group has an idea only if one gets to see it. Here somebody who shoots as people do stands 28 m from them in the
++// open and fires as soon as they are in order. In at least so many of twelve games they do what they came for.
++const act = { shields: ['volley', 6], drum: ['roll', 9], archers: ['rain', 6], falcon: ['drive', 9], smoke: ['rush', 9], engineers: ['built', 3], riders: ['charge', 4], hooks: ['swing', 9] } as const;
++
++for (const id of Object.keys(act) as (keyof typeof act)[])
++  test(`${id}: one sees what they are for before they are beaten`, () => {
++    const [phase, least] = act[id];
++    let seen = 0;
++    for (let seed = 1; seed <= 12; seed++) {
++      const { g } = field({ kind: id, far: 28, level: 'hard', seed, weapons: ['carbine', 'pistol'] }),
++        all = run(g, 45, gunner(seed, undefined, (g) => g.s.time > 70, seed % 2 === 0, PLAIN), () => g.s.players[0].health <= 0 || (g.s.time > 100 && !band(g)));
++      if (phases(all, `band/${id}/${phase}`).length) seen++;
++    }
++    if (process.env.SHOW) console.log(`# ${id}: ${seen} of 12`);
++    assert.ok(seen >= least, `${seen} of 12`);
++  });

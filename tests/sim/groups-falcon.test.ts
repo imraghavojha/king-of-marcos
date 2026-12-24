@@ -36,7 +36,9 @@ test('falcon: under a roof, in smoke or in water nothing comes, and after eleven
       watch(t, g, k);
       if (how === 'smoke' && t % 60 === 0) g.s.smoke.push({ soldier: 61000 + t, position: [0, 1, 0], radius: 3.5, ticks: 70 });
     });
-    assert.equal(all.filter((e) => e.type === 'playerHurt').length, 0, how);
+    // Afterwards they are soldiers like others, and a dog may come back for him.
+    const over = phases(all, `band/${ID}/broken`)[0]?.t ?? Infinity;
+    assert.equal(all.filter((e) => e.type === 'playerHurt' && e.t < over).length, 0, how);
     assert.equal(phases(all, `band/${ID}/drive`).length, 0, how);
     assert.equal(phases(all, `band/${ID}/broken`).length, 1, how);
   }

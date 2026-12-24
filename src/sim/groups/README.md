@@ -63,4 +63,12 @@ Three existing signals are used where they fit: `horses/line/group`, `garage/pic
 |---|---|
 | `hears` | A plan thinks every fifth tick and misses four bangs in five. With this it is told by `explode()`. The riders already have their answer to it: **without this patch a loud noise does not scare the horses** |
 | `unseen` | A group with something to do that is not the player drops it as soon as he cannot see them, and comes for him. DIRECTOR.md wants engineers at work out of sight |
+| `men` | Who comes, in `choice.ts`: big shields for those the idea depends on. Without them most groups are shot before they have done anything (numbers in its test, `groups-shown`) |
 | `ride` | A horse stops for half a second in the middle of a charge so that its rider can strike |
+
+## If you write another plan
+
+- `least` in a role means: without them it is over. Only for those the idea depends on, never for those who stand in front.
+- Call `carry()` in `begin` when there are big shields. Otherwise they plant them where they are and stay behind.
+- A shield covers its bearer and whoever stands straight behind him. Between two of them there is a gap: `behind()`.
+- Under fire men with shields fall behind. A front waits for them: `abreast()`. None of this shows as long as nobody shoots.

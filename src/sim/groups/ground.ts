@@ -29,7 +29,7 @@ export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const across = (g: Game, f: { yaw: number }, i: number) => g.s.army.view.x[i] * Math.cos(f.yaw) - g.s.army.view.z[i] * Math.sin(f.yaw);
 
 export function front(c: Band, lead = c.men): Front {
-  const [x, y, z] = c.centre(lead),
+  const [x, y, z] = c.centre(lead.length ? lead : c.men),
     p = c.player.position,
     f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length, there: false };
   f.row = [...c.men].sort((i, j) => across(c.g, f, i) - across(c.g, f, j) || i - j);
@@ -40,6 +40,28 @@ export const line = (c: Band, f: Front, role: string) => {
   const men = c.in(role);
   return f.row.filter((i) => men.includes(i));
 };
+/**
+ * Every hit throws a man with a big shield out of step. The front waits for them, or those behind would walk past their own
+ * shields. `ahead`: where the shields should be. Whoever is far away or lies on the ground is not waited for.
+ */
+export function abreast(c: Band, f: Front, role: string, ahead: number) {
+  const { view: v, stun } = c.g.s.army;
+  return c.in(role).every((i) => {
+    const x = v.x[i] - f.x,
+      z = v.z[i] - f.z;
+    return stun[i] > 0 || x * x + z * z > 25 || -x * Math.sin(f.yaw) - z * Math.cos(f.yaw) > ahead - 0.55;
+  });
+}
+/** Metres between two big shields. Closer, and they push each other apart. */
+export const SHUT = 0.68;
+/** The place of number `n` straight behind one of so many shields: metres to the right, and the row. Between two shields there is a gap. */
+export function behind(n: number, shields: number): [right: number, row: number] {
+  const k = Math.max(1, shields),
+    // From the middle outwards.
+    file = n % k,
+    side = (file + 1) >> 1;
+  return [((k % 2 ? 0 : 0.5) + (file % 2 ? -side : side)) * SHUT, Math.floor(n / k)];
+}
 /** Metres to the right of the middle and in front of it, in the world. */
 export const spot = (f: Front, right: number, ahead: number): [number, number] => [
   f.x + Math.cos(f.yaw) * right - Math.sin(f.yaw) * ahead,

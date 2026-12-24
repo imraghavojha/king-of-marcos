@@ -1,9 +1,9 @@
 import type { Game } from '../index.ts';
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
-import { anim as A } from '../state.ts';
+import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, type Front } from './ground.ts';
+import { carry, face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, type Front } from './ground.ts';
 
 // Spears hold one side, riders come from the other. They ride to his flank, stand there side by side, lower their
 // lances, and go: through the place where he stood, out on the other side, and round again. A step out of the line is
@@ -22,6 +22,8 @@ interface State extends Front {
   fenced: number;
   side: number;
   width: number;
+  /** Rides so far. The first one comes as soon as they are at his side. */
+  rides: number;
   loose: boolean;
 }
 const STOP = 10.5,
@@ -85,9 +87,12 @@ const riders: Hearing<State & { fled: boolean }> = {
   id: 'riders',
   roles: [
     { id: 'rider', units: ['cavalry'], least: 1 },
-    { id: 'spear', units: ['spearman', 'levy', 'manAtArms'], least: 1 },
+    { id: 'spear', units: ['spearman', 'levy', 'manAtArms', 'pavise'] },
   ],
-  begin: (c) => ({ ...front(c, c.in('spear')), px: 0, py: 0, pz: 0, dx: 0, dz: 1, far: 0, fenced: 0, side: c.data.id & 1 ? 1 : -1, width: 6, loose: false, fled: false }),
+  begin(c) {
+    carry(c);
+    return { ...front(c, c.in('spear')), px: 0, py: 0, pz: 0, dx: 0, dz: 1, far: 0, fenced: 0, side: c.data.id & 1 ? 1 : -1, width: 6, rides: 0, loose: false, fled: false };
+  },
   think(c, s) {
     const { g } = c,
       { player } = c,
@@ -121,7 +126,7 @@ const riders: Hearing<State & { fled: boolean }> = {
       }
       s.fenced = s.far ? 0 : s.fenced + 1;
       const there = ready(c, s);
-      if (s.far && there && (there === c.in('rider').length ? c.age > READY : c.age > LATE) && player.vehicle === null) {
+      if (s.far && there && (there === c.in('rider').length ? !s.rides || c.age > READY : c.age > LATE) && player.vehicle === null) {
         g.events.push({ type: 'mission', id: g.mission.id, phase: 'horses/line/group', at: [s.px, s.py + 1.6, s.pz] });
         c.enter('line');
       }
@@ -138,6 +143,7 @@ const riders: Hearing<State & { fled: boolean }> = {
       }
       if (c.age >= tell) {
         s.far = runway(g, s.px, s.py, s.pz, s.dx, s.dz, s.far + BEYOND);
+        s.rides++;
         c.enter('charge');
       }
       return;
@@ -183,7 +189,7 @@ const riders: Hearing<State & { fled: boolean }> = {
     else if (Math.hypot(out.x - c.g.s.army.view.x[i], out.z - c.g.s.army.view.z[i]) > 1.5) delete out.yaw;
   },
   strikes(c, i, s) {
-    if (!c.is(i, 'rider')) return c.far(i) < 3.6;
+    if (!c.is(i, 'rider')) return c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6;
     const v = c.g.s.army.view,
       p = c.player.position;
     // Never backwards at somebody he has passed.
