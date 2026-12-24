@@ -1,0 +1,103 @@
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index 0ddb4655..51017976 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -7,7 +7,7 @@ import { habitsTick, recall, tell } from './habits.ts';
+ import { initialSets, applyHeroSets } from './hero-sets.ts';
+ import { approach } from './approach.ts';
+ import { parkingTick } from './parked-combat.ts';
+-import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
++import type { InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
+ import { MAX_PLAYERS } from '../shared/constants.ts';
+ import { onGrid, newMotion } from '../shared/movement.ts';
+ import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+@@ -106,6 +106,8 @@ const clean = (f: InputFrame) => ({
+ });
+ export class Game implements Sim {
+   lag: { rewind(player: number, id: number, out: Float32Array): boolean } | null = null;
++  /** Online: who got into a car last, in which tick, and how he stood before. */
++  readonly pulled = new WeakMap<PlayerState, Pick<PlayerState, 'position' | 'velocity' | 'motion' | 'stance' | 'deck'> & { time: number }>();
+   past = new Float32Array(4);
+   get viewDistance() {
+     return this.s.weather === 'fog' ? 95 : this.s.weather === 'mist' ? 180 : 500;
+diff --git a/src/sim/vehicles.ts b/src/sim/vehicles.ts
+index c3c5d0c5..04deca71 100644
+--- a/src/sim/vehicles.ts
++++ b/src/sim/vehicles.ts
+@@ -77,6 +77,8 @@ export function enter(g: Game, p: PlayerState, apply = true) {
+   }
+   if (selected < 0) return false;
+   if (apply) {
++    // How he stood there. His own machine does not know that the door is locked, and goes on from here.
++    if (g.lag) g.pulled.set(p, { time: g.s.time, position: [...p.position], velocity: [...p.velocity], motion: { ...p.motion! }, stance: p.stance, deck: p.deck });
+     p.vehicle = selected;
+     g.s.vehicles[p.vehicle].occupants.push(p.id);
+     if (g.s.vehicles[p.vehicle].runaway) {
+@@ -99,6 +101,15 @@ export function enter(g: Game, p: PlayerState, apply = true) {
+ }
+ export function exit(g: Game, p: PlayerState) {
+   if (p.vehicle === null) return;
++  // In and out again in one tick: the mission does not let anybody in yet. Then he has only pulled at the door, and nothing has happened to him.
++  const before = g.pulled.get(p);
++  if (before?.time === g.s.time) {
++    const { occupants } = g.s.vehicles[p.vehicle];
++    occupants.splice(occupants.indexOf(p.id), 1);
++    p.vehicle = null;
++    Object.assign(p, { position: before.position, velocity: before.velocity, motion: before.motion, stance: before.stance, ...(before.deck !== undefined && { deck: before.deck }) });
++    return;
++  }
+   const v = g.s.vehicles[p.vehicle],
+     h = handling[v.kind];
+   const index = v.occupants.indexOf(p.id),
+diff --git a/tests/net/locked.test.ts b/tests/net/locked.test.ts
+new file mode 100644
+index 00000000..c0964c56
+--- /dev/null
++++ b/tests/net/locked.test.ts
+@@ -0,0 +1,46 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { Button as B, type InputFrame } from '../../src/shared/types.ts';
++import { Game, type Mission } from '../../src/sim/index.ts';
++import { polygon } from '../../src/sim/region.ts';
++import { exit } from '../../src/sim/vehicles.ts';
++import { arena, config } from '../sim/arenas.ts';
++import { Evening, LINES } from './friends.ts';
++
++/** A car that nobody may sit in yet, as in missions 3, 11 and 13: the mission puts everybody out again who gets in. */
++const street = () => {
++  let g: Game | null = null, times = 0;
++  const locked = { id: 'one', region: ['street'], beacon: null, quiet: true, done: (c: { players: readonly { vehicle: number | null }[] }) => { for (const p of g?.s.players ?? []) if (p.vehicle !== null) { exit(g!, p); times++; } return c.players.length > 9; } };
++  return {
++    mission: arena({ start: [-8, 0, 1.75], setup: [{ vehicle: 'suburban', at: [0, 0, 0], yaw: Math.PI / 2 }] as Mission['setup'], areas: { street: polygon([[-90, -90], [90, -90], [90, 90], [-90, 90]], 0, 2) } as Mission['areas'], acts: [locked] as unknown as Mission['acts'] }),
++    plays: (game: Game) => { g = game; }, get times() { return times; },
++  };
++};
++/** Runs along the car and back, and presses use all the time. */
++const child = (t: number): Partial<InputFrame> => ({ yaw: 0, moveX: t % 130 < 65 ? 1 : -1, buttons: t % 6 < 3 ? B.use : 0 });
++
++for (const ping of [80, 150]) test(`who runs past a locked car and pulls at its door runs on, at ${ping} ms`, async () => {
++  const s = street(), e = new Evening(LINES[ping], 1, { mission: s.mission });
++  await e.arrive('arena');
++  await e.arrive();
++  s.plays(e.game);
++  const [f, g] = e.friends;
++  f.hand = g.hand = () => ({});
++  await e.run(1.7);
++  f.pulls.length = f.worst.length = f.steps = 0;
++  f.hand = child;
++  await e.run(13);
++  const told = f.heard.get('moved 0')?.length ?? 0, pulls = f.pulls.filter((p) => p.metres > 0.3), worst = Math.max(0, ...f.pulls.map((p) => p.metres));
++  e.end();
++  assert.ok(s.times > 10, `he gets in and is put out again: ${s.times}`);
++  assert.deepEqual([pulls.length, told], [0, 0], `he is pulled back ${pulls.length} times, by up to ${worst.toFixed(2)} m`);
++});
++
++test('alone at home nothing is different: he stands beside the door', () => {
++  const s = street(), g = new Game(config(3, 1), { mission: s.mission });
++  s.plays(g);
++  g.s.players[0].position = [0.4, 0, 1.75];
++  for (let i = 0; i < 3; i++) { g.input(0, { seq: i + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: i ? B.use : 0, weaponSlot: 0 }); g.tick(); }
++  assert.equal(s.times, 1);
++  assert.ok(Math.abs(g.s.players[0].position[0]) < 0.01, String(g.s.players[0].position));
++});

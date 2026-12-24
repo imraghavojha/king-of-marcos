@@ -1,8 +1,8 @@
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index 2fbe6250..df4ecffa 100644
+index 2fbe6250..a9e1ae03 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
-@@ -303,19 +303,40 @@ export class Game implements Sim {
+@@ -303,19 +303,43 @@ export class Game implements Sim {
      this.events.length = 0;
      this.restored = true;
    }
@@ -46,6 +46,9 @@ index 2fbe6250..df4ecffa 100644
 +      // In a car he may change seats. What counts is where the car is. A mission that flies one through the air does that in every tick.
 +      const [x, y, z] = (p.vehicle === null ? p : this.s.vehicles[p.vehicle]).position, far = Math.hypot(x - at[0], y - at[1], z - at[2]);
 +      if (!far) continue;
++      // He runs against a rail that is nowhere but in the mission: it takes back his own step, and he is where he was a tick ago. Nothing to see.
++      const from = start.find((o) => o.id === id);
++      if (far < 0.8 && p.vehicle === null && from?.seat === null && Math.hypot(x - from.at[0], y - from.at[1], z - from.at[2]) < 0.35) continue;
 +      // A rail he leans on pushes him back by less than a step. And whoever is held in one place is put there once: what he walks meanwhile is undone.
 +      const last = this.put.get(id), held = !!last && (last.time === this.s.time - 1 || Math.hypot(last.at[0] - x, last.at[2] - z) < 0.05), steps = held ? Math.max(1, this.s.kit[i].moves?.length ?? 1) : 1;
 +      this.put.set(id, { time: this.s.time, at: [x, y, z] });
@@ -53,7 +56,7 @@ index 2fbe6250..df4ecffa 100644
      }
    }
    warnFall(building: number, panels: number[], position: Vec3, seed: number) {
-@@ -398,7 +419,7 @@ export class Game implements Sim {
+@@ -398,7 +422,7 @@ export class Game implements Sim {
      }
      s.time++;
      s.noise = 0;
@@ -62,7 +65,7 @@ index 2fbe6250..df4ecffa 100644
      beginPieces(this);
      for (let i = 0; i < s.players.length; i++) playerTick(this, i);
      if (this.world.under) underTick(this);
-@@ -441,9 +462,11 @@ export class Game implements Sim {
+@@ -441,9 +465,11 @@ export class Game implements Sim {
          reserves(this);
        }
      }
@@ -74,7 +77,7 @@ index 2fbe6250..df4ecffa 100644
      takeLanes(this);
      tell(this);
      // Mission hooks can govern the motor after the physics step.
-@@ -471,7 +494,6 @@ export class Game implements Sim {
+@@ -471,7 +497,6 @@ export class Game implements Sim {
        for (const k of s.kit) k.self = true;
        this.checkpoint = this.save();
      }
@@ -84,10 +87,10 @@ index 2fbe6250..df4ecffa 100644
      this.walls.check(this.events, s.heroSets);
 diff --git a/tests/net/told.test.ts b/tests/net/told.test.ts
 new file mode 100644
-index 00000000..be51701d
+index 00000000..77de9d00
 --- /dev/null
 +++ b/tests/net/told.test.ts
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,75 @@
 +import assert from 'node:assert/strict';
 +import { test } from 'node:test';
 +import type { Act } from '../../src/sim/mission.ts';
@@ -154,4 +157,12 @@ index 00000000..be51701d
 +  let inside = 0;
 +  for (let i = 0; i < 40; i++) assert.deepEqual(tick((p) => { if (p.vehicle !== null) { inside++; exit(g, p); } }, 1, { buttons: i % 4 < 2 ? Button.use : 0 }), []);
 +  assert.ok(inside > 5, 'he gets in and is put out again');
++});
++
++test('who runs against a rail of the mission sees nothing of it', () => {
++  const { tick } = hand();
++  // Its own step and a slide down the tilted deck, taken back in every tick.
++  let edge = NaN, held = 0;
++  for (let i = 0; i < 60; i++) assert.deepEqual(tick((p) => { if (Number.isNaN(edge)) edge = p.position[0] + 1; p.position[0] += 0.15; if (p.position[0] > edge) { p.position[0] = edge; held++; } }, 1, { moveX: 1, buttons: Button.sprint }), []);
++  assert.ok(held > 40);
 +});

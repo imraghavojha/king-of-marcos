@@ -12,7 +12,7 @@ index b5c020d2..1115308c 100644
    return [a[0] + e.tx * u + e.ox * off, a[1] + e.ty * u - depth, a[2] + e.tz * u + e.oz * off];
  }
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index 9d9c895d..aca60bed 100644
+index 4bd7392a..99102953 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
 @@ -40,6 +40,7 @@ import { Runtime } from './runtime.ts';

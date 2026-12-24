@@ -1,8 +1,17 @@
-state: ready
-step: all patches of the network faults are in tests/needs/net/ (README.md there); the last check with all of them together is running
-## Repairs of the network faults (build 4866962e)
+state: working
+step: network of the new walk that goes live (ec0bb15b), missions 07 to 10, 12, 14 to 16, into net7/; the patches wait for the trial build
+## Repairs of the network faults
+**For builds from 5a86579a on: `tests/needs/net/on-3f44bfb3/`** (1b, 2, 3, 5, 6; own-tick.ts has cured 1 and 4). What follows is the first set, for 4866962e.
 Patches one by one in `tests/needs/net/`, with cause, proof, test and owner in its `README.md`. The engine in this branch is unpatched.
 Ready: `1-load`, `1b-dragged-on-the-load`, `2-told`, `3-locked-door`, `4-horse`, `5-use-key`, `6-hung-by-hand`, in this order.
+
+Checked together: `tests/net` 102 of 102, `tests/sim` 715 of 715, 33 recordings of all sixteen missions the same to the last digit of the state.
+No patch touches `src/shared/movement.ts`, soldiers or speeds.
+
+**Open**
+- The way of the horses in 15 has kinks at the ramp of the pool, 0.21 m, on a clean line too. For the author of 15.
+- Whoever takes a friend's hand at an edge is moved up to 2.2 m by `src/sim/heave.ts` without his own screen knowing (09, 151.9 s).
+- When somebody really changes seats in a car, his figure hops for the others (`src/client/characters/players`). Not touched, there is no graphics chip here.
 
 **Needs from others:** `src/client/stage/heave.ts:178` draws moving pieces at the player's own clock, but friends and soldiers at the clock of the playout.
 On a load at 11 to 16 m/s friends are drawn about ten ticks, 3.7 to 5 m, behind it. Found by reading and calculating, not seen in a picture. Not patched, not asked for.

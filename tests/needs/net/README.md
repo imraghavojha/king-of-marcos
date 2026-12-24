@@ -1,6 +1,8 @@
 # Repairs of the network faults, one patch each
 
-On build `4866962e`. Nothing of this is applied in this branch: take what you want, in this order.
+**For builds from `5a86579a` on take the set in `on-3f44bfb3/`.** What follows is build `4866962e`.
+
+Nothing of this is applied in this branch: take what you want, in this order.
 
 ```bash
 git apply tests/needs/net/1-load.patch
@@ -21,7 +23,7 @@ State and events are compared at every mark, to the last digit.
 | `3-locked-door` | engine: `src/sim/vehicles.ts` | | 33 of 33 the same |
 | `4-horse` | engine, vehicles: `drive()` in `src/sim/vehicles.ts` | 1 | 33 of 33 the same, played with 1 to 5 together |
 | `5-use-key` | engine: `src/sim/vehicles.ts`, client: `src/client/core/mirror.ts` | 1 to 4 | 33 of 33 the same, played with 1 to 5 together |
-| `6-hung-by-hand` | engine: `src/sim/index.ts`; the author of 02 for information | 1 to 5 | being played with all together |
+| `6-hung-by-hand` | engine: `src/sim/index.ts`; the author of 02 for information | 1 to 5 | 33 of 33 the same, played with all together |
 
 Before and after of the replays: `before-after/`. The evenings are `tests/net/evening.ts`, seed 1.
 
@@ -66,7 +68,8 @@ the late steps of their driver moved the car. Now 0.
 **The rule:** the state is the same to the last digit. There are six more `moved`: three in 04 `The tower` (2.38 to 2.50 m) and three in 11 (1.03, 0.73 and 0.38 m).
 All are settings by hand that were below the old limit, which is what you asked for. It does mean a blink in solo play there too.
 
-**Chosen:** less than 30 cm is not told, or the screen would blink whenever somebody leans on a rail (10 pushes 14 cm a tick there).
+**Chosen:** a rail that only exists in the mission and takes back his own step (04, the deck of the tower on newer builds) is not told, he stays where he was.
+Less than 30 cm is not told, or the screen would blink whenever somebody leans on a rail (10 pushes 14 cm a tick there).
 In a vehicle the limit is 2.5 m, because 01 flies a car by hand at a metre a tick. Tests: `told.test.ts`.
 
 ## 3 The friend who runs past the van (03 `among`)
@@ -130,3 +133,28 @@ over the lip. It sets only the hang, not the place, and the next ticks pull him 
 After, six hangs set by hand are told, each once, and the eye blinks over them. The worst jerk on foot in the whole evening goes from 4.64 to 0.32 m.
 **What is left:** about 1.1 m where the climb goes over into the hang, and up to 1.8 m when the mission pulls somebody up. Both slide. The mission pushes the climbers on a little
 in every tick, and his own machine does not know that. Test: `hung.test.ts`.
+
+## All of them together
+Applied in this order on `4866962e`:
+- `tests/net` 102 of 102, `tests/sim` 715 of 715, no new type error.
+- `life.ts` for 02, 03, 08, 14 and 15: 40 of 40 cases good, as before.
+- `tests/missions`: `b-game`, `command`, `dine-in`, `epiphany`, `gym`, `life-14`, `life-15` and `office`, 285 of 285, as before. `toll-road` was stopped after 400 s with and
+  without the patches, so it has shown nothing. The other files were not played.
+- 33 of 33 recordings the same in every digit of the state, and only the six `moved` of patch 2 in the events.
+- The recordings are games without a room. In a room with a clean line 3, 5 and 6 do change something: see 3 for the locked door, 5 for the seats and the glide, 6 for the blink.
+
+Evenings, one seed each, jumps over 2.5 m on any screen:
+
+| | before | after |
+|---|---|---|
+| 02, five minutes at 80 | 8 | 0 |
+| 02, seven minutes at 150 | 14 | 0 |
+| 14, two minutes at 80 | 12 | 0 |
+| 14, two minutes at 150 | 20 | 0 |
+| 04, eight minutes, and 10, the tour, at 150 | 0 | 0 |
+| 09, the tour at 150 | 0 | 2 |
+
+The two in 09 are one moment (151.9 s, 2.77 m): somebody takes a friend's hand at an edge and the engine moves him 2.2 m over to him, which his own screen does not know.
+That is `src/sim/heave.ts`, in no patch, and it did not come up in the evening before because the test players went another way.
+
+Patch 2 got the exception for rails after these evenings. The recordings and all tests of `tests/net` and `tests/sim` were repeated with it, the evenings were not.

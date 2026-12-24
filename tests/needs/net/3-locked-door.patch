@@ -1,5 +1,5 @@
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index df4ecffa..8e788769 100644
+index a9e1ae03..fa334fbf 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
 @@ -7,7 +7,7 @@ import { habitsTick, recall, tell } from './habits.ts';

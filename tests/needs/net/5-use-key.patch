@@ -59,7 +59,7 @@ index a6e74356..2e06321a 100644
  /** Two rotations one step apart: a normalized blend is as good as a slerp. */
  export function between(a: Quat, b: Quat, t: number): Quat {
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index 8e788769..9d9c895d 100644
+index fa334fbf..4bd7392a 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
 @@ -39,7 +39,7 @@ import { interact, inventory, playerTick } from './players.ts';
@@ -80,7 +80,7 @@ index 8e788769..9d9c895d 100644
    /** Online: who got into a car last, in which tick, and how he stood before. */
    readonly pulled = new WeakMap<PlayerState, Pick<PlayerState, 'position' | 'velocity' | 'motion' | 'stance' | 'deck'> & { time: number }>();
    past = new Float32Array(4);
-@@ -469,6 +471,7 @@ export class Game implements Sim {
+@@ -472,6 +474,7 @@ export class Game implements Sim {
      else if (s.objective && !s.openingHold) this.runtime.advance();
      else if (s.openingHold) s.since = s.time;
      this.unsaid(start, turn);
