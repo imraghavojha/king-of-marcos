@@ -7,7 +7,7 @@ import { bigActs, hasMoment, mattersNow, trespass, waitsFor, type Matter } from 
 import { Player, Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
-import { HABITS, turning, unseen, watch, type Habit, counted, IMPATIENT, type Miss } from '../../tools/lab/moments.ts';
+import { HABITS, turning, unseen, watch, type Habit, counted, verdicts, type Told1, IMPATIENT, type Miss } from '../../tools/lab/moments.ts';
 import { planMoment } from '../../tools/lab/plan.ts';
 import { Lens, project, sight, type Eye, type Seen } from '../../tools/lab/view.ts';
 
@@ -213,4 +213,14 @@ test('a moment one only comes to from the act before is watched from there', () 
   m.acts = [{ id: 'before', region: ['before'], beacon: 'here2', quiet: true, done: (c) => { first = false; return c.players.some((p) => p.position[2] < 20); } }, { ...m.acts![0], region: ['here'], beacon: () => (first ? [0, 0, 60] : [0, 0, -6]) }];
   m.areas.here = { center: [0, 0, -10], radius: 30 };
   const w = play(m, 'plays along'); assert.ok(w.misses.every((x) => x.rule !== 'moment never began'), w.misses.map((x) => x.what).join());
+});
+test('a step passes if it passes in two of three seeds, and the impatient one never decides', () => {
+  const look = (step: string, seen: boolean) => ({ step, player: 0, seen, share: seen ? 0.9 : 0.2, secs: 4, late: 0.5 });
+  const game = (seed: number, habit: Told1['habit'], blind: string[] = [], never = ''): Told1 => ({ place: 'x', seed, habit, never, looks: never ? [] : ['a', 'b'].map((s) => look(s, !blind.includes(s))) });
+  const pass = (told: Told1[]) => verdicts(told).map((v) => `${v.step} ${v.passes} ${v.seen}`);
+  assert.deepEqual(pass([game(1, 'stops', ['a']), game(2, 'stops'), game(3, 'stops')]), ['a true 0,1,1', 'b true 1,1,1']);
+  assert.deepEqual(pass([game(1, 'stops', ['a']), game(2, 'stops', ['a']), game(3, 'stops')]), ['a false 0,0,1', 'b true 1,1,1']);
+  assert.deepEqual(pass([1, 2, 3].map((n) => game(n, 'runs back', ['a']))), ['a true 0,0,0', 'b true 1,1,1']);
+  // Whoever never comes to it counts, even the impatient one.
+  assert.deepEqual(pass([1, 2, 3].flatMap((n) => [game(n, 'stops'), game(n, 'runs back', [], 'nobody got there')])), ['a false 1,1,1', 'b false 1,1,1']);
 });
