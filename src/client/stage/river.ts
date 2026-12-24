@@ -252,6 +252,10 @@ export const river = {
     p.box(0x6a5238, [-0.62, 0.05, 0.1], [0.34, 0.1, 0.3], [0, -0.4, 0], 0.035);
     p.rod(wood, [-0.95, 0.04, -0.4], [0.85, 0.05, -0.32], 0.035);
   },
+  /** One metre of fishing line along z. Thicker than a real one, or nobody sees it at all. */
+  cast(p: Part) {
+    p.rod(paper, [0, 0, -0.5], [0, 0, 0.5], 0.006);
+  },
   /** One metre of wet rope along z. */
   tow(p: Part) {
     p.rod(0x8b7449, [0, 0, -0.5], [0, 0, 0.5], 0.035);

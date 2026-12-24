@@ -471,6 +471,84 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 | rope/bank | The river is free. Missions after this one remember it. |
+| life/shield | A round shield against a stone at the ford. Somebody means to come back for it. |
+| life/rope | The loose end of a rope, and two men who pull on the other one. |
+| life/wedges | A crate of six oak wedges with rags round them. It burns. |
+| life/candles | Four candles in half bottles before four spades. They burn straight. |
+| life/boat | A bark boat as long as a hand, with a candle. It moves to the nearest one. |
+| life/vest | The last life jacket, on a hook. |
+| life/bucket | A bucket beside pulled-up wild rice. Two plants more in the tub. |
+| life/cup | Something hot in the cup of a flask, on a cooler. |
+| life/saw | The bow saw in the west wedge goes on where somebody stopped. |
+| life/ford/up0 | He takes his friend's shield on his shoulder and goes into the water. |
+| life/ford/over0 | He puts down his friend's shield on the other side. |
+| life/ford/up1 | He takes his own shield on his shoulder and goes into the water. |
+| life/ford/over1 | He puts down his own shield on the other side. |
+| life/ford/up2 | He takes a pack on his shoulder and goes into the water. |
+| life/ford/over2 | He puts down a pack on the other side. |
+| life/ford/up3 | He takes a cooking pot on his shoulder and goes into the water. |
+| life/ford/over3 | He puts down a cooking pot on the other side. |
+| life/ford/lost | He has come back for a shield that is not there. He looks round, goes over and sits down. |
+| life/ford/out | The drum has stopped. He has his friend under the arm and goes up the bank. |
+| life/vest/0 | The first of the three has the life jacket now. |
+| life/vest/1 | The second of the three has the life jacket now. |
+| life/vest/2 | The third of the three has the life jacket now. |
+| life/vests/look | They run to the pool, one of them still in the jacket. |
+| life/afloat | One man in an orange jacket goes round and round in the pool, waving. |
+| life/stuck/free | He comes out of the mud with a jerk, without his boot. |
+| life/stuck/down | They let go of the rope and lie flat. |
+| life/table/pour | The engineer pours water behind the toy dam. |
+| life/table/left | He pulls the left peg. It stands. |
+| life/table/right | He pulls the right peg. It still stands. |
+| life/table/middle | He pulls the middle one. Two levies have wet feet. |
+| life/table/again | He puts the pegs back in and starts again. |
+| life/leavers/away | Both drop what they hold and run west. |
+| life/lit/0 | The priest lights the candle in boat 1. |
+| life/lit/1 | The priest lights the candle in boat 2. |
+| life/lit/2 | The priest lights the candle in boat 3. |
+| life/lit/3 | The priest lights the candle in boat 4. |
+| life/lit/4 | The priest lights the candle in boat 5. |
+| life/lit/5 | The priest lights the candle in boat 6. |
+| life/lit/6 | The priest lights the candle in boat 7. |
+| life/lit/7 | The priest lights the candle in boat 8. |
+| life/lit/8 | The priest lights the candle in boat 9. |
+| life/keep/0 | Two hands round boat 1. Its flame stands straight and stays. |
+| life/keep/1 | Two hands round boat 2. Its flame stands straight and stays. |
+| life/keep/2 | Two hands round boat 3. Its flame stands straight and stays. |
+| life/keep/3 | Two hands round boat 4. Its flame stands straight and stays. |
+| life/keep/4 | Two hands round boat 5. Its flame stands straight and stays. |
+| life/keep/5 | Two hands round boat 6. Its flame stands straight and stays. |
+| life/keep/6 | Two hands round boat 7. Its flame stands straight and stays. |
+| life/keep/7 | Two hands round boat 8. Its flame stands straight and stays. |
+| life/keep/8 | Two hands round boat 9. Its flame stands straight and stays. |
+| life/crushed/0 | Boat 1 is under a boot. |
+| life/crushed/1 | Boat 2 is under a boot. |
+| life/crushed/2 | Boat 3 is under a boot. |
+| life/crushed/3 | Boat 4 is under a boot. |
+| life/crushed/4 | Boat 5 is under a boot. |
+| life/crushed/5 | Boat 6 is under a boot. |
+| life/crushed/6 | Boat 7 is under a boot. |
+| life/crushed/7 | Boat 8 is under a boot. |
+| life/crushed/8 | Boat 9 is under a boot. |
+| life/boats/prays | He goes down on his knees between his boats and does not look up. |
+| life/boats/looks | He stands and looks up the river. |
+| life/rice/1 | Plant 1 stands in the tub. |
+| life/rice/2 | Plant 2 stands in the tub. |
+| life/rice/3 | Plant 3 stands in the tub. |
+| life/rice/4 | Plant 4 stands in the tub. |
+| life/rice/5 | Plant 5 stands in the tub. |
+| life/rice/6 | Plant 6 stands in the tub. |
+| life/rice/duck | She stops where she is, bent over what she carries. |
+| life/angler/hush | He points at whoever is loud, and turns back to his float. |
+| life/ford/stare | He stops in the water with his arms full. |
+| life/vests/stare | All three have seen it. Nobody says anything. |
+| life/stuck/stare | They look round, the rope still in their hands. |
+| life/table/stare | Three heads come up from the toy dam. |
+| life/leavers/stare | Both stand with their hands half up. |
+| life/boats/stare | He looks up, and prays for whoever it is. |
+| life/ford/over | He drops it and draws. |
+| life/vests/over | They reach for their weapons, one after another. |
+| life/table/over | The table goes over, and they fight. |
 
 ## 08 · Command Performance
 

@@ -8,7 +8,7 @@ import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { ANGLER, BOATS, CRATE, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
 import { inBed, wedges } from '../../content/missions/07-high-water/places.ts';
 import { pointer } from '../../content/missions/07-high-water/moment.ts';
-import { BOAT_Y, highWater } from '../../src/client/stage/missions/07.ts';
+import { BOAT_Y, GRAVE_Y, highWater } from '../../src/client/stage/missions/07.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 
 // Ten small situations, docs/LIFE.md. Each one runs without anybody, and each way of meeting it comes to an end.
@@ -59,7 +59,7 @@ test('all of it goes on without anybody', () => {
       assert.ok(step < 0.2, `${s.id} jumps ${step} at ${t}`);
       paths.set(m.i, (paths.get(m.i) ?? 0) + step);
       const floor = g.world.groundHeight(m.x, m.z, m.y + 0.9);
-      assert.ok(Math.abs(floor - m.y) < (s.id === 'stuck' ? 0.95 : 0.3), `${s.id} is ${m.y - floor} above the ground at ${t}`);
+      assert.ok(Math.abs(floor - m.y) < (s.id === 'stuck' ? 0.95 : s.id === 'ford' ? 0.75 : 0.3), `${s.id} is ${m.y - floor} above the ground at ${t}`);
       was.set(m.i, [m.x, m.z, m.y, t]);
     }
   } });
@@ -79,15 +79,20 @@ test('passed by at a distance, none of them looks up', () => {
 });
 
 test('the ford: watched he goes on, and the water is higher each time', () => {
-  const g = start(), level = () => g.s.flood!.drawdown, was = level(), here = near(SOUTH, -14, 3);
-  const e = hold(g, 100, here, { until: (e) => said(e, 'life/ford/over0') });
+  const g = start(), level = () => g.s.flood!.drawdown, was = level(), here = near(SOUTH, -14, 3), wet = [0, 0, 0, 0];
+  /** How much of him is under water at the deepest place of each time across. */
+  const each = (g: Game) => { const m = man(g, 'ford'), k = [3, 2, 1, 0].find((k) => told(g, 'life/ford/up' + k)); if (k !== undefined && m.anim === 'carry') wet[k] = Math.max(wet[k], g.world.ground!.waterLevel(m.x, m.z) - m.y); };
+  const e = hold(g, 100, here, { each, until: (e) => said(e, 'life/ford/over0') });
   assert.ok(said(e, 'life/ford/over0'), 'he never brought it');
   assert.ok(level() < was - 0.05);
+  assert.ok(wet[0] > 0.3 && wet[0] < 0.75, `first time ${wet[0]}`);
   hold(g, 30, here, { until: () => man(g, 'ford').z < 206 });
   // In front of him, in the middle of the pool. He looks, and nobody wants anything, and he has a shield to fetch.
   const seen = hold(g, 4, facing(man(g, 'ford'), 6, -44));
   assert.ok(said(seen, 'life/ford/stare') && busy(g, 'ford'));
-  assert.ok(said(hold(g, 60, here, { until: (e) => said(e, 'life/ford/over1') }), 'life/ford/over1'), 'he left his own behind');
+  assert.ok(said(hold(g, 60, here, { each, until: (e) => said(e, 'life/ford/over1') }), 'life/ford/over1'), 'he left his own behind');
+  hold(g, 130, here, { each, until: (e) => said(e, 'life/ford/over3') });
+  assert.ok(told(g, 'life/ford/over3') && wet.every((d, k) => !k || d > wet[k - 1] + 0.05) && wet[3] > 0.85 && wet[3] < 1.2, wet.map((d) => d.toFixed(2)).join());
   assert.ok(busy(g, 'ford'));
 });
 test('the ford: somebody takes his shield, and he sits down', () => {
@@ -293,5 +298,6 @@ test('the stage knows every one of them, before and after', () => {
   hold(g, 24, AWAY);
   const before = draw();
   for (const key of ['jacket', 'jacketLeft', 'load/ford0', 'tow/a0', 'toyDam', 'spares', 'kitHelmet', 'boat0', 'boatFlame4', 'graveCap', 'saw', 'hisKayak', 'riceTub', 'person:gardener', 'person:angler', 'hisRod']) assert.ok(before.has(key), key);
+  GRAVE_Y.forEach((y, k) => assert.ok(Math.abs(g.world.groundHeight(GRAVES[0] - 2.1 + k * 1.4, GRAVES[1] - 3.35, -39) - y) < 0.08, `spade ${k}`));
   BOATS.forEach(([x, z], k) => assert.ok(Math.abs(g.world.groundHeight(x, z, -43.6) - BOAT_Y[k]) < 0.06, `boat ${k}`));
 });

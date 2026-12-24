@@ -32,6 +32,8 @@ interface Leg {
   cue?: string;
   /** So deep in the mud. */
   low?: number;
+  /** How deep he sinks in half way there, and out of it again. */
+  sinks?: number;
   /** Stays in the last picture of a movement that ends, such as lying where he fell. */
   holds?: true;
 }
@@ -85,10 +87,10 @@ export const ANGLER = { seat: [473.6, 17.6] as P, pool: [436.4, 215.2] as P };
 const beside = (k: number): P => { const [x, z] = BOATS[k]; return [x + 0.55, z + 0.75]; };
 const go = (to: P, pace = 1.2, anim: Anim = 'walk', cue?: string): Leg => ({ to, pace, anim, cue });
 const stay = (s: number, anim: Anim, face?: P, cue?: string): Leg => ({ s, anim, face, cue });
-/** One thing brought over, and the way back for the next. Each time the water is a little higher and he a little slower. */
+/** One thing brought over, and the way back for the next. Each time the water is a little higher, he goes deeper into the mud below it, and is a little slower. */
 const trip = (k: number): Leg[] => [
-  stay(3, 'operate', [NORTH[0] - 1, NORTH[1] - 0.5]), go(SOUTH, 0.95 - 0.06 * k, 'carry', 'life/ford/up' + k), stay(3, 'operate', [SOUTH[0] + 1.5, SOUTH[1] + 0.4], 'life/ford/over' + k),
-  ...(k < LOADS - 1 ? [stay(2, 'idle', NORTH), go(NORTH, 1.25)] : []),
+  stay(3, 'operate', [NORTH[0] - 1, NORTH[1] - 0.5]), { ...go(SOUTH, 0.95 - 0.06 * k, 'carry', 'life/ford/up' + k), sinks: 0.25 + 0.14 * k }, stay(3, 'operate', [SOUTH[0] + 1.5, SOUTH[1] + 0.4], 'life/ford/over' + k),
+  ...(k < LOADS - 1 ? [stay(2, 'idle', NORTH), { ...go(NORTH, 1.25), sinks: 0.25 + 0.14 * k }] : []),
 ];
 /** Seconds he sees to his friend's leg before he goes for their things. He does it again until somebody could see him go, but not for ever. */
 const TENDS = 24, PATIENCE = 150;
@@ -186,7 +188,7 @@ const high = (id: string) => (id === 'vests' ? -37 : id === 'table' ? -39.8 : id
 export const people: Action[] = [
   ...scenes.flatMap((s) => s.units.map((unit, k): Action => ({ spawn: { unit, at: [s.at[k][0], high(s.id), s.at[k][1]], pose: 'guard', wakes: 'hurt', fixed: true, group: 'life/' + s.id, contingent: s.contingent } }))),
   { person: 'gardener', kind: 'student', at: [RICE.edge[0], -41, RICE.edge[1]] },
-  { person: 'angler', kind: 'neighbour', at: [ANGLER.seat[0], -40, ANGLER.seat[1]] },
+  { person: 'angler', kind: 'neighbour', at: [ANGLER.seat[0], -40.36, ANGLER.seat[1]] },
   // One of the two has made up his mind about this at least.
   { reward: 'crossbow', at: [HEAP[0] - 1.1, -40, HEAP[1] + 0.3] },
 ];
@@ -216,7 +218,7 @@ export function stand(w: Way, k: number, start: P, seconds: number): Stand {
     const l = legs[n], [tx, tz] = l.to ?? [x, z], d = Math.hypot(tx - x, tz - z), pace = l.pace ?? 1.2, s = l.to ? d / pace : (l.s ?? 1);
     if (t < s || n === legs.length - 1) {
       const u = Math.min(1, s ? t / s : 1);
-      return { x: x + (tx - x) * u, z: z + (tz - z) * u, yaw: l.to ? face(x, z, l.to) : l.face && face(x, z, l.face), anim: l.anim ?? 'idle', low: l.low ?? 0, pace, share: u, leg: n, moves: !!l.to && u < 1, holds: !!l.holds };
+      return { x: x + (tx - x) * u, z: z + (tz - z) * u, yaw: l.to ? face(x, z, l.to) : l.face && face(x, z, l.face), anim: l.anim ?? 'idle', low: l.low ?? (l.sinks ? l.sinks * Math.sin(Math.PI * u) : 0), pace, share: u, leg: n, moves: !!l.to && u < 1, holds: !!l.holds };
     }
     t -= s; x = tx; z = tz;
   }
@@ -456,7 +458,8 @@ function afloat(c: C) {
   const i = m['life/float'];
   if (i < 0 || !alive(g, i)) return;
   own(g, i);
-  const t = (c.tick - m['life/float/t']) / 30, turn = 0.14 * t, to = across(-1 + 5.2 * Math.cos(turn), 0, 7 + 4 * Math.sin(turn)), level = g.world.ground?.waterLevel(v.x[i], v.z[i]) ?? NaN;
+  // Not nearer to the bridge: the length that went first lies there, just under the surface.
+  const t = (c.tick - m['life/float/t']) / 30, turn = 0.14 * t, to = across(-2.5 + 3.5 * Math.cos(turn), 0, 12 + 4 * Math.sin(turn)), level = g.world.ground?.waterLevel(v.x[i], v.z[i]) ?? NaN;
   const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, t < 6 ? 0.16 : 0.05);
   if (d > 0.001) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
   const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3), y = Number.isFinite(level) ? Math.max(floor, level - 0.74 + 0.05 * Math.sin(c.tick * 0.09)) : floor;

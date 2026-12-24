@@ -76,8 +76,8 @@ function mend(c: C) {
 
 /** How far the river stands below its usual height in front of the dam. Each hole lets some of it by, and the mud shines. */
 const LEVELS = [3, 2.05, 1.85, 1.75];
-/** The rain fills the pool, four fingers a minute, whatever happens at the dam. In steps, because every change goes to every screen. */
-const rain = (c: C) => Math.max(1.9, 2.55 - 0.02 * Math.floor(c.tick / 194));
+/** The rain fills the pool, a hand a minute, and not above what it has when the pin goes. There is one level for all of the bed: with 15 cm more the player wades, and the front has him. In steps, because every change goes to every screen. */
+const rain = (c: C) => Math.max(LEVELS[3], 2.05 - 0.02 * Math.floor(c.tick / 360));
 export function dam(c: C) {
   const g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
