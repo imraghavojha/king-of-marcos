@@ -31,6 +31,8 @@ def ivy(f, name, s0, s1, top, y, drops, long_=(0.6, 1.9), colors=("canvas#4b5a34
         s_ = s0 + (s1 - s0) * (i + rnd.random()) / drops; host = next(p for p in kit.panels if p.name.startswith(name) and p.kind in ("wall", "parapet") and abs((p.center[0] - f.a[0]) * f.dir[0] + (p.center[1] - f.a[1]) * f.dir[1] - s_) <= p.props["size"][0] / 2 + 0.01); m = f.mesh(host, False, "ivy"); l = rnd.uniform(*long_); m.box((s_ - 0.006, y, top - l), (s_ + 0.006, y + 0.012, top + 0.04), "canvas#4a3d2a@0.2", "z- z+ y-")
         for j in range(int(l / 0.13)):
             z = top - j * 0.13 + rnd.uniform(-0.04, 0.04); x = s_ + rnd.uniform(-0.09, 0.09); r = rnd.uniform(0.045, 0.085); o = y + rnd.uniform(0.02, 0.09); c_ = colors[(i + j * 3) % (len(colors) if rnd.random() < 0.2 else 3)]; m.face([(x, o, z + r), (x - r, o + 0.02, z), (x, o + 0.035, z - r * 1.2), (x + r, o + 0.01, z)], c_, (0, 1, 0.2))
+for p in kit.panels:
+    if p.name.startswith("name."): footed(p)
 ivy(f, "name.", 0.15, n - 0.15, B_ + 3.02, 0.0, 34)
 
 # ---- The lecture hall falls from the lobby to the street level: ten rows, an aisle on both sides.
@@ -40,6 +42,8 @@ HX = UL - 0.42
 concrete("hall.w0", E(HU, HV0), E(HU, HV1), A_, B_, 0, looks=HL); concrete("hall.w1", E(HU, HV0), E(HU, HV1), B_, HC, 2, looks=HL)
 concrete("hall.s", E(HU, HV0), E(HX, HV0), B_, HC, 2, [{"at": 1.55, "wide": 1.5, "high": 2.35, "leaf": "open", "panels": "slim", "casing": 0.08}, {"at": 11.6, "wide": 1.5, "high": 2.35, "leaf": "open", "panels": "slim", "casing": 0.08, "hinge": 1}], looks=HL)
 concrete("hall.n0", E(HU, HV1), E(HX, HV1), A_, B_, 0, [{"at": 1.5, "wide": 1.5, "high": 2.35, "leaf": "open", "panels": "slim", "casing": 0.08}, {"at": 9.0, "wide": 1.2, "high": 2.3, "leaf": "open", "panels": "slim", "casing": 0.08, "swing": -1}], looks=HL); concrete("hall.n1", E(HU, HV1), E(HX, HV1), B_, HC, 2, looks=HL)
+for p in kit.panels:
+    if p.name.startswith("hall.s"): footed(p)
 egrid("hall.back", [(HU + 0.15, HV0, HX, HA)], B_, 3.0, "slab", 0, "carpet#5a4236@0.2", None)
 CARPET_H = "carpet#5a4236@0.2"
 for i in range(ROWS - 1):

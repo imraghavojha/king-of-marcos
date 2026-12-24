@@ -1,9 +1,20 @@
-# Chemistry
+# Chemistry: places
 
-Survey c23509. Exterior model. The plan, holes and maximum height come from the city survey. Entrance detail, floor division and furnishings are reconstructed. See ../landmark-kit/REPORT.md for references and limits.
+World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
-World metres, east / up / south. Foot positions unless specified.
+## Safety showers
 
-| Place | X | Y | Z |
-|---|---:|---:|---:|
-| Approach | -54.894 | -7.39 | -68.856 |
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Level 3, under the head | -58.83 | 3.8 | -28.42 | pull the triangle: water puts out a burning player |
+| Level 3, under the head | -47.92 | 3.8 | -29.8 | pull the triangle: water puts out a burning player |
+| Level 3, under the head | -63.22 | 3.8 | -32.03 | pull the triangle: water puts out a burning player |
+| Level 3, under the head | -44.76 | 3.8 | -34.35 | pull the triangle: water puts out a burning player |
+| Level 3, under the head | -76.23 | 3.8 | -69.64 | pull the triangle: water puts out a burning player |
+| Level 3, under the head | -62.04 | 3.8 | -58.9 | pull the triangle: water puts out a burning player |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`level3` 27, `level4` 2, `roof` 3, `walk` 13

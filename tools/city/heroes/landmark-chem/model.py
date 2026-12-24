@@ -86,7 +86,8 @@ hallwin = dict(w=0.55, h=2.6, sill=0.9, cols=1, rows=1, frame=FRAME, pane=DARKGL
 run("ne2", Q[6], E(UL, VG), (2,), lambda k, n: [(0, 2.6, slot(1.4)), (2.6, 4.9, None), (4.9, 8.0, hallwin), (8.0, 11.2, hallwin), (11.2, 14.4, hallwin), (14.4, 17.6, hallwin), (17.6, 20.0, door(1.3)), (20.0, n, slot(1.8, 2.5, 0.6))])
 run("st2", Q[7], Q[6], (2,), lambda k, n: even(n, 5.22, slot(2.4, 2.4, 0.9)))
 run("nw2", Q[8], Q[7], (2,), lambda k, n: even(n, 5.3, slot(2.4, 2.4, 0.9)))
-run("ct2", Q[18], Q[17], (2,), lambda k, n: [(0, 5.4, slot(2.4)), (5.4, 10.9, slot(2.4)), (10.9, 13.6, None), (13.6, 16.4, None), (16.4, n, slot(2.4))])
+run("ct2", E(0, 20.0), Q[17], (2,), lambda k, n: even(n, 4.7, slot(2.4)))
+run("cg2", Q[18], E(0, 20.0), (2,), lambda k, n: even(n, 3.9, slot(2.2)), foot=LOW)
 run("cb2", Q[17], Q[16], (2,), lambda k, n: even(n, 4.87, slot(2.2)))
 for nm, i, j, o in (("cw2", 16, 15, None), ("we2", 14, 13, slot(2.4)), ("wn2", 13, 12, None), ("wk2", 12, 8, None)): run(nm, Q[i], Q[j], (2,), lambda k, n, o=o: [(0, n, o)])
 run("cd2", Q[15], Q[14], (2,), lambda k, n: even(n, 5.6, slot(2.4)))
@@ -99,13 +100,15 @@ run("st1", (XG, Q[6][1]), Q[6], (1,), lambda k, n: [(0, 4.4, slot(2.2, 2.2, 1.1)
 run("st0", Q[7], (XG, Q[6][1]), (0, 1), lambda k, n: [(0, 1.2, None), (1.2, 6.8, dict(w=4.4, h=3.3, door=True, build="rollDoor", solid="corrugated#8b8d8c@0.4", cols=1, rows=1, frame=FRAME, deep=0.25) if k == 0 else slot(2.2, 2.2, 1.1)), (6.8, 9.6, door(1.2) if k == 0 else None), (9.6, n, None if k == 0 else slot(2.2, 2.2, 1.1))], foot=-7.4, wall=BASE)
 for nm, i, j, foot in (("nw1", 8, 7, -8.4), ("wk1", 12, 8, -9.0), ("wn1", 13, 12, -9.0), ("we1", 14, 13, -8.6), ("cd1", 15, 14, -6.6), ("cw1", 16, 15, -6.0)):
     run(nm, Q[i], Q[j], (0,), lambda k, n: even(n, 5.4), foot=foot, wall=BASE); run(nm + "+", Q[i], Q[j], (1,), lambda k, n: even(n, 5.4, slot(2.0, 2.0, 1.2) if n > 6 else None), wall=BASE)
-run("cb0", (XG, -0.44), Q[16], (0, 1), lambda k, n: [(0, 3.2, None if k == 0 else door(1.6, 2.35)), (3.2, 4.9, None), (4.9, 9.6, None if k == 0 else slot(2.0, 2.0, 1.2)), (9.6, n, None if k == 0 else slot(2.0, 2.0, 1.2))], foot=-6.0, wall=BASE)
+run("cb0", (XG, -0.44), Q[16], (0, 1), lambda k, n: [(0, 3.4, None if k == 0 else door(1.5, 2.35, at=2.5)), (3.4, 4.9, None), (4.9, 9.6, None if k == 0 else slot(2.0, 2.0, 1.2)), (9.6, n, None if k == 0 else slot(2.0, 2.0, 1.2))], foot=-6.0, wall=BASE)
 run("cb1", Q[17], (XG, -0.44), (1,), lambda k, n: [(0, n, slot(2.4, 1.5, 1.9))], foot=LOW - 0.6, wall=BASE)
 run("ct1", E(0, 20.0), Q[17], (1,), lambda k, n: [(0, 5.0, None), (5.0, 9.6, slot(2.2, 1.6, 1.8)), (9.6, n, slot(2.2, 2.2, 1.1))], foot=LOW - 0.6, wall=BASE)
 for p in kit.panels:  # rows whose lowest course hangs over the dock level
     if p.name.split(".")[0].endswith("+") or p.name.startswith(("st0.1", "cb0.1")): storeyfix(p, 1 if p.kind == "wall" else 1)
 for p in kit.panels:
     if p.name.split(".")[0] in ("ne2", "st2", "nw2", "ct2", "cb2", "cw2", "we2", "wn2", "wk2", "cd2"): storeyfix(p, 2)
+
+NE_GRADE = [p for p in kit.panels if p.name in ("ne2.2.6", "ne2.2.7")]
 
 # ---- The name tower at the joint with Centennial, plain brick without windows, and the link over the passage to the court.
 TT = 18.45
@@ -175,14 +178,21 @@ kit.slab("sbr", *[fn(p[i] for p in Q[8:13]) for fn, i in ((min, 0), (min, 1), (m
 
 # ---- What carries: brick piers along the walk, round columns behind the glass, square ones in the rooms, concrete round the hall.
 def pier(u, v, z0, z1, size=1.0):
-    p = kit.panel(f"pier.{u:.1f}.{v:.1f}", "column", "brick", (*E(u, v), (z0 - 0.4 + z1) / 2), E.angle, 0, (size, z1 - z0 + 0.4, size), 2); m = p.mesh((*E(u, v), 0)); r = size / 2; m.box((-r, -r, z0 - 0.2), (r, r, z1), BRICK, "z- z+"); m.box((-r - 0.03, -r - 0.03, z0 - 0.2), (r + 0.03, r + 0.03, z0 + 0.12), "concrete#9c968a@0.4", "z-"); m.box((-r - 0.015, -r - 0.015, z1 - 0.12), (r + 0.015, r + 0.015, z1), WHITE, "z- z+")
+    p = kit.panel(f"pier.{u:.1f}.{v:.1f}", "column", "brick", (*E(u, v), (0.3 + z1) / 2), E.angle, 0, (size, z1 - 0.3, size), 0); m = p.mesh((*E(u, v), 0)); r = size / 2; m.box((-r, -r, z0 - 0.2), (r, r, z1), BRICK, "z- z+"); m.box((-r - 0.03, -r - 0.03, z0 - 0.2), (r + 0.03, r + 0.03, z0 + 0.12), "concrete#9c968a@0.4", "z-"); m.box((-r - 0.015, -r - 0.015, z1 - 0.12), (r + 0.015, r + 0.015, z1), WHITE, "z- z+")
 PU = [0.52 + (UL - 1.04) * i / 6 for i in range(7)]
 for u in PU: pier(u, 0.52, B_, C_ - 0.4)
 def column(F, u, v, k, size=0.45, look="concrete#c2bdb1@0.15", tag="", shown=False, z0=None):
     z0 = LV[k] if z0 is None else z0; z1 = (LV[k + 1] if k < 5 else TT) - 0.38; c = F(u, v); p = kit.panel(f"col{k}{tag}.{u:.1f}.{v:.1f}", "column", "concrete", (*c, (z0 + z1) / 2), F.angle, 0, (size, z1 - z0, size), k); p.mesh(None, not shown).box((-size / 2, -size / 2, -(z1 - z0) / 2), (size / 2, size / 2, (z1 - z0) / 2), look, "z- z+"); return p
+def footed(p):
+    """On the Quad half the hill is right under the lobby floor: let the panel reach down into it."""
+    lo, hi = p.center[2] - p.props["size"][1] / 2, p.center[2] + p.props["size"][1] / 2; old = p.center; p.center = (*old[:2], (0.3 + hi) / 2); p.props["size"][1] = round(hi - 0.3, 4); p.props["storey"] = 0; d = old[2] - p.center[2]
+    if p.props.get("opening"): o = p.props["opening"]; p.props["opening"] = [o[0], round(o[1] + d, 4), o[2], round(o[3] + d, 4)]
+    p.meshes = {((c[0], c[1], c[2]) , i, t): q for (c, i, t), q in p.meshes.items()}  # meshes keep their own origin
+    return p
+for p in NE_GRADE: footed(p)
 for u in PU[1:]:
-    if u < 30: column(E, u, VG + 0.75, 2, shown=True)
-for u, v in ((5.9, 11.0), (11.35, 11.0), (5.9, 19.8), (11.35, 20.2), (16.75, 20.2)): column(E, u, v, 2)
+    if u < 30: footed(column(E, u, VG + 0.75, 2, shown=True))
+for u, v in ((5.9, 11.0), (11.35, 11.0), (5.9, 19.8), (11.35, 19.75), (16.75, 20.2)): (footed if v < 19.9 else lambda p: p)(column(E, u, v, 2))
 for k in (3, 4): [column(E, u, v, k) for u, v in ((5.9, 8.9), (11.3, 8.9), (17.0, 8.9), (24.4, 8.9), (5.9, 19.6), (11.45, 20.2), (17.0, 19.6), (24.4, 19.6), (24.4, 11.7), (17.0, 11.7), (5.9, 11.7))]
 BARX = (-29.5, -24.4, -18.6, -10.6, -5.4, 0.2)
 for k in (0, 1, 2, 3, 4):
@@ -192,16 +202,20 @@ for k in (0, 1, 2, 3, 4):
             if x == -29.5 and y == 9.5: continue
             column(O, x, y, k, tag="b")
     if k: [column(O, x, y, k, tag="c") for x, y in ((6.0, 10.0), (12.0, 11.2), (17.4, 9.6))]
+for p in kit.panels:
+    if p.name.startswith(("col1b", "col1c")) and p.center[0] > XG: storeyfix(p, 0)
 def concrete(name, a, z, z0, z1, k, doors=(), looks=None, **more): return b.partition(name, a, z, z0, z1, k, doors, thick=0.3, build="concrete", looks=looks, dado=(False, False), **more)
 E2 = lambda u, v: E(u, v)
 # The hill is cut away under the rooms.
 def cuts():
     up = lambda ring, top: {"outline": [[round(v, 2) for v in p] for p in ring], "top": round(top + kit.info["origin"][1], 2)}
     info = json.loads((HERE / "hero.json").read_text())
-    info["cuts"] = [up([(XG, 16.5), Q[7], Q[16], (XG, -0.4)], G_ - 0.45), up([E(0.1, 20.0), E(HU, 20.0), E(HU, HV0), E(UL, HV0), Q[6], (XG, 16.5), (XG, -0.4), Q[17]], A_ - 0.45), up([E(-0.2, -0.9), E(UL + 0.2, -0.9), E(UL, HV0), E(HU, HV0), E(HU, 20.0), E(0, 20.0)], B_ - 0.3)]
+    info["cuts"] = [up([(XG, 16.5), Q[7], Q[16], (XG, -0.4)], G_ - 0.45), up([(-24.0, 16.3), (-24.0, 19.4), (-13.4, 19.4), (-13.4, 16.3)], G_ - 0.2), up([(-13.6, 0.0), (-10.0, 0.0), (-10.0, -3.0), (-13.6, -3.0)], A_ - 0.2), up([E(0.1, 20.0), E(HU, 20.0), E(HU, HV0), E(UL, HV0), Q[6], (XG, 16.5), (XG, -0.4), Q[17]], A_ - 0.45), up([E(-0.2, -0.9), E(UL + 0.2, -0.9), E(UL, HV0), E(HU, HV0), E(HU, 20.0), E(0, 20.0)], B_ - 0.3)]
+    info["clear"] = [[[round(v, 2) for v in p] for p in ring] for ring in ([E(-7.6, -3.0), E(UL + 2.6, -3.0), E(UL + 2.6, V6 + 1.5), (Q[6][0], 19.0), (-24.8, 19.0), (-41.0, 5.0), (-36.0, -6.0), (-23.6, -2.4), Q[17], E(0, 20.0), E(-3.0, 20.0), E(-7.6, 14.0)],)]
     (HERE / "hero.json").write_text(json.dumps(info, indent=1) + "\n")
 cuts()
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
+exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
 exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 parts.bearing(kit)
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
