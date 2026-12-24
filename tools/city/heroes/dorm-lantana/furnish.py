@@ -193,8 +193,8 @@ def shared_bath(S, c, D, deep, k, seed, floor=(DARKTER, GREYTER), tile=WTILE):
     if v1 - v0 < 1.2: return
     flat(m, S, c - 1.98, v0, c + 1.98, v1, z + 0.004, floor[0]); flat(m, S, c - 1.8, v0 + 0.18, c + 1.8, v1 - 0.18, z + 0.007, floor[1])
     for a, v, f in ((c, v0, "v+"), (c, v1, "v-")): G = G_(S, a, v, f); wallquad(m, G, -1.98, 1.98, z + 0.0, z + 1.35, tile, 0.008); wallquad(m, G, -1.98, 1.98, z + 1.35, z + 1.4, floor[0], 0.01)
-    def vanity(m, w, d, hh): t = hh / 2; m.box((-w / 2, -d / 2, t - 0.05), (w / 2, d / 2, t), GREYTER); m.box((-w / 2 + 0.05, -d / 2 + 0.06, -t + 0.1), (w / 2 - 0.05, d / 2, t - 0.05), TEAL, "z+ z- y+"); [basin(T2(m, x), 0, 0, t + 0.012, 0.46, 0.38) for x in (-0.36, 0.36)]
-    ob("vanity", S, c + 0.5, v1 - 0.2, k, 1.5, 0.4, 0.84, vanity, 0, build="block", force=True); mirror(m, G_(S, c + 0.5, v1, "v-"), -0.7, 0.7, z + 1.05, z + 1.85); f = lab.Frame(*S(0, 0), S.angle); closet_bowl_at(m, S, c - 0.95, v1 - 0.36, z)
+    def vanity(m, w, d, hh): t = hh / 2; m.box((-w / 2, -d / 2, t - 0.05), (w / 2, d / 2, t), GREYTER); m.box((-w / 2 + 0.05, -d / 2 + 0.06, -t + 0.1), (w / 2 - 0.05, d / 2, t - 0.05), TEAL, "z+ z- y+"); [basin(T2(m, x), 0, 0, t + 0.012, 0.46, 0.38) for x in (-0.32, 0.32)]
+    ob("vanity", S, c + 0.3, v1 - 0.2, k, 1.3, 0.4, 0.84, vanity, 0, build="block", force=True); mirror(m, G_(S, c + 0.3, v1, "v-"), -0.6, 0.6, z + 1.05, z + 1.85); f = lab.Frame(*S(0, 0), S.angle); closet_bowl_at(m, S, c - 0.95, v1 - 0.36, z)
     ob("screen", S, c - 0.42, v1 - 0.2, k, 0.05, 0.4, 1.5, lambda m, w, d, hh: m.box((-w / 2, -d / 2, -hh / 2 + 0.15), (w / 2, d / 2, hh / 2), TEAL), 0, build="metalSheet", force=True); x, y = S(c, (v0 + v1) / 2); dome(x, y, k, "baths", seed % 3 != 0, 200, 4.5, "#e9f2f2")
 def closet_bowl_at(m, S, u, v, z):
     c = S(u, v); m.lathe([(0.12, 0.0), (0.1, 0.2), (0.19, 0.38), (0.19, 0.41), (0.0, 0.42)], (*c, z), PORC, 8); S.box(m, (u - 0.19, v + 0.17, z + 0.4), (u + 0.19, v + 0.34, z + 0.78), PORC, "z-"); S.box(m, (u - 0.05, v + 0.06, z), (u + 0.05, v + 0.3, z + 0.38), PORC, "z- z+")

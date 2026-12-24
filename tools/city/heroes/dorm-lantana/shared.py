@@ -60,7 +60,7 @@ class Wing:
                 e = i + 2 if c != "W" else next((j for j in range(i, self.n) if plan[j] != "W"), self.n)
             u0, w = i * PITCH, (e - i) * PITCH; num = next(q[8] for q in UNITS if q[1] is self and q[2] == k and q[7] == sd and q[4] == u0); cuts |= {i, e}
             if c == "x": doors.append(D_(u0 + 0.95 if i % 2 == 0 else u0 + 2.55, "shut", paper=(num * 7 % 5) * (num % 3 == 0)))
-            elif c == "P": doors += [D_(u0 + 0.76, hinge=0, swing=1), D_(u0 + w - 0.76, hinge=1, swing=1)]
+            elif c == "P": doors += [D_(u0 + 0.72, hinge=0, swing=1), D_(u0 + w - 0.72, hinge=1, swing=1)]
             elif c == "B": doors += [D_(u0 + 0.8, door=TEAL, swing=1, hinge=0), D_(u0 + w - 0.8, door=TEAL, swing=1, hinge=1)]
             elif c == "L": doors.append(O_(u0 + w / 2, 3.0, 2.3))
             elif c in "SH": doors.append(O_(u0 + w / 2, 2.4, 2.3))
@@ -89,7 +89,7 @@ class Wing:
         Pt(f"{T}m", S, (c, v1 - 0.02), (c, D), k)
         for o, t in ((-1, "l"), (1, "r")):
             q = (c + o * 2.06, v0), (c + o * 2.06, bv + TW / 2)  # the closet beyond it is open on two sides: one steps round the bed there
-            Pt(f"{T}{t}", S, *q, k, [D_(bv - 0.73 - v0, door=TEAL, swing=o * (1 if bv - v0 > 1.5 else 1), hinge=1)] if bv - v0 > 1.3 else ())
+            Pt(f"{T}{t}", S, *q, k, [D_(bv - 0.68 - v0, door=TEAL, swing=o * (1 if bv - v0 > 1.5 else 1), hinge=1)] if bv - v0 > 1.3 else ())
         if bv - v0 > 1.3: Pt(f"{T}b", S, (c - 1.98, bv), (c + 1.98, bv), k)
         Pt(f"{T}c", S, (c, bv + 0.08), (c, v1 - 0.1), k)
     def stair(self, S, u0, k):

@@ -14,7 +14,7 @@ FOOT_ = P_(0.9, 13.6); lobby_in = [(*FOOT_, land(*FOOT_)), P_(0.9, 7.9, zl), P_(
 U = lambda w, u, k, v=0: w.F(u, v, L[k])
 WALKS = {"long stair, lobby, desk": [*lobby_in, (30.9, -22.0, L[1]), (28.3, -17.0, L[1]), (28.3, -16.0, L[1]), (22.9, -16.0, L[1]), (22.4, -13.6, L[1]), (21.9, -12.6, L[1])],
          "lobby, block stair to the roof": [*lobby_in, (30.0, -24.2, L[1]), (19.9, -24.2, L[1]), (18.4, -14.9, L[1]), *climb(sw, 1, 4)],
-         "court door, up the block stair": [(21.6, -5.8, land(21.6, -5.8)), (21.6, -10.4, L[0]), (21.4, -12.4, L[0]), (19.9, -12.4, L[0]), (19.8, -14.4, L[0]), *climb(sw, 0, 1), (19.8, -17.0, L[1])],
+         "court door, up the block stair": [(21.6, -5.8, land(21.6, -5.8)), (21.6, -10.4, L[0]), (21.4, -12.4, L[0]), (19.62, -12.4, L[0]), (19.62, -14.4, L[0]), *climb(sw, 0, 1), (19.8, -17.0, L[1])],
          "west wing, end to end, level 2": [(-46.4, CY, land(-46.4, CY)), (-43.0, CY, L[1]), (12.0, CY, L[1]), (20.0, CY, L[1])],
          "west end stair": [U(west, 53.0, 1), *climb(wst, 1, 3), U(west, 53.0, 3), U(west, 2, 3)],
          "north end, level 1": [(CX, 36.4, land(CX, 36.4)), (CX, 32.2, L[0]), (CX, -10.0, L[0]), (30.0, -17.4, L[0])],
