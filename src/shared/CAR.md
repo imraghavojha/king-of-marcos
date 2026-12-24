@@ -127,9 +127,32 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | seconds off the road, mean (before, with the old cars) | 3.1 (2.2) | 3.4 (4.2) | 3 (1.6) | 0.7 (0.3) |
 | somebody good: seconds, metres from the middle at worst | 49, 2.0 | 49, 2.0 | 50, 1.9 | 56, 2.7 |
 
+## On the line
+
+Twenty evenings of two minutes with four bots on a line that loses 2 %, build b6152d5 with its old cars, then these cars with the patch below. Per minute in a car.
+
+| act, ping | pulls over 5 cm | over 30 cm | worst, m | jerks |
+|---|---|---|---|---|
+| 01 drive, 80 | 53 → 33 | 10.0 → 4.1 | 3.2 → 3.8 | 9.4 → 7.2 |
+| 01 drive, 150 | 53 → 23 | 8.9 → 3.5 | 1.8 → 4.4 | 7.9 → 5.8 |
+| 02 out, 80 | 9 → 38 | 3.2 → 3.3 | 1.0 → 0.5 | 12.5 → 6.3 |
+| 02 out, 150 | 30 → 19 | 2.0 → 3.5 | 1.4 → 2.6 | 11.5 → 8.2 |
+| 02 strip, 80 | 29 → 27 | 1.8 → 1.6 | 2.2 → 0.6 | 7.0 → 5.8 |
+| 02 strip, 150 | 22 → 25 | 1.2 → 2.0 | 1.6 → 2.6 | 8.4 → 4.9 |
+| 11 wagons, 80 | 1 → 14 | 0 → 1.0 | 0.1 → 1.7 | 7.6 → 5.3 |
+| 11 wagons, 150 | 0 → 4 | 0 → 0 | 0.1 → 0.2 | 7.7 → 9.3 |
+| all, with 11 chase | 26 → 24 | 3.0 → 2.2 | 3.2 → 4.4 | 15.1 → 11.7 |
+
+Better together, not in every row: 02 at 150 ms and the wagons have more pulls. What was looked at closely:
+- The largest ones in the table are a braced spear, which only the server knows of, and which stops a car as docs/DESIGN.md wants it. The old cars had the same leap at such a man.
+- The small ones in 11 are men who are run over. The server alone knows what each of them costs.
+- 11 chase says little: the bots climb in and out of a parked truck, and the meter counts the step to the seat as a jerk of the ride, about 130 a minute with the old cars as well.
+
+Fifteen steps on the map of mission 1 cost 0.105 ms (one in a hundred 0.26 ms) on a cloud machine. The old cars: 0.02 ms.
+
 ## A wall on the driver's own machine
 
-`src/shared/car-mirror.patch` is for `src/client/core/mirror.ts`, five lines (`git apply src/shared/car-mirror.patch`). When the server answers, the last steps are driven again. A wall that broke in them has no strength left by then and costs nothing the second time, so the car is too fast at the next wall and drives through it, on this machine only. Mission 2, act `out`, two walls in a row: the correction is 4.2 m without it and 0.5 m with it, in each of four runs the same place.
+`src/shared/car-mirror.patch` is for `src/client/core/mirror.ts`, about ten lines (`git apply src/shared/car-mirror.patch`). When the server answers, the last steps are driven again. A wall that broke in them has no strength left by then and costs nothing the second time, so the car is too fast at the next wall and drives through it, on this machine only. The patch gives such a wall its strength back while those steps are driven, unless it broke before the step that was answered. Mission 2, act `out`, two walls in a row: 3.7 to 4.2 m of correction without it, in four runs of four.
 
 ## Keys, stick, camera
 

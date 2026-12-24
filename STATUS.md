@@ -1,5 +1,5 @@
 state: working
-step: 3 and 5 of 6. The network with the new cars is being measured against build b6152d5, then the lab of missions 1, 2, 11, 13 and 15
+step: 5 of 6. Missions 1, 2, 11, 13 and 15 in the lab, before and after. On the line the new cars are better than build b6152d5 on the whole; the largest jumps need a small patch in mirror.ts, see below
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
 - `src/shared/car.ts`, `car-specs.ts`, `car-grid.ts`, `CAR.md`: the model, what each car is, what it remembers, and the numbers. New files.
@@ -25,8 +25,8 @@ One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720,
 ## Needs from others
 - **Owner of the camera:** `src/client/core/camera.ts` follows only the mouse in a car. With keys alone or a stick the road leaves the picture in every bend. `src/client/vehicles/view.ts` has the numbers ready, "Keys, stick, camera" in `src/shared/CAR.md` says which goes where. **Without it the new cars will feel worse than they are.**
 - **Owner of `src/client/core/input.ts`:** triggers as gas and brake while he drives, same place in CAR.md.
-- **Owner of the engine:** thank you for the `chassis` codec. Nothing else is in the way.
+- **Owner of the engine:** `git apply src/shared/car-mirror.patch` (`src/client/core/mirror.ts`, about ten lines). Without it a driver who breaks two walls in a row jumps back up to 4 m. Why: "A wall on the driver's own machine" in `src/shared/CAR.md`. Thank you for the `chassis` codec. In `src/sim/vehicles.ts` there is a new small function `breaks()`: a car does not wait for a window that is already coming down.
 - Nobody here can open car magazines or videos (network). Whoever can: stopping distance from 60 km/h, 0 to 60 and lean of a pickup, a saloon and a bus in GTA IV and V, by counting frames, would replace the guesses in the table.
 ## Open
 - On ground steeper than about 40 degrees the body stands a few degrees steeper than the ground. Only courses that tip have such ground.
-- Whoever rides along still sees a leap when the driver's line hangs and his steps arrive at once. Being measured.
+- A braced spear stops a car dead, and the driver's machine learns it 80 to 150 ms later: a jump of 2 to 4 m, as with the old cars.
