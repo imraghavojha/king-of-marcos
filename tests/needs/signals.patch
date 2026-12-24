@@ -1,8 +1,19 @@
 diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
-index 99f05dd..0a45503 100644
+index 0325b6d..7f7eb08 100644
 --- a/content/missions/SIGNALS.md
 +++ b/content/missions/SIGNALS.md
-@@ -99,6 +99,7 @@ Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it
+@@ -33,6 +33,10 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
+ | road/shop | Looters at the store on the corner. |
+ | road/bridge | Men wait under the interstate. |
+ | film/title | The engine dies. One rider. The host. The title. |
++| run/stone | A stone comes over the houses and brings down the next piece of the way: the corner, a front, a wing. Can repeat. |
++| run/door | The door of building 3 opens from inside, and they are pulled in. |
++| leads | The jumper cables on the shelf of the office, until somebody takes them. |
++| office/cables | Somebody has them. |
+ 
+ ## 02 · Toll Road
+ 
+@@ -99,6 +103,7 @@ Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it
  | cobbler/divert | The cobbler sends them the wrong way. |
  | meal/load | Her van drives off. |
  | camp/silence | Nobody is there any more. |
@@ -10,7 +21,7 @@ index 99f05dd..0a45503 100644
  | film/caught | The net. The players cannot act from here on. |
  
  ## 04 · Gladiator
-@@ -239,6 +240,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+@@ -239,6 +244,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
  | break/left | It was somebody walking out. |
  | break/mast | It was the mast. |
  | break/clock | It was midnight, with nobody having won. |

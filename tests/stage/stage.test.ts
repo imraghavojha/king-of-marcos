@@ -186,11 +186,11 @@ test('blackout, toppling, active shot points, repeated signals and moving props'
   const f = read(t, m, s);
   assert.equal(f.notes.find((n) => n.key === 'ladder0')?.pitch, -1.56);
   assert.ok(!f.notes.some((n) => n.model === 'light'));
-  // The baggage cart in the doorway of the hall: it is where the prop is, wherever somebody has pushed that.
-  const hall = by('03-dine-in'), pushed = snapshot(hall, 'supper'), barricade = pushed.props!.find((p) => p.id === 'barricade')!;
-  const cart = () => read(new Timeline(), hall, pushed).notes.find((n) => n.key === 'baggage')!.position, stood = cart();
-  barricade.position = [barricade.position[0] + 3, barricade.position[1] + 1, barricade.position[2] - 2];
-  assert.deepEqual(cart().map((v, i) => +(v - stood[i]).toFixed(6)), [3, 1, -2]);
+  // The chain of the cold room hangs where the prop is, wherever that has got to.
+  const hall = by('03-dine-in'), pushed = snapshot(hall, 'supper'), pull = pushed.props!.find((p) => p.id === 'pullChain')!;
+  const chain = () => read(new Timeline(), hall, pushed).notes.find((n) => n.key === 'chain')!.position, hung = chain();
+  pull.position = [pull.position[0] + 3, pull.position[1] + 1, pull.position[2] - 2];
+  assert.deepEqual(chain().map((v, i) => +(v - hung[i]).toFixed(6)), [3, 1, -2]);
   const road = by('02-toll-road'),
     snap = snapshot(road, 'line');
   const once = read(t, road, snap, [cue(road, 'toll/broken')]),

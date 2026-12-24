@@ -1,0 +1,108 @@
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+index ec17c7b..f4ca425 100644
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -182,6 +182,10 @@ const REST: Key = { t: 0 };
+ /** Steepest surface anybody can have under his feet: 60 degrees. */
+ const STEEP = 0.5;
+ 
++/** By definition, the space every piece ever passes through and, last, all of them together: least x, y, z, greatest x, y, z. */
++const REACH = new WeakMap<CourseDef, number[][]>();
++const away = (box: number[], x: number, z: number, r: number) => x + r < box[0] || x - r > box[3] || z + r < box[2] || z - r > box[5];
++
+ export class Course {
+   readonly def: CourseDef;
+   state: CourseState;
+@@ -247,11 +251,18 @@ export class Course {
+   }
+   /** A replay of a few steps goes back and forth over the same ticks, so the last ones are kept. */
+   private placed(i: number, tick: number): Placed {
+-    const { keys, blocks } = this.def.pieces![i], start = this.state.starts[i], memo = this.memo[i],
++    const { keys } = this.def.pieces![i], start = this.state.starts[i], memo = this.memo[i],
+       last = keys.length ? Math.ceil(keys[keys.length - 1].t / dt) : 0,
+       at = start ? Math.max(0, Math.min(last, tick - start)) : 0;
+     let slot = memo.find((m) => m.tick === at);
+     if (slot) return slot;
++    slot = this.place(i, at);
++    if (memo.length > 40) memo.splice(0, 20);
++    memo.push(slot);
++    return slot;
++  }
++  private place(i: number, at: number): Placed {
++    const { blocks } = this.def.pieces![i];
+     const pose = this.work(i, at * dt), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
+     const solids = blocks.map((b): Solid => {
+       const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half;
+@@ -262,10 +273,31 @@ export class Course {
+       }
+       return { r, c, h, surface: b.surface ?? 'concrete' };
+     });
+-    slot = { tick: at, pose, solids, min, max };
+-    if (memo.length > 40) memo.splice(0, 20);
+-    memo.push(slot);
+-    return slot;
++    return { tick: at, pose, solids, min, max };
++  }
++  /** Nearly every question is about ground no piece ever comes near. Worked out once for a definition. */
++  private get reach() {
++    let boxes = REACH.get(this.def);
++    if (boxes) return boxes;
++    const all = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
++    boxes = (this.def.pieces ?? []).map(({ keys }, i) => {
++      const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity], last = keys.length ? Math.ceil(keys[keys.length - 1].t / dt) : 0;
++      for (let at = 0; at <= last; at++) {
++        const { min, max } = this.place(i, at);
++        for (let k = 0; k < 3; k++) {
++          box[k] = Math.min(box[k], min[k] - 0.1);
++          box[k + 3] = Math.max(box[k + 3], max[k] + 0.1);
++        }
++      }
++      for (let k = 0; k < 3; k++) {
++        all[k] = Math.min(all[k], box[k]);
++        all[k + 3] = Math.max(all[k + 3], box[k + 3]);
++      }
++      return box;
++    });
++    boxes.push(all);
++    REACH.set(this.def, boxes);
++    return boxes;
+   }
+   private get count() {
+     return this.def.pieces?.length ?? 0;
+@@ -286,8 +318,10 @@ export class Course {
+   top(x: number, z: number, limit: number, tick = this.now) {
+     let best = -Infinity;
+     this.found = -1;
+-    for (let i = 0; i < this.count; i++) {
+-      if (!this.here(i)) continue;
++    const { reach, count } = this;
++    if (away(reach[count], x, z, 0)) return best;
++    for (let i = 0; i < count; i++) {
++      if (away(reach[i], x, z, 0) || !this.here(i)) continue;
+       const { min, max, solids } = this.placed(i, tick);
+       if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
+       for (const s of solids) {
+@@ -324,10 +358,12 @@ export class Course {
+   /** Deepest overlap of a body with any piece. `normal` then points the way out. */
+   overlap(x: number, y: number, z: number, r: number, h: number) {
+     let deep = 0;
++    const { reach, count } = this;
++    if (away(reach[count], x, z, r)) return deep;
+     // From just above a step to the crown of the head.
+     const low = Math.min(y + 0.39 + r, y + h - r), high = Math.max(low, y + h - r), n = high - low > r ? 3 : 1;
+-    for (let i = 0; i < this.count; i++) {
+-      if (!this.here(i)) continue;
++    for (let i = 0; i < count; i++) {
++      if (away(reach[i], x, z, r) || !this.here(i)) continue;
+       const { min, max, solids } = this.placed(i, this.now);
+       if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
+       for (const s of solids)
+@@ -358,6 +394,8 @@ export class Course {
+   ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) {
+     let hit = -1;
+     this.distance = limit;
++    const all = this.reach[this.count], X1 = x + dx * limit, Z1 = z + dz * limit;
++    if (Math.max(x, X1) < all[0] || Math.min(x, X1) > all[3] || Math.max(z, Z1) < all[2] || Math.min(z, Z1) > all[5]) return hit;
+     for (let i = 0; i < this.count; i++) {
+       if (!this.here(i)) continue;
+       const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
