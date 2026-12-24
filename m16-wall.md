@@ -30,6 +30,20 @@ Played by the lab's measuring player with `zz-acts.ts` of cloud/unrest-2 (first 
 
 The longest stretch of `zz-acts.ts` is the scene at the beginning, before the first attackers, in all games but one (13 to 14 s alone, 11 s with four; game 7: 21 s at 3:07).
 
+### Beside 12bb555c, the state before (the same seeds, 8 alone and 4 with four)
+
+| act `wall` | alone, before | alone, now | four, before | four, now |
+|---|---|---|---|---|
+| an enemy within 25 m, zz / own | 34 % / 52 % | 64 % / 81 % | 18 % / 30 % | 64 % / 79 % |
+| attacked, zz / own | 2 % / 4 % | 5 % / 7 % | 0 % / 1 % | 7 % / 7 % |
+| longest with nothing, zz / own | up to 26 s / 58 s | up to 21 s / 19 s | up to 23 s / 60 s | up to 11 s / 25 s |
+| health a minute | 16 | 27 | 5 | 24 |
+| downs in the act, each player | 0.0 | 0.6 | 0.1 | 0.6 |
+| length | 2:53 | 3:51 | 2:34 | 4:10 |
+| whole mission finished | 8 of 8 | 8 of 8 | 4 of 4 | 4 of 4 |
+| whole mission: downs in 10 min, each | 0.2 | 2.3 | 1.0 | 1.5 |
+| restarts in all games | 0 | 3 | 2 | 1 |
+
 **The ladders: two of the four cannot be shoved over.** The fires of the opening burn the wooden gate (house 5393). Its wall-walk, the only place from which ladders 2 and 3 can be reached, at (-318.4, -5.7, 48) and (-318.2, -5.7, 50.9), is gone at 1:00.0:
 0.2 s after ladder 2 stands for the first time, and before ladder 3 ever does. The same second with seeds 1, 2 and 3, and wherever the player is, in the yard or on the terrace. Somebody I put on the walk falls into the yard after 0.3 s, 2.8 m under the hand's place, and a shove takes 0.8 s.
 On 12bb555c the walk burns too, at 1:12, but there was nothing to shove. The tests do not see it, because they play on flat ground.
@@ -60,6 +74,21 @@ With four, ladder 2 never stands in any of the four games; alone all four do.
 
 "Set down at the goal" is the measuring tool: whoever comes no nearer to the marker for two minutes is put there.
 
-### Beside 12bb555c, and 3. somebody who stands still
+## 3. Is it too hard for somebody who stands still?
 
-Being played.
+**Alone yes, for some; with four no.** He walks to the yard behind the gate, about (-324, -6, 45), stops there and never takes another step in this act. He aims and shoots like the measuring player. Each game goes on until the act is over, 14 minutes at most. Nobody is set down anywhere by the tool.
+
+| who | games | downs in the act, game by game (* = not over after 14 min) | got through | restarts | health a minute | downs by what |
+|---|---|---|---|---|---|---|
+| alone, stands and shoots | 8 | 14*, 5, 3, 14*, 3, 5, 11, 7 | 6 of 8 | 7, 2, 1, 7, 1, 2, 5, 3 | 72 | shot of a pavise 35, blow 21, shot of a crossbowman 4, burning ground 2 |
+| alone, stands and does nothing | 4 | 26*, 20*, 4, 4 | 2 of 4 | 13, 10, 2, 2 | 112 | blow 54 |
+| four, all four stand and shoot (downs of all together) | 4 | 6, 7, 6, 8 | 4 of 4 | 0, 0, 0, 0 | 36 | blow 23, burning ground 2, shot of a levy 1, shot of a manAtArms 1 |
+| four, one stands, three play (his downs) | 4 | 1, 0, 0, 0 | 4 of 4 | 0, 0, 0, 0 | 21 | blow 1 |
+| 12bb555c: alone, stands and shoots | 4 | 0, 2, 1, 2 | 4 of 4 | 0, 1, 0, 1 | 32 | shot of a pavise 3, shot of a spearman 1, shot of a manAtArms 1 |
+| 12bb555c: four, all four stand | 2 | 0, 0 | 2 of 2 | 0, 0 | 0 | - |
+
+- Alone, whoever gets through at once has 3 to 5 downs, near the author's 3 to 4. But in 4 of 8 games he has 7 to 14: after a restart he goes down again in the same place, one to one and a half minutes later, and two of the eight are not through after 14 minutes and 7 restarts.
+- What catches him is the shot of the man with the big shield (`pavise`): 35 of his 62 downs, and 13 of 14 in game 1. The quarter fewer men after a restart did not get him out of it.
+- With four who all stand: 6 to 8 downs together (the author had 12), no restart, the act is over after 5:05 each time. One who stands among three who play goes down once in four games.
+- I do not know where the author's player stood. Another place may give other numbers.
+- Who struck is the man nearest to where the wound came from, so a few names may be wrong. The health in the line "one stands, three play" is that of all four.
