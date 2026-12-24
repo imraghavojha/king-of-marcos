@@ -1,5 +1,5 @@
 state: done
-step: finished. Things for missions 2, 3 and 5 to 10. 8 and 9 are in `build` already; the others have a patch in `src/client/stage/things/swaps/`, fitted to `build` e5d77a3.
+step: finished. Things for missions 2, 3 and 5 to 10. 8 and 9 are in `build` already; the others have a patch in `src/client/stage/things/swaps/`, fitted to `build` 5e06bbe.
 
 # The things missions play with
 
@@ -13,8 +13,10 @@ step: finished. Things for missions 2, 3 and 5 to 10. 8 and 9 are in `build` alr
 ## Tested
 
 - `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen them yet.
-- All seven patches (02, 03, 05, 06, 07, 09, 10) applied together on `build` e5d77a3: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 41 pass, 11 skipped, 5 fail (1, 23, 34, 36, 56). Without the patches the same numbers and the same five. The patches were taken out again.
-- `tools/cloud/setup.sh` on `build` 77ac5f7, before any change of mine: 644 tests, 633 pass, 11 fail. I have not run the whole suite again on e5d77a3.
+- All seven patches (02, 03, 05, 06, 07, 09, 10) applied together on `build` 5e06bbe: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 41 pass, 11 skipped, 5 fail (1, 23, 34, 36, 56), and exactly so without the patches. Two of the five (36, 56) miss `assets/built/characters/people/people.json`, which was not in the packs I got.
+- Mission tests with all seven patches in, on 5e06bbe, all pass: `epiphany` 68, `home-court` 65, `still-water` 63, `dine-in` 70, `water-life` 22, `west` 11, `life-01` 7, `life-04` 43.
+- Three tests fail in `build` e5d77a3 with and without my patches, with the same message: `top-down` "way out: front" (he got to -11,30 at -33.2), `b-game` "10 both ladders carry a player" (coats reaches no roof), `command` "then they are given real swords" (4: death 21). I have not run these three again on 5e06bbe.
+- `tools/cloud/setup.sh` on `build` 77ac5f7, before any change of mine: 644 tests, 633 pass, 11 fail. I have not run the whole suite since.
 
 ## Pictures, please
 
@@ -52,6 +54,8 @@ Missions 8 and 9 as they are in `build`; the others after applying their patch:
 
 ## Open
 
+- `06.patch` and `10.patch` also change four expectations in `home-court.test.ts` and `epiphany.test.ts`. They counted the pieces of the makeshifts (eleven coats, more than fourteen strokes of chalk, three snowballs, parts of the belt), and each of these is one thing now. Authors, please read those lines before you take them.
+- Mission 10 has new scenes since my list was written, and some of their things are still makeshifts: the oven is a crate, the stands are trays. They were not on the list and I have not drawn them.
 - With `ground: true` the stage throws the height away that a mission gives. Cups that lie on their side (missions 5 and 10) are therefore a few centimetres deep in the ground, as they were before.
 - NOTES.md of mission 10 gives the king a pint measure for a crown, my brief a paper crown. The patch puts the paper one on; NOTES would need that word changed.
 - NOTES.md of mission 9 says the cake's candles are missing; my brief says they lie beside it. The patch puts a carton of small ones there. Whoever wants them missing leaves out the line with `cakeCandles`.
