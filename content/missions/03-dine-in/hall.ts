@@ -4,7 +4,7 @@ import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, over } from './table.ts';
-import { rise } from './boss.ts';
+import { rise, settle } from './boss.ts';
 import { letGo, upend } from './sign.ts';
 import { lines } from './lines.ts';
 
@@ -36,11 +36,13 @@ export function truce(c: C) {
 }
 /** He has sat down with them. Outside they stand where they stand, and look at the window. */
 export function hush(c: C) {
-  if (!mark(c, 'hush')) return;
-  c.act({ director: false });
-  if (!rude(c)) return;
+  if (over(c)) return;
+  const first = mark(c, 'hush');
+  if (first) c.act({ director: false });
+  // Whoever was still on his way hears it when he arrives.
+  if (!rude(c) || (!first && c.tick % 30)) return;
   for (const group of new Set(host(c).s.army.groups)) if (group && !/^eater|^rig|^cook/.test(group)) c.act({ group, pose: 'guard' });
-  c.act(cue('camp/hush'));
+  if (first) c.act(cue('camp/hush'));
 }
 /** The man at the door says how it goes, and tries it out once. */
 export function lesson(c: C) {
@@ -113,6 +115,7 @@ export function aftermath(c: C) {
   if (t > 3 && t < 40 && c.tick % 20 === 0) thin(c, FOLK, 34);
   at('after/up', 2.3, lines.up1);
   at('after/yet', 9.4, lines.up2);
+  settle(c);
   // While it comes down nobody has time for anybody. Then they remember what they are.
   if (t > (c.id === 'supper' ? 16.5 : 3)) rise(c);
   letGo(c);

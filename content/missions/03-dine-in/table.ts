@@ -203,7 +203,9 @@ export function manners(c: C) {
       uneasy(c, kitchen ? 1 / 90 : 1 / 130);
       if (n['off/' + i] === 20 && !n['tb/ask'] && !(since(c, 'said/off') < 9 && since(c, 'said/off') >= 0)) { n['said/off'] = c.tick; c.act(lines.stands); }
       // In his kitchen, and nobody has said why. One of them takes an elbow.
-      if (kitchen && n['off/' + i] > 75) { n['off/' + i] = 0; uneasy(c, 0.5); bring(c, i, beside[i % beside.length], HEAD); c.act(lines.kitchen); }
+      // With somebody else at the table he asks first.
+      const asks = c.players.length > 1 && (n['tb/absent'] === undefined || n['tb/ask'] === ASKS.indexOf('absent') + 1) && c.players.some(sits);
+      if (kitchen && !asks && n['off/' + i] > 75) { n['off/' + i] = 0; uneasy(c, 0.5); bring(c, i, beside[i % beside.length], HEAD); c.act(lines.kitchen); }
     }
     // Out of the door: two men with nothing better to do bring him back.
     if (out) {

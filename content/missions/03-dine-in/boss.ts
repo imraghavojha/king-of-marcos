@@ -5,7 +5,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, cases, depthOf, eaters, indoors, rack, room, stock } from './places.ts';
-import { alive, flat } from './table.ts';
+import { alive, flat, how } from './table.ts';
 import { lines } from './lines.ts';
 
 // The Quartermaster, once supper is over. He counts what is in your gun, aloud, from behind his flour, and comes out when
@@ -13,19 +13,34 @@ import { lines } from './lines.ts';
 // dust nobody should fire a shot, him included. He never dies of it. He sits down and counts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
-/** Behind the trolley, where no shot from the hall reaches him, and later beside the stoves. */
-const COVER: Vec3 = room(-2.3, 2.1), STOVE: Vec3 = room(0.2, 5.6);
+/** Behind the trolley: from the table nobody can hit him, from beside the counter somebody can. Later beside the stoves. */
+const COVER: Vec3 = room(-2.45, 1.95), STOVE: Vec3 = room(0.2, 5.6);
 const HIDES = 1, OUT = 2, DUST = 3;
 const OUT_FOR = 6.5, /** Seconds without a shot after which he has had enough of waiting. */ BORED = 17, DUST_FOR = 13, DUST_AGAIN = 15, CLOUD = 3.4;
 export const beaten = (c: C) => c.counters.beaten !== undefined;
 const enter = (c: C, to: number) => { c.counters.host = to; c.counters['host/at'] = c.tick; };
 
+/** How many of the eight get up against you. */
+const against = (c: C) => (c.counters['tb/end'] && how(c) !== 'late' ? Math.max(2, c.counters.spoons ?? 0) : eaters.length);
+/** The others keep their seats while the house comes down. Whoever is hurt, or has you standing over him, gets up and goes. */
+export function settle(c: C) {
+  if (beaten(c)) return;
+  const g = host(c), a = g.s.army, v = a.view, from = against(c);
+  for (let i = 0; i < v.count; i++) {
+    const k = a.hp[i] > 0 ? /^eater(\d)$/.exec(a.groups[a.group[i]] ?? '') : null;
+    if (!k || +k[1] < from || c.counters['left/' + k[1]] !== undefined) continue;
+    a.calm[i] = 1;
+    if (a.hp[i] < a.max[i] || alive(c).some((p) => flat(p.position, [v.x[i], 0, v.z[i]]) < 3.2)) { mark(c, 'left/' + k[1]); pose(g, i, 'flee'); }
+    else if (!v.pose[i] || v.pose[i] === 2) pose(g, i, 'sit');
+  }
+}
+
 export function rise(c: C) {
   if (!mark(c, 'risen')) return;
   // Every spoon that is down is a man who gets up. Whoever is still eating has made up his mind.
-  const against = c.counters['tb/end'] ? Math.max(2, c.counters.spoons ?? 0) : eaters.length;
-  eaters.forEach((_, i) => c.act({ group: 'eater' + i, pose: i < against ? 'join' : 'sit' }));
-  if (against < eaters.length) c.act(cue('guards/stay'));
+  const n = against(c);
+  for (let i = 0; i < n; i++) c.act({ group: 'eater' + i, pose: 'join' });
+  if (n < eaters.length) c.act(cue('guards/stay'));
   for (const group of ['door', 'guard']) c.act({ group, pose: 'join' });
   c.act({ spawn: { unit: 'boss', boss: 'quartermaster', at: COVER, group: 'host', contingent: 'redBoar', pose: 'patrol', yaw: 0 } });
   c.act({ spawn: { unit: 'pavise', at: room(-0.3, 2.3), group: 'shields', count: Math.min(3, 1 + c.players.length), contingent: 'redBoar', fixed: true } });
@@ -110,7 +125,7 @@ export function stores(c: C) {
   }
   if (cloudy(c) && since(c, 'dust') > 1.2) {
     const mid: Vec3 = [n['dust/x'], COVER[1], n['dust/z']];
-    if (g.events.some((e) => (e.type === 'shot' && flat(e.origin, mid) < CLOUD) || (e.type === 'soldierHit' && flat(e.position, mid) < CLOUD) || (e.type === 'explosion' && flat(e.position, mid) < CLOUD + 2))) {
+    if (g.events.some((e) => (e.type === 'shot' && flat(e.origin, mid) < CLOUD) || ((e.type === 'soldierHit' || (e.type === 'impact' && e.energy > 60)) && flat(e.position, mid) < CLOUD) || (e.type === 'explosion' && flat(e.position, mid) < CLOUD + 2))) {
       n['dust/lit'] = c.tick;
       c.act(cue('dust/lit'));
       c.act({ blast: [mid[0], mid[1] + 1.2, mid[2]], radius: CLOUD + 0.6, damage: 60 });
