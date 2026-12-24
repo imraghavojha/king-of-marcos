@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
-import { building, inTower, spot, storey, TARGETS, WINDOWS, type Side } from './places.ts';
+import { building, inTower, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
 import { drop, hurl, living } from './tower.ts';
 import { lines } from './lines.ts';
 
@@ -20,7 +20,7 @@ export const taken = (c: C, side: Side) => c.counters['took/' + side] !== undefi
 
 /** The window somebody stands at, on a side the engines can see. */
 function window(p: PlayerState) {
-  const level = storey(p.position[1]);
+  const level = floorOf(p);
   if (level < 4 || level > 6) return -1;
   const [x, y] = inTower(p.position[0], p.position[2]);
   let best = -1, near = 2.6;
@@ -122,7 +122,7 @@ export function helper(c: C) {
   if (c.players.length > 1 || !c.counters['guard/found'] || since(c, 'guard/hangs') > 40) return;
   const guard = c.person('guard'), p = living(c)[0];
   if (!guard || !p) return;
-  const level = storey(p.position[1]);
+  const level = floorOf(p);
   if (since(c, 'guard/hangs') < 0) {
     if (level !== 5 && level !== 4) return;
     const due = answered(c) > 12 || (since(c, 'five/seen') > 50 && answered(c) < 0);

@@ -2,15 +2,15 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, HINGE, inTower, levels, spot, storey } from './places.ts';
+import { areas, building, clearance, HINGE, inTower, levels, spot, storey, floorOf } from './places.ts';
 import { stages } from './stages.ts';
 
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
 // floors below it, because what falls lands on the floor underneath.
 type C = MissionContext;
 export const living = (c: C) => c.players.filter((p) => p.health > 0);
-export const lowest = (c: C) => Math.min(13, ...living(c).map((p) => storey(p.position[1])));
-export const highest = (c: C) => Math.max(0, ...living(c).map((p) => storey(p.position[1])));
+export const lowest = (c: C) => Math.min(13, ...living(c).map((p) => floorOf(p)));
+export const highest = (c: C) => Math.max(0, ...living(c).map((p) => floorOf(p)));
 
 /**
  * Takes panels out of the tower at once, with whatever hangs on them, in one event for everybody's screen. The dust before it
@@ -61,7 +61,7 @@ export const patience = (c: C) => DUST + (c.used('sling') ? 9 : 0);
 /** Is anybody on it, or where it lands? */
 export function occupied(c: C, n: number) {
   return living(c).some((p) => {
-    const level = storey(p.position[1]);
+    const level = floorOf(p);
     if (level < from[n] - 1) return false;
     if (n > 1) return n < 6 || clearance(p.position[0], p.position[2]) < 8;
     const [x, y] = inTower(p.position[0], p.position[2]), [a, b, X, Y] = corners[n];
@@ -150,7 +150,7 @@ export function tilt(c: C) {
     if (warned(c, 4)) return;
     let on = 0, clear = true;
     for (const p of living(c)) {
-      const n = storey(p.position[1]), [x, y] = inTower(p.position[0], p.position[2]);
+      const n = floorOf(p), [x, y] = inTower(p.position[0], p.position[2]);
       // Everybody on eight or already well below, and nobody where it comes down.
       if (n > 8 || ((n === 7 || n === 6) && Math.abs(x - HINGE.x) < HINGE.half + 1 && y > HINGE.y - 0.5)) clear = false;
       if (n === 8 && onTilt(x, y)) on++;

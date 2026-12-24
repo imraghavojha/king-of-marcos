@@ -30,6 +30,11 @@ export const storey = (y: number) => {
   while (n < 12 && y > levels[n] - 0.6) n++;
   return n;
 };
+/** The same for somebody of ours: the hill reaches higher than the fourth floor, but whoever stands on it is out. */
+export const floorOf = (p: { position: Vec3 }) => {
+  const [x, y] = inTower(p.position[0], p.position[2]), n = storey(p.position[1]);
+  return x > -21.2 && x < 15.2 && y > -20 && y < 16.4 ? n : Math.min(n, 3);
+};
 const box = (x: number, y: number, X: number, Y: number) => [flat(x, y), flat(X, y), flat(X, Y), flat(x, Y)];
 /** Everything between two heights inside an outline. */
 const slab = (points: [number, number][], low: number, high: number): Area => polygon(points, (low + high) / 2, (high - low) / 2);
@@ -134,7 +139,9 @@ export const structures: CompiledBuilding[] = [
 
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;
-export const NET = 11.05;
+export const NET = 11.02;
+/** Open before anybody came: the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. */
+export const OPEN = [819, 820, 1043, 1044, 1267, 1268, 956, 1065, 1425];
 /** What tips on eight: hinge along the stairs, outer edge down to the floor after next. */
 export const HINGE = { x: -3, y: 0.62, half: 9.75, long: 11.1, angle: 0.5 };
 /** Where the edge of the tipped floor ends up, seen from above. */
@@ -171,7 +178,7 @@ export const course: CourseDef = {
     { id: 'lip7', a: spot(7, -12.6, 4.75), b: spot(7, 6.6, 4.75), out: out.engines, reach: 1.1, shut: true },
     { id: 'lip6', a: spot(6, -12.6, 4.75), b: spot(6, 6.6, 4.75), out: out.engines, reach: 1.1, shut: true },
   ],
-  lines: nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 2.6, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 9.7, y)] })),
+  lines: nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)] })),
 };
 
 /** Windows somebody can hang a cloth from: on six, five and four, on the two sides their engines can see. */

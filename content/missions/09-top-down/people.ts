@@ -1,28 +1,15 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { spawn } from '../../../src/sim/army.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, levels, NET, nets, spot, storey, TO } from './places.ts';
+import { areas, flat, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { taken } from './cloth.ts';
-import { drop, highest, hurl, living, lowest, warned } from './tower.ts';
+import { highest, hurl, living, lowest, warned } from './tower.ts';
 import { lines } from './lines.ts';
 
 // Who lives here, as far as it needs more than a group in the act.
 type C = MissionContext;
-
-/** What was open before anybody came: holes in three floors, and the bays the nets hang in front of. Found by place, because numbers change with the model. */
-export function openings(c: C) {
-  if (!mark(c, 'openings')) return;
-  const w = host(c).world, panels: number[] = [];
-  const at = (kind: string, [x, y, z]: readonly number[], r: number) => {
-    for (const q of w.boxes) if (q.b === building && q.owner === w.panelBase(building)! + q.id && q.panel.kind === kind && Math.abs(q.panel.center[1] - y) < 1.2 && Math.hypot(q.panel.center[0] - x, q.panel.center[2] - z) < r) panels.push(q.id);
-  };
-  for (const [level, x, y] of HOLES) at('floor', spot(level, x, y), 0.9);
-  for (const n of nets) for (const kind of ['window', 'wall']) at(kind, spot(n.level, 10.6, n.y, 1.83), 0.8);
-  drop(c, panels);
-}
-/** Middle of a slab that a stone has taken out, on 10, 7 and 6. */
-export const HOLES: [level: number, x: number, y: number][] = [[10, 5, 2.7], [7, -11, -9.9], [6, 5, -9.9]];
 
 /** Floors that are meant to be empty, or where only those should be who belong there. The engine would put somebody everywhere. */
 export function empty(c: C) {
@@ -40,9 +27,16 @@ const PACE = 1.25;
 export function climbers(c: C) {
   const g = host(c), a = g.s.army, v = a.view, n = c.counters;
   let up = 0;
+  const own = a.groups.indexOf('climbers');
   for (let i = 0; i < v.count; i++) {
     const key = 'climb/' + v.id[i], net = nets[(n[key] ?? 0) - 1];
-    if (!net || !(a.hp[i] > 0)) continue;
+    if (!net) continue;
+    // Numbers are given out again. A newcomer must not inherit a dead man's place on the net.
+    if (a.group[i] !== own || !(a.hp[i] > 0)) {
+      delete n[key];
+      delete n[key + '/t'];
+      continue;
+    }
     if (taken(c, 'nets')) {
       a.hp[i] = Math.min(a.hp[i], 1);
       continue;
@@ -104,7 +98,7 @@ export function guard(c: C) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
     n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
     if (n['guard/lost'] > 150 && friend.stance === 'stand') {
-      const level = storey(friend.position[1]), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : friend.position;
+      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : friend.position;
       if (!c.looks(at, 40)) {
         p.position = [...at];
         n['guard/lost'] = 0;
@@ -113,16 +107,22 @@ export function guard(c: C) {
   }
 }
 
+const SURGEON = unit.surgeon;
 // ---- The hospital. Nobody fights in it unless a player does.
 export function hospital(c: C) {
-  const inside = living(c).filter((p) => storey(p.position[1]) === 3 && c.inside('ward'));
+  const inside = living(c).filter((p) => floorOf(p) === 3 && c.inside('ward'));
   if (!inside.length || since(c, 'ward/shot') >= 0) return;
   if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
   if (c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
   if (!inside.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'ward/shot')) return;
   c.act({ signal: 'ward/shot' });
-  c.act({ group: 'wounded', pose: 'join' });
-  c.act({ spawn: { unit: 'levy', at: 'steps', count: 2, group: 'ranks', fixed: true, pose: 'guard', wakes: 'seen' } });
+  // Two of them can still hold a sword. The others stay where they lie.
+  const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
+  for (let i = 0, two = 2; i < v.count && two; i++) {
+    if (a.group[i] !== code || !(a.hp[i] > 0) || !v.pose[i] || v.unit[i] === SURGEON) continue;
+    pose(g, i, 'join');
+    two--;
+  }
 }
 
 // ---- The lesson of the second act: one of theirs climbs in with a red banner, stands in the window, and is hit by his own side.
@@ -130,9 +130,9 @@ const POST = { x: 9.5, y: 3.1 };
 export function banner(c: C) {
   const n = c.counters;
   if (since(c, 'banner/up') < 0) {
-    const p = living(c).find((p) => { const l = storey(p.position[1]); return (l === 10 || l === 9) && c.near(spot(l, -3, 2.6), 9); });
+    const p = living(c).find((p) => { const l = floorOf(p); return (l === 10 || l === 9) && c.near(spot(l, -3, 2.6), 9); });
     if (!p || taken(c, 'nets')) return;
-    const level = storey(p.position[1]);
+    const level = floorOf(p);
     if (warned(c, level > 9 ? 2 : 3) || c.near(spot(level, POST.x, POST.y), 7)) return;
     mark(c, 'banner/up');
     n['banner/level'] = level;
@@ -154,7 +154,7 @@ export function banner(c: C) {
 }
 
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
-const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, wounded: 12, sewers: 16, climbers: 6 };
+const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6 };
 const FLEE = 7;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
@@ -175,5 +175,73 @@ export function runners(c: C) {
       c.counters['ran/' + v.id[next]] = 1;
       pose(g, next, 'flee');
     }
+  }
+}
+
+/** Somebody who flees runs straight away from the first player, and stops for good at the first car. So: round it, and not two abreast. */
+export function sidestep(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, from = c.players[0]?.position;
+  if (!from) return;
+  for (let i = 0; i < v.count; i++) {
+    if (v.pose[i] !== FLEE || !(a.hp[i] > 0) || (c.tick + i) % 4) continue;
+    const away = Math.atan2(v.x[i] - from[0], v.z[i] - from[2]), y0 = v.y[i];
+    if (Math.hypot(v.x[i] - from[0], v.z[i] - from[2]) > 150) {
+      c.retire(v.id[i]);
+      continue;
+    }
+    const free = (turn: number, far: number) => {
+      const x = v.x[i] + Math.sin(away + turn) * far, z = v.z[i] + Math.cos(away + turn) * far, y = g.world.groundHeight(x, z, y0 + 0.4);
+      return Math.abs(y - y0) < 0.6 && !g.world.blocked(x, y, z, 0.3, 1.6) ? ([x, y, z] as const) : null;
+    };
+    // Each has a side he prefers, so that the crowd opens like a fan.
+    const lean = ((v.id[i] * 7) % 11) / 11 - 0.5, side = v.id[i] % 2 ? 1 : -1;
+    if (free(0, 0.65)) {
+      const at = free(Math.sign(lean) * 1.5, Math.abs(lean) * 0.3);
+      if (at) [v.x[i], v.y[i], v.z[i]] = at;
+      continue;
+    }
+    for (const turn of [0.8, -0.8, 1.5, -1.5, 2.2, -2.2]) {
+      const at = free(turn * side, 0.55);
+      if (!at) continue;
+      [v.x[i], v.y[i], v.z[i]] = at;
+      v.yaw[i] = away + turn * side + Math.PI;
+      break;
+    }
+  }
+}
+
+/** The sewers do not fight. They take the stairs that are farther from whoever has come in, one behind the other, and are gone. */
+const STAIRS = [-7.1, 1.1], SEW = 4.4 / 30;
+export function sewers(c: C) {
+  const n = c.counters, g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('sewers');
+  if (code < 0 || since(c, 'five/seen') < 0) return;
+  if (n['five/stair'] === undefined) {
+    const p = living(c).find((p) => floorOf(p) === 5) ?? living(c)[0], x = p ? inTower(p.position[0], p.position[2])[0] : 0;
+    n['five/stair'] = Math.abs(x - STAIRS[0]) > Math.abs(x - STAIRS[1]) ? 0 : 1;
+  }
+  const s = STAIRS[n['five/stair']], way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]];
+  let order = 0;
+  for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
+    // Whatever wakes them, they do not turn round.
+    if (v.pose[i] !== 4) pose(g, i, 'work');
+    if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
+    const k = 'sew/' + v.id[i], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
+    if (at >= way.length) {
+      c.retire(v.id[i]);
+      return;
+    }
+    const dx = way[at][0] - x, dy = way[at][1] - y, d = Math.hypot(dx, dy);
+    if (d < 0.35) {
+      n[k] = at + 1;
+      continue;
+    }
+    const [X, Z] = flat(x + (dx / d) * SEW, y + (dy / d) * SEW), h = g.world.groundHeight(X, Z, v.y[i] + 0.5);
+    v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
+    v.x[i] = X;
+    v.z[i] = Z;
+    if (Math.abs(h - v.y[i]) < 0.8) v.y[i] = h;
+    v.anim[i] = anim.flee;
+    v.phase[i] = (v.phase[i] + 0.03) % 1;
   }
 }
