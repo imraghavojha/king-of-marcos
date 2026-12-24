@@ -16,14 +16,15 @@ lab/shape:7  06-home-court: tools/lab/shape.ts knows what kind of play each act 
     TEST side (the lab's table, not the game). Mission 6 has one new act, 'yard'; the same table lacks it.
 missions/quiet-hours:53  on the real level, the thief still gets to the overpass
     says: {"who":"thief","seed":1,"end":"STUCK in truck","sec":1500,"acts":{"home":0,"run":77,"armed":147,"truck":341},"hurtAt":168,"gunAt":148,"downs":5,"retries":1,"kills":61,"most":32,"dullest":"24 s before 70"} + actual - expected + 'STUCK in truck' - 'finished'
-    TEST or GAME: not looked at yet
+    TEST: its player, not the game. In the act 'truck' he walks under the stair at (3583, -374), where he can only crouch, and pushes east against it for 1,060 s, because the truck lies that way. With the real movement he is out again in six moves to the west, the way he came in. It is chance which seed gets caught: of seeds 1 to 4 one is stuck here (1) and one on the base (3, 1,500 s), the test plays only seed 1. The fight before it runs differently since 6cd9f572 (the guard who recognises a player again); with 3764a753, one commit earlier, seed 1 still finishes.
 missions/toll-road:453  in the motel act the marker leads on from everywhere under the broken bridge, and never back
     says: 2610,-32,-417: sent back 2 times
-    GAME, small. In the act 'motel' somebody on foot brushes the low edge of the ramp (2677 to 2680, -432.6) on his way to the motel. onRamp() is true for 0.2 s, content/missions/02-toll-road/index.ts:159 then sends him up the broken ramp (x 2720), and at once back to the way round it (x 2698). It happens in 7 of the 10 starts of the test; only this one, alone, has it twice in 24 s, and one is allowed. Everybody still arrives, in 20 to 32 s. The author's own commit 1fd91b8b gives the same 2, so it is not from the joining. (This test does not exist on the base.)
+    GAME, small. In the act 'motel' somebody on foot brushes the low edge of the ramp (2677 to 2680, -432.6) on his way to the motel. onRamp() is true for 0.2 s, content/missions/02-toll-road/index.ts:159 then sends him up the broken ramp (x 2720), and at once back to the way round it (x 2698). It happens in 6 of the 10 starts of the test; only this one, alone, has it twice in 24 s, and one is allowed. Everybody still arrives, in 20 to 32 s. The author's own commit 1fd91b8b gives the same 2, so it is not from the joining. (This test does not exist on the base.)
 
 PACK (0): red only because a built file is not in the pack
 
 OLD (26): red on 2e34ca2f as well
+14 of them, home-13 and west, have one reason: "Hero sets require SimOptions.cityIndex". The others were not looked into.
 missions/life-04:230  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
 missions/c-game:18  every flag of the campaign is still earned somewhere in its mission
 missions/c-signals:9  01-quiet-hours staging cues have a description

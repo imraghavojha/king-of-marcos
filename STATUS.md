@@ -1,6 +1,6 @@
 next, part 4 of 4, new red 4
-state: working
-step: tests of missions and lab on 4d65fd8e (cloud/next), see next-missions.txt; running. The bottle and all five car parks stay ready
+state: ready
+step: tests of missions and lab on 4d65fd8e (cloud/next), see next-missions.txt; done. The bottle and all five car parks stay ready
 
 **Tests on 68b1e00a, branch trial** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 116 files, 960 tests, 951 passed, 9 failed, 0 skipped. One is old: quiet:33, the game, repaired in `d21aeaa5`, which is not in trial. **Eight are new, all in `moments`, all TEST:** the camera may tilt by five degrees only, and the lab's new player has two new habits. **One of them spoils the lab's numbers:** he turns away from the big moment by himself, so "plays along" misses 25 steps in 8 of 15 real moments; without that one line (`tools/lab/person.ts:226`) 3 steps in 3. Old and real: "street" in mission 13 is in sight for 0 % of its 4.2 s. All in `tests-68b1e00a.txt`.
 
