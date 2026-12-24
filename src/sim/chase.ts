@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { gait } from '../shared/gait.ts';
-import { fit } from '../shared/stride.ts';
+import { fit, stretch } from '../shared/stride.ts';
 import { keep, legs, went } from './legs.ts';
 import { counter, unit as U } from './state.ts';
 import { GONE, LEGS } from './body.ts';
@@ -47,9 +47,9 @@ export function chase(g: Game, i: number, p: PlayerState, d: number, pace: numbe
     if (a.breath[i]) a.breath[i]--;
     return pace;
   }
-  if (++a.breath[i] >= BREATH) {
+  if (++a.breath[i] >= stretch(BREATH)) {
     a.breath[i] = 0;
-    a.blown[i] = s.time + BLOWN;
+    a.blown[i] = s.time + stretch(BLOWN);
     a.cast[i] = 0;
     counter(s, 'chase/blown');
   }

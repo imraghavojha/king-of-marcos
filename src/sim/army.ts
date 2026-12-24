@@ -1213,8 +1213,11 @@ export function armyTick(g: Game) {
     if (gait.on) gone *= lame;
     if (gait.on && gone && !e && !a.detour[i]) {
       // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
-      if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
-      else if (!ranged && !panic && !watching && u !== U.cavalry && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+      if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) {
+        // Whoever waits for his turn beside somebody who goes on has a spot that goes on as well.
+        const along = waiting && !place && !lined && d < 12 ? Math.max(0, (dx * p.velocity[0] + dz * p.velocity[2]) / length) : 0;
+        gone = Math.min(gone, along + nearing(g, i, gone, length));
+      } else if (!ranged && !panic && !watching && u !== U.cavalry && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
     }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
