@@ -14,7 +14,7 @@ from parts import *  # noqa: E402,F403
 import parts  # noqa: E402
 
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; land = Land(HERE); O = lab.Frame()
-from inside import Looks  # noqa: E402
+from inside import Looks, BOOKS  # noqa: E402
 
 BRICK, BAND, RED, BRONZE, DARKGLASS = "brickTan#cbb283@0.2", "concrete#c6beab@0.28", "membrane#97473a@0.4", "paint#5b4630@0.15", "glass#4c4a3f"
 WALK, OAK, WHITE, VINYL, STONE = "concrete#bdb5a4@0.3", "planks#a57c50@0.08", "paint#e4e1d6@0.15", "tileFloor#b9b29d@0.15", BAND
