@@ -606,3 +606,20 @@ test('a car of the convoy does not push somebody who runs in front of it', () =>
   assert.ok(v.position[0] - moved > 15, `it drives: ${(v.position[0] - moved).toFixed(1)} m`);
   assert.ok(inside < 6, `${inside} ticks inside it`);
 });
+
+test('the marker goes by whoever is furthest along, whichever place in the list they have', () => {
+  for (const first of [0, 1]) {
+    const g = start(2, 'out'), c = g.runtime;
+    drive(g);
+    const v = c.vehicle('truck')!, back = g.s.players[1 - first];
+    v.occupants = [first]; back.vehicle = null; back.stance = 'stand'; back.position = [2325, g.world.groundHeight(2325, -425, -27), -425];
+    v.speed = 0;
+    hold(g, 1);
+    assert.ok(g.s.objective!.target![1] > -21 && Math.abs(g.s.objective!.target![2] - Z) < 5, 'it leads the truck off the ramp: ' + g.s.objective!.target);
+    // Two who are about as far do not pull it to and fro.
+    const who = c.counters['way/who'];
+    back.position = [...rampAt(36)];
+    hold(g, 0.5);
+    assert.equal(c.counters['way/who'], who);
+  }
+});

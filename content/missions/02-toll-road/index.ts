@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, barrier, clock, closed, deck, fires, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, remains, spears, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
@@ -88,9 +88,20 @@ const gateBeacon = (c: C) => {
   if (c.counters.towing !== undefined) return 'gate';
   return c.prop('hook')?.active || c.players.some((p) => p.vehicle !== null) ? 'hook' : 'windlass';
 };
+/** Where each act ends, for whoever is furthest along. */
+const ends: Record<string, Vec3> = { line: deck(0, 0), strip: areas.dining.center as Vec3, gate: GATE, out: areas.span.center as Vec3, motel: areas.court.center as Vec3 };
+/** There is one marker for all of them, and it goes by whoever is furthest along. With the first in the list it led one player off the ramp, because another one was still in town. */
+const foremost = (c: C) => {
+  const far = (p: C['players'][number]) => {
+    const [x, , z] = ends[c.id] ?? ends.motel;
+    return Math.hypot(p.position[0] - x, p.position[2] - z) - (c.id === 'out' && (onRamp(p.position) || p.position[1] > -21) ? 1000 : 0);
+  };
+  const up = standing(c), was = up.find((p) => p.id === c.counters['way/who']), best = up.reduce<typeof was>((a, p) => (a && far(a) <= far(p) ? a : p), was);
+  return best && was && far(was) - far(best) < 25 ? was : best;
+};
 /** Down the middle of the interstate, fifty metres at a time: at its sides stand dead cars, and a marker far ahead leads right into them. */
 const lanes = (c: C): Vec3 | string => {
-  const p = c.players.find((q) => q.health > 0)?.position;
+  const p = foremost(c)?.position;
   if (!p || p[1] < -30) return 'toll';
   const x = p[0] - 2575.7, z = p[2] + 424, side = 0.786 * x + 0.619 * z, next = Math.floor((along(p) - 22) / 50) * 50;
   // Under the beam it goes on: the act ends behind it, not on the spot.
@@ -99,7 +110,7 @@ const lanes = (c: C): Vec3 | string => {
 };
 /** Off the bridge: along it to where both decks are one road again, and there down the grass. The sign lies straight across the rail, and a truck stays hanging in that. */
 const down = (c: C): Vec3 | null => {
-  const first = c.players.find((q) => q.health > 0), p = first?.position;
+  const first = foremost(c), p = first?.position;
   // On foot, under the bridge is nearer.
   if (!p || (c.id !== 'strip' && (c.id !== 'gate' || first.vehicle === null)) || p[1] < -28 || p[0] < 2492 || !onDeck(p) && p[0] > 2560) return null;
   const side = 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424);
@@ -107,7 +118,7 @@ const down = (c: C): Vec3 | null => {
 };
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
 const stretch = (c: C): Vec3 | null => {
-  const who = c.players.find((q) => q.health > 0), p = who?.position;
+  const who = foremost(c), p = who?.position;
   if (!p) return null;
   // Up there already, from the ramp or over their own gangway.
   if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
@@ -154,6 +165,7 @@ const always: Beat[] = [
   alive('load', load),
   alive('strays', strays),
   alive('life', life),
+  alive('foremost', (c) => { const p = foremost(c); if (p) c.counters['way/who'] = p.id; }),
   alive('shy', shy),
   alive('offIt', (c) => offIt(game(c))),
   { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
@@ -366,7 +378,7 @@ export default {
         alive('foot', (c) => {
           if (c.near('foot', 9)) mark(c, 'ramp/foot');
           // Stair or ramp: they lie on opposite sides, so whoever has been sent to one of them is not sent to the other for every step to and fro.
-          const p = c.players.find((q) => q.health > 0);
+          const p = foremost(c);
           if (p && p.vehicle === null && p.position[0] > 2600 && p.position[0] < 2664) c.counters['way/stair'] = 1;
           else if (!p || p.vehicle !== null || p.position[0] > 2700) delete c.counters['way/stair'];
         }),
