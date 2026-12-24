@@ -84,9 +84,9 @@ test('a kind lie, and no word when it matters: the prisoner stays', () => {
 test('the chain while his back is turned is free, and while he watches it is not', () => {
   const at: Vec3 = [-650, -4, 220.4], to = (g: Game) => { g.s.players[0].position = [-650.6, -5.07, 221.2]; return at; };
   const a = start(); play(a, 60, { say: honest, look: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time + 100 || ctx(h).work('chain') > 0 ? to(h) : null), buttons: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time ? Button.use : 0), until: over }); assert.equal(ended(ctx(a)), 'won');
-  // Tried under his eyes it is one sentence, and the talk goes on: it ends with his patience, as it does for everybody who says nothing.
+  // Tried under his eyes it is one sentence. Still tried when that has been read, and he is there. The chain itself does not move.
   const b = start(), e = play(b, 60, { look: (h) => (ctx(h).big === 'talk' ? to(h) : null), buttons: (h) => (ctx(h).big === 'talk' && !((ctx(h).counters['bn/back'] ?? 0) > h.s.time) ? Button.use : 0), until: over });
-  assert.ok(line(e, words.hand)); assert.ok(!ctx(b).used('chain')); assert.equal(ended(ctx(b)), 'silent'); assert.ok(b.s.time > 20 * 30, 'not after one second');
+  assert.ok(line(e, words.hand)); assert.ok(!ctx(b).used('chain')); assert.equal(ended(ctx(b)), 'silent'); const when = (id: string) => e.findIndex((x) => x.type === 'line' && x.id === id); assert.ok(when(words.enough.line) > when(words.hand.line));
 });
 test('four people: one answers, one carries, and it can be won', () => {
   const g = start(4);
@@ -109,6 +109,6 @@ test('who turns round at once is let go: no hand pulls them back, and their weap
   const g = start(); play(g, 1); const p = g.s.players[0]; p.position = [-640, -5.07, 236]; play(g, 14); assert.equal(ended(ctx(g)), 'silent'); assert.equal(g.s.weaponsLowered, false); assert.ok(Math.hypot(p.position[0] + 640, p.position[2] - 236) < 2, 'nobody has fetched them');
 });
 test('hands off the table: he says it once, and then it costs patience', () => {
-  const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 450; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
-  assert.ok(e.filter((x) => x.type === 'line' && x.id === words.table.line).length < 4, 'he does not go on and on');
+  const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 240; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
+  assert.ok(e.filter((x) => x.type === 'line' && x.id === words.table.line).length === 1, 'once');
 });

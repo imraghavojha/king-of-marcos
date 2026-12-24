@@ -120,14 +120,10 @@ function watched(c: C) {
   const off = n['bn/said/look'] === undefined && !c.near(MASTER, NEAR + 0.5);
   n['bn/off'] = off ? (n['bn/off'] ?? 0) + 1 : 0;
   if (n['bn/off'] > 40 && free(c)) {
-    const first = mark(c, 'bn/table');
-    // The screen does not show the same sentence twice within twenty seconds, and nobody pays for one they have not been told.
-    if (first || since(c, 'bn/table') > 21) {
-      n['bn/off'] = 0; n['bn/table'] = c.tick;
-      if (!first) n['bn/none'] = (n['bn/none'] ?? 0) + 1;
-      if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
-      speak(c, words.table);
-    }
+    n['bn/off'] = 0;
+    if (mark(c, 'bn/table')) speak(c, words.table);
+    else if (since(c, 'bn/table') > 4) { n['bn/table'] = c.tick; n['bn/none'] = (n['bn/none'] ?? 0) + 1; }
+    if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
   }
   // Only a look that somebody makes: standing, not in the first two seconds, because one way in leads past the tank, and nearer to the tank
   // than to him. From the far side of the shop it stands right beside him, and whoever looks at him looks at him.
@@ -137,8 +133,8 @@ function watched(c: C) {
   if (n['bn/eyes'] > 34 && free(c) && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
   else if (n['bn/over'] !== undefined && since(c, 'bn/over') > 1.2 && n['bn/eyes'] > 26 && free(c)) { speak(c, words.heater); return finish(c, 'caught'); }
   // The chain is out of reach as long as he looks: it was the old order on the screen, and it ended the scene before it had begun. Whoever
-  // tries it all the same is told so once, and nothing is lost by it.
-  if (free(c) && !c.prop('lay')?.active && reaches(c) && mark(c, 'bn/hand')) speak(c, words.hand);
+  // tries it all the same is told so once. Whoever still tries it when that has been read finds him there.
+  if (free(c) && !c.prop('lay')?.active && reaches(c)) { if (mark(c, 'bn/hand')) speak(c, words.hand); else if (since(c, 'bn/hand') > 0.8) { speak(c, words.enough); finish(c, 'silent'); } }
 }
 
 /** One question after the other. A question that gets no answer costs patience, and he has three of it. */
