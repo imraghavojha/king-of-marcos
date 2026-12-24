@@ -1,6 +1,6 @@
 // legsPlanted of legs.ts for the pose shader of the army (src/client/characters/army/compute.ts). It uses that shader's own functions and its
 // arrays P, G and the clip's skeleton. The numbers of crowd.ts come in eight words of the command, two half floats each.
-// bench/shader.mjs compiles it and runs it as plain arithmetic against legs.ts: 48 poses, the same places. Never seen on a real graphics chip from here.
+// Compared once with legs.ts in a browser with software WebGPU (48 poses, 0.42 mm), a check that was not allowed: see STATUS.md. Never on a real graphics chip.
 
 /** Words this adds to a command. */
 export const LEG_WORDS = 8;

@@ -42,7 +42,7 @@ risings.find(joints, floor, found); inertia.start(pose, hips, found.seconds); in
 `measure.ts` judges a film of any body from the drawn soles, never from what the code claims. `feet.ts` players. `crowd.ts` + `legs.ts` soldiers, `crowd.wgsl.ts` the same legs for the graphics chip, `army.ts` between them and `march.ts`.
 `balance.ts`, `heft.ts` (starts, stops, landings), `inertia.ts`, `rise.ts`, `reach.ts`, `horse.ts`. `sheets/`: 45 films as numbers, today and planted, columns named in each file; write them again with `bench/sheets.ts`. Where the ideas come from: `SOURCES.md`.
 
-Changed the legs? Change `legs.ts` and `crowd.wgsl.ts` together and run `bench/shader.mjs` on a copy with the patch: it compiles the shader and compares 48 poses. It caught a reserved word and a wrong sign that no other test saw.
+Changed the legs? Change `legs.ts` and `crowd.wgsl.ts` together. `bench/shader.mjs` compiles the shader and compares 48 poses, but **do not run it in the cloud**: see "A check that was not allowed" in `STATUS.md`.
 
 ## Limits
 
