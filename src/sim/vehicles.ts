@@ -1,7 +1,7 @@
 import { manned } from '../shared/solid.ts';
 import { bumpParked } from './parked-combat.ts';
 import { bump } from './cars.ts';
-import type { InputFrame, PlayerState, Vec3, VehicleId } from '../shared/types.ts';
+import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
 import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
@@ -152,9 +152,11 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
   const at = v.route[j],
     heading = Math.atan2(v.position[0] - at[0], v.position[2] - at[2]);
   const error = Math.atan2(Math.sin(v.yaw - heading), Math.cos(v.yaw - heading));
-  const f = g.autoDrive;
+  const f = g.autoDrive, tyres = hasTyres(v.kind);
   f.moveX = Math.min(1, Math.max(-1, error * 2));
-  f.moveY = v.speed < (Math.abs(error) > 1 ? 1.6 : (v.cruise ?? 2.5)) ? 1 : 0;
+  f.moveY = v.speed < (Math.abs(error) > 1 ? (tyres ? 4 : 1.6) : (v.cruise ?? 2.5)) ? 1 : 0;
+  // A corner tighter than the wheels turn: whoever drives for a living pulls the handbrake.
+  f.buttons = tyres && Math.abs(error) > 0.6 && v.speed > 4 ? B.crouch : 0;
   return f;
 }
 export function drive(g: Game) {
