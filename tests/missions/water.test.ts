@@ -6,7 +6,7 @@ import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { bearerOf, companyOf, FILES, DEEP, MEN, NARROWS } from '../../content/missions/07-high-water/bed.ts';
-import { across, along, areas, BANK, DAM, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
+import { across, along, areas, BANK, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
 import { front } from '../../content/missions/07-high-water/dam.ts';
 import { onBank, pointer } from '../../content/missions/07-high-water/moment.ts';
 import { CLOSES } from '../../content/missions/07-high-water/course.ts';
@@ -193,6 +193,27 @@ test('without its hammers the crew is only some men', () => {
   for (const i of slots) if (UNITS[g.s.army.view.unit[i]] === 'engineer') g.s.army.hp[i] = 0;
   const events = run(g, 25, { at: [480, -41.2, 70] });
   assert.ok(said(events, 'band/wedge/broken') && !said(events, 'dam/mended1'));
+});
+test('nobody hammers with a stranger beside him', () => {
+  const g = toCrew(), { slots } = bandOf(g, 'wedge')!, v = g.s.army.view;
+  run(g, 60, { at: [480, -41.2, 70], until: (e) => said(e, 'band/wedge/drive') });
+  let mended = false;
+  // Beside whichever of them is nearest to the hole, for longer than the work takes.
+  for (let n = 0; n < 130; n++) {
+    const man = alive(g, slots, 'engineer').sort((a, b) => Math.hypot(v.x[a] - wedges[1][0], v.z[a] - damZ) - Math.hypot(v.x[b] - wedges[1][0], v.z[b] - damZ))[0];
+    mended ||= said(run(g, 0.1, { at: [v.x[man] + 0.9, v.y[man], v.z[man]] }), 'dam/mended1');
+  }
+  assert.ok(!mended, 'he drove it in all the same');
+});
+test('a group goes on as before after a save', () => {
+  const g = toCrew();
+  run(g, 3, { at: [480, -41.2, 70] });
+  const again = start();
+  again.restore(structuredClone(g.save()));
+  const names = (e: SimEvent[]) => e.flatMap((q) => (q.type === 'mission' && /^band|^dam/.test(q.phase) ? [q.phase] : []));
+  const [a, b] = [g, again].map((q) => names(run(q, 45, { at: [480, -41.2, 70] })));
+  assert.ok(a.includes('dam/mended1'));
+  assert.deepEqual(b, a);
 });
 test('crossbows keep to their bank, shoot in volleys, and stop when the shield is down', () => {
   const g = start();
