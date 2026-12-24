@@ -1,0 +1,32 @@
+ANSWERS {"mission":"07-high-water","crew":1,"seed":1,"habits":"still,blast","minutes":2.9,"groups":3,"wanted":85,"sent":1,"became":{"at home":1,"somebody else was sent":1},"both":0,"seen":["still 1:37"]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":1,"habits":"far,officer","minutes":2.8,"groups":2,"wanted":76,"sent":1,"became":{"at home":1},"both":0,"seen":["officer 1:36"]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":1,"habits":"roof,indoors","minutes":3.7,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":1,"habits":"run,wheels","minutes":3.7,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":2,"habits":"still,blast","minutes":5.5,"groups":4,"wanted":240,"sent":3,"became":{"at home":3,"not asked: fuse":1},"both":0,"seen":["still 1:42"]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":2,"habits":"far,officer","minutes":8.2,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":2,"habits":"roof,indoors","minutes":8.2,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"07-high-water","crew":1,"seed":2,"habits":"run,wheels","minutes":8.2,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":1,"habits":"still,blast","minutes":10.9,"groups":2,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":4,"wanted":225,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":1,"habits":"roof,indoors","minutes":8.5,"groups":1,"wanted":58,"sent":1,"became":{"at home":1},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":1,"habits":"run,wheels","minutes":10.2,"groups":1,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":2,"habits":"still,blast","minutes":9.8,"groups":2,"wanted":180,"sent":1,"became":{"at home":1},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":2,"habits":"far,officer","minutes":9.2,"groups":1,"wanted":14,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":2,"habits":"roof,indoors","minutes":9.4,"groups":1,"wanted":70,"sent":1,"became":{"at home":1},"both":0,"seen":[]}
+ANSWERS {"mission":"08-command-performance","crew":1,"seed":2,"habits":"run,wheels","minutes":9.2,"groups":1,"wanted":14,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":1,"habits":"still,blast","minutes":2.6,"groups":2,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":1,"habits":"far,officer","minutes":2.6,"groups":2,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":1,"habits":"roof,indoors","minutes":2.6,"groups":2,"wanted":64,"sent":2,"became":{"at home":2},"both":0,"seen":["roof 1:58"]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":1,"habits":"run,wheels","minutes":2.6,"groups":2,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":2,"habits":"still,blast","minutes":5.1,"groups":5,"wanted":87,"sent":2,"became":{"answer":1,"at home":1},"both":0,"seen":["still 4:40"]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":2,"habits":"far,officer","minutes":4.8,"groups":5,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":2,"habits":"roof,indoors","minutes":5.9,"groups":5,"wanted":167,"sent":3,"became":{"at home":3,"no place":1},"both":0,"seen":[]}
+ANSWERS {"mission":"09-top-down","crew":1,"seed":2,"habits":"run,wheels","minutes":5.1,"groups":5,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":1,"habits":"still,blast","minutes":5.1,"groups":2,"wanted":189,"sent":3,"became":{"at home":2,"answer":1,"two in a row":1},"both":0,"seen":["still 1:42"]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":1,"habits":"far,officer","minutes":5.3,"groups":2,"wanted":80,"sent":1,"became":{"at home":1},"both":0,"seen":[]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":1,"habits":"roof,indoors","minutes":5.3,"groups":5,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":1,"habits":"run,wheels","minutes":6.7,"groups":8,"wanted":123,"sent":2,"became":{"at home":1,"answer":1,"two in a row":1},"both":0,"seen":["still 4:54"]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":2,"habits":"still,blast","minutes":4.2,"groups":4,"wanted":160,"sent":3,"became":{"at home":1,"answer":2,"two in a row":1},"both":0,"seen":["still 1:50"]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":2,"habits":"far,officer","minutes":4.9,"groups":2,"wanted":206,"sent":5,"became":{"at home":5,"not asked: drum":1,"two in a row":1},"both":0,"seen":["officer 1:31"]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":2,"habits":"roof,indoors","minutes":12,"groups":14,"wanted":491,"sent":8,"became":{"at home":6,"two in a row":2,"not asked: bell":2,"answer":1,"not in this act":1},"both":0,"seen":["still 4:29","indoors 9:14"]}
+ANSWERS {"mission":"10-epiphany","crew":1,"seed":2,"habits":"run,wheels","minutes":12,"groups":17,"wanted":163,"sent":2,"became":{"at home":2},"both":0,"seen":["still 4:28","still 5:14"]}

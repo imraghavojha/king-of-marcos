@@ -1,5 +1,57 @@
 state: ready
-step: network matrix on 86eaa4c4: 28 of 28 jobs ran, one stopped on an error (new, in 07-high-water); the two old stops did not come back; the three test files pass
+step: answers of the army to habits, missions 07 to 10 on 77ac5f7d: 32 of 32 games ran; an answer was seen in 11 of them
+
+## Measured: answers to strong habits on 77ac5f7d
+`balance4/all.txt` (all 32 raw ANSWERS lines, unshortened, with `became`) and `balance4/sum.txt` (the table), from `tools/lab/answers.ts` in a clean checkout after `tools/cloud/setup.sh --no-check`, which fetched the new packs (release cloud-inputs-1224-0802). Seeds 1 and 2, habits still,blast / far,officer / roof,indoors / run,wheels, one player, 12 minutes at most, four at a time.
+
+```
+mission                   games  seen in  groups sent  two at once
+07-high-water                 8      38%          0.6          0 s
+08-command-performance        8       0%          0.4          0 s
+09-top-down                   8      25%          0.9          0 s
+10-epiphany                   8      75%          3.0          0 s
+all                          32      34%          1.2          0 s
+```
+
+Did not run: none. All 32 games ended with exit code 0 and nothing on the error output; the longest took 56 s.
+
+### In how many games an answer was seen
+**11 of 32 (34 %).** The tool's own aim is one in every second mission. Never two at once.
+
+| | games | answer seen | taken on, but not seen | something to answer, nobody took it on | never anything to answer |
+|---|---|---|---|---|---|
+| 07-high-water | 8 | 3 | 0 | 0 | 5 |
+| 08-command-performance | 8 | 0 | 3 | 3 | 2 |
+| 09-top-down | 8 | 2 | 1 | 0 | 5 |
+| 10-epiphany | 8 | 6 | 1 | 0 | 1 |
+| still,blast | 8 | 5 | 1 | 0 | 2 |
+| far,officer | 8 | 2 | 1 | 2 | 3 |
+| roof,indoors | 8 | 2 | 3 | 0 | 3 |
+| run,wheels | 8 | 2 | 0 | 1 | 5 |
+| all | 32 | 11 | 5 | 3 | 13 |
+
+- Seen 13 times in those 11 games: still 9, officer 2, roof 1, indoors 1. Never seen: blast, far, run, wheels.
+- What is seen need not be the habit the player came with: both games of run,wheels with an answer, and one of roof,indoors, show the answer to `still` (10-epiphany).
+- **13 games never had anything to answer** (`wanted` 0, `became` empty). From reading `review()` in `src/sim/answers.ts`: no habit was strong enough at a review, or the act allows no answer to it. `became` starts to count only after that, so it says nothing about these games, although `groups` is above zero in all of them (it counts the director's encounters, pauses too).
+
+### What became of the groups, from `became`
+51 entries in all: 38 took an answer on (32 "at home", men who live in the act; 6 "answer", sent by the director), 13 did not:
+
+| reason | groups | games | what it means in the code |
+|---|---|---|---|
+| two in a row | 6 | 5 | the two before it carried one, so this one may not |
+| not asked: bell | 2 | 1 | came another way, the question was never put to it |
+| not asked: drum | 1 | 1 | the same |
+| not asked: fuse | 1 | 1 | the same |
+| somebody else was sent | 1 | 1 | asked, but a group that carries none was put on the ground |
+| no place | 1 | 1 | no place found for a group with an answer for 14 s, so an ordinary one came |
+| not in this act | 1 | 1 | the act does not want what the answer needs |
+
+- So the most frequent reason is "two in a row" (6 of 13), then "not asked" (4 of 13, three kinds of groups).
+- 13 is a small number, and 10 of them come from 10-epiphany. Among groups the director sent while there was something to answer, 6 of 19 took it on.
+- 08-command-performance: three groups at home took an answer on, and none was seen. In three more games there was something to answer and nobody took it on, with nothing in `became`: no group came in that time.
+- `sent` adds up to 39, the groups that took one on in `became` to 38; the one more is in `10-epiphany`, seed 2, roof,indoors. I did not look for why.
+- Two seeds: single cells may be chance. Nothing was repaired.
 
 ## Measured: the network on 86eaa4c4 against 0d072bad
 Full outputs in `net3/`, named as in `net/`. Same commands, seed 1, four at a time, fresh checkout, `tools/cloud/setup.sh --no-check`. The run on 8529f1c2 (`net2/`) held no change of the simulation and is of no use.
