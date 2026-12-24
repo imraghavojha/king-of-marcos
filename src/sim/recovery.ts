@@ -224,13 +224,15 @@ export function balk(g: Game) {
     a.balked[i] = 0;
   }
 }
-/** He keeps three to six metres away from somebody he cannot get to. True while he is on his way there. */
+/** He keeps four to eight metres away from somebody he cannot get to. True while he is on his way there. */
 export function backOff(g: Game, i: number, q: Vec3, d: number) {
-  if (d > 3.6) return false;
+  if (d > 8) return false;
   const a = g.s.army,
     b = a.view,
-    w = g.world,
-    away = d > 0.3 ? Math.atan2(b.x[i] - q[0], b.z[i] - q[2]) : i * 2.4;
+    w = g.world;
+  // Far enough to see him over the edge he stands behind.
+  if (d > 3.6 && !w.covered(b.x[i], b.y[i] + 1.7, b.z[i], q[0], q[1] + 1.1, q[2])) return false;
+  const away = d > 0.3 ? Math.atan2(b.x[i] - q[0], b.z[i] - q[2]) : i * 2.4;
   for (const turn of [0, 0.7, -0.7, 1.4, -1.4]) {
     const X = b.x[i] + Math.sin(away + turn) * 0.06,
       Z = b.z[i] + Math.cos(away + turn) * 0.06,

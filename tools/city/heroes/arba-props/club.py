@@ -108,7 +108,7 @@ def exit_sign(k):
         k.rod((x, 0, -0.10), (x, 0, 0), 0.005, STEEL, 6)
     k.box((-0.17, -0.025, -0.30), (0.17, 0.025, -0.10), "enamel#d9d9d2", 0.006)
     for s in (0, 180):
-        k.sheet(0.31, 0.17, "card:exit_sign!2.6&always", at(0, 0, -0.285, rz=s) @ at(0, 0.0262, 0))
+        k.sheet(0.31, 0.17, "card:exit_sign!0.10&always", at(0, 0, -0.285, rz=s) @ at(0, 0.0262, 0))
 
 
 @piece
@@ -117,9 +117,9 @@ def emergency_light(k):
     k.box((-0.16, 0, 2.62), (0.16, 0.07, 2.76), "enamel#d9d9d2", 0.012)
     k.lathe([(0.004, 0), (0.0035, 0.002)], "flat#ff5a3c!3&always", 8, at(0.11, 0.0705, 2.65, rx=-90))
     for s in (-1, 1):
-        m = at(s * 0.1, 0.05, 2.80, rz=s * -28, rx=-32)
-        k.lathe([(0.02, -0.03), (0.05, 0.0), (0.055, 0.05)], "enamel#d9d9d2", 16, m @ turn(-90))
-        k.lathe([(0.0, 0.0), (0.048, 0.0)], "flat#fff1d2!60&always", 16, m @ at(0, 0.046, 0) @ turn(-90), None, False)
+        m = at(s * 0.13, 0.06, 2.80, rz=s * -24, rx=-24)
+        k.box((-0.055, -0.02, -0.045), (0.055, 0.045, 0.045), "enamel#d9d9d2", 0.01, 2, m)
+        k.box((-0.044, 0.045, -0.034), (0.044, 0.050, 0.034), "flat#fff1d2!3&always", 0, 1, m)
 
 
 @piece
@@ -515,3 +515,19 @@ def glass_jag(k):
     k.tube([(-0.3, 0, H), (-0.29, 0.02, H * 0.7), (-0.2, 0.22, H * 0.5)], 0.012, BLACK, 5, 3)
     k.tube([(-W, 0, 0.9), (-0.7, 0.03, 0.9), (-0.52, 0.16, 0.78)], 0.012, BLACK, 5, 3)
     k.tube([(W, 0, 0.9), (0.62, 0.02, 0.92), (0.4, 0.1, 1.02)], 0.012, BLACK, 5, 3)
+
+
+@piece
+def rug_round(k):
+    """3.4 m across, woven in rings."""
+    for a, b, c in ((0.0, 0.42, "carpet#b9a880"), (0.42, 0.52, "carpet#7a4030"), (0.52, 1.18, "carpet#2c4a4e"), (1.18, 1.26, "carpet#b9a880"), (1.26, 1.62, "carpet#2c4a4e"), (1.62, 1.70, "carpet#7a4030")):
+        k.lathe([(max(a, 1e-4), 0.013), (b, 0.013)], c, 56, caps=False)
+    k.lathe([(1.70, 0.013), (1.712, 0.002)], "carpet#7a4030", 56, caps=False)
+
+
+@piece
+def entry_mat(k):
+    """2.2 x 1.3 m, ribbed, in a rubber frame, kicked out of line."""
+    k.box((-1.1, -0.65, 0), (1.1, 0.65, 0.010), "rubber#1f2022", 0.004, 1)
+    for i in range(17):
+        k.box((-1.02, -0.59 + i * 0.07, 0.010), (1.02, -0.545 + i * 0.07, 0.014), "carpet#4b463d", 0, 1)

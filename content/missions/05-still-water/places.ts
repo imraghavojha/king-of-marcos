@@ -46,6 +46,8 @@ export const areas = {
   dock: at(hall(4, -3.62, -16), 6, 2),
   /** Outside its two doors. Closed once the room has broken off. */
   hill: polygon([hall(-36, 0, 6.5), hall(48, 0, 6.5), hall(48, 0, 30), hall(-36, 0, 30)].map((p) => [p[0], p[2]] as [number, number]), -31, 12),
+  /** The hole it leaves, and the lobby under it. Somebody can catch the broken edge with a jump and hang on there. */
+  hole: polygon([hall(-36, 0, -6.3), hall(48, 0, -6.3), hall(48, 0, 6.5), hall(-36, 0, 6.5)].map((p) => [p[0], p[2]] as [number, number]), -31, 12),
   ballroom: at(hall(MID, FLOOR, 1), 11, 1.4),
   stand: at(hall(STAND.x, FLOOR + 0.4, STAND.z), 3.4, 1.4),
   key: at(hall(STAND.x, FLOOR + 0.84, STAND.z + 0.9), 1.6, 1.2),

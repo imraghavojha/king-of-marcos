@@ -59,10 +59,11 @@ export const covered = (c: C) => (c.counters['tb/covered'] ?? 0) > c.tick;
 // ---- The spoons
 export const spoons = (c: C) => c.counters.spoons ?? 0;
 function uneasy(c: C, by: number) {
-  c.counters.unease = Math.max(0, Math.min(eaters.length + 0.5, (c.counters.unease ?? 0) + by));
+  // Somebody has turned a bowl over for one who is not coming back. He has been told.
+  c.counters.unease = Math.max(c.counters['bowls/turned'] === undefined ? 0 : -1, Math.min(eaters.length + 0.5, (c.counters.unease ?? 0) + by));
 }
 function room8(c: C) {
-  const want = Math.min(eaters.length, Math.floor(c.counters.unease ?? 0)), n = spoons(c);
+  const want = Math.min(eaters.length, Math.max(0, Math.floor(c.counters.unease ?? 0))), n = spoons(c);
   if (want === n || c.tick - (c.counters['spoon/at'] ?? -99) < 12) return;
   // One at a time, so that each of them can be heard.
   c.counters.spoons = n + Math.sign(want - n);

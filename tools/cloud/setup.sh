@@ -4,6 +4,7 @@
 #   tools/cloud/setup.sh --models    also the model sources of all hero buildings, for a full build of the city
 #   tools/cloud/setup.sh --audio     also all finished sounds, voices and music
 #   tools/cloud/setup.sh --army      also Blender and the soldiers' build cache, in data/army: export ARMY_CACHE=$PWD/data/army
+#   tools/cloud/setup.sh --vehicles  also Blender, zsh and the vehicles' raw meshes
 #   tools/cloud/setup.sh --blender   also Blender, for scripts that import bpy
 #   --no-check                       leaves out the checks at the end
 # Run it again at any time: what is there already is kept. Written for README.md in this folder.
@@ -11,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "$(uname)" = Linux ] || { echo "This is for cloud machines. On the Mac everything is here already."; exit 1; }
 want=(core meshes) blender=no check=yes
-for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
+for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --vehicles) blender=yes; want+=(vehicles blender);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
 began=$SECONDS logs=$(mktemp -d) sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
 say() { echo "[$((SECONDS - began)) s] $*"; }
 
@@ -22,7 +23,7 @@ for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*'; do grep -qxF "
 
 system() {
   local need=()
-  for t in rsync zstd xz curl; do command -v $t > /dev/null || need+=(${t/#xz/xz-utils}); done
+  for t in rsync zstd xz curl zsh; do command -v $t > /dev/null || need+=(${t/#xz/xz-utils}); done
   [ $blender = no ] || need+=(libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1)
   [ ${#need[@]} = 0 ] || { $sudo apt-get update -qq; DEBIAN_FRONTEND=noninteractive $sudo apt-get install -y -qq --no-install-recommends "${need[@]}"; }
 }
@@ -66,8 +67,8 @@ unpack() {
 }
 for k in "${want[@]}"; do start "unpack-$k" unpack "$k"; done
 finish || exit 1
-# The release has newer copies of these two than git. They must not end up in a commit.
-git update-index --skip-worktree tools/city/heroes/arba-props/surface.bc7 tools/city/heroes/arba-props/colour.bc7
+# The release has newer copies of these than git. They must not end up in a commit.
+git update-index --skip-worktree tools/city/heroes/arba-props/surface.bc7 tools/city/heroes/arba-props/colour.bc7 tools/city/heroes/arba-props/library.bin
 if [ $blender = yes ]; then
   # Every script names the program where it is on the Mac.
   $sudo mkdir -p /Applications/Blender.app/Contents/MacOS; $sudo ln -sf /opt/blender/blender /Applications/Blender.app/Contents/MacOS/Blender

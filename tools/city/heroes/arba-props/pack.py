@@ -29,7 +29,7 @@ TILES = {
     "cotton": ("cotton_jersey", 0.22, 0.92), "poplin": ("stretch_poplin", 0.24, 0.9), "fleece": ("knitted_fleece", 0.32, 0.97), "polar": ("polar_fleece", 0.3, 0.97), "denim": ("denim_fabric", 0.24, 0.9),
     "terry": ("terry_cloth", 0.24, 0.98), "linen": ("rough_linen", 0.28, 0.93), "corduroy": ("ribbed_corduroy", 0.26, 0.95), "gingham": ("gingham_check", 0.24, 0.9), "jogging": ("jogging_melange", 0.24, 0.93),
     "herringbone": ("poly_wool_herringbone", 0.24, 0.95), "waffle": ("waffle_pique_cotton", 0.24, 0.94), "leather": ("fabric_leather_02", 0.3, 0.55), "teddy": ("curly_teddy_natural", 0.35, 0.98), "canvas": ("hessian", 0.2, 0.88),
-    "tiles": ("tiles", 0.6, 0.38), "brick": ("brick", 0.6, 0.86), "boards": ("boards", 0.6, 0.45), "carpet": ("loop", 0.5, 0.97), "rubber": ("rubber", 0.5, 0.8),
+    "tiles": ("tiles", 0.6, 0.38), "brick": ("brick", 0.6, 0.86), "boards": ("boards", 0.6, 0.45), "carpet": ("loop", 0.5, 0.97), "rubber": ("rubber", 0.5, 0.8), "acoustic": ("acoustic", 0.6, 0.9),
     "oak": ("oak_veneer_01", 0.9, 0.55), "walnut": ("black_walnut_veneer_02", 0.9, 0.45), "maple": ("white_maple_veneer", 0.9, 0.5), "plywood": ("plywood", 0.9, 0.75),
 }
 
@@ -123,6 +123,14 @@ def tile(name):
             t = np.arange(SIZE) / SIZE * math.tau
             h = np.sin(t * 60)[None, :] * np.cos(t * 60)[:, None] + 0.7 * noise(37, 40, 200, power=0.3)
             c, k = c + 0.10 * h + 0.10 * noise(38, 2, 24), 0.22
+        elif how == "acoustic":
+            # A ceiling tile with fissures, in its metal grid
+            yy, xx = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+            edge = np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy)) * 0.6
+            rail, gap = edge < 0.012, (edge >= 0.012) & (edge < 0.017)
+            pits = np.clip(noise(42, 24, 180, (0.5, 1.4), 0.5) - 1.5, 0, 1.2) * ~rail * ~gap
+            c = c * (1 - 0.42 * pits) * np.where(gap, 0.45, 1) + 0.02 * noise(43, 1, 9)
+            h, k, r = np.where(rail, 1.2, 0) - pits, 0.10, np.where(rail, 0.5, r)
         elif how == "rubber":
             g = noise(39, 60, 220, power=0.2)
             c, h, k = c + 0.9 * np.clip(g - 1.5, 0, 1.4) + 0.04 * noise(40, 1, 10), noise(41, 40, 220, power=0.3), 0.05

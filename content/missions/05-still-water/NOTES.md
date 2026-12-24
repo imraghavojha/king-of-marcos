@@ -21,7 +21,9 @@ Five acts, one lake, no fight that anybody wants. The acts are in `index.ts`, th
 **With two, three, four.** One steers and hears nothing but the motor. One looks down through the glass and is the only one who sees where it is after the turn. Two watch the fog. More players bring other boats: marksmen on the watch boat from three on, one more searching boat for each. Never more health, and nothing needs two at once.
 
 ## The big moment
-The ballroom breaks off the hall with everybody in it, slides 27 m down the bank, floats, and they leave through the roof light. Six steps, 50 s: listen, gives, slides, flood, out, below. What matters is in the room with them until the last step, so it cannot be missed by looking away. The hill door jams, the wall behind is solid, `wayOut` leads to the bandstand. The rising water lifts everybody through the skylight at second 21, whether they swim or not. Something longer than the roof passes on the open side at second 35: the only side with twelve metres of water and no bank in the picture.
+The ballroom breaks off the hall with everybody in it, slides 27 m down the bank, floats, and they leave through the roof light. Six steps, 50 s: listen, gives, slides, flood, out, below. What matters is in the room with them until the last step, so it cannot be missed by looking away. The hill door jams, the wall behind is solid, whoever catches the broken edge with a jump and hangs on there is put into the room three seconds later, `wayOut` leads to the bandstand. The rising water lifts everybody through the skylight at second 21, whether they swim or not. Something longer than the roof passes on the open side at second 35: the only side with twelve metres of water and no bank in the picture.
+
+In `flood` the lab counts the water, which is the whole room, and the view is led to the light. So for that step it only shows that everybody is in the room. Measured with the light alone, everybody who did look saw it for 67 to 100 % of the step.
 
 ## What I studied, and what was taken
 - **Uncharted 3, the cruise ship.** The environment moves while one is on it, and turns on its side in the middle of a fight; it is simulated and played, not shown ([PlayStation Blog](https://blog.playstation.com/2011/06/06/uncharted-3-drakes-deception-e3-2011-preview/), [CGW](https://www.cgw.com/Publications/CGW/2012/Volume-35-Issue-2-Feb-Mar-2012-/Drakes-Deception.aspx), [Naughty Dog at GDC 2012](https://www.naughtydog.com/blog/naughty_dog_at_gdc_2012)). Taken: small things slide first, the floor becomes a wall, glass overhead is danger and then the way out. I found no source with exact seconds for the ballroom itself. The seconds here are our own, from what the seven players in the lab could follow.
@@ -33,6 +35,7 @@ The ballroom breaks off the hall with everybody in it, slides 27 m down the bank
 - The key hangs in the ballroom. In the plan one could take the boat at once and never see the hall, and so miss the big moment.
 - No terrace, no boat house: the hall that stands there has neither.
 - The four boats that leave for the shore after a shot are boats of the lake, and are missing there later, as planned.
+- `phone: false`: nobody rings in a mission in which noise calls something.
 
 ## Not known
 Bots show that it works and that nobody can lose the moment. They do not show whether it is frightening, whether a minute of fog is long or boring, or whether anybody grasps by himself that noise now calls something else.

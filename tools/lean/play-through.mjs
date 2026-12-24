@@ -9,12 +9,17 @@ const browser = await chromium.launch({ ...(linux ? { executablePath: '/usr/bin/
 try {
   const page = await (await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' })).newPage(), errors = new Map(); const bad = (s) => { const k = s.slice(0, 500); if (!errors.has(k)) say('!! ' + k); errors.set(k, (errors.get(k) ?? 0) + 1); };
   page.on('pageerror', (e) => bad(String(e.stack ?? e))); page.on('console', (m) => { if (m.type() === 'error') bad(m.text()); }); const t0 = Date.now();
+  // The pilot shoots worse than a person. `--ease easy` lets it get to the end.
+  if (args.ease) await page.addInitScript((difficulty) => localStorage.setItem('kom-save', JSON.stringify({ version: 2, done: [], campaign: {}, character: 'raghav', name: '', difficulty })), args.ease);
   await page.goto(`${args.url}?${args.query ?? 'lean&play&mission=01-quiet-hours'}`); await page.waitForFunction(() => window.__game?.ready, null, { timeout: 150_000 }); say(`ready after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await page.addScriptTag({ content: readFileSync(args.pilot, 'utf8') }); await page.evaluate((who) => { window.hand = window.__pilot.start(who); }, args.who ?? 'good');
   let ff, frames = 0, list = [];
   if (args.film) { mkdirSync(`${out}/frames`); const cdp = await page.context().newCDPSession(page); cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => { cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}); list.push(metadata.timestamp); writeFileSync(`${out}/frames/${String(frames++).padStart(6, '0')}.jpg`, Buffer.from(data, 'base64')); }); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 82, everyNthFrame: Number(args.every ?? 2) }); }
   const begun = Date.now(), all = []; let told = 0, over = 0;
+  // --profile 280 : from this second of the mission on, look for twenty seconds at which functions take the page's time.
+  let looking = 0; const probe = args.profile ? await page.context().newCDPSession(page) : null;
   for (let n = 0; (Date.now() - begun) / 1000 < limit; n++) {
+    if (probe && looking === 0 && (await page.evaluate(() => window.__game.ctx.snapshot ? hand.state().t : 0)) >= Number(args.profile)) { looking = n + 1; await probe.send('Profiler.enable'); await probe.send('Profiler.setSamplingInterval', { interval: 400 }); await probe.send('Profiler.start'); } else if (looking > 0 && n > looking) { writeFileSync(`${out}/page.cpuprofile`, JSON.stringify((await probe.send('Profiler.stop')).profile)); looking = -1; say('   profile written'); }
     await page.waitForTimeout(10_000);
     const r = await page.evaluate(() => { const l = window.__lean, rows = l ? l.rows.splice(0) : [], chip = l ? Object.fromEntries([...l.lean.clock.times].map(([k, v]) => [k, v.splice(0)])) : {}; const parts = l ? { ...l.lean.parts } : {}; if (l) for (const k of Object.keys(l.lean.parts)) l.lean.parts[k] = 0; return { parts, meter: l?.meter ?? [], share: l?.lean.share ?? 1, ...hand.state(), log: [...hand.log], rows, chip }; });
     if (args.top && r.parts.things / Math.max(1, r.rows.length) > 450_000 && !all.some((x) => x.top)) { r.top = true; say(await page.evaluate((code) => eval(code).join('\n'), readFileSync(args.top, 'utf8'))); }
