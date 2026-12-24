@@ -9,7 +9,7 @@ import { TOLD, toldAs } from '../../../src/client/audio/signals.ts';
 import { Tells } from '../../../src/client/audio/tells.ts';
 import { CALL, FLAT, URGENT } from '../../../src/client/audio/mixer.ts';
 import { specOf } from '../../../src/client/audio/sounds.ts';
-import { UNITS } from '../../../src/shared/constants.ts';
+import { UNITS, WEAPONS } from '../../../src/shared/constants.ts';
 import { BOSSES } from '../../../src/shared/look.ts';
 import { stage } from './bench.mjs';
 
@@ -148,4 +148,17 @@ test('the siege tower of mission 13 rolls, stands, and goes over in the order of
   const [x, , z] = course.pose(keep).p; assert.ok(Math.hypot(by('siege.lands').x - x, by('siege.lands').z - z) < 1, 'from the tower'); go(6); assert.ok(on('siege.drums.fast')); go(0.5); assert.ok(!on('siege.drums.fast') && !on('siege.hides'), 'silent at once');
   // The falls of its own course are the falls that are heard.
   const falls = mission.course.pieces[keep].then.cues.map((c) => c.t); for (const t of [0.7, 3.4, 6.2, 9.8]) assert.ok(falls.includes(t), `the timetable has no ${t} any more`);
+});
+
+test('a dry trigger, a gun that comes up, a magazine, a wall and rubble each have their own sound', () => {
+  const o = play('02-toll-road'), touch = o.scene.touch; const once = (f) => { o.plays.length = 0; f(); return o.plays.map((p) => p.id); };
+  for (const w of WEAPONS.filter((w) => !['knife', 'poleaxe', 'grenade', 'dynamite', 'propane', 'firework'].includes(w))) {
+    const [dry, ...more] = once(() => touch.moment('dry', [0, 1.4, -0.4], 1, w)), [up] = once(() => touch.moment('draw', [0, 1.4, -0.4], 1, w)); assert.ok(dry?.endsWith('.dry') && !more.length, `${w}: ${dry}`); assert.match(up, /^draw\./, w);
+    if (sounds) for (const id of [dry, up]) assert.ok(sounds[id], `${id} is not packed`);
+  }
+  assert.deepEqual(once(() => touch.moment('wall', [4, 1, -6], 1 / 3)), ['wall.crack']); assert.deepEqual(once(() => touch.moment('wall', [4, 1, -6], 2 / 3)), ['wall.crack', 'wall.skin']); assert.deepEqual(once(() => touch.moment('wall', [4, 1, -6], 1)), ['wall.crack', 'wall.skin', 'wall.leans']);
+  assert.match(once(() => touch.moment('magazine', [1, 0, 0], 0.8))[0], /^mag\./);
+  for (const w of ['wood', 'stone', 'brick', 'plaster', 'glass', 'metal']) assert.deepEqual(once(() => { touch.knock(w, [5, 0, -5], 40, 7); touch.knock(w, [5, 0, -5], 0.2, 1); }), [`fall.${w}`], 'a crumb is not heard');
+  // A whole front comes down: many pieces, few voices.
+  assert.ok(once(() => { for (let i = 0; i < 60; i++) { touch.knock('brick', [5, 0, -5], 12, 6); o.clock.currentTime += 1 / 60; o.scene.mixer.frame(0, 1.6, 0, 0, 0, -1); } }).length <= 21);
 });

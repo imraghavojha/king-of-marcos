@@ -33,6 +33,7 @@ export function create(): ClientModule {
       // The stage tells who speaks and where. Without it lines come from the speaker's own position.
       shown = ctx;
       void import('../characters/army/land.ts').then((army) => { army.onFallContact(ctx, opened.touch.landed); opened.touch.grounded = true; }, () => {});
+      void import('../world/buildings/debris.ts').then((debris) => { debris.knocks.add(opened.touch.knock); }, () => {});
       void import('../stage/lines.ts').then((stage) => { stage.onStageLine((line) => opened.cues.staged(line)); stage.onStageSound((sound) => opened.film.hear(sound)); }, () => {});
     },
     events(events) { scene?.events(events); },

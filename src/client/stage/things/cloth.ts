@@ -34,6 +34,20 @@ export const cloth = {
     m.tube(c, [[0.16, 0.13, -0.06], [0.28, 0.1, -0.16], [0.37, 0.045, -0.21], [0.46, 0.04, -0.14]], (t) => 0.095 - 0.012 * Math.sin(t * 9), 9, 10); m.sheet(lining, 6, 4, (u, t) => { const a = -(0.9 + 1.1 * u), r = 0.6 + 0.42 * (1 - t); return [0.34 * r * Math.cos(a), 0.19 * Math.sqrt(1 - Math.min(1, r * r * 0.86)) + 0.03 + 0.008 * Math.sin(u * 14), 0.25 * r * Math.sin(a)]; });
     for (let i = 0; i < 3; i++) m.ball(look('plastic', 0x1c1713, { wear: 0.4 }), [0.415 - 0.028 * i, 0.086, -0.2 + 0.028 * i], [0.018, 0.012, 0.018], [0, 0, 0], 7, 4);
   }),
+  /** Folded as one was taught to, collar on top, with the badge somebody has cut half off. Origin underneath. */
+  foldedCoat: thing('stand', [0.42, 0.12, 0.35], (m) => {
+    const c = wool(0x4a2c2c, 3);
+    for (let i = 0; i < 3; i++) m.sheet(c, 26, 6, (u, t) => { const a = -u * Math.PI * 2, b = (t - 0.5) * Math.PI, q = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) ** 0.8, k = t === 0 || t === 1 ? 0 : Math.cos(b) ** 0.28; return [(0.2 - 0.006 * i) * k * Math.cos(a) * q * (1 + 0.01 * w(i)), 0.019 + 0.034 * i + 0.019 * Math.sin(b) + (t === 1 || t === 0 ? 0 : 0.003 * Math.sin(a * 5 + i * 2)), (0.165 - 0.005 * i) * k * Math.sin(a) * q]; }, 'u');
+    m.sheet(look('cloth', 0x2a2422, { edge: 0, wear: 0.25, under: 0x7a6f60 }), 12, 3, (u, t) => { const x = mix(-0.11, 0.11, u); return [x, 0.108 + 0.012 * Math.sin(t * Math.PI), 0.1 - 0.07 * t - 0.6 * x * x]; });
+    for (let i = 0; i < 3; i++) m.ball(look('metal', 0x8a7a4a), [0.005, 0.1115, 0.0 - 0.045 * i], [0.022, 0.009, 0.022], [0, 0, 0], 9, 4);
+    m.at([-0.1, 0.1102, -0.06], [-Math.PI / 2, 0, 0.1], () => { m.board(look('cloth', 0xa8894a, { edge: 0 }), [[-0.034, -0.036], [0.034, -0.03], [0.036, 0.034], [0, 0.044], [-0.034, 0.034]], 0.006, { round: 0.001 }); m.flat(look('cloth', 0x2a1a18, { edge: 0 }), [[-0.024, -0.012], [0.02, -0.014], [0.027, 0.004], [0.012, 0.022], [-0.018, 0.018], [-0.026, 0.004]], 0.0008); });
+  }),
+  /** Clean, with a red stripe, over an arm or beside a cup. Origin underneath. */
+  foldedTowel: thing('hand', [0.3, 0.05, 0.2], (m) => {
+    const c = look('cloth', 0xb9b5a8, { edge: 0, under: 0xd0ccc0 });
+    for (const s of sides) for (const d of [0, 0.014]) m.at([s * (0.1 + d), 0.0468, 0], [-Math.PI / 2, 0, 0], () => m.flat(look('cloth', d ? 0x9d5a50 : 0x8a2f2a, { edge: 0 }), [[-0.005, -0.088], [0.005, -0.088], [0.005, 0.088], [-0.005, 0.088]], 0));
+    for (let i = 0; i < 2; i++) m.sheet(c, 24, 6, (u, t) => { const a = -u * Math.PI * 2, b = (t - 0.5) * Math.PI, q = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) ** 0.85, k = t === 0 || t === 1 ? 0 : Math.cos(b) ** 0.25; return [0.147 * k * Math.cos(a) * q, 0.012 + 0.0225 * i + 0.012 * Math.sin(b), (0.098 - 0.003 * i) * k * Math.sin(a) * q]; }, 'u');
+  }),
   /** Striped, 1.5 by 1.05 m, as somebody has got up from it. Origin on the ground. */
   groundBlanket: thing('stand', [1.5, 0.07, 1.06], (m) => {
     const c = look('cloth', (x, _, z) => { const s = Math.abs(z); return s > 0.36 && s < 0.41 ? 0x7a2f2a : s > 0.43 && s < 0.455 ? 0x24303c : Math.sin(x * 19) * Math.sin(z * 23) > 0.72 ? 0x5d5648 : 0x847a64; }, { edge: 0, under: 0xa39a86, wear: 0.1 }), h = (x: number, z: number): number => 0.007 + 0.028 * Math.abs(Math.sin(x * 6 + z * 3.4)) * (0.35 + 0.65 * Math.exp(-((x - 0.2) ** 2 + z * z) * 5)) + 0.022 * Math.max(0, Math.sin(z * 11 + x * 4 + 1)) * Math.exp(-((x + 0.35) ** 2) * 9);

@@ -14,6 +14,7 @@ import { FOOT, GO, HOME, LEVER } from '../../content/missions/05-still-water/cab
 import { FIRST, KNOCKS, ROUND, theyRing } from '../../content/missions/05-still-water/call.ts';
 import { planks } from '../../content/missions/05-still-water/walk.ts';
 import { route } from '../../tools/lab/route.ts';
+import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
 import { CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
 import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, inHall, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
@@ -660,7 +661,12 @@ test('the stage follows a whole game: every thing somewhere, once, and the lamps
   seenAll('ticketShutter', 'shoe15', 'fled25', 'secondCup', 'waiterLamp', 'poured', 'bird4');
   use(h, 'cowl');
   look(h, 2, hall(10, 0.3, 0));
-  seenAll('coatRail', 'coatOn0', 'lineDown', 'crust');
+  seenAll('coatRail', 'lineDown', 'crust');
+  // The coat is on the player himself, and only until he shoots.
+  assert.equal(wearing(h.mission.id, shown(h)).get(0), 'brother');
+  run(h, 0.5, { buttons: Button.fire });
+  run(h, 0.5);
+  assert.equal(wearing(h.mission.id, shown(h)).size, 0);
   const l = from('lake');
   time.reset();
   look(l, 8, [836, -39, -510]);
@@ -1021,5 +1027,19 @@ test('out of the lobby and up to the hill door: whoever only follows the arrow g
       if (inHall(p.position)[1] > 5) best = Math.min(best, flat(p.position, areas.hillDoor.center));
     }
     assert.ok(best <= 3, `${x},${z}: he got to ${inHall(p.position).map((v) => v.toFixed(1))}, ${best.toFixed(1)} m from it, by ${seen.length} arrows`);
+  }
+});
+test('the cabin: whoever hops about in there, on the spot or against any side, stays in it and is not hurt', () => {
+  for (const side of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) for (const when of [3, 60]) {
+    const g = from('ride'), p = g.s.players[0], ours = () => { const w = g.world.course!; return w.pose(w.piece('ours'), g.s.time).p; }, tell = `${side} at ${when} s`;
+    run(g, 0.3, { at: [ours()[0], ours()[1] + 0.02, ours()[2]] });
+    p.position = [ours()[0], ours()[1] + 0.02, ours()[2]];
+    use(g, 'lever');
+    run(g, when);
+    let hurt = false;
+    for (let k = 0; k < 4; k++) for (const buttons of [Button.jump, 0]) hurt ||= run(g, buttons ? 0.1 : 0.6, { look: [p.position[0] + side[0] * 20, p.position[1] + 1.6, p.position[2] + side[1] * 20], forward: side[0] || side[1] ? 1 : 0, buttons }).some((e) => e.type === 'playerHurt');
+    run(g, 1);
+    assert.ok(flat(p.position, ours()) < 1.9 && Math.abs(p.position[1] - ours()[1]) < 1.6, `${tell}: he is out of it`);
+    assert.ok(!hurt, `${tell}: it hits him`);
   }
 });
