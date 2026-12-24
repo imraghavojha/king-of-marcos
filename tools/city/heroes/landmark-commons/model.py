@@ -244,6 +244,7 @@ outside.build(globals())
 if "--bare" not in sys.argv:
     import dress  # noqa: E402
     dress.build(globals())
+P.beds(kit, s, land, [((XW, -24.9), (XW, 2.9), C)])
 P.dig(h, HERE, [([(-13.2, -24.6), (15.3, -24.6), (15.3, -0.2), (-13.2, -0.2)], -3.75)], land)
 P.sills(h, sh, pv, lw, kit.upper)
 q = kit.panel("sill.stair", "parapet", "steelDeck", (7.14, YR + 0.12, U - 0.043), 0, 0, (1.45, 0.1, 0.44), 3, supports="u.2"); q.mesh((7.14, YR + 0.12, U)).box((-0.72, -0.22, -0.05), (0.72, 0.22, 0.007), "planks#6d4a30@0.3", "z-")

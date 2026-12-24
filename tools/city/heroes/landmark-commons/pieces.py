@@ -513,7 +513,38 @@ def tray(m, at, right, up, w, h, tone="steel#b4b8b9@0.22", bend=0.05):
     for u, v in ((-a + 0.03, -b + 0.03), (a - 0.03, -b + 0.03), (a - 0.03, b - 0.03), (-a + 0.03, b - 0.03)): m.quad(at_(u - 0.011, v - 0.011, 0.02), at_(u + 0.011, v - 0.011, 0.02), at_(u + 0.011, v + 0.011, 0.02), at_(u - 0.011, v + 0.011, 0.02), "steel#b08a3c@0.2", n)
 
 
-def dig(h, here, cuts, raw, grid=2.0):
+def beds(kit, s, ground, walls, wide=4.6, step=2.9, seed=5, over="gravelRoof#6e5a44@0.5", edge="concrete#b5a99a@0.3"):
+    """Stepped planting beds along outer walls [(a, c, height of the floor behind), ...], outdoors on the left of a > c. They stand only where
+    the ground is above that floor, and leave out whatever is there already: doors, steps, paving, other beds."""
+    r = random.Random(seed); taken = []
+    for p in kit.panels:
+        if p.kind in ("floor", "stair", "door", "column") and not p.props.get("set") and p.props["storey"] <= 1:
+            w, d = p.props["size"][0], p.props["size"][1] if p.kind == "floor" else p.props["size"][2]; q = p.center; reach = p.kind == "door" and 1.3 or 0.02
+            if p.kind == "stair": w, d = max(p.props["size"][:2]), max(p.props["size"][:2])
+            if q[2] - 3.0 < ground(q[0], q[1]) + 1.0: taken.append((q, math.cos(p.yaw), math.sin(p.yaw), w / 2 + 0.02, d / 2 + reach))
+    busy = lambda x, y: any(abs((x - q[0]) * c + (y - q[1]) * k) < a and abs(-(x - q[0]) * k + (y - q[1]) * c) < d for q, c, k, a, d in taken); n = 0
+    for a, c, floor in walls:
+        long = math.dist(a, c); u = ((c[0] - a[0]) / long, (c[1] - a[1]) / long); v = (-u[1], u[0]); turn = math.atan2(u[1], u[0]); spot = lambda s_, o: (a[0] + u[0] * s_ + v[0] * o, a[1] + u[1] * s_ + v[1] * o)
+
+        def lay(s0, s1, deep):
+            nonlocal n
+            pts = [spot(s0 + (s1 - s0) * (i + 0.02) / 6.04, 0.04 + (deep - 0.08) * j / 8) for i in range(7) for j in range(9)]
+            if any(busy(*q) for q in pts):
+                if s1 - s0 > 0.9: lay(s0, (s0 + s1) / 2, deep); lay((s0 + s1) / 2, s1, deep)
+                elif deep > 1.6: lay(s0, s1, deep - 1.0)
+                return
+            hs = sorted(ground(*q) for q in pts)
+            if hs[-1] < floor + 0.12: return
+            top = hs[-6] + 0.06; m0 = spot((s0 + s1) / 2, deep / 2); s.pad(m0[0] - (s1 - s0) / 2, m0[1] - deep / 2, m0[0] + (s1 - s0) / 2, m0[1] + deep / 2, top, top - hs[0] + 0.9, over, edge, turn=turn, cut=6.0); m = Held(kit.panels[-1]); n += 1
+            for k in range(round((s1 - s0) * deep / 4.4)): tuft(m, *spot(r.uniform(s0 + 0.4, s1 - 0.4), r.uniform(0.5, deep - 0.5)), top, r.uniform(0.3, 0.5), n * 7 + k)
+        many = max(1, round(long / step)); [lay(long * i / many, long * (i + 1) / many, wide) for i in range(many)]
+    print(f"  {n} planting beds along the walls")
+
+
+WHY = [tuple(map(float, w.split(','))) for w in __import__('os').environ.get('WHY', '').split()]
+
+
+def dig(h, here, cuts, raw, grid=2.0, dip=0.3):
     """Writes the cuts of hero.json. The game lowers whole corners of a 2 m grid, so earth slopes into a room from the first corner outside
     its outline. Where floors or paving of this building lie over the hollow, the next corners go down too and the slope stays out of sight."""
     import json
@@ -525,12 +556,12 @@ def dig(h, here, cuts, raw, grid=2.0):
         return odd
     slabs = []
     for p in h.kit.panels:
-        if p.kind == "floor" and not p.props.get("set"): w, d, deep = p.props["size"]; slabs.append((p.center, math.cos(p.yaw), math.sin(p.yaw), w / 2 + 0.45, d / 2 + 0.45, p.center[2] + deep / 2))
+        if p.kind == "floor" and not p.props.get("set"): w, d, deep = p.props["size"]; slabs.append((p.center, math.cos(p.yaw), math.sin(p.yaw), w / 2 + 0.45, d / 2 + 0.45, p.center[2] + deep / 2, deep))
     def hidden(x, y):
         g = raw(x, y)
-        for (cx, cy, _), co, si, a, d, top in slabs:
+        for (cx, cy, _), co, si, a, d, top, deep in slabs:
             u, v = (x - cx) * co + (y - cy) * si, -(x - cx) * si + (y - cy) * co
-            if abs(u) < a and abs(v) < d and top > g - 0.35: return True
+            if abs(u) < a and abs(v) < d and top - deep < g + 3.2: return True
         return any(top < g and within((x, y), ring) for ring, top in cuts)
     more, near = {}, [i * 0.5 - grid for i in range(int(grid * 4) + 1)]
     for ring, top in cuts:
@@ -539,8 +570,12 @@ def dig(h, here, cuts, raw, grid=2.0):
             for i in range(math.floor(X0 / grid) - 1, math.ceil(X1 / grid) + 2):
                 X, Z = i * grid, j * grid; q = local(X, Z)
                 if within(q, ring) or raw(*q) <= top + 0.05 or more.get((i, j), 1e9) <= top: continue
-                around = [local(X + a, Z + d) for a in near for d in near]
-                if any(within(p, ring) for p in around) and all(hidden(*p) for p in around): more[i, j] = top
+                around = [(local(X + a, Z + d), (1 - abs(a) / grid) * (1 - abs(d) / grid)) for a in near for d in near]
+                if not any(share > 0 and within(p, ring) for p, share in around): continue
+                # Where the lawn beside it shows, the corner goes down only so far that nobody sees the dip.
+                if WHY: [print('WHY', [round(v, 1) for v in q], 'raw', round(raw(*q), 2), 'floor', round(top, 2), 'blocked at', [round(v, 1) for v in p], round(share, 2), 'raw', round(raw(*p), 2)) for p, share in [max(((p, s_) for p, s_ in around if s_ > 0.02 and not hidden(*p)), key=lambda o: o[1], default=(None, 0))] if p and any(math.dist(q, w) < 2.9 for w in WHY)]
+                deep = min((dip / share for p, share in around if share > 0.02 and not hidden(*p)), default=99.0); low = max(top, math.ceil((raw(*q) - deep) * 10) / 10)
+                if low < min(raw(*q) - 0.1, more.get((i, j), 1e9)): more[i, j] = low
     out = [(ring, top) for ring, top in cuts]
     for (i, j), top in sorted(more.items(), key=lambda q: (q[1], q[0][1], q[0][0])):
         if out and len(out[-1]) == 3 and out[-1][1] == top and out[-1][2][1] == j and out[-1][2][2] == i - 1: out[-1] = (None, top, (out[-1][2][0], j, i))

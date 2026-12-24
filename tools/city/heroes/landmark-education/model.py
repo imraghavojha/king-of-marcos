@@ -179,6 +179,7 @@ for p in kit.panels:
     if fam not in ("h", "ha", "hs", "hv", "ib", "ih", "ic", "ia", "is", "j", "rd", "rb", "rc", "ra"): continue
     x, y = p.center[:2]; z = p.center[2]; near = [c for c in COLS if -0.2 < z - c[3] < 0.4]; row = min(near, key=lambda c: abs(c[2] - y) + 0.12 * abs(c[1] - x))[2]
     p.props["supports"] = ",".join(c[0] for c in sorted((c for c in near if abs(c[2] - row) < 0.1), key=lambda c: abs(c[1] - x))[:2])
+P.beds(kit, s, raw, [((11.0, YS), (XE + 4.6, YS), L), ((XW, -10.7), (XW, -4.62), L), ((-31.0, YU), (XW, YU), F1), ((XW, -22.9), (XW, YU), F1), ((XW, YU), (XW, 3.0), L)])
 P.dig(h, HERE, CUTS, raw)
 P.sills(h, UP, LA, LD, LB, LV, LK, PN)
 P.far_away(h, UP, LA, LD, LB, LV, LK, PN, also=("ia.",))

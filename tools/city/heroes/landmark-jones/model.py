@@ -190,6 +190,7 @@ if "--bare" not in sys.argv:
 for fam, col, js in (("rk.", "ck", (0, 1, 2)), ("k.", "cl", (1, 2))):
     for p in [p for p in kit.panels if p.name.startswith(fam)]:
         x, y = p.center[:2]; j = min(js, key=lambda q: abs(COLY[q] - y)); n = sum(c < XS for c in COLX) if col == "cl" else len(COLX); p.props["supports"] = ",".join(f"{col}{i}{j}" for i in sorted(range(n), key=lambda i: abs(COLX[i] - x))[:2])
+P.beds(kit, s, raw, [(A(UM, 26.4), A(UE, 26.4), F), (A(UE, 26.4), A(UE, V0), F), (A(UE, V0), A(UM, V0), F), ((XW, YC - 2.9), (XW, YS), L), (A(56.2, -7.8), A(33.0, -7.8), F), ((XS, YS), (XS, YC), L)])
 P.dig(h, HERE, CUTS, raw)
 P.sills(h, main, low)
 P.far_away(h, main, low, CV)
