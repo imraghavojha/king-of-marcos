@@ -142,34 +142,49 @@ export function flood(c: C) {
 }
 
 // ---- In the dark
-/** From where, and who. The doors take turns, and with more of them there are more doors at once. */
-const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[] | Plan[]; crew?: number }[] = [
-  { at: 7, from: 'weights', units: ['levy', 'levy', 'sergeant'] },
-  { at: 12, from: 'northGate', units: ['penitent', 'penitent'], crew: 2 },
-  { at: 19, from: 'northGate', units: ['levy', 'levy', 'manAtArms'] },
+/** The two ends of the west stand, and the foot of the south stand, straight across the court. From here it is a few steps up the rows to whoever sits there. */
+const SIDES = { south: areas.endSouth.center, north: areas.endNorth.center, across: court(-1, 0, 23) } as const;
+/** So long after its door one hears nothing. Then they are there: nobody sees them cross the hall, and nobody stops half way to be shot at. */
+const CROSS = 6;
+/** Which door one hears, who, and on which side they come up. Alone it is one group from each end, a drum, one more, and the last ten seconds; every friend brings more. */
+const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; side: keyof typeof SIDES; units: UnitId[]; plan?: Plan; crew?: number }[] = [
+  { at: 6, from: 'weights', side: 'south', units: ['levy', 'levy', 'sergeant'] },
+  { at: 13, from: 'northGate', side: 'north', units: ['penitent', 'penitent'], crew: 2 },
+  // These do not hide. A drum on the far side of the court, slowly nearer, and one hears it under everything else.
+  { at: 16, from: 'weights', side: 'across', units: COMPANY.drum, plan: 'drum' },
+  { at: 24, from: 'northGate', side: 'north', units: ['levy', 'manAtArms', 'levy'] },
   // They try the front once, and find it locked: by now the janitor from the north-east pen is always free. The rest take the other doors.
-  { at: 25, from: 'lobby', units: ['levy', 'levy'] },
-  { at: 28, from: 'weights', units: ['shields', 'hooks'], crew: 3 },
-  { at: 31, from: 'northGate', units: ['drum', 'hooks', 'shields'] },
-  { at: 40, from: 'weights', units: ['climber', 'climber'], crew: 2 },
-  { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy', 'manAtArms', 'levy', 'crossbowman', 'levy'] },
-  { at: 54, from: 'northGate', units: ['hooks', 'shields', 'drum'], crew: 4 },
-  { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy', 'levy', 'sergeant', 'levy', 'levy'] },
-  { at: 68, from: 'northGate', units: ['knight', 'levy'], crew: 2 },
+  { at: 26, from: 'lobby', side: 'across', units: ['levy', 'levy'] },
+  { at: 29, from: 'weights', side: 'south', units: ['crossbowman', 'levy', 'levy'], crew: 3 },
+  { at: 36, from: 'northGate', side: 'north', units: ['climber', 'climber'], crew: 2 },
+  { at: 41, from: 'weights', side: 'south', units: ['hookman', 'levy', 'levy'] },
+  { at: 48, from: 'northGate', side: 'north', units: ['spearman', 'manAtArms', 'levy'], crew: 2 },
+  // They need nearly ten seconds over the court, so they are on the rows when the clock has ten left.
+  { at: 56, from: 'lobby', side: 'across', units: ['bearer', 'levy', 'manAtArms', 'levy', 'levy'] },
+  { at: 67, from: 'northGate', side: 'north', units: ['knight', 'levy'], crew: 3 },
 ];
+/** With one friend one more in each group, with more friends two. With three more the last groups found no room in the hall any more. */
+const FRIENDS: UnitId[] = ['levy', 'manAtArms'];
 export function night(c: C) {
   mark(c, 'night');
   const t = since(c, 'night');
   nights.forEach((w, i) => {
-    if (t > w.at - 3 && (w.crew ?? 1) <= crew(c) && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
-    if (t < w.at || (w.crew ?? 1) > crew(c) || !mark(c, 'night/' + i)) return;
-    // Nine thousand times. It holds for as long as he said.
-    if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
-    if (holds(c, w.from)) return;
-    c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
-    const plan = w.units[0] in COMPANY ? another(c, ...(w.units as Plan[])) : null;
-    if (plan) came(c, plan);
-    c.act({ send: plan ? COMPANY[plan] : (w.units as UnitId[]), from: w.from, group: 'night' + i, ...(plan && { plan }) });
+    if ((w.crew ?? 1) > crew(c)) return;
+    if (t > w.at - 3 && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
+    if (t < w.at) return;
+    if (mark(c, 'night/' + i)) {
+      // Nine thousand times. It holds for as long as he said.
+      if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
+      if (holds(c, w.from)) return;
+      c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
+      mark(c, 'night/in' + i);
+    }
+    if (since(c, 'night/in' + i) < CROSS || !mark(c, 'night/up' + i)) return;
+    came(c, w.plan);
+    // Each end has its own sound: in the south a chain, in the north a shield along the seats. The drum and the last ones are loud enough.
+    if (w.side === 'south') c.act(cue('end/south'));
+    if (w.side === 'north') c.act(cue('end/north'));
+    c.act({ send: [...w.units, ...FRIENDS.slice(0, crew(c) - 1)], from: SIDES[w.side], group: 'night' + i, ...(w.plan && { plan: w.plan }) });
   });
 }
 /** Seconds left on the clock. */

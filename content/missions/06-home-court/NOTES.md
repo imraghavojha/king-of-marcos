@@ -21,7 +21,7 @@ Twelve acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, th
 
 **Whom first.** Every pen is answered from another side and by another idea, with the plans of `src/sim/groups`, and who is out already changes it. Coach (NW): penitents out of the tunnel in a cloud of their own smoke. Nurse (SW): a shield wall with a crossbow from the weight room, but a bag for the rest of the mission. Janitor (NE): the kennel, and if the coach is out, the dogs go home. Student (SE): the forecourt in step behind a drum, and if the janitor is out, the front door is locked and nobody comes. Student: everybody of theirs stands still for four seconds.
 
-**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum in the north passage. In the dark one listens for the door.
+**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum over the court. In the dark one listens for the door, and then for the end of the stand they come up at.
 
 **The reversal.** They came in to get people out. The crowd comes home, there is no other house, and the prison is the fortress. The second one is small: the horn that ends every game here is the one that sends them home.
 
@@ -108,6 +108,8 @@ Three from soldiers' days (1, 9, 10) and one that is half theirs (2), two from t
 - The hall has slits of five centimetres beside both aisles, hollow ground under the east half and open landings. `board.ts` closes them (`strips`, `joint`, `foundation`, `galleries`). If the building is made anew, run `home-court.test.ts` first.
 - The shutters at the ends of the bridge wait until nobody stands under them: one that comes down on a player pushes him out over the rail.
 - No wave of the dark before 45 s may hang on the lobby: that door is locked in every game.
+- In the dark nobody walks across the whole court any more to be shot at: 30 to 60 m took them 15 to 25 s, and in the games of the bots not one blow ever landed on whoever was alone. One hears the door, then nothing for six seconds, then a chain (south end of the west stand) or a shield along the seats (north end), and there they are. Only the drum and the last five come over the court.
+- A group with a plan stops 20 to 35 m away and does not come up the rows. So in the dark only the drum has one, and it has the time for it.
 - No `pavise` in a drum or a hook band. In the lab he stopped at shooting range, the band stayed `loose` and never began. A man-at-arms takes the same place.
 - `solid.ts`, `walkers.ts`, `nerve.ts` and `host.ts` are used by nearly every other mission.
 

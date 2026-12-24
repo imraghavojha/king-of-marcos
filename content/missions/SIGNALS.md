@@ -873,6 +873,8 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | strahan/dark | The arena lights go out one bank at a time. |
 | clock/run | The clock on the broken board comes on at 1:20 and runs. It is the only light in the hall, and it reads from the seats and from the court. |
 | door/0, door/1, door/2 | A door in the dark: the lobby, the north, the weight room. First the hinge, then feet, then what they carry for a light. |
+| end/south | Six seconds after a door: a chain at the south end of the west stand. They come up there. |
+| end/north | The same at the north end: a shield knocks along the seats, row by row. |
 | breaker | A grey box on the wall behind the top row, with a green lamp. |
 | breaker/on | All lamps at once, white, with a hum. Everybody down there has a hand before his eyes. |
 | breaker/off | It clacks, and it is darker than before. |
