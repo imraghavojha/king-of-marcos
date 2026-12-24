@@ -1,5 +1,7 @@
-state: done
-step: 6 of 6, everything in the brief is built and walked; light and colour wait for the pictures
+state: working
+step: 1 of 5, the three houses round the Quad: every panel, place and doorway recorded before the first change. Next: Lampasas
+Second task on this branch (no new branch name was given): the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. Below, the state of the first task, Old Main, is unchanged.
+
 ## Take over
 `tools/city/heroes/old-main/`, all of it. New: `props.py` (cheap things, sets), `ground.py`, `second.py`, `upstairs.py` (attic, towers, climb), `after.py`, `walks.json`, `hole.ts`, `places.test.ts` with its records, `cut.json` (seven floor pieces cut on purpose, reasons in `NOTES.md`). 119,745 triangles inside (budget 120,000), 148,746 outside as before.
 ## Tested
