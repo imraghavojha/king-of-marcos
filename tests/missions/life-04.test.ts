@@ -460,6 +460,17 @@ test('9, the clicker: everybody who goes through is one, and a shot makes it nou
   run(8, bowl(77, -6));
   assert.ok(c()['count/n'] === 1 && g.runtime.person('usher')!.mode === 'wait');
 });
+test('9, the clicker: watched he goes to the door, looks in and comes back, and says nothing', { skip }, () => {
+  const { said, run, person } = game(), far: number[] = [];
+  run(27, bowl(80, -6), { each: () => far.push(person('usher')[0]) });
+  assert.ok(Math.min(...far) < 74.4 && Math.abs(far.at(-1)! - DESK[0]) < 0.3);
+  assert.ok(said.filter((s) => s === 'count/again').length >= 2 && !said.includes('count/one') && !said.includes('count/lost'));
+});
+test('10, the cart: walked past in the dark it is a cart', { skip }, () => {
+  const { g, said, run } = game();
+  run(3, bowl(75, 26), { yaw: Math.PI });
+  assert.ok(!said.some((s) => s.startsWith('cart/')) && g.runtime.prop('life/blanket')!.active);
+});
 test('9, the clicker: with his lamp up those who are still inside find the door by themselves', { skip }, () => {
   const out = (lamp: boolean) => {
     const { g, said, run, use, person } = game();
@@ -501,30 +512,49 @@ test('10, the cart: looked at its lamps come on, it can be driven, and struck it
   assert.ok(said.includes('cart/horn') && said.includes('count/lost'));
 });
 
+const OURS = /^(line|falls|wall|shirt|dogs|odds|girth|tape|waltz|count|cart)/;
 test('life: a checkpoint in the middle goes on as if nobody had saved', { skip }, () => {
-  const all = game(), { g, run, use, men, there, painter } = all;
-  use('life/string');
-  run(17, NOWHERE);
+  // Once with everything untouched, and once with a friend in each of the ten.
+  for (const met of [false, true]) {
+    const { g, run, use, men, there, person } = game();
+    const state = () => [...LIFE.flatMap((n) => men(n).map((i) => [...there(i), g.s.army.view.anim[i], g.s.army.view.pose[i]])), ...['painter', 'trainer', 'usher'].map(person)].flat().map((x) => x.toFixed(3)).join();
+    const told = () => g.s.told.map((t) => t.id).filter((t) => OURS.test(t)).sort().join() + g.s.props.filter((p) => p.id.startsWith('life/')).map((p) => +p.active).join('');
+    run(17, NOWHERE);
+    if (met) for (const id of ['string', 'fall', 'shirt', 'scraps', 'bet', 'girth', 'tape', 'bow', 'lamp', 'blanket']) use('life/' + id);
+    run(2, NOWHERE);
+    const save = structuredClone(g.save());
+    run(25, NOWHERE);
+    const first = state(), said = told();
+    g.restore(save);
+    run(25, NOWHERE);
+    assert.equal(state(), first);
+    assert.equal(told(), said);
+  }
+});
+test('life: what somebody has earned under the stand is still his after a checkpoint in the last round', { skip }, () => {
+  const all = game(), { g, said, run, use, men, up, c } = all;
+  use('life/bow');
   use('life/scraps');
-  run(2, NOWHERE);
-  const save = structuredClone(g.save()), state = () => [...LIFE.flatMap((n) => men(n).map((i) => [...there(i), g.s.army.view.anim[i]])), painter()].flat().map((x) => x.toFixed(3)).join();
-  run(25, NOWHERE);
-  const first = state(), told = g.s.told.map((t) => t.id).filter((t) => /^(line|falls|wall|dogs|odds|girth|tape|waltz|count|cart)/.test(t)).sort().join();
-  g.restore(save);
-  run(25, NOWHERE);
-  assert.equal(state(), first);
-  assert.equal(g.s.told.map((t) => t.id).filter((t) => /^(line|falls|wall|dogs|odds|girth|tape|waltz|count|cart)/.test(t)).sort().join(), told);
+  round(all, 4);
+  c().r4 = g.s.time - 120 * 30;
+  const save = structuredClone(g.save());
+  for (let k = 0; k < 2; k++) {
+    said.length = 0;
+    if (k) g.restore(structuredClone(save));
+    run(45, GRASS, { until: () => said.includes('waltz/salutes') && said.includes('dogs/knows') });
+    run(1, GRASS);
+    assert.ok(said.includes('waltz/salutes') && said.includes('dogs/knows') && men('squires').length === 2 && up('squires') === 0, `${k}: ${up('squires')}`);
+  }
 });
 test('life: whoever joins late is told what has happened, and nothing begins again for him', { skip }, () => {
   const { g, run, use, painter } = game();
-  use('life/fall');
-  use('life/shirt');
+  for (const id of ['string', 'fall', 'shirt', 'scraps', 'bet', 'girth', 'tape', 'bow', 'lamp', 'blanket']) use('life/' + id);
   run(30, NOWHERE);
   const z = painter()[2];
   g.join({ id: 1, character: 'aadin', name: '' });
   run(1, NOWHERE);
   assert.ok(Math.abs(painter()[2] - z) < 1);
-  for (const k of ['line/begins', 'falls/deal', 'wall/shirt']) assert.ok(g.s.told.some((t) => t.id === k), k);
+  for (const k of ['line/begins', 'line/string', 'falls/deal', 'wall/shirt', 'dogs/fed', 'odds/bet', 'girth/caught', 'tape/done', 'waltz/bowed', 'count/lamp', 'cart/blanket']) assert.ok(g.s.told.some((t) => t.id === k), k);
   assert.ok(!g.runtime.prop('life/shirt')!.active);
 });
 test('life: when the show is over everybody down there goes home, and an act that begins later has nobody in it', { skip }, () => {
