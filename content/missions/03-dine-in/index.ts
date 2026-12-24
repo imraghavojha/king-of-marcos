@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, camp, campYaw, company, eaters, fires, HEAD, ladders, looted, riggers, room, start, starts, stock } from './places.ts';
-import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, van } from './hall.ts';
+import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van } from './hall.ts';
 import { stores } from './boss.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, signTick, T } from './sign.ts';
@@ -165,6 +165,7 @@ export default {
       beats: [
         ...always,
         alive('hush', (c) => { if (c.big !== '') { if (mark(c, 'tb/since')) c.counters['tb/next'] = c.tick + 90; hush(c); } }),
+        alive('usher', usher),
         alive('manners', manners),
         alive('round', (c) => { const r = ['count', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
         { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },

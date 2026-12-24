@@ -2,7 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, coldLine, HEAD, indoors } from './places.ts';
+import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, over } from './table.ts';
 import { rise, settle } from './boss.ts';
 import { letGo, upend } from './sign.ts';
@@ -43,6 +43,16 @@ export function hush(c: C) {
   if (!rude(c) || (!first && c.tick % 30)) return;
   for (const group of new Set(host(c).s.army.groups)) if (group && !/^eater|^rig|^cook/.test(group)) c.act({ group, pose: 'guard' });
   if (first) c.act(cue('camp/hush'));
+}
+/** Somebody who stops in the doorway, or in the kitchen, is still a guest. He calls once, and then they show him the bench. */
+export function usher(c: C) {
+  if (c.id !== 'supper' || c.big !== '' || over(c)) return;
+  const armed = alive(c).some((p) => p.aiming) || c.melee() || c.noise > 45;
+  if (armed && mark(c, 'usher/armed')) c.counters.unease = (c.counters.unease ?? 0) + 1.5;
+  if (c.elapsed > (armed ? 0.5 : 6) && mark(c, 'usher/said')) c.act(armed ? lines.hand : lines.stands);
+  const t = since(c, 'usher/said');
+  if (t < (c.counters['usher/armed'] !== undefined ? 1.5 : 7)) return;
+  c.players.forEach((p, i) => { if (p.health > 0) bring(c, i, beside[i % beside.length], HEAD); });
 }
 /** The man at the door says how it goes, and tries it out once. */
 export function lesson(c: C) {

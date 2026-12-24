@@ -205,6 +205,14 @@ test('through the kitchen he is a guest as well', () => {
   const events = dine(g, 3, [{ stays: room(0.4, 5) }]);
   assert.ok(said(events, 'supper') && g.s.weaponsLowered);
 });
+test('whoever stops in the doorway or in the kitchen is called, and then shown to the bench', () => {
+  for (const [where, buttons] of [[room(0, -9), 0], [room(0.4, 5), 0], [room(0, -9), Button.aim]] as const) {
+    const g = inside(), events = dine(g, 18, [{ stays: where, buttons: () => buttons }], (e) => said(e, 'big/seat') || e.some((x) => x.type === 'brought'));
+    assert.ok(events.some((e) => e.type === 'brought'), 'he stands there for ever');
+    dine(g, 3, [{}]);
+    assert.notEqual(ctx(g).big, '', 'supper has not begun');
+  }
+});
 test('the man at the door teaches the nod, and knows one from the other', () => {
   for (const [head, answer] of [['nod', lines.doorYes], ['shake', lines.doorNo], ['still', lines.doorNone]] as const) {
     const g = start(), events = dine(g, 14, [{ stays: areas.porch.center, look: HEAD, say: () => head }], (e) => said(e, 'door/told'));
