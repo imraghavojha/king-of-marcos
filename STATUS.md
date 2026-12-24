@@ -1,11 +1,143 @@
 state: working
-step: second step of the crew task, the table. All 32 games with four players are in crew/ (sum-4.txt is the table, pages/ one page a game); one, two and three players are still being played on f295c93c
-## Has each of four friends a part to play? The tool
+step: second step of the crew task: the table for four players, the ten worst and the five best are here; one, two and three players are still being played on f295c93c
+## Has each of four friends a part to play?
+Clean checkout of f295c93c (the newest build when it began), `tools/lab/crew.ts`, regular, 20 minutes at most. **Bots play, two games for each cell.** All 32 games with four players ran without an error. One, two and three players are still being played. Raw data, a page for each game and the summary: `crew/`.
+### Ten worst, five best
+**The ten worst places** (the longest time in which one of four had nothing to do, mean of both seeds; the second is counted from the start of the act):
+
+| | mission, act | seconds without anything (seed 1, 2) | place | from second | what was there, and what the friends did |
+|---|---|---|---|---|---|
+| 1 | 01 `home` | 110, 98 | the flat and the stairs, [3512, -25, -287] | 0, 0 | nothing to touch; all four walk about |
+| 2 | 03 `among` | 84, 85 | the camp road, [2642, -32, -352] | 0, 0 | 10 to 13 things, all to the side of the road; all four walk past them |
+| 3 | 16 `wall` | 74, 62 | behind the palisade, [-315, -7, 47] | 0, 0 | one basket to light, for one of them; the others stand and wait for the lamps |
+| 4 | 16 `king` | 40, 56 | stairs and ridge of the hall, [-6, 17, -10] and [-21, 5, 1] | 77, 26 | nothing until the ridge, then one rope for one pair of hands |
+| 5 | 16 `class` | 45, 44 | corridor and room 201, [-21, 5, -16] | 0, 0 | one chair; the scene ends for all when one sits |
+| 6 | 08 `storm` | 35, 52 | the stage, [140, -34, 262] | 25, 11 | two lights for two players, 18 things in the rest of the house; the others walk behind |
+| 7 | 05 `far` | 39, 34 | in the boat, [599, -39, -203] | 0, 28 | only the wheel; the second one sat there 71 % of the act (seed 1) |
+| 8 | 08 `call` | 34, 37 | behind the stage, [140, -35, 251] | 0, 4 | the sergeant looks at one of them at a time |
+| 9 | 13 `queue` | 39, 31 | under the garage, [-632, 14, -26] | 203, 93 | only fighting for five minutes; friends are busy 99 % and 73 % of that time |
+| 10 | 11 `wagons` | 36, 32 | on the road, 456 and 694 m behind | 0, 438 | he fell off or was left, and the car is gone |
+
+- **Quiet on purpose:** 1 and 5, and partly 2, 4 and 8. A slow beginning is no fault. But a quiet minute with four people is one in which three watch the fourth, and that is what the ideas below are about.
+- **2, 6 and 8 are partly the bots.** Plenty lies about there, and they do not go looking for it. People will find some of it. What the numbers do show: nothing on the way leads there.
+- Close behind: 08 `wood` 33, 33 · 11 `chase` 57, 9 · 15 `officers` 19, 48 · 15 `ridge` 36, 24 · 05 `sky` 43, 13 · 13 `tower` 36, 20.
+
+**The five best, and why they work:**
+1. **03 `house`** (0, 0 s; each counts 57 to 100 %). Thirteen seconds of work at the bolt, while they come through windows, doors, ladder and roof. One job that ties somebody down, more ways in than one can watch, and both in the same rooms. Two were needed at once 59 and 94 % of the time.
+2. **07 `dam`** (0, 0 s; 61 to 98 %). Two wedges on two sides of the river, and somebody who wants each of them back. The same job twice, too far apart for one, and visible from the other side: up to three things done at once.
+3. **06 `pens`** (9, 0 s; 70 to 96 %). Four cages, four directions, each opened by one person in a moment. Nobody has to be told where the fourth goes. The bots still went mostly together, people can split.
+4. **04 `The bowl`** (16, 9 s in 11 and 15 minutes; 66 to 86 %). Valves on two sides, cannon, grilles, wire, lashings: always more to do than hands, and it changes. Up to four things done at once, the most in the game. A friend on the ground is picked up here too: helping up took 5 to 20 % of each one's time.
+5. **08 `swords`** (0, 10 s; 67 to 94 %). The ropes, crank and lever that were jokes three scenes ago are weapons now, on men who stand under them. Everybody has learnt the tools before, and each tool has its own place.
+
+What they share: a job that holds one person in a place, something that comes for him, a second job in sight but out of reach, and tools everybody already knows. No order to work together anywhere. Next in line: 09 `cloth` and 03 `lane`.
+
+### All acts, four players
+Seconds for seed 1, seed 2. (q) is an act its author marked `quiet`. "Things to do there": different things within 45 m of any of them at the same moment (fight, a prop, a car, somebody to distract). "Done at once": different things that two or more of them did at the same moment. "Lost": time in which the bots did not find the way, not counted.
+
+| mission | act | act lasts, s | longest nothing, s | things to do there, usually / at most | done at once, at most |
+|---|---|---|---|---|---|
+| 01 | home (q) | 110, 98 | 110, 98 | 0 / 0 | 0 |
+| 01 | run (q) | 69, 67 | 21, 20 | 1 / 2 | 1 |
+| 01 | armed | 194, 78 | 17, 23 | 4 / 6 | 3 |
+| 01 | drive | 87, 268 | 21, 19 | 3 / 4 | 2 |
+| 01 | overpass (q) | 9, 7 | 7, 0 | 2 / 2 | 2 |
+| 01 | truck | 169 | 15 | 3 / 4 | 2 |
+| 02 | line (q) | 20, 20 | 8, 8 | 2 / 3 | 2 |
+| 02 | strip | 15, 17 | 14, 15 | 4 / 8 | 1 |
+| 02 | gate | 38, 40 | 15, 0 | 7 / 9 | 2 |
+| 02 | out | 128, 206 | 17, 11 | 3 / 4 | 2 |
+| 02 | motel | 45, 39 | 11, 27 | 3 / 4 | 2 |
+| 03 | among (q) | 84, 85 | 84, 85 | 10 / 13 | 0 |
+| 03 | supper (q) | 73, 76 | 10, 10 | 10 / 11 | 2 |
+| 03 | house | 23, 18 | 0, 0 | 10 / 13 | 3 |
+| 03 | lane | 22, 18 | 0, 0 | 12 / 13 | 2 |
+| 03 | home (q) | 40, 64 | 18, 13 | 6 / 13 | 2 |
+| 04 | Below (q) | 60, 45 | 15, 10 | 10 / 10 | 3 |
+| 04 | The bowl (q) | 655, 919 | 16, 9 | 6 / 10 | 4 |
+| 04 | The tower (q) | 60, 60 | 11, 22 | 3 / 6 | 2 |
+| 04 | Out | 28, 28 | 10, 14 | 3 / 5 | 1 |
+| 05 | shore (q) | 8, 8 | 7, 7 | 2 / 3 | 0 |
+| 05 | hall (q) | 65, 69 | 18, 22 | 3 / 6 | 1 |
+| 05 | lake (q) | 45, 42 | 16, 15 | 3 / 5 | 3 |
+| 05 | sky (q) | 52, 21 | 43, 13 | 2 / 4 | 2 |
+| 05 | far (q) | 138, 76 | 39, 34 | 1 / 4 | 2 |
+| 06 | doors | 20, 19 | 0, 0 | 8 / 8 | 2 |
+| 06 | pens | 29, 33 | 9, 0 | 9 / 10 | 2 |
+| 06 | board | 76, 74 | 6, 10 | 2 / 8 | 2 |
+| 06 | dark (q) | 53, 80 | 27, 25 | 6 / 9 | 3 |
+| 06 | star (q) | 19, 25 | 19, 25 | 4 / 7 | 2 |
+| 07 | rain (q) | 17, 14 | 7, 6 | 1 / 2 | 1 |
+| 07 | bed | 16, 53 | 7, 0 | 2 / 6 | 1 |
+| 07 | dam | 54, 63 | 0, 0 | 5 / 6 | 3 |
+| 07 | water (q) | 55, 67 | 6, 8 | 2 / 4 | 2 |
+| 07 | after (q) | 10, 10 | 10, 10 | 2 / 3 | 0 |
+| 08 | queue (q) | 9, 9 | 0, 0 | 17 / 23 | 1 |
+| 08 | wardrobe (q) | 12, 14 | 0, 14 | 23 / 23 | 3 |
+| 08 | call (q) | 41, 41 | 34, 37 | 21 / 23 | 1 |
+| 08 | play (q) | 14, 12 | 14, 12 | 19 / 23 | 2 |
+| 08 | storm (q) | 62, 63 | 35, 52 | 18 / 21 | 2 |
+| 08 | wood (q) | 67, 59 | 33, 33 | 18 / 22 | 1 |
+| 08 | battle (q) | 48, 47 | 28, 16 | 18 / 22 | 2 |
+| 08 | swords (q) | 50, 50 | 0, 10 | 20 / 21 | 3 |
+| 08 | death (q) | 50, 47 | 7, 0 | 14 / 17 | 1 |
+| 08 | herald | 57, 73 | 11, 15 | 14 / 18 | 3 |
+| 08 | fall (q) | 50, 48 | 0, 7 | 13 / 16 | 2 |
+| 08 | bridge | 30, 23 | 15, 7 | 13 / 16 | 1 |
+| 08 | page (q) | 14, 14 | 0, 0 | 4 / 4 | 1 |
+| 09 | roof | 4, 4 | 0, 0 | 1 / 1 | 1 |
+| 09 | knocking | 16, 14 | 14, 12 | 2 / 5 | 2 |
+| 09 | down | 27, 27 | 0, 0 | 2 / 4 | 1 |
+| 09 | lean (q) | 37, 39 | 0, 0 | 2 / 5 | 1 |
+| 09 | cloth | 47, 47 | 7, 8 | 5 / 9 | 3 |
+| 09 | out | 159, 99 | 26, 15 | 3 / 8 | 2 |
+| 09 | look (q) | 16, 16 | 12, 13 | 1 / 2 | 1 |
+| 10 | roofs (q) | 11, 11 | 8, 6 | 6 / 8 | 1 |
+| 10 | houses | 134, 81 | 9, 11 | 8 / 10 | 2 |
+| 10 | star | 71, 66 | 6, 12 | 6 / 8 | 1 |
+| 10 | court (q) | 8, 8 | 0, 0 | 6 / 6 | 2 |
+| 10 | names (q) | 40, 50 | 0, 15 | 5 / 7 | 2 |
+| 11 | load (q) | 11, 10 | 0, 0 | 1 / 1 | 1 |
+| 11 | chase | 976, 60 | 57, 9 | 1 / 2 | 2 |
+| 11 | run | 5, 274 | 0, 19 | 2 / 3 | 2 |
+| 11 | wagons | 110, 538+160 lost | 36, 32 | 3 / 3 | 2 |
+| 11 | gold | 37, 158+1 lost | 10, 46 | 3 / 3 | 2 |
+| 11 | porch (q) | 3 | 0 | 3 / 3 | 1 |
+| 12 | candles (q) | 7, 7 | 0, 0 | 1 / 5 | 0 |
+| 12 | quiet (q) | 227, 224 | 39, 16 | 6 / 10 | 2 |
+| 12 | dark (q) | 230, 395 | 17, 22 | 5 / 9 | 2 |
+| 12 | door (q) | 571, 165+245 lost | 24, 16 | 5 / 7 | 2 |
+| 12 | names (q) | 13, 38+1 lost | 13, 30 | 2 / 5 | 1 |
+| 13 | rain (q) | 81, 104 | 23, 17 | 1 / 1 | 1 |
+| 13 | queue | 299, 299 | 39, 31 | 1 / 1 | 1 |
+| 13 | tower (q) | 161, 205 | 36, 20 | 1 / 4 | 2 |
+| 13 | out | 84, 148 | 17, 12 | 1 / 2 | 2 |
+| 13 | counted (q) | 1, 1 | 0, 0 | 2 / 2 | 2 |
+| 14 | site (q) | 72, 77 | 22, 27 | 1 / 4 | 1 |
+| 14 | forge | 19, 34 | 0, 14 | 3 / 4 | 2 |
+| 14 | store | 256, 93 | 23, 8 | 2 / 4 | 2 |
+| 14 | gun | 38, 845 | 18, 26 | 2 / 4 | 2 |
+| 14 | learned | 301, 153 | 18, 30 | 3 / 3 | 1 |
+| 14 | last (q) | 1 | 0 | 2 / 2 | 1 |
+| 15 | stable (q) | 11, 11 | 9, 11 | 4 / 5 | 1 |
+| 15 | ready (q) | 140, 85 | 33, 10 | 5 / 5 | 2 |
+| 15 | stampede | 31, 11 | 7, 9 | 3 / 4 | 2 |
+| 15 | ride (q) | 49, 51 | 7, 0 | 2 / 6 | 2 |
+| 15 | field | 5, 5 | 0, 0 | 2 / 2 | 2 |
+| 15 | duel (q) | 130, 130 | 16, 26 | 1 / 3 | 2 |
+| 15 | officers | 230+101 lost, 347+154 lost | 19, 48 | 2 / 3 | 2 |
+| 15 | ridge | 78, 339 | 36, 24 | 2 / 2 | 2 |
+| 15 | last (q) | 1, 1 | 0, 0 | 1 / 1 | 1 |
+| 16 | wall (q) | 137, 150 | 74, 62 | 1 / 2 | 1 |
+| 16 | quad | 98, 78 | 25, 18 | 1 / 2 | 2 |
+| 16 | hill (q) | 56, 23 | 11, 11 | 1 / 1 | 1 |
+| 16 | king (q) | 126, 212 | 40, 56 | 0 / 1 | 1 |
+| 16 | class (q) | 45, 44 | 45, 44 | 1 / 1 | 1 |
+
+### The tool
 `tools/lab/crew.ts` plays a mission with one to four persons and writes down, twice a second, what each of them does, what there was to do within 45 m, and what the others did meanwhile.
 - One game: `node --experimental-strip-types tools/lab/crew.ts 09-top-down --crew 4 --seed 1 --raw game.jsonl`. Then `sum *.jsonl` for one table of many games, `show game.jsonl` for a page again without playing.
 - For each act and player: something that counts (fights, uses, carries, drives, climbs, distracts, helps up, plays his part in a big moment), walks behind, nothing. Also the longest time without anything that counts, with place and second; how far apart; when two are needed at once and what the others do; who has each step of the big moment on his screen (the game's own camera, as in `lab moments`); who lies on the ground, how long, and how fast a standing friend could get there by the way he has to go.
 - **What it cannot see.** Bots all walk to the same goal. They do not split up, talk, or notice that a friend could use them elsewhere. So what they did and what was there to do are measured apart: where nothing was there, people would find nothing either. Time in which the bots lost their way is marked and never counted as waiting. None of this says whether it is fun; only people can.
-
 ## Measured: answers to strong habits, missions 11 to 16
 Clean checkout of 77ac5f7d, `tools/lab/answers.ts`, one player, seeds 1 and 2, the four pairs of habits, 12 minutes at most. **All 48 games ran**, none ended with an error (the longest took 59 s). Raw lines: `balance4/all.txt`, summary: `balance4/sum.txt`.
 ```
