@@ -1,5 +1,5 @@
 state: ready
-step: tests on 2f6ebf13 are done, see tests-2f6ebf13.txt; all five car parks stay ready
+step: tests on de81cabf: the captain and the stairs are good, see tests-de81cabf.txt; the whole share is running; all five car parks stay ready
 
 **Tests on 2f6ebf13** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 110 files, 935 tests, 927 passed, 8 failed, 0 skipped; 10 gone since 558fd3ea, 2 new. **New and the game: stairs:12.** Since 6fe602af a man who steps off an edge drops straight down, so on a winding staircase 12 of 144 soldiers fall into the well and die, before it none. New and the test: under:190. **Still there: the boss of mission 15 gets stuck in the gym** (boss-yards:35), and quiet:33. The net and the hanging men are repaired. Nothing repaired by me.
 

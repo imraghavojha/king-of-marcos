@@ -1,0 +1,25 @@
+Tests on de81cabf (cloud/new-walk), the candidate for the trial build.
+24 December 2026. Clean checkout, packs of its own inputs.json in place, node v22.24.0. Repaired nothing.
+
+1. THE CAPTAIN THROUGH THE GYM: he is through every time, as on 0aec911a
+
+  From riding in to riding out at the other end, seconds. Played in his yard with the rider and the country mission 15 uses, not in the whole mission.
+
+  the player                               de81cabf    0aec911a    2f6ebf13
+  goes in 3 s later                            28.5        28.2        53.1
+  stands in the other corner                   28.4        28.2        never (99 s until I stopped)
+  stands in the middle of the courts           28.5        28.2        53.1
+  goes in, and out again after 60 s            28.4        28.2        never (99 s until I stopped)
+
+  boss-yards:35, the test's own way: passes on de81cabf and on 0aec911a, all seven tests of that file on both.
+
+2. THE 144 SOLDIERS ON THE WINDING STAIRS IN ARBA: nobody falls to his death, as on 0aec911a
+
+  36 ways (two staircases, six pairs of floors, three units) with four seeds each, 40 s at most.
+
+                                           de81cabf    0aec911a    2f6ebf13
+  got to the player                       144 of 144  144 of 144  132 of 144
+  fell into the well and died                     0           0          12
+  mean time to the player, seed 5, 6, 7, 8, s    6.9 7.0 6.7 6.8 on de81cabf and the same on 0aec911a
+
+3. THE WHOLE SHARE OF THE TESTS: running, follows in this file.
