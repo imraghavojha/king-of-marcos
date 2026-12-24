@@ -1,0 +1,29 @@
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index f0f05a8..3274eb2 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -30,6 +30,8 @@ import { initial, LIMIT, type State } from './state.ts';
+ import { letGo } from './drag.ts';
+ import { drive, exit, parkedFootprints } from './vehicles.ts';
+ import { World } from './world.ts';
++import { mindTick } from './choice.ts';
++import { recall } from './habits.ts';
+ export { emptySoldiers } from './state.ts';
+ export type {
+   Mission,
+@@ -224,6 +226,7 @@ export class Game implements Sim {
+       motion: newMotion(),
+     });
+     s.kit.push(inventory([...guns], yaw));
++    recall(this, member.id, member.habits);
+     return true;
+   }
+   leave(id: number) {
+@@ -371,6 +374,7 @@ export class Game implements Sim {
+     }
+     waterTick(this);
+     if (!s.openingHold) {
++      mindTick(this);
+       if (this.mission.acts) {
+         press(this);
+         hunt(this);

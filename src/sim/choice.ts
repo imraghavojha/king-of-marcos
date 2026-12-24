@@ -347,6 +347,15 @@ function crewOf(g: Game, f: Formation, from: Pool, n: number): { units: UnitId[]
   }
   return { units: out, entry };
 }
+/** A crowd in the colours of one entry of the mix. Its specialists stay few, the rest are ordinary men. */
+export function crowdOf(combo: Encounter, n: number): UnitId[] {
+  const out: UnitId[] = [];
+  for (let i = 0; i < n; i++) {
+    const u = combo.units[i % combo.units.length];
+    out.push(CATCH.has(u) && out.some((o) => CATCH.has(o)) ? 'levy' : out.filter((o) => o === u).length < (FEW[u] ?? 99) ? u : 'levy');
+  }
+  return out;
+}
 interface Idea {
   words: Words;
   target: Target;
@@ -383,7 +392,7 @@ function ideas(g: Game, from: Pool, p: PlayerState): Idea[] {
   const push = (words: Words, target: Target, extra: number, band?: Idea['band']) => {
     for (const old of c.past) if (alike(words, old) || (words.goal !== 'crush' && words.goal === old.goal)) return;
     // Three times the same idea with other men is still the same idea.
-    if (c.past.length === PAST && c.past.every((o) => o.tactic === words.tactic)) return;
+    if (m.tactics.length > 1 && c.past.length === PAST && c.past.every((o) => o.tactic === words.tactic)) return;
     all.push({ words, target, band, score: weigh(words) * merit + extra + chance(g) });
   };
   for (const f of FORMATIONS) {
@@ -457,7 +466,7 @@ export function compose(g: Game): boolean {
     }
     side = door.side;
     const f = FORMATIONS.find((o) => o.id === words.formation),
-      n = Math.min(Math.floor(room), Math.max(3, 3 + Math.round(chance(g) * crew) + (idle ? 2 : 0) + (f?.more ?? 0) + (tactic === 'pincer' || tactic === 'waves' ? 1 : 0)));
+      n = Math.min(Math.floor(room), Math.max(3, Math.round((3 + chance(g) * crew + (idle ? 2 : 0)) * mind(g).mass) + (f?.more ?? 0) + (tactic === 'pincer' || tactic === 'waves' ? 1 : 0)));
     let units: UnitId[],
       contingent: Contingent,
       id: string;
@@ -518,7 +527,7 @@ export function compose(g: Game): boolean {
     if (d.call) counter(s, 'reinforcements');
     d.call = false;
     d.waves++;
-    d.next = s.time + Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
+    d.next = s.time + Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g)) * mind(g).mass * (idle ? 0.45 : bored ? 0.7 : 1));
     g.runtime.act({ signal: 'encounter/' + id });
     g.events.push({ type: 'mission', id: g.mission.id, phase: `choice/${now.formation}/${now.tactic}/${now.goal}/${now.side}`, at: g.land.point(door.square) });
     return true;

@@ -1,0 +1,21 @@
+diff --git a/src/sim/army.ts b/src/sim/army.ts
+index 7564b79..eb38ada 100644
+--- a/src/sim/army.ts
++++ b/src/sim/army.ts
+@@ -22,6 +22,7 @@ import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, stati
+ import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+ import { herdTick } from './herd.ts';
+ import { witsTick } from './wits.ts';
++import { windup } from './difficulty.ts';
+ import { squadMove, weave } from './squad.ts';
+ import { wallTick } from './walls.ts';
+ import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
+@@ -597,7 +598,7 @@ export function armyTick(g: Game) {
+     }
+     const r = range(g, i),
+       ranged = r >= 8;
+-    const prep = a.hurl[i] && a.wind[i] ? 26 : e ? (e <= 2 ? 54 : 32) : wind[u];
++    const prep = a.hurl[i] && a.wind[i] ? 26 : windup(g, e ? (e <= 2 ? 54 : 32) : wind[u]);
+     if (watching) a.wind[i] = 0;
+     if (a.wind[i]) {
+       // Behind a player's back he cries out first, and only then draws back his arm.

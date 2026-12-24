@@ -1,0 +1,21 @@
+diff --git a/src/sim/nerve.ts b/src/sim/nerve.ts
+index 9642be0..4aeb138 100644
+--- a/src/sim/nerve.ts
++++ b/src/sim/nerve.ts
+@@ -1,6 +1,7 @@
+ import type { Game } from './index.ts';
+ import type { Vec3 } from '../shared/types.ts';
+ import { WEAPON_STATS } from '../shared/weapons.ts';
++import { leads } from './answers.ts';
+ import { anim as A, unit as U, counter } from './state.ts';
+ 
+ // What a man does in the first second after something terrible happens near him.
+@@ -111,7 +112,7 @@ function listen(g: Game) {
+       const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
+       const sx = from ? from[0] : x - (f[0] / l) * 8,
+         sz = from ? from[2] : z - (f[2] / l) * 8;
+-      if (e.unit === 'sergeant' || e.unit === 'bearer') officerDown(g, x, y, z, sx, sz);
++      if (leads(g, e.soldier, e.unit)) officerDown(g, x, y, z, sx, sz);
+       else startle(g, x, y, z, sx, sz, e.cause === 'melee' ? 6 : NEAR);
+     }
+   }
