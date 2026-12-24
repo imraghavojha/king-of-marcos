@@ -1,10 +1,10 @@
 state: working
-step: net10: trial 8f79dc73, 02 at 80 ms done; 02 at 150 and 03 are running
+step: net10: trial 8f79dc73, 02 and 03 done and pushed; seed 2 of the worse places is running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the build for the first players (trial, 8f79dc73, `net10/`)
-**Does anything speak against putting it in front of players tonight? In mission 02 at 80 ms: no.** The other three games are running.
+**Does anything speak against putting it in front of players tonight? No, nothing on the line that stops a game; the weakest place is 03 `ride` at 150 ms, where all four stand beside the car.** All four games ran to the end, no error, nothing the players are told got lost. Seed 2 of the worse places is running.
 
 Branch `trial`, commit 8f79dc73, clean checkout. Four players, seed 1, `tests/net/evening.ts … --tour 30 --pulls --steps --jerks`. Corrections and jerks are per player and minute; corrections at the wheel are counted in full. *old* is the old walk on 552917bc.
 
@@ -12,11 +12,14 @@ Branch `trial`, commit 8f79dc73, clean checkout. Four players, seed 1, `tests/ne
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | | | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** |
 | 02-toll-road | 80 | 15.6 | 32.5 | **21.9** | 0.31 | 0.86 | **0.93** | 2.6 | 4 | **2.6** | 0 | 0 | **0** | 183, 3 | 415, 10 | **262, 9** | 18, 26.1 | 17.5, 29.2 | **17.8, 26.3** |
-| 02-toll-road | 150 | 14 | 33.2 | … | 1.39 | 1.72 | … | 4 | 3.2 | … | 0 | 0 | … | 151, 14 | 403, 20 | … | 18.1, 30.1 | 20.3, 31.8 | … |
-| 03-dine-in | 80 | 17.3 | 19.3 | … | 3.6 | 6.7 | … | 1.3 | 0.6 | … | 0 | 0 | … | 0, 0 | 0, 0 | … | 11.3, 24.1 | 11.3, 25.4 | … |
-| 03-dine-in | 150 | 22.9 | 20.5 | … | 7.53 | 6.37 | … | 1.1 | 1.7 | … | 0 | 0 | … | 0, 0 | 0, 0 | … | 11.9, 27.2 | 12, 26.6 | … |
+| 02-toll-road | 150 | 14 | 33.2 | **23.1** | 1.39 | 1.72 | **2.05** | 4 | 3.2 | **5.8** | 0 | 0 | **1** | 151, 14 | 403, 20 | **255, 19** | 18.1, 30.1 | 20.3, 31.8 | **19.7, 37.8** |
+| 03-dine-in | 80 | 17.3 | 19.3 | **17.7** | 3.6 | 6.7 | **4.01** | 1.3 | 0.6 | **0.6** | 0 | 0 | **0** | 0, 0 | 0, 0 | **0, 0** | 11.3, 24.1 | 11.3, 25.4 | **11.5, 24.7** |
+| 03-dine-in | 150 | 22.9 | 20.5 | **27.9** | 7.53 | 6.37 | **10.31** | 1.1 | 1.7 | **1.8** | 0 | 0 | **1** | 0, 0 | 0, 0 | **0, 0** | 11.9, 27.2 | 12, 26.6 | **12, 28.2** |
 
-- 02, 80 ms: no error, no jump, nothing lost. Fewer corrections than ec0bb15b (21.9 instead of 32.5), nearly all of them at the wheel. New is one place in `gate`, seconds 6 to 13: 15 corrections beside a vehicle at [2491, −26, −316], the worst 1.68 m; on ec0bb15b there were none.
+- **02:** fewer corrections than ec0bb15b at both pings, nearly all at the wheel. New are a few big pulls beside a vehicle: `gate`, 80 ms, seconds 6 to 13 (15, the worst 1.68 m); `gate`, 150 ms, seconds 16 to 27 (10, the worst 1.83 m); `out`, 150 ms, second 11 (4, the worst 3.22 m, the one jump). ec0bb15b had none there.
+- **03, 80 ms:** better than ec0bb15b. **03, 150 ms: worse,** 20.5 → 27.9 over 5 cm and 6.4 → 10.3 over 30 cm. It is `ride`, all four on one spot beside the car [2688, −32, −373]: 61 → 95 corrections over 30 cm a minute, the worst 2.0 m; and the same spot in `home`, up to second 60, the worst 3.41 m. The place is old: ec0bb15b and 552917bc have it too.
+- **The repair of the guards (67607024) is not in this build.**
+- Bots played, one game per cell: this says nothing about how it feels.
 
 ## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
 **The repair passes the bar.** Alone 0.94 > 0.94 downs in ten minutes over the eight missions, the hardest mission alone is 04 with 2.1, and it is the same without the repair (its worst single game is 2.9, also in both). All 64 games were finished, none less often. **One thing outside the bar: mission 01 with four players gets clearly harder, 1.9 > 3.5, with both seeds, and all of it in the act `armed`.** More seeds of that are running.
