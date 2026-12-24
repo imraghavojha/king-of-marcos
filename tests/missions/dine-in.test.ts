@@ -44,7 +44,7 @@ function dine(g: Game, seconds: number, guests: Guest[], until?: (e: SimEvent[])
     });
     const now = g.tick().events;
     events.push(...now);
-    for (const e of now) if (e.type === 'line') { const q = Object.entries(questions).find(([, v]) => 'line' in v.ask && v.ask.line === e.id); if (q) { ask = q[0]; asked = g.s.time; } }
+    for (const e of now) if (e.type === 'line') { const q = Object.entries(questions).find(([, v]) => 'line' in v.ask && v.ask.line === e.id); if (q || ('line' in lines.door && lines.door.line === e.id)) { ask = q?.[0] ?? 'door'; asked = g.s.time; } }
     if (until?.(events)) break;
   }
   return events;
@@ -205,12 +205,11 @@ test('through the kitchen he is a guest as well', () => {
   const events = dine(g, 3, [{ stays: room(0.4, 5) }]);
   assert.ok(said(events, 'supper') && g.s.weaponsLowered);
 });
-test('the man at the door teaches the nod', () => {
+test('the man at the door teaches the nod, and knows one from the other', () => {
   for (const [head, answer] of [['nod', lines.doorYes], ['shake', lines.doorNo], ['still', lines.doorNone]] as const) {
-    const g = start(), porch = areas.porch.center;
-    let asked = 0;
-    const events = dine(g, 10, [{ stays: porch, buttons: () => 0, look: HEAD }], (e) => { if (!asked && line(e, lines.door)) asked = g.s.time; const p = g.s.players[0], t = g.s.time - asked; if (asked && t > 40 && t < 80) { if (head === 'nod') p.pitch = Math.sin(t / 4) * 0.2; if (head === 'shake') p.yaw += 0; } return line(e, answer); });
-    if (head === 'still') assert.ok(line(events, answer));
+    const g = start(), events = dine(g, 14, [{ stays: areas.porch.center, look: HEAD, say: () => head }], (e) => said(e, 'door/told'));
+    assert.ok(line(events, lines.door) && line(events, answer), head);
+    assert.equal(ctx(g).id, 'among');
   }
 });
 test('whoever walks off is fetched by riders and set down again, from the camp and from the fight', () => {
