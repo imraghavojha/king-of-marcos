@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import { Make, type Thing } from './make.ts';
-import { material } from './material.ts';
+import { canvas, material } from './material.ts';
 import { table } from './table.ts';
 import { theatre } from './theatre.ts';
 import { cloth } from './cloth.ts';
@@ -24,9 +24,11 @@ import { grips } from './grips.ts';
 import { locks } from './locks.ts';
 import { bolts } from './bolts.ts';
 import { beams } from './beams.ts';
+import { tents } from './tent.ts';
+import { camp } from './camp.ts';
 import { rigging } from './rigging.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging };
+export const things = { ...tents, ...camp, ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 
@@ -39,9 +41,21 @@ export function shape(name: ThingName): T.BufferGeometry {
   if (!g) { const m = new Make(); (things[name] as Thing).draw(m); drawn.set(name, (g = m.bake())); }
   return g;
 }
-/** For make() in ../index.ts: a mesh with the one material all things share. */
-export function build(name: ThingName): T.Mesh {
-  const g = shape(name), mesh = new T.Mesh(g, material());
-  mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = g.boundingSphere!.radius > 0.12;
-  return mesh;
+const mesh = (name: ThingName): T.Mesh => {
+  const g = shape(name), m = new T.Mesh(g, g.hasAttribute('air') ? canvas() : material());
+  m.name = name; m.receiveShadow = true; m.castShadow = g.boundingSphere!.radius > 0.12;
+  return m;
+};
+/** From here on a tent is its far version, under 300 triangles. */
+export const FAR = 27;
+/** Shows the near version or the far one, by where the eye is. The sun's camera, which draws the shadows, has no say. */
+class Both extends T.LOD {
+  override update(camera: T.Camera): void { if ((camera as T.PerspectiveCamera).isPerspectiveCamera) super.update(camera); }
+}
+/** For make() in ../index.ts: a mesh with the one material all things share. What has a twin called `...Far` brings it along. */
+export function build(name: ThingName): T.Object3D {
+  const far = name + 'Far';
+  if (!isThing(far)) return mesh(name);
+  const both = new Both(); both.name = name; both.addLevel(mesh(name), 0); both.addLevel(mesh(far), FAR, 0.06);
+  return both;
 }

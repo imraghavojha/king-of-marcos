@@ -15,7 +15,7 @@ import { supplies } from '../../src/client/stage/supplies.ts';
 import { workshops } from '../../src/client/stage/workshops.ts';
 import { build, things, type ThingName } from '../../src/client/stage/things/index.ts';
 import { Make, type Thing } from '../../src/client/stage/things/make.ts';
-import { material } from '../../src/client/stage/things/material.ts';
+import { canvas, material } from '../../src/client/stage/things/material.ts';
 
 const names = Object.keys(things) as ThingName[], LIMIT = { hand: 1500, stand: 4000 };
 const made = new Map(names.map((n) => { const m = new Make(); (things[n] as Thing).draw(m); return [n, m] as const; }));
@@ -50,6 +50,49 @@ test('nothing is inside out', () => each((_, { out: o, starts }) => {
   return bad.size > 0 && `shapes ${[...bad].map(([s, n]) => `${s} (${n})`).slice(0, 8).join(', ')} of ${starts.length}`;
 }));
 
+// ---- Tents
+const cloths = names.filter((n) => made.get(n)!.air.length > 0), far = (n: ThingName) => n.endsWith('Far'), standing = cloths.filter((n) => /^tent(Toll|Soaked|Patched|Officer|Low|Bell|Lean|LeanStriped)$/.test(n));
+test('a tent costs 2,500 triangles near by and under 300 from afar, and every one that stands or lies has both', () => {
+  assert.equal(standing.length, 8);
+  assert.deepEqual(cloths.filter((n) => made.get(n)!.triangles > (far(n) ? 299 : 2500)).map((n) => `${n} ${made.get(n)!.triangles}`), []);
+  assert.deepEqual([...standing, ...cloths.filter((n) => n.endsWith('Flat') || n.endsWith('Out'))].filter((n) => !((n + 'Far') in things)), []);
+});
+test('from afar it stands where it stood: the same ridge, the same foot, the same length', () => {
+  for (const n of cloths.filter(far)) {
+    const own = (name: ThingName) => { const m = made.get(name)!, p: number[] = []; for (let i = 0; i < m.air.length / 4; i++) if (m.air[i * 4 + 3] > 0) p.push(...m.out.position.slice(i * 3, i * 3 + 3)); return extent(p); };
+    const a = own(n), b = own(n.slice(0, -3) as ThingName);
+    for (const k of [0, 1, 2]) assert.ok(Math.abs(a.low[k] - b.low[k]) < 0.17 && Math.abs(a.high[k] - b.high[k]) < 0.17, `${n}: ${a.low} ${a.high}, near ${b.low} ${b.high}`);
+  }
+});
+test('no slope of a tent is a board: it hangs, and it hangs differently from place to place', () => {
+  const depth = (n: ThingName): number[] => {
+    // The first shape is one slope. How far every point of it lies under the plane through its ridge and its foot.
+    const { out: o, starts } = made.get(n)!, count = starts[1], p = Array.from({ length: count }, (_, i) => new T.Vector3().fromArray(o.position, i * 3)), top = Math.max(...p.map((q) => q.y));
+    const plane = new T.Plane().setFromCoplanarPoints(p.find((q) => q.y > top - 0.004)!, p.reduce((a, q) => (q.y < 0.03 && q.z < a.z ? q : a), new T.Vector3(0, 0, 99)), p.reduce((a, q) => (q.y < 0.03 && q.z > a.z ? q : a), new T.Vector3(0, 0, -99)));
+    return p.map((q) => Math.abs(plane.distanceToPoint(q)));
+  };
+  for (const n of ['tentToll', 'tentSoaked', 'tentPatched', 'tentLow'] as const) { const d = depth(n), deep = Math.max(...d); assert.ok(deep > 0.1 && deep < 0.5, `${n} hangs ${deep.toFixed(2)} m`); assert.ok(new Set(d.map((x) => x.toFixed(2))).size > 12, n + ' is even'); }
+  const [dry, wet] = [depth('tentToll'), depth('tentSoaked')].map((d) => Math.max(...d)); assert.ok(wet > dry * 1.25, `the wet one hangs ${wet.toFixed(2)}, the dry one ${dry.toFixed(2)}`);
+});
+test('no two of them are the same, and all of them are walk-in where the mission walks in', () => {
+  assert.equal(new Set(standing.map((n) => things[n].size.join())).size, standing.length);
+  // Mission 2 leads through three of them. A person is 0.6 wide; nothing but loose cloth and straw may be in the way.
+  for (const n of ['tentToll', 'tentSoaked', 'tentPatched'] as const) { const { out: o } = made.get(n)!; for (let i = 0; i < o.position.length; i += 3) { const [x, y, z] = o.position.slice(i, i + 3); assert.ok(!(Math.abs(x) < 0.3 && y > 0.3 && y < 1.55 && z < 1.4), `${n}: something at ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`); } }
+});
+test('the wind moves cloth by less than a hand, and nothing that is held', () => {
+  for (const n of cloths) {
+    const m = made.get(n)!; let most = 0;
+    for (let i = 0; i < m.air.length / 4; i++) { const [sway, , , wet] = m.air.slice(i * 4, i * 4 + 4), y = m.out.position[i * 3 + 1]; most = Math.max(most, sway); if (wet === 0) assert.equal(sway, 0, n + ': wood sways'); if (standing.includes(n) && (y < 0.02 || y > things[n].size[1] - 0.3)) assert.ok(sway < 0.004, `${n}: held at ${y.toFixed(2)} and moves ${sway}`); }
+    assert.ok(most < 0.09, n + ' ' + most); if (standing.includes(n)) assert.ok(most > 0.008, n + ' stands still');
+  }
+});
+test('it changes to its far version by the eye, and not by the camera of the sun', () => {
+  const o = build('tentToll') as T.LOD, eye = new T.PerspectiveCamera(), sun = new T.OrthographicCamera(), seen = () => o.levels.map((l) => l.object.visible).join();
+  o.updateMatrixWorld(true); for (const c of [eye, sun]) { c.position.set(0, 1, c === eye ? 5 : 200); c.updateMatrixWorld(true); }
+  o.update(eye); assert.equal(seen(), 'true,false'); o.update(sun); assert.equal(seen(), 'true,false');
+  eye.position.z = 40; eye.updateMatrixWorld(true); o.update(eye); assert.equal(seen(), 'false,true');
+});
+
 /** Groups of shapes that touch each other within `gap`. */
 function apart(m: Make, gap: number): number[][] {
   const { position: p, index } = m.out, n = m.starts.length, end = (s: number) => m.starts[s + 1] ?? p.length / 3, box = m.starts.map((a, s) => { const { low, high } = extent(p.slice(a * 3, end(s) * 3)); return new T.Box3(new T.Vector3(...(low as [number, number, number])), new T.Vector3(...(high as [number, number, number]))); });
@@ -69,7 +112,10 @@ function apart(m: Make, gap: number): number[][] {
   return [...groups.values()].sort((a, b) => b.length - a.length);
 }
 /** What is worn or lies about in several pieces. The tree is a hat and two boards, the ropes are two, and the ashes lie under the pot. Five signs of chalk are five, and a card stands beside the bell. A hammer leans at the wedge, and the pot that was kicked over lies away from its stand. */
-const PIECES: Partial<Record<ThingName, number>> = { treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5, ticketBell: 2, cutCable: 2, oakWedge: 2, stewPotSpilt: 3, partPosts: 4, partBearings: 21, partSprings: 21, partNuts: 21, starLit: 12, meterFlag: 2, crossingMan: 2, halyardLine: 2, laidArmour: 7 };
+const PIECES: Partial<Record<ThingName, number>> = {
+  // A tent, and what lies in it on the straw.
+  ...Object.fromEntries(names.filter((n) => /^tent((Soaked|Officer|Low)(Out)?|(Toll|Soaked|Patched|Officer|Low)(Out)?Far)$/.test(n)).map((n) => [n, 2])),
+  treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5, ticketBell: 2, cutCable: 2, oakWedge: 2, stewPotSpilt: 3, partPosts: 4, partBearings: 21, partSprings: 21, partNuts: 21, starLit: 12, meterFlag: 2, crossingMan: 2, halyardLine: 2, laidArmour: 7 };
 test('nothing on them hangs in the air', () => each((n, m) => { if (WRITTEN.has(n)) return; const g = apart(m, 0.005); return g.length !== (PIECES[n] ?? 1) && `${g.length} pieces that do not touch: ${g.slice(1, 6).map((x) => { const { low, high } = extent(m.out.position.slice(m.starts[x[0]] * 3, (m.starts[x[0] + 1] ?? 1e9) * 3)); return `${x} at ${low.map((l, i) => ((l + high[i]) / 2).toFixed(2))}`; }).join('; ')}`; }));
 
 test('the README has a row for each, with its real numbers', () => {
@@ -88,12 +134,15 @@ function shader(mesh: T.Mesh): string {
   (builder as unknown as { sortBindingGroups(): void }).sortBindingGroups = () => {};
   builder.build(); return builder.vertexShader + builder.fragmentShader;
 }
-test('all share one material, and its shader builds', () => {
+const meshes = (n: ThingName): T.Mesh[] => { const o = build(n), all: T.Mesh[] = []; o.traverse((x) => { if ((x as T.Mesh).isMesh) all.push(x as T.Mesh); }); return all; };
+test('all share one material, all tents one for cloth, and both shaders build', () => {
   const said: string[] = [], old = console.error; console.error = (...a: unknown[]) => { said.push(a.join(' ')); };
-  const meshes = names.map(build), text = shader(meshes[0]); console.error = old;
-  assert.deepEqual(said, []); assert.ok(text.length > 2000);
-  assert.ok(meshes.every((m) => m.material === material()));
+  const all = names.flatMap(meshes), sewn = all.filter((m) => m.geometry.hasAttribute('air')), rest = all.filter((m) => !m.geometry.hasAttribute('air'));
+  const texts = [rest[0], sewn[0]].map(shader); console.error = old;
+  assert.deepEqual(said, []); assert.ok(sewn.length > 30);
+  assert.ok(rest.every((m) => m.material === material()) && sewn.every((m) => m.material === canvas()));
   // WebGPU promises eight vertex buffers and no more.
-  assert.ok(Object.keys(meshes[0].geometry.attributes).length <= 8);
-  for (const a of ['under', 'finish', 'grain', 'feel']) assert.match(text, new RegExp(`\\b${a} : vec`));
+  assert.ok(all.every((m) => Object.keys(m.geometry.attributes).length <= 8));
+  for (const text of texts) { assert.ok(text.length > 2000); for (const a of ['under', 'finish', 'grain', 'feel']) assert.match(text, new RegExp(`\\b${a} : vec`)); }
+  assert.match(texts[1], /\bair : vec4/);
 });

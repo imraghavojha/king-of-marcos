@@ -73,6 +73,8 @@ export class Make {
   readonly out: Buffers = { position: [], normal: [], color: [], under: [], finish: [], grain: [], feel: [], index: [] };
   /** First vertex of every shape, so that a test can see whether one of them hangs in the air. */
   readonly starts: number[] = [];
+  /** Only for the cloth of tents, four numbers for each vertex: how far it moves in the wind (metres), how much lamplight comes through, whose shadow is on it, and 1 + how wet it is. See tent.ts. */
+  readonly air: number[] = [];
   private m = new T.Matrix4();
   private count = 0;
   get triangles(): number { return this.out.index.length / 3; }
@@ -238,6 +240,7 @@ export class Make {
   bake(): T.BufferGeometry {
     const g = new T.BufferGeometry(), o = this.out;
     for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['under', 3], ['finish', 4], ['grain', 4], ['feel', 3]] as const) g.setAttribute(k, new T.Float32BufferAttribute(o[k], n));
+    if (this.air.length) { while (this.air.length < (o.position.length / 3) * 4) this.air.push(0); g.setAttribute('air', new T.Float32BufferAttribute(this.air, 4)); }
     g.setIndex(o.index); g.computeBoundingSphere(); g.computeBoundingBox();
     return g;
   }

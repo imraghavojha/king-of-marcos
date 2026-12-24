@@ -1,5 +1,5 @@
-state: ready
-step: the last round is finished: three things for each of the sixteen missions, a patch for each. `shared.patch` first, it mends `pin` and `chain` for the whole game.
+state: working
+step: tents for every camp, mission 2 first: `things/tent.ts`, a table, tests, a patch for each mission.
 
 # The things missions play with
 

@@ -23,6 +23,44 @@ the place of `07`. A patch that is in is deleted here.
 
 ## The table
 
+### Tents, every camp
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `tentToll` | Wedge tent, 4.2 m, over a ridge on two crossed legs, lamp inside. The shadow on the +x side is a cloak on a stake with a kettle hat on it | 3.84 × 2.698 × 6.653 | 2427 | standing | breathes in the wind; shadow and light flicker with the lamp | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z; lamp at `LAMP` |
+| `tentTollFar` | The same from 27 m on | 3.41 × 2.595 × 6.532 | 258 | standing |  | comes by itself with `tentToll` |
+| `tentTollOut` | The same with the lamp out | 3.84 × 2.698 × 6.653 | 2427 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentTollOutFar` | The same from 27 m on | 3.41 × 2.595 × 6.532 | 258 | standing |  | comes by itself with `tentTollOut` |
+| `tentSoaked` | 3.6 m, wet through: the ridge gives, the slopes hang deep, a front rope lies in the mud, a bucket under the leak | 3.841 × 2.634 × 5.999 | 2034 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentSoakedFar` | The same from 27 m on | 3.41 × 2.535 × 5.932 | 234 | standing |  | comes by itself with `tentSoaked` |
+| `tentPatched` | 4 m, brown-red, five patches out of other people's cloth, lamp inside. Whose shadow is on the -x side leans over and drinks: put somebody there, `sit` on the keg | 3.847 × 2.698 × 6.429 | 2220 | standing | breathes; the shadow drinks | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z; lamp at `LAMP` with x turned round, person at `SEAT` with x turned round |
+| `tentPatchedFar` | The same from 27 m on | 3.41 × 2.595 × 6.332 | 258 | standing |  | comes by itself with `tentPatched` |
+| `tentPatchedOut` | The same, nobody home, lamp out | 3.847 × 2.698 × 6.429 | 2220 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentPatchedOutFar` | The same from 27 m on | 3.41 × 2.595 × 6.332 | 258 | standing |  | comes by itself with `tentPatchedOut` |
+| `tentOfficer` | Wall tent: upright walls of 0.92 m, ropes at the eaves, turf on the flap along the foot, one bed, lamp | 5.293 × 2.486 × 6.1 | 2393 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentOfficerFar` | The same from 27 m on | 3.2 × 2.392 × 5.988 | 186 | standing |  | comes by itself with `tentOfficer` |
+| `tentOfficerOut` | The same with the lamp out | 5.293 × 2.486 × 6.1 | 2393 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentOfficerOutFar` | The same from 27 m on | 3.2 × 2.392 × 5.988 | 186 | standing |  | comes by itself with `tentOfficerOut` |
+| `tentLow` | For two who crawl in: 1.4 m high, two beds, two boots | 2.526 × 1.817 × 4.434 | 2038 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentLowFar` | The same from 27 m on | 2.112 × 1.714 × 4.314 | 234 | standing |  | comes by itself with `tentLow` |
+| `tentBell` | Round, on one pole, sixteen gores in linen and dark red, cut border at the eave, brass on top, lamp | 6.137 × 4.016 × 5.249 | 1569 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentBellFar` | The same from 27 m on | 3.974 × 3.85 × 3.937 | 126 | standing |  | comes by itself with `tentBell` |
+| `tentBellOut` | The same with the lamp out | 6.137 × 4.016 × 5.249 | 1569 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentBellOutFar` | The same from 27 m on | 3.974 × 3.85 × 3.937 | 126 | standing |  | comes by itself with `tentBellOut` |
+| `tentLean` | Blue sheet over a line between two paddles, rain standing in the middle of it. Open side to -z | 4.16 × 2.416 × 3.969 | 750 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentLeanFar` | The same from 27 m on | 4.112 × 2.33 × 3.756 | 136 | standing |  | comes by itself with `tentLean` |
+| `tentLeanStriped` | The same out of the canvas of a sunshade, smaller, one rope loose | 3.66 × 2.266 × 3.669 | 790 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentLeanStripedFar` | The same from 27 m on | 3.612 × 2.18 × 3.453 | 128 | standing |  | comes by itself with `tentLeanStriped` |
+| `tentTollFlat` | `tentToll` after a truck: two wheel tracks, the ridge in two, what was inside as lumps | 5.029 × 0.272 × 5.714 | 1070 | standing |  | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentTollFlatFar` | The same from 27 m on | 4.476 × 0.111 × 5.342 | 174 | standing |  | comes by itself with `tentTollFlat` |
+| `tentSoakedFlat` | `tentSoaked`, flat | 5.028 × 0.261 × 4.99 | 1070 | standing |  | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentSoakedFlatFar` | The same from 27 m on | 4.404 × 0.11 × 4.734 | 174 | standing |  | comes by itself with `tentSoakedFlat` |
+| `tentPatchedFlat` | `tentPatched`, flat | 5.024 × 0.25 × 5.608 | 1070 | standing |  | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentPatchedFlatFar` | The same from 27 m on | 4.189 × 0.096 × 5.134 | 174 | standing |  | comes by itself with `tentPatchedFlat` |
+| `awningFalls` | The awning over a judge, thirteen stripes, 6.2 m, on its way down with air under it. Origin at its rail | 6.453 × 1.105 × 2.437 | 628 | standing | flaps | `f.put(key, name, at, { yaw, roll })` |
+| `awningLies` | The same on the ground, over a bench, a chair and somebody | 6.85 × 0.68 × 3.015 | 784 | standing |  | `f.put(key, name, at, { yaw, ground: true })` |
+| `tentAdrift` | Tent cloth in the lake, a bubble of air still under it, ropes behind it. Origin at the surface | 4.791 × 0.607 × 3.109 | 632 | standing | moves with the water | `f.put(key, name, at, { yaw })` |
+
 ### Mission 3, the ride
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
