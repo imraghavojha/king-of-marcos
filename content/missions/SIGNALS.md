@@ -783,6 +783,12 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | herald/weight | It lands in his light, in a burst of dust. |
 | castle/up | His painted castle goes back up on its ropes. |
 | company/enters | His company comes up the ramps from under the stage. |
+| company/west | With friends: the second lot of his company comes up the west ramp, under the flap. |
+| bolt | The rope of the flap at the west ramp, on a post, with a pale lamp while it can be held. |
+| bolt/open | Somebody pulls at that rope: the flap swings across the ramp, wood on wood, and nobody gets up there. |
+| bolt/shut | The rope has been let go of: the flap swings back and the ramp is free. |
+| bolt/wedged | The flap has been held for eight seconds and has jammed across the ramp for good. |
+| post/seen | Somebody comes out onto the causeway, and the crossbows at the far end stand up behind their shields. |
 | box/climbs | He climbs out of the prompter's box, hat first, after the floor has let him down. |
 | trap/knocks | The lever moves, the floor knocks once and stays shut: nobody stands on it. |
 | house/throws | Bread and boots fly out of the seats at one of his men. |

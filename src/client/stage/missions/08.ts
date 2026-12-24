@@ -107,6 +107,10 @@ function theMachines(f: Frame, yaw: number) {
     f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
     if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'swords', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
   }
+  // The rope of the flap at the west ramp. It is only a rope: what it holds can be seen.
+  f.put('bolt', 'rope', f.at('bolt', 0, 0.9), { size: 0.85, yaw });
+  f.put('bolt-post', 'post', f.at('bolt', 0.22, -0.3, 0.16));
+  if (f.active('bolt')) f.light('bolt-lamp', f.at('bolt', 0, 1.6, 0.3), 260 * pulse, 2.6, 0xffe2b4);
   for (const p of f.s.props ?? []) {
     if (!p.active && !(p.id === 'lever' && !f.has('trap/open'))) continue;
     if (p.id.startsWith('fly/')) {
