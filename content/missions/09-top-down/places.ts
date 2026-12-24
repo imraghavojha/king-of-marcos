@@ -255,9 +255,8 @@ export const course: CourseDef = {
       blocks: [
         ...unseen([
           ...[7, 8, 9, 10].flatMap((n) => storeyOf(levels[n - 1] - levels[6])),
-          // The pond stairs, shut: nobody is in there any more. The two walls reach out beside the landing.
+          // The pond stairs, shut: nobody is in there any more.
           block(-9.3, -8.2, -4.9, -1.8, 0, levels[10] - levels[6], 'wall'),
-          ...[-9.3, -4.9].map((x) => block(x - 0.1, -1.8, x + 0.1, 0.5, 0, levels[10] - levels[6], 'wall')),
           // The desks along the windows of eight are screwed to the floor.
           ...bolted,
         ]),

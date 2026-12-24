@@ -26,31 +26,71 @@ export function drop(c: C, panels: number[], crush = true) {
   for (const id of panels) if (w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
   if (gone.size) g.events.push({ type: 'collapse', building, panels: [...gone], seed: Math.floor(g.random()) });
 }
+type Corners = [number, number, number, number];
+/**
+ * When the half goes, 287 real panels leave the building between two of our turns, and the engine looks again at the ground around every
+ * single one before we get to see the list: 1.4 seconds of standing still, in the best moment of the mission. So what breaks in and around the tower
+ * is kept back for a step, and waits in line with everything else here. Only for the very next step: after a restart
+ * the engine puts the whole list together at once, and needs it at once. Goes away as soon as mapTick() spreads its work itself.
+ */
+class Later extends Array<Corners> {
+  static override get [Symbol.species]() { return Array; }
+  kept: Corners[] = [];
+  /** The step this was made ready in. */
+  ready = -1;
+  now = () => -1;
+  override push(...list: Corners[]) {
+    for (const r of list) {
+      const [x, y] = inTower((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+      if (this.now() === this.ready + 1 && Math.hypot(x + 3, y + 2) < 45) this.kept.push(r);
+      else super.push(r);
+    }
+    return this.length;
+  }
+}
 /** The map of where men can walk looks again at whatever broke, but not at everything within one step. Runs after everything else. */
 function queue(c: C) {
-  const { stale } = host(c).world;
-  for (const [x0, z0, x1, z1] of stale)
-    for (let x = Math.floor(x0 / TILE); x <= Math.floor(x1 / TILE); x++) for (let z = Math.floor(z0 / TILE); z <= Math.floor(z1 / TILE); z++) c.counters[`map/${x}/${z}`] = 1;
+  const g = host(c), { stale } = g.world;
+  let later = stale as Later;
+  if (!(stale instanceof Later)) {
+    g.world.stale = later = new Later();
+    later.now = () => g.s.time;
+  }
+  const list = [...stale, ...later.kept.splice(0)];
+  later.ready = c.tick;
+  const n = c.counters;
+  for (const [x0, z0, x1, z1] of list)
+    for (let x = Math.floor(x0) - 1; x <= Math.floor(x1) + 1; x++) for (let z = Math.floor(z0) - 1; z <= Math.floor(z1) + 1; z++) {
+      const key = `map/${x}/${Math.floor(z / ROW)}`;
+      n[key] = (n[key] ?? 0) | (1 << (z - Math.floor(z / ROW) * ROW));
+    }
   stale.length = 0;
 }
-/** Small: a tile is looked at again on all twelve storeys, and that has to fit into a step beside everything else. */
-const TILE = 2;
+/** What waits is written down as one bit for each square metre, thirty in a number. */
+const ROW = 30;
+/** So many square metres in one step, on all twelve storeys. The whole tower takes fourteen seconds, and where somebody of ours is, one or two. */
+const AT_ONCE = 2;
 export function remap(c: C) {
   queue(c);
-  let best = '', near = Infinity;
-  for (const k in c.counters) {
-    if (!k.startsWith('map/')) continue;
-    const [, x, z] = k.split('/').map(Number);
+  const n = c.counters, rows: [key: string, x: number, z: number][] = [];
+  for (const key in n) if (key.startsWith('map/')) { const [, x, row] = key.split('/'); rows.push([key, +x, +row * ROW]); }
+  if (!rows.length) return;
+  for (let k = 0; k < AT_ONCE; k++) {
     // Where somebody of ours is, men come after him first.
-    for (const p of c.players) {
-      const d = Math.hypot((x + 0.5) * TILE - p.position[0], (z + 0.5) * TILE - p.position[2]);
-      if (d < near) [near, best] = [d, k];
+    let near = Infinity, best = '', bit = 0, at = [0, 0];
+    for (const [key, x, from] of rows) for (let i = 0, bits = n[key]; bits; i++, bits >>>= 1) {
+      if (!(bits & 1)) continue;
+      for (const { position: [X, , Z] } of c.players) {
+        const d = (x + 0.5 - X) ** 2 + (from + i + 0.5 - Z) ** 2;
+        if (d < near) [near, best, bit, at] = [d, key, 1 << i, [x, from + i]];
+      }
     }
+    if (!best) break;
+    n[best] &= ~bit;
+    // The engine goes one square further on every side by itself.
+    host(c).world.stale.push([at[0] + 1, at[1] + 1, at[0] - 0.01, at[1] - 0.01]);
   }
-  if (!best) return;
-  const [, x, z] = best.split('/').map(Number);
-  delete c.counters[best];
-  host(c).world.stale.push([x * TILE + 1, z * TILE + 1, x * TILE + TILE - 1.01, z * TILE + TILE - 1.01]);
+  for (const [key] of rows) if (!n[key]) delete n[key];
 }
 /**
  * Only the stages take floors. Their stones, a sapper or a grenade launcher would otherwise wear down what carries a floor until

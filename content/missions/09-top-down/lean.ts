@@ -19,8 +19,6 @@ import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts'
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
 const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, goes: HANGS, down: HANGS + 3.7 };
-/** The strip of wall on the torn edge, in the metres of the half. The way out is beside it, and in the end it goes down. */
-const EDGE = { on: 'stub', at: [7.2, 5.8, -9.4] as Vec3 };
 /**
  * What the picture is about: the torn edge, from the way out to the corner. It rises while the half goes over. Whoever has crossed has
  * the open storey of seven in front of him in the end, and no longer eight.
@@ -38,7 +36,7 @@ export const MOMENT: Big = {
     // Their men understand it first, and run. So nobody has to turn his back on it for a fight. When all of it slides they shoot again.
     { id: 'splits', matters: { ...torn(5.5, 1.75), pull: 0.65, wider: 2 }, stand: [0, 1, 2, 3].map((i) => spot(8, -6.5 + i, 3 + i, 0.1)), men: 'flee' },
     { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(4.6, 2), pull: 0.65, wider: 3, back: 0.4 } },
-    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: [0, 1, 2, 3].map((i) => spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)), men: 'busy', lasts: 90 },
+    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: [0, 1, 2, 3].map((i) => spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)), men: 'flee', lasts: 90 },
   ],
 };
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
@@ -64,24 +62,26 @@ function inHalf(c: C, p: PlayerState) {
   if (p.stunt && p.stunt.kind !== 'skid') return false;
   return (Math.abs(x) < 8 && Math.abs(z) < 14 && y > -0.6 && y < 15) || (floorOf(p) >= 6 && inTower(p.position[0], p.position[2])[0] < HALF.crack - 0.2);
 }
-/** He, or this part of all who are on their feet up here, looks towards the strip of wall. */
-function faces(c: C, part: number, one?: PlayerState): boolean {
-  const { course } = host(c).world, [x, , z] = toWorld(course!.pose(course!.piece(EDGE.on)), EDGE.at), all = one ? [one] : standing(c).filter((p) => floorOf(p) >= 7);
-  const there = all.filter((p) => { const off = Math.atan2(p.position[0] - x, p.position[2] - z) - p.yaw; return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.5; }).length;
-  return there > 0 && there >= all.length * part;
+/** He looks towards the torn edge, at any part of it: from close by it fills the picture although its middle is off to one side. */
+function faces(c: C, p: PlayerState): boolean {
+  const { course } = host(c).world, pose = course!.pose(course!.piece('half')), { at, half } = torn(4, 0);
+  return [-0.7, 0, 0.7].some((k) => {
+    const [x, , z] = toWorld(pose, [at[0], at[1], at[2] + k * half[2]]), off = Math.atan2(p.position[0] - x, p.position[2] - z) - p.yaw;
+    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.5;
+  });
 }
 /**
- * All who are still up here face it, and have for more than half of the time it has hung there. Whoever has looked elsewhere gets it
+ * All who are still up here face it, and have for half of the time, the last seconds included in which it is already out of sight. Whoever has looked elsewhere gets it
  * for longer. Four never look the same way for long, so after a while half of them will do.
  */
 function watched(c: C, t: number) {
   const n = c.counters, up = standing(c).filter((p) => floorOf(p) >= 7), hung = since(c, 'lean/back');
   if (hung < 0) return false;
   const facing = up.filter((p) => {
-    if (!faces(c, 0, p)) return false;
+    if (!faces(c, p)) return false;
     const key = 'lean/faced/' + p.id;
     n[key] = (n[key] ?? 0) + 1;
-    return n[key] > 17 * hung;
+    return n[key] > 15 * (hung + 5);
   });
   return facing.length >= up.length * (up.length > 1 && t > AT.still + 8 ? 0.5 : 1);
 }
@@ -152,7 +152,7 @@ export function lean(c: C) {
   // It hangs until they have faced it for a breath, and nobody has to: at HANGS it goes anyway. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
   if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
-  if (t >= AT.still + 5.5 && t < AT.goes - 1 && since(c, 'lean/turned') > 2.5 && mark(c, 'lean/seen')) {
+  if (t >= AT.still + 5.5 && t < AT.goes - 1 && since(c, 'lean/turned') > 1.2 && mark(c, 'lean/seen')) {
     const { course } = host(c).world;
     for (const id of TIPPING) course!.state.starts[course!.piece(id)] = c.tick - Math.round((AT.goes - 0.4) * 30);
   }
