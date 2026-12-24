@@ -1,0 +1,18 @@
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+01-quiet-hours               36                  1.7                3.4          3%         5%        23     20%
+02-toll-road                 36                  2.2                8.1          0%         1%        27     23%
+03-dine-in                   36                  0.9                4.0          0%         0%        19     28%
+04-new-year                  36                  6.5                0.0          0%         0%       100     14%
+all                         144                  2.8                3.9          1%         2%        42     18%
+easy, 1 player               12                  1.8                3.0          0%         0%        31     12%
+easy, 2 players              12                  1.8                3.7          0%         0%        28     15%
+easy, 3 players              12                  1.5                4.2          0%         8%        31     23%
+easy, 4 players              12                  1.5                4.0          0%         0%        32     21%
+hard, 1 player               12                  5.0                4.3          4%         0%        58     22%
+hard, 2 players              12                  4.4                3.7          0%         5%        54     21%
+hard, 3 players              12                  3.6                3.3          0%         0%        48     13%
+hard, 4 players              12                  4.0                5.5          0%         3%        52     18%
+regular, 1 player            12                  3.5                3.3          5%         0%        48     14%
+regular, 2 players           12                  3.2                4.7          0%         4%        48     16%
+regular, 3 players           12                  3.2                3.3          0%         0%        45     17%
+regular, 4 players           12                  2.3                3.4          0%         0%        41     19%

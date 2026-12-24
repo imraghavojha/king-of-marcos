@@ -1,5 +1,45 @@
 state: ready
-step: student halls. **Lantana, Butler and Sterry are ready to take in**, all three
+step: **measuring missions 01-04 is done**, table below. The student halls Lantana, Butler and Sterry are ready to take in as before
+
+## Measured: missions 01-04, 144 games
+Commit 68df7536 of `build`, `tools/lab/downs.ts` unchanged, 1 to 4 players, easy, regular and hard, seeds 1 to 3, four at a time. All lines are in `balance2/all-01-04.txt`, the table in `balance2/sum-01-04.txt`.
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+01-quiet-hours               36                  1.7                3.4          3%         5%        23     20%
+02-toll-road                 36                  2.2                8.1          0%         1%        27     23%
+03-dine-in                   36                  0.9                4.0          0%         0%        19     28%
+04-new-year                  36                  6.5                0.0          0%         0%       100     14%
+all                         144                  2.8                3.9          1%         2%        42     18%
+easy, 1 player               12                  1.8                3.0          0%         0%        31     12%
+easy, 2 players              12                  1.8                3.7          0%         0%        28     15%
+easy, 3 players              12                  1.5                4.2          0%         8%        31     23%
+easy, 4 players              12                  1.5                4.0          0%         0%        32     21%
+hard, 1 player               12                  5.0                4.3          4%         0%        58     22%
+hard, 2 players              12                  4.4                3.7          0%         5%        54     21%
+hard, 3 players              12                  3.6                3.3          0%         0%        48     13%
+hard, 4 players              12                  4.0                5.5          0%         3%        52     18%
+regular, 1 player            12                  3.5                3.3          5%         0%        48     14%
+regular, 2 players           12                  3.2                4.7          0%         4%        48     16%
+regular, 3 players           12                  3.2                3.3          0%         0%        45     17%
+regular, 4 players           12                  2.3                3.4          0%         0%        41     19%
+```
+
+Downs per 10 minutes and player, by mission and level (12 games each, added up from the same file; `sum` does not split these):
+
+| Mission | easy | regular | hard |
+|---|---|---|---|
+| 01-quiet-hours | 0.8 | 1.8 | 2.5 |
+| 02-toll-road | 0.9 | 2.1 | 3.5 |
+| 03-dine-in | 0.6 | 0.6 | 1.5 |
+| 04-new-year | 3.9 | 6.8 | 8.7 |
+| all | 1.6 | 2.8 | 4.0 |
+
+- **The level reaches the game.** Mission 02, seed 1, two players: damage 65 on easy, 398 on regular, 260 on hard, and other groups sent each time. Regular played twice gave the same file, byte for byte, so the difference comes from the level. In all 48 sets of mission, crew and seed the three levels gave three different results.
+- **Games that did not run, hung or ended with an error: none.** 144 of 144 ended with exit code 0, no `STOPPED` line, nothing on the error output, the longest took 105 s.
+- Two games ended before the five minutes because no objective was left: 03-dine-in regular, 4 players, seed 1 (4.7 min) and 03-dine-in hard, 4 players, seed 3 (4.9 min).
+- 04-new-year has 0.0 encounters in all 36 games: the `SENT` line is empty every time. Not looked into, nothing repaired.
+- Three seeds are few: a single row of level and crew rests on 12 games. Bots played.
 
 ## Take over
 All three together, or Lantana first: Butler and Sterry use files in `dorm-lantana/`, and all use `landmark-joann/`, which is in `build` already. If you took Butler before: one inner door moved 40 cm since, away from a column.
