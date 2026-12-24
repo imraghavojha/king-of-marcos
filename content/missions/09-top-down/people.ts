@@ -112,8 +112,12 @@ export function apart(c: C) {
         const k = v.pose[i] ? j : i, runs = [k, i, j].find((q) => v.pose[q] === FLEE || (!v.pose[q] && a.panic[q] > 0));
         if (!v.pose[k] || v.pose[k] === 6) c.counters['apart/' + v.id[k]] = 12;
         // Two have run into the same corner, and their legs would push them back into it for ever. After two seconds one gives up and sits down beside it.
-        if (runs === undefined || (c.counters['corner/' + v.id[runs]] = (c.counters['corner/' + v.id[runs]] ?? 0) + 1) < 4) continue;
-        delete c.counters['corner/' + v.id[runs]];
+        if (runs === undefined) continue;
+        // Only where he has not moved from the spot meanwhile: in a crowd that runs they brush past each other all the time.
+        const n = c.counters, key = 'corner/' + v.id[runs], stays = Math.hypot(v.x[runs] - n[key + '/x'], v.z[runs] - n[key + '/z']) < 0.5;
+        if (!stays) [n[key], n[key + '/x'], n[key + '/z']] = [0, v.x[runs], v.z[runs]];
+        if (++n[key] < 4) continue;
+        for (const k of [key, key + '/x', key + '/z']) delete n[k];
         c.counters['ran/' + v.id[runs]] = CORNERED;
         c.counters['apart/' + v.id[runs]] = 12;
         pose(g, runs, 'sit');
