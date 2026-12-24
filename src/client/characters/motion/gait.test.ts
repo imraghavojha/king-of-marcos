@@ -49,3 +49,23 @@ withGait('he gets up a floor that tips, and slides on it when he does nothing', 
   assert.ok(up(20, 0, 1) > 2.4); assert.ok(up(24, Button.sprint, 1) > 2.8); assert.ok(up(28, Button.sprint, 1) > 1.4 && up(28, Button.sprint, 1) < 3); assert.ok(up(32, Button.sprint, 1) > 0.8);
   assert.ok(up(28, 0, 1) < 0, 'a jog is not enough there'); assert.ok(up(28, 0, 0) < -3, 'who stands still slides');
 });
+withGait('straight at a wall he stays where he is, and who looks well to one side goes to that side', () => {
+  const wall = (from: number, to: number): MovementWorld => ({ groundHeight: () => 0, blocked: (x, _y, z, r) => z - r < -2 && z + r > -3 && x + r > from && x - r < to });
+  const at = (yaw: number, x: number, world: MovementWorld) => { let p = man(); p.position = [x, 0, 0]; for (let i = 0; i < 150; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, world); return p.position; };
+  for (const x of [0, 0.013, -0.4]) assert.ok(Math.abs(at(0, x, wall(-3, 3))[0] - x) < 0.02, `drifts ${at(0, x, wall(-3, 3))[0] - x} m`);
+  const close = (yaw: number) => { let p = man(); p.position = [0, 0, -1.68]; for (let i = 0; i < 150; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, wall(-3, 3)); return p.position; };
+  for (const off of [0.017, 0.035, 0.087]) assert.ok(Math.abs(close(off)[0]) < 0.03, 'a few degrees off he still holds against it');
+  assert.ok(at(0.21, 0, wall(-9, 9))[0] < -1.5, 'twelve degrees to the left take him left'); assert.ok(at(-0.21, 0, wall(-9, 9))[0] > 1.5, 'and to the right, right');
+  assert.ok(at(0, 0, wall(-2, 2))[2] > -2, 'nobody walks round a table by himself');
+});
+withGait('who comes gliding and then leans straight on a wall stays there', () => {
+  for (const turned of [0, 0.35]) { // square to the axes, and not
+    const nx = Math.sin(turned), nz = Math.cos(turned), world: MovementWorld = { groundHeight: () => 0, blocked: (x, _y, z, r) => { const d = x * nx + (z + 2) * nz; return d < r && d > -0.4 - r; } };
+    let p = man(); const press = (steps: number, yaw: number) => { for (let i = 0; i < steps; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, world); };
+    press(60, turned + 0.7); const from = [...p.position]; press(15, turned); const then = [...p.position]; press(75, turned);
+    assert.ok(Math.hypot(then[0] - from[0], then[2] - from[2]) < 0.3, `glides on for ${Math.hypot(then[0] - from[0], then[2] - from[2])} m`); assert.ok(Math.hypot(p.position[0] - then[0], p.position[2] - then[2]) < 0.05, 'and then stands');
+  }
+});
+withGait('in a crowd he pushes with all he has from the first step', () => {
+  const p = { ...man(), crush: 0 }, q = { ...man(), crush: 0x5555 }; assert.ok(speed(go(p, 4, 1, Button.sprint)) < 0.8); assert.ok(speed(go(q, 4, 1, Button.sprint)) > 1);
+});
