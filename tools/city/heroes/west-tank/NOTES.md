@@ -46,3 +46,5 @@ valve room, the ground and the occupation. Angles in both are degrees from +x to
 - The stage says 23.3 m: that is the standard and the whip aerial on the roof, not the tank.
 - The sheets of the shell are made far stronger than sheet metal (health 2400): they stand for a centimetre of steel.
 - The steps of the shaft hang on the pole, the stair outside on the shell. If the shell goes at one side, the stair goes with it there.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.

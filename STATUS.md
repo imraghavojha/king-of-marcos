@@ -1,5 +1,5 @@
 state: done
-step: all seven buildings are ready; the last is `tools/city/heroes/west-parking-office`
+step: second round after the first pictures in the game: windows, Encino, Elliott A's north door, plants. All seven models must be made again.
 ## Take over
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
 - `tools/city/heroes/west-elliott-a`: Elliott Hall A (c24629). It needs `west-kit` too.
@@ -9,6 +9,20 @@ step: all seven buildings are ready; the last is `tools/city/heroes/west-parking
 - `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 - `tools/city/heroes/west-parking-office`: Parking Services (c64500). It needs `west-kit` too.
 ## Tested
+- **Second round, all seven staged together** with the newest versions of their neighbours from the other branches (`lbj-garage`, `lbj-center`, `alkek`,
+  `landmark-mccoy`, `landmark-jones`, `west-870`, `landmark-roy`): 58 of 58 routes walked.
+  My earlier "6 of 6" for Elliott A was true only beside an older McCoy Hall. With the newest one the route stopped at 0.28, 25.58, 0.33, as on the Mac.
+  What stands there is not a parapet of mine but McCoy's waste container (`block.212`), 1 m from the foot of my north steps. The route now goes round it
+  to the east, and a new route goes from the north door by the ramp. See "Needs from others".
+- Windows: `node --experimental-strip-types tools/city/heroes/west-kit/panes.ts <slugs>` does the shader's sum for every pane of the staged buildings.
+  Before: 52 to 67 % of the glass showed cloth, up to 48 % red or blue. Now: cloth 0 % in all seven, off-white blinds 43 to 59 %, nothing in the rest.
+  This is arithmetic, not a picture.
+- Things on walls: new check `python3 west-kit/hung.py <slug>`. It found 26 cork boards and posters that covered part of a door or a window; all moved, 0 left.
+- Triangles now, outside / inside: encino 75,863 / 119,586; elliott-a 39,878 / 60,002; elliott-b 52,899 / 60,168; elliott-c 27,568 / 28,246; tank 24,979 / 12,610;
+  pumps 31,332 / 21,641; parking-office 29,507 / 55,885. Encino's inside was 123,720, over the limit of 120,000; it is under it now.
+- Reachability again for Encino and Elliott A: as before. Leaks again for Encino. Types clean, simulation tests 300 of 300.
+  Not run: the stage, mission and load tests.
+- The lines below are from the first round; their triangle counts and route counts are out of date.
 - Setup: `tools/cloud/setup.sh` ready in 103 s, types and simulation tests pass, lab 01 plays 9 games.
 - `west-encino`: model 2,640 panels, 73,860 triangles outside (about 19,000 of them in the set `occupied`), 123,720 inside, far 310. It stages.
   12 of 12 routes in walks.json walked. Reachability with `--ways`: every place reached; one way in only for the roof (stair B) and the two
@@ -36,13 +50,12 @@ step: all seven buildings are ready; the last is `tools/city/heroes/west-parking
 - At the end, all seven staged side by side: the routes of the other six walked again, 52 of 52. `npx tsc --noEmit` clean, simulation tests 291 of 291.
   Not run at the end: the stage, mission and load tests. Nobody has seen any of the seven in the game yet; I judged shapes in a plain viewer only.
 ## Pictures, please
-`west-encino`, 3 pm, clear, then the last one as it is indoors with the power on:
-1. The bite from the lawn: camera (-627.2, 23.1, 73.4) target (-648.1, 20.1, 39.8)
-2. Bus-loop front with the canopy: camera (-608.2, 19.1, 12.4) target (-633.1, 20.1, 18.5)
-3. In the round court: camera (-630.6, 16.9, 48.2) target (-655.7, 19.1, 41.5). Does the great oak stand in its bed?
-4. Comanche corner: camera (-715.7, 21.1, 40.9) target (-674.9, 20.1, 41.9)
-5. Inside, gallery and stair: camera (-643.2, 17.0, 25.2) target (-662.9, 19.1, 41.0)
-6. Inside, lecture hall 101: camera (-656.4, 16.9, 22.7) target (-665.9, 18.6, 15.4)
+`west-encino`, 3 pm, clear; 1 to 3 as they are indoors with the power on:
+1. Hall by the glass: camera (-654.6, 17.0, 33.5) target (-666.5, 16.5, 40.8). Do the bands in the floor and the bars of light read as rings and rays?
+2. The hall and its wall of notices from the court: camera (-644.9, 17.0, 47.2) target (-657.1, 18.5, 41.7). Still no curtains?
+3. Lecture hall 101, the runner in the aisle: camera (-656.4, 17.0, 22.7) target (-665.9, 18.6, 15.4)
+4. Comanche corner, brick and cleared ground: camera (-715.7, 21.1, 40.9) target (-674.9, 20.1, 41.9). Is the brick right beside McCoy?
+5. Bus-loop front with the canopy: camera (-614.9, 18.1, 4.7) target (-629.1, 19.1, 21.6)
 
 `west-elliott-a`, 3 pm, clear, the last two as they are indoors with the power on:
 1. Gallery side from the south: camera (-481.7, 7.8, 84.4) target (-495.7, 2.8, 118.9)
@@ -92,6 +105,14 @@ step: all seven buildings are ready; the last is `tools/city/heroes/west-parking
 5. Inside, counter and wall of clamps: camera (-504.0, 10.2, -121.3) target (-494.6, 10.3, -119.5)
 6. Inside, the yard with the cars: camera (-485.8, 6.8, -114.9) target (-481.1, 5.9, -124.7)
 ## Needs from others
+- `landmark-mccoy`: the waste container `block.212` stands at about world (-515.8, 135.8), 1 m before the foot of the north steps of Elliott A. Please move
+  it about 3 m away from that door. One can pass it, but it is the first thing in the way of whoever comes out.
+- `src/client/world/buildings/material.ts`, `makeGlass`: there is no kind for offices. The kind is drawn by lot from the panel's number (`kind` below 0.42 full blind,
+  0.42 to 0.62 half blind, the rest none) and cloth hangs at the sides of every pane from 0.42 up; its colour, red and blue among them, is drawn by lot too.
+  Heroes do not say the size of their panes, so the cloth lands in the middle of the glass. All hero buildings have this, not only mine. A mark would do,
+  for example dirt 0.8 on a pane = no cloth, off-white blinds or nothing. Until then any hero can run `west-kit/panes.py` over its finished model
+  (`office(path)`): it tells the shader a size at which no cloth shows. If the sum in `makeGlass` changes, `panes.py` must change with it.
+- The same function gives glass that lies flat (skylights) no direction to hang its blinds; I use paint there.
 - Sound for `west-pumps`: the brief calls it loud, and a hero has no way to say so. A list `sounds` in hero.json (`at`, `loop`, `radius`, `circuit`) would do. Wanted:
   a low hum with a rush of water at the two cooling towers (world (-610.2, 14.5, -89.1) and (-614.3, 14.0, -92.5)), a boiler hum in the plant at (-595.2, 14.5, -77.0),
   motors at (-600.2, 14.0, -79.6), and with the power off: silence, which players will notice. If soldiers hear less well within 15 m of it, the yard becomes a way in.
@@ -116,4 +137,5 @@ step: all seven buildings are ready; the last is `tools/city/heroes/west-parking
 - docs/CAMPUS.md: row 112, Parking Services, is a hero building now (`west-parking-office`).
 ## Open
 - The pictures. I can mend what they show.
+- Brick: only Encino has the new colour (`BUFF` in its `model.py`). Elliott A, B, C and Parking Services keep the old buff of `west-kit/hill.py` until they are seen.
 - Waiting for the engine or for others: the water in the tank, chlorine, sounds, climbable ladders, the door into the garage (all above).

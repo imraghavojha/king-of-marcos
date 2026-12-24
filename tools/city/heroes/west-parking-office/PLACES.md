@@ -94,3 +94,5 @@ The office of the wardens: one public floor on the slope, a yard under it, and t
 - Floors against the origin: lower -3.05, public 0.42, roof and tower rooms 5.3.
 - The west tower's stair has a landing of 1.25 m and a slope of 37.9 degrees. A longer one blocks the way at the top.
 - The stage notes that the canopy and its two posts still stand with the ground storey gone: they stand on their own feet.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.

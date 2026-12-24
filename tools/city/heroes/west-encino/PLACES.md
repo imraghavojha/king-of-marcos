@@ -81,7 +81,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`court` 3, `encino0` 58, `encino1` 55, `encino2` 47, `gallery` 18, `lecture` 14, `occupied` 1, `stairs` 7, `walk` 21
+`court` 3, `encino0` 58, `encino1` 55, `encino2` 47, `gallery` 21, `lecture` 14, `occupied` 1, `stairs` 7, `walk` 21
 
 # Encino Hall (`c21082`)
 
@@ -101,8 +101,10 @@ occupation; `outside.py` the court, the ways in, the roof, the cuts and the clea
 
 ## Guessed
 - Everything else. No photos: walls, windows, rooms, doors and numbers are what a campus building of this size and use has.
-- Buff brick over a pale stone ground floor, red-brown brick under the upper windows, bronze frames, pale bands: the campus's own look.
-- Two lecture halls of thirteen rows that climb from the ground floor to back doors on the second floor.
+- Buff brick with a little pink (`#cfb395`, after McCoy next door) over a pale stone ground floor, red-brown brick under the upper windows, bronze frames, pale bands: the campus's own look.
+- Two lecture halls of thirteen rows that climb from the ground floor to back doors on the second floor, with one runner up each aisle.
+- The hall by the glass: bands of darker stone in the floor are the growth rings of the oak. They, the oak ribs and the bars of light overhead all run
+  round or out from the middle of the court (`CX`, `CY` in `model.py`), so change them together.
 
 ## Ways through
 - Bus loop, lobby, gallery, passage between the halls, service drive.
@@ -120,5 +122,8 @@ occupation; `outside.py` the court, the ways in, the roof, the cuts and the clea
 - Panes are single faces seen from outside, so from indoors one looks out. The leak test therefore lists every window; look only at spots
   that are not on a window.
 - Everything between the glass and the lecture halls hangs in the outside mesh, because the court sees it before the rooms load.
-- About 57,000 triangles outside without the set `occupied`, 17,000 in the set, 122,000 inside.
+- About 57,000 triangles outside without the set `occupied`, 19,000 in the set, 119,600 inside. The limit inside is 120,000: whatever comes in, something must go out.
+- `clear` in hero.json keeps plants off the corner on Comanche Street, the bus-loop front, every door and the court. The great oak stands in a hole of the court's outline.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.
 - The stage counts 23 panels (seat counters, two glass rails) that stay when the whole ground storey is taken away.

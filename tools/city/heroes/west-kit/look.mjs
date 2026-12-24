@@ -17,9 +17,9 @@ for (const slug of slugs.split('+')) {
   const arr = (i, n) => { const a = g.accessors[i], v = g.bufferViews[a.bufferView], T = a.componentType === 5126 ? Float32Array : Uint32Array; return new T(bin.buffer.slice(bin.byteOffset + v.byteOffset, bin.byteOffset + v.byteOffset + a.count * n * 4)); };
   const turn = (q, v) => { const [x, y, z, w] = q, t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
   const draw = (i, chain) => {
-    const n = g.nodes[i]; if (n.name === 'far' || (n.extras?.set && !occupied)) return; const up = [n, ...chain], move = (v, w) => { for (const m of up) { if (m.rotation) v = turn(m.rotation, v); if (w && m.translation) v = v.map((q, k) => q + m.translation[k]); } return place(v[0], -v[2], v[1], w); };
+    const n = g.nodes[i]; if (n.name === 'far' || (n.extras?.set && !occupied)) return; const up = [n, ...chain], move = (v, w) => { for (const m of up) { if (w && m.scale) v = v.map((q, k) => q * m.scale[k]); if (m.rotation) v = turn(m.rotation, v); if (w && m.translation) v = v.map((q, k) => q + m.translation[k]); } return place(v[0], -v[2], v[1], w); };
     if (n.mesh !== undefined) for (const p of g.meshes[n.mesh].primitives) {
-      const name = g.materials[p.material].name, tint = lin(/#([0-9a-f]{6})/i.exec(name)?.[1] ?? 'b4b0a8'), glow = Number(/!([\d.]+)/.exec(name)?.[1] ?? 0), pos = arr(p.attributes.POSITION, 3), nor = arr(p.attributes.NORMAL, 3);
+      const name = g.materials[p.material].name, tint = lin((!/^glass.*@0\.9$/.test(name) && /#([0-9a-f]{6})/i.exec(name)?.[1]) || (name.startsWith('glass') ? '93a4ad' : 'b4b0a8')) /* a pane of panes.py holds its size in its colour */, glow = Number(/!([\d.]+)/.exec(name)?.[1] ?? 0), pos = arr(p.attributes.POSITION, 3), nor = arr(p.attributes.NORMAL, 3);
       for (const k of arr(p.indices, 1)) verts.push(...move([...pos.slice(k * 3, k * 3 + 3)], 1), ...move([...nor.slice(k * 3, k * 3 + 3)], 0), ...tint, name.startsWith('glass') ? -1 : glow);
     }
     for (const k of n.children ?? []) draw(k, up);
