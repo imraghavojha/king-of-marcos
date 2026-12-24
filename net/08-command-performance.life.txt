@@ -1,0 +1,10 @@
+08-command-performance late: good (8 s)
+08-command-performance back: good (15 s)
+08-command-performance host: good (8 s)
+08-command-performance down: 
+  after the checkpoint: friend 0 knows 9 of 10 things that were told
+  after the checkpoint: friend 1 knows 9 of 10 things that were told
+  after the checkpoint: friend 2 knows 9 of 10 things that were told
+  after the checkpoint: friend 3 knows 9 of 10 things that were told (4 s)
+08-command-performance asleep: good (5 s)
+08-command-performance stall: good (2 s)

@@ -1,0 +1,18 @@
+GAME {"mission":"08-command-performance","ping":80,"seed":1,"minutes":2.6,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":25.4,"pulls30cm":0.36,"jumps":0,"kbs":12,"kbsTop":32.2,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":47,"stopped":""}
+  PULL put somewhere               180  >5cm   169  >30cm   41  middle 0.17  worst 31.86
+  PULL on foot                      54  >5cm    40  >30cm    3  middle 0.11  worst 0.42
+  PULL getting in or out             3  >5cm     3  >30cm    3  middle 2.53  worst 2.59
+  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.08  worst 0.08
+  JERKS a minute: on foot 2.1, riding 163.2 in 1.3 minutes, worst 4.09 m
+  PICTURE a soldier near by is in the wrong place: 174 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 42 in 1235 looks
+  PICTURE a soldier near by is missing: 17 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1235 looks
+  PICTURE told differ: 3 in 1235 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 136.2s friend 1 2.59 m getting in or out 77.2 -35.1 307 | position [78.93,-34.92,306.6] -> [77.24,-35.07,306.98]; velocity [-4.16,0,-2.73] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 109s friend 2 0.31 m on foot 145.6 -35.3 276.8 | the same
+  AT 109.2s friend 2 0.41 m on foot 146.3 -35.3 278.3 | the same
+  AT 109.2s friend 2 0.42 m on foot 146.4 -35.3 278.1 | the same
+  AT 136.2s friend 2 1.92 m getting in or out 77 -35.1 306.8 | position [78.93,-34.92,306.6] -> [77.1,-35.07,306.89]; velocity [-4.16,0,-2.73] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 136.1s friend 3 2.53 m getting in or out 77.5 -35.1 307.2 | position [79.11,-34.93,305.23] -> [77.52,-35.07,307.16]; velocity [-4.19,0,-2.75] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> null; vehicle 0 -> null

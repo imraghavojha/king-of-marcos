@@ -1,0 +1,15 @@
+GAME {"mission":"08-command-performance","ping":80,"seed":1,"minutes":1.7,"acts":"queue play herald bridge","complete":0,"pulls5cm":2.6,"pulls30cm":0.73,"jumps":1,"kbs":10.6,"kbsTop":15,"missing":0,"late":0,"twice":0,"waited":9,"dropped":0,"statuses":"","wall":30,"stopped":"Error: No such piece: castle/3     at Course.piece (file:///home/user/king-of-marcos-net/src/shared/course.ts:288:32)     at startPiece (file:///home/user/king-of-marcos-net/src/sim/heave.ts:22:36)"}
+  PULL on foot                      17  >5cm    13  >30cm    4  middle 0.20  worst 3.65
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.07  worst 0.07
+  JERKS a minute: on foot 2, riding 0 in 0 minutes, worst 3.65 m
+  PICTURE a soldier near by is in the wrong place: 126 in 799 looks
+  PICTURE a friend is more than 0.5 m away from his place: 16 in 799 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 799 looks
+  PICTURE a soldier near by is missing: 8 in 799 looks
+  PICTURE told differ: 4 in 799 looks
+  PICTURE props differ: 2 in 799 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 66.5s friend 0 3.65 m on foot 146.3 -33.7 262.2 | position [150.15,-33.67,261.98] -> [146.63,-33.67,262.09]; velocity [-1.55,0,1.52] -> [-6,0,0.2]; health 100 -> 89
+  AT 91.2s friend 1 0.34 m on foot 154 -35.3 261.5 | velocity [1.02,0,3.86] -> [0,0,2.23]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":154.49,"y":-34.21,"z":258.18,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":154.49,"y":-34.21,"z":258.18}
+  AT 35.5s friend 3 0.41 m on foot 137.9 -35.3 262.5 | the same
+  AT 35.6s friend 3 0.39 m on foot 138 -34.9 262.6 | the same

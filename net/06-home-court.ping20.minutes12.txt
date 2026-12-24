@@ -1,0 +1,17 @@
+GAME {"mission":"06-home-court","ping":20,"seed":1,"minutes":3.4,"acts":"doors pens board dark star over","complete":4,"pulls5cm":2.8,"pulls30cm":0.25,"jumps":1,"kbs":10.1,"kbsTop":21.7,"missing":4,"late":1,"twice":0,"waited":5.5,"dropped":0,"statuses":"","wall":67,"stopped":""}
+  PULL on a moving piece            59  >5cm    12  >30cm    0  middle 0.03  worst 0.13
+  PULL on foot                      25  >5cm    13  >30cm    1  middle 0.05  worst 0.31
+  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 15.00  worst 34.22
+  PULL carried by a crowd            3  >5cm     1  >30cm    0  middle 0.03  worst 0.05
+  PULL stunt swept                   3  >5cm     3  >30cm    2  middle 2.29  worst 2.57
+  PULL stunt hang                    1  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  JERKS a minute: on foot 16.7, riding 0 in 0 minutes, worst 18.1 m
+  NOT HEARD mission 06-home-court doors (tick 1) x1, mission 06-home-court film/court (tick 1) x1, mission 06-home-court names/on (tick 1) x1, mission 06-home-court laces/up (tick 1,619) x1
+  PICTURE a soldier near by is in the wrong place: 53 in 1620 looks
+  PICTURE a friend is more than 0.5 m away from his place: 12 in 1620 looks
+  PICTURE told differ: 4 in 1620 looks
+  PICTURE a soldier near by is missing: 2 in 1620 looks
+  PICTURE course differ: 1 in 1620 looks
+  AT 67.3s friend 0 0.31 m on foot 573.7 -28.7 91.8 | the same
+  AT 116s friend 3 2.57 m stunt swept 585.4 -35 86.3 | the same
+  AT 116s friend 3 2.29 m stunt swept 585.4 -35.4 86.3 | position [583.27,-34.22,86.38] -> [585.14,-35.05,86.18]; velocity [-1.48,10.63,2.48] -> [3.27,0,1.81]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dive" -> "stand"; stunt {"kind":"swept","on":5,"u":0.12,"t":2,"n":0,"face":1.66} -> undefined

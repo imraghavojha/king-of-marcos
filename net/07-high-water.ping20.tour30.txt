@@ -1,0 +1,22 @@
+GAME {"mission":"07-high-water","ping":20,"seed":1,"minutes":2.6,"acts":"rain bed dam bed dam water after over","complete":4,"pulls5cm":13.3,"pulls30cm":0.22,"jumps":1,"kbs":23,"kbsTop":39.9,"missing":3,"late":0,"twice":0,"waited":5.8,"dropped":0,"statuses":"","wall":51,"stopped":""}
+  PULL stunt swept                 124  >5cm    89  >30cm    0  middle 0.09  worst 0.14
+  PULL on foot                      33  >5cm     7  >30cm    1  middle 0.04  worst 3.59
+  PULL put somewhere                17  >5cm    16  >30cm   16  middle 12.48  worst 75.25
+  PULL in a crowd                    8  >5cm     4  >30cm    0  middle 0.07  worst 0.10
+  PULL stunt grip                    2  >5cm     2  >30cm    1  middle 0.43  worst 0.43
+  PULL stunt held                    2  >5cm     2  >30cm    0  middle 0.19  worst 0.19
+  PULL on a moving piece             2  >5cm     0  >30cm    0  middle 0.02  worst 0.02
+  PULL stunt lift                    1  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 4.2, riding 0 in 0 minutes, worst 3.61 m
+  NOT HEARD mission 07-high-water rain (tick 1) x1, mission 07-high-water film/turtle (tick 1) x1, mission 07-high-water storm/gutters (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 449 in 1232 looks
+  PICTURE walls that stand here and not there, or the other way round: 44 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 11 in 1232 looks
+  PICTURE told differ: 6 in 1232 looks
+  PICTURE course differ: 5 in 1232 looks
+  PICTURE a soldier near by is missing: 3 in 1232 looks
+  PICTURE props differ: 1 in 1232 looks
+  PICTURE ladders differ: 1 in 1232 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 124s friend 0 0.43 m stunt grip 433 -42.1 209.1 | velocity [3.35,0,3.08] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":2.03,"face":0.64,"with":1}
+  AT 38.8s friend 2 3.59 m on foot 483.9 -41.2 128.9 | position [485.93,-41.19,125.96] -> [483.96,-41.19,128.87]; velocity [0.17,0,0] -> [-3.36,0,4.97]; health 100 -> 89

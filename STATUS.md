@@ -1,5 +1,60 @@
 state: ready
-step: missions 09 to 12 measured on a clean origin/build f718852: 144 of 144 games ran and are in the table, but only 48 of them are different games, see below
+step: network matrix, missions 05 to 08, on a fresh checkout of 0d072bad: 28 of 28 jobs ran; two of them stopped on an error in 08-command-performance
+
+## Measured: the network, missions 05 to 08
+Full outputs in `net/`, one file per job: `<mission>.ping<P>.tour30.txt`, `<mission>.ping<P>.minutes12.txt`, `<mission>.life.txt`. Set up with `tools/cloud/setup.sh --no-check`, four jobs at a time. The clock in these runs is simulated, so the load of the machine does not enter. One seed (1) each.
+
+### Jobs of 1: `--tour 30 --pulls`
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+05-still-water            20     1      2.6      48.1       1.98      4   7.0      9.5          3     0
+05-still-water            80     1      2.6      47.0       1.90      2   7.8     10.2          0     0
+05-still-water           150     1      2.6      21.6       1.83      2   8.3     12.2          0     0
+06-home-court             20     1      2.6       4.2       0.00      0  11.0     21.7          4     1
+06-home-court             80     1      2.6       4.3       0.00      0  12.8     22.0          0     0
+06-home-court            150     1      2.6       9.2       2.09      1  13.2     31.6          0     0
+07-high-water             20     1      2.6      13.3       0.22      1  23.0     39.9          3     0
+07-high-water             80     1      2.6      14.9       0.12      0  21.7     40.2          0     0
+07-high-water            150     1      2.6       8.7       0.00      0  23.9     39.8          0     0
+08-command-performance    20     1      2.6      31.0       0.94      0  12.1     22.8         14     0
+08-command-performance    80     1      2.6      25.4       0.36      0  12.0     32.2          0     0
+08-command-performance   150     1      2.6      64.0      11.88      0  13.6     26.3          0     0
+```
+
+### Jobs of 2: `--minutes 12 --pulls`
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+05-still-water            20     1      3.5      23.5       1.60      1   7.2     11.2          3     0
+05-still-water            80     1      5.4      93.7       9.56      7   7.2     11.4          0     0
+05-still-water           150     1      5.9       5.6       0.86      2   7.3     12.5          0     0
+06-home-court             20     1      3.4       2.8       0.25      1  10.1     21.7          4     1
+06-home-court             80     1      3.9       7.8       0.55      0   9.3     22.0          0     0
+06-home-court            150     1      4.8      16.9       2.92      3  10.5     31.6          0     0
+07-high-water             20     1      2.0      42.2       0.14      0  22.3     39.6          3     0
+07-high-water             80     1      2.2      10.4       1.64      0  22.7     39.5          0     0
+07-high-water            150     1      2.2      11.4       0.78      0  20.3     39.5          0     0
+08-command-performance    20     1      2.0       2.0       0.00      0  10.1     15.3         14     0
+08-command-performance    80     1      1.7       2.6       0.73      1  10.6     15.0          0     0
+08-command-performance   150     1      3.6       4.6       1.21      0  12.5     30.5          0     0
+STOPPED 08-command-performance 20: Error: No such piece: castle/3     at Course.piece (file:///home/user/king-of-marcos-net/src/shared/course.ts:288:32)     at startPiece (file:///home/user/king-of-marcos-net/src/sim/heave.ts:22:36)
+STOPPED 08-command-performance 80: Error: No such piece: castle/3     at Course.piece (file:///home/user/king-of-marcos-net/src/shared/course.ts:288:32)     at startPiece (file:///home/user/king-of-marcos-net/src/sim/heave.ts:22:36)
+```
+
+### Jobs that went wrong
+- Did not run: none. Took more than twenty minutes: none; the longest took 95 s.
+- **Ended with an error, both with exit code 0:** `08-command-performance.ping20.minutes12` (after 2.0 minutes of play) and `08-command-performance.ping80.minutes12` (after 1.7), in act `bridge`: `Error: No such piece: castle/3`, `src/shared/course.ts:288`, called from `startPiece` in `src/sim/heave.ts:22`. Nobody finished the mission there, so their two rows cover only the part before the error. The same mission at ping 150 and all three tours passed that act.
+- `life.ts` ended normally four times; 22 of 24 cases are good. Not good:
+  - `05-still-water late`: three seconds after the fourth came, all four friends know 17 of 18 things that were told.
+  - `08-command-performance down`: after the checkpoint, all four friends know 9 of 10 things that were told.
+
+### For reading the tables
+- **The runs of 2 are not twelve minutes long.** They end when all four have finished the mission, after 2.0 to 5.9 minutes.
+- "not heard" is above zero in all eight runs at ping 20 and in none at 80 or 150. Every missed event is from tick 1 (the first act, film, first panels), and one friend misses each. The lines NOT HEARD name them.
+- 05-still-water at ping 80 (93.7 and 9.56) stands out in the second table, not in the first: 1,070 corrections on a vehicle, 550 getting in or out, all over 30 cm, and 219 while downed.
+- 08-command-performance at ping 150 (64.0 and 11.88) stands out in the first table: 312 corrections in a crowd, 73 over 30 cm.
+- With one seed a cell, corrections do not simply grow with the ping. Single outliers may be chance.
+- `--pulls` prints the first 25 corrections over 30 cm, not the worst 25. In seven files the list is full, so later ones are missing: 05-still-water in all but `ping150.tour30`, `06-home-court.ping150.minutes12`, `08-command-performance.ping150.tour30`.
+- Nothing was repaired.
 
 ## Measured: missions 09 to 12
 `balance/all-09-12.txt` (all games) and `balance/sum-09-12.txt` (the table), from `tools/lab/downs.ts` with 1 to 4 players, easy, regular and hard, seeds 1, 2, 3, five minutes each, four at a time.

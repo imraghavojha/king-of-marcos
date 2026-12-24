@@ -1,0 +1,36 @@
+GAME {"mission":"05-still-water","ping":150,"seed":1,"minutes":2.6,"acts":"shore hall lake sky far","complete":0,"pulls5cm":21.6,"pulls30cm":1.83,"jumps":2,"kbs":8.3,"kbsTop":12.2,"missing":0,"late":0,"twice":0,"waited":13.2,"dropped":0,"statuses":"","wall":52,"stopped":""}
+  PULL put somewhere               103  >5cm    95  >30cm   30  middle 0.17  worst 232.94
+  PULL on foot                      68  >5cm    40  >30cm    5  middle 0.06  worst 2.30
+  PULL on a moving piece            54  >5cm    19  >30cm    5  middle 0.04  worst 2.77
+  PULL stunt hang                    7  >5cm     6  >30cm    3  middle 0.11  worst 2.33
+  PULL getting in or out             4  >5cm     4  >30cm    4  middle 1.51  worst 3.44
+  PULL at the wheel                  3  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL stunt leap                    1  >5cm     1  >30cm    1  middle 3.00  worst 3.00
+  JERKS a minute: on foot 5.3, riding 4.7 in 1.1 minutes, worst 3.46 m
+  PICTURE walls that stand here and not there, or the other way round: 87 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 79 in 1236 looks
+  PICTURE told differ: 21 in 1236 looks
+  PICTURE a soldier near by is in the wrong place: 18 in 1236 looks
+  PICTURE props differ: 12 in 1236 looks
+  PICTURE a vehicle is more than 1 m away from its place: 3 in 1236 looks
+  PICTURE a soldier near by is missing: 2 in 1236 looks
+  PICTURE another act: 1 in 1236 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 10.6s friend 0 0.42 m on foot 881.3 -37.7 -512.8 | stroll true -> undefined
+  AT 52.2s friend 0 2.30 m on foot 849.7 -31.7 -550.7 | position [850.47,-29.91,-549.58] -> [850.54,-30.89,-549.5]; clock 1521 -> 1516
+  AT 52.4s friend 0 0.48 m on foot 849.8 -33 -550.7 | position [850.47,-29.91,-549.58] -> [850.63,-31.81,-549.4]; clock 1527 -> 1522
+  AT 52.8s friend 0 3.00 m stunt leap 850.6 -32.2 -547.8 | position [850.02,-33.74,-550.43] -> [850.52,-31.69,-548.74]; velocity [2.31,0,2.33] -> [0.11,0.66,3.68]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.38,"y":-29.91,"z":-549.84} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":849.38,"y":-29.91,"z":-549.84}; stance "stand" -> "air"; stunt undefined -> {"kind":"leap","on":1,"t":7,"n":16,"u":1.49,"face":2.24}
+  AT 57.6s friend 0 1.12 m on a moving piece 857 -31.8 -539.5 | position [855.49,-31.01,-541.34] -> [856.15,-31.38,-540.53]
+  AT 57.9s friend 0 1.12 m on a moving piece 857.3 -31.8 -539.6 | position [857.26,-31.88,-539.32] -> [856.6,-31.51,-540.14]
+  AT 52.1s friend 1 2.05 m on foot 848.9 -31.2 -548 | position [850.14,-29.91,-549.03] -> [850.19,-30.67,-548.97]
+  AT 52.4s friend 1 2.33 m on a moving piece 850.9 -33.1 -549.1 | position [848.92,-31.46,-548.04] -> [850.45,-32,-548.96]; velocity [0.17,-0.6,-0.17] -> [1.59,0,-1.64]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":849.62,"y":-29.91,"z":-549.69} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.62,"y":-29.91,"z":-549.69}; stance "air" -> "stand"
+  AT 52.1s friend 2 2.33 m stunt hang 851.9 -31.1 -547.3 | position [850.74,-29.91,-548.99] -> [850.78,-30.68,-548.94]
+  AT 52.3s friend 2 0.83 m stunt hang 851.8 -32.7 -547.4 | position [850.78,-29.91,-548.94] -> [850.86,-31.48,-548.86]
+  AT 52.3s friend 2 1.96 m on a moving piece 850.7 -33.1 -549 | position [851.79,-31.18,-547.43] -> [850.81,-31.83,-548.9]; velocity [-1.08,-2.15,-1.58] -> [-1.39,0,-1.37]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":849.75,"y":-29.91,"z":-549.73} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":849.75,"y":-29.91,"z":-549.73}; stance "mantle" -> "stand"; stunt {"kind":"hang","on":2,"u":1.99,"t":2,"n":0,"face":-2.47} -> undefined
+  AT 52.6s friend 2 0.88 m stunt hang 850.5 -32.1 -549 | position [850.62,-32.66,-548.94] -> [850.59,-32.47,-548.97]; velocity [0.12,0,1.31] -> [0.09,5.71,1.29]
+  AT 65.1s friend 2 0.31 m on foot 867.3 -39 -529.8 | velocity [0.58,0,-3.22] -> [0.4,0,-2.33]
+  AT 77.8s friend 2 3.44 m getting in or out 872.9 -38.6 -517.2 | position [872.49,-39.75,-520.55] -> [872.94,-38.57,-517.23]; velocity [0.38,0,2.02] -> [-0.1,0,0.05]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":870.06,"y":-38.22,"z":-531.32} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":870.06,"y":-38.22,"z":-531.32}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 88s friend 2 0.82 m getting in or out 792.8 -38.3 -476.4 | position [792.77,-38.57,-475.63] -> [792.8,-38.27,-476.39]; velocity [-0.1,0,0.05] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; use "drive" -> "work"; vehicle 0 -> null
+  AT 110.9s friend 2 0.82 m getting in or out 649.4 -38.3 -377.2 | position [649.52,-38.57,-376.49] -> [649.42,-38.27,-377.22]; velocity [-0.23,0,0.16] -> [0,0,0]; stance "driving" -> "stand"; deck undefined -> 0; vehicle 0 -> null
+  AT 121.5s friend 2 1.51 m getting in or out 649.3 -38.6 -376.4 | position [649.88,-39.96,-376.15] -> [649.34,-38.57,-376.37]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":870.06,"y":-38.22,"z":-531.32} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":870.06,"y":-38.22,"z":-531.32}; stance "stand" -> "driving"; swimming true -> false; vehicle null -> 0
+  AT 52.4s friend 3 2.77 m on a moving piece 850.3 -33 -547.8 | position [849.87,-31.01,-546.85] -> [850.23,-32.22,-547.45]; velocity [-0.16,0,-0.71] -> [-0.23,0,-2.62]; stance "crouch" -> "stand"

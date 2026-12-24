@@ -1,0 +1,21 @@
+GAME {"mission":"06-home-court","ping":80,"seed":1,"minutes":3.9,"acts":"doors pens board dark star over","complete":4,"pulls5cm":7.8,"pulls30cm":0.55,"jumps":0,"kbs":9.3,"kbsTop":22,"missing":0,"late":0,"twice":0,"waited":8.9,"dropped":0,"statuses":"","wall":79,"stopped":""}
+  PULL on a moving piece           102  >5cm    49  >30cm    2  middle 0.05  worst 0.40
+  PULL on foot                      75  >5cm    47  >30cm    5  middle 0.06  worst 1.36
+  PULL put somewhere                 3  >5cm     3  >30cm    3  middle 17.82  worst 21.46
+  JERKS a minute: on foot 12.5, riding 0 in 0 minutes, worst 16.76 m
+  PICTURE a soldier near by is in the wrong place: 93 in 1863 looks
+  PICTURE a friend is more than 0.5 m away from his place: 46 in 1863 looks
+  PICTURE a soldier near by is missing: 26 in 1863 looks
+  PICTURE told differ: 15 in 1863 looks
+  PICTURE walls that stand here and not there, or the other way round: 3 in 1863 looks
+  PICTURE another act: 2 in 1863 looks
+  PICTURE props differ: 1 in 1863 looks
+  PICTURE course differ: 1 in 1863 looks
+  PICTURE panels apart: 4 0 4 4
+  AT 117s friend 0 1.36 m on foot 598.5 -28.5 81.7 | position [598.58,-28.44,81.74] -> [598.37,-27.68,81.81]; velocity [1.72,0,-0.94] -> [0.41,-3,-0.22]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"
+  AT 108.9s friend 2 0.48 m on foot 599 -24.8 84.2 | the same
+  AT 108.9s friend 2 0.36 m on a moving piece 599.1 -25.2 84 | the same
+  AT 108.9s friend 2 0.34 m on foot 599.1 -24.9 84 | the same
+  AT 141s friend 2 0.33 m on foot 574.5 -28.9 91.4 | the same
+  AT 131s friend 3 0.33 m on foot 582 -33 86.6 | the same
+  AT 131.5s friend 3 0.40 m on a moving piece 582.1 -33.6 86.2 | velocity [0,0,0] -> [0,-0.6,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":598.25,"y":-28.61,"z":81.01} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":598.25,"y":-28.61,"z":81.01}; stance "stand" -> "air"

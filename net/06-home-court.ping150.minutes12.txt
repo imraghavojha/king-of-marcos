@@ -1,0 +1,40 @@
+GAME {"mission":"06-home-court","ping":150,"seed":1,"minutes":4.8,"acts":"doors pens board dark star over","complete":4,"pulls5cm":16.9,"pulls30cm":2.92,"jumps":3,"kbs":10.5,"kbsTop":31.6,"missing":0,"late":0,"twice":0,"waited":13.3,"dropped":0,"statuses":"","wall":94,"stopped":""}
+  PULL on foot                     142  >5cm   109  >30cm   15  middle 0.10  worst 3.19
+  PULL on a moving piece           108  >5cm    67  >30cm   18  middle 0.07  worst 3.58
+  PULL carried by a crowd           49  >5cm    43  >30cm    4  middle 0.13  worst 0.40
+  PULL in a crowd                   18  >5cm    15  >30cm    2  middle 0.10  worst 0.44
+  PULL stunt swept                   2  >5cm     2  >30cm    2  middle 1.11  worst 1.11
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 26.00  worst 26.00
+  JERKS a minute: on foot 18.3, riding 0 in 0 minutes, worst 8.78 m
+  PICTURE a soldier near by is in the wrong place: 229 in 2276 looks
+  PICTURE a friend is more than 0.5 m away from his place: 132 in 2276 looks
+  PICTURE a soldier near by is missing: 66 in 2276 looks
+  PICTURE told differ: 13 in 2276 looks
+  PICTURE props differ: 2 in 2276 looks
+  PICTURE another act: 1 in 2276 looks
+  PICTURE course differ: 1 in 2276 looks
+  AT 17.9s friend 0 0.32 m on foot 641.5 -36.2 84.5 | motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":9} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1}
+  AT 18.3s friend 0 0.65 m on foot 640.8 -36.2 84.4 | velocity [0,0,0] -> [-2.8,0,0.6]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":6} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 105.6s friend 0 0.93 m stunt swept 593.5 -25 85 | the same
+  AT 105.9s friend 0 1.11 m stunt swept 595.9 -25 84.9 | velocity [10.96,0,-1.36] -> [9.92,0,-1.32]; stunt {"kind":"swept","on":0,"t":16,"n":0,"u":17.09,"face":-1.53} -> {"kind":"swept","on":0,"t":10,"n":0,"u":15.9,"face":-1.54}
+  AT 123.6s friend 0 1.63 m on a moving piece 598.1 -30.3 81.8 | position [598.45,-28.71,81.19] -> [598.09,-29.32,81.34]; velocity [0,0,0] -> [-0.13,-1.2,1.39]; motion {"buttons":0,"ticks":8,"cooldown":0,"grace":0,"buffered":0,"action":"climb","x":597.6,"y":-28.71,"z":81.35} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":597.59,"y":-29.26,"z":81.35}; stance "mantle" -> "air"
+  AT 247.2s friend 0 0.44 m in a crowd 590.2 -36.1 92.5 | velocity [0.44,0,0.09] -> [-11.84,0,-4.17]; health 66 -> 32
+  AT 258s friend 0 0.35 m on foot 595 -36.1 93.7 | velocity [0.75,0,0.41] -> [10.9,0,-7.71]; health 78 -> 44
+  AT 156.7s friend 1 0.39 m on foot 574.3 -29 91.8 | velocity [0,0,0] -> [0,-0.6,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"
+  AT 176.5s friend 1 0.35 m on a moving piece 573.1 -28.1 91.2 | the same
+  AT 177.3s friend 1 0.34 m on a moving piece 573.1 -27.8 91.2 | the same
+  AT 177.4s friend 1 0.34 m on a moving piece 573.1 -27.8 91.2 | the same
+  AT 177.4s friend 1 0.35 m on a moving piece 573.1 -28.1 91.2 | the same
+  AT 177.5s friend 1 0.35 m on a moving piece 573.1 -27.8 91.2 | the same
+  AT 177.5s friend 1 0.35 m on a moving piece 573.1 -28.1 91.2 | the same
+  AT 177.5s friend 1 0.35 m on a moving piece 573.1 -27.8 91.2 | the same
+  AT 237.2s friend 1 0.69 m on foot 579.1 -31.4 92.1 | velocity [-2.43,0,3.87] -> [-1.18,0,1.91]; stroll undefined -> true
+  AT 250.5s friend 1 0.97 m on foot 608.1 -35.7 88.8 | velocity [-1.34,0.05,-0.47] -> [4.37,0.05,-2.4]; health 100 -> 83
+  AT 122.9s friend 2 0.38 m carried by a crowd 598.2 -36.1 81 | swept undefined -> [1.13,0.13]
+  AT 123.6s friend 2 0.34 m carried by a crowd 598.3 -36.1 81.1 | velocity [-0.16,0,-0.62] -> [0.46,0,-0.49]; crush 16384 -> 4100; swept [1.13,0.13] -> [0.25,0.5]
+  AT 123.7s friend 2 0.35 m carried by a crowd 598.6 -36.1 81.1 | velocity [1.14,0,0.07] -> [1.46,0,0.15]; crush 1 -> 4100; swept [0.5,0.13] -> [2,0.25]
+  AT 124.3s friend 2 0.40 m carried by a crowd 597.9 -36.1 81.1 | velocity [-3.12,0,1.91] -> [-3.65,0,1.79]; crush 6405 -> 6121; swept [2.25,-0.62] -> [1.38,-0.12]
+  AT 132.2s friend 2 3.16 m on foot 598.3 -32 82 | velocity [2.42,0,-0.15] -> [2.4,-0.6,-0.12]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"
+  AT 132.2s friend 2 3.58 m on a moving piece 595.6 -30 82.2 | the same
+  AT 177.7s friend 2 0.35 m on a moving piece 573.1 -27.8 90.7 | the same
+  AT 177.7s friend 2 0.35 m on a moving piece 573.1 -27.8 90.7 | the same

@@ -1,0 +1,18 @@
+GAME {"mission":"07-high-water","ping":150,"seed":1,"minutes":2.6,"acts":"rain bed dam water after over","complete":4,"pulls5cm":8.7,"pulls30cm":0,"jumps":0,"kbs":23.9,"kbsTop":39.8,"missing":0,"late":0,"twice":0,"waited":13.2,"dropped":0,"statuses":"","wall":57,"stopped":""}
+  PULL stunt swept                  42  >5cm    27  >30cm    0  middle 0.07  worst 0.20
+  PULL put somewhere                28  >5cm    23  >30cm   19  middle 6.91  worst 75.09
+  PULL on foot                      11  >5cm     8  >30cm    0  middle 0.06  worst 0.24
+  PULL in a crowd                    6  >5cm     6  >30cm    0  middle 0.24  worst 0.29
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.19  worst 0.19
+  PULL dead                          1  >5cm     1  >30cm    1  middle 12.21  worst 12.21
+  JERKS a minute: on foot 2.7, riding 0 in 0 minutes, worst 12.24 m
+  PICTURE a soldier near by is in the wrong place: 879 in 1236 looks
+  PICTURE a soldier near by is missing: 59 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 57 in 1236 looks
+  PICTURE walls that stand here and not there, or the other way round: 39 in 1236 looks
+  PICTURE course differ: 17 in 1236 looks
+  PICTURE told differ: 15 in 1236 looks
+  PICTURE props differ: 1 in 1236 looks
+  PICTURE ladders differ: 1 in 1236 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 68.3s friend 2 12.21 m dead 457.5 -42.4 54.5 | position [465.13,-41.35,45.03] -> [457.5,-42.44,54.5]; stance "dead" -> "stand"; health 0 -> 45; clock 1949 -> 2000
