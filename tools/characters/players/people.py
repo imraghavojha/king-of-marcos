@@ -316,7 +316,13 @@ def armhole(s, S, thread):
         r = np.radians(a); e = -x * np.cos(r) * S + y * np.sin(r); e = e if (-x * S)[1] > 0 else x * np.cos(r) * S + y * np.sin(r); h = s.tree.ray_cast(Vector(c + e * 0.2), Vector(-e), 0.2)
         if h[0] is not None:
             out.append(np.array(h[0]))
-    return s.stitch(out, thread)
+    # Loose cloth under the arm can be hit twice. A seam does not jump.
+    mid = len(out) // 2; lo = hi = mid
+    while lo > 0 and np.linalg.norm(out[lo - 1] - out[lo]) < 0.032:
+        lo -= 1
+    while hi < len(out) - 1 and np.linalg.norm(out[hi + 1] - out[hi]) < 0.032:
+        hi += 1
+    return s.stitch(out[lo:hi + 1], thread)
 
 
 # ---------------------------------------------------------------- the four
@@ -344,7 +350,7 @@ def person(k, who, brow, hair, style, cover=None, color=(30, 26, 25), glove=None
     h.crown = None
     if cover:
         k.add("hat", cover(h))
-    card = h.cards("eyebrows", brow, (0, 0.5, 0.5, 0.125), color)
+    card = h.cards("eyebrows", brow, (0, 0.5, 0.5, 0.125), color); h.settle(card, 0.0007)
     k.add("face", card, h.cards("eyelashes", "eyelashes01", (0.5, 0.5, 0.5, 0.125), (52, 38, 31)), brows(h, card, tuple(int(c * 0.95) for c in color)))
     if who == "mohit":
         k.add("face", beard(h, tuple(int(c * 0.9) for c in color)))
@@ -372,21 +378,39 @@ def mohit(k):
 
 # ---------------------------------------------------------------- just got up
 
-def sleep_shirt(k, color, hem=0.905, sleeve=0.66, collar=None):
-    """An old T-shirt, a size too big, slept in."""
-    trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; v, f, w = shell(lambda p, w: np.where(trunk(w), 0.005 + 0.021 * smooth(1.15, 0.96, p[:, 1]), 0.005), lambda p, w: np.where(trunk(w), 0.020 + 0.040 * smooth(1.32, 0.98, p[:, 1]), 0.024), low=hem, neck=1.535, to=0.25, grow=0.13, stiff=5, bend=0.10, mass=0.22)
-    v, f, w = cut(v, f, w, lambda p: np.where(p[:, 1] > 1.36, np.maximum(np.hypot(p[:, 0] / 1.04, p[:, 2] + 0.022) - 0.080, 1.440 + 0.055 * (np.abs(p[:, 0]) / 0.08) ** 2.2 - p[:, 1]), 1))
-    v, f, w = cut(v, f, w, lambda p: np.where(np.abs(p[:, 0]) > 0.2, sleeve - upper_t(p), 1)); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "jersey", color), 0.004); k.add("body", body); dark = tuple(int(c * 0.93) for c in color)
-    # Neckband: a strip of rib that has lost its spring.
-    a = np.radians(np.linspace(0, 360, 56, endpoint=False)); rim = np.array(sorted({i for e in boundary(Chunk(v, f, np.zeros((len(v), 2)))) for i in e if v[i, 1] > 1.36})); ang = np.arctan2(v[rim, 0], -(v[rim, 2] + 0.024)); o_ = np.argsort(ang); ring_ = np.stack([np.interp(a - np.pi, ang[o_], v[rim, c][o_], period=2 * np.pi) for c in range(3)], 1)
-    for _ in range(3):
+def neck_line(p):
+    """How high the edge of a crew neck lies round the neck: low in front, high at the sides and the back."""
+    q = np.arctan2(p[..., 0], -(p[..., 2] + 0.024)); return 1.489 - 0.036 * np.maximum(0, np.cos(q)) ** 1.5 + 0.004 * np.maximum(0, -np.cos(q))
+
+
+def soft_armpit(v, f, w):
+    """Under the arm a loose shirt belongs to the sleeve and to the side at once. There the pull of the arm fades out over a hand's breadth."""
+    near = smooth(0.12, 0.05, np.linalg.norm((np.abs(v) - [0.215, 0, 0]) * [1, 0, 0.6] + [0, 0, 0.012], axis=1)) * smooth(1.39, 1.33, v[:, 1]) * smooth(1.10, 1.16, v[:, 1]); near = relax(np.repeat(near[:, None], 3, 1), f, 10, 0.5)[:, :1]
+    for _ in range(9):
+        w = lerp(w, relax(w, f, 12, 0.5), near)
+    w = np.maximum(w, 0); return w / w.sum(1, keepdims=True)
+
+
+def sleep_shirt(k, color, hem=0.925, sleeve=0.66, collar=None):
+    """An old T-shirt, a size too big, slept in. It lies on the shoulders and hangs free below them."""
+    trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; fall = lambda p: smooth(1.40, 1.15, p[:, 1]); arm = lambda p: smooth(0.10, 0.55, upper_t(p))
+    v, f, w = shell(lambda p, w: np.where(trunk(w), 0.004 + 0.019 * smooth(1.12, 0.98, p[:, 1]), 0.003 + 0.003 * arm(p)), lambda p, w: np.where(trunk(w), 0.008 + 0.033 * fall(p) * (1 - 0.36 * smooth(0.09, 0.15, np.abs(p[:, 0])) * smooth(1.08, 0.97, p[:, 1])), 0.008 + 0.016 * arm(p)), low=hem, neck=1.535, to=0.25, grow=0.07, stiff=6, bend=0.16, mass=0.25, free=True); w = soft_armpit(v, f, w)
+    v, f, w = cut(v, f, w, lambda p: np.where((p[:, 1] > 1.36) & (np.abs(p[:, 0]) < 0.16), np.hypot(p[:, 0] / 1.03, p[:, 2] + 0.024) - 0.079 + neck_line(p) - p[:, 1], 1))
+    v, f, w = cut(v, f, w, lambda p: np.where(np.abs(p[:, 0]) > 0.2, sleeve - upper_t(p), 1)); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "jersey", color), 0.003); body.fold = 0.4; k.add("body", body); dark = tuple(int(c * 0.93) for c in color)
+    # Neckband: a strip of rib that lies on the shirt along its edge.
+    a = np.radians(np.linspace(0, 360, 64, endpoint=False)); rim = np.array(sorted({i for e in boundary(Chunk(v, f, np.zeros((len(v), 2)))) for i in e if v[i, 1] > 1.40 and abs(v[i, 0]) < 0.13})); ang = np.arctan2(v[rim, 0], -(v[rim, 2] + 0.024)); o_ = np.argsort(ang); ring_ = np.stack([np.interp(a - np.pi, ang[o_], v[rim, c][o_], period=2 * np.pi) for c in range(3)], 1)
+    for _ in range(8):
         ring_ = (np.roll(ring_, 1, 0) + 2 * ring_ + np.roll(ring_, -1, 0)) / 4
-    out_ = unit((ring_ - ring_.mean(0)) * [1, 0, 1]); up_ = np.array([0, 1.0, 0]); prof = [ring_ + out_ * x + up_ * y - out_ * 0.35 * max(y, 0) for x, y in ((0.010, -0.0125), (0.0045, -0.0115), (0.0030, -0.004), (0.0026, 0.004), (0.0012, 0.0062), (-0.0006, 0.004), (-0.0006, -0.010))]; band = outward(grid(np.array(prof), close=True, mat="rib", slot=collar or dark, sharp=180), ring_.mean(0)); band.uv = band.uv[:, ::-1]; band.w = s.weights(band.v); k.add("body", band)
-    line = lambda d: hoop(s, hem + d, 72); k.add("body", *[band_stitch(s, line(d), dark, 0.0010) for d in (0.020, 0.026)])
+    way = unit(np.roll(ring_, -1, 0) - np.roll(ring_, 1, 0)); up_ = np.array([s.near(q)[1] for q in ring_])
+    for _ in range(4):
+        up_ = unit(np.roll(up_, 1, 0) + 2 * up_ + np.roll(up_, -1, 0))
+    across = unit(np.cross(way, up_)); across *= np.sign((across * (ring_ - [0, 1.6, -0.024])).sum(1))[:, None]; up_ = unit(np.cross(across, way)); up_ *= np.sign((up_ * (ring_ - [0, 1.38, -0.024])).sum(1))[:, None]
+    prof = [ring_ + across * x + up_ * y for x, y in ((0.0168, -0.0004), (0.0158, 0.0027), (0.0080, 0.0036), (0.0010, 0.0032), (-0.0022, 0.0016), (-0.0016, -0.0004), (0.0060, -0.0008))]; band = outward(grid(np.array(prof), close=True, mat="rib", slot=collar or dark, sharp=180), [0, 1.38, -0.024]); band.uv = band.uv[:, ::-1]; band.w = s.weights(band.v); k.add("body", band)
+    line = lambda d: hoop(s, hem + d, 72); k.add("body", *[band_stitch(s, line(d), dark, 0.0018) for d in (0.020, 0.026)])
     for S in "LR":
         q, e = J["upperarm" + S], J["forearm" + S]; ax = unit(e - q); c = q + (e - q) * (sleeve - 0.075); x = unit(np.cross(ax, [0, 0, 1.0])); y = np.cross(ax, x); pts = []
         for t in np.linspace(0, 2 * np.pi, 30, endpoint=False):
-            d = x * np.cos(t) + y * np.sin(t); hit = s.tree.ray_cast(Vector(c + d * 0.2), Vector(-d), 0.2)
+            d = x * np.cos(t) + y * np.sin(t); hit = s.tree.ray_cast(Vector(c + d * 0.098), Vector(-d), 0.098)  # from between sleeve and side, or the thread catches the trunk
             if hit[0] is not None:
                 pts.append(np.array(hit[0]))
         k.add("body", band_stitch(s, np.array(pts), dark, 0.0010, True, ax), armhole(s, -1 if S == "L" else 1, dark))

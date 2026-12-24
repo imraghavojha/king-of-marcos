@@ -1,10 +1,16 @@
 #!/bin/sh
 # Runs one CPU-heavy job at low priority, at most three at a time across everyone on this machine.
 # tools/heavy.sh /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 --python model.py
+# When the battery runs low, tools/guard lowers the number, and at 5% nothing new starts until it has recovered.
 slots=/tmp/king-of-marcos-heavy
+guard="$HOME/.cache/kingofmarcos/guard"
 mkdir -p "$slots"
+told=
 while :; do
-  for n in 1 2 3; do
+  case $(cat "$guard/level" 2>/dev/null) in 1) open="1 2";; 2) open="1";; 3|4) open="";; *) open="1 2 3";; esac
+  [ "$(cat "$guard/disk" 2>/dev/null)" = full ] && open=""
+  if [ -z "$open" ] && [ -z "$told" ]; then echo "Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). The job starts by itself." >&2; told=1; fi
+  for n in $open; do
     slot="$slots/$n"
     owner=$(cat "$slot/pid" 2>/dev/null)
     # A slot whose job died without cleaning up is free again.
@@ -17,5 +23,5 @@ while :; do
       exit $?
     fi
   done
-  sleep 1
+  [ -n "$open" ] && sleep 1 || sleep 15
 done

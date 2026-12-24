@@ -59,11 +59,12 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   const { said, run, act } = game();
   run(1, grass);
   assert.equal(act(), 'The bowl');
-  run(700, grass, () => act() === 'Out');
-  for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo', 'mast/lands']) assert.ok(said.includes(step), step);
+  run(1100, grass, () => act() === 'Out');
+  for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
   // Outside alone is not enough. Two and a half minutes later the others have found their own way.
   run(20, bowl(0, 147));
   assert.equal(act(), 'Out');
+  assert.ok(said.includes('mast/lands'));
   run(160, bowl(0, 147), () => !act());
   assert.ok(said.includes('stadium/encore') && said.includes('complete'));
 });
@@ -72,7 +73,8 @@ test('each way of breaking it works, once', { skip: !installed }, () => {
     const { said, run, act, work } = game();
     run(30, grass, () => said.includes('round/1'));
     work(prop);
-    run(40, grass, () => act() === 'Out');
+    // A hundred seconds of everything at once, then the tower.
+    run(200, grass, () => act() === 'Out');
     assert.equal(act(), 'Out');
     assert.deepEqual(said.filter((s) => s.startsWith('break/')), [cause]);
     assert.equal(said.filter((s) => s === 'mast/falls').length, 1);

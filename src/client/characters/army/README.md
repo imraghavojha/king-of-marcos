@@ -18,6 +18,15 @@ Read the result after the characters update. The object and its vectors are borr
 
 Each man has an `unease` between 0 and 1. It jumps to 1 when he fights, runs or is hit, when a shot is fired within 55 m, a charge goes off within 70 m or someone dies within 12 m, and drains in 16 s. A knife or poleaxe makes no noise. At ease he plays one of the `stand_` scenes for his kit, changes to another every 24 to 62 s, and only some men stare at the player. On edge his arms come up to `ready`, his lids open and frightened units show it. A guard (pose 3) is at ease too, although the simulation has him braced. Distance to the player plays no part. Pose 8, on patrol, is an ordinary walk: `seatOf` keeps it apart from our own 8, which kneels.
 
+## Dirt, cloth and light on a man
+
+All of it is worked out in `material.ts` from the bind pose, so it stays where it is when he moves, and from his own seed, so no two match.
+
+- **Mud** climbs to a line of his own around the knee, with lumps, a dark lip under its edge and a wet band above it. Drops thin out towards the chest. It is laid on from the front or the side, whichever the surface faces, and the two are scattered into each other.
+- **Cloth** takes long folds from the drape layer. Wool and linen get all of it, leather and quilting under a third. Hems are torn in the vertex stage by `look.tear`.
+- **Under-layers** (`PartFlag.under`) are drawn up to 2.6 cm slimmer between hip and knee when a skirt covers them, so a stride does not push plate through cloth.
+- **Rim.** Against a low sun, wool and steel get a bright line on the sun's side. It reads the sun's shadow, so there is none indoors. Not on Low.
+
 ## Passive poses
 
 The simulation's pose values 1 through 7 select sitting, eating, guarding, working, talking, spectating and fleeing. Spectators sit with staggered cheers. For staging-only changes, including sleeping and kneeling, use the same id and context.

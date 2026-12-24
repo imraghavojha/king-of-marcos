@@ -60,6 +60,8 @@ export interface PlayerState {
    * 0 free, 1 pushes past one man, 2 hardly moves, 3 cannot. Obeyed by stepMovement on both sides.
    */
   crush?: number;
+  /** A crowd takes him along, x and z in metres per second, in eighths. Obeyed by stepMovement on both sides. */
+  swept?: [number, number];
   /** Hanging, climbing, sliding, swept away, held by a hand. Absent on his own feet. See stunts.ts. */
   stunt?: import('./stunts.ts').Stunt;
   /** Missions with moving ground only: the simulation's own tick this state belongs to. Not the tick of a room, which never goes back. */
@@ -117,6 +119,10 @@ export interface SoldierView {
 }
 
 export interface VehicleState {
+  /** As for players: the tick this state belongs to, only where the ground moves. */
+  clock?: number;
+  /** A piece of the course has taken its place. Nobody can see it, use it or hit it. */
+  gone?: true;
   driveSpeed?: number;
   slip?: number;
   throttleLocked?: boolean;
@@ -216,6 +222,8 @@ export type SimEvent =
   | { type: 'jam'; player: PlayerId; vehicle: EntityId; position: Vec3; ticks: number }
   /** Somebody begins to hang, climb, slide, be swept off, held or lifted. */
   | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
+  /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
+  | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number }
   /** A gas tank stands in the bed of a pickup. */
   | { type: 'loaded'; vehicle: EntityId; position: Vec3 }
   /** The driverless car has hit something it cannot go through. With tanks in the bed the explosion comes as its own event. */

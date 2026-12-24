@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types 'tests/**/*.test.ts'",
+    "test": "node tools/test.mjs",
     "check": "npm run typecheck && npm test",
     "server": "node --experimental-strip-types server/main.ts",
     "bench": "node tools/bench/run.mjs",

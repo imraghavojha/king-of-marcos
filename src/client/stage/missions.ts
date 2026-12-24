@@ -15,7 +15,8 @@ export const SCORES: Record<string, () => Promise<Score>> = {
   '11-last-mile': () => import('./missions/11.ts').then((m) => m.lastMile),
   '12-quiet-floor': () => import('./missions/12.ts').then((m) => m.quietFloor),
   '13-bus-loop': () => import('./missions/13.ts').then((m) => m.busLoop),
-  '16-quad': () => import('./missions/16-quad.ts').then((m) => m.officeHours),
+  '14-office-hours': () => import('./missions/14.ts').then((m) => m.officeHours),
+  '15-open-gym': () => import('./missions/15.ts').then((m) => m.openGym),
   '16-first-day': () => import('./missions/16-first-day.ts').then((m) => m.firstDay),
 };
 

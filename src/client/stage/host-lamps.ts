@@ -52,7 +52,7 @@ export class HostLamps {
     const wide = opening(f);
     this.rift.visible = wide > 0.01;
     this.open.value = wide;
-    this.strength.value = 0.02 + 0.98 * Math.min(1, Math.max(0, ((f.s.hour ?? 8) - 6.95) / 0.85)) ** 1.6;
+    this.strength.value = 0.02 + 0.98 * Math.min(1, Math.max(0, ((f.s.hour ?? 8) - 7) / 1)) ** 2.2;
     const [x, y, z] = areas.crack.center, eye = ctx.camera.position;
     this.rift.position.set(x, y + 30, z);
     this.rift.rotation.set(0, Math.atan2(eye.x - x, eye.z - z), 0);
