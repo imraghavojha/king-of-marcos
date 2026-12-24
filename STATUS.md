@@ -1,5 +1,5 @@
-state: working
-step: the trial “seen and pressed”: all moments are there, the other games are running
+state: done
+step: the trial “seen and pressed”: all parts are there
 
 ## The trial “seen and pressed”: which part is there
 
@@ -10,6 +10,8 @@ Measured on 922d1fe6 (`cloud/trial-seen-and-pressed`), a clean checkout, nothing
 - **Moments (b),** KOM_HOLD=both KOM_PULL=0 KOM_PRESS=0: `moments-b.txt`, the whole output, exit code 1.
 - **Moments (c),** KOM_HOLD=both KOM_PULL=60 KOM_PRESS=0: `moments-c.txt`, the whole output, exit code 1.
 - **Moments (d),** KOM_HOLD=both KOM_PULL=120 KOM_PRESS=0: `moments-d.txt`, the whole output, exit code 1.
+
+Exit code 1 means that moments were missed; nothing broke off. Missions 11 and 16 are not in the four files, because the tool passes over missions without a big moment. The first 32 games were interrupted once, for the test lab: games that were running then were played again from the beginning.
 
 The work on the arrow, below, is interrupted. Its text and numbers are older than its patches.
 
