@@ -1,5 +1,5 @@
 state: ready
-step: downs on the final new walk (e0ef4115), missions 9 to 16, 8 of 8 played. The critiques of 9 and 10 are finished.
+step: **`m11-downs.md`, for the author of mission 11, first job:** alone 6.0 downs in ten minutes with the new walk and 5.2 with the old one, seeds 1 to 4, so it is not the walk. 17 of 31 downs are the riders the engine sends after anybody outside of all regions (`hunt()`, `src/sim/director.ts`), and the streets of the drive are outside. Part of it is the lab's player, who gets out of the truck when Mrs. Ybarra is taken. Scripts: `tools/lab/m11-downs.ts`, `tools/lab/m11-exits.ts`. Downs of missions 9 to 16 on e0ef4115: 8 of 8 played, below.
 
 <!-- walk -->
 # Downs on the final new walk, e0ef4115 (558fd3ea and one script), missions 9 to 16
@@ -19,7 +19,7 @@ step: downs on the final new walk (e0ef4115), missions 9 to 16, 8 of 8 played. T
 
 **Games that did not reach the end:**
 
-- none: all 32 games reached the end
+- none: all 32 games reached the end. In 10 of them the lab had to put the players further, 16 times in all ("helped" in the table): without it these might not have ended. The lines do not say in which act.
 
 **Outside the bar, and in which act they go down** (both games together):
 
