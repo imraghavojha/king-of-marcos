@@ -71,15 +71,15 @@ for (const id of kinds) {
     };
     assert.deepEqual(play(true), play(false));
   });
-  test(`${id}: one player alone who can shoot beats it, on easy and regular`, () => {
-    for (const level of ['easy', 'regular'] as const) {
+  // What comes after it are ordinary soldiers, and those are not the plan's.
+  test(`${id}: one player alone who can shoot breaks it, and still stands`, () => {
+    for (const level of ['easy', 'regular', 'hard'] as const) {
       let won = 0;
       for (let seed = 1; seed <= 6; seed++) {
-        const { g } = field({ kind: id, level, seed, weapons: ['carbine', 'pistol'] });
-        const p = g.s.players[0],
-          hands = gunner(seed);
-        run(g, 75, hands, () => p.health <= 0 || alive(g).every((i) => g.s.army.panic[i] > 0 || g.crowd.distance[i] > 60));
-        if (p.health > 0) won++;
+        const { g } = field({ kind: id, level, seed, weapons: ['carbine', 'pistol'] }),
+          p = g.s.players[0];
+        const all = run(g, 60, gunner(seed), () => p.health <= 0 || (g.s.time > 90 && !band(g)));
+        if (p.health > 0 && phases(all, `band/${id}/broken`).length) won++;
       }
       assert.ok(won >= 5, `${level}: ${won} of 6`);
     }

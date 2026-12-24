@@ -97,7 +97,7 @@ export const phases = (events: (SimEvent & { t: number })[], start: string) => e
 
 /**
  * Somebody who can shoot, but no machine: a third of a second to find the next man, a turn that takes time, a hand that
- * sways and lags behind, short bursts, and he reloads. `pick` says whom he would rather hit, lower first.
+ * sways and lags behind, short bursts, he reloads, and he backs away from whoever comes close. `pick` says whom he would rather hit, lower first.
  */
 export function gunner(seed: number, pick: (g: Game, i: number, d: number) => number = (_g, _i, d) => d, fires: (g: Game) => boolean = () => true) {
   let target = -1,
@@ -125,6 +125,8 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
       ready = t + 10;
     }
     f.buttons = 0;
+    f.moveX = 0;
+    f.moveY = alive(g).some((i) => !a.panic[i] && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 8) ? -1 : 0;
     if (target < 0) return;
     const d = Math.hypot(v.x[target] - p.position[0], v.z[target] - p.position[2]),
       sway = Math.sin(t * 0.13 + seed) * 0.022 + Math.sin(t * 0.031 * (1 + seed * 0.1)) * 0.012,

@@ -37,3 +37,5 @@ const station = (id: string, kind: GroupId, more: Partial<Mission> = {}, extra: 
 
 /** Shields that open for a volley and close again. Wait for it, or walk round the end. */
 export const shieldWall = station('wall', 'shieldWall');
+/** A drum behind two shields. At the roll they part: that is when the drummer and the officer can be hit. */
+export const drumOfficer = station('drum', 'drumOfficer');

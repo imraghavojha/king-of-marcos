@@ -20,6 +20,8 @@ export interface Front {
   stuck: number;
   /** How many it was. */
   of: number;
+  /** It has been to the thing it is about. */
+  there: boolean;
 }
 /** Ticks between two thinks of a band. */
 export const THINK = 5;
@@ -29,7 +31,7 @@ const across = (g: Game, f: { yaw: number }, i: number) => g.s.army.view.x[i] * 
 export function front(c: Band, lead = c.men): Front {
   const [x, y, z] = c.centre(lead),
     p = c.player.position,
-    f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length };
+    f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length, there: false };
   f.row = [...c.men].sort((i, j) => across(c.g, f, i) - across(c.g, f, j) || i - j);
   return f;
 }
@@ -87,6 +89,12 @@ export function step(g: Game, f: Front, x: number, z: number, most: number) {
   f.y = Y;
   f.z = Z;
   return true;
+}
+/** They stand at the thing they came for. Said once, as `band/<plan>/there`: what becomes of it is up to the mission. */
+export function reached(c: Band, f: Front, to: Vec3, near = 3) {
+  if (c.goal === 'kill' || c.goal === 'hold' || !c.data.about || off(f, to[0], to[2]) > near) return false;
+  if (!f.there) c.g.events.push({ type: 'mission', id: c.g.mission.id, phase: `band/${c.data.plan}/there`, at: [...to] });
+  return (f.there = true);
 }
 /** Metres of level ground in a direction, for something as wide as `r`: no step, no wall, no deep water. */
 export function runway(g: Game, x: number, y: number, z: number, dx: number, dz: number, far: number, r = 0.42, h = 2.3) {

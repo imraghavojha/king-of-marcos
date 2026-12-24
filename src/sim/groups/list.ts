@@ -16,5 +16,14 @@ export const list: readonly Card[] = [
     needs: { range: [9, 26], wide: [2.4, 6], land: ['street', 'yard', 'roof'], drop: 1.6 },
     answers: ['get round the end of it: the big shields are in the middle', 'throw something that explodes', 'kick a man out of it', 'shoot while it is open', 'drive through', 'fire at their feet'],
   },
+  {
+    id: 'drumOfficer', title: 'Drum and officer',
+    does: 'Comes in step. While the drum beats nobody wavers, and at every roll some of them run at you.',
+    units: (p, d) => men(['drummer', 1], ['sergeant', 1], ['pavise', 2], ['levy', 3 + p + more(d)], ['manAtArms', p > 1 ? 2 : 1], ['spearman', p > 2 ? 3 : 1]),
+    goals: ['kill', 'hold', 'free'],
+    of: ['pilgrims', 'household'], danger: 3, lasts: 60, again: 180, sound: 'drum', warning: 105,
+    needs: { range: [8, 40], wide: [2.4, 7], land: ['street', 'yard', 'room'], drop: 3 },
+    answers: ['the two big shields in the middle hide the drummer. At every roll they part: kill him and most of them leave', 'the officer steps out to point: hurt him and let him run, and they run with him', 'go round them', 'a blast among them'],
+  },
 ];
 export const card = (id: GroupId) => list.find((c) => c.id === id)!;

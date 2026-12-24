@@ -1,7 +1,7 @@
 import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
-import { carry, down, face, flanked, front, gathered, kicked, line, off, rammed, room, spot, step, target, type Front } from './ground.ts';
+import { carry, down, face, flanked, front, gathered, kicked, line, off, rammed, reached, room, spot, step, target, type Front } from './ground.ts';
 
 // A front of shields with two or three crossbows behind it. It walks at you a step at a time. Then the shields swing
 // aside like shutters, the crossbows shoot between them, one after the other, and stand there reloading. That is the
@@ -61,6 +61,7 @@ const wall: Plan<State> = {
     if (c.phase === 'walk') {
       // It turns, but slower than he can walk round it.
       face(s, p[0], p[2], 0.04);
+      reached(c, s, to);
       const post = to !== p,
         stop = post ? 0.5 : STOPS[Math.min(STOPS.length - 1, s.volleys)],
         left = off(s, to[0], to[2]) - stop;
