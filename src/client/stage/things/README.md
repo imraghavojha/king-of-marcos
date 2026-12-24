@@ -521,7 +521,7 @@ the place of `07`. A patch that is in is deleted here.
 | `watchBasket` | Iron basket on three legs with split oak, pine and paper; flames are not in it | 0.703 × 1.02 × 0.713 | 2900 | standing |  | ground, rim 0.95 up |
 | `powderKeg` | Small keg with hoops of hazel, a bung in a rag, a painted flame | 0.425 × 0.618 × 0.422 | 2240 | standing |  | ground; the flame at -z; 0.6 high, stacks |
 | `linePost` | Post on a foot of plate with sandbags, a pin across, three turns of rope | 0.713 × 1.341 × 0.704 | 1716 | standing |  | roof |
-| `heldLine` | The end of that rope with three knots, 4.3 m at the height of hands, the rest on the ground | 5.5 × 1.067 × 0.645 | 1756 | standing | trembles | foot of the post; runs to -x |
+| `heldLine` | The end of that rope with three knots, 4.3 m at the height of hands, the rest on the ground | 5.499 × 1.066 × 0.646 | 1756 | standing | trembles | foot of the post; runs to -x |
 | `iceChest` | Ice chest: tape over the latch, a label written with care, cloth round the handles | 0.739 × 0.442 × 0.451 | 1212 | the hand | carried, on laps | ground; front at +z |
 | `wickerHamper` | Costume hamper, woven, two straps, a tag | 1.157 × 0.622 × 0.723 | 3776 | standing | knocks | bed of the truck; straps at +z |
 | `wickerLid` | Its lid | 1.088 × 0.059 × 0.752 | 1822 | standing | `pitch` opens it | the hinge; reaches 0.66 to +z |

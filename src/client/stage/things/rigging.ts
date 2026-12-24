@@ -92,9 +92,9 @@ const linePost: Draw = (m) => {
 };
 /** The end of it that is held. Origin at the foot of the post; it runs 4.3 m to -x at the height of four pairs of hands, with a knot for each. */
 const heldLine: Draw = (m) => {
-  const way: Vec3[] = [[-0.02, 1.05, -0.085], [-0.6, 1.0, -0.28], [-1.7, 1.0, -0.46], [-3.0, 0.98, -0.29], [-4.3, 0.95, -0.12], [-4.75, 0.55, -0.02], [-4.95, 0.06, 0.06], [-5.2, 0.017, 0.16], [-5.5, 0.017, 0.02], [-5.3, 0.017, -0.22], [-4.95, 0.017, -0.14]]; m.tube(look('cloth', (x, y, z) => (Math.sin((x * 1.2 + y + z) * 95) > 0 ? (y > 0.9 && Math.abs(Math.sin(x * 2.4)) > 0.8 ? 0x8a7450 : 0xb59c6e) : 0x907850), { rough: 1, edge: 0 }), way, 0.031, 7, 70);
-  for (const [x, y, z] of [[-1.05, 1.0, -0.375], [-2.35, 0.995, -0.385], [-3.65, 0.968, -0.2]]) { m.ball(hemp, [x, y, z], [0.085, 0.068, 0.07], [0.3, 0.2, 0.4], 9, 6); m.tube(hemp, [[x - 0.02, y + 0.02, z - 0.02], [x, y + 0.04, z], [x + 0.03, y, z + 0.035], [x, y - 0.036, z + 0.01], [x - 0.03, y, z - 0.03]], 0.024, 5, 14, true); }
-  for (let i = 0; i < 6; i++) m.rod(hemp, [-4.95, 0.017, -0.14], [-4.89, 0.012 + 0.004 * i, -0.15 + 0.02 * w(i)], 0.01, 0.004, 3);
+  const way: Vec3[] = [[-0.02, 1.05, -0.085], [-0.6, 1.0, -0.21], [-1.7, 1.0, -0.36], [-3.0, 0.98, -0.19], [-4.3, 0.95, -0.02], [-4.75, 0.55, 0.08], [-4.95, 0.06, 0.16], [-5.2, 0.017, 0.26], [-5.5, 0.017, 0.12], [-5.3, 0.017, -0.12], [-4.95, 0.017, -0.04]]; m.tube(look('cloth', (x, y, z) => (Math.sin((x * 1.2 + y + z) * 95) > 0 ? (y > 0.9 && Math.abs(Math.sin(x * 2.4)) > 0.8 ? 0x8a7450 : 0xb59c6e) : 0x907850), { rough: 1, edge: 0 }), way, 0.031, 7, 70);
+  for (const [x, y, z] of [[-1.05, 1.0, -0.29], [-2.35, 0.995, -0.29], [-3.65, 0.968, -0.1]]) { m.ball(hemp, [x, y, z], [0.085, 0.068, 0.07], [0.3, 0.2, 0.4], 9, 6); m.tube(hemp, [[x - 0.02, y + 0.02, z - 0.02], [x, y + 0.04, z], [x + 0.03, y, z + 0.035], [x, y - 0.036, z + 0.01], [x - 0.03, y, z - 0.03]], 0.024, 5, 14, true); }
+  for (let i = 0; i < 6; i++) m.rod(hemp, [-4.95, 0.017, -0.04], [-4.89, 0.012 + 0.004 * i, -0.05 + 0.02 * w(i)], 0.01, 0.004, 3);
 };
 
 // ---- 11. It is never put down: 0.67 wide, 0.42 high, 0.44 deep. Front at +z, as the old one
@@ -157,7 +157,7 @@ export const rigging = {
   watchBasket: thing('stand', [0.703, 1.02, 0.713], watchBasket),
   powderKeg: thing('stand', [0.425, 0.618, 0.422], powderKeg),
   linePost: thing('stand', [0.713, 1.341, 0.704], linePost),
-  heldLine: thing('stand', [5.5, 1.067, 0.645], heldLine),
+  heldLine: thing('stand', [5.499, 1.066, 0.646], heldLine),
   iceChest: thing('hand', [0.739, 0.442, 0.451], iceChest),
   wickerHamper: thing('stand', [1.157, 0.622, 0.723], wickerHamper),
   wickerLid: thing('stand', [1.088, 0.059, 0.752], wickerLid),

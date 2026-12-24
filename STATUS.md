@@ -1,5 +1,5 @@
-state: working
-step: the last round: for every mission the three things in the player's hands that are still wrong, worst first. The list is below.
+state: ready
+step: the last round is finished: three things for each of the sixteen missions, a patch for each. `shared.patch` first, it mends `pin` and `chain` for the whole game.
 
 # The things missions play with
 
@@ -68,12 +68,15 @@ All 48 are drawn, some of them as two or three things because a part of them mov
 
 ## Tested
 
-All on `build` 552917bc (b6152d50 is merged since; the patches fit it, `tsc` and `things.test.ts` were run again, the rest was not) with the inputs of today, `02`, `03`, `06` and `07` applied, whole files, no test left out:
+With `shared` and all sixteen patches applied, whole files, no test left out. The first list on `build` fbde4cf7, the second on the state just before it (same patches):
 
-- Pass: `toll-road` 75, `dine-in` 74, `still-water` 71, `home-court` 65, `life-16` 41, `water` 38, `life-14` 37, `life-12` 27, `top-down` 28, `water-life` 22, `life-11` 21, `last-mile` 19, `top-down-life` 15, `water-lake` 14, `office` 10, `water-shallows` 7, `quiet-hours` 5.
-- **Eight tests fail, and they fail in the same way without my patches.** `life-01` 3 of 17 (`home`, `cars`, `star`), `life-04` 1 of 44 (`life: all of it goes on`: life/falls went 2.79 m), `life-13` 2 of 29 (`7 lamp`, `10 hours`), `life-15` 1 of 39 (`the house: all of it goes on`: life/beds 8.10), `stage.test.ts` 1 of 57 (`line cancellation`, new since 1dad4903; 45 pass, 11 skipped). The seven of the missions failed already on 1dad4903, before any of my drawings for these missions was in `build`.
-- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: **nobody has seen any of them yet.** The mission tests do not look at what is drawn either.
-- Not run: `b-game`, `command`, `gladiator`, `every-*` and the rest of the suite.
+- Pass: `dine-in` 88, `toll-road` 75, `epiphany` 72, `still-water` 71, `life-16` 41, `life-15` 39, `life-14` 37, `top-down` 28, `blanco-15` 28, `water-life` 22, `way-14` 16, `quiet-floor` 16, `references` 16, `first-day` 15, `top-down-life` 15, `people` 11, `office` 10, `screen-14` 10, `voice-14` 4, `caught` 4, `ground-15` 3.
+- Pass: `road-04` 32, `life-13` 29, `life-12` 27, `wagons-11` 22, `life-11` 21, `last-mile` 19, `water-lake` 14, `west` 11, `water-shallows` 7.
+- **Nine tests fail, and the same nine fail without my patches:** `home-court` 1 of 65 (cameras of the film), `life-01` 1 of 17 (`lamp`), `life-04` 1 of 44 (Walter's shirt), `fire-12` 1 of 10 (the blind man killed), `quiet-hours` 1 of 5 (the thief: `STUCK in armed`), `water` 1 of 38 (crossbows: `they never formed`), `top-down-1` 1 of 1 (`lean` instead of `end`), `command` 1 of 36 (real swords), `stage.test.ts` 1 of 57 (`line cancellation`; 11 are skipped).
+- `tests/stage/things.test.ts`: 10 of 10. It says nothing about how the things look: **nobody has seen any of them yet.**
+- New this time: every act of every mission was run with the patches in, and all that the stage draws was listed, also with players put at the places of the mission and cues set at random. All 84 things of this round get drawn, no position is without a number. One error came up, in `shallows.ts:11` of mission 7, act `after`, and only with cues at random, in an order the game may never have.
+- The mission 7 patch for the branch of its author was only checked to fit; no test was run on that branch.
+- Not run: `b-game`, `gladiator`, `every-*` and the rest of the suite.
 
 ## Pictures, please
 
