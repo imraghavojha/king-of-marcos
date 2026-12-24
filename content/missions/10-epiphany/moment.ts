@@ -360,7 +360,7 @@ function inside(c: C) {
     const [x, y, z] = toLocal(now, p.position);
     if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6))) haul(c, p, toWorld(now, spot(i)));
   });
-  if (down > LANDS + 3.6) over(c);
+  if (down > LANDS + 2) over(c);
 }
 const spot = (i: number): Vec3 => [[-1.6, 0.14, 0], [0.4, 0.14, 0.4], [-0.4, 0.14, -0.5], [-2.7, 0.14, 0.2]][i % 4] as Vec3;
 function fall(c: C) {
