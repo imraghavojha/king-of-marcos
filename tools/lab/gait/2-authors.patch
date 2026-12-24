@@ -1,0 +1,52 @@
+diff --git a/content/missions/06-home-court/army.ts b/content/missions/06-home-court/army.ts
+index 3408efb7..eba9465f 100644
+--- a/content/missions/06-home-court/army.ts
++++ b/content/missions/06-home-court/army.ts
+@@ -165,7 +165,7 @@ export const LEANS = 12;
+  */
+ export function student(c: C) {
+   const k = c.counters, her = c.person('student');
+-  if (!her || !open(c, 'SE') || since(c, 'night') < 45) return;
++  if (!her || !open(c, 'SE') || since(c, 'night') < 42) return;
+   if (c.tick % 10 === 0) {
+     let near = 99, inside = 0;
+     eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army; if (a.groups[a.group[i]] !== 'hound' && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && Math.abs(p[1]) < 9) { inside++; near = Math.min(near, flat([x, y, z], table), flat([x, y, z], her.position)); } });
+diff --git a/content/missions/06-home-court/roof.ts b/content/missions/06-home-court/roof.ts
+index 5cf17aa7..df818152 100644
+--- a/content/missions/06-home-court/roof.ts
++++ b/content/missions/06-home-court/roof.ts
+@@ -30,6 +30,8 @@ export function among(c: C) {
+     if (since(c, id) > 0.5 + i * 0.6 && mark(c, id + '/goes')) c.act({ herd: id, way: f.way, pace: 1.9, width: 1 });
+     if (since(c, id + '/goes') > 26 && mark(c, id + '/stops')) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
+   });
++  // They mind their own business until the wait is over, whichever way the last of them happens to look.
++  if (k['torch0/stops'] !== undefined) for (let j = 0; j < v.count; j++) { const i = FILES.findIndex((_, n) => a.group[j] === a.groups.indexOf('torch' + n)); if (i >= 0 && k['torch/up/' + i] === undefined) a.calm[j] = k['wait/over'] === undefined ? 1 : 0; }
+   apart(c, ...FILES.map((_, i) => 'torch' + i));
+   const g = (i: number) => a.groups.indexOf('torch' + i), nearest = (p: ArrayLike<number>, reach: number, all = false) => FILES.map((_, i) => ({ i, d: Math.min(99, ...Array.from({ length: v.count }, (_x, j) => (a.group[j] === g(i) && a.hp[j] > 0 ? Math.hypot(v.x[j] - p[0], v.z[j] - p[2]) : 99))) })).filter((x) => x.d < reach && k['torch/up/' + x.i] === undefined).sort((x, y) => x.d - y.d).slice(0, all ? 9 : 1);
+   const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
+diff --git a/content/missions/15-open-gym/blanco.ts b/content/missions/15-open-gym/blanco.ts
+index a98e7552..3d55c6cd 100644
+--- a/content/missions/15-open-gym/blanco.ts
++++ b/content/missions/15-open-gym/blanco.ts
+@@ -195,7 +195,7 @@ function march(c: C, i: number, to: Vec3, pace: number): boolean {
+   if (g.s.army.stun[i] || g.s.army.vy[i]) return false;
+   if (flat(at, to) < 0.35 && Math.abs(at[1] - to[1]) < 1) { delete m[key + '/x']; delete m[key + '/z']; return true; }
+   if (m[key + '/x'] === undefined || (c.tick + i * 5) % 20 === 0) {
+-    const from = land?.near(at, 2) ?? -1, goal = from < 0 ? -1 : land!.near(to, 1.6, land!.part[from]);
++    const from = land?.near(at, 4) ?? -1, goal = from < 0 ? -1 : land!.near(to, 1.6, land!.part[from]);
+     let next: number[] = [to[0], 0, to[2]];
+     if (goal >= 0 && goal !== from) { land!.spread(from, 400, goal); const way = land!.route(goal); if (!way) { doing(c, i, 'stand'); return false; } if (way.length > 6 || way.length === 6 && flat(at, to) > 2) next = way.slice(3, 6); }
+     else if (goal < 0) { doing(c, i, 'stand'); return false; }
+diff --git a/src/sim/control.ts b/src/sim/control.ts
+index 14db6df3..7d6cfc35 100644
+--- a/src/sim/control.ts
++++ b/src/sim/control.ts
+@@ -45,6 +45,8 @@ export function mayControl(g: Game, p: PlayerState, i: number) {
+     if (g.crowd.distance[j] > 60) break;
+     if (j !== i && a.hp[j] > 0 && a.target[j] === p.id && (a.wind[j] || a.press[j])) return false;
+   }
++  // A commander is led by the story and not in that list.
++  for (let j = 0; j < a.view.count; j++) if (a.boss[j] && j !== i && a.hp[j] > 0 && a.target[j] === p.id && a.press[j]) return false;
+   return !s.missiles.some((m) => m.enemy && dist(m.position, p.position) < 625);
+ }
+ /** He begins. The others hold back until it is decided. */

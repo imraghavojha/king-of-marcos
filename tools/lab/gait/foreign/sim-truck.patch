@@ -1,0 +1,21 @@
+diff --git a/src/sim/truck.ts b/src/sim/truck.ts
+index 1b9a12b8..230a92a6 100644
+--- a/src/sim/truck.ts
++++ b/src/sim/truck.ts
+@@ -4,6 +4,7 @@ import { handling, withinVehicle } from '../shared/vehicle.ts';
+ import { anim as A, counter, unit as U, type Car, type Inventory } from './state.ts';
+ import { explode } from './combat.ts';
+ import { stepTo } from './lure.ts';
++import { unfit } from '../shared/stride.ts';
+ 
+ // A brick on the pedal. The engine howls for a second, in which everybody gets out and out of the way, and
+ // then the truck goes where it points, until it hits something, or for eight seconds. Whatever stands in the
+@@ -131,7 +132,7 @@ export function aside(g: Game, i: number) {
+     const way = Math.abs(off) < 0.15 ? (b.look[i] & 1 ? 1 : -1) : Math.sign(off),
+       x = b.x[i],
+       z = b.z[i];
+-    stepTo(g, i, [x - dz * way * 2, b.y[i], z + dx * way * 2], 4.6 / 30, 3);
++    stepTo(g, i, [x - dz * way * 2, b.y[i], z + dx * way * 2], unfit(4.6) / 30, 3);
+     b.anim[i] = A.flee;
+     b.phase[i] = (b.phase[i] + 0.06) % 1;
+     if (s.time - a.dodged[i] > 90) counter(s, 'truck/aside');

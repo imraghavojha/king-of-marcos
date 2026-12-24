@@ -1,0 +1,296 @@
+diff --git a/tests/missions/c-path.ts b/tests/missions/c-path.ts
+index 65d59483..47756ec9 100644
+--- a/tests/missions/c-path.ts
++++ b/tests/missions/c-path.ts
+@@ -1,4 +1,5 @@
+ import type { Vec3 } from '../../src/shared/types.ts';
++import { gait } from '../../src/shared/gait.ts';
+ import type { World } from '../../src/sim/world.ts';
+ 
+ // A slow offline pilot can afford a finer graph than an individual soldier.
+@@ -110,7 +111,7 @@ export function navigator(w: World) {
+       t.tries++;
+     }
+     const route = routes.get(key)!;
+-    while (route.length && Math.hypot(route[0][0] - p[0], route[0][2] - p[2]) < 0.125) route.shift();
++    while (route.length && Math.hypot(route[0][0] - p[0], route[0][2] - p[2]) < (gait.on ? 0.42 : 0.125)) route.shift();
+     if (t.tries >= 3 && t.idle >= 10 && route.length) {
+       return [p[0] + Math.sin(t.idle / 6), p[1], p[2] + Math.cos(t.idle / 6)] as Vec3;
+     }
+diff --git a/tests/missions/dine-in.test.ts b/tests/missions/dine-in.test.ts
+index fc766632..6e77a8fd 100644
+--- a/tests/missions/dine-in.test.ts
++++ b/tests/missions/dine-in.test.ts
+@@ -1,3 +1,4 @@
++import { later } from '../sim/clock.ts';
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
+ import { apart as makeRoom } from '../../content/missions/03-dine-in/lane.ts';
+@@ -826,7 +827,7 @@ test('keys: whoever was still on his way runs as well, and nobody has a reason t
+   assert.equal(hostile, 0);
+ });
+ test('keys: the lanterns get in, somebody who stands about is told once, and a shot, a dash or no keys at all go on as well', () => {
+-  const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = 60) => {
++  const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = later(60)) => {
+     const g = start();
+     g.tick();
+     act(g, 'keys');
+diff --git a/tests/missions/epiphany.test.ts b/tests/missions/epiphany.test.ts
+index 4e96bb3f..ac995050 100644
+--- a/tests/missions/epiphany.test.ts
++++ b/tests/missions/epiphany.test.ts
+@@ -1,3 +1,4 @@
++import { later } from '../sim/clock.ts';
+ import assert from 'node:assert/strict';
+ import { readdirSync, readFileSync } from 'node:fs';
+ import test from 'node:test';
+@@ -190,7 +191,7 @@ test('nothing for 0.7 s, then a wave outwards, four gaps, and a hundred who stay
+   }
+   assert.equal(used.size, 4, `they use ${used.size} of the four gaps`);
+   assert.ok(tight >= 3, 'nobody ever stood in anybody’s way');
+-  run(g, 30, { at: FAR });
++  run(g, later(38), { at: FAR });
+   assert.equal(count(g, 'crowd'), 0, 'some are still running after a minute');
+   assert.equal(count(g, 'lawn'), 40);
+   // Sixty stay, and stand in ranks until she sends them the wrong way.
+@@ -391,7 +392,7 @@ test('riders do not queue at the door of a courthouse', () => {
+   const came = count().length;
+   let stood = 0;
+   for (let n = 0; n < 28; n++) { run(g, 1, { at: hall }); stood += count().filter((i) => Math.abs(a.view.z[i] - 709) < 3 && Math.abs(a.view.x[i] + 183) < 12).length; }
+-  assert.ok(came > 2 && stood < came && !count().length, `${stood} s at the wall, ${count().length} left of ${came}`);
++  assert.ok(came > 2 && stood < later(came) && !count().length, `${stood} s at the wall, ${count().length} left of ${came}`);
+ });
+ test('nobody stands where the judge kneels down', () => {
+   const g = toCourt(), a = g.s.army, v = a.view, i = who(ctx(g));
+diff --git a/tests/missions/life-04.test.ts b/tests/missions/life-04.test.ts
+index eb35a06d..4ebb0648 100644
+--- a/tests/missions/life-04.test.ts
++++ b/tests/missions/life-04.test.ts
+@@ -1,3 +1,4 @@
++import { later } from '../sim/clock.ts';
+ import { existsSync } from 'node:fs';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+@@ -203,7 +204,7 @@ test('2, the fall: a shot, and they are soldiers, first the one who stood', { sk
+ 
+ const BEFORE = bowl(69.9, 22.8), FACING = (p: Vec3) => ({ yaw: Math.atan2(p[0] - WALL[0], p[2] - WALL[2]), pitch: 0 });
+ test('3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read', { skip }, () => {
+-  const slow = (dark: boolean) => { const { said, run } = game(); run(0.6, BEFORE, dark ? { runs: true } : {}); let t = 0; run(12, BEFORE, { ...FACING(BEFORE), each: (s) => (t = s), until: () => said.includes('wall/read') }); assert.equal(said.includes('wall/dark'), dark); assert.ok(said.includes('wall/read')); return t; };
++  const slow = (dark: boolean) => { const { said, run } = game(); run(later(0.6), BEFORE, dark ? { runs: true } : {}); let t = 0; run(12, BEFORE, { ...FACING(BEFORE), each: (s) => (t = s), until: () => said.includes('wall/read') }); assert.equal(said.includes('wall/dark'), dark); assert.ok(said.includes('wall/read')); return t; };
+   const lit = slow(false), dark = slow(true);
+   assert.ok(lit > 1.5 && lit < 4 && dark > lit + 3, `${lit} ${dark}`);
+ });
+@@ -224,7 +225,7 @@ test('3, Walter: what the cross on his wall is lies in the ring, for whoever has
+   for (const p of found) assert.ok(flat(p.position, bowl(...HIDDEN)) < 6 && !g.world.blocked(p.position[0], p.position[1] + 0.05, p.position[2], 0.3, 1.5));
+ });
+ test('3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it', { skip }, () => {
+-  const fav = (shirt: boolean) => { const all = game(), { said, run, use, c } = all; if (shirt) use('life/shirt'); run(1, NOWHERE); run(9, GRASS); assert.equal(said.includes('shirt/seen'), shirt); assert.equal(said.includes('gift/0'), shirt); return (c()['fav/6'] ?? 0) - (c()['fav/3'] ?? 0); };
++  const fav = (shirt: boolean) => { const all = game(), { said, run, use, c } = all; if (shirt) use('life/shirt'); run(1, NOWHERE); run(later(9), GRASS); assert.equal(said.includes('shirt/seen'), shirt); assert.equal(said.includes('gift/0'), shirt); return (c()['fav/6'] ?? 0) - (c()['fav/3'] ?? 0); };
+   assert.ok(fav(true) > fav(false) + 8);
+ });
+ test('3, Walter: a blow at the plaster, and nobody ever reads it', { skip }, () => {
+diff --git a/tests/missions/life-11.test.ts b/tests/missions/life-11.test.ts
+index f4470615..2ea95667 100644
+--- a/tests/missions/life-11.test.ts
++++ b/tests/missions/life-11.test.ts
+@@ -385,7 +385,7 @@ test('kite: it lifts him, a car lifts him higher, two can hold it, and once it i
+   assert.equal(said(e, 'life/kite/lifts'), 1);
+   same(g, (g) => stand(g, near_, 20), 'the kite');
+   // The hunt of the mission has found the field by now and hits whoever stands there, so look at that one tick only.
+-  let healed = 0, was = g.s.players[0].health;
++  let healed = 0, was = (g.s.players[0].health = 60);
+   e = stand(g, [KITE[0] + 1, KITE[1], KITE[2]], 3, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
+   assert.equal(said(e, 'life/kite/used'), 1);
+   assert.ok(healed >= 20, `${healed}`);
+@@ -418,7 +418,8 @@ test('light: a battery there and a battery back, held for you, and out while som
+   assert.doesNotMatch(drawn(g).get('life/bearer')!, /cower/);
+   same(g, (g) => stand(g, by, 9), 'the light');
+   // As at the kite: the hunt may hit whoever stands there, so look at that one tick only.
+-  let healed = 0, was = g.s.players[0].health;
++  let healed = 0, was = (g.s.players[0].health = 60);
++  g.s.army.delay.fill(150);
+   stand(g, [DRIVE[0] + 1.6, DRIVE[1], DRIVE[2]], 4, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
+   assert.ok(told(g, 'life/light/used'), 'nobody has carried anything');
+   assert.ok(healed >= 20, `${healed}`);
+diff --git a/tests/missions/m1/brain.ts b/tests/missions/m1/brain.ts
+index f2761328..ba3fb2ac 100644
+--- a/tests/missions/m1/brain.ts
++++ b/tests/missions/m1/brain.ts
+@@ -1,6 +1,8 @@
+ // One bad player. Knows only the snapshot and the walls, so the same head plays without a browser and in the real renderer.
+ import { ANIMS } from '../../../src/shared/constants.ts';
++import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
+ import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../../src/shared/types.ts';
++import { gait } from '../../../src/shared/gait.ts';
+ import type { Mission } from '../../../src/sim/mission.ts';
+ import type { World } from '../../../src/sim/world.ts';
+ import { navigator } from '../c-path.ts';
+@@ -39,6 +41,9 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun =
+     // A new gun is the next slot. Empty hands are slot 0.
+     const alone = snap.players.length < 2; m.guns ||= armed ? 1 : 0; f.weaponSlot = m.guns ? (t % 240 > 200 && !armed ? 2 : 1) : (t % 20 < 10 ? 1 : 0);
+     const walk = (to: Vec3, run = true) => { f.yaw = face(at, nav(at, to, name, i)); f.moveY = 1; if (run) f.buttons |= B.sprint;
++      // Whoever runs cannot turn on the spot any more: he slows down until he is on his line again.
++      const now = Math.hypot(p.velocity[0], p.velocity[2]), off = now > 1.4 ? Math.abs(wrap(f.yaw - Math.atan2(-p.velocity[0], -p.velocity[2]))) : 0;
++      if (gait.on && off > 0.5) { f.buttons &= ~B.sprint; f.moveY = 0.5; }
+       // Stuck: jump, as everybody does. Still stuck: a step to the side.
+       if (flat(at, m.spot) > 0.7) { m.spot = [...at]; m.hung = 0; } else if (++m.hung > 20) { pulse(B.jump, 9); if (m.hung > 90) f.moveX = m.hung % 120 < 60 ? 1 : -1; if (m.hung > 100) f.buttons &= ~B.sprint; }
+       // The plan goes closer round corners than a body fits. Step away for a second, where the real legs can go, then on.
+@@ -104,7 +109,7 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun =
+     if (goal === 'home') { const q: Vec3[] = [A.dryer.center, A.arrow.center, A.hedge.center, A.pool.center]; walk(q[Math.floor(t / 900) % q.length], false); return f; }
+     const target = snap.objective?.target;
+     // Whoever has nothing in his hands takes the first gun that lies about.
+-    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => q.reward !== 'ammo' && q.reward !== 'heal' && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
++    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => q.reward in WEAPON_STATS && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
+     if (gun) { if (flat(gun.position, at) < 1.6) pulse(B.use, 8); else walk(gun.position); return f; }
+     if ((goal === 'run' || goal === 'armed') && target) { if (flat(target, at) < 1.6) pulse(B.use, 8); else walk(target); }
+     return f;
+diff --git a/tests/missions/quiet-floor.test.ts b/tests/missions/quiet-floor.test.ts
+index 5823a8da..5c5d8c6d 100644
+--- a/tests/missions/quiet-floor.test.ts
++++ b/tests/missions/quiet-floor.test.ts
+@@ -1,3 +1,4 @@
++import { fit } from '../../src/shared/stride.ts';
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
+ import { Game } from '../../src/sim/index.ts';
+@@ -137,8 +138,8 @@ test('walking is heard close by, running from far away', () => {
+     for (const s of sounds({ g, players: g.s.players } as never)) reach = Math.max(reach, s.reach);
+     return reach;
+   };
+-  assert.ok(heard(4.8) < 6 && heard(4.8) > 3);
+-  assert.ok(heard(7.6) > 10);
++  assert.ok(heard(fit(4.8)) < 6 && heard(fit(4.8)) > 3);
++  assert.ok(heard(fit(7.6)) > 10);
+ });
+ 
+ test('the scribe keeps quiet for whoever comes quietly, even if a bell rang long ago, but not for a killer', () => {
+diff --git a/tests/missions/still-water.test.ts b/tests/missions/still-water.test.ts
+index 05033663..9a50d319 100644
+--- a/tests/missions/still-water.test.ts
++++ b/tests/missions/still-water.test.ts
+@@ -1,3 +1,4 @@
++import { later } from '../sim/clock.ts';
+ import assert from 'node:assert/strict';
+ import { readdirSync, readFileSync } from 'node:fs';
+ import test from 'node:test';
+@@ -1074,10 +1075,10 @@ test('the tower on foot: from landing to landing by the crates, and nobody gets
+   g.s.counters['keeper/shows'] = g.s.time - 300;
+   p.position = [...FOOT]; p.position[1] = g.world.groundHeight(FOOT[0], FOOT[2], FOOT[1] + 2);
+   let most = 0;
+-  for (let i = 0; i < 30 * 40 && flat(p.position, LEVER) > 2.2; i++) {
++  for (let i = 0; i < later(30 * 40) && flat(p.position, LEVER) > 2.2; i++) {
+     const to = shown(g).objective!.target!, d = [to[0] - p.position[0], to[2] - p.position[2]], high = to[1] - p.position[1] > 0.4;
+     p.health = 100;
+-    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[1]), pitch: 0, weaponSlot: 0, buttons: high && (Math.hypot(...d) < 2 || Math.hypot(p.velocity[0], p.velocity[2]) < 0.6) && i % 20 === 0 ? Button.jump : 0 });
++    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[1]), pitch: 0, weaponSlot: 0, buttons: high && (Math.hypot(...d) < 2 || p.velocity[0] * d[0] + p.velocity[2] * d[1] < 1.4 * Math.hypot(...d)) && i % 20 === 0 ? Button.jump : 0 });
+     g.tick();
+     most = Math.max(most, p.position[1] - TOWER[1]);
+   }
+@@ -1171,13 +1172,13 @@ test('whoever goes in beside the walk: the arrow leads to steps, and one gets up
+   for (const s of [18, 28, 44, 50, 66]) for (const side of [-2.4, 2.4]) {
+     const g = from('reeds'), p = g.s.players[0];
+     p.position = walk(s, side, LAKE - 1.24).at;
+-    let climbed = false;
++    let climbed = false, goal: Vec3 | undefined;
+     run(g, 0.4, {});
+     const first = shown(g).objective!.target!;
+     assert.ok(p.swimming && along(first).s > s - 4 && along(first).s < s + 32, `${s}/${side}: ${along(first).s.toFixed(0)}`);
+     // Along the walk to where they begin, and then up.
+-    for (let k = 0; k < 150 && !climbed; k++) {
+-      const t = shown(g).objective!.target!, w = along(p.position), q = along(t), of = flat(t, walk(q.s, 1.4).at) < flat(t, walk(q.s, -1.4).at) ? 2.6 : -2.6;
++    for (let k = 0; k < later(150) && !climbed; k++) {
++      const t = (goal = p.swimming || !goal ? shown(g).objective!.target! : goal), w = along(p.position), q = along(t), of = flat(t, walk(q.s, 1.4).at) < flat(t, walk(q.s, -1.4).at) ? 2.6 : -2.6;
+       const to = Math.abs(w.s - q.s) > 6 ? walk(w.s + Math.sign(q.s - w.s) * 4, of, LAKE).at : t;
+       run(g, 0.2, { look: to, forward: 1 });
+       climbed = !p.swimming && p.position[1] > LAKE - 0.2;
+diff --git a/tests/missions/top-down.test.ts b/tests/missions/top-down.test.ts
+index 693d55fb..b68df6d2 100644
+--- a/tests/missions/top-down.test.ts
++++ b/tests/missions/top-down.test.ts
+@@ -1,3 +1,4 @@
++import { gait } from '../../src/shared/gait.ts';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { LIPS } from '../../content/missions/09-top-down/lean.ts';
+@@ -213,6 +214,8 @@ test('the half that leans takes everybody along, and nobody down with it, and no
+   t.put(short, spot(8, -5, 9));
+   t.step();
+   const piece = () => g.runtime.piece('half'), hauled = new Set<number>(), fetched = new Set<number>(), slid = new Set<number>(), drawn = new Set<number>();
++  // The last moment in which somebody who runs for it still gets across.
++  const last = gait.on ? 7 : 11.3;
+   let over = 0, hung = false, stairs = false, cuts = 0;
+   for (let k = 0; k < 30 * 80 && g.s.counters['lean/rest'] === undefined; k++) {
+     if (k % 15 === 0) g.s.army.hp.fill(0);
+@@ -221,7 +224,7 @@ test('the half that leans takes everybody along, and nobody down with it, and no
+       // One of them goes up to the boards, and that begins it.
+       if (p === runs && !age && inTower(p.position[0], p.position[2])[0] < -5.5) return { yaw: toward(p, spot(8, -4, 3)), walk: 1 };
+       const goal = spot(8, 5, p === short ? 9 : 3), dash = { yaw: toward(p, goal), walk: 1, buttons: Button.sprint };
+-      if (p === runs && age > 11.3 && !over) return { ...dash, buttons: Button.sprint | (age > 13 && inTower(p.position[0], p.position[2])[0] > -4 && k % 8 < 2 ? Button.jump : 0) };
++      if (p === runs && age > last && !over) return { ...dash, buttons: Button.sprint | (age > last + 1.7 && inTower(p.position[0], p.position[2])[0] > -4 && k % 8 < 2 ? Button.jump : 0) };
+       // Walks off the edge without a jump.
+       if (p === short && age > 9 && age < 18 && !hung) return dash;
+       return {};
+@@ -231,13 +234,13 @@ test('the half that leans takes everybody along, and nobody down with it, and no
+     if (g.s.players.some((p) => p.stunt?.kind === 'skid')) g.s.players.forEach((p) => p.stunt?.kind === 'skid' && slid.add(p.id));
+     hung ||= short.stunt?.kind === 'hang' || short.stunt?.kind === 'held';
+     g.s.players.forEach((p, i) => { if (Math.hypot(...p.position.map((v, n) => v - from[i][n])) > (age > 0 ? 1.3 : 2.5)) (age > 0 ? hauled : fetched).add(p.id); });
+-    if (!over && age > 11 && !riding(g, runs) && floorOf(runs) === 8 && !runs.stunt && inTower(runs.position[0], runs.position[2])[0] > -1) over = age;
++    if (!over && age > last - 0.3 && !riding(g, runs) && floorOf(runs) === 8 && !runs.stunt && inTower(runs.position[0], runs.position[2])[0] > -1) over = age;
+     if (age > 26) for (const p of g.s.players) assert.ok(!riding(g, p), `player ${p.id} goes down with it`);
+     if (age === 0) stairs ||= g.s.players.some((p) => floorOf(p) < 8);
+     assert.ok(!events.some((e) => e.type === 'mission' && e.phase === 'restore'));
+   }
+   assert.ok(!stairs, 'no way past it before');
+-  assert.ok(over > 11 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
++  assert.ok(over > last - 0.3 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
+   assert.ok(fetched.has(late.id), 'who was not there is fetched before it begins');
+   assert.deepEqual([...hauled], [], 'and from then on nobody is where he was not a tick before');
+   assert.ok(drawn.has(stands.id) && !drawn.has(runs.id), 'whoever stays on it is drawn up and across');
+diff --git a/tests/missions/tower.ts b/tests/missions/tower.ts
+index aade7f8c..71cee88d 100644
+--- a/tests/missions/tower.ts
++++ b/tests/missions/tower.ts
+@@ -1,4 +1,5 @@
+ // What the tests of 09-top-down share.
++import { gait } from '../../src/shared/gait.ts';
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { existsSync } from 'node:fs';
+@@ -63,7 +64,9 @@ export function walk(t: Tower, points: Vec3[], seconds = 40) {
+   const p = t.g.s.players[0];
+   let n = 0, stuck = 0, last: Vec3 = [...p.position];
+   for (let k = 0; k < seconds * 30 && n < points.length; k++) {
+-    t.step(() => ({ yaw: toward(p, points[n]), walk: 1, buttons: Button.sprint | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
++    // He slows down before a corner, or he runs past the door.
++    const near = gait.on && flat(p.position, points[n]) < 4;
++    t.step(() => ({ yaw: toward(p, points[n]), walk: near ? 0.5 : 1, buttons: (near ? 0 : Button.sprint) | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
+     if (k % 6 === 0) {
+       stuck = flat(p.position, last) < 0.3 ? stuck + 6 : 0;
+       last = [...p.position];
+@@ -109,7 +112,7 @@ export const played = (crew: number, seed: number) =>
+       const before = g.s.players.map((p) => [...p.position] as Vec3);
+       // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
+       g.s.players.forEach((p, i) => {
+-        const f = bots[i].play(snap, i), waits = g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
++        const f = bots[i].play(snap, i), waits = crew > 1 && g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
+         g.input(p.id, { ...f, ...(waits && { moveX: 0, moveY: 0, buttons: f.buttons & (Button.fire | Button.reload) }), seq: k + 2 });
+       });
+       const out = g.tick();
+diff --git a/tests/missions/way-14.test.ts b/tests/missions/way-14.test.ts
+index a0dab7e3..aa074549 100644
+--- a/tests/missions/way-14.test.ts
++++ b/tests/missions/way-14.test.ts
+@@ -1,3 +1,4 @@
++import { later } from '../sim/clock.ts';
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
+ import { Game } from '../../src/sim/index.ts';
+@@ -163,7 +164,7 @@ test('a red flag goes before it: they lie down, and the master too. Afterwards h
+ 
+ test('four: one goes before the muzzle, and nobody touches the other three. One of them may light it', () => {
+   const g = start(4), e = chain(g), post: Vec3[] = [HOIST, [-741, 16, 82], [-729, 15.5, 66], [-741.5, 16, 77]], hp = () => g.s.players.map((p) => p.health);
+-  e.push(...play(g, 6, (k) => ({ to: k ? post[k] : line(g) })));
++  e.push(...play(g, later(6), (k) => ({ to: k ? post[k] : line(g) })));
+   assert.ok(n(g)['way/came'] !== undefined && awake(g) === 0);
+   const was = hp();
+   e.push(...play(g, 11, (k) => ({ to: k ? post[k] : line(g) })));

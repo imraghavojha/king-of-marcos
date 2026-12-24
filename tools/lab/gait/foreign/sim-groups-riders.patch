@@ -1,0 +1,47 @@
+diff --git a/src/sim/groups/riders.ts b/src/sim/groups/riders.ts
+index 4874c7c5..bf495f8e 100644
+--- a/src/sim/groups/riders.ts
++++ b/src/sim/groups/riders.ts
+@@ -2,6 +2,7 @@ import type { Game } from '../index.ts';
+ import type { PlayerState, Vec3 } from '../../shared/types.ts';
+ import { anim as A, unit as U } from '../state.ts';
+ import { warned } from '../pressure.ts';
++import { heed, stretch } from '../../shared/stride.ts';
+ import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
+ import { carry, face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, patient, type Front } from './ground.ts';
+ 
+@@ -122,7 +123,7 @@ const riders: Plan<State & { fled: boolean }> = {
+       }
+       s.fenced = s.far ? 0 : s.fenced + 1;
+       const there = ready(c, s);
+-      if (s.far && there && (there === c.in('rider').length ? !s.rides || c.age > READY : c.age > LATE) && player.vehicle === null) {
++      if (s.far && there && (there === c.in('rider').length ? !s.rides || c.age > READY : c.age > stretch(LATE)) && player.vehicle === null) {
+         g.events.push({ type: 'mission', id: g.mission.id, phase: 'horses/line/group', at: [s.px, s.py + 1.6, s.pz] });
+         c.enter('line');
+       }
+@@ -131,7 +132,7 @@ const riders: Plan<State & { fled: boolean }> = {
+     if (c.phase === 'line') {
+       const tell = Math.max(33, warned(g, LINE));
+       // They turn with him until a quarter of a second before. From then on the line is fixed.
+-      if (c.age < tell - 8) {
++      if (c.age < tell - 8 - heed()) {
+         const x = p[0] - s.px,
+           z = p[2] - s.pz,
+           d = Math.max(1, Math.hypot(x, z));
+@@ -149,14 +150,14 @@ const riders: Plan<State & { fled: boolean }> = {
+       // After a blow the base sends a rider on, out of the way he struck. Here he stays in line.
+       for (const i of c.in('rider')) g.s.army.orders[i] = 0;
+       const gone = c.in('rider').every((i) => (v.x[i] - s.px) * s.dx + (v.z[i] - s.pz) * s.dz > s.far - 2.5);
+-      if (gone || c.age > CHARGE) {
++      if (gone || c.age > stretch(CHARGE)) {
+         c.enter('turn');
+         // From where they are now.
+         s.px += s.dx * s.far;
+         s.pz += s.dz * s.far;
+         s.far = 0;
+       }
+-    } else if (c.phase === 'turn' && c.age > TURN) c.enter('close');
++    } else if (c.phase === 'turn' && c.age > stretch(TURN)) c.enter('close');
+   },
+   place(c, i, s, out) {
+     if (c.is(i, 'spear')) {

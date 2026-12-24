@@ -1,0 +1,23 @@
+diff --git a/src/sim/director.ts b/src/sim/director.ts
+index 2c484def..a081c5f6 100644
+--- a/src/sim/director.ts
++++ b/src/sim/director.ts
+@@ -13,6 +13,7 @@ import { guardOf } from './pressure.ts';
+ import { isAlone, strayDone } from './crew.ts';
+ import { crewFactor, levelOf, menFactor } from './difficulty.ts';
+ import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
++import { fit } from '../shared/stride.ts';
+ 
+ export const combinations: Encounter[] = [
+   { id: 'procession', contingent: 'pilgrims', units: ['priest', 'levy', 'penitent', 'levy', 'bearer'] },
+@@ -571,8 +572,8 @@ export function hunt(g: Game) {
+   const speed = Math.hypot(p.velocity[0], p.velocity[2]);
+   for (let t = 0; t < 14; t++) {
+     // A driver meets them ahead of him. On foot they may come from anywhere.
+-    const angle = speed > 7 ? Math.atan2(p.velocity[0], p.velocity[2]) + (chance(g) - 0.5) * 1.6 : chance(g) * Math.PI * 2,
+-      r = speed > 7 ? 75 + 55 * chance(g) : 38 + 35 * chance(g);
++    const angle = speed > fit(7) ? Math.atan2(p.velocity[0], p.velocity[2]) + (chance(g) - 0.5) * 1.6 : chance(g) * Math.PI * 2,
++      r = speed > fit(7) ? 75 + 55 * chance(g) : 38 + 35 * chance(g);
+     const spots: Vec3[] = [];
+     for (let k = 0; k < n; k++) {
+       const side = (k - (n - 1) / 2) * 2.6,

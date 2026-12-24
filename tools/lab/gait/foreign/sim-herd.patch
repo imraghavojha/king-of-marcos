@@ -1,0 +1,21 @@
+diff --git a/src/sim/herd.ts b/src/sim/herd.ts
+index 12a55b15..2b7d1528 100644
+--- a/src/sim/herd.ts
++++ b/src/sim/herd.ts
+@@ -3,6 +3,7 @@ import type { Vec3 } from '../shared/types.ts';
+ import { anim as A, counter } from './state.ts';
+ import { hidden } from './director.ts';
+ import { standoff } from './space.ts';
++import { fit } from '../shared/stride.ts';
+ 
+ // Many men with one will. A stampede runs along a way and takes everybody with it who stands in it.
+ // A press pushes slowly in one direction, body against body, until nothing moves any more: the breach.
+@@ -145,7 +146,7 @@ export function herdTick(g: Game) {
+         }
+       if (close) continue;
+       const far = Math.max(0.05, Math.hypot(dx, dz)),
+-        pace = (h.pace * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
++        pace = (fit(h.pace) * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
+         ux = dx / far,
+         uz = dz / far,
+         here = cell(x, z);

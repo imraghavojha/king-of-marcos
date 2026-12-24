@@ -1,0 +1,86 @@
+diff --git a/src/sim/bosses/rider.ts b/src/sim/bosses/rider.ts
+index 55ba5b3f..db126fef 100644
+--- a/src/sim/bosses/rider.ts
++++ b/src/sim/bosses/rider.ts
+@@ -2,6 +2,7 @@ import type { Vec3 } from '../../shared/types.ts';
+ import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
+ import { charge, clear, frights, mounts, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
+ import { beside, company, door, leave, loose, mouths, refuge, riders, stands, type Pen } from './works.ts';
++import { fit, stretch } from '../../shared/stride.ts';
+ 
+ // The captain of Saint Orsola and her horse, mission 15.
+ //   field   a line, shown, and then ridden to its end. A falcon over somebody makes him surer of the line. Out of it, or into a house.
+@@ -98,7 +99,7 @@ function lance(b: Body, l: Country): boolean {
+   }
+   const n = b.get('pen');
+   if (b.has('leaves')) {
+-    if (!b.go(b.place('door'), 8.5, 1.5) && b.since('leaves') < 130) return true;
++    if (!b.go(b.place('door'), 8.5, 1.5) && b.since('leaves') < stretch(130)) return true;
+     for (const k of ['bare', 'pen', 'leaves', 'handed', 'bleeds']) b.del(k);
+     return false;
+   }
+@@ -109,7 +110,7 @@ function lance(b: Body, l: Country): boolean {
+   b.set('slung', slung);
+   if (!b.has('handed')) {
+     // Hurt, she runs as fast as in a ride.
+-    if (!b.go(pens[n].at, hurt ? 12 : 9, 0.8) && b.since('fetch') < 420) return true;
++    if (!b.go(pens[n].at, hurt ? 12 : 9, 0.8) && b.since('fetch') < stretch(420)) return true;
+     // The second wound. As far as the planks he still stays in the saddle.
+     if (b.wounds >= 2) return fall(b, l), true;
+     b.mark('handed');
+@@ -165,7 +166,7 @@ function field(b: Body, l: Country) {
+   if (out.length && lance(b, l)) return b.mark('outAt');
+   // Everybody has gone in. He gives them a moment, and then he comes after them.
+   if (out.length) b.mark('outAt');
+-  else if (b.since('outAt') > 240 && b.phase === 0 && b.standing().length) return b.enter(1);
++  else if (b.since('outAt') > stretch(240) && b.phase === 0 && b.standing().length) return b.enter(1);
+   const p = b.pick(75, (q) => !l.inside(q.position) && clear(b, q));
+   if (p) {
+     const d = flat(p.position, b.at);
+@@ -180,7 +181,7 @@ function field(b: Body, l: Country) {
+   dogs(b, l, b.t > 450 && b.standing().some((q) => flat(q.position, l.field.center) < l.field.radius + 50));
+   // Along the edge, looking for a line.
+   const n = b.get('round'), a = n * 1.05, at: Vec3 = [l.field.center[0] + Math.sin(a) * l.field.radius * 0.7, l.field.center[1], l.field.center[2] + Math.cos(a) * l.field.radius * 0.7];
+-  if (b.go(at, 6, 2.5) || b.since('roundAt') > 200) {
++  if (b.go(at, 6, 2.5) || b.since('roundAt') > stretch(200)) {
+     b.mark('roundAt');
+     b.add('round');
+   }
+@@ -224,7 +225,7 @@ function house(b: Body, l: Country) {
+       b.set('leg/n', back ? last - 1 : 1);
+       b.set('leg/by', back ? -1 : 1);
+       b.say('inside');
+-    } else if (b.since('comes') > 1500) {
++    } else if (b.since('comes') > stretch(1500)) {
+       // There is no way to the door today. Then he waits outside, and the dogs go.
+       b.del('comes');
+       b.mark('outAt');
+@@ -300,11 +301,11 @@ function foot(b: Body, l: Country) {
+         b.mark('outAt');
+         return b.enter(0);
+       }
+-      const dx = at[0] - h.position[0], dz = at[2] - h.position[2], k = Math.min(1, 5 / 30 / d), x = h.position[0] + dx * k, z = h.position[2] + dz * k, y = g.world.groundHeight(x, z, h.position[1] + 0.6);
++      const dx = at[0] - h.position[0], dz = at[2] - h.position[2], k = Math.min(1, fit(5) / 30 / d), x = h.position[0] + dx * k, z = h.position[2] + dz * k, y = g.world.groundHeight(x, z, h.position[1] + 0.6);
+       h.yaw = Math.atan2(-dx, -dz);
+       h.rotation = [0, Math.sin(h.yaw / 2), 0, Math.cos(h.yaw / 2)];
+       if (!g.world.blocked(x, y, z, 0.42, 1.5, true)) h.position = [x, y, z];
+-      else if (b.since('whistle') > 300) {
++      else if (b.since('whistle') > stretch(300)) {
+         b.set('calling', 0);
+         b.say('ignored');
+       }
+@@ -315,12 +316,12 @@ function foot(b: Body, l: Country) {
+   }
+   const p = b.pick(40);
+   // Into a pen, if one still stands and nobody is upon him. He whistles from there.
+-  if (l.pens?.length && !(p && flat(p.position, at) < 6) && b.since('thrownAt') < 700) {
++  if (l.pens?.length && !(p && flat(p.position, at) < 6) && b.since('thrownAt') < stretch(700)) {
+     if (!b.has('pen')) b.set('pen', refuge(b, l.pens));
+     const pen = l.pens[b.get('pen')];
+     if (stands(b, pen) && !b.go(pen.at, 4.2, 0.8)) return;
+   }
+-  if (b.since('whistle') > 330 && b.t > 150) {
++  if (b.since('whistle') > stretch(330) && b.t > stretch(150)) {
+     b.mark('whistle');
+     b.set('calling', 1);
+     b.say('whistle');
