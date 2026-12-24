@@ -2,26 +2,30 @@
 
 | mission | act | seconds | longest nothing | who, where | of it a friend is busy | counts, least and most busy | parts | fewer things than friends, no fight | two at once, others idle |
 |---|---|---|---|---|---|---|---|---|---|
-| 01 | home (quiet) | 110, 98 | 110, 98 | first, complex | 3% | 0%-2% | 0 / 0 / 0 | 100% | 0, 0% |
-| 01 | run (quiet) | 69, 67 | 21, 20 | second, complex | 12% | 2%-5% | 1 / 2 / 1 | 66% | 0, 0% |
-| 01 | armed | 194, 78 | 17, 23 | first, complex | 76% | 41%-90% | 4 / 6 / 3 | 5% | 6, 8% |
-| 01 | drive | 87, 268 | 21, 19 | fourth, 263 m from road10 | 100% | 15%-100% | 3 / 4 / 2 | 0% | 7, 20% |
-| 01 | overpass (quiet) | 9, 7 | 7, 0 | fourth, 9 m from deck | 50% | 0%-54% | 2 / 2 / 2 | 0% | 1, 60% |
-| 01 | truck | 169 | 15 | first, complex | 100% | 53%-62% | 3 / 4 / 2 | 0% | 3, 9% |
-| 02 | line (quiet) | 20, 20 | 8, 8 | third, eastBank | 100% | 18%-100% | 2 / 3 / 2 | 18% | 1, 100% |
-| 02 | strip | 15, 17 | 14, 15 | fourth, west | 100% | 3%-83% | 4 / 8 / 1 | 45% | 0, 0% |
-| 02 | gate | 38, 40 | 15, 0 | third, westBank | 100% | 34%-96% | 7 / 9 / 2 | 0% | 1, 0% |
-| 02 | out | 128, 206 | 17, 11 | third, 21 m from east | 100% | 53%-90% | 3 / 4 / 2 | 0% | 3, 2% |
-| 02 | motel | 45, 39 | 11, 27 | fourth, east | 100% | 1%-85% | 3 / 4 / 2 | 52% | 0, 0% |
+| 01 | home (quiet) | 110, 56 | 98, 42 | first, complex | 7% | 1%-7% | 6 / 7 / 1 | 0% | 0, 0% |
+| 01 | run (quiet) | 68, 72 | 22, 26 | first, complex | 0% | 2%-13% | 1 / 3 / 1 | 46% | 0, 0% |
+| 01 | armed | 31, 21 | 13, 15 | second, complex | 97% | 0%-82% | 6 / 6 / 2 | 26% | 1, 11% |
+| 01 | truck | 54, 86 | 12, 11 | first, complex | 87% | 40%-93% | 4 / 4 / 2 | 0% | 3, 17% |
+| 01 | drive | 389, 89 | 14, 23 | second, road10 | 100% | 22%-100% | 3 / 4 / 2 | 0% | 8, 18% |
+| 01 | overpass (quiet) | 24, 7 | 23, 7 | fourth, 30 m from deck | 9% | 0%-93% | 2 / 3 / 2 | 0% | 1, 64% |
+| 02 | line (quiet) | 20, 20 | 10, 0 | third, eastBank | 100% | 18%-100% | 2 / 3 / 2 | 19% | 1, 100% |
+| 02 | strip | 17, 17 | 11, 15 | fourth, west | 100% | 3%-82% | 5 / 8 / 2 | 21% | 0, 0% |
+| 02 | ines (quiet) | 119, 122 | 27, 24 | third, west | 100% | 47%-91% | 2 / 7 / 3 | 9% | 5, 21% |
+| 02 | batteries | 72, 86 | 51, 21 | fourth, west | 99% | 24%-98% | 6 / 7 / 2 | 0% | 6, 25% |
+| 02 | gate (quiet) | 96, 34 | 12, 23 | first, under | 67% | 12%-83% | 3 / 6 / 3 | 42% | 2, 0% |
+| 02 | out | 135, 209 | 30, 14 | first, 70 m from ramp | 92% | 52%-74% | 2 / 4 / 2 | 3% | 3, 12% |
+| 02 | motel | 58, 44 | 23, 30 | second, east | 78% | 2%-58% | 3 / 5 / 2 | 39% | 0, 0% |
 | 03 | among (quiet) | 83, 82 | 83, 82 | first, campFront | 1% | 0%-2% | 11 / 14 / 0 | 5% | 0, 0% |
 | 03 | kitchen (quiet) | 90, 57 | 44, 32 | third, top | 13% | 4%-28% | 8 / 11 / 2 | 0% | 0, 0% |
 | 03 | supper (quiet) | 95, 79 | 7, 7 | first, top | 0% | 25%-85% | 9 / 10 / 1 | 0% | 1, 0% |
 | 03 | house | 14, 15 | 0, 0 | - | - | 0%-73% | 9 / 10 / 2 | 0% | 3, 10% |
-| 03 | keys (quiet) | 12, 27 | 5, 0 | first, top | 80% | 0%-41% | 8 / 11 / 1 | 0% | 1, 0% |
-| 03 | lane | 51, 67 | 11, 7 | second, campLane | 100% | 66%-92% | 11 / 13 / 2 | 0% | 6, 40% |
-| 03 | ride (quiet) | 51, 81 | 14, 39 | third, streetEast | 78% | 22%-55% | 4 / 13 / 2 | 8% | 6, 43% |
-| 03 | wash (quiet) | 17, 17 | 0, 0 | - | - | 67%-97% | 2 / 3 / 1 | 0% | 0, 0% |
-| 03 | home (quiet) | 76, 76 | 24, 17 | third, washYard | 21% | 21%-49% | 1 / 1 / 1 | 55% | 4, 18% |
+| 03 | keys (quiet) | 12, 28 | 5, 5 | first, top | 80% | 0%-47% | 8 / 11 / 2 | 0% | 1, 75% |
+| 03 | lane | 65, 92 | 15, 7 | fourth, top | 97% | 74%-94% | 11 / 13 / 2 | 0% | 5, 35% |
+| 03 | ride (quiet) | 80, 46 | 47, 16 | fourth, streetEast | 53% | 20%-68% | 5 / 13 / 3 | 14% | 5, 23% |
+| 03 | wash (quiet) | 17, 17 | 0, 0 | - | - | 82%-97% | 2 / 3 / 1 | 0% | 0, 0% |
+| 03 | hide (quiet) | 33, 33 | 10, 14 | third, washYard | 36% | 0%-29% | 0 / 1 / 1 | 94% | 2, 50% |
+| 03 | call (quiet) | 114, 71 | 14, 29 | fourth, washYard | 19% | 1%-18% | 1 / 1 / 1 | 100% | 4, 38% |
+| 03 | home (quiet) | 42, 82 | 21, 25 | second, washYard | 0% | 16%-46% | 2 / 2 / 2 | 41% | 2, 73% |
 | 04 | Below (quiet) | 60, 45 | 15, 10 | second, under | 0% | 8%-32% | 10 / 10 / 3 | 0% | 5, 30% |
 | 04 | The bowl (quiet) | 655, 919 | 16, 9 | first, under | 9% | 66%-86% | 6 / 10 / 4 | 0% | 26, 4% |
 | 04 | The tower (quiet) | 60, 60 | 11, 22 | second, aroundSouth | 16% | 2%-27% | 3 / 6 / 2 | 71% | 2, 72% |
@@ -92,12 +96,12 @@
 | 10 | star (quiet) | 96, 64 | 23, 13 | first, street | 20% | 5%-18% | 4 / 7 / 1 | 27% | 0, 0% |
 | 10 | court (quiet) | 24, 22 | 0, 0 | - | - | 48%-73% | 4 / 5 / 2 | 0% | 2, 7% |
 | 10 | names (quiet) | 37, 58 | 5, 12 | first, court | 13% | 2%-4% | 5 / 5 / 1 | 3% | 2, 0% |
-| 11 | load (quiet) | 11, 10 | 0, 0 | - | - | 14%-25% | 1 / 1 / 1 | 100% | 2, 50% |
-| 11 | chase | 976, 60 | 57, 9 | fourth, 636 m from bend | 3% | 21%-58% | 1 / 2 / 2 | 3% | 8, 6% |
-| 11 | run | 5, 274 | 0, 19 | third, 647 m from hillside | 68% | 0%-100% | 2 / 3 / 2 | 1% | 4, 28% |
-| 11 | wagons | 110, 538+160 lost | 36, 32 | third, 456 m from before | 61% | 0%-75% | 3 / 3 / 2 | 0% | 7, 31% |
-| 11 | gold | 37, 158+1 lost | 10, 46 | first, 835 m from field | 100% | 0%-100% | 3 / 3 / 2 | 0% | 1, 26% |
-| 11 | porch (quiet) | 3 | 0 | - | - | 0%-80% | 3 / 3 / 1 | 0% | 0, 0% |
+| 11 | load (quiet) | 11, 10 | 0, 0 | - | - | 23%-36% | 3 / 3 / 1 | 100% | 2, 0% |
+| 11 | chase | 41, 50 | 0, 9 | second, 89 m from square | 94% | 22%-88% | 1 / 2 / 1 | 13% | 0, 0% |
+| 11 | run | 369, 458 | 15, 17 | third, 688 m from hillside | 100% | 28%-84% | 3 / 5 / 3 | 2% | 1, 0% |
+| 11 | wagons | 170, 9 | 23, 9 | third, 1043 m from before | 84% | 0%-100% | 3 / 4 / 2 | 1% | 1, 0% |
+| 11 | gold | 84, 37 | 54, 0 | first, 405 m from field | 51% | 0%-100% | 3 / 4 / 2 | 0% | 0, 0% |
+| 11 | porch (quiet) | 3, 3 | 0, 0 | - | - | 0%-100% | 2 / 3 / 2 | 100% | 0, 0% |
 | 12 | candles (quiet) | 7, 7 | 0, 0 | - | - | 0%-0% | 1 / 5 / 0 | 85% | 0, 0% |
 | 12 | quiet (quiet) | 227, 224 | 39, 16 | third, low | 84% | 39%-63% | 6 / 10 / 2 | 1% | 0, 0% |
 | 12 | dark (quiet) | 230, 395 | 17, 22 | third, low | 48% | 29%-52% | 5 / 9 / 2 | 1% | 7, 15% |
@@ -130,24 +134,24 @@
 | 16 | class (quiet) | 45, 44 | 45, 44 | first, main | 4% | 0%-4% | 1 / 1 / 1 | 100% | 0, 0% |
 
 By size of the crew, all acts, weighed by time:
-  4: 32 games, 336:05 counted, 11:00 lost. first counts 42% behind 10% nothing 33%; second counts 45% behind 10% nothing 31%; third counts 42% behind 11% nothing 33%; fourth counts 42% behind 11% nothing 33%
-     apart 50 m, all within 8 m 29%, somebody alone 28%. Two needed at once 281 times, 18% of the time, the others then: count 42%, nothing 37%
-     294 downs, 14.4 s on the ground; 281 with a friend standing: 261 could have been reached before the time was up, 125 were helped up, 114 came back by themselves
-     big moments, 197 parts: everybody sees 178, first misses 7, second misses 4, third misses 12, fourth misses 14, nobody sees 2
+  4: 32 games, 330:14 counted, 8:19 lost. first counts 43% behind 11% nothing 33%; second counts 43% behind 11% nothing 32%; third counts 42% behind 11% nothing 33%; fourth counts 43% behind 11% nothing 32%
+     apart 38 m, all within 8 m 30%, somebody alone 25%. Two needed at once 273 times, 16% of the time, the others then: count 43%, nothing 37%
+     256 downs, 14.4 s on the ground; 245 with a friend standing: 230 could have been reached before the time was up, 116 were helped up, 94 came back by themselves
+     big moments, 197 parts: everybody sees 175, first misses 8, second misses 5, third misses 12, fourth misses 15, nobody sees 2
 
-The 18 acts in which one of 4 waits the longest, the mean of the longest time in each seed:
-  1. 01-quiet-hours, home "Home": 104 s
-       seed 1: 110 s, first, from 0:00 (0 s into the act) at complex [3512 -25 -287], 43% of it still, a friend has something to do 3% of it (walks in front, stands), there was: nothing
-       seed 2: 98 s, third, from 0:00 (0 s into the act) at complex [3513 -25 -286], 59% of it still, a friend has something to do 4% of it (walks in front, stands), there was: nothing
-  2. 05-still-water, ride "Bring them home": 89 s
+The 20 acts in which one of 4 waits the longest, the mean of the longest time in each seed:
+  1. 05-still-water, ride "Bring them home": 89 s
        seed 1: 90 s, second, from 5:11 (21 s into the act) at ride [499 -33 -178], 77% of it still, a friend has something to do 3% of it (the bot has lost its way, stands), there was: nothing, somebody speaks 26%
        seed 2: 88 s, third, from 5:57 (27 s into the act) at ride [492 -32 -179], 83% of it still, a friend has something to do 0% of it (the bot has lost its way, walks behind), there was: nothing, somebody speaks 26%
-  3. 09-top-down, down "The red floor": 86 s
+  2. 09-top-down, down "The red floor": 86 s
        seed 1: 88 s, first, from 0:59 (1 s into the act) at upper [138 -4 67], 42% of it still, a friend has something to do 5% of it (stands, walks in front), there was: use candles, somebody speaks 44%
        seed 2: 84 s, fourth, from 1:25 (1 s into the act) at upper [138 -4 70], 38% of it still, a friend has something to do 6% of it (stands, walks in front), there was: use candles, somebody speaks 49%
-  4. 03-dine-in, among "Supper": 83 s
-       seed 1: 83 s, first, from 0:00 (0 s into the act) at campFront [2654 -32 -339], 22% of it still, a friend has something to do 1% of it (walks behind, walks in front), there was: work liftFriend, work pennies, work speak, work breakerPin, shoot cutBand, shoot shootLatch, work turnTin, use pullChain, shoot spill, work taste, somebody speaks 39%
+  3. 03-dine-in, among "Supper": 83 s
+       seed 1: 83 s, first, from 0:00 (0 s into the act) at campFront [2654 -32 -339], 22% of it still, a friend has something to do 1% of it (walks behind, walks in front), there was: work liftFriend, work speak, work pennies, work breakerPin, shoot cutBand, shoot shootLatch, work turnTin, use pullChain, work taste, shoot spill, somebody speaks 39%
        seed 2: 82 s, first, from 0:00 (0 s into the act) at campFront [2654 -32 -339], 15% of it still, a friend has something to do 2% of it (walks in front, walks behind), there was: work liftFriend, work speak, work pennies, work breakerPin, shoot cutBand, shoot shootLatch, work taste, work turnTin, use pullChain, shoot spill, somebody speaks 38%
+  4. 01-quiet-hours, home "Home": 70 s
+       seed 1: 98 s, first, from 0:12 (13 s into the act) at complex [3511 -25 -277], 46% of it still, a friend has something to do 7% of it (walks in front, stands), there was: use life/car, use life/monitor, hold life/door, work life/chalk, shoot life/pot, distract
+       seed 2: 42 s, second, from 0:00 (0 s into the act) at complex [3525 -25 -294], 54% of it still, a friend has something to do 14% of it (walks in front, stands), there was: use life/car, use life/monitor, hold life/door, work life/chalk, use life/fire, shoot life/pot, somebody speaks 31%
   5. 16-first-day, wall "Hold the wall": 68 s
        seed 1: 74 s, second, from 0:00 (0 s into the act) at field [-315 -7 47], 68% of it still, a friend has something to do 29% of it (stands, walks behind), there was: use basket, somebody speaks 31%
        seed 2: 62 s, first, from 0:00 (0 s into the act) at field [-322 -6 46], 72% of it still, a friend has something to do 10% of it (stands, walks behind), there was: use basket, somebody speaks 29%
@@ -167,30 +171,35 @@ The 18 acts in which one of 4 waits the longest, the mean of the longest time in
        seed 1: 44 s, fourth, from 1:10 (0 s into the act) at pond [148 -35 263], 41% of it still, a friend has something to do 36% of it (walks behind, walks in front), there was: work buy, work coat/sergeant, work coat/coats, work shoes, use board, shoot tie/0, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, use rig/swing, use sheet, work net, shoot worn/king, shoot worn/tree, shoot mark, shoot mark2, somebody speaks 59%
        seed 2: 34 s, third, from 1:55 (36 s into the act) at pond [145 -35 263], 46% of it still, a friend has something to do 43% of it (walks behind, walks in front), there was: work buy, work coat/coats, work shoes, work sever, work coat/king, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/tree, shoot mark, shoot mark2, somebody speaks 49%
  11. 03-dine-in, kitchen "Carry the bowls": 38 s
-       seed 1: 44 s, third, from 2:09 (47 s into the act) at top [2659 -32 -330], 48% of it still, a friend has something to do 13% of it (stands, walks behind), there was: work liftFriend, work pennies, work speak, shoot cutBand, shoot shootLatch, shoot spill, distract, somebody speaks 67%
+       seed 1: 44 s, third, from 2:09 (47 s into the act) at top [2659 -32 -330], 48% of it still, a friend has something to do 13% of it (stands, walks behind), there was: work liftFriend, work speak, work pennies, shoot cutBand, shoot shootLatch, shoot spill, distract, somebody speaks 67%
        seed 2: 32 s, fourth, from 1:31 (9 s into the act) at top [2669 -32 -327], 48% of it still, a friend has something to do 27% of it (stands, walks in front), there was: work liftFriend, work speak, work pennies, shoot cutBand, shoot shootLatch, work taste, shoot spill, distract, somebody speaks 95%
- 12. 13-bus-loop, queue "Fetch them": 35 s
+ 12. 02-toll-road, batteries "Batteries to the cars": 36 s
+       seed 1: 51 s, fourth, from 2:43 (9 s into the act) at west [2404 -29 -361], 36% of it still, a friend has something to do 99% of it (fights, walks in front), there was: fight, work load/gas, work load/chest, work load/doors, haul cart/pull, somebody speaks 35%
+       seed 2: 21 s, third, from 2:38 (0 s into the act) at west [2412 -29 -346], 29% of it still, a friend has something to do 100% of it (fights, walks somewhere else), there was: fight, work load/gas, work load/chest, work load/doors, haul cart/pull, somebody speaks 85%
+ 13. 13-bus-loop, queue "Fetch them": 35 s
        seed 1: 39 s, first, from 4:43 (203 s into the act) at loop [-632 14 -26], 16% of it still, a friend has something to do 99% of it (fights, walks behind), there was: fight
        seed 2: 31 s, second, from 3:16 (93 s into the act) at loop [-629 14 -34], 23% of it still, a friend has something to do 73% of it (fights, walks behind), there was: fight
- 13. 06-home-court, star "Everybody to the star": 34 s
+ 14. 06-home-court, star "Everybody to the star": 34 s
        seed 1: 27 s, first, from 7:34 (25 s into the act) at hall [620 -36 81], 15% of it still, a friend has something to do 17% of it (stands, walks behind), there was: use phones, use ball, use rope
        seed 2: 41 s, second, from 8:01 (65 s into the act) at hall [643 -35 79], 42% of it still, a friend has something to do 14% of it (walks behind, stands), there was: use horn, use phones, use ball
- 14. 11-last-mile, wagons "Through or around": 34 s
-       seed 1: 36 s, third, from 16:31 (0 s into the act) at 456 m from before [-626 10 -104], 1% of it still, a friend has something to do 61% of it (lies on the ground, fights), there was: fight, shoot her, somebody speaks 32%
-       seed 2: 32 s, third, from 13:01 (438 s into the act) at 694 m from before [-409 -7 243], 100% of it still, a friend has something to do 100% of it (drives, sits in the car), there was: fight, drive, shoot her
- 15. 11-last-mile, chase "Catch the truck": 33 s
-       seed 1: 57 s, fourth, from 9:33 (563 s into the act) at 636 m from bend [-398 -13 -270], 17% of it still, a friend has something to do 3% of it (the bot has lost its way, walks in front), there was: fight
-       seed 2: 9 s, fourth, from 1:01 (51 s into the act) at 86 m from square [-123 -30 552], 6% of it still, a friend has something to do 28% of it (walks in front, the bot has lost its way), there was: fight
- 16. 15-open-gym, officers "The war banner": 33 s
+ 15. 15-open-gym, officers "The war banner": 33 s
        seed 1: 19 s, fourth, from 9:08 (184 s into the act) at blanco [-1316 22 170], 3% of it still, a friend has something to do 100% of it (fights, the bot has lost its way), there was: fight, distract
        seed 2: 48 s, third, from 8:07 (197 s into the act) at blanco [-1325 24 211], 53% of it still, a friend has something to do 88% of it (fights, the bot has lost its way), there was: fight
- 17. 09-top-down, drive "Drive him down": 33 s
+ 16. 09-top-down, drive "Drive him down": 33 s
        seed 1: 47 s, third, from 6:26 (0 s into the act) at around [106 -34 75], 19% of it still, a friend has something to do 100% of it (drives, walks behind), there was: carry last, drive, shoot sling, somebody speaks 73%
        seed 2: 19 s, third, from 7:19 (0 s into the act) at around [101 -30 46], 11% of it still, a friend has something to do 97% of it (walks in front, drives), there was: carry last, drive, shoot sling, somebody speaks 100%
- 18. 08-command-performance, call "Stand in line": 32 s
+ 17. 08-command-performance, call "Stand in line": 32 s
        seed 1: 34 s, third, from 0:21 (0 s into the act) at pond [139 -35 250], 58% of it still, a friend has something to do 3% of it (stands, walks behind), there was: work buy, work coat/sergeant, work applaud, work coat/coats, work shoes, work sever, use rig/deck, use board, shoot tie/0, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use rig/swing, use lever, use rig/weight, use sheet, work net, shoot worn/king, shoot worn/tree, somebody speaks 87%
        seed 2: 30 s, second, from 0:37 (0 s into the act) at pond [139 -35 251], 71% of it still, a friend has something to do 0% of it (stands, walks behind), there was: work buy, work coat/sergeant, work coat/coats, work shoes, work sever, use rig/deck, shoot tie/0, use board, work sew, shoot tie/1, shoot candle, shoot paint, shoot tie/2, use rig/swing, use rig/weight, use lever, work brush, use sheet, work net, shoot worn/king, shoot worn/tree, somebody speaks 80%
-NOTE 11-last-mile 4 players seed 2: not to the end; helped on 2 times
+ 18. 03-dine-in, ride "Lead them away": 31 s
+       seed 1: 47 s, fourth, from 6:09 (11 s into the act) at streetEast [2570 -31 -414], 57% of it still, a friend has something to do 53% of it (creeps past men who suspect nothing, drives), there was: work holdLight, work secondBowl, work turnBowl, work liftFriend, work holdShield, distract, work sole, somebody speaks 32%
+       seed 2: 16 s, second, from 5:58 (6 s into the act) at campFront [2615 -32 -412], 100% of it still, a friend has something to do 100% of it (drives, sits in the car), there was: drive, distract, work sole, somebody speaks 77%
+ 19. 08-command-performance, herald "Silence the Herald": 31 s
+       seed 1: 39 s, third, from 7:26 (79 s into the act) at pond [150 -35 261], 34% of it still, a friend has something to do 81% of it (walks behind, fights), there was: work buy, work shoes, use board, shoot tie/0, work sew, fight, shoot tie/1, shoot candle, shoot paint, shoot tie/2, use sheet, work net, shoot worn/sergeant, shoot worn/king, shoot worn/tree, hold bolt
+       seed 2: 24 s, fourth, from 6:58 (38 s into the act) at pond [147 -35 263], 60% of it still, a friend has something to do 66% of it (fights, walks behind), there was: work buy, work sever, fight, shoot tie/0, use board, shoot tie/1, shoot candle, shoot paint, shoot tie/2, work brush, use sheet, work net, shoot worn/sergeant, shoot worn/king, shoot worn/tree, hold bolt
+ 20. 15-open-gym, ridge "Up to Holland": 30 s
+       seed 1: 36 s, second, from 12:07 (32 s into the act) at heights [-1398 24 -9], 4% of it still, a friend has something to do 100% of it (fights, walks somewhere else), there was: fight, distract
+       seed 2: 24 s, second, from 13:11 (0 s into the act) at blanco [-1365 32 185], 48% of it still, a friend has something to do 33% of it (walks in front, the bot has lost its way), there was: fight, drive, somebody speaks 33%
 NOTE 12-quiet-floor 4 players seed 2: helped on 2 times
 NOTE 14-office-hours 4 players seed 2: not to the end; 
 NOTE 15-open-gym 4 players seed 1: helped on 1 times

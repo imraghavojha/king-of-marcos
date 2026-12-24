@@ -1,5 +1,5 @@
 state: ready
-step: crew: table and ideas are in. Missions 01, 02, 03, 11 being played again on b8bc33e0
+step: crew: finished. Tool, table of all sixteen missions, ten worst, five best, ten ideas
 
 **NOTHING OF MINE IS MISSING IN BUILD ANY MORE** (checked against b8bc33e0: groups, their tests and `tools/lab/crew.ts` are the same there). **Two patches lie in build but are not applied:** `src/sim/groups/patches/ready.patch` and `stones.patch`.
 ## Take over
@@ -13,10 +13,10 @@ The branch is build b8bc33e0 plus STATUS.md and the folders with results (`balan
 - Group tests: 120, all green. With both patches: 126 in `tests/sim/groups-*`, all green, types clean. The test for the stones is red without its patch and green with it.
 - Older, on c18095e3: `npm run lab -- 02`, `13` and `16` had the same findings with my groups and without. Each played only 6 to 8 of about 40 games in its 80 seconds, so that shows only that nothing broke.
 ## Has each of four friends a part to play?
-`tools/lab/crew.ts`, regular, 20 minutes at most, clean checkouts. **Bots play, two games for each cell.** Missions 03, 05, 06, 08, 09 and 10 on c18095e3, played again after they were rewritten, with one, two, three and four players (48 games). The other ten on f295c93c, with two and four players (40 games; 14 of the games with three also ran, those with one did not, because the run was stopped on your word). No game ended with an error. Not played to the end: 05 (three players, seed 2), 11 (two players both seeds, three players seed 1, four players seed 2), 13 (two players, seed 1), 14 (four players, seed 2). In 11, 12, 15 and 16 the lab had to help the bots on once or twice in some games. **Missions 01, 02, 03 and 11 have changed once more in b8bc33e0.** I am playing them again with four players; until that is in, their rows are of the older build. Raw data, a page for each game and the summaries: `crew/`.
+`tools/lab/crew.ts`, regular, 20 minutes at most, clean checkouts. **Bots play, two games for each cell.** Missions 03, 05, 06, 08, 09 and 10 on c18095e3, played again after they were rewritten, with one, two, three and four players (48 games). The other ten on f295c93c, with two and four players (40 games; 14 of the games with three also ran, those with one did not, because the run was stopped on your word). No game ended with an error. Not played to the end: 05 (three players, seed 2), 11 (two players both seeds, three players seed 1), 13 (two players, seed 1), 14 (four players, seed 2). In 11, 12, 15 and 16 the lab had to help the bots on once or twice in some games. **Four players in 01, 02, 03 and 11: on b8bc33e0**, played once more today because build has changed them again; all eight games ended. The tables with four players use these. Raw data, a page for each game and the summaries: `crew/`.
 
 ### One, two, three, four: what changes
-The six rewritten missions, all sizes, twelve games each. Shares of each player's time:
+The six rewritten missions (on c18095e3), all sizes, twelve games each. Shares of each player's time:
 
 | Players | does something that counts | walks behind | nothing else to do | acts in which somebody waits more than 20 s | nobody does anything that counts | big moments seen by all |
 |---|---|---|---|---|---|---|
@@ -28,11 +28,11 @@ The six rewritten missions, all sizes, twelve games each. Shares of each player'
 (What is missing to 100 %: watches a big moment, creeps, is held, lies on the ground, or the bot was lost.)
 
 - **More friends are more spectators.** With four, somebody waits longer than 20 s in twice as many acts as alone. Three did better than four here, but with two games for each mission that may be chance.
-- **They hardly ever do different things.** With four, at least two different things that count are being done 7 % of the time, three different ones 0.2 %. In all sixteen missions 11 % and 0.7 %.
-- **All sixteen, four players:** each counts 43 % of the time (34 % is fighting), walks behind 10 %, has nothing else to do 22 %. They are 50 m apart on average, all within 8 m 29 % of the time, somebody alone 28 %.
-- **Two needed at once:** 281 times in 32 games, 18 % of the time. The third and fourth meanwhile do something that counts 42 % of the time and nothing 37 %.
-- **The big moment on the screen:** 197 parts, 178 seen by all four. The first missed 7, the second 4, the third 12, the fourth 14. By name: 15 the wall and the pool (the third and fourth, who drive), 04 "tips", 02 "falls", 05 "out", 09 "slides", 13 "across".
-- **On the ground:** 294 times, 14 s on average. In 281 a friend was standing, and in 261 they could have got there in time. 125 were helped up, 114 came back by themselves. So the way is short enough nearly always; the bots just do not go. People may.
+- **They hardly ever do different things.** With four, at least two different things that count are being done 7 % of the time, three different ones 0.2 %. In all sixteen missions 10 % and 0.3 %.
+- **All sixteen, four players:** each counts 43 % of the time (34 % is fighting), walks behind 11 %, has nothing else to do 21 %. They are 38 m apart on average, all within 8 m 30 % of the time, somebody alone 25 %.
+- **Two needed at once:** 273 times in 32 games, 16 % of the time. The third and fourth meanwhile do something that counts 43 % of the time and nothing 37 %.
+- **The big moment on the screen:** 197 parts, 175 seen by all four. The first missed 8, the second 5, the third 12, the fourth 15. By name: 15 the wall and the pool (the third and fourth, who drive), 04 "tips", 02 "falls", 05 "out", 09 "slides", 13 "across".
+- **On the ground:** 256 times, 14 s on average. In 245 a friend was standing, and in 230 they could have got there in time. 116 were helped up, 94 came back by themselves. So the way is short enough nearly always; the bots just do not go. People may.
 - **The new missions are slower for the hands.** The same six, four players: before they were rewritten each counted 40 % of the time in 58 minutes, now 27 % in 105. Much of it is talk, walking and looking, and `quiet` on purpose. A bot cannot say whether that is boring. It can say that the third and fourth have nothing to hold in it.
 
 ### Ten worst, five best
@@ -40,10 +40,10 @@ The six rewritten missions, all sizes, twelve games each. Shares of each player'
 
 | | mission, act | seconds without anything (seed 1, 2) | place | from second | what was there, and what the friends did |
 |---|---|---|---|---|---|
-| 1 | 01 `home` | 110, 98 | the flat and the stairs, [3512, -25, -287] | 0, 0 | nothing the bots could use; all four walk about |
-| 2 | 05 `ride` | 90, 88 | in the cabin of the sky ride, [495, -33, -178] | 21, 27 | nothing. Two hang on the rope, the other two are not even near |
-| 3 | 09 `down` | 88, 84 | storey nine, [138, -4, 68] | 1, 1 | seven candles. All four wait until the guard has done his round |
-| 4 | 03 `among` | 83, 82 | the camp road, [2654, -32, -339] | 0, 0 | 11 to 14 things, all to the side of the road; all four walk past them |
+| 1 | 05 `ride` | 90, 88 | in the cabin of the sky ride, [495, -33, -178] | 21, 27 | nothing. Two hang on the rope, the other two are not even near |
+| 2 | 09 `down` | 88, 84 | storey nine, [138, -4, 68] | 1, 1 | seven candles. All four wait until the guard has done his round |
+| 3 | 03 `among` | 83, 82 | the camp road, [2654, -32, -339] | 0, 0 | 11 to 14 things, all to the side of the road; all four walk past them |
+| 4 | 01 `home` | 98, 42 | the flat and the stairs, [3511, -25, -277] and [3525, -25, -294] | 13, 0 | since today six or seven small things in the house; all four mostly walk past them |
 | 5 | 16 `wall` | 74, 62 | behind the palisade, [-315, -7, 47] | 0, 0 | one basket to light, for one of them; the others stand and wait for the lamps |
 | 6 | 09 `ward` | 45, 56 | the hospital, [138, -26, 55] | 11, 8 | one lamp, then three beds. One works or carries, three follow him |
 | 7 | 08 `wood` | 39, 57 | the stage, [141, -34, 261] and [147, -35, 263] | 23, 0 | two lights for two players; the others walk behind |
@@ -51,17 +51,18 @@ The six rewritten missions, all sizes, twelve games each. Shares of each player'
 | 9 | 16 `class` | 45, 44 | corridor and room 201, [-21, 5, -16] | 0, 0 | one chair; the scene ends for all when one sits |
 | 10 | 08 `storm` | 44, 34 | beside the stage, [148, -35, 263] | 0, 36 | as in `wood`: two are in the light, two are not in the play |
 
-- **Quiet on purpose:** 1, 2 and 9, and partly 3, 4 and 8. A slow beginning is no fault. But a quiet minute with four people is one in which three watch the fourth, and that is what the ideas below are about.
-- **2 is also the bots':** in both games two of four did not get up to the cabin and were lost or in a boat meanwhile. It takes whoever comes, and does not wait for the others.
-- **4, 7 and 10 are partly the bots':** plenty lies about there and they do not go looking for it. What the numbers do show: nothing on the way leads there.
-- Close behind: 03 `kitchen` 44, 32 · 13 `queue` 39, 31 · 06 `star` 27, 41 · 11 `wagons` 36, 32 · 11 `chase` 57, 9 · 15 `officers` 19, 48 · 09 `drive` 47, 19 · 08 `call` 34, 30.
-- Gone from the list since the first count: 05 `far` (36, now 16) and 08 `call`.
+- **Quiet on purpose:** 1, 2, 4 and 9, and partly 3, 5 and 8. A slow beginning is no fault. But a quiet minute with four people is one in which three watch the fourth, and that is what the ideas below are about.
+- **1 is also the bots':** in both games two of four did not get up to the cabin and were lost or in a boat meanwhile. It takes whoever comes, and does not wait for the others.
+- **3, 4, 7 and 10 are partly the bots':** plenty lies about there and they do not go looking for it. What the numbers do show: nothing on the way leads there.
+- Close behind: 03 `kitchen` 44, 32 · 02 `batteries` 51, 21 · 13 `queue` 39, 31 · 06 `star` 27, 41 · 15 `officers` 19, 48 · 09 `drive` 47, 19 · 08 `call` 34, 30 · 03 `ride` 47, 16.
+- Better since the first count: 01 `home` (110, 98 before its ten small situations), 05 `far` (36, now 16), 11 `wagons` (36, 32, now 23, 9) and 11 `chase` (57, 9, now 0, 9).
+- The set of ten is the same with the older and the newer 01, 02, 03 and 11; only 01 `home` went from first to fourth. Two games each, so a few seconds mean nothing.
 
 **The five best, and why they work** (longest time without anything; how much of his time each player counts):
 1. **06 `pens`** (0, 0 s; 85 to 100 %, apart from one who lay on the ground). Four cages, four directions, and each takes a moment of work while they come. Two were needed at once 83 and 86 % of the time, and the other two counted 86 and 87 % of it, the best in the game. Nobody has to be told where the fourth goes.
 2. **07 `dam`** (0, 0 s; 61 to 98 %). Two wedges at the two ends of the dam, thirteen metres apart, eight seconds of hammering each, and a fight round both for whoever does not hammer. The same job twice, too far apart for one, close enough to see and shout.
 3. **04 `The bowl`** (16, 9 s in 11 and 15 minutes; 66 to 86 %). Valves on two sides, cannon, grilles, wire, lashings: always more to do than hands, and it changes. Up to four things done at once, the most in the game. A friend on the ground is picked up here too: helping up took up to 20 % of a player's time.
-4. **03 `lane`** (11, 7 s; 66 to 92 %). Up to thirteen things in one street: push the van, cut the cords, hold the light, hold the shield, and a fight round all of it. Two needed at once 40 and 26 % of the time.
+4. **03 `lane`** (15, 7 s; 74 to 94 %). Up to thirteen things in one street: push the van, cut the cords, hold the light, hold the shield, and a fight round all of it. Two were needed at once for 5 and 11 % of the time in the newest version, 40 and 26 % in the one before: it has become more of a fight and less of a job for two.
 5. **08 `swords`** (9, 20 s; 61 to 94 %, one player only 13 %, on the ground or standing about). The ropes, crank and lever that were jokes three scenes ago are weapons now, on men who stand under them, and the rope of the flap keeps a whole troop out as long as somebody holds it.
 
 What they share: a job that holds one person in a place, something that comes for him, a second job in sight but out of reach, and tools everybody already knows. No order to work together anywhere. 03 `house` (0, 0 s) is as dense, but lasts only fourteen seconds now.
@@ -69,22 +70,22 @@ What they share: a job that holds one person in a place, something that comes fo
 ### Ten ideas for the ten places
 Each: two sentences for the idea, one line for building it, one for what I tried. Nothing in a mission was changed: I hung the props into the running game in memory, on c18095e3 unless it says otherwise. All of it can be left alone, and one person alone gets there too. Whether it is fun, nobody knows.
 
-**1. 01 `home`: the buzzer.** On the wall of the flat is the buzzer for a neighbour's box beside the north door, and the box opens only while somebody upstairs keeps his hand on it: one holds, one runs down past the man at the dryer, and the other two are free to find what else is wrong. In it are a bottle and a bandage, the only things anybody will have in his hands when the horn goes, and it counts as something found.
+**1. 05 `ride`: the skipper is coming already.** While two of you hang over the lake, the old skipper is already knocking on his boat, and whoever has stayed below has his hand on the shutter of the lamp: that is the next act, only at the same time. The two on the rope see from above whose lamp is coming, his or theirs, and call "dark!" and "light!", because the one at the lamp cannot see it.
+- Build: in `ride` one more beat that calls `call(c); told(c)` from `call.ts` as soon as `cable/goes` is set and somebody stands within 40 m of the lamp and is not in the cabin; and `done: (c) => c.id === 'call' && isIn(c)`, because later acts are asked as well and the ride would be cut off. For one player nothing changes.
+- Tried, all of it, by a script that puts one in the cabin and one at the lamp, not by players: both strands end at 90 s, instead of 159 s one after the other. How much of the lake can be seen from the cabin I have not looked at.
+
+**2. 09 `down`: his last round, for him.** Before he comes along he wants to have tried the window, the door handle and the book, as on every night, and he needs more than a minute for it: "One minute" becomes "One of you the window, one the handle", and what a friend has done he does not do himself. The one at the window sees where the engines stand and says it, the one at the handle hears whether somebody is behind it, the third signs, and the fourth lights the seventh candle.
+- Build: three `use` props with `work: 3` at `spot(9, -3.6, 11.2)`, `areas.handle` and `areas.book`, 0.9 m up; in `guard()`: a used one counts as his (`guard/pane` with `guard/east`, `guard/handle`, `guard/book`). His lines stay, only sooner.
+- Tried by a script that puts three at the three places and sets the counters the way the author would: he comes along after 26 s instead of 74. The middle of `areas.pane` lies outside the glass, so do not put the prop there.
+
+**3. 03 `among`: what he will ask.** Four fires beside the road each know one of the questions that will be asked at the table, and the one who warms his hands there hears it: the kettle the loaded gun, the soup line the number of friends, the brazier the toll road, the cobbler who gives the orders. Whoever is asked something that one of them has heard, and answers honestly, takes one spoon more off the count, so four go to four fires and tell each other on the way to the door.
+- Build: four `beats` with `c.near('kettle' | 'queue' | 'brazier' | 'cobbler', 7)`, a line each and `c.counters['hint/loaded' | 'all' | 'road' | 'order']`; one line in `answer()` in `table.ts`: heard and no lie, `uneasy(c, -1)`. With fewer players only the questions of `plan(n)`. Everybody hears lines, so the reward is for having been there, not for a secret.
+- Tried: only the ways. All four can be walked to, 38, 87, 124 and 129 m from the start. **`heavy` does not work in this act**: weapons are lowered, and then nobody can take hold.
+
+**4. 01 `home`: the buzzer.** On the wall of the flat is the buzzer for a neighbour's box beside the north door, and the box opens only while somebody upstairs keeps his hand on it: one holds, one runs down past the man at the dryer, and the other two are free to find what else is wrong. In it are a bottle and a bandage, for when the horn goes, and it counts as something found.
 - Build: `{ id: 'buzzer', at: [3518.4, -24.46, -289.2], via: 'use', radius: 2, hold: { open: [{ setProp: 'box', active: true }], shut: [{ setProp: 'box', active: false }], lasts: 4, wedge: 20 }, actions: [{ setProp: 'box', active: true }] }` and `{ id: 'box', at: [3506, -30.96, -283], via: 'use', radius: 1.8, actions: [{ setProp: 'buzzer', active: false }, { reward: 'bottle', at: … }, { reward: 'heal', at: … }] }`, `box` off in `setup`, one more `found()`.
 - The flat across has a door since today that one can hold (`life/door`). If that is enough hands for one act, hang the box on that hold instead of a buzzer.
 - Tried, once more on b8bc33e0: opens under his hand, shuts 4 s after, the friend gets both things; alone it is jammed after 20 s and he walks down himself (48 m).
-
-**2. 05 `ride`: the skipper is coming already.** While two of you hang over the lake, the old skipper is already knocking on his boat, and whoever has stayed below has his hand on the shutter of the lamp: that is the next act, only at the same time. The two on the rope see from above whose lamp is coming, his or theirs, and call "dark!" and "light!", because the one at the lamp cannot see it.
-- Build: in `ride` one more beat that calls `call(c); told(c)` from `call.ts` as soon as `cable/goes` is set and somebody stands within 40 m of the lamp and is not in the cabin; and `done: (c) => c.id === 'call' && isIn(c)`, because later acts are asked as well and the ride would be cut off. For one player nothing changes.
-- Tried, all of it, with one in the cabin and one at the lamp: both strands end at 90 s, instead of 159 s one after the other. How much of the lake can be seen from the cabin I have not looked at.
-
-**3. 09 `down`: his last round, for him.** Before he comes along he wants to have tried the window, the door handle and the book, as on every night, and he needs more than a minute for it: "One minute" becomes "One of you the window, one the handle", and what a friend has done he does not do himself. The one at the window sees where the engines stand and says it, the one at the handle hears whether somebody is behind it, the third signs, and the fourth lights the seventh candle.
-- Build: three `use` props with `work: 3` at `spot(9, -3.6, 11.2)`, `areas.handle` and `areas.book`, 0.9 m up; in `guard()`: a used one counts as his (`guard/pane` with `guard/east`, `guard/handle`, `guard/book`). His lines stay, only sooner.
-- Tried, with the counters set the way the author would: he comes along after 26 s instead of 74. The middle of `areas.pane` lies outside the glass, so do not put the prop there.
-
-**4. 03 `among`: what he will ask.** Four fires beside the road each know one of the questions that will be asked at the table, and the one who warms his hands there hears it: the kettle the loaded gun, the soup line the number of friends, the brazier the toll road, the cobbler who gives the orders. Whoever is asked something that one of them has heard, and answers honestly, takes one spoon more off the count, so four go to four fires and tell each other on the way to the door.
-- Build: four `beats` with `c.near('kettle' | 'queue' | 'brazier' | 'cobbler', 7)`, a line each and `c.counters['hint/loaded' | 'all' | 'road' | 'order']`; one line in `answer()` in `table.ts`: heard and no lie, `uneasy(c, -1)`. With fewer players only the questions of `plan(n)`. Everybody hears lines, so the reward is for having been there, not for a secret.
-- Tried: only the ways. All four can be walked to, 38, 87, 124 and 129 m from the start. **`heavy` does not work in this act**: weapons are lowered, and then nobody can take hold.
 
 **5. 16 `wall`: the second rack.** A second rack of rockets stands on the terrace, on the wrong side, and in the forty seconds before the lamps it can be pulled down to the wall while somebody else has his hand on the basket and says when it begins. When the towers roll, each rack burns only the tower in front of it, so two light at two ends, the third has the man with the white light and the fourth those who come round the buildings; if it was never moved, the first rack burns both, as today.
 - Build: `{ id: 'rack2', at: [-343, -4.1, 51.5], via: 'use', radius: 2.4, heavy: { to: [-323, -6.9, 52], within: 2.5 }, actions: [{ setProp: 'match2', active: true }] }`, `match2` as `use` there; in `rockets()` `k % 2` picks the tower, so give each rack its own `k`. The model follows `props[].position`.
@@ -119,41 +120,45 @@ Each: two sentences for the idea, one line for building it, one for what I tried
 - Build: `{ id: 'pin', at: [-1121.5, 19.7, 10.6], via: 'use', radius: 2, work: 6, actions: [{ collapse: WALL, panels: [2] }] }`, off again when the third wagon is gone anyway.
 - Tried: 24 m on foot from `before`; 6.0 s for one, 3.8 for two, and only the middle wagon is gone. Ramming and driving round stay as they are.
 
-**If only three get built:** 2, 3 and 11. 2 and 3 are nearly only wiring: everything they need stands there, and I saw both run to the end. 11 is the one for a fight: only its hauling is tried, not the line in `volley()`. Since today `heavy` is used in 02 (the cart) and 03 (the hand cart in `call`), `hold` in 01 (a door) and 08 (the flap): good places to copy from.
+**If only three get built:** 1, 2 and 11. 1 and 2 are nearly only wiring: everything they need stands there, and I saw both run to the end. 11 is the one for a fight: only its hauling is tried, not the line in `volley()`. Since today `heavy` is used in 02 (the cart) and 03 (the hand cart in `call`), `hold` in 01 (a door) and 08 (the flap): good places to copy from.
 
 **Two traps for whoever builds them.** A `use` prop exactly on the floor may be hidden by the floor and never answer: put it 0.9 m up. And `heavy` needs raised weapons, a hand on `use`, and a way without a high kerb: try the line first.
 
 **What I took from where.** I could read only what a search shows of these pages, not the pages themselves.
-- *It Takes Two* (1, 2, 7): one works something here and it changes something over there, and each of the two is needed for the other's joke. [Interview with Josef Fares, Inverse](https://www.inverse.com/gaming/josef-fares-it-takes-two-interview), [AV Club](https://www.avclub.com/josef-fares-it-takes-two-interview), [Unreal Engine](https://www.unrealengine.com/developer-interviews/it-takes-two-lovingly-marries-story-and-gameplay-together), [Push Square](https://pushsquare.com/news/2021/03/hands_on_co-op_puzzle_adventure_it_takes_two_offers_outrageous_variety). Not taken: that both *must*. With us one alone has to get there too.
+- *It Takes Two* (1, 4, 7): one works something here and it changes something over there, and each of the two is needed for the other's joke. [Interview with Josef Fares, Inverse](https://www.inverse.com/gaming/josef-fares-it-takes-two-interview), [AV Club](https://www.avclub.com/josef-fares-it-takes-two-interview), [Unreal Engine](https://www.unrealengine.com/developer-interviews/it-takes-two-lovingly-marries-story-and-gameplay-together), [Push Square](https://pushsquare.com/news/2021/03/hands_on_co-op_puzzle_adventure_it_takes_two_offers_outrageous_variety). Not taken: that both *must*. With us one alone has to get there too.
 - *Left 4 Dead 2* (6, 11, 12): the enemy makes people help each other, not a rule. Cans carried by some and covered by others. [Booth, GDC 2009](https://cdn.fastly.steamstatic.com/apps/valve/2009/GDC2009_ReplayableCooperativeGameDesign_Left4Dead.pdf), [Crescendo events](https://left4dead.fandom.com/wiki/Crescendo_Event), [Scavenge](https://left4dead.fandom.com/wiki/Scavenge_Mode), [the Atrium](https://primagames.com/eguides/left-4-dead-2-eguide/walkthrough/scavenge-mode/dead-center-atrium).
 - *Sea of Thieves* (5, 10): no roles, but more stations than hands, so that everybody finds his own and changes when it burns. [Game Developer](https://www.gamedeveloper.com/design/how-emotional-psychology-and-the-goonies-inspired-i-sea-of-thieves-i-), [Windows Central](https://www.windowscentral.com/the-sea-of-thieves-vision-interview), [Crews, wiki](https://seaofthieves.wiki.gg/wiki/Crews).
-- *Heists in GTA Online* (2, 3, 4, 8): four different jobs in four places at the same time, that meet again at the end, so that nobody is only the escort of another (that last part is my reading, not theirs). [Softpedia on the mechanics](https://news.softpedia.com/news/Rockstar-Explains-GTA-5-Online-Heists-Mechanic-467998.shtml), [Kotaku](https://kotaku.com/heres-what-gta-onlines-heists-will-look-like-1671685562), [the Prison Break, GTA BOOM](https://www.gtaboom.com/gta-online-heist-the-prison-break-1643).
+- *Heists in GTA Online* (1, 2, 3, 8): four different jobs in four places at the same time, that meet again at the end, so that nobody is only the escort of another (that last part is my reading, not theirs). [Softpedia on the mechanics](https://news.softpedia.com/news/Rockstar-Explains-GTA-5-Online-Heists-Mechanic-467998.shtml), [Kotaku](https://kotaku.com/heres-what-gta-onlines-heists-will-look-like-1671685562), [the Prison Break, GTA BOOM](https://www.gtaboom.com/gta-online-heist-the-prison-break-1643).
 
 ### All acts, four players
 Seconds for seed 1, seed 2. (q) is an act its author marked `quiet`. "Things to do there": different things within 45 m of any of them at the same moment (fight, a prop, a car, somebody to distract). "Done at once": different things that two or more of them did at the same moment. "Lost": time in which the bots did not find the way, not counted.
 
 | mission | act | act lasts, s | longest nothing, s | things to do there, usually / at most | done at once, at most |
 |---|---|---|---|---|---|
-| 01 | home (q) | 110, 98 | 110, 98 | 0 / 0 | 0 |
-| 01 | run (q) | 69, 67 | 21, 20 | 1 / 2 | 1 |
-| 01 | armed | 194, 78 | 17, 23 | 4 / 6 | 3 |
-| 01 | drive | 87, 268 | 21, 19 | 3 / 4 | 2 |
-| 01 | overpass (q) | 9, 7 | 7, 0 | 2 / 2 | 2 |
-| 01 | truck | 169 | 15 | 3 / 4 | 2 |
-| 02 | line (q) | 20, 20 | 8, 8 | 2 / 3 | 2 |
-| 02 | strip | 15, 17 | 14, 15 | 4 / 8 | 1 |
-| 02 | gate | 38, 40 | 15, 0 | 7 / 9 | 2 |
-| 02 | out | 128, 206 | 17, 11 | 3 / 4 | 2 |
-| 02 | motel | 45, 39 | 11, 27 | 3 / 4 | 2 |
+| 01 | home (q) | 110, 56 | 98, 42 | 6 / 7 | 1 |
+| 01 | run (q) | 68, 72 | 22, 26 | 1 / 3 | 1 |
+| 01 | armed | 31, 21 | 13, 15 | 6 / 6 | 2 |
+| 01 | truck | 54, 86 | 12, 11 | 4 / 4 | 2 |
+| 01 | drive | 389, 89 | 14, 23 | 3 / 4 | 2 |
+| 01 | overpass (q) | 24, 7 | 23, 7 | 2 / 3 | 2 |
+| 02 | line (q) | 20, 20 | 10, 0 | 2 / 3 | 2 |
+| 02 | strip | 17, 17 | 11, 15 | 5 / 8 | 2 |
+| 02 | ines (q) | 119, 122 | 27, 24 | 2 / 7 | 3 |
+| 02 | batteries | 72, 86 | 51, 21 | 6 / 7 | 2 |
+| 02 | gate (q) | 96, 34 | 12, 23 | 3 / 6 | 3 |
+| 02 | out | 135, 209 | 30, 14 | 2 / 4 | 2 |
+| 02 | motel | 58, 44 | 23, 30 | 3 / 5 | 2 |
 | 03 | among (q) | 83, 82 | 83, 82 | 11 / 14 | 0 |
 | 03 | kitchen (q) | 90, 57 | 44, 32 | 8 / 11 | 2 |
 | 03 | supper (q) | 95, 79 | 7, 7 | 9 / 10 | 1 |
 | 03 | house | 14, 15 | 0, 0 | 9 / 10 | 2 |
-| 03 | keys (q) | 12, 27 | 5, 0 | 8 / 11 | 1 |
-| 03 | lane | 51, 67 | 11, 7 | 11 / 13 | 2 |
-| 03 | ride (q) | 51, 81 | 14, 39 | 4 / 13 | 2 |
+| 03 | keys (q) | 12, 28 | 5, 5 | 8 / 11 | 2 |
+| 03 | lane | 65, 92 | 15, 7 | 11 / 13 | 2 |
+| 03 | ride (q) | 80, 46 | 47, 16 | 5 / 13 | 3 |
 | 03 | wash (q) | 17, 17 | 0, 0 | 2 / 3 | 1 |
-| 03 | home (q) | 76, 76 | 24, 17 | 1 / 1 | 1 |
+| 03 | hide (q) | 33, 33 | 10, 14 | 0 / 1 | 1 |
+| 03 | call (q) | 114, 71 | 14, 29 | 1 / 1 | 1 |
+| 03 | home (q) | 42, 82 | 21, 25 | 2 / 2 | 2 |
 | 04 | Below (q) | 60, 45 | 15, 10 | 10 / 10 | 3 |
 | 04 | The bowl (q) | 655, 919 | 16, 9 | 6 / 10 | 4 |
 | 04 | The tower (q) | 60, 60 | 11, 22 | 3 / 6 | 2 |
@@ -224,12 +229,12 @@ Seconds for seed 1, seed 2. (q) is an act its author marked `quiet`. "Things to 
 | 10 | star (q) | 96, 64 | 23, 13 | 4 / 7 | 1 |
 | 10 | court (q) | 24, 22 | 0, 0 | 4 / 5 | 2 |
 | 10 | names (q) | 37, 58 | 5, 12 | 5 / 5 | 1 |
-| 11 | load (q) | 11, 10 | 0, 0 | 1 / 1 | 1 |
-| 11 | chase | 976, 60 | 57, 9 | 1 / 2 | 2 |
-| 11 | run | 5, 274 | 0, 19 | 2 / 3 | 2 |
-| 11 | wagons | 110, 538+160 lost | 36, 32 | 3 / 3 | 2 |
-| 11 | gold | 37, 158+1 lost | 10, 46 | 3 / 3 | 2 |
-| 11 | porch (q) | 3 | 0 | 3 / 3 | 1 |
+| 11 | load (q) | 11, 10 | 0, 0 | 3 / 3 | 1 |
+| 11 | chase | 41, 50 | 0, 9 | 1 / 2 | 1 |
+| 11 | run | 369, 458 | 15, 17 | 3 / 5 | 3 |
+| 11 | wagons | 170, 9 | 23, 9 | 3 / 4 | 2 |
+| 11 | gold | 84, 37 | 54, 0 | 3 / 4 | 2 |
+| 11 | porch (q) | 3, 3 | 0, 0 | 2 / 3 | 2 |
 | 12 | candles (q) | 7, 7 | 0, 0 | 1 / 5 | 0 |
 | 12 | quiet (q) | 227, 224 | 39, 16 | 6 / 10 | 2 |
 | 12 | dark (q) | 230, 395 | 17, 22 | 5 / 9 | 2 |
