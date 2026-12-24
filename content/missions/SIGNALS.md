@@ -1307,10 +1307,21 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 | door/lamp | The lamp at McCoy is on. |
 | aim | Never seen. Where the barrel points. |
 
-**Life.** Ten small situations, `content/missions/14-office-hours/life.ts`. `life/<id>` is given when its prop has been used (for `peg`: shot), `life/<id>/met` when somebody has come close and is looked at, `life/<id>/over` when it is broken off for good. `<id>` is wait, hats, printer, planes, hours, fish, flag, stamp, wedge or aim. Not every one of them has all three. Besides these:
+**Life.** Ten small situations, `content/missions/14-office-hours/life.ts`. `life/<id>/met` when somebody has come close and is looked at, `life/<id>/over` when it is broken off for good. `<id>` is wait, hats, printer, planes, hours, fish, flag, stamp, wedge or aim. Not every one of them has all three. Besides these:
 
 | Signal | What there is to see and hear |
 |---|---|
+| life/wait | Three stamps, one after another. The three get up and go home. |
+| life/hats | A hard hat taken from the shelf. |
+| life/printer | A tiny screw picked up from the floor. He cheers. |
+| life/planes | You let a paper plane fly, the whole length of the lobby. |
+| life/hours | The hands of a wall clock are turned to five. Two chairs, two thank-yous. |
+| life/fish | A bucket lifted, water. He calls the others out of the hall. |
+| life/flag | You raise the spare red flag. Everybody around the gun lies down. |
+| life/stamp | One stamp, very loud. The clerk calls the crew to the table. |
+| life/wedge | An oak wedge pulled out, and the platform begins to roll. |
+| life/peg | The wedge splits under a shot, and it rolls twice as fast. |
+| life/aim | A box of cartridges lifted out of the grass. |
 | life/wait/call | A hand bell, and a number called out. Every 22 s. |
 | life/wait/call/0, /1, /2 | Which of the three thinks it was theirs. |
 | life/hats/off | It has got loud: a hat does not help any more. |

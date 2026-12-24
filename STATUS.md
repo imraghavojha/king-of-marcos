@@ -1,5 +1,5 @@
-state: working
-step: life in mission 14, "Office Hours": all ten are in, the lab is counting
+state: ready
+step: life in mission 14, "Office Hours": all ten are in. Two comparisons over more seeds are still running, see Tested
 
 ## Take over
 - `content/missions/14-office-hours/life.ts` (new), `src/client/stage/missions/14-life.ts` (new), `tests/missions/life-14.test.ts` (new, 36 tests)
@@ -16,7 +16,22 @@ step: life in mission 14, "Office Hours": all ten are in, the lab is counting
 2. *stamp*: "Work on this gun has ended." The crew leaves it and queues for its copy, 55 s.
 3. *wedge*: pull it, and the barrel rolls to the powder wagons by itself in 13 s. No horn, so the author's waves are not called before the shot.
 
-@@TESTED@@
+## Tested
+Before is my first commit (4f56e54), after is d254a33, both on the same new packs.
+
+| | Before | After |
+|---|---|---|
+| `npm run lab -- 14 --seeds 3 --budget 300` | 48 games, all 34 ordinary ones finish, 5 findings, 240 min of play | 48 games, all 34 ordinary ones finish, 3 findings, 238 min of play |
+| `npm run lab -- moments 14` | 10 of 14 see it | 11 of 14 see it, but not the same ones |
+| `npm run lab -- curve 14` | 7:04 and 12:39, nothing to complain about | 9:04 and 6:15, nothing to complain about |
+
+- `tests/missions/life-14.test.ts`: 36 of 36. For every situation: it runs without a player, on the ground and through no wall; passed by; watched; used; spoiled. All ten together: the same after save and restore, the same picture for a late joiner before, in the middle and after, nothing floats.
+- `office.test.ts` and `office-bench.test.ts`: 22 of 22. `tsc` clean.
+- `c-signals`, `all`, `occupied` and `tests/stage`: 88 pass, 10 fail, and the same 10 fail without my work. One of them is mission 14: seven signals of the bench and the props `proof` and `lay` have no line in SIGNALS.md yet. They belong to the bench, so I have left them.
+
+**Two things that are not simply "as before":**
+- With only the first four in, two of 48 games did not finish (wanderer 1 at (-513, 7, 37), trespasser 1 at (-711, 12, 10)). None of my men or props is within 75 m of either. The second is a pit about three metres deep, and the bot hops in it until its time is over. With all ten in, the same players finish. @@PAIRS@@
+- In the ride with the crane, "runs back" now has the drop into the forge in sight for 49 % of it, before 60 %; half is needed. @@BACK@@
 
 ## Pictures, please
 **One film, 60 s, in which nobody shoots.** Mission 14, act `gun`, night as the mission has it, start at (-716, 14, 98), weapon down:
@@ -55,9 +70,9 @@ Why, from `npm run lab -- curve 14` on the first commit (two games alone, 7:04 a
 `store` and `gun` together are 70 and 71 % of the mission, one after the other, and both are the same: get to a thing in the open while men come from all sides. Only climbing, sabotage and the bench differ from fighting. Nobody ever has to sneak or pretend.
 
 The change, in four steps:
-1. **New act `permit`, about 2:30, after `store`.** The goal is a sheet of paper: "Work on this gun has ended." Room 2203 in Ingram, (-653, 0.03, 213), level 2, 60 m from Supple and out of the smoke. The professor has the form, because everybody asks the professor. Weapons stay outside the door.
+1. **New act `permit`, about 2:30, after `store`.** The goal is a sheet of paper: "Work on this gun has ended." Room 2203 in Ingram, (-653, 0.03, 213), level 2, about 85 m from the store and out of the smoke. The professor has the form, because everybody asks the professor. Weapons stay outside the door.
 2. **It needs a stamp and a hat.** The stamp is on the desk of whoever sits at the bench, so the forge is seen a second time, after the boiler: cold, full of steam, and with nobody at the hammer. That is the place that comes back changed. The hat makes the walk across the lawn quiet, as it already does on the site.
-3. **`gun` begins quiet.** From (-716, 14, 98) past the recruits (-723, 87) to the table (-750, 91), 45 m, weapon down. Whoever shoots or runs has the fight there is now, all of it. Whoever hands in the sheet has 55 s with the crew in the queue. Then the wedge or the hoist, and the match.
+3. **`gun` begins quiet.** From (-716, 14, 98) past the recruits (-723, 87) to the table (-750, 91), 35 m, weapon down. Whoever shoots or runs has the fight there is now, all of it. Whoever hands in the sheet has 55 s with the crew in the queue. Then the wedge or the hoist, and the match.
 4. **The shot is where the fight starts, not where it ends.** Send the first and the second wave on `gun/hits` instead of on `gun/first`, and let `learned` be the way out through them, 60 to 90 s.
 
 In numbers: `gun` from 95 % fighting to about 40 %, the longest fight in one piece from over four minutes to under two, and the straight run from 7:04 to about 10 minutes. This is an estimate from the lengths of the ways, not a measurement.
