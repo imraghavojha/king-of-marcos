@@ -6,7 +6,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, one, play, rise, seek, tell, towards, type Step } from './cast.ts';
 import { barAt, bars, FLIGHT, HERS } from './places.ts';
 import { dark, first } from './dark.ts';
-import { climbers, WAY } from './stairs.ts';
+import { climbers, DARK, WAY } from './stairs.ts';
 import { barred, door, next as nextTo, out, SILL_B, swing, WEDGE } from './door.ts';
 import { toHers, nearest } from './houses.ts';
 import { flat, go, say, slots } from './trial.ts';
@@ -248,6 +248,7 @@ export const props = [
   { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, actions: [] as Action[] })),
   { id: 'wedge', at: WEDGE, via: 'use' as const, radius: 1.7, work: 1.5, actions: [] as Action[] },
+  { id: 'taper', at: DARK, via: 'use' as const, radius: 0.1, actions: [] as Action[] },
   { id: 'beam', at: WAY[0], via: 'use' as const, radius: 0.1, actions: [] as Action[] },
 ];
 export const off0: Action[] = props.map((p) => ({ setProp: p.id, active: false }));

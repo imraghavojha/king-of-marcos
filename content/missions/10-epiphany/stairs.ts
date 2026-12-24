@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cast, doing, one, rise, seek, towards } from './cast.ts';
+import { bang, cast, doing, one, rise, seek, towards } from './cast.ts';
 import { HERS } from './places.ts';
 import { flat, slots } from './trial.ts';
 
@@ -23,6 +23,8 @@ const FILE: { at: number; lit: UnitId[]; dark: UnitId[] }[] = [
   { at: 41, lit: ['penitent', 'levy'], dark: ['penitent', 'penitent'] },
 ];
 const many = (n: number, players: number) => Math.ceil(players / 2) + (n === 2 ? 1 : 0);
+/** At the top of the stairs, where one sees into her room through the gap. */
+const LANDING: Vec3 = [-158.8, -21.5, 649.6];
 /** Those without a light keep away from it: through the big room and the other gap in the wall, and then to her. It is her they have come for. */
 const ROUND: Vec3[] = [[-161.65, -25.8, 639.2], [-161.65, -25.8, 639.2], [-161.6, -21.5, 646.8], [-155, -21.5, 648.4], [-152.75, -21.5, 651.2], [-152.6, -21.5, 653.8], [-152.3, -21.5, 655.8], HERS];
 
@@ -41,6 +43,8 @@ export function along(s: number): { at: Vec3; dx: number; dz: number } {
 /** 0: lengthwise on their shoulders, as it has to be on the stairs. 1: across, in front of them. */
 export const across = (s: number) => Math.max(0, Math.min(1, (s - HEAD - 0.6) / 2.2));
 
+/** Where the candle is while nobody has one. */
+export const DARK: Vec3 = [-162, -60, 627];
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 /** `t` seconds of her work are done, of `all`. */
 export function climbers(c: C, t: number, all: number) {
@@ -51,12 +55,25 @@ export function climbers(c: C, t: number, all: number) {
     const from = free(9), file = FILE[n], k = many(n, c.players.length);
     if (from) {
       counters['wire/sent'] = n + 1;
-      file.lit.slice(0, k).forEach((unit, i) => c.act({ spawn: { unit, at: [from[0], from[1], from[2] - i * 0.9], group: UP, fixed: true } }));
+      file.lit.slice(0, k).forEach((unit, i) => c.act(one(UP, unit, [from[0], from[1], from[2] - i * 0.9])));
+      counters['wire/came'] = c.tick;
       file.dark.slice(0, k).forEach((unit, i) => c.act(one(UNLIT, unit, [from[0] + 0.5, from[1], from[2] - (k + i) * 0.9])));
       c.act({ signal: 'wire/come' });
     }
   }
-  for (const i of cast(c, UNLIT)) {
+  // Whoever has the candle stops on the landing and holds it up. He waits for the other one, but not for long, and not once somebody shoots.
+  const other = cast(c, UNLIT), there = other.some((i) => (counters['unlit/' + v.id[i]] ?? 0) > 4), late = since(c, 'wire/came') > 11;
+  cast(c, UP).forEach((i, k) => {
+    if (a.calm[i] !== 1 || a.steady[i] < 4e9) { a.steady[i] = 4e9; a.calm[i] = 1; }
+    if (a.stun[i] || a.vy[i]) return;
+    const key = 'lit/' + v.id[i], at: Vec3 = [v.x[i], v.y[i], v.z[i]], upstairs = at[1] > HERS[1] - 0.8;
+    if (up(c).some((p) => flat(p.position, at) < (upstairs ? 4 : 7) && Math.abs(p.position[1] - at[1]) < 2) || (upstairs && (there || late || !other.length || bang(c, at, 14)))) { rise(c, UP, i); a.rage[i] = 150; return; }
+    if ((counters[key] ?? 0) > 2 && !upstairs) counters[key] = 0;
+    const leg = counters[key] ?? 0, to: Vec3 = leg < 3 ? ROUND[leg] : [LANDING[0] - (k % 2) * 0.9, LANDING[1], LANDING[2] - Math.floor(k / 2)];
+    if (!(leg ? towards(c, i, to, 2.8) : seek(c, key, i, to, 3.4))) return;
+    if (leg < 3) counters[key] = leg + 1; else doing(c, i, 'salute', HERS);
+  });
+  for (const i of other) {
     if (a.calm[i] !== 1 || a.steady[i] < 4e9) { a.steady[i] = 4e9; a.calm[i] = 1; }
     if (a.stun[i] || a.vy[i]) continue;
     const key = 'unlit/' + v.id[i], at: Vec3 = [v.x[i], v.y[i], v.z[i]];
@@ -67,6 +84,10 @@ export function climbers(c: C, t: number, all: number) {
     if (flat(at, HERS) < 2.4 || up(c).some((p) => flat(p.position, at) < 2.3 && Math.abs(p.position[1] - at[1]) < 1.5)) { rise(c, UNLIT, i); a.rage[i] = 150; continue; }
     if ((leg && leg < ROUND.length - 1 ? towards(c, i, ROUND[leg], leg < 3 ? 4.2 : 3.6) : seek(c, key, i, ROUND[leg], 4.2)) && leg < ROUND.length - 1) counters[key] = leg + 1;
   }
+  // The one candle. The picture draws it where this is.
+  const front = slots(c, UP).filter((i) => a.hp[i] > 0).sort((i, j) => way(i) - way(j))[0], taper = g.s.props.find((p) => p.id === 'taper');
+  function way(i: number) { return flat([v.x[i], 0, v.z[i]], HERS) + 4 * Math.abs(v.y[i] - HERS[1]); }
+  if (taper) taper.position = front === undefined ? [...DARK] : [v.x[front] - 0.34 * Math.sin(v.yaw[front] + 0.5), v.y[front] + 1.25, v.z[front] - 0.34 * Math.cos(v.yaw[front] + 0.5)];
   // Up there in the dark nobody waits for his turn, and nobody lies down because it was loud.
   for (const group of [UP, CARRY, UNLIT]) for (const i of slots(c, group)) if (c.tick % 15 === 0 && a.hp[i] > 0 && !v.pose[i] && up(c).some((p) => flat(p.position, [v.x[i], 0, v.z[i]]) < 10 && Math.abs(p.position[1] - v.y[i]) < 2.5)) a.rage[i] = 30;
   return n;

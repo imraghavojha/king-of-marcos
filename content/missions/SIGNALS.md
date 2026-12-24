@@ -1607,6 +1607,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | push/beam | Four men in her back yard take up a beam and come in step. |
 | ram/blow | It hits the wall on the landing while they turn it across. |
 | ladder/fall | They let go of it. It lies on the floor of her room. |
+| taper | The one candle on her stairs, in the hand of whoever is in front. Everybody behind him is in the dark. |
 | beam | The beam itself. It is where it is: on four shoulders, across the landing, on the floor. |
 | captain/leans | He is out of breath, and leans on the sword. |
 | captain/grips | His fist closes over the key, and he gets up. Whoever had a hand on it is pushed off. Once. |
