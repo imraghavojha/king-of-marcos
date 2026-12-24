@@ -1,6 +1,8 @@
 state: ready
-step: done up to build b8bc33e0: signals, voices, under water, steps; the fire of 12 is ready before it is in build
+step: signals done up to build b6152d50; the next archive of voices follows when 3, 5, 6, 7 and 13 to 16 have been changed after their critics
 ## Take over
+**Signals of `build` b6152d50, no new sound files.** 4: all 44 names `road/...` (seven fires, each heard from its own place when the talk stops and when they get up; the three horses). 14: `bench/...`. 15: the casks in the stairwell (1.3 s of creaking, then the fall, then the boom) and the hammer; `hall/crash` is steel now and `hall/in` forks on plates, as SIGNALS.md says. 1: `home/box`. 2: nine things that had no written reason.
+**Cast:** `prisoner` and `rider`. **`voice/script.py` did not see the lines of `blanco.ts`** (15 of them, the helper is called `line` there). It does now, and a test looks after it. 122 lines of b6152d50 wait for the next archive, the four of mission 1 among them.
 **50 more voices** for the new lines of `build` b8bc33e0: `voices-calm-3.tar` in the conversation, 3.4 MB, sha256 `ed5769979e23d6c0508913cebf17449ffedc8fecbe0647e3a68807956ddb426b`. It comes on top of `voices-calm-2.tar` and is taken in the same way. With both, every line of b8bc33e0 has a calm voice. Not a prerelease: creating one was refused (403), so it goes by the conversation like the others. The acted takes stay with the Mac.
 **The fire of 12** (`fire/*`, river-side): `sfx/blaze.py` makes six new sounds, first of all the bell that falls through the house. Not in `build` yet, the sounds are ready.
 **6, `cobbler/stands`** was silent and is heard now: it ends the nine seconds in which his keys can be taken. Both it and `cobbler/kneels` come from where he is.
@@ -14,7 +16,7 @@ step: done up to build b8bc33e0: signals, voices, under water, steps; the fire o
 **`lib/phone.py`: several phone lines at once.** Each call to the phone codec has a folder of its own under `work/call` and takes it away afterwards. `JOBS=8 python voice/finish.py` is safe again.
 ## Tested
 - Nobody has listened to anything here. These are numbers.
-- `tools/audio/listen/*.test.mjs`: 86 of 86 (18 of them for water and steps). New: every signal that the code of a mission really sends has a sound or a written reason (`listen/sent.mjs`, not only what is in SIGNALS.md); the chest is heard where it is and ends; the snoring begins and ends in the seconds of the host; what covers a foot is louder than the foot.
+- `tools/audio/listen/*.test.mjs`: 87 of 87 (18 of them for water and steps). New: every signal that the code of a mission really sends has a sound or a written reason (`listen/sent.mjs`, not only what is in SIGNALS.md); the chest is heard where it is and ends; the snoring begins and ends in the seconds of the host; what covers a foot is louder than the foot.
 - At the distance at which the host stops counting feet, against your own step on carpet (-41 dBFS): the sleeper -24 at 7.5 m, the chest -21 at 5.5 m, the books -13 at 22 m, the music -24 at 30 m, the ceiling -22 at 80 m.
 - Under water, loudest 0.3 s before the dull filter: pressure on the ears -31 dBFS, own arms -30, bubbles -32, heart -35 with full lungs and -21 with empty ones, chest -32 to -23, choking -20, first breath after 7 s -19, after 12 s -14.
 - Steps by distance: 1.7 to 2.1 a second at 1.6 m/s, 2.5 to 2.9 at 3.5, 3.3 to 3.8 at 6. With feet: every step at the moment and in the place of its foot, none besides.
@@ -26,6 +28,7 @@ step: done up to build b8bc33e0: signals, voices, under water, steps; the fire o
 ## Pictures, please
 None.
 ## Needs from others
+- **tools/lab/arrow.ts** (not mine): `tsc` stops there in `build` b6152d50, `Property 'dive' does not exist on type 'World'`. The field is called `under` now.
 - **Locomotion:** `import { footfall } from '../../audio/steps.ts'` and one call at the moment a foot begins to carry him, `footfall(playerId, 0 | 1, x, y, z)` with the place of the sole in the world: today that is where `stand()` in `animator.ts` sets `f.planted = true`, in `motion/feet.ts` where `step` ends with `f.down = true`. Call it for every such moment and for all four players; what is no step the sound leaves out itself, and speed, stance and ground it knows.
 - 12: `SIGNALS.md` does not say that the sleeper snores without a signal. If his times change (`snores` in `life.ts`), a test here says so.
 - 15: `SIGNALS.md` says `life/beds/snoren`, the code sends `life/beds/snore0` to `snore2`. The sound follows the code.
