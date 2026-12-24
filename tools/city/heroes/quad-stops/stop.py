@@ -65,7 +65,7 @@ class Spot:
             made.append(tiled(self.kit, f"{self.tag}.{name}.{key}", [self.P(*p) for p in pts], 0, over=over, step=(5.2, 6)))
             for p in made[-1]: p.props["supports"] = by
         def caps(m):
-            for e, t in ((q[0], a), (q[1], b), (q[2], b), (q[3], a)): m.tube((*e[:2], e[2] + 0.03), (*t[:2], t[2] + 0.04), 0.075, RIDGE, 8)
+            for e, t in ((q[0], a), (q[1], b), (q[2], b), (q[3], a)): m.tube((*e[:2], e[2] + 0.07), (*t[:2], t[2] + 0.07), 0.075, RIDGE, 8)
             m.tube((a[0] - 0.06, vm, ridge + 0.04), (b[0] + 0.06, vm, ridge + 0.04), 0.095, RIDGE, 10)
             for e, t in zip(q, q[1:] + q[:1]): m.beam((*e[:2], eave - 0.1), (*t[:2], eave - 0.1), 0.05, 0.2, BEAM)
         self.solid(f"{name}.ridge", a[0], vm - 0.1, b[0], vm + 0.1, ridge - 0.12, ridge + 0.12, caps, "rail", "woodPost", supports=made[0][0].name)

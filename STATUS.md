@@ -1,5 +1,5 @@
-state: working
-step: quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist and quad-stops are ready; now quad-stop-woods, the last one
+state: done
+step: the whole brief is built: all eight folders are ready and none of them has been seen in the game yet
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
@@ -7,6 +7,7 @@ step: quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptis
 - `tools/city/heroes/quad-mccarty` (ready): the same command in its folder.
 - `tools/city/heroes/quad-baptist` (ready): the same command in its folder. Its furniture comes partly from the new `quad-boiler/parish.py`, which quad-mccarty uses too.
 - `tools/city/heroes/quad-stops` (ready): the same command in its folder. Three small stops and the big one along North LBJ, and the guard booth.
+- `tools/city/heroes/quad-stop-woods` (ready): the same command in its folder. It takes the shelter's parts from `quad-stops/stop.py`.
 ## Tested
 - `tools/cloud/setup.sh`: Ready, types and sim tests pass, lab 01 played 16 games.
 - quad-boiler: staged (792 panels); 9 of 9 routes of walks.json walk with the game's movement and with the occupation shown; 324000 rays from the named places reach the sky only through broken panes; looked at with a plain software renderer from 24 views, not in the game.
@@ -18,6 +19,8 @@ step: quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptis
 - quad-mccarty: staged (557 panels); 9 of 9 routes walk with the occupation shown, one of them the drop from the loft; 306000 rays from the named places, none reaches the sky (before the last two wall pieces at the stage door were added); with every wall gone no roof panel stays up; looked at from 28 software views, not in the game.
 - quad-baptist: staged (328 panels); 9 of 9 routes walk with the occupation shown, one of them through the pool; 234000 rays from the named places, none reaches the sky; with every wall gone no roof panel stays up; looked at from 32 software views, not in the game and not together with landmark-baptist.
 - quad-stops: staged (284 panels); 13 of 13 routes walk with the occupation shown; 30000 rays from the desk and the booth, none reaches the sky; with every wall and post gone no roof panel stays up; looked at from 28 software views, not in the game. The stager says the height is 2.5 m against 5.6 m in the survey: explained in NOTES.md.
+- quad-stop-woods: staged (77 panels); 4 of 4 routes walk with the occupation shown; with the wall and all posts gone no roof panel stays up; looked at from 14 software views, not in the game. It is open on all sides, so there was nothing to test for holes.
+- Whole project, 24 December: `npx tsc --noEmit` passes (it does not cover `quad-boiler/nodes.ts` and `quad-hill/campus.ts`, which I checked by themselves). `npm test`: 557 of 568 pass. The 11 that fail are five in `tests/stage/stage.test.ts` and six in `tests/missions`, the groups the README names as known; I did not compare them one by one with an older state. `tools/city/buildings/hero.test.ts` cannot run here: `heroes/example/model.glb` is not in the cloud.
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -74,9 +77,20 @@ quad-stops:
 4. (-230.5, -15.6, -179.0) -> (-234.7, -16.1, -190.6), 21:00, set `occupied`: the toll post. Do arms and sandbags stand right on the lanes?
 5. (-214.2, -13.8, -175.0) -> (-215.6, -14.5, -171.5), 9:00, inside: the shuttle desk.
 6. (-233.8, -15.9, -192.6) -> (-235.6, -16.6, -189.0), 21:00, inside: the booth.
+
+quad-stop-woods:
+1. (-293.4, -11.0, 212.4) -> (-287.3, -11.6, 200.2), 9:00, clear: from Woods Street. Do paving and kerb meet?
+2. (-298.7, -10.0, 193.0) -> (-287.3, -12.0, 200.2), 17:00, clear: from the lawn. Do the trees leave the roof free?
+3. (-283.2, -11.4, 204.0) -> (-284.3, -11.6, 199.7), 9:00, clear: the owl.
+4. (-285.9, -11.0, 212.2) -> (-287.3, -11.6, 200.2), 21:00, set `occupied`: fire and sandbags at the kerb.
+5. (-287.5, -10.4, 193.2) -> (-290.5, -12.5, 199.8), 9:00, under the roof: the back of the wall.
+6. (-292.4, -11.3, 197.8) -> (-289.7, -12.5, 198.2), 9:00, under the roof: books and chess.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
-- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist and quad-stops as built.
+- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops and quad-stop-woods as built.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
 - quad-hill: the survey says one storey, eaves 3.3 m, highest point 8.1 m. I built two storeys on the north-west block and one on the rest (NOTES.md).
+- quad-stops: the three small shelters stand about 2.4 m nearer the road than the survey has them, where the aerial shows their roofs. If trees, kerb or lamps of the street stand in the way there, tell me which.
+- quad-stops: the barrier over the lane in stands down across North LBJ. If convoys or buses must pass, break `booth.arm0` or send them over the other lane.
+- quad-stop-woods: the survey calls the roof flat, eaves 4.4 m; I built a hipped one, eaves 3.2 m, highest point 5.25 m (NOTES.md).
