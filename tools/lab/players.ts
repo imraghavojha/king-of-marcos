@@ -313,6 +313,8 @@ function trespasser(g: Game, seed: number): Bot & { readonly target: string } {
 export function seeker(g: Game, seed: number, { fight = true, rush = false, smooth = false } = {}): Bot & { readonly idle: number; rest(): void; readonly body: Body } {
   const bodies = [0, 1, 2, 3].map((i) => { const b = new Body(g.world, seed + 101 * i); b.smooth = smooth; return b; }), tried = new Map<string, number>();
   let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, busy = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }));
+  /** Whoever has got out of a car that would not go does not get into the same one again at once. */
+  const dead = [0, 1, 2, 3].map(() => ({ car: -1, until: 0 })), wont = (i: number, car: { id: number } | undefined, t: number) => car?.id === dead[i].car && t < dead[i].until && t > dead[i].until - 700;
   return {
     /** Ticks spent at the goal with nothing left to do. */
     get idle() { return idle; },
@@ -338,13 +340,14 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
           return f;
         }
       }
+      const boards = p.use === 'drive' && !wont(i, [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], s.tick);
       const foe = s.weaponsLowered || !fight ? -1 : body.enemy(s, i, 32);
       const away = target ? Math.hypot(flat(p.position, target), Math.max(0, Math.abs(p.position[1] - target[1]) - 1.5)) : 0;
       if (plan && (s.tick > plan.until || s.tick < plan.until - 1000)) { tried.set(plan.key, (tried.get(plan.key) ?? 0) + 1); plan = null; }
       // Far to go and a car beside the road: anybody would take it. Not a third time, though.
-      const ride = away > 60 && foe < 0 && (tried.get('ride') ?? 0) < 2 ? s.vehicles.find((c) => c.health > 0 && c.kind !== 'horse' && flat(c.position, p.position) < 18) : undefined;
+      const ride = away > 60 && foe < 0 && (tried.get('ride') ?? 0) < 2 ? s.vehicles.find((c) => c.health > 0 && c.kind !== 'horse' && !wont(i, c, s.tick) && flat(c.position, p.position) < 18) : undefined;
       if (ride) {
-        if (body.go(f, s, i, ride.position, 2.6, true) < 3.4 || p.use === 'drive') f.buttons |= body.tap(s, i, 10);
+        if (body.go(f, s, i, ride.position, 2.6, true) < 3.4 || boards) f.buttons |= body.tap(s, i, 10);
         if ((tried.get('ride at') ?? s.tick) + 450 < s.tick) { tried.set('ride', (tried.get('ride') ?? 0) + 1); tried.delete('ride at'); } else tried.set('ride at', tried.get('ride at') ?? s.tick);
         return f;
       }
@@ -365,7 +368,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       if (p.carrying) { plan = null; if (target && body.go(f, s, i, target, 3, false) < 3.5) f.buttons |= body.tap(s, i, 10); return f; }
       if (p.use === 'carry' && plan?.key.startsWith('person')) f.buttons |= body.tap(s, i, 10);
       if (p.use && p.use !== 'drive' && p.use !== 'carry') f.buttons |= body.tap(s, i, 10);
-      else if (p.use === 'drive' && (plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
+      else if (boards && (plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
       // Work that wants the key held.
       if (p.use === 'work' && s.tick % 300 > 150) f.buttons |= B.use;
       if (foe >= 0) { idle = 0; body.shoot(f, s, i, foe); }
@@ -390,7 +393,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     const q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])), speed = Math.hypot(car.velocity[0], car.velocity[2]);
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
-    if (!target || flat(car.position, target) < 5 || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 560) drive.since = s.tick; return f; }
+    if (!target || flat(car.position, target) < 5 || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
     const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;
