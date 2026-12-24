@@ -1,5 +1,5 @@
-state: done
-step: Cibolo Hall (dorm-cibolo) is ready. With it all three student halls are ready: San Jacinto, Alamito, Cibolo. McCoy is finished. Nothing is left in this brief; the pictures are for judging.
+state: ready
+step: Tests on 6680d1eb (tests/missions m to z, tests/net) are in tests-6680d1eb.txt: 360 tests, 351 passed, 8 failed, 1 skipped. New since 77ac5f7d: tests/missions/top-down.test.ts:254. One comes and goes: tests/net/server.test.ts:30. Six fail on 77ac5f7d too. Of the eleven known ones in tests/sim six are still there. The packed tower of mission 9 is older than its source (jc-kellam). Nothing was repaired. The three student halls below are finished.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
