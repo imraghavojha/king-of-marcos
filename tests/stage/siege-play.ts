@@ -12,10 +12,12 @@ export function play(sim: Game) {
     if (++n === 2) state.starts[0] = sim.s.time - Math.round((ROLL - 14) * 30);
     for (const p of sim.s.players) p.health = 100;
     // The moment itself waits until somebody looks at it. Nobody does here.
-    if (n === 20 * 30 && !state.starts[1]) sim.runtime.act({ piece: 'keep', do: 'start' });
+    if (n === 20 * 30 && !state.starts[1]) { sim.runtime.act({ piece: 'keep', do: 'start' }); sim.runtime.act({ signal: 'tower/bridge' }); }
     if (n === 24 * 30) for (const signal of ['ladders/up', 'winch/turns']) sim.runtime.act({ signal });
     if (state.starts[1] && sim.s.time > state.starts[1] + 75) stood++;
-    if (stood > 14 * 30 && !went) { went = true; sim.runtime.act({ piece: 'keep', do: 'then' }); }
+    if (stood > 14 * 30 && !went) { went = true; for (const signal of ['big/tips', 'bridge/tips']) sim.runtime.act({ signal }); sim.runtime.act({ piece: 'keep', do: 'then' }); }
+    // The same signals as in the game, a little later than there, so that the whole fall is in the pictures.
+    if (went && state.thens[1] && sim.s.time === state.thens[1] + 200) sim.runtime.act({ signal: 'tower/falls' });
     return tick();
   };
 }

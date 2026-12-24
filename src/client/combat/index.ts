@@ -185,14 +185,20 @@ export class Combat implements ClientModule {
       case 'collapse':
         if(this.panel) {
           const decals=lighting(ctx)?.render.decals;
-          let remaining=ctx.tier==='low'?10:20;
+          let remaining=ctx.tier==='low'?10:20,x=0,z=0,low=Infinity,wide=0,known=0;
           for(let i=0;i<e.panels.length;i++){
             const part=this.panel(e.building,e.panels[i]);
             decals?.removeOwner(e.building*65536+e.panels[i]);
+            if(part){const [a,b,c]=part.center;x+=a;z+=c;low=Math.min(low,b);known++;wide=Math.max(wide,Math.hypot(a-x/known,c-z/known));}
             if(!part || remaining<=0 || this.toward.fromArray(part.center).distanceToSquared(ctx.camera.position)>6400)continue;
             remaining--;
-            this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,9,.26);
+            this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,9,.11);
             this.fx.haze.puff(part.center,[0,-1.7,0],.5,1+(i%5)*.12,i%2?0x968d81:0xbdb29f,.4,2.6,1.3).age=-(i%5)*.046;
+          }
+          // Half a house and more: its dust fills the street.
+          if(known>=14&&this.toward.set(x/known,low,z/known).distanceTo(ctx.camera.position)<140) {
+            const floor=ctx.world.floorBelow?.(x/known,z/known,low)??ctx.world.groundHeight(x/known,z/known);
+            this.fx.haze.collapse([x/known,floor+.3,z/known],Math.min(9,wide),0x9d9486,0xc4bdb0);
           }
         }
         break;

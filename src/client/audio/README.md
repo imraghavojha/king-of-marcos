@@ -216,6 +216,14 @@ It reads the lines out of the code (`script.py`: missions, `crew.ts`, `answers.t
 
 ## Wanted
 
+From combat and destruction. These events are sent today and nothing plays them:
+
+- `wall` through `combat.fx.moments`, strength 0.33, 0.67, 1: a wall cracks, loses its skin, hardly stands. A dry crack, then pieces that patter down, then a creak with sand running. No weapon comes with it.
+- `knocks.add((what, position, kilograms, speed) => ...)` from `world/buildings/debris.ts`: the heaviest pieces of rubble coming down, five in a picture at most. `what` is wood, stone, brick, plaster, glass or metal. A plank claps, bricks clack against each other, plaster thuds, glass rings and settles.
+- `magazine` through the moments, strength 0 to 1: an empty magazine hits the ground, once or twice. Sheet metal on asphalt, dull on grass.
+- `dry`, with the weapon: the trigger of an empty gun. One small, very clear click.
+- `draw`, with the weapon: a gun comes up into the hands. Sling, cloth, a rattle that fits its weight.
+
 Nothing at the moment. Everything that was listed here has a sound: `sfx/scenes.py` (title, caught, below, tunnel, pen, and the later ones), `sfx/siege.py` (the tower), `sfx/signals.py`, `sfx/tells.py`. Whoever needs another one writes it down here: signal or id, second, what one hears, how loud against a shout or the voice.
 
 ## Levels

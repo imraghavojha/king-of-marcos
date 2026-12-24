@@ -57,11 +57,11 @@ export const lastMile: Score = (f) => {
     if (rider >= 0) {
       // Across his saddle, and not quietly.
       const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
-      f.actor('ybarra', 'elder', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
+      f.actor('ybarra/taken', 'shawl', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
       f.put('cold', 'cooler', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
       const yaw = heading(car.rotation), open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(f, car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(f, car, 0.42, 0.32, 0.62);
-      f.actor('ybarra', 'elder', seat, 'sit', open ? yaw + Math.PI : yaw);
+      f.actor('ybarra', 'shawl', seat, 'sit', open ? yaw + Math.PI : yaw);
       if (open) f.put('cold', 'cooler', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }
   } else if (out && guest) f.put('cold', 'cooler', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });

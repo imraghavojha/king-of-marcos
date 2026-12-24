@@ -45,6 +45,9 @@ export function crowdings(n: number) {
     part: new Uint8Array(n),
     /** Ordered to keep four metres from the next man: his number among them, from 1. */
     apart: new Uint8Array(n),
+    /** His place in a line of the household. See manner.ts. */
+    postX: new Float32Array(n),
+    postZ: new Float32Array(n),
     /** On a fixed way: how far beside his line he goes, and by how much he stands off it right now. See lanes.ts. */
     lane: new Float32Array(n),
     /** And how far behind his place, where there is no room beside it. */
@@ -65,7 +68,7 @@ export function crowdings(n: number) {
     /** Until this tick his ears ring: he ducks where he is, hears no order and strikes nobody. */
     deaf: new Uint32Array(n),
     /** Until this tick a commander does not let himself be stabbed again. */
-    wary: new Uint32Array(n),
+    onGuard: new Uint32Array(n),
     /** What he wears, two bits for each part. See armour.ts. */
     armour: new Uint8Array(n),
     /** Ticks for which he points at a roof (`signals`) or looks where somebody points, and until when he does not begin again. */

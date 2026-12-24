@@ -3,6 +3,7 @@ import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS
 import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
+import { PLACE } from './siege.ts';
 import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
@@ -151,6 +152,8 @@ export default {
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
     ...['grilleA', 'grilleB', 'grilleS'].map((id): Action => ({ setProp: id, active: false })),
     { setProp: 'wire', active: false },
+    { setProp: 'lashing0', active: false },
+    { setProp: 'lashing1', active: false },
     { setProp: 'mastWinch', active: false },
     { setProp: 'gift0', active: false },
     { setProp: 'gift1', active: false },
@@ -173,6 +176,9 @@ export default {
     prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 3, radius: 2.4 }),
     prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
     prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
+    // The two lashings at its feet. rolls() in siege.ts puts them there once it stands.
+    prop('lashing0', PLACE[0] - 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut0', { work: 3.5, radius: 1.9 }),
+    prop('lashing1', PLACE[0] + 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut1', { work: 3.5, radius: 1.9 }),
     prop('striper', 22, 13, 0.8, 'striper/burst'),
     prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
     ...gifts,

@@ -301,6 +301,8 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | tower/lands | Dust, planks, a hole in whatever was there. |
 | goalpost/north | The north post goes down. |
 | goalpost/south | The south post goes down. |
+| tower/stands | The siege tower has reached its place in the ring. It goes no further, and its lashings can be cut. |
+| tower/cut0, tower/cut1 | One of its two lashings is through. With both it falls. |
 | rider/horn, rider/lane0, rider/lane1 | A rider stops at the fence, and torches are thrown down along the line from prop `laneA0` to `laneB0` (or 1). 2.3 s later he rides it. |
 | rider/rides0, rider/rides1 | The horse goes. |
 | rider/falls | It has found a cart, stakes or the fallen tower. |
@@ -1264,6 +1266,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | crew/up | Three men get up from the kerb at once and run. Mail, boots, no word. |
 | crew/drives | Two doors slam, the gears scream, and a truck that is not theirs leaves with its tyres smoking. |
 | crew/aims | On their bed one winds and lays his crossbow on the tailgate. Three quarters of a second until the string. |
+| crew/stalls | Far ahead the engine of their truck coughs and dies. They shout at each other, and one gets out his whip. |
 | crew/lifts | One of them lifts a full cask over his head. It is the moment to pull over. |
 | crew/hits | The cask bursts on your hood. Staves, water, and most of your speed gone. |
 | crew/misses | It bursts on the street beside you and rolls away behind. |

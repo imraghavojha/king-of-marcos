@@ -55,6 +55,8 @@ export const areas = {
   lawnDoor: spot([-616, 0.4, 164], 7, 4),
   forge: spot([-655.97, -5.07, 228.5], 5),
   bench: spot([-650, -5.07, 220.4], 2),
+  /** The open floor between the forge and the bench, where the crane sets them down. The talk begins here, see bench.ts. It ends short of the walls: nobody starts it from the arcade. */
+  shop: spot([-652.4, -5.07, 226.7], 6.3),
   printers: spot([-645.13, -5.07, 219.63], 2.5),
   bell: spot([-629.92, -5.07, 206.33], 2),
   receiving: spot([-675.1, -5.07, 221.2], 4),

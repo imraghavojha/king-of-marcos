@@ -143,10 +143,35 @@ export function freePosition(w: MovementWorld, pos: Vec3, r: number, height: num
   return true;
 }
 
+/** Fractions of a metre, and of a metre per second, in which a player's place and speed are counted. */
+export const GRID = 4096;
+const grid = (v: number) => Math.round(v * GRID) / GRID;
+/**
+ * Whether somebody slips through a door or catches on its frame is decided by less than a millimetre. So the server and his own
+ * machine must count with the same numbers to the last digit, and those are the ones that fit on the wire exactly.
+ */
+export function onGrid(p: PlayerState) {
+  for (let i = 0; i < 3; i++) {
+    p.position[i] = grid(p.position[i]);
+    p.velocity[i] = grid(p.velocity[i]);
+  }
+  const m = p.motion, { stunt } = p;
+  if (m && (m.x || m.y || m.z)) {
+    m.x = grid(m.x);
+    m.y = grid(m.y);
+    m.z = grid(m.z);
+  }
+  if (stunt) {
+    stunt.u = grid(stunt.u);
+    stunt.face = grid(stunt.face);
+  }
+}
+
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
   const p = walk(state, input, world, out);
   if (world.crew) makeRoom(p, world);
+  onGrid(p);
   return p;
 }
 /** Slower than this he stands, as far as others are concerned. */

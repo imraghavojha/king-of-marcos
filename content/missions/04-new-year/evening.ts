@@ -13,7 +13,7 @@ import { areas, bowl, doors, east, local, north, outside, south } from './places
 import { beside, champion, enter, watch } from './champion.ts';
 import { audience, descends } from './king.ts';
 import { circling, doors as doorways, rider } from './riders.ts';
-import { solid } from './siege.ts';
+import { rolls, solid } from './siege.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { clear, crowd, hush, please, stampede, turning, won } from './crowd.ts';
 import { lines } from './lines.ts';
@@ -200,6 +200,7 @@ function begin(ctx: MissionContext, round: number) {
   } else if (round === 3) {
     say(ctx, lines.tower);
     cue(ctx, 'tower/rolls');
+    mark(ctx, 'tower/rolls');
     ctx.act({ group: 'tower', pose: 'join' });
     // Green oak, and a great deal of rope.
     stiffen(ctx, 'tower', 1700);
@@ -321,7 +322,7 @@ function finished(ctx: MissionContext, round: number): boolean {
   const t = since(ctx, 'r' + round),
     c = ctx.counters;
   // Nobody has to win it. Somebody who has already lost it once has to stand it for half as long.
-  if (t > LONGEST[round] * (host(ctx).s.director.recovering && round < 4 ? 0.5 : 1)) return true;
+  if (t > LONGEST[round] * (host(ctx).s.director.recovering && round < 3 ? 0.5 : 1)) return true;
   if (round === 1) {
     // Four pushes from different gates, each made of something else, then one man who asks.
     const few = ctx.players.length;
@@ -363,7 +364,7 @@ function finished(ctx: MissionContext, round: number): boolean {
   if (round === 3) {
     if (t > 40 && mark(ctx, 'r3/b')) push(ctx, 'r3', ['climber', 'climber', 'crossbowman'], 'north');
     if (t > 85 && mark(ctx, 'r3/c')) push(ctx, 'r3', ['siphoneer', 'manAtArms', 'manAtArms'], 'west');
-    if (due(ctx, 'said/foot', 'r3', 48) && ctx.alive('tower')) say(ctx, lines.foot);
+    if (due(ctx, 'said/foot', 'tower/there', 1.5) && ctx.alive('tower')) say(ctx, lines.foot);
     // Its crew does not go home because it has fallen over. They are ashamed of it.
     if (c['tower/down'] !== undefined && since(ctx, 'tower/down') > 6 && mark(ctx, 'r3/d')) push(ctx, 'r3', ['manAtArms', 'penitent', 'sapper', 'manAtArms'], 'south');
     return since(ctx, 'r3/d') > 9 && ctx.alive('r3') <= 1;
@@ -395,6 +396,7 @@ function tower(ctx: MissionContext) {
   if (due(ctx, 'tower/landed', 'tower/down', 2.1)) {
     const at: Vec3 = [c['tower/x'], c['tower/y'] + 0.9, c['tower/z']];
     cue(ctx, 'tower/lands');
+    if (c.broken === undefined && ctx.players.some((p) => p.health > 0)) ctx.act({ checkpoint: true });
     ctx.act({ blast: at, radius: 5.5, kind: 'boulder', damage: 170 });
     topple(ctx, at, 6);
     if (c.broken === undefined) please(ctx, 'tower');
@@ -704,6 +706,7 @@ function loose(ctx: MissionContext, t: number, cause: Cause) {
     stiffen(ctx, 'tower', 1700);
     push(ctx, 'r3', ['manAtArms', 'crossbowman', 'manAtArms'], 'north');
     cue(ctx, 'tower/rolls');
+    mark(ctx, 'tower/rolls');
   }
   if (t > 30 && c.r4 === undefined && mark(ctx, 'loose/champion')) {
     enter(ctx);
@@ -811,6 +814,7 @@ export function evening(ctx: MissionContext) {
   tricks(ctx);
   pads(ctx);
   trapdoors(ctx);
+  rolls(ctx);
   tower(ctx);
   solid(ctx);
   king(ctx);

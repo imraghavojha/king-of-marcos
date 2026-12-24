@@ -9,7 +9,7 @@ import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
-import { newMotion } from '../shared/movement.ts';
+import { onGrid, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
@@ -457,6 +457,8 @@ export class Game implements Sim {
       this.checkpoint = this.save();
     }
     this.unsaid(before);
+    // Others have moved them since their step.
+    for (const p of s.players) onGrid(p);
     for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;

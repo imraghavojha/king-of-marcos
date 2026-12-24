@@ -482,8 +482,8 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
   const army = g.s.army;
   if (deadly && (army.boss[best] || v.unit[best] === U.boss)) {
     // A commander takes it as a bad wound and answers it. He does not let it happen again at once.
-    if (g.s.time >= army.wary[best]) {
-      army.wary[best] = g.s.time + WARY;
+    if (g.s.time >= army.onGuard[best]) {
+      army.onGuard[best] = g.s.time + WARY;
       const hp = army.hp[best];
       wound(g, best, Math.max(army.max[best] * STAB, (w ? w.damage : 55) * 1.2), [dx * 4, 1, dz * 4], 'melee');
       // The mission may forbid that he is hurt now. Then nothing has happened.

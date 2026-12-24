@@ -29,7 +29,7 @@ async function friend(n: number, code?: string) {
   net.onSnapshot((s) => { previous = snapshot ?? s; snapshot = s; shown.set(s.tick, s.players.filter((p) => p.id !== net.playerId).map((p) => p.position)); });
   net.onEvents((events) => { mirror.hear(events); for (const e of events) if ('player' in e && e.player === net.playerId) heard.push(`${e.type}@${net.newest?.tick}`); if (events.some((e) => (e.type === 'brought' || e.type === 'moved') && e.player === net.playerId)) brought = performance.now(); });
   net.onStart((s) => mirror.reset(s.broken));
-  const heard: string[] = [];
+  const heard: string[] = [], recent: string[] = [];
   const timer = setInterval(() => {
     const now = performance.now(), passed = (now - last) / 1000, dt = Math.min(passed, 0.1);
     if (now - last > 50) late++;
@@ -39,9 +39,12 @@ async function friend(n: number, code?: string) {
     if (mirror.answer(net) && had && now - brought > 1500 && seat === mirror.predictor.current?.vehicle && seat === null) {
       const p = mirror.predictor.current!, metres = mirror.predictor.lastError;
       pulls.push(metres);
-      if (metres > 0.6) big.push(`friend ${n} tick ${net.newest!.tick} ${metres.toFixed(2)} m from ${was!.position.map((v) => v.toFixed(1))} to ${p.position.map((v) => v.toFixed(1))}, ${was!.stance} -> ${p.stance}, health ${was!.health} -> ${p.health}, speed ${was!.velocity.map((v) => v.toFixed(1))} -> ${p.velocity.map((v) => v.toFixed(1))}, crush ${was!.crush} -> ${p.crush}, ${was!.motion?.action} -> ${p.motion?.action}, ${JSON.stringify(p.stunt ?? null)}, frame ${(passed * 1000).toFixed(0)} ms, told ${heard.slice(-3).join(' ')}`);
+      if (metres > 0.6) big.push(`friend ${n} tick ${net.newest!.tick} ${metres.toFixed(2)} m from ${was!.position.map((v) => v.toFixed(1))} to ${p.position.map((v) => v.toFixed(1))}, ${was!.stance} -> ${p.stance}, health ${was!.health} -> ${p.health}, speed ${was!.velocity.map((v) => v.toFixed(1))} -> ${p.velocity.map((v) => v.toFixed(1))}, crush ${was!.crush} -> ${p.crush}, ${was!.motion?.action} -> ${p.motion?.action}, ${JSON.stringify(p.stunt ?? null)}, frame ${(passed * 1000).toFixed(0)} ms, told ${heard.slice(-3).join(' ')}\n      open inputs ${seq - (net.self?.ackSeq ?? 0)}, frames ${recent.join(' ')}`);
     }
+    const steps = seq, ack = net.self?.ackSeq ?? 0;
     stepper.catchUp(passed, 0, () => { const frame = quantizeInput({ seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...wants.get(net.playerId) } as InputFrame); frame.seq = ++seq; mirror.step(frame); net.send(frame); });
+    recent.push(`${(passed * 1000).toFixed(0)}ms+${seq - steps}(${seq - ack})`);
+    if (recent.length > 45) recent.shift();
     trail = [...trail, [...mirror.show(dt, stepper.alpha, net, previous, snapshot, net.blend(now))] as Vec3].slice(-3);
     frames++;
     if (trail.length > 2 && now - brought > 1500 && Math.hypot(...trail[2].map((v, i) => v - 2 * trail[1][i] + trail[0][i])) > 0.4) jerks++;
