@@ -115,6 +115,12 @@ export class Cues {
     CHANGES[name]?.(this.scene);
     if (name === 'horn') { this.horn = place ?? 'somewhere'; return; }
     if (name.startsWith('special/')) { this.announce(name.slice(8), place); return; }
+    // A car is about to hit somebody who has it behind him: whoever drives blows the horn, else he hears the tyres.
+    if (name === 'car/warns' && place) {
+      const far = (v: { position: Vec3 }) => Math.hypot(v.position[0] - place[0], v.position[2] - place[2]), by = this.scene.ctx.snapshot?.vehicles.filter((v) => far(v) < 12).sort((a, b) => far(a) - far(b))[0];
+      this.ring([[by?.occupants.length ? 'car.horn' : 'tire.skid', 4, 0, URGENT]], place);
+      return;
+    }
     if (this.told(name, place)) return;
     const hits = this.find(name);
     if (hits) this.ring(hits, place ?? this.where(name));

@@ -351,7 +351,8 @@ test('their truck throws you aside, it does not park on you', () => {
   run(g, 3);
   let inside = 0, longest = 0, hits = 0;
   for (let k = 0; k < 120; k++) {
-    if (k === 30) p.position = [truck.position[0] - Math.sin(truck.yaw) * 6, 0, truck.position[2] - Math.cos(truck.yaw) * 6];
+    // Right in front of it, however quickly it got going.
+    if (k === 45) p.position = [truck.position[0] - Math.sin(truck.yaw) * 4 + truck.velocity[0] * 0.1, 0, truck.position[2] - Math.cos(truck.yaw) * 4 + truck.velocity[2] * 0.1];
     if (heard(run(g, 1 / 30), 'crew/brushes')) hits++;
     inside = withinVehicle(truck, p.position[0], p.position[2], 0.2) ? inside + 1 : 0;
     longest = Math.max(longest, inside);
