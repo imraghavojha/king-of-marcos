@@ -78,7 +78,7 @@ export class Scene {
     const first = [...READY, ...(this.quietGuns ? ['gun.suppressed.close'] : []), ...['pistol', ...guns].flatMap((g) => [`gun.${g}.close`, `mech.${g}.rack`, `mech.${g}.magIn`, `mech.${g}.magOut`])];
     for (const place of ['room', 'street', 'open', 'stair']) for (const kind of ['small', 'rifle', 'shotgun']) first.push(`tail.${kind}.${place}`);
     // A scene is timed to the frame, so none of it may still be decoding.
-    if (this.mission.startsWith('01')) first.push(...this.bank.ids('film.'));
+    first.push(...this.film.opening());
     first.push(...this.bank.ids('special.'), 'horn.orsola', 'horn.household');
     await this.bank.opening(first.filter((id) => this.bank.has(id)));
     // Shouts are short and must not miss their moment either. They load while the game starts. Small machines have no room for
@@ -122,7 +122,7 @@ export class Scene {
         else if (e.phase === 'complete') { this.music.won(true); this.picture.over(); }
         else if (goals?.some((o) => o.id === e.phase)) this.music.won(false);
         else if (e.phase.startsWith('director/')) this.music.mood = e.phase.slice(9);
-        else if (this.calls.signal(e.phase, e.at)) continue;
+        else if (this.calls.signal(e.phase, e.at) || this.film.signal(e.phase)) continue;
         else { this.cues.signal(e.phase, e.at); this.picture.signal(e.phase, e.at); }
       }
     }
@@ -152,6 +152,7 @@ export class Scene {
     this.picture.update();
     this.around.update(dt);
     this.cues.update();
+    this.film.update();
     this.calls.update();
     this.music.update(dt);
     if ((this.wait -= dt) <= 0) { this.wait = 0.1; mixer.sweep(); }

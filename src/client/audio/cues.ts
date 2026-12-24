@@ -76,7 +76,7 @@ const CHANGES: Record<string, (s: Scene) => void> = {
   'sign/blackout': (s) => { s.around.neon = null; },
 };
 
-const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+export const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
 /** The world steps back this long before the first word, so that it is heard as well. */
 const AHEAD = 0.22;
