@@ -46,7 +46,7 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
   const hips = near(men[m + HIPS] + turn); men[m + HIPS] = hips; men[m + SPIN] += (turn / Math.max(dt, 0.001) - men[m + SPIN]) * Math.min(1, dt * 12);
   const c = Math.cos(hips), s = Math.sin(hips);
 
-  const cycle = Math.max(orders[i + 9], 0.3); let carried = 0, weight = 0;
+  const cycle = Math.max(orders[i + 9], 0.3); let carried = 0, weight = 0, top = y + 9;
   for (let n = 0; n < 2; n++) {
     const f = m + n * 16, g = m + 16 - n * 16, k = i + 14 + n * 3, side = n * 2 - 1, bx = orders[k] * size, bz = orders[k + 1] * size, hx = x + bx * c + bz * s, hz = z - bx * s + bz * c;
     if (fresh) { men[f + X] = hx; men[f + Z] = hz; men[f + YAW] = hips; const h = ground(hx, hz, y + 0.45); men[f + H] = Math.abs(h - y) < 0.45 ? h : y; men[f + T] = 1; men[f + TILT] = 0; men[f + OWN] = 0; men[f + TOOK] = 0.3; }
@@ -66,7 +66,13 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
     }
     let lift = 0;
     if (men[f + T] < 1) {
-      const before = men[f + T], t = Math.min(1, before + dt / men[f + TOOK]); men[f + T] = t;
+      let before = men[f + T];
+      if (before >= 0.45 && before < 0.85) {
+        // He has stopped or was thrown while the foot was on its way: it starts again from where it is, instead of landing far from him and coming back.
+        const rest = (1 - before) * men[f + TOOK], ex = (walks ? x + vx * rest : hx) - men[f + TX], ez = (walks ? z + vz * rest : hz) - men[f + TZ], ahead = 0.42 * size * Math.min(1, speed / 1.5) + 0.3 * size;
+        if (ex * ex + ez * ez > ahead * ahead) { men[f + SX] = men[f + X]; men[f + SZ] = men[f + Z]; men[f + SH] = men[f + H]; men[f + SYAW] = men[f + YAW]; before = 0.3; men[f + TOOK] = Math.max(men[f + TOOK], 0.3); }
+      }
+      const t = Math.min(1, before + dt / men[f + TOOK]); men[f + T] = t;
       if (before < 0.45) {
         // Where it lands: under him when it does, and ahead by half of the way he makes while it stands there. The floor is asked for twice in a step.
         const left = Math.max(0, 0.9 - before) * men[f + TOOK], reach = walks ? Math.min(speed * stay * 0.47, 0.42 * size) / speed : 0, wide = walks ? 0.095 * size * side : 0, tx = walks ? x + vx * (left + reach) + wide * c : hx + vx * left, tz = walks ? z + vz * (left + reach) - wide * s : hz + vz * left;
@@ -81,19 +87,21 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
       if (before > 0 && before < 0.45) { const w = Math.min(1, Math.max(0, (before - 0.07) / 0.77)), v = w * w * w * (10 - 15 * w + 6 * w * w); men[f + SX] = (men[f + X] - men[f + TX] * v) / (1 - v); men[f + SZ] = (men[f + Z] - men[f + TZ] * v) / (1 - v); }
       const q = Math.min(1, Math.max(0, (t - 0.07) / 0.77)), u = q * q * q * (10 - 15 * q + 6 * q * q), rise = men[f + TH] - men[f + SH], base = men[f + SH] + rise * (rise > 0 ? smooth(0, 0.5, t) : smooth(0.4, 0.97, t));
       const px = men[f + SX] + (men[f + TX] - men[f + SX]) * u, pz = men[f + SZ] + (men[f + TZ] - men[f + SZ]) * u; men[f + X] = px; men[f + Z] = pz; men[f + H] = base; men[f + YAW] = men[f + SYAW] + near(men[f + TYAW] - men[f + SYAW]) * smooth(0.05, 0.82, t);
-      lift = Math.max(Math.abs(rise) > 0.07 ? 0.07 : 0.045, men[f + OWN] > 0 ? men[f + OWN] * 4 * t * (1 - t) : orders[k + 2] * size - Math.max(0, base - men[m + LEVEL])) * smooth(0, 0.2, t) * (1 - smooth(0.75, 0.98, t));
+      lift = Math.max(Math.abs(rise) > 0.07 ? 0.07 : 0.045, men[f + OWN] > 0 ? men[f + OWN] * 4 * t * (1 - t) : orders[k + 2] * size - Math.max(0, base - men[m + LEVEL])) * smooth(0, 0.2, t) * (1 - smooth(0.7, 0.97, t));
       if (t >= 1) { men[f + X] = men[f + TX]; men[f + Z] = men[f + TZ]; men[f + H] = men[f + TH]; men[f + YAW] = men[f + TYAW]; }
     }
     // Into the frame of the hips. Without the lock the clip's own place comes back.
     const lock = men[m + LOCK], wx = men[f + X] - orders[i], wz = men[f + Z] - orders[i + 2], a = o + n * 4, e = 1 - lock;
     out[a] = ((wx * c - wz * s) / size) * lock + orders[k] * e; out[a + 1] = ((wx * s + wz * c) / size) * lock + orders[k + 1] * e; out[a + 2] = ((men[f + H] - y + lift) / size) * lock + (orders[k + 2]) * e; out[a + 3] = near(men[f + YAW] - hips); out[o + 8 + n] = men[f + T] >= 1 ? men[f + TILT] * lock : men[f + TILT] * lock * smooth(0.5, 1, men[f + T]); out[o + 13 + n] = lift / size;
     const w = men[f + T] >= 1 ? 1 : 0.15 + 0.85 * smooth(0.5, 1, men[f + T]); carried += men[f + H] * w; weight += w;
+    // How high the hips can be over this foot: a leg behind him ends in a raised heel, one before him in an ankle that is nearer than the ball.
+    if (w > 0.6) { const ux = men[f + X] - x - side * 0.1 * size * c, uz = men[f + Z] - z + side * 0.1 * size * s, d = Math.sqrt(ux * ux + uz * uz) / size, front = -(ux * s + uz * c) > 0, a = front ? Math.max(0, d - 0.13) : d; top = Math.min(top, men[f + H] + size * ((front ? 0.07 : 0) + Math.sqrt(Math.max(0.3, front ? 0.74 - a * a : 0.94 - a * a)) - HIP)); }
   }
   men[m + LOCK] += (orders[i + 7] - men[m + LOCK]) * Math.min(1, dt * (orders[i + 7] > men[m + LOCK] ? 8 : 16));
   out[o + 15] = men[m + LOCK];
   // The hips ride between both footholds, and not on the edges of the steps.
-  const want = Math.max(y - 0.45, Math.min(y + 0.45, carried / weight)), h = Math.min(dt, 1 / 30); men[m + CLIMB] += ((want - men[m + LEVEL]) * 196 - 28 * men[m + CLIMB]) * h; men[m + LEVEL] += men[m + CLIMB] * h; if (Math.abs(men[m + LEVEL] - y) > 0.6) { men[m + LEVEL] = y; men[m + CLIMB] = 0; }
-  const low = Math.min(men[m + H], men[m + 16 + H]); out[o + 10] = ((Math.min(men[m + LEVEL], low + 0.12) - y) / size) * men[m + LOCK]; out[o + 11] = hips; out[o + 12] = near(yaw - hips);
+  const want = Math.max(y - 0.45, Math.min(y + 0.45, carried / weight, top)), h = Math.min(dt, 1 / 30); men[m + CLIMB] += ((want - men[m + LEVEL]) * 196 - 28 * men[m + CLIMB]) * h; men[m + LEVEL] += men[m + CLIMB] * h; if (Math.abs(men[m + LEVEL] - y) > 0.6) { men[m + LEVEL] = y; men[m + CLIMB] = 0; }
+  const low = Math.min(men[m + H], men[m + 16 + H]); out[o + 10] = ((Math.min(men[m + LEVEL], low + 0.12 * size) - y) / size) * men[m + LOCK]; out[o + 11] = hips; out[o + 12] = near(yaw - hips);
 }
 
 /** One clip's feet at 16 places of its circle: x, z and height of both balls, and when each is down. Built once per clip, from any sampler. */
@@ -117,6 +125,8 @@ export function feetOf(t: Track, phase: number, loops: boolean, orders: Float32A
   for (let j = 0; j < 6; j++) orders[i + 14 + j] = t.balls[a * 6 + j] * (1 - k) + t.balls[b * 6 + j] * k; for (let j = 0; j < 4; j++) orders[i + 10 + j] = t.down[j];
 }
 
+/** Height of the hips over the floor in a walk, in the skeleton's own size. */
+const HIP = 0.915;
 /** All men of a crowd that are near enough for their feet to matter. */
 export class Ranks {
   readonly men: Float32Array; readonly orders: Float32Array; readonly out: Float32Array;
