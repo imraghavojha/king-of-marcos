@@ -2,6 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Game } from '../../../src/sim/index.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { gesture, gestures } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { MEN } from './bed.ts';
@@ -468,16 +469,20 @@ function afloat(c: C) {
   const t = (c.tick - m['life/float/t']) / 30, turn = 0.14 * t, to = across(-2.5 + 3.5 * Math.cos(turn), 0, 12 + 4 * Math.sin(turn)), level = g.world.ground?.waterLevel(v.x[i], v.z[i]) ?? NaN;
   const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, t < 6 ? 0.16 : 0.05);
   if (d > 0.001) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
-  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3), y = Number.isFinite(level) ? Math.max(floor, level - 0.74 + 0.05 * Math.sin(c.tick * 0.09)) : floor;
+  // On his back, his arms out. Now and then he remembers that there are people on the bank, and sits up to call them.
+  const call = (c.tick / 30) % 14, rises = Math.max(0, Math.min(1, call / 0.6, (2.6 - call) / 0.6));
+  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3), y = Number.isFinite(level) ? Math.max(floor, level - 1.1 + 0.36 * rises + 0.05 * Math.sin(c.tick * 0.09)) : floor;
   // water.ts takes everybody down by 0.12 afterwards, to where one swims without a jacket. This has to be the stronger one.
   v.y[i] += Math.max(-0.12, Math.min(0.3, y - v.y[i]));
   v.yaw[i] += 0.011;
-  v.anim[i] = code((c.tick / 30) % 14 < 2.4 ? 'cheer' : 'idle');
+  gesture(g, i, call < 2.4 ? null : 'float', { yaw: v.yaw[i] });
+  v.anim[i] = code(call < 2.4 ? 'cheer' : 'idle');
   v.phase[i] = (v.phase[i] + 0.02) % 1;
 }
 
 export function life(c: C) {
   const m = c.counters, g = host(c);
+  gestures(g);
   // They have been at it for a while already.
   if (mark(c, 'life/begin')) for (const s of scenes) m[key(s)] = 30 * 7;
   const wave = since(c, 'dam/breaks') >= 0;

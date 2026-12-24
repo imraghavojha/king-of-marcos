@@ -61,10 +61,13 @@ function chance(i: number, salt: number) {
 export const PACE = (i: number) => (i * 0.7548777) % 1, LANE = (i: number) => (i * 0.618034) % 1;
 /** His place at the wall of the narrows. Side and row come from i % 6, so fifty of them share a line: one each 60 cm, in no order one could see. */
 const SLOT = (i: number) => ((Math.floor(i / 6) * 19) % 50) / 50;
+/** He has left his file and runs for himself. Only then are fleeX and fleeZ ours. While the engine has him they are a place on the map. */
+export const left = (g: Game, i: number) => i < MEN && g.s.army.hp[i] > 0 && g.s.army.view.pose[i] === OURS && g.s.army.fleeX[i] > 0;
 /** Takes a man out of the engine's hands, or keeps him there. */
 function own(g: Game, i: number) {
   const a = g.s.army;
-  if (a.view.pose[i] !== OURS) pose(g, i, 'patrol');
+  // Back from the engine, which keeps the place he ran to in there: a point of the map, not metres of the bed.
+  if (a.view.pose[i] !== OURS) { a.fleeX[i] = a.fleeZ[i] = 0; pose(g, i, 'patrol'); }
   a.steady[i] = FOREVER;
   a.calm[i] = 1;
   a.max[i] = a.hp[i];
@@ -124,7 +127,8 @@ const round = (s: number, off: number, i: number) => {
 
 /** One square metre of bed: who is on it. */
 const CELLS = 260 * 32, room = new Uint8Array(CELLS);
-const cell = (s: number, off: number) => Math.max(0, Math.min(259, Math.floor(s))) * 32 + Math.max(0, Math.min(31, Math.floor(off * 1.2) + 16));
+/** Never the outermost column: whoever asks looks at the squares beside it too, and past the last one there is nothing to add up. */
+const cell = (s: number, off: number) => Math.max(0, Math.min(259, Math.floor(s))) * 32 + Math.max(1, Math.min(30, Math.floor(off * 1.2) + 16));
 
 /** Puts the head of them `far` metres from the dam, on their way to it. For whoever begins after all that. */
 export function hurry(c: C, far: number) {
@@ -171,17 +175,15 @@ export function bed(c: C) {
   // Everybody who is hit wakes, and in ten minutes that would be all of them. Those with nobody in front of them go back to their files.
   if (awake > most && c.tick % 6 === 0) for (let i = 0; i < MEN && awake > most; i++) {
     if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.stun[i] || a.vy[i] || a.climb[i] || v.y[i] > -41.9 || g.s.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < (both ? 2.4 : 5))) continue;
-    // The engine keeps something else in there while he is its own.
-    a.fleeX[i] = a.fleeZ[i] = 0;
     own(g, i);
     awake--;
   }
   room.fill(0);
-  for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && a.fleeX[i]) room[cell(a.fleeX[i], a.fleeZ[i])]++;
+  for (let i = 0; i < MEN; i++) if (left(g, i)) room[cell(a.fleeX[i], a.fleeZ[i])]++;
   for (let i = 0; i < MEN; i++) {
     if (a.hp[i] <= 0 || !v.pose[i] || v.pose[i] === 7) continue;
     // The water has him. From here on dam.ts moves him, and nobody else.
-    if (a.fleeX[i] && a.fleeX[i] <= (m['wave/s'] ?? -9)) continue;
+    if (left(g, i) && a.fleeX[i] <= (m['wave/s'] ?? -9)) continue;
     own(g, i);
     // Hit, and on his way through the air.
     if (a.stun[i] || a.vy[i]) continue;
