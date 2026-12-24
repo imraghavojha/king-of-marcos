@@ -45,6 +45,11 @@ export function apart(c: C) {
     v.z[i] += (d > 0.01 ? dz / d : 0) * 0.03;
   }
 }
+/** They share the ways through the walls. Whoever is on somebody's heels lets him get half a metre ahead. `ahead`: who has already moved in this tick. */
+export function behind(c: C, i: number, ahead: number[]) {
+  const v = host(c).s.army.view;
+  return v.pose[i] === 8 && ahead.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.5);
+}
 export function fooled(c: C) {
   if (c.id === 'house' || c.id === 'lane') apart(c);
   if (c.id !== 'lane') return;
@@ -61,11 +66,14 @@ export function fooled(c: C) {
   // The company too, as many of it as had got loose: they are to surround a house.
   const files = loose(c);
   let eyes = false;
+  const ahead: number[] = [];
   for (const [k, i] of [...slotsOf(c, 'house'), ...files].entries()) {
+    if (behind(c, i, ahead)) continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at), d = depthOf(at), side = (x < 0 ? -1 : 1) * (10.4 + (k % 4) * 0.8);
     // Round the corner of the house, then along its front, where the windows were.
     const to = d > -11 && Math.abs(x) < 10 ? room(side, d) : d > -11 ? room(side, -14) : room(((k * 5) % 13) - 6, -13.5 - (k % 3) * 1.3);
     const runs = walk(c, i, to, 4.4, HEAD, anim.brace) > 0.4;
+    if (runs) ahead.push(i);
     if (alive(c).some((p) => flat(p.position, at) < (runs ? 1.8 : p.stance === 'crouch' ? 3 : SEES) && depthOf(p.position) - d < 40 && !g.world.covered(at[0], at[1] + 1.6, at[2], p.position[0], p.position[1] + 1.2, p.position[2]))) eyes = true;
   }
   // A man who runs past in the rain has not seen anybody. One who has had a second to look, has.

@@ -8,7 +8,7 @@ import { lines } from './lines.ts';
 import { alive, flat, how, sits } from './table.ts';
 import { staysBehind } from './boss.ts';
 import { slotsOf, walk } from './ride.ts';
-import { gather, loose } from './lane.ts';
+import { behind, gather, loose } from './lane.ts';
 
 // Her keys hang by the counter, in the hall they have eaten in. It is dark now, the sign lies in the soup, and everybody
 // who could run has run out from under the roof. Three men sit where the wall is, with room for one between them. Then a
@@ -114,15 +114,17 @@ export function keys(c: C) {
 }
 /** Whoever is under that roof runs out by the nearer door. The rest stand where they are, and nobody wants to be the first to go in. */
 function front(c: C) {
-  const v = host(c).s.army.view, late: number[] = [];
+  const v = host(c).s.army.view, late: number[] = [], ahead: number[] = [];
   gather(c, true);
   for (const i of [...slotsOf(c, 'house'), ...loose(c)]) {
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], x = across(at) - 0.4, d = depthOf(at), way = Math.abs(x) < 4 && Math.abs(d) < 14, near = Math.min(...alive(c).map((p) => flat(p.position, at)));
     if (!indoors(at, 0.8) && !way) { walk(c, i, at, 1, areas.guests.center, anim.brace); continue; }
     // Two doors and forty men: whoever has not got through by then is not looked for in the dark.
     if (c.elapsed > (near > 6 ? 3 : 6)) { late.push(v.id[i]); continue; }
+    if (behind(c, i, ahead)) continue;
     const back = d > 0.4, door = back ? 9.6 : -9.6, out = Math.abs(d) > 10.4;
     walk(c, i, out ? room(0.4 + (x < 0 ? -5 : 5), door * 1.2) : Math.abs(x) > 0.5 && Math.abs(d) > 7.5 ? room(0.4, d) : room(0.4, door * 1.2), 4.8, areas.guests.center, anim.brace);
+    ahead.push(i);
   }
   for (const id of late) c.retire(id);
 }

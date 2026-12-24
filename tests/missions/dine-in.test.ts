@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { apart } from '../../content/missions/03-dine-in/lane.ts';
+import { apart as makeRoom } from '../../content/missions/03-dine-in/lane.ts';
 import { Game } from '../../src/sim/index.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
@@ -847,7 +847,7 @@ test('lane: a man of the company who steps back into the row behind him does not
   v.pose[one] = 0;
   for (let t = 0; t < 15; t++) {
     if (!t) { v.x[one] = v.x[row[0]] + 0.05; v.z[one] = v.z[row[0]]; }
-    apart(ctx(g));
+    makeRoom(ctx(g));
   }
   assert.ok(Math.min(...row.map((i) => Math.hypot(v.x[i] - v.x[one], v.z[i] - v.z[one]))) > 0.4);
 });
