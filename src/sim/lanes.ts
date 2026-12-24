@@ -64,8 +64,9 @@ export function takeLanes(g: Game) {
           const d = Math.hypot(dx, dz);
           if (d < wide + 0.25) tight = true;
           if (d > wide) continue;
-          // To whichever side he already is. One right behind the other: the later one to the side his number says.
-          const across = dx * Math.cos(b.yaw[i]) - dz * Math.sin(b.yaw[i]),
+          // To the side his own line lies on, or two who were once pushed past each other would stay on the wrong side for
+          // good. On one line: the side his number says.
+          const across = (dx - a.laneX[i] + a.laneX[j]) * Math.cos(b.yaw[i]) - (dz - a.laneZ[i] + a.laneZ[j]) * Math.sin(b.yaw[i]),
             push = 0.015 + (wide - d) * 0.12,
             side = Math.abs(across) > 0.04 ? Math.sign(across) : i & 1 ? 1 : -1;
           if (walled[i] || walled[j]) {

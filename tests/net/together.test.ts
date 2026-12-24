@@ -50,12 +50,11 @@ test('whoever is put elsewhere in the middle of a climb does not fly to the old 
 test('the game says by itself that somebody was put elsewhere, once, and not when he only changes seats', () => {
   const g = new Game(config(3, 2), { mission: arena({ setup: [{ vehicle: 'pickup', at: [6, 0, 0], yaw: 0 }] as never }) }), moved = () => g.tick().events.filter((e) => e.type === 'moved');
   for (let t = 0; t < 20; t++) assert.deepEqual(moved(), []);
-  const act = g.runtime.advance.bind(g.runtime), pop = Object.getOwnPropertyDescriptor(g.s, 'tanks')!;
+  const pop = Object.getOwnPropertyDescriptor(g.s, 'tanks')!;
   // As a mission does it: in the middle of a tick.
   Object.defineProperty(g.s, 'tanks', { configurable: true, get() { g.s.players[1].position = [40, 0, 0]; return pop.value; } });
   assert.deepEqual(moved(), [{ type: 'moved', player: 1 }]);
   assert.deepEqual(moved(), []);
-  void act;
 });
 
 /** A room with a game that only writes down what it is told. */

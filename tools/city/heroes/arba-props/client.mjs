@@ -82,7 +82,9 @@ const nothing = { cells: [], settled: true, update() {}, power() {}, show() {}, 
 /** `panels` has the number of panels each block has in the running city. Props made for another build of a block are left out. */
 export async function installProps(ctx, panels) {
   const sites = {};
-  for (const [path, s] of Object.entries(built).sort(([a], [b]) => Number(b.includes('.live.')) - Number(a.includes('.live.')))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
+  // A trial build often has as many panels as the published one. `trial` in the address asks for the newest list.
+  const trial = new URLSearchParams(globalThis.location?.search ?? '').has('trial') ? -1 : 1;
+  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
   const slugs = Object.keys(sites);
   // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
   const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';

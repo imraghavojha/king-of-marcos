@@ -57,3 +57,22 @@ test('who gets up stays where he was seen', () => {
     if (g.s.time === 151) assert.ok(Math.abs(b.x[1] - before[0]) < 0.3 || army.lane[1] === 0);
   });
 });
+test('two who were pushed past each other find back to their own sides', () => {
+  const g = new Game(config(3), {
+    capacity: 8,
+    mission: {
+      ...arena({ setup: [{ spawn: { unit: 'levy', count: 2, at: [0, 0, -40], fixed: true, pose: 'patrol', group: 'a' } }] }),
+      objectives: [{ id: 'x', kind: 'survive', seconds: 1e6, start: [], update(ctx) {
+        const { view } = (ctx as unknown as { g: Game }).g.s.army;
+        for (let i = 0; i < 2; i++) { view.x[i] = i * 1.5; view.z[i] = -40; view.yaw[i] = 0; view.anim[i] = 0; }
+      } }],
+    },
+  });
+  const a = g.s.army, b = a.view;
+  g.s.players[0].position = [60, 0, -20];
+  g.tick();
+  // As if a third had shoved them through each other.
+  a.lane[0] = 0.95; a.lane[1] = -0.95;
+  for (let t = 0; t < 400; t++) { a.calm.fill(1); g.tick(); }
+  assert.ok(b.x[1] - b.x[0] > 1, `${b.x[0]} and ${b.x[1]}`);
+});
