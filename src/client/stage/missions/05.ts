@@ -392,6 +392,13 @@ function boardwalk(f: Frame) {
     const p = stand(i).at;
     if (!gone) { f.put('reedLamp' + i, 'lamp', [p[0], p[1], p[2]], { yaw: i }); f.light('reedGlow' + i, [p[0], p[1] + 0.3, p[2]], 60, 3, FLAME, 70); }
   });
+  // Somebody goes along in there. The reeds part round him, against the wind, and swing back when he stops.
+  if (!f.has('walk/rings')) STRINGS.forEach((_, i) => {
+    const he = f.at('reedman' + i), stops = f.age('reed/stops'), rung = f.age('string/rings/' + i), lean = f.recent('reed/along', 3.6) && !(stops >= 0 && stops < f.age('reed/along')) ? 1 : stops >= 0 && stops < 2 ? Math.cos(stops * 5) * (1 - stops / 2) : 0;
+    if (!Number.isFinite(he[0]) || rung > 2.6 || !close(f, he, 25)) return;
+    for (let j = 0; j < 4; j++) f.put(`parts${i}${j}`, 'reedClump', f.at(he, Math.sin(j * 1.57 + 0.5) * 0.9, -0.6, Math.cos(j * 1.57 + 0.5) * 0.9), { size: 0.9, yaw: j * 1.57 + 0.5, roll: 0.05 * Math.sin(f.t + j), pitch: 0.38 * lean });
+    if (lean > 0) f.put('parting' + i, 'bubbles', [he[0], LAKE + 0.03, he[2]], { yaw: f.t * 0.4, size: 0.5 });
+  });
   const at = f.at('taken'), ram = f.age('walk/ram'), front = breaks >= 0 && !f.has('walk/gone');
   if (front || (ram >= 0 && ram < 4)) {
     const k = front ? 1 : 1 - clamp(ram / 4);

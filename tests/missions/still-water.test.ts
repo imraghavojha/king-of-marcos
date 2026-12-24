@@ -941,7 +941,7 @@ test('the stage in the new places: the theatre with their boat in it, strings wi
   b.play(1);
   over.s.players[0].position = [...walk(STRINGS[0] + 2).at];
   b.play(1);
-  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30');
+  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30', 'parts00');
   b.play(1, { at: walk(LAST + 1).at });
   b.play(16);
   b.saw('ram0', 'ramBack1');
