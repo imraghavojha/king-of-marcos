@@ -110,13 +110,13 @@ export function moment(c: C) {
     wedges.forEach((_, k) => { if (!out(c, k)) pull(c, 'wedge' + k); });
     if (m['bed/turned'] === undefined) hurry(c, 24);
   }
-  // The wall groans, and whoever has eyes looks for the way out. A few stay with him, one more for each player: the last pin
-  // is a walk past men with something else on their minds, not another battle.
-  if (c.id === 'water' && !step && c.tick % 45 === 0) {
+  // The wall groans, and whoever has eyes looks for the way out. A few stay with him, one more for each player: the drum and the
+  // last pin are walks past men with something else on their minds, not another battle.
+  if ((c.id === 'drum' || (c.id === 'water' && !step)) && c.tick % 45 === 0) {
     const a = s.army, v = a.view, near = (i: number) => Math.min(...s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]))), up: number[] = [];
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) < 70) up.push(i);
     up.sort((i, j) => near(i) - near(j));
-    for (const i of up.slice(2 + s.players.length)) pose(g, i, 'flee');
+    for (const i of up.slice(2 + s.players.length)) if (i >= MEN || c.id !== 'drum') pose(g, i, 'flee');
   }
   letRampGo(c);
   if (!step || step === 'over') return;
@@ -131,7 +131,7 @@ export function moment(c: C) {
   if (step === 'gives') {
     const t = since(c, 'gives');
     mark(c, 'gives');
-    if (mark(c, 'dam/goes')) for (const a of [cue('dam/jet2'), cue('wave/birds'), { director: false }] as Action[]) c.act(a);
+    if (mark(c, 'dam/goes')) for (const a of [cue('dam/burst'), cue('wave/birds'), { director: false }] as Action[]) c.act(a);
     if (t > 1.9 && mark(c, 'bed/rout')) c.act(cue('bed/turns'));
     if (t > 4.1 && mark(c, 'dam/breaks')) c.act(cue('dam/breaks'));
     return;
@@ -189,7 +189,12 @@ function look(c: C, first: number) {
 }
 /** Where the arrow points while it lasts. */
 export function pointer(c: C): Vec3 | null {
-  if (c.big === '' || c.big === 'pin') return PIN;
+  if (c.big === '') {
+    // From the wagon round along the east bank, not through them.
+    const p = host(c).s.players.filter(alive).sort((a, b) => a.position[2] - b.position[2])[0]?.position;
+    return p && along(p[0], p[2]).s > 34 ? (p[1] < -42.2 || p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
+  }
+  if (c.big === 'pin') return PIN;
   if (c.big === 'over' || c.big === 'lookback') return null;
   if (c.big === 'bridge') {
     // First onto the length that floats. When it has come round to the ramp, over that.

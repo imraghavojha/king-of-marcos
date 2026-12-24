@@ -67,9 +67,9 @@ export const dam: CompiledBuilding = {
     health: FULL, mass: 5000, supports: [], need: 0, outline: null, opening: null,
   })),
 };
-/** Two that anybody can reach, from the crown or from the mud. They hold the ends. */
-export const wedges: Vec3[] = [457.8, 470.6].map((x) => [x, crownY + 0.25, damZ + 1]);
-/** And the one that holds the middle, down in the mud, where the river presses hardest. */
+/** Three that one reaches from the crown or from the mud: a wedge in the west, a brace in the east, a post in the middle. pins.ts. */
+export const wedges: Vec3[] = [457.8, 470.6, 464.2].map((x) => [x, crownY + 0.25, damZ + 1]);
+/** And the one that nobody has thought of, down in the mud, where the river presses hardest. */
 export const PIN: Vec3 = [464.2, -43.15, damZ + 1.25];
 /** Two ladders at its foot. They go when it goes. */
 export const ladders = [

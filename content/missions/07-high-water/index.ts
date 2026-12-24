@@ -1,11 +1,14 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { across, areas, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
-import { both, broken, calm, closed, dam, next, out, over } from './dam.ts';
+import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
+import { begun, drives, hauls, next, pins } from './pins.ts';
+import { BUS, PILE, POST, SAW, TOW } from './posts.ts';
+import { BEATS, beaten, calls, drum, SKIN } from './drum.ts';
 import { course } from './course.ts';
 import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
-import { life, people, things } from './life.ts';
+import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -13,7 +16,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), dam(c), bed(c), life(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -30,7 +33,7 @@ const alarm: Encounter[] = [
 ];
 /** Whoever has run out to the east is led back along University Drive. A straight line would go through the arena. */
 const back = (c: C) => { const up = c.players.filter((p) => p.health > 0); return up.length && up.every((p) => p.position[0] > 572) ? areas.eastRoad.center : null; };
-const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k));
+const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k)) || begun(c);
 
 export default {
   id: '07-high-water',
@@ -55,6 +58,7 @@ export default {
     { flood: closed },
     { setProp: 'pin', active: false },
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
+    { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
     { reward: 'heal', at: 'hire' },
     { reward: 'ammo', at: 'tablesEast' },
@@ -68,7 +72,10 @@ export default {
   props: [
     // Not a target. It says that the dam stands. See solid.ts in mission 6.
     { id: 'dam', at: [464.2, -46, 44.6] as [number, number, number], via: 'shot' as const, radius: 0.001, repeat: true, actions: [] },
-    ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: 3.4, work: 8, actions: [cue('wedge/out')] })),
+    // Sawn through, dragged out, levered out. By hand the oak in the east takes half a minute. Nobody has to do it that way.
+    ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: [3.4, 2.4, 3.4][k], work: [SAWS, 28, 12][k], actions: [cue('wedge/out')] })),
+    { id: 'plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
+    { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, actions: [] },
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 5, actions: [cue('pin/out')] },
     ...things,
@@ -116,10 +123,9 @@ export default {
         { id: 'upper', kind: 'guard', at: areas.upperBridge.center, count: [1, 2, 2, 3], units: ['hookman', 'levy'], contingent: 'redBoar' },
         { id: 'courts', kind: 'camp', at: areas.courts.center, count: [6, 7, 9, 10], units: ['sergeant', 'levy', 'manAtArms', 'levy', 'spearman', 'levy'], contingent: 'pilgrims' },
         { id: 'lawnmen', kind: 'patrol', at: areas.westLawn.center, count: [3, 4, 5, 6] },
-        { id: 'crew', kind: 'guard', at: [464, -40.45, 40.4], count: [3, 4, 5, 6], units: ['engineer', 'manAtArms', 'engineer'], pose: 'work', contingent: 'guild' },
         { id: 'gate', kind: 'guard', at: areas.roadEast.center, count: [3, 4, 5, 6], units: ['spearman', 'manAtArms', 'levy'] },
       ],
-      pressure: { limit: 9, rest: [25, 38], mix: wet },
+      pressure: { limit: 5, rest: [40, 60], mix: wet },
       beats: [
         always,
         { id: 'where', when: (c) => !!c.near('edge', 16) || !!c.near('upperBridge', 9), actions: [lines.where] },
@@ -142,27 +148,54 @@ export default {
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => back(c) ?? next(c),
-      population: [{ id: 'road', kind: 'patrol', at: areas.roadWest.center, count: [3, 4, 5, 6], units: ['sergeant', 'spearman', 'manAtArms'] }],
-      pressure: { limit: 9, rest: [16, 26], mix: alarm },
+      // Nobody is sent while nobody knows. What guards a pin is what stands at it.
+      arrive: [{ director: false }],
+      pressure: { limit: 5, rest: [30, 45], mix: alarm },
       beats: [
         always,
-        { id: 'wedges', when: (c) => c.elapsed > 1 && !both(c), actions: [lines.wedge] },
-        { id: 'first', when: (c) => since(c, 'dam/first') > 1.2 && !both(c), actions: [lines.first] },
-        { id: 'turned', when: (c) => since(c, 'dam/first') > 5 && !both(c), actions: [lines.turned, { send: ['cavalry', 'cavalry'], from: 'univ', contingent: 'orsola' }] },
-        { id: 'braces', when: (c) => since(c, 'dam/first') > 14 && !both(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew', plan: 'wedge' }, lines.crew] },
+        { id: 'wedges', when: (c) => c.elapsed > 1 && !loose(c), actions: [lines.wedge] },
+        { id: 'saw', gap: 1, when: (c) => c.work('wedge0') > 0 && !out(c, SAW), actions: [lines.saw] },
+        { id: 'timber', gap: 2, when: (c) => !!c.near(PILE, 7) && !out(c, POST), actions: [lines.timber] },
+        { id: 'bus', gap: 1, when: (c) => !!c.near(BUS.at, 7) && !out(c, TOW), actions: [lines.bus] },
+        { id: 'taut', gap: 0, when: (c) => c.counters['tow/taut'] !== undefined && !out(c, TOW) && !!drives(c), actions: [lines.taut] },
+        { id: 'tow', gap: 0, when: (c) => since(c, 'tow/out') > 0.6, actions: [lines.tow] },
+        { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
+        // The second one. The drum stops, and all of them turn round.
+        { id: 'turned', when: (c) => since(c, 'dam/alarm') > 5 && !loose(c), actions: [lines.turned] },
+        { id: 'braces', when: (c) => since(c, 'dam/alarm') > 14 && !loose(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew', plan: 'wedge' }, lines.crew] },
         // One player has one hammer to look for. Two have one from each end of the road, three have riders between the banks as well.
-        { id: 'braces2', when: (c) => c.players.length > 1 && since(c, 'dam/first') > 22 && !both(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman'], from: 'univ', contingent: 'guild', group: 'crew', plan: 'wedge' }] },
-        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/first') > 18 && !both(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
-        { id: 'climbers', when: (c) => since(c, 'dam/first') > 0 && head(c) < 16 && !both(c), actions: [{ send: ['climber', 'climber', 'climber'], from: 'campWest', contingent: 'guild' }, cue('bed/near')] },
-        { id: 'both', when: (c) => since(c, 'dam/first') > 34 && !both(c), actions: [{ send: ['levy', 'spearman', 'levy', 'penitent'], from: 'univ' }, { send: ['cavalry', 'cavalry'], from: 'farEast', contingent: 'orsola', horn: true }] },
+        { id: 'braces2', when: (c) => c.players.length > 1 && since(c, 'dam/alarm') > 22 && !loose(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman'], from: 'univ', contingent: 'guild', group: 'crew', plan: 'wedge' }] },
+        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/alarm') > 18 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
+        { id: 'near', when: (c) => since(c, 'dam/alarm') > 0 && head(c) < 16 && !loose(c), actions: [cue('bed/near')] },
       ],
-      nudge: () => [lines.idleDam],
-      done: (c) => c.id === 'dam' && both(c),
+      nudge: (c) => [c.players.some((p) => hauls(c, p.id)) ? lines.idlePost : out(c, SAW) && out(c, POST) ? lines.idleBus : lines.idleDam],
+      done: (c) => c.id === 'dam' && loose(c),
+    },
+    {
+      id: 'drum',
+      goal: 'Beat their drum',
+      // It should have gone. Three hundred men lean on it, on top of the last pin.
+      enter: 'done',
+      region: ['damhead', 'lawn', 'park'],
+      beacon: (c) => back(c) ?? SKIN,
+      quiet: true,
+      arrive: [{ director: false }],
+      beats: [
+        always,
+        { id: 'stands', when: (c) => c.elapsed > 1.5 && !beaten(c), actions: [lines.second] },
+        { id: 'press', gap: 2, when: (c) => c.elapsed > 6 && !beaten(c), actions: [lines.press] },
+        { id: 'skin', gap: 2, when: (c) => !!c.near(SKIN, 22) && !beaten(c), actions: [lines.skin] },
+        { id: 'turns', gap: 0, when: (c) => calls(c) && c.work('bigDrum') > 0.22, actions: [lines.files] },
+        // One of them knows who beats that drum, and that it is not this one.
+        { id: 'sergeant', gap: 0, when: (c) => c.work('bigDrum') > 0.4, actions: [{ send: ['sergeant', 'manAtArms', 'spearman'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
+      ],
+      nudge: () => [lines.idleDrum],
+      done: (c) => c.id === 'drum' && beaten(c),
     },
     {
       id: 'water',
       goal: 'The last pin',
-      // It begins when both ends are loose, and never by walking somewhere. Its big moment waits in the mud.
+      // It begins when there is room in the mud, and never by walking somewhere. Its big moment waits there.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => (c.big === '' || c.big === 'pin' ? back(c) : null) ?? pointer(c),
@@ -171,8 +204,7 @@ export default {
       big,
       beats: [
         always,
-        { id: 'second', when: (c) => c.elapsed > 1 && c.big === '', actions: [lines.second] },
-        { id: 'pin', gap: 3, when: (c) => c.big === '' && c.elapsed > 6, actions: [lines.pin] },
+        { id: 'pin', gap: 1, when: (c) => c.big === '' && c.elapsed > 2, actions: [lines.pin] },
         { id: 'run', when: (c) => c.big === 'run', actions: [lines.run] },
         { id: 'hand', when: (c) => c.big === 'bridge' && c.players.some((p) => p.stunt?.kind === 'held'), actions: [lines.hand] },
       ],

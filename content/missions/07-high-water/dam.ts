@@ -1,5 +1,4 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Flood } from '../../../src/shared/height.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { wound } from '../../../src/sim/combat.ts';
@@ -7,14 +6,15 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { LANE, MEN, PACE } from './bed.ts';
-import { along, areas, bays, CROSSING, DAM, down, FULL, PIN, wedges } from './places.ts';
+import { along, bays, CROSSING, DAM, down, FULL, wedges } from './places.ts';
 import { RIDE } from './course.ts';
 import { lines } from './lines.ts';
 import { driven } from './bands.ts';
 
 /**
- * Two wedges hold the ends, and a pin in the mud holds the middle. The first one out wakes everybody. After the second the
- * river leans on the pin, and it stands: nothing big begins while nobody is there to see it. moment.ts takes it from there.
+ * Three hold it that one can see, pins.ts, and a pin in the mud that one cannot. The first one out is a leak. The second one
+ * wakes everybody. After the third the river leans on the pin, and it stands: nothing big begins while nobody is there to see
+ * it. drum.ts and moment.ts take it from there.
  * Order and times from docs/references/war-films.md, 5.
  */
 type C = MissionContext;
@@ -24,18 +24,12 @@ const cue = (signal: string): Action => ({ signal });
 const stagger = ANIMS.indexOf('stagger'), knocked = ANIMS.indexOf('knockdown');
 
 export const out = (c: C, k: number) => c.used('wedge' + k) && !c.prop('wedge' + k)?.active;
-export const both = (c: C) => wedges.every((_, k) => out(c, k)) || since(c, 'dam/second') >= 0;
+export const loose = (c: C) => wedges.every((_, k) => out(c, k)) || since(c, 'dam/loose') >= 0;
 export const gone = (c: C) => since(c, 'dam/goes') >= 0;
 export const broken = (c: C) => since(c, 'dam/breaks') >= 0;
 /** The front has left the park. */
 export const over = (c: C) => since(c, 'wave/over') >= 0;
-const count = (c: C) => wedges.filter((_, k) => out(c, k)).length;
-/** The nearest one that still holds. */
-export function next(c: C): Vec3 | null {
-  const p = c.players.find((q) => q.health > 0)?.position ?? areas.crown.center;
-  const left = wedges.filter((_, k) => !out(c, k)).sort((a, b) => Math.hypot(a[0] - p[0], a[2] - p[2]) - Math.hypot(b[0] - p[0], b[2] - p[2]));
-  return left[0] ?? PIN;
-}
+export const count = (c: C) => wedges.filter((_, k) => out(c, k)).length;
 
 export function pull(c: C, id: string) {
   const g = host(c);
@@ -43,11 +37,11 @@ export function pull(c: C, id: string) {
 }
 /** An explosion at the dam does the work of a hammer. A bullet does not. */
 function blasts(c: C) {
-  const w = host(c).world, base = w.panelBase(DAM);
+  const w = host(c).world, base = w.panelBase(DAM), bangs = host(c).events.filter((e) => e.type === 'explosion');
   if (base === undefined || broken(c)) return;
   bays.forEach((at, k) => {
     const key = 'bay/' + k, was = c.counters[key] ?? FULL, now = w.hp[base + k];
-    if ((was - now > 120 || now <= 0) && since(c, 'blasted') < 0) {
+    if (now < was && bangs.some((e) => e.type === 'explosion' && Math.hypot(e.position[0] - at[0], e.position[2] - at[2]) < e.radius) && since(c, 'blasted') < 0) {
       const near = wedges.map((p, n) => [Math.abs(p[0] - at[0]), n]).filter(([, n]) => !out(c, n)).sort((a, b) => a[0] - b[0])[0];
       c.counters.blasted = c.tick;
       if (near) pull(c, 'wedge' + near[1]);
@@ -57,27 +51,34 @@ function blasts(c: C) {
     if (now < was) w.hp[base + k] = FULL;
     c.counters[key] = FULL;
   });
-  if (since(c, 'blasted') > 0.5) delete c.counters.blasted;
+  // One stick, one hole.
+  if (since(c, 'blasted') > 4) delete c.counters.blasted;
 }
-/** It is in again. What was a hole is work once more. */
-function again(c: C) {
+/** It is in again. What was a hole is work once more, but less of it: the wood round it is splinters. */
+function again(c: C, k: number) {
   delete c.counters.mend;
-  wedges.forEach((_, k) => { if (out(c, k)) { c.counters['mended/' + k] = (c.counters['mended/' + k] ?? 0) + 1; delete c.counters['work/wedge' + k]; c.act({ setProp: 'wedge' + k, active: true }); c.act(cue('dam/mended' + k)); } });
+  c.counters['mended/' + k] = (c.counters['mended/' + k] ?? 0) + 1;
+  c.counters['work/wedge' + k] = 6 * 30;
+  c.act({ setProp: 'wedge' + k, active: true });
+  c.act(cue('dam/mended' + k));
   c.act(lines.back);
 }
+/** What a hammer can put back. The oak in the east lies somewhere on the lawn. */
+export const holes = (c: C) => [0, 2].filter((k) => out(c, k));
 /** A repair crew has hammered long enough. Or nobody is there, and one of the crew is alive: they take their time and drive it back in. */
 function mend(c: C) {
   // Twice at most. After that the wood round the hole is splinters, and nobody plays this for an hour.
-  if (count(c) === 1 && driven(c) >= 0 && (c.counters['dam/again'] ?? 0) < 2) { c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1; again(c); return; }
-  if (count(c) !== 1 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
+  const hole = holes(c)[0] ?? -1, k = driven(c);
+  if (k >= 0 && out(c, k) && (c.counters['dam/again'] ?? 0) < 2) { c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1; again(c, k); return; }
+  if (hole < 0 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
   c.counters.mend ??= c.tick;
-  if (since(c, 'mend') >= 40 && c.alive('crew')) again(c);
+  if (since(c, 'mend') >= 40 && c.alive('crew')) again(c, hole);
 }
 
 /** How far the river stands below its usual height in front of the dam. Each hole lets some of it by, and the mud shines. */
-const LEVELS = [3, 2.05, 1.85, 1.75];
+const LEVELS = [3, 2.05, 1.95, 1.85, 1.75], LAST = 4;
 /** The rain fills the pool, a hand a minute, and not above what it has when the pin goes. There is one level for all of the bed: with 15 cm more the player wades, and the front has him. In steps, because every change goes to every screen. */
-const rain = (c: C) => Math.max(LEVELS[3], 2.05 - 0.02 * Math.floor(c.tick / 360));
+const rain = (c: C) => Math.max(LEVELS[LAST], 2.05 - 0.02 * Math.floor(c.tick / 360));
 export function dam(c: C) {
   const g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
@@ -86,7 +87,8 @@ export function dam(c: C) {
   blasts(c);
   const n = count(c);
   wedges.forEach((_, k) => { if (out(c, k) && mark(c, 'jet/' + k + '/' + (c.counters['mended/' + k] ?? 0))) c.act(cue('dam/jet' + k)); });
-  if (n >= 1 && mark(c, 'dam/first')) {
+  if (n >= 1) mark(c, 'dam/leaks');
+  if (n >= 2 && mark(c, 'dam/alarm')) {
     for (const a of [cue('drum/stops'), cue('horn'), { group: 'crew', pose: 'join' }] as Action[]) c.act(a);
     // They have seen it. The whole body turns round and comes for its dam.
     mark(c, 'bed/turned');
@@ -96,10 +98,10 @@ export function dam(c: C) {
     const a = g.s.army, v = a.view;
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.z[i] < 43.4 && v.z[i] > 0 && v.x[i] > 452 && v.x[i] < 476 && v.y[i] < -42.35) wound(g, i, 45, [0, -1, 0], 'fall');
   }
-  if (n >= 2 && mark(c, 'dam/second')) c.act(cue('dam/groan'));
-  if (!both(c)) mend(c);
+  if (n >= wedges.length && mark(c, 'dam/loose')) c.act(cue('dam/groan'));
+  if (!loose(c)) mend(c);
   if (!broken(c)) {
-    const want = Math.min(rain(c), LEVELS[gone(c) ? 3 : both(c) ? 2 : n]), was = c.counters['bed/level'] ?? LEVELS[0];
+    const want = Math.min(rain(c), LEVELS[gone(c) ? LAST : loose(c) ? 3 : n]), was = c.counters['bed/level'] ?? LEVELS[0];
     if (was !== want) { const now = (c.counters['bed/level'] = Math.abs(was - want) < 0.004 ? want : was + Math.sign(want - was) * 0.004); c.act({ flood: { ...closed, drawdown: now } }); }
     return;
   }
@@ -131,7 +133,7 @@ function release(c: C) {
   // The ground asks for its depth, not for its way. Where the bed runs across it the water is there a little early.
   const z = (m['wave/z'] = s < 205 ? Math.max(z0, down(s).z - 1) : z0 + 0.5);
   const settled = z >= closed.endZ + 4;
-  c.act({ flood: settled ? { ...closed, frontZ: z, drawdown: 0, crest: 0 } : { ...closed, frontZ: z, drawdown: m['bed/level'] ?? LEVELS[3] } });
+  c.act({ flood: settled ? { ...closed, frontZ: z, drawdown: 0, crest: 0 } : { ...closed, frontZ: z, drawdown: m['bed/level'] ?? LEVELS[LAST] } });
   if (!ground) return;
   if (settled) {
     if (mark(c, 'wave/over')) c.act(cue('wave/after'));

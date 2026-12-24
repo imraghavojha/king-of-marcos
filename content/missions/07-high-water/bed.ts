@@ -5,6 +5,7 @@ import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, down, WAGON } from './places.ts';
+import { beaten, calls, CLEAR, tame } from './drum.ts';
 
 /**
  * The men in the bed. They stand in files of six like people on a platform, and they move as one body: in with the
@@ -26,7 +27,7 @@ export const companyOf = (i: number) => Math.floor(i / (FILES * DEEP));
 export const bearerOf = (k: number) => k * FILES * DEEP + 2 * FILES + 3;
 /** Metres down the bed of the first rank while they wait. The last one stands 47 m nearer to the dam. */
 export const WAIT = 112;
-const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, FOREVER = 4e9;
+const LONG = (RANKS - 1) * STEP, TURNED = 1.15, HURRY = 2.4, FOOT = 4.5, PRESS = 1.1, FILE = 1.9, FOREVER = 4e9;
 /** The posture whose picture is exactly the animation given here. */
 const OURS = 8;
 const [walk, runs, idle, brace, stagger, fallen, rises, climbs, flees] = (['walk', 'run', 'idle', 'brace', 'stagger', 'knockdown', 'getUp', 'climb', 'flee'] as const).map((n) => ANIMS.indexOf(n));
@@ -143,24 +144,36 @@ export function bed(c: C) {
   for (let n = g.s.lures.length - 1; n >= 0; n--) if (g.s.lures[n].slot < MEN && v.pose[g.s.lures[n].slot]) g.s.lures.splice(n, 1);
   // ---- The body as a whole
   let going = 0;
-  const both = since(c, 'dam/second') >= 0;
+  const both = since(c, 'dam/loose') >= 0, led = calls(c), foot = both && !beaten(c) ? PRESS : FOOT;
   if (gone) going = 0;
-  else if (turned(c)) going = head(c) > FOOT && since(c, 'bed/turned') > 2.5 ? -(both ? HURRY : TURNED) : 0;
+  // Back to their files, past whoever beats the drum. Then they stand, and nobody has told them for what.
+  else if (led) going = head(c) < CLEAR ? FILE : 0;
+  else if (tame(c) || (since(c, 'drum/stroke') >= 0 && since(c, 'drum/stroke') < 5)) going = 0;
+  else if (turned(c)) going = head(c) > foot && since(c, 'bed/turned') > 2.5 ? -(both ? HURRY : TURNED) : 0;
   else if (at(c) < WAIT) going = 1.1;
   m['bed/at'] = at(c) + going / 30;
-  if (turned(c) && going === 0 && head(c) <= FOOT) mark(c, 'bed/here');
+  if (turned(c) && going === 0 && head(c) <= foot) mark(c, 'bed/here');
+  if (head(c) > FOOT + 4) delete m['bed/here'];
   if (c.tick % 51 === 0 && !gone && !turned(c)) c.act({ signal: 'drum/beat' });
   for (let k = 0; k < COMPANIES; k++) if (a.hp[bearerOf(k)] <= 0 && !routed(c) && mark(c, 'bed/broke' + k)) c.act({ signal: 'bed/breaks' });
 
   // ---- Each of them
   const near = g.s.players.filter((p) => p.health > 0 && p.position[1] < -42.2).map((p) => { const { s } = along(p.position[0], p.position[2]); return { x: p.position[0], z: p.position[2], s, off: side(p.position[0], p.position[2], s) }; });
-  const facing = turned(c) || gone ? -1 : 1, calm = c.big !== '';
+  const facing = (turned(c) || gone) && !led && !tame(c) ? -1 : 1, calm = c.big !== '' || tame(c);
   let awake = 0, alive = 0;
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0) { alive++; if (!v.pose[i]) awake++; }
   // Men who move by themselves down here. The files give way to them too.
   const loose: number[] = [];
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.y[i] < -42.2 && (i >= MEN || !v.pose[i])) loose.push(i);
-  const most = (both ? 2 : 5) + 3 * g.s.players.length, rout = routed(c) ? m['bed/rout'] : Infinity;
+  const most = both ? 1 + g.s.players.length : 1 + 2 * g.s.players.length, rout = routed(c) ? m['bed/rout'] : Infinity;
+  // Everybody who is hit wakes, and in ten minutes that would be all of them. Those with nobody in front of them go back to their files.
+  if (awake > most && c.tick % 6 === 0) for (let i = 0; i < MEN && awake > most; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.stun[i] || a.vy[i] || a.climb[i] || v.y[i] > -41.9 || g.s.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < (both ? 2.4 : 5))) continue;
+    // The engine keeps something else in there while he is its own.
+    a.fleeX[i] = a.fleeZ[i] = 0;
+    own(g, i);
+    awake--;
+  }
   room.fill(0);
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && a.fleeX[i]) room[cell(a.fleeX[i], a.fleeZ[i])]++;
   for (let i = 0; i < MEN; i++) {
@@ -202,12 +215,12 @@ export function bed(c: C) {
     if (moved || c.tick % 30 === i % 30) v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -42.6);
     // One who has just seen a man die looks at him. The others look where they go, and at the end all of them look up.
     turn(v.yaw, i, Math.atan2(-p.dx * facing, -p.dz * facing) + 0.16 * Math.sin(i * 3.1) + f.jerk * (chance(i, 8) - 0.5) * 2.4, f.jerk ? 0.22 : 0.12);
-    const front = m['bed/here'] !== undefined && rank > RANKS - 5;
+    const front = m['bed/here'] !== undefined && rank > RANKS - (both ? 22 : 5);
     if (lost) show(v, i, f.slip < 0.95 ? fallen : rises, f.slip < 0.95 ? f.slip / 0.95 : (f.slip - 0.95) / 0.7);
-    else show(v, i, f.jerk > 0 || close < 1.3 ? stagger : going && moved ? walk : gone ? idle : front || (unitOf(i) !== 'spearman' && i % 3 === 0) ? brace : idle, null, (going && moved ? (both ? 1.35 : 0.75) : f.jerk ? 1.3 : 0.3) / 30);
+    else show(v, i, f.jerk > 0 || close < 1.3 ? stagger : going && moved ? walk : gone ? idle : (front && (!both || (c.tick + rank * 7) % 100 < 74)) || (unitOf(i) !== 'spearman' && i % 3 === 0) ? brace : idle, null, (going && moved ? (both ? 1.35 : 0.75) : f.jerk ? 1.3 : 0.3) / 30);
   }
-  push(c, going, near.length);
-  answer(c, alive, awake);
+  if (!led) push(c, going, near.length);
+  if (!tame(c)) answer(c, alive, awake);
 }
 function turn(yaw: Float32Array, i: number, to: number, most: number) {
   const d = Math.atan2(Math.sin(to - yaw[i]), Math.cos(to - yaw[i]));
@@ -308,7 +321,7 @@ function answer(c: C, alive: number, awake: number) {
   m['bed/alive'] = alive;
   if (c.big !== '') return;
   if (before > alive) m['bed/angry'] = Math.min(9, (m['bed/angry'] ?? 0) + (before - alive));
-  const wanted = since(c, 'dam/second') >= 0 ? 2 : since(c, 'bed/here') >= 0 ? 6 : (m['bed/angry'] ?? 0) > 0 ? 4 : 0;
+  const wanted = since(c, 'dam/loose') >= 0 ? 1 : since(c, 'bed/here') >= 0 ? 3 : (m['bed/angry'] ?? 0) > 0 ? 3 : 0;
   if (c.tick % 75 || !wanted || awake >= wanted + 2 * (g.s.players.length - 1)) return;
   const p = g.s.players.find((q) => q.health > 0);
   if (!p) return;

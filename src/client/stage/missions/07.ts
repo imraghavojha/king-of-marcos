@@ -271,7 +271,7 @@ export const GRAVE_Y = [-39.7, -39.79, -39.88, -39.96];
 export const BOAT_Y = [-44.39, -44.27, -44.46, -44.55, -44.49, -44.55, -44.47, -44.32, -44.33];
 /** The two from town: someone with a tub, and someone with a rod. */
 function town(f: Frame) {
-  const people = f.s.people ?? [], her = people.find((p) => p.id === 'gardener'), him = people.find((p) => p.id === 'angler'), wild = f.has('dam/first');
+  const people = f.s.people ?? [], her = people.find((p) => p.id === 'gardener'), him = people.find((p) => p.id === 'angler'), wild = f.has('dam/alarm');
   f.notes = f.notes.filter((n) => n.key !== 'person:gardener' && n.key !== 'person:angler');
   let plants = 0;
   while (plants < PLANTS && f.has('life/rice/' + (plants + 1))) plants++;
