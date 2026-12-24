@@ -13,6 +13,8 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 
 - **01-quiet-hours** alone too few, 0.9: `drive` 3; with four too few, 1.2: `drive` 5, `armed` 5.
 
+**Not to the end in 20 minutes** (on ec0bb15b every game reached it): 01-quiet-hours alone, seed 2: from 8:13 to the stop at 20:00 in `drive`, downs there at 9:55, 10:11, helped 1 times there.
+
 How: the same as for ec0bb15b, both seeds with four players too (`npm run lab -- curve` plays four only once) and no cut at 420 s of processor time. `curve.ts` and `person.ts` are the same in both builds, `players.ts` and `route.ts` of the lab are not, so a part of the difference can come from the lab's players. Two games a cell: a single number moves easily by one.
 
 ## Downs on the new walk, ec0bb15b
