@@ -1,9 +1,9 @@
-import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
 import { stagePoint } from '../../../../../content/missions/08-command-performance/machines.ts';
 import { BILL } from '../../missions/08.ts';
 import type { Place } from '../actor.ts';
 import type { Scene } from '../film.ts';
+import { aboard, bus } from '../compose.ts';
 
 const world: Place = { origin: [0, 0, 0], yaw: 0 };
 const HOUSE: Vec3 = [147, -30.5, 258];
@@ -22,20 +22,9 @@ export const playbill: Scene = {
   grade: { stops: -0.15, contrast: 1.26, vignette: 0.44 },
 };
 
-let riding: ClientContext | null = null;
-/** The bus as it is drawn in this frame, between two ticks, so that nothing in it shakes. */
-function aboard(): Place {
-  const now = riding?.snapshot?.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1);
-  if (!riding || !now) return { origin: [142, -36, 324], yaw: 1.6 };
-  const was = riding.previous?.vehicles.find((v) => v.id === now.id) ?? now, k = riding.alpha;
-  const turn = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x)), a = turn(was.rotation), b = turn(now.rotation);
-  return { origin: [0, 1, 2].map((i) => was.position[i] + (now.position[i] - was.position[i]) * k) as Vec3, yaw: a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k };
-}
-
 /** On the way home, in one take: the fire in the window, whoever has the script, and its last page. All of it in the frame of the bus. */
 export const page: Scene = {
-  // The film asks for the place once. This one is read again in every frame, because the bus moves.
-  place: (ctx) => { riding = ctx; return { get origin() { return aboard().origin; }, get yaw() { return aboard().yaw; } }; },
+  place: (ctx) => aboard(ctx, bus, { origin: [142, -36, 324], yaw: 1.6 }),
   // It goes dark on the page while the bus still rolls, and stays dark.
   control: Infinity, home: [Infinity, Infinity], black: 13, facing: [1.6, 0],
   shots: [
@@ -45,5 +34,4 @@ export const page: Scene = {
       lens: [[0, 36], [5, 30], [8, 27], [14, 24]], hand: 1.5 },
   ],
   grade: { stops: -0.1, contrast: 1.2, saturation: 0.86, vignette: 0.42 },
-  dress(_root, ctx) { riding = ctx; return { update() {}, dispose() { riding = null; } }; },
 };

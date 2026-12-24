@@ -341,7 +341,9 @@ function crack(g: Game, i: number) {
     b = a.view,
     u = b.unit[i],
     h = temper(g, i, 41),
-    [flee, stay] = crumble[b.flags[i] >> 5] ?? crumble[0];
+    [most, stay] = crumble[b.flags[i] >> 5] ?? crumble[0],
+    // In the middle of a rush it is too late to turn round.
+    flee = inSquad(g, i)?.rush && g.crowd.distance[i] < 12 ? most * 0.25 : most;
   let roll = h % 100;
   if (u === U.penitent) roll = 99;
   else if (u === U.knight || u === U.porter) roll = Math.max(roll, flee);
@@ -361,6 +363,7 @@ function crack(g: Game, i: number) {
   }
 }
 
+const inSquad = (g: Game, i: number) => g.s.squads[g.s.players[g.crowd.near[i]]?.id];
 function decide(g: Game, i: number) {
   const s = g.s,
     a = s.army,
@@ -381,6 +384,8 @@ function decide(g: Game, i: number) {
   // Fear is what he lost already plus his nature. Nothing here is certain.
   const nerve = a.morale[i] - (pilgrim ? 6 : 0) + (team === 6 || team === 5 ? 12 : 0) + (roll % 23) - 11;
   if (nerve < 22) return run(g, i, 110 + 3 * late);
+  // A few men have a plan, and he has a part in it.
+  if (inSquad(g, i) && a.part[i]) return;
   if (u === U.levy && nerve < 31) {
     if (h & 64) return hold(g, i, HOLD.pray, 60 + 2 * late);
     return run(g, i, 80 + 2 * late);

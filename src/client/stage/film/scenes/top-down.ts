@@ -63,7 +63,6 @@ function coffee(root: T.Group): SetPiece {
       cup.rotation.set(-Math.min(1.4, fall * 6) - 5 * Math.max(0, fall - 0.24), 0.18 * walk, shake * 0.012);
       cup.visible = t < 6;
     },
-    dispose() { cup.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); }); for (const m of [white, card, dark, shine]) m.dispose(); cup.removeFromParent(); },
   };
 }
 
@@ -97,6 +96,5 @@ function papers(root: T.Group, _ctx: ClientContext): SetPiece {
       }
       mesh.instanceMatrix.needsUpdate = true;
     },
-    dispose() { mesh.geometry.dispose(); white.dispose(); mesh.dispose(); mesh.removeFromParent(); },
   };
 }

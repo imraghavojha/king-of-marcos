@@ -148,7 +148,7 @@ Proposed owners. The two west builders agree on them here.
 | Greenhouses | c64502 c64503 c23273 c30460 c36008 | -770, 320 | **box** | | Science |
 | Swinney houses | c36753 c62096 | -696, 311 | **gone** | | Science. A parking lot |
 | Castro | w1545597207 | -866, 196 | shell | `dorm-castro` | Science |
-| Rec Center | c28120 | -1118, 90 | right | `landmark-rec` | Rec, in work |
+| Rec Center | c28120 | -1118, 90 | right | `landmark-rec` | Rec. Inside and out, with the set `cavalry`. No outdoor pool: neither the aerial nor the university shows one |
 | Harris Dining | c37106 | -1194, 129 | shell | `landmark-harris` | Rec |
 | Blanco Hall and garage | c31604 c38110 | -1300, 218 | shell | `landmark-blanco*` | Rec |
 | Falls and Sayers, Freedom and O'Shea | c33447 c64508 | -1194, 307 | shell | `landmark-falls` `landmark-freedom` | Rec |
@@ -207,3 +207,4 @@ In the order in which missions pass them. Nueces, Academic Services and Brazos a
 | 23 Dec 2026 | Brazos | Gable, balcony and court match the photos. Four routes walked; the balcony stair now starts on the ground |
 | 23 Dec 2026 | All trees | `settle.mjs` run twice gave 60,802 of 67,549 trees another tree's trunk, for bullets and collisions. It was live from 16:06 to 17:12. Fixed: it now works out each trunk from the plant |
 | 23 Dec 2026 | Doors around the Quad | Ten doors and windows in Evans, Flowers, Nueces, Brazos and Taylor-Murphy were partly solid wall, because the hole ran past its panel. The kit now moves the joint. Pictures do not show this: walk every way with `quad-kit/walk.ts` |
+| 23 Dec 2026 | Rec Center, all rooms, day and night | Next to the architect's and the university's photos. Lobby piers are dark now as in the newest photo, terrazzo and pool mosaic instead of stone tiles, rougher climbing rock, soil no longer comes through the lower floors. Baked light taken out: its boxes overlapped and turned ceilings red. Still plainer than the photos: gym machines are simple shapes, and mirrors do not reflect |

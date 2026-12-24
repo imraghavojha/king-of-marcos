@@ -10,8 +10,20 @@ const mission = '04-new-year', dir = 'tests/missions/b-footage', base = dir + '/
 mkdirSync(base + '-stills', { recursive: true });
 const { open } = await import('../../tools/bench/page.mjs');
 const session = await open({ query: `play&mission=${mission}&tier=high&seed=${seed}`, size: '1280x720' }), { page } = session, t0 = Date.now();
-let ff, cdp, count = 0;
+let ff, cdp, count = 0, moved = Date.now(), dog;
 writeFileSync(base + '.log', '');
+// A page that has stopped answering would keep everybody else away from the GPU. Two minutes without a picture end the turn.
+// Stops whatever is running, in the page or in one of its workers, and writes down where it was.
+const inspectors = [];
+const inspect = async (name, session) => { const at = { name, session, stack: null, scripts: new Map() }; session.on('Debugger.scriptParsed', (q) => at.scripts.set(q.scriptId, q.url)); session.on('Debugger.paused', ({ callFrames }) => { at.stack = callFrames.slice(0, 14).map((f) => `${f.functionName || '-'} ${(at.scripts.get(f.location.scriptId) ?? '').replace(/^.*?:\d+\//, '').replace(/\?.*/, '')}:${f.location.lineNumber + 1}`); session.send('Debugger.resume').catch(() => {}); }); await session.send('Debugger.enable'); inspectors.push(at); };
+const where = async () => {
+  const alive = await Promise.race([page.evaluate(() => 'answers'), new Promise((r) => setTimeout(r, 4000, 'does not answer'))]).catch((e) => String(e));
+  note('page ' + alive + ', snapshot ' + (alive === 'answers' ? await Promise.race([page.evaluate(() => { const g = window.__game, s = g.ctx.snapshot; return JSON.stringify({ tick: s.tick, ack: s.players[0].ackSeq, players: s.players }); }), new Promise((r) => setTimeout(r, 3000, '?'))]).catch(String) : '-'));
+  for (const i of inspectors) i.session.send('Debugger.pause').catch(() => {});
+  await new Promise((r) => setTimeout(r, 4000));
+  for (const i of inspectors) note('at ' + i.name + '\n  ' + (i.stack ?? ['idle']).join('\n  '));
+};
+const watch = () => { dog = setInterval(async () => { if (Date.now() - moved < Number(process.env.STALL ?? 120) * 1000) return; clearInterval(dog); note('STALLED after ' + count + ' frames'); await where(); process.exitCode = 1; ff?.stdin.end(); const quit = () => process.kill(process.pid, 'SIGTERM'); setTimeout(quit, 8000); session.close().then(quit, quit); }, 5000); };
 const note = (s) => { console.log(s); appendFileSync(base + '.log', s + '\n'); };
 try {
   // Somebody else's server can rebuild the shared libraries while this page loads. Loading it again is enough.
@@ -25,15 +37,19 @@ try {
   let still = '';
   page.on('console', (m) => { const t = m.text(); if (t.startsWith('PLAY ')) { appendFileSync(base + '.log', count + ' ' + t + '\n'); still = t.split('|')[1]?.trim() ?? ''; } });
   cdp = await page.context().newCDPSession(page);
+  // SLOW=4 makes this machine four times slower for the page, to see what a small one sees.
+  if (process.env.SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SLOW) });
+  if (process.env.STALL) { await inspect('page', await page.context().newCDPSession(page)); page.on('close', () => {}); }
   ff = spawn('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(Math.round(30 / Number(batch))), '-vcodec', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', base + '.mp4'], { stdio: ['pipe', 'ignore', 'inherit'] });
   cdp.on('Page.screencastFrame', async ({ data, sessionId }) => {
-    count++;
+    count++; moved = Date.now();
     const jpg = Buffer.from(data, 'base64');
     if (count % 40 === 1) writeFileSync(base + '-stills/' + String(count).padStart(5, '0') + '.jpg', jpg);
     if (!ff.stdin.writableEnded && !ff.stdin.write(jpg)) await once(ff.stdin, 'drain');
     await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 86, maxWidth: 1280, maxHeight: 720, everyNthFrame: 1 });
+  moved = Date.now(); watch();
   const end = await page.evaluate(async ({ habit, seed, batch, stop }) => {
     const { ctx, view, predictor, input, modules } = window.__game;
     const { gladiator } = await import('/tests/missions/gladiator-pilot.ts');
@@ -77,6 +93,7 @@ try {
   note(JSON.stringify({ ...end, frames: count, wall: Math.round((Date.now() - t0) / 1000) }));
   if (end.status !== 'complete') process.exitCode = 1;
 } finally {
+  clearInterval(dog);
   await cdp?.send('Page.stopScreencast').catch(() => {});
   if (ff) { ff.stdin.end(); await once(ff, 'close'); }
   note('errors ' + JSON.stringify(session.errors().slice(0, 5)).slice(0, 900));

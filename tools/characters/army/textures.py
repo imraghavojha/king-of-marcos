@@ -100,21 +100,39 @@ def skin_detail():
     p = noise(70, 2, 41); h = -np.clip(p - 0.35, 0, 1) * 0.8 + noise(24, 3, 42) * 0.25; nx, ny = normal_from(h, 0.9); return pack(nx, ny, 0.5 + noise(12, 3, 43) * 0.06 - h * 0.05, 0.5 + h * 0.05)
 
 
+def loop(freq, octaves=4, seed=0, stretch=(1, 1), warp=None):
+    """Like noise(), but it closes exactly at the border, and it can be bent by two offset fields (in tiles)."""
+    r = np.random.default_rng(seed); out = np.zeros((N, N)); amp = 1; u, v = (xx, yy) if warp is None else (xx + warp[0], yy + warp[1])
+    for o in range(octaves):
+        a, b = max(1, round(freq * 2 ** o * stretch[0])), max(1, round(freq * 2 ** o * stretch[1])); k = r.normal(0, 1, (b, a)); out += amp * ndi.map_coordinates(k, [v * b, u * a], order=3, mode="grid-wrap"); amp *= 0.5
+    return (out - out.mean()) / out.std() / 2.5
+
+
+even = lambda h: np.argsort(np.argsort(h.ravel())).reshape(N, N) / (N * N - 1)
+
+
 def clods():
     """Thrown mud: normal, a sparse mask of drops with hard rims, and lumps that use the whole range. Lives in the eye's place, because eyes read no detail."""
-    r = np.random.default_rng(77); lumps = noise(7, 6, 78); ridge = 1 - np.abs(noise(11, 4, 79)); h = lumps * 0.55 + (ridge - 0.7) * 0.5; h = np.argsort(np.argsort(h.ravel())).reshape(N, N) / (N * N - 1)
-    drops = np.zeros((N, N)); wob = noise(24, 3, 80) * 0.3
-    for _ in range(260):
-        x, y, q, l, a = r.uniform(0, N), r.uniform(0, N), 1.6 + 15 * r.random() ** 6, 1 + 1.6 * r.random() ** 3, r.uniform(1.2, 1.9); dx = (xx * N - x + N / 2) % N - N / 2; dy = (yy * N - y + N / 2) % N - N / 2
+    r = np.random.default_rng(77); lumps = loop(7, 6, 78); ridge = 1 - np.abs(loop(11, 4, 79)); h = even(lumps * 0.55 + (ridge - 0.7) * 0.5)
+    drops = np.zeros((N, N)); wob = loop(30, 3, 80) * 0.62
+    for _ in range(900):
+        x, y, q, l, a = r.uniform(0, N), r.uniform(0, N), 0.9 + 10 * r.random() ** 9, 1 + 1.4 * r.random() ** 4, r.uniform(0, 3.1); dx = (xx * N - x + N / 2) % N - N / 2; dy = (yy * N - y + N / 2) % N - N / 2
         u, v = (dx * np.cos(a) + dy * np.sin(a)) / l, -dx * np.sin(a) + dy * np.cos(a); drops = np.maximum(drops, np.clip((1 - np.sqrt(u * u + v * v) / q + wob) * q * 0.7, 0, 1))
     nx, ny = normal_from(ndi.gaussian_filter(h, 1.2, mode="wrap") * 9 + ndi.gaussian_filter(drops, 1.0, mode="wrap") * 1.4, 1.0); return pack(nx, ny, drops, h)
+
+
+def drape():
+    """How heavy cloth hangs: long folds that split and die out, small creases across them. Normal, shade in the folds, height. In the place of the teeth."""
+    bend = (loop(3, 3, 90) * 0.09, loop(2, 2, 91) * 0.05); long = np.sqrt(np.abs(loop(5, 2, 92, (1, 0.22), bend)) + 0.004); cross = np.sqrt(np.abs(loop(6, 3, 93, (0.6, 1), (bend[1] * 2, bend[0] * 2))) + 0.004); small = loop(17, 3, 94, (1, 0.7), bend)
+    h = long + cross * 0.42 * even(loop(3, 2, 95)) + small * 0.07; h = ndi.gaussian_filter(h, 2.2, mode="wrap"); nx, ny = normal_from(h * 13, 1.0); shade = even(h - ndi.gaussian_filter(h, 26, mode="wrap"))
+    return pack(nx, ny, shade, even(h))
 
 
 flat = lambda r, seed: pack(0 * xx, 0 * xx, r + noise(8, 3, seed) * 0.03, 0.5 + noise(6, 3, seed + 1) * 0.02)
 layers = dict(
     skin=skin_detail(), mail=mail(), steel=steel(0.4, 0.22, 110, 11), iron=steel(0.5, 0.4, 50, 12, 0.7), linen=scan("Fabric045", 1.1, 0.88, 0.8), wool=scan("Fabric030", 1.0, 0.95, 1.0), quilt=quilt(),
     leather=scan("Leather037", 1.0, 0.58, 1.3), wood=scan("Wood051", 1.0, 0.68, 1.0), hair=fibres(51, (14, 0.6), 0.6, 0.45, 0.14), rope=scan("Rope001", 1.0, 0.9, 1.0), paint=paint(), sign=steel(0.38, 0.1, 70, 61),
-    brass=steel(0.4, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=clods(), teeth=flat(0.25, 92), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
+    brass=steel(0.4, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=clods(), teeth=drape(), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
 )
 
 

@@ -1,13 +1,9 @@
 import { Course, toWorld, type Block, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
-import { SCENES } from '../film/index.ts';
-import { above, down, tell } from '../film/scenes/top-down.ts';
+import { tell } from '../film/scenes/top-down.ts';
 import { clamp, face, type Frame, type Score } from '../score.ts';
 import { floors, openings } from './09-floors.ts';
-
-// The two scenes of this mission: { signal: 'film/roof' } and { signal: 'film/down' }.
-Object.assign(SCENES, { roof: above, down });
 
 export const topDown: Score = (f) => {
   tell(f.has('guard/found'));

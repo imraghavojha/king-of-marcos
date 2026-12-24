@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { hurt } from './combat.ts';
+import { herdBodies } from './herd.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
@@ -138,6 +139,14 @@ export function crowdTick(g: Game) {
       pushZ[k] -= dz / Math.max(0.3, d);
     }
   }
+  herdBodies(g, (k, dx, dz, d) => {
+    const o = Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) & 7;
+    press[k * 8 + o] += 1;
+    press[k * 8 + ((o + 1) & 7)] += 0.5;
+    press[k * 8 + ((o + 7) & 7)] += 0.5;
+    pushX[k] -= dx / Math.max(0.3, d);
+    pushZ[k] -= dz / Math.max(0.3, d);
+  });
   for (let k = 0; k < s.players.length; k++) {
     const p = s.players[k],
       m = guardOf(g, p),
@@ -364,6 +373,7 @@ export function unstack(g: Game) {
 }
 
 const cells = new Map<number, number>();
+const TURNS = [0, 1.3, -1.3, 2.4, -2.4, Math.PI];
 /** The next man in the same square, or -1. */
 let chain = new Int32Array(0);
 /** The same for men in poses: fleeing, walking somewhere, or stopped inside another patrol. Those who sit or work were placed with care. */
@@ -375,7 +385,7 @@ export function unstackPosed(g: Game) {
   if (chain.length < b.count) chain = new Int32Array(b.id.length);
   cells.clear();
   for (let i = 0; i < b.count; i++) {
-    if (!a.hp[i] || a.boss[i] || a.deck[i] || b.engine[i] || a.rail[i] || a.climb[i]) continue;
+    if (!a.hp[i] || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       room = b.pose[i] >= 7 ? 0.55 : b.pose[i] === 3 || !b.pose[i] ? 0.3 : 0;
@@ -388,14 +398,19 @@ export function unstackPosed(g: Game) {
               dz = b.z[i] - b.z[j],
               d = Math.hypot(dx, dz);
             if (d >= room) continue;
-            const step = 0.2 / Math.max(0.05, d),
-              x = b.x[i] + (d < 0.05 ? Math.sin(i * 2.4) * 0.2 : dx * step),
-              z = b.z[i] + (d < 0.05 ? Math.cos(i * 2.4) * 0.2 : dz * step),
-              y = w.groundHeight(x, z, b.y[i] + 0.4);
-            if (Math.abs(y - b.y[i]) > 0.4 || w.blocked(x, y, z, 0.28, 1.6)) continue;
-            b.x[i] = x;
-            b.y[i] = y;
-            b.z[i] = z;
+            const away = d < 0.05 ? i * 2.4 : Math.atan2(dx, dz);
+            // Straight apart, or in a corner or a doorway to one side, or past him. From the top of a rail also down.
+            for (const turn of TURNS) {
+              const x = b.x[i] + Math.sin(away + turn) * 0.2,
+                z = b.z[i] + Math.cos(away + turn) * 0.2,
+                y = w.groundHeight(x, z, b.y[i] + 0.4);
+              if (y - b.y[i] > 0.4 || y - b.y[i] < -2 || (b.flags[i] & 8 ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.6))) continue;
+              b.x[i] = x;
+              // A man without a pose falls by himself.
+              if (b.pose[i] || y > b.y[i] - 0.4) b.y[i] = y;
+              b.z[i] = z;
+              break;
+            }
           }
     const key = u * 65536 + v;
     chain[i] = cells.get(key) ?? -1;

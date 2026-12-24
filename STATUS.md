@@ -1,5 +1,5 @@
-state: pictures
-step: all seven steps written; steps 1, 3, 5 and 6 want pictures
+state: working
+step: second round: step cost, the floor under player 2, the leaning tower, a third way out of knocking
 
 ## Take over
 

@@ -1,0 +1,26 @@
+# What `node tests/run.mjs --quick` leaves out. Everything else runs, with the type check next to it, in under a minute on four
+# cores. A new test is in from its first day. Put it here only when it needs more than about eight seconds.
+
+# Whole missions on their real ground, act by act. every-7 stays in, for the machinery all of them share.
+tests/missions/every-1.test.ts
+tests/missions/every-2.test.ts
+tests/missions/every-3.test.ts
+tests/missions/every-4.test.ts
+tests/missions/every-5.test.ts
+tests/missions/every-6.test.ts
+tests/missions/every-8.test.ts
+# Played from beginning to end
+tests/missions/epiphany.test.ts
+tests/missions/explore.test.ts
+tests/missions/first-day.test.ts
+tests/missions/gladiator.test.ts
+tests/missions/quiet-hours.test.ts
+tests/missions/water.test.ts
+tests/lab/moments.test.ts
+# In real time, and with real files
+tests/net/server.test.ts
+tests/net/install.test.ts
+tests/net/pack.test.ts
+# These build a sample of the city
+tools/city/buildings/lots.test.ts
+tools/city/buildings/stability.test.ts

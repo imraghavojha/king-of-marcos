@@ -17,6 +17,9 @@ PLAN.md says what it is. This says where things are.
 **Rules that are easy to break**
 - `tower` has only the tower's foot as its region. With the loop as region, everybody who walks onto the loop would skip `queue`.
 - `out` must not contain the loop, for the same reason.
+- The ending is `counted` in `ENDS`. The act of that name lasts one second and only stops the bus and the men.
+- `film/topple` plays when the tower goes. It is refused when somebody dangerous is within 12 m, so `scatter` sends them off first.
+- Every group that reaches the queue is saved (`checkpoint` in crowd.ts). Before, a restart lost all of them.
 - The opening act is quiet until somebody is seen, is loud, or has gone 45 m. The film needs 12.6 s.
 - People are moved along `groups[].way` by `crowd.ts`, not by the engine's follow mode, whose map ends after 32 m.
 - The tower only loses health to explosives. `crowd.ts` gives back whatever less than 100 took away in one step. The bus cannot be destroyed before act `out`.

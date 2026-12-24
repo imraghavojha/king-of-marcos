@@ -67,6 +67,7 @@ export class Combat implements ClientModule {
     }
     await initLighting(ctx);
     this.fx=new Effects(ctx);
+    this.fx.jolt=(radians)=>{this.kick+=radians;};
     this.hazards=new Hazards(ctx,this.fx);
     prediction(ctx).echo=e=>this.confirm(e);
 

@@ -19,7 +19,7 @@ import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
-import { heaveTick } from './heave.ts';
+import { heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
@@ -137,10 +137,7 @@ export class Game implements Sim {
       applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, initialSets(opts.cityIndex, this.mission.id));
     if (this.mission.heroSets) applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, this.mission.heroSets);
     const opening = this.mission.objectives[0];
-    this.s.openingHold =
-      opening?.holdForInput ??
-      ((this.mission.id === '02-toll-road' && opening?.area === 'siren') ||
-        (this.mission.id === '16-quad' && opening?.area === 'kiosk'));
+    this.s.openingHold = !!opening?.holdForInput;
     this.world.ladderState = this.s.ladders = new Array(this.mission.ladders?.length ?? 0).fill(0);
     this.world.boats = this.s.vehicles;
     this.s.flood = this.world.ground?.flood;
@@ -369,6 +366,7 @@ export class Game implements Sim {
     if (!s.openingHold) {
       specialistTick(this);
       armyTick(this);
+      stayAboard(this);
     }
     waterTick(this);
     if (!s.openingHold) {

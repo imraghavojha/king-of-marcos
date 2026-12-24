@@ -38,7 +38,7 @@ export class Trail {
     }
     if (car.health < 0.15 && !car.wrecked && car.point('engine', p)) {
       // Combat's flames burn where they were lit. Fine for a car that stands; a moving one takes its own along.
-      if (speed > 3 || !this.blaze(p, 0.75, 60000 + car.id)) while (now(3, 34)) { car.point('engine', p); p.x += jitter(0.8); p.z += jitter(0.8); puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.95).add(way.set(0, 1.7, 0)).clone(), size: 0.5, grow: 0.4, life: 0.42, color: 0xffa040, alpha: 0.85, lift: 1.5, fire: true }); }
+      if (speed > 3 || !this.blaze(p, 0.75, 60000 + car.id)) for (due[3] += Math.min(dt, 0.1) * 34; due[3] >= 1; due[3]--) { car.point('engine', p); p.x += jitter(0.8); p.z += jitter(0.8); puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.95).add(way.set(0, 1.7, 0)).clone(), size: 0.5, grow: 0.4, life: 0.42, color: 0xffa040, alpha: 0.85, lift: 1.5, fire: true }); }
     }
   }
   private wash(car: Car, now: (i: number, rate: number) => boolean, speed: number): void {

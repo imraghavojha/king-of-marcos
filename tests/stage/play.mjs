@@ -84,7 +84,6 @@ for (const num of process.argv.slice(2).map(Number)) {
           'Stay for supper': 'throne',
           'Watch the west stand': 'west',
           'Keep the flag upright': 'dais',
-          'Hold the rope': 'crown',
           'Make room': 'seat201',
           ...looks,
         };

@@ -43,7 +43,7 @@ for (const [i, m] of missions.entries()) {
     for (const o of m.objectives) for (const id of [o.next, o.failTo]) if (id) assert.ok(steps.has(id), id);
   });
   if (!m.acts) continue;
-  test(m.id + ' stands on ground that can be walked on', { skip: !existsSync('assets/built/city') }, async () => {
+  test(m.id + ' stands on ground that can be walked on', { skip: existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
     const level = (await levelFor(m.id))(),
       players = [{ id: 0, character: 'raghav' as const, name: '' }];
     // The names of areas, the length of goals and the ids of acts are checked by the game itself while it loads.
