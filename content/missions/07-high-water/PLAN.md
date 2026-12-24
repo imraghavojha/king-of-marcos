@@ -34,7 +34,7 @@ Straight through, one bot, `npm run lab -- curve 07`: STATUS.md has the numbers 
 | Sneaking | past the camps; under the lamp of the watchman; among those who carry timber | 1:30 |
 | Sabotage | the sawn wedge, the king post | 0:40 |
 | Driving | the bus with the chain on it | 0:20 |
-| Holding on | the drum. Whoever lets go loses them | 0:50 |
+| Holding on | the drum. Whoever lets go too soon loses them; once they have heard enough they go on by themselves | 0:50 |
 | Escaping | the run before the wave, the river, the bridge | 0:50, the great moment |
 | Riding, talking | the door, with a man who fishes from it | 1:40. The quiet after the great moment |
 | Rescue, by boat | seven places, eleven people, one horse | 1:20 and 1:10, with a fight from the timber bridge and a tent round the propeller in between |

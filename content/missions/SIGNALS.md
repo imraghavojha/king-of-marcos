@@ -679,7 +679,14 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
 | lake/rises | The river has stopped going away, and comes up over the lawn. 32 s. |
 | lake/bolt | A crossbow from the roof of the shed. The bolt stands in the door. |
-| save/<place> | Somebody to be fetched: table, rice, post, roof, drum, horse, bus, chair. Within reach of the boat. |
+| save/table | A man in all of his iron kneels on a picnic table that floats. Nine seconds, the longest. All eight work the same way: a hand over the side, within reach of the boat. |
+| save/rice | The gardener up on a lamp post with a tub of wild rice. The tub goes first. |
+| save/post | Two men on one lamp post. The lower one holds the upper one's boots. |
+| save/roof | A crossbowman on the ridge of the hire shed, with one bolt. |
+| save/drum | A sergeant in the big drum. It turns. |
+| save/horse | A saddled horse at the end of the footbridge, up to her belly. She does not get in, she swims behind the boat. |
+| save/bus | Four men on the roof of the bus that drifts by. The driver among them. |
+| save/chair | The angler on his door, at the very end, when it goes the wrong way. |
 | lake/aboard/<place> | They are in the boat now. The horse is on a rope behind it. |
 | lake/ashore/<place> | They get out on the grass. |
 | lake/ours | The men on the timber bridge have seen the boat, and want it. |
