@@ -100,7 +100,7 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **Whoever steps off the side before `hangs` is fetched back at once** (`moment`). `big.ts` does it for somebody alone after six seconds, two parts too late.
 - **After 60 s in `out` the lab leads its players straight to `span`,** whatever the marker says, by the shortest way on foot, and that is the stair. One of them tried it in the truck for a minute and a half. It is not the mission's marker.
 - **Off the bridge the marker goes along it, down the grass, and only then to the sign** (`down`), in `gate` as well for whoever is still up there in a car. Straight at the sign, a truck stood in the rail for a minute and was shot to pieces. The lab never showed it, because its players cannot be hurt: `npm run lab -- numbers 02` did.
-- **`spears`** caps what a second can cost the truck. One spearman stopped it four times in a row, a hundred each time.
+- **`spears`** caps what a second can cost the truck. A spear breaks now, but a row of them does not come one by one.
 - **`pullBack` keeps the motel quiet.** Before, everybody still awake hunted one player there for up to eight minutes.
 - **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
 - **Whoever hangs on the broken edge after the moment** and does not get up in four seconds is helped up (`afterwards`).

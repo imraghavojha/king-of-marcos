@@ -27,7 +27,7 @@ export const truck = (c: C) => {
   const t = c.vehicle('truck');
   return t?.health ? t : undefined;
 };
-/** One spearman stops a car, and then again a moment later, and again, a hundred each time. A second costs their truck 140 at most. */
+/** Three spears in one second are one too many: a second costs their truck 140 at most, whoever stands in front of it. */
 export function spears(c: C) {
   if (c.big) return;
   const n = c.counters, t = truck(c);
