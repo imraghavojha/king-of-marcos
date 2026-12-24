@@ -125,16 +125,6 @@ export function apart(c: C) {
     }
   }
 }
-/** Whoever runs away in here ends on a landing with all the others who ran. Once nobody sees him any more, he has got out. */
-export function fled(c: C) {
-  if (c.tick % 30) return;
-  const { army: a } = host(c).s, v = a.view;
-  for (let i = 0; i < v.count; i++) {
-    const key = 'fled/' + v.id[i];
-    if (!(a.hp[i] > 0) || v.pose[i] !== 7 || Math.hypot(...inTower(v.x[i], v.z[i])) > 16) { if (c.counters[key] !== undefined) delete c.counters[key]; continue; }
-    if (!mark(c, key) && since(c, key) > 4 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) { delete c.counters[key]; c.retire(v.id[i]); }
-  }
-}
 
 // ---- The night guard
 /** He has something to do first, on the only floor where nothing has happened. */

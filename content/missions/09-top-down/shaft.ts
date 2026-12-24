@@ -14,8 +14,14 @@ import { drop, living } from './tower.ts';
 // Guild has hung on a rope, with a basket of trebuchet stones on the other end. They ride on its roof, and on four somebody loads it.
 type C = MissionContext;
 export const LOADS = ['load0', 'load1'];
-/** Where the bales stand, in tower metres. */
-export const BALES: [number, number][] = [[-5.2, 1.5], [-0.8, 1.5]];
+/** Where the bales stand, in tower metres: at the far end of the red floor. */
+export const BALES: [number, number][] = [[6.4, 2], [7.4, 4.3]];
+/** And where they have to go, right in front of the shaft. */
+export const LOADING: [number, number] = [SHAFT.x, 1];
+/** Seconds until the house begins to help, between two hits, how long it slides, and how far, in metres. */
+const HELPS = 9, EVERY = 4.5, SLIDES = 0.8, SLIP = 2.2;
+/** That near it goes on. */
+export const NEAR = 1.6;
 const PIECES = ['car', 'stones'];
 /** Seconds of the ride in which the two of them are in the car, and in which one looks up. */
 export const LOOK = [13.4, 16.6] as const;
@@ -53,15 +59,16 @@ export function stairs(c: C) {
   c.act({ collapse: LIFTDOORS[5] });
 }
 
-/** Bales that have to go on so that the car is heavier than the stones: for one player two, for two one. Three weigh enough by themselves. */
-export const wanted = (c: C) => Math.max(0, 3 - c.players.length);
+/** Bales that have to go on so that the car is heavier than the stones. Three and more weigh something themselves. */
+export const wanted = (c: C) => (c.players.length > 2 ? 1 : 2);
 const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
 export function liftGoal(c: C): string | Vec3 | null {
   if (riding(c)) return jam(c) ? spot(5, SHAFT.x, SHAFT.middle + 0.9, -CAUGHT) : null;
   if (since(c, 'lift/down') >= 0) return 'surgeon';
   if (!cut(c)) return 'loom';
-  const k = LOADS.findIndex((id) => !c.used(id));
-  return !loaded(c) && k >= 0 ? spot(5, BALES[k][0], BALES[k][1] + 0.4) : 'lift';
+  // Whoever has hold of one is sent to the shaft with it, everybody else to the next one.
+  const ids = LOADS.filter((id) => !c.used(id)), next = ids.find((id) => !living(c).some((p) => p.dragging === id));
+  return loaded(c) ? 'lift' : next === undefined || living(c).every((p) => p.dragging !== undefined) ? spot(5, ...LOADING) : [...c.prop(next)!.position];
 }
 
 export function lift(c: C) {
@@ -69,10 +76,28 @@ export function lift(c: C) {
   const prop = (id: string, active: boolean) => { const q = c.prop(id); if (q && !c.used(id) && q.active !== active) c.act({ setProp: id, active }); };
   const here = living(c).some((p) => floorOf(p) === 5), ready = cut(c) && since(c, 'lift/go') < 0;
   for (const id of LOADS) prop(id, ready && here && !loaded(c));
+  if (ready && here && !loaded(c)) slide(c);
   prop('brake', ready && loaded(c) && living(c).some((p) => aboard(c, p)));
   if (c.used('brake') && since(c, 'lift/go') < 0) return board(c);
   if (riding(c)) ride(c);
   else if (ready && loaded(c)) lose(c);
+}
+/**
+ * The floor is askew, and with every hit a bale slides a bit further down it by itself. Whoever pulls is three times as fast, two are
+ * faster still, and whoever does neither gets away too.
+ */
+function slide(c: C) {
+  const t = since(c, 'stairs/gone') - HELPS, k = t % EVERY;
+  if (t < 0 || k > SLIDES) return;
+  if (mark(c, 'lift/slid/' + Math.floor(t / EVERY))) c.act({ signal: 'five/askew' });
+  const g = host(c), [X, , Z] = spot(5, ...LOADING);
+  for (const id of LOADS) {
+    const prop = c.prop(id);
+    if (!prop?.active || c.used(id) || c.players.some((p) => p.dragging === id)) continue;
+    const dx = X - prop.position[0], dz = Z - prop.position[2], d = Math.hypot(dx, dz), step = Math.min(d, SLIP / SLIDES / 30);
+    prop.position = [prop.position[0] + (dx / d) * step, prop.position[1], prop.position[2] + (dz / d) * step];
+    if (d - step < NEAR) g.runtime.activate(g.mission.props!.findIndex((q) => q.id === id));
+  }
 }
 /** The bales are on. Whoever has not seen where they went looks for them on the stairs that are left, and nobody new comes: getting in is for holding one's breath. */
 function lose(c: C) {

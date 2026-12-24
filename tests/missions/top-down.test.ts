@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { CAKE, CANDLES, CHAIR, COPIER, MESS, PANE, PHONE, PLUMB, SWEEPS, plays, sweeps, things } from '../../content/missions/09-top-down/life.ts';
+import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { areas, AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { toLocal } from '../../src/shared/course.ts';
@@ -867,7 +868,7 @@ test('the aerial slips in the middle of her sentence, and the next corner waits 
 });
 
 test('the door on nine: with the bar, and ten goes on sleeping', built, async () => {
-  const t = await later('knocking', spot(9, -5.4, -8.7)), { g, has } = t;
+  const t = await later('knocking', spot(9, -5.4, -8.7)), { has } = t;
   assert.ok(t.until(() => has('door/heard'), 2));
   t.wait(0.2);
   assert.equal(t.act(), 'door');
@@ -917,6 +918,27 @@ async function ride(crew: number) {
   assert.ok(t.until(() => t.n['lift/go'] !== undefined, 12), 'it goes');
   return t;
 }
+test('the bales: one pulls them across the red floor, two are faster, and for whoever does neither the house does it', built, async () => {
+  const took: number[] = [];
+  for (const [crew, hands] of [[1, 1], [2, 2], [1, 0]]) {
+    const t = await later('lift', spot(5, 4, 3), crew), { g, n, quiet } = t, shaft = spot(5, ...LOADING), ready = () => ['load0', 'load1'].every((id) => g.s.used.includes(id));
+    assert.ok(t.until(() => n['stairs/gone'] !== undefined, 8));
+    t.wait(0.2);
+    const from = g.s.time, bales = ['load0', 'load1'].map((id) => g.s.props.find((q) => q.id === id)!);
+    if (hands) for (const bale of bales) {
+      g.s.players.forEach((p, i) => t.put(p, [bale.position[0] + (shaft[0] - bale.position[0]) * 0.13, bale.position[1], bale.position[2] + (shaft[2] - bale.position[2]) * 0.13 + 0.5 * i]));
+      for (let k = 0; k < 30 * 9 && !g.s.used.includes(bale.id); k++) {
+        if (k % 15 === 0) quiet();
+        // Backwards, with one hand on it.
+        t.step((p) => ({ yaw: Math.atan2(shaft[0] - p.position[0], shaft[2] - p.position[2]), walk: -1, buttons: Button.use }));
+      }
+      assert.ok(g.s.used.includes(bale.id), `${crew}: ${bale.id} is at ${inTower(bale.position[0], bale.position[2]).map(Math.round)}`);
+    } else assert.ok(t.until(() => (g.s.time % 15 || quiet(), ready()), 45), 'the house lets them slide');
+    took.push((g.s.time - from) / 30);
+    assert.ok(ready());
+  }
+  assert.ok(took[1] < took[0] * 0.8 && took[2] > took[0] * 1.6 && took[2] < 36, 'seconds: ' + took.map((v) => v.toFixed(1)));
+});
 for (const [crew, helps] of [[1, true], [4, false]] as const)
   test(`the lift with ${crew}: it stops, it hangs, it goes on${helps ? ' as soon as somebody pushes' : ' by itself after a while'}, and nobody is hurt`, built, async () => {
     const t = await ride(crew), { g, has } = t;

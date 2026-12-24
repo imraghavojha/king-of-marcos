@@ -1040,6 +1040,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | five/stairs | The third stone has taken both flights between five and three. Dust comes up out of the stairwells. |
 | load0 | A bale of cloth in a hamper, to be carried onto the roof of the lift. |
 | load1 | The same, a second one. |
+| five/askew | The house gives a jolt, and whatever stands loose on the red floor slides two metres towards the shaft. Wood over floorboards. |
 | lift/load0 | It stands on the lift, and the ropes creak. |
 | lift/load1 | The second one stands beside it. |
 | brake | The brake lever on the roof of the lift. |
