@@ -409,11 +409,14 @@ for (const crew of [1, 4])
     const t = await later('lift', spot(5, 3, 3, 0.05), crew), { g, has } = t, five = (group: string) => { const a = g.s.army, v = a.view, code = a.groups.indexOf(group); let k = 0; for (let i = 0; i < v.count; i++) if (code >= 0 && a.group[i] === code && a.hp[i] > 0 && Math.abs(v.y[i] - levels[4]) < 1) k++; return k; };
     for (let k = 0; k < 9; k++) spawn(g, { unit: 'levy', at: spot(k % 2 ? 4 : 8, 4 + (k % 3), 3 + Math.floor(k / 3)), group: 'elsewhere', fixed: true, pose: 'work', yaw: 0 });
     g.runtime.act({ group: 'elsewhere', pose: 'join' } as never);
-    assert.ok(t.until(() => has('five/after/0'), 12));
+    // Three or four are over at the bales already, so the first lot comes down on that side.
+    const [first, second] = crew > 2 ? [1, 0] : [0, 1];
+    assert.ok(t.until(() => has('five/after/' + first), 12));
+    assert.ok(!has('five/after/' + second));
     const from = g.s.time;
     assert.ok(t.until(() => five('after') >= 2, 14), 'they are on five');
     assert.ok(g.s.time - from > 30 * 1.5, 'and have been heard on the stairs before that');
-    assert.ok(t.until(() => has('five/after/1'), 20), 'and more from the other side');
+    assert.ok(t.until(() => has('five/after/' + second), 20), 'and more from the other side');
   });
 
 test('whoever is further down when the stairs go hears nothing about a lift', built, async () => {

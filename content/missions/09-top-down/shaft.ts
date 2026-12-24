@@ -97,14 +97,21 @@ function strands(c: C) {
   }
 }
 
-/** From six there are still two ways down to five: the pond stairs, and the hill stairs once somebody has pulled the rubble apart. Seconds after the flights have gone. */
-export const AFTER = [{ at: 2.5, x: -6.1, units: ['manAtArms', 'levy', 'spearman', 'levy'] }, { at: 14, x: 2.1, units: ['levy', 'engineer', 'manAtArms'] }] as const;
-/** Whoever has seen where the stone went runs down after them, and can be heard on the way. The second lot comes from the other side. */
+/** From six there are still two ways down to five: the pond stairs, and the hill stairs once somebody has pulled the rubble apart. */
+const POND = -6.1, HILL = 2.1;
+/** Seconds after the flights have gone. Three or four need one bale and not two, so for them the second lot is on its way SOONER. */
+const SOONER = 7;
+export const AFTER = [{ at: 2.5, units: ['manAtArms', 'levy', 'spearman', 'levy'] }, { at: 14, units: ['levy', 'engineer', 'manAtArms'] }] as const;
+/**
+ * Whoever has seen where the stone went runs down after them, and can be heard on the way. The second lot comes from the other side.
+ * Three or four are with the bales on the hill side before anybody is down the pond stairs, and out of sight there: for them it is the other way round.
+ */
 function chase(c: C) {
   const t = since(c, 'stairs/gone');
   if (loaded(c) || !living(c).some((p) => floorOf(p) === 5)) return;
-  for (const [k, { at, x, units }] of AFTER.entries()) {
-    if (t < at || t > at + 25 || c.looks(spot(6, x, 0.6, 1.4), 40) || !mark(c, 'five/after/' + k)) continue;
+  for (const [lot, { at, units }] of AFTER.entries()) {
+    const many = c.players.length > 2, k = many ? 1 - lot : lot, x = k ? HILL : POND, starts = many && lot ? at - SOONER : at;
+    if (t < starts || t > starts + 25 || c.looks(spot(6, x, 0.6, 1.4), 40) || !mark(c, 'five/after/' + k)) continue;
     c.act({ signal: 'five/after/' + k });
     if (k) c.act({ collapse: HEAP6 });
     // One more for each friend.
