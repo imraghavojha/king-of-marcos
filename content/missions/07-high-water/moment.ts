@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, along, areas, BANK, CROSSING, DECK, down, inBed, onPool, PIN, WAGON, wedges } from './places.ts';
 import { toWorld } from '../../../src/shared/course.ts';
-import { CLOSES, LANDS, MAST, WIDTH } from './course.ts';
+import { GONE, CLOSES, LANDS, MAST, WIDTH } from './course.ts';
 import { calm, front, out, pull, unstack } from './dam.ts';
 import { hurry, MEN } from './bed.ts';
 import { floats } from './life.ts';
@@ -74,6 +74,30 @@ export const big: Big = {
   ],
 };
 
+/**
+ * The last length goes under with its edge, and whoever had it in his hands went with it, four metres into the river bed. So
+ * before that it is no edge any more: whoever still hangs there goes where every swimmer goes, and the ranger gets off it.
+ */
+function letRampGo(c: C) {
+  const { s, world } = host(c), course = world.course;
+  if (!course) return;
+  const begun = course.state.starts[course.piece('ramp')], age = (s.time - begun) / 30;
+  if (!begun || age < GONE.ramp - 2.9 || age > GONE.ramp) return;
+  // Straight back over the planks. The engine's way for him would be round, through the water.
+  const ranger = c.person('ranger'), safe = across(BANK + 2.4, -42, 3);
+  if (ranger && onPool(ranger.position).u < BANK + 1.5 && onPool(ranger.position).u > 0) {
+    const [x, y, z] = ranger.position, d = Math.hypot(safe[0] - x, safe[2] - z), k = Math.min(1, 0.21 / d), X = x + (safe[0] - x) * k, Z = z + (safe[2] - z) * k;
+    delete s.errands.ranger;
+    ranger.position = [X, world.groundHeight(X, Z, y + 0.9), Z];
+  }
+  if (course.state.shut.includes('ramp')) return;
+  for (const p of s.players) if (p.stunt && p.stunt.on === 0 && ['hang', 'held', 'lift', 'grip'].includes(p.stunt.kind)) {
+    delete p.stunt;
+    p.stance = 'air';
+    if (alive(p)) c.act({ sweep: 'ashore', near: [...p.position], radius: 3 });
+  }
+  c.act({ course: 'ramp', open: false });
+}
 /** Everything in it that is not a step. */
 export function moment(c: C) {
   const g = host(c), { s } = g, m = c.counters, step = c.big;
@@ -94,6 +118,7 @@ export function moment(c: C) {
     up.sort((i, j) => near(i) - near(j));
     for (const i of up.slice(2 + s.players.length)) pose(g, i, 'flee');
   }
+  letRampGo(c);
   if (!step || step === 'over') return;
   if (c.tick % 30 === 7) unstack(c);
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.

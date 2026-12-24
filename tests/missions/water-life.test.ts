@@ -7,6 +7,7 @@ import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { ANGLER, BOATS, CRATE, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
 import { inBed, wedges } from '../../content/missions/07-high-water/places.ts';
+import { pointer } from '../../content/missions/07-high-water/moment.ts';
 import { BOAT_Y, highWater } from '../../src/client/stage/missions/07.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 
@@ -232,6 +233,49 @@ test('four graves: whoever keeps the candles lit may pass the men who dug there'
   };
   assert.equal(pass(true), 0);
   assert.ok(pass(false) > 0);
+});
+
+/** Both wedges, the pin, and then wherever the arrow points until it is over. */
+function flood(g: Game, until: (g: Game) => boolean) {
+  for (const k of [0, 1]) hold(g, 9, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, until: (e) => said(e, 'wedge' + k) });
+  hold(g, 14, [464.2, -43.8, 47.4], { until: (e) => said(e, 'big/pin') });
+  for (let i = 0; i < 120 * 30 && !until(g); i++) {
+    const to = pointer(ctx(g)), p = g.s.players[0], base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
+    if (p.use === 'work') g.input(0, { ...base, buttons: Button.use });
+    else if (to && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) > 0.6 && g.runtime.big !== 'gives') g.input(0, { ...base, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), moveY: 1, buttons: Button.sprint });
+    else g.input(0, base);
+    g.tick();
+  }
+}
+test('what the river leaves of it: a light that was kept, a man in a jacket, two on the bank, and the grass', () => {
+  const g = start(), m = level().mission, t = new Timeline();
+  hold(g, 2.5, [BOATS[7][0] + 0.8, -44, BOATS[7][1] + 0.2], { buttons: Button.use });
+  hold(g, 40, AWAY);
+  // Under water is his feet's business. Head and jacket stay above it, and he drifts, until the mission is over.
+  const v = g.s.army.view, deep = (i: number) => g.world.ground!.waterLevel(v.x[i], v.z[i]) - v.y[i];
+  let ticks = 0, way = 0, last: P | undefined;
+  flood(g, (g) => {
+    const i = g.s.counters['life/float'];
+    if (i >= 0 && ++ticks > 240) {
+      assert.ok(g.s.army.hp[i] > 0, 'he drowned in a life jacket');
+      assert.ok(deep(i) > 0.6 && deep(i) < 1.1, `${deep(i)} deep after ${ticks}`);
+      if (last) way += Math.hypot(v.x[i] - last[0], v.z[i] - last[1]);
+      last = [v.x[i], v.z[i]];
+    }
+    return said(g.events, 'complete') || g.runtime.id === '';
+  });
+  assert.ok(told(g, 'wave/after') && told(g, 'life/afloat'), 'the wave has not passed');
+  assert.ok(ticks > 450 && way > 3, `${ticks} ticks, drifted ${way}`);
+  // The closing film: from here on he swims like everybody else.
+  hold(g, 10, [441, -39.8, 222]);
+  const swims = g.s.counters['life/float'];
+  assert.ok(g.s.army.hp[swims] > 0 && deep(swims) < 1.35, String(deep(swims)));
+  for (const o of crowd(g, 'ford')) assert.ok(o.hp > 0 && o.y > -42, `ford ${o.hp} ${o.y}`);
+  const f = t.read(m, structuredClone(g.tick().snapshot), g.events);
+  highWater(f);
+  const keys = new Set(f.notes.map((n) => n.key));
+  for (const key of ['boat7', 'boatFlame7', 'jacket', 'riceTub', 'person:gardener', 'person:angler']) assert.ok(keys.has(key), key);
+  assert.ok(!keys.has('boat1') && !keys.has('saw'));
 });
 
 test('after a save each of them goes on where it was', () => {

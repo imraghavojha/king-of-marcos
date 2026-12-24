@@ -254,6 +254,8 @@ const loud = (c: C, x: number, z: number) => host(c).events.some((e) => (e.type 
 const FOREVER = 4e9;
 /** Keeps a man out of the engine's hands. A wound is news for the scene, not yet for the engine. */
 function own(g: Game, i: number) {
+  // The engine would have them go and look at whatever they half see, in the pose of somebody who walks. Here they do that themselves.
+  for (let n = g.s.lures.length - 1; n >= 0; n--) if (g.s.lures[n].slot === i) g.s.lures.splice(n, 1);
   const a = g.s.army, hurt = a.hp[i] < a.max[i] - 0.01;
   if (a.view.pose[i] !== 8 || hurt) {
     if (a.view.pose[i] !== 8) pose(g, i, 'patrol');
@@ -281,8 +283,6 @@ function play(c: C, s: Scene) {
     return;
   }
   let hurt = false;
-  // The engine would have them stare at whatever they half see, in the pose of somebody who walks. Here they do that themselves.
-  for (let n = g.s.lures.length - 1; n >= 0; n--) if (men.includes(g.s.lures[n].slot)) g.s.lures.splice(n, 1);
   for (const i of men) hurt = own(g, i) || hurt;
   const way = wayOf(s, m), usual = way === '' || passing[way] !== undefined;
   const meet = (out: Out) => { if (out === 'fight') { m[over] = c.tick; c.act(told('life/' + s.id + '/over')); } else if (out !== undefined && out !== way) change(c, s, out); };
@@ -459,8 +459,9 @@ function afloat(c: C) {
   const t = (c.tick - m['life/float/t']) / 30, turn = 0.14 * t, to = across(-1 + 5.2 * Math.cos(turn), 0, 7 + 4 * Math.sin(turn)), level = g.world.ground?.waterLevel(v.x[i], v.z[i]) ?? NaN;
   const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, t < 6 ? 0.16 : 0.05);
   if (d > 0.001) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
-  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.8), y = Number.isFinite(level) ? Math.max(floor, level - 0.86 + 0.05 * Math.sin(c.tick * 0.09)) : floor;
-  v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
+  const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.3), y = Number.isFinite(level) ? Math.max(floor, level - 0.74 + 0.05 * Math.sin(c.tick * 0.09)) : floor;
+  // water.ts takes everybody down by 0.12 afterwards, to where one swims without a jacket. This has to be the stronger one.
+  v.y[i] += Math.max(-0.12, Math.min(0.3, y - v.y[i]));
   v.yaw[i] += 0.011;
   v.anim[i] = code((c.tick / 30) % 14 < 2.4 ? 'cheer' : 'idle');
   v.phase[i] = (v.phase[i] + 0.02) % 1;

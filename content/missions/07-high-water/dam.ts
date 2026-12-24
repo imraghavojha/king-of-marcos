@@ -135,14 +135,14 @@ function release(c: C) {
   if (!ground) return;
   if (settled) {
     if (mark(c, 'wave/over')) c.act(cue('wave/after'));
-    // Whoever is still in it does not get out by himself.
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && v.y[i] < -42.3 && Math.abs(v.z[i] - 150) < 116 && ground.waterLevel(v.x[i], v.z[i]) - v.y[i] > 0.5) wound(g, i, 9999, [0, 1, 1], 'fall');
+    // Whoever is still in it does not get out by himself. Except the one in the life jacket, life.ts.
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && i !== m['life/float'] && !v.engine[i] && v.y[i] < -42.3 && Math.abs(v.z[i] - 150) < 116 && ground.waterLevel(v.x[i], v.z[i]) - v.y[i] > 0.5) wound(g, i, 9999, [0, 1, 1], 'fall');
     return;
   }
   if (s > 14 && mark(c, 'wave/front')) c.act(cue('wave/front'));
   if (s > 30 && mark(c, 'wave/hits')) c.act(cue('wave/hits'));
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || v.engine[i] || v.x[i] < 335 || v.x[i] > 490 || v.y[i] > -41.75 || v.z[i] < 40) continue;
+    if (a.hp[i] <= 0 || i === m['life/float'] || v.engine[i] || v.x[i] < 335 || v.x[i] > 490 || v.y[i] > -41.75 || v.z[i] < 40) continue;
     // One who has left his file knows where he is.
     const { s: at, off } = i < MEN && a.fleeX[i] ? { s: a.fleeX[i], off: Math.abs(a.fleeZ[i]) } : along(v.x[i], v.z[i]);
     if (at > s || at < s - 60) continue;
