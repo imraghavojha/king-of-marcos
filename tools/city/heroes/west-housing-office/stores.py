@@ -48,8 +48,8 @@ for i in range(2): f.thing("linen", Frame(-20.0 + 2.15 * i, -7.22, math.pi), 0, 
 f.thing("iron", Frame(-18.8, -1.4, 0), 0, 0, 0, 2.6, 1.0, 0.9, plain_table("canvas#d9d6cc@0.2", OAK)); m = on(-18.8, -1.4, 0); [m.box((-19.8 + i * 0.62, -1.7, G + 0.9), (-19.35 + i * 0.62, -1.2, G + 0.9 + 0.08 * (1 + i % 3)), ("canvas#e4e0d4@0.12", "canvas#a9bcc6@0.15")[i % 2], "z-") for i in range(3)]; m.box((-17.95, -1.5, G + 0.9), (-17.7, -1.36, G + 1.04), STEELY, "z-")
 low_lamp(-18, -5.8, 0); low_lamp(-18, -1.2, 0)
 # ---- The old contracts: every room since the first hall, by year.
-for i, y in enumerate((3.0, 5.5, 8.0, 10.5, 14.0, 16.5)): f.thing("old", Frame(-18.7, y, 0), 0, 0, 0, 3.9, 0.46, 2.4, shelving(200 + i, OAK), build="woodFloor")
-f.thing("desk", Frame(-20.3, 18.6, math.pi / 2), 0, 0, 0, 1.4, 0.7, 0.75, plain_table()); low_lamp(-17.6, 4.2, 0); low_lamp(-17.6, 9.2, 0, on_=False); low_lamp(-17.6, 12.4, 0); low_lamp(-18.4, 18.2, 0)
+for i, (x, y, w) in enumerate(((-18.7, 3.0, 3.9), (-18.7, 5.6, 3.9), (-18.7, 8.2, 3.9), (-18.7, 14.0, 3.9), (-17.9, 16.5, 2.5))): f.thing("old", Frame(x, y, 0), 0, 0, 0, w, 0.46, 2.4, shelving(200 + i, OAK), build="woodFloor")
+f.thing("desk", Frame(-20.6, 11.1, math.pi / 2), 0, 0, 0, 1.4, 0.7, 0.75, plain_table()); low_lamp(-17.6, 4.2, 0); low_lamp(-17.6, 9.2, 0, on_=False); low_lamp(-17.6, 12.4, 0); low_lamp(-17.2, 17.6, 0)
 # ---- Lost property: a room of things that outlived their owners' stay.
 def bike(colour):
     def draw(m, w, d, t):
@@ -101,7 +101,7 @@ def boiler(m, w, d, t):
 for i in range(2): f.thing("boiler", Frame(-4.3 + 1.7 * i, 17.6, 0), 0, 0, 0, 1.3, 1.3, 2.0, boiler, build="metalSheet")
 def tankv(m, w, d, t): m.lathe([(0, 0.1), (0.42, 0.12), (0.45, 0.25), (0.45, t - 0.25), (0.3, t - 0.06), (0, t)], (0, 0, -t / 2), "paint#c9c6bd@0.25", 14)
 f.thing("tankv", Frame(-0.85, 18.3, 0), 0, 0, 0, 0.95, 0.95, 2.4, tankv, build="metalSheet"); m = b.above(-3, 16, G); [m.tube((-5.4, y, CL[0] - 0.4), (-0.4, y, CL[0] - 0.4), 0.06, c, 8) for y, c in ((16.0, RED), (15.7, BLUE), (15.4, "seamMetal#c9cbc6@0.25"))]; low_lamp(-2.8, 14.4, 0, circuit="boiler"); kit.light((-3.4, 16.4, G + 0.8), "#ff8a3c", 160, 4.5, "boiler")
-f.thing("switch", Frame(5.9, 15.0, -math.pi / 2), 0, 0, 0, 3.0, 0.6, 2.1, cabinets(4), build="metalSheet"); f.thing("rack", Frame(3.2, 18.95, 0), 0, 0, 0, 4.4, 0.5, 2.1, shelving(230), build="metalSheet"); f.thing("rack", Frame(3.4, 10.9, math.pi), 0, 0, 0, 4.0, 0.5, 2.1, shelving(231), build="metalSheet"); low_lamp(3.0, 14.6, 0)
+f.thing("switch", Frame(5.9, 15.0, -math.pi / 2), 0, 0, 0, 3.0, 0.6, 2.1, cabinets(4), build="metalSheet"); f.thing("rack", Frame(3.2, 18.95, 0), 0, 0, 0, 4.4, 0.5, 2.1, shelving(230), build="metalSheet"); low_lamp(3.0, 14.6, 0)
 # ---- The locksmith: blanks by the thousand, three machines, and the porters' window next door.
 LK = Frame(0, IY0, math.pi); f.thing("bench", Frame(-12.6, -20.45, math.pi), 0, 0, 0, 3.0, 0.72, 0.92, work_top(41)); f.thing("bench", Frame(-9.4, -20.45, math.pi), 0, 0, 0, 2.6, 0.72, 0.92, work_top(42, False))
 def cutter(m, x, y, z): m.box((x - 0.2, y - 0.16, z), (x + 0.2, y + 0.16, z + 0.22), BLUE, "z-"); m.tube((x - 0.12, y, z + 0.27), (x - 0.06, y, z + 0.27), 0.07, STEELY, 10); m.tube((x - 0.2, y, z + 0.27), (x + 0.2, y, z + 0.27), 0.025, STEELY, 6); m.box((x + 0.05, y - 0.05, z + 0.22), (x + 0.12, y + 0.05, z + 0.32), IRON, "z-")
@@ -130,7 +130,7 @@ f.desk(Frame(1.0, -3.0, -math.pi / 2 + math.pi), 0, 0, 0, w=1.5, seed=96); [low_
 def handcart(m, w, d, t): m.box((-w / 2, -d / 2, -t / 2 + 0.2), (w / 2, d / 2, -t / 2 + 0.25), "planks#8f6d47@0.4"); [m.tube((x, y - 0.03, -t / 2 + 0.1), (x, y + 0.03, -t / 2 + 0.1), 0.1, IRON, 8) for x in (-w / 2 + 0.15, w / 2 - 0.15) for y in (-d / 2 + 0.08, d / 2 - 0.08)]; [m.tube((w / 2 - 0.03, y, -t / 2 + 0.25), (w / 2 + 0.05, y, t / 2), 0.018, STEELY, 5, caps=False) for y in (-d / 2 + 0.05, d / 2 - 0.05)]; m.tube((w / 2 + 0.05, -d / 2 + 0.05, t / 2), (w / 2 + 0.05, d / 2 - 0.05, t / 2), 0.018, STEELY, 5); m.box((-w / 2 + 0.1, -0.25, -t / 2 + 0.25), (0.15, 0.25, -t / 2 + 0.6), BOXC[1], "z-")
 f.thing("cart", Frame(3.2, 7.6, 0.5), 0, 0, 0, 1.3, 0.7, 1.0, handcart)
 for k in (0,):  # the core rooms of the lowest floor
-    f.thing("rack", Frame(-5.0, -8.8, math.pi), 0, 0, 0, 4.6, 0.5, 2.1, shelving(240), build="metalSheet"); f.thing("rack", Frame(-5.2, -1.75, math.pi), 0, 0, 0, 4.0, 0.42, 2.1, shelving(241), build="metalSheet"); low_lamp(-4.9, -7.1, 0); low_lamp(-4.9, -0.4, 0); low_lamp(-9.8, -10.9, 0); f.thing("rack", Frame(-12.2, -10.6, math.pi / 2), 0, 0, 0, 2.4, 0.42, 2.0, shelving(242), build="metalSheet"); lift(h, Frame(E0 + 0.11, -3.6, math.pi / 2), 0, 0, G, 0)
+    f.thing("rack", Frame(-5.0, -8.8, math.pi), 0, 0, 0, 4.6, 0.5, 2.1, shelving(240), build="metalSheet"); f.thing("pile", Frame(-5.6, -0.2, 0.05), 0, 0, 0, 0.98, 2.04, 1.02, mattresses(6, 14)); low_lamp(-4.9, -7.1, 0); low_lamp(-4.9, -0.4, 0); low_lamp(-9.8, -10.9, 0); f.thing("rack", Frame(-12.2, -10.6, math.pi / 2), 0, 0, 0, 2.4, 0.42, 2.0, shelving(242), build="metalSheet"); lift(h, Frame(E0 + 0.11, -3.6, math.pi / 2), 0, 0, G, 0)
     for y0, y1 in ((-9.0, -5.7), (-5.5, -2.2)): up_ = y0 < -6; stalls(h, f"hr.st{k}{int(up_)}", Frame(-9.9, y0 if up_ else y1, math.pi if up_ else 0.0), -1.9, 1.9, 0, G, 0, 1.45, ends=(0, 1)); sinks(h, f"hr.sk{k}{int(up_)}", Frame(-9.4, y1 if up_ else y0, 0.0 if up_ else math.pi), -1.2, 1.2, 0, G, 0); low_lamp(-10.2, (y0 + y1) / 2, 0, candela=360, radius=6)
 
 # ---- The low hall. A thousand mattresses wait for August.

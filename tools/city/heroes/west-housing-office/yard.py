@@ -1,7 +1,7 @@
 # The ground round the house, the corner before the door, the outer stair, the yard; what hangs on the walls and stands on the roofs. Runs inside model.py.
 CO, CO2 = ("concrete#b9b2a3@0.45", "concrete#b0a998@0.45"), ("concrete#c6bca9@0.4", "concrete#bcb19c@0.45"); PAVE = "ashlar#cfc2a6@0.4"
 for q in ((X0 + 0.1, Y0 + 0.1, X1, Y1 - 0.1), (X1 - 0.2, HY0 + 0.1, HX1 - 0.1, HY1 - 0.1), (TX0, TY0, TX1 - 0.1, TY1 - 0.1)): W.cuts.append(cut_box(kit, *q, G - 0.65))
-W.cut([(X0 + 0.1, 14.9), ND(-2.9, 1.0), ND(2.9, 1.0), (-17.8, Y1 - 0.1)], G - 0.65)
+W.cut([(X0 + 0.1, 14.9), ND(-2.9, 2.2), ND(2.9, 2.2), (-17.8, Y1 - 0.1)], G - 0.65)
 gnd = lambda x, y: land(x, y) + 0.05
 tx = (TX0 + TX1) / 2
 # ---- The corner: one level slab before the door, the walk along both streets.
