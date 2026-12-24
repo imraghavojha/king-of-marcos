@@ -193,6 +193,16 @@ export function moment(c: C) {
     v.speed *= 0.7;
     v.position[0] = Math.max(STUCK, v.position[0]);
   }
+  // Stepped off the side while it only groans: he would miss the best of it from below. The engine fetches somebody alone after six seconds, and that is two parts later.
+  if (order < step('hangs')) for (const [i, p] of crew.entries()) {
+    if (p.vehicle !== null || p.stunt || p.position[1] > TOP - 3) continue;
+    p.position = [LIP - 8, TOP, Z + [-1.2, 1.2, -2.4, 2.4][i % 4]];
+    p.velocity = [0, 0, 0];
+    p.motion = newMotion();
+    p.stance = 'stand';
+    p.yaw = g.s.kit[g.s.players.indexOf(p)].frame.yaw = QUARTER;
+    g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+  }
   if (!car || car.held === undefined) return;
 
   // It has dropped, and everybody is on it: whoever sat in it by themselves, the others with both hands on the tailgate.

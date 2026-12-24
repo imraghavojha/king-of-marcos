@@ -296,6 +296,18 @@ test('whoever will not look at it is waited for, twelve seconds in all, however 
   hold(g, 0.5);
   assert.equal(c.big, 'gives');
 });
+test('whoever steps off the side while it only groans is up there again when it gives', () => {
+  const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
+  c.act({ director: false });
+  stand(g, [LIP - 5, TOP, Z]);
+  for (let i = 0; i < 15 * 30 && c.big !== 'groans'; i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.PI / 2, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); }
+  assert.equal(c.big, 'groans');
+  p.position = [LIP, TOP - 5, Z + 7];
+  hold(g, 0.3);
+  assert.ok(p.position[1] > TOP - 1 && Math.abs(p.position[2] - Z) < 4.4, p.position.join());
+  follow(g, 60, () => ended(g));
+  assert.ok(ended(g) && everybodyUp(g), c.big);
+});
 test('spikes on every road out of town stop a truck, and it still drives back', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!;
   g.runtime.act({ director: false });
@@ -357,6 +369,17 @@ test('from the bridge the marker leads a truck down to the others, and not into 
     assert.ok(below(), `${id}: after ${(took / 30).toFixed(0)} s it is at ${v.position.map((n) => n.toFixed(0)).join()}`);
     assert.ok(v.health > from - 100, `${from} before, ${v.health} after`);
   }
+});
+test('a truck with its nose against the stair gets away from it and up the ramp', () => {
+  const g = start(1, 'out'), v = g.runtime.vehicle('truck')!, p = g.s.players[0];
+  g.runtime.act({ director: false });
+  hold(g, 0.5);
+  p.vehicle = v.id; p.stance = 'driving'; v.occupants = [0];
+  // As the lab found it: beside the stair, looking west, and the way is east.
+  v.position = [2634.2, -32.1, -420.1]; p.position = [...v.position]; v.yaw = 1.09; v.speed = 0;
+  let took = 0;
+  follow(g, 60, () => { took++; v.health = 500; return v.position[0] > 2700; });
+  assert.ok(v.position[0] > 2700, `after ${(took / 30).toFixed(0)} s it is at ${v.position.map((n) => n.toFixed(0)).join()}`);
 });
 test('one man with a spear does not cost the whole truck', () => {
   const g = start(1, 'strip'), v = g.runtime.vehicle('truck')!;

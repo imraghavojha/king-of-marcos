@@ -56,7 +56,7 @@ export function caltrops(c: C) {
   }
 }
 /**
- * Wedged between dead cars, foot down, and it goes four metres to and fro: after ten seconds of that it slides free, at a walk,
+ * Wedged between dead cars, foot down, and it goes a few metres to and fro: after ten seconds of that it slides free, at a walk,
  * toward the side with the most room. A car on the chain is supposed to stand still.
  */
 export function wedged(c: C) {
@@ -71,7 +71,7 @@ export function wedged(c: C) {
       v.position[2] += Math.sin(way) * 0.05;
       continue;
     }
-    if (n[key + 'at'] === undefined || Math.hypot(x - n[key + 'x'], z - n[key + 'z']) > 4) { n[key + 'at'] = c.tick; n[key + 'x'] = x; n[key + 'z'] = z; n[key + 'gas'] = 0; continue; }
+    if (n[key + 'at'] === undefined || Math.hypot(x - n[key + 'x'], z - n[key + 'z']) > 7) { n[key + 'at'] = c.tick; n[key + 'x'] = x; n[key + 'z'] = z; n[key + 'gas'] = 0; continue; }
     if (Math.abs(frame.moveY) > 0.5) n[key + 'gas']++;
     if (c.tick - n[key + 'at'] < 300) continue;
     n[key + 'at'] = c.tick;

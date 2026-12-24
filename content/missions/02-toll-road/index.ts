@@ -113,11 +113,14 @@ const stretch = (c: C): Vec3 | null => {
   // On foot, below the new bridge: up the workmen's stair. At its foot and on it, simply on.
   if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < 2668 && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
   if (p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4) return [2606, -31.9, -410];
-  if (p[0] < 2640 && c.id === 'out') return [2650, -32.2, -411];
+  // It changes where nothing stands beside the road. At the stair a truck went to and fro between the two for a minute and a half.
+  if (p[0] < 2656 && c.id === 'out') return [2672, -32.2, -411];
   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
 };
 /** Nobody tells stories while the bridge breaks. */
 const calmly = (c: C) => !c.big || c.big === 'over';
+/** Clear of the stair, with the whole road in front of it. */
+const BROUGHT: Vec3 = [2648, -32.2, -409];
 /** Whoever is far ahead of the others is caught up with. */
 const catchUp = alive('catchUp', (c) => {
   if ((c.id !== 'out' && c.id !== 'motel') || c.elapsed < (c.near('gate', 40) ? 8 : 0.5)) return;
@@ -125,8 +128,8 @@ const catchUp = alive('catchUp', (c) => {
   if (!open(c)) gateFalls(c);
   // Walt has driven it through for them, if they left it behind.
   const t = truck(c);
-  if (t && c.id === 'out' && !t.occupants.length && !c.near(t.position, 60) && !c.near([2630, -32, -417], 8) && mark(c, 'truck/brought')) {
-    t.position = [2630, -32, -417];
+  if (t && c.id === 'out' && !t.occupants.length && !c.near(t.position, 60) && !c.near(BROUGHT, 8) && mark(c, 'truck/brought')) {
+    t.position = [...BROUGHT];
     t.yaw = EAST;
     t.speed = 0;
   }
