@@ -1,5 +1,5 @@
-state: done
-step: all six steps of the brief; films wanted, see below
+state: working
+step: life in the places we have, ten small situations (docs/LIFE.md)
 
 Mission 7, High Water. Branch `cloud/high-water`, with `build` 52c317e in it.
 
