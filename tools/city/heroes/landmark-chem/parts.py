@@ -111,3 +111,17 @@ def carve(folder, land, regions, under=0.22, grow=0.0):
             if nxt == i + 1: continue
             cuts.append({"outline": [[round(v, 2) for v in local(x, y)] for x, y in ((2 * a - 0.5, 2 * j - 0.5), (2 * i + 0.5, 2 * j - 0.5), (2 * i + 0.5, 2 * j + 0.5), (2 * a - 0.5, 2 * j + 0.5))], "top": round(z + oy, 2)}); a = nxt
     info["cuts"] = cuts; path.write_text(json.dumps(info, indent=1) + "\n"); return len(cuts)
+
+
+def borrow(into, *files):
+    """Takes the furniture of Chemistry (dress.py, furnish.py, outside.py, occupy.py) into another model: its functions and plain constants,
+    not what stands in its rooms. They use the caller's kit, b, s, LV, CEILZ and land."""
+    import ast
+    for name in files:
+        path = Path(__file__).resolve().parent / f"{name}.py"; tree = ast.parse(path.read_text()); keep = []
+        known = {"math"}
+        for n in tree.body:
+            if isinstance(n, (ast.FunctionDef, ast.Import, ast.ImportFrom)): keep.append(n)
+            elif isinstance(n, ast.Assign) and not any(isinstance(q, (ast.Call, ast.Subscript, ast.GeneratorExp, ast.ListComp)) for q in ast.walk(n.value)) and all(q.id in known for q in ast.walk(n.value) if isinstance(q, ast.Name)):
+                keep.append(n); known |= {q.id for t in n.targets for q in ast.walk(t) if isinstance(q, ast.Name)}
+        exec(compile(ast.Module(keep, []), str(path), "exec"), into)
