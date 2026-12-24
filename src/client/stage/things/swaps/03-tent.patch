@@ -1,0 +1,30 @@
+diff --git a/src/client/stage/missions/03.ts b/src/client/stage/missions/03.ts
+index 100c424e..96af037c 100644
+--- a/src/client/stage/missions/03.ts
++++ b/src/client/stage/missions/03.ts
+@@ -2,4 +2,5 @@ import { ANIMS } from '../../../shared/constants.ts';
+ import { Course, toWorld } from '../../../shared/course.ts';
+ import type { Vec3 } from '../../../shared/types.ts';
++import { encamp, type Pitched } from '../things/tent.ts';
+ import { bay, bowls, counted, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+ import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
+@@ -395,4 +396,13 @@ function counting(f: Frame) {
+   }
+ }
++/** Their tents on the parking spaces, each with its mouth to a fire. In the first somebody seems to sit. It is a cloak. */
++const CAMP: readonly Pitched[] = [
++  ['tentToll', [2689.6, -32.09, -402.7], -1.92, -0.008, 0.004],
++  ['tentOfficer', [2706.4, -32.21, -397.3], 1.31, 0, -0.004],
++  ['tentSoaked', [2644.5, -32.24, -368.7], -1.80, 0.002, -0.003],
++  ['tentLow', [2632.3, -32.23, -373.3], 1.96, 0.003, -0.003],
++  ['tentPatchedOut', [2618.8, -31.97, -375.5], -2.04, 0.013, 0.003],
++  ['tentBell', [2605.3, -31.82, -405.9], -2.34, 0.001, 0.007],
++];
+ export const dineIn: Score = (f) => {
+   // West of the interstate nobody sees the house any more.
+@@ -419,4 +429,5 @@ export const dineIn: Score = (f) => {
+   // ---- The camp: fires on parking spaces, things in rows
+   if (!last) {
++    encamp(f, 'tent', CAMP);
+     for (const [k, [name, cd]] of ([['kettle', 2300], ['fire', 2000], ['brazier', 1900], ['flood', 1500], ['hill', 1500], ['station', 1500]] as const).entries()) fire(f, 'camp' + k, f.at(name, 1.2, 0, 0.8), cd, 15);
+     for (let i = 0; i < 6; i++) f.put('stock' + i, i % 3 === 2 ? 'cart' : 'crate', [2640 + i * 1.7, -32.6, -379 + (i % 2) * 0.4], { yaw: 0.05 * i, ground: true });

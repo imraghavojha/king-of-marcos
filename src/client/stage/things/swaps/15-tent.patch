@@ -1,0 +1,33 @@
+diff --git a/src/client/stage/missions/15.ts b/src/client/stage/missions/15.ts
+index bf945adf..65ec92a2 100644
+--- a/src/client/stage/missions/15.ts
++++ b/src/client/stage/missions/15.ts
+@@ -5,7 +5,21 @@ import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.t
+ import { wayOf } from '../herd.ts';
+ import { clamp, type Score } from '../score.ts';
++import { encamp, type Pitched } from '../things/tent.ts';
+ import { life } from './15-life.ts';
+ 
+ const WARM = 0xffb469;
++/** Blanco's lawn, where the staff sleeps: round for the one who gives the orders. By day, so no lamp is lit. */
++const STAFF: readonly Pitched[] = [
++  ['tentBellOut', [-1287, 21.68, 204.5], 0.83, 0.005, -0.083],
++  ['tentOfficerOut', [-1282.9, 21.09, 197.8], -0.46, -0.064, -0.028],
++  ['tentTollOut', [-1288.6, 22.09, 210.9], 0.35, -0.011, -0.073],
++  ['tentLow', [-1271.6, 20.60, 199.7], -0.08, -0.039, -0.047],
++];
++/** The pilgrims beside Freedom Street, in the evening. */
++const FREEDOM: readonly Pitched[] = [
++  ['tentToll', [-1364.2, 22.30, -41.4], 1.14, 0.002, -0.007],
++  ['tentLow', [-1366, 22.26, -49.9], 2.26, 0.009, -0.003],
++  ['tentLeanStriped', [-1370, 22.26, -52.5], 2.88, 0.012, 0.002],
++];
+ export const openGym: Score = (f) => {
+   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
+@@ -83,4 +97,6 @@ export const openGym: Score = (f) => {
+   if (fell > 1.6 && fell < 6) for (let i = 0; i < 5; i++) f.put('fallDust' + i, 'silt', f.at(base, -2 - i * 1.7, 0.7, 0, 0.35), { size: 2 + (fell - 1.6) * 0.6 });
+   // Tents and fires of the staff.
++  encamp(f, 'staffTent', STAFF, 210);
++  if (f.is('ridge')) encamp(f, 'freedomTent', FREEDOM);
+   for (const [i, at] of ([[-1293, 21.7, 199], [-1279, 20.6, 190], [-1270, 19.4, 180]] as Vec3[]).entries()) if (f.is('field', 'officers', 'ridge')) { f.put('watch' + i, 'blaze', f.at(at, 0, 0.05), { size: 0.55 }); f.light('watchLight' + i, f.at(at, 0, 0.9), 1000 + 200 * Math.sin(w * 8 + i), 9, 0xff8a34, 160); }
+ 

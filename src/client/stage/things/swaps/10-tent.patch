@@ -1,0 +1,30 @@
+diff --git a/src/client/stage/missions/10.ts b/src/client/stage/missions/10.ts
+index e4648680..06649eec 100644
+--- a/src/client/stage/missions/10.ts
++++ b/src/client/stage/missions/10.ts
+@@ -127,7 +127,8 @@ function trial(f: Frame) {
+   if (f.recent('awning/fall', 3.2)) {
+     const t = clamp(f.age('awning/fall') / 0.95), q: Vec3 = [-185.8, -21.6, 700.1];
+-    f.put('canvas', 'tent', f.at(q, 0, -2.7 * t * t), { yaw: BENCH, roll: t * 0.42 });
++    if (t < 1) f.put('canvas', 'awningFalls', f.at(q, 0, -2.9 * t * t), { yaw: BENCH, roll: t * 0.2 });
++    else f.put('canvas', 'awningLies', [-185.8, -25, 700.1], { yaw: BENCH });
+     for (let i = 0; i < 5; i++) f.put('powder' + i, 'dust', f.at(q, i * 1.3 - 2.6, -2.9 * t * t, 0.6 * Math.sin(i * 3)), { size: 1.2 + f.age('awning/fall') });
+-  } else if (since(f, 'awning/fall', 'canvas') >= 0) f.put('canvas', 'tent', [-185.8, -24.3, 700.1], { yaw: BENCH, roll: 0.42 });
++  } else if (since(f, 'awning/fall', 'canvas') >= 0) f.put('canvas', 'awningLies', [-185.8, -25, 700.1], { yaw: BENCH });
+ }
+ 
+@@ -136,10 +137,12 @@ function lesson(f: Frame) {
+   const at: Vec3 = [-211, -13.15, 653];
+   if (f.active('stay')) {
+-    f.put('small', 'tent', at, { size: 0.62, yaw: 0.14 });
++    f.put('small', 'awningHangs', at, { size: 0.62, yaw: 0.14 });
+     f.put('smallPin', 'pin', 'stay', { size: 0.8 });
+     f.light('smallLight', f.at('stay', 0, 0.3), 210, 3, FLAME);
+   } else if (f.has('stay/fall')) {
+     const t = clamp(f.age('stay/fall') / 0.7);
+-    f.put('small', 'tent', f.at(at, 0, -1.75 * t * t), { size: 0.62, yaw: 0.14, roll: 0.3 * t });
++    // The roof is at -15.64.
++    if (t < 1) f.put('small', 'awningFalls', f.at(at, 0, -2.2 * t * t), { size: 0.62, yaw: 0.14, roll: 0.2 * t });
++    else f.put('small', 'awningLies', [at[0], -15.64, at[2]], { size: 0.62, yaw: 0.14 });
+     if (f.recent('stay/fall', 2)) f.put('smallPowder', 'dust', f.at(at, 0, -1.6 * t), { size: 1.4 + t });
+   }

@@ -1,0 +1,37 @@
+diff --git a/src/client/stage/missions/07.ts b/src/client/stage/missions/07.ts
+index 51836bec..4aa5529e 100644
+--- a/src/client/stage/missions/07.ts
++++ b/src/client/stage/missions/07.ts
+@@ -138,5 +138,5 @@ function wave(f: Frame) {
+       f.put('spume' + i, foot ? 'silt' : 'spume', [w.x - w.dz * u * (w.half + 0.6) + w.dx * (foot ? 1.4 + life : -life), foot ? -42.7 + 0.8 * life : -41.3 + 0.9 * Math.sin(life * 3) * (1 - 0.4 * u * u), w.z + w.dx * u * (w.half + 0.6) + w.dz * (foot ? 1.4 + life : -life)], { size: foot ? 1.5 + 0.9 * life : 0.7 + 1.1 * life, far: 240 });
+     }
+-    const load: Model[] = ['plank', 'kayak', 'rail', 'tube', 'plank', 'tent', 'cooler', 'propTimber', 'plank', 'shield', 'kayak', 'drum'];
++    const load: Model[] = ['plank', 'kayak', 'rail', 'tube', 'plank', 'tentAdrift', 'cooler', 'propTimber', 'plank', 'shield', 'kayak', 'drum'];
+     for (const [i, model] of load.entries()) {
+       const d = down(Math.max(0, s - 1 - i * 1.7)), off = d.half * 0.75 * Math.sin(i * 2.3 + f.t * 0.7);
+@@ -390,6 +390,8 @@ function park(f: Frame) {
+   for (const [i, [x, z, ground]] of FLOTSAM.entries()) {
+     const swims = y > ground + 0.15, away = Math.min(1, t / 60), px = x + away * 2.2 * Math.sin(i * 2.1 + t * 0.03), pz = z + away * 2.2 * Math.cos(i * 1.7 + t * 0.026), flat = LOOSE[i] === 'shield' || LOOSE[i] === 'tube';
+-    if (swims) f.put('loose' + i, LOOSE[i], [px, y - (LOOSE[i] === 'tent' ? 0.5 : 0.05) + 0.03 * Math.sin(f.t * 1.4 + i), pz], { yaw: i * 1.9 + 0.05 * f.t * (i % 2 ? 1 : -1), pitch: flat ? 1.5 : 0.08 * Math.sin(f.t * 0.9 + i), roll: LOOSE[i] === 'tent' ? 0.5 : 0.06 * Math.cos(f.t + i), far: 170 });
+-    else f.put('loose' + i, LOOSE[i], [px, ground + 0.12, pz], { ground: true, yaw: i * 1.9, pitch: flat ? 1.5 : 0, roll: LOOSE[i] === 'tent' ? 0.4 : 0, far: 170 });
++    // Tent cloth: flat on the lawn while there is one, and then a bubble of air with ropes behind it.
++    if (LOOSE[i] === 'tent') f.put('loose' + i, swims ? 'tentAdrift' : 'tentSoakedFlat', swims ? [px, y + 0.03 * Math.sin(f.t * 1.4 + i), pz] : [px, ground, pz], { ground: !swims, yaw: i * 1.9 + (swims ? 0.03 * f.t : 0), size: swims ? 1 : 0.75, far: 170 });
++    else if (swims) f.put('loose' + i, LOOSE[i], [px, y - 0.05 + 0.03 * Math.sin(f.t * 1.4 + i), pz], { yaw: i * 1.9 + 0.05 * f.t * (i % 2 ? 1 : -1), pitch: flat ? 1.5 : 0.08 * Math.sin(f.t * 0.9 + i), roll: 0.06 * Math.cos(f.t + i), far: 170 });
++    else f.put('loose' + i, LOOSE[i], [px, ground + 0.12, pz], { ground: true, yaw: i * 1.9, pitch: flat ? 1.5 : 0, roll: 0, far: 170 });
+   }
+   // At the edge: planks for three who cannot swim, a jacket, tubes, and two in one kayak.
+@@ -413,5 +415,5 @@ function park(f: Frame) {
+   if (!boat) return;
+   const [qx, qy, qz, qw] = boat.rotation, nose = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qx * qx)), stern = (d: number, up: number): Vec3 => [boat.position[0] + Math.sin(nose) * d, boat.position[1] + up, boat.position[2] + Math.cos(nose) * d];
+-  if (f.has('lake/fouls') && !f.has('lake/free')) f.put('weed', 'tent', stern(3.5, -0.75), { yaw: nose + 0.4, pitch: 0.5 + 0.06 * Math.sin(f.t * 2), roll: 0.25, size: 0.8, far: 120 });
++  if (f.has('lake/fouls') && !f.has('lake/free')) f.put('weed', 'tentAdrift', stern(3.5, -0.75), { yaw: nose + 0.4, pitch: 0.5 + 0.06 * Math.sin(f.t * 2), roll: 0.25, size: 0.8, far: 120 });
+   // A rope for somebody who does not get into boats.
+   const mare = f.s.vehicles.find((v) => v.kind === 'horse' && Math.hypot(v.position[0] - boat.position[0], v.position[2] - boat.position[2]) < 14);
+@@ -479,5 +481,6 @@ export const highWater: Score = (f) => {
+   // Under the oaks and on both banks: shelters of what was in the shed.
+   for (const [k, [x, z, yaw]] of ([[492.6, 84.6, 0.4], [497.4, 92.4, 1.9], [434.2, 70.4, 0.2], [439.6, 78.4, 2.1], [444.8, 99.4, 1.1], [384, 152.6, 0.3], [389.8, 160.8, 1.4], [458.6, 172.6, 0.9]] as const).entries())
+-    f.put('shelter' + k, 'tent', [x, x < 400 ? -37.2 : -38.6, z], { yaw, far: 120 });
++    // They stand until the lake stands higher than the paddles' feet. After that they are among what floats about.
++    if (surface(f) < (x < 400 ? -38.9 : -40.7)) f.put('shelter' + k, k % 3 === 1 ? 'tentLeanStriped' : 'tentLean', [x, x < 400 ? -39.3 : -41, z], { yaw, ground: true, far: 120, ...(k === 7 && { pitch: 0.18, roll: 0.08 }) });
+   for (const [k, [x, y, z, yaw]] of ([[486, -41.3, 112.8, 0.5], [481.6, -41.4, 131.6, 1.7], [451.8, -41.3, 109, 2.2]] as const).entries()) f.put('kayak' + k, 'kayak', [x, y, z], { yaw, ground: true, roll: 0.3 * k });
+ 

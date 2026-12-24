@@ -57,6 +57,7 @@ the place of `07`. A patch that is in is deleted here.
 | `tentSoakedFlatFar` | The same from 27 m on | 4.404 × 0.11 × 4.734 | 174 | standing |  | comes by itself with `tentSoakedFlat` |
 | `tentPatchedFlat` | `tentPatched`, flat | 5.024 × 0.25 × 5.608 | 1070 | standing |  | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentPatchedFlatFar` | The same from 27 m on | 4.189 × 0.096 × 5.134 | 174 | standing |  | comes by itself with `tentPatchedFlat` |
+| `awningHangs` | The same as it hangs: over a rail on two posts, a cord along each edge. Origin at the rail | 6.24 × 3.115 × 2.37 | 776 | standing | flutters at the edges | `f.put(key, name, at, { yaw })` |
 | `awningFalls` | The awning over a judge, thirteen stripes, 6.2 m, on its way down with air under it. Origin at its rail | 6.453 × 1.105 × 2.437 | 628 | standing | flaps | `f.put(key, name, at, { yaw, roll })` |
 | `awningLies` | The same on the ground, over a bench, a chair and somebody | 6.85 × 0.68 × 3.015 | 784 | standing |  | `f.put(key, name, at, { yaw, ground: true })` |
 | `tentAdrift` | Tent cloth in the lake, a bubble of air still under it, ropes behind it. Origin at the surface | 4.791 × 0.607 × 3.109 | 632 | standing | moves with the water | `f.put(key, name, at, { yaw })` |

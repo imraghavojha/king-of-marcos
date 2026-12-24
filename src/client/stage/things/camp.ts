@@ -85,8 +85,8 @@ function heap(m: Make, t: Cut, far: boolean): void {
 
 // ---- The awning over a judge, 6.2 by 2.3, origin where its rail was. On its way down air stands under it.
 const STRIPE: P2 = [0xb9ab8a, 0x6d2b30];
-function awning(m: Make, down: boolean): void {
-  const parts = 13, wide = 6.2, deep = 2.33;
+function awning(m: Make, how: 'hangs' | 'falls' | 'lies'): void {
+  const down = how === 'lies', hung = how === 'hangs', parts = 13, wide = 6.2, deep = 2.33;
   const at = (u: number, v: number): Vec3 => {
     const x = (u - 0.5) * wide, a = 4 * u * (1 - u), b = 4 * v * (1 - v);
     if (down) {
@@ -94,12 +94,19 @@ function awning(m: Make, down: boolean): void {
       const under = 0.62 * Math.exp(-(((x + 0.4) / 1.1) ** 4)) * Math.exp(-(((v - 0.45) / 0.27) ** 4)) + 0.75 * Math.exp(-(((x - 1.75) / 0.28) ** 2 + ((v - 0.55) / 0.16) ** 2)) + 0.4 * Math.exp(-(((x + 2.3) / 0.3) ** 2 + ((v - 0.4) / 0.2) ** 2));
       return [x * (1 - 0.06 * b) + 0.07 * Math.sin(v * 9), 0.012 + under + 0.05 * Math.abs(Math.sin(u * 23 + v * 6)) * (1 - under) * Math.min(1, 8 * b), (v - 0.5) * deep * (1 - 0.12 * a) + 0.12 * Math.sin(u * 7)];
     }
+    // Over its rail, down to a cord on each side, slack from post to post.
+    if (hung) return [x, 0.075 - 0.42 * Math.abs(v - 0.5) * 2 - 0.075 * a * (1 - b) - 0.05 * Math.sin(Math.PI * Math.abs(v - 0.5) * 2) * (0.6 + 0.4 * Math.abs(Math.sin(u * 13 * Math.PI))), (v - 0.5) * deep];
     return [x * (1 - 0.04 * b), 0.34 * a ** 0.7 * b ** 0.7 - 0.06 * Math.abs(Math.sin(u * 13)) * (1 - b) - 0.12 * (1 - a), (v - 0.5) * deep];
   };
   for (let k = 0; k < parts; k++) {
-    cloth(m, STRIPE[k % 2], 2, down ? 12 : 8, (u, v) => at((k + 1 - u) / parts, v), { uv: (u, v) => [(1 - u) * BOLT, v * deep], wet: () => 0.25, sway: () => (down ? 0 : 0.05), fold: () => 0.6 });
+    cloth(m, STRIPE[k % 2], 2, down ? 12 : 8, (u, v) => at((k + 1 - u) / parts, v), { uv: (u, v) => [(1 - u) * BOLT, v * deep], wet: () => 0.25, sway: (_, v) => (down ? 0 : hung ? 0.02 * Math.abs(v - 0.5) * 2 : 0.05), fold: () => 0.6 });
     // The border in front, cut in half rounds.
-    if (!down) m.sheet(look('cloth', STRIPE[(k + 1) % 2], { under: MUD, edge: 0 }), 2, 1, (u, v) => { const p = at((k + 1 - u) / parts, 0); return [p[0], p[1] - v * (u === 0.5 ? 0.24 : 0.12), p[2] - 0.02 * v]; });
+    if (!down) for (const e of hung ? [0, 1] : [0]) m.sheet(look('cloth', STRIPE[(k + 1) % 2], { under: MUD, edge: 0 }), 2, 1, (u, v) => { const p = at((k + (e ? u : 1 - u)) / parts, e); return [p[0], p[1] - v * (u === 0.5 ? 0.24 : 0.12), p[2] - (e ? -0.02 : 0.02) * v]; });
+  }
+  if (hung) {
+    const pole = wood(0x6b5236); m.rod(pole, [-3.12, 0.036, 0], [3.12, 0.036, 0], 0.075, 0.075, 8);
+    for (const s of sides) { m.rod(pole, [3 * s, -3.04, 0], [3 * s, 0.03, 0], 0.082, 0.07, 8); for (const e of sides) m.rod(line, at(s > 0 ? 1 : 0, e > 0 ? 1 : 0), [3 * s, -1.5, 0], 0.014, 0.014, 4); }
+    return;
   }
   for (const s of sides) { const p = at(s > 0 ? 1 : 0, 0); if (down) m.tube(line, [p, [p[0] + s * 0.25, 0.012, p[2] - 0.1], [p[0] + s * 0.3, 0.012, p[2] - 0.45], [p[0] + s * 0.05, 0.012, p[2] - 0.6]], 0.014, 4, 9); else m.tube(line, [p, [p[0] + s * 0.05, p[1] + 0.3, p[2] - 0.1], [p[0] + s * 0.02, p[1] + 0.62, p[2] - 0.05], [p[0] + s * 0.12, p[1] + 0.85, p[2] + 0.12]], 0.014, 4, 9); }
 }
@@ -125,7 +132,8 @@ export const camp = {
   tentSoakedFlatFar: thing('stand', [4.404, 0.11, 4.734], (m) => heap(m, SOAKED, true)),
   tentPatchedFlat: thing('stand', [5.024, 0.25, 5.608], (m) => heap(m, PATCHED, false)),
   tentPatchedFlatFar: thing('stand', [4.189, 0.096, 5.134], (m) => heap(m, PATCHED, true)),
-  awningFalls: thing('stand', [6.453, 1.105, 2.437], (m) => awning(m, false)),
-  awningLies: thing('stand', [6.85, 0.68, 3.015], (m) => awning(m, true)),
+  awningHangs: thing('stand', [6.24, 3.115, 2.37], (m) => awning(m, 'hangs')),
+  awningFalls: thing('stand', [6.453, 1.105, 2.437], (m) => awning(m, 'falls')),
+  awningLies: thing('stand', [6.85, 0.68, 3.015], (m) => awning(m, 'lies')),
   tentAdrift: thing('stand', [4.791, 0.607, 3.109], adrift),
 } satisfies Record<string, Thing>;

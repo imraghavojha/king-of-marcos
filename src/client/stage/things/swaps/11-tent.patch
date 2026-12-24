@@ -1,0 +1,11 @@
+diff --git a/src/client/stage/missions/11-wagons.ts b/src/client/stage/missions/11-wagons.ts
+index 181c1274..ab425424 100644
+--- a/src/client/stage/missions/11-wagons.ts
++++ b/src/client/stage/missions/11-wagons.ts
+@@ -58,5 +58,5 @@ function earthworks(f: Frame) {
+     for (let i = 0; i < n; i++) f.put(`stakes${k}/${i}`, 'stakes', mix(a, b, (i + 0.5) / n), { yaw: out, ground: true, far: 170 });
+   });
+-  TENTS.forEach((at, k) => f.put('tent' + k, k ? 'tollTentB' : 'tollTentA', at, { yaw: TENT_YAW, ground: true, far: 170 }));
++  TENTS.forEach((at, k) => f.put('tent' + k, k ? 'tentPatchedOut' : 'tentTollOut', at, { yaw: TENT_YAW, ground: true, far: 170 }));
+ }
+ function fire(f: Frame) {

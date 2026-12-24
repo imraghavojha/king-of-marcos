@@ -1,0 +1,32 @@
+diff --git a/src/client/stage/missions/16-first-day.ts b/src/client/stage/missions/16-first-day.ts
+index 4b66aa6c..4f6729e6 100644
+--- a/src/client/stage/missions/16-first-day.ts
++++ b/src/client/stage/missions/16-first-day.ts
+@@ -7,4 +7,5 @@ import { opening } from '../host-lamps.ts';
+ import { boss } from '../lines.ts';
+ import { clamp, face, mix, type Frame, type Score } from '../score.ts';
++import { encamp, SEAT, type Pitched } from '../things/tent.ts';
+ import { life } from './16-life.ts';
+ 
+@@ -173,7 +174,21 @@ function swords(f: Frame) {
+ }
+ 
++/** Behind the wall, where the shirts are ironed: ours. On the Quad, by the second fire: theirs. */
++const OURS: readonly Pitched[] = [
++  ['tentPatched', [-342.5, -3.69, 33.6], 2.71],
++  ['tentLow', [-348, -3.69, 33], -3.12],
++  ['tentOfficer', [-357.4, -3.69, 44.2], -1.63],
++], THEIRS: readonly Pitched[] = [
++  ['tentToll', [-178.7, -9.87, 3.9], -3.14, -0.025, 0],
++  ['tentSoaked', [-184.5, -9.91, 4.1], -2.55, -0.015, -0.026],
++];
+ export const firstDay: Score = (f) => {
+   const saved = (f.m as FirstDay).homecoming ?? {};
+   life(f);
++  encamp(f, 'theirTent', THEIRS);
++  encamp(f, 'ourTent', OURS);
++  // Somebody who does not sleep either. The shadow on the cloth is hers.
++  const [, at, yaw] = OURS[0];
++  f.actor('ourGuest', 'elder', f.at(at, -SEAT[0], 0, SEAT[2], yaw), 'sit', yaw - Math.PI / 2, { ground: true, far: 40 });
+   if (f.is('wall', 'quad')) {
+     friends(f, saved);

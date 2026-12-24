@@ -1,0 +1,29 @@
+diff --git a/src/client/stage/missions/01.ts b/src/client/stage/missions/01.ts
+index 246b155b..3211db7a 100644
+--- a/src/client/stage/missions/01.ts
++++ b/src/client/stage/missions/01.ts
+@@ -5,4 +5,5 @@ import { face, type Score } from '../score.ts';
+ import { clamp, mix } from '../score.ts';
+ import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
++import { encamp, type Pitched } from '../things/tent.ts';
+ import { life } from './01-life.ts';
+ 
+@@ -12,4 +13,12 @@ import { life } from './01-life.ts';
+ const DOOR_POSES: Pose[] = ['film', 'hug', 'hug', 'tend', 'lie', 'head', 'despair', 'shawl', 'pace'];
+ const ACTS = ['home', 'run', 'armed', 'truck', 'drive', 'overpass'];
++// Beside the road, eight hundred and eighty metres out: those who have breakfast there have slept there.
++const BREAKFAST: readonly Pitched[] = [
++  ['tentLow', [2908, -30.18, -277.4], 2.32, 0.019, 0.004],
++  ['tentPatchedOut', [2895.6, -30.08, -285], 2.89, 0.015, -0.010],
++  ['tentTollOut', [2900.4, -30.13, -257.4], -0.44, -0.065, 0.005],
++  ['tentLeanStriped', [2915.5, -29.84, -247.1], -0.55, -0.073, 0.015],
++  ['tentOfficerOut', [2919.3, -29.31, -236.7], -0.40, 0.022, 0.002],
++];
+ export const quietHours: Score = (f) => {
+   const act = f.id === 'complete' ? ACTS.length : ACTS.indexOf(f.id);
+@@ -17,4 +26,5 @@ export const quietHours: Score = (f) => {
+     truck = f.s.vehicles[0];
+   life(f);
++  if (f.is('drive', 'overpass')) encamp(f, 'breakfastTent', BREAKFAST, 190);
+ 
+   // The neighbour films the horse and only looks up when the horn goes.
