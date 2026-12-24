@@ -1,0 +1,19 @@
+diff --git a/src/sim/lure.ts b/src/sim/lure.ts
+index b196b61..418bf24 100644
+--- a/src/sim/lure.ts
++++ b/src/sim/lure.ts
+@@ -214,7 +214,13 @@ export function lureTick(g: Game) {
+       continue;
+     }
+     // His squad waits for him.
+-    for (const q of s.acts.squads) if (i >= q.first && i < q.first + q.count) q.pause = Math.max(q.pause, s.time + 30);
++    // Unless they have been called to a fight. Then a noise is nothing, and they would stand there for good.
++    const own = s.acts.squads.find((q) => i >= q.first && i < q.first + q.count);
++    if (own?.going === 'march') {
++      s.lures.splice(n--, 1);
++      continue;
++    }
++    if (own) own.pause = Math.max(own.pause, s.time + 30);
+     const facing = Math.atan2(b.x[i] - l.to[0], b.z[i] - l.to[2]),
+       over = s.time >= l.until;
+     if (l.stage === 'hear') {

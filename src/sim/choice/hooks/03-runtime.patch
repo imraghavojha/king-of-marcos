@@ -1,0 +1,22 @@
+diff --git a/src/sim/runtime.ts b/src/sim/runtime.ts
+index e1373f8..4caca59 100644
+--- a/src/sim/runtime.ts
++++ b/src/sim/runtime.ts
+@@ -9,6 +9,7 @@ import type { Posture, TrucePose } from './mission.ts';
+ import { Button, type Vec3 } from '../shared/types.ts';
+ import { spawn } from './army.ts';
+ import { bandGroup, orderGroup } from './bands.ts';
++import { habitOf, type HabitId } from './habits.ts';
+ import { startHerd, stopHerd } from './herd.ts';
+ import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
+ import { explode, wound } from './combat.ts';
+@@ -71,6 +72,9 @@ export class Runtime implements MissionContext {
+   nearest(at: Vec3 | string) {
+     return nearest(this.g, this.g.point(at));
+   }
++  habit(id: HabitId) {
++    return habitOf(this.g, id).share;
++  }
+   person(id: string) {
+     return this.g.s.people.find((h) => h.id === id);
+   }

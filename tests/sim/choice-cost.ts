@@ -24,7 +24,7 @@ function play(habit: number) {
     (habitsTick(g), answersTick(g));
     ms.push(performance.now() - began);
     if (g.s.time !== time) throw new Error('it must not move the clock');
-    if (t % 90 === 0) bytes = Math.max(bytes, JSON.stringify([(g.s as never as Record<string, unknown>).nothing, (g.s as never as Record<string, unknown>).habits, (g.s as never as Record<string, unknown>).answers]).length);
+    if (t % 90 === 0) bytes = Math.max(bytes, JSON.stringify([(g.s as never as Record<string, unknown>).habits, (g.s as never as Record<string, unknown>).answers]).length);
   }
   return { ms, bytes };
 }

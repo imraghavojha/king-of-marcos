@@ -1,0 +1,21 @@
+diff --git a/src/sim/combat.ts b/src/sim/combat.ts
+index b670246..9ddd8a9 100644
+--- a/src/sim/combat.ts
++++ b/src/sim/combat.ts
+@@ -9,6 +9,7 @@ import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, t
+ import { rage, isGun } from './specialists.ts';
+ import { exit } from './vehicles.ts';
+ import { spare } from './pressure.ts';
++import { leads } from './answers.ts';
+ import { MAIL, strength, wears } from './armour.ts';
+ import { kickAway } from './kick.ts';
+ import { jolt } from './burden.ts';
+@@ -136,7 +137,7 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause:
+     cause,
+   });
+   const u = v.unit[i],
+-    shock = u === U.bearer || u === U.sergeant || u === U.boss ? 59 : u === U.cavalry ? 32 : cause === 'blast' ? 18 : 8;
++    shock = leads(g, v.id[i], u) || u === U.boss ? 59 : u === U.cavalry ? 32 : cause === 'blast' ? 18 : 8;
+   for (let j = 0; j < v.count; j++) {
+     if (a.hp[j] > 0 && (v.x[i] - v.x[j]) ** 2 + (v.z[i] - v.z[j]) ** 2 < 169)
+       a.morale[j] = Math.max(-20, a.morale[j] - shock);

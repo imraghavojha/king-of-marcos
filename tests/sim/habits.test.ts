@@ -1,158 +1,220 @@
-// What the army remembers about a player, and for how long. Played, not set.
+// What the army notes about a player: section 2 of docs/DIRECTOR.md. Played, fight by fight, not set.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Button, type UnitId, type Vec3 } from '../../src/shared/types.ts';
-import { HABITS, explode, habitOf, inside, keep, member, recall, run, taste, town, wound, type Game } from './choice-world.ts';
+import { Game, HABITS, explode, habitOf, inside, keep, member, recall, run, taste, town, wound, type Game as Played } from './choice-world.ts';
 
 type Id = (typeof HABITS)[number];
-const share = (g: Game, id: Id, who = 0) => taste(g, who).share[HABITS.indexOf(id)];
+const share = (g: Played, id: Id, who = 0) => taste(g, who).share[HABITS.indexOf(id)];
 /** An empty town without a director: only the men this test brings. */
 const empty = (o: Parameters<typeof town>[0] = {}) => town({ ...o, act: { pressure: { limit: 0 }, ...o.act } });
-const bring = (g: Game, unit: UnitId, at: Vec3, count = 1) => {
+const bring = (g: Played, unit: UnitId, at: Vec3, count = 1) => {
   const first = g.s.army.view.count;
   g.runtime.act({ spawn: { unit, at, count, fixed: true } });
-  return first;
+  return Array.from({ length: count }, (_, k) => first + k);
 };
-/** Everybody falls but one, who has seen it from the next street. Without him the army would never know. */
-const clear = (g: Game, witness = true) => {
-  const { hp, view: v } = g.s.army;
-  let one = witnesses.get(g);
-  for (let i = 0; i < v.count; i++) if (i !== one) hp[i] = 0;
-  if (!witness) return;
-  if (one === undefined || hp[one] <= 0) witnesses.set(g, (one = bring(g, 'levy', [15, 0, 0])));
-  [v.x[one], v.z[one]] = [15, 0];
-};
-const witnesses = new WeakMap<Game, number>();
-const shoot = (g: Game, i: number) => {
-  g.s.kit[0].fireTick = g.s.time;
-  wound(g, i, 999, [0, 0, 0], 'bullet');
-};
-/** Every two seconds four men come, and something happens to them. */
-function fight(g: Game, rounds: number, where: Vec3, way: (first: number, n: number) => void, units: UnitId[] = ['levy'], witness = true) {
-  clear(g, witness);
-  for (let n = 0; n < rounds; n++) {
-    let first = -1;
-    for (const u of units) {
-      const i = bring(g, u, where, units.length > 1 ? 1 : 4);
-      if (first < 0) first = i;
-    }
-    run(g, 2);
-    // One man per tick.
-    way(first, n);
-    run(g, 58);
-    clear(g, witness);
-  }
-  // Within ten seconds word gets round.
-  run(g, 300);
-  clear(g, witness);
-}
-const blast = (g: Game) => (first: number) => inside(g, () => {
-  const v = g.s.army.view;
-  explode(g, [v.x[first], v.y[first] + 0.5, v.z[first]], 6, 'grenade' as never, 400);
-});
-
-test('explosives: a dozen men are a habit, one lucky grenade is not', () => {
-  const g = empty();
-  fight(g, 1, [-15, 0, 0], blast(g));
-  assert.ok(share(g, 'blast') < 0.42, 'after one ' + share(g, 'blast'));
-  fight(g, 3, [-15, 0, 0], blast(g));
-  assert.ok(share(g, 'blast') > 0.55, 'after four ' + share(g, 'blast'));
-  // The rifle again, and it is gone after about a dozen men.
-  fight(g, 4, [-15, 0, 0], (first) => inside(g, () => [0, 1, 2, 3].forEach((k) => shoot(g, first + k))));
-  assert.ok(share(g, 'blast') < 0.3, 'after the rifle ' + share(g, 'blast'));
-});
-test('from far away: shots at 45 m count, shots at 12 m count against it', () => {
-  const g = empty({ start: [-15, 0, 40] });
-  fight(g, 4, [-15, 0, -8], (first) => inside(g, () => [0, 1, 2, 3].forEach((k) => shoot(g, first + k))));
-  assert.ok(share(g, 'far') > 0.6, String(share(g, 'far')));
-  fight(g, 4, [-15, 0, 28], (first) => inside(g, () => [0, 1, 2, 3].forEach((k) => shoot(g, first + k))));
-  assert.ok(share(g, 'far') < 0.3, String(share(g, 'far')));
-});
-test('officers: whoever shoots him first while his men stand, not whoever ends with him', () => {
-  const g = empty(),
-    group: UnitId[] = ['sergeant', 'levy', 'levy', 'levy', 'spearman'];
-  fight(g, 3, [-15, 0, 0], (first) => inside(g, () => shoot(g, first)), group);
-  assert.ok(share(g, 'officer') > 0.6, String(share(g, 'officer')));
-  const h = empty();
-  fight(h, 3, [-15, 0, 0], (first) => inside(h, () => [4, 3, 2, 1, 0].forEach((k) => shoot(h, first + k))), group);
-  assert.ok(share(h, 'officer') < 0.1, String(share(h, 'officer')));
-});
-test('standing still counts only in a fight, and walking about ends it', () => {
-  const g = empty(),
-    p = g.s.players[0],
-    stay = (seconds: number, moves: boolean, fights: boolean) =>
-      run(g, seconds * 30, () => {
-        if (fights && g.s.time % 60 === 7) {
-          const i = bring(g, 'levy', [-15, 0, -8], 3);
-          shoot(g, i);
-        }
-        if (moves && g.s.time % 30 === 0) p.position = [-15, p.position[1], 15 + 8 * Math.sin(g.s.time / 90)];
-        if (fights && g.s.time % 150 === 0) clear(g);
-      });
-  stay(60, false, false);
-  assert.equal(share(g, 'still'), 0, 'nobody there, no habit');
-  stay(75, false, true);
-  assert.ok(share(g, 'still') > 0.55, String(share(g, 'still')));
-  const was = share(g, 'still');
-  stay(60, true, true);
-  assert.ok(share(g, 'still') < was * 0.5, String(share(g, 'still')));
-});
-test('a roof, the truck and running past', () => {
-  const g = empty(),
-    p = g.s.players[0],
-    pack = () => {
-      if (g.s.time % 90) return;
-      clear(g);
-      bring(g, 'levy', [p.position[0] + 8, 0, -15], 4);
-    };
-  run(g, 30 * 75, () => {
-    p.position = [-30, 3.2, -30];
-    p.velocity = [0, 0, 0];
+const shoot = (g: Played, ...men: number[]) =>
+  inside(g, () => {
     g.s.kit[0].fireTick = g.s.time;
-    pack();
+    for (const i of men) wound(g, i, 999, [0, 0, 0], 'bullet');
   });
-  assert.ok(share(g, 'roof') > 0.55 && share(g, 'wheels') < 0.05, JSON.stringify(taste(g, 0)));
-  const h = empty({ start: [-15, 0, 44] }),
-    q = h.s.players[0];
-  let yaw = 0;
-  run(h, 30 * 45, () => {
-    // Up and down the street at a run, and never a shot.
-    if (q.position[2] < -42) yaw = Math.PI;
-    if (q.position[2] > 42) yaw = 0;
-    Object.assign(h.s.kit[0].frame, { yaw, moveY: 1, buttons: Button.sprint });
-    if (h.s.time % 60 === 0) {
-      clear(h);
-      bring(h, 'levy', [-15, 0, Math.max(-46, Math.min(46, q.position[2] + 17 * Math.cos(yaw)))], 4);
-    }
+const throwAt = (g: Played, i: number) => {
+  const v = g.s.army.view;
+  inside(g, () => explode(g, [v.x[i], v.y[i] + 0.5, v.z[i]], 6, 'grenade' as never, 400));
+};
+interface Plan {
+  /** Where the men stand. The one who may live to tell stands apart from them. */
+  at?: Vec3;
+  units?: UnitId[];
+  seconds?: number;
+  witness?: boolean;
+  /** Every tick of the fight. */
+  each?: (men: number[], tick: number) => void;
+}
+/** One fight from its first second until ten seconds after its last, and then everybody is gone. */
+function fight(g: Played, { at = [-15, 0, 0], units = ['levy', 'levy', 'levy', 'levy'], seconds = 4, witness = true, each }: Plan) {
+  const { hp, view: v } = g.s.army,
+    men = units.flatMap((u, k) => bring(g, u, [at[0] + (k % 2), at[1], at[2] + k * 0.6])),
+    [eye] = witness ? bring(g, 'levy', [15, 0, 0]) : [-1];
+  run(g, 2);
+  run(g, seconds * 30, () => {
+    if (witness) [v.x[eye], v.z[eye]] = [15, 0];
+    each?.(men, g.s.time);
   });
-  assert.ok(share(h, 'run') > 0.55, JSON.stringify(taste(h, 0)));
+  // The others have fallen. Eight seconds after his last shot the fight is over, and ten later somebody has told it, or not.
+  for (const i of men) hp[i] = 0;
+  run(g, 780, () => {
+    if (witness) [v.x[eye], v.z[eye]] = [15, 0];
+  });
+  if (witness) hp[eye] = 0;
+  run(g, 200);
+}
+const once = (f: (men: number[]) => void, after = 20) => {
+  let n = 0;
+  return (men: number[]) => void (++n === after && f(men));
+};
+const rifle = (g: Played) => ({ each: once((men) => shoot(g, ...men)) });
+
+test('explosives: three in one blast show it, two do not, and the third grenade of a fight does', () => {
+  const g = empty();
+  fight(g, { each: once((men) => throwAt(g, men[1])) });
+  assert.equal(share(g, 'blast'), 0.25, 'one fight is a quarter');
+  const h = empty();
+  fight(h, { units: ['levy', 'levy'], each: once((men) => throwAt(h, men[0])) });
+  assert.equal(share(h, 'blast'), 0);
   const t = empty();
-  t.runtime.act({ vehicle: 'pickup', at: [-15, 0, 13] });
-  run(t, 30 * 75, () => {
-    t.s.kit[0].frame.buttons = t.s.players[0].vehicle === null ? Button.use : 0;
-    t.s.vehicles[0].health = 900;
-    if (t.s.time % 90 === 0) {
-      clear(t);
-      bring(t, 'levy', [-15, 0, -20], 3);
-    }
-  });
-  assert.ok(share(t, 'wheels') > 0.55, JSON.stringify(taste(t, 0)));
+  let n = 0;
+  fight(t, { units: ['levy'], each: () => ++n % 25 === 0 && n < 100 && inside(t, () => explode(t, [-15, 0.5, 8], 2, 'grenade' as never, 1)) });
+  assert.equal(share(t, 'blast'), 0.25, 'three explosives in a fight');
 });
-test('it fades: seven quiet minutes and half of it is forgotten', () => {
-  const g = empty({ habits: [[100, 100, 0, 0, 0, 0, 0, 0]] });
-  run(g, 30 * 420);
-  assert.ok(Math.abs(share(g, 'roof') - 0.5) < 0.02, String(share(g, 'roof')));
+test('a habit grows by a quarter with each fight that shows it, and halves after two that do not', () => {
+  const g = empty();
+  for (let n = 1; n <= 5; n++) {
+    fight(g, { each: once((men) => throwAt(g, men[1])) });
+    assert.equal(share(g, 'blast'), Math.min(1, n / 4));
+  }
+  fight(g, rifle(g));
+  assert.equal(share(g, 'blast'), 1, 'one without is chance');
+  fight(g, rifle(g));
+  assert.equal(share(g, 'blast'), 0.5);
+  fight(g, rifle(g));
+  fight(g, rifle(g));
+  assert.equal(share(g, 'blast'), 0.25);
+  // Peace teaches nothing and takes nothing away.
+  run(g, 30 * 300);
+  assert.equal(share(g, 'blast'), 0.25);
+});
+test('no witness, no lesson: whoever leaves nobody alive for ten seconds stays a riddle', () => {
+  const g = empty();
+  for (let n = 0; n < 4; n++) fight(g, { witness: false, each: once((men) => throwAt(g, men[1])) });
+  assert.equal(share(g, 'blast'), 0);
+  // The one who saw it falls after nine seconds, or he does not.
+  for (const seconds of [9, 11]) {
+    const h = empty(),
+      men = [0, 1, 2, 3].flatMap((k) => bring(h, 'levy', [-15 + (k % 2), 0, k * 0.6])),
+      [eye] = bring(h, 'levy', [15, 0, 0]),
+      v = h.s.army.view;
+    run(h, 20);
+    throwAt(h, men[1]);
+    run(h, 2);
+    for (const i of men) h.s.army.hp[i] = 0;
+    run(h, seconds * 30 - 2, () => void ([v.x[eye], v.z[eye]] = [15, 0]));
+    h.s.army.hp[eye] = 0;
+    run(h, 90);
+    assert.equal(share(h, 'blast'), seconds > 10 ? 0.25 : 0, seconds + ' s');
+  }
+});
+test('from far away: the middle one of his kills lies beyond 35 m', () => {
+  const far = empty({ start: [-15, 0, 44] });
+  fight(far, { at: [-15, 0, -4], ...rifle(far) });
+  assert.equal(share(far, 'far'), 0.25);
+  const near = empty({ start: [-15, 0, 44] });
+  fight(near, { at: [-15, 0, 28], ...rifle(near) });
+  assert.equal(share(near, 'far'), 0);
+});
+test('officers: he is among the first three to fall', () => {
+  const units: UnitId[] = ['sergeant', 'levy', 'levy', 'levy', 'levy', 'spearman'],
+    shown = (order: number[]) => {
+      const g = empty();
+      let n = 0;
+      fight(g, { units, seconds: 6, each: (men) => ++n % 15 === 0 && n / 15 <= order.length && shoot(g, men[order[n / 15 - 1]]) });
+      return share(g, 'officer');
+    };
+  assert.equal(shown([0]), 0.25);
+  assert.equal(shown([1, 2, 0]), 0.25);
+  assert.equal(shown([5, 4, 3, 2, 0]), 0, 'the fifth is only the next one');
+});
+test('standing still: twelve seconds of a fight within four metres, and not in peace', () => {
+  const stay = (seconds: number, moves: boolean, shoots = true) => {
+    const g = empty(),
+      p = g.s.players[0],
+      { hp, view: v } = g.s.army;
+    fight(g, {
+      seconds,
+      each: (men, t) => {
+        if (shoots && t % 30 === 0) g.s.kit[0].fireTick = t;
+        for (const i of men) if (hp[i] > 0) [v.x[i], v.z[i]] = [-15 + (i % 3), -8];
+        if (moves) p.position = [-15, p.position[1], 15 + 9 * Math.sin(t / 70)];
+      },
+    });
+    return share(g, 'still');
+  };
+  assert.equal(stay(16, false), 0.25);
+  // His last shot and the eight seconds after it belong to the fight.
+  assert.equal(stay(3, false), 0, 'eleven seconds are not twelve');
+  assert.equal(stay(16, true), 0);
+  const g = empty();
+  run(g, 30 * 60);
+  assert.equal(share(g, 'still'), 0, 'nobody there, no habit');
+});
+test('from above and from inside a house', () => {
+  const from = (at: Vec3, men: Vec3) => {
+    const g = empty(),
+      p = g.s.players[0],
+      { hp, view: v } = g.s.army;
+    fight(g, {
+      seconds: 14,
+      at: men,
+      each: (list, t) => {
+        // Two steps to and fro: he does not stand still.
+        p.position = [at[0] + (t % 240 < 120 ? 0 : 4.5), at[1], at[2]];
+        p.velocity = [0, 0, 0];
+        if (t % 30 === 0) g.s.kit[0].fireTick = t;
+        for (const i of list) if (hp[i] > 0) [v.x[i], v.y[i], v.z[i]] = [men[0] + (i % 3), 0, men[2]];
+      },
+    });
+    return HABITS.filter((id) => share(g, id) > 0);
+  };
+  assert.deepEqual(from([-33, 3.2, -30], [-15, 0, -15]), ['roof']);
+  assert.deepEqual(from([-33, 0.1, 30], [-15, 0, 15]), ['indoors']);
+});
+test('the truck: five run over in one fight, not four', () => {
+  for (const n of [4, 5]) {
+    const g = empty();
+    g.runtime.act({ vehicle: 'pickup', at: [-15, 0, 13] });
+    run(g, 60, () => void (g.s.kit[0].frame.buttons = g.s.players[0].vehicle === null ? Button.use : 0));
+    assert.notEqual(g.s.players[0].vehicle, null);
+    fight(g, { units: Array.from({ length: 6 }, () => 'levy' as UnitId), each: once((men) => inside(g, () => men.slice(0, n).forEach((i) => wound(g, i, 999, [0, 0, 0], 'vehicle')))) });
+    assert.equal(share(g, 'wheels'), n > 4 ? 0.25 : 0, n + ' men');
+  }
+});
+test('running past: twice past men who are awake, without a shot', () => {
+  const past = (shots: boolean) => {
+    const g = empty({ start: [-15, 0, 44] }),
+      p = g.s.players[0],
+      { hp, view: v } = g.s.army,
+      after: number[] = [];
+    for (let n = 0; n < 2; n++) {
+      p.position = [-15, p.position[1], 44];
+      fight(g, {
+        units: ['levy', 'levy', 'levy'],
+        seconds: 13,
+        each: (men, t) => {
+          Object.assign(g.s.kit[0].frame, { yaw: 0, moveY: p.position[2] > -44 ? 1 : 0, buttons: Button.sprint });
+          for (const i of men) if (hp[i] > 0) [v.x[i], v.z[i]] = [-19, 12 + (i % 3)];
+          if (shots && t % 20 === 0) g.s.kit[0].fireTick = t;
+        },
+      });
+      g.s.kit[0].frame.moveY = 0;
+      after.push(share(g, 'run'));
+    }
+    return after;
+  };
+  assert.deepEqual(past(false), [0, 0.25], 'once is chance');
+  assert.deepEqual(past(true), [0, 0]);
 });
 test('everybody has his own, and the crew is answered for the strongest one', () => {
   const g = empty({ players: 3, habits: [[70, 0, 0, 0, 0, 0, 0, 0], [0, 80, 0, 0, 0, 0, 0, 0], undefined] });
   assert.deepEqual([habitOf(g, 'roof').player, habitOf(g, 'blast').player, habitOf(g, 'far').player], [0, 1, -1]);
   g.leave(1);
   assert.equal(habitOf(g, 'blast').share, 0, 'whoever has left is not answered any more');
+  g.join(member(3, [0, 0, 0, 60, 0, 0, 0, 0]));
+  assert.deepEqual(habitOf(g, 'still'), { share: 0.6, player: 3 }, 'whoever comes late brings his');
 });
 test('home and back: eight numbers, the two strongest at half strength, and nonsense is no memory', () => {
-  const g = empty({ habits: [[0, 80, 0, 0, 0, 0, 0, 0]] }),
+  const g = empty({ habits: [[50, 80, 0, 100, 0, 0, 0, 0]] }),
     kept = keep(g, 0);
-  assert.deepEqual(kept, [0, 40, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(kept, [0, 40, 0, 50, 0, 0, 0, 0]);
   assert.ok(JSON.stringify(kept).length < 32);
   for (const bad of [undefined, null, [], [1, 2], 'roof', [NaN, 1e9, -5, 0, 0, 0, 0, 0], [{}, 0, 0, 0, 0, 0, 0, 0]]) {
     const h = empty({ seed: 2 });
@@ -170,31 +232,25 @@ test('at the end of a mission it is told once, for each player his own', () => {
   run(g, 200, (events) => {
     for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) told.push(e.phase);
   });
-  assert.equal(told.length, 2, told.join());
-  assert.match(told[0], /^habits\/0\/0\.(40|39)\.0\.0\.0\.0\.0\.0$/);
-  assert.equal(told[1], 'habits/1/0.0.0.0.0.0.0.0');
-});
-test('no witness, no lesson: whoever leaves nobody alive stays a riddle', () => {
-  const g = empty();
-  fight(g, 8, [-15, 0, 0], blast(g), ['levy'], false);
-  assert.ok(share(g, 'blast') < 0.05, 'nobody told ' + share(g, 'blast'));
-  const h = empty();
-  fight(h, 8, [-15, 0, 0], blast(h));
-  assert.ok(share(h, 'blast') > 0.6, 'one man told ' + share(h, 'blast'));
-});
-test('fighting from inside a house', () => {
-  const g = empty({ start: [-30, 0.1, 30] });
-  run(g, 30 * 75, () => {
-    g.s.kit[0].fireTick = g.s.time;
-    if (g.s.time % 90 === 0) {
-      clear(g);
-      bring(g, 'levy', [-15, 0, 15], 3);
-    }
-  });
-  assert.ok(share(g, 'indoors') > 0.55, JSON.stringify(taste(g, 0)));
+  assert.deepEqual(told, ['habits/0/0.40.0.0.0.0.0.0', 'habits/1/0.0.0.0.0.0.0.0']);
 });
 test('where an author says so, nothing is noted', () => {
   const g = empty({ act: { pressure: { limit: 0, learn: false } as never } });
-  fight(g, 5, [-15, 0, 0], blast(g));
+  fight(g, { each: once((men) => throwAt(g, men[1])) });
   assert.equal(share(g, 'blast'), 0);
+});
+test('a checkpoint in the middle of a fight remembers it, rumours and all', () => {
+  const g = empty(),
+    men = bring(g, 'levy', [-15, 0, 0], 4);
+  bring(g, 'levy', [15, 0, 0]);
+  run(g, 20);
+  throwAt(g, men[1]);
+  run(g, 60);
+  const saved = structuredClone(g.s),
+    h = empty();
+  h.s = saved as never;
+  for (const o of [g, h]) run(o, 300);
+  assert.equal(share(g, 'blast'), 0.25);
+  assert.deepEqual((h.s as never as { habits: unknown }).habits, (g.s as never as { habits: unknown }).habits);
+  assert.ok(h instanceof Game);
 });

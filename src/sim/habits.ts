@@ -120,6 +120,8 @@ function around(g: Game, p: PlayerState, reach: number): Eye[] {
     if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && !v.engine[i] && (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 < reach * reach) out.push([i, v.id[i]]);
   return out;
 }
+/** The one he is in, or a new one: when somebody comes near, or with the first man he kills from afar. */
+const begin = (g: Game, p: PlayerState): Fight => (taste(g, p.id).fight ??= { from: g.s.time, last: g.s.time, eyes: [], real: false, looks: 0, high: 0, inside: 0, shots: [], blasts: 0, boom: [0, -1], over: 0, fallen: 0, shown: [] });
 function over(g: Game, p: PlayerState, t: Taste) {
   const f = t.fight!;
   t.fight = null;
@@ -172,7 +174,7 @@ export function habitsTick(g: Game) {
       m.boom = s.time;
       m.boomAt = [...e.position];
       const p = author(g, e.position, 'blast'),
-        f = p && taste(g, p.id).fight;
+        f = p && begin(g, p);
       if (f && ++f.blasts > 2) show(g, p, f, BLAST, around(g, p, 70));
     }
     if (e.type === 'playerHurt') {
@@ -183,7 +185,7 @@ export function habitsTick(g: Game) {
     // One of their own pots, or a house that came down.
     if (e.cause === 'blast' && (s.time - m.boom > 2 || Math.hypot(e.position[0] - m.boomAt[0], e.position[2] - m.boomAt[2]) > 14)) continue;
     const p = author(g, e.position, e.cause),
-      f = p && taste(g, p.id).fight;
+      f = p && begin(g, p);
     if (!f) continue;
     f.real = true;
     f.fallen++;
@@ -208,7 +210,7 @@ export function habitsTick(g: Game) {
       t = taste(g, p.id),
       q = p.position,
       kit = s.kit[k];
-    if (kit.fireTick >= 0 && s.time - kit.fireTick < EVERY) t.fired = s.time;
+    if (kit.fireTick >= 0 && s.time - kit.fireTick <= EVERY) t.fired = s.time;
     if ((q[0] - t.spot[0]) ** 2 + (q[2] - t.spot[1]) ** 2 > 16) {
       t.spot = [q[0], q[2]];
       t.since = s.time;
@@ -243,7 +245,7 @@ export function habitsTick(g: Game) {
       }
     } else if (!t.passing && close > 2 && runs && s.time - t.fired > 90) t.passing = s.time;
     if (!near) continue;
-    f ??= t.fight = { from: s.time, last: s.time, eyes: [], real: false, looks: 0, high: 0, inside: 0, shots: [], blasts: 0, boom: [0, -1], over: 0, fallen: 0, shown: [] };
+    f = begin(g, p);
     f.last = s.time;
     f.eyes = around(g, p, 80);
     if (s.time - t.fired >= 240 || p.vehicle !== null) continue;
