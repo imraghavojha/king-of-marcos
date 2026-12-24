@@ -8,6 +8,7 @@ import { piece } from '../kit.ts';
 import { Lanterns } from './lanterns.ts';
 import { stageHorse } from '../../characters/army/mounts.ts';
 import type { Handhold } from './touch.ts';
+import { areas } from '../../../../content/missions/01-quiet-hours/places.ts';
 import type { Subject } from './gaze.ts';
 import { render, type LocalLight } from '../../render/api.ts';
 
@@ -18,7 +19,7 @@ export const dark = (age: number) => DIP.some(([a, b]) => age >= a && age < b);
 
 export const MORNING: Record<string, Moment> = {
   neighbour: {
-    spots: [{ at: [3509.5, -25.36, -291.8], near: 1.5, far: 40 }], seconds: 6, patience: 5, unseen: 'play',
+    spots: [{ at: areas.nextDoor.center, near: 1.5, far: 40 }], seconds: 6, patience: 5, unseen: 'play',
     draw(f, spot, t) {
       if (t < 0) return;
       // She sees him, points down at the hedge without lowering the phone, and goes back to filming.
@@ -48,7 +49,7 @@ const grazing = (f: Frame): Vec3 => f.at('hedge', -2.5, 0, 2.2);
 /** The parts of the morning that stand in the world from the start: men with lanterns on two roads. */
 export class Morning {
   private river: Lanterns; private front: Lanterns; private lamp: BedLamp; private head = 1; private saddle: LocalLight;
-  private hung = piece('film/saddleLantern', (p) => { p.box(0x2b2723, [0, 0.12, 0], [0.13, 0.02, 0.13]); p.box(0x2b2723, [0, -0.12, 0], [0.14, 0.025, 0.14]); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.box(0x2b2723, [x * 0.056, 0, z * 0.056], [0.012, 0.23, 0.012]); p.egg(0xffb45a, [0, -0.02, 0], [0.035, 0.065, 0.035], undefined, 900); p.box(0x2b2723, [0, 0.17, 0], [0.012, 0.1, 0.012]); });
+  private hung = piece('film/saddleLantern', (p) => { p.box(0x2b2723, [0, 0.12, 0], [0.13, 0.02, 0.13]); p.box(0x2b2723, [0, -0.12, 0], [0.14, 0.025, 0.14]); for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.box(0x2b2723, [x * 0.056, 0, z * 0.056], [0.012, 0.23, 0.012]); p.egg(0xffb45a, [0, -0.02, 0], [0.035, 0.065, 0.035], undefined, 5200); p.box(0x2b2723, [0, 0.17, 0], [0.012, 0.1, 0.012]); });
   constructor(ctx: ClientContext) {
     this.river = new Lanterns(ctx, [3668, -32, -240], [3577, -31.4, -135], 66); this.front = new Lanterns(ctx, [3520, -31.4, -446], [3400, -31, -376], 60);
     // Somebody hung his lantern on the saddle and never came back for it. It is what the balcony sees first.
@@ -74,8 +75,9 @@ export class Morning {
     const p = mix(HEDGE, away, gone / far); p[1] = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.8) ?? p[1];
     // It stands with its head at the end of the hedge that is half eaten already. From there it turns the short way round.
     const turn = clamp(run * 1.6), start = face(HEDGE, f.at('hedge', -1.26, 0, 1.15)), yaw = start + Math.atan2(Math.sin(toward - start), Math.cos(toward - start)) * turn;
-    const sway = Math.sin(f.t * (speed > 1 ? 9 : 1.3)) * (speed > 1 ? 0.16 : 0.03), side = -0.5 + sway, sx = p[0] + Math.cos(yaw) * side + Math.sin(yaw) * 0.25, sz = p[2] - Math.sin(yaw) * side + Math.cos(yaw) * 0.25;
-    this.saddle.position.set(sx, p[1] + 1.28 + Math.abs(sway) * 0.2, sz); this.saddle.candela = 420 * (0.94 + 0.06 * Math.sin(f.t * 13)); this.hung.position.copy(this.saddle.position); this.hung.rotation.set(0, yaw, sway * 0.9, 'YXZ');
+// On the side that the balcony sees, whichever way the horse stands.
+    const sway = Math.sin(f.t * (speed > 1 ? 9 : 1.3)) * (speed > 1 ? 0.16 : 0.03), [bx, , bz] = f.at('balcony'), near_ = Math.sign((bx - p[0]) * Math.cos(yaw) - (bz - p[2]) * Math.sin(yaw)) || 1, side = near_ * 0.56 + sway, sx = p[0] + Math.cos(yaw) * side + Math.sin(yaw) * 0.25, sz = p[2] - Math.sin(yaw) * side + Math.cos(yaw) * 0.25;
+    this.saddle.position.set(sx, p[1] + 1.28 + Math.abs(sway) * 0.2, sz); this.saddle.candela = 1300 * (0.94 + 0.06 * Math.sin(f.t * 13)); this.hung.position.copy(this.saddle.position); this.hung.rotation.set(0, yaw, sway * 0.9, 'YXZ');
     stageHorse(ctx, 1, { position: p, yaw, speed, graze: this.head, barding: 'cloth' });
   }
   dispose() { this.river.dispose(); this.front.dispose(); this.lamp.dispose(); this.saddle.remove(); this.hung.removeFromParent(); }

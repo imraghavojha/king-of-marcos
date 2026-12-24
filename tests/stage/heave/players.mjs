@@ -2,30 +2,52 @@
 export const players = {
   /** Stands there and looks. */
   watch(g) { g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: g.view.pitch < 0.2 ? 0.02 : 0 }; const c = g.ctx.level.world.course, p = g.modules.find((m) => m.name === 'stage'); return `age ${c.age(0).toFixed(2)} taken ${c.taken.map((t) => t.length)} ready ${p.settled(g.ctx)}`; },
-  /** Shoots like a person, keeps out of the way until it tips, runs for the gap, jumps, and looks back. */
+  /** Looks about, shoots like a person, leaves those who cling alone, slides, runs for the gap, jumps, and watches it go. */
   tower(g) {
-    const l = g.ctx.local, s = g.ctx.snapshot, w = g.ctx.level.world, c = w.course;
+    const l = g.ctx.local, s = g.ctx.snapshot, c = g.ctx.level.world.course;
     if (!l || !s) return 'waiting';
-    const p = l.state, me = l.position, age = c.age(0), m = (g.__me ??= { t: 0, jumps: 0 }), B = { fire: 1, aim: 2, jump: 4, sprint: 8 }, v = s.soldiers;
+    const p = l.state, me = l.position, age = c.age(0), step = c.state.gaze?.step ?? '', m = (g.__me ??= { t: 0, jumps: 0 }), B = { fire: 1, aim: 2, jump: 4, sprint: 8 }, v = s.soldiers;
     m.t++;
     let yaw = null, pitch = 0, moveX = 0, moveY = 0, want = 0, near = 26;
-    for (let i = 0; i < v.count; i++) {
-      if (v.anim[i] === 21 || Math.abs(v.y[i] - me[1]) > 9) continue;
+    const f = c.pose(0), brink = f.p[2] + f.r[7] * 24, over = me[2] < -264.1;
+    if (step === 'first hit' || step === 'second hit') for (let i = 0; i < v.count; i++) {
+      if (v.anim[i] === 21 || Math.abs(v.y[i] - me[1]) > 9 || Math.abs(v.x[i] - 1458) > 3.4) continue;
       const x = v.x[i] - me[0], z = v.z[i] - me[2], d = Math.hypot(x, z);
-      if (d >= near || (age > 8 && z > 1)) continue;
+      if (d >= near || z > 0) continue;
       near = d; yaw = Math.atan2(-x, -z); pitch = Math.atan2(v.y[i] + 1.1 - me[1] - 1.5, d);
     }
-    const front = c.pose(0), brink = front.p[2] + front.r[7] * 24 + front.r[8] * 0, over = me[2] < -262.4;
-    if (yaw !== null) { yaw += Math.sin(m.t * 0.11) * 0.035; pitch += Math.sin(m.t * 0.17) * 0.02; }
-    if (!over && age > 11.2) { yaw = null; moveY = 1; want |= B.sprint; if (me[2] - brink < 1.1 && !p.stunt && m.jumps < 3 && p.stance !== 'air') { want |= B.jump; m.jumps++; } }
-    else if (!over && age > 8.4 && yaw === null) moveY = 0.15;
-    if (yaw !== null && !p.stunt?.kind?.startsWith('h')) { want |= near < 9 ? 0 : B.aim; if (m.t % 40 < (near < 8 ? 16 : 9)) want |= B.fire; }
-    if (age < 8.4 && age > 4.2 && m.t % 70 < 26) moveX = 0.5;
-    if (over) { moveX = moveY = 0; if (p.stunt) moveY = 1; want = 0; yaw = null; }
+    if (yaw !== null) { yaw += Math.sin(m.t * 0.11) * 0.03; pitch += Math.sin(m.t * 0.17) * 0.02; want |= near < 8 ? 0 : B.aim; if (m.t % 46 < 8) want |= B.fire; }
+    // In the quiet he walks a few steps into the room.
+    if (step === 'warning' && age > 2 && age < 4.2) moveY = 0.45;
+    if (step === 'second hit' && m.t % 80 < 24) moveX = -0.5;
+    if (!over && step === 'slide' && age > 18.6) { moveY = 1; want = B.sprint; if (me[2] - brink < 1.1 && !p.stunt && m.jumps < 3 && p.stance !== 'air') { want |= B.jump; m.jumps++; } }
+    if (over) { want = 0; yaw = null; if (p.stunt) moveY = 1; }
     let turn = 0, nod = 0;
-    if (yaw !== null) { const d = Math.atan2(Math.sin(yaw - g.view.yaw), Math.cos(yaw - g.view.yaw)); turn = Math.max(-0.085, Math.min(0.085, d * 0.22)); nod = Math.max(-0.04, Math.min(0.04, (pitch - g.view.pitch) * 0.2)); if (Math.abs(d) > 0.12) want &= ~B.fire; }
+    if (yaw !== null) { const d = Math.atan2(Math.sin(yaw - g.view.yaw), Math.cos(yaw - g.view.yaw)); turn = Math.max(-0.07, Math.min(0.07, d * 0.2)); nod = Math.max(-0.035, Math.min(0.035, (pitch - g.view.pitch) * 0.18)); if (Math.abs(d) > 0.1) want &= ~B.fire; }
     g.input.scripted = { moveX, moveY, yaw: turn, pitch: nod };
     for (const b of Object.values(B)) if (want & b) { if (!g.input.isHeld(b)) g.input.press(b); } else g.input.release(b);
-    return `age ${age.toFixed(1)} ${p.stance}/${p.stunt?.kind ?? ''} hp ${p.health} at ${[me[0] - 1458, me[1] + 37.1, me[2] + 248].map((n) => n.toFixed(1))}`;
+    return `${step} age ${age.toFixed(1)} ${p.stance}/${p.stunt?.kind ?? ''} hp ${p.health} at ${[me[0] - 1458, me[1] + 37.1, me[2] + 248].map((n) => n.toFixed(1))}`;
+  },
+  /** Gets in, drives, holds on, looks down, turns and shoots with one hand, climbs, and lets himself be pulled up. */
+  deck(g) {
+    const l = g.ctx.local, s = g.ctx.snapshot, c = g.ctx.level.world.course;
+    if (!l || !s) return 'waiting';
+    const p = l.state, me = l.position, step = c.state.gaze?.step ?? '', m = (g.__me ??= { t: 0, in: {} }), B = { fire: 1, aim: 2, sprint: 8, use: 128 }, car = s.vehicles[0], v = s.soldiers;
+    m.t++; m.in[step] ??= m.t;
+    const since = (m.t - m.in[step]) / 30;
+    let wx = 0, wz = 0, want = 0, yaw = null, pitch = 0;
+    if (p.vehicle !== null) { g.input.scripted = { moveX: 0, moveY: step ? 0.5 : 0.75, yaw: 0, pitch: 0 }; for (const b of Object.values(B)) g.input.release(b); return `${step} driving ${car.position[2].toFixed(1)}`; }
+    if (!step && car.held === undefined) { const x = car.position[0] - me[0], z = car.position[2] - me[2], d = Math.hypot(x, z); if (m.t > 45) { if (d > 2) { wx = x / d; wz = z / d; } else { m.at ??= m.t; if ((m.t - m.at) % 60 < 2) want = B.use; } } }
+    if (step === 'climb' && since > 1 && since < 3.1) {
+      let near = 99;
+      for (let i = 0; i < v.count; i++) { if (v.anim[i] === 21) continue; const x = v.x[i] - me[0], z = v.z[i] - me[2], d = Math.hypot(x, z); if (d < near) { near = d; yaw = Math.atan2(-x, -z); pitch = Math.atan2(v.y[i] + 1.2 - me[1] - 1.5, d); } }
+      if (yaw !== null) { want = B.aim; if (m.t % 15 < 4 && since > 1.5) want |= B.fire; }
+    } else if (p.stunt?.kind === 'climb' && step !== 'abyss' && step !== 'break') wz = 1;
+    const at = g.view.yaw, moveX = wx * Math.cos(at) - wz * Math.sin(at), moveY = -wx * Math.sin(at) - wz * Math.cos(at);
+    let turn = 0, nod = 0;
+    if (yaw !== null) { const d = Math.atan2(Math.sin(yaw - at), Math.cos(yaw - at)); turn = Math.max(-0.16, Math.min(0.16, d * 0.25)); nod = Math.max(-0.06, Math.min(0.06, (pitch - g.view.pitch) * 0.25)); if (Math.abs(d) > 0.1) want &= ~B.fire; }
+    g.input.scripted = { moveX, moveY, yaw: turn, pitch: nod };
+    for (const b of Object.values(B)) if (want & b) { if (!g.input.isHeld(b)) g.input.press(b); } else g.input.release(b);
+    return `${step} ${p.stance}/${p.stunt?.kind ?? ''} hp ${p.health} at ${[me[0] - 1436, me[1] + 37.1, me[2] + 250].map((n) => n.toFixed(1))}`;
   },
 };

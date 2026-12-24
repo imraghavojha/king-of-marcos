@@ -183,8 +183,10 @@ export function outline(l: Look, shielded: boolean): { body: number; load: numbe
 function bulk(l: Look): number {
   if (l.over === 'surcoat' || l.over === 'tabard') return l.house.field;
   if (l.over === 'scapular') return l.contingent === 'lantern' ? l.house.field : l.under;
-  if (l.body === 'plate' || l.body === 'mail') return 0x55585c;
-  if (l.body === 'robe' || l.body === 'coatOfPlates') return l.under;
+  if (l.body === 'plate') return 0x7d8288;
+  if (l.body === 'mail') return 0x55585c;
+  if (l.body === 'coatOfPlates') return l.house.field;
+  if (l.body === 'robe') return l.under;
   return l.cloth;
 }
 

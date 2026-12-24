@@ -29,7 +29,7 @@ A complete example to copy from: [the leaning tower](../../content/missions/yard
 | `stand` | One place per player, also on a piece: `{ on: 'tower', at }`. It makes the step a checkpoint. Whoever dies starts this step again there, on his feet. Leave it out where no safe place exists, and the last checkpoint counts |
 | `behind` | An area that is closed from now on, for good. Close it for the eye with an action. Whoever is still in it is brought along |
 | `late`, `lost` | Where a missing player comes in, and from how many metres he is missing (24) |
-| `men` | `busy`: soldiers hit nobody. `flee`. Default: they fight |
+| `men` | `busy`: soldiers hit nobody. `flee`. Default: they fight, except in the last step |
 | `lasts` | Last step: seconds until it is over (8) |
 
 What you get without asking: it never begins behind a player's back. It waits 7 s for the crew, then brings in who is missing, facing the right way, in the blink of an eye. Whoever is down gets up at the next step. The director sends nobody, and there is 10 s of peace afterwards. The act does not end, and nobody walks into the next one, before it is over. So the way on must lead through `place`. `c.big` is the current step, `''` before it begins, `'over'` at the end. Every step sends the signal `big/<id>`.
@@ -50,7 +50,7 @@ course: {
     blocks: [{ at: [0, -0.2, 0], half: [5, 0.2, 8], surface: 'concrete' }], // metres from the pivot
     keys: [                                    // seconds after the start, measured from where it was built
       { t: 1.5, turn: [0, -0.25, 0] },         // yaw, pitch (+ lifts the -z end), roll (+ lifts the +x end)
-      { t: 3, turn: [0, -0.62, 0], ease: 'fall' }, // smooth (default), linear, fall, stop
+      { t: 3, turn: [0, -0.62, 0], ease: 'fall' }, // smooth (default), linear, fall, stop, slam
     ],
     loose: [{ model: 'desk', at: [2, 0, 2], half: [0.8, 0.4, 0.4] }],
   }],
@@ -68,6 +68,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 | Action | |
 |---|---|
 | `{ piece: 'floor', do: 'start', in?: 2 }` | It begins to move 0.4 s later (the least, so that every machine knows in time), or after `in` seconds |
+| `{ piece: 'floor', do: 'then', in? }` | It goes over to its `then: { keys, cues }`, from wherever it is at that moment. Use it for a finish that waits for the player |
 | `{ piece: 'floor', do: 'remove' }` | It is gone |
 | `{ course: 'lip', open: false }` | An edge or line can no longer be used. `shut: true` in the definition starts it that way |
 | `{ sweep: 'wave', near?, radius? }` | Carries off everybody on foot, or those within `radius` (8 m) of `near` |
@@ -89,6 +90,16 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down at about 16° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
 
 Where only the head is in the way, people duck by themselves and go on bent double: under a slab, a beam or a low door that leaves at least 1.3 m. A piece pushes people out of its way. Between two that leave less than 1.3 m he is crushed: 30 damage every 0.13 s.
+
+## Pieces on pieces, and a truck that is taken over
+
+`on: 'span'` puts a piece on another one, listed before it. All its numbers are then in that piece's metres.
+
+`vehicle: 'truck'` makes the vehicle with that tag the body of the piece. When the piece starts, it glides in 0.7 s from where the truck was driving to where the story wants it, and from then on nobody can drive it. Give it `blocks: []`. Whoever sits in it is on the line `aboard` from that moment, holding on, the driver first.
+
+`next` on a line leads to another line or an edge without touching the ground: seat, over the bed, up the slab, into somebody's hand. In a step, `stand: [{ line: 'slab', u: 2 }]` puts people back onto a line, two metres along it.
+
+Example: [the broken deck](../../content/missions/yard/deck.ts), `?mission=yard-deck`.
 
 ## Vehicles
 
@@ -114,11 +125,15 @@ Example: [the corner of Arba Building 3](../../content/missions/yard/corner.ts),
 
 `look` of a block: `floor` (carpet, rubble, ceiling tiles below), `road`, `wall`, `window` (broken panes, along its x), `facade` (storeys of 3.6 m with windows all round, for the mass of a building), `brick`, `steel`, `wood`, `none` (only to stand on), otherwise plain concrete. `torn: ['z0']` gives a side broken teeth and bent bars. Always do that where a slab ends in the air. `loose` models: desk, chair, cabinet, copier, sofa, barrel, crate.
 
-`cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking.
+Small things say how far the ground has tipped, and cost little: `litter: true` on a `floor` block (paper, tiles and rubble slide, and rain over its torn sides), `swings` (lamps on cables, open doors), `jets` (a burst pipe), `dress` (furniture that stays put, for rooms one only sees going past). `cling: [{ at, until }]`: soldiers near these places hold on to them, however steep it gets, until that second, and then lose their grip.
+
+`{ signal: 'dust/wave' }` puts everybody inside the cloud: brown and nothing else for two seconds, then it thins. Sound can go quiet on the same signal.
+
+`cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking. `dust` sets the dust apart from the force: indoors 0 to 0.3, or nobody sees the men slide.
 
 ## Rhythm, from what works in the tower
 
-A warning of three seconds with almost no movement. Then steps of `ease: 'fall'` that take 0.7 to 1.2 s, each at least twice as big as the last, and between them two to three seconds in which it creeps on (`linear`), never standing still. The way out must be in view *before* the floor makes you go there.
+Ten seconds in which only small things are wrong: a ball rolls by itself, lamps hang crooked, a door swings, dust, a groan. Then hits of 0.4 to 0.7 s with `ease: 'slam'`, each clearly bigger than the last, a jerk that stops dead. Between them two to three seconds in which it creeps on (`linear`), never standing still. The way out must be in view *before* the floor makes you go there. The finish waits for the player (`then`) and passes close to him.
 
 ## Lines
 

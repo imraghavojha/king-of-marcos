@@ -54,7 +54,8 @@ test('on the real hill: ground, people, cars, and an hour that passes', { skip: 
     before = alive();
   for (let i = 0; i < v.count; i++) if (i % 2) wound(g, i, 999, [0, 0, 0], 'bullet');
   const less = alive();
-  for (let t = 0; t < 5400; t++) {
+  // About thirty men a minute come back. After four minutes at least a third of the loss.
+  for (let t = 0; t < 7200; t++) {
     for (const p of g.s.players) p.health = 100;
     g.tick();
   }

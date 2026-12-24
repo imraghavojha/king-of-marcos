@@ -2,7 +2,8 @@ import type { Game } from './index.ts';
 import type { Big, BigStep, Spot } from './mission.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
-import { toWorld } from '../shared/course.ts';
+import { along, toWorld } from '../shared/course.ts';
+import { start as onLine } from '../shared/stunts.ts';
 import { inside } from './region.ts';
 import { counter } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -31,9 +32,18 @@ const WAIT = 7,
 
 export const bigOf = (g: Game): Big | undefined => g.mission.acts?.[g.s.step]?.big;
 const now = (g: Game): BigStep | undefined => bigOf(g)?.steps[g.s.acts.big?.step ?? -1];
+function lineOf(g: Game, id: string) {
+  const on = g.world.course!.def.lines?.findIndex((l) => l.id === id) ?? -1;
+  if (on < 0) throw new Error('No such line: ' + id);
+  return on;
+}
 export function spot(g: Game, at: Spot): Vec3 {
   if (typeof at === 'string' || Array.isArray(at)) return [...g.point(at as string | Vec3)] as Vec3;
   const c = g.world.course!;
+  if ('line' in at) {
+    const l = c.line(lineOf(g, at.line), g.s.time);
+    return along(l.points, l.along, at.u ?? 0.1).at;
+  }
   return toWorld(c.pose(c.piece(at.on), g.s.time), at.at);
 }
 const alive = (p: PlayerState) => p.health > 0 && p.stance !== 'dead';
@@ -64,20 +74,25 @@ export function checkBig(g: Game) {
 /** Brings somebody in who would miss it. His own machine shows it as a blink. */
 function bring(g: Game, p: PlayerState, step: BigStep | undefined, n = g.s.players.indexOf(p)) {
   const big = bigOf(g)!, friend = g.s.players.find((q) => q !== p && alive(q)),
-    list = step?.late ?? big.late ?? step?.stand, at = list?.length ? spot(g, list[n % list.length]) : friend && ([...friend.position] as Vec3);
+    list = step?.late ?? big.late ?? step?.stand, at: Spot | undefined = list?.length ? list[n % list.length] : friend && ([...friend.position] as Vec3);
   if (!at) return;
   if (p.vehicle !== null) exit(g, p);
   settle(g, p, at, Math.max(p.health, 40), step);
   g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
   counter(g.s, 'big/brought');
 }
-function settle(g: Game, p: PlayerState, at: Vec3, health: number, step: BigStep | undefined) {
-  const w = g.world, y = w.groundHeight(at[0], at[2], at[1] + 0.5);
+function settle(g: Game, p: PlayerState, place: Spot, health: number, step: BigStep | undefined) {
+  const at = spot(g, place), w = g.world, y = w.groundHeight(at[0], at[2], at[1] + 0.5);
   p.position = [at[0], y > at[1] - 1 ? y : at[1], at[2]];
   p.velocity = [0, 0, 0];
   p.motion = newMotion();
   delete p.stunt;
   p.stance = 'stand';
+  if (typeof place === 'object' && 'line' in place) {
+    const c = w.course!, on = lineOf(g, place.line);
+    p.position = at;
+    onLine(p, c, c.def.lines![on].kind as 'climb', on, place.u ?? 0.1, c.line(on, g.s.time).out);
+  }
   p.health = health;
   const k = g.s.kit[g.s.players.indexOf(p)];
   k.bleed = k.rescue = 0;
@@ -89,6 +104,9 @@ function settle(g: Game, p: PlayerState, at: Vec3, health: number, step: BigStep
 }
 function enter(g: Game, index: number) {
   const { s } = g, big = bigOf(g)!, b = s.acts.big!, step = big.steps[index];
+  // A checkpoint keeps count of its own restarts. The next one begins again.
+  if (step?.stand?.length) s.acts.retries = 0;
+  delete g.world.course!.state.mercy;
   b.step = index;
   b.since = s.acts.progressAt = s.time;
   b.reaching = {};
@@ -110,13 +128,12 @@ function enter(g: Game, index: number) {
   // Whoever is down or dead gets up. Nobody lies through this.
   s.players.forEach((p, i) => {
     if (p.stance !== 'dead' && p.stance !== 'downed') return;
-    const at = step.stand?.length ? spot(g, step.stand[i % step.stand.length]) : p.position;
+    const at = step.stand?.length ? step.stand[i % step.stand.length] : p.position;
     settle(g, p, p.stance === 'dead' ? at : p.position, 45, undefined);
     g.events.push({ type: 'playerRevived', player: p.id, by: null });
   });
   g.runtime.run(step.actions);
-  if (step.stand?.length) b.save = true;
-  s.checkpoint = true;
+  if (step.stand?.length) b.save = s.checkpoint = true;
   g.events.push({ type: 'mission', id: g.mission.id, phase: 'big/' + step.id });
 }
 /** After a checkpoint: everybody on their feet, where the step wants them. */
@@ -124,16 +141,21 @@ export function bigRetry(g: Game) {
   const step = now(g);
   if (!step || !g.s.acts.big || g.s.acts.big.over) return;
   g.s.acts.big.reaching = {};
+  g.world.course!.state.mercy = g.s.acts.retries;
   if (step.stand?.length)
     g.s.players.forEach((p, i) => {
-      settle(g, p, spot(g, step.stand![i % step.stand!.length]), Math.max(70, p.health), step);
+      settle(g, p, step.stand![i % step.stand!.length], Math.max(70, p.health), step);
       g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
     });
 }
-/** Where somebody who died comes back while it runs. */
-export function bigStand(g: Game, i: number): Vec3 | null {
+/** Somebody who died comes back where the step wants him. False: it does not say. */
+export function bigRaise(g: Game, i: number) {
   const step = now(g);
-  return step?.stand?.length && !g.s.acts.big!.over ? spot(g, step.stand[i % step.stand.length]) : null;
+  if (!step?.stand?.length || g.s.acts.big!.over) return false;
+  const p = g.s.players[i];
+  settle(g, p, step.stand[i % step.stand.length], 55, step);
+  g.events.push({ type: 'playerRevived', player: p.id, by: null }, { type: 'brought', player: p.id, yaw: p.yaw });
+  return true;
 }
 
 /** Its act does not end before it is over, whatever else is true and wherever somebody walks. */
@@ -215,12 +237,13 @@ export function bigTick(g: Game) {
   }
 }
 function soldiers(g: Game, step: BigStep) {
-  if (!step.men || step.men === 'fight') return;
-  const { s } = g, a = s.army, v = a.view;
+  const { s } = g, last = s.acts.big!.step === bigOf(g)!.steps.length - 1, men = step.men ?? (last ? 'busy' : 'fight');
+  if (men === 'fight') return;
+  const a = s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i]) continue;
     if (!s.players.some((p) => (p.position[0] - v.x[i]) ** 2 + (p.position[2] - v.z[i]) ** 2 < 3600)) continue;
-    if (step.men === 'flee') a.panic[i] = Math.max(a.panic[i], 60);
+    if (men === 'flee') a.panic[i] = Math.max(a.panic[i], 60);
     else {
       // They have other worries: no blow, no shot.
       a.wind[i] = 0;

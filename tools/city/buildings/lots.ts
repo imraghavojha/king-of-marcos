@@ -7,6 +7,8 @@ import type { Point, Plan } from './footprint.ts';
 import type { Site } from './grammar.ts';
 import type { Ink } from './porch.ts';
 import type { Trade } from './trades.ts';
+import { addForecourt, addPumps, type Ground } from './forecourt.ts';
+import { addWorks, firmOf } from './works.ts';
 import { chooseShare, type FenceKind, type Household, type Profile } from './places.ts';
 import type { Family } from './style.ts';
 
@@ -30,6 +32,11 @@ export interface LotInput {
   eave: number; over: number;
   /** How much bare base shows under the house where the ground falls away. */
   bare: number;
+  name: string;
+  /** World points a step outside every door on the ground floor. */
+  doorways: readonly Point[];
+  /** Set for the roof over petrol pumps: where its islands are. */
+  pumps: { islands: readonly { at: Point; half: number }[]; alongU: boolean; state: 'open' | 'long ago' | 'now' } | null;
 }
 
 /** What the plates in front of the old houses say. Trades only, so there is no name to change a letter in. */
@@ -56,7 +63,7 @@ export interface Lot {
 export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null {
   const { plan, family, profile, site, id, street, doors, floorY } = input;
   const home = HOMES.has(family), household: Household = home ? (family === 'trailer' ? 'rural' : chooseShare(r, profile.households)) : ['warehouse', 'shed'].includes(family) ? 'service' : ['strip', 'downtown', 'fastFood', 'fuel', 'bigBox'].includes(family) ? 'shop' : family === 'garden' || family === 'midrise' ? 'student' : 'office';
-  if (['canopy', 'crane', 'site', 'deck', 'shed'].includes(family)) return null;
+  if (['canopy', 'crane', 'site', 'deck', 'shed'].includes(family) && !input.pumps && !(family === 'shed' && input.plot > 200)) return null;
   const c = Math.cos(plan.yaw), s = Math.sin(plan.yaw), world = (u: number, v: number): Point => [plan.origin[0] + u * c + v * s, plan.origin[1] - u * s + v * c];
   const us = plan.rings[0].map((p) => p[0]), vs = plan.rings[0].map((p) => p[1]), low: Point = [Math.min(...us), Math.min(...vs)], high: Point = [Math.max(...us), Math.max(...vs)];
 
@@ -76,8 +83,8 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   }
   const lot = { u0: low[0] - reach[0], u1: high[0] + reach[1], v0: low[1] - reach[2], v1: high[1] + reach[3] };
   const free = (u: number, v: number, soft: boolean) => {
-    const [x, z] = world(u, v);
-    return site.owner(x, z) < 0 && !site.keepClear(x, z) && site.roadGap(x, z) > 1.2 && (!soft || SOFT.has(site.surface(x, z)));
+    const [x, z] = world(u, v), hit = site.owner(x, z);
+    return (hit < 0 || (input.pumps !== null && hit === id)) && !site.keepClear(x, z) && site.roadGap(x, z) > 1.2 && (!soft || SOFT.has(site.surface(x, z)));
   };
   const height = (u: number, v: number) => { const [x, z] = world(u, v); return site.ground(x, z); };
 
@@ -92,6 +99,21 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   })();
   const onLane = (u: number, v: number, half: number) => lane !== null && Math.abs((lane.axis ? v : u) - lane.line) < lane.wide + half && (facing === 0 ? u < lane.start[0] : facing === 1 ? u > lane.start[0] : facing === 2 ? v < lane.start[1] : v > lane.start[1]);
 
+  const planAt = (x: number, z: number): Point => { const dx = x - plan.origin[0], dz = z - plan.origin[1]; return [dx * c - dz * s, dx * s + dz * c]; };
+  /** A step outside every door on the ground. Nothing is put down there, so that soldiers and neighbours get in and out. */
+  const doorsteps = input.doorways.map((at) => planAt(...at)), atDoor = (u: number, v: number, room: number) => doorsteps.some(([a, b]) => Math.hypot(a - u, b - v) < room);
+  /**
+   * Does something of this size stand within a step of somebody else's wall? A lot does not know where the doors of the
+   * house next door are, so it leaves that whole wall free.
+   */
+  const crowds = (u: number, v: number, w: number, d: number, turn: number) => {
+    const co = Math.cos(turn), si = Math.sin(turn), n = Math.max(2, Math.ceil((w + 1.15) / 0.6));
+    for (let i = 0; i <= n; i++) for (const e of [-1, 0, 1]) {
+      const a = ((i * 2) / n - 1) * (w + 1.15), b = e * (d + 1.15), hit = site.owner(...world(u + a * co + b * si, v - a * si + b * co));
+      if (hit >= 0 && hit !== id) return true;
+    }
+    return false;
+  };
   const fence = (kind: FenceId, a: Point, b: Point, gate: Point | null) => {
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / (kind === 'dryStone' ? 2.6 : 3.2))), [tall, half, surface, health] = FENCE_SIZE[kind], du = (b[0] - a[0]) / long, dv = (b[1] - a[1]) / long;
     const yaw = Math.atan2(-dv, du), step = long / n, builds: Record<FenceId, BuildId> = { chainLink: 'railing', picket: 'woodPost', cedar: 'woodPost', dryStone: 'limestone', iron: 'railing' };
@@ -101,7 +123,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     const short = gate === null && n > 3 && r() < 0.6 ? 1 + Math.floor(r() * (n - 2)) : -1;
     for (let i = 0; i < n; i++) {
       const u = a[0] + du * step * (i + 0.5), v = a[1] + dv * step * (i + 0.5);
-      if (i === short || onLane(u, v, (step / 2) * Math.abs(facing < 2 ? dv : du))) continue;
+      if (i === short || atDoor(u, v, step / 2 + 0.5) || onLane(u, v, (step / 2) * Math.abs(facing < 2 ? dv : du))) continue;
       if (r() < worn) continue;
       if (![-0.5, 0, 0.5].every((t) => free(u + du * step * t, v + dv * step * t, true))) continue;
       const passage = gate !== null && Math.abs((gate[0] - u) * du + (gate[1] - v) * dv) < step / 2 + 0.05;
@@ -117,6 +139,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
         at = [u - (du * step) / 2 + Math.cos(turn) * w, v - (dv * step) / 2 - Math.sin(turn) * w];
       }
       if (passage && !free(at[0], at[1], false)) continue;
+      if (crowds(at[0], at[1], w, half, turn)) continue;
       const [x, z] = world(...at);
       // Bullets and arrows pass through wire and bars; a person has to climb over.
       const open: Panel['opening'] = kind === 'chainLink' || kind === 'iron' ? [-w + 0.06, -h + 0.08, w - 0.06, h - 0.07] : null;
@@ -127,7 +150,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   const corner = (side: number, end: 0 | 1): Point => (side === 0 ? [lot.u0, end ? lot.v0 : lot.v1] : side === 1 ? [lot.u1, end ? lot.v1 : lot.v0] : side === 2 ? [end ? lot.u1 : lot.u0, lot.v0] : [end ? lot.u0 : lot.u1, lot.v1]);
 
   // Boundaries. A shared line belongs to the building with the lower number, so it is never built twice.
-  if (input.plot < 900 && Math.min(...reach) > 0.7) {
+  if (input.plot < 900 && Math.min(...reach) > 0.7 && !input.pumps) {
     const pick = (list: readonly [FenceKind, number][]) => (home || household === 'office' ? chooseShare(r, list) : r() < 0.55 ? 'none' : 'chainLink');
     const street1 = pick(profile.front), rear = household === 'shop' || household === 'service' ? (r() < 0.5 ? 'chainLink' : 'none') : pick(profile.back);
     const mine = (side: number) => neighbour[side] < 0 || neighbour[side] > id || !site.hasLot(neighbour[side]), door = doors.front;
@@ -148,12 +171,15 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   }
 
   /** Puts one thing down, if there is room for all of it. `turn` is in plan space. */
-  const taken: { u: number; v: number; r: number }[] = [];
+  const taken: { u: number; v: number; r: number }[] = doorsteps.map(([u, v]) => ({ u, v, r: home ? 0.6 : 1.15 }));
   const put = (what: YardId, u: number, v: number, turn: number, on: 'soil' | 'any' | number = 'any'): boolean => {
     const [w, h, d, surface, health] = YARD[what], size = Math.hypot(w, d) / 2, co = Math.cos(turn), si = Math.sin(turn);
     if (taken.some((t) => Math.hypot(t.u - u, t.v - v) < t.r + size * 0.8)) return false;
+    // Long things reach further than their round measure says.
+    if (doorsteps.some(([a, b]) => { const x = a - u, z = b - v; return Math.abs(x * co - z * si) < w / 2 + 0.45 && Math.abs(x * si + z * co) < d / 2 + 0.45; })) return false;
     if (typeof on === 'number') { const [x, z] = world(u, v); if (site.roadGap(x, z) < 0.6 || site.keepClear(x, z)) return false; }
     if (typeof on !== 'number') for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) if (!free(u + (a * w * co) / 2 + (b * d * si) / 2, v - (a * w * si) / 2 + (b * d * co) / 2, on === 'soil')) return false;
+    if (h > 0.6 && crowds(u, v, w / 2, d / 2, turn)) return false;
     const y = typeof on === 'number' ? on : Math.min(height(u - (w * co) / 2, v + (w * si) / 2), height(u + (w * co) / 2, v - (w * si) / 2), height(u, v)) - 0.02, [x, z] = world(u, v);
     const panel = makePanel({ kind: 'rail', build: surface === 'metal' ? 'metalDoor' : 'woodPost', surface, center: [x, y + h / 2, z], half: [w / 2, h / 2, d / 2], yaw: plan.yaw + turn, health, mass: Math.round(w * h * d * 160), need: 0 });
     panel.furnishing = true;
@@ -165,6 +191,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   const block = (skin: Ink, u: number, v: number, half: Vec3, turn: number, o: { y?: number; pitch?: number; build?: BuildId; surface?: Panel['surface']; health?: number; paved?: boolean; thing?: boolean } = {}): number => {
     const co = Math.cos(turn), si = Math.sin(turn);
     if (!o.paved) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) if (!free(u + a * half[0] * co + b * half[2] * si, v - a * half[0] * si + b * half[2] * co, false)) return -1;
+    if (half[1] >= 0.3 && !o.paved && crowds(u, v, half[0], half[2], turn)) return -1;
     const [x, z] = world(u, v), build = o.build ?? 'woodPost', panel = makePanel({ kind: 'column', build, center: [x, o.y ?? height(u, v) + half[1] - 0.03, z], half, yaw: plan.yaw + turn, pitch: o.pitch ?? 0, need: 0, ...(o.surface ? { surface: o.surface } : {}), ...(o.health ? { health: o.health } : {}) });
     if (o.thing !== false) panel.furnishing = true;
     return k.add(panel, skin);
@@ -235,6 +262,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     for (const row of rows) row.forEach((p, i) => {
       const q = row[i + 1] ?? row[i - 1]; let turn = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
       if (-Math.sin(turn) * street[0] - Math.cos(turn) * street[1] < 0) turn += Math.PI;
+      if (atDoor(p[0], p[1], 0.9)) return;
       const id = block(wood, p[0], p[1], [0.05, 1.4, 0.05], turn, { y: height(...p) + 1.35, thing: false });
       if (id < 0) return;
       if (row[i + 1]) string(id, p, row[i + 1], turn, 1.36);
@@ -250,6 +278,12 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     const [bu, bv] = at((r() < 0.5 ? -0.3 : 0.3) * span, side === facing ? deep + 0.5 : deep - 1), board = block(k.ink('paint', '#2b2f2d', 0.3), bu, bv, [0.36, 0.55, 0.05], across + Math.PI, { health: 24 });
     if (board >= 0) { k.part('sign', board, [0, 0.2, -0.05], [0.62, 0.24, 0.02], 'trim', 'COLD BEER'); for (const y of [-0.06, -0.2, -0.33]) k.part('pilaster', board, [(r() - 0.5) * 0.12, y, -0.05], [0.42, 0.03, 0.004], k.ink('plaster', '#d9d4c6', 0.1)); }
   };
+  const ground: Ground = { atDoor, part: (kind, panel, at, size, skin, words) => k.part(kind, panel, at, size, skin, words), ink: (layer, color, dirt) => k.ink(layer, color, dirt), block, put: (what, u, v, turn) => put(what, u, v, turn), height, world, planAt, site, id, yaw: plan.yaw, low, high, facing, back, aside, reach, toward, across, street, door: doors.front, floorY, taken, r };
+  if (input.pumps) {
+    addPumps(ground, input.pumps.islands, input.pumps.alongU, input.pumps.state);
+    addForecourt(ground, { family: 'fuel', trade: null, text: input.pumps.state === 'long ago' ? '' : input.text, name: input.name });
+    return null;
+  }
   // A concrete drive, poured in slabs that have settled one by one, from the garage down to the street.
   if (lane) {
     const { line, start, wide } = lane, long = roadFrom(start[0], start[1]);
@@ -315,17 +349,18 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     }
   } else if (household === 'shop' || household === 'service') {
     const n = input.plot > 500 ? 2 : 1, { trade } = input;
-    // Concrete stops in front of the glass, so that nobody parks in the shop.
-    if (['strip', 'fastFood', 'fuel'].includes(family) && reach[facing] > 2.6 && !(trade === 'bar' && reach[facing] > 4.2)) {
-      const axis = facing < 2 ? 1 : 0, long = high[axis] - low[axis], count = Math.min(Math.floor(long / 3), 5), edge = (facing % 2 ? high[1 - axis] : low[1 - axis]) + (facing % 2 ? 2.1 : -2.1), skin = k.ink('concreteWorn', '#b4aea2', 0.6);
-      for (let i = 0; i < count; i++) if (r() < 0.85) { const at = low[axis] + (long * (i + 0.5)) / count + (r() - 0.5) * 0.3; block(skin, axis ? edge : at, axis ? at : edge, [0.9, 0.09, 0.08], across + (r() - 0.5) * 0.1, { build: 'concrete' }); }
-    }
     if (trade === 'garage') for (const [what, side, p] of [['tyres', facing, 0.95], ['tyres', facing, 0.7], ['tyres', aside, 0.8], ['tyres', back, 0.6], ['ladder', aside, 0.5], ['rack', facing, 0.3]] as [YardId, number, number][]) if (chance(p)) wall(what, side, 0.2);
     if (trade === 'bar' || (trade === 'diner' && family !== 'fastFood')) beerYard(trade === 'bar' ? 6 : 3);
-    if (trade === 'storage') { if (chance(0.5)) wall('boat', aside, 1); if (chance(0.4)) wall('mower', facing, 1); return null; }
+    if (['strip', 'fastFood', 'fuel', 'bigBox'].includes(family) || (family === 'downtown' && site.cars.length > 0)) addForecourt(ground, { family, trade, text: input.text, name: input.name });
+    if (household === 'service' || trade === 'garage') {
+      // Doctors, laundries and hairdressers are 'service' in the survey too, and have nothing to stack behind the house.
+      if (!/Dental|Dentist|Laundry|Clean|Massage|Preschool|Animal|Veterinary|Press|Phone|EMS|Cowboy/i.test(input.name) && input.trade !== 'wash') addWorks(ground, firmOf(input.name, input.use, trade), input.plot);
+      if (trade === 'storage' || family === 'shed') return null;
+    }
     for (let i = 0; i < n; i++) if (chance(0.85)) wall('dumpster', chance(0.75) ? back : aside, 0.5);
-    for (const [what, side, p] of [['pallets', back, 0.75], ['pallets', aside, 0.35], ['crates', back, 0.7], ['bin', back, 0.6], ['greaseBin', back, ['fastFood', 'downtown'].includes(family) ? 0.6 : 0.15], ['ladder', aside, 0.2], ['transformer', aside, 0.35], ['tyres', aside, household === 'service' ? 0.55 : 0.08], ['freezer', facing, family === 'fuel' || family === 'strip' ? 0.35 : 0.05], ['rack', facing, 0.3], ['newsBox', facing, 0.3], ['planter', facing, 0.5], ['bench', facing, 0.3], ['picnic', facing, family === 'fastFood' || family === 'downtown' ? 0.3 : 0.06]] as [YardId, number, number][]) if (chance(p)) wall(what, side, side === facing ? 0.35 : 0.15);
+    for (const [what, side, p] of [['pallets', back, 0.75], ['pallets', aside, 0.35], ['crates', back, 0.7], ['bin', back, 0.6], ['greaseBin', back, trade === 'diner' || trade === 'bar' || family === 'fastFood' ? 1 : family === 'downtown' ? 0.6 : 0.1], ['ladder', aside, 0.2], ['transformer', aside, 0.35], ['tyres', aside, household === 'service' ? 0.55 : 0.08], ['freezer', facing, family === 'fuel' || family === 'strip' ? 0.35 : 0.05], ['rack', facing, 0.3], ['newsBox', facing, 0.3], ['planter', facing, 0.5], ['bench', facing, 0.3], ['picnic', facing, family === 'fastFood' || family === 'downtown' ? 0.3 : 0.06]] as [YardId, number, number][]) if (chance(p)) wall(what, side, side === facing ? 0.35 : 0.15);
   } else {
+    if (['motel', 'office', 'church'].includes(family)) addForecourt(ground, { family, trade: input.trade, text: input.text, name: input.name });
     if (chance(0.7)) wall('dumpster', back, 1); if (chance(0.6)) wall('transformer', aside, 1.2);
     // The name of the flats, on a low wall by the street.
     if (input.first && input.text) {
@@ -337,7 +372,6 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     if (household === 'student') for (const [what, side, p] of [['bikes', facing, 0.8], ['bikes', back, 0.7], ['grill', back, 0.6], ['picnic', back, 0.6], ['dumpster', aside, 0.6], ['kayak', back, 0.3], ['couch', aside, 0.35], ['pallets', aside, 0.2]] as [YardId, number, number][]) if (chance(p)) wall(what, side, 0.5);
     if (household === 'office' && chance(0.3)) yard('rentSign', facing);
   }
-  const planAt = (x: number, z: number): Point => { const dx = x - plan.origin[0], dz = z - plan.origin[1]; return [dx * c - dz * s, dx * s + dz * c]; };
   const lawn = (): Point => { const at = beside(facing, r() * 1.1 - 0.05, 1.2 + r() * Math.max(Math.min(reach[facing], 8) - 1.8, 0.4)); return [at.u, at.v]; };
   return {
     household, facing, reach, toward, across, put, block, ink: (layer, color, dirt) => k.ink(layer, color, dirt), planAt,

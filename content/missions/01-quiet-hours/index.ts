@@ -146,8 +146,6 @@ export default {
     { reward: 'pumpShotgun', at: 'office' },
     { reward: 'ammo', at: [3514.1, -31.9, -371.6] },
     { reward: 'heal', at: 'gym' },
-    // The first gun of the morning leans behind the steel door.
-    { reward: 'huntingRifle', at: 'hall' },
     { setProp: 'leads', active: false },
     // Behind the seat of a maintenance truck in Texas.
     { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },

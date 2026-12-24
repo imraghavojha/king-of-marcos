@@ -3,7 +3,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, start, starts, structures, WEST } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
-import { door, out, readers, wayDown, wayUp } from './door.ts';
+import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { lines } from './lines.ts';
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
@@ -83,7 +83,7 @@ export default {
         { id: 'names', gap: 5, when: (c) => c.elapsed > 13, actions: [lines.names] },
       ],
       nudge: () => [lines.idleOut],
-      done: (c) => c.players.some((p) => p.health > 0 && p.position[0] < -384 && p.position[1] > -4 && (p.position[2] < 30 || p.position[2] > 61)),
+      done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && (p.position[2] < 30 || p.position[2] > 61)),
     },
     {
       id: 'quiet',
@@ -97,7 +97,7 @@ export default {
         { id: 'bell', when: (c) => !!c.looks('bell', 22) || !!c.near('rope2', 7), actions: [lines.bell] },
       ],
       nudge: () => [lines.idleIn],
-      done: (c) => c.players.some((p) => p.health > 0 && p.position[0] < -376 && p.position[1] > 16.6),
+      done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && p.position[1] > 16.6),
     },
     {
       id: 'dark',

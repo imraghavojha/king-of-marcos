@@ -1,10 +1,11 @@
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { anim } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cos, court, DOOR, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
+import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
 //
@@ -206,6 +207,24 @@ export const course: CourseDef = {
         { t: T.shut - 0.4, what: 'hit', at: [0, 0, -5], energy: 0.9 },
       ],
     ),
+    // The roller shutter of building 4. It has been down since the mission began, and somebody has to find the key.
+    {
+      id: 'shutter',
+      at: front4(-1.6, -2.2),
+      yaw: YAW,
+      blocks: [
+        { at: [0, 1.5, 0], half: [0.05, 1.5, 3.2], surface: 'metal', look: 'steel' },
+        ...Array.from({ length: 9 }, (_, i): Block => ({ at: [0.07, 0.18 + i * 0.33, 0], half: [0.02, 0.05, 3.2], surface: 'metal', look: 'steel' })),
+      ],
+      keys: [
+        { t: 0.25, move: [0, 0.22, 0], ease: 'stop' },
+        { t: 1, move: [0, 0.26, 0], ease: 'linear' },
+        { t: 1.5, move: [0, 0.8, 0] },
+        { t: 1.8, move: [0, 0.84, 0], ease: 'linear' },
+        { t: 3, move: [0, 2.75, 0] },
+      ],
+      cues: [{ t: 0, what: 'creak', at: [0, 0, 0], energy: 0.2 }],
+    },
     // The outside of the whole north-east wing above the ground floor, twenty metres of it.
     piece(
       'wing',
@@ -243,7 +262,9 @@ export const course: CourseDef = {
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 /** Somebody in the passage has come this far. */
 const deep = (c: C, d: number) => up(c).some((p) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < d);
-const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 6;
+/** Somebody stands outside, on the side of the car park. */
+const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 0.8);
+const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 10;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
 
@@ -274,7 +295,7 @@ export const big: Big = {
       when: (c) => deep(c, -3.4),
       atMost: 7,
       matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 0.85, wider: 6 },
-      stand: [court(LANE, -3.6), court(LANE + 0.7, -2.2), court(LANE - 0.7, -2), court(LANE, -1.2)],
+      stand: [court(LANE, -5), court(LANE + 0.4, -4.2), court(LANE - 0.4, -3.8), court(LANE, -3)],
       actions: [start('slab'), start('flight', 0.9)],
       behind: 'court',
       men: 'flee',
@@ -283,24 +304,19 @@ export const big: Big = {
       id: 'lot',
       after: 1,
       // With friends it waits until the last one has been under it as well. Whoever is out first looks back for them.
-      when: (c) => deep(c, MOUTH + 0.8) && (c.players.length < 2 || since(c, 'run/slab') > 6.5),
+      when: (c) => outside(c) && (c.players.length < 2 || since(c, 'run/slab') > 7.5),
       atMost: 11.5,
       matters: { at: LAMP, pull: 0.45, wider: 4 },
       stand: [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6), court(LANE - 2.4, MOUTH - 2.2), court(LANE - 4.4, MOUTH - 1.4)],
-      actions: [
-        { spawn: { unit: 'cavalry', at: [3622, -32.6, -330], count: 2, group: 'crossing' } },
-        { spawn: { unit: 'cavalry', at: [3560, -32.4, -345], count: 2, group: 'crossing' } },
-      ],
       behind: 'passage',
-      // They cross in front of them and beside them. What one fears here is being run down, not a sword.
-      men: 'busy',
+      men: 'flee',
       // The door is far away on purpose.
       lost: 75,
     },
     {
       id: 'wing',
       // He has to find the key. Long enough for everybody to have their hands on that door.
-      when: (c) => c.counters['run/knock'] > 150,
+      when: (c) => c.counters['run/knock'] > 270,
       atMost: 32,
       matters: { on: 'wing', at: [0, 5, 0.6], half: [10.5, 5, 1.2], pull: 1, wider: -10 },
       stand: beside(PORCH),
@@ -310,8 +326,9 @@ export const big: Big = {
     {
       id: 'quiet',
       after: 8.2,
-      matters: { at: court(-1, -12, 8), half: [7, 5, 7], pull: 0.6, wider: -6 },
-      actions: [{ signal: 'run/door' }],
+      matters: { at: court(-1, -14.4, 8.4), pull: 0.6, wider: -8 },
+      actions: [{ signal: 'run/door' }, start('shutter', 2.2), { reward: 'huntingRifle', at: 'hall' }],
+      // The first gun of the morning leans in the staircase behind it. Not a second earlier, or people look for a back way in.
       men: 'flee',
       lasts: 7,
     },
@@ -323,6 +340,41 @@ function stone(c: C, to: Vec3, seconds: number, harm = false) {
   const from: Vec3 = [to[0] - 70, to[1] + 26, to[2] + 66],
     g = 9.81;
   launch(host(c), 'boulder', from, [(to[0] - from[0]) / seconds, (to[1] - from[1]) / seconds + (g * seconds) / 2, (to[2] - from[2]) / seconds], false, 0, g, harm ? 'boulder' : undefined, harm ? 3.4 : 0, Math.round(seconds * 30) + 2);
+}
+/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
+const RIDES: [after: number, c: number, from: number, to: number][] = [
+  [0.4, -37.5, 34, -52],
+  [0.9, -33.6, -72, 30],
+  [6.5, -36, 40, -52],
+];
+function riders(c: C) {
+  const g = host(c),
+    w = g.world,
+    a = g.s.army,
+    v = a.view;
+  RIDES.forEach(([after, line, from, to], n) => {
+    const t = since(c, 'run/lot') - after,
+      group = 'crossing' + n,
+      way = Math.sign(to - from);
+    if (t < 0 || c.counters['run/rode' + n]) return;
+    if (mark(c, 'run/rides' + n)) c.act({ spawn: { unit: 'cavalry', at: court(from, line), count: 2, fixed: true, group, pose: 'guard', yaw: YAW - (way * Math.PI) / 2 } });
+    const code = a.groups.indexOf(group),
+      far = from + way * 11.5 * t;
+    let k = 0;
+    for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
+      const [x, y, z] = court(far - way * 4.2 * k, line + k * 1.7);
+      k++;
+      v.x[i] = x;
+      v.z[i] = z;
+      v.y[i] = w.groundHeight(x, z, y + 1.2);
+      v.yaw[i] = YAW - (way * Math.PI) / 2;
+      v.anim[i] = anim.mountedCharge;
+      v.phase[i] = (v.phase[i] + 0.06) % 1;
+      if (way * (far - to) > 0) c.retire(v.id[i]);
+    }
+    if (way * (far - to) > 6) c.counters['run/rode' + n] = 1;
+  });
 }
 /** Where the way goes on, for the beacon and for people who run ahead. */
 export function way(c: C): Vec3 {
@@ -336,6 +388,7 @@ export function way(c: C): Vec3 {
 export function run(c: C) {
   if (!c.big || c.big === 'over') return;
   mark(c, 'run/' + c.big);
+  if (since(c, 'run/lot') >= 0) riders(c);
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
@@ -344,5 +397,6 @@ export function run(c: C) {
   ([[2, [3602, -32.2, -338]], [5, [3574, -32, -346]], [8, [3604, -32.4, -358]], [12, [3600, -32.4, -345]]] as [number, Vec3][]).forEach(([seconds, to], i) => {
     if (c.big === 'lot' && at('lot', seconds, 'stone' + i)) stone(c, to, 1.5, true);
   });
-  if (c.big === 'lot' && up(c).length && up(c).every(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + 1;
+  // Five seconds with everybody at the door, or nine with one of them. Nobody has to wait for a friend who has gone to make tea.
+  if (c.big === 'lot' && up(c).some(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + (up(c).every(atDoor) ? 1.8 : 1);
 }
