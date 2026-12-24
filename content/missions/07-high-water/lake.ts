@@ -334,7 +334,7 @@ function swim(c: C) {
 /** The door, the boat, the bus. */
 const ACTS = ['tide', 'lake', 'horse', 'drift'];
 /** How many hold the timber bridge. */
-const holding = (c: C) => Math.min(HOLDS.length, 7 + c.players.length);
+const holding = (c: C) => Math.min(HOLDS.length, 11 + c.players.length);
 /**
  * Not everybody wants to be helped. A few on the timber bridge want the boat, and they still have their bolts. They cannot
  * leave it: they stay on the planks, wherever they would like to go. When the bus comes by they have a better idea.
@@ -360,7 +360,7 @@ function holdouts(c: C) {
     if (!h || since(c, 'lake/jam') >= 0) { if (mark(c, `lake/left/${n}`)) g.runtime.retire(v.id[i]); return; }
     keep(c, i);
     // One after the other, over the rail and onto the roof.
-    const s = Math.sin(h.yaw), k = Math.cos(h.yaw), u = n % 2 ? 0.55 : -0.55, w = -3.8 + 0.95 * n, to: Vec3 = [h.position[0] + u * k + w * s, h.position[1] + 3.1, h.position[2] - u * s + w * k], go = Math.max(0, Math.min(1, (t - 0.35 * n) / 0.8));
+    const s = Math.sin(h.yaw), k = Math.cos(h.yaw), u = n % 2 ? 0.55 : -0.55, w = -3.9 + 0.55 * n, to: Vec3 = [h.position[0] + u * k + w * s, h.position[1] + 3.1, h.position[2] - u * s + w * k], go = Math.max(0, Math.min(1, (t - 0.22 * n) / 0.8));
     if (go <= 0) return;
     if (go >= 1) { put(c, i, to, h.yaw + n, n % 3 ? 'kneel' : 'cheer'); return; }
     put(c, i, [v.x[i] + (to[0] - v.x[i]) * go * 0.3, v.y[i] + (to[1] + Math.sin(go * Math.PI) - v.y[i]) * go * 0.4, v.z[i] + (to[2] - v.z[i]) * go * 0.3], Math.atan2(v.x[i] - to[0], v.z[i] - to[2]), 'run');
@@ -428,7 +428,7 @@ function point(c: C): Vec3 | null {
   if (b.throttleLocked) return flat(me.position, b.position) > 5 || me.vehicle !== null ? [...b.position] : host(c).s.props.find((p) => p.id === 'lake/tent')?.position ?? null;
   const full = towed(c) || heads(c) > 0 && (!next || heads(c) + next.men + (next.person ? 1 : 0) > ROOM), to = full ? slip : next && where(c, next);
   // Nobody at the wheel, and nobody within reach who needs a hand: there is the boat. Beside her it is quiet.
-  if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > 5 ? [...b.position] : flat(to, b.position) > 62 ? to : null;
+  if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > (ebbs ? 2.4 : 5) ? [...b.position] : ebbs || flat(to, b.position) > 62 ? to : null;
   if (!to || !next) return to ?? null;
   if (full) return slip;
   // They get out one after the other, and she waits for the last.
