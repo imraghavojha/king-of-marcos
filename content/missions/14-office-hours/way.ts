@@ -1,11 +1,9 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt as wound } from '../../../src/sim/combat.ts';
-import { stepTo } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
-import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cast, doing, engage, hurt, leave, one, play, rise, tell } from '../10-epiphany/cast.ts';
+import { cast, doing, engage, hurt, leave, one, play, rise, tell, towards } from '../10-epiphany/cast.ts';
 import { lines } from './lines.ts';
 import { areas, OLD_MAIN, targets, TURN } from './places.ts';
 import { barrel, fired, turned } from './works.ts';
@@ -22,7 +20,7 @@ const [GX, GY, GZ] = areas.gun.center;
 /** Along the barrel's line: from where, how far, and how many radians beside it still count. Whoever is in it may stray further. */
 const FROM = 5.5, TO = 42, IN = 0.17, STAY = 0.3;
 /** Seconds: in the line before they stop, out of it before they go on, how long nobody falls for it again after a shot. */
-const NOTICE = 0.4, LOST = 2.2, SULK = 8;
+const NOTICE = 0.4, LOST = 2.2, SULK = 5;
 /** When the barrel begins to move they all stop, make a ring round an empty place before it, and he points there. So long they wait for somebody to come. */
 const HUSH = 7;
 /** So long he has to have been in it before the master has blown on his match, and so long the arm takes on its way down. */
@@ -36,6 +34,10 @@ const has = (c: C, key: string) => c.counters[key] !== undefined;
 const round = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** `r` metres before the muzzle when the hoist has run for `t` seconds. Negative: behind the breech. */
 export const before = (t: number, r: number): Vec3 => { const y = barrel(t); return [GX - Math.sin(y) * r, GY, GZ - Math.cos(y) * r]; };
+/** The chalk line on the grass, thirteen metres from the gun, and how high the grass is there after every second of the hoist. */
+export const CHALK = 13;
+const GRASS = [15.28, 15.25, 15.23, 15.22, 15.2, 15.18, 15.15, 15.12, 15.09, 15.06, 15.06, 15.06, 15.06, 15.06, 15.07, 15.16, 15.31, 15.47, 15.65, 15.84, 16.02, 16.21, 16.21, 16.21, 16.21, 16.21, 16.26, 16.32, 16.38, 16.42, 16.46, 16.49, 16.5];
+export const chalk = (t: number): Vec3 => { const k = Math.min(GRASS.length - 2, Math.floor(t)), [x, , z] = before(t, CHALK); return [x, GRASS[k] + (GRASS[k + 1] - GRASS[k]) * Math.min(1, t - k), z]; };
 /** Radians beside the barrel's line, and metres from the gun. */
 function beside(c: C, x: number, z: number): [number, number] {
   return [round(Math.atan2(GX - x, GZ - z) - barrel(turned(c))), Math.hypot(x - GX, z - GZ)];
@@ -58,14 +60,15 @@ function inLine(c: C, wide: number) {
 
 /** Everybody who is after them stops and looks on. `them`: whom they look at. */
 function crowd(c: C, them: Vec3, ears: boolean, empty: boolean) {
-  const g = host(c), a = g.s.army, v = a.view, ring = Math.max(CLOSE, RING - val(c, 'way/walked') / 30 * 0.35), out = since(c, 'way/dud'), laugh = out >= 0 && out < LAUGH;
+  const g = host(c), { world } = g, a = g.s.army, v = a.view, ring = Math.max(CLOSE, RING - val(c, 'way/walked') / 30 * 0.35), out = since(c, 'way/dud'), laugh = out >= 0 && out < LAUGH;
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.climb[i] || a.vy[i] || a.stun[i]) continue;
     const id = v.id[i], key = 'way/man/' + id, mine = has(c, key), dx = v.x[i] - them[0], dz = v.z[i] - them[2], d = Math.hypot(dx, dz);
     // The barrel is stronger than being curious, and so is a red flag.
     if (v.pose[i] === poses.indexOf('flee') || has(c, 'life/flag/' + id)) { delete c.counters[key]; continue; }
     if (!mine) {
-      if (v.pose[i] || d > CROWD) continue;
+      // Whoever comes round the corner later runs on until he sees it, and stops then.
+      if (v.pose[i] || d > CROWD || (c.tick + id) % 4 || world.covered(v.x[i], v.y[i] + 1.6, v.z[i], them[0], them[1] + 1.4, them[2])) continue;
       c.counters[key] = c.tick;
       pose(g, i, 'patrol');
       a.steady[i] = 4e9;
@@ -75,8 +78,8 @@ function crowd(c: C, them: Vec3, ears: boolean, empty: boolean) {
     // From behind they push forward to see something, but nobody goes before the muzzle for it.
     if (laugh) { doing(c, i, id % 3 ? 'cheer' : 'point', id % 2 ? [GX, GY, GZ] : them); continue; }
     if (d > ring + (id % 5)) {
-      const to: Vec3 = [v.x[i] - (dx / d) * 1.5, v.y[i], v.z[i] - (dz / d) * 1.5], [side, far] = beside(c, to[0], to[2]);
-      if (far > 6 && Math.abs(side) > 0.5) { stepTo(g, i, them, 2.2 / 30, 3); doing(c, i, 'stand', them); v.anim[i] = anim.walk; v.phase[i] = (v.phase[i] + 0.045) % 1; continue; }
+      const to: Vec3 = [v.x[i] - (dx / d) * 1.2, v.y[i], v.z[i] - (dz / d) * 1.2], [side, far] = beside(c, to[0], to[2]);
+      if (far > 6 && Math.abs(side) > 0.5 && !world.blocked(to[0], v.y[i] + 0.5, to[2], 0.35, 1.1)) { towards(c, i, to, 2.2); continue; }
     }
     const beat = (c.tick / 30 + id * 1.7) % 9;
     // That is the place. Not here, there.
@@ -119,10 +122,9 @@ function master(c: C, them: Vec3 | undefined, going: number, there = true) {
   else play(c, MASTER, 0, [[0, 'work', post, before(0, 1)], [6, 'salute', undefined, OLD_MAIN], [10, 'stand', undefined, OLD_MAIN], [13, 'point', undefined, before(5, 14)]], idle);
 }
 
-function ends(c: C, why: 'lost' | 'loud' | 'shot') {
+function ends(c: C, why: 'lost' | 'shot') {
   if (has(c, 'way/on')) c.act({ signal: 'way/off' });
   for (const key of ['way/on', 'way/out', 'way/arm']) delete c.counters[key];
-  if (why === 'loud') c.counters['way/sulk'] = c.tick;
   release(c, why === 'shot' ? 'flee' : 'join');
 }
 
@@ -144,16 +146,20 @@ export function way(c: C) {
     master(c, undefined, -1);
     return;
   }
+  // The chain runs on for two seconds after the match, see gun in works.ts. What he has aimed at stays aimed at.
+  if (has(c, 'way/turn') && !fired(c)) n['gun/turn'] = n['way/turn'];
   const who = t > 0 && there ? (lit ? c.nearest([GX, GY, GZ]) : inLine(c, on ? STAY : IN)) : undefined, loud = c.noise > 24 || (on && !lit && hurt(c, MASTER));
   if (who) { n['way/seen'] = Math.min(NOTICE * 30, val(c, 'way/seen') + 1); delete n['way/out']; } else { n['way/seen'] = 0; if (on) mark(c, 'way/out'); }
+  // The wedge shot to pieces is as good as a shot at them.
+  if (loud || (has(c, 'life/wedge/split') && since(c, 'life/wedge/split') < 1)) n['way/sulk'] = c.tick;
+  const sulks = since(c, 'way/sulk'), calm = sulks < 0 || sulks > SULK;
   // It moves! Nobody has ordered that.
-  if (there && !loud && !lit && n['gun/runs'] === 1 && mark(c, 'way/hush')) { mark(c, 'way/on'); c.act({ signal: 'way/hush' }); }
+  if (there && calm && !lit && t > 0 && mark(c, 'way/hush')) { mark(c, 'way/on'); c.act({ signal: 'way/hush' }); }
   const hush = since(c, 'way/hush'), waits = hush >= 0 && hush < HUSH && !has(c, 'way/came');
   if (who && has(c, 'way/on') && val(c, 'way/seen') >= NOTICE * 30 && mark(c, 'way/came')) { c.act({ signal: 'way/on' }); say(c, 'dare'); }
-  if (loud) { ends(c, 'loud'); if (!there) return; }
+  if (loud) { if (on) ends(c, 'lost'); if (!there) return; }
   else if (!on) {
-    const sulks = since(c, 'way/sulk');
-    if (who && !lit && val(c, 'way/seen') >= NOTICE * 30 && (sulks < 0 || sulks > SULK)) { mark(c, 'way/on'); mark(c, 'way/came'); c.act({ signal: 'way/on' }); say(c, 'dare'); }
+    if (who && !lit && val(c, 'way/seen') >= NOTICE * 30 && calm) { mark(c, 'way/on'); mark(c, 'way/came'); c.act({ signal: 'way/on' }); say(c, 'dare'); }
   } else if (!lit && !waits && (since(c, 'way/out') > (since(c, 'way/dud') < LAUGH && has(c, 'way/dud') ? LAUGH : LOST) || !there)) ends(c, 'lost');
   if (!has(c, 'way/on')) { master(c, undefined, -1); return; }
 
@@ -163,7 +169,7 @@ export function way(c: C) {
   if (val(c, 'way/walked') > 75) say(c, 'follow');
   // They would all like to see it. If the chain stands still, one of them starts it.
   const hoist = c.prop('hoist');
-  if (hoist?.active && t > 0 && t < TURN) { if (since(c, 'way/chain') < 0) mark(c, 'way/chain'); else if (since(c, 'way/chain') > 2.5) { delete n['way/chain']; c.act({ setProp: 'hoist', active: false }); } } else delete n['way/chain'];
+  if (hoist?.active && has(c, 'gun/first') && t < TURN) { if (since(c, 'way/chain') < 0) mark(c, 'way/chain'); else if (since(c, 'way/chain') > 2.5) { delete n['way/chain']; c.act({ setProp: 'hoist', active: false }); } } else delete n['way/chain'];
   // Something is behind him, and the match burns. The arm goes down, and so does everybody else.
   const k = resting(t), left = k < 0 ? 0 : k === targets.length - 1 ? Infinity : targets[k].to - t, moving = n['gun/runs'] === 1, dud = has(c, 'way/dud');
   const again = !dud || (since(c, 'way/dud') > AGAIN && (k !== n['way/dud/at'] || k === targets.length - 1 || !moving));
@@ -172,7 +178,7 @@ export function way(c: C) {
   if (arm >= ARM && !lit) {
     if (!dud) { mark(c, 'way/dud'); n['way/dud/at'] = k; delete n['way/arm']; c.act({ signal: 'way/dud' }); }
     // The same door by which the prisoner lights it herself, see gun in works.ts: 'fuse/hers', and it is over in the next tick.
-    else { tell(c, 'way/lights'); n['fuse/hers'] = Math.min(n['fuse/hers'] ?? Infinity, c.tick - 60); }
+    else { tell(c, 'way/lights'); n['way/turn'] = val(c, 'gun/turn'); n['fuse/hers'] = Math.min(n['fuse/hers'] ?? Infinity, c.tick - 60); }
   }
   crowd(c, them, arm >= 0 || lit, !who);
   master(c, them, arm, !!who);
