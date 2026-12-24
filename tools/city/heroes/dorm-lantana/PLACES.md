@@ -223,10 +223,10 @@ Outline and hill from the survey, four floors, portico of three cream fins with 
 The west wing runs into the hill. West of x = -22.7 there is no lowest storey, the second one stands on the ground. That is why the compiler remarks that 292 panels still stand with the ground storey gone: that half stands on the hill by itself.
 
 ## Doors
-All outer doors in PLACES.md under "Ways in" stand open, also the first doors to the balconies. The doors of closed rooms are shut and have to be broken. Behind them are bare rooms without furniture. Fire doors are held open.
+All outer doors in PLACES.md under "Ways in" stand open, also the first doors to the balconies. The doors of closed rooms are shut and have to be broken. Behind them are bare rooms with next to nothing in them. Fire doors are held open.
 
 ## The set `occupied`
-The tree of the regiment in the lobby: pikes tied into a cone 4.5 m high through both storeys, shields for baubles, the king's sun on top, presents below. Nobody else has it. Also banners and standards at the portico, sandbags, 12 rooms with soldiers, the sleeping hall on level 4 with stove and washing.
+The tree of the regiment in the lobby: pikes tied into a cone 4.5 m high through both storeys, shields for baubles, the king's sun on top, presents below. Nobody else has it. Also banners and standards at the portico, sandbags, 11 rooms with soldiers, the sleeping hall on level 4 with stove and washing.
 
 ## Supports, measured with furniture and set
 One panel gone: at most 31 others fall (a column of the lobby at the stair, with its beams, rails and what stands on them). A row of three columns on level 2: 40 to 43. All columns of level 2: 133. One of the portico's fins: 22.

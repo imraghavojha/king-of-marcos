@@ -1,5 +1,5 @@
 """Which rooms show through the doors that stand open, from further off than the game draws rooms? Writes seen.json of a hall, which finish.py reads.
-   python3 model.py --all-inside && python3 ../dorm-lantana/seen.py <slug> && python3 model.py
+   python3 model.py --all-inside && python3 ../dorm-lantana/seen.py <slug> [triangles to spend] && python3 model.py
 Needs numpy. The same as landmark-joann/seen.py, but the places to look from come from the model: 17 and 28 m before every open door, from three sides.
 Run it again after moving walls, floors or open doors."""
 import json, math, struct, sys
@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 
-HERE, W, H, LEAST, NEAR, SPEND = Path(__file__).resolve().parent.parent / sys.argv[1], 640, 400, 40, 15.0, 4000
+HERE, W, H, LEAST, NEAR, SPEND = Path(__file__).resolve().parent.parent / sys.argv[1], 640, 400, 40, 15.0, int(sys.argv[2]) if len(sys.argv) > 2 else 4000
 EYES = json.loads(Path(f"/tmp/{sys.argv[1]}-eyes.json").read_text())
 
 

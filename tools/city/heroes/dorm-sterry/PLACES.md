@@ -61,7 +61,6 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Place | x | y | z | Note |
 |---|---|---|---|---|
 | Top of the brick stair | -99.32 | -26.24 | 313.52 | under the canopy |
-| Canopy, on top | -100.78 | -23.22 | 309.69 | reached by a climb, no stair leads there |
 | Foot of the brick stair | -101.43 | -29.64 | 305.24 |  |
 | Lower court | -79.66 | -28.29 | 331.87 |  |
 | Upper court | -119.25 | -28.06 | 337.64 |  |
