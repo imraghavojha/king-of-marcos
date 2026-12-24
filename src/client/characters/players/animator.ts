@@ -97,7 +97,7 @@ export class Animator {
   private act: { clip: Clip; t: number } | null = null;
 
   /** Hanging, climbing, being swept away and held by a hand. */
-  readonly stunts = new Stunts(); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
+  readonly stunts = new Stunts(); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
   /** The thing off the street: how much of it is in the hand rather than at the belt, and which hand. */
   readonly junk = { hand: 'L' as Side, held: 0 };
   /** He lets go of it now. */
@@ -138,7 +138,7 @@ export class Animator {
       if (mode === 'roll' || (mode === 'dead' && !this.fall)) { if (mode === 'roll') { this.act = { clip: this.find('roll'), t: 0 }; } else this.fall = this.find(['deathBack', 'deathKnees', 'deathSide', 'deathSpin'][(Math.random() * 4) | 0], 'dive'); }
       if ((was === 'downed' || was === 'floored') && mode === 'ground') this.act = { clip: this.find('getUp'), t: 0.35 };
       if (mode !== 'dead') this.fall = null;
-      if (mode === 'ground' && was === 'air') this.dipV -= clamp(this.clock * 3.2, 0.6, 3); for (const f of this.feet) { f.planted = false; f.step = 1; }
+      if (mode === 'ground' && was === 'air') this.dipV -= clamp(this.fell * 1.15, 0.8, 6.8); for (const f of this.feet) { f.planted = false; f.step = 1; }
       this.clock = 0;
     }
     // The simulation goes up stairs in jumps. The feet stay where they are in the world and the hips follow smoothly.
@@ -199,6 +199,7 @@ export class Animator {
       arms = c.layer === 'full' ? 1 : 0; if (mode === 'downed') arms = p.aiming || this.sinceShot < 1.2 ? 0 : 0.8; if (mode === 'ride' || mode === 'drive') arms = p.aiming || this.sinceShot < 1.5 ? 0 : 1;
     }
     if (!kind && !this.towed) this.gunOut = 0; arms = Math.max(arms, this.calm);
+    this.spring(dt, mode === 'air', p.velocity[1]);
     // In a low car he slides forward on the seat and leans back until his head fits under the roof. With the wheel far away the driver sits on the front edge.
     if (driving && s.seat!.pose === 'sit' && s.seat!.room !== undefined) { const slump = clamp((SITS - s.seat!.room) / 0.13, 0, 1.25); const seat = s.seat!, slide = seat.drives ? clamp(-(seat.hands[0][2] + seat.hands[1][2]) / 2 - 0.50, 0, 0.24) : 0; base.root[2] -= Math.max(slide, 0.055 * slump); if (slump > 0) { base.root[1] -= 0.05 * slump; qeuler(q0, 0, 0, 0.47 * slump, 0); qmul(base.local, 0, q0, 0, base.local, 0); qeuler(q0, 0, 0, -0.03 * slump, 0); for (const b of [B.spine1, B.spine2, B.chest]) qmul(base.local, b * 4, base.local, b * 4, q0, 0); } }
     // On a floor that tips he lies back into the slope, and the seat of his trousers stays on it.
@@ -234,7 +235,7 @@ export class Animator {
     // A runner in a bend leans until his weight falls through his feet. We show a bit more than half of that, and less while he aims.
     const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving, 9, dt); this.roll = ease(this.roll, clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5), 7, dt);
     if (this.hurt > 0) this.hurt = Math.max(0, this.hurt - dt * 2.8);
-    this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; if (moving && !whole) pose.root[1] += clamp(this.dip, -0.26, 0.05);
+    this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) : 0; pose.root[1] += this.gives;
     if (moving) { qeuler(q0, 0, 0, -this.lean * 0.6, this.roll * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= this.roll * 0.42; pose.root[2] -= Math.max(0, this.lean) * 0.12; }
     rig.solve(pose, 0, 1);
 
@@ -255,7 +256,7 @@ export class Animator {
     const wants = driving && s.seat!.window && (p.aiming || this.sinceShot < 1.5) && Math.sign(-relYaw) === s.seat!.window && Math.abs(relYaw) > 0.35 ? s.seat!.window : 0; this.out = ease(this.out, wants, 7, dt); if (Math.abs(this.out) > 0.01) { pose.root[0] += this.out * 0.13; rig.solve(pose, 0, 1); }
     const flinch = this.hurt * this.hurt * 0.4, fy = Math.sin(this.hurtYaw - this.yaw), fz = Math.cos(this.hurtYaw - this.yaw);
     rig.solve(pose, 1, 4);
-    qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint), s.pitch * mix(0.52, 0.2, Math.max(this.sprint, this.calm)) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + breathing * 0.012 + this.push * 0.11 + flinch * fz, this.roll * 0.4 + flinch * fy);
+    qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint), s.pitch * mix(0.52, 0.2, Math.max(this.sprint, this.calm)) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + (mode === 'air' ? 0.13 * this.springs - 0.20 * this.tucks : clamp(this.dip, -0.26, 0) * 1.35) + breathing * 0.012 + this.push * 0.11 + flinch * fz, this.roll * 0.4 + flinch * fy);
     if (this.net > 0.01) { const t = this.time * 9; qeuler(q1, 0, Math.sin(t) * 0.22 * this.net, -0.2 * this.net + Math.sin(t * 1.7) * 0.07 * this.net, Math.sin(t * 1.3 + 1) * 0.16 * this.net); qmul(q0, 0, q0, 0, q1, 0); }
     if (Math.abs(this.out) > 0.01) { qeuler(q1, 0, 0, 0, -this.out * 0.62); qmul(q0, 0, q1, 0, q0, 0); }
     if (this.load > 0.01) { qeuler(q1, 0, 0, -0.24 * this.load, 0.1 * this.load); qmul(q0, 0, q0, 0, q1, 0); }
@@ -372,7 +373,7 @@ export class Animator {
     let down = 0.42; const target = TARGETS;
     for (let n = 0; n < 2; n++) {
       const f = this.feet[n], foot = f.S === 'L' ? B.footL : B.footR, side = f.S === 'L' ? -1 : 1, o = (foot + 1) * 3, w = this.legs, wide = 0.095 + this.low * 0.03;
-      let fx = pose.p[o], fz = pose.p[o + 2]; const height = pose.p[foot * 3 + 1], ball = pose.p[o + 1], hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;
+      let fx = pose.p[o], fz = pose.p[o + 2]; /* The hips give on landing, the ground doesn't: so the knees bend. */ const height = pose.p[foot * 3 + 1] - this.gives, ball = pose.p[o + 1] - this.gives, hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;
       // Turn and lengthen the swing of the foot, not its distance from the middle.
       const bx = side * wide, dx = (fx - bx) * mix(1, 0.8, w), fast = smooth(3.8, 7.2, this.pace) * w * (this.back ? 0 : 1), reach = (fz - 0.13 * fast) * mix(1, stretch, w), dz = reach > 0.5 ? 0.5 + 0.24 * (1 - Math.exp(-(reach - 0.5) / 0.24)) : reach; fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct;
       // Body to world.
@@ -430,6 +431,18 @@ export class Animator {
     }
   }
 
+  /** A jump is a push, a gathering and a reach for the ground, all by how fast he really rises or falls. */
+  private spring(dt: number, air: boolean, up: number) {
+    const { base } = this, push = air && up > 0.8 ? smooth(0.20, 0.03, this.clock) : 0, reach = air ? smooth(-1.5, -4.5, up) : 0, tuck = air ? smooth(3.4, 0.6, up) * (1 - reach) : 0; if (air) this.fell = Math.max(0, -up);
+    this.rises = ease(this.rises, air ? up : 0, 10, dt); this.springs = ease(this.springs, Math.max(push, reach * 0.7), push || !air ? 40 : 12, dt); this.tucks = ease(this.tucks, tuck, 11, dt);
+    if (this.springs < 0.01 && this.tucks < 0.01) return;
+    for (const S of ['L', 'R'] as const) {
+      // Never both legs alike.
+      const t = B[`thigh${S}`] * 4, c = t + 4, f = t + 8, own = S === 'L' ? 0.75 : 1.15; qblend(base.local, t, base.local, t, ONE, 0, this.springs * 0.72); qblend(base.local, c, base.local, c, ONE, 0, this.springs * 0.85);
+      qeuler(q0, 0, 0, 0.42 * this.tucks * own, 0); qmul(base.local, t, base.local, t, q0, 0); qeuler(q0, 0, 0, -0.62 * this.tucks * own, 0); qmul(base.local, c, base.local, c, q0, 0); qeuler(q0, 0, 0, (push ? -0.62 : 0.10) * this.springs - 0.25 * this.tucks, 0); qmul(base.local, f, base.local, f, q0, 0);
+    }
+    base.root[1] += 0.035 * (push ? this.springs : 0);
+  }
   /** Is there a lip ahead that he is about to catch? Then the hands go to it already. */
   private seesLip(s: Shown, world: World): boolean {
     const course = world.course!, [x, y, z] = s.position; let best = 1.9, found = -1;
@@ -477,7 +490,7 @@ export class Animator {
     // At rest the gun hangs from the chest and stops following the pitch of the eyes.
     if (eased + runs > 0.001) { qeuler(q1, 0, relYaw * (1 - runs) + this.wind * 0.8, s.pitch * 0.25, 0); qblend(q1, 0, aimQ, 0, q1, 0, clamp(eased + runs)); } else q1.set(aimQ);
     if (eased + runs > 0.001) qmul(gunQ, 0, q1, 0, q0, 0);
-    rotate(v0, 0, q1, 0, c.x * side + Math.sin(step / 2) * bob * 0.8, c.y + Math.cos(step) * bob - draw * 0.24 + this.breath * 0.003 * (1 - zoom * 0.5), c.z + draw * 0.06 + this.push * 0.02); for (let k = 0; k < 3; k++) gun[k] = centre[k] + v0[k];
+    rotate(v0, 0, q1, 0, c.x * side + Math.sin(step / 2) * bob * 0.8, c.y + Math.cos(step) * bob - draw * 0.24 + this.breath * 0.003 * (1 - zoom * 0.5), c.z + draw * 0.06 + this.push * 0.02); v0[1] -= clamp(this.rises * 0.014, -0.07, 0.06) * (1 - zoom * 0.7); for (let k = 0; k < 3; k++) gun[k] = centre[k] + v0[k];
 
     // Checking the magazine: the gun comes up, tips over and he looks down at it.
     if (this.gesture?.kind === 'check') { const k = smooth(0, 0.5, this.gesture.t) * smooth(2.6, 2.05, this.gesture.t); qeuler(q0, 0, 0.5 * side, 0.35, 0.75 * side); qmul(q0, 0, aimQ, 0, q0, 0); qblend(gunQ, 0, gunQ, 0, q0, 0, k); gun[1] += 0.13 * k; gun[2] -= 0.03 * k; }

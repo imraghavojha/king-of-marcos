@@ -7,6 +7,7 @@ import { CAMP_ID, pieces, RING, things, type Kind } from '../../../../content/mi
 import { Part } from '../kit.ts';
 import type { Frame } from '../score.ts';
 import { Air, Beam } from './air.ts';
+import { Lanes } from './lanes.ts';
 import { Love } from './love.ts';
 import { Fires, type Blaze } from './fires.ts';
 import { Ground } from './ground.ts';
@@ -17,7 +18,7 @@ import { Under } from './under.ts';
 const CAVALRY = UNITS.indexOf('cavalry');
 /** The field as the army has left it. Drawn on top of the real one, which is still there underneath. */
 export class Bowl {
-  private ground?: Ground; private fires?: Fires; private love?: Love; private air?: Air; private beams: Beam[] = []; private under?: Under; private tower?: Tower; private readonly raised = [0, 0, 0];
+  private ground?: Ground; private fires?: Fires; private love?: Love; private lanes?: Lanes; private air?: Air; private beams: Beam[] = []; private under?: Under; private tower?: Tower; private readonly raised = [0, 0, 0];
   private readonly group = new T.Group(); private paint?: T.Material;
   private readonly sets: { mesh: T.InstancedMesh; owners: number[] }[] = [];
   private readonly up: boolean[] = things.map(() => true); private lit = -1; private readonly last = new Map<number, [number, number]>(); private sooty = 0;
@@ -39,6 +40,7 @@ export class Bowl {
     this.stand();
     this.fires = new Fires(ctx);
     this.love = new Love(ctx);
+    this.lanes = new Lanes(ctx);
     this.under = new Under(ctx);
     this.tower = new Tower(ctx);
     const bank: Vec3[] = [];
@@ -100,6 +102,7 @@ export class Bowl {
     if (moved) this.stand();
     this.fires.update(eye, this.under?.roofed);
     this.love?.update(f);
+    this.lanes?.update(f, eye);
     // Smoke off the nearest fires, and what the hooves bring up. Both only matter where somebody can see them.
     this.sooty -= dt;
     if (this.sooty <= 0) {
@@ -127,5 +130,5 @@ export class Bowl {
     const fall = f.has('mast/falls') ? f.age('mast/falls') : f.has('mast/down') ? 9 : -1;
     this.beams[0].set(dark ? 0 : 26 * flick(1)); this.beams[1].set(dark || fall > 0 ? 0 : 44);
   }
-  dispose() { this.ground?.dispose(); this.fires?.dispose(); this.love?.dispose(); this.air?.dispose(); this.under?.dispose(); this.tower?.dispose(); for (const b of this.beams) b.dispose(); for (const { mesh } of this.sets) mesh.geometry.dispose(); this.group.removeFromParent(); this.paint?.dispose(); }
+  dispose() { this.ground?.dispose(); this.fires?.dispose(); this.love?.dispose(); this.lanes?.dispose(); this.air?.dispose(); this.under?.dispose(); this.tower?.dispose(); for (const b of this.beams) b.dispose(); for (const { mesh } of this.sets) mesh.geometry.dispose(); this.group.removeFromParent(); this.paint?.dispose(); }
 }

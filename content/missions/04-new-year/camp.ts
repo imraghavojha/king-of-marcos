@@ -83,7 +83,7 @@ for (const [x, z, t] of [[36.6, 51, 0], [-34, 22, 0.4], [33, 80, 0.7], [-22, 78,
 for (const [x, z, t] of [[4, 40, 0.8], [20, 21, 2.2], [1, 22, 1.5]] as const) put('wreck', x, z, t);
 for (let k = 0; k < 13; k++) put((['lances', 'shields', 'arrows'] as const)[k % 3], RING.x + Math.cos(k * 2.399) * RING.rx * 0.82 * Math.sqrt((k + 1) / 13), RING.z + Math.sin(k * 2.399) * RING.rz * 0.82 * Math.sqrt((k + 1) / 13), k * 1.3);
 // Stakes against horses, where somebody has thought about it before. Everybody sees them on the way in.
-for (const [x, z, t] of [[25, 36, 0.9], [11, 14, 2.4], [12, 50, 0.2]] as const) put('stakes', x, z, t);
+for (const [x, z, t] of [[25, 36, 0.9], [4.5, 14.5, 2.4], [12, 50, 0.2]] as const) put('stakes', x, z, t);
 // Linemen's pads, dragged in from the sleds. Three of them, propped where there is room to stand behind one.
 export const PADS: [number, number][] = [[15, 36], [8, 29], [18, 45]];
 for (const [x, z] of PADS) put('pad', x, z, 1.57);

@@ -117,8 +117,8 @@ export class Body {
   private mud = 0;
   private soil(dt: number, ctx: ClientContext, p: PlayerState, a: Animator) {
     const kind = p.stunt?.kind, down = p.stance === 'slide' || p.stance === 'dive' || p.stance === 'downed' || kind === 'grip' || p.floored || p.draggedBy !== undefined, pace = Math.hypot(p.velocity[0], p.velocity[2]), wet = ctx.environment.wetness ?? 0;
-    const gain = down ? (0.05 + pace * 0.05) * (1 + wet) : kind === 'climb' || kind === 'squeeze' || kind === 'pull' ? 0.03 : p.hooked !== undefined ? 0.02 : pace > 4 ? 0.0012 * (1 + wet * 3) : 0, wash = p.swimming || kind === 'swept' ? 0.25 : wet > 0.4 ? 0.006 : 0.0008;
-    this.mud = clamp(this.mud + (gain * (1 - this.mud) - wash * this.mud) * dt); void a; const m = this.materials.state; m.dirt.value = this.look === 'home' ? this.mud * 0.5 : 0.10 + this.mud * 0.62;
+    const gain = down ? (0.012 + pace * 0.014) * (1 + wet * 3) : kind === 'climb' || kind === 'squeeze' || kind === 'pull' ? 0.03 : p.hooked !== undefined ? 0.02 : pace > 4 ? 0.0012 * (1 + wet * 3) : 0, wash = p.swimming || kind === 'swept' ? 0.25 : wet > 0.4 ? 0.006 : 0.0008;
+    this.mud = clamp(this.mud + (gain * (1 - this.mud) - wash * this.mud) * dt); void a; const m = this.materials.state; m.dirt.value = this.look === 'home' ? this.mud * 0.3 : 0.10 + this.mud * 0.34;
   }
   /** The small renderer spends its corners on scenes. In play clothes are a level coarser. */
   private spare = 0; private filmed = false; private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;

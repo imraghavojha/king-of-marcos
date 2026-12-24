@@ -13,7 +13,7 @@ import { areas, bowl, doors, east, local, north, outside, south } from './places
 import { beside, champion, enter, watch } from './champion.ts';
 import { audience, descends } from './king.ts';
 import { circling, doors as doorways, rider } from './riders.ts';
-import { solid } from './siege.ts';
+import { rolls, solid } from './siege.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { clear, crowd, hush, please, stampede, turning, won } from './crowd.ts';
 import { lines } from './lines.ts';
@@ -200,6 +200,7 @@ function begin(ctx: MissionContext, round: number) {
   } else if (round === 3) {
     say(ctx, lines.tower);
     cue(ctx, 'tower/rolls');
+    mark(ctx, 'tower/rolls');
     ctx.act({ group: 'tower', pose: 'join' });
     // Green oak, and a great deal of rope.
     stiffen(ctx, 'tower', 1700);
@@ -704,6 +705,7 @@ function loose(ctx: MissionContext, t: number, cause: Cause) {
     stiffen(ctx, 'tower', 1700);
     push(ctx, 'r3', ['manAtArms', 'crossbowman', 'manAtArms'], 'north');
     cue(ctx, 'tower/rolls');
+    mark(ctx, 'tower/rolls');
   }
   if (t > 30 && c.r4 === undefined && mark(ctx, 'loose/champion')) {
     enter(ctx);
@@ -811,6 +813,7 @@ export function evening(ctx: MissionContext) {
   tricks(ctx);
   pads(ctx);
   trapdoors(ctx);
+  rolls(ctx);
   tower(ctx);
   solid(ctx);
   king(ctx);

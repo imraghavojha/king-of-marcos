@@ -1,9 +1,10 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, counter, unit as U } from './state.ts';
-import { HOLD, hold, run, shelter } from './nerve.ts';
+import { HOLD, hold, shelter } from './nerve.ts';
 import { mayHurl } from './slabs.ts';
 import { behindBy } from './space.ts';
+import { bears } from './answers.ts';
 
 // Each contingent has a way of fighting of its own. What they do, in words: MANNERS.md.
 // It comes before the rules for a few men (squad.ts) and for a crowd (front.ts), and only decides where
@@ -37,13 +38,15 @@ export const teamOf = (g: Game, i: number) => g.s.army.view.flags[i] >> 5;
 export function mannered(g: Game, i: number) {
   const a = g.s.army,
     b = a.view;
-  return teamOf(g, i) > 0 && plain.has(b.unit[i]) && !a.band[i] && !a.apart[i] && !a.skyward[i] && !a.boss[i] && !b.engine[i] && !a.deck[i] && !(b.flags[i] & 8) && !a.orders[i];
+  return teamOf(g, i) > 0 && plain.has(b.unit[i]) && !a.band[i] && !a.apart[i] && !a.skyward[i] && !a.boss[i] && !b.engine[i] && !a.deck[i] && !(b.flags[i] & 8) && !a.orders[i] && !bears(g, i);
 }
 export const hostOf = (g: Game, k: number, team: number): Host | undefined => g.s.hosts[g.s.players[k].id * 8 + team];
 const most = new Uint8Array(4),
   seen = new Uint16Array(4 * 8);
 /** The contingent most of those around this player belong to, or 0. */
 export const against = (k: number) => most[k];
+/** Do these throw smoke at somebody who shoots from one spot? */
+export const smokes = (k: number) => !most[k] || most[k] === TEAM.redBoar || most[k] === TEAM.guild;
 export const called = (k: number) => CALLED[most[k]];
 
 /** After select(). Counts them, and notices when half are down. */
@@ -100,15 +103,10 @@ function halved(g: Game, k: number, team: number) {
     a.sourceX[i] = q[0];
     a.sourceZ[i] = q[2];
     if (team === TEAM.redBoar) {
-      a.cast[i] = 0;
-      run(g, i, 260 + (b.look[i] % 90));
+      a.cast[i] = a.coverUntil[i] = 0;
       counter(s, 'manner/withdraw');
     } else if (team === TEAM.pilgrims && b.look[i] % 2) hold(g, i, HOLD.pray, 110 + (b.look[i] % 80));
-    else if (team === TEAM.orsola) {
-      a.cast[i] = 0;
-      run(g, i, 80 + (b.look[i] % 50));
-      a.morale[i] = 80;
-    }
+    else if (team === TEAM.orsola) a.cast[i] = 0;
   }
 }
 
@@ -142,12 +140,14 @@ function line(g: Game, k: number, h: Host) {
   // It wheels slowly. Whoever goes round it wins time.
   const off = Math.atan2(Math.sin(mean - h.base), Math.cos(mean - h.base));
   h.base += Math.max(-0.006, Math.min(0.006, off));
-  if (s.time % 34 === 0 && s.time - h.first > 80) h.line = h.half ? Math.min(24, h.line + 0.75) : Math.max(3, h.line - 0.8);
+  if (s.time % 26 === 0 && s.time - h.first > 70) h.line = h.half ? Math.min(24, h.line + 0.75) : Math.max(2.4, h.line - 1.05);
   if ((s.time + k) % 12) return;
   const cos = Math.cos(h.base),
     sin = Math.sin(h.base),
     side = (i: number) => (b.x[i] - q[0]) * cos - (b.z[i] - q[2]) * sin,
-    wide = Math.min(11, row.length);
+    // As wide as their shields. The others stand behind those, and are safe from the front only.
+    shields = row.reduce((n, i) => n + (b.shield[i] ? 1 : 0), 0),
+    wide = shields > 2 ? Math.min(9, shields) : Math.min(9, row.length);
   // Shields in front, spears behind them, everybody next to those he already stands beside.
   row.sort((i, j) => (b.shield[j] ? 1 : 0) - (b.shield[i] ? 1 : 0) || i - j);
   for (let from = 0, rank = 0; from < row.length; from += wide, rank++) {
@@ -210,6 +210,15 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
       return out;
     }
     case TEAM.redBoar: {
+      // Not worth the pay. Twenty seconds later they have talked it over.
+      if (h.half && s.time - h.half < 600 && d < 34) {
+        out.x = -nx * 4;
+        out.z = -nz * 4;
+        out.pace = 4.3;
+        out.yaw = undefined;
+        out.anim = A.run;
+        return out;
+      }
       if (d < 12) {
         // Backwards, and his eyes on you.
         out.x = -nx * 4;
@@ -247,7 +256,8 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
       if (unseen) return null;
       // Round him, and never in a circle for long.
       const way = ((look >> 1) + Math.floor((s.time + look * 5) / 150)) & 1 ? 1 : -1,
-        ring = 11 + (look % 6);
+        // Half are down: away with them, and back from another side.
+        ring = h.half && s.time - h.half < 170 ? 28 : 11 + (look % 6);
       out.x = nz * way + nx * Math.max(-1, Math.min(1, (d - ring) * 0.3));
       out.z = -nx * way + nz * Math.max(-1, Math.min(1, (d - ring) * 0.3));
       out.pace = 5.4;
@@ -281,18 +291,26 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
       return out;
     }
     case TEAM.lantern: {
-      if (t < 75) {
+      if (t < 105) {
         out.anim = A.idle;
         return out;
       }
       if (unseen) return null;
-      // As long as he is looked at he stands. No sound, no gesture.
-      const watched = behindBy(p, -nx, -nz) < -0.62 && !p.reloading;
-      if (watched || d < 3.8) {
+      // While he is looked at he stands. No sound, no gesture.
+      const sight = behindBy(p, -nx, -nz),
+        // Straight at him. Nobody is held like that for ever: one in four of the time he comes all the same.
+        watched = sight < -0.93 && !p.reloading && (s.time + look * 29) % 240 > 60;
+      if (watched || d < 5) {
         out.anim = A.idle;
         return out;
       }
-      toward(3.7);
+      // Out of the middle of what he sees, and nearer all the time.
+      const cross = -nx * Math.cos(p.yaw) + nz * Math.sin(p.yaw),
+        side = cross > 0 ? 1 : -1,
+        wide = sight < -0.2 && d > 7 ? 0.8 : 0;
+      toward(3.3);
+      out.x += Math.cos(p.yaw) * side * wide * 4;
+      out.z -= Math.sin(p.yaw) * side * wide * 4;
       out.anim = A.walk;
       return out;
     }

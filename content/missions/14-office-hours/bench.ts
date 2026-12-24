@@ -86,6 +86,9 @@ function back(c: C, seconds: number) { c.counters['bn/back'] = c.tick + Math.rou
 /** What eyes and hands do while he watches. */
 function watched(c: C) {
   const { counters: n } = c;
+  // Whoever walks out has answered as well.
+  n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
+  if (n['bn/gone'] > 105) { speak(c, words.enough); return finish(c, 'silent'); }
   if (away(c)) return;
   const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
   n['bn/eyes'] = Math.max(0, (n['bn/eyes'] ?? 0) + (eyes ? 1 : -0.25));
@@ -181,7 +184,7 @@ export function bench(c: C) {
   if (ended(c)) { for (const id of ['proof', 'lay']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); after(c); }
 }
 
-const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [1.2, 1.1, 1.2] as Vec3, wider: -6, back: -0.25 };
+const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [2.2, 1.6, 2.2] as Vec3, wider: -6, back: -0.25 };
 /** Add to the act `forge`. It begins when somebody comes near the bench, on the crane's heels or on foot. */
 export const rule: Big = {
   place: 'shop',
@@ -190,7 +193,7 @@ export const rule: Big = {
     { id: 'rule', matters: { ...ALL, pull: 1 }, truce: true, drawn: 'loud', stand: stands, men: 'look', actions: [cue('bench/rule'), words.rule] },
     { id: 'talk', after: 3.6, atMost: 6, matters: { ...ALL, pull: 0.35 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/talk')] },
     // Long enough for the last word, and then it belongs to the boiler or to the bell.
-    { id: 'end', after: 0.1, when: (c) => !!ended(c), atMost: 110, matters: { ...ALL, pull: 0.2 }, truce: true, drawn: 'loud', men: 'busy', lasts: 3 },
+    { id: 'end', after: 0.1, when: (c) => !!ended(c), atMost: 110, matters: { ...ALL, pull: 0.6 }, truce: true, drawn: 'loud', men: 'busy', lasts: 3 },
     { id: 'loud', onlyDrawn: true, matters: { ...ALL, pull: 0.2 }, men: 'fight', lasts: 1 },
   ],
 };

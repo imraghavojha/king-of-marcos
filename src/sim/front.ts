@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
-import { against, called, calledFrom } from './manner.ts';
+import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
@@ -183,7 +183,7 @@ function mindset(g: Game, k: number, cast: Cast) {
     }
   }
   // Smoke between him and them, and then they come through it.
-  if (cast.camp > 0.7 && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
+  if (cast.camp > 0.7 && smokes(k) && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
     cast.smoke = s.time + 540;
     let thrown = 0;
     for (let n = 0; n < c.count && thrown < 3; n++) {

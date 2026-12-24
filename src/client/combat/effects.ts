@@ -10,6 +10,7 @@ import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
 import { Bursts } from './bursts.ts';
 import { Haze } from './haze.ts';
+import { Drops } from './drops.ts';
 import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 
@@ -40,6 +41,7 @@ export class Effects {
   readonly plumes: Plumes;
   readonly bursts: Bursts;
   readonly haze: Haze;
+  readonly drops: Drops;
   readonly particles: Particles;
   private readonly api;
   /** Every sheet is decoded and on the GPU. */
@@ -66,6 +68,8 @@ export class Effects {
     this.particles=new Particles(ctx);
     this.bursts=new Bursts(ctx);
     this.haze=new Haze(ctx,this.particles);
+    this.drops=new Drops(ctx);
+    this.drops.landed=(at,speed)=>this.tell('magazine',at,Math.min(1,speed/5));
     this.ready=Promise.all([this.plumes.ready,this.particles.ready,this.bursts.ready]);
     this.debris=new Debris(ctx);
     this.debris.landed=(at,speed,weapon)=>this.tell('case',at,Math.min(1,speed/4),weapon);
@@ -88,7 +92,7 @@ export class Effects {
       s.life=s.age=s.intensity=s.power=0;
       if(s.shared)s.shared.candela=0;
     }
-    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();
+    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();this.drops.reset();
   }
 
   light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
@@ -641,6 +645,7 @@ export class Effects {
     this.plumes.update(dt);
     this.bursts.update(dt);
     this.haze.update(dt);
+    this.drops.update(dt);
     fx.update(dt,ctx);
     this.debris.update(dt);
   }
