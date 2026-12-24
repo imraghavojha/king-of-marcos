@@ -282,6 +282,14 @@ test('riders do not queue at the door of a courthouse', () => {
   for (let n = 0; n < 28; n++) { run(g, 1, { at: hall }); stood += count().filter((i) => Math.abs(a.view.z[i] - 709) < 3 && Math.abs(a.view.x[i] + 183) < 12).length; }
   assert.ok(came > 2 && stood < came && !count().length, `${stood} s at the wall, ${count().length} left of ${came}`);
 });
+test('nobody stands where the judge kneels down', () => {
+  const g = toCourt(), a = g.s.army, v = a.view, i = who(ctx(g));
+  run(g, 0.2, { at: FAR });
+  const j = [...Array(v.count).keys()].find((k) => a.hp[k] > 0 && v.pose[k] === 8 && !a.boss[k])!;
+  [v.x[j], v.y[j], v.z[j]] = [v.x[i] + 0.05, v.y[i], v.z[i]];
+  run(g, 1, { at: FAR });
+  assert.ok(Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]) > 0.7);
+});
 test('one shot at the knot, seen from the floor, brings it down', () => {
   const g = toCourt(), events = run(g, 14, { at: [HUNG[0] * 1.8 - KNOT[0] * 0.8, -25.34, HUNG[2] * 1.8 - KNOT[2] * 0.8], look: KNOT, buttons: Button.fire, until: (e) => said(e, 'ring/falls') });
   assert.ok(said(events, 'ring/falls'));
