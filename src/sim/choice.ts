@@ -1,0 +1,746 @@
+import type { Game } from './index.ts';
+import type { Contingent, Encounter, Pressure } from './mission.ts';
+import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
+import { combinations, hidden, hunters, limitOf } from './director.ts';
+import { along, chance, muster, spot, wake, type Squad } from './population.ts';
+import { pose } from './roles.ts';
+import { ignite } from './combat.ts';
+import { anim, counter, unit as U, type State } from './state.ts';
+import { guardOf } from './pressure.ts';
+import { habitOf, habitsTick, tell, type HabitId } from './habits.ts';
+import { mind, type TacticId } from './difficulty.ts';
+import { answer, answersTick, carried, dress, enlisted, throwSmoke, type AnswerId } from './answers.ts';
+
+// What comes next. The director in director.ts decides when, and how much the players can take. This file
+// decides what: who comes, what they do, what they want, from where, and when to leave the players in peace.
+// An encounter is four words, and the next one never says the same as the last two.
+
+export type Side = 'ahead' | 'left' | 'right' | 'behind';
+export type Goal = 'crush' | 'cut' | 'truck' | 'cargo' | 'door' | 'free';
+export interface Words {
+  /** Who and in what order: one of FORMATIONS, or the name of a group from groups/list.ts. */
+  formation: string;
+  tactic: TacticId | 'band';
+  goal: Goal;
+  side: Side;
+}
+interface Formation {
+  id: string;
+  /** What makes it what it is. One of these must belong to the mission. */
+  core: UnitId[];
+  fill: UnitId[];
+  /** How many of n men are of the core. */
+  cores(n: number): number;
+  /** Men more or less than usual. */
+  more?: number;
+  /** Not under a roof. */
+  sky?: true;
+  /** Takes away control. See spacing(). */
+  takes?: true;
+}
+export const FORMATIONS: readonly Formation[] = [
+  { id: 'wall', core: ['manAtArms', 'knight'], fill: ['spearman', 'levy'], cores: (n) => Math.ceil(n * 0.6) },
+  { id: 'spears', core: ['spearman'], fill: ['levy'], cores: (n) => Math.ceil(n * 0.6) },
+  { id: 'rabble', core: ['levy'], fill: ['levy'], cores: (n) => n, more: 1 },
+  { id: 'zeal', core: ['penitent'], fill: ['levy'], cores: (n) => Math.ceil(n * 0.6) },
+  { id: 'bolts', core: ['crossbowman', 'longbowman', 'firePot'], fill: ['pavise', 'levy'], cores: (n) => Math.min(2, Math.ceil(n / 3)) },
+  { id: 'riders', core: ['cavalry'], fill: ['levy'], cores: (n) => Math.min(3, n), more: -1, sky: true },
+  { id: 'hounds', core: ['dog'], fill: ['spearman', 'levy'], cores: (n) => Math.min(3, Math.ceil(n / 2)) },
+  { id: 'catchers', core: ['hookman', 'netter'], fill: ['levy'], cores: () => 1, takes: true },
+  { id: 'lamps', core: ['lantern'], fill: ['levy', 'penitent'], cores: () => 1, takes: true },
+  { id: 'works', core: ['climber', 'engineer', 'sapper', 'siphoneer'], fill: ['manAtArms', 'levy'], cores: (n) => Math.ceil(n / 2) },
+  { id: 'takers', core: ['looter', 'porter'], fill: ['levy', 'crossbowman'], cores: (n) => Math.ceil(n / 2) },
+  { id: 'staff', core: ['sergeant', 'bearer', 'duelist'], fill: ['spearman', 'manAtArms', 'levy'], cores: () => 1 },
+];
+/** Men of whom one is enough, or two. */
+const FEW: Partial<Record<UnitId, number>> = {
+  sapper: 1, firePot: 1, lantern: 1, hookman: 1, netter: 1, duelist: 1, sergeant: 1, bearer: 1, drummer: 1, priest: 1, falconer: 1, censer: 1, surgeon: 1, engineer: 2, crossbowman: 2, longbowman: 2, pavise: 1, siphoneer: 1,
+};
+const CATCH = new Set<UnitId>(['hookman', 'netter', 'lantern']);
+const CATCHERS = new Set<number>([U.hookman, U.netter, U.lantern]);
+
+/** What a mission has that the army wants. Optional, in Pressure.wants. */
+export interface Want {
+  goal: 'cargo' | 'door' | 'free';
+  at: Vec3 | string;
+  /** Seconds they need there. Default 6. */
+  work?: number;
+  /** Sent when they have done it. What that means is up to the mission. */
+  signal: string;
+}
+/** The part of groups/index.ts that is used here, once it exists. */
+export interface Bands {
+  list: readonly { id: string; units(players: number, difficulty: 'easy' | 'regular' | 'hard'): UnitId[]; of: Contingent[]; danger: number; again: number; sound: string; warning: number; takes?: string }[];
+  fits(g: Game, id: never, at: number, player: number): number;
+  running(g: Game): readonly { kind: string; state: string }[];
+  enrol(g: Game, id: never, first: number, count: number): unknown;
+}
+let bands: Bands | undefined;
+/** Once, when the module is loaded. */
+export function useBands(b: Bands | undefined) {
+  bands = b;
+}
+
+/** Men who are still to be put on the ground. */
+interface Part {
+  at: number;
+  units: UnitId[];
+  square: number;
+  contingent: Contingent;
+  words: Words;
+  /** Player they mean. */
+  player: number;
+  post?: boolean;
+  smoke?: boolean;
+  answer?: AnswerId;
+  job?: Omit<Job, 'first' | 'ids' | 'way' | 'done' | 'stage' | 'until'>;
+  until: number;
+}
+/** Men who want something else than the players. They look at nobody unless somebody hurts them. */
+interface Job {
+  goal: Goal;
+  first: number;
+  ids: number[];
+  way: number[];
+  done: number;
+  stage: 'go' | 'work' | 'away';
+  until: number;
+  to: Vec3;
+  ticks: number;
+  /** Vehicle id, or the signal of the mission. */
+  car?: number;
+  signal?: string;
+  /** What they carry away. */
+  loot?: State['pickups'][number];
+}
+export interface Choice {
+  /** The last encounters, newest last. */
+  past: Words[];
+  due: Part[];
+  jobs: Job[];
+  /** Men who lie in wait: their first slot, its id, and until when. */
+  posts: [first: number, id: number, until: number][];
+  /** Men who throw smoke before they come. */
+  smokers: [first: number, count: number, id: number, player: number][];
+  /** By player id: the last tick somebody took control away from him. */
+  held: Record<number, number>;
+  /** By band: when it was last here. */
+  bands: Record<string, number>;
+  /** Encounters since the last pause. */
+  row: number;
+  peace: number;
+}
+export function choice(g: Game): Choice {
+  const s = g.s as State & { choice?: Choice };
+  return (s.choice ??= { past: [], due: [], jobs: [], posts: [], smokers: [], held: {}, bands: {}, row: 0, peace: 0 });
+}
+
+// ---- the players' side of it
+
+/** Nothing takes control away from anybody twice within this time, whoever does it. */
+export const CONTROL = 600;
+/** Watches for every way to be held, and closes all the others for 20 s. */
+function spacing(g: Game) {
+  const s = g.s,
+    c = choice(g),
+    a = s.army,
+    v = a.view;
+  for (let k = 0; k < s.players.length; k++) {
+    const p = s.players[k],
+      guard = guardOf(g, p);
+    if (p.netTicks || p.blindTicks || p.hooked !== undefined || guard.held) c.held[p.id] = s.time;
+    const until = (c.held[p.id] ?? -CONTROL) + CONTROL;
+    if (until <= s.time) continue;
+    s.kit[k].netSafe = Math.max(s.kit[k].netSafe, until);
+    if (!guard.held) guard.grab = Math.max(guard.grab, until);
+    s.hookAfter = Math.max(s.hookAfter, until);
+    if (s.time % 3) continue;
+    // They wait with the lamp and the hook until it is fair again.
+    for (let i = 0; i < v.count; i++)
+      if (a.hp[i] > 0 && !a.wind[i] && CATCHERS.has(v.unit[i]) && (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 < 900) a.delay[i] = Math.max(a.delay[i], 5);
+  }
+}
+
+/** Is anybody alive who could catch a player? Two of them at once are one too many. */
+function catching(g: Game) {
+  const a = g.s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && CATCHERS.has(a.view.unit[i]) && !a.passive[i] && !a.view.pose[i]) return true;
+  return choice(g).due.some((p) => p.units.some((u) => CATCH.has(u)));
+}
+
+/** How long to leave them alone, in ticks, or 0. Peace is a choice like any other. */
+function peace(g: Game, idle: boolean) {
+  const s = g.s,
+    c = choice(g);
+  if (s.time < c.peace) return c.peace - s.time;
+  let ticks = 0;
+  // Somebody bends over a friend. They have a moment, not for ever.
+  if (s.players.some((p, k) => s.kit[k].rescue > 0 || s.kit[k].tend > 0)) ticks = 150;
+  // A single player at the end of his strength finds one corner to breathe in, except on hard.
+  else if (s.difficulty !== 'hard' && s.players.length === 1 && s.players[0].health < 28 && c.row > 1) ticks = 300;
+  // After every fourth group somebody has to send for more.
+  else if (c.row >= 4 && !idle) ticks = 360;
+  if (!ticks) return 0;
+  c.row = 0;
+  c.peace = s.time + ticks;
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'choice/peace' });
+  return ticks;
+}
+
+// ---- where from
+
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const TURN: Record<Side, number> = { ahead: 0, left: Math.PI / 2, behind: Math.PI, right: -Math.PI / 2 };
+/** Which side of the way he is going is this? */
+const sideOf = (turn: number): Side => (Math.abs(turn) < Math.PI / 4 ? 'ahead' : Math.abs(turn) > (3 * Math.PI) / 4 ? 'behind' : turn > 0 ? 'left' : 'right');
+function heading(g: Game, p: PlayerState) {
+  const t = g.s.objective?.target;
+  // Without a place to go, forward is where he looks.
+  if (!t || Math.hypot(t[0] - p.position[0], t[2] - p.position[2]) < 8) return Math.atan2(-Math.sin(p.yaw), -Math.cos(p.yaw));
+  return Math.atan2(t[0] - p.position[0], t[2] - p.position[2]);
+}
+interface Entry {
+  square: number;
+  side: Side;
+  /** Metres to walk. */
+  cost: number;
+}
+/** A square nobody can see on that side of him, with a real way to him. */
+function wayIn(g: Game, p: PlayerState, side: Side, near: number, far: number): Entry | undefined {
+  const s = g.s,
+    { land } = g,
+    k = s.players.indexOf(p),
+    { seen, cost, count } = g.crowd.far(land, k, s.acts.wide[k] ?? -1);
+  if (!count) return;
+  let n = count;
+  while (n > 1 && cost[seen[n - 1]] > far) n -= Math.max(1, (n / 50) | 0);
+  near = Math.min(near, cost[seen[n - 1]] * 0.6);
+  const to = heading(g, p) + TURN[side],
+    tries: [score: number, square: number][] = [];
+  for (let t = 0; t < 40; t++) {
+    const i = seen[Math.floor(chance(g) * n)];
+    if (cost[i] < near) continue;
+    const turn = wrap(Math.atan2(land.x[i] - p.position[0], land.z[i] - p.position[2]) - to);
+    tries.push([Math.cos(turn) * 1.5 + chance(g) * 0.5 - cost[i] / 160, i]);
+  }
+  tries.sort((a, b) => b[0] - a[0]);
+  for (const [, i] of tries.slice(0, 9)) {
+    if (!hidden(g, land.x[i], land.y[i], land.z[i])) continue;
+    // The truth, not the wish: in a narrow place they come from where they can.
+    const real = sideOf(wrap(Math.atan2(land.x[i] - p.position[0], land.z[i] - p.position[2]) - heading(g, p)));
+    s.acts.sides.push(Math.round((Math.atan2(land.x[i] - p.position[0], land.z[i] - p.position[2]) * 4) / Math.PI) & 7);
+    if (s.acts.sides.length > 3) s.acts.sides.shift();
+    return { square: i, side: real, cost: cost[i] };
+  }
+}
+
+// ---- what for
+
+interface Target {
+  goal: Goal;
+  player: PlayerState;
+  at?: Vec3;
+  car?: number;
+  signal?: string;
+  ticks?: number;
+}
+/** Everything here that somebody could want. `crush` is always there. */
+function targets(g: Game, p: PlayerState): Target[] {
+  const s = g.s,
+    { land } = g,
+    out: Target[] = [{ goal: 'crush', player: p }],
+    d = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]),
+    alive = s.players.filter((q) => q.health > 0);
+  if (alive.length > 1) {
+    let lone: PlayerState | undefined,
+      far = 15;
+    for (const q of alive) {
+      const r = Math.min(...alive.filter((o) => o !== q).map((o) => d(o.position, q.position)));
+      if (r > far && r < 90) {
+        far = r;
+        lone = q;
+      }
+    }
+    if (lone) out.push({ goal: 'cut', player: lone });
+  }
+  const clear = (at: Vec3) => Math.min(...alive.map((q) => d(q.position, at)));
+  for (const car of s.vehicles) {
+    const r = clear(car.position);
+    if (car.health > 0 && !car.gone && !car.occupants.length && r > 7 && r < 55 && land.near(car.position, 5) >= 0 && Math.abs(car.speed) < 0.5) {
+      out.push({ goal: 'truck', player: p, at: [...car.position], car: car.id, ticks: 150 });
+      break;
+    }
+  }
+  for (const pick of s.pickups) {
+    const r = clear(pick.position);
+    if (r < 7 || r > 45 || land.near(pick.position, 2) < 0) continue;
+    if (pick.reward !== 'ammo' && pick.reward !== 'heal') continue;
+    out.push({ goal: 'cargo', player: p, at: [...pick.position], ticks: 45 });
+    break;
+  }
+  const here = land.near(p.position, 2);
+  if (here >= 0 && land.kind(here) === 'room') {
+    // The last square under the open sky on the way in to him.
+    const k = s.players.indexOf(p),
+      field = g.crowd.far(land, k, s.acts.wide[k] ?? -1);
+    for (let n = 0; n < Math.min(field.count, 1400); n += 3) {
+      const i = field.seen[n];
+      if (field.cost[i] < 5 || land.kind(i) === 'room') continue;
+      if (field.cost[i] < 32) out.push({ goal: 'door', player: p, at: land.point(i), ticks: mind(g).patience * 30 });
+      break;
+    }
+  }
+  const wants = (g.mission.acts![s.step].pressure as (Pressure & { wants?: Want[] }) | undefined)?.wants;
+  for (const w of wants ?? []) {
+    const at = g.point(w.at);
+    if (!s.counters['want/' + w.signal] && clear(at) > 6 && clear(at) < 90) out.push({ goal: w.goal, player: p, at: [...at], signal: w.signal, ticks: (w.work ?? 6) * 30 });
+  }
+  return out;
+}
+
+// ---- which
+
+/** What answers which habit best. The enemy sees as much of this as his judgement allows. */
+const TASTE: Partial<Record<HabitId, Partial<Record<string, number>>>> = {
+  still: { pincer: 1, screen: 1, behind: 0.7, bolts: 0.4, press: -0.6 },
+  blast: { waves: 0.9, pincer: 0.7, rabble: -0.8, wall: -0.6, riders: 0.4 },
+  far: { riders: 0.8, hounds: 0.7, screen: 0.7, behind: 0.5, press: -0.5 },
+  roof: { door: 1, bolts: 0.8, works: 0.7, behind: 0.3 },
+  past: { wait: 1, ahead: 0.7, hounds: 0.6, spears: 0.3, behind: -0.6 },
+  officer: { staff: -0.8, zeal: 0.5 },
+  truck: { truck: 1.2, spears: 0.6, wait: 0.5, ahead: 0.3 },
+};
+/** Do these two feel like the same encounter? Another crowd doing another thing is new. The same men again are not. */
+export const alike = (a: Words, b: Words) => a.formation === b.formation || (a.tactic === b.tactic && a.goal === b.goal && a.side === b.side);
+const PAST = 2;
+
+interface Pool {
+  units: Set<UnitId>;
+  mix: Encounter[];
+}
+/** The army of this mission. Levies and spears are everywhere. */
+function pool(g: Game, mix?: Encounter[]): Pool {
+  const own = combinations.filter((c) => !g.mission.contingent || c.contingent === g.mission.contingent),
+    from = mix?.length ? mix : own.length ? own : combinations;
+  return { mix: from, units: new Set<UnitId>([...from.flatMap((c) => c.units), 'levy', 'spearman']) };
+}
+/** Whose men they are: the entry of the mission's mix that is closest to them. */
+function flavour(f: Formation, { mix, units }: Pool, pick: number) {
+  const core = f.core.filter((u) => units.has(u)),
+    with_ = mix.filter((c) => c.units.some((u) => core.includes(u)));
+  return { core, entry: (with_.length ? with_ : mix)[Math.floor(pick * (with_.length || mix.length))] };
+}
+function crewOf(g: Game, f: Formation, from: Pool, n: number): { units: UnitId[]; entry: Encounter } {
+  const { core, entry } = flavour(f, from, chance(g)),
+    own = entry.units.filter((u) => core.includes(u)),
+    first = own.length ? own : core,
+    // The mission's own mixture fills the ranks, without a second kind of catcher.
+    rest = entry.units.filter((u) => !f.core.includes(u) && !CATCH.has(u) && u !== 'cavalry' && u !== 'sapper'),
+    fill = rest.length ? rest : f.fill.filter((u) => from.units.has(u)),
+    out: UnitId[] = [],
+    room = (u: UnitId) => out.filter((o) => o === u).length < (FEW[u] ?? 99) + (g.s.players.length > 2 && (FEW[u] ?? 0) > 1 ? 1 : 0),
+    cores = Math.max(1, Math.min(n, f.cores(n)));
+  for (let i = 0; out.length < n; i++) {
+    const list = out.length < cores && i < cores * 3 ? first : fill.length ? fill : (['levy'] as UnitId[]),
+      u = list[i % list.length];
+    out.push(room(u) ? u : 'levy');
+  }
+  return { units: out, entry };
+}
+interface Idea {
+  words: Words;
+  target: Target;
+  score: number;
+  band?: Bands['list'][number];
+}
+/** Everything that could happen here and now, best first. Nothing in it resembles the last two encounters. */
+function ideas(g: Game, from: Pool, p: PlayerState): Idea[] {
+  const s = g.s,
+    c = choice(g),
+    m = mind(g),
+    all: Idea[] = [],
+    habit = (Object.keys(TASTE) as HabitId[]).map((id) => ({ id, share: habitOf(g, id).share })).filter((h) => h.share > 0.2),
+    // A slip of the officer's judgement: he orders the first thing that comes to his mind.
+    slip = chance(g) < m.mistakes,
+    merit = slip ? 0 : m.judgement,
+    held = catching(g) || s.players.some((q) => s.time - (c.held[q.id] ?? -CONTROL) < CONTROL),
+    here = g.land.near(p.position, 2),
+    roofed = here >= 0 && g.land.kind(here) === 'room',
+    goals = targets(g, p),
+    weigh = (w: Words) => {
+      let v = 0;
+      for (const h of habit) {
+        const t = TASTE[h.id]!;
+        v += h.share * ((t[w.formation] ?? 0) + (t[w.tactic] ?? 0) + (t[w.goal] ?? 0) + (t[w.side] ?? 0));
+      }
+      // Whoever knows the ground does not come up the middle of the street.
+      if (w.side !== 'ahead') v += m.ground * (w.side === 'behind' ? 0.35 : 0.3);
+      if (w.goal !== 'crush') v += 0.7;
+      if (w.tactic === 'pincer') v += 0.25;
+      return v;
+    };
+  if (slip) counter(s, 'choice/slip');
+  const push = (words: Words, target: Target, extra: number, band?: Idea['band']) => {
+    for (const old of c.past) if (alike(words, old) || (words.goal !== 'crush' && words.goal === old.goal)) return;
+    // Three times the same idea with other men is still the same idea.
+    if (c.past.length === PAST && c.past.every((o) => o.tactic === words.tactic)) return;
+    all.push({ words, target, band, score: weigh(words) * merit + extra + chance(g) });
+  };
+  for (const f of FORMATIONS) {
+    if (!f.core.some((u) => from.units.has(u)) || (f.sky && roofed) || (f.takes && held)) continue;
+    // What the mission itself is made of comes more often than what is there in every army.
+    const usual = from.mix.some((e) => f.core.includes(e.units[0])) ? 0.35 : from.mix.some((e) => e.units.some((u) => f.core.includes(u))) ? 0.15 : 0;
+    for (const target of goals)
+      for (const tactic of target.goal === 'crush' ? m.tactics : (['press'] as TacticId[]))
+        for (const side of Object.keys(TURN) as Side[]) {
+          if (tactic === 'wait' && (side !== 'ahead' || f.id === 'riders' || !s.objective?.target)) continue;
+          if (target.goal === 'door' && (f.id === 'riders' || f.id === 'hounds')) continue;
+          push({ formation: f.id, tactic, goal: target.goal, side }, target, usual);
+        }
+  }
+  if (bands && here >= 0) {
+    const heat = Math.max(0, ...Object.values(s.acts.heat)),
+      busy = bands.running(g).filter((b) => b.state !== 'broken').length;
+    if (busy < (s.players.length > 2 ? 2 : 1))
+      for (const card of bands.list) {
+        if (s.time - (c.bands[card.id] ?? -1e9) < card.again * 30 || (card.takes && held)) continue;
+        if (!card.of.some((o) => from.mix.some((e) => e.contingent === o)) || card.danger > 2 + 3 * (1 - heat)) continue;
+        const fit = bands.fits(g, card.id as never, here, s.players.indexOf(p));
+        if (fit <= 0.4) continue;
+        for (const side of Object.keys(TURN) as Side[]) push({ formation: card.id, tactic: 'band', goal: 'crush', side }, goals[0], 0.4 + fit * 0.6, card);
+      }
+  }
+  return all.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The director wants somebody to come. Returns false if nobody can come unseen just now. It asks again in half
+ * a second. True: an encounter is on its way, or the players are left in peace.
+ */
+export function compose(g: Game): boolean {
+  const s = g.s,
+    d = s.director,
+    m = s.acts,
+    c = choice(g),
+    { mix, every = [15, 25] } = g.mission.acts![s.step].pressure ?? {},
+    idle = s.time - m.anchorAt > 900,
+    bored = m.mood === 'build' && s.time - m.moodAt > 750 && g.runtime.intensity < 0.3,
+    crew = s.players.length,
+    alive = s.players.filter((p) => p.health > 0),
+    room = limitOf(g) - hunters(g) - waiting(g);
+  if (!alive.length || room < 3) return false;
+  const calm = d.call ? 0 : peace(g, idle);
+  if (calm) {
+    d.next = Math.max(d.next, s.time + calm);
+    return true;
+  }
+  const p = alive[Math.floor(chance(g) * alive.length)],
+    from = pool(g, mix),
+    list = ideas(g, from, p),
+    found = new Map<string, Entry | undefined>(),
+    far = mind(g).tactics.length > 2 ? 72 : 60,
+    entry = (q: PlayerState, side: Side) => {
+      const key = q.id + side;
+      if (!found.has(key) && found.size < 3) found.set(key, wayIn(g, q, side, 26, far));
+      return found.get(key);
+    };
+  const on = carried(g),
+    way = on && answer(on.id);
+  for (const { words, target, band } of list) {
+    let { side, tactic } = words;
+    if (way?.side && target.goal === 'crush' && way.side !== side) continue;
+    if (way?.tactic && target.goal === 'crush' && way.tactic !== tactic && mind(g).tactics.includes(way.tactic) && list.some((o) => o.words.tactic === way.tactic)) continue;
+    const door = target.goal === 'cut' ? between(g, target.player) : entry(target.player, side);
+    if (!door) {
+      if (found.size >= 3) break;
+      continue;
+    }
+    side = door.side;
+    const f = FORMATIONS.find((o) => o.id === words.formation),
+      n = Math.min(Math.floor(room), Math.max(3, 3 + Math.round(chance(g) * crew) + (idle ? 2 : 0) + (f?.more ?? 0) + (tactic === 'pincer' || tactic === 'waves' ? 1 : 0)));
+    let units: UnitId[],
+      contingent: Contingent,
+      id: string;
+    if (band) {
+      units = band.units(crew, s.difficulty);
+      if (units.length > room + 2) continue;
+      contingent = band.of.find((o) => from.mix.some((e) => e.contingent === o)) ?? band.of[0];
+      id = band.id;
+    } else {
+      const team = crewOf(g, f!, from, n);
+      units = team.units;
+      contingent = team.entry.contingent;
+      id = team.entry.id;
+    }
+    let now: Words = { ...words, side };
+    if (c.past.some((o) => alike(now, o))) continue;
+    // The answer to a habit comes with a group that would have come anyway.
+    const wears = on && !band && target.goal === 'crush' ? on.id : undefined;
+    if (wears) units = dress(g, wears, units);
+    const part = (more: Partial<Part>): Part => ({ at: s.time, units, square: door.square, contingent, words: now, player: target.player.id, until: s.time + 240, ...(wears && { answer: wears }), ...more });
+    const parts: Part[] = [];
+    if (band) {
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + band.sound, at: g.land.point(door.square) });
+      c.bands[band.id] = s.time;
+      parts.push(part({ at: s.time + Math.max(band.warning, mind(g).call), until: s.time + band.warning + 480 }));
+    } else if (target.goal !== 'crush' && target.goal !== 'cut') {
+      // Two do the work, or all of them at a door. The others come for the players meanwhile.
+      const hands = target.goal === 'door' ? units.length : 2,
+        job = { goal: target.goal, to: target.at!, ticks: target.ticks!, car: target.car, signal: target.signal };
+      if (!route(g, g.land.point(door.square), target.at!)) continue;
+      parts.push(part({ units: target.goal === 'door' ? units : ['levy', 'levy'], job }));
+      if (hands < units.length) parts.push(part({ units: units.slice(0, Math.max(2, units.length - 1)), at: s.time + 45 }));
+    } else if (tactic === 'pincer') {
+      const other: Side = side === 'ahead' ? 'behind' : side === 'behind' ? 'ahead' : side === 'left' ? 'right' : 'left',
+        second = wayIn(g, target.player, other, 26, far),
+        half = Math.ceil(units.length / 2);
+      if (second && second.side !== side && units.length > 3) {
+        // Both halves arrive together: whoever has the shorter way waits.
+        const late = Math.max(-240, Math.min(240, Math.round(((door.cost - second.cost) / 3.3) * 30)));
+        parts.push(part({ units: units.slice(0, half), at: s.time + Math.max(0, -late) }));
+        parts.push(part({ units: units.slice(half), at: s.time + Math.max(0, late), square: second.square, answer: undefined }));
+      } else {
+        now = { ...now, tactic: 'press' };
+        if (c.past.some((o) => alike(now, o))) continue;
+        parts.push(part({ words: now }));
+      }
+    } else if (tactic === 'waves') {
+      const half = Math.max(2, Math.ceil(units.length / 2));
+      parts.push(part({ units: units.slice(0, half) }));
+      if (units.length > half) parts.push(part({ units: units.slice(half), at: s.time + 210, until: s.time + 450, answer: undefined }));
+    } else parts.push(part({ post: tactic === 'wait', smoke: tactic === 'screen' }));
+    const first = parts.filter((q) => q.at <= s.time);
+    if (first.length && !first.filter((q) => put(g, q)).length) continue;
+    c.due.push(...parts.filter((q) => !first.includes(q)));
+    c.past.push(now);
+    if (c.past.length > PAST) c.past.shift();
+    c.row++;
+    if (d.call) counter(s, 'reinforcements');
+    d.call = false;
+    d.waves++;
+    d.next = s.time + Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
+    g.runtime.act({ signal: 'encounter/' + id });
+    g.events.push({ type: 'mission', id: g.mission.id, phase: `choice/${now.formation}/${now.tactic}/${now.goal}/${now.side}`, at: g.land.point(door.square) });
+    return true;
+  }
+  return false;
+}
+/** Between somebody who is on his own and his friends, out of everybody's sight. */
+function between(g: Game, p: PlayerState): Entry | undefined {
+  const friends = g.s.players.filter((q) => q !== p && q.health > 0),
+    q = friends.reduce((a, b) => (gap(a, p) < gap(b, p) ? a : b)),
+    turn = wrap(Math.atan2(q.position[0] - p.position[0], q.position[2] - p.position[2]) - heading(g, p));
+  return wayIn(g, p, sideOf(turn), Math.min(18, gap(p, q) * 0.5), gap(p, q) + 12);
+}
+const gap = (a: PlayerState, b: PlayerState) => Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]);
+
+// ---- on the ground
+
+const mine = (g: Game, first: number, id: number) => g.s.army.view.id[first] === id;
+/** Men who are here but hunt nobody yet. They take room all the same. */
+function waiting(g: Game) {
+  const { posts, jobs, due } = choice(g);
+  let n = 0;
+  for (const p of due) n += p.units.length;
+  for (const j of jobs) n += j.ids.length;
+  for (const q of g.s.acts.squads) if (!q.awake && q.going !== 'march' && posts.some(([first, id]) => q.first === first && mine(g, first, id))) n += q.count;
+  return n;
+}
+/** Puts them on the ground. False if somebody looks there now. */
+function put(g: Game, part: Part) {
+  const s = g.s,
+    c = choice(g),
+    v = s.army.view,
+    before = s.acts.squads.length;
+  if (!muster(g, part.units, part.square, 'director', part.contingent)) return false;
+  if (s.acts.squads.length === before) return true;
+  const q = s.acts.squads[s.acts.squads.length - 1];
+  if (part.answer) enlisted(g, part.answer, q.first, q.count);
+  if (part.words.tactic === 'band') bands?.enrol(g, part.words.formation as never, q.first, q.count);
+  if (part.job) begin(g, q, part.job);
+  else if (part.post) {
+    // On his way, not on his heels: they stand there until he comes, or until they have had enough.
+    q.going = undefined;
+    const p = s.players[g.playerIndex(part.player)];
+    for (let i = q.first; i < q.first + q.count; i++) {
+      pose(g, i, 'guard');
+      if (p) v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+    }
+    c.posts.push([q.first, v.id[q.first], s.time + mind(g).patience * 30]);
+  }
+  if (part.smoke || part.answer === 'smoke') c.smokers.push([q.first, q.count, v.id[q.first], part.player]);
+  return true;
+}
+/** The second half of a pincer, the second wave, and whoever was announced. */
+function arrive(g: Game) {
+  const s = g.s,
+    c = choice(g);
+  for (let n = 0; n < c.due.length; n++) {
+    const part = c.due[n];
+    if (s.time < part.at || (part.at !== s.time && s.time % 6)) continue;
+    if (!put(g, part) && s.time < part.until) {
+      // Somebody looks there now. Another way in on the same side.
+      const p = s.players[g.playerIndex(part.player)],
+        other = p && p.health > 0 && s.time % 30 === 0 ? wayIn(g, p, part.words.side, 26, 72) : undefined;
+      if (other) part.square = other.square;
+      continue;
+    }
+    c.due.splice(n--, 1);
+  }
+}
+const RUN = 3.6 / 30;
+function route(g: Game, from: Vec3, to: Vec3) {
+  const start = g.land.near(from, 3),
+    goal = g.land.near(to, 5);
+  if (start < 0 || goal < 0) return;
+  g.land.spread(start, 420, goal);
+  const way = g.land.route(goal);
+  return way && way.length >= 6 ? way : undefined;
+}
+function begin(g: Game, q: Squad, job: NonNullable<Part['job']>) {
+  const v = g.s.army.view,
+    way = route(g, [v.x[q.first], v.y[q.first], v.z[q.first]], job.to);
+  // The floor has gone meanwhile. Then they are soldiers like the others.
+  if (!way) return;
+  q.going = undefined;
+  q.calm = true;
+  g.s.army.calm.fill(1, q.first, q.first + q.count);
+  choice(g).jobs.push({ ...job, first: q.first, ids: Array.from(v.id.subarray(q.first, q.first + q.count)), way, done: 0, stage: 'go', until: g.s.time + 1500 });
+}
+function say(g: Game, job: Job, what: string) {
+  g.events.push({ type: 'mission', id: g.mission.id, phase: `goal/${job.goal}/${what}`, at: [...job.to] });
+}
+/** They run to what they want, do it in plain sight, and go. Any wound ends it: then all of them turn round. */
+function work(g: Game) {
+  const s = g.s,
+    c = choice(g),
+    a = s.army,
+    v = a.view;
+  for (let n = c.jobs.length - 1; n >= 0; n--) {
+    const job = c.jobs[n],
+      q = s.acts.squads.find((o) => o.first === job.first && mine(g, o.first, job.ids[0])),
+      men = job.ids.map((_, k) => job.first + k).filter((i, k) => mine(g, i, job.ids[k]) && a.hp[i] > 0);
+    if (!q || q.awake || !men.length || men.some((i) => !v.pose[i])) {
+      // What he had under his arm lies where he fell.
+      if (job.loot) {
+        const i = men[0] ?? job.first;
+        s.pickups.push({ ...job.loot, position: [v.x[i], v.y[i], v.z[i]] });
+      }
+      if (q && !q.awake && men.length) wake(g, q);
+      say(g, job, 'stopped');
+      c.jobs.splice(n, 1);
+      continue;
+    }
+    q.pause = s.time + 30;
+    if (job.stage === 'work') {
+      for (const i of men) {
+        v.anim[i] = job.goal === 'door' ? anim.brace : anim.operate;
+        v.phase[i] = (v.phase[i] + 0.03) % 1;
+        v.yaw[i] = Math.atan2(v.x[i] - job.to[0], v.z[i] - job.to[2]) + (job.goal === 'door' ? Math.PI * 0.5 * (i & 1 ? 1 : -1) : 0);
+      }
+      const close = s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - job.to[0], p.position[2] - job.to[2]) < 4.5);
+      if (job.goal === 'door' ? !close && s.time < job.until : s.time < job.until) continue;
+      say(g, job, 'done');
+      const car = s.vehicles.find((o) => o.id === job.car);
+      if (job.goal === 'truck' && car) {
+        // It burns where they put the torch. It still drives, and it is not worth staying in.
+        ignite(g, [v.x[men[0]], v.y[men[0]], v.z[men[0]]], 1.7);
+        car.health = Math.max(1, car.health * 0.6);
+      }
+      if (job.signal) {
+        counter(s, 'want/' + job.signal);
+        g.runtime.act({ signal: job.signal });
+      }
+      if (job.goal === 'cargo' && !job.signal) {
+        const at = s.pickups.findIndex((o) => Math.hypot(o.position[0] - job.to[0], o.position[2] - job.to[2]) < 1.5);
+        if (at >= 0) {
+          [job.loot] = s.pickups.splice(at, 1);
+          const back: number[] = [];
+          for (let k = job.way.length - 3; k >= 0; k -= 3) back.push(job.way[k], job.way[k + 1], job.way[k + 2]);
+          Object.assign(job, { way: back, done: 0, stage: 'away', until: s.time + 1500 });
+          continue;
+        }
+      }
+      wake(g, q);
+      c.jobs.splice(n, 1);
+      continue;
+    }
+    job.done += RUN;
+    const there = !along(job.way, job.done) || s.time > job.until;
+    men.forEach((i, rank) => {
+      if (!along(job.way, Math.max(0, job.done - rank * 1.25))) return;
+      const dx = spot[0] - v.x[i],
+        dz = spot[2] - v.z[i],
+        d = Math.hypot(dx, dz);
+      if (d < 0.02) return;
+      const step = Math.min(1, (RUN * 1.4) / d);
+      v.x[i] += dx * step;
+      v.z[i] += dz * step;
+      v.y[i] = g.world.groundHeight(v.x[i], v.z[i], spot[1] + 0.6);
+      v.yaw[i] = Math.atan2(-dx, -dz);
+      v.anim[i] = job.stage === 'away' ? anim.carry : anim.run;
+      v.phase[i] = (v.phase[i] + 0.043) % 1;
+    });
+    if (job.stage === 'away') {
+      // Out of sight they are gone, and so is what they took.
+      if (s.time % 15 === 0 && men.every((i) => hidden(g, v.x[i], v.y[i], v.z[i]) && s.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > 30))) {
+        for (const i of men) g.runtime.retire(v.id[i]);
+        say(g, job, 'gone');
+        c.jobs.splice(n, 1);
+      } else if (there) {
+        s.pickups.push({ ...job.loot!, position: [v.x[men[0]], v.y[men[0]], v.z[men[0]]] });
+        delete job.loot;
+        wake(g, q);
+        c.jobs.splice(n, 1);
+      }
+      continue;
+    }
+    if (!there) continue;
+    job.stage = 'work';
+    job.until = s.time + job.ticks;
+    say(g, job, 'work');
+    // Everybody hears a torch being lit, or somebody pulling at a lock.
+    if (job.goal === 'truck') g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/fuse', at: [...job.to] });
+  }
+}
+function patience(g: Game) {
+  const s = g.s,
+    c = choice(g),
+    v = s.army.view;
+  for (let n = c.posts.length - 1; n >= 0; n--) {
+    const [first, id, until] = c.posts[n],
+      q = s.acts.squads.find((o) => o.first === first && mine(g, first, id));
+    if (q && !q.awake && s.time < until) {
+      q.pause = s.time + 30;
+      continue;
+    }
+    // While the players rest, those who wait go on waiting.
+    if (q && !q.awake && s.acts.mood === 'rest') continue;
+    if (q && !q.awake) Object.assign(q, { going: 'march', way: [], pause: 0, stop: 0 });
+    c.posts.splice(n, 1);
+  }
+  for (let n = c.smokers.length - 1; n >= 0; n--) {
+    const [first, count, id, player] = c.smokers[n],
+      q = s.acts.squads.find((o) => o.first === first && mine(g, first, id));
+    if (!q) c.smokers.splice(n, 1);
+    else if (s.time % 10 === 0) {
+      const slots = Array.from({ length: count }, (_, i) => first + i).filter((i) => !v.pose[i]);
+      if (slots.length && throwSmoke(g, slots, player)) c.smokers.splice(n, 1);
+    }
+  }
+}
+
+/** Once per tick after the army has moved and before the director. The only call the game has to make. */
+export function mindTick(g: Game) {
+  habitsTick(g);
+  tell(g);
+  if (!g.mission.acts?.[g.s.step]) return;
+  answersTick(g);
+  spacing(g);
+  const c = choice(g);
+  // While they breathe nobody new appears, not even the second half of the last group.
+  if (g.s.acts.mood !== 'build' && c.due.length) c.due = c.due.filter((p) => p.words.tactic === 'band' && g.s.acts.mood === 'peak');
+  if (g.s.time >= g.s.acts.calmUntil && c.due.length) arrive(g);
+  if (c.jobs.length) work(g);
+  if (c.posts.length || c.smokers.length) patience(g);
+}
