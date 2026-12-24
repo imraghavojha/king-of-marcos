@@ -395,7 +395,8 @@ function suffer(b: Body) {
     back();
   } else {
     const part = a.max[i] / parts, w = b.wounds, gives = def.gives ?? 0.4, floor = w < parts - 1 ? a.max[i] - part * (w + 1) : part * gives;
-    if (hp <= floor && floor > 0) {
+    // Health is kept in 32 bits, the floor is not.
+    if (hp <= floor + 0.01 && floor > 0) {
       hp = floor;
       back();
       if (w < parts - 1) {

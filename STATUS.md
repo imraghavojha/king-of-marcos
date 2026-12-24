@@ -1,5 +1,5 @@
 state: working
-step: 1, studying other games and films, measuring before any change
+step: 5 of 5, all four can be played in yards; measuring cost and the lab after
 ## Take over
 Nothing yet.
 ## Tested

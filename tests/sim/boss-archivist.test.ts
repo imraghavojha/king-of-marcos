@@ -38,7 +38,8 @@ test('out of breath one is heard even standing, and crouching holds it', () => {
     const r = lesson(start());
     r.p().position = [0, 0, 60];
     r.play(4, () => ({ yaw: 0, moveY: 1, buttons: B.sprint }));
-    r.play(0.4, () => (hush ? { buttons: B.crouch } : {}));
+    // Out of a run one slides first, and that is not quiet.
+    r.play(1, () => (hush ? { buttons: B.crouch } : {}));
     r.said.length = 0;
     for (let k = 0; k < 6; k++) { beside(r, 3); r.play(0.2, () => (hush ? { buttons: B.crouch } : {})); }
     assert.equal(r.said.some((s) => s.what === 'archivist/hears/somebody' || s.what === 'archivist/tell/staff'), !hush);
