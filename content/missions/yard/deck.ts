@@ -26,7 +26,7 @@ const course: CourseDef = {
       // It drops a hand's breadth, holds for a breath, and goes. Later it slips once more.
       keys: [
         { t: 0.35, turn: [0, -0.15, 0.02], ease: 'slam' }, { t: 1.25, turn: [0, -0.18, 0.02], ease: 'linear' }, { t: 2.1, turn: [0, -0.98, -0.03], ease: 'slam' },
-        { t: 7.4, turn: [0, -1, -0.03], ease: 'linear' }, { t: 7.8, turn: [0.02, -1.13, 0.03], ease: 'slam' }, { t: 30, turn: [0.02, -1.16, 0.03], ease: 'linear' },
+        { t: 7.4, turn: [0, -1, -0.03], ease: 'linear' }, { t: 7.8, turn: [0.02, -1.13, 0.03], ease: 'slam' }, { t: 15, turn: [0.02, -1.22, 0.03], ease: 'linear' },
       ],
       cues: [
         { t: 0.25, what: 'hit', at: [0, 0, -1], energy: 0.7 }, { t: 1.25, what: 'crack', at: [2, 0, 0], energy: 0.6 }, { t: 1.95, what: 'hit', at: [0, 0, -2], energy: 1 }, { t: 3.6, what: 'creak', at: [0, 0, -1], energy: 0.6 },
@@ -35,7 +35,8 @@ const course: CourseDef = {
       // What breaks loose above him comes past.
       loose: [
         { model: 'barrel', at: [-1.5, 0, -1.6], half: [0.28, 0.44, 0.28], grip: 0.99 }, { model: 'barrel', at: [2.1, 0, -1.2], half: [0.28, 0.44, 0.28], grip: 1.05 }, { model: 'crate', at: [-2.6, 0, -2.4], half: [0.4, 0.4, 0.4], grip: 0.6 },
-        { model: 'crate', at: [3.2, 0, -3.1], half: [0.4, 0.4, 0.4], grip: 0.8 }, { model: 'chunk', at: [0.9, 0, -0.8], half: [0.1, 0.1, 0.1], grip: 0.97 }, { model: 'chunk', at: [-0.6, 0, -1], half: [0.1, 0.1, 0.1], grip: 1.06 },
+        { model: 'crate', at: [3.2, 0, -3.1], half: [0.4, 0.4, 0.4], grip: 0.8 }, { model: 'barrel', at: [1.9, 0, -0.7], half: [0.28, 0.44, 0.28], grip: 1.142 }, { model: 'crate', at: [-1.7, 0, -2.2], half: [0.4, 0.4, 0.4], grip: 1.16 }, { model: 'barrel', at: [-2.9, 0, -0.9], half: [0.28, 0.44, 0.28], grip: 1.18 }, { model: 'crate', at: [3.3, 0, -1.6], half: [0.4, 0.4, 0.4], grip: 1.2 },
+        { model: 'chunk', at: [0.9, 0, -0.8], half: [0.1, 0.1, 0.1], grip: 0.97 }, { model: 'chunk', at: [-0.6, 0, -1], half: [0.1, 0.1, 0.1], grip: 1.06 },
       ],
       then: { keys: [{ t: 0.5, turn: [0.02, -1.4, 0.03], move: [0, -0.4, 0], ease: 'fall' }, { t: 2.1, turn: [0.1, -1.7, 0.1], move: [0, -HIGH + 1, -1], ease: 'fall' }], cues: [{ t: 0.05, what: 'crack', at: [0, 0, 0], energy: 1 }, { t: 2, what: 'hit', at: [0, 0, -LONG], energy: 1 }, { t: 2.1, what: 'break', at: [0, 0, -8], energy: 1 }] },
     },
@@ -54,8 +55,8 @@ const course: CourseDef = {
   edges: [{ id: 'lip', on: 'near', a: [-4.6, 0, 0], b: [4.6, 0, 0], out: [0, -1], hand: 'aadin' }],
   lines: [
     // From the seat through the rear window, over the bed to the tailgate, and on up the road that is now a wall.
-    { id: 'cab', kind: 'climb', on: 'truck', out: [0, -1], points: [[-0.4, 0.75, 0.1], [-0.3, 1, 0.95], [-0.1, 0.95, 1.5], [0, 0.95, 2.4], [0, 0.35, 2.95]], speed: 1.15, next: 'slab' },
-    { id: 'slab', kind: 'climb', on: 'span', out: [0, -1], points: [[0.5, 0.3, -8.4], [0.1, 0.3, -6], [0.7, 0.3, -4], [0.3, 0.3, -2.4]], speed: 1.25, next: 'lip' },
+    { id: 'cab', kind: 'climb', on: 'truck', out: [0, -1], points: [[-0.4, 0.05, 0.1], [-0.35, 0.6, 0.6], [-0.3, 1, 0.95], [-0.1, 0.95, 1.5], [0, 0.95, 2.4], [0, 0.35, 2.95]], speed: 1.15, next: 'slab' },
+    { id: 'slab', kind: 'climb', on: 'span', out: [0, -1], points: [[0.5, 0.3, -8.4], [0.1, 0.3, -6], [0.7, 0.3, -4], [0.3, 0.3, -2.4]], speed: 1.7, next: 'lip' },
   ],
 };
 const bow = (x: number, z: number): Action => ({ spawn: { unit: 'crossbowman', at: at(x, HIGH, FAR + z), yaw: Math.PI, count: 1, fixed: true, group: 'far' } });
@@ -78,19 +79,19 @@ export const deck: Mission = {
   ],
   objectives: [],
   acts: [{
-    id: 'road', region: ['around'], beacon: null, quiet: true, done: () => false,
+    id: 'road', region: ['around'], beacon: 'road', quiet: true, done: () => false,
     big: {
       place: 'road', late: [2, 3, 4, 5].map((u) => ({ line: 'slab', u })),
       steps: [
-        { id: 'crack', matters: { at: at(0, HIGH + 0.8, FAR - 3), half: [4, 1.2, 1], pull: 0.4, wider: 2, back: 0 }, actions: [{ piece: 'near', do: 'start' }], men: 'busy' },
-        { id: 'break', after: 0, when: (c) => (c.vehicle('truck')?.position[2] ?? 0) < EDGE[2] - 6, atMost: 5, matters: { on: 'truck', at: [0, 1, 0], half: [1, 1, 2.5], pull: 0.7, wider: 6, back: 0.6 }, actions: [{ piece: 'span', do: 'start' }, { piece: 'truck', do: 'start' }], men: 'busy' },
-        { id: 'abyss', after: 2.7, matters: { at: at(0.4, 1, -9), half: [5, 1, 5], pull: 1, wider: 12, back: 0.2 }, stand: cab, men: 'busy' },
+        { id: 'crack', matters: { at: at(0, HIGH + 1.2, -7), half: [4.5, 1.6, 6], pull: 0.4, wider: 2, back: 0 }, actions: [{ piece: 'near', do: 'start' }], men: 'busy' },
+        { id: 'break', after: 0, when: (c) => (c.vehicle('truck')?.position[2] ?? 0) < EDGE[2] - 6, atMost: 5, matters: { on: 'truck', at: [0, 1, 0], half: [1, 1, 2.5], pull: 0.7, wider: 6, back: 2.8 }, actions: [{ piece: 'span', do: 'start' }, { piece: 'truck', do: 'start' }], men: 'busy' },
+        { id: 'abyss', after: 2.7, matters: { on: 'truck', at: [0, 0.9, -1], half: [1, 0.9, 1.5], pull: 1, wider: 12, back: 1.6 }, stand: cab, men: 'busy' },
         { id: 'climb', after: 1.5, matters: lip, stand: cab },
         { id: 'slip', after: 3, matters: lip, stand: [1.5, 2.4, 3.3, 4.2].map((u) => ({ line: 'slab', u })) },
         { id: 'truck goes', after: 1, when: hangs, atMost: 14, matters: { on: 'truck', at: [0, 1, 0], half: [1, 1, 2.5], pull: 1, wider: 12, back: 0.5 }, actions: [{ piece: 'truck', do: 'then' }], men: 'busy' },
         { id: 'hand', after: 1.7, matters: { ...lip, wider: 2 } },
         { id: 'road goes', after: 0.8, when: (c) => c.inside('behind'), atMost: 12, matters: { on: 'span', at: [0, 0, -7], half: [5, 1, 8], pull: 0.9, wider: 7 }, stand: [-1, 1, 2.4, -2.6].map((x) => ({ on: 'near', at: [x, 0, 1.8] as Vec3 })), actions: [{ piece: 'span', do: 'then', in: 0.5 }], men: 'busy' },
-        { id: 'look back', after: 3, matters: { at: at(0, 7, -9), half: [6, 7, 8], pull: 0.5, wider: 3 }, lasts: 7 },
+        { id: 'look back', after: 3, matters: { at: at(0, 14.5, -13), half: [5, 3, 5], pull: 0.7, wider: 3 }, lasts: 7 },
       ],
     },
   }],

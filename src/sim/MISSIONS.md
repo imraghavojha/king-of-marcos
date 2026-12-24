@@ -137,7 +137,9 @@ Everything is deterministic: no clocks, no `Math.random`, no variables outside `
 
 It needs nothing from you. **Build:** three or four men every 15 to 25 s, and every 90 to 150 s a crowd of 14, six more per extra player, announced and mostly from behind. **Peak**, when somebody is hard pressed: it holds for 4 s. **Fade:** nobody is sent until they have fought themselves free. **Rest:** 25 to 45 s, or until they have walked 60 m towards the goal. Specials are heard before they come. Hurt players and those short of ammunition find something on their way. Standing still brings more.
 
-`pressure: { limit, rest, mix }`. `limit` is how many may hunt one player at once (14). It grows by 55 % per living friend and shrinks by a third with every restart. `rest` is a range in seconds. `mix` is a list of groups to draw from. `every` is the pause between small groups in seconds. `mobs: false` and `specials: false` leave out crowds and announced enemies. The menu's difficulty changes `limit` by itself: 0.7 times on easy, 1.35 times on hard.
+`pressure: { limit, rest, mix }`. `limit` is how many may hunt one player at once (14). It grows by 25 % per living friend. A restart makes them clumsier first and only then fewer. `rest` is a range in seconds. `mix` is a list of groups to draw from. `every` is the pause between small groups in seconds. `mobs: false` and `specials: false` leave out crowds and announced enemies. The menu's difficulty changes `limit` a little (0.85 on easy, 1.1 on hard) and coordination a lot: see [difficulty.ts](difficulty.ts).
+
+**What comes** is chosen by [choice.ts](choice.ts): a group, a goal (`kill`, `hold`, `cut`, `burn`, `door`, `steal`, `free`, `leave`), a direction. None of the three comes twice in three encounters, as far as the act allows. An act with a beacon, a car with a tag and somebody who follows gives it more to choose from. To steer it: `goals: ['burn', 'hold']`, `bands: ['shields', 'vigil']` (ids of `mix` or of `BANDS`), `things: { burn: 'truck', free: 'marshal', hold: 'gate' }` for what a goal is about, and the action `{ encounter: { band: 'shields', goal: 'hold', from: 'gate' } }` for one of your own, now. The design is in [DIRECTOR.md](../../docs/DIRECTOR.md).
 
 `{ send: ['cavalry', 'cavalry'], from: 'gate', horn: true }` calls one group from a direction. It counts towards the limit and waits up to 20 s for room.
 
@@ -162,7 +164,7 @@ The engine saves when an act begins and at the start of a rest, never in mid-air
 
 `snapshot.objective` is `{ id: act id, act: number, goal, target: beacon, progress }`, and null at the end. Show `goal`, never `id`. `player.unarmed` means empty hands, `player.stroll` a quiet scene.
 
-The engine signals `director/<mood>`, `encounter/<id>`, `horn`, and 3 to 3.5 s before somebody arrives `special/horn`, `dogs`, `falcon`, `drum`, `bell`, `fuse` or `mob`. The event of a special has `at`, the place to hear it from.
+The engine signals `director/<mood>`, `encounter/<band>/<goal>` with its place in `at`, `horn`, and 3 to 3.5 s before somebody arrives `special/horn`, `dogs`, `falcon`, `drum`, `bell`, `fuse` or `mob`. The event of a special has `at`, the place to hear it from.
 
 ## Before you hand it over
 

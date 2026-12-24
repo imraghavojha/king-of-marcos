@@ -20,9 +20,11 @@ import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+import { crewFactor } from './difficulty.ts';
 import { bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
+import { dress } from './armour.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
@@ -106,7 +108,7 @@ export function spawn(g: Game, spec: Spawn) {
   }
   const u = engine ? U.engineer : U[spec.unit as keyof typeof U];
   const count = Math.round(
-    (spec.count ?? 1) * (spec.fixed || engine || u === U.boss ? 1 : 1 + 0.55 * Math.max(0, s.players.length - 1)),
+    (spec.count ?? 1) * (spec.fixed || engine || u === U.boss ? 1 : g.mission.acts ? crewFactor(s.players.length) : 1 + 0.55 * Math.max(0, s.players.length - 1)),
   );
   const [x, y, z] = g.point(spec.at),
     yaw = spec.yaw ?? 0;
@@ -163,9 +165,9 @@ export function spawn(g: Game, spec: Spawn) {
     v.shield[i] = u === U.manAtArms || u === U.porter || engine === 5 ? 15 : 0;
     v.flags[i] =
       (v.shield[i] ? 1 : 0) |
-      (u === U.knight || u === U.boss || u === U.manAtArms || v.look[i] % 5 === 0 ? 2 : 0) |
       (u === U.cavalry ? 8 : 0) |
       (teams.indexOf(spec.contingent ?? g.mission.contingent ?? '') << 5);
+    dress(g, i);
     a.group[i] = group;
     a.rank[i] = side;
     a.passive[i] = spec.passive ? 1 : 0;

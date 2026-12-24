@@ -362,7 +362,8 @@ test('a restart puts everybody on his feet, away from the crowd that killed them
       assert.ok(p.health > 90 && p.stance !== 'downed' && p.stance !== 'dead');
       assert.ok(g.land.near(p.position, 1) >= 0);
     }
-    assert.ok(limitOf(g) < 14 * 2.1 * 0.67 ** round + 0.01);
+    // On regular they get clumsier first, then fewer.
+    assert.ok(Math.abs(limitOf(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
     let harm = 0;
     for (let t = 0; t < 120; t++) harm += g.tick().events.filter((e) => e.type === 'playerHurt').length;
     assert.equal(harm, 0, 'four seconds to breathe');
@@ -515,7 +516,7 @@ test('small groups often, a crowd seldom, and more of the crowds from behind', (
           first ||= g.s.time / 30;
           // The goal is to the north-east.
           if ((e.at![0] - 15) * 30 + (e.at![2] - 15) * -60 < 0) behind++;
-          assert.ok(g.s.acts.announced.some((a) => a.id === 'mob' && a.units.length >= 10));
+          assert.ok(g.s.acts.announced.some((a) => a.band === 'mob' && a.units.length >= 10));
         }
     });
   }

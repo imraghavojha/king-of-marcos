@@ -104,6 +104,9 @@ function settle(g: Game, p: PlayerState, place: Spot, health: number, step: BigS
 }
 function enter(g: Game, index: number) {
   const { s } = g, big = bigOf(g)!, b = s.acts.big!, step = big.steps[index];
+  // A checkpoint keeps count of its own restarts. The next one begins again.
+  if (step?.stand?.length) s.acts.retries = 0;
+  delete g.world.course!.state.mercy;
   b.step = index;
   b.since = s.acts.progressAt = s.time;
   b.reaching = {};
@@ -138,6 +141,7 @@ export function bigRetry(g: Game) {
   const step = now(g);
   if (!step || !g.s.acts.big || g.s.acts.big.over) return;
   g.s.acts.big.reaching = {};
+  g.world.course!.state.mercy = g.s.acts.retries;
   if (step.stand?.length)
     g.s.players.forEach((p, i) => {
       settle(g, p, step.stand![i % step.stand!.length], Math.max(70, p.health), step);

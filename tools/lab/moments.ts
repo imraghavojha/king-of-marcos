@@ -168,7 +168,7 @@ type Told = Pick<Watched, 'habit' | 'misses' | 'allowed' | 'recording'> & { best
 
 export async function moments(args: string[], project: string): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, all = !args[0] || args[0] === 'all' || args[0].startsWith('--');
-  const build = simBuild(), wanted = (args[0] === 'yard-tower' ? ['yard-tower'] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [];
+  const build = simBuild(), wanted = (args[0]?.startsWith('yard-') ? [args[0]] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [];
   if (!wanted.length) { console.error('Which mission? npm run lab -- moments 09'); return 2; }
   const habits = HABITS.filter((h) => !option('habit') || h === option('habit')), turns: Turn[] = [], several = new Set<string>();
   for (const mission of wanted) {

@@ -138,6 +138,7 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape);
   if (look.pads) put('pads');
   if (look.cloak) put('cloak');
+  if (look.scarf) put('scarf');
   if (look.shield !== 'none') shieldAt = put(`shield_${look.shield}`, PartFlag.shield);
   if (look.held !== 'none') heldAt = put(HELD_PART[look.held] ?? `held_${look.held}`, PartFlag.held);
   if (look.pack !== 'none') put(`pack_${look.pack}`);
