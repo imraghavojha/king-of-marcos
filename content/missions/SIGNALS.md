@@ -68,7 +68,19 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | sign/horn | A car horn under the burger sign. Repeats. |
 | bar | The rail across the dining room door. |
 | bar/off | It falls. |
-| people/out | Eleven people run for their cars. |
+| people/met | Somebody has come in to them. The rail is off, they stay inside. |
+| host/recall | A horn on the bridge. Whoever was after the players goes back there. |
+| horn/stuck | The car at the far end of the other queue. In use its horn sticks for 14 s, with all four lights. `cars/horns` every two seconds meanwhile. |
+| ines/window | The window of the one car with somebody in it. |
+| ines/seen | One of the men in the queue has seen a player. |
+| ines/open, car/alarm | She has opened. Her alarm goes off until she is home, 40 s at most. |
+| ines/afoot, ines/in/N | She walks; she sits in vehicle N. |
+| ines/home | She is back with the others. |
+| sign/dark | The lamp at the sign is off from here on. |
+| cart/moves, cart/there | The hand cart with the batteries: somebody has the shafts; it stands between the two cars. Prop `cart/pull`. |
+| fit/one, fit/two | The open hoods. Nine seconds of work each. |
+| battery/one, battery/two | It is in, the engine turns, the hood is shut. |
+| people/out | Eleven people run for their cars, once both of them start. |
 | load/doors, load/chest, load/gas | Three heaps by the scale, offered while a truck stands there. The signal: this one was taken. The prop then travels with its car. |
 | load/opened | Somebody hurt or out of ammunition stands at the tailgate, and there is something for them. |
 | gate/fires | Fires behind the gate, seen through the gaps. |
