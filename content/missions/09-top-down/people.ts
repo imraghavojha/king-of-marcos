@@ -98,6 +98,14 @@ export function freeze(c: C, i: number) {
   pose(g, i, 'spectate');
   a.calm[i] = 1;
 }
+/**
+ * Whoever is dazed while he is stuck: the engine counts up to five and then looks for free ground around him, but a dazed man is not
+ * counted on, so it looks in every step, 7 ms each time (army.ts, `a.jam[i] === 5`). One further, and it looks once a second.
+ */
+export function dazed(c: C) {
+  const a = host(c).s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.jam[i] === 5 && a.stun[i]) a.jam[i] = 6;
+}
 /** Two in one place, whatever brought them there: one steps aside. The engine keeps those who walk apart, but not from one who stands and looks. */
 export function apart(c: C) {
   if (c.tick % 3) return;
