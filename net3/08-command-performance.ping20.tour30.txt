@@ -1,0 +1,14 @@
+GAME {"mission":"08-command-performance","ping":20,"seed":1,"minutes":2.6,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":1.2,"pulls30cm":0.1,"jumps":0,"kbs":11.2,"kbsTop":20,"missing":14,"late":0,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":43,"stopped":""}
+  PULL put somewhere                24  >5cm    23  >30cm   16  middle 9.51  worst 40.17
+  PULL on foot                      13  >5cm     7  >30cm    1  middle 0.06  worst 0.75
+  PULL in a crowd                    4  >5cm     3  >30cm    0  middle 0.07  worst 0.07
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.14  worst 0.14
+  PULL swimming                      1  >5cm     1  >30cm    0  middle 0.23  worst 0.23
+  JERKS a minute: on foot 0.6, riding 94.5 in 2.3 minutes, worst 3.76 m
+  NOT HEARD panelBreak 106 12 (tick 1) x1, panelBreak 106 28 (tick 1) x1, panelBreak 106 63 (tick 1) x1, panelBreak 106 74 (tick 1) x1, panelBreak 106 82 (tick 1) x1, collapseWarning 106 85,377,378 (tick 1) x1, panelBreak 106 89 (tick 1) x1, panelBreak 106 100 (tick 1) x1, panelBreak 106 114 (tick 1) x1, panelBreak 106 176 (tick 1) x1, panelBreak 106 192 (tick 1) x1, mission 08-command-performance queue (tick 1) x1, mission 08-command-performance film/playbill (tick 1) x1, mission 08-command-performance play/drum (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 85 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 7 in 1232 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1232 looks
+  PICTURE a soldier near by is missing: 2 in 1232 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 77.8s friend 3 0.75 m on foot 134.5 -34.8 275.2 | velocity [2.1,-1.75,1.02] -> [6.92,-1.75,8.62]; health 5 -> 2

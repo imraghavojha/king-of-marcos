@@ -1,0 +1,15 @@
+GAME {"mission":"06-home-court","ping":20,"seed":1,"minutes":2.6,"acts":"doors pens board dark star over","complete":4,"pulls5cm":2.9,"pulls30cm":0.31,"jumps":0,"kbs":11.3,"kbsTop":24.1,"missing":4,"late":1,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":51,"stopped":""}
+  PULL on foot                      40  >5cm    19  >30cm    0  middle 0.05  worst 0.21
+  PULL put somewhere                17  >5cm    16  >30cm   16  middle 4.85  worst 18.87
+  PULL on a moving piece            14  >5cm     4  >30cm    1  middle 0.04  worst 0.37
+  PULL stunt hang                    3  >5cm     3  >30cm    1  middle 0.23  worst 0.38
+  PULL stunt grip                    3  >5cm     2  >30cm    1  middle 0.14  worst 0.34
+  JERKS a minute: on foot 16.2, riding 0 in 0 minutes, worst 3.38 m
+  NOT HEARD mission 06-home-court doors (tick 1) x1, mission 06-home-court film/court (tick 1) x1, mission 06-home-court names/on (tick 1) x1, mission 06-home-court laces/up (tick 1,617) x1
+  PICTURE a soldier near by is in the wrong place: 14 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 13 in 1232 looks
+  PICTURE told differ: 3 in 1232 looks
+  PICTURE course differ: 1 in 1232 looks
+  AT 125.3s friend 0 0.37 m on a moving piece 583.6 -33.9 88.8 | the same
+  AT 94.2s friend 2 0.38 m stunt hang 596.6 -26 84.7 | the same
+  AT 102.1s friend 2 0.34 m stunt grip 596.7 -25.9 83.7 | velocity [0.05,0,2.38] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":4.49,"face":1.61,"with":0}

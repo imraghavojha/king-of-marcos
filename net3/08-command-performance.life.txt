@@ -1,0 +1,8 @@
+08-command-performance late: good (7 s)
+08-command-performance loading: good (6 s)
+08-command-performance back: good (17 s)
+08-command-performance host: good (8 s)
+08-command-performance lost: good (6 s)
+08-command-performance down: good (3 s)
+08-command-performance asleep: good (6 s)
+08-command-performance stall: good (2 s)

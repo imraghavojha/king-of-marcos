@@ -1,0 +1,40 @@
+GAME {"mission":"06-home-court","ping":80,"seed":1,"minutes":2.6,"acts":"doors pens board dark star","complete":0,"pulls5cm":21.9,"pulls30cm":3.26,"jumps":0,"kbs":13.3,"kbsTop":30.9,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":68,"stopped":""}
+  PULL carried by a crowd           88  >5cm    82  >30cm   14  middle 0.14  worst 0.62
+  PULL in a crowd                   66  >5cm    56  >30cm    2  middle 0.11  worst 0.87
+  PULL on foot                      48  >5cm    37  >30cm    8  middle 0.11  worst 0.97
+  PULL on a moving piece            36  >5cm    26  >30cm    6  middle 0.08  worst 0.57
+  PULL put somewhere                20  >5cm    17  >30cm   13  middle 3.44  worst 24.10
+  PULL downed                        2  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  PULL stunt swept                   2  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  JERKS a minute: on foot 11.9, riding 0 in 0 minutes, worst 2.57 m
+  PICTURE a soldier near by is in the wrong place: 90 in 1235 looks
+  PICTURE a soldier near by is missing: 23 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 22 in 1235 looks
+  PICTURE told differ: 5 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 1235 looks
+  PICTURE panels apart: 0 0 0 1
+  AT 131.9s friend 0 0.87 m in a crowd 583.6 -35.2 87.5 | velocity [1.14,4.85,0.84] -> [-4.89,4.85,-1.86]; health 83 -> 66; crush undefined -> 4
+  AT 150s friend 0 0.82 m on foot 584 -36.1 82.8 | velocity [0,-2.35,0] -> [-0.3,-2.35,-5.99]; health 22 -> 5
+  AT 95.5s friend 1 0.57 m on a moving piece 598.4 -24.7 84.3 | the same
+  AT 95.6s friend 1 0.59 m on foot 598.3 -25.3 84.4 | the same
+  AT 97.3s friend 1 0.34 m on foot 598.8 -25.2 84.4 | the same
+  AT 97.5s friend 1 0.31 m on a moving piece 599.1 -25 84.4 | the same
+  AT 97.7s friend 1 0.32 m on foot 598.7 -25.1 84.3 | velocity [2.43,-0.6,1.15] -> [2.84,-1.2,1.34]
+  AT 97.7s friend 1 0.48 m on foot 598.5 -24.8 84.3 | the same
+  AT 71.6s friend 2 0.54 m on foot 589.9 -36.1 90.2 | the same
+  AT 71.7s friend 2 0.63 m on foot 589.9 -36.1 89.6 | the same
+  AT 106.8s friend 2 0.55 m carried by a crowd 593.5 -36.1 81.2 | velocity [-2.03,0,-2.11] -> [-1.3,0,-2.37]; crush 4096 -> 21824; swept undefined -> [2.25,0]
+  AT 107s friend 2 0.57 m carried by a crowd 593.9 -36.1 81 | position [593.15,-36.05,81.44] -> [593.48,-36.05,81.18]; velocity [-0.54,0,-0.56] -> [-1.21,0,-2.56]; crush 26885 -> 21925; swept undefined -> [2,0]
+  AT 107s friend 2 0.62 m carried by a crowd 594.5 -36.1 80.9 | velocity [-1.71,0,-1.97] -> [-0.87,0,-2.47]; swept [2.25,0] -> [2.38,-0.25]
+  AT 107.2s friend 2 0.31 m carried by a crowd 594.8 -36.1 80.8 | velocity [4.5,0,0.73] -> [1.45,0,-0.33]; crush 21824 -> 21925; swept [2.25,0] -> [2.38,-0.37]
+  AT 107.4s friend 2 0.31 m carried by a crowd 595.4 -36.1 80.8 | velocity [0.76,0,0.13] -> [1.19,0,-0.02]; swept [2.75,-0.37] -> [2.38,-0.37]
+  AT 107.7s friend 2 0.47 m carried by a crowd 596.4 -36.1 80.8 | velocity [0.74,0,0.2] -> [0.63,0,0.68]; swept [2.75,-0.37] -> [2.38,-0.37]
+  AT 107.8s friend 2 0.33 m carried by a crowd 596.4 -36.1 80.8 | velocity [0.74,0,0.22] -> [0.54,0,0.51]; crush 1445 -> 21926; swept [1.13,-0.12] -> [0.88,-0.12]
+  AT 107.9s friend 2 0.32 m carried by a crowd 596.8 -36.1 80.9 | velocity [0.73,0,0.22] -> [0.48,0,0.54]; crush 1445 -> 21926; swept [1.13,-0.12] -> [2.25,-0.12]
+  AT 107.9s friend 2 0.47 m carried by a crowd 597.3 -36.1 80.9 | velocity [0.73,0,0.23] -> [0.53,0,0.44]; crush 1445 -> 21846; swept [1.13,-0.12] -> [2.75,-0.12]
+  AT 108s friend 2 0.51 m carried by a crowd 598 -36.1 80.8 | velocity [0.72,0,0.26] -> [2.26,0,1.02]; crush 21926 -> 16448
+  AT 108.2s friend 2 0.34 m carried by a crowd 598.3 -36.1 80.4 | velocity [1.3,0,-1.14] -> [2.32,0,-2.08]; crush 21846 -> 1600; swept [2.38,-0.12] -> [1.88,-0.37]
+  AT 108.6s friend 2 0.37 m carried by a crowd 598.9 -36.1 79.8 | crush 1600 -> 1440; swept [1.13,-0.25] -> [1.38,-0.25]
+  AT 108.9s friend 2 0.31 m carried by a crowd 598.7 -36.1 78.8 | velocity [0.73,0,-2.53] -> [-1.29,0,-1.46]; crush 1440 -> 1149; swept [0.88,-0.25] -> [0.5,-0.12]
+  AT 109.5s friend 2 0.33 m carried by a crowd 597.8 -36.1 79.7 | crush 64 -> 16389; swept [0.63,0] -> [1.38,-0.62]
+  AT 112.6s friend 2 0.30 m in a crowd 599.5 -36.1 82.4 | crush undefined -> 257

@@ -1,0 +1,23 @@
+GAME {"mission":"08-command-performance","ping":20,"seed":1,"minutes":4.7,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":3.6,"pulls30cm":0.4,"jumps":0,"kbs":10.6,"kbsTop":28.3,"missing":14,"late":0,"twice":0,"waited":3.9,"dropped":16,"lost":0,"statuses":"","wall":76,"stopped":""}
+  PULL on foot                      89  >5cm    57  >30cm    7  middle 0.06  worst 0.64
+  PULL getting in or out             6  >5cm     6  >30cm    4  middle 2.53  worst 2.53
+  PULL in a crowd                    5  >5cm     5  >30cm    0  middle 0.07  worst 0.08
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.05  worst 0.05
+  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 5.34  worst 5.34
+  JERKS a minute: on foot 1.1, riding 287.8 in 1 minutes, worst 14.13 m
+  NOT HEARD panelBreak 106 12 (tick 1) x1, panelBreak 106 28 (tick 1) x1, panelBreak 106 63 (tick 1) x1, panelBreak 106 74 (tick 1) x1, panelBreak 106 82 (tick 1) x1, collapseWarning 106 85,377,378 (tick 1) x1, panelBreak 106 89 (tick 1) x1, panelBreak 106 100 (tick 1) x1, panelBreak 106 114 (tick 1) x1, panelBreak 106 176 (tick 1) x1, panelBreak 106 192 (tick 1) x1, mission 08-command-performance queue (tick 1) x1, mission 08-command-performance film/playbill (tick 1) x1, mission 08-command-performance play/drum (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 78 in 2260 looks
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 2260 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 8 in 2260 looks
+  PICTURE told differ: 1 in 2260 looks
+  AT 189.5s friend 0 0.60 m on foot 164 -35.1 283.1 | velocity [0,3.05,0] -> [0,3.05,5.36]; health 38 -> 13
+  AT 212.9s friend 0 0.52 m on foot 170.3 -34.6 274.7 | velocity [1.26,1.25,1.13] -> [-1,1.25,9.84]; health 78 -> 55
+  AT 217.9s friend 1 0.61 m on foot 147.8 -37 289.5 | the same
+  AT 218.3s friend 1 0.51 m on foot 147.9 -37 289.1 | velocity [-1.14,-1.8,0.44] -> [-0.1,0,1.29]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":159.4,"y":-35.29,"z":285.27} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":159.4,"y":-35.29,"z":285.27}; stance "air" -> "crouch"
+  AT 279.9s friend 1 2.53 m getting in or out 77.5 -35.1 307.2 | position [79.76,-34.92,305.66] -> [77.53,-35.07,307.17]; velocity [-4.13,0,-2.71] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 187.6s friend 2 0.61 m on foot 147.5 -37 289.5 | the same
+  AT 187.6s friend 2 0.64 m on foot 147.7 -36.9 288.9 | the same
+  AT 265.8s friend 2 0.31 m getting in or out 154 -29.4 247.5 | stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 279.9s friend 2 2.53 m getting in or out 77.7 -35.1 307.3 | position [79.22,-34.92,306.78] -> [77.67,-35.07,307.26]; velocity [-4.21,0,-2.76] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 180.5s friend 3 0.38 m on foot 157.4 -36.3 287.1 | velocity [-1.23,0,0.53] -> [0,0,0]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":153.51,"y":-35.29,"z":287.96} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":153.51,"y":-35.29,"z":287.97,"pressing":1}; stance "crouch" -> "stand"
+  AT 279.9s friend 3 2.53 m getting in or out 77.8 -35.1 307.4 | position [79.26,-34.93,305.33] -> [77.81,-35.08,307.35]; velocity [-4.16,0,-2.73] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> null; vehicle 0 -> null

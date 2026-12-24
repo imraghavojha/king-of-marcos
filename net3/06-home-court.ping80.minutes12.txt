@@ -1,0 +1,23 @@
+GAME {"mission":"06-home-court","ping":80,"seed":1,"minutes":4,"acts":"doors pens board dark star over","complete":4,"pulls5cm":7.2,"pulls30cm":0.63,"jumps":0,"kbs":10,"kbsTop":30.9,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":85,"stopped":""}
+  PULL on foot                     109  >5cm    69  >30cm    6  middle 0.08  worst 0.88
+  PULL on a moving piece            70  >5cm    33  >30cm    2  middle 0.05  worst 0.77
+  PULL stunt swept                   3  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  PULL in a crowd                    1  >5cm     1  >30cm    1  middle 0.42  worst 0.42
+  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 26.59  worst 26.59
+  JERKS a minute: on foot 14.1, riding 0 in 0 minutes, worst 1.08 m
+  PICTURE a soldier near by is in the wrong place: 132 in 1898 looks
+  PICTURE a soldier near by is missing: 43 in 1898 looks
+  PICTURE a friend is more than 0.5 m away from his place: 25 in 1898 looks
+  PICTURE told differ: 14 in 1898 looks
+  PICTURE course differ: 4 in 1898 looks
+  PICTURE props differ: 3 in 1898 looks
+  PICTURE another act: 1 in 1898 looks
+  AT 210.4s friend 0 0.32 m on foot 574.2 -28.7 91.6 | velocity [0,0,0.67] -> [-1.04,0,0.45]; stroll undefined -> true
+  AT 147.4s friend 1 0.37 m on foot 574 -28.9 91.8 | the same
+  AT 210.6s friend 1 0.77 m on a moving piece 585 -34.6 87.3 | position [584.84,-34.6,87.31] -> [584.83,-34.6,87.03]; velocity [0.07,0,2.63] -> [0.03,0,0.86]; stroll undefined -> true
+  AT 46.3s friend 2 0.88 m on foot 600.2 -35.7 72.6 | velocity [0,0,-0.48] -> [-1.87,0,-0.48]
+  AT 71.3s friend 2 0.42 m in a crowd 596.9 -36.1 92.7 | velocity [3.97,0,-0.42] -> [3.07,0,0.13]; crush undefined -> 64
+  AT 130.8s friend 2 0.36 m on foot 574.1 -28.4 91.8 | velocity [-0.23,-0.6,0.21] -> [-0.27,-1.2,0.24]
+  AT 132.5s friend 2 0.35 m on a moving piece 573.6 -28.1 91.2 | the same
+  AT 210.5s friend 2 0.46 m on foot 580.9 -32.3 92.1 | velocity [-1.33,0,0.49] -> [-0.25,0,0.15]; stroll undefined -> true
+  AT 210.4s friend 3 0.71 m on foot 579.6 -31.6 92 | velocity [-4.54,0,-0.23] -> [-3,0,-0.21]; stroll undefined -> true

@@ -1,0 +1,14 @@
+GAME {"mission":"07-high-water","ping":20,"seed":1,"minutes":2.6,"acts":"rain bed dam water after over","complete":4,"pulls5cm":7.6,"pulls30cm":0,"jumps":0,"kbs":26.7,"kbsTop":39.5,"missing":3,"late":0,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":51,"stopped":""}
+  PULL on foot                     114  >5cm    37  >30cm    0  middle 0.03  worst 0.24
+  PULL stunt swept                  57  >5cm    36  >30cm    0  middle 0.13  worst 0.17
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 60.87  worst 60.87
+  PULL on a moving piece             1  >5cm     1  >30cm    0  middle 0.20  worst 0.20
+  JERKS a minute: on foot 3.8, riding 0 in 0 minutes, worst 0.58 m
+  NOT HEARD mission 07-high-water rain (tick 1) x1, mission 07-high-water film/turtle (tick 1) x1, mission 07-high-water storm/gutters (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 316 in 1240 looks
+  PICTURE walls that stand here and not there, or the other way round: 44 in 1240 looks
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 1240 looks
+  PICTURE course differ: 8 in 1240 looks
+  PICTURE told differ: 5 in 1240 looks
+  PICTURE a soldier near by is missing: 3 in 1240 looks
+  PICTURE panels apart: 6 6 6 6

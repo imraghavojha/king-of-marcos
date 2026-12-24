@@ -1,0 +1,14 @@
+GAME {"mission":"07-high-water","ping":20,"seed":1,"minutes":2,"acts":"rain bed dam water after","complete":0,"pulls5cm":5.1,"pulls30cm":0,"jumps":0,"kbs":26.1,"kbsTop":39.5,"missing":3,"late":0,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":49,"stopped":"TypeError: Cannot read properties of undefined (reading '0')     at down (file:///home/user/king-of-marcos-net3/content/missions/07-high-water/places.ts:109:162)     at place (file:///home/user/king-of-marcos-net3/content/missions/07-high-water/bed.ts:279:32)"}
+  PULL stunt swept                  60  >5cm    32  >30cm    0  middle 0.05  worst 0.13
+  PULL put somewhere                21  >5cm    19  >30cm   18  middle 10.31  worst 77.61
+  PULL on foot                      13  >5cm     5  >30cm    0  middle 0.04  worst 0.09
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.11  worst 0.11
+  JERKS a minute: on foot 3.7, riding 0 in 0 minutes, worst 0.39 m
+  NOT HEARD mission 07-high-water rain (tick 1) x1, mission 07-high-water film/turtle (tick 1) x1, mission 07-high-water storm/gutters (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 404 in 960 looks
+  PICTURE walls that stand here and not there, or the other way round: 16 in 960 looks
+  PICTURE course differ: 8 in 960 looks
+  PICTURE told differ: 6 in 960 looks
+  PICTURE a soldier near by is missing: 3 in 960 looks
+  PICTURE a friend is more than 0.5 m away from his place: 3 in 960 looks
+  PICTURE panels apart: 6 6 6 6

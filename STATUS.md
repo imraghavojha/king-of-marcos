@@ -1,5 +1,87 @@
 state: ready
-step: network matrix again on 8529f1c2: 28 of 28 jobs ran, and every number is the same as on 0d072bad; the same two jobs stop on the same error. Mended faults do not show: that commit changes no simulation code and nothing in missions 05 to 08
+step: network matrix on 86eaa4c4: 28 of 28 jobs ran, one stopped on an error (new, in 07-high-water); the two old stops did not come back; the three test files pass
+
+## Measured: the network on 86eaa4c4 against 0d072bad
+Full outputs in `net3/`, named as in `net/`. Same commands, seed 1, four at a time, fresh checkout, `tools/cloud/setup.sh --no-check`. The run on 8529f1c2 (`net2/`) held no change of the simulation and is of no use.
+
+**The measuring changed too.** On 86eaa4c4 `evening.ts` no longer counts "put somewhere", "getting in or out" and "dead" in `>5cm/min`, and `friends.ts` leaves out whoever is in other hands (dragged, held, lifted, carried, on the hook) and drives the server clock in another way. So the two columns "same rules" are the ones to compare: I counted both sides again from the PULL lines without all of these and without "downed" (who is dragged was counted there before). Jumps are as printed.
+
+Each cell: old 0d072bad / new 86eaa4c4. `*`: stopped on an error, the row covers only the part before it.
+
+| job | mission | ping | minutes | >5cm/min printed | >5cm/min same rules | >30cm/min printed | >30cm/min same rules | jumps | KB/s | top 5 s | not heard | late |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tour | 05-still-water | 20 | 2.6 / 2.6 | 48.1 / 13.2 | 9.6 / 13.2 | 1.98 / 0.94 | 1.99 / 0.94 | 4 / 1 | 7.0 / 7.0 | 9.5 / 8.8 | 3 / 3 | 0 / 0 |
+| tour | 05-still-water | 80 | 2.6 / 2.6 | 47.0 / 14.0 | 9.9 / 14.0 | 1.90 / 1.74 | 1.90 / 1.74 | 2 / 3 | 7.8 / 7.4 | 10.2 / 9.7 | 0 / 0 | 0 / 0 |
+| tour | 05-still-water | 150 | 2.6 / 2.6 | 21.6 / 13.1 | 8.6 / 13.0 | 1.83 / 2.62 | 1.83 / 2.62 | 2 / 6 | 8.3 / 8.1 | 12.2 / 11.1 | 0 / 0 | 0 / 0 |
+| tour | 06-home-court | 20 | 2.6 / 2.6 | 4.2 / 2.9 | 2.4 / 2.9 | 0.00 / 0.31 | 0.00 / 0.31 | 0 / 0 | 11.0 / 11.3 | 21.7 / 24.1 | 4 / 4 | 1 / 1 |
+| tour | 06-home-court | 80 | 2.6 / 2.6 | 4.3 / 21.9 | 2.4 / 21.8 | 0.00 / 3.26 | 0.00 / 3.25 | 0 / 0 | 12.8 / 13.3 | 22.0 / 30.9 | 0 / 0 | 0 / 0 |
+| tour | 06-home-court | 150 | 2.6 / 2.6 | 9.2 / 23.3 | 6.8 / 23.3 | 2.09 / 3.42 | 1.84 / 3.43 | 1 / 0 | 13.2 / 13.8 | 31.6 / 27.4 | 0 / 0 | 0 / 0 |
+| tour | 07-high-water | 20 | 2.6 / 2* | 13.3 / 5.1 | 11.2 / 5.0 | 0.22 / 0.00 | 0.22 / 0.00 | 1 / 0 | 23.0 / 26.1 | 39.9 / 39.5 | 3 / 3 | 0 / 0 |
+| tour | 07-high-water | 80 | 2.6 / 2.6 | 14.9 / 7.2 | 12.8 / 7.1 | 0.12 / 0.00 | 0.12 / 0.00 | 0 / 0 | 21.7 / 20.9 | 40.2 / 39.5 | 0 / 0 | 0 / 0 |
+| tour | 07-high-water | 150 | 2.6 / 2.6 | 8.7 / 10.0 | 5.4 / 9.9 | 0.00 / 2.05 | 0.00 / 1.93 | 0 / 0 | 23.9 / 24.5 | 39.8 / 40.5 | 0 / 0 | 0 / 0 |
+| tour | 08-command-performance | 20 | 2.6 / 2.6 | 31.0 / 1.2 | 18.3 / 1.1 | 0.94 / 0.10 | 0.94 / 0.10 | 0 / 0 | 12.1 / 11.2 | 22.8 / 20.0 | 14 / 14 | 0 / 0 |
+| tour | 08-command-performance | 80 | 2.6 / 2.6 | 25.4 / 20.7 | 5.0 / 20.6 | 0.36 / 7.93 | 0.36 / 7.91 | 0 / 0 | 12.0 / 12.0 | 32.2 / 22.7 | 0 / 0 | 0 / 0 |
+| tour | 08-command-performance | 150 | 2.6 / 2.6 | 64.0 / 5.2 | 47.7 / 5.2 | 11.88 / 0.46 | 11.75 / 0.45 | 0 / 0 | 13.6 / 13.3 | 26.3 / 33.7 | 0 / 0 | 0 / 0 |
+| 12 min | 05-still-water | 20 | 3.5 / 5.4 | 23.5 / 37.6 | 20.2 / 37.6 | 1.60 / 1.72 | 1.59 / 1.72 | 1 / 2 | 7.2 / 6.9 | 11.2 / 9.9 | 3 / 3 | 0 / 0 |
+| 12 min | 05-still-water | 80 | 5.4 / 4.3 | 93.7 / 6.7 | 51.3 / 6.7 | 9.56 / 1.44 | 2.56 / 1.45 | 7 / 4 | 7.2 / 7.9 | 11.4 / 11.5 | 0 / 0 | 0 / 0 |
+| 12 min | 05-still-water | 150 | 5.9 / 5.6 | 5.6 / 59.3 | 4.2 / 59.3 | 0.86 / 3.51 | 0.86 / 3.52 | 2 / 2 | 7.3 / 7.9 | 12.5 / 11.1 | 0 / 0 | 0 / 0 |
+| 12 min | 06-home-court | 20 | 3.4 / 4.5 | 2.8 / 4.4 | 2.4 / 4.4 | 0.25 / 0.18 | 0.25 / 0.18 | 1 / 0 | 10.1 / 9.7 | 21.7 / 26.7 | 4 / 4 | 1 / 1 |
+| 12 min | 06-home-court | 80 | 3.9 / 4 | 7.8 / 7.2 | 7.6 / 7.2 | 0.55 / 0.63 | 0.55 / 0.63 | 0 / 0 | 9.3 / 10.0 | 22.0 / 30.9 | 0 / 0 | 0 / 0 |
+| 12 min | 06-home-court | 150 | 4.8 / 4.3 | 16.9 / 6.5 | 16.8 / 6.5 | 2.92 / 1.52 | 2.91 / 1.51 | 3 / 0 | 10.5 / 10.9 | 31.6 / 32.1 | 0 / 0 | 0 / 0 |
+| 12 min | 07-high-water | 20 | 2 / 2.6 | 42.2 / 7.6 | 32.0 / 7.6 | 0.14 / 0.00 | 0.14 / 0.00 | 0 / 0 | 22.3 / 26.7 | 39.6 / 39.5 | 3 / 3 | 0 / 0 |
+| 12 min | 07-high-water | 80 | 2.2 / 4.2 | 10.4 / 8.0 | 9.3 / 8.0 | 1.64 / 0.33 | 1.09 / 0.34 | 0 / 0 | 22.7 / 20.5 | 39.5 / 38.9 | 0 / 0 | 0 / 0 |
+| 12 min | 07-high-water | 150 | 2.2 / 2.4 | 11.4 / 7.2 | 10.9 / 7.2 | 0.78 / 0.49 | 0.47 / 0.50 | 0 / 0 | 20.3 / 24.4 | 39.5 / 40.5 | 0 / 0 | 0 / 0 |
+| 12 min | 08-command-performance | 20 | 2* / 4.7 | 2.0 / 3.6 | 2.0 / 3.5 | 0.00 / 0.40 | 0.00 / 0.40 | 0 / 0 | 10.1 / 10.6 | 15.3 / 28.3 | 14 / 14 | 0 / 0 |
+| 12 min | 08-command-performance | 80 | 1.7* / 3.3 | 2.6 / 5.1 | 2.6 / 5.0 | 0.73 / 1.17 | 0.74 / 1.09 | 1 / 0 | 10.6 / 12.7 | 15.0 / 26.3 | 0 / 0 | 0 / 0 |
+| 12 min | 08-command-performance | 150 | 3.6 / 3.7 | 4.6 / 3.6 | 3.8 / 3.6 | 1.21 / 0.40 | 1.10 / 0.39 | 0 / 0 | 12.5 / 14.1 | 30.5 / 32.3 | 0 / 0 | 0 / 0 |
+
+Added up, same rules, by minutes played:
+
+| | >5cm/min | >30cm/min | jumps |
+|---|---|---|---|
+| all 24 runs | 13.7 / 13.8 | 1.40 / 1.40 | 25 / 18 |
+| 05-still-water | 20.1 / 28.8 | 1.76 / 2.09 | 18 / 18 |
+| 06-home-court | 7.1 / 9.6 | 1.02 / 1.33 | 5 / 0 |
+| 07-high-water | 13.3 / 7.6 | 0.33 / 0.45 | 1 / 0 |
+| 08-command-performance | 13.0 / 5.9 | 2.39 / 1.46 | 1 / 0 |
+| ping 20 | 11.9 / 11.7 | 0.70 / 0.57 | 7 / 3 |
+| ping 80 | 17.4 / 10.4 | 1.10 / 1.80 | 10 / 7 |
+| ping 150 | 11.8 / 19.8 | 2.35 / 1.92 | 8 / 8 |
+
+### Better
+- The error `No such piece: castle/3` did not come; all six runs of 08-command-performance finish the mission. It is probably not mended: `content/missions/08-command-performance/` is unchanged and `Course.piece` still throws. The evenings run differently now and did not get there.
+- `life.ts`, `08-command-performance down`: good now (was 9 of 10 things told).
+- The server waits less for inputs: at ping 20 for 3.8 to 3.9 % of the ticks (was 5.5 to 5.8), at 80 for 3.9 to 4.1 % (was 8.6 to 9.0), at 150 hardly changed (12.6 to 13.1, was 13.1 to 13.3). Part of it may be the other clock in `friends.ts`.
+- 18 jumps in 24 runs, before 25, in more minutes of play. 07-high-water and 08-command-performance have fewer corrections over 5 cm.
+### Worse
+- New stop in 07-high-water, see below.
+- At ping 20 the server throws away 16 inputs in each of the eight runs (`dropped`), before none in any run.
+- 05-still-water has more corrections; most of them are "on a vehicle": 22.8 a minute over 5 cm, before 14.5.
+### The same
+- Corrections as a whole, same rules: see the first row of the second table.
+- "not heard": again only at ping 20, again the first tick, the same numbers.
+- `life.ts`, `05-still-water late`: again all four friends miss one thing told, now 18 of 19.
+
+One seed a cell. Single cells go up and down by a factor of ten in both directions, so no single cell proves anything; the differences between missions may be chance too. Other seeds would tell.
+
+### Jobs that went wrong
+- Stopped on an error, exit code 0: **`07-high-water.ping20.tour30`**, after 2.0 minutes, in act `after`: `TypeError: Cannot read properties of undefined (reading '0')`, `content/missions/07-high-water/places.ts:109` (`down`), called from `place`, `bed.ts:279`. A second run stops in the same way. From reading: `down(s)` can only fail there when `s` is not a number. That mission is unchanged since 0d072bad, so what is new comes from outside it. I did not look for where.
+- Did not run: none. More than twenty minutes: none; the longest took 96 s.
+- `life.ts`: 31 of 32 cases good (`loading` is new and good in all four). Not good, word for word, `05-still-water late`:
+```
+  three seconds after the fourth came: friend 0 knows 18 of 19 things that were told
+  three seconds after the fourth came: friend 1 knows 18 of 19 things that were told
+  three seconds after the fourth came: friend 2 knows 18 of 19 things that were told
+  three seconds after the fourth came: friend 3 knows 18 of 19 things that were told (7 s)
+```
+
+### The three test files
+Run once each, one after the other, nothing else running. Nothing fails, nothing is skipped. Outputs: `net3/test.life.txt`, `net3/test.moments.txt`, `net3/test.together.txt`.
+- `tests/net/life.test.ts`: 8 of 8 pass, 75 s
+- `tests/net/moments.test.ts`: 19 of 19 pass, 5 s
+- `tests/net/together.test.ts`: 12 of 12 pass, 20 s
+
+Nothing was repaired.
 
 ## Measured again: the network on 8529f1c2, beside 0d072bad
 Full outputs in `net2/`, named as in `net/`. Same commands, seed 1, four at a time, fresh checkout, `tools/cloud/setup.sh --no-check`. `tests/net/evening.ts` is the same in both commits. Each cell: old / new.

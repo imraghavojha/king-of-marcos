@@ -1,0 +1,38 @@
+GAME {"mission":"06-home-court","ping":150,"seed":1,"minutes":4.3,"acts":"doors pens board dark star over","complete":4,"pulls5cm":6.5,"pulls30cm":1.52,"jumps":0,"kbs":10.9,"kbsTop":32.1,"missing":0,"late":0,"twice":0,"waited":13.1,"dropped":0,"lost":0,"statuses":"","wall":95,"stopped":""}
+  PULL on foot                      98  >5cm    59  >30cm    9  middle 0.06  worst 0.72
+  PULL on a moving piece            43  >5cm    27  >30cm    5  middle 0.08  worst 0.82
+  PULL stunt swept                   7  >5cm     3  >30cm    3  middle 0.03  worst 2.32
+  PULL in a crowd                    4  >5cm     4  >30cm    3  middle 0.60  worst 1.99
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 18.55  worst 18.55
+  PULL stunt hang                    2  >5cm     2  >30cm    2  middle 2.00  worst 2.00
+  JERKS a minute: on foot 12.1, riding 0 in 0 minutes, worst 1.12 m
+  PICTURE a soldier near by is in the wrong place: 168 in 2037 looks
+  PICTURE a friend is more than 0.5 m away from his place: 132 in 2037 looks
+  PICTURE a soldier near by is missing: 57 in 2037 looks
+  PICTURE told differ: 14 in 2037 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 2037 looks
+  PICTURE course differ: 4 in 2037 looks
+  PICTURE props differ: 2 in 2037 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 105.9s friend 0 0.47 m on a moving piece 597.4 -25.3 83.3 | the same
+  AT 113.1s friend 0 0.55 m on foot 596.7 -27.8 80.5 | velocity [0,0,1.33] -> [-0.2,-1.2,1.01]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":573.51,"y":-25.7,"z":88.26} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":573.51,"y":-25.7,"z":88.26}; stance "stand" -> "air"
+  AT 113.2s friend 0 0.82 m on a moving piece 596.7 -27.9 80.8 | the same
+  AT 123.6s friend 0 0.30 m on a moving piece 595.4 -29.8 81.9 | the same
+  AT 125.6s friend 0 0.75 m on a moving piece 585.7 -31.4 81.3 | velocity [0,0,0.11] -> [-2.11,0,0.11]
+  AT 125.8s friend 0 0.90 m stunt swept 585.6 -31.1 81.9 | position [587.94,-31.05,81.13] -> [587.23,-31.14,81.14]; velocity [-1.06,0,0.12] -> [-2.16,0,0.12]
+  AT 126s friend 0 2.32 m stunt swept 584.1 -32.2 83.8 | position [585.24,-31.62,81.28] -> [584.49,-32.1,81.26]; velocity [-0.94,0,0.05] -> [-1.7,-5.4,0.09]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":573.51,"y":-25.7,"z":88.26} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":573.51,"y":-25.7,"z":88.26}; stance "stand" -> "air"
+  AT 128s friend 0 0.32 m on foot 584.4 -34.6 83.1 | the same
+  AT 166.3s friend 0 0.37 m on a moving piece 573.6 -27.4 90.7 | the same
+  AT 229.9s friend 0 0.63 m on foot 591.9 -36.1 90.1 | velocity [4.57,0,-0.08] -> [2.25,0,-0.04]; stroll undefined -> true
+  AT 28.2s friend 1 0.37 m on foot 631.9 -36.1 83.7 | the same
+  AT 229.9s friend 1 0.72 m on foot 578.4 -31.1 88.6 | stroll undefined -> true
+  AT 98s friend 2 0.44 m stunt swept 596.2 -25 84.9 | the same
+  AT 130.7s friend 2 0.38 m on foot 577.5 -30.6 87.3 | the same
+  AT 130.7s friend 2 0.34 m on foot 577.3 -30.5 87.4 | the same
+  AT 130.8s friend 2 0.32 m on foot 577.5 -30.6 87.4 | the same
+  AT 84.1s friend 3 0.43 m in a crowd 589.6 -36.1 82.3 | crush undefined -> 256
+  AT 84.5s friend 3 1.99 m in a crowd 589.5 -36.1 82.1 | position [589.02,-36.11,81.37] -> [589.6,-36.05,82.26]; velocity [-2.37,0,-4.17] -> [-0.38,0,-0.68]; crush 64 -> 43690
+  AT 84.6s friend 3 0.60 m in a crowd 589.1 -36.1 81.6 | position [588.82,-36.11,80.93] -> [589.57,-36.05,82.2]; velocity [-1.75,0,-4.46] -> [-0.28,0,-0.71]; crush 64 -> undefined
+  AT 119.3s friend 3 2.00 m stunt hang 595.7 -32 79.8 | velocity [0,0,-1.66] -> [0.53,-1.2,-2.39]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":1,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"
+  AT 119.4s friend 3 0.43 m stunt hang 595.5 -32 79.8 | position [596.11,-30.1,80.17] -> [594.86,-30.96,79.88]; velocity [-1.52,0,-0.03] -> [-1.4,-6,-1.22]; motion {"buttons":2,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":2,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "air"
+  AT 130.6s friend 3 0.48 m on foot 577.4 -30.6 87.8 | the same

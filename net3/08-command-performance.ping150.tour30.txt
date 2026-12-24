@@ -1,0 +1,17 @@
+GAME {"mission":"08-command-performance","ping":150,"seed":1,"minutes":2.6,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":5.2,"pulls30cm":0.46,"jumps":0,"kbs":13.3,"kbsTop":33.7,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":37,"stopped":""}
+  PULL on foot                      69  >5cm    44  >30cm    3  middle 0.06  worst 0.44
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 18.73  worst 42.82
+  PULL in a crowd                    3  >5cm     2  >30cm    1  middle 0.29  worst 0.33
+  JERKS a minute: on foot 2.9, riding 103.9 in 2.3 minutes, worst 4.08 m
+  PICTURE a soldier near by is in the wrong place: 287 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 54 in 1236 looks
+  PICTURE a soldier near by is missing: 12 in 1236 looks
+  PICTURE told differ: 10 in 1236 looks
+  PICTURE walls that stand here and not there, or the other way round: 10 in 1236 looks
+  PICTURE props differ: 5 in 1236 looks
+  PICTURE course differ: 2 in 1236 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 4.2s friend 1 0.37 m on foot 88.6 -34.8 269.5 | the same
+  AT 4.3s friend 1 0.39 m on foot 88.7 -34.8 269.4 | the same
+  AT 4.3s friend 1 0.44 m on foot 89.5 -34.8 269.3 | position [87.82,-34.74,269.53] -> [88.12,-34.75,269.53]; velocity [3.51,0,-1] -> [6.52,0,-1]
+  AT 44.2s friend 3 0.33 m in a crowd 145.5 -33.7 256.6 | crush undefined -> 4

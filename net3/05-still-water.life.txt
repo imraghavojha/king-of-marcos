@@ -1,0 +1,12 @@
+05-still-water late: 
+  three seconds after the fourth came: friend 0 knows 18 of 19 things that were told
+  three seconds after the fourth came: friend 1 knows 18 of 19 things that were told
+  three seconds after the fourth came: friend 2 knows 18 of 19 things that were told
+  three seconds after the fourth came: friend 3 knows 18 of 19 things that were told (7 s)
+05-still-water loading: good (6 s)
+05-still-water back: good (26 s)
+05-still-water host: good (13 s)
+05-still-water lost: good (10 s)
+05-still-water down: good (6 s)
+05-still-water asleep: good (7 s)
+05-still-water stall: good (3 s)

@@ -1,0 +1,26 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":4.2,"acts":"rain bed dam water after over","complete":4,"pulls5cm":8,"pulls30cm":0.33,"jumps":0,"kbs":20.5,"kbsTop":38.9,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":82,"stopped":""}
+  PULL stunt swept                 118  >5cm    79  >30cm    0  middle 0.07  worst 0.13
+  PULL on foot                      40  >5cm    30  >30cm    0  middle 0.08  worst 0.27
+  PULL in a crowd                    7  >5cm     7  >30cm    3  middle 0.27  worst 0.36
+  PULL on a ladder                   3  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL put somewhere                 3  >5cm     3  >30cm    3  middle 42.09  worst 104.30
+  PULL swimming                      1  >5cm     1  >30cm    1  middle 0.45  worst 0.45
+  PULL stunt pull                    1  >5cm     1  >30cm    1  middle 1.03  worst 1.03
+  PULL dragging                      1  >5cm     1  >30cm    0  middle 0.25  worst 0.25
+  JERKS a minute: on foot 3.2, riding 0 in 0 minutes, worst 1.1 m
+  PICTURE a soldier near by is in the wrong place: 187 in 1995 looks
+  PICTURE walls that stand here and not there, or the other way round: 44 in 1995 looks
+  PICTURE a friend is more than 0.5 m away from his place: 25 in 1995 looks
+  PICTURE a soldier near by is missing: 24 in 1995 looks
+  PICTURE told differ: 22 in 1995 looks
+  PICTURE course differ: 7 in 1995 looks
+  PICTURE a friend is down, or not: 1 in 1995 looks
+  PICTURE props differ: 1 in 1995 looks
+  PICTURE another act: 1 in 1995 looks
+  PICTURE ladders differ: 1 in 1995 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 194.6s friend 1 0.45 m swimming 461.6 -42.9 47.8 | the same
+  AT 52.3s friend 2 0.35 m in a crowd 491.7 -41.1 131.1 | crush undefined -> 256
+  AT 52.8s friend 2 0.31 m in a crowd 493.4 -41.1 130.5 | velocity [4.11,0,-1.91] -> [9.96,0,4.94]; health 32 -> 29; crush 256 -> 1024
+  AT 226.3s friend 2 1.03 m stunt pull 434.1 -42.6 207.1 | stance "mantle" -> "air"; stunt {"kind":"hang","on":0,"t":56,"n":0,"u":0.2,"face":-2.48} -> undefined
+  AT 48.9s friend 3 0.36 m in a crowd 482.7 -43 104.9 | crush undefined -> 1024

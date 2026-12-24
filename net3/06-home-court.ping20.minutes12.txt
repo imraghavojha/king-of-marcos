@@ -1,0 +1,14 @@
+GAME {"mission":"06-home-court","ping":20,"seed":1,"minutes":4.5,"acts":"doors pens board dark star over","complete":4,"pulls5cm":4.4,"pulls30cm":0.18,"jumps":0,"kbs":9.7,"kbsTop":26.7,"missing":4,"late":1,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":85,"stopped":""}
+  PULL on foot                      73  >5cm    47  >30cm    3  middle 0.06  worst 0.47
+  PULL on a moving piece            69  >5cm    26  >30cm    0  middle 0.04  worst 0.24
+  PULL put somewhere                 2  >5cm     2  >30cm    2  middle 26.73  worst 26.73
+  JERKS a minute: on foot 14.3, riding 0 in 0 minutes, worst 1.09 m
+  NOT HEARD mission 06-home-court doors (tick 1) x1, mission 06-home-court film/court (tick 1) x1, mission 06-home-court names/on (tick 1) x1, mission 06-home-court laces/up (tick 1,617) x1
+  PICTURE a soldier near by is in the wrong place: 88 in 2144 looks
+  PICTURE a friend is more than 0.5 m away from his place: 8 in 2144 looks
+  PICTURE told differ: 5 in 2144 looks
+  PICTURE a soldier near by is missing: 5 in 2144 looks
+  PICTURE props differ: 1 in 2144 looks
+  AT 189.1s friend 1 0.34 m on foot 574.1 -28.6 91.8 | the same
+  AT 137.8s friend 3 0.47 m on foot 599.4 -29.7 81.6 | motion {"buttons":4,"ticks":8,"cooldown":0,"grace":0,"buffered":0,"action":"vault","x":598.55,"y":-29.12,"z":81.51} -> {"buttons":4,"ticks":8,"cooldown":0,"grace":0,"buffered":0,"action":"vault","x":598.55,"y":-29.67,"z":81.53}
+  AT 243.8s friend 3 0.32 m on foot 580.6 -32.2 87.9 | velocity [1.03,0,2.42] -> [0.43,0,0.97]; stroll undefined -> true

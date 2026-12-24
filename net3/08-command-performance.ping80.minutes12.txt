@@ -1,0 +1,33 @@
+GAME {"mission":"08-command-performance","ping":80,"seed":1,"minutes":3.3,"acts":"queue play herald bridge page over","complete":4,"pulls5cm":5.1,"pulls30cm":1.17,"jumps":0,"kbs":12.7,"kbsTop":26.3,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":54,"stopped":""}
+  PULL on foot                      88  >5cm    53  >30cm    8  middle 0.09  worst 1.27
+  PULL in a crowd                    8  >5cm     7  >30cm    5  middle 0.36  worst 0.53
+  PULL getting in or out             6  >5cm     6  >30cm    6  middle 1.32  worst 2.53
+  PULL downed                        1  >5cm     1  >30cm    1  middle 0.36  worst 0.36
+  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 3.77  worst 3.77
+  JERKS a minute: on foot 2.1, riding 286.6 in 1 minutes, worst 14.42 m
+  PICTURE a soldier near by is in the wrong place: 162 in 1599 looks
+  PICTURE a friend is more than 0.5 m away from his place: 23 in 1599 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 8 in 1599 looks
+  PICTURE a soldier near by is missing: 8 in 1599 looks
+  PICTURE told differ: 6 in 1599 looks
+  PICTURE a friend is down, or not: 1 in 1599 looks
+  AT 18.2s friend 0 0.41 m on foot 123.2 -35.3 264.1 | the same
+  AT 18.2s friend 0 0.40 m on foot 123.5 -35.3 263.8 | the same
+  AT 183.5s friend 0 0.43 m getting in or out 151.6 -38.2 300.9 | stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 197.6s friend 0 2.53 m getting in or out 77.5 -35.1 307.2 | position [79.64,-34.93,307.06] -> [77.53,-35.07,307.17]; velocity [-4.24,0,-2.78] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 10.1s friend 1 0.53 m in a crowd 121.3 -35.3 263.4 | crush undefined -> 16
+  AT 10.3s friend 1 0.41 m in a crowd 122.2 -35.3 263.3 | position [121.68,-35.29,263.36] -> [121.23,-35.29,263.44]; velocity [4.85,0,-0.89] -> [2.73,0,-0.5]; crush undefined -> 64
+  AT 10.9s friend 1 0.36 m in a crowd 124.7 -35.3 262.6 | crush 1024 -> 64
+  AT 11s friend 1 0.36 m in a crowd 125.2 -35.3 262.3 | velocity [4.37,0,-1.93] -> [2.93,0,-1.23]; crush 1024 -> 256
+  AT 33s friend 1 1.27 m on foot 147.8 -33.6 262.6 | velocity [-4.44,0,1.01] -> [-12.27,2.6,5.46]; health 70 -> 30
+  AT 34.9s friend 1 0.36 m downed 142.9 -35.3 264.3 | stance "stand" -> "downed"; health 30 -> 0
+  AT 99.4s friend 1 0.33 m on foot 155.7 -34.9 257.9 | the same
+  AT 99.5s friend 1 0.35 m on foot 155.7 -35 257.7 | the same
+  AT 99.5s friend 1 0.36 m on foot 155.7 -34.9 258.2 | the same
+  AT 99.5s friend 1 0.36 m on foot 155.7 -34.9 258.2 | the same
+  AT 183.5s friend 1 0.50 m getting in or out 148.1 -38.2 303.7 | stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 197.6s friend 1 2.53 m getting in or out 77.7 -35.1 307.3 | position [79.78,-34.89,307.15] -> [77.67,-35.07,307.26]; velocity [-4.12,-1.5,-2.7] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 55s friend 2 0.30 m in a crowd 147.5 -33.7 262 | crush undefined -> 4096
+  AT 103.2s friend 2 1.12 m on foot 155.5 -35.3 276.9 | the same
+  AT 197.6s friend 2 1.32 m getting in or out 77.7 -35.1 307.1 | position [80.6,-34.85,306.21] -> [77.67,-35.07,307.26]; velocity [-4.19,-1,-2.75] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 183.5s friend 3 0.43 m getting in or out 147.2 -38.2 311.1 | stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 0
