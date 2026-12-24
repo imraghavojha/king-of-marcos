@@ -50,3 +50,4 @@ Nothing.
 - I have seen no picture and heard nothing. Everything is from the lab's person, the code and the lines.
 - He is not curious, does not nod by himself and does not wait. In mission 4 he never brought the ten home, so the road there needs a real person.
 - None of the changes has been tried out.
+- Everything was played on build 4866962e. In 1dad490 the bowl of mission 4 and the places named in 1, 2 and 3 are unchanged. New there and not played: the finished road in 4, and the buzzer with the parcel box in 1.
