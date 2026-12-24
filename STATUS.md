@@ -1,5 +1,5 @@
 state: working
-step: four student halls beside the Quad: dorm-mesquite first, then dorm-laurel, dorm-brogdon, dorm-retama
+step: dorm-mesquite is ready; now dorm-laurel, then dorm-brogdon, dorm-retama
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
@@ -8,6 +8,7 @@ step: four student halls beside the Quad: dorm-mesquite first, then dorm-laurel,
 - `tools/city/heroes/quad-baptist` (ready): the same command in its folder. Its furniture comes partly from the new `quad-boiler/parish.py`, which quad-mccarty uses too.
 - `tools/city/heroes/quad-stops` (ready): the same command in its folder. Three small stops and the big one along North LBJ, and the guard booth.
 - `tools/city/heroes/quad-stop-woods` (ready): the same command in its folder. It takes the shelter's parts from `quad-stops/stop.py`.
+- `tools/city/heroes/dorm-mesquite` (ready): the same command in its folder. `dorm.py` there holds what the four halls share, so take it together with the other three. It uses helpers of quad-boiler, and the bicycle of quad-stops.
 ## Tested
 - `tools/cloud/setup.sh`: Ready, types and sim tests pass, lab 01 played 16 games.
 - quad-boiler: staged (792 panels); 9 of 9 routes of walks.json walk with the game's movement and with the occupation shown; 324000 rays from the named places reach the sky only through broken panes; looked at with a plain software renderer from 24 views, not in the game.
@@ -21,6 +22,7 @@ step: four student halls beside the Quad: dorm-mesquite first, then dorm-laurel,
 - quad-stops: staged (284 panels); 13 of 13 routes walk with the occupation shown; 30000 rays from the desk and the booth, none reaches the sky; with every wall and post gone no roof panel stays up; looked at from 28 software views, not in the game. The stager says the height is 2.5 m against 5.6 m in the survey: explained in NOTES.md.
 - quad-stop-woods: staged (77 panels); 4 of 4 routes walk with the occupation shown; with the wall and all posts gone no roof panel stays up; looked at from 14 software views, not in the game. It is open on all sides, so there was nothing to test for holes.
 - Whole project, 24 December: `npx tsc --noEmit` passes (it does not cover `quad-boiler/nodes.ts` and `quad-hill/campus.ts`, which I checked by themselves). `npm test`: 557 of 568 pass. The 11 that fail are five in `tests/stage/stage.test.ts` and six in `tests/missions`, the groups the README names as known; I did not compare them one by one with an older state. `tools/city/buildings/hero.test.ts` cannot run here: `heroes/example/model.glb` is not in the cloud.
+- dorm-mesquite: staged (1577 panels, 32,900 triangles outside, 126,700 inside: 6,700 over the guide); 9 of 9 routes walk with the occupation shown; 426000 rays from the named places, 9 single ones reach the sky (before the last pieces of furniture moved); with walls and columns gone no roof or ceiling stays up; looked at from 18 software views, not in the game. The stager's note "942 panels still stand with the ground storey gone" is explained in NOTES.md.
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -85,12 +87,22 @@ quad-stop-woods:
 4. (-285.9, -11.0, 212.2) -> (-287.3, -11.6, 200.2), 21:00, set `occupied`: fire and sandbags at the kerb.
 5. (-287.5, -10.4, 193.2) -> (-290.5, -12.5, 199.8), 9:00, under the roof: the back of the wall.
 6. (-292.4, -11.3, 197.8) -> (-289.7, -12.5, 198.2), 9:00, under the roof: books and chess.
+
+dorm-mesquite:
+1. (-193.5, -10.3, 136.1) -> (-177.3, -11.8, 122.6), 9:00, clear: the front, arches, gallery and outside stair. Does it read as a white stone palazzo?
+2. (-187.1, -12.6, 125.1) -> (-177.5, -11.6, 121.6), 21:00, set `occupied`: arches and terrace at night with fire and banners.
+3. (-143.2, -12.3, 134.8) -> (-161.3, -13.3, 121.3), 9:00, clear: the east side and the lower floor. Do steps and grass meet?
+4. (-182.6, -12.8, 141.6) -> (-177.1, -11.3, 130.7), 17:00, clear: the stair to the brown door.
+5. (-169.4, -12.6, 128.5) -> (-174.6, -12.9, 115.1), 21:00, inside: the Spanish hall. Is it candle-light, or too bright?
+6. (-173.1, -9.4, 112.9) -> (-172.3, -13.3, 124.9), 21:00, inside, set `occupied`: the hall from the balcony.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
-- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops and quad-stop-woods as built.
+- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops, quad-stop-woods and dorm-mesquite as built.
+- `tools/city/heroes/dorm-kit/exteriors.mjs`: it writes the shells of dorm-mesquite, dorm-laurel, dorm-brogdon and dorm-retama. Please take these four out of it, or it will overwrite their hero.json and PLACES.md the next time it runs.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
 - quad-hill: the survey says one storey, eaves 3.3 m, highest point 8.1 m. I built two storeys on the north-west block and one on the rest (NOTES.md).
 - quad-stops: the three small shelters stand about 2.4 m nearer the road than the survey has them, where the aerial shows their roofs. If trees, kerb or lamps of the street stand in the way there, tell me which.
 - quad-stops: the barrier over the lane in stands down across North LBJ. If convoys or buses must pass, break `booth.arm0` or send them over the other lane.
 - quad-stop-woods: the survey calls the roof flat, eaves 4.4 m; I built a hipped one, eaves 3.2 m, highest point 5.25 m (NOTES.md).
+- dorm-mesquite: the arches face west, to the end of the mapped footpath; the brief does not say which side (NOTES.md).
