@@ -1,8 +1,9 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
+import { areas, BROTHERS, COPYISTS, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
+import { rooms } from './12-rooms.ts';
 
 const WARM = 0xffa54a;
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
@@ -29,9 +30,18 @@ function bell(f: Frame) {
   if (!dark(f)) f.light('ropeLight', [-396, 13.9, 17.5], 60, 6, WARM);
 }
 
+/** Where the way goes on somebody has left a light: at every turn of the stairs, upwards until the list is taken, and downwards from then on. Never in the middle of floor 5. */
+const UPWARDS: Vec3[] = [...TURNS.map(([x, y, z]): Vec3 => [x - 0.7, y, z < 0 ? z - 1 : z > 5 ? z - 0.9 : z + 0.6]), [-384.2, 15.2, 90], [-400.2, 17.4, 4.2]];
+const DOWNWARDS: Vec3[] = [[-433.4, 21.8, 7.8], [-431.4, 17.4, 7.6], [-420.8, 15.2, 92.8], [-420.8, 8.6, 89.8], [-420.8, 3.18, 86.8]];
+function guides(f: Frame) {
+  if (dark(f)) return;
+  for (const [i, at] of (f.has('list/taken') ? DOWNWARDS : UPWARDS).entries()) candle(f, 'guide' + i, at, 22, 5);
+}
+
 function house(f: Frame) {
   const out = dark(f);
   bell(f);
+  guides(f);
   if (!out) {
     for (const [i, b] of BROTHERS.entries()) {
       const wick = WICKS.find((w) => w.of === b.id);
@@ -89,6 +99,7 @@ function door(f: Frame) {
 
 export const quietFloor: Score = (f) => {
   house(f);
+  rooms(f);
   life(f, dark(f));
   fire(f);
   steps(f);

@@ -5,6 +5,7 @@ import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } f
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
+import { aside, turnProps, turnSetup } from './turn.ts';
 
 // Eighteen people, one bus, and a siege tower. See PLAN.md.
 type C = MissionContext;
@@ -67,14 +68,14 @@ export default {
     { reward: 'heal', at: 'games' },
     { reward: 'grenadeLauncher', at: 'launcher' },
     { reward: 'ammo', at: 'lowDeck' },
-    ...lifeSetup,
+    ...lifeSetup, ...turnSetup,
   ],
   // The only iron eye that will hold the cable is on their side.
   props: [
     { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, work: 1.3, actions: [cue('hook/on')] },
     // Whoever puts a shoulder to it is rid of that ladder, and of everybody on it.
     ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, work: 0.7, actions: [cue(id + '/topple')] })),
-    ...lifeProps,
+    ...lifeProps, ...turnProps,
   ],
   acts: [
     {
@@ -122,7 +123,7 @@ export default {
       goal: 'Fetch them',
       // Not the Mall: nobody has to go back there, and its people would fill up the queue's act.
       region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back'],
-      beacon: next,
+      beacon: (c) => aside(c) ?? next(c),
       arrive: [cue('bus/lamps')],
       population: [
         { id: 'archers', kind: 'guard', at: 'driveNorth', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise'], contingent: 'redBoar' },
