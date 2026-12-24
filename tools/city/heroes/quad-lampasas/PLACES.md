@@ -32,11 +32,19 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Upper corridor | -49.22 | 3.18 | 14.9 |  |
 | Kitchen | -56.95 | 3.18 | 18.74 |  |
 
+## Lampasas, stair in the tower
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Stair, head | -49.21 | -0.92 | 27.63 | through the menders' room |
+| Stair, foot | -48.22 | -4.52 | 34.46 |  |
+| Things that need a truck | -49.83 | -4.52 | 23.28 |  |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`lampasas0` 29, `lampasas1` 16
+`lampasas0` 31, `lampasas1` 16
 
 ## Confirmed and guessed
 

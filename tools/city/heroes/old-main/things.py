@@ -3,10 +3,12 @@
 `q` is a Pen (props.py): u along, v out toward the person looking, h up. Every thing stands on h = 0 of the pen it is given.
 """
 
+import json
 import math
 
 from halls import WHITEWALL
 from inside import DARK, STEEL, Looks
+from kit import Arch
 from props import BRASS, CARD, DARKWOOD, FLAME, GOLD, INK, IRON, LINEN, LUMBER, MUGS, PAPER, RED, T3, WOOD, WOOLS, Pen, Rooms, dice
 
 N, S, E, W = (0, -1), (0, 1), (-1, 0), (1, 0)  # the way a wall looks, in the building's axes. E and W are its -x and +x
@@ -31,6 +33,55 @@ class House(Rooms):
 def dress(h, looks):
     """The kit's Inside of a hall, changed for a House that knows the same floors."""
     b = House(h.kit, looks); b.floors = h.inside.floors; h.inside = b; return b
+
+
+def allowed(folder):
+    """What cut.json lets this house cut: name of a floor piece or wall to its hole or door."""
+    return json.loads((folder / "cut.json").read_text())["panels"]
+
+
+def carve(b, name, hole):
+    """Takes `hole` (x0, y0, x1, y1) out of one floor piece. The largest rest keeps the name and the number; further rests are called a, b, c
+    and go behind all other panels (see `last`), so that nobody else's number changes. Before the floors are dressed."""
+    kit = b.kit; f = next(f for f in b.floors if f[5].name == name); x0, y0, x1, y1, z, old = f; a, c, d, e = hole; at = kit.panels.index(old); at_floor = b.floors.index(f)
+    over, under = list(old.mesh((0, 0, 0), True).parts)[:2]; rests = [(x0, y0, x1, min(y1, c)), (x0, max(y0, e), x1, y1), (x0, max(y0, c), min(x1, a), min(y1, e)), (max(x0, d), max(y0, c), x1, min(y1, e))]
+    rests = sorted((r for r in rests if r[2] - r[0] > 0.03 and r[3] - r[1] > 0.03), key=lambda r: -(r[2] - r[0]) * (r[3] - r[1])); b.floors.remove(f); kit.panels.remove(old); kit.names.discard(name)
+    for k, r in enumerate(rests):
+        p = kit.slab(name + ("" if k == 0 else "abc"[k - 1]), *r, z, old.props["size"][2], old.props["build"], old.props["storey"], over, under, edge="planks#6b4a30@0.3")
+        if k == 0: kit.panels.remove(p); kit.panels.insert(at, p)
+        else: LATE.append(p)
+        b.floors.insert(at_floor + k, (*r, z, p))
+
+
+LATE = []
+
+
+def last(kit):
+    """The rests of cut pieces and walls, behind everything else. Neighbours of a cut lean on what they leaned on before (cut.json, `carried`)."""
+    pins = json.loads((kit.folder / "cut.json").read_text()).get("carried", {})
+    for p in kit.panels:
+        if p.name in pins: p.props["supports"], p.props["need"] = pins[p.name]["on"], pins[p.name]["need"]
+    kit.panels[:] = [p for p in kit.panels if p not in LATE] + LATE; LATE.clear()
+
+
+def doorway(b, f, name, split, door, face, frame):
+    """A door beside the window of an outer wall that another block has covered. The wall keeps name, number and window and ends at `split`;
+    the rest up to its old end is `name`a, with the opening. Measures along the facade f, `door` is (from, to, floor, head)."""
+    kit = b.kit; p = next(q for q in kit.panels if q.name == name); w, tall, t = p.props["size"]; mid = (p.center[0] - f.a[0]) * f.dir[0] + (p.center[1] - f.a[1]) * f.dir[1]; s0, s1, zc = mid - w / 2, mid + w / 2, p.center[2]
+    hole = [v + o for v, o in zip(p.props["opening"], (mid, zc, mid, zc))]; right = hole[2]; d0, d1, low, high = door; arch = Arch((d0 + d1) / 2, (d1 - d0) / 2, high, "flat")
+    q = f.panel(name + "a", split, s1, zc - tall / 2, zc + tall / 2, p.props["build"], t, p.props["storey"], opening=(d0, low, d1, high)); LATE.append(q); m2 = f.mesh(q, True)
+    for (_, inside, _t), m in p.meshes.items():  # the plain strip beyond the window goes to the new piece, with a hole in it
+        for mat, (pos, nor, idx) in list(m.parts.items()):
+            keep = []; gone = []
+            for i in range(0, len(idx), 3):
+                tri = idx[i:i + 3]; (gone if all(pos[k][0] > right - 0.004 for k in tri) and len({round(pos[k][1], 3) for k in tri}) == 1 and min(pos[k][2] for k in tri) < high and max(pos[k][2] for k in tri) > low + 0.4 else keep).extend(tri)
+            if not gone: continue
+            idx[:] = keep; y, z0, z1, out = pos[gone[0]][1], min(pos[k][2] for k in gone), max(pos[k][2] for k in gone), 1 if nor[gone[0]][1] > 0 else -1
+            m2.upright([(right, z0), (split, z0), (split, z1), (right, z1)], y, mat, out); m2.pierced(split, s1, z0, z1, y, mat if out < 0 else face, arch, low, out)
+    p.center = f.point((s0 + split) / 2, -t / 2, zc); p.props["size"] = [round(split - s0, 4), tall, t]; c = (s0 + split) / 2; p.props["opening"] = [round(v - o, 4) for v, o in zip(hole, (c, zc, c, zc))]
+    m2.reveal(arch, low, -t, 0, face, bottom=frame)
+    for y in (0.0, -t - 0.05): m2.box((d0 - 0.10, y, low), (d0, y + 0.05, high + 0.10), frame); m2.box((d1, y, low), (d1 + 0.10, y + 0.05, high + 0.10), frame); m2.box((d0, y, high), (d1, y + 0.05, high + 0.10), frame)
+    return q
 
 
 def inner(kit, pick, material, dado=None):

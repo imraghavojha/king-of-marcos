@@ -1,15 +1,16 @@
 """The rooms of Lampasas. Whatever is lost on the campus ends in the last house before the hill, and somebody writes a number on it.
 
-Nothing here touches the shell: no panel of model.py is moved, cut or renamed. Partitions end 0.3 m below the slabs (see `House`).
+No panel of model.py is moved or renamed. Two floor pieces and two inner walls are cut for the stair, see cut.json and `tower`. Partitions end 0.3 m below the slabs (see `House`).
 x is west and y south, as in model.py. P is the floor behind the arches, U the one under the roof, G the one that looks downhill.
 """
 
 import math
+from pathlib import Path
 
 from inside import DARK, STEEL, Looks
 from props import BRASS, CARD, DARKWOOD, GOLD, INK, IRON, LINEN, LUMBER, MUGS, PAPER, RED, T3, WOOD, WOOLS, Pen, dice
-from things import (BLACK, BRIGHTS, E, IVORY, N, OAK, S, W, armchair, basket, bear, bedstead, bench, bicycle, cabinet, dress, drum, extrude, fiddle, frame, globe,
-                    globeofearth, glove, harp, horn, inner, ladder, oval, parasol, pendant, portrait, radiator, radio, sconce, stand, standard, stove, suitcase, telephone, telescope, timpani, tuba, typewriter, umbrella)
+from things import (BLACK, BRIGHTS, E, IVORY, N, OAK, S, W, allowed, armchair, basket, bear, bedstead, bench, bicycle, cabinet, carve, doorway, dress, drum, extrude, fiddle, frame, globe,
+                    globeofearth, glove, harp, horn, inner, ladder, last, oval, parasol, pendant, portrait, radiator, radio, sconce, stand, standard, stove, suitcase, telephone, telescope, timpani, tuba, typewriter, umbrella)
 
 G, P, U = 1.6, 5.2, 9.3
 ARCH = [15.74, 12.01, 8.28, 4.55, 0.82, -2.91, -6.64]  # the middles of the seven arches, west to east
@@ -20,21 +21,26 @@ LOOKS = Looks(PLASTER, SAGE, OILED, OILED, "planks#7a5232@0.15", OILED, 1.05)
 BARE = Looks("plaster#d3cab4@0.2", None, None, OILED, "planks#7a5232@0.15", OILED)
 
 
+CUT = allowed(Path(__file__).resolve().parent); UP = CUT.get("A.f3.8")  # the stair to the upper floor is ready and waits for this one piece
+
+
 def rooms(h):
-    kit = h.kit; b = dress(h, LOOKS)
+    kit = h.kit; b = dress(h, LOOKS); [carve(b, n, c["hole"]) for n, c in CUT.items() if "hole" in c]
     inner(kit, lambda p: p.name.startswith("A.") and p.name.split(".")[2] in "23", BRICK); inner(kit, lambda p: p.name.startswith("A.") and p.name.split(".")[2] in "01", "brickPainted#cfc6b2@0.3"); inner(kit, lambda p: p.name[0] in "BC", "brickPainted#d8cfba@0.25")
+    for n, z in (("A.e0.2.3", P), ("A.e0.1.3", G)): doorway(b, h.blocks["A"].facades[0], n, 13.75, (13.8, 14.8, z, z + 2.15), "stucco#a68463@0.35", OILED)
     for p in kit.panels:  # boards underfoot, painted boards overhead
         if p.kind == "floor" and p.name[:3] in ("A.f", "B.f", "C.f"):
             for (_, inside, _t), m in p.meshes.items():
                 for old, new in (("tileFloor#c9c2b2@0.25", BOARDS), ("ceilingTile#e4e1da@0.1", "planks#cbbd9f@0.2")):
                     if old in m.parts: m.parts[new] = m.parts.pop(old)
     walls(b); hall(b); corridor(b); keeper(b); menders(b); gloves(b); bears(b); describe(b); strongroom(b); tower(b)
-    quilt(b); orchestra(b); watcher(b); landing(b); porter(b); sorting(b); tags(b); kitchen(b); below(b); names(kit)
+    quilt(b); orchestra(b); watcher(b); landing(b); porter(b); sorting(b); tags(b); kitchen(b); below(b); names(kit); stair(b); UP and upward(b); last(kit)
 
 
 def names(kit):
     for n, q, note in (("Lost property, public side", (4.55, -13.4, P), "behind the arches; the glass reaches the floor, break it to walk in"), ("Lost property, between the shelves", (8.28, -9.6, P), ""), ("Corridor of coats", (2.0, -6.6, P), ""), ("The keeper", (13.2, -1.5, P), ""), ("Umbrella and bicycle menders", (6.9, -0.9, P), ""), ("Room of single gloves", (-0.9, -3.6, P), ""), ("The bears wait", (-6.9, 1.0, P), "glass arch to the next room"), ("Where people describe it", (-13.2, 1.6, P), "window at eye level on the plaza side"), ("Strong room", (-12.0, 6.2, P), "")): kit.place("Lampasas, plaza floor", n, q, note)
-    for n, q, note in (("Lost orchestra", (4.55, -9.0, U), "no way up yet, see NOTES"), ("The quilt", (12.0, -9.4, U), ""), ("The watcher", (-4.2, -10.4, U), "telescope on Old Main"), ("Upper corridor", (4.0, -6.6, U), ""), ("Kitchen", (12.2, -3.9, U), "")): kit.place("Lampasas, upper floor", n, q, note)
+    for n, q, note in (("Lost orchestra", (4.55, -9.0, U), "up the stair in the corridor" if UP else "no way up yet, see NOTES"), ("The quilt", (12.0, -9.4, U), ""), ("The watcher", (-4.2, -10.4, U), "telescope on Old Main"), ("Upper corridor", (4.0, -6.6, U), ""), ("Kitchen", (12.2, -3.9, U), "")): kit.place("Lampasas, upper floor", n, q, note)
+    for n, q, note in (("Stair, head", (5.8, 6.0, P), "through the menders' room"), ("Stair, foot", (5.8, 12.9, G), ""), ("Things that need a truck", (5.8, 1.6, G), "")): kit.place("Lampasas, stair in the tower", n, q, note)
 
 
 def walls(b):
@@ -209,7 +215,7 @@ def menders(b):
     for i in range(3): w.box(-1.9 + i * 0.9, 0.02, 1.42, -1.2 + i * 0.9, 0.12, 1.52, OAK, "v-")
     bicycle(b.pen(7.4, 1.0, z), 0, 0, 0, 0.5, 1, flip=True, wheels=(1, 0)); bicycle(b.pen(9.7, -2.0, z), 0, 0, 0, math.pi / 2 + 0.05, 5); b.wall(10.42, 0.3, z, E).note(0, 1.45, ("DONE WHEN", "IT IS DONE"), 0.36, 0.26)
     q = b.pen(8.1, 0.5, z); q.stool(0, 0, 0, 0.42); q.cyl(-0.9, 1.2, 0, 0.25, 0.14, "steel#6d6e70@0.4", 8, 0.17); w = b.wall(10.42, 2.6, z, E); [w.box(-1.1, 0, h, 1.1, 0.26, h + 0.03, OAK, "v-") for h in (0.5, 0.95)]; [w.at(-0.9 + 0.36 * i, 0.13, 0.53 + 0.45 * (i % 2)).boots(0, 0, 0, 0, ("canvas#3b2a20@0.4", "canvas#7a5a3a@0.4", "canvas#2a2a2e@0.3")[i % 3]) for i in range(6)]
-    pendant(b, 6.9, -3.0, z + 3.8, 1.0, "lampasas0", 420, 6); pendant(b, 4.9, 1.6, z + 3.8, 1.5, "lampasas0", 460, 6); radiator(b.wall(8.28, 4.5, z, N), 0, 1.2); b.wall(6.4, 4.5, z, N).coat(0.0, 1.75, 4, 1.0)
+    pendant(b, 6.9, -3.0, z + 3.8, 1.0, "lampasas0", 420, 6); pendant(b, 4.9, 1.6, z + 3.8, 1.5, "lampasas0", 460, 6); radiator(b.wall(8.28, 4.5, z, N), 0, 1.2); b.wall(4.4, 4.5, z, N).coat(0.0, 1.75, 4, 1.0)
 
 
 def gloves(b):
@@ -288,11 +294,34 @@ def strongroom(b):
     b.wall(-12.0, 4.68, z, S).write("THEY WALKED OUT WITHOUT THEM", 0, 1.25, 0.09, OILED, 0.03, fit=2.6); b.wall(-17.6, 7.0, z, W).note(0, 1.4, ("COUNT TWICE", "SAY NOTHING"), 0.36, 0.26); b.pen(-10.6, 6.7, z).stool(0, 0)
 
 
+def clockface(w, u, h, r, hour, minute):
+    w.shape(oval(u, h, r, r, 12), DARKWOOD, 0.03); w.shape(oval(u, h, r * 0.86, r * 0.86, 12), IVORY, 0.036)
+    for a, l, wide in ((T3 * hour / 12 + T3 * minute / 720, 0.45, 0.022), (T3 * minute / 60, 0.7, 0.014)): w.bar((u, 0.042, h), (u + r * l * math.sin(a), 0.042, h + r * l * math.cos(a)), wide, 0.004, INK, up=(0, 1, 0))
+
+
 def tower(b):
-    """The stair tower. The stair was taken out in 1987, on the day of the canoe."""
-    for z, k in ((P, 1), (G, 0)):
-        q = b.pen(6.4, 9.0, z); ladder(q, (-1.2, 1.4, 0), (-1.2, 3.2, 2.9), 0.42, 8) if k else None; [q.bar((-0.5 + 0.12 * i, 5.6, 0.0), (-0.4 + 0.12 * i, 5.72, 2.2 + 0.1 * (i % 2)), 0.10, 0.03, LUMBER) for i in range(5)]
-        w = b.wall(6.4, 14.6, z, N); k and w.note(0.8, 1.4, ("STAIR", "WENT OUT", "BACK SOON"), 0.4, 0.4, "paint#d8c07a@0.12", 0.03); q.box(-1.3, -3.2, 0, -0.5, -2.6, 0.5, CARD); q.box(-1.2, -3.15, 0.5, -0.7, -2.7, 0.8, CARD); pendant(b, 6.4, 8.8, z + (4.5 if k else 3.3), 1.0, "lampasas1", 260, 6)
+    """The stair was taken out in 1987, on the day of the canoe. Somebody has found one and handed it in."""
+    q = b.pen(5.6, 13.6, P); q.box(-0.5, -0.4, 0, 0.3, 0.2, 0.5, CARD); q.box(-0.4, -0.35, 0.5, 0.1, 0.1, 0.8, CARD); q = b.pen(7.2, 13.7, P); armchair(q, 0, 0, math.pi + 0.4, "canvas#5c7048@0.35"); q.books(0.75, 0.2, 0, 5, 33)
+    w = b.wall(6.4, 14.6, P, N); w.note(0.9, 1.4, ("STAIR", "WENT OUT", "BACK SOON"), 0.4, 0.4, "paint#d8c07a@0.12", 0.03); w.note(0.35, 1.36, ("CAME BACK", "NO QUESTIONS", "ASKED"), 0.4, 0.4, PAPER, -0.05)
+    q = b.pen(6.0, 14.0, G); [q.bar((-0.7 + 0.12 * i, 0.4, 0.0), (-0.6 + 0.12 * i, 0.56, 2.2 + 0.1 * (i % 2)), 0.10, 0.03, LUMBER) for i in range(5)]; q.box(0.7, -0.2, 0, 1.4, 0.45, 0.5, CARD); q.box(0.8, -0.1, 0.5, 1.3, 0.35, 0.8, CARD)
+    pendant(b, 5.75, 6.0, P + 4.5, 1.6, "lampasas1", 300, 6); pendant(b, 5.75, 12.6, P + 4.5, 1.6, "lampasas1", 260, 6); pendant(b, 5.7, 8.0, G + 3.3, 0.9, "lampasas0", 260, 5.5); pendant(b, 6.4, 13.2, G + 3.3, 0.9, "lampasas0", 260, 5.5)
+
+
+def stair(b):
+    """From the plaza floor to the one that looks downhill, along the west wall of the tower. It carries a tag like everything here."""
+    look = {"tread": OAK, "riser": OILED, "stringer": OILED, "rail": {"top": OILED, "bars": "paint#cdbfae@0.1"}}
+    b.stairs("tower.down", (7.24, 12.15, G), (7.24, 7.0, P), 1.22, 1, steps=21, open_sides=(-1,), under="planks#cbbd9f@0.2", **look)
+    b.rail("tower.r1", (6.5, 7.05), (6.5, 11.05), P, 2, rail=look["rail"]); b.rail("tower.r2", (6.5, 11.05), (7.88, 11.05), P, 2, rail=look["rail"])
+    q = b.pen(6.42, 7.35, P, math.pi / 2); q.pin(-0.24, 0.38, 0.24, 0.84, PAPER, 0.03); [q.write(s, 0, 0.72 - 0.085 * i, 0.055, INK, 0.036, fit=0.42) for i, s in enumerate(("STAIR, 21 STEPS", "FOUND BEHIND", "THE THEATRE", "WHO MISSES IT?"))]
+    w = b.wall(7.9, 7.0, P, E)  # lost hours: every clock was handed in stopped, and they hang down the wall beside the steps
+    for i, (u, hour, minute) in enumerate(((0.4, 8, 5), (1.15, 9, 40), (1.9, 11, 55), (2.75, 2, 20), (4.0, 4, 45))): clockface(w, u, 1.65 - 0.7 * u, 0.2 + 0.03 * (i % 3), hour, minute)
+
+
+def upward(b):
+    """From the corridor of coats to the portraits above it, against the north wall."""
+    look = {"tread": OAK, "riser": OILED, "stringer": OILED, "rail": {"top": OILED, "bars": "paint#cdbfae@0.1"}}
+    b.stairs("coats.up", (6.05, -7.6, P), (0.2, -7.6, U), 1.18, 2, steps=24, open_sides=(-1,), under="planks#cbbd9f@0.2", **look)
+    b.rail("coats.r1", (0.25, -6.95), (3.67, -6.95), U, 3, rail=look["rail"]); b.rail("coats.r2", (3.67, -6.95), (3.67, -8.18), U, 3, rail=look["rail"])
 
 
 # Under the roof.
@@ -412,7 +441,7 @@ def below(b):
     q = b.pen(-7.1, 3.4, z); [q.cyl(0.85 * i, 0.3, 0, 0.55, 0.34, "steel#8a8f92@0.35", 9, 0.38, top="paint#6d8a92@0.1") for i in range(3)]; b.wall(-1.04, 4.5, z, N).note(0, 1.5, ("SOCKS HAVE", "FEELINGS"), 0.36, 0.26); pendant(b, -5.2, -0.7, z + 3.3, 0.9, "lampasas0", 420, 7); pendant(b, 0.4, 1.1, z + 3.3, 0.9, "lampasas0", 420, 7)
     q = b.pen(1.5, 3.2, z); [q.bar((-0.45 + 0.9 * k, -0.2, 0), (0.45 - 0.9 * k, 0.2, 0.84), 0.03, 0.03, LUMBER) for k in (0, 1)]; q.box(-0.65, -0.2, 0.84, 0.65, 0.2, 0.88, LINEN, ""); q.box(0.2, -0.07, 0.88, 0.45, 0.07, 0.97, IRON); [basket(b.pen(-3.4, 3.7, z), 0.7 * i, 0, 0.28, 0.4, BRIGHTS[(i * 3) % 8]) for i in range(4)]; w = b.wall(-0.6, -2.92, z, S); [w.box(-1.5, 0, h, 1.5, 0.3, h + 0.03, LUMBER, "v-") for h in (0.6, 1.1, 1.6)]; [w.box(-1.4 + 0.29 * i, 0.04, h + 0.03, -1.18 + 0.29 * i, 0.26, h + 0.13 + 0.05 * ((i + j) % 3), BRIGHTS[(i * 3 + j) % 8]) for i in range(10) for j, h in enumerate((0.6, 1.1, 1.6))]; w.write("LEFT.   RIGHT.   BOTH?", 0, 1.98, 0.10, ink, 0.008)
     m = b.part("wardrobe", 8.6, 3.75, 9.9, 4.4, z, z + 2.0, 1); q = Pen(m, 9.25, 4.08, z, math.pi); q.box(-0.65, -0.32, 0, 0.65, 0.32, 2.0, DARKWOOD); q.box(-0.7, -0.32, 1.95, 0.7, 0.37, 2.05, OILED, ""); [q.pin(k * 0.32 - 0.27, 0.15, k * 0.32 + 0.27, 1.85, OILED, 0.325) for k in (-1, 1)]; q = b.pen(8.9, -2.0, z); q.m.lathe([(0.75, 0.35), (0.42, 0.95), (0.55, 0.95), (0.25, 1.55), (0.36, 1.55), (0.0, 2.35)], q.o, "canvas#4c5f42@0.5", 9); q.cyl(0, 0, 0, 0.36, 0.07, LUMBER, 6); [q.cyl(0.52 * math.cos(i * 1.9) * (1 - i / 14), 0.52 * math.sin(i * 1.9) * (1 - i / 14), 0.62 + 0.13 * i, 0.72 + 0.13 * i, 0.045, BRIGHTS[i % 8], 6, 0.03) for i in range(11)]
-    q = b.pen(6.0, 3.4, z, math.pi); q.box(-1.0, -0.42, 0.12, 1.0, 0.36, 0.42, "canvas#7a5a4a@0.4"); q.box(-1.0, -0.5, 0.12, 1.0, -0.36, 0.88, "canvas#7a5a4a@0.4"); [q.box(k * 1.0, -0.5, 0.08, k * 1.18, 0.36, 0.64, "canvas#6a4a3c@0.4") for k in (-1, 1)]; bear(q, -0.6, 0.0, 0.42, 0.2, 0, 1.4); q = b.pen(4.0, -2.2, z); q.box(-0.4, -0.3, 0, 0.4, 0.3, 0.6, "steel#7a2a26@0.3"); [q.pin(-0.33 + 0.24 * i, 0.12, -0.15 + 0.24 * i, 0.5, GOLD, 0.304) for i in range(3)]; q.box(-0.36, -0.26, 0.6, 0.36, 0.2, 1.5, "paint#c9b48c@0.2"); q.shape(oval(0, 1.1, 0.25, 0.25, 12), "paint#ffd28a@0!0.4", 0.205); w = b.wall(6.4, -2.92, z, S); w.write("PLEASE COME WITH A TRUCK", 2.0, 2.35, 0.13, ink, 0.008, fit=3.4)
+    q = b.pen(3.5, 0.1, z, -math.pi / 2); q.box(-1.0, -0.42, 0.12, 1.0, 0.36, 0.42, "canvas#7a5a4a@0.4"); q.box(-1.0, -0.5, 0.12, 1.0, -0.36, 0.88, "canvas#7a5a4a@0.4"); [q.box(k * 1.0, -0.5, 0.08, k * 1.18, 0.36, 0.64, "canvas#6a4a3c@0.4") for k in (-1, 1)]; bear(q, -0.6, 0.0, 0.42, 0.2, 0, 1.4); q = b.pen(4.0, -2.2, z); q.box(-0.4, -0.3, 0, 0.4, 0.3, 0.6, "steel#7a2a26@0.3"); [q.pin(-0.33 + 0.24 * i, 0.12, -0.15 + 0.24 * i, 0.5, GOLD, 0.304) for i in range(3)]; q.box(-0.36, -0.26, 0.6, 0.36, 0.2, 1.5, "paint#c9b48c@0.2"); q.shape(oval(0, 1.1, 0.25, 0.25, 12), "paint#ffd28a@0!0.4", 0.205); w = b.wall(6.4, -2.92, z, S); w.write("PLEASE COME WITH A TRUCK", 2.0, 2.35, 0.13, ink, 0.008, fit=3.4)
     q = b.pen(6.4, 0.6, z)  # things too big for the shelves
     for i in range(3): q.at(-2.6 + 0.35 * i, 2.8, 0, 0.0).bar((0, 0, 0), (0.1, 0.55, 2.0), 0.09, 0.02, ("paint#7a2a2a@0.2", "paint#2f5563@0.2", "paint#c9932f@0.2")[i], up=(0, 1, 0))
     for i, (u, v) in enumerate(((-1.6, -1.4), (-1.0, -1.5), (-1.3, -0.8))): q.cyl(u, v, 0.03, 0.62, 0.16, "paint#c8642c@0.2", 7, 0.03); q.box(u - 0.2, v - 0.2, 0, u + 0.2, v + 0.2, 0.03, "paint#c8642c@0.2")

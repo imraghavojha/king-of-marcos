@@ -13,10 +13,10 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| The count, middle of the room | -335.96 | 6.25 | 143.61 | no way up yet, see NOTES |
+| The count, middle of the room | -335.96 | 6.25 | 143.61 | no way in yet, see NOTES |
 | Window to the Quad | -336.54 | 6.25 | 139.65 | signal lamp; looks north over the forecourt |
 | Window to town | -332.31 | 6.25 | 146.41 | telescope; looks down the road |
-| Bunks | -332.32 | 9.75 | 142.27 | through the window of either wing |
+| Bunks | -332.32 | 9.75 | 142.27 | up the stair in the waiting hall, through the thin wall into the drill hall, through the window |
 | Behind the banners | -340.85 | 9.75 | 143.32 | twelve coats, twelve suitcases |
 
 ## Trauth-Huffman, ground floor
@@ -29,11 +29,21 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Advising | -323.5 | -5.35 | 133.48 | break a window beside the forecourt to walk in |
 | Corridor of the advisers | -291.02 | -5.35 | 130.3 |  |
 
+## Trauth-Huffman, stair in the west wing
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Stair, foot | -357.83 | -5.35 | 138.55 | in the waiting hall |
+| Stair, first floor | -358.59 | -0.55 | 138.87 |  |
+| Stair, second floor | -358.59 | 4.05 | 138.87 |  |
+| Stair, head | -358.59 | 8.85 | 138.87 | the wall to the drill hall is drywall and falls to a few shots |
+| Drill hall | -349.59 | 8.85 | 140.97 |  |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`arch` 3, `trauth0` 16, `trauth1` 39, `trauth2` 12, `trauth3` 12, `trauth4` 10
+`arch` 3, `trauth0` 16, `trauth1` 39, `trauth2` 14, `trauth3` 14, `trauth4` 12
 
 ## Confirmed and guessed
 
