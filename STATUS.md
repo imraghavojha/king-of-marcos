@@ -18,7 +18,7 @@ step: mission 4, life: all ten are done and tested in the simulation. Nobody has
 - `lab -- moments 04`: the output is identical to the one before I began.
 - `gladiator.test.ts`: 14 of 14.
 - The eight other test files that load this mission or the campaign: the same 14 failures with and without my work.
-- `tests/sim` with the first four in it: 11 of 644 fail, as many as on `build` before I began. I kept only the number from that first run, not the names. Now it is 5, 164, 185, 214, 250, 450, 451, 464, 470, 578 and 608; 250 is "a pedestrian cannot walk through an empty sedan". Not run again with all ten.
+- `tests/sim` with all ten in it: 11 of 644 fail, and the same 11 fail in a copy of the branch from before I began: 5, 164, 185, 214, 250, 450, 451, 464, 470, 578 and 608 in the run. 250 is "a pedestrian cannot walk through an empty sedan".
 - Not measured: how much it helps somebody alone. The players of the lab do not go looking for it, so 8.7 times down in ten minutes will not change in the lab by itself.
 - Not tested: how anything looks. It has been counted and measured, not seen.
 
