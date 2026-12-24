@@ -27,11 +27,20 @@ const TRAY: Hit[] = [['spoon', 3], ['hit.clang', -12, 0.06]], DOWN: Hit[] = [['i
 
 /** The loudspeaker of the library, between the floors. */
 const CEILING: [number, number, number] = [-402, 8.6, 30.5];
+/** The seven fires in the car park of mission 4, as in FIRES of road.ts, and where the horses come out from under the bridge. */
+const FIRES: [number, number, number][] = [[1393.1, -35, -228.7], [1392, -35, -253.8], [1417.8, -35, -260.1], [1418.5, -35, -286.5], [1442.6, -35, -284.4], [1442.2, -35, -311.7], [1469.6, -35, -314.1]], BRIDGE: [number, number, number] = [1412.9, -34.7, -360];
+/** Talk stops at a fire. That is the warning, and it has to say which fire. Then they get up, with iron. */
+const uneasy = Object.fromEntries(FIRES.flatMap((at, k): [string, Told][] => [
+  [`road/turn${k}`, near(at, ['tell.hears.thing', 4, 0, WARN], ['plate.move', 14, 0.25, URGENT])],
+  [`road/up${k}`, near(at, ['strike.shout', 3, 0, WARN], ...again(3, 0.22, ['mail.move', 16, 0.2, URGENT]), ['blade.draw', 4, 0.7, WARN])],
+  [`road/heat${k}`, mute('not a thing: how uneasy that fire is')]]));
 /** Where the one sits who was to watch the stairs of the first night. */
 const STAIRS: [number, number, number] = [3536.17, -30.9, -268.88];
 
 export const DETAIL: Record<string, Record<string, Told>> = {
   '02': {
+    // The things themselves. What somebody does with them is `/used`.
+    'life/kettle': thing, 'life/receipt': thing, 'life/wash': thing, 'life/phones': thing, 'life/drill': thing, 'life/wedding': thing, 'life/window': thing, 'life/roof': thing, 'life/towels': thing,
     'people/met': t(['crowd.gasp', -5], ['shelf.creak', 0, 0.4]), 'horn/stuck': goes(14, ['film.bus.horn', -4, 0, 0, 1.5], [['car.horn', 3, 0, OPEN]]), 'ines/window': thing, 'ines/seen': t(['strike.shout', 3, 0, WARN], ['shield.clack', 3, 0.3]),
     'ines/open': { ...goes(40, ['alarm.car', 0], [['car.door', 4]], 'ines/window'), hush: 0 }, 'ines/afoot': t(['car.door', 2], ...steps(3, 'foot.wet', 14, 0.35, 0.4)), 'ines/in/#': t(['car.door', 3]), 'ines/home': ends('ines/', t(['car.door', 2], ['crowd.gasp', -8, 0.5])),
     'sign/dark': t(['light.clunk', 4]), 'fit/one': t(['gear', 8], ['car.body', -4, 0.5]), 'fit/two': t(['gear', 8], ['car.body', -4, 0.5]), 'down/*': t(['break.wood', 5, 0, OPEN], ['cloth.snap', 5, 0.08], ['imp.wood', 2, 0.35]),
@@ -67,6 +76,18 @@ export const DETAIL: Record<string, Record<string, Told>> = {
     'life/shirts/wring': t(['drop.gutter', 5], ['drop.gutter', 5, 0.1], ['drop.gutter', 4, 0.25], ['drop.gutter', 3, 0.5]), 'life/shirts/hang': t(['cloth.snap', -7]), 'life/shirts/warm': look, 'life/shirts/held': t(['cloth.snap', -9]),
   },
   '04': {
+    // The road home. A car park full of men who have nobody left to obey. Low voices, seven fires, and one hears which of them has gone quiet.
+    ...uneasy, 'road/who': mute('not a thing: who is lame and who is carried'), 'road/lift': mute('heard as road/helped'),
+    'road/begin': t(['door.blow', -6], ['crowd.murmur.small', 0, 0.4, OPEN], ['fire.small', -4, 0.4, OPEN]), 'road/enough': near('ahead', ['tell.grumbles', 5, 0, OPEN], ['mail.move', 14, 0.5], ['mail.move', 13, 0.8], ['plate.move', 12, 1.2]),
+    'road/asks': near('ahead', ['cloth.snap', -8, 0, URGENT]), 'road/lift/asks': near('road/lift', ['heave.strain.wood', 1, 0, OPEN], ['tell.grumbles', 3, 0.3]), 'road/helped': near('road/lift', ['heave.creak.wood', 2, 0, URGENT], ['imp.wood', 7, 0.5, OPEN], ['cart.roll', -6, 0.9]),
+    'road/wait': near('behind', ['foot.gravel', 13, 0, URGENT], ['foot.gravel', 12, 0.6]), 'road/late': near('ahead', ...steps(6, 'foot.grass', 15, 0.32)), 'road/ride': mute('heard as road/in'), 'road/in': near('ahead', ['imp.wood', 2], ['cloth.snap', -10, 0.4], ['shelf.creak', -2, 0.5]), 'road/out': near('ahead', ['shelf.creak', -3], ['foot.gravel', 14, 0.4], ['foot.gravel', 13, 0.7]),
+    'road/room': still(1.6, ['mail.move', 13]), 'road/sir': still(1.2, ['horse.harness', 4], ['mail.move', 13, 0.2]),
+    // Three horses. From here on one listens to them: they come, stand at a fire, and either ride on or come over.
+    'road/come': near(BRIDGE, ['horse.neigh', 5, 0, WARN], ['horse.gallop.road', 5, 0.7, BIG], ['horse.gallop.road', 4, 0.95, BIG, 0.93], ['fire.catch', 3, 0.5, OPEN]), 'road/ask': near('ahead', ['horse.snort', 6, 0, WARN], ['horse.harness', 6, 0.2, OPEN], ['horse.harness', 5, 0.7, OPEN]),
+    'road/looks': still(2.6), 'road/away': near('ahead', ['horse.neigh', 2, 0.6, OPEN], ['horse.gallop.road', 5, 1.2, BIG]), 'road/silent': near('ahead', ['tell.grumbles', 0], ['horse.snort', 3, 1]), 'road/tells': near('ahead', ['plate.move', 13, 0, URGENT], ['horse.harness', 6, 0.7, WARN], ['horse.walk', 6, 1.1, BIG]),
+    'road/found': near('ahead', ['horse.snort', 7, 0, WARN], ['blade.draw', 4, 0.4, WARN]), 'road/under': near('ahead', ['cloth.snap', -4, 0, WARN], ['horse.harness', 3, 0.2]), 'road/let': near('ahead', ['sword.thrust', -6], ['horse.harness', 4, 0.6, OPEN]), 'road/taken': near('ahead', ['body.fall', 1, 0, URGENT], ['horse.snort', 4, 0.5], ['mass.groan', -6, 0.8, OPEN]),
+    'road/strikes': near('ahead', ['hit.mail', 4, 0, WARN], ['horse.scream', 4, 0.15, WARN], ['strike.shout', 5, 0.4, WARN]), 'road/leave': near('ahead', ['horse.harness', 5, 0, OPEN], ['horse.gallop.road', 5, 0.6, BIG], ['horse.gallop.road', 3, 0.9, OPEN, 0.94]),
+    'road/up': t(['wind.gust', 1]), 'road/town': still(1.5, ['dog.bark', -10, 2.2, OPEN]), 'road/end': still(11),
     // The dogs behind the lists: they bark at whoever runs, and the king's men know what that means.
     'dogs/bark': near('life/scraps', ['dog.bark', 5, 0, WARN], ['dog.bark', 4, 0.12, WARN, 0.8], ['dog.bark', 4, 0.3, WARN, 1.2], ['dog.bark', 5, 0.55, OPEN], ['dog.bark', 3, 0.8, OPEN, 0.85], ['dog.bark', 4, 1.05, OPEN, 1.15]),
     // It has a loose wire, and everybody inside hears where you are.
@@ -228,6 +249,11 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // A campus on a day that everybody treats as a working day. The flag is what one ducks by, and the wood under the gun says how long there still is.
   '14': {
+    // The master of the gun shop, who wants to talk. The hall falls quiet for it, and his fire says when nobody watches their hands.
+    'bench/rule': still(1.5, ['tell.asks', 4, 0, WARN], ['forge.hammer', 1, 0.05, OPEN]), 'bench/come': near([-651.6, -4.4, 222.4], ['steam', 0, 0, OPEN], ['sig.lamps.out', 0, 0.6, OPEN]), 'bench/talk': near([-651.75, -4, 222], ['imp.wood', 1], ['imp.wood', 0, 0.3], ['imp.wood', 1, 0.45]), 'bench/ask': still(2),
+    'bench/yes': look, 'bench/no': look, 'bench/none': look, 'bench/by/*': mute('whose hands it is in, for the picture'), 'bench/back': near([-651.6, -4.4, 222.4], ['foot.concrete', 16, 0, URGENT], ['steam', -3, 0.4, OPEN], ...again(4, 0.7, ['forge.hammer', 0, 0.9, OPEN])),
+    'bench/look': still(1.2, ['tell.hears.thing', 4, 0, WARN]), 'bench/taken': near('proof', ['pickup.gun', 2, 0, URGENT]), 'bench/laid': near('lay', ['imp.metal', 0], ['imp.wood', 0, 0.02]), proof: mute('heard as bench/taken'), lay: mute('heard as bench/laid'),
+    'bench/won': near([-654.3, -3.9, 225.1], ['chain', 8, 0, BIG], ['sig.pin.out', 4, 0.2, OPEN]), 'bench/caught': near([-654.3, -3.9, 225.1], ['gear', 8, 0, URGENT], ['strike.shout', 6, 0.5, WARN]), 'bench/drawn': near([-651.6, -4.4, 222.4], ['strike.shout', 6, 0, WARN], ['imp.wood', 5, 0.1]), 'bench/silent': near([-651.6, -4.4, 222.4], ['imp.wood', 6, 0, WARN], ['tell.grumbles', 5, 0.4, OPEN]), 'bench/stays': near([-654.3, -3.9, 225.1], ['chain', 2], ['tell.grumbles', 0, 0.6]),
     // The captain's gun, and those who stand in its way: all of them have to hear that it is lit, and where from.
     'way/hush': still(1.4, ['heave.creak.wood', 5, 0, OPEN]), 'way/on': near('ahead', ['strike.shout', 1, 0, OPEN], ['mass.stir', 1, 0.3, OPEN]), 'way/off': near('ahead', ['mass.groan', -4, 0, OPEN]), 'way/arm': near('ahead', ['strike.shout', 7, 0, WARN], ...again(4, 0.12, ['mail.move', 13, 0.35, OPEN]), ['mass.still', 0, 0.5, OPEN]),
     'way/dud': near('ahead', ['fuse', 3, 0, WARN], ['lantern.snuff', 6, 0.7, WARN], ['sig.laugh.few', 3, 1.3, OPEN]), 'way/lights': near('ahead', ['fire.catch', 6, 0, WARN], ['fuse', 5, 0.1, WARN]),
@@ -242,6 +268,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // The first night. Three men and a car that answers, one who sleeps on the stairs, a door that is too heavy for three.
   '01': {
+    'home/box': near('box', ['shelf.creak', 2, 0, URGENT], ['imp.metal', -2, 0.25], ['cloth.snap', -8, 0.5], ['shell.shotgun', 0, 0.7]),
     'life/car/answers': t(['sig.car.chirp', 3, 0, BIG], ['sig.car.chirp', 3, 0.9, OPEN], ['sig.car.chirp', 3, 1.8, OPEN], ['sig.car.chirp', 3, 2.7, OPEN], ['sig.car.chirp', 3, 3.6, OPEN]), 'life/monitor/speaks': t(['film.buzz', 2], ['tell.grumbles', 4, 0.2]), 'life/door/open': t(['shelf.creak', 3]), 'life/door/shut': t(['car.door', 4, 0, URGENT]), 'life/door/wedged': t(['imp.wood', 1], ['shelf.creak', 1, 0.2]),
     'life/chalk': t(['cloth.snap', -14]), 'life/chalk/again': t(...again(5, 0.45, ['chalk', 2])), 'life/star': t(['light.clunk', -4]), 'life/star/off': t(['sig.lamps.out', -2, 0, OPEN]), 'life/star/on': t(['light.clunk', 1, 0, OPEN], ['sig.lamps.hum', -4, 0.1]), 'life/star/spoiled': t(['tell.flinches', 3], ...steps(5, 'mail.move', 13, 0.26, 0.2)),
     'life/fire': t(['spoon', 2], ['supper', 0, 0.4]), 'life/pot': t(['hit.clang', 4, 0, URGENT]), 'life/fire/spoiled': t(['steam', 4], ['splash.big', -10, 0.05], ...steps(4, 'mail.move', 13, 0.26, 0.5)), 'life/ice/falls': t(['bone', -5], ['hit.clang', -14, 0.03]), 'life/ice': t(...again(9, 0.07, ['bone', 0], 0.6), ['break.glass', -10, 0.1]), 'life/ice/spoiled': t(['bone', 0], ['tell.flinches', 3], ...steps(4, 'mail.move', 13, 0.26, 0.3)),
@@ -273,6 +300,9 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // What is on the list of a mission that has only a plan so far.
   '15': {
+    // A cask on the rail: 1.3 seconds of wood that creaks, 1.6 in which it falls, and then every floor hears it. Whoever stands below has the creaking to get away.
+    'hall/cask/west': near([-1341.4, 30.4, 225.2], ['heave.creak.wood', 9, 0, WARN], ['heave.creak.wood', 8, 0.65, WARN, 1.15], ['boulder.pass', 3, 1.4, BIG], ['heave.boom', 5, 2.9, BIG], ['heave.break.wood', 7, 2.9, BIG]), 'hall/cask/east': near([-1274.3, 30.4, 270.3], ['heave.creak.wood', 9, 0, WARN], ['heave.creak.wood', 8, 0.65, WARN, 1.15], ['boulder.pass', 3, 1.4, BIG], ['heave.boom', 5, 2.9, BIG], ['heave.break.wood', 7, 2.9, BIG]),
+    'hall/hammer': near('hall/hammer', ['cloth.snap', -10], ['gear', -4, 0.1]), 'hall/switch': mute('heard as hall/dark'),
     // Blanco Hall, from the cellar to the roof. What one plays by is what they hear and where it was: the pans on the string, the scaffold, the bell, and the feet of the watch that goes where it was loud.
     'hall/hm': near('ahead', ['tell.asks', -2, 0, URGENT]), 'hall/shout': near([-1334.5, 28, 213], ['strike.shout', 6, 0, WARN], ...steps(5, 'foot.wood', 18, 0.24, 0.5, OPEN)), 'hall/bell': near([-1341.2, 28.4, 220.7], ...again(9, 0.42, ['sig.bell.hand', 5, 0, BIG], 0.4)),
     'hall/stopped': near([-1334.5, 26.6, 213], ['body.fall', 0]), 'hall/boy/wakes': near([-1334.5, 27.8, 213], ['chairs', -8, 0, URGENT], ['tell.asks', -8, 0.5]), 'hall/silent': near([-1341.2, 28.4, 220.7], ['cloth.snap', 0, 0, URGENT], ['cloth.snap', 0, 0.5, URGENT], ['chain', -8, 0.9], ['cloth.snap', -2, 1.5]),
@@ -284,7 +314,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
     'hall/post/south': near([-1320.4, 32.4, 241.6], ...steps(9, 'foot.gravel', 20, 0.17, 0, BIG), ['shield.clack', 6, 1.8, WARN]), 'hall/post/mast': near([-1326.4, 32.4, 216.4], ['strike.shout', 6, 0, WARN], ...steps(9, 'foot.gravel', 20, 0.17, 0.2, BIG), ['shield.clack', 6, 2, WARN]),
     'hall/dark': near([-1363.6, 19, 174.3], ['light.clunk', 7, 0, WARN], ['sig.lamps.out', 5, 0.05, BIG]), 'hall/lantern': near([-1339.6, 30, 224.4], ['lantern.shutter', 6, 0, WARN], ...steps(6, 'foot.wood', 16, 0.36, 0.5, OPEN)), 'hall/light': near([-1363.6, 19, 174.3], ['light.clunk', 7, 0, WARN], ['sig.lamps.hum', 2, 0.1, OPEN]),
     'hall/strings': near('hall/strings', ['rope.cut', 4, 0, URGENT], ['sig.cans', -10, 0.2]), 'hall/pans/1': near([-1355.2, 25, 192], ['sig.cans', 7, 0, BIG], ['hit.clang', -2, 0.25, OPEN], ['sig.cans', 2, 0.5, OPEN]), 'hall/pans/2': near([-1355.2, 27.9, 192], ['sig.cans', 7, 0, BIG], ['hit.clang', -1, 0.2, OPEN], ['sig.cans', 3, 0.45, OPEN]),
-    'hall/crash': near([-1322, 26, 255], ['heave.crack.wood', 7, 0, BIG], ['heave.break.wood', 9, 0.35, BIG], ['collapse.fall', 4, 0.6, BIG], ['heave.hit.wood', 7, 1.3, OPEN], ['collapse.settle', 0, 2.2, OPEN]), 'hall/in': still(1.6, ['imp.glass', -8]), 'hall/bag': mute('they only stand and wait outside'),
+    'hall/crash': near([-1322, 26, 255], ['heave.crack.metal', 7, 0, BIG], ['heave.break.metal', 6, 0.35, BIG], ['collapse.fall', 3, 0.6, BIG], ['heave.hit.metal', 8, 1.1, BIG], ['heave.hit.metal', 7, 1.7, BIG], ['collapse.settle', 0, 2.2, OPEN]), 'hall/in': { ...still(1.2, ...again(5, 0.7, ['spoon', 5, 0.5, OPEN]), ['hit.clang', -14, 2.1]), at: [-1337, 24.5, 211.6] }, 'hall/bag': mute('they only stand and wait outside'),
     'gate/*': near('ahead', ['heave.break.wood', 6, 0, BIG], ['shelf.fall', 2, 0.3]),
     // A gym with three hundred beds in it. A pipe through two rooms, and a row of people who sleep: whoever hears them knows how near it is.
     'life/wall/knock': near([-1323.1, 21.8, 236.1], ['sig.pipe.knock', 2, 0, OPEN]), 'life/wall/answer': near([-1324.6, 21.8, 235.4], ['sig.pipe.answer', 2, 0, OPEN]), 'life/wall/count': t(['chalk', 0]), 'life/wall/hush': still(1.2), 'life/wall/clear': t(['sig.pipe.knock', 3, 0, OPEN], ...steps(4, 'foot.concrete', 16, 0.4, 2)), 'life/wall/met': t(['sig.laugh.one', 6], ['cloth.snap', -10, 0.3]), 'life/wall/over': t(['cloth.snap', -6], ...steps(4, 'foot.concrete', 16, 0.26, 0.2)), 'life/wall': t(['sig.pipe.knock', 3, 0, OPEN]),

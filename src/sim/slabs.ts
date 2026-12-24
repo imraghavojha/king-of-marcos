@@ -2,7 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { UNITS } from '../shared/constants.ts';
 import { anim as A, counter, unit as U } from './state.ts';
-import { launch } from './combat.ts';
+import { launch, wound } from './combat.ts';
 import { HAND } from './body.ts';
 import { mayControl, spared } from './control.ts';
 import { guardOf, rules, warned } from './pressure.ts';
@@ -27,6 +27,26 @@ export function apart(g: Game, i: number, k: number) {
   if (!c?.def.pieces?.length) return false;
   const mine = g.s.army.aboard[i] - 1;
   return mine !== on[k] && ((mine >= 0 && c.age(mine) > 0) || (on[k] >= 0 && c.age(on[k]) > 0));
+}
+/** He has left the floor with nothing under him. Whoever fights across a gap stands still, and he would stand still in the air. */
+export function dropping(g: Game, i: number, k: number) {
+  const a = g.s.army,
+    b = a.view,
+    y = b.y[i];
+  if (b.engine[i] || a.climb[i] || a.deck[i] || a.thrown[i] || b.water[i] || (!a.cling[i] && !apart(g, i, k))) return false;
+  const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.4);
+  if (under > y - 0.42) return false;
+  a.cling[i] = a.wind[i] = a.hurl[i] = 0;
+  a.vy[i] -= 0.6;
+  const to = y + a.vy[i] / 30;
+  b.y[i] = Math.max(under, to);
+  b.anim[i] = A.knockdown;
+  b.phase[i] = 0.5;
+  if (to > under) return true;
+  const hard = a.vy[i] < -12;
+  a.vy[i] = 0;
+  if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
+  return true;
 }
 const throws = new Set<number>([U.levy, U.manAtArms, U.spearman, U.knight, U.sergeant, U.penitent]);
 /** Raises an axe, a spear or a stone to throw. It takes a marksman's turn, and as long to see coming. */

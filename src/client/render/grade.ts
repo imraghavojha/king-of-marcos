@@ -27,7 +27,7 @@ export const GRADES: Record<string, Grade> = {
   // Toll Road. Late afternoon in the rain: slate blue, headlights, one pale strip of sky ahead.
   '02': grade({ navy: 0.9, warmth: -0.04, contrast: 1.24, saturation: 0.92, stops: -0.05, shadows: [-0.01, 0, 0.016], highlights: [0.01, 0.004, -0.006], clarity: 0.15, haze: 1.1, vignette: 0.32 }),
   // Dine In. Neon in the wet: black and violet, red lamps.
-  '03': grade({ navy: 0.55, warmth: -0.08, contrast: 1.24, saturation: 1.22, shadows: [-0.002, -0.006, 0.022], highlights: [0.014, -0.006, 0.01], bloom: 1.8, haze: 1.3, vignette: 0.36 }),
+  '03': grade({ navy: 0.8, warmth: -0.12, contrast: 1.24, saturation: 1.22, shadows: [0.003, -0.008, 0.028], highlights: [0.014, -0.006, 0.01], bloom: 1.8, haze: 1.3, vignette: 0.36 }),
   // New Year. The arena at night: black, torch orange, white masts through dust.
   '04': grade({ warmth: 0.02, contrast: 1.28, saturation: 1.08, shadows: [-0.004, 0, 0.008], highlights: [0.014, 0.004, -0.008], bloom: 1.6, haze: 3, vignette: 0.36 }),
   // Still Water. Lake fog: green grey, with the sun somewhere behind it.

@@ -4,7 +4,7 @@ import { ANIMS } from '../../src/shared/constants.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
 import type { BodyEvent, SimEvent, UnitId, Vec3 } from '../../src/shared/types.ts';
 import { Game, type Spawn } from '../../src/sim/index.ts';
-import { HAND, KNEE, LEGS, reel, SHIELD } from '../../src/sim/body.ts';
+import { HAND, KNEE, LEGS, reel, SHIELD, slips } from '../../src/sim/body.ts';
 import { shoot, wound } from '../../src/sim/combat.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
@@ -121,6 +121,21 @@ test('at an edge and on stairs a push is a fall, for soldiers', () => {
   run(h, 60, () => { for (const e of bodies(h)) flat.push(e.what); });
   assert.ok(!flat.includes('fall'), flat.join());
 });
+test('a car that brushes a player tells it, from the right side, and takes nothing from him', () => {
+  const g = stage([{ at: [0, 0, -60] }]), p = g.s.players[0], told: BodyEvent[] = [];
+  g.runtime.act({ vehicle: 'sedan', at: [-1.35, 0, 12], tag: 'car' });
+  const car = g.s.vehicles[0];
+  for (let t = 0; t < 60; t++) {
+    p.health = 100;
+    // Past his left, along -z, at 9 m/s.
+    Object.assign(car, { position: [-1.35, 0, 12 - t * 0.3], velocity: [0, 0, -9], rotation: [0, 0, 0, 1], speed: 9, yaw: 0 });
+    g.tick();
+    told.push(...bodies(g).filter((e) => e.player));
+  }
+  assert.ok(told.length >= 1 && told.length <= 3, JSON.stringify(told));
+  assert.ok(told.every((e) => e.cause === 'vehicle' && e.ticks === 0 && e.push[0] > 0.5 && e.push[2] < -1), JSON.stringify(told));
+  assert.equal(p.health, 100);
+});
 test('guns are as deadly as before: nobody survives a shot that used to kill', () => {
   for (const unit of ['levy', 'manAtArms', 'spearman'] as const) {
     const g = stage([{ unit }]), a = g.s.army;
@@ -152,4 +167,33 @@ test('it goes over the wire, with the list for whoever joins late, and never mor
   assert.equal(first.who, was.who);
   assert.ok(Math.abs(first.push[2] - was.push[2]) < 0.1 && Math.abs(first.metres - was.metres) < 0.05);
   assert.ok(ANIMS.length < 64);
+});
+
+test('who is off his feet for a second gets up alive, and a real fall still kills', () => {
+  const g = stage([{}, { at: [4, 0, -12] }]), a = g.s.army;
+  a.stun[0] = 40;
+  a.stun[1] = 60;
+  a.view.y[1] = 14;
+  run(g, 50);
+  assert.equal(a.stun[0], 0);
+  assert.ok(a.hp[0] > 0, 'he lay on level ground');
+  assert.ok(!(a.hp[1] > 0), 'and he fell fourteen metres');
+});
+test('on a floor that tips he is told to fall once, and to get up once he stands again', () => {
+  const course = { pit: -60, pieces: [{ id: 'floor', at: [0, 20, 0] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [16, 0.2, 14] as Vec3 }], keys: [{ t: 1, turn: [0, 0, 0] as Vec3 }, { t: 3, turn: [0, 0, 0.35] as Vec3 }, { t: 4, turn: [0, 0, 0] as Vec3 }] }] };
+  const g = new Game(config(5), { capacity: 30, mission: arena({ start: [0, 20, 4], course, setup: Array.from({ length: 12 }, (_, i) => ({ spawn: { unit: 'levy' as UnitId, count: 1, fixed: true, at: [(i % 4) * 1.5 - 3, 20, -4 - Math.floor(i / 4) * 2] as Vec3 } })) }) }), a = g.s.army;
+  g.tick();
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  const said = new Map<number, string>(), slid = new Set<number>(), was: number[] = [];
+  run(g, 200, () => {
+    // Whoever slides is stunned anew in every tick.
+    for (let i = 0; i < 12; i++) {
+      if (a.stun[i] === 7 && was[i] === 7) { slid.add(a.view.id[i]); slips(g, i, [-1.2, 0, 0]); }
+      was[i] = a.stun[i];
+    }
+    for (const e of bodies(g)) if (!e.player && (e.what === 'fall' || e.what === 'up')) said.set(e.who, `${said.get(e.who) ?? ''}${e.what} `);
+  });
+  assert.ok(slid.size >= 4, `${slid.size} lost their footing`);
+  assert.equal(a.hp.slice(0, 12).filter((h) => h > 0).length, 12, 'the floor came back in time for all of them');
+  for (const id of slid) assert.equal(said.get(id), 'fall up ');
 });

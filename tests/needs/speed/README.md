@@ -111,3 +111,101 @@ Over whole evenings it is little, because nobody leads that many yet (0.2 s of 3
 | 15-open-gym | 1.45 → 1.47 | 25 → 52 | 4 → 3 | 0 → 1 |
 | 16-first-day | 0.95 → 0.94 | 112 → 126 | 6 → 4 | 3 → 3 |
 | **all** | 330 s → 329 s | | 99 → 89 | 20 → 22 |
+
+## 2. The map after a restart — `2-restart.patch` (`src/sim/acts.ts`, `src/sim/land.ts`)
+
+While the game runs, `grow()` already stops after 250 looks and goes on in the next step. After a checkpoint it did not: `remap()` had everything at once, up to 18,600 looks.
+36 of the 163 long steps were restarts, the longest 223 ms. Now a restart takes away at once what is gone, does 250 looks and leaves the rest to the steps behind it, like any other
+damage. Two cases still get the whole map at once: a save that is loaded into a fresh game, where no step is waiting, and a player who was saved on ground that the undamaged
+town does not have, for example behind a wall that fell.
+
+This is the one point where work is spread on purpose, so the game is not the same to the last digit after some restarts. With `evening.ts replay --at-once` the map is
+made in one step again, and then all 50 recordings are the same.
+
+**Can anybody tell?** `restart.ts` plays each of the 36 restarts twice from the same state on, once each way, and compares the nine seconds in which nobody attacks:
+
+- The map is finished 0 to 74 steps later, two and a half seconds at most.
+- 23 of 36 are the same to the last digit for all nine seconds.
+- In the other 13 the players themselves stand in the same place at every step, to the centimetre, and the nearest enemy is as near.
+- What differs there is men who take another way, and up to 14 men whom `regroup()` puts out of sight and who get another hidden place more than 35 m away. In 12 of the 13 such a
+  man comes into sight during the nine seconds. He would have come from somewhere else. Two of them stood at the edge of sight one step later, one of them 94 m away; nobody did before.
+- The events differ in three of the 13, by one or two hits on a soldier out of up to 18.
+- Men in sight who run on the spot for a second: 549 times before, 550 now.
+
+| what a restart costs | |
+|---|---|
+| before | the code of `build` |
+| after | points 1 to 5 |
+
+| restart | the step itself, ms | longest of the 90 behind it, ms |
+|---|---|---|
+| 14-office-hours.0, step 8250 | 223 → 84 | 9 → 9 |
+| 01-quiet-hours.0, step 9970 | 163 → 41 | 6 → 9 |
+| 14-office-hours.1, step 4861 | 156 → 75 | 5 → 11 |
+| 14-office-hours.0, step 2249 | 154 → 26 | 7 → 9 |
+| 16-first-day.0, step 4861 | 152 → 38 | 4 → 8 |
+| 09-top-down.2, step 4861 | 141 → 32 | 5 → 7 |
+| 01-quiet-hours.0, step 3969 | 136 → 16 | 3 → 12 |
+| 13-bus-loop.0, step 10862 | 136 → 29 | 3 → 5 |
+| 13-bus-loop.0, step 4861 | 134 → 26 | 4 → 9 |
+| 16-first-day.0, step 10862 | 109 → 42 | 2 → 4 |
+| 16-first-day.2, step 4861 | 101 → 41 | 2 → 7 |
+| 02-toll-road.1, step 4861 | 99 → 54 | 9 → 20 |
+| 11-last-mile.1, step 4861 | 95 → 27 | 2 → 5 |
+| 02-toll-road.0, step 4861 | 70 → 64 | 8 → 9 |
+| 15-open-gym.0, step 2772 | 58 → 22 | 13 → 12 |
+| 11-last-mile.0, step 4861 | 55 → 30 | 2 → 6 |
+| 03-dine-in.1, step 2488 | 54 → 29 | 5 → 7 |
+| 15-open-gym.0, step 8773 | 46 → 16 | 4 → 7 |
+| 06-home-court.0, step 3545 | 45 → 10 | 7 → 4 |
+| 06-home-court.1, step 3232 | 41 → 9 | 3 → 4 |
+| 12-quiet-floor.2, step 4861 | 39 → 40 | 4 → 3 |
+| 10-epiphany.0, step 4861 | 37 → 18 | 6 → 3 |
+| 07-high-water.2, step 3958 | 34 → 19 | 5 → 6 |
+| 08-command-performance.0, step 10862 | 29 → 16 | 2 → 5 |
+| 08-command-performance.0, step 15545 | 27 → 11 | 2 → 4 |
+| 08-command-performance.0, step 4861 | 27 → 23 | 4 → 8 |
+| 05-still-water.1, step 2276 | 26 → 26 | 5 → 3 |
+| 03-dine-in.0, step 2751 | 26 → 37 | 1 → 4 |
+| 05-still-water.0, step 2353 | 25 → 26 | 4 → 3 |
+| 06-home-court.2, step 3006 | 25 → 11 | 5 → 5 |
+| 03-dine-in.2, step 2712 | 24 → 81 | 5 → 9 |
+| 05-still-water.1, step 8277 | 22 → 9 | 1 → 2 |
+| 12-quiet-floor.1, step 4861 | 22 → 25 | 1 → 2 |
+| 07-high-water.1, step 3934 | 21 → 14 | 2 → 3 |
+| 07-high-water.3, step 3899 | 20 → 12 | 2 → 3 |
+| 07-high-water.0, step 2976 | 18 → 23 | 2 → 9 |
+| **mean of 36** | **72 → 31** | **4 → 7** |
+
+What is left of a restart is the copy of the saved state, the squares that have to be looked at to know whether they still have a floor, and the places out of sight for men who stood close.
+Much of it runs for the first time in a process, before the machine has compiled it.
+
+## 5. The rest of a restart — `5-restart-rest.patch` (`src/sim/floors.ts`, `world.ts`, `population.ts`, `director.ts`)
+
+- The places out of sight are only looked for if there is a man to put there. It takes up to 15,000 lines of sight.
+- `hidden()` works out the direction a player looks in once and not for each of its 18 lines.
+- A column of the map asks the list of numbers first whether a panel is near it at all, before it looks at the panel. 2.8 million columns in six missions, whole and with a third
+  of everything broken: the same heights, about a quarter less time.
+
+The same game to the last digit in all 50 recordings (with `--at-once`). Points 2 and 5 together, before is with points 1, 3 and 4. This pass ran on a slower hour of the machine:
+missions without a restart are up to a tenth slower in it, and four of their recordings played in turns with the old code cost the same (0.754 → 0.737, 0.985 → 0.973, 1.146 → 1.152, 2.032 → 1.975 ms).
+
+| mission | mean step, ms | longest, ms | over 12 ms | over 33 ms |
+|---|---|---|---|---|
+| 01-quiet-hours | 1.58 → 1.68 | 153 → 41 | 4 → 7 | 2 → 1 |
+| 02-toll-road | 1.65 → 1.75 | 56 → 64 | 13 → 15 | 2 → 3 |
+| 03-dine-in | 0.61 → 0.69 | 40 → 81 | 4 → 3 | 1 → 2 |
+| 04-new-year | 0.52 → 0.53 | 7 → 8 | 0 → 0 | 0 → 0 |
+| 05-still-water | 0.35 → 0.34 | 14 → 26 | 1 → 2 | 0 → 0 |
+| 06-home-court | 1.15 → 1.19 | 21 → 14 | 6 → 2 | 0 → 0 |
+| 07-high-water | 1.94 → 2.07 | 34 → 25 | 8 → 16 | 1 → 0 |
+| 08-command-performance | 1.14 → 1.24 | 23 → 23 | 3 → 2 | 0 → 0 |
+| 09-top-down | 1.66 → 1.78 | 97 → 35 | 10 → 18 | 1 → 1 |
+| 10-epiphany | 1.46 → 1.54 | 64 → 47 | 17 → 14 | 3 → 4 |
+| 11-last-mile | 0.74 → 0.78 | 67 → 30 | 2 → 2 | 2 → 0 |
+| 12-quiet-floor | 0.71 → 0.78 | 35 → 40 | 2 → 4 | 1 → 1 |
+| 13-bus-loop | 1.16 → 1.22 | 117 → 29 | 6 → 6 | 2 → 0 |
+| 14-office-hours | 1.23 → 1.42 | 175 → 84 | 6 → 6 | 3 → 2 |
+| 15-open-gym | 1.47 → 1.52 | 52 → 22 | 3 → 5 | 1 → 0 |
+| 16-first-day | 0.94 → 0.99 | 126 → 42 | 4 → 6 | 3 → 3 |
+| **all** | 329 s → 352 s | | 89 → 108 | 22 → 17 |

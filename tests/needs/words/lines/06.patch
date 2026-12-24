@@ -1,0 +1,13 @@
+diff --git a/content/missions/06-home-court/lines.ts b/content/missions/06-home-court/lines.ts
+index 30ff745..b1617cc 100644
+--- a/content/missions/06-home-court/lines.ts
++++ b/content/missions/06-home-court/lines.ts
+@@ -47,7 +47,7 @@ export const lines = {
+   cage: say('raghav', 'Sixty balls. Tell me when. Please tell me when.'),
+   now: say('aadin', 'Okay. So now we just… sit here?'),
+   idleReady: say('neighbour', 'Weights go in front of the south gate. Come on, push.'),
+-  plan: say('raghav', 'One more hole. Drop the scoreboard on that tunnel.'),
++  plan: say('raghav', 'What if the scoreboard just… fell?'),
+   up: say('mohit', 'Up! It’s closing, get up!'),
+   brake: say('raghav', 'Easy. Let it down easy. That’s not me doing that.'),
+   jump: say('dhruv', 'Get on it! Get on the board!'),

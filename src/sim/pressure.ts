@@ -1,3 +1,4 @@
+import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -68,8 +69,7 @@ export function spare(g: Game, p: PlayerState, amount: number) {
 export function knock(p: PlayerState, dx: number, dz: number, speed: number, lift = 0) {
   if (p.vehicle !== null || p.health <= 0) return;
   const d = Math.max(0.01, Math.hypot(dx, dz));
-  p.velocity[0] += (dx / d) * speed;
-  p.velocity[2] += (dz / d) * speed;
+  strike(p, p.velocity[0] + (dx / d) * speed, p.velocity[2] + (dz / d) * speed);
   if (lift && !p.swimming) p.velocity[1] = Math.max(p.velocity[1], lift);
 }
 

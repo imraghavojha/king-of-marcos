@@ -48,9 +48,10 @@ class SceneLights extends THREE.LightsNode {
     // Smoke, flames and signs do not need any of this.
     if (!isLit(builder.material)) return;
     // Leaves between the camera and the player dissolve, most of all in the middle of the picture. Plants are the ones that say which
-    // way they face. Flags, awnings and other thin things only do so right at the lens, because people wear double-sided cloth too.
+    // way they face. Anything else thin only does so right at the lens, and only if it asks with `userData.nearFade = true`: a
+    // material that can throw pixels away stops the graphics chip from skipping what is hidden behind it, wherever it stands.
     const { material } = builder;
-    if (material.side === THREE.DoubleSide && material.transparent !== true && material.userData?.nearFade !== false && builder.shaderStage !== 'vertex' && builder.renderer.getMRT()) {
+    if (material.side === THREE.DoubleSide && material.transparent !== true && (builder.context.worldNormal || material.userData?.nearFade === true) && builder.shaderStage !== 'vertex' && builder.renderer.getMRT()) {
       const from = positionView.z.negate().toConst(), centre = positionView.xy.mul(frame.lens.xy).div(from.max(0.01)).length();
       const edge = environment.lens.x.add(0.4), keep = smoothstep(environment.lens.x, builder.context.worldNormal ? mix(environment.lens.y, edge, smoothstep(0.35, 1.05, centre)) : edge, from);
       keep.lessThan(pixelNoise().mul(0.98).add(0.01)).discard();

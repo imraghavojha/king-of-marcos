@@ -11,10 +11,10 @@ const steel = look('metal', 0x85898a, { under: 0xb9bdbf, wear: 0.15 }), iron = l
 const black = look('plastic', 0x222428, { under: 0x5f6165, wear: 0.12 }), rubber = look('rubber', 0x26272a, { under: 0x55565a, wear: 0.12 });
 
 // ---- Chess. Heights and feet as in a tournament, a little smaller: the squares are 55 mm.
-type Man = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
+export type Man = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn';
 const box = (c: number, under: number): Look => look('wood', (x, y, z) => blend(c, 0x1a120c, 0.22 * clamp(Math.sin(y * 260 + x * 90 + z * 70))), { rough: 0.38, under, wear: (_x, y) => 0.15 + 0.5 * clamp((y - 0.045) * 30) });
 const WHITE = box(0xc9a468, 0xe6cd9c), BLACK = box(0x33201a, 0x6d4a34), felt = look('cloth', 0x2f5238, { edge: 0 });
-function chessman(m: Make, l: Look, man: Man, at: Vec3, yaw = 0): void {
+function one(m: Make, l: Look, man: Man, at: Vec3, yaw = 0): void {
   const h = { king: 0.086, queen: 0.077, bishop: 0.064, knight: 0.055, rook: 0.05, pawn: 0.043 }[man], r = { king: 0.0185, queen: 0.0175, bishop: 0.0155, knight: 0.0155, rook: 0.016, pawn: 0.0135 }[man];
   m.at(at, [0, yaw, 0], () => {
     const foot: P2[] = [[r * 0.96, 0], [r, 0.004], [r * 0.9, 0.009], [r * 0.62, 0.014]];
@@ -34,6 +34,17 @@ function chessman(m: Make, l: Look, man: Man, at: Vec3, yaw = 0): void {
   });
 }
 const square = (x: number, y: number): Vec3 => [0.055 * (x - 3.5), 0, 0.055 * (y - 3.5)];
+
+/** One man, white or black, his foot at the origin. */
+export const chessman = (m: Make, white: boolean, man: Man): void => one(m, white ? WHITE : BLACK, man, [0, 0, 0]);
+/** The folding board without its men. They stand at 0.0187. */
+export function chessTable(m: Make): void {
+  const frame = look('wood', (x, y, z) => (noise(x * 2, y, z * 2) > 0.5 ? 0x3d2518 : 0x4d3020), { rough: 0.45, under: 0x9a744c, wear: near([0.2, 0, 0.24], 0.16, 0.5) });
+  for (const s of sides) m.box(frame, [0, 0.0095, s * 0.121], [0.484, 0.017, 0.2415], [0, 0, 0], 0.003);
+  m.sheet(look('wood', (x, _y, z) => (noise(x * 3, 0, z * 3) > 0.4 ? 0xb8925a : 0xc7a46c), { rough: 0.45, edge: 0, under: 0x9a7a4c, wear: near([0.03, 0.02, 0.05], 0.14, 0.4) }), 4, 4, (u, t) => [0.22 - 0.44 * u, 0.0186, -0.22 + 0.44 * t]);
+  for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if ((x + y) % 2) { const [a, , b] = square(x, y); m.at([a, 0.0189, b], [-HALF, 0, 0], () => m.flat(look('wood', blend(0x4a2c1c, 0x38200f, 0.5 + 0.5 * w(x * 8 + y)), { edge: 0, rough: 0.42, under: 0x8a6440, wear: 0.1 + 0.25 * clamp(1 - Math.hypot(x - 3.5, y - 4) / 3) }), [[-0.0275, -0.0275], [0.0275, -0.0275], [0.0275, 0.0275], [-0.0275, 0.0275]], 0)); }
+  for (const s of sides) m.box(brass, [s * 0.18, 0.0195, 0], [0.03, 0.0015, 0.018], [0, 0, 0], 0);
+}
 
 // ---- The chest
 const oak = look('wood', (x, y, z) => (noise(x, y, z) > 0.55 ? 0x553c26 : y < 0.05 ? 0x4a3826 : 0x6b4c30), { under: 0xa98458, wear: near([0, 0.46, 0], 0.5, 0.3) }), belt = look('leather', (x, _y, z) => (Math.sin((x + z) * 190) > 0.9 ? 0x2c1c12 : 0x5a3820), { under: 0x9a744c, wear: 0.25 });
@@ -70,19 +81,15 @@ function beltPart(m: Make, a: number, b: number): void { for (let i = Math.floor
 export const library = {
   /** A folding board, 0.48 m, and all men of a game but one: the white queen stands on it as a thing of its own, at square (3, 5), and goes to (7, 1), which is mate. Squares are 55 mm; (0, 0) is the corner at -x and -z; white plays from +z. */
   chessGame: thing('stand', [0.484, 0.104, 0.495], (m) => {
-    const frame = look('wood', (x, y, z) => (noise(x * 2, y, z * 2) > 0.5 ? 0x3d2518 : 0x4d3020), { rough: 0.45, under: 0x9a744c, wear: near([0.2, 0, 0.24], 0.16, 0.5) });
-    for (const s of sides) m.box(frame, [0, 0.0095, s * 0.121], [0.484, 0.017, 0.2415], [0, 0, 0], 0.003);
-    m.sheet(look('wood', (x, _y, z) => (noise(x * 3, 0, z * 3) > 0.4 ? 0xb8925a : 0xc7a46c), { rough: 0.45, edge: 0, under: 0x9a7a4c, wear: near([0.03, 0.02, 0.05], 0.14, 0.4) }), 4, 4, (u, t) => [0.22 - 0.44 * u, 0.0186, -0.22 + 0.44 * t]);
-    for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if ((x + y) % 2) { const [a, , b] = square(x, y); m.at([a, 0.0189, b], [-HALF, 0, 0], () => m.flat(look('wood', blend(0x4a2c1c, 0x38200f, 0.5 + 0.5 * w(x * 8 + y)), { edge: 0, rough: 0.42, under: 0x8a6440, wear: 0.1 + 0.25 * clamp(1 - Math.hypot(x - 3.5, y - 4) / 3) }), [[-0.0275, -0.0275], [0.0275, -0.0275], [0.0275, 0.0275], [-0.0275, 0.0275]], 0)); }
-    for (const s of sides) m.box(brass, [s * 0.18, 0.0195, 0], [0.03, 0.0015, 0.018], [0, 0, 0], 0);
-    const put = (l: Look, list: readonly (readonly [Man, number, number])[], turn: number) => { for (const [i, [man, x, y]] of list.entries()) { const [a, , b] = square(x, y); chessman(m, l, man, [a + 0.004 * w(i * 5 + turn), 0.0187, b + 0.004 * w(i * 7 + turn)], turn + 0.35 * w(i * 3)); } };
+    chessTable(m);
+    const put = (l: Look, list: readonly (readonly [Man, number, number])[], turn: number) => { for (const [i, [man, x, y]] of list.entries()) { const [a, , b] = square(x, y); one(m, l, man, [a + 0.004 * w(i * 5 + turn), 0.0187, b + 0.004 * w(i * 7 + turn)], turn + 0.35 * w(i * 3)); } };
     put(WHITE, [['king', 6, 7], ['rook', 4, 7], ['pawn', 0, 6], ['pawn', 1, 5], ['pawn', 5, 6], ['pawn', 6, 6], ['knight', 6, 3]], 0);
     put(BLACK, [['king', 6, 0], ['rook', 5, 0], ['pawn', 5, 1], ['pawn', 6, 1], ['pawn', 0, 1], ['pawn', 1, 2], ['bishop', 1, 1]], Math.PI);
     // Taken already: beside the board there is no room, so they lie on its edge.
-    m.at([0.0, 0, 0], [0, 0, 0], () => { for (const [x, l, k] of [[-0.12, BLACK, 0.4], [-0.075, BLACK, -0.3]] as const) m.at([x, 0.0315, -0.2315], [HALF, 0, 0], () => m.at([0, 0, 0], [0, k, 0], () => chessman(m, l, 'pawn', [0, -0.0215, 0]))); });
+    m.at([0.0, 0, 0], [0, 0, 0], () => { for (const [x, l, k] of [[-0.12, BLACK, 0.4], [-0.075, BLACK, -0.3]] as const) m.at([x, 0.0315, -0.2315], [HALF, 0, 0], () => m.at([0, 0, 0], [0, k, 0], () => one(m, l, 'pawn', [0, -0.0215, 0]))); });
   }),
   /** The one that is moved. */
-  chessQueen: thing('hand', [0.035, 0.077, 0.033], (m) => chessman(m, WHITE, 'queen', [0, 0, 0])),
+  chessQueen: thing('hand', [0.035, 0.077, 0.033], (m) => one(m, WHITE, 'queen', [0, 0, 0])),
   /** A chest for books, 0.86 long along x, with a loop of rope at both ends (hands 0.53 from the middle, 0.25 up). Its strap is the next thing. */
   bookChest: thing('stand', [1.092, 0.467, 0.5], chest(false)),
   /** The same after its strap has burst: the lid hangs behind, half of the books are still in it. */

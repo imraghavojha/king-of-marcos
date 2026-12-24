@@ -2,7 +2,7 @@ import type { AssetStore } from '../core/context.ts';
 import type { CityIndex } from '../../shared/city.ts';
 import type { Sent } from '../world/buildings/worker.ts';
 import type { Unpacked } from './unpack.ts';
-import { sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
+import { nearest, sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
 
 type Range = [first: number, count: number];
 interface Head { vertices: number; indices: number; runs: number; clusters: number; buildings: number[]; squares: { i: number; j: number; y: [number, number]; /** Walls, the plain shape for far out, rooms, panes: which clusters. */ sections: [Range, Range, Range, Range] }[] }
@@ -24,7 +24,11 @@ export class Town {
   readonly reach: { detail: number; full: number; plain: number };
   /** Called when something that casts a shadow has changed. */
   changed: (x: number, z: number) => void = () => {};
+  /** The share of lit windows, a byte for each building. */
+  readonly lit: WebGLTexture; private readonly shares = new Uint8Array(128 * 128).fill(115); private dim = true;
+  light(id: number, share: number): void { const v = Math.round(Math.min(1, Math.max(0, share)) * 255); if (this.shares[id] !== v) { this.shares[id] = v; this.dim = true; } }
   constructor(gl: GL, assets: AssetStore, index: CityIndex, reach: Town['reach']) {
+    this.lit = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.lit); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 128, 128); nearest(gl, gl.TEXTURE_2D);
     this.gl = gl; this.assets = assets; this.index = index; this.reach = reach; const by = new Map<string, Tile>();
     index.buildings.forEach((b, id) => { let t = by.get(b.tile); if (!t) { by.set(b.tile, t = { name: b.tile, x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, ids: [], plain: null, full: null, worn: null, asked: { plain: false, full: false } }); this.tiles.push(t); } t.ids.push(id); t.x0 = Math.min(t.x0, b.min[0]); t.z0 = Math.min(t.z0, b.min[2]); t.x1 = Math.max(t.x1, b.max[0]); t.z1 = Math.max(t.z1, b.max[2]); this.byBuilding.set(id, t); });
   }
@@ -49,7 +53,7 @@ export class Town {
     const id = ++this.asks; this.worker.postMessage({ id, data }, data instanceof ArrayBuffer ? [data] : [data.position, data.normal, data.uv, data.tint, data.info, data.index, data.slots].map((a) => a.buffer) as ArrayBuffer[]); return new Promise((done) => this.waiting.set(id, done));
   }
   /** Sends the next bite of whatever has arrived. */
-  private upload(): void { const next = this.feed[0]; if (next && next()) this.feed.shift(); }
+  private upload(): void { if (this.dim) { this.dim = false; const { gl } = this; gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, this.lit); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 128, 128, gl.RED, gl.UNSIGNED_BYTE, this.shares); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); } const next = this.feed[0]; if (next && next()) this.feed.shift(); }
   private async load(t: Tile, kind: 'plain' | 'full'): Promise<void> {
     t.asked[kind] = true; this.busy++;
     try {
@@ -104,8 +108,9 @@ export class Town {
 
   /** `pass` draws one stretch of the index. Houses near the camera are whole, and their rooms show within `rooms` metres. Panes there are left out: `panes` draws them once everything behind them stands. */
   draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false, touch: Touch | null = null): void {
-    const { gl, order, squares, runs } = this; order.length = 0;
-    for (const t of this.tiles) if ((t.plain || t.full) && this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]);
+    const { gl, order, squares, runs } = this;
+    // The same for every pass of a picture.
+    if (this.sorted[0] !== x || this.sorted[1] !== z) { this.sorted = [x, z]; order.length = 0; for (const t of this.tiles) if (this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]); }
     for (const [away, t] of order) for (const source of [t.full, t.worn, t.plain]) {
       if (!source) continue; const full = source !== t.plain, c = source.clusters; if (full && away > detail) continue; squares.length = 0; for (const r of runs) r.length = 0;
       for (const q of source.head.squares) {
@@ -133,7 +138,7 @@ export class Town {
     }
   }
   private readonly squares: [number, Head['squares'][number]][] = []; /** First index, how many, what reaches it, corner. One list for each program. */ private readonly runs: number[][] = [[], [], []];
-  private readonly order: [number, Tile][] = [];
+  /** Tiles in reach, the nearest first, for the camera at `sorted`. */ private readonly order: [number, Tile][] = []; private sorted = [NaN, NaN];
   get bytes(): number { let n = 0; for (const t of this.tiles) n += (t.plain?.bytes ?? 0) + (t.full?.bytes ?? 0); return n; }
 }
 let ZERO = new Uint32Array(4096);

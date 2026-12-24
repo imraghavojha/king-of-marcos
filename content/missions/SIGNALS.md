@@ -166,6 +166,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 |---|---|
 | film/soup | Soup, a paper cup, a mail glove, the line, the men who have the violet sign on ropes. Then control. |
 | camp/shadow | They look up, then at each other. |
+| warm/0, warm/1, warm/2, warm/3 | Hold `use` by one of the four small fires along the lane, 5 s. 0 to 3, from the road to the door. |
+| hint/<k> | The one by that fire has said what he was asked. |
+| warm/shut/<k> | The sergeant has come. The one by the fire looks into his bowl. |
+| warden/talks | The sergeant stops for somebody who stands in his way, and points. |
+| life/told<k>/sits, wood, calls, tells, hush, off | What the one by fire k does: sits, puts wood on, has seen them, talks, keeps quiet, has run. |
 | camp/rude | A gun was up on the way in. The camp runs, the guards fight. Supper takes place all the same. |
 | camp/hush | He has called them off. |
 | guard/open | The two at the door step aside, and one explains how to nod. |
@@ -177,6 +182,14 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | tray/slides/<i> | It slides on his hands. A moment later it goes over, or not. |
 | tray/spilt/<i> | It has gone over. A new one is filled. |
 | tray/down/<id> | It is where it belongs. |
+| pot/ladle | With three or four: somebody has been given the ladle. |
+| stir | Hold `use` at the pot. `stir/open` and `stir/shut` come with it. Only there while it rises. |
+| pot/rises | It wants stirring. |
+| pot/over | It has boiled over. |
+| catch, catch2 | Hold `use` under a leak, 5 s. `<id>/open` and `<id>/shut` come with it. |
+| leak/at/<k> | With four: rain comes through the ceiling in two places at a time, 0 to 3. Where it is, the props say. |
+| leak/dry/<k> | That one has stopped. The next one comes 3 s later. |
+| life/stew/away | The one at the pot has gone to his shelf. |
 | cooler/knock | From inside the cooler, softly. She has seen the tray. |
 | wall/back | The one by the wall gets up and goes out. |
 | his/looks | The Quartermaster looks at who has brought it. |
@@ -258,6 +271,9 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | ride/horn | Two riders behind the car. |
 | ride/gate | Under the interstate pikes close one half of the road. |
 | ride/horn2 | Two more, from the side. |
+| crate/<i> | Player i, who does not drive, has taken a bottle from under the seat. |
+| crate/out/<i> | He has thrown it. |
+| horse/shies | It has come down in front of a rider. He stands for three seconds. |
 | light/out | The sign goes out, and the engine with it. The plug lies behind the car. |
 | light/turn | They stop, look round, and go back towards her. |
 | light/plug | The plug is in again. A moment later it is lit. |
@@ -271,16 +287,13 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | wash/kept | Somebody is still in his seat, and the doors do not close any more. |
 | camp/silence | Nobody is there any more. |
 | home/search | Two riders come back, a lantern each. |
+| moths/up | Twenty seconds in. One of them walks off with a lantern, and ten get up and go after it. Prop `lantern`: its `position` is where the light is. |
+| moths/turn | He stops and turns round. They stop. |
+| moths/down | He has put it down, and they sit round it. |
+| soap/told | He on the kerb, who cannot open his eyes, answers for everybody. For 5 s the riders believe him. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
 | light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
 | home/past | They are gone. |
-| wash/sleeps | The wash has come to the end of its programme. Brushes, pumps and every lamp but a small red one go off. |
-| call/her | Her van drives past on the road, east to west, without lights, after the wrong lamp. |
-| cart/rattle | The army cart rolls, every 1.5 s while it does. Prop `handcart`: its `position` is where the cart is, and stays so after it is used. |
-| soap/up | He with the soap in his eyes stands up and takes the front end. |
-| late/looks | Two who are late have heard it and look round, 4.4 s. |
-| late/seen | They have seen whose hands are on it. |
-| call/lit | The cart stands on the plate. Everything in the wash comes on at once: lamps, pumps, brushes, sign. The brightest thing in the whole mission. `now/awake` after that. |
 | home/seen | They have seen somebody. |
 | home/lights | Two lights side by side. After 6.5 s they are further apart than on any car. |
 | horn | From far away. |
@@ -308,7 +321,6 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | plug | The plug of the sign, behind the car. |
 | keys | Her keys on the hook by the counter, 1.4 s. |
 | push | The back of her van. It moves with it. |
-| handcart | An army cart behind the wash. It is pulled to the brushes, alone or together. Its `position` is where it is. |
 | spill | The same pot, with a bullet. |
 | cooler/knack | Up, and then turn. The bolt gives 5 s sooner, for whoever has listened to the speaker. |
 | life/<id>/off | Shots, or the roof: whoever was busy here runs. `<id>` is speaker, bowls, glow, letter, nets, leave, car, tooth, stew, tins, doors or shirts. |
@@ -774,7 +786,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | keeper/shows | The old man has one hand on the hood. With the other he points up, out over the lake. |
 | keeper/gone | He sits down beside his lamp, and does not get up again. Out over the lake somebody calls a name. |
 | cable/lights | Three small lamps hang in the fog over the lake, close together, quite still. |
-| lever | The brake in the empty cabin of the sky ride. |
+| lever | The brake in the empty cabin of the sky ride. With friends on the stairs it goes when they are in, or when nobody has got in for ten seconds. |
 | flap | The hand on the hood of the last lamp, while somebody still steers by it. |
 | ferry | Where the skipper's boat is, coming home out of the fog. |
 | others | A boat of theirs behind its bell. One sees a lamp and hears where it is. |
@@ -1706,6 +1718,22 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | rival/horn | A car horn behind you, held down, by somebody who has just found it. |
 | rival/out | Their second truck runs out without a driver. |
 | car/home | The engine is switched off. It ticks. Somewhere a screen door. |
+| wall/aims | On the wagons somebody calls one word, and three cords go tight. Eight tenths of a second. |
+| wall/volley | Two to four crossbows, one after the other. Bolts go into asphalt and boards. |
+| camp/alarm | One man shouts, a pan is beaten, and everybody by the fire is on his feet. |
+| camp/jury/looks, camp/jury/points, camp/jury/shouts | Three men on a beam: they stop talking; one whistles through his teeth, low; all three shout. |
+| camp/jury/3 | Three shields go up and are beaten with fists. They like it. |
+| pin | The pin is out. No sound of its own, wagons/loose is the sound. |
+| wagons/loose | An iron pin on asphalt, and then two long chains that run out through the spokes. |
+| oxen | A flat hand on a very large animal. |
+| oxen/bolt | Two oxen, offended. Hoofs, a yoke that creaks, a wagon dragged sideways over a kerb, and after two seconds it comes apart. |
+| hers/wheel | The truck behind the wagon starts, the gears scream, and somebody leans on the horn. |
+| hers/up | A hand, a grunt, boots on the bed of the truck. |
+| camp/mare | Where the mare is, for the stage. Nobody can use it. |
+| camp/mare/runs, camp/mare/stands | A mare pulls a peg out of the grass and runs beside you; she slows, snorts and stays. |
+| riders/meet | Horses from the front, over grass. |
+| hers/brakes | Seven tenths of a second of nothing, and then four tyres and whoever was not holding on. |
+| hers/yours | The hand brake, and the engine ticks over. |
 
 **Life.** Small situations beside the way, `life.ts`. Each prop stands where it is heard.
 
@@ -2011,6 +2039,18 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 | bell/off | Somebody has taken it down. |
 | chain | The chain on her bench. |
 | chain/off | She is up and running. |
+| bench/rule | The master of the shop has seen them. His hand is up, and every smith looks. |
+| bench/come | He points at his table. The bellows stop, and the hall behind the lamp goes dark. |
+| bench/talk | Three of them at one table, and hands on it. |
+| bench/ask | He waits for a nod or a shake of the head. |
+| bench/yes, no, none | Somebody has nodded, shaken their head, or done neither. |
+| bench/back | He turns to his fire. Nobody watches their hands. |
+| bench/look | Somebody has looked at the green tank, and he has seen it. |
+| bench/taken | The gun from the table on the right is in somebody's hands. |
+| bench/laid | It lies on his table, with the notches up. |
+| bench/won, caught, drawn, silent, stays | How it ends: the prisoner breaks it all, he finds the shut valve, a weapon comes up, his patience is over, or the prisoner stays. |
+| proof | One of the finished guns, on a table of its own under a lamp. |
+| lay | The empty place on his table. |
 | boiler/valve | Steam from the green tank, more each second. |
 | boiler/burst | The forge goes. No more plate for anybody. |
 | printers | Three printers at work. |
@@ -2091,7 +2131,7 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | herd/go | All of them at once. |
 | saddles | Four saddles on the rails of the treadmills. |
 | job/saddles | They are on the four horses in the middle of the hall. |
-| winch | A small winch at the edge of the pool, and the watering ramp drawn up on its chain. |
+| winch | A small winch at the edge of the pool, and the watering ramp drawn up on its chain. For whoever looks round: nobody is sent there. |
 | job/ramp | The ramp goes down into the water. |
 | horn | The lookout's horn on the ledge of the climbing wall. |
 | job/horn | Somebody has it now. |
@@ -2102,7 +2142,9 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | ride/glass | One bay of the west glass goes, brick and all. |
 | ride/sun | Out, three metres down, into the low sun. |
 | ride/grass | Up the slope onto the field. |
-| captain/comes | One rider at the far end of the field, against the light. |
+| captain/comes | One rider out of the dust the herd has left, against the light. He rides up, stops, and waits. |
+| rider/end/yields | Somebody holds his horse, or sits on her. He sees it and kneels. |
+| captain/leaves | He has had enough. He turns his horse and rides off the field the way he came. |
 | line/horn | A trumpet at the far end of the field. |
 | line/charge | The riders come. |
 | rope | The one rope that holds the banner. |

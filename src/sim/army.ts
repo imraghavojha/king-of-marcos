@@ -19,7 +19,7 @@ import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
-import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+import { apart, clinging, dropping, hurl, mayHurl, slabTick } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
@@ -601,9 +601,18 @@ export function armyTick(g: Game) {
       a.vx[i] *= 0.79;
       a.vz[i] *= 0.79;
       a.vy[i] -= 0.6;
-      b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
+      const under = w.groundHeight(b.x[i], b.z[i], y + 0.4);
+      const to = y + a.vy[i] * dt;
+      b.y[i] = Math.max(under, to);
+      // On the ground he does not go on falling, or getting up after a second would kill him.
+      if (to <= under) {
+        const hard = a.vy[i] < -12;
+        a.vy[i] = 0;
+        if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
+      }
       continue;
     }
+    if (w.course && !a.aboard[i] && dropping(g, i, k)) continue;
     if ((a.maimed[i] & GONE || s.mercy.slot === i || s.mercy.friend === i) && merciful(g, i, p, d)) continue;
     if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {

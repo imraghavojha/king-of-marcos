@@ -16,6 +16,8 @@ export const roads = {
   out: [[-1101, 18], [-1112, 16], [-1123, 10], [-1142, -8], [-1195, 46], [-1229, 84], [-1233, 90], [-1241, 97], [-1261, 120], [-1264, 122], [-1275, 96], [-1292, 65], [-1319, 37], [-1367, -7], [-1380, -22], [-1412, -69], [-1415, -76], [-1427, -95], [-1441, -112], [-1455, -126], [-1499, -164], [-1522, -188], [-1511, -199]],
   /** The same end by Academy and the houses. */
   straight: [[-1101, 18], [-1112, 16], [-1127, 7], [-1167, -34], [-1190, -55], [-1217, -83], [-1240, -104], [-1288, -152], [-1298, -164], [-1318, -183], [-1331, -198], [-1401, -268], [-1408, -268], [-1416, -275], [-1425, -276], [-1431, -273], [-1438, -265], [-1449, -262], [-1511, -199]],
+  /** She drives, once: through the wall, past the turn, and home over the soccer field. See wagons.ts. */
+  round: [[-1077.5, 25.2], [-1086.6, 20.5], [-1096.2, 22.3], [-1103.7, 21.3], [-1120, 11.5], [-1131.7, 3.9], [-1147.6, -8.6], [-1165, -32], [-1190, -55], [-1217, -83], [-1240, -105], [-1258, -112], [-1266, -94], [-1254, -68], [-1238, -44], [-1234, -20], [-1246, 4], [-1256, 28], [-1254, 56], [-1248, 76], [-1246, 90], [-1251, 108], [-1259, 118]],
 } satisfies Record<string, Road>;
 export type RoadId = keyof typeof roads;
 
@@ -82,15 +84,17 @@ const wood = (center: Vec3, half: Vec3, health: number, yaw = ALONG): Panel => (
   kind: 'partition', surface: 'wood', build: 'woodPost', storey: 1, center, half, yaw, pitch: 0, health, mass: 90, need: 0, supports: [], outline: null, opening: null,
 });
 export const WALL = 110001;
+/** Two chains round every wheel. No car breaks that. What opens it is in wagons.ts. */
+const CHAINED = 1e7;
 /** Middle of each wagon, metres to the right of the middle of the street. */
 export const WAGONS = [-9.6, -4.8, 0, 4.8, 9.6];
 export const wagon = (side: number, up = 0): Vec3 => [areas.wall.center[0] - OUT[1] * side, areas.wall.center[1] + up, areas.wall.center[2] + OUT[0] * side];
 /** Single wagons across one half of a street: where, and which way the street goes. The other half is free, for whoever sees them in time. */
-export const HALVES: [number, number, number, number][] = [[125.3, -35.91, 384.5, 1.7], [389.8, -39.21, 65.3, 2.48], [117.5, -34.99, -173.9, -1.93], [-308.9, -19.92, -261.3, -2.14], [-683.9, 8.72, -254.1, -0.64], [-223.9, -16.43, 211, -1.44], [-593.7, 1.41, 152.8, -2.36], [-515.2, -14.7, 451.2, -3.01], [-810.3, 1.03, 347.8, -2.56], [-1278.7, 19.56, 95, -2.67]];
-/** Taken at a good twelve metres a second a wagon is firewood. Slower than that it is a wall. */
+export const HALVES: [number, number, number, number][] = [[125.3, -35.91, 384.5, 1.7], [389.8, -39.21, 65.3, 2.48], [117.5, -34.99, -173.9, -1.93], [-308.9, -19.92, -261.3, -2.14], [-683.9, 8.72, -254.1, -0.64], [-223.9, -16.43, 211, -1.44], [-593.7, 1.41, 152.8, -2.36], [-515.2, -14.7, 451.2, -3.01], [-810.3, 1.03, 347.8, -2.56], [-1278.7, 19.56, 95, -2.67], [-1094.7, 19.3, 16, -1.62]];
+/** Taken at a good twelve metres a second a single wagon is firewood. Slower than that it is a wall. Those of the wall are chained. */
 export const structures: CompiledBuilding[] = [{
   id: WALL, name: 'Wagon wall', hero: false, enterable: false, min: [-1134, 18, -2], max: [-1106, 23, 25],
-  panels: WAGONS.map((s) => wood(wagon(s, 1.05), [2.3, 0.75, 0.85], 130)),
+  panels: WAGONS.map((s) => wood(wagon(s, 1), [2.3, 0.7, 0.85], CHAINED)),
 }, ...HALVES.map(([x, y, z, yaw], k): CompiledBuilding => ({
   id: WALL + 1 + k, name: 'Wagon', hero: false, enterable: false, min: [x - 3, y - 0.5, z - 3], max: [x + 3, y + 3, z + 3],
   panels: [wood([x, y + 1.05, z], [2.3, 0.75, 0.85], 130, yaw)],

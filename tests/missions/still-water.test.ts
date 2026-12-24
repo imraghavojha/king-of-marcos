@@ -541,6 +541,20 @@ test('the sky ride: only with somebody in it, side by side over the thing in the
     assert.ok(said(run(g, 5, { at: LAMP, buttons: Button.use, until: (v) => said(v, 'complete') }), 'complete'));
   }
 });
+test('the cabin waits for friends on the stairs, ten seconds and no longer, and not for those far off', () => {
+  const seat = (i: number): Vec3 => [LEVER[0] + 0.5 + i * 0.55, LEVER[1] - 0.7, LEVER[2] + (i % 2 ? 0.4 : -0.4)], door: Vec3 = [TOWER[0] + 3, TOWER[1] + 5.6, TOWER[2] + 1];
+  const goes = (others: (tick: number) => Vec3) => {
+    const g = from('ride', 2);
+    run(g, 0.5, { at: [seat(0), others(0)] });
+    use(g, 'lever');
+    for (let k = 0; k < 14 * 6; k++) { const e = run(g, 1 / 6, { at: [seat(0), others(k / 6)] }); if (said(e, 'cable/goes')) return k / 6; }
+    return Infinity;
+  };
+  const late = goes((t) => (t < 4 ? door : seat(1))), never = goes(() => door), far = goes(() => LAMP);
+  assert.ok(late > 3 && late < 6, `a friend is in after 4 s, it goes after ${late}`);
+  assert.ok(never > 8 && never < 12, `a friend stays at the door, it goes after ${never}`);
+  assert.ok(far < 1.5, `a friend is at the lamp, it goes after ${far}`);
+});
 test('from the bank up to the cabin there is a way, and whoever jumps out over the lake is not waited for', () => {
   const g = from('ride');
   run(g, 0.2);

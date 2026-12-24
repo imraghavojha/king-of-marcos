@@ -1,4 +1,4 @@
-import { toWorld, type Block, type Key, type Piece, type Pose } from '../../../src/shared/course.ts';
+import { toLocal, toWorld, type Block, type Key, type Piece, type Pose } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { calm, cue, flat, on, pressed, up, type C } from '../06-home-court/small.ts';
@@ -100,6 +100,10 @@ export const DECKED = [spot(3.4, HIGH, 1.6), spot(3.5, HIGH, 2.9), spot(2.4, HIG
 export const FOOT: Vec3 = spot(3, 0, 9);
 
 const aboard = (c: C, p: PlayerState) => { const { p: at } = poseOf(c, 'ours'); return flat(p.position, at) < 1.9 && Math.abs(p.position[1] - at[1]) < 1.6; };
+/** With both feet in it, and not only at its door. */
+const inside = (c: C, p: PlayerState) => { const [x, y, z] = toLocal(poseOf(c, 'ours'), p.position); return Math.abs(x) < 1 && Math.abs(z) < 1.45 && Math.abs(y) < 1.6; };
+/** Friends on the stairs or on the platform get this long, anew with each one who gets in: the crates take one at a time. Nobody is waited for who is further off. */
+const WAITS = 10;
 /** What the old man wants. He has his hand on the hood, and shows with the other. */
 export function wants(c: C) {
   const k = c.counters, man = calm(c, 'keeper');
@@ -116,7 +120,18 @@ export function rides(c: C) {
   const k = c.counters;
   on(c, 'lever', k['cable/goes'] === undefined && k['keeper/gone'] === undefined);
   // It only goes with somebody in it. That is all that is wrong with it.
-  if (pressed(c, 'lever') && k['cable/goes'] === undefined && up(c).some((p) => aboard(c, p)) && mark(c, 'cable/goes')) {
+  if (pressed(c, 'lever') && k['cable/goes'] === undefined && up(c).some((p) => aboard(c, p))) mark(c, 'cable/pulled');
+  const pulled = since(c, 'cable/pulled');
+  if (pulled >= 0 && k['cable/goes'] === undefined) {
+    const seats = up(c).filter((p) => inside(c, p)).length;
+    if (seats > (k['cable/seats'] ?? 0)) k['cable/pulled'] = c.tick;
+    k['cable/seats'] = seats;
+    const late = up(c).some((p) => flat(p.position, TOWER) < 14 && !p.swimming && !inside(c, p));
+    if (!up(c).some((p) => aboard(c, p))) delete k['cable/pulled'];
+    else if (late && since(c, 'cable/pulled') < WAITS) { if (pulled > 0.3 && mark(c, 'say/room')) c.act(lines.room); }
+    else mark(c, 'cable/goes');
+  }
+  if (k['cable/goes'] === c.tick) {
     cue(c, 'cable/goes');
     quiet(c);
     c.act({ piece: 'bar', do: 'start' }); c.act({ piece: 'ours', do: 'start' }); c.act({ piece: 'theirs', do: 'start' }); }
