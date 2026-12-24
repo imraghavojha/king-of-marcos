@@ -1,33 +1,36 @@
 state: ready
-step: the critique of all sixteen endings; next is the second critique of the bowl, as soon as the commit is named
+step: the second critique of the bowl; the critique of all sixteen endings was finished before it
 
 ## Take over
-- `critique/endings.md`: the table, the three that end alike, one change for each, what the good ones have in common.
+- `critique/04-second.md`: the owner's four questions, nine changes, what to leave alone.
+- `tests/needs/cart.patch`: for the owner of mission 4. Riders fall at the carts (`riders.ts`, two places).
+- `critique/endings.md`: unchanged but for one line, mission 4 checked again on 5a86579a.
 
 Nothing in the missions was touched.
 
+## The four answers in short
+1. Rounds 2 and 3: yes. Round 1: only who comes. Round 4: no.
+2. One gets to the Champion's end, but does not notice that there is something to decide. In six evenings chance, a late blow, the clock or nobody decided it. Only the duellist in the party of four may have meant it.
+3. The lanes of fire: yes, 5 hits in 112. The carts: one thinks of them, and then the horse goes round them.
+4. The road home after "Have you seen Thomas?", the third wave of round 2, the 36 seconds in which the tower rolls.
+
 ## What a player gains most from
-1. 01, with friends: one of us arrives and it is over for all. With four, three were up to 930 metres away when the title came.
-2. 12: "I'll read them out", and nobody reads. Two or three names and places over the page, and the places are those of 13.
-3. 02: Rosa says "Walt" when she counts. One word, and the silence in 10 is about somebody one knows.
-4. 04: the only evening without a last picture. A menu lies over people who are still walking.
-5. 14: the last take shows an empty street. The man with something long is in the plan and in the comment, and nobody puts him there.
-6. 15: the ride home is right, but the marker leads straight into a group of trunks. By the road it is 34 seconds; straight on, the horse is dead after 23.
-7. 16: the surgeon's reminder is the last thing said before the corridor, in two of three games.
+1. "He looks to the king. The king is looking at them.", before the first blow can fall, not after it.
+2. Round 4 never ends by the clock while he is on foot.
+3. `cart.patch`.
 
 ## Tested
-48 full evenings with the lab's person on build b6152d5 with `gestures.patch`: every mission alone (seeds 1 and 2) and with four (seed 3). 46 reached the end. 11 alone, seed 2, was still driving about after forty minutes, and 05 with four I stopped at 7:39 because it had become very slow to calculate. In 18 the lab's person had to be helped on somewhere.
-Again on 45635bb: 03, 11 and 15 alone, 15 with four, and the hill in 15 ridden straight and by the road.
-None of the changes was tried.
+On 5a86579a: six whole evenings (lab's person alone twice and as four, the owner's fighter alone twice, a party of four), and 20 games up to the end of round 2 with players who do one thing each.
+With `cart.patch`: `gladiator.test.ts`, 15 of 15. Riders fall in 10 of 10 lanes for somebody right at a cart (one game), before 16 of 24, and 2 of 27 under mercy. The whole evening was not played with the patch.
+No other change was tried.
 
 ## Pictures, please
-None.
+One, for the cart: a rider falling at 2.4 metres from the middle of the cart. Does it look as if he had hit it?
 
 ## Needs from others
-- **Authors of 12 and 13 together:** which names and places Aadin reads.
-- **Authors of 02 and 10 together:** whether Walt from the cart and Walt Hanley are the same man. I take it they are; no line says so.
+- **Owner of mission 4:** `critique/04-second.md`. His fighter runs against the foot of the tower for more than a minute in round 3, in both games; probably the test player, not the mission.
+- **Authors of 12 and 13, and of 02 and 10, together:** see `critique/endings.md`, numbers 2 and 3.
 
 ## Open
-- `gestures.patch` is in the engine now (45635bb), so `tests/needs/gestures.patch` can go. The tests for gestures and for mission 15 pass on that build (44 of 44).
-- The second critique of the bowl waits for its commit. 45635bb says "mission 4 played through after its critic", but changes no file in `content/missions/04-new-year`.
-- 05 with four, seed 3, calculates far slower than any other evening, about 14 minutes for 7:39. I have not looked into why.
+- `gestures.patch` is in the engine since 45635bb, so `tests/needs/gestures.patch` can go.
+- The first critique of mission 4 is not on this branch, so I have not compared the two.

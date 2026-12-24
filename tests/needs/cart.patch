@@ -1,0 +1,26 @@
+diff --git a/content/missions/04-new-year/riders.ts b/content/missions/04-new-year/riders.ts
+index 20fa2e8..3146e9f 100644
+--- a/content/missions/04-new-year/riders.ts
++++ b/content/missions/04-new-year/riders.ts
+@@ -25,7 +25,7 @@ const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
+ const posts = things.filter((t) => (t.kind === 'wreck' || t.kind === 'stakes') && ringed(t.x, t.z) < 0.85);
+ export function trips(ctx: MissionContext, x: number, z: number): boolean {
+   const [X, , Z] = local([x, 0, z]);
+-  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 1.75) || inTower(ctx, x, z, 0.7);
++  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 2.4) || inTower(ctx, x, z, 0.7);
+ }
+ 
+ export const doors = DOORS.length;
+@@ -90,9 +90,10 @@ export function circling(ctx: MissionContext) {
+     if (who < 0) continue;
+     const from: Vec3 = [v.x[who], v.y[who], v.z[who]],
+       // Somebody who has lost this round before, or lies there every time, they ride past. It is close enough for the stand.
+-      miss = g.s.director.recovering || (c['fell/' + p.id] ?? 0) >= 2 ? 2.7 : 0,
++      post = posts.map((t) => bowl(t.x, t.z)).find((q) => Math.hypot(q[0] - p.position[0], q[2] - p.position[2]) < 3),
++      miss = post ? 0 : g.s.director.recovering || (c['fell/' + p.id] ?? 0) >= 2 ? 2.7 : 0,
+       far = Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) || 1,
+-      at: Vec3 = [p.position[0] + ((p.position[2] - from[2]) / far) * miss, p.position[1], p.position[2] - ((p.position[0] - from[0]) / far) * miss],
++      at: Vec3 = post ? [post[0], p.position[1], post[2]] : [p.position[0] + ((p.position[2] - from[2]) / far) * miss, p.position[1], p.position[2] - ((p.position[0] - from[0]) / far) * miss],
+       [ex, ez] = beyond(from, at);
+     c['lane/who' + L] = c['lane/last'] = v.id[who];
+     c['lane/at' + L] = ctx.tick;
