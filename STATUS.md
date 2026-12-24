@@ -1,5 +1,5 @@
-state: ready
-step: life in the places we have (docs/LIFE.md): ten small situations each in missions 5 and 6. Both missions in acts were finished before.
+state: working
+step: length and shape, mission 5: the lobby, the watch boat that asks, the theatre under water, the boardwalk. Then mission 6. (The ten small situations of both missions are done and on this branch, see Take over.)
 ## Take over
 Everything I own, on top of `build` at 68df7536:
 - **Mission 5**: `content/missions/05-still-water/` (new `life.ts`; `index.ts`, `quiet.ts`, `places.ts`, `lines.ts`, `NOTES.md`), `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`
@@ -31,6 +31,16 @@ Mission 5: the player's view of the skipper's boat from 8 m, `lake`, at (836, -5
 
 Still wanted from before, films of real play in mission 6: from `pens` 60 s, from `board` until it is quiet (about 100 s), from `dark` 80 s sitting in the west stand. Questions: does the drop feel like one, are the shutting rows read as danger, is the light of the clock enough to play by?
 ## Needs from others
+**For the owner of the engine, first of all: diving.** Mission 5 is being built now without it (act `house`: he is carried from air to air along lines of kind `sweep`, and can only steer 2 m to either side). What would make it swimming:
+1. **A place where one can go under.** On the mission: `dive: Area[]`. There, and only there, a swimmer who holds crouch goes down. While under: `p.swimming` stays true and a new flag `p.under` is set; forward moves along the view in all three directions at 2.4 m/s, 3.4 with sprint, jump is up, crouch is down, letting go of everything he rises at 0.5 m/s. Not below the ground or the top of a course block or structure (`support`), and not through one from below or from the side: today `movement.ts` line 554 lifts a swimmer to `level - 1.24` through whatever is above him. It has to be in `stepMovement`, so that his own machine predicts it.
+2. **Breath.** `p.breath` from 1 to 0 in 14 s under water, back to 1 in 1.5 s with the head in air. At 0 he loses 10 health a second until he has air. A mission option `breath` in seconds. `ctx.breath(id)` to read it.
+3. **Air pockets.** On the mission: `pockets: { id, at: Vec3, half: Vec3, level: number }[]`, boxes in which the water stands at `level` and not at the height of the lake. So `waterHeight` needs the height as well: `waterHeight(x, z, y?)`. A `level` at the floor of the box is a dry room at the bottom of the lake.
+4. **Who sees him.** Soldiers do not notice anybody with `p.under`, neither do shots reach him deeper than 1 m. He cannot fire, aim or throw, and hands are free for `use`.
+5. **The picture.** The camera goes under with him instead of staying above the surface, and a stunt that begins under water (`swept`) is drawn swimming and not falling.
+6. **The lab.** `route` and the bots treat a `dive` area as one more kind of ground: down at its edge, straight to the goal, up at the nearest pocket when the breath is below a third.
+
+If only one thing is possible: 1 with 5. The rest I can do in the mission.
+
 - **`src/client/stage/film/index.ts`**: `import { lights, zero } from './scenes/home-court.ts';`, `court: zero` in `SCENES`, `'06-home-court': lights` in `ENDS`, `'06-home-court': ['court']` in `SETS`. The mission already sends `film/court`. Until then mission 6 starts and ends without a film, and nothing breaks.
 - **`tools/lab/players.ts`**, two faults that let one game in forty of mission 5 fail (pacifist 1; which one varies):
   1. `seeker` has one `drive` for the whole crew. When two players each drive something, every call finds the other one's place, "stuck" starts again at zero, and nobody ever gets out. One per player: `drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }))`, and in `steer` use and set `drives[i]`.
