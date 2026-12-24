@@ -716,7 +716,7 @@ def body_plate(p):
     m = skirt(HIP_Y, 0.66, (0.022, 0.024), (0.028, 0.045), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal")
     # Behind the lames of the fauld the mail stays with the hips and lies close, or every step pushes it through the steel.
     k = smooth(0.86, 0.93, m.v[:, 1])[:, None]; m.w = m.w * (1 - k) + rigid(len(m.v), "pelvis") * k; m.v[:, [0, 2]] = m.v[:, [0, 2]] * (1 - 0.09 * k) + np.array([0, -0.02]) * 0.09 * k; p.add(m)
-    v, f, w, *_ = torso_piece(0.018, 0.5, 1.5, 1.01, 1); p.add(with_seams(v, f, w, mat="mail", slot="metal", sharp=80))
+    v, f, w, *_ = torso_piece(0.018, 0.5, 1.455, 1.01, 1); p.add(with_seams(v, f, w, mat="mail", slot="metal", sharp=80))
     # Breastplate with a keel and a globular belly, backplate, both with rolled edges.
     def bulge(t, a):
         k = np.cos(np.radians(np.clip(a, -90, 90)))
@@ -767,12 +767,18 @@ def plate_weights(v):
 
 
 def gorget():
-    out = []
-    for i, (y0, y1, r0, r1) in enumerate(((1.535, 1.50, 0.076, 0.08), (1.505, 1.462, 0.083, 0.115))):
-        a = np.radians(np.linspace(0, 360, 36, endpoint=False)); rows = []
-        for t in np.linspace(0, 1, 4):
-            r = lerp(r0, r1, t ** 1.3); rows.append(np.stack([np.sin(a) * r * 1.05, np.full(36, lerp(y0, y1, t)) - 0.02 * np.maximum(0, np.cos(a)) * (1 + t), -0.045 + 0.02 * t - np.cos(a) * r], 1))
-        c = thick(outward(grid(rows, close=True, **STEEL), (0, 1.45, -0.03)), 0.003); c.w = rigid(len(c.v), "neck" if i == 0 else "chest"); out.append(c)
+    """A collar plate round the neck, and a lower one that lies on the shoulders: wider at the sides and long at the nape, over the mail."""
+    a = np.radians(np.linspace(0, 360, 40, endpoint=False)); c, s_ = np.cos(a), np.sin(a); out = []; tree = make_bvh(*C.padded(0.033, "rest", 1.0))
+    def ring(r, y, sink=0.0):
+        return np.stack([s_ * r * 1.05, np.full(40, y) - 0.02 * np.maximum(0, c) * (1 + sink), np.full(40, -0.045 + 0.02 * sink) - c * r], 1)
+    def lie(r):  # what lies on the shoulders at this distance from the neck
+        q = ring(r, 1.0, 1.0); hit = [tree.ray_cast(Vector((x, 1.62, z)), Vector((0, -1, 0)), 0.5)[0] for x, _, z in q]; q[:, 1] = [h.y if h is not None and h.y > 1.33 else 1.40 for h in hit]; return q
+    up = np.array([ring(lerp(0.076, 0.081, t ** 1.3), lerp(1.535, 1.498, t), t * 0.6) for t in np.linspace(0, 1, 4)]); foot = [lie(0.104), lie(0.118), lie(0.131)]; low = np.array([ring(0.083, 1.507, 0.3), ring(0.0875, 1.494, 0.5)] + foot)
+    for _ in range(2):
+        low[2:] = (np.roll(low[2:], 1, 1) + 2 * low[2:] + np.roll(low[2:], -1, 1)) / 4
+    low[2, :, 1] = np.minimum(low[2, :, 1], 1.488); low[3, :, 1] = np.minimum(low[3, :, 1], low[2, :, 1] - 0.006); low[4, :, 1] = np.minimum(low[4, :, 1], low[3, :, 1] - 0.006)
+    for i, rows in enumerate((up, low)):
+        g = thick(outward(grid(rows, close=True, **STEEL), (0, 1.45, -0.03)), 0.003); g.w = rigid(len(g.v), "neck" if i == 0 else "chest"); e = tube(rows[-1 if i else 0], 0.0036, 6, closed=True, **STEEL); e.w = rigid(len(e.v), "neck" if i == 0 else "chest"); out += [g, e]
     return out
 
 

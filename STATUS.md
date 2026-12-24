@@ -1,5 +1,5 @@
 state: ready
-step: all four pieces of cloth are ready (hoods, armpit, cloak, apron); now the Champion, then king, Herald, Archivist
+step: the Champion is ready; now the king, then Herald, Archivist
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -19,6 +19,14 @@ step: all four pieces of cloth are ready (hoods, armpit, cloak, apron); now the 
   - From behind: a strap round the nape, a thong that has gone twice round the waist, a bow with two loops and two hanging ends in the small of the back, and the two wings of the hide left and right of the coat.
   - From the side: the hide stands off the legs in one curve and has a thick cut edge. From the front: bib, two brass rivets, thong, one heavy sheet to below the knee.
   - Below the thong it hangs on `skirtF` as much as on the thighs. In a full run the raised thigh still shows at the front for a moment.
+- **The Champion**, in `champion.py` (notes on what was taken from what are at its top). Build: `run.py -- boss helmet_champion helmet_championCap body_plateChampion arms_plateChampion arms_plateChampionBare pack_champion pack_championFoot`.
+  - On the horse: `helmet_champion` 3400/799/184/47, `body_plateChampion` 7999/1694/323/80, `arms_plateChampion` 6999/1485/235/55, `pack_champion` 3682/2600/417/90, `legs_plate`, `feet_sabatons`, `hands_gauntlet`. No surcoat: the harness is the picture.
+  - When he has lost: `helmet_championCap` 2392/799/174/48 and `arms_plateChampionBare` 6999/1494/237/55 in place of helm and arms, `pack_championFoot` 4310/2599/420/89. The left shoulder leaves a torn padded sleeve, cut laces and a dangling strap; the broken antler hangs in his belt.
+  - From behind: fan of flutes over the back, a plackart that climbs to a point with a brass edge, five hoops over the hips, the sash across it all, and the rags of the mantling on the shoulder blades. From the side: the jutting lip of the helm and the left neck guard. From the front: one whole antler, one snapped and capped with brass; the tear on his left breast with a plate riveted over it.
+  - As a black shape: lip and uneven antlers are his alone. Without the helm he is a big man in a cap, on purpose.
+  - His colour is verdigris in slot `cloth`: roll and mantling, sash, edge of the cap.
+  - `pack_champion` no longer has the antlers; they belong to the helm and go with it.
+- `body_plate` again (7999/1698/326/80): the lower collar plate now lies on the shoulders and covers the mail at the nape, which came through as a dark lens before.
 ## Tested
 - `tools/cloud/setup.sh --army` on an untouched `origin/build` (8e9ab0e): NOT READY. `tsc`: three errors in `tests/missions/c-pilot.ts:5` and `c-places.ts:6,36`. `tests/sim`: 587 of 592 pass, 5 fail. None of it is in my folders.
 - Blender 5.3.1 with numpy builds `helmet_hood` in 4 s.
@@ -26,10 +34,12 @@ step: all four pieces of cloth are ready (hoods, armpit, cloak, apron); now the 
 - The trunks' bind pose stayed: median distance old to new between 0 and 1.2 mm, 95 % within 5 to 13 mm (the folds fall a little differently, the biggest on the surcoat).
 - `fit.py` cloak over mail, 30 poses: 0.9 % comes through on average, 5.6 % in the worst pose (before: 6 % and 25 %).
 - `fit.py` apron over gambeson and hose, 30 poses: 0.3 % on average, 2.7 % worst (before 1.2 % and 4.5 %, and it had no back).
+- `fit.py` Champion's arms over his breastplate, 25 poses: 15 % of the covered points come through on average, 30 % in the worst (axe raised), up to 4 cm. The ordinary harness has 6 % and 16 %. The two are not quite comparable, his breastplate is a single sheet and has fewer points below; but it is more, because his shoulders are larger. In the pictures it is steel going under steel at the edge of the armhole, no hole.
 ## Pictures, please
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others
 - `tools/cloud/inputs.json` still names the release `cloud-inputs-1224-0026`, which has no army archive, and has no `army` entry at all. `setup.sh --army` then skips the soldiers' cache without a word (`have` compares two empty strings). The archive is in `cloud-inputs-1224-0334`; I fetched it by hand and checked it against GitHub's digest (sha256 f63e825e...). Please commit the new `inputs.json`.
 - `look.ts`: please no cloak together with `helmet_hood` or `leatherHood` (lantern unit, 25 %). The cape of a hood and the cloak want the same place on the shoulders and cut each other.
+- `look.ts`, the Champion: `helmet:'champion'`, `body:'plateChampion'`, `arms:'plateChampion'`, `over:'none'`, pack `champion`, and `cloth` verdigris, about 0x2c8f7f, which nobody else should get. On foot and beaten: `helmet:'championCap'`, `arms:'plateChampionBare'`, pack `championFoot`. Until then the game shows him in the army's great helm and without antlers.
 ## Open
 - The cache has no `motion.bin`, so I test the clothes in poses made with `rig.py` and `poses.py`, not in the packed clips.

@@ -86,28 +86,6 @@ def besagews(p):
 
 
 @part
-def pack_champion(p):
-    for s in (1, -1):
-        on(p, "head", *antler(s, np.array([s * 0.062, 1.795, -0.045]), 1.05), revolve([(0.032, 0), (0.03, 0.014), (0.022, 0.018)], 14, **BRASS).move(rot=frame((s * 0.7, 0.8, 0))).move((s * 0.06, 1.792, -0.045)))
-    # Torn mantling behind the helm.
-    rows = []; g = np.random.default_rng(2)
-    for t in np.linspace(0, 1, 16):
-        w = 0.085 + 0.12 * t; rows.append([(x * w * (1 + 0.1 * np.sin(t * 9 + x * 5)), 1.80 - 0.42 * t - 0.06 * t * (abs(np.sin(x * 7 + 1))), 0.065 + 0.1 * np.sin(t * 2.2) + 0.025 * np.sin(x * 9 + t * 3)) for x in np.linspace(-1, 1, 21)])
-    c = thick(outward(grid(rows, mat="linen", slot="field", sharp=80), (0, 1.6, -0.1)), 0.003); t = smooth(1.62, 1.45, c.v[:, 1])[:, None]; c.w = rigid(len(c.v), "head") * (1 - t) + rigid(len(c.v), "loose") * t; p.add(c)
-    besagews(p)
-
-
-@part
-def pack_championFoot(p):
-    # The same man unhorsed: helm gone, the torn mantling knotted round his neck, one antler still in his belt.
-    besagews(p); rows = []
-    for t in np.linspace(0, 1, 12):
-        rows.append([(np.sin(a) * (0.115 + 0.05 * t + 0.012 * np.sin(a * 7 + t * 4)), 1.515 - 0.05 * t - 0.028 * np.sin(t * 9 + a * 2) * t, -0.035 - np.cos(a) * (0.105 + 0.055 * t)) for a in np.linspace(0, 2 * np.pi, 32, endpoint=False)])
-    c = outward(grid(rows, close=True, mat="linen", slot="field", sharp=80), (0, 1.48, -0.03)); body(p, thick(c, 0.004)); tail = thick(outward(grid([[(0.05 + x * (0.05 + 0.05 * t), 1.47 - 0.42 * t, -0.2 - 0.02 * np.sin(t * 6 + x * 2)) for x in np.linspace(-1, 1, 7)] for t in np.linspace(0, 1, 12)], mat="linen", slot="field", sharp=80), (0, 1.3, 0)), 0.003); body(p, tail)
-    q = [c.move(rot=rot((0, 0, 1), -128)).move((-0.17, 1.03, -0.08)) for c in antler(1, np.zeros(3), 0.8)]; on(p, "pelvis", *q)
-
-
-@part
 def pack_herald(p):
     # Tabard sleeves painted with the king's arms, stiff as playing cards.
     for S, s in (("R", 1), ("L", -1)):
@@ -241,3 +219,9 @@ def pack_lanternCaptain(p):
     for t in np.linspace(0, 1, 9):
         w = np.interp(t, [0, 0.3, 0.7, 1], [0.06, 0.07, 0.055, 0.02]); m.append([(x * w, 1.40 - t * 0.17, -0.262 + 0.05 * x * x - 0.02 * np.exp(-(x / 0.2) ** 2) * np.sin(np.pi * min(1, t * 1.3))) for x in np.linspace(-1, 1, 13)])
     on(p, "chest", thick(outward(grid(m, mat="iron", slot="dark"), (0, 1.3, 0)), 0.003), *[box((0.032, 0.007, 0.004), 0.001, mat="glass", slot="gold").move((s * 0.03, 1.352, -0.262)) for s in (1, -1)]); body(p, *chain(chest_curve(1.46, 0.06, 42, 0.07, 13), 0.011, 0.002, **IRON))
+
+
+# The four at the head of the army are figures of their own, each in his own file.
+import champion  # noqa: E402
+
+PARTS.update(champion.PARTS)
