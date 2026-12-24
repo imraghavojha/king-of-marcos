@@ -45,7 +45,7 @@ def helmet_archivist(p):
 
 @part
 def body_archivist(p):
-    W.garment(p, 0.016, 0.034, (0.026, 0.045), (0.040, 0.140), "wool", "under", 0.085, grow=0.12, pleats=5, folds=9, frames=40, sleeve=0.014, stiff=7, mass=0.45); lap(p.chunks[-1]); p.add(W.collar(p, 0.010, mat="wool", slot="under"))
+    W.garment(p, 0.016, 0.034, (0.026, 0.045), (0.040, 0.140), "wool", "under", 0.085, grow=0.12, pleats=5, folds=9, frames=40, sleeve=0.014, stiff=7, mass=0.45); W.off_ground(p.chunks[-1]); lap(p.chunks[-1]); p.add(W.collar(p, 0.010, mat="wool", slot="under"))
     # The hood lies on the shoulders: a thick double roll round the neck, open in front, and the bag of it hanging on the back.
     a = np.radians(np.linspace(-158, 158, 61)); tree = make_bvh(*C.padded(0.040, "rest", 1.0)); rows = []
     def lie(r, y0):  # height of what lies below at this distance from the neck

@@ -112,7 +112,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 - Only edges you write down can be caught. A lip nobody named is a fall.
 - He catches it when he falls or jumps past within `reach` (0.85 m) and does not hold crouch. Give a lip that *must* be caught a `reach` of 2 to 2.5, also behind somebody who runs off it.
 - Hanging: sideways moves along and round corners. Forward or jump pulls him up. Away and jump leaps to the next edge in that direction, up to 4.4 m far, 1.3 m higher or 4 m lower. Jump with an edge 0.5 to 1.8 m above leaps up to it. Crouch lets go. Pistol only, and the aim swings.
-- `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`.
+- `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`. If something stands above the edge they go along it to the nearest free spot. Without any, he does not take the hand.
 - A friend beside a hanging player holds use and pulls him up, at any edge. `alone: false`: he needs a hand, and manages alone only after 8 s.
 
 ## Ground that tips

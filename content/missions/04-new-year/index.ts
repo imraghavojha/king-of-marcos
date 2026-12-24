@@ -7,6 +7,7 @@ import { PLACE } from './siege.ts';
 import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps, lifeSetup } from './life.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
@@ -60,7 +61,7 @@ const acts: Act[] = [
     region: ['under', ...AROUND],
     beacon: 'light',
     quiet: true,
-    beats: [always(evening, below)],
+    beats: [always(life, evening, below)],
     nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
     settle: [{ weaponsLowered: false }, { setProp: 'bars', active: false }],
     done: (ctx) =>
@@ -77,7 +78,7 @@ const acts: Act[] = [
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
     quiet: true,
-    beats: [always(evening, field)],
+    beats: [always(life, evening, field)],
     done: burning,
   },
   {
@@ -90,7 +91,7 @@ const acts: Act[] = [
     beacon: (ctx) => (ctx.big ? null : LADDER),
     quiet: true,
     big,
-    beats: [always(evening, climbing)],
+    beats: [always(life, evening, climbing)],
     done: ashore,
   },
   {
@@ -105,7 +106,7 @@ const acts: Act[] = [
       { kind: 'horses', at: 'northYard', contingent: 'orsola', count: 2 },
       { kind: 'patrol', contingent: 'household', groups: 2, count: 3 },
     ],
-    beats: [always(evening, leaving)],
+    beats: [always(life, evening, leaving)],
     done: away,
   },
 ];
@@ -159,6 +160,7 @@ export default {
     { setProp: 'gift1', active: false },
     { setProp: 'gift2', active: false },
     { setProp: 'gift3', active: false },
+    ...lifeSetup,
   ],
   props: [
     prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 2.5 }),
@@ -188,5 +190,6 @@ export default {
     { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
+    ...lifeProps,
   ],
 } satisfies Mission;

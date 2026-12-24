@@ -1,0 +1,63 @@
+diff --git a/src/shared/movement.ts b/src/shared/movement.ts
+index 53736395..a65eeeb5 100644
+--- a/src/shared/movement.ts
++++ b/src/shared/movement.ts
+@@ -1,3 +1,4 @@
++import { chest, stepDive, TALL } from './dive.ts';
+ import { drop, grab, stepStunt, swept } from './stunts.ts';
+ import { vehicleHeight, withinVehicle } from './vehicle.ts';
+ import { TICK_DT as dt } from './constants.ts';
+@@ -11,7 +12,8 @@ export interface MovementWorld {
+   blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean): boolean;
+   vehicleTop?(x: number, z: number, limit: number): number;
+   ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number } | undefined;
+-  waterHeight?(x: number, z: number): number;
++  /** With y the water at that height, which can stand lower in a pocket of air. See dive.ts. */
++  waterHeight?(x: number, z: number, y?: number): number;
+   swimDepth?(x: number, z: number): number;
+   deckAt?(x: number, y: number, z: number): number;
+   deckHeight?(id: number): number;
+@@ -240,6 +242,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+     if (state.arming === undefined) delete p.arming;
+     if (state.stunt === undefined) delete p.stunt;
+     if (state.clock === undefined) delete p.clock;
++    if (state.under === undefined) delete p.under;
++    if (state.air === undefined) delete p.air;
+   }
+   const m = (p.motion ??= newMotion());
+   if (p.netTicks) p.netTicks--;
+@@ -307,7 +311,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+       if (ridden[1] < -0.55) pos[1] = c;
+     }
+     // A wall or a slab that comes at him takes him along, and one from above presses him down.
+-    const tall = p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
++    const tall = p.under ? TALL : p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
+     for (let k = 0; k < 3; k++) {
+       const deep = course.overlap(pos[0], pos[1], pos[2], radius, tall);
+       if (deep <= 0.005) break;
+@@ -323,6 +327,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+     // Caught between two of them there is no way out. The host decides what that costs.
+     wedged = course.overlap(pos[0], pos[1], pos[2], radius, 1.29) > 0.03 && course.moving(course.found);
+   }
++  if (world.dive && stepDive(p, input, b, pressed, world)) return p;
+   const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
+   const clearance =
+     p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
+@@ -340,7 +345,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+     low = !!(b & B.crouch);
+   const deck = world.deckAt?.(x, y, z) ?? -1;
+   const ground = deck >= 0 ? world.deckHeight!(deck) : support(world, x, z, y + 0.39);
+-  const wet = (world.waterHeight?.(x, z) ?? -Infinity) - y;
++  const wet = (world.waterHeight?.(x, z, chest(y)) ?? -Infinity) - y;
+   const swimming = deck < 0 && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x, z) ?? 1.35);
+   p.swimming = swimming;
+   const drift = deck >= 0 ? 0 : (world.wavePush?.(x, y, z) ?? 0);
+@@ -612,7 +617,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+   }
+   delete p.deck;
+   if (swimming) {
+-    const level = world.waterHeight!(pos[0], pos[2]);
++    const level = world.waterHeight!(pos[0], pos[2], chest(y));
+     const bed = support(world, pos[0], pos[2], y + 0.39);
+     if (level - bed > (world.swimDepth?.(pos[0], pos[2]) ?? 1.35)) {
+       pos[1] = Math.max(bed, y + Math.max(-0.15, Math.min(0.24, level - 1.24 - y)));

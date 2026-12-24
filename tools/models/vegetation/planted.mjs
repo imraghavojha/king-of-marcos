@@ -53,7 +53,7 @@ const chance = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.545
 // If the notes were lost, the beds of the last run are still in the list. They are not planted twice.
 const there = new Set(); for (let i = 0; i < count; i++) { const k = key(rows, i * 8); if (!before.has(k)) there.add(k); }
 const asked = [...added[0], ...added[1]].map((a) => key(a.row, 0)); for (const k of [0, 1]) added[k] = added[k].filter((a) => !there.has(key(a.row, 0)));
-const kept = [], keptPoles = [], place = new Map(); let taken = 0, spread = 0, low = 0, moved_ = 0, felled = 0, pulled = 0, slid = 0;
+const kept = [], keptPoles = [], place = new Map(); let taken = 0, spread = 0, low = 0, moved_ = 0, felled = 0, pulled = 0, slid = 0, smaller = 0;
 for (let i = 0; i < count; i++) {
   const o = i * 8; if (i === trees) { for (const a of added[0]) { kept.push(a.row); keptPoles.push(a.pole); } low = kept.length; }
   if (before.has(key(rows, o))) { taken++; continue; }
@@ -62,9 +62,11 @@ for (let i = 0; i < count; i++) {
     // From the plant's own seed and turn, which stay the same when it steps aside. Round bushes: one kind for a bed of eight metres, as a gardener would.
     const kinds = row[7] === HEDGE[0] ? HEDGE : chance(Math.floor(row[0] / 8), Math.floor(row[2] / 8)) < 0.55 ? YAUPON : BALL, v = kinds[Math.floor(chance(row[3], row[6]) * kinds.length)]; if (v !== row[7]) spread++; row[7] = v;
   }
-  let pole = i < trees ? poles.subarray(i * 6, i * 6 + 6) : null;
+  let pole = i < trees ? poles.slice(i * 6, i * 6 + 6) : null;
   if (!onRoof.has(i) && wrong(row, i < trees)) {
-    const next = aside(row, i < trees); if (!next) { if (i < trees) felled++; else pulled++; continue; }
+    // Between two houses there may be no room to step aside. Then it is a younger tree.
+    let next = aside(row, i < trees); for (const k of i < trees ? [0.82, 0.66, 0.52] : []) { if (next) break; const small = row.slice(); small[4] *= k; small[5] *= k; next = wrong(small, true) ? aside(small, true) : small; if (next) { smaller++; pole[3] *= k; pole[4] *= k; } }
+    if (!next) { if (i < trees) felled++; else pulled++; continue; }
     row.set(next); if (pole) { moved_++; pole = Float32Array.of(next[0], next[1], next[2], pole[3], pole[4], pole[5]); } else slid++;
   }
   place.set(i, kept.length); kept.push(row); if (pole) keptPoles.push(pole);
@@ -76,4 +78,4 @@ const files = { 'instances.bin': gzipSync(Buffer.concat([head(magic, kept.length
 files['cover.bin'] = gzipSync(Buffer.from(cover), { level: 6 });
 writeFileSync(`${notes}/floors.bin`, gzipSync(Buffer.from(Int32Array.from(was).buffer), { level: 6 })); writeFileSync(`${notes}/planted.json`, JSON.stringify(asked));
 for (const [name, data] of Object.entries(files)) writeFileSync(`${out}/${name}.part`, data); for (const name in files) renameSync(`${out}/${name}.part`, `${out}/${name}`);
-console.log({ ...said, 'taken out first': taken, 'given another variant': spread, 'square metres of floor': was.length / 2, 'bushes moved out of rooms': slid, 'bushes dropped': pulled, 'trees moved out of rooms': moved_, 'trees dropped': felled, ...(refused.length ? { refused } : {}), trees: [trees, low], all: [count, kept.length] });
+console.log({ ...said, 'taken out first': taken, 'given another variant': spread, 'square metres of floor': was.length / 2, 'bushes moved out of rooms': slid, 'bushes dropped': pulled, 'trees moved out of rooms': moved_, 'of these made smaller': smaller, 'trees dropped': felled, ...(refused.length ? { refused } : {}), trees: [trees, low], all: [count, kept.length] });

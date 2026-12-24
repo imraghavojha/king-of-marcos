@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { life } from './12-life.ts';
 
 const WARM = 0xffa54a;
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
@@ -86,6 +87,7 @@ function door(f: Frame) {
 
 export const quietFloor: Score = (f) => {
   house(f);
+  life(f, dark(f));
   steps(f);
   door(f);
   const names = f.is('names', 'complete');
@@ -96,7 +98,7 @@ export const quietFloor: Score = (f) => {
   }
   f.put('benchLamp', 'lamp', f.at('bench', -0.30, -0.30, 0.1));
   if (names) {
-    candle(f, 'benchLamp', f.at('bench', -0.30, 0.46, 0.1), 60, 6);
+    candle(f, 'benchWick', f.at('bench', -0.30, 0.46, 0.1), 60, 6);
     const turn = f.age('names/read');
     f.put('roll', 'ledger', f.at('bench', -0.1, -0.30, 0), { size: 1.2, yaw: 0.3 });
     f.put('leaf', 'cover', f.at('bench', -0.1, -0.24, 0), { size: 1.2, yaw: 0.3, roll: turn < 0 ? 0 : 3 * clamp(turn / 2.4) });

@@ -1,13 +1,20 @@
 # 6 · Home Court, as it is
 
-Five acts, one building. The acts are in `index.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
+Twelve acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
 
 | Act | Goal | Ends when |
 |---|---|---|
-| doors | Get inside | somebody is in the hall |
+| doors | Get inside | somebody stands on the floor of the hall |
+| keys | Get his keys | somebody has the ring: off his belt while he kneels over his shoe, or off the floor. Woken, he throws it down after 40 s |
 | pens | Open four pens | all four are open |
-| board | Drop the scoreboard | the big moment is over. The door holds 75 s, then groups come in; the way up stays open for ever |
+| out | Lead them out | the bar is off the last door, and the army stands behind it |
+| missing | Find the student | she is back through the south gate (after 140 s by herself) |
+| ready | Make it hold | all four things are done, 66 s have gone and the last 9 of them were quiet; or somebody who has done at least one goes up on the bridge; or 104 s |
+| board | Drop the scoreboard | the big moment is over. The door holds 110 s, then groups come in; the way up stays open for ever |
 | dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
+| zero | Press it by hand | the button has clicked |
+| box | Borrow his keys again | the box under the table is open |
+| roof | Up to the horn | the cable is spliced (5 s) |
 | star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
 **What is only here.** The building fights for whoever knows it: a board of four tons, stands that shut and can be let out again into whoever stands in front, a breaker that blinds for five seconds, a buzzer that is the army's own order to go home. The people one frees help from the first second, and nobody has to carry them: coach (dogs), nurse (a bag every 40 s by the bench), janitor (the front door stays locked for the first 45 s of the dark, the breaker is ready again in 14 s and not 26. By then all eight are free, so this is so in every game), student (the microphone, and later the buzzer).
@@ -18,9 +25,32 @@ Five acts, one building. The acts are in `index.ts`, what the eight people do in
 
 **The reversal.** They came in to get people out. The crowd comes home, there is no other house, and the prison is the fortress. The second one is small: the horn that ends every game here is the one that sends them home.
 
-**Ways that work.** In by the front, the loading dock, the north gate, or the pool and the weight room, with or without a shot. A shot empties half the table and brings the yard round the house. To the bridge by either stand. In the dark: wait, or keep the court clear so that the student can go down, or lean on it, or let the stands out when they are close. In the middle of any act one can walk out and come back, nobody ends anything by it. Whoever lies on one spot for forty seconds more than sixty metres from the hall is put back at the star: there are ditches out there.
+**Ways that work.** One begins in the yard behind the pool, at the back of the house: the forecourt has a glass front, and from there nobody had a fair way round. In by the pool and the weight room, the loading dock, the north gate or the front, with or without a shot. A shot empties half the table and brings the yard round the house. To the bridge by either stand. In the dark: wait, or keep the court clear so that the student can go down, or lean on it, or let the stands out when they are close. In the middle of any act one can walk out and come back, nobody ends anything by it. Whoever lies on one spot for forty seconds more than sixty metres from the hall is put back where the mission began: there are ditches out there.
 
 **With two, three, four.** Other doors at the same time and other men (climbers and penitents from two on, a shield wall with a crossbow from three, hookmen from four), three more men round the house for each of them after a shot, two more at each pen. Never more health, nothing needs two hands at once. What falls to them by itself: one at the breaker, one at the motor of the stands, one who listens, one near the table.
+
+## The new parts, and why these
+The old version was one fight on foot from beginning to end. What was good stays the heart of it: the pens, the board, the dark. Nothing new is another wave.
+
+- **The keys** (`keys`). The man with the laces was a small thing one walked past. Now the ring is on his belt. Wait until he kneels at the bars and take it, and nobody in the hall has noticed that you are there. Wake him, and he has to be caught, or he gets tired of it.
+- **The way out** (`out`). Four, and then four. One goes ahead, looks which way the lantern walks, and waves. The plan is good, and it is the wrong one: behind the last door the whole army is coming home by that road.
+- **The one who is missing** (`missing`). *Not in the brief.* Seven come back. The student cannot run without what is in locker twenty-two, and has gone back for it. It is the same changing room, only that they are now looking through it and the corridor belongs to them, so one leads her round by the weights. Why her: her father sits outside with her coat, she has the microphone, and in the dark she goes down to the table by herself. After this one knows whom one is afraid for.
+- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then nine seconds in which there is nothing more to do but listen to the ram.
+- **Zero, and nobody goes home** (`zero`). *Not in the brief.* The clock says 0:00, all of them stop and look up, and there is no horn. More come in with torches, look at the clock, and stop too. The button is on the table between them. Whoever walks is one of them. Run, and the first of them turns his head; run on, and they have understood. And the button clicks.
+- **His keys once more** (`box`, in `box.ts`). *Not in the brief.* The button is wired to a box, and the box is locked. The man with the shoe comes in with the others, goes back to the bars where somebody used to show him, and nobody is there. He kneels nine seconds and stands five. The same theft as at the beginning, in a hall full of men who wait. A shot, and he drops the ring and runs.
+- **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then five seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
+
+**It is always the same place, and each time another one:** the hall as a prison, as a house one leaves, as a fortress, as a dark room with a clock, as a room full of men who wait, and from above.
+
+**The curve.** Quiet in, one fight at the pens, quiet and full of fear on the way out, somebody one is afraid for, work, the big moment, the dark, a room in which nobody may run, the wind up there, and home. The big moment has 66 s of work and waiting before it and seven seconds of dark with nothing in it after it.
+
+| Straight through | before | now |
+|---|---|---|
+| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 8:58 to 10:19, mean 9:36, with seeds 1 to 6, here; not measured on the Mac yet |
+| acts | 5 | 12 |
+| kinds of play | fighting, holding | sneaking and stealing, fighting, leading people, rescue, preparing, the big moment, holding, pretending, climbing, a duel |
+| longest of one kind | the fight on foot, nearly all of it | preparing, up to 1:44 |
+| longest nothing | 11 s, 0 s | 9 s |
 
 ## The big moment
 The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.
@@ -40,7 +70,7 @@ Ten small situations, in `life.ts`. It is a quarter past three on the fourth aft
 | 2 | Scorer's table. He cannot read, and she cannot bear to hear it | From the fifth name on the student calls the right one out of her pen, and he repeats it, better | Take the book when he has gone: under the star eight names are read out as they should be. Leave it: nobody reads | An empty table |
 | 3 | Weight room. The machine counts miles, so it is a road | A penitent walks barefoot on a treadmill, another counts and rings each mile. When his feet drag he is read a verse | Stop the belt: he has arrived. He prays, leaves his bread (health), and the two of them talk. Hurt him: the other gets up | A belt that says 26.2, or one that runs on empty |
 | 4 | Lockers. He was the mascot, and he was in here when they came | He sits between two candles with a basketball for a head. A penitent brings bread and kneels. When nobody is there he pushes the ball up and eats | Speak to him: "I've been sitting like this since half-time." Bread, cartridges, he walks out, and the looters next door have seen a saint walk and do not lift a hand. Shoot: he runs, and his head rolls after him | Two candles and half a loaf |
-| 5 | The wall by the star, where one begins. His daughter was at the game. **Quiet** | He gets up, goes to the doors with her coat, is sent back by a spear, writes one more line on the parcel | Take it: "She'll say she isn't cold. She's cold." In the dark she then leans nine seconds and not twelve. Shoot: he is behind the wall and leaves it lying, and it can still be taken | He is under the star at the end, whatever happened |
+| 5 | The wall of the pool, where one begins. His daughter was at the game. **Quiet** | He gets up, goes towards the pool door with her coat, stands there, does not dare, comes back, writes one more line on the parcel | Take it: "She'll say she isn't cold. She's cold." In the dark she then leans nine seconds and not twelve. Shoot: he is behind the wall and leaves it lying, and it can still be taken | He is under the star at the end, whatever happened |
 | 6 | Row fourteen, west, where the eight will sit. Somebody had planned something for half-time. **Quiet** | Nothing any more. Two coats, a rolled banner, a cup, a small open box | Take the box: at the end one of the eight goes down on one knee | Two coats |
 | 7 | Free-throw line. Last night the jailers played the prisoners, eleven to nine | A ball, strokes on the floor, a helmet in the net | Look at the ring and throw: it goes in. The helmet comes down with what it stood for (cartridges). Two who take turns have a game (40 health). In the dark it is a noise, and they go to it | A helmet on the court |
 | 8 | North gate. They took the coach's dogs. This one came back every time, so they tied him up | He scratches at the sill, and stands up whenever the loudspeaker says one of the names | Untie him: he runs to the pen, then up to his master, and in the dark he growls at a door three seconds before it opens | An empty bowl |
@@ -60,12 +90,17 @@ Three from soldiers' days (1, 9, 10) and one that is half theirs (2), two from t
 
 ## Differences from PLAN.md
 - The board cannot be dropped in the first act. It is the big moment, and a player who used it up alone would take it from the others.
-- No roof hatch, no hot water: the hall that stands there has neither. In their place a fourth door, in the north.
+- No hot water: the hall that stands there has none. In their place a fourth door, in the north.
 - The door does not end the act. It only brings men, and it never becomes a treadmill: the next group comes when the last one is nearly beaten and 18 s (from the fifth on 30 s) have passed, for the first minute not while somebody is near the steps, and never the same plan twice running. In both stands lie ammunition and a bandage for as long as it takes.
 - The student in the dark is new. It is the way to be faster than the clock without leaving one's place.
+- There is a roof hatch now after all: a ladder over the west steps, built as a piece of the course.
 - Nobody sits in the free-throw circle in the film. The pens stand on both sides of it, so the camera sits there and they sit behind the bars.
 
 ## What to look out for
+- **Where a group appears that is sent for.** The engine takes any ground of any act near the place named, and does not look at the height. The ground of the acts used to reach down to the slope under the floors, and with the new roof up to the roof: one group in three came in thirteen metres above its door or walked round the house under the floor for half a minute. So `outside`, `yard`, `northSide`, `jowers` and `hall` are now flat, `bowl` is only the space between the stands, and the roof belongs to no act. Do not make them higher.
+- **To make men stop** (`rest` in `small.ts`): posing is not enough. A squad that marches goes on marching, one that is held back comes by itself after a while, and one with an old wound takes it for a new one and gets up. All three have to be cleared.
+- `a.hold` holds nobody. For the student's order and the breaker they now brace and look round as after a bang (`a.deaf`), at any distance.
+- Loaded from a save in `dark` or later, the board falls once more in the first seconds, unseen.
 - Something to pick up in the stand must lie on the step and not on the slope of the plan: a hand's breadth lower and `reachable` finds a wall in between. `bag` in `people.ts` does that, and puts nothing where something still lies. The nurse's bags could not be taken before, by anybody.
 - When the board hits, whoever is left in the hall runs. One who had given up and knelt at the door for thirteen seconds was enough to spoil the quiet: people shoot at him and do not look.
 - After the horn everybody in the hall lowers his weapon and goes, whoever sent him, not only the groups of the dark.

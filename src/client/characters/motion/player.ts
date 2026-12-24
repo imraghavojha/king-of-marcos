@@ -1,0 +1,103 @@
+// Between animator.ts of the players and feet.ts. The animator keeps its own feet; this stands beside them and is asked instead when a switch says so.
+// With every switch off there is no Body at all, and the animator goes the way it always went.
+import type { Animator, Shown } from '../players/animator.ts';
+import { B, type Clip } from '../players/data.ts';
+import { clamp, ease, mix, rotate, smooth, wrap } from '../players/maths.ts';
+import type { Pose, Rig } from '../players/skeleton.ts';
+import { carry, Feet, going, shoe } from './feet.ts';
+import { Reach } from './reach.ts';
+import { on } from './switch.ts';
+
+type World = NonNullable<Parameters<Animator['update']>[2]>;
+
+/** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
+export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'span', 'find'] as const;
+interface Inner {
+  rig: Rig; pose: Pose; over: Pose; yaw: number; angle: number; legs: number; low: number; gait: number; phase: number; pace: number; window: Float32Array; rest: number; calm: number; lean2: number; sinceShot: number; gives: number;
+  gesture: { kind: string; t: number } | null; mode: string; span: number; find(...names: string[]): Clip;
+}
+const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(3), v1 = new Float32Array(3), stands = new Float32Array(6);
+/** The clip's way from hip to ankle, left and right. */
+const wasX = new Float32Array(2), wasY = new Float32Array(2), wasZ = new Float32Array(2);
+
+export class Body {
+  readonly feet = new Feet(); readonly hand = new Reach();
+  private a: Inner; private going = going(); private world: World | null = null; private y = 0; private x = 0; private z = 0; private set = false;
+  private ankles = [new Float32Array(4), new Float32Array(4)]; private lower = 0; private lowerV = 0; private wasYaw = 0; private homes: Record<string, Float32Array> = {}; private cycle = 0.8; private climb = 0;
+  private floor = (x: number, z: number, max: number) => this.world?.groundHeight(x, z, max) ?? this.y;
+  constructor(animator: object) { this.a = animator as Inner; }
+  /** He begins, joined late or was moved through space: the next frame has the feet under him. */
+  forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; }
+  /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */
+  changed(was: string, mode: string) { if (on.rise && (was === 'downed' || was === 'floored') && mode === 'ground') this.a.span = 0.55; }
+  /** Seconds for two steps. On stairs they are shorter. */
+  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.6 * this.climb) : cycle); }
+  /** Where in the cycle he begins to walk: with the foot that is further back. */
+  get begins() { return on.feet ? this.contactOf(this.feet.first(this.going)) : 0.05; }
+
+  /** The legs of this frame, `legs` while they are his and not those of a clip of the whole body. Returns false when the animator should do it itself. */
+  step(dt: number, s: Shown, world: World | null, stretch: number, floor: boolean, legs: boolean): boolean {
+    if (!on.feet) return false; if (s.seat) { this.forget(); return false; }
+    const cy = Math.cos(this.a.yaw), sy = Math.sin(this.a.yaw), { rig, pose } = this.a, p = s.position; this.world = world; this.y = p[1];
+    const inv = this.set ? 1 / Math.max(dt, 1e-3) : 0, vx = (p[0] - this.x) * inv, vz = (p[2] - this.z) * inv; if (!this.set) { this.wasYaw = this.a.yaw; this.going.vx = this.going.vz = 0; } this.x = p[0]; this.z = p[2]; this.set = true;
+    if (legs) this.stand(dt, s, vx, vz, cy, sy, stretch, floor); else { rig.solve(pose, B.thighL, B.toeR + 1); this.tell(dt, s, vx, vz, cy, sy, 0, 1, false); this.feet.step(dt, this.going, this.floor); } return true;
+  }
+
+  /** Phase at which this foot is about to leave the ground while the other one carries. */
+  private contactOf(foot: 0 | 1) { const c = this.a.rig.contact.walk; if (!c) return 0.05; return (c[foot * 2] + c[foot * 2 + 1] - 0.03) % 1; }
+  /** Where a clip stands: ball x and z in the body frame and the turn of the shoe, left and right. */
+  private home(name: string) {
+    let h = this.homes[name]; if (h) return h; const { rig, over } = this.a; h = this.homes[name] = new Float32Array(6); rig.sample(over, this.a.find(name), 0, 1, 0); rig.solve(over, 0, B.toeR + 1);
+    for (let n = 0; n < 2; n++) { const toe = n ? B.toeR : B.toeL; rotate(v0, 0, over.q, (toe - 1) * 4, 1, 0, 0); h[n * 3] = over.p[toe * 3]; h[n * 3 + 1] = over.p[toe * 3 + 2]; h[n * 3 + 2] = Math.atan2(-v0[2], v0[0]); } return h;
+  }
+
+  private tell(dt: number, s: Shown, vx: number, vz: number, cy: number, sy: number, turn: number, stretch: number, floor: boolean) {
+    const g = this.going, a = this.a, { pose } = a, w = a.legs, ct = Math.cos(turn), st = Math.sin(turn), wide = 0.095 + a.low * 0.03, speed = a.pace;
+    g.x = s.position[0]; g.y = s.position[1]; g.z = s.position[2]; g.vx = ease(g.vx, vx, 40, dt); g.vz = ease(g.vz, vz, 40, dt); g.floor = floor;
+    // Braking shows in the speed at once and in the clip a quarter of a second later. The feet go by the speed.
+    const now = Math.hypot(g.vx, g.vz); this.climb = ease(this.climb, now > 1 ? clamp(Math.abs(this.feet.climb) / now, 0, 0.6) : 0, 7, dt); const stood = !g.walks; g.walks = now > (g.walks ? 0.4 : 0.5) && now > a.gait * 0.5; if (stood && g.walks && a.legs < 0.7) a.phase = this.contactOf(this.feet.first(g)); g.wide = wide * mix(1, 0.8, smooth(3, 7, speed)); g.brisk = s.state.aiming || a.sinceShot < 1;
+    const yaw = a.yaw + turn * 0.45; g.spin = ease(g.spin, wrap(yaw - this.wasYaw) / Math.max(dt, 1e-3), 12, dt); this.wasYaw = yaw; g.yaw = yaw; g.cycle = this.cycle;
+    g.duty = 0; for (let n = 0; n < 2; n++) {
+      const o = (n ? B.toeR : B.toeL) * 3, side = n ? 1 : -1, bx = side * wide; let fx = pose.p[o], fz = pose.p[o + 2]; if (floor) { const dx = (fx - bx) * mix(1, 0.8, w), dz = fz * mix(1, stretch, w); fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct; }
+      // The hips give on landing, the ground does not.
+      g.clip[n * 4] = g.x + fx * cy + fz * sy; g.clip[n * 4 + 1] = g.z - fx * sy + fz * cy; g.clip[n * 4 + 2] = pose.p[o + 1] - a.gives - 0.0084; g.clip[n * 4 + 3] = yaw - side * g.out; g.at[n] = (a.phase - a.window[n * 2] + 2) % 1; g.each[n] = a.window[n * 2 + 1]; g.duty += g.each[n] / 2;
+    }
+    const still = Math.max(a.rest, a.calm), h = this.home('stand'), b = this.home('easeR'), c = this.home('easeL'), d = this.home('crouch');
+    for (let i = 0; i < 6; i++) stands[i] = mix(mix(h[i], mix(b[i], c[i], a.lean2), still), d[i], a.low);
+    for (let n = 0; n < 2; n++) { const x = stands[n * 3], z = stands[n * 3 + 1]; g.home[n * 3] = g.x + x * cy + z * sy; g.home[n * 3 + 1] = g.z - x * sy + z * cy; g.home[n * 3 + 2] = a.yaw + stands[n * 3 + 2]; }
+  }
+
+  /** The planner says where the shoes are, the clip how they roll and which way the knees go. See feet.ts. */
+  private stand(dt: number, s: Shown, vx: number, vz: number, cy: number, sy: number, stretch: number, floor: boolean) {
+    const { a, feet } = this, { rig, pose } = a, turn = wrap(a.angle - wrap(a.yaw - s.yaw)) * a.legs;
+    rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; wasX[n] = pose.p[o] - pose.p[o - 6]; wasY[n] = pose.p[o + 1] - pose.p[o - 5]; wasZ[n] = pose.p[o + 2] - pose.p[o - 4]; }
+    this.tell(dt, s, vx, vz, cy, sy, turn, stretch, floor); feet.step(dt, this.going, this.floor);
+    // On stairs and slopes the hips ride on an even line. Longer steps need lower hips.
+    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; pose.root[1] -= this.lower; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    let short = 0; const y = s.position[1], stamps = floor && a.gesture?.kind === 'stamp' && a.legs < 0.5 ? a.gesture.t : -1;
+    for (let n = 0; n < 2; n++) {
+      const S = n ? 'R' : 'L', f = feet.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4));
+      // Cold feet stamp on the spot they stand on.
+      const cold = stamps < 0 ? 0 : Math.max(0, Math.sin(stamps * 9.2 + (n ? Math.PI : 0))) * smooth(0, 0.3, stamps) * smooth(2.4, 2.1, stamps) * 0.055;
+      const dx = f.x - s.position[0], dz = f.z - s.position[2]; short = Math.max(short, shoe(f, 1 - a.legs, q1, q2, wrap(f.yaw - a.yaw), dx * cy - dz * sy, f.y - y + cold, dx * sy + dz * cy, pose.p[hip], pose.p[hip + 1], pose.p[hip + 2], leg, ankle) * f.load);
+      // Shin and thigh together: one of them alone can point along the leg when it is folded, and then the knee would flip.
+      const yaw = ankle[3]; rotate(v0, 0, pose.q, (foot - 1) * 4, 0, 0, -1); rotate(v1, 0, pose.q, (foot - 2) * 4, 0, 0, -1); for (let k = 0; k < 3; k++) v0[k] += v1[k]; const ct = Math.cos(yaw), st = Math.sin(yaw), hx = pose.p[hip], hy = pose.p[hip + 1], hz = pose.p[hip + 2], ax = wasX[n], ay = wasY[n], az = wasZ[n];
+      v1[0] = v0[0] * ct + v0[2] * st + (n ? 0.055 : -0.055) * (1 + a.low * 2.2); v1[1] = v0[1]; v1[2] = -v0[0] * st + v0[2] * ct; carry(v1, ax * ct + az * st, ay, -ax * st + az * ct, ankle[0] - hx, ankle[1] - hy, ankle[2] - hz);
+      rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, ankle[0], ankle[1], ankle[2], v1[0], v1[1], v1[2]); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
+    }
+    const to = short > 0 ? this.lower + short * 1.15 : 0, w = short > 0 ? 22 : 8, h = Math.min(dt, 1 / 30); this.lowerV += ((to - this.lower) * w * w - 2 * w * this.lowerV) * h; this.lower = Math.max(0, this.lower + this.lowerV * h);
+  }
+
+  /** After the arms: the left hand of someone who helps a friend up lies on the friend, the right one goes on working. Too far away, the clip keeps both. */
+  hands(dt: number, s: Shown) {
+    if (!on.hands) return; const h = this.hand, a = this.a, f = s.helping && a.mode === 'revive' ? s.friend : null; if (!f && h.phase === 'free') return;
+    const { rig, pose } = a, c = Math.cos(a.yaw), n = Math.sin(a.yaw), p = s.position, u = B.upperarmL * 3, e = B.forearmL * 3, w = B.handL * 3, sx = pose.p[u], sy = pose.p[u + 1], sz = pose.p[u + 2], hx = pose.p[w], hy = pose.p[w + 1], hz = pose.p[w + 2];
+    // `friend` is the top of the head over the middle of the body. The hand goes to the side that is nearer, a hand's breadth under it.
+    const X = p[0] + sx * c + sz * n, Y = p[1] + sy, Z = p[2] - sx * n + sz * c; if (f) { const dx = X - f[0], dz = Z - f[2], l = Math.hypot(dx, dz) || 1, k = Math.min(0.17, l) / l; v1[0] = f[0] + dx * k; v1[1] = f[1] - 0.12; v1[2] = f[2] + dz * k; } else { v1[0] = h.x; v1[1] = h.y; v1[2] = h.z; }
+    if (f && h.phase === 'free') { if (Math.hypot(v1[0] - X, v1[1] - Y, v1[2] - Z) > 0.58) return; h.take(p[0] + hx * c + hz * n, p[1] + hy, p[2] - hx * n + hz * c, v1[0], v1[1], v1[2]); } else if (!f) h.drop();
+    h.step(dt, v1[0], v1[1], v1[2], X, Y, Z); const k = h.weight; if (k <= 0) return; const dx = h.x - p[0], dz = h.z - p[2];
+    q1.set(pose.q.subarray(B.handL * 4, B.handL * 4 + 4)); rig.reach(pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(hx, dx * c - dz * n, k), mix(hy, h.y - p[1], k), mix(hz, dx * n + dz * c, k), pose.p[e] - (sx + hx) / 2, pose.p[e + 1] - (sy + hy) / 2, pose.p[e + 2] - (sz + hz) / 2); rig.place(pose, B.handL, q1, 0); rig.joint(pose, B.handL);
+  }
+}
+/** One for each player, or none while all switches of the players are off. */
+export const bodyOf = (animator: object): Body | null => (on.feet || on.rise || on.hands ? new Body(animator) : null);

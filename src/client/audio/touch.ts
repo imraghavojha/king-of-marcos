@@ -9,6 +9,8 @@ type E<K extends SimEvent['type']> = Extract<SimEvent, { type: K }>;
 const TRIBE: Record<string, string> = { pilgrims: 'pilgrims', redBoar: 'boar', orsola: 'orsola', guild: 'guild', lantern: 'lantern', household: 'household' }, TRIBES = HOUSES.map((h) => TRIBE[h.contingent]);
 const SOFT = new Set(['foot.grass', 'foot.dirt', 'foot.mud', 'foot.snow', 'foot.carpet', 'foot.water']);
 const SHELL = new Set<WeaponId>(['pumpShotgun', 'autoShotgun', 'doubleBarrel']), HAND = new Set<WeaponId>(['pumpShotgun', 'huntingRifle', 'leverAction', 'fiftyCal']);
+/** How much there is to lift. Everything else is a long gun on a sling. */
+const LIGHT = new Set<WeaponId>(['pistol', 'revolver', 'grenade', 'dynamite', 'propane', 'firework']), THROWN = new Set<WeaponId>(['knife', 'poleaxe', 'grenade', 'dynamite', 'propane', 'firework']), HEAVY = new Set<WeaponId>(['fiftyCal', 'beltFed', 'grenadeLauncher']);
 
 /**
  * Everything that touches something. What a shot hit is told by one rule, the same one the picture follows: a wet slap means it
@@ -121,6 +123,14 @@ export class Touch {
   }
 
   /** From combat, in the frame it is drawn. */
+  /** The heaviest pieces of a building that comes down, up to five in one picture (world/buildings/debris.ts). A kilogram that falls slowly is nothing, a block is as loud as a blow. */
+  readonly knock = (what: 'wood' | 'stone' | 'brick' | 'plaster' | 'glass' | 'metal', at: Vec3, kilograms: number, speed: number) => {
+    const db = Math.min(6, 9 * Math.log10(Math.max(0.01, (kilograms * speed) / 120))), t = this.scene.mixer.now;
+    if (db < -16 || (t - (this.rubble[what] ?? -1) < 0.05 && db < 2)) return;
+    this.rubble[what] = t; this.scene.mixer.play(`fall.${what}`, at[0], at[1], at[2], db, db > 0 ? OPEN : 0, kilograms > 60 ? 0.85 : 1);
+  };
+  private readonly rubble: Record<string, number> = {};
+
   readonly moment = (moment: Moment, p: readonly [number, number, number], strength: number, weapon?: WeaponId) => { this.told(moment, p, strength, weapon); this.scene.core.flush(); };
   private told(moment: Moment, p: readonly [number, number, number], strength: number, weapon?: WeaponId) {
     const { mixer, ground, ctx } = this.scene, [x, y, z] = p;
@@ -130,8 +140,16 @@ export class Touch {
       mixer.play(weapon && SHELL.has(weapon) ? 'shell.shotgun' : 'shell.brass', x, y, z, 4 + 14 * Math.log10(Math.max(0.12, strength)) - (soft ? 11 : 0), NOW, soft ? 0.8 : 1);
       return;
     }
+    // An empty magazine on the ground, and a wall that says how much it still has in it. Neither belongs to anybody.
+    if (moment === 'magazine') { mixer.play(SOFT.has(ground(x, y, z)) ? 'mag.soft' : 'mag.hard', x, y, z, 14 * Math.log10(Math.max(0.15, strength))); return; }
+    if (moment === 'wall') {
+      mixer.play('wall.crack', x, y, z, strength > 0.9 ? 3 : 0, OPEN); if (strength > 0.5) mixer.play('wall.skin', x, y, z, 0, 0, 1, 0.05); if (strength > 0.9) mixer.play('wall.leans', x, y, z, 2, OPEN, 1, 0.35);
+      return;
+    }
     if (!weapon) return;
     const at = ctx.local?.position, own = !!at && (at[0] - x) ** 2 + (at[2] - z) ** 2 < 2.6, f = own ? FLAT : 0, gun = weapon === 'revolver' || weapon === 'grenadeLauncher' ? 'doubleBarrel' : weapon;
+    if (moment === 'dry') { if (!THROWN.has(weapon)) mixer.play(weapon === 'crossbow' ? 'mech.pistol.dry' : `mech.${gun}.dry`, x, y, z, 5, f | NOW); return; }
+    if (moment === 'draw') { if (weapon !== 'knife' && weapon !== 'poleaxe') mixer.play(LIGHT.has(weapon) ? 'draw.light' : HEAVY.has(weapon) ? 'draw.heavy' : 'draw.long', x, y, z, 0, f); return; }
     if (weapon === 'crossbow') { if (moment === 'open') mixer.play('crossbow.wind', x, y, z, 0, f, 1.4); return; }
     if (moment === 'cycle') { if (HAND.has(weapon)) mixer.play(`mech.${gun}.rack`, x, y, z, 0, f); return; }
     if (moment === 'insert') mixer.play(`mech.${gun}.magIn`, x, y, z, 0, f);

@@ -185,7 +185,7 @@ node tools/audio/listen/rooms.mjs                                               
 
 `?audio=file` keeps a running game away from the speakers, `?audio=off` skips sound.
 
-A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py`, `scenes.py`, `tells.py`, `signals.py`, `siege.py`, `places.py` and `calls.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py`, `scenes.py`, `tells.py`, `signals.py`, `detail.py`, `touch.py`, `siege.py`, `places.py` and `calls.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
 
 ## Scenes, signals and tells
 
@@ -193,6 +193,8 @@ A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio
 |---|---|
 | `film.ts` | sounds of the film scenes, by the id that arrives through `onStageSound`. One recording belongs to one place in one scene (`REELS`), the next is decoded while the one before it plays, and a null cuts everything within 0.04 s. Also the tunnel of mission 4: behind boards the crowd is 10 dB down and dull above 500 Hz, then they tear and it is 6 dB up |
 | `signals.ts`, `told.ts` | the names of [SIGNALS.md](../../../content/missions/SIGNALS.md), a table for each mission, looked up before the general rules in `cues.ts`. Because of that `board/hits` can be a scoreboard in one mission and a plank in another. An entry says what sounds, where (`@piece+metres` follows moving ground), what it ends (`cut`) and whether the world holds its breath (`hush`) |
+| `detail.ts` | the same kind of table for the small things: doors in the dark, dogs, seats, telephones, saws. `bed` goes on until an entry with `ends` stops it, or for `for` seconds; a checkpoint ends them all. `mute('why')` is a signal that is silent on purpose, and says why |
+| `touch.ts` | what combat and falling buildings announce: cases, rounds, a dry trigger, a gun that comes up, an empty magazine, a wall in three steps, and rubble by material and weight. Crumbs are not heard, and a front that comes down keeps to a few voices |
 | `siege.ts` | the tower of mission 13 for as long as it rolls and stands: wheels, the call of those who push, rain on hides, drums. Read from its two pieces, so a checkpoint in the middle sounds right |
 | `tells.ts` | what the bosses announce, from where they stand. The ones in bold in [their README](../../sim/bosses/README.md) go through a crowd (`CALL`) and get quieter with distance, so that you can hear where he is. `learns/left` and `learns/right` are said at that ear |
 
@@ -214,9 +216,13 @@ python tools/audio/voice/make.py            # every line the pack does not have.
 
 It reads the lines out of the code (`script.py`: missions, `crew.ts`, `answers.ts`, film scenes), so new ones are found by running it again. It can be stopped at any time. A speech recogniser throws out what it does not understand; what fails three times gets the calm voice, so nothing is missing. A speaker nobody has cast yet gets a steady voice until they are in `CAST`.
 
+**Without a graphics chip** (a cloud machine, four processors): `tools/audio/voice/cloud.sh DIR IDS` fetches Kokoro as ONNX and a recogniser from GitHub, speaks every line in the file `IDS` calmly and listens to it. 1.4 to 2.2 s for a line on one processor. `cloud.py bundle FILE.tar` puts the takes into one archive of FLAC files, `cloud.py take FILE.tar` puts them where `finish.py` looks for them; what is there already stays. Acted takes need the weights of Chatterbox, which are only on Hugging Face.
+
+**Signals of missions that are not in `build` yet:** `tools/audio/listen/ahead.mjs FOLDER` reads them from checkouts of the authors' branches into `ahead.json`, and the tests count them as well.
+
 ## Wanted
 
-Nothing at the moment. Everything that was listed here has a sound: `sfx/scenes.py` (title, caught, below, tunnel, pen, and the later ones), `sfx/siege.py` (the tower), `sfx/signals.py`, `sfx/tells.py`. Whoever needs another one writes it down here: signal or id, second, what one hears, how loud against a shout or the voice.
+Nothing at the moment. Everything that was listed here has a sound: `sfx/scenes.py` (title, caught, below, tunnel, pen, and the later ones), `sfx/siege.py` (the tower), `sfx/signals.py`, `sfx/detail.py`, `sfx/tells.py`, `sfx/touch.py` (walls that crack, rubble, an empty magazine, a drawn gun). Whoever needs another one writes it down here: signal or id, second, what one hears, how loud against a shout or the voice.
 
 ## Levels
 
