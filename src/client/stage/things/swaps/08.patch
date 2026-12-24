@@ -1,0 +1,31 @@
+diff --git a/src/client/stage/missions/08.ts b/src/client/stage/missions/08.ts
+index 306211d5..be4c6f9d 100644
+--- a/src/client/stage/missions/08.ts
++++ b/src/client/stage/missions/08.ts
+@@ -103,13 +103,13 @@ function theMachines(f: Frame, yaw: number) {
+   for (const s of [-1, 1]) f.put('bridgeRope' + s, 'rope', stagePoint(u * 0.75 + s * 1.05, SWING.lane, up + 2.6), { size: 2.4, roll: 0.06 * u });
+   if (going) f.light('bridgeRush', f.at(bridge, 0, 1.6), 520, 4, 0xffd9a0);
+-  for (const [id, model, by] of [['rig/swing', 'rope', 'swing'], ['rig/deck', 'wheel', 'deck'], ['rig/weight', 'rope', 'weight']] as const) {
+-    const at = f.at(id, 0, id === 'rig/weight' ? 1.15 : 0.35);
+-    f.put(id, model, at, { size: model === 'wheel' ? 1.1 : 0.85, yaw, roll: id === 'rig/deck' && f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 });
+-    f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
++  for (const [id, by] of [['rig/swing', 'swing'], ['rig/deck', 'deck'], ['rig/weight', 'weight']] as const) {
++    // Each stands with its front to the middle of the stage, where whoever needs it comes from.
++    const at = f.at(id, 0, id === 'rig/weight' ? 1.15 : 0.35), foot = f.at(at, 0, -1.15), front = face(foot, f.at('lectern'));
++    if (id === 'rig/deck') { f.put(id, 'deckWheel', f.at(foot, 0, 1, -0.24, front), { yaw: front, roll: f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 }); f.put(id + '-post', 'deckGear', foot, { yaw: front }); }
++    else f.put(id, 'pinRail', foot, { yaw: front });
+     if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'swords', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
+   }
+   // The rope of the flap at the west ramp. It is only a rope: what it holds can be seen.
+-  f.put('bolt', 'rope', f.at('bolt', 0, 0.9), { size: 0.85, yaw });
+-  f.put('bolt-post', 'post', f.at('bolt', 0.22, -0.3, 0.16));
++  f.put('bolt', 'pinRail', f.at('bolt', 0, 0), { yaw: face(f.at('bolt'), f.at('lectern')) });
+   if (f.active('bolt')) f.light('bolt-lamp', f.at('bolt', 0, 1.6, 0.3), 260 * pulse, 2.6, 0xffe2b4);
+   for (const p of f.s.props ?? []) {
+@@ -124,5 +124,5 @@ function theMachines(f: Frame, yaw: number) {
+       f.put('lever', 'lever', f.at(p.position, 0, 0, 0.18, yaw), { yaw, pitch: -0.67 });
+       if (!spent('trap')) { f.light('leverLight', f.at(p.position, 0, 0.56, 0.54, yaw), 210 * pulse, 3, GOLD); f.light('trapGlow', f.at('trapEast', 0, 0.12), 90 * pulse, 1.8, GOLD); }
+-    } else if (p.id === 'board') { f.put('sliders', 'sliders', f.at(p.position, 0, -0.1), { yaw }); f.light('boardLight', f.at(p.position, 0, 0.5), 130, 2.6, GOLD); }
++    } else if (p.id === 'board') { f.put('sliders', 'lightDesk', f.at(p.position, 0, -0.99), { yaw }); f.light('boardLight', f.at(p.position, 0, 0.5), 130, 2.6, GOLD); }
+   }
+   // The house curtain hangs over the footlights on three ties. Every tie that goes lets a third of it sag.

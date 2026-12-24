@@ -509,6 +509,26 @@ patch that is in is deleted here.
 | `propBeam` | A porch post with an iron foot, a sack tied round where the shoulder is | 0.249 × 0.262 × 2.47 | 920 | the hand | `carrier` | its middle, along z |
 | `ringIron` | One of eight pieces of an iron ring for candles, leaves and wax | 0.168 × 0.302 × 2.48 | 1120 | standing |  | its middle, along z; outside at +x |
 
+### The last round: missions 8, 16, 11 and 13
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `lightDesk` | Lighting desk on a table with trestles: twelve channels, two masters, tape with names, lamp on a neck, cues, a cup | 1.24 × 1.167 × 0.828 | 3820 | standing |  | floor; whoever works it at -z; the lamp at (-0.39, 1.1, 0.02) |
+| `pinRail` | Post with a rail of pins, one line made fast and coiled, tags on the others; its rope goes up 4.6 m | 0.96 × 4.6 × 0.35 | 2990 | standing |  | floor; front at -z; the line at x = 0 |
+| `deckGear` | Cast housing with an oil cup and a pole for a lamp: what turns the floor of the stage | 0.48 × 1.676 × 0.472 | 1725 | standing |  | floor; its wheel at `f.at(gear, 0, 1, -0.24, yaw)` |
+| `deckWheel` | Its wheel with a wooden handle | 0.442 × 0.446 × 0.172 | 1439 | the hand | `roll` turns | the shaft; front at -z |
+| `stockadeGate` | Two leaves of split planks between posts, straps of iron, hooks for a bar, seen from behind | 2.77 × 2.81 × 0.393 | 3152 | standing | falls: `pitch` | ground, 2.6 m along x; front at -z; `doorBar` at (0, 0.98, -0.06) |
+| `watchBasket` | Iron basket on three legs with split oak, pine and paper; flames are not in it | 0.703 × 1.02 × 0.713 | 2900 | standing |  | ground, rim 0.95 up |
+| `powderKeg` | Small keg with hoops of hazel, a bung in a rag, a painted flame | 0.425 × 0.618 × 0.422 | 2240 | standing |  | ground; the flame at -z; 0.6 high, stacks |
+| `linePost` | Post on a foot of plate with sandbags, a pin across, three turns of rope | 0.713 × 1.341 × 0.704 | 1716 | standing |  | roof |
+| `heldLine` | The end of that rope with three knots, 4.3 m at the height of hands, the rest on the ground | 5.5 × 1.067 × 0.645 | 1756 | standing | trembles | foot of the post; runs to -x |
+| `iceChest` | Ice chest: tape over the latch, a label written with care, cloth round the handles | 0.739 × 0.442 × 0.451 | 1212 | the hand | carried, on laps | ground; front at +z |
+| `wickerHamper` | Costume hamper, woven, two straps, a tag | 1.157 × 0.622 × 0.723 | 3776 | standing | knocks | bed of the truck; straps at +z |
+| `wickerLid` | Its lid | 1.088 × 0.059 × 0.752 | 1822 | standing | `pitch` opens it | the hinge; reaches 0.66 to +z |
+| `oakCask` | Cask with four hoops, a bung, a stump of a tap and a brand of three waves | 0.573 × 0.72 × 0.558 | 1719 | standing | thrown: `pitch`, `roll` | its foot; 0.72 high |
+| `towBracket` | Plate with four bolts, two lugs, a pin and a ring, bolted to the nose of a bus | 0.56 × 0.24 × 0.229 | 1088 | standing |  | middle of the plate; the chain begins at (0, 0, -0.16) |
+| `stackChair` | Seminar chair: one bent shell on a frame of tube, a label on its back | 0.499 × 0.886 × 0.487 | 1416 | standing | falls over: `roll` | floor; front at -z; seat 0.45 up |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
