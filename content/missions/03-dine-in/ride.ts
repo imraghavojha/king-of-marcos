@@ -269,7 +269,7 @@ function wash(c: C) {
 
 export function ride(c: C) {
   // Somebody has got to the car. The marker goes on ahead, and does not come back for two steps to the side.
-  { const v = c.vehicle(TAG), near = v ? Math.min(...alive(c).map((p) => flat(p.position, v.position))) : 99; if (c.id === 'ride' && c.counters['ride/at'] === undefined) c.counters['ride/by'] = 0; else if (near < 11) c.counters['ride/by'] = 1; else if (near > 22) c.counters['ride/by'] = 0; }
+  { const v = c.vehicle(TAG), near = v ? Math.min(...alive(c).map((p) => flat(p.position, v.position))) : 99; if (c.id === 'ride' && c.counters['ride/at'] === undefined) c.counters['ride/by'] = 0; else if (near < 4) c.counters['ride/by'] = 1; else if (near > 12) c.counters['ride/by'] = 0; }
   if (c.id !== 'ride' && c.id !== 'wash') return;
   const g = host(c), { counters: n } = c, v = c.vehicle(TAG);
   locked(c);
