@@ -17,7 +17,7 @@ const GRIPPED = [
 ];
 const TWISTS = [{ hand: 9, twist: 46, upper: 7, root: 63, fore: 8 }, { hand: 16, twist: 47, upper: 14, root: 75, fore: 15 }];
 /** Clips where left and right mean something: a prop in the right hand, or somebody at one side. */
-const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB', 'armRound', 'point']);
+const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB', 'armRound', 'point', 'bread', 'asleep']);
 const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19], [20, 24], [21, 25], [22, 26], [23, 27]];
 const HANDS = new Set([9, 10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 16, 17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]);
 
@@ -59,7 +59,7 @@ export class Body {
   private readonly scale: Flat = new Float32Array(BONES).fill(1);
   readonly tall: number;
   /** What is in the right hand at the moment. */
-  holds: 'phone' | 'bag' | 'case' | 'script' | null = null;
+  holds: 'phone' | 'bag' | 'case' | 'script' | 'bread' | null = null;
   private readonly gripped: { name: GripName; k: number }[] = [
     { name: 'hand', k: 0 },
     { name: 'hand', k: 0 },
@@ -481,7 +481,7 @@ export class Body {
     if (this.blink < -0.16) this.blink = 1.6 + ((this.seed * 13 + (this.phase * 1000) | 0) % 37) / 10;
     const lid = this.blink < 0 ? Math.sin((-this.blink / 0.16) * Math.PI) : 0;
     for (let i = 1; i < FACES; i++) face[i] = ease(face[i], wish.mood[i] ?? 0, 5, dt);
-    face[FACE.blink] = Math.max(lid, jolt * 0.9);
+    face[FACE.blink] = Math.max(lid, jolt * 0.9, wish.mood[FACE.blink]);
     if (wish.talk) {
       this.talking += dt;
       const t = this.talking * 1000;

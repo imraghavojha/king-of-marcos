@@ -7,6 +7,7 @@ import { HOODS } from '../../../../content/missions/02-toll-road/cart.ts';
 import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { along, embrace, since } from '../meet.ts';
 
 // Ten past five in heavy rain: slate blue, and it gets dark while they are at it. Everything warm in the picture is a headlight, a fire or a
 // lantern somebody has carried here, and every one of them is a decision. Nobody has mains, except the motel.
@@ -149,6 +150,30 @@ function stranded(f: Frame) {
   }
 }
 
+/** Past Walt and past the end of the counter, from Rosa's table to the door. */
+const TO_DOOR: Vec3[] = [[2374.4, -28.1, -363], [2376.6, -28.1, -362.3], [2378.4, -28.1, -361.3], [2386.4, -28.1, -360]];
+/** She has counted ten all day. Rosa meets her half way, and they go to the table together. Drawing only: for the simulation Rosa has never got up, tools/characters/people. */
+function reunited(f: Frame) {
+  const who = (id: string) => f.notes.find((n) => n.key === 'person:' + id), rosa = who('rosa'), ines = who('ines'), teo = who('teo');
+  if (!f.has('ines/home') || !f.is('ines', 'batteries', 'fare') || !rosa || !ines || f.age('ines/home') > 30) return;
+  if (Math.hypot(rosa.position[0] - TO_DOOR[0][0], rosa.position[2] - TO_DOOR[0][2]) > 0.6) return;
+  if (teo && f.age('ines/home') < 14) { teo.pose = 'mouth'; teo.yaw = face(teo.position, ines.position); }
+  const seat: Vec3 = [...ines.position], up = along(TO_DOOR, 2.2 * Math.max(0, f.age('ines/home') - 0.4)), apart = Math.hypot(up.at[0] - ines.position[0], up.at[2] - ines.position[2]);
+  const met = since(f, 'reunited', apart < 2.4 || f.age('ines/home') > 6);
+  if (met < 0) { rosa.position = up.at; rosa.yaw = up.yaw; rosa.pose = 'run'; return; }
+  // Where Rosa has got to at that moment, not where she would be by now.
+  rosa.position = along(TO_DOOR, 2.2 * Math.max(0, f.age('ines/home') - met - 0.4)).at;
+  const left = embrace(f, 'reunited/hug', rosa, ines, 6);
+  if (left <= 0) return;
+  const back = (from: Vec3, to: Vec3) => [from, ...TO_DOOR.slice(1, 3).reverse().filter((p) => p[0] < from[0] - 0.3), to];
+  for (const [n, to, pace, late] of [[ines, seat, 1.35, 0], [rosa, TO_DOOR[0], 1.35, 0.9]] as const) {
+    const go = along(back([...n.position], to), pace * Math.max(0, left - late));
+    n.position = go.at;
+    n.pose = go.end || left < late ? 'wait' : 'walk';
+    n.yaw = go.end ? face(to, n === ines ? TO_DOOR[0] : seat) : go.yaw;
+  }
+}
+
 /** She is the sixth vehicle of the setup. */
 const HERS = 5;
 /** The queue that came from the south, the one car in it that is not empty, and later the cart with everybody's batteries. */
@@ -208,6 +233,7 @@ export const tollRoad: Score = (f) => {
   living(f);
   missing(f);
   stranded(f);
+  reunited(f);
   // Their winch is of no use once the gate lies in the road, and that is in every snapshot: whoever joins later sees it down as well.
   const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), fell = f.has('gate/falls') ? f.age('gate/falls') : 99;
   const outside = f.has('people/out') || f.is('gate', 'out') || late, broken = f.has('deck/trestle') || late;
