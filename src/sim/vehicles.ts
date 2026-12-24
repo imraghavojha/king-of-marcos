@@ -1,5 +1,6 @@
 import { manned } from '../shared/solid.ts';
 import { bumpParked } from './parked-combat.ts';
+import { bump } from './cars.ts';
 import type { InputFrame, PlayerState, Vec3, VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
 import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
@@ -182,6 +183,13 @@ export function drive(g: Game) {
       before = v.speed,
       was: Vec3 = [...v.velocity];
     delete v.owes;
+    // Somebody on foot was in the way in the last tick: a blow costs what he weighs. Whoever is wedged in front of it stops it.
+    const met = hasTyres(v.kind) ? bump(g, v) : 0;
+    if (met > 0.05) {
+      const left = met < 1 ? heft(v) / (heft(v) + 80) : 0;
+      v.speed *= left;
+      if (v.slip) v.slip *= left;
+    }
     if (v.chassis) burden(g, v, v.chassis);
     steps.forEach((step) => {
     // Counted like the steps of whoever drives.

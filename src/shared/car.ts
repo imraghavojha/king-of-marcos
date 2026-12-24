@@ -133,7 +133,8 @@ function begin(v: DrivingState): number[] {
  * 0.7 of both: that is full gas already. And a thumb that slips down a little in a bend does not brake.
  */
 const wheel = (x: number) => { const v = clamp(x, -1, 1); return v * (0.55 + 0.45 * Math.abs(v)); };
-const pedal = (y: number) => (y > 0 ? clamp((y - 0.12) / 0.56, 0, 1) : -clamp((-y - 0.2) / 0.6, 0, 1)) || 0;
+const soft = (t: number) => t * (0.4 + 0.6 * t);
+const pedal = (y: number) => (y > 0 ? soft(clamp((y - 0.12) / 0.56, 0, 1)) : -soft(clamp((-y - 0.2) / 0.6, 0, 1))) || 0;
 
 /** One step of 1/30 s. Changes `v`. `f` is null when nobody drives. */
 export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove) {
