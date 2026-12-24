@@ -98,9 +98,9 @@ export const busLoop: Score = (f) => {
     const loose = f.age('winch/free');
     if (f.has('winch/turns') && !f.has('hook/taut') && !(loose > 0.55)) {
       const at = aboard(0, loose < 0 ? WOUND + 0.05 * Math.sin(f.t * 5) : WOUND - (WOUND - 13.1) * clamp(loose / 0.45) ** 2, 2.1);
-      f.put('eyeRing', 'latch', at, { size: 2, yaw: 2.35, roll: 0.12 * Math.sin(f.t * 7) }); f.light('eyeLight', at, 700, 5, 0xff6a3a);
+      f.light('eyeLight', at, 700, 5, 0xff6a3a);
     }
-    if (f.active('eye') && !(loose >= 0 && loose <= 0.55)) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); f.put('eyeRing', 'latch', f.at('eye'), { size: 2, yaw: 2.35 }); }
+    if (f.active('eye') && !(loose >= 0 && loose <= 0.55)) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); }
   }
   // The roof as people left it, and what burns in the field between the garage and the houses. The rest is in stage/siege.
   for (const [i, c] of PARKED.entries()) f.put('deckCar' + i, 'sedan', edge(c.a, c.o, 24.915), { yaw: 2.352 + c.turn, far: 90 });

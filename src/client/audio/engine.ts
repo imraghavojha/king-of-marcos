@@ -126,6 +126,7 @@ export class Scene {
         else if (e.phase === 'complete') { this.music.won(true); this.picture.over(); }
         else if (goals?.some((o) => o.id === e.phase)) this.music.won(false);
         else if (e.phase.startsWith('director/')) this.music.mood = e.phase.slice(9);
+        else if (e.phase.startsWith('mercy/')) this.voices.mercy(e.phase.slice(6), e.at);
         else if (this.calls.signal(e.phase, e.at) || this.film.signal(e.phase)) continue;
         else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at); this.cover.signal(e.phase); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
       }

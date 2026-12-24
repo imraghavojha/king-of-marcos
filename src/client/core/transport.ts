@@ -131,6 +131,7 @@ class NetClient implements NetTransport {
   private echo: { stamp: number; at: number } | null = null;
   private heardAt = 0;
   private sentAt = 0;
+  private notedAt = 0;
   private lostAt = 0;
   private tries = 0;
   private counts = { bytesDown: 0, packets: 0, bytesUp: 0 };
@@ -183,6 +184,8 @@ class NetClient implements NetTransport {
     if (this.status === 'closed') return;
     if (this.status === 'connected' && now - this.heardAt > SILENCE_MS) { this.lost(); return; }
     if (!this.decoder) return;
+    // The two minutes in which a place is kept begin when the page is closed, not when he came in.
+    if (now - this.notedAt > 5000) this.note(now);
     for (const { snapshot, events } of this.playout.advance(now)) {
       this.keep(events);
       this.snapshotListener?.(snapshot);
@@ -229,7 +232,12 @@ class NetClient implements NetTransport {
   }
 
   private control(m: ServerText) {
-    if (m.t === 'refused') this.finish(m.reason);
+    if (m.t === 'refused' && m.reason === 'not-found' && this.settle && this.token && this.options.code) {
+      // His old place is gone, but the room may still be there. Then he comes in like anybody else.
+      this.token = '';
+      this.drop();
+      this.open();
+    } else if (m.t === 'refused') this.finish(m.reason);
     else if (m.t === 'roster') { this.roster = m.roster; this.rosterListener?.(m.roster); }
     else if (m.t === 'welcome') this.welcome(m);
   }
@@ -241,7 +249,7 @@ class NetClient implements NetTransport {
     this.echo = null;
     this.tries = 0;
     this.frames.length = 0;
-    remember({ url: this.url, code: m.code, token: m.token });
+    this.note(performance.now());
     this.started = { mission: m.mission, seed: m.seed, broken: m.broken };
     this.setStatus('connected');
     this.settle?.resolve();
@@ -288,6 +296,7 @@ class NetClient implements NetTransport {
     this.sentAt = now;
   }
 
+  private note(now: number) { this.notedAt = now; remember({ url: this.url, code: this.code, token: this.token }); }
   private text(message: object) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }
 
   private drop() {

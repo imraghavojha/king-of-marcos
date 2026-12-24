@@ -1,0 +1,20 @@
+diff --git a/content/missions/07-high-water/lines.ts b/content/missions/07-high-water/lines.ts
+index cc7b7bb..4968814 100644
+--- a/content/missions/07-high-water/lines.ts
++++ b/content/missions/07-high-water/lines.ts
+@@ -20,7 +20,7 @@ export const lines = {
+   turned: say('aadin', 'Oh, now they care.'),
+   second: say('dhruv', 'It should’ve gone. Why hasn’t it gone?'),
+   press: say('mohit', 'They’re holding it up. They’re actually holding it up.'),
+-  skin: say('dhruv', 'They go wherever that drum tells them.'),
++  skin: say('dhruv', 'All those guys, and the drum decides.'),
+   files: say('aadin', 'That’s it. Other way. Keep walking.'),
+   sergeant: say('sergeant', 'Who is that? Who is on the drum?'),
+   pin: say('mohit', 'There’s one at the bottom. Of course there is.'),
+@@ -75,5 +75,5 @@ export const lines = {
+   idleDam: say('dhruv', 'Three of them. One at a time.'),
+   idlePost: say('mohit', 'They’re waiting for you. Go on.'),
+   idleBus: say('raghav', 'The bus. Just drive it away.'),
+-  idleDrum: say('dhruv', 'The big drum. On their wagon.'),
++  idleDrum: say('dhruv', 'Somebody should steal that drum.'),
+ };

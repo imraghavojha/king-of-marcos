@@ -78,6 +78,9 @@ export class Feet {
   /** The feet have been put somewhere from outside. The hips rest on this height. */
   stands(y: number) { this.level = this.wanted = y; this.levelV = this.wantV = 0; this.sway.fill(0); this.swayV.fill(0); this.set = true; this.walked = false; this.air = false; this.last = -1; }
 
+  /** This foot hangs in the air above this floor, going so fast: it finishes its step. */
+  hangs(n: number, floor: number, vx: number, vz: number, took: number) { const f = this.foot[n]; f.over = Math.max(0, f.y - floor); f.base = floor; f.mx = vx; f.mz = vz; f.own = true; f.high = 0.04; f.load = 0; this.leave(f, took); }
+
   /** The next frame starts from nothing, as after reset(). */
   forget() { this.set = false; }
 

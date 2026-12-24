@@ -14,7 +14,7 @@ The king's horse is stabled on the basketball courts: two hundred animals on map
 | 2 The stampede | courts, lobby, soccer field | the doors, and what is behind them | the horses are out | **Red River, the stampede.** One small noise in the dark. Two seconds in which nothing happens. Then the ground |
 | 3 The field | the soccer complex | a line of riders at the far end, and a trumpet | the line is broken or behind you | **Game of Thrones, "Battle of the Bastards", the charge.** One person, open ground, the sound first, the horses growing without getting nearer, and then all at once |
 | 4 The officers | Blanco Hall, lawn, garage | the war banner on the roof | the banner is down | **The Raid, floor by floor.** One stair, one corridor, doors on both sides, and somebody behind the third one |
-| 5 The ridge | paths up to Holland Street | the water tower | somebody stands at the top | **Zulu, the ridge.** You come up tired to a good view, and the view is full |
+| 5 The ridge | the road up to Holland Street, on horseback, an hour later | the water tower | somebody is at the top | **Zulu, the ridge.** You come up tired to a good view, and the view is full. Nobody fights on the way |
 
 **Three ways everywhere:** through the lobby and the courts; over the climbing wall, the running track and the roof; around through Harris' kitchen and Read Street. In Blanco: three stairs, the garage deck, the lawn portals.
 

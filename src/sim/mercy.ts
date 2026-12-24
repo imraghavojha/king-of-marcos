@@ -7,6 +7,7 @@ import { behindBy } from './space.ts';
 import { hidden } from './director.ts';
 import { bears } from './answers.ts';
 import { TEAM, teamOf } from './manner.ts';
+import { show, shownAs, type Gesture, type Gestured } from './gesture.ts';
 
 // Fear and mercy. Now and then one of them has had enough and shows it: he begs, throws his weapon down and backs away,
 // plays dead, or drags a wounded friend out of it. Never two such scenes at once, and more than a minute apart. Nobody
@@ -69,6 +70,21 @@ const tell = (g: Game, what: string, i: number) => {
   const b = g.s.army.view;
   counter(g.s, 'mercy/' + what);
   g.events.push({ type: 'mission', id: g.mission.id, phase: 'mercy/' + what, at: [b.x[i], b.y[i], b.z[i]] });
+};
+
+/** What everybody sees of it: he throws it down, and both arms go up. It lies there when he has gone. */
+function shows(g: Game, i: number, what: Gesture | '') {
+  const v = g.s.army.view as Gestured,
+    n = what ? shownAs(what) : 0;
+  if ((v.gesture?.[i] ?? 0) !== n) show(g, i, n);
+}
+/** Ticks until his hands are up. */
+const LETS_GO = 13;
+/** And he says so, again and again. The number is his contingent. */
+const pleads = (g: Game, i: number, t: number) => {
+  if (t % 84 !== LETS_GO - 4) return;
+  const b = g.s.army.view;
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'mercy/pleads/' + teamOf(g, i), at: [b.x[i], b.y[i], b.z[i]] });
 };
 
 function begin(g: Game, i: number, kind: Plea, friend = -1) {
@@ -220,6 +236,7 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     if (!(a.maimed[i] & YIELD)) return false;
     // Left over from a scene that is done: he stays on his knees.
     b.anim[i] = A.cower;
+    shows(g, i, 'beg');
     return true;
   }
   a.panic[i] = a.wind[i] = a.cast[i] = a.sentry[i] = 0;
@@ -265,6 +282,7 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     return true;
   }
   if (m.leaves) {
+    shows(g, i, '');
     const left = stepTo(g, i, m.to, (a.maimed[i] & LEGS ? 1.6 : 3.8) / 30, 2);
     b.anim[i] = left < 0.8 ? A.cower : a.maimed[i] & LEGS ? A.walk : A.flee;
     b.phase[i] = (b.phase[i] + 0.05) % 1;
@@ -275,6 +293,7 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     if (a.maimed[i] & DEAD) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
     a.maimed[i] = (a.maimed[i] & ~DEAD & ~KNEE) | YIELD;
     m.to = to ?? [b.x[i], b.y[i], b.z[i]];
+    shows(g, i, '');
     spared(g, i);
     return true;
   };
@@ -294,9 +313,16 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     return (t > 170 && (d > 13 || sight > 0.1)) || t > 600 ? go() : true;
   }
   turnTo(g, i, face, 0.25);
-  if (m.kind === 'drops' && t > 14) {
+  pleads(g, i, t);
+  if (t <= LETS_GO) {
+    shows(g, i, 'letGo');
+    b.anim[i] = A.idle;
+    return true;
+  }
+  if (m.kind === 'drops') {
     // Backwards, his eyes on you and his hands empty.
     if (t < 95) {
+      shows(g, i, 'handsUp');
       const yaw = b.yaw[i];
       stepTo(g, i, [b.x[i] * 2 - p.position[0], b.y[i], b.z[i] * 2 - p.position[2]], 1.3 / 30, 2);
       b.yaw[i] = yaw;
@@ -306,8 +332,9 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     }
     return go();
   }
-  b.anim[i] = t < 10 ? A.stagger : A.pray;
-  b.phase[i] = t < 10 ? t / 10 : (b.phase[i] + 0.008) % 1;
+  shows(g, i, 'beg');
+  b.anim[i] = A.pray;
+  b.phase[i] = (b.phase[i] + 0.008) % 1;
   // Four seconds before a gun are long. Sooner if you turn away or leave.
   return t > 130 || (t > 60 && (sight > 0.2 || d > 14)) ? go() : true;
 }

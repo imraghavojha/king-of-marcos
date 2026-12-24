@@ -11,6 +11,7 @@ import { Support } from './support.ts';
 import { TextureCrowd } from './webgl.ts';
 import { backup } from './standin.ts';
 import { Falls } from './falls.ts';
+import { ArmyBodies } from '../physical/army.ts';
 import { Ranks } from './ranks.ts';
 import { Drill } from './drill.ts';
 import * as T from 'three/webgpu';
@@ -95,6 +96,8 @@ export class Army implements ClientModule {
   private crowd?: Crowd;
   private gl?: TextureCrowd;
   private falls!: Falls;
+  /** Bodies with muscles for the nearest, with ?body=2. See characters/physical/army.ts. */
+  bodies?: ArmyBodies;
 
   private cold = true;
   private speech!: Dialogue;
@@ -138,6 +141,7 @@ export class Army implements ClientModule {
     this.crowd = new Crowd(ctx.renderer, data, ctx.tier, !!this.drill && ctx.params.has('armyProfile'));
     ctx.scene.add(this.crowd.group);
     this.falls = new Falls(this.crowd);
+    if (ArmyBodies.wanted(ctx)) this.bodies = new ArmyBodies(ctx, this.crowd, this.falls, (id) => this.men[id]);
     if (this.main) this.mounts = new Mounts(data, this.crowd, undefined, this.support);
   }
   reset() {
@@ -151,6 +155,7 @@ export class Army implements ClientModule {
     this.breath.flush();
     this.support.reset();
     this.gl?.flush();
+    this.bodies?.reset();
     this.falls?.reset();
     this.ranks.flush();
     this.men.fill(undefined);
@@ -205,6 +210,7 @@ export class Army implements ClientModule {
           }
         }
       }
+      if (e.type === 'body' && !e.player) this.bodies?.event(e, this.men[e.who], this.time, this.frame);
       if (e.type !== 'soldierHit' && e.type !== 'soldierDeath') continue;
       const m = this.men[e.soldier];
       if (!m) continue;
@@ -216,9 +222,10 @@ export class Army implements ClientModule {
         d = Math.max(Math.sqrt(x * x + z * z), 0.001);
       if (e.type === 'soldierDeath') {
         this.alarm(e.position, 12, ctx);
-        if (m.unit === 10 || m.physics || m.frozen || m.dying) continue;
+        if (m.unit === 10 || (m.physics && !m.alive) || m.frozen || m.dying) continue;
         const impact = new DeathMotion(m, e, ctx, hit?.soldier === m.id ? hit : undefined, shot, blast);
         m.dying = impact;
+        this.bodies?.die(m, impact, e, hit?.soldier === m.id ? hit : undefined, ctx, this.time, this.frame);
         m.fall = impact.clip;
         m.outfit.dress[60] = 0;
         if (c && m.slot >= 0) {
@@ -400,6 +407,7 @@ export class Army implements ClientModule {
           continue;
         }
         const engine = v.engine?.[i] ?? 0;
+        if (m.physics && m.alive && !m.dying && (engine || m.flags & 8 || (seat && seat !== 3 && seat !== 7))) this.bodies?.leave(m);
         i = m.next;
         // Keep a distant specialist visible even if nearer passive ranks fill this tier.
         if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority--;
@@ -520,6 +528,10 @@ export class Army implements ClientModule {
             }
         }
         if (m.physics || (!m.alive && m.frozen)) {
+          // A living man with a body: his clips go on, only nobody draws them.
+          if (m.alive && this.bodies) pose(this.bodies.spare, m, 0, ctx, dt, this.time, fresh, near, seat);
+          m.drawn = this.frame;
+          m.level = level;
           count++;
           continue;
         }
@@ -554,6 +566,7 @@ export class Army implements ClientModule {
         count++;
       }
     }
+    this.bodies?.update(dt, ctx, this.time, this.frame);
     this.breath.flush();
     this.support.finish(ctx, this.time);
     this.ranks.flush();

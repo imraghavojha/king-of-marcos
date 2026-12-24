@@ -12,7 +12,7 @@ export class Physics {
   step(dt: number, pose: (b: Body) => Pose, truth: (b: Body) => Truth, ground: Ground) {
     let any = false; for (const b of this.bodies) if (b.state !== 'off' && !b.frozen) any = true; if (!any) return;
     const n = dt > 1 / 45 ? 2 : 1, h = Math.min(dt, 1 / 15) / n; this.world.timestep = h;
-    for (let i = 0; i < n; i++) { for (const b of this.bodies) if (b.state !== 'off') { const t = truth(b); b.bound = t.acts; b.before(h, pose(b), t, ground); } this.world.step(); }
+    for (let i = 0; i < n; i++) { for (const b of this.bodies) if (b.state !== 'off') { const t = truth(b); b.bound = t.acts; ground.who = b.who; b.before(h, pose(b), t, ground); } this.world.step(); }
     for (const b of this.bodies) if (b.state !== 'off') { b.dt = dt; b.show(pose(b)); }
   }
 }
