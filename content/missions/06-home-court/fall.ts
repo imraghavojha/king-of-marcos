@@ -23,7 +23,7 @@ export const big: Big = {
   place: 'bridge',
   late: bridge,
   steps: [
-    { id: 'brake', matters: { on: 'board', at: [0, 1.5, 0.2], half: [2.5, 1.4, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'shutWest', do: 'start', in: 0.8 }, { piece: 'shutEast', do: 'start', in: 1.1 }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 8, men: 'busy' },
+    { id: 'brake', matters: { on: 'board', at: [0, 1.5, 0.2], half: [2.5, 1.4, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'shutWest', do: 'start', in: 0.8 }, { piece: 'shutEast', do: 'start', in: 1.1 }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
     { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'busy' },
     // Everything they came for is under them now, and it looks up.
     { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3, 1), half: [1.5, 2.3, 4.5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },

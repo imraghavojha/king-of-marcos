@@ -55,7 +55,7 @@ export function pens(c: C) {
   if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; c.act({ reward: 'ammo', at: seat(-24.6, 3) }); }
 }
 /** Skipped over: they are out, and nobody has to see how. */
-export const freeAll = (c: C) => { for (const s of sides) if (!open(c, s)) host(c).runtime.activate(host(c).mission.props!.findIndex((q) => q.id === 'cell/' + s)); };
+export const freeAll = (c: C) => { const { used } = host(c).s; for (const s of sides) if (!open(c, s)) { used.push('cell/' + s); c.act({ setProp: 'cell/' + s, active: false }); } };
 /** All of them to the star, one after another. */
 export function leave(c: C) {
   sides.flatMap((s) => held[s]).forEach((id, i) => { if (since(c, 'zero') > 2 + i * 0.8 && mark(c, 'leave/' + id)) c.act({ person: id, to: [areas.star.center[0] - 1.6 + (i % 4) * 1.1, areas.star.center[1], areas.star.center[2] - 2 + Math.floor(i / 4) * 3.4] as Vec3, pace: 'walk' }); });

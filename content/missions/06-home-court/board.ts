@@ -152,3 +152,11 @@ export const course: CourseDef = {
 /** For looking at it: middle of the board in hall metres after so many seconds. */
 export const boardPath = (t: number) => hangs(t);
 export { toWorld };
+
+/** Both houses stand on a slope. Without a wall down to the ground one walks in under the floors from the east, and never out again. */
+export const foundation = solid(30017, 'foundation', 'concrete', [
+  ...[-32, -20, -8, 4, 16, 28].map((z) => fixed(38.4, -5.6, z, [0.25, 2.65, 6.05])),
+  fixed(41, -5.6, 34.2, [2.8, 2.65, 0.25]),
+  ...[40, 52, 64].map((z) => fixed(43.4, -5.6, z, [0.25, 2.65, 6.05])),
+  ...[37.5, 25.5].map((x) => fixed(x, -5.6, 70, [6.1, 2.65, 0.25])),
+]);

@@ -69,3 +69,5 @@ export const diners: { at: Vec3; yaw: number }[] = [0, 1, 2, 3].flatMap((i) => [
 export const held: Record<Side, [string, string]> = { NW: ['coach', 'NW0'], SW: ['nurse', 'SW0'], NE: ['janitor', 'NE0'], SE: ['student', 'SE0'] };
 /** Where the eight of them sit once they are out: high up in the west stand, under the wall. */
 export const benches: Record<string, Vec3> = Object.fromEntries(sides.flatMap((s) => held[s]).map((id, i) => [id, seat(-25.4 + (i % 2) * 0.9, 10.6 + Math.floor(i / 2) * 1.25)]));
+/** In front of the box with the buzzer, on the side of the court. */
+export const table: Vec3 = [605.9, -36.05, 84.4];

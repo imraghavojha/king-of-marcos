@@ -30,6 +30,7 @@ export const lines = {
   clock: say('neighbour', 'When that hits zero it’s the same horn. The same one that sends them home.'),
   listen: say('aadin', 'Shh. Left aisle.'),
   buzzer: say('raghav', 'Somebody could just go down there and lean on it.'),
+  cover: say('neighbour', 'Okay. I’m going down there. Yell if they come.'),
   rows: say('neighbour', 'They fold out, too. Wait till they’re right in front.'),
   idleDark: say('mohit', 'Stay up here. Let them come to us.'),
   // Out

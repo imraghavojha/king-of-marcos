@@ -1,11 +1,11 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { breaker, buzzer, camp, early, flood, gone, home, left, march, night, ram, rowsOut, zero } from './army.ts';
-import { course, galleries } from './board.ts';
+import { breaker, buzzer, camp, early, empty, flood, gone, home, left, march, night, ram, rowsOut, student, LEANS, zero } from './army.ts';
+import { course, foundation, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { lines } from './lines.ts';
-import { crew, cue, freeAll, leave, opened, pens } from './people.ts';
-import { areas, court, diners, held, seat, sides, start } from './places.ts';
+import { cue, freeAll, leave, opened, pens } from './people.ts';
+import { areas, diners, held, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -31,7 +31,7 @@ export default {
   yaw: Math.PI / 2,
   areas,
   course,
-  structures: [galleries],
+  structures: [galleries, foundation],
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 15.2 },
@@ -121,7 +121,7 @@ export default {
       quiet: true,
       arrive: [cue('strahan/dark'), cue('clock/run'), { reward: 'ammo', at: seat(-22.6, 5) }, { reward: 'heal', at: seat(-22.6, 7) }, ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
-        alive('dark', once('all/free', freeAll), once('sat/down', sitDown), pens, fall, flood, night, breaker, buzzer, rowsOut, dusk(17.4)),
+        alive('dark', once('all/free', freeAll), once('sat/down', sitDown), pens, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },
         { id: 'clock', gap: 3, when: (c) => c.elapsed > 4, actions: [lines.clock] },
         { id: 'listen', gap: 4, when: (c) => c.elapsed > 15, actions: [lines.listen] },
@@ -131,7 +131,7 @@ export default {
       ],
       nudge: () => [lines.idleDark],
       settle: [cue('buzzer/zero')],
-      done: (c) => c.used('buzzer') || (c.counters.night !== undefined && left(c) <= 0),
+      done: (c) => c.used('buzzer') || (c.counters.leans ?? 0) >= LEANS * 30 || (c.counters.night !== undefined && left(c) <= 0),
     },
     {
       id: 'star',
@@ -158,8 +158,8 @@ export default {
 /** Begun here by a save or by somebody who skipped the rest: the stands are shut and the board lies in the tunnel. */
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
+  empty(c);
   for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
   c.counters.flood = c.tick;
   c.counters['flood/shut'] = c.tick;
 }
-void crew; void court;

@@ -1,7 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { CLOCK, T } from './board.ts';
-import { areas, court, inHall } from './places.ts';
+import { areas, benches, court, inHall, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { crew, cue, halt, halted, open } from './people.ts';
 import { lines } from './lines.ts';
@@ -124,6 +124,30 @@ export function buzzer(c: C) {
   if (k['buzzer/at'] === undefined) { k['buzzer/times'] = (k['buzzer/times'] ?? 0) + 1; const long = [0, 4, 2, 0][Math.min(3, k['buzzer/times'])]; if (long) halt(c, long); c.act(cue('buzzer/on')); }
   k['buzzer/at'] = c.tick;
 }
+const THEIRS = ['night', 'ram', 'west', 'south', 'dogs', 'front', 'early'];
+/** How long the student has to lean on it. She is lighter than the four of you, and angrier. */
+export const LEANS = 12;
+/**
+ * Whoever keeps the middle of the court clear does not have to wait for the clock. As soon as nobody of theirs is near the
+ * table, the student goes down to it and leans on the buzzer. When somebody comes close she runs back up, and what she has done counts.
+ */
+export function student(c: C) {
+  const k = c.counters, her = c.person('student');
+  if (!her || !open(c, 'SE') || since(c, 'night') < 32) return;
+  if (c.tick % 10 === 0) {
+    let near = 99, inside = 0;
+    eachSoldier(c, (_, x, y, z) => { const p = inHall([x, y, z]); if (Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && Math.abs(p[1]) < 9) { inside++; near = Math.min(near, flat([x, y, z], table), flat([x, y, z], her.position)); } });
+    const down = !!k['student/down'], clear = down ? near > 6 : near > 13 && inside < 4;
+    if (!clear) { delete k['clear/at']; if (down) { delete k['student/down']; c.act({ person: 'student', to: benches.student, pace: 'run' }); } }
+    else if (since(c, 'clear/at') < 0) k['clear/at'] = c.tick;
+    else if (since(c, 'clear/at') > 1 && !down) { k['student/down'] = 1; if (mark(c, 'student/first')) c.act(lines.cover); c.act({ person: 'student', to: table, pace: 'run' }); }
+  }
+  if (!k['student/down'] || flat(her.position, table) > 1.2) return;
+  if (mark(c, 'student/leans')) { c.act(cue('student/leans')); halt(c, 2); }
+  k.leans = (k.leans ?? 0) + 1;
+}
+/** Begun here by a save: whoever was in the first acts is not in the hall any more. */
+export function empty(c: C) { eachSoldier(c, (i) => c.retire(host(c).s.army.view.id[i])); }
 /** Light in their eyes, for as long as the old breaker holds it. */
 export function breaker(c: C) {
   const t = since(c, 'breaker/at');
@@ -143,7 +167,7 @@ export function zero(c: C) {
   if (!mark(c, 'zero')) return;
   c.act(cue('buzzer/zero'));
   c.act({ weaponsLowered: true, allowRaise: true });
-  for (const group of ['night', 'ram', 'west', 'south', 'dogs', 'front', 'early']) c.act({ group, pose: 'guard' });
+  for (const group of THEIRS) c.act({ group, pose: 'guard' });
   // Two columns out in front. Past the star, past the crew, to the west.
   for (const k of [0, 1]) c.act({ spawn: { at: [652 + k * 9, -36.2, 108], unit: 'levy', count: 34, group: 'home' + k, fixed: true, pose: 'guard', yaw: 0 } });
   c.act({ spawn: { at: [656, -36.2, 104], unit: 'bearer', group: 'home0', fixed: true, pose: 'guard', yaw: 0 } });
@@ -153,6 +177,6 @@ export function home(c: C) {
   const t = since(c, 'zero');
   if (t > 3) for (const k of [0, 1]) if (mark(c, 'home/' + k)) c.act({ herd: 'home' + k, way: [[652 + k * 5, -36.2, 60], [650, -36.2, 20], [640, -36.2, -30]], pace: 1.3, width: 3.4 });
   // Those in the hall go when nobody looks.
-  if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (['night', 'ram', 'west', 'south', 'dogs', 'front', 'early'].includes(a.groups[a.group[i]]) && (t > 25 || !c.players.some((p) => p.health > 0 && flat(p.position, [x, y, z]) < 9 ))) c.retire(a.view.id[i]); });
+  if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (THEIRS.includes(a.groups[a.group[i]]) && (t > 25 || !c.players.some((p) => p.health > 0 && flat(p.position, [x, y, z]) < 9 ))) c.retire(a.view.id[i]); });
 }
 export { halted };
