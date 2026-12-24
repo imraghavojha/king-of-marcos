@@ -1,5 +1,5 @@
-// The same thirteen men of each contingent against the same player on the same ground: open, with a dozen low walls.
-// He stands for two seconds, then shoots like somebody who can; after twelve he goes behind a wall if asked to.
+// The same sixteen men of each contingent against the same player on the same ground: open, with a dozen low walls.
+// He stands for two seconds, then shoots like most people do; after twelve he goes behind a wall if asked to.
 // What can be counted about how they fight, for tests/sim/manner.test.ts and `npm run lab -- armies`.
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button as B, type UnitId, type Vec3 } from '../../src/shared/types.ts';
@@ -22,7 +22,7 @@ const A = (name: string) => (ANIMS as readonly string[]).indexOf(name);
 const PRAY = A('pray'), SHOUT = new Set([A('shout'), A('cheer')]), WORK = new Set([A('point'), A('throw')]);
 
 export function clash(contingent: Contingent | undefined, { from = 0, to = 10, shoots = true, hides, officerFalls, halfFalls, seed = 1, difficulty }: Setting = {}, each?: (g: Game, second: number) => void): Numbers {
-  const units: [UnitId, number][] = [['sergeant', 1], ['manAtArms', 4], ['spearman', 3], ['levy', 5]],
+  const units: [UnitId, number][] = [['manAtArms', 5], ['spearman', 4], ['levy', 6], ['sergeant', 1]],
     turn = seed * 1.7,
     at = (x: number, z: number): Vec3 => [x * Math.cos(turn) + z * Math.sin(turn), 0, -x * Math.sin(turn) + z * Math.cos(turn)];
   const low = Array.from({ length: 14 }, (_, n) => { const [x, , z] = at(((n * 37) % 41) - 20, -9 - ((n * 23) % 19)); return wall([x, 0.7, z], [1.3, 0.7, 0.2], { health: 1e9, yaw: turn + n }); }),
@@ -32,7 +32,7 @@ export function clash(contingent: Contingent | undefined, { from = 0, to = 10, s
   const g = new Game({ ...config(seed), ...(difficulty && { difficulty }) }, {
     capacity: 60,
     buildings: [building(...low, shelter)],
-    mission: arena({ weapons: ['carbine'], setup: units.map(([unit, count]) => { const [x, y, z] = at(0, -29 - row++ * 1.5); return { spawn: { unit, count, at: [x, y, z] as Vec3, fixed: true, yaw: turn + Math.PI, group: 'men', ...(contingent && { contingent }) } }; }) }),
+    mission: arena({ weapons: ['carbine'], setup: units.map(([unit, count]) => { const [x, y, z] = at(0, -23 - row++ * 1.4); return { spawn: { unit, count, at: [x, y, z] as Vec3, fixed: true, yaw: turn + Math.PI, group: 'men', ...(contingent && { contingent }) } }; }) }),
   });
   const p = g.s.players[0], f = g.s.kit[0].frame, a = g.s.army, b = a.view, sum = { distance: 0, hiding: 0, charging: 0, circling: 0, retreating: 0, standing: 0, praying: 0, shouting: 0, working: 0, inLine: 0 },
     last = new Float64Array(b.count * 2), out: Numbers = { ...sum, firstBlow: to, firstThrow: to, lost: 0, fell: 0, seconds: to - from };
@@ -43,12 +43,12 @@ export function clash(contingent: Contingent | undefined, { from = 0, to = 10, s
     f.moveX = f.moveY = f.buttons = 0;
     if (hides !== undefined && second >= hides) { const q = at(0, 4.2); p.position = [q[0], 0, q[2]]; p.velocity = [0, 0, 0]; }
     else if (shoots && second > 2) {
-      // One after another, a good shot who takes his time.
+      // One after another, in short bursts, and not all of them hit.
       if (target < 0 || !(a.hp[target] > 0) || t % 60 === 0) { target = -1; let best = Infinity; for (let i = 0; i < b.count; i++) { const d = a.hp[i] > 0 && !g.world.covered(p.position[0], 1.5, p.position[2], b.x[i], b.y[i] + 1.2, b.z[i]) ? Math.hypot(b.x[i] - p.position[0], b.z[i] - p.position[2]) : Infinity; if (d < best) { best = d; target = i; } } }
-      if (target >= 0) { const dx = b.x[target] - p.position[0], dz = b.z[target] - p.position[2], d = Math.hypot(dx, dz); f.yaw = Math.atan2(-dx, -dz) + Math.sin(t * 0.37 + seed) * 0.012; f.pitch = Math.atan2(b.y[target] + 1.15 - p.position[1] - 1.55, d); f.buttons = B.aim | (t % 24 < 5 && !p.reloading ? B.fire : 0) | (p.ammo === 0 ? B.reload : 0); }
+      if (target >= 0) { const dx = b.x[target] - p.position[0], dz = b.z[target] - p.position[2], d = Math.hypot(dx, dz); f.yaw = Math.atan2(-dx, -dz) + Math.sin(t * 0.37 + seed) * 0.03; f.pitch = Math.atan2(b.y[target] + 1.15 - p.position[1] - 1.55, d); f.buttons = B.aim | (t % 45 < 4 && !p.reloading ? B.fire : 0) | (p.ammo === 0 ? B.reload : 0); }
     }
-    if (officerFalls !== undefined && Math.round(officerFalls * 30) === t) kill(g, (i) => i === 0);
-    if (halfFalls !== undefined && Math.round(halfFalls * 30) === t) kill(g, (i) => i > 0 && i % 2 === 1);
+    if (officerFalls !== undefined && Math.round(officerFalls * 30) === t) kill(g, (i) => i === 15);
+    if (halfFalls !== undefined && Math.round(halfFalls * 30) === t) kill(g, (i) => i < 15 && i % 2 === 1);
     g.tick();
     each?.(g, second);
     for (const e of g.events) { if (e.type === 'playerHurt' && second >= from) out.lost += e.amount; if (e.type === 'projectile') out.firstThrow = Math.min(out.firstThrow, second); if (e.type === 'soldierDeath' && second >= from) out.fell++; }

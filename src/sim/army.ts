@@ -27,7 +27,7 @@ import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { spaceTick } from './space.ts';
-import { conduct, mannered, mannerTick, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
+import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
 import { askew, glide, slid } from './slide.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
@@ -621,7 +621,14 @@ export function armyTick(g: Game) {
     const watching = s.duel?.accepted && s.duel.soldier !== i + 1;
     if (!watching && u >= U.pavise && utility(g, i, p, d)) continue;
     const courage = watching || a.rage[i] || e || u === U.penitent || u === U.boss || u === U.dog;
-    if (!courage && a.morale[i] < (b.flags[i] >> 5 === 1 ? 25 : 16) && !a.panic[i]) {
+    if (!courage && !a.panic[i] && a.morale[i] < nerveless(g, i) && b.flags[i] >> 5 === 1 && mannered(g, i)) {
+      // A pilgrim who has had enough does not run. He goes down on his knees, and gets up again.
+      a.morale[i] = 44;
+      a.cast[i] = 0;
+      hold(g, i, HOLD.pray, 90 + (b.look[i] % 70));
+      continue;
+    }
+    if (!courage && a.morale[i] < nerveless(g, i) && !a.panic[i]) {
       a.panic[i] = 100 + (b.look[i] % 70);
       a.wind[i] = 0;
     }

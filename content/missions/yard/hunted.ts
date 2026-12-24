@@ -56,7 +56,7 @@ export const hunted: Mission = {
   ],
   objectives: [],
   acts: [{
-    id: 'hunted', region: ['lot'], beacon: (c) => (c.big === 'run' || c.big === 'quiet' || c.big === 'door' ? 'inside' : null), quiet: true, done: (c) => c.big === 'over',
+    id: 'hunted', region: ['lot'], beacon: (c) => (c.big && c.big !== 'they come' ? 'inside' : null), quiet: true, done: (c) => c.big === 'over',
     big: {
       place: at(0, 0, 50),
       steps: [

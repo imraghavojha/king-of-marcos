@@ -85,6 +85,8 @@ export const answer = (id: HabitId) => ANSWERS.find((a) => a.id === id)!;
 
 /** A group that carries something. */
 interface Bearers {
+  /** They live here. The director did not send them, so they have only what they had. */
+  home?: true;
   id: HabitId;
   slots: number[];
   ids: number[];
@@ -342,7 +344,7 @@ export function placed(g: Game, x: Sentence) {
   appoint(g, on, q, x.target, !!x.plan);
 }
 /** From now on these men do what the answer says. Never adds anybody, and never makes anybody stronger. */
-function appoint(g: Game, on: { id: HabitId; player: number }, q: Squad, target: number | undefined, own: boolean) {
+function appoint(g: Game, on: { id: HabitId; player: number }, q: Squad, target: number | undefined, own: boolean, home?: true) {
   const m = army(g),
     a = g.s.army,
     v = a.view,
@@ -351,7 +353,7 @@ function appoint(g: Game, on: { id: HabitId; player: number }, q: Squad, target:
   m.row = g.s.time - m.last > 2700 ? 1 : m.row + 1;
   m.last = g.s.time;
   // Their plan throws the pots for them.
-  m.bearers.push({ id, slots, ids: slots.map((i) => v.id[i]), player: on.player, ...(own && { own: true }) });
+  m.bearers.push({ id, slots, ids: slots.map((i) => v.id[i]), player: on.player, ...(own && { own: true }), ...(home && { home }) });
   if (m.bearers.length > 6) m.bearers.shift();
   // Orders the soldiers understand by themselves, see front.ts and wits.ts.
   if (id === 'blast') slots.forEach((i, n) => (a.apart[i] = n + 1));
@@ -399,7 +401,7 @@ function hear(g: Game) {
   }
   if (!best) return;
   m.tally['at home'] = (m.tally['at home'] ?? 0) + 1;
-  appoint(g, on, best, on.player, false);
+  appoint(g, on, best, on.player, false, true);
 }
 
 /** Is he the one they follow? Asked when he falls. Replaces the question whether he looks like an officer. */

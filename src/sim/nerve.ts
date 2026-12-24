@@ -382,7 +382,7 @@ const crumble: [number, number][] = [
   [60, 25],
   // Pilgrims pray, the Red Boar withdraws, the hunters scatter, the Guild gives up, and the last two stay.
   [22, 66],
-  [70, 24],
+  [26, 62],
   [48, 14],
   [90, 8],
   [4, 88],
@@ -398,6 +398,8 @@ function crack(g: Game, i: number) {
     // In the middle of a rush it is too late to turn round.
     flee = inSquad(g, i)?.rush && g.crowd.distance[i] < 12 ? most * 0.25 : most;
   let roll = h % 100;
+  // They have seen worse.
+  if (b.flags[i] >> 5 === 5 && roll >= flee && mannered(g, i)) return;
   if (u === U.penitent) roll = 99;
   else if (u === U.knight || u === U.porter) roll = Math.max(roll, flee);
   if (roll < flee) {

@@ -133,7 +133,8 @@ test('officers: the coat falls and nobody runs, the real one falls and they brea
 });
 test('who comes: two who look up and two ropes, dogs ahead, spears ahead, planks', () => {
   const kinds = (id: keyof typeof HABIT) => {
-    const { g, b } = answered(id, {}, 200),
+    // Those the director sends. Men who live there answer with what they have.
+    const { g, b } = answered(id, {}, 200, (g) => !army(g).bearers.at(-1)?.home),
       v = g.s.army.view;
     return { g, b, v, units: b.slots.map((i) => (v.engine[i] === 5 ? 'planks' : UNITS[v.unit[i]])) };
   };

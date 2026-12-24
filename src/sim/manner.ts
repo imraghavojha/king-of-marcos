@@ -11,7 +11,12 @@ import { behindBy } from './space.ts';
 
 export const TEAM = { none: 0, pilgrims: 1, redBoar: 2, orsola: 3, guild: 4, lantern: 5, household: 6 } as const;
 /** How many may be out there to strike, more or less than usual. */
-const CALLED = [0, 2, -2, 1, -1, -2, 0];
+const CALLED = [0, 2, -2, 1, -1, -2, 0],
+  /** From how near. Further away everybody still does what his contingent does. */
+  FROM = [99, 8, 13, 15, 12, 10, 6.5];
+export const calledFrom = (g: Game, i: number) => (mannered(g, i) ? FROM[teamOf(g, i)] : 99);
+/** Below this he loses his nerve. Lantern Brothers never do. */
+export const nerveless = (g: Game, i: number) => (mannered(g, i) ? [16, 25, 12, 14, 16, -1e9, 8][teamOf(g, i)] : teamOf(g, i) === 1 ? 25 : 16);
 
 export interface Host {
   /** When they first saw him. */
@@ -219,14 +224,15 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
       }
       a.sourceX[i] = q[0];
       a.sourceZ[i] = q[2];
+      // Up, throw, and down again.
+      if (t > 40 && d < 19 && mayHurl(g, i, k, p, d)) return null;
       // From one cover to the next. In the open he goes down on one knee.
-      if (t > look % 14 && a.coverUntil[i] < s.time && (s.time + look) % 6 === 0 && shelter(g, i, 110 + (look % 120))) {
+      if (t > look % 14 && a.coverUntil[i] < s.time && (s.time + look) % 6 === 0 && shelter(g, i, 70 + (look % 80))) {
         counter(s, 'manner/cover');
         return out;
       }
-      if (d < 19 && mayHurl(g, i, k, p, d)) return null;
-      if (d > 25) toward(3.4);
-      else if (d < 17) {
+      if (d > 18.5) toward(3.4);
+      else if (d < 14.5) {
         out.x = -nx * 4;
         out.z = -nz * 4;
         out.pace = 3;
