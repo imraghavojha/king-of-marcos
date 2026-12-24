@@ -50,5 +50,5 @@ export function masonry(set:Scans){
     const dusk=float(1).sub(api.environment.solarDirection.y.smoothstep(-.04,.035));
     mat.emissiveNode=api.nits(0xffdbab,asClass(kind,5).mul(dusk).mul(api.poweredNode(ends)).mul(7600));
   }
-  return finish(mat,f.c.a.sub(line.mul(.26)),.75,.5);
+  return finish(mat,f.c.a.sub(line.mul(.26)),.75,.8,asphalt.mul(.55));
 }

@@ -1,5 +1,5 @@
 import { luma } from './gpu.ts';
-import { phaseM, clearSky, skyMirror } from './sky.ts';
+import { phaseM, clearSky, deckShare, skyMirror } from './sky.ts';
 import { roofAt } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
@@ -51,7 +51,7 @@ export const fogGlow = (dir: Node, sun: Node, sky: Node = float(1)): Node => {
 export const farGlow = (dir: Node, sun: Node): Node => {
   const level = vec3(dir.x, dir.y.max(0.02), dir.z).normalize();
   // Under a closed deck they fade into the cloud that hangs behind them, which is much darker than the clear sky above it.
-  const behind = mix(clearSky(level), skyMirror(vec3(dir.x, dir.y.max(0.14), dir.z).normalize(), float(0.4)), environment.blur.div(0.3));
+  const behind = mix(clearSky(level), skyMirror(vec3(dir.x, dir.y.max(0.14), dir.z).normalize(), float(0.4)), environment.blur.div(0.3).max(deckShare));
   const glow = mix(fogGlow(dir, sun), behind, environment.fogSky.mul(smoothstep(0, 0.02, environment.sunDirection.y))).toConst();
   // Only the air around a low sun is gold. Turned away from it the haze is lit by the sky and goes blue grey.
   const away = smoothstep(0.96, 0.35, dir.dot(environment.sunDirection)).mul(environment.drama).mul(0.5);

@@ -4,6 +4,7 @@ import { discardUploaded } from '../immutable.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
 import { api,asClass,finish,perturb,sampleGround,shared,type Scans } from './finish.ts';
+import { drained,inLot,nearestLot,slabTone } from './lots.ts';
 import { Arena,type Lane,type Piece } from '../arena.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
 import type { HeightField } from '../../../shared/height.ts';
@@ -81,7 +82,7 @@ export class Land {
     const hard=mask.r.greaterThan(.5);
     const paint=mask.b.smoothstep(.36,.69).mul(hard.select(1,0));
     const yellow=mask.g.mul(paint).smoothstep(.008,.021);
-    const coverage=mask.r.mul(255/64).clamp();
+    const ownCoverage=mask.r.mul(255/64).clamp();
     const code=mask.g.mul(255/42).round();
     const soft=hard.select(0,1);
     const stain=texture(this.detail.macro,p.mul(.052));
@@ -93,7 +94,11 @@ export class Land {
     const soilId=lo.greaterThanEqual(hi).select(
       weights.x.greaterThanEqual(weights.y).select(1,2),
       weights.z.greaterThanEqual(weights.w).select(3,4));
-    const terrainId=coverage.greaterThan(.02).select(soilId,0);
+    // Rain and dew turn bare patches of the turf to mud. It uses the soil blend that is there anyway, so it costs no further reads.
+    const soaked=shared?api.environment.wetness.smoothstep(.22,.8):float(0);
+    const mud=soft.mul(soaked).mul(stain.a.mul(.72).add(wear.a.mul(.28)).add(soaked.mul(.07)).smoothstep(.5,.6)).mul(mask.g.smoothstep(.05,.5).mul(.25).oneMinus());
+    const terrainId=mud.greaterThan(ownCoverage).select(3,ownCoverage.greaterThan(.02).select(soilId,0));
+    const coverage=ownCoverage.max(mud);
     const hardId=mix(code.min(5).add(5),float(11),code.greaterThan(4.5).select(1,0));
     const wetBed=hardId.equal(11).and(hard).select(1,0);
     const baseId=hard.select(paint.greaterThan(.1).select(5,hardId),terrainId);
@@ -144,23 +149,27 @@ export class Land {
       .mul(walk.add(brick).add(bank).clamp()).mul(float(1).sub(dist.sub(bank.mul(29)).smoothstep(6,25)));
     const gum=walk.add(brick).mul(hard.select(1,0)).mul(float(1).sub(mask.r.smoothstep(.66,.904)));
     const shoulder=gum.mul(.28).add(soil.mul(.45)).add(joint.mul(.65)).add(tar.mul(.39)).clamp(0,.7);
-    const mottled=albedo.mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
+    const driven=inLot(p).mul(walk).mul(hard.select(1,0)).toVar();
+    const cast=mix(vec3(1),slabTone(finishUV.div(2.25)),driven);
+    const mottled=albedo.mul(cast).mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
     const worn=mix(mottled,vec3(.28,.19,.108),sunken.mul(.57));
     const road=mix(worn,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
       .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
+    // Trodden mud: dark, with darker dips.
+    const mire=mix(road,vec3(.105,.077,.052).mul(tex.c.a.mul(.9).add(.45)).mul(mottling),mud.mul(.8));
     const abrasion=wear.b.mul(.47).add(stain.a.mul(.42)).add(tex.c.a.mul(.28)).sub(wheel.mul(.08));
     const enamel=paint.mul(abrasion.smoothstep(.35,.55));
     const paintTone=mix(vec3(.72,.69,.596),vec3(.86,.51,.045),yellow).mul(wear.a.mul(.35).add(.79));
     const fade=dist.smoothstep(this.tile*1.67,this.tile*3.14);
-    mat.colorNode=mix(mix(road,paintTone,enamel),broad,fade).mul(macro).clamp(.02,.85);
+    mat.colorNode=mix(mix(mire,paintTone,enamel),broad.mul(soaked.mul(-.25).add(1)),fade).mul(macro).clamp(.02,.85);
     const gloss=relief.b.max(asphalt.mul(.69)).sub(tar.mul(.14)).sub(wheel.mul(.024)).sub(enamel.mul(.105));
     mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
     mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
     const height=tex.c.a.add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095)
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
-    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel),float(1).sub(fade).mul(1.23));
-    return finish(mat,height,.81,1);
+    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)));
+    return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 
   private build(x:number,z:number,size:number,quad=false) {
@@ -231,7 +240,7 @@ export class Land {
     // Also while standing still: new buffers let go of their copies here.
     this.arena.update();
     if(Math.hypot(x-this.lastX,z-this.lastZ)<1.4)return;
-    this.tick++;this.lastX=x;this.lastZ=z;
+    this.tick++;this.lastX=x;this.lastZ=z;nearestLot(x,z);
     const tile=this.tile;
     const visit=(u:number,v:number,s:number)=>{
       const d=Math.hypot(Math.max(0,u-x,x-u-s),Math.max(0,v-z,z-v-s));

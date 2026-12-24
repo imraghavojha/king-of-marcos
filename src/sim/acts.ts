@@ -240,7 +240,7 @@ function arrivals(g: Game) {
         best = k;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent, list[i].plan)) list.splice(i--, 1);
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan })) list.splice(i--, 1);
   }
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */
