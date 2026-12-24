@@ -8,7 +8,7 @@ import { mayControl, reach, spared, took } from '../control.ts';
 import { knock, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
 import { quiet } from './quiet.ts';
-import { gather } from '../legs.ts';
+import { gather, uphill } from '../legs.ts';
 import { gait } from '../../shared/gait.ts';
 import { heed, stretch } from '../../shared/stride.ts';
 import { more } from './way.ts';
@@ -307,7 +307,7 @@ export class Body {
   step(to: ArrayLike<number>, pace: number, ridden = false): boolean {
     const { world: w, s } = this.g, v = s.army.view, i = this.i, dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz);
     if (d < 0.02) return true;
-    const k = Math.min(1, (ridden ? carried(this.g, i, pace) : gather(this.g, i, dx, dz, pace)) / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = w.groundHeight(X, Z, v.y[i] + 0.6);
+    const k = Math.min(1, (ridden ? carried(this.g, i, pace) : uphill(this.g, i, dx / d, dz / d, gather(this.g, i, dx, dz, pace))) / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = w.groundHeight(X, Z, v.y[i] + 0.6);
     const [r, high, rise] = this.mounted ? [0.42, 2.4, 0.9] : [0.3, 1.8, 0.7];
     if (Math.abs(Y - v.y[i]) > rise || w.blocked(X, Y, Z, r, high)) return false;
     v.x[i] = X;

@@ -39,7 +39,7 @@ import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './fr
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
 import { fit, heed, horsey, storm, stretch, nudge } from '../shared/stride.ts';
 import { gait } from '../shared/gait.ts';
-import { carryOn, face, gear, keep, legs, nearing, went } from './legs.ts';
+import { carryOn, face, gear, keep, legs, nearing, uphill, went } from './legs.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
 const profiles: Record<(typeof UNITS)[number], [number, number, number, number, number]> = {
@@ -1231,6 +1231,7 @@ export function armyTick(g: Game) {
         gone = Math.min(gone, along + nearing(g, i, gone, length));
       } else if (!ranged && !panic && !watching && u !== U.cavalry && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
     }
+    if (!e) gone = uphill(g, i, dx / length, dz / length, gone);
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.
