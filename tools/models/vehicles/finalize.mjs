@@ -8,13 +8,15 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 const OUT = new URL('../../../assets/built/vehicles/', import.meta.url), RAW = new URL('../../../data/raw/vehicles/mesh/', import.meta.url), SCALE = 16;
 const HERO = ['pickup', 'sedan', 'suburban', 'bus', 'golfCart', 'dirtBike', 'glassBoat'];
 const SIEGE = ['wagon', 'cart', 'ram', 'siegeTower', 'mantlet', 'trebuchet', 'ballista'];
+/** Triangles at the nearest level, glass and all, for the models that are seen from three metres for minutes. Wear lies on the paint in its own skin and is never thinned out. */
+const BUDGET = { pickup: 59500, bus: 122000 };
 const CLEAR = ['glass', 'lensClear', 'lensRed', 'lensAmber'];
 await Promise.all([MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 
 async function build(name) {
   const file = await readFile(new URL(`${name}.raw`, RAW)), n = file.readUInt32LE(0), head = JSON.parse(file.subarray(4, 4 + n));
   const SPARE = 9000; let V = head.chunks.reduce((s, c) => s + c.v, 0) + SPARE; // spare vertices for the coarse levels
-  const P = new Float32Array(V * 3), A = new Float32Array(V * 5), raw = new Float32Array(V * 10), info = new Uint8Array(V * 2), sets = { open: [[], [], []], clear: [[], [], []] };
+  const P = new Float32Array(V * 3), A = new Float32Array(V * 5), raw = new Float32Array(V * 10), info = new Uint8Array(V * 2), sets = { open: [[], [], []], clear: [[], [], []], wear: [[], [], []] };
   let at = 4 + n, base = 0;
   for (const c of head.chunks) {
     const v = new Float32Array(file.buffer.slice(file.byteOffset + at, file.byteOffset + at + c.v * 40)); at += c.v * 40;
@@ -25,7 +27,7 @@ async function build(name) {
       P.set(v.subarray(o, o + 3), b * 3); A.set([v[o + 3], v[o + 4], v[o + 5], v[o + 8], v[o + 9]], b * 5);
       info[b * 2] = c.mat; info[b * 2 + 1] = c.part;
     }
-    const list = sets[CLEAR.includes(head.mats[c.mat]) ? 'clear' : 'open'][c.detail];
+    const list = sets[CLEAR.includes(head.mats[c.mat]) ? 'clear' : head.meta.keepDecals && head.mats[c.mat] === 'decal' ? 'wear' : 'open'][c.detail];
     for (let i = 0; i < t.length; i++) list.push(t[i] + base);
     base += c.v;
   }
@@ -59,10 +61,17 @@ async function build(name) {
   const hero = HERO.includes(name), siege = SIEGE.includes(name);
   const both = (d) => { const a = pick('open', d), b = pick('clear', d), r = new Uint32Array(a.length + b.length); r.set(a); r.set(b, a.length); return r; };
   const none = new Uint32Array(0);
-  const near = pick('open', 2), full = near.length / 3;
+  const near = pick('open', 2), full = near.length / 3, budget = BUDGET[name];
+  const worn = (index, d) => { const w = pick('wear', d); if (!w.length) return index; const r = new Uint32Array(index.length + w.length); r.set(index); r.set(w, index.length); return r; };
+  // Sheet metal keeps its shape to 2 mm, because the wear lies that close above it. Everything else shares what is left.
+  const SKIN = ['paint', 'paint2'], thin = (index, tris) => {
+    const skin = [], rest = []; for (let t = 0; t < index.length; t += 3) (SKIN.includes(head.mats[info[index[t] * 2]]) ? skin : rest).push(index[t], index[t + 1], index[t + 2]);
+    const a = shrink(new Uint32Array(skin), tris * 0.4, 0.0018), b = shrink(new Uint32Array(rest), tris - a.length / 3, 0.02, 0.15), r = new Uint32Array(a.length + b.length); r.set(a); r.set(b, a.length);
+    console.log(`  skin ${skin.length / 3} -> ${a.length / 3}, rest ${rest.length / 3} -> ${b.length / 3}`); return r;
+  };
   const lods = [
-    [hero || siege ? near : shrink(near, 62000, 0.0015), pick('clear', 2)],
-    [shrink(pick('open', siege ? 2 : 1), Math.min(30000, full * 0.4), 0.006), shrink(pick('clear', 1), 1600, 0.004)],
+    [worn(budget ? thin(near, budget - (pick('clear', 2).length + pick('wear', 2).length) / 3) : hero || siege ? near : shrink(near, 62000, 0.0015), 2), pick('clear', 2)],
+    [worn(shrink(pick('open', siege ? 2 : 1), Math.min(30000, full * 0.4) - pick('wear', 1).length / 3, budget ? 0.012 : 0.006), 1), shrink(pick('clear', 1), 1600, 0.004)],
     [shrink(empty(both(siege ? 1 : 0)), Math.min(7500, full * 0.2), 0.03, 0.2), none],
     [shrink(empty(both(0)), Math.min(1700, full * 0.08), 0.12, 0.08), none],
   ];

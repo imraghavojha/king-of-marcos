@@ -16,7 +16,8 @@ test('all in all an answer costs a habit less than a third, and every one of the
   }
   assert.ok(kept > 0.67, 'left of it: ' + kept);
 });
+// One game differs from the next by more than the two ways of playing do. Ten games were not enough to tell them apart.
 test('whoever changes his ways when a friend says so does better than whoever does not', () => {
-  const [stubborn, changer] = (['stubborn', 'changer'] as const).map((who) => mean(seeds(10).map((n) => play('blast', who, true, n, 210))));
+  const [stubborn, changer] = (['stubborn', 'changer'] as const).map((who) => mean(seeds(30).map((n) => play('blast', who, true, n, 210))));
   assert.ok(changer > stubborn, `${changer} and ${stubborn}`);
 });

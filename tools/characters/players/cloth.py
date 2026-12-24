@@ -11,6 +11,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
 import base as B  # noqa: E402
+from creases import crease  # noqa: E402
 
 # Layer order of the detail texture. Mirrored in src/client/characters/players/material.ts.
 LAYERS = ["denim", "canvas", "jersey", "nylon", "flannel", "leather", "rubber", "webbing", "metal", "plastic", "rib", "stitch", "fleece", "skin", "eye", "hair", "glass", "print", "indigo"]
@@ -186,7 +187,7 @@ def gather(v, w, y, reach=0.05, spread=0.006, arms=None):
     return v
 
 
-def covered(under, over, margin=0.045, keep=None):
+def covered(under, over, margin=0.045, keep=None, sure=None):
     """Drops the parts of an inner garment that an outer one hides. keep(points) protects what shows through an opening."""
     n = weld_normals(under); hid = np.zeros(len(under.v), bool)
     for i, (p, d) in enumerate(zip(under.v, n)):
@@ -202,6 +203,8 @@ def covered(under, over, margin=0.045, keep=None):
     for _ in range(3):
         h = np.array([h[i] and all(h[j] for j in r) for i, r in enumerate(ring)])
     hid = h[same]
+    if sure is not None:
+        hid |= sure(under.v)  # under a raised arm two layers part, and the lower one would look out
     under.f = [q for q in under.f if not all(hid[i] for i in q)]; return under  # corners stay so nothing shows at the edge
 
 
@@ -539,11 +542,17 @@ class Kit:
                 src = np.array(src); p, n, uv, w, wear, color = c.v[src], np.array(nn), c.uv[src], c.w[src], c.wear[src], getattr(c, "colors", None)
                 color = None if color is None else color[src]
             w = w if w.shape[1] == len(B.NAMES) else twist(p, widen(w)); col = np.repeat(np.array(c.slot if not isinstance(c.slot, str) else (128, 128, 128), float)[None], len(p), 0) if color is None else color
+            # Folds, for all cloth and what is sewn on it. Inner layers get the same, so none comes through the other.
+            style = getattr(self, "folds", None); folded = style is not None and g == "body" and c.mat not in ("skin", "eye", "hair", "glass") and not getattr(c, "still", False)
+            if folded:
+                flat = p; p, n, bent, tilt, valley = crease(p, unit(n), style); col = col * (1 - 0.30 * valley)[:, None]
             P.append(p); N.append(n); UV.append(uv); W.append(w); C.append(col); L.append(np.full(len(p), LAYERS.index(c.mat))); E.append(wear); T.append(idx + base); G.append(np.full(len(idx), groups.index(g))); F.append(np.full(len(p), getattr(c, 'fold', 0.12))); base += len(p)
             if c.mat in ("skin", "eye", "hair", "glass") or getattr(c, "still", False):
                 x, xn = (np.zeros((FACES, len(p), 3)), np.zeros((FACES, len(p), 3))) if c.morph is None else (c.morph[:, src], c.morph_normals[:, src])
             else:
-                (x, xn), (y, yn) = fold_deltas(p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); none = np.zeros((FACES - MOODS, len(p), 3)); x, xn = np.concatenate([x, y[None], none]), np.concatenate([xn, yn[None], none])
+                (x, xn), (y, yn) = fold_deltas(flat if folded else p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); none = np.zeros((FACES - MOODS, len(p), 3)); x, xn = np.concatenate([x, y[None], none]), np.concatenate([xn, yn[None], none])
+            if folded:
+                x = x.copy(); xn = xn.copy(); x[:4] += bent; xn[:4] += tilt
             X.append(x); XN.append(xn)
         X, XN = np.concatenate(X, 1), np.concatenate(XN, 1)
         P, N, UV, W, C, L, E, T, G, F = map(np.concatenate, (P, N, UV, W, C, L, E, T, G, F))

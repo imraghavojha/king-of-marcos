@@ -1,11 +1,15 @@
 // Four friends play a mission over a line that is not perfect. One GAME line, then what was wrong.
 //
 //   node --experimental-strip-types --no-warnings tests/net/evening.ts 01-quiet-hours --ping 80 --minutes 5
-//   ... --act <id>: starts in that act   --tour 20: all acts, that many seconds in each   --pulls: lists the worst corrections   --clean: the delay only, nothing is lost   --seed 2   --steps: compares single steps of server and client
+//   ... | node ... tests/net/evening.ts sum: a table of any number of runs, by mission and ping
+//   ... --act <id>: starts in that act   --tour 20: all acts, that many seconds in each   --pulls: lists the worst corrections   --jerks: the worst jumps of the picture   --clean: the delay only, nothing is lost   --seed 2   --steps: compares single steps of server and client
 import { acts, startAt } from '../../src/lab/adapter.ts';
 import { Evening, LINES, type Pull } from './friends.ts';
 
-const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf('--' + name); return i < 0 ? or : args[i + 1]; };
+import { readFileSync } from 'node:fs';
+const args = process.argv.slice(2);
+if (args[0] === 'sum') { sum(readFileSync(0, 'utf8')); process.exit(0); }
+const option = (name: string, or: string) => { const i = args.indexOf('--' + name); return i < 0 ? or : args[i + 1]; };
 const mission = args[0], ping = +option('ping', '80'), minutes = +option('minutes', '3'), seed = +option('seed', '1'), act = option('act', ''), tour = +option('tour', '0');
 const jump = (id: string) => { startAt(e.game, id); for (const f of e.friends) f.brought = e.time.now + 500; };
 const from = Date.now(), line = { ...(LINES[ping] ?? { ping, jitter: ping * 0.2, loss: 0.02 }), ...(args.includes('--clean') && { jitter: 0, loss: 0 }) }, e = new Evening(line, seed);
@@ -32,7 +36,7 @@ const heard = e.friends.map((f) => { let missing = 0, twice = 0, late = 0; const
   return { missing, twice, late }; });
 const n = (a: number, b = 0) => +a.toFixed(b);
 console.log('GAME ' + JSON.stringify({ mission, ping, seed, minutes: n(tick / 1800, 1), acts: e.friends[0].acts.map((a) => a.act).join(' '), complete: e.friends.filter((f) => f.completed).length,
-  pulls5cm: n(pulls.filter((p) => p.metres > 0.05).length / played, 1), pulls30cm: n(pulls.filter((p) => p.metres > 0.3 && p.why !== 'put somewhere').length / played, 2), jumps: pulls.filter((p) => p.metres > 2.5 && p.why !== 'put somewhere').length,
+  pulls5cm: n(pulls.filter((p) => p.metres > 0.05).length / played, 1), pulls30cm: n(pulls.filter((p) => p.metres > 0.3 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length / played, 2), jumps: pulls.filter((p) => p.metres > 2.5 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length,
   kbs: n(Math.max(...mean), 1), kbsTop: Math.max(...top), missing: Math.max(...heard.map((h) => h.missing)), late: Math.max(...heard.map((h) => h.late)), twice: Math.max(...heard.map((h) => h.twice)),
   waited: n(e.room.uneven.waited / e.room.uneven.played * 100, 1), dropped: e.room.uneven.dropped,
   statuses: [...new Set(e.friends.flatMap((f) => f.statuses))].join(' '), wall: n((Date.now() - from) / 1000), stopped }));
@@ -48,5 +52,17 @@ const wrong = new Map<string, number>(); let looked = 0;
 for (const f of e.friends) for (const [k, v] of f.wrong) if (k === 'looked') looked += v; else wrong.set(k, (wrong.get(k) ?? 0) + v);
 for (const [k, v] of [...wrong].sort((a, b) => b[1] - a[1])) console.log(`  PICTURE ${k}: ${v} in ${looked} looks`);
 if (e.friends.some((f) => f.wallsApart)) console.log(`  PICTURE panels apart: ${e.friends.map((f) => f.wallsApart).join(' ')}`);
+if (args.includes('--jerks')) for (const f of e.friends) for (const w of f.worst.sort((a, b) => b.jerk - a.jerk).slice(0, 6)) console.log(`  JERK friend ${f.n} ${n(w.t / 1000, 2)}s ${w.jerk.toFixed(2)} m ${w.what}`);
 if (args.includes('--pulls')) for (const p of pulls.filter((p) => p.metres > +option('over', '0.3') && p.why !== 'put somewhere').slice(0, 25)) console.log(`  AT ${n(p.t / 1000, 1)}s friend ${p.who} ${p.metres.toFixed(2)} m ${p.why} ${p.at.join(' ')} | ${p.first}`);
 process.exit(0);
+
+/** One row for each mission and ping: what a player feels in a minute. */
+function sum(text: string) {
+  const games = text.split('\n').filter((l) => l.startsWith('GAME ')).map((l) => JSON.parse(l.slice(5))).sort((a, b) => a.mission.localeCompare(b.mission) || a.ping - b.ping);
+  console.log('mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late');
+  for (const key of new Set(games.map((g) => `${g.mission} ${g.ping}`))) {
+    const list = games.filter((g) => `${g.mission} ${g.ping}` === key), mean = (k: string) => list.reduce((n, g) => n + g[k], 0) / list.length, most = (k: string) => Math.max(...list.map((g) => g[k]));
+    console.log([list[0].mission.padEnd(23), String(list[0].ping).padStart(4), String(list.length).padStart(5), mean('minutes').toFixed(1).padStart(8), mean('pulls5cm').toFixed(1).padStart(9), mean('pulls30cm').toFixed(2).padStart(10), most('jumps').toString().padStart(6), mean('kbs').toFixed(1).padStart(5), most('kbsTop').toFixed(1).padStart(8), most('missing').toString().padStart(10), most('late').toString().padStart(5)].join(' '));
+  }
+  for (const g of games.filter((g) => g.stopped)) console.log(`STOPPED ${g.mission} ${g.ping}: ${g.stopped.slice(0, 200)}`);
+}

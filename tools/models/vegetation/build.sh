@@ -21,5 +21,3 @@ wait
 $heavy $py $here/canopy.py $root/data/geo $root/data/raw $raw/survey
 $heavy $py $here/place.py $root/data/geo $out $raw/survey $root/data/raw/naip.npy
 $heavy node --experimental-strip-types $here/settle.mjs $root/assets/built $raw/survey
-# Beds and hedges that buildings ask for, and no two hedge pieces alike.
-$heavy node $here/planted.mjs $out

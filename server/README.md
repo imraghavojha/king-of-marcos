@@ -10,6 +10,23 @@ npm run server                # http://localhost:8080
 
 Run the build again after changing the game, then restart the server.
 
+## Four friends, tonight
+
+One of you hosts, on a Mac with Node 22.18 or newer and [Homebrew](https://brew.sh). The others need Chrome and a link.
+
+1. In the folder of the game, once: `npm ci && brew install cloudflared`
+2. After every change to the game: `node tools/pack/build.mjs`
+3. Plug in the Mac, then start the server and leave the window open: `TRUST_PROXY=1 HOST=127.0.0.1 PACK_MBPS=20 caffeinate -s npm run server`
+4. In a second window: `cloudflared tunnel --url http://localhost:8080`. It prints an address that ends in `trycloudflare.com`.
+5. Open that address yourself, not `localhost`, or the link you copy later works only for you.
+6. Press **Play**, choose a mission, then **With friends**. Wait for the loading bar and press **Start**.
+7. Press **Escape**. The five letters are your room. Click them to copy the link, and send it to the others.
+8. The others open the link, wait for their loading bar and press **Start**. They can come at any time, also in the middle of a mission.
+9. If somebody's line breaks, the game comes back by itself, and their place is kept for two minutes. If the page is closed, open the same link again.
+10. After a mission the one who has been there longest presses the next one, and everybody comes along. To stop, press Control-C in both windows.
+
+## Hosting in detail
+
 **Friends need an `https://` address.** On plain `http://`, browsers turn off WebGPU, local storage and offline play. `localhost` is the only exception. Pick one of the three ways below, or send friends the folder download, which runs on their own `localhost`.
 
 ## A Mac at home, with a tunnel
@@ -33,7 +50,7 @@ tailscale funnel 8080
 
 Send friends the https address the tunnel prints. Stop the Mac from sleeping while you play with `caffeinate -s`, on mains power.
 
-`PACK_MBPS` limits what downloads may use, so a friend installing does not make the others lag. Set it to about half your upload speed. A battle needs about 1.3 Mbit/s of upload for four players.
+`PACK_MBPS` limits what downloads may use, so a friend installing does not make the others lag. Set it to about half your upload speed. A battle needs up to 1.2 Mbit/s of upload for four players.
 
 ## A small VPS
 

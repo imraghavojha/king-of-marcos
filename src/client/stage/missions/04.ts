@@ -32,7 +32,7 @@ function under(f: Frame) {
   if (!shut) {
     if (dark || f.has('crowd/flood')) f.light('mouth', bowl(37.6, 46, 1.5), 24 * (0.84 + 0.1 * Math.sin(f.t * 9.7) + 0.06 * Math.sin(f.t * 21.3)), 15, 0xff7a2e);
     // Before that it is the masts' light, from above the mouth. It comes up while the eye gets used to it.
-    else f.light('mouth', bowl(37.6, 46, 4.4), 600 * (f.has('mouth/opens') ? clamp(f.age('mouth/opens') / 1.2) : 1), 15, 0xe8efff);
+    else f.light('mouth', bowl(37.6, 46, 4.4), 190 * (f.has('mouth/opens') ? clamp(f.age('mouth/opens') / 1.2) : 1), 15, 0xe8efff);
   }
   for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) if (f.active(id)) f.put(id, id === 'grilleS' ? 'grilleWide' : 'cageDoor', bowl(x, z, 0.2), { yaw: turn });
   // The next ones, in the pens by the other tunnel.

@@ -59,6 +59,8 @@ export interface NetTransport extends Transport {
   /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
   readonly newest: StatePacket | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  /** Where the picture stands between the last two snapshots, 0 to 1. */
+  blend(now?: number): number;
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
   onRoster(listener: (roster: RosterEntry[]) => void): void;
   /**
@@ -152,6 +154,7 @@ class NetClient implements NetTransport {
 
   get stats() { return { ...this.counts, delayTicks: this.playout.delay, viewTick: this.playout.viewTick(performance.now()) }; }
 
+  blend(now = performance.now()) { return this.playout.blend(now); }
   send(input: InputFrame) {
     if (this.status === 'closed') return;
     const now = performance.now();
