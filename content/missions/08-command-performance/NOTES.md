@@ -2,16 +2,66 @@
 
 What it is and why is in PLAN.md. This is what somebody needs who changes it.
 
-- **`show.ts` is the evening.** It runs every tick in every act through the beat `always`, and asks only what is true now. All of its state is in counters, so a checkpoint or a late joiner finds the same evening.
-- **The hall decides.** Only what happens between the stage and the last row can stop the play (`inHall`, `onBoards`). The first shot there gets applause.
-- **Machines.** Ropes, crank and lever work from the first tick. `works` lists what can still hurt the Herald, `hit` counts, `allowed` says how often one machine may get him. The beacon and the shouted hints come from the same list.
-- **The four** have ids `cast0` to `cast3`. During the play they are placed by `perform`, later they wait in `rooms`, and in the last act `escape` runs them to the bus wherever it stands. If they have been stuck for eleven seconds and nobody is looking, they go on from the next door.
-- **The audience** leaves along the rows and out by the side doors, one behind the other, and is retired there.
-- **Client.** `src/client/stage/missions/08.ts`, and the two scenes in `film/scenes/command-performance.ts`. The closing scene is in the frame of the bus, read again in every frame, and goes black at 13 s while the bus still rolls.
-- **Fit.** Bars 524, 526 and 528 and traps 487 and 507 come from the theatre model. The raked seats can not be reached on foot.
+## Where things are
 
-`node --test --experimental-strip-types tests/missions/command.test.ts` says whether it is still the same evening, `npm run lab -- 08` whether it can be finished.
-- **The bus** stands just west of the long sign wall. Its old place was inside that wall, so it never drove off. The spare one waits further along the road, and `HOME` starts at whatever point lies ahead of the bus. Nobody can step out during `page`.
+| File | |
+|---|---|
+| `show.ts` | The evening. Runs every tick in every act through the beat `always`, and asks only what is true now. All state is in counters, so a checkpoint or a late joiner finds the same evening |
+| `wardrobe.ts` | Four coats, who wears which, when hands are down, and what the men do about it |
+| `call.ts` | The sergeant with the list, behind the west wing |
+| `scenes.ts` | Storm, wood, battle, and the battle with real swords. A cue is a light, something to do in it, and something that goes over the stage |
+| `big.ts` | The two big moments: `death` and `fall` |
+| `fight.ts` | The Herald. His rule, his castle, his company |
+| `sets.ts` | Everything that hangs on ropes, as course pieces |
+| `machines.ts`, `places.ts`, `lines.ts` | Ropes and crank, marks, words |
+| `life.ts` | The ten situations |
+
+`node --test --experimental-strip-types tests/missions/command.test.ts` says whether it is still the same evening, `npm run lab -- 08` whether it can be finished, `npm run lab -- moments 08 --draw` whether everybody sees the two moments.
+
+## Rules
+
+- **He cannot leave a light empty.** Whoever stands at a machine lights the place that belongs to it. He walks in, it turns gold, and only then can the rope be pulled. The marker stays with one machine until it has been used on him. The basis is `src/sim/bosses/herald.ts`; the old patch in `hooks/` is not needed.
+- **The first time is a lesson.** His first blow is held up a second longer, the first of each kind leaves 25 health, and after a hit he does nothing for 2.5 to 4 s. Nothing in a scene takes anybody below 25.
+- **Whoever is in costume with empty hands is hit by nobody**, not even from a horse. A drawn gun ends that at once.
+- **When a scene goes wrong only the extras fight.** The rest of the house takes it for the best scene yet.
+- **After the staged death the household runs away.** They have seen dead people get up. It is also why the Herald's fight does not begin with fourteen men around one player.
+- **More players get more men and a second light, never more health.**
+- **`done` is asked in every act before it, too.** `death` and `fall` ask for their own `c.id` as well, or the first big moment would finish the second.
+
+## Traps in the building
+
+- **The boards can be shot away.** `joists` in sets.ts is a second floor 7 cm below, open only at the two traps. Without it he fell through the front of the stage for ever.
+- **Whoever steps off the front stands in the pit**, 1.6 m down. The first rope and the crank are on the front edge and can be reached from there.
+- **The house has three painted flats of its own** at u -4 v 1, u 4 v -1.3 and u 0 v -3.6. What has to be seen stands in front of the last one.
+- Bars 524, 526 and 528 and traps 487 and 507 come from the theatre model. The raked seats cannot be reached on foot.
+- **The bus** stands just west of the long sign wall. The spare one waits further along the road, and `HOME` starts at whatever point lies ahead of the bus. Nobody can step out during `page`.
 - **The closing scene** waits 0.2 s, because the film system starts nothing while somebody hostile is within 12 m, and `depart` clears the bank first.
-- **Fire** is the note model `blaze`: the combat effects burn it for as long as the score asks. The low tier has eight fires, so the score never asks for more.
+- **Fire** is the note model `blaze`. The low tier has eight, so the score never asks for more.
 - **Signals named `moment/<id>`** are also heard by the morning of mission 1. Do not reuse `lights`, `dogs`, `power` or `horn`.
+
+## Ten things that go on without anybody
+
+Place · cause · what goes on · what one can do · what stays. None of their men ever joins a fight; a gun in earnest and they go home.
+
+1. **The prompter's box.** Somebody has to know the text. She turns a page every fourteen seconds, always the one after. Get down beside her: she shows it to you. Her candle can be shot out. · *Every lamp comes on at once and he waits longer, or every lamp comes late.*
+2. **West corridor.** The Herald has a cold coming, or so his understudy hopes. A levy with a broom says the speech to a mirror. Seen, he pretends to have lost something. Clap for him. · *He leaves you his bandages and tells the house.*
+3. **Workshop.** One carpenter has orders that the king smiles, the other has seen him. They paint the mouth up, down, and push each other. Paint it yourself, or shoot the pot. · *He comes down in the last scene with that face.*
+4. **Outside the west door.** A place costs one thing you will miss. Boots are taken, a bell is not. Leave something. · *The two at the door let a ticket in, whatever it has over its shoulder.*
+5. **Second dressing room.** The army has her sewing machine, so she sews for the army. A levy on a box has been told not to breathe. Have your own coat sewn up. · *It stays shut over a drawn gun, once.*
+6. **Row one, on the aisle.** He has seen everything they have done here since 1974. Soup, knitting, yawns. Bow to him in costume. · *His good hat, and the house on your side.*
+7. **First dressing room.** Four pairs of shoes in a row and four cups: they were asked to step out of the bus for a moment. Take the shoes along. · *The four leave sooner and closer together.*
+8. **West gallery.** Somebody was up here last night with a bread knife and got halfway through a rope. Cut the rest. · *The bridge swings once, from up there.*
+9. **East dock.** A drummer makes the thunder and is afraid of it. Shake the sheet yourself. · *Everybody awake on the stage looks up for a second and a half. Every twenty seconds.*
+10. **East gallery.** The paper snow of the winter show is still in its net, and a little comes through whenever something moves. Two levies look up into it. Open the net. · *It snows on the stage for half a minute.*
+
+## What was studied
+
+From summaries and articles found by web search, not read in full unless it says so:
+
+- **Dishonored 2, the Clockwork Mansion** (gamedeveloper.com, level design deep dive; kotaku.com). A lever changes the room you are standing in, and one source drives everything. Here: every machine is visible, works from the first minute, and works on you as well.
+- **Titanfall 2, "Into the Abyss"** (gamedeveloper.com; 80.lv on the GDC talk). A place built around you piece by piece, each piece one thing to do. Here: three sets on one stage, one new cue each.
+- **Drottningholm Palace Theatre** (Wikipedia; the THEATRON wave machine). Wings on carriages from one capstan, wave cylinders, a box of stones for thunder. Here: painted waves on a line, trees and towers on ropes, the thunder sheet.
+- **BioShock, Fort Frolic** (pcgamer.com, the making of). The lights answer the man, not the player. Here: his light, and that he is vain enough to walk into it.
+- **Noises Off** (Wikipedia). The same play from the front, from behind and from the front again, and the audience sees every mistake. Here: what goes wrong is what the house likes best.
+
+From memory only: *Hamlet*, the play within the play (a play performed at somebody who is in it) · *The Prestige* (they applaud what they have not understood) · *Birdman* (a real weapon on a stage gets the best notices) · Buster Keaton in *Steamboat Bill, Jr.*, 1928 (the front of a house falls, and he stands where the window is) · counterweights and fly lofts.

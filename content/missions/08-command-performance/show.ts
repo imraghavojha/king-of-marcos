@@ -8,7 +8,7 @@ import { dying, falling } from './big.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
-import { dresses, hands, loud, manners, part, played } from './wardrobe.ts';
+import { dresses, gone, hands, loud, manners, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -341,6 +341,7 @@ export function evening(c: C) {
   if (c.id === 'herald' && !stopped(c)) stop(c);
   disguise(c);
   life(c);
+  gone(c);
   lineUp(c);
   scenes(c);
   dying(c);

@@ -1,7 +1,8 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { lines } from './lines.ts';
@@ -121,4 +122,14 @@ export function haunted(c: C) {
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (v.pose[i] === 8 || v.flags[i] & 8) && a.steady[i] === HELD && !NOT.includes(a.groups[a.group[i]] ?? '')) { pose(g, i, 'flee'); a.steady[i] = 0; if (v.flags[i] & 8) a.passive[i] = 0; gone++; }
   if (gone) c.act({ signal: 'men/haunted' });
   return gone;
+}
+/** Whoever has run away has got away as soon as nobody sees him. Otherwise they all end up in the same corner of the workshop. */
+export function gone(c: C) {
+  if (c.tick % 20) return;
+  const g = host(c), a = g.s.army, v = a.view, runs = poses.indexOf('flee');
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] !== runs || a.boss[i] || (a.groups[a.group[i]] ?? '').startsWith('seats')) continue;
+    const at: Vec3 = [v.x[i], v.y[i], v.z[i]];
+    if (!c.near(at, 7) && hidden(g, ...at)) c.retire(v.id[i]);
+  }
 }
