@@ -68,9 +68,10 @@ export const crossover = (level: number): Vec3 => [142.798, levels[level - 1], 6
 const floor = (level: number) => slab(box(-16.4, -15.2, 10.4, 11.6), levels[level - 1] - 0.5, levels[level - 1] + 2);
 const part = (level: number, x: number, y: number, X: number, Y: number) => slab(box(x, y, X, Y), levels[level - 1] - 0.5, levels[level - 1] + 2);
 
-export const start: Vec3 = [146.4, 8.15, 65.6];
-/** Between the stairs, facing the corner that goes first. */
-export const starts: Vec3[] = [start, spot(12, -5.2, 2.6), spot(12, -3.6, 1.8), spot(12, -6.6, 3.4)];
+/** At the front of the roof: the red standard on the pond corner to one side, the engines below, the stairs behind. */
+export const start: Vec3 = spot(12, -4.4, 9.4);
+export const starts: Vec3[] = [start, spot(12, -2.8, 9.9), spot(12, -5.9, 10), spot(12, -1.3, 9.2)];
+export const START_YAW = TO.engines + 0.86;
 export const areas = {
   // ---- Regions
   crown: slab(tower, levels[10] - 0.6, levels[11] + 32),
@@ -131,7 +132,7 @@ const wood = (level: number, x: number, y: number, up: number, half: Vec3, healt
   kind: 'partition', surface: 'wood', build: 'woodPost', center: spot(level, x, y, up), half, yaw: TURN + turn, pitch: 0, storey: level - 1, health, mass: 60, supports: [], need: 0, outline: null, opening: null,
 });
 export const piles = [{ id: 90001, level: 9, x: 2.02 }, { id: 90002, level: 8, x: -6.18 }, { id: 90003, level: 6, x: 2.02 }];
-export const structures: CompiledBuilding[] = piles.map(({ id, level, x }) => {
+const heaps: CompiledBuilding[] = piles.map(({ id, level, x }) => {
   const [X, Z] = flat(x, -1.9), y = levels[level - 1];
   return {
     id, name: 'Furniture on floor ' + level, hero: false, enterable: false, min: [X - 2, y - 1, Z - 2], max: [X + 2, y + 3, Z + 2],
@@ -140,6 +141,19 @@ export const structures: CompiledBuilding[] = piles.map(({ id, level, x }) => {
       wood(level, x - 0.95, -2.55, 0.95, [1.1, 1.35, 0.07], 260, Math.PI / 2)],
   };
 });
+export const RACKS = [-8.7, -6.8, -4.6, -2.4];
+/** What stands about in the big rooms: cover, and nothing anybody walks through. x, y, turn, then half its size. The stage dresses it. */
+export const FURNITURE: { id: number; level: number; surface: Panel['surface']; list: [x: number, y: number, turn: number, half: Vec3][] }[] = [
+  { id: 90011, level: 11, surface: 'wood', list: [0, 1, 2, 3].map((i) => [-6.9 + 3.8 * i, 7.2, 0, [1.87, 0.39, 0.55]]) },
+  // A second row of racks behind the one the building has, and one on its side.
+  { id: 90012, level: 7, surface: 'metal', list: [...RACKS.map((x): [number, number, number, Vec3] => [x, -12, 0, [0.45, 1.09, 0.4]]), [-2.2, -9.3, 0.5, [1.09, 0.42, 0.4]]] },
+  { id: 90014, level: 4, surface: 'wood', list: [[-14.6, 4.7, 0, [1.15, 0.66, 2.4]]] },
+];
+const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list }) => ({
+  id, name: 'Furniture of floor ' + level, hero: false, enterable: false, min: [120, levels[level - 1] - 1, 38] as Vec3, max: [164, levels[level - 1] + 3, 82] as Vec3,
+  panels: list.map(([x, y, turn, half]) => ({ ...wood(level, x, y, half[1], half, 900, turn), surface })),
+}));
+export const structures: CompiledBuilding[] = [...heaps, ...furniture];
 
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;

@@ -38,6 +38,7 @@ export const lines = {
   van: say('driver', 'I can see your windows going! Get out of there!'),
   idleOut: say('dhruv', 'Bridge, front door, or straight through the glass on the pond side. Pick.'),
   further: say('raghav', 'Further! It’s coming down on top of that!'),
+  // Over the last picture, by whoever of him is there. The scene says them.
   home: say('neighbour', 'Six days I kept that floor tidy.'),
   late: say('neighbour', 'Took the back stairs. I did knock, you know.'),
 };

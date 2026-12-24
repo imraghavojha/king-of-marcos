@@ -4,7 +4,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, flat, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
-import { taken } from './cloth.ts';
+import { blow, taken } from './cloth.ts';
 import { highest, hurl, living, lowest, warned } from './tower.ts';
 import { lines } from './lines.ts';
 
@@ -141,7 +141,7 @@ export function banner(c: C) {
     return;
   }
   const at = spot(n['banner/level'], POST.x, POST.y, 1), t = since(c, 'banner/up');
-  if (t > 1.6 && mark(c, 'banner/horn')) c.act({ signal: 'cloth/horn' });
+  if (t > 1.6 && mark(c, 'banner/horn')) blow(c);
   if (t > 3 && mark(c, 'banner/thrown')) {
     c.act({ signal: 'stone/loose' });
     hurl(c, 'engineHill', spot(n['banner/level'], 11, POST.y, 1.4), 2.4);

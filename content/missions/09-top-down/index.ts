@@ -1,5 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, piles, building, clearance, course, OPEN, spot, start, starts, structures, TO, floorOf } from './places.ts';
+import { areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { drops, fell, finale, follow, highest, linger, living, lowest, remap, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
 import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep } from './people.ts';
@@ -9,6 +9,8 @@ import { lines } from './lines.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
+/** When the bottom of the tower gives way, in seconds of the last act. */
+const FALLS = 9;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
@@ -67,7 +69,7 @@ const talk: Beat[] = [
 const always = [...tower, ...talk];
 
 export default {
-  id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: 2.3, areas, structures, course,
+  id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),
@@ -99,6 +101,7 @@ export default {
       goal: 'The radio',
       region: ['crown'],
       beacon: 'radio',
+      arrive: [cue('film/roof')],
       population: [
         { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'priest', 'manAtArms'], pose: 'eat' },
         { id: 'servers', kind: 'guard', at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
@@ -168,7 +171,7 @@ export default {
       region: ['low', 'around'],
       enter: 'done',
       beacon: 'van',
-      arrive: [cue('van/horn'), cue('two/saws')],
+      arrive: [cue('van/horn'), cue('cars/horns'), cue('two/saws')],
       population: [
         { id: 'wounded', kind: 'camp', at: spot(3, -5.6, 3.2), count: [6, 7, 8, 9], units: ['levy', 'spearman', 'levy'], pose: 'sit', calm: true },
         { id: 'wounded', kind: 'guard', at: spot(3, 2.6, 3.4), count: 1, units: ['surgeon'], pose: 'work', calm: true },
@@ -181,7 +184,7 @@ export default {
       beats: [
         ...always,
         { id: 'van', when: (c) => c.elapsed > 1.5, actions: [lines.van] },
-        { id: 'horn', once: false, when: (c) => c.elapsed % 11 < 0.5, actions: [cue('van/horn')] },
+        { id: 'horn', once: false, when: (c) => c.elapsed % 11 < 0.5, actions: [cue('van/horn'), cue('cars/horns')] },
         { id: 'saws', gap: 2, when: (c) => !!c.near('two', 30) && lowest(c) === 2, actions: [lines.saws] },
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
@@ -197,7 +200,8 @@ export default {
       enter: 'done',
       quiet: true,
       beacon: () => null,
-      arrive: [{ director: false }, cue('look/back'), cue('stone/loose')],
+      // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
+      arrive: [{ director: false }, cue('look/back'), cue('film/down')],
       beats: [
         alive('map', remap),
         alive('drops', drops),
@@ -206,13 +210,14 @@ export default {
           runners(c);
           sidestep(c);
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
-          if (c.elapsed > 2.5) finale(c);
+          finale(c, FALLS);
         }),
-        { id: 'dust', when: (c) => since(c, 'fell/6') > 2.5, actions: [cue('dust/over')] },
-        { id: 'paper', when: (c) => since(c, 'fell/6') > 9, actions: [cue('dust/paper')] },
-        { id: 'guard', when: (c) => since(c, 'fell/6') > 6.5, actions: [] },
+        { id: 'last', when: (c) => c.elapsed > FALLS - 6.2, actions: [cue('stone/loose')] },
+        { id: 'lasthit', when: (c) => c.elapsed > FALLS - 3.8, actions: [cue('stone/hit'), cue('kellam/warn/6')] },
+        { id: 'dust', when: (c) => since(c, 'fell/6') > 1.6, actions: [cue('dust/over')] },
+        { id: 'paper', when: (c) => since(c, 'fell/6') > 4.6, actions: [cue('dust/paper')] },
       ],
-      done: (c) => c.id === 'look' && fell(c, 6) && since(c, 'fell/6') > 11.5,
+      done: (c) => c.id === 'look' && fell(c, 6) && since(c, 'fell/6') > 6.2,
     },
   ],
 } satisfies Mission;

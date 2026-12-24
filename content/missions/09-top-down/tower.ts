@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, FURNITURE, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
 import { stages } from './stages.ts';
 
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
@@ -98,6 +98,8 @@ function strike(c: C, n: number) {
   c.act({ signal: 'stone/loose' });
   hurl(c, n === 1 ? 'engineHill' : n % 2 ? 'engineSouth' : 'engineWest', hits[n], FLIGHT);
 }
+/** Everything on this floor and above is gone with that stage. */
+const LEAVES: Record<number, number> = { 2: 11, 3: 9, 4: 7, 5: 6, 6: 1 };
 /** One stage: thrown, hit, dust, gone. Everything but the last. */
 function stage(c: C, n: number) {
   if (fell(c, n) || since(c, 'throw/' + n) < FLIGHT) return;
@@ -115,12 +117,13 @@ function stage(c: C, n: number) {
   }
   if (n === 5) c.act({ course: 'lip6', open: false });
   // What was piled up on a floor goes with it.
-  for (const q of piles) if ((n === 3 && q.level > 8) || (n === 4 && q.level === 8) || (n === 5 && q.level === 6)) c.act({ collapse: q.id });
+  for (const q of [...piles, ...FURNITURE]) if (q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
 }
 export function follow(c: C) {
   if (!living(c).length) return;
   // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
-  if (c.tick > 30 * 13.5) strike(c, 0);
+  // It hits four seconds after the opening has handed over.
+  if (c.tick > 30 * 11.6) strike(c, 0);
   if ((c.used('radio') || highest(c) < 11 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
@@ -138,9 +141,10 @@ export function follow(c: C) {
   if (!fell(c, 0) && highest(c) < 9) mark(c, 'throw/0');
   for (let n = 0; n < 6; n++) if ((n < 2 || fell(c, n - 1)) && since(c, 'throw/' + n) >= 0) stage(c, n);
 }
-/** The end, once the last of them is out. */
-export function finale(c: C) {
+/** The end, once the last of them is out. The bottom gives way at `at` seconds, whatever still stands above it before that. */
+export function finale(c: C, at: number) {
   if (fell(c, 6) || occupied(c, 6)) return;
+  if (c.elapsed < at - 0.45 * [0, 1, 2, 3, 4, 5].filter((k) => !fell(c, k)).length) return;
   // Whatever is left of it above goes first, one after the other, and takes the rest along.
   if (since(c, 'fell/last') >= 0 && since(c, 'fell/last') < 0.45) return;
   const n = [0, 1, 2, 3, 4, 5, 6].find((k) => !fell(c, k))!;

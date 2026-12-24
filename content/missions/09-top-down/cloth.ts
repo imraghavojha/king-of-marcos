@@ -39,6 +39,7 @@ export function hang(c: C, i: number) {
   mark(c, 'cloth/hung');
   c.act({ signal: 'cloth/hung' });
   c.act({ signal: 'cloth/' + side });
+  c.act({ signal: 'cloth/window/' + i });
   // The glass goes first.
   const panes = g.world.boxes.filter((q) => q.b === building && q.panel.kind === 'window' && g.world.hp[q.owner] > 0 && Math.hypot(q.panel.center[0] - at[0], q.panel.center[1] - at[1], q.panel.center[2] - at[2]) < 1.6).map((q) => q.id);
   drop(c, panes);
@@ -55,6 +56,7 @@ export function cloth(c: C) {
       if (p) {
         n['cloth/' + p.id] = c.tick;
         c.act({ signal: 'cloth/taken' });
+        c.act({ signal: 'cloth/on/' + p.id });
         if (mark(c, 'said/cloth')) c.act(lines.cloth);
       }
     }
@@ -68,6 +70,7 @@ export function cloth(c: C) {
     if (!carrying(c, p)) continue;
     if (p.health <= 0) {
       delete n['cloth/' + p.id];
+      c.act({ signal: 'cloth/off/' + p.id });
       continue;
     }
     const w = window(p);
@@ -77,6 +80,7 @@ export function cloth(c: C) {
   if (used && who) {
     n['hang/armed'] = 0;
     delete n['cloth/' + who.id];
+    c.act({ signal: 'cloth/off/' + who.id });
     hang(c, at);
   } else {
     const ready = at >= 0 && !busy;
@@ -86,14 +90,19 @@ export function cloth(c: C) {
   }
   stones(c);
 }
+/** Their answer to anything red. The second signal is the one the sound already knows. */
+export function blow(c: C) {
+  c.act({ signal: 'cloth/horn' });
+  c.act({ signal: 'host/recall' });
+}
 function stones(c: C) {
   const t = since(c, 'cloth/hung');
   if (t < 0 || t > 9) return;
   const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
-  if (t >= HORN && mark(c, 'cloth/horn')) c.act({ signal: 'cloth/horn' });
+  if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
   LAND.forEach((land, k) => {
     if (t >= land - FLIGHT && mark(c, 'cloth/' + k)) {
-      c.act({ signal: 'cloth/loose' });
+      c.act({ signal: 'stone/loose' });
       // The front is thrown at by the two in front of it, the hill side by the one on the hill.
       hurl(c, side === 'front' ? (k === 1 ? 'engineWest' : 'engineSouth') : k === 1 ? 'engineWest' : 'engineHill', to[k], FLIGHT, 8.5, 420);
     }
@@ -101,7 +110,7 @@ function stones(c: C) {
   });
 }
 function land3(c: C, side: Side, k: number) {
-  c.act({ signal: 'cloth/hit' });
+  c.act({ signal: 'stone/hit' });
   if (k === 0) {
     if (side === 'nets') for (const id of ['net4', 'net6', 'net8']) c.act({ course: id, open: false });
     if (side === 'front' && !taken(c, 'front')) c.act({ piece: 'heap', do: 'start' });
