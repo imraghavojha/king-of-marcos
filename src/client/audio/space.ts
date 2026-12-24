@@ -3,7 +3,7 @@ import { OP, type Core } from './core.ts';
 
 /** What the ear is standing in. It picks gun tails and the reverb. */
 export type Place = 'room' | 'stair' | 'garage' | 'gym' | 'library' | 'street' | 'open' | 'stadium'
-  | 'office' | 'corridor' | 'plaster' | 'chapel' | 'backstage' | 'theatre' | 'ballroom' | 'tiled' | 'arena' | 'dorm' | 'marble' | 'shop' | 'diner' | 'stacks' | 'tunnel' | 'field';
+  | 'office' | 'corridor' | 'plaster' | 'chapel' | 'backstage' | 'theatre' | 'ballroom' | 'tiled' | 'arena' | 'dorm' | 'marble' | 'shop' | 'diner' | 'stacks' | 'tunnel' | 'field' | 'under';
 export type Tail = 'room' | 'stair' | 'garage' | 'gym' | 'library' | 'street' | 'open' | 'stadium';
 
 interface Room {
@@ -23,6 +23,8 @@ const R = (low: number, mid: number, high: number, size: number, level: number, 
 export const ROOMS: Record<Place, Room> = {
   // Outside
   street: R(1.0, 0.95, 0.4, 24, 0.32, 0, 'street'), open: R(1.6, 1.2, 0.35, 60, 0.13, 0, 'open'), field: R(0.7, 0.5, 0.2, 22, 0.035, 0, 'open', -3), stadium: R(2.9, 2.3, 0.8, 75, 0.36, 0, 'stadium'),
+  // Under water. No walls and no sky, and nothing that is bright.
+  under: R(0.8, 0.5, 0.2, 9, 0.3, 0, 'open', -6),
   // Ordinary insides: carpet and drywall flats, concrete stairs, parking decks
   room: R(0.5, 0.38, 0.24, 4.5, 0.5, 0, 'room'), stair: R(1.5, 1.5, 0.95, 5, 0.8, 0.35, 'stair'), garage: R(2.6, 2.1, 0.9, 14, 0.75, 0.15, 'garage'), gym: R(2.4, 2.1, 1.0, 26, 0.6, 0.1, 'gym'),
   diner: R(0.6, 0.62, 0.5, 9, 0.5, 0.1, 'room', 1),
@@ -58,7 +60,7 @@ export class Reverb {
   constructor(core: Core) { this.core = core; }
   lost() { this.place = null; this.since = -10; }
   set(place: Place, now: number) {
-    if (place === this.place || now - this.since < 0.9) return;
+    if (place === this.place || (now - this.since < 0.9 && place !== 'under' && this.place !== 'under')) return;
     this.since = now; this.place = place;
     const r = ROOMS[place];
     this.core.say(OP.room, r.low, r.mid, r.high, r.size, r.level, r.flutter);

@@ -21,7 +21,7 @@ test('archers: the men in front step back first, and for a second and a half not
         watch(t, g, k);
         if (arrow < 0 && g.s.missiles.some((m) => m.enemy)) arrow = t;
       }),
-      nock = phases(all, `band/${ID}/nock`)[0].t;
+      nock = phases(all, `band/${ID}/draw`)[0].t;
     assert.ok(arrow - nock > 60, `${level}: ${arrow - nock} ticks between the sign and the first arrow`);
   }
 });

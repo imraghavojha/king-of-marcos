@@ -994,6 +994,13 @@ def doormat(k):
     k.flat(0.72, 0.42, "card:doormat", at(0, 0.02, 0.0125))
 
 
+for i, edge in enumerate(("#3a3936", "#48534d", "#552d25", "#2d363e")):
+    def other_mat(k, i=i, edge=edge):
+        k.box((-0.38, 0, 0), (0.38, 0.46, 0.010), f"teddy{edge}", 0.004)
+        k.flat(0.72, 0.42, f"card:doormat_{i + 1}", at(0, 0.02, 0.0105))
+    PIECES[f"doormat_{i + 1}"] = other_mat
+
+
 @piece
 def bath_mat(k):
     k.sharp = 80
