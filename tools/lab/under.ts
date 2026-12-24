@@ -1,10 +1,10 @@
-import { breathOf, FLOAT, mayDive } from '../../src/shared/dive.ts';
+import { breathOf, FLOAT, mayGoUnder } from '../../src/shared/under.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
-import '../../src/sim/dive.ts';
+import '../../src/sim/under.ts';
 
-// How the bots get about under water. Only in missions with `dive`; see src/sim/DIVING.md.
-// route.ts asks waysHere() for the neighbours of a spot and airAt() whether somebody can breathe there. players.ts lets a Diver steer.
+// How the bots get about under water. Only in missions with `under`; see src/sim/UNDER.md.
+// route.ts asks waysHere() for the neighbours of a spot and airAt() whether somebody can breathe there. players.ts lets a Swimmer steer.
 
 /** Metres a second a plan reckons with, and the share of his air it may use up. The rest is for corners and mistakes. */
 export const PACE = 2.4, SPEND = 0.8;
@@ -19,7 +19,7 @@ export function airAt(w: World, [x, y, z]: Vec3) {
   return !deep(w, x, y, z, level) || y >= level - FLOAT - 0.12;
 }
 /** Seconds of air a plan may use. */
-export const lungs = (w: World) => (w.dive!.full / 30) * SPEND;
+export const lungs = (w: World) => (w.under!.full / 30) * SPEND;
 
 /** Neighbours of a spot as x, y, z and cost. `walk` are those of somebody on his feet; where they end in deep water he floats. */
 export function waysHere(w: World, x: number, y: number, z: number, walk: () => number[]): number[] {
@@ -39,7 +39,7 @@ export function waysHere(w: World, x: number, y: number, z: number, walk: () => 
     Y = Math.max(ground, Math.min(Y, level - FLOAT));
     if (Math.abs(Y - y) > 1.3 || (X === x && Z === z && Math.abs(Y - y) < 0.1)) return false;
     const swims = deep(w, X, Y, Z, level), up = !swims || Y >= level - FLOAT - 0.12;
-    if ((!swims && Y - ground > 0.1) || (!up && !mayDive(w.dive!, X, Y + 0.45, Z)) || w.blocked(X, Y, Z, R, up ? 1.6 : TALL)) return false;
+    if ((!swims && Y - ground > 0.1) || (!up && !mayGoUnder(w.under!, X, Y + 0.45, Z)) || w.blocked(X, Y, Z, R, up ? 1.6 : TALL)) return false;
     const far = Math.hypot(X - x, Y - y, Z - z), n = far > 0.9 ? 4 : 2;
     for (let k = 1; k < n; k++) {
       const u = x + ((X - x) * k) / n, v = z + ((Z - z) * k) / n;
@@ -60,7 +60,7 @@ export function waysHere(w: World, x: number, y: number, z: number, walk: () => 
   return out;
 }
 
-/** The nearest air from here, over ways a diver can take. */
+/** The nearest air from here, over ways one can swim. */
 export function toAir(w: World, from: Vec3): Vec3[] {
   interface Spot { p: Vec3; cost: number; from?: Spot }
   const key = (p: Vec3) => p.map((v) => Math.round(v * 2)).join(), seen = new Set<string>(), open: Spot[] = [{ p: [Math.round(from[0] * 2) / 2, from[1], Math.round(from[2] * 2) / 2], cost: 0 }];
@@ -82,7 +82,7 @@ export function toAir(w: World, from: Vec3): Vec3[] {
 const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** The arms of one bot. */
-export class Diver {
+export class Swimmer {
   /** Times he had to give up his way for air. */
   gasps = 0;
   private readonly w: World;
@@ -109,10 +109,10 @@ export class Diver {
     // Another round, or a long walk in between.
     if (tick < this.seen || tick > this.seen + 30) { this.since = tick; this.escape = null; }
     this.seen = tick;
-    const left = (breathOf(p, { breath: w.dive!.full / 30 }) * w.dive!.full) / 30;
+    const left = (breathOf(p, { breath: w.under!.full / 30 }) * w.under!.full) / 30;
     if (this.escape && !p.under) this.escape = null;
     if (!p.under && p.air !== undefined) return at; // He gets his breath back first.
-    if (p.under && !this.escape && left < w.dive!.full / 90) {
+    if (p.under && !this.escape && left < w.under!.full / 90) {
       let metres = 0, last = me, air = false;
       for (let k = at; k < points.length && !air; k++) { metres += apart(last, points[k]); last = points[k]; air = airAt(w, last); }
       if (!air || metres / PACE > left * 0.85) { this.escape = toAir(w, me); this.gasps++; }
