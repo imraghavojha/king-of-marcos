@@ -1,7 +1,7 @@
 import type { Game } from './index.ts';
 import type { MissionContext } from './mission.ts';
 import type { SoldierView, Vec3 } from '../shared/types.ts';
-import { turnTo } from './lure.ts';
+import { stepTo, turnTo } from './lure.ts';
 import { pose } from './roles.ts';
 import { anim, type State } from './state.ts';
 
@@ -23,9 +23,14 @@ interface Kind {
   walks?: true;
   /** Hears nothing for a while. */
   sleeps?: true;
-  /** What a second man does, face to face with him, or `on` him. */
+  /** He cannot get up. A shot changes nothing about that. */
+  stays?: true;
+  /** What a second man does, face to face with him so many metres away. 0: he hangs over his shoulder. */
   pair?: string;
-  on?: true;
+  gap?: number;
+  /** Over by itself after so many ticks, which take him so many metres back. */
+  once?: number;
+  back?: number;
 }
 const kinds = {
   kneel: { shown: 8, from: 'knees' },
@@ -44,6 +49,29 @@ const kinds = {
   haul: { shown: 21, from: 'feet', full: true },
   dazed: { shown: 22, from: 'knees' },
   phone: { shown: 23, from: 'feet' },
+  /** In water deeper than he is tall. He has to be moved by whoever wants him to get anywhere. */
+  swim: { shown: 33, from: 'water', walks: true },
+  float: { shown: 34, from: 'water', walks: true },
+  hurt: { shown: 35, from: 'lying', stays: true },
+  /** In both hands, standing or on his way. */
+  tray: { shown: 36, from: 'feet', full: true, walks: true },
+  shield: { shown: 37, from: 'feet', full: true, walks: true },
+  parcel: { shown: 38, from: 'feet', full: true, walks: true },
+  shoulder: { shown: 39, from: 'feet', full: true, walks: true, pair: 'slung', gap: 0 },
+  slung: { shown: 40, from: 'ground', walks: true },
+  sweep: { shown: 41, from: 'feet', full: true },
+  saw: { shown: 42, from: 'feet', full: true, pair: 'sawn', gap: 2.1 },
+  sawn: { shown: 43, from: 'feet', full: true },
+  /** On one knee before a box, which comes with him. */
+  hammer: { shown: 44, from: 'knees', full: true },
+  /** 0.3 m from the edge, facing out. */
+  ledge: { shown: 45, from: 'ledge' },
+  drink: { shown: 46, from: 'feet', full: true },
+  laces: { shown: 47, from: 'knees' },
+  /** One step back in fright. */
+  back: { shown: 48, from: 'feet', once: 27, back: 0.5 },
+  /** On one knee, holding something small up to the light. */
+  tend: { shown: 49, from: 'knees' },
 } as const satisfies Record<string, Kind>;
 export type Gesture = keyof typeof kinds;
 export const GESTURES = Object.keys(kinds) as Gesture[];
@@ -85,8 +113,12 @@ interface Doing {
   /** Nobody startled him: it is over because it was finished, and he is free for the next thing. */
   peace?: true;
   yaw?: number;
+  /** Something has startled him, and he has not answered it yet. */
+  hears?: true;
   /** Whom he does it with. */
   mate?: number;
+  /** Where he has to stand first. */
+  to?: Vec3;
   x: number;
   z: number;
 }
@@ -99,9 +131,18 @@ function doings(g: Game): Doings {
 const GUARD = 3,
   FLEES = 7,
   STOREY = 1.6;
-/** Ticks it takes to stand up, and the number of the movement in CrowdPose. */
-const RISE = { feet: [9, 26], knees: [24, 27], ground: [33, 28], lying: [51, 29], ledge: [27, 30], water: [1, 0] } as const;
+/** Ticks it takes to stand up, and the numbers of the movement in CrowdPose with empty and with full hands. The clips are as long. */
+const RISE = {
+  feet: [9, 0, 26],
+  knees: [24, 27, 28],
+  ground: [33, 29, 30],
+  lying: [51, 31, 31],
+  ledge: [33, 32, 32],
+  water: [1, 0, 0],
+} as const;
 const PUTS_DOWN = 14;
+/** Metres in a tick, on the way to where he has to stand. */
+const PACE = 1.1 / 30;
 
 function show(g: Game, i: number, shown: number) {
   const v = g.s.army.view as Gestured;
@@ -126,7 +167,7 @@ export function gestureOf(g: Game, i: number): Gesture | '' {
   return d && (d.stage === 'does' || d.stage === 'late') ? d.does : '';
 }
 /** By hand: man number i begins this, or ends it in peace with null. May be said in every tick. False: he has been startled out of it, or can't. */
-export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: number; yaw?: number; until?: number; mate?: number } = {}) {
+export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: number; yaw?: number; until?: number; mate?: number; to?: Vec3 } = {}) {
   const { list } = doings(g),
     { view: v, passive } = g.s.army;
   let d = doingOf(g, i);
@@ -142,10 +183,11 @@ export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: 
   // Only somebody who has nothing else to do.
   if (!free(g, i) || !v.pose[i] || v.pose[i] === FLEES || (d && d.stage !== 'does' && d.stage !== 'up')) return false;
   if (d) list.splice(list.indexOf(d), 1);
-  d = { id: v.id[i], slot: i, does, cue: more.cue ?? -1, stage: 'does', since: g.s.time, until: more.until ?? 0, then: GUARD, yaw: more.yaw, mate: more.mate, x: v.x[i], z: v.z[i] };
+  d = { id: v.id[i], slot: i, does, cue: more.cue ?? -1, stage: 'does', since: g.s.time, until: more.until ?? 0, then: GUARD, yaw: more.yaw, mate: more.mate, to: more.to, x: v.x[i], z: v.z[i] };
   list.push(d);
   passive[i] = 1;
-  show(g, i, shownAs(does));
+  show(g, i, more.to ? 0 : shownAs(does));
+  if (kindOf(does).once) v.anim[i] = anim.getUp;
   return true;
 }
 
@@ -182,6 +224,63 @@ function over(g: Game, d: Doing) {
   show(g, d.slot, 0);
   d.stage = 'up';
 }
+/** On the way to where he has to stand. If there is no way, here is as good as there. */
+function goes(g: Game, d: Doing, to: Vec3) {
+  const v = g.s.army.view,
+    i = d.slot,
+    x = v.x[i],
+    z = v.z[i],
+    far = Math.hypot(x - to[0], z - to[2]);
+  if (far > 0.05) {
+    stepTo(g, i, to, Math.min(PACE, far), i);
+    v.anim[i] = anim.walk;
+    v.phase[i] = (v.phase[i] + 0.025) % 1;
+    if (g.s.time - d.since < 240 && Math.hypot(v.x[i] - x, v.z[i] - z) > 0.004) return;
+  }
+  delete d.to;
+  v.anim[i] = anim.idle;
+  show(g, i, shownAs(d.does));
+}
+/** Over a shoulder one goes where the other goes. */
+function rides(g: Game, d: Doing, mate: Doing) {
+  const v = g.s.army.view,
+    i = d.slot,
+    j = mate.slot;
+  // The others make room for each other. Whoever stands under a load does not.
+  if (v.anim[i] !== anim.walk && v.anim[i] !== anim.run && Math.hypot(v.x[i] - d.x, v.z[i] - d.z) < 0.09) {
+    v.x[i] = d.x;
+    v.z[i] = d.z;
+  }
+  v.x[j] = v.x[i];
+  v.y[j] = v.y[i];
+  v.z[j] = v.z[i];
+  v.yaw[j] = v.yaw[i];
+}
+/** Metres back after so many seconds. The same curve as gone() in tools/characters/army/gestures.py, or his feet slide. */
+const gone = (kind: Kind, ticks: number) => {
+  const u = Math.max(0, Math.min(1, (ticks / 30 - 0.07) / 0.6));
+  return (kind.back ?? 0) * u * u * (3 - 2 * u);
+};
+function stepsBack(g: Game, d: Doing, kind: Kind) {
+  const v = g.s.army.view,
+    w = g.world,
+    i = d.slot,
+    t = g.s.time - d.since,
+    by = gone(kind, t) - gone(kind, t - 1),
+    x = v.x[i] + Math.sin(v.yaw[i]) * by,
+    z = v.z[i] + Math.cos(v.yaw[i]) * by,
+    y = w.groundHeight(x, z, v.y[i] + 0.42);
+  // A wall behind him, or nothing at all.
+  if (by > 0 && Math.abs(y - v.y[i]) < 0.45 && !w.blocked(x, y, z, 0.28, 1.6)) {
+    v.x[i] = x;
+    v.y[i] = y;
+    v.z[i] = z;
+  }
+  if (t < (kind.once ?? 0) && v.pose[i]) return true;
+  show(g, i, 0);
+  v.anim[i] = anim.idle;
+  return false;
+}
 /** One tick of one man. False: forget him. */
 function tick(g: Game, d: Doing) {
   const { time, army: a, lures } = g.s,
@@ -198,14 +297,25 @@ function tick(g: Game, d: Doing) {
     over(g, d);
     return true;
   }
-  const mate = d.mate === undefined ? undefined : doings(g).list.find((o) => o.id === d.mate && o.does === (kindOf(d.does).pair ?? o.does) || (o.id === d.mate && kindOf(o.does).pair === d.does));
+  const mate = d.mate === undefined ? undefined : doings(g).list.find((o) => o.id === d.mate);
   if (d.stage === 'does') {
+    const kind = kindOf(d.does);
+    if (kind.stays && (v.pose[i] || a.hp[i] < a.max[i])) {
+      // A wound wakes a man who sits or lies about, anew in every tick. See nerve.ts. This is as well as he gets.
+      a.max[i] = Math.min(a.max[i], a.hp[i]);
+      if (!v.pose[i]) pose(g, i, 'guard');
+      a.startle[i] = a.flinch[i] = 0;
+      a.steady[i] = Math.max(a.steady[i], time + 3);
+    }
+    if (kind.once) return stepsBack(g, d, kind);
     const woken = disturbed(g, d),
       alone = d.mate !== undefined && mate?.stage !== 'does';
-    if (woken || alone) rise(g, d, kindOf(d.does).sleeps ? 45 + Math.floor(own(g, d) * 31) : 4 + Math.floor(own(g, d) * 10));
-    else if (d.until && time >= d.until) finish(g, d);
+    if (!woken && ((d.until && time >= d.until) || (alone && mate?.peace))) finish(g, d);
+    else if (woken || alone) rise(g, d, kindOf(d.does).sleeps ? 45 + Math.floor(own(g, d) * 31) : 4 + Math.floor(own(g, d) * 10));
     else {
-      if (d.yaw !== undefined) turnTo(g, i, d.yaw, 0.12);
+      if (d.to) goes(g, d, d.to);
+      else if (d.yaw !== undefined) turnTo(g, i, d.yaw, 0.12);
+      if (kind.gap === 0 && mate) rides(g, d, mate);
       d.x = v.x[i];
       d.z = v.z[i];
       return true;
@@ -218,6 +328,9 @@ function tick(g: Game, d: Doing) {
     v.pose[i] = GUARD;
     a.passive[i] = 1;
   }
+  // What he makes of it he decides on his feet: nerve.ts gets its turn when he is up.
+  if (a.startle[i] || a.hp[i] < a.max[i]) d.hears = true;
+  if (d.hears) a.startle[i] = 2;
   d.x = v.x[i];
   d.z = v.z[i];
   for (const l of lures) if (l.slot === i && l.stage !== 'hear') l.until++;
@@ -226,21 +339,28 @@ function tick(g: Game, d: Doing) {
     if (time < d.until) return true;
     d.stage = 'rises';
     d.until = time + risen(d);
-    show(g, i, RISE[kindOf(d.does).from][1]);
+    const { from, full } = kindOf(d.does);
+    show(g, i, d.to ? 0 : RISE[from][full ? 2 : 1]);
+    // Down from the shoulder, beside him who had him on it.
+    if (d.does === 'slung' && !g.world.blocked(v.x[i] + Math.cos(v.yaw[i]) * 0.7, v.y[i], v.z[i] - Math.sin(v.yaw[i]) * 0.7, 0.28, 1.6)) {
+      d.x = v.x[i] += Math.cos(v.yaw[i]) * 0.7;
+      d.z = v.z[i] -= Math.sin(v.yaw[i]) * 0.7;
+    }
   }
   v.anim[i] = anim.getUp;
   if (time < d.until) return true;
   over(g, d);
   v.anim[i] = anim.idle;
+  if (d.hears) a.startle[i] = 1;
   if (d.then === GUARD) return !d.peace;
-  // He is up, and answers whatever it was.
+  // Whoever wanted him gets him now.
   if (d.then === 0) {
-    const { startle, flinch, roused, calm } = a,
-      was = [startle[i], flinch[i], roused[i], calm[i]];
+    const { flinch, roused, calm } = a,
+      was = [flinch[i], roused[i], calm[i]];
     pose(g, i, 'join');
-    [startle[i], flinch[i], roused[i], calm[i]] = was;
+    [flinch[i], roused[i], calm[i]] = was;
   } else pose(g, i, d.then === FLEES ? 'flee' : 'patrol');
-  return true;
+  return !d.peace;
 }
 
 const told = (g: Game, id: string) => g.s.told.find((t) => t.id === id)?.at ?? -1;
@@ -277,11 +397,27 @@ function begin(g: Game, cue: Cue, n: number, since: number) {
     return;
   }
   const j = idler(g, at, i);
-  if (j < 0) return;
-  const p = [v.x[j], v.y[j], v.z[j]],
-    q = [v.x[i], v.y[i], v.z[i]];
-  gesture(g, i, cue.does, { cue: n, until, yaw: facing(g, i, p), mate: v.id[j] });
-  gesture(g, j, pair as Gesture, { cue: n, until, yaw: facing(g, j, q), mate: v.id[i] });
+  if (j >= 0) together(g, i, j, cue.does, { cue: n, until });
+}
+/** Two do something that takes two: `saw`, or `shoulder`, where the second one is carried. They go to their places first. */
+export function together(g: Game, i: number, j: number, does: Gesture, more: { cue?: number; until?: number } = {}) {
+  const v = g.s.army.view,
+    { pair } = kindOf(does);
+  if (!pair) return;
+  const { gap = 0 } = kindOf(does);
+  if (!gap) {
+    gesture(g, i, does, { ...more, mate: v.id[j] });
+    gesture(g, j, pair as Gesture, { ...more, mate: v.id[i] });
+    return;
+  }
+  // Both of them half of what is missing between them.
+  const p: Vec3 = [v.x[j], v.y[j], v.z[j]],
+    q: Vec3 = [v.x[i], v.y[i], v.z[i]],
+    far = Math.max(0.01, Math.hypot(p[0] - q[0], p[2] - q[2])),
+    k = (far - gap) / 2 / far,
+    [dx, dz] = [(p[0] - q[0]) * k, (p[2] - q[2]) * k];
+  gesture(g, i, does, { ...more, yaw: facing(g, i, p), mate: v.id[j], to: [q[0] + dx, q[1], q[2] + dz] });
+  gesture(g, j, pair as Gesture, { ...more, yaw: facing(g, j, q), mate: v.id[i], to: [p[0] - dx, p[1], p[2] - dz] });
 }
 
 /** In every tick of a mission that uses gestures, for example in an act's `done` or a beat's `when`. A second call in the same tick only adds its list. */

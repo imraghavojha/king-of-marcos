@@ -8,6 +8,7 @@ import { Mind, around, doing, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
+import { inHand } from './gestures.ts';
 
 export type { Pose } from './folk/mind.ts';
 export { isPerson, roles };
@@ -368,6 +369,7 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   }
   if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
   soldiers(f.s, ctx);
+  inHand.update(ctx, f.s.soldiers, step);
   for (const p of f.s.players) {
     const own = ctx.local?.state.id === p.id ? ctx.local.position : p.position,
       was = speeds.get(p.id) ?? { at: [...own] as Vec3, vx: 0, vz: 0 };
@@ -438,6 +440,7 @@ export function facing(key: string, at: Vec3): number {
 
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
+  inHand.reset();
   soot = 0;
   bangs.length = 0;
   speeds.clear();

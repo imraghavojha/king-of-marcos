@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
-import { gesture, gestureOf, gestures, GESTURES, shownAs, slowness, type Cue, type Gesture, type Gestured } from '../../src/sim/gesture.ts';
+import { gesture, gestureOf, gestures, GESTURES, together, shownAs, slowness, type Cue, type Gesture, type Gestured } from '../../src/sim/gesture.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame, writeSoldier, ROW, type StatePacket } from '../../src/shared/codec.ts';
 import { Button as B } from '../../src/shared/types.ts';
 import { arena, config } from './arenas.ts';
@@ -16,10 +16,11 @@ function soldiers(p: StatePacket): Gestured {
   return view;
 }
 /** Men who stand at places 3 m apart, the first at the desk. */
-function yard(count = 1, extra: object = {}, players = 1) {
+function yard(count = 1, extra: object = {}, players = 1, away = 0) {
   const g = new Game(config(3, players), {
     capacity: 60,
     mission: arena({
+      start: [0, 0, away],
       weapons: ['pistol'],
       areas: { desk: { points: [], y: [0, 3], at: DESK } as never },
       setup: Array.from({ length: count }, (_, k) => ({ spawn: { unit: 'levy' as const, at: [k * 3, 0, -9] as [number, number, number], count: 1, fixed: true, pose: 'guard' as const, group: 'm' + k, ...extra } })),
@@ -108,10 +109,12 @@ function woken(does: Gesture) {
   return up;
 }
 test('a shot: empty hands are up first, then full ones, and the sleeper last', () => {
-  const up = Object.fromEntries(GESTURES.map((k) => [k, woken(k)])) as Record<Gesture, number>;
+  const land = GESTURES.filter((k) => !['swim', 'float', 'hurt', 'back'].includes(k)),
+    up = Object.fromEntries(land.map((k) => [k, woken(k)])) as Record<Gesture, number>;
   assert.ok(up.chat < up.pray, JSON.stringify(up));
   assert.ok(up.pray < up.write && up.pray < up.mend, JSON.stringify(up));
-  for (const k of GESTURES) if (k !== 'sleep' && k !== 'nap') assert.ok(up[k] < up.nap && up[k] < up.sleep, k + JSON.stringify(up));
+  assert.ok(up.chat < up.tray && up.ledge < up.hammer, JSON.stringify(up));
+  for (const k of land) if (k !== 'sleep' && k !== 'nap') assert.ok(up[k] < up.nap && up[k] < up.sleep, k + JSON.stringify(up));
   assert.ok(up.chat < 40 && up.sleep > 90 && up.sleep < 170, JSON.stringify(up));
 });
 
@@ -206,4 +209,93 @@ test('two games with the same input are the same', () => {
     return [...v.x.slice(0, 4), ...v.yaw.slice(0, 4), ...v.pose.slice(0, 4)];
   };
   assert.deepEqual(play(), play());
+});
+
+test('two at a saw come to their places, saw face to face, and stop when one is startled', () => {
+  const g = yard(2, {}, 1, 70),
+    v = g.s.army.view,
+    cues: Cue[] = [{ at: [1.5, 0, -9], does: 'saw' }];
+  run(g, 120, cues);
+  assert.deepEqual([gestureOf(g, 0), gestureOf(g, 1)].sort(), ['saw', 'sawn']);
+  assert.deepEqual([seen(g, 0), seen(g, 1)].sort(), [shownAs('saw'), shownAs('sawn')]);
+  const far = Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]);
+  assert.ok(Math.abs(far - 2.1) < 0.12, `${far} m between them`);
+  assert.ok(Math.cos(v.yaw[0] - v.yaw[1]) < -0.99, 'face to face');
+  g.s.army.startle[0] = 2;
+  run(g, 100, cues);
+  assert.deepEqual([seen(g, 0), seen(g, 1)], [0, 0], 'nobody saws alone');
+});
+
+test('two who saw until a signal may saw again', () => {
+  const g = yard(2, {}, 1, 70),
+    cues: Cue[] = [{ at: [1.5, 0, -9], does: 'saw', from: 'on', until: 'off' }];
+  for (let k = 0; k < 2; k++) {
+    g.runtime.act({ signal: 'on' });
+    run(g, 120, cues);
+    assert.notEqual(seen(g, 0), 0, 'round ' + k);
+    g.runtime.act({ signal: 'off' });
+    run(g, 90, cues);
+    assert.deepEqual([seen(g, 0), seen(g, 1)], [0, 0], 'round ' + k);
+  }
+});
+
+test('one is carried over the shoulder wherever the other goes, and is let down beside him', () => {
+  const g = yard(2, {}, 1, 70),
+    v = g.s.army.view;
+  together(g, 0, 1, 'shoulder');
+  run(g, 60, [], () => {
+    v.z[0] -= 0.03;
+    v.anim[0] = 1;
+  });
+  assert.equal(seen(g, 0), shownAs('shoulder'));
+  assert.equal(seen(g, 1), shownAs('slung'));
+  assert.ok(Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]) < 0.04, 'at most one step behind');
+  gesture(g, 0, null);
+  run(g, 80);
+  assert.deepEqual([seen(g, 0), seen(g, 1)], [0, 0]);
+  assert.ok(Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]) > 0.5);
+});
+
+test('a man on patrol carries a tray along, and has both hands full when he is startled', () => {
+  const g = yard(1, { pose: 'patrol' }, 1, 70),
+    v = g.s.army.view;
+  assert.ok(gesture(g, 0, 'tray'));
+  let way = 0;
+  run(g, 150, [], () => {
+    v.x[0] += 0.03;
+    way += 0.03;
+    assert.equal(seen(g), shownAs('tray'));
+  });
+  assert.ok(way > 4);
+  assert.ok(slowness('tray')[0] > slowness('chat')[0] + 10);
+});
+
+test('who lies hurt stays down when it bangs, also with an open wound', () => {
+  const g = yard(),
+    a = g.s.army;
+  assert.ok(gesture(g, 0, 'hurt'));
+  a.hp[0] -= 6;
+  run(g, 10);
+  shoot(g);
+  run(g, 200);
+  assert.equal(gestureOf(g, 0), 'hurt');
+  assert.ok(a.view.pose[0]);
+  g.runtime.act({ pose: 'join', group: 'm0' });
+  run(g, 1);
+  run(g, 120);
+  assert.equal(seen(g), 0, 'the mission may call him up');
+  assert.equal(a.view.pose[0], 0);
+});
+
+test('a step back in fright: half a metre away from what he looks at, but not through a wall, and only once', () => {
+  const g = yard(),
+    v = g.s.army.view,
+    [x, z, yaw] = [v.x[0], v.z[0], v.yaw[0]];
+  assert.ok(gesture(g, 0, 'back'));
+  run(g, 40);
+  const back = (v.x[0] - x) * Math.sin(yaw) + (v.z[0] - z) * Math.cos(yaw);
+  assert.ok(Math.abs(back - 0.5) < 0.03, String(back));
+  assert.equal(seen(g), 0);
+  run(g, 60);
+  assert.ok(Math.abs((v.x[0] - x) * Math.sin(yaw) + (v.z[0] - z) * Math.cos(yaw) - back) < 0.01);
 });
