@@ -193,7 +193,7 @@ def under(kit, land, ring, e, drop=0.08, cell=CELL):
     return cut_ring(kit, out, e - drop)
 
 
-def thresholds(h, land, prefixes, skip=(), cuts=None, over="concreteWorn#a39b8b@0.55", side="concrete#9c9486@0.5", slope=6.0):
+def thresholds(h, land, prefixes, skip=(), cuts=None, over="concreteWorn#a39b8b@0.55", side="concrete#9c9486@0.5", slope=6.0, flat=0.3):
     """Before every outer door: nothing where the ground fits, a landing with a ramp or steps where it lies lower, a sunk apron where it lies higher."""
     s = h.street
     for p in list(h.kit.panels):
@@ -205,6 +205,6 @@ def thresholds(h, land, prefixes, skip=(), cuts=None, over="concreteWorn#a39b8b@
             slab(1.7, e - 0.005, 0.5); ring = [(x + n[0] * d_ + c * a, y + n[1] * d_ + s_ * a) for d_, a in ((0.0, -w / 2 + 0.12), (0.0, w / 2 - 0.12), (1.58, w / 2 - 0.12), (1.58, -w / 2 + 0.12))]
             if cuts is not None: cuts.append(cut_ring(h.kit, ring if area2(ring) > 0 else ring[::-1], e - 0.35))
         elif g < e - 0.03:
-            far = 0.7 if e - g > 0.3 else 0.0
+            far = 0.7 if e - g > flat else 0.0
             if far: slab(far, e, 1.0 + e - g)
             way_down(s, land, (x + n[0] * far, y + n[1] * far), n, w, e, slope=5.5 if w > 3 else slope, always="ramp" if w > 3 else None, over=over)
