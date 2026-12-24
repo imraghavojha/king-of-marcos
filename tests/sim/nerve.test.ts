@@ -20,8 +20,8 @@ test('a column with its back to the gun starts within 0.3 s and has turned after
         assert.ok(r.near >= 12, name);
         assert.ok(r.slowest <= 0.3, name);
         assert.ok(r.slowest > 0, 'not all in the same instant ' + name);
-        // Saint Orsola's people are already running round him by then.
-        if (contingent !== 'orsola') assert.ok(r.facingAfterOneSecond >= (gait.on ? 0.6 : 0.65), name);
+        // The hunters of Saint Orsola run round him instead (MANNERS.md), and look where they run.
+        assert.ok(r.facingAfterOneSecond + (contingent === 'orsola' ? r.runningAfterOneSecond : 0) >= (gait.on ? 0.6 : 0.65), name);
       }
 });
 

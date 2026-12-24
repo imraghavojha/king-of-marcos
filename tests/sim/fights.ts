@@ -38,6 +38,7 @@ export function backTurned({ pose, passive, contingent, units = ['manAtArms', 'l
     dead0 = new Uint8Array(n);
   let shotAt = -1,
     facing = -1,
+    running = 0,
     backs = 0,
     deaths = 0;
   const near: number[] = [];
@@ -84,17 +85,20 @@ export function backTurned({ pose, passive, contingent, units = ['manAtArms', 'l
     }
     if (t === shotAt + 30) {
       let yes = 0,
+        run = 0,
         all = 0;
       for (let i = 0; i < n; i++) {
         if (!a.hp[i]) continue;
         all++;
         if (turn(v.yaw[i] - Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2])) < 0.8) yes++;
+        else if (v.anim[i] === anim.run) run++;
       }
       facing = yes / Math.max(1, all);
+      running = run / Math.max(1, all);
     }
   }
   const times = near.filter((i) => !dead0[i]).map((i) => (first[i] < 0 ? Infinity : first[i]));
-  return { near: times.length, median: pct(times, 0.5), slowest: pct(times, 1), facingAfterOneSecond: facing, deaths, shotInTheBack: backs };
+  return { near: times.length, median: pct(times, 0.5), slowest: pct(times, 1), facingAfterOneSecond: facing, runningAfterOneSecond: running, deaths, shotInTheBack: backs };
 }
 
 const crowd: UnitId[] = ['levy', 'manAtArms', 'spearman', 'crossbowman', 'penitent', 'knight'];

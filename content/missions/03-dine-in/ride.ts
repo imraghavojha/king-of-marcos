@@ -65,7 +65,7 @@ export function locked(c: C) {
   // The family's car has had a flat battery since noon. Nobody sits in there and waits for it.
   const dead = c.vehicle('wagon');
   for (const p of g.s.players) if (dead && p.vehicle === dead.id) exit(g, p);
-  if (!v || c.id === 'ride' || c.id === 'wash' || c.id === 'home' || c.counters['van/go'] !== undefined) return;
+  if (!v || ['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || c.counters['van/go'] !== undefined) return;
   for (const p of g.s.players) if (p.vehicle === v.id) { exit(g, p); if (mark(c, 'said/locked')) c.act(cue('delivery/locked')); }
 }
 
@@ -303,6 +303,7 @@ export function hide(c: C) {
   const car = c.vehicle(TAG)!, [cu, cx] = along(car.position), stands = inWash(c) > BELT.ends, { counters: n } = c, taken = since(c, 'light/taken');
   let gone = t > 4;
   for (const i of slotsOf(c, 'search')) {
+    if (!g.s.army.passive[i] && n['hide/seen'] !== undefined) continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], [u, x] = along(at), side = x < cx ? -7.5 : 7.8, first = side < 0, by = first ? -2.4 : 3;
     if (taken > 2.5) walk(c, i, bay(u + 6, cx + by), 4.6, bay(90), anim.idle);
     // At the pumps he stops and listens. Then he has been everywhere, and comes back faster than he went.
@@ -317,14 +318,23 @@ export function hide(c: C) {
       if (t > 3 && d < (low ? 3 : under ? (loud ? 9 : 4) : n['shirts/held'] === undefined ? 13 : 9) && !g.world.covered(at[0], at[1] + 2.2, at[2], p.position[0], p.position[1] + 1.1, p.position[2])) seen = true;
     }
   }
-  if (gone || seen || t > 64) {
+  // One of them comes for whoever he has seen. The other one has his orders, and they are about a lamp.
+  if (seen && mark(c, 'hide/seen')) {
+    c.act(cue('home/seen'));
+    c.act(lines.seen);
+    mark(c, 'hide/turns'); mark(c, 'hide/back'); mark(c, 'hide/empty');
+    const men = slotsOf(c, 'search'), first = men.find((i) => along([v.x[i], v.y[i], v.z[i]])[1] < cx) ?? men[0];
+    if (first !== undefined) { const k = Math.max(0, g.s.army.groups.indexOf('found')) || g.s.army.groups.push('found') - 1; g.s.army.group[first] = k; g.s.army.passive[first] = 0; c.act({ group: 'found', pose: 'join' }); }
+  }
+  if ((gone && !slotsOf(c, 'found').length) || t > 70) {
     mark(c, 'hide/over');
-    if (seen) { mark(c, 'hide/seen'); c.act(cue('home/seen')); c.act(lines.seen); }
-    else c.act(cue('home/past'));
+    // Nobody has taken it, because nobody was left to. Then it goes out by itself, as it has done before.
+    if (taken < 0 && mark(c, 'light/dead')) { c.act(cue('light/dead')); c.act(lines.dead); }
+    c.act(cue('home/past'));
   }
 }
 /** Where they wait: under the roof, until it is quiet, and then out where she can see them. */
-export const waiting = (c: C) => (atWash(c) && c.counters['hide/over'] === undefined ? bay(1) : base(c));
+export const waiting = (c: C) => (c.id === 'hide' ? bay(1) : base(c));
 
 // ---- And where it ends, wherever that is
 /** Behind the wash, in the camp, or on the road where the car has been left. */
@@ -337,10 +347,10 @@ export function base(c: C): Vec3 {
   return [n['base/x'], n['base/y'], n['base/z']];
 }
 export const atWash = (c: C) => inWash(c) >= 0;
-/** Nobody has been found, and nobody has followed her: then there is something to hope for. */
-export const hopeful = (c: C) => atWash(c) && c.counters['hide/seen'] === undefined && c.counters['her/followed'] === undefined;
-/** Seconds of the last act before the ring. At the wash it begins when the riders are past, and then a good while later: it has got quiet, and somebody has promised to come. */
-export const lull = (c: C) => (!atWash(c) ? 0 : c.counters['hide/over'] === undefined ? 999 : (c.counters['hide/over'] - c.counters['hide/at']) / 30 + 0.4 + (hopeful(c) ? 24 : -4));
+/** The wash is lit up like a church, and nobody has followed her: then there is something to hope for. */
+export const hopeful = (c: C) => atWash(c) && c.counters['call/lit'] !== undefined && c.counters['her/followed'] === undefined;
+/** Seconds of the last act before the ring. A good while where somebody has promised to come and can see where. */
+export const lull = (c: C) => (hopeful(c) ? 18 : 0);
 /** Where they come from, round the place where it ends. */
 export function from(c: C): { ring: Vec3; nets: Vec3[]; more: Vec3[] } {
   if (atWash(c)) return { ring: bay(41), nets: [bay(36, -9), bay(36, 9), bay(-15)], more: [bay(30, -13), bay(30, 13)] };

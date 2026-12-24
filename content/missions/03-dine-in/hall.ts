@@ -79,7 +79,7 @@ function thin(c: C, groups: readonly string[], far: number) {
 // ---- Nobody simply walks off
 /** He has written down how many come. Whoever goes the other way is fetched, by riders with a net, and set down where he left. */
 export function strays(c: C) {
-  if (c.id === 'home' || c.id === 'ride' || c.id === 'wash' || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
+  if (['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
     const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
@@ -152,7 +152,7 @@ export function aftermath(c: C) {
 export { over, spoons } from './table.ts';
 
 /** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
-const NOW = { over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
+const NOW = { asleep: 'call/sleeps', awake: 'call/lit', dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
   if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
@@ -234,7 +234,7 @@ export function melt(c: C) {
 
 /** And they go on walking until nobody can see them. */
 export function scatter(c: C) {
-  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?|after|search)$/.test(k)), 34);
+  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?|after|search|found|soaped|late)$/.test(k)), 34);
 }
 
 // ---- The net. The players can fight it, run or stand still with the bag. It ends when it has them.

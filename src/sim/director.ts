@@ -274,8 +274,6 @@ export function limitOf(g: Game) {
 /** The part of it that people who live here may fill. The rest is for what the director has in mind. */
 const RESIDENTS = 0.6;
 export const residentsOf = (g: Game) => limitOf(g) * (g.s.director.enabled ? RESIDENTS : 1);
-/** Nobody joins a fight in which so many are already, unless he is hurt or stands right beside it. */
-export const mostOf = (g: Game) => limitOf(g) * 1.4;
 /** Men the director has sent who are still alive and near, or on their way. */
 function sent(g: Game) {
   const a = g.s.army,
