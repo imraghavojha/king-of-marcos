@@ -413,3 +413,11 @@ test('the shutters of the bridge do not come down on anybody', () => {
   run(g, 1.5, { at: BRIDGE });
   assert.ok(g.s.course!.starts[g.world.course!.piece('shutWest')] > 0);
 });
+test('whoever lies in a ditch a long way off is back in front of the hall after forty seconds, and nobody nearer is moved', () => {
+  const g = from('pens', 2), ditch: Vec3 = [455.5, -42.6, 27], near = areas.front.center;
+  const events = run(g, 38, { at: [ditch, near], each: (h) => { if (h.s.time % 60 === 0) clear(h); } });
+  assert.ok(!events.some((e) => e.type === 'brought'));
+  const back = run(g, 6, { until: (e) => e.some((x) => x.type === 'brought') });
+  assert.ok(back.some((e) => e.type === 'brought' && e.player === 0) && !back.some((e) => e.type === 'brought' && e.player === 1));
+  assert.ok(flat(g.s.players[0].position, STAR) < 20);
+});

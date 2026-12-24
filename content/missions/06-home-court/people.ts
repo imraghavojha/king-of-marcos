@@ -1,6 +1,6 @@
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, benches, building, gates, held, seat, sides, type Side } from './places.ts';
+import { areas, benches, building, gates, held, seat, sides, start, type Side } from './places.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 
@@ -59,4 +59,22 @@ export const freeAll = (c: C) => { const { used } = host(c).s; for (const s of s
 /** All of them to the star, one after another. */
 export function leave(c: C) {
   sides.flatMap((s) => held[s]).forEach((id, i) => { if (since(c, 'zero') > 2 + i * 0.8 && mark(c, 'leave/' + id)) c.act({ person: id, to: [areas.star.center[0] - 1.6 + (i % 4) * 1.1, areas.star.center[1], areas.star.center[2] - 2 + Math.floor(i / 4) * 3.4] as Vec3, pace: 'walk' }); });
+}
+/** Sixty metres and more from the hall there is nothing. Whoever has been on one spot out there for forty seconds has fallen into something, or has gone to make tea. */
+export function strays(c: C) {
+  const { s, events, world } = host(c), k = c.counters;
+  if (c.big !== '' || c.tick % 15) return;
+  s.players.forEach((p, i) => {
+    const [x, , z] = p.position, key = `stray${i}/`;
+    if (p.health <= 0 || p.vehicle !== null || Math.hypot(x - areas.court.center[0], z - areas.court.center[2]) < 60) { delete k[key + 't']; return; }
+    if (k[key + 't'] === undefined || Math.hypot(x - k[key + 'x'], z - k[key + 'z']) > 9) { k[key + 't'] = c.tick; k[key + 'x'] = x; k[key + 'z'] = z; return; }
+    if (c.tick - k[key + 't'] < 40 * 30) return;
+    delete k[key + 't'];
+    const at: Vec3 = [start[0] + i * 1.2, start[1], start[2] - 3];
+    p.position = [at[0], world.groundHeight(at[0], at[2], start[1] + 1), at[2]];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    p.yaw = s.kit[i].frame.yaw = Math.PI / 2;
+    events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+  });
 }

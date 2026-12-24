@@ -4,7 +4,7 @@ import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { lines } from './lines.ts';
-import { cue, freeAll, leave, opened, pens } from './people.ts';
+import { cue, freeAll, leave, opened, pens, strays } from './people.ts';
 import { areas, diners, held, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
@@ -66,7 +66,7 @@ export default {
         { id: 'pool', kind: 'looters', at: [607, -36.1, 126], count: [3, 3, 4, 5], units: ['levy', 'penitent', 'levy', 'levy', 'penitent'] },
       ],
       beats: [
-        alive('outside', names, early),
+        alive('outside', names, early, strays),
         { id: 'names', when: (c) => c.elapsed > 14, actions: [lines.names] },
         { id: 'many', when: (c) => !!c.looks('camp', 90), gap: 3, actions: [lines.many] },
         { id: 'back', when: (c) => c.elapsed > 32 && !c.near('front', 14), gap: 6, actions: [lines.back] },
@@ -83,7 +83,7 @@ export default {
       pressure: { limit: 9, rest: [20, 32], mobs: false },
       arrive: [{ reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'footNW' }],
       beats: [
-        alive('pens', pens, march, gone, dusk(15.8), (c) => { if ((c.inside('floor') || opened(c)) && mark(c, 'wake')) for (const a of wake) c.act(a); }),
+        alive('pens', pens, strays, march, gone, dusk(15.8), (c) => { if ((c.inside('floor') || opened(c)) && mark(c, 'wake')) for (const a of wake) c.act(a); }),
         { id: 'march', when: (c) => c.elapsed > 4, actions: [lines.march] },
         { id: 'first', when: (c) => !opened(c) && !!c.near('court', 11), gap: 2, actions: [lines.first] },
       ],
@@ -101,7 +101,7 @@ export default {
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
       arrive: [cue('host/returns'), { reward: 'ammo', at: 'aisleSW' }, { reward: 'heal', at: 'aisleSW' }],
       beats: [
-        alive('board', once('all/free', freeAll), pens, gone, ram, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), pens, strays, gone, ram, flood, fall, dusk(16.6)),
         { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
         { id: 'shut', gap: 3, when: (c) => c.elapsed > 6 && c.big === '', actions: [lines.shut] },
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 9 && c.big === '', actions: [lines.plan] },
@@ -121,7 +121,7 @@ export default {
       quiet: true,
       arrive: [cue('strahan/dark'), cue('clock/run'), { reward: 'ammo', at: seat(-22.6, 5) }, { reward: 'heal', at: seat(-22.6, 7) }, ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
-        alive('dark', once('all/free', freeAll), once('sat/down', sitDown), pens, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
+        alive('dark', once('all/free', freeAll), once('sat/down', sitDown), pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },
         { id: 'clock', gap: 3, when: (c) => c.elapsed > 4, actions: [lines.clock] },
         { id: 'listen', gap: 4, when: (c) => c.elapsed > 15, actions: [lines.listen] },
@@ -143,7 +143,7 @@ export default {
       pace: 'walk',
       arrive: [cue('strahan/power'), cue('front/open'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('star', once('all/free', freeAll), zero, fall, home, leave),
+        alive('star', once('all/free', freeAll), strays, zero, fall, home, leave),
         { id: 'same', when: (c) => since(c, 'zero') > 2, actions: [lines.same] },
         { id: 'walk', gap: 3, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
       ],
