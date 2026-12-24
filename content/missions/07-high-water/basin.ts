@@ -48,3 +48,25 @@ export function spread(h: HeightField) {
 const LAWN: P = [494, 176];
 const at = (h: HeightField, [x, z]: P) => Math.round((x - h.fine.x) / h.fine.step) + Math.round((z - h.fine.z) / h.fine.step) * h.fine.width;
 export const wet = (h: HeightField) => h.water[at(h, LAWN)] !== DRY;
+/**
+ * The water over the meadows as a surface: corners, the ground under each of them, and triangles. The river itself is drawn already,
+ * so this ends where that begins. To be asked before `spread`, or there is nothing left to draw.
+ */
+export function meadows(h: HeightField): { position: number[]; bed: number[]; index: number[] } {
+  const g = h.fine, w = g.width, found = squares(h), position: number[] = [], bed: number[] = [], index: number[] = [], ids = new Map<number, number>(), done = new Set<number>();
+  if (wet(h)) return { position, bed, index };
+  const corner = (k: number, level: number) => {
+    let n = ids.get(k);
+    if (n === undefined) { ids.set(k, (n = bed.length)); position.push(g.x + (k % w) * g.step, (h.water[k] !== DRY ? h.water[k] : found.get(k) ?? level) * 0.01, g.z + Math.floor(k / w) * g.step); bed.push(g.values[k] * 0.01); }
+    return n;
+  };
+  for (const [k, level] of found) for (const s of [k, k - 1, k - w, k - w - 1]) {
+    if (done.has(s)) continue;
+    done.add(s);
+    const at = [s, s + 1, s + w, s + w + 1];
+    if (at.some((q) => h.water[q] !== DRY)) continue;
+    const [a, b, c, d] = at.map((q) => corner(q, level));
+    index.push(a, c, b, b, c, d);
+  }
+  return { position, bed, index };
+}

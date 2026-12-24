@@ -185,6 +185,56 @@ export const river = {
     p.rod(oak, [0, 0, 0], [0, 0, -0.62], 0.045);
     p.egg(0xb5a98c, [0, 0, -0.68], [0.17, 0.17, 0.2]);
   },
+  // ---- The park as a lake
+  /** Both wings of the front of the river centre with their glass, laid flat, and the sign that says when they open. Its top is y = 0.07. */
+  frontDoors(p: Part) {
+    for (const s of sides) {
+      const x = s * 0.95;
+      p.box(0x2c4640, [x, 0, 0], [1.7, 0.05, 4.3], undefined, 0.01);
+      for (const e of sides) p.box(0x9aa19f, [x + e * 0.87, 0, 0], [0.15, 0.13, 4.6], undefined, 0.015);
+      for (const z of [-2.22, -0.2, 2.22]) p.box(0x9aa19f, [x, 0, z], [1.86, 0.13, 0.17], undefined, 0.015);
+      p.rod(steel, [s * 0.18, 0.14, -0.7], [s * 0.18, 0.14, 0.2], 0.035);
+    }
+    // Closed until March, and a drawing of a duck.
+    p.box(paper, [-0.95, 0.045, 1.05], [0.95, 0.02, 0.68], [0, 0.04, 0]);
+    p.box(red, [-0.95, 0.058, 0.86], [0.7, 0.012, 0.13], [0, 0.04, 0]);
+    for (let i = 0; i < 3; i++) p.box(tar, [-1.05 + 0.03 * i, 0.058, 1.06 + 0.11 * i], [0.5 - 0.09 * i, 0.012, 0.035], [0, 0.04, 0]);
+    p.egg(yellow, [-0.62, 0.06, 1.24], [0.13, 0.03, 0.09]);
+    // Four barrels have come along underneath.
+    for (const [x, z] of [[-1.2, -1.3], [1.2, -1.3], [-1.2, 1.4], [1.2, 1.4]]) p.rod(blue, [x - 0.4, -0.3, z], [x + 0.4, -0.3, z], 0.5);
+  },
+  /** A lamp of the park. Its foot is y = 0, its head four and a half metres up, with a bar for the flags of the summer. */
+  parkLamp(p: Part) {
+    p.rod(0x26332d, [0, 0, 0], [0, 4.5, 0], 0.13);
+    p.rod(0x26332d, [0, 0, 0], [0, 0.7, 0], 0.24);
+    p.rod(0x26332d, [-0.55, 2.08, 0], [0.55, 2.08, 0], 0.07);
+    p.rod(0x26332d, [-0.4, 1.38, 0], [0.4, 1.38, 0], 0.07);
+    p.turn(0x26332d, [0, 4.78, 0], [[0, 0.2], [0.3, 0.04], [0.32, 0]]);
+    p.egg(0xffd9a0, [0, 4.66, 0], [0.34, 0.3, 0.34], undefined, 420);
+  },
+  /** Boards, two benches, one leg shorter than the others. Its top is y = 0. */
+  picnicTable(p: Part) {
+    for (let i = 0; i < 5; i++) p.box(i % 2 ? plank : wet, [-0.36 + i * 0.18, -0.03, 0], [0.165, 0.05, 1.9]);
+    for (const s of sides) {
+      for (let i = 0; i < 2; i++) p.box(plank, [s * (0.72 + i * 0.17), -0.33, 0], [0.155, 0.045, 1.9]);
+      for (const z of [-0.65, 0.65]) p.rod(wet, [s * 0.75, -1.4, z], [s * 0.2, -0.04, z], 0.09);
+    }
+    for (const z of [-0.65, 0.65]) p.box(wet, [0, -0.38, z], [1.75, 0.09, 0.06]);
+  },
+  /** The big drum on its back, without its hide. There is room in it for one. */
+  drumBoat(p: Part) {
+    p.turn(0x7a3227, [0, 0, 0], [[0, -0.32], [0.7, -0.3], [0.82, 0.1], [0.84, 0.5], [0.76, 0.5], [0.72, 0], [0.6, -0.2], [0, -0.22]]);
+    for (const y of [-0.05, 0.44]) p.ring(oak, [0, y, 0], 1.72, 1.72, [1.571, 0, 0]);
+    for (let i = 0; i < 14; i++) p.box(paper, [0.845 * Math.cos(i * 0.4488), 0.2, 0.845 * Math.sin(i * 0.4488)], [0.02, 0.4, 0.02], [0, -i * 0.4488, 0.3 * (i % 2 ? 1 : -1)]);
+  },
+  /** Everything he had on, one piece after the other, laid out as he was taught: breastplate, helmet, two greaves, two gloves. */
+  hisIron(p: Part) {
+    p.egg(iron, [0, 0.12, 0], [0.46, 0.24, 0.52]);
+    p.box(steel, [0, 0.235, 0], [0.03, 0.02, 0.44]);
+    p.turn(iron, [0.02, 0, -0.52], [[0.15, 0], [0.155, 0.08], [0.13, 0.19], [0.06, 0.26], [0, 0.27]]);
+    p.box(tar, [0.02, 0.12, -0.665], [0.2, 0.025, 0.02]);
+    for (const s of sides) { p.rod(iron, [s * 0.14, 0.06, 0.42], [s * 0.16, 0.06, 0.82], 0.12); p.egg(iron, [s * 0.36, 0.05, -0.22], [0.12, 0.09, 0.2], [0, s * 0.4, 0]); }
+  },
   propTimber(p: Part) {
     p.rod(oak, [0, 0, -1.2], [0, 0, 1.2], 0.15);
     p.box(iron, [0, 0, -1.2], [0.2, 0.2, 0.14]);

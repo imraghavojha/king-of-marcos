@@ -40,8 +40,8 @@ const at0 = door(0), times = [...new Set([...way.map((k) => k.t), (UP * (ground 
 export const raft: Piece = {
   id: 'door', at: at0, yaw: 0.4, late: true,
   blocks: [{ at: [0, 0, 0], half: [1.9, 0.07, 2.3], surface: 'wood', look: 'none' }],
-  keys: times.map((t) => { const p = door(t); return { t, move: [p[0] - at0[0], p[1] - at0[1], p[2] - at0[2]] as Vec3, turn: [0, t > UP + 1 ? 0.35 * Math.sin(t * 0.09) : 0, 0] as Vec3, ease: 'linear' as const }; }),
-  then: { keys: [...new Set([...out.map((o) => o.t), ...Array.from({ length: 13 }, (_, k) => 4 * k)])].filter((t) => t > 0).sort((a, b) => a - b).map((t) => { const p = goes(t); return { t, move: [p[0] - at0[0], p[1] - at0[1], p[2] - at0[2]] as Vec3, turn: [0, 0.35 * Math.sin(t * 0.13), 0] as Vec3, ease: 'linear' as const }; }) },
+  keys: times.map((t) => { const p = door(t); return { t, move: [p[0] - at0[0], p[1] - at0[1], p[2] - at0[2]] as Vec3, turn: [t > UP + 1 ? 0.35 * Math.sin(t * 0.09) : 0, 0, 0] as Vec3, ease: 'linear' as const }; }),
+  then: { keys: [...new Set([...out.map((o) => o.t), ...Array.from({ length: 13 }, (_, k) => 4 * k)])].filter((t) => t > 0).sort((a, b) => a - b).map((t) => { const p = goes(t); return { t, move: [p[0] - at0[0], p[1] - at0[1], p[2] - at0[2]] as Vec3, turn: [0.35 * Math.sin((DOOR.ends + t) * 0.09), 0, 0] as Vec3, ease: 'linear' as const }; }) },
 };
 
 // ---- The boat with the glass floor. She has come down the river from her lake, and the shed has stopped her
@@ -50,8 +50,8 @@ export const MOORED: P = [470.4, 160.5];
 export const SLIP: P = [460.6, 210.5];
 export const SHORE: P[] = [[477.2, 206.4], [478.6, 208], [477.4, 209.8], [479.8, 205.6], [480.2, 209.2], [476.4, 211.6], [478.8, 211.4], [481.4, 207.2], [480.4, 212.6], [481.8, 210.6]];
 
-/** Where she stands afterwards, under the roof of the river centre. */
-export const STALL: P = [478, 215];
+/** Where she stands afterwards, on the first dry grass. */
+export const STALL: P = [475.5, 203.5];
 
 // ---- The places
 export interface Spot {
@@ -107,6 +107,13 @@ export function sail(from: P, to: P): P {
   PASSES.forEach((p, i) => { const d = Math.hypot(p[0] - from[0], p[1] - from[1]); if (d > 6 && d + far[i] < least && open(from, p)) { least = d + far[i]; best = p; } });
   return best;
 }
+/** What lies about in the park, floats while it can, and lies about again. With the ground under each of them. A test compares it. */
+export const FLOTSAM: readonly [x: number, z: number, ground: number][] = [
+  [426, 96, -40.7], [441, 105, -41.2], [508, 122, -39.92], [486, 132, -41.2], [492, 150, -41.02], [487, 170, -40.2], [410, 165, -40.15], [414, 100, -40.07],
+  [500, 142, -40.61], [469, 178, -41.13], [472, 192, -40.63], [466, 199, -41.72], [459, 110, -41.7], [404, 150, -39.75],
+];
+/** Where the drum turns, `t` seconds after the water began to rise. */
+export const turns = (t: number): P => [420 + 3 * Math.sin(Math.max(0, t) * 0.05), 118 + 3.5 * Math.cos(Math.max(0, t) * 0.065)];
 export const SWIMMERS: { from: P; to: P; starts: number }[] = [
   { from: [462, 176], to: [483.5, 190], starts: 20 }, { from: [458, 184], to: [482.6, 193], starts: 26 }, { from: [466, 196], to: [482.8, 201.6], starts: 18 }, { from: [470, 150], to: [500, 137], starts: 34 },
   { from: [452, 158], to: [480, 188], starts: 38 }, { from: [448, 128], to: [408, 128], starts: 40 }, { from: [474, 122], to: [507, 120], starts: 30 }, { from: [456, 84], to: [404, 90], starts: 44 },

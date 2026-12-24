@@ -8,7 +8,7 @@ import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
 import { calm, closed } from './dam.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
-import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP, type Spot } from './lakeside.ts';
+import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
  * The same park, and two metres of water on it. What the army put into its river has stopped at the next bridge, and the
@@ -56,7 +56,8 @@ const late = (s: Spot) => s.id === 'bus' || s.id === 'chair';
 const spot = (id: string) => spots.find((s) => s.id === id)!;
 const left = (c: C) => spots.filter((s) => !late(s) && state(c, s) === undefined);
 /** Soldier `k` of the lake, or -1. They come after everybody else, all at once. */
-const slot = (c: C, k: number) => (c.counters['lake/men'] ?? -1) < 0 ? -1 : c.counters['lake/men'] + k;
+/** The number of a man of `crew` in the army, or -1. */
+export const slot = (c: C, k: number) => (c.counters['lake/men'] ?? -1) < 0 ? -1 : c.counters['lake/men'] + k;
 const first = (s: Spot) => crew.findIndex((m) => m.spot === s.id);
 
 // ---- What it is given at the start
@@ -106,10 +107,10 @@ const onDeck = (c: C, n: number): Vec3 => {
   return [v.position[0] + u * k + w * s, v.position[1] + DECK_Y, v.position[2] - u * s + w * k];
 };
 function put(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof ANIMS)[number]) {
-  const v = host(c).s.army.view, moved = Math.hypot(v.x[i] - x, v.z[i] - z);
+  const v = host(c).s.army.view;
   v.x[i] = x; v.y[i] = y; v.z[i] = z; v.yaw[i] = yaw;
   const now = code(anim);
-  if (v.anim[i] !== now) { v.anim[i] = now; v.phase[i] = 0; } else v.phase[i] = (v.phase[i] + (anim === 'walk' ? 0.033 : 0.012) + 0 * moved) % 1;
+  if (v.anim[i] !== now) { v.anim[i] = now; v.phase[i] = 0; } else v.phase[i] = (v.phase[i] + (anim === 'walk' ? 0.033 : 0.012)) % 1;
 }
 /** From the boat over the wet grass, up to where it is dry, one after the other. */
 function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; yaw: number; walks: boolean } {
@@ -130,7 +131,7 @@ function people(c: C) {
       if (is === 1 && b) { put(c, i, onDeck(c, seat), b.yaw + (seat % 2 ? 1.2 : -1.2), 'kneel'); a.deck[i] = b.id + 1; seat++; }
       else if (is === 2) { const go = ashore(c, s, k, [v.x[i], v.y[i], v.z[i]]); put(c, i, go.at, go.yaw, go.walks ? 'walk' : 'kneel'); }
       else if (since(c, 'lake/over') < 0 && height(c) > 0.3) {
-        const [u, w] = s.stand?.[k] ?? [0, 0], near = me && flat(me.position, at) < 32, y = s.floats ? at[1] : s.at[1];
+        const [u, w] = s.stand?.[k] ?? [0, 0], near = me && flat(me.position, at) < 32, y = s.floats || s.id === 'bus' ? at[1] : s.at[1];
         // Whoever is seen from up there is called at. The others hold on.
         put(c, i, [at[0] + u, y, at[2] + w], near ? Math.atan2(at[0] + u - me.position[0], at[2] + w - me.position[2]) : (s.yaw ?? 0) + k, near && (c.tick + 40 * k) % 150 < 70 ? 'shout' : s.anim ?? 'cower');
       } else if (mark(c, `lake/down/${s.id}/${k}`)) { v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i]); }
@@ -151,8 +152,8 @@ export function where(c: C, s: Spot): Vec3 {
   if (s.id === 'chair') return since(c, 'lake/jam') >= 0 ? goes(since(c, 'lake/jam')) : door(age(c));
   if (!s.floats) return s.at;
   // Round and round, and a little further each time.
-  const t = Math.max(0, since(c, 'lake/at')) * 0.05;
-  return [s.at[0] + 3 * Math.sin(t), RIVER + height(c) - 0.25, s.at[2] + 3.5 * Math.cos(t * 1.3)];
+  const [x, z] = turns(since(c, 'lake/at'));
+  return [x, RIVER + height(c) - 0.25, z];
 }
 
 /** Seconds the door has been on its way. */
@@ -164,7 +165,7 @@ function hands(c: C) {
   for (const s of spots) {
     const id = 'save/' + s.id, prop = g.s.props.find((p) => p.id === id), at = where(c, s);
     if (!prop) continue;
-    if (s.floats || s.id === 'bus') prop.position = [at[0], Math.min(at[1], LAKE + 1.2), at[2]];
+    if (s.floats || s.id === 'bus') prop.position = [at[0], Math.min(at[1] + (s.floats ? 0.9 : 0), LAKE + 1.2), at[2]];
     const work = m['work/' + id] ?? 0;
     if (state(c, s) !== undefined) continue;
     if (work > 0) {
@@ -352,12 +353,14 @@ function holdouts(c: C) {
   const t = since(c, 'lake/jump');
   men.forEach((i, n) => {
     if (t < 0) {
-      if (v.water[i] || v.x[i] < DECK.from[0] || v.x[i] > DECK.to[0] || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
-        v.x[i] = Math.max(DECK.from[0], Math.min(DECK.to[0], v.x[i])); v.z[i] = Math.max(DECK.from[1] - 0.45, Math.min(DECK.from[1] + 0.45, v.z[i])); v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -38.4); v.water[i] = 0;
+      // Each keeps his own metre of it, or they would all stand at the end that is nearest to somebody.
+      const room = (DECK.to[0] - DECK.from[0]) / men.length, own = DECK.from[0] + room * (n + 0.5), x = Math.max(own - room * 0.3, Math.min(own + room * 0.3, v.x[i]));
+      if (v.water[i] || v.x[i] !== x || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
+        v.x[i] += Math.max(-0.25, Math.min(0.25, x - v.x[i])); v.z[i] = Math.max(DECK.from[1] - 0.45, Math.min(DECK.from[1] + 0.45, v.z[i])); v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -38.4); v.water[i] = 0;
       }
       return;
     }
-    if (!h || since(c, 'lake/jam') >= 0) { if (mark(c, `lake/left/${n}`)) g.runtime.retire(v.id[i]); return; }
+    if (!h || since(c, 'lake/jam') >= 0) { g.runtime.retire(v.id[i]); return; }
     keep(c, i);
     // One after the other, over the rail and onto the roof.
     const s = Math.sin(h.yaw), k = Math.cos(h.yaw), u = n % 2 ? 0.55 : -0.55, w = -3.9 + 0.55 * n, to: Vec3 = [h.position[0] + u * k + w * s, h.position[1] + 3.1, h.position[2] - u * s + w * k], go = Math.max(0, Math.min(1, (t - 0.22 * n) / 0.8));

@@ -60,7 +60,7 @@ export const lines = {
   signed: say('levy', 'They’ll take it out of my pay.'),
   jam: say('mohit', 'I think it hit something.'),
   drains: say('raghav', 'It’s going. Hold on to something.'),
-  kayaks: say('ranger', 'I had twelve kayaks. One of them’s in that tree.'),
+  kayaks: say('ranger', 'I had twelve kayaks. I can see one.'),
   tomorrow: say('neighbour', 'Same time tomorrow?'),
   idleDoor: say('dhruv', 'There’s a guy on a door.'),
   idleBoat: say('raghav', 'The boat. By the shed.'),
