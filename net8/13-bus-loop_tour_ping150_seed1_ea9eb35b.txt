@@ -1,0 +1,47 @@
+GAME {"mission":"13-bus-loop","ping":150,"seed":1,"minutes":2.6,"acts":"rain queue tower out counted over counted over","complete":4,"pulls5cm":3,"pulls30cm":0.34,"jumps":0,"kbs":13.6,"kbsTop":23.9,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":23,"statuses":"","wall":95,"stopped":""}
+  PULL put somewhere                21  >5cm    19  >30cm   17  middle 4.32  worst 158.80
+  PULL at the wheel                 18  >5cm    10  >30cm    3  middle 0.07  worst 1.39
+  PULL on foot                      12  >5cm    11  >30cm    0  middle 0.12  worst 0.20
+  PULL getting in or out             5  >5cm     5  >30cm    5  middle 3.19  worst 5.19
+  PULL beside a vehicle              5  >5cm     4  >30cm    0  middle 0.18  worst 0.18
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.17  worst 0.17
+  JERKS a minute: on foot 2.5, riding 9.4 in 1.6 minutes, worst 5.19 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 15 of 14425, worst 0.075 m, player 3 act undefined at [-722.096,12.795,35.855] from speed [0,0,0] stand input {"seq":3669,"moveX":0,"moveY":0,"yaw":-2.289,"pitch":0,"buttons":0,"weaponSlot":0} speeds [0,0,0] [-1.434,0,-1.734], others [[-690.464,10.467,70.323],[-688.831,10.421,69.738],[-689.912,10.411,70.908]]: here [-722.096,12.795,35.855], server [-722.096,12.795,35.855]; ground     -Infinity 12.80 |     -Infinity 12.80
+  STEP position motion | here     -Infinity # | there     -Infinity #: 1 of 14425, worst 1.760 m, player 2 act rain at [-543.627,8.279,6.337] from speed [0,4.85,0] air input {"seq":913,"moveX":0,"moveY":0,"yaw":0.518,"pitch":0.122,"buttons":0,"weaponSlot":0} speeds [0,3.65,0] [-3.296,3.65,5.013], others [[-544.699,5.12,7.328],[-544.19,6.89,5.377],[-545.231,5.875,7.087]]: here [-543.627,8.542,6.337], server [-544.594,8.542,7.808]; ground     -Infinity 8.83 |     -Infinity 8.83
+  STEP position | here   vehicle  -Infinity # | there     -Infinity #: 1 of 14425, worst 0.011 m, player 3 act out at [-605.329,13.341,-45.615] from speed [1.854,0,-2.08] stand input {"seq":2832,"moveX":0.055,"moveY":0.795,"yaw":-0.641,"pitch":-0.059,"buttons":0,"weaponSlot":0} speeds [1.026,0,-2.438] [1.338,0,-2.377], others [[-605.75,13.374,-42.985],[-608.069,24.909,-41.228],[-605.001,13.903,-42.406]]: here [-605.295,13.34,-45.696], server [-605.284,13.34,-45.694]; ground   vehicle  -Infinity 13.34 |     -Infinity 13.34
+  PICTURE a soldier near by is in the wrong place: 101 in 1236 looks
+  PICTURE props differ: 30 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 26 in 1236 looks
+  PICTURE a soldier near by is missing: 12 in 1236 looks
+  PICTURE told differ: 5 in 1236 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1236 looks
+  PICTURE a vehicle is more than 1 m away from its place: 3 in 1236 looks
+  PICTURE panels apart: 1 1 1 1
+  JERK friend 0 35.22s 2.60 m driving
+  JERK friend 0 35.23s 2.59 m driving
+  JERK friend 0 96.48s 0.27 m dive
+  JERK friend 0 27.18s 0.19 m stand
+  JERK friend 0 27.15s 0.18 m stand
+  JERK friend 0 77.42s 0.17 m stand
+  JERK friend 1 101.59s 0.33 m dive
+  JERK friend 1 28.66s 0.20 m stand
+  JERK friend 1 28.62s 0.19 m stand
+  JERK friend 1 37.46s 0.18 m stand
+  JERK friend 1 37.49s 0.18 m stand
+  JERK friend 2 96.96s 0.25 m dive
+  JERK friend 2 26.96s 0.20 m stand
+  JERK friend 2 26.92s 0.19 m stand
+  JERK friend 3 97.12s 5.19 m driving
+  JERK friend 3 97.14s 5.19 m driving
+  JERK friend 3 35.72s 3.17 m riding along
+  JERK friend 3 35.74s 3.14 m riding along
+  JERK friend 3 36.17s 2.98 m riding along
+  JERK friend 3 36.19s 2.94 m riding along
+  AT 35.2s friend 0 2.54 m getting in or out -593.7 13.6 -44.9 | position [-591.39,13.48,-45.61] -> [-593.66,13.62,-44.89]; velocity [1.18,0,1.35] -> [-0.09,0,-0.12]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":12003} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":12003}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 35.7s friend 3 3.19 m getting in or out -592.9 13.6 -45.9 | position [-590.26,13.5,-44.05] -> [-592.86,13.61,-45.88]; velocity [-1.61,0,2.24] -> [-0.97,0,-1.29]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-545.21,"y":6.11,"z":6.48,"wish":3417} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-545.21,"y":6.11,"z":6.48}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 35.8s friend 3 2.55 m getting in or out -594.8 13.4 -44.2 | position [-590.92,13.5,-43.39] -> [-594.74,13.45,-44.23]; velocity [-3.08,0,2.65] -> [0,0,0]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-545.21,"y":6.11,"z":6.48,"wish":3417} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-545.21,"y":6.11,"z":6.48}
+  AT 36.2s friend 3 3.20 m getting in or out -594.6 13.6 -47.1 | position [-594.77,13.45,-44.17] -> [-594.64,13.6,-47.08]; velocity [-0.05,0,0.43] -> [-3.9,0,-2.03]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-545.21,"y":6.11,"z":6.48,"wish":8027} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-545.21,"y":6.11,"z":6.48,"wish":8027}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 97.1s friend 3 5.19 m getting in or out -600.6 13.5 -47.9 | position [-605.31,13.34,-45.72] -> [-600.59,13.51,-47.86]; velocity [-0.47,0,-0.67] -> [0,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-607.19,"y":25.8,"z":-43.94,"pressing":2,"wish":10288} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-607.19,"y":25.8,"z":-43.94,"wish":10288}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 106.5s friend 3 1.39 m at the wheel -630.3 10.6 -89.5 | bus 11.1 m/s, expected 11.5
+  AT 109.7s friend 3 0.39 m at the wheel -657.8 10.3 -85.6 | bus 14.3 m/s, expected 15.7
+  AT 123s friend 3 0.97 m at the wheel -727.4 13 33.1 | bus 14.1 m/s, expected 16.0

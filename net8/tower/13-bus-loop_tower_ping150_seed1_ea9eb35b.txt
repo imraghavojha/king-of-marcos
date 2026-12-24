@@ -1,0 +1,27 @@
+GAME {"mission":"13-bus-loop","ping":150,"seed":1,"minutes":2.7,"acts":"rain tower","complete":0,"pulls5cm":0.5,"pulls30cm":0,"jumps":0,"kbs":8.2,"kbsTop":10.2,"missing":0,"late":0,"twice":0,"waited":12.6,"dropped":0,"lost":0,"statuses":"","wall":81,"stopped":""}
+  PULL put somewhere                11  >5cm    11  >30cm   10  middle 4.82  worst 99.31
+  PULL beside a vehicle              5  >5cm     2  >30cm    0  middle 0.04  worst 0.09
+  PULL on foot                       4  >5cm     3  >30cm    0  middle 0.14  worst 0.28
+  JERKS a minute: on foot 1.6, riding 0 in 0 minutes, worst 0.32 m
+  STEP position | here     -Infinity # | there     -Infinity #: 2 of 18822, worst 0.007 m, player 0 act tower at [-595.948,13.43,-46.129] from speed [1.751,0,2.143] stand input {"seq":3719,"moveX":0.157,"moveY":0.787,"yaw":3.022,"pitch":-0.024,"buttons":0,"weaponSlot":0} speeds [-0.332,0,2.173] [-0.346,0,2.219], others [[-614.923,24.909,-37.822],[-615.563,13.649,-47.439],[-598.808,13.774,-37.516]]: here [-595.804,13.433,-45.726], server [-595.806,13.433,-45.719]; ground     -Infinity 13.43 |     -Infinity 13.43
+  STEP position | here     -Infinity # | there   vehicle  -Infinity #: 2 of 18822, worst 0.005 m, player 0 act tower at [-599.586,13.351,-50.542] from speed [0.876,0,0.928] stand input {"seq":3573,"moveX":0.63,"moveY":0.496,"yaw":-1.203,"pitch":-0.045,"buttons":0,"weaponSlot":0} speeds [1.023,0,1.048] [0.998,0,1.07], others [[-612.146,24.909,-38.236],[-603.639,13.326,-47.964],[-596.676,13.423,-46.602]]: here [-599.552,13.352,-50.507], server [-599.555,13.352,-50.503]; ground     -Infinity 13.35 |   vehicle  -Infinity 13.35
+  PICTURE a friend is more than 0.5 m away from his place: 22 in 1285 looks
+  PICTURE props differ: 16 in 1285 looks
+  PICTURE course differ: 1 in 1285 looks
+  PICTURE told differ: 1 in 1285 looks
+  JERK friend 0 100.18s 0.24 m dive
+  JERK friend 1 133.32s 0.28 m dive
+  JERK friend 1 135.72s 0.18 m stand
+  JERK friend 1 135.76s 0.18 m stand
+  JERK friend 1 55.56s 0.17 m air
+  JERK friend 2 82.42s 0.32 m dive
+  JERK friend 2 142.39s 0.20 m stand
+  JERK friend 2 142.36s 0.19 m stand
+  JERK friend 2 85.29s 0.19 m stand
+  JERK friend 2 85.32s 0.19 m stand
+  JERK friend 2 92.42s 0.18 m stand
+  JERK friend 3 82.47s 0.32 m dive
+  JERK friend 3 92.67s 0.18 m stand
+  JERK friend 3 92.71s 0.18 m stand
+  JERK friend 3 132.67s 0.17 m stand
+  JERK friend 3 132.71s 0.17 m stand
