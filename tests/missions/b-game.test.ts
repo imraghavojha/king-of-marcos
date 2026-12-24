@@ -19,8 +19,10 @@ const loaded = await Promise.all(CAMPAIGN.slice(5, 10).map(loadMission)), missio
 const at = (n: number) => loaded.find((m) => m.id.startsWith(String(n).padStart(2, '0')))!;
 /** What stands in an objective of the old chain ends when the mission is made of acts. */
 const chain = (n: number) => ({ skip: at(n).acts ? at(n).id + ' is made of acts now, the objectives this test stands in are gone' : false });
+/** Read once. Only a flood changes it, and whoever has one gets ground of its own. */
+const earth = ground(), floods = (m: Mission) => JSON.stringify(m).includes('"flood"');
 const play = (m: Mission, points: Vec3[], radius = 60) =>
-  new Game({ mission: m.id, seed: 5, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m, buildings: city(points, radius), ground: ground(), capacity: 3000 });
+  new Game({ mission: m.id, seed: 5, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m, buildings: city(points, radius), ground: floods(m) ? ground() : earth, capacity: 3000 });
 const begin = (g: Game, id: string) => g.runtime.begin(g.mission.objectives.findIndex((o) => o.id === id));
 const step = (g: Game, n: number, moveY = 0, yaw = 0, buttons = 0) => {
   for (let i = 0; i < n; i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch: 0, buttons, weaponSlot: 0 }); g.tick(); }

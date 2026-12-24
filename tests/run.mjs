@@ -3,6 +3,7 @@
 //   node tests/run.mjs --quick              types and the files in quick.txt
 //   node tests/run.mjs --table              everything, and writes TABLE.md
 //   node tests/run.mjs tests/sim net/codec  only files whose path contains one of these
+//   node tests/run.mjs --reverse            the tests of every file from the last to the first, see reverse.mjs
 // --jobs 2 for fewer at once. Exits with 1 when something failed.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const args = process.argv.slice(2), flag = (name) => args.includes(name) && !!args.splice(args.indexOf(name), 1);
-const quick = flag('--quick'), table = flag('--table'), at = args.indexOf('--jobs');
+const quick = flag('--quick'), table = flag('--table'), reverse = flag('--reverse'), at = args.indexOf('--jobs');
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
 const LIMIT = 240_000;
@@ -58,7 +59,7 @@ function read(file, { code, text, late, seconds }) {
 
 const began = performance.now(), results = [], todo = [...files];
 let types = null;
-const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
+const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
 const check = async () => { types = await run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']); if (types.code) console.log('FAILS  types\n' + types.text.split('\n').slice(0, 20).join('\n')); };
 await Promise.all([...(quick ? [check()] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
 
@@ -70,7 +71,7 @@ for (const [k, names] of reasons) console.log(`skips  ${k} (${names.length})`);
 console.log(`\nslowest: ${results.slice(0, 6).map((r) => `${r.file} ${r.seconds.toFixed(1)} s`).join(', ')}`);
 if (types) console.log(`types: ${types.code ? 'FAIL' : 'clean'}, ${types.seconds.toFixed(1)} s`);
 console.log(`${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once`);
-if (table && !quick && !args.length) {
+if (table && !quick && !reverse && !args.length) {
   const cell = (s) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ').slice(0, 160);
   writeFileSync('tests/TABLE.md', `# Every test file\n\nWritten by \`node tests/run.mjs --table\`. ${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once.\n\n| File | Seconds | Pass | Fail | Skip | What fails, or why it is left out |\n|---|---|---|---|---|---|\n` +
     results.map((r) => `| ${r.file} | ${r.seconds.toFixed(1)} | ${r.pass} | ${r.failed.length} | ${r.skipped.length} | ${[...r.failed.map(([n, w]) => `**${cell(n)}**: ${cell(w)}`), ...new Set(r.skipped.map(([, w]) => 'skipped: ' + cell(w)))].join('<br>')} |\n`).join(''));
