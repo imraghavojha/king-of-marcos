@@ -1616,7 +1616,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | pull0, pull1, pull2 | The cord of the same generator, now in front of the taproom, one pull after the other. |
 | engine/stops | It chokes. The lights over the stage go out again. |
 | engine/drags | Four hundred pounds of iron on floorboards. Said again every 1.3 s for as long as it moves. |
-| door/looks | One of them looks in by the front door of the taproom, sees what screams, and shouts. |
+| door/looks | One of them looks in by the front door of the taproom, sees what screams, and shouts. Once more each time those outside are all there and come in together. |
 | door/wedge | A shove against the front door. Five of them and it is shut. |
 | door/brace | They drive a wedge under it, two blows. |
 | wedge | The wedge under the front door, outside. |

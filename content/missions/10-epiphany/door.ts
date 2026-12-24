@@ -1,4 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
+import { UNITS } from '../../../src/shared/constants.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Piece } from '../../../src/shared/course.ts';
 import { hidden } from '../../../src/sim/director.ts';
@@ -30,7 +31,7 @@ const ROUND: Vec3[] = [[-168.05, -25.4, 660], [-166, -25.4, 661], [-165.75, -25.
 const NEAR: Vec3[] = [[-163, -25.8, 673.5], [-172, -25.5, 676], [-157, -26, 680], [-152, -26.1, 673], [-150, -26, 678], [-183, -24.9, 684], [-166, -25.5, 686]];
 /** Behind the house. */
 const YARD: Vec3[] = [[-176, -25.5, 627], [-168, -25.8, 625.5], [-163, -25.8, 625.5]];
-const LOOK: UnitId[] = ['penitent', 'levy', 'penitent', 'penitent', 'spearman'];
+const LOOK: UnitId[] = ['crossbowman', 'levy', 'penitent', 'crossbowman', 'spearman'];
 const COME: ((at: Vec3, shut: number) => boolean)[] = [(at) => at[2] > 652, (at, shut) => shut > 5 || at[2] > 661.5, (at) => at[2] > 664.8];
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 const share = (c: C) => (c.counters['door/share'] ?? 0) / 100;
@@ -120,18 +121,37 @@ export function door(c: C, at: Vec3, inside: boolean) {
   } else if (t === 8 || t === 30) c.act({ signal: 'door/brace' });
   else if (t > 45 && mark(c, 'door/shut')) c.act({ setProp: 'wedge', active: true });
 }
-/** The others, and the two once they are done, come in by the other opening and want whoever has his hands full. */
+/** Beside the other opening, where one does not see them from the room, and in the passage to the yard. */
+const WAIT: Vec3[] = [[-162.3, -25.8, 667.6], [-161.3, -25.8, 667.9], [-162.6, -25.8, 668.7], [-161.4, -25.8, 669], [-160.4, -25.8, 668.3]], BEHIND: Vec3 = [-168.4, -25.5, 639];
+/** Outside again, where one with a crossbow sees through the opening into the room. */
+const THROUGH: Vec3 = [-162.2, -25.8, 670.4];
+const BOW = (UNITS as readonly string[]).indexOf('crossbowman');
+/** The others, and the two once they are done, want whoever has his hands full. One alone is dead before he is there, and they know it. So they wait for each other, one of them shouts, and they come through the opening and from behind in the same moment. */
 function comeIn(c: C, at: Vec3) {
-  const { counters } = c, a = host(c).s.army, v = a.view;
-  for (const group of counters['door/shut'] === undefined ? [LOOKS] : [LOOKS, SHUT]) for (const i of cast(c, group)) {
+  const { counters } = c, a = host(c).s.army, v = a.view, all = (counters['door/shut'] === undefined ? [LOOKS] : [LOOKS, SHUT]).flatMap((group) => cast(c, group).map((i) => ({ i, group })));
+  const waits = all.filter(({ i }) => counters['go/' + v.id[i]] === undefined), there = waits.filter(({ i }) => counters['there/' + v.id[i]] !== undefined);
+  if (there.length) counters['door/wait'] = (counters['door/wait'] ?? 0) + 1;
+  if (there.length && ((there.length === waits.length && there.length > 2) || counters['door/wait'] > 150)) {
+    c.act({ signal: 'door/looks' });
+    for (const { i } of there) counters['go/' + v.id[i]] = c.tick + (v.z[i] < 650 ? 0 : 40);
+    counters['door/wait'] = 0;
+  }
+  let n = 0;
+  for (const { i, group } of all) {
     if (a.stun[i] || a.vy[i]) continue;
-    const here: Vec3 = [v.x[i], v.y[i], v.z[i]], p = up(c).sort((p, q) => flat(p.position, here) - flat(q.position, here))[0];
-    // Once he is through the opening he sees them from the other end of the room.
-    if (p && flat(p.position, here) < (here[2] > 650 && here[2] < 664.2 ? 9 : 3.2) && Math.abs(p.position[1] - here[1]) < 1.5) { rise(c, group, i); a.rage[i] = 150; continue; }
+    const id = v.id[i], here: Vec3 = [v.x[i], v.y[i], v.z[i]], p = up(c).sort((p, q) => flat(p.position, here) - flat(q.position, here))[0], go = counters['go/' + id];
+    if (p && flat(p.position, here) < (go !== undefined && here[2] > 650 && here[2] < 664.2 ? 6 : 3.2) && Math.abs(p.position[1] - here[1]) < 1.5) { rise(c, group, i); a.rage[i] = 150; continue; }
+    if (go === undefined || c.tick < go) {
+      const spot = here[2] < 650 ? BEHIND : WAIT[n++ % WAIT.length];
+      if (seek(c, 'wait/' + id, i, spot, 3.8)) { counters['there/' + id] ??= c.tick; doing(c, i, 'stand', SILL_B); }
+      continue;
+    }
+    // He stays outside and shoots in, over the heads of the others.
+    if (v.unit[i] === BOW) { if (seek(c, 'bow/' + id, i, THROUGH, 3.8)) { rise(c, group, i); a.rage[i] = 0; } continue; }
     // Through the opening first, so that nobody walks into the wedged door.
-    const key = 'in/' + v.id[i], leg = counters[key] ?? 0, way: Vec3[] = [[-163.9, -25.7, 667.4], [-163.9, -25.4, 663.9]], goal = p && flat(p.position, at) < 9 ? p.position : at;
+    const key = 'in/' + id, leg = counters[key] ?? 0, way: Vec3[] = [[-163.9, -25.7, 667.4], [-163.9, -25.4, 663.9]], goal = p && flat(p.position, at) < 9 ? p.position : at;
     if (here[2] < 664.6 && leg < 2 && (here[2] < 650 || here[2] > 660)) counters[key] = 2;
-    if (!seek(c, key, i, leg < 2 && goal[2] < 665.5 ? way[leg] : goal, 3.4)) continue;
+    if (!seek(c, key, i, leg < 2 && goal[2] < 665.5 ? way[leg] : goal, 4.4)) continue;
     if (leg < 2) counters[key] = leg + 1;
     // Nobody is there but the thing. So that is what screamed.
     else doing(c, i, 'stand', at);
