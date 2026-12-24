@@ -1,5 +1,5 @@
-state: done
-step: the whole brief is built: all eight folders are ready and none of them has been seen in the game yet
+state: working
+step: four student halls beside the Quad: dorm-mesquite first, then dorm-laurel, dorm-brogdon, dorm-retama
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
