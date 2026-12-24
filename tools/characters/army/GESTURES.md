@@ -35,7 +35,7 @@ and calls `gestures(ctx)` once per tick, without a list. Tried patches for missi
 
 | Gesture | Up from | Good to know |
 |---|---|---|
-| `write` `mend` | ground, full hands | the board and the net come with him |
+| `write` `mend` | ground, full hands | the board comes with him, the net does not: lay one there |
 | `nap` `sleep` | ground, lying | hears nothing for 1.5 to 2.5 s first |
 | `pray` `kneel` `dice` `cook` | knees | |
 | `chat` `groom` `cheer` `stare` `phone` `load` `haul` | feet | |
