@@ -1,6 +1,7 @@
 """Silent recordings of every gun against advancing men, and a strip of the frames around the first shot.
 python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'
 Explosions: guns dynamite,propane,grenadeLauncher with 'lob=.1&near=16&units=...'. The strip then starts at the blast.
+A gun can carry words: carbine.hip, pistol.low.empty, pumpShotgun.dark, carbine.cut, pistol.swap (see feel.js).
 With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
 python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
 import base64, json, subprocess as sp, sys

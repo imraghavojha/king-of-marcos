@@ -246,17 +246,33 @@ export default {
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
     },
     {
+      id: 'drag',
+      goal: 'Drag the generator out',
+      quiet: true,
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      enter: 'done',
+      beacon: (c) => down(c, list.haulTo(c)),
+      beats: [
+        ...square,
+        alive('before', (c) => before(c, 3)),
+        alive('drag', list.drag),
+        { id: 'gen', when: (c) => c.elapsed > 0.6, actions: [lines.gen] },
+        { id: 'cable', when: (c) => c.elapsed > 6, actions: [lines.cable] },
+      ],
+      nudge: () => [lines.idleDrag],
+      done: (c) => c.id === 'drag' && list.isOut(c),
+    },
+    {
       id: 'power',
       goal: 'Start the generator',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
-      beacon: (c) => down(c, list.cord(c)),
+      beacon: (c) => down(c, list.OUTSIDE),
       beats: [
         ...square,
         alive('before', (c) => before(c, 3)),
         alive('power', list.power),
-        { id: 'gen', when: (c) => c.elapsed > 0.6, actions: [lines.gen] },
       ],
       nudge: () => [lines.idlePower],
       done: (c) => c.id === 'power' && list.caught(c),
@@ -322,6 +338,7 @@ export default {
       arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }, { heroSets: { courthouse: { banners: false } } }],
       beats: [
         ...square,
+        alive('brought', list.brought),
         alive('out', out),
         alive('peace', peace),
         alive('reading', reading),
@@ -346,6 +363,7 @@ function before(c: C, five: number) {
   }
   if (list.count(c) < five) list.already(c, five);
   if (five) south(c);
+  if (c.id === 'star' || c.id === 'court') list.brought(c);
 }
 /** She only says it to somebody who has come up to her. */
 function met(c: C) {

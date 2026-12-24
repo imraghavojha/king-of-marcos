@@ -18,8 +18,8 @@ Metres. What stands has its foot at the origin; what is worn or held says where 
 
 `build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 to 10
 use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. `02`, `03`, `05`, `06`, `07`
-and `09` fit `build`. `03-dine-in` and `07-high-water` are for the branches of these authors, who have written new acts since:
-each of them takes the place of the one without a name, not both. A patch that is in can be deleted.
+and `09` fit `build`. `07-high-water` is for the branch of that author, who has written new acts since: it takes the place of
+`07`, not both. A patch that is in can be deleted.
 
 ## The table
 
@@ -29,7 +29,7 @@ each of them takes the place of the one without a name, not both. A patch that i
 |---|---|---|---|---|---|---|
 | `carSign` | The lamp on the roof of the delivery car, dark: a bowl of soup on violet plastic, no word on it | 1.019 × 0.438 × 0.323 | 988 | standing |  | on the roof under its middle, long side x |
 | `carSignLit` | The same, lit; its light on the street comes from the mission | 1.019 × 0.438 × 0.323 | 988 | standing |  | the same |
-| `washBrush` | One upright brush of the car wash in full turn | 1.223 × 2.235 × 1.221 | 1814 | standing | `yaw` | its foot; 0.61 m in reach |
+| `washBrush` | One upright brush of the car wash in full turn: bundles of nylon bristles, split at their tips, a red band winding round the blue | 1.266 × 2.235 × 1.259 | 3532 | standing | `yaw` | its foot; 0.62 m in reach |
 | `washCurtain` | Strips of cloth that slap the roof | 0.8 × 1.306 × 0.115 | 496 | standing | `pitch` | middle of the bar, 1.28 m hang down |
 | `wetShirt` | A soldier's shirt with a stain that did not come out, on two pegs | 0.575 × 0.802 × 0.099 | 1664 | standing | `pitch` | at the line |
 | `washLine` | The line between two posts, tied at both ends | 2.744 × 0.186 × 0.144 | 1222 | standing |  | in the middle, at the height of the knots, along x; sags 5 cm |
@@ -226,6 +226,47 @@ each of them takes the place of the one without a name, not both. A patch that i
 | `foldedCoat` | A coat folded as one was taught to, badge half off | 0.42 × 0.12 × 0.35 | 1054 | standing |  | underneath |
 | `foldedTowel` | Clean towel with red stripes | 0.3 × 0.05 × 0.2 | 488 | the hand |  | underneath |
 
+### Mission 4, behind the ring
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `workSaddle` | A working saddle: 27 inches of skirt on sheepskin, a seat worn smooth, horn wrapped in a strip of tyre | 0.874 × 0.962 × 0.702 | 3892 | standing |  | under its arch, where the peg or the back of the horse is; horn towards -z |
+| `workSaddleDark` | The same by another hand, nearly black, the seat red | 0.874 × 0.962 × 0.702 | 3892 | standing |  | as above |
+| `saddlePeg` | A post tied to a rail with rope, and a strut to the rail under it | 0.146 × 0.831 × 0.782 | 722 | standing |  | on top of the rail (1.2 m up at the lance rack); sticks out towards -z; a saddle goes 0.09 up, 0.38 out |
+| `saddleGirth` | Mohair strings between two rings | 0.118 × 0.781 × 0.017 | 1388 | the hand | loose: lies on the ground | its upper ring; flat with `pitch: 1.57` |
+| `lineMarker` | The machine that paints lines on floors: tank, pump, four wheels, a nozzle that is mostly paint | 0.538 × 1.068 × 1.702 | 3940 | standing | is pushed | ground; handle at (±0.2, 1.05, 1.02) for `leftHand` and `rightHand`, nozzle at z -0.61 |
+| `masonCord` | 1.9 m of white cord with a red thread | 0.027 × 1.9 × 0.016 | 410 | the hand | taut or loose, pulled | one end; the rest is up, or along +z with `pitch: 1.57` |
+| `cordReel` | A nail with the wooden reel of that cord | 0.096 × 0.241 × 0.091 | 420 | the hand |  | the nail; the wall is at z 0 |
+| `oddsSlate` | The slate with the odds: two shields, strokes for every stake, one sum wiped off | 0.42 × 0.521 × 0.214 | 848 | the hand | knocked over: `pitch: 1.55` | its lower edge; the front is towards -z, a leg behind it |
+| `tapingTable` | A trainer's table, maroon oilcloth, a mended tear, towels under it | 1.83 × 0.801 × 0.62 | 756 | standing |  | floor; long side x, top 0.8 m up |
+| `tapeRoll` | A roll of white athletic tape, the end loose | 0.112 × 0.038 × 0.096 | 240 | the hand |  | lies, on its side |
+| `droppedSock` | A sock somebody has dropped | 0.278 × 0.06 × 0.165 | 498 | the hand |  | ground |
+| `foldedBlanket` | A wool blanket folded for a shelf | 0.598 × 0.113 × 0.418 | 1312 | standing | one less when somebody takes it | under it; the next one 0.115 m higher |
+| `blanketHeap` | The same blanket dropped by somebody who has run | 1.28 × 0.252 × 0.869 | 850 | standing |  | ground |
+| `shirtOnNail` | A linen shirt on one nail | 0.456 × 0.938 × 0.112 | 1620 | standing |  | the nail; the wall is at z 0 |
+| `headCounter` | The counter of somebody who counts heads, 45 mm | 0.059 × 0.079 × 0.038 | 604 | the hand |  | in the hand; its four windows towards -z |
+
+### Mission 12, the quiet floor
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `chessGame` | A folding chessboard with all men of one game but the white queen | 0.484 × 0.104 × 0.495 | 2954 | standing |  | under the board; squares 55 mm, (0, 0) at -x and -z, white plays from +z |
+| `chessQueen` | The white queen | 0.035 × 0.077 × 0.033 | 254 | the hand | goes from square (3, 5) to (7, 1): mate | her foot; the board is 0.019 thick |
+| `bookChest` | A chest for two: oak boards, corner irons, loops of rope at both ends | 1.092 × 0.467 × 0.5 | 2300 | standing | carried, pushed | ground; long side x; hands at (±0.53, 0.25, 0) |
+| `bookChestOpen` | The same after its strap has burst, half of the books still in it | 1.092 × 0.874 × 0.703 | 2916 | standing |  | as above; the lid hangs towards +z |
+| `chestStrap` | Its leather strap with a buckle on the lid | 0.068 × 0.461 × 0.497 | 338 | the hand |  | as the chest |
+| `chestStrapCut` | The strap cut two thirds through beside the buckle | 0.068 × 0.464 × 0.497 | 362 | the hand |  | as the chest |
+| `ceilingSpeaker` | The loudspeaker of every hall: a box of painted sheet on a pipe | 0.292 × 1.682 × 0.184 | 1096 | standing |  | the middle of the box; pipe 1.54 m up; sounds towards -z |
+| `deskMic` | A microphone on a bent neck, a heavy foot with one worn key | 0.114 × 0.308 × 0.259 | 892 | the hand | knocked over: `roll` | table; speaker's side -z; lamp at (0.035, 0.05, -0.04) |
+| `headphones` | Headphones that somebody has torn off | 0.22 × 0.09 × 0.161 | 878 | the hand |  | table |
+| `headphoneCord` | Their cord from the player over the edge of the table to somebody's chest | 0.084 × 0.406 × 0.803 | 470 | the hand |  | the player; he sits at -z, 0.8 m away |
+| `headphoneCordOff` | The cord pulled out, its plug beside the player | 0.321 × 0.01 × 0.205 | 506 | the hand |  | the player |
+| `slotFrame` | The slot for books that come back late | 0.56 × 0.26 × 0.105 | 344 | standing |  | its middle; the wall is at z 0, front -z |
+| `slotFlap` | Its flap | 0.374 × 0.128 × 0.021 | 248 | the hand | swings: `pitch` | its hinge, at (0, 0.062, -0.012) of the frame |
+| `turnShoe` | A leather shoe of this army, the toe worn grey | 0.109 × 0.106 × 0.279 | 716 | the hand |  | ground, toe towards -z |
+| `runShoe` | A running shoe of the town | 0.107 × 0.128 × 0.279 | 872 | the hand |  | ground, toe towards -z |
+| `lapBlanket` | A blanket over somebody who sits on the floor against a wall | 1.018 × 0.724 × 1.132 | 720 | standing |  | floor under him; he looks towards -z |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
@@ -243,3 +284,8 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Skiff: flat boats of 14 feet are 1.45 to 1.8 m wide with sides of 0.43 to 0.53 m ([one maker's sheet](https://boats.iboats.com/research/2015-crestliner-boats-cr-1436/1529637.html)); ours is narrower and lower, of wood. Cattails: up to 2.7 m ([Texas A&M](https://aquaplant.tamu.edu/plant-identification/alphabetical-index/cattail/southern-cattail/)).
 - Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source. The same goes for brace and king post, and for everything of the ride in mission 3: its sizes are those the makeshifts had.
 - Mission 6, the long evening: horn, cabinets, locker, cage and keys are drawn from general knowledge in the sizes the mission gave the makeshifts; no outside source.
+- Saddle: a skirt has to end before the last rib or the point of the hip, a seat is 12 to 18 inches ([Utah State University](https://extension.usu.edu/equine/research/selecting-a-saddle-to-fit-the-rider)). No drawing with all sizes was found; 27 inches of skirt, horn, cantle and stirrups are from general knowledge.
+- Loudspeaker: a square baffle for eight inches is about 10 1/2 inches wide ([one shop's sheet](https://www.fullcompass.com/prod/115806-atlas-sound-169-8-wall-or-ceiling-speaker-baffle-8)). Desk microphone: a foot of 4.5 by 6.4 inches with a key ([another](https://www.bhphotovideo.com/c/product/150787-REG/Shure_MX412D_C_MX412DC_12_Desk_Top.html)). Both looks are invented.
+- Chessmen: king 95 mm, queen 85, bishop 70, knight 60, rook 55, pawn 50, a foot of 40 to 50 % of the height ([FIDE](https://handbook.fide.com/chapter/StandardsOfChessEquipment2022)); ours are a tenth smaller, on squares of 55 mm.
+- Hard hat with a brim in front: 28 by 22 by 15 cm ([one maker's sheet](https://pksafety.com/content/manuals/Ridgeline%20Cap%20Style_ANSI_NP_LoRes.pdf)).
+- Printer: drum, charging roller, supply and developing roller and blade, a mirror with several sides, hot roller and pressure roller, pickup roller, gears ([service manual](https://www.manualowl.com/m/Dell/1815dn/Manual/375623?page=34), [parts of another](https://www.partshere.com/HPPartsList/LaserJetPrinterParts.asp?PIndex=126)). No sizes were found; they are guesses.

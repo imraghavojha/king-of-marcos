@@ -158,7 +158,7 @@ export class Animator {
 
     // ---- which way the hips face
     if (speed > 0.45) this.heading = Math.atan2(-this.vx, -this.vz); const travel = speed > 0.45 || this.legs > 0.1 ? wrap(this.heading - s.yaw) : 0;
-    const limit = this.back ? 1.75 : 2.05, wasBack = this.back; this.back = Math.abs(travel) > limit; if (wasBack !== this.back) { this.jolt(0.2); }
+    const limit = this.back ? 1.75 : 2.05, wasBack = this.back; this.back = !this.walk?.on && Math.abs(travel) > limit; if (wasBack !== this.back) { this.jolt(0.2); }
     const along = this.back ? wrap(travel + Math.PI) : travel; this.angle = this.angle + wrap(along - this.angle) * (1 - Math.exp(-12 * dt)); this.angle = wrap(this.angle);
     const off = wrap(s.yaw - this.yaw);
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
@@ -250,7 +250,7 @@ export class Animator {
     rig.solve(pose, 0, 1);
 
     // ---- feet
-    if (this.own?.step(dt, s, world, stretch, ground, (ground || mode === 'air') && !whole)) this.absorb = true; else if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
+    if (taken && !whole) { this.walk!.legs(dt, rig, pose, s, this.vx, this.vz, world, this.gives, this.feet); this.absorb = true; for (const f of this.feet) f.planted = false; this.sink = 0; } else if (this.own?.step(dt, s, world, stretch, ground, (ground || mode === 'air') && !whole)) this.absorb = true; else if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
     if (driving && s.seat!.pose !== 'stand') this.sit(s);
 
     // ---- spine towards the aim
@@ -376,7 +376,7 @@ export class Animator {
 
   /** Feet: stretched and turned to the real direction of travel, locked where they land, resting on the real ground. */
   private stand(dt: number, s: Shown, world: World | null, toBody: (x: number, z: number, out: Flat) => void, cy: number, sy: number, stretch: number, grounded: number) {
-    const { rig, pose, base } = this, y = s.position[1], hips = wrap(this.angle - wrap(this.yaw - s.yaw)), turn = this.walk?.on ? 0 : hips * this.legs, ct = Math.cos(turn), st = Math.sin(turn);
+    const { rig, pose, base } = this, y = s.position[1], hips = wrap(this.angle - wrap(this.yaw - s.yaw)), turn = hips * this.legs, ct = Math.cos(turn), st = Math.sin(turn);
     // Where the clip has its feet, before anything moved the hips.
     v1[0] = pose.root[0]; rig.solve(pose, B.thighL, B.toeR + 1); void base;
     // The hips follow the lower foot, down or up.
@@ -385,10 +385,10 @@ export class Animator {
       const f = this.feet[n], foot = f.S === 'L' ? B.footL : B.footR, side = f.S === 'L' ? -1 : 1, o = (foot + 1) * 3, w = this.legs, wide = 0.095 + this.low * 0.03;
       let fx = pose.p[o], fz = pose.p[o + 2]; /* The hips give on landing, the ground doesn't: so the knees bend. */ const height = pose.p[foot * 3 + 1] - this.gives, ball = pose.p[o + 1] - this.gives, hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;
       // Turn and lengthen the swing of the foot, not its distance from the middle.
-      const taken = !!this.walk?.on, bx = side * wide, dx = (fx - bx) * (taken ? 1 : mix(1, 0.8, w)), fast = taken ? 0 : smooth(3.8, 7.2, this.pace) * w * (this.back ? 0 : 1), reach = (fz - 0.13 * fast) * mix(1, stretch, w), dz = reach > 0.5 ? 0.5 + 0.24 * (1 - Math.exp(-(reach - 0.5) / 0.24)) : reach; fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct;
+      const bx = side * wide, dx = (fx - bx) * mix(1, 0.8, w), fast = smooth(3.8, 7.2, this.pace) * w * (this.back ? 0 : 1), reach = (fz - 0.13 * fast) * mix(1, stretch, w), dz = reach > 0.5 ? 0.5 + 0.24 * (1 - Math.exp(-(reach - 0.5) / 0.24)) : reach; fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct;
       // Body to world.
       const wx = s.position[0] + fx * cy + fz * sy, wz = s.position[2] - fx * sy + fz * cy, wyaw = this.yaw + turn * 0.45;
-      const quick = smooth(2.2, 5, this.pace), length = this.window[n * 2 + 1], into = (this.phase - this.window[n * 2] - length * 0.2 * quick + 2) % 1, stepping = taken || w > 0.5, due = taken ? this.walk!.down(n) : into < length * (1 - 0.36 * quick), plant = grounded > 0 && (stepping ? due && !f.loose : f.step >= 1); if (!due || !stepping) f.loose = false;
+      const quick = smooth(2.2, 5, this.pace), length = this.window[n * 2 + 1], into = (this.phase - this.window[n * 2] - length * 0.2 * quick + 2) % 1, stepping = w > 0.5, due = into < length * (1 - 0.36 * quick), plant = grounded > 0 && (stepping ? due && !f.loose : f.step >= 1); if (!due || !stepping) f.loose = false;
       // After a change of clip or direction the foot carries on from where it was drawn.
       if (this.absorb) { f.ox = clamp(f.fx - wx, -0.9, 0.9); f.oz = clamp(f.fz - wz, -0.9, 0.9); f.oyaw = wrap(f.fyaw - wyaw); f.planted = false; }
       // Coming to a stop, a foot in the air finishes its step to where it will stand.
@@ -424,8 +424,8 @@ export class Animator {
       if (Math.abs(f.tilt) > 0.004) { const bx_ = target[n * 5] - v0[0], bz_ = target[n * 5 + 2] - v0[2], l = Math.hypot(bx_, bz_) || 1, e = height - ball, ct_ = Math.cos(f.tilt), st_ = Math.sin(f.tilt), k = (l * ct_ + e * st_) / l; target[n * 5] = v0[0] + bx_ * k; target[n * 5 + 2] = v0[2] + bz_ * k; target[n * 5 + 1] += e * (ct_ - 1) - l * st_; } target[n * 5 + 3] = spin; target[n * 5 + 4] = foot; // The hips follow the foot that carries them; one that is only being pulled up behind counts for little.
       down = Math.min(down, f.planted || !this.strode ? f.ground : f.ground * 0.3 + (f.ground > 0 ? 0 : -0.02));
     }
-    this.even = !this.even; this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5 || !!this.walk?.on; this.sink = ease(this.sink, down * grounded, 12, dt);
-    pose.root[1] += this.sink - (this.walk?.on ? 1 : this.legs) * Math.max(0, stretch - 1) * 0.07; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    this.even = !this.even; this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5; this.sink = ease(this.sink, down * grounded, 12, dt);
+    pose.root[1] += this.sink - this.legs * Math.max(0, stretch - 1) * 0.07; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', foot = target[n * 5 + 4], toe = foot + 1, yaw = target[n * 5 + 3]; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4)); qaxis(q0, 0, 0, 1, 0, yaw); qmul(q1, 0, q0, 0, q1, 0); qmul(q2, 0, q0, 0, q2, 0);
       // Knees point where the shin of the clip pointed, turned with the foot.
