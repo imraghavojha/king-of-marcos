@@ -1,5 +1,5 @@
 diff --git a/src/client/stage/missions/08.ts b/src/client/stage/missions/08.ts
-index 66122b6f..9fe48af4 100644
+index d5e65049..306211d5 100644
 --- a/src/client/stage/missions/08.ts
 +++ b/src/client/stage/missions/08.ts
 @@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
@@ -10,10 +10,10 @@ index 66122b6f..9fe48af4 100644
 +import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
  import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
  import { boss } from '../lines.ts';
- import { clamp, face, mix, type Frame, type Score } from '../score.ts';
-@@ -159,14 +159,6 @@ function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
-   else if (part === 'sergeant') f.put(key, 'band', f.at(at, 0, -0.42), { yaw, roll: 0.7, size: 1.7 });
-   else for (let i = 0; i < 7; i++) { const a = i * 0.9 + yaw; f.put(key + i, 'leaf', f.at(at, 0.3 * Math.cos(a), 0.12 - 0.13 * i, 0.3 * Math.sin(a)), { yaw: a, size: 2.4, roll: 0.2 * Math.sin(f.t * 2 + i) }); }
+ import { kingHangs, MOUTH } from '../things/index.ts';
+@@ -164,14 +164,6 @@ function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
+   else if (part === 'sergeant') f.put(key, 'stageSash', f.at(at, 0, -0.42), { yaw });
+   else f.put(key, 'treeCostume', at, { yaw, roll: 0.015 * Math.sin(f.t * 2) });
  }
 -function costumes(f: Frame) {
 -  for (const part of WORN) {
@@ -26,7 +26,7 @@ index 66122b6f..9fe48af4 100644
  
  /** She sits in a hole in the floor with a candle and the only copy that has every page. */
  function thePrompter(f: Frame, yaw: number) {
-@@ -377,7 +369,6 @@ export const performance: Score = (f) => {
+@@ -390,7 +382,6 @@ export const performance: Score = (f) => {
    theDeath(f);
    theFall(f);
    thePrompter(f, yaw);

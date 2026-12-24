@@ -204,4 +204,4 @@ const COUNTRY: Country = {
 export const captain = (c: C) => rider(c, COUNTRY);
 export const beaten = (c: C) => ended(c, 'rider') !== null;
 /** Nobody has to win it. After two minutes he has made his point, and sooner if he has already ridden them down twice. */
-export const enough = (c: C) => c.elapsed > (host(c).s.acts.retries > 1 ? 45 : host(c).s.acts.retries ? 80 : 130);
+export const enough = (c: C) => c.elapsed > [130, 80, 45, 12][Math.min(3, host(c).s.acts.retries)];
