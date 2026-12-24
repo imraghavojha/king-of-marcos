@@ -9,7 +9,7 @@ import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-per
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
-import { archers, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
+import { archers, company, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -555,6 +555,19 @@ test('whoever goes down after a wound begins again with that wound, and with few
   assert.equal(s.game.runtime.id, 'herald');
   assert.equal(hits(s.game.runtime), 1, 'the wound is gone');
   assert.ok(spent(s.game.runtime, rigs[0].by), 'the first rope hangs there again');
+});
+
+test('every man of his company comes in on a place of his own', () => {
+  for (const crew of [1, 2, 4]) for (const wave of [1, 2]) {
+    const { g, c, step } = evening('herald', crew), a = g.s.army, had = new Set(a.view.id.slice(0, a.view.count));
+    step(5);
+    for (let i = 0; i < a.view.count; i++) had.add(a.view.id[i]);
+    company(c, wave, 7, 3);
+    const at = [...Array(a.view.count).keys()].filter((i) => !had.has(a.view.id[i])).map((i) => [a.view.x[i], a.view.z[i]]);
+    assert.ok(at.length >= 6, `${crew}: ${at.length} men`);
+    // A body is 0.28 m to each side.
+    at.forEach((p, i) => at.forEach((q, k) => assert.ok(k <= i || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.56, `${crew} players, wave ${wave}: two men in one place`)));
+  }
 });
 
 test('crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew', () => {

@@ -194,8 +194,9 @@ export function company(c: C, wave: number, least = 2, each = 2) {
   // Up one ramp, up the other, and one in four through the side of the house, so that no single place holds all of them.
   const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
   for (let k = 0; k < many; k++) {
-    const [x, y, z] = doors[k % 4].center as Vec3;
-    c.act({ spawn: { unit: (n > 2 ? CREW : CALLED)[k], at: [x + ((k >> 2) - 1) * 0.9, y, z], group: 'company', fixed: true } });
+    // Everybody has a place of his own: three abreast, and the next three behind them.
+    const door = doors[k % 4], [x, y, z] = door.center as Vec3, nth = doors.filter((_, q) => q < k % 4 && doors[q] === door).length + (k >> 2) * doors.filter((q) => q === door).length;
+    c.act({ spawn: { unit: (n > 2 ? CREW : CALLED)[k], at: [x + ((nth % 3) - 1) * 0.9, y, z - Math.floor(nth / 3)], group: 'company', fixed: true } });
   }
   c.act({ signal: 'company/enters' });
   if (c.players.length > 1 && c.prop('bolt')?.active && mark(c, 'said/bolt')) c.act(lines.bolt);

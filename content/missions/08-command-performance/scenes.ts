@@ -120,8 +120,15 @@ export function scenes(c: C) {
       // Whoever has gone down in it and begins again meets one lot fewer each time, never weaker men.
       const lots = Math.max(2, 4 - g.s.acts.retries), time = REAL - 18 * (4 - lots);
       if (m[k + 'event'] === undefined && w > 1) starts(c, s);
-      for (const [n, at] of [[1, 3], [2, 13], [3, 26], [4, 42]]) if (n <= lots && w > at && (n === 1 || left < 5 || w > at + 6) && mark(c, k + 'wave' + n)) company(c, n, Math.min(7, n + 4), 3);
-      if (w > time || (m[k + 'wave' + lots] !== undefined && w > [0, 0, 18, 31, 46][lots] && left < 2)) ends(c, s, 'spoiled');
+      // The next lot comes when this one is nearly beaten, or when it has had its time. Whoever is quick is through sooner.
+      const few = 2 + c.players.length;
+      for (let n = 1; n <= lots; n++) {
+        const age = n < 2 ? w : since(c, k + 'wave' + (n - 1));
+        if (age > 3 && (n < 2 || left <= few || age > 16) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }
+        if (m[k + 'wave' + n] === undefined) break;
+      }
+      // The last few see that they are the last few.
+      if (w > time || (since(c, k + 'wave' + lots) > 5 && left <= few)) ends(c, s, 'spoiled');
       return;
     }
     if (w > 3 && (w > BRAWL || c.alive('extras') + c.alive('company') < 2)) ends(c, s, 'spoiled');
