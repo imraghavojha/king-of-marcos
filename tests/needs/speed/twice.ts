@@ -36,7 +36,8 @@ for (const f of readdirSync(folder).filter((n) => n.startsWith(prefix) && n.ends
   q.session.every = Infinity;
   step(0);
   const load = (k: Kept) => {
-    (g as unknown as { checkpoint: Checkpoint }).checkpoint = k.save;
+    // A copy each time: mission 15 writes into the checkpoint what has been said, on purpose (words.ts, remember).
+    (g as unknown as { checkpoint: Checkpoint }).checkpoint = structuredClone(k.save);
     // How often they have died is kept on purpose, and what the four have said. Here it is always the first time.
     g.s.director.recovering = g.s.acts.retries = 0; g.s.acts.said = structuredClone(k.save.state.acts.said); g.s.retry = true;
     const out: string[] = [], walls: string[] = [];

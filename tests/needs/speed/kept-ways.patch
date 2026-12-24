@@ -1,3 +1,22 @@
+diff --git a/content/missions/07-high-water/lake.ts b/content/missions/07-high-water/lake.ts
+index 1e854594..4152d1b7 100644
+--- a/content/missions/07-high-water/lake.ts
++++ b/content/missions/07-high-water/lake.ts
+@@ -384,10 +384,11 @@ export function truce(c: C) {
+ }
+ export function lake(c: C) {
+   const g = host(c), m = c.counters;
+-  // A screen that comes later, and a save that is older, have the ground without it.
+-  if (since(c, 'lake/at') >= 0 && c.tick % 30 === 0 && g.world.ground && !wet(g.world.ground)) spread(g.world.ground);
++  // From the first step on, as on every screen (film/scenes/high-water.ts). It is no part of the save: put there only when the lake comes, it
++  // stayed after a restart from before it, and the same checkpoint went on in another way.
++  if (g.world.ground && !wet(g.world.ground)) spread(g.world.ground);
+   if (!ACTS.includes(c.id)) { if (since(c, 'lake/at') >= 0 && since(c, 'lake/men') >= 0) people(c); return; }
+-  if (m['lake/at'] === undefined) { if (g.world.ground) spread(g.world.ground); begin(c); }
++  if (m['lake/at'] === undefined) begin(c);
+   if (m['lake/men'] === undefined || m['lake/men'] < 0) { const a = g.s.army, group = a.groups.indexOf('lake'); let n = -1; for (let i = 0; i < a.view.count && n < 0; i++) if (a.hp[i] > 0 && a.group[i] === group) n = i; if (n >= 0) m['lake/men'] = n; }
+   // In steps, because every change goes to every screen.
+   const now = height(c), was = m['lake/level'] ?? 0;
 diff --git a/content/missions/10-epiphany/crowd.ts b/content/missions/10-epiphany/crowd.ts
 index 8fdd469a..1b3d8a9e 100644
 --- a/content/missions/10-epiphany/crowd.ts
@@ -29,14 +48,6 @@ diff --git a/content/missions/12-quiet-floor/ears.ts b/content/missions/12-quiet
 index 54ddf233..4df595cc 100644
 --- a/content/missions/12-quiet-floor/ears.ts
 +++ b/content/missions/12-quiet-floor/ears.ts
-@@ -2,7 +2,6 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
- import type { PlayerState, UnitId, Vec3 } from '../../../src/shared/types.ts';
- import { pose } from '../../../src/sim/roles.ts';
- import { anim } from '../../../src/sim/state.ts';
--import type { Land } from '../../../src/sim/land.ts';
- import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
- import { host, mark, since } from '../06-home-court/host.ts';
- import { BLIND_WAY, areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
 @@ -62,13 +61,14 @@ export function body(c: C, i: number): Vec3 | undefined {
    return undefined;
  }

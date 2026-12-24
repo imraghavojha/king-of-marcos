@@ -1,0 +1,13 @@
+diff --git a/src/sim/land.ts b/src/sim/land.ts
+index ce22d63a..e9ad6354 100644
+--- a/src/sim/land.ts
++++ b/src/sim/land.ts
+@@ -316,6 +316,8 @@ export class Land {
+     this.y.set(o.y);
+     this.links.set(o.links);
+     this.part.set(o.part);
++    // Asked while a roof was gone, a room was a yard for good.
++    this.kinds.fill(0);
+     this.pending = [];
+     this.done = 0;
+     this.revision++;
