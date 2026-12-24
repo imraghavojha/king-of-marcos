@@ -169,7 +169,9 @@ export function lean(c: C) {
   mason(c, t);
   // Nobody goes down with it. Whoever is still on it is drawn up the slope and across by the others, without a cut. Only who lies under it is set back.
   if ((t >= AT.haul || (t > AT.last + 2 && living(c).some((p) => inHalf(c, p) && floorOf(p) < 8))) && t < AT.goes) living(c).forEach((p, i) => {
-    if (underHalf(c, p) && landed(p) && t >= AT.haul) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1));
+    // By now it may go at any time. Whoever is not across, for whatever reason, is.
+    if (inHalf(c, p) && t >= AT.haul + 6) haul(c, p, SAFE[i % 4] as Vec3);
+    else if (underHalf(c, p) && landed(p) && t >= AT.haul) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1));
     else if (inHalf(c, p) && c.tick % 15 === i) c.act({ sweep: toLocal(host(c).world.course!.pose(host(c).world.course!.piece('half')), p.position)[1] > 2.6 ? 'across' : 'acrossBelow', near: [...p.position], radius: 1.1 });
   });
   // Somebody in the air is not across yet, and neither is he who has come down on the slope of seven.

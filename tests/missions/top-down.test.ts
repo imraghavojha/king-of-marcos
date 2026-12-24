@@ -268,7 +268,11 @@ test('a stage takes nothing from the house next door, however old the tower in t
 
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
-  await leaned(t);
+  crownless(t);
+  t.put(g.s.players[0], spot(8, 3, 3));
+  // As long as somebody can still jump. Later the edge stands up, and there is a rim on it.
+  for (let k = 0; k < 30 * 70 && !(g.runtime.piece('half') > 12.5); k++) t.step();
+  assert.equal(g.s.counters['lean/back'], undefined);
   for (const e of course.edges!.filter((e) => LIPS.includes(e.id))) {
     const length = Math.hypot(e.b[0] - e.a[0], e.b[2] - e.a[2]), [ox, oz] = e.out;
     const at = (u: number, d: number): Vec3 => { const k = u / length; return [e.a[0] + (e.b[0] - e.a[0]) * k - d * ox, e.a[1] + 0.02, e.a[2] + (e.b[2] - e.a[2]) * k - d * oz]; };
