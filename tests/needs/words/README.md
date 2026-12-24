@@ -25,7 +25,7 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 | **02 toll-road** | 17 % → 6 % | 8 % → 0 % | 16 s → 12 s | 51 → 50 |
 | **03 dine-in** | 31 % → 9 % | 23 % → 0 % | 55 s → 30 s | 101 → 95 |
 | 04 new-year | 19 % → 4 % | 16 % → 0 % | 13 s → 11 s | 32 → 31 |
-| 05 still-water | 20 % → 3 % | 8 % → 0 % | 14 s → 8 s | 42 → 41 |
+| 05 still-water | 19 % → 2 % | 7 % → 0 % | 14 s → 8 s | 48 → 48 |
 | 06 home-court | 18 % → 0 % | 10 % → 0 % | 13 s → 12 s | 51 → 50 |
 | 07 high-water | 6 % → 0 % | 2 % → 0 % | 6 s → 7 s | 48 → 47 |
 | **08 command-performance** | 22 % → 4 % | 18 % → 0 % | 18 s → 11 s | 63 → 59 |
@@ -37,9 +37,9 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 | **14 office-hours** | 20 % → 4 % | 23 % → 0 % | 27 s → 15 s | 35 → 31 |
 | 15 open-gym | 12 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
 | 16 first-day | 7 % → 0 % | 4 % → 0 % | 9 s → 10 s | 36 → 35 |
-| **All** | 20 % → 4 % | 14 % → 0 % | 57 s → 30 s | 50 → 47 |
+| **All** | 20 % → 4 % | 14 % → 0 % | 57 s → 30 s | 50 → 48 |
 
-It keeps back 158 of 4808 sentences for good, and 125 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
+It keeps back 158 of 4845 sentences for good, and 125 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
 
 **Not cured by it:**
 - What is still cut short is nearly always a sentence that somebody shouts into.
@@ -123,4 +123,14 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 
 ## 4. What has changed since the table was played
 
-Mission 12 no longer ends the program (the one line I had sent is in build).
+The table and the before and after are played on build 1dad490. Build 5a86579 has changed missions 3, 4, 11, 12 and 15. One new game each of four of them, alone, seed 1, with the sentences from part 3 (one game says little, it only shows the direction):
+
+| Mission | Cannot be read, then | now | now, with the rule |
+|---|---|---|---|
+| 03 dine-in | 33 % | 22 % | 4 % |
+| 04 new-year | 16 % | 14 % | 3 % |
+| 12 quiet-floor | 11 % | 19 % | 11 % |
+| 15 open-gym | 15 % | 0 % | 0 % |
+
+- Mission 15 now has its own rule (`content/missions/15-open-gym/words.ts`), and it works. With the rule in the engine it would not need it, and the two do not get in each other's way: the engine keeps back nothing more there.
+- Mission 12 no longer ends the program. The line I had sent for it is in build.
