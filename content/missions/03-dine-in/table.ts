@@ -74,11 +74,13 @@ function room8(c: C) {
 }
 
 // ---- What he asks, whom, and in which round
-/** Rounds of questions: before the knocking, after it, and the price. Alone he asks one person everything. */
-export function plan(n: number): [Ask, number][][] {
+/** Rounds of questions: before the knocking, the boy, after the knocking, and the price. Alone he asks one person everything. */
+export function plan(n: number, knows: { van?: number; wall?: number } = {}): [Ask, number][][] {
+  // Whoever carried a bowl was told something. He asks the one who carried it about his man, and somebody else about her van.
   return [
-    [['loaded', 0], n > 1 ? ['all', 1] : ['road', 0], ...(n > 2 ? [['road', 2] as [Ask, number]] : []), ...(n > 3 ? [['order', 3] as [Ask, number]] : [])],
-    [['heard', n - 1], ...(n > 1 ? [] : [['all', 0] as [Ask, number]]), ['others', 0], ...(n > 3 ? [['lead', 0] as [Ask, number]] : [])],
+    [['loaded', 0], n > 1 ? ['all', 1] : ['road', 0], ...(n > 2 ? [['road', 2] as [Ask, number]] : []), ...(n > 3 ? [['order', 3] as [Ask, number]] : []), ...(knows.wall === undefined ? [] : [['eaten', knows.wall] as [Ask, number]])],
+    [['boy', -1]],
+    [knows.van === undefined ? ['heard', n - 1] : ['van', (knows.van + 1) % n], ...(n > 1 ? [] : [['all', 0] as [Ask, number]]), ['others', 0], ...(n > 3 ? [['lead', 0] as [Ask, number]] : [])],
     [['terms', -1]],
   ];
 }
@@ -108,7 +110,8 @@ function against(c: C, topic: string, i: number, says: number) {
 function answer(c: C, ask: Ask, i: number, says: number) {
   const { counters: n } = c, q = questions[ask], p = c.players[i], lie = (says === NO && (ask === 'road' || ask === 'heard')) || (ask === 'loaded' && says !== 0 && (says === YES) !== (p.ammo > 0));
   let line = says === YES ? q.yes : says === NO ? q.no : q.none, caught = false;
-  if (says === 0) uneasy(c, 1);
+  if (ask === 'boy') { mark(c, says === YES ? 'boy/ours' : 'boy/theirs'); if (says === YES) uneasy(c, 1); }
+  else if (says === 0) uneasy(c, 0.8);
   else if (lie) uneasy(c, 2);
   else uneasy(c, -1);
   if (says) {
@@ -117,6 +120,14 @@ function answer(c: C, ask: Ask, i: number, says: number) {
     if (ask === 'all') caught = against(c, 'more', i, says === NO ? 1 : 0);
     if (ask === 'others') { if (says === YES) n['tb/told'] = 1; caught = against(c, 'more', i, says === YES ? 1 : 0); }
     if (ask === 'order' || ask === 'lead') caught = against(c, 'lead', i, says === YES ? 1 : 0);
+  }
+  // He has no way of knowing. It costs nothing now, and he will act on it.
+  if (ask === 'eaten') mark(c, says === YES ? 'wall/covered' : 'wall/betrayed');
+  if (ask === 'van') {
+    // Somebody he has caught twice has nothing left to be believed with.
+    const doubts = says === NO && (n['tb/lies'] ?? 0) >= 2;
+    if (doubts) line = lines.doubt;
+    mark(c, says === NO && !doubts ? 'van/believed' : 'van/watched');
   }
   if (ask === 'absent') { if (says === YES) n['tb/covered'] = c.tick + 16 * 30; else uneasy(c, 1); }
   if (ask === 'terms') { finish(c, says === YES ? 'deal' : says === NO ? 'refused' : 'silent'); if (says === NO && spoons(c) > 5) line = lines.silence; }
@@ -143,7 +154,7 @@ function put(c: C, ask: Ask, to: number) {
 /** One round. True when everything in it has been asked. */
 export function askRound(c: C, r: number) {
   const { counters: n } = c;
-  if (ruined(c) || (n['tb/round'] ?? 0) !== r) return;
+  if (ruined(c) || (n['tb/round'] ?? 0) !== r || (r === 1 && !(since(c, 'boy/said') > 2.8))) return;
   if (n['tb/ask']) {
     const ask = ASKS[n['tb/ask'] - 1], t = since(c, 'tb/asked'), talk = spoken(questions[ask].ask), to = n['tb/to'], from = n['tb/asked'] + Math.round(talk * 0.55 * 30);
     // Eyes. He asks a face.
@@ -163,7 +174,7 @@ export function askRound(c: C, r: number) {
   // Somebody is not in his place, and he can count to four.
   const away = c.players.findIndex((p, i) => p.health > 0 && !atTable(p) && c.players.some((q, k) => k !== i && sits(q)));
   if (away >= 0 && c.players.length > 1 && !covered(c) && mark(c, 'tb/absent')) return put(c, 'absent', c.players.findIndex((q, k) => k !== away && sits(q)));
-  const list = plan(c.players.length)[r], k = n['tb/q' + r] ?? 0;
+  const list = plan(c.players.length, { van: n['cold/told'] === undefined ? undefined : n['tray/cold/by'] ?? 0, wall: n['wall/told'] === undefined ? undefined : n['tray/wall/by'] ?? 0 })[r], k = n['tb/q' + r] ?? 0;
   if (k >= list.length) { n['tb/round'] = r + 1; return; }
   n['tb/q' + r] = k + 1;
   put(c, ...list[k]);
@@ -174,8 +185,8 @@ export function manners(c: C) {
   const g = host(c), { counters: n } = c, guests = alive(c), sees = !writes(c);
   if (c.id !== 'supper' || c.big === '' || c.big === 'over' || since(c, 'truce/end') >= 0) return;
   gestures(c);
-  // Time alone makes them stop, one every ten seconds, whatever anybody says.
-  uneasy(c, 1 / 330);
+  // Time alone makes them stop, one every fourteen seconds, whatever anybody says.
+  if (c.big !== 'boy') uneasy(c, 1 / 420);
   c.players.forEach((p, i) => {
     if (p.health <= 0) return;
     const frame = g.s.kit[i].frame, pressed = !!(frame.buttons & B.use), was = n['use/' + i];

@@ -417,9 +417,11 @@ test('light: a battery there and a battery back, held for you, and out while som
   stand(g, by, 13);
   assert.doesNotMatch(drawn(g).get('life/bearer')!, /cower/);
   same(g, (g) => stand(g, by, 9), 'the light');
-  g.s.players[0].health = 60;
-  stand(g, [DRIVE[0] + 1.6, DRIVE[1], DRIVE[2]], 4, { buttons: Button.use });
-  assert.ok(told(g, 'life/light/used') && g.s.players[0].health >= 80);
+  // As at the kite: the hunt may hit whoever stands there, so look at that one tick only.
+  let healed = 0, was = g.s.players[0].health;
+  stand(g, [DRIVE[0] + 1.6, DRIVE[1], DRIVE[2]], 4, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
+  assert.ok(told(g, 'life/light/used'), 'nobody has carried anything');
+  assert.ok(healed >= 20, `${healed}`);
   stand(g, by, 60, { each: (g) => assert.ok(drawn(g).has('life/string'), 'it goes out again') });
 });
 

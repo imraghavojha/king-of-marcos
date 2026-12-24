@@ -4,7 +4,7 @@ import type { UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
-import { hidden, hunters, limitOf, residentsOf } from './director.ts';
+import { hidden, hunters, limitOf, mostOf, residentsOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
 import { inside } from './region.ts';
@@ -852,9 +852,14 @@ export function watch(g: Game) {
   if (s.time % 20 === 0) summon(g);
   // More men than the director would send do not join a fight on sight, only at arm's length.
   // While the players are meant to breathe, that goes for a few already.
-  const after = hunters(g),
-    relief = s.director.enabled && (s.acts.mood === 'fade' || s.acts.mood === 'rest'),
-    crowded = after >= Math.max(6, relief ? residentsOf(g) * 0.6 : limitOf(g) * 1.4);
+  const relief = s.director.enabled && (s.acts.mood === 'fade' || s.acts.mood === 'rest'),
+    most = Math.max(6, relief ? residentsOf(g) * 0.6 : mostOf(g));
+  let after = hunters(g);
+  // Counted on, so that not all of them join in the same tick.
+  const join = (q: Squad) => {
+    wake(g, q);
+    after += q.count;
+  };
   const heard = Math.min(60, s.noise * 0.5),
     sight = Math.min(26, g.viewDistance * 0.2);
   for (let n = 0; n < squads.length; n++) {
@@ -880,14 +885,14 @@ export function watch(g: Game) {
     }
     if (q.awake || (!check && !heard)) continue;
     // And nobody falls upon somebody from behind who has his hands full already.
-    const full = crowded || (after > 3 && blindside(g, v.x[lead], v.z[lead]));
+    const full = after >= most || (after > 3 && blindside(g, v.x[lead], v.z[lead]));
     if (check) {
       const hurt = life(s, q) < q.life - 0.01;
       for (let j = q.first; j < q.first + q.count; j++)
         if (a.hp[j] > 0 && (hurt || !v.pose[j])) {
-          // With enough men in the fight already, he goes alone and the rest only take note.
-          if (!full || hurt || !v.pose[lead]) {
-            wake(g, q);
+          // With enough men in the fight already, he goes alone and the rest only take note, also when it is their leader.
+          if (!full || hurt) {
+            join(q);
             break;
           }
           q.alert = s.time + 1200;
@@ -908,7 +913,7 @@ export function watch(g: Game) {
       if (d < heard) {
         q.alert = s.time + 1200;
         if (d < 14 && !full) {
-          wake(g, q);
+          join(q);
           break;
         }
       }
@@ -922,6 +927,6 @@ export function watch(g: Game) {
       q.notice += d < 8 || q.hired ? 3 : 1;
     }
     if (check && !seen) q.notice = 0;
-    if (!q.awake && q.notice >= 3) wake(g, q);
+    if (!q.awake && q.notice >= 3) join(q);
   }
 }

@@ -110,7 +110,7 @@ for (const gun of wanted) {
   where = `load ${gun}`;
   worker.postMessage({ type: 'again', recipe });
   await frame(false);
-  for (const what of ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
+  for (const what of params.has('reload') ? ['god'] : ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
   worker.postMessage({ type: 'command', command: { do: 'teleport', player: 0, to: at } });
   if (units) worker.postMessage({ type: 'command', command: { do: 'spawn', units, at: [at[0], at[1], at[2] - near - 1] } });
   if (lob !== null) worker.postMessage({ type: 'command', command: { do: 'freeze', on: true } });

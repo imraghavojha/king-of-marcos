@@ -170,3 +170,17 @@ test('the film of a moment: from ten seconds before the warning to five after th
 test('no film of a moment that does not exist or that nobody gets into', () => {
   const none = mission({ keys: [] }); assert.equal(planMoment(none.id, () => ({ mission: none }), 'test'), null);
 });
+
+test('with weapons down nobody has to move or fight', () => {
+  const still = (truce: boolean) => { const m = stepped(); m.course!.pieces![0].keys = []; for (const s of m.acts![0].big!.steps) { s.matters = { at: [0, 6, -24], half: [6, 6, 2], pull: 1 }; s.after = 6; if (truce) s.truce = true; } m.areas.here2 = { center: [0, 0, 0], radius: 40 }; return play(m, 'stops'); };
+  assert.ok(still(true).seen.every((s) => s.calm === s.ticks && !s.busy)); assert.ok(still(false).seen.every((s) => !s.calm));
+});
+test('a moment one only comes to from the act before is watched from there', () => {
+  const m = stepped();
+  // Started in its own act somebody stands behind a wall that nobody gets over. From the act before he walks right into it.
+  m.areas.before = { center: [0, 0, 34], radius: 12 }; m.start = [0, 0, 34];
+  let first = true;
+  m.acts = [{ id: 'before', region: ['before'], beacon: 'here2', quiet: true, done: (c) => { first = false; return c.players.some((p) => p.position[2] < 20); } }, { ...m.acts![0], region: ['here'], beacon: () => (first ? [0, 0, 60] : [0, 0, -6]) }];
+  m.areas.here = { center: [0, 0, -10], radius: 30 };
+  const w = play(m, 'plays along'); assert.ok(w.misses.every((x) => x.rule !== 'moment never began'), w.misses.map((x) => x.what).join());
+});

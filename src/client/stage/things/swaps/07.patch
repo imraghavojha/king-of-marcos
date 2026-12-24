@@ -1,0 +1,83 @@
+diff --git a/src/client/stage/missions/07.ts b/src/client/stage/missions/07.ts
+index 2e83ade..b6bed6e 100644
+--- a/src/client/stage/missions/07.ts
++++ b/src/client/stage/missions/07.ts
+@@ -43,7 +43,7 @@ function dam(f: Frame) {
+   // The one in the middle, as thick as a leg, low down where the mud is. It has been there all evening.
+   if (!f.has('pin/out')) {
+     const worked = f.active('pin') && f.s.objective?.id === 'water' ? (f.s.objective.progress ?? 0) : 0;
+-    f.put('pin', 'pin', [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * worked], { yaw: 0, roll: worked * 0.3 * Math.sin(f.t * 9), far: 130 });
++    f.put('pin', 'dropPin', [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * worked], { yaw: 0, roll: worked * 0.3 * Math.sin(f.t * 9), far: 130 });
+     if (f.active('pin')) f.light('pinLight', [PIN[0], PIN[1] + 0.9, PIN[2] + 0.9], 420, 6, 0xffc887, 120);
+   } else if (f.has('dam/jet2')) {
+     // What was behind it, and more of it every second.
+@@ -53,7 +53,7 @@ function dam(f: Frame) {
+   }
+   for (const [k, at] of wedges.entries()) {
+     if (f.active('wedge' + k)) {
+-      f.put('wedge' + k, 'wedge', at, { size: 1.15, roll: (f.s.objective?.id === 'dam' ? (f.s.objective.progress ?? 0) : 0) * 0.12 * Math.sin(f.t * 21), far: 90 });
++      f.put('wedge' + k, 'oakWedge', at, { roll: (f.s.objective?.id === 'dam' ? (f.s.objective.progress ?? 0) : 0) * 0.12 * Math.sin(f.t * 21), far: 90 });
+       if (f.is('bed', 'dam')) f.light('wedgeLight' + k, f.at(at, 0, 0.7, 0.5), 260, 4.5, 0xffc887);
+     } else if (f.has('dam/jet' + k)) {
+       const out = clamp(f.age('dam/jet' + k) / 1.5);
+@@ -161,7 +161,7 @@ function life(f: Frame) {
+     f.lamp('fordLamp', [NORTH[0] - 1.9, -42.68, NORTH[1] - 1.1], !gone, 60);
+     f.lamp('fordLamp2', [SOUTH[0] + 2.6, -42.83, SOUTH[1] + 1.6], !gone, 60);
+     for (let k = 0; k < LOADS; k++) {
+-      const over = f.has('life/ford/over' + k), up = f.has('life/ford/up' + k), model = (['shield', 'shield', 'shawl', 'drum'] as const)[k], size = k === 3 ? 0.55 : 1;
++      const over = f.has('life/ford/over' + k), up = f.has('life/ford/up' + k), model = (['shield', 'shield', 'coatHeap', 'drum'] as const)[k], size = k === 3 ? 0.55 : 1;
+       if (k === 1 && lost) { const t = f.age('life/shield'); if (t < 7) f.put('load/ford1', 'shield', [NORTH[0] - 0.8 + 0.2 * t, -42.8 - 0.23 * t, NORTH[1] + 0.8 * t], { yaw: t, pitch: 0.2 }); continue; }
+       if (up && !over) { if (he?.anim === 'carry') f.put('load/ford' + k, model, f.at(he.at, 0, k < 2 ? 1.12 : 1, k < 2 ? 0.26 : -0.36, he.yaw), { yaw: he.yaw, pitch: k < 2 ? 1.45 : 0, size }); else if (he) f.put('load/ford' + k, model, f.at(he.at, 0.5, 0.05, 0, he.yaw), { ground: true, size }); continue; }
+       const [x, z] = over ? [SOUTH[0] + 2.5 - 0.7 * k, SOUTH[1] + 0.1 - 0.35 * k] : [NORTH[0] - 1 - 0.5 * k, NORTH[1] - 0.4 - 0.25 * k];
+@@ -173,9 +173,9 @@ function life(f: Frame) {
+   if (him) {
+     // Lying down, the chest is where the knees were.
+     const flat = him.anim === 'knockdown';
+-    f.put('jacket', 'lifeVest', f.at(him.at, 0, flat ? 0.3 : 1.22, flat ? 0.55 : 0, him.yaw), { yaw: him.yaw, pitch: flat ? 1.5 : 0, far: 120 });
++    f.put('jacket', 'lifeJacket', f.at(him.at, 0, flat ? 0.3 : 1.22, flat ? 0.55 : 0, him.yaw), { yaw: him.yaw, pitch: flat ? 1.5 : 0, far: 120 });
+   }
+-  if (f.active('life/vest')) { lie(f, 'hook', 'pole', HOOK, -37.7, { size: 0.7 }); f.put('jacketLeft', 'lifeVest', [HOOK[0], -36.55, HOOK[1]], { yaw: 0.6 }); f.light('hookLight', [HOOK[0], -36.2, HOOK[1] - 0.5], 90, 4, 0xffc887); }
++  if (f.active('life/vest')) { lie(f, 'hook', 'pole', HOOK, -37.7, { size: 0.7 }); f.put('jacketLeft', 'lifeJacket', [HOOK[0], -36.55, HOOK[1]], { yaw: 0.6 }); f.light('hookLight', [HOOK[0], -36.2, HOOK[1] - 0.5], 90, 4, 0xffc887); }
+   // The one in the mud, his friends, and the boot that stays.
+   if (!under(150)) {
+     const deep = who('stuck'), near = who('stuck', 1), far = who('stuck', 2), out = f.has('life/stuck/free'), hole = inBed(MUD, 0, -43.98);
+@@ -194,23 +194,23 @@ function life(f: Frame) {
+     const y = -40.21, top = y + 0.825, here: Vec3 = [TABLE[0], top, TABLE[1]], over = f.has('life/table/over'), rebuilt = f.age('life/table/again'), age = (id: string) => { const t = f.age('life/table/' + id); return t < 0 || (rebuilt >= 0 && rebuilt < t) ? -1 : t; };
+     lie(f, 'toyTable', 'table', TABLE, y);
+     const burst = age('middle'), left = age('left'), right = age('right');
+-    f.put('toyRiver', 'toyRiver', here, { roll: over ? 0.5 : 0 });
++    f.put('toyRiver', 'tableRiver', here, { roll: over ? 0.5 : 0 });
+     if (!over) {
+       const fall = burst < 0 ? 0 : clamp(burst / 0.35), full = burst >= 0 ? 1 - clamp(burst / 1.4) : f.has('life/table/pour') ? clamp((f.age('life/table/pour') - 1) / 4) : 0;
+-      f.put('toyDam', 'toyDam', f.at(here, 0, 0.02, 0.14 * fall), { pitch: 1.45 * fall });
+-      if (full > 0) f.put('toyLake', 'toyWater', f.at(here, 0, 0.035 + 0.07 * full, -0.18), {});
+-      if (burst >= 0 && burst < 6) f.put('toyFlood', 'toyWater', f.at(here, 0, 0.05, 0.1 + 0.2 * clamp(burst * 2)), { size: 1.05 });
++      f.put('toyDam', 'stickDam', f.at(here, 0, 0.036, 0.14 * fall), { pitch: 1.45 * fall });
++      if (full > 0) f.put('toyLake', 'tableWater', f.at(here, 0, 0.035 + 0.07 * full, -0.18), {});
++      if (burst >= 0 && burst < 6) f.put('toyFlood', 'tableWater', f.at(here, 0, 0.05, 0.1 + 0.2 * clamp(burst * 2)), { size: 1.05 });
+       if (burst >= 0 && burst < 1.1) for (let i = 0; i < 4; i++) f.put('toySpill' + i, 'spray', f.at(here, 0.12 * (i - 1.5), -0.15 - 0.5 * burst, 0.42 + 0.1 * burst), { size: 0.4 });
+       for (const [k, [x, t]] of ([[-0.25, left], [0.25, right], [0, burst]] as const).entries()) {
+         const off = t < 0 ? 0 : clamp(t / 0.6);
+-        f.put('toyPeg' + k, 'toyPeg', f.at(here, x + (x || 0.3) * 1.5 * off, 0.03 + 0.12 * Math.sin(off * Math.PI), 0.03 + 0.2 * off), { roll: off * 1.4 });
++        f.put('toyPeg' + k, 'stickPeg', f.at(here, x + (x || 0.3) * 1.5 * off, 0.03 + 0.12 * Math.sin(off * Math.PI), 0.03 + 0.2 * off), { roll: off * 1.4 });
+       }
+     }
+     f.lamp('toyLamp', f.at(here, -0.5, 0.03, -0.2), true, 130);
+   }
+   const burnt = f.age('life/wedges');
+-  if (burnt < 0) lie(f, 'spares', 'spareWedges', CRATE, -39.9, { yaw: 0.4 });
+-  else if (burnt < 240) { const u = clamp(burnt / 3) * (1 - clamp((burnt - 200) / 40)), p: Vec3 = [CRATE[0], -39.86, CRATE[1]]; if (burnt < 150) lie(f, 'spares', 'spareWedges', CRATE, -39.9, { yaw: 0.4 }); f.put('sparesBurn', 'torchFire', f.at(p, 0, 0.35), { size: 0.4 + 1.1 * u, far: 200 }); f.light('sparesLight', f.at(p, 0, 1), 2300 * u * flicker(f, 31), 14, FIRE, 160); }
++  if (burnt < 0) lie(f, 'spares', 'wedgeCrate', CRATE, -39.9, { yaw: 0.4 });
++  else if (burnt < 240) { const u = clamp(burnt / 3) * (1 - clamp((burnt - 200) / 40)), p: Vec3 = [CRATE[0], -39.86, CRATE[1]]; if (burnt < 150) lie(f, 'spares', 'wedgeCrate', CRATE, -39.9, { yaw: 0.4 }); f.put('sparesBurn', 'torchFire', f.at(p, 0, 0.35), { size: 0.4 + 1.1 * u, far: 200 }); f.light('sparesLight', f.at(p, 0, 1), 2300 * u * flicker(f, 31), 14, FIRE, 160); }
+   // Folded, with a helmet on it. The helmets of both, once both have gone.
+   lie(f, 'kit', 'kit', HEAP, -39.4, { yaw: 0.7 });
+   lie(f, 'kitHelmet', 'helmet', [HEAP[0] + 0.05, HEAP[1]], -39.22, { ground: false, yaw: 2 });
+@@ -298,7 +298,7 @@ function town(f: Frame) {
+     const [x, y, z] = him.position, here: Vec3 = [x, y, z], pool = Math.hypot(x - ANGLER.pool[0], z - ANGLER.pool[1]) < 1, seat = Math.hypot(x - ANGLER.seat[0], z - ANGLER.seat[1]) < 0.4, west = Math.PI / 2;
+     if (!pool) lie(f, 'hisCooler', 'cooler', [ANGLER.seat[0] + 0.9, ANGLER.seat[1] + 0.75], -40.3, { yaw: 0.3 });
+     if (!pool) f.lamp('anglerLamp', [ANGLER.seat[0] + 0.9, -39.86, ANGLER.seat[1] + 0.7], true, 90);
+-    if (f.active('life/cup')) f.put('hisCup', 'cup', [ANGLER.seat[0] + 1.1, -39.86, ANGLER.seat[1] + 0.85], {});
++    if (f.active('life/cup')) f.put('hisCup', 'tinMug', [ANGLER.seat[0] + 1.1, -39.86, ANGLER.seat[1] + 0.85], {});
+     if (seat || pool) {
+       const yaw = pool ? face(here, across(0, y, 4)) : west, u = f.t % 44, hush = f.recent('life/angler/hush', 7), bite = u > 33 && u < 41 && !wild;
+       lie(f, 'hisChair', 'chair', [x, z], y + 0.05, { yaw });

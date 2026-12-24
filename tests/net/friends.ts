@@ -129,7 +129,7 @@ export class Evening {
     for (const [i, p] of game.s.players.entries()) {
       const was = this.before.get(p.id), f = this.friends.find((x) => x.net?.playerId === p.id && !x.busy);
       this.before.set(p.id, structuredClone(p));
-      if (!was || !f?.mirror || Math.abs(this.time.now - f.brought) < 1500 || was.vehicle !== null || p.vehicle !== null || was.stance === 'dead' || this.truths.get(this.room['tick'])!.events.some((e) => ((e.type === 'brought' || e.type === 'moved') && e.player === p.id) || (e.type === 'mission' && e.phase === 'restore'))) continue;
+      if (!was || !f?.mirror || Math.abs(this.time.now - f.brought) < 1500 || was.vehicle !== null || p.vehicle !== null || was.stance === 'dead' || inOtherHands(was) || inOtherHands(p) || this.truths.get(this.room['tick'])!.events.some((e) => ((e.type === 'brought' || e.type === 'moved') && e.player === p.id) || (e.type === 'mission' && e.phase === 'restore'))) continue;
       const { world } = f.level, state = world.course?.state;
       if (world.course && game.world.course) world.course.state = game.world.course.state;
       this.stepped++;
@@ -316,7 +316,7 @@ export class Friend {
       }
     });
     this.net.onStart((s) => {
-      if (s.mission === this.level.mission.id) { this.mirror.reset(s.broken); return; }
+      if (s.mission === this.level.mission.id) { this.mirror.reset(s.broken); this.brought = evening.time.now; return; }
       // The page loads again. It comes back as the same player.
       const { token } = this.net as unknown as { token: string };
       (this.net as unknown as { end(): void }).end();

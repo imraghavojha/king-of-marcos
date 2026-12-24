@@ -148,6 +148,8 @@ export interface Inventory {
   frame: InputFrame;
   /** The steps of this tick, when it is not just the one in `frame`. */
   moves?: InputFrame[];
+  /** Until this tick whoever he drags may lag behind. */
+  late?: number;
   previous: number;
   slot: number;
   guns: WeaponId[];

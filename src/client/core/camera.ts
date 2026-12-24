@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
+import { lensDip } from '../../shared/dive.ts';
 import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
@@ -58,6 +59,7 @@ export class ChaseCamera {
   /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
   guide: { at: Vec3; pull: number; wider: number; back: number } | null = null;
   private idle = 0;
+  private dip = 0;
   private lean = 0;
   private wider = 0;
   private further = 0;
@@ -171,6 +173,8 @@ export class ChaseCamera {
     // The blow drives the lens back too, as far as there is room.
     const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
+    // Under water with him, and out of it with him.
+    if (world?.dive) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
 
     camera.position.fromArray(this.position);
     camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');

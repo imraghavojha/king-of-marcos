@@ -1,0 +1,193 @@
+diff --git a/src/client/characters/army/compute.ts b/src/client/characters/army/compute.ts
+index 8dd211c8..74cedf34 100644
+--- a/src/client/characters/army/compute.ts
++++ b/src/client/characters/army/compute.ts
+@@ -1,7 +1,8 @@
+ import { BONES, FRAME_WORDS, STORED } from './data.ts';
++import { LEG_WORDS, planted } from '../motion/crowd.wgsl.ts';
+ 
+ /** Words per pose command. See `pose` below for the layout. */
+-export const COMMAND_WORDS = 36;
++export const COMMAND_WORDS = 36 + LEG_WORDS;
+ // The 40-joint chain has high register pressure. Small groups let a nearby crowd occupy more cores.
+ export const POSE_GROUP = 8;
+ export const BONE_WORDS = BONES * 12;
+@@ -50,7 +51,7 @@ fn plant(hip: u32, goal: vec3f) {
+   let along = (l1 * l1 + len * len - l2 * l2) / (2.0 * len); let knee = a + x * along + pole * sqrt(max(l1 * l1 - along * along, 0.0)); let foot = a + x * len;
+   G[hip] = qmul(between(normalize(k - a), normalize(knee - a)), G[hip]); G[hip + 1u] = qmul(between(normalize(f - k), normalize(foot - knee)), G[hip + 1u]); P[hip + 1u] = knee; P[hip + 2u] = foot;
+ }
+-
++${planted.functions}
+ // The prop axes come from rig.py. The weapon is modelled along the first knuckle line.
+ const shaftR = vec3f(-0.38009, 0.44920, -0.80855);
+ const shaftL = vec3f( 0.38009, 0.44920, -0.80855);
+@@ -120,7 +121,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
+   let fa = commands[c + 4u]; let fb = commands[c + 5u]; let ua = commands[c + 6u]; let ub = commands[c + 7u];
+   let t0 = unpack2x16unorm(commands[c + 8u]); let t1 = unpack2x16unorm(commands[c + 9u]); let w0 = unpack2x16unorm(commands[c + 10u]); let bend = half2(commands[c + 11u]);
+   let look = half2(commands[c + 12u]); let lean = half2(commands[c + 13u]); let flinch = vec3f(half2(commands[c + 14u]), half2(commands[c + 15u]).x); let twist = half2(commands[c + 15u]).y;
+-  let slope = half2(commands[c + 16u]); let slotFlags = commands[c + 17u]; let slot = slotFlags & 0x1fffu; let fresh = (slotFlags & 0x2000u) != 0u; let near = (slotFlags & 0x4000u) != 0u; let grounded = (slotFlags & 0x8000u) != 0u; skeleton = (slotFlags >> 16u) & 3u;
++  let slope = half2(commands[c + 16u]); let slotFlags = commands[c + 17u]; let slot = slotFlags & 0x1fffu; let fresh = (slotFlags & 0x2000u) != 0u; let near = (slotFlags & 0x4000u) != 0u; let grounded = (slotFlags & 0x8000u) != 0u; skeleton = (slotFlags >> 16u) & 3u;${planted.flag}
+   let size = half2(commands[c + 18u]); let speed = half2(commands[c + 19u]); let gaze = half2(commands[c + 20u]);
+ 
+   appearance[slot*64u+60u] = commands[c+24u];
+@@ -148,7 +149,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
+   // Posture, lean, flinch and a turn of the hips against the shoulders when stepping sideways.
+   let X = vec3f(1.0, 0.0, 0.0); let Y = vec3f(0.0, 1.0, 0.0); let Z = vec3f(0.0, 0.0, 1.0);
+   if (skeleton == 0u) {
+-    L[0] = qmul(turn(Y, twist), L[0]);
++    L[0] = qmul(turn(Y, twist), L[0]);${planted.back}
+     let push = qmul(turn(X, -lean.x + flinch.z), qmul(turn(Z, -lean.y - flinch.x), turn(Y, -twist * 0.8 + flinch.y)));
+     let third = normalize(mix(vec4f(0.0, 0.0, 0.0, 1.0), push, 0.34)); L[1] = qmul(third, L[1]); L[2] = qmul(third, L[2]); L[3] = qmul(third, L[3]);
+     let part = qmul(turn(Y, look.x * 0.5), turn(X, look.y * 0.5)); L[4] = qmul(L[4], part); L[5] = qmul(L[5], part);
+@@ -208,7 +209,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
+   for (var b = 1u; b < BONES; b++) { let p = u32(parentOf(b)); G[b] = qmul(G[p], L[b]); P[b] = P[p] + qrot(G[p], restAt(b) - restAt(p)); }
+ 
+   // Feet follow the ground instead of a flat floor: lower the hips to the lower foot, then solve each leg.
+-  if (grounded && skeleton == 0u) {
++  ${planted.legs}if (grounded && skeleton == 0u) {
+     let left=P[22];let right=P[26];
+     let dl=dot(slope,left.xz);let dr=dot(slope,right.xz);
+     let low=min(left.y,right.y);
+diff --git a/src/client/characters/army/march.ts b/src/client/characters/army/march.ts
+index 3079a3c1..3ae1bfed 100644
+--- a/src/client/characters/army/march.ts
++++ b/src/client/characters/army/march.ts
+@@ -9,6 +9,8 @@ import { ANIMS } from '../../../shared/constants.ts';
+ import { bits, half2, unorm2 } from './crowd.ts';
+ import type { MotionData, Clip } from './data.ts';
+ import type { Outfit } from './outfit.ts';
++import { putFeet, treadOf, type Tread } from '../motion/army.ts';
++import { on } from '../motion/switch.ts';
+ 
+ export const death = ANIMS.indexOf('death');
+ export const wrap = (a: number) => a - Math.floor(a + 0.5);
+@@ -100,6 +102,8 @@ export class Man implements SoldierPose {
+   slopeZ = 0;
+   recoil = new Recoil();
+   planted = 0;
++  /** Feet and weight of motion/, none while their switches are off: see motion/switch.ts. */
++  tread?: Tread;
+   staging = 0;
+   duck = 0;
+   freeze = 0;
+@@ -394,7 +398,7 @@ export function pose(
+   } else m.cycle = Math.min(1, m.elapsed / clip.seconds);
+   // Once the simulation releases a strike, let the outgoing weapon follow through.
+   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
+-  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
++  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : on.rise && anim === 13 ? 1.8 : 6));
+   const load = seat >= FIRST_LIFE ? m.load : undefined;
+   hold(m, load);
+   const t = m.blend * m.blend * (3 - 2 * m.blend),
+@@ -454,6 +458,7 @@ export function pose(
+       m.slopeZ = sn * sx + cs * sz;
+     }
+   }
++  const tread = treadOf(c.data, m, t, near, seat, ctx.world, dt, fresh);
+   const trip = m.trip > 0.32 ? Math.sin((m.trip - 0.32) * 7.14) : 0;
+   const duck = Math.min(1, m.duck * 4) * (m.freeze ? 0.2 : 1);
+   const f = m.flinch,
+@@ -462,13 +467,14 @@ export function pose(
+   a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
+   a[o + 1] = bits(p[1] + m.seatY);
+   a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
+-  a[o + 3] = bits(m.yaw);
++  a[o + 3] = bits(tread ? tread.hips : m.yaw);
++  putFeet(a, o + 36, tread);
+   a[o + 8] = unorm2(fa, fb);
+   a[o + 9] = unorm2(ua, ub);
+   a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
+   a[o + 11] = half2(m.armMix, m.offset);
+   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
+-  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31, m.turn) : 0;
++  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
+   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
+   a[o + 15] = half2(m.push * f, 0);
+   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
+diff --git a/src/client/characters/army/mounts.ts b/src/client/characters/army/mounts.ts
+index 690d9562..81dec2fe 100644
+--- a/src/client/characters/army/mounts.ts
++++ b/src/client/characters/army/mounts.ts
+@@ -14,6 +14,7 @@ import { bits, type Crowd } from './crowd.ts';
+ import type { TextureCrowd } from './webgl.ts';
+ import type { Support } from './support.ts';
+ import type { Man } from './march.ts';
++import { hoofed, standOn } from '../motion/mount.ts';
+ 
+ const X = new Vector3(1, 0, 0),
+   Y = new Vector3(0, 1, 0),
+@@ -100,6 +101,8 @@ export class MountHorse {
+   private blend = 1;
+   private clock = 0;
+   private lastGait = '';
++  /** Hooves of motion/, none while the switch is off: see motion/switch.ts. */
++  private hoofed = hoofed();
+   private damage = 0;
+   private dirt = 0;
+   private slot = -1;
+@@ -315,6 +318,7 @@ export class MountHorse {
+       }
+       bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
+     }
++    if (this.hoofed?.show(this, this.clock, p, g, rest)) for (let b = 0; b < BONES; b++) bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
+     // The hands separate as the rider leans over the rising neck.
+     for (let i = 0; i < 2; i++) {
+       reinTravel(point, i ? 1 : -1, this.rider.open)
+@@ -408,6 +412,7 @@ export class Mounts {
+     this.support = support;
+   }
+   update(ctx: ClientContext, dt: number, frame: number, vehicles: VehicleState[]) {
++    standOn(ctx);
+     const before = ctx.previous?.vehicles;
+     for (const v of vehicles) {
+       if (v.kind !== 'horse') continue;
+diff --git a/src/client/characters/army/rig.ts b/src/client/characters/army/rig.ts
+index 981156eb..bbdfbd2b 100644
+--- a/src/client/characters/army/rig.ts
++++ b/src/client/characters/army/rig.ts
+@@ -1,5 +1,6 @@
+ import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+ import type { Man } from './march.ts';
++import { rigLegs } from '../motion/army.ts';
+ import { BONES, type MotionData, type Clip } from './data.ts';
+ 
+ const up = new Vector3(0, 1, 0),
+@@ -62,7 +63,8 @@ export class Rig {
+   sample(m: Man, time: number) {
+     const { a, b, u, v, q, p, rest, rot, pos } = this,
+       t = m.blend * m.blend * (3 - 2 * m.blend),
+-      h = m.outfit.look.height;
++      h = m.outfit.look.height,
++      tread = m.tread?.on ? m.tread : undefined;
+     const ready = m.recovery ?? (m.anim === 4 ? m.wall : m.ready);
+     a.set(m.body, m.cycle);
+     b.set(m.old, m.oldCycle);
+@@ -87,8 +89,9 @@ export class Rig {
+       if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, m.gaze * 0.4)).multiply(other.setFromAxisAngle(x, m.pitch * 0.4));
+       if (i >= 1 && i <= 3)
+         local
+-          .premultiply(other.setFromAxisAngle(z, (-m.turn - m.side * m.flinch) / 3))
+-          .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 + m.push * m.flinch) / 3));
++          .premultiply(other.setFromAxisAngle(z, (-(tread ? tread.right : m.turn) - m.side * m.flinch) / 3))
++          .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 - (tread ? tread.forward : 0) + m.push * m.flinch) / 3));
++      if (tread && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, tread.twist / 3));
+       if (i === 5) local.premultiply(other.setFromAxisAngle(x, m.recoil.head));
+       if (i === 3) local.premultiply(other.setFromAxisAngle(up, m.squeeze + m.recoil.shoulder));
+       if (seated) {
+@@ -99,7 +102,7 @@ export class Rig {
+       }
+       if (i === 0 && seat === 10) local.setFromAxisAngle(z, m.offset > 0.5 ? 1.57 : -1.57);
+       if (parent < 0) {
+-        q[0].setFromAxisAngle(up, m.yaw);
++        q[0].setFromAxisAngle(up, tread ? tread.hips : m.yaw);
+         p[0].copy(root).multiplyScalar(h).applyQuaternion(q[0]).add(temp.fromArray(m.position));
+         p[0].x += m.seatX + m.staggerX;
+         p[0].y += m.seatY;
+@@ -110,6 +113,7 @@ export class Rig {
+         q[i].multiplyQuaternions(q[parent], local);
+       }
+     }
++    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
+   }
+ }
+ 

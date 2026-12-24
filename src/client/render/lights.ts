@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../shared/types.ts';
 import { tsl, type Node } from './tsl.ts';
 import { frame } from './uniforms.ts';
-import { Hearths } from './fires.ts';
+import { CORE, Hearths } from './fires.ts';
 
 const { Fn, If, Loop, Break, textureLoad, float, ivec2, int, vec3, vec4, smoothstep, uniform, renderGroup } = tsl;
 
@@ -243,7 +243,7 @@ export class Lights {
     put(0, light.position.x, light.position.y, light.position.z, light.radius);
     put(1, light.color.r * power, light.color.g * power, light.color.b * power, (light.room ? 1 : 0) + light.layer * 2 + 0.49 * (light.spot ? (1 - Math.cos(Math.min(light.angle, Math.PI))) / 2 : 1));
     const edge = Math.cos(light.angle), core = Math.cos(light.angle * (1 - light.softness)), scale = light.spot ? 1 / Math.max(core - edge, 1e-3) : 0;
-    put(2, -light.direction.x * scale, -light.direction.y * scale, -light.direction.z * scale, light.spot ? -edge * scale : 1);
+    put(2, -light.direction.x * scale, -light.direction.y * scale, -light.direction.z * scale, light.spot ? -edge * scale : Hearths.takes(light) ? 10 + (light.fire * CORE) ** 2 : 1);
     if (light.layer && light.matrix) for (let r = 0; r < 4; r++) { const e = light.matrix.elements; put(5 + r, e[r], e[r + 4], e[r + 8], e[r + 12]); }
     if (light.room) { const { min, max } = light.room; put(3, min.x, min.y, min.z, 0); put(4, max.x, max.y, max.z, 0); }
   }
@@ -253,7 +253,7 @@ export class Lights {
  * Calls `shade` for every light that reaches a point. `direction` points at the light, `lux` is its light there.
  * Works in the vertex shader as well, because cells are found from the world position.
  */
-export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void): void => {
+export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node; core: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void): void => {
   Fn(() => {
     If(active.greaterThan(0), () => {
       const view = frame.view.mul(vec4(position, 1)).xyz.toConst(), depth = view.z.negate().max(NEAR).toConst();
@@ -270,7 +270,8 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
           const distance = square.sqrt().toConst(), direction = toLight.div(distance.max(1e-3)).toConst();
           const ratio = square.div(place.w.mul(place.w)), window = ratio.mul(ratio).oneMinus().max(0);
           const cone = smoothstep(0, 1, direction.dot(aim.xyz).add(aim.w));
-          const power = window.mul(window).div(square.max(0.02)).mul(cone).toVar(), kept = float(1).toVar();
+          // Flames are metres wide. As a mere point they would burn a white spot into the wall beside them and look pale in front of it.
+          const core = aim.w.sub(10).max(0).toConst(), power = window.mul(window).div(square.add(core).max(0.02)).mul(cone).toVar(), kept = float(1).toVar();
           If(tint.w.mod(2).greaterThan(0.75), () => {
             const low = textureLoad(lightSheet, ivec2(id, 3)).xyz, high = textureLoad(lightSheet, ivec2(id, 4)).xyz;
             const inside = position.sub(low).min(high.sub(position));
@@ -283,7 +284,7 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
             const p = vec4(position, 1).toConst(), row = (r: number): Node => textureLoad(lightSheet, ivec2(id, 5 + r)).dot(p);
             power.mulAssign(shadow(tint.w.mul(0.5).floor().sub(1), vec4(row(0), row(1), row(2), row(3)), direction));
           });
-          If(power.greaterThan(0), () => { shade({ direction, lux: tint.rgb.mul(power), distance }); });
+          If(power.greaterThan(0), () => { shade({ direction, lux: tint.rgb.mul(power), distance, core }); });
         });
       };
       Loop({ start: int(0), end: int(MOST_WIDE), name: 'k' }, ({ k }: Node) => {

@@ -56,9 +56,9 @@ export class Haze {
     const geo=new T.PlaneGeometry(2,2);
     this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*2),2).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     geo.setAttribute('hazeForm',this.form);geo.setAttribute('hazeLook',this.look);geo.setAttribute('hazeSun',this.sun);
-    const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),toward=varying(attribute('hazeSun','vec2'));
+    const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),sunward=varying(attribute('hazeSun','vec3')),toward=sunward.xy;
     const noise=api.surfaceNoise,p=uv().sub(.5).mul(2);
     // form: age 0..1, seed, how long it is drawn out, metres across.
     const coarse=form.w.mul(.055).clamp(.12,.5),drift=form.x.mul(.16);
@@ -74,7 +74,7 @@ export class Haze {
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
     mat.colorNode=api.smokeLight(look.xyz,lit);
-    mat.opacityNode=solid.mul(smoothstep(1,.62,p.length())).mul(look.w).mul(api.softEdge(.8)).mul(openView());
+    mat.opacityNode=solid.mul(smoothstep(1,.62,p.length())).mul(look.w).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.8,7,positionView.z.negate()),sunward.z));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -105,15 +105,15 @@ export class Haze {
     if(now-this.fell<900&&this.at.distanceTo(this.to.fromArray(at))<16)return;
     this.fell=now;this.at.fromArray(at);
     const r=this.particles.random,few=this.mesh?1:.5,world=this.ctx.world,rain=this.ctx.environment.weather==='rain'||this.ctx.environment.weather==='storm'?.3:1;
-    for(let i=0,n=Math.round(15*few);i<n;i++) {
+    for(let i=0,n=Math.round(20*few);i<n;i++) {
       const a=(i+r.next()*.8)*6.283/n,dx=Math.cos(a),dz=Math.sin(a),drag=.62;
       const free=Math.min(19,(world.raycast([at[0]+dx*reach*.5,at[1]+1.4,at[2]+dz*reach*.5],[dx,0,dz],20)?.distance??20)+reach*.5),out=Math.max(1.5,free-2)*drag;
-      const w=this.puff([at[0]+dx*reach*.5,at[1]+.7+r.next()*.7,at[2]+dz*reach*.5],[dx*out,.12+r.next()*.2,dz*out],3+r.next(),7.5+r.next()*2.5,i%3?pale:tint,(.36+r.next()*.1)*rain,4+r.next()*2,1.5);
+      const w=this.puff([at[0]+dx*reach*.5,at[1]+.9+r.next()*.9,at[2]+dz*reach*.5],[dx*out,.14+r.next()*.22,dz*out],3.4+r.next(),9+r.next()*2.5,i%3?pale:tint,(.62+r.next()*.14)*rain,5.5+r.next()*2.5,1.4);
       w.drag=drag;w.wind=.25;w.age=-r.next()*.12;if(w instanceof Wisp)w.stays=true;
     }
     for(let i=0,n=Math.round(8*few);i<n;i++) {
       const a=r.next()*6.283,out=reach*(.3+r.next()*1.1);
-      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5+r.next()*2,8+r.next()*2,i%2?pale:tint,(.26+r.next()*.08)*rain,5+r.next()*2,1.25);
+      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,9.5+r.next()*2.5,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
       w.drag=.45;w.wind=.5;w.age=-.2-r.next()*.5;if(w instanceof Wisp)w.stays=true;
     }
   }
@@ -145,9 +145,10 @@ export class Haze {
         side.crossVectors(back,along);
         m.makeBasis(along,side,back);m.scale(to.set(size*s,size,1));m.setPosition(w.pos);
         this.mesh.setMatrixAt(n,m);
-        this.form.setXYZW(n,t,w.seed,s,size*2);
+        // What hangs between houses opens slowly. Its share of holes grows with its age, so it is told a smaller one.
+        this.form.setXYZW(n,w.stays?.1+t*.34:t,w.seed,s,size*2);
         this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade);
-        this.sun.setXY(n,sun.dot(along),sun.dot(side));
+        this.sun.setXYZ(n,sun.dot(along),sun.dot(side),w.stays?1:0);
         n++;
         to.copy(w.pos).sub(camera.position);
         const far=-to.dot(back);

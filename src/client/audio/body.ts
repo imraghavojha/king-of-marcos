@@ -56,7 +56,8 @@ export class Players {
     if (pressed & Button.melee && p.stance === 'stand' && !p.stunt && p.vehicle === null && p.weapon !== 'knife' && p.weapon !== 'poleaxe') mixer.play(buttons & Button.sprint ? 'kick.swing' : 'shove', x, y + 1, z, trim, f);
     if (p.weapon !== t.weapon) {
       const cut = p.weapon === 'knife' || p.weapon === 'poleaxe';
-      if (own) mixer.play(cut ? 'blade.draw' : MECH.has(p.weapon) ? `mech.${p.weapon}.magIn` : 'pickup.gun', x, y, z, cut ? 0 : -5, f);
+      // With the picture running a gun says itself when it is in the hands (`draw` in touch.ts).
+      if (own && (cut || !this.scene.touch.linked)) mixer.play(cut ? 'blade.draw' : MECH.has(p.weapon) ? `mech.${p.weapon}.magIn` : 'pickup.gun', x, y, z, cut ? 0 : -5, f);
       t.weapon = p.weapon; t.step = -1; t.reload = 0;
     }
     this.reload(p, t, x, y, z, f, dt);
