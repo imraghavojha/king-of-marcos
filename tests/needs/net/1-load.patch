@@ -1,0 +1,131 @@
+diff --git a/src/shared/course.ts b/src/shared/course.ts
+index 22bcb68b..345f2436 100644
+--- a/src/shared/course.ts
++++ b/src/shared/course.ts
+@@ -539,6 +539,13 @@ export class Course {
+     at[2] = z;
+     return true;
+   }
++  /** Takes a point from where it stands on its piece at one tick to the same place on it at another, earlier or later. */
++  shift(at: Vec3, from: number, to: number) {
++    const i = from === to ? -1 : this.under(at, from);
++    if (i < 0) return;
++    const was = this.placed(i, from), is = this.placed(i, to);
++    if (was !== is) at.splice(0, 3, ...toWorld(is.pose, toLocal(was.pose, at)));
++  }
+   open(e: { id: string; on?: string }) {
+     return !this.state.shut.includes(e.id) && (e.on === undefined || this.here(this.piece(e.on)));
+   }
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index 25ba1b6b..2fbe6250 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -297,7 +297,7 @@ export class Game implements Sim {
+     // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
+     this.crowd = new Crowd();
+     remap(this);
+-    for (const k of this.s.kit) delete k.moves;
++    for (const k of this.s.kit) { delete k.moves; delete k.behind; delete k.stood; }
+     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
+     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
+     this.events.length = 0;
+diff --git a/src/sim/players.ts b/src/sim/players.ts
+index d8e8be27..badd2ce4 100644
+--- a/src/sim/players.ts
++++ b/src/sim/players.ts
+@@ -405,6 +405,24 @@ function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
+     shoot(g, id, o, [-Math.sin(h) * Math.cos(v), Math.sin(v), -Math.cos(h) * Math.cos(v)], p.id);
+   }
+ }
++/**
++ * The tick his first step in this one begins at. Online he does not take one step in every tick: while his line is stuck he takes none,
++ * and then as many come late as he has missed, or fewer, or more. The load he rides on does not wait, and whoever has not moved with it
++ * would find nobody under him. So he goes on from the tick he had come to. What he has missed for good he makes up tick by tick, on his piece.
++ */
++function begins(g: Game, p: PlayerState, k: Inventory, steps: number) {
++  const now = g.s.time;
++  // A mission has put him somewhere else while he waited. That was in the tick before this one, and there he belongs to it.
++  if (k.stood && dist(k.stood, p.position) > 0.25) { p.clock = now - 1; delete k.behind; }
++  const late = k.behind ?? 0, from = now - 1 - late;
++  if (!steps) { k.behind = late + 1; k.stood = [...p.position]; return from; }
++  delete k.stood;
++  // Otherwise he was dead, or in other hands.
++  const known = p.clock === from, left = known && !inOtherHands(p) ? Math.max(0, late + 1 - steps) : 0, stays = left && left - Math.max(1, left >> 2), to = now - steps - stays;
++  if (stays) k.behind = stays; else delete k.behind;
++  if (known && from !== to && p.vehicle === null && (!p.stunt || p.stunt.kind === 'skid') && p.velocity[1] <= 0) g.world.course!.shift(p.position, from, to);
++  return to;
++}
+ export function playerTick(g: Game, i: number) {
+   const p = g.s.players[i],
+     k = g.s.kit[i],
+@@ -422,8 +440,9 @@ export function playerTick(g: Game, i: number) {
+   const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
+   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
+   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
++  const first = world.course ? begins(g, p, k, moves.length) : 0;
+   moves.forEach((move, n) => {
+-    if (world.course) p.clock = g.s.time - moves.length + n;
++    if (world.course) p.clock = first + n;
+     stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
+   });
+   if (world.course) stuntChanged(g, p, before);
+diff --git a/src/sim/state.ts b/src/sim/state.ts
+index 5ef8bf0b..a6f66e36 100644
+--- a/src/sim/state.ts
++++ b/src/sim/state.ts
+@@ -148,6 +148,10 @@ export interface Inventory {
+   frame: InputFrame;
+   /** The steps of this tick, when it is not just the one in `frame`. */
+   moves?: InputFrame[];
++  /** On moving ground: so many ticks he still stands behind it, because steps of his have not come. */
++  behind?: number;
++  /** Where that was, as long as none has come. */
++  stood?: Vec3;
+   /** Until this tick whoever he drags may lag behind. */
+   late?: number;
+   previous: number;
+diff --git a/tests/net/load.test.ts b/tests/net/load.test.ts
+new file mode 100644
+index 00000000..b93e071f
+--- /dev/null
++++ b/tests/net/load.test.ts
+@@ -0,0 +1,39 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import type { CourseDef } from '../../src/shared/course.ts';
++import type { InputFrame, Vec3 } from '../../src/shared/types.ts';
++import { startPiece } from '../../src/sim/heave.ts';
++import { arena } from '../sim/arenas.ts';
++import { Evening, LINES } from './friends.ts';
++
++/** A load that swings off with 16 m/s, like the crane's in mission 14. */
++const course: CourseDef = { pieces: [{ id: 'load', at: [0, 20, 0], blocks: [{ at: [0, -0.5, 0], half: [2, 0.5, 2] }], keys: [{ t: 1, move: [8, 0, 0], ease: 'fall' }, { t: 9, move: [136, 0, 0], ease: 'linear' }] }] };
++
++for (const ping of [80, 150]) test(`who rides on a load that flies stays on it while his line is stuck, at ${ping} ms`, async () => {
++  const e = new Evening(LINES[ping], 1, { mission: arena({ start: [0, 20, 0], course }) }), hand = (moveX: number) => (t: number): Partial<InputFrame> => ({ moveX: t % 40 < 20 ? moveX : -moveX });
++  await e.arrive('arena');
++  await e.arrive();
++  const seats: Vec3[] = [[-1, 20, 0.6], [1, 20, -0.6]], { game, friends } = e;
++  seats.forEach((at, i) => { game.s.players[i].position = [...at]; });
++  for (const f of friends) f.hand = () => ({});
++  await e.run(1.7);
++  for (const f of friends) { f.pulls.length = f.worst.length = f.steps = 0; f.hand = hand(0.3); }
++  startPiece(game, 'load');
++  const load = game.world.course!, off: string[] = [];
++  // Nothing of him arrives for a third of a second, and once for longer than the room waits for anybody.
++  for (const ms of [0, 330, 0, 270, 0, 1300, 0, 400, 0, 0]) {
++    if (ms) e.stall(friends[0], ms);
++    for (let i = 0; i < 8; i++) {
++      await e.run(0.1);
++      game.s.players.forEach((p, n) => { if (load.under(p.position, p.clock!) < 0 || p.stance !== 'stand') off.push(`${n} at ${(e.time.now / 1000).toFixed(1)}`); });
++    }
++  }
++  const shift = load.pose(0, game.s.time).p[0];
++  e.end();
++  assert.ok(shift > 90, 'the load flies');
++  assert.deepEqual(off, [], 'the server has everybody on the load');
++  for (const f of friends) {
++    const worst = Math.max(0, ...f.worst.map((w) => w.jerk));
++    assert.ok(worst < 2, `the picture of friend ${f.n} jumps by ${worst.toFixed(2)} m`);
++  }
++});

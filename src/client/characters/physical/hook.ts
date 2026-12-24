@@ -16,13 +16,13 @@ import { PlayerBody, struggle, type State } from './player.ts';
 
 type Told = Extract<SimEvent, { type: 'body' }>;
 let api: typeof RAPIER | null = null, asked = false;
-/** True once the engine is there. */
-function engine(): boolean { if (!asked) { asked = true; void import('@dimforge/rapier3d-compat').then(async (m) => { await m.default.init(); api = m.default; }).catch((e) => console.warn('No physical bodies:', e)); } return api !== null; }
+/** The engine once it is there; the first call sends for it. */
+export function engine(): typeof RAPIER | null { if (!asked) { asked = true; void import('@dimforge/rapier3d-compat').then(async (m) => { await m.default.init(); api = m.default; }).catch((e) => console.warn('No physical bodies:', e)); } return api; }
 export const wanted = (ctx: ClientContext) => ctx.params.get('body') === '2';
 
 /** What of the game a body can feel. One for everybody; `me` is whoever is being asked for. */
 export class GameGround implements Ground {
-  ctx!: ClientContext; me = -1; private readonly far = new Float32Array(16);
+  ctx!: ClientContext; me = -1; soldier = -1; who = 0; private readonly far = new Float32Array(16);
   floor(x: number, z: number, max: number) { const w = this.ctx.world, y = w.floorBelow?.(x, z, max) ?? w.groundHeight(x, z); return Number.isFinite(y) ? y : w.groundHeight(x, z); }
   grip() { const e = this.ctx.environment; return clamp(0.95 - (e.wetness ?? 0) * 0.3 - (e.snow ?? 0) * 0.45, 0.2, 1); }
   near(x: number, y: number, z: number, r: number, out: Thing[]) {
@@ -36,7 +36,7 @@ export class GameGround implements Ground {
     if (w) for (const i of w.nearby(x, z)) { const b = w.boxes[i], p = b.panel; if (!(w.hp[i] > 0) || b.cp < 0.98 || p.kind === 'roof' || p.kind === 'floor' || b.maxY < y + 0.3 || b.minY > y + 1.9) continue; const door = p.opening; if (door && this.through(b, x, z, door)) continue; const top = p.center[1] + p.half[1]; put(top < y + 1.25 ? 'rail' : 'wall', p.center[0], p.center[1], p.center[2], p.half[0], p.half[1], p.half[2], Math.atan2(b.s, b.c), 0, 0); }
     for (const v of ctx.snapshot?.vehicles ?? []) { const h = handling[v.kind]; if (Math.abs(v.position[0] - x) + Math.abs(v.position[2] - z) > r + 8) continue; const [qx, qy, qz, qw] = v.rotation, tall = (vehicleHeight[v.kind] || 1) / 2; put('car', v.position[0], v.position[1] + tall, v.position[2], h.width, tall, h.length, Math.atan2(2 * (qx * qz + qw * qy), 1 - 2 * (qx * qx + qy * qy)), v.velocity[0], v.velocity[2]); }
     for (const p of ctx.snapshot?.players ?? []) if (p.id !== this.me && p.stance === 'stand') put('man', p.position[0], p.position[1] + 0.85, p.position[2], 0.22, 0.85, 0.22, 0, p.velocity[0], p.velocity[2]);
-    const m = ctx.snapshot?.soldiers; if (m) for (let i = 0; i < m.count; i++) if (Math.abs(m.x[i] - x) < r + 0.3 && Math.abs(m.z[i] - z) < r + 0.3) put('man', m.x[i], m.y[i] + 0.85, m.z[i], 0.22, 0.85, 0.22, 0, 0, 0);
+    const m = ctx.snapshot?.soldiers; if (m) for (let i = 0; i < m.count; i++) if (m.id[i] !== this.soldier && Math.abs(m.x[i] - x) < r + 0.3 && Math.abs(m.z[i] - z) < r + 0.3) put('man', m.x[i], m.y[i] + 0.85, m.z[i], 0.22, 0.85, 0.22, 0, 0, 0);
     return n;
   }
   /** Nobody leans on the air in a doorway. */

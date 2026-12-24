@@ -293,6 +293,7 @@ export function merciful(g: Game, i: number, p: PlayerState, d: number): boolean
     if (a.maimed[i] & DEAD) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
     a.maimed[i] = (a.maimed[i] & ~DEAD & ~KNEE) | YIELD;
     m.to = to ?? [b.x[i], b.y[i], b.z[i]];
+    shows(g, i, '');
     spared(g, i);
     return true;
   };

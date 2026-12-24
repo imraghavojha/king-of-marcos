@@ -213,7 +213,7 @@ const farVertex = `
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aNormal; layout(location = 2) in vec4 aTint; uniform vec3 uCorner;
 ${LIGHT}
 out vec3 vTint; out vec2 vUv;
-void main() { vec3 p = aPos + uCorner; light(p, aNormal.xyz, 1., 0.); vTint = aTint.rgb * aTint.rgb; vUv = aPos.xz / 64.; gl_Position = uViewProj * vec4(p, 1.); }`;
+void main() { vec3 p = aPos + uCorner; light(p, aNormal.xyz, 1., 0.); vTint = mix(aTint.rgb * aTint.rgb * (1. - .42 * uWet), vec3(.7, .73, .78), min(1., uWhite * 1.3) * smoothstep(.8, .95, aNormal.y)); vUv = aPos.xz / 64.; gl_Position = uViewProj * vec4(p, 1.); }`;
 const farFragment = `${SHADE}
 in vec3 vTint; in vec2 vUv; uniform sampler2D uGrain; void main() { color = show(lit(vTint * (texture(uGrain, vUv * 24.).r * 2.))); }`;
 
