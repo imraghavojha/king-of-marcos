@@ -63,3 +63,19 @@ Answers come as messages in your session.
 Known on 23 December, not yours: five tests in `tests/stage/stage.test.ts`, some in `tests/missions` for missions that are being rewritten, and `tools/perf/load.test.mjs`, which needs files that stay on the Mac.
 
 A run that plays no games, skips a file or prints nothing has shown nothing. Say so instead of calling it a pass.
+
+## Borrow a processor
+
+Tests, lab games and measurements that need no graphics chip don't have to run on the Mac:
+
+```sh
+tools/cloud/send.sh node --test --experimental-strip-types --no-warnings tests/sim/acts.test.ts
+tools/cloud/send.sh npm run -s lab -- moments 13
+SEND_FILES='src/sim tests/sim' tools/cloud/send.sh ...   # only these changes on top of the last commit
+```
+
+It pushes the code as it lies here now (tracked files and new source files, never `refs/`, `data/` or built files), without files whose changes hold a home path, a private address, a key or a mail address (it names them: those go as they were in the last commit), as a branch `run/<id>`, waits, prints what the command said, ends with its code and deletes the branches. Whatever the command puts into `$OUT_DIR` comes back to `reports/ran/<id>/`. Quote a command with `;` or `*` as `sh -c '...'`. Split long suites into several sends, they run side by side.
+
+On a cloud machine, once `tools/cloud/setup.sh --no-check` has run: `tools/cloud/runner.sh`, nine minutes in the foreground, again and again. Three jobs at a time per machine, one runner per machine.
+
+Not for: pictures, films and timings (they need the Mac or the XPS), and tests of built files that you have only just made yourself.

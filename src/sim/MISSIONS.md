@@ -92,7 +92,8 @@ export default {
 | `beats` | Things that can happen, in any order |
 | `big` | The big moment, step by step. See [SETPIECES.md](SETPIECES.md) |
 | `nudge` | Called after 45 s without progress. Returns actions, usually one spoken line |
-| `quiet` | Nobody is added and nobody is sent until `{ director: true }` |
+| `quiet: true` | Nobody is added and nobody is sent until `{ director: true }` |
+| `quiet: 'no waves'` | Between the two: nobody new comes, no phone, no gifts, but the groups you have put there do more than wait. They join a fight in turns with pauses in between, get ideas of their own, the nearest one comes to look after 25 s without a fight, and in a pause nobody shoots at somebody who is nearly down. Men with `calm`, or `steady` for good, stay in their scene, bosses and big moments are untouched. Also `{ director: 'no waves' }` in the middle of an act |
 | `pace: 'walk'` | Everybody walks unless he sprints. Ends with the act or with `{ pace: 'run' }` |
 | `breath: 35` | So many seconds of real silence at the start: nobody is sent, whatever asks for it. For the act after a big moment |
 | `enter: 'done'` | Only the end of the act before leads here, not walking in. For acts that share their ground |

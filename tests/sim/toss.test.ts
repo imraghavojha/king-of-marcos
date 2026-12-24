@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { gait } from '../../src/shared/gait.ts';
 import { Game } from '../../src/sim/index.ts';
 import { Button as B, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import { tossArc } from '../../src/shared/toss.ts';
@@ -134,6 +135,36 @@ test('men already fighting do not care, and a shot ends the walk at once', () =>
   h.runtime.act({ group: 'watch', pose: 'join' });
   run(h, 1);
   assert.equal(h.s.lures.length, 0);
+});
+test('a noise keeps him as much longer as somebody who creeps is slower now: he looks round twice, and once more on his way home', () => {
+  const was = gait.on, away: number[] = [];
+  try {
+    for (const on of [false, true]) {
+      gait.on = on;
+      const g = range('bottle', [levy(6, -20)]), b = g.s.army.view, home = [b.x[0], b.z[0], b.yaw[0], b.pose[0]], stops: string[] = [];
+      toss(g);
+      let gone = 0, rounds = 0, side = 0;
+      for (let t = 0; t < 1200; t++) {
+        const l = g.s.lures[0], stage = l?.stage;
+        run(g, 1);
+        assert.ok(b.pose[0] > 0, 'nobody wakes');
+        if (stage && stage !== stops.at(-1)) stops.push(stage);
+        if (stage) gone++;
+        // Left and right of the pieces, as far as he turns his head at his first stop.
+        if (stage === 'look' && stops.length === 4) {
+          const d = b.yaw[0] - Math.atan2(b.x[0] - l.to[0], b.z[0] - l.to[2]), off = Math.atan2(Math.sin(d), Math.cos(d)), now = Math.abs(off) > 0.6 ? Math.sign(off) : side;
+          if (now !== side) { rounds += 0.5; side = now; }
+        }
+      }
+      assert.deepEqual(stops, on ? ['hear', 'stare', 'go', 'look', 'back', 'look', 'back'] : ['hear', 'stare', 'go', 'look', 'back']);
+      assert.equal(rounds, on ? 2 : 1);
+      assert.ok(Math.hypot(b.x[0] - home[0], b.z[0] - home[1]) < 0.3 && Math.abs(b.yaw[0] - home[2]) < 0.01 && b.pose[0] === home[3], 'he is back in his place');
+      assert.equal(g.s.lures.length, 0);
+      away.push(gone);
+    }
+  } finally { gait.on = was; }
+  // 2.65 m/s against 1.5. Much longer than that and he would look stupid.
+  assert.ok(away[1] / away[0] > 1.6 && away[1] / away[0] < 2.2, away.join(' and '));
 });
 test('he walks round a wall to get there', () => {
   const g = range('bottle', [levy(6, -20)], { buildings: [building(wall([3, 1.5, -20], [0.15, 1.5, 4], { health: 9999 }))] });

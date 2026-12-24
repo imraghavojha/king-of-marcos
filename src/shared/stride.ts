@@ -12,8 +12,6 @@ import { UNITS } from './constants.ts';
 
 /** What the numbers in the code were written for. */
 export const WAS = { walk: 1.6, jog: 4.8, sprint: 7.65 } as const;
-/** And how fast he was then when he crept. */
-const CREPT = 2.65;
 
 /** Metres per second as they stand in the code to metres per second as they are gone. */
 export function fit(v: number): number {
@@ -103,13 +101,16 @@ export function storm(v: number, flees: number, gear: Gear, more = 1): number {
 
 /**
  * THE FOURTH RULE. A time in which somebody on foot has to have come from here to there, in ticks or in seconds, is longer by as much as he
- * is slower: a third, of which a quarter is the pace and the rest getting going. `sneaks`: he has to do it crouched, and there he has lost most.
+ * is slower: a third, of which a quarter is the pace and the rest getting going.
  */
-export const stretch = (time: number, sneaks = false) => (gait.on ? time * (sneaks ? CREPT / PACE.crouch : WAS.sprint / PACE.sprint) * 1.06 : time);
+export const stretch = (time: number) => (gait.on ? time * STRETCH : time);
+const STRETCH = (WAS.sprint / PACE.sprint) * 1.06;
 
 /** What an eye gathers while he passes, for the same way and not for the same time: whoever crept past unseen still does. Standing about is standing about. */
 export const glimpse = (speed: number, crouched: boolean) =>
   !gait.on || speed <= 1 ? 1 : crouched ? PACE.crouch / CREPT : speed > fit(6) ? PACE.sprint / WAS.sprint : speed > fit(3) ? PACE.jog / WAS.jog : 1;
+/** How fast he was when he crept. */
+const CREPT = 2.65;
 /** `fit` for somebody who crouches: what used to be a number of metres a second for his careful steps. */
 export const crept = (v: number) => (gait.on ? (v * PACE.crouch) / CREPT : v);
 

@@ -4,7 +4,7 @@ import { releaseBytes } from './bytes.ts';
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from './context.ts';
 import { MANIFEST_URL, shardsFor, shardUrl, type Manifest, type ShardEntry } from './install-manifest.ts';
-import { registerWorker, savedManifest, saveShell } from './install-shell.ts';
+import { goBack, registerWorker, savedBuild, savedManifest, saveShell } from './install-shell.ts';
 import { openStore, type PackStore } from './install-store.ts';
 import type { FromInstaller, InstallProblem, ToInstaller } from './install-worker.ts';
 
@@ -43,9 +43,16 @@ export interface InstalledAssets extends AssetStore {
   /** Downloads the whole tier. Once it is complete the game also opens and plays with no connection. */
   ensureAll(onProgress?: Progress): Promise<void>;
   /** A newer version is on the server. This version keeps working until apply() has everything, then the page reloads. */
-  readonly update: { bytes: number; apply(onProgress?: Progress): Promise<void> } | null;
+  readonly update: {
+    build: string; bytes: number; apply(onProgress?: Progress): Promise<void>;
+    /** Opens the newer version at once. Only its page files are fetched before the page reloads, the rest arrives as on a first visit.
+     * Rejects after `within` ms, and then this page is never reloaded, however late they arrive: somebody may be playing. */
+    open(within?: number): Promise<void>;
+  } | null;
 }
 
+/** In the session: the build that this window has already tried to open. */
+export const TRIED = 'kom-update';
 /** Opens the installed game, or starts installing it. In development it reads from assets/built unless the address has ?packs. */
 export async function openAssets(tier: TierName, params = new URLSearchParams(location.search)): Promise<AssetStore | InstalledAssets> {
   if (import.meta.env.DEV && !params.has('packs')) return devAssets();
@@ -64,9 +71,16 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
   const reader = new Reader(manifest, tier, (id, at, n) => installer.store.read(id, at, n), (shard) => installer.ensure([manifest.shards[shard]], true));
   const pick = (m: Manifest, pack?: string) => shardsFor(m, tier, pack).map((i) => m.shards[i]);
   const missing = async (m: Manifest, pack?: string) => { const have = await installer.store.complete(); return pick(m, pack).reduce((n, s) => n + (have.get(s.id) === s.size ? 0 : s.size), 0); };
+  // The page of a new version came, its files did not, and now there is no connection. The version before is still here whole.
+  if (fromSaved && !fresh && await missing(manifest) > 0) {
+    const before = await savedManifest('previous').catch(() => null);
+    if (before && before.build !== manifest.build && await missing(before) === 0) { try { sessionStorage.removeItem(TRIED); } catch { /* Then it is tried again in the next window. */ } await goBack(before.build); location.reload(); await new Promise(() => {}); }
+  }
   /** Once everything is here, make this the version that opens, and drop what no version needs. */
   const settle = async (m: Manifest) => {
     if (await missing(m) > 0) return;
+    // The page of the newer version came late, while this one was being played. The next start is the newer one's.
+    if (fresh && m.build !== fresh.build && await savedBuild() === fresh.build) return;
     await saveShell(m);
     const { held = [] } = await navigator.locks.query();
     if (held.every((l) => !l.name?.startsWith('kom-run-') || l.name === `kom-run-${m.build}`)) await installer.keep(m.shards.map((s) => s.id));
@@ -99,7 +113,12 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
     buffer: (path) => reader.buffer(path),
     json: (path) => reader.json(path),
     update: fresh && fresh.build !== manifest.build ? {
-      bytes: await missing(fresh),
+      build: fresh.build, bytes: await missing(fresh),
+      async open(within = 20_000) {
+        const late = new Promise<never>((_, fail) => { setTimeout(() => fail(new InstallError('offline')), within); });
+        await Promise.race([saveShell(fresh), late]);
+        location.reload();
+      },
       async apply(onProgress) {
         await install(fresh, undefined, true, onProgress);
         await saveShell(fresh);

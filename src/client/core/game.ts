@@ -10,7 +10,7 @@ import { record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
 import { aimPoint, anglesTo, direction, steer } from './aim.ts';
-import { InstallError, openAssets } from './assets.ts';
+import { InstallError, openAssets, TRIED } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
 import { depthAt } from '../../shared/under.ts';
@@ -34,10 +34,12 @@ const DEATH = ANIMS.indexOf('death');
 const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 
 const reasons: Partial<Record<string, string>> = {
-  full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Reload to update the game.',
+  full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
   'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
 };
 const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
+
+const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
 
 const underfoot = newFooting();
 export async function run(params: URLSearchParams) {
@@ -54,11 +56,15 @@ export async function run(params: URLSearchParams) {
     const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
+    // A browser that has the whole game opens its own copy, and without this it would play that one for ever. Once per build, so nothing can go round in circles.
+    if (playing && 'update' in assets && assets.update && firstTry(assets.update.build)) {
+      try { await assets.update.open(); return; } catch (error) { console.warn('The new version could not be opened, this one goes on:', error); }
+    }
 
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
       const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
-      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
+      net = await connect({ build: 'build' in assets ? assets.build : undefined, url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
       missionId = net.mission;
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
