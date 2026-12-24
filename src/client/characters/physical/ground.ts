@@ -6,6 +6,7 @@ export interface Thing {
   x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; vx: number; vz: number;
 }
 export interface Ground {
+  /** Whose turn it is: Body.who. */ who?: number;
   /** Height of the floor at a place, not higher than `max`. */
   floor(x: number, z: number, max: number): number;
   /** 1 is asphalt, 0.35 mud, 0.12 ice. */

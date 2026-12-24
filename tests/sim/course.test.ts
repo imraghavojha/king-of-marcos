@@ -457,14 +457,19 @@ test('ruins at rest cost next to nothing', () => {
   const c = new Course({ pieces: Array.from({ length: 11 }, (_, i) => ({ id: 'r' + i, at: [i * 4, 0, 0], blocks: Array.from({ length: 6 }, (_, k) => ({ at: [0, k, 0] as Vec3, half: [2, 0.4, 2] as Vec3 })), keys: [{ t: 1, move: [0, -1, 0] }] })) });
   c.state.starts.fill(1);
   const ask = (x: number) => {
-    const from = performance.now();
-    for (let q = 0; q < 200000; q++) {
-      c.now = 500 + Math.floor(q / 2000);
-      c.top(x + (q % 7), 0, 9);
-      c.under([x, 0, 0], c.now - 1);
-      c.overlap(x, 0, 3, 0.3, 1.7);
+    // The best of many short rounds: whatever else runs on the processor can only make one slower.
+    let best = Infinity;
+    for (let round = 0; round < 40; round++) {
+      const from = performance.now();
+      for (let q = 0; q < 5000; q++) {
+        c.now = 500 + Math.floor(q / 50) + round * 100;
+        c.top(x + (q % 7), 0, 9);
+        c.under([x, 0, 0], c.now - 1);
+        c.overlap(x, 0, 3, 0.3, 1.7);
+      }
+      best = Math.min(best, ((performance.now() - from) * 1e6) / 15000);
     }
-    return ((performance.now() - from) * 1e6) / 600000;
+    return best;
   };
   ask(900);
   const far = ask(900);

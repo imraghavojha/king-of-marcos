@@ -91,7 +91,7 @@ The smallest devices we support read 16 textures in one shader, and a pipeline t
 
 ### Close to the lens
 
-Double-sided opaque materials (leaves, grass, flags, awnings, curtains) dissolve when they come within about a metre of the camera, so they never fill the view. Set `material.userData.nearFade = false` on something that must stay.
+Plants dissolve when they come within about a metre of the camera, so they never fill the view. Another double-sided opaque material (a curtain, a flag) does the same if it asks with `material.userData.nearFade = true`; ask only when the camera really gets there, because such a material can no longer be skipped when something hides it, and that costs a lot in a crowd or a furnished street.
 
 ### No shader may be made during play
 

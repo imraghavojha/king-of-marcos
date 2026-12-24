@@ -4,12 +4,14 @@ import { BLOCKS, blockAt, blockCentre, bowl, east, local } from './places.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { RING, ringed } from './camp.ts';
 import { lines } from './lines.ts';
+import { restless } from '../../../src/sim/pastime.ts';
 
 // Four thousand feet and seven opinions. Everything is kept in counters, so a checkpoint restores the mood as well.
 /** Faces the field from the west. */
 const bowlYaw = east;
 const line = (k: number) => 'line/' + k;
 const marshals = (k: number) => 'marshal/' + k;
+const files = BLOCKS.map((_, k) => line(k));
 export const WON = 60;
 
 /** The people in the seats are drawn from places.ts by src/client/stage/stand.ts and never sent. Only these are men. */
@@ -97,7 +99,7 @@ function opinion(ctx: MissionContext) {
     }
     c['step/' + k] = step;
     if (!c['fled/' + k]) mood(ctx, k, c['mood/' + k] ?? 0);
-    if (f >= 14 && mark(ctx, 'said/torches')) ctx.act(lines.torches);
+    if (f >= 14 && since(ctx, 'field') > 40 && mark(ctx, 'said/torches')) ctx.act(lines.torches);
     if (f >= WON && mark(ctx, 'said/feet')) ctx.act(lines.feet);
   }
   const love = Math.round(sum / 7);
@@ -167,6 +169,8 @@ function throwing(ctx: MissionContext) {
   const c = ctx.counters,
     p = ctx.players.find((q) => q.health > 0 && local(q.position)[0] < 38);
   if (!p) return;
+  // Not while the herald is still saying who they are.
+  if (since(ctx, 'field') < 28) return;
   const [x, , z] = local(p.position);
   GIFTS.forEach(({ at, block, reward }, i) => {
     if (c['gift/' + i]) {
@@ -201,6 +205,8 @@ function deeds(ctx: MissionContext) {
       c.busy = ctx.tick;
     } else if (e.type === 'soldierHit') c.busy = ctx.tick;
     else if (e.type === 'playerHurt') {
+      // Whoever is being hit is not standing about.
+      c.busy = ctx.tick;
       const p = ctx.players.find((q) => q.id === e.player);
       // Still standing with that much blood on you is worth a great deal to people who walked here barefoot.
       if (p && p.health > 0 && p.health < 40 && (since(ctx, 'bled') < 0 || since(ctx, 'bled') > 12) && (c.bleeds = (c.bleeds ?? 0) + 1) < 5) {
@@ -245,6 +251,7 @@ function trespass(ctx: MissionContext) {
   // Spawn's wakes: 'hurt' will do the first half of this once it survives a restart.
   const g = host(ctx),
     { army } = g.s;
+  restless(g, files, bowlYaw);
   for (const e of g.events) {
     if (e.type !== 'soldierHit' && e.type !== 'soldierDeath') continue;
     const name = army.groups[army.group[army.view.id.indexOf(e.soldier)]] ?? '';

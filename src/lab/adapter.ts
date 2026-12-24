@@ -165,7 +165,7 @@ export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back:
   return gaze ? { at: gaze.on ? toWorld(course!.poseAt(course!.piece(gaze.on), g.s.time), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
 }
 /** The acts that have a big moment of their own (Act.big, see sim/big.ts). */
-export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big ? [a.id] : []));
+export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big && !a.big.pass ? [a.id] : []));
 /** '' before the big moment of this act, then the step, then 'over'. */
 export const bigStep = (g: Game): string => g.runtime.big;
 /** Where a big moment waits for somebody: before it begins, or before its next step. */

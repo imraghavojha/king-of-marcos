@@ -2,18 +2,19 @@
 //   --moment   the big moment, from 10 s before its warning to 5 s after its look back, by somebody who plays along
 //   --act truck   --seconds 90   --at 210 (second of the game)   --seed 2   --tier high   --game 8080 (a released build)
 //   --recording <report>   films that recording instead, for comparing two builds
-//   --shared   does not ask for the GPU alone. Quicker to get, but the frame times then say nothing
+//   --again <time>   finishes a recording whose film failed afterwards, without the GPU. The failed film says its <time>
+//   --alone    asks for the GPU alone, for frame times. Everybody else has to stop for it, so only when the numbers are the point
 // Writes reports/films/<mission>/<time>/: film.mp4, stills, sheet.jpg and FILM.md with the worst moments it can find by itself.
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { WebSocketServer, type WebSocket as Line } from 'ws';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import type { Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
 import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
-import { claim, loaded, Pulse, SIZE, stage } from './stage.ts';
+import { claim, loaded, SIZE, stage, surplus, type Stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
@@ -25,10 +26,13 @@ export async function film(args: string[], project: string, { ready, made }: { r
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, name = args[0] ?? '';
   const mission = CAMPAIGN.find((id) => id === name || id.startsWith(`${name.padStart(2, '0')}-`));
   if (!mission) { console.error(`Which mission? npm run lab -- film 01\n${CAMPAIGN.join('\n')}`); return 2; }
+  if (option('again')) return again(join(REPORTS, 'films', mission, option('again')), made);
   const seconds = Math.min(180, Math.max(5, Number(option('seconds', '90')))), tier = option('tier', 'high'), build = simBuild(), port = option('port');
 
   // Two people may film the same mission at once.
-  const stamp = claim(join(REPORTS, 'films', mission)), out = join(REPORTS, 'films', mission, stamp), master = join(out, 'master.mp4');
+  const stamp = claim(join(REPORTS, 'films', mission)), out = join(REPORTS, 'films', mission, stamp), master = join(out, 'master.mkv');
+  // Whoever is stopped while waiting or filming leaves no empty folder that looks like a film. A recording that is complete stays.
+  process.once('exit', () => { if (!existsSync(join(out, 'FILM.md')) && !existsSync(join(out, KEPT))) rmSync(out, { recursive: true, force: true }); });
 
   // ---- Play it, without a picture ----
   let p: Plan, id = option('recording');
@@ -50,16 +54,41 @@ export async function film(args: string[], project: string, { ready, made }: { r
   await ready;
 
   // ---- Play it again, with one ----
-  const taken = await capture({ url: port ? `http://localhost:${port}` : '', query: `lab&play&film&mission=${mission}&report=${id}&tier=${tier}&from=${Math.max(0, p.from - LEAD) / 30}`, begin: p.from - CAMERA, to: p.to, master, project, alone: !args.includes('--shared') });
+  const taken = await capture({ url: port ? `http://localhost:${port}` : '', query: `lab&play&film&mission=${mission}&report=${id}&tier=${tier}&from=${Math.max(0, p.from - LEAD) / 30}`, begin: p.from - CAMERA, to: p.to, master, project, alone: args.includes('--alone') });
   // Broken files are usually half-saved ones. The caller tries again with a fresh copy.
   // A page that died does not come back to life with a fresh copy of the files.
   if (!taken || taken === 'died') { rmSync(out, { recursive: true, force: true }); return port || taken ? 1 : 75; }
-  const all = taken.rows.map(row), start = all.findIndex((r) => r.tick >= p.from), rows = all.slice(start).filter((r) => r.tick <= p.to);
-  if (start < 0 || rows.length < 30) { console.error('The film stopped before it began.'); rmSync(out, { recursive: true, force: true }); return 1; }
+  const { recording, ...rest } = p;
+  writeFileSync(join(out, KEPT), JSON.stringify({ mission, id, tier, alone: args.includes('--alone'), taken, p: { ...rest, recording: { build: recording.build } } } satisfies Kept));
+  return again(out, made);
+}
+
+/** Beside a complete recording: all that is needed to make the film from it. */
+const KEPT = 'taken.json';
+interface Kept { mission: string; id: string; tier: string; alone: boolean; taken: Taken; p: Omit<Plan, 'recording'> & { recording: Pick<Recording, 'build'> } }
+/** From the recording to the film. A turn at the GPU costs an hour, so whatever goes wrong here leaves the recording where it is. */
+export async function again(out: string, made?: (folder: string) => void): Promise<number> {
+  if (!existsSync(join(out, KEPT)) || !existsSync(join(out, 'master.mkv'))) { console.error(`There is no complete recording in ${out}`); return 2; }
+  const kept = JSON.parse(readFileSync(join(out, KEPT), 'utf8')) as Kept;
+  try { await finish(out, kept); } catch (error) {
+    rmSync(join(out, 'clip.mp4'), { force: true });
+    console.error(`${String(error).split('\n').slice(0, 4).join('\n')}\nThe recording is complete and stays: ${join(out, 'master.mkv')}\nThe film from it, without a new turn: npm run lab -- film ${kept.mission.slice(0, 2)} --again ${basename(out)}`);
+    // Several hundred MB each.
+    const home = dirname(out), left = readdirSync(home).filter((n) => /^\d{8}-\d{6}$/.test(n) && existsSync(join(home, n, KEPT)) && !existsSync(join(home, n, 'FILM.md'))).sort();
+    for (const old of left.slice(0, -3)) rmSync(join(home, old), { recursive: true, force: true });
+    return 1;
+  }
+  made?.(out);
+  return 0;
+}
+/** The Mac has a chip of its own for video: 3 s where the processor took 53, and the processor is what everybody waits for. */
+const MAC = process.platform === 'darwin', FAST = MAC ? ['-hwaccel', 'videotoolbox'] : [];
+async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept) {
+  const master = join(out, 'master.mkv'), all = taken.rows.map(row), start = all.findIndex((r) => r.tick >= p.from), rows = all.slice(start).filter((r) => r.tick <= p.to);
+  if (start < 0 || rows.length < 30) throw new Error(`The film stopped before it began: ${rows.length} pictures from ${clock(p.from)} on`);
   const skip = (rows[0].at - taken.began) / 1000 + await flash(master), long = (rows.at(-1)!.at - rows[0].at) / 1000, clip = join(out, 'clip.mp4'), ff = (...list: string[]) => execFileSync('nice', ['-n', '10', 'ffmpeg', '-loglevel', 'error', '-y', ...list]);
-  // Cut exactly, and keep the quality for the stills.
-  ff('-ss', skip.toFixed(3), '-t', long.toFixed(3), '-i', master, '-c:v', 'libx264', '-threads', '3', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p', clip);
-  rmSync(master);
+  // Cut exactly, and keep the quality for the stills. A fixed rate: if the machine stood still for some seconds one picture lasts that long, and ffmpeg then refuses the file.
+  ff(...FAST, '-ss', skip.toFixed(3), '-t', long.toFixed(3), '-i', master, '-fps_mode', 'cfr', '-r', '60', ...(MAC ? ['-c:v', 'h264_videotoolbox', '-b:v', '45M'] : ['-c:v', 'libx264', '-threads', '3', '-preset', 'ultrafast', '-crf', '12']), '-pix_fmt', 'yuv420p', clip);
 
   // ---- Look at it ----
   const { list } = await faults(clip, rows, p.marks), { bodies } = taken;
@@ -72,18 +101,21 @@ export async function film(args: string[], project: string, { ready, made }: { r
   const still = (at: number, file: string) => ff('-ss', Math.max(0, Math.min(end - 0.15, long - 0.1, at)).toFixed(3), '-i', clip, '-frames:v', '1', '-q:v', '2', join(out, file));
   const stills = p.moments.map((m, i) => { const file = `${String(i + 1).padStart(2, '0')}-${m.what.replace(/\W+/g, '-')}.jpg`; still(when(m.tick), file); return { file, text: `${i + 1}  ${mark(when(m.tick))}  ${m.what}` }; });
   const worst = distinct(list).slice(0, 10).map((f, i) => { const file = `bad-${String(i + 1).padStart(2, '0')}-${f.what.replace(/\W+/g, '-')}.jpg`; still((f.from + Math.min(f.to, f.from + 1)) / 2, file); return { ...f, file }; });
-  ff('-i', clip, '-vf', 'scale=1280:720:flags=lanczos', '-c:v', 'libx264', '-threads', '3', '-preset', 'veryfast', '-crf', '27', '-maxrate', '2400k', '-bufsize', '4800k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(out, 'film.mp4'));
+  ff(...FAST, '-i', clip, '-vf', 'scale=1280:720', ...(MAC ? ['-c:v', 'h264_videotoolbox', '-b:v', '4M'] : ['-c:v', 'libx264', '-threads', '3', '-preset', 'veryfast', '-crf', '27', '-maxrate', '2400k', '-bufsize', '4800k']), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(out, 'film.mp4'));
   rmSync(clip);
   await sheet(stills.map((s) => ({ image: join(out, s.file), text: s.text })), join(out, 'sheet.jpg'));
   if (worst.length) await sheet(worst.map((w, i) => ({ image: join(out, w.file), text: `${i + 1}  ${mark(w.from)}  ${w.what}: ${w.note}` })), join(out, 'worst.jpg'));
 
+  const gaps = rows.slice(1).filter((r) => r.every > 3000).map((r) => `for ${(r.every / 1000).toFixed(0)} s until ${mark((r.at - rows[0].at) / 1000)}`);
   const every = rows.slice(1).map((r) => r.every).sort((a, b) => a - b), at = (q: number) => every[Math.floor(every.length * q)] ?? 0, pace = (rows.at(-1)!.tick - rows[0].tick) / 30 / long, count = new Map<string, number>();
   for (const f of list) count.set(f.what, (count.get(f.what) ?? 0) + 1);
   const text = [
-    `# ${mission}, ${clock(p.from)} to ${clock(p.to)}`, '', `${tier}, ${SIZE.width}x${SIZE.height}, ${args.includes('--shared') ? 'GPU shared with others' : 'GPU alone'}, build ${taken.build}. Watch the game itself: report \`${id}\` in the lab.`,
+    `# ${mission}, ${clock(p.from)} to ${clock(p.to)}`, '', `${tier}, ${SIZE.width}x${SIZE.height}, ${alone ? 'GPU alone' : 'GPU shared with others'}, build ${taken.build}. Watch the game itself: report \`${id}\` in the lab.`,
     taken.apart === null ? 'The film shows exactly the game that was played.' : `**This build plays the recording differently since ${clock(taken.apart)}.** It was made on build ${p.recording.build}. What the player does may make no sense after that.`, '',
     `Frames: ${(every.length / long).toFixed(0)} per second, half within ${at(0.5).toFixed(1)} ms, 95% within ${at(0.95).toFixed(1)} ms, ${every.filter((e) => e > 50).length} over 50 ms. The game ran at ${Math.round(pace * 100)}% of its speed.`,
     taken.memory,
+    ...(taken.crashed ? [taken.crashed] : []),
+    ...(gaps.length ? [`**Everything stood still** ${gaps.join(', ')}. That is usually this Mac (memory, or the battery guard) and not the game. The film shows a still picture there.`] : []),
     `Bodies looked at: ${bodies.players} times a player, ${bodies.soldiers} times a soldier.`,
     `Picture: somebody in view ${Math.round(p.share.people * 100)}% of the time, a fight ${Math.round(p.share.fight * 100)}%, nothing but a close wall ${Math.round(p.share.wall * 100)}%. Acts: ${p.acts.filter(Boolean).join(', ') || 'not known'}.`, '',
     '## Worst moments a machine can find', '', ...(worst.length ? worst.map((w, i) => `${i + 1}. ${mark(w.from)} **${w.what}** for ${(w.to - w.from).toFixed(1)} s: ${w.note} (\`${w.file}\`)`) : ['None.']), '',
@@ -94,13 +126,12 @@ export async function film(args: string[], project: string, { ready, made }: { r
   // The five seconds in which it was slowest, which an average hides.
   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
   writeFileSync(join(out, 'FILM.md'), text);
-  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone: !args.includes('--shared'), frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
-  // Films are large. The newest four of a mission are enough.
-  const home = join(REPORTS, 'films', mission);
-  for (const old of readdirSync(home).filter((n) => /^\d{8}-\d{6}$/.test(n)).sort().slice(0, -4)) { rmSync(join(home, old), { recursive: true, force: true }); rmSync(join(REPORTS, `film-${mission}-${old}`), { recursive: true, force: true }); }
+  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
+  for (const file of ['master.mkv', KEPT]) rmSync(join(out, file), { force: true });
+  // Several people film the same mission, and four were gone within an hour.
+  const home = dirname(out);
+  for (const old of surplus(home, 'FILM.md', 10)) { rmSync(join(home, old), { recursive: true, force: true }); rmSync(join(REPORTS, `film-${mission}-${old}`), { recursive: true, force: true }); }
   console.log(`\n${text}\n${out}`);
-  made?.(out);
-  return 0;
 }
 
 const clock = (tick: number) => `${Math.floor(tick / 1800)}:${String(Math.floor(tick / 30) % 60).padStart(2, '0')}`, mark = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -110,14 +141,26 @@ function distinct(list: Fault[]): Fault[] {
   return rank.filter((r) => r.k < 3).sort((a, b) => a.k - b.k).map((r) => r.f);
 }
 
-interface Taken { memory: string; bodies: { wounds: { who: string; what: string; tick: number; at: number }[]; players: number; soldiers: number; problem: string }; apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
+export interface Taken { memory: string; /** What happened to the first try, if this is the second. */ crashed?: string; bodies: { wounds: { who: string; what: string; tick: number; at: number }[]; players: number; soldiers: number; problem: string }; apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
 /** Real Chrome, real time, silent. The tab films itself, so everything on the screen is in the picture, and the game doesn't notice. */
-async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | 'died' | null> {
-  const pulse = new Pulse();
-  const scene = await stage(o.url, o.project, o.alone), { page, errors, wrong, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
+export async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | 'died' | null> {
+  const scene = await stage(o.url, o.project, o.alone);
   try {
-    // Without key pictures in between Chrome hands over the whole film in one piece, at the very end: 400 MB for 90 s. It comes in slices, and only
-    // when the page has closed the line is it all here. A line that breaks costs this film, not the whole run.
+    const first = await take(scene, o);
+    if (!first || !('died' in first)) return first;
+    console.log('The page crashed. Filming once more.');
+    await scene.reopen();
+    const second = await take(scene, o);
+    return !second ? null : 'died' in second ? 'died' : { ...second, crashed: `The page crashed on the first try, ${first.died} This is the second, started by itself. ${first.memory.replace('Memory', 'Memory of the first')}` };
+  } finally { await scene.close(); }
+}
+async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Taken | { died: string; memory: string } | null> {
+  const { page, pulse, errors, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
+  let last = -1, same = 0;
+  try {
+    // The film leaves the page every second. As MP4, Chrome keeps everything since the last key picture in the page: the whole film, over 600 MB for
+    // 95 s, handed over in one piece at the end. Matroska is written on as it comes. Large pieces are still cut up for the line, and only when the
+    // page has closed it is everything here. A line that breaks costs this film, not the whole run.
     let bytes = 0;
     const arrived = new Promise<number>((resolve, reject) => sink.on('connection', (s: Line) => { s.on('message', (d: Buffer) => { bytes += d.length; file.write(d); }); s.on('error', reject); s.on('close', () => resolve(bytes)); }));
     arrived.catch(() => {});
@@ -133,7 +176,7 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
     }
     whole();
     await page.evaluate(({ port, to }) => {
-      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; sent?: number; error?: string; stop?: () => Promise<void> } };
+      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; sent?: number; most?: number; error?: string; stop?: () => Promise<void> } };
       w.__film = { began: 0 };
       // At once, or the next look at the clock takes the end of the warm-up for the end of the film.
       w.__lab.until = to;
@@ -141,7 +184,9 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
         try {
           const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60, width: 1920, height: 1080 }, preferCurrentTab: true, audio: false } as never), socket = new WebSocket(`ws://127.0.0.1:${port}`);
           await new Promise((r, bad) => { socket.onopen = r; socket.onerror = bad; });
-          const m = new MediaRecorder(stream, { mimeType: 'video/mp4;codecs=avc1.640034', videoBitsPerSecond: 34e6,
+          const kind = 'video/x-matroska;codecs=avc1.640034';
+          if (!MediaRecorder.isTypeSupported(kind)) throw new Error(`this Chrome does not record ${kind}`);
+          const m = new MediaRecorder(stream, { mimeType: kind, videoBitsPerSecond: 34e6,
             // Left to itself Chrome writes a whole picture every 100 frames. That takes 50 to 65 ms at this rate, and showed up as the game's own stutter.
             videoKeyFrameIntervalDuration: 3_600_000 } as MediaRecorderOptions);
           let sending = Promise.resolve();
@@ -152,6 +197,7 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
               const part = await d.data.slice(at, at + 8e6).arrayBuffer();
               socket.send(part); w.__film.sent! += part.byteLength;
             }
+            w.__film.most = Math.max(w.__film.most ?? 0, d.data.size);
           }); };
           // One white flash tells which picture of the film belongs to which moment of the game. It is cut away.
           m.onstart = () => setTimeout(() => {
@@ -166,7 +212,6 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
     }, { port: (sink.address() as { port: number }).port, to: o.to });
     await page.mouse.click(4, 4);
     const state = () => page.evaluate(() => { const w = window as never as { __lab: { tick: number; until: number }; __film: { error?: string } }; return { tick: w.__lab.tick, until: w.__lab.until, error: w.__film.error }; });
-    let last = -1, same = 0;
     for (;;) {
       await page.waitForTimeout(1000);
       const s = await state(); await pulse.beat(page);
@@ -176,11 +221,11 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
       same = s.tick === last ? same + 1 : 0; last = s.tick;
       if (same > 25) throw new Error(`The game stopped at step ${s.tick}`);
     }
-    const { sent, began, rows, apart, build, bodies } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string; anatomy: Taken['bodies'] }; __film: { began: number; sent: number; stop(): Promise<void> } }; await w.__film.stop(); return { sent: w.__film.sent, began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown', bodies: (({ wounds, players, soldiers, problem }) => ({ wounds, players, soldiers, problem }))(w.__lab.anatomy) }; });
+    const { sent, most, began, rows, apart, build, bodies } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string; anatomy: Taken['bodies'] }; __film: { began: number; sent: number; most: number; stop(): Promise<void> } }; await w.__film.stop(); return { sent: w.__film.sent, most: w.__film.most, began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown', bodies: (({ wounds, players, soldiers, problem }) => ({ wounds, players, soldiers, problem }))(w.__lab.anatomy) }; });
     const got = await Promise.race([arrived, new Promise<number>((r) => setTimeout(() => r(bytes), 60_000))]);
     if (got !== sent) throw new Error(`Of the film only ${(got / 1e6).toFixed(0)} of ${(sent / 1e6).toFixed(0)} MB arrived`);
     await new Promise((r) => file.end(r));
     await pulse.beat(page);
-    return { memory: pulse.text, rows, began, apart, build, bodies, errors: [...errors].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t)) };
-  } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); console.error(pulse.text); return /crashed|closed/.test(String(error)) ? 'died' : null; } finally { sink.close(); file.destroy(); await scene.close(); }
+    return { memory: `${pulse.text} The recording: ${(sent / 1e6).toFixed(0)} MB, the largest piece ${(most / 1e6).toFixed(0)} MB.`, rows, began, apart, build, bodies, errors: [...errors].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t)) };
+  } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); console.error(pulse.text); return /crashed|closed/.test(String(error)) ? { died: last < 0 ? 'before the camera ran.' : `${((last - o.begin) / 30).toFixed(0)} s after the camera began.`, memory: pulse.text } : null; } finally { sink.close(); file.destroy(); }
 }

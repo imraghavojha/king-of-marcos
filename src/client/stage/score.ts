@@ -56,6 +56,9 @@ export interface Note {
   cd?: number;
   color?: number;
   radius?: number;
+  /** A light that shines one way only: where to, and half its opening in radians. */
+  dir?: Vec3;
+  angle?: number;
   /** Seen from this many metres away instead of the usual 76. */
   far?: number;
 }

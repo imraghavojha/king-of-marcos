@@ -12,6 +12,7 @@ import { bay, bowls, doors, glow, laundry, leavers, letter, nets, off, room, spe
 import { alive, flat, over } from './table.ts';
 import { lines } from './lines.ts';
 import { BELT } from './ride.ts';
+import { tellers } from './fires.ts';
 
 // What goes on in the camp whether anybody comes or not (docs/LIFE.md). Each situation is a timetable: from this second
 // on, this man is here and does this. Nobody waits for a player. NOTES.md says what each of the ten is about. All memory
@@ -29,7 +30,7 @@ type Stand = [at: Vec3, doing: Doing, look?: Vec3, pace?: number];
 /** From second `t` on. Whoever is not named goes on with what he was doing. */
 interface Key { t: number; who: Record<number, Stand>; cue?: string }
 interface Part { seconds: number; then?: string; keys: Key[] }
-interface Scene {
+export interface Scene {
   id: string;
   /** Soldiers, by number. */
   men: UnitId[];
@@ -132,7 +133,7 @@ const speakerScene: Scene = {
   watch(c, s) {
     // She has been telling them all evening how the bolt goes. They bow.
     const t = s.t % 22, asked = c.used('speak');
-    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && !['hide', 'call', 'home', 'kitchen'].includes(c.id))) c.act(lines.bolt);
+    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && !['hide', 'home', 'kitchen'].includes(c.id))) c.act(lines.bolt);
     if (once(c, 'till/open', asked)) { s.say('till'); c.act({ reward: 'ammo', at: till.front }); }
   },
 };
@@ -347,10 +348,15 @@ const stewScene: Scene = {
       { t: 30, who: { 0: [stew.man, 'spot', room(0, 0)] } },
     ] },
     share: { seconds: 6, then: 'first', keys: [{ t: 0, who: { 0: [stew.man, 'guard', stew.shelf] }, cue: 'share' }] },
+    // Somebody has been given the ladle, and he can get on with the rest of it.
+    away: { seconds: 26, keys: [{ t: 0, who: { 0: [stew.shelf, 'work', room(6, 4.9)] }, cue: 'away' }, { t: 17, who: { 0: [stew.shelf, 'spot', stew.pot] } }] },
   },
   watch(c, s) {
     // The roof is down, they are fighting in the next room, and he was told: it must not burn.
     if (once(c, 'said/stew', c.id === 'house' && near(c, stew.pot, 5) && s.slots[0] !== undefined)) c.act(lines.stew);
+    const lent = c.id === 'kitchen' && c.counters['pot/at'] !== undefined;
+    if (!lent && c.counters['pot/at'] !== undefined && c.counters['stew/shared'] === undefined && c.counters['stew/spilt'] === undefined && mark(c, 'taste/back')) c.act({ setProp: 'taste', active: true });
+    if (lent !== (s.part === 'away')) s.go(lent ? 'away' : 'first');
     if (once(c, 'stew/shared', c.used('taste') && s.slots[0] !== undefined)) { s.go('share'); c.act({ reward: 'heal', at: off(stew.man, 0, 0) }); }
     if ((c.used('spill') || c.counters['dust/lit'] !== undefined) && mark(c, 'stew/spilt')) {
       s.say('spilt');
@@ -448,12 +454,12 @@ function frighten(s: Stage) {
 /** Every tick, in every act but the last. */
 export function life(c: C) {
   gestures(c);
-  if (['hide', 'call', 'home'].includes(c.id)) return;
+  if (['hide', 'home'].includes(c.id)) return;
   const a = host(c).s.army, v = a.view, slots = new Map<string, number>(), names = a.groups;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] && names[a.group[i]]?.startsWith('life/')) slots.set(names[a.group[i]], i);
   // A gun up in the camp, or the roof coming down.
   const loud = c.counters.rude !== undefined || since(c, 'truce/end') > 0.6;
-  for (const scene of scenes) {
+  for (const scene of [...scenes, ...tellers]) {
     const s = new Stage(c, scene, scene.men.map((_, k) => slots.get(group(scene.id, k))!));
     const hurt = s.slots.some((i) => i !== undefined && a.hp[i] < a.max[i]), gone = c.counters[s.key + '/off'] !== undefined;
     if (!gone && (hurt || (loud && !scene.keeps?.(c, s)))) frighten(s);
@@ -471,7 +477,7 @@ export function life(c: C) {
 export const peopled: Action[] = [
   { vehicle: 'sedan', at: car, yaw: wagon.yaw, tag: 'wagon' },
   { throttle: 'wagon', enabled: false },
-  ...scenes.flatMap((s): Action[] => [
+  ...[...scenes, ...tellers].flatMap((s): Action[] => [
     ...s.men.map((unit, k): Action => ({ spawn: { unit, at: s.first[k], count: 1, group: group(s.id, k), pose: 'guard', fixed: true, contingent: unit === 'netter' ? 'orsola' : k % 2 ? 'pilgrims' : 'redBoar' } })),
     ...(s.person ? [{ person: s.person.id, kind: s.person.kind, at: s.first[s.men.length] } satisfies Action] : []),
   ]),

@@ -1,15 +1,18 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
-import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup } from './works.ts';
+import { banner, broken, charge, drawUp, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
-import { lines } from './lines.ts';
+import { arm, beaten, captain, frightened, laugh, LAUGH, mare, parting, settled, timber } from './field.ts';
+import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps } from './life.ts';
 import { hallProps, officers } from './blanco.ts';
+import { lift, saddleUp, still, wayHome } from './home.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
+const STILL = { saddles: 'stillSaddles', horn: 'stillHorn' } as const;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 
@@ -29,7 +32,9 @@ const hunt: Encounter[] = [
   { id: 'hawking', contingent: 'orsola', units: ['falconer', 'dog', 'dog'] },
   { id: 'huntsmen', contingent: 'orsola', units: ['cavalry', 'dog', 'cavalry'] },
 ];
-const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('life', life)];
+const works: Beat[] = [alive('gates', gates), alive('lift', lift), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life)];
+/** Who has spoken is known before anybody else speaks, and whoever has been waiting speaks last. */
+const first = [alive('hear', hear), ...works], last = [alive('speak', speak)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
 const next = (c: C) => {
   if (loose(c)) return null;
@@ -49,7 +54,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course,
+  course, structures: timber,
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -74,9 +79,9 @@ export default {
     { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 1.4, actions: [] },
     { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 1.4, actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.6, actions: [] },
-    { id: 'saddles', at: [-1140, 21, 36], via: 'use', radius: 2.6, work: 2.2, actions: [cue('job/saddles'), lines.saddles1] },
-    { id: 'winch', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp'), lines.winch] },
-    { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, actions: [cue('job/horn'), lines.hornGone] },
+    { id: 'saddles', at: [-1140, 21, 36], via: 'use', radius: 2.6, work: 2.2, actions: [cue('job/saddles')] },
+    { id: 'winch', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },
+    { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, actions: [cue('job/horn')] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
     { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 6, actions: [cue('rope/cut')] },
     ...lifeProps,
@@ -107,17 +112,18 @@ export default {
       ],
       pressure: { limit: 8, rest: [25, 38], mix: grooms },
       beats: [
-        ...works,
-        { id: 'smell', when: (c) => c.elapsed > 14, actions: [lines.smell] },
-        { id: 'inside', gap: 4, when: (c) => !!c.looks('gateCourt', 40) || !!c.near('lobby', 9), actions: [lines.inside] },
+        ...first,
+        // Before the door, or as soon as the man with the broom has been seen.
+        word('smell', (c) => c.elapsed > 14 || (c.elapsed > 1 && !!c.near('plaza', 14)), 60),
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 26 || c.elapsed > 110), actions: [{ director: true }] },
+        ...last,
       ],
-      nudge: () => [lines.idleStreet],
+      nudge: (c) => remind(c, 'idleStreet'),
       done: (c) => c.inside('courts') || loose(c),
     },
     {
       id: 'ready',
-      goal: 'Get them ready',
+      goal: 'Four saddles, one horn',
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back'],
       beacon: job,
@@ -131,16 +137,19 @@ export default {
       ],
       pressure: { limit: 6, rest: [30, 45], mix: grooms },
       beats: [
-        ...works,
-        { id: 'jobs', when: (c) => c.elapsed > 1.5, actions: [lines.jobs] },
-        { id: 'groom', gap: 4, when: (c) => c.elapsed > 9 && !!c.near('middle', 16) && c.noise < 30, actions: [lines.groom] },
-        { id: 'groom2', gap: 4, when: (c) => left(c).length < 3 && (!!c.near('pool', 12) || !!c.near('middle', 14)), actions: [lines.groom2] },
-        { id: 'sunset', gap: 3, when: (c) => !!c.near('ramp', 9), actions: [lines.sunset] },
-        { id: 'uneasy', gap: 5, when: (c) => c.noise > 34 && c.noise < 55 && c.inside('courts'), actions: [lines.uneasy] },
+        ...first,
+        // Four seconds of the hall for whoever sees it for the first time, and nobody speaks. Then the sentence everybody thinks, and then the work.
+        word('many', (c) => c.elapsed > 4 && !loose(c) && left(c).length === JOBS.length, 12),
+        word('jobs', (c) => told(c, 'many') && ago(c, 'many') > 4.5 && !loose(c) && left(c).length === JOBS.length, 25),
+        // The one who begs, and then the one who offers. In this order, or it is a different person.
+        word('groom', (c) => c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
+        word('groom2', (c) => ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
+        word('sunset', (c) => !!c.near('ramp', 9), 5),
         // Somebody has been loud after all.
         { id: 'early', when: (c) => loose(c), actions: [{ goto: 'stampede' }] },
+        ...last,
       ],
-      nudge: () => [lines.jobs],
+      nudge: (c) => remind(c, ...left(c).map((id) => STILL[id])),
       done: (c) => c.id === 'ready' && !left(c).length,
     },
     {
@@ -151,12 +160,13 @@ export default {
       beacon: next,
       pressure: { limit: 7, rest: [25, 36], mix: grooms },
       beats: [
-        ...works,
-        { id: 'many', when: (c) => c.elapsed > 0.8 && !loose(c), actions: [lines.many] },
-        { id: 'idea', gap: 3.5, when: (c) => c.elapsed > 4 && !loose(c), actions: [lines.idea] },
-        { id: 'board', gap: 6, when: (c) => opened(c).length > 0 && !loose(c), actions: [lines.board] },
+        ...first,
+        // Whoever has a door open already is not told to open one.
+        word('idea', (c) => c.elapsed > 0.5 && !loose(c) && !opened(c).length, 12),
+        word('board', (c) => c.elapsed > 0.5 && !loose(c) && opened(c).length > 0, 12),
+        ...last,
       ],
-      nudge: () => [lines.idleCourts],
+      nudge: (c) => (loose(c) ? [] : remind(c, 'idleCourts')),
       done: (c) => c.id === 'stampede' && out(c),
     },
     {
@@ -168,35 +178,39 @@ export default {
       quiet: true,
       arrive: stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
       big: theRide,
-      beats: [...works, alive('line', drawUp), { id: 'afoot', when: (c) => c.big === '' && c.elapsed > 12 && c.inside('field'), actions: [{ goto: 'field' }] }],
-      nudge: () => [lines.saddles],
+      beats: [...first, alive('line', drawUp),
+        // Whoever has fetched the saddles knows whose they are.
+        word('ours', (c) => c.big === 'saddles' && c.used('saddles'), 8), word('saddles', (c) => c.big === 'saddles' && !c.used('saddles'), 8),
+        ...last, { id: 'afoot', when: (c) => c.big === '' && c.elapsed > 12 && c.inside('field'), actions: [{ goto: 'field' }] }],
+      nudge: () => [],
       done: (c) => c.id === 'ride' && c.big === 'over',
     },
     {
       id: 'field',
-      goal: 'Across the field',
+      goal: 'Out on the field',
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',
       region: ['field', 'west', 'heights'],
-      beacon: 'far',
-      breath: 5,
+      // Nothing to go to while there is something to look at.
+      beacon: (c) => (over(c) ? null : 'far'),
+      breath: 16,
       population: [
         { id: 'grounds', kind: 'stragglers', at: 'shed', count: 3 },
         { id: 'touchmen', kind: 'patrol', at: 'touch', count: [3, 4, 5, 5], units: ['spearman', 'levy', 'crossbowman'] },
       ],
       pressure: { limit: 8, rest: [14, 22], mix: hunt },
       beats: [
-        ...works,
+        ...first,
         alive('line', drawUp),
-        { id: 'see', when: (c) => !over(c) && !!c.looks([-1290, 23.5, -28], 150), actions: [lines.line] },
-        { id: 'chasers', when: (c) => c.elapsed > 0.5 && over(c) && mark(c, 'chasers'), actions: [{ spawn: { unit: 'levy', at: 'meadow', count: 6, group: 'chasers', contingent: 'orsola', pose: 'flee' } }, { spawn: { unit: 'knight', at: 'centre', count: 3, group: 'unhorsed', contingent: 'orsola' } }] },
-        { id: 'loose', gap: 2, when: (c) => over(c) && !!c.near('near', 30), actions: [lines.loose] },
-        { id: 'horses', gap: 4, when: (c) => !!c.near([-1186, 21.3, -10], 9), actions: [lines.horses] },
+        word('line', (c) => !over(c) && !!c.looks([-1290, 23.5, -28], 150), 10),
+        word('loose', (c) => c.elapsed > 1 && over(c), 10),
+        word('horses', (c) => c.near([-1186, 21.3, -10], 9)?.vehicle === null, 5),
         { id: 'second', when: (c) => since(c, 'line/go') > 14 && !broken(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'meadow', contingent: 'orsola', horn: true }] },
+        ...last,
       ],
-      nudge: () => [lines.idleField],
+      nudge: (c) => (over(c) || c.alive('line') < 4 ? [] : remind(c, 'idleField')),
       // Riders who have not caught anybody after a minute and a half are called back.
-      done: (c) => c.id === 'field' && ((c.elapsed > 4 && broken(c) && !!c.near('far', 24)) || c.elapsed > 95),
+      done: (c) => c.id === 'field' && (over(c) ? c.elapsed > LAUGH && broken(c) : (c.elapsed > 4 && broken(c) && !!c.near('far', 24)) || c.elapsed > 95),
     },
     {
       id: 'duel',
@@ -204,43 +218,44 @@ export default {
       enter: 'done',
       // He follows them into the hall, and only there she slows down.
       region: ['field', 'west', 'gym', 'courts', 'front', 'back'],
-      beacon: () => null,
+      // The horse, once he is off her. Whoever takes her has won.
+      beacon: mare,
       quiet: true,
       breath: 4,
-      arrive: [{ signal: 'captain/comes' }, lines.captain, { reward: 'ammo', at: 'centre' }, { reward: 'ammo', at: 'far' }, { reward: 'ammo', at: 'near' }, { reward: 'heal', at: 'shed' }],
+      arrive: [{ reward: 'ammo', at: 'centre' }, { reward: 'ammo', at: 'far' }, { reward: 'ammo', at: 'near' }, { reward: 'heal', at: 'shed' }],
       beats: [
-        ...works,
-        alive('captain', captain),
-        { id: 'hint', when: (c) => c.elapsed > 28 && !beaten(c), actions: [lines.shy] },
+        ...first,
+        alive('arm', arm),
+        word('captain', (c) => since(c, 'captain/in') > 3, 6),
+        // When one can see it: she rears, and nobody has touched either of them.
+        word('shy', (c) => since(c, 'boss/rider/showed') >= 0 && !beaten(c), 6),
+        word('throwIt', (c) => since(c, 'boss/rider/showed') > 20 && !frightened(c) && !beaten(c), 20),
+        ...last,
       ],
-      nudge: () => [lines.shy],
-      done: (c) => c.id === 'duel' && c.elapsed > 3 && (beaten(c) || enough(c)),
+      nudge: () => [],
+      done: (c) => c.id === 'duel' && settled(c),
     },
-    officers(works, lines.banner),
+    officers(first, last),
     {
       id: 'ridge',
       goal: 'Up to Holland',
-      // Every act may use these roads. Only the banner makes them the way home.
+      // Every act may use these roads. Only the banner makes them the way home. Nobody fights any more: a ride of half a minute, and the view.
       enter: 'done',
       region: ['heights', 'blanco'],
-      beacon: 'ridge',
-      breath: 12,
-      arrive: [{ weather: 'clear', hour: 18.2 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
+      beacon: wayHome,
+      quiet: true,
+      arrive: [{ weather: 'clear', hour: 18.2 }, { reward: 'heal', at: 'freedom' }],
       population: [
         { id: 'roadmen', kind: 'stragglers', at: 'road', groups: 2, count: 3 },
-        { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims' },
-        { id: 'bendmen', kind: 'guard', at: 'bend', count: [2, 3, 3, 4], units: ['spearman', 'levy'] },
+        { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims', pose: 'eat', calm: true },
       ],
-      cars: ['suburban'],
-      pressure: { limit: 4, rest: [40, 60], mix: grooms },
       beats: [
-        ...works,
-        { id: 'stopped', when: (c) => c.elapsed > 0.6 && fallen(c), actions: [lines.down] },
-        { id: 'up', gap: 4, when: () => true, actions: [lines.up] },
-        { id: 'riders', when: (c) => !!c.near('road', 34), actions: [{ send: ['cavalry', 'cavalry'], from: 'touch', contingent: 'orsola', horn: true }] },
-        { id: 'top', when: (c) => !!c.near('ridge', 34) && (calm(c), true), actions: [{ director: false }] },
+        ...first,
+        alive('home', saddleUp), alive('still', still),
+        word('up', (c) => c.elapsed > 2.5, 20),
+        ...last,
       ],
-      nudge: () => [lines.idleRidge],
+      nudge: (c) => remind(c, 'idleRidge'),
       done: (c) => c.id === 'ridge' && c.inside('ridge'),
     },
     {

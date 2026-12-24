@@ -17,7 +17,7 @@ const takeAt = (f: number) => { const t = moves?.info.takes.find((k: { start: nu
 const only = opt('--legs').split(',').filter(Boolean), legs = only.length ? COURSE.filter((l) => only.some((n) => l.name.includes(n))) : COURSE;
 const walker = new Walker([0, 0, 0], 'raghav', 'carbine', legs), a = new Animator(rig), dt = 1 / 60;
 if (opt('--gait') === '3') (a as unknown as { walk: unknown }).walk = (await (await import('./procedural.ts')).procedural(rig, walker, [0, 0, 0], `${root}refs/study/three-procedural-locomotion/src/index.ts`)).hook;
-const shown = { state: walker.seen.state, position: [0, 0, 0] as [number, number, number], yaw: 0, pitch: 0, zoom: 0, shoulder: 1 as const, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
+const shown = { state: walker.seen.state, position: [0, 0, 0] as [number, number, number], yaw: 0, pitch: 0, zoom: 0, shoulder: 1 as const, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
 const world = { groundHeight: walker.world.groundHeight } as unknown as World, HEEL = [0, -0.0723, 0.055], BALL = [0, -0.0084, 0];
 type Row = { leg: string; t: number; body: number[]; yaw: number; v: number; joints: number[]; soles: number[]; floor: number[] };
 const rows: Row[] = []; let spent = 0;

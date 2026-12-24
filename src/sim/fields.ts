@@ -89,6 +89,8 @@ export function crowdings(n: number) {
     herd: new Uint8Array(n),
     /** Ticks for which he holds on to something, because the floor has tipped. */
     cling: new Uint8Array(n),
+    /** 1: he has lost his footing on a floor that tips, and is not on his feet again yet. */
+    slid: new Uint8Array(n),
     /** What he is about to throw at somebody he cannot reach. */
     hurl: new Uint8Array(n),
     /** What stands between him and the player. 1 at eye level, 2 at the knee, 8 once he has looked. */

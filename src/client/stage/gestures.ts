@@ -36,6 +36,18 @@ export const MORE = {
   back: 48,
   tend: 49,
   chalk: 50,
+  /** Giving up, src/sim/mercy.ts: he throws it down, he is on his knees with both arms up, he backs off with his hands up. */
+  letGo: 51,
+  beg: 52,
+  handsUp: 53,
+  /** Before they notice anybody, src/sim/pastime.ts. */
+  warm: 54,
+  stoke: 55,
+  argue: 56,
+  answer: 57,
+  peek: 58,
+  drag: 59,
+  push: 60,
 } as const;
 export const names = Object.keys(MORE) as (keyof typeof MORE)[];
 export const FIRST_MORE = MORE.putDown;
@@ -69,6 +81,8 @@ interface Thing {
   low: number;
   /** Lies on its side when he has put it down. */
   flat?: true;
+  /** It burns, so many metres before him. */
+  burns?: number;
   draw(p: import('./kit.ts').Part, kit: typeof import('./kit.ts')): void;
 }
 /** Metres from the bristles to the right hand, from the handle of the saw to the other one: as in gestures.py. */
@@ -167,6 +181,37 @@ const things: Partial<Record<number, Thing[]>> = {
       },
     },
   ],
+  // Embers between four stones, and the stick he turns them with. The flames are in update().
+  [MORE.stoke]: [
+    { hold: 'grip', low: 0.014, flat: true, draw: (p, k) => p.rod(k.wood, [0, 0.52, 0], [0.01, -0.08, 0], 0.026) },
+    {
+      hold: 'man',
+      low: 0,
+      burns: 0.95,
+      draw: (p, k) => {
+        const at = (r: number, a: number, y: number): [number, number, number] => [r * Math.cos(a), y, -0.95 + r * Math.sin(a)];
+        for (let i = 0; i < 9; i++) p.fragment(0x6f6a62, at(0.38, i * 0.7, 0.04), [0.17, 0.13, 0.16], [i, i, i]);
+        p.egg(0x15110f, [0, 0.01, -0.95], [0.7, 0.05, 0.7]);
+        for (let i = 0; i < 5; i++) p.rod(0x2b1c13, at(0.36, i * 1.26, 0.04), at(-0.05, i, 0.24), 0.07);
+        for (let i = 0; i < 5; i++) p.egg(0xff5a14, at(0.08 + 0.03 * i, i * 2.1, 0.06), [0.12, 0.05, 0.1], undefined, 60);
+      },
+    },
+  ],
+  [MORE.drag]: [
+    {
+      hold: 'man',
+      low: 0,
+      draw: (p, k) => {
+        const z = -0.93;
+        p.box(k.oak, [0, 0.27, z], [0.52, 0.42, 0.78], undefined, 0.012);
+        p.box(k.wood, [0, 0.51, z], [0.56, 0.08, 0.82], undefined, 0.02);
+        for (const d of [-0.26, 0.26]) p.box(k.steel, [0, 0.29, z + d], [0.535, 0.47, 0.045]);
+        for (const s of [-1, 1]) p.box(k.wood, [s * 0.22, 0.03, z], [0.06, 0.06, 0.84]);
+        p.box(k.brass, [0.274, 0.45, z], [0.016, 0.11, 0.09]);
+        for (const s of [-1, 1]) p.line(k.steel, [[-0.12, 0.44, z + s * 0.4], [-0.12, 0.52, z + s * 0.46], [0.12, 0.52, z + s * 0.46], [0.12, 0.44, z + s * 0.4]], 0.02);
+      },
+    },
+  ],
   [MORE.chalk]: [{ hold: 'grip', low: 0.006, flat: true, draw: (p, k) => p.rod(k.paper, [0, 0, -0.01], [0, 0.075, -0.01], 0.013) }],
   [MORE.drink]: [
     {
@@ -180,6 +225,42 @@ const things: Partial<Record<number, Thing[]>> = {
     },
   ],
 };
+/** What he throws down when he gives up lies in front of his feet, clear of his knees, and says what he was. */
+const thrown = (held: string, shield: boolean): Thing[] => [
+  {
+    hold: 'man',
+    low: 0,
+    draw: (p, k) => {
+      const y = 0.03,
+        z = -0.72;
+      if (shield) {
+        p.box(k.wood, [-0.42, 0.05, -0.5], [0.46, 0.022, 0.4], [0.06, 0.5, 0.02]);
+        p.box(k.wood, [-0.36, 0.045, -0.24], [0.34, 0.022, 0.2], [0.06, 0.5, 0.02]);
+        p.egg(k.steel, [-0.43, 0.075, -0.52], [0.13, 0.06, 0.13]);
+      }
+      if (held === 'crossbow') {
+        p.box(k.oak, [0.1, y + 0.02, z], [0.68, 0.05, 0.045]);
+        p.line(k.steel, [[-0.1, y + 0.02, z - 0.34], [-0.19, y + 0.02, z - 0.17], [-0.21, y + 0.02, z], [-0.19, y + 0.02, z + 0.17], [-0.1, y + 0.02, z + 0.34]], 0.022);
+        p.line(k.paper, [[-0.1, y + 0.03, z - 0.34], [0.02, y + 0.045, z], [-0.1, y + 0.03, z + 0.34]], 0.006);
+      } else if (held === 'longbow') p.line(k.oak, [[-0.86, y, z + 0.16], [-0.45, y, z - 0.02], [0, y, z - 0.08], [0.45, y, z - 0.02], [0.86, y, z + 0.16]], 0.026);
+      else if (SHAFTS.has(held)) {
+        p.rod(k.oak, [-0.95, y, z + 0.14], [0.98, y, z - 0.16], 0.03);
+        p.box(k.steel, [1.1, y, z - 0.18], [0.27, 0.012, 0.055], [0, 0.15, 0]);
+        if (held !== 'spear' && held !== 'lance') p.box(k.steel, [0.92, y, z - 0.24], [0.17, 0.016, 0.2], [0, 0.15, 0]);
+      } else if (held === 'sword' || held === 'greatsword') {
+        const long = held === 'sword' ? 0.78 : 1.12;
+        p.box(k.steel, [long / 2 + 0.06, y, z], [long, 0.008, 0.05]);
+        p.box(k.brass, [0.04, y, z], [0.032, 0.03, 0.23]);
+        p.rod(k.wood, [-0.16, y, z], [0.03, y, z], 0.03);
+        p.egg(k.brass, [-0.18, y, z], [0.055, 0.04, 0.055]);
+      } else {
+        p.rod(k.oak, [-0.4, y, z + 0.06], [0.42, y, z - 0.06], 0.034);
+        p.box(k.steel, [0.36, y + 0.01, z - 0.11], [0.1, 0.04, 0.24], [0, 0.14, 0]);
+      }
+    },
+  },
+];
+const SHAFTS = new Set(['spear', 'halberd', 'pitchfork', 'scythe', 'poleaxe', 'lance', 'staff', 'banner', 'bill', 'pike']);
 /** Seconds from the start of getting up until his hands are empty, and seconds a thing lies there. After that it goes as soon as nobody is within 20 m. */
 const PUTS = 14 / 30,
   LIES = 120,
@@ -317,9 +398,9 @@ export class Things {
     for (let i = 0; i < view.count; i++) {
       const seat = g[i];
       if (!seat) continue;
-      const own = things[seat],
-        id = view.id[i];
+      const id = view.id[i];
       let list = this.items.get(id);
+      const own = things[seat] ?? (seat === MORE.letGo && !list ? this.weapon(ctx, id) : undefined);
       if (!own && !list) continue;
       if (!this.kit) {
         if (!this.loading) void this.load();
@@ -333,7 +414,7 @@ export class Things {
       }
       if (own && !list) {
         list = own.map((thing, n) => {
-          const mesh = this.kit!.piece(`gesture/${seat}/${n}`, (p) => thing.draw(p, this.kit!));
+          const mesh = this.kit!.piece(`gesture/${seat}/${n}${seat === MORE.letGo ? '/' + this.what : ''}`, (p) => thing.draw(p, this.kit!));
           ctx.scene.add(mesh);
           return { mesh, thing, seat, since: 0, lies: false, seen: 0 };
         });
@@ -342,6 +423,11 @@ export class Things {
       for (const item of list!) {
         if (item.lies) continue;
         const rising = seat >= FIRST_MORE && seat <= RISES;
+        // Already at something else, with empty hands: it lies where he was.
+        if (!rising && item.seat !== seat) {
+          this.lay(item, { position: [view.x[i], view.y[i], view.z[i]], yaw: view.yaw[i] });
+          continue;
+        }
         item.since = rising ? item.since + dt : 0;
         const hands = this.asked!(ctx, id);
         // Not drawn: then neither is what he holds.
@@ -371,6 +457,46 @@ export class Things {
           if (!g[i]) this.lay(item, { position: [view.x[i], view.y[i], view.z[i]], yaw: view.yaw[i] });
         }
       }
+    if (this.items.size || this.lit) this.burn(ctx);
+  }
+  private fires?: import('./bowl/fires.ts').Fires;
+  private lit = '';
+  /** The flames. Fetched when the first fire comes into sight. */
+  private burn(ctx: ClientContext) {
+    const list: { at: [number, number, number]; size: number; seed: number }[] = [];
+    for (const [id, items] of this.items)
+      for (const { mesh, thing } of items) {
+        if (!thing.burns || !mesh.visible) continue;
+        const q = this.tools!.a.set(0, 0.05, -thing.burns).applyQuaternion(mesh.quaternion).add(mesh.position);
+        list.push({ at: [q.x, q.y, q.z], size: 0.5, seed: id });
+      }
+    if (!list.length && !this.lit) return;
+    if (!this.fires) {
+      if (this.lit !== 'comes') {
+        this.lit = 'comes';
+        void import('./bowl/fires.ts').then(({ Fires }) => (this.fires = new Fires(ctx, 12, 4)));
+      }
+      return;
+    }
+    const now = list.map((f) => f.at.map((c) => c.toFixed(1)).join()).join(';');
+    if (now !== this.lit) {
+      this.lit = now;
+      this.fires.set(list);
+    }
+    this.fires.update(ctx.camera.position);
+  }
+  private what = '';
+  /** What he had in his hands until just now. Undefined until he is drawn. */
+  private weapon(ctx: ClientContext, id: number): Thing[] | undefined {
+    if (!this.kit) {
+      if (!this.loading) void this.load();
+      return;
+    }
+    const look = this.asked!(ctx, id)?.man.outfit.look;
+    if (!look) return;
+    const shield = look.shield !== 'none';
+    this.what = `${look.held}/${shield}`;
+    return thrown(look.held, shield);
   }
   private place(item: Item, { man, rig }: Hands) {
     const { r, l, a, b, c, q, m } = this.tools!,
@@ -429,6 +555,9 @@ export class Things {
   /** For a new run, or back at the last save. */
   reset() {
     for (const id of [...this.items.keys()]) this.drop(id);
+    this.fires?.dispose();
+    this.fires = undefined;
+    this.lit = '';
     for (const mesh of this.bowls.values()) mesh.removeFromParent();
     this.bowls.clear();
     this.bearers.clear();

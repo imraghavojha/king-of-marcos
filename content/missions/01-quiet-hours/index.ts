@@ -2,6 +2,7 @@ import type { Action, Encounter, Mission, MissionContext } from '../../../src/si
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } from './places.ts';
 import { drive, onward, sights } from './drive.ts';
+import { dress, shy } from './dropped.ts';
 import { host } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { big, course, drivenHome, run, runAreas, way } from './run.ts';
@@ -82,15 +83,18 @@ const lastPush: Encounter[] = [
   { id: 'crush', contingent: 'pilgrims', units: ['levy', 'levy', 'levy', 'spearman', 'levy', 'penitent', 'levy'] },
 ];
 
-/** Who has the leads: whoever took them, and everybody who has been beside them since. They go from hand to hand. */
-function carries(c: C) {
-  const up = c.players.filter((p) => p.health > 0),
-    has = (id: number) => !!c.counters['leads/' + id];
-  if (!up.some((p) => has(p.id))) for (const p of up) if (c.players.length === 1 || c.near('lounge', 6) === p || c.players.every((q) => q.health <= 0 || !has(q.id)) && c.counters['leads/taken']) c.counters['leads/' + p.id] = 1;
-  c.counters['leads/taken'] = 1;
-  for (const p of up) if (!has(p.id) && up.some((q) => has(q.id) && Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]) < 6)) c.counters['leads/' + p.id] = 1;
-  const t = c.vehicle('truck');
-  return !!t && up.some((p) => has(p.id) && Math.hypot(p.position[0] - t.position[0], p.position[2] - t.position[2]) < 9);
+/** Whoever took the leads has them, and so does everybody who has been beside somebody with them, on their feet or down. True when they are at the truck. */
+function carried(c: C) {
+  const has = (id: number) => !!c.counters['leads/' + id],
+    up = c.players.filter((p) => p.health > 0),
+    far = (p: { position: Vec3 }, at: Vec3) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
+  if (!c.players.some((p) => has(p.id))) {
+    const taker = [...up].sort((a, b) => far(a, areas.lounge.center) - far(b, areas.lounge.center))[0];
+    if (taker) c.counters['leads/' + taker.id] = 1;
+  }
+  for (const p of up) if (!has(p.id) && c.players.some((q) => has(q.id) && far(p, q.position) < 6)) c.counters['leads/' + p.id] = 1;
+  const truck = c.vehicle('truck');
+  return !!truck && up.some((p) => has(p.id) && far(p, truck.position) < 9);
 }
 /** Three ways between the shutter and the office, as areas. */
 const WAYS = ['four', 'pool', 'north'] as const;
@@ -315,6 +319,7 @@ export default {
           id: 'moment',
           when: (c) => {
             run(c);
+            shy(c);
             return false;
           },
           actions: [],
@@ -323,7 +328,7 @@ export default {
         { id: 'stone', when: (c) => c.elapsed > 1.6, actions: [cue('moment/stone')] },
         { id: 'hit', when: (c) => c.elapsed > 3.4, actions: [{ blast: 'corner', radius: 5 }] },
         // The roommate knows where to and is the first to run. Whatever has not been said when it begins is left out.
-        { id: 'follow', when: (c) => c.elapsed > 1.2 && alone(c), actions: [lines.mateRun1, { person: 'mate', to: HUDDLE[1], pace: 'run' }] },
+        { id: 'follow', when: (c) => c.elapsed > 1.2 && alone(c), actions: [lines.mateRun1, { person: 'mate', to: 'court', pace: 'run' }] },
         { id: 'swords', when: (c) => c.elapsed > 7 && !c.big && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn2] },
         {
           // The wall is open. Whoever is in the court runs for it, and shouts.
@@ -398,6 +403,8 @@ export default {
         {
           id: 'ways',
           when: (c) => {
+            dress(c);
+            shy(c);
             if (!c.used('leads')) for (const [n, name] of WAYS.entries()) if (c.near(areas[name].center, areas[name].radius + 2)) c.counters['way/came'] = n + 1;
             return false;
           },
@@ -425,7 +432,7 @@ export default {
         },
       ],
       nudge: (c) => [c.used('leads') ? lines.idleBack : lines.idleArmed, cue('truck/cranks')],
-      done: (c) => c.used('leads') && carries(c),
+      done: (c) => c.used('leads') && carried(c),
     },
     {
       id: 'truck',
@@ -443,6 +450,8 @@ export default {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
           id: 'battery',
           when: (c) => {
+            dress(c);
+            shy(c);
             // It can burn and look like it. It is not lost in six seconds while they fight for it.
             const t = c.vehicle('truck');
             if (t && t.health > 0) {

@@ -40,7 +40,8 @@ export const areas = {
   boards: spot([-804.4, 16.2, 278.9], 6),
   glassStore: spot([-803.4, 20.6, 292], 5),
   scaffold: spot([-813.5, 5.6, 239.6], 5, 4),
-  northStreet: spot([-735, -5, 312], 9, 4),
+  /** Round the corner, seventy metres from where the mission begins. At sixteen metres they shot into the opening film. */
+  northStreet: spot([-672, -7.6, 300], 9, 4),
 
   // Woods Street and the house
   atrium: spot([-627.97, -5.07, 216.92], 6),
@@ -55,8 +56,8 @@ export const areas = {
   lawnDoor: spot([-616, 0.4, 164], 7, 4),
   forge: spot([-655.97, -5.07, 228.5], 5),
   bench: spot([-650, -5.07, 220.4], 2),
-  /** The open floor between the forge and the bench, where the crane sets them down. The talk begins here, see bench.ts. It ends short of the walls: nobody starts it from the arcade. */
-  shop: spot([-652.4, -5.07, 226.7], 6.3),
+  /** The open floor between the forge and the bench, where the crane sets them down. The talk begins here, see bench.ts. It ends short of the wall to the arcade, so nobody starts it from there, and short of the place where the load comes to rest: from there the forge hides him. */
+  shop: polygon([[-658.6, 227], [-657, 222.4], [-652.6, 216.8], [-646.6, 216.8], [-645.5, 222], [-646.4, 228.4], [-653.5, 232.6], [-657.6, 231.4]], -5.07, 2.25),
   printers: spot([-645.13, -5.07, 219.63], 2.5),
   bell: spot([-629.92, -5.07, 206.33], 2),
   receiving: spot([-675.1, -5.07, 221.2], 4),

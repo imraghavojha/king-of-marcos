@@ -1,3 +1,47 @@
+diff --git a/content/missions/08-command-performance/scenes.ts b/content/missions/08-command-performance/scenes.ts
+index 238b18ec..90c5365b 100644
+--- a/content/missions/08-command-performance/scenes.ts
++++ b/content/missions/08-command-performance/scenes.ts
+@@ -232,7 +232,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
+ }
+ 
+ /** Those who play the sailors, the trees and the other army. Where the light never goes. */
+-const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
++export const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
+ function extras(c: C, s: Scene) {
+   const n = Math.min(4, c.players.length);
+   EXTRAS.slice(0, 2 + n).forEach(([u, v], i) => c.act({ spawn: { unit: s.units[i % s.units.length], at: stagePoint(u, v), group: 'extras', pose: 'patrol', yaw: Math.atan2(u, v + 6) + 0.145, fixed: true, passive: true } }));
+diff --git a/src/client/characters/army/extras.ts b/src/client/characters/army/extras.ts
+new file mode 100644
+index 00000000..f7ae73bb
+--- /dev/null
++++ b/src/client/characters/army/extras.ts
+@@ -0,0 +1,6 @@
++import type { Pack } from '../../../shared/look.ts';
++import type { Snapshot } from '../../../shared/types.ts';
++
++/** Soldiers who play a part wear something over their kit. The stage of a mission says who: it alone knows the play. Asked once for
++ * every man, in the moment he is first seen. */
++export const extras: { wear: ((mission: string, told: Snapshot['told'], x: number, z: number) => Pack | null) | null } = { wear: null };
+diff --git a/src/client/characters/army/index.ts b/src/client/characters/army/index.ts
+index f3fdd265..e5b1990f 100644
+--- a/src/client/characters/army/index.ts
++++ b/src/client/characters/army/index.ts
+@@ -1,3 +1,4 @@
++import { extras } from './extras.ts';
+ import { prepareWater } from './land.ts';
+ import { DeathMotion, shock, type Strike } from './impact.ts';
+ export { onFallContact, type FallSound } from './land.ts';
+@@ -338,7 +339,8 @@ export class Army implements ClientModule {
+       if (!m || m.seed !== seed || m.unit !== v.unit[i]) {
+         if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
+         if (m && m.slot >= 0) c?.release(m.slot);
+-        this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], seed)), id, v.unit[i], seed);
++        const own = lookOf(v.unit[i], seed), part = extras.wear?.(ctx.level?.mission.id ?? '', ctx.snapshot?.told, v.x[i], v.z[i]);
++        this.men[id] = m = new Man(data, dressUp(data, part ? { ...own, pack: part, cloak: false } : own), id, v.unit[i], seed);
+       }
+       const fresh = m.seen !== this.frame - 1;
+       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
 diff --git a/src/client/stage/missions/08.ts b/src/client/stage/missions/08.ts
 index 306211d5..47490d0e 100644
 --- a/src/client/stage/missions/08.ts
@@ -30,50 +74,6 @@ index 306211d5..47490d0e 100644
  /** Three sets, three colours, and what goes over the boards in each. The ropes and the carpentry are the simulation's: sets.ts. */
  const COLOUR: Record<string, [back: number, side: number]> = { storm: [0x3f78ff, 0x9ec4ff], wood: [0x4aa85a, 0xc8e07a], battle: [0xff4a26, 0xffa04a], swords: [0xff3418, 0xfff0d8] };
  function theScenes(f: Frame, yaw: number) {
-diff --git a/content/missions/08-command-performance/scenes.ts b/content/missions/08-command-performance/scenes.ts
-index 0df80ec7..bf0411dd 100644
---- a/content/missions/08-command-performance/scenes.ts
-+++ b/content/missions/08-command-performance/scenes.ts
-@@ -225,7 +225,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
- }
- 
- /** Those who play the sailors, the trees and the other army. Where the light never goes. */
--const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
-+export const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
- function extras(c: C, s: Scene) {
-   const n = Math.min(4, c.players.length);
-   EXTRAS.slice(0, 2 + n).forEach(([u, v], i) => c.act({ spawn: { unit: s.units[i % s.units.length], at: stagePoint(u, v), group: 'extras', pose: 'patrol', yaw: Math.atan2(u, v + 6) + 0.145, fixed: true, passive: true } }));
-diff --git a/src/client/characters/army/extras.ts b/src/client/characters/army/extras.ts
-new file mode 100644
-index 00000000..f7ae73bb
---- /dev/null
-+++ b/src/client/characters/army/extras.ts
-@@ -0,0 +1,6 @@
-+import type { Pack } from '../../../shared/look.ts';
-+import type { Snapshot } from '../../../shared/types.ts';
-+
-+/** Soldiers who play a part wear something over their kit. The stage of a mission says who: it alone knows the play. Asked once for
-+ * every man, in the moment he is first seen. */
-+export const extras: { wear: ((mission: string, told: Snapshot['told'], x: number, z: number) => Pack | null) | null } = { wear: null };
-diff --git a/src/client/characters/army/index.ts b/src/client/characters/army/index.ts
-index c9ecc0a5..4d23545c 100644
---- a/src/client/characters/army/index.ts
-+++ b/src/client/characters/army/index.ts
-@@ -1,3 +1,4 @@
-+import { extras } from './extras.ts';
- import { prepareWater } from './land.ts';
- import { DeathMotion, shock, type Strike } from './impact.ts';
- export { onFallContact, type FallSound } from './land.ts';
-@@ -338,7 +339,8 @@ export class Army implements ClientModule {
-       if (!m || m.seed !== seed || m.unit !== v.unit[i]) {
-         if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
-         if (m && m.slot >= 0) c?.release(m.slot);
--        this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], seed)), id, v.unit[i], seed);
-+        const own = lookOf(v.unit[i], seed), part = extras.wear?.(ctx.level?.mission.id ?? '', ctx.snapshot?.told, v.x[i], v.z[i]);
-+        this.men[id] = m = new Man(data, dressUp(data, part ? { ...own, pack: part, cloak: false } : own), id, v.unit[i], seed);
-       }
-       const fresh = m.seen !== this.frame - 1;
-       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
 diff --git a/src/shared/look.ts b/src/shared/look.ts
 index 69d2ffeb..9ddd3a06 100644
 --- a/src/shared/look.ts

@@ -7,7 +7,7 @@
 //            panes (layer 253) have a number of their own, 1 to 65535, and their building's in place of the texture coordinates, and glow 255 in a shop
 //   squares  64 m each, with three stretches of the index: 0 the houses with frames and railings, 1 their plain shapes, 2 the rooms
 //   runs     three numbers each: building (place in `buildings`) * 65536 + panel, first index, number of indices. Emptying them breaks a wall.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
@@ -23,7 +23,7 @@ const spots = [];
 for (const id of args.missions === 'all' ? CAMPAIGN : args.missions.split(',')) { const m = await missionFor(id, {}); spots.push([m.start[0], m.start[2], 40]); for (const a of Object.values(m.areas)) if (a.radius < 500) spots.push([a.center[0], a.center[2], a.radius]); }
 const wanted = new Map();
 index.buildings.forEach((b, id) => { const l = wanted.get(b.tile) ?? { ids: [], near: Infinity }; l.ids.push(id); for (const [x, z, r] of spots) l.near = Math.min(l.near, Math.hypot(Math.max(b.min[0] - x, 0, x - b.max[0]), Math.max(b.min[2] - z, 0, z - b.max[2])) - r); wanted.set(b.tile, l); });
-const [part, parts] = (args.part ?? '1/1').split('/').map(Number), names = [...wanted].filter(([, l]) => l.near < reach).map(([n]) => n).sort().filter((_, i) => i % parts === part - 1);
+const [part, parts] = (args.part ?? '1/1').split('/').map(Number), names = [...wanted].filter(([n, l]) => l.near < reach && (existsSync(`${built}/city/buildings/tiles/${n}.bin`) || console.log('no such tile:', n))).map(([n]) => n).sort().filter((_, i) => i % parts === part - 1);
 
 mkdirSync(out, { recursive: true }); let bytes = 0, all = [0, 0, 0]; const p = new Float64Array(16);
 for (const name of names) {

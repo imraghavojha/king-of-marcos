@@ -268,7 +268,8 @@ export type SimEvent =
   | { type: 'crash'; vehicle: EntityId; position: Vec3; speed: number; load: number }
   /** Somebody who suspects nothing hears it, and turns after so many ticks. `goes`: he is the one who walks over. */
   | { type: 'heard'; soldier: number; position: Vec3; goes: boolean; ticks: number }
-  | { type: 'line'; speaker: string; id: string }
+  /** must: whoever hears it cannot go on without it, see client/core/turns.ts. */
+  | { type: 'line'; speaker: string; id: string; must?: boolean }
   | { type: 'mission'; id: string; phase: string; at?: Vec3 };
 
 export interface Hit {

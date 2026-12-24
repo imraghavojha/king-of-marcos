@@ -5,7 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
-import { letGo, upend } from './sign.ts';
+import { LEAD, letGo, T, upend } from './sign.ts';
 import { lull, slotsOf, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
@@ -17,7 +17,7 @@ const cue = (signal: string): Action => ({ signal });
 
 // ---- The truce in the camp
 /** Groups that were told to let you through. */
-const GUARDS = ['pikes', 'guard', 'door', 'hunt'], FOLK = ['mess', 'hungry', 'tailor'];
+const GUARDS = ['pikes', 'guard', 'warden', 'door', 'hunt'], FOLK = ['mess', 'moths', 'lamp', 'hungry', 'tailor'];
 export const rude = (c: C) => c.counters.rude !== undefined;
 /** Somebody has a gun up, or has used one, on the way in. Then there is a fight in the car park, and supper all the same. */
 export function truce(c: C) {
@@ -79,7 +79,7 @@ function thin(c: C, groups: readonly string[], far: number) {
 // ---- Nobody simply walks off
 /** He has written down how many come. Whoever goes the other way is fetched, by riders with a net, and set down where he left. */
 export function strays(c: C) {
-  if (['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
+  if (['ride', 'wash', 'hide', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
     const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
@@ -117,8 +117,9 @@ function dazed(c: C) {
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.boss[i] && !v.pose[i] && a.group[i] !== k && !(a.groups[a.group[i]] ?? '').startsWith('life') && flat([v.x[i], 0, v.z[i]], areas.guests.center) < 40) { a.group[i] = k; a.band[i] = 0; }
   for (const i of slotsOf(c, 'dazed')) walk(c, i, [v.x[i], v.y[i], v.z[i]], 1, areas.guests.center);
 }
-/** Seconds after the last word at the table until he comes at them. The sign is down after twelve. */
-const QUIET = 29.5;
+/** Seconds after the last word at the table until he comes at them. The sign is down after fifteen. Until he has asked where
+ * three is nobody has a gun in his hand: one shot into that silence, and nobody hears that somebody is missing. */
+const QUIET = LEAD + 28.5, HANDS_DOWN = LEAD + 26.8;
 export function aftermath(c: C) {
   if (c.id === 'supper' && c.big !== '' && c.big !== 'over' && !over(c)) {
     if (c.big !== 'groan') return;
@@ -132,27 +133,33 @@ export function aftermath(c: C) {
   // Out there most of them have been running for a while before anybody looks.
   if (t > 0.5 && mark(c, 'after/thin')) thin(c, FOLK, 42);
   at('after/run', 0.6, ...FOLK.map((group): Action => ({ group, pose: 'flee' })), cue('camp/run'));
-  at('after/look', 1.2, lines.whole);
+  if (how(c) !== 'refused') at('after/look', LEAD - 1.1, lines.whole);
   if (t > 2.1) upend(c);
   if (t > 3 && t < 40 && c.tick % 20 === 0) thin(c, FOLK, 34);
-  at('after/up', 2.3, lines.up1);
-  at('after/yet', 9.4, lines.up2);
+  at('after/up', LEAD + 0.7, lines.up1);
+  // Four seconds of it without a word, and then the rest of it.
+  at('after/yet', LEAD + T.through + 4.1, lines.up2);
   settle(c);
   // While it comes down nobody has time for anybody, and then for a while it is quiet: he has them count off. One of them
   // does not answer, and after that he is no host any more. Whoever shoots into the silence has him sooner.
   if (how(c) === 'late') { if (t > 3) rise(c); }
   else if (c.counters.risen === undefined) {
-    if (t > 15 && (c.melee() || host(c).events.some((e) => e.type === 'shot' || e.type === 'explosion'))) mark(c, 'quiet/broken');
-    if (t > 12.5 && c.counters['quiet/broken'] === undefined) dazed(c);
+    if (t > LEAD + 13 && (c.melee() || host(c).events.some((e) => e.type === 'shot' || e.type === 'explosion'))) mark(c, 'quiet/broken');
+    if (t > LEAD + 12.4 && c.counters['quiet/broken'] === undefined) dazed(c);
     if (t > QUIET || since(c, 'quiet/broken') > 0.6) { c.act({ group: 'dazed', pose: 'join' }); const a = host(c).s.army; for (const i of slotsOf(c, 'dazed')) a.passive[i] = 0; rise(c); }
-    else if (c.counters['quiet/broken'] === undefined) { at('quiet/off', 16.6, lines.countOff, cue('hall/quiet')); at('quiet/one', 20, lines.countOne); at('quiet/two', 21.3, lines.countTwo); at('quiet/four', 24, lines.countFour); at('quiet/three', 26, lines.countThree); }
+    else if (c.counters['quiet/broken'] === undefined) { at('quiet/off', LEAD + 15.9, lines.countOff, cue('hall/quiet')); at('quiet/one', LEAD + 19, lines.countOne); at('quiet/two', LEAD + 20.3, lines.countTwo); at('quiet/four', LEAD + 23, lines.countFour); at('quiet/three', LEAD + 25, lines.countThree); }
+  }
+  if (how(c) !== 'late' && c.counters.risen === undefined) {
+    const s = host(c).s, down = t < HANDS_DOWN && (how(c) !== 'drawn' || t > LEAD + T.through) && c.counters['quiet/broken'] === undefined;
+    if (down || c.counters['hands/down'] !== undefined) { s.weaponsLowered = down; s.allowRaise = false; }
+    if (down) c.counters['hands/down'] = 1; else delete c.counters['hands/down'];
   }
   letGo(c);
 }
 export { over, spoons } from './table.ts';
 
 /** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
-const NOW = { asleep: 'call/sleeps', awake: 'call/lit', dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
+const NOW = { dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
   if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
@@ -217,7 +224,8 @@ export function van(c: C) {
   v.route = [way[i]];
   v.waypoint = 0;
   // Nobody is run over by a cook.
-  v.cruise = since(c, 'van/left') > 1.5 && !alive(c).some((p) => flat(p.position, v.position) < 3.6) ? 9 : 0;
+  // She says where to first, out of the window.
+  v.cruise = since(c, 'van/left') > 7.4 && !alive(c).some((p) => flat(p.position, v.position) < 3.6) ? 9 : 0;
   if (!v.cruise) v.speed = 0;
 }
 
@@ -225,11 +233,11 @@ export function van(c: C) {
 export function melt(c: C) {
   const a = host(c).s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0)) continue;
+    if (!(a.hp[i] > 0) || a.groups[a.group[i]] === 'soaped') continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], near = Math.min(...alive(c).map((p) => flat(p.position, at)));
     if (near > 26 || (indoors(at) && !alive(c).some((p) => indoors(p.position)))) c.retire(v.id[i]);
   }
-  for (const group of new Set(a.groups)) if (group) c.act({ group, pose: 'flee' });
+  for (const group of new Set(a.groups)) if (group && group !== 'soaped') c.act({ group, pose: 'flee' });
 }
 
 /** And they go on walking until nobody can see them. */
@@ -255,4 +263,7 @@ export function net(c: C) {
     c.act(cue('film/caught'));
     c.act(lines.bag);
   }
+  // The king wants them alive. Whoever lies on the ground is pulled up by the net, or it would all begin again.
+  const g = host(c);
+  for (const [i, p] of g.s.players.entries()) if (p.health <= 0) { p.health = 15; p.stance = 'crouch'; p.netTicks = 210; g.s.kit[i].bleed = g.s.kit[i].rescue = 0; g.events.push({ type: 'playerRevived', player: p.id, by: null }); }
 }

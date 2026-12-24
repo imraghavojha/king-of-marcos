@@ -1,4 +1,5 @@
 import { brass, oak, paper, red, tar, wood, type Part } from '../kit.ts';
+import { wagonsKit } from './11-wagons-kit.ts';
 
 const wicker = 0xb08a52, dark = 0x7a5a34, hay = 0xc9a24c, sides = [-1, 1];
 const w = (i: number, k = 1) => Math.sin(i * 12.9898 * k + k * 78.233);
@@ -30,6 +31,7 @@ function haywain(p: Part, load: 'hay' | 'house') {
   }
 }
 export const lastMileKit = {
+  ...wagonsKit,
   haywain: (p: Part) => haywain(p, 'hay'),
   housewain: (p: Part) => haywain(p, 'house'),
   /** Wicker, two straps, big enough for costumes or for somebody of seventy-one who is not very tall. */
