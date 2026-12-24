@@ -11,9 +11,11 @@ export interface Blaze { at: Vec3; size: number; seed: number }
 /** Fires that stand for the whole evening. Tongues are torn out of noise that climbs, two sheets to a fire, turned to the eye. */
 export class Fires {
   private readonly mesh: T.InstancedMesh; private readonly place: T.InstancedBufferAttribute;
-  private readonly lamps: LocalLight[] = []; private readonly most: number; private list: Blaze[] = [];
+  private readonly lamps: LocalLight[] = []; private readonly most: number; private readonly share: number; private list: Blaze[] = [];
   constructor(ctx: ClientContext, most = 64) {
     this.most = most;
+    // The WebGL2 picture has no bright pass to take the edge off a man who stands right beside one.
+    this.share = (ctx.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 0.75 : 0.3;
     const g = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0);
     this.place = new T.InstancedBufferAttribute(new Float32Array(most * 2 * 4), 4);
     g.setAttribute('blaze', this.place);
@@ -47,13 +49,13 @@ export class Fires {
     this.place.needsUpdate = true; this.mesh.count = this.list.length * 2;
   }
   /** The nearest fires get the lamps. A big fire lights further. */
-  update(eye: T.Vector3) {
+  update(eye: T.Vector3, roofed = false) {
     const near = this.list.map((f) => ({ f, d: (f.at[0] - eye.x) ** 2 + (f.at[2] - eye.z) ** 2 })).sort((a, b) => a.d - b.d);
     this.lamps.forEach((lamp, i) => {
       const n = near[i];
       if (!n || n.d > 85 * 85) return void (lamp.candela = 0);
       const { at, size } = n.f;
-      lamp.set({ position: [at[0], at[1] + size * 0.75, at[2]], candela: 260 * size * size + 90, radius: 9 + size * 7 });
+      lamp.set({ position: [at[0], at[1] + size * 0.75, at[2]], candela: (260 * size * size + 90) * this.share * (roofed ? 0.12 : 1), radius: 9 + size * 7 });
     });
   }
   dispose() { this.mesh.removeFromParent(); this.mesh.dispose(); for (const l of this.lamps) l.remove(); }

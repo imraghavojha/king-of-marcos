@@ -243,3 +243,48 @@ test('a checkpoint brings the ground back too', () => {
   g.tick();
   assert.equal(g.s.players[0].position[1], 20);
 });
+
+/** A deck 12 m wide and 40 m long, 20 m up. */
+const deck = (keys: NonNullable<CourseDef['pieces']>[number]['keys']): CourseDef => ({ pit: 2, pieces: [{ id: 'deck', at: [0, 20, 0], blocks: [{ at: [0, -0.5, 0], half: [6, 0.5, 20], surface: 'asphalt' }], keys }] });
+
+test('a truck stands on a deck that sinks, turns and tips, and then rolls off it', () => {
+  const g = new Game(config(), { mission: arena({ start: [4, 20, 0], course: deck([{ t: 2, move: [1, -3, 0], turn: [0.4, 0, 0] }, { t: 4, move: [1, -3, 0], turn: [0.4, 0, 0] }, { t: 6, move: [1, -4, 0], turn: [0.4, -0.5, 0] }]), setup: [{ vehicle: 'pickup', at: [0, 20, -6], tag: 'truck' }, { piece: 'deck', do: 'start' }] }) });
+  const v = g.s.vehicles[0];
+  for (let t = 0; t < 100; t++) g.tick();
+  assert.ok(Math.abs(v.position[1] - 17) < 0.02, v.position.join());
+  assert.ok(Math.abs(v.yaw - 0.4) < 0.02, String(v.yaw));
+  assert.ok(Math.hypot(v.position[0] - (1 - 6 * Math.sin(0.4)), v.position[2] + 6 * Math.cos(0.4)) < 0.1, 'in its place: ' + v.position);
+  for (let t = 0; t < 300; t++) g.tick();
+  assert.equal(v.health, 0);
+  assert.ok(v.position[1] < 5, v.position.join());
+});
+
+test('somebody drives on a moving deck, and his own machine agrees', async () => {
+  const { DrivePredictor } = await import('../../src/client/core/predict.ts');
+  const course = deck([{ t: 3, turn: [0, 0.12, 0], move: [0, -2, 0] }, { t: 6, turn: [0.2, -0.12, 0.05] }]);
+  const g = new Game(config(), { mission: arena({ start: [0, 20, 14], course, setup: [{ vehicle: 'pickup', at: [0, 20, 12], tag: 'truck' }, { piece: 'deck', do: 'start' }] }) }), step = wired(g), mirror = new World(), drive = new DrivePredictor(mirror);
+  mirror.course = new Course(course);
+  g.input(0, { ...still, buttons: B.use });
+  step();
+  assert.equal(g.s.players[0].vehicle, 0);
+  const up: InputFrame[] = [], down: ReturnType<typeof step>[] = [];
+  let worst = 0;
+  for (let t = 2; t < 150; t++) {
+    const f = quantizeInput({ ...still, seq: t, moveY: t < 60 ? 0.5 : t < 100 ? -0.6 : 0.4, moveX: Math.sin(t / 15) * 0.5 });
+    const before = drive.shown && [...drive.shown.position];
+    drive.step(f);
+    up.push(f);
+    if (up.length > 2) g.input(0, up.shift()!);
+    down.push(structuredClone(step()));
+    if (down.length > 2) {
+      const d = down.shift()!;
+      mirror.course.state = d.world.course!;
+      drive.answer(d.vehicles[0], d.players[0].ackSeq);
+    }
+    // What is on the screen never jumps: a tick of driving and a little correction.
+    const now = drive.show(1 / 30, 1);
+    if (t > 12 && before && now) worst = Math.max(worst, Math.hypot(...now.position.map((v, i) => v - before[i])) - Math.hypot(...now.velocity) / 30);
+  }
+  assert.ok(worst < 0.12, `jumped ${worst} m`);
+  assert.ok(g.world.course!.under(g.s.vehicles[0].position, g.s.time) === 0, 'still on it');
+});

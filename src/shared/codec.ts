@@ -326,7 +326,7 @@ const PLAYER: Keys<PlayerState> = [
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
-  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)],
+  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))],
 ];
 const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)], ['startTick', optional(uint(8))]];
 

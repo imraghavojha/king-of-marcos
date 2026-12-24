@@ -19,7 +19,7 @@ import { lookOf } from '../../../shared/look.ts';
 import { loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
-import { Man, pose, seatOf, type SoldierPose } from './march.ts';
+import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -33,6 +33,22 @@ export const CrowdPose = {
   kneel: 8,
   cheer: 9,
   sleep: 10,
+  // Scenes with empty hands, in the order of LIFE in march.ts.
+  cook: 11,
+  nap: 12,
+  pray: 13,
+  chat: 14,
+  load: 15,
+  groom: 16,
+  dice: 17,
+  write: 18,
+  mend: 19,
+  stare: 20,
+  haul: 21,
+  dazed: 22,
+  phone: 23,
+  slide: 24,
+  cling: 25,
 } as const;
 export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
   active.get(ctx)?.stage(id, CrowdPose[pose]);
@@ -440,6 +456,16 @@ export class Army implements ClientModule {
             outfit.dress[outfit.heldAt] = word ^ PartFlag.hidden;
             c.redress(m.slot, outfit.heldAt, outfit.heldAt + 1);
           }
+        }
+        // Whoever stirs a pot has laid his weapon aside.
+        const aside = m.alive ? seat >= FIRST_LIFE : m.aside;
+        if (aside !== m.aside) {
+          m.aside = aside;
+          for (const k of [outfit.heldAt, outfit.shieldAt])
+            if (k >= 0) {
+              outfit.dress[k] = (aside ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
+              c.redress(m.slot, k, k + 1);
+            }
         }
         if (m.physics || (!m.alive && m.frozen)) {
           count++;

@@ -28,7 +28,31 @@ function castView(): SoldierView {
     pose: bytes(),
   };
 }
-const characters = new Set<string>([...BOSSES, 'scribe', 'sleeper', 'survivor']);
+const characters = new Set<string>([...BOSSES, 'scribe', 'sleeper', 'survivor', 'soldier', 'netter']);
+/** What a role is and does. `soldier` and `netter` are ordinary men on their feet: 'walk' and 'run' take their steps from the
+ * distance covered, so the boots hold the ground at any speed, and everything else is standing. */
+export function bearing(role: string, pose?: string): { unit: (typeof UNITS)[number]; anim: (typeof ANIMS)[number]; gesture: Pose } {
+  if (role === 'soldier' || role === 'netter')
+    return { unit: role === 'soldier' ? 'manAtArms' : 'netter', anim: pose === 'walk' || pose === 'run' ? pose : 'idle', gesture: 'snapshot' };
+  const lead = BOSSES.some((b) => b === role);
+  const gesture: Pose =
+    role === 'survivor'
+      ? 'kneel'
+      : role === 'sleeper'
+        ? 'sleep'
+        : role === 'scribe'
+          ? 'work'
+          : pose === 'run'
+            ? 'flee'
+            : role === 'quartermaster'
+              ? pose === 'eat' || pose === 'wrap' || pose === 'write'
+                ? 'eat'
+                : 'sit'
+              : pose === 'wave'
+                ? 'cheer'
+                : 'talk';
+  return { unit: lead ? 'boss' : role === 'survivor' ? 'manAtArms' : 'lantern', anim: pose === 'run' ? 'run' : 'idle', gesture };
+}
 /** Draw-only roles never enter a network snapshot. A live soldier always wins
  * over a stage double. Keep the private cast off the combat entity ID space. */
 export class Company {
@@ -44,7 +68,9 @@ export class Company {
     if (!/^0[34678]-|^1[025]-/.test(mission)) return;
     this.api = await import('../characters/army/index.ts');
     if (!/^0[347]-|^12-/.test(mission)) return;
-    this.extra = { ...ctx, tier: 'low', snapshot: null, previous: null, alpha: 1 };
+    // At the end of mission 3 they stand half a metre from the lens.
+    const close = mission.startsWith('03-') && ctx.tier === 'high';
+    this.extra = { ...ctx, tier: close ? 'medium' : 'low', snapshot: null, previous: null, alpha: 1 };
     const actors = new this.api.Army();
     await actors.init(this.extra);
     this.actors = actors;
@@ -96,7 +122,8 @@ export class Company {
     const id = this.ids.get(n.key)!;
     const which = BOSSES.findIndex((b) => b === role);
     v.id[i] = id;
-    v.unit[i] = UNITS.indexOf(which >= 0 ? 'boss' : role === 'survivor' ? 'manAtArms' : 'lantern');
+    const { unit, anim, gesture } = bearing(role, n.pose);
+    v.unit[i] = UNITS.indexOf(unit);
     const house = HOUSES_OF[f.m.contingent ?? 'household'][0];
     const era = stageForDay(f.m.day ?? 0);
     v.look[i] = which >= 0 ? bossLook(era, BOSSES[which]) : packLook(era, house, id * 31);
@@ -105,23 +132,7 @@ export class Company {
     v.z[i] = n.position[2];
     v.yaw[i] = n.yaw;
     v.phase[i] = (f.t + id * 0.19) % 1;
-    v.anim[i] = n.pose === 'run' ? ANIMS.indexOf('run') : 0;
-    const gesture: Pose =
-      role === 'survivor'
-        ? 'kneel'
-        : role === 'sleeper'
-          ? 'sleep'
-          : role === 'scribe'
-            ? 'work'
-            : n.pose === 'run'
-              ? 'flee'
-              : role === 'quartermaster'
-                ? n.pose === 'eat' || n.pose === 'wrap' || n.pose === 'write'
-                  ? 'eat'
-                  : 'sit'
-                : n.pose === 'wave'
-                  ? 'cheer'
-                  : 'talk';
+    v.anim[i] = ANIMS.indexOf(anim);
     this.api!.stageSoldier(this.extra!, id, gesture);
   }
   update(f: Frame, ctx: ClientContext, dt: number) {

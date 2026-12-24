@@ -8,6 +8,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-bottle': () => import('./yard/stations.ts').then((m) => ({ default: m.bottle })),
   'yard-phone': () => import('./yard/stations.ts').then((m) => ({ default: m.phone })),
   'yard-truck': () => import('./yard/stations.ts').then((m) => ({ default: m.truck })),
+  'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower })),
   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
@@ -24,12 +25,11 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   '12-quiet-floor': () => import('./12-quiet-floor/index.ts'),
   '13-bus-loop': () => import('./13-bus-loop/index.ts'),
   '14-office-hours': () => import('./14-office-hours/index.ts'),
-  '16-quad': () => import('./16-quad/index.ts'),
+  '15-open-gym': () => import('./15-open-gym/index.ts'),
   '16-first-day': () => import('./16-first-day/index.ts'),
 };
 
-/** Campaign order. The yard is for testing only. 15-open-gym goes before 16-quad as soon as it can be played.
- * 16-quad is the old siege. It leaves this list when First Day has taken it in. */
+/** Campaign order. The yard is for testing only. */
 export const CAMPAIGN = Object.keys(missions).filter((id) => !id.startsWith('yard'));
 
 /** `explore:area,hour,weather` is a part of town without a goal, see explore.ts.

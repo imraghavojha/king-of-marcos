@@ -11,6 +11,8 @@ export interface Hello {
   name?: string;
   character?: CharacterId;
   mission?: string;
+  /** Only for a new room. */
+  difficulty?: 'easy' | 'regular' | 'hard';
 }
 export type ClientText = Hello | { t: 'mission'; id: string } | { t: 'leave' };
 

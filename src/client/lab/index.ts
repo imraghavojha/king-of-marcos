@@ -52,6 +52,8 @@ export class Lab {
   /** One row for each picture shown while filming: when, step, ms since the last, main thread ms, camera (3), yaw, pitch, player hidden, lens in a wall, scene. */
   readonly film: number[][] = [];
   get build() { return BUILD; }
+  /** Whose eyes. A recording of several players can be watched from each of them. */
+  readonly as: number;
   readonly toggles = { god: false, ammo: false, freeze: false };
   private ui: HTMLElement;
   private worker!: Worker;
@@ -65,6 +67,7 @@ export class Lab {
 
   constructor(params: URLSearchParams, ui: HTMLElement, replay: Recording | null) {
     this.params = params; this.ui = ui; this.replay = replay; this.filming = params.has('film');
+    this.as = Math.max(0, Math.min((replay?.recipe.players.length ?? 1) - 1, Number(params.get('as')) || 0));
     this.note = document.createElement('div');
     this.note.className = 'lab-say';
     this.note.textContent = 'Loading';
@@ -117,7 +120,7 @@ export class Lab {
       this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
     });
     return {
-      playerId: this.recipe.players[0].id, latencyMs: 0,
+      playerId: this.recipe.players[this.as].id, latencyMs: 0,
       send: (frame) => this.post({ type: 'input', frame, look: this.game ? [this.game.view.yaw, this.game.view.pitch] : [frame.yaw, frame.pitch] }),
       onSnapshot(listener) { onSnapshot = listener; }, onEvents(listener) { onEvents = listener; }, onReset(listener) { onReset = listener; },
       close() { worker.terminate(); },
@@ -152,7 +155,7 @@ export class Lab {
     this.tick++;
     if (this.tick >= this.until) this.speed = 0;
     if (tape && this.tick <= tape.length) {
-      const f = { ...tape.frame(this.tick - 1, 0), seq: frame.seq };
+      const f = { ...tape.frame(this.tick - 1, this.as), seq: frame.seq };
       if (this.tick === tape.length) this.finished();
       return f;
     }
@@ -162,7 +165,7 @@ export class Lab {
   look(view: View, alpha: number) {
     const { tape } = this;
     if (!tape || this.flying || !this.tick) return;
-    const [a, b] = tape.look(Math.max(0, Math.min(tape.length, this.tick) - 2)), [c, d] = tape.look(Math.min(tape.length, this.tick) - 1);
+    const [a, b] = tape.look(Math.max(0, Math.min(tape.length, this.tick) - 2), this.as), [c, d] = tape.look(Math.min(tape.length, this.tick) - 1, this.as);
     view.yaw = a + (c - a) * alpha; view.pitch = b + (d - b) * alpha;
   }
   camera(camera: THREE.PerspectiveCamera, dt: number) {

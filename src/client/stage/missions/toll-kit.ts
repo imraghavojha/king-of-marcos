@@ -1,0 +1,40 @@
+import { oak, steel, tar, wood, type Part } from '../kit.ts';
+
+const WET = 0x5b4433, DARK = 0x3d3029, RUST = 0x7a4a30, sides = [-1, 1];
+/** The gate under the bridge, as carpenters build one who have a hardware store and four days. Origin at the foot of the leaf, x along it. */
+export const tollKit = {
+  tollLeaf(p: Part) {
+    // Roof beams on end, no two alike, sharpened with an axe.
+    for (let i = 0; i < 13; i++) {
+      const x = -2.22 + i * 0.37, tall = 3.9 + ((i * 7) % 5) * 0.13, c = i % 4 === 1 ? oak : i % 3 ? WET : DARK;
+      p.box(c, [x, tall / 2, ((i * 5) % 3) * 0.03], [0.33, tall, 0.2], [0, 0, ((i * 3) % 5 - 2) * 0.006], 0.02);
+      p.box(c, [x, tall + 0.07, ((i * 5) % 3) * 0.03], [0.2, 0.26, 0.16], [0, 0, 0.785]);
+    }
+    for (const y of [0.75, 2.05, 3.3]) p.box(DARK, [0, y, 0.2], [4.75, 0.26, 0.16], undefined, 0.02);
+    for (const s of sides) p.box(DARK, [s * 0.6, 2, 0.26], [0.2, 3.3, 0.12], [0, 0, s * 0.62]);
+    for (const y of [0.75, 2.05, 3.3]) for (let i = 0; i < 6; i++) p.egg(steel, [-2 + i * 0.8, y, 0.3], [0.09, 0.09, 0.05]);
+    // The ring the chain goes through, on a plate.
+    p.box(tar, [1.6, 1.15, -0.13], [0.5, 0.5, 0.05]);
+    p.ring(steel, [1.6, 1.05, -0.24], 0.42);
+  },
+  /** A garage door, two road signs and a mattress: what fills the gap beside the wrecks. */
+  tollPatch(p: Part) {
+    for (let i = 0; i < 4; i++) p.box(0xa9a79e, [0, 0.5 + i * 0.95, 0], [2.6, 0.9, 0.06], [0.03 * (i % 2 ? 1 : -1), 0, 0.02 * i]);
+    p.box(RUST, [-0.5, 1.9, -0.09], [0.9, 0.9, 0.02], [0, 0, 0.785]);
+    for (const s of sides) p.box(WET, [s * 1.2, 2.3, 0.12], [0.24, 4.7, 0.24], undefined, 0.03);
+  },
+  /** A car nobody will move again, without wheels, windows or a front end. Origin on the ground, nose toward -z. */
+  tollWreck(p: Part) {
+    p.box(RUST, [0, 0.52, 0.1], [1.7, 0.5, 4.2], undefined, 0.12);
+    p.box(tar, [0, 0.98, 0.35], [1.46, 0.5, 2.1], undefined, 0.16);
+    p.box(RUST, [0, 1.25, 0.4], [1.36, 0.09, 1.7], undefined, 0.03);
+    p.box(tar, [0, 0.6, -2.02], [1.4, 0.3, 0.12]);
+    for (const s of sides) for (const z of [-1.3, 1.35]) p.rod(tar, [s * 0.7, 0.3, z], [s * 0.88, 0.3, z], 0.5);
+  },
+  /** Timber shield wall on wheels that stands behind the gate. */
+  tollWinch(p: Part) {
+    for (const s of sides) { p.box(WET, [s * 0.55, 0.6, 0], [0.16, 1.2, 0.5], undefined, 0.02); p.rod(steel, [s * 0.5, 0.95, 0], [s * 0.86, 0.95, 0], 0.07); for (let i = 0; i < 4; i++) p.rod(wood, [s * 0.8, 0.95, 0], [s * 0.8, 0.95 + Math.cos(i * 1.57 + 0.4) * 0.62, Math.sin(i * 1.57 + 0.4) * 0.62], 0.06); }
+    p.rod(DARK, [-0.5, 0.95, 0], [0.5, 0.95, 0], 0.32);
+    for (let i = 0; i < 7; i++) p.ring(steel, [-0.36 + i * 0.12, 0.95, 0], 0.4, 0.4, [0, 1.57, 0]);
+  },
+};

@@ -115,6 +115,8 @@ three.js writes a shader in JavaScript the first time a material meets a new kin
 
 When static geometry changes (a wall breaks, a tree falls) call `render.staticChanged(box)` with the affected `THREE.Box3`. Only the shadow maps that see the box are redrawn. Moving a marked object without calling this leaves its old shadow behind.
 
+On WebGL2, reading anything back from the graphics chip (`readRows`) stops the main thread until the graphics process has worked off its queue: 30 to 100 ms on a small laptop, with or without a fence. So the eye and the sky are read only now and then there. Do not add readings.
+
 Leave `castShadow` off for anything under about 15 cm, for flat ground, and for interiors that no sun reaches. If the detailed mesh is heavy, turn its `castShadow` off and add a shadow-only stand-in.
 
 ## Render order
@@ -197,6 +199,8 @@ render.probes.remove('arba-stairwell');
 
 Or from the shell: `node tools/bench/bake-probes.mjs --mesh room.json --out assets/built/probes/room.bin --spacing 1.5`. Spacing of 1 to 2 m indoors and 3 to 4 m for streets is right. Up to 4 volumes light one frame, nearest first.
 
+Do not guess how bright the sky is for the part of a bake that comes from outside. Scale it with `render.skyNits`, the mean of the sky as it is drawn right now, red, green and blue in nits. A formula based on the height of the sun is black long before the real sky is.
+
 ## Custom passes
 
 ```ts
@@ -211,7 +215,11 @@ render.addPass({
 
 ## Weather and time
 
-Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. The first snapshot of a mission always jumps. `wetness` and `snow` follow the weather by themselves (rain soaks the ground in under a minute, it dries over several) and the result is written back to `ctx.environment`. Set either one yourself and it stays yours. For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the address win over the mission. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
+Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. The first snapshot of a mission always jumps. `wetness` and `snow` follow the weather by themselves (rain soaks the ground in under a minute, it dries over several) and the result is written back to `ctx.environment`. Set either one yourself and it stays yours. 
+
+Two weathers belong to the early morning. `mist` changes with the hour: a dark blue dawn at 6.68 with a layer of mist 2 to 3 m deep that lies on the low ground like water, the sun over the edge at 6.95 and above the roofs at 7.28. When a mission sets a later hour in it, the picture glides there in fifteen seconds. `sunrise` is the gold minute after that and does not change. The mist finds its height from the ground around the start of the mission.
+
+For testing: `?weather=storm&hour=17.5&day=2&wetness=1&snow=0`. Values in the address win over the mission. Mission colour: `render.setGrade({ ... })`, or `render.setGrade('02-toll-road')` for a preset.
 
 ## Cost
 

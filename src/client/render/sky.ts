@@ -150,6 +150,8 @@ const cloud = {
   drift: own(new THREE.Vector2()), light: own(new THREE.Vector3()), direction: own(new THREE.Vector3()), tile: own(new THREE.Vector4()),
   /** How much of the light under a closed cover varies from place to place. */
   deck: own(1),
+  /** 1 around sunrise and sunset, when the sky glows below the clouds. */
+  dawn: own(0),
   blend: own(0), round: own(0), color: own(0.42), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
 };
 const TILES = 16;
@@ -205,7 +207,8 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     const overhead = pale(clearSky(vec3(0, 1, 0))).mul(Math.PI * 0.9).toConst(), below = pale(environment.groundRadiance).mul(Math.PI).toConst();
     Loop(steps, ({ i }: Node) => {
       const t = near.add(step.mul(float(i).add(jitter))).toConst();
-      const p = dir.mul(t).toVar();
+      // The same lowest direction as in `reach`. A flatter ray would pass under the deck and find bright clear sky at the horizon.
+      const p = vec3(dir.x, low, dir.z).mul(t).toVar();
       p.y.assign(p.y.add(t.mul(t).mul(low.mul(low).oneMinus()).div(2 * AIR.ground)));
       const solid = shape(p, float(1)).toConst();
       If(solid.greaterThan(0.001), () => {
@@ -236,9 +239,12 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     });
     // From below, a closed deck is a ceiling of bellies and gaps. The light has come through all of it, so what one sees is how thick
     // it is at each place, not how thick it is where the ray enters.
-    const flat = dir.xz.mul(near).add(cloud.drift).toConst();
+    const deck = greyAir.sub(0.3).max(0).div(0.58).min(1).toConst(), even = light.toConst(), flat = dir.xz.mul(near.div(cloud.base)).mul(0.75).add(cloud.drift).toConst();
     const belly = volumeNoise(shapes, vec3(flat.mul(vec2(0.1, 0.13)), 0.21)).r.mul(0.46).add(volumeNoise(shapes, vec3(flat.mul(vec2(0.27, 0.36)), 0.47)).r.mul(0.34)).add(volumeNoise(shapes, vec3(flat.mul(0.85), 0.73)).g.mul(0.2)).toConst();
-    light.mulAssign(mix(1, belly.sub(0.5).mul(-7.5).exp().clamp(0.34, 2.6), greyAir.sub(0.3).max(0).div(0.58).min(1).mul(cloud.deck)));
+    light.mulAssign(mix(1, belly.sub(0.5).mul(-9).exp().clamp(0.3, 3), deck.mul(cloud.deck)));
+    // The deck is brightest around the sun, and thin places there nearly break open.
+    const toward = dir.dot(cloud.direction).sub(1).toConst(), breaks = toward.mul(5).exp().mul(1.3).add(toward.mul(26).exp().mul(smoothstep(0.52, 0.34, belly)).mul(3)).toConst();
+    light.mulAssign(vec3(1.05, 1, 0.93).mul(breaks).mul(deck).add(1));
     const cover = left.oneMinus().toConst();
     // Distance washes clouds into the sky behind them.
     const away = depth.div(weight.max(1e-3)).toConst();
@@ -249,7 +255,10 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     const thinCloud = smoothstep(float(0.62).sub(cloud.cirrus.mul(0.3)), 0.95, streak.mul(1.35)).mul(cloud.cirrus).mul(smoothstep(0.03, 0.3, dir.y)).toConst();
     const highLight = pale(cloud.light).mul(phaseM(cosine, 0.6).mul(0.8).add(0.075)).add(overhead.mul(0.12)).mul(thinCloud);
     const back = left.toConst();
-    const rgb = mix(sky.mul(cover), light, fade).add(highLight.mul(back));
+    // Under a closed deck the air in between is lit by the deck, not by the clear sky above it, which would wash everything out.
+    // Before sunrise a strip below the deck glows where the sun will come up.
+    const strip = toward.mul(5).exp().mul(dir.y.max(0).mul(-13).exp()).mul(cloud.dawn).mul(deck).mul(luma(even)).toConst();
+    const rgb = mix(mix(sky.mul(cover), even.mul(0.8), deck.mul(0.94)), light, fade).add(highLight.mul(back)).add(vec3(3.4, 1.55, 0.6).mul(strip));
     return vec4(rgb.mul(STORE), back.mul(thinCloud.mul(0.45).oneMinus()));
   })());
 };
@@ -353,6 +362,8 @@ export class Sky {
   private readonly goal = Array.from({ length: 9 }, () => new THREE.Vector3());
   /** Sky light on level ground and sun light on ground facing the sun, both in lux. */
   skyLux = 10_000; sunLux = 0; private cloudy = 0;
+  /** Part of the sky's light that is still counted as sky. Under cloud the rest shines as one soft key light. */
+  get softShare(): number { return 1 - KEY_SHARE * this.cloudy; }
   readonly skyColor = new THREE.Vector3(1, 1, 1);
   /** Full view of the sky for a direction, in nits, without exposure. */
   readonly background: (dir: Node) => Node;
@@ -385,7 +396,7 @@ export class Sky {
       // The disc is so bright that even a hundredth of it would show through a solid deck.
       const veil = smoothstep(0.15, 0.6, cloudAt(dir).a);
       const seen = withClouds(dir, clearSky(dir).add(disc.mul(veil)).add(space.mul(veil)), vec2(a.cos(), a.sin()).mul(r)).toVar();
-      If(environment.flash.w.greaterThan(5), () => { seen.addAssign(boltAt(dir)); });
+      If(environment.flash.w.greaterThan(1e-3), () => { seen.addAssign(boltAt(dir)); });
       return seen;
     };
     const ambientSky = (dir: Node): Node => {
@@ -430,6 +441,12 @@ export class Sky {
     const byDay = environment.solarColor.value.x > environment.moonColor.value.x || solar[1] > -0.02;
     environment.sunDirection.value.copy(byDay ? environment.solarDirection.value : environment.moonDirection.value);
     const color = environment.sunColor.value.copy(byDay ? environment.solarColor.value : environment.moonColor.value).multiplyScalar(weather.sun);
+    if (byDay) {
+      // Hills and roofs hide a sun that is only just up, and light that has crossed so much air arrives as gold: the reddest part is lost in
+      // the haze around the disc. Taken straight from the formula every wall that faces it would look on fire.
+      const level = color.dot(GREY), low = 1 - THREE.MathUtils.smoothstep(solar[1], 0.08, 0.3);
+      color.lerp(this.tint.set(1.42, 0.92, 0.46).multiplyScalar(level), 0.72 * low).multiplyScalar(THREE.MathUtils.smoothstep(solar[1], 0.004, 0.045));
+    }
     if (!byDay) color.multiply(new THREE.Vector3(0.82, 0.92, 1.15));
     // Under cloud most light still comes from above and from where the sun stands. Taking part of the sky's light as one soft key
     // gives people and trees the wide shadows that hold them to the ground. In steps, so that a blend does not redraw the city.
@@ -446,6 +463,7 @@ export class Sky {
     haze.value = weather.haze;
     // Sunset colours belong on the clouds. At noon the same maths only makes them dirty.
     cloud.color.value = THREE.MathUtils.lerp(0.68, 0.42, THREE.MathUtils.smoothstep(Math.abs(solar[1] - 0.05), 0.08, 0.32));
+    cloud.dawn.value = THREE.MathUtils.smoothstep(solar[1], -0.12, -0.05) * (1 - THREE.MathUtils.smoothstep(solar[1], 0.05, 0.12));
     twilight.value = THREE.MathUtils.smoothstep(solar[1], -0.3, -0.12) * (1 - THREE.MathUtils.smoothstep(solar[1], -0.02, 0.09));
     greyAir.value = Math.max(THREE.MathUtils.smoothstep(weather.cover, 0.55, 0.92) * 0.88, 0.24 * THREE.MathUtils.smoothstep(solar[1], 0.05, 0.35));
     // Clouds high up still see the sun after it has set for us.
@@ -454,7 +472,7 @@ export class Sky {
     cloud.light.value.set(...high).multiplyScalar(SUN_LUX * lift);
     // Light that has rattled around inside a thick grey layer has lost its colour.
     const plain = cloud.light.value.dot(GREY);
-    cloud.light.value.lerp(new THREE.Vector3(plain * 0.985, plain, plain * 1.03), Math.max(0, weather.cover - 0.5) * 1.8 * Math.min(1, lift));
+    cloud.light.value.lerp(new THREE.Vector3(plain * 0.985, plain, plain * 1.03), Math.max(0, weather.cover - 0.5) * 1.8 * Math.min(1, lift * 4));
     cloud.direction.value.copy(environment.solarDirection.value);
     if (lift <= 0) { cloud.light.value.copy(environment.moonColor.value); cloud.direction.value.copy(environment.moonDirection.value); }
     cloud.cover.value = weather.cover; cloud.density.value = weather.density; cloud.cirrus.value = weather.cirrus;
@@ -508,9 +526,12 @@ export class Sky {
     const step = this.step++ % 32;
     if (step === 0) this.plainPass.render(gpu, plain);
     else if (step <= LEVELS.length) this.drawMirror(step - 1);
-    if (step === 12 && !this.reading) { this.probePass.render(gpu, this.probe); void this.readProbe(); }
+    if (step === 12 && !this.reading && (this.gpu.webgpu || performance.now() - this.asked > 8000)) {
+      // See post.ts: a reading is expensive on WebGL2, and the sky changes slowly.
+      this.asked = performance.now(); this.probePass.render(gpu, this.probe); void this.readProbe(); }
   }
 
+  private asked = -Infinity;
   private drawCloudTile(): void {
     const column = this.tile % TILES, row = Math.floor(this.tile / TILES), size = this.quality.cloudSize / TILES;
     if (this.tile === 0) { this.driftAt[2].copy(this.drift); cloud.drift.value.copy(this.drift); }

@@ -221,7 +221,8 @@ class Block(Place):
                 what = "plain" if hi - lo < 1.25 else "square" if hi - lo < 1.9 else "window"
             for k in range(1, n2 + 1):
                 stops.append(lo + (hi - lo) * k / n2)
-                plan.append(what)
+                middle = lo + (hi - lo) * (k - 0.5) / n2
+                plan.append("slider" if what == "window" and s and self.extra_balcony(a[0] + u[0] * middle, a[1] + u[1] * middle) else what)
         return stops, plan
 
     def bay_panel(self, name, a, b, s, kind, want, n):
@@ -278,7 +279,7 @@ class Block(Place):
             self.fill_panel(name + "g", name, "slider", blind=0.0 if k % 2 else 1.0)
         elif want == "slider":
             self.slider(name, k, a, b, s, n)
-        if want in ("slider", "patio") and kind == "bay":
+        if want == "slider" or (want == "patio" and kind == "bay"):
             self.balcony(name, a, b, n, s)
         if want == "open":
             L2 = L - 0.44
@@ -289,6 +290,10 @@ class Block(Place):
 
     def slider(self, name, k, a, b, s, n):
         self.fill_panel(name + "g", name, "slider", blind=[0.0, 1.0, 0.0][k % 3])
+
+    def extra_balcony(self, x, y):
+        """True where a plain stretch of wall gets a stack of balconies, as the gabled bays have."""
+        return False
 
     def balcony_things(self, name):
         """False where a flat brings its own."""

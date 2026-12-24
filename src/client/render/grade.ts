@@ -45,8 +45,6 @@ export const GRADES: Record<string, Grade> = {
   '12': grade({ warmth: 0.16, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
   // Bus Loop. Hard rain: slate.
   '13': grade({ warmth: -0.08, tint: 0.02, contrast: 1.26, saturation: 0.8, stops: -0.18, shadows: [-0.006, 0, 0.01], clarity: 0.16, haze: 1.2, vignette: 0.34 }),
-  // The Quad, until it is part of First Day. The cloud breaks: grey first, then gold.
-  '16-quad': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
   // Office Hours. Overcast, clearing.
   '14': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
   // Open Gym. Low winter sun after the rain.

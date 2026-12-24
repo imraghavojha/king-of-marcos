@@ -1,26 +1,28 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../../core/context.ts';
-import { render, surface } from '../../../render/api.ts';
+import { render, type LocalLight } from '../../../render/api.ts';
 import type { Actor } from '../actor.ts';
 import { Blanket } from '../blanket.ts';
 import type { Scene, SetPiece } from '../film.ts';
 import { Phone } from '../phone.ts';
 import { number, type Key } from '../tracks.ts';
+import { smooth } from '../../../characters/players/maths.ts';
+import { wardrobe } from '../../../characters/players/api.ts';
 import { BED, CLOSE, CONTROL, CUT, LYING, place, RISE, star, YAW } from './wake-acting.ts';
 
 export const wake: Scene = {
   place, star, control: CONTROL, home: [RISE + 0.9, CONTROL + 0.35], facing: [YAW + Math.PI, -0.03],
   shots: [
-    // One take: the phone, then the face behind it.
-    { at: 0, eye: [[0, [-12.24, 0.765, 17.67]], [CUT, [-12.17, 0.755, 17.65]]], look: [[0, [-11.4, 0.56, 17.47]], [1.2, [-11.4, 0.57, 17.47]], [2.0, [-11.2, 0.7, 17.45]], [CUT, [-11.2, 0.71, 17.48]]], lens: [[0, 29], [1.2, 28.5], [CUT, 25]], focus: [[0, LYING], [1.15, LYING], [1.7, [-11.12, 0.76, 17.4]], [CUT, [-11.2, 0.9, 17.46]]], range: 0.05, spread: 2.6, hand: 0.8 },
-    // Sitting on the edge. The camera is at his height and comes closer while he listens.
-    { at: CUT, eye: [[CUT, [-13.0, 1.0, 18.26]], [CLOSE, [-12.72, 1.12, 18.24]]], look: [[CUT, [-11.4, 0.96, 17.92]], [4.4, [-11.45, 1.14, 18.06]], [CLOSE, [-11.45, 1.21, 18.09]]], lens: [[CUT, 31], [CLOSE, 28]], focus: [[CUT, [-11.5, 1.2, 18.0]], [CLOSE, [-11.55, 1.3, 18.12]]], range: 0.16, spread: 2, hand: 1.3 },
-    // Close, from the window side. He turns into the lens when the dogs start.
-    { at: CLOSE, eye: [[CLOSE, [-12.3, 1.27, 18.82]], [RISE, [-12.2, 1.28, 18.76]]], look: [[CLOSE, [-11.55, 1.3, 18.15]], [9.3, [-11.57, 1.27, 18.16]], [9.8, [-11.6, 1.25, 18.18]], [RISE, [-11.6, 1.33, 18.2]]], lens: [[CLOSE, 21.5], [RISE, 20.5]], focus: [[CLOSE, [-11.6, 1.3, 18.2]], [RISE, [-11.62, 1.28, 18.24]]], range: 0.06, spread: 2.6, hand: 1.1 },
-    // Behind him as he gets up. This one becomes the player's own view.
-    { at: RISE, eye: [[RISE, [-12.62, 1.2, 17.36]], [CONTROL, [-12.66, 1.5, 17.3]]], look: [[RISE, [-11.7, 1.25, 18.9]], [CONTROL, [-11.9, 1.42, 20.4]]], lens: [[RISE, 42], [CONTROL, 46]], focus: [[RISE, [-11.6, 1.3, 18.3]], [CONTROL, [-12, 1.4, 20]]], range: 0.7, spread: 1.6, hand: 1.5 },
+    // Level with the pillow: the phone in front, and behind it a face that does not want to know.
+    { at: 0, eye: [[0, [-12.17, 0.672, 17.64]], [CUT, [-12.09, 0.69, 17.63]]], look: [[0, [-11.1, 0.61, 17.47]], [1.2, [-11.1, 0.62, 17.47]], [2.1, [-11.1, 0.7, 17.48]], [CUT, [-11.12, 0.8, 17.52]]], lens: [[0, 29], [1.2, 28.5], [CUT, 26]], focus: [[0, LYING], [1.1, LYING], [1.8, [-11.13, 0.76, 17.45]], [CUT, [-11.2, 0.95, 17.5]]], range: 0.03, spread: 6, hand: 0.7 },
+    // From the doorway, on his right: the window behind him, the lamp on this side of his face, the phone on the other. It comes
+    // closer while he listens, lets him turn to the window, and is behind him when he stands. No cut until the player has him.
+    { at: CUT,
+      eye: [[CUT, [-12.66, 1.02, 17.08]], [CLOSE, [-12.4, 1.17, 17.3]], [RISE - 0.5, [-12.3, 1.22, 17.36]], [RISE + 0.7, [-12.42, 1.36, 17.2]], [CONTROL, [-12.5, 1.52, 16.95]]],
+      look: [[CUT, [-11.6, 0.95, 18.25]], [4.5, [-11.62, 1.2, 18.3]], [CLOSE, [-11.66, 1.27, 18.28]], [RISE - 0.5, [-11.68, 1.28, 18.3]], [RISE + 0.7, [-11.85, 1.4, 18.9]], [CONTROL, [-12.05, 1.46, 20.4]]],
+      lens: [[CUT, 34], [CLOSE, 25], [RISE - 0.5, 23.5], [CONTROL, 46]], focus: [[CUT, [-11.5, 1.2, 18.0]], [CLOSE, [-11.58, 1.33, 18.12]], [RISE, [-11.6, 1.33, 18.16]], [CONTROL, [-12, 1.5, 18.1]]], range: 0.07, spread: 6, hand: 1.2, grade: { stops: -1.45 } },
   ],
-  grade: { stops: -0.5, contrast: 1.22, saturation: 0.94, vignette: 0.3, grain: 0.35 },
+  grade: { stops: -0.75, contrast: 1.22, saturation: 0.94, vignette: 0.36, grain: 0.35, fill: 0.04 },
   voice: [-11.5, 1.3, 18.25],
   lines: [
     { at: 4.15, seconds: 2.0, speaker: 'phone', text: 'Hey. You up? Don’t take 35, it’s stopped.' },
@@ -37,22 +39,19 @@ export const wake: Scene = {
 
 const BUZZ = [0.25, 1.35, 2.45];
 function dress(root: T.Group, _ctx: ClientContext): SetPiece {
-  const wood = (color: number) => surface(new T.MeshStandardNodeMaterial({ color, roughness: 0.78 }), { sheltered: true, porosity: 0.5 });
-  const crate = new T.Group(); crate.position.set(-11.72, 0, 17.4);
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: T.Material) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; crate.add(b); return b; };
-  const a = wood(0x8a6a44), b = wood(0x7a5b3a);
-  for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) box(0.4, 0.13, 0.014, 0, 0.09 + i * 0.16, s * 0.17, i % 2 ? a : b); for (const e of [-1, 1]) box(0.03, 0.46, 0.03, e * 0.18, 0.24, s * 0.15, a); }
-  for (let i = 0; i < 4; i++) box(0.098, 0.016, 0.36, -0.15 + i * 0.1, 0.492 + (i % 2) * 0.002, 0, i % 2 ? b : a);
-  box(0.15, 0.022, 0.21, -0.1, 0.513, -0.06, wood(0x2d4b52)).rotation.y = 0.3; box(0.14, 0.018, 0.2, -0.1, 0.533, -0.06, wood(0xb7a98d)).rotation.y = 0.16;
-  const glass = new T.Mesh(new T.CylinderGeometry(0.033, 0.028, 0.12, 28, 1, true), new T.MeshPhysicalNodeMaterial({ color: 0xdfe8ec, roughness: 0.06, transparent: true, opacity: 0.32, side: T.DoubleSide })); glass.position.set(0.1, 0.565, -0.12); glass.renderOrder = 10; crate.add(glass);
-  root.add(crate);
-
   const blanket = new Blanket(BED, 0x26364f); root.add(blanket.mesh);
   const phone = new Phone('6:41'); root.add(phone.object);
-  const lamp = render.lights.add({ position: [0, -999, 0], color: 0xbfd6ff, candela: 0, radius: 1.8 });
+  let lamp: LocalLight | null = null, dawn: LocalLight | null = null, warm: LocalLight | null = null;
   const spot = new T.Vector3(), q = new T.Quaternion(), into = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), -YAW), lie = new T.Quaternion(), held = new T.Quaternion(), up = new T.Vector3(); const grip = new Float32Array(4);
   const edge: Key<number>[] = [[0, 17.72], [2.6, 17.72], [3.7, 18.0], [4.8, 18.42], [RISE, 18.45], [RISE + 0.7, 18.5]];
   return {
+    begin() { blanket.reset(); lamp = render.lights.add({ position: [0, -999, 0], color: 0xbfd6ff, candela: 0, radius: 1.8 });
+      // What comes through the blinds. It is really there; the scene only needs more of it, for an edge on his shoulder.
+      spot.set(-11.04, 1.75, 20.7); root.localToWorld(spot); up.set(-0.12, -0.25, -1).transformDirection(root.matrixWorld);
+      dawn = render.lights.add({ position: [spot.x, spot.y, spot.z], direction: [up.x, up.y, up.z], angle: 1.2, softness: 0.9, color: 0x9db8e6, candela: 0, radius: 5, shadow: true }); wardrobe.wear('home', true);
+      // The lamp's light off the wall and the pillow, on the side of his face that is turned to us.
+      spot.set(-11.95, 1.05, 17.28); root.localToWorld(spot); up.set(0.42, 0.22, 0.88).transformDirection(root.matrixWorld);
+      warm = render.lights.add({ position: [spot.x, spot.y, spot.z], direction: [up.x, up.y, up.z], angle: 0.75, softness: 0.95, color: 0xffa860, candela: 0, radius: 2.4 }); },
     update(t: number, dt: number, actor: Actor) {
       // Each buzz walks it a little further round.
       let shake = 0, turned = 0; for (const at of BUZZ) { if (t > at && t < at + 0.62) shake = Math.sin(Math.PI * (t - at) / 0.62) ** 0.3; turned += Math.min(1, Math.max(0, (t - at) / 0.62)) * 0.055; }
@@ -68,10 +67,12 @@ function dress(root: T.Group, _ctx: ClientContext): SetPiece {
       }
       phone.object.position.copy(spot); phone.object.quaternion.copy(lie);
       up.set(0, 1, 0).applyQuaternion(lie); const light = up.clone(); spot.addScaledVector(up, 0.03); root.localToWorld(spot); light.applyQuaternion(root.quaternion);
-      lamp.set({ position: [spot.x, spot.y, spot.z], direction: [light.x, light.y, light.z], angle: 1.25, softness: 0.9, candela: lit * 5.5 });
+      lamp?.set({ position: [spot.x, spot.y, spot.z], direction: [light.x, light.y, light.z], angle: 1.45, softness: 0.95, candela: lit * 6 });
+      // It goes with the camera, so the room never jumps.
+      const leave = 1 - smooth(RISE + 0.6, CONTROL + 0.3, t); if (dawn) dawn.candela = 24 * leave; if (warm) warm.candela = t < CUT ? 0 : 13 * leave;
       blanket.update(actor.joints, number(edge, t), dt);
     },
-    dispose() { lamp.remove(); phone.dispose(); blanket.mesh.geometry.dispose(); },
+    end() { lamp?.remove(); dawn?.remove(); warm?.remove(); lamp = dawn = warm = null; },
   };
 }
 /** The phone in a left hand at rest: fingers along `forward`, thumb's side along `fist`. Worked out from the rig's own rest pose. */

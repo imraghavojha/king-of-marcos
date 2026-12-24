@@ -60,8 +60,12 @@ def lattice(seed):
 NOISE = [lattice(s) for s in range(4)]
 
 
-def billow(p, cells, seed, octaves=4):
-    """Rounded lumps with sharp valleys between them, as thick smoke has."""
+def billow(p, cells, seed, octaves=4, where=None):
+    """Rounded lumps with sharp valleys between them, as thick smoke has. Worked out only `where` there is something."""
+    if where is not None:
+        out = np.zeros(where.shape, np.float32)
+        out[where] = billow([np.broadcast_to(c, where.shape)[where] for c in p], cells, seed, octaves)
+        return out
     out, amp, total = 0, 1., 0.
     for o in range(octaves):
         f = cells * 2.03 ** o
@@ -142,19 +146,19 @@ def earth(job):
     veil = gaussian_filter(body, 5 + 7 * (1 - np.exp(-1.5 * t))) * (.10 + .42 * (1 - np.exp(-1.1 * t)))
     body = body + veil
     stretch = 1 + 2.2 * (1 - np.exp(-3 * t))
-    lumps = billow((X / stretch * 1.3, Y / stretch - .10 * t, Z / stretch * 1.3), 9.5, variant, 5)
+    lumps = billow((X / stretch * 1.3, Y / stretch - .10 * t, Z / stretch * 1.3), 9.5, variant, 5, body > 1e-3)
     level = body / (np.percentile(body[body > 1e-3], 88) + 1e-6)
     d = np.clip(np.minimum(level, 1.6) * 1.35 - (1 - lumps) * (.85 + .45 * min(t / 1.6, 1)), 0, 1.6)
     d *= np.clip((Y + .02) / .04, 0, 1)
     fade = np.exp(-1.0 * max(t - .5, 0))
     im = picture(d, np.zeros_like(d), 34 * (.25 + .75 * fade))
     # Grains: too heavy for the air to stop. They leave the dust behind and come down again.
-    g = 5200
+    g = 9000
     a, l = rng.random(g) * 6.283, np.abs(rng.normal(.10, .19, g))
     v, brake = (1.3 + 4.1 * rng.random(g) ** 1.3), .75 + .9 * rng.random(g)
     f = (1 - np.exp(-brake * t)) / brake
     gx, gy = np.sin(l) * np.cos(a) * v * f, np.cos(l) * v * f - 1.15 * t * t
-    size = .55 + 1.5 * rng.random(g) ** 4
+    size = .3 + .55 * rng.random(g) ** 4  # fine rain: the large ones are drawn one by one in the game
     im = grains(im, gx, gy, size, 1 if t > .03 else 0)
     return tidy(im)
 
@@ -189,7 +193,7 @@ def fire(job):
     away = rng.normal(0, 1, (lobes, 3))
     away[:, 1] = np.abs(away[:, 1]) * 1.15 + .15
     away /= np.linalg.norm(away, axis=1)[:, None]
-    reach = (.22 + .42 * rng.random(lobes)) * (1 - np.exp(-7.5 * t)) + .07 * t
+    reach = (.20 + .40 * rng.random(lobes) ** 1.5) * (1 - np.exp(-7.5 * t)) + .07 * t
     centre = away * reach[:, None]
     # It rolls up: the middle climbs faster than the rim, which is drawn in below.
     middle = np.exp(-(np.hypot(centre[:, 0], centre[:, 2]) / .26) ** 2)
@@ -202,12 +206,16 @@ def fire(job):
     # A stem of soot from the ground up.
     s = rng.random(16000)
     stem = np.stack([rng.normal(0, .085 - .05 * s * (1 - s) * 2, 16000) + .05 * np.sin(s * 9 + variant), s * (.12 + climb), rng.normal(0, .085 - .05 * s * (1 - s) * 2, 16000)], 1)
+    # Nothing in a fire is round: the balls are pulled about by the same turbulence that folds them.
+    for f, far in ((3.1, .085), (7.3, .038)):
+        pull = [between(NOISE[(i + variant) % 4], [c * f + 11.7 * i + 5 for c in p.T]) - .5 for i in range(3)]
+        p = p + np.stack(pull, 1) * 2 * far * (1 - np.exp(-6 * t))
     p, stem = p * ZOOM, stem * ZOOM
     body = splat(p, np.ones(len(p)), 1.5) + splat(stem, np.full(16000, .34 * min(1, t * 2)), 2.2)
     level = body / (np.percentile(body[body > 1e-3], 72) + 1e-6)
     stretch = .45 + 1.25 * (1 - np.exp(-5 * t)) + .25 * t
-    lumps = billow((X / stretch, (Y - climb * ZOOM) / stretch, Z / stretch), 7.5, variant + 1, 7)
-    fine = billow((X / stretch + .6 * lumps, (Y - climb * ZOOM) / stretch, Z / stretch), 21, variant + 2, 4)
+    lumps = billow((X / stretch, (Y - climb * ZOOM) / stretch, Z / stretch), 7.5, variant + 1, 7, body > 1e-3)
+    fine = billow((X / stretch + .6 * lumps, (Y - climb * ZOOM) / stretch, Z / stretch), 21, variant + 2, 4, body > 1e-3)
     lumps = lumps * .72 + fine * .28
     edge = np.clip(level, 0, 1.4) * 1.45 - (1 - lumps) * (.92 + .22 * min(t, 1))
     d = np.clip(edge * 1.7, 0, 1.5)
@@ -233,7 +241,7 @@ def tidy(im):
 if __name__ == '__main__':
     jobs = [(v, k) for v in range(2) for k in range(FRAMES)]
     if len(sys.argv) > 2:  # a quick look at a few pictures
-        jobs = [(0, k) for k in (1, 4, 8, 13, 20, 30)]
+        jobs = [(v, k) for v in range(2) for k in (4, 10, 20)]
     with Pool(3) as pool:
         tiles = pool.map({'earth': earth, 'fire': fire}[kind], jobs, chunksize=1)
     if len(sys.argv) > 2:

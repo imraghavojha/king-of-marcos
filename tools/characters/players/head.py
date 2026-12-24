@@ -22,7 +22,7 @@ def beard_mask(v):
 
 def scalp_mask(v):
     a = np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))
-    return smooth(-0.006, 0.008, v[:, 1] - np.interp(a, [0, 30, 50, 66, 80, 100, 130, 180], [1.722, 1.72, 1.706, 1.69, 1.672, 1.655, 1.605, 1.575]))
+    return smooth(-0.006, 0.008, v[:, 1] - np.interp(a, [0, 26, 42, 54, 64, 70, 75, 79, 87, 91, 104, 116, 130, 150, 180], [1.720, 1.721, 1.719, 1.710, 1.692, 1.674, 1.652, 1.634, 1.634, 1.652, 1.656, 1.640, 1.603, 1.583, 1.576]))
 
 
 def skin_mesh(points, sel, tone=(255, 255, 255), shade=None, fine=False):
@@ -58,7 +58,7 @@ class Head:
     def skin(self, neck=1.44, wide=0.125):
         m = (B.REF[:, 1] > neck) & (np.abs(B.REF[:, 0]) < wide) & (B.WEIGHTS[:, NECK_HEAD].sum(1) + (B.REF[:, 1] > neck + 0.03) > 0.02)
         c = skin_mesh(self.v, m[BF].all(1), fine=True); base = c.carry(B.to_world(B._ref.copy())); c.wear = beard_mask(base)
-        c.colors = np.repeat(np.array([self.cfg.get("tone", (255.0, 255, 255))], float), len(c.v), 0); hair = scalp_mask(base)[:, None] * self.cfg.get("scalp", 0.85)
+        c.colors = np.repeat(np.array([self.cfg.get("tone", (255.0, 255, 255))], float), len(c.v), 0); hair = scalp_mask(base)[:, None] * self.cfg.get("scalp", 0.94)
         c.colors = c.colors * (1 - hair) + np.array([34.0, 29, 28]) * hair
         # The scalp sits a little under its hair, and well under a hat.
         c.v = c.v - unit(c.v - SKULL) * hair * (0.011 if self.cfg.get("hat") else 0.002)
@@ -66,7 +66,16 @@ class Head:
         a = np.degrees(np.arctan2(np.abs(base[:, 0]), -(base[:, 2] - SKULL[2]))); nape = smooth(1.553, 1.600, base[:, 1]) * smooth(98, 118, a) + smooth(1.632, 1.668, base[:, 1]) * smooth(70, 78, a) * smooth(104, 94, a); c.wear = np.clip(np.maximum(c.wear * self.cfg.get("beard", 0.7), nape * 0.95), 0, 1)
         # Where lid meets eye it is always wet. Kept in the slot that says how freely cloth creases.
         wet = np.zeros(len(c.v)); [np.maximum(wet, smooth(0.0019, 0.0004, np.abs(np.linalg.norm(c.v - e, axis=1) - r)) * (c.v[:, 2] < e[2] - 0.004), out=wet) for e, r in self.eye.values()]; c.fold = wet * 0.6
-        c.morph = np.array([c.carry(self.v + d) for d in self.shift]) - c.carry(self.v); n0 = weld_normals(c); c.morph_normals = np.array([weld_normals(Chunk(c.v + m, c.f, c.uv)) - n0 for m in c.morph]); return c
+        c.morph = np.array([c.carry(self.v + d) for d in self.shift]) - c.carry(self.v); n0 = weld_normals(c); c.morph_normals = np.array([weld_normals(Chunk(c.v + m, c.f, c.uv)) - n0 for m in c.morph]); self.fine = c; return c
+
+    def settle(self, c, clear):
+        """Lays brows and beard on the rounded skin, at least `clear` above it, and lets them move exactly as it does. The coarse face under
+        it lies up to two millimetres deeper in places, and a brow would sink in as soon as it moved."""
+        s = self.fine; n = weld_normals(s); at = np.where(s.v[:, 1] > 1.52)[0]; tree = KDTree(len(at)); [tree.insert(s.v[i], k) for k, i in enumerate(at)]; tree.balance(); w = np.zeros((len(c.v), 6)); near = np.zeros((len(c.v), 6), int)
+        for k, p in enumerate(c.v):
+            for m, (_, j, d) in enumerate(tree.find_n(Vector(p), 6)):
+                near[k, m] = at[j]; w[k, m] = 1 / (d + 0.0008) ** 2
+        w /= w.sum(1, keepdims=True); mean = lambda x: (x[near] * w[:, :, None]).sum(1); up = unit(mean(n)); high = ((c.v - mean(s.v)) * up).sum(1); c.v = c.v + up * np.maximum(clear - high, 0)[:, None]; c.morph = np.array([mean(m) for m in s.morph]); c.morph_normals = np.zeros_like(c.morph); return c
 
     def ride(self, c, src=None):
         """Lets a chunk follow the face: by base vertex, or by the nearest skin."""
@@ -79,8 +88,12 @@ class Head:
         return c
 
     def teeth(self):
-        a = B.Clo("teeth", "teeth_base"); v = B.to_world(a.fit(self.raw)); me = bpy.data.meshes.new("t"); me.from_pydata([tuple(x) for x in v], [], [[int(i) for i in q if i >= 0] for q in a.f]); ob = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new("d", "DECIMATE"); m.ratio = 0.45; ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); em = ev.to_mesh(); vv = np.array([x.co for x in em.vertices]); ff = [list(x.vertices) for x in em.polygons]; bpy.data.objects.remove(ob)
-        c = Chunk(vv, ff, np.tile([0.0, 0.78], (len(vv), 1)), mat="eye", slot=(92, 82, 66), sharp=60); head_rigid(c); near = np.array([np.argmin(((v - x) ** 2).sum(1)) for x in vv]); c.morph = np.array([(B.to_world(a.fit(m)) - v)[near] for m in self.moods]); c.morph_normals = np.zeros_like(c.morph); return c
+        """Teeth and tongue. Their wear says which they are: 1 and 0.5."""
+        out = []
+        for folder, name, keep, wear, uv in (("teeth", "teeth_base", 0.45, 1.0, (0.0, 0.78)), ("tongue", "tongue01", 0.5, 0.5, (0.0, 0.78))):
+            a = B.Clo(folder, name); v = B.to_world(a.fit(self.raw)); me = bpy.data.meshes.new("t"); me.from_pydata([tuple(x) for x in v], [], [[int(i) for i in q if i >= 0] for q in a.f]); ob = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new("d", "DECIMATE"); m.ratio = keep; ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); em = ev.to_mesh(); vv = np.array([x.co for x in em.vertices]); ff = [list(x.vertices) for x in em.polygons]; bpy.data.objects.remove(ob)
+            c = Chunk(vv, ff, np.tile(uv, (len(vv), 1)), mat="eye", slot=(92, 82, 66), sharp=60); head_rigid(c); c.wear = np.full(len(vv), wear); near = np.array([np.argmin(((v - x) ** 2).sum(1)) for x in vv]); c.morph = np.array([(B.to_world(a.fit(m)) - v)[near] for m in self.moods]); c.morph_normals = np.zeros_like(c.morph); out.append(c)
+        return out
 
     def eyes(self):
         e = B.to_world(B.Clo("eyes", "high-poly").fit(self.raw)); out = []; self.eye = {}
@@ -130,7 +143,7 @@ def roots(h, field, count, seed, least=0.12):
     return np.einsum("ij,ijk->ik", w, h.v[t[i]]), unit(np.einsum("ij,ijk->ik", w, n[t[i]])), (w * f[t[i]]).sum(1), t[i][:, 0], g
 
 
-def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, steps=3, color=(30, 26, 25), keep=None, curl=0.0, columns=(0, 8), least=0.12, clear=0.0015, press=0.7, stray=0.16):
+def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, steps=3, color=(30, 26, 25), keep=None, curl=0.0, columns=(0, 8), least=0.12, clear=0.0015, press=0.7, stray=0.16, wild=0.24):
     """Small cards of strands combed along `flow`. Each has its own root, so the edge of the hair breaks up instead of ending in a line."""
     P, N, F_, src, g = roots(h, field, count, seed, least); V, NN, U, F, S = [], [], [], [], []
     for i, (p, n, k) in enumerate(zip(P, N, F_)):
@@ -142,7 +155,7 @@ def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, s
             if out < low and dist < 0.05:
                 x = hit + hn * low
             way.append(x); dd = unit(dd - hn * up * press * t + np.array([0, -gravity * t, 0]) + np.cross(d, hn) * curl * (g.random() - 0.5)); 
-        way = np.array(way); T = unit(np.gradient(way, axis=0)); col = g.integers(*columns); j = len(V); a = (col + 0.03) / 8, (col + 0.97) / 8; tilt = g.normal(0, 0.24)
+        way = np.array(way); T = unit(np.gradient(way, axis=0)); col = g.integers(*columns); j = len(V); a = (col + 0.03) / 8, (col + 0.97) / 8; tilt = g.normal(0, wild)
         if g.random() < 0.5:
             a = a[::-1]
         for s in range(steps + 1):
@@ -150,7 +163,7 @@ def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, s
             for e in (-1, 1):
                 V.append(way[s] + side * ww * e); NN.append(unit(nn + side * e * 0.5)); U.append((a[0] if e < 0 else a[1], (0.02 + 0.96 * s / steps) * 0.5)); S.append(src[i])
         F += [[j + s * 2, j + s * 2 + 1, j + s * 2 + 3, j + s * 2 + 2] for s in range(steps)]
-    c = Chunk(V, F, U, mat="hair", slot=color, sharp=180); c.normals = np.array(NN); head_rigid(c); shade = g.uniform(0.8, 1.25, len(V) // (2 * steps + 2)).repeat(2 * steps + 2); c.colors = np.clip(np.array(color, float)[None] * shade[:, None], 0, 255); c.src = np.array(S); return c
+    c = Chunk(V, F, U, mat="hair", slot=color, sharp=180); c.normals = np.array(NN); head_rigid(c); shade = g.uniform(0.86, 1.16, len(V) // (2 * steps + 2)).repeat(2 * steps + 2); c.colors = np.clip(np.array(color, float)[None] * shade[:, None], 0, 255); c.src = np.array(S); return c
 
 
 CROWN = A3(0.012, 1.775, 0.018)
@@ -168,18 +181,18 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
     side = lambda p: smooth(1.755, 1.68, p[1]); o = np.array([0, 1.675, -0.045]); front = lambda p: smooth(-0.02, -0.10, p[2]); top, high = CUTS[style]; back = lambda p: smooth(0.0, 0.06, p[2]) * smooth(1.68, 1.74, p[1]); flat = lambda p: smooth(0.02, 0.07, p[0]) * smooth(1.64, 1.70, p[1])
 
     def flow(p, n):
-        d = (p - CROWN) * [1.0, 0.6, 1.0]; d = d / max(np.linalg.norm(d), 0.02) * (1 - 0.75 * side(p)) + [0, -0.10 - 1.25 * side(p), 0.35 * side(p) * smooth(0.0, -0.06, p[2])]; top_ = front(p) * (1 - side(p))
+        d = (p - CROWN) * [1.0, 0.6, 1.0]; whorl = np.exp(-(np.linalg.norm(d) / 0.022) ** 2); d = d + np.cross(n, d) * 1.4 * whorl + np.array([0.5, 0, -0.8]) * 0.02 * whorl; d = d / max(np.linalg.norm(d), 0.02) * (1 - 0.75 * side(p)) + [0, -0.10 - 1.25 * side(p), 0.35 * side(p) * smooth(0.0, -0.06, p[2])]; top_ = front(p) * (1 - side(p))
         if style == "swept":
             d = d + np.array([0.85, 0.1, 0.0]) * top_
         if style == "wave":
             d = d + np.array([-0.5 * np.sign(p[0] + 0.02), 0.05, -0.3]) * top_
         if style == "crop":
             d = d + np.array([0.25, 0.0, -0.2]) * top_
-        turn = wander(p, 0.030, seed) * (1.7 if bed else 0.45) * (1 - 0.6 * side(p)); x = np.cross(n, d); d = d * np.cos(turn) + x * np.sin(turn)
+        turn = wander(p, 0.030, seed) * (1.2 if bed else 0.45) * (1 - 0.75 * side(p)); x = np.cross(n, d); d = d * np.cos(turn) + x * np.sin(turn)
         if bed:
-            d = d + np.array([0.0, -0.5, 0.75]) * flat(p) + np.array([0, 0.6, 0.35]) * back(p) * (0.6 + 0.6 * wander(p, 0.02, seed + 5))
+            d = d + np.array([0.0, -0.5, 0.75]) * flat(p) + np.array([0, 0.35, 0.25]) * back(p) * (0.6 + 0.6 * wander(p, 0.02, seed + 5))
         return d
-    length = lambda p, k: lerp(top, 0.015, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.012 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0085, 0.0070, side(p))
+    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.012 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0080, 0.0056, side(p))
     field = lambda v: scalp_mask(v) * 0.92 + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))); keep = None
     if hat and getattr(h, "rim", None) is not None:
         rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.012
@@ -187,13 +200,16 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
     def lift(p):
         a = lerp(high, 0.10, side(p))
         if bed:
-            a = a * (1 - 0.55 * flat(p)) * (1 + 1.1 * max(0, wander(p, 0.024, seed + 2))) + 0.9 * back(p) * max(0, wander(p, 0.02, seed + 5) + 0.35)
+            a = a * (1 - 0.55 * flat(p)) * (1 + 1.1 * max(0, wander(p, 0.024, seed + 2))) + 0.55 * back(p) * max(0, wander(p, 0.02, seed + 5) + 0.35)
         return a * (0.25 if hat else 1)
     dark = tuple(int(c * 0.72) for c in color); steps = 3 if hat else 4; n = int(count * (2.6 if hat else 2.4)); curl = 0.9 if style == "wave" else 0.35
     parts = [locks(h, field, int(n * 0.55), seed + 1, flow, lambda p, k: length(p, k) * 0.62, lambda p: width(p) * 1.25, lift=0.06, gravity=0.3, steps=2, color=dark, keep=keep, columns=(0, 6)),
-             locks(h, field, n, seed, flow, length, width, lift=lift, press=0.95 if not hat else 1.3, gravity=0.42, steps=steps, color=color, keep=keep, curl=curl, columns=(0, 6), stray=0.20)]
+             locks(h, field, n, seed, flow, length, width, lift=lift, press=0.95 if not hat else 1.3, gravity=0.42, steps=steps, color=color, keep=keep, curl=curl, columns=(0, 6), stray=0.20, wild=0.15)]
     if not hat:
         parts.append(locks(h, field, int(n * 0.42), seed + 3, flow, lambda p, k: length(p, k) * 1.12, lambda p: 0.0075, lift=lambda p: lift(p) * 1.5 + 0.12, press=0.75, gravity=0.38, steps=steps, color=color, keep=keep, curl=1.3, columns=(6, 8), stray=0.45))
+    # The hair turns round the crown. Without more of it there the skin shows.
+    if not hat:
+        parts.append(locks(h, lambda v: np.exp(-(np.linalg.norm(v - CROWN, axis=1) / 0.03) ** 2), int(count * 0.28), seed + 7, flow, lambda p, k: top * 0.6, lambda p: 0.009, lift=0.10, gravity=0.3, steps=2, color=dark, columns=(0, 6)))
     # Loose ends along the hairline, the neck and in front of the ears.
     edge = lambda v: np.exp(-((scalp_mask(v) - 0.35) / 0.28) ** 2); parts.append(locks(h, edge, int(count * 0.7), seed + 2, flow, lambda p, k: 0.0095 + 0.006 * front(p), lambda p: 0.0055, lift=0.12, gravity=0.35, steps=2, color=color, keep=keep, columns=(6, 8), least=0.22)); return parts
 
@@ -204,11 +220,11 @@ def brows(h, card, color, seed=21, count=260):
 
     def field(_):
         a = np.abs(h.v[:, 0]); return np.exp(-((h.v[:, 1] - np.interp(a, at, mid)) / np.maximum(np.interp(a, at, tall) * 0.42, 0.0018)) ** 2) * smooth(lo - 0.002, lo + 0.003, a) * smooth(hi + 0.002, hi - 0.006, a) * (h.v[:, 2] < -0.09)
-    flow = lambda p, n: (lambda u: np.array([np.sign(p[0]) * smooth(0.0, 0.3, u), lerp(1.0, 0.25, smooth(0.05, 0.4, u)) - 0.8 * smooth(0.6, 0.95, u), 0.15]))((abs(p[0]) - lo) / (hi - lo)); return h.ride(locks(h, field, count, seed, flow, lambda p, k: 0.0080, lambda p: 0.0034, lift=0.08, gravity=0.0, steps=2, color=color, columns=(6, 8), least=0.2, clear=0.0003, stray=0.18))
+    flow = lambda p, n: (lambda u: np.array([np.sign(p[0]) * smooth(0.0, 0.3, u), lerp(1.0, 0.25, smooth(0.05, 0.4, u)) - 0.8 * smooth(0.6, 0.95, u), 0.15]))((abs(p[0]) - lo) / (hi - lo)); return h.settle(locks(h, field, count, seed, flow, lambda p, k: 0.0080, lambda p: 0.0034, lift=0.08, gravity=0.0, steps=2, color=color, columns=(6, 8), least=0.2, clear=0.0008, stray=0.18), 0.0008)
 
 
 def beard(h, color, count=2600, length=0.0042, seed=9):
-    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.25]); c = locks(h, lambda v: beard_mask(v) ** 1.5, count, seed, flow, lambda p, k: length * (0.6 + 0.6 * k), lambda p: 0.0042, lift=0.45, gravity=0.1, steps=1, color=color, columns=(6, 8), least=0.15, clear=0.0004, stray=0.25); return h.ride(c)
+    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.25]); c = locks(h, lambda v: beard_mask(v) ** 1.5, count, seed, flow, lambda p, k: length * (0.6 + 0.6 * k), lambda p: 0.0042, lift=0.45, gravity=0.1, steps=1, color=color, columns=(6, 8), least=0.15, clear=0.0004, stray=0.25); return h.settle(c, 0.0004)
 
 
 def far_hair(c):
