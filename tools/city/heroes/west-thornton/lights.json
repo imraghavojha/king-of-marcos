@@ -32,6 +32,72 @@
    "candela": 380,
    "radius": 8,
    "circuit": "porch"
+  },
+  {
+   "position": [
+    -761.94,
+    5.16,
+    242.16
+   ],
+   "color": "#ffd29a",
+   "candela": 340,
+   "radius": 7.5,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    -760.34,
+    5.16,
+    245.16
+   ],
+   "color": "#ffd29a",
+   "candela": 340,
+   "radius": 7.5,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    -764.37,
+    5.16,
+    245.04
+   ],
+   "color": "#ffd29a",
+   "candela": 240,
+   "radius": 7.5,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    -758.45,
+    5.16,
+    249.36
+   ],
+   "color": "#ffd29a",
+   "candela": 420,
+   "radius": 7.5,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    -763.55,
+    8.01,
+    242.11
+   ],
+   "color": "#ffd29a",
+   "candela": 340,
+   "radius": 8,
+   "circuit": "garage"
+  },
+  {
+   "position": [
+    -760.55,
+    8.01,
+    247.76
+   ],
+   "color": "#ffd29a",
+   "candela": 340,
+   "radius": 8,
+   "circuit": "garage"
   }
  ]
 }
