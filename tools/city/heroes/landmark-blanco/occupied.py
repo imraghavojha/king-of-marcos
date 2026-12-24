@@ -195,5 +195,6 @@ def roof_():
     for x_, y_, a in ((-3.4, -2.6, 0.5), (3.4, -2.6, -0.5)): sacks("s", x_, y_, a, 5, 2.4, 4, TOP)
     def fire(m, G): m.lathe([(0.22, 0.35), (0.3, 0.7), (0.27, 0.7), (0.0, 0.5)], G(0, 0.3, 0), IRON, 10); [m.beam(G(0.24 * math.cos(a), 0.3 + 0.24 * math.sin(a), 0), G(0.18 * math.cos(a), 0.3 + 0.18 * math.sin(a), 0.4), 0.03, 0.03, IRON, caps=False) for a in (0.5, 2.6, 4.7)]; m.lathe([(0.2, 0.62), (0.13, 0.8), (0.0, 0.98)], G(0, 0.3, 0), "paint#ff9a3a@0!0.9", 7)
     F = lab.Frame(-1.6, -5.2); r.oc("brazier", F, TOP, 5, 0.6, 0.6, 0.75, fire); flame(F, 0, 0.3, TOP + 1.2, 700, 10); kit.place("roof", "watch fire", (-1.6, -6.2, TOP), "two men, one of them asleep")
+    for i, hh_ in enumerate((0.95, 0.63, 0.31)): crate(f"rstep{i}", turned(M.F, 25.3, 1.47 + 0.45 * i), 5, 1.4, 0.45, hh_, z=TOP)  # down from the head of the siege stair that comes over from the garage (landmark-blanco-deck)
     crate("rcr0", lab.Frame(1.2, -5.6, 0.4), 5, z=TOP); pavise("rpav0", turned(W.F, 30.0, 9.0, math.pi / 2), 5, TOP); pavise("rpav1", turned(M.F, 26.0, 11.0, -math.pi / 2), 5, TOP); pavise("rpav2", turned(M.F, 44.0, 9.0, -math.pi / 2), 5, TOP)
 roof_()
