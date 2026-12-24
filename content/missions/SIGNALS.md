@@ -342,7 +342,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 ## 07 · High Water
 
-Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are drawn from the snapshot. These are the moments.
+Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the bridge and the fires are drawn from the snapshot. These are the moments.
 
 | Signal or prop | What the player sees |
 |---|---|
@@ -350,28 +350,39 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | storm/gutters | Rain sheets off the river centre roof into blocked gutters. |
 | drum/beat | One beat of the drum in the middle of the bed. The files shift their weight. |
 | bed/crush | Nobody down here can lift his arms. Shoulders, breath, iron. |
-| wedge0 | An oak wedge with a rag round it, beaten into the face of the dam. |
-| wedge1 | An oak wedge with a rag round it, beaten into the face of the dam. |
-| wedge2 | An oak wedge with a rag round it, beaten into the face of the dam. |
+| bed/breaks | A company's cloth goes down. Its thirty men look for it, and run. |
+| wedge0 | An oak wedge with a rag round it, beaten into the west end of the dam. |
+| wedge1 | An oak wedge with a rag round it, beaten into the east end of the dam. |
 | wedge/out | The wedge jumps out and falls into the mud. |
 | dam | Nothing by itself. It is active while the dam stands. |
 | dam/jet0 | A jet as thick as an arm shoots out where the west wedge was. |
-| dam/jet1 | A jet as thick as an arm shoots out where the middle wedge was. |
-| dam/jet2 | A jet as thick as an arm shoots out where the east wedge was. |
+| dam/jet1 | A jet as thick as an arm shoots out where the east wedge was. |
+| dam/jet2 | The river comes through where the pin was, a little more every second. |
 | dam/mended0 | The crew has driven the west wedge back in. The jet stops. |
-| dam/mended1 | The crew has driven the middle wedge back in. The jet stops. |
-| dam/mended2 | The crew has driven the east wedge back in. The jet stops. |
+| dam/mended1 | The crew has driven the east wedge back in. The jet stops. |
 | drum/stops | The drum stops. Every man in the bed turns round. |
 | horn | They have seen it. |
 | bed/near | The first of them are at the foot of the dam. |
 | dam/groan | The whole wall moves a finger's width and stays there. |
+| crew/runs | Whoever built the dam gets off it. |
+| pin | The post that holds the middle, down in the mud between the two jets. |
+| pin/bare | A light on it. The men nearest to it back away. |
+| pin/out | It comes out, and for a second and a half nothing happens. |
 | wave/birds | Every bird upstream leaves at once. Five seconds. |
+| bed/turns | The first ranks look up at the wall, and turn round. Then the ranks behind them. |
 | dam/breaks | The middle bays go first, then the ends, 0.6 s apart. |
+| dam/lets | The whole river stands in the gap. |
 | ladder/dam/west/topple | The west ladder goes with the wall it leaned on. |
 | ladder/dam/east/topple | The east ladder goes with the wall it leaned on. |
 | wave/front | A brown front as high as a door comes down the bed. |
 | wave/hits | It reaches them. |
+| mast/falls | Somebody runs into the war wagon. The standard goes over, across the bed. |
+| wave/takes | It has the player, and everybody round them. |
+| bridge/struck | The front takes the west end of the timber bridge. |
+| bridge/breaks | The planks one was thrown on begin to go, one length after the other. |
+| hand/ramp | The ranger has somebody by the wrist at the torn end of the ramp. |
 | wave/after | The river runs at its usual height, brown, with everything they had. |
+| moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 | rope/bank | The river is free. Missions after this one remember it. |

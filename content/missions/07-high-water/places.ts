@@ -91,10 +91,18 @@ const bends = Array.from({ length: 275 }, (_, s) => {
   for (let k = -reach; k <= reach; k++) corner(s + k).forEach((v, n) => (sum[n] += v / (2 * reach + 1)));
   return sum;
 });
-/** The place `s` metres down the bed from the dam: middle, half the width, and which way the water would run. */
+/** Which way it runs at each of those points. */
+const ways = bends.map((_, i) => {
+  const p = bends[Math.max(0, i - 2)], q = bends[Math.min(bends.length - 1, i + 2)], long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+  return [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
+});
+/**
+ * The place `s` metres down the bed from the dam: middle, half the width, and which way the water would run. All of it changes
+ * evenly. When the direction still jumped from metre to metre, whoever ran at the side was pushed about by a hand's breadth each time.
+ */
 export function down(s: number) {
-  const at = Math.max(0, Math.min(bends.length - 1.001, s)), i = Math.floor(at), t = at - i, a = bends[i], b = bends[i + 1], p = bends[Math.max(0, i - 2)], q = bends[Math.min(bends.length - 1, i + 3)], long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-  return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, half: a[2] + (b[2] - a[2]) * t, dx: (q[0] - p[0]) / long, dz: (q[1] - p[1]) / long };
+  const at = Math.max(0, Math.min(bends.length - 1.001, s)), i = Math.floor(at), t = at - i, a = bends[i], b = bends[i + 1], p = ways[i], q = ways[i + 1], dx = p[0] + (q[0] - p[0]) * t, dz = p[1] + (q[1] - p[1]) * t, long = Math.hypot(dx, dz);
+  return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, half: a[2] + (b[2] - a[2]) * t, dx: dx / long, dz: dz / long };
 }
 /** A place in the bed: `s` metres down, `off` metres to the left of the way the water runs. */
 export function inBed(s: number, off: number, y = -43.8): Vec3 {

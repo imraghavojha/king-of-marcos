@@ -110,10 +110,10 @@ function fright(list: Shock[], tick: number, i: number, s: number, off: number) 
   }
   return { ds: Math.max(-0.8, Math.min(0.8, ds)), side: Math.max(-0.8, Math.min(0.8, side)), jerk, slip };
 }
-/** Nobody walks through the war wagon. */
+/** Nobody walks through the war wagon. The files part around it and keep their distance from each other while they do. */
 const round = (s: number, off: number, i: number) => {
-  const near = Math.max(0, 1 - Math.max(0, Math.abs(s - WAGON) - 2.6) / 3), least = 1.75 * near;
-  return Math.abs(off) < least ? (off || (i % 2 ? 0.1 : -0.1)) < 0 ? -least - 0.12 * chance(i, 3) : least + 0.12 * chance(i, 3) : off;
+  const near = Math.max(0, 1 - Math.max(0, Math.abs(s - WAGON) - 2.6) / 3), side = (off || (i % 2 ? 0.1 : -0.1)) < 0 ? -1 : 1;
+  return near ? off + side * near * 1.75 * Math.max(0, 1 - Math.abs(off) / 6.5) : off;
 };
 
 /** One square metre of bed: who is on it. */
@@ -175,7 +175,7 @@ export function bed(c: C) {
     // ---- He stands in his file
     const s = at(c) - rank * STEP, p = down(s), wide = Math.min(GAP, (p.half - 0.7) / 2.6), first = (file - 2.5) * wide + 0.13 * Math.sin(i * 12.9);
     const f = fright(shocks, c.tick, i, s, first), lost = f.slip > 0;
-    const off = round(s, Math.max(0.5 - p.half, Math.min(p.half - 0.5, first + f.side)), i), slip = 0.16 * Math.sin(i * 7.7) + f.ds;
+    const off = Math.max(0.5 - p.half, Math.min(p.half - 0.5, round(s, first + f.side, i))), slip = 0.16 * Math.sin(i * 7.7) + f.ds;
     let x = p.x - p.dz * off + p.dx * slip, z = p.z + p.dx * off + p.dz * slip, close = Infinity, aside = 0;
     for (const q of near) {
       const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz);
@@ -225,7 +225,7 @@ const TRY = 3.4, OUT = 5;
 function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number; off: number }[], rout: boolean) {
   const a = g.s.army, v = a.view, m = c.counters, t = c.tick / 30 + i * 0.77, turnOf = Math.floor(t / 2.6);
   let s = a.fleeX[i], off = a.fleeZ[i];
-  const p = down(s), wall = p.half - 0.35, aim = NARROWS[0] + (NARROWS[1] - NARROWS[0]) * chance(i, 1), there = !rout && s > aim - 1;
+  const p = down(s), wall = p.half - 0.35 - 0.8 * chance(i, 13), aim = NARROWS[0] + (NARROWS[1] - NARROWS[0]) * chance(i, 1), there = !rout && s > aim - 1;
   // Down in the mud, for a second and a half.
   const lies = t % 2.6;
   if (!there && chance(i, turnOf) < (rout ? 0.1 : 0.14) && lies < 1.5) { show(v, i, lies < 0.9 ? fallen : rises, lies < 0.9 ? lies / 0.9 : (lies - 0.9) / 0.6); return; }
@@ -245,9 +245,11 @@ function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number;
     return;
   }
   let pace = (rout ? 4.1 : 2.9) + 1.5 * chance(i, 2);
-  const ahead = cell(s + 1, off), full = room[ahead] - (cell(s, off) === ahead ? 1 : 0);
-  // Somebody is in the way. Past him, or against him.
-  if (full > 1) { pace *= full > 3 ? 0.35 : 0.7; off += (chance(i, turnOf + 40) < 0.5 ? -1 : 1) * 0.045; }
+  // Backs in front of him: the more of them, the slower. Counted over three metres, so that he does not stutter, and past the nearest one.
+  let full = 0;
+  for (let n = 1; n < 4; n++) { const at = cell(s + n, off); full += room[at] + room[at - 1] + room[at + 1]; }
+  pace /= 1 + 0.28 * Math.round(full / 4);
+  if (full > 2) off += (chance(i, turnOf + 40) < 0.5 ? -1 : 1) * 0.02;
   off += ((chance(i, turnOf + 9) * 2 - 1) * wall * 0.8 - off) * 0.012;
   let hit = 0;
   for (const q of near) {
@@ -264,7 +266,8 @@ function place(c: C, g: Game, i: number, s: number, off: number, high: number, a
   const v = g.s.army.view, p = down(s), x = p.x - p.dz * off, z = p.z + p.dx * off, d = Math.hypot(x - v.x[i], z - v.z[i]), k = Math.min(1, 0.24 / Math.max(0.001, d));
   v.x[i] += (x - v.x[i]) * k;
   v.z[i] += (z - v.z[i]) * k;
-  v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -42.4) + high;
+  const y = g.world.groundHeight(v.x[i], v.z[i], -42.4) + high;
+  v.y[i] += high || Math.abs(y - v.y[i]) > 0.5 ? y - v.y[i] : (y - v.y[i]) * 0.2;
   turn(v.yaw, i, wall ? Math.atan2(p.dz * wall, -p.dx * wall) : Math.atan2(-p.dx, -p.dz), 0.2);
   show(v, i, anim, null, pace / 30);
 }

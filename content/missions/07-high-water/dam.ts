@@ -139,21 +139,23 @@ function release(c: C) {
     if (at > s || at < s - 60) continue;
     const way = down(at);
     if (off > way.half + 1.5) continue;
-    if (at > was - 0.6 && i % 5 < 2) { wound(g, i, 9999, [way.dx * 7, 3.4, way.dz * 7], 'fall'); continue; }
+    if (at > was - 0.6 && i % 5 < 3) { wound(g, i, 9999, [way.dx * 7, 3.4, way.dz * 7], 'fall'); continue; }
     // The others go with it: arms, a shield, gone, there again.
     if (v.pose[i] !== 8) pose(g, i, 'patrol');
     a.passive[i] = 1;
-    const on = Math.min(at + (RIDE - 0.8 + (i % 4) * 0.4) / 30, CROSSING + 60), to = down(on), side = 0.05 * Math.sin(i * 5 + c.tick * 0.2);
+    const on = Math.min(at + (RIDE - 0.8 + (i % 4) * 0.4) / 30, CROSSING + 60), to = down(on), side = 0.03 * Math.sin(i * 5 + c.tick * 0.06);
     v.x[i] += to.x - way.x + side * way.dz;
     v.z[i] += to.z - way.z - side * way.dx;
     if (i < MEN) { a.fleeX[i] = on; a.fleeZ[i] = off; }
     const level = ground.waterLevel(v.x[i], v.z[i]);
     // Washed up against the wall, where there is no water to carry him.
     if (!Number.isFinite(level)) { wound(g, i, 9999, [way.dx * 3, 1, way.dz * 3], 'fall'); continue; }
-    v.y[i] = level - 1.05 + 0.28 * Math.sin(c.tick * 0.31 + i);
-    v.yaw[i] += 0.16 * Math.sin(i);
-    v.anim[i] = (c.tick + i * 5) % 34 < 17 ? stagger : knocked;
-    v.phase[i] = ((c.tick + i * 3) % 30) / 30;
+    v.y[i] = level - 1.05 + 0.24 * Math.sin(c.tick * 0.14 + i);
+    // Slow turns and long tumbles. Each change of mind of three hundred men has to go to every screen.
+    const t = (c.tick + i * 5) % 75;
+    if (t % 15 === 0) v.yaw[i] += 0.9 * Math.sin(i);
+    v.anim[i] = t < 45 ? stagger : knocked;
+    v.phase[i] = t < 45 ? (t % 30) / 30 : (t - 45) / 30;
     if ((c.tick + i * 7) % 311 === 0) wound(g, i, 9999, [way.dx * 5, 2, way.dz * 5], 'fall');
   }
 }
