@@ -1,5 +1,5 @@
-state: done
-step: the tool, the table and the patches are there; every patch was played before and after
+state: working
+step: the patches again on build 552917b: all nine missions played before and after, 02 10 12 15 made anew
 
 Based on build c18095e (all my work on mission 16 is in it).
 

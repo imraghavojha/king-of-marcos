@@ -91,7 +91,7 @@ function thingsAt(g: Game, at: Vec3): { id: string; there: () => boolean }[] {
 /** Where one has to be to be there: on the floor under a marker that hangs, and at the marker itself where people dive. */
 export function footOf(w: Game['world'], at: Vec3): Vec3 {
   const y = w.groundHeight(at[0], at[2], at[1] + 0.6);
-  if (!(Math.abs(at[1] - y) > 1.6) || (w.dive && at[1] < w.waterHeight(at[0], at[2]) + 0.5)) return at;
+  if (!(Math.abs(at[1] - y) > 1.6) || (w.under && at[1] < w.waterHeight(at[0], at[2]) + 0.5)) return at;
   // At the very edge of a roof the floor is half a step beside it.
   for (const r of [0.6, 1.2]) for (let k = 0; k < 8; k++) { const x = at[0] + Math.cos(k * 0.785) * r, z = at[2] + Math.sin(k * 0.785) * r, h = w.groundHeight(x, z, at[1] + 0.6); if (Math.abs(at[1] - h) < 1) return [x, h, z]; }
   return Number.isFinite(y) ? [at[0], y, at[2]] : at;
@@ -101,7 +101,7 @@ const eye = (p: Vec3): Vec3 => [p[0], p[1] + 1.6, p[2]];
 /** Can somebody stand within three metres of it, and get there? Says what is wrong, or ''. */
 function wrongWith(g: Game, from: Vec3, at: Vec3): string {
   const w = g.world, water = w.waterHeight(at[0], at[2]), to = footOf(w, at);
-  const hangs = at[1] - Math.max(to[1], water), wet = !!w.dive && to === at && at[1] < water - 1, size = wet ? 25_000 : 90_000;
+  const hangs = at[1] - Math.max(to[1], water), wet = !!w.under && to === at && at[1] < water - 1, size = wet ? 25_000 : 90_000;
   const there = route(w, from, to, 3, size, 1.3, true);
   if (wet && !there.reached) return ''; // Under water the search is not good enough for a verdict.
   if (there.reached) return hangs > 2.4 ? `hangs ${hangs.toFixed(1)} m above the floor` : '';
@@ -221,9 +221,9 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
     players.forEach((p, i) => {
       if (!spot) { rem[i] = Infinity; return; }
       // The way is dear to work out. Every two seconds for the first, every four for the others, and always just after a jump.
-      if (t - counted[i] < (i ? 120 : 60) * (w.dive ? 2 : 1)) return;
+      if (t - counted[i] < (i ? 120 : 60) * (w.under ? 2 : 1)) return;
       counted[i] = t;
-      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.dive ? 5_000 : 20_000, w.dive ? 2 : 1.4);
+      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.under ? 5_000 : 20_000, w.under ? 2 : 1.4);
       let metres = line;
       if (way?.reached) { metres = 0; for (let k = 1; k < way.points.length; k++) metres += far(way.points[k], way.points[k - 1]); metres += 2; }
       rem[i] = Math.max(line, metres);
