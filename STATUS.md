@@ -1,5 +1,5 @@
-state: working
-step: all stairs and the door are built and played; the comparison of missions 12 and 16 is running
+state: done
+step: all allowed stairs and the door are built, played and proven. Only the light waits for pictures
 Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. No new branch name was given, so it stays here.
 
 - **quad-lampasas: ready.** The lost property of the whole campus.
@@ -23,7 +23,8 @@ The stairs:
 - The test found side effects and they are gone: 16 neighbours of the cuts in Lampasas and one in Trauth-Huffman would have leaned on other panels and so fallen differently. They are held to the old ones.
 - `old-main/wayin.ts`, with the game's own movement and guns: 19 of 19. Lampasas down and up again, and up to the portraits and down; Trauth-Huffman over all three storeys and back, through the door both ways, through the broken window to the bunks, and from there to the count and back. Old Main's own 15 routes pass.
 - Flood: the whole upper floor of Lampasas is reached. In Trauth-Huffman the flood stops at whole glass, so it does not reach the rooms over the arch; `wayin.ts` breaks the glass and does.
-LABLINE
+- Missions 12 (27 games) and 16 (23 games) in the lab, on `build` of 24 December (`0d072ba`), before and after the last two stairs and the door: the same players finish, with the same findings, line for line but for the computing time. In mission 16 everybody finishes. In mission 12 `jumper`, `sitter` and `backtracker` finish one of two games, before and after. Shown on the city data of this machine, which is older than that `build`. The first two stairs were compared the same way on the `build` before it, with the same result.
+- 225 tests of the missions and the city: 205 pass, 9 fail, 11 are skipped, name by name the same before and after. One of the nine, `hero.test.ts`, fails here because its example model needs Blender, which this machine lacks. So it has shown nothing.
 - Triangles inside: 64,270 and 93,941 of 120,000.
 
 Before the stairs, for all three houses:
