@@ -2,6 +2,13 @@ Tests on 558fd3ea (cloud/new-walk, final), clean checkout, 24 December 2026. THE
 
 16 of 543 fail in my files (28841ca6: 15 of 534), 11 of 172 in the ten files of tests/sim (28841ca6: 10 of 172).
 
+FIRST, BEFORE THE REST IS WRITTEN: ONE FAULT OF THE GAME, IN 558fd3ea ITSELF, NOT IN THE WALK
+  tests/sim/boss-yards.test.ts:35, the captain on his horse (yard-rider; the same boss file as in mission 15) gets stuck in the entrance of the gym.
+  Six tries, player at three places, 100 s each:  558fd3ea 1 of 6 through;  558fd3ea with the one call stable(this) taken out of
+  src/sim/index.ts:462: 6 of 6, in 60 to 68 s;  with the switch off 6 of 6. In 0aec911a the test is green.
+  He stands near -1119,57 (between the points -1114.5,51.2 and -1097.3,85.7 of THROUGH) for the rest of the try; in one run of 180 s he was still
+  there after more than two minutes. So it is src/sim/horse.ts. That file does not ask gait.on: it is at work with the old walk too.
+
 GONE since 28841ca6, 1
   tools/city/heroes/quad-brazos/places.test.ts   quad-brazos: every route in walks.json can be walked, with the army there and without it
 
