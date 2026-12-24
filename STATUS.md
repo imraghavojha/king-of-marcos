@@ -5,7 +5,7 @@ step: all eight groups, as real plans of `src/sim/bands.ts`. The rest follows, o
 - Then `git apply src/sim/groups/missions.patch` for `?mission=yard-wall`.
 - Gone: `core.ts`, my `control.ts`, my `index.ts` (now one import line) and every patch to `army.ts`, `bands.ts` and `index.ts`. **Nothing before this commit should be taken.** Who may strike, how many, how long a warning lasts and what takes control is decided by the base alone.
 ## Tested
-- `node --test tests/sim/groups-*.test.ts`: 89 of 89.
+- `node --test tests/sim/groups-*.test.ts`: 90 of 90.
 - Every yard on the real map, 30 to 45 s each: forms, comes, and does what it is for, twice or more.
 - Not yet done for the plans: `npm run lab`, cost with 300 men, the other tests in `tests/sim`.
 ## Needs from others

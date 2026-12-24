@@ -59,11 +59,7 @@ const engineers: Plan<State> = {
       c.enter('loose');
       return dissolve(g, c.data, false);
     }
-    for (const [i, id] of s.works) {
-      if (v.id[i] !== id || !(a.hp[i] > 0)) s.lost = true;
-      // Nobody pushes it, so it stands. See patches/planted.patch for the time after them.
-      else a.coast[i] = 8;
-    }
+    if (s.works.some(([i, id]) => v.id[i] !== id || !(a.hp[i] > 0))) s.lost = true;
     s.loose = !s.built && c.phase !== 'build' && !gathered(c, s);
     if (s.loose) return;
     s.beside = s.built && flanked(g, s, 7) ? s.beside + 1 : 0;
@@ -96,7 +92,8 @@ const engineers: Plan<State> = {
       const first = v.count;
       if (first < v.id.length) spawn(g, { unit: 'mantlet', at: [x, s.y, z], yaw: s.yaw, fixed: true, group: 'works' });
       if (v.count > first) {
-        a.deployed[first] = 1;
+        // Planks that somebody put down. They stand, burn and stop bolts, for him as well. Nobody has to be shot for them.
+        v.flags[first] |= 16;
         s.works.push([first, v.id[first]]);
       }
       s.built++;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { field, band, go, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
+import { alive, field, band, go, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 
 const ID = 'engineers';
@@ -83,4 +83,14 @@ test('engineers: sent to burn a car, they go to it, not to the player, and secon
   const saved = car.health;
   run(g, 5, watch);
   assert.ok(g.s.vehicles[0].health >= saved - 1, `${g.s.vehicles[0].health} of ${saved}`);
+});
+test('engineers: what they built stays standing when they are gone, and nobody has to shoot it for the group to count as beaten', () => {
+  const { g } = field({ kind: ID });
+  run(g, 40, watch, () => walls(g).length >= 2 && band(g)?.phase === 'wait');
+  const v = g.s.army.view, was = walls(g).map((i) => [v.x[i], v.z[i]]);
+  for (const i of alive(g)) wound(g, i, 999, [0, 0, 0], 'bullet');
+  run(g, 15, watch);
+  assert.equal(was.length, 2);
+  walls(g).forEach((i, n) => assert.ok(Math.hypot(v.x[i] - was[n][0], v.z[i] - was[n][1]) < 0.1));
+  assert.equal(g.runtime.alive(), 0);
 });
