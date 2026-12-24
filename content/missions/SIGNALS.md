@@ -709,23 +709,16 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | deep/turns | The lamp under the water turns towards a noise. |
 | deep/loses | It swims on over the place and has lost them. |
 | deep/bumps | A blow from below. The hull jumps sideways. |
-| under | The light, straight below. A swimmer can go down to it. |
-| gap | A dark gap under the two boats in the narrows. |
-| dive/down | Down, along the crack, close enough to look through, and up again. |
-| dive/through | Under two keels, and lamps above them. |
+| dive/down | Somebody goes under in the open lake: at a bell, or over the light. Everybody each time. |
+| dive/through | The same in the narrows, under two keels with lamps on them. |
 | house/opens | The crack is wider. In its light stand rows of seats, a stage and a curtain of weed, four metres down. |
 | house/knock | Metal on metal, three times, from below. It is no bell. |
-| rows | In the first tin box: out again over the rows of seats. Short, and under their boats. |
-| pit | In the same box: along the wall through the pit in front of the stage. Long and dark. |
-| stage | In the box at the prompter’s side: across the stage to the room behind it. |
-| fetch | In the room behind the stage: back over the stage for the trident. |
-| dive/rows | A breath, and down over the seats. |
-| dive/pit | A breath, and down into the dark. |
-| dive/stage | A breath, and across the stage. |
-| dive/fetch | A breath, and back. |
+| dive/rows | A breath, and down out of the first tin box, over the seats. |
+| dive/stage | The same out of the second, across the stage. |
+| dive/fetch | The same out of the third, behind the stage. |
 | house/air/n | A head comes up in tin box n: a gasp, and an echo close by. |
-| house/pole | A boat hook comes through the hole in the lid, feels about, and goes again. |
-| house/prods | A pole from above, into the ribs. |
+| house/pole | In the second tin box, and later in hers: a boat hook comes through the hole in the lid, feels about for four seconds, and goes again. Two seconds after the first sound it hits whoever has his head above the water: the ear has to warn him. |
+| house/prods | A pole from above, into the ribs: in a tin box, or in their lamplight under water. |
 | house/touch | In the dark something lies that is not a wall. It breathes in. |
 | house/found | She stops knocking. |
 | swimmer | She who has been knocking since midnight. Where she is, first behind the stage and later behind them. |
@@ -1170,6 +1163,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | herald/weight | It lands in his light, in a burst of dust. |
 | castle/up | His painted castle goes back up on its ropes. |
 | company/enters | His company comes up the ramps from under the stage. |
+| company/above | A crossbow of his company runs along the gantry from behind the lighting booth. |
 | company/west | With friends: the second lot of his company comes up the west ramp, under the flap. |
 | bolt | The rope of the flap at the west ramp, on a post, with a pale lamp while it can be held. |
 | bolt/open | Somebody pulls at that rope: the flap swings across the ramp, wood on wood, and nobody gets up there. |
@@ -1417,6 +1411,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | five/stairs | The third stone has taken both flights between five and three. Dust comes up out of the stairwells. |
 | load0 | A bale of cloth in a hamper, to be carried onto the roof of the lift. |
 | load1 | The same, a second one. |
+| five/askew | The house gives a jolt, and whatever stands loose on the red floor slides two metres towards the shaft. Wood over floorboards. |
 | lift/load0 | It stands on the lift, and the ropes creak. |
 | lift/load1 | The second one stands beside it. |
 | brake | The brake lever on the roof of the lift. |
@@ -1742,7 +1737,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 
 ## 12 · Quiet Floor
 
-Acts: candles, quiet, dark, door, names.
+Acts: candles, quiet, dark, fire, door, names.
 
 | Cue or prop | What it is |
 |---|---|
@@ -1827,6 +1822,33 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
 | plug | The plug of the headphones on 6 |
 | life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
+
+### The fire
+
+What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound yet. All that was quiet becomes loud here, so the first of it should be very small: a pen that stops. After `fire/pages` it should be quieter than before.
+
+| Cue | What it is |
+|---|---|
+| fire/nods | A pen stops, and nobody has been heard. A head on a table, 2 s later a candle that rolls |
+| fire/line | Paper catches, and the flame runs along a line overhead: a flutter that comes closer |
+| fire/beam | Wood gives over the passage. One second later a beam comes down with sparks |
+| fire/out | The line burns on along the passage, past them. Behind them the ceiling shuts the way |
+| fire/far | The far half of three floors falls into the well, one after another, 0.8 s apart, with all the stacks. Then the draught: the fire breathes in |
+| fire/near | The near half. Cords snap, and a heavy cloth unrolls, seven metres of it |
+| fire/slide | They hang on the cloth. Shelves come over the edge at every floor, books past the ears |
+| cloth, jump | The lines themselves, `fireCourse.lines` |
+| fire/smoke | Everything dull. Coughing, and in it a stick |
+| fire/taps | The Archivist's iron-shod stick, twice a second, at the piece `cane`. The same sound as `blind/cane`, and now it means: this way |
+| fire/rings | If he is dead: the novice's handbell instead |
+| fire/rows | Five shelves, one pushes over the next, 100 books each |
+| fire/cane | He walks on, hands on shoulders behind him |
+| fire/sheet | The edge of floor 5 gives way behind them |
+| fire/caught | Somebody lands in a cloth that two men hold |
+| fire/bell | Iron groans for 1.5 s, then the bell falls from floor 4 to the cellar and rings at every edge. The loudest sound of the mission |
+| fire/pages | Nothing. Pages come down, a far crackle, nine seconds. No music |
+| fire/home | The people from floor 5 are outside |
+| fire/slot/1 to 12 | One more book out through the flap, every 4 s |
+| fire/saved/0 to 13, fire/saved/blind | Who sits in the grass afterwards. For the stage, no sound |
 
 ## 13 · Bus Loop
 

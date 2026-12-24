@@ -102,6 +102,8 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
   // On the lattice, or no two plans would share a spot.
   const near0: Vec3 = [Math.round(from[0] * 2) / 2, from[1], Math.round(from[2] * 2) / 2];
   near0[1] = w.groundHeight(near0[0], near0[2], from[1] + 0.5);
+  // Whoever swims in shallow water floats above its bed, and from the bed there would not be one step.
+  if (dry && !wet && w.waterHeight(near0[0], near0[2]) - near0[1] > w.swimDepth(near0[0], near0[2])) near0[1] = Math.max(near0[1], from[1]);
   if (Math.abs(near0[1] - from[1]) < 0.6 && !shut(...near0)) from = near0;
   push([...from], 0);
   let best: Node = heap[0], reached = false;
