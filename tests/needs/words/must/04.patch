@@ -1,0 +1,13 @@
+diff --git a/content/missions/04-new-year/lines.ts b/content/missions/04-new-year/lines.ts
+index 23615bc..c817bf5 100644
+--- a/content/missions/04-new-year/lines.ts
++++ b/content/missions/04-new-year/lines.ts
+@@ -25,7 +25,7 @@ export const lines = {
+   torches: { speaker: 'herald', line: 'Would whoever is lighting those torches put them out?' },
+   wheels: { speaker: 'dhruv', line: 'Who leaves the keys in a truck?' },
+   tower: { speaker: 'herald', line: 'The Guild has built something. It is over when it is lying down.' },
+-  first: { speaker: 'herald', line: 'Four things tonight. Then the new year. The levy first, and after them Sir Anselm.' },
++  first: { speaker: 'herald', line: 'Four things tonight. Then the new year. The levy first, and after them Sir Anselm.', must: true },
+   saddles: { speaker: 'herald', line: 'Horse! Until the last saddle is empty.' },
+   foot: { speaker: 'aadin', line: 'So it’s just rope? All of it?' },
+   fell: { speaker: 'herald', line: 'The Guild will build another.' },

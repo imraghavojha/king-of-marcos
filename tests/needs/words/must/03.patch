@@ -1,8 +1,8 @@
 diff --git a/content/missions/03-dine-in/lines.ts b/content/missions/03-dine-in/lines.ts
-index ffab5d9..22e195d 100644
+index edee852..75aefd9 100644
 --- a/content/missions/03-dine-in/lines.ts
 +++ b/content/missions/03-dine-in/lines.ts
-@@ -94,7 +94,7 @@ export const lines = {
+@@ -93,7 +93,7 @@ export const lines = {
    refused2: he('What are they doing up there?'),
    slipped: he('Seven bowls. Where’s the eighth?'),
    outside: say('marshal', 'He was nearly at the road. Sit him down.'),
@@ -11,7 +11,7 @@ index ffab5d9..22e195d 100644
    up2: say('player', 'It’s not done! Move, move!'),
    whole: say('sergeant', 'Let go! Let go of the rope!'),
    // The house
-@@ -124,7 +124,7 @@ export const lines = {
+@@ -123,7 +123,7 @@ export const lines = {
    sit: say('player', 'Lanterns. Sit down. Sit down with them.'),
    sitDown: say('marshal', 'You. Sit down. Nobody’s sent for you.'),
    whoLives: say('marshal', 'Anybody alive in here? Count off.'),
@@ -20,7 +20,7 @@ index ffab5d9..22e195d 100644
    isThree: say('player', 'Three.'),
    hisThree: he('That’s three. He’s had his soup.'),
    notThree: he('No. Three never lied to me.'),
-@@ -143,7 +143,7 @@ export const lines = {
+@@ -142,7 +142,7 @@ export const lines = {
    // The lane
    van1: say('cook', 'Not in the van. It’s full of kids. Here, take the bag.'),
    van2: say('cook', 'They chase lights. Take the taco car.'),
@@ -36,9 +36,9 @@ index ffab5d9..22e195d 100644
 +/** He waits for an answer, so nobody may talk it away. */
 +const asks = (l: ReturnType<typeof he>) => ({ ...l, must: true });
  export const questions = {
--  loaded: { ask: he('The long one, by your knee. Is it loaded?'), yes: he('Thank you. I heard you do it, by the third fire.'), no: he('I heard you do it. By the third fire.'), none: he('I’ll write down yes.') },
+-  loaded: { ask: he('The long one, by your knee. Is it loaded?'), yes: he('I know. I counted them going in.'), no: he('It is. I counted them going in.'), none: he('It is. I counted them going in.') },
 -  road: { ask: he('I had eleven men on the toll road. Was that you?'), yes: he('Eleven suppers. I’d laid them already.'), no: he('It’s on your sleeve.'), none: he('Eleven suppers. I’d laid them already.') },
--  all: { ask: he('So this is all of you? Nobody else?'), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
+-  all: { ask: he('So this is all of you? Nobody at home, either?'), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
 -  others: { ask: he('Somebody’s waiting up for you tonight. Aren’t they?'), yes: he('Then I’ll need the bigger pot.'), no: he('That’s sad. I’ll write it down.'), none: he('Somebody always is.') },
 -  order: { ask: he('That friend of yours. Gives the orders, yes?'), yes: he('Every table has one.'), no: he('Nobody? God help you.'), none: he('Loyal. That’s expensive.') },
 -  lead: { ask: he('And you. You give the orders?'), yes: he('Then I’ll talk to you.'), no: he('Modest.'), none: he('Hm.') },
@@ -48,9 +48,9 @@ index ffab5d9..22e195d 100644
 -  boy: { ask: he('He lay under her van with a lamp. Whose is he?'), yes: he('Yours. Then he’ll have a name, and you’d know it. Never mind. Sit, boy, eat.'), no: he('Nobody’s. Then he can peel.'), none: he('Nobody’s. Then he can peel.') },
 -  absent: { ask: he('There’s a bowl getting cold. Washing hands, is that it?'), yes: he('Good. Most of mine don’t.'), no: he('No. Then somebody fetch.'), none: he('Somebody go and look.') },
 -  terms: { ask: he('Leave the guns here, and I’ll feed every one of you until spring.'), yes: lines.deal, no: lines.refused, none: he('You’d rather not say. That’s also an answer.') },
-+  loaded: { ask: asks(he('The long one, by your knee. Is it loaded?')), yes: he('Thank you. I heard you do it, by the third fire.'), no: he('I heard you do it. By the third fire.'), none: he('I’ll write down yes.') },
++  loaded: { ask: asks(he('The long one, by your knee. Is it loaded?')), yes: he('I know. I counted them going in.'), no: he('It is. I counted them going in.'), none: he('It is. I counted them going in.') },
 +  road: { ask: asks(he('I had eleven men on the toll road. Was that you?')), yes: he('Eleven suppers. I’d laid them already.'), no: he('It’s on your sleeve.'), none: he('Eleven suppers. I’d laid them already.') },
-+  all: { ask: asks(he('So this is all of you? Nobody else?')), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
++  all: { ask: asks(he('So this is all of you? Nobody at home, either?')), yes: he('Small. I’ll cut the loaf smaller.'), no: he('I thought so. Nobody buys that much rice for four.'), none: he('You looked at the door just now. So there are more.') },
 +  others: { ask: asks(he('Somebody’s waiting up for you tonight. Aren’t they?')), yes: he('Then I’ll need the bigger pot.'), no: he('That’s sad. I’ll write it down.'), none: he('Somebody always is.') },
 +  order: { ask: asks(he('That friend of yours. Gives the orders, yes?')), yes: he('Every table has one.'), no: he('Nobody? God help you.'), none: he('Loyal. That’s expensive.') },
 +  lead: { ask: asks(he('And you. You give the orders?')), yes: he('Then I’ll talk to you.'), no: he('Modest.'), none: he('Hm.') },

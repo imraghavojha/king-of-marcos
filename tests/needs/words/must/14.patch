@@ -1,8 +1,8 @@
 diff --git a/content/missions/14-office-hours/bench.ts b/content/missions/14-office-hours/bench.ts
-index d4ccb5b..71b0182 100644
+index 21715df..6bfe080 100644
 --- a/content/missions/14-office-hours/bench.ts
 +++ b/content/missions/14-office-hours/bench.ts
-@@ -25,14 +25,14 @@ export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05,
+@@ -30,14 +30,14 @@ export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05,
  export const stands: Vec3[] = [[-651.85, FLOOR, 224.42], [-651.2, FLOOR, 224.42], [-652.5, FLOOR, 224.42], [-650.55, FLOOR, 224.42]];
  
  export const words = {
@@ -22,12 +22,12 @@ index d4ccb5b..71b0182 100644
    left: say('student', 'He’s not looking. Listen. Whatever you do, don’t look left.'),
    thirty: say('student', 'Here I say something and thirty people write it down.'),
    wolves: say('student', 'And it’s for wolves. They told me it’s for wolves.'),
-@@ -45,7 +45,7 @@ export const words = {
+@@ -50,7 +50,7 @@ export const words = {
    heater: say('master', 'Who has shut this valve? Scholar. Who has shut it?'),
    hand: say('master', 'Not the chain.'),
    drawn: say('master', 'In here? In HERE?'),
 -  enough: say('master', 'Enough. The scholar goes on the wagon. And ring the bell.'),
 +  enough: { ...say('master', 'Enough. The scholar goes on the wagon. And ring the bell.'), must: true },
    stay: say('student', 'Then I’d rather stay where I’m useful. Sorry.'),
- } as const;
- type Ask = 'smiths' | 'sent' | 'missed' | 'come';
+   // What the last scene of the mission counts. Nobody had said the word before.
+   pins: say('mohit', 'Those are firing pins. They’re printing firing pins.'),

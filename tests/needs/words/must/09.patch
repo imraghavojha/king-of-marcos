@@ -1,14 +1,17 @@
 diff --git a/content/missions/09-top-down/lines.ts b/content/missions/09-top-down/lines.ts
-index 6ce4a60..cc53aa1 100644
+index 029db43..3f31393 100644
 --- a/content/missions/09-top-down/lines.ts
 +++ b/content/missions/09-top-down/lines.ts
-@@ -11,11 +11,11 @@ export const lines = {
+@@ -11,14 +11,14 @@ export const lines = {
    idleRadio: say('aadin', 'Can we answer that thing before we go?'),
    hello: say('driver', 'Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—'),
    crackle: say('driver', '—lam roof? You’re breaking up, I can’t—'),
 -  mast: say('dhruv', 'Aerial’s gone over. It’s on top of the stairs, there’s a ladder.'),
 +  mast: { ...say('dhruv', 'Aerial’s gone over. It’s on top of the stairs, there’s a ladder.'), must: true },
    slips: say('raghav', 'It won’t stand on its own. Somebody has to hold it!'),
+   // Eight, over the edge
+   overHere: say('neighbour', 'Down here! I’m under the edge! Somebody!'),
+   pulled: say('neighbour', 'I only put the boards up. I never thought there’d be people on the other side.'),
    // Knocking
    door: say('neighbour', 'Hello? Door’s fine. It’s the wall that’s moved.'),
 -  bar: say('neighbour', 'There’s a wrecking bar on ten. It’s mine, they borrowed it. They’ll be asleep, they’ve sawed all night.'),
@@ -16,7 +19,7 @@ index 6ce4a60..cc53aa1 100644
    sky: say('aadin', 'There was a ceiling here. Five minutes ago there was a ceiling.'),
    knock: say('dhruv', 'Three and three. That’s a person.'),
    quiet: say('aadin', 'Nobody’s been on this floor. Why has nobody been on this floor?'),
-@@ -63,11 +63,11 @@ export const lines = {
+@@ -66,11 +66,11 @@ export const lines = {
    idleLift: say('dhruv', 'Anything heavy. Those bales. On the roof with them.'),
    // Three and two
    higher: say('surgeon', 'Don’t look at the ceiling. Look at my hands.'),

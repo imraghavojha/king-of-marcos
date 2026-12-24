@@ -1,8 +1,8 @@
 diff --git a/content/missions/09-top-down/lines.ts b/content/missions/09-top-down/lines.ts
-index 860ae1d..6ce4a60 100644
+index 20e7170..029db43 100644
 --- a/content/missions/09-top-down/lines.ts
 +++ b/content/missions/09-top-down/lines.ts
-@@ -37,7 +37,7 @@ export const lines = {
+@@ -40,7 +40,7 @@ export const lines = {
    alive: say('aadin', 'Everybody? Say something. Anything.'),
    hold: say('caller', 'Oh, finally. I’ve been on hold since Wednesday. Is this Financial Aid?'),
    // Red cloth
@@ -11,7 +11,7 @@ index 860ae1d..6ce4a60 100644
    cloth: say('raghav', 'Got one. Find me a window with something nasty under it.'),
    horn: say('dhruv', 'That’s their horn. Get away from the window!'),
    front: say('aadin', 'They didn’t even look who was down there.'),
-@@ -54,7 +54,7 @@ export const lines = {
+@@ -57,7 +57,7 @@ export const lines = {
    stairs: say('raghav', 'That was the stairs. We just shot out our own stairs.'),
    lift: say('neighbour', 'There’s the lift. They’ve had it on a rope since New Year’s.'),
    liftAlone: say('mohit', 'The lift. They’ve got it on a rope.'),
@@ -20,7 +20,7 @@ index 860ae1d..6ce4a60 100644
    hush: say('neighbour', 'Not a word till three.'),
    hushAlone: say('raghav', 'Nobody talk. Nobody shoot.'),
    jam: say('raghav', 'We’re caught on the basket. Push it off. Quietly.'),
-@@ -93,9 +93,9 @@ export const lines = {
+@@ -96,9 +96,9 @@ export const lines = {
    idleDrive: say('driver', 'Keys are in it. I’m not driving through that.'),
    // Out
    surgeon: say('surgeon', 'No weapons in here. Two minutes, and I can move the last of them.'),

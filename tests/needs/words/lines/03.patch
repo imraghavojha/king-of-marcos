@@ -1,8 +1,8 @@
 diff --git a/content/missions/03-dine-in/lines.ts b/content/missions/03-dine-in/lines.ts
-index 8f97883..ffab5d9 100644
+index ead248b..edee852 100644
 --- a/content/missions/03-dine-in/lines.ts
 +++ b/content/missions/03-dine-in/lines.ts
-@@ -53,7 +53,7 @@ export const lines = {
+@@ -52,7 +52,7 @@ export const lines = {
    missingNo: say('marshal', 'No. Nobody ever has.'),
    missingNone: say('marshal', 'Doesn’t matter. They’ll be cold by morning.'),
    hatch: say('cook', 'You’re not one of his. You’re not, are you?'),
@@ -11,7 +11,7 @@ index 8f97883..ffab5d9 100644
    hatch3: say('cook', 'Go. Go, he counts how long it takes.'),
    wall: say('spearman', 'My brother was on that road. I need some air. Tell him I’ve eaten.'),
    notMine: he('You’re not one of mine.'),
-@@ -117,7 +117,7 @@ export const lines = {
+@@ -116,7 +116,7 @@ export const lines = {
    bookBeaten: he('Take the cook. Take the bread. Give it here.'),
    beaten: he('Thirty-one sacks. Thirty. Let me count.'),
    idleHouse: say('player', 'That cooler. Somebody’s banging on the door.'),

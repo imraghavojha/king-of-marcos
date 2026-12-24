@@ -4,7 +4,7 @@ Made with `tools/lab/words.ts`. The table of all sixteen missions, the thirty wo
 
 ## 1. The rule (`rule.patch`, for the owner of the engine)
 
-`src/client/core/turns.ts`, new, 73 lines. Every line goes through it before the screen, the voices and the faces get it.
+`src/client/core/turns.ts`. Every line goes through it before the screen, the voices and the faces get it.
 
 - One at a time. Nobody begins before the sentence before him is over and can have been read.
 - Whoever shouts (his sentence ends with “!”) does not wait. The other one gets a second first. Nobody shouts into a shout.
@@ -13,7 +13,9 @@ Made with `tools/lab/words.ts`. The table of all sixteen missions, the thirty wo
 - Nobody says the same words twice within 20 s, and then not within 40, 80 and so on. Today a hint comes every 45 s for as long as somebody is stuck, up to 19 times in one game.
 - `must: true` in an action: he cannot go on without it. It is next, waits up to 10 s, and is said over the picture as well.
 
-The simulation is unchanged: it gives the same lines in the same ticks, so the tests of the missions do not notice. Other changes in the patch: `game.ts` (four lines), `cues.ts` and `army/speech.ts` (a shout does not wait for a voice), `must` in `mission.ts`, `types.ts`, `runtime.ts`. Test: `tests/client/turns.test.ts`.
+The rule itself is in build since fbde4cf. `rule.patch` is only what came after that: what somebody has to say about the picture waits until the four seconds are over. Before, exactly the sentences written for the biggest moment were lost in every game (“My ears. Whose idea was that?” in 14, “Again!” in 11, “Well. Now they know.” in 12).
+
+The simulation is unchanged: it gives the same lines in the same ticks, so the tests of the missions do not notice. Test: `tests/client/turns.test.ts`.
 
 ### Before and after
 
@@ -48,13 +50,15 @@ It keeps back 158 of 4845 sentences for good, and 125 repetitions. The first are
 
 ## 2. Who cannot go on without what (`must/NN.patch`, for the authors)
 
-Nine missions. Questions he has to nod to (3, 14), cues he has to follow (8), where to go or what to fetch (2, 3, 6, 9, 10, 13, 15). They need `rule.patch` and, for the same mission, `lines/NN.patch`.
+**These are missing in build, and the rule is in.** Until they are there, a question that waits for a nod can be dropped like any other remark.
+
+Nine missions. Questions he has to nod to (3, 14), cues he has to follow (8), where to go or what to fetch (2, 3, 6, 9, 10, 13, 15). They need, for the same mission, `lines/NN.patch`.
 
 Order: `rule.patch`, then `lines/*.patch`, then `must/*.patch`. All of them together apply to this branch and compile.
 
 ## 3. Fifty sentences (`lines/NN.patch`, for the authors)
 
-The new ones have no recording yet. `tools/audio/voice/script.py` finds them. They are held against build 5a86579. Two of mine for the cook in mission 3 have been taken already (one as it was, one in a better form by the author), and the sentence at the cart is gone with its scene, so there are three more from mission 15 here instead.
+The new ones have no recording yet. `tools/audio/voice/script.py` finds them. They are held against build 30f4a17. Two of mine for the cook in mission 3 have been taken already (one as it was, one in a better form by the author), and the sentence at the cart is gone with its scene, so there are three more from mission 15 here instead.
 
 ### The four
 

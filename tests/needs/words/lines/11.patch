@@ -24,7 +24,7 @@ index 22e6210..00ce058 100644
    idleSquare: { speaker: 'mohit', line: 'Holland Street needs this by dark.' },
    idleChase: { speaker: 'aadin', line: 'They took the river road.' },
 diff --git a/content/missions/11-last-mile/riders.ts b/content/missions/11-last-mile/riders.ts
-index 7cb8dae..f360cf6 100644
+index 2fa8e15..8ffa767 100644
 --- a/content/missions/11-last-mile/riders.ts
 +++ b/content/missions/11-last-mile/riders.ts
 @@ -65,10 +65,7 @@ export function pack(c: C, car: Car, count: number, aim: Aim = 'bed') {
