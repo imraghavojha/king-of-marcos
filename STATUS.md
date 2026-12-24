@@ -1,15 +1,15 @@
 state: ready
-step: 2 of 4, structure and outside of `landmark-joann` are in; working on step 3, the rooms
+step: `landmark-joann` is complete (steps 1 to 4). Working on `landmark-joann-wing`, then `west-870` and `west-science-greenhouse`
 
 ## Take over
-- `tools/city/heroes/landmark-joann/` (`model.py`, which runs `outside.py`, `yard.py` and `places.py`; `ground.json`, `hero.json` with two ground cuts, `PLACES.md`). Replaces the empty shell. Make `model.glb` with `python3 tools/city/heroes/landmark-joann/model.py`.
-  In: all storeys, four stairs, the hall with its bridges, the court with the glass front, the concrete bridge from the hill, roofs with pipes and plant as in the 2024 aerial, the annex, three sheds, kiln yard, sculpture yard, a far model. Not in yet: furniture, most lamps, the set.
+- `tools/city/heroes/landmark-joann/`, whole folder. Replaces the empty shell. Make `model.glb` with `python3 tools/city/heroes/landmark-joann/model.py`; it runs the other scripts in the folder.
+  In: four storeys furnished, stairs, hall with bridges, court with the glass front, concrete bridge from the hill, roofs, annex, sheds, kiln yard, sculpture yard, far model, 166 lamps, `PLACES.md`, `NOTES.md`, the set `occupied`.
 
 ## Tested
-- Types and `tests/sim` before the start (`tools/cloud/setup.sh`: Ready in 92 s).
-- Compiled and staged: 2,684 panels, 37,658 triangles outside, 41,889 inside, 160 far.
-- `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge): every named place is reached. With `--ways`, the first run lost one of its three parts to lack of memory and I reported it as passed too early. Run again complete in eight parts, it found one place behind a single door, the annex. The annex has a second door now; the `--ways` run on the furnished model is still to come.
-- Supports: with any one wall of any storey gone, at most 50 panels fall. With a row of columns gone, the floor over it falls (18 to 42 panels). Measured on step 1; the outside pieces came later.
+- Compiled and staged: 3,072 panels, 52,926 triangles outside, 118,190 inside, 160 far (Ingram: 3,904 panels, 77,757 and 146,630).
+- `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge) on the furnished model with the set: every named place is reached. With `--ways`, in eight parts, all eight finished: no named place hangs on a single door. (Two earlier `--ways` runs did not pass: one lost a part to lack of memory and I reported it as passed too early; its repeat found the annex behind a single door. The annex has a second door since.)
+- Supports, with furniture and set: any one wall panel, column, partition or floor panel gone, nothing else falls. A whole wall of one storey gone, at most 53 panels fall, furniture included. A row of eight columns gone takes 25 to 39 down.
+- Holes to the sky: `quad-kit/leaks.ts` counts every clear pane as a hole, so its long list says little here, as with Ingram. With the panes closed for the test, what is left outside the glass front of the hall is single rays at joints; one real sliver was found this way and closed. In the glass front about 4,400 rays of 1.1 million still pass, because the grid's clear panes are not in the mesh. I take that for the glass and not for gaps, but have not proved it pane by pane.
 - I looked at the shapes in a plain viewer of my own (flat colours, no game). That says nothing about materials, light or trees.
 
 ## For `mitte-roy`: the glass joint
@@ -35,9 +35,19 @@ Of `landmark-joann`, 10:00, clear. World metres.
 | Sculpture yard | -859.2, 13.9, -52.4 | -880.0, 13.9, -30.4 | Trees through the sculptures? |
 | South side from the path | -891.2, 13.9, 22.5 | -862.2, 19.3, 17.0 | Calm enough? |
 | Roofs from the main roof | -848.1, 34.2, -8.6 | -855.0, 21.3, -37.7 | |
+| Hall from the bridge, level 3 | -844.2, 22.9, 23.7 | -835.5, 20.8, 16.6 | Do the drying banners read, is it too dark? |
+| Shields, level 2 | -829.4, 18.1, 5.8 | -816.8, 17.2, 11.1 |  |
+| Scribe's desk | -845.3, 18.3, 6.6 | -846.8, 17.6, 4.8 | Can you read the notice about the cat? |
+| Casts in ranks | -828.2, 22.9, 21.6 | -829.6, 22.3, 31.8 | People at first glance? |
+| Forge | -829.2, 14.0, 21.1 | -828.7, 13.3, 29.7 | Orange and one white-blue light? |
+| Darkroom | -871.4, 18.1, 30.9 | -856.3, 17.3, 29.0 | Red enough? |
+| Painting studio | -820.1, 27.7, 22.8 | -828.3, 26.7, -7.9 |  |
 
 ## Needs from others
-Nothing. For information: `cuts` lower the hill inside my outline. Beds close the edge along my east wall, except from model y -11 to 4, where the glass joint comes. Whoever builds the joint covers that strip.
+- Nothing that stops me. `mitte-roy` asks for `MITTE: 'MITTA'` in `content/names.ts`. The head of that file says buildings named after people keep their real names, so mine reads JOANN COLE MITTE. If you decide for MITTA, it is one constant, `TITLE` in `landmark-joann/outside.py`.
+- `docs/CAMPUS.md`, line 143: the row for Joann Cole Mitte can change from `shell` when it goes in.
+- For information: `cuts` lower the hill inside my outline. Beds close the edge along my east wall, except from model y -11 to 4, where the glass joint comes. Whoever builds the joint covers that strip.
 
 ## Open
-Steps 2 to 4 of the main building, then `landmark-joann-wing`, `west-870`, `west-science-greenhouse`.
+- `landmark-joann-wing`, `west-870`, `west-science-greenhouse`.
+- Height of the wing: the brief says 16 m. The survey's height comes only from a storey count, and in the 2024 aerial its shadow is about 1.6 m wide where the 9 m west block beside it casts about 2.9 m. That points to a shed of about 5 m. I build the tower as briefed, with one constant for the low version.
