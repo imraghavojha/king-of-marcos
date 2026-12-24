@@ -6,17 +6,17 @@
 
 Everything that influences the next step is in `VehicleState`. Nothing else is remembered anywhere, there is no clock and no random number, and only `+ - * /`, `Math.sqrt`, `Math.floor`, `Math.abs`, `Math.min` and `Math.max` are used (all exact by the standard; sine and cosine are our own polynomials).
 
-**What is new is one field: `chassis`, a list of whole numbers.** Whole numbers already travel exactly today, so prediction is exact with the present codec, without any change of yours. A `Kind` of its own would make it smaller, see below.
+**What is new is one field: `chassis`, a list of whole numbers.** It has had a place of its own in the wire format since version 13: the difference of each number, one bit for "same". The line for it in `VehicleState` (`types.ts`) comes with this branch.
 
 Fields that exist and stay:
 
 | Field | Step | Range | Remark |
 |---|---|---|---|
-| `position` | on the wire 1/256 m, as now. Counted in 1/1024 m | world | the difference is in `chassis` (`restX/Y/Z`, -2 to 2). Whoever puts a car somewhere just writes `position` |
-| `driveSpeed` | 1/512 m/s | ±60 | along the car. Survives your three decimals: they are off by at most 0.0005, half a step is 0.00098 |
-| `slip` | 1/512 m/s | ±40 | across the car, to the right |
-| `rotation` | from `yaw`, not read back | | only the heading, as now. Lean and pitch are in `chassis`, so everything that reads `rotation` stays right |
-| `velocity` | result, not read back | | |
+| `position` | 1/4096 m, as on the wire | world | rounded when a step takes it in and when it leaves it. Whoever puts a car somewhere just writes `position` |
+| `driveSpeed` | 1/4096 m/s, as on the wire | ±60 | along the car |
+| `slip` | 1/4096 m/s, as on the wire | ±40 | across the car, to the right |
+| `rotation` | from `yaw`, not read back | | only the heading. Lean and pitch are in `chassis`, so everything that reads `rotation` stays right |
+| `velocity` | result, not read back | | the way of the last step times 30, so whoever draws the car beyond the newest snapshot goes on as it went |
 | `steer` | copy for the picture | ±1 | the exact one is in `chassis` |
 | `wheelSpin` | picture only | | not read by the model |
 | `health`, `occupants`, `throttleLocked`, `clock` | as now | | read; people weigh 80 kg each |
@@ -25,31 +25,37 @@ Fields that exist and stay:
 
 | | Field | Unit | Step | Range | Bits for the range | Usual change in 1/30 s |
 |---|---|---|---|---|---|---|
-| 0-2 | restX, restY, restZ | m | 1/1024 | ±2/1024 | 3 each | anything |
-| 3 | yaw | rad | 1/16384 | ±4096, never wrapped | 27 (diff: 11) | up to 1000 steps |
-| 4 | yawRate | rad/s | 1/2048 | ±8 | 15 | up to 200 |
-| 5 | pitch | rad | 1/4096 | ±3.2 | 15 | up to 30 |
-| 6 | pitchRate | rad/s | 1/1024 | ±12 | 15 | up to 60 |
-| 7 | roll | rad | 1/4096 | ±3.2 | 15 | up to 30 |
-| 8 | rollRate | rad/s | 1/1024 | ±12 | 15 | up to 60 |
-| 9 | rise (vertical speed) | m/s | 1/512 | ±60 | 16 | up to 60 |
-| 10 | steer | share of the lock | 1/1024 | ±1 | 12 | up to 200 |
-| 11-14 | tread speed of each wheel FL FR RL RR | m/s | 1/128 | ±90 | 15 each | up to 60 |
-| 15-18 | travel of each spring FL FR RL RR | m | 1/1024 | ±0.5 | 11 each | up to 30 |
-| 19 | gas | share | 1/128 | 0 to 1 | 8 | up to 30 |
-| 20 | brake | share | 1/128 | 0 to 1 | 8 | up to 30 |
-| 21 | gear | | 1 | -1 to 7 | 4 | rarely |
-| 22 | shift | steps left | 1 | 0 to 31 | 5 | rarely |
-| 23 | over | steps on its side | 1 | 0 to 255 | 8 | rarely |
-| 24-25 | bumped, bumpedFor | id + 1, steps left | 1 | 65535, 31 | 16, 5 | rarely |
-| 26 | flat | bits, one per tyre | 1 | 0 to 15 | 4 | rarely |
-| 27 | wet | fifteenths | 1 | 0 to 15 | 4 | rarely, from the server |
-| 28 | cargo | 25 kg | 1 | 0 to 255 | 8 | rarely, from the server |
-| 29-30 | looseL, looseR | how loose the two on a pickup's bed stand | 1 | 0 to 63 | 6 each | while somebody there is shaken, from the server |
+| 0 | yaw | rad | 1/16384 | ±4096, never wrapped | 27 (diff: 11) | up to 1000 steps |
+| 1 | yawRate | rad/s | 1/2048 | ±8 | 15 | up to 200 |
+| 2 | pitch | rad | 1/4096 | ±3.2 | 15 | up to 30 |
+| 3 | pitchRate | rad/s | 1/1024 | ±12 | 15 | up to 60 |
+| 4 | roll | rad | 1/4096 | ±3.2 | 15 | up to 30 |
+| 5 | rollRate | rad/s | 1/1024 | ±12 | 15 | up to 60 |
+| 6 | rise (vertical speed) | m/s | 1/512 | ±60 | 16 | up to 60 |
+| 7 | steer | share of the lock | 1/1024 | ±1 | 12 | up to 200 |
+| 8-11 | tread speed of each wheel FL FR RL RR | m/s | 1/128 | ±90 | 15 each | up to 60 |
+| 12-15 | travel of each spring FL FR RL RR | m | 1/1024 | ±0.5 | 11 each | up to 30 |
+| 16 | gas | share | 1/128 | 0 to 1 | 8 | up to 30 |
+| 17 | brake | share | 1/128 | 0 to 1 | 8 | up to 30 |
+| 18 | gear | | 1 | -1 to 7 | 4 | rarely |
+| 19 | shift | steps left | 1 | 0 to 31 | 5 | rarely |
+| 20 | over | steps on its side | 1 | 0 to 255 | 8 | rarely |
+| 21-22 | bumped, bumpedFor | id + 1, steps left | 1 | 65535, 31 | 16, 5 | rarely |
+| 23 | flat | bits, one per tyre | 1 | 0 to 15 | 4 | rarely |
+| 24 | wet | fifteenths | 1 | 0 to 15 | 4 | rarely, from the server |
+| 25 | cargo | 25 kg | 1 | 0 to 255 | 8 | rarely, from the server |
+| 26-27 | looseL, looseR | how loose the two on a pickup's bed stand | 1 | 0 to 63 | 6 each | while somebody there is shaken, from the server |
+| 28-29 | owedU, owedW | m/s still to come from another car's blow, along and across | 1/512 | ±60 | 16 each | 0, except for a few steps after a blow |
+| 30 | owedTurn | rad/s, the same | 1/2048 | ±8 | 15 | 0, the same |
+| 31 | owedLoss | share of its speed it still has to lose to people | 1/1024 | 0 to 1 | 11 | 0, the same |
 
-**Rounding.** `onRoad()` runs at the end of every step on both sides: clamp to the range, `floor(v * step + 0.5) / step`, no minus zero. `position`, `driveSpeed` and `slip` are rounded in the same place. The next step starts from the rounded numbers only.
+**Length: 32.** On 24 December the three `rest` fields in front were taken out, because positions travel exactly now, and four were added at the end. So every number has moved by three places once. From here on: append only.
 
-**Bytes.** With today's codec the whole list is sent whenever one of its numbers changes, which is always while a car moves. About 100 bytes for a whole packet with one car that moves and nothing else in it. If you give it a `Kind`: send the difference of each number to the last known one, one bit for "same". Most of the list is then 0 to 7 bits per number, and a car that stands costs nothing in either case. Only the driver needs all of it. Everybody else needs yaw, pitch, roll, steer, treads and springs for the picture, and half the precision would do.
+**Rounding.** `onRoad()` runs at the end of every step on both sides: clamp to the range, `floor(v * step + 0.5) / step`, no minus zero. `position`, `driveSpeed` and `slip` are rounded in the same place and once more when a step takes them in, in the steps of the wire: whatever the server has done to them in between arrives as the same number. The next step starts from the rounded numbers only. `tests/net/car-exact.test.ts` begins a handbrake slide again from every one of its steps, from a first snapshot that went through the real codec, with another car counted in between: the same to the last digit until it stands.
+
+**What only the server knows** is owed and not done at once: another car's blow (`shoved()` in car.ts), people, bodies, shields and spears under the wheels (`slowed()`). A quarter goes in with each step. A loss is a share, so it can never drive a car backwards. Only somebody wedged in front of it stops it at once (`halt()`). The model counts steps and never ticks.
+
+**Bytes.** 61 to 67 a snapshot for one car that is thrown about by wild hands, with everything in it.
 
 **The server may write** `position`, `speed` and `yaw` between two steps as missions do now (a rope that holds the truck, rubble that takes a third of its speed). The model starts from what it finds there. Wheels remember their tread speed and are dragged along within a step or two, as real ones are.
 

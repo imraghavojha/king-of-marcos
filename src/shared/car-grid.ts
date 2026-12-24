@@ -88,10 +88,3 @@ export function onRoad(c: Chassis): number[] {
   }
   return out;
 }
-
-declare module './types.ts' {
-  interface VehicleState {
-    /** Whole numbers, one for each of FIELDS. Only there while the car is moved by car.ts. */
-    chassis?: number[];
-  }
-}
