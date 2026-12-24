@@ -52,13 +52,13 @@ Give a step a `play`: something that has to be won before the next step comes. C
 |---|---|
 | `chase` | The men of `group` are right behind them until everybody is at `to`. Whoever sprints keeps the lead, whoever stops is hit. They come closer and drop back within `gap`, whatever the players do, so it is close for everybody |
 | `hide` | The group searches along `path` and stops at each place. In `place`, keep still, stay behind something and hold use to hold your breath, 11 s at most. A friend beside him who holds use does it for him. They see whoever is in front of their eyes with nothing between, also crouching. `dark: true`: they only hear |
-| `hold` | A piece with a `hinge` wants to open for `seconds`. Lean on it or hold use. Blows come faster and harder. It waits up to 4 s for the first hand on it. The men of `group` throw themselves against the other side |
+| `hold` | A piece with a `hinge` wants to open for `seconds`. Lean on it or hold use. Blows come faster and harder. It waits up to 6 s for the first hand on it. The men of `group` throw themselves against the other side |
 | `carried` | The first four of `group` carry him off along a `sweep` line. He kicks himself loose with melee, use or jump, or a friend knocks one of them down |
 | `ring` | Shields in a circle that gets smaller, from the first `radius` to the second. Inside it is the group `against`, to be beaten |
 | `burden` | Somebody has to be carried to `to`. They circle, and one after another dares. A friend who aims at them keeps them off |
 
 - They are behind the camera in a `chase`. Show them first, in a step of 3 s with no `beacon` yet, or it turns him away from them, and keep the near end of `gap` under 2 m, or nobody ever sees who is after him.
-- In `hide` he must see them: a gap beside what he hides behind, on the side of the camera (his right), with nothing standing behind his back. Film it. The lab only knows that the place can be seen.
+- In `hide` he must see them: a gap beside what he hides behind, on the side of the camera (his right), with nothing standing behind his back. Best is a low corner of 1.2 m: he looks over it, they do not see in. Film it. The lab only knows that the place can be seen, and forgets that his own body stands in the way.
 - `lost: 'id'` names the step that follows when it goes wrong. Mark that one `onlyDrawn: true`. Without `lost` the step begins again at its `stand`, so give it one. The third time it goes wrong the story goes on all the same, or a friend who has left his keyboard would hold up everybody.
 - Give the next step `after: 0`, or it comes 4 s after the play is won.
 - The men walk straight to where the story wants them and look at no walls. Keep the ways between the places of a `path` clear, and wide enough for players too.
@@ -98,7 +98,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 |---|---|
 | `{ piece: 'floor', do: 'start', in?: 2 }` | It begins to move 0.4 s later (the least, so that every machine knows in time), or after `in` seconds |
 | `{ piece: 'floor', do: 'then', in? }` | It goes over to its `then: { keys, cues }`, from wherever it is at that moment. Use it for a finish that waits for the player |
-| `{ piece: 'floor', do: 'remove' }` | It is gone |
+| `{ piece: 'floor', do: 'remove', in? }` | It is gone 0.4 s later, or after `in` seconds, for the same reason. So a piece that takes its place is started in the same tick. Without `blocks`, as a truck that was taken, it goes at once |
 | `{ piece: 'door', do: 'open' }`, `'shut'` | A piece with a `hinge` stands wide open, or is shut |
 | `{ course: 'lip', open: false }` | An edge or line can no longer be used. `shut: true` in the definition starts it that way |
 | `{ sweep: 'wave', near?, radius? }` | Carries off everybody on foot, or those within `radius` (8 m) of `near` |
@@ -112,7 +112,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 - Only edges you write down can be caught. A lip nobody named is a fall.
 - He catches it when he falls or jumps past within `reach` (0.85 m) and does not hold crouch. Give a lip that *must* be caught a `reach` of 2 to 2.5, also behind somebody who runs off it.
 - Hanging: sideways moves along and round corners. Forward or jump pulls him up. Away and jump leaps to the next edge in that direction, up to 4.4 m far, 1.3 m higher or 4 m lower. Jump with an edge 0.5 to 1.8 m above leaps up to it. Crouch lets go. Pistol only, and the aim swings.
-- `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`.
+- `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`. If something stands above the edge they go along it to the nearest free spot. Without any, he does not take the hand.
 - A friend beside a hanging player holds use and pulls him up, at any edge. `alone: false`: he needs a hand, and manages alone only after 8 s.
 
 ## Ground that tips

@@ -1,7 +1,7 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
-import { eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
+import { inOtherHands, eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
@@ -419,9 +419,9 @@ export function playerTick(g: Game, i: number) {
   const world = g.world,
     before = p.stunt?.kind;
   world.crew = g.s.players;
-  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length;
+  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.dive;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
-  const moves = k.moves ?? [f];
+  const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move, n) => {
     if (world.course) p.clock = g.s.time - moves.length + n;
     stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
@@ -436,7 +436,7 @@ export function playerTick(g: Game, i: number) {
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
   if (!down && pressed & B.use) interact(g, p, k, true);
   // On his back, or with somebody across his shoulders, he has no hand free.
-  if (p.floored || p.carrying || noHand(p)) {
+  if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;
     k.reload = k.stage = 0;
     if (k.cooldown > 0) k.cooldown--;

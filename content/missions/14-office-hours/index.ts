@@ -3,8 +3,10 @@ import type { UnitId } from '../../../src/shared/types.ts';
 import { areas, hall, start, starts, structures } from './places.ts';
 import { aimed, bell, boiler, calm, doors, fired, forging, gun, impact, peace, printing, regroup, store, stored } from './works.ts';
 import { course, crane, loadAt, ride } from './crane.ts';
+import { bench, off, rule, things } from './bench.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 
 // Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
 type C = MissionContext;
@@ -34,7 +36,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup)];
+const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life)];
 const after: Beat[] = [
   { id: 'boom', when: (c) => since(c, 'boiler/burst') > 1.6 && mark(c, 'said/boom'), actions: [lines.boom] },
   { id: 'gone', when: (c) => since(c, 'store/gone') > 2.6 && mark(c, 'said/gone'), actions: [lines.gone] },
@@ -68,6 +70,8 @@ export default {
     { spawn: { unit: 'sergeant', at: [-651.6, -5.07, 222.4], count: 1, fixed: true, group: 'master', pose: 'talk', yaw: -0.65, wakes: 'hurt' } },
     { setProp: 'fuse', active: false },
     { setProp: 'aim', active: false },
+    ...off,
+    ...lifeOff, ...lifeSetup,
     { reward: 'heal', at: 'gallery2' },
     { reward: 'ammo', at: 'receiving' },
     { reward: 'grenadeLauncher', at: 'roof' },
@@ -90,6 +94,8 @@ export default {
     { id: 'hoist', at: [-738.6, 17, 79.6], via: 'use', radius: 2.4, work: 0.5, actions: [] },
     { id: 'fuse', at: [-735.6, 16.9, 72.4], via: 'use', radius: 2.2, work: 0.7, actions: [] },
     { id: 'aim', at: 'gun', via: 'shot', radius: 0.1, actions: [] },
+    ...things,
+    ...lifeProps,
   ],
   acts: [
     {
@@ -147,13 +153,15 @@ export default {
         { id: 'roofmen', kind: 'guard', at: 'roof', perch: true, count: [2, 2, 3, 3], units: ['crossbowman', 'levy'] },
       ],
       pressure: { limit: 9, rest: [24, 36], mix: smiths },
+      big: rule,
       beats: [
         ...works,
-        { id: 'beat', once: false, when: (c) => forging(c) && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
+        // The hammer rests while they talk.
+        { id: 'beat', once: false, when: (c) => forging(c) && (c.big === '' || c.big === 'over') && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
         { id: 'runs', when: (c) => since(c, 'bell/seen') > 0.6 && c.alive('bellmen') > 0, actions: [lines.bell] },
         { id: 'rung', when: (c) => since(c, 'bell/rung') > 1.4, actions: [lines.rung] },
-        { id: 'heard', when: (c) => !free(c) && !!c.near('bench', 26), actions: [lines.heard] },
-        { id: 'seen', gap: 3, when: (c) => !free(c) && !!c.near('bench', 11), actions: [lines.seen] },
+        { id: 'heard', when: (c) => !free(c) && c.big === '' && !!c.near('bench', 26), actions: [lines.heard] },
+        { id: 'seen', gap: 3, when: (c) => !free(c) && c.big === 'over' && !!c.near('bench', 11), actions: [lines.seen] },
         { id: 'quiet', when: (c) => c.used('bell'), actions: [cue('bell/off')] },
         ...after,
       ],

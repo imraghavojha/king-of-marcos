@@ -571,7 +571,10 @@ test('life: the light on the roof sends the riders away, and the keys call the o
   for (let i = 0; i < 60 && !drive().length; i++) { stand(g, [2590, -31.7, -411]); hold(g, 0.2); }
   const were = drive().length; hold(g, 0.5);
   assert.ok(were > 0 && drive().every((i) => a.view.pose[i] === FLEES), 'they still ride about');
-  const k = visit(scenes.window, place(scenes.window, 0.9)), events = hold(k, 2, Button.use);
+  // Two who stand about near by, instead of whoever the streets happen to send.
+  const k = visit(scenes.window, place(scenes.window, 0.9));
+  for (const z of [-398, -401]) k.runtime.act({ spawn: { unit: 'levy', at: [2706, -32, z], group: 'passers', yaw: 0, pose: 'guard' } });
+  const events = hold(k, 2, Button.use);
   assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'nobody goes to look at the car');
 });
 test('life: what goes on is the same after a restore', () => {

@@ -126,12 +126,12 @@ export function material() {
   let tone: Node = wood.mul(oak).add(hide.mul(skin)).add(cloth.mul(fine.r.mul(0.4).add(0.72))).add(iron.mul(fine.g.mul(0.6).add(0.6))).add(paint.mul(broad.g.mul(0.5).add(0.68)));
   // Water darkens what it runs over.
   const wet: Node = smoothstep(0.42, 0.66, run.r.add(broad.a.sub(0.5).mul(0.4))).toConst();
-  tone = tone.mul(wet.mul(-0.38).add(1));
+  tone = tone.mul(wet.mul(-0.26).add(1)).mul(1.9);
   const rust: Node = iron.add(paint.mul(smoothstep(0.6, 0.72, broad.r.add(fine.b.sub(0.5).mul(0.4))))).clamp();
   const mud: Node = smoothstep(2.1, 0.2, p.y.add(broad.g.sub(0.5).mul(1.6))).mul(0.8);
-  m.colorNode = mix(mix(own.mul(tone), vec3(0.075, 0.03, 0.013).mul(fine.r.add(0.5)), rust.mul(0.55)), vec3(0.03, 0.022, 0.015).mul(fine.r.mul(0.6).add(0.7)), mud);
+  m.colorNode = mix(mix(own.mul(tone), vec3(0.075, 0.03, 0.013).mul(fine.r.add(0.5)), rust.mul(0.55)), vec3(0.05, 0.036, 0.023).mul(fine.r.mul(0.6).add(0.7)), mud);
   const dry: Node = wood.mul(0.82).add(hide.mul(0.62)).add(cloth.mul(0.9)).add(iron.mul(0.55)).add(paint.mul(0.42));
-  m.roughnessNode = mix(dry.add(fine.g.sub(0.5).mul(0.3)), dry.mul(0.36), wet).clamp(0.14, 1);
+  m.roughnessNode = mix(dry.add(fine.g.sub(0.5).mul(0.3)), dry.mul(0.46), wet).clamp(0.2, 1);
   m.metalnessNode = iron.mul(0.75).mul(mud.oneMinus());
   m.emissiveNode = own.mul(part.z);
   // What is not nailed down moves.

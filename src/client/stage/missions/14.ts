@@ -1,15 +1,20 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
+import { LAY, MASTER, PROOF, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
+import { life } from './14-life.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
 const YELLOW = 0xe6c81e, FORGE = 0xff8a32;
 /** Hammer blows, two and then a pause, from the clock that everybody shares. */
 const blow = (t: number) => { const p = t % 2.4; return Math.max(Math.exp(-p * 7), p > 0.62 ? Math.exp(-(p - 0.62) * 7) * 0.7 : 0); };
 
+const ENDED = ['won', 'caught', 'drawn', 'silent', 'stays'];
+
 export const officeHours: Score = (f) => {
-  const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), hit = f.has('forge/hammer') || f.t < 60 ? blow(f.t) : 0, w = f.t;
+  life(f);
+  const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), talk = f.has('bench/rule') && !ENDED.some((e) => f.has('bench/' + e)), hit = !talk && (f.has('forge/hammer') || f.t < 60) ? blow(f.t) : 0, w = f.t;
 
   // ---- The crane. It has a lamp at each end, one under the trolley, and one on the load
   {
@@ -53,11 +58,25 @@ export const officeHours: Score = (f) => {
     f.put('forgeFire', 'blaze', [x, y + 0.75, z], { size: 0.7 });
     f.put('chimney', 'blaze', [-655, 23.2, 226], { size: 0.5 });
   } else if (f.age('boiler/burst') < 90) for (const [i, at] of ([[-656, -5, 228], [-652, -5, 224.6], [-660, -5, 226]] as Vec3[]).entries()) f.put('burnt' + i, 'blaze', at, { size: 1.5 - i * 0.3 });
-  if (f.has('boiler/valve') && hot) for (let i = 0; i < 3; i++) f.put('valve' + i, 'steam', [-655 + i * 0.6, -4 + i * 0.4, 226.8], { size: 1 + f.age('boiler/valve') * 0.2 });
+  if (f.has('boiler/valve') && hot) for (let i = 0; i < 3; i++) f.put('valve' + i, 'steam', [TANK[0] + i * 0.3, -3.3 + i * 0.4, TANK[2]], { size: 1 + f.age('boiler/valve') * 0.2 });
 
   // ---- Her bench: printers that never stop, and what comes out of them
   const bench: Vec3 = [-650.9, -5.07, 219.2];
   f.put('bench', 'table', bench, { yaw: 0.72 });
+  // The table between them and the prisoner, the one on the right with a gun on it, and on the left what nobody is to look at.
+  const floor = -5.07, top = floor + 0.8;
+  if (hot) f.put('greenTank', 'greenTank', [TANK[0], floor, TANK[2]], { yaw: face(TANK, MASTER) });
+  f.put('layTable', 'table', [LAY[0], floor, LAY[2]], { yaw: 0.72 }); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
+  if (f.has('bench/laid')) f.put('shopGun', 'shopGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
+  else if (f.has('bench/taken')) {
+    // In both hands, held out a little, until it is put down.
+    const by = f.s.players[[0, 1, 2, 3].find((i) => f.has('bench/by/' + i)) ?? 0];
+    if (by && !ENDED.some((e) => f.has('bench/' + e))) f.put('shopGun', 'shopGun', f.at(by.position, 0.05, 1.08, -0.42, by.yaw), { yaw: by.yaw + 0.25, roll: 0.12 });
+  } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
+  if (talk) {
+    // One lamp over the table where they stand, and a small one that makes the gun shine.
+    f.light('talkLamp', [-651.4, -2.7, 223.6], 1500, 6.5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
+  }
   if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
   if (f.active('bell')) f.put('alarm', 'bell', [-629.92, -3.2, 206.33], { roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });

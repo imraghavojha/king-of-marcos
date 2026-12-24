@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, RAILINGS, spot, storey, floorOf } from './places.ts';
 import { settled } from './lean.ts';
 import { stages } from './stages.ts';
 
@@ -175,7 +175,7 @@ export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', 
 }
 /** Where each stage is hit: high on the side the engines see. */
 const hits: Vec3[] = [spot(12, -14.8, 11.6, 0.6), spot(11, 9.5, -8, 2), spot(12, 0, 12, 0.2), spot(10, -4, 12, 1.5), spot(8, 6, 12, 1.5), spot(6, -14.9, 9, 1.5)];
-const FLIGHT = 2.4;
+export const FLIGHT = 2.4;
 
 function strike(c: C, n: number) {
   if (!mark(c, 'throw/' + n)) return;
@@ -192,7 +192,7 @@ function gone(c: C, n: number) {
   // A ladder goes with the floor it stands on or the one it leans against.
   for (const l of ladders) if (n === (l.level === 9 ? 3 : 2)) c.act({ ladder: l.id, state: 'disable' });
   // What was piled up on a floor goes with it.
-  for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+  for (const q of [...piles, ...RAILINGS, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
 }
 /** For whoever begins further on: the crown came down before. */
 export function crowned(c: C) {
@@ -213,8 +213,12 @@ export function follow(c: C) {
   if (!standing(c).length) return;
   // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
   // It hits four seconds after the opening has handed over.
-  if (c.tick > 30 * 11.6) strike(c, 0);
-  if ((c.used('radio') || highest(c) < 11 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
+  // Or as soon as somebody has her on the radio.
+  if (c.used('radio')) mark(c, 'radio/on');
+  if (c.tick > 30 * 11.6 || since(c, 'radio/on') > 1.2) strike(c, 0);
+  // Not while one of them has the aerial in his arms, unless he takes for ever.
+  const talks = c.used('radio') && since(c, 'mast/held') < 1 && c.tick < 30 * 120;
+  if ((highest(c) < 11 || (c.used('radio') ? !talks : c.tick > 30 * 95)) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
     c.act({ signal: 'stone/loose' });

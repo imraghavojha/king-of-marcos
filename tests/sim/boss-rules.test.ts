@@ -9,6 +9,7 @@ import { body, CHANGE, ended, strikes, type C, type Def } from '../../src/sim/bo
 import { escort } from '../../src/sim/bosses/escort.ts';
 import { herald } from '../../src/sim/bosses/herald.ts';
 import { rider } from '../../src/sim/bosses/rider.ts';
+import { archivist } from '../../src/sim/bosses/archivist.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { face, far, Ring, shoot, toss, type Keys } from './boss-ring.ts';
 
@@ -77,6 +78,73 @@ test('the captain does not ride down whoever is held already', () => {
   delete r.p().netTicks;
   r.play(10, () => {}, (q) => q.count('rider/tell/pass') > 0);
   assert.equal(r.count('rider/tell/pass'), 1);
+});
+
+// ---- The first time
+const TWO: Def = { ...DEF, blows: [{ ...DEF.blows[0], damage: 90 }, { id: 'stamp', tell: 16, shape: 'spot', reach: 3, damage: 90, rest: 24 }] };
+/** He does nothing but strike, now this way, now that. */
+const wild = (c: C) => {
+  const b = body(c, TWO);
+  if (!b || b.end || b.blow() || b.open) return;
+  const p = b.pick(60);
+  if (p && b.go(p.position, 3.5, 2)) b.strike(b.get('n') % 2 ? 'stamp' : 'chop', p.position, p) && b.add('n');
+};
+for (const d of ['easy', undefined, 'hard'] as const) test(`each attack is shown once: slower, with a larger sign, and nobody dies of it (${d ?? 'regular'})`, () => {
+  const r = new Ring(wild, 1, [[0, 0, 0]], {}, 5, d);
+  r.play(40, () => ({}), (q) => q.p().health <= 0);
+  for (const id of ['chop', 'stamp']) {
+    assert.equal(r.count('plain/first/' + id), 1);
+    assert.equal(r.when('plain/first/' + id)[0], r.when('plain/tell/' + id)[0]);
+  }
+  const [chop, stamp] = ['chop', 'stamp'].map((id) => r.when('plain/blow/' + id)[0] - r.when('plain/tell/' + id)[0]);
+  assert.ok(chop >= 40 && stamp >= 40, `${chop} and ${stamp} ticks`);
+  // He is standing still, so he dies. But of the third one, which he has seen.
+  assert.ok(r.p().health <= 0 && r.count('plain/blow/chop') + r.count('plain/blow/stamp') >= 3);
+  const between = r.when('plain/tell/stamp')[0] - r.when('plain/blow/chop')[0];
+  assert.ok(between >= 90, `three seconds to get away, not ${between} ticks`);
+});
+test('one who walks away after the first one is not reached by the second', () => {
+  const r = new Ring(wild, 1, [[0, 0, 0]]);
+  // Late, and only at a walk: sixty ticks after the first blow he understands.
+  r.play(8, (_, q) => { const t = q.when('plain/blow/chop')[0]; return t !== undefined && q.t - t > 60 ? { yaw: face(q.boss, q.p().position), moveY: 1 } : {}; }, (q) => q.count('plain/blow/chop') > 0 && q.t - q.when('plain/blow/chop')[0] > 120);
+  assert.equal(Object.keys(r.hurt).length, 1);
+  assert.equal(r.count('plain/blow/stamp'), 0);
+  assert.ok(far(r.p().position, r.boss) > 3);
+});
+test('even with next to no health nobody dies of what they have never seen, and whoever joins later learns it as well', () => {
+  const r = new Ring(wild, 1, [[0, 0, 0]]);
+  r.p().health = 6;
+  r.play(9, () => ({}), (q) => q.count('plain/blow/chop') > 0);
+  assert.ok(r.p().health > 0);
+  // Somebody who has been far away for all of it.
+  const s = new Ring(wild, 2, [[0, 0, 0], [0, 0, 150]]);
+  s.play(40, () => ({}), (q) => { q.p().health = 100; return q.count('plain/blow/stamp') > 1; });
+  assert.ok(s.mem('plain/saw/chop/0') && !s.mem('plain/saw/chop/1'));
+  s.p().position = [0, 0, 150];
+  s.p(1).position = [s.boss[0], 0, s.boss[2] + 1.8];
+  s.play(12, () => ({}), (q) => (q.hurt[1] ?? 0) > 0);
+  assert.ok(s.p(1).health > 0 && s.hurt[1] > 0, `${s.p(1).health}`);
+});
+test('all three of them: nobody is killed by an attack that is new to him, standing right in it', () => {
+  const who: [string, (c: C) => void][] = [
+    ['herald', (c) => herald(c, DESK)],
+    ['rider', (c) => rider(c, { at: [0, 0, -40], yaw: Math.PI, field: { center: [0, 0, -20], radius: 40 }, through: [[160, 0, 0]], inside: () => false })],
+    ['archivist', (c) => archivist(c, { floor: 0, way: [[0, 0, -20], [12, 0, -20]], book: [-9, 0, -13], desk: [0, 0, -27] })],
+  ];
+  for (const [name, run] of who) {
+    // Everybody is nearly dead already, and nobody moves out of the way.
+    const r = new Ring(run, 1, [[0, 0, 0]]), known = new Set<string>();
+    let lessons = 0;
+    r.play(60, (n, q) => (name === 'archivist' ? { yaw: face(q.p().position, q.boss), moveY: q.t % 60 < 40 && far(q.p().position, q.boss) > 1.5 ? 1 : 0 } : {}), (q) => {
+      const down = q.events.some((e) => e.type === 'playerDowned'), now = q.said.filter((s) => s.t === q.t).map((s) => s.what);
+      const what = now.map((s) => (s === 'rider/struck' ? 'pass' : s === 'herald/weight' ? 'light' : s.match(/\/blow\/(.+)/)?.[1])).find(Boolean);
+      // The one that was announced as the first. If it met nobody, it has been seen all the same.
+      if (what && !known.has(what) && q.count(`${name}/first/${what}`)) { known.add(what); lessons++; assert.ok(!down, `${name}: ${what}`); }
+      if (q.p().health > 0) q.p().health = 40;
+      return down;
+    });
+    assert.ok(lessons > 0, name + ' has taught nothing');
+  }
 });
 
 // ---- Armour

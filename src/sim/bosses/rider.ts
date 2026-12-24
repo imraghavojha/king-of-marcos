@@ -1,10 +1,14 @@
 import type { Vec3 } from '../../shared/types.ts';
-import { hurt } from '../combat.ts';
 import { body, CHANGE, flat, TELL, wrap, type Blow, type Body, type C, type Def } from './basis.ts';
-import { charge, clear, frights, mounts, pass, rearing, rears, riding, shows, thrown, type Fright, type Pass } from './ride.ts';
+import { charge, clear, frights, mounts, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
+import { beside, company, door, leave, loose, mouths, refuge, riders, stands, type Pen } from './works.ts';
 
 // The captain of Saint Orsola and her horse, mission 15.
 //   field   a line, shown, and then ridden to its end. A falcon over somebody makes him surer of the line. Out of it, or into a house.
+//           With pens (Country.pens): after every ride the lance is broken, and the next one stands in a pen of timber walls.
+//           Hurt, the captain stays in there and has it bound. Burn it, shoot it down, or walk in at its side.
+//           Two riders stay beside the captain (Country.company), get in the way of every gun, and come at you while the wound is bound.
+//           They are men like any others.
 //   house   he comes in after you, on horseback, along the same way every time. She slows at corners, and does not go past what frightens her.
 //   foot    without the horse he is a man with a sabre who whistles. If she comes, it begins again. If somebody holds or rides her, it is over.
 // Taught before: something frightens her where everybody can see it. That is the way to win without a shot at either of them.
@@ -21,6 +25,10 @@ export interface Country {
   kennel?: Vec3;
   /** Anything of the mission's own that a horse is afraid of, in this tick: a bell, a banner coming down, a lot of water. */
   frights?(c: C): readonly Fright[];
+  /** Pens of timber on the field, each round a rack of lances. Their walls belong into `structures`, see planks(). None: no lance ever breaks. */
+  pens?: readonly Pen[];
+  /** Riders at the captain's side. */
+  company?: boolean;
   /** Tag of the horse once she is free. */
   tag?: string;
 }
@@ -67,8 +75,75 @@ function shy(b: Body, l: Country): boolean {
 }
 function fall(b: Body, l: Country) {
   thrown(b, l.tag ?? TAG);
+  // Behind planks already? Then the captain stays there.
+  const safe = b.has('handed') ? b.get('pen') : -1;
+  for (const k of ['bare', 'pen', 'leaves', 'handed', 'bleeds', 'slung']) b.del(k);
+  if (safe >= 0) b.set('pen', safe);
   b.enter(2);
   b.opens(75, 'thrown');
+}
+
+/**
+ * The lance is broken, and the next one stands in a pen, or where one has been. Hurt, the captain stays in there for a while and has the wound
+ * bound, and the others come at you. True while that is what they are after.
+ */
+const HANDED = 50, BOUND = 210, LONGEST = 600, FLUSHED = 2;
+function lance(b: Body, l: Country): boolean {
+  const pens = l.pens;
+  if (!pens?.length || !b.has('bare')) return false;
+  if (!b.has('pen')) {
+    b.set('pen', refuge(b, pens));
+    b.mark('fetch');
+    b.say('fetches');
+  }
+  const n = b.get('pen');
+  if (b.has('leaves')) {
+    if (!b.go(b.place('door'), 8.5, 1.5) && b.since('leaves') < 130) return true;
+    for (const k of ['bare', 'pen', 'leaves', 'handed', 'bleeds']) b.del(k);
+    return false;
+  }
+  const hurt = b.has('bleeds');
+  // The long shield goes over the back for the ride, and in front again behind the walls. From the side there is none, now or then.
+  const slung = hurt && !b.has('handed') ? 1 : 0;
+  if (slung && !b.get('slung')) b.say('slings');
+  b.set('slung', slung);
+  if (!b.has('handed')) {
+    // Hurt, she runs as fast as in a ride.
+    if (!b.go(pens[n].at, hurt ? 12 : 9, 0.8) && b.since('fetch') < 420) return true;
+    // The second wound. As far as the planks he still stays in the saddle.
+    if (b.wounds >= 2) return fall(b, l), true;
+    b.mark('handed');
+    b.say(hurt ? 'bound' : 'rack');
+    // No walls round the rack any more: both hands on a lance or on the wound, and no shield.
+    if (!stands(b, pens[n])) b.opens(HANDED, 'lance');
+  }
+  const p = b.pick(90);
+  if (p) b.turn(p.position, 3);
+  b.act('mounted');
+  // Somebody has come to the way in. Then out by the other one, and over to the next pen. Not for ever: the third time they have caught up.
+  const found = hurt && b.standing().some((q) => mouths(pens[n]).some((m) => flat(q.position, m) < 3));
+  if (found && b.get('moves') < FLUSHED && pens.some((w, k) => k !== n && stands(b, w))) {
+    b.add('moves');
+    b.del('handed');
+    b.set('pen', refuge(b, pens, n));
+    b.mark('fetch');
+    b.say('flushed');
+    return true;
+  }
+  // With the wound bound the captain still waits while others do the fighting.
+  const wait = !hurt || found || !stands(b, pens[n]) ? HANDED : b.get('sent') && riders(b) ? LONGEST : BOUND;
+  if (b.since('handed') < wait) return true;
+  b.say('lance');
+  b.mark('leaves');
+  b.put('door', door(b, pens[n]));
+  return true;
+}
+
+/** The edge of the field that is furthest from everybody. */
+function edge(b: Body, l: Country): Vec3 {
+  const { center: [x, y, z], radius } = l.field, all = b.standing();
+  const X = all.reduce((n, p) => n + p.position[0], 0) / Math.max(1, all.length) - x, Z = all.reduce((n, p) => n + p.position[2], 0) / Math.max(1, all.length) - z, d = Math.max(1, Math.hypot(X, Z));
+  return [x - (X / d) * radius, y, z - (Z / d) * radius];
 }
 
 function field(b: Body, l: Country) {
@@ -81,9 +156,13 @@ function field(b: Body, l: Country) {
       b.teach('horse');
       if (rears(b)) fall(b, l);
     }
-    if (how === 'done') b.add('passes');
+    if (how === 'done') {
+      b.add('passes');
+      if (l.pens?.length) b.mark('bare'), b.say('broken');
+    }
     return;
   }
+  if (out.length && lance(b, l)) return b.mark('outAt');
   // Everybody has gone in. He gives them a moment, and then he comes after them.
   if (out.length) b.mark('outAt');
   else if (b.since('outAt') > 240 && b.phase === 0 && b.standing().length) return b.enter(1);
@@ -97,7 +176,8 @@ function field(b: Body, l: Country) {
     if (b.go(flat(to, home) < l.field.radius ? to : home, 7.5, 2) || b.since('ridesOff') > 90) b.mark('ridesOff');
     return;
   }
-  dogs(b, l, b.t > 450);
+  // Only for somebody who hides from him here. Whoever has gone on is gone.
+  dogs(b, l, b.t > 450 && b.standing().some((q) => flat(q.position, l.field.center) < l.field.radius + 50));
   // Along the edge, looking for a line.
   const n = b.get('round'), a = n * 1.05, at: Vec3 = [l.field.center[0] + Math.sin(a) * l.field.radius * 0.7, l.field.center[1], l.field.center[2] + Math.cos(a) * l.field.radius * 0.7];
   if (b.go(at, 6, 2.5) || b.since('roundAt') > 200) {
@@ -108,16 +188,18 @@ function field(b: Body, l: Country) {
 
 /** The sabre from the saddle, to both sides. He goes on riding. */
 function cut(b: Body) {
-  const t = b.since('cutAt'), tell = Math.max(TELL, shows(b, { ...PASS, tell: 17 }));
+  const t = b.since('cutAt'), tell = b.get('cutTell');
   if (t > 80) {
     const at = b.at, p = b.standing().find((q) => {
       const dx = q.position[0] - at[0], dz = q.position[2] - at[2], d = Math.hypot(dx, dz);
       return d < 5.5 && Math.abs(q.position[1] - at[1]) < 1.6 && (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw)) / Math.max(d, 0.1) > 0.3 && b.sees(q);
     });
-    if (!p || b.open || b.spared(p)) return;
+    if (!p || b.open || b.respite || b.spared(p)) return;
     b.mark('cutAt');
+    b.set('cutTell', Math.max(28, b.slow('cut', 17)));
     b.chose(p);
     b.say('tell/cut');
+    b.announce('cut');
   } else if (t < tell) {
     const p = b.standing().find((q) => q.id === b.get('last', -1));
     if (p) b.aims(p);
@@ -125,7 +207,8 @@ function cut(b: Body) {
     const at = b.at;
     b.say('blow/cut');
     for (const p of b.standing())
-      if (flat(p.position, at) < 2.2 && Math.abs(p.position[1] - at[1]) < 1.6 && p.stance !== 'dive' && p.stance !== 'slide' && b.sees(p)) hurt(b.g, p, 34, [at[0], at[1] + 2, at[2]], false, true);
+      if (flat(p.position, at) < 2.2 && Math.abs(p.position[1] - at[1]) < 1.6 && p.stance !== 'dive' && p.stance !== 'slide' && b.sees(p)) b.hurts('cut', p, 34, [at[0], at[1] + 2, at[2]]);
+    b.shown('cut');
   }
 }
 function house(b: Body, l: Country) {
@@ -210,6 +293,7 @@ function foot(b: Body, l: Country) {
       if (d < 1.8) {
         // Up again, and with everything he has lost so far.
         mounts(b, h);
+        b.del('pen');
         b.set('calling', 0);
         b.say('mounts');
         b.set('ignored', 0);
@@ -230,6 +314,12 @@ function foot(b: Body, l: Country) {
     }
   }
   const p = b.pick(40);
+  // Into a pen, if one still stands and nobody is upon him. He whistles from there.
+  if (l.pens?.length && !(p && flat(p.position, at) < 6) && b.since('thrownAt') < 700) {
+    if (!b.has('pen')) b.set('pen', refuge(b, l.pens));
+    const pen = l.pens[b.get('pen')];
+    if (stands(b, pen) && !b.go(pen.at, 4.2, 0.8)) return;
+  }
   if (b.since('whistle') > 330 && b.t > 150) {
     b.mark('whistle');
     b.set('calling', 1);
@@ -247,20 +337,32 @@ export function rider(c: C, l: Country) {
   const b = body(c, def(l));
   if (!b) return;
   if (b.end) {
+    leave(b);
     b.act(b.since('endAt') < 30 ? 'idle' : 'kneel');
     return;
   }
+  if (l.company) {
+    company(b);
+    // Beside the captain, also when he lies on the ground. Away from there only while the planks do it for them.
+    // Against somebody who is alone the one rider stays a guard: two on horses are too much for one pair of eyes.
+    if (b.has('bleeds') && b.has('handed') && b.c.players.length > 1) loose(b, edge(b, l));
+    else beside(b, riding(b) && b.get('leg') < 2, b.mounted && rearing(b));
+  }
   if (b.changing) {
+    if (b.since('hurtAt') < 2) for (const k of ['moves', 'pen', 'leaves', 'handed']) b.del(k);
+    // Hurt, and the lance is on the ground somewhere.
+    if (l.pens?.length && b.mounted) b.mark('bare'), b.mark('bleeds');
     const away = b.pick(60)?.position ?? b.at, at = b.at;
     b.del('ride');
     b.del('leg/n');
     b.del('left');
     if (b.since('hurtAt') === CHANGE - 1) {
       // The second one takes him out of the saddle.
-      if (b.wounds >= 2 && b.mounted) return fall(b, l);
+      if (b.wounds >= 2 && b.mounted && !(l.pens?.length && stands(b, l.pens[b.get('pen')]))) return fall(b, l);
       if (b.phase === 0) return b.enter(1);
     }
-    if (b.mounted) b.go([at[0] * 2 - away[0], at[1], at[2] * 2 - away[2]], 9);
+    if (b.mounted && l.pens?.length) lance(b, l);
+    else if (b.mounted) b.go([at[0] * 2 - away[0], at[1], at[2] * 2 - away[2]], 9);
     else b.act('stagger', b.since('hurtAt') / CHANGE);
     return;
   }

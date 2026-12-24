@@ -4,22 +4,47 @@ PLAN.md says what it is. This says where things are.
 
 | File | What |
 |---|---|
-| `places.ts` | Ground of the acts, marks, what the gun can hit, and three small structures: the store at Supple, McCoy's porch, the gun's bed |
+| `places.ts` | Ground of the acts, marks, what the gun can hit, and small structures: McCoy's porch, the gun's bed, every railing on Sima Hall's open stair |
+| `crane.ts` | The big moment: mast, arm, load, the twenty-four seconds of its way, and the six steps. `loadAt(t, p)` says where any point of the load is |
 | `works.ts` | The machines: doors, bell, boiler, store, gun. All memory is in saved counters |
-| `index.ts` | The five acts |
+| `index.ts` | The six acts: site, forge, store, gun, learned, last |
+| `bench.ts` | The workshop rule: the talk with weapons down, see below |
 | `lines.ts` | What is said |
 | `src/client/stage/missions/14.ts` | Forge light, printers, yellow smoke, gun, hoist, porch |
 | `src/client/stage/workshops.ts` | Models: cannon, carriage, hoist, drums, kegs, printer, firing pins |
 | `src/client/stage/film/scenes/office-hours.ts` | Opening, the gun's shot, ending |
 | `tests/missions/office.test.ts` | One test for each way it can be played wrongly |
 
-**Built differently from the plan, because Supple, Mitte and McCoy are shells today**
-- The store is a shed against Supple's wall. The gun stands on the lawn south-east of Mitte, not in a bay. McCoy has a brick porch.
+**The crane** (act `site`). Up the open stair of Sima Hall, onto the load, once round the mast, through the porch and the roll-up door into the forge.
+- No drop is faster than 15 m/s. Above 16.5 the game leaves whoever stands on the load behind in the air.
+- A passenger does not see what is under the load. Everything they are to see is ahead on the arc, about 50 m away.
+- Until the second drop the load stays above the trees (tops at 18.4). Two trees still stand in its last stretch: a live oak at (-670, 320.6) and an elm at (-649.5, 252.5).
+- It goes when all are on it, when somebody has stood on it for five seconds, or after 13 s. Whoever is left on the floor is pulled on.
+- Without the railings people fall off the stair half a storey at a time. With them everybody is up in about 35 s. The building itself should have them.
+- An act with a big moment does not end by walking into the next one. The beat `opposite` lets people go to the store or the gun first.
+
+**Built differently from the plan, because Mitte and McCoy were shells then**
+- The store is the aquarium hall in Supple, behind its real windows. The gun stands on the lawn south-east of Mitte, not in a bay. McCoy has a brick porch.
 - Mitte's walls do not come in. Attacks come from four sides instead.
 - The gun's three targets are powder wagons, the camp and the watchtower.
 - *Drop it!* and *their shield* do not exist in the engine yet, so they are not used.
 
 **The prisoner** is drawn with the `student` model, so no line and no goal says he or she. PLAN.md still says she.
+
+## The workshop rule
+
+A talk of 40 to 80 s in the act `forge`, on the crane's heels or for whoever comes to the bench on foot. The model is the supper of mission 3, whose nod and shake it uses. **Cause:** there is powder on the shelf, so nobody draws in the shop, neither they nor we. The prisoner is not sure about leaving: here thirty people write down every word. What changes that lies on the table to the right, with nine notches in its stock.
+
+| What somebody does | What follows |
+|---|---|
+| answers, lays the gun on the bench in front of the prisoner, nods | **won**: the shop empties, the printers are dead, no bell, the usual time to get out |
+| looks at the green tank for a second while the master watches | he asks what there is to see. A second look: **caught**, he opens the valve himself, 3.3 s less to get out |
+| works at the chain while he watches | he says it once, then **silent**. While his back is turned the chain is free |
+| three questions without an answer, or walks out | **silent**: the prisoner is to go on the wagon, and the bell rings |
+| "somebody has noticed" (kind, not true), and no nod at the end | **stays**: like silent |
+| draws | **drawn**: the fight as it was before, with the bell |
+
+His back is turned for 9.5 s after "Has somebody sent you", and once more for 5 s if nobody brings the gun. All ways lead to `boiler()`, so the act ends as before. `bell()` keeps quiet as soon as the talk has begun. The talk holds the act only once it runs: on foot one may walk past it, by crane one is in it at once. Test: `tests/missions/office-bench.test.ts`, one for each way.
 
 **Rules that are easy to break**
 - `road` belongs to every act. Otherwise somebody who strolls to McCoy skips the mission.
@@ -29,3 +54,28 @@ PLAN.md says what it is. This says where things are.
 - Panel numbers of Ingram change with every build. `doors` finds them by place.
 - The barrel's direction reaches the client as the place of the inactive prop `aim`.
 - What still works makes later fights worse: forge (knights, porters), printers (crossbows, more guns), store (pots, liquid fire).
+
+## Life
+
+Ten small situations (docs/LIFE.md). `life.ts` plays them, `14-life.ts` in `src/client/stage/missions` draws what they have in their hands, `tests/missions/life-14.test.ts` holds them to it. One thought for all ten: an army that has found paper believes in it. It queues, it obeys signs, it goes home at five. Who knows that gets through without a shot.
+
+| Id | Where | Why | What goes on | What one can do | What is left |
+|---|---|---|---|---|---|
+| wait | site, under the open sky, (-761, 296) | Everybody needs a permit | A priest calls a number every 22 s. It is nobody's. One of three goes and shows theirs, and sits down again | **Stamp** all three: they go home and leave a bandage and a phone. Come close: you are shown the last chair. Shoot: under the chairs, then away | Empty chairs, and he goes on calling |
+| hats | site, by the street, (-760, 285) | An accident last night | Nobody there. A wiped tally "days without accident", somebody under a sheet, his hat, a candle | **Put on a hat**: whoever has not noticed anything on the site does not look twice, until a shot falls or the crane goes. Shoot beside it: the shelf falls | One hat less |
+| printer | Ingram, upper lobby, (-638, 204) | The levy brings printers, nobody knows why they jam | An engineer has laid one out to the last screw, in order of size. Three more are waiting. He counts, and one is missing | **Find the screw** by the courtyard doors: he opens his box (ammunition). Come close: mind the parts. Run through: it flies, he holds his head and goes. He never fights | The row is complete, or it is not |
+| planes | Ingram, gallery, (-621, 213), and lobby below | He is meant to file forms | A levy folds them into planes. One circles down three floors every 24 s. Below, a clerk picks it up, unfolds it, stamps it, files it | **Let one fly**: heads in the lobby turn to the far end. Come close: he offers you one. Shoot: it snows paper | A plane in the far corner |
+| hours | Ingram, room 2203, (-653, 213) | It is office hours | Two polite levies ask the professor which way round a part goes in. Weapons stay outside the door | **Put the clock to five**: they say thank you and go home without their crossbow, and there is a bandage. Take the crossbow. Shoot: they run for it, and if it is gone, they run | It is five for good |
+| fish | store, side door of Supple, (-737, 170) | The hall is going to burn | A levy carries the fish out, one bucket each. He warns of the window: down, and hands over the ears | **Lend a hand**: the men from inside come out and carry too, and the hall is empty. When the hall goes up: he lies down, counts, and all are alive. Shoot: he runs | Nine buckets |
+| flag | gun, (-723, 86) | Safety rules | Red flag up: three recruits lie down, hands over their ears. One is always late | **Raise the spare flag**: for 26 s everybody within 46 m of the gun lies down, whoever comes running too, until a shot falls. Come close and duck: you are the fifth man. Do not duck: they notice | The flag, upright |
+| stamp | gun, (-750, 91) | Nobody touches the gun without a permit | The stamp is right, the date is wrong, back to the end of the queue. Every 30 s | **Stamp "work has ended"**: the crew leaves the gun and queues for its copy, 55 s or until a shot. Shoot: the clerk goes under the table, the queue fights | A notice on the table |
+| wedge | gun, at the turntable, (-731, 78) | Somebody has sat here all night and worked it out | Nobody there. A chalk arc, a candle where it ends, eleven wrong sheets, a wedge under the platform | **Pull the wedge**: the barrel rolls to the powder wagons by itself in 13 s, no horn, no wave. **Shoot it away**: 6 s, but everybody is up | The wedge in the grass |
+| aim | learned, behind Comanche, (-635, 110) | Three have found one rifle | They teach one another to shoot, eyes shut. Whoever shoots lies on his back. The paper has not been hit yet | **Take the cartridges**: then they only look into the barrel. Seen from close by: hands up, and away. Shoot: they fight, but not without cartridges | An unhurt target |
+
+The three around the gun fit together. Two can share them: one raises the flag, the other pulls the wedge.
+
+- Nothing here is ever needed, and nothing is offered while something big goes on.
+- The men are the groups `life/<id>`. They are awake and busy, but no fight, until they are called up (`rise`) or sent away (`leave`).
+- `wedge` writes `gun/turn`, the same counter the hoist writes. So the hoist goes on where the wedge has stopped, and a wedge is of no use once the chain has run.
+- The flag and the queue take men out of a fight by giving them a pose and `steady`. Both give it back when they end. Whoever adds a third thing that holds men by the gun has to ask `life/flag/<man>` first, as `stamp` does.
+- What a player has on their head is not drawn. The hat is missing from the shelf, that is all.

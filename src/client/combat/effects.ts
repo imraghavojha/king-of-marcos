@@ -10,6 +10,7 @@ import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
 import { Bursts } from './bursts.ts';
 import { Haze } from './haze.ts';
+import { Drops } from './drops.ts';
 import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 
@@ -40,6 +41,7 @@ export class Effects {
   readonly plumes: Plumes;
   readonly bursts: Bursts;
   readonly haze: Haze;
+  readonly drops: Drops;
   readonly particles: Particles;
   private readonly api;
   /** Every sheet is decoded and on the GPU. */
@@ -66,6 +68,8 @@ export class Effects {
     this.particles=new Particles(ctx);
     this.bursts=new Bursts(ctx);
     this.haze=new Haze(ctx,this.particles);
+    this.drops=new Drops(ctx);
+    this.drops.landed=(at,speed)=>this.tell('magazine',at,Math.min(1,speed/5));
     this.ready=Promise.all([this.plumes.ready,this.particles.ready,this.bursts.ready]);
     this.debris=new Debris(ctx);
     this.debris.landed=(at,speed,weapon)=>this.tell('case',at,Math.min(1,speed/4),weapon);
@@ -88,7 +92,7 @@ export class Effects {
       s.life=s.age=s.intensity=s.power=0;
       if(s.shared)s.shared.candela=0;
     }
-    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();
+    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();this.drops.reset();
   }
 
   light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
@@ -599,7 +603,7 @@ export class Effects {
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,1.17);
+        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,size>=1.2?2.1:1.17);
         fire.pos.x+=r.signed()*size*.46;
         fire.pos.z+=r.signed()*size*.46;
         fire.pos.y+=size*.38;
@@ -611,8 +615,9 @@ export class Effects {
       }
       if(f.lamp){
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
-        f.lamp.radius=4+size*3.3;
-        f.lamp.candela=near?520*size*size:0;
+        // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
+        f.lamp.radius=4+size*3.3;f.lamp.fire=size;
+        f.lamp.candela=near||size>=1.2?520*size*size:0;
       }
       if (!near || f.step%3===0) {
         // Only a burning vehicle sends up a column. A puddle of petrol makes a little dark smoke that the wind takes.
@@ -640,6 +645,7 @@ export class Effects {
     this.plumes.update(dt);
     this.bursts.update(dt);
     this.haze.update(dt);
+    this.drops.update(dt);
     fx.update(dt,ctx);
     this.debris.update(dt);
   }

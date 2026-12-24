@@ -236,6 +236,10 @@ export type SimEvent =
   | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
   /** Somebody who would have missed a big moment has been put where it happens. */
   | { type: 'brought'; player: PlayerId; yaw: number }
+  /** Panels that a mission has taken away or put up by hand. Only for whoever walks against them: nothing is seen or heard of it. */
+  | { type: 'walls'; building: number; gone: number[]; back: number[] }
+  /** He is somewhere else from one tick to the next, and nobody said why. The game notices that by itself. A blink hides it. */
+  | { type: 'moved'; player: PlayerId }
   /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
   | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number; dust?: number }
   /** A gas tank stands in the bed of a pickup. */

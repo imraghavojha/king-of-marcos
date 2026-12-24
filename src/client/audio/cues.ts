@@ -2,13 +2,17 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Speech } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
 import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+import { spot, toldAs } from './signals.ts';
 
-/** Sound, trim, seconds to wait, flags. */
-type Hit = [id: string, db?: number, wait?: number, flags?: number];
+/** Sound, trim, seconds to wait, flags, speed. */
+export type Hit = [id: string, db?: number, wait?: number, flags?: number, rate?: number];
 const DUCT = OPEN | NOW;
 
 /** What a staged moment sounds like. The first rule that matches the signal wins. See content/missions/SIGNALS.md. */
 const RULES: [RegExp, ...Hit[]][] = [
+  // What men of the director are busy with (src/sim/jobs.ts), from the place where they do it: there is time to go and stop them. `stopped` and `gone` are heard as the fight, or as nothing.
+  [/^goal\/burn\/work/, ['spark', 4, 0, OPEN], ['spark', 5, 0.5, OPEN], ['torch.flutter', 4, 1.1, OPEN]], [/^goal\/burn\/done/, ['fire.catch', 5, 0, OPEN]], [/^goal\/steal\/work/, ['gear', 6], ['pocket.bottle', 2, 0.4], ['coins', 0, 0.9]], [/^goal\/steal\/done/, ['cloth.snap', 0], ['coins', 3, 0.1]],
+  [/^goal\/free\/work/, ['chain', 6, 0, OPEN], ['gear', 9, 0.7], ['chain', 5, 1.2, OPEN]], [/^goal\/free\/done/, ['chain', 7, 0, OPEN], ['shelf.creak', 6, 0.2], ['crowd.roar', -10, 0.7, OPEN]], [/^goal\/door\/work/, ['ram.hit', 3, 0, OPEN], ['ram.hit', 4, 2.3, OPEN], ['ram.hit', 5, 4.6, OPEN]], [/^goal\/door\/done/, ['door.break', 6, 0, OPEN]],
   // What the stage hears in its own small moments
   [/^march\/halt/, ['shield.clack', 6, 0, OPEN], ['shield.clack', 4, 0.06, OPEN], ['brace.wall', 6, 0.03, OPEN]], [/^power\/dip/, ['light.clunk', 0], ['spark', -8, 0.05]], [/^bus\/horn/, ['car.horn', 3, 0, OPEN], ['car.horn', 3, 1.3, OPEN]],
   // 1
@@ -76,7 +80,7 @@ const CHANGES: Record<string, (s: Scene) => void> = {
   'sign/blackout': (s) => { s.around.neon = null; },
 };
 
-const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+export const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
 /** The world steps back this long before the first word, so that it is heard as well. */
 const AHEAD = 0.22;
@@ -92,7 +96,9 @@ export class Cues {
   private horn: Vec3 | 'somewhere' | null = null; private first = false; private calledUntil = 0;
   private hushFrom = 0; private hushUntil = 0;
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
+  /** What goes on until it is ended: saws, brushes, a wheel (`bed` in signals.ts). */
+  private beds = new Map<string, { hit: Hit; at: Vec3; until: number }>();
+  reset() { this.beds.clear(); this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
   get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
   /** One of the special ones is being announced. */
@@ -107,8 +113,23 @@ export class Cues {
     CHANGES[name]?.(this.scene);
     if (name === 'horn') { this.horn = place ?? 'somewhere'; return; }
     if (name.startsWith('special/')) { this.announce(name.slice(8), place); return; }
+    if (this.told(name, place)) return;
     const hits = this.find(name);
     if (hits) this.ring(hits, place ?? this.where(name));
+  }
+
+  /** What this mission means by it (signals.ts). */
+  private told(name: string, place?: Vec3) {
+    const { scene } = this, as = toldAs(scene.mission, name);
+    if (!as) return false;
+    const { told, part } = as, fill = (id: string) => id.replace('#', part);
+    if (told.cut) scene.mixer.cut(fill(told.cut), 0.12);
+    if (told.ends) for (const [key] of this.beds) if (key.startsWith(told.ends)) this.beds.delete(key);
+    if (told.bed) this.beds.set(name, { hit: told.bed, at: place ?? spot(scene, told, part, name), until: scene.mixer.now + (told.for ?? 10) });
+    // Below zero: first the sound itself, then nothing for that long.
+    if (told.hush) { if (told.hush > 0) this.hush(told.hush); else this.hush(-told.hush, 1.3); }
+    if (told.hits) this.ring(told.hits.map(([id, ...rest]) => [fill(id), ...rest]), place ?? spot(scene, told, part, name));
+    return true;
   }
 
   /** Special enemies on their way. One clear call from the right direction, and everything else steps back to let it through. */
@@ -132,6 +153,7 @@ export class Cues {
   at(name: string, position: Vec3) {
     // The first horn of the war. The simulation's own signal for it, sent in the same moment, must not blow a second one.
     if (name === 'horn/first') { this.horn = position; this.first = true; return; }
+    if (this.told(name, position)) return;
     const hits = this.find(name); if (hits) this.ring(hits, position);
   }
   private find(name: string) {
@@ -139,7 +161,7 @@ export class Cues {
     if (hits === undefined) { const rule = RULES.find(([test]) => test.test(name)); this.known.set(name, (hits = rule ? (rule.slice(1) as Hit[]) : null)); }
     return hits;
   }
-  private ring(hits: Hit[], [x, y, z]: Vec3) { for (const [id, db = 0, wait = 0, flags = 0] of hits) this.scene.mixer.play(id, x, y, z, db, flags, 1, wait); }
+  ring(hits: Hit[], [x, y, z]: Vec3) { for (const [id, db = 0, wait = 0, flags = 0, rate = 1] of hits) this.scene.mixer.play(id, x, y, z, db, flags, rate, wait); }
 
   /** Where a signal happens: its prop, an area with the same name, the current goal, or beside the player. */
   /** Where a signal happens that did not say so. */
@@ -164,15 +186,23 @@ export class Cues {
   staged(line: Speech | null) { if (line) this.speech.push(line); else this.reset(); }
   line(e: Extract<SimEvent, { type: 'line' }>) { this.lines.push(e); }
 
+  /** Who calls out to you: never you, and nobody who lies on the ground while another still stands. */
+  private friend() {
+    const { mixer, ctx, me } = this.scene, far = (p: { health: number; position: Vec3 }) => mixer.distance(...p.position) + (p.health > 0 ? 0 : 1e4);
+    return ctx.snapshot?.players.filter((p) => p.id !== me).sort((a, b) => far(a) - far(b))[0];
+  }
+
   update() {
     this.blow();
+    for (const [name, b] of this.beds) if (this.scene.mixer.now > b.until) this.beds.delete(name); else this.scene.mixer.hold('bed:' + name, b.hit[0], b.at[0], b.at[1], b.at[2], b.hit[1] ?? 0, b.hit[3] ?? 0, b.hit[4] ?? 1);
     const { mixer, ctx, bank } = this.scene;
     for (const e of this.lines) {
       const at = this.speech.find((s) => s.id === e.id && s.speaker === e.speaker);
-      const speaker = ctx.snapshot?.players.find((p) => p.character === e.speaker), own = speaker?.id === this.scene.me;
-      const key = `line.${e.speaker}.${slug(e.id)}`;
+      // `player` is whichever friend is nearest. `phone` is the friend who is not here: at your ear, wherever you go.
+      const speaker = e.speaker === 'player' ? this.friend() : ctx.snapshot?.players.find((p) => p.character === e.speaker), own = speaker?.id === this.scene.me || e.speaker === 'phone';
+      const key = `line.${e.speaker === 'player' ? speaker?.character : e.speaker}.${slug(e.id)}`;
       if (!bank.has(key)) continue;
-      const [x, y, z] = at?.position ?? speaker?.position ?? [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
+      const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Two people never talk over each other. The mixer waits for a line that is still being decoded.
       const wait = Math.max(AHEAD, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);

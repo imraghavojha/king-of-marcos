@@ -1,3 +1,4 @@
+import type { Weather } from './weather.ts';
 /** Colour treatment of a mission. All values are relative to neutral. */
 export interface Grade {
   /** Warm above 0, cool below, about -1 to 1. Green above 0, magenta below. */
@@ -12,9 +13,11 @@ export interface Grade {
   clarity: number;
   /** Multiplies the fog and mist of the weather. */
   haze: number;
+  /** Outdoors: 1 leaves the shade as blue as before sunrise, 0 lets the eye call it grey. Lamps stay warm against it. */
+  navy: number;
 }
 
-export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1 };
+export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1, navy: 0 };
 const grade = (part: Partial<Grade>): Grade => ({ ...NEUTRAL, ...part });
 
 /** Keyed by the first part of the mission folder name. */
@@ -43,8 +46,8 @@ export const GRADES: Record<string, Grade> = {
   '11': grade({ warmth: 0.02, contrast: 1.2, saturation: 0.92, shadows: [-0.008, 0, 0.012], highlights: [0.016, 0.008, -0.008], clarity: 0.12 }),
   // Quiet Floor. Candles.
   '12': grade({ stops: 0.35, warmth: 0.1, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
-  // Bus Loop. Hard rain: slate.
-  '13': grade({ warmth: -0.08, tint: 0.02, contrast: 1.26, saturation: 0.8, stops: -0.18, shadows: [-0.006, 0, 0.01], clarity: 0.16, haze: 1.2, vignette: 0.34 }),
+  // Bus Loop. Hard rain at dusk: navy, with lamps and one torn strip of sky.
+  '13': grade({ navy: 0.9, warmth: -0.08, contrast: 1.3, saturation: 0.95, stops: -0.35, shadows: [-0.012, 0, 0.022], highlights: [0.014, 0.004, -0.01], bloom: 1.3, clarity: 0.16, haze: 1.2, vignette: 0.36 }),
   // Office Hours. Overcast, clearing.
   '14': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
   // Open Gym. Low winter sun after the rain.
@@ -53,9 +56,28 @@ export const GRADES: Record<string, Grade> = {
   '16': grade({ warmth: 0.07, contrast: 1.18, saturation: 1, shadows: [-0.006, 0, 0.01], highlights: [0.02, 0.01, -0.01], haze: 1.6 }),
 };
 
+/**
+ * Where a film crew would have come back at another hour. The road in mission 1 runs west, so the rising sun stands behind the truck and
+ * lights everything flat. Until the title, which begins with a cut, it stands turned by so many degrees clockwise, low in front of the
+ * windscreen or beside it. Height and colour stay those of the hour. `until` is the hour the mission sets at that cut.
+ */
+export const SUN_TURN: Record<string, { degrees: number; until: number; sunrise: Partial<Weather> }> = {
+  // Against the light the ground needs a little more of it, and the mist stands to the axles so that the sun has something to shine through.
+  '01': { degrees: 165, until: 7.4, sunrise: { mist: 0.05, mistTop: -2.3, stops: 0.1 } },
+};
+
+/** A torn strip of bright sky under a closed deck. `bearing` in degrees from north (-z) clockwise, `width` in degrees, `bright` in times the deck. */
+export interface Rift { bearing: number; width: number; bright: number; color: [number, number, number] }
+/** Something black needs something bright behind it. Only shows under a closed grey deck. */
+export const RIFTS: Record<string, Rift> = {
+  // Behind the siege tower, seen from the top deck of the garage.
+  '13': { bearing: 325, width: 120, bright: 5, color: [1.45, 1, 0.55] },
+};
+
 /** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */
 export const FIRES: Record<string, [number, number, number, number, number][]> = {
-  '01': [[16, 760, 62, 250, 0.9], [-38, 1250, 88, 375, 0.75]],
+  // The last two stand past the overpass, where the drive leads.
+  '01': [[16, 760, 62, 250, 0.9], [-38, 1250, 88, 375, 0.75], [174, 1700, 110, 400, 0.95], [140, 1900, 130, 460, 0.9]],
   '02': [[24, 900, 68, 262, 0.6]],
   '07': [[-30, 820, 57, 212, 0.6]],
   '08': [[20, 1100, 78, 325, 0.8]],

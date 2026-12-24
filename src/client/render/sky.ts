@@ -6,6 +6,7 @@ import { volumeNoise } from './noise.ts';
 import type { Quality } from './quality.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
+import type { Rift } from './grade.ts';
 import type { Weather } from './weather.ts';
 
 const { Fn, Loop, If, Break, uniform, renderGroup, texture, uv, vec2, vec3, vec4, float, int, mix, smoothstep, exp, max } = tsl;
@@ -154,6 +155,8 @@ const cloud = {
   deck: own(1),
   /** 1 around sunrise and sunset, when the sky glows below the clouds. */
   dawn: own(0),
+  /** A gap under the deck. xy: which way, z: cosine of half its width, w: how many times brighter than the deck. */
+  rift: own(new THREE.Vector4(0, -1, 1, 0)), riftColor: own(new THREE.Vector3(1, 1, 1)),
   blend: own(0), round: own(0), color: own(0.42), shiftA: own(new THREE.Vector2()), shiftB: own(new THREE.Vector2()),
 };
 const TILES = 16;
@@ -273,6 +276,13 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     // Before sunrise a strip below the deck glows where the sun will come up.
     const strip = toward.mul(5).exp().mul(dir.y.max(0).mul(-13).exp()).mul(cloud.dawn).mul(deck).mul(luma(even)).toConst();
     const rgb = mix(mix(sky.mul(cover), even.mul(0.8), deck.mul(0.94)), light, fade).add(highLight.mul(back)).add(vec3(3.4, 1.55, 0.6).mul(strip)).toVar();
+    // A torn strip of far, clear sky under the rain. Its upper edge is ragged and its ends run out in shreds.
+    If(cloud.rift.w.greaterThan(0), () => {
+      const side = dir.xz.normalize().toConst(), tear = volumeNoise(shapes, vec3(side.x.mul(0.9), dir.y.mul(2.6), side.y.mul(0.9))).r.toConst(), shred = volumeNoise(shapes, vec3(side.x.mul(2.7), dir.y.mul(11), side.y.mul(2.7))).g.toConst();
+      const wide = smoothstep(cloud.rift.z, cloud.rift.z.mul(0.45).add(0.55), side.dot(cloud.rift.xy).add(shred.sub(0.5).mul(0.3))).toConst(), top = tear.mul(0.13).add(shred.mul(0.06)).add(0.015).toConst();
+      const open = smoothstep(top, top.mul(0.6), dir.y.max(0)).mul(wide).mul(shred.mul(0.7).add(0.55)).toConst();
+      rgb.addAssign(cloud.riftColor.mul(luma(even)).mul(cloud.rift.w).mul(open).mul(deck));
+    });
     // At night the lamps of the town light the deck from below. In between, grey cloud has hardly any colour of its own.
     rgb.assign(mix(rgb, vec3(1.01, 0.99, 1).mul(luma(rgb)), deck.mul(0.6)));
     rgb.addAssign(vec3(0.042, 0.041, 0.043).mul(nightLevel).mul(deck).mul(belly.oneMinus().mul(1.6).add(0.2)).mul(dir.y.clamp().oneMinus().pow(3).mul(0.8).add(0.6)));
@@ -451,9 +461,18 @@ export class Sky {
     for (const pass of this.mirrorPasses) pass.quad.name = 'Sky mirror';
   }
 
+  /** Radians the sun stands further round, seen from above, than it really would. See SUN_TURN in grade.ts. */
+  swing = 0;
+  /** A gap in the clouds low over the horizon, or none. See RIFTS in grade.ts. */
+  set rift(gap: Rift | undefined) {
+    const a = (gap?.bearing ?? 0) * Math.PI / 180;
+    cloud.rift.value.set(Math.sin(a), -Math.cos(a), Math.cos((gap?.width ?? 0) * Math.PI / 360), gap?.bright ?? 0);
+    if (gap) cloud.riftColor.value.set(...gap.color);
+  }
   /** Sets where everything is. Cheap, runs every frame. */
   update(day: number, hour: number, weather: Weather, wind: Vec3, dt: number): void {
     const solar = sunDirection(day, hour), lunar = moon(day, hour);
+    if (this.swing) { const [x, , z] = solar, c = Math.cos(this.swing), s = Math.sin(this.swing); solar[0] = x * c - z * s; solar[2] = x * s + z * c; }
     environment.solarDirection.value.set(...solar); environment.moonDirection.value.set(...lunar.direction);
     const sunColor = transmittance(solar[1], weather.haze), moonColor = transmittance(lunar.direction[1], weather.haze);
     const moonLux = FULL_MOON_LUX * lunar.lit ** 2.4 * 3.5;

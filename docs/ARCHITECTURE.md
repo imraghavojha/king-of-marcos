@@ -20,8 +20,10 @@ Metres. x east, y up, z south. Origin and projection are in `data/geo/frame.json
 - Fixed 30 Hz tick, seeded random numbers only.
 - The sim owns health, enemies, projectiles that matter, panel damage, vehicles, objectives and pickups.
 - The client predicts its own movement and firing, and corrects smoothly.
-- **Playing together.** Whatever moves a player belongs in `stepMovement`, which runs on both sides. If the server moves somebody any other way, his machine learns of it too late and he is pulled about. If somebody has to be put somewhere, send `brought`.
-- Whatever he can run into or stand on must reach `Mirror.ground` (`src/client/core/mirror.ts`), or it stands on one side only.
+- **Playing together.** Whatever moves a player belongs in `stepMovement`, which runs on both sides. If the server moves somebody any other way, his machine learns of it too late and he is pulled about. If somebody has to be put somewhere, send `brought` when his view should turn. Otherwise the game notices the jump and sends `moved` by itself.
+- Both sides count in steps of 1/4096 m (`onGrid`), and those travel exactly. A door frame decides by less than a millimetre, so whatever changes a player's place must happen before `onGrid` at the end of a tick.
+- Whom somebody else moves (dragged, on the hook, lifted, carried) is not predicted: `inOtherHands`. A new way of being moved belongs in there.
+- Whatever he can run into or stand on must reach `Mirror.ground` (`src/client/core/mirror.ts`), or it stands on one side only. Panels that a mission changes by hand are found and told by `src/sim/panels.ts`.
 - A player whose line is stuck takes no step, and later several in one tick, each with its own `clock`. Never count on one step per player and tick.
 - A new field that names a tick goes into `server/room-clock.ts`. A change of the wire format raises `CODEC_VERSION`.
 - `tests/net/evening.ts <mission> --ping 150` plays a mission with four clients over a bad line and says what they would feel. `--steps` finds movement that differs between server and client.

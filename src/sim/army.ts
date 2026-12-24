@@ -27,6 +27,7 @@ import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { spaceTick } from './space.ts';
+import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
 import { askew, glide, slid } from './slide.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
@@ -210,6 +211,20 @@ export function spawn(g: Game, spec: Spawn) {
 }
 
 /** A posed man who has had enough: away from the nearest player, and along whatever is in the way. Every fourth tick. */
+/** Is somebody up there already, or on his way to the same spot? Then this one waits. */
+function taken(g: Game, i: number, x: number, y: number, z: number) {
+  const a = g.s.army,
+    b = a.view;
+  for (let j = 0; j < b.count; j++) {
+    if (j === i || !(a.hp[j] > 0)) continue;
+    const X = a.climb[j] ? a.aimX[j] : b.x[j],
+      Z = a.climb[j] ? a.aimZ[j] : b.z[j],
+      Y = a.climb[j] ? a.aimY[j] : b.y[j];
+    if ((X - x) ** 2 + (Z - z) ** 2 < 0.2 && Math.abs(Y - y) < 1) return true;
+  }
+  return false;
+}
+const conducted: Conduct = { x: 0, z: 0, pace: 0 };
 const ASIDE = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
 function runFrom(g: Game, i: number) {
   const v = g.s.army.view,
@@ -429,6 +444,7 @@ export function armyTick(g: Game) {
   const total = select(g);
   crowdTick(g);
   bandTick(g);
+  mannerTick(g);
   frontTick(g);
   wallTick(g);
   waysTick(g);
@@ -582,7 +598,7 @@ export function armyTick(g: Game) {
     if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {
       const lip = w.climbExit(x, y, z, q[0] - x, q[2] - z);
-      if (lip) {
+      if (lip && !taken(g, i, lip[0], lip[1], lip[2])) {
         a.wind[i] = a.special[i] = a.detour[i] = a.jam[i] = 0;
         a.paths.delete(i);
         a.climb[i] = 18;
@@ -618,7 +634,14 @@ export function armyTick(g: Game) {
     const watching = s.duel?.accepted && s.duel.soldier !== i + 1;
     if (!watching && u >= U.pavise && utility(g, i, p, d)) continue;
     const courage = watching || a.rage[i] || e || u === U.penitent || u === U.boss || u === U.dog;
-    if (!courage && a.morale[i] < (b.flags[i] >> 5 === 1 ? 25 : 16) && !a.panic[i]) {
+    if (!courage && !a.panic[i] && a.morale[i] < nerveless(g, i) && b.flags[i] >> 5 === 1 && mannered(g, i)) {
+      // A pilgrim who has had enough does not run. He goes down on his knees, and gets up again.
+      a.morale[i] = 44;
+      a.cast[i] = 0;
+      hold(g, i, HOLD.pray, 90 + (b.look[i] % 70));
+      continue;
+    }
+    if (!courage && a.morale[i] < nerveless(g, i) && !a.panic[i]) {
       a.panic[i] = 100 + (b.look[i] % 70);
       a.wind[i] = 0;
     }
@@ -929,11 +952,12 @@ export function armyTick(g: Game) {
       p.health > 0;
     const lined = !sheltering && a.slotUntil[i] > s.time && !panic && !watching && !a.rage[i] && !e;
     if (waiting && !lined && !circle) {
-      const steer = g.steering;
+      const steer = g.steering,
+        off = offAgain(g, i, d);
       station(g, i, k, q, steer);
-      dx = steer.x;
-      dz = steer.z;
-      pace = steer.pace;
+      dx = off ? x - q[0] : steer.x;
+      dz = off ? z - q[2] : steer.z;
+      pace = off || steer.pace;
     }
     if (waiting && crowdIn(g, i, p, d)) continue;
     let mood = -1;
@@ -954,7 +978,7 @@ export function armyTick(g: Game) {
         const tx = x + (q[0] - x) * Math.min(1, 1.5 / h),
           tz = z + (q[2] - z) * Math.min(1, 1.5 / h);
         const top = w.groundHeight(tx, tz, q[1] + 0.43);
-        if (top > y + 1.8 && !w.blocked(tx, top, tz, 0.28, 1.66)) {
+        if (top > y + 1.8 && !w.blocked(tx, top, tz, 0.28, 1.66) && !taken(g, i, tx, top, tz)) {
           a.climb[i] = 18;
           a.aimX[i] = tx;
           a.aimZ[i] = tz;
@@ -995,7 +1019,21 @@ export function armyTick(g: Game) {
       mood = Mood.stand;
     }
     // Round a corner or on another floor he comes on by the ordinary way, until he is near enough.
-    if (!place && front && !lined && Math.abs(y - q[1]) < 3 && !narrow(g, i) && ((d < (u === U.cavalry ? 26 : 13) && s.casts[p.id].indoors) || !unseen)) {
+    // His contingent has a way of its own. See MANNERS.md.
+    let own: Conduct | null = null;
+    if (!place && !a.cast[i] && !lined && !sheltering && !panic && !watching && !a.rage[i] && !e && !ranged && d < 60 && p.vehicle === null && p.health > 0 && Math.abs(y - q[1]) < 3 && mannered(g, i) && !narrow(g, i)) {
+      const team = teamOf(g, i);
+      if (!waiting || team === TEAM.household || team === TEAM.redBoar) own = conduct(g, i, k, p, d, unseen, conducted);
+      // It has made him throw something.
+      if (a.wind[i]) continue;
+    }
+    if (own) {
+      dx = own.x;
+      dz = own.z;
+      pace = own.pace;
+      mood = Mood.stand;
+    }
+    if (!place && !own && front && !lined && Math.abs(y - q[1]) < 3 && !narrow(g, i) && ((d < (u === U.cavalry ? 26 : 13) && s.casts[p.id].indoors) || !unseen)) {
       const steer = g.steering;
       if (s.squads[p.id] && u !== U.cavalry && !support) {
         squadMove(g, i, p, d, unseen, steer);
@@ -1112,7 +1150,7 @@ export function armyTick(g: Game) {
       continue;
     }
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
-    c.avoid(a, i, x, z, place ? 0.72 : mood >= 0 ? 1.35 : 0.86);
+    c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.
     const avoid = a.detour[i] && a.jam[i] > 15 ? 0.15 : 1;
@@ -1134,6 +1172,7 @@ export function armyTick(g: Game) {
         ? Math.atan2(-dx, -dz)
         : facing;
     if (place) b.yaw[i] = place.yaw ?? facing;
+    else if (own) b.yaw[i] = own.yaw ?? Math.atan2(-dx, -dz);
     b.anim[i] = panic
       ? A.flee
       : e
@@ -1157,6 +1196,7 @@ export function armyTick(g: Game) {
                       : A.idle;
     if (watching && !pace) b.anim[i] = A.brace;
     if (place?.anim !== undefined) b.anim[i] = place.anim;
+    else if (own?.anim !== undefined) b.anim[i] = own.anim;
     else if (place && pace > 3) b.anim[i] = u === U.cavalry ? A.mountedCharge : A.run;
     else if (mood === Mood.shout && u !== U.cavalry && u !== U.dog) b.anim[i] = A.cheer;
     else if (mood >= 0 && mood !== Mood.come && shield) b.anim[i] = A.shieldWall;
@@ -1190,7 +1230,8 @@ export function armyTick(g: Game) {
           top > y + 0.39 &&
           top <= y + heightLimit &&
           !w.blocked(tx, top, tz, 0.28, 1.66) &&
-          !w.blocked(x, top, z, 0.28, 1.66)
+          !w.blocked(x, top, z, 0.28, 1.66) &&
+          !taken(g, i, tx, top, tz)
         ) {
           a.climb[i] = 18;
           if (car) counter(s, 'sim/carClimb');

@@ -336,11 +336,12 @@ test('the looter takes a real dropped gun and the recovered slot keeps its origi
 });
 
 test('contingents change movement and the Guild breaks through occupied buildings', () => {
+  // What each of them does in a fight is in manner.test.ts.
   const pilgrims = foe('levy', 15, 1, { contingent: 'pilgrims' }),
     ordinary = foe('levy', 15);
-  run(pilgrims, 15);
-  run(ordinary, 15);
-  assert.ok(pilgrims.s.army.view.z[0] > ordinary.s.army.view.z[0] + 0.4);
+  run(pilgrims, 60);
+  run(ordinary, 60);
+  assert.ok(pilgrims.s.army.view.z[0] < ordinary.s.army.view.z[0] - 0.4, 'they pray first');
   const boar = foe('levy', 5, 1, { contingent: 'redBoar' });
   run(boar, 8);
   assert.ok(boar.s.army.view.z[0] < -5.5);
@@ -349,8 +350,10 @@ test('contingents change movement and the Guild breaks through occupied building
   assert.ok(Math.abs(hunters.s.army.view.x[0]) > 1.5);
   const day = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 11 }] });
   const night = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 23 }] });
-  run(day, 20);
-  run(night, 20);
+  // They come when he looks away.
+  for (const g of [day, night]) g.s.kit[0].frame.yaw = Math.PI;
+  run(day, 140);
+  run(night, 140);
   assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45);
   const g = new Game(config(), {
     mission: arena({ contingent: 'guild', setup: [{ spawn: { unit: 'engineer', at: [0, 0, -6] } }] }),
