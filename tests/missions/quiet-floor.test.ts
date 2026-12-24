@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import floor from '../../content/missions/12-quiet-floor/index.ts';
-import { BLIND_WAY, UP, areas } from '../../content/missions/12-quiet-floor/places.ts';
-import { alarmed, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
+import { BLIND_WAY, NOVICES, UP, areas } from '../../content/missions/12-quiet-floor/places.ts';
+import { alarmed, body, ring, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
 import { LOCK, wayUp } from '../../content/missions/12-quiet-floor/door.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -158,13 +158,53 @@ test('the scribe keeps quiet for whoever comes quietly, even if a bell rang long
 
 test('whoever turns round on the stairs is not sent back to the front door', () => {
   const at = (p: Vec3, counters: Record<string, number>) => wayUp({ counters, players: [{ health: 100, position: p }] } as never);
-  const [, rope2, rope3] = UP, counters: Record<string, number> = {};
+  const [, rope2, turn, rope3] = UP, counters: Record<string, number> = {};
   at(UP[0], counters);
   at(rope2, counters);
   const half: Vec3 = [rope3[0], (rope2[1] + rope3[1]) / 2, rope3[2]];
-  // Half a stair up, down again, and up: always the same mark.
+  // First the landing, where the stair turns. Then the floor above, also for somebody who goes back down a few steps.
+  assert.deepEqual(at(rope2, counters), turn);
+  assert.deepEqual(at(turn, counters), rope3);
   for (const p of [half, rope2, half, rope2]) assert.deepEqual(at(p, counters), rope3);
   // On the next floor, and then all the way down: the stair beside him, not the entrance.
   at(rope3, counters);
   assert.notDeepEqual(at(rope2, counters), UP[0]);
+});
+
+test('the brothers find any of their own on the ground, once', () => {
+  const g = start(), v = g.s.army.view, [i] = [slot(g.runtime as never, 'monk/porter')], groups = g.s.army.groups;
+  assert.ok(i >= 0);
+  for (const group of ['novice/0', 'life/somebody', 'copyists']) {
+    g.runtime.act({ spawn: { unit: 'levy', at: [v.x[i], v.y[i], v.z[i] + 1], group, pose: 'work', fixed: true } });
+    const k = v.count - 1;
+    [v.x[k], v.y[k], v.z[k]] = [v.x[i] + 1, v.y[i], v.z[i]];
+    g.s.army.hp[k] = 0;
+    assert.ok(body(g.runtime as never, i), group);
+    assert.equal(body(g.runtime as never, i), undefined, group + ' twice');
+    assert.ok(groups.includes(group));
+  }
+});
+test('a novice rings when he finds somebody, not for as long as he sees them', () => {
+  const g = start('dark'), at = NOVICES[0].at, here: Vec3 = [at[0], at[1], at[2] - 6];
+  const first = run(g, 12, here).filter((e) => e.type === 'mission' && e.phase === 'novice/rings').length;
+  // He looks from side to side, so it takes him a moment. Then once, and not every four seconds.
+  assert.equal(first, 1);
+});
+
+test('whoever goes down during the alarm begins again in a quiet house, with the old man far away', () => {
+  const g = start('dark'), at: Vec3 = [-398, 17.4, 35];
+  run(g, 1, at);
+  ring(g.runtime as never, 'bell');
+  const i = slot(g.runtime as never, 'blind'), v = g.s.army.view;
+  [v.x[i], v.y[i], v.z[i]] = [-398, 17.4, 33];
+  g.s.counters['blind/s'] = 2;
+  run(g, 1, at);
+  assert.ok(alarmed(g.runtime as never));
+  // What the engine does after a restart: it counts.
+  g.s.director.recovering++;
+  run(g, 0.1, at);
+  assert.ok(!alarmed(g.runtime as never));
+  assert.ok(Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 14, 'far away');
+  run(g, 3, at);
+  assert.ok(!alarmed(g.runtime as never));
 });

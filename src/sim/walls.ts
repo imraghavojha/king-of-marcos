@@ -49,7 +49,8 @@ export function wallTick(g: Game) {
       if (c.distance[i] > 27) break;
       const u = b.unit[i];
       if (c.near[i] !== k || !a.hp[i] || (u !== U.manAtArms && u !== U.spearman) || (u === U.manAtArms && !b.shield[i])) continue;
-      if (a.band[i] || a.passive[i] || a.panic[i] || a.rage[i] || a.climb[i] || a.stun[i] || a.deaf[i] > s.time || a.boss[i] || a.deck[i] || a.detour[i]) continue;
+      // The contingents have ways of their own (manner.ts).
+      if (b.flags[i] >> 5 || a.band[i] || a.passive[i] || a.panic[i] || a.rage[i] || a.climb[i] || a.stun[i] || a.deaf[i] > s.time || a.boss[i] || a.deck[i] || a.detour[i]) continue;
       if (Math.abs(b.y[i] - q[1]) > 1.6) continue;
       // An existing wall takes only those who are already on its side of the field.
       if (wall && (b.x[i] - q[0]) * (wall.x - q[0]) + (b.z[i] - q[2]) * (wall.z - q[2]) < 0) continue;
@@ -75,6 +76,8 @@ export function wallTick(g: Game) {
       d = Math.hypot(dx, dz);
     // It needs open ground. Otherwise everyone goes back to finding his own way.
     if (w.covered(wall.x, q[1] + 1.2, wall.z, q[0], q[1] + 1.2, q[2])) continue;
+    // He turns his back on them and goes. A wall catches nobody, so they break it up and run (chase.ts).
+    if ((dx * p.velocity[0] + dz * p.velocity[2]) / Math.max(1, d) > 3) continue;
     // Left standing with nobody near it, it moves to its men.
     if ((mx - wall.x) ** 2 + (mz - wall.z) ** 2 > 30) {
       wall.x = mx;

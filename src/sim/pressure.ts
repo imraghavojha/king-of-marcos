@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { standoff } from './space.ts';
+import { contact, reel, shoved } from './body.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
@@ -139,6 +140,7 @@ export function crowdTick(g: Game) {
       a.wind[i] = a.press[i] = 0;
       a.vx[i] = v[0] * 0.55;
       a.vz[i] = v[2] * 0.55;
+      contact(g, i, { what: 'shove', cause: 'body', push: [a.vx[i], 0, a.vz[i]], ticks: 13, metres: reel(speed * 0.55, 13) });
       counter(s, 'press/bowled');
     } else if (!a.stun[i] && b.unit[i] !== U.dog) {
       // His body closes the direction he stands in, and half of those beside it.
@@ -334,13 +336,16 @@ export function pressing(g: Game, i: number) {
     counter(s, 'press/grab');
   } else {
     knock(p, dx, dz, b.shield[i] ? 12 : 9);
+    // With his back to a flight of stairs this throws him.
+    shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
     counter(s, 'press/shove');
   }
   return true;
 }
 
-const ROOM = 0.46;
+const ROOM = 0.46,
+  APART = [0, 1.2, -1.2];
 /** Two men never share one place, whatever they are doing. Eases them apart, never through a wall. */
 export function unstack(g: Game) {
   const a = g.s.army,
@@ -372,15 +377,20 @@ export function unstack(g: Game) {
           }
           const step = Math.min(0.06, (wide - d) * 0.35) / Math.max(0.01, Math.hypot(dx, dz));
           for (const [k, s] of [[i, step], [j, -step]]) {
-            const x = b.x[k] + dx * s,
-              z = b.z[k] + dz * s;
-            if (w.boxes.length || w.ground || w.lot) {
-              const y = w.groundHeight(x, z, b.y[k] + 0.4);
-              if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
-              b.y[k] = y;
+            // Straight apart, or past whatever is in the way there. Two horses in a place too tight for one: any way out.
+            const tight = b.flags[k] & 8 && d < 0.3 && w.blocked(b.x[k], b.y[k], b.z[k], 0.42, 2.5);
+            for (const turn of APART) {
+              const x = b.x[k] + (dx * Math.cos(turn) + dz * Math.sin(turn)) * s,
+                z = b.z[k] + (dz * Math.cos(turn) - dx * Math.sin(turn)) * s;
+              if (w.boxes.length || w.ground || w.lot) {
+                const y = w.groundHeight(x, z, b.y[k] + 0.4);
+                if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 && !tight ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
+                b.y[k] = y;
+              }
+              b.x[k] = x;
+              b.z[k] = z;
+              break;
             }
-            b.x[k] = x;
-            b.z[k] = z;
           }
         }
       }
@@ -401,11 +411,12 @@ export function unstackPosed(g: Game) {
   cells.clear();
   for (let i = 0; i < b.count; i++) {
     // A mass that presses mostly keeps itself apart (herd.ts, space.ts).
-    if (!a.hp[i] || (a.herd[i] && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
+    if (!a.hp[i] || (a.herd[i] && b.anim[i] !== A.idle && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.
-      room = b.pose[i] >= 7 ? 0.55 : b.pose[i] === 6 ? 0 : 0.3;
+      // Who walks or runs along a way has a lane of his own (lanes.ts). A herd in flight has not.
+      room = b.pose[i] >= 6 ? (a.herd[i] ? 0.55 : 0) : 0.3;
     if (room)
       for (let m = u - 1; m <= u + 1; m++)
         for (let o = v - 1; o <= v + 1; o++)

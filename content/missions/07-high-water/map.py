@@ -1,4 +1,5 @@
 """Draws the level plans of missions 5, 6 and 7 from the survey. python3 content/missions/07-high-water/map.py 07
+07b is mission 7 again after the wave, when the park is a lake.
 The same drawing as 13-bus-loop/map.py, with water."""
 import json
 import sys
@@ -52,11 +53,25 @@ PLANS = {
             ("west bank: over a footbridge", [(500, 192), (462, 150), (450, 132), (441, 121), (440, 92), (444, 60), (451, 46)], "--"),
             ("through: the riverbed, among them", [(484, 107), (476, 105), (471, 90), (468, 72), (465, 52)], ":"),
         ],
-        goals=[(477, 121, "1", "the edge: 300 men where the river was"), (456, 46, "W", "wedge"), (464, 46, "P", "the last pin"), (472, 46, "E", "wedge"), (429, 203, "3", "the bridge that breaks"), (437, 214, "E2", "out, on the bank")],
+        goals=[(477, 121, "1", "the edge: 300 men where the river was"), (456, 46, "W", "the wedge, half sawn through"), (464, 46, "P", "the king post, and under it the last pin"), (472, 46, "E", "the brace, on a chain to the bus"), (468, 84, "D", "their drum"), (429, 203, "3", "the bridge that breaks"), (437, 214, "E2", "out, on the bank")],
         piece=[(464, 44, "you let the river go")],
         foes=[[(424, 153), (440, 138), (458, 129), (472, 117), (475, 104), (470, 88), (467, 66)], [(395, 60), (420, 40), (446, 31)], [(530, 28), (505, 31), (480, 31)]],
         out=[(464, 36), (467, 66), (472, 92), (476, 106), (465, 124), (446, 134), (427, 146), (426, 165), (433, 186), (429, 203), (437, 214)],
         labels=[(463, 12, "the river, held back"), (500, 150, "Sewell Park"), (420, 100, "west lawn"), (415, 25, "University Drive"), (381, 164, "courts"), (505, 243, "Jowers")], legend="lower right", last="the way the water takes",
+    ),
+    "07b": dict(
+        folder="07-high-water", title="HIGH WATER, after the wave", box=(355, 560, 0, 250), file="plan-lake.png",
+        lake=[(515, 30), (512, 84), (510, 118), (503, 140), (499, 165), (491, 180), (481, 194), (475, 206), (466, 216), (440, 222), (404, 222), (396, 190), (400, 150), (402, 112), (408, 84), (428, 60), (444, 40), (452, 0), (478, 0), (482, 30)],
+        heroes={"c28484": "RIVER CENTER", "c64092": "HIRE"},
+        ways=[
+            ("up the lawn on a door", [(447, 207), (454, 197), (467, 189), (475, 179), (471, 163)], "-"),
+            ("the first round: table, lamp, lamp, grass", [(470, 158), (463, 146), (448, 116), (436, 88), (418, 118), (416, 172), (450, 170), (464, 146), (489, 140), (495, 114), (490, 158), (466, 180), (461, 206)], "--"),
+            ("the second: roof, drum, horse, grass", [(459, 206), (466, 166), (468, 156), (463, 140), (448, 117), (424, 118), (446, 116), (460, 138), (464, 162), (458, 202)], ":"),
+        ],
+        goals=[(433, 86, "1", "one in all his iron, on a picnic table"), (416, 176, "2", "somebody with a tub of wild rice, on a lamp post"), (498, 111, "3", "two men, one lamp post"), (474, 154, "4", "the one who shot at the door"), (420, 118, "5", "a sergeant in a drum"), (457, 141, "6", "a horse"), (466, 40, "7", "a bus, four men on its roof"), (472, 170, "8", "a man who fishes, when his door goes the wrong way"), (460, 210, "G", "the grass, where everybody gets out")],
+        piece=[], foes=[[(427, 187), (440, 187)]], foe="those who want the boat",
+        out=[(467, 26), (468, 90), (467, 126), (457, 174), (438, 203), (392, 206), (357, 208)],
+        labels=[(505, 60, "road under water"), (388, 130, "west lawn"), (505, 243, "Jowers"), (365, 222, "the jam")], legend="upper right", last="the bus, with the current",
     ),
 }
 
@@ -76,6 +91,8 @@ for r in geo("roads.json")["roads"]:
 for w in geo("water.json")["polygons"]:
     for ring in w["polygon"][:1]:
         ax.add_patch(Polygon(ring, fc="#a9bfc4", ec="#7f999f", lw=0.8, zorder=1.5))
+if plan.get("lake"):
+    ax.add_patch(Polygon(plan["lake"], fc="#8a6f4d", ec="#5f4a30", lw=1.2, alpha=0.38, zorder=2))
 for b in geo("buildings.json"):
     name = plan["heroes"].get(b["id"])
     ax.add_patch(Polygon(b["footprint"][0], fc="#b9a894" if name is not None else "#d3cdc1", ec=INK if name else "none", lw=1.2, zorder=3))
@@ -96,7 +113,7 @@ for label, pts, style in plan["ways"]:
     ax.plot([], [], color=RUN, lw=3, ls=style, label=label)
 for pts in plan["foes"]:
     line(pts, FOE, 3.5)
-ax.plot([], [], color=FOE, lw=3.5, label="where the army comes from")
+ax.plot([], [], color=FOE, lw=3.5, label=plan.get("foe", "where the army comes from"))
 line(plan["out"], GOAL, 4.5)
 ax.plot([], [], color=GOAL, lw=4.5, label=plan.get("last", "out"))
 r = (z1 - z0) / 75
@@ -115,5 +132,5 @@ ax.annotate("N", (x1 - 15, z0 + 12), (x1 - 15, z0 + 40), ha="center", fontsize=1
 ax.legend(loc=plan.get("legend", "upper left"), fontsize=10.5, framealpha=0.93, facecolor=PAPER)
 ax.set_title(plan["title"], loc="left", fontsize=20, weight="bold", color=INK)
 fig.tight_layout()
-fig.savefig(ROOT / "content/missions" / plan["folder"] / "plan.png", dpi=80, facecolor=PAPER)
-print(plan["folder"], "plan.png")
+fig.savefig(ROOT / "content/missions" / plan["folder"] / plan.get("file", "plan.png"), dpi=80, facecolor=PAPER)
+print(plan["folder"], plan.get("file", "plan.png"))

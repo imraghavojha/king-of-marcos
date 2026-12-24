@@ -159,6 +159,8 @@ export interface CourseState {
   held: [piece: number, x: number, y: number, z: number, yaw: number][];
   /** Pieces that are not there. */
   gone: number[];
+  /** Pieces that go, and the tick from which they are gone. Told ahead like a start, so that everybody falls in the same tick. */
+  ends?: [piece: number, at: number][];
   /** Edges and lines that cannot be used, by id. */
   shut: string[];
   /** What carries people off along which line, at which tick, and whom. Without `near` everybody. */
@@ -201,6 +203,7 @@ interface Whole {
   state: CourseState | null;
   held: CourseState['held'] | null;
   opens: CourseState['opens'];
+  ends: CourseState['ends'];
   gone: number;
   min: Vec3;
   max: Vec3;
@@ -265,7 +268,7 @@ export class Course {
   private latest: (Placed | undefined)[] = [];
   /** By piece, how many ticks its keys and its `then` take. */
   private lasts: [number, number][];
-  private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
+  private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, ends: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
   private slides = new Map<number, Run>();
   /** Of the last hit. */
   distance = 0;
@@ -371,13 +374,14 @@ export class Course {
   /** Nearly every question in a mission is far away from all of it. This says so at once. Two are kept: this tick and the one before. */
   private whole(tick: number): Whole {
     const { state, now, wholes } = this;
-    for (const w of wholes) if (w.tick === tick && w.now === now && w.state === state && w.held === state.held && w.opens === state.opens && w.gone === state.gone.length) return w;
+    for (const w of wholes) if (w.tick === tick && w.now === now && w.state === state && w.held === state.held && w.opens === state.opens && w.ends === state.ends && w.gone === state.gone.length) return w;
     const w = wholes[0].tick === now && wholes[0].now === now ? wholes[1] : wholes[0];
     w.tick = tick;
     w.now = now;
     w.state = state;
     w.held = state.held;
     w.opens = state.opens;
+    w.ends = state.ends;
     w.gone = state.gone.length;
     w.min[0] = w.min[1] = w.min[2] = Infinity;
     w.max[0] = w.max[1] = w.max[2] = -Infinity;
@@ -400,7 +404,9 @@ export class Course {
     return start > 0 && tick >= start;
   }
   private here(i: number) {
-    return !this.state.gone.includes(i) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
+    // A step that comes late over a bad line belongs to a tick in which the piece was still there.
+    const end = this.state.ends?.find((e) => e[0] === i)?.[1];
+    return (end === undefined ? !this.state.gone.includes(i) : this.now < end) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
   }
   /** By piece, the panels of its building that it takes along. Filled in by World.install. */
   taken: number[][] = [];

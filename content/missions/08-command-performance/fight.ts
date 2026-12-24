@@ -148,11 +148,10 @@ function stage(c: C, light: Vec3 | null): Stage {
 }
 
 /**
- * Nobody dies of something they have never seen. The first blow of the staff is held up for a second longer, and the first
- * of each kind that meets somebody leaves them a quarter of their blood. The bosses' own basis does the same from its next
- * version on. Then `long` is there, and this only checks.
+ * Nobody dies of something they have never seen. The bosses' own basis sees to that: the first blow of each kind is slower,
+ * can be seen from further off, and kills nobody. What is ours is the pause after it, and that he bows to the house first.
  */
-const KEPT = 25, HELD = 28;
+const KEPT = 25;
 function gently(c: C, tick: () => void) {
   const g = host(c), m = c.counters, before = g.s.players.map((p) => p.health), from = g.events.length;
   g.s.players.forEach((p) => { if (p.health > 0) p.health += 200; });
@@ -170,8 +169,6 @@ function gently(c: C, tick: () => void) {
     if (p.health <= 0) { p.health = before[i]; hurt(g, p, loss, where(c) ?? p.position); }
   });
   if (heard.has('herald/tell/staff')) c.act({ signal: 'herald/raises' });
-  if (heard.has('herald/tell/staff') && m['boss/herald/long'] === undefined && mark(c, 'staff/first')) { m['staff/held'] = c.tick; c.act({ signal: 'herald/first/staff' }); }
-  if (since(c, 'staff/held') >= 0 && since(c, 'staff/held') * 30 < HELD && m['boss/herald/blow'] !== undefined) m['boss/herald/blowAt'] = c.tick;
   // Whoever is hit gets up and away before anything else comes: he bows to the house first. After a lesson he bows twice.
   if (since(c, 'peace') === 0) { const long = c.tick + (m['peace/long'] ? 120 : 75); delete m['boss/herald/duel']; m['boss/herald/next'] = m['boss/herald/dryTo'] = m['boss/herald/openTo'] = long; delete m['peace/long']; }
   // He does not write a second army while the first is still on. Then there is a minute for the ropes, whoever is counting.

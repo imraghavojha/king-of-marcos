@@ -51,6 +51,20 @@ export class Build {
     for (let i = 0; i + 1 < n; i++) for (let j = 0; j < sides; j++) { const m = (j + 1) % sides; this.idx.push(ring[i][j], ring[i][m], ring[i + 1][m], ring[i][j], ring[i + 1][m], ring[i + 1][j]); }
     if (d > 0.05) for (const [e, dir] of [[0, 1], [n - 1, 0]] as const) for (let j = 1; j + 1 < sides; j++) this.idx.push(ring[e][0], ring[e][dir ? j + 1 : j], ring[e][dir ? j : j + 1]);
   }
+  /** A filled sack lying along `along`: flat below, pinched at both ends, sagging over what is under it. */
+  sack(color: number, at: Vec3, along: Vec3, l: number, w: number, h: number, seed: number) {
+    const r = rand(seed), axis = v(along).normalize(), side = UP.clone().cross(axis).normalize(), c = new T.Color(color), dark = c.clone().multiplyScalar(0.5), sides = [12, 7, 4][this.fine], n = [8, 4, 2][this.fine], ring: number[][] = [], tilt = (r() - 0.5) * 0.14, q = Array.from({ length: 3 }, () => r() * 6.28), k = new T.Color();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, fat = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.985, Math.max(0.015, t)))), 0.34), end = Math.abs(t - 0.5) * 2;
+      ring.push(Array.from({ length: sides }, (_, j) => {
+        const a = (j / sides) * 6.2832, ca = Math.cos(a), sa = Math.sin(a), sq = (x: number) => Math.sign(x) * Math.pow(Math.abs(x), 0.62), lump = 1 + 0.06 * Math.sin(a * 3 + q[0] + t * 5) + 0.05 * Math.sin(t * 13 + q[1] + a);
+        const y = sq(sa) * (h / 2) * fat * lump * (sa < 0 ? 0.86 : 1) - 0.03 * h * Math.sin(Math.PI * t), x = sq(ca) * (w / 2) * (0.55 + 0.45 * fat) * lump;
+        const p = v(at).addScaledVector(axis, (t - 0.5) * l).addScaledVector(side, x).add(new T.Vector3(0, y + tilt * (t - 0.5) * l, 0)), m = side.clone().multiplyScalar(ca * h).addScaledVector(UP, sa * w).addScaledVector(axis, (t - 0.5) * end * end * 1.6 * h).normalize();
+        k.copy(c).lerp(dark, Math.min(1, 0.55 * end ** 6 + (sa < -0.3 ? 0.45 : 0) + 0.18 * Math.abs(Math.sin(a * 2 + q[2])))); return this.vert(p, m, k, KIND.cloth);
+      }));
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) { const m = (j + 1) % sides; this.idx.push(ring[i][j], ring[i][m], ring[i + 1][m], ring[i][j], ring[i + 1][m], ring[i + 1][j]); }
+  }
   /** A rope between two points that hangs through by `sag` metres. */
   rope(color: number, a: Vec3, b: Vec3, d: number, sag = 0.1) {
     const n = this.fine === 2 ? 1 : this.fine ? 4 : 9;
@@ -78,11 +92,11 @@ export class Build {
    * what is not held. `top` is the middle of the upper edge, `right` and `down` its directions, `out` the side that faces the world.
    */
   sheet(kind: 'hide' | 'cloth', color: number, top: Vec3, right: Vec3, down: Vec3, w: number, h: number, seed: number, { bulge = 0.09, curl = 0.16, ragged = 0.09, sway = 0.05, stripe = 0, nails = true }: { bulge?: number; curl?: number; ragged?: number; sway?: number; stripe?: number; nails?: boolean } = {}) {
-    const r = rand(seed), R = v(right).normalize(), D = v(down).normalize(), N = D.clone().cross(R).normalize(), o = v(top), nx = [9, 4, 2][this.fine], ny = [11, 5, 2][this.fine], k = KIND[kind], base = new T.Color(color), dark = base.clone().multiplyScalar(0.42), pale = new T.Color(0xc9bda2), start = this.pos.length / 3;
+    const r = rand(seed), R = v(right).normalize(), D = v(down).normalize(), N = D.clone().cross(R).normalize(), o = v(top), nx = [13, 5, 2][this.fine], ny = [11, 5, 2][this.fine], k = KIND[kind], base = new T.Color(color), dark = base.clone().multiplyScalar(0.42), pale = new T.Color(0xc9bda2), start = this.pos.length / 3;
     const wave = (t: number, f: number, p: number) => Math.sin(t * f + p) * 0.6 + Math.sin(t * f * 2.3 + p * 1.7) * 0.4, phase = Array.from({ length: 8 }, () => r() * 6.28), lift = r(), p = new T.Vector3(), c = new T.Color();
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const s = i / nx - 0.5, t = j / ny, rim = Math.min(1, Math.min(i, nx - i, ny - j) / (this.fine ? 1 : 2));
-      const side = 1 + ragged * 1.6 * wave(t, 9, phase[0] + (s > 0 ? 3 : 0)) * Math.abs(s) * 2 - 0.06 * t, low = i % 2 && j === ny && !this.fine ? 1 - ragged * 1.5 * r() : 1;
+      const side = 1 + ragged * 1.6 * wave(t, 9, phase[0] + (s > 0 ? 3 : 0)) * Math.abs(s) * 2 - 0.06 * t, low = j === ny && !this.fine ? 1 - ragged * 0.9 * r() * r() : 1;
       const x = s * w * side, y = t * h * low + (j === ny ? ragged * h * 0.55 * wave(s, 13, phase[1]) : 0) + 0.02 * wave(s, 7, phase[2]) * h * t;
       const loose = Math.max(0, t - 0.72) / 0.28, z = 0.012 + bulge * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (1 - 2.4 * s * s) * (0.7 + 0.5 * wave(s * 2 + t, 5, phase[3])) + curl * loose * loose * (0.35 + lift + 0.9 * wave(s, 8, phase[4])) + 0.018 * wave(s * 3 + t * 2, 17, phase[5]);
       p.copy(o).addScaledVector(R, x).addScaledVector(D, y).addScaledVector(N, z);
@@ -126,12 +140,12 @@ export function material() {
   let tone: Node = wood.mul(oak).add(hide.mul(skin)).add(cloth.mul(fine.r.mul(0.4).add(0.72))).add(iron.mul(fine.g.mul(0.6).add(0.6))).add(paint.mul(broad.g.mul(0.5).add(0.68)));
   // Water darkens what it runs over.
   const wet: Node = smoothstep(0.42, 0.66, run.r.add(broad.a.sub(0.5).mul(0.4))).toConst();
-  tone = tone.mul(wet.mul(-0.38).add(1));
+  tone = tone.mul(wet.mul(-0.26).add(1)).mul(1.9);
   const rust: Node = iron.add(paint.mul(smoothstep(0.6, 0.72, broad.r.add(fine.b.sub(0.5).mul(0.4))))).clamp();
   const mud: Node = smoothstep(2.1, 0.2, p.y.add(broad.g.sub(0.5).mul(1.6))).mul(0.8);
-  m.colorNode = mix(mix(own.mul(tone), vec3(0.075, 0.03, 0.013).mul(fine.r.add(0.5)), rust.mul(0.55)), vec3(0.03, 0.022, 0.015).mul(fine.r.mul(0.6).add(0.7)), mud);
+  m.colorNode = mix(mix(own.mul(tone), vec3(0.075, 0.03, 0.013).mul(fine.r.add(0.5)), rust.mul(0.55)), vec3(0.05, 0.036, 0.023).mul(fine.r.mul(0.6).add(0.7)), mud);
   const dry: Node = wood.mul(0.82).add(hide.mul(0.62)).add(cloth.mul(0.9)).add(iron.mul(0.55)).add(paint.mul(0.42));
-  m.roughnessNode = mix(dry.add(fine.g.sub(0.5).mul(0.3)), dry.mul(0.36), wet).clamp(0.14, 1);
+  m.roughnessNode = mix(dry.add(fine.g.sub(0.5).mul(0.3)), dry.mul(mix(float(0.62), 0.94, cloth)), wet).clamp(0.28, 1);
   m.metalnessNode = iron.mul(0.75).mul(mud.oneMinus());
   m.emissiveNode = own.mul(part.z);
   // What is not nailed down moves.

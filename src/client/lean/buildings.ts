@@ -8,6 +8,7 @@ import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
 import { Debris } from '../world/buildings/debris.ts';
 import type { Ask, Reply } from '../world/buildings/worker.ts';
+import type { Dress } from '../world/buildings/occupation.ts';
 import type { GL } from './gl.ts';
 import { KNOBS } from './renderer.ts';
 import { Town } from './town.ts';
@@ -41,8 +42,25 @@ export class LeanBuildings implements CityHost {
   private refresh(id: number, panels: readonly number[]): void { const gone = (p: number): boolean => !!(this.broken.get(id)?.has(p) || this.hidden.get(id)?.has(p) || this.lent.get(id)?.has(p)); this.town.show(id, panels.filter(gone), false); this.town.show(id, panels.filter((p) => !gone(p)), true); }
   set(slug: string, set: string, shown: boolean): void { const id = heroId(this.index, slug), panels = setPanels(this.index, slug, set); this.mark(this.hidden, id, panels, !shown); if (this.ctx.level) placePanels(this.ctx.level.world, id, panels.filter((p) => !this.broken.get(id)?.has(p)), shown); this.refresh(id, panels); }
   lend(id: number, panels: readonly number[], away: boolean): void { this.mark(this.lent, id, panels, away); this.refresh(id, panels); }
-  /** Banners and dark windows of the army are not in the ready-made houses yet. */
-  zones(_zones: readonly Zone[]): void {}
+  private readonly army = new Map<number, Dress>(); /** What hangs on each tile now, as text, and which one is being made. */ private readonly worn = new Map<string, string>(); private making = false; private rest = Infinity;
+  /** Whatever the army leaves is made for the houses near the camera when they come into view, one tile after the other. */
+  zones(zones: readonly Zone[]): void {
+    this.rest = 0; this.index.buildings.forEach((b, id) => {
+      if (!b.panels || b.hero) return; const x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2; let now: Dress | undefined;
+      for (const zone of zones) { const [cx, cz] = zone.center.length === 2 ? zone.center : [zone.center[0], zone.center[2]]; if (Math.hypot(x - cx, z - cz) <= zone.radius) now = zone.level ? { level: zone.level, contingent: zone.contingent } : undefined; }
+      if (now) this.army.set(id, now); else this.army.delete(id);
+    });
+  }
+  private async dress(dt: number): Promise<void> {
+    if (this.making || (this.rest -= dt) > 0) return; this.rest = 0.5; const e = this.ctx.camera.position;
+    for (const t of this.town.close(e.x, e.z, KNOBS.detail + 30)) {
+      const list = t.ids.flatMap((id): [number, Dress][] => { const d = this.army.get(id); return d ? [[id, d]] : []; }), text = list.map(([id, d]) => `${id}${d.level}${d.contingent}`).join(); if ((this.worn.get(t.name) ?? '') === text) continue;
+      this.making = true; try {
+        const body = { kind: 'dress', tile: t.name, army: list } as const; let made = list.length ? await this.ask({ ...body, data: this.loaded.has(t.name) ? null : await this.ctx.assets.buffer(tilePath(t.name)) }) : null; if (made && 'missing' in made) made = await this.ask({ ...body, data: await this.ctx.assets.buffer(tilePath(t.name)) });
+        this.loaded.add(t.name); this.worn.set(t.name, text); await (made && 'dress' in made ? this.town.wear(t.name, made.dress, made.away) : this.town.wear(t.name, null));
+      } catch (error) { this.worn.set(t.name, text); console.warn('Nothing hangs on the houses of', t.name, (error as Error).message); } finally { this.making = false; this.rest = 0; } return;
+    }
+  }
   light(_building: string | number, _share: number): void {}
   rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true): void { this.debris.spawn(specs, seed, push, null, dusty); }
 
@@ -77,5 +95,5 @@ export class LeanBuildings implements CityHost {
     this.debris.clear(); const before = [...this.broken]; this.broken.clear(); for (const [id, panels] of Object.entries(broken)) if (this.index.buildings[Number(id)]?.panels) this.mark(this.broken, Number(id), panels, true);
     for (const [id, panels] of before) this.refresh(id, [...panels]); for (const [id, panels] of this.broken) this.refresh(id, [...panels]);
   }
-  update(dt: number): void { this.debris.update(dt); }
+  update(dt: number): void { this.debris.update(dt); void this.dress(dt); }
 }

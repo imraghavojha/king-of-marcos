@@ -72,6 +72,12 @@ export class Mixer {
     this.all = Array.from({ length: VOICES[tier][0] }, (_, index) => ({ index, id: '', take: null, spec: null, mode: FLAT_MODE, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null }));
   }
 
+  /** Something stands between you and every crowd: decibels, and the frequency above which nothing comes through (0: all of it). */
+  wood(db: number, cut: number) { this.boards.db = db; this.boards.cut = cut; }
+  private readonly boards = { db: 0, cut: 0 };
+  /** How full of water the ears are, 0 to 1, and how high it stands (under.ts). */
+  readonly water = { deep: 0, top: -Infinity };
+
   /** Call once a frame, before anything plays. */
   frame(x: number, y: number, z: number, fx: number, fy: number, fz: number) {
     const { ear, all } = this, h = Math.hypot(fx, fz) || 1;
@@ -97,6 +103,12 @@ export class Mixer {
     if (urgent) level = Math.max(level, 0.16);
     const e = this.ear, behind = d > 1 && ((c.x - e.x) * e.fx + (c.y - e.y) * e.fy + (c.z - e.z) * e.fz) / d < -0.2;
     this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * 0.05 ** Math.min(1.2, wall);
+    if ((this.boards.db || this.boards.cut) && spec.crowd) { level *= toGain(this.boards.db); if (this.boards.cut) this.cuts.x = Math.min(this.cuts.x, this.boards.cut); }
+    const { deep, top } = this.water;
+    if (deep) {
+      // The surface is a lid: what is above it is a rumble. What is in the water with you is dull, and closer than it is.
+      const over = c.y > top; level *= toGain((over ? -13 : -2) * deep); this.cuts.x = Math.min(this.cuts.x, (over ? 420 : 1100) * (20000 / (over ? 420 : 1100)) ** (1 - deep));
+    }
     // More of the room and less of the source as it moves away.
     this.cuts.send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
     return (c.level = level * this.trim[spec.bus]);
@@ -182,7 +194,7 @@ export class Mixer {
     // A head between the ears for what is close or matters. On small machines only for what matters.
     c.mode = flat ? FLAT_MODE : flags & URGENT || spec.bus === 'call' || (d < 16 && spec.priority >= 4 && !this.lean) ? NEAR_MODE : PAN_MODE;
     // Your own gun has no position, but it still fills the room you stand in.
-    if (flat) { c.level = toGain(spec.gain + db) * this.trim[spec.bus]; this.cuts.x = 20000; this.cuts.send = spec.bus === 'loud' ? spec.send : 0; } else this.place(c);
+    if (flat) { const lid = spec.bus === 'bed' ? this.water.deep : 0; c.level = toGain(spec.gain + db - 14 * lid) * this.trim[spec.bus]; this.cuts.x = 20000 * 0.02 ** lid; this.cuts.send = spec.bus === 'loud' ? spec.send : 0; } else this.place(c);
   }
 
   /** No two steps or hits have quite the same edge. */
@@ -213,7 +225,7 @@ export class Mixer {
       c.x = l.x; c.y = l.y; c.z = l.z; c.db = l.db; c.flags = l.flags;
       this.core.say(OP.rate, c.index, l.rate);
       if (c.mode !== FLAT_MODE) { this.aim(c, 0.12); this.core.say(OP.move, c.index, l.x, l.y, l.z, 0.06); }
-      else { c.level = toGain(c.spec!.gain + l.db) * this.trim[c.spec!.bus]; this.core.say(OP.aim, c.index, c.level, 20000, c.spec!.bus === 'loud' ? c.spec!.send : 0, 0.25); }
+      else { const lid = c.spec!.bus === 'bed' ? this.water.deep : 0; c.level = toGain(c.spec!.gain + l.db - 14 * lid) * this.trim[c.spec!.bus]; this.core.say(OP.aim, c.index, c.level, 20000 * 0.02 ** lid, c.spec!.bus === 'loud' ? c.spec!.send : 0, 0.25); }
       c.score = c.spec!.priority * 0.1 + Math.min(1, c.level) + 0.15;
     }
     this.scan++;

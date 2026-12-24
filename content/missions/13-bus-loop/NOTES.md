@@ -29,3 +29,32 @@ PLAN.md says what it is. This says where things are.
 - `structures` in places.ts is a pavement over a trench 9 m deep behind the student centre. Remove it when the ground cut of `lbj-center` fits the building.
 - An empty bus drives itself, waits for people within 40 m, and goes home after 40 s without anybody. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
 - No porters indoors: they are too wide for the doors and walk on the spot.
+
+**The bridge, second version**
+- The first wave stands on the bridge before it comes down: two pavises, the one with the hook, five more, and two on the outside who go over the side when it hits. The second wave comes when three are left, or after 16 s.
+- Two ladders, both left of the bridge: right of it the roof has a gap. Climbers are helped over the parapet and stumble four metres in, because beside the wall they would look for another way. Push a ladder and it is gone.
+- A man at a winch holds the iron eye out of reach. It comes down when he falls, or after 28 s.
+- `clearDecks` keeps the stairs empty while everybody looks at the tower. Two who came up behind the players were enough to turn them round.
+- Nobody can sit in the bus during `tower`: a test player drove it to and fro for five minutes.
+- `COVER` in places.ts is the collision for what src/client/stage/siege/roof.ts draws. A test compares the two.
+
+## Life
+
+`life.ts`, staging in `src/client/stage/missions/13-life.ts`, tests in `tests/missions/life-13.test.ts`. An army has met a system that everybody obeys and nobody explains. Nobody waits for a player, nothing here is a condition for anything. The men are soldiers of the simulation. The driver on his round, the woman at the bend and the man at the parapet are props nobody can press, so that their place is in the save and in every snapshot.
+
+| | Place | Cause | What goes on | What one can do | What stays |
+|---|---|---|---|---|---|
+| 1 `count` | the line at the kerb | a deserter saw people being fetched, and stood behind them | the driver walks along the line and counts, stops at the last one, holds his head, goes back and begins again | use: he hands over his bolts and may stay, and the number is right from then on. A shot right beside him: he runs | a helmet on the kerb. One more in the bus, or not |
+| 2 `number` | the shelter at the bend | her line has another number, and it has always come | she sits, gets up, looks at the front of that bus, sits down again | use the number on the shelter's board: it hangs in the windscreen, and it is her bus. Three frights: she goes home | something warm on the bench, and a seat taken. Without it she is still there when you leave |
+| 3 `lookout` | parapet of the garage, one below the top deck | he sold tickets here and knows every car that comes in | he walks between two places and looks up the drive. 4.5 s before the arrows his lamp turns red | strike his saucepan: whoever has not noticed anybody below turns round. A shot beside him: 40 s without a warning | strokes on the wall |
+| 4 `crossing` | Matthews Street, behind the student centre | three men have orders to go over there, and the sign says wait | every nine seconds the sergeant presses the button. White: they hurry over. Then they wait to come back | press it for them: they go and do not come back. Shoot: they are furious, and wait for the sign before they come. Shoot the sign: they never come | a dead sign |
+| 5 `soup` | the ramp from the first to the second deck | the cook of mission 3 has sent the cart: second deck, at five. It has been empty for a week | a porter pushes it up, is sent away at the top, and brings it down again | come close: he takes the lid off and shows it. Use the cart: it runs down by itself, whoever stands in its way sits down, and heads turn below. A shot: he runs, the cart stays | the cart on its side at the foot, and the last thing that was in it |
+| 6 `camp` | four parking bays, one below the top deck, by the stairs | four of those who wait lived here last night, and took their shoes off at the white line | nobody is there. Shoes in pairs, a stove, something that steams less and less | drink from it. Lift the mat: a key, and what was locked away. A shot tips the pot | no shoes, once the people of the top deck have come past |
+| 7 `lamp` | the second deck | the lamps there go on when somebody moves. One man has found out that they see him | he stands until it is dark, lifts his arms, and there is light. He kneels. The lamps see everybody else as well, you too | stand still beside him for ten seconds: it goes out for both. Pull the fuse: dark for good, and he goes. A shot: he runs, and light runs with him | what he brought to it |
+| 8 `drill` | the student centre, second floor | tomorrow they are to go by bus, and none of them ever has | six chairs in rows. In, sit, a curve to the left, a curve to the right, out | sit down on the free one: they take you for a passenger. A shot: they get off in the right order, and only then they go | a chair on its side |
+| 9 `luggage` | the student centre, third floor, along the wall to the ballroom | they left their bags to keep their places | eleven in a line that points the way to people | open the last one. A shot: they fall like dominoes, and that is heard | two that nobody has taken |
+| 10 `hours` | a stop on the way to Comanche, south-west of the road | a priest has found the book of hours of this place in a glass case | they sit and pray, stand up when it is time, salute an empty road, sit down. When you drive past, it has come | take the page: they go after the bus on foot. A shot: they duck, then run | candles and bread under the sign |
+
+Two can share 3 and 4 (one strikes or presses, the other one goes past) and 5 (one lets go above, the other one waits below). 2, 6 and 9 are the quiet ones.
+
+The men of 1, 4, 5, 7, 8 and 10 fight nobody unless somebody hurts them, those of 4 after a shot, when the sign lets them. A noise leads none of them away.

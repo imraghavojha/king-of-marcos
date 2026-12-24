@@ -3,6 +3,8 @@ import type { Vec3 } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
+import { mannered } from './manner.ts';
+import { contact, reel } from './body.ts';
 
 // What a man does in the first second after something terrible happens near him.
 //
@@ -12,7 +14,7 @@ import { anim as A, unit as U, counter } from './state.ts';
 // 3. He decides, by trade, company, courage and temper: shields up, cover,
 //    pray, run, or charge. After that the ordinary army code has him again.
 
-export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4 } as const;
+export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4, yield: 5 } as const;
 
 const NEAR = 10,
   // The start travels down a column at about this many ticks per metre.
@@ -121,6 +123,7 @@ function pressureWave(g: Game, o: Vec3, radius: number) {
     a.vx[i] += dx * push;
     a.vz[i] += dz * push;
     a.stun[i] = Math.max(a.stun[i], 5 + Math.round(3 * near));
+    contact(g, i, { what: 'stagger', cause: 'blast', at: o, push: [a.vx[i], 1.5 * near, a.vz[i]], ticks: a.stun[i], metres: reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) });
   }
   counter(s, 'blast/wave');
 }
@@ -379,12 +382,13 @@ function officerDown(g: Game, x: number, y: number, z: number, sx: number, sz: n
 /** Percent who run and who stand when an officer falls, by company. The rest want his killer. */
 const crumble: [number, number][] = [
   [60, 25],
-  [74, 16],
-  [58, 34],
-  [52, 22],
-  [62, 28],
-  [30, 50],
-  [34, 44],
+  // Pilgrims pray, the Red Boar withdraws, the hunters scatter, the Guild gives up, and the last two stay.
+  [22, 66],
+  [26, 62],
+  [48, 14],
+  [90, 8],
+  [4, 88],
+  [12, 78],
 ];
 function crack(g: Game, i: number) {
   const s = g.s,
@@ -396,16 +400,30 @@ function crack(g: Game, i: number) {
     // In the middle of a rush it is too late to turn round.
     flee = inSquad(g, i)?.rush && g.crowd.distance[i] < 12 ? most * 0.25 : most;
   let roll = h % 100;
+  // They have seen worse.
+  if (b.flags[i] >> 5 === 5 && roll >= flee && mannered(g, i)) return;
   if (u === U.penitent) roll = 99;
   else if (u === U.knight || u === U.porter) roll = Math.max(roll, flee);
   if (roll < flee) {
     a.morale[i] = 4;
+    // The Guild works for its foreman. Without him every other man puts his tools down.
+    if (b.flags[i] >> 5 === 4 && h & 1024) {
+      counter(s, 'courage/yield');
+      a.wind[i] = a.special[i] = a.cast[i] = 0;
+      if (b.shield[i] && !b.engine[i]) {
+        b.shield[i] = 0;
+        b.flags[i] &= ~1;
+      }
+      hold(g, i, HOLD.yield, 210 + (h >>> 11) % 120);
+      contact(g, i, { what: 'yield', push: [0, 0, 0], ticks: a.holdTicks[i] });
+      return;
+    }
     counter(s, 'courage/run');
     run(g, i, 240 + (h >>> 8) % 120);
   } else if (roll < flee + stay) {
     a.morale[i] = Math.min(a.morale[i], 30);
     counter(s, 'courage/stand');
-    hold(g, i, HOLD.shield, 60 + (h >>> 8) % 60);
+    hold(g, i, b.flags[i] >> 5 === 1 ? HOLD.pray : HOLD.shield, 60 + (h >>> 8) % 60);
   } else {
     a.morale[i] = 95;
     a.panic[i] = 0;
@@ -443,6 +461,13 @@ function decide(g: Game, i: number) {
   }
   if (u === U.sergeant || u === U.hornblower) return hold(g, i, HOLD.shout, 20);
   if (u === U.priest) return hold(g, i, HOLD.pray, 40 + late);
+  if (mannered(g, i)) {
+    // Under fire each contingent does something else. See MANNERS.md.
+    if (team === 1) return void (roll < 25 || a.morale[i] < 14 ? hold(g, i, HOLD.pray, 50 + 2 * late) : 0);
+    if (team === 3 || team === 5) return;
+    if (team === 4) return hold(g, i, HOLD.shield, 26 + late);
+    if (team === 6) return b.shield[i] ? hold(g, i, HOLD.shield, 12 + (late >> 1)) : undefined;
+  }
   // Fear is what he lost already plus his nature. Nothing here is certain.
   const nerve = a.morale[i] - (pilgrim ? 6 : 0) + (team === 6 || team === 5 ? 12 : 0) + (roll % 23) - 11;
   if (nerve < 22) return run(g, i, 110 + 3 * late);
@@ -545,7 +570,8 @@ export function nerveTick(g: Game) {
         a.alarm[i] = 1;
         continue;
       }
-      a.flinch[i] = a.shaken[i] ? 12 : a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
+      // A Lantern Brother does not jerk.
+      a.flinch[i] = b.flags[i] >> 5 === 5 && !a.shaken[i] ? 1 : a.shaken[i] ? 12 : a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
       b.phase[i] = 0;
     }
     if (a.stun[i]) {
@@ -584,12 +610,12 @@ export function standing(g: Game, i: number, d: number) {
     b = a.view,
     what = a.hold[i];
   // Nobody finishes a prayer with an enemy at arm's length.
-  if (!a.holdTicks[i] || !--a.holdTicks[i] || d < (what === HOLD.pray ? 2.2 : 4.5) || a.panic[i] || a.rage[i]) {
+  if (!a.holdTicks[i] || !--a.holdTicks[i] || (what !== HOLD.yield && d < (what === HOLD.pray ? 2.2 : 4.5)) || a.panic[i] || a.rage[i]) {
     a.hold[i] = a.holdTicks[i] = 0;
     return false;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
-  b.anim[i] = what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
+  b.anim[i] = what === HOLD.yield ? A.cower : what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   return true;
 }

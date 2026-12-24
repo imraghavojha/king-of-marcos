@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { anim as A, counter, unit as U } from './state.ts';
 import { guardOf, heading, rules } from './pressure.ts';
+import { contact, GONE, KNEE, reel } from './body.ts';
 
 // Room round a player. A crowd is afraid of his gun: it closes in, but it stops at about 1.8 metres. Inside are
 // only those who strike, grab or carry out an order right now, three or four at once. The others stand at the
@@ -71,6 +72,11 @@ function menace(g: Game, i: number, x: number, z: number) {
   const b = g.s.army.view;
   if (!quiet.has(b.anim[i])) return;
   b.yaw[i] = Math.atan2(x, z);
+  // The Lantern Brothers make no sound and no gesture.
+  if (b.flags[i] >> 5 === 5) {
+    b.anim[i] = A.idle;
+    return;
+  }
   const beat = (g.s.time + b.look[i] * 37) % 250;
   b.anim[i] = beat < 46 ? A.shout : beat < 80 ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
 }
@@ -138,7 +144,7 @@ export function spaceTick(g: Game) {
         uz = d > 0.02 ? z / d : Math.cos(i * 2.4),
         behind = back && behindBy(p, x, z) > 0.35;
       if (behind) rear++;
-      if (a.wind[i] || a.press[i] || a.special[i] || m.held === i + 1 || a.band[i] || a.orders[i] || a.rage[i] || a.panic[i] || (a.slotUntil[i] > s.time && s.time % 780 > 400)) continue;
+      if (a.wind[i] || a.press[i] || a.special[i] || a.maimed[i] & (KNEE | GONE) || m.held === i + 1 || a.band[i] || a.orders[i] || a.rage[i] || a.panic[i] || (a.slotUntil[i] > s.time && s.time % 780 > 400)) continue;
       const ahead = moves ? ux * gx + uz * gz : 0;
       let r = edgeOf(g, k, i, x, z),
         pace = 0.085;
@@ -159,11 +165,15 @@ export function spaceTick(g: Game) {
         const heavy = b.unit[i] === U.knight || b.unit[i] === U.porter || b.shield[i] > 0;
         pace = mass > 4 ? 0.045 : heavy ? 0.055 : Math.min(0.2, Math.max(3, speed) / 34);
         if (speed > 1 && d < 1.2 && (s.time + i) % 5 === 0 && !a.stun[i] && !heavy) {
-          if (a.herd[i]) b.anim[i] = A.stagger;
+          if (a.herd[i]) {
+            b.anim[i] = A.stagger;
+            contact(g, i, { what: 'shove', cause: 'body', push: [p.velocity[0] * 0.5, 0, p.velocity[2] * 0.5] });
+          }
           else {
             a.stun[i] = 7;
             a.vx[i] = p.velocity[0] * 0.35 + ux * 2;
             a.vz[i] = p.velocity[2] * 0.35 + uz * 2;
+            contact(g, i, { what: 'shove', cause: 'body', push: [a.vx[i], 0, a.vz[i]], ticks: 7, metres: reel(Math.hypot(a.vx[i], a.vz[i]), 7) });
           }
           counter(s, 'space/shouldered');
         }

@@ -2,7 +2,8 @@ import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -13,6 +14,7 @@ export const quietHours: Score = (f) => {
   const act = f.id === 'complete' ? ACTS.length : ACTS.indexOf(f.id);
   const people = f.s.people ?? [],
     truck = f.s.vehicles[0];
+  life(f);
 
   // The neighbour films the horse and only looks up when the horn goes.
   const neighbour = people.find((p) => p.id === 'neighbour');
@@ -20,6 +22,16 @@ export const quietHours: Score = (f) => {
     f.notes = f.notes.filter((n) => n.key !== 'person:neighbour');
     f.actor('person:neighbour', 'neighbour', neighbour.position, 'film', face(neighbour.position, f.at('hedge')));
     f.light('neighbourPhone', f.at(neighbour.position, 0, 1.35), 9, 1.6, 0xbfd8ff);
+  }
+
+  // The parcel box by the north door. The light on it is green for as long as somebody upstairs keeps a hand on the buzzer.
+  if (act === 0) {
+    const open = f.active('box') || f.has('home/box');
+    f.put('buzzer', 'control', BUZZER, { yaw: 0.8 });
+    f.put('parcelBox', 'crate', f.at(BOX, 0, -0.9, 0), { yaw: 0.8 });
+    f.put('parcelLed', 'led', f.at(BOX, 0, -0.3, 0), { size: 0.5 });
+    f.light('parcelLight', f.at(BOX, 0, 0.1, 0), open ? 26 : 7, 3, open ? 0x58ff7a : 0xff4a32);
+    f.light('buzzerLight', BUZZER, open ? 9 : 4, 1.6, open ? 0x58ff7a : 0xffb060);
   }
 
   // The mechanic has his head under the hood until it runs.
@@ -82,12 +94,35 @@ export const quietHours: Score = (f) => {
     // Somebody left his headlights on, straight into the passage and into the dust.
     if (f.has('big/front') && !wing) f.light('headlights', court(LANE + 0.3, MOUTH - 3.4, 1.1), 5200, 28, 0xfff1da);
     if (out) {
-      const lit = since('lot', 3.6);
-      if (lit > 0) {
-        f.put('lotFire', 'blaze', [3602.4, -32, -337.6], { size: 5 * lit });
-        f.light('lotGlow', [3599.6, -28.6, -339.6], 15000 * lit * flicker(2), 50, 0xff7a28, 170);
+      // The car park is fog. Everything one sees in it stands in front of a light, and every light has a reason.
+      // Two cars burn when they come out, one on each side of the way. The third goes when a stone finds it.
+      const burns = since('lot', 0, 0.6),
+        lit = since('lot', 3.6);
+      f.put('lotFire', 'blaze', [3602.4, -32, -337.6], { size: 3.4 * burns + 2.6 * lit });
+      f.light('lotGlow', [3599.6, -28.6, -339.6], (9000 * burns + 8000 * lit) * flicker(2), 50, 0xff7a28, 170);
+      f.put('lotFire2', 'blaze', [3573.4, -32, -339], { size: 3 * burns });
+      f.light('lotGlow2', [3576, -29.2, -341], 9000 * burns * flicker(6), 42, 0xff7a28, 170);
+      if (!wing) {
+        // Somebody was about to drive off. The doors are open, the lights point across the way.
+        for (const [n, at] of ([[3605, -31.4, -351.4], [3605.6, -31.4, -353]] as Vec3[]).entries()) f.put('left/lens' + n, 'led', at, { size: 1.6, far: 170 });
+        f.light('leftBeams', [3600.5, -31, -352.4], 4200, 34, 0xfff0d2, 170);
+        // The riders have torches. In this fog one sees the torch first and then the horse.
+        const t = f.age('big/lot');
+        RIDES.forEach(([after, line, from, to], n) => {
+          const way = Math.sign(to - from),
+            far = from + way * 11.5 * (t - after);
+          if (t < after || way * (far - to) > 0) return;
+          f.put('ride/torch' + n, 'torchFire', court(far + way * 0.4, line + 0.7, 1.9), { far: 170 });
+          f.light('ride/glow' + n, court(far + way * 0.6, line + 0.8, 2.3), 3400 * flicker(n * 3), 24, 0xff8a36, 170);
+        });
       }
     }
+    // Battery lamps over the doors on the ways back from the clubhouse. Without them the last hundred metres are black.
+    if (act === 2)
+      for (const [n, at] of ([[3553.2, -29.2, -350], [3568.2, -29.2, -351.6], [3568, -29.2, -338], [3549.6, -29.4, -361]] as Vec3[]).entries()) {
+        f.put('back/lamp' + n, 'led', at, { size: 1.2, far: 120 });
+        f.light('back/light' + n, f.at(at, 0, -0.3, 0), 1500, 19, 0xffc890, 130);
+      }
     // The shutter goes up, and the light of a staircase falls out under it.
     const lift = since('quiet', 2.5, 2.4);
     if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), 3000 * (act > 1 ? 1 : lift), 20, 0xffc27a);

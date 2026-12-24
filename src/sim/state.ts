@@ -148,6 +148,8 @@ export interface Inventory {
   frame: InputFrame;
   /** The steps of this tick, when it is not just the one in `frame`. */
   moves?: InputFrame[];
+  /** Until this tick whoever he drags may lag behind. */
+  late?: number;
   previous: number;
   slot: number;
   guns: WeaponId[];
@@ -156,6 +158,8 @@ export interface Inventory {
   cooldown: number;
   reload: number;
   stage: number;
+  /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
+  half?: Partial<Record<WeaponId, 1 | 2>>;
   streak: number;
   since: number;
   bleed: number;
@@ -177,6 +181,8 @@ export interface Inventory {
   hits: [number, number];
 }
 export interface Car extends VehicleState {
+  /** Its driver got off in this tick, having come with so many steps. It still takes them, or it would fall behind the ground it stands on. */
+  owes?: number;
   route?: Vec3[];
   waypoint?: number;
   cruise?: number;
@@ -207,6 +213,10 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** The one man, if any, who has had enough. See mercy.ts. */
+    mercy: { next: 1200, slot: -1, id: 0, friend: -1, friendId: 0, kind: '', since: 0, leaves: 0, to: [0, 0, 0] } as import('./mercy.ts').Mercy,
+    /** For each player and contingent, by player id times 8 plus contingent. See manner.ts. */
+    hosts: {} as Record<number, import('./manner.ts').Host>,
     walls: {} as Record<number, Wall>,
     casts: {} as Record<number, Cast>,
     squads: {} as Record<number, Few>,

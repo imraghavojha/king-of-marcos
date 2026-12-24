@@ -5,7 +5,8 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { MEN } from './bed.ts';
-import { across, inBed } from './places.ts';
+import { ANGLER, across, inBed } from './places.ts';
+import { posts } from './posts.ts';
 import { lines } from './lines.ts';
 
 /**
@@ -19,7 +20,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 type P = readonly [x: number, z: number];
 type Anim = (typeof ANIMS)[number];
-interface Leg {
+export interface Leg {
   /** Walks there. Without it he stays where he is. */
   to?: P;
   /** Metres per second. */
@@ -40,7 +41,7 @@ interface Leg {
 interface Way { men: Leg[][]; /** Begins again at this leg. Without it the last leg goes on for ever. */ from?: number }
 /** What comes of it: another list of legs, or `fight`. Nothing: they go on with what they were doing. */
 type Out = string | undefined;
-interface Scene {
+export interface Scene {
   id: string;
   units: UnitId[];
   at: P[];
@@ -82,7 +83,7 @@ export const GRAVES: P = [397, 171.5];
 /** Texas has one river in which this grass grows, and it is this one. */
 export const RICE = { edge: [441.6, 172.4] as P, tub: [463.4, 178.4] as P, bank: [447.2, 213.6] as P };
 export const PLANTS = 6;
-export const ANGLER = { seat: [473.6, 17.6] as P, pool: [436.4, 215.2] as P };
+export { ANGLER };
 
 const beside = (k: number): P => { const [x, z] = BOATS[k]; return [x + 0.55, z + 0.75]; };
 const go = (to: P, pace = 1.2, anim: Anim = 'walk', cue?: string): Leg => ({ to, pace, anim, cue });
@@ -177,13 +178,14 @@ export const scenes: Scene[] = [
       looks: { men: [[stay(6, 'spot', flatOf(inBed(160, 0)))]] },
     },
   },
+  ...posts,
 ];
 /** Ways that are over after a while, and then it goes on as before. */
-const passing: Record<string, number> = { down: 9, prays: 12, looks: 6 };
+const passing: Record<string, number> = { down: 9, prays: 12, looks: 6, glance: 5 };
 
 // ---- Who they are
 export const first = (id: string) => { let n = MEN; for (const s of scenes) { if (s.id === id) return n; n += s.units.length; } throw new Error('No such scene: ' + id); };
-const high = (id: string) => (id === 'vests' ? -37 : id === 'table' ? -39.8 : id === 'leavers' ? -39.5 : -42.5);
+const high = (id: string) => (id === 'vests' ? -37 : id === 'table' ? -39.8 : id === 'leavers' ? -39.5 : id === 'watch' ? -40 : id === 'gang' ? -41 : -42.5);
 /** Right after the column, so that everybody knows them by their number. Each wakes for himself. */
 export const people: Action[] = [
   ...scenes.flatMap((s) => s.units.map((unit, k): Action => ({ spawn: { unit, at: [s.at[k][0], high(s.id), s.at[k][1]], pose: 'guard', wakes: 'hurt', fixed: true, group: 'life/' + s.id, contingent: s.contingent } }))),
@@ -227,8 +229,11 @@ export function stand(w: Way, k: number, start: P, seconds: number): Stand {
 // ---- What they notice
 const alive = (g: Game, i: number) => g.s.army.hp[i] > 0;
 const key = (s: Scene, what = '') => 'life/' + s.id + (what && '/' + what);
-const wayOf = (s: Scene, m: Record<string, number>) => Object.keys(s.ways)[m[key(s, 'way')] ?? 0];
-function change(c: C, s: Scene, way: string) {
+export const wayOf = (s: Scene, m: Record<string, number>) => Object.keys(s.ways)[m[key(s, 'way')] ?? 0];
+/** Soldiers now, or never asked. */
+export const over = (c: C, id: string) => c.counters['life/' + id + '/over'] !== undefined;
+export const facing = code;
+export function change(c: C, s: Scene, way: string) {
   const m = c.counters, g = host(c), v = g.s.army.view;
   m[key(s, 'way')] = Object.keys(s.ways).indexOf(way);
   m[key(s)] = 0;
@@ -242,7 +247,8 @@ function noticed(g: Game, i: number, reach: number): { d: number; at: P } | null
   const v = g.s.army.view;
   let best: { d: number; at: P } | null = null;
   for (const p of g.s.players) {
-    if (p.health <= 0) continue;
+    // Whoever carries a timber belongs here.
+    if (p.health <= 0 || g.s.counters['plank/' + p.id] !== undefined) continue;
     const dx = p.position[0] - v.x[i], dz = p.position[2] - v.z[i], d = Math.hypot(dx, dz);
     if (d > reach * (p.stance === 'crouch' ? 0.55 : 1) || (best && d > best.d) || Math.abs(p.position[1] - v.y[i]) > 5) continue;
     if (d > 2.2 && -dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i]) < d * 0.1) continue;
@@ -288,7 +294,7 @@ function play(c: C, s: Scene) {
   for (const i of men) hurt = own(g, i) || hurt;
   const way = wayOf(s, m), usual = way === '' || passing[way] !== undefined;
   const meet = (out: Out) => { if (out === 'fight') { m[over] = c.tick; c.act(told('life/' + s.id + '/over')); } else if (out !== undefined && out !== way) change(c, s, out); };
-  if (since(c, 'dam/first') > 1 && s.alarm !== undefined && m[key(s, 'alarm')] === undefined) { m[key(s, 'alarm')] = c.tick; delete m[stare]; if (way !== 'free' && way !== 'away') { meet(s.alarm); return; } }
+  if (since(c, 'dam/alarm') > 1 && s.alarm !== undefined && m[key(s, 'alarm')] === undefined) { m[key(s, 'alarm')] = c.tick; delete m[stare]; if (way !== 'free' && way !== 'away') { meet(s.alarm); return; } }
   if (usual && (hurt || men.some((i) => loud(c, v.x[i], v.z[i])))) { delete m[stare]; meet(s.loud); if (m[over] !== undefined) return; }
   // Somebody stands there. They look, and only then does it become something.
   if (usual && way === '' && m[stare] === undefined && c.tick % 5 === 0 && c.tick > (m[key(s, 'used')] ?? 0)) {
@@ -340,7 +346,7 @@ const garden: Way = { from: 0, men: [[stay(9, 'idle'), go([447, 178.6], 1.15), g
 const saved: Way = { men: [[go([452, 186], 3.2), go([453, 200], 3.2), go(RICE.bank, 3.2), stay(600, 'idle')]] };
 const packs: Way = { men: [[stay(5, 'idle'), go([486, 21], 1.7), go([512, 26], 1.7), go([546, 29], 1.7), stay(600, 'idle')]] };
 function town(c: C) {
-  const g = host(c), m = c.counters, first = since(c, 'dam/first') >= 0;
+  const g = host(c), m = c.counters, first = since(c, 'dam/alarm') >= 0;
   const move = (id: string, w: Way, start: P, clock: string) => {
     const h = c.person(id);
     if (!h) return;
@@ -410,14 +416,14 @@ function deeds(c: C) {
     const group = a.groups.indexOf('courts');
     for (const q of g.s.acts.squads) if (!q.awake && a.group[q.first] === group) { q.calm = q.wary = true; q.going = undefined; for (let i = q.first; i < q.first + q.count; i++) a.calm[i] = 1; }
   }
-  if (did(c, 'life/vest')) { const p = g.s.players.filter((q) => q.health > 0).sort((p, q) => Math.hypot(p.position[0] - HOOK[0], p.position[2] - HOOK[1]) - Math.hypot(q.position[0] - HOOK[0], q.position[2] - HOOK[1]))[0]; if (p) m['life/vest/on' + p.id] = c.tick; }
+  if (did(c, 'life/vest')) { const p = g.s.players.filter((q) => q.health > 0).sort((p, q) => Math.hypot(p.position[0] - HOOK[0], p.position[2] - HOOK[1]) - Math.hypot(q.position[0] - HOOK[0], q.position[2] - HOOK[1]))[0]; if (p) { m['life/vest/on' + p.id] = c.tick; c.act(told(`life/vest/on/${p.id}`)); } }
   if (did(c, 'life/bucket')) plant(c, 2);
   boats(c);
   // Half of it was sawn through last night. Whoever sees the saw needs little more than half the time.
-  if (c.work('wedge0') > 0 && c.work('wedge0') < 0.5 && mark(c, 'life/saw')) m['work/wedge0'] += SAWN * 8 * 30;
+  if (c.work('wedge0') > 0 && c.work('wedge0') < 0.5 && mark(c, 'life/saw')) m['work/wedge0'] += SAWN * SAWS * 30;
   begun(c);
 }
-export const SAWN = 0.4;
+export const SAWN = 0.4, SAWS = 14;
 /** The one that whoever stands there would light next. One foot in the wrong place, and there is one less. */
 function boats(c: C) {
   const g = host(c), m = c.counters, prop = c.prop('life/boat');

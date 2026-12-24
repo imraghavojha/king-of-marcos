@@ -92,6 +92,8 @@ export const areas = {
   /** Where the red standard flies, and where the first stone goes. */
   corner: mark(spot(12, -15.2, 9.6)),
   radio: mark(spot(12, 4.9, 5.1), 2),
+  /** On top of the hill stairs, the highest place there is. */
+  mast: mark(spot(12, 1.1, -5.4, 2.83), 2),
   // ---- Floors
   eleven: floor(11), ten: floor(10), nine: floor(9), eight: floor(8), seven: floor(7), six: floor(6), five: floor(5), four: floor(4), three: floor(3),
   two: slab(podium, levels[1] - 0.5, levels[1] + 2),
@@ -101,6 +103,11 @@ export const areas = {
   tenWest: mark([134, levels[9], 67.5], 3),
   nineEast: mark([153.638, levels[8], 53.775], 3),
   nineWest: mark([134, levels[8], 67.5], 3),
+  /** Behind the door that no longer opens, and in front of it. */
+  post: mark(spot(9, -5.4, -12.3), 3), door: mark(spot(9, -5.4, -9.8), 2.2),
+  /** The desk with his book on it. */
+  book: mark(spot(9, 1.7, 4.3), 2), pane: mark(spot(9, -3.6, 12.6), 2), handle: mark(spot(9, 8.4, 1.4), 2),
+  bar: mark(spot(10, 1.7, 4.3), 2.2),
   /** The part of the eighth floor that goes, and the part that stays. */
   leans: part(8, -16.2, 0.8, -2.2, 11.4), stays: part(8, -0.6, 0.8, 10, 11.4),
   edge: mark(spot(8, 3, 4.6)), boards: mark(spot(8, -4, 4.4)), cracks: part(8, -6.6, 1, 4.8, 8.4),
@@ -109,8 +116,11 @@ export const areas = {
   sixWindow: mark([134, levels[5], 67.5], 3),
   loom: mark(spot(5, -3, 3.2), 4),
   stores: part(4, -16, 0.6, 10, 11.4),
+  liftDoor: mark(spot(5, -3, -0.7), 2.4), lift: mark(spot(5, -3, -3.4), 2),
   ward: part(3, -16, -15, 10, 11.4),
   surgeon: mark(spot(3, 2.6, 3.4), 2),
+  /** Behind the van, up the bank from the far end of the bridge: where they put down whoever they have carried out. */
+  litter: mark([95.6, -23.3, 27.4], 2.6),
   // ---- Podium
   hillDoor: mark([133.683, -25.69, 53.013], 3),
   bridge: slab(box(20, -9, 35, 6), levels[2] - 0.6, levels[2] + 2),
@@ -136,7 +146,9 @@ export const areas = {
 const wood = (level: number, x: number, y: number, up: number, half: Vec3, health: number, turn = 0): Panel => ({
   kind: 'partition', surface: 'wood', build: 'woodPost', center: spot(level, x, y, up), half, yaw: TURN + turn, pitch: 0, storey: level - 1, health, mass: 60, supports: [], need: 0, outline: null, opening: null,
 });
-export const piles = [{ id: 90001, level: 9, x: 2.02, holds: true }, { id: 90002, level: 8, x: -6.18, holds: true }, { id: 90003, level: 6, x: 2.02, holds: false }];
+export const piles = [{ id: 90001, level: 9, x: 2.02, holds: true }, { id: 90002, level: 8, x: -6.18, holds: true }, { id: 90003, level: 6, x: 2.02, holds: false },
+  // On four they have stacked what they mean to send down by the lift on both stairs. Below that is the hospital, and nobody is to walk through it.
+  { id: 90004, level: 4, x: -6.18, holds: true }, { id: 90005, level: 4, x: 2.02, holds: true }];
 const HOLDS = 1e9;
 const heaps: CompiledBuilding[] = piles.map(({ id, level, x, holds }) => {
   const [X, Z] = flat(x, -1.9), y = levels[level - 1];
@@ -157,6 +169,11 @@ export const RAILS: [x: number, y: number, turn: number][] = [
 export const CORNERS = [[-22, 0.4, -9, 16.5], [3, -20, 15, -8]];
 export const cornerOf = ([x, y]: readonly number[]) => CORNERS.findIndex(([a, b, X, Y]) => x > a - 1 && x < X + 1 && y > b - 1 && y < Y + 1);
 const rails = (corner: number) => RAILS.filter((r) => cornerOf(r) === corner).map(([x, y, turn]): [number, number, number, Vec3] => [x, y, turn, [1.05, 0.5, 0.05]]);
+/** Shelves of the archive on two: x, y, turn. The saws are in the hall between y 2 and 8, the ropes behind the rows around it. */
+export const SHELVES: [x: number, y: number, turn: number][] = [
+  [-11.6, 8.6, 0], [-6.6, 8.9, 0], [0, 8.9, 0], [5, 8.9, 0], [10, 8.6, 0], [-9.2, 11.4, 0], [-3.4, 11.6, 0], [3, 11.6, 0], [8.2, 11.4, 0],
+  [-12.4, 4.6, Math.PI / 2], [-12.4, -0.6, Math.PI / 2], [9.4, 4.8, Math.PI / 2], [9.4, -0.4, Math.PI / 2], [-7.4, -11, 0], [-2.4, -11, 0], [2.8, -11, 0], [7.8, -11, 0],
+];
 /** What stands about in the big rooms: cover, and nothing anybody walks through. x, y, turn, then half its size. The stage dresses it. */
 export const FURNITURE: { id: number; level: number; stage?: number; surface: Panel['surface']; list: [x: number, y: number, turn: number, half: Vec3][] }[] = [
   { id: 90021, level: 12, stage: 0, surface: 'metal', list: rails(0) }, { id: 90022, level: 12, stage: 1, surface: 'metal', list: rails(1) }, { id: 90023, level: 12, surface: 'metal', list: rails(-1) },
@@ -166,6 +183,8 @@ export const FURNITURE: { id: number; level: number; stage?: number; surface: Pa
   // The copier two of them play with.
   { id: 90015, level: 4, surface: 'metal', list: [[6.4, 3.2, 0, [0.42, 0.51, 0.35]]] },
   { id: 90014, level: 4, surface: 'wood', list: [[-14.6, 4.7, 0, [1.15, 0.66, 2.4]]] },
+  // The archive: shelves up to the ceiling's pipes, in rows with aisles between them. Nobody sees through paper.
+  { id: 90016, level: 2, surface: 'wood', list: SHELVES.map(([x, y, turn]): [number, number, number, Vec3] => [x, y, turn, [2.1, 1.05, 0.24]]) },
 ];
 const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list }) => ({
   id, name: 'Furniture of floor ' + level, hero: false, enterable: false, min: [112, levels[level - 1] - 1, 30] as Vec3, max: [170, levels[level - 1] + 3, 90] as Vec3,
@@ -178,13 +197,40 @@ const boards = (y: number, Y: number) => Array.from({ length: 5 }, (_, i): Panel
   return wood(8, -1.72 + 0.09 * (i % 2), y + long * (i + 0.5), 1.66, [long / 2 + 0.04, 1.62, 0.09], HOLDS, Math.PI / 2 + 0.02 * ((i % 3) - 1));
 });
 const hoarding: CompiledBuilding = { id: HOARDING, name: 'Hoarding on floor 8', hero: false, enterable: false, min: [112, levels[7] - 1, 30], max: [170, levels[7] + 4, 90], panels: [...boards(0.1, 11.6), ...boards(-15.3, -8.1)] };
-export const structures: CompiledBuilding[] = [...heaps, ...furniture, hoarding];
+/** The guard's door on nine. The house stands askew, and the frame has closed on it. It takes a bar, or a hole in the wall beside it. */
+export const DOOR = 90041, DOORWAY = { x: -5.42, y: -10.68, wide: 0.78 };
+const jammed: CompiledBuilding = { id: DOOR, name: 'Door on floor 9', hero: false, enterable: false, min: [112, levels[8] - 1, 30], max: [170, levels[8] + 4, 90], panels: [wood(9, DOORWAY.x, DOORWAY.y, 1.27, [DOORWAY.wide, 1.27, 0.05], 420)] };
+/**
+ * The lift shaft between the two stairs, from five to three: its slabs are missing from the beginning (OPEN). The car hangs on one
+ * side of it, a basket of stones on the other. People ride on the car's roof, and what they load goes there too.
+ */
+export const SHAFT = { x: -3, half: 1.8, front: -1.66, back: -8.24, middle: -5.05, tall: 2.4 };
+export const LIFTDOORS: Record<number, number> = { 5: 90051, 4: 90052, 3: 90053 };
+const metal = (level: number, y: number, up: number, half: Vec3): Panel => ({ ...wood(level, SHAFT.x, y, up, half, HOLDS), surface: 'metal' });
+const lift: CompiledBuilding[] = [
+  ...Object.entries(LIFTDOORS).map(([level, id]) => ({ id, name: 'Lift door on floor ' + level, panels: [metal(+level, SHAFT.front, 1.6, [SHAFT.half, 1.6, 0.05])] })),
+  { id: 90054, name: 'Lift shaft', panels: [5, 4, 3].map((level) => metal(level, SHAFT.back, 1.7, [SHAFT.half, 1.7, 0.05])) },
+].map((q) => ({ ...q, hero: false, enterable: false, min: [112, levels[2] - 1, 30] as Vec3, max: [170, levels[5], 90] as Vec3 }));
+/**
+ * Boards on their edge between the two flights of a stair. They hold what the sappers have hung there, and nobody steps across the gap
+ * and falls three floors. On the hill stairs all the way, on the pond stairs only below the half that leans.
+ */
+export const RAILINGS = [...[2, 5, 6, 7, 8, 9].map((level) => ({ id: 90070 + level, level, x: 1.1 })), { id: 90062, level: 2, x: -7.1 }];
+const between: CompiledBuilding[] = RAILINGS.map(({ id, level, x }) => ({
+  id, name: 'Boards between the flights on ' + level, hero: false, enterable: false, min: [112, levels[level - 1] - 1, 30], max: [170, levels[level] + 1, 90],
+  panels: [wood(level, x, -3.5, 1.7, [1.8, 1.65, 0.05], 400, Math.PI / 2)],
+}));
+/** Under the lowest flight of both stairs the ground is a metre lower than the floor, with no step up. Plates over it. */
+const plates: CompiledBuilding = { id: 90061, name: 'Plates under the stairs', hero: false, enterable: false, min: [112, levels[0] - 2, 30], max: [170, levels[0] + 1, 90], panels: [-7.1, 1.1].map((x) => ({ ...wood(1, x, -4.6, -0.06, [2, 0.05, 3.3], HOLDS), surface: 'metal' as const })) };
+export const structures: CompiledBuilding[] = [...heaps, ...furniture, hoarding, jammed, ...lift, ...between, plates];
 
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;
 export const NET = 11.02;
+/** The slabs of the lift shaft on five, four and three. */
+export const SLABS = [847, 734, 577];
 /** Open before anybody came: the window over the timber ramp, the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. The last three belong to the lobby's curved wall and stand outside it, where they shut somebody in. */
-export const OPEN = [104, 819, 820, 1043, 1044, 956, 1065, 1425, 1529, 1658, 1403, 1526, 1628, 1712, 1713, 1714];
+export const OPEN = [104, 819, 820, 1043, 1044, 956, 1065, 1425, 1529, 1658, 1403, 1526, 1628, 1712, 1713, 1714, ...SLABS];
 /** The bay on eight that the third net hangs in front of. The first jolt breaks it out. */
 export const BAY8 = [1267, 1268];
 /**
@@ -257,6 +303,20 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
   { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, -3, out.hill[1] * -8], ease: 'fall' },
   { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, -27, out.hill[1] * -22], ease: 'linear' },
 ];
+/** How far the lift goes, and when, in seconds of the piece: a storey is 3.66. `STOP` is where its floor is level with four. */
+export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels[3];
+/** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
+export const JAM = 34, CLINGS = 27, CAUGHT = 4.77;
+export const RIDE: [t: number, down: number, ease: 'smooth' | 'linear' | 'fall' | 'stop'][] = [[0.8, 0, 'linear'], [6, STOP, 'linear'], [22, STOP, 'linear'], [JAM, CAUGHT, 'linear'], [JAM + CLINGS, CAUGHT, 'linear'], [JAM + CLINGS + 9, FAR, 'linear']];
+/** Its roof is a grating to stand on, with a mesh towards the basket so that nobody steps off that way. */
+const car: Block[] = (() => {
+  const { half, front, middle, tall } = SHAFT, deep = (front - middle) / 2 - 0.1;
+  return [
+    { at: [0, -0.06, 0], half: [half - 0.06, 0.06, deep], look: 'steel', surface: 'metal' }, { at: [0, -tall, 0], half: [half - 0.06, 0.08, deep], look: 'steel', surface: 'metal' },
+    { at: [0, 1.1, deep + 0.1], half: [half - 0.06, 1.1, 0.14], look: 'none', surface: 'metal' },
+    ...[-1, 1].map((s): Block => ({ at: [s * (half - 0.1), -tall / 2, 0], half: [0.04, tall / 2, deep], look: 'steel', surface: 'metal' })),
+  ];
+})();
 export const course: CourseDef = {
   pieces: [
     // Four storeys of it. Steps that each go twice as far as the last, and between them it never quite stands still. The pond side
@@ -281,7 +341,7 @@ export const course: CourseDef = {
         { t: 3.6, what: 'creak', at: [0, 7, -5], energy: 0.6 }, { t: 4.4, what: 'hit', at: [-7, 0, -4], energy: 0.7 }, { t: 5.8, what: 'creak', at: [3, 7, -4], energy: 0.6 },
         { t: 6.9, what: 'crack', at: [7.8, 3.7, -5], energy: 0.6 }, { t: 7.9, what: 'hit', at: [-7, 0, -4], energy: 0.9 }, { t: 9.2, what: 'crack', at: [0, 7, -7], energy: 0.5 },
         { t: 10.2, what: 'creak', at: [0, 7, -5], energy: 0.8 }, { t: 11.1, what: 'hit', at: [-7.8, 0, 0], energy: 1 }, { t: 13, what: 'creak', at: [4, 7, -5], energy: 0.8 },
-        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: HANGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: HANGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: HANGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
+        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: CLINGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: CLINGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: CLINGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
       ],
     },
     // What is left of a wall hangs from the ceiling at the torn edge of eight, beside the way out. It goes over with the half and down with it, both sides
@@ -309,6 +369,21 @@ export const course: CourseDef = {
       ],
       cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 4, 0], energy: 0.2 }],
     },
+    // The lift. Down it goes by a hand's breadth at a time, stops level with four because somebody there has pulled the brake, and goes on
+    // to three when he lets go. `then` is what happens if they notice who is on the roof. shaft.ts has the times.
+    { id: 'car', at: spot(5, SHAFT.x, (SHAFT.front + SHAFT.middle) / 2 - 0.05), yaw: TURN, blocks: car, keys: RIDE.map(([t, down, ease]) => ({ t, move: [0, -down, 0] as Vec3, ease })),
+      cues: [{ t: 0.4, what: 'creak', energy: 0.3 }, { t: 3.4, what: 'creak', energy: 0.2 }, { t: 6, what: 'crack', energy: 0.3, dust: 0.05 }, { t: 22, what: 'creak', energy: 0.3 }, { t: 30, what: 'creak', energy: 0.2 }, { t: JAM, what: 'crack', energy: 0.45, dust: 0.1 }, { t: JAM + CLINGS + 0.2, what: 'crack', energy: 0.35, dust: 0.05 }, { t: JAM + CLINGS + 9, what: 'crack', energy: 0.35, dust: 0.1 }],
+      then: { keys: [{ t: 1.7, move: [0, -FAR, 0], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.6, dust: 0.1 }, { t: 1.7, what: 'hit', energy: 0.8, dust: 0.3 }] } },
+    // The scissor gate somebody pulls shut before it goes. It rides along.
+    { id: 'gate', on: 'car', at: [0, 0, 0], late: true, keys: [{ t: 0.1, move: [0, 0, 0] }], blocks: [{ at: [0, 1.1, (SHAFT.middle - SHAFT.front) / 2 - 0.12], half: [SHAFT.half - 0.06, 1.1, 0.2], look: 'none', surface: 'metal' }] },
+    // The landing over each flight comes down across the top of it. What is behind that is a hole of seven metres.
+    ...[-6.18, 2.02].map((x, k): CourseDef['pieces'] extends (infer P)[] | undefined ? P : never => ({ id: 'landing' + k, at: spot(5, x, -1.9), yaw: TURN, late: true, keys: [{ t: 0, move: [0, 3, 0] }, { t: 0.5, move: [0, 0, 0], ease: 'slam' }],
+      blocks: [{ at: [0, 1.15, 0], half: [1.02, 1.2, 0.16], look: 'concrete', surface: 'concrete' }, { at: [-1.0, 1.5, 1.6], half: [0.08, 1.6, 1.7], look: 'concrete', surface: 'concrete' }], cues: [{ t: 0.5, what: 'hit', energy: 0.6, dust: 0.4 }] })),
+    // Across the lane between their blocks, until somebody has looked into the van. Then four men lean on it.
+    { id: 'wagon', at: [108.9, -34.1, 84.5], yaw: 0.1, keys: [{ t: 0.6, move: [0, 0, 0] }, { t: 4.4, move: [6.6, 0, 0], ease: 'smooth' }], cues: [{ t: 0.6, what: 'creak', energy: 0.3 }, { t: 2.6, what: 'creak', energy: 0.2 }],
+      blocks: [{ at: [0, 0.95, 0], half: [2.3, 0.35, 0.8], surface: 'wood', look: 'wood' }, { at: [0, 0.4, 0], half: [1.9, 0.4, 0.15], surface: 'wood', look: 'none' }] },
+    { id: 'stones', at: spot(2, SHAFT.x, (SHAFT.middle + SHAFT.back) / 2, 0.1), yaw: TURN, blocks: [{ at: [0, 0.55, 0], half: [1.3, 0.55, 1.1], surface: 'wood', look: 'wood' }, { at: [0, 1.2, 0], half: [1.1, 0.25, 0.9] }],
+      keys: RIDE.map(([t, down, ease]) => ({ t, move: [0, down, 0] as Vec3, ease })), then: { keys: [{ t: 1.7, move: [0, FAR, 0], ease: 'slam' }] } },
     // The ground floor under the bridge ends in the hillside. This is how the Guild carries its timber in, and the short way out to the van.
     { id: 'ramp', at: spot(1, RAMP.x, RAMP.y, 0.97), yaw: TO.hill, blocks: [{ at: [0, -0.1, 0], half: [1.2, 0.1, 3.05], pitch: 0.33, surface: 'wood', look: 'wood' }], keys: [] },
     // What three stones leave of the canopy. Until then it lies under the ground.
@@ -319,8 +394,8 @@ export const course: CourseDef = {
     },
   ],
   edges: [
-    // The torn side of the half that stays, as far as there is room to stand above it: desks stand at both ends. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
-    ...([['lip', 0.7, 7.8], ['lipBack', -12.3, -8.8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
+    // The torn side of the half that stays, from the wall of the stairs to the windows. Where a desk stands above him, the hand leads him along to where there is room. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
+    ...([['lip', -2.3, 11.8], ['lipBack', -12.8, -8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
       id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],

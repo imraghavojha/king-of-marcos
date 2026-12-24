@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
+import { lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
@@ -17,7 +18,7 @@ const SEAT: Record<VehicleId, [back: number, height: number]> = {
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
 /** Half width, height and half length of the engines, in the order of their kind. */
-const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2, 7, 2.2], [1.1, 2.1, 0.3]];
+const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
 const DEATH = ANIMS.indexOf('death');
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
@@ -58,6 +59,7 @@ export class ChaseCamera {
   /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
   guide: { at: Vec3; pull: number; wider: number; back: number } | null = null;
   private idle = 0;
+  private dip = 0;
   private lean = 0;
   private wider = 0;
   private further = 0;
@@ -118,7 +120,7 @@ export class ChaseCamera {
     this.side = ease(this.side, this.shoulder, 11, dt);
     this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
-    const low = !driving && player.stance === 'crouch';
+    const low = !driving && player.stance === 'crouch' && !player.under;
     this.height = ease(this.height, driving ? seat[1] : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
@@ -146,6 +148,8 @@ export class ChaseCamera {
     let beside = Math.max(0, Math.min(Math.abs(wantSide), room));
     // Next to a window the ray goes through the opening, and the point beside the shoulder stands inside the wall.
     while (!driving && beside > 0 && world?.blocked(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside, 0.15, 0.2)) beside = Math.max(0, beside - 0.08);
+    // Nor behind the boards of an engine.
+    while (!driving && beside > 0 && this.inEngine(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside)) beside = Math.max(0, beside - 0.08);
     const side = sign * beside;
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
     const over = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side] as Vec3, rise = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z);
@@ -169,6 +173,8 @@ export class ChaseCamera {
     // The blow drives the lens back too, as far as there is room.
     const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
+    // Under water with him, and out of it with him.
+    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
 
     camera.position.fromArray(this.position);
     camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
@@ -195,18 +201,21 @@ export class ChaseCamera {
 
   /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
   private beforeEngines(from: Vec3, d: Vec3, far: number) {
+    if (!this.army?.engine) return far;
+    for (let t = 0; t < far; t += 0.15) if (this.inEngine(from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t)) return Math.max(0, t - 0.25);
+    return far;
+  }
+  private inEngine(px: number, py: number, pz: number) {
     const v = this.army;
-    if (!v?.engine) return far;
+    if (!v?.engine) return false;
     for (let i = 0; i < v.count; i++) {
       const kind = v.engine[i];
-      if (!kind || (v.x[i] - from[0]) ** 2 + (v.z[i] - from[2]) ** 2 > 200) continue;
+      if (!kind || (v.x[i] - px) ** 2 + (v.z[i] - pz) ** 2 > 200) continue;
       // A tower that has gone over lies beside its wheels, on its right side. The box is the one of 04-new-year/siege.ts.
       const lies = kind === 4 && v.anim[i] === DEATH, [w, h, l] = lies ? [5.1, 3.6, 2.8] : ENGINES[kind - 1], off = lies ? 6.8 : 0, cos = Math.cos(v.yaw[i]), sin = Math.sin(v.yaw[i]);
-      for (let t = 0; t < far; t += 0.15) {
-        const x = from[0] + d[0] * t - v.x[i], y = from[1] + d[1] * t - v.y[i], z = from[2] + d[2] * t - v.z[i];
-        if (y > 0.3 && y < h && Math.abs(x * cos - z * sin - off) < w && Math.abs(x * sin + z * cos) < l) { far = Math.max(0, t - 0.25); break; }
-      }
+      const x = px - v.x[i], y = py - v.y[i], z = pz - v.z[i];
+      if (y > 0.3 && y < h && Math.abs(x * cos - z * sin - off) < w && Math.abs(x * sin + z * cos) < l) return true;
     }
-    return far;
+    return false;
   }
 }

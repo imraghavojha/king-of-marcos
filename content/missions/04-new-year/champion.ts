@@ -4,9 +4,10 @@ import { UNITS } from '../../../src/shared/constants.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { PADS, RING, ringed, things } from './camp.ts';
+import { PADS, RING, ringed } from './camp.ts';
 import { bowl, east, local, north } from './places.ts';
 import { hush, please } from './crowd.ts';
+import { trips } from './riders.ts';
 import { lines } from './lines.ts';
 
 // CHAMPION.md is the design. Hits that count decide a phase and nothing else does: his health only shows how many are
@@ -219,7 +220,7 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       const mid = bowl(RING.x, RING.z);
       go(ctx, i, mid[0], mid[2]);
       if (age % 240 === 200) {
-        cue(ctx, 'champion/waits');
+        if (c.broken === undefined) cue(ctx, 'champion/waits');
         please(ctx, 'idle', 2);
       }
       return;
@@ -307,7 +308,8 @@ function fallen(ctx: MissionContext, i: number, x: number, z: number) {
   if (PADS.some(([X, Z], k) => c['pad/' + k] && flat(bowl(X, Z), x, z) < 3.2)) return true;
   if (c.balk && c.balk > ctx.tick) return true;
   if (g.events.some((e) => e.type === 'explosion' && Math.hypot(e.position[0] - x, e.position[2] - z) < e.radius)) return choice(ctx) !== 'cloak';
-  if (things.some((t) => t.kind === 'wreck' && flat(bowl(t.x, t.z), x, z) < 1.9)) return true;
+  // Carts, stakes, and the tower where it lies: the same that brings any other horse down.
+  if (trips(ctx, x, z)) return true;
   return g.s.vehicles.some((q) => q.kind !== 'horse' && Math.hypot(q.position[0] - x, q.position[2] - z) < 3.4);
 }
 function fall(ctx: MissionContext, i: number) {
@@ -401,7 +403,7 @@ function walking(ctx: MissionContext, i: number, crew: PlayerState[]) {
     c.swing = 0;
     go(ctx, i, mid[0], mid[2]);
     if (ctx.tick % 240 === 0) {
-      cue(ctx, 'champion/waits');
+      if (c.broken === undefined) cue(ctx, 'champion/waits');
       please(ctx, 'idle', 2);
     }
     return;

@@ -112,6 +112,8 @@ For populations and directors: set `army.calm[i] = 1` for a man who should look 
 
 ## How soldiers fight
 
+Each contingent has a way of its own, see [MANNERS.md](MANNERS.md) and [manner.ts](manner.ts). It comes before **Front**, **A few** and **Shield wall** below, which hold for men without a contingent.
+
 Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 'regular' (when left out) or 'hard':
 
 | | easy | regular | hard |
@@ -167,9 +169,25 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 [wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others. Two of a troop walk over at once, and eight in all.
 
+## Bodies, wounds and falls
+
+[body.ts](body.ts), the contract with whoever draws them is [BODY.md](BODY.md). A leg shot makes him limp (half his pace) or go down on one knee for 7 to 12 s, where he still strikes and throws. An arm shot takes what he holds: a weapon (fists reach 1.3 m and do 40%) or, on the left, the shield. A stagger that meets stairs or an edge is a fall, and whoever is pushed into others takes them along. Players only fall when a soldier shoves them (14 ticks of warning) with their back to a drop, under the rules of control.ts. Nobody has more health than before.
+
+## Fear and mercy
+
+[mercy.ts](mercy.ts). Now and then one of them begs, throws his weapon down and backs away, plays dead, or drags a wounded friend out. One such scene at a time, at least 50 s apart, never the Lantern Brothers. Whoever is let go leaves for good once nobody sees him. Whoever is shot has up to three others at the player's throat, and for four minutes nobody gives up. `mission` events `mercy/beg|drops|dead|helps|spared|shot`. `remaining()` does not count men who have given up.
+
+## Chase
+
+[chase.ts](chase.ts). When a player leaves, those called out run at 5.9 m/s (levies), 5.4 (mail) or 4.6 (plate) for five seconds and strike while they run, then they are out of breath. So a jog (4.8) is not safe and a sprint is. Dogs run 8.2 for as long. A shield wall breaks up when he turns his back on it.
+
 ## Watching the roofs
 
 [lookout.ts](lookout.ts). Men with `army.skyward` (from `{ orders: group, lookUp: 3 }` or an answer) shade their eyes and look along the roofs while they stand. Who sees a player more than 2.2 m above him points at him for 2.8 s and sends `mission` with phase `lookout/points` and `at`; those within 12 m turn and look up too. Then the troop does without an arm for 7 s. Animations `spot` and `point`.
+
+## Nobody walks in somebody else
+
+[lanes.ts](lanes.ts). Whoever moves men in poses 7 and 8 along a way (a patrol, a march, a flight, a mission's own mover) puts them on their line in every tick, so two groups on one line would overlap. Each man has a lane beside it, up to 0.95 m, or falls back where there is no room. `leaveLanes()` takes that off before habits, director and acts run, `takeLanes()` puts it on afterwards. A mover need know nothing of it, as long as it runs between the two.
 
 ## Nobody walks on the spot
 

@@ -166,6 +166,8 @@ export interface Snapshot {
   ladders?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
+  /** Soldiers with a wound that lasts, or who have given up. Bits of `what` in src/sim/BODY.md. */
+  maimed?: { id: number; what: number }[];
   /** Telephones that are ringing. Each bursts at tick `until`. */
   phones?: { id: number; position: Vec3; until: number; owner?: PlayerId }[];
   flood?: {startZ:number;endZ:number;frontZ:number;drawdown:number;crest:number};
@@ -190,7 +192,23 @@ export interface Snapshot {
     act?: number; goal?: string } | null;
 }
 
+/** What happened to a body: the contract is src/sim/BODY.md. `who` is a soldier, or a player when `player` is set. */
+export type BodyEvent = {
+  type: 'body'; who: number; player?: true;
+  what: 'stagger' | 'shove' | 'fall' | 'limp' | 'kneel' | 'drop' | 'yield' | 'dead' | 'up';
+  part?: 'head' | 'torso' | 'armL' | 'armR' | 'legL' | 'legR';
+  /** Metres per second, world axes, at the moment of contact. */
+  push: Vec3;
+  /** For how long he is not his own master, and how far the simulation moves him meanwhile. */
+  ticks: number; metres: number;
+  /** Where he was touched. */
+  at?: Vec3;
+  cause?: 'bullet' | 'blast' | 'vehicle' | 'hands' | 'body' | 'kerb';
+  /** The soldier who ran, fell or was thrown into him. */
+  by?: number;
+};
 export type SimEvent =
+  | BodyEvent
   | { type:'collapseWarning'; building:number; panels:number[]; position:Vec3; ticks:number; seed:number }
   | { type:'rangedWarning'; soldier:number; player:number; unit:UnitId; position:Vec3; ticks:number }
   | { type: 'shot'; shooter: PlayerId; weapon: WeaponId; origin: Vec3; direction: Vec3; seed: number }
@@ -236,6 +254,10 @@ export type SimEvent =
   | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
   /** Somebody who would have missed a big moment has been put where it happens. */
   | { type: 'brought'; player: PlayerId; yaw: number }
+  /** Panels that a mission has taken away or put up by hand. Only for whoever walks against them: nothing is seen or heard of it. */
+  | { type: 'walls'; building: number; gone: number[]; back: number[] }
+  /** He is somewhere else from one tick to the next, and nobody said why. The game notices that by itself. A blink hides it. */
+  | { type: 'moved'; player: PlayerId }
   /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
   | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number; dust?: number }
   /** A gas tank stands in the bed of a pickup. */

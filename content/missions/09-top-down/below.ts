@@ -1,0 +1,310 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
+import { COLUMNS, near, stay, turn, unaware } from './life.ts';
+import { lines } from './lines.ts';
+import { freeze, run } from './people.ts';
+import { living, standing, warned } from './tower.ts';
+import { taken } from './cloth.ts';
+
+// Three, two and three again. The saws on two are under their own hospital, and nobody has told them. Whoever stops them, quietly or
+// not, is asked to carry the last man out, over a bridge full of crossbows that nobody lifts. The way out is the way up.
+type C = MissionContext;
+type At = [x: number, y: number];
+/** Ropes on the shores: when all three saws are through, somebody pulls, and the front of the house sits down. */
+export const ROPES: At[] = [[-9.4, 10], [5.4, 10.2], [-4.9, -9.6]];
+export const CAPSTAN: At = [-1.2, 13.4];
+/** The windlass stands on the canopy in front of the windows, or on the lawn if there is no canopy any more. Two men are at it. */
+export const windlass = (fallen: boolean, x = 0): Vec3 => spot(2, CAPSTAN[0] + x, fallen ? 24 : 17, fallen ? -3.94 : 0);
+/** The cot of the last man, and where they put him down. */
+export const COT: At = [-1.2, 3];
+const here = (c: C, level: number) => living(c).filter((p) => floorOf(p) === level);
+const at = (p: PlayerState): At => inTower(p.position[0], p.position[2]);
+const pace = (p: PlayerState) => Math.hypot(p.velocity[0], p.velocity[2]);
+
+// ---- The hospital
+export const asked = (c: C) => since(c, 'ward/asked') >= 0;
+export const pact = (c: C) => since(c, 'ward/pact') >= 0 && since(c, 'pact/broken') < 0 && since(c, 'ward/shot') < 0;
+export const surgeon = (c: C) => {
+  const a = host(c).s.army, code = a.groups.indexOf('wounded');
+  if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.view.unit[i] === unit.surgeon && a.hp[i] > 0) return i;
+  return -1;
+};
+/** What has been said, and that there is nothing left to stay for. */
+export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/moved') > 9 || since(c, 'ward/asked') > 130;
+/** Three of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
+export const LYING: At[] = [[-7.6, 9.6], [6.6, 9.4], [-1.6, 10.2]];
+const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6], [-0.2, 0.2]];
+const lying = LYING.map((_, k) => k).map((k) => 'bed' + k);
+const fetched = (c: C, k: number) => since(c, 'ward/bed/' + k) >= 0;
+export function fetch(c: C) {
+  // Whoever has followed them down here stops at the door like everybody else.
+  if (c.id === 'ward' && since(c, 'ward/shot') < 0) truce(c);
+  if (since(c, 'ward/shot') >= 0 || since(c, 'ward/lit') < 1.2 || since(c, 'ward/pact') >= 0) return;
+  if (mark(c, 'ward/crack')) {
+    c.act({ signal: 'ward/crack' });
+    lying.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
+  }
+  lying.forEach((person, k) => {
+    const h = c.person(person);
+    if (!h || fetched(c, k)) return;
+    if (h.mode === 'carry' && mark(c, 'ward/lifted')) c.act({ signal: 'ward/lifted' });
+    if (near(BEDS[k], inTower(h.position[0], h.position[2])) > 3.2 || Math.abs(h.position[1] - spot(3, 0, 0)[1]) > 2) return;
+    if (h.mode === 'carry') c.act({ person, mode: 'drop' });
+    h.position = spot(3, ...BEDS[k], 0.02);
+    // Nobody lifts him again: for the engine somebody has him already.
+    h.mode = 'drag';
+    mark(c, 'ward/bed/' + k);
+    c.act({ signal: 'ward/bed/' + k });
+  });
+  if (lying.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+}
+export function wardGoal(c: C): Vec3 | string {
+  const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
+  if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
+  const carried = lying.findIndex((id, k) => !fetched(c, k) && c.person(id)?.mode === 'carry');
+  return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(lying[k])!.position;
+}
+/** He is in the middle of something, and has two hands. */
+export function light(c: C) {
+  const q = c.prop('lamp'), on = asked(c) && since(c, 'ward/shot') < 0 && here(c, 3).length > 0;
+  if (q && !c.used('lamp') && q.active !== on) c.act({ setProp: 'lamp', active: on });
+  // It hits the house while he sews. The lamp stays where it is.
+  if (c.work('lamp') > 0.42 && mark(c, 'ward/hit')) {
+    c.act({ signal: 'stone/hit' });
+    c.act({ signal: 'ward/hit' });
+  }
+  if (since(c, 'ward/hit') > 0.7 && mark(c, 'said/higher')) c.act(lines.higher);
+  if (c.used('lamp')) mark(c, 'ward/lit');
+}
+
+/** Whoever has come after them down the tower has no stairs any more. Three is quiet from the moment they step out of the lift. */
+export function alone(c: C) {
+  const g = host(c), v = g.s.army.view;
+  const beds = g.s.army.groups.indexOf('wounded');
+  for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && g.s.army.group[i] !== beds) {
+    const [x, y] = inTower(v.x[i], v.z[i]);
+    if (Math.abs(x + 3) < 15 && Math.abs(y + 2) < 15 && v.y[i] > areas.surgeon.center[1] - 1 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+  }
+}
+
+// ---- The archive on two
+export const cutRope = (c: C, k: number) => c.used('rope' + k);
+const pulled = (c: C, k: number) => since(c, 'rope/gone/' + k) >= 0;
+const left = (c: C) => ROPES.map((_, k) => k).filter((k) => !cutRope(c, k) && !pulled(c, k));
+/** Nothing is left to pull on: cut, or pulled. */
+const at2 = (c: C) => {
+  const a = host(c).s.army, code = a.groups.indexOf('windlass'), men: number[] = [];
+  if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0) men.push(i);
+  return men;
+};
+/** They have their hands full and their backs to the house. */
+function winds(c: C) {
+  const { army: a } = host(c).s, men = at2(c);
+  for (const i of men) {
+    if (a.view.pose[i] !== 4) pose(host(c), i, 'work');
+    a.calm[i] = a.passive[i] = 1;
+    a.view.anim[i] = since(c, 'two/alarm') >= 0 ? anim.operate : anim.idle;
+  }
+  return men.length;
+}
+const over = (c: C) => since(c, 'two/slack');
+export const sawsDone = (c: C) => since(c, 'two/seen') >= 0 && (since(c, 'two/stands') > 2.5 || over(c) > 45);
+/** The middle column is as good as through. Nobody pulls any more, and it goes all the same, if nobody gets the shore back under it. */
+export const BEAM: At = [1.9, 6.6];
+export function beam(c: C) {
+  const q = c.prop('beam'), on = over(c) > 2 && c.id === 'saws' && !warned(c, 6);
+  if (on && mark(c, 'two/leans')) c.act({ signal: 'two/leans' });
+  if (q && !c.used('beam') && q.active !== on) c.act({ setProp: 'beam', active: on });
+  if (c.work('beam') > 0.5 && mark(c, 'two/presses')) c.act({ signal: 'two/presses' });
+  if (c.used('beam') && mark(c, 'two/stands')) c.act({ signal: 'two/stands' });
+}
+export function sawsGoal(c: C): Vec3 | string {
+  const p = standing(c)[0], open = left(c);
+  if (over(c) >= 0) return since(c, 'two/leans') >= 0 && !c.used('beam') ? spot(2, ...BEAM) : 'surgeon';
+  if (!open.length || !p) return spot(2, ...CAPSTAN);
+  // From above there is one way to go, whichever is nearer in a straight line.
+  if (floorOf(p) !== 2) return spot(2, ...ROPES[open[0]]);
+  const from = at(p);
+  return spot(2, ...ROPES[open.sort((a, b) => near(ROPES[a], from) - near(ROPES[b], from))[0]]);
+}
+/** They look at their columns. In front of a man one is seen from far, behind him only when one runs, and between shelves not at all. */
+function notices(c: C, i: number, p: PlayerState) {
+  const v = host(c).s.army.view, me: At = inTower(v.x[i], v.z[i]), d = near(me, at(p)), low = p.stance === 'crouch';
+  if (d > 14) return false;
+  const off = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]) - v.yaw[i], front = Math.cos(off) > 0.5;
+  const far = front ? (low ? 5 : 9) : low ? 1 : pace(p) > 5.2 ? 5.5 : 1.8;
+  return d < far && !host(c).world.covered(p.position[0], p.position[1] + (low ? 0.9 : 1.4), p.position[2], v.x[i], v.y[i] + 1.5, v.z[i]);
+}
+/** Two to a saw, one on each side of the column, and the rest at the shores. They stand like that before anybody comes down. */
+const SAWING: [stands: At, looks: At][] = [[[-6.3, 6.2], COLUMNS[0]], [[-4.1, 6.4], COLUMNS[0]], [[1.3, 6.4], COLUMNS[1]], [[3.5, 6.2], COLUMNS[1]], [[-1.4, 6.6], [-1.4, 8]], [[5.2, 6.8], [5.2, 8]], [[-7.6, 6.8], [-7.6, 8]]];
+function posts(c: C) {
+  if (since(c, 'two/alarm') >= 0 || over(c) >= 0) return;
+  const v = host(c).s.army.view;
+  let k = 0;
+  unaware(c, 'saws', (i) => {
+    if (v.pose[i] === 7) return;
+    const [stands, looks] = SAWING[k++ % SAWING.length];
+    [v.x[i], v.y[i], v.z[i]] = spot(2, ...stands);
+    turn(c, i, looks);
+  });
+}
+export function archive(c: C) {
+  const n = c.counters, down = here(c, 2);
+  if (down.length && c.id !== 'lift' && mark(c, 'two/seen')) {
+    c.act({ signal: 'two/saws' });
+    for (const s of [-1, 1]) c.act({ spawn: { unit: 'engineer', at: windlass(taken(c, 'front'), 1.4 * s), group: 'windlass', fixed: true, pose: 'work', yaw: TO.back } });
+    c.act({ weaponsLowered: false });
+  }
+  if (!down.length || c.tick % 30 === 0) posts(c);
+  const live = down.length > 0 && over(c) < 0 && !warned(c, 6);
+  ROPES.forEach((_, k) => { const q = c.prop('rope' + k); if (q && !c.used(q.id) && q.active !== live) c.act({ setProp: q.id, active: live }); });
+  if (since(c, 'two/seen') < 0) return;
+  const hands = winds(c);
+  if (over(c) >= 0) return;
+  // Nobody is left at the windlass. That is the other way to stop it, and it can be seen from every window at the front.
+  if (!hands && since(c, 'two/seen') > 1 && mark(c, 'two/nobody')) {
+    mark(c, 'two/slack');
+    c.act({ signal: 'two/nobody' });
+    run(c, 'saws', 'life/listener/0');
+    return;
+  }
+  const loud = since(c, 'two/alarm');
+  if (loud < 0) {
+    const g = host(c), v = g.s.army.view;
+    const ran = since(c, 'life/listener/over') >= 0;
+    let up = !ran && down.some((p) => c.posture(p.id) === 'fire') && !(n['two/still'] === 1);
+    unaware(c, 'saws', (i) => {
+      if (v.pose[i] === 7) return;
+      g.s.army.calm[i] = 1;
+      // One is a shadow for a moment before one is a man.
+      if (down.some((p) => notices(c, i, p))) up ||= (n['two/eye'] = (n['two/eye'] ?? 0) + 1) > 34;
+    });
+    if (!up && c.tick % 3 === 0 && n['two/eye']) n['two/eye']--;
+    if (up && mark(c, 'two/alarm')) {
+      c.act({ signal: 'two/alarm' });
+      c.act({ group: 'saws', pose: 'join' });
+      c.act({ group: 'life/listener/0', pose: 'join' });
+    }
+    // All three hang loose. Somebody out there pulls, and everybody looks at the end of the rope.
+    if (!left(c).length && mark(c, 'two/cut')) c.act({ signal: 'two/pull' });
+    if (since(c, 'two/cut') > 1.6 && mark(c, 'two/slack')) {
+      c.act({ signal: 'two/slack' });
+      run(c, 'saws', 'life/listener/0');
+    }
+    if (!ran) return;
+  }
+  // The ropes go out through the front to a windlass on the lawn. Whoever stands there pulls when it gets loud, or a good deal later when he
+  // hears no saw any more: one after the other, the one nobody is at first.
+  const whole = left(c), clock = loud >= 0 ? loud - 11 : since(c, 'life/listener/over') - 26, gone = ROPES.length - whole.length - ROPES.filter((_, k) => cutRope(c, k)).length;
+  if (whole.length && clock > gone * 14) {
+    const alone = (k: number) => Math.min(...living(c).map((p) => near(ROPES[k], at(p))));
+    const k = whole.sort((a, b) => alone(b) - alone(a))[0];
+    mark(c, 'rope/gone/' + k);
+    mark(c, 'two/haul');
+    n['ward/cracked'] = 1;
+    c.act({ signal: 'two/gives/' + k });
+    c.act({ signal: 'stone/hit' });
+    run(c, 'saws', 'life/listener/0');
+  }
+  if (!left(c).length && mark(c, 'two/slack')) c.act({ signal: gone ? 'two/over' : 'two/slack' });
+}
+
+// ---- The last man
+export const carried = (c: C) => since(c, 'last/home') >= 0;
+/** While they were downstairs the others have gone over the bridge. One is left who cannot walk, and the surgeon beside him. */
+export function empties(c: C) {
+  if (since(c, 'ward/pact') >= 0 || since(c, 'ward/shot') >= 0 || !asked(c)) return;
+  const g = host(c), v = g.s.army.view, doc = surgeon(c);
+  if (doc < 0) return;
+  mark(c, 'ward/pact');
+  c.act({ signal: 'ward/empty' });
+  unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
+  [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
+  // Gone with the others. The engine would still let somebody lift them, so they are no longer wounded either.
+  for (const person of lying) {
+    const h = c.person(person);
+    if (!h) continue;
+    c.act({ person, mode: 'hide' });
+    h.kind = 'neighbour';
+  }
+  c.act({ person: 'last', kind: 'wounded', at: spot(3, ...COT, 0.02) });
+  c.act({ weaponsLowered: true });
+}
+export const lastGoal = (c: C): Vec3 | string => { const h = c.person('last'); return !h || carried(c) ? 'van' : h.mode === 'carry' ? 'litter' : h.position; };
+/** Lowered weapons bind only the four. So whoever of the others is near stops as well, looks, and is told by the next man why. */
+export function truce(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (!g.s.weaponsLowered || c.tick % 3) return;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || !living(c).some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 70)) continue;
+    freeze(c, i);
+  }
+}
+/** The bridge sees who is coming and what he has on his back. */
+export function bearers(c: C) {
+  if (since(c, 'ward/pact') < 0) return;
+  const g = host(c), a = g.s.army, v = a.view, h = c.person('last');
+  if (h?.mode === 'carry' && mark(c, 'last/up')) c.act({ signal: 'last/up' });
+  if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
+    if (h.mode === 'carry') c.act({ person: 'last', mode: 'drop' });
+    h.position = [...areas.litter.center];
+    h.position[1] += 0.3;
+    mark(c, 'last/home');
+    c.act({ signal: 'last/home' });
+  }
+  // Somebody has raised a gun. Then it was a war after all.
+  if (!g.s.weaponsLowered && since(c, 'ward/pact') > 0.2 && mark(c, 'pact/broken')) {
+    c.act({ signal: 'pact/broken' });
+    if (!taken(c, 'bridge')) c.act({ group: 'bridge', pose: 'join' });
+  }
+  if (pact(c)) truce(c);
+  if (!pact(c) || taken(c, 'bridge')) return;
+  const code = a.groups.indexOf('bridge'), walks = living(c).filter((p) => { const [x] = at(p); return x > 8 && x < 40 && floorOf(p) === 3; });
+  if (walks.length && mark(c, 'bridge/lowers')) c.act({ signal: 'bridge/lowers' });
+  if (code >= 0) for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
+    if (v.pose[i] !== 6) pose(g, i, 'spectate');
+    a.passive[i] = a.calm[i] = 1;
+    const p = walks.sort((p, q) => near(at(p), inTower(v.x[i], v.z[i])) - near(at(q), inTower(v.x[i], v.z[i])))[0];
+    const close = p && near(at(p), inTower(v.x[i], v.z[i])) < 5;
+    // One after the other, as they come past, takes a knee for him.
+    v.anim[i] = close && h?.mode === 'carry' ? anim.pray : anim.idle;
+    if (p) turn(c, i, at(p));
+  }
+  const doc = surgeon(c);
+  if (doc >= 0) {
+    stay(c, doc, h?.mode === 'wait' && !carried(c) ? 'operate' : 'idle');
+    const p = here(c, 3)[0];
+    if (p) turn(c, doc, h?.mode === 'wait' && !carried(c) ? COT : at(p));
+  }
+}
+
+/** Down on the ground or out in the open: whatever they were asked, they have decided. */
+export function leaves(c: C) {
+  // Over the bridge is where they have been asked to go.
+  const hill = (p: PlayerState) => pact(c) && at(p)[0] > 14;
+  const flights = (p: PlayerState) => { const [x, y] = at(p); return y < -0.9 && y > -8.6 && Math.abs(x + 3) < 6.5; };
+  const gone = standing(c).some((p) => p.stance !== 'air' && !p.carrying && !hill(p) && !flights(p) && (floorOf(p) === 1 || clearance(p.position[0], p.position[2]) > 6));
+  if (!gone) { delete c.counters['leaves']; return false; }
+  mark(c, 'leaves');
+  return since(c, 'leaves') > 4;
+}
+export function belowTalk(c: C) {
+  const t = since(c, 'ward/moved'), ok = since(c, 'ward/shot') < 0;
+  if (ok && since(c, 'ward/crack') > 0.4 && mark(c, 'said/crack')) c.act(lines.crack);
+  if (ok && since(c, 'ward/lifted') > 1.5 && mark(c, 'said/leg')) c.act(lines.leg);
+  if (ok && since(c, 'ward/asked') > 4 && mark(c, 'said/lamp')) c.act(lines.lamp);
+  if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
+  if (ok && t > 5 && mark(c, 'said/ropes')) c.act(lines.ropes);
+  if (since(c, 'two/slack') > 0.8 && !c.counters['ward/cracked'] && !c.counters['two/nobody'] && mark(c, 'said/slack')) c.act(lines.slack);
+  if (since(c, 'two/leans') > 1.6 && mark(c, 'said/leans')) c.act(lines.shore);
+  if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
+  if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
+  if (pact(c) && c.near(spot(3, ...COT), 5) && mark(c, 'said/last')) c.act(lines.last);
+  if (since(c, 'bridge/lowers') > 1.5 && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
+  if (since(c, 'last/home') > 0.8 && mark(c, 'said/home')) c.act(lines.thanks);
+}

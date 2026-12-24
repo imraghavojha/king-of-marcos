@@ -11,6 +11,9 @@ export const starts: Vec3[] = [
   [3521.08, -25.36, -290.45],
   [3518.43, -25.36, -287.41],
 ];
+/** On the wall of the flat, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
+export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
+  BOX: Vec3 = [3506, -30.96, -283];
 /** Behind building 4: every way there crosses the clubhouse, the pool or the east lot. */
 export const truckAt: Vec3 = [3622, -32.8, -376];
 /** Nose along the north lane, which leads round building 4 to the front. */
@@ -39,6 +42,12 @@ export const LAMP: Vec3 = front4(-1.2, -2.2, 3.1);
 /** The middle of the passage behind the hole, and where it comes out. */
 export const LANE = -1.35,
   MOUTH = -14.6;
+/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
+export const RIDES: [after: number, c: number, from: number, to: number][] = [
+  [0.4, -37.5, 34, -52],
+  [0.9, -33.6, -72, 30],
+  [4.6, -36, 40, -52],
+];
 /** From the back gate along River Road and Aquarena to the grass bank, then up. */
 export const road: Vec3[] = [
   [3580, -32.9, -156],

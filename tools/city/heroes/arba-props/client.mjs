@@ -1,5 +1,6 @@
 // The small and soft things of Arba: scans and simulated cloth from library.bin, placed by the props.json of each block.
 // Pieces are merged per room, so a furnished flat costs two or three draws. Each room comes in three depths:
+// The textures are BC7 blocks. Their files end in .bin because the lab and the release copy files by their endings.
 //   0 furniture, seen from far     1 what makes it a home     2 small things, only close by and never on Low
 // const props = await installProps(ctx, { arba: panels }); props.update(dt); props.power(small, lamps); props.break(slug, panel); props.show(set, on); props.dispose();
 import * as THREE from 'three/webgpu';
@@ -10,7 +11,7 @@ import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
 
 // Globs, so that a checkout in which the library has not been built yet still runs, only without its props.
 const library = Object.values(import.meta.glob('./library.json', { eager: true, import: 'default' }))[0];
-const files = import.meta.glob(['./library.bin', './*.bc7'], { eager: true, query: '?url', import: 'default' });
+const files = import.meta.glob('./*.bin', { eager: true, query: '?url', import: 'default' });
 // props.json is the newest build of a block, props.live.json the one that was published with the city. The one that fits the city is used.
 const built = import.meta.glob(['../arba*/props.json', '../arba*/props.live.json'], { eager: true, import: 'default' });
 const REACH = { lean: [24, 9, 0], low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
@@ -81,11 +82,17 @@ const nothing = { cells: [], settled: true, update() {}, power() {}, show() {}, 
 /** `panels` has the number of panels each block has in the running city. Props made for another build of a block are left out. */
 export async function installProps(ctx, panels) {
   const sites = {};
-  for (const [path, s] of Object.entries(built).sort(([a], [b]) => Number(b.includes('.live.')) - Number(a.includes('.live.')))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
+  // A trial build often has as many panels as the published one. `trial` in the address asks for the newest list.
+  const trial = new URLSearchParams(globalThis.location?.search ?? '').has('trial') ? -1 : 1;
+  for (const [path, s] of Object.entries(built).sort(([a], [b]) => trial * (Number(b.includes('.live.')) - Number(a.includes('.live.'))))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
   const slugs = Object.keys(sites);
-  if (!library || !slugs.length || Object.keys(files).length < 3) return nothing;
+  // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
+  const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';
+  if (missing) { console.error(`Arba is empty: ${missing} is missing from this build`); return nothing; }
+  for (const [slug, n] of Object.entries(panels)) if (!sites[slug]) console.error(`${slug} is empty: no props.json fits its ${n} panels in this build`);
+  if (!slugs.length) return nothing;
   const get = (url) => fetch(url).then((r) => { if (!r.ok) throw Error(`${url}: ${r.status}`); return r.arrayBuffer(); });
-  const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bc7', './surface.bc7'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
+  const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bin', './surface.bin'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
   const maps = [array(colour, true, ctx.tier, bc), array(relief, false, ctx.tier, bc)], small = TSL.uniform(1), lamps = TSL.uniform(1), looks = materials(maps, small, lamps);
   const floats = new Float32Array(mesh, 0, library.vertices * STRIDE / 4), bytes = new Uint8Array(mesh, 0, library.vertices * STRIDE), signed = new Int8Array(mesh, 0, library.vertices * STRIDE), indices = new Uint16Array(mesh, library.vertices * STRIDE);
   const reach = ctx.renderer.isStandIn ? REACH.lean : REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();
@@ -163,7 +170,7 @@ export async function installProps(ctx, panels) {
     const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
     if (r.yard) return d < limit;
     // Corridors look into the court through their windows, and only from there can one look in.
-    if (r.court && spot.court) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
+    if (r.court && spot.court) return c.depth ? c.depth < 2 && d < 9 && Math.abs(eye.y - 1.6 - r.floor) < 2 : d < 17 && Math.abs(eye.y - 1.6 - r.floor) < 8;
     if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (spot.inside) {
       if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));
@@ -172,20 +179,29 @@ export async function installProps(ctx, panels) {
     }
     return Boolean(r.windows) && d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
   };
+  const size = new THREE.Vector3();
+  let started = false;
   const api = {
     cells, library,
     /** True once everything in reach is standing. */
     settled: false,
     update() {
       const eye = ctx.camera.position, spots = locate(eye);
-      let waiting = null, best = Infinity;
+      const waiting = [];
       for (const c of cells) {
         c.near = seen(c, eye, spots);
         if (c.mesh) c.mesh.visible = c.near;
-        else if (c.near) { const d = c.box.distanceToPoint(eye) + c.depth * 3; if (d < best) { best = d; waiting = c; } }
+        else if (c.near) waiting.push(c);
       }
-      api.settled = !waiting;
-      if (waiting) build(waiting);
+      api.settled = !waiting.length;
+      if (!waiting.length) return;
+      // The room one is in before the one next door: among those that reach the eye the smallest comes first.
+      const rank = (c) => c.box.distanceToPoint(eye) + c.depth * 3 + Math.min(c.box.getSize(size).x * size.z, 2000) / 1000;
+      waiting.sort((a, b) => rank(a) - rank(b));
+      // At the start everything around the camera at once, while the picture still loads: missions open with a close look at a room.
+      const until = performance.now() + (started ? 0 : 700);
+      started = true;
+      do build(waiting.shift()); while (waiting.length && performance.now() < until);
     },
     power(a, b) { small.value = a; lamps.value = b; },
     show(set, on) { if (on) hidden.delete(set); else hidden.add(set); render.staticChanged(); },

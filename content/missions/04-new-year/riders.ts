@@ -89,7 +89,11 @@ export function circling(ctx: MissionContext) {
     if (who < 0 && alive.length === 1 && Math.hypot(v.x[alive[0]] - p.position[0], v.z[alive[0]] - p.position[2]) > 11 && (c['way/' + v.id[alive[0]]] ?? 0) < 0) who = alive[0];
     if (who < 0) continue;
     const from: Vec3 = [v.x[who], v.y[who], v.z[who]],
-      [ex, ez] = beyond(from, p.position);
+      // Somebody who has lost this round before, or lies there every time, they ride past. It is close enough for the stand.
+      miss = g.s.director.recovering || (c['fell/' + p.id] ?? 0) >= 2 ? 2.7 : 0,
+      far = Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) || 1,
+      at: Vec3 = [p.position[0] + ((p.position[2] - from[2]) / far) * miss, p.position[1], p.position[2] - ((p.position[0] - from[0]) / far) * miss],
+      [ex, ez] = beyond(from, at);
     c['lane/who' + L] = c['lane/last'] = v.id[who];
     c['lane/at' + L] = ctx.tick;
     c['lane/hit' + L] = 0;

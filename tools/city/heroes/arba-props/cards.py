@@ -1255,19 +1255,45 @@ def leak(i):
         yy, xx = np.mgrid[0:H_, 0:W_].astype(float)
         f_ = np.zeros((H_, W_))
         for _ in range(9):
-            x, y, q = W_ * r.uniform(.3, .7), H_ * (r.uniform(.3, .7) if i == 0 else r.uniform(0, .3)), W_ * r.uniform(.10, .22)
+            x, y, q = W_ * r.uniform(.3, .7), H_ * (r.uniform(.3, .7) if i == 0 else r.uniform(0, .3)), W_ * r.uniform(.15, .26)
             f_ = np.maximum(f_, 1 - np.hypot(xx - x, (yy - y) * (1 if i == 0 else 0.45)) / q / 1.5)
         n = np.asarray(Image.fromarray((rng.random((max(2, H_ // 24), max(2, W_ // 24))) * 255).astype("uint8")).resize((W_, H_), Image.BICUBIC), float) / 255
-        f_ = f_ + (n - 0.5) * 0.35
+        f_ = f_ + (n - 0.5) * 0.16
         inside = np.clip(f_ / 0.10, 0, 1)
         rim = np.exp(-((f_ - 0.10) / 0.05) ** 2) + 0.6 * np.exp(-((f_ - 0.32) / 0.04) ** 2)
-        a = np.clip(inside * 0.20 + rim * 0.42 * inside, 0, 0.75)
+        a = np.clip(inside * 0.30 + rim * 0.30 * inside, 0, 0.7)
         edge = np.clip(np.minimum(np.minimum(xx, W_ - 1 - xx), np.minimum(yy if i == 0 else H_, H_ - 1 - yy)) / (W_ * 0.05), 0, 1)
         c.im = Image.fromarray(np.dstack([np.full((H_, W_), v, float) for v in (112, 82, 44)] + [a * edge * 255]).astype("uint8"), "RGBA")
     return f
 
 
 CARDS["mark_leak_0"], CARDS["mark_leak_1"] = (192, 192, leak(0)), (160, 256, leak(1))
+
+
+def mat(base, threads, ink, words=(), stripes=()):
+    """Doormats of other people."""
+    def f(c):
+        c.box(0, 0, 320, 186, base)
+        for y0, y1, t in stripes:
+            c.box(0, y0, 320, y1 - y0, t)
+        for s, y, size in words:
+            c.text(s, 160, y, size, ink, "rock", "mm", 290)
+        r = random.Random(len(words) + len(base) + sum(map(ord, base)))
+        for _ in range(3600):
+            x, y = r.uniform(0, 320), r.uniform(0, 186)
+            c.line([(x, y), (x + r.uniform(-2, 2), y + 4)], r.choice(threads), 0.7)
+        for _ in range(26):  # trodden in the middle
+            x, y, q = 160 + r.gauss(0, 60), 100 + r.gauss(0, 34), r.uniform(5, 16)
+            c.oval(x, y, q, q * 0.6, threads[-1])
+        for s, y, size in words:
+            c.text(s, 160, y, size, ink, "rock", "mm", 290)
+    return f
+
+
+CARDS["doormat_1"] = (320, 186, mat("#4b4a46", ["#41403c", "#575650", "#4b4a46"], "#c9b98a", (("TACOS", 66, 50), ("OR LEAVE", 124, 40))))
+CARDS["doormat_2"] = (320, 186, mat("#5d6a63", ["#54605a", "#6a7770", "#5d6a63"], "#e0d8c2", (), ((18, 34, "#c2b898"), (44, 50, "#2f3a36"), (136, 142, "#2f3a36"), (152, 168, "#c2b898"))))
+CARDS["doormat_3"] = (320, 186, mat("#6d3a30", ["#5f322a", "#7a463a", "#6d3a30"], "#d8c8a4", (("WIPE YOUR", 64, 40), ("PAWS", 122, 54))))
+CARDS["doormat_4"] = (320, 186, mat("#3b4650", ["#343e47", "#46525d", "#3b4650"], "#3b4650"))
 
 
 def draw():

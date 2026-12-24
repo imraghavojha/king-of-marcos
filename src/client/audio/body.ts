@@ -2,17 +2,20 @@ import { Button, type PlayerState, type VehicleState, type WeaponId } from '../.
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { Scene } from './engine.ts';
 import { FLAT } from './mixer.ts';
+import { Steps } from './steps.ts';
+import { airOf } from './under.ts';
 
 const MECH = new Set<WeaponId>(['autoShotgun', 'battleRifle', 'beltFed', 'carbine', 'doubleBarrel', 'fiftyCal', 'huntingRifle', 'leverAction', 'pistol', 'pumpShotgun']);
-interface Track { x: number; z: number; stride: number; reload: number; step: number; stance: string; weapon: string; fall: number; ammo: number; buttons: number }
+interface Track { reload: number; step: number; stance: string; weapon: string; fall: number; ammo: number; buttons: number }
 
 /** Feet, hands and breath of the four players. */
 export class Players {
   private readonly scene: Scene;
   private readonly tracks = new Map<number, Track>();
   private said = 0;
-  constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.tracks.clear(); }
+  readonly steps: Steps;
+  constructor(scene: Scene) { this.scene = scene; this.steps = new Steps(scene); }
+  reset() { this.tracks.clear(); this.steps.reset(); }
 
   update(dt: number) {
     const { ctx, me, mixer } = this.scene;
@@ -20,30 +23,27 @@ export class Players {
       const own = p.id === me, state = own ? ctx.local?.state ?? p : p, at = own ? ctx.local?.position ?? p.position : p.position;
       this.follow(state, at[0], at[1], at[2], own, dt);
       if (!own || p.health <= 0) continue;
-      if (p.health < 34) mixer.hold('heart', 'heart', 0, 0, 0, (34 - p.health) / 6 - 4, FLAT, 1 + (34 - p.health) / 90);
-      if (p.health < 50) mixer.hold('breath', 'player.breath', 0, 0, 0, (50 - p.health) / 8 - 9, FLAT);
+      const [beat, pace] = state.under ? this.scene.under.heart(airOf(state, ctx.level?.world)) : [-Infinity, 1], weak = p.health < 34 ? (34 - p.health) / 6 - 4 : -Infinity;
+      if (Math.max(weak, beat) > -Infinity) mixer.hold('heart', 'heart', 0, 0, 0, Math.max(weak, beat), FLAT, Math.max(pace, weak > -Infinity ? 1 + (34 - p.health) / 90 : 0));
+      // He holds it. That is the whole of it.
+      if (state.under) continue;
+      const lungs = this.scene.tells.lungs(dt, Math.hypot(state.velocity[0], state.velocity[2]), state.stance === 'crouch', state.vehicle !== null), hurt = p.health < 50 ? (50 - p.health) / 8 - 9 : -Infinity;
+      const breath = lungs === -Infinity ? lungs : Math.max(hurt, lungs ?? -Infinity);
+      if (breath > -Infinity) mixer.hold('breath', 'player.breath', 0, 0, 0, breath, FLAT);
     }
   }
 
   private follow(p: PlayerState, x: number, y: number, z: number, own: boolean, dt: number) {
     const { mixer, ground } = this.scene, f = own ? FLAT : 0, trim = own ? -3 : 0;
     let t = this.tracks.get(p.id);
-    if (!t) this.tracks.set(p.id, (t = { x, z, stride: 0, reload: 0, step: -1, stance: p.stance, weapon: p.weapon, fall: 0, ammo: p.ammo, buttons: p.motion?.buttons ?? 0 }));
-    const moved = Math.hypot(x - t.x, z - t.z), speed = moved / Math.max(dt, 0.001);
-    t.x = x; t.z = z;
-    if (p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch') && moved < 1) {
-      const run = speed > 4.4, reach = p.stance === 'crouch' ? 0.62 : run ? 1.32 : 0.82;
-      if ((t.stride += moved) > reach) {
-        t.stride = 0;
-        mixer.play(ground(x, y, z), x, y, z, trim + (p.stance === 'crouch' ? -11 : run ? 2 : -3), f);
-        if (run && Math.random() < 0.5) mixer.play('mail.move', x, y + 1, z, trim - 9, f);
-      }
-    }
+    if (!t) this.tracks.set(p.id, (t = { reload: 0, step: -1, stance: p.stance, weapon: p.weapon, fall: 0, ammo: p.ammo, buttons: p.motion?.buttons ?? 0 }));
+    const swims = this.scene.under.swims(p, x, y, z, own, dt);
+    this.steps.update(p, x, y, z, own, dt, !swims && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch'));
     if (p.stance === 'air') t.fall = Math.max(t.fall, -p.velocity[1]);
     if (p.stance !== t.stance) {
-      if (t.stance === 'air' && t.fall > 2) { mixer.play('land', x, y, z, trim + Math.min(4, t.fall - 5), f); mixer.play(ground(x, y, z), x, y, z, trim + 2, f); }
+      if (t.stance === 'air' && t.fall > 2 && !swims) { this.steps.land(p.id); mixer.play('land', x, y, z, trim + Math.min(4, t.fall - 5), f); mixer.play(ground(x, y, z), x, y, z, trim + 2, f); }
       if (p.stance !== 'air') t.fall = 0;
-      if (p.stunt) { /* stunt.ts */ }
+      if (p.stunt || p.under || swims) { /* stunt.ts and under.ts */ }
       else if (p.stance === 'slide' || p.stance === 'dive') mixer.play('slide', x, y, z, trim, f);
       else if (p.stance === 'mantle') mixer.play(`grab.${ground(x, y + 1, z) === 'foot.metal' ? 'metal' : 'stone'}`, x, y + 1, z, trim, f);
       t.stance = p.stance;
@@ -54,7 +54,8 @@ export class Players {
     if (pressed & Button.melee && p.stance === 'stand' && !p.stunt && p.vehicle === null && p.weapon !== 'knife' && p.weapon !== 'poleaxe') mixer.play(buttons & Button.sprint ? 'kick.swing' : 'shove', x, y + 1, z, trim, f);
     if (p.weapon !== t.weapon) {
       const cut = p.weapon === 'knife' || p.weapon === 'poleaxe';
-      if (own) mixer.play(cut ? 'blade.draw' : MECH.has(p.weapon) ? `mech.${p.weapon}.magIn` : 'pickup.gun', x, y, z, cut ? 0 : -5, f);
+      // With the picture running a gun says itself when it is in the hands (`draw` in touch.ts).
+      if (own && (cut || !this.scene.touch.linked)) mixer.play(cut ? 'blade.draw' : MECH.has(p.weapon) ? `mech.${p.weapon}.magIn` : 'pickup.gun', x, y, z, cut ? 0 : -5, f);
       t.weapon = p.weapon; t.step = -1; t.reload = 0;
     }
     this.reload(p, t, x, y, z, f, dt);

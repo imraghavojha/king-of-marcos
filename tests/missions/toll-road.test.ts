@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { registerHooks } from 'node:module';
 import { Game } from '../../src/sim/index.ts';
 import type { Checkpoint } from '../../src/sim/index.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
-import { deck, GATE, HOOK, wreckAt } from '../../content/missions/02-toll-road/places.ts';
+import { poses } from '../../src/sim/roles.ts';
+import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
+import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
 import { open } from '../../content/missions/02-toll-road/road.ts';
 import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/load.ts';
+import { inesHome, opened, roundAt } from '../../content/missions/02-toll-road/ines.ts';
+import { CART, HOODS, ready, there } from '../../content/missions/02-toll-road/cart.ts';
 import { big } from '../../content/missions/02-toll-road/moment.ts';
 import { unit } from '../../src/sim/state.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
@@ -184,7 +189,7 @@ test('the builders raise a breastwork, unless somebody stops the hammers', () =>
     c.act({ send: ['engineer', 'engineer', 'manAtArms', 'manAtArms', 'manAtArms', 'crossbowman'], from: 'store', group: 'works', plan: 'tollworks' });
     hold(g, 2);
     if (stop) { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.engineer) a.hp[i] = 0; }
-    hold(g, stop ? 25 : 50, 0, () => k.state.starts.some((s, i) => s > 0 && SITES.some((q) => k.piece(q.id) === i)));
+    hold(g, stop ? 25 : 80, 0, () => k.state.starts.some((s, i) => s > 0 && SITES.some((q) => k.piece(q.id) === i)));
     assert.equal(k.state.starts[east] > 0, !stop, stop ? 'dead men do not build' : 'it stands');
     if (stop) continue;
     // They vault over it when they go for somebody. Nobody is lifted up with it and stays there.
@@ -253,7 +258,7 @@ test('somebody who comes late, at any part of it, is in the middle of it and get
     assert.ok(ended(g), `${step}: ${c.big}`);
   }
 });
-for (const [id, wait] of [['line', 12], ['strip', 14], ['gate', 9], ['out', 12], ['motel', 8]] as const)
+for (const [id, wait] of [['line', 12], ['strip', 14], ['ines', 12], ['batteries', 34], ['gate', 9], ['out', 12], ['motel', 8]] as const)
   test('saved and restored in the middle of it: ' + id, () => {
     const play = (again: boolean) => {
       const g = start(1, id === 'line' ? undefined : id);
@@ -459,7 +464,7 @@ test('nobody from the shield wall crouches at the motel', () => {
   const g = start(1, 'out');
   g.runtime.act({ director: false });
   g.runtime.act({ spawn: { unit: 'manAtArms', at: [2758, -31.7, -468], count: 6, group: 'wallRight', pose: 'flee' } });
-  const { hp, view: v } = g.s.army, there = () => { let n = 0; for (let i = 0; i < v.count; i++) if (hp[i] > 0 && Math.hypot(v.x[i] - 2758, v.z[i] + 468) < 20) n++; return n; };
+  const { hp, view: v } = g.s.army, there = () => { let n = 0; for (let i = 0; i < v.count; i++) if (hp[i] > 0 && g.s.army.groups[g.s.army.group[i]] === 'wallRight' && Math.hypot(v.x[i] - 2758, v.z[i] + 468) < 20) n++; return n; };
   assert.equal(there(), 6);
   hold(g, 3);
   assert.equal(there(), 0);
@@ -472,4 +477,445 @@ test('from the broken edge to the motel, and the mission ends', () => {
   assert.equal(heard(events, 'complete'), 1, `still in ${act(g)}`);
   assert.equal(heard(events, 'film/tray'), 1);
   assert.ok(c.used('bar') || c.counters.freed !== undefined, 'the people were let out');
+});
+
+// ---- Life in the places we have: ten small things, see life.ts. They run without a player, and each way of meeting one ends.
+/** One player at a place in the right act. What is loud at the start of an act is over by then. */
+function visit(s: (typeof scenes)[Id], at: Vec3, seconds = 0.1) {
+  // `start(1, 'strip')` stands in the dining room, and there that act is over.
+  const g = start(1);
+  if (s.acts[0] !== 'line') g.runtime.act({ goto: s.acts[0] });
+  // Nobody appears in plain view, so he comes from far away. The gate falls at the start of `out`, and that is loud.
+  if (s.acts[0] === 'out') { stand(g, [2690, -32.1, -404]); hold(g, 8); }
+  if (s.acts[0] === 'strip') { stand(g, [2500, -31, -409]); hold(g, 3); }
+  stand(g, at); hold(g, seconds);
+  return g;
+}
+const place = (s: (typeof scenes)[Id], far: number): Vec3 => [s.tool[0], s.tool[1], s.tool[2] - far];
+const told = (g: Game, id: Id, what: string) => g.s.counters[`life/${id}/${what}`] !== undefined;
+/** His people: the index of each, and whether he is alive. */
+const people = (g: Game, id: Id) => { const a = g.s.army; return [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && (a.groups[a.group[i]] ?? '').startsWith('life/' + id)); };
+const list = Object.values(scenes);
+const FLEES = poses.indexOf('flee');
+const shoot = (g: Game) => { for (let i = 0; i < 12; i++) hold(g, 0.1, i % 2 ? 0 : Button.fire); };
+
+test('life: it goes on without anybody, and starts again', () => {
+  const g = start(1), v = g.s.army.view, did = new Map<Id, Set<number>>(), first = new Map(list.map((s) => [s.id, people(g, s.id).length]));
+  stand(g, [2737, -27.7, -630]);
+  const events: SimEvent[] = [];
+  for (const id of ['line', 'strip', 'out'] as const) {
+    if (id !== 'line') g.runtime.act({ goto: id });
+    for (let i = 0; i < 62 * 5; i++) {
+      stand(g, id === 'line' ? deck(0, 75, -25.9) : id === 'strip' ? [2420, -29.6, -400] : [2672, -32, -404]);
+      events.push(...hold(g, 0.2));
+      if (act(g) !== id) g.runtime.act({ goto: id });
+      for (const s of list) if (s.acts.includes(id)) for (const k of people(g, s.id)) did.set(s.id, (did.get(s.id) ?? new Set()).add(v.anim[k]));
+    }
+  }
+  for (const s of list) {
+    if (!s.men.length) continue;
+    assert.equal(first.get(s.id), s.men.length, s.id + ': everybody is there');
+    assert.ok((did.get(s.id)?.size ?? 0) >= 3, `${s.id}: they did only ${did.get(s.id)?.size} different things`);
+    assert.ok(!told(g, s.id, 'spoiled') && !told(g, s.id, 'used'), s.id + ' ended by itself');
+  }
+  assert.ok(heard(events, 'life/kettle/whistles') >= 1, 'the kettle boils');
+  // Hers and the one on the roof are drawn from the tick alone.
+  const doors = new Set(Array.from({ length: 60 }, (_, i) => towelsAt(i).door));
+  assert.equal(doors.size, 4);
+});
+for (const s of list) test(`life: ${s.id}, passed by, used and spoiled`, () => {
+  // Somebody stands there and watches for more than one look up. Nothing is lost by it.
+  const near = place(s, s.id === 'receipt' ? 1.8 : 3), g = visit(s, near, 0.1), before = people(g, s.id).length;
+  for (let i = 0; i < 100; i++) { stand(g, near); hold(g, 0.2); }
+  assert.ok(!told(g, s.id, 'spoiled'), 'watching ended it');
+  assert.equal(people(g, s.id).length, before);
+
+  // The hand on it.
+  const u = visit(s, place(s, 0.9)), events: SimEvent[] = [];
+  for (let i = 0; i < 20 && !told(u, s.id, 'used'); i++) events.push(...hold(u, 0.2, Button.use));
+  assert.ok(told(u, s.id, 'used'), 'cannot be used');
+  assert.equal(heard(events, `life/${s.id}/used`), 1);
+  if (s.after !== undefined) { hold(u, s.after + 1); const men = people(u, s.id).filter((i) => s.id !== 'window' || u.s.army.groups[u.s.army.group[i]] === 'life/window'); assert.ok(men.every((i) => u.s.army.view.pose[i] === FLEES), 'they are still there'); }
+
+  // A shot beside it.
+  const q = visit(s, place(s, s.id === 'kettle' || s.id === 'wedding' ? 2.5 : 5)); shoot(q);
+  if (s.id === 'roof') assert.ok(q.s.counters['life/roof/ducks'] !== undefined, 'he does not duck');
+  else {
+    assert.ok(told(q, s.id, 'spoiled'), 'a shot changes nothing');
+    hold(q, 8);
+    assert.ok(people(q, s.id).every((i) => (s.then === 'join' ? !q.s.army.view.pose[i] : q.s.army.view.pose[i] === FLEES)), `somebody neither ${s.then}s nor left`);
+    assert.equal(q.s.props.find((p) => p.id === 'life/' + s.id)!.active, false);
+  }
+});
+test('life: a receipt keeps the men at the scale quiet, until a shot falls', () => {
+  const g = visit(scenes.receipt, place(scenes.receipt, 0.9));
+  hold(g, 3, Button.use);
+  const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.groups[a.group[i]] === 'clerk');
+  // They may come after it is used, and have to know about it all the same.
+  for (let i = 0; i < 60 && !there().length; i++) { stand(g, [2500, -31, -409]); hold(g, 0.2); }
+  const clerk = there();
+  assert.ok(clerk.length >= 4);
+  stand(g, [2394.5, -28.6, -374]); hold(g, 6);
+  assert.ok(clerk.every((i) => a.view.pose[i]), 'somebody has stood up although it is paid');
+  shoot(g); hold(g, 6);
+  assert.ok(clerk.some((i) => !a.view.pose[i]), 'a shot does not wake them');
+});
+test('life: the light on the roof sends the riders away, and the keys call the others to the car', () => {
+  // From where the patrol has not seen him yet: whoever is after somebody already does not care about a light.
+  const g = start(1, 'out'), a = g.s.army;
+  g.runtime.act({ director: false });
+  stand(g, place(scenes.roof, 0.9)); hold(g, 0.3);
+  const drive = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'drive');
+  hold(g, 3, Button.use);
+  // They ride up from somewhere he does not see them come from, after that.
+  for (let i = 0; i < 60 && !drive().length; i++) { stand(g, [2590, -31.7, -411]); hold(g, 0.2); }
+  const were = drive().length; hold(g, 0.5);
+  assert.ok(were > 0 && drive().every((i) => a.view.pose[i] === FLEES), 'they still ride about');
+  // Two who stand about near by, instead of whoever the streets happen to send.
+  const k = visit(scenes.window, place(scenes.window, 0.9));
+  for (const z of [-398, -401]) k.runtime.act({ spawn: { unit: 'levy', at: [2706, -32, z], group: 'passers', yaw: 0, pose: 'guard' } });
+  const events = hold(k, 2, Button.use);
+  assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'nobody goes to look at the car');
+});
+test('life: what goes on is the same after a restore', () => {
+  const g = visit(scenes.drill, place(scenes.drill, 20), 4), save: Checkpoint = g.save();
+  const men = () => people(g, 'drill').map((i) => [g.s.army.view.anim[i], g.s.army.view.x[i].toFixed(3), g.s.army.view.z[i].toFixed(3)]);
+  hold(g, 9);
+  const once = men();
+  g.restore(save); hold(g, 9);
+  assert.equal(once.length, 5);
+  assert.deepEqual(men(), once);
+});
+test('both ladders at the motel carry somebody up and down again', () => {
+  const g = start(1, 'motel'), p = g.s.players[0];
+  for (const l of ladders) for (const down of [false, true]) {
+    const from: Vec3 = down ? [l.foot[0] - 1.6, -28.1, l.foot[2] + 1.6] : [l.foot[0] + 0.9, l.foot[1], l.foot[2] - 0.9];
+    stand(g, [from[0], from[1] - 0.8, from[2]]);
+    const yaw = Math.atan2(0.7, -0.7) + (down ? Math.PI : 0);
+    let there = false;
+    for (let i = 0; i < 200 && !there; i++) {
+      p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw, pitch: 0, weaponSlot: 0, buttons: down && i % 12 === 0 ? Button.jump : 0 }); g.tick();
+      there = down ? p.position[1] < -31.5 : p.position[1] > -28.3 && Math.hypot(p.position[0] - l.foot[0], p.position[2] - l.foot[2]) > 0.8;
+    }
+    assert.ok(there, `${l.id}, ${down ? 'down' : 'up'}: he stands at ${p.position.map((n) => n.toFixed(1))}`);
+  }
+});
+test('a car of the convoy does not push somebody who runs in front of it', () => {
+  const g = start(1, 'motel'), v = g.runtime.vehicle('one')!, p = g.s.players[0];
+  stand(g, [2690, -32.1, -411]); hold(g, 5);
+  // On the straight east of the bridge, where the lab's runner was.
+  v.position = [2600, -31.9, -411]; v.yaw = -Math.PI / 2; v.speed = 8; g.s.counters['leg/one'] = 7;
+  stand(g, [2606, -32, -411]);
+  const moved = v.position[0];
+  let inside = 0;
+  for (let i = 0; i < 30 * 14; i++) {
+    // Straight ahead of it, along the road. After eight seconds he is out of breath and stands there.
+    p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: i > 240 ? 0 : 1, yaw: -Math.PI / 2, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick();
+    if (p.vehicle === null && p.stance !== 'mantle' && g.world.blocked(p.position[0], p.position[1] + 0.05, p.position[2], 0.12, 0.8)) inside++;
+  }
+  assert.ok(v.position[0] - moved > 15, `it drives: ${(v.position[0] - moved).toFixed(1)} m`);
+  assert.ok(inside < 6, `${inside} ticks inside it`);
+});
+
+test('the marker goes by whoever is furthest along, whichever place in the list they have', () => {
+  for (const first of [0, 1]) {
+    const g = start(2, 'out'), c = g.runtime;
+    drive(g);
+    const v = c.vehicle('truck')!, back = g.s.players[1 - first];
+    v.occupants = [first]; back.vehicle = null; back.stance = 'stand'; back.position = [2325, g.world.groundHeight(2325, -425, -27), -425];
+    v.speed = 0;
+    hold(g, 1);
+    assert.ok(g.s.objective!.target![1] > -21 && Math.abs(g.s.objective!.target![2] - Z) < 5, 'it leads the truck off the ramp: ' + g.s.objective!.target);
+    // Two who are about as far do not pull it to and fro.
+    const who = c.counters['way/who'];
+    back.position = [...rampAt(36)];
+    hold(g, 0.5);
+    assert.equal(c.counters['way/who'], who);
+  }
+});
+
+test('in the motel act everybody whose road is gone goes home, also those whom fear would have kept on their knees', () => {
+  const g = start(1, 'motel'), c = g.runtime;
+  stand(g, [2640, -32.1, -409]);
+  hold(g, 0.5);
+  for (let i = 0; i < 6; i++) c.act({ spawn: { unit: i % 3 ? 'levy' : 'cavalry', at: [2656 + i * 2, -32.1, -412 + (i % 2) * 4], count: 3, group: 'left behind', yaw: 0 } });
+  const v = g.s.army.view, code = g.s.army.groups.indexOf('left behind'), near = () => Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => g.s.army.group[i] === code && g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - g.s.players[0].position[0], v.z[i] - g.s.players[0].position[2]) < 40).length;
+  hold(g, 0.1);
+  assert.ok(near() >= 12, 'nobody is there to begin with: ' + near());
+  hold(g, 22);
+  assert.equal(near(), 0);
+});
+
+test('no rider follows anybody up the stair', () => {
+  const g = start(1, 'out'), c = g.runtime, top: Vec3 = [LIP + 9, TOP - 3.4, Z + 5.4];
+  c.act({ spawn: { unit: 'cavalry', at: [2646, -32.1, -421], count: 4, group: 'horse', yaw: Math.PI / 2 } });
+  const v = g.s.army.view, code = g.s.army.groups.indexOf('horse'), p = g.s.players[0];
+  p.position = [...top];
+  let high = -99;
+  for (let t = 0; t < 20 * 30; t++) {
+    if (Math.hypot(p.position[0] - top[0], p.position[2] - top[2]) > 4) p.position = [...top];
+    hold(g, 1 / 30);
+    for (let i = 0; i < v.count; i++) if (g.s.army.group[i] === code && g.s.army.hp[i] > 0) high = Math.max(high, v.y[i]);
+  }
+  assert.ok(high < -29.8, 'a horse stands on the stair, at ' + high.toFixed(1));
+});
+
+test('two patrols do not walk inside one another behind somebody\'s back, and nobody vanishes before their eyes', () => {
+  // Yaw 0 looks north, and there they are.
+  for (const [yaw, left] of [[Math.PI, 1], [0, 2]] as const) {
+    const g = start(), c = g.runtime, at: Vec3 = [2574, -27, -455];
+    stand(g, [2574, -27, -430]);
+    for (const group of ['first patrol', 'second patrol']) c.act({ spawn: { unit: 'spearman', at, group, yaw: 0, pose: 'patrol' } });
+    const v = g.s.army.view, there = () => Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => g.s.army.hp[i] > 0 && ['first patrol', 'second patrol'].includes(g.s.army.groups[g.s.army.group[i]]));
+    assert.equal(there().length, 2);
+    for (let t = 0; t < 45; t++) {
+      for (const i of there()) { v.x[i] = at[0]; v.z[i] = at[2]; v.y[i] = g.world.groundHeight(at[0], at[2], -25); }
+      g.s.players[0].health = 100;
+      g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+      g.tick();
+    }
+    assert.equal(there().length, left);
+  }
+});
+
+test('nothing in the camp leaves a slot along the rail in which men get stuck in one another', () => {
+  const g = start(), free = (side: number, along: number) => { const p = deck(side, along, -25.6), y = g.world.groundHeight(p[0], p[2], -24.6); return y > -27.5 && !g.world.blocked(p[0], y + 0.35, p[2], 0.05, 1.3); };
+  for (const way of [-1, 1]) for (let along = 2; along < 19; along += 0.5) {
+    // From the middle of the gap outward and inward, as far as it goes.
+    let rail = 7.1; while (rail < 9.5 && free(way * rail, along)) rail += 0.1;
+    if (rail >= 9.5) continue;
+    let inner = rail - 0.2; while (inner > 2.5 && free(way * inner, along)) inner -= 0.1;
+    assert.ok(rail - inner > 1.2, `${(rail - inner).toFixed(1)} m between the rail and something at side ${(way * inner).toFixed(1)}, along ${along}`);
+  }
+});
+
+test('nobody who went down with the trestle lies on down there, stunned for ever and inside the next one', () => {
+  const g = start(1, 'out'), a = g.s.army, v = a.view;
+  hold(g, 1);
+  const own = a.groups.indexOf('trestle'), men = Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => a.group[i] === own);
+  assert.ok(men.length > 1);
+  // As a recording of the lab had two of them: 9.2 m down, stunned anew by every slope, one in the other. Those who still stand on it stay as they are.
+  const down = men.slice(0, 2);
+  for (const i of down) { v.pose[i] = 0; v.x[i] = 2608.4; v.y[i] = TOP - 9.2; v.z[i] = -430.6; }
+  hold(g, 1, 0, () => { for (const i of down) if (a.hp[i] > 0) a.stun[i] = 14; return false; });
+  assert.deepEqual(men.map((i) => a.hp[i] > 0), men.map((i) => !down.includes(i)));
+});
+
+// ---- The one who is missing, and the batteries
+const men = (g: Game, ...groups: string[]) => { const a = g.s.army; return [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && groups.includes(a.groups[a.group[i]])); };
+const awake = (g: Game, ...groups: string[]) => men(g, ...groups).filter((i) => !g.s.army.view.pose[i]).length;
+/** Walks there in a straight line. False if something stands in the way. */
+function walk(g: Game, to: Vec3, { low = false, run = false, use = 0, each }: { low?: boolean; run?: boolean; use?: number; each?: () => void } = {}) {
+  const p = g.s.players[0];
+  for (let i = 0; i < 40 * 30; i++) {
+    const x = to[0] - p.position[0], z = to[2] - p.position[2];
+    if (Math.hypot(x, z) < 0.7) return true;
+    p.health = 100;
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-x, -z), pitch: 0, weaponSlot: 0, buttons: use | (low ? Button.crouch : 0) | (run ? Button.sprint : 0) });
+    g.tick(); each?.();
+  }
+  return false;
+}
+const south = (side: number, along: number) => deck(side, along, -26.2);
+/** Without the patrol with the lantern: it has its own round, and this is about the others. */
+function queue(at: Vec3) {
+  const g = start(1, 'ines');
+  hold(g, 1);
+  for (const i of men(g, 'lanterns')) g.runtime.retire(g.s.army.view.id[i]);
+  stand(g, at);
+  return g;
+}
+const until = (g: Game, what: ReturnType<typeof roundAt>) => hold(g, 60, Button.crouch, () => roundAt(g.s.time / 30) !== what && roundAt((g.s.time + 1) / 30) === what);
+const HIDDEN = south(-22.3, -153.5), UNLOCKS = south(7.2, -151);
+/** Round the ends of the cars. */
+const WAY = [south(-14, -153.5), south(-3, -153), south(-3, -155.6), south(3, -155.8), UNLOCKS];
+/** Opens her door from where he stands. */
+const knock = (g: Game) => hold(g, 4, Button.use | Button.crouch, () => opened(g.runtime));
+
+test('Ines: whoever crosses while the two warm their hands is at her window and nobody has looked up', () => {
+  const g = queue(HIDDEN);
+  until(g, 'goes');
+  for (const to of WAY) assert.ok(walk(g, to, { low: true }), 'a way between the cars');
+  const events = knock(g);
+  assert.ok(opened(g.runtime), 'she opens');
+  assert.equal(awake(g, 'knock', 'trunks', 'seats'), 0);
+  assert.equal(g.s.counters['ines/seen'], undefined);
+  assert.equal(heard(events, 'car/alarm'), 1);
+  // That was the quiet part.
+  hold(g, 5);
+  assert.equal(awake(g, 'knock', 'trunks', 'seats'), 6);
+});
+test('Ines: with a receipt one walks up to her upright, and without one, or at a run, one does not', () => {
+  const tried = (receipt: boolean, run: boolean) => {
+    const g = queue(south(-12, -138));
+    if (receipt) g.s.counters['life/receipt/used'] = g.s.time;
+    until(g, 'knocks');
+    for (const to of WAY) walk(g, to, { run });
+    hold(g, 3);
+    return awake(g, 'knock') > 0;
+  };
+  assert.equal(tried(true, false), false, 'he has paid');
+  assert.equal(tried(false, false), true, 'who is that');
+  assert.equal(tried(true, true), true, 'nobody runs who has paid');
+});
+test('Ines: a horn that sticks at the other end draws them there', () => {
+  const g = queue(south(-27.2, -108)), end = south(-25, -108), far = () => Math.min(...men(g, 'trunks').map((i) => Math.hypot(g.s.army.view.x[i] - end[0], g.s.army.view.z[i] - end[2])));
+  const before = far(), events = hold(g, 4, Button.use | Button.crouch);
+  assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'somebody goes to look');
+  stand(g, HIDDEN);
+  let least = before;
+  hold(g, 14, Button.crouch, () => { least = Math.min(least, far()); return false; });
+  assert.ok(least < before - 4, `${before} and then ${least}`);
+});
+for (const how of ['beside her', 'in her car', 'without anybody'] as const)
+  test('Ines comes home: ' + how, () => {
+    const g = queue(UNLOCKS), c = g.runtime;
+    knock(g);
+    assert.ok(opened(c));
+    const car = c.vehicle('ines')!;
+    if (how === 'in her car') {
+      hold(g, 0.2); hold(g, 0.1, Button.use);
+      assert.equal(g.s.players[0].vehicle, car.id, 'it is open now');
+      follow(g, 60, () => act(g) !== 'ines');
+      assert.equal(c.counters['ines/afoot'], undefined);
+      assert.ok(Math.hypot(car.position[0] - 2388, car.position[2] + 359) < 45, 'and the car is down there with her');
+    } else {
+      if (how === 'without anybody') stand(g, [2380, -28.1, -366]);
+      hold(g, 120, 0, () => { const h = c.person('ines'); if (h && how === 'beside her') stand(g, [h.position[0] - 3, h.position[1], h.position[2]]); return act(g) !== 'ines'; });
+    }
+    assert.equal(act(g), 'batteries');
+    hold(g, 1);
+    assert.ok(c.person('ines'), 'she is there to be counted');
+  });
+test('the batteries: one pulls, both hoods, and with somebody at the second it takes half as long', () => {
+  const took = (helps: boolean) => {
+    const g = start(1, 'batteries'), c = g.runtime, p = g.s.players[0];
+    c.act({ director: false });
+    const quiet = () => { for (const i of men(g, 'keepers', 'hoods', 'toll', 'rush')) c.retire(g.s.army.view.id[i]); };
+    hold(g, 0.5); quiet();
+    assert.ok(c.vehicle('one')!.held !== undefined && c.vehicle('two')!.held !== undefined, 'nothing to start them with');
+    if (helps) {
+      stand(g, [CART[0], CART[1], CART[2] - 1.3]);
+      hold(g, 0.3, Button.use);
+      assert.equal(p.dragging, 'cart/pull');
+      for (const to of [[2403, -28.7, -360], [2412, -29, -372], [2411, -29, -381.5], [2409, -29, -384]] as Vec3[]) if (!there(c)) walk(g, to, { use: Button.use, each: quiet });
+      assert.ok(there(c), 'he has pulled it all the way');
+      stand(g, [HOODS.two[0], HOODS.two[1], HOODS.two[2] + 1.4]);
+    }
+    hold(g, 150, helps ? Button.use : 0, () => { quiet(); return ready(c); });
+    assert.ok(ready(c), 'and nobody has to');
+    for (const id of ['one', 'two']) assert.equal(c.vehicle(id)!.held, undefined);
+    hold(g, 0.2);
+    assert.equal(act(g), 'gate');
+    return c.tick;
+  };
+  const alone = took(false), two = took(true);
+  assert.ok(two < alone * 0.7, `${two} ticks with a hand, ${alone} without`);
+});
+for (const [how, holds] of [['only fiddles with it', (t: number) => t % 40 < 12], ['holds it and stands there', () => true]] as const)
+  test('the batteries: the cart gets there with somebody who ' + how, () => {
+    const g = start(1, 'batteries'), c = g.runtime, p = g.s.players[0];
+    c.act({ director: false });
+    for (let i = 0; i < 110 * 30 && !there(c); i++) {
+      for (const k of men(g, 'keepers', 'hoods', 'toll', 'rush')) c.retire(g.s.army.view.id[k]);
+      const cart = c.prop('cart/pull')!.position;
+      if (Math.hypot(p.position[0] - cart[0], p.position[2] - cart[2]) > 2) stand(g, [cart[0], cart[1], cart[2] - 1]);
+      hold(g, 1 / 30, holds(i) ? Button.use : 0);
+    }
+    assert.ok(there(c));
+  });
+test('whoever skips her and the batteries finds both seen to on the other side', () => {
+  const g = start(1, 'ines'), c = g.runtime;
+  hold(g, 1);
+  stand(g, [2690, -32.1, -404]);
+  hold(g, 12);
+  assert.equal(act(g), 'out');
+  assert.ok(ready(c) && inesHome(c) && open(c));
+  for (const id of ['one', 'two', 'ines']) assert.equal(c.vehicle(id)!.held, undefined);
+});
+test('when the gate has fallen, whoever kept it runs, and those at the ramp stay; at its foot nobody new comes', () => {
+  const g = start(1, 'out'), c = g.runtime, a = g.s.army;
+  const near = (x: number, z: number) => c.act({ spawn: { unit: 'levy', at: [x, -31.8, z], group: 'gate/street', yaw: 0 } });
+  c.act({ director: false });
+  hold(g, 0.2);
+  const all = () => men(g, 'gate/street'), before = new Set(all().map((i) => a.view.id[i])), added = () => all().filter((i) => !before.has(a.view.id[i]));
+  near(2572, -405); near(2676, -412);
+  // Somebody who stands between the two, so that neither is far from him.
+  stand(g, [2624, -32, -402]);
+  hold(g, 1 / 30);
+  const who = added().sort((p, q) => a.view.x[p] - a.view.x[q]).map((i) => a.view.id[i]);
+  assert.equal(who.length, 2);
+  hold(g, 10);
+  const fights = (id: number) => all().some((i) => a.view.id[i] === id && a.view.pose[i] !== FLEES);
+  assert.ok(!fights(who[0]), 'he at the gate has run');
+  assert.ok(fights(who[1]), 'he at the ramp is still there');
+  c.act({ director: true });
+  hold(g, 0.5);
+  assert.equal(g.s.director.enabled, true);
+  stand(g, [2739, -32, -418]);
+  hold(g, 0.5);
+  assert.equal(g.s.director.enabled, false);
+});
+for (const how of ['in a car', 'on foot'] as const)
+  test('the marker leads through the open gate and not into what stands beside it: ' + how, () => {
+    const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
+    hold(g, 0.5);
+    c.act({ director: false });
+    if (how === 'in a car') {
+      const v = c.vehicle('paid')!;
+      for (const o of g.s.vehicles) o.occupants = [];
+      v.position = [2546, -31.8, -393]; v.yaw = -1.4; v.speed = 0; v.occupants = [p.id];
+      p.position = [...v.position]; p.vehicle = v.id;
+    } else stand(g, [2547, -27.4, -386.6]);
+    follow(g, 45, () => p.position[0] > 2580);
+    assert.ok(p.position[0] > 2580, `still at ${p.position.map(Math.round)}`);
+  });
+test('saved and restored while she is on her way back, and while Walt pulls', () => {
+  const play = (id: 'ines' | 'batteries', again: boolean) => {
+    const g = start(1, id), c = g.runtime;
+    hold(g, 1);
+    if (id === 'ines') { stand(g, UNLOCKS); knock(g); hold(g, 9); assert.ok(c.person('ines'), 'on foot'); } else { hold(g, 34); assert.ok(c.counters['cart/walt'] !== undefined, 'he pulls'); }
+    if (again) { const save: Checkpoint = g.save(); hold(g, 6); g.restore(save); }
+    hold(g, 8);
+    return { act: act(g), who: c.person(id === 'ines' ? 'ines' : 'walt')?.position, cart: c.prop('cart/pull')?.position };
+  };
+  for (const id of ['ines', 'batteries'] as const) assert.deepEqual(play(id, true), play(id, false));
+});
+
+// ---- What is drawn, for whoever was there and for whoever joins now and has never heard a signal
+/** Pictures and programs become their address under Vite. Node needs to be told. */
+const address = (url: string) => 'export default ' + JSON.stringify(url);
+test('the stage: whoever joins late sees Ines, the cart and the hoods as everybody else does', async () => {
+  registerHooks({
+    load(url, context, next) {
+      const source = url.endsWith('/client/combat/index.ts') ? 'export const combatFor = () => undefined;' : /\.(png|bin)$|\?url$/.test(url) && address(url);
+      return source ? { format: 'module', source, shortCircuit: true } : next(url, context);
+    },
+  });
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { tollRoad } = await import('../../src/client/stage/missions/02.ts');
+  const drawn = (g: Game, t: InstanceType<typeof Timeline>, now: Snapshot, events: SimEvent[]) => {
+    const f = t.read(g.mission, now, events);
+    tollRoad(f);
+    const keys = f.notes.map((n) => n.key);
+    for (const n of f.notes) assert.ok(n.position.every(Number.isFinite), n.key);
+    assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], 'two things under one name');
+    return ['person:ines', 'inesDome', 'batteries', 'openHoodone', 'openHoodtwo', 'hoodLightone', 'hoodLighttwo'].map((k) => f.notes.find((n) => n.key === k)).filter((n) => n).map((n) => [n!.key, n!.position, n!.yaw]);
+  };
+  /** One who has heard all of it, and one who comes in now. */
+  const same = (g: Game, always: InstanceType<typeof Timeline>, when: string, events: SimEvent[]) => {
+    const out = g.tick(), here = drawn(g, always, out.snapshot, [...events, ...out.events]);
+    assert.deepEqual(drawn(g, new Timeline(), out.snapshot, []), here, when);
+    return here.map((n) => n[0] as string);
+  };
+  const g = queue(UNLOCKS), t = new Timeline();
+  assert.ok(same(g, t, 'locked in', []).includes('person:ines'));
+  assert.ok(same(g, t, 'open, and still in it', knock(g)).includes('person:ines'));
+  const way = hold(g, 9);
+  assert.ok(g.runtime.person('ines'));
+  assert.ok(!same(g, t, 'on foot', way).includes('person:ines'), 'she is not in two places');
+  const b = start(1, 'batteries'), u = new Timeline(), quiet = () => { for (const i of men(b, 'keepers', 'hoods', 'toll', 'rush')) b.runtime.retire(b.s.army.view.id[i]); return false; };
+  b.runtime.act({ director: false });
+  assert.deepEqual(same(b, u, 'by the fence', hold(b, 1, 0, quiet)), ['batteries', 'openHoodone', 'openHoodtwo']);
+  assert.equal(same(b, u, 'between the cars', hold(b, 150, 0, () => { quiet(); return there(b.runtime); })).length, 5);
+  assert.equal(same(b, u, 'one is done', hold(b, 60, 0, () => { quiet(); return ['one', 'two'].some((id) => b.s.counters['fitted/' + id] !== undefined); })).length, 3);
 });

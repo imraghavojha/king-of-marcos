@@ -1,0 +1,98 @@
+import type { Vec3 } from '../../../shared/types.ts';
+import { UNITS } from '../../../shared/constants.ts';
+import { FIRES, PEOPLE, ROAD } from '../../../../content/missions/04-new-year/road.ts';
+import { bowl, west } from '../../../../content/missions/04-new-year/places.ts';
+import type { Frame, Model } from '../score.ts';
+
+// What the last act of this evening is done with (content/missions/04-new-year/road.ts): fires, what lies beside them, a grave, and how the
+// people of the group walk. Soldiers, riders and people are of the simulation. Call it last, after life(): it changes what they do.
+const WARM = 0xff9c4a, WAX = 0xffb25e, CAVALRY = UNITS.indexOf('cavalry');
+type Put = (key: string, model: Model, x: number, z: number, y?: number, yaw?: number, size?: number, more?: { pitch?: number; roll?: number }) => void;
+
+export function road(f: Frame) {
+  if (!f.is('Out', ROAD, 'complete')) return;
+  camp(f);
+  if (f.is('Out')) return;
+  riders(f);
+  walkers(f);
+}
+/** Seven places where men have stopped. */
+function camp(f: Frame) {
+  FIRES.forEach((q, k) => {
+    const [x, z] = q.at, here = bowl(x, z, -1);
+    if (!f.s.players.some((p) => Math.hypot(p.position[0] - here[0], p.position[2] - here[2]) < 130)) return;
+    const put: Put = (key, model, dx, dz, y = -0.6, yaw = 0, size = 1, more = {}) => f.put(`road/${k}/${key}`, model, bowl(x + dx, z + dz, y), { yaw, size, ground: true, far: 60, ...more });
+    if (q.lantern) {
+      // Two parking bays have a hedge of grass between them. That is where the ground is soft.
+      put('grave', 'grave', 0, 0, -1, west);
+      put('spade', 'spade', 1.2, -1.5, -1, 0.7);
+      put('helmet', 'helmet', -1.05, 0, -0.75, 0.4);
+      const lamp = bowl(x + 0.9, z - 0.9, -0.9);
+      f.put('road/lantern', 'lamp', lamp, { ground: true });
+      f.light('road/lanternLight', f.at(lamp, 0, 0.6), 60 * (0.94 + 0.06 * Math.sin(f.t * 7.3)), 7, WAX, 90);
+      return;
+    }
+    // A shopping trolley or a steel basket, and whatever burns: the lists, mostly.
+    const heat = 0.9 + 0.1 * Math.sin(f.t * 9.1 + k) * Math.sin(f.t * 3.7 + k * 2);
+    put('basket', 'fireBasket', 0, 0, -1, k);
+    f.put(`road/${k}/fire`, 'blaze', bowl(x, z, -0.55), { size: 0.7 });
+    f.light(`road/${k}/light`, bowl(x, z, 0.5), 340 * heat, 13, WARM, 150);
+    // Where the smoke does not go.
+    put('straw0', 'straw', q.men[0][1], q.men[0][2], -0.95, k * 1.3);
+    put('straw1', 'straw', q.men[1][1], q.men[1][2], -0.95, k * 2.1 + 1);
+    put('bag', 'bag', 2.6, 1.8 - k * 0.3, -1, k);
+    if (k % 2) put('bottle', 'bottle', -1.2, 1.4, -0.95, 0, 1, { roll: 1.5 });
+    if (k === 2) {
+      // Three of them have been lifting this for half an hour. With somebody at the other end it is up.
+      const up = f.has('road/helped');
+      put('cart', 'cart', -4.6, -1.4, -1, west + 0.3, 1.2);
+      put('chest', 'crate', up ? -4.6 : -3.4, up ? -1.4 : -2.7, up ? 0.05 : -0.95, west + (up ? 0.3 : 0.7), 1.1);
+      put('keg', 'keg', -5.2, up ? -1.2 : -3.4, up ? 0.1 : -0.95, 1);
+    }
+    if (k === 5) put('kit', 'aid', -1.3, 2.6, -0.95, 0.4);
+  });
+}
+/** Three torches. One sees them come out from under the bridge long before one hears what they want. */
+function riders(f: Frame) {
+  if (!f.has('road/come')) return;
+  const s = f.s.soldiers;
+  for (let i = 0, n = 0; i < s.count && n < 3; i++) {
+    if (s.unit[i] !== CAVALRY || s.pose?.[i] !== 8) continue;
+    const at: Vec3 = [s.x[i], s.y[i], s.z[i]], hand = f.at(at, 0.55, 2.35, -0.3, s.yaw[i]);
+    f.put('road/torch' + n, 'torchFire', hand, { size: 0.8, far: 160 });
+    f.light('road/torchLight' + n, f.at(hand, 0, 0.4), 210 * (0.92 + 0.08 * Math.sin(f.t * 11 + n * 2)), 11, WARM, 160);
+    n++;
+  }
+}
+/** Who is lame, who sleeps and who carries him travels in one prop, as places in PEOPLE. Everybody walks here: nobody in this group can run. */
+function walkers(f: Frame) {
+  const [lame, asleep, bears] = f.at('road/who'), over = f.has('road/end') ? f.age('road/end') : -1;
+  PEOPLE.forEach((id, k) => {
+    const note = f.notes.find((n) => n.key === 'person:' + id), who = f.s.people?.find((p) => p.id === id);
+    if (!note || !who) return;
+    const walks = note.pose === 'run' || note.pose === 'walk';
+    if (who.mode === 'drag') {
+      const car = f.s.vehicles.find((v) => Math.hypot(v.position[0] - who.position[0], v.position[2] - who.position[2]) < 3.2 && v.occupants.length);
+      const him = f.notes.find((n) => n.key === 'person:' + PEOPLE[bears]);
+      if (k === asleep && him && Math.hypot(him.position[0] - who.position[0], him.position[2] - who.position[2]) < 0.6) {
+        // On his back: his knees at the other one's hips, and his head on a shoulder.
+        note.position = f.at(him.position, 0, 0.52, 0.3, him.yaw);
+        [note.pose, note.yaw, note.pitch, note.ground] = ['sit', him.yaw, -0.22, false];
+        return;
+      }
+      const yaw = car ? 2 * Math.atan2(car.rotation[1], car.rotation[3]) : note.yaw;
+      [note.pose, note.yaw, note.ground] = ['lie', yaw + (k % 2 ? 0.08 : -0.06), false];
+      f.put('road/over' + k, 'shawl', f.at(who.position, 0, 0.3), { yaw: yaw + 0.2 * Math.sin(k * 2.1), size: 1.25, pitch: -1.5, far: 60 });
+      return;
+    }
+    // He does not put him down when the others stop: he would not get him up again.
+    if (k === bears && f.s.people?.some((p) => p.id === PEOPLE[asleep] && p.mode === 'drag')) { note.pose = 'carry'; return; }
+    if (who.mode === 'hide') { note.pose = 'cower'; return; }
+    if (walks) { note.pose = k === lame ? 'limp' : k === bears ? 'carry' : k % 3 === 0 ? 'cold' : 'walk'; return; }
+    // Up there they turn to the lights. One sits down first, and then some of the others do.
+    if (over >= 0) {
+      note.yaw = west + 0.25 * Math.sin(k * 2.3);
+      note.pose = k === lame || over > 3 + k * 0.7 ? (k % 3 === 1 ? 'stand' : k % 3 ? 'huddle' : 'kerb') : 'stand';
+    } else note.pose = k === lame ? 'breathless' : 'glance';
+  });
+}

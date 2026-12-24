@@ -25,6 +25,29 @@ One of you hosts, on a Mac with Node 22.18 or newer and [Homebrew](https://brew.
 9. If somebody's line breaks, the game comes back by itself, and their place is kept for two minutes. If the page is closed, open the same link again.
 10. After a mission the host presses the next one, and everybody comes along. If the host is gone, the next friend can. To stop, press Control-C in both windows.
 
+Tried on this Mac: everything except the tunnel. It puts the Mac on the internet, so whoever owns it decides that. Lines 4 and 5 follow the manuals of the makers.
+
+### Friends in the same home
+
+No tunnel is needed, but the address decides what the browser allows. Find yours with `ipconfig getifaddr en0`; here it is `192.168.1.20`.
+
+| They open | What they get |
+|---|---|
+| `https://192.168.1.20:8080` | Everything. The certificate is made at home, so the browser warns once: **Advanced**, then **Proceed**. |
+| `http://192.168.1.20:8080` | Only the simpler graphics (WebGL 2), nothing is kept for next time, and it was far too slow when tried. Not for playing. |
+| the folder download, then **Join** with `192.168.1.20:8080` and the five letters | Everything, because the page runs on their own computer. Not tried yet. |
+
+For the first line, make the certificate once, with your own address in it, and start the server with it instead of line 3 above. Leave out the tunnel.
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=marcos -addext subjectAltName=IP:192.168.1.20 -keyout ~/marcos-key.pem -out ~/marcos-cert.pem
+TLS_CERT=~/marcos-cert.pem TLS_KEY=~/marcos-key.pem PACK_MBPS=0 caffeinate -s npm run server
+```
+
+The Mac asks whether `node` may accept connections. Allow it. Keep `marcos-key.pem` to yourself.
+
+Tried on this Mac: both kinds of address in Chrome, under a made-up name. A second computer has not tried it.
+
 ## Hosting in detail
 
 **Friends need an `https://` address.** On plain `http://`, browsers turn off WebGPU, local storage and offline play. `localhost` is the only exception. Pick one of the three ways below, or send friends the folder download, which runs on their own `localhost`.
@@ -95,7 +118,7 @@ node tools/pack/build.mjs --zip --tier medium
 
 This makes `dist/king-of-marcos-medium.zip` with the game, its packs and a launcher for Mac, Windows and Linux. The server also offers it at `/king-of-marcos-medium.zip`. Friends unzip it and open the Play file. They can play alone, or paste your link into Join. The folder must come from the same version of the game as the server.
 
-On the same home network this needs no tunnel: friends with the folder can join at `192.168.x.x:8080` with the room code.
+In the same home, see "Friends in the same home" above.
 
 ## Joining
 

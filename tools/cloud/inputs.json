@@ -2,39 +2,39 @@
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 194811902,
-   "sha256": "2fa762265c9b5c58fbb496960ae5c8b62c1882d35317c4e644c21d056841b3dc",
-   "release": "cloud-inputs-1224-0334"
+   "bytes": 224821869,
+   "sha256": "2be6c9f4e90d2e1bfb82a15da88f7e34f0c6b40f35cd8552e8204b79b9a1127b",
+   "release": "cloud-inputs-1224-1021"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 66398051,
-   "sha256": "6e43650cf115baa0652b1b0d30b2cc87cb6b5efb91e615827fd87a9b5b2e8180",
-   "release": "cloud-inputs-1224-0334"
+   "bytes": 66442772,
+   "sha256": "0b452e98ec7c46e32a0d0e0393a43193621411738498ad2d6172358658437398",
+   "release": "cloud-inputs-1224-1021"
   },
   "models": {
    "name": "models.tar.zst",
-   "bytes": 148654116,
-   "sha256": "3d670d6a929885ca5b772a6548686598801ff4618520e7980aa5189ace089bbb",
-   "release": "cloud-inputs-1224-0405"
+   "bytes": 158243289,
+   "sha256": "930fbb9930b76646ee256735fa6df5a646bb6ed401b689f24bc90014524638c0",
+   "release": "cloud-inputs-1224-1021"
   },
   "audio": {
    "name": "audio.tar.zst",
-   "bytes": 148801746,
-   "sha256": "7f98a7ddba981af263c2532f31867113b89c0eb266cd00c40fcf8747f07c7aa8",
-   "release": "cloud-inputs-1224-0334"
+   "bytes": 172775964,
+   "sha256": "2f697ecdeb54d5c5a75833aa3b95d353cee66839cf4902dc2289d311c989ccdb",
+   "release": "cloud-inputs-1224-1021"
   },
   "army": {
    "name": "army.tar.zst",
-   "bytes": 37612453,
-   "sha256": "f63e825ef0b87451d10106e0d68fff0c47841cd85c2501e84aa2653c4e3e27bf",
-   "release": "cloud-inputs-1224-0334"
+   "bytes": 43775463,
+   "sha256": "051c93ed0dd0ec54c6ee28c6116000fe516c07986d2335bea82456b053679b3f",
+   "release": "cloud-inputs-1224-0802"
   },
   "vehicles": {
    "name": "vehicles.tar.zst",
-   "bytes": 29338105,
-   "sha256": "0cc6c7298b99978a27c2d7c4c3875c910c2115e2093bb0a1ba5161eb1220db11",
-   "release": "cloud-inputs-1224-0405"
+   "bytes": 35558014,
+   "sha256": "34990759c7147219779cc2203b6c1b6b92eed54efbb0bcd219f4e4373dbbae3a",
+   "release": "cloud-inputs-1224-0802"
   },
   "blender": {
    "name": "blender-5.3.1-linux-x64.tar.xz",

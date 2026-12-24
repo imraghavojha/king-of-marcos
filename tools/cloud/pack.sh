@@ -7,9 +7,9 @@ cd "$(dirname "$0")/../.."
 out=$1 publish=${2:-} release=cloud-inputs-$(date +%m%d-%H%M)
 export COPYFILE_DISABLE=1; mkdir -p "$out"; lists=$(mktemp -d); trap 'rm -rf "$lists"' EXIT
 city=assets/built/city
-{ find data/geo $city/ground $city/buildings/tiles assets/built/characters/players assets/built/probes assets/built/vehicles -type f; echo $city/buildings/index.json; find $city/buildings/heroes -type f ! -name '*.mesh'; } | grep -vE '/raw/|\.DS_Store|/\.' | sort > "$lists/core"
+{ find data/geo $city/ground $city/buildings/tiles assets/built/characters/players assets/built/characters/people assets/built/probes assets/built/vehicles -type f; echo $city/buildings/index.json; find $city/buildings/heroes -type f ! -name '*.mesh'; } | grep -vE '/raw/|\.DS_Store|/\.' | sort > "$lists/core"
 find $city/buildings/heroes -type f -name '*.mesh' | sort > "$lists/meshes"
-{ ls tools/city/heroes/*/model.glb; ls tools/city/heroes/arba-props/{surface,colour}.bc7 tools/city/heroes/arba-props/library.bin; } | sort > "$lists/models"
+{ ls tools/city/heroes/*/model.glb; find tools/city/heroes/arba-props -maxdepth 1 -type f -size +15M; } | sort > "$lists/models"
 # The army's build cache: the free MakeHuman body, joints, heads, and the finished parts. ARMY_CACHE says where it is.
 mkdir -p data/army; [ -z "${ARMY_CACHE:-}" ] || rsync -a --delete --exclude packed --exclude '.*' "$ARMY_CACHE/" data/army/
 find data/army -type f | sort > "$lists/army"

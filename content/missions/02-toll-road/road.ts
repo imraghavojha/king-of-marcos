@@ -1,10 +1,15 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
+import { unit } from '../../../src/sim/state.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts';
+import { onStair } from './flyover.ts';
 import { boils, dropHood } from './load.ts';
+import { ready } from './cart.ts';
 import { lines } from './lines.ts';
 
 // Everything with a mind of its own: who sits in the truck at first, the chain, the gate, the cars of the travellers.
@@ -27,7 +32,7 @@ export const truck = (c: C) => {
   const t = c.vehicle('truck');
   return t?.health ? t : undefined;
 };
-/** One spearman stops a car, and then again a moment later, and again, a hundred each time. A second costs their truck 140 at most. */
+/** Three spears in one second are one too many: a second costs their truck 140 at most, whoever stands in front of it. */
 export function spears(c: C) {
   if (c.big) return;
   const n = c.counters, t = truck(c);
@@ -186,18 +191,24 @@ export const CARS = ['one', 'two'] as const;
 const PEOPLE = { walt: 'one', rosa: 'two', teo: 'two' } as const;
 export const settled = (c: C) => CARS.every((id) => c.counters['home/' + id] !== undefined);
 export const freed = (c: C) => c.counters.freed !== undefined;
-/** Out of the dining room and to the cars that are theirs. */
+/** Somebody has come in to them. They stay where they are: one is missing, and the cars do not start. */
 export function free(c: C) {
   if (!mark(c, 'freed')) return;
-  c.act({ signal: 'people/out' });
+  c.act({ signal: 'people/met' });
   if (c.prop('bar')?.active) c.act({ setProp: 'bar', active: false });
+}
+/** Out of the dining room and to the cars that are theirs. */
+export function board(c: C) {
+  if (!mark(c, 'people/board')) return;
+  free(c);
+  c.act({ signal: 'people/out' });
   for (const [id, car] of Object.entries(PEOPLE)) {
     const v = c.vehicle(car);
     if (v) c.act({ person: id, to: v.position, pace: 'run' });
   }
 }
 export function convoy(c: C) {
-  if (!open(c) || !freed(c)) return;
+  if (!open(c) || !ready(c)) return;
   const g = host(c),
     { counters } = c;
   if (mark(c, 'convoy')) {
@@ -263,12 +274,18 @@ export function convoy(c: C) {
     // Never on top of the one in front, and not far ahead of the people who came for them.
     const front = k ? c.vehicle(CARS[k - 1]) : undefined,
       close = front?.health && counters['home/' + CARS[k - 1]] === undefined && flat(front.position, v.position) < 11;
+    // And not into the back of somebody who runs the same way on foot: it used to push him along in front of it.
+    const ahead = Math.min(99, ...c.players.map((p) => {
+      const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2], on = -dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw);
+      return p.health > 0 && p.vehicle === null && on > 0 && Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw)) < 1.7 && Math.abs(p.position[1] - v.position[1]) < 2 ? on : 99;
+    }));
     const lost = !c.near(v.position, 55);
     v.route = [[...convoyWay[i]]];
     v.waypoint = 0;
-    v.cruise = close ? 0 : lost ? 4 : 8.5;
+    v.cruise = close || ahead < 6 ? 0 : ahead < 11 ? 3.5 : lost ? 4 : 8.5;
+    if (ahead < 5 && v.speed > 0) v.speed *= 0.86;
     const x = 'x/' + id, z = 'z/' + id, t = 'stuck/' + id;
-    if (close || Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5) {
+    if (close || ahead < 6 || Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5) {
       counters[x] = v.position[0];
       counters[z] = v.position[2];
       counters[t] = c.tick;
@@ -301,24 +318,64 @@ export function remains(c: C) {
   // Out of sight at the start of it, and from the motel on nobody of them is left over there at all.
   for (const group of WALL) dismiss(c, c.id === 'out' ? 60 : 30, group);
 }
-/** The road they wanted is gone. Whoever is not at arm's length already lets go of them and runs, and at eighty metres in this rain he is gone. */
+const LEAVING = poses.indexOf('flee');
+/**
+ * The road they wanted is gone. Whoever is not at arm's length already lets go of them and runs, and at eighty metres in this rain
+ * he is gone. Fear alone is not enough: one in six kneels down from it and stays there, and a horse runs on the spot.
+ */
 export function pullBack(c: C) {
   if (c.id !== 'motel' || c.elapsed < 1) return;
-  const a = host(c).s.army, v = a.view, column = a.groups.indexOf('column');
+  letGo(c);
+}
+/** A horn on the bridge: everybody back to the wall that has just been driven through. What is left at the burger place are those who write and those who count. */
+export function calledOff(c: C) {
+  if (c.elapsed < 1 || c.elapsed > 16) return;
+  if (mark(c, 'called/off')) { c.act({ signal: 'host/recall' }); c.act(lines.recall); }
+  letGo(c);
+}
+/** Two engines catch, and every lamp on the lot goes on at once. They have seen this morning what comes after that. */
+export function engines(c: C) {
+  if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c);
+}
+/** The gate lies in the road. Whoever stood there to keep it shut has nothing left to do here, and does not want to be asked about it. */
+export function gateLost(c: C) {
+  // Those at the ramp and the pumps, on the other side, know nothing of it.
+  if (open(c) && c.elapsed > 0.5 && c.elapsed < 14) letGo(c, 2600);
+}
+function letGo(c: C, west = Infinity) {
+  const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || a.group[i] === column) continue;
+    if (!(a.hp[i] > 0) || v.x[i] > west || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column) continue;
     let near = Infinity;
     for (const p of c.players) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]));
-    if (near > 80) c.retire(v.id[i]);
-    // Somebody cornered still hits back.
-    else if (near > 6) a.panic[i] = Math.max(a.panic[i], 40);
+    if (near > 80) { c.retire(v.id[i]); continue; }
+    // Not all in one tick: that would be a lot to send. Somebody cornered still hits back.
+    if ((c.tick + i) % 20) { if (near > 6 && !v.pose[i]) a.panic[i] = Math.max(a.panic[i], 40); continue; }
+    if (c.elapsed > 6 && near > 20 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
+    else if (near > 6 && !v.pose[i]) pose(g, i, 'flee');
   }
+}
+/** No horse goes up a scaffold. Two steps, and it shies and bolts with whoever sits on it. Before, riders came up behind people who were one step from the top. */
+export function shies(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (v.unit[i] === unit.cavalry && a.hp[i] > 0 && !v.pose[i] && onStair(v.x[i], v.y[i], v.z[i])) pose(g, i, 'flee');
 }
 /** Men so far behind that nobody will meet them again. Hundreds of them are only weight. */
 export function dismiss(c: C, far: number, group?: string) {
   const a = host(c).s.army, v = a.view, only = group === undefined ? -1 : a.groups.indexOf(group);
   for (let i = 0; i < v.count; i++)
     if (a.hp[i] > 0 && (group === undefined || a.group[i] === only) && c.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > far)) c.retire(v.id[i]);
+}
+const WALKS = poses.indexOf('patrol');
+/** The town sends two patrols down the same street, and one overtakes the other by walking through it. While nobody looks, one of the two goes. */
+export function through(c: C) {
+  if (c.tick % 15) return;
+  const g = host(c), a = g.s.army, v = a.view, walk: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === WALKS) walk.push(i);
+  for (let k = 1; k < walk.length; k++) {
+    const i = walk[k];
+    if (walk.some((j, n) => n < k && a.hp[j] > 0 && Math.abs(v.x[i] - v.x[j]) < 0.4 && Math.abs(v.z[i] - v.z[j]) < 0.4 && Math.abs(v.y[i] - v.y[j]) < 0.6) && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
+  }
 }
 /** Awake on the interstate, and everybody they want is down on the other roads: they find no way, and walk against the rail for ever. */
 export function strays(c: C) {
