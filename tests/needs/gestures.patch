@@ -1,0 +1,42 @@
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index afc71dc..c8c34d6 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -26,6 +26,7 @@ import { direct, hunt, press } from './director.ts';
+ import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
+ import type { Land } from './land.ts';
+ import { errandTick } from './errands.ts';
++import { gestures } from './gesture.ts';
+ import { specialistTick } from './specialists.ts';
+ import { armyTick } from './army.ts';
+ import { leaveLanes, takeLanes } from './lanes.ts';
+@@ -446,6 +447,8 @@ export class Game implements Sim {
+     else if (s.objective && !s.openingHold) this.runtime.advance();
+     else if (s.openingHold) s.since = s.time;
+     takeLanes(this);
++    // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
++    if ((s as { gestures?: unknown }).gestures) gestures(this);
+     tellBodies(this);
+     tell(this);
+     // Mission hooks can govern the motor after the physics step.
+diff --git a/tests/sim/gesture.test.ts b/tests/sim/gesture.test.ts
+index bae264a..d56f33b 100644
+--- a/tests/sim/gesture.test.ts
++++ b/tests/sim/gesture.test.ts
+@@ -380,3 +380,16 @@ test('a scene that leads its people itself can use it: he writes, gets up, and o
+   assert.equal(gestureOf(g, 0), 'chat');
+   assert.ok(up > 20 && up < 32, `up from his knee first: ${up} ticks`);
+ });
++
++test('whoever is told by hand to stop gets up, even if the mission never calls gestures()', () => {
++  const g = yard();
++  assert.equal(gesture(g, 0, 'pray'), true);
++  for (let t = 0; t < 10; t++) g.tick();
++  let free = false;
++  for (let t = 0; t < 40 && !free; t++) {
++    free = gesture(g, 0, null);
++    g.tick();
++  }
++  assert.ok(free, 'he is on his knees for ever');
++  assert.equal(seen(g), 0);
++});
