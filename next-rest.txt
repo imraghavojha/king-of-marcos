@@ -1,10 +1,23 @@
 cloud/next, 4d65fd8e, beside 2e34ca2f (trial). Clean checkouts, 24 December 2026. All of tests/ except missions and lab.
-next, part 1 of 5, new red 0
+next, part 2 of 5, new red 0
 
 part 1: 32 files, 173 tests, 0 red, 2 skipped, 174 s
+part 2: 18 files, 132 tests, 12 red, 11 skipped, 79 s
 
 NEW, red on 4d65fd8e and not on 2e34ca2f, 0
 
 PACK, red only because built files are missing, 0
 
-OLD, red on both, 0
+OLD, red on both, 12
+  tests/characters/physical.test.ts | a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice | red again alone
+  tests/characters/players-ground.test.ts | whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it | red again alone
+  tests/characters/players-hands.test.ts | nobody has claws: a hand that holds nothing is half closed, and on the ground it lies flat | red again alone
+  tests/stage/people.test.ts | a fright takes everybody down within half a second, but not all in the same moment | red again alone
+  tests/stage/people.test.ts | one is pulled up by another: the hands meet, and the head of one is not in the legs of the other | red again alone
+  tests/stage/people.test.ts | one pulls the other along and the hands meet, standing and running, whoever they are | red again alone
+  tests/stage/people.test.ts | ten who flee run in at least four ways, and the foot on the ground stays there | red again alone
+  tests/stage/people.test.ts | who sleeps has the head on the shoulder beside them, with the eyes shut | red again alone
+  tests/stage/people.test.ts | who stumbles is on hands and knees after 0.7 seconds and stays there | red again alone
+  tests/stage/people.test.ts | whoever films sees the picture, and the fingers are round the phone | red again alone
+  tests/stage/people.test.ts | whoever pushes has both hands on the car, and whoever learns lines holds the script | red again alone
+  tests/stage/people.test.ts | whoever tears bread has it in the hands, and a roar above only lifts the head | red again alone

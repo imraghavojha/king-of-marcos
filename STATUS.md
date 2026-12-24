@@ -1,4 +1,4 @@
-next, part 1 of 5, new red 0. `next-rest.txt`
+next, part 2 of 5, new red 0. `next-rest.txt`
 state: ready
 DRUM, MISSION 7, OLD AGAINST NEW GROUND: THE GROUND STAYS, by the lead's rule. All 20 games ended, and the median is 103.0 s on both sides (limit: a quarter slower).
 Only the act `drum`, begun in the act itself at 458,-41,45, ordinary player (the control's `seeker`), at most 600 s. New: 352bcf3e. Old: 8f79dc73 with the pack of its own inputs.json. Between the two only the pack differs.
