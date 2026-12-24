@@ -61,9 +61,15 @@ export function route(from: Vec3, to: Vec3): [number, number][] | null {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Takes the wheel from one player of the lab as long as there is a road to follow. Everything else stays with them. */
 export function roadDriver() {
-  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], tight: Vec3 = [0, 0, 0], waited = 0, tries = 0, backing = 0, asked = -999;
+  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], tight: Vec3 = [0, 0, 0], waited = 0, tries = 0, backing = 0, asked = -999, got = -999;
   return (s: Snapshot, i: number, f: InputFrame) => {
     const p = s.players[i], car = s.vehicles.find((c) => c.id === p.vehicle), goal = s.objective?.target;
+    // The arrow points at a car, and not at something on it: anybody would get in, and stay in for a moment. The lab's players
+    // only take one when the goal is far away, and stood beside it for minutes.
+    if (car) { if (s.tick - got < 90) f.buttons &= ~B.use; } else {
+      got = s.tick;
+      if (goal && p.use === 'drive' && s.tick % 12 === 0 && s.vehicles.some((c) => c.health > 0 && c.kind !== 'horse' && Math.hypot(c.velocity[0], c.velocity[2]) < 1 && flat(c.position, goal) < 2 && flat(c.position, p.position) < 5) && !(s.props ?? []).some((q) => q.active && flat(q.position, goal) < 3)) f.buttons |= B.use;
+    }
     if (!car || car.kind === 'horse' || car.occupants[0] !== p.id || !goal || flat(car.position, goal) < 25) { if (!car) { key = ''; waited = 0; } return; }
     const now = `${car.id} ${goal.map((v) => Math.round(v / 6))}`;
     if (now !== key) { key = now; at = 0; still = 0; tries = 0; backing = 0; asked = s.tick; way = route(car.position, goal); }

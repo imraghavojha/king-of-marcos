@@ -1,0 +1,16 @@
+diff --git a/content/missions/11-last-mile/guest.ts b/content/missions/11-last-mile/guest.ts
+index cdbaad1..daef536 100644
+--- a/content/missions/11-last-mile/guest.ts
++++ b/content/missions/11-last-mile/guest.ts
+@@ -168,6 +168,11 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
+     const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), at = Math.min(t.x.length - 1, n + (off > 25 ? 4 : LEAD));
+     if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
+   }
++  // Where the street ends in front of the wagons, it goes on behind them.
++  if (end === 'west' && !past && Math.hypot(best!.x - p.position[0], best!.z - p.position[2]) < 9) {
++    const t = track(roads.out), at = Math.min(t.x.length - 1, nearest(t, p.position[0], p.position[2]) + LEAD);
++    best = { x: t.x[at], z: t.z[at], off: 0 };
++  }
+   // A wagon stands across one half there. The mark is on the other half.
+   for (const [x, , z, yaw] of HALVES) if (Math.hypot(x - best!.x, z - best!.z) < 16) {
+     const side = Math.sign((x - best!.x) * -Math.cos(yaw) + (z - best!.z) * Math.sin(yaw)) || 1;
