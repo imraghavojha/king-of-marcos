@@ -37,7 +37,7 @@ const offer = (c: C, id: string, active: boolean) => { if (c.prop(id)!.active !=
  * A shot within so many metres on the same storey, or something that bursts much closer than that. There is always something bursting
  * somewhere here, and always somebody shooting on the floor below.
  */
-export const loud = (c: C, at: Vec3, r: number) => host(c).events.some((e) => (e.type === 'shot' && flat(e.origin, at) < r && Math.abs(e.origin[1] - at[1] - 1.5) < 3) || (e.type === 'explosion' && flat(e.position, at) < Math.min(8, r) && Math.abs(e.position[1] - at[1]) < 4));
+const loud = (c: C, at: Vec3, r: number) => host(c).events.some((e) => (e.type === 'shot' && flat(e.origin, at) < r && Math.abs(e.origin[1] - at[1] - 1.5) < 3) || (e.type === 'explosion' && flat(e.position, at) < Math.min(8, r) && Math.abs(e.position[1] - at[1]) < 4));
 /** They lie flat, everybody in the line and whoever stands beside it. */
 const low = (c: C) => { const t = since(c, 'volley'); return t >= 0 && t < 3 && over(c, 'said/down'); };
 

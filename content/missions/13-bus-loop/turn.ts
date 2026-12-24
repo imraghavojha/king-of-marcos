@@ -3,8 +3,8 @@ import { Button as B, type Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, hurt, one, rise, seek, towards } from '../10-epiphany/cast.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { called, held, queued } from './crowd.ts';
-import { loud } from './life.ts';
 import { ids, type GroupId } from './places.ts';
 
 // The turn in the middle of `queue`. A line draws a line: once two groups have been fetched the last one comes by itself, because it
@@ -18,12 +18,12 @@ const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b
 const say = (speaker: string, line: string) => ({ speaker, line });
 const lines = {
   comes: say('driver', 'Don’t shoot! They’re not attacking. They’re standing in line.'),
+  hush: say('driver', 'Hear that? Nothing. Nobody shoots at a line with his own people in it.'),
   sign: say('driver', 'They stand where my stop sign stands. So put it somewhere else!'),
   also: say('student', 'We saw a line. So we got in it.'),
   up: say('aadin', 'Slowly. They’re following a stop sign.'),
   waits: say('dhruv', 'Not so fast, you’re losing them.'),
   led: say('raghav', 'Stay. Good line.'),
-  near: say('driver', 'Further! I can still smell them.'),
   asks: say('raghav', 'Good afternoon. This is the line for taxes.'),
   fees: say('raghav', 'All of them. And the late fees.'),
   taxes: say('dhruv', 'I’ve never seen a line move that fast.'),
@@ -40,7 +40,7 @@ const FROM: [at: Vec3, step: [number, number]][] = [[[-536, 14, -42], [1.1, 0.9]
 export const ASIDE: Record<'jackson' | 'centre', Vec3> = { jackson: [-576, 13.8, -66], centre: [-571, 13.9, -15.5] };
 /** Our own line, from the bus to its end. */
 const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
-const HANDS = 0.9, /** Far enough from our own line. */ CLEAR = 15, /** From one man to the next, and from the first to the sign. */ GAP = 1.35, FRONT = 2.4, /** Further away than this they lose sight of it. */ LOST = 10;
+const HANDS = 0.9, /** The sign is far enough from our own line. */ CLEAR = 15, /** And here there is room for everybody behind it as well. */ ROOM = 20, /** So far away the last of them has to be. */ BACK = 6, /** From one man to the next, and from the first to the sign. */ GAP = 1.35, FRONT = 2.4, /** Further away than this they lose sight of it. */ LOST = 10;
 export const LED = 1, TAXES = 2, FIGHT = 3, BORED = 4;
 
 /** Metres from our own line. */
@@ -79,6 +79,35 @@ function pressed(c: C, id: string) {
   return true;
 }
 
+/**
+ * There is a war on, and somebody is always shooting somewhere on this loop. They stand here because they have had enough of it. Only a
+ * shot by one of the crew right beside them, or something that bursts between them, is meant for them. On the way they hear nothing.
+ */
+const startled = (c: C, list: number[]) => c.counters['other/stands'] !== undefined && host(c).events.some((e) => {
+  const at = e.type === 'shot' && c.players.some((p) => p.id === e.shooter) ? e.origin : e.type === 'explosion' ? e.position : undefined;
+  return !!at && list.some((i) => { const m = spot(c, i); return flat(m, at) < 4 && Math.abs(at[1] - m[1] - 1.5) < 3; });
+});
+
+/** Nobody fights around a line with his own people in it: whoever is awake within so many metres lowers his arms and only stands there. */
+const QUIET = 70, FOREVER = 4e9, hushed = (id: number) => 'other/hush/' + id;
+function hush(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.boss[i] || flat(spot(c, i), STAND) > QUIET || Math.abs(v.y[i] - STAND[1]) > 12) continue;
+    // Whoever is hurt from now on fights on. A wound he had before is no reason.
+    const key = hushed(v.id[i]);
+    if (a.hp[i] < (c.counters[key] ?? 0)) continue;
+    c.counters[key] = a.hp[i];
+    pose(g, i, 'guard');
+    [a.steady[i], a.calm[i]] = [FOREVER, 1];
+  }
+}
+/** And then it goes on where it stopped. */
+function wake(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] && c.counters[hushed(v.id[i])] !== undefined) { a.steady[i] = 0; pose(g, i, 'join'); }
+}
+
 /** One after the other, each behind the one before him. True when the first is where he wants to be. */
 function file(c: C, to: Vec3, gap: number, most: number): boolean {
   const g = host(c), a = g.s.army;
@@ -109,8 +138,10 @@ function home(c: C) {
 /** Two groups have been fetched, at least one of them by somebody, and one of them stands in the line already. */
 const due = (c: C) => c.id === 'queue' && c.big === '' && ids.filter((id) => called(c, id)).length > 1 && ids.some((id) => queued(c, id)) && !ids.every((id) => queued(c, id)) && ids.some((id) => c.counters['met/' + id] !== undefined);
 function begin(c: C) {
-  const { s } = host(c), n = Math.min(4, Math.max(1, c.players.length)) + 3, k = FROM.findIndex(([[x, y, z]]) => hidden(host(c), x, y, z)), [from, step] = FROM[Math.max(0, k)];
-  c.counters['other/from'] = Math.max(0, k);
+  const { s } = host(c), n = Math.min(4, Math.max(1, c.players.length)) + 3, reach = (at: Vec3) => Math.min(...c.players.map((p) => flat(p.position, at)));
+  // Out of sight if there is such a place, and the further from the crew the better.
+  const k = FROM.map(([at], i) => ({ i, d: reach(at) + (hidden(host(c), ...at) ? 1000 : 0) })).sort((a, b) => b.d - a.d)[0].i, [from, step] = FROM[k];
+  c.counters['other/from'] = k;
   // All three were on their way already: then nobody has to be waited for as long.
   if (ids.every((id) => called(c, id))) c.counters['other/late'] = 1;
   // Nobody else is sent while they stand there. They come instead of the next group, not on top of it.
@@ -125,6 +156,7 @@ function end(c: C, result: number, line: Action) {
   c.counters['other/how'] = result;
   if (bearer(c) >= 0) setDown(c);
   for (const { id } of turnProps) offer(c, id, false);
+  wake(c);
   if (c.id === 'queue' && c.counters['other/director']) c.act({ director: true });
   c.act({ signal: 'other/over' });
   tell(c, 'end', line);
@@ -137,12 +169,13 @@ export function other(c: C) {
   const { s } = host(c), list = cast(c, OTHERS);
   // A bottle in the dark makes a man look, and the engine then walks him back to where he was. These have a way of their own.
   if (s.lures.length) s.lures = s.lures.filter((l) => s.army.groups[s.army.group[l.slot]] !== OTHERS || !s.army.view.pose[l.slot]);
-  // Hurt, or a shot right beside them: they remember what they are.
-  if (list.length && how(c) !== FIGHT && (hurt(c, OTHERS) || loud(c, spot(c, list[0]), 8) || loud(c, spot(c, list[list.length - 1]), 8))) {
+  // Hurt, or startled: they remember what they are. Whoever has gone home unseen counts as dead, so afterwards only the living do.
+  const hit = held(c) ? hurt(c, OTHERS) : list.some((i) => s.army.hp[i] < s.army.max[i]);
+  if (list.length && how(c) !== FIGHT && (hit || startled(c, list))) {
     if (bearer(c) >= 0) setDown(c);
     rise(c, OTHERS);
     for (const { id } of turnProps) offer(c, id, false);
-    if (held(c)) { again(c, 'other/fight'); tell(c, 'fight', lines.fight); } else counters['other/how'] = FIGHT;
+    if (held(c)) { wake(c); again(c, 'other/fight'); tell(c, 'fight', lines.fight); } else counters['other/how'] = FIGHT;
   }
   if (!held(c)) { if (how(c) === LED) file(c, sign(c), FRONT, 2.4); else if (how(c) !== FIGHT) home(c); return; }
 
@@ -164,7 +197,7 @@ export function other(c: C) {
     if (!p || p.health <= 0 || p.vehicle !== null || does === 'fire' || does === 'melee') setDown(c);
     else {
       put(c, p.position);
-      if (pressed(c, 'stopsign') && since(c, 'other/up') > 0.5) setDown(c);
+      if (pressed(c, 'stopsign')) setDown(c);
     }
   }
   const at = sign(c), carried = bearer(c) >= 0, lost = carried && flat(first, at) > LOST;
@@ -173,17 +206,20 @@ export function other(c: C) {
   if (!carried && there && mark(c, 'other/stands')) c.act({ signal: 'other/stands' });
   const stands = since(c, 'other/stands');
   if (stands >= 0 && c.near(at, 30)) mark(c, 'other/seen');
+  if (stands >= 0) hush(c);
   const seen = since(c, 'other/seen');
   if (seen >= 0) tell(c, 'comes', lines.comes);
   if (seen > 4) tell(c, 'sign', lines.sign);
+  if (seen > 9) tell(c, 'hush', lines.hush);
 
   // ---- What can be done about it
-  offer(c, 'stopsign', carried ? since(c, 'other/up') > 0.5 : stands >= 0 && !(since(c, 'other/down') >= 0 && since(c, 'other/down') < 0.7));
+  // Whoever has it can put it down where it is of use. Otherwise a second press would undo the first. Shooting drops it anywhere.
+  offer(c, 'stopsign', carried ? off(at) > ROOM || (off(at) > CLEAR && Object.values(ASIDE).some((a) => flat(a, at) < 5)) : stands >= 0 && off(at) < CLEAR && !(since(c, 'other/down') >= 0 && since(c, 'other/down') < 0.7));
   if (!carried && pressed(c, 'stopsign')) {
     const { kit } = s, near = c.players.map((q, i) => ({ i, d: q.health > 0 && q.vehicle === null ? flat(q.position, at) + (kit[i].frame.buttons & B.use ? 0 : 1.5) : Infinity })).sort((x, y) => x.d - y.d)[0];
     if (near && near.d < 4) { counters['other/by'] = near.i; mark(c, 'other/touch'); again(c, 'other/up'); tell(c, 'up', lines.up); }
   }
-  const talks = !carried && there && stands >= 0;
+  const talks = !carried && there && stands >= 0 && off(at) < CLEAR;
   if (talks) { const [x, , z] = first, d = Math.max(0.1, flat(first, at)); c.prop('first')!.position = [x + ((x - at[0]) / d) * 0.4, first[1] + HANDS, z + ((z - at[2]) / d) * 0.4]; }
   offer(c, 'first', talks);
   const told = talks ? c.work('first') : 0;
@@ -193,8 +229,7 @@ export function other(c: C) {
 
   // ---- How it ends
   const last = list.reduce((d, i) => Math.min(d, off(spot(c, i))), Infinity);
-  if (last > CLEAR - 1 && (carried ? last > CLEAR + 4 : there && off(at) > CLEAR)) { if (since(c, 'other/touch') >= 0) { end(c, LED, lines.led); c.act({ signal: 'other/led' }); } return; }
-  if (!carried && there && since(c, 'other/down') > 2 && off(at) < CLEAR) tell(c, 'near', lines.near);
+  if (carried ? last > CLEAR : last > BACK && there && off(at) > CLEAR) { if (since(c, 'other/touch') >= 0) { end(c, LED, lines.led); c.act({ signal: 'other/led' }); } return; }
   // Nobody can be held up by them for ever. Whoever does nothing sees them go, after a minute or so.
   const on = since(c, 'other/on'), idle = carried ? 0 : Math.max(0, since(c, since(c, 'other/down') >= 0 ? 'other/down' : 'other/touch'));
   if (on > 150 || (since(c, 'other/touch') >= 0 ? idle > 30 : counters['other/late'] ? on > 44 : seen > 50)) { c.act({ signal: 'other/bored' }); end(c, BORED, lines.bored); }
