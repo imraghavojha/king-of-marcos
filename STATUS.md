@@ -18,6 +18,15 @@ Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh 
 
 `mast` lasts 7.9 s and fails for six of eight pairs of eyes, `thousands` lasts 6.0 s and fails for four (two more refused to look, which the rule allows). The rest is seen by everybody.
 
+**2. `gladiator.test.ts` and `road-04.test.ts`** (82 s, exit 1, `m4-tests.txt`; only the path of the checkout is replaced in it): **44 of 48 pass, 4 fail, none skipped.**
+
+| Fails | Where | Message |
+|---|---|---|
+| each way of breaking it works, once | `gladiator.test.ts:86` | `'The bowl' !== 'Out'`: expected the goal "Out", it is still "The bowl" |
+| riders: in the dark, down on the ground, they are not found | `road-04.test.ts:200` | falsy: `t.said.includes('road/leave') && !t.said.includes('road/found')` |
+| riders: the Champion is with them, and nobody takes anybody | `road-04.test.ts:242` | falsy: `t.said.includes('road/sir') && t.lines.includes('Go home, boys.') && t.said.includes('road/leave') && !t.said.includes('road/taken')` |
+| life of the save: the stage has seven fires, one who limps, one on a back and three under blankets | `road-04.test.ts:435` | expected `'limp'`, actual `'breathless'` |
+
 ## Take over
 Everything is on `cloud/toll-road`, with `build` as of 05868b40 merged in f993b071. It has moved since. **Do not take f993b071 yet:** after the merge only the curve and single tests have run on it. The last state on which everything ran is 5b5672a6. Files:
 
