@@ -301,7 +301,7 @@ def box(m, a, z, mat):
 def onto(q, tag=""): return In(q.mesh((0, 0, 0), True, tag), lab.Frame(0, 0, -q.yaw), 0)  # draw in the building's axes, whichever way the panel is turned
 for q in list(kit.panels):
     t = re.match(r"prism\.b\d$", q.name); a, d = q.center, q.props["size"][0] / 2
-    if t: box(onto(q), (-1.68, a[1] - d, 12.32), (-1.36, a[1] + d, 12.8), TIMBER)
+    if t: box(onto(q), (-1.68, a[1] - d, 12.32), (-1.42, a[1] + d, 12.8), TIMBER)
     if q.name == "i.n3.2.1": box(onto(q), (-9.2, -10.5, 12.3), (-1.4, -10.18, 13.0), TIMBER)
     if q.name == "i.n4.2.1": box(onto(q), (-9.2, -1.92, 12.3), (-1.4, -1.6, 13.0), TIMBER)
     if q.name == "i.n4.2.0": box(onto(q), (-4.7, -2.06, L[2]), (-4.28, -1.35, 12.4), WALLS[2])  # the corner between gallery and wing

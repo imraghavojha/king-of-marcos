@@ -12,6 +12,14 @@
 
 **Set `occupied`**: the surgeons' table with leeches (level 3, white-blue), the copper still over blue gas flames (level 2 beside the lobby, orange), the falconer's perches in the insect room (level 4), colours and sandbags at two doors. The still is the thing that no other building has. The set carries nothing: without it nothing falls, and every room still has its own furniture. Its lamps are on the circuit `occupied`.
 
-**Budget**: about 60 triangles are left inside. Whoever adds something has to take something away. The front rooms, the lobby and the skeleton count as outside, because they are seen from the court and the car park.
+**Brick**: `brickTan#b49d8a`. The texture itself is grey, so the tint is the colour. It lies between the two measured in the photos, #a68b77 in shade and #b7a797 in the sun.
 
-**Sources**: no outside models, pictures or code. Everything is drawn by these files on the project's own kits (`quad-kit`, `science-kit`). The charts, labels and room numbers are made up.
+**Panes**: `panes.py` runs after `model.glb` is written and gives each window either off-white blinds by chance or nothing, never curtains. `BLINDS` in `model.py` says which windows may have blinds. `curtains.ts` checks the compiled building.
+
+**Trees**: `clear` in `hero.json` holds the court with its aprons and the view to it from the south-west, the garden steps, the landings and ramps at the car park, the back, the street end and the aquarium hall. Of the survey's trees two go (both stood before the gable) and two step aside by about a metre.
+
+**Roof**: laps of the sheets, dried puddles, patches and the caretakers' track are flat shapes in `roof.py` (`on_roof`), cut along the roof panels, so they fall with them.
+
+**Budget**: about 700 triangles are left outside and 60 inside. Whoever adds something has to take something away. The front rooms, the lobby and the skeleton count as outside, because they are seen from the court and the car park.
+
+**Sources**: no outside models, pictures or code. Everything is drawn by these files on the project's own kits (`quad-kit`, `science-kit`); the idea behind `panes.py` comes from `landmark-roy`. The charts, labels and room numbers are made up.

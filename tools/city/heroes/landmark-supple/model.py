@@ -20,10 +20,10 @@ h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 from kit import Mesh, clip  # noqa: E402
 
-BUFF, SOLDIER, STAIN = "brickTan#b09a76@0.5", "brickTan#9a835f@0.5", "brickTan#9c8765@0.65"
+BUFF, SOLDIER, STAIN = "brickTan#b49d8a@0.5", "brickTan#9d8574@0.5", "brickTan#a08c7a@0.65"
 COPE, PALE, WALK, PEBBLE = "paint#3b3734@0.3", "concrete#cfc6b3@0.45", "concrete#c3bcab@0.5", "gravelRoof#6d675e@0.5"
-REDMETAL, RED, NAVY, BRONZE = "seamMetal#a5564a@0.35", "membrane#97534a@0.5", "paint#23324f@0.1", "paint#2b2724@0.15"
-CONC, DARKGLASS, SOFFIT = "concrete#b4ada0@0.4", "glass#56646b", "stucco#4d4943@0.3"
+REDMETAL, RED, NAVY, BRONZE = "seamMetal#a5564a@0.35", "membrane#97534a@0.9", "paint#23324f@0.1", "paint#2b2724@0.15"
+CONC, DARKGLASS, BLINDGLASS, SOFFIT = "concrete#b4ada0@0.4", "glass#56646b", "glass#56646c", "stucco#4d4943@0.3"  # panes: see panes.py
 L = [0.1, 4.3, 8.5, 12.7]; ROOF4 = 16.9; LV = L + [ROOF4]; T = 0.45
 # One look for each floor, so that nobody has to count stairs: a wall, a painted lower part, the frames, the floor, the ceiling.
 WALLS = ["paint#b9bdb6@0.3", "paint#e0d8c4@0.12", "paint#d9dfd2@0.12", "paint#e6e4dc@0.15"]
@@ -58,18 +58,17 @@ def glaze(m, arch, sill, y, cols, rows, frame, pane, door=False, blind=0.0, soli
     m.box((c - w + f, y - 0.09, top - f), (c + w - f, y, top), frame, "x- x+ z+"); m.box((c - w + f, y - 0.09, sill), (c + w - f, y, sill + f), frame, "x- x+ z-")
     m.box((c - w + f, y - 0.12, low), (c + w - f, y + 0.05, bar), PALE, "x- x+")
     for z0, z1 in ((sill + f, low), (bar, top - f)): m.upright([(c - w + f, z0), (c + w - f, z0), (c + w - f, z1), (c - w + f, z1)], y - 0.045, pane)
-    if blind: z = top - (top - bar) * blind; [m.upright([(c - w + f, z), (c + w - f, z), (c + w - f, top - f), (c - w + f, top - f)], y - d, "paint#8d8a7c@0.1", o) for d, o in ((0.043, 1), (0.06, -1))]
 halls.glaze = lab.glaze = glaze
 
 sh = Shell(h, L[:3], L[3], BUFF, T)
 _bay = sh.bay
-BLINDS = (0, 0, 0.35, 0, 0, 0.6, 0, 0.2, 0, 1.0, 0)
+BLINDS = (0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0)  # which windows may have blinds; of those the game's shader gives six in ten one
 def dressed(shell):
     old = shell.bay
     def bay(f, k, i, s0, s1, lo, hi, o, *rest):
         """The kit's wall with bricks on end round the hole, a sill, and the marks the rain leaves under it."""
         halls.WHITEWALL = WALLS[min(shell.first + k, 3)]
-        if o and o.get("supple"): o = {**o, "blind": BLINDS[(k * 5 + i * 3 + len(f.name) * 2) % len(BLINDS)]}
+        if o and o.get("supple"): o = {**o, "pane": BLINDGLASS if BLINDS[(k * 5 + i * 3 + len(f.name) * 2) % len(BLINDS)] else DARKGLASS}
         if o and not o.get("sill"): o = {"ledge": FLOORS[min(shell.first + k, 3)], **o}  # a threshold level with the floor, in the floor's colour
         p = old(f, k, i, s0, s1, lo, hi, o, *rest); m = f.mesh(p)
         if o and not o.get("bare"):
@@ -77,7 +76,7 @@ def dressed(shell):
             m.upright([(c - w - r, z1), (c + w + r, z1), (c + w + r, z1 + r), (c - w - r, z1 + r)], q, SOLDIER); m.quad((c - w - r, 0, z1 + r), (c + w + r, 0, z1 + r), (c + w + r, q, z1 + r), (c - w - r, q, z1 + r), SOLDIER, (0, 0, 1))
             for x in (c - w - r, c + w): m.upright([(x, z0), (x + r, z0), (x + r, z1), (x, z1)], q, SOLDIER)
             n = round((2 * w + 2 * r) / 0.21)
-            for j in range(1, n): x = c - w - r + (2 * w + 2 * r) * j / n; m.upright([(x - 0.006, z1 + 0.004), (x + 0.006, z1 + 0.004), (x + 0.006, z1 + r - 0.004), (x - 0.006, z1 + r - 0.004)], q + 0.002, "paint#cbbfa3@0.5")
+            for j in range(1, n): x = c - w - r + (2 * w + 2 * r) * j / n; m.upright([(x - 0.006, z1 + 0.004), (x + 0.006, z1 + 0.004), (x + 0.006, z1 + r - 0.004), (x - 0.006, z1 + r - 0.004)], q + 0.002, "paint#c6bbae@0.5")
             if o.get("sill"):
                 m.box((c - w - 0.08, -0.02, z0 - 0.1), (c + w + 0.08, 0.07, z0), PALE, "y-")
                 for x, d, long_ in ((c - w - 0.06, 0.07, 1.15), (c - w + 0.05, 0.05, 0.6), (c + w - 0.02, 0.08, 0.95), (c + w * 0.55, 0.05, 0.4), (c - w * 0.35, 0.06, 0.5)):
@@ -388,6 +387,8 @@ for p in kit.panels:  # and the walls that end near the beds stand on the floor,
     if re.match(r"i\.b[12]\.1\.", p.name): w_ = p.props["size"][0] / 2; p.props["supports"] = ",".join(n for n, r_ in low_floor if any(within(r_, p.center[0] + math.cos(p.yaw) * w_ * i / 6, p.center[1] + math.sin(p.yaw) * w_ * i / 6) for i in range(-6, 7)))
 Path("/tmp/landmark-supple-panels.json").write_text(json.dumps([p.name for p in kit.panels]))
 h.finish()
+from panes import state_panes  # noqa: E402
+print("  windows with blinds by chance, windows without: %d, %d" % tuple(state_panes(HERE / "model.glb", BLINDGLASS)))
 if "--count" in sys.argv:
     from collections import Counter
     n, mats_ = Counter(), Counter()
