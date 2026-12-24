@@ -110,7 +110,9 @@ test('alone a friend rings: rarely, never twice the same, not into a big moment,
   const alone = calls({});
   assert.ok(alone.length >= 2 && alone.length <= 9, alone.map(([t, l]) => t + ' ' + l).join('\n'));
   assert.equal(new Set(alone.map(([, l]) => l)).size, alone.length);
-  alone.forEach(([t], i) => i && assert.ok(t - alone[i - 1][0] >= 90));
+  // A warning cannot wait: somebody is stealing, burning or barring something right now. Whatever else he says keeps its distance.
+  const warns = /stealing your ammo|lighting a car|on your door/;
+  alone.forEach(([t, line], i) => i && !warns.test(line) && assert.ok(t - alone[i - 1][0] >= 90, alone.join('\n')));
   assert.equal(calls({ phone: false }).length, 0);
   assert.equal(calls({}, 2).length, 0);
 });

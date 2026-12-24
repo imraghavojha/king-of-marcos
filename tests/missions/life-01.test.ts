@@ -196,8 +196,9 @@ test('nurse: she goes on whoever comes, has something for you too, and he stands
 });
 test('lamp: it goes on for whoever passes, turned round it costs them a second, and it can be shot out', () => {
   const r = later('truck'), far = from(life.LAMP, 0, -60), lit = () => !!note(r, 'lampGlare');
-  // Theirs pass it too. Wait for a moment in which it is dark and ready.
-  const ready = () => { for (let i = 0; i < 200; i++) { const at = r.g.s.told.find((m) => m.id === 'life/lamp/trips')?.at; stay(r, 0.2, far); if ((at === undefined || r.g.s.time - at > 7.2 * 30) && !lit()) return; } assert.fail('it never goes out'); };
+  // Theirs pass it too, one after the other as long as they fight for the truck. Those and whoever waits there are taken away, then it gets dark and ready.
+  const alone = () => { const a = r.g.s.army, v = a.view; for (let i = 0; i < v.count; i++) if (!a.groups[a.group[i]]?.startsWith('life/') && flat([v.x[i], 0, v.z[i]], life.LAMP) < 25) a.hp[i] = 0; };
+  const ready = () => { for (let i = 0; i < 200; i++) { alone(); const at = r.g.s.told.find((m) => m.id === 'life/lamp/trips')?.at; stay(r, 0.2, far); if ((at === undefined || r.g.s.time - at > 7.2 * 30) && !lit()) return; } assert.fail('it never goes out'); };
   ready();
   const before = said(r, 'lamp/trips'); stay(r, 0.6, from(life.LAMP, 3, 0)); assert.equal(said(r, 'lamp/trips'), before + 1, 'nobody is seen'); assert.ok(lit()); assert.equal(note(r, 'dweller')!.pose, 'cower');
   stay(r, 2.4, from(life.LAMP, 1, 0), Button.use); assert.equal(said(r, 'lamp'), 1, 'it cannot be turned'); ready();
