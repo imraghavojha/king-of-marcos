@@ -70,8 +70,9 @@ export function roadDriver() {
       got = s.tick;
       if (goal && p.use === 'drive' && s.tick % 12 === 0 && s.vehicles.some((c) => c.health > 0 && c.kind !== 'horse' && Math.hypot(c.velocity[0], c.velocity[2]) < 1 && flat(c.position, goal) < 2 && flat(c.position, p.position) < 5) && !(s.props ?? []).some((q) => q.active && flat(q.position, goal) < 3)) f.buttons |= B.use;
     }
-    // An arrow that keeps a few metres ahead of the car means: go on. Only one that stays where it is means: get out here.
-    if (car && goal) { if (flat(goal, mark) > 1) { mark = [...goal]; went = s.tick; } }
+    // An arrow that keeps a few metres ahead of the car means: go on. Only one that stays where it is means: get out here,
+    // and so does one that jumps between two places.
+    if (car && goal) { const far = flat(goal, mark); if (far > 1) { mark = [...goal]; if (far < 12) went = s.tick; } }
     if (car && car.kind !== 'horse' && car.occupants[0] === p.id && goal && flat(car.position, goal) < 25 && s.tick - went < 240) {
       const q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])), off = wrap(Math.atan2(car.position[0] - goal[0], car.position[2] - goal[2]) - yaw);
       f.yaw = yaw; f.buttons &= ~(B.use | B.crouch); f.moveX = Math.max(-1, Math.min(1, -off * 2)); f.moveY = Math.hypot(car.velocity[0], car.velocity[2]) > 7 ? 0 : 1;
@@ -81,7 +82,7 @@ export function roadDriver() {
     const now = `${car.id} ${goal.map((v) => Math.round(v / 6))}`;
     if (now !== key) { key = now; at = 0; still = 0; tries = 0; backing = 0; asked = s.tick; way = route(car.position, goal);
       // An arrow that travels ahead of the car already keeps to the road. A detour to a place this near would be driven for ever, in a circle.
-      if (way && flat(car.position, goal) < 60) { let long = Math.hypot(way[0][0] - car.position[0], way[0][1] - car.position[2]); for (let k = 1; k < way.length; k++) long += Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]); if (long > flat(car.position, goal) * 1.4) way = [[goal[0], goal[2]]]; }
+      if (way && flat(car.position, goal) < 120) { let long = Math.hypot(way[0][0] - car.position[0], way[0][1] - car.position[2]); for (let k = 1; k < way.length; k++) long += Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]); if (long > flat(car.position, goal) * 1.4) way = [[goal[0], goal[2]]]; }
     }
     if (!way) return;
     // Four times wedged at the same place: no car gets through here. The lab's player gets out after a while, if nobody keeps him in.
