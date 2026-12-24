@@ -1,5 +1,5 @@
 diff --git a/src/sim/mission.ts b/src/sim/mission.ts
-index 26fee70..324a8ba 100644
+index 26fee70..a95c5c8 100644
 --- a/src/sim/mission.ts
 +++ b/src/sim/mission.ts
 @@ -235,6 +235,8 @@ export interface Pressure {
@@ -11,3 +11,12 @@ index 26fee70..324a8ba 100644
  }
  /** A place in the world, an area by name, or a point in the metres of a piece that moves. */
  export type Spot = Place | { on: string; at: Vec3 };
+@@ -322,6 +324,8 @@ export interface Act {
+   done(ctx: MissionContext): boolean;
+ }
+ export interface Mission {
++  /** What the army here has already heard about whoever comes without habits of his own: seven numbers, see habits.ts. */
++  habits?: readonly number[];
+   /** Replaces objectives, which must then be empty. */
+   acts?: Act[];
+   /** Hours of the day that pass in one minute of play. Acts only. */

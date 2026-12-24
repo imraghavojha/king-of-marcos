@@ -1,5 +1,5 @@
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index f0f05a8..3274eb2 100644
+index f0f05a8..f4fc2b0 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
 @@ -30,6 +30,8 @@ import { initial, LIMIT, type State } from './state.ts';
@@ -15,7 +15,7 @@ index f0f05a8..3274eb2 100644
        motion: newMotion(),
      });
      s.kit.push(inventory([...guns], yaw));
-+    recall(this, member.id, member.habits);
++    recall(this, member.id, member.habits ?? this.mission.habits);
      return true;
    }
    leave(id: number) {

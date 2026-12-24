@@ -29,7 +29,7 @@ function patched() {
   for (const f of ['tools', 'content', 'package.json']) symlinkSync(join(root, f), join(half, f));
   for (const dir of ['sim', 'shared']) cpSync(join(root, 'src', dir), join(half, 'src', dir), { recursive: true });
   try {
-    for (const f of readdirSync(hooks).sort()) execFileSync('git', ['apply', join(hooks, f)], { cwd: half, stdio: 'pipe', env: { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() } });
+    for (const f of readdirSync(hooks).sort()) execFileSync('git', ['apply', '--include=src/*', join(hooks, f)], { cwd: half, stdio: 'pipe', env: { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() } });
     renameSync(half, out);
   } catch (e) {
     rmSync(half, { recursive: true, force: true });

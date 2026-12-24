@@ -118,6 +118,8 @@ interface Job {
 export interface Choice {
   /** The last encounters, newest last. */
   past: Words[];
+  /** How worn each formation and tactic is: one for every time it was used, and a fifth less with every encounter since. */
+  worn: Record<string, number>;
   due: Part[];
   jobs: Job[];
   /** Men who lie in wait: their first slot, its id, and until when. */
@@ -138,7 +140,7 @@ export interface Choice {
 }
 export function choice(g: Game): Choice {
   const s = g.s as State & { choice?: Choice };
-  return (s.choice ??= { past: [], due: [], jobs: [], posts: [], pairs: [], smokers: [], held: {}, grip: {}, bands: {}, row: 0, peace: 0 });
+  return (s.choice ??= { past: [], worn: {}, due: [], jobs: [], posts: [], pairs: [], smokers: [], held: {}, grip: {}, bands: {}, row: 0, peace: 0 });
 }
 
 // ---- the players' side of it
@@ -422,7 +424,7 @@ function ideas(g: Game, from: Pool, p: PlayerState): Idea[] {
     for (const old of c.past) if (alike(words, old) || (words.goal !== 'crush' && words.goal === old.goal)) return;
     // Three times the same idea with other men is still the same idea.
     if (m.tactics.length > 1 && c.past.length === PAST && c.past.every((o) => o.tactic === words.tactic)) return;
-    all.push({ words, target, band, score: weigh(words) * merit + extra + whim(words.formation, 1.2) + whim(words.tactic, 1) + whim(words.goal, 0.4) + whim(words.side, 0.6) });
+    all.push({ words, target, band, score: weigh(words) * merit + extra + whim(words.formation, 1.2) + whim(words.tactic, 1) + whim(words.goal, 0.4) + whim(words.side, 0.6) - (c.worn[words.formation] ?? 0) * 0.5 - (c.worn[words.tactic] ?? 0) * 0.4 });
   };
   for (const f of FORMATIONS) {
     if (!f.core.some((u) => from.units.has(u)) || (f.sky && roofed) || (f.takes && held)) continue;
@@ -553,6 +555,8 @@ export function compose(g: Game): boolean {
     if (first.length && !first.filter((q) => put(g, q)).length) continue;
     c.due.push(...parts.filter((q) => !first.includes(q)));
     c.past.push(now);
+    for (const k in c.worn) if ((c.worn[k] *= 0.8) < 0.1) delete c.worn[k];
+    for (const k of [now.formation, now.tactic]) c.worn[k] = Math.round(((c.worn[k] ?? 0) + 1) * 100) / 100;
     if (c.past.length > PAST) c.past.shift();
     c.row++;
     if (d.call) counter(s, 'reinforcements');
