@@ -34,7 +34,7 @@ export const front4 = (a: number, c: number, up = 0): Vec3 => [DOOR[0] + a * cos
 /** Beside the line from the porch to the burning wing: s metres along it, t to its left. Nobody stands on the line itself. */
 export const beside = (s: number, t: number): Vec3 => front4(3.9 + 0.75 * s - 0.66 * t, 0.7 + 0.66 * s + 0.75 * t);
 /** Where the neighbours end up, in twos and threes, with room between the groups. Four of them within seven metres, so that one sees faces in the fog. */
-export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(4.2, 3.2), beside(4.9, 3.9), beside(6.6, -4.6), beside(7.1, -4.25), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
+export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(4.2, 3.2), beside(4.9, 3.9), beside(5.2, -3.4), beside(5.7, -3.05), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
 /** Where they wait in the court. All of them stand between the player and the wall that opens: whoever starts behind the player runs through the picture. */
 export const HUDDLE: Vec3[] = [court(-4.3, 1.5), court(-3.3, 2.3), court(2.3, 1.3), court(3.1, 2.2), court(1.9, 2.9), court(-4.6, 3.9), court(0.2, 1.9), court(1, 3.6)];
 /** Two who cross between the players and the fire while the wing falls. */
@@ -48,12 +48,11 @@ export const LANE = -1.35,
   MOUTH = -14.6;
 /** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
 export const RIDES: [after: number, c: number, from: number, to: number][] = [
-  // They cross ten metres ahead of whoever comes out, or as far behind, and never through the lens.
-  [0.4, -37.5, 10, -56],
-  [0.2, -33.6, -44, 34],
-  [5.4, -36, 40, -52],
+  [0.4, -37.5, 34, -52],
+  [0.9, -33.6, -72, 30],
+  [4.6, -36, 40, -52],
   // Back again, close before whoever has nearly reached the shutter.
-  [7.4, -39, -52, 4],
+  [6.4, -39, -52, 4],
 ];
 /** From the back gate along River Road and Aquarena to the grass bank, then up. */
 export const road: Vec3[] = [

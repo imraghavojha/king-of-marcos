@@ -34,16 +34,6 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
-| run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
-| lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
-| lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
-| lot/search | A rider with a torch begins to search the rows of cars, at a walk. Where he is: `searcher(t)` in dropped.ts. |
-| lot/found | He has seen somebody. |
-| fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
-| fire/outB | The same, another car. |
-| fire/hazard | The same, another car. |
-| fire/pole | The same, another car. |
-| fire/far | The same, another car. |
 | run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
