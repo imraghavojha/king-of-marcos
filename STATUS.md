@@ -1,5 +1,12 @@
-state: working
-step: six repairs of the network faults, as patches in tests/needs/net/, on build 4866962e
+state: ready
+step: patches 1, 1b, 2 and 3 of the network faults are in tests/needs/net/ (README.md there); the horse, the use key and 02 out/9 come next
+## Repairs of the network faults (build 4866962e)
+Patches one by one in `tests/needs/net/`, with cause, proof, test and owner in its `README.md`. The engine in this branch is unpatched.
+Ready: `1-load`, `1b-dragged-on-the-load` (needs 1), `2-told`, `3-locked-door`. Still to come: 4 the horse, 5 the use key, 6 the hang in 02 `out/9`.
+
+**Needs from others:** `src/client/stage/heave.ts:178` draws moving pieces at the player's own clock, but friends and soldiers at the clock of the playout.
+On a load at 11 to 16 m/s friends are drawn about ten ticks, 3.7 to 5 m, behind it. Found by reading and calculating, not seen in a picture. Not patched, not asked for.
+
 ## Network matrix on e5d77a39: all sixteen missions
 Clean checkout of `e5d77a39` (the newest commit of build when I fetched), `tools/cloud/setup.sh --no-check`. Raw outputs in `net5/`, replays that show a cause in `net5/watch/`. Compared with `86eaa4c4` (`net3/` of this branch and of the three branches that measured the other missions). Nothing repaired.
 
