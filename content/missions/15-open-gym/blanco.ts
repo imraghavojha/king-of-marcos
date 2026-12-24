@@ -438,6 +438,8 @@ function threshold(c: C) {
   if (some && mark(c, 'hall/in')) { cue(c, 'hall/in'); }
   if (all) m['hall/all'] ??= c.tick; else delete m['hall/all'];
   const shut = since(c, 'hall/all') > 1;
+  // Whoever falls on the stair begins again in the house, and not with the ride across the field.
+  if (shut && mark(c, 'hall/saved')) c.act({ checkpoint: true });
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i] || inside(HOUSE, v.x[i], Math.min(v.y[i], ROOF), v.z[i])) continue;
     const key = 'hall/bag/' + v.id[i];
@@ -489,7 +491,7 @@ export const officers = (works: Beat[], seen: Action): Act => ({
   beacon,
   arrive: [
     { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
-    { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
+    { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
     { id: 'colours', kind: 'guard', at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },

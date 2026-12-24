@@ -94,6 +94,7 @@ The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-b
 - A cask falls down the middle, reach 1.55 m. The stair is 1.7 m wide round it: at the wall one hears it and nothing else happens. Five on each stair, then they have none left.
 - What carries: a jog 5 m on the same floor, a sprint 10, a bang 30 and more, one floor up or down half of it. Walking and crouching carry nothing. On a stair every step goes up the well. Numbers come from `src/shared/gait.ts`.
 - The house's own flights hold 3200 in this act instead of 352. With 352 two shells at the men on the landing took a flight away, and the way up with it: that is where the machine stayed. A charge still brings one down, and then `beacon` shows the other stair.
+- The act saves once, a second after everybody is inside (`hall/saved`). Whoever falls on the stair begins again in the lounge, not on the field.
 - `beacon` leads floor by floor, first to the stair, then to the next landing. A light three ceilings up says nothing about where the stair is.
 - The three doors are opened as broken panels in the first tick. That also gives the soldiers' map the whole house: without it nobody inside can walk.
 - The bell cannot stand in the kitchen, where it would be prettier. The soldiers' map does not reach it.

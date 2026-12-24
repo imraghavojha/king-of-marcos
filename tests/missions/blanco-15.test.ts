@@ -267,6 +267,18 @@ test('across the field: whoever is still there runs home, and everybody has two 
   }
   assert.ok(!new Run(1, 5, [-1322, 22, 196]).g.s.vehicles.some((c) => c.tag?.startsWith('hall/horse/')), 'nobody who stands at the house gets one');
 });
+test('whoever falls on the stair begins again in the house, alone and four', () => {
+  for (const crew of [1, 4]) {
+    const r = new Run(crew), { g } = r;
+    r.put(LOBBY); r.wait(3, LOBBY);
+    assert.ok(g.s.counters['hall/saved'] !== undefined);
+    g.s.army.hp.fill(0); r.put([-1339.6, 26.53, 224]);
+    g.s.players.forEach((p) => { p.health = 0; p.stance = 'dead'; }); g.s.retry = true;
+    r.events.length = 0; const { events } = g.tick(); assert.ok(events.some((e) => e.type === 'mission' && e.phase === 'restore'));
+    for (const p of g.s.players) { assert.ok(p.health > 0); assert.ok(off(p.position, LOBBY) < 14 && Math.abs(p.position[1] - LOBBY[1]) < 1.2, `${p.position}`); }
+    assert.equal(g.s.objective?.id, 'officers'); assert.ok(g.s.army.hp.some((h) => h > 0), 'and so do those who live there');
+  }
+});
 test('the stairs hold a fight, not a charge, and when a flight is gone the sign shows the other one', () => {
   const r = new Run(), w = r.g.world, last = [...w.around(STAIRS.west.well[0], STAIRS.west.well[2], 3.5)].filter((j) => w.boxes[j].panel.kind === 'stair' && w.boxes[j].owner === j).sort((a, b) => w.boxes[b].panel.center[1] - w.boxes[a].panel.center[1]);
   assert.equal(last.length, 10); assert.ok(last.every((j) => w.hp[j] > 20 * 144), 'twenty shells of the automatic shotgun');
