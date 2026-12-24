@@ -41,7 +41,7 @@ b.tiled("g.east", [(15.9, -32.5, 30.7, S)], G, 0.4, "slab", 0, lambda x, y: TERR
 b.tiled("g.lobby", [(-14.9, -9.9, 15.9, S)], G, 0.4, "slab", 0, TERRAZZO, step=4.0)
 cork = lambda x, y: TERRAZZO if y < 0.3 else "tileFloor#a99f8c@0.3" if x < -22.2 or y > 28.3 or x > -13.6 else BOARDS if y < 8.5 else "tileFloor#b5ac98@0.3"
 b.tiled("g.block", [(-31.25, -2.6, -13.6, 28.3), (-31.25, 28.3, -15.2, 30.3), (-13.6, -2.6, -11.45, 17.0), (-11.45, -2.6, 13.7, 0.3), (-11.45, 0.3, 11.45, 2.2), (11.45, 0.3, 13.7, 17.0), (13.7, -2.6, 30.7, 17.0)], G, 0.4, "slab", 0, lambda x, y: "carpet#4a2f33@0.25" if abs(x) < 11.4 and y > 0.3 else BOARDS if x > 13.7 and y > 0.3 else cork(x, y), step=4.0)
-b.tiled("g.back", [(-13.6, 22.0, -11.45, 30.3), (-15.2, 28.3, -13.6, 30.3), (11.45, 22.0, 13.7, 22.7), (-15.3, 30.3, -12.5, 34.0)], STAGE, 0.4, "slab", 0, "tileFloor#a99f8c@0.3")
+b.tiled("g.back", [(-13.6, 22.0, -11.45, 30.3), (-15.2, 28.3, -13.6, 30.3), (11.45, 22.0, 13.7, 22.7)], STAGE, 0.4, "slab", 0, "tileFloor#a99f8c@0.3")
 rampw = ramp(h, "g.rampw", -13.6, -11.45, 17.0, 22.0, G, STAGE, 0, "tileFloor#a99f8c@0.3"); rampe = ramp(h, "g.rampe", 11.45, 13.7, 17.0, 22.0, G, STAGE, 0, "tileFloor#a99f8c@0.3")
 b.tiled("l.store", [(13.7, 17.1, 30.7, 31.5), (11.45, 26.4, 13.7, 31.5)], L, 0.4, "slab", 0, CONC)
 b.tiled("g.perc", [(13.7, 17.0, 30.7, 31.5), (11.45, 27.0, 13.7, 31.5)], G, 0.3, "slab", 1, BOARDS, "concrete#a8a193@0.4", step=4.2)

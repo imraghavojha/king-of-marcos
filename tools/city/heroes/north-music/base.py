@@ -55,3 +55,13 @@ def wallmesh(prefix, s_, z, inside=True):
 
 
 def lamp_light(x, y, z, circuit, candela=700, radius=8, color="#ffdcae", **more): kit.light((x, y, z), color, candela, radius, circuit, **more)
+
+
+def frames(b_, spots_, seed=1, low=1.2):
+    """Framed prints on walls: abstract bars and staves, no faces. `spots_` are (x, y, z, face)."""
+    d = Dice(seed)
+    for i, (x, y, z, face_) in enumerate(spots_):
+        w, hh = ((0.9, 0.68), (0.66, 0.9), (1.15, 0.7))[(i + seed) % 3]; m, at, r = b_.hung(x, y, z + low, face_, w, hh, ("planks#3a2a1e@0.1", BRASS, DARK)[(i + seed) % 3], "paint#e2dccb@0.1"); a, c = w / 2 - 0.1, hh - 0.1; tone = d.pick(("paint#35566b@0.1", "paint#8a4a34@0.1", "paint#4f6b57@0.1", "paint#b08a3e@0.1", "paint#5a3a4e@0.1")); f = (*face_, 0)
+        m.face([at(-a, 0.1, 0.034), at(a, 0.1, 0.034), at(a, c, 0.034), at(-a, c, 0.034)], tone, f)
+        for k in range(5): v = 0.1 + (c - 0.1) * (k + 1) / 6; m.face([at(-a, v, 0.036), at(a, v, 0.036), at(a, v + 0.008, 0.036), at(-a, v + 0.008, 0.036)], "paint#e2dccb@0.1", f)
+        for k in range(6): u, v = -a + 0.08 + (2 * a - 0.16) * k / 5, 0.12 + (c - 0.2) * d(); m.face([at(u + 0.03 * math.cos(q), v + 0.022 * math.sin(q), 0.038) for q in (0, 0.8, 1.6, 2.4, 3.14, 3.9, 4.7, 5.5)], "paint#e2dccb@0.1", f)

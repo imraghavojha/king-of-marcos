@@ -12,13 +12,13 @@ def bent(p, points, r, material, sides=6):
     for a, b in zip(points, points[1:]): p.tube(a, b, r, material, sides, caps=False)
 
 
-def page(p, x, y, z, w=0.21, h=0.29, up=(0, 0.25, 0.97), right=(1, 0, 0), staves=6, tone=PAPER):
+def page(p, x, y, z, w=0.21, h=0.29, up=(0, 0.25, 0.97), right=(1, 0, 0), staves=5, tone=PAPER, heads=2):
     """A sheet of music: five lines run together into a band, with a few dark heads on it."""
     n = (right[1] * up[2] - right[2] * up[1], right[2] * up[0] - right[0] * up[2], right[0] * up[1] - right[1] * up[0]); n = n if n[1] < 0 or abs(n[1]) < 0.2 else mul(n, 1); at = lambda u, v, o=0.0: add((x, y, z), add(mul(right, u), add(mul(up, v), mul(n, o))))
     p.face([at(-w / 2, 0), at(w / 2, 0), at(w / 2, h), at(-w / 2, h)], tone, n)
     for i in range(staves):
         v = h * (0.9 - 0.82 * (i + 0.5) / staves); p.face([at(-w * 0.42, v, 0.0015), at(w * 0.42, v, 0.0015), at(w * 0.42, v + h * 0.045, 0.0015), at(-w * 0.42, v + h * 0.045, 0.0015)], "paint#a9a498@0.1", n)
-        for k in range(3): u = w * (-0.32 + 0.28 * k + 0.04 * ((i * 3 + k) % 3)); q = v + h * 0.012 * ((i + k * 2) % 4); p.face([at(u, q, 0.003), at(u + 0.012, q, 0.003), at(u + 0.012, q + 0.01, 0.003), at(u, q + 0.01, 0.003)], EBONY, n)
+        for k in range(heads): u = w * (-0.32 + 0.4 * k + 0.04 * ((i * 3 + k) % 3)); q = v + h * 0.012 * ((i + k * 2) % 4); p.face([at(u, q, 0.003), at(u + 0.012, q, 0.003), at(u + 0.012, q + 0.01, 0.003), at(u, q + 0.01, 0.003)], EBONY, n)
 
 
 def music_stand(p, high=1.05, sheets=1, tone=DARK):
@@ -127,7 +127,7 @@ def harp(p, gold="planks#a77f3a@0.08"):
 
 
 def kettledrum(p, r=0.36, cover=False):
-    p.lathe([(0.05, 0.22), (r * 0.62, 0.3), (r * 0.92, 0.5), (r, 0.76)], COPPER, sides=16); p.lathe([(r, 0.76), (r + 0.025, 0.77), (r + 0.025, 0.82), (r, 0.83)], STEEL, sides=16); p.lathe([(r, 0.825), (0.0, 0.827)], "canvas#5a5348@0.3" if cover else SKIN, sides=16)
+    p.lathe([(0.05, 0.22), (r * 0.62, 0.3), (r * 0.92, 0.5), (r, 0.76)], COPPER, sides=16); p.lathe([(r, 0.76), (r + 0.025, 0.77), (r + 0.025, 0.82), (r, 0.83)], STEEL, sides=14); p.lathe([(r, 0.825), (0.0, 0.827)], "canvas#5a5348@0.3" if cover else SKIN, sides=16)
     for i in range(6): a = math.pi * i / 3; c, s = math.cos(a), math.sin(a); p.tube((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03), s * (r + 0.03), 0.64), 0.008, STEEL, 4, caps=False); p.beam((c * (r + 0.03), s * (r + 0.03), 0.84), (c * (r + 0.03) + 0.04 * s, s * (r + 0.03) - 0.04 * c, 0.86), 0.012, 0.01, STEEL)
     for i in range(3): a = 2 * math.pi * i / 3 + 0.3; c, s = math.cos(a), math.sin(a); p.beam((c * r * 0.9, s * r * 0.9, 0.6), (c * r * 0.75, s * r * 0.75, 0.05), 0.03, 0.02, STEEL, up=(c, s, 0)); p.tube((c * r * 0.75 - 0.02 * s, s * r * 0.75 + 0.02 * c, 0.035), (c * r * 0.75 + 0.02 * s, s * r * 0.75 - 0.02 * c, 0.035), 0.035, RUBBER, 8)
 
