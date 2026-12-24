@@ -2,7 +2,7 @@ Tests on 68b1e00a (branch trial, the joined state for the first players): tests/
 24 December 2026. Clean checkout, packs of its own inputs.json in place, node v22.24.0.
 
 116 files, 960 tests: 951 passed, 9 failed, 0 skipped. Both files that fail were run twice, the same each time.
-THIS IS THE BARE LIST. GAME or TEST and why follow in this file.
+The bare list first, then GAME or TEST and why.
 
 NEW (8), green on de81cabf and on build 03733b2b
   moments:72            a floor that hardly moves asks nothing of anybody
@@ -19,3 +19,43 @@ OLD (1), red on de81cabf, green on build with the old walk
 
 GONE since de81cabf (1)
   stride:41             the heavier, the later he is at his speed, the longer he runs out, the wider he turns
+
+
+WHY
+
+The 8 new ones have three causes, and nothing else: with all three put back, one line or file each, moments passes 28 of 28.
+
+A  THE CAMERA, src/client/core/camera.ts, follow(): a scene may tilt the view by 5 degrees (0.087), no more, until a hand moves the mouse.
+   Meant so, and it has a test of its own that passes (src/client/core/lens.test.ts:47). The tower of moments.test.ts has its middle 22 degrees
+   up in "warning" and 35 degrees up in "fall": 9 m and 14 m high, 18 m away.
+B  THE LAB'S PLAYER, tools/lab/person.ts: after 25 ticks (0.8 s) of walking backwards he turns his eyes to the front for 75 ticks (2.5 s) and
+   takes the picture out of the pull's hand for that long. Before, the pull had it whenever he was not fighting.
+C  THE LAB'S PLAYER, tools/lab/players.ts: he leaves a place that offers him nothing after 60 ticks (2 s). Before, he stayed.
+
+Which cause alone turns which test red (each measured with the other two put back):
+  moments:72        C
+  moments:130 (1)   A, B
+  moments:130 (2)   A, B
+  moments:130 (3)   A, B, C
+  moments:130 (4)   A, B, C
+  moments:142       A, B
+  moments:157       B
+  moments:185       B
+
+moments:72       TEST. The floor asks nothing, but he no longer stands on one spot for it: he leaves after 2 s, so he moves for more than the
+                 30 % of the time from which "nothing asked" is not said. The rule cannot catch such a moment any more with this player: it
+                 measures his restlessness, not what the moment asks. No player of the game sees anything of this.
+moments:130 (1)  B: "warning" in sight 45 % of 7.0 s, more than half is needed. A alone: "looks away" sees "fall" 0 % of 5.0 s.
+moments:130 (2)  A: "plays along" sees "fall" 9 % of 5.0 s, though he does nothing wrong. B alone is red as well.
+moments:130 (3)  B: "warning" 42 % of 7.0 s. A alone: "looks away" sees "fall" 0 % of 5.0 s. C alone: he leaves the place, it never begins.
+moments:130 (4)  B: "warning" 44 % of 7.0 s. A alone: "looks away" sees "fall" 0 % of 5.0 s. C alone: the same as in (3).
+moments:142      A: "shoots elsewhere" sees "fall" 0 % of 7.0 s and B: "worse" 1 % of 15.2 s.
+moments:157      TEST. B: after his fall he sees "fall" 22 % of 7.0 s: he walks backwards from the tower and turns away from it by himself.
+moments:185      TEST. B: the film is planned with the same player, and one step is in sight for less than half of its time.
+
+The five with A in them are a contradiction between two rules of this state, and somebody has to decide it: the camera may lift the view by
+5 degrees only, and docs/SETPIECES.md and the lab ask that whoever takes his hand off the mouse still sees a thing 35 degrees up.
+Whether a REAL big moment loses by it is being played now, all missions, with and without the 5 degrees. It follows here.
+
+quiet:33 (old)   GAME. With the new walk the bottle holds the guard for less time than the slower walk past him needs. Repaired in d21aeaa5 on
+                 cloud/lure, which is not in trial: 18 of 18 and 104 of 108 get past, before 6 of 18 and 31 of 108 (old walk 18 and 101).

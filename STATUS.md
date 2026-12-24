@@ -1,5 +1,5 @@
 state: ready
-step: tests on 68b1e00a (trial): the bare list is in tests-68b1e00a.txt, the reasons are being worked on; the bottle is `d21aeaa5` on `cloud/lure`; all five car parks stay ready
+step: tests on 68b1e00a (trial): list and reasons are in tests-68b1e00a.txt, the real big moments are being played for it; the bottle is `d21aeaa5` on `cloud/lure`; all five car parks stay ready
 
 **Tests on de81cabf** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 111 files, 938 tests, 936 passed, 2 failed, 0 skipped; 6 gone since 2f6ebf13, none new. The captain of mission 15 is through the gym in 28 s every time, and 144 of 144 soldiers survive the winding stairs, both as on 0aec911a. Left: quiet:33 (the game, a bottle gives too little time) and stride:41 (the test, an old limit). Nothing repaired by me.
 
