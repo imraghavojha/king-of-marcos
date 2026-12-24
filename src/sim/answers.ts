@@ -10,6 +10,7 @@ import type { HabitId } from '../shared/habits.ts';
 import { habitOf, LESSON } from './habits.ts';
 import { HOLD, hold } from './nerve.ts';
 import { guardOf } from './pressure.ts';
+import { fit } from '../shared/stride.ts';
 
 // What the army does about a habit: section 3 of docs/DIRECTOR.md. One can see it before it works, it makes sense for
 // men with swords, and it opens another door. It changes who comes and how they stand, never how strong they are, and
@@ -445,7 +446,7 @@ function exits(g: Game, p: PlayerState): Vec3[] {
   }
   return out;
 }
-const RUN = 3.6 / 30,
+const RUN = 3.6,
   PATIENCE = 30 * 22;
 function bar(g: Game, q: Squad, target: number) {
   const s = g.s,
@@ -488,7 +489,7 @@ function lean(g: Game) {
       }
       continue;
     }
-    b.done += RUN;
+    b.done += fit(RUN) / 30;
     if (!along(b.way, b.done)) {
       b.there = true;
       b.until = s.time + PATIENCE;
@@ -501,7 +502,7 @@ function lean(g: Game) {
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);
       if (d < 0.02) return;
-      const step = Math.min(1, (RUN * 1.4) / d);
+      const step = Math.min(1, (fit(RUN) / 30 * 1.4) / d);
       v.x[i] += dx * step;
       v.z[i] += dz * step;
       v.y[i] = g.world.groundHeight(v.x[i], v.z[i], spot[1] + 0.6);

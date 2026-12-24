@@ -34,6 +34,7 @@ import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
+import { fit } from '../shared/stride.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
 const profiles: Record<(typeof UNITS)[number], [number, number, number, number, number]> = {
@@ -84,7 +85,7 @@ function rideOn(g: Game, i: number) {
   const dx = to.x - b.x[i],
     dz = to.z - b.z[i],
     d = Math.hypot(dx, dz),
-    k = Math.min(1, (Math.min(9.5, to.pace) * dt) / Math.max(0.01, d)),
+    k = Math.min(1, (fit(Math.min(9.5, to.pace)) * dt) / Math.max(0.01, d)),
     X = b.x[i] + dx * k,
     Z = b.z[i] + dz * k,
     Y = g.world.groundHeight(X, Z, b.y[i] + 0.4);
@@ -543,7 +544,7 @@ export function armyTick(g: Game) {
       if (s.duel?.accepted) continue;
       a.wind[i] = 0;
       if ((s.time + i) % 8 !== 0 || d < 12) continue;
-      const advance = Math.min(0.78, speed[u] * 8 * dt) / d;
+      const advance = Math.min(0.78, fit(speed[u]) * 8 * dt) / d;
       const fx = (q[0] - x) * advance,
         fz = (q[2] - z) * advance;
       // A reserve rank gets one cheap sideways option, alternating sides
@@ -1149,13 +1150,14 @@ export function armyTick(g: Game) {
       b.anim[i] = A.brace;
       continue;
     }
-    const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
+    const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz)),
+      gone = p.vehicle !== null && u === U.cavalry ? pace : fit(pace);
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.
     const avoid = a.detour[i] && a.jam[i] > 15 ? 0.15 : 1;
-    const vx = anchored && !a.detour[i] ? 0 : (dx * pace) / length + avoid * Math.max(-3, Math.min(3, c.dx * 5));
-    const vz = anchored && !a.detour[i] ? 0 : (dz * pace) / length + avoid * Math.max(-3, Math.min(3, c.dz * 5));
+    const vx = anchored && !a.detour[i] ? 0 : (dx * gone) / length + avoid * Math.max(-3, Math.min(3, c.dx * 5));
+    const vz = anchored && !a.detour[i] ? 0 : (dz * gone) / length + avoid * Math.max(-3, Math.min(3, c.dz * 5));
     let X = x + vx * dt,
       Z = z + vz * dt;
     if (a.wary[i]) {

@@ -6,6 +6,7 @@ import { start as onLine } from '../shared/stunts.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
 import { hurt, wound } from './combat.ts';
+import { fit } from '../shared/stride.ts';
 
 // What happens in a step of a big moment when nothing collapses: somebody is right behind you, they search a metre away,
 // you hold a door, they carry you off, a ring of men closes, you have a friend across your shoulders.
@@ -51,7 +52,7 @@ function lead(g: Game, play: PlayState, i: number, to: Vec3, pace: number, anim?
     play.men[i] = [b.x[i], b.y[i], b.z[i]];
     return 0;
   }
-  const dx = to[0] - from[0], dz = to[2] - from[2], d = Math.hypot(dx, dz), step = Math.min(d, pace / 30);
+  const dx = to[0] - from[0], dz = to[2] - from[2], d = Math.hypot(dx, dz), step = Math.min(d, fit(pace) / 30);
   if (d > 0.01) {
     const x = from[0] + (dx / d) * step, z = from[2] + (dz / d) * step, floor = w.groundHeight(x, z, Math.max(from[1], to[1]) + 0.7);
     from[0] = x;
@@ -96,8 +97,8 @@ function chase(g: Game, play: PlayState, def: Extract<Play, { kind: 'chase' }>, 
   if (moved > 0.4) trail.push([...prey.position]);
   if (trail.length > 160) trail.splice(0, 40);
   // A runner is worth fear, not death: the gap breathes between near and far, and closes at once on somebody who dawdles.
-  const pace = speed(prey), breathing = near + (far - near) * (0.5 + 0.5 * Math.sin(play.t / 47)) * Math.min(1, pace / 6), want = pace < 2.4 && play.t > 30 ? 0.8 : breathing;
-  play.gap += Math.max(-(pace < 2.4 ? 3.4 : 1.8) / 30, Math.min(1.6 / 30, want - play.gap));
+  const pace = speed(prey), breathing = near + (far - near) * (0.5 + 0.5 * Math.sin(play.t / 47)) * Math.min(1, pace / fit(6)), want = pace < fit(2.4) && play.t > 30 ? 0.8 : breathing;
+  play.gap += Math.max(-(pace < fit(2.4) ? 3.4 : 1.8) / 30, Math.min(1.6 / 30, want - play.gap));
   list.forEach((i, k) => {
     // Along the trail, one behind the other, each a little to his own side.
     let left = play.gap + k * 0.9, j = trail.length - 1, from: Vec3 = prey.position, to = trail[j];

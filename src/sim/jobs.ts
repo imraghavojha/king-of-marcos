@@ -6,6 +6,7 @@ import { hidden } from './director.ts';
 import { along, spot, wake, type Squad } from './population.ts';
 import { ignite } from './combat.ts';
 import { anim, counter, type State } from './state.ts';
+import { fit } from '../shared/stride.ts';
 
 // What ordinary men do who were not sent for the players: set fire to a car, carry off a crate, bar a door, free their
 // own man. Groups with a plan do it their own way, see groups/. Whatever these do can be seen from across the street,
@@ -85,7 +86,7 @@ export function begin(g: Game, q: Squad, { goal, about, target }: Sentence) {
   jobs(g).push({ ticks: 60, ...job, goal, to: [...to], first: q.first, ids: Array.from(v.id.subarray(q.first, q.first + q.count)), way, done: 0, stage: 'go', until: s.time + 1500 });
 }
 const mine = (g: Game, first: number, id: number) => g.s.army.view.id[first] === id;
-const RUN = 3.6 / 30;
+const RUN = 3.6;
 function route(g: Game, from: Vec3, to: Vec3) {
   const start = g.land.near(from, 3),
     goal = g.land.near(to, 5);
@@ -150,7 +151,7 @@ export function jobTick(g: Game) {
       list.splice(n, 1);
       continue;
     }
-    job.done += RUN;
+    job.done += fit(RUN) / 30;
     const there = !along(job.way, job.done) || s.time > job.until;
     men.forEach((i, rank) => {
       if (!along(job.way, Math.max(0, job.done - rank * 1.25))) return;
@@ -158,7 +159,7 @@ export function jobTick(g: Game) {
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);
       if (d < 0.02) return;
-      const step = Math.min(1, (RUN * 1.4) / d);
+      const step = Math.min(1, (fit(RUN) / 30 * 1.4) / d);
       v.x[i] += dx * step;
       v.z[i] += dz * step;
       v.y[i] = g.world.groundHeight(v.x[i], v.z[i], spot[1] + 0.6);

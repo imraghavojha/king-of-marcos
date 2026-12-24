@@ -1,6 +1,7 @@
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { Button } from '../../shared/types.ts';
+import { fit } from '../../shared/stride.ts';
 import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './basis.ts';
 
 // The blind Archivist, mission 12. He has read every book here and can no longer see one. Sound is the whole fight:
@@ -63,7 +64,7 @@ export function sounds(b: Body, l: Library): Sound[] {
   for (const p of c.players) {
     const speed = Math.hypot(p.velocity[0], p.velocity[2]), key = 'breath/' + p.id, still = speed < 0.6;
     // Out of breath after a run. Crouched and still, one holds it.
-    const run = speed > 5 && p.vehicle === null, breath = Math.max(0, Math.min(150, b.get(key) + (run ? 2 : still && p.stance === 'crouch' ? -3 : -1)));
+    const run = speed > fit(5) && p.vehicle === null, breath = Math.max(0, Math.min(150, b.get(key) + (run ? 2 : still && p.stance === 'crouch' ? -3 : -1)));
     if (breath || b.has(key)) b.set(key, breath);
     if (!(p.health > 0) || p.stance === 'air' || p.stance === 'mantle') continue;
     const hush = still && p.stance === 'crouch';

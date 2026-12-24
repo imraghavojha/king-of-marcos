@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { Flow } from './navigation.ts';
+import { fit } from '../shared/stride.ts';
 
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
 // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
@@ -162,7 +163,7 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
       dz = f.tz(j) - z;
     }
   }
-  const step = Math.min(1, pace / Math.max(0.001, Math.hypot(dx, dz)));
+  const step = Math.min(1, fit(pace * 30) / 30 / Math.max(0.001, Math.hypot(dx, dz)));
   for (let k = -1; k < tangent.length; k++) {
     const c = k < 0 ? 1 : tangent[k][0],
       s = k < 0 ? 0 : tangent[k][1],

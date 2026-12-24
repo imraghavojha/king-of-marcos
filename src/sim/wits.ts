@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter } from './state.ts';
 import { stare } from './lure.ts';
 import { alertOne } from './nerve.ts';
+import { fit } from '../shared/stride.ts';
 
 // How sure a man is that there is somebody, from 0 to 100. Only men who still do what
 // they were told to do, in poses, have anything to find out.
@@ -26,7 +27,7 @@ function plain(g: Game, p: PlayerState) {
     night = hour < 6.4 || hour > 19.5 || s.lightsOut > 0;
   return (
     (p.stance === 'crouch' ? 0.45 : p.stance === 'downed' ? 0.6 : 1) *
-    (speed > 6 ? 1.6 : speed > 1 ? 1.1 : 0.75) *
+    (speed > fit(6) ? 1.6 : speed > 1 ? 1.1 : 0.75) *
     (night ? 0.5 : 1) *
     (s.weather === 'fog' ? 0.4 : s.weather === 'mist' || s.weather === 'storm' ? 0.65 : 1)
   );
@@ -61,7 +62,7 @@ export function witsTick(g: Game) {
         ahead = (-dx * Math.sin(b.yaw[i]) - dz * Math.cos(b.yaw[i])) / Math.max(0.1, d);
       // Behind him there are only footsteps, and a runner's carry.
       const speed = Math.hypot(p.velocity[0], p.velocity[2]),
-        steps = p.stance === 'crouch' ? 0 : d < (speed > 6 ? 11 : speed > 1 ? 4.5 : 1.2) ? 9 : 0;
+        steps = p.stance === 'crouch' ? 0 : d < (speed > fit(6) ? 11 : speed > 1 ? 4.5 : 1.2) ? 9 : 0;
       let seen = 0;
       if (ahead > 0.25) {
         const reach = Math.min(SIGHT, g.viewDistance * 0.25) * Math.min(1.15, see[k]) * (ahead > 0.8 ? 1 : 0.75);
