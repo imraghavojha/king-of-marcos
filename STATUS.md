@@ -1,6 +1,7 @@
 state: ready
-step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua` too. The first seven need only their `hero.json` taken over again: the hill no longer rises through their floors. Next: `west-central-plant`, then `west-housing-office`.
+step: `west-central-plant` is ready for build. `dorm-college-inn` and `dorm-chautauqua` need taking over once more (stairs, see "Tested"). In work: `west-housing-office`.
 ## Take over
+- `tools/city/heroes/west-central-plant`: the central plant with its fuel house (c26880, c31895). It needs the newest `west-kit`, which has a new file, `works.py`.
 - **Take `dorm-chautauqua`, `dorm-college-inn` and `west-kit/dorm.py` again**: their stairs' half landings were invisible, see "Tested".
 - `tools/city/heroes/dorm-college-inn`: the College Inn (c20975). It needs the newest `west-kit`. **Before you build**: `dorm-kit/exteriors.mjs` writes a `model.glb` into this
   folder too and would overwrite it, see "Needs from others".
@@ -16,6 +17,13 @@ step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua`
 - `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 - `tools/city/heroes/west-parking-office`: Parking Services (c64500). It needs `west-kit` too.
 ## Tested
+- `west-central-plant`: 2,052 panels; 51,432 triangles outside and 114,616 inside with the set `occupied`, about 38,600 and 112,400 without it; far 150. The same file comes
+  out twice. 13 of 13 routes walked: street to catwalks, the front stair from tunnel to roof, the steel stair in the yard, ramp and both tunnels, through the dry cooling
+  tower to the roof, round the house, the fuel house. All 53 places reached; one way in only for the chief's room, washroom, computers, switch room, showers, loft, lookout
+  and the barred tunnel. Earth above floors: 0. Things on walls over doors or windows: 0 of 29. Cloth in windows: 0 %.
+  With all ten buildings of the hill staged together: 102 of 102 routes, 0 floors under earth.
+  The stage notes "35 panels still stand with the ground storey gone": first-floor walls at the street, which rest in part on the paving there.
+  Not run again: simulation tests (nothing in `src` or `tests` changed). Judged in a plain viewer only, not in the game.
 - **Fault found and mended in both halls (College Inn, Chautauqua): take both again.** The half landings of their inner stairs had no picture: one stood on them and saw
   nothing. A comment in `west-kit/dorm.py` had swallowed the line that draws them. Walks could not show it, since the panels were there. All landings are drawn now (looked at
   in both halls), 144 triangles more in Chautauqua, 120 in College Inn; panels and routes are unchanged.
@@ -81,6 +89,18 @@ step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua`
 - At the end, all seven staged side by side: the routes of the other six walked again, 52 of 52. `npx tsc --noEmit` clean, simulation tests 291 of 291.
   Not run at the end: the stage, mission and load tests. Nobody has seen any of the seven in the game yet; I judged shapes in a plain viewer only.
 ## Pictures, please
+`west-central-plant`, 3 pm, clear; 1 and 5 once more at 9 pm with `occupied` shown; 3 to 7 and 9 as they are indoors with the power on:
+1. The street front: camera (-559.1, 13.9, -153.4) target (-555.7, 9.9, -183.9)
+2. The cooling towers: camera (-597.5, 18.9, -199.9) target (-555.1, 8.0, -208.6)
+3. Inside, the lobby: camera (-558.4, 9.2, -182.8) target (-553.7, 9.3, -187.6). Is the wheel lit well enough?
+4. Inside, the wall of dials: camera (-552.4, 12.9, -195.2) target (-547.9, 12.3, -183.2)
+5. Inside, the machine hall: camera (-550.4, 9.3, -193.5) target (-528.2, 7.5, -207.3). Too dark, or right for half the lamps?
+6. Inside, the generators: camera (-512.9, 9.3, -221.7) target (-514.3, 6.0, -241.4)
+7. Inside the dry cooling tower: camera (-544.3, 9.2, -225.2) target (-537.7, 12.9, -224.8)
+8. The yard: camera (-497.5, 12.9, -275.4) target (-498.8, 6.0, -245.7)
+9. The south tunnel: camera (-528.4, 1.9, -238.5) target (-512.9, 1.8, -254.1)
+10. On the roof between the fans: camera (-553.0, 16.9, -206.5) target (-543.8, 15.9, -222.7)
+
 `dorm-college-inn`, 3 pm, clear; 1 and 2 once more at 9 pm; 4, 5 and 8 as they are indoors with the power on:
 1. The front with the balcony stair: camera (-732.4, 21.9, 44.1) target (-732.6, 24.9, 3.1). Do brick strips and pale green glass read as in the photos?
 2. The sunken entrance and its sign: camera (-745.7, 17.4, 15.5) target (-737.0, 14.3, 7.2). Is there earth in the stair well or on the forecourt?
@@ -154,6 +174,9 @@ step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua`
 5. Inside, counter and wall of clamps: camera (-504.0, 10.2, -121.3) target (-494.6, 10.3, -119.5)
 6. Inside, the yard with the cars: camera (-485.8, 6.8, -114.9) target (-481.1, 5.9, -124.7)
 ## Needs from others
+- docs/CAMPUS.md, row 113: the central plant is a hero building now (`west-central-plant`).
+- Sound for `west-central-plant`, if heroes ever get a list of sounds: a deep roar before boiler 3 (building axes -7.6, -2, 0), a hum over the whole hall, water in the running
+  cooling towers. The boiler's end could also be a mission: with its fire out the hill goes cold.
 - `tools/city/heroes/dorm-kit/exteriors.mjs`, lines 46 and 47: please delete the entries `'college-inn'` and `chautauqua`. They write the old shells over my models.
 - docs/CAMPUS.md, row 114: Chautauqua and Gaillardia (`dorm-chautauqua`) and the College Inn (`dorm-college-inn`) are hero buildings now.
 - `landmark-mccoy`: the waste container `block.212` stands at about world (-515.8, 135.8), 1 m before the foot of the north steps of Elliott A. Please move

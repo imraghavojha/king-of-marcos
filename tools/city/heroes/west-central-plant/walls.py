@@ -13,12 +13,12 @@ line("wa1w", ALONG(28.42), -19.2, -7.0, 1, [D(-17.5), D(-9.0, pane=True)], (HALL
 line("wa2w", ALONG(28.42), -19.2, -12.2, 2, (), (HALLW, OFFICE), **hall_); line("wa2e", ALONG(28.42), 3.55, 9.43, 2, (), (HALLW, OFFICE), **hall_)
 # B, C: toward the cooling towers. D: between the halls. E: the rooms of the rear block.
 conc = dict(build="concrete", thick=0.24); CW = "concrete#a9a59a@0.4"
-line("wb0", UPY(9.55), -4.46, 38.5, 0, [D(1.0, wide=1.5, two=True), D(27.2, wide=1.5, two=True)], (CW, HALLW), build="concrete", thick=0.24)
-line("wb1", UPY(9.55), -4.46, 38.5, 1, [D(5.15, wood=RED)], (CW, HALLW), build="concrete", thick=0.24); line("wb2", UPY(9.55), -4.46, 38.5, 2, (), (CW, HALLW), build="concrete", thick=0.24)
+line("wb0", UPY(9.55), -4.58, 38.72, 0, [D(1.0, wide=1.5, two=True), D(27.2, wide=1.5, two=True)], (CW, HALLW), build="concrete", thick=0.24)
+line("wb1", UPY(9.55), -4.58, 38.72, 1, [D(5.15, wood=RED)], (CW, HALLW), build="concrete", thick=0.24); line("wb2", UPY(9.55), -4.58, 38.72, 2, (), (CW, HALLW), build="concrete", thick=0.24)
 for k in (0, 1, 2): line(f"wc{k}", ALONG(-4.46), 9.67, 18.6, k, (), (HALLW, CW), build="concrete", thick=0.24)
 line("wd0", ALONG(-18.0), -18.36, 18.36, 0, [D(-10.4, wide=1.5, two=True, pane=True), H(3.6, 3.6, 3.2), D(16.6)], (HALLW, HALLW), build="block", thick=0.24, dado=(GREENW, 1.3))
 line("wd1", ALONG(-18.0), -18.36, 18.36, 1, [D(-17.5, pane=True), H(1.5, 1.6, 2.3)], (HALLW, HALLW), build="block", thick=0.24); line("wd2", ALONG(-18.0), -18.36, 18.36, 2, (), (HALLW, HALLW), build="block", thick=0.24)
-line("we0", UPY(-8.0), -41.9, -18.12, 0, [D(-33.4), D(-27.6, wide=1.5, two=True), D(-20.0)], (HALLW, BLOCK), build="block", thick=0.2, dado=(GREENW, 1.3)); line("we1", UPY(-8.0), -41.9, -18.12, 1, [D(-37.6), D(-26.0, pane=True)], (HALLW, OFFICE), build="block", thick=0.2); line("we2", UPY(-8.0), -41.9, -18.12, 2, [D(-20.4)], (HALLW, BLOCK), build="block", thick=0.2)
+line("we0", UPY(-8.0), -41.9, -18.12, 0, [D(-33.4), D(-27.6, wide=1.5, two=True), D(-20.0)], (HALLW, BLOCK), build="block", thick=0.2, dado=(GREENW, 1.3)); line("we1", UPY(-8.0), -41.9, -18.12, 1, [D(-37.6), D(-26.0, pane=True)], (HALLW, OFFICE), build="block", thick=0.2); line("we2", UPY(-8.0), -41.9, -18.12, 2, [D(-20.4, "shut")], (HALLW, BLOCK), build="block", thick=0.2)
 # The rooms of the rear block.
 line("r0a", ALONG(-31.0), -18.36, -8.1, 0, [D(-15.8)], (BLOCK, BLOCK), build="block"); line("r0b", ALONG(-24.6), -18.36, -8.1, 0, [D(-12.2)], (BLOCK, BLOCK), build="block")
 line("r1a", ALONG(-33.4), -18.36, -8.1, 1, [D(-9.6)], (GLAZED, OFFICE)); line("r1b", ALONG(-23.6), -18.36, -8.1, 1, [D(-17.5), D(-9.6)], (OFFICE, OFFICE)); line("r1c", UPY(-13.4), -41.9, -33.48, 1, [D(-35.0)], (GLAZED, GLAZED)); line("r2a", ALONG(-30.6), -18.36, -8.1, 2, [H(-10.0, 1.8, 2.5)], (BLOCK, BLOCK))

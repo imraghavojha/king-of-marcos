@@ -23,7 +23,7 @@ SHAFT = (6.19, 35.35, 9.43, 41.12); BOARDS = "tileFloor#b9ad97@0.25"; LINO = "ti
 VOID = (-7.12, 34.95, 3.55, 41.12)  # the lobby is two storeys high
 CEILP = "paint#e4e0d4@0.15"
 plate(h, "f1.front", [(-19.27, 28.42, 9.55, 41.12)], F1, 0.3, "slab", 1, lambda x, y: TERRAZZO if -7.1 < x < 6 else BOARDS if x < -7 else TERRAZZO, "paint#c9c5b8@0.25", holes=[SHAFT], step=5.2)
-plate(h, "f2.front", [(-19.27, 28.42, 9.55, 41.12)], F2, 0.3, "slab", 2, lambda x, y: LINO, CEILP, holes=[SHAFT, VOID], step=5.2); plate(h, "f2.bay", [(-12.2, 26.9, 3.55, 28.42)], F2, 0.3, "slab", 2, LINO, HALLW, step=4.0)
+plate(h, "f2.front", [(-19.27, 28.42, 9.55, 41.12)], F2, 0.3, "slab", 2, lambda x, y: LINO, CEILP, holes=[SHAFT, VOID], step=5.2); plate(h, "f2.bay", [(-12.3, 26.8, 3.65, 28.42)], F2, 0.3, "slab", 2, LINO, HALLW, step=4.0)
 for k in (1, 2): plate(h, f"f{k}.tower", [(-16.16, 41.12, -7.55, 43.85)], UP[k], 0.3, "slab", k, BOARDS if k == 1 else LINO, CEILP, step=5.2); plate(h, f"f{k}.rear", [(-18.36, -41.9, -8.0, -18.0)], UP[k], 0.3, "slab", k, LINO if k == 1 else DARKF, CEILP, step=5.2)
 # ---- Roofs.
 def roof(tag, x0, y0, x1, y1, holes=(), under=None, step=(5, 5), over=REDROOF, supports=None):
@@ -121,7 +121,7 @@ parapet("s", (EX1, YS), (WX0, YS), gaps=[(sg, sg + 1.65)]); parapet("w", (WX0, Y
 
 # ---- The steel stair up the back: yard, crew's rooms, stores, roof.
 SE, n0 = Frame(-12.4, -43.9, math.pi), len(kit.panels); STAIRG = "steel#8b8e90@0.4"
-level_slab(h, "pad.stair", [(-17.6, -46.2), (-9.6, -46.2), (-9.6, YS - 0.01), (-17.6, YS - 0.01)], P0, "concrete#b3ab9a@0.45", land); W.cut([(-17.6, -46.2), (-9.6, -46.2), (-9.6, YS), (-17.6, YS)], P0 - 0.35)
+level_slab(h, "pad.stair", [(-17.6, -46.2), (-9.6, -46.2), (-9.6, YS - 0.01), (-17.6, YS - 0.01)], P0, "concrete#b3ab9a@0.45", land); s.steps((-11.8, -46.2, P0), (-11.8, -47.2, land(-11.8, -47.2) + 0.05), 2.6, 4, "concrete#b3ab9a@0.45"); W.cut([(-17.6, -46.2), (-9.6, -46.2), (-9.6, YS), (-17.6, YS)], P0 - 0.35)
 n0 = len(kit.panels)
 for k in (0, 1, 2): X.switch("se", -12.4, -43.9, math.pi, k, 4.35, 1.4, run=2.85, tread=STAIRG)
 for k in (1, 2, 3):

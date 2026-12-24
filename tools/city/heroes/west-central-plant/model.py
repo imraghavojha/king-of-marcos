@@ -65,7 +65,7 @@ fe = side("e0", (EX1, YC), (EX1, YS), 8, lambda k, i: dict(w=1.5, h=2.3, sill=0,
 SM = [0, 4.665, 9.33, 13.995, 18.66, 23.325, 27.99, 32.655, 37.32]
 def south(k, i):
     if k == 0: return {1: dict(w=3.8, h=3.4, sill=0, open=True, cols=0, reveal=BAND), 2: dict(w=3.8, h=3.4, sill=0, cols=1, rails=(0.55, 1.1, 1.65, 2.2, 2.75), solid="paint#8e9a92@0.3", frame=GREY, reveal=BAND), 3: dict(w=1.3, h=2.25, sill=0, open=True, cols=1, solid=RED, reveal=BRICK), 4: small_(2.4), 7: louver(0, 2.6, 0.9, 1.9)}.get(i)
-    if i == 6: return dict(at=0.4, rel=True, w=1.1, h=2.2, sill=0, open=True, cols=1, solid=RED, reveal=BRICK)
+    if i == 6: return dict(at=2.25, rel=True, w=1.1, h=2.2, sill=0, open=True, cols=1, solid=RED, reveal=BRICK)
     return big(k) if i < 5 else small_(1.6) if i == 5 or i == 7 and k == 2 else None
 fs0 = side("s0", (EX1, YS), (EX1 - 4.665, YS), 1, lambda k, i: big(k) if k else None, foot=P0 - 0.31); fs = side("s1", (EX1 - 4.665, YS), (WX0, YS), [q - 4.665 for q in SM[1:]], lambda k, i: south(k, i + 1))
 

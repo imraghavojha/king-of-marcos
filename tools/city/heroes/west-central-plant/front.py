@@ -8,7 +8,7 @@ def clear_wall(name, F, u0, u1, z0, z1, k, cols, rails=(1.05,), colour=IRONB, su
         for z in (0.0, *rails, z1 - z0 - 0.06): F.box(m, (a, -0.035, z0 + z), (c, 0.035, z0 + z + 0.06), colour, "x- x+")
         for u in (a + (c - a) * 0.3, a + (c - a) * 0.71): sheet(m, F, u, z0 + (z1 - z0) * 0.55, u + 0.5, z0 + (z1 - z0) * 0.55 + 0.016, 0.0, "paint#c9d3d2@0.1", -1)
 AW = ALONG(28.42)
-clear_wall("hallglass.w", AW, -7.0, -2.75, F1, F1 + 2.75, 1, 4); clear_wall("hallglass.e", AW, -0.85, 3.45, F1, F1 + 2.75, 1, 4); kit.slab("hallglass.head", -7.02, 28.34, 3.47, 28.5, F2 - 0.3, 0.72, "steelColumn", 1, None, IRONB, edge=IRONB, kind="roof", supports="hallglass.w.0,hallglass.e.0")
+clear_wall("hallglass.w", AW, -7.0, -2.75, F1, F1 + 2.75, 1, 4); clear_wall("hallglass.e", AW, -0.85, 3.45, F1, F1 + 2.75, 1, 4); kit.slab("hallglass.sill", -7.02, 28.28, 3.47, 28.56, F1 + 0.004, 0.3, "steelColumn", 1, IRONB, IRONB, edge=IRONB, inside=True); kit.slab("hallglass.head", -7.02, 28.34, 3.47, 28.5, F2 - 0.3, 0.72, "steelColumn", 1, None, IRONB, edge=IRONB, kind="roof", supports="hallglass.w.0,hallglass.e.0")
 
 # ---- The lobby. The wheel of the first steam engine stands before the door; three stripes on the floor lead into the plant.
 WXC, WYC, WR = STREET, 36.6, 2.05; WZ = F1 + 0.42 + WR
@@ -28,6 +28,7 @@ def stripe(c_, pts, w=0.16):
         n = max(1, round(math.dist(a, e) / 3)); l = math.dist(a, e); d = ((e[0] - a[0]) / l, (e[1] - a[1]) / l); o = (-d[1] * w / 2, d[0] * w / 2)
         for i in range(n): q0, q1 = [(a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t) for t in (i / n, (i + 1) / n)]; q0, q1 = (q0[0] - d[0] * w / 2 * (i == 0), q0[1] - d[1] * w / 2 * (i == 0)), (q1[0] + d[0] * w / 2 * (i == n - 1), q1[1] + d[1] * w / 2 * (i == n - 1)); b.on((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2, F1).face([(q0[0] + o[0], q0[1] + o[1], F1 + 0.005), (q1[0] + o[0], q1[1] + o[1], F1 + 0.005), (q1[0] - o[0], q1[1] - o[1], F1 + 0.005), (q0[0] - o[0], q0[1] - o[1], F1 + 0.005)], c_, (0, 0, 1))
 for i, c_ in enumerate((ORANGE, GREEN, BLUE)): e = (i - 1) * 0.26; stripe(c_, [(STREET + e, 41.0), (STREET + e, 39.3 - e), (-4.4 + e, 39.3 - e), (-4.4 + e, 32.2 + e), (STREET + e, 32.2 + e), (STREET + e, 28.6)])
+b.on(STREET, 40.5, F1).face([(STREET - 1.4, 40.05, F1 + 0.003), (STREET + 1.4, 40.05, F1 + 0.003), (STREET + 1.4, 41.05, F1 + 0.003), (STREET - 1.4, 41.05, F1 + 0.003)], "carpet#3a3d3c@0.4", (0, 0, 1))  # the mat; the stripes lie over it
 Fw, Fe, Fd = wall("x-", -7.02, 36.0), wall("x+", 3.45, 36.0), wall("y+", 41.12, -5.0)
 f.desk(Frame(1.7, 38.6, -math.pi / 2), 0, 0, 1, w=2.2, seed=3, on=True); m = b.on(1.7, 38.6, F1)
 for y in (35.4, 37.1): f.bench(Fw, y - 36.0, -0.45, 1, 1.5, "canvas#5a1f22@0.2")
@@ -42,13 +43,13 @@ def pipe_tree(m, w, d, t):
         z, l = b0 + 0.45 + i * 0.19, 0.62 - i * 0.07
         for q in range(4): a = i * 0.7 + q * math.pi / 2; e = (l * math.cos(a), l * math.sin(a), z + 0.12); m.tube((0, 0, z), e, 0.014, COP, 5, caps=False); m.lathe([(0, -0.03), (0.032, 0), (0, 0.035)], e, r.choice(("paint#ffcf7a@0!1.3", "paint#ff6b4a@0!1.1", "paint#7fd0a0@0!0.9")), 6)
     m.lathe([(0.0, -0.02), (0.09, 0.04), (0.0, 0.14)], (0, 0, t / 2 - 0.12), "paint#ffe2a0@0!1.4", 5)
-f.thing("tree", Frame(2.6, 35.6), 0, 0, 1, 0.9, 0.9, 2.2, pipe_tree, build="steelColumn"); f.notice(Fe, 1.6, 1, "NO LOST", ("TIME FOR", "212 DAYS")); f.cork(Fe, 3.9, 1, 1.3, 1.0, 4); f.clock(Fe, 2.9, 1, 2.75)
-f.notice(wall("y-", 28.5, 5.0), 0, 1, "HARD HATS", ("BEYOND", "THIS DOOR")); f.plant(-6.5, 32.6, 1, 1.4, 0.2, 3); f.plant(3.0, 40.6, 1, 1.5, 0.2, 5)
+f.thing("tree", Frame(2.7, 40.4), 0, 0, 1, 0.9, 0.9, 2.2, pipe_tree, build="steelColumn"); f.notice(Fe, -1.9, 1, "NO LOST", ("TIME FOR", "212 DAYS")); f.cork(Fe, 3.9, 1, 1.3, 1.0, 4); f.clock(Fe, 2.9, 1, 2.75)
+f.notice(wall("y-", 28.5, 5.0), 0, 1, "HARD HATS", ("BEYOND", "THIS DOOR")); f.plant(-6.5, 32.6, 1, 1.4, 0.2, 3); f.plant(3.0, 29.2, 1, 1.5, 0.2, 5)
 f.bin(Frame(-6.4, 29.6), 0, 0, 1)
 def case_(m, w, d, t):  # a glass case with old gauges and wrenches
     m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, -t / 2 + 0.8), OAK, "z-"); [m.box((x - 0.02, y - 0.02, -t / 2 + 0.8), (x + 0.02, y + 0.02, t / 2), IRONB, "z-") for x in (-w / 2 + 0.02, w / 2 - 0.02) for y in (-d / 2 + 0.02, d / 2 - 0.02)]; m.box((-w / 2, -d / 2, t / 2 - 0.03), (w / 2, d / 2, t / 2), IRONB)
     for i, x in enumerate((-0.6, -0.2, 0.25, 0.65)): m.tube((x, 0.0, -t / 2 + 0.98), (x, -0.07, -t / 2 + 0.98), 0.14, "steel#c6a75a@0.15", 14); m.tube((x, -0.07, -t / 2 + 0.98), (x, -0.075, -t / 2 + 0.98), 0.115, "paint#efeadb@0.1", 14); m.beam((x, -0.08, -t / 2 + 0.98), (x + 0.07 * math.cos(i), -0.08, -t / 2 + 0.98 + 0.08), 0.012, 0.003, RED)
-f.thing("case", Fe, -3.7, -0.34, 1, 1.7, 0.6, 1.35, case_)
+f.thing("case", Fe, -0.45, -0.34, 1, 1.7, 0.6, 1.35, case_)
 grail("rl.gal", (-7.02, 34.93), (3.45, 34.93), F2, 2, None, IRONB)
 
 # ---- Offices round it: the drawing office, the chief's room in the tower, a classroom, washrooms.
@@ -68,6 +69,9 @@ stalls(h, "wc.stall", wall("y+", 41.12, 4.82), -1.08, 1.08, 0, F1, 1, ajar_=0); 
 BY_ = 26.9; BS = ALONG(BY_)
 for i, (a, c) in enumerate(((-12.2, -8.26), (-8.26, -4.33), (-4.33, -0.39), (-0.39, 3.55))):
     p = kit.panel(f"bay.sill{i}", "partition", "metalSheet", ((a + c) / 2, BY_, F2 + 0.46), 0, 0, (c - a, 0.92, 0.12), 2); m = p.mesh((0, 0, 0), True); m.box((a, BY_ - 0.06, F2 - 0.3), (c, BY_ + 0.06, F2 + 0.92), "paint#9aa79c@0.25", "x- x+"); m.box((a, BY_ - 0.1, F2 + 0.92), (c, BY_ + 0.16, F2 + 0.96), OAK, "x- x+")
+for p in kit.panels:
+    if p.name.startswith("f2.bay"):
+        m = p.mesh((0, 0, 0), True); w_ = p.props["size"][0] / 2; x0, x1 = p.center[0] - w_, p.center[0] + w_; m.quad((x0, 26.8, F2 - 0.3), (x1, 26.8, F2 - 0.3), (x1, 26.8, F2), (x0, 26.8, F2), HALLW, (0, -1, 0)); [m.quad((x, 26.8, F2 - 0.3), (x, 28.42, F2 - 0.3), (x, 28.42, F2), (x, 26.8, F2), HALLW, (o, 0, 0)) for x, o in ((x0, -1), (x1, 1)) if abs(x - (-12.3 if o < 0 else 3.65)) < 0.05]
 clear_wall("bay.glass", BS, -12.2, 3.55, F2 + 0.96, RF - 0.25, 2, 10, (1.5,)); PANELG = "paint#7d9a8b@0.2"; DIALW = 33.2
 def dial(m, F, u, v, z, r, a, face="paint#f2ead2@0.05!0.12"):
     ring_ = lambda q_, o: [F(u + q_ * math.cos(t * math.tau / 14), v - o, z + q_ * math.sin(t * math.tau / 14)) for t in range(14)]; m.face(ring_(r, 0.012), IRONB, F.way(0, -1)); m.face(ring_(r * 0.86, 0.015), face, F.way(0, -1)); e = (math.cos(a), math.sin(a)); n = (-e[1] * 0.09 * r, e[0] * 0.09 * r); m.face([F(u - e[0] * r * 0.2 + n[0], v - 0.018, z - e[1] * r * 0.2 + n[1]), F(u - e[0] * r * 0.2 - n[0], v - 0.018, z - e[1] * r * 0.2 - n[1]), F(u + e[0] * r * 0.76, v - 0.018, z + e[1] * r * 0.76)], RED if r > 0.15 else IRON, F.way(0, -1))

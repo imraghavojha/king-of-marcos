@@ -1,11 +1,11 @@
 # The pipe cellar, the tunnels and their mouth at the foot of a ramp behind the house. Runs inside model.py.
 WALLC, FLOORC = "concrete#a19c90@0.5", "concrete#87857c@0.6"
-def low(name, F, u0, u1, doors=(), sides=(WALLC, WALLC)): return line(f"t.{name}", F, u0, u1, 0, doors, sides, build="concrete", thick=0.25, z0=T, z1=P0 - 0.3, base="concrete#77756c@0.6", trim=WALLC)
+def low(name, F, u0, u1, doors=(), sides=(WALLC, WALLC), top=P0 - 0.3): return line(f"t.{name}", F, u0, u1, 0, doors, sides, build="concrete", thick=0.25, z0=T, z1=top, base="concrete#77756c@0.6", trim=WALLC)
 for tag, (x0, y0, x1, y1) in CELLAR.items(): plate(h, f"t.floor.{tag}", [(x0, y0, x1, y1)], T, 0.3, "concrete", 0, FLOORC, None, step=6.2)
 low("s0", UPY(14.875), -42.05, -15.9, (), (WALLC, None)); low("s1", UPY(17.725), -42.05, -15.9, (), (None, WALLC))
-low("cs", ALONG(-15.775), 1.0, 18.36, [H(16.3, 2.4, 2.75)], (None, WALLC)); low("cn", ALONG(-6.125), 1.0, 18.36, [H(5.2, 2.4, 2.75)], (WALLC, None)); low("cw", UPY(1.125), -15.65, -6.25, (), (WALLC, None)); low("ce", UPY(18.235), -15.65, -6.25, (), (None, WALLC))
+low("cs", ALONG(-15.775), 1.0, 18.36, [H(16.3, 2.4, 2.75)]); low("cn", ALONG(-6.125), 1.0, 18.36, [H(5.2, 2.4, 2.75)]); low("cw", UPY(1.125), -15.65, -6.25, (), (WALLC, None)); low("ce", UPY(18.235), -15.65, -6.25, (), (None, WALLC))
 low("n0", UPY(3.725), -6.0, 30.0, (), (WALLC, None)); low("n1", UPY(6.675), -6.0, 30.0, (), (None, WALLC))
-low("hs", ALONG(30.125), 0.0, 9.55, [H(5.2, 2.4, 2.75)], (None, WALLC)); low("hw", UPY(0.125), 30.25, 41.12, [H(34.5, 2.2, 2.5)], (WALLC, WALLC)); low("he", UPY(9.43), 30.25, 41.12, (), (None, WALLC)); low("hn", ALONG(41.0), 0.25, 9.3, (), (WALLC, None))
+low("hs", ALONG(30.125), 0.0, 9.55, [H(5.2, 2.4, 2.75)]); low("hw", UPY(0.125), 30.25, 41.12, [H(34.5, 2.2, 2.5)], (WALLC, WALLC)); low("he", UPY(9.43), 30.25, 41.12, (), (None, WALLC), P0 - 0.02); low("hn", ALONG(41.0), 0.25, 6.19, (), (WALLC, None)); low("hn2", ALONG(41.0), 6.19, 9.3, (), (WALLC, None), P0 - 0.02)
 low("u0", ALONG(33.125), -8.0, 0.0, (), (None, WALLC)); low("u1", ALONG(35.875), -8.0, 0.0, (), (WALLC, None)); low("u2", UPY(-7.875), 33.25, 35.75, (), ("paint#0d0d0d@0.2", None))
 for i, (x, y) in enumerate(((5.6, -11.0), (9.6, -8.0), (13.6, -9.4))): column(h, f"t.col{i}", x, y, T, P0 - 0.3, 0, 0.2, WALLC, square=True)
 for i, (x, y) in enumerate(((3.2, 35.6),)): column(h, f"t.colh{i}", x, y, T, P0 - 0.3, 0, 0.2, WALLC, square=True)
@@ -18,8 +18,8 @@ def pipes_along(tag, F, u0, u1, v):
     n = max(1, round((u1 - u0) / 5.2)); [solid(h, f"t.pipes.{tag}{i}", F, u0 + (u1 - u0) * (i + 0.5) / n, v, T + 0.25, (u1 - u0) / n, 0.42, 2.2, 0, build="metalSheet", draw=bundle) for i in range(n)]
 pipes_along("s", Frame(17.6, 0, -math.pi / 2), 16.6, 41.6, -0.25); pipes_along("n", Frame(6.55, 0, -math.pi / 2), -29.4, 5.4, -0.25); pipes_along("c", ALONG(-6.25), 7.2, 17.6, -0.25); pipes_along("u", ALONG(35.75), -6.2, -0.4, -0.25)
 # Vessels and pumps of the cellar: the condensate comes back here.
-thing("t.cond", 4.0, -13.6, 3.4, 1.5, 1.9, lambda m, w, d, t: (m.tube((-w / 2 + 0.1, 0, 0.1), (w / 2 - 0.1, 0, 0.1), 0.72, "rust#8a6a52@0.5", 20), [m.box((x - 0.1, -0.6, -t / 2), (x + 0.1, 0.6, -0.3), CONCW, "z-") for x in (-1.0, 1.0)], m.box((-0.6, -0.75, 0.0), (0.6, -0.72, 0.28), CREAM, "y+"), small(m, "CONDENSATE", (0, -0.755, 0.08), 0.13, IRON, (1, 0, 0), fit=1.1)), z=T, build="metalSheet")
-for i, x in enumerate((7.6, 9.2)): thing(f"t.pump{i}", x, -13.8, 1.7, 0.8, 1.2, pumpset(ORANGE, GREY), math.pi / 2, z=T)
+thing("t.cond", 3.6, -13.6, 3.4, 1.5, 1.9, lambda m, w, d, t: (m.tube((-w / 2 + 0.1, 0, 0.1), (w / 2 - 0.1, 0, 0.1), 0.72, "rust#8a6a52@0.5", 20), [m.box((x - 0.1, -0.6, -t / 2), (x + 0.1, 0.6, -0.3), CONCW, "z-") for x in (-1.0, 1.0)], m.box((-0.6, -0.75, 0.0), (0.6, -0.72, 0.28), CREAM, "y+"), small(m, "CONDENSATE", (0, -0.755, 0.08), 0.13, IRON, (1, 0, 0), fit=1.1)), z=T, build="metalSheet")
+for i, x in enumerate((6.6, 8.1)): thing(f"t.pump{i}", x, -13.8, 1.7, 0.8, 1.2, pumpset(ORANGE, GREY), math.pi / 2, z=T)
 thing("t.sump", 2.2, -8.0, 1.2, 1.2, 0.5, lambda m, w, d, t: (m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), CONCW, "z-"), m.tube((0.2, 0.2, t / 2), (0.2, 0.2, t / 2 + 0.9), 0.05, BLUE, 8)), z=T, build="concrete")
 F_ = wall("x-", 1.25, -11.0); f_on = lambda x, y: b.on(x, y, T); hazard(f_on(1.6, -11), F_, 0, T + 1.35, "DANGER", ("STEAM", "HOT WALLS")); cylinder(wall("y+", -6.25, 2.6), 0, T)
 def plate_(F, z, words, sub, w=1.5, m=None):  # a blue enamel plate with the way on it

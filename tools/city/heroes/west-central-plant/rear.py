@@ -38,6 +38,7 @@ for i, (x, y) in enumerate(((15.6, -40.6), (17.4, -40.7))): thing(f"cratepile{i}
 # Catwalks here, and their stair.
 walkway("cat.rw", -7.9, -41.88, -6.4, -19.6, F1, 1, [(-6.48, y) for y in (-41.0, -36.6, -30.6, -26.2, -21.6)]); walkway("cat.rn", -7.9, -19.6, 2.4, -18.12, F1, 1, [(x, -19.5) for x in (-3.2, 0.2, 2.3)])
 steel_stair("st.r", (-1.2, -32.4, P0), (-6.4, -32.4, F1))
+kit.slab("thresh.rn", 0.68, -18.14, 2.32, -17.86, F1 + 0.004, 0.2, "steelDeck", 1, GRATE, GREY, edge=GREY, inside=True)
 for name, p, q in (("r0", (-6.42, -41.88), (-6.42, -33.06)), ("r1", (-6.42, -31.74), (-6.42, -19.6)), ("r2", (-6.4, -19.58), (2.4, -19.58)), ("r3", (2.38, -19.6), (2.38, -18.12))): grail(f"rl.{name}", p, q, F1, 1)
 # Four skylights on the red roof.
 for i, (x, y) in enumerate(((1.9, -23.3), (8.5, -23.3), (1.9, -33.6), (8.5, -33.6))): topbox(f"sky{i}", x, y, 2.6, 2.2, 0.75, lambda m, w, d, t: (m.box((-w / 2, -d / 2, 0), (w / 2, d / 2, 0.3), GALVA, "z-"), [m.quad((-w / 2 + 0.06, o * (d / 2 - 0.06), 0.3), (w / 2 - 0.06, o * (d / 2 - 0.06), 0.3), (w / 2 - 0.4, 0, t), (-w / 2 + 0.4, 0, t), "paint#d9b9b4@0.1", (0, o, 0.8)) for o in (-1, 1)], [m.face([(o * (w / 2 - 0.06), -d / 2 + 0.06, 0.3), (o * (w / 2 - 0.06), d / 2 - 0.06, 0.3), (o * (w / 2 - 0.4), 0, t)], "paint#d9b9b4@0.1", (o, 0, 0.8)) for o in (-1, 1)])); m = aloft(x, y); m.quad((x - 1.2, y - 1.0, RF - 0.26), (x + 1.2, y - 1.0, RF - 0.26), (x + 1.2, y + 1.0, RF - 0.26), (x - 1.2, y + 1.0, RF - 0.26), "paint#f0e2dc@0!0.5", (0, 0, -1))
@@ -56,7 +57,7 @@ for i, (x, y) in enumerate(((-14.4, -20.0), (-14.4, -22.4))): thing(f"battery{i}
 hazard(b.on(-9.0, -24.2, P0), wall("y-", -24.52, -9.6), 0, P0 + 1.35, "DANGER", ("ACID", "NO SMOKING")); thing("charger", *wall("x-", -18.36, -19.6)(0, -0.32), 1.6, 0.5, 2.0, cabinets(2, "paint#6f7a86@0.25"), math.pi / 2, build="metalSheet"); f.bin(Frame(-8.8, -22.4), 0, 0, 0)
 
 # ---- The floor above: lockers and showers, the crew's room, a room with bunks.
-lockers(h, "crew.lock0", wall("x+", -8.1, -39.0), -2.6, 0.6, -0.22, F1, 1, "paint#5f7f77@0.2", open_=(2, 5), seed=2); lockers(h, "crew.lock1", wall("x-", -13.32, -38.6), -3.0, 2.2, -0.22, F1, 1, "paint#5f7f77@0.2", open_=(1,), seed=3); f.bench(Frame(-10.7, -38.4, math.pi / 2), 0, 0, 1, 2.6); hooks(b.on(-12.0, -33.9, F1), Frame(-12.0, -33.48, math.pi), 0, F1 + 1.75, "live", 3, 4)
+lockers(h, "crew.lock0", wall("x+", -8.1, -40.8), -2.6, 0.6, -0.22, F1, 1, "paint#5f7f77@0.2", open_=(2, 5), seed=2); lockers(h, "crew.lock1", wall("x-", -13.32, -38.6), -3.0, 2.2, -0.22, F1, 1, "paint#5f7f77@0.2", open_=(1,), seed=3); f.bench(Frame(-10.7, -38.4, math.pi / 2), 0, 0, 1, 2.6); hooks(b.on(-12.0, -33.9, F1), Frame(-12.0, -33.48, math.pi), 0, F1 + 1.75, "live", 3, 4)
 stalls(h, "crew.shower", wall("y-", -41.9, -16.0), -2.2, 2.2, 0, F1, 1, deep=1.3, colour="paint#8aa39a@0.12", ajar_=1); sinks(h, "crew.sink", wall("y+", -33.48, -16.2), -1.6, 1.6, 0, F1, 1); m = b.on(-16, -38, F1); tile_(m, O, -16.4, -39.6, -15.6, -39.0, F1 + 0.01, "canvas#6d8f8a@0.3")
 f.thing("crewkitchen", wall("x-", -18.36, -30.2), 0, -0.32, 1, 4.4, 0.6, 0.92, pantry(0.4, "paint#a98a5c@0.15", ("coffee", "kettle", "microwave", "plates"))); f.thing("fridge", wall("x-", -18.36, -27.4), 0, -0.38, 1, 0.8, 0.75, 1.85, fridge); f.thing("longtable", Frame(-14.6, -29.6, math.pi / 2), 0, 0, 1, 3.4, 0.95, 0.76, plain_table(OAK, IRON))
 for i in range(4): [f.chair(Frame(-14.6 + o * 0.85, -30.9 + i * 0.88, o * math.pi / 2), 0, 0, 1, 0.12 * ((i * 3) % 4 - 1.5)) for o in (-1, 1)]
@@ -72,7 +73,7 @@ def bunk(kinds):
         [m.box((-w / 2 + 0.3, -d / 2 - 0.02, b0 + 0.42 + q * 0.28), (-w / 2 + 0.7, -d / 2, b0 + 0.45 + q * 0.28), IRONB) for q in range(4)]
     return draw
 for i, (x, k_) in enumerate(((-15.0, (CLOTHS[1], None)), (-12.0, (None, None)))): f.thing("bunk", wall("y+", -18.12, x), 0, -0.52, 1, 2.05, 0.95, 1.95, bunk(k_), build="woodFloor")
-f.thing("bunk", wall("y-", -23.52, -13.4), 0, -0.52, 1, 2.05, 0.95, 1.95, bunk((CLOTHS[3], CLOTHS[0])), build="woodFloor"); hooks(b.on(-9.0, -20.4, F1), Frame(-8.1, -20.9, math.pi / 2), 0, F1 + 1.75, "live", 8, 4); f.notice(wall("x-", -18.36, -21.0), 0, 1, "QUIET", ("MEN ASLEEP", "DAY AND NIGHT"))
+f.thing("bunk", wall("y-", -23.52, -13.4), 0, -0.52, 1, 2.05, 0.95, 1.95, bunk((CLOTHS[3], CLOTHS[0])), build="woodFloor"); hooks(b.on(-9.0, -20.4, F1), Frame(-8.1, -20.9, math.pi / 2), 0, F1 + 1.75, "live", 8, 4); f.notice(wall("x-", -18.36, -19.7), 0, 1, "QUIET", ("MEN ASLEEP", "DAY AND NIGHT"))
 # ---- And above that the loft: spare parts for machines that no longer exist.
 for i, y in enumerate((-40.6, -38.2, -35.8, -33.4)): thing(f"loft{i}", -14.4 - 0.4 * (i % 2), y, 5.6, 0.62, 2.4, shelving(70 + i), 0.0, F2, 2, build="metalSheet")
 def blade_(m, w, d, t): [m.face([(-w / 2, -0.25, z), (w / 2, -0.42, z), (w / 2, 0.42, z + 0.2), (-w / 2, 0.22, z + 0.28)], "paint#d2d6d2@0.25", (0, 0, o)) for z, o in ((0.12, 1), (0.08, -1))]; [m.box((x - 0.06, -0.45, -t / 2), (x + 0.06, 0.45, 0.08), "planks#8b734b@0.4", "z-") for x in (-w * 0.32, w * 0.32)]
