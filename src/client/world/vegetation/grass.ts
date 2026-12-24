@@ -145,7 +145,7 @@ export class Grass {
     this.cx = x; this.cz = z; this.window.needsUpdate = true;
   }
 
-  /** Presses the grass down for the rest of the mission. `weight` 1 flattens it in one pass, a footstep is about 0.07. */
+  /** Presses the grass down for the rest of the mission. `weight` 1 flattens it in one pass, a soldier's step is 0.11. */
   press(x: number, z: number, dx: number, dz: number, radius: number, weight: number): void { tread(x, z, dx, dz, radius, weight); }
   /** The people and vehicles closest to the camera, which push blades aside as they pass. Fourth value is strength. */
   setMovers(list: { x: number; z: number; radius: number }[]): void { for (let i = 0; i < MOVERS; i++) { const q = list[i]; if (q) this.movers[i].set(q.x, q.z, q.radius, 1); else this.movers[i].set(0, 0, 0.01, 0); } }

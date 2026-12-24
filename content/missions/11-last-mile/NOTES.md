@@ -24,3 +24,19 @@ All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>
 - Every act has `enter: 'done'`. They share their streets.
 - No car goes faster than 26 m/s (`TOP`). At 36 a wall takes a sedan in one hit.
 - Cars do not know each other in the engine. `touch` does it here, for this mission only.
+
+## Life
+
+Small situations after docs/LIFE.md, in `life.ts`, drawn by `src/client/stage/missions/11-life.ts`. None is needed, none waits, nobody in them begins a fight. The quiet ones are on the Square and on Holland Street. Those by the river road are met at 15 to 25 m/s: one shape, one movement, and something that is heard behind you.
+
+| | Where, and why | What goes on | Use it, or spoil it | What stays |
+|---|---|---|---|---|
+| 1 `shrine` | Square, a parking meter. It takes coins, so it is a shrine | A chaplain blesses it. Three men queue. A coin, a prayer, and after eleven seconds the red flag comes up, and he does it once more, to be sure. 42 s | Turn the handle: it buzzes, and all four are on their knees. One gives you his bread (25 health). A shot: they run | Candles round a meter, blown over |
+| 2 `dog` | Square, behind the truck, beside a bag nobody has picked up. She is in the trunk, and he is the only one who knows | He sits, gets up, listens at the tailgate, barks at the trunk. 26 s | Stroke him: he shows you, at once. When the truck is stolen he runs after it as far as the corner. A shot: he runs home. He cannot be killed | The bag. And he sits beside her door when you get there |
+| 3 `jury` | River road, right, after the bend at the bridge. Three men who have seen every tournament between here and Bastrop | They wait on a beam for somebody worth looking at, try how the shields look, and one goes to see whether anybody is coming. 32 s | Drive past: one shield from 7 m/s, two from 13, three from 19. Three: the crowd of three goes wild, and your car is worth 60 more, once. On foot: their bucket of prizes (ammo). A shot: they duck. Drive at them: they leave | A beam and three shields in the grass |
+| 4 `guard` | River road, right, sixty metres before the first wagon. It is her crossing, and it is Thursday | She looks both ways, stops the traffic there is not, and lets somebody across who is not there either. 24 s | From 100 m on she shows the half of the street that is free. Past the wagon: a whistle behind you. Through it: she holds her head. On foot: her first aid box (40 health). A shot: she ducks. Drive at her: she jumps | The box, until somebody needs it |
+
+- **Where a round is follows from the tick alone** (`turn`), and what has happened is a signal: `told` in the state keeps the last time of each. So a checkpoint, whoever joins late and the stage know the same, and nothing has to be sent again. The counters keep only what may happen once.
+- **`own` and no lures** (`engage`), every tick. A breaking board anywhere else sends the men of a queue to have a look, and they walk on the spot between two wills.
+- **Nothing to use lies within four metres of a car.** The engine asks for props before it asks for doors, and somebody who wants to drive would stroke a dog.
+- `rest` in index.ts retires every soldier when the act `porch` begins. `life` comes after it in the same beat, and sets the dog down again in the same tick.

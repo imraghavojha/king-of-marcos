@@ -150,7 +150,7 @@ function prisoners(ctx: MissionContext) {
 
 // --- The bowl ------------------------------------------------------------------------------------------------------
 
-const LONGEST = [0, 180, 220, 200, 300];
+const LONGEST = [0, 230, 230, 240, 300];
 const BREATH = 15;
 
 /** A boy with a bucket. Nobody pays to watch the next one be short. It also keeps a checkpoint from saving a dying man. */
@@ -326,7 +326,7 @@ function finished(ctx: MissionContext, round: number): boolean {
   if (round === 1) {
     // Four pushes from different gates, each made of something else, then one man who asks.
     const few = ctx.players.length;
-    for (const [k, late] of [[1, 30], [2, 62], [3, 96]] as const) {
+    for (const [k, late] of [[1, 24], [2, 48], [3, 74]] as const) {
       const before = k === 1 ? 'r1' : 'r1/' + (k - 1);
       if (c['r1/' + k] !== undefined || since(ctx, before) < 17 || (t < late && ctx.alive('r1') > few)) continue;
       if (k === 1) push(ctx, 'r1', ['penitent', 'levy', 'penitent'], 'west');
@@ -336,7 +336,7 @@ function finished(ctx: MissionContext, round: number): boolean {
       cue(ctx, 'gate/west');
       break;
     }
-    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 135) && mark(ctx, 'r1/c')) {
+    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 98) && mark(ctx, 'r1/c')) {
       const [x, z] = [-4, 26];
       ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'anselm', yaw: east, contingent: 'household', fixed: true } });
       say(ctx, lines.duel);
@@ -390,6 +390,7 @@ function tower(ctx: MissionContext) {
     c['tower/z'] = v.z[i] - Math.sin(v.yaw[i]) * 6.5;
     c['tower/y'] = v.y[i];
     cue(ctx, 'tower/falls');
+    for (const id of ['lashing0', 'lashing1']) ctx.act({ setProp: id, active: false });
     hush(ctx, 1.4);
     return;
   }

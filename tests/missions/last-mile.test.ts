@@ -315,3 +315,25 @@ test('whoever comes after them on foot finds them stalled, and the goal leads ba
   const to = far.g.s.objective!.target!;
   assert.ok(nearest(t, to[0], to[2]) < n - 8, 'back along the street');
 });
+
+test('with two of them far apart the goal stays with whoever has her in the car, also when the other goes down', () => {
+  const mission = { ...mile, structures: [], acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+  const g = new Game({ seed: 5, mission: mission.id, players: [{ id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'aadin' }] }, { mission, capacity: 600 });
+  for (const v of g.s.vehicles) v.position[1] = 0;
+  g.s.counters['pack/next'] = 1e9;
+  g.s.next = 'run';
+  g.tick();
+  const truck = g.s.vehicles[0], [a, b] = g.s.players, t = track(roads.river);
+  put(g, truck, 'river', 260);
+  sit(g, truck);
+  Object.assign(g.s.counters, { lid: 1, knock: 1, stolen: 1, her: 1, 'her/car': 0 });
+  for (let k = 0; k < 200; k++) {
+    b.position = [-1101 + 50, 0, 18];
+    b.health = k % 40 < 20 ? 100 : 0;
+    a.health = 100;
+    g.tick();
+    if (k < 2) continue;
+    const to = g.s.objective!.target!;
+    assert.ok(Math.hypot(to[0] - t.x[280], to[2] - t.z[280]) < 12, `${k} ${to}`);
+  }
+});

@@ -173,6 +173,9 @@ export function bench(c: C) {
     // Whom the crane has set down in the middle of it, he gets to know. Whoever came on foot may walk past.
     if (c.counters['crane/in'] === undefined && !['ingram', 'court', 'street', 'road'].some((a) => c.inside(a))) for (const [area, act] of [['lawn', 'gun'], ['hill', 'store']]) if (c.inside(area)) return c.act({ goto: act });
   }
+  // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
+  const waits = host(c).s.acts.big;
+  if (waits && waits.step < 0 && c.counters['crane/in'] !== undefined && !c.used('chain')) waits.faced = 99;
   if (c.big === 'loud') finish(c, 'drawn');
   if (c.big && c.big !== 'over' && mark(c, 'bn/begins')) for (const id of ['proof']) c.act({ setProp: id, active: true });
   if (c.used('proof') && mark(c, 'bn/taken')) {

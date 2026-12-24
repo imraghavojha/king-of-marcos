@@ -399,6 +399,40 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | break/mast | It was the mast. |
 | break/clock | It was midnight, with nobody having won. |
 
+Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
+
+| Signal or prop | What the player sees |
+|---|---|
+| line/begins | The groundsman puts his machine down at the first column. |
+| line/done | The line has reached the last one. He kneels and looks along it. |
+| line/step | Somebody has walked through it wet. `life/step` is where. |
+| life/string | The end of his string, on a nail at the far column. |
+| line/string | It is pulled tight. He raises a hand. |
+| line/blot | He has been frightened. `life/blot` is where. |
+| life/end | How far the line is dry. |
+| line/pull | He pulls, and the machine in the ring goes over. `striper/burst` comes with it. |
+| falls/caught | One of them stands guard and the other is dead. |
+| falls/asks | They ask whoever has stayed to try. |
+| life/fall | The one who falls. |
+| falls/deal | He falls for somebody, the long one. |
+| falls/long | He does it with a prayer and an arm, for himself. |
+| life/wall | The drawing in chalk. |
+| wall/dark | Somebody in a hurry has blown out the candle. |
+| wall/read | Somebody has read it. |
+| wall/gone | The plaster comes down. |
+| life/shirt | A shirt with a number, on a nail. |
+| wall/shirt | Somebody has put it on. |
+| shirt/seen | The families know it. |
+| life/hidden | A bag and a candle under the wagon. |
+| wall/found | The bag is open. |
+| dogs/bark | Three dogs at once. |
+| dogs/sniffs | The smallest one comes. |
+| dogs/bread | Its keeper cuts his bread in half. |
+| life/scraps | The bucket. |
+| dogs/fed | It is empty. |
+| dogs/loose | Nobody holds them. |
+| dogs/knows | A dog from under a lid sits down. |
+
 ## 05 · Still Water
 
 `n` is a number from 0. Cues `room/…` come from the piece `room`, whose pose says where it is.
@@ -1016,6 +1050,86 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | bowl/down | The cook sets it down and waits. |
 | bowl/up | He takes it back. |
 | bowl/eaten | A player has eaten it. The six men at the table get up. |
+| mast | The aerial on the plant room can be stood up again. |
+| mast/down | The stone that takes the pond corner knocks the aerial over in the middle of her sentence. One of its wires is torn. |
+| mast/up | It stands again. |
+| answer | The radio can be answered. |
+| radio/answer | Somebody has the microphone in his hand. |
+| mast/slips | A gust takes it, slowly this time. |
+| stay | The aerial, to be held for as long as she talks. |
+| mast/held | Somebody has held it, and she has said everything. |
+| door/heard | Three knocks, right behind the door. The house has gone crooked and the frame has shut on it; his torch shows along the foot. |
+| bar | A crowbar leans on a desk on ten, between two sleepers. |
+| bar/taken | It is gone from there. |
+| bar/on/n | Player n carries it. |
+| door | The jammed door on nine, for somebody with a bar. |
+| door/open | It gives. Splinters, dust, and his torch in the opening. |
+| ten/woken | Ten is awake: blankets fly, and everybody looks for his boots. |
+| ten/sky | The ceiling of ten has gone. The sleepers stand among their cots and look at the sky. |
+| eight/desks/n | Desks slide off the hill stairs on eight (0) or off the pond stairs (1): there is a way back up. |
+| guard/pane | On his last round he stops at the window towards the engines and puts his hand flat on it. |
+| guard/handle | He tries the handle of a door, as every night. It is locked. |
+| guard/book | He signs his book on nine: a lamp, a pen that moves. |
+| cloth/torn | The second cloth tears, and somebody has to fetch another. |
+| five/stairs | The third stone has taken both flights between five and three. Dust comes up out of the stairwells. |
+| load0 | A bale of cloth in a hamper, to be carried onto the roof of the lift. |
+| load1 | The same, a second one. |
+| lift/load0 | It stands on the lift, and the ropes creak. |
+| lift/load1 | The second one stands beside it. |
+| brake | The brake lever on the roof of the lift. |
+| lift/brake | Somebody has let it go. |
+| lift/go | A scissor gate shuts, and the lift goes down by a hand's breadth at a time. The basket of stones comes up on the other side. |
+| lift/stops | It stops, level with four. Two men stand in front of it. |
+| lift/chest | They have put a chest down in the car, right under the grating, with their lamp on it. |
+| lift/looks | One of them points up at the grating. |
+| lift/knock | He knocks twice on the wall: off it goes. |
+| lift/jam | The basket has caught on the mesh. Sparks, a jolt, and everything hangs still. |
+| hook | The basket, to be pushed off the mesh. |
+| lift/hook | Somebody pushes. |
+| lift/lamp | One of the two has come back to the edge of four and holds a lamp out into the shaft. |
+| lift/free | The basket goes on, and so do they. |
+| lift/heard | They have been heard. The two run out from under it. |
+| lift/cut | The rope is let go. Three seconds, straight down. |
+| lift/down | It stands on three, and the doors fall outwards. |
+| lamp | The surgeon's lamp, for somebody with a steady hand. |
+| ward/light | It has been held until he had finished. |
+| ward/hit | A stone hits the house while he sews. The lamp shakes, and the bags swing. |
+| ward/crack | A crack runs along the ceiling over the front windows, and something trickles onto three men who cannot get up. |
+| ward/lifted | Somebody has the first of them on his back. |
+| ward/bed/n | Number n lies in the middle of the house, beside the others. |
+| ward/empty | The beds are empty. One man is left, and the surgeon beside him. |
+| rope0 | A rope on a shore on two, at the pond end of the front. It goes out through the window. |
+| rope1 | The same at the hill end. |
+| rope2 | The same at the back. It goes round the stairs, over two blocks. |
+| two/rope/n | Rope n is cut and falls. The shore stays where it is. |
+| two/alarm | Somebody between the shelves has been seen or heard. |
+| two/pull | Out on the canopy two men turn a windlass, and all three ropes come in with nothing on them. |
+| two/slack | They look at the end of a rope. The saw crew has understood, and runs. |
+| two/gives/n | Shore n is pulled out from under the house. Dust, and the floor drops by a finger. |
+| two/over | The last of them is gone, and it still stands. |
+| two/nobody | There is nobody left at the windlass. |
+| two/leans | The middle column is all but sawn through and begins to go. The shore beside it tips. |
+| beam | The middle shore, to be put back under. |
+| two/beam | Somebody has his shoulder under it. |
+| two/presses | It comes up, slowly. |
+| two/stands | It stands, with a wedge under it. |
+| last/up | The last man is on somebody's back. |
+| bridge/lowers | On the bridge one crossbow after the other goes down. |
+| last/home | He lies on a litter up the bank, beside the van. |
+| pact/broken | Somebody has fired. The crossbows come up again. |
+| drive/off | The van starts, with its lights on. |
+| drive/halt | A sergeant stands in the lane between the blocks with his hand up. A wagon stands across it behind him. |
+| drive/stood | The van stands. The light inside is on. |
+| drive/looks | He walks along the side of it and looks in through the window at the back. |
+| drive/pass | Four men lean on the wagon, and it rolls out of the way. He walks ahead. |
+| drive/throw | One of their own engines throws, right over their heads. |
+| drive/kin | A man steps out of the ranks and goes up to the van. |
+| drive/found | He has found who he was looking for, and goes down on his knees at the window. |
+| drive/touched | Somebody has got out and put a hand on his shoulder. He stands up. |
+| drive/through | They are out of the ranks. The sergeant points at the carts. |
+| drive/lena | Everybody has got out, so the sister sits down behind the wheel. |
+| drive/broken | Somebody has fired out of it. From now on it is a chase. |
+| drive/home | They stand at the carts, beside a fire, and he is lifted out. |
 
 ## 10 · Epiphany
 
@@ -1179,6 +1293,34 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | rival/horn | A car horn behind you, held down, by somebody who has just found it. |
 | rival/out | Their second truck runs out without a driver. |
 | car/home | The engine is switched off. It ticks. Somewhere a screen door. |
+
+**Life.** Small situations beside the way, `life.ts`. Each prop stands where it is heard.
+
+| Signal | What it is |
+|---|---|
+| life/shrine, life/dog, life/jury, life/guard | One prop for each, to be used on foot. |
+| life/shrine/coin | A coin falls into a parking meter, and a small bell answers. |
+| life/shrine/over | The red flag comes up behind the glass. A click. |
+| life/shrine/used | Somebody has turned the handle: it buzzes, and four men are on their knees. Can repeat. |
+| life/shrine/bread | One of them gives you what he has. |
+| life/shrine/spoiled | They run. The candles go over. |
+| life/dog/barks | Two barks, at the trunk. Can repeat. |
+| life/dog/used | Somebody strokes him. A whine. |
+| life/dog/runs | He runs after a truck. |
+| life/dog/spoiled | He runs home. |
+| life/dog/home | He has heard your engine, before anybody else on Holland Street. Two barks. |
+| life/jury/<n> | They give 0 to 3 shields for how you drive. 3: three men cheer like three hundred, behind you. 0: one laughs. |
+| life/jury/prize | A rivet is hammered in, somewhere on your car. |
+| life/jury/ducks | Three shields go over three heads. |
+| life/jury/used | A bucket of shells is taken from a beam. |
+| life/jury/spoiled | You have driven at a jury. |
+| life/guard/shows | A red disc swings over to the half of the street that is free. |
+| life/guard/passes | You are level with the wagon. No sound of its own. |
+| life/guard/whistles | A whistle behind you: well done. |
+| life/guard/despairs | You have gone through it all the same. |
+| life/guard/ducks | A shot. She is down beside her stick. |
+| life/guard/jumps | You have driven at her. |
+| life/guard/used | A first aid box is opened. |
 
 ## 12 · Quiet Floor
 

@@ -1,0 +1,127 @@
+# The things missions play with
+
+Real objects for what used to be made out of something else: a cake that is a cake, a copier that is not two coolers.
+Everything is drawn by code, comes out the same every time and shares one material. Nothing is loaded.
+
+- `make.ts` the bench: boxes with rounded edges, rods, turned and sawn shapes, cloth, rope, and what things are made of.
+- `material.ts` the one material: grain along the wood, threads in the cloth, wear on edges and where hands go, down to what is underneath.
+- `theatre.ts` and the others: one file for each mission.
+- `swaps/`: for each mission a patch that replaces the makeshift.
+- `tests/stage/things.test.ts`: size, triangles, names, nothing inside out, nothing hanging in the air, and that this table is true.
+
+## How to use one
+
+`f.put('crown', 'stageCrown', f.at(head, 0, -0.07), { yaw })`, like every other model.
+
+Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
+`yaw` is where it looks. What moves is a thing of its own, put with its own pose.
+
+Before that, three lines in two shared files, once: `git apply src/client/stage/things/swaps/shared.patch`.
+
+```ts
+// src/client/stage/score.ts
+import type { ThingName } from './things/index.ts';
+export type Model = … | ThingName …
+// src/client/stage/index.ts
+import { build, isThing } from './things/index.ts';
+if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };   // in make(), before the line with 'sedan'
+```
+
+Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on. Each patch has been compiled and has run through
+`tests/stage/stage.test.ts` with the shared one.
+
+## The table
+
+### Mission 8, theatre
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `waves` | Two rows of painted sea on a truck with castors, a pole to push it | 2.07 × 1.085 × 0.66 | 2356 | standing | rolls and rocks | foot in the middle; the waves break to the viewer's right. `{ yaw: yaw + Math.PI, roll: 0.035 * Math.sin(f.t * 7) }` |
+| `waveRail` | Seven metres of the rail they run on | 7 × 0.03 × 0.42 | 748 | standing |  | middle, on the floor; two end to end |
+| `paperKing` | King of board and canvas, sawn out and painted, with struts behind; the hole of his mouth is open | 2.1 × 3.02 × 0.6 | 2788 | standing |  | foot in the middle |
+| `paperKingJaw` | His beard, lower lip and lower teeth | 0.86 × 0.86 × 0.05 | 542 | standing | slides down by up to 0.22 m | the king's own origin: `f.at(king, 0, -0.2 * open)` |
+| `paperKingLips` | His lips on one bolt | 0.6 × 0.11 × 0.047 | 220 | the hand | `roll: 0` smiles, `roll: Math.PI` does not | the bolt: `MOUTH` (1.5 m) up, 5.5 cm in front of the king |
+| `stageCrown` | Card, bronze powder, glass stones, fur | 0.26 × 0.18 × 0.28 | 1456 | the hand |  | the rim: 7 cm below the top of the head |
+| `stageSash` | Wine red silk with a rosette and a medal | 0.52 × 0.76 × 0.37 | 822 | the hand |  | middle of the chest: 0.42 m below the top of the head |
+| `treeCostume` | Two boards of canvas bark, a hat of twigs, leaves, one bird | 0.86 × 1.53 × 0.81 | 2230 | standing | may sway: `roll` | top of the head |
+| `costumeStand` | A tailor's figure with a wooden head | 0.5 × 1.75 × 0.44 | 1634 | standing |  | foot; its head ends at 1.75 m, so all three costumes fit it as they fit a person |
+| `prompterBox` | Shell over a hole in the stage, with a shelf | 1.27 × 0.73 × 0.88 | 1620 | standing |  | on the boards, open towards -z; whoever sits in it stands 1.12 m lower |
+| `prompterLamp` | Candle in a brass pan with a tin behind it | 0.19 × 0.265 × 0.15 | 768 | the hand |  | its foot; flame at 0.2 m |
+| `prompterBook` | The prompt book, open, with red pencil | 0.38 × 0.047 × 0.3 | 552 | the hand |  | under the spine, upper edge towards -z |
+| `prompterPage` | One leaf of it | 0.18 × 0.03 × 0.24 | 168 | the hand | `roll` 0 to Math.PI turns it over | the spine, 2 cm above the book's origin |
+| `thunderSheet` | Iron sheet on two ropes with a grip of rag | 0.98 × 2.5 × 0.07 | 848 | standing | shaken: `pitch` | lower edge |
+| `sandbag` | Stage weight with its loop of rope | 0.44 × 0.92 × 0.42 | 812 | standing | falls | foot |
+| `handbell` | Brass, with a turned handle | 0.12 × 0.215 × 0.12 | 558 | the hand |  | rim |
+| `goodHat` | Grey felt with a black band | 0.31 × 0.14 × 0.35 | 632 | the hand | thrown | brim |
+
+### Mission 9, tower
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `birthdayCake` | Two layers with jam under cream that the ceiling has come down on | 0.36 × 0.13 × 0.36 | 2640 | standing | becomes `birthdayCakeCut` | under its board |
+| `birthdayCakeCut` | One half of it, crumbs, the knife | 0.37 × 0.13 × 0.36 | 1584 | standing |  | the same place and `yaw` |
+| `cakeSlice` | A sixth of it on a paper plate; three make the missing half | 0.18 × 0.13 × 0.18 | 640 | the hand |  | under the plate |
+| `cakeCandles` | Carton of birthday candles, one already taken out | 0.12 × 0.02 × 0.1 | 312 | the hand |  | foot |
+| `nightCandle` | Household candle on a saucer, whole | 0.09 × 0.166 × 0.09 | 354 | the hand |  | foot; flame at 0.176 m |
+| `nightCandleBurnt` | The same after a night | 0.09 × 0.042 × 0.09 | 354 | the hand |  | foot; flame at 0.05 m |
+| `deskPhone` | Office telephone without its receiver | 0.205 × 0.09 × 0.235 | 1288 | the hand | shakes when it rings | foot, keys towards -z |
+| `phoneReceiver` | The receiver | 0.05 × 0.047 × 0.215 | 446 | the hand | in place: `f.at(phone, 0.058, 0.064, 0, yaw)` with `pitch: -0.2`; beside it: `f.at(phone, 0.22, 0, -0.03, yaw)` turned by 0.5; at an ear | middle of its underside |
+| `phoneCord` | Spiral cord while it lies in place | 0.045 × 0.057 × 0.143 | 726 | the hand |  | the telephone's own |
+| `phoneCordAside` | Cord while it lies beside | 0.072 × 0.016 × 0.154 | 870 | the hand |  | the telephone's own |
+| `phoneCordLifted` | Cord while somebody holds it 0.72 m away and 0.6 m up | 0.642 × 0.586 × 0.083 | 1374 | the hand |  | the telephone's own |
+| `copier` | Copier with four drawers, one open, and a green button that is worn white | 0.86 × 1.08 × 0.79 | 2534 | standing |  | foot, buttons towards -z; glass 1.04 m up |
+| `copierLid` | Its lid | 0.62 × 0.105 × 0.6 | 372 | standing | `pitch` 0 shut, 1.35 open | its hinge: `f.at(copier, 0, 1.045, 0.3, yaw)` |
+| `copierBar` | The bar of light under the glass | 0.18 × 0.002 × 0.31 | 84 | the hand | slides from x -0.2 to 0.24 | `f.at(copier, x, 1.041, 0.02, yaw)` |
+| `copierSheet` | What they copy: the seat of somebody's trousers | 0.216 × 0.005 × 0.28 | 486 | the hand | comes out at 0.765 m | under its middle, print up |
+| `sweepRobot` | Round sweeping robot with a dusty top and hair in its broom | 0.35 × 0.1 × 0.35 | 1188 | the hand | turns and drives | floor, bumper towards -z |
+| `plumbBob` | Brass bob with a steel point | 0.042 × 0.135 × 0.042 | 288 | the hand |  | where the line goes in |
+| `plumbLine` | The bob on 2.94 m of line | 0.042 × 2.985 × 0.042 | 364 | the hand | swings: `roll`, `pitch` | the nail |
+| `plumbNail` | The nail, in a block wedged under the ceiling | 0.18 × 0.11 × 0.08 | 262 | the hand |  | the nail |
+| `chalkTick` | 12 cm of chalk, does not shine | 0.12 × 0.002 × 0.013 | 12 | the hand |  | its middle, lying |
+| `windowCradle` | Window cleaner's cradle: deck, rails, two stirrups with blocks | 2.62 × 1.52 × 0.68 | 3128 | standing | goes up and down | middle of the deck, open side towards -z |
+| `cradleRopes` | Its two ropes with upper blocks and hooks | 2.574 × 3.782 × 0.426 | 1004 | standing | goes with it | the cradle's own |
+| `squeegee` | Brass and rubber on a short handle | 0.36 × 0.23 × 0.05 | 196 | the hand | wipes | the hand; blade up |
+
+### Mission 10, snow
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `snowman` | Three balls with straw in them, coal, the neck of a bottle, two arms | 1.36 × 1.63 × 0.89 | 3245 | standing |  | ground, face towards -z |
+| `snowHelmet` | A soldier's helmet with snow on it | 0.301 × 0.309 × 0.351 | 1040 | the hand | tilts, falls: `roll` | its rim: 1.5 m up on a whole `snowman` |
+| `snowmanTrodden` | What is left when somebody has gone through him | 1.684 × 0.496 × 1.614 | 2921 | standing |  | ground |
+| `snowRolled` | A ball that somebody rolls | 0.9 × 0.85 × 0.88 | 1080 | standing | grows: `size`; turns: `yaw` | ground |
+| `snowball` | One for the hand, with the marks of the fingers | 0.088 × 0.082 × 0.086 | 400 | the hand | flies | its middle |
+| `snowHeap` | Swept together | 0.95 × 0.3 × 0.72 | 900 | standing | `size` | ground |
+| `paperCrown` | Gold card with printed stones, one staple, one bent point | 0.225 × 0.125 × 0.25 | 867 | the hand |  | its rim, 1.74 m up on somebody who stands |
+| `kingCakeRoll` | One roll of the cake of the kings | 0.15 × 0.078 × 0.135 | 776 | the hand | six at 0.142 m round the middle, `yaw = -angle - PI / 2` | tray; torn side towards +z |
+| `kingCakeMiddle` | The large one in the middle | 0.17 × 0.092 × 0.17 | 712 | the hand |  | tray |
+| `breadBasket` | Willow with a cloth and a loaf | 0.37 × 0.35 × 0.29 | 1404 | standing | goes up and down | foot; cord at 0.34 m |
+| `coatRope` | Eleven coats knotted by their sleeves, 6.8 m | 0.384 × 6.807 × 0.382 | 3896 | standing | wind: a little `roll`, `pitch` | 0.2 m in front of the sill; the sill is towards +z |
+| `chalkBlessing` | C + M + B, 0.97 m wide, does not shine | 0.99 × 0.32 × 0.002 | 306 | the hand | while it is written: `blessing` from `snow.ts`, one `chalkTick` each | foot of the letters, on the wall, read from -z |
+| `chalkStroke` | One metre of chalk, broken where the wall is rough; it does not shine | 1 × 0.002 × 0.034 | 30 | the hand | `size` is its length | its middle, lying |
+
+### Tables and floors, missions 2 to 10
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `soupBowl` | Chipped enamel with soup | 0.174 × 0.069 × 0.174 | 1016 | the hand | carried | foot |
+| `soupBowlEmpty` | The same, empty | 0.174 × 0.069 × 0.174 | 600 | the hand | may lie on its side or its rim | foot |
+| `tinMug` | Mug with a blue handle | 0.122 × 0.082 × 0.086 | 556 | the hand |  | foot |
+| `loaf` | Round loaf with a cross cut into it | 0.25 × 0.12 × 0.2 | 572 | the hand |  | on the board |
+| `breadSlice` | A slice of it | 0.13 × 0.017 × 0.105 | 160 | the hand |  | lying |
+| `onion` | One onion | 0.074 × 0.088 × 0.074 | 384 | the hand |  | foot |
+| `penny` | One cent | 0.019 × 0.0016 × 0.019 | 137 | the hand |  | lying |
+| `stewPot` | Twenty litres of stew on an iron stand over ashes, with a ladle | 0.55 × 0.833 × 0.515 | 2600 | standing |  | ground; rim 0.78 m up |
+| `netHeap` | Cast net on a heap | 0.874 × 0.226 × 0.726 | 2496 | standing |  | ground |
+| `netThrown` | The same in the air, 3 m across | 3.05 × 0.7 × 3.05 | 3888 | standing | flies, sinks | its middle, opening downwards |
+| `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.012 × 0.282 | 382 | the hand |  | lying, upper edge towards -z |
+
+## Where the sizes come from
+
+Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
+
+- Waves and how they were moved: [wave machine at Drottningholm](https://kvl.cch.kcl.ac.uk/THEATRON/theatres/drottningholm/assets/text/drotxt11.html), [column wave](https://en.wikipedia.org/wiki/Column_wave). Battens on edge behind the boards: [stage carpentry](https://ia470.com/primer/scenery.htm).
+- Prompter's box, where it is and what for: [prompt corner](https://en.wikipedia.org/wiki/Prompt_corner). No drawing with sizes was found; the size is that of a sitting person's head and shoulders.
+- Copier: outside sizes of floor-standing A3 machines, about 0.57 to 0.73 m wide, 0.68 to 0.7 m deep, 0.85 to 1.2 m high ([buyer's guide](https://www.expertmarket.com/uk/photocopiers/what-size-is-a-floorstanding-copier)). Its make and its buttons are invented.
+- Window cleaner's cradle: rail between 0.9 and 1.1 m, a knee rail and a toe board ([guideline for suspended access equipment](https://www.ontario.ca/page/technical-guideline-suspended-access-equipment-construction-projects)). The rail towards the glass is lower, as on older ones.
+- Cake of the kings: a large roll in the middle, smaller ones round it, pearl sugar and sliced almonds ([one recipe](https://dirndlkitchen.com/swiss-kings-cake/), [another](https://eatlittlebird.com/dreikoenigskuchen/)). Its crown: thin gold card out of the box ([a bakery](https://www.confiserie.ch/en/dreikonigskuchen-krone)); one in a museum is 17 cm across ([record](https://smb.museum-digital.de/pdf/object/98648.pdf?lang=en)), ours 22, because it has to go over a grown man's hair.
