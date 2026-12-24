@@ -1,11 +1,20 @@
 state: done
-step: the pair and the fire: cause found, lines for the author, tested; critique/11.md is written
+step: the ground of the town is built from commit 477df205 and packed as ground-477df205.tar.zst
 
 ## Take over
+- **`ground-477df205.tar.zst`**, in the outputs of this session, not in git: 25,841,006 bytes, sha256 `6ede64b5168d5a7e3b108880d1e2290e7a2f20da325084ad8a9390e119c62aa5`. The ten files lie in it without a folder: banks.json, blades.json, build.log, edges.bin, height.bin, lows.bin, paint.bin, polish.bin, props.bin, tone.bin.
+- **Install it with `tools/city/ground/publish.py` (`GROUND_OUT=<folder>`), do not just copy it.** The build knows nothing of the pits cut for hero buildings. Against the `height.bin` of the core pack 2,608 height cells in 8 patches are higher, by up to 11.84 m (the largest around x -799, z 272), and none is lower. A plain copy would fill those pits. `publish.py` keeps the heights in use.
 - New: `critique/11.md` (Last Mile, build b6c51938, wagons on foot). Nothing in mission 11 was changed.
 - Nothing of the fire yet: the patch below belongs into the author's file `content/missions/12-quiet-floor/fire.ts`. It stands here word for word.
 
 ## Tested
+**The ground, commit 477df205.** The build took **105 s**, one process with one thread, exit code 0. The first run, so nothing came from its cache. Python 3.13.18 in an environment of its own with exactly the six versions ordered (GEOS 3.14.1, GDAL 3.12.2). `naip.npy`: 212,160,128 bytes, sha256 `bde2b0ccf335a914…`, as ordered.
+- `Paving on slopes turned into banks: 714 places, 37126 square metres; walks, stairs and drives that stay: 500`
+- `bytes 46249224 solids 242913 markings 235370 props 4540` (last line)
+- `height.bin` has 46.2 MB, not about 51. It is whole: its header gives the same length, the game's own reader (`src/shared/height.ts`) opens it, and the one in the core pack has 46.0 MB with the same grid.
+- Against the core pack: blades, lows, polish and tone are the same byte for byte; edges, height, paint and props differ. 11,392 of 4,778,251 surface cells are different.
+- The archive unpacks to the same files. No picture was taken, nobody has looked at the ground, and nothing was put into `assets/built`.
+
 **The pair on build b6c51938, seeds 1 to 6.** It is neither a step of the fire nor, in these games, the author's marks: c2aebeab is not on origin, so I could not play those marks, and here the same thing happens without them. (The build that came in meanwhile, 007efdee, has the same `content/missions/12-quiet-floor`.)
 
 | seed | as it is | act `fire` | with the patch | act `fire` |
