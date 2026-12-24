@@ -18,9 +18,7 @@ Metres. What stands has its foot at the origin; what is worn or held says where 
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
 `build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`). What is not in
-yet lies in `swaps/`, one patch for each mission: `git apply src/client/stage/things/swaps/shared.patch` first, then the others in
-any order. They fit `build`; `07` needs `shared` before it, and `07-high-water` is the one for the branch of that author and takes
-the place of `07`. A patch that is in is deleted here.
+yet lies in `swaps/`, one patch for each mission, in any order: `git apply src/client/stage/things/swaps/02-tent.patch`. A patch that is in is deleted here.
 
 ## Tents
 

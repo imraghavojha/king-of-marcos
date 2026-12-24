@@ -1,0 +1,19 @@
+diff --git a/src/client/stage/missions/02.ts b/src/client/stage/missions/02.ts
+index 60569017..6fba609a 100644
+--- a/src/client/stage/missions/02.ts
++++ b/src/client/stage/missions/02.ts
+@@ -4,4 +4,5 @@ import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-roa
+ import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
+ import { DRUM_FIRE, HORN, SEDAN, stoppedAt, stoppedYaw, stopped } from '../../../../content/missions/02-toll-road/ines.ts';
++import { encamp, type Pitched } from '../things/tent.ts';
+ import { HOODS } from '../../../../content/missions/02-toll-road/cart.ts';
+ import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
+@@ -205,5 +206,8 @@ function missing(f: Frame) {
+ }
+ 
++// For one picture, never to be committed: six in a row, 30 m from (2650, -30.1, -408).
++const ROW: readonly Pitched[] = (['tentToll', 'tentSoaked', 'tentPatched', 'tentOfficer', 'tentBell', 'tentLow'] as const).map((n, k) => [n, [2680, -32.06, -396.5 - 4.6 * k], Math.PI / 2 + 0.12 * Math.sin(k * 5)]);
+ export const tollRoad: Score = (f) => {
++  encamp(f, 'row', ROW);
+   living(f);
+   missing(f);

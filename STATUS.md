@@ -1,87 +1,62 @@
 state: working
-step: tents for every camp, mission 2 first: `things/tent.ts`, a table, tests, a patch for each mission.
+step: tents for every camp are done, mission 2 first. Pictures T1 to T3 decide.
 
 # The things missions play with
 
-## Read this first: `pin` and `chain` have been overwritten since 3b8250b8
+## Tents: what is new
 
-Two kits have a `pin` and a `chain`, `props.ts` and since this morning also `river.ts`, and the later one wins for the whole game. So the
-cooler in 3, the bars and the three ties in 8 and the ring in 10 show the **tree trunk with two boards** from the dam (at size 1.9: 2.4 m), and
-every chain in 2, 3, 6, 10, 12, 13 and 14 is one metre of tow chain lying across its way instead of hanging along it. Nothing fails; one only sees it.
+Every camp has tents of cloth now. Six kinds: three wedges of different size, sag and patches, a wall tent, a round one and a low one, most of them also with the lamp out. Then what a truck leaves of the three of mission 2, two lean-tos, one adrift, and an awning that hangs, falls and lies.
 
-`git apply src/client/stage/things/swaps/shared.patch` gives river's two their own names (`gatePin`, `towChain`) and changes the two lines of
-mission 7 that mean its chain. It fits `build` and `cloud/high-water`. `07.patch` is made again on top of it: shared first, then 07. Until high-water lands, the pin of the dam is
-the small one; that branch has `dropPin` there already. A line in `score.ts` or a test that refuses double names would stop the next one.
+- The cloth hangs between where it is held: ridge, corners, pegs, seams. A wet one hangs deeper. Seams every 0.72 m with stitches, bolts of slightly different tone, darker from the ground up and where water runs, mud at the hem, one rope loose, patches, a flap that hangs open, and something else in front of each.
+- Lamp inside: the cloth glows through, brightest beside the lamp, with somebody's shadow on it. In mission 2 the shadow in the brown tent is that of a woman who really sits there.
+- 1,705 to 2,481 triangles for a tent near by, 126 to 259 from 27 m on. One material for all of them, no textures of its own. The wind is a few sines on the graphics chip.
+- **Nobody has seen one yet.** What it costs in milliseconds is not measured either: that needs the Mac, `npm run bench` on Low.
 
-## The last round: three for each mission, worst first
-
-Measured, not guessed: every act of all sixteen missions was run for 20 s, and for each thing with a use key I listed what the stage draws within 1.7 m of it (`none` = nothing at all). Seconds are how long one holds the key.
-
-| | Mission | 1 | 2 | 3 |
-|---|---|---|---|---|
-| 1 | 10 | generator, 4 s + dragging + 3 x 3.5 s: a chemical drum with a car rim and 4 m of wire | bar on the door of the forty, 6 s: a cupboard latch | the chain that holds the ring: a clevis pin in the air |
-| 2 | 9 | aerial, 5 + 14 s: a tower crane's mast at 42 % | radio: a crate, two car batteries, a broom | crowbar: a halberd's staff at 55 % |
-| 3 | 5 | grate, 14 s: none | lever of the sky ride: none | the boat key on its stand: a square post |
-| 4 | 1 | battery and leads, 55 s: a battery, no leads | entry phone, 20 s: a crate with a knob | parcel lockers: a wooden crate |
-| 5 | 15 | halyard of the banner, 6 s: none | winch of the ramp, 2.8 s: none | saddles, 2.2 s: none; and the horn, a cupboard latch |
-| 6 | 3 | bolt of the cooler, 13 s: a clevis pin | chain and catch over the hall: the same latch | cobbler's bench, 3 s: a table and a boot |
-| 7 | 2 | open hood, 9 s twice and 4 s: a lid with nothing under it | windlass of the gate, 6 s | tow hook on their chain: a cupboard latch at 190 % |
-| 8 | 6 | lock of the pens, 4 x 3.5 s: a cupboard latch | the last bar and the two before it: planks, the last one along the way instead of across the door | chain on the front and gate doors: links in a heap |
-| 9 | 14 | the gun on the table, carried through the talk | her bench and chain, 2.2 s: a table | the tap, 1.4 s |
-| 10 | 4 | lashings of the tower, 2 x 3.5 s: a torch | guy winch of the mast, 3 s | switchgear, 2.5 s: a box on two legs |
-| 11 | 12 | alarm cable at the door, 4 s: a rope chain | the list and its lectern: a crate and a ledger at 150 % | the bench with the names: two crates and two planks |
-| 12 | 7 | the big drum and its beaters, 14 s | the timber one carries: 60 triangles | his armour on the table, 9 s |
-| 13 | 8 | the lighting board: nine faders on nothing | ropes on their pins, four places: a rope beside a square post | crank of the deck: the wheel of a valve |
-| 14 | 16 | bar of the stockade, 6 s: none | the rope held to the end: a rope beside a square post | powder kegs and fire basket: crates |
-| 15 | 11 | her cooler, all mission long: 228 triangles | the hamper that knocks | the casks they throw |
-| 16 | 13 | the chain between bus and roof: 14 pieces, each across its way | what it is hung to on the bus: none | the bus of chairs |
-
-All 48 are drawn, some of them as two or three things because a part of them moves. Where a mission had something worse than its third place I took that.
+| Mission | Before | Now |
+|---|---|---|
+| 2 | three flat ridge tents | three kinds, each with its flat one; a guest in one of them |
+| 1 | none | five on both sides of the road at breakfast, acts `drive` and `overpass`, all dark |
+| 3 | fires and men, no tent | six on the parking spaces, one of each kind, three of them lit |
+| 4 | ten flat ones on the field | ten of all six kinds, three of them lit |
+| 7 | flat awnings | lean-tos while the water is below them, a tent adrift, a soaked one on the load |
+| 10 | a flat awning | one that hangs, one that comes down, one that lies |
+| 11 | two flat ones | two kinds |
+| 15 | none | four for the staff on Blanco's lawn, three on the ridge |
+| 16 | none | three behind the wall, with somebody in one, two on the Quad |
+| City | flat ones on roofs | the same tents with cloth that hangs, 266 triangles at most |
 
 ## Take over
 
-- Everything is in `src/client/stage/things/` and `tests/stage/things.test.ts`. No mission, score or shared file is changed.
-- `README.md` there has the table and how to use one.
+Everything is in `src/client/stage/things/` and `tests/stage/things.test.ts`; `README.md` there has the table and how to pitch one. No mission, score or shared file is changed on this branch.
 
-| Patch | What it puts in |
+| Patch in `things/swaps/` | |
 |---|---|
-| `shared.patch` | **First of all.** River's `pin` and `chain` get names of their own, see the top of this page |
-| `10.patch` | generator, bar and hooks on the door of the forty, ring of candles with its chain and the hook that lets it go |
-| `09.patch` | aerial, field radio, crowbar |
-| `05.patch` | grate, lever of the sky ride, the boat key. **Made again and new**: everything the old one had is in `build`; this one holds only the three of this round |
-| `01.patch` | leads on the battery, entry phone, parcel lockers with doors |
-| `15.patch` | halyard on its post, winch of the ramp, saddles on a trestle, the horn on its stand |
-| `03.patch` | bolt of the cooler, chain and catch of the hall, cobbler's bench; and what of the open `03` was not in yet. It fits `cloud/dine-in` too, so `03-dine-in` is gone |
-| `02.patch` | open hood, windlass, tow hook and chain. Fits `cloud/toll-road` too |
-| `06.patch` | locks, chains, bars; and the open `06`. Fits `cloud/command-performance` too. One line in `home-court.test.ts` goes with it |
-| `14.patch` | the pipe gun, her bench and leg iron, the tap |
-| `04.patch` | lashings whole and cut, mast winch, switchgear |
-| `12.patch` | alarm cable whole and cut, reading desk and book, bench with the roll of names |
-| `07.patch` | after `shared`: drum and beaters, the beam one carries, the armour laid down; and the open `07` |
-| `07-high-water.patch` | **instead of `07`** on the branch of its author, who has most of the old `07` in by hand: the three of this round and the paddles. After `shared`. Their `brace` and `kingPost` stay as they are |
-| `08.patch` | lighting desk, four pin rails, gear and wheel of the deck |
-| `16.patch` | a gate with a bar in the stockade, watch baskets, kegs, posts and the line that is held |
-| `11.patch` | ice chest, hamper and lid, casks |
-| `13.patch` | the chain, the bracket, the chairs |
+| `02-tent` | **First.** |
+| `01-tent`, `03-tent`, `04-tent`, `07-tent`, `10-tent`, `11-tent`, `15-tent`, `16-tent` | in any order, none needs another |
+| `city-tent` | tents on roofs, `world/buildings/occupation.ts`. If houses are baked with what hangs on them, those have to be baked again |
+| `01`, `14` | of the round before. Not in `build` 05868b40 because both missions had changed under them; made again for it |
+| `13` | of the round before, still fits, is not in |
+| `picture-tent-row` | for one picture only, see below. Never commit it |
 
-`shared` first, the others in any order. All of them together apply to `build` 30f4a17d and `tsc` has nothing to say about them.
+All other patches of the rounds before are in `build` 05868b40, and so I have deleted them here. `build` 05868b40 is merged.
 
 ## Tested
 
-With `shared` and all sixteen patches applied, whole files, no test left out. The first list on `build` fbde4cf7, the second on the state just before it (same patches):
-
-- Pass: `dine-in` 88, `toll-road` 75, `epiphany` 72, `still-water` 71, `life-16` 41, `life-15` 39, `life-14` 37, `top-down` 28, `blanco-15` 28, `water-life` 22, `way-14` 16, `quiet-floor` 16, `references` 16, `first-day` 15, `top-down-life` 15, `people` 11, `office` 10, `screen-14` 10, `voice-14` 4, `caught` 4, `ground-15` 3.
-- Pass: `road-04` 32, `life-13` 29, `life-12` 27, `wagons-11` 22, `life-11` 21, `last-mile` 19, `water-lake` 14, `west` 11, `water-shallows` 7.
-- **Nine tests fail, and the same nine fail without my patches:** `home-court` 1 of 65 (cameras of the film), `life-01` 1 of 17 (`lamp`), `life-04` 1 of 44 (Walter's shirt), `fire-12` 1 of 10 (the blind man killed), `quiet-hours` 1 of 5 (the thief: `STUCK in armed`), `water` 1 of 38 (crossbows: `they never formed`), `top-down-1` 1 of 1 (`lean` instead of `end`), `command` 1 of 36 (real swords), `stage.test.ts` 1 of 57 (`line cancellation`; 11 are skipped).
-- `tests/stage/things.test.ts`: 10 of 10. It says nothing about how the things look: **nobody has seen any of them yet.**
-- New this time: every act of every mission was run with the patches in, and all that the stage draws was listed, also with players put at the places of the mission and cues set at random. All 84 things of this round get drawn, no position is without a number. One error came up, in `shallows.ts:11` of mission 7, act `after`, and only with cues at random, in an order the game may never have.
-- `build` 30f4a17d is merged since, and all patches fit it. Run again there: `life-13` 29, `turn-13` 25, `life-12` 27, `quiet-floor` 16, `rooms-12` 10 pass; `life-04`, `fire-12` and `stage.test.ts` fail as above. **Three more fail there, with and without my patches:** `people.test.ts` 2 of 14 (the hands that meet, the one who films: `Cannot read properties of undefined`, first seen with this merge) and `top-down` 1 of 28 (room at the torn edge). The other files were not run again on it.
-- The mission 7 patch for the branch of its author was only checked to fit; no test was run on that branch.
-- Not run: `b-game`, `gladiator`, `every-*` and the rest of the suite.
+Runs are going on.
 
 ## Pictures, please
 
-Of the last round first, after applying the patches. If there is time for eight only: A to H.
+Tents first. Apply all `-tent` patches. Three pictures decide it, all in mission 2, which begins at 17:10 in rain; the camp stands in every act before `motel`, best with nobody near it:
+
+- **T1, near by, lamp inside.** Camera (2591.3, -24.1, -445.6), target (2586.8, -24.6, -444.8): the lit tent with the shadow of a cloak and a hat. Then camera (2591.8, -24.1, -442.9), target (2592.4, -24.6, -438.3): the brown one with somebody in it. Is it cloth, does it hang, is that a person's shadow or a stain?
+- **T2, from inside.** Camera (2593.6, -24.2, -439.3), target (2592.1, -24.7, -437.1), and in the other (2587.5, -24.2, -446.1), target (2585.8, -24.7, -444.1). Does the weave show, does the lamp blind?
+- **T3, six in a row from 30 m.** With `picture-tent-row` as well: camera (2650, -30.1, -408), target (2680, -31, -408). The same from 25 m: does one see the change from far to near? Then from 6 m along the row.
+- T4. Mission 2, a tent after the truck has been over it, from 4 m. Cloth on the ground, or a stone?
+- T5. Mission 4, the field from the stands, and the round tent at (1330.4, -36.1, -170.1) from 6 m.
+- T6. Mission 10, the awning at (-185.8, -25, 700.1), 1 s and 4 s after it comes down. Mission 7, the tent adrift.
+- T7. A roof with tents of the army, from the street.
+
+Of the last round, what is not seen yet. If there is time for eight only: A to H.
 
 - **A.** Mission 13, act `across` with `hook/taut`, from the parapet: does the chain hang from the roof down to the nose of the bus in one piece? Before it did not, every piece lay across the way.
 - **B.** Mission 10, the generator in the yard from 2 m, and the ring of candles in the hall from below.
@@ -138,9 +113,10 @@ Of the rounds before, what is still open. If there is time for six only: 17, 18,
 
 ## Needs from others
 
-- Coordinator: `shared.patch` first, then the others in any order, `07-high-water` instead of `07` if that branch comes in before.
+- Whoever owns `tools/city/heroes/strip-gate/toll.py`: the camp at the toll gate (`"tent end"`, `"canvas"`) is baked into the hero house and is four pairs of flat boards, 3.81 by 2.74 m at a tilt of 0.83. Missions 1 and 2 leave that set out. Everywhere else it still stands. Best leave the two boards and `"tent end"` out of the set and put `tentTollOut` and `tentSoaked` there; or give each board six rows and let the middle hang 0.17 m below the straight line between ridge and hem.
+- Content authors of 1, 3, 15, 16: the new tents are drawn and have no collision, as the ten of mission 4 never had. They stand where nobody walks by plan: free of walls, and 3 m from everything the stage or the soldiers put there in a trial of every act. Whoever wants them solid adds two panels each, as mission 2 has them.
+- Whoever owns `tests/sim/gait.test.ts`: five calls with one argument where two are wanted. That is all `tsc` prints on `build` 05868b40.
 - Whoever owns `score.ts` or the stage: something that refuses a model name twice. `river.ts` took `pin` and `chain` away from `props.ts` and nothing noticed. One test that merges the names of all kits and looks for doubles is enough.
-- Whoever owns `tools/lab/arrow.ts` and `tests/sim/pastime.test.ts`: the first asks `World` for `dive`, which it does not have; the second leaves out `beacon` and `parked`. That is all `tsc` prints on `build` fbde4cf7.
 - Author of mission 8: `then they are given real swords` in `command.test.ts` fails, with and without my patch: "4: 132 jumps off the gantry".
 - Author of mission 16: the queen in the chess game goes from (0, 3) to (2, -2), which no queen may. From (2, 3) she could.
 - Author of mission 1: a wish that is still open is the bandaged hand. The stage does not know where a soldier's hand is; beside the nurse lies a roll of gauze.
@@ -148,6 +124,13 @@ Of the rounds before, what is still open. If there is time for six only: 17, 18,
 - Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. The shapes of all 307 together took 1.3 s in the cloud, while four test runs were going.
 
 ## Open
+
+Of the tents:
+
+- How deep cloth sags is written nowhere I looked. 17 cm for a damp slope and 26 for a soaked one are my own numbers.
+- Mission 7 and 10: which awning stands, falls or floats follows the height of the water or the cue the mission had already.
+- The shadow in the lit tent of mission 2 does not move. The one in the brown tent is drawn too, and does not follow her if she moves.
+- Mission 4: a fire still burns on some tents after midnight, 1.1 m over the ground. It was set for the old shape; T5 shows whether it fits.
 
 Of the last round:
 
