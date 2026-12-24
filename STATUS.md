@@ -1,5 +1,5 @@
 state: ready
-step: all five of the critic's changes for mission 13 are in, and the marker up the stair; my tests pass. Can go in as it is. Still running, and following in this file: the length over many games at both speeds, `lab -- 13 --seeds 3`, `moments`, the record before and after second by second
+step: build is merged, with its drive home, the street from above and the fire; the critic's five changes, one voice at a time, the marker up and down the stair and Lee's hand are in on top; all tests of 13 pass. Can go in as it is. Still running: length over many games at both speeds, `lab -- 13 --seeds 3`, `moments`, before and after second by second
 
 # The turn in `queue`: the other line
 
