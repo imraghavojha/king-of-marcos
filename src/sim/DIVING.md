@@ -13,7 +13,7 @@ breath: 14,                      // seconds, if it is not to be 14
 ```
 
 - **Keys.** Whoever swims and holds crouch goes down. Forward is where he looks, up and down too: 2.4 m/s, 3.4 with sprint. Jump is up, crouch is down. Letting go of everything he rises at 0.5 m/s. Jump at a jetty or at the rim of a hatch, up to 0.7 m above the water, and he climbs out.
-- **How deep the water is. Read this before you draw a room.** Nowhere on the map is it deeper than **4.03 m** (at 462, -152); the spring of mission 5 has 3.95 m, the bend 3.63 m. Nobody gets below the ground. A diver is 0.89 m tall and needs 1.7 m of water to go under. So a hall under the lake is one storey high at most, unless the bed is dug out (`cuts` of the city index, see STATUS.md). The other way works today: **a pocket may also stand higher than the lake, or where there is no lake.** A box with `level` 9 m up is a flooded house or a flooded theatre with water to the gallery.
+- **How deep the water is. Read this before you draw a room.** Nowhere on the map is it deeper than **4.03 m** (at 462, -152); the spring of mission 5 has 3.95 m, the bend 3.63 m. Nobody gets below the ground. A diver is 0.89 m tall and needs 1.7 m of water to go under. So a hall under the lake is one low storey at most, like the theatre of mission 5, unless the bed is dug out (`cuts` of the city index, see STATUS.md). The other way works today: **a pocket may also stand higher than the lake, or where there is no lake.** A box with `level` 9 m up is a flooded house or a flooded theatre with water to the gallery.
 - **A pocket of air** is a box whose `level` is lower than the lake. Let it reach 1.5 m below its level, or somebody who comes from below stands in the lake until his chest is inside. It has no walls: put a roof and sides of `structures` or course blocks round it, or he swims into it from above.
 - **A dry room**: `level` a hand below the floor. The way in is a hatch in the floor or a door with a step up.
 - Two boxes that overlap: the later one wins.
@@ -39,8 +39,9 @@ breath: 14,                      // seconds, if it is not to be 14
 
 - 150 ms, 2 % lost packets, 60 s along walls, in a bell and at the surface: the server never pulls him, and every step comes out the same on both sides. With a sinking roof and a rising lift: 4 cm at most.
 - Downed under water, his machine hears it 150 ms late and is pulled by up to half a metre. It is the same on land.
-- The real beds of missions 5 and 7, 90 000 steps under water at random: never below the bed, never in a wall, no leap.
-- One step costs 6.5 µs, a diver 6 bytes a tick more than a swimmer.
+- The real beds of missions 5 and 7, 93 000 steps under water at random: never below the bed, no leap, one graze. The sunken theatre of mission 5, 38 000 steps among its benches and boxes: no leap, and now and then he grazes an edge up to 2 cm deeper than the engine lets anybody, for one step.
+- The same theatre, with `dive` switched on in memory: each of its six dives, which are lines that carry him today, is a way the lab finds by itself, from air to air in one breath.
+- One step costs 7 µs in open water and up to 45 with a course round him. A diver costs 6 bytes a tick more than a swimmer.
 
 ## The study: what frightens, what is a chore
 

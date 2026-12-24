@@ -41,6 +41,8 @@ const R = 0.31, STEP = 0.39,
   SHALLOW = 1.7,
   /** Whoever falls in faster than this goes under. */
   PLUNGE = -11,
+  /** As much of a step as he takes in one tick. */
+  GLIDE = 0.12,
   /** The point of a body that says which water it is in. */
   CHEST = 0.95,
   /** Share of the wanted speed he takes up in one tick. */
@@ -158,9 +160,15 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: nu
     v[1] = Math.min(v[1], 0);
   }
   const move = [v[0] * dt, 0, (v[2] + (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0)) * dt];
+  let lifted = false;
   const go = (dx: number, dz: number) => {
     const floor = support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP), h = Math.max(pos[1], floor);
     if (floor > pos[1] + STEP || shut(w, pos[0] + dx, h, pos[2] + dz)) return false;
+    // Over a bench or a step he glides. All at once would be a jerk.
+    if (floor > pos[1] + GLIDE && !shut(w, pos[0], pos[1] + GLIDE, pos[2])) {
+      if (!lifted) pos[1] += GLIDE;
+      return (lifted = true);
+    }
     pos[0] += dx;
     pos[1] = h;
     pos[2] += dz;
