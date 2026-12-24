@@ -3,6 +3,7 @@ import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/m
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
+import { rooms } from './12-rooms.ts';
 
 const WARM = 0xffa54a;
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
@@ -89,6 +90,7 @@ function door(f: Frame) {
 
 export const quietFloor: Score = (f) => {
   house(f);
+  rooms(f);
   life(f, dark(f));
   fire(f);
   steps(f);

@@ -1,5 +1,5 @@
-state: done
-step: the critique of 13, 14, 15 and 16 is written, one page each in critique/
+state: working
+step: the rooms of mission 12: the first furnishing of all seven floors and the stairs passes its test; the bare stretches are next
 
 ## Take over
 Nothing in the missions is changed. `critique/13.md`, `critique/14.md`, `critique/15.md` and `critique/16.md` are for their authors. Each begins with the sentence somebody will say, the three best moments and the five changes with act, second, place, reason and what to do.
