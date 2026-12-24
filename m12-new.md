@@ -54,8 +54,8 @@ This player falls in a different step with each seed, and in `slide` itself only
 | now | 52 | 98 | 98 | **47** | 66 | 54 | **47** | 51 | 62 | 54 | 73 | 2 of 11 |
 
 - Message with seeds 28 and 55: `goes down: after the fall in "nods", "slide" in sight for 47% of the 6.0 s, more than half is needed`. Four more are between 51 and 54 %.
-- Where the time goes (seeds 1, 28, 55, 64): about 0.5 s right after the fall, and **the last 2.2 to 2.5 s, when the player is up again, stands, and does not have it in view.** In ten of the eleven the time in view is the same tick for tick as before; the step is only a second shorter.
-- When the fall is in another step (20 other seeds up to 25), `slide` has 89 to 96 %.
+- Where the time goes (seeds 1, 28, 55, 64): about 0.5 s right after the fall, and **the last 2.2 to 2.5 s, when the player is up again, stands, and does not have it in view.** In eight of the eleven the time in view is the same tick for tick as before; the step is only a second shorter.
+- When the fall is in another step (the 22 other seeds up to 25), `slide` has 89 to 96 %.
 - Two other misses among those seeds, both in `cane` after a fall there: seed 4 with 34 % (the same before the change) and seed 22 with 48 % (not compared).
 
 ## 3. Two players, six seeds
