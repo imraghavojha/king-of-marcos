@@ -33,8 +33,11 @@ function goes(c: C, id: string, way: readonly Vec3[], pace: number): boolean {
   return false;
 }
 const offer = (c: C, id: string, active: boolean) => { if (c.prop(id)!.active !== active) c.act({ setProp: id, active }); };
-/** A shot within so many metres, or something that bursts much closer than that. There is always something bursting somewhere here. */
-const loud = (c: C, at: Vec3, r: number) => host(c).events.some((e) => (e.type === 'shot' && flat(e.origin, at) < r) || (e.type === 'explosion' && flat(e.position, at) < Math.min(8, r)));
+/**
+ * A shot within so many metres on the same storey, or something that bursts much closer than that. There is always something bursting
+ * somewhere here, and always somebody shooting on the floor below.
+ */
+const loud = (c: C, at: Vec3, r: number) => host(c).events.some((e) => (e.type === 'shot' && flat(e.origin, at) < r && Math.abs(e.origin[1] - at[1] - 1.5) < 3) || (e.type === 'explosion' && flat(e.position, at) < Math.min(8, r) && Math.abs(e.position[1] - at[1]) < 4));
 /** They lie flat, everybody in the line and whoever stands beside it. */
 const low = (c: C) => { const t = since(c, 'volley'); return t >= 0 && t < 3 && over(c, 'said/down'); };
 
@@ -192,7 +195,7 @@ function soup(c: C) {
     return;
   }
   if (i === undefined) return;
-  if (!over(c, 'soup/flees') && (hurt(c, 'porter') || loud(c, [v.x[i], 0, v.z[i]], 16))) tell(c, 'soup/flees');
+  if (!over(c, 'soup/flees') && (hurt(c, 'porter') || loud(c, [v.x[i], v.y[i], v.z[i]], 16))) tell(c, 'soup/flees');
   if (over(c, 'soup/flees')) { leave(c, 'porter', DOWN, 4); return; }
   // Somebody hungry. He takes the lid off, and there is nothing in it.
   if (seen(c, [v.x[i], v.y[i], v.z[i]], 4.5) && !over(c, 'soup/empty')) tell(c, 'soup/empty');
@@ -244,7 +247,7 @@ function lamps(c: C) {
     for (let j = 0; j < v.count; j++) if (a.hp[j] > 0 && (v.anim[j] === anim.walk || v.anim[j] === anim.run) && under(v.x[j], v.y[j], v.z[j])) { light(k); return; }
   });
   if (i === undefined) return;
-  if (!over(c, 'lamp/flees') && (hurt(c, 'lamp') || loud(c, [v.x[i], 0, v.z[i]], 16))) tell(c, 'lamp/flees');
+  if (!over(c, 'lamp/flees') && (hurt(c, 'lamp') || loud(c, [v.x[i], v.y[i], v.z[i]], 16))) tell(c, 'lamp/flees');
   if (over(c, 'lamp/flees')) { leave(c, 'lamp', VERGE, 4); return; }
   if (off) { if (since(c, 'lamp/off') < 3) play(c, 'lamp', 0, [[0, 'shout', undefined, FUSE]], 0); else leave(c, 'lamp', VERGE, 2); return; }
   const s = since(c, 'life'), k = Math.floor(s / 30) % 4, t = s % 30, at = LAMPS[k], guest = seen(c, [v.x[i], v.y[i], v.z[i]], 7);

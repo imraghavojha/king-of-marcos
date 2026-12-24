@@ -338,6 +338,17 @@ test('8 drill: there is a seat free; and at a shot they get off in the right ord
   assert.equal(men(h, 'drill').length, 0);
 });
 
+test('a shot on the floor below, or outside on the Mall, frightens nobody up here', () => {
+  const g = start(1, 'rain');
+  shoot(g, [-523, 4.8, -1], 1);
+  shoot(g, [CABIN[0], CABIN[1] - 4.7, CABIN[2]], 1);
+  assert.ok(!told(g).includes('drill/stop'));
+  assert.equal(men(g, 'drill').length, 5);
+  const h = start(), man = men(h, 'lamp')[0], [x, , z] = where(h, man);
+  shoot(h, [x + 3, 14.05, z], 1);
+  assert.ok(!told(h).includes('lamp/flees'));
+});
+
 test('9 luggage: eleven, then two; the last can be opened, and a shot makes them fall', () => {
   const g = start();
   for (const at of CASES) assert.ok(!g.world.blocked(at[0], at[1] + 0.1, at[2], 0.2, 0.6), `${at}`);
