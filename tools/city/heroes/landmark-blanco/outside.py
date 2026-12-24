@@ -19,10 +19,10 @@ def ledges():
             c, w, z = o["at"], o["w"] / 2, lo + o["sill"]; m.box((c - w - 0.06, 0, z - 0.09), (c + w + 0.06, 0.07, z), LEDGE, "y-")
 ledges()
 def walllamps():
-    """One small lamp in every third field of the lawn side, and at every door."""
+    """One small lamp in every fourth field of the lawn side, and at every door."""
     for name, f, p, k, s0, s1, lo, hi, o, m0, m1, first in PIECES:
         if not o or name in ("pf", "pw", "pe"): continue
-        if not (o.get("door") or (k in (2, 0) and round((s0 + s1) / 6.6) % 2 == 0 and s1 - s0 > 3 and (name in ("wc", "wd", "mc", "md", "ec", "ed") if k == 2 else name in ("wb", "mb", "eb")))): continue
+        if not (o.get("door") or (k in (2, 0) and round((s0 + s1) / 6.6) % 4 == 0 and s1 - s0 > 3 and (name in ("wc", "wd", "mc", "md", "ec", "ed") if k == 2 else name in ("wb", "mb", "eb")))): continue
         c = o["at"]; m = f.mesh(p); z = hi - 0.46; m.box((c - 0.09, 0, z - 0.16), (c + 0.09, 0.05, z + 0.08), BLACKS, "y-"); m.lathe([(0.04, z - 0.15), (0.07, z - 0.12), (0.07, z + 0.02)], (c, 0.12, 0), "paint#fff0cf@0!0.7", 6); m.lathe([(0.1, z + 0.02), (0.02, z + 0.1)], (c, 0.12, 0), BLACKS, 6)
         kit.light(f.point(c, 0.3, z - 0.15), "#ffd9a6", 420, 9, "outside")
 walllamps()

@@ -199,7 +199,7 @@ for k in range(5):
 OPEN = {}
 def suite(g, tag, side, i, k, kind): OPEN[g, tag, side, i, k] = kind
 for k in range(5): suite(W, "a", "b", 2, k, "shaft")
-SUITEDOOR = lambda at_, hinge=0, leaf="open": {"at": at_, "wide": 1.0, "high": 2.08, "leaf": leaf, "hinge": hinge, "swing": -1, "angle": 84}
+SUITEDOOR = lambda at_, hinge=0, leaf="open": {"at": at_, "wide": 1.1, "high": 2.08, "leaf": leaf, "hinge": hinge, "swing": -1, "angle": 84}
 if (HERE / "suites.py").exists(): run(HERE / "suites.py")
 SHUT = []  # doors that never open: (frame looking into the corridor, storey, number)
 def corridor(g, tag, k):
@@ -211,7 +211,7 @@ def corridor(g, tag, k):
             else: p, q = G(w, 0.07), G(0, 0.07); left, right = 1, 1 if kind else 0
             flip = (lambda s_: s_) if side == "f" else (lambda s_: w - s_); drs = []
             if kind:
-                for x, hg in ((0.66, 0), (w - 0.66, 1)): drs.append({**SUITEDOOR(flip(x), hg if side == "f" else 1 - hg), "swing": 1 if side == "f" else -1})
+                for x, hg in ((0.68, 0), (w - 0.68, 1)): drs.append({**SUITEDOOR(flip(x), hg if side == "f" else 1 - hg), "swing": 1 if side == "f" else -1})
             made = r.wall(name, p, q, z, hi, k, drs, left=left, right=right, step=6.8)
             if not kind:
                 for x in ((0.95, w - 0.95) if w > 4 else (w / 2,)): SHUT.append((turned(G, x, 0.0, math.pi), k, made[0], g, side, i))
@@ -223,16 +223,16 @@ def suitewalls(g, tag, side, i, k, kind):
         SIDES.add(key); knock = KNOCK.get(key)
         r.wall(n + t, G(x, 0.14), G(x, deep), z, hi, k, [{"at": knock - 0.14, "wide": 1.15, "high": 2.0, "leaf": None, "rough": True, "casing": 0.0}] if knock else (), left=1 if t == "z" or other else 0, right=1 if t == "a" or other else 0)
     ROOMS[kind](g, G, w, deep, k, n)
-SIDES, KNOCK = set(), {}
+SIDES, KNOCK = set(), dict(globals().get("KNOCKS", {}))
 BATH = 3.0
 def suite_plain(g, G, w, deep, k, n, divide=True, bath=True):
     z, hi = L[k], HI[k]; W_ = lambda tag, x0, y0, x1, y1, doors=(), **more: r.wall(n + tag, G(x0, y0), G(x1, y1), z, hi, k, doors, **more)
-    gap_ = lambda at_: {"at": at_, "wide": 0.95, "high": 2.06, "leaf": None}
-    if bath: W_("c", 1.32, 0.14, 1.32, BATH, [gap_(2.05)]); W_("d", w - 1.32, 0.14, w - 1.32, BATH, [gap_(2.05)]); W_("e", 1.32, BATH, w - 1.32, BATH)
-    if divide: W_("m", w / 2, BATH, w / 2, deep)
+    gap_ = lambda at_: {"at": at_, "wide": 1.25, "high": 2.06, "leaf": None}
+    if bath: W_("c", 1.32, 0.14, 1.32, BATH, [gap_(1.95)]); W_("d", w - 1.32, 0.14, w - 1.32, BATH, [gap_(1.95)]); W_("e", 1.32, BATH, w - 1.32, BATH)
+    if divide: W_("m", w / 2, BATH, w / 2, deep, [{"at": 5.6 - BATH, "wide": 1.15, "high": 2.0, "leaf": None, "rough": True, "casing": 0.0}] if divide == "hole" else ())
 def suite_shaft(g, G, w, deep, k, n):
     pass
-ROOMS = {"shaft": suite_shaft, "plain": suite_plain}
+ROOMS = {"shaft": suite_shaft, "plain": suite_plain, "hole": lambda *a: suite_plain(*a, divide="hole"), "open": lambda *a: suite_plain(*a, divide=False)}
 def nook(side, *more): return more
 def joints_(J_):
     n, J, gl, gr = J_.name, J_.J, J_.gl, J_.gr

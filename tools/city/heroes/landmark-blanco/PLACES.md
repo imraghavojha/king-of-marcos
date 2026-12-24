@@ -6,6 +6,12 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
+| store of the hall | -1322.51 | 17.95 | 237.96 |  |
+| store of the hall, second room | -1325.22 | 17.95 | 236.08 |  |
+| store of the hall, bath | -1321.69 | 17.95 | 233.9 | joins the two rooms |
+| room beside the bicycles | -1299.61 | 17.95 | 257.06 |  |
+| room beside the bicycles, second room | -1302.32 | 17.95 | 255.18 |  |
+| room beside the bicycles, bath | -1298.8 | 17.95 | 253.0 | joins the two rooms |
 | west stair 0 | -1339.8 | 17.95 | 223.92 |  |
 | east stair 0 | -1274.33 | 17.95 | 268.25 |  |
 | west corridor 0 | -1350.9 | 17.95 | 190.17 |  |
@@ -28,6 +34,15 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
+| beside the burst pipe | -1353.16 | 20.81 | 202.13 |  |
+| beside the burst pipe, second room | -1354.52 | 20.81 | 199.12 |  |
+| beside the burst pipe, bath | -1350.38 | 20.81 | 199.05 | joins the two rooms |
+| the two who never left | -1322.51 | 20.81 | 237.96 |  |
+| the two who never left, second room | -1325.22 | 20.81 | 236.08 |  |
+| the two who never left, bath | -1321.69 | 20.81 | 233.9 | joins the two rooms |
+| the wounded man | -1253.47 | 20.81 | 251.43 |  |
+| the wounded man, second room | -1255.88 | 20.81 | 253.68 |  |
+| the wounded man, bath | -1257.27 | 20.81 | 249.78 | joins the two rooms |
 | west stair 1 | -1339.8 | 20.81 | 223.92 |  |
 | east stair 1 | -1274.33 | 20.81 | 268.25 |  |
 | west corridor 1 | -1350.9 | 20.81 | 190.17 |  |
@@ -50,6 +65,18 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
+| guard room | -1344.5 | 23.67 | 187.33 |  |
+| guard room, second room | -1343.14 | 23.67 | 190.33 |  |
+| guard room, bath | -1347.28 | 23.67 | 190.4 | joins the two rooms |
+| room with the hole | -1341.77 | 23.67 | 193.34 |  |
+| room with the hole, second room | -1340.41 | 23.67 | 196.34 |  |
+| room with the hole, bath | -1344.55 | 23.67 | 196.41 | joins the two rooms |
+| stripped pair | -1317.22 | 23.67 | 224.59 |  |
+| stripped pair, second room | -1314.51 | 23.67 | 226.47 |  |
+| stripped pair, bath | -1318.03 | 23.67 | 228.65 | joins the two rooms |
+| half packed | -1253.47 | 23.67 | 251.43 |  |
+| half packed, second room | -1255.88 | 23.67 | 253.68 |  |
+| half packed, bath | -1257.27 | 23.67 | 249.78 | joins the two rooms |
 | west stair 2 | -1339.8 | 23.67 | 223.92 |  |
 | east stair 2 | -1274.33 | 23.67 | 268.25 |  |
 | west corridor 2 | -1350.9 | 23.67 | 190.17 |  |
@@ -77,6 +104,15 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
+| beside the builders | -1353.16 | 26.53 | 202.13 |  |
+| beside the builders, second room | -1354.52 | 26.53 | 199.12 |  |
+| beside the builders, bath | -1350.38 | 26.53 | 199.05 | joins the two rooms |
+| room over the lawn | -1294.33 | 26.53 | 243.69 |  |
+| room over the lawn, second room | -1291.62 | 26.53 | 245.57 |  |
+| room over the lawn, bath | -1295.14 | 26.53 | 247.75 | joins the two rooms |
+| the clerk | -1253.47 | 26.53 | 251.43 |  |
+| the clerk, second room | -1255.88 | 26.53 | 253.68 |  |
+| the clerk, bath | -1257.27 | 26.53 | 249.78 | joins the two rooms |
 | west stair 3 | -1339.8 | 26.53 | 223.92 |  |
 | east stair 3 | -1274.33 | 26.53 | 268.25 |  |
 | west corridor 3 | -1350.9 | 26.53 | 190.17 |  |
@@ -104,6 +140,18 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
+| first wall, second wall | -1353.16 | 29.39 | 202.13 |  |
+| first wall, second wall, second room | -1354.52 | 29.39 | 199.12 |  |
+| first wall, second wall, bath | -1350.38 | 29.39 | 199.05 | joins the two rooms |
+| third wall | -1350.43 | 29.39 | 208.14 |  |
+| third wall, second room | -1351.79 | 29.39 | 205.13 |  |
+| third wall, bath | -1347.65 | 29.39 | 205.06 | joins the two rooms |
+| the captain | -1322.51 | 29.39 | 237.96 |  |
+| the captain, second room | -1325.22 | 29.39 | 236.08 |  |
+| the captain, bath | -1321.69 | 29.39 | 233.9 | joins the two rooms |
+| wash room of the eight | -1232.42 | 29.39 | 235.28 |  |
+| wash room of the eight, second room | -1234.83 | 29.39 | 237.53 |  |
+| wash room of the eight, bath | -1236.22 | 29.39 | 233.63 | joins the two rooms |
 | west stair 4 | -1339.8 | 29.39 | 223.92 |  |
 | east stair 4 | -1274.33 | 29.39 | 268.25 |  |
 | west corridor 4 | -1350.9 | 29.39 | 190.17 |  |
@@ -151,4 +199,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`outside` 73, `walk` 4
+`floor-1` 44, `floor-2` 44, `floor-3` 53, `floor-4` 50, `floor-5` 58, `lobby` 10, `outside` 46, `own` 3, `walk` 4

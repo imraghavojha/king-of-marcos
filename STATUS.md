@@ -1,18 +1,18 @@
 state: ready
-step: 2 of 5, the outside. Going on with 3 (rooms and lobby).
+step: 3 of 5, rooms and lobby. Going on with 4 (the set, lamps, places, notes).
 
 ## Take over
-- `tools/city/heroes/landmark-blanco/`: new frame in `hero.json` (turned to the portal front, y toward the lawn), `model.py` with `frame.py`, `plan.py`, `outside.py`, `places.py`, `routes.py`. It replaces the shell. The rooms are still empty.
+- `tools/city/heroes/landmark-blanco/`: new frame in `hero.json` (turned to the portal front, y toward the lawn), `model.py` with `frame.py`, `plan.py`, `outside.py`, `places.py`, `routes.py`. It replaces the shell. `suites.py` says which rooms open and why, `lobby.py` and `dress.py` furnish them.
 - `hero.json` now cuts the hill in two levels. Two of five floors look out at the back only.
 - New: portals with openwork brick, hoods and name, ledges and piers on the wings, paving, benches, stone beds, handrail, bicycles, the roof with vents, fans and the builders' shelter.
 
 ## Tested
-- `try.sh landmark-blanco`: compiles, nothing floats. 2,958 panels, 54,700 triangles outside, 32,200 inside, 494 far.
+- `try.sh landmark-blanco`: compiles, nothing floats. 3,265 panels, 53,400 triangles outside, 95,800 inside, 494 far.
 - `quad-kit/walk.ts landmark-blanco`: 11 of 11 ways, up and down three stairs from the cellar to the roof, all five corridors from end to end.
 - `science-kit/walk.sh`, doors open from the lawn: all named places. Doors shut, from the lobby: everything indoors and the roof; the balconies and the outdoors lie behind glass doors.
 - `landmark-blanco/moves.ts` (new, with jumps, falls and lines of sight): three stacks of balconies climbed from the lawn to the top floor, the laundry chute from the top floor to the laundry, longest view in a corridor 37 m.
-- `supports.ts`, run on step 1 only: one missing wall or column costs at most 9 panels. With the lowest storey gone 1,926 panels fall; what stays stands on the hill.
-- Seen in pictures drawn here on the processor with `look.mjs` from `cloud/north-halls` (run from /tmp, not taken into this branch): lawn, back, roof, portals. It shows no wall textures and no plants, so material and trees are not judged.
+- `supports.ts`: one missing wall or column costs at most 9 panels. With the lowest storey gone 2,156 panels fall; what stays stands on the hill.
+- Seen in pictures drawn here on the processor with `look.mjs` from `cloud/north-halls` (run from /tmp, not taken into this branch): lawn, back, roof, portals, lounge, gallery, a corridor, a bedroom, a bath, the bicycle room, the switch room. Sunlight seems to come through walls in these pictures; Alamito shows the same, so I take it for the tool. It shows no wall textures and no plants, so material and trees are not judged.
 - Setup ended NOT READY because of faults that were there before: three type errors and 5 of 592 sim tests, all in missions 11 and 12.
 
 ## Pictures, please
@@ -27,4 +27,4 @@ All `clear`, once in the game's real light with textures and trees:
 - Mission 15: `heroSets: {'landmark-blanco': {occupied: true}}` once the set exists (step 4). Its area `blanco` ends at world height 27, below the two upper floors (26.5 and 29.4) and the roof (32.3).
 
 ## Open
-Steps 3 to 5. The portals stand 1.35 m in front of the survey's line, so that the lobby keeps its depth.
+Steps 4 and 5. The portals stand 1.35 m in front of the survey's line, so that the lobby keeps its depth.
