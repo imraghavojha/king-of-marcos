@@ -13,7 +13,7 @@ export const inWell = ([x, , z]: ArrayLike<number> & Iterable<number>): [u: numb
 export const SEVEN = 26.2, SIX = 21.8, FIVE = 17.4, FOUR = 13;
 /** The hole, once both fields are gone. */
 export const HOLE = { west: -1.31, east: 3.11, north: -7.31, middle: -0.18, south: 6.95 };
-const HOUSE = 27444, MID = 0.9;
+const HOUSE = 26, MID = 0.9;
 const far = 3.38, near = -3.74;
 
 // ---- Where one stands
@@ -22,7 +22,9 @@ export const STANDS = {
   list: four([[-16.6, -5.2], [-15.6, -5.6], [-17.8, -5.4], [-16.4, -4.2]], SEVEN),
   door: four([[-16, -10.2], [-15, -10.6], [-17, -10.6], [-15.6, -11.6]], SEVEN),
   brink: four([[0.4, -9.8], [1.8, -10], [-1, -10.2], [0.8, -11.2]], SEVEN),
-  five: four([[0.6, 9.6], [1.8, 9.8], [-0.6, 10.2], [0.6, 11]], FIVE),
+  five: four([[-0.8, 9.6], [0.4, 9.8], [-1.6, 10.6], [-0.4, 11]], FIVE),
+  corner: four([[-2.2, 13.6], [-1.4, 13.3], [-2.6, 14.2], [-1.4, 14.3]], FIVE),
+  between: four([[-7.6, 12.6], [-7.2, 13.4], [-8, 13.4], [-7.6, 14.2]], FIVE),
   ledge: four([[-2.4, 3.4], [-2.9, 2.6], [-3.2, 3.4], [-3.6, 2.8]], FIVE),
   four: four([[0.6, 9.4], [1.9, 9.8], [-0.7, 9.8], [0.6, 10.8]], FOUR),
 };
@@ -35,6 +37,7 @@ export const fireAreas = {
   brink: field(-4.6, 5.4, -14.4, HOLE.north, SEVEN),
   upstairs: field(-33, 6, -20, 32, SEVEN, 2.6),
   landed: field(-4, 5.4, HOLE.south, 15.8, FIVE),
+  corner: field(-9, -0.8, 12.4, 16, FIVE),
   ledge: field(-4.2, HOLE.west, 0.6, 5, FIVE),
   fifth: field(-33, 6, -20, 40, FIVE, 2.4),
 };
@@ -43,7 +46,7 @@ export const fireAreas = {
 const HIGH = SEVEN + 2.5;
 export const DESK = at(-9.7, -5.4, SEVEN + 0.8);
 const LINE_IN: Vec3[] = [DESK, at(-10, -5.6, HIGH), at(-13, -6.2, HIGH), at(-16.2, -7.4, HIGH)];
-const LINE_OUT: Vec3[] = [at(-16.2, -7.4, HIGH), at(-15.6, -10.4, HIGH), at(-8, -10.8, HIGH), at(-1.5, -9.2, HIGH), at(0.6, -2.4, HIGH), at(0.9, 0.6, SEVEN + 2.1)];
+const LINE_OUT: Vec3[] = [at(-16.2, -7.4, HIGH), at(-15.6, -10.4, HIGH), at(-8, -10.8, HIGH), at(-2, -9.9, HIGH), at(0.4, -9.2, HIGH)];
 export const DRYING = [...LINE_IN, ...LINE_OUT.slice(1)];
 /** Keys that take something along a line at a steady pace, in metres from where it began. */
 const run = (from: Vec3, line: Vec3[], pace: number, wait = 0): Key[] => {
@@ -65,7 +68,7 @@ export const CANE_OUT: Vec3[] = [at(-3.4, 3, FIVE), at(-4.6, 0.8, FIVE), at(-4.7
 export const CANE: Vec3[] = [at(-2.1, 33, FIVE), ...CANE_IN, ...CANE_ON.slice(1), ...CANE_OUT.slice(1)];
 
 // ---- The banner, from under the roof down to five, and the sheet on four
-export const CLOTH: Vec3[] = [at(0.7, -7.6, 26.5), at(0.8, -6.7, 26.6), at(0.9, -5.7, 24.6), at(0.9, -3.4, 22.3), at(0.9, 0.4, 20.4), at(0.9, 4.4, 18.9), at(0.9, 8.4, FIVE + 0.05), at(0.9, 9.6, FIVE)];
+export const CLOTH: Vec3[] = [at(0.7, -7.6, 26.5), at(0.8, -6.7, 26.6), at(0.9, -5.7, 24.6), at(0.8, -3.4, 22.3), at(0.5, 0.4, 20.4), at(0, 4.4, 18.9), at(-0.6, 8.4, FIVE + 0.05), at(-0.8, 9.6, FIVE)];
 export const SHEET = at(1, 4.9, FOUR + 0.95);
 const JUMP: Vec3[] = [at(-2, 3.4, FIVE), at(-1.1, 3.7, FIVE + 0.55), at(-0.1, 4.2, FIVE), at(1, 4.9, FOUR + 0.5), at(1, 6.6, FOUR + 0.35), at(0.8, 8.6, FOUR)];
 
@@ -119,7 +122,7 @@ const rows: Piece[] = ROWS.map(([x, z], k) => ({
 export const DOMINO = 0.62;
 /** Out of the roof, over the passage to the north-west stair, and one across the top of the other stair. */
 const beam: Piece = {
-  id: 'beam', at: at(-20.4, -11.2, SEVEN + 0.3), yaw: TURN, late: true,
+  id: 'beam', at: at(-19.7, -11.2, SEVEN + 0.3), yaw: TURN, late: true,
   blocks: [wood([0, 0, 0], [0.22, 0.24, 3.5]), wood([-0.7, 0.55, 0.6], [0.18, 0.2, 3.2], { yaw: 0.5, pitch: 0.22 }), wood([0.5, 1, -0.4], [0.14, 0.14, 3], { yaw: -0.35, pitch: -0.3 }), wood([-0.2, 1.4, 0], [0.6, 0.9, 3], { look: 'none' })],
   keys: [{ t: 0.05, move: [0, 4.6, 0], turn: [0, 0.3, 0] }, { t: 0.85, move: [0, 0, 0], turn: [0, 0, 0], ease: 'slam' }],
   cues: [{ t: 0.6, what: 'hit', at: [0, 0, 0], energy: 0.7, dust: 0.25 }],
@@ -146,7 +149,7 @@ const gap: Piece = {
 export const fireCourse: CourseDef = {
   pieces: [
     FAR, falls('far6', far, SIX, 0, -0.42), falls('far5', far, FIVE, 0, -0.42), NEAR, falls('near6', near, SIX, 0, 0.3), falls('near5', near, FIVE, 0, 0.3), ...stacks, ...rows, beam, shut, gap, roof,
-    marker('spark', DESK, run(DESK, LINE_IN, 4.2), run(DESK, LINE_OUT, 5.2)),
+    marker('spark', DESK, run(DESK, LINE_IN, 4.2), run(DESK, LINE_OUT, 4.4)),
     marker('cane', CANE_IN[0], run(CANE_IN[0], CANE_IN, 1.9), run(CANE_IN[0], CANE_ON, LEADS)),
   ],
   lines: [
