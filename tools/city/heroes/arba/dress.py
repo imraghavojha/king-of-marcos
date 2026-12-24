@@ -157,7 +157,8 @@ def write(b, ids):
     import json
     if not getattr(b, "props", None):
         return
-    paint(b)
+    if not getattr(b, "own_paint", False):
+        paint(b)
     rows = [p[:9] + [ids[p[9]]] + p[10:] for p in b.props]
     (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), **({} if getattr(b, "halls", None) else {"court": False}), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
     print(f"{len(rows)} props of {len({p[0] for p in rows})} kinds")

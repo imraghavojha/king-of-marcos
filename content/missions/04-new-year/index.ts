@@ -2,7 +2,7 @@ import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/si
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
-import { whereabouts } from './champion.ts';
+import { first, whereabouts } from './champion.ts';
 import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
@@ -29,7 +29,10 @@ const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30
 
 /** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
 function fight(ctx: MissionContext): Vec3 {
-  return (ctx.counters.r4 !== undefined && whereabouts(ctx)) || bowl(RING.x, RING.z, 0.3);
+  const c = ctx.counters,
+    of = c.r4 !== undefined ? null : c['over/' + (c.round ?? 0)] !== undefined ? '' : ['', 'anselm', 'r2', 'tower'][c.round ?? 0];
+  // What the round is about, and it is over when that is: Sir Anselm, the last rider, the tower, him.
+  return (of === null ? whereabouts(ctx) : of ? first(ctx, of) : null) || bowl(RING.x, RING.z, 0.3);
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
@@ -68,7 +71,7 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl',
-    goal: 'The king is watching',
+    goal: 'Win the crowd',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
@@ -115,6 +118,8 @@ export default {
   weapons: [],
   // Nobody in there has a gun, and falling over does not give him one.
   sidearm: false,
+  // Prisoners have no telephone, and nobody they could ring knows where they are.
+  phone: false,
   areas,
   structures: [...doors, camp],
   course,

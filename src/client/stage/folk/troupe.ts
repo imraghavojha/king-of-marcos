@@ -1,8 +1,11 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { Layer } from '../../render/api.ts';
+import { isLean } from '../../lean/wanted.ts';
 import type { Body } from './body.ts';
 import { BONES, FACE_ROW, FACES, LEVELS, loadCast, loadFolk, loadMotion, loadSheets, type Folk, type Motion, type Who } from './data.ts';
+import { Props } from './props.ts';
+import { paint, Small } from './small.ts';
 import { FACE_AT, looks, STRIDE, WIDTH, type Looks } from './material.ts';
 
 /** Metres at which each coarser level takes over, for a 60 degree lens. */
@@ -58,6 +61,8 @@ export interface Seen {
   origin: number;
   shade: boolean;
   grime: readonly [dirt: number, soot: number, blood: number];
+  /** Height of the ground, or null for whoever is carried or lies on something. */
+  floor: number | null;
   seed: number;
 }
 
@@ -67,7 +72,9 @@ export class Troupe {
   readonly cast = new Map<string, Who>();
   readonly folk = new Map<string, Folk>();
   motion!: Motion;
-  private materials!: Looks;
+  private materials?: Looks;
+  private small?: Small;
+  private props?: Props;
   private table!: T.DataTexture;
   private raw!: Float32Array;
   private batches = new Map<string, Batch>();
@@ -94,7 +101,10 @@ export class Troupe {
   async load(bare = false) {
     const { assets, tier } = this.ctx;
     await assets.ensure('characters');
-    const [people, motion, sheets] = await Promise.all([loadCast(assets), loadMotion(assets), bare ? null : loadSheets(assets, tier)]);
+    // The full material is being worked on: ?people=full shows it. Until then everybody gets the plain version, at a finer level.
+    const xps = !bare && isLean(this.ctx),
+      lean = xps || (!bare && this.ctx.params.get('people') !== 'full');
+    const [people, motion, sheets] = await Promise.all([loadCast(assets), loadMotion(assets), bare || lean ? null : loadSheets(assets, tier)]);
     this.motion = motion;
     let texels = 0;
     const at = people.map((who) => {
@@ -124,6 +134,9 @@ export class Troupe {
       }),
     );
     if (!this.folk.size) throw Error('No people in the pack');
+    if (lean) this.small = new Small(this.group, await paint(await assets.buffer('characters/people/skins.webp'), await assets.buffer('characters/people/hair.webp')), xps ? 2 : 1);
+    if (!bare) this.props = new Props(this.group);
+    this.ctx.scene?.add(this.group);
     if (!sheets) return;
     sheet.needsUpdate = true;
     this.materials = looks(sheets, this.table, sheet, tier);
@@ -131,13 +144,12 @@ export class Troupe {
     const one = this.folk.values().next().value!;
     this.batch(one, 0, false);
     this.batch(one, 2, true);
-    this.ctx.scene.add(this.group);
   }
 
   private batch(f: Folk, level: number, shade: boolean) {
     const key = f.who.id + level + (shade ? 's' : '');
     let b = this.batches.get(key);
-    if (!b) this.batches.set(key, (b = new Batch(this.group, shade ? [f.body[level]] : [f.body[level], f.hair[level]], [this.materials.body, this.materials.hair], shade)));
+    if (!b) this.batches.set(key, (b = new Batch(this.group, shade ? [f.body[level]] : [f.body[level], f.hair[level]], [this.materials!.body, this.materials!.hair], shade)));
     return b;
   }
 
@@ -149,7 +161,7 @@ export class Troupe {
 
   /** Everybody has moved: fills the table and says how many of each are drawn. */
   flush(all: Iterable<Seen>) {
-    if (!this.materials) return;
+    if (!this.materials && !this.small) return;
     this.frame++;
     const cam = this.ctx.camera, reach = REACH[this.ctx.tier], o = this.origin;
     // The table holds places near the camera, or big coordinates would make faces tremble.
@@ -176,6 +188,11 @@ export class Troupe {
     }
     this.drawn = list.length;
     this.triangles = 0;
+    this.props?.flush(list, o);
+    if (this.small) {
+      this.small.flush(list);
+      return;
+    }
     list.forEach(({ seen, far }, row) => {
       const at = row * STRIDE, bones = BONES * 12, { folk, body, rows } = seen, known = seen.frame === this.frame - 1 && seen.origin === this.era;
       if (known) this.raw.set(rows, at + bones);
@@ -184,6 +201,7 @@ export class Troupe {
       if (!known) this.raw.set(rows, at + bones);
       this.raw.set(body.face, at + FACE_AT * 4);
       this.raw.set(seen.grime, at + (FACE_AT + 2) * 4);
+      this.raw[at + (FACE_AT + 2) * 4 + 3] = seen.floor === null ? -1e4 : seen.floor - o[1] + 0.004;
       seen.frame = this.frame;
       seen.origin = this.era;
       let level = 0;

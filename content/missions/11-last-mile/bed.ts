@@ -65,7 +65,7 @@ export function board(c: C, i: number, car: Car, slot: number) {
   }
 }
 export function forget(c: C, id: number) {
-  for (const s of ['', '/s', '/t', '/g']) delete c.counters[`on/${id}${s}`];
+  for (const s of ['', '/s', '/t', '/g', '/b', '/sways']) delete c.counters[`on/${id}${s}`];
 }
 /** Off he goes, the way the car was not going. */
 export function thrown(c: C, i: number, car: Car, side: number) {
@@ -86,7 +86,9 @@ const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
 };
 
 /** Seconds after landing in which he only holds on. */
-const CLIMB = 1.2;
+const CLIMB = 1.2,
+  /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
+  TIRED = 11, SPENT = 11;
 /** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. */
 export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
@@ -148,7 +150,7 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     const [side, brake] = sway.get(car.id)!, hold = t < CLIMB ? 1.4 : 1;
     const pull = Math.max(0, Math.abs(side) - 9) * 0.0027 + (brake > 18 ? 0.11 : 0);
-    const grip = (counters[k + '/g'] = Math.min(1, counters[k + '/g'] - pull * hold + (pull ? 0 : 0.006)));
+    const grip = (counters[k + '/g'] = Math.min(1 - Math.max(0, t - TIRED) / SPENT, counters[k + '/g'] - pull * hold + (pull ? 0 : 0.006)));
     if (grip <= 0) {
       thrown(c, i, car, side > 0 ? 1 : -1);
       continue;
@@ -161,13 +163,19 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     if (t < CLIMB) continue;
     if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
-    const beat = (c.tick - counters[k + '/t']) % 78;
+    // One after the other. Three axes at once are nothing anybody could answer.
+    const turn = `car/${car.id}/blow`;
+    if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
+      if (c.tick - (counters[turn] ?? -99) < 66) continue;
+      counters[k + '/b'] = counters[turn] = c.tick;
+    }
+    const beat = c.tick - counters[k + '/b'];
     if (beat < 24) v.anim[i] = anim.brace;
     else if (beat < 34) v.anim[i] = anim.attackHigh;
     if (beat === 0) c.act({ signal: 'bed/raises' });
     if (beat === 28) {
       const p = c.players.find((q) => q.id === car.occupants[0]) ?? c.players.find((q) => q.vehicle === car.id);
-      if (p) hurt(g, p, 9, [v.x[i], v.y[i], v.z[i]], true, true);
+      if (p) hurt(g, p, 7, [v.x[i], v.y[i], v.z[i]], true, true);
     }
     if (t > 11 && takes?.(i, car)) continue;
   }

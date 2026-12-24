@@ -20,6 +20,9 @@ export interface Clip {
   seconds: number;
   stride: number;
   at: 'move' | 'stand' | 'low' | 'once';
+  /** What is in the right hand. */
+  prop?: 'phone';
+  carries?: 'bag' | 'child';
 }
 export interface Motion {
   frames: Int16Array;

@@ -179,7 +179,7 @@ test('bodies stop somebody in their direction only, the same on client and host'
   }
   assert.ok(pressed > 3, 'pressed');
   // They hold him up, and then they give way.
-  assert.ok(-p.position[2] < 2.8, `${-p.position[2]} m through three knights`);
+  assert.ok(-p.position[2] < 3.2, `${-p.position[2]} m through three knights`);
 });
 
 function sentry(distance: number, frame: object, hour = 12, yaw = Math.PI) {

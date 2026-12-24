@@ -126,10 +126,10 @@ export const quietHours: Score = (f) => {
       f.notes = f.notes.filter((n) => n.key !== 'person:' + p.id);
       f.actor('person:' + p.id, p.id === 'father' ? 'owner' : 'student', p.position, near && p.id === 'father' && !f.has('road/overrun') ? 'wave' : 'hide', face(p.position, me), { far: 110, ground: true });
     }
-    // Their engine is running, and the boot is open. Four seconds after you it burns.
+    // Their engine is running, and the boot is open. Three seconds after the riders come it burns.
     const late = f.age('road/overrun');
-    f.light('theirLamps', road(109, 7).at.map((v, i) => v + (i === 1 ? 0.9 : 0)) as [number, number, number], late > 3.4 ? 0 : 900, 18, 0xffe6bd, 150);
-    if (late > 3.5) {
+    f.light('theirLamps', road(109, 7).at.map((v, i) => v + (i === 1 ? 0.9 : 0)) as [number, number, number], late > 3.1 ? 0 : 900, 18, 0xffe6bd, 150);
+    if (late > 3.2) {
       f.put('theirFire', 'blaze', road(105, 7).at, { size: 3.4, far: 260 });
       f.light('theirGlow', f.at(road(105, 5).at, 0, 2.4, 0), 9000 + 1500 * Math.sin(f.t * 13), 34, 0xff7a28, 200);
     }

@@ -107,7 +107,7 @@ export class Pool {
       for (const d of batch.open) if (d) d.count = 0;
       for (const d of batch.clear) if (d) d.count = 0;
       const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
-      for (const row of batch.members) { const o = row * 4; this.far[row] = Math.max(0, Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6) * lens / big; }
+      for (const row of batch.members) { const o = row * 4, x = s[o] - eye.x, y = s[o + 1] - eye.y, z = s[o + 2] - eye.z; this.far[row] = Math.max(0, Math.sqrt(x * x + y * y + z * z) - s[o + 3] * 0.6) * lens / big; }
       // The list stays nearly sorted from frame to frame, so this pass is short.
       const list = batch.members; for (let i = 1; i < list.length; i++) { const row = list[i], d = this.far[row]; let j = i - 1; while (j >= 0 && this.far[list[j]] > d) { list[j + 1] = list[j]; j--; } list[j + 1] = row; }
       for (const row of list) {

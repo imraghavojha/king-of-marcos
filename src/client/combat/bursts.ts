@@ -4,6 +4,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { lighting } from './lighting.ts';
 import { loadSheet } from './particles.ts';
+import { openView } from './haze.ts';
 import earthUrl from './earth.png';
 import fireUrl from './fire.png';
 
@@ -72,9 +73,8 @@ class Sheet {
     const gone=state.z.oneMinus();
     const thick=gas.a.sub(fine.oneMinus().mul(gas.a.oneMinus()).mul(1.1)).clamp().toConst();
     const worn=smoothstep(gone.mul(.7),gone.mul(.7).add(.3),thick).mul(thick);
-    const lens=smoothstep(.6,3,positionView.z.negate());
     // It rises out of the ground instead of standing on a line.
-    mat.opacityNode=worn.mul(morph.z).mul(lens).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
+    mat.opacityNode=worn.mul(morph.z).mul(openView()).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -110,11 +110,12 @@ class Sheet {
       for(const side of [-.38,0,.38])foot=Math.min(foot,Math.max(b.pos.y-s*.3,ctx.world.groundHeight(cx+nz*s*side,cz-nx*s*side)));
       m.set(nz*s,wx*lean*.5,nx*s,b.pos.x+nx*near, 0,s,0,foot-s*.05, -nx*s,wz*lean*.5,nz*s,b.pos.z+nz*near, 0,0,0,1);
       this.mesh.setMatrixAt(n,m);
-      const left=1-b.age/b.life;
+      // It stands for half a second. Then holes open, and after a second and a half one sees through what is left.
+      const from=this.kind==='fire'?1.05:.5,open=Math.min(1,Math.max(0,(b.age-from)/(this.kind==='fire'?1.1:.95))),left=1-b.age/b.life;
       const picture=pictureAt(this.kind,t+.02),whole=Math.floor(picture),part=picture-whole;
       const grows=reach(this.kind,secondsAt(this.kind,whole+1))/reach(this.kind,secondsAt(this.kind,whole));
-      this.morph.setXYZ(n,grows**-part,grows**(1-part),b.body);
-      this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,Math.min(1,left*2.6),b.flip);
+      this.morph.setXYZ(n,grows**-part,grows**(1-part),b.body*(1-.5*open));
+      this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,Math.min(1,left*2.6)*(1-.72*open),b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
       n++;
       b.age+=dt;

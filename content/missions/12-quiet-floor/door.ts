@@ -15,12 +15,16 @@ const lock = (c: C) => (host(c).s.acts.retries ? 45 : LOCK);
 export function follow(c: C, key: string, way: Vec3[]): Vec3 {
   let k = c.counters[key] ?? 0;
   const p = c.players.find((q) => q.health > 0), up = way[way.length - 1][1] > way[0][1], last = way[k - 1];
-  if (p && last && (up ? p.position[1] < last[1] - 3.2 : p.position[1] > last[1] + 3.2)) {
+  // Only a whole floor lost is a way given up. Half a stair is somebody who looks round the corner.
+  if (p && last && (up ? p.position[1] < last[1] - 4.2 : p.position[1] > last[1] + 4.2)) {
     k = way.findIndex((at) => (up ? at[1] > p.position[1] - 1.6 : at[1] < p.position[1] + 1.6));
+    // Of the marks on this floor the nearest: the stair beside him, not the door he came in by.
+    const far = (at: Vec3) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
+    if (k >= 0) way.forEach((at, i) => { if (Math.abs(at[1] - way[k][1]) < 1 && far(at) < far(way[k])) k = i; });
     // Outside, everything begins at the doors.
     if (k < 0 || !indoors(p.position)) k = 0;
   }
-  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 4.5 && Math.abs(p.position[1] - at[1]) < 2.4) k = i + 1; });
+  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 4.5 && Math.abs(p.position[1] - at[1]) < 1.2) k = i + 1; });
   c.counters[key] = k;
   return way[Math.min(k, way.length - 1)];
 }
