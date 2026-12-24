@@ -601,6 +601,9 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | cart/lamps | A loose wire: its lamps come on. |
 | cart/horn | It has been hit, and the horn does not stop. |
 | road/begin | The last act: out of the door, into the car park. Fires, low voices, no order. |
+| road/lift | What the three are lifting: hold use at the free end. |
+| road/heat0, heat1, heat2, heat3, heat4, heat5, heat6 | Not things. x is how uneasy that fire is, 0 to 130. |
+| road/who | Not a thing. x, y, z: who is lame, who sleeps, who carries him, as places in PEOPLE. |
 | road/turn0 to turn6 | Heads turn at one of the seven fires. Talk stops there. |
 | road/up0 to up6 | They stand up at that fire. |
 | road/enough | It is over. They sit down again. |
