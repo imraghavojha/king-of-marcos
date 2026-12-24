@@ -132,12 +132,31 @@ function jams(c: C) {
   c.act({ signal: 'chain/off' });
   c.act(lines.jams);
 }
+/** From the burger place to beside the free end of the chain. */
+const BRING: Vec3[] = [[2446, -30, -394.5], [2484, -30.9, -401], [2514, -31.1, -405.6]];
+const PULLS = (v: { kind: string; health: number }) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban');
+/** They have come to the gate in something that cannot pull, or on foot, and the big car stands at the burger place. Whose it is brings it. */
+function brings(c: C) {
+  const n = c.counters, g = host(c), v = c.vehicle('one');
+  if (c.id !== 'gate' || c.elapsed < 9 || n.brought !== undefined || !v || !PULLS(v)) return;
+  if (v.occupants.length || g.s.vehicles.some((w) => PULLS(w) && (w.occupants.length || flat(w.position, HOOK) < 9))) { if (n.brings !== undefined) { n.brought = c.tick; delete v.route; } return; }
+  if (mark(c, 'brings')) { n['brings/leg'] = 0; c.act({ signal: 'gate/brings' }); c.act(lines.waltBrings); }
+  // Whatever they came in stands in the lane, so he pulls up beside it.
+  const free = [-405.4, -416.6].find((z) => g.s.vehicles.every((w) => w === v || Math.hypot(w.position[0] - 2535, w.position[2] - z) > 4.2)) ?? -405.4, way = [...BRING, [2535, -31.2, free] as Vec3], k = n['brings/leg'];
+  if (flat(v.position, way[k]) < (k === way.length - 1 ? 2.6 : 7)) { if (k < way.length - 1) n['brings/leg'] = k + 1; else { delete v.route; v.speed = 0; n.brought = c.tick; return; } }
+  v.route = [way[n['brings/leg']]];
+  v.waypoint = 0;
+  v.cruise = n['brings/leg'] === way.length - 1 ? 5 : 11;
+  // Something lies in the way for good: he is there all the same, as the others are helped along behind them.
+  if (since(c, 'brings') > 40) { v.position = [2535, g.world.groundHeight(2535, free, -30), free]; delete v.route; v.speed = 0; n.brought = c.tick; }
+}
 export function gate(c: C) {
   if (open(c)) return;
   const g = host(c),
     { counters } = c,
     base = g.world.panelBase(barrier.id);
   if (c.used('windlass')) return gateFalls(c);
+  if (c.counters.towing === undefined) brings(c);
   if (base !== undefined && LEAVES.some((i) => !(g.world.hp[base + i] > 0) && !(i === WICKET && jammed(c)))) return gateFalls(c);
   // Something nobody steers, with a tank in the bed. What hit the gate is gone in the same tick.
   let loose = 0;
@@ -160,6 +179,8 @@ export function gate(c: C) {
       if (mark(c, 'said/hooked')) c.act(lines.hooked);
       return;
     }
+    // He has brought it, and nobody takes the hook out of his hand.
+    if (!jammed(c) && hook.active && since(c, 'brought') > 12 && counters.hooked === undefined && mark(c, 'said/waltHooked')) { c.act({ setProp: 'hook', active: false }); return; }
     // Walt has been waiting beside it with nothing to do.
     if (jammed(c) && hook.active && since(c, 'gate/jam') > 14 && since(c, 'said/again') > 0 && mark(c, 'said/waltHooks')) { c.act({ setProp: 'hook', active: false }); c.act(lines.waltHooks); return; }
     if (!!near !== hook.active) c.act({ setProp: 'hook', active: !!near });

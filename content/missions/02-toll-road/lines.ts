@@ -105,6 +105,7 @@ export const lines = {
   jams: say('walt', 'That was the little door! You hooked the little door!'),
   again: say('player', 'Hook it on the big one! And somebody go through and let that winch go!'),
   waltHooks: say('walt', 'I got the hook! Big ring! Got it!'),
+  waltBrings: say('walt', 'That thing couldn’t pull a tooth! Hold on, I’m bringing mine!'),
   falls: say('walt', 'Timber!'),
   idleGate: say('walt', 'You could pull it. Or go round and crank it from their side.'),
   // It dies in the gate

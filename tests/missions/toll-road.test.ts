@@ -949,6 +949,20 @@ test('counted: he looks into the wagons, finds a boot, and whoever stands in his
   assert.ok(looks(false), 'one boot, no charge');
   assert.ok(!looks(true), 'blankets');
 });
+test('whoever comes to the gate in a car that cannot pull: Walt brings his, and it opens', () => {
+  for (const afoot of [true, false]) {
+    const g = start(1, 'gate'), c = g.runtime, one = c.vehicle('one')!, two = c.vehicle('two')!;
+    assert.ok(Math.hypot(one.position[0] - HOOK[0], one.position[2] - HOOK[2]) > 100, 'it stands at the burger place');
+    if (!afoot) { two.position = [2533, -31.2, -410.5]; two.yaw = -Math.PI / 2; }
+    c.vehicle('truck')!.health = 0;
+    stand(g, [2522, -31.2, -404]);
+    const quiet = () => { quietly(g); return false; };
+    hold(g, 60, 0, () => quiet() || c.prop('hook')!.active);
+    assert.ok(c.prop('hook')!.active && c.counters.brings !== undefined, 'it stands at the chain');
+    hold(g, 110, 0, () => quiet() || open(c));
+    assert.ok(open(c), 'and nobody had to do anything');
+  }
+});
 test('the first pull takes the chain off with the small door, and if nobody hangs it on again Walt does', () => {
   const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
   v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2;

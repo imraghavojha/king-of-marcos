@@ -143,6 +143,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | windlass | Their own winch, on the far side. |
 | windlass/turned | It has run out. |
 | gate/jams | The wicket falls out of it, and the two leaves lean and have caught in one another. Only after a pull on the chain. |
+| gate/brings | Whoever is at the gate has nothing that can pull, so Walt brings the big car. |
 | gate/falls | Two leaves of roof beams and the wicket, into the road. |
 | stall/dies | The first car stops in the opening: headlights out, four weak hazards, steam. Prop `stall/push` is its back bumper and moves with it. |
 | stall/walt | Nobody has pushed for 14 s, so Walt does. |
