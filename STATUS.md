@@ -1,5 +1,5 @@
 state: working
-step: 1 of 5, the three houses round the Quad: every panel, place and doorway recorded before the first change. Next: Lampasas
+step: 2 of 5, Lampasas has rooms (see `tools/city/heroes/quad-lampasas/NOTES.md`). Its places test: 7 of 7. Flood and pictures still to come. Next: Taylor-Murphy
 Second task on this branch (no new branch name was given): the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. Below, the state of the first task, Old Main, is unchanged.
 
 ## Take over
