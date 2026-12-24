@@ -1,6 +1,6 @@
 # The lab on cloud/next, ea800de7: missions 05, 07, 08, 10
 
-next, 1 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 20/23. WHAT LOOKS BAD: MISSION 7, the ordinary player with seed 1 does not finish; with seed 2 he does (965 s), seeds 3 and 4 are playing. The game is not shut: in `water` he hops for 30 s at a bank at 478,-43,93, then gets into a vehicle there and pushes it for minutes against something near 472,-43,87 instead of getting out. Trial, seed 1: 676 s. Mission 5: nothing new
+next, 2 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 22/25. WHAT LOOKS BAD: MISSION 7, the ordinary player with seed 1 does not finish; with seed 2 he does (965 s), seeds 3 and 4 are playing. The game is not shut: in `water` he hops for 30 s at a bank at 478,-43,93, then gets into a vehicle there and pushes it for minutes against something near 472,-43,87 instead of getting out. Trial, seed 1: 676 s. Mission 5: nothing new
 
 `npm run lab -- <mission> --seeds 2`, all games, four at a time, up to 25 minutes to finish. Finished: without the moment games. A standstill: he wants to go and stays within 1.2 m for 10 s. A fall: more than 4 m. Both are logged by a watcher beside the lab, which changes nothing.
 Trial is 2e34ca2f with the pack of its own inputs.json. Between the two differ the code, the pack (next has the new ground) and the lab's player, who is newer on next.
@@ -30,7 +30,7 @@ Falls: 3 places
 
 Moment games without a miss: 7 of 7.
 
-## Mission 07: 20 of 23 finished (still playing)
+## Mission 07: 22 of 25 finished
 
 Not finished:
 
@@ -42,7 +42,7 @@ Standstills and hanging: 10 places
 
 | act | place | who (seed) | how long | on trial |
 |---|---|---|---|---|
-| `horse` | 475, -40, 162 | backtracker 2, jumper 2, pacifist 1, pair 1, speedrunner 1+2, trespasser 1 | 11x, up to 25 s | not played |
+| `horse` | 475, -40, 162 | backtracker 2, jumper 2, pacifist 1, pair 1+2, speedrunner 1+2, trespasser 1 | 14x, up to 25 s | not played |
 | `tide` | 445, -41, 208 | driver 1, pacifist 2, pair 1, runner 1, trespasser 1, vandal 1 | 6x, up to 18 s | not played |
 | `horse` | 457, -41, 141 | backtracker 1, driver 1, runner 1, vandal 1, wanderer 2 | 5x, up to 31 s | not played |
 | `drum` | 475, -43, 100 | jumper 2, pair 1, vandal 2, wanderer 1 | 4x, up to 20 s, 1x to the end of the act or game | not played |
