@@ -1,7 +1,14 @@
 state: ready
-step: Alamito Hall (dorm-alamito) is ready, San Jacinto Hall was before it. Cibolo is next and will be reported here. McCoy is finished.
+step: Cibolo Hall (dorm-cibolo) is ready. With it all three student halls are ready: San Jacinto, Alamito, Cibolo. McCoy is finished.
 ## Take over
-### Alamito Hall (new)
+### Cibolo Hall (new)
+`tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
+- Outside: the same render, windows and pink-red roofs as Alamito, bent the other way. The entrance is on the outer corner, up steps under the flat white canopy; in the inner corner, in the court, stands a low room of glass. That room is my invention; the survey does not have it.
+- What one remembers: one table, almost eleven metres long, laid for thirty. It starts in the kitchen, runs through the wall and ends under strings of light in the glass room. SUPPER AT SIX stands on the wall of the lounge beside it.
+- Inside: seven floors of corridor, 104 rooms that open (stripped, packed in a hurry, lived in, soldiers), in pairs with the baths between them; bow of birch, maroon walls, kitchen with two steel hoods and the white stone, laundry, post room, a lounge with its own colour and number on every floor; three stairs, one of them up to the roof.
+- `hero.json` has `clear` now. Origin and turn are the old ones.
+- **Take Alamito again with it**: `dorm-alamito/bars.py`, `billet.py`, `commons.py`, `middle.py` and `yard.py` changed (washing and packs no longer stand before doors that open, desks and fridges stand better, the blocks of render are spread differently).
+### Alamito Hall
 `tools/city/heroes/dorm-alamito/`: everything in the folder. `python3 tools/city/heroes/dorm-alamito/model.py` makes the model. It needs `dorm-san-jacinto/rooms.py` beside it (beds, desks, doors). `NOTES.md` says what is measured and what is guessed.
 - Outside: two wings that meet at 41 degrees, blocks of white, light grey and mid grey, black windows 1.2 by 1.8, the entrance on the court side between two grey boxes with a stack of dark glass and a flat white canopy, pink-red roofs with grey strips.
 - What one remembers: the lobby. A forest of light tubes over a bow of pale birch, a wall of glass behind it, and next door the red bow of the sofa under the word STAY.
@@ -15,8 +22,14 @@ step: Alamito Hall (dorm-alamito) is ready, San Jacinto Hall was before it. Cibo
 - The common room that existed is kept piece by piece (`common.bin`), at its old height; its fake window panes are left as they were.
 - `hero.json` has `clear` now. Origin and turn are the old ones, so the mirrors in `dorm-kit/reflections.mjs` still fit.
 ## Tested
-Here, on this machine. Alamito:
-- `try.sh dorm-alamito`: 4136 panels, near 29,309, inside 107,049, far 806. Its two notes are explained in `NOTES.md` (the grey boxes are 1.6 m over the survey's ridge; inner walls stand on the floor slab).
+Here, on this machine. Cibolo:
+- `try.sh dorm-cibolo`: 4431 panels, near 30,145, inside 119,268, far 820. Its two notes are the same as Alamito's.
+- `walk.sh dorm-cibolo 2,10,1`: all 314 named places reached, with and without the set `occupied`.
+- `ways.sh`: one bath of each pair and the roof have one way; everything else has two.
+- `supports.ts dorm-cibolo 5.1`: no single piece costs more than 10 others; with the ground storey gone nothing above stays up.
+- The same model came out of two runs.
+Alamito, all run again after the shared files changed:
+- `try.sh dorm-alamito`: 4142 panels, near 29,309, inside 107,505, far 806. Its two notes are explained in `NOTES.md` (the grey boxes are 1.6 m over the survey's ridge; inner walls stand on the floor slab).
 - `walk.sh dorm-alamito -5,18,1.6`: all 287 named places reached, with and without the set `occupied`.
 - `ways.sh`: one bath of each pair, the roof and rooms 8 and 9 on level 2 have one way; everything else has two. In 8 and 9 the second way is there too, but the test's grid of 0.25 m misses the door.
 - `supports.ts dorm-alamito 5.1`: no single piece costs more than 16 others; with the ground storey gone nothing above stays up.
@@ -27,9 +40,22 @@ San Jacinto:
 - `ways.sh` (new, in the folder, for any hero): only bedrooms have one door; everything else has two ways round.
 - `supports.ts` (in the folder, takes a slug): no single piece costs more than 3 others; with the ground storey gone nothing above stays up.
 - The same model came out of two runs.
-- Not done, for both halls: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. `sim` tests and types were not run again since McCoy; nothing outside hero folders has changed.
+- Not done, for all three halls: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. The type check passes. The full test run is still going; its result follows here.
 ## Pictures, please
-World metres, camera then target. Clear weather. Alamito:
+World metres, camera then target. Clear weather. Cibolo:
+1. Entrance and canopy, 16:00: (-341.4, 8.3, -68.9), (-335.8, 8.7, -88.7)
+2. Whole building over the court, 10:00: (-270.0, 49.1, -157.5), (-327.2, 13.1, -103.2)
+3. Glass room from the court, 22:00: (-308.1, 7.8, -126.0), (-321.5, 7.5, -106.0)
+4. South steps, five metres down, 16:00: (-253.6, 4.5, -111.3), (-271.0, 3.6, -90.5)
+5. Lobby from the door, 22:00: (-334.5, 7.7, -88.8), (-327.1, 7.0, -99.8)
+6. The long table from the kitchen, 22:00: (-324.2, 7.8, -95.3), (-322.9, 6.5, -105.9)
+7. Kitchen, 22:00: (-324.7, 7.8, -95.6), (-315.1, 6.7, -97.5)
+8. Lounge, 22:00: (-331.1, 7.8, -101.8), (-329.3, 6.6, -110.6)
+9. Hall name and the army's table, 22:00: (-327.7, 7.7, -93.3), (-336.6, 7.4, -100.1)
+10. Floor lounge on level 4, 22:00: (-327.2, 19.1, -93.7), (-328.6, 18.2, -100.4)
+What to look for: is the long table bright enough to draw the eye from the front door, does the glass room glow into the court, are the coloured bands on the floors too dark.
+
+Alamito:
 1. Entrance and canopy from the square, 16:00: (-320.7, 7.6, -129.8), (-310.1, 8.7, -150.6)
 2. Whole building from over the court, 10:00: (-346.5, 43.7, -98.8), (-305.8, 15.7, -153.3)
 3. Glass front of the bend from the street side, 22:00: (-258.7, 7.2, -174.0), (-296.0, 10.7, -162.7)
@@ -64,7 +90,7 @@ What to look for: is the render too orange, is the pink of the roofs right, is a
 - `docs/CAMPUS.md`, row McCoy (c37961): `shell` can become live.
 - The set `occupied` shows until somebody hides it. Mission 14 wants it; other missions may not.
 - If the ticker is to run, the game needs a moving texture. The letters are lit but stand still.
-- `tools/city/heroes/dorm-kit/exteriors.mjs` still lists `alamito` and `cibolo`: whoever runs it would write the old shells over the new models. Please take the two lines out once those halls are ready.
+- `tools/city/heroes/dorm-kit/exteriors.mjs` still lists `alamito` and `cibolo`: whoever runs it would write the old shells over the new models. Both halls are ready: please take the two lines out now.
 - `src/client/stage/campus.ts` loads `lights.json` only for `quad-*` and `old-main`; `landmark-*` and `dorm-*` have one too.
 - `tools/city/heroes/theatre-center/bake.mjs` made `probes.bin` for the old, smaller San Jacinto; it needs a new run if it is still used. `docs/CAMPUS.md`: San Jacinto is `shell` and can become live.
 ## Open
