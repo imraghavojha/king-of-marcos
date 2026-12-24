@@ -261,9 +261,10 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     step(30 * 4, {}, () => heard.includes('battle/real'));
     step(10);
     assert.ok(heard.includes('battle/real') && !g.s.weaponsLowered && !g.s.army.passive.every((x: number, i: number) => x || g.s.army.hp[i] <= 0), heard.join(' '));
-    let most = 0;
-    for (let i = 0; i < 30 * 75 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company')); }
-    assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
+    let most = 0, company = 0;
+    for (let i = 0; i < 30 * 75 && c.id === 'swords'; i++) { step(1); company = Math.max(company, c.alive('company')); most = Math.max(most, c.alive('extras') + c.alive('company')); }
+    // fight.ts: of his company never more than six and three for each player, and with them those who were extras until a moment ago.
+    assert.ok(c.id === 'death' && most >= 5 && company <= 6 + 3 * crew && most <= 8 + 4 * crew, `${crew}: ${c.id}, ${company} of his company, ${most} with the extras`);
     step(20);
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
   }
