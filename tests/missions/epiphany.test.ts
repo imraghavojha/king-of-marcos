@@ -315,6 +315,24 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   assert.equal(act(g), 'court');
   assert.equal(g.world.course!.def.pieces?.length, 8);
 });
+test('whoever keeps walking off the open end of the planks stands on the last board, and still comes down with them', () => {
+  const g = start(), c = ctx(g), p = g.s.players[0];
+  startAt(g, 'star');
+  run(g, 60, { at: WAIT, until: (e) => said(e, 'dome/whistle') });
+  run(g, 60, { until: (e) => said(e, 'bridge/creaks') });
+  let hauled = 0, steps = 0, far = 0;
+  for (; steps < 60 * 30 && c.counters['ring/down'] === undefined; steps++) {
+    // Back out through the hole they came in by, at a run.
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0.102, pitch: 0, weaponSlot: 0, buttons: 0 });
+    if (said(g.tick().events, 'moment/hauled')) hauled++;
+    far = Math.max(far, flat(p.position, HUNG));
+  }
+  assert.ok(steps > 60 && steps < 1800 && far > 2.5, `${steps} steps, ${far.toFixed(1)} m from the middle`);
+  assert.ok(hauled <= 1, `thrown back ${hauled} times`);
+  run(g, 20, { until: () => passed(c) });
+  // Down with them. The end of it lies at the gallery, and whoever is still walking then walks onto that.
+  assert.ok(passed(c) && p.health > 0 && p.position[1] < -20.5, `at ${p.position}`);
+});
 test('in the hall it waits until they stand under it, and fetches whoever does not', () => {
   const g = toCourt(2), hall: Vec3 = [-179.6, -25.34, 723.6];
   const before = run(g, 20, { at: [[-186, -25, 700], FAR] });

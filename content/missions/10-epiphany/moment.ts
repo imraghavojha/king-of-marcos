@@ -437,10 +437,16 @@ function inside(c: C) {
   // Nobody gets off between two floors.
   if (down < LANDS) all.forEach((p, i) => {
     const [x, y, z] = toLocal(now, p.position);
-    if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6))) haul(c, p, toWorld(now, spot(i)));
+    // Nor does anybody stay behind on a gallery while the planks go on down without them.
+    // At the open end it is just the last board: they stand there, and are not thrown back into the middle twice a second.
+    if (p.health > 0 && !p.stunt && Math.abs(x) > END && Math.abs(x) < END + 0.8 && Math.abs(z) < WIDE + 0.3 && y > -0.6 && y < 1.5) {
+      p.position = toWorld(now, [Math.sign(x) * END, Math.max(0.05, y), z]);
+      p.velocity = [0, Math.max(0, p.velocity[1]), 0];
+    } else if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)));
   });
   if (down > LANDS + 2) over(c);
 }
+const END = 3.1;
 function spot(i: number) { return [[-1.6, 0.14, 0], [0.4, 0.14, 0.4], [-0.4, 0.14, -0.5], [-2.7, 0.14, 0.2]][i % 4] as Vec3; }
 function fall(c: C) {
   drop(c);
