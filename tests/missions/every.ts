@@ -99,7 +99,7 @@ async function campaign(level: Level) {
     if (Math.min(...g.s.players.filter((p) => p !== back).map((p) => Math.hypot(...p.position.map((v, i) => v - back.position[i])))) > 30) wrong.four.push(`${ids[k]}: whoever comes back stands far from the others`);
 
     // Whoever came back and the next one. After four acts it was everybody's turn, and all four stand together anyway.
-    const lines = [gone, (gone + 1) % 4].map((id) => ({ id, encoder: new SnapshotEncoder(1), decoder: new SnapshotDecoder(1), interest: new Interest(), bytes: 0 })), seconds = 5;
+    const lines = [gone, (gone + 1) % 4].map((id) => ({ id, encoder: new SnapshotEncoder(1), decoder: new SnapshotDecoder(1), interest: new Interest(), bytes: 0, ticks: 0 })), seconds = 5;
     let ticks = 0;
     play(g, 30 * (seconds + 1), (s, events, last) => {
       watch(s, events);
@@ -111,13 +111,18 @@ async function campaign(level: Level) {
         const data = line.encoder.encode(frame, { tolerance: line.interest.update(me, s.soldiers, g.viewDistance), budget: 1e5, events, ref: me.position.map(Math.round), stamp: ticks, echo: null });
         const got = line.decoder.decode(data)!;
         line.encoder.acknowledge(line.decoder.ack!);
-        // As the lab measures it: the first second carries the whole picture once, then five are counted.
-        if (ticks > 30) line.bytes += data.length;
+        // As the lab measures it: the first second carries the whole picture once, then five are counted, or fewer when the
+        // mission ends before. The limit is one for a battle, and behind the end card nobody fights.
+        if (ticks > 30 && s.objective) { line.bytes += data.length; line.ticks++; }
         assert.equal(got.events.length, events.length);
         if (last) try { arrives(ids[k], s, got); } catch (error) { wrong.four.push((error as Error).message); }
       }
     });
-    for (const line of lines) if (line.bytes / seconds > 40_000) wrong.four.push(`${ids[k]}: ${Math.round(line.bytes / seconds / 1000)} KB/s for player ${line.id}`);
+    for (const line of lines) {
+      const rate = (line.bytes / line.ticks) * 30;
+      if (line.ticks >= 30 && rate > 40_000) wrong.four.push(`${ids[k]}: ${Math.round(rate / 1000)} KB/s for player ${line.id}`);
+      if (line.ticks < 30 && g.s.objective) wrong.four.push(`${ids[k]}: nothing was counted for player ${line.id}`);
+    }
 
     between(() => work(g));
     play(g, 90, watch);
