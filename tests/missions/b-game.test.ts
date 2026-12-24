@@ -98,13 +98,13 @@ test('10 every party-wall piece is where the mission expects it', () => {
   for (const list of walls) for (const p of list) assert.ok(breach(g.runtime, [p]) > 0, 'nothing stands at ' + p);
 });
 
-test('10 both ladders carry a player between street and roof', () => {
+test('10 every ladder carries a player from the street to the roof or the window it leads to', () => {
   const m = at(10);
   for (const l of m.ladders!) {
     const g = play({ ...m, setup: [], objectives: [], props: [] }, [l.foot], 40), p = g.s.players[0];
     let best = Infinity;
-    for (let k = 0; k < 8; k++) { p.position = [...l.foot]; p.velocity = [0, 0, 0]; step(g, 130, 1, (k * Math.PI) / 4); if (p.position[1] > l.foot[1] + 7) best = Math.min(best, k); step(g, 1); }
-    assert.ok(best < 8, l.id + ' reaches no roof');
+    for (let k = 0; k < 8; k++) { p.position = [...l.foot]; p.velocity = [0, 0, 0]; step(g, 130, 1, (k * Math.PI) / 4); if (p.position[1] > l.foot[1] + Math.min(7, l.height - 0.5)) best = Math.min(best, k); step(g, 1); }
+    assert.ok(best < 8, l.id + ' leads nowhere');
   }
 });
 

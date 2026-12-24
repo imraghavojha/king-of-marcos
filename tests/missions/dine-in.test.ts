@@ -529,7 +529,7 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   const e = stay(w, 6, [laundry.line], Button.use);
   assert.ok(said(e, 'life/shirts/held') && line(e, lines.warm) && part(w, 'shirts') === 'thanks');
   stay(w, BELT.out + 1, [laundry.line]);
-  assert.ok(w.s.counters['life/shirts/off'] !== undefined || ctx(w).id === 'home', 'when the riders come he is gone');
+  assert.ok(w.s.counters['life/shirts/off'] !== undefined || ctx(w).id === 'hide', 'when the riders come he is gone');
 });
 
 test('life: a shot. Most run, one does not leave his friend, and nobody from the town is hurt by it', () => {
@@ -995,14 +995,14 @@ test('wash: the belt takes the car, nobody can see, the doors open, and the ligh
     const crouched = stay(g, 28, [], Button.crouch, () => g.s.players.forEach((p) => (p.health = 100)));
     assert.ok(!said(crouched, 'wash/found') && line(crouched, lines.good), phases(crouched).join(' '));
     assert.ok(along(car(g).position)[0] > 18, 'it stands at ' + along(car(g).position)[0]);
-    assert.equal(ctx(g).id, 'home');
+    assert.equal(ctx(g).id, 'hide');
   }
 });
 test('wash: whoever stays in his seat, or fights, is in it, and it goes on', () => {
   const { g } = washing(), events = stay(g, 40, [], 0, () => (g.s.players[0].health = 100));
-  assert.ok(said(events, 'wash/kept') && ctx(g).id === 'home');
+  assert.ok(said(events, 'wash/kept') && ctx(g).id === 'hide');
   const loud = washing().g, heard = stay(loud, 45, [], Button.use | Button.fire, () => (loud.s.players[0].health = 100));
-  assert.ok(said(heard, 'wash/found') && line(heard, lines.found) && ctx(loud).id === 'home');
+  assert.ok(said(heard, 'wash/found') && line(heard, lines.found) && ctx(loud).id === 'hide');
 });
 test('wash: saved in the foam and loaded again, and whoever falls there does not drive the whole way again', () => {
   const { g } = washing();
@@ -1046,17 +1046,107 @@ test('home: whoever walks up to the empty car afterwards is not sitting in it ag
   stay(g, 3, [bay(20, 12)]);
   assert.ok(apart(rest, car(g).position) < 0.1, 'and the car stays where it is');
 });
-test('home: low under the roof nobody finds them, and the two lights are not hers. In the open it is over sooner', () => {
+test('home: low under the roof nobody finds them, in the open one of them comes, and either way the lamp is gone', () => {
   for (const [spot, buttons] of [[bay(0.5, 2.6), Button.crouch], [bay(16), 0]] as const) {
-    const { g } = washing();
+    const { g } = washing(), seen = buttons === 0, a = g.s.army;
     stay(g, BELT.idea + 1.2);
     for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, () => (g.s.players[0].health = 100));
-    assert.equal(ctx(g).id, 'home');
-    const events = stay(g, 125, [spot], buttons, () => (g.s.players[0].health = 100)), seen = buttons === 0;
-    assert.equal(said(events, 'home/seen'), seen);
-    assert.equal(line(events, lines.hers) && line(events, lines.noHer), !seen);
-    // What they came back for was the light, and it rides away with them.
-    assert.equal(line(events, lines.empty) && said(events, 'light/taken') && said(events, 'home/past'), !seen);
-    assert.ok(said(events, 'film/caught') && said(events, 'complete'));
+    assert.equal(ctx(g).id, 'hide');
+    let foes = 0;
+    const events: SimEvent[] = [];
+    for (let t = 0; t < 80 && ctx(g).id === 'hide'; t++) {
+      events.push(...stay(g, 1, [spot], buttons, () => (g.s.players[0].health = 100)));
+      const found = [...a.view.pose!].map((p, i) => i).filter((i) => i < a.view.count && a.groups[a.group[i]] === 'found' && a.hp[i] > 0);
+      foes = Math.max(foes, found.length);
+      if (t > 20) for (const i of found) a.hp[i] = 0;
+    }
+    assert.ok(said(events, 'home/seen') === seen && foes === (seen ? 1 : 0), `${foes} came`);
+    assert.ok(said(events, 'home/past') && (said(events, 'light/taken') || said(events, 'light/dead')));
+    if (!seen) assert.ok(line(events, lines.empty) && line(events, lines.takeIt));
+    assert.equal(ctx(g).id, 'call');
   }
+});
+/** The wash has gone to sleep and everybody has gone after the wrong lamp. */
+function calling(players = 1) {
+  const { g } = washing(players);
+  g.s.counters['wash/in'] -= 90 * 30;
+  g.s.counters['light/taken'] = g.s.time;
+  g.s.weaponsLowered = false;
+  // Not in the car any more: it goes on along the belt.
+  act(g, 'hide');
+  stay(g, 0.6);
+  g.s.players.forEach((p, i) => { p.position = at(g, bay(2 + i, 2.4)); p.velocity = [0, 0, 0]; });
+  assert.ok(g.s.players.every((p) => !p.stunt));
+  act(g, 'call');
+  return g;
+}
+const barrow = (g: Game) => g.s.props.find((p) => p.id === 'handcart')!;
+const slots = (g: Game, name: string) => { const a = g.s.army, out: number[] = []; for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === name && a.hp[i] > 0) out.push(i); return out; };
+/** So many take hold of the cart and pull it to the brushes. `freeze`: they let go and stay low while somebody looks round. */
+function tow(g: Game, seconds: number, hands: number, freeze = true, until?: () => boolean) {
+  const events: SimEvent[] = [];
+  for (let t = 0; t < seconds * 30 && ctx(g).id === 'call' && !until?.(); t++) {
+    const looks = g.s.counters['late/looks'], still = freeze && looks !== undefined && g.s.time - looks < 4.6 * 30, prop = barrow(g);
+    g.s.players.forEach((p, i) => {
+      p.health = Math.max(p.health, 80);
+      const pulls = i < hands && prop.active && !still, to = p.dragging === 'handcart' ? bay(-12, i * 0.7 - 0.7) : prop.position, dx = to[0] - p.position[0], dz = to[2] - p.position[2], d = Math.hypot(dx, dz);
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: pulls && d > 1.5 ? 1 : 0, yaw: Math.atan2(-dx, -dz), pitch: 0, buttons: still ? Button.crouch : pulls && (d < 1.9 || p.dragging) ? Button.use : 0, weaponSlot: 0 });
+    });
+    events.push(...g.tick().events);
+  }
+  return events;
+}
+const sinceCall = (g: Game, key: string) => (g.s.counters[key] - g.s.counters['call/other']) / 30;
+test('call: she drives past behind the wrong lamp, and one alone lights another one', () => {
+  const g = calling(), her = g.s.vehicles.find((v) => v.tag === 'van')!, xs: number[] = [], first = stay(g, 16, [bay(2)], 0, () => her.position[0] < 2470 && xs.push(her.position[0]));
+  assert.ok(said(first, 'wash/sleeps') && said(first, 'call/her') && line(first, lines.behindYou) && line(first, lines.follows));
+  assert.ok(Math.max(...xs) > 2440 && Math.min(...xs) < 2380 && xs.every((x, i) => !i || x <= xs[i - 1] + 0.2), 'she drives, from east to west: ' + Math.min(...xs));
+  assert.ok(!barrow(g).active, 'nobody pulls a cart before he knows what for');
+  const events = tow(g, 80, 1);
+  assert.ok(said(events, 'late/looks') && !said(events, 'late/seen') && said(events, 'soap/up') && said(events, 'call/lit') && line(events, lines.clean), phases(events).join(' '));
+  assert.equal(ctx(g).id, 'home');
+  assert.ok(along(barrow(g).position)[0] > 5, 'and the cart comes out at the other end');
+  const end = stay(g, 60, [bay(19)], 0, () => (g.s.players[0].health = 100));
+  assert.ok(line(end, lines.promised) && line(end, lines.hers) && line(end, lines.noHer) && said(end, 'film/caught') && said(end, 'complete'));
+});
+test('call: two are faster than one, and without him it can be done as well', () => {
+  const took = (hands: number, alone = false) => {
+    const g = calling(2);
+    tow(g, 60, 0, true, () => barrow(g).active);
+    if (alone) for (const i of slots(g, 'soaped')) g.s.army.hp[i] = 0;
+    const events = tow(g, 90, hands);
+    assert.ok(said(events, 'call/lit') && said(events, 'soap/up') === !alone);
+    return sinceCall(g, 'call/lit');
+  };
+  const two = took(2), one = took(1), nobody = took(1, true);
+  assert.ok(two < one && one < nobody && nobody < 45, [two, one, nobody].join(' '));
+});
+test('call: whoever goes on pulling while they look is seen, unless somebody says that it is only him', () => {
+  const g = calling();
+  tow(g, 60, 0, true, () => barrow(g).active);
+  for (const i of slots(g, 'soaped')) g.s.army.hp[i] = 0;
+  const caught = tow(g, 60, 1, false, () => g.s.counters['late/seen'] !== undefined);
+  assert.ok(said(caught, 'late/looks') && said(caught, 'late/seen') && line(caught, lines.ourCart));
+  assert.ok(slots(g, 'late').every((i) => !g.s.army.passive[i]), 'they come');
+  const h = calling();
+  tow(h, 60, 0, true, () => barrow(h).active);
+  h.s.counters['soap/up'] = h.s.time;
+  const told = tow(h, 60, 1, false);
+  assert.ok(said(told, 'late/looks') && line(told, lines.onlyMe) && !said(told, 'late/seen') && said(told, 'call/lit'));
+});
+test('call: whoever does nothing is helped, a saved game goes on in the middle, and without the wash there is no such act', () => {
+  const idle = calling(), events = tow(idle, 130, 0);
+  assert.ok(said(events, 'soap/up') && said(events, 'call/lit') && ctx(idle).id === 'home');
+  const g = calling();
+  tow(g, 60, 1, true, () => (g.s.counters['call/rolled'] ?? 0) > 6);
+  const saved = g.save(), was = [...barrow(g).position] as Vec3;
+  tow(g, 6, 1);
+  g.restore(saved);
+  assert.ok(apart(barrow(g).position, was) < 0.05);
+  assert.ok(said(tow(g, 60, 1), 'call/lit'));
+  const road = start();
+  road.tick();
+  act(road, 'hide');
+  stay(road, 3, [areas.homeward.center], 0, () => (road.s.players[0].health = 100));
+  assert.equal(ctx(road).id, 'home');
 });
