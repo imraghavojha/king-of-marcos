@@ -44,6 +44,10 @@ PLAN.md says what it is. This says where things are.
 
 **What brings it about is the queue itself.** As soon as two groups are on their way, at least one of them fetched by a player, and the first one stands at the kerb, the line can be seen from all over the loop. A few of the king's men see it (3 and one for each player). They have learned in this town that there is something at the end of a queue. They stand behind the stop sign, which is in front of the bus door. The last group sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but somebody may, also while the others get rid of the line. Whoever was fetched before stands at the kerb, and is not counted in before the door is free.
 
+**The last group** sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but anybody may, also while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
+
+**The way to the roof.** As long as nobody of the crew is up there, the marker for the group on the top deck shows the lit stair at the corner, as in act `tower`. On the group itself it was seen through three ceilings, and the players of the lab stood right below it for up to three minutes. This is what made `queue` long, more than the turn made it short.
+
 **While they stand there it is quiet.** No arrows, nobody new is sent, and whoever is awake within 70 m lowers his arms: nobody shoots at a line with his own people in it. Whoever is hurt from then on fights on. When it is over, those men wake up again.
 
 | Way | How | What stays |
