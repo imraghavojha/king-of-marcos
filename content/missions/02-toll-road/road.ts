@@ -394,7 +394,8 @@ export const below = (c: C) => !!c.near('foot', 26) || !!c.near(STAIR, 12);
 export function calledUp(c: C) {
   if (c.big || c.players.length > 2 || !below(c) && since(c, 'ramp/called') < 0) return;
   if (mark(c, 'ramp/called')) { c.act({ signal: 'ramp/called' }); c.act(lines.called); }
-  if (since(c, 'ramp/called') < 14) letGo(c, Infinity, (group) => group.endsWith('/street') || group === 'works' || group === 'toll');
+  // For as long as they stand there. The houses of every act so far still wake at a noise.
+  if (since(c, 'ramp/called') < 14 || below(c)) letGo(c, Infinity, (group) => group.endsWith('/street') || group === 'works' || group === 'toll');
 }
 function letGo(c: C, west = Infinity, whom?: (group: string) => boolean) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');

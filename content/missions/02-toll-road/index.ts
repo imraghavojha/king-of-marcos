@@ -135,6 +135,8 @@ const down = (c: C): Vec3 | null => {
   return along(p) > -56 ? deck(side < -14 ? -22 : 0, -64) : [2484, -29.4, -366];
 };
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
+/** Between the posts beside the road, town side. Whoever is in there is led out of it first, and all the way: at its very edge the marker went to and fro. */
+const inBay = (p: Vec3, edge: number) => p[0] > 2574 && p[0] < 2622 && p[2] < edge && p[2] > -442 && p[1] < -26.4;
 const stretch = (c: C): Vec3 | null => {
   const who = foremost(c), p = who?.position;
   if (!p) return null;
@@ -148,9 +150,10 @@ const stretch = (c: C): Vec3 | null => {
   if (c.id === 'out' && p[1] > -21 && p[0] > LIP && p[0] < 2668 && Math.abs(p[2] - Z) < 11) return areas.span.center as Vec3;
   // On foot, below the new bridge: up the workmen's stair. At its foot and on it, simply on.
   if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < (c.counters['way/stair'] ? 2700 : 2668) && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
-  if (p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4) return [2606, -31.9, -410];
+  if (inBay(p, c.counters['way/bay'] ? -412.5 : -417)) return [2606, -31.9, -410];
   // It changes where nothing stands beside the road. At the stair a truck went to and fro between the two for a minute and a half.
-  if (p[0] < 2656 && c.id === 'out') return [2672, -32.2, -411];
+  // In the last act too: straight at the motel led back into the strip above, and two people went to and fro there for four minutes.
+  if (p[0] < 2656 && (c.id === 'out' || c.id === 'motel')) return [2672, -32.2, -411];
   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
 };
 /** Nobody tells stories while the bridge breaks. */
@@ -212,7 +215,12 @@ const always: Beat[] = [
   alive('strays', strays),
   alive('patrols', through),
   alive('life', life),
-  alive('foremost', (c) => { const p = foremost(c); if (p) c.counters['way/who'] = p.id; }),
+  alive('foremost', (c) => {
+    const p = foremost(c);
+    if (p) c.counters['way/who'] = p.id;
+    if (p && inBay(p.position, -417)) c.counters['way/bay'] = 1;
+    else if (!p || !inBay(p.position, -412.5)) delete c.counters['way/bay'];
+  }),
   alive('shy', shy),
   alive('fell', fell),
   alive('offIt', (c) => offIt(game(c))),
@@ -558,7 +566,8 @@ export default {
     {
       id: 'motel',
       goal: 'The motel',
-      region: ['court', 'east', 'ramp'],
+      // `between` belongs to this act and not to `out`, because this one begins only when that one is over. With it in `out`, a step past the gate would have ended the act before.
+      region: ['court', 'east', 'ramp', 'between'],
       // Only over the ramp. Nobody hears the end of it before he has been on it.
       enter: 'done',
       breath: 35,

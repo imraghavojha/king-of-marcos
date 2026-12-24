@@ -449,6 +449,29 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
 });
+test('in the motel act the marker leads on from everywhere under the broken bridge, and never back', () => {
+  for (const at of [[2610, -32, -417], [2606, -32, -410], [2627, -32, -421], [2600, -31.9, -424], [2618, -32, -430]] as Vec3[]) for (const players of [1, 2]) {
+    const g = start(players, 'motel'), c = g.runtime;
+    stand(g, at);
+    hold(g, 0.5);
+    let back = 0, was = Infinity;
+    follow(g, 60, () => g.s.players.every((p) => p.position[0] > 2690), () => { const x = g.s.objective?.target?.[0] ?? was; if (x < was - 20 && was !== Infinity) back++; was = x; quietly(g); });
+    assert.ok(g.s.players.some((p) => p.position[0] > 2690), `${at} with ${players}: ${c.id} ${g.s.players.map((p) => p.position.map(Math.round))}`);
+    assert.ok(back <= 1, `${at}: sent back ${back} times`);
+  }
+});
+test('nobody counts as gone between the gate and the ramp, or on the stair, and no act begins there too early', () => {
+  for (const at of [[2600, -32, -411], [2640, -32, -412], [2637, -32, -423], [2632, -26, -422], [2670, -32, -405]] as Vec3[]) {
+    const g = start(1, 'out'), p = g.s.players[0];
+    stand(g, at);
+    for (let i = 0; i < 40; i++) { hold(g, 0.5); if (Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) > 3) stand(g, at); quietly(g); assert.equal(g.s.acts.outside[p.id], undefined, at.join()); }
+    assert.equal(act(g), 'out');
+  }
+  const g = start(1, 'stall');
+  stand(g, [2612, -32, -411]);
+  hold(g, 3);
+  assert.equal(act(g), 'stall', 'walking ahead of the car');
+});
 test('one or two at the foot of the ramp, or of the stair: the men from the houses are called away before it begins, and those at the ramp are not', () => {
   const left = (players: number) => {
     const g = start(players, 'out'), c = g.runtime, a = g.s.army;
@@ -456,9 +479,17 @@ test('one or two at the foot of the ramp, or of the stair: the men from the hous
     for (const [group, x, z] of [['out/street', 2722, -404], ['out/street', 2726, -400], ['works', 2748, -404], ['cornermen', 2752, -412]] as const) c.act({ spawn: { unit: 'levy', at: [x, -32, z], group, yaw: 0 } });
     stand(g, [2734, -32.1, -420]);
     hold(g, 1);
-    const near = (group: string) => men(g, group).filter((i) => !a.view.pose[i] && Math.hypot(a.view.x[i] - 2734, a.view.z[i] + 420) < 45).length;
-    hold(g, 9);
-    return [near('out/street') + near('works'), near('cornermen'), g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
+    const near = (group: string) => men(g, group).filter((i) => !a.view.pose[i] && Math.hypot(a.view.x[i] - 2734, a.view.z[i] + 420) < 45);
+    // Not one look at the end: a noise may wake somebody at any moment, and he needs a moment to turn. The longest that one of them stays, over the whole time.
+    const since = new Map<number, number>();
+    let stays = 0;
+    for (let t = 0; t < 12; t += 0.1) {
+      hold(g, 0.1);
+      const now = new Set([...near('out/street'), ...near('works')].map((i) => a.view.id[i]));
+      for (const id of since.keys()) if (!now.has(id)) since.delete(id);
+      for (const id of now) { since.set(id, (since.get(id) ?? 0) + 0.1); stays = Math.max(stays, since.get(id)!); }
+    }
+    return [stays, near('cornermen').length, g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
   };
   const h = start(2, 'out'), a = h.s.army;
   hold(h, 6);
@@ -468,8 +499,8 @@ test('one or two at the foot of the ramp, or of the stair: the men from the hous
   assert.ok(h.runtime.counters['ramp/called'] !== undefined && !h.s.director.enabled, 'and at the stair as well');
   assert.equal(men(h, 'toll').filter((i) => !a.view.pose[i] && Math.hypot(a.view.x[i] - 2637, a.view.z[i] + 420) < 45).length, 0);
   const [one, two, three] = [left(1), left(2), left(3)];
-  assert.equal(one[0] + two[0], 0, 'they run');
-  assert.ok(one[1] > 0 && three[0] > 0, `${one} | ${two} | ${three}`);
+  assert.ok(one[0] < 1 && two[0] < 1, `they run: ${one[0]} s, ${two[0]} s`);
+  assert.ok(one[1] > 0 && three[0] > 5, `${one} | ${two} | ${three}`);
   assert.ok(one[2] > 0, 'something to shoot with');
 });
 test('when their road is gone, whoever is still after them lets go of them', () => {

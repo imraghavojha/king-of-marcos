@@ -69,6 +69,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **Everybody pushes after 26 s** (`stall/all`): Ines calls the people out from under the blankets. So `stall` never takes a minute.
 - **Something to shoot with where the game is saved:** a box in `stall`, one with a bandage at the start of `out`, one at the foot of the ramp and one at the workmen's stair. A save with 4 or 18 rounds in it, and the next box behind the enemy, sent one game in eight round in circles: with an empty gun one only runs.
 - **For one or two at the foot of the ramp or of the stair the men from the houses are called up** (`calledUp`). Those at the ramp stay. From three players on nobody is called.
+- **Nobody is hunted between the gate and the ramp** (`between` in `places.ts`). That ground belonged to no act, and the engine sends riders after whoever is on no act's ground.
 - **Harold only sits there in his own act.** Whoever has let them out from elsewhere finds him among the others.
 - **Nobody is sent after somebody who pushes alone.** Those whom the falling gate has woken are enough. From two players on somebody comes from behind.
 - **No horses at the gate** (`under` in place of `push`). One rider after another was the whole fight, up to 3:46.
