@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, course, floorOf, HALF, inTower, ladders, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
@@ -382,8 +382,8 @@ test('wherever somebody hangs from the torn edge, there is room to be pulled up'
 test('from the roof to nine and back without either of the stairs', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0];
   g.s.army.hp.fill(0);
-  for (const { level, foot, height } of ladders) {
-    const [x, y] = inTower(foot[0], foot[2]), dx = level === 9 ? 1 : 0, dy = 1 - dx, on = spot(level, x + 6 * dx, y + 6 * dy);
+  for (const { level, foot, height, to: [dx, dy] } of holes) {
+    const [x, y] = inTower(foot[0], foot[2]), on = spot(level, x + 6 * dx, y + 6 * dy);
     t.put(p, spot(level, x - 1.8 * dx, y - 1.8 * dy));
     // He climbs the way he came, and steps off ahead.
     for (let k = 0; k < 30 * 9 && p.position[1] < foot[1] + height - 0.3; k++) t.step(() => ({ yaw: toward(p, p.motion?.action === 'ladder' ? on : foot), walk: 1 }));
@@ -394,6 +394,18 @@ test('from the roof to nine and back without either of the stairs', built, async
     t.wait(2);
     assert.equal(floorOf(p), level);
     assert.equal(p.health, 100);
+  }
+});
+
+test('there is a way up onto everything that stands on the roof', built, async () => {
+  const t = await tower(), { g } = t, p = g.s.players[0];
+  g.s.army.hp.fill(0);
+  for (const { id, foot, height, to: [dx, dy] } of lookouts) {
+    const [x, y] = inTower(foot[0], foot[2]), on = spot(12, x + 6 * dx, y + 6 * dy);
+    t.put(p, spot(12, x - 1.2 * dx, y - 1.2 * dy));
+    for (let k = 0; k < 30 * 6 && p.position[1] < foot[1] + height - 0.3; k++) t.step(() => ({ yaw: toward(p, on), walk: 1 }));
+    t.wait(0.7, () => ({ yaw: toward(p, on), walk: 0.6 }));
+    assert.ok(p.position[1] > foot[1] + height - 0.35, `${id}: ${(p.position[1] - foot[1]).toFixed(2)} of ${height}`);
   }
 });
 
