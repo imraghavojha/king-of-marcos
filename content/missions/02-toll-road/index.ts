@@ -66,6 +66,11 @@ const wall = (shields: number, bows: number, from: string, horn = false) => send
 const builders = (from: string, bows = true) => send(['engineer', 'engineer', 'manAtArms', 'manAtArms', 'manAtArms', bows ? 'crossbowman' : 'levy'], from, 'works', false, 'tollworks');
 /** On foot, from behind, and they want the truck. */
 const takers = (from: string, group = 'rush'): Action => ({ ...send(['looter', 'looter', 'hookman'], from, group), contingent: 'redBoar' } as Action);
+/** Nobody steps out of the air: the engine waits until nobody looks there. Whoever pushes the cart looks at the inn all the way, and nobody ever came. So from the first place unless he faces it. */
+const unseen = (c: C, first: string, other: string) => {
+  const p = c.players[0], at = game(c).mission.areas[first]?.center;
+  return p && at && -Math.sin(p.yaw) * (at[0] - p.position[0]) - Math.cos(p.yaw) * (at[2] - p.position[2]) > 0 ? other : first;
+};
 const riders = (from: string, group = 'rush') => send(['cavalry', 'cavalry', 'cavalry'], from, group);
 /** The walls that open for a volley. On the bridge the bows stand behind both decks' shields, on the trestle on the pier behind it. */
 const line = (c: C) => volley(c, { id: 'line', shields: PIECES, bows: 'bows', along: [0.786, 0.619], front: [0.619, -0.786], near: 16, far: 130, every: 8 });
@@ -457,8 +462,8 @@ export default {
         { id: 'dead', gap: 3, when: (c) => c.elapsed > 4 && (since(c, 'said/inesHome') > 3 || c.elapsed > 9), actions: [lines.dead] },
         { id: 'cartSeen', gap: 4, when: (c) => c.elapsed > 8 && c.counters['cart/moves'] === undefined, actions: [lines.cartSeen] },
         // They hear the wheels on the gravel. From the road with shields, and then from behind the place.
-        { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (c.players.length === 1 ? c.act(takers('innLot')) : crew(c, [wall(4, 2, 'frontage', true)], [takers('innLot')], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
-        { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [takers('washer')], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
+        { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (c.players.length === 1 ? c.act(takers(unseen(c, 'innLot', 'washer'))) : crew(c, [wall(4, 2, 'frontage', true)], [takers('innLot')], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
+        { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [takers(unseen(c, 'innLot', 'washer'))], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
         { id: 'all', gap: 1, when: ready, actions: [lines.batteriesIn] },
       ],
       nudge: (c) => (there(c) ? [] : [lines.idleCart]),

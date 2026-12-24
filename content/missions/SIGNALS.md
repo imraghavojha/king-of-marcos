@@ -156,6 +156,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | convoy/go | The two cars start. |
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
+| convoy/stops/one, convoy/stops/two | It has stopped beside somebody on foot, and the driver calls out of the window. It waits half a minute, and a whole one while somebody is fighting there. |
 | leaf/down | A gangway comes down from the new bridge onto the interstate. The column behind it wants to cross. |
 | deck/groans | The new deck groans and cracks, dust comes off it, and nothing has given yet. The sound is the engine's own `heave` event. |
 | deck/wheel | A front wheel breaks through the deck. No car leaves it any more. |

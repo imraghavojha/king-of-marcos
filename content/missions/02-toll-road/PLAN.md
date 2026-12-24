@@ -49,7 +49,7 @@ A column on the bridge, forty-two and an officer, that never gets across.
 | never knock at Ines's window | she stays there, and the others say where she is. Whoever goes on without her finds her on the other side |
 | drive up to her in the truck | everybody hears it, and she gets in |
 | open her door and walk away | she waits half a minute for company, and then goes by herself |
-| never touch the cart | Walt pulls it, slowly, and does both hoods |
+| never touch the cart | Walt complains, and after 40 s he pulls it, slowly, and does both hoods |
 | will not be counted | a raised gun ends it: the clerk runs with his list, three men come, and the gate knows |
 | run about while he counts | he waits, says so once, and after 14 s writes it down as it is |
 | do not pay, and do not take the receipt | Ines offers sixty burgers, and Rosa takes the paper |

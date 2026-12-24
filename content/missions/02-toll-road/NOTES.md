@@ -55,7 +55,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **`ines` is quiet on purpose** (`quiet: true`). Neither the director nor the street sends anybody. What was awake is called off for the first 16 s (`calledOff`). Without that, somebody with ten men behind him is asked to creep.
 - **`batteries` begins in the dark and without anybody** (`quiet`, `scatter`). Whoever came after Ines loses them there. The wheels on the gravel are what brings the next ones, or 30 s. With men beside the cart, the fight about Ines simply went on, for five minutes in two games of eight.
 - **After the batteries the road belongs to the drivers.** Two engines catch, whoever was around the cars lets go (`scatter`), and the director waits until somebody is near the gate or 50 s are over.
-- **When the gate falls, whoever kept it runs** (`gateLost`), only on the town side of x 2600. And at the foot of the ramp nobody new comes from the streets (`hush`). That is the room before the deck. Before, the men of three acts followed one player for minutes, and one game went down twelve times in `out`.
+- **When the gate falls, whoever kept it runs** (`gateLost`), only on the town side of x 2600. And in `out` nobody new comes from the streets at all, whoever walks and however many they are (`director: false`). Before, the men of three acts followed one player for minutes, and one game went down twelve times there.
 - **In `out` the marker goes through the open gate first** (`stretch`). What they built beside it still stands. Straight at the ramp, a car pushed against that for four minutes.
 - **In `gate` the marker lies on the gate and never on a car.** Everybody knows what a car is for. With the marker on it, the lab's players stood beside it for two minutes until the men came, in half of all games.
 - **At the door they ask first** (`trusted` in `index.ts`), 15 s. Once asked it runs on, whether anybody stays inside or not. When it only counted while somebody stood there, whoever stepped out again fought the car park for three minutes.
@@ -76,6 +76,22 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **Nobody is sent after somebody who pushes alone.** Those whom the falling gate has woken are enough. From two players on somebody comes from behind.
 - **No horses at the gate** (`under` in place of `push`). One rider after another was the whole fight, up to 3:46.
 - **A new act brings new people into the streets.** `<act>/street` in the lab's lists is the engine's own. Two more acts were two more helpings of them. `quiet: true` keeps them out until `{ director: true }`.
+
+## What somebody who had no hand in it found
+
+`critique/02.md` on `cloud/streets`: the mission played second by second, before reading a note. These rules come from it.
+
+- **A sentence belongs to the moment it is about, or it is not said.** The engine hands out one line at a time and drops what has waited three seconds, so the second of two sentences in one second is lost. Between two of ours lies the time to read the first. `no sentence of the mission is given while…` in the tests holds that for five acts.
+- **Never `mark(c, …)` in a `when` that also has a `gap`.** The mark is spent, the gap says no, and the sentence is gone for good.
+- **The cars stop for whoever is on foot** (`stopsFor` in `road.ts`). Rosa for one, Walt as well from two on. The marker is her car, and once somebody stands at its door it shows where to drive. The walk to the ramp was the worst part of the mission, right before its best. Whoever would rather walk is not made to: she drives on.
+- **Alone, nobody shoots at somebody whose hands are full** (`noBolts`, `builders`). At the hood and at the chain bolts came for 34 each, from 27 to 47 m, outside the picture. Alone the ones who come are on foot and have no bow. From two on, one can watch the road.
+- **Nobody ever came to the cart,** although it was written: the engine lets nobody appear where somebody looks, and whoever pushes the cart looks at the inn all the way. `unseen` takes the other side then.
+- **The rule of the wall is shown first and said right after it.** It opens once while they are still far off, then "They open up to shoot. That's when we go.", then it opens again when they are there.
+- **The marker does not follow a thumb.** After the first metre of the cart it lies on the cars, and goes back only when the cart has stood for five seconds.
+- **Walt has patience.** 40 s at the cart, and he complains twice; 15 s before he takes the wheel at the chain. When he was quick, nobody needed anybody.
+- **The gate hits nobody who hung the chain,** only those who built it. Walt calls "Timber!" before it falls.
+- **Being seen in the queue costs something:** then somebody comes after her on the way home. Unseen, nobody does.
+- **A truck that went through the toll wall boils at its first pull.** So the hood is looked under by whoever began with a bang.
 
 ## The hour
 
