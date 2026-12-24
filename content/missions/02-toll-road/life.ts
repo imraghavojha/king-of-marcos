@@ -5,6 +5,7 @@ import { anim as A } from '../../../src/sim/state.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { areas, deck, panel } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -255,7 +256,7 @@ export function life(c: C) {
       const d = does(s.id, k, t, used), at = d.at ?? s.men[k].at, dx = at[0] - v.x[i], dz = at[2] - v.z[i], way = Math.hypot(dx, dz);
       if (stops && k !== 0) { v.anim[i] = A.idle; v.yaw[i] = to([v.x[i], 0, v.z[i]], guest.position); continue; }
       if (way > 0.04 && way < 4) {
-        const step = Math.min(way, (s.id === 'drill' ? 2.2 : 1.2) / 30);
+        const step = Math.min(way, fit(s.id === 'drill' ? 2.2 : 1.2) / 30);
         v.x[i] += (dx / way) * step; v.z[i] += (dz / way) * step;
         if (s.id !== 'drill') { v.anim[i] = A.walk; v.phase[i] = (v.phase[i] + 0.033) % 1; v.yaw[i] = Math.atan2(-dx, -dz); continue; }
       }

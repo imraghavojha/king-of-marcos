@@ -3,6 +3,7 @@ import type { World } from '../../../src/sim/world.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { building, DOOR, floorOf, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
@@ -108,7 +109,7 @@ export function sleepers(c: C) {
     for (const p of here) {
       const d = near(at, inTower(p.position[0], p.position[2])), low = p.stance === 'crouch';
       // Asleep they hear boots. Awake they hear whoever runs, and whoever walks into them.
-      if (d < (sky ? 1.3 : 0.7) || (d < (sky ? 7 : 4.5) && pace(p) > 5.2 && !low) || (d < 24 && c.posture(p.id) === 'fire')) up = true;
+      if (d < (sky ? 1.3 : 0.7) || (d < (sky ? 7 : 4.5) && pace(p) > fit(5.2) && !low) || (d < 24 && c.posture(p.id) === 'fire')) up = true;
     }
   });
   if (up) wake(c);

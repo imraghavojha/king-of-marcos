@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { apart, cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
 import { EDGE, FOOT, HATCH, HORNS, roofAt } from './ladder.ts';
@@ -37,7 +38,7 @@ export function among(c: C) {
     if (inHall(p.position)[1] > 3) continue;
     const act = c.posture(p.id);
     if (act === 'fire' || act === 'melee') for (const x of nearest(p.position, 15, true)) wakes(x.i);
-    else if (Math.hypot(p.velocity[0], p.velocity[2]) > 5.2 && !(since(c, 'torch/looks') < 5 && since(c, 'torch/looks') >= 0)) {
+    else if (Math.hypot(p.velocity[0], p.velocity[2]) > fit(5.2) && !(since(c, 'torch/looks') < 5 && since(c, 'torch/looks') >= 0)) {
       const [x] = nearest(p.position, 6);
       if (!x) continue;
       // Once somebody turns his head. The next time he turns round.

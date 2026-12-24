@@ -4,6 +4,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Land } from '../../../src/sim/land.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BLIND_WAY, areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
 import { lines } from './lines.ts';
@@ -26,7 +27,7 @@ export function sounds(c: C): Sound[] {
     const speed = Math.hypot(p.velocity[0], p.velocity[2]);
     if (speed < 0.6) continue;
     // Terrazzo below, carpet above. A crouching man makes no sound that anybody else can hear.
-    const stone = p.position[1] < 4.6, reach = p.stance === 'crouch' ? 1.1 : speed > 5.5 ? (stone ? 12.5 : 9) : stone ? 4.6 : 2.6;
+    const stone = p.position[1] < 4.6, reach = p.stance === 'crouch' ? 1.1 : speed > fit(5.5) ? (stone ? 12.5 : 9) : stone ? 4.6 : 2.6;
     out.push({ at: p.position, reach });
   }
   return out;

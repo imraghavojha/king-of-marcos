@@ -4,6 +4,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, leave, play, rise, round, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
 import { ringed, things } from './camp.ts';
@@ -198,7 +199,7 @@ function walter(c: C) {
   const n = c.counters, close = c.players.filter((p) => p.health > 0 && flat(p.position, WALL) < 2.4 && Math.abs(p.position[1] - WALL[1] + 1.4) < 1.5);
   if (n['wall/gone'] === undefined) {
     // The candle does not like people who are in a hurry, and the plaster does not like anything.
-    if (close.some((p) => pace(p) > 5)) tell(c, 'wall/dark');
+    if (close.some((p) => pace(p) > fit(5))) tell(c, 'wall/dark');
     if (heard(c, 'life/wall') || close.some((p) => c.melee(p.id) && flat(p.position, WALL) < 1.9)) tell(c, 'wall/gone');
     else if (n['wall/read'] === undefined && c.looks(WALL, 4.5) && (n['wall/look'] = (n['wall/look'] ?? 0) + 1) > (n['wall/dark'] === undefined ? 75 : 200)) tell(c, 'wall/read');
   }
@@ -236,7 +237,7 @@ function dogs(c: C) {
     return;
   }
   const guest = seen(c, here, 11), fed = since(c, 'dogs/fed'), barked = since(c, 'dogs/barked');
-  if (guest && pace(guest) > 4.6 && fed < 0 && (barked < 0 || barked > 12)) { n['dogs/barked'] = c.tick; c.act({ signal: 'dogs/bark' }); }
+  if (guest && pace(guest) > fit(4.6) && fed < 0 && (barked < 0 || barked > 12)) { n['dogs/barked'] = c.tick; c.act({ signal: 'dogs/bark' }); }
   n['dogs/still'] = guest && pace(guest) < 0.4 ? (n['dogs/still'] ?? 0) + 1 : 0;
   if (n['dogs/still'] > 8 * 30 && fed < 0) tell(c, 'dogs/sniffs');
   const sniffs = since(c, 'dogs/sniffs'), nosy = sniffs >= 0 && sniffs < 7 && guest, stare = n['dogs/barked'] !== undefined && since(c, 'dogs/barked') < 3;

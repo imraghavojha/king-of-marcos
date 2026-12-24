@@ -3,6 +3,7 @@ import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim as A } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, deck, NORTH, panel } from './places.ts';
 import { lines } from './lines.ts';
@@ -66,7 +67,7 @@ export function threat(c: C, at: Vec3, metres: number) {
   return false;
 }
 /** Somebody with a receipt who walks like somebody with a receipt. */
-export const paid = (c: C) => c.counters['life/receipt/used'] !== undefined && c.counters['life/receipt/void'] === undefined && !c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > 6.2);
+export const paid = (c: C) => c.counters['life/receipt/used'] !== undefined && c.counters['life/receipt/void'] === undefined && !c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(6.2));
 
 /** What they see, and what they do as long as they see nothing. */
 function posts(c: C) {

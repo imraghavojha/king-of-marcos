@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
@@ -136,7 +137,7 @@ function notices(c: C, i: number, p: PlayerState) {
   const v = host(c).s.army.view, me: At = inTower(v.x[i], v.z[i]), d = near(me, at(p)), low = p.stance === 'crouch';
   if (d > 14) return false;
   const off = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]) - v.yaw[i], front = Math.cos(off) > 0.5;
-  const far = front ? (low ? 5 : 9) : low ? 1 : pace(p) > 5.2 ? 5.5 : 1.8;
+  const far = front ? (low ? 5 : 9) : low ? 1 : pace(p) > fit(5.2) ? 5.5 : 1.8;
   return d < far && !host(c).world.covered(p.position[0], p.position[1] + (low ? 0.9 : 1.4), p.position[2], v.x[i], v.y[i] + 1.5, v.z[i]);
 }
 /** Two to a saw, one on each side of the column, and the rest at the shores. They stand like that before anybody comes down. */
