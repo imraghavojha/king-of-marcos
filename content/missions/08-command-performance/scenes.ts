@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, stagePoint, STAGE } from './machines.ts';
-import { company, rigs, type By } from './fight.ts';
+import { company, house, rigs, type By } from './fight.ts';
 import { boo, loud, part } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
@@ -29,8 +29,10 @@ export interface Cue {
   event: Event;
   /** The machine that spoils it best. It has the lamp. */
   by?: By;
+  /** Not a cue at all: they have been given real swords. It ends when they have had enough, or the party has. */
+  real?: true;
 }
-export interface Scene { id: 'storm' | 'wood' | 'battle'; title: Action; pieces: readonly string[]; units: readonly UnitId[]; cues: readonly Cue[] }
+export interface Scene { id: 'storm' | 'wood' | 'battle' | 'swords'; title?: Action; pieces: readonly string[]; /** They stay for the next one. */ keep?: true; units: readonly UnitId[]; cues: readonly Cue[] }
 
 const at = (by: By): Place => across(...((p: Vec3) => [p[0], p[2]] as const)(rigs.find((r) => r.by === by)!.at));
 const ring = (r: number, n = 8): Place[] => Array.from({ length: n + 1 }, (_, i) => [r * Math.sin((i / n) * 5.4 - 0.6), r * Math.cos((i / n) * 5.4 - 0.6)] as Place);
@@ -45,10 +47,14 @@ export const SCENES: readonly Scene[] = [
     { say: lines.cueWalk, path: [[-4.4, -0.6], [-1.2, 1.2], [1.6, -0.8], [4.4, 1.2]], need: 'stand', hold: 6.5, event: 'beam' },
     { say: lines.cueLantern, path: [at('weight')], need: 'low', hold: 3, event: 'beam', by: 'weight' },
   ] },
-  { id: 'battle', title: lines.battle, pieces: ['tower/0', 'tower/1'], units: ['manAtArms', 'levy', 'spearman'], cues: [
+  { id: 'battle', title: lines.battle, keep: true, pieces: ['tower/0', 'tower/1'], units: ['manAtArms', 'levy', 'spearman'], cues: [
     { say: lines.cueRun, path: [at('trap')], need: 'stand', hold: 2.4, event: 'charge', by: 'trap' },
     { say: lines.cueTurn, path: ring(1.7), need: 'stand', hold: 7, event: 'charge', by: 'deck' },
     { say: lines.cueArrows, path: [[-3.2, 1.2]], need: 'low', hold: 2.4, event: 'arrows', by: 'deck' },
+  ] },
+  // The same battle once more, because the first one was too quiet for him.
+  { id: 'swords', pieces: ['tower/0', 'tower/1'], units: ['manAtArms', 'levy', 'spearman'], cues: [
+    { say: lines.cueReal, path: [[0, 2.4]], need: 'stand', hold: 1, event: 'charge', real: true },
   ] },
 ];
 export const sceneOf = (c: C) => SCENES.find((s) => s.id === c.id);
@@ -57,7 +63,7 @@ export const over = (c: C, id: string) => c.counters[id + '/done'] !== undefined
 /** Metres. */
 const POOL = 1.5;
 /** Seconds: before the first cue, until he does it himself, between two, for each event, and for a fight. */
-const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18;
+const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 48;
 export const LASTS: Record<Event, number> = { wave: 2.6, beam: 3.2, charge: 2.2, arrows: 1.6 };
 /** What the light is doing: it waits, he has it, it has gone wrong. */
 const OPEN = 0, HIS = 1, WRONG = 2;
@@ -73,7 +79,7 @@ export function along(path: readonly Place[], k: number): Place {
 /** Where the light is now, whoever is in it. */
 export const pool = (c: C): Vec3 | null => { const p = c.prop('mark'); return p?.active ? p.position : null; };
 /** The machine that has the lamp just now. One hears the whisper first. */
-export const lamp = (c: C) => { const s = sceneOf(c), k = c.id + '/'; return s && c.counters[k + 'at'] !== undefined && c.counters[k + 'st'] !== WRONG && since(c, k + 'at') > 2.2 ? s.cues[c.counters[k + 'i']].by : undefined; };
+export const lamp = (c: C) => { const s = sceneOf(c), k = c.id + '/'; return s && !real(c) && c.counters[k + 'at'] !== undefined && c.counters[k + 'st'] !== WRONG && since(c, k + 'at') > 2.2 ? s.cues[c.counters[k + 'i']].by : undefined; };
 /** Where he reads from as long as there is a scene: down front on the left, out of the way of his own waves. */
 export const DESK = stagePoint(-5.6, 3.7);
 
@@ -84,10 +90,10 @@ export function scenes(c: C) {
   const m = c.counters, k = s.id + '/', g = host(c);
   if (mark(c, k + 'began')) {
     m[k + 'i'] = -1;
-    m[k + 'next'] = c.tick + OPENS * 30;
-    for (const id of s.pieces) c.act({ piece: id, do: 'start' });
+    m[k + 'next'] = c.tick + (s.title ? OPENS : 1.5) * 30;
+    if (s.title) for (const id of s.pieces) c.act({ piece: id, do: 'start' });
     c.act({ signal: 'scene/' + s.id });
-    c.act(s.title);
+    if (s.title) c.act(s.title);
     extras(c, s);
   }
   if (over(c, s.id)) return;
@@ -102,7 +108,14 @@ export function scenes(c: C) {
   if (m[k + 'st'] !== WRONG && spoiled) return wrong(c, s, true);
   if (m[k + 'st'] === WRONG) {
     // His extras have had enough of being hit by scenery. When they are done there is a play again.
-    const w = since(c, k + 'wrong');
+    const w = since(c, k + 'wrong'), left = c.alive('extras') + c.alive('company');
+    if (cue.real) {
+      house(c);
+      if (m[k + 'event'] === undefined && w > 1) starts(c, s);
+      for (const [n, at] of [[1, 4], [2, 16]]) if (w > at && (n === 1 || left < 3 || w > 30) && mark(c, k + 'wave' + n)) company(c, n, c.players.length > 2 ? n - 2 : n);
+      if (w > REAL || (m[k + 'wave2'] !== undefined && w > 20 && left < 2)) ends(c, s, 'spoiled');
+      return;
+    }
     if (w > 3 && (w > BRAWL || c.alive('extras') + c.alive('company') < 2)) ends(c, s, 'spoiled');
     return;
   }
@@ -135,8 +148,16 @@ function begins(c: C, s: Scene) {
   c.act({ signal: 'mark/waits' });
   c.act({ signal: `cue/${s.id}/${i}` });
   c.act(cue.say);
-  if (loud(c) && i) company(c, i, 1);
+  if (cue.real) {
+    m[k + 'st'] = WRONG; m[k + 'wrong'] = c.tick;
+    c.act({ setProp: 'mark', active: false });
+    c.act({ signal: 'battle/real' });
+    boo(c, REAL);
+    c.act({ group: 'extras', pose: 'join' });
+  } else if (loud(c) && i) company(c, i, 1);
 }
+/** A battle with real swords in it: then every rope on the stage is worth pulling. */
+export const real = (c: C) => { const s = sceneOf(c), k = c.id + '/'; return !!s && c.counters[k + 'at'] !== undefined && !!s.cues[c.counters[k + 'i']].real; };
 function starts(c: C, s: Scene) {
   const m = c.counters, k = s.id + '/', { event: what } = s.cues[m[k + 'i']];
   m[k + 'event'] = c.tick;
@@ -149,12 +170,13 @@ function ends(c: C, s: Scene, how: 'played' | 'his' | 'spoiled') {
   m[k + 'next'] = c.tick + GAP * 30;
   c.act({ setProp: 'mark', active: false });
   // Whoever of them is still upright goes back to being a sailor.
+  if (how === 'spoiled') delete m['brawl'];
   if (how === 'spoiled' && !loud(c)) { c.act({ group: 'extras', pose: 'patrol' }); c.act({ group: 'company', pose: 'flee' }); }
   if (how !== 'spoiled') c.act({ signal: how === 'played' ? 'house/claps' : 'house/coughs' });
   if (how === 'played') m['obeyed'] = (m['obeyed'] ?? 0) + 1;
   if (!last) return;
   m[k + 'done'] = c.tick;
-  for (const id of s.pieces) c.act({ piece: id, do: 'then' });
+  if (!s.keep) for (const id of s.pieces) c.act({ piece: id, do: 'then' });
   if (c.alive('extras')) c.act({ group: 'extras', pose: 'flee' });
 }
 /** Somebody has had enough of acting. The house claps, and his extras do not. */
@@ -173,7 +195,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
   c.act({ signal: 'house/roars' });
   m['house'] = (m['house'] ?? 0) + (his && spoiled ? 3 : 2);
   if (his && spoiled) { m['h/down'] = c.tick; c.act({ signal: 'herald/pratfall' }); }
-  c.act(his && spoiled ? lines.pratfall : [lines.wrong1, lines.wrong2, lines.wrong3][SCENES.indexOf(s)]);
+  c.act(his && spoiled ? lines.pratfall : [lines.wrong1, lines.wrong2, lines.wrong3][Math.min(2, SCENES.indexOf(s))]);
   boo(c);
   // A sergeant's coat is a sergeant's coat. Some of them look at it and stay where they are.
   const shy = c.players.some((p) => part(c, p.id) === 'sergeant');
@@ -219,13 +241,13 @@ export const beamAt = (t: number): Place => [5.5 * Math.sin((t / LASTS.beam) * M
 /** Where he stands while there is a scene, and what he does: at his desk, or in a light that nobody wanted. */
 export function reads(c: C) {
   const boss = c.boss('herald'), g = host(c), s = sceneOf(c);
-  if (!boss?.health || !s) return;
-  const m = c.counters, k = s.id + '/', v = g.s.army.view, i = v.id.indexOf(boss.id), down = since(c, 'h/down') >= 0 && since(c, 'h/down') < 3.2, his = m[k + 'st'] === HIS && m[k + 'at'] !== undefined, lamp = pool(c), to = down ? [v.x[i], 0, v.z[i]] : his && lamp ? lamp : DESK;
+  if (!boss?.health) return;
+  const m = c.counters, k = (s?.id ?? '') + '/', v = g.s.army.view, i = v.id.indexOf(boss.id), down = since(c, 'h/down') >= 0 && since(c, 'h/down') < 3.2, his = m[k + 'st'] === HIS && m[k + 'at'] !== undefined, lamp = pool(c), dead = c.big === 'cut' && since(c, 'big/still') >= 0 ? c.players.find(upon) : undefined, to: Vec3 = dead ? [dead.position[0] + 1.1, 0, dead.position[2]] : down ? [v.x[i], 0, v.z[i]] : his && lamp ? lamp : DESK;
   const dx = to[0] - v.x[i], dz = to[2] - v.z[i], d = Math.hypot(dx, dz), step = Math.min(d, (his ? 3.8 : 2.6) / 30), [hx, , hz] = stagePoint(0, 11);
   if (d > 0.05) { v.x[i] += (dx / d) * step; v.z[i] += (dz / d) * step; }
   v.y[i] = g.world.groundHeight(v.x[i], v.z[i], STAGE + 0.6);
   v.yaw[i] = d > 0.3 ? Math.atan2(-dx, -dz) : Math.atan2(v.x[i] - hx, v.z[i] - hz);
-  const anim = down ? 'getUp' : d > 0.3 ? 'walk' : his ? 'cheer' : m[k + 'at'] !== undefined && since(c, k + 'at') < 2.5 ? 'point' : 'idle';
+  const anim = down ? 'getUp' : d > 0.3 ? 'walk' : his ? 'cheer' : dead ? 'pray' : m[k + 'at'] !== undefined && since(c, k + 'at') < 2.5 ? 'point' : 'idle';
   v.anim[i] = ANIMS.indexOf(anim);
   v.phase[i] = down ? Math.min(0.99, since(c, 'h/down') / 3.2) : (v.phase[i] + (anim === 'walk' ? 0.045 : 0.02)) % 1;
 }

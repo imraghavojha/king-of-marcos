@@ -4,7 +4,9 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
 import { caught, fight, fighting, PAUSE, rigs } from './fight.ts';
-import { drawn, lamp, reads, sceneOf, scenes } from './scenes.ts';
+import { dying, falling } from './big.ts';
+import { call as lineUp } from './call.ts';
+import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { dresses, hands, loud, manners, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
@@ -61,7 +63,7 @@ export function stop(c: C, quietly = false) {
 
 /** Something falls, turns or opens under the four. In front of actors that is an accident, and accidents get the biggest laugh. */
 function mishap(c: C) {
-  if (!['queue', 'wardrobe', 'play'].includes(c.id)) return;
+  if (!['queue', 'wardrobe', 'call', 'play'].includes(c.id)) return;
   if (!disguised(c)) return stop(c);
   if (freed(c)) return;
   cast.forEach((_, i) => leave(c, i));
@@ -125,8 +127,7 @@ function guarded(c: C) {
 }
 function herald(c: C) {
   if (fighting(c) || c.id === 'herald') return fight(c);
-  if (sceneOf(c)) guarded(c);
-  if (sceneOf(c)) return reads(c);
+  if (sceneOf(c) || c.id === 'death') { guarded(c); return reads(c); }
   const g = host(c), boss = c.boss('herald');
   if (!boss?.health) return;
   const v = g.s.army.view, i = v.id.indexOf(boss.id);
@@ -159,7 +160,7 @@ function machines(c: C) {
       if (four || onIt(c, [x, STAGE, z], 1.7)) { c.act({ collapse: building, panels: [traps[1]] }); c.act({ signal: 'trap/open' }); } else c.act({ signal: 'trap/knocks' });
     }
     // In a scene there is only one rope that spoils it, and it has the lamp.
-    if (sceneOf(c)) { const on = lamp(c) === by && rested(c, prop) > PAUSE[by]; if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on }); } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by] && (by !== 'trap' || base === undefined || w.hp[base + traps[1]] > 0)) c.act({ setProp: prop, active: true });
+    if (sceneOf(c) || c.id === 'death' || c.id === 'fall') { const on = (lamp(c) === by || real(c)) && rested(c, prop) > PAUSE[by]; if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on }); } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by] && (by !== 'trap' || base === undefined || w.hp[base + traps[1]] > 0)) c.act({ setProp: prop, active: true });
   }
   const him = c.boss('herald')?.health ? host(c).s.army.view : null, i = him ? him.id.indexOf(c.boss('herald')!.id) : -1, [u, v] = i >= 0 ? across(him!.x[i], him!.z[i]) : [99, 99];
   if (swing(c, Math.abs(v - SWING.lane) < 1.5 ? u : undefined)) caught(c, 'swing', him!.x[i], him!.z[i], 1);
@@ -334,13 +335,15 @@ function audience(c: C) {
 
 export function evening(c: C) {
   // A later act means that the evening has moved on: the four are off, whoever saw to it.
-  if (!['queue', 'wardrobe', 'play'].includes(c.id)) cast.forEach((_, i) => leave(c, i));
+  if (!['queue', 'wardrobe', 'call', 'play'].includes(c.id)) cast.forEach((_, i) => leave(c, i));
   // He knows them now. So does everybody else.
   if (c.id === 'herald' && !stopped(c)) stop(c);
-  if (c.id === 'bridge' && mark(c, 'house/out')) c.act({ signal: 'house/leaves' });
   disguise(c);
+  lineUp(c);
   scenes(c);
-  if (!stopped(c) && ['queue', 'wardrobe', 'play'].includes(c.id)) {
+  dying(c);
+  falling(c);
+  if (!stopped(c) && ['queue', 'wardrobe', 'call', 'play'].includes(c.id)) {
     perform(c);
     // Only what happens in the hall can end the play. The first shot there gets applause: they think it is part of it.
     if (c.noise > 30 && c.players.some(inHall)) {

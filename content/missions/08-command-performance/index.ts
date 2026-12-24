@@ -2,6 +2,8 @@ import type { Action, Encounter, Group, Mission, MissionContext } from '../../..
 import { areas, bars, building, gaps, rooms, seats, start } from './places.ts';
 import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
+import { death, fall } from './big.ts';
+import { passed, queueUp } from './call.ts';
 import { over, pool, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
 import { stagePoint } from './machines.ts';
@@ -118,6 +120,11 @@ export default {
       done: (c) => stopped(c) || c.players.some(onBoards) || (costume(c) && !!c.near(wings, 3.2)),
     },
     {
+      id: 'call', goal: 'Stand in line', region: ['pond'], enter: 'done', beacon: queueUp, quiet: true,
+      population: HOUSE, beats: [always], pressure: { limit: 12, rest: [20, 35], mix: household }, nudge: () => [lines.places],
+      done: (c) => passed(c) || (c.id === 'call' && loud(c)),
+    },
+    {
       id: 'play', goal: 'The four on stage', region: ['pond'], beacon: onstage, quiet: true,
       population: HOUSE,
       beats: [
@@ -146,6 +153,19 @@ export default {
       done: (c) => over(c, 'battle'),
     },
     {
+      // Louder, he says, and somebody brings the real ones.
+      id: 'swords', goal: 'With real swords', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      arrive: [{ reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
+      beats: [always], pressure: { limit: 13, mix: household }, nudge: (c) => [whisper(c)],
+      done: (c) => over(c, 'swords'),
+    },
+    {
+      id: 'death', goal: 'The last scene', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: death,
+      beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.idleScene],
+      // Its own act has to say so: this is asked during every act before it as well.
+      done: (c) => c.id === 'death' && c.big === 'over',
+    },
+    {
       id: 'herald', goal: 'Silence the Herald', region: ['pond'],
       beacon: target,
       // This act begins when the last of them is free. The campaign remembers it by this signal.
@@ -160,8 +180,14 @@ export default {
       done: (c) => silenced(c),
     },
     {
+      id: 'fall', goal: 'Out of there', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
+      arrive: [cue('moment/fire')],
+      beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.burns],
+      done: (c) => c.id === 'fall' && c.big === 'over',
+    },
+    {
       id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next,
-      arrive: [cue('bus/horn'), lines.bus, cue('moment/fire'), { director: true }],
+      arrive: [cue('bus/horn'), lines.bus, { director: true }],
       pressure: { limit: 13, rest: [12, 22], mix: chase },
       beats: [
         always,

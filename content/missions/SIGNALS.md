@@ -630,6 +630,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | cue/storm/* | The candle in the prompter's box flares, and the prompter waves. |
 | cue/wood/* | The same. |
 | cue/battle/* | The same. |
+| scene/swords | The towers stay, the red goes harder, and white comes in from the sides. |
+| cue/swords/* | The Herald himself this time, with both arms up. |
 | event/wave | Lightning twice, and painted waves with foam behind them cross the stage from left to right. |
 | event/beam | A lantern on a line goes over the stage and looks for somebody. |
 | event/charge | A row of painted shields runs from the back wall to the footlights. |
@@ -640,6 +642,23 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | house/claps | The house claps, as one claps for somebody's children. |
 | house/coughs | Somebody in the house coughs. |
 | house/leaves | Sixty people get up and go for the side doors. |
+| call/looks/* | A sergeant with a list stops in front of somebody: he kneels to a king, stands up straight before a sergeant, and hangs his helmet on a tree. |
+| call/shoves | He takes somebody who will not bow by the neck and shows them. |
+| call/through | He has seen everybody and goes back to the workshop. |
+| battle/real | Somebody hands out real swords. The extras look at them, and then at the party. |
+| death/king | A king as high as the house comes down on ropes, and beside him a blade on a rod. |
+| death/swing | The blade creaks, waits, and goes over the boards once from one side to the other. |
+| death/early | Somebody has been knocked over by it before their turn. The house laughs. |
+| death/cut | The blade once more, and this time it is meant. |
+| death/down | Everybody of the party falls. |
+| death/still | Only the light over them stays on, and the prompter's candle. |
+| death/rise | All the lights go up. Somebody has let go of the king, and he goes over sideways. Hats fly in the house. |
+| fall/sparks | Fire runs along the battens. A burning one comes down upstage right, and the painted flats after it. |
+| fall/mast | The ship's mast drops out of the loft, stands, and goes over across the back of the stage. |
+| fall/trees | Two burning trees, one on each side. |
+| fall/castle | The front of the castle comes down on its feet and stands there. It has one window, and there is a light on the boards. |
+| gate/stood | It has fallen round somebody who stood where the window came down. |
+| fall/grid | The steel it all hung from. |
 
 ## 09 · Top Down
 

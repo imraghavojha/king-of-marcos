@@ -19,13 +19,13 @@ import { Button, type InputFrame, type SimEvent, type Snapshot, type Vec3 } from
 // What has to stay true of Command Performance. The lab says whether it can be finished, this says whether it is the same evening.
 const mission: Mission = definition;
 const level = await levelFor('08-command-performance');
-function evening(act = '') {
-  const s = new Session({ mission: '08-command-performance', seed: 3, act: act || undefined, players: [{ id: 0, character: 'raghav', name: '' }] }, level());
+function evening(act = '', crew = 1) {
+  const s = new Session({ mission: '08-command-performance', seed: 3, act: act || undefined, players: ['raghav', 'mohit', 'dhruv', 'aadin'].slice(0, crew).map((character, id) => ({ id, character: character as 'raghav', name: '' })) }, level());
   s.do({ do: 'god', on: true });
   const g = s.game, c = g.runtime, heard: string[] = [];
   const step = (n: number, input: Partial<InputFrame> = {}, until = () => false) => {
     for (let i = 0; i < n && !until(); i++) {
-      const p = g.s.players[0], { events } = s.step([{ seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: 0, ...input }]);
+      const p = g.s.players[0], { events } = s.step(g.s.players.map((_, n) => ({ seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: 0, ...(n ? {} : input) })));
       for (const e of events as SimEvent[]) if (e.type === 'mission') heard.push(e.phase); else if (e.type === 'line') heard.push(e.id);
     }
   };
@@ -66,7 +66,11 @@ test('every coat gets the four off that stage, each in its own way, and nobody i
     assert.ok(g.s.weaponsLowered);
     put(areas.dockWest.center);
     step(30);
+    // Behind the wing they have to stand in line first, and be looked at.
+    assert.equal(c.id, 'call');
+    step(30 * 20, {}, () => c.id === 'play');
     assert.equal(c.id, 'play');
+    assert.ok(heard.includes('call/looks/' + which));
     const from = g.s.time;
     for (let i = 0; i < 80 && c.id === 'play'; i++) { const h = four(c); if (h) put([h[0], h[1], h[2]]); step(8); }
     assert.ok(freed(c), which + ': somebody is still up there');
@@ -94,6 +98,13 @@ test('whoever was after somebody finds an actor in his place, and remembers it o
   assert.ok(!played(c) && mine.some((i) => !v.pose[i]), 'nobody minds a king with a gun');
 });
 
+/** In front of the footlights, where a big moment waits for them. */
+function onStage0(act: string) {
+  const e = evening(act);
+  e.put(stagePoint(-1.6, 3));
+  e.c.counters['cast/coats'] = 1; e.c.counters['wears/0'] = 1;
+  return e;
+}
 /** Into the first cue of a scene, dressed for it. */
 function onStage(act: string, coat = 'coats') {
   const e = evening(act), { g, c, step, put } = e;
@@ -105,7 +116,7 @@ function onStage(act: string, coat = 'coats') {
   return e;
 }
 test('a cue in every scene can be followed, spoiled or left to him, and each of them goes on', () => {
-  for (const s of SCENES) {
+  for (const s of SCENES.filter((s) => s.title)) {
     // Followed: the light goes over the boards with whoever is in it, and the house claps.
     let { g, c, heard, step, put } = onStage(s.id);
     const low = s.cues[0].need === 'low' ? { buttons: Button.crouch } : {};
@@ -131,11 +142,26 @@ test('a cue in every scene can be followed, spoiled or left to him, and each of 
   }
 });
 test('nothing a scene does can put somebody down who is standing in the way', () => {
-  for (const s of SCENES) {
+  for (const s of SCENES.filter((s) => s.title)) {
     const { g, c, s: session, step, put } = onStage(s.id);
     session.do({ do: 'god', on: false });
     for (let i = 0; i < 30 * 70 && c.id === s.id; i++) { if (i % 20 === 0) put(stagePoint(2.5 * Math.sin(i), 0.5)); step(1); assert.ok(g.s.players[0].health > 0, s.id + ' at ' + i); }
     assert.notEqual(c.id, s.id, 'it never ended by itself');
+  }
+});
+test('then they are given real swords: guns are up at once, it ends by itself, and it is a play again after it', () => {
+  for (const crew of [1, 4]) {
+    const e = evening('swords', crew), { g, c, heard, step, put } = e;
+    put(stagePoint(5.5, 3));
+    c.counters['cast/coats'] = 1;
+    step(30 * 4, {}, () => heard.includes('battle/real'));
+    step(10);
+    assert.ok(heard.includes('battle/real') && !g.s.weaponsLowered && !g.s.army.passive.every((x: number, i: number) => x || g.s.army.hp[i] <= 0), heard.join(' '));
+    let most = 0;
+    for (let i = 0; i < 30 * 60 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company')); }
+    assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
+    step(20);
+    assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
   }
 });
 test('whoever comes in with a gun gets the same three scenes, and the same evening goes on', () => {
@@ -144,8 +170,8 @@ test('whoever comes in with a gun gets the same three scenes, and the same eveni
   for (const n of [1, 2]) { step(100 * n); step(1, { buttons: Button.fire }); step(20); }
   assert.ok(stopped(c));
   put(stagePoint(6.5, 4.4));
-  for (let i = 0; i < 90 && c.id !== 'herald'; i++) { for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
-  assert.equal(c.id, 'herald', heard.join(' '));
+  for (let i = 0; i < 130 && c.id !== 'herald'; i++) { for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
+  assert.equal(c.id, 'herald', heard.slice(-60).join(' '));
   for (const s of SCENES) assert.ok(heard.includes('scene/' + s.id));
 });
 
@@ -179,6 +205,45 @@ test('saved in the middle of any act, it goes on from there, and twice the same 
     assert.equal(g.runtime.id, at);
     for (let i = 0; i < 150; i++) g.tick();
     assert.equal(look(), once, act + ' goes on differently');
+  }
+});
+
+test('they die in front of the house in every way there is, and get up again', () => {
+  // As they are told: ducking under it twice, and then not.
+  let { g, c, s, heard, step, put } = onStage0('death');
+  s.do({ do: 'god', on: false });
+  for (let i = 0; i < 30 * 150 && c.id === 'death'; i++) {
+    const at = pool(c);
+    if (at && c.big !== 'cut') put(at);
+    step(1, { buttons: c.big === 'fall' || c.big === 'cut' ? 0 : Button.crouch });
+    assert.ok(g.s.players[0].health > 90 && (g.s.weaponsLowered || c.id !== 'death' || c.big === ''), 'in ' + c.big);
+  }
+  assert.equal(c.id, 'herald');
+  assert.ok(!heard.includes('death/early') && ['death/down', 'death/still', 'death/rise', 'house/roars'].every((h) => heard.includes(h)), heard.join(' '));
+  // On their feet in its way: laughed at, and not dead.
+  ({ g, c, s, heard, step, put } = onStage0('death'));
+  s.do({ do: 'god', on: false });
+  for (let i = 0; i < 30 * 90 && c.big !== 'fall'; i++) { const at = pool(c); if (at && !g.s.players[0].floored) put(at); step(1); }
+  assert.ok(heard.includes('death/early') && g.s.players[0].health > 70);
+  // A drawn gun ends it at once, and the evening goes on all the same.
+  ({ g, c, s, heard, step, put } = onStage0('death'));
+  step(30 * 14, {}, () => c.big === 'first');
+  step(40, { buttons: Button.aim });
+  assert.ok(heard.includes('death/rise'));
+  step(30 * 60, {}, () => c.id === 'herald');
+  assert.equal(c.id, 'herald');
+});
+test('the castle comes down round whoever stands in the light, and on whoever does not', () => {
+  for (const inside of [true, false]) {
+    const { g, c, s, heard, step, put } = onStage0('fall');
+    s.do({ do: 'god', on: false });
+    step(30 * 80, {}, () => c.big === 'castle');
+    assert.equal(c.big, 'castle');
+    for (let i = 0; i < 30 * 14 && c.id === 'fall' && c.big === 'castle'; i++) { if (!heard.includes('gate/stood') && i < 30 * 6.8) put(inside ? pool(c)! : stagePoint(-1.5, 0.5)); step(1); }
+    assert.equal(heard.includes('gate/stood'), inside);
+    assert.ok(inside ? g.s.players[0].health === 100 : g.s.players[0].health >= 25 && g.s.players[0].health < 100, inside + ' ' + g.s.players[0].health);
+    step(30 * 60, {}, () => c.id === 'bridge');
+    assert.equal(c.id, 'bridge');
   }
 });
 
@@ -232,7 +297,7 @@ test('every one of the four machines wounds him, three wounds are enough, and hi
       if (n < 2) assert.ok(hiding(c) || (c.id as string) !== 'herald');
     }
     assert.ok(silenced(c) && heard.includes('herald/silent'));
-    assert.equal(c.id, 'bridge');
+    assert.equal(c.id, 'fall');
   }
 });
 test('nothing kills the first time: the first blow of the staff leaves everybody a quarter, and then he steps back', () => {

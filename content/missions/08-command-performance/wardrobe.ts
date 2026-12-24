@@ -24,10 +24,10 @@ export const loud = (c: C) => c.counters['play/stopped'] !== undefined;
 /** They are in the play: in costume, nobody has noticed, and no fight on. */
 export const played = (c: C) => costume(c) && !loud(c);
 /** For a while nobody acts. Then it is a play again, if they still have a part in it. */
-export const boo = (c: C) => { c.counters['brawl'] = c.tick; };
-const brawl = (c: C) => since(c, 'brawl') >= 0 && since(c, 'brawl') < 18 && (since(c, 'brawl') < 2 || c.alive('extras') + c.alive('company') > 1);
+export const boo = (c: C, seconds = 18) => { c.counters['brawl'] = c.tick; c.counters['brawl/for'] = seconds; };
+const brawl = (c: C) => { const t = since(c, 'brawl'), most = c.counters['brawl/for'] ?? 18; return t >= 0 && t < most && (t < 2 || most > 18 || c.alive('extras') + c.alive('company') > 1); };
 /** The acts in which there is somebody to act for. */
-const ACTING = ['queue', 'wardrobe', 'play', 'storm', 'wood', 'battle'];
+const ACTING = ['queue', 'wardrobe', 'call', 'play', 'storm', 'wood', 'battle', 'swords'];
 
 /** Who has taken what. Told by its own prop, and the nearest hand has it. */
 export function dresses(c: C) {
@@ -57,6 +57,8 @@ export function dresses(c: C) {
 /** Hands down as long as they act. Whoever raises a gun in front of sixty people has stopped acting. */
 export function hands(c: C, caught: () => void) {
   const g = host(c), m = c.counters, want = played(c) && !brawl(c) && ACTING.includes(c.id);
+  // There the moment itself says when they are down.
+  if (c.id === 'death') { m['hands'] = 0; return; }
   if (want && m['hands'] === 1 && !g.s.weaponsLowered) { m['hands'] = 0; return caught(); }
   if (want === !!m['hands']) return;
   m['hands'] = want ? 1 : 0;
@@ -78,15 +80,17 @@ function shows(c: C) {
 /**
  * What the coat does to the men. Whoever was after somebody in a leather jacket finds an actor in his place, and stops:
  * one does not hit an actor on the evening of the play. Before a crown they kneel. For a sergeant they stand up straight.
- * At a tree nobody looks. As soon as somebody has stopped acting they remember what they are for.
+ * At a tree nobody looks. When a scene goes wrong the extras fight, and the rest of the house thinks it is the best one yet.
+ * As soon as somebody has stopped acting they remember what they are for.
  */
 const HELD = 4e9, NOT = ['company', 'extras', 'herald/company'];
 export function manners(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, on = played(c) && g.s.weaponsLowered;
+  const g = host(c), a = g.s.army, v = a.view, wild = played(c) && brawl(c), on = wild || (c.id === 'death' ? c.big !== 'over' : g.s.weaponsLowered && played(c));
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || (v.flags[i] & 8)) continue;
     const group = a.groups[a.group[i]] ?? '';
-    if (group.startsWith('seats')) continue;
+    if (group.startsWith('seats') || group === 'inspector') continue;
+    if (wild && NOT.includes(group)) continue;
     const held = v.pose[i] === 8 && a.steady[i] === HELD;
     if (!on) { if (held && (c.id !== 'page') && !NOT.includes(group)) { pose(g, i, 'join'); a.steady[i] = 0; } continue; }
     if (!v.pose[i] && a.passive[i] === 0) { pose(g, i, 'patrol'); a.steady[i] = HELD; a.calm[i] = 1; c.act({ signal: 'men/stop' }); }

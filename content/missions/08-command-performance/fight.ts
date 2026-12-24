@@ -86,13 +86,15 @@ function hides(c: C) {
     m['herald/told'] = n;
     c.act({ signal: 'herald/hit' + n });
     c.act([lines.hurt1, lines.hurt2, lines.hurt3][n - 1]);
-    if (n < WOUNDS) { m['hides'] = c.tick; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
+    if (n < WOUNDS) { m['hides'] = c.tick; m['hides/n'] = n; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
   }
   if (t < 0) return;
+  // It may be over while he is still behind it.
+  const which = m['hides/n'];
   if (t > 2.6 && mark(c, 'company/' + n)) company(c, n);
   if (t < HIDES[0] || (t < HIDES[1] && c.alive('company') > 1)) return;
   delete m['hides'];
-  c.act({ piece: 'castle/' + n, do: 'then' });
+  c.act({ piece: 'castle/' + which, do: 'then' });
   c.act({ signal: 'castle/up' });
 }
 
