@@ -37,7 +37,9 @@ const reasons: Partial<Record<string, string>> = {
   full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
   'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
 };
-const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
+/** A file of the game itself did not come: Chrome, Firefox and Safari each say it in their own words. */
+const lost = (error: unknown) => error instanceof TypeError && /dynamically imported module|module script|failed to fetch|load failed|networkerror/i.test(error.message);
+const explain = (error: unknown) => lost(error) ? (navigator.onLine ? reasons.slow! : reasons.offline!) : error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
 
 const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
 
@@ -49,7 +51,7 @@ export async function run(params: URLSearchParams) {
   const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
   let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
   let card = testing ? null : titleCard(ui, params.has('join') ? '' : missionId);
-  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
+  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline')); }
 
   async function start() {
     const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested, params.has('join') ? '' : missionId);
