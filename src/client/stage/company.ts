@@ -1,11 +1,12 @@
 import type { ClientContext } from '../core/context.ts';
 import type { Army, CrowdPose } from '../characters/army/index.ts';
-import type { SoldierView } from '../../shared/types.ts';
+import type { SimEvent, SoldierView } from '../../shared/types.ts';
 import { ANIMS, UNITS } from '../../shared/constants.ts';
 import { BOSSES, HOUSES_OF, stageForDay, packLook, bossLook } from '../../shared/look.ts';
 import { direction } from './blocking.ts';
 import { boss } from './lines.ts';
 import type { Frame, Note } from './score.ts';
+import { gather, heard, open, strike } from './people.ts';
 
 type Pose = keyof typeof CrowdPose;
 type ArmyAPI = typeof import('../characters/army/index.ts');
@@ -64,6 +65,7 @@ export class Company {
   private frame = -1;
   private ids = new Map<string, number>();
   async init(ctx: ClientContext) {
+    open(ctx);
     const mission = ctx.level?.mission.id ?? '';
     if (!/^0[34678]-|^1[025]-/.test(mission)) return;
     this.api = await import('../characters/army/index.ts');
@@ -77,6 +79,7 @@ export class Company {
   }
   reset(ctx?: ClientContext) {
     if (ctx && this.api) for (const id of this.live.keys()) this.api.stageSoldier(ctx, id, 'snapshot');
+    strike();
     this.live.clear();
     this.frame = -1;
     this.actors?.reset();
@@ -135,8 +138,16 @@ export class Company {
     v.anim[i] = ANIMS.indexOf(anim);
     this.api!.stageSoldier(this.extra!, id, gesture);
   }
+  /** Shots and explosions make everybody start. Loudness 0 to 1. */
+  events(events: SimEvent[]) {
+    for (const e of events) {
+      if (e.type === 'explosion') heard(e.position, 1);
+      else if (e.type === 'shot') heard(e.origin, 0.45);
+    }
+  }
   update(f: Frame, ctx: ClientContext, dt: number) {
     this.direct(f, ctx);
+    gather(f, ctx, dt);
     const was = this.view.count;
     this.view.count = 0;
     f.notes = f.notes.filter((n) => {

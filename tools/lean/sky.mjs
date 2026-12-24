@@ -1,20 +1,21 @@
-// Takes the sky and the light of the full renderer for one hour and weather: a picture all the way round, and the numbers.
-// node tools/lean/sky.mjs --url http://127.0.0.1:8231/ --hour 6.95 --weather mist --out refs/perf/pass6/data
-import { writeFileSync } from 'node:fs';
+// Takes the sky and the light of the full renderer for some hours of each weather: a picture all the way round, and the numbers. Adds to what is there.
+// node tools/lean/sky.mjs --url http://127.0.0.1:8231/ --take 'mist:6.6,6.95;sunrise:7.3' --out assets/built/lean/sky
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { arguments_, takeTurn } from '../bench/page.mjs';
-const args = arguments_(), leave = await takeTurn('picture'); let context;
+const args = arguments_(), take = args.take.split(';').flatMap((t) => { const [w, h] = t.split(':'); return h.split(',').map((x) => [w, Number(x)]); }), list = existsSync(`${args.out}/index.json`) ? JSON.parse(readFileSync(`${args.out}/index.json`)) : []; mkdirSync(args.out, { recursive: true }); const leave = await takeTurn('picture'); let context;
 try {
   context = await chromium.launchPersistentContext('/tmp/kom-p6/sky', { channel: 'chrome', headless: true, serviceWorkers: 'block', viewport: { width: 768, height: 768 }, args: ['--mute-audio', '--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist'] });
   const page = await context.newPage(); page.on('pageerror', (e) => console.log('error', String(e).slice(0, 200)));
-  await page.goto(`${args.url}?only=render&mission=${args.mission ?? '01-quiet-hours'}&tier=high&drs=0&hour=${args.hour}&weather=${args.weather}&ui=0`);
+  await page.goto(`${args.url}?only=render&mission=${args.mission ?? '01-quiet-hours'}&tier=high&drs=0&hour=${take[0][1]}&weather=${take[0][0]}&ui=0`);
   await page.waitForFunction(() => window.__game?.ready && window.__render, null, { timeout: 100_000 });
-  await page.evaluate(async ({ hour, weather }) => { await window.__render.jump({ weather, hour }); }, { hour: Number(args.hour), weather: args.weather }); await page.waitForTimeout(4000);
+  for (const [weather, hour] of take) {
+  await page.evaluate(async ({ hour, weather }) => { await window.__render.jump({ weather, hour }); }, { hour, weather }); await page.waitForTimeout(2600);
   const faces = [];
   // Eight round and one straight up. Four leave black corners above the horizon.
   for (const [yaw, pitch] of [...Array.from({ length: 8 }, (_, i) => [i * Math.PI / 4, 0.55]), [0, Math.PI / 2]]) {
     await page.evaluate(({ yaw, pitch }) => { const c = window.__game.ctx.camera; c.fov = 95; c.aspect = 1; c.updateProjectionMatrix(); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.position.set(3560, -20, -300); c.updateMatrixWorld(); }, { yaw, pitch });
-    await page.waitForTimeout(500); faces.push({ yaw, pitch, png: (await page.screenshot({ type: 'png' })).toString('base64') });
+    await page.waitForTimeout(260); faces.push({ yaw, pitch, png: (await page.screenshot({ type: 'png' })).toString('base64') });
   }
   const values = await page.evaluate(() => {
     const { environment: e, frame, sky, sight, now } = window.__render, a = (n) => n.value.toArray?.() ?? n.value, g = sky.goal.map((c) => c.toArray());
@@ -34,5 +35,7 @@ try {
     }
     pen.putImageData(im, 0, 0); const b = new Uint8Array(await (await out.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s);
   }, faces);
-  writeFileSync(`${args.out}/sky.jpg`, Buffer.from(jpg, 'base64')); writeFileSync(`${args.out}/light.json`, JSON.stringify(values)); console.log(JSON.stringify(values));
+  delete values.sight; const picture = `${weather}-${String(Math.round(hour * 100)).padStart(4, '0')}.jpg`, at = list.findIndex((t) => t.weather === weather && t.hour === hour), entry = { weather, hour, picture, ...values }; if (at < 0) list.push(entry); else list[at] = entry;
+  writeFileSync(`${args.out}/${picture}`, Buffer.from(jpg, 'base64')); writeFileSync(`${args.out}/index.json`, JSON.stringify(list.sort((a, b) => a.weather.localeCompare(b.weather) || a.hour - b.hour))); console.log(picture, 'sun', values.sun.map(Math.round).join(' '), 'exposure', values.exposure.toExponential(2));
+  }
 } catch (e) { console.log('FAILED', String(e).slice(0, 500)); process.exitCode = 1; } finally { await context?.close(); await leave(); }

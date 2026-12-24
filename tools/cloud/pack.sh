@@ -10,16 +10,19 @@ city=assets/built/city
 { find data/geo $city/ground $city/buildings/tiles assets/built/characters/players assets/built/probes assets/built/vehicles -type f; echo $city/buildings/index.json; find $city/buildings/heroes -type f ! -name '*.mesh'; } | grep -vE '/raw/|\.DS_Store|/\.' | sort > "$lists/core"
 find $city/buildings/heroes -type f -name '*.mesh' | sort > "$lists/meshes"
 { ls tools/city/heroes/*/model.glb; ls tools/city/heroes/arba-props/{surface,colour}.bc7; } | sort > "$lists/models"
+# The army's build cache: the free MakeHuman body, joints, heads, and the finished parts. ARMY_CACHE says where it is.
+mkdir -p data/army; [ -z "${ARMY_CACHE:-}" ] || rsync -a --delete --exclude packed --exclude '.*' "$ARMY_CACHE/" data/army/
+find data/army -type f | sort > "$lists/army"
 find assets/built/audio -type f ! -name '.*' | sort > "$lists/audio"
 if grep -nE '^(refs|data/raw)/|\.(heic|mov|mp4)$' "$lists"/*; then echo "That must not leave this Mac."; exit 1; fi
-for k in core meshes models audio; do
+for k in core meshes models audio army; do
   tools/heavy.sh sh -c "tar --no-mac-metadata --no-xattrs --uid 0 --gid 0 --uname '' --gname '' -cf - -T '$lists/$k' | zstd -9 -T2 -q -f -o '$out/$k.tar.zst'"
 done
 [ -f "$out/blender-5.3.1-linux-x64.tar.xz" ] || curl -fsSL -o "$out/blender-5.3.1-linux-x64.tar.xz" https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
 node - "$out" "$release" <<'JS'
 const fs = require('fs'), crypto = require('crypto'), [, , out, release] = process.argv;
 const old = fs.existsSync('tools/cloud/inputs.json') ? JSON.parse(fs.readFileSync('tools/cloud/inputs.json')) : { files: {} }, up = [];
-const files = Object.fromEntries(Object.entries({ core: 'core.tar.zst', meshes: 'meshes.tar.zst', models: 'models.tar.zst', audio: 'audio.tar.zst', blender: 'blender-5.3.1-linux-x64.tar.xz' }).map(([k, name]) => {
+const files = Object.fromEntries(Object.entries({ core: 'core.tar.zst', meshes: 'meshes.tar.zst', models: 'models.tar.zst', audio: 'audio.tar.zst', army: 'army.tar.zst', blender: 'blender-5.3.1-linux-x64.tar.xz' }).map(([k, name]) => {
   const data = fs.readFileSync(`${out}/${name}`), sha256 = crypto.createHash('sha256').update(data).digest('hex'), was = old.files[k];
   // What has not changed stays in the release it is in.
   const same = was?.sha256 === sha256; if (!same) up.push(`${out}/${name}`);

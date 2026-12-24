@@ -5,6 +5,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { nits, surface, markStatic, render } from '../../../../src/client/render/api.ts';
+import { fogDepth } from '../../../../src/client/render/fog.ts';
 import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
 
 // Globs, so that a checkout in which the library has not been built yet still runs, only without its props.
@@ -55,10 +56,23 @@ function materials(maps, small, lamps) {
       const scale = max(t.dot(t), s.dot(s)).max(1e-14).inverseSqrt(), tilt = b.rg.mul(2).sub(1).toConst();
       return cameraViewMatrix.transformDirection(t.mul(tilt.x.mul(scale)).add(s.mul(tilt.y.mul(scale))).add(n.mul(tilt.dot(tilt).oneMinus().max(0.05).sqrt())).normalize());
     })();
-    m.emissiveNode = nits(base, tint.a.mul(tint.a).mul(1200).mul(select(has(1), small, float(0)).add(select(has(2), lamps, float(0)))));
+    m.emissiveNode = nits(base, tint.a.mul(tint.a).mul(1200).mul(select(has(1), small, float(0)).add(select(has(2), lamps, float(0))).add(select(has(32), float(1), float(0)))));
     return surface(m, { porosity: 0.6 });
   };
-  return [make(false), make(true)];
+  // Soft marks on the ground: stains, paint, tyre tracks. Blended over the paving, and wet like it.
+  const mark = make(false);
+  mark.transparent = true; mark.depthWrite = false; mark.side = THREE.FrontSide; mark.polygonOffset = true; mark.polygonOffsetFactor = -2; mark.polygonOffsetUnits = -4;
+  mark.opacityNode = texture(maps[0], uv()).depth(int(layer.add(0.5))).a;
+  // Stains take light away and give none back. Lit like a surface they would mirror the sky when wet and come out lighter than the paving.
+  const stain = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  // Its own colour does not count either, or mist would turn it into a pale patch. As with the shade under cars it fades with the mist in front of it.
+  stain.colorNode = TSL.vec3(0); stain.blending = THREE.CustomBlending; stain.blendSrc = stain.blendSrcAlpha = THREE.ZeroFactor; stain.blendDst = THREE.OneMinusSrcAlphaFactor; stain.blendDstAlpha = THREE.OneFactor;
+  stain.opacityNode = Fn(() => {
+    const ray = positionWorld.sub(TSL.cameraPosition).toConst(), away = ray.length().max(0.001).toConst();
+    return texture(maps[0], uv()).depth(int(layer.add(0.5))).a.mul(fogDepth(ray.div(away), away).mul(-2).exp());
+  })();
+  for (const m of [mark, stain]) m.userData.lean = { skip: true };
+  return [make(false), make(true), mark, stain];
 }
 
 const nothing = { cells: [], settled: true, update() {}, power() {}, show() {}, break() {}, reset() {}, dispose() {}, count: () => ({ rooms: 0, draws: 0, triangles: 0, textureMB: 0 }) };
@@ -79,8 +93,8 @@ export async function installProps(ctx, panels) {
     const rooms = new Map();
     for (const [name, x, y, z, turn, rx, ry, scale, tone, panel, cell, depth, set] of site.props) {
       if (!reach[depth]) continue;
-      const key = `${site.slug}/${cell}/${depth}/${set ?? ''}`;
-      if (!rooms.has(key)) rooms.set(key, { key, slug: site.slug, depth, set, items: [], box: new THREE.Box3(), room: site.rooms?.[cell], mesh: null, near: false });
+      const soft = library.models[name]?.mark, key = `${site.slug}/${cell}/${depth}/${set ?? ''}${soft ? '/marks' : ''}`;
+      if (!rooms.has(key)) rooms.set(key, { key, slug: site.slug, depth, set, soft, items: [], box: new THREE.Box3(), room: site.rooms?.[cell], mesh: null, near: false });
       const r = rooms.get(key), piece = library.models[name];
       if (!piece) continue;
       const size = Math.max(...piece.high.map(Math.abs), ...piece.low.map(Math.abs)) * scale;
@@ -121,8 +135,9 @@ export async function installProps(ctx, panels) {
     g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(at, 2));
     g.setAttribute('tint', new THREE.BufferAttribute(tint, 4, true)); g.setAttribute('info', new THREE.BufferAttribute(info, 4, true)); g.setIndex(new THREE.BufferAttribute(index, 1));
     if (nc) { g.addGroup(0, ni, 0); g.addGroup(ni, nc, 1); }
-    c.mesh = new THREE.Mesh(g, nc ? looks : looks[0]); c.mesh.name = `arba ${c.key}`;
-    c.mesh.castShadow = c.depth < (ctx.tier === 'low' ? 1 : 2); c.mesh.receiveShadow = true; c.mesh.matrixAutoUpdate = false;
+    c.mesh = new THREE.Mesh(g, c.soft ? (nc ? looks.slice(2, 4) : looks[2]) : nc ? looks.slice(0, 2) : looks[0]); c.mesh.name = `arba ${c.key}`;
+    if (c.soft) c.mesh.renderOrder = -1;
+    c.mesh.castShadow = !c.soft && c.depth < (ctx.tier === 'low' ? 1 : 2); c.mesh.receiveShadow = true; c.mesh.matrixAutoUpdate = false;
     ctx.scene.add(c.mesh);
     markStatic(c.mesh);
   }
@@ -132,7 +147,7 @@ export async function installProps(ctx, panels) {
     const spots = {};
     for (const site of Object.values(sites)) if (slugs.includes(site.slug)) {
       const [ox, oy, oz] = site.origin, dx = eye.x - ox, dz = eye.z - oz, k = Math.cos(site.yaw), q = Math.sin(site.yaw), x = dx * k - dz * q, y = -(dx * q + dz * k), h = eye.y - oy;
-      const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(Math.abs(x) < 9.2 && Math.abs(y) < 8);
+      const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(site.court !== false && Math.abs(x) < 9.2 && Math.abs(y) < 8);
       const storey = Math.floor((h + 0.3) / 3.25), within = (r) => r.bounds && Math.abs(r.floor - oy - storey * 3.25) < 0.5 && x > r.bounds[0] && x < r.bounds[2] && y > r.bounds[1] && y < r.bounds[3];
       spots[site.slug] = { inside, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
     }

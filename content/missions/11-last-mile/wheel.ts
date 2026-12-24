@@ -1,0 +1,62 @@
+import type { Game } from '../../../src/sim/index.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+
+// Somebody who is not a player at a wheel. He looks a few metres ahead along his road, slows down for what comes, and
+// drives as fast as he is told. The car is an ordinary one: it can be rammed, shot, overtaken and stopped.
+type Car = Game['s']['vehicles'][number];
+export type Road = readonly (readonly [number, number])[];
+
+export interface Track { x: Float32Array; z: Float32Array; /** How fast a corner may be taken. */ fast: Float32Array; length: number }
+const laid = new Map<Road, Track>();
+/** The road as points two metres apart, corners cut the way a driver cuts them. */
+export function track(road: Road): Track {
+  let t = laid.get(road);
+  if (t) return t;
+  let p = road.map(([x, z]) => [x, z]);
+  for (let k = 0; k < 3; k++) {
+    const q = [p[0]];
+    for (let i = 0; i + 1 < p.length; i++) for (const f of [0.25, 0.75]) q.push([p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f]);
+    q.push(p[p.length - 1]);
+    p = q;
+  }
+  const x: number[] = [p[0][0]], z: number[] = [p[0][1]];
+  let left = 2;
+  for (let i = 0; i + 1 < p.length; i++) {
+    const [a, b] = [p[i], p[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let at = left;
+    for (; at <= d; at += 2) (x.push(a[0] + ((b[0] - a[0]) * at) / d), z.push(a[1] + ((b[1] - a[1]) * at) / d));
+    left = at - d;
+  }
+  const n = x.length, fast = new Float32Array(n).fill(40);
+  for (let i = 3; i + 3 < n; i++) {
+    const a = Math.atan2(x[i] - x[i - 3], z[i] - z[i - 3]), b = Math.atan2(x[i + 3] - x[i], z[i + 3] - z[i]), turn = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) / 6;
+    fast[i] = Math.min(40, Math.max(6, Math.sqrt(9 / Math.max(0.0005, turn))));
+  }
+  // Whoever has to be slow there has to start slowing here.
+  for (let i = n - 2; i >= 0; i--) fast[i] = Math.min(fast[i], Math.sqrt(fast[i + 1] ** 2 + 2 * 5 * 2));
+  t = { x: Float32Array.from(x), z: Float32Array.from(z), fast, length: (n - 1) * 2 };
+  laid.set(road, t);
+  return t;
+}
+/** The point of the road nearest to a place, looked for around `from`, or everywhere. */
+export function nearest(t: Track, x: number, z: number, from = -1, back = 6, ahead = 40): number {
+  let best = Math.max(0, from), far = Infinity;
+  for (let i = from < 0 ? 0 : Math.max(0, from - back), to = from < 0 ? t.x.length : Math.min(t.x.length, from + ahead); i < to; i++) {
+    const d = (t.x[i] - x) ** 2 + (t.z[i] - z) ** 2;
+    if (d < far) (far = d), (best = i);
+  }
+  return best;
+}
+/** One tick at the wheel. `lane`: metres right of the middle. `nerve`: how much faster than sensible he takes a corner. Returns where on the road he is, in points. */
+export function steer(car: Car, road: Road, at: number, cruise: number, lane = 0, nerve = 1): number {
+  const t = track(road), here = nearest(t, car.position[0], car.position[2], at), n = t.x.length - 1;
+  const look = Math.min(n, here + Math.round((5 + Math.abs(car.speed) * 0.5) / 2)), next = Math.min(n, look + 1), prev = Math.max(0, look - 1);
+  const dx = t.x[next] - t.x[prev], dz = t.z[next] - t.z[prev], d = Math.hypot(dx, dz) || 1;
+  const to: Vec3 = [t.x[look] - (dz / d) * lane, car.position[1], t.z[look] + (dx / d) * lane];
+  // `patrol` in the engine turns round at a point six metres away. This one runs ahead of him all the time.
+  car.route = [to];
+  car.waypoint = 0;
+  car.cruise = here >= n - 1 ? 0 : Math.min(cruise, t.fast[here] * nerve);
+  if (car.speed > car.cruise + 0.5) car.speed = Math.max(car.cruise, car.speed - 0.4);
+  return here;
+}

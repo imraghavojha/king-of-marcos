@@ -5,7 +5,7 @@ import { newMotion } from '../shared/movement.ts';
 import { along, toWorld } from '../shared/course.ts';
 import { start as onLine } from '../shared/stunts.ts';
 import { inside } from './region.ts';
-import { counter } from './state.ts';
+import { anim as A, counter } from './state.ts';
 import { exit } from './vehicles.ts';
 
 // The big moment of an act. It waits until somebody stands in the right place and looks, then goes from step to step.
@@ -200,6 +200,9 @@ export function bigTick(g: Game) {
   s.director.enabled = false;
   s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + 30);
   soldiers(g, step);
+  // Whoever watches something begin stands still, and that is no reason to throw smoke in front of it. Pots that
+  // soldiers throw by themselves are numbered from 60000. What the author orders and what a censer gives off stays.
+  for (let i = s.smoke.length - 1; i >= 0; i--) if (s.smoke[i].soldier >= 60000) s.smoke.splice(i, 1);
   if (step.truce) {
     // The others see the hand move before anything happens.
     let drawn = false;
@@ -239,6 +242,7 @@ export function bigTick(g: Game) {
 function soldiers(g: Game, step: BigStep) {
   const { s } = g, last = s.acts.big!.step === bigOf(g)!.steps.length - 1, men = step.men ?? (last ? 'busy' : 'fight');
   if (men === 'fight') return;
+  const { matters } = step, at = spot(g, matters.on ? { on: matters.on, at: matters.at as Vec3 } : matters.at);
   const a = s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i]) continue;
@@ -248,6 +252,12 @@ function soldiers(g: Game, step: BigStep) {
       // They have other worries: no blow, no shot.
       a.wind[i] = 0;
       a.delay[i] = Math.max(a.delay[i], 20);
+      // Not all at once. Somebody notices, then his neighbour does.
+      if (men === 'look' && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
+        const to = Math.atan2(v.x[i] - at[0], v.z[i] - at[2]), left = Math.atan2(Math.sin(to - v.yaw[i]), Math.cos(to - v.yaw[i]));
+        v.yaw[i] += Math.max(-0.12, Math.min(0.12, left));
+        v.anim[i] = Math.abs(left) < 0.4 ? A.spot : A.brace;
+      }
     }
   }
 }

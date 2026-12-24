@@ -9,6 +9,8 @@ import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { bandGroup, orderGroup } from './bands.ts';
+import { habitOf } from './habits.ts';
+import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
 import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
@@ -70,6 +72,9 @@ export class Runtime implements MissionContext {
   }
   nearest(at: Vec3 | string) {
     return nearest(this.g, this.g.point(at));
+  }
+  habit(id: HabitId) {
+    return habitOf(this.g, id).share;
   }
   person(id: string) {
     return this.g.s.people.find((h) => h.id === id);

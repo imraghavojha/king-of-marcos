@@ -33,7 +33,7 @@ def study(base):
     # flat: half a minute in which short-term loudness stays inside 3 LU while it is loud
     w = 60; flat = np.array([np.ptp(np.percentile(st[max(0, i - w):i + 1], [5, 95])) < 3 and st[i] > -24 if i >= w else False for i in range(len(st))]); cover = np.zeros(len(st), bool); [cover.__setitem__(slice(max(0, i - w), i + 1), True) for i in np.nonzero(flat)[0]]; f['flat loud'] = spans(cover, ts, 1)
     f['flat loud share'] = round(float(cover.mean()), 2)
-    M = np.array(d['meter']); mt = M[:, 15]; P = 10 ** (M[:, :15] / 10).reshape(-1, 5, 3); at = lambda t, dur: slice(np.searchsorted(mt, t + .02), max(np.searchsorted(mt, t + .02) + 1, np.searchsorted(mt, t + dur + .1)))
+    M = np.array(d['meter']); mt = M[:, -1]; P = 10 ** (M[:, :-1] / 10).reshape(len(M), -1, 3); at = lambda t, dur: slice(np.searchsorted(mt, t + .02), max(np.searchsorted(mt, t + .02) + 1, np.searchsorted(mt, t + dur + .1)))
     # One row per sound: kind, time, name, take, gain, bus, flags, distance or time left, loudness in bands, length
     L = d['log']; plays = [e for e in L if e[0] == 'play']; E = [dict(t=e[1], id=e[2], take=e[3], gain=e[4], bus=e[5], flags=e[6], d=e[7], band=[e[4] + v for v in e[8]], len=e[9]) for e in plays]
     for e in E: e['lv'] = float(db(sum(10 ** (v / 10) for v in e['band'])))

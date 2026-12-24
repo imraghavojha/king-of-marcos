@@ -145,6 +145,7 @@ export class Venues {
   private zone?: Zone;
   private last = '';
   private powered?: boolean;
+  private depth = 0.35;
   private minute = '';
   private events: SimEvent[] = [];
   private index?: CityIndex;
@@ -318,6 +319,12 @@ export class Venues {
     const occupied = local ? f.shown(...local, playing) : playing;
     // In the library the bell puts out every candle.
     const blackout = !!f.s.lightsOut || (this.day === 12 && silenced(f));
+    if (this.day === 12 && this.ctx && !this.ctx.film?.active) {
+      // The eye gets used to a dark room, and then it is not dark any more. On floor 5 it must not.
+      const y = f.s.players.find((p) => p.id === this.ctx!.transport?.playerId)?.position[1] ?? 0, want = f.is('names', 'complete') ? 0.35 : y > 16.4 && y < 21 ? -2.1 : blackout ? -1.1 : y > 2 ? -0.35 : 0.35;
+      this.depth += (want - this.depth) * Math.min(1, dt * 1.4);
+      render.setGrade({ stops: this.depth });
+    }
     // Nobody has had any power round the Quad for a week. On the first day of class it is back.
     if ((this.day === 12 || this.day === 16) && this.index) {
       const on = f.is('class', 'complete') && this.day === 16;

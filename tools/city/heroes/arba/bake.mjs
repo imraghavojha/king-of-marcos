@@ -18,7 +18,7 @@ for (const m of [near, inside]) for (let i = 0; i < m.index.length; i += 3) {
   // Screens and bulbs are drawn far brighter than they light a room, so the lamps in fixtures.json do that work.
   glow.push(0, 0, 0);
 }
-const lights = share === 'sky' ? [] : site.lights.filter((l) => l.grid === (share === 'lamps')).map((l) => ({ ...l, color: new Color(l.color).toArray() }));
+const lights = share === 'sky' ? [] : site.lights.filter((l) => !l.battery && l.grid === (share === 'lamps')).map((l) => ({ ...l, color: new Color(l.color).toArray() }));
 const bytes = await bakeProbes({ triangles: new Float32Array(triangles), albedo: new Float32Array(albedo), glow: new Float32Array(glow), bounds: volume, spacing: volume.spacing,
   sky: share === 'sky' ? [100, 100, 100] : [0, 0, 0], lights, rays: name === 'home' ? (share === 'lamps' ? 72 : 112) : share === 'lamps' ? 28 : 44, bounces: 3 });
 writeFileSync(new URL(`${name}.${share}.bin`, dir), new Uint8Array(bytes));

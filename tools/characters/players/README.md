@@ -24,14 +24,14 @@ Glasses, hats, hair and brows are chosen per person in `people.py`.
 |---|---|
 | `base.py` | CC0 base body and head, its sliders, joints and skin weights |
 | `fit.py`, `landmarks.swift` | Face from photos |
-| `head.py` | Skin, eyes, hair, hats, glasses, hands |
+| `head.py` | Skin, eyes, hair, hats, glasses, hands. Teeth: the upper row is set from this person's own lip, the lower row and the tongue ride on the jaw |
 | `skin.py` | The two skin sheets: colour, and relief with gloss and beard roots. Every pixel knows its place on the body. The front of the face has three times the share it had |
-| `cloth.py` | Simulated garments, clean cuts, seams, pockets, zips, straps |
+| `cloth.py` | Simulated garments, clean cuts, seams, pockets, zips, straps. `neck_hole` cuts an opening that follows the shoulders up to the neck; collars grow out of that very edge (`neck_ring`); `over` lays one layer on the ones below |
 | `posed.py` | Simulates each garment again with arms or knees bent, for folds that follow the pose |
 | `people.py` | What each of the four wears, and the gear |
 | `crumple.py`, `textures.py` | Folds from a simulated sheet, weaves, plaid, lettering, skin, hair |
 | `clips.py` | Motion clips |
-| `pack.mjs` | Four levels of detail, baked occlusion, one compressed file per person |
+| `pack.mjs` | Four levels of detail, baked occlusion, one compressed file per person. What lies round the neck is thinned out by itself, because it frames the face |
 | `measure.mjs` | Foot slip, jumps between poses and cost, without a browser |
 | `film.mjs` | Plays scripted moves in the real game and records silent clips |
 | `whole.mjs`, `whole.ts` | Fails when a player is not whole: a part missing at any level of detail, a triangle torn across the body in a pose of play, code and pack for different skeletons. Every joint of every finger is counted. `GAME_ROOT` checks a private copy of the code. Runs in 5 s, also from `npm test` |
@@ -58,6 +58,7 @@ The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `
 - Morphs on faces: five whole moods (blink, effort, pain, shout, relief) and ten single muscles, in the order of `FACE` in `data.ts` and `EXPR` in `base.py`. On clothes: bent arms, left knee, right knee, aiming. `animator.ts` sets both.
 - `speech.ts` moves lips and brows to a written line. Any `line` event whose speaker is one of the four starts it, or `bodies.get(id)?.say(text, seconds)`.
 - `wardrobe.wear('home')` in `api.ts` puts all four in what they slept in, `'street'` dresses them again. It waits until the camera does not see the person; `wear(look, true)` does it at once, for a cut. Only mission 1 may start undressed; every other mission dresses them.
+- Teeth and tongue share the eye's material but have no texture coordinates. Anything computed from `dFdx(uv())` is not a number there, and `mix` passes that on even at weight 0, so the shader uses `select`.
 - `light.ts` is how skin, hair and cloth answer a lamp or the sun: light wanders below the skin, red furthest; strands shine across their length; jersey glows at its edge.
 - Standing still and safe, they shift their weight, look at a friend within 4 m, nod back, check a magazine, or stamp their feet when it is cold.
 - `snapshot.weaponsLowered` slings long guns, holsters small ones and lets the arms hang.

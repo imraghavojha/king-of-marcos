@@ -1,6 +1,6 @@
 import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
-import { recover, separate } from './recovery.ts';
+import { backOff, balk, recover, separate } from './recovery.ts';
 import { pose, changeRole, bossIndex } from './roles.ts';
 import { BOSSES, HOUSES_OF, bossLook, packLook, stageForDay } from '../shared/look.ts';
 import { teams, utility, tactics, specialStrike } from './specialists.ts';
@@ -11,7 +11,7 @@ import type { Spawn } from './mission.ts';
 import type { Game } from './index.ts';
 import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
-import { HOLD, hold, nerveTick, standing } from './nerve.ts';
+import { HOLD, hold, nerveTick, ringing, standing } from './nerve.ts';
 import { flying, shy } from './kick.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
@@ -21,10 +21,12 @@ import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
-import { bandPlace, bandStrikes, bandTick } from './bands.ts';
+import { bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
+import { lookoutTick } from './lookout.ts';
+import { spaceTick } from './space.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
@@ -72,6 +74,23 @@ const hp = column(0),
   damage = column(4);
 /** Health of each kind of man. */
 export const strength: readonly number[] = hp;
+/** A rider whose band sends him through strikes in passing. His horse does not stop for it. */
+function rideOn(g: Game, i: number) {
+  const b = g.s.army.view,
+    to = bandPlace(g, i);
+  if (!to || !to.pace) return;
+  const dx = to.x - b.x[i],
+    dz = to.z - b.z[i],
+    d = Math.hypot(dx, dz),
+    k = Math.min(1, (Math.min(9.5, to.pace) * dt) / Math.max(0.01, d)),
+    X = b.x[i] + dx * k,
+    Z = b.z[i] + dz * k,
+    Y = g.world.groundHeight(X, Z, b.y[i] + 0.4);
+  if (Math.abs(Y - b.y[i]) > 0.42 || g.world.blocked(X, Y, Z, 0.42, 2.3)) return;
+  b.x[i] = X;
+  b.y[i] = Y;
+  b.z[i] = Z;
+}
 function range(g: Game, i: number) {
   const a = g.s.army,
     b = a.view,
@@ -552,6 +571,7 @@ export function armyTick(g: Game) {
       b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
       continue;
     }
+    if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {
       const lip = w.climbExit(x, y, z, q[0] - x, q[2] - z);
       if (lip) {
@@ -610,6 +630,7 @@ export function armyTick(g: Game) {
     const prep = a.hurl[i] && a.wind[i] ? a.windup[i] : warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]);
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
+      if (u === U.cavalry && a.band[i]) rideOn(g, i);
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
@@ -751,7 +772,19 @@ export function armyTick(g: Game) {
       continue;
     }
     if (a.cling[i]) continue;
-    if (!ranged && !e && !panic && !watching && apart(g, i, k)) {
+    // Right under or over somebody, for two seconds, and no way there: back a few steps, where he can at least throw.
+    const beside = Math.hypot(x - q[0], z - q[2]);
+    if (beside < 2.6 && Math.abs(y - q[1]) > 1.1 && !a.climb[i] && !ranged) {
+      if (++a.under[i] > 60) {
+        a.under[i] = 0;
+        c.flows[k].update(w, ...q);
+        // Without a map of the storeys the way looks short, and yet he has been here for two seconds.
+        if (c.flows[k].distance(x, y, z) < 4) a.aloof[i] = s.time + 260;
+      }
+    } else if (a.under[i]) a.under[i]--;
+    const aloof = a.aloof[i] > s.time && Math.abs(y - q[1]) > 1;
+    if (aloof && !panic && backOff(g, i, q, beside)) continue;
+    if (!ranged && !e && !panic && !watching && (aloof || apart(g, i, k))) {
       // Air between them. He throws what he has, shakes his shield, and waits for the ground to do something.
       if (mayHurl(g, i, k, p, d)) continue;
       b.yaw[i] = Math.atan2(x - q[0], z - q[2]);
@@ -945,7 +978,7 @@ export function armyTick(g: Game) {
       pace = speed[u];
     }
     // He belongs to a band with a plan. Out of sight he comes on like the others.
-    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && !unseen && p.health > 0 ? bandPlace(g, i) : null;
+    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && (!unseen || bandErrand(g, i)) && p.health > 0 ? bandPlace(g, i) : null;
     if (place) {
       dx = place.x - x;
       dz = place.z - z;
@@ -1226,5 +1259,8 @@ export function armyTick(g: Game) {
   }
   unstack(g);
   unstackPosed(g);
+  spaceTick(g);
   separate(g);
+  balk(g);
+  lookoutTick(g);
 }

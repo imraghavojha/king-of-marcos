@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { areas, groups, ids, RAILS, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, rolling, ROLL } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -64,6 +64,8 @@ export const busLoop: Score = (f) => {
     if (!f.has('found/deck')) f.light('alarm', [-622, 26.2, -29.5], blink ? 5200 : 0, 18, 0xffa030);
     for (const id of ids) crowd(f, id);
   }
+
+  for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
 
   // ---- The bus
   if (bus) {
