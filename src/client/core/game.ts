@@ -10,7 +10,7 @@ import { record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
 import { aimPoint, anglesTo, direction, steer } from './aim.ts';
-import { InstallError, openAssets } from './assets.ts';
+import { InstallError, openAssets, TRIED } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
 import { depthAt } from '../../shared/under.ts';
@@ -34,12 +34,12 @@ const DEATH = ANIMS.indexOf('death');
 const DEFAULT_GUNS = ['pistol', 'pumpShotgun', 'huntingRifle', 'knife'];
 
 const reasons: Partial<Record<string, string>> = {
-  full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Reload to update the game.',
+  full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
   'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
 };
 const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
 
-const firstTry = (build: string) => { try { if (sessionStorage.getItem('kom-update') === build) return false; sessionStorage.setItem('kom-update', build); return true; } catch { return false; } };
+const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
 
 const underfoot = newFooting();
 export async function run(params: URLSearchParams) {
