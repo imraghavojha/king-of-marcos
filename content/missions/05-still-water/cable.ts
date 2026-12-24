@@ -102,8 +102,8 @@ export const FOOT: Vec3 = spot(3, 0, 9);
 const aboard = (c: C, p: PlayerState) => { const { p: at } = poseOf(c, 'ours'); return flat(p.position, at) < 1.9 && Math.abs(p.position[1] - at[1]) < 1.6; };
 /** With both feet in it, and not only at its door. */
 const inside = (c: C, p: PlayerState) => { const [x, y, z] = toLocal(poseOf(c, 'ours'), p.position); return Math.abs(x) < 1 && Math.abs(z) < 1.45 && Math.abs(y) < 1.6; };
-/** Friends on the stairs or on the platform get this long, anew with each one who gets in: the crates take one at a time. Nobody is waited for who is further off. */
-const WAITS = 10;
+/** Friends on the stairs or on the platform get this long, anew with each one who gets in: the crates take one at a time, and from the foot of the tower it is fifteen seconds and more. Nobody is waited for who is further off. */
+const WAITS = 20;
 /** What the old man wants. He has his hand on the hood, and shows with the other. */
 export function wants(c: C) {
   const k = c.counters, man = calm(c, 'keeper');
@@ -135,6 +135,7 @@ export function rides(c: C) {
     cue(c, 'cable/goes');
     quiet(c);
     c.act({ piece: 'bar', do: 'start' }); c.act({ piece: 'ours', do: 'start' }); c.act({ piece: 'theirs', do: 'start' }); }
+  if (k['cable/goes'] === undefined) climbs(c);
   const t = since(c, 'cable/goes');
   if (t < 0) return;
   const riding = up(c).some((p) => aboard(c, p));
@@ -165,10 +166,23 @@ export function rides(c: C) {
 export const home = (c: C) => (c.counters['keeper/gone'] !== undefined && c.counters['cable/goes'] === undefined) || since(c, 'cable/home') > 0.5 || (since(c, 'cable/there') > 1 && !up(c).some((p) => aboard(c, p)));
 /** Up to the empty cabin, and then in it for as long as somebody is. */
 export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : step(c));
-/** One landing after the other. Whoever stands right under the cabin sees no way up from there. */
+/** One landing after the other. Whoever stands right under the cabin sees no way up from there. First for whoever is highest, and once the lever is pulled for the last one down there. */
+const climber = (c: C) => {
+  const here = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1]);
+  const p = c.counters['cable/pulled'] === undefined ? here[0] : here.filter((q) => !inside(c, q)).at(-1) ?? here[0];
+  return p;
+};
+/** Which landing he needs next, looked at only while he stands: with every hop at a crate the arrow would jump to the next one and back. */
+function climbs(c: C) {
+  const p = climber(c), k = c.counters;
+  if (!p) { delete k['cable/landing']; return; }
+  if (p.stance === 'air' || p.stance === 'mantle') return;
+  const y = p.position[1] - TOWER[1], next = STAIR.findIndex(([, top]) => y < top - 0.2);
+  k['cable/landing'] = next < 0 ? STAIR.length : next;
+}
 function step(c: C): Vec3 {
-  const p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
-  if (!p) return FOOT;
-  const y = p.position[1] - TOWER[1], next = STAIR.find(([, top]) => y < top - 0.2);
+  const k = c.counters['cable/landing'];
+  if (k === undefined) return FOOT;
+  const next = STAIR[k];
   return next ? toWorld({ r: turn(ROPE), p: TOWER }, [next[0], next[1] + 0.02, 6.3]) : LEVER;
 }
