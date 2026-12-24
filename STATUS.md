@@ -1,8 +1,8 @@
 state: ready
-step: patches 1, 1b, 2 and 3 of the network faults are in tests/needs/net/ (README.md there); the horse, the use key and 02 out/9 come next
+step: all patches of the network faults are in tests/needs/net/ (README.md there); the last check with all of them together is running
 ## Repairs of the network faults (build 4866962e)
 Patches one by one in `tests/needs/net/`, with cause, proof, test and owner in its `README.md`. The engine in this branch is unpatched.
-Ready: `1-load`, `1b-dragged-on-the-load` (needs 1), `2-told`, `3-locked-door`. Still to come: 4 the horse, 5 the use key, 6 the hang in 02 `out/9`.
+Ready: `1-load`, `1b-dragged-on-the-load`, `2-told`, `3-locked-door`, `4-horse`, `5-use-key`, `6-hung-by-hand`, in this order.
 
 **Needs from others:** `src/client/stage/heave.ts:178` draws moving pieces at the player's own clock, but friends and soldiers at the clock of the playout.
 On a load at 11 to 16 m/s friends are drawn about ten ticks, 3.7 to 5 m, behind it. Found by reading and calculating, not seen in a picture. Not patched, not asked for.

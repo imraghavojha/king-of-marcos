@@ -1,0 +1,121 @@
+diff --git a/src/shared/stunts.ts b/src/shared/stunts.ts
+index b5c020d2..1115308c 100644
+--- a/src/shared/stunts.ts
++++ b/src/shared/stunts.ts
+@@ -54,7 +54,7 @@ interface Wish {
+ }
+ const soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+ 
+-function place(course: Course, on: number, u: number, off: number, depth: number): Vec3 {
++export function place(course: Course, on: number, u: number, off: number, depth: number): Vec3 {
+   const e = course.edge(on), a = e.a;
+   return [a[0] + e.tx * u + e.ox * off, a[1] + e.ty * u - depth, a[2] + e.tz * u + e.oz * off];
+ }
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index 9d9c895d..aca60bed 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -40,6 +40,7 @@ import { Runtime } from './runtime.ts';
+ import { initial, LIMIT, type State } from './state.ts';
+ import { letGo } from './drag.ts';
+ import { enter, drive, exit, parkedFootprints, settle } from './vehicles.ts';
++import { HANG, OFF, place } from '../shared/stunts.ts';
+ import { World } from './world.ts';
+ import { Walls } from './panels.ts';
+ export { emptySoldiers } from './state.ts';
+@@ -90,6 +91,8 @@ export interface Sim {
+   restore(checkpoint?: Checkpoint): void;
+ }
+ const missions = new Map<string, Mission>();
++/** What he does with both hands on an edge. */
++const ON_EDGE: readonly string[] = ['hang', 'held', 'grip', 'pull', 'lift'];
+ export function registerMission(mission: Mission) {
+   missions.set(mission.id, mission);
+ }
+@@ -308,7 +311,7 @@ export class Game implements Sim {
+     this.restored = true;
+   }
+   /** Where everybody is, on foot or in what he rides. */
+-  private places() { return this.s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : this.s.vehicles[p.vehicle]).position] as Vec3 })); }
++  private places() { return this.s.players.map((p) => ({ id: p.id, seat: p.vehicle, stunt: p.stunt, at: [...(p.vehicle === null ? p : this.s.vehicles[p.vehicle]).position] as Vec3 })); }
+   /** When the mission moved somebody last, and where to. */
+   private put = new Map<number, { time: number; at: Vec3 }>();
+   /** The last tick in which somebody took a step. */
+@@ -328,8 +331,13 @@ export class Game implements Sim {
+       if (kit[i].moves?.length !== 0) this.stepped.set(id, time);
+       if (seat === null && p.seat === null && Math.hypot(...p.at.map((v, n) => v - at[n])) >= 1.3 + 1.2 * steps) tell(id);
+     }
+-    for (const { id, seat, at } of turn) {
++    for (const { id, seat, at, stunt } of turn) {
+       const i = this.playerIndex(id), p = this.s.players[i];
++      // Hung on an edge by hand he still stands where he stood, and the next ticks take him there. His own screen lets him run on.
++      if (this.lag && p?.stunt && ON_EDGE.includes(p.stunt.kind) && !(stunt && ON_EDGE.includes(stunt.kind) && stunt.on === p.stunt.on)) {
++        const to = place(this.world.course!, p.stunt.on, p.stunt.u, OFF, HANG);
++        if (Math.hypot(...to.map((v, n) => v - p.position[n])) > 0.3) tell(id);
++      }
+       // He has pulled at a door that is locked: in and out again in one tick, and that was his own doing.
+       if (p && seat !== null && p.vehicle === null && start.some((o) => o.id === id && o.seat === null)) continue;
+       // Into a car or onto a horse he gets for all to see. Out of one he can only be taken.
+diff --git a/tests/net/hung.test.ts b/tests/net/hung.test.ts
+new file mode 100644
+index 00000000..6b6dee44
+--- /dev/null
++++ b/tests/net/hung.test.ts
+@@ -0,0 +1,57 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import type { CourseDef } from '../../src/shared/course.ts';
++import type { InputFrame } from '../../src/shared/types.ts';
++import type { Game, Mission } from '../../src/sim/index.ts';
++import { polygon } from '../../src/sim/region.ts';
++import { arena } from '../sim/arenas.ts';
++import { Evening, LINES } from './friends.ts';
++
++/** A roof with a lip, as at the end of the breaking bridge in mission 2. */
++const course: CourseDef = {
++  pieces: [{ id: 'roof', at: [0, 20, 5], blocks: [{ at: [0, -5, 0], half: [6, 5, 5] }], keys: [] }],
++  edges: [{ id: 'lip', a: [-5, 20, 0], b: [5, 20, 0], out: [0, -1], reach: 2.5 }],
++};
++/** The mission lets nobody off the bridge: whoever comes near the lip has it in his hands again. */
++const bridge = () => {
++  let g: Game | null = null, hung = 0, next = 0;
++  const done = () => {
++    const p = g?.s.players[0];
++    if (!g || !p) return false;
++    if (p.stunt || g.s.time < next || p.position[2] > 3) return false;
++    p.stunt = { kind: 'hang', on: 0, u: Math.max(0.4, Math.min(9.6, p.position[0] + 5)), t: 0, n: 0, face: Math.PI };
++    p.velocity = [0, 0, 0];
++    p.stance = 'mantle';
++    next = g.s.time + 90;
++    hung++;
++    return false;
++  };
++  return {
++    mission: arena({ start: [0, 20, 3], course, areas: { roof: polygon([[-90, -90], [90, -90], [90, 90], [-90, 90]], 0, 60) } as Mission['areas'], acts: [{ id: 'one', region: ['roof'], beacon: null, quiet: true, done }] as unknown as Mission['acts'] }),
++    begins: (game: Game) => { g = game; }, get hung() { return hung; },
++  };
++};
++/** Runs to and fro behind the lip, never over it by himself, and pulls himself up again. */
++const runs = (t: number): Partial<InputFrame> => ({ yaw: 0, moveX: t % 60 < 30 ? 1 : -1, moveY: t % 24 < 12 ? 0.6 : -0.6 });
++
++for (const ping of [80, 150]) test(`whom the mission hangs on an edge is told so, once, at ${ping} ms`, async () => {
++  const s = bridge(), e = new Evening(LINES[ping], 1, { mission: s.mission });
++  await e.arrive('arena');
++  await e.arrive();
++  const { game, friends: [f, other] } = e;
++  f.hand = other.hand = () => ({});
++  await e.run(1.7);
++  f.pulls.length = f.steps = 0;
++  f.heard.clear();
++  s.begins(game);
++  f.hand = runs;
++  await e.run(16);
++  f.hand = () => ({});
++  s.begins(null as never);
++  await e.run(1);
++  const told = f.heard.get('moved 0')?.length ?? 0, untold = f.pulls.filter((p) => p.metres > 0.3 && p.why !== 'put somewhere');
++  e.end();
++  assert.ok(s.hung >= 4, `he is hung there ${s.hung} times`);
++  assert.equal(told, s.hung);
++  assert.deepEqual(untold.map((p) => `${p.why} ${p.metres.toFixed(2)} m`), []);
++});
