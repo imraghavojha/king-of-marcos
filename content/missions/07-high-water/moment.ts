@@ -195,7 +195,10 @@ function look(c: C, first: number) {
 export function pointer(c: C): Vec3 | null {
   if (c.big === '') {
     // From the wagon round along the east bank, not through them.
-    const p = host(c).s.players.filter(alive).sort((a, b) => a.position[2] - b.position[2])[0]?.position;
+    const first = host(c).s.players.filter(alive).sort((a, b) => a.position[2] - b.position[2])[0], p = first?.position;
+    // No bus gets up there. Whoever still sits in it is shown where to get out: beside it, towards the dam.
+    const ride = first && first.vehicle !== null && host(c).s.vehicles.find((v) => v.id === first.vehicle);
+    if (ride) return [ride.position[0], ride.position[1], ride.position[2] - 4];
     return p && along(p[0], p[2]).s > 34 ? (p[1] < -42.2 || p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
   }
   if (c.big === 'pin') return PIN;

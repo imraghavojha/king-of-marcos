@@ -120,6 +120,9 @@ The water stands 2.76 m higher, up to the steps of the river centre. 32 s up, 46
 ## Rules that are easy to break
 
 - **`fleeX` and `fleeZ` have two owners.** For a man of the files (pose `patrol`) they are metres down the bed and metres from its middle. While the engine makes him run they are the place on the map he runs to. `own()` empties them whenever somebody comes back, `left()` is the only question to ask. A 458 read as metres stopped the evening of four friends.
+- **`room.ts`: after the rout two who have stopped on one spot shuffle apart.** The engine only keeps those apart who march or fight.
+- **Hands (`ARMS` in lake.ts).** The place where one takes hold of the horse and of the man on the shed comes towards whoever is nearest. In the middle of her body, or behind the boards, nobody on foot got the word "Help".
+- **Whoever sits in the bus after the drum is pointed at the ground beside it.** The way up the bank is none for a bus.
 - **`gestures(g)` runs once a tick, in `life()`.** Swimming, drifting in the jacket and lying hurt on the shore all go through it. A second call would let the time of a gesture run twice.
 - **The posts on the banks** (`nests`, plan `nest`) have to be woken, `pose: 'join'`, or the plan never takes them. The one in the west leaves when the drum begins: whoever beats it stands still, and everybody who came back from a save stood in front of its bolts again.
 

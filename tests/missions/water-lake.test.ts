@@ -337,3 +337,37 @@ test('the one who was held by his boots walks as far as the grass, and lies down
   assert.equal(gestureOf(g, i), 'hurt');
   assert.ok(g.s.army.view.y[i] > RIVER, 'on the grass');
 });
+
+test('whoever has got out of the boat can help as well: from below the eaves of the shed, and with the horse', () => {
+  const g = start('lake');
+  run(g, 1);
+  // Close to the wall, at its corner, and beside the boat. The boat lies where one gets out.
+  for (const [id, by, feet] of [['roof', [472.4, 158.7], [[473, 154.2], [472.9, 155.4], [470.5, 152]]], ['horse', [460, 145], [[458.9, 142], [455.7, 139.4]]]] as const)
+    for (const at of feet) {
+      moor(g, by[0], by[1]);
+      const p = g.s.players[0], y = Math.max(g.world.groundHeight(at[0], at[1], -39.5), g.world.waterHeight(at[0], at[1]) - 1.5), seen = new Set<unknown>();
+      for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30); seen.add(p.use); }
+      assert.ok(seen.has('work'), `${id} from ${at.join()}: ${[...seen].join()}`);
+    }
+});
+
+test('whoever cannot get off the timber bridge stands there and does not run on one spot', () => {
+  const g = start('lake', 2), a = g.s.army, v = a.view, runs = new Map<number, number>();
+  run(g, 1);
+  moor(g, 452, 176);
+  run(g, 8, { until: () => g.s.told.some((t) => t.id === 'lake/ours') });
+  const group = a.groups.indexOf('holdouts'), at = new Map<number, [number, number]>();
+  let worst = 0;
+  // Where the river comes out from under the lake. From there on, they all want off the planks.
+  run(g, 45, { each: () => {
+    moor(g, 465, 95);
+    for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0) {
+      const was = at.get(i), now = [v.x[i], v.z[i]] as [number, number], moves = !was || Math.hypot(now[0] - was[0], now[1] - was[1]) > 0.5;
+      if (moves) at.set(i, now);
+      runs.set(i, moves || !['run', 'walk'].includes(ANIMS[v.anim[i]]) ? 0 : (runs.get(i) ?? 0) + 1);
+      worst = Math.max(worst, runs.get(i)!);
+    }
+  } });
+  assert.ok(at.size >= 12, `${at.size} on it`);
+  assert.ok(worst < 90, `one ran for ${worst / 30} s without getting anywhere`);
+});

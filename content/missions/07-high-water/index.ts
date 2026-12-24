@@ -12,6 +12,7 @@ import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
 import { COUNTER, KAYAK } from './shallows.ts';
 import { edge } from './edge.ts';
+import { room } from './room.ts';
 import { drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
@@ -20,7 +21,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), edge(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },

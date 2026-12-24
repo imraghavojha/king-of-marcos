@@ -634,3 +634,35 @@ test('nobody shoots from the west bank at whoever beats the drum', () => {
   const v = g.s.army.view, a = g.s.army;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'nest') assert.equal(v.pose[i], 7);
 });
+
+test('whoever sits in the bus after the drum is shown where to get out, and then the way up', () => {
+  const g = start();
+  startAt(g, 'water');
+  run(g, 0.5);
+  const bus = g.s.vehicles.find((o) => o.tag === 'gate')!, p = g.s.players[0];
+  bus.position = [474.8, g.world.groundHeight(474.8, 96.3, -42), 96.3];
+  p.position = [...bus.position]; p.vehicle = bus.id; p.stance = 'driving'; bus.occupants = [p.id];
+  run(g, 0.2);
+  const out = pointer(ctx(g))!, gap = (to: Vec3) => Math.hypot(to[0] - bus.position[0], to[2] - bus.position[2]);
+  assert.ok(gap(out) < 5, `${gap(out)} m from the bus`);
+  p.vehicle = null; p.stance = 'stand'; bus.occupants = [];
+  assert.ok(pointer(ctx(g))![1] > -42 && gap(pointer(ctx(g))!) > 6);
+});
+
+test('two who have stopped on one spot after the rout make room for each other, and nobody else is moved', () => {
+  const g = start(), m = ctx(g).counters;
+  startAt(g, 'water');
+  run(g, 1, { at: LAWN });
+  g.runtime.act({ spawn: { unit: 'levy', at: [470, -41.2, 200], count: 4, group: 'lot', pose: 'spectate' } });
+  run(g, 0.2, { at: LAWN });
+  const a = g.s.army, v = a.view, lot = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'lot');
+  assert.equal(lot.length, 4);
+  m['bed/rout'] ??= g.s.time;
+  const [i, j, far] = lot;
+  for (const n of [i, j]) { v.x[n] = 470; v.z[n] = 200; v.y[n] = g.world.groundHeight(470, 200, -40); }
+  v.x[far] = 474; v.z[far] = 200; v.y[far] = g.world.groundHeight(474, 200, -40);
+  const was = [v.x[far], v.z[far]];
+  run(g, 1.5, { at: LAWN });
+  assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.3, `${Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j])}`);
+  assert.ok(Math.hypot(v.x[far] - was[0], v.z[far] - was[1]) < 0.05, 'moved');
+});

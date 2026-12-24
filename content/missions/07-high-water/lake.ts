@@ -175,6 +175,12 @@ function hands(c: C) {
     const id = 'save/' + s.id, prop = g.s.props.find((p) => p.id === id), at = where(c, s);
     if (!prop) continue;
     if (s.floats || s.id === 'bus') prop.position = [at[0], Math.min(at[1] + (s.floats ? 0.9 : 0), LAKE + 1.2), at[2]];
+    // A hand held out: on the side somebody comes from, never inside the horse and never behind the boards of the shed.
+    const arm = ARMS[s.id];
+    if (arm) {
+      const p = up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0]?.position ?? at, d = flat(p, at) || 1, k = Math.max(s.id === 'horse' ? arm : 0, Math.min(arm, d - 0.3)) / d;
+      prop.position = [at[0] + (p[0] - at[0]) * k, prop.position[1], at[2] + (p[2] - at[2]) * k];
+    }
     const work = m['work/' + id] ?? 0;
     if (state(c, s) !== undefined) continue;
     if (work > 0) {
@@ -220,6 +226,8 @@ function reins(c: C) {
 }
 /** Metres a second. */
 const SWIMS = 4.4;
+/** How far from their middle one can take hold of those who have something around them. */
+const ARMS: Record<string, number> = { horse: 1.7, roof: 3 };
 
 // ---- What floats
 /** The door, and the man on it. It waits for somebody, and not for ever. */
@@ -368,6 +376,8 @@ function holdouts(c: C) {
       const room = (DECK.to[0] - DECK.from[0]) / men.length, own = DECK.from[0] + room * (n + 0.5), x = Math.max(own - room * 0.3, Math.min(own + room * 0.3, v.x[i]));
       if (v.water[i] || v.x[i] !== x || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
         v.x[i] += Math.max(-0.25, Math.min(0.25, x - v.x[i])); v.z[i] = Math.max(DECK.from[1] - 0.45, Math.min(DECK.from[1] + 0.45, v.z[i])); v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -38.4); v.water[i] = 0;
+        // There is no way on. He stands and looks across, he does not run against nothing.
+        if (v.anim[i] === code('run') || v.anim[i] === code('walk')) v.anim[i] = code('brace');
       }
       return;
     }
