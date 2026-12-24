@@ -33,6 +33,8 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
+| run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
+| run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
 | road/column | Thirty men cross the road on foot. |
@@ -1948,6 +1950,25 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | bridge/tips | The whole tower leans, and everything on it slides. |
 | tower/falls | It goes over along the drive. |
 | tower/lands | Timber and dust on the road. |
+
+**The other line** (`13-bus-loop/turn.ts`, the sign drawn by `stage/missions/13-life.ts`)
+
+| Signal or prop | What the player sees |
+|---|---|
+| other/comes | Nothing yet. A few of the king's men set out for the end of a queue, from where nobody looks. |
+| other/stands | They stand one behind the other at the stop sign, in front of the bus door, arms lowered. Everything around goes quiet. |
+| stopsign | A bus stop's sign on a light post. It can be taken, and put down where there is room for a line. The prop is wherever the sign is. |
+| other/up | Somebody has it in the hands. They follow. |
+| other/down | It stands on the ground again. |
+| other/waits | They have lost sight of it and stop. The first one looks for it. |
+| first | The first of them. Holding use beside him explains what the line is for. |
+| other/asks | The talk begins. |
+| other/taxes | It is over. They turn round, all of them, and walk away quickly. |
+| other/led | They stand behind the sign, out of everybody's way, and stay there. |
+| other/bored | They have had enough and go home. |
+| other/fight | They remember what they are. |
+| other/won | Nobody of them is near the line any more. |
+| other/over | The way to the door is free, and the war goes on. The last group waits a minute to be fetched, then sets out by itself. |
 
 **Life** (`13-bus-loop/life.ts`, drawn by `stage/missions/13-life.ts`)
 

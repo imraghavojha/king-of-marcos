@@ -2,7 +2,7 @@ import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { belt } from './ride.ts';
-import { mark } from '../06-home-court/host.ts';
+import { mark, since } from '../06-home-court/host.ts';
 import { BENCH, furniture, room, yaw, GAP } from './places.ts';
 
 // The violet sign over the door, and the two benches. The sign is the building's own: the men on the roof have it on ropes
@@ -10,6 +10,9 @@ import { BENCH, furniture, room, yaw, GAP } from './places.ts';
 type C = MissionContext;
 const from = room(0, 0), way = (x: number, depth: number, up: number): Vec3 => { const p = room(x, depth, up); return [p[0] - from[0], p[1] - from[1], p[2] - from[2]]; };
 const FOOT: Vec3 = room(0, -9.49, 3.37);
+/** Seconds between the last word at the table and the sign. Long enough for him to finish his sentence, for the men on the roof
+ * to shout, and for everybody down there to hear that they have to get up, before anything falls. */
+export const LEAD = 3.2;
 /** Seconds after the start. */
 export const T = { roof: 3.7, through: 6, hangs: 6.7, tears: 11.4, down: 12.1 };
 const keys: Key[] = [
@@ -72,5 +75,5 @@ export function upend(c: C) {
 }
 /** The sign starts to come, whoever is to blame. */
 export function letGo(c: C) {
-  if (mark(c, 'sign/start')) c.act({ piece: 'sign', do: 'start' });
+  if (since(c, 'truce/end') >= LEAD && mark(c, 'sign/start')) c.act({ piece: 'sign', do: 'start' });
 }

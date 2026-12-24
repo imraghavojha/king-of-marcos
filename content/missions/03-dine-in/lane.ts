@@ -97,6 +97,14 @@ export function fooled(c: C) {
   if (n['keys/early'] !== undefined && t > 14) seen = true;
   if (seen || post || (n['push/x'] !== undefined && c.work('push') > 0.3) || n['van/go'] !== undefined || t > LASTS) wake(c, seen || !!post);
 }
+/** As long as nobody has noticed: not across the front, where all of them are running to, but through the kitchen. */
+const SIDE: readonly Vec3[] = [areas.back.center, room(-10, 11), room(-28, 2)];
+export function unseen(c: C): Vec3 | null {
+  const n = c.counters, k = n['lane/leg'] ?? 0;
+  if (n['lane/loud'] !== undefined || k >= SIDE.length) return null;
+  if (alive(c).some((p) => flat(p.position, SIDE[k]) < 3 || (k ? flat(p.position, areas.van.center) < flat(SIDE[k], areas.van.center) : !indoors(p.position, 0.6)))) { n['lane/leg'] = k + 1; return unseen(c); }
+  return SIDE[k];
+}
 /** Not all three hundred turn round at once. The nearest do, and then the camp's own order has them again. */
 function wake(c: C, seen: boolean) {
   const g = host(c), a = g.s.army, v = a.view;
@@ -113,5 +121,5 @@ function wake(c: C, seen: boolean) {
   for (const f of FILES) { for (const i of slotsOf(c, f)) a.passive[i] = 0; c.act({ group: f, pose: 'guard' }); }
   if (list.length > turn) c.act({ group: 'house', pose: 'guard' });
   c.act(cue('lane/loud'));
-  c.act(lines.there);
+  c.act(c.near('van', 14) ? lines.there : lines.outHere);
 }

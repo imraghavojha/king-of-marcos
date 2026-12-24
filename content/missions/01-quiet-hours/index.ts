@@ -2,6 +2,7 @@ import type { Action, Encounter, Mission, MissionContext } from '../../../src/si
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } from './places.ts';
 import { drive, onward, sights } from './drive.ts';
+import { dress, shy } from './dropped.ts';
 import { host } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { big, course, drivenHome, run, runAreas, way } from './run.ts';
@@ -318,6 +319,7 @@ export default {
           id: 'moment',
           when: (c) => {
             run(c);
+            shy(c);
             return false;
           },
           actions: [],
@@ -401,6 +403,8 @@ export default {
         {
           id: 'ways',
           when: (c) => {
+            dress(c);
+            shy(c);
             if (!c.used('leads')) for (const [n, name] of WAYS.entries()) if (c.near(areas[name].center, areas[name].radius + 2)) c.counters['way/came'] = n + 1;
             return false;
           },
@@ -446,6 +450,8 @@ export default {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
           id: 'battery',
           when: (c) => {
+            dress(c);
+            shy(c);
             // It can burn and look like it. It is not lost in six seconds while they fight for it.
             const t = c.vehicle('truck');
             if (t && t.health > 0) {

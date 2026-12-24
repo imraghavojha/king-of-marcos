@@ -10,3 +10,8 @@ test('a pushed body stays near the game, leaves the aim alone, comes to rest and
   const run = spawnSync(process.execPath, ['tools/characters/physical/check.mjs', folder], { cwd: root, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout + run.stderr);
 });
+
+for (const how of ['crowd', 'slow']) test(`many soldiers die, ${how}: twelve bodies at most, nobody stuck, lost or left out of the picture`, () => {
+  const run = spawnSync(process.execPath, ['tools/characters/physical/many.mjs', how], { cwd: root, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+});

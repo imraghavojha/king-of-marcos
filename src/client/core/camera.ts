@@ -36,6 +36,8 @@ export class ChaseCamera {
   private back = 2.4;
   private pace = 0;
   private low = 0;
+  /** Metres the lens hangs behind him, x and z. */
+  private trail = [0, 0];
   /** Siege engines are soldiers to the simulation, so rays through the world don't meet them. The game hands them over here. */
   army: SoldierView | null = null;
   /** 1 in the middle of a crowd. The lens then rises and looks over the heads, or the picture is full of other men's backs. */
@@ -142,7 +144,9 @@ export class ChaseCamera {
     const pitch = this.pitch - this.tip + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
 
     const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-    const pivot: Vec3 = [shown[0], this.floor + this.height, shown[2]];
+    // He sets off first and the lens after him; when he stops it comes up and settles. Aiming, it is on him to the millimetre.
+    const lag = driving || calm.matches ? 0 : 0.05; for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
+    const pivot: Vec3 = [shown[0] - this.trail[0] * (1 - z), this.floor + this.height, shown[2] - this.trail[1] * (1 - z)];
     const wantSide = driving ? 0 : (0.5 + 0.12 * z) * this.side, sign = Math.sign(wantSide) || 1;
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     let beside = Math.max(0, Math.min(Math.abs(wantSide), room));
@@ -159,7 +163,7 @@ export class ChaseCamera {
     const base: Vec3 = [over[0], over[1] + this.lift, over[2]];
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
-    const far = 2.3 + 0.5 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
+    const far = 2.3 + 0.78 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;

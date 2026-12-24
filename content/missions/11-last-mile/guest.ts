@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { aboard, driven, forget, loose, own, ours, point, type Car } from './bed.ts';
+import { aboard, driven, forget, loose, own, saddle, ours, point, type Car } from './bed.ts';
 import { areas, HALVES, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
 import { spotOn, street } from './riders.ts';
@@ -76,7 +76,7 @@ export function takes(c: C) {
     forget(c, id);
     // Clear of your bumper until he has pulled away.
     g.s.army.deck[i] = car.id + 1;
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     [v.x[i], v.y[i], v.z[i]] = p.at;
     c.counters.her = HER.taken;
     c.counters['her/by'] = id;
@@ -112,7 +112,7 @@ function gallop(c: C) {
   const clear = c.tick - counters['her/since'] > 75;
   if (clear) a.deck[i] = 0;
   else a.deck[i] = (counters['her/car'] ?? 0) + 1;
-  v.flags[i] |= 8;
+  saddle(g, i, true);
   v.anim[i] = anim.mountedCharge;
   v.phase[i] = (c.tick % 14) / 14;
   const p = c.nearest([v.x[i], v.y[i], v.z[i]]), far = p ? Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) : 99, s = here(c, [v.x[i], v.y[i], v.z[i]]);
@@ -136,7 +136,7 @@ function gallop(c: C) {
     delete counters['her/by'];
     counters['her/pull'] = 0;
     loose(g, i);
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     stand(c, [v.x[i], v.y[i], v.z[i]]);
     counters['her/safe'] = c.tick + 25 * 30;
     c.act({ signal: 'guest/falls' });
@@ -149,7 +149,7 @@ function gallop(c: C) {
   if (beside && counters['her/reach'] === 2) c.act({ signal: 'guest/reaches' });
   if (beside && counters['her/reach'] > 50) {
     delete counters['her/by'];
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     a.steady[i] = a.calm[i] = a.passive[i] = 0;
     c.act({ group: a.groups[a.group[i]], pose: 'join' });
     seat(c, beside);
@@ -243,7 +243,6 @@ export function guest(c: C) {
   if (s === HER.taken) return gallop(c);
   if (s === HER.car) {
     const car = carOf(c)!;
-    if (since(c, 'lid') > 26 && ours(c, car) && mark(c, 'said/drives')) c.act(lines.drives);
     if (car.health > 0 && ours(c, car)) {
       counters['her/left'] = c.tick;
       return;

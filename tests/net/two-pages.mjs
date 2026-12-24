@@ -14,6 +14,8 @@ const out = process.argv[2] ?? 'reports/net/two-pages', port = 9100 + Math.floor
 await mkdir(out, { recursive: true });
 let game, vite, browser, end, copy;
 const note = (text) => { said.push(text); console.log(text); };
+/** A picture is for whoever reads the report. On a busy machine one may be missing. */
+const shoot = (page, name) => page.screenshot({ path: `${out}/${name}.png`, timeout: 90_000 }).catch(() => note(`no picture ${name}, the machine is too busy`));
 try {
   // Nothing is started before it is our turn, so that a long queue costs nobody anything.
   end = await takeTurn('picture');
@@ -53,14 +55,14 @@ try {
   await click(host, 'Play');
   await click(host, 'With friends');
   await began(host);
-  await host.screenshot({ path: `${out}/1-host.png` });
+  await shoot(host, '1-host');
   // A person presses Escape, and the browser itself takes the mouse back from the page. Keys from a script do not do that, so it is done here.
   // Escape on top of it would close the menu again.
   await host.waitForFunction(() => document.pointerLockElement, null, { timeout: 30_000 });
   await host.evaluate(() => document.exitPointerLock());
   const code = await host.evaluate(() => window.__game.net.code);
   await click(host, code);
-  await host.screenshot({ path: `${out}/2-code.png` });
+  await shoot(host, '2-code');
   const link = await host.evaluate(() => navigator.clipboard.readText());
   assert.equal(link, `${base}/?join=${code}`, 'the link is the address and the code, nothing else');
   await click(host, 'Resume');
@@ -80,8 +82,8 @@ try {
   for (const yaw of [0, Math.PI / 2, Math.PI / 2, Math.PI / 2]) { await guest.evaluate((turn) => { window.__game.input.scripted.yaw = turn; }, yaw); await guest.waitForTimeout(1200); }
   await guest.evaluate(() => { window.__game.input.scripted.moveY = 0; });
   await guest.waitForTimeout(1200);
-  await host.screenshot({ path: `${out}/3-host-together.png` });
-  await guest.screenshot({ path: `${out}/4-guest-together.png` });
+  await shoot(host, '3-host-together');
+  await shoot(guest, '4-guest-together');
   const [a, b, seen] = [await see(host), await see(guest), await guest.evaluate(() => window.__seen)];
   const apart = Math.hypot(...a.players.find((p) => p.id === b.me).at.map((v, i) => v - b.own[i]));
   note(JSON.stringify({ mission: '01-quiet-hours', host: { ...a, players: a.players.length }, guest: { ...b, players: b.players.length }, walked: +seen.walked.toFixed(2), worstCorrection: +seen.worst.toFixed(3), apart: +apart.toFixed(3) }));
@@ -93,7 +95,7 @@ try {
   await began(guest);
   const again = await see(guest);
   note(`after closing and opening the link again: player ${b.me} is player ${again.me}, ${again.players.length} players`);
-  await host.screenshot({ path: `${out}/5-host-after.png` });
+  await shoot(host, '5-host-after');
 
   if (errors.length) note('errors: ' + [...new Set(errors)].slice(0, 12).join('\n  ').slice(0, 2500));
   assert.ok(a.webgpu && b.webgpu, 'both pages draw with WebGPU');
