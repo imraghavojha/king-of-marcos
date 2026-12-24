@@ -149,7 +149,7 @@ export default {
         says('where', (c) => c.elapsed > 3 && c.elapsed < 40 && !!c.near('bus', 24) && !ids.some((id) => called(c, id)), lines.driver2),
         says('what', (c) => {
           const t = rolling(c.piece('roller'));
-          return c.piece('roller') > 0 && !!c.looks([t[0], t[1] + 13, t[2]], 150);
+          return c.piece('roller') > 0 && !rolled(c) && !!c.looks([t[0], t[1] + 13, t[2]], 150);
         }, lines.tower),
       ],
       // About the tower, so only while it is still on its way, and only once.
@@ -165,9 +165,10 @@ export default {
       // Dusk. What is left of the day is a strip behind the tower.
       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
       quiet: true,
-      beats: [...towerParts, alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      beats: [...towerParts, alive('life', life), says('full', (c) => c.elapsed > 0.5 && c.big === '', lines.full, 5)],
       big: bridge,
-      nudge: () => [lines.idleTower],
+      // Not to somebody who stands there already, and not for ever.
+      nudge: (c) => (c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) || (c.counters.told = (c.counters.told ?? 0) + 1) > 3 ? [] : [lines.idleTower]),
       done: (c) => c.id === 'tower' && c.big === 'over',
     },
     {
@@ -195,11 +196,11 @@ export default {
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
         // At the bus, where the wheel is. On the roof it would be an order nobody can follow.
-        { id: 'sit', when: (c) => ids.every((id) => queued(c, id)) && here(c, 14), actions: [lines.go] },
-        { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), actions: [lines.late] },
+        says('sit', (c) => ids.every((id) => queued(c, id)) && here(c, 14), lines.go, 10),
+        says('van', (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), lines.late, 6),
         // Somebody sits there and nothing happens. Then, once it rolls, which way.
-        { id: 'pedal', when: (c) => { const n = c.counters; n.seated = driven(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, actions: [lines.pedal] },
-        { id: 'route', when: (c) => { if (driven(c) && rolls(c)) mark(c, 'bus/rolls'); return since(c, 'bus/rolls') > 3; }, actions: [lines.route] },
+        says('pedal', (c) => { const n = c.counters; n.seated = driven(c) && !rolls(c) ? (n.seated ?? 0) + 1 : 0; return n.seated > 240 && n['bus/rolls'] === undefined; }, lines.pedal),
+        says('route', (c) => { if (driven(c) && rolls(c)) mark(c, 'bus/rolls'); return since(c, 'bus/rolls') > 3; }, lines.route, 6),
         { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },

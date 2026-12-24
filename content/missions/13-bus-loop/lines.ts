@@ -24,9 +24,9 @@ export const lines = {
   seat: say('driver', 'That’s my seat. The garage is that way.'),
   idleTower: say('driver', 'Top deck! It’s going to put that bridge down on the top deck!'),
   bridge: say('raghav', 'It’s aiming at us. That whole bridge is aiming at us.'),
-  hook: say('driver', 'There’s the eye. Get my cable on it and I’ll do the rest!'),
-  winch: say('driver', 'I need that iron eye, and somebody’s winding it up! Get him off that winch!'),
-  ladders: say('aadin', 'Ladders! On the left! Push them off!'),
+  hook: { ...say('driver', 'There’s the eye. Get my cable on it and I’ll do the rest!'), must: true },
+  winch: say('driver', 'Get him off that winch!'),
+  ladders: { ...say('aadin', 'Ladders! On the left! Push them off!'), must: true },
   hooked: say('driver', 'Got it! Hold on. No. Don’t hold on. Run!'),
   quiet: say('dhruv', 'Tell me somebody saw that.'),
   // Out

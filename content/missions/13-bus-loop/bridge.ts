@@ -5,6 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { kickAway } from '../../../src/sim/kick.ts';
 import { lines } from './lines.ts';
+import { hold, once, takes } from './voice.ts';
 
 // Their siege tower, nineteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
 // bridge into the top deck of the garage, and somebody has to go across, because the only place for the cable is on their side.
@@ -114,7 +115,7 @@ export function tower(c: C) {
     const g = host(c);
     for (const p of g.s.players) if (p.vehicle !== null && ['coach', 'second'].includes(g.s.vehicles[p.vehicle]?.tag ?? '')) {
       exit(g, p);
-      if (mark(c, 'said/seat')) c.act(lines.seat);
+      mark(c, 'seat');
     }
   }
   // It has arrived, and somebody is up there.
@@ -135,8 +136,20 @@ export function tower(c: C) {
   if (c.big === 'falls' && mark(c, 'ladders/gone')) for (const { id } of LADDERS) c.act({ setProp: id, active: false });
   climbers(c);
   winch(c);
+  voices(c);
   waves(c);
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
+}
+/** What the steps of the bridge say themselves has the floor, and whatever goes on beside it waits until that has been said. */
+function voices(c: C) {
+  for (const [id, line] of [['comes', lines.bridge], ['across', lines.winch], ['taut', lines.hooked], ['look back', lines.quiet]] as const) if (c.big === id && mark(c, 'voice/' + id)) hold(c, takes(line.line) + 0.4);
+  // The picture of this mission. Nobody says a word over it.
+  if (c.big === 'falls' && mark(c, 'voice/falls')) hold(c, 5);
+  if (since(c, 'seat') >= 0 && c.big === '') once(c, 'seat', lines.seat, 6);
+  if (c.big !== 'across') return;
+  if (since(c, 'climbed') >= 0 && LADDERS.some((_, i) => ladderUp(c, i))) once(c, 'ladders', lines.ladders, 8);
+  // For as long as it hangs there and nobody has it.
+  if (since(c, 'winch/free') >= 0) once(c, 'hook', lines.hook, 20);
 }
 const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder'];
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
@@ -187,7 +200,7 @@ function climbers(c: C) {
     const n = c.counters['climbed/' + i] ?? 0;
     if (!ladderUp(c, i) || n >= most || t < 1.6 + i * 1.3 + n * 3.1 || c.remaining('ladder') > 5) return;
     c.counters['climbed/' + i] = n + 1;
-    if (mark(c, 'said/ladders')) c.act(lines.ladders);
+    mark(c, 'climbed');
     c.act({ spawn: { unit: n % 3 === 1 ? 'manAtArms' : 'levy', at: edge(a, 0.55, 23.1), yaw: YAW, count: 1, group: 'ladder', contingent: 'guild' } });
     // He is on the last rungs, below the edge. One pull, and he comes over it.
     const k = army.view.count - 1, over = edge(a, -1.5);
@@ -203,7 +216,6 @@ function winch(c: C) {
   mark(c, 'winch/free');
   c.act({ signal: 'winch/free' });
   c.act({ setProp: 'eye', active: true });
-  c.act(lines.hook);
 }
 /** The second wave comes out from under the roof, and does not stop at the end of the bridge. */
 function waves(c: C) {
