@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, FURNITURE, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, CORNERS, FURNITURE, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
 import { stages } from './stages.ts';
 
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
@@ -11,7 +11,7 @@ import { stages } from './stages.ts';
 type C = MissionContext;
 /** Whoever is on the ground can still be picked up, so the building waits for them as well. Not for the dead: they come back beside a friend. */
 export const living = (c: C) => c.players.filter((p) => p.health > 0 || p.stance === 'downed');
-export const standing = (c: C) => c.players.filter((p) => p.health > 0);
+export const standing = (c: C) => c.players.filter((p) => p.health > 0 && p.stance !== 'dead');
 export const lowest = (c: C) => Math.min(13, ...living(c).map((p) => floorOf(p)));
 export const highest = (c: C) => Math.max(0, ...living(c).map((p) => floorOf(p)));
 
@@ -55,8 +55,6 @@ export const warned = (c: C, n: number) => since(c, 'warn/' + n) >= 0;
 
 /** The storey each stage begins at. */
 const from = [10, 9, 11, 9, 7, 6, 1];
-/** Corners of the first two stages, in tower metres. */
-const corners = [[-22, 0.4, -9, 16.5], [3, -20, 15, -8]];
 /** Seconds between the stone and the fall. Their hill engine without its sling costs them the time of another stone. */
 const DUST = 7;
 export const patience = (c: C) => DUST + (c.used('sling') ? 9 : 0);
@@ -69,7 +67,7 @@ export function occupied(c: C, n: number) {
     const level = floorOf(p);
     if (level < from[n] - 1) return false;
     if (n > 1) return n < 6 || clearance(p.position[0], p.position[2]) < 8;
-    const [x, y] = inTower(p.position[0], p.position[2]), [a, b, X, Y] = corners[n];
+    const [x, y] = inTower(p.position[0], p.position[2]), [a, b, X, Y] = CORNERS[n];
     return x > a && x < X && y > b && y < Y;
   });
 }
@@ -79,7 +77,7 @@ function clear(c: C, n: number) {
   eachSoldier(c, (i, x, y, z) => {
     if (storey(y) < from[n] || clearance(x, z) > 1) return;
     if (n < 2) {
-      const [a, b] = inTower(x, z), q = corners[n];
+      const [a, b] = inTower(x, z), q = CORNERS[n];
       if (a < q[0] || a > q[2] || b < q[1] || b > q[3]) return;
     }
     gone.push(v.id[i]);
@@ -119,7 +117,7 @@ function stage(c: C, n: number) {
   }
   if (n === 5) c.act({ course: 'lip6', open: false });
   // What was piled up on a floor goes with it.
-  for (const q of [...piles, ...FURNITURE]) if (q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+  for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
 }
 export function follow(c: C) {
   if (!standing(c).length) return;
@@ -261,6 +259,7 @@ export function drops(c: C) {
     n[k] = y;
     if (down < FREE || p.health <= 0) continue;
     hurt(g, p, down > DEADLY ? 1000 : (down - FREE) * 11, [p.position[0], y - 1, p.position[2]]);
-    if (down > DEADLY) p.stance = 'dead';
+    // Unless nothing can hurt him. Somebody dead with health left would be saved like that, and restart for ever.
+    if (down > DEADLY && p.health <= 0) p.stance = 'dead';
   }
 }

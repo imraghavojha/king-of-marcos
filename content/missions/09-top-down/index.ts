@@ -1,4 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { PlayerState } from '../../../src/shared/types.ts';
 import { AWAY, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
@@ -14,8 +15,12 @@ const FALLS = 9;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
-/** One of them has his feet on a floor under this one. Whoever is still falling has not arrived anywhere. */
-const below = (c: C, level: number) => standing(c).some((p) => p.stance !== 'air' && Math.abs(p.velocity[1]) < 3 && floorOf(p) < level);
+/** Whoever is still falling has not arrived anywhere. */
+const landed = (p: PlayerState) => p.stance !== 'air' && Math.abs(p.velocity[1]) < 3;
+/** One of them has his feet on a floor under this one, or hangs on a net. */
+const below = (c: C, level: number) => standing(c).some((p) => landed(p) && floorOf(p) < level);
+/** All of them have. */
+const allBelow = (c: C, level: number) => below(c, level) && living(c).every((p) => (p.health <= 0 || landed(p)) && floorOf(p) < level);
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });
 
@@ -142,7 +147,7 @@ export default {
       ],
       nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
       settle: [cue('nine/quiet')],
-      done: (c) => !!c.counters['guard/found'] || highest(c) < 7,
+      done: (c) => !!c.counters['guard/found'] || allBelow(c, 7),
     },
     {
       id: 'cloth',

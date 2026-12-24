@@ -145,15 +145,25 @@ const heaps: CompiledBuilding[] = piles.map(({ id, level, x }) => {
   };
 });
 export const RACKS = [-8.7, -6.8, -4.6, -2.4];
+/** A railing round the roof, a little in from the coping: whoever runs before he looks is stopped once. Metres and turn, one for each length of 2.1. */
+export const RAILS: [x: number, y: number, turn: number][] = [
+  ...Array.from({ length: 15 }, (_, i): [number, number, number][] => [[-17.7 + 2.1 * i, 14.3, 0], [-17.7 + 2.1 * i, -17.9, 0]]).flat(),
+  ...Array.from({ length: 15 }, (_, i): [number, number, number][] => [[-18.8, -16.5 + 2.1 * i, Math.PI / 2], [12.8, -16.5 + 2.1 * i, Math.PI / 2]]).flat(),
+];
+/** The corners the first two stones take, in tower metres. */
+export const CORNERS = [[-22, 0.4, -9, 16.5], [3, -20, 15, -8]];
+export const cornerOf = ([x, y]: readonly number[]) => CORNERS.findIndex(([a, b, X, Y]) => x > a - 1 && x < X + 1 && y > b - 1 && y < Y + 1);
+const rails = (corner: number) => RAILS.filter((r) => cornerOf(r) === corner).map(([x, y, turn]): [number, number, number, Vec3] => [x, y, turn, [1.05, 0.5, 0.05]]);
 /** What stands about in the big rooms: cover, and nothing anybody walks through. x, y, turn, then half its size. The stage dresses it. */
-export const FURNITURE: { id: number; level: number; surface: Panel['surface']; list: [x: number, y: number, turn: number, half: Vec3][] }[] = [
+export const FURNITURE: { id: number; level: number; stage?: number; surface: Panel['surface']; list: [x: number, y: number, turn: number, half: Vec3][] }[] = [
+  { id: 90021, level: 12, stage: 0, surface: 'metal', list: rails(0) }, { id: 90022, level: 12, stage: 1, surface: 'metal', list: rails(1) }, { id: 90023, level: 12, surface: 'metal', list: rails(-1) },
   { id: 90011, level: 11, surface: 'wood', list: [0, 1, 2, 3].map((i) => [-6.9 + 3.8 * i, 7.2, 0, [1.87, 0.39, 0.55]]) },
   // A second row of racks behind the one the building has, and one on its side.
   { id: 90012, level: 7, surface: 'metal', list: [...RACKS.map((x): [number, number, number, Vec3] => [x, -12, 0, [0.45, 1.09, 0.4]]), [-2.2, -9.3, 0.5, [1.09, 0.42, 0.4]]] },
   { id: 90014, level: 4, surface: 'wood', list: [[-14.6, 4.7, 0, [1.15, 0.66, 2.4]]] },
 ];
 const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list }) => ({
-  id, name: 'Furniture of floor ' + level, hero: false, enterable: false, min: [120, levels[level - 1] - 1, 38] as Vec3, max: [164, levels[level - 1] + 3, 82] as Vec3,
+  id, name: 'Furniture of floor ' + level, hero: false, enterable: false, min: [112, levels[level - 1] - 1, 30] as Vec3, max: [170, levels[level - 1] + 3, 90] as Vec3,
   panels: list.map(([x, y, turn, half]) => ({ ...wood(level, x, y, half[1], half, 900, turn), surface })),
 }));
 export const structures: CompiledBuilding[] = [...heaps, ...furniture];

@@ -271,6 +271,31 @@ for (const [side, level] of [['front', 6], ['nets', 5], ['bridge', 4]] as const)
     if (side === 'front') assert.ok(g.runtime.piece('heap') > 0, 'rubble where the canopy was');
   });
 
+test('whoever runs straight on after the opening is stopped by the railing', built, async () => {
+  const t = await tower(), p = t.g.s.players[0];
+  t.wait(8, () => ({ yaw: M.yaw, walk: 1, buttons: Button.sprint }));
+  assert.ok(p.health > 0 && floorOf(p) === 12, p.stance + ' on ' + floorOf(p));
+});
+
+test('a fall from the roof kills, but not somebody nothing can hurt, and no act begins with a dead man', built, async () => {
+  for (const health of [100, 1e9]) {
+    const t = await tower(), { g } = t, p = g.s.players[0];
+    t.wait(0.5);
+    p.health = health;
+    t.put(p, spot(12, -3, 20));
+    let restarts = 0, last = g.s.time, dead = false;
+    for (let k = 0; k < 30 * 12; k++) {
+      t.step(undefined, false);
+      if (g.s.time < last) restarts++;
+      last = g.s.time;
+      dead ||= p.stance === 'dead' || p.stance === 'downed';
+      assert.ok(!(g.s.players[0].stance === 'dead' && g.s.players[0].health > 0), 'dead with health left');
+    }
+    assert.equal(dead, health === 100);
+    assert.ok(restarts <= 1, restarts + ' restarts');
+  }
+});
+
 test('whoever stands still gets a stone beside him, and nothing worse', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0];
   g.s.army.hp.fill(0);

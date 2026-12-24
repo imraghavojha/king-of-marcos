@@ -1,6 +1,6 @@
 import { Course, toWorld, type Block, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { NET, RAMP, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { SCENES } from '../film/index.ts';
 import { above, down, tell } from '../film/scenes/top-down.ts';
 import { clamp, face, type Frame, type Score } from '../score.ts';
@@ -26,6 +26,8 @@ export const topDown: Score = (f) => {
 // ---- Roof
 function roof(f: Frame) {
   if (!f.s.players.some((p) => p.position[1] > levels[9])) return;
+  // The railing goes with the corner it stands on.
+  RAILS.forEach((r, i) => { const c = cornerOf(r); if (!f.has('kellam/fall/' + (c < 0 ? 2 : c))) f.put('rail' + i, 'rail', spot(12, r[0], r[1]), { yaw: TO.engines + r[2], far: 45 }); });
   // The one red thing up here, and what the first stone is for.
   if (!f.has('stone/hit')) f.put('standard', 'flag', areas.corner.center, { size: 2.4, yaw: TO.hill + 0.12 * Math.sin(f.t * 2.1), roll: 0.05 * Math.sin(7 * f.t), pitch: 0.03 * Math.sin(5 * f.t) });
   // Somebody has run a radio off a car battery, on a crate, and left the lamp on.
