@@ -10,22 +10,22 @@ def bottle(F, m, u, v, z, r=0.045, hh=0.2, mat=BROWN_, label=True, n=6):
     c = F(u, v, z); m.lathe([(r, 0), (r, hh * 0.62), (r * 0.42, hh * 0.8), (r * 0.42, hh)], c, mat, n); m.face([(c[0] + r * 0.46 * math.cos(2 * math.pi * i / n), c[1] + r * 0.46 * math.sin(2 * math.pi * i / n), z + hh) for i in range(n)], "paint#d8d5ca@0.1", (0, 0, 1))
     if label: F.box(m, (u - r * 0.72, v - r * 1.02, z + hh * 0.14), (u + r * 0.72, v + r * 1.02, z + hh * 0.5), PAPER, "z- z+ x- x+")
 def blockbottle(F, m, u, v, z, w, hh, mat, out=-1, back=True):
-    """The same from three metres: a box with a label. Without `back` it stands against something."""
-    k = "z-" if back else "z- y+" if out < 0 else "z- y-"; q = 0.003 * out; y = v + w / 2 * out + q
-    F.box(m, (u - w / 2, v - w / 2, z), (u + w / 2, v + w / 2, z + hh * 0.74), mat, k); m.face([F(u - w * 0.4, y, z + hh * 0.12), F(u + w * 0.4, y, z + hh * 0.12), F(u + w * 0.4, y, z + hh * 0.48), F(u - w * 0.4, y, z + hh * 0.48)], PAPER, F.way(0, out))
-    for a, c in ((0, 1), (1, 0)): m.face([F(u - w * 0.2 * a, v - w * 0.2 * c, z + hh * 0.74), F(u + w * 0.2 * a, v + w * 0.2 * c, z + hh * 0.74), F(u + w * 0.2 * a, v + w * 0.2 * c, z + hh), F(u - w * 0.2 * a, v - w * 0.2 * c, z + hh)], "paint#cfcbbf@0.1", F.way(c * out, a * out))
+    """The same from three metres: a round shouldered bottle of few sides. Without `back` only the half one can see."""
+    n = 5 if back else 3; r = w * 0.54; t0 = -math.pi / 2 * -out if False else (math.pi / 2 if out > 0 else -math.pi / 2); step = 2 * math.pi / 5 if back else math.pi / 3; ang = [t0 + (i - n / 2) * step for i in range(n + 1)]; at_ = lambda a, q, h_: F(u + q * math.cos(a), v + q * math.sin(a), z + h_)
+    for a, c in zip(ang, ang[1:]): nn = F.way(math.cos((a + c) / 2), math.sin((a + c) / 2), 0.3); m.face([at_(a, r, 0), at_(c, r, 0), at_(c, r, hh * 0.66), at_(a, r, hh * 0.66)], mat, nn); m.face([at_(a, r, hh * 0.66), at_(c, r, hh * 0.66), at_(c, r * 0.36, hh * 0.86), at_(a, r * 0.36, hh * 0.86)], mat, nn)
+    q = r * math.cos(step / 2) + 0.002; m.face([F(u - w * 0.27, v + q * out, z + hh * 0.12), F(u + w * 0.27, v + q * out, z + hh * 0.12), F(u + w * 0.27, v + q * out, z + hh * 0.48), F(u - w * 0.27, v + q * out, z + hh * 0.48)], PAPER, F.way(0, out)); m.face([F(u - w * 0.21, v + w * 0.2 * out, z + hh * 0.84), F(u + w * 0.21, v + w * 0.2 * out, z + hh * 0.84), F(u + w * 0.21, v + w * 0.2 * out, z + hh), F(u - w * 0.21, v + w * 0.2 * out, z + hh)], "paint#cfcbbf@0.1", F.way(0, out))
 def flask(F, m, u, v, z, r=0.06, fill="paint#4f8f7a@0.05", kind="cone"):
     """An Erlenmeyer or a round flask with a coloured liquid in it. The glass itself is only its rim and neck."""
     c = F(u, v, z)
-    if kind == "cone": m.lathe([(r, 0), (r * 0.72, r * 0.75)], c, fill, 8); m.lathe([(r * 0.72, r * 0.75), (r * 0.3, r * 1.7), (r * 0.3, r * 2.3)], c, "paint#d5e2df@0.03", 8)
-    else: m.lathe([(0.0, 0), (r * 0.8, r * 0.3), (r, r)], c, fill, 8); m.lathe([(r, r), (r * 0.75, r * 1.65), (r * 0.25, r * 2.0), (r * 0.25, r * 2.9)], c, "paint#d5e2df@0.03", 8)
+    if kind == "cone": m.lathe([(r, 0), (r * 0.72, r * 0.75)], c, fill, 6); m.lathe([(r * 0.72, r * 0.75), (r * 0.26, r * 2.2)], c, "paint#d5e2df@0.03", 6)
+    else: m.lathe([(r * 0.4, 0), (r, r)], c, fill, 7); m.lathe([(r, r), (r * 0.28, r * 1.9), (r * 0.25, r * 2.9)], c, "paint#d5e2df@0.03", 7)
 def hood(F, name, u, v, k, turn=0.0, w=1.75, full=True):
     """A fume hood: cupboards, black worktop, a sash half up, a lit back with something left running, a duct to the ceiling."""
     G = lab.Frame(*F(u, v), F.angle + turn); z = LV[k]; top = CEILZ(k); hh = 2.45; p = kit.panel(name, "parapet", "metalSheet", (*G(0, 0), z + hh / 2), G.angle, 0, (w, hh, 0.86), k); m = p.mesh(None, True); a, lo = w / 2, -hh / 2; W_ = "paint#dcdad0@0.12"
-    m.box((-a, -0.38, lo + 0.08), (a, 0.43, lo + 0.86), BENCH, "z- z+ y+"); m.box((-a, -0.43, lo + 0.86), (a, 0.43, lo + 0.92), BLACK_, "y+ z-"); m.box((-a, -0.4, lo + 2.02), (a, 0.43, lo + hh), W_, "y+ z-"); m.upright([(-a + 0.09, lo + 0.92), (a - 0.09, lo + 0.92), (a - 0.09, lo + 2.02), (-a + 0.09, lo + 2.02)], 0.38, "paint#eceae2@0.1!0.12", -1)
+    m.box((-a, -0.38, lo + 0.08), (a, 0.43, lo + 0.86), BENCH, "z- z+ y+"); m.box((-a, -0.43, lo + 0.86), (a, 0.43, lo + 0.92), BLACK_, "y+ z-"); m.box((-a, -0.4, lo + 2.02), (a, 0.43, lo + hh), W_, "y+ z-"); m.upright([(-a + 0.09, lo + 0.92), (a - 0.09, lo + 0.92), (a - 0.09, lo + 2.02), (-a + 0.09, lo + 2.02)], 0.38, "paint#dedcd2@0.1!0.05", -1)
     for o in (-1, 1): m.box((o * a, -0.4, lo + 0.92), (o * (a - 0.09), 0.43, lo + 2.02), W_, "z- z+ y+"); m.upright([(o * 0.02 + (0.0 if o > 0 else -a + 0.1), lo + 0.14), (o * 0.02 + (a - 0.1 if o > 0 else 0.0), lo + 0.14), (o * 0.02 + (a - 0.1 if o > 0 else 0.0), lo + 0.82), (o * 0.02 + (0.0 if o > 0 else -a + 0.1), lo + 0.82)], -0.385, "paint#c9c5b8@0.1", -1); m.box((o * 0.07 - 0.012, -0.41, lo + 0.55), (o * 0.07 + 0.012, -0.38, lo + 0.74), SS, "y+")
     sash = lo + 1.4 + (int(u * 7 + v * 3) % 3) * 0.12; m.box((-a + 0.09, -0.38, sash), (a - 0.09, -0.35, sash + 0.05), SS); m.upright([(-a + 0.09, sash + 0.05), (a - 0.09, sash + 0.05), (a - 0.09, lo + 2.02), (-a + 0.09, lo + 2.02)], -0.365, "paint#a9bcbc@0.03", -1); m.box((a - 0.3, -0.42, lo + 2.12), (a - 0.1, -0.4, lo + 2.26), "paint#6fd08a@0!0.4", "y+"); m.box((-a + 0.12, -0.42, lo + 2.1), (-a + 0.62, -0.4, lo + 2.28), "paint#c9a33a@0.1", "y+")
-    if full:
+    if full and (int(u * 3) + int(v * 2)) % 2:
         L_ = lab.Frame(); t = lo + 0.92; n = int(u * 13 + v * 5) % 4
         if n == 0: m.tube((-0.25, 0.1, t), (-0.25, 0.1, t + 0.72), 0.008, SS, 4); flask(L_, m, -0.1, 0.08, t + 0.22, 0.075, "paint#8a3b2b@0.05", "round"); m.box((-0.2, -0.04, t), (0.02, 0.2, t + 0.12), "paint#e5e3da@0.1", "z-"); m.box((-0.26, 0.06, t + 0.44), (-0.09, 0.1, t + 0.46), SS)
         elif n == 1: [flask(L_, m, x, 0.05 + (i % 2) * 0.12, t, 0.055, ("paint#3f7f9a@0.05", "paint#b9892f@0.05", "paint#5d8a4a@0.05")[i]) for i, x in enumerate((-0.4, -0.15, 0.12))]
@@ -44,8 +44,8 @@ def island(F, name, u0, v0, u1, v1, k, seed=0, sink=True, stools=True, shelf_=Tr
             n = max(2, round(w / 1.4)); [m.box((x - 0.02, -0.1, t), (x + 0.02, 0.1, t + 0.66), SS, "z- z+") for x in [-w / 2 + 0.72 + (w - 1.1) * i / (n - 1) for i in range(n)]]
             x = -w / 2 + 0.85
             while x < w / 2 - 0.5:
-                if r_.random() < 0.78: blockbottle(L_, m, x, 0.05 * r_.choice((-1, 1)), t + (0.37 if r_.random() < 0.55 else 0.69), r_.uniform(0.07, 0.1), r_.uniform(0.15, 0.24), r_.choice(BOTTLES), r_.choice((-1, 1)))
-                x += r_.uniform(0.14, 0.3)
+                if r_.random() < 0.44: blockbottle(L_, m, x, 0.05 * r_.choice((-1, 1)), t + (0.37 if r_.random() < 0.55 else 0.69), r_.uniform(0.07, 0.1), r_.uniform(0.15, 0.24), r_.choice(BOTTLES), r_.choice((-1, 1)))
+                x += r_.uniform(0.16, 0.34)
         for i in range(max(1, int(w / 1.6))):
             for o in (-1, 1):
                 x = -w / 2 + 1.1 + i * 1.6
@@ -55,18 +55,18 @@ def island(F, name, u0, v0, u1, v1, k, seed=0, sink=True, stools=True, shelf_=Tr
                 if c_ < 0.35: flask(L_, m, x + 0.3, y, t, 0.055, r_.choice(("paint#3f7f9a@0.05", "paint#b9892f@0.05", "paint#8a3b6b@0.05", "paint#5d8a4a@0.05")))
                 elif c_ < 0.55: m.box((x + 0.15, y - 0.11, t), (x + 0.42, y + 0.11, t + 0.07), "paint#e5e3da@0.1", "z-"); m.box((x + 0.2, y - 0.08, t + 0.07), (x + 0.37, y + 0.08, t + 0.078), SS, "z-")
                 elif c_ < 0.75: m.box((x + 0.05, y - 0.1, t), (x + 0.27, y + 0.18, t + 0.012), PAPER, "z-"); m.box((x + 0.1, y - 0.02, t + 0.012), (x + 0.24, y - 0.01, t + 0.02), "paint#2f4f86@0.1", "z-")
-                elif c_ < 0.9: m.box((x + 0.1, y - 0.05, t + 0.07), (x + 0.4, y + 0.05, t + 0.08), "lumber#a8835a@0.1"); [m.tube((x + 0.13 + j * 0.06, y, t + 0.01), (x + 0.13 + j * 0.06, y, t + 0.15), 0.009, "paint#d5e2df@0.03" if j % 2 else "paint#b9892f@0.05", 4) for j in range(5)]
+                elif c_ < 0.9: m.box((x + 0.1, y - 0.05, t + 0.07), (x + 0.4, y + 0.05, t + 0.08), "lumber#a8835a@0.1"); [m.tube((x + 0.13 + j * 0.06, y, t + 0.01), (x + 0.13 + j * 0.06, y, t + 0.15), 0.011, "paint#d5e2df@0.03" if j % 2 else "paint#b9892f@0.05", 3) for j in range(4)]
         if sink: m.box((-w / 2 + 0.12, -0.24, t + 0.001), (-w / 2 + 0.58, 0.24, t + 0.004), "steel#6f7476@0.1", "z-"); m.tube((-w / 2 + 0.35, 0.0, t), (-w / 2 + 0.35, 0.0, t + 0.36), 0.013, SS, 5); m.beam((-w / 2 + 0.35, 0, t + 0.36), (-w / 2 + 0.35, -0.17, t + 0.32), 0.02, 0.02, SS)
     p = workbench(h, name, F, u0, v0, u1, v1, z, k, top=BLACK_, h=0.92, body="planks#a8835a@0.1" if k == 3 else "paint#8d9a98@0.1", stuff=stuff); w = u1 - u0
     if stools:
         for i in range(max(1, int(w / 1.25))):
             for o in (-1, 1):
-                if r_.random() < 0.3: continue
+                if r_.random() < 0.5: continue
                 stool(F, u0 + 0.8 + i * 1.25 + r_.uniform(-0.12, 0.12), (v0 if o < 0 else v1) + o * 0.32, k)
     return p
 def stool(F, u, v, k, seat="lumber#9a764c@0.1"):
-    p_ = F(u, v, LV[k]); m = b.on(*p_); m.tube((p_[0], p_[1], p_[2] + 0.6), (p_[0], p_[1], p_[2] + 0.64), 0.17, seat, 8, caps=True)
-    for i in range(4): a = i * q90 + 0.4; m.beam((p_[0] + 0.19 * math.cos(a), p_[1] + 0.19 * math.sin(a), p_[2]), (p_[0] + 0.12 * math.cos(a), p_[1] + 0.12 * math.sin(a), p_[2] + 0.6), 0.022, 0.022, "paint#3b3e41@0.1", caps=False)
+    c = F(u, v, LV[k]); m = b.on(*c); ring = [(c[0] + 0.17 * math.cos(i * math.pi / 3), c[1] + 0.17 * math.sin(i * math.pi / 3)) for i in range(6)]; m.face([(*p, c[2] + 0.64) for p in ring], seat, (0, 0, 1)); [m.quad((*p, c[2] + 0.6), (*q, c[2] + 0.6), (*q, c[2] + 0.64), (*p, c[2] + 0.64), seat, (p[0] + q[0] - 2 * c[0], p[1] + q[1] - 2 * c[1], 0)) for p, q in zip(ring, ring[1:] + ring[:1])]
+    for i in range(3): m.beam((c[0] + 0.19 * math.cos(i * 2.094 + 0.4), c[1] + 0.19 * math.sin(i * 2.094 + 0.4), c[2]), (c[0] + 0.12 * math.cos(i * 2.094 + 0.4), c[1] + 0.12 * math.sin(i * 2.094 + 0.4), c[2] + 0.6), 0.022, 0.022, "paint#3b3e41@0.1", caps=False)
 
 
 def wallbench(F, name, u0, v0, u1, v1, k, turn=0.0, uppers=True, seed=1, stuff_=None, glassy=True, top="paint#2d3032@0.05"):
@@ -89,7 +89,7 @@ def wallbench(F, name, u0, v0, u1, v1, k, turn=0.0, uppers=True, seed=1, stuff_=
                 a = -w / 2 + 0.05 + wd * i; m.upright([(a + 0.05, t + 0.67), (a + wd - 0.05, t + 0.67), (a + wd - 0.05, t + 1.37), (a + 0.05, t + 1.37)], d / 2 - 0.342, "paint#2c3335@0.05", -1)
                 for j, zz in enumerate((0.69, 1.03)):
                     x = a + 0.1
-                    while x < a + wd - 0.12: g_ = r_.uniform(0.06, 0.1); m.upright([(x, t + zz), (x + g_, t + zz), (x + g_, t + zz + r_.uniform(0.12, 0.28)), (x, t + zz + r_.uniform(0.12, 0.28))], d / 2 - 0.345, r_.choice(BOTTLES + (PAPER, "paint#cfe0dc@0.05")), -1); x += g_ + r_.uniform(0.02, 0.07)
+                    while x < a + wd - 0.12: g_ = r_.uniform(0.06, 0.1); m.upright([(x, t + zz), (x + g_, t + zz), (x + g_, t + zz + r_.uniform(0.12, 0.28)), (x, t + zz + r_.uniform(0.12, 0.28))], d / 2 - 0.345, r_.choice(BOTTLES + (PAPER, "paint#cfe0dc@0.05")), -1); x += g_ + r_.uniform(0.04, 0.14)
     return workbench(h, name, G, -w / 2, -d / 2, w / 2, d / 2, LV[k], k, top=top, h=0.92, body="planks#a8835a@0.1" if k == 3 else BENCH, stuff=stuff)
 
 
@@ -104,9 +104,9 @@ def shower(F, u, v, k, turn=0.0):
     kit.place("Safety showers", f"Level {k}, under the head", G(0, -0.55, z), "pull the triangle: water puts out a burning player"); return G
 
 
-def cylinder(m, x, y, z, color, hh=1.45, r=0.115, n=9, cap=True):
+def cylinder(m, x, y, z, color, hh=1.45, r=0.115, n=8, cap=True):
     """A gas bottle, chest high, with a valve and a coloured shoulder."""
-    m.lathe([(r * 0.92, 0), (r, 0.04), (r, hh * 0.8)], (x, y, z), "paint#6e7478@0.25" if color != "paint#b3201c@0.15" else color, n); m.lathe([(r, hh * 0.8), (r * 0.8, hh * 0.89), (r * 0.36, hh * 0.94)], (x, y, z), color, n); m.lathe([(r * 0.36, hh * 0.94), (r * 0.36, hh)] if not cap else [(r * 0.5, hh * 0.93), (r * 0.5, hh), (0, hh + 0.02)], (x, y, z), "steel#8a7a4a@0.2", 6)
+    m.lathe([(r, 0), (r, hh * 0.8)], (x, y, z), "paint#6e7478@0.25" if color != "paint#b3201c@0.15" else color, n); m.lathe([(r, hh * 0.8), (r * 0.8, hh * 0.89), (r * 0.36, hh * 0.94)], (x, y, z), color, n); m.lathe([(r * 0.36, hh * 0.94), (r * 0.36, hh)] if not cap else [(r * 0.5, hh * 0.93), (r * 0.5, hh), (0, hh + 0.02)], (x, y, z), "steel#8a7a4a@0.2", 5)
 GASES = ("paint#b3201c@0.15", "paint#2f7a48@0.15", "paint#2b2d30@0.15", "paint#d8d9d3@0.15", "paint#c9a13d@0.15")
 def gasrow(F, name, u, v, k, n, turn=0.0, z=None, set_=None, chain=True):
     """Bottles in a row, chained. One panel, so a shot can set the row off."""
@@ -126,7 +126,7 @@ def periodic(m, at, w, n, letters=True, title=True, backing="paint#f1eee4@0.05")
     for e in ELS:
         s_, col, row, kd = e.split(); col, row = int(col), int(row); u = -w / 2 + 0.3 * c + (col - 1) * c; top = hh - 0.35 * c - (row - 1) * c - (0.35 * c if row > 7 else 0); q(u + 0.04 * c, u + 0.96 * c, top - 0.96 * c, top - 0.04 * c, 0.016, ELC[int(kd)])
         if letters: m.text(s_, at(u + c / 2, top - 0.68 * c, 0.016), 0.4 * c, INK, 0.003, right=r, fit=c * 0.95)
-    if title: m.text("PERIODIC TABLE OF THE ELEMENTS", at(-0.5 * c, hh - 0.95 * c, 0.013), 0.42 * c, INK, 0.003, right=r, fit=8.5 * c)
+    if title and letters: m.text("PERIODIC TABLE OF THE ELEMENTS", at(-0.5 * c, hh - 0.95 * c, 0.013), 0.42 * c, INK, 0.003, right=r, fit=8.5 * c)
     return hh
 def plate(F, u, v, k, out, text, name=None, w=0.34):
     """Room number and name beside a door."""
@@ -175,16 +175,16 @@ wallbench(E, "balance.w", 26.0, 8.18, 26.95, 8.8, 3, 0.0, seed=41); bulbs(E, 26.
 def bottlerack(F, name, u, v, k, w=2.4, turn=0.0, seed=0, z=None, set_=None, high=2.1, both=False):
     G = lab.Frame(*F(u, v), F.angle + turn); z = LV[k] if z is None else z; p = kit.panel(name, "parapet", "metalSheet", (*G(0, 0), z + high / 2), G.angle, 0, (w, high, 0.5), k, set=set_); m = p.mesh((*G(0, 0), z), True); r_ = random.Random(seed); L_ = lab.Frame()
     for x in (-w / 2 + 0.02, w / 2 - 0.02): [m.box((x - 0.02, y - 0.02, 0), (x + 0.02, y + 0.02, high), "steel#7d8284@0.2", "z-") for y in (-0.23, 0.23)]
-    for i in range(5):
-        zz = 0.12 + i * 0.42; m.box((-w / 2, -0.25, zz), (w / 2, 0.25, zz + 0.03), "steel#8d9294@0.2", "x- x+"); m.box((-w / 2, -0.25, zz + 0.09), (w / 2, -0.24, zz + 0.11), "steel#7d8284@0.2", "y+ x- x+"); x = -w / 2 + 0.12
+    for i in range(4):
+        zz = 0.12 + i * 0.52; m.box((-w / 2, -0.25, zz), (w / 2, 0.25, zz + 0.03), "steel#8d9294@0.2", "x- x+"); m.box((-w / 2, -0.25, zz + 0.09), (w / 2, -0.24, zz + 0.11), "steel#7d8284@0.2", "y+ x- x+"); x = -w / 2 + 0.12
         while x < w / 2 - 0.1:
-            big = i < 2; g_ = r_.uniform(0.13, 0.17) if big else r_.uniform(0.07, 0.11)
-            if r_.random() < 0.86: blockbottle(L_, m, x, (0.0 if both else -0.1) + r_.uniform(-0.03, 0.03), zz + 0.03, g_ * 0.92, r_.uniform(0.28, 0.33) if big else r_.uniform(0.15, 0.25), r_.choice(BOTTLES[:3] + (BROWN_, "paint#dfe6e4@0.05")), -1 if i % 2 or not both else 1, both)
-            x += g_ * 1.25 + 0.03
+            big = i < 2; g_ = r_.uniform(0.14, 0.18) if big else r_.uniform(0.1, 0.14)
+            if r_.random() < 0.58: blockbottle(L_, m, x, (0.0 if both else -0.1) + r_.uniform(-0.03, 0.03), zz + 0.03, g_ * 0.92, r_.uniform(0.28, 0.33) if big else r_.uniform(0.15, 0.25), r_.choice(BOTTLES[:3] + (BROWN_, "paint#dfe6e4@0.05")), -1 if i % 2 or not both else 1, both)
+            x += g_ * 1.2 + 0.03
     return p
 JF = lab.Frame(*E(UE, 0), E.angle)
 for i in range(4): bottlerack(E, f"stock.{i}", 19.0 + i * 2.6, 21.1, 3, 2.4, math.pi, 50 + i)
-for i, (u, v) in enumerate(((19.4, 24.0), (22.0, 24.0), (24.6, 24.0), (19.4, 26.6), (22.0, 26.6), (24.4, 26.8))): bottlerack(E, f"stock.a{i}", u, v, 3, 2.4, 0, 60 + i, both=True)
+for i, (u, v) in enumerate(((20.6, 24.0), (23.4, 24.0))): bottlerack(E, f"stock.a{i}", u, v, 3, 2.4, 0, 60 + i, both=True)
 p = kit.panel("grille", "rail", "railing", (*E(UE, 23.6), LV[3] + 1.55), E.angle + q90, 0, (2.36, 1.22, 0.05), 3, supports="grille.counter"); m = p.mesh(None, True); [m.box((x - 0.006, -0.01, -0.6), (x + 0.006, 0.01, 0.6), "steel#6f7476@0.2", "z- z+") for x in [-1.15 + i * 0.1 for i in range(24)]]; [m.box((-1.18, -0.012, zz - 0.012), (1.18, 0.012, zz + 0.012), "steel#6f7476@0.2") for zz in (-0.25, 0.1, 0.45)]
 workbench(h, "grille.counter", lab.Frame(*E(UE, 23.6), E.angle + q90), -1.17, -0.36, 1.17, 0.36, LV[3], 3, top="planks#8a6a49@0.1", h=0.93, body="planks#a58a68@0.1"); m = on(E, UE - 1, 23.6, 3); lines(lab.Frame(*E(UE, 23.6), E.angle + q90), m, 0, 0.09, LV[3] + 2.45, 1, ("STOCKROOM",), 0.17, INK)
 bulbs(E, 18.2, 26.0, 22.6, 3, "level3", 1100, 9); bulbs(E, 18.2, 26.0, 25.4, 3, "level3", 1100, 9, True)
@@ -197,6 +197,6 @@ def device(F, m, u, v, z, w, d, hh, color="paint#d9dad4@0.1", screen_=True):
 def instruments(m, w, d, t): L_ = lab.Frame(); [device(L_, m, -w / 2 + 0.5 + i * 1.05, 0.05, t, 0.6, 0.5, (0.55, 0.38, 0.72)[i % 3], ("paint#d9dad4@0.1", "paint#c5cdd0@0.1")[i % 2]) for i in range(int(w / 1.05))]
 wallbench(E, "ana.0", 0.62, 21.4, 1.35, 29.4, 3, q90, uppers=False, stuff_=instruments, top="paint#cfd2cd@0.05"); island(lab.Frame(E.x, E.y, E.angle + q90), "ana.1", 23.0, -5.6, 28.4, -4.4, 3, 71, sink=False, shelf_=False); island(lab.Frame(E.x, E.y, E.angle + q90), "ana.2", 23.0, -10.2, 28.4, -8.9, 3, 73)
 for v in (23.0, 27.5): bulbs(E, 2.2, 12.8, v, 3, "level3", 1200, 9.5)
-wallbench(O, "poly.0", -21.8, 0.7, -17.0, 1.4, 3, math.pi, seed=47); island(O, "poly.1", -21.0, 3.0, -17.4, 4.3, 3, 75); bulbs(O, -21.6, -16.8, 3.0, 3, "level3", 1000, 9)
+wallbench(O, "poly.0", -21.8, 0.7, -17.0, 1.4, 3, math.pi, uppers=False, seed=47); island(O, "poly.1", -21.0, 3.0, -17.4, 4.3, 3, 75); bulbs(O, -21.6, -16.8, 3.0, 3, "level3", 1000, 9)
 KW = lab.Frame(*Q[8], math.atan2(Q[7][1] - Q[8][1], Q[7][0] - Q[8][0]))  # along the north-west wall
 for k in (3, 4): island(KW, f"west{k}.0", 2.0, -4.4, 8.6, -3.1, k, 77 + k); [hood(O, f"west{k}.h{i}", XW - 0.6, y, k, -q90) for i, y in enumerate((10.4, 12.2, 14.0)[: 6 - k])]; bulbs(KW, 1.0, 9.0, -2.2, k, LEVEL[k], 1200, 9.5); bulbs(KW, 0.6, 6.0, -6.6, k, LEVEL[k], 1000, 9)

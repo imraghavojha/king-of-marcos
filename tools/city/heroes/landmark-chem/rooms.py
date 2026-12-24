@@ -1,4 +1,6 @@
 # Stairs, the lobby's glass, the lecture hall and the walls between rooms. Runs inside model.py.
+import re  # noqa: E402
+parts.slim_doors(b)
 TREAD = "granite#8f8a7f@0.15"
 for k in range(5): switchback(h, f"west.{k}", Wf, 0, 0, LV[k], LV[k + 1], k, tread=TREAD)
 Tf = lab.Frame(*E(-3.87, 7.9), E.angle + math.pi)
@@ -51,11 +53,13 @@ for i in range(ROWS - 1):
 for tag, u in (("l", (HU + 0.15 + S0) / 2), ("r", (S1 + HX) / 2)): b.stairs(f"aisle.{tag}", E(u, HF, A_), E(u, HA, B_), S0 - HU - 0.15 if tag == "l" else HX - S1, 0, CARPET_H, riser="paint#c9a24a@0.1", stringer="concrete#8f8a80@0.2", steps=ROWS * 2 + 2, build="slab")
 
 # ---- Walls between rooms. Each level has its own colour round the walls.
-LOOK = {0: Looks("block#b9b4a6@0.3", None, None, "paint#c2a13a@0.2", "paint#6b6f70@0.2", None), 1: Looks("block#cfcabb@0.2", "paint#7d8a86@0.15", "paint#59645f@0.1", "paint#4a5052@0.1", "paint#66706e@0.15", None, 1.25), 2: Looks("paint#e6e0d1@0.05", None, None, "planks#7a5a39@0.08", "planks#8a6a49@0.08", "planks#6d5033@0.1"), 3: Looks("paint#e8e8e2@0.06", "paint#5f8d8c@0.08", "paint#3f6a6a@0.1", "paint#4c5254@0.1", "planks#a58a68@0.08", "paint#2f3a3b@0.1", 0.95), 4: Looks("paint#ebe4d2@0.06", "paint#b9893d@0.1", "paint#7c3a2c@0.1", "paint#4c4a46@0.1", "planks#a58a68@0.08", "paint#4a3a30@0.1", 0.45)}
-def D_r(at, wide=1.15, leaf="open", **more): return {"at": at, "wide": wide, "high": 2.25, "leaf": leaf, "panels": "half", "casing": 0.07, "knob": True, **more}
+LOOK = {0: Looks("block#b9b4a6@0.3", None, None, "paint#c2a13a@0.2", "paint#6b6f70@0.2", None), 1: Looks("block#cfcabb@0.2", "paint#7d8a86@0.15", "paint#59645f@0.1", "paint#4a5052@0.1", "paint#66706e@0.15", None, 1.25), 2: Looks("paint#e6e0d1@0.05", None, None, "planks#7a5a39@0.08", "planks#8a6a49@0.08", "planks#6d5033@0.1"), 3: Looks("paint#e8e8e2@0.06", "paint#5f8d8c@0.08", "paint#3f6a6a@0.1", "paint#4c5254@0.1", "planks#a58a68@0.08", None, 0.95), 4: Looks("paint#ebe4d2@0.06", "paint#b9893d@0.1", "paint#7c3a2c@0.1", "paint#4c4a46@0.1", "planks#a58a68@0.08", None, 0.45)}
+def D_r(at, wide=1.15, leaf="open", **more): return {"at": at, "wide": wide, "high": 2.25, "leaf": leaf, "panels": "half", "casing": 0.07, "knob": False, **more}
 def Op(at, wide=2.0, high=2.6): return {"at": at, "wide": wide, "high": high, "leaf": None, "casing": 0.06}
 CEILZ = lambda k: LV[k + 1] - (0.4 if k < 4 else 0.35)
-def P(name, a, z, k, doors=(), F=O, **more): return b.partition(name, F(*a), F(*z), LV[k], CEILZ(k), k, doors, thick=0.16, looks=LOOK[k], **more)
+CORRIDOR = {"n": (False, True), "s": (True, False), "nx": (False, False), "sx": (False, False), "fw": (True, False), "fe": (True, False), "wl": (False, True), "el": (False, True), "fm": (False, False), "fn": (False, False), "cy": (False, False), "jw": (True, False), "je": (True, False), "j": (True, False), "jx": (False, False)}  # colour only where the corridor is
+def P(name, a, z, k, doors=(), F=O, **more):
+    key = re.sub(r"\d.*$", "", name) if name[0] in "ns" and name[1:2] not in "t" else name.split(".")[-1]; sides = more.setdefault("dado", CORRIDOR.get(key, (True, True))); doors = [{"swing": -1, **q} if sides == (True, False) else q for q in doors]; return b.partition(name, F(*a), F(*z), LV[k], CEILZ(k), k, doors, thick=0.16, looks=LOOK[k], **more)
 def glassfront(name, a, z, k, doors=(), F=O, sill=0.0, top=2.5, pitch=2.5):
     """A storefront between a corridor and a room. `doors` are the numbers of the panes that open."""
     g = Facade(kit, name, F(*a), F(*z)); n = max(1, round(g.length / pitch)); hi = CEILZ(k); W_ = LOOK[k].wall
@@ -74,6 +78,7 @@ def bar(k, north, south, nd, sd, west=((1.4,),)):
     for i, x in enumerate(south): P(f"sx{k}.{i}", (x, YS), (x, CS), k, [D_r(1.0, leaf=None)] if (i + k) % 2 else [])
     P(f"we{k}", (XW, 0.0), (XW, YN), k, [D_r(8.0, 1.5)])
 # Dock.
+concrete("cut.wall", E(0.4, 20.05), E(UW + 0.1, 20.05), A_, B_ - 0.3, 0, looks=LOOK[1])
 b.partition("dock.w", (-23.9, 0.0), (-23.9, 16.2), G_, A_ - 0.35, 0, thick=0.3, build="block", looks=LOOK[0], dado=(False, False))
 b.partition("dock.s", (-23.8, 7.4), (WX + 1.8, 7.4), G_, A_ - 0.35, 0, [{"at": 2.0, "wide": 1.3, "high": 2.3, "leaf": "open", "panels": "slim"}, {"at": 9.2, "wide": 1.6, "high": 2.4, "leaf": None}], thick=0.2, build="block", looks=LOOK[0], dado=(False, False))
 b.partition("dock.e", (WX + 1.8, 0.0), (WX + 1.8, 7.4), G_, A_ - 0.35, 0, [{"at": 3.4, "wide": 1.3, "high": 2.3, "leaf": "open", "panels": "slim"}], thick=0.2, build="block", looks=LOOK[0], dado=(False, False)); b.partition("dock.x", (WX - 1.8, 0.0), (WX - 1.8, 7.4), G_, A_ - 0.35, 0, thick=0.2, build="block", looks=LOOK[0], dado=(False, False))

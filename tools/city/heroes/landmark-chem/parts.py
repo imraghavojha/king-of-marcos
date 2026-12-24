@@ -70,3 +70,17 @@ def count(kit, n=26):
     for p in kit.panels:
         for (_, i, tag), m in p.meshes.items(): c[("in " if i else "out ") + re.sub(r"[\d.\-]+.*", "", p.name) + ("/" + tag if tag else "")] += m.triangles
     print(c.most_common(n)); print(Counter(p.kind for p in kit.panels))
+
+
+def slim_doors(room):
+    """Door frames without the faces nobody sees: a third of the kit's triangles. Same doors, same leaves."""
+    def _door(p, m, q, z0, t, L, storey, name, i, centre):
+        if q.get("round") or q.get("bullseye") or q.get("leaf") == "shut": return type(room)._door(room, p, m, q, z0, t, L, storey, name, i, centre)
+        s0, s1, top, trim, w, y = q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2, z0 + q["high"], L.trim or L.wall, q.get("casing", 0.13), t + 0.03
+        for s, n in ((s0, 1), (s1, -1)): m.quad((s, -y, z0), (s, y, z0), (s, y, top), (s, -y, top), trim, (n, 0, 0)); m.quad((s - w * n, -y, z0), (s - w * n, y, z0), (s - w * n, y, top + w), (s - w * n, -y, top + w), trim, (-n, 0, 0))
+        m.quad((s0, -y, top), (s1, -y, top), (s1, y, top), (s0, y, top), trim, (0, 0, -1))
+        for o in (1, -1): m.upright([(s0 - w, z0), (s0, z0), (s0, top), (s0 - w, top)], y * o, trim, o); m.upright([(s1, z0), (s1 + w, z0), (s1 + w, top), (s1, top)], y * o, trim, o); m.upright([(s0 - w, top), (s1 + w, top), (s1 + w, top + w), (s0 - w, top + w)], y * o, trim, o)
+        if not q.get("leaf"): return
+        side, hinge = q.get("swing", 1), q.get("hinge", 0); s = s0 + 0.03 if hinge == 0 else s1 - 0.03; lo, hi = (t, t + q["wide"] - 0.06) if side > 0 else (-t - q["wide"] + 0.06, -t)
+        m.box((s - 0.022, lo, z0 + 0.01), (s + 0.022, hi, top - 0.02), q.get("door", L.door), "z-"); room._panels(m, q, lambda u, v, o: (s + 0.026 * o, lo + u, z0 + v), hi - lo, q["high"], (1, 0, 0), L)
+    room._door = _door

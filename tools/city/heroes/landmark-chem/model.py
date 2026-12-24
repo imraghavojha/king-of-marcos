@@ -201,7 +201,7 @@ for k in (0, 1, 2, 3, 4):
         for y in (6.5, 9.5):
             if x == -29.5 and y == 9.5: continue
             column(O, x, y, k, tag="b")
-    if k: [column(O, x, y, k, tag="c") for x, y in ((6.0, 10.0), (12.0, 11.2), (17.4, 9.6))]
+    if k: [column(O, x, y, k, tag="c") for x, y in ((6.0, 10.0), (12.0, 11.2), (17.0, 10.02))]
 for p in kit.panels:
     if p.name.startswith(("col1b", "col1c")) and p.center[0] > XG: storeyfix(p, 0)
 def concrete(name, a, z, z0, z1, k, doors=(), looks=None, **more): return b.partition(name, a, z, z0, z1, k, doors, thick=0.3, build="concrete", looks=looks, dado=(False, False), **more)
@@ -217,6 +217,8 @@ cuts()
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
 exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
 exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
+exec(compile((HERE / "furnish.py").read_text(), "furnish.py", "exec"))
+exec(compile((HERE / "occupy.py").read_text(), "occupy.py", "exec"))
 parts.bearing(kit)
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
 h.finish()
