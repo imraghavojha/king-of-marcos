@@ -209,6 +209,8 @@ The engine saves when an act begins and at the start of a rest, never in mid-air
 - **People:** `{ person: 'lee', to: 'gate', pace: 'run' }` sends somebody any distance by a real way.
 - **Your own men:** `{ spawn: { ..., pose: 'sit', wakes: 'hurt' } }` wake together when one is hurt, with `'seen'` also when they notice a player.
 
+**Ranks that stand.** Men with `steady` set for good react to a death beside them without leaving the scene: they flinch, raise shields, close the gap, and fall back for a while where several die in one place. Nothing to call. Where a scene must not move at all, name its groups in the mission: `unmoved: ['company', 'seats*']`.
+
 ## Explore
 
 [explore.ts](../../content/missions/explore.ts) makes a mission without an end from an id such as `explore:hill,14.5,fog`: one act with `refill`, `cars`, `clock` and light pressure. A new area is one line there.

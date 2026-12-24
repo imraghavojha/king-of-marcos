@@ -40,6 +40,8 @@ export function firstDay(state: Campaign = {}): FirstDay {
   const siege = alive('siege', wall, quad, (c) => friends(c, freed), life);
   return {
     id: '16-first-day',
+    // Whatever the host on the hill hears, it stays as it is.
+    unmoved: ['hill'],
     // The stage reads what earlier missions decided from here, on entry and after a restart.
     homecoming: { freed: { ...state.freed }, captains: { ...state.captains }, bus: state.bus, car: state.car },
     day: 15,

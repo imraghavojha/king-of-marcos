@@ -397,6 +397,8 @@ export interface Mission {
   pockets?: readonly import('../shared/under.ts').Pocket[];
   /** Seconds of air. Default 14. */
   breath?: number;
+  /** Groups that do nothing at all when somebody dies beside them, because their scene must not move. 'extras*' stands for all that begin with it. See ranks.ts. */
+  unmoved?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;
