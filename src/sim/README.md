@@ -117,7 +117,8 @@ Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 
 | | easy | regular | hard |
 |---|---|---|---|
 | Men striking one player at once | 1 and 1 marksman | 2 and 1 marksman | 3 and 1 marksman |
-| Damage in any second from blows, arrows and fire | 30 | 45 | 65 |
+| Damage in any second from blows, arrows and fire | 45 | 45 | 45 |
+| Warning before a blow or shot, compared with regular | 1.4 | 1 | 0.7, never under 11 ticks |
 | Men who come within 8 m at first | 2 | 3 | 5 |
 
 Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
@@ -133,6 +134,9 @@ Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides:
 * **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. It takes a step every 24 ticks, turns slowly and closes gaps, stands with the front for about 13 s, then pushes to contact for about 13 s and withdraws.
 * **Ways** ([ways.ts](ways.ts)). One man in three, and dogs and riders, takes a route that avoids the others' last six metres. If the way round is long, men break a closed window or door within 9 m of the player and come through it. They climb what they can see over.
 * **Riders** pass through and come round again.
+* **Control** ([control.ts](control.ts)). Whatever takes a player's control away (net, hook, dog, grab, stun) asks `mayControl()` first and reports with `took()`. One at a time for each player, 20 s apart, 8 s after a miss, and never while somebody else strikes. Two nets in a mission.
+* **Groups with an idea** ([bands.ts](bands.ts)). A plan gives a group roles, phases and a way to break. How to write one: [BANDS.md](BANDS.md).
+* **Armour** ([armour.ts](armour.ts)). `army.armour[i]` follows what the man visibly wears, worked out once in `spawn`: plate, coat of plates, mail or nothing for torso, head, arms and legs. A pistol goes through a coat of plates and through limb plate only when it hits squarely, and never through a breastplate. Below 0.92 m a breastplate leaves only mail. Commanders count as plated whatever they wear.
 
 ## Herds
 
@@ -141,7 +145,7 @@ Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides:
 | Action | |
 |---|---|
 | `{ herd: 'group', way: [a, b, c], width: 9 }` | Stampede: they run along the points at 5 m/s (`pace`), each in his own lane, and carry players with them. Whoever reaches the end unseen is gone |
-| `{ herd: 'group', way: [a], press: true, width: 12 }` | Press: they push slowly towards the point, body against body. For a breach. Whoever is hurt or roused leaves the herd and fights |
+| `{ herd: 'group', way: [a], press: true, width: 12 }` | Press: they push slowly towards the point, body against body. For a breach. Whoever is hurt or roused leaves the herd and fights. Men within 4 m of a player push in on him, so a gap shot into the mass closes |
 | `{ herd: 'group', way: null }` | It ends |
 
 The points are joined by straight lines, so put one at every corner. `player.swept` is the velocity with which a crowd takes a player along, `player.crush` what its bodies close. Both are obeyed by `stepMovement`, so the client predicts them.
@@ -158,7 +162,7 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 ## Noticing
 
-[wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others.
+[wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others. Two of a troop walk over at once, and eight in all.
 
 ## Far ranks
 

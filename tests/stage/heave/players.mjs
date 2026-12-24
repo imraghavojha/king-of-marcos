@@ -37,7 +37,7 @@ export const players = {
     const since = (m.t - m.in[step]) / 30;
     let wx = 0, wz = 0, want = 0, yaw = null, pitch = 0;
     if (p.vehicle !== null) { g.input.scripted = { moveX: 0, moveY: step ? 0.5 : 0.75, yaw: 0, pitch: 0 }; for (const b of Object.values(B)) g.input.release(b); return `${step} driving ${car.position[2].toFixed(1)}`; }
-    if (!step && car.held === undefined) { const x = car.position[0] - me[0], z = car.position[2] - me[2], d = Math.hypot(x, z); if (m.t > 45) { if (d > 2) { wx = x / d; wz = z / d; } else if (m.t % 12 < 3) want = B.use; } }
+    if (!step && car.held === undefined) { const x = car.position[0] - me[0], z = car.position[2] - me[2], d = Math.hypot(x, z); if (m.t > 45) { if (d > 2) { wx = x / d; wz = z / d; } else { m.at ??= m.t; if ((m.t - m.at) % 60 < 2) want = B.use; } } }
     if (step === 'climb' && since > 1 && since < 3.1) {
       let near = 99;
       for (let i = 0; i < v.count; i++) { if (v.anim[i] === 21) continue; const x = v.x[i] - me[0], z = v.z[i] - me[2], d = Math.hypot(x, z); if (d < near) { near = d; yaw = Math.atan2(-x, -z); pitch = Math.atan2(v.y[i] + 1.2 - me[1] - 1.5, d); } }

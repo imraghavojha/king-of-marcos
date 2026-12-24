@@ -13,6 +13,10 @@ export interface SurfaceOptions {
   /** Height of this spot in the material, 0 low to 1 high. */
   height?: Node;
   puddles?: number; snow?: number;
+  /** 0 to 1: how readily water stands in the low places of the material itself, such as footprints in mud. */
+  seep?: number | Node;
+  /** Where water runs on purpose. x: 0 to 1, how far this replaces the usual noise. y: how low the place is, 0 dry to 1 deep. */
+  basin?: Node;
   dirt?: number | Node; soot?: number | Node; blood?: number | Node;
   /** Never rained or snowed on. */
   sheltered?: boolean;
@@ -77,22 +81,42 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
         const open = (cover ? cover.open(p, pixelNoise()) : float(1)).toConst();
         const flat = smoothstep(0.93, 0.995, up).toConst();
         // Walls get wet from the top and in streaks, ground gets wet evenly.
-        const streak = surfaceNoise(vec2(p.x.add(p.z).mul(0.9), p.y.mul(0.07))).a;
-        const exposed = mix(streak.mul(0.55).add(0.25).add(up.max(0).mul(0.4)), 1, smoothstep(0.2, 0.7, up));
-        const wet = environment.wetness.mul(open.mul(0.93).add(0.07)).mul(exposed).clamp().toVar();
+        const exposed = float(1).toVar();
+        If(up.lessThan(0.7), () => {
+          const streak = surfaceNoise(vec2(p.x.add(p.z).mul(0.9), p.y.mul(0.07))).a;
+          exposed.assign(mix(streak.mul(0.55).add(0.25).add(up.max(0).mul(0.4)), 1, smoothstep(0.2, 0.7, up)));
+        });
+        // The first water already turns level ground dark. More of it only makes puddles.
+        const amount = environment.wetness.mul(mix(1, environment.wetness.mul(-0.5).add(1.5), flat));
+        const wet = amount.mul(open.mul(0.93).add(0.07)).mul(exposed).clamp().toVar();
         const pool = float(0).toVar();
         if (puddles > 0 && cover) If(flat.greaterThan(0).and(environment.wetness.greaterThan(0.15)), () => {
-          const low = surfaceNoise(p.xz.mul(0.043)).r.mul(0.62).add(surfaceNoise(p.xz.mul(0.21)).r.mul(0.3)).add(height.oneMinus().mul(0.22)).add(cover!.hollow(p).mul(2.6));
-          const level = environment.wetness.mul(-0.36).add(0.93);
+          const away = p.sub(frame.cameraPosition).length().toConst(), hollow = float(0).toVar();
+          If(away.lessThan(60), () => { hollow.assign(cover!.hollow(p).mul(smoothstep(60, 45, away))); });
+          const wild = surfaceNoise(p.xz.mul(0.043)).r.mul(0.62).add(surfaceNoise(p.xz.mul(0.21)).r.mul(0.3)).add(height.oneMinus().mul(0.22)).add(hollow.mul(2.6)).toConst();
+          const basin = options.basin?.toConst(), low = basin ? mix(wild, basin.y.add(wild.sub(0.57).mul(0.6)), basin.x).toConst() : wild;
+          const level = environment.wetness.mul(-0.34).add(0.87);
           pool.assign(smoothstep(level, level.add(0.09), low).mul(flat).mul(open).mul(puddles));
+          // Around a puddle the ground is soaked through. Higher places dry first, which leaves pale and dark patches.
+          const dry = smoothstep(level.sub(0.3), level.sub(0.06), low).oneMinus().mul(environment.rain.min(1).oneMinus()).mul(0.6);
+          wet.mulAssign(dry.mul(flat).oneMinus());
+          wet.assign(wet.max(smoothstep(level.sub(0.12), level, low).mul(flat).mul(open).mul(puddles)));
+          if (options.seep !== undefined) {
+            // Water stands in the dips of the material. Far away they are smaller than a pixel, so there it fades into plain wetness.
+            const line = environment.wetness.mul(0.2).add(0.12);
+            pool.assign(pool.max(smoothstep(line.add(0.1), line.sub(0.06), height).mul(asNode(options.seep)).mul(flat).mul(open).mul(smoothstep(70, 25, away)).mul(0.85)));
+          }
         });
         color.mulAssign(mix(1, float(1).sub(0.56 * porosity), wet)); 
         color.assign(mix(color, color.mul(vec3(0.52, 0.5, 0.46)), pool.mul(0.8)));
-        const lies = smoothstep(0.42, 0.78, up.add(pattern.g.sub(0.5).mul(0.35)));
-        const drift = surfaceNoise(p.xz.mul(0.047)).r.mul(0.45).add(surfaceNoise(p.xz.mul(0.31)).g.mul(0.35)).add(surfaceNoise(p.xz.mul(2.7)).b.mul(0.2));
-        const cold = environment.snow.mul(1.25).sub(drift.mul(1.05)).sub(height.mul(-0.22)).sub(0.1).toConst();
-        const white = smoothstep(0, 0.2, cold).mul(lies).mul(open).mul(snow).mul(pool.oneMinus()).toConst();
-        color.assign(mix(color, vec3(0.74, 0.78, 0.84).mul(surfaceNoise(p.xz.mul(2.3)).b.mul(0.16).add(0.88)), white));
+        const white = float(0).toVar();
+        If(environment.snow.greaterThan(0.004), () => {
+          const lies = smoothstep(0.42, 0.78, up.add(pattern.g.sub(0.5).mul(0.35)));
+          const drift = surfaceNoise(p.xz.mul(0.047)).r.mul(0.45).add(surfaceNoise(p.xz.mul(0.31)).g.mul(0.35)).add(surfaceNoise(p.xz.mul(2.7)).b.mul(0.2));
+          const cold = environment.snow.mul(1.25).sub(drift.mul(1.05)).sub(height.mul(-0.22)).sub(0.1).toConst();
+          white.assign(smoothstep(0, 0.2, cold).mul(lies).mul(open).mul(snow).mul(pool.oneMinus()));
+          color.assign(mix(color, vec3(0.74, 0.78, 0.84).mul(surfaceNoise(p.xz.mul(2.3)).b.mul(0.16).add(0.88)), white));
+        });
         state.assign(vec4(wet.mul(white.oneMinus()), pool, white, pattern.g));
       });
       diffuseColor.rgb.assign(color);
@@ -119,7 +143,7 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
     return own;
   })() as typeof material.normalNode;
 
-  const key = [porosity, puddles, snow, sheltered, options.height, options.dirt, options.soot, options.blood].map((v) => typeof v === 'object' && v ? (v as Node).getCacheKey(true) : String(v)).join();
+  const key = [porosity, puddles, snow, sheltered, options.height, options.dirt, options.soot, options.blood, options.seep, options.basin].map((v) => typeof v === 'object' && v ? (v as Node).getCacheKey(true) : String(v)).join();
   self.customProgramCacheKey = function (this: Node): string { return `${base.customProgramCacheKey.call(this)}|${key}`; };
   // A copy keeps the very same nodes. Wrapping it again would make new ones, and three.js would then write its shader anew for every copy.
   const share = (own: Node): Node => {

@@ -8,6 +8,7 @@ import { piece } from '../kit.ts';
 import { Lanterns } from './lanterns.ts';
 import { stageHorse } from '../../characters/army/mounts.ts';
 import type { Handhold } from './touch.ts';
+import { areas } from '../../../../content/missions/01-quiet-hours/places.ts';
 import type { Subject } from './gaze.ts';
 import { render, type LocalLight } from '../../render/api.ts';
 
@@ -18,7 +19,7 @@ export const dark = (age: number) => DIP.some(([a, b]) => age >= a && age < b);
 
 export const MORNING: Record<string, Moment> = {
   neighbour: {
-    spots: [{ at: [3509.5, -25.36, -291.8], near: 1.5, far: 40 }], seconds: 6, patience: 5, unseen: 'play',
+    spots: [{ at: areas.nextDoor.center, near: 1.5, far: 40 }], seconds: 6, patience: 5, unseen: 'play',
     draw(f, spot, t) {
       if (t < 0) return;
       // She sees him, points down at the hedge without lowering the phone, and goes back to filming.

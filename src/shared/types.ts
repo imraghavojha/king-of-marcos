@@ -229,7 +229,7 @@ export type SimEvent =
   /** Somebody who would have missed a big moment has been put where it happens. */
   | { type: 'brought'; player: PlayerId; yaw: number }
   /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
-  | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number }
+  | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number; dust?: number }
   /** A gas tank stands in the bed of a pickup. */
   | { type: 'loaded'; vehicle: EntityId; position: Vec3 }
   /** The driverless car has hit something it cannot go through. With tanks in the bed the explosion comes as its own event. */

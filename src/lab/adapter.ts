@@ -202,10 +202,10 @@ export function mattersNow(g: Game): Matter[] {
     return !start || age < 0 || age > (piece.keys.at(-1)?.t ?? 0) + 1 || course.state.gone.includes(i) ? [] : [boxOf(course, i, tick, piece.id)];
   });
 }
-/** Ids of all who are drawing back an arm, taking aim, or reaching for somebody. */
+/** Ids of all who are drawing back an arm, taking aim, or reaching for somebody. Not `cast`: that only says who may stand near a player. */
 export function raising(g: Game): number[] {
   const a = g.s.army, v = a.view, out: number[] = [];
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.wind[i] || a.press[i] || a.special[i] || a.cast[i])) out.push(v.id[i]);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.wind[i] || a.press[i] || a.special[i])) out.push(v.id[i]);
   return out;
 }
 /** What has taken this player's control, in words, or null. After # the id of the man who has him. */

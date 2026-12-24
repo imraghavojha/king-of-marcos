@@ -1,3 +1,4 @@
+import { wound } from '../../src/sim/combat.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -104,4 +105,20 @@ test('the same fight twice gives the same army, also through a checkpoint', () =
   };
   assert.deepEqual(play(false), play(false));
   assert.deepEqual(play(true), play(false));
+});
+
+test('a posed man who is hit and lives gets up, instead of standing there for good', () => {
+  for (const amount of [30, 90]) {
+    const g = one('manAtArms'),
+      a = g.s.army,
+      b = a.view;
+    g.tick();
+    wound(g, 0, amount, [0, 0, -1], 'bullet');
+    for (let t = 0; t < 45; t++) {
+      g.s.players[0].health = 100;
+      g.tick();
+    }
+    assert.equal(b.pose[0], 0, `after ${amount}`);
+    assert.ok(a.stun[0] < 6);
+  }
 });

@@ -41,8 +41,6 @@ const towerParts = [
   // It comes whatever they do, and it takes a minute and a half. Both acts have these, and each thing happens once.
   { id: 'rolls', when: (c: C) => c.elapsed > (c.id === 'queue' ? 24 : 0) && mark(c, 'rolls'), actions: [{ piece: 'roller', do: 'start' }, cue('tower/creak')] },
   { id: 'crew', when: (c: C) => c.piece('roller') > 38 && mark(c, 'crew'), actions: [{ send: ['engineer', 'manAtArms', 'manAtArms', 'sapper'], from: 'driveNorth', group: 'crew' }] },
-  // It stands and waits, and its bowmen do not.
-  { id: 'over', once: false, when: (c: C) => rolled(c) && !down(c) && c.big === '' && c.elapsed % 26 > 24, actions: [{ send: ['climber', 'climber', 'manAtArms'], from: 'rampDeck', group: 'boarders' }] },
 ] satisfies Beat[];
 
 export default {
@@ -148,9 +146,13 @@ export default {
       id: 'tower',
       goal: 'Up on the garage',
       region: ['deckEdge'],
-      beacon: 'deckEdge',
-      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] }],
-      pressure: { limit: 8, rest: [18, 28], mix: works },
+      // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
+      beacon: (c) => (c.big === 'falls' || c.big === 'look back' ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
+      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },
+        // They know where that bridge will come down, and get out from under it. The stairs are free, and it is quiet enough to hear it roll.
+        ...['ramp', 'under', 'deckmen', 'crew', 'boarders'].map((group): Action => ({ group, pose: 'flee' }))],
+      breath: 24,
+      pressure: { limit: 5, rest: [20, 30], mix: works, mobs: false, specials: false },
       beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],
