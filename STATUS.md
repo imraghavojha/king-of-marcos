@@ -1,8 +1,8 @@
 state: working
-step: The repair of 67607024, with and without, 32 of 64 games. After it: the table of the words with the new state of the changed missions
+step: The repair of 67607024, with and without, 48 of 64 games. After it: the table of the words with the new state of the changed missions
 
 <!-- unrest -->
-## The guard who recognises a player again: without > with the repair (32 of 64 games)
+## The guard who recognises a player again: without > with the repair (48 of 64 games)
 Commit 67607024. Without: the same commit with `src/sim` of de81cabf (three files differ: fields.ts, nerve.ts, wits.ts). `zz-acts.ts play`, the new walk on both sides, missions 09 to 16, crews 1 and 4, seeds 1 and 2. All lines unchanged in `unrest-without.jsonl` and `unrest-with.jsonl`.
 
 | Mission | Downs per ten minutes alone, without > with (seed 1, seed 2) | With four, without > with (seed 1, seed 2) | Minutes, alone · with four | Games not to the end |
@@ -11,9 +11,11 @@ Commit 67607024. Without: the same commit with `src/sim` of de81cabf (three file
 | 10-epiphany | 1.19 > 1.78 (1.69 > 2.72, 0.75 > 0.75) | 0.83 > 1.30 (0.60 > 1.53, 1.08 > 1.08) | 12.6 > 14.1 · 12.1 > 11.5 | 0 > 0 |
 | 11-last-mile | 5.31 > 5.13 (4.61 > 3.33, 5.99 > 6.75) | 1.16 > 1.02 (2.19 > 1.65, 0.00 > 0.25) | 13.2 > 12.7 · 10.8 > 11.0 | 0 > 0 |
 | 12-quiet-floor | 0.00 > 0.00 (0.00 > 0.00, 0.00 > 0.00) | 0.38 > 0.19 (0.31 > 0.31, 0.48 > 0.00) | 6.3 > 6.3 · 6.6 > 6.5 | 0 > 0 |
-| **All** | 1.96 > 2.03 | 0.68 > 0.77 | | 0 > 0 |
+| 13-bus-loop | 2.03 > 1.62 (3.68 > 2.16, 0.63 > 0.93) | 2.05 > 1.52 (2.61 > 1.70, 1.72 > 1.35) | 14.8 > 12.3 · 11.6 > 9.0 | 0 > 0 |
+| 14-office-hours | 2.88 > 4.36 (4.22 > 5.50, 0.00 > 2.03) | 3.03 > 2.15 (2.86 > 1.60, 3.22 > 2.55) | 12.2 > 14.9 · 9.1 > 11.1 | 0 > 1 (alone seed 1) |
+| **All** | 2.14 > 2.45 | 1.31 > 1.14 | | 0 > 1 |
 
-Downs are per player. Both seeds together are weighted by time. Pushes the lab needed: 3 > 4. Games that are the same to the tick on both sides: 6 of 16 (09 alone 1, 09 alone 2, 10 alone 2, 10 four 2, 12 alone 2, 12 four 1).
+Downs are per player. Both seeds together are weighted by time. Pushes the lab needed: 15 > 14. Games that are the same to the tick on both sides: 6 of 24 (09 alone 1, 09 alone 2, 10 alone 2, 10 four 2, 12 alone 2, 12 four 1).
 <!-- /unrest -->
 
 <!-- old walk -->
