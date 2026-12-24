@@ -226,6 +226,26 @@ and `09` fit `build`. `07-high-water` is for the branch of that author, who has 
 | `foldedCoat` | A coat folded as one was taught to, badge half off | 0.42 × 0.12 × 0.35 | 1054 | standing |  | underneath |
 | `foldedTowel` | Clean towel with red stripes | 0.3 × 0.05 × 0.2 | 488 | the hand |  | underneath |
 
+### Mission 4, behind the ring
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `workSaddle` | A working saddle: 27 inches of skirt on sheepskin, a seat worn smooth, horn wrapped in a strip of tyre | 0.874 × 0.962 × 0.702 | 3892 | standing |  | under its arch, where the peg or the back of the horse is; horn towards -z |
+| `workSaddleDark` | The same by another hand, nearly black, the seat red | 0.874 × 0.962 × 0.702 | 3892 | standing |  | as above |
+| `saddlePeg` | A post tied to a rail with rope, and a strut to the rail under it | 0.146 × 0.831 × 0.782 | 722 | standing |  | on top of the rail (1.2 m up at the lance rack); sticks out towards -z; a saddle goes 0.09 up, 0.38 out |
+| `saddleGirth` | Mohair strings between two rings | 0.118 × 0.781 × 0.017 | 1388 | the hand | loose: lies on the ground | its upper ring; flat with `pitch: 1.57` |
+| `lineMarker` | The machine that paints lines on floors: tank, pump, four wheels, a nozzle that is mostly paint | 0.538 × 1.068 × 1.702 | 3940 | standing | is pushed | ground; handle at (±0.2, 1.05, 1.02) for `leftHand` and `rightHand`, nozzle at z -0.61 |
+| `masonCord` | 1.9 m of white cord with a red thread | 0.027 × 1.9 × 0.016 | 410 | the hand | taut or loose, pulled | one end; the rest is up, or along +z with `pitch: 1.57` |
+| `cordReel` | A nail with the wooden reel of that cord | 0.096 × 0.241 × 0.091 | 420 | the hand |  | the nail; the wall is at z 0 |
+| `oddsSlate` | The slate with the odds: two shields, strokes for every stake, one sum wiped off | 0.42 × 0.521 × 0.214 | 848 | the hand | knocked over: `pitch: 1.55` | its lower edge; the front is towards -z, a leg behind it |
+| `tapingTable` | A trainer's table, maroon oilcloth, a mended tear, towels under it | 1.83 × 0.801 × 0.62 | 756 | standing |  | floor; long side x, top 0.8 m up |
+| `tapeRoll` | A roll of white athletic tape, the end loose | 0.112 × 0.038 × 0.096 | 240 | the hand |  | lies, on its side |
+| `droppedSock` | A sock somebody has dropped | 0.278 × 0.06 × 0.165 | 498 | the hand |  | ground |
+| `foldedBlanket` | A wool blanket folded for a shelf | 0.598 × 0.113 × 0.418 | 1312 | standing | one less when somebody takes it | under it; the next one 0.115 m higher |
+| `blanketHeap` | The same blanket dropped by somebody who has run | 1.28 × 0.252 × 0.869 | 850 | standing |  | ground |
+| `shirtOnNail` | A linen shirt on one nail | 0.456 × 0.938 × 0.112 | 1620 | standing |  | the nail; the wall is at z 0 |
+| `headCounter` | The counter of somebody who counts heads, 45 mm | 0.059 × 0.079 × 0.038 | 604 | the hand |  | in the hand; its four windows towards -z |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
