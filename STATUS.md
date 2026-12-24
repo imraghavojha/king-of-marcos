@@ -1,5 +1,5 @@
-state: working
-step: quiet openings with and without the repair of 67607024: all 14 played, no opening is lost. My warning about missions 14 and 15 is not confirmed by new seeds. One small extra (one shot before sneaking) is running
+state: ready
+step: quiet openings with and without the repair of 67607024: all 14 played, no opening is lost
 
 ## Quiet openings, 67607024 (with) against the same with src/sim of de81cabf (without)
 <!-- quiet -->
@@ -27,6 +27,9 @@ step: quiet openings with and without the repair of 67607024: all 14 played, no 
 - Through unheard: nobody recognised or heard him until the mission itself sent or woke men, however early that is (07 after 19 s). In mission 12: without the bell.
 - In all 14 the first difference between a pair of games comes after it has become loud, never in the opening.
 - **What this player cannot show:** he never shoots before he is found out. So the openings hardly touch the repair. It works after shots, that is in the later acts.
+
+- **How it was played:** the command itself did not get to the quiet games on this machine. For missions 15 and 16 its 55 s of computing were used up before the first of the six ("No time for 6 more"). So I called the lab's own `run()` with the settings of the command (3 minutes, finish 25, seeds 1 to 6) and without that budget. Exceptions: 05 and 07 with 8 minutes a game, both ways, and mission 14 seed 3 with the repair, also 8.
+- **One shot, then sneaking (a small extra, 48 games, 6 minutes each):** a trial player who fires once into the sky and then sneaks. The shot came inside the opening only in 05 and 06 (8 pairs). It makes both loud earlier, with and without the repair alike: 21 to 31 s in 05, 34 to 42 s in 06. The openings still end about when they did. A man who had heard the shot became sure of him again in 2 of these 8 pairs, 57 and 142 s later. In 01, 03 and 10 no shot was fired, in 11 only after the opening. So whether one can still sneak after a shot is hardly measured.
 
 ### On the way: do the later acts get harder? Not shown
 An earlier version of this page warned of mission 14, `store`, and mission 15, `duel` and `officers`. **Six new seeds do not confirm it.** Seconds in the act, without > with; + means not through when the time was up:
