@@ -262,6 +262,22 @@ test('the dead slide with the floor they lie on, and do not stay in the air when
   assert.ok(Math.abs(b.y[0]) < 0.01 && Math.abs(b.y[1]) < 0.01, 'on the ground');
 });
 
+test('whoever is stuck on a bad line is not crushed by a floor that has moved on without him', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 3, move: [0, 6, 0] }])] } }) }), p = g.s.players[0], k = g.s.kit[0];
+  for (let t = 0; t < 5; t++) g.tick();
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  for (let t = 0; t < 30; t++) g.tick();
+  // For 50 ticks nothing arrives from him, then all of it at once.
+  for (let t = 0; t < 50; t++) { k.moves = []; g.tick(); }
+  assert.equal(p.health, 100, 'nothing touches him where he was');
+  k.moves = Array.from({ length: 51 }, () => ({ ...k.frame }));
+  g.tick();
+  delete k.moves;
+  for (let t = 0; t < 40; t++) g.tick();
+  assert.equal(p.health, 100);
+  assert.ok(Math.abs(p.position[1] - 26) < 0.3, 'he stands on it again, at ' + p.position[1]);
+});
+
 test('a checkpoint brings the ground back too', () => {
   const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 1, move: [0, -9, 0] }])] } }) });
   const saved = g.save();

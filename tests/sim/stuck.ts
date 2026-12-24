@@ -19,7 +19,7 @@ const used = () => { const { user, system } = process.cpuUsage(); return (user +
 
 for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.startsWith(w)))) {
   const level = await levelFor(id),
-    total = { frozen: 0, stuck: 0, stacked: 0, men: 0, minutes: 0 },
+    total = { hangs: 0, held: 0, awake: 0, frozen: 0, stuck: 0, stacked: 0, men: 0, minutes: 0 },
     acts = new Set<string>(),
     lines: string[] = [];
   for (const [who, seed] of [['seeker', 1], ['seeker', 2], ['runner', 1], ['backtracker', 1], ['trespasser', 1], ['jumper', 1]] as const) {
@@ -41,8 +41,16 @@ for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.starts
       snapshot = out.snapshot;
       acts.add(actOf(snapshot));
       if (isComplete(out.events)) break;
+      const a = g.s.army, b = a.view, p = snapshot.players[0].position;
+      // Held up by a wall: every step refused. A hang is a whole second of it.
+      for (let i = 0; i < b.count; i++) {
+        if (!(a.hp[i] > 0) || b.pose[i] || a.passive[i] || b.engine[i] || Math.abs(b.x[i] - p[0]) > 90 || Math.abs(b.z[i] - p[2]) > 90) continue;
+        total.awake++;
+        if (a.jam[i] > 5) total.held++;
+        if (a.jam[i] === 30) total.hangs++;
+      }
       if (session.tick % 10) continue;
-      const a = g.s.army, b = a.view, p = snapshot.players[0].position, now = new Set<string>(), cells = new Map<number, number[]>();
+      const now = new Set<string>(), cells = new Map<number, number[]>();
       const tell = (i: number) => `${UNITS[b.unit[i]]}#${i} ${ANIMS[b.anim[i]]} pose ${b.pose[i]} group ${a.groups[a.group[i]] ?? ''} at ${[b.x[i], b.y[i], b.z[i]].map((n) => n.toFixed(1)).join()} ` +
         `${Math.hypot(b.x[i] - p[0], b.z[i] - p[2]).toFixed(0)} m away, jam ${a.jam[i]} detour ${a.detour[i]} coast ${a.coast[i]} passive ${a.passive[i]} calm ${a.calm[i]} cast ${a.cast[i]} panic ${a.panic[i]} band ${a.band[i]} herd ${a.herd[i]} call ${a.call[i]} hold ${a.hold[i]} deck ${a.deck[i]} rail ${a.rail[i]} orders ${a.orders[i]}${g.world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.6) ? ' IN SOMETHING SOLID' : ''}`;
       for (let i = 0; i < b.count; i++) {
@@ -67,6 +75,6 @@ for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.starts
     }
     total.men += men.size; total.minutes += session.tick / 1800;
   }
-  console.log(`${id.padEnd(24)} frozen ${String(total.frozen).padStart(3)}  stuck ${String(total.stuck).padStart(3)}  stacked ${String(total.stacked).padStart(3)}  of ${total.men} men in ${total.minutes.toFixed(0)} min, acts ${[...acts].join(' ')}`);
+  console.log(`${id.padEnd(24)} frozen ${String(total.frozen).padStart(3)}  stuck ${String(total.stuck).padStart(3)}  stacked ${String(total.stacked).padStart(3)}  hangs ${String(total.hangs).padStart(4)} (${(total.hangs / Math.max(1, total.awake / 1800)).toFixed(2)} per man and minute, ${((100 * total.held) / Math.max(1, total.awake)).toFixed(1)}% of the time)  of ${total.men} men in ${total.minutes.toFixed(0)} min, acts ${[...acts].join(' ')}`);
   if (list) console.log(lines.join('\n'));
 }

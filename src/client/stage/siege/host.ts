@@ -36,7 +36,7 @@ export class Host {
       const to = edge(15 + (r() - 0.5) * 16, 0), u = r();
       put('field', [p[0], y, p[2]], Math.atan2(p[0] - to[0], p[2] - to[2]) + (r() - 0.5) * 0.7, u < 0.46 ? 'levy' : u < 0.7 ? 'spearman' : u < 0.9 ? 'manAtArms' : 'crossbowman', n % 8 === 3); n++;
     }
-    for (const a of [-9, 33]) for (let i = 0; i < (low ? 3 : 9); i++) { const p = edge(a + (i % 3) * 0.9 - 0.9, 2.6 + Math.floor(i / 3) * 1.1), q = edge(a, 0); put('ladder', [p[0], floor(p[0], p[2]), p[2]], Math.atan2(p[0] - q[0], p[2] - q[2]), i % 3 ? 'levy' : 'manAtArms', i === 4); }
+    for (const a of [1.5, 7.5]) for (let i = 0; i < (low ? 3 : 9); i++) { const p = edge(a + (i % 3) * 0.95 - 0.95, 3.5 + Math.floor(i / 3) * 1.1), q = edge(a, 0); put('ladder', [p[0], floor(p[0], p[2]), p[2]], Math.atan2(p[0] - q[0], p[2] - q[2]), i % 3 ? 'levy' : 'manAtArms', i === 4); }
     for (const [a, o] of [[4, 24], [6, 25.5], [27, 21], [29, 22.4]]) { const p = edge(a, o), q = edge(15, 0); put('drum', [p[0], floor(p[0], p[2]), p[2]], Math.atan2(p[0] - q[0], p[2] - q[2]), 'drummer'); }
     this.shy = new Float32Array(this.men.length * 2);
     const n = this.men.length, bytes = () => new Uint8Array(n), floats = () => new Float32Array(n), houses = HOUSES_OF.guild;

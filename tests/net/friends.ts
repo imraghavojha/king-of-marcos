@@ -33,7 +33,7 @@ const file = (path: string) => {
   if (!f) files.set(path, (f = readFile(fileURLToPath(new URL('../../assets/built/' + path, import.meta.url))).then((d) => d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) as ArrayBuffer)));
   return f;
 };
-const assets = {
+export const assets = {
   ensure: async () => {},
   // The height field is cut and flooded in place.
   buffer: async (path: string) => (path === GROUND_PATH ? (await file(path)).slice(0) : file(path)),
@@ -98,7 +98,7 @@ export class Evening {
     for (let i = 0; i < v.count; i++) soldiers.set(v.id[i], [v.x[i], v.y[i], v.z[i]]);
     delete (world as Partial<Snapshot>).players;
     const events = structuredClone(this.game.events);
-    this.truths.set(tick, { tick, players: structuredClone(s.players).map((p) => (p.behind ? { ...p, position: p.position.map((x, i) => (i === 1 ? x : x + (p.velocity[i] * p.behind!) / 30)) as Vec3 } : p)), vehicles: structuredClone(vehicles), soldiers, world: tick % 15 ? {} : structuredClone(world), events });
+    this.truths.set(tick, { tick, players: structuredClone(s.players).map(on), vehicles: structuredClone(vehicles).map(on), soldiers, world: tick % 15 ? {} : structuredClone(world), events });
     this.truths.delete(tick - 150);
     if (this.watchSteps) this.steps();
     for (const e of events) if (MUST.has(e.type)) this.said.push({ tick, key: nameOf(e) });
@@ -148,6 +148,8 @@ export class Evening {
       await Promise.resolve();
     }
   }
+  /** Nothing gets through for so many ms, and then everything at once. */
+  stall(f: Friend, ms: number) { (f.net as unknown as { socket: Wire }).socket.stalled = this.time.now + ms; }
   /** One more friend sits down. Without a mission they join the room that is there. */
   async arrive(mission?: string) {
     const friend = new Friend(this, this.friends.length);
@@ -165,6 +167,8 @@ export class Evening {
   }
   end() { this.stepping = false; for (const f of this.friends) f.leave(); this.time.to(this.time.now + 2000); this.time.restore(); }
 }
+/** Somebody whose line is stuck is shown further on. */
+const on = <T extends { position: Vec3; velocity: Vec3; behind?: number }>(b: T): T => (b.behind ? { ...b, position: b.position.map((x, i) => (i === 1 ? x : x + (b.velocity[i] * b.behind!) / 30)) as Vec3 } : b);
 const tickOver = () => { let n = 0; return () => n++ > 0; };
 /** What makes two events the same one. Places are rounded on the wire. */
 const nameOf = (e: SimEvent) => { const x = e as Record<string, unknown>; return [x.type, x.id, x.phase, x.building, x.panel, x.panels, x.player, x.speaker, x.piece, x.what, x.weapon].filter((v) => v !== undefined).join(' '); };
@@ -181,7 +185,7 @@ class Wire {
   onclose: ((e: { code: number; reason: string }) => void) | null = null;
   known = false;
   /** Set while the line is dead: nothing arrives before then. */
-  static stalled = 0;
+  stalled = 0;
   private evening: Evening;
   private id: number;
   private free = [0, 0];
@@ -195,7 +199,7 @@ class Wire {
     let at = now + line.ping / 2 + random() * line.jitter;
     // Three packets behind it have to arrive before the sender knows, and then the lost one goes out again.
     while (random() < line.loss) at += line.ping + 100;
-    this.free[way] = Math.max(this.free[way], at, Wire.stalled);
+    this.free[way] = Math.max(this.free[way], at, this.stalled);
     time.at(this.free[way], then);
   }
   send(data: string | Uint8Array) { const copy = typeof data === 'string' ? data : data.slice(); this.carry(0, () => this.evening.receive(this.id, copy)); }
@@ -216,9 +220,17 @@ export class Friend {
   previous: Snapshot | null = null;
   /** Reading the next mission from the disk. */
   busy = false;
-  /** The tab is in the background: no frames and slow timers. Nobody is at the keys: frames, but no input. */
-  hidden = false;
+  /** Nobody is at the keys: the picture goes on, but no input. */
   idle = false;
+  private away = false;
+  get hidden() { return this.away; }
+  /** The tab is in the background: no frames, and the browser lets its timers run once a second. */
+  set hidden(on: boolean) {
+    this.away = on;
+    const net = this.net as unknown as { timer: unknown; pump(): void };
+    clearInterval(net.timer as number);
+    net.timer = setInterval(() => net.pump(), on ? 1000 : 4);
+  }
   readonly n: number;
   readonly pulls: Pull[] = [];
   readonly statuses: string[] = [];
@@ -240,6 +252,7 @@ export class Friend {
   private last = 0;
   private brain: ReturnType<typeof person> | null = null;
   private brainOf: Game | null = null;
+  private place = -1;
   private counted = { bytes: 0, packets: 0 };
   /** When he was last put somewhere. */
   brought = -1e9;
@@ -289,7 +302,6 @@ export class Friend {
   private show(s: Snapshot) {
     this.previous = this.snapshot ?? s;
     this.snapshot = s;
-    this.shownAt = this.evening.time.now;
     this.from ||= s.tick;
     const act = s.objective?.id ?? 'over';
     if (this.acts.at(-1)?.act !== act) this.acts.push({ act, t: this.evening.time.now });
@@ -303,7 +315,7 @@ export class Friend {
     const was = mirror.predictor.current;
     if (mirror.answer(net)) { this.answers++; if (was) this.judge(was); if (mirror.drive.lastError > 0.02 && mirror.predictor.current?.vehicle !== null && net.vehicle?.occupants[0] === net.playerId) this.pulls.push({ t: now, who: this.n, metres: mirror.drive.lastError, why: 'at the wheel', at: [0, 0, 0] }); }
     if (net.status !== 'connected') this.stepper.advance(dt); else this.stepper.catchUp(dt, 0, () => this.step());
-    const blend = Math.min(1, (now - this.shownAt) / TICK);
+    const blend = net.blend(now);
     this.watch(mirror.show(dt, this.stepper.alpha, net, this.previous, this.snapshot, blend), blend);
   }
   private step() {
@@ -311,7 +323,8 @@ export class Friend {
     let frame: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: predictor.current?.yaw ?? 0, pitch: 0, buttons: 0, weaponSlot: 0 };
     if (snapshot && predictor.current && game && !this.idle) {
       const i = game.playerIndex(id);
-      if (this.brainOf !== game) { this.brainOf = game; this.brain = null; }
+      // Somebody left, and everybody behind him moves up.
+      if (this.brainOf !== game || this.place !== i) { this.brainOf = game; this.place = i; this.brain = null; }
       // They think with the game's own map, but see what their screen shows.
       if (i >= 0 && snapshot.players[i]?.id === id && snapshot.objective) {
         this.brain ??= person(game, 1 + id * 31, i);
@@ -326,8 +339,8 @@ export class Friend {
     this.net.send(frame);
   }
 
-  private shownAt = 0;
   private trail: Vec3[] = [];
+  readonly worst: { t: number; jerk: number; what: string }[] = [];
   /** Frames in which the picture jerks: his own speed changes by more than 9 m/s from one to the next, which nothing in the game does to him. And the worst, in metres. */
   readonly jerks = { frames: 0, riding: 0, on: 0, foot: 0, worst: 0, seat: 0 };
   /** What the eye would notice. */
@@ -348,6 +361,7 @@ export class Friend {
     const jerk = Math.hypot(...c.map((v, i) => v - 2 * b[i] + a[i]));
     if (jerk < 0.15) return;
     if (me.vehicle !== null) jerks.on++; else jerks.foot++;
+    if (this.worst.push({ t: this.evening.time.now, jerk, what: me.vehicle !== null ? (this.net.vehicle?.occupants[0] === this.net.playerId ? 'driving' : 'riding along') : me.stunt?.kind ?? me.stance }) > 400) this.worst.shift();
     if (jerk > jerks.worst && jerk < 20) jerks.worst = jerk;
   }
 

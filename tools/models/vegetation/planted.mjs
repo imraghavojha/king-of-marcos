@@ -2,8 +2,8 @@
 // tree whose branches reach into a room; whatever does steps aside by up to four metres, bushes by three, or goes. rooms.mjs says what a room is (a courtyard has no
 // floor and the stadium's floor is a lawn, so both keep their grass), and tests/client/indoors.test.ts checks it for the whole town.
 // Then it puts the plants that buildings ask for (plants.json next to a hero's model.py, written with planting.py) into the live plant list, and
-// spreads hedges and bushes over the variants of their family, so that no two neighbours are the same. Run it after place.py, settle.mjs, patch.mjs,
-// after every city build, or whenever a plants.json has changed. It can be repeated: it takes out what it put in the last time.
+// spreads hedges and bushes over the variants of their family, so that no two neighbours are the same. settle.mjs and patch.mjs run it at their end. Run it
+// yourself after every city build and whenever a plants.json has changed. It can be repeated: it takes out what it put in the last time.
 // node tools/models/vegetation/planted.mjs [VEGETATION_DIR]        default assets/built/vegetation
 import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,12 +11,14 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { FLOOR, TOO_MUCH, own, readRooms, readShapes, share } from './rooms.mjs';
 
-const built = fileURLToPath(new URL('../../../assets/built/', import.meta.url)), out = process.argv[2] ?? fileURLToPath(new URL('../../../assets/built/vegetation', import.meta.url)), HEROES = new URL('../../city/heroes/', import.meta.url);
+const shared = fileURLToPath(new URL('../../../assets/built/', import.meta.url)), out = process.argv[2] ?? `${shared}vegetation`, built = existsSync(`${out}/../city/buildings/tiles`) ? `${out}/../` : shared, HEROES = new URL('../../city/heroes/', import.meta.url);
 const read = (n) => readFileSync(`${out}/${n}`);
 const { variants } = JSON.parse(read('plants.json').toString()), of = (...names) => variants.flatMap((v, i) => (names.includes(v.name) ? [i] : []));
 const first = of('box')[0], HEDGE = [first, ...of('hedge')], BALL = [of('box')[1], ...of('ball')], YAUPON = of('yaupon');
 const KIND = { myrtle: of('crepe'), liveoak: of('liveoak').slice(-1), elm: of('elm').slice(-1), sapling: of('sapling'), hedge: HEDGE, box: BALL, yaupon: YAUPON, nandina: of('nandina'), rosemary: of('rosemary'), shrub: of('shrub'), palmetto: of('palmetto'), border: of('border'), bunchgrass: of('bunchgrass'), weed: of('weed'), ivy: of('vine'), pear: of('pear'), drift: of('drift'), mulch: of('mulch'), soil: of('soil') };
-for (const [k, l] of Object.entries(KIND)) if (!l.length || l.some((i) => i === undefined)) throw new Error(`plants.json has no plant for "${k}"`);
+// Plant files from before the new bushes: the rule is applied all the same, the beds wait.
+const beds = HEDGE.length > 1; if (!beds) console.log('These plant files have no new bushes yet. Only the rule for rooms is applied.');
+if (beds) for (const [k, l] of Object.entries(KIND)) if (!l.length || l.some((i) => i === undefined)) throw new Error(`plants.json has no plant for "${k}"`);
 const TOUGH = { liveoak: 1.35, elm: 1.1, crepe: 0.6 };
 
 const b = own(gunzipSync(read('instances.bin'))), [magic, count, trees] = new Uint32Array(b, 0, 4), rows = new Float32Array(b, 16, count * 8), t = own(read('trunks.bin')), [mark, trunks] = new Uint32Array(t, 0, 4), poles = new Float32Array(t, 16, trunks * 6), roofs = new Int32Array(own(read('roofs.bin')));
@@ -33,7 +35,7 @@ const SOFT = new Set(['grass', 'foliage', 'dirt', 'mud']);
 const aside = (row, tree) => { for (let q = 0.75; q <= (tree ? 4 : 3); q += tree ? 0.65 : 0.45) for (let k = 0; k < 16; k++) { const w = (k / 16) * 6.2832, x = row[0] + Math.cos(w) * q, z = row[2] + Math.sin(w) * q; if (!SOFT.has(rooms.land.surfaceAt(x, z, 'ground')) || rooms.floor[Math.max(rooms.at(x, z), 0)]) continue; const next = row.slice(); next[0] = x; next[1] = rooms.land.heightAt(x, z, 'ground'); next[2] = z; if (!wrong(next, tree)) return next; } return null; };
 
 const added = [[], []], said = {}, refused = [], onRoof = new Set(); for (let i = 0; i < roofs.length; i += 3) onRoof.add(roofs[i]);
-for (const slug of readdirSync(HEROES).sort()) {
+for (const slug of beds ? readdirSync(HEROES).sort() : []) {
   const file = new URL(`${slug}/plants.json`, HEROES); if (!existsSync(file)) continue;
   const wanted = JSON.parse(readFileSync(file, 'utf8')); said[slug] = wanted.length;
   for (const [name, x, y, z, turn, wide, high, seed, pick] of wanted) {
@@ -50,7 +52,7 @@ for (let i = 0; i < count; i++) {
   const o = i * 8; if (i === trees) { for (const a of added[0]) { kept.push(a.row); keptPoles.push(a.pole); } low = kept.length; }
   if (before.has(key(rows, o))) { taken++; continue; }
   const row = rows.slice(o, o + 8);
-  if (i >= trees && familyOf.has(row[7])) {
+  if (beds && i >= trees && familyOf.has(row[7])) {
     // Round bushes: one kind for a whole bed of eight metres, as a gardener would plant it.
     const kinds = familyOf.get(row[7]) ?? (chance(Math.floor(row[0] / 8), Math.floor(row[2] / 8)) < 0.55 ? YAUPON : BALL), v = kinds[Math.floor(chance(row[0], row[2]) * kinds.length)]; if (v !== row[7]) spread++; row[7] = v;
   }

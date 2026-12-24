@@ -72,9 +72,10 @@ export function king(c: C) {
     c.act(lines.shot);
     c.act({ signal: 'king/hurt' });
   }
-  if (!alive && counters.leaves === undefined && mark(c, 'king/dead')) {
+  if (!alive && counters['king/crossed'] === undefined && mark(c, 'king/dead')) {
     c.act({ signal: 'king/dead' });
-    c.act(lines.dead);
+    // Before his turn the rope is still needed. After it he has taken his last steps, and everybody has seen it.
+    c.act(counters.leaves === undefined ? lines.dead : lines.fallen);
     mark(c, 'asked');
   }
   if (up.length && alive && mark(c, 'met')) c.act(lines.king);
@@ -123,9 +124,12 @@ export function king(c: C) {
       v.phase[i] = (c.tick % 32) / 32;
       return;
     }
+    mark(c, 'king/crossed');
     c.retire(v.id[i]);
     c.act({ signal: 'king/crossed' });
   }
+  // Nobody closes the sky over that sentence.
+  if (since(c, 'king/dead') >= 0 && since(c, 'king/dead') < 4) return;
   mark(c, 'gone');
 }
 /** The rope is still in somebody's hands. Letting go closes the sky. Holding on for five seconds more does not quite. */
