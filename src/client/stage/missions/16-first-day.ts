@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
 import { FRIENDS, STEPS, here, stands } from '../../../../content/missions/16-first-day/friends.ts';
-import { areas, bays, CLASS } from '../../../../content/missions/16-first-day/places.ts';
+import { areas, bays, CLASS, CLIMBS, LADDERS, LAYS } from '../../../../content/missions/16-first-day/places.ts';
 import { crossingHorse } from '../crossing.ts';
 import { opening } from '../host-lamps.ts';
 import { boss } from '../lines.ts';
@@ -52,6 +52,20 @@ function wall(f: Frame) {
     f.light('rackBurn', f.at('rack', 0.8, 1.2), 1700 * (0.6 + 0.4 * Math.sin(f.t * 47)), 22, 0xffd6a0);
   }
   for (let i = 0; i < 5; i++) if (!f.has('powder/blows')) f.put('keg' + i, 'powderKeg', f.at('powder', (i % 3) * 0.44 - (i > 2 ? 0.58 : 0.8), i > 2 ? 0.6 : 0, 0), { yaw: i * 1.4 });
+}
+
+/** Lies on the ground until it is raised, leans, and goes over backwards with everybody on it when it is pushed. */
+function ladders(f: Frame) {
+  for (let k = 0; k < LADDERS; k++) {
+    const { run, top } = CLIMBS[k], foot = run.at(-1)!, up = f.age(`ladder/${k}/up`), down = f.age(`ladder/${k}/falls`);
+    if (up < 0) continue;
+    const falls = down >= 0 && down < up, far = Math.hypot(top[0] - foot[0], top[2] - foot[2]), high = top[1] - foot[1], lean = Math.atan2(far, high);
+    if (falls && down > 14) continue;
+    const u = clamp(up / 1.7), v = falls ? clamp(down / 1.25) : 0;
+    // Minus is towards the wall.
+    const pitch = falls ? -lean + (1.52 + lean) * v * v : 1.5 - (1.5 + lean) * u * u * (3 - 2 * u);
+    f.put('siegeLadder' + k, 'ladder', foot, { yaw: face(foot, top), pitch, height: Math.hypot(far, high) + 0.35, ground: true });
+  }
 }
 
 function towers(f: Frame) {
@@ -132,6 +146,12 @@ function king(f: Frame) {
     const at: Vec3 = [a.x[i], a.y[i], a.z[i]];
     f.light('kingRim', f.at(at, 0.9, 1.8, 0.8), 900, 4, 0xbfe2ff);
   }
+  // What he does not need any more: gloves, helmet, sword. They stay where he has put them.
+  LAYS.forEach((at, k) => {
+    if (f.age('king/lays/' + k) < 1.1) return;
+    if (k === 0) for (const s of [-1, 1]) f.put('king/glove' + s, 'glove', f.at(at, 0.1 * s, 0.02, 0.05 * s), { yaw: 0.7 * s, ground: true });
+    else f.put('king/laid' + k, k === 1 ? 'helmet' : 'laid', at, { yaw: 0.6 + k, ground: true });
+  });
   if (!f.has('rope/out')) return;
   f.light('ropeGlow', f.at('rope', 0, 1.3, 0.6), 160, 3.4, 0xffca79);
   f.put('hold', 'heldLine', f.at('rope', 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
@@ -186,6 +206,7 @@ export const firstDay: Score = (f) => {
   if (f.is('wall', 'quad')) {
     friends(f, saved);
     towers(f);
+    ladders(f);
     stockade(f);
     if (f.s.players.some((p) => p.position[0] < -230)) wall(f);
   } else if (f.is('hill')) stockade(f);

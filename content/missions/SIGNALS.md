@@ -2292,6 +2292,12 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | towers/roll | Two siege towers come out of the trees. Oak on stone, shouting |
 | rack/lit | Sixteen rockets in four seconds, from the terrace over the wall |
 | tower | `tower0/burns`, `tower1/falls` and so on: one of the two burns, falls, or drops its bridge |
+| ladder0, ladder1, ladder2, ladder3 | The four ladders, from above: 0.8 s of shoving, active while one stands. 0 and 1 at Derrick's upper windows, 2 and 3 over the palisade south of the gate |
+| ladder/n/comes | A crew runs out of the dark with it, or behind it. Iron and breath, 8 s before they are there |
+| ladder/n/up | It is raised. Two seconds later the first is on it. Iron hooks bite, at 0 and 1 through a window |
+| ladder/n/gives | Three have come over and none of the players was there. Somebody shouts from there, once for the house and once for the palisade: `callHouse`, `callWall` in lines.ts |
+| ladder/n/falls | Shoved over, with everybody on it. Wood, and then men |
+| tower0/stops, tower1/stops | Something has burst on the wet hide. It stands for three seconds, and those behind it shout. Five times at most |
 | quad/seen | A tower burns, and behind it stands the host. Four seconds without a shot |
 | light/runs | One man with a white light, through his own ranks |
 | light/falls | He is down. The light lies in front of their own powder |
@@ -2305,6 +2311,8 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | house/ward | Old Main, full of wounded. Low voices |
 | king/hurt | A shot has hit the king |
 | king/dead | He is dead. His men go on. It can also happen in his last steps, when everybody else has crossed |
+| king/lays/0, 1, 2 | On his round through the hall he kneels and lays something down beside a wounded man: his gloves, his helmet, his sword. Iron on stone, softly. 2.4 s each |
+| bench | The boards beside him on the ridge. Used: one sits down, and his own men take the rope |
 | rope/out | The rope lies ready |
 | sky/arrows-rise | Arrows lift from the lawn, straight up |
 | sky/litter | The wounded cross |
@@ -2325,6 +2333,7 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
 | Cue or prop | What it is |
 |---|---|
 | life/`<id>` | Prop, use. Active only while there is something to do and somebody stands within 7 m: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
+| life/shirts, laces, english, relief, lesson, chess, receipts, birds, dog, phones | The ten of them, each a prop with its own name |
 | life/lesson/2 | The second free chair |
 | life/`<id>`/used | Somebody has lent a hand. For `chess` once for each move |
 | life/`<id>`/spoiled | A shot beside it, or worse. For `shirts` 9 s, `laces`, `receipts` and `dog` 14 s, `phones` 9 s, then it goes on. For the others it is over |
