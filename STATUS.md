@@ -1,4 +1,4 @@
-next, 1 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 8/11. WHAT LOOKS BAD: MISSION 7, the ordinary player (control, seed 1) CANNOT FINISH, nothing new for 4 minutes in `water` at 479,-42,78; on 352bcf3e and 8f79dc73 he could. One seed so far, more seeds and trial are playing. Mission 5: nothing new `next-lab-b.md`
+next, 1 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 20/23. WHAT LOOKS BAD: MISSION 7, the ordinary player with seed 1 does not finish; with seed 2 he does (965 s), seeds 3 and 4 are playing. The game is not shut: in `water` he hops for 30 s at a bank at 478,-43,93, then gets into a vehicle there and pushes it for minutes against something near 472,-43,87 instead of getting out. Trial, seed 1: 676 s. Mission 5: nothing new `next-lab-b.md`
 next, part 5 of 5, new red 0. `next-rest.txt`
 state: ready
 DRUM, MISSION 7, OLD AGAINST NEW GROUND: THE GROUND STAYS, by the lead's rule. All 20 games ended, and the median is 103.0 s on both sides (limit: a quarter slower).
