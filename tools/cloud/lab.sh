@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # All games of the test lab on several cloud machines, for one commit of build.
 #   on a machine:  tools/cloud/lab.sh 2/4 [commit]       plays share 2 of 4 and pushes one file to the branch cloud/lab-<commit>-2-of-4
+#                  It plays for eight minutes at a time, because a machine may fall asleep while something runs in the background. Code 4: not done yet,
+#                  call the same command again, in the foreground. Finished games are kept. --slice 0 plays to the end in one go
 #   on the Mac:    tools/cloud/lab.sh merge <commit>     puts the shares together: LAB.md of every mission, reports, reports/ALL.md
 #                  --now    also when shares are missing. They are named in the table. Their branches can still be merged later
 #                  --keep   leaves the branches where they are
@@ -10,9 +12,9 @@ set -euo pipefail
 # In one piece: the checkout below replaces this very file while it runs.
 main() {
 cd "$(dirname "$0")/../.."
-remote=${LAB_REMOTE:-origin} what=${1:?2/4, or merge} commit= now=no keep=no more=()
+remote=${LAB_REMOTE:-origin} what=${1:?2/4, or merge} commit= now=no keep=no slice=8 more=()
 shift
-while [ $# -gt 0 ]; do case $1 in --now) now=yes;; --keep) keep=yes;; --) shift; more=("$@"); break;; -*) echo "unknown: $1"; exit 2;; *) commit=$1;; esac; shift; done
+while [ $# -gt 0 ]; do case $1 in --now) now=yes;; --keep) keep=yes;; --slice) slice=$2; shift;; --) shift; more=("$@"); break;; -*) echo "unknown: $1"; exit 2;; *) commit=$1;; esac; shift; done
 
 if [ "$what" = merge ]; then
   [ -n "$commit" ] || { echo "Which commit?"; exit 2; }
@@ -42,7 +44,8 @@ commit=$(git rev-parse --short=8 "${commit:-FETCH_HEAD}")
 git checkout -q --detach "$commit"
 [ "$(uname)" != Linux ] || tools/cloud/setup.sh --no-check
 into=$(mktemp -d); trap 'rm -rf "$into"' EXIT
-npm run --silent lab -- all --share "$k/$n" --into "$into" --commit "$commit" ${more[@]+"${more[@]}"}
+code=0; npm run --silent lab -- all --share "$k/$n" --into "$into" --keep "${LAB_KEEP:-$HOME/.cache/kom-lab}/$commit-$k-of-$n" --slice "$slice" --commit "$commit" ${more[@]+"${more[@]}"} || code=$?
+[ $code = 0 ] || exit $code
 file=lab-$k-of-$n.json.gz branch=cloud/lab-$commit-$k-of-$n
 # A branch with nothing but this file, and without the history of the game.
 tree=$(printf '100644 blob %s\t%s\n' "$(git hash-object -w "$into/$file")" "$file" | git mktree)

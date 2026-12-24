@@ -30,6 +30,16 @@ class Club(Block):
     def L(self, X, Z):
         return self.local(X, Z)
 
+    def fit(self, c, u, width, th, half, reach=0.6):
+        """Width and shift along the wall with a way through and nothing to hang on, as close to what was asked as possible."""
+        tries = sorted(((extra * 1.5 + abs(k) * 0.05, width + extra, k * 0.05) for extra in (0, 0.1, 0.2, 0.3, 0.4, 0.5) for k in range(-12, 13)), key=lambda t: t[0])
+        good = [(w, o) for _, w, o in tries if w / 2 + abs(o) <= half and abs(o) <= reach and self._crosses((c[0] + u[0] * o, c[1] + u[1] * o), u, w, th)]
+        best = min(good, key=lambda t: self.traps((c[0] + u[0] * t[1], c[1] + u[1] * t[1]), u, t[0], th), default=(width, 0.0))
+        left = self.traps((c[0] + u[0] * best[1], c[1] + u[1] * best[1]), u, best[0], th)
+        if left or not good:
+            print(f"door at {c[0]:.1f},{c[1]:.1f}: {'no way through' if not good else f'{left} places to hang'}")
+        return best
+
     def shell(self):
         k = 0
         for i, (a, b, _, n) in enumerate(self.edges):
@@ -43,9 +53,7 @@ class Club(Block):
                 door = next((d for d in DOORS if math.dist(d[0], mid) < w / 2 + 0.05), None)
                 hole, name_ = None, f"w{i}.{j}"
                 if door:
-                    # Beside the middle if the soldiers' one-metre path grid misses it there, and up to 0.4 m wider
-                    tries = [(wide, off * 0.05 * sg) for wide in (door[1], door[1] + 0.2, door[1] + 0.4) for off in range(12) for sg in (1, -1) if wide / 2 + off * 0.05 < w / 2 - 0.25]
-                    wide, off = next((t for t in tries if self._crosses((mid[0] + u[0] * t[1], mid[1] + u[1] * t[1]), u, t[0], 0.28)), (door[1], 0.0))
+                    wide, off = self.fit(mid, u, door[1], 0.28, w / 2 - 0.2)
                     print(f"{door[2]}: {wide:.1f} m wide, {off:+.2f} m from the middle")
                     hole = (off - wide / 2, 0.0, off + wide / 2, 2.35)
                 elif name_ in CLOSED:
@@ -132,7 +140,16 @@ class Club(Block):
         self.slope("frontroof", [(-1.0, 13.3, 3.02), (10.2, 13.3, 3.02), (10.2, 9.9, 4.1), (-1.0, 9.9, 4.1)], 1, "shingle#85776d@0.4", "paint#e4e0d6", 0.14, step=3.8, fascia=WHITE, supports="front0,front1,front2,front3")
 
     def inside(self):
-        P = lambda name, a, b, doors=(), mat=GREY, other=None, **k: self.part(name, a, b, 0, CEILING, 0, [(self.door_spot(a, b, w, d, 0.14, 0.9), d, 2.35) for w, d in doors], mat, other, 0.14, **k)
+        def P(name, a, b, doors=(), mat=GREY, other=None, **k):
+            L = math.dist(a, b)
+            u, spots = ((b[0] - a[0]) / L, (b[1] - a[1]) / L), []
+            for want, d in doors:
+                at = self.door_spot(a, b, want, d, 0.14, 0.9, clean=True)
+                wide, off = self.fit((a[0] + u[0] * at, a[1] + u[1] * at), u, d, 0.14, min(at, L - at) - 0.12)
+                print(f"{name} door at {a[0] + u[0] * (at + off):.2f},{a[1] + u[1] * (at + off):.2f}, {wide:.1f} m wide")
+                spots.append((at + off, wide, 2.35))
+            self.part(name, a, b, 0, CEILING, 0, spots, mat, other, 0.14, **k)
+
         C = lambda room: f"drywall{furnish.ROOMS[room][1]}@0"
         P("i.games", (-15.55, self.line(-7.0, 1)), (-1.6, self.line(-7.0, 1)), ((3.0, 1.6), (11.6, 1.6)), C("hall"), C("games"))
         P("i.gym", (-15.25, self.line(0.6, 1)), (-3.0, self.line(0.6, 1)), ((9.6, 1.6),), C("gym"), C("hall"))
@@ -206,8 +223,8 @@ class Club(Block):
         front(self)
 
 
-DOORS = [((2.62, -3.93), 2.0, "Pool doors", "open"), ((-1.44, -13.92), 1.6, "Games room door to the pool", "open"), ((2.0, 10.17), 2.0, "Front doors", "open"), ((-15.36, -9.6), 1.6, "West door", "open"),
-         ((17.48, -2.1), 1.6, "Computer room door", "open"), ((20.37, 8.7), 1.5, "Mail room door", "shut")]
+DOORS = [((2.62, -3.93), 2.0, "Pool doors", "open"), ((-1.44, -13.92), 2.0, "Games room door to the pool", "open"), ((2.0, 10.17), 2.0, "Front doors", "open"), ((-15.36, -9.6), 2.0, "West door", "open"),
+         ((17.48, -2.1), 2.0, "Computer room door", "open"), ((20.37, 8.7), 1.5, "Mail room door", "shut")]
 
 
 def world(b, pts):

@@ -18,6 +18,8 @@ export interface MovementWorld {
   climbExit?(x: number, y: number, z: number, dx: number, dz: number): Vec3 | undefined;
   missingRoof?(x: number, y: number, z: number): boolean;
   wavePush?(x: number, y: number, z: number): number;
+  /** Everybody who plays. */
+  crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle'>[];
   ladder?(x: number, y: number, z: number): boolean;
 }
 export interface Motion {
@@ -136,12 +138,32 @@ export function freePosition(w: MovementWorld, pos: Vec3, r: number, height: num
 }
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
-export function stepMovement(
-  state: PlayerState,
-  input: InputFrame,
-  world: MovementWorld = flatWorld,
-  out?: PlayerState,
-): PlayerState {
+export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
+  const p = walk(state, input, world, out);
+  if (world.crew) makeRoom(p, world);
+  return p;
+}
+/** Slower than this he stands, as far as others are concerned. */
+const still = (v: Vec3) => v[0] * v[0] + v[2] * v[2] < 0.36;
+/**
+ * Two people do not stand inside each other. The one with the higher number gives way, gently, on every machine alike. Who walks
+ * is never pushed and pushes nobody: his friend's machine learns too late where he is, and would be corrected with every step.
+ * Nobody is moved off a step or into a wall for it.
+ */
+function makeRoom(p: PlayerState, w: MovementWorld) {
+  if (!p.health || p.vehicle !== null || p.deck !== undefined || p.swimming || p.stance === 'mantle' || p.stance === 'air' || p.stance === 'dead' || !still(p.velocity)) return;
+  const q = p.position;
+  for (const other of w.crew!) {
+    if (other.id >= p.id || !other.health || other.vehicle !== null || !still(other.velocity) || Math.abs(other.position[1] - q[1]) > 0.52) continue;
+    const dx = q[0] - other.position[0], dz = q[2] - other.position[2], d = Math.sqrt(dx * dx + dz * dz);
+    if (d >= 0.58) continue;
+    const step = Math.min(0.02, (0.59 - d) * 0.5);
+    const x = q[0] + (d > 0.001 ? dx / d : Math.cos(p.yaw)) * step, z = q[2] + (d > 0.001 ? dz / d : -Math.sin(p.yaw)) * step;
+    const y = w.groundHeight(x, z, q[1] + 0.32);
+    if (Math.abs(y - q[1]) < 0.32 && !w.blocked?.(x, y, z, 0.31, 1.75)) { q[0] = x; q[2] = z; }
+  }
+}
+function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?: PlayerState): PlayerState {
   // The host already has live collision boxes. A remote predictor only
   // receives player state on every ACK, so retain nearby parked footprints.
   if (state.parked?.length && !('boats' in world && world.boats)) {
@@ -272,7 +294,9 @@ export function stepMovement(
   const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
   const clearance =
     p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
-  if (!onRung && !wedged && freePosition(world, pos, radius, clearance)) {
+  const [wasX, wasY, wasZ] = pos;
+  // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
+  if (!onRung && !wedged && freePosition(world, pos, radius, clearance) && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
     v[0] = v[1] = v[2] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';

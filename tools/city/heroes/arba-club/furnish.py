@@ -6,14 +6,10 @@ gym charcoal, computer room petrol, office sage, mail room straw and blue.
 
 Kept clear for mission 1, 1.6 m wide: pool doors - lounge middle (5.4, 0.6) with 2 m around it - front doors; east door - computer room - lounge;
 east door - study door - office (12.4, 4.4) - lounge; and the way through every inner door."""
-import hashlib
-import json
 import math
-from pathlib import Path
-
-import numpy as np
 
 from dress import Dress
+from skins import DARKWOOD, TRIM, Look, Skin, lay, line_walls
 
 R = {"up": 0.0, "down": math.pi, "right": -math.pi / 2, "left": math.pi / 2}
 CEILING = 3.3
@@ -27,7 +23,6 @@ ROOMS = {
     "office": ([(8.97, 1.15, 13.15, 10.03), (10.62, 10.03, 13.15, 13.41)], "#87906f", ("boards#5b4334", 0.98), "carpet#6d5a48"),
     "mail": ([(13.15, 1.15, 17.34, 3.99), (13.29, 3.99, 20.23, 13.41)], "#c9bb92", ("boards#3e5468", 1.05), "tiles#9b978c"),
 }
-TRIM, DARKWOOD = "enamel#dcd7ca", "walnut#6b4a35"
 
 
 def paint_of(x, y, usual):
@@ -36,41 +31,6 @@ def paint_of(x, y, usual):
         if any(a <= x <= c and b <= y <= d for a, b, c, d in rects):
             return f"drywall{colour}@0"
     return usual
-
-
-class Skin:
-    """Flat things made here instead of in Blender: boards, skirting, floors. Equal shapes are stored once."""
-
-    def __init__(self):
-        self.P, self.N, self.U, self.A, self.M, self.specs = [], [], [], [], [], []
-
-    def quad(self, pts, n, spec, uv, ao=(1, 1, 1, 1)):
-        if spec not in self.specs:
-            self.specs.append(spec)
-        e1, e2 = np.subtract(pts[1], pts[0]), np.subtract(pts[2], pts[0])
-        order = (0, 1, 2, 0, 2, 3) if np.dot(np.cross(e1, e2), n) > 0 else (0, 2, 1, 0, 3, 2)
-        for i in order:
-            self.P.append(pts[i]); self.N.append(n); self.U.append(uv[i]); self.A.append(ao[i])
-        self.M += [self.specs.index(spec)] * 2
-
-    def box(self, lo, hi, spec, skip=""):
-        (a, b, c), (d, e, f) = lo, hi
-        for key, n, pts, uv in (("s", (0, -1, 0), [(a, b, c), (d, b, c), (d, b, f), (a, b, f)], (0, 2)), ("n", (0, 1, 0), [(a, e, c), (d, e, c), (d, e, f), (a, e, f)], (0, 2)),
-                                ("w", (-1, 0, 0), [(a, b, c), (a, e, c), (a, e, f), (a, b, f)], (1, 2)), ("e", (1, 0, 0), [(d, b, c), (d, e, c), (d, e, f), (d, b, f)], (1, 2)),
-                                ("b", (0, 0, -1), [(a, b, c), (d, b, c), (d, e, c), (a, e, c)], (0, 1)), ("t", (0, 0, 1), [(a, b, f), (d, b, f), (d, e, f), (a, e, f)], (0, 1))):
-            if key not in skip:
-                self.quad(pts, n, spec, [(p[uv[0]], p[uv[1]]) for p in pts])
-
-    def save(self):
-        if not self.P:
-            return None
-        P, n = np.round(np.array(self.P, np.float32), 4), len(self.P)
-        key = "skin-" + hashlib.sha1(P.tobytes() + np.round(np.array(self.U, np.float32), 3).tobytes() + repr((self.specs, self.M)).encode()).hexdigest()[:12]
-        data = {}
-        for lod in (0, 1):
-            data.update({f"p{lod}": P, f"n{lod}": np.array(self.N, np.float32), f"u{lod}": np.array(self.U, np.float32), f"m{lod}": np.array(self.M, np.int32), f"a{lod}": np.array(self.A, np.float32)})
-        np.savez(Path("/tmp/arba/props") / f"{key}.npz", specs=json.dumps(self.specs), size=P.max(0) - P.min(0), **data)
-        return key
 
 
 def room_of(x, y):
@@ -82,120 +42,31 @@ def cell(b, room):
 
 
 def linings(b):
-    """Paint, skirting, boards with a rail, casings and a cornice on every wall face that looks into a room. A wall that borders on two rooms changes between them."""
-    made = set()
-    b.own_paint = True
-    for name, p in list(b.panels.items()):
-        if p["storey"] != 0 or p["kind"] not in ("wall", "partition") or p["size"][1] < 2 or not name.startswith(("w", "i.")):
-            continue
-        W, T = p["size"][0] / 2, p["size"][2] / 2
-        c, turn = p["centre"], p["obj"].turn
-        ux, uy = math.cos(turn), math.sin(turn)
-        hole = p["obj"].get("opening")
-        z0 = -c.z  # the floor in the panel's own axes
-        for side in ((1, -1) if p["kind"] == "partition" else (-1,)):
-            nx, ny = -uy * side, ux * side
-            # Which room each stretch looks into
-            steps = max(2, round(2 * W / 0.04))
-            at = [room_of(c.x + ux * u + nx * (T + 0.12), c.y + uy * u + ny * (T + 0.12)) for u in (-W + 2 * W * (i + 0.5) / steps for i in range(steps))]
-            spans, k = [], 0
-            while k < steps:
-                q = k
-                while q < steps and at[q] == at[k]:
-                    q += 1
-                if at[k]:
-                    spans.append((-W + 2 * W * k / steps, -W + 2 * W * q / steps, at[k]))
-                k = max(q, k + 1)
-            for lo, hi, room in spans:
-                _, colour, (low, high), _ = ROOMS[room]
-                s, n, f = Skin(), (0, side, 0), side * T
+    looks = {}
 
-                def slab(x0, x1, za, zb, deep, spec, skip=""):
-                    x0, x1 = max(x0, lo), min(x1, hi)
-                    if x1 - x0 > 0.01:
-                        a, e = sorted((f, f + side * deep))
-                        s.box((x0, a, z0 + za), (x1, e, z0 + zb), spec, skip + ("s" if side > 0 else "n") + "b" * (za == 0))
+    def find(storey, x, y):
+        room = room_of(x, y) if storey == 0 else None
+        if not room:
+            return None
+        if room not in looks:
+            _, colour, (low, high), _ = ROOMS[room]
+            looks[room] = Look(room, cell(b, room), f"wallpaint{colour}", low, high, DARKWOOD if room in ("games", "office") else TRIM, "enamel#26282b" if room in ("gym", "games") else TRIM, TRIM)
+        return looks[room]
+    line_walls(b, find, CEILING, ("w", "i."))
 
-                def sheet(x0, x1, za, zb, off, spec, ao=None):
-                    if ao is None:  # darker towards the ceiling, the same at one height on every piece of wall
-                        if za < 2.3 < zb:
-                            sheet(x0, x1, za, 2.3, off, spec)
-                            za = 2.3
-                        ao = [1 - 0.25 * max(0, v - 2.3) for v in (za, za, zb, zb)]
-                    x0, x1 = max(x0, lo), min(x1, hi)
-                    if x1 - x0 > 0.01 and zb - za > 0.01:
-                        y = f + side * off
-                        pts = [(x0, y, z0 + za), (x1, y, z0 + za), (x1, y, z0 + zb), (x0, y, z0 + zb)]
-                        s.quad(pts, n, spec, [(q[0] + W, q[2] - z0) for q in pts], ao)
-                door = hole and hole[1] < z0 + 0.3
-                trim = TRIM if room not in ("games", "office") else DARKWOOD
-                paint = f"wallpaint{colour}"
-                runs = [(lo, hi, None)] if not hole else [(lo, hole[0], None), (hole[2], hi, None)] if door else [(lo, hole[0], None), (hole[0], hole[2], hole[1] - z0), (hole[2], hi, None)]
-                for x0, x1, cap in runs:
-                    top = min(high, cap - 0.06) if cap else high
-                    sheet(x0, x1, 0.12, top, 0.010, low, (0.62, 0.62, 1, 1))
-                    slab(x0, x1, 0, 0.13, 0.022, "enamel#26282b" if room in ("gym", "games") else TRIM, "we")
-                    if not cap:
-                        slab(x0, x1, top - 0.01, top + 0.045, 0.026, trim, "we")
-                        sheet(x0, x1, top, CEILING, 0.006, paint)
-                if hole:
-                    a, z, e, t = hole[0], max(0, hole[1] - z0), hole[2], hole[3] - z0
-                    sheet(a, e, t, CEILING, 0.006, paint)
-                    for q in ((a - 0.075, a, z, t), (e, e + 0.075, z, t), (a - 0.075, e + 0.075, t, t + 0.075)):
-                        slab(*q, 0.026, TRIM)
-                    if not door:
-                        slab(a - 0.1, e + 0.1, z - 0.035, z, 0.09, TRIM)
-                slab(lo, hi, CEILING - 0.09, CEILING, 0.035, TRIM, "we")
-                key = s.save()
-                if key:
-                    made.add(key)
-                    cell(b, room).raw(key, c.x, c.y, c.z, turn, name, depth="big")
-    print(f"linings: {len(made)} shapes")
+
+def floors(b):
+    slabs = [(*lo, *hi, n) for n, (lo, hi) in b.spans.items() if n[0] == "f"]
+    for room, (rects, _, _, spec) in ROOMS.items():
+        if spec:
+            lay(cell(b, room), rects, slabs, 0.006, spec)
 
 
 def ceilings(b):
     """Smooth paint in the rooms people are proud of, lay-in tiles in the others."""
-    for name, (lo, hi) in b.spans.items():
-        if name[0] != "c":
-            continue
-        for room, (rects, *_) in ROOMS.items():
-            s = Skin()
-            for x0, y0, x1, y1 in rects:
-                a, q, e, f = max(lo[0], x0), max(lo[1], y0), min(hi[0], x1), min(hi[1], y1)
-                if e - a < 0.02 or f - q < 0.02:
-                    continue
-                pts = [(a, q), (e, q), (e, f), (a, f)]
-                s.quad([(u - lo[0], v - lo[1], 0) for u, v in pts], (0, 0, -1), "wallpaint#cbc5b7" if room in ("lounge", "games") else "acoustic#c9c7be", pts, (0.85,) * 4)
-            key = s.save()
-            if key:
-                cell(b, room).raw(key, lo[0], lo[1], CEILING - 0.006, 0.0, name, depth="big")
-
-
-def floors(b):
-    """Floor coverings, cut along the slabs under them, darker along the walls."""
-    slabs = [(n, p) for n, p in b.panels.items() if p["kind"] == "floor" and p["storey"] == 0 and n[0] == "f" and n[1:2].isdigit()]
-    for room, (rects, _, _, spec) in ROOMS.items():
-        if not spec:
-            continue
-        d = cell(b, room)
-        for name, p in slabs:
-            c, w, h = p["centre"], p["size"][0] / 2, p["size"][1] / 2 if len(p["size"]) > 1 else 0
-            lo, hi = b.spans[name]
-            s = Skin()
-            for x0, y0, x1, y1 in rects:
-                a, q, e, f = max(lo[0], x0), max(lo[1], y0), min(hi[0], x1), min(hi[1], y1)
-                if e - a < 0.02 or f - q < 0.02:
-                    continue
-                xs = sorted({a, e, *(v for v in (x0 + 0.4, x1 - 0.4) if a < v < e)})
-                ys = sorted({q, f, *(v for v in (y0 + 0.4, y1 - 0.4) if q < v < f)})
-                shade = lambda x, y: 0.55 + 0.45 * min(1, min(x - x0, x1 - x, y - y0, y1 - y) / 0.4)
-                for i in range(len(xs) - 1):
-                    for j in range(len(ys) - 1):
-                        pts = [(xs[i], ys[j], 0), (xs[i + 1], ys[j], 0), (xs[i + 1], ys[j + 1], 0), (xs[i], ys[j + 1], 0)]
-                        s.quad([(u - lo[0], v - lo[1], 0) for u, v, _ in pts], (0, 0, 1), spec, [(u, v) for u, v, _ in pts], [shade(u, v) for u, v, _ in pts])
-            key = s.save()
-            if key:
-                d.raw(key, lo[0], lo[1], 0.006, 0.0, name, depth="big")
+    slabs = [(*lo, *hi, n) for n, (lo, hi) in b.spans.items() if n[0] == "c"]
+    for room, (rects, *_) in ROOMS.items():
+        lay(cell(b, room), rects, slabs, CEILING - 0.006, "wallpaint#cbc5b7" if room in ("lounge", "games") else "acoustic#c9c7be", down=True)
 
 
 class Prints:
@@ -303,12 +174,13 @@ def lounge(b, down):
     p = d.put("shoe_bench", E, 2.9, R["left"], solid=(1.0, 0.34, 0.44), loose=True, depth="big")
     p.add("bag_paper", 0.3, 0.05, 0.44)
     # A table for laptops with the only lamp that still burns: mission 1 has its light at (4.97, 3.54, 1.3)
-    t = d.put("dining_table", 5.0, 3.05, R["up"], solid=(1.2, 0.8, 0.75), label="lounge table", scale=1.0)
+    dx, dy = settle(b, (4.4, 3.05), (5.6, 3.85), 0.2)
+    t = d.put("dining_table", 5.0 + dx, 3.05 + dy, R["up"], solid=(1.2, 0.8, 0.75), label="lounge table", scale=1.0)
     t.add("lantern_led", -0.03, 0.48, 0.75, depth="big")
     t.add("laptop", 0.33, 0.35, 0.75, turn=20)
     t.add("mug", -0.36, 0.5, 0.75, tint="#a9654a", depth="small")
     t.add("clipboard", -0.35, 0.2, 0.75, turn=33, depth="small")
-    b.lamp(4.97, 3.54, 1.02, 34, 0xffc98a, 7, "lounge table", False, battery=True, shadow=True)
+    b.lamp(4.97 + dx, 3.54 + dy, 1.02, 34, 0xffc98a, 7, "lounge table", False, battery=True, shadow=True)
     d.put("dining_chair_02", 5.15, 4.25, R["down"] + 0.25)
     d.put("dining_chair_02", 4.05, 3.55, R["right"] + 0.5, z=0.22, rx=88)
     d.put("dining_chair_02", 6.1, 3.35, R["left"] + 0.1)
@@ -319,7 +191,7 @@ def lounge(b, down):
     d.put("modern_arm_chair_01", -0.6, -3.0, R["up"] - 0.5, solid=(0.8, 0.9, 0.6), back=-0.45, loose=True, depth="big")
     d.put("Ottoman_01", 0.35, -2.55, 0.4, z=0.31, rx=90, depth="big")
     # The short wall beside the gym
-    d.wall("notice_board", W, 1.35, R["right"], depth="big")
+    d.wall("notice_board", W, 1.18, R["right"], depth="big")
     d.wall("wall_clock", 3.75, S_, R["up"], 2.55, scale=1.4)
     d.wall("hanging_picture_frame_01", 5.5, S_, R["up"], 1.25)
     d.wall("hanging_picture_frame_02", 1.95, S_, R["up"], 1.45)
@@ -351,6 +223,9 @@ def lounge(b, down):
         exit_(d, x, y, R["left"] if x > 8 else 0.0)
     battery(b, d, 7.55, N, R["down"], 13, 990)
     battery(b, d, W, 2.9, R["right"], 10, 600)
+    # Cover against the pool door, open behind: a sofa on its back
+    dx, dy = settle(b, (0.625, -1.45), (2.575, -0.67))
+    d.put("sofa_02", 1.6 + dx, -1.45 + dy, R["down"], z=0.45, rx=90, scale=1.1, solid=(1.95, 0.78, 0.9), back=-0.78, label="lounge cover", health=1500, tint="#6a4a38", depth="big")
     # On the lanes only what one walks over
     d.put("rug_round", 5.2, 0.7, 0.3, depth="big")
     d.put("entry_mat", 3.21, 9.2, 0.0, depth="big")
@@ -554,6 +429,9 @@ def computer(b, down):
             t.add("mug", 0.45, 0.4, 0.75, tint="#c7b070", depth="small")
     for x, y, a, over in ((10.5, -6.6, 0.3, 0), (12.6, -6.4, -0.5, 0), (14.9, -5.6, 1.9, 1), (15.9, -6.55, 0.1, 0)):
         d.put("chair_task", x, y, R["down"] + a, z=0.3 if over else 0.0, rx=84 if over else 0, depth="big")
+    # Cover against the east door: a table on its side
+    dx, dy = settle(b, (13.2, -2.94), (14.06, -1.56))
+    d.put("dining_table", 13.2 + dx, -2.25 + dy, R["left"], rx=90, scale=1.15, solid=(1.38, 0.86, 0.92), back=-0.86, label="computer cover", health=900, depth="big")
     t = d.put("metal_office_desk", 12.9, -4.1, R["up"], solid=(2.0, 0.94, 0.79), back=-0.47, label="study table", health=1500, depth="big")
     t.add("classic_laptop", -0.5, 0.0, 0.79, turn=20, scale=0.7)
     t.add("books_pile", 0.55, 0.0, 0.79, turn=30)
@@ -657,6 +535,30 @@ def mail(b, down):
     m.add("mark_wet", 19.0, 8.6, 1.6, 1.4)
     m.walk([(19.4, 8.6), (14.0, 7.0)])
     m.done()
+
+
+def settle(b, lo, hi, reach=0.3):
+    """The smallest shift of a solid piece after which no step of the soldiers' path grid grazes it. Grazing steps are what they hang on."""
+    c = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
+    X, _, Z = b.world(*c, 0)
+    bx, bz, w, h = math.floor(X), math.floor(Z), (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2
+    pts = {(i, j): b.local(bx + i / 20 + 0.5, bz + j / 20 + 0.5) for i in range(-80, 81) for j in range(-80, 81) if i % 20 == 0 or j % 20 == 0}
+
+    def grazes(dx, dy):
+        gap = lambda i, j: max(abs(pts[i, j][0] - c[0] - dx) - w, abs(pts[i, j][1] - c[1] - dy) - h)
+        n = 0
+        for i in range(-80, 80, 20):
+            for j in range(-80, 80, 20):
+                for u, v in ((1, 0), (0, 1)):
+                    if gap(i, j) < 0.32 or gap(i + 20 * u, j + 20 * v) < 0.32 or gap(i + 10 * u, j + 10 * v) < 0.25:
+                        continue
+                    n += min(gap(i + k * u, j + k * v) for k in range(21)) < 0.30
+        return n
+    steps = [k * 0.05 for k in range(-round(reach / 0.05), round(reach / 0.05) + 1)]
+    best = min(((grazes(dx, dy) * 10 + math.hypot(dx, dy), dx, dy) for dx in steps for dy in steps))
+    if best[0] >= 10:
+        print(f"soldiers may hang on the piece at {c[0]:.1f},{c[1]:.1f}")
+    return best[1], best[2]
 
 
 def build(b):

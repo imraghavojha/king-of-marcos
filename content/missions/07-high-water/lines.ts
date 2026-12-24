@@ -17,6 +17,8 @@ export const lines = {
   back: say('dhruv', 'They’re putting it back in.'),
   run: say('raghav', 'Go. Go, go, go!'),
   boot: say('aadin', 'Is that all of them?'),
+  vest: say('aadin', 'Is he swimming?'),
+  stuck: say('mohit', 'He left his boot.'),
   idleRain: say('mohit', 'I want to know what that drum is.'),
   idleBed: say('raghav', 'Up there. The fires on the bridge.'),
   idlePin: say('raghav', 'Someone has to go down there.'),

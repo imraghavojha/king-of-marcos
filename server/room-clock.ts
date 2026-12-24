@@ -16,7 +16,7 @@ export function onRoomClock(snapshot: Snapshot, tick: number): Snapshot {
   if (course) out.course = { ...course, starts: course.starts.map(later), thens: course.thens.map(later), sweeps: course.sweeps.map((s) => ({ ...s, at: s.at + by })) };
   if (snapshot.players.some((p) => p.clock !== undefined || p.hookedAt !== undefined))
     out.players = snapshot.players.map((p) => ({ ...p, ...(p.clock !== undefined && { clock: p.clock + by }), ...(p.hookedAt !== undefined && { hookedAt: p.hookedAt + by }) }));
-  if (snapshot.vehicles.some((v) => v.clock !== undefined))
-    out.vehicles = snapshot.vehicles.map((v) => (v.clock === undefined ? v : { ...v, clock: v.clock + by }));
+  if (snapshot.vehicles.some((v) => v.clock !== undefined || v.runaway !== undefined))
+    out.vehicles = snapshot.vehicles.map((v) => ({ ...v, ...(v.clock !== undefined && { clock: v.clock + by }), ...(v.runaway !== undefined && { runaway: later(v.runaway) }) }));
   return out;
 }

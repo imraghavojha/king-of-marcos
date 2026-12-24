@@ -10,3 +10,6 @@ assets/built/
 .DS_Store
 reports/
 content/missions/*/LAB.md
+tests/missions/*-footage/
+*.mp4
+*.webm

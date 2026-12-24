@@ -67,9 +67,19 @@ Thirteen sights in 1.4 km, a hundred metres apart, listed at the top of `drive.t
 
 `out` in places.ts is the way, `on(s, side)` a place on it, `along(p)` how far somebody is. `drive/s` only grows. While the truck runs and nobody sits in it, the beacon is the truck. Whoever leaves by the back gate follows the old way (`road`, `leg`) until it meets this one, and misses the first three sights.
 
-A spear stops a car once; then it is broken. The engine alone would stop it again and again at the same man until the truck is dead.
-
 The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
+
+## Still poorer than the models
+
+Compared with The Last of Us (the first evening) and Kingmakers, from our own films. Honest, so that nobody has to find it twice.
+
+- **Light.** Court and car park are still dark all over. The model keeps a bright edge on every person; ours have it only in front of a fire.
+- **People.** Six models play everybody, and two of them in the same hoodie stand next to each other. They stand and look; nobody carries, pushes or falls.
+- **Walls.** The corridors and the passage are grey plaster without anything on them.
+- **Plants.** The bushes in the court are green lumps, the leaves of the trees black squares. The camera can end up inside a bush.
+- **Rubble.** What breaks off lands as clean plates and leaves too little dust and small stuff.
+- **Hands.** Nobody touches the door they knock on, and nobody is pulled along by a friend.
+- **The drive.** You sit behind the truck and never see a face. In the model the people in the car talk about what they pass.
 
 ## Testing
 

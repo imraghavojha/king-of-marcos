@@ -153,11 +153,15 @@ export function drive(g: Game) {
       oldZ = p[2],
       oldYaw = v.yaw;
     const driver = g.playerIndex(v.occupants[0]),
-      f = runaway(g, v) ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame),
+      self = runaway(g, v),
+      // As on foot: none while the driver's line is stuck, and all of them when it comes free.
+      steps = (!self && driver >= 0 && s.kit[driver].moves) || [self ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame)],
       before = v.speed;
+    steps.forEach((step, n) => {
+    if (W.course) v.clock = s.time - steps.length + n;
     integrateVehicle(
       v,
-      f,
+      step,
       W,
       (body, dx, dz, vx, vz) => {
         const sign = Math.sign(v.speed);
@@ -183,6 +187,7 @@ export function drive(g: Game) {
         bumpParked(g, id, vx - vz * push, vz + vx * push, speed);
       },
     );
+    });
     const dx = -Math.sin(v.yaw),
       dz = -Math.cos(v.yaw);
     if (boat) carryDeck(g, v, oldX, oldZ, oldYaw);

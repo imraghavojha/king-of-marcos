@@ -1,15 +1,15 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { launch, wound } from '../../../src/sim/combat.ts';
-import { anim, type Car, unit } from '../../../src/sim/state.ts';
+import { launch } from '../../../src/sim/combat.ts';
+import { anim, type Car } from '../../../src/sim/state.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { ahead, along, leg, on, progress } from './places.ts';
+import { ahead, along, FAMILY, leg, on, progress, START } from './places.ts';
 import { lines } from './lines.ts';
 
 // The drive. Model: the first drive in The Last of Us. Every hundred metres something is going on, and it has a cause.
 // Most of it happens whether somebody looks or not. All distances are metres from the lot, see `out` in places.ts.
 //
-//  100 family     They load a car and wave. The riders are there before you are.
+//   90 family     They load a car and wave. The riders are there before you are.
 //  230 patrol     A police car on its side. Its lights still turn.
 //  330 column     Thirty men cross the road. Through them, or behind them.
 //  430 house      The end of a block burns from the ground to the roof.
@@ -23,10 +23,10 @@ import { lines } from './lines.ts';
 // 1170 host       They walk in your direction, all of them. That is when you know where it is.
 // 1240 bank       Up the grass, and there they are.
 type C = MissionContext;
-export const S = { family: 101, patrol: 232, column: 332, stone: 457, runners: 690, riders: 790, bus: 985, pumps: 1083, marching: 1165, bank: 1236 };
+export const S = { family: FAMILY, patrol: 232, column: 332, stone: 457, runners: 690, riders: 790, bus: 985, pumps: 1083, marching: 1165, bank: 1236 };
 
 const far = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
-export const reached = (c: C) => c.counters['drive/s'] ?? 0;
+export const reached = (c: C) => c.counters['drive/s'] ?? START;
 /** The car somebody sits in who is furthest along. */
 const lead = (c: C): Car | undefined =>
   host(c)
@@ -38,16 +38,19 @@ export function onward(c: C): Vec3 {
     truck = c.vehicle('truck'),
     p = car?.position ?? c.players.find((q) => q.health > 0)?.position;
   if (!p) return on(1e4).at;
-  // It runs, and nobody sits in it. That is the way, until somebody is really gone without it.
-  if (!car && truck && truck.health > 0 && far(p, truck.position) < 70) return truck.position;
+  // It runs, and nobody sits in it. That is the way: to the driver's door, not onto the roof. Whoever has stood beside it
+  // for twenty seconds does not want it, and is shown the road.
+  if (!car && truck && truck.health > 0 && far(p, truck.position) < 70 && (c.counters['drive/beside it'] ?? 0) < 600)
+    return [truck.position[0] - Math.cos(truck.yaw) * 1.9, truck.position[1], truck.position[2] + Math.sin(truck.yaw) * 1.9];
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
   // Shorter round the corner of building 4, or people cut it.
-  return on(Math.max(reached(c) - 20, here.s) + (here.s < 110 ? 24 : 42)).at;
+  return on(Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42)).at;
 }
 /** Counts how far they have come. Never less than before. */
 function measure(c: C) {
   const truck = c.vehicle('truck');
+  if (truck && !lead(c) && c.near(truck.position, 6)) c.counters['drive/beside it'] = (c.counters['drive/beside it'] ?? 0) + 1;
   for (const p of c.players) {
     if (p.health <= 0) continue;
     // People on foot count once nobody can be waiting for them in the truck.
@@ -70,10 +73,11 @@ function gallop(c: C, i: number, s: number, side: number, turn = 0, hop = 0) {
   const { world, s: state } = host(c),
     v = state.army.view,
     { at, yaw } = on(s, side),
-    y = world.groundHeight(at[0], at[2], at[1] + 1.4);
+    // Not the roof of a car.
+    y = world.groundHeight(at[0], at[2], at[1] + 0.7);
   v.anim[i] = anim.mountedCharge;
   v.phase[i] = (v.phase[i] + 0.062) % 1;
-  if (world.blocked(at[0], y + 0.5, at[2], 0.5, 1.4)) return false;
+  if (world.blocked(at[0], y + 0.5, at[2], 0.5, 1.4) || Math.abs(y - at[1]) > 1.6) return false;
   v.x[i] = at[0];
   v.z[i] = at[2];
   v.y[i] = y + hop;
@@ -190,23 +194,6 @@ function arrows(c: C) {
     }
   }
 }
-/** A spear stops a car once. Then it is broken, and the car keeps something of its speed. */
-function spears(c: C) {
-  const g = host(c),
-    a = g.s.army,
-    v = a.view;
-  for (const car of g.s.vehicles) {
-    const key = 'drive/hp' + car.id,
-      lost = (c.counters[key] ?? car.health) - car.health;
-    c.counters[key] = car.health;
-    if (lost < 95 || !car.occupants.length) continue;
-    for (let i = 0; i < v.count; i++)
-      if (a.hp[i] > 0 && v.unit[i] === unit.spearman && far(car.position, [v.x[i], 0, v.z[i]]) < 4.6) wound(g, i, 400, [-Math.sin(car.yaw) * 7, 3, -Math.cos(car.yaw) * 7], 'vehicle');
-    car.speed = 7;
-    // It would have cost a fifth of the truck. Three of them in two minutes, and nobody would ever arrive.
-    car.health = c.counters[key] = Math.min(car.health + 45, car.health + lost);
-  }
-}
 /** Every tick of the drive. */
 export function drive(c: C) {
   measure(c);
@@ -231,7 +218,6 @@ export function drive(c: C) {
   hunters(c);
   overtake(c);
   arrows(c);
-  spears(c);
 }
 /** Once, when they are s metres down the road. Whoever joins the road further on does not get what lies behind. */
 const at = (id: string, s: number, actions: Action[], reach = 160) => ({ id, when: (c: C) => reached(c) > s && reached(c) < s + reach, actions });
@@ -240,13 +226,13 @@ const crowd = (group: string, s: number, side: number, count: number, turn: numb
 });
 const RUN = ['neighbour', 'student', 'student', 'neighbour', 'student', 'neighbour', 'student'] as const;
 export const sights = [
-  at('family', 8, [
+  at('family', START - 1, [
     { person: 'father', kind: 'neighbour', at: on(S.family, 4.4).at, hideAt: on(S.family + 6, 12).at },
     { person: 'daughter', kind: 'student', at: on(S.family + 2.4, 5.2).at, hideAt: on(S.family + 8, 13).at },
     { signal: 'road/family' },
   ]),
-  at('stop', 22, [lines.stop]),
-  at('patrol', 110, [{ signal: 'road/patrol' }]),
+  at('stop', S.family - 62, [lines.stop]),
+  at('patrol', 150, [{ signal: 'road/patrol' }]),
   // Behind each other across the road, already walking. When somebody gets there the road is full of them.
   at('column', S.column - 135, [
     ...[2, 7, 12, 17, 22].map((side, i) => crowd('column', S.column + (i % 2), side, 6, Math.PI / 2, i === 2 ? 'manAtArms' : 'levy')),

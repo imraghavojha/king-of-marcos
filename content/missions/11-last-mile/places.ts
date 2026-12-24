@@ -42,7 +42,8 @@ export const areas = {
   beyond: spot([-1137, 19.9, -4], 6),
   before: spot([-1101, 19.4, 18], 34),
   field: spot([-1240, 20, 97], 40),
-  porch: spot([-1497, 27, -190], 16),
+  /** Where the street meets Holland, in front of her house. */
+  porch: spot([-1513, 26.4, -199], 15),
 };
 
 /** Left at the kerb, about every four hundred metres of every street. */
@@ -62,6 +63,9 @@ export const SPARES: Action[] = ([
   ['sedan', [-1220.4, 17.85, 66.3], 2.41],
   ['pickup', [-1383.2, 23.72, -36.5], 0.61],
 ] as [VehicleId, Vec3, number][]).map(([vehicle, at, yaw]) => ({ vehicle, at, yaw }));
+
+/** Her front door, in the middle of the leaf, and the way out of it. A real house, and the door is really there. */
+export const DOOR: { at: Vec3; out: [number, number] } = { at: [-1528.5, 29, -210.3], out: [0.7, 0.71] };
 
 /** Red Boar men who were caught on Tuesday. They sit on the kerb, with nobody to guard them, and look at how it is done. */
 export const CREW: { at: Vec3; yaw: number }[] = [

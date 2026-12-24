@@ -2,12 +2,17 @@
 // Plays a big moment with a scripted player and records it without sound, one drawn frame at a time on a clock of our own.
 import { mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { arguments_ } from '../../tools/bench/page.mjs';
 import { players } from './heave/players.mjs';
+// A cache of its own. All servers share node_modules/.vite and replace its libraries under each other: a page that opens in that moment gets
+// error 504 for three.js, the game never starts and the page stands still, with its turn on the graphics chip.
+// page.mjs reads this while it is being imported, so it has to come first.
+if (!process.env.GAME_CACHE) {
+  process.env.GAME_ROOT ??= process.cwd();
+  const cache = (process.env.GAME_CACHE = `${process.cwd()}/refs/shots/stage/heave/.vite-${process.pid}`);
+  process.on('exit', () => rmSync(cache, { recursive: true, force: true }));
+}
+const { arguments_, open } = await import('../../tools/bench/page.mjs');
 const args = arguments_(), fps = 30, name = args.play ?? 'tower', out = args.out ?? `refs/shots/stage/heave/${name}`, dir = `${out}.frames`;
-process.env.GAME_ROOT ??= process.cwd();
-process.env.GAME_CACHE ??= `${process.cwd()}/refs/shots/stage/film/.vite`;
-const { open } = await import('../../tools/bench/page.mjs');
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
   performance.now = () => (on ? at : real());
@@ -18,6 +23,13 @@ const clock = () => {
 const session = await open({ query: `play&mission=${args.mission ?? 'yard-tower'}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: (page) => page.addInitScript(clock) });
 try {
   const { page } = session;
+  page.setDefaultTimeout(120_000);
+  const runs = () => page.waitForFunction(() => window.__game?.ctx.snapshot, null, { timeout: 60_000 }).then(() => true, () => false);
+  if (!(await runs())) {
+    console.log('The game did not start, once more from the beginning:', session.errors().slice(0, 6).join(' | ').slice(0, 900));
+    await page.reload();
+    if (!(await runs())) throw new Error('The game does not start: ' + session.errors().slice(0, 6).join(' | ').slice(0, 900));
+  }
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   await page.evaluate(() => window.__game?.pause(true));
   await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 90_000 }).catch(() => console.log('buildings still loading'));
@@ -33,7 +45,9 @@ try {
     }, { ms: 1000 / fps, play: players[name].toString(), name });
     if (i % 15 === 0) log.push(`${(i / fps).toFixed(1)} ${info}`);
     if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` }); continue; }
-    await page.screenshot({ path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 });
+    // tools/guard may have frozen all of this in the middle of a picture. The clock on the wall went on, so it is taken again.
+    const shot = { path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90, timeout: 30_000 };
+    await page.screenshot(shot).catch(() => page.screenshot(shot));
   }
   const slow = await page.evaluate(() => window.__slow.map((ms, i) => [ms, i / 30]).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([ms, t]) => `${ms} ms at ${t.toFixed(2)} s`));
   console.log(log.join('\n')); console.log('slowest pictures on the main thread:', slow.join(', ')); console.log(JSON.stringify({ frames: n, errors: session.errors().slice(0, 8) }));

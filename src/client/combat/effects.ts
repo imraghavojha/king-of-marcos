@@ -19,7 +19,7 @@ const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
   pos: Vec3=[0,0,0];
-  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false;
+  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false;
 }
 
 class Pulse {
@@ -466,10 +466,10 @@ export class Effects {
         drop.gravity=9.81;drop.drag=.5;drop.stretch=.05;drop.floor=base[1]+.03;
       }
       if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3);
-      this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed);
+      this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed,false);
     } else {
       // Twice: a wide faint one, slower, is the soft dark cloud around the jets.
-      if(!low)this.bursts.spawn('earth',base,size*1.45,earth,seed^3,1,.5);
+      if(!low&&damp<.4)this.bursts.spawn('earth',base,size*1.4,earth,seed^3,1,.42,.07);
       this.bursts.spawn('earth',base,size,earth,seed);
     }
 
@@ -537,8 +537,8 @@ export class Effects {
   /** 0 dry, 1 in heavy rain. */
   private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
 
-  /** `column`: sends up a tall black column, as a burning vehicle does. */
-  ignite(pos: Vec3, size: number, seconds: number, seed: number, column=false) {
+  /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -551,7 +551,7 @@ export class Effects {
       f.life=0;
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
-    f.size=size;f.column=column;
+    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;
     f.life=Math.max(f.life,seconds);
   }
 
@@ -561,7 +561,8 @@ export class Effects {
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;
       if (snap.fires) for (const f of snap.fires)
-        this.ignite(f.position,f.radius,f.ticks/30,this.tick);
+        // Puddles of burning petrol, however wide.
+        this.ignite(f.position,f.radius,f.ticks/30,this.tick,false);
       // Sample a bounded set of burning soldiers at 10 Hz. The sim owns ignition and spread.
       if (this.tick%3===0) {
         const army=snap.soldiers;
@@ -624,6 +625,8 @@ export class Effects {
         }
         if(!tall) {
           if(near&&f.step%6===0)this.haze.puff([f.pos[0]+r.signed()*size*.3,f.pos[1]+size*.9,f.pos[2]+r.signed()*size*.3],[r.signed()*.4,2.1+r.next(),r.signed()*.4],.45+size*.25,1.1+r.next()*.7,0x2f2a26,.34,.7+size*.5,2).drag=.5;
+          // The trail of a camp fire, seen from far.
+          else if(!near&&f.trail) { const p=fx.emit(f.step%4,f.pos,0x4a443e,size,6,.36);p.pos.y+=size;p.vel.set(r.signed()*.3,2+size*.5,r.signed()*.3);p.growth=size*3;p.wind=.8;p.drag=.06; }
           continue;
         }
         const p=fx.emit(f.step%4,f.pos,0x514d48,size*2,14,.49);

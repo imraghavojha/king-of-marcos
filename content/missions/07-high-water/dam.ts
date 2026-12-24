@@ -76,6 +76,8 @@ function mend(c: C) {
 
 /** How far the river stands below its usual height in front of the dam. Each hole lets some of it by, and the mud shines. */
 const LEVELS = [3, 2.05, 1.85, 1.75];
+/** The rain fills the pool, a hand a minute, and not above what it has when the pin goes. There is one level for all of the bed: with 15 cm more the player wades, and the front has him. In steps, because every change goes to every screen. */
+const rain = (c: C) => Math.max(LEVELS[3], 2.05 - 0.02 * Math.floor(c.tick / 360));
 export function dam(c: C) {
   const g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
@@ -97,7 +99,7 @@ export function dam(c: C) {
   if (n >= 2 && mark(c, 'dam/second')) c.act(cue('dam/groan'));
   if (!both(c)) mend(c);
   if (!broken(c)) {
-    const want = LEVELS[gone(c) ? 3 : both(c) ? 2 : n], was = c.counters['bed/level'] ?? LEVELS[0];
+    const want = Math.min(rain(c), LEVELS[gone(c) ? 3 : both(c) ? 2 : n]), was = c.counters['bed/level'] ?? LEVELS[0];
     if (was !== want) { const now = (c.counters['bed/level'] = Math.abs(was - want) < 0.004 ? want : was + Math.sign(want - was) * 0.004); c.act({ flood: { ...closed, drawdown: now } }); }
     return;
   }
@@ -133,14 +135,14 @@ function release(c: C) {
   if (!ground) return;
   if (settled) {
     if (mark(c, 'wave/over')) c.act(cue('wave/after'));
-    // Whoever is still in it does not get out by himself.
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && v.y[i] < -42.3 && Math.abs(v.z[i] - 150) < 116 && ground.waterLevel(v.x[i], v.z[i]) - v.y[i] > 0.5) wound(g, i, 9999, [0, 1, 1], 'fall');
+    // Whoever is still in it does not get out by himself. Except the one in the life jacket, life.ts.
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && i !== m['life/float'] && !v.engine[i] && v.y[i] < -42.3 && Math.abs(v.z[i] - 150) < 116 && ground.waterLevel(v.x[i], v.z[i]) - v.y[i] > 0.5) wound(g, i, 9999, [0, 1, 1], 'fall');
     return;
   }
   if (s > 14 && mark(c, 'wave/front')) c.act(cue('wave/front'));
   if (s > 30 && mark(c, 'wave/hits')) c.act(cue('wave/hits'));
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || v.engine[i] || v.x[i] < 335 || v.x[i] > 490 || v.y[i] > -41.75 || v.z[i] < 40) continue;
+    if (a.hp[i] <= 0 || i === m['life/float'] || v.engine[i] || v.x[i] < 335 || v.x[i] > 490 || v.y[i] > -41.75 || v.z[i] < 40) continue;
     // One who has left his file knows where he is.
     const { s: at, off } = i < MEN && a.fleeX[i] ? { s: a.fleeX[i], off: Math.abs(a.fleeZ[i]) } : along(v.x[i], v.z[i]);
     if (at > s || at < s - 60) continue;

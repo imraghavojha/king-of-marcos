@@ -8,6 +8,8 @@ import { walker, walks } from './film/walks.mjs';
 const args = arguments_(), scene = args.scene ?? 'wake', fps = Number(args.fps ?? (args.stills ? 15 : 30)), out = args.out ?? `refs/shots/stage/film/${scene}`, dir = `${out}.frames`;
 // The project's own warm cache, like every other tool. A private one is rebuilt while the game loads, and then it never starts.
 const { open } = await import('../../tools/bench/page.mjs');
+/** tools/guard freezes a run while the battery is low. A picture waits for that instead of giving up after 30 s. */
+const FROZEN = 1_800_000;
 const STAND_IN = {
   wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'mist', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
   // Under seven hundred metres of host: the overpass act of mission 1 without the drive that leads to it. The truck stands as it arrives there, and the player beside its door.
@@ -34,7 +36,11 @@ const start = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission
 } });
 let session = await start();
 // Somebody else's run can renew the shared module cache while this server starts. Reloading the page does not help then, a new server does.
-if (!(await session.page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more with a new server:', session.errors().slice(0, 2).join(' | ').slice(0, 200)); await session.close(); session = await start(); }
+for (let again = 1; !(await session.page.evaluate(() => !!window.__game)); again++) {
+  console.log(`The game did not start, new server ${again} of 4:`, session.errors().slice(0, 2).join(' | ').slice(0, 200)); await session.close();
+  if (again > 4) { console.error('Gave up: the game never started.'); process.exit(1); }
+  session = await start();
+}
 try {
   const { page } = session; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   if (args.live) await page.evaluate(() => window.__game?.pause(true));
@@ -56,15 +62,15 @@ try {
     const begun = Date.now(); let steps = 0;
     for (const due of stills) {
       do { const left = due - (info?.t ?? 0); info = await step(left > 0.7 ? Math.min(90, (left - 0.6) * 1000) : 1000 / fps); steps++; } while (info.on !== false && info.t < due - 0.001 && steps < 2000);
-      await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` });
+      await page.screenshot({ timeout: FROZEN, path: `${out}-${due.toFixed(1)}.png` });
     }
     console.log(`${steps} steps in ${((Date.now() - begun) / 1000).toFixed(1)} s`);
   } else for (let i = 0; i < total; i++) {
     info = await step(1000 / fps, walk && !info?.on && i > 30 ? walk : null);
-    if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` }); continue; }
+    if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ timeout: FROZEN, path: `${out}-${due.toFixed(1)}.png` }); continue; }
     // --from 30: walk there first, and film only from then on.
     if (i / fps < Number(args.from ?? 0)) continue;
-    await page.screenshot({ path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 });
+    await page.screenshot({ timeout: FROZEN, path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 });
   }
   console.log(JSON.stringify({ frames: n, info, errors: session.errors().slice(0, 8) }));
   if (n) {

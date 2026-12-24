@@ -168,7 +168,7 @@ export function banner(c: C) {
 }
 
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
-const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6 };
+const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6, saws: 6, 'life/listener/0': 6 };
 const FLEE = 7;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
@@ -230,8 +230,32 @@ export function sidestep(c: C) {
   }
 }
 
-/** The sewers do not fight. They take the stairs that are farther from whoever has come in, one behind the other, and are gone. */
+/** Down one of the two stairs from any floor, at a run, and gone where nobody sees him any more. One pace of it for one man. True when he is out of the world. */
 const STAIRS = [-7.1, 1.1], SEW = 4.4 / 30;
+export function downstairs(c: C, i: number, k: string, stair: number) {
+  const n = c.counters, g = host(c), v = g.s.army.view, s = STAIRS[(n[k + '/stair'] ??= stair)];
+  const way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
+  // Whatever wakes them, they do not turn round.
+  if (v.pose[i] !== 4) pose(g, i, 'work');
+  if (at >= way.length) {
+    c.retire(v.id[i]);
+    return true;
+  }
+  const dx = way[at][0] - x, dy = way[at][1] - y, d = Math.hypot(dx, dy);
+  if (d < 0.35) {
+    n[k] = at + 1;
+    return false;
+  }
+  const [X, Z] = flat(x + (dx / d) * SEW, y + (dy / d) * SEW), h = g.world.groundHeight(X, Z, v.y[i] + 0.5);
+  v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
+  v.x[i] = X;
+  v.z[i] = Z;
+  if (Math.abs(h - v.y[i]) < 0.8) v.y[i] = h;
+  v.anim[i] = anim.flee;
+  v.phase[i] = (v.phase[i] + 0.03) % 1;
+  return false;
+}
+/** The sewers do not fight. They take the stairs that are farther from whoever has come in, one behind the other, and are gone. */
 export function sewers(c: C) {
   const n = c.counters, g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('sewers');
   if (code < 0 || since(c, 'five/seen') < 0) return;
@@ -239,30 +263,12 @@ export function sewers(c: C) {
     const p = living(c).find((p) => floorOf(p) === 5) ?? living(c)[0], x = p ? inTower(p.position[0], p.position[2])[0] : 0;
     n['five/stair'] = Math.abs(x - STAIRS[0]) > Math.abs(x - STAIRS[1]) ? 0 : 1;
   }
-  const s = STAIRS[n['five/stair']], way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]];
   let order = 0;
   for (let i = 0; i < v.count; i++) {
     if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
-    // Whatever wakes them, they do not turn round.
     if (v.pose[i] !== 4) pose(g, i, 'work');
     if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
-    const k = 'sew/' + v.id[i], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
-    if (at >= way.length) {
-      c.retire(v.id[i]);
-      return;
-    }
-    const dx = way[at][0] - x, dy = way[at][1] - y, d = Math.hypot(dx, dy);
-    if (d < 0.35) {
-      n[k] = at + 1;
-      continue;
-    }
-    const [X, Z] = flat(x + (dx / d) * SEW, y + (dy / d) * SEW), h = g.world.groundHeight(X, Z, v.y[i] + 0.5);
-    v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
-    v.x[i] = X;
-    v.z[i] = Z;
-    if (Math.abs(h - v.y[i]) < 0.8) v.y[i] = h;
-    v.anim[i] = anim.flee;
-    v.phase[i] = (v.phase[i] + 0.03) % 1;
+    if (downstairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
   }
 }
 

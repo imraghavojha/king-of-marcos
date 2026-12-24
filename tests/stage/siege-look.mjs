@@ -1,0 +1,30 @@
+// node tests/stage/siege-look.mjs <folder> [size]     Run it in the copy made by siege-copy.sh.
+// The siege of mission 13 from everywhere, in one run: as it comes, as it stands, as it goes over, and what is left.
+import { mkdirSync, writeFileSync } from 'node:fs';
+const [out = 'refs/shots/siege/a', size = '1280x720'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+// Metres along the parapet, out from it, and up. Eye, then what it looks at.
+const V = {
+  roof: [[13, -9.5, 26.7], [15, 10, 28.5]], wide: [[-14, -21, 28.4], [17, 14, 25]], down: [[21.5, -0.4, 27], [13, 26, 14]], left: [[23, -11.5, 26.6], [-11, -4.5, 25.4]], right: [[3, -11.5, 26.6], [36, -5, 25.4]],
+  bridge: [[15, 2.4, 27], [15, 11, 27]], foot: [[25, 27, 15.2], [15, 9, 21]], back: [[7, 24, 17], [15, 11, 22]], haze: [[9, -1, 28.4], [26, 80, 20]], cover: [[14, -14.5, 26.5], [13, 8, 27.4]], under: [[19.5, 3.2, 15.2], [15, 10, 26]],
+};
+const RUN = [['comes', 'rolling', ['roof', 'wide', 'down']], ['stands', 'stands', ['roof', 'wide', 'down', 'left', 'right', 'bridge', 'foot', 'back', 'haze', 'cover', 'under']], ['goes', 'falls', ['roof', 'roof', 'roof', 'roof']], ['after', 'lies', ['roof', 'down', 'wide', 'foot']]];
+const { open } = await import('../../tools/bench/page.mjs');
+const session = await open({ query: 'play&mission=13-bus-loop&tier=' + (process.env.TIER ?? 'high') + '&seed=1301', size }), { page } = session;
+try {
+  await page.waitForFunction(() => window.__game?.ctx.snapshot?.tick > 5, null, { timeout: 60000 });
+  await page.evaluate(() => { window.__game.ctx.ui.style.visibility = 'hidden'; });
+  const state = () => page.evaluate(() => { const s = window.__game.ctx.snapshot, c = s.course, r = c.starts[0], k = c.starts[1], t = c.thens[1], n = s.tick; return { what: t ? (n > t + 13 * 30 ? 'lies' : n > t + 3.3 * 30 ? 'falls' : 'tips') : k && n > k + 80 ? 'stands' : r ? 'rolling' : 'waits', fall: t ? ((n - t) / 30).toFixed(1) : '' }; });
+  for (const [name, when, views] of RUN) {
+    for (let k = 0; (await state()).what !== when && k < 400; k++) await page.waitForTimeout(150);
+    for (const [i, view] of views.entries()) {
+      await page.evaluate(async ([eye, to]) => {
+        const { ctx, view } = window.__game, { edge } = await import('/content/missions/13-bus-loop/bridge.ts'), a = edge(...eye), b = edge(...to), cam = ctx.camera;
+        view.update = () => { cam.position.set(...a); cam.lookAt(...b); cam.updateMatrixWorld(); };
+      }, V[view]);
+      await page.waitForTimeout(when === 'falls' ? (i ? 900 : 60) : 750);
+      writeFileSync(`${out}/${name}-${String(i + 1).padStart(2, '0')}-${view}.png`, await page.screenshot());
+      console.log(name, view, (await state()).fall);
+    }
+  }
+  console.log(JSON.stringify(await page.evaluate(() => { const r = window.__game.ctx.renderer.info.render; return { calls: r.drawCalls, triangles: r.triangles }; })));
+} finally { console.log('errors', JSON.stringify(session.errors().slice(0, 6)).slice(0, 1800)); await session.close(); }

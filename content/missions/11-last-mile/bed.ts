@@ -12,9 +12,9 @@ import { lines } from './lines.ts';
 // they shoot from it. As soon as it is yours they want it back, and driving is what you have against them.
 type C = MissionContext;
 export type Car = Game['s']['vehicles'][number];
-/** Right, forward, up from the middle of the car. The first is the wheel. */
+/** Right, forward, up from the middle of the car. The first is the wheel. In front of the others stands the trunk. */
 const PLACES: Record<'open' | 'roof', Vec3[]> = {
-  open: [[-0.46, 0.4, 0.2], [0.42, -1.05, 0.78], [-0.42, -1.7, 0.78], [0.4, -2, 0.78]],
+  open: [[-0.46, 0.4, 0.2], [0.42, -1.66, 0.78], [-0.42, -1.8, 0.78], [0, -2.15, 0.78]],
   roof: [[-0.42, 0.25, 0.1], [0.3, -0.5, 1.42], [-0.35, -1.75, 1.02], [0.35, -1.85, 1.02]],
 };
 export const point = (car: Car, [side, fore, up]: Vec3): Vec3 => {

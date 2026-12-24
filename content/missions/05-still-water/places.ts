@@ -30,6 +30,8 @@ const at = (center: Vec3, radius: number, height?: number): Area => ({ center, r
 
 /** Bells over the water: the reeds, the raft, the spring. */
 export const BELLS: Vec3[] = [[794, LAKE, -477], [706, LAKE, -432], [645, LAKE, -374]];
+/** The fourth one, off the way, with a coat round it. */
+export const COAT: Vec3 = [750, LAKE, -434];
 
 export const booth: Vec3 = [896.57, -36.4, -511.43];
 export const areas = {
