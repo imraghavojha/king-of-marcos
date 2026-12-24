@@ -11,6 +11,7 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | 03-dine-in | 3 | 9 | 9 | - | roof | - |
 | 05-still-water | 3 | 6 | 6 | - | - | - |
 | 06-home-court | 3 | 6 | 6 | - | - | - |
+| 07-high-water | 1 | 6 | 6 | - | - | - |
 
 ## Every step
 ### 02-toll-road
@@ -60,3 +61,13 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | runs | 7 | 7 | 7 | yes | forgiven: runs back 47 % (1), shoots elsewhere 50 % (1) |
 | shuts | 7 | 7 | 7 | yes | forgiven: runs back 47 % (2) |
 | quiet | 7 | 7 | 7 | yes | forgiven: shoots elsewhere 42 % (2) |
+
+### 07-high-water, only seed 1
+| step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|
+| pin | 7 | - | - | yes |  |
+| gives | 7 | - | - | yes |  |
+| run | 7 | - | - | yes |  |
+| swept | 7 | - | - | yes | forgiven: runs back 29 % (1) |
+| bridge | 7 | - | - | yes |  |
+| lookback | 7 | - | - | yes |  |
