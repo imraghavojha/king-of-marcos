@@ -12,7 +12,7 @@ import { polygon } from '../../../src/sim/region.ts';
 export const building = 75;
 /** Floor heights from the ground up, then the roof. */
 export const levels = [-32.94, -29, -25.69, -22.03, -18.37, -14.71, -11.05, -7.39, -3.73, -0.07, 3.59, 8.15];
-const TURN = 2.509524, C = Math.cos(TURN), S = Math.sin(TURN), MID = [141.855, 59.71] as const;
+export const TURN = 2.509524, C = Math.cos(TURN), S = Math.sin(TURN), MID = [141.855, 59.71] as const;
 /** Tower metres to the world, and back. */
 export const flat = (x: number, y: number): [number, number] => [MID[0] + x * C - y * S, MID[1] - x * S - y * C];
 export const inTower = (X: number, Z: number): [number, number] => [(X - MID[0]) * C - (Z - MID[1]) * S, -(X - MID[0]) * S - (Z - MID[1]) * C];
@@ -198,8 +198,6 @@ export const ladders = [{ id: 'up11', level: 11, x: 8.6, y: 4.2 }, { id: 'up10',
 /** Seconds of the piece `half` after which it goes at the latest. It has not moved since 20. */
 export const HANGS = 46;
 export const HALF = { from: -16.7, crack: -1.1, low: -15.5, high: 11.9, x: -8.9, y: -1.8 };
-/** Far below the ground, where it waits until the real panels are taken away. */
-const HIDDEN = 70;
 export const RAMP = { x: 34.3, y: 6.5 };
 type Look = NonNullable<Block['look']>;
 /** A block of the leaning half between two corners, in tower metres and metres above the seventh floor. */
@@ -223,9 +221,15 @@ const storeyOf = (h: number): Block[] => {
 const stands = (model: string, half: Vec3, grip: number) => (x: number, y: number, yaw = 0): Loose => ({ model, at: [x - HALF.x, levels[7] - levels[6] - 0.01, HALF.y - y], half, yaw, grip });
 const desk = stands('desk', [0.8, 0.38, 0.38], 0.24), chair = stands('chair', [0.25, 0.5, 0.25], 0.14), cabinet = stands('cabinet', [0.24, 0.66, 0.31], 0.3), copier = stands('copier', [0.42, 0.5, 0.35], 0.2), sofa = stands('sofa', [0.95, 0.42, 0.42], 0.27);
 const heap = (x: number, z: number, half: Vec3, pitch: number, up: number, yaw = 0) => ({ at: [x, up, z] as Vec3, half, pitch, yaw, surface: 'concrete' as const });
+/** The building's own desks on the half of eight: x, y, and whether their long side runs along y. */
+const BOLTED: [number, number, boolean][] = [...[-11, -8.3, -5.6, -3].map((x): [number, number, boolean] => [x, -13, false]), [-10.2, 8.9, false], [-5.4, 8.9, false], ...[-7, -4.6, -2.1, 0.3, 2.8].map((y): [number, number, boolean] => [-14.4, y, true])];
+const bolted = BOLTED.map(([x, y, along]) => block(x - (along ? 0.4 : 0.88), y - (along ? 0.88 : 0.4), x + (along ? 0.4 : 0.88), y + (along ? 0.88 : 0.4), levels[7] - levels[6], levels[7] - levels[6] + 0.8, 'wood'));
+/** Not to be seen: for feet, bullets and whatever slides. */
+const unseen = (list: Block[]): Block[] => list.map((b) => ({ ...b, look: 'none', torn: undefined }));
+/** What of the half tips along: the real floors, the strip of wall at the edge, and what is not screwed down. All with the same keys. */
+export const TIPPING = ['half', 'stub', 'things'];
 /** How it goes over. */
 const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
-  { t: 0.04, move: [0, HIDDEN, 0], ease: 'linear' },
   ...([
     // Three seconds in which it only groans, and the wall across the floor has split.
     [0.8, 0.014, 0, 'fall'], [3.6, 0.022, 0, 'linear'],
@@ -234,28 +238,30 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
     [7.9, 0.3, -0.02, 'fall'], [10.2, 0.33, -0.01, 'linear'],
     // And here everybody does.
     [11.1, 0.44, 0.01, 'fall'], [15.2, 0.45, 0, 'linear'], [15.8, 0.47, 0.01, 'fall'], [20, 0.485, 0, 'linear'],
-  ] as const).map(([t, roll, pitch, ease]) => ({ t, turn: [0, pitch, roll] as Vec3, move: [0, HIDDEN, 0] as Vec3, ease })),
+  ] as const).map(([t, roll, pitch, ease]) => ({ t, turn: [0, pitch, roll] as Vec3, ease })),
   // Then it hangs, quite still, until they look. lean.ts cuts this short.
-  { t: HANGS, turn: [0, 0, 0.485], move: [0, HIDDEN, 0], ease: 'linear' },
-  { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, HIDDEN - 3, out.hill[1] * -8], ease: 'fall' },
-  { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, HIDDEN - 27, out.hill[1] * -22], ease: 'linear' },
+  { t: HANGS, turn: [0, 0, 0.485], ease: 'linear' },
+  { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, -3, out.hill[1] * -8], ease: 'fall' },
+  { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, -27, out.hill[1] * -22], ease: 'linear' },
 ];
 export const course: CourseDef = {
   pieces: [
     // Four storeys of it. Steps that each go twice as far as the last, and between them it never quite stands still. The pond side
     // sinks into the sixth floor, the crack opens, and in the end the way out is a jump from above. See lean.ts.
     {
-      id: 'half', at: spot(7, HALF.x, HALF.y, -HIDDEN), yaw: TURN,
+      id: 'half', at: spot(7, HALF.x, HALF.y), yaw: TURN,
+      // These are the real floors, walls and windows. The blocks are only what feet and bullets meet, and the teeth along the break.
+      from: { building, boxes: [{ at: spot(7, (HALF.from - 1 + HALF.crack - 0.05) / 2, HALF.y, (levels[10] - levels[6]) / 2 - 0.4), half: [(HALF.crack - 0.05 - HALF.from + 1) / 2, (levels[10] - levels[6]) / 2, 15], yaw: TURN }] },
       blocks: [
-        ...[7, 8, 9, 10].flatMap((n) => storeyOf(levels[n - 1] - levels[6])),
-        // The pond stairs, shut: nobody is in there any more. The two walls reach out beside the landing.
-        block(-9.3, -8.2, -4.9, -1.8, 0, levels[10] - levels[6], 'wall'),
-        ...[-9.3, -4.9].map((x) => block(x - 0.1, -1.8, x + 0.1, 0.5, 0, levels[10] - levels[6], 'wall')),
-      ],
-      loose: [
-        desk(-13.6, 3.4, 0.2), chair(-13.2, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.2, 3.1, 0.3), chair(-6.6, 4.3, 0.6), desk(-3.6, 2.2, 1.5), chair(-3.5, 3.6, 2),
-        desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-7.6, 9.2), chair(-7.4, 8, 0.3), desk(-4, 9.6, 1.7), chair(-5.2, 9.4, 1.6), copier(-3.2, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.6, 6, 0.1),
-        desk(-12, -10, 0.1), desk(-6, -10.6, 1.3), chair(-7.4, -10.2, 2), cabinet(-4, -9.2), copier(-10.4, -13.4, 1),
+        ...unseen([
+          ...[7, 8, 9, 10].flatMap((n) => storeyOf(levels[n - 1] - levels[6])),
+          // The pond stairs, shut: nobody is in there any more. The two walls reach out beside the landing.
+          block(-9.3, -8.2, -4.9, -1.8, 0, levels[10] - levels[6], 'wall'),
+          ...[-9.3, -4.9].map((x) => block(x - 0.1, -1.8, x + 0.1, 0.5, 0, levels[10] - levels[6], 'wall')),
+          // The desks along the windows of eight are screwed to the floor.
+          ...bolted,
+        ]),
+        ...[7, 8, 9, 10].map((n) => block(HALF.crack - 0.06, HALF.low, HALF.crack - 0.01, HALF.high, levels[n - 1] - levels[6] - 0.22, levels[n - 1] - levels[6] - 0.05, 'concrete', { torn: ['x1'] })),
       ],
       keys: TIPS,
       cues: [
@@ -269,9 +275,27 @@ export const course: CourseDef = {
     // What is left of a wall hangs from the ceiling at the torn edge of eight, beside the way out. It goes over with the half and down with it, both sides
     // see it, and so it is what the view of everybody leans to.
     {
-      id: 'stub', at: spot(7, HALF.x, HALF.y, -HIDDEN), yaw: TURN, keys: TIPS,
-      blocks: [block(-1.8, 6.8, -1.55, 8.4, levels[7] - levels[6] + 0.9, levels[8] - levels[6] - 0.27, 'wall', { torn: ['z1'] })],
+      id: 'stub', at: spot(7, HALF.x, HALF.y), yaw: TURN, keys: TIPS,
+      blocks: [block(-2, 6.8, -1.55, 8.4, levels[7] - levels[6] + 0.9, levels[8] - levels[6] - 0.27, 'wall', { torn: ['z1'] })],
       cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 0.2 }],
+    },
+    // Everything on eight that slides. It stands there from the beginning, on a floor of its own right inside the real one, so nothing
+    // appears when the half takes the real panels along.
+    {
+      id: 'things', at: spot(7, HALF.x, HALF.y), yaw: TURN, keys: TIPS,
+      blocks: unseen([
+        // Not over the stairs, which people still come down.
+        ...[[HALF.low, -11.7, -12.9], [-11.7, -8.5, HALF.from], [-1, 8.1, HALF.from], [8.1, HALF.high, -12.9]].map(([y, Y, x]) => block(x, y, HALF.crack, Y, levels[7] - levels[6] - 0.26, levels[7] - levels[6] - 0.01, 'floor')),
+        // It stops at the windows, and nobody else does.
+        ...storeyOf(levels[7] - levels[6]).filter((b) => b.look === 'window').map((b): Block => ({ ...b, at: [b.at[0], levels[7] - levels[6] + 0.1, b.at[2]], half: [b.half[0], 0.1, b.half[2]] })),
+        ...bolted,
+      ]),
+      loose: [
+        desk(-12.4, 3.4, 0.2), chair(-12.6, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.2, 3.1, 0.3), chair(-6.6, 4.3, 0.6), desk(-3.6, 2.2, 1.5), chair(-3.5, 3.6, 2),
+        desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-6.2, 7.1), chair(-7.3, 8.2, 0.3), desk(-2.3, 9.7, 1.57), chair(-6.6, 10.4, 1.6), copier(-3.7, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.4, 4.5, 0.1),
+        desk(-12, -10.2, 0.1), desk(-6, -10.4, 1.3), chair(-7.4, -10.2, 2), cabinet(-4, -9.2), copier(-9.6, -10.8, 1),
+      ],
+      cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 4, 0], energy: 0.2 }],
     },
     // The ground floor under the bridge ends in the hillside. This is how the Guild carries its timber in, and the short way out to the van.
     { id: 'ramp', at: spot(1, RAMP.x, RAMP.y, 0.97), yaw: TO.hill, blocks: [{ at: [0, -0.1, 0], half: [1.2, 0.1, 3.05], pitch: 0.33, surface: 'wood', look: 'wood' }], keys: [] },

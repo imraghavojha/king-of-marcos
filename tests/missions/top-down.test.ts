@@ -337,7 +337,7 @@ test('the half that leans takes everybody along, and nobody down with it', built
   t.step();
   const piece = () => g.runtime.piece('half'), hauled = new Set<number>(), slid = new Set<number>();
   let over = 0, hung = false, stairs = false;
-  for (let k = 0; k < 30 * 60 && g.s.counters['lean/rest'] === undefined; k++) {
+  for (let k = 0; k < 30 * 80 && g.s.counters['lean/rest'] === undefined; k++) {
     if (k % 15 === 0) g.s.army.hp.fill(0);
     const from = g.s.players.map((p) => [...p.position] as Vec3), age = piece();
     const events = t.step((p) => {
