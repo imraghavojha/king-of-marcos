@@ -1,5 +1,7 @@
 state: ready
-step: tests on 28841ca6 (the new walk, second version): the bare list is in tests-28841ca6.txt, the reasons are being worked on; all five car parks stay ready
+step: tests on 28841ca6 (the new walk, second version) for the merged state, see tests-28841ca6.txt; all five car parks stay ready
+
+**Tests on 28841ca6** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 108 files, 927 tests, 904 passed, 23 failed, 0 skipped; 16 new since ec0bb15b, 3 gone. **Before it goes live:** in a crowd he stands still for 49 of 209 ticks instead of 7 (herd:127, the softer first step); the wall is mended only for whoever stands square to it, a door and the theatre trap still let him slip (plays:94, water-and-traps:66); soldiers are milder by the new brake, 57 damage for 66 (squad:7, squad:17). Older than the walk: a man who falls can hang above the ground alive (course:112). Ten of the new ones are the test. Word for word in `tests-28841ca6.txt`. Nothing repaired.
 
 **Tests on ec0bb15b** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 107 files, 922 tests, 912 passed, 10 failed, 0 skipped. **Six are the game, four of them one fault:** whoever pushes straight at a flat wall slips off sideways, a metre in five seconds (`src/shared/movement.ts:630`, from b6c51938, also on build): plays:94, water-and-traps:66, parking:189, course:198. Then boss-gait:47, the Archivist's staff hits more than twice as often after 0.4 s, and quiet:33, a thrown bottle does not last for the slower sneaking. Four are the test: course:79, course:130, boss-rules:106, moments:125. Word for word in `tests-ec0bb15b.txt`. Nothing repaired.
 
