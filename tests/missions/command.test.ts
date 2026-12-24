@@ -262,10 +262,14 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     step(10);
     assert.ok(heard.includes('battle/real') && !g.s.weaponsLowered && !g.s.army.passive.every((x: number, i: number) => x || g.s.army.hp[i] <= 0), heard.join(' '));
     let most = 0;
-    for (let i = 0; i < 30 * 95 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company') - high(c).length); }
+    // The boards and what is under them. The gantries have their own room.
+    const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && ['extras', 'company'].includes(a.groups[a.group[i]]) && a.view.y[i] < STAGE + 3).length;
+    for (let i = 0; i < 30 * 95 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
     step(20);
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
+    const up = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company' && a.view.y[i] > STAGE + 3).map((i) => a.view.id[i]);
+    for (let i = 0; i < 30 * 12; i++) { const were = up(); step(1); for (const id of were) { const k = a.view.id.indexOf(id); assert.ok(k < 0 || a.view.y[k] > STAGE + 3, `${crew}: ${id} jumps off the gantry`); } }
   }
 });
 test('somebody may draw in the very tick in which a scene begins, in every one of them', () => {
@@ -550,6 +554,10 @@ test('crossbows run the length of the gantry in sight of everybody before the fi
     for (let i = 0; i < 60; i++) { step(1); assert.equal(a.wind[who], 0, 'he shoots on the run'); }
     assert.ok(across(a.view.x[who], a.view.z[who])[1] < far - 8, 'he does not come forward');
     step(30 * 12);
+    // Nobody shoots at them. They are still up there a good minute later, and none of them has walked off the edge.
+    const were = high(c).map((i) => a.view.id[i]);
+    for (let i = 0; i < 30 * 75; i++) { step(1); if (c.id !== 'herald') break; }
+    for (const id of were) { const i = a.view.id.indexOf(id); assert.ok(i >= 0 && a.view.y[i] > STAGE + 3, `${crew}: ${id} has left the gantry`); }
     assert.ok(high(c).length > 0 && high(c).length <= archers(c), `${crew}: ${high(c).length} up there`);
   }
 });

@@ -176,9 +176,11 @@ function gently(c: C, tick: () => void) {
   if (heard.has('herald/blow/staff')) c.act({ signal: 'herald/staff' });
 }
 
-const LATE: UnitId[] = ['spearman', 'crossbowman', 'levy', 'manAtArms', 'spearman', 'crossbowman', 'levy'];
+const LATE: UnitId[] = ['spearman', 'pavise', 'crossbowman', 'manAtArms', 'spearman', 'crossbowman', 'levy'];
 /** Who comes on, in this order: a crowd, one who shoots over their heads, a shield he shoots from behind, and a sergeant who keeps them together. */
 const CALLED: UnitId[] = ['levy', 'manAtArms', 'crossbowman', 'spearman', 'levy', 'pavise', 'sergeant', 'spearman', 'crossbowman', 'manAtArms', 'levy', 'spearman', 'manAtArms', 'crossbowman', 'levy', 'spearman'];
+/** For three and four: more of them shoot. A crew splits up, and swords alone never get to all of it. */
+const CREW: UnitId[] = ['pavise', 'manAtArms', 'crossbowman', 'spearman', 'crossbowman', 'pavise', 'sergeant', 'spearman', 'crossbowman', 'manAtArms', 'pavise', 'spearman', 'manAtArms', 'crossbowman', 'levy', 'spearman'];
 /** His company, from under the stage, up both ramps. More of them for more players, never stronger ones: `each` more for every friend. */
 export function company(c: C, wave: number, least = 2, each = 2) {
   // The stage has room for twenty. Whoever kneels on the gantry does not take up any of it.
@@ -188,7 +190,7 @@ export function company(c: C, wave: number, least = 2, each = 2) {
   const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
   for (let k = 0; k < many; k++) {
     const [x, y, z] = doors[k % 4].center as Vec3;
-    c.act({ spawn: { unit: CALLED[k], at: [x + ((k >> 2) - 1) * 0.9, y, z], group: 'company', fixed: true } });
+    c.act({ spawn: { unit: (n > 2 ? CREW : CALLED)[k], at: [x + ((k >> 2) - 1) * 0.9, y, z], group: 'company', fixed: true } });
   }
   c.act({ signal: 'company/enters' });
   if (c.players.length > 1 && c.prop('bolt')?.active && mark(c, 'said/bolt')) c.act(lines.bolt);
@@ -209,12 +211,25 @@ export const archers = (c: C) => [2, 4, 6, 8][Math.min(4, c.players.length) - 1]
  * The next one comes five seconds after the last, sooner for a crew, and on the other side. */
 export function above(c: C) {
   const g = host(c), { army: a } = g.s, v = a.view, up = high(c);
-  for (const i of up) {
+  // It is over: back the way they came, and gone behind the booth. Without this they run straight off the edge.
+  const group = a.groups.indexOf('company');
+  for (let i = v.count - 1; i >= 0; i--) {
+    if (a.group[i] !== group || a.hp[i] <= 0 || !v.pose[i] || v.y[i] < STAGE + 3) continue;
     const [u, w] = across(v.x[i], v.z[i]);
-    if (w <= 1 + 1.6 * (v.id[i] % 3) || Math.abs(Math.abs(u) - HIGH) > 1.5) continue;
-    const to = stagePoint(u, w - RUN / 30);
-    v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
+    if (w > FROM - 1) { c.retire(v.id[i]); continue; }
+    const from = stagePoint(Math.sign(u) * HIGH, w), to = stagePoint(Math.sign(u) * HIGH, w + RUN / 30);
+    v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4); a.vx[i] = a.vy[i] = a.vz[i] = 0;
+    v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]); v.anim[i] = ANIMS.indexOf('run');
+  }
+  for (const i of up) {
+    const [u, w] = across(v.x[i], v.z[i]), off = Math.abs(u) - HIGH, runs = w > 1 + 1.6 * (v.id[i] % 3) && Math.abs(off) <= 1.5;
+    // Up here he stays. After a minute of this men lose their nerve and run, and up here that means over the edge. Whoever has nowhere to run to goes on shooting.
+    a.panic[i] = 0; a.morale[i] = Math.max(40, a.morale[i]);
+    if (!runs && off < 0.9 && off > -0.7 && w > -7) continue;
+    const to = stagePoint(Math.sign(u) * (HIGH + Math.max(-0.7, Math.min(0.9, off))), runs ? w - RUN / 30 : Math.max(-7, w));
     v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4);
+    if (!runs) { a.vx[i] = a.vz[i] = a.vy[i] = 0; continue; }
+    v.yaw[i] = Math.atan2(stagePoint(u, w)[0] - to[0], stagePoint(u, w)[2] - to[2]);
     v.anim[i] = ANIMS.indexOf('run'); a.wind[i] = 0;
   }
   if (c.tick % 30 || silenced(c) || !(c.id === 'herald' ? hits(c) > 0 || (c.players.length > 1 && since(c, 'fight') > 14) : c.id === 'swords' && c.counters['swords/wave2'] !== undefined && c.counters['swords/done'] === undefined)) return;
