@@ -1387,6 +1387,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | crew/drives | Two doors slam, the gears scream, and a truck that is not theirs leaves with its tyres smoking. |
 | crew/aims | On their bed one winds and lays his crossbow on the tailgate. Three quarters of a second until the string. |
 | crew/stalls | Far ahead the engine of their truck coughs and dies. They shout at each other, and one gets out his whip. |
+| crew/brushes | Their truck brushes somebody aside who stood in its way. Sheet metal against a shoulder. |
 | crew/lifts | One of them lifts a full cask over his head. It is the moment to pull over. |
 | crew/hits | The cask bursts on your hood. Staves, water, and most of your speed gone. |
 | crew/misses | It bursts on the street beside you and rolls away behind. |

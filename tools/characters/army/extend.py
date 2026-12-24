@@ -25,7 +25,7 @@ __import__(name).clips(M.keyed, M.GUARD)
 meta = json.load(open(src / "motion.json")); data = (src / "motion.bin").read_bytes(); start = len(data) // 256
 new = {c["name"] for c in M.CLIPS}; meta["clips"] = [c for c in meta["clips"] if c["name"] not in new]; parts = [data]
 for c in M.CLIPS:
-    poses, prev, quats, roots = M.bake(c.pop("job")), None, [], []
+    poses, prev, quats, roots = (c["poses"] if c["poses"] is not None else M.bake(c.pop("job"))), None, [], []
     for p in poses:
         L = p.local(); q = np.array([M.quat(L[i]) for i in M.STORED])
         if prev is not None:
