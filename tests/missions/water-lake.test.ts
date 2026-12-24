@@ -277,6 +277,8 @@ test('the picture knows where everything is, before, during and after', () => {
   let notes = draw();
   for (const k of ['frontDoors', 'parkLamprice', 'parkLamppost', 'hisTable', 'drumBoat', 'person:gardener', 'riceTub', 'person:angler', 'hisChair', 'loose0', 'loose13']) assert.ok(notes.has(k), k);
   assert.ok(!notes.has('fire0') && !notes.has('bridgeFire0') && !notes.has('hisIron'));
+  // Whoever waits can be found in the dark: a light with each of them, and one on the boat. Nobody there any more, and it only glows.
+  for (const k of ['tableLampfire', 'roofLight', 'parkLightrice', 'parkLightpost', 'boatLampfire', 'anglerLampfire']) assert.ok((notes.get(k)?.cd ?? 0) >= 170, `${k} ${notes.get(k)?.cd}`);
   // The drum is under the man who sits in it, and the floats lie on the water.
   const [sergeant] = men(g, 'drum'), tub = notes.get('drumBoat')!.position;
   assert.ok(Math.hypot(g.s.army.view.x[sergeant] - tub[0], g.s.army.view.z[sergeant] - tub[2]) < 0.4, `${g.s.army.view.x[sergeant]}, ${g.s.army.view.z[sergeant]} in ${tub}`);
