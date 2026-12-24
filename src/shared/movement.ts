@@ -157,7 +157,7 @@ const grid = (v: number) => Math.round(v * GRID) / GRID;
 export function onGrid(p: PlayerState) {
   for (let i = 0; i < 3; i++) {
     // Height is rounded up. A quarter of a millimetre under a floor is under it, for whoever asks who stands there.
-    p.position[i] = i === 1 ? Math.ceil(p.position[i] * GRID - 1e-4) / GRID : grid(p.position[i]);
+    p.position[i] = i === 1 ? Math.ceil(p.position[i] * GRID - 1e-4) / GRID + 0 : grid(p.position[i]);
     p.velocity[i] = grid(p.velocity[i]);
   }
   const m = p.motion, { stunt } = p;

@@ -308,7 +308,6 @@ export function pilot(
       if (id === 'Walk with the standard' && seed % 2 === 0) target = at('east');
       if (id === 'Enter the library' && seed % 3 === 0) target = at('gallery');
       if (id === 'Open a way upstairs' && seed % 2 === 0) target = at('bowl');
-      if (id === 'Follow the scratching') target = pos;
       // Get out of the engine frame after reaching the medical bag.
       // The upper flags offer a way out even with an empty revolver.
       if (id === 'Face the remaining captains')

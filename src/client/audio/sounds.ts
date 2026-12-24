@@ -33,6 +33,11 @@ const RULES: [string, Spec][] = [
   // What somebody with a name is about to do (tells.ts). The chain and the hooves also say how far away he is.
   rule('tell.chain', 1, 5, 0.85, 'world', 10, 3, 0.35, 0.04), rule('tell.hooves', 0, 12, 0.7, 'world', 10, 4, 0.3, 0.03), rule('tell.', 0, 9, 0.6, 'world', 10, 3, 0.2, 0.02),
   // What missions 5, 6 and 7 announce by name (signals.ts).
+  // Mission 12: these are as loud as the host says a foot may be beside them (cover.ts, tools/audio/listen/signals.test.mjs).
+  rule('sig.snore.sleeper', -5, 3, 0.7, 'world', 9, 2, 0.25, 0.02), rule('sig.snore.', -3, 5, 0.8, 'world', 7, 3, 0.2, 0.03), rule('sig.chest.goes', -3, 3, 0.8, 'world', 9, 1, 0.25, 0), rule('sig.chest.', -4, 4, 0.75, 'world', 8, 2, 0.25, 0.03), rule('sig.books.crash', -2, 9, 0.6, 'loud', 9, 2, 0.35, 0.02),
+  rule('sig.phones.loud', -3, 7, 0.6, 'world', 9, 1, 0.35, 0), rule('sig.phones.hums', 0, 4, 0.9, 'world', 6, 1, 0.2, 0), rule('sig.chime', -5, 25, 0.45, 'world', 9, 2, 0.3, 0), rule('sig.voice.dead', 0, 14, 0.7, 'world', 8, 1, 0.25, 0), rule('sig.sleeper.', -2, 5, 0.85, 'world', 6, 1, 0.2, 0.03),
+  rule('sig.wedge.r', -2, 18, 0.6, 'loud', 9, 2, 0.15, 0.02), rule('sig.wedge.out', 0, 18, 0.65, 'loud', 8, 2, 0.15, 0.02), rule('sig.stamp', -1, 9, 0.7, 'world', 7, 2, 0.25, 0.03), rule('sig.plane', 0, 4, 0.9, 'world', 5, 1, 0.15, 0.03), rule('sig.pipe.', 0, 9, 0.7, 'world', 8, 2, 0.3, 0.01), rule('sig.dryer', -8, 6, 0.8, 'world', 6, 1, 0.25, 0),
+  rule('sig.belt.', -1, 9, 0.7, 'world', 7, 1, 0.2, 0), rule('sig.mare.', -4, 12, 0.65, 'world', 8, 1, 0.12, 0.02), rule('sig.horn.stuck', 1, 26, 0.55, 'loud', 9, 1, 0.12, 0), rule('sig.clicker', 0, 5, 0.85, 'world', 7, 3, 0.2, 0.01), rule('sig.tail', 0, 4, 0.9, 'world', 6, 1, 0.2, 0.03), rule('sig.gulls', 0, 9, 0.7, 'world', 6, 1, 0.2, 0.03), rule('sig.iron', 0, 5, 0.85, 'world', 6, 1, 0.2, 0.02), rule('sig.ring.', 0, 7, 0.75, 'world', 7, 2, 0.25, 0), rule('sig.car.chirp', 0, 18, 0.6, 'world', 8, 1, 0.25, 0),
   rule('sig.bell.hall', -2, 45, 0.6, 'world', 9, 2, 0.3, 0), rule('sig.bell.wool', 2, 5, 0.9, 'world', 6, 2, 0.2, 0.03), rule('sig.bell.held', 0, 14, 0.8, 'world', 7, 2, 0.2, 0.03), rule('sig.bell.hand', -2, 7, 0.75, 'world', 8, 2, 0.2, 0.01), rule('sig.bell.', -3, 26, 0.7, 'world', 8, 3, 0.25, 0),
   // And what the second look added (detail.ts). Hands and keys are near, a saw is under a whole floor, a house laughs from everywhere.
   rule('sig.saw', -2, 12, 0.7, 'world', 7, 2, 0.25, 0.01), rule('sig.wheel', -2, 22, 0.6, 'world', 8, 2, 0.15, 0.01), rule('sig.brushes', -3, 8, 0.7, 'world', 7, 1, 0.3, 0.01), rule('sig.keys', -1, 5, 0.85, 'world', 7, 2, 0.2, 0.04), rule('sig.inhaler', 0, 3, 0.9, 'world', 6, 2, 0.15, 0.03), rule('sig.air', -4, 5, 0.9, 'world', 8, 2, 0.1, 0.03), rule('sig.breath', -4, 3, 0.9, 'world', 8, 2, 0.05, 0.03),
@@ -125,6 +130,8 @@ const RULES: [string, Spec][] = [
   rule('train.', 0, 60, 0.6, 'world', 5, 1, 0.2, 0),
   rule('bell.', 2, 40, 0.5, 'world', 9, 2, 0.3, 0),
   rule('buzzer', -2, 30, 0.6, 'world', 7, 1, 0, 0),
+  // Under water (under.ts). On the one who dives they have no place, and the others are heard by theirs.
+  rule('under.hush', -13, 1, 1, 'ui', 7, 1, 0, 0), rule('under.gasp', -5, 9, 0.7, 'voice', 9, 2, 0.15, 0.03), rule('under.in', -6, 9, 0.7, 'world', 7, 3, 0.15, 0.03), rule('under.out', -6, 9, 0.7, 'world', 7, 3, 0.15, 0.03), rule('under.swim', -9, 6, 0.8, 'world', 5, 4, 0.1, 0.05), rule('under.stroke', -9, 6, 0.75, 'world', 6, 4, 0, 0.05), rule('under.', -6, 6, 0.75, 'world', 7, 4, 0, 0.05),
   rule('heart', -4, 1, 1, 'ui', 9, 1, 0, 0),
   rule('player.', -2, 2, 1, 'ui', 9, 3, 0.05, 0.04),
   rule('siren', 0, 14, 0.7, 'world', 7, 1, 0.3, 0),
@@ -162,6 +169,7 @@ const RULES: [string, Spec][] = [
   rule('pickup.', -9, 1.5, 1, 'ui', 7, 2, 0.05, 0.04),
   rule('siege.hides', -5, 9, 0.8, 'world', 6, 1, 0.1, 0), rule('siege.after', 0, 60, 0.4, 'world', 8, 1, 0.1, 0), rule('siege.rolls', -5, 12, 0.62, 'world', 9, 1, 0.2, 0), rule('siege.lands', 1, 30, 0.4, 'loud', 10, 1, 0.25, 0), rule('siege.heave', -7, 20, 0.5, 'world', 8, 1, 0.3, 0.03), rule('siege.drums', -10, 20, 0.5, 'world', 8, 1, 0.25, 0), rule('siege.cable', -3, 20, 0.5, 'world', 9, 1, 0.25, 0), rule('siege.', 0, 20, 0.5, 'world', 9, 2, 0.25, 0),
   rule('line.phone.', 6, 16, 0.5, 'line', 10, 2, 0, 0), // at the ear: no room answers
+  rule('line.ceiling.', 2, 40, 0.4, 'line', 10, 1, 0.3, 0), rule('line.sleeper.', 0, 8, 0.7, 'line', 9, 1, 0.3, 0), rule('line.usher.', 5, 24, 0.55, 'line', 9, 1, 0.12, 0), rule('line.flagman.', 7, 34, 0.5, 'line', 10, 1, 0.12, 0),
   rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
   rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),

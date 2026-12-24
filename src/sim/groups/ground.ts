@@ -1,7 +1,7 @@
 import type { Game } from '../index.ts';
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { unit as U } from '../state.ts';
-import type { Band } from '../bands.ts';
+import type { Band, Plan } from '../bands.ts';
 
 // Geometry for plans: where the middle of a formation is, and which ground it can stand on. Nothing here gives an
 // order to anybody, starts a blow or remembers anything. That is all in ../bands.ts and in each plan.
@@ -22,16 +22,28 @@ export interface Front {
   of: number;
   /** It has been to the thing it is about. */
   there: boolean;
+  /** Ticks for which it has been waiting out of his sight, in formation. */
+  hid: number;
 }
+/** Closer than this they do not wait round a corner, and not further away either. */
+const NEAR = 10,
+  WAITS = 38,
+  /** Ticks. None, because the base sends every man on by himself when he is out of sight, and the middle would stand there alone. patches/ready.patch changes both. */
+  PATIENCE = 0;
+/** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/ready.patch. */
+export interface Patient<S> extends Plan<S> {
+  stays(c: Band, state: S): boolean;
+}
+export const patient = <S extends Front>(plan: Plan<S>): Patient<S> => ({ ...plan, stays: (_c, s) => s.hid > 0 });
 /** Ticks between two thinks of a band. */
 export const THINK = 5;
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const across = (g: Game, f: { yaw: number }, i: number) => g.s.army.view.x[i] * Math.cos(f.yaw) - g.s.army.view.z[i] * Math.sin(f.yaw);
 
 export function front(c: Band, lead = c.men): Front {
-  const [x, y, z] = c.centre(lead),
+  const [x, y, z] = c.centre(lead.length ? lead : c.men),
     p = c.player.position,
-    f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length, there: false };
+    f = { x, y, z, yaw: Math.atan2(x - p[0], z - p[2]), home: [x, y, z] as Vec3, row: [] as number[], stuck: 0, of: c.men.length, there: false, hid: 0 };
   f.row = [...c.men].sort((i, j) => across(c.g, f, i) - across(c.g, f, j) || i - j);
   return f;
 }
@@ -40,6 +52,28 @@ export const line = (c: Band, f: Front, role: string) => {
   const men = c.in(role);
   return f.row.filter((i) => men.includes(i));
 };
+/**
+ * Every hit throws a man with a big shield out of step. The front waits for them, or those behind would walk past their own
+ * shields. `ahead`: where the shields should be. Whoever is far away or lies on the ground is not waited for.
+ */
+export function abreast(c: Band, f: Front, role: string, ahead: number) {
+  const { view: v, stun } = c.g.s.army;
+  return c.in(role).every((i) => {
+    const x = v.x[i] - f.x,
+      z = v.z[i] - f.z;
+    return stun[i] > 0 || x * x + z * z > 25 || -x * Math.sin(f.yaw) - z * Math.cos(f.yaw) > ahead - 0.55;
+  });
+}
+/** Metres between two big shields. Closer, and they push each other apart. */
+export const SHUT = 0.68;
+/** The place of number `n` straight behind one of so many shields: metres to the right, and the row. Between two shields there is a gap. */
+export function behind(n: number, shields: number): [right: number, row: number] {
+  const k = Math.max(1, shields),
+    // From the middle outwards.
+    file = n % k,
+    side = (file + 1) >> 1;
+  return [((k % 2 ? 0 : 0.5) + (file % 2 ? -side : side)) * SHUT, Math.floor(n / k)];
+}
 /** Metres to the right of the middle and in front of it, in the world. */
 export const spot = (f: Front, right: number, ahead: number): [number, number] => [
   f.x + Math.cos(f.yaw) * right - Math.sin(f.yaw) * ahead,
@@ -87,12 +121,39 @@ export function target(c: Band, f: Front): Vec3 | null {
  * Before anything else in a think. Out of sight of the player they come on by the ordinary way, each for himself, and
  * the middle goes with them. False: there is nothing to do in formation now.
  */
-export function gathered(c: Band, f: Front) {
+export function gathered(c: Band, f: Front, lead = c.men) {
   const { g } = c,
-    v = g.s.army.view;
-  if (sees(g, f.x, f.y, f.z, c.player) || c.goal === 'hold' || (c.goal !== 'kill' && c.data.about)) return true;
+    v = g.s.army.view,
+    p = c.player.position;
+  if (sees(g, f.x, f.y, f.z, c.player)) {
+    // He has come round the corner, and what they are doing begins now.
+    if (f.hid && c.phase !== 'form') {
+      const { phase } = c;
+      c.data.phase = '';
+      c.enter(phase);
+    }
+    f.hid = 0;
+    return true;
+  }
   if (!c.men.length) return false;
-  const [x, , z] = c.centre();
+  // Something to do that is not killing him: bandErrand() in bands.ts. They go there and do it, and at the place
+  // itself they wait as long as it takes.
+  if (c.goal === 'hold' || (c.goal !== 'kill' && c.data.about)) {
+    const to = target(c, f);
+    if (to && off(f, to[0], to[2]) < 3) {
+      f.hid += THINK;
+      face(f, p[0], p[2], 0.15);
+    } else f.hid = 0;
+    return true;
+  }
+  const [x, , z] = c.centre(lead.length ? lead : c.men),
+    d = off(f, p[0], p[2]);
+  // Close by, but round a corner: they stand there in order and wait for him, and not for ever.
+  if (Math.hypot(x - f.x, z - f.z) < 3 && d > NEAR && d < WAITS && f.hid < PATIENCE) {
+    f.hid += THINK;
+    face(f, p[0], p[2], 0.15);
+    return true;
+  }
   // The man closest to the middle of them stands on real ground. The middle itself may be inside a wall.
   let best = c.men[0];
   for (const i of c.men) if (Math.hypot(v.x[i] - x, v.z[i] - z) < Math.hypot(v.x[best] - x, v.z[best] - z)) best = i;

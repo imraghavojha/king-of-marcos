@@ -15,6 +15,11 @@ CAST = Cast({'raghav': ('am_michael', .5, .55), 'aadin': ('am_puck', 0, .55), 'd
  'oldhand': ('pm_santa', -1, .45), 'guard': ('em_alex', -.5, .65), 'marshal': ('bm_george', 0, .45), 'sergeant': ('pm_alex', -1.5, .7), 'levy': ('em_santa', .5, .45), 'surgeon': ('im_nicola', .5, .4), 'steward': ('bm_fable', -.5, .35), 'scribe': ('bm_lewis', .5, .35), 'reader': ('bm_daniel', .5, .3), 'priest': ('bm_george', -2.5, .7),
  'clerk': ('pm_alex', 0, .35), 'homesick': ('ff_siwis', -5, .45), 'dryer': ('em_alex', -2, .45), 'looter': ('am_onyx', 0, .5), 'pageBoy': ('bf_lily', 1, .4), 'prompter': ('bm_fable', .5, .35), 'stagehand': ('am_fenrir', 0, .5), 'master': ('em_santa', -2, .5), 'groom': ('pm_santa', .5, .45), 'keeper': ('bm_daniel', 1, .35),
  'pilgrimCaptain': ('im_nicola', -1.5, .5), 'boarCaptain': ('am_fenrir', -2, .55), 'orsolaCaptain': ('bm_fable', 0, .55), 'guildCaptain': ('am_echo', -2, .5), 'lanternCaptain': ('bm_lewis', -.5, .3)})
+# Five who live on the hill of mission 9 and lend what they have, and an oven that is polite to everybody. Then three from the host.
+CAST.update({'bethann': ('af_jessica', -1, .5), 'imani': ('af_kore', -1, .5), 'luis': ('am_onyx', 1, .5), 'ofelia': ('pf_dora', -1, .5), 'phil': ('am_santa', .5, .45), 'oven': ('bf_alice', 0, .2), 'ines': ('ef_dora', 0, .55),
+ 'spearman': ('hm_omega', -1, .5), 'porter': ('pm_alex', -2.5, .5), 'penitent': ('pm_santa', -2, .4)})
+# Heard, and never seen speaking: the loudspeaker of the library, a boy who is asleep, a sergeant with a flag, a priest who calls numbers.
+CAST.update({'ceiling': ('af_bella', -1, .3), 'sleeper': ('am_puck', 1.5, .4), 'flagman': ('am_fenrir', -1.5, .8), 'usher': ('bm_fable', -2, .5)})
 FRIENDS = ('raghav', 'aadin', 'dhruv', 'mohit')
 def slug(t): return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', t.lower())))[:60]
 def spelled(t): return t.replace('’', "'").replace('…', '...')
@@ -52,10 +57,13 @@ def scenes():
         # The three words on the phone in the first one are cut to its picture: voice/call.py.
         for m in re.finditer(r"speaker: '(\w+)', text: '((?:[^'\\]|\\.)*)'", open(f, encoding='utf8').read()):
             if m[1] != 'phone': yield m[1], plain(m[2])
+def places():
+    """What belongs to a place and not to a story: the ceiling of the library, a number called over a square. They stand where they are heard, in the tables of the sound itself."""
+    for m in re.finditer(r"\bsays\('(\w+)', '((?:[^'\\]|\\.)*)'", text('src/client/audio/detail.ts')): yield m[1], plain(m[2])
 def lines():
     """id -> (who says it, words). `player` is whoever of the four is standing there, so each of them has said it."""
     out = {}
-    for who, t in [*missions(), *crew(), *scenes()]:
+    for who, t in [*missions(), *crew(), *scenes(), *places()]:
         if not t or '${' in t: continue
         for w in FRIENDS if who == 'player' else (who,): out[f'line.{w}.{slug(t)}'] = (w, t)
     return out
