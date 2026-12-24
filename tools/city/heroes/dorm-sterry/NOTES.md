@@ -27,4 +27,4 @@ Three `cuts` in `hero.json`: the outline, and a strip before each uphill door, b
 One panel gone: at most 20 others fall (a post under the landing of the lobby stair). A row of columns in the hall: 8 to 36. All columns of level 1: 246, of level 2: 209.
 
 ## Ways
-Every open room has two ways. The three roofs are joined: lobby stair to the east wing, level 4 of both wings to the block, iron stair to the west wing.
+Every open room has two ways (`flood.ts --ways`, in full). One reaches the roof of the block from level 4 of either wing, and from there the west roof by the iron stair. The east roof has only the lobby stair: a dead end on purpose.

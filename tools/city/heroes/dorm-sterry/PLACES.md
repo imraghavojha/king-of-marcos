@@ -217,7 +217,7 @@ The letters are concrete: 1.2 m high, half a metre thick, one hides behind them 
 Three `cuts` in `hero.json`: the outline, and a strip before each uphill door, because the survey has a point only every 2 m and the lawn would else slope into the corridor. Beds cover the edge of it.
 
 ## Supports, measured with furniture and set
-SUPPORTS
+One panel gone: at most 20 others fall (a post under the landing of the lobby stair). A row of columns in the hall: 8 to 36. All columns of level 1: 246, of level 2: 209.
 
 ## Ways
 Every open room has two ways. The three roofs are joined: lobby stair to the east wing, level 4 of both wings to the block, iron stair to the west wing.

@@ -8,7 +8,7 @@ All three together, or Lantana first: Butler and Sterry use files in `dorm-lanta
   Set `occupied`: the regiment's tree, pikes and shields 4.5 m high through both storeys of the lobby, the king's sun on top.
 - `tools/city/heroes/dorm-butler/`, whole folder. `python3 tools/city/heroes/dorm-butler/model.py`. Three floors, 56 open rooms of 146, teal alcove, maroon wall, brick stair, 123 lamps. 2,463 panels, 46,911 outside, 92,099 inside, 132 far.
   Set `occupied`: the king's barber in the alcove. Everybody gets the same moustache, sixty hang ready on a board.
-- `tools/city/heroes/dorm-sterry/`, whole folder. `python3 tools/city/heroes/dorm-sterry/model.py`. Four floors, 62 open rooms of 203, lobby over two storeys under white coffers, letters TXSL, curved orange bench, brick stair under the dark canopy, three roofs joined by stairs, 196 lamps. 3,221 panels, 59,751 outside, 116,661 inside, 160 far.
+- `tools/city/heroes/dorm-sterry/`, whole folder. `python3 tools/city/heroes/dorm-sterry/model.py`. Four floors, 62 open rooms of 203, lobby over two storeys under white coffers, letters TXSL, curved orange bench, brick stair under the dark canopy, an iron stair from the roof of the block to the west roof, 196 lamps. 3,221 panels, 59,751 outside, 116,661 inside, 160 far.
   Set `occupied`: the king's bed, twenty layers of the hall's mattresses, three metres high, with a gangplank from the gallery and a cannon ball at the bottom.
 - All three `hero.json` have `cuts` (the hill goes out of the lowest storey) and `clear` (stairs, doors).
 - `NOTES.md` in each folder: sure and guessed, doors, supports, which shared file does what.
@@ -19,8 +19,8 @@ All three together, or Lantana first: Butler and Sterry use files in `dorm-lanta
 - `science-kit/flood.ts`: every named place reached in all three (231,653, 219,430 and 173,827 standing places). It opens all doors; in the game the outer doors under "Ways in" stand open, closed rooms have to be broken open.
 - **Two ways into every open room:** each door of every open pair and every big bathroom was shut in turn on the staged building (78 doors in Lantana, 68 in Butler, 78 in Sterry) and its room reached another way, all good. That was a script of my own, which floods only round the pair.
   `flood.ts --ways` in full: Butler names only the two balconies and the roof (run before the one inner door was moved). Lantana names those and 43 rooms, but wrongly: each time it shuts a circle of 0.95 m round the *bath* door, and that circle also covers the lane beside it from the room's own door. I compared all 43, the door named is the bath door every time.
-  Sterry: running, result follows here.
-  Dead ends on purpose: the balconies behind the screens, the flat roofs of Lantana and Butler.
+  Sterry: every room has two ways; it names only the flat roof of the east wing, which has the lobby stair and nothing else.
+  Dead ends on purpose: the balconies behind the screens, the flat roofs of Lantana and Butler, the east roof of Sterry.
 - Supports with single panels, rows and whole storeys: numbers in the notes. One panel takes at most 31 others with it in Lantana, 25 in Butler, 20 in Sterry; all columns of the lowest storey more than 130.
 - Panes: blinds in off-white 52 %, nothing 48 %, curtains 0.2 %, with the shader's own rule.
 - Ground: after the `cuts` it lies nowhere above a floor (every 30 cm, all three halls).
