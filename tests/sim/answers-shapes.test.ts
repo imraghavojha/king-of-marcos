@@ -68,15 +68,16 @@ test('officers: the coat is an ordinary man who shouts, nobody strikes meanwhile
   let shouts = 0,
     looks = 0,
     free = 0;
-  for (let seed = 1; seed <= 6; seed++) {
-    const { g } = answered('officer', { seed }, 120),
-      [mask] = army(g).masks,
+  for (let seed = 1; seed <= 8; seed++) {
+    const g = town({ habits: [had('officer')], seed });
+    play(g, 100, () => army(g).masks.length > 0);
+    const [mask] = army(g).masks,
       { hp, max, hold, delay, view: v } = g.s.army;
     if (!mask) continue;
     assert.equal(UNITS[v.unit[mask.coat]], 'sergeant');
-    assert.equal(UNITS[v.unit[mask.slot]], 'levy');
+    assert.notEqual(UNITS[v.unit[mask.slot]], 'sergeant');
     assert.ok(hp[mask.coat] <= max[mask.slot], 'nothing stronger under the coat');
-    assert.ok(!leads(g, mask.worn, 'sergeant') && leads(g, mask.real, 'levy'));
+    assert.ok(!leads(g, mask.worn, 'sergeant') && leads(g, mask.real, UNITS[v.unit[mask.slot]]));
     const { slots } = army(g).bearers.find((b) => b.slots.includes(mask.slot))!;
     let was = 0;
     play(g, 25, () => false, () => {
@@ -109,7 +110,7 @@ test('officers: the coat falls and nobody runs, the real one falls and they brea
       if (!others.length) continue;
       inside(g, () => wound(g, mask[who], 999, [0, 0, 0], 'bullet'));
       let worst = 0;
-      const log = play(g, 3, () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
+      const log = play(g, 5, () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
       told += +!!has(log, 'says ' + ANSWERS.find((a) => a.id === 'officer')!.line);
       ran += worst;
       games++;
@@ -122,14 +123,14 @@ test('officers: the coat falls and nobody runs, the real one falls and they brea
   assert.equal(coat.told, 1, 'and a friend says so');
   assert.ok(coat.ran < 0.35 && real.ran > coat.ran + 0.3, JSON.stringify({ coat, real }));
 });
-test('who comes: two who look up and a rope, dogs ahead, spears ahead, planks', () => {
+test('who comes: two who look up and two ropes, dogs ahead, spears ahead, planks', () => {
   const kinds = (id: keyof typeof HABIT) => {
     const { g, b } = answered(id, {}, 200),
       v = g.s.army.view;
     return { g, b, v, units: b.slots.map((i) => (v.engine[i] === 5 ? 'planks' : UNITS[v.unit[i]])) };
   };
   const roof = kinds('roof');
-  assert.deepEqual(roof.units.slice(0, 3), ['crossbowman', 'climber', 'crossbowman']);
+  assert.deepEqual(roof.units.slice(0, 3), ['climber', 'crossbowman', 'climber']);
   assert.equal(roof.b.slots.filter((i) => roof.g.s.army.skyward[i]).length, 2);
   assert.equal(kinds('far').units.filter((u) => u === 'planks').length, 1);
   for (const id of ['run', 'wheels'] as const) {

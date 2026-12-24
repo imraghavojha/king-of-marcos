@@ -10,14 +10,22 @@ export type Head = 'careful' | 'careless';
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const HARM = new Set<number>([U.hookman, U.netter, U.lantern, U.firePot, U.sapper, U.crossbowman, U.longbowman]);
 
-export function player(g: Game, k: number, head: Head) {
+export interface Taste {
+  /** How far he shoots, and how near he does not. */
+  reach?: number;
+  from?: number;
+  /** He would rather have this one: metres off the distance. */
+  rather?: (slot: number) => number;
+  /** He holds his fire. */
+  peace?: boolean;
+}
+export function player(g: Game, k: number, head: Head, taste: Taste = {}) {
   let target = -1,
     ready = 0,
     pitch = 0,
     side = 1,
     dodge = -99,
     dive = 0,
-    officer = 0,
     yaw = g.s.kit[k].frame.yaw;
   const p = g.s.players[k],
     was: [Float32Array, Float32Array][] = [];
@@ -40,11 +48,7 @@ export function player(g: Game, k: number, head: Head) {
     if (was.length > 6) was.shift();
     f.buttons = f.moveX = f.moveY = 0;
     if (p.health <= 0) return;
-    for (const e of events) {
-      if (e.type === 'rangedWarning' && e.player === p.id) dodge = t + 6;
-      if (e.type === 'mission' && e.phase === 'answer/officer/order' && e.at)
-        for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && Math.hypot(v.x[i] - e.at[0], v.z[i] - e.at[2]) < 0.6) officer = v.id[i];
-    }
+    for (const e of events) if (e.type === 'rangedWarning' && e.player === p.id) dodge = t + 6;
     let best = -1,
       cost = 1e9,
       close = 0,
@@ -56,7 +60,7 @@ export function player(g: Game, k: number, head: Head) {
       const dx = v.x[i] - p.position[0],
         dz = v.z[i] - p.position[2],
         d = Math.hypot(dx, dz);
-      if (d > 45) continue;
+      if (d > (taste.reach ?? 45)) continue;
       if (d < 9 && !v.pose[i]) {
         X += dx / Math.max(1, d) / Math.max(1, d);
         Z += dz / Math.max(1, d) / Math.max(1, d);
@@ -67,10 +71,11 @@ export function player(g: Game, k: number, head: Head) {
         if (a.wind[i] > 0 && a.windup[i] - a.wind[i] > 7) blow = true;
       }
       const off = Math.abs(turn(Math.atan2(-dx, -dz) - yaw));
-      if (off > 1.1 && d > 6) continue;
+      if ((off > 1.1 && d > 6) || (d < (taste.from ?? 0) && d > 4)) continue;
       if (g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.35, v.z[i]) || smoked(v.x[i], v.z[i])) continue;
       let c = d + off * 5 - (i === target ? 3 : 0);
-      if (head === 'careful') c -= (HARM.has(v.unit[i]) && d < 25 ? 9 : 0) + (v.id[i] === officer || v.unit[i] === U.sergeant ? 6 : 0) + (a.wind[i] ? 3 : 0);
+      if (head === 'careful') c -= (HARM.has(v.unit[i]) && d < 25 ? 9 : 0) + (v.unit[i] === U.sergeant ? 6 : 0) + (a.wind[i] ? 3 : 0);
+      if (taste.rather) c -= taste.rather(i);
       if (c < cost) [best, cost] = [i, c];
     }
     // In a throng he does not start again with every step somebody takes.
@@ -87,7 +92,7 @@ export function player(g: Game, k: number, head: Head) {
       yaw += Math.max(-0.17, Math.min(0.17, off * 0.5));
       pitch += (Math.atan2(v.y[target] + 1.15 - p.position[1] - 1.55, d) - pitch) * 0.4;
       f.buttons = B.aim;
-      if (t > ready && Math.abs(off) < 0.05 + 0.2 / d && t % 12 < 5) f.buttons |= B.fire;
+      if (!taste.peace && t > ready && Math.abs(off) < 0.05 + 0.2 / d && t % 12 < 5) f.buttons |= B.fire;
       if (d < 1.9 && t % 30 < 2) f.buttons |= B.melee;
     } else yaw += 0.05;
     f.yaw = yaw;
