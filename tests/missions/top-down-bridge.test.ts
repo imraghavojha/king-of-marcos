@@ -76,3 +76,19 @@ test('a friend who raises his gun while the bows are up has decided it: outside,
   assert.ok(until(() => t.act() === 'out', 6, (_, i) => ({ buttons: i ? Button.fire : 0 })), t.act());
   assert.ok(has('pact/broken'));
 });
+
+// They were all gone by nine in every real game, and none of the tests above saw it, because they begin right before the bridge.
+test('the shots on the roof wake them, and they are still on the bridge when it has to be quiet on nine', built, async () => {
+  const t = await tower(1, 3), { g } = t, a = g.s.army, v = a.view, p = g.s.players[0];
+  t.step();
+  const code = a.groups.indexOf('bridge'), ours = () => [...Array(v.count).keys()].filter((i) => a.group[i] === code && a.hp[i] > 0), all = ours().length;
+  assert.ok(all >= 6);
+  g.runtime.act({ goto: 'door' } as never);
+  t.put(p, spot(9, -2, 2, 0.05));
+  t.wait(0.5);
+  g.runtime.act({ group: 'bridge', pose: 'join' } as never);
+  g.s.counters['door/heard'] = g.s.time;
+  t.wait(6);
+  assert.equal(ours().length, all);
+  assert.ok(ours().every((i) => { const [x, y] = inTower(v.x[i], v.z[i]); return x > 20 && x < 36 && y > -10 && y < 7; }), 'and where they belong');
+});

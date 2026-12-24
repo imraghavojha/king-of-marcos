@@ -355,7 +355,8 @@ export default {
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
-      nudge: () => [lines.last],
+      // Not once he is on somebody's back.
+      nudge: (c) => (c.person('last')?.mode === 'carry' ? undefined : [lines.last]),
       settle: [],
       done: carried,
     },

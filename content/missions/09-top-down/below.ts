@@ -10,7 +10,7 @@ import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { freeze, run } from './people.ts';
 import { living, standing, warned } from './tower.ts';
-import { bridge } from './bridge.ts';
+import { bridge, keep, through } from './bridge.ts';
 import { taken } from './cloth.ts';
 
 // Three, two and three again. The saws on two are under their own hospital, and nobody has told them. Whoever stops them, quietly or
@@ -280,7 +280,7 @@ export function truce(c: C) {
 }
 /** The bridge sees who is coming and what he has on his back. */
 export function bearers(c: C) {
-  if (since(c, 'ward/pact') < 0) return;
+  if (since(c, 'ward/pact') < 0) return keep(c);
   const g = host(c), a = g.s.army, v = a.view, h = c.person('last');
   if (h?.mode === 'carry' && mark(c, 'last/up')) c.act({ signal: 'last/up' });
   if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
@@ -329,5 +329,5 @@ export function belowTalk(c: C) {
   if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
   if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
   if (pact(c) && c.near(spot(3, ...COT), 5) && mark(c, 'said/last')) c.act(lines.last);
-  if (since(c, 'bridge/pushed') > 0.8 && calm(c) && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
+  if (through(c) && calm(c) && mark(c, 'said/bridge')) c.act(lines.lowered);
 }

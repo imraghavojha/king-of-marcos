@@ -6,6 +6,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { floorOf, inTower, spot } from './places.ts';
 import { near, turn, walk } from './life.ts';
+import { freeze } from './people.ts';
 import { living } from './tower.ts';
 
 // Over the bridge with one of theirs on one's back, between two rows of crossbows that go down one after the other. One of those who
@@ -44,6 +45,20 @@ function bolt(c: C, i: number, p: PlayerState) {
   launch(host(c), 'bolt', o, dir.map((q) => q * speed) as Vec3, true, 0, 0);
   c.act({ signal: 'bridge/bolt' });
 }
+
+/**
+ * Until then they keep the bridge, whatever they hear from the house. The shots on the roof wake all six of them, and awake they were
+ * sent away as soon as it was to be quiet on nine: nobody has ever stood here when the last man came.
+ */
+export function keep(c: C) {
+  const g = host(c), v = g.s.army.view;
+  for (const i of men(c)) if (!v.pose[i] && !living(c).some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 14 && Math.abs(p.position[1] - v.y[i]) < 3)) freeze(c, i);
+}
+
+/** From the shaking hand until the bow is down nobody talks into it. */
+export const tense = (c: C) => since(c, 'bridge/shakes') >= 0 && since(c, 'bridge/pushed') < 0;
+/** Let through, and still between them: later than that nobody has to be told to walk on. */
+export const through = (c: C) => since(c, 'bridge/pushed') > 0.8 && living(c).some((p) => p.carrying === 'last' && own(p)[0] > 10 && own(p)[0] < 36);
 
 export function bridge(c: C) {
   const g = host(c), a = g.s.army, v = a.view, n = c.counters, list = men(c);
