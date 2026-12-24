@@ -11,6 +11,11 @@ export const lines = {
   hush: say('aadin', 'Oh no.'),
   go: say('raghav', 'Get off the floor!'),
   idleCourts: say('mohit', 'They’re nervous already. One loud thing would do it.'),
+  // The ride
+  saddles: say('aadin', 'Those four have saddles on. Why do those four have saddles on?'),
+  ride: say('raghav', 'I have never done this. Nobody’s ever done this. Go!'),
+  pool: say('mohit', 'That’s the pool. That’s the POOL!'),
+  free: say('dhruv', 'I’m alive. The horse is alive. Who’s got my hat?'),
   // The field
   line: say('dhruv', 'There’s a line of them. At the far end. They’re just… standing there.'),
   horn: say('aadin', 'Here they come. Here they come!'),

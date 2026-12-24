@@ -84,8 +84,15 @@ export const PARTS: Record<string, Draw> = {
     boards(b, 22, 11, (i, t) => [-2.4 + 0.48 * i, 15.27, -2.7 + 5.4 * t], { w: 0.05, h: 0.45, miss: 0.05, joints: 2 });
     ladder(b, [-1.75, 8, 2], [-1.75, 12.9, 2.2], [0.2, 0, 0]); ladder(b, [1.75, TOP, 1.9], [1.75, 16.2, 1.3], [0.2, 0, 0]);
     // The beam with the iron eye.
-    b.beam('wood', dark, [-2.15, TOP + 1.42, 2.4], [2.15, TOP + 1.42, 2.4], 0.3, 0.26, 0, 0.1); if (b.fine < 2) b.rod('iron', iron, Array.from({ length: 13 }, (_, i) => [Math.cos((i / 12) * 6.283) * 0.2, TOP + 1.12 + Math.sin((i / 12) * 6.283) * 0.2, 2.4] as Vec3), 0.07, 1, 6);
+    b.beam('wood', dark, [-2.15, TOP + 1.42, 2.4], [2.15, TOP + 1.42, 2.4], 0.3, 0.26, 0, 0.1);
     for (const x of both) if (b.fine < 2) { log(b, grey, [x * 2.05, 12.2, -2.3], [x * 2.05, 14.8, -1.2], 0.14); log(b, grey, [x * 2.05, 14.8, 2.3], [x * 2.05, 13.2, 1.1], 0.13); }
+  },
+  /** The little winch on the fighting floor, for the iron eye. Its drum is drawn by itself, because it turns. */
+  winch(b) {
+    if (b.fine === 2) return;
+    for (const x of [-1.84, -1.4]) { log(b, dark, [x, TOP, 0.08], [x, TOP + 0.98, 0.34], 0.1); log(b, dark, [x, TOP, 0.64], [x, TOP + 0.98, 0.36], 0.1); b.beam('wood', oak, [x, TOP + 0.06, 0.04], [x, TOP + 0.06, 0.68], 0.12, 0.1); }
+    b.chain([-1.62, TOP + 0.75, 0.5], [-1.62, 14.88, 2.34], 0.05, 0.05); b.chain([-1.62, 14.92, 2.38], [0, 14.98, 2.4], 0.05, 0.04);
+    for (const x of [-1.62, 0]) { b.rod('iron', iron, [[x - 0.05, 14.92, 2.38], [x + 0.05, 14.92, 2.38]], 0.24, 1, 9); b.rod('iron', iron, [[x, 14.92, 2.38], [x, 15.12, 2.4]], 0.05, 1, 5); }
   },
   sideL(b) {
     boards(b, 31, 30, (i, t) => { const y = 1.35 + i * 0.335, out = 2.38 + 0.62 * Math.max(0, 1 - y / 6.2); return [-out, y, -2.5 + 5 * t]; }, { miss: 0.12 });
@@ -166,6 +173,12 @@ export const PARTS: Record<string, Draw> = {
     for (const [x, y, z] of [[0.9, 3.2, -1.2], [-1.1, 6.9, -1], [0.7, 10.6, -1.4], [-1.6, 14.5, 1.6]]) { b.beam('wood', 0xff9b3c, [x, y, z], [x, y + 0.2, z], 0.12, 0.12, 0, 0, 60); if (b.fine < 2) { b.rod('iron', iron, [[x, y + 0.2, z], [x, y + 0.75, z]], 0.02, 1, 3); b.beam('iron', iron, [x, y + 0.2, z], [x, y + 0.24, z], 0.18, 0.18); } }
   },
 };
+/** Origin on its axle, which lies along x. The crank is on the side of the man. */
+export function drum(b: Build) {
+  b.rod('wood', oak, [[-0.2, 0, 0], [0.16, 0, 0]], 0.3, 1, 10); b.rod('iron', iron, [[-0.27, 0, 0], [0.3, 0, 0]], 0.06, 1, 6);
+  for (let i = 0; i < 6; i++) b.rod('iron', 0x2a2725, Array.from({ length: 11 }, (_, k) => [-0.16 + i * 0.05, Math.sin((k / 10) * 6.283) * 0.17, Math.cos((k / 10) * 6.283) * 0.17] as Vec3), 0.045, 1, 4);
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * 6.283; b.rod('wood', raw, [[0.26, 0, 0], [0.28, Math.sin(a) * 0.36, Math.cos(a) * 0.36]], 0.05, 0.9, 6); }
+}
 export const BURNT: [Vec3, number][] = [[[1.6, 9.6, -2.9], 1.7], [[-1.2, 5, -3.2], 1.3], [[2.6, 5.6, -0.4], 1.5], [[-2.6, 10, 1.3], 1.4], [[0.6, 16.4, -3], 1.1], [[-1.8, 19.4, 1], 1.4]];
 export function wheel(b: Build) {
   // Three thick planks, held by battens, with an iron tyre. Lies in the plane of y and z, its axle along x.

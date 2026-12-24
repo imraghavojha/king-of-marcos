@@ -30,10 +30,10 @@ export const areas = {
   hook: spot([-597.2, 13.4, -50.8], 2),
   towerFoot: spot([-603.4, 13.2, -53], 4),
   fall: spot([-609, 12.8, -58.5], 5),
-  /** Everything under the top deck, once the stairs burn. */
-  below: spot([-607, 15.5, -45], 70, 8.7),
-  /** The top deck, where the bridge will come down. */
-  deckEdge: polygon([edge(1.5, -1), edge(18, -1), edge(18, -12), edge(1.5, -12)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
+  /** Everything under the top deck, once the stairs burn. The first metre of the ramp still belongs to the top. */
+  below: spot([-607, 15.5, -45], 70, 7.6),
+  /** The top deck, where the bridge will come down. Deep enough that a hole in the roof at the edge does not keep it from beginning. */
+  deckEdge: polygon([edge(1, -1), edge(18, -1), edge(18, -14), edge(1, -14)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
   porch: spot([-520, 8.25, 34.2], 7),
   gallery: spot([-552.4, 14.27, 43.11], 8),
   desk: spot([-553.86, 9.56, -1.23]),

@@ -59,6 +59,8 @@ export interface NetTransport extends Transport {
   /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
   readonly newest: StatePacket | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  /** Where the picture stands between the last two snapshots, 0 to 1. */
+  blend(now?: number): number;
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
   onRoster(listener: (roster: RosterEntry[]) => void): void;
   /**
@@ -66,7 +68,8 @@ export interface NetTransport extends Transport {
    * effects. Anything built from the last mission should be reset.
    */
   onStart(listener: (start: { mission: string; seed: number; broken: Record<number, number[]> }) => void): void;
-  /** Only the player who has been in the room longest can do this. */
+  /** This player may choose the next mission: the first of those who are there now. The server sees it the same way. */
+  readonly leads: boolean;
   startMission(id: string): void;
   /** Optional. Call at the top of each frame for the smoothest pacing. A timer does it otherwise. */
   pump(now?: number): void;
@@ -152,6 +155,7 @@ class NetClient implements NetTransport {
 
   get stats() { return { ...this.counts, delayTicks: this.playout.delay, viewTick: this.playout.viewTick(performance.now()) }; }
 
+  blend(now = performance.now()) { return this.playout.blend(now); }
   send(input: InputFrame) {
     if (this.status === 'closed') return;
     const now = performance.now();
@@ -164,6 +168,7 @@ class NetClient implements NetTransport {
   onStatus(listener: (s: NetStatus, r?: Refusal | 'unreachable') => void) { this.statusListener = listener; }
   onRoster(listener: (r: RosterEntry[]) => void) { this.rosterListener = listener; listener(this.roster); }
   onStart(listener: (s: { mission: string; seed: number; broken: Record<number, number[]> }) => void) { this.startListener = listener; if (this.started) listener(this.started); }
+  get leads() { return this.playerId === this.roster.find((r) => r.connected)?.id; }
   startMission(id: string) { this.text({ t: 'mission', id }); }
 
   close() {

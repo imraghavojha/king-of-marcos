@@ -10,14 +10,16 @@ import { habitsTold } from '../src/shared/habits.ts';
 import { onRoomClock } from './room-clock.ts';
 import type { HostedSim, SimFactory } from './sim-contract.ts';
 
-/** Payload plus 44 bytes of TCP, IP and WebSocket framing per packet stays under 40 KB/s. */
-const BYTES_PER_TICK = 38_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 24_000, MAX_PACKET = 6_000;
+/** Payload plus 44 bytes of TCP, IP and WebSocket framing per packet stays under 40 KB/s, also over the five seconds after a quiet time. */
+const BYTES_PER_TICK = 37_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 14_000, MAX_PACKET = 6_000;
 /** A dropped player's body waits this long for them. */
 const HOLD_SECONDS = 120;
 /** After this long, a new player may take their place in a full room. */
 const SPARE_SECONDS = 10;
 /** When no input arrives, a player waits this long for it, and what comes late is played step by step. After that he stands still. */
 const WAIT_TICKS = 30;
+/** His friends see him go on for this long. Further than that nobody can guess. */
+const GO_ON_TICKS = 15;
 /** One input is kept back for the next small delay, once there has been one. */
 const CUSHION = 1, QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
 /** Steps beyond one for each tick: some for a clock that runs fast, and no more, or somebody could run at double speed. */
@@ -213,9 +215,12 @@ export class Room {
 
   /** Says of everybody whose line is stuck for how many ticks, so that his friends see him go on instead of stopping dead. */
   private behind(snapshot: Snapshot): Snapshot {
-    const waits = (id: number) => { const s = this.slots[id]; return s?.link && s.idle <= WAIT_TICKS ? s.idle : 0; };
+    const waits = (id: number) => { const s = this.slots[id]; return s?.link && s.idle <= WAIT_TICKS ? Math.min(s.idle, GO_ON_TICKS) : 0; };
     if (!snapshot.players.some((p) => waits(p.id))) return snapshot;
-    return { ...snapshot, players: snapshot.players.map((p) => (waits(p.id) && p.vehicle === null ? { ...p, behind: Math.min(waits(p.id), 6) } : p)) };
+    return {
+      ...snapshot, players: snapshot.players.map((p) => (p.vehicle === null && waits(p.id) ? { ...p, behind: waits(p.id) } : p)),
+      vehicles: snapshot.vehicles.map((v) => (v.occupants.length && waits(v.occupants[0]) ? { ...v, behind: waits(v.occupants[0]) } : v)),
+    };
   }
 
   stats(): RoomStats {

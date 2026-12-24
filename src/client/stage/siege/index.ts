@@ -2,7 +2,7 @@ import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import type { Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { aboard, edge, ROLL } from '../../../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, edge, ladderFoot, LADDERS, ROLL, WINCH } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { render, type LocalLight } from '../../render/api.ts';
 import type { Frame } from '../score.ts';
 import { Air, Beam } from '../bowl/air.ts';
@@ -10,6 +10,7 @@ import { Fires } from '../bowl/fires.ts';
 import { Build } from './build.ts';
 import { DECK, lookOf } from './roof.ts';
 import { Host, type Scene } from './host.ts';
+import { drum } from './recipe.ts';
 import { LANDS, point, SiegeTower, skin, type Motion } from './tower.ts';
 
 const put = (m: T.Matrix4, { r, p }: Pose) => m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1);
@@ -20,6 +21,7 @@ const OUT = 2.352;
 export class Siege {
   private tower?: SiegeTower; private readonly others: { tower: SiegeTower; motion: Motion }[] = []; private host?: Host; private air?: Air; private fires?: Fires; private beam?: Beam;
   private readonly deck = new T.Group(); private ropes?: T.Mesh; private inside: LocalLight[] = []; private search?: LocalLight; private work: LocalLight[] = [];
+  private readonly ladders: T.Mesh[] = []; private drum?: T.Mesh; private hung?: T.Mesh; private wound = 0;
   private readonly now = new T.Matrix4(); private surge = 0; private was = -1; private wet = 0;
 
   init(ctx: ClientContext) {
@@ -38,6 +40,9 @@ export class Siege {
     // What it is pulled by, as long as there is room in front of it.
     const b = new Build(0); for (const x of [-1.6, 1.6]) { b.rope(0x6f5d40, [x, 0.95, -3.4], [x, 1.02, -14], 0.09, 0.22); b.rope(0x6f5d40, [x, 1.02, -14], [x, 1.02, -26], 0.09, 0.05); }
     this.ropes = new T.Mesh(b.bake(), skin()); this.ropes.matrixAutoUpdate = false; this.ropes.frustumCulled = false; this.ropes.name = 'siege/ropes'; ctx.scene.add(this.ropes);
+    const own = (g: T.BufferGeometry, name: string) => { const o = new T.Mesh(g, skin()); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = o.visible = false; o.frustumCulled = false; o.name = 'siege/' + name; ctx.scene.add(o); return o; };
+    LADDERS.forEach((_, i) => this.ladders.push(own(lookOf('ladder', i, 0), 'ladder' + i)));
+    const d = new Build(0); drum(d); this.drum = own(d.bake(), 'drum'); const c = new Build(0); c.chain([0, 0, 0], [0.001, -1, 0], 0.05, 0); this.hung = own(c.bake(), 'chain');
     for (let i = 0; i < 2; i++) this.inside.push(render.lights.add({ position: [0, -500, 0], color: 0xff7c2c, candela: 0, radius: 9, flicker: 0.3 }));
     // One cold light against all the warm ones, set up beside the generator and turned on the tower.
     const lamp = edge(-1.8, -8.6, 27.2); this.search = render.lights.add({ position: lamp, direction: [0, 0, 1], angle: 0.2, softness: 0.5, candela: 0, radius: 90, color: 0xdfe9ff, shadow: true });
@@ -58,11 +63,11 @@ export class Siege {
   reset() { this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
   update(f: Frame, ctx: ClientContext, dt: number) {
     const course = ctx.level?.world.course; if (!this.tower || !course || !ctx.snapshot) return;
-    const state = ctx.snapshot.course ?? course.state, kept = course.state, eye = ctx.camera.position, clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
-    course.state = state;
-    const roller = course.piece('roller'), keep = course.piece('keep'), arrived = state.gone.includes(roller), then = state.thens[keep], fall = then ? (clock - then) / 30 : -1, down = fall >= LANDS || (then > 0 && state.gone.includes(keep));
+    // Where it is follows the clock that moves this player's feet. Whether it is still there follows the picture, like the events do.
+    const { state } = course, gone = (ctx.snapshot.course ?? state).gone, eye = ctx.camera.position, clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
+    const roller = course.piece('roller'), keep = course.piece('keep'), arrived = gone.includes(roller), then = state.thens[keep], fall = then ? (clock - then) / 30 : -1, down = fall >= LANDS || (then > 0 && gone.includes(keep));
     // Which of the two pieces is there. After its fall the course knows it no longer, but its parts still lie on the road.
-    const i = !arrived ? roller : keep, here = !state.gone.includes(i) || down, age = arrived ? 0 : course.age(roller, clock);
+    const i = !arrived ? roller : keep, here = !gone.includes(i) || down, age = arrived ? 0 : course.age(roller, clock);
     put(this.now, course.poseAt(i, down ? then + LANDS * 30 : clock));
     // Its wheels turn with the way it has made, not with the clock.
     const step = Math.hypot(this.now.elements[12] - this.last.x, this.now.elements[14] - this.last.z); if (step < 2) this.rolled -= step; this.last.set(this.now.elements[12], 0, this.now.elements[14]);
@@ -76,9 +81,27 @@ export class Siege {
     const scene: Scene | null = on ? { motion, rolling: rolls && age < ROLL - 7.5, docked, surge: this.surge, t: f.t, eye, players: [] } : null;
     this.host?.update(scene, dt, ctx);
     this.ropes!.visible = !!scene?.rolling; if (scene?.rolling) { this.ropes!.matrix.copy(this.now); this.ropes!.matrixWorldNeedsUpdate = true; }
-    course.state = kept;
+    this.gear(f, here && !down && arrived, dt);
     this.lights(f, motion, here && !down, on, dt, floor);
   }
+  /** Two ladders on the wall, and the winch that lifts the iron eye out of reach. */
+  private gear(f: Frame, stands: boolean, dt: number) {
+    const m = this.tmp, k = this.turn, up = f.age('ladders/up'), early = f.has('tower/bridge') && !f.has('ladders/up') ? f.age('tower/bridge') - 3.4 : -1, over = f.has('big/falls') ? f.age('big/falls') : -1;
+    this.ladders.forEach((o, i) => {
+      const pushed = f.has(LADDERS[i].id + '/topple') ? f.age(LADDERS[i].id + '/topple') : over, foot = ladderFoot(i);
+      o.visible = (up >= 0 || early > 0) && !(pushed > 40); if (!o.visible) return;
+      // It swings up in front of the wall, knocks against it, stands, and one day goes over backwards.
+      const rise = up >= 0 ? 1 : Math.min(1, early / 1.1), s = rise * rise * (3 - 2 * rise), knock = up >= 0 && up < 0.6 ? Math.sin(up * 26) * 0.02 * (1 - up / 0.6) : 0, fall = pushed > 0 ? Math.min(1.72, 0.04 * (Math.exp(pushed * 2.6) - 1)) : 0;
+      const lean = -0.194 + (1 - s) * 1.6 + knock + fall; m.makeRotationY(OUT).multiply(k.makeRotationX(lean)).multiply(k.makeScale(1, 1.05, 1)).setPosition(...foot); o.matrix.copy(m); o.matrixWorldNeedsUpdate = true;
+    });
+    const drumAt: Vec3 = [-1.62, 12.8, 0.35], eye = stands ? f.at('eye') : null; void WINCH;
+    this.drum!.visible = stands; this.hung!.visible = !!eye && Number.isFinite(eye[0]); if (!stands) return;
+    const winds = f.has('winch/turns') && !(f.has('winch/free') && f.age('winch/free') < f.age('winch/turns')); this.wound += winds ? dt * 3.4 : f.recent('winch/free', 1.1) ? -dt * 19 : 0;
+    this.drum!.matrix.copy(this.now).multiply(k.makeTranslation(...drumAt)).multiply(k.makeRotationX(this.wound)); this.drum!.matrixWorldNeedsUpdate = true;
+    if (!this.hung!.visible) return;
+    const top = point(this.now, [0, 14.92, 2.4]), long = Math.max(0.05, top[1] - eye![1] - 0.15); this.hung!.matrix.makeScale(1, long, 1).setPosition(...top); this.hung!.matrixWorldNeedsUpdate = true;
+  }
+  private readonly turn = new T.Matrix4();
   private readonly last = new T.Vector3(); private rolled = 0;
   private lights(f: Frame, motion: Motion, stands: boolean, on: boolean, dt: number, floor: (x: number, z: number) => number) {
     const { now, fall } = motion, t = f.t, air = this.air!;
@@ -105,5 +128,5 @@ export class Siege {
   private readonly tmp = new T.Matrix4(); private readonly eye = new T.Vector3();
   /** The torches near the tower matter most, wherever the camera is. */
   private eyeOf(f: Frame, now: T.Matrix4) { const p = f.s.players.find((q) => q.health > 0)?.position ?? [now.elements[12], 0, now.elements[14]]; return this.eye.set((p[0] + now.elements[12]) / 2, 14, (p[2] + now.elements[14]) / 2); }
-  dispose() { this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); }
+  dispose() { this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung]) o?.removeFromParent(); }
 }
