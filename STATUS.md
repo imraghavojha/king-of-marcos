@@ -1,5 +1,34 @@
 state: ready
-step: **measuring missions 01-04 is done**, table below. The student halls Lantana, Butler and Sterry are ready to take in as before
+step: **measuring the answers to habits is done** (missions 01 02 03 06), and before it missions 01-04, tables below. The student halls Lantana, Butler and Sterry are ready to take in as before
+
+## Measured: answers to strong habits, 32 games
+Commit c77885ae of `build`, `tools/lab/answers.ts` unchanged, missions 01 02 03 06, one player, seeds 1 and 2, four pairs of habits, 12 minutes at most, four at a time. All lines are in `balance3/answers-01 02 03 06.txt`, the table in `balance3/sum-01 02 03 06.txt` (blanks in the names: put them in quotes).
+
+```
+mission                   games  seen in  groups sent  two at once
+01-quiet-hours                8      13%          0.4          0 s
+02-toll-road                  8      50%          0.8          0 s
+03-dine-in                    8      13%          0.1          0 s
+06-home-court                 8      13%          0.1          0 s
+all                          32      22%          0.3          0 s
+```
+
+By habits given to the player (8 games each, added up from the same file; `sum` does not split these). "Wanted" is how long the army had an answer in mind.
+
+| Habits given | seen in | sent in | groups sent, all games | wanted | what was seen |
+|---|---|---|---|---|---|
+| still,blast | 3 of 8 | 3 of 8 | 5 | 1157 s | still twice, officer once |
+| far,officer | 1 of 8 | 1 of 8 | 1 | 1749 s | officer |
+| roof,indoors | 2 of 8 | 2 of 8 | 3 | 1513 s | officer, indoors |
+| run,wheels | 1 of 8 | 2 of 8 | 2 | 905 s | officer |
+
+- **An answer was seen in 7 of 32 games (22 %).** The script's own aim is every second mission; only 02 reaches it. Never two at once, as wanted.
+- **Seldom sent, but seen when sent.** An answer was sent in 8 games and seen in 7 of them. In 17 games the army had one in mind for a minute or more and sent nobody; in 7 it never had one in mind.
+- **Only 4 of the 7 fit the habits given.** The other three are the officer answer in 02, seed 1, for players given still,blast, roof,indoors and run,wheels. The army also learns during the mission and answers the strongest habit (`review` in `src/sim/answers.ts`), so there it answers how the bot plays. In 02, seed 1, still,blast and roof,indoors even gave the same figures.
+- All four games of 02 with seed 1 saw an answer, none of the four with seed 2. So the 50 % of 02 rests on one seed.
+- **Did not run: none.** 32 of 32 ended with exit code 0 and one line of result, nothing on the error output, the longest took 104 s.
+- Only 4 games (02, seed 1) lasted the full 12 minutes. The others ended after 4.1 to 11.8 minutes because no objective was left. The line does not say whether the mission was won.
+- Two seeds are few, and a bot played. Nothing repaired.
 
 ## Measured: missions 01-04, 144 games
 Commit 68df7536 of `build`, `tools/lab/downs.ts` unchanged, 1 to 4 players, easy, regular and hard, seeds 1 to 3, four at a time. All lines are in `balance2/all-01-04.txt`, the table in `balance2/sum-01-04.txt`.

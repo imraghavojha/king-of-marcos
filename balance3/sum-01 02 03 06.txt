@@ -1,0 +1,6 @@
+mission                   games  seen in  groups sent  two at once
+01-quiet-hours                8      13%          0.4          0 s
+02-toll-road                  8      50%          0.8          0 s
+03-dine-in                    8      13%          0.1          0 s
+06-home-court                 8      13%          0.1          0 s
+all                          32      22%          0.3          0 s

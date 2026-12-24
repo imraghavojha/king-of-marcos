@@ -1,0 +1,32 @@
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":1,"habits":"still,blast","minutes":8.4,"groups":6,"wanted":181,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":2,"habits":"still,blast","minutes":10.2,"groups":8,"wanted":302,"sent":2,"both":0,"seen":["still 5:16"]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":1,"habits":"far,officer","minutes":10.9,"groups":7,"wanted":322,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":2,"habits":"far,officer","minutes":7.7,"groups":4,"wanted":147,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":1,"habits":"roof,indoors","minutes":8.4,"groups":6,"wanted":181,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":2,"habits":"roof,indoors","minutes":11.8,"groups":11,"wanted":349,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":1,"habits":"run,wheels","minutes":9.6,"groups":5,"wanted":280,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"01-quiet-hours","crew":1,"seed":2,"habits":"run,wheels","minutes":9,"groups":4,"wanted":219,"sent":1,"both":0,"seen":[]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":1,"habits":"still,blast","minutes":12,"groups":13,"wanted":250,"sent":2,"both":0,"seen":["officer 5:35"]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":2,"habits":"still,blast","minutes":4.8,"groups":3,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":9,"wanted":599,"sent":1,"both":0,"seen":["officer 5:54"]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":2,"habits":"far,officer","minutes":4.8,"groups":3,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":1,"habits":"roof,indoors","minutes":12,"groups":13,"wanted":250,"sent":2,"both":0,"seen":["officer 5:35"]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":2,"habits":"roof,indoors","minutes":4.8,"groups":3,"wanted":69,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":11,"wanted":288,"sent":1,"both":0,"seen":["officer 4:19"]}
+ANSWERS {"mission":"02-toll-road","crew":1,"seed":2,"habits":"run,wheels","minutes":8.7,"groups":6,"wanted":118,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":1,"habits":"still,blast","minutes":6.7,"groups":2,"wanted":75,"sent":1,"both":0,"seen":["still 5:09"]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":2,"habits":"still,blast","minutes":6.7,"groups":2,"wanted":117,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":1,"habits":"far,officer","minutes":6.5,"groups":2,"wanted":118,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":2,"habits":"far,officer","minutes":6.7,"groups":2,"wanted":61,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":1,"habits":"roof,indoors","minutes":6.5,"groups":2,"wanted":88,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":2,"habits":"roof,indoors","minutes":6.7,"groups":2,"wanted":90,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":1,"habits":"run,wheels","minutes":6.5,"groups":2,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"03-dine-in","crew":1,"seed":2,"habits":"run,wheels","minutes":6.7,"groups":2,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":1,"habits":"still,blast","minutes":5,"groups":2,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":2,"habits":"still,blast","minutes":7.1,"groups":2,"wanted":232,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":1,"habits":"far,officer","minutes":5.2,"groups":3,"wanted":267,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":2,"habits":"far,officer","minutes":4.7,"groups":2,"wanted":235,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":1,"habits":"roof,indoors","minutes":7,"groups":2,"wanted":331,"sent":1,"both":0,"seen":["indoors 1:56"]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":2,"habits":"roof,indoors","minutes":4.1,"groups":3,"wanted":155,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":1,"habits":"run,wheels","minutes":5.5,"groups":2,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"06-home-court","crew":1,"seed":2,"habits":"run,wheels","minutes":4.7,"groups":2,"wanted":0,"sent":0,"both":0,"seen":[]}
