@@ -1,11 +1,15 @@
-state: working
-step: `build` merged. New: south-admissions, then south-chill-plant, then the rooms of quad-academic, quad-nueces, quad-brazos. The test that nothing moves in the three quad buildings stands before the first change to them.
+state: ready
+step: **south-admissions is ready** (c39932 with c27014, set `occupied`). Commons, Jones and Education stand unchanged since the second round. Next, in progress: south-chill-plant, then the rooms of quad-academic, quad-nueces, quad-brazos.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
 `tools/city/heroes/landmark-jones/` and `tools/city/heroes/landmark-education/`: the same files, on `landmark-commons/pieces.py`.
 `cuts` in all three `hero.json` are written by `model.py`. They now hold many small squares: the terrain grid is 2 m wide, and a cut that ends at the wall leaves earth sloping into the room. Take the new cuts together with the new models, not one without the other.
 `clear` in all three `hero.json` is written by `model.py` too (`P.clear`): paving, steps, decks and 2.5 m before each door. Planting beds are left out.
+`tools/city/heroes/south-admissions/`: the same files, and `mini.json`, the campus at 1:200 boiled down from the game's own map for the model on the table. `landmark-commons/pieces.py` gained one method (`Turned.text`); nothing in the three older buildings uses it.
+## South Admissions
+There is no photo, so nearly everything but outline, heights, roof shapes and ground is guessed; `NOTES.md` lists which is which. House: stripped lobby, model of the campus under its plastic, brochures on pallets, in the bath and down the chute into the skip in front. Annex: call room, copy room, mail room knee-deep in leaflets. With `occupied` the king recruits in the lobby and the generals use the model as a war table.
+675 panels, 38,351 triangles outside, 58,727 inside, 242 far. Walked with and without `occupied`: every place reached, every room by two routes; only the balcony has a single door. 33 doorways without a slot. Earth above the floor: none inside, 1.2 % of one cut at the annex's entrance paving, at most 0.34 m. Collapse: 63 ground-storey walls gone bring down 127 more panels; five annex columns 13; the whole south wall 7. `stage.ts` says 279 panels still stand with the ground storey gone: it leaves floors standing, and the walls rest on them.
 ## Changed after the first pictures
 - Commons: the travertine texture is gone. Plain soft stone with thin, uneven joints, faint streaks and more dirt below the balcony and the sills, the render lighter. Jones's lower storey has the same stone.
 - One of the two banner lamps before the arch lost its banner: it hung in front of the arch.
@@ -26,7 +30,7 @@ All with furniture, staged with `stage.ts`:
 - The collapse figures were measured before the last round. Since then no wall, column or floor changed; six standing trees at Education went.
 - Slots in the floor at doorways: found and closed with thresholds. Left over: four in Commons and one in Jones, not at a walking door (windows of the gallery, the loft's own stairs).
 - Earth above floors, measured with the client's own `cutGround`: it had stood up to 4.5 m high in rooms of Education, 4 m in the cellar of Commons, 2 m in the yard floor of Jones. Now every room is free but for slivers at a wall; outdoors some paving edges have up to 0.3 m of earth on them, one corner of Education's west porch 1.35 m.
-- `npx tsc --noEmit` clean, `tests/sim` 300 of 300. `tools/city/buildings/hero.test.ts` cannot run here, with or without this work: it reads `example/model.glb`, which is not in this checkout.
+- `npx tsc --noEmit` clean, `tests/sim` 306 of 309; the three are in `slabs.test.ts` and fail in `build` without my work too (see Needs). `tools/city/buildings/hero.test.ts` cannot run here, with or without this work: it reads `example/model.glb`, which is not in this checkout.
 - Not tested: frame rate, the look in the game, the lamps at night, mission scripts in these buildings. My own previews are plain renderings without the game's materials.
 ## Pictures, please
 Noon and dusk, clear. World metres, camera -> target. Commons (c23587):
@@ -106,13 +110,33 @@ Education at night with `occupied`:
 - court: -4.2, -19.2, 117.2 -> 12.8, -23.9, 110.7
 - hall: -14.6, -19.2, 108.2 -> -7.3, -19.9, 118.6
 - cage: -22.7, -19.2, 119.8 -> -28.1, -20.1, 114.6
+South Admissions (c39932), noon and dusk:
+- front: -348.8, -13.5, 304.6 -> -350.6, -11.3, 322.5
+- chute and skip: -343.6, -13.9, 308.9 -> -345.8, -12.3, 320.7
+- south-east: -325.5, -16.6, 353.1 -> -343.6, -11.3, 334.5
+- south-west: -365.2, -12.4, 352.3 -> -358.2, -11.8, 337.9
+- annex entrance (c27014): -406.1, -8.7, 326.0 -> -407.9, -9.3, 343.9
+- annex dock: -412.8, -11.4, 387.4 -> -406.6, -10.3, 377.1
+South Admissions inside, by day without the set:
+- lobby: -356.5, -12.7, 323.5 -> -350.2, -13.7, 329.8
+- model: -364.7, -12.8, 331.4 -> -360.0, -14.0, 327.0
+- store: -356.5, -12.7, 331.4 -> -361.8, -14.3, 337.9
+- bath: -351.3, -9.4, 334.6 -> -347.2, -10.8, 335.9
+- attic: -350.0, -6.4, 322.4 -> -348.8, -7.4, 332.3
+- call: -401.1, -8.4, 359.8 -> -408.3, -10.1, 366.7
+- heap: -406.2, -8.6, 376.3 -> -399.3, -10.4, 372.4
+South Admissions at night with `occupied`:
+- lobby2: -355.4, -12.9, 329.9 -> -350.0, -13.9, 322.9
+- war table: -357.6, -12.6, 330.5 -> -363.1, -14.1, 326.5
+- press: -395.0, -8.5, 367.4 -> -401.9, -10.4, 374.8
 ## Needs from others
+- **`tests/sim/slabs.test.ts` fails in `build` itself** (`ed2a0a7`, clean checkout without my folders): all three tests, "somebody who stands still is hit", "0 ticks held on", "one who holds on grabs a player". Whoever owns mission 9's falling slabs. Everything else in `tests/sim` passes.
 - **Curtains, `src/client/world/buildings/material.ts`, `makeGlass`.** There is no kind for offices, and a building's author cannot choose one: the kind comes from the number of the panel. My panes now carry the mark `!1` (`glass#93a4ad!1`), which today changes nothing. **Until these two edits are in, the red and blue curtains stay.**
   1. `const kind = third.toConst(),` becomes `const office = sized.oneMinus().mul(step(0.5, vInfo.z)).toConst(), kind = third.toConst(),`
   2. in the same statement `cloth = step(0.42, kind).mul(shop.oneMinus())` becomes `cloth = step(0.42, kind).mul(shop.oneMinus()).mul(office.oneMinus())`
 
   Marked panes then have off-white blinds (about 6 in 10) or nothing. No other building uses the mark, so none changes; any other hero can use it. `tsc` is clean with it; the shader itself was not run, there is no graphics chip here.
-- `docs/CAMPUS.md`: rows Commons, Jones Dining and Education can say "done, inside and outside, set occupied" (I do not touch that file).
+- `docs/CAMPUS.md`: rows Commons, Jones Dining, Education and Admissions can say "done, inside and outside, set occupied" (I do not touch that file).
 - Whoever owns `cutGround` in `src/shared/city-load.ts` or Ingram: the 2 m grid leaves earth inside other cut rooms too. Measured in Ingram: 1.4 to 5.7 % of the cut area lies above the floor, at worst 5.57 m. `P.dig` and `P.beds` in `landmark-commons/pieces.py` solve it from the building's side.
 ## Open
-Nothing left to build. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.
+Still to build: south-chill-plant, then the rooms of the three quad buildings. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.

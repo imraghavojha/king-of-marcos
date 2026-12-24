@@ -46,6 +46,7 @@ class Turned(Mesh):
     def way(self, v): return (v[0] * self.c - v[1] * self.s, v[0] * self.s + v[1] * self.c, v[2])
     def point(self, p): return add(self.at, mul(self.way(p), self.k))
     def face(self, points, material, toward=None, normals=None): self.to.face([self.point(p) for p in points], material, None if toward is None else self.way(toward), [self.way(n) for n in normals] if normals else None)
+    def text(self, words, at, height, material, depth=0.01, right=(1, 0, 0), up=(0, 0, 1), **more): return self.to.text(words, self.point(at), height * self.k, material, depth, self.way(right), self.way(up), **more)
 
 
 class Crew:
