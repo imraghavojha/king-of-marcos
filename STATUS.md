@@ -1,10 +1,11 @@
 state: ready
-step: `tools/city/heroes/west-elliott-c` is ready (and `west-elliott-b` with the promenade, `west-elliott-a`, `west-encino`); working on `west-tank`
+step: `tools/city/heroes/west-tank` is ready (and `west-elliott-c`, `west-elliott-b` with the promenade, `west-elliott-a`, `west-encino`); working on `west-pumps`
 ## Take over
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
 - `tools/city/heroes/west-elliott-a`: Elliott Hall A (c24629). It needs `west-kit` too.
 - `tools/city/heroes/west-elliott-b`: Elliott Hall B (c28581) and the stepped promenade beside the student centre. It needs `west-kit` too.
 - `tools/city/heroes/west-elliott-c`: Elliott Hall C (c38358), the common house. It needs `west-kit` too.
+- `tools/city/heroes/west-tank`: the water tank of Jackson Hall (c28036). It needs `west-kit` too.
 ## Tested
 - Setup: `tools/cloud/setup.sh` ready in 103 s, types and simulation tests pass, lab 01 plays 9 games.
 - `west-encino`: model 2,640 panels, 73,860 triangles outside (about 19,000 of them in the set `occupied`), 123,720 inside, far 310. It stages.
@@ -21,6 +22,9 @@ step: `tools/city/heroes/west-elliott-c` is ready (and `west-elliott-b` with the
 - `west-elliott-c`: model 577 panels, 27,568 triangles outside, 28,630 inside, far 40. It stages. 11 of 11 routes walked, one of them up the
   steps to Elliott B; the routes of A (6) and B (11) were walked again beside it. Reachability: every place reached, only the lavatories have
   one door. Leaks: only at window panes. The stage notes "2 panels still stand": the upper half of the oak flight and its rail.
+- `west-tank`: model 496 panels, 24,979 triangles outside, 12,610 inside, far 288. It stages. 5 of 5 routes walked: up the winding stair, up and down
+  the dry shaft, through the valve room. Reachability with `--ways`: all good. The caged ladder is drawn but was not climbed, because heroes cannot
+  declare ladders. Leaks: no hole; a few single rays pass where the walls meet the floor. The stage notes a height of 23.3 m: a banner pole.
 ## Pictures, please
 `west-encino`, 3 pm, clear, then the last one as it is indoors with the power on:
 1. The bite from the lawn: camera (-627.2, 23.1, 73.4) target (-648.1, 20.1, 39.8)
@@ -53,8 +57,27 @@ step: `tools/city/heroes/west-elliott-c` is ready (and `west-elliott-b` with the
 4. Along the patio: camera (-500.6, 4.0, 111.1) target (-512.8, 2.5, 116.0)
 5. Inside, the common room: camera (-507.5, 3.4, 111.1) target (-520.4, 3.5, 97.2)
 6. Inside, the kitchen: camera (-509.2, 3.3, 103.2) target (-502.8, 2.7, 105.4)
+
+`west-tank`, 3 pm, clear; 1 and 4 with `occupied` shown and once more at 9 pm if it is little work; 5 and 6 as they are indoors with the power on:
+1. The name and the whole tank from the south: camera (-562.3, 17.4, -74.1) target (-586.9, 23.4, -96.3)
+2. The winding stair from the west: camera (-599.9, 27.4, -75.6) target (-586.9, 25.4, -96.3)
+3. Ladder, stair foot and front door: camera (-576.3, 15.4, -94.3) target (-584.3, 15.9, -95.2)
+4. On the roof with the beacon: camera (-587.9, 34.8, -91.1) target (-587.1, 32.9, -99.4)
+5. Inside, the valve room: camera (-584.0, 15.3, -92.5) target (-589.0, 15.0, -98.7)
+6. Inside, a window into the water: camera (-585.8, 19.2, -96.1) target (-588.2, 18.4, -96.8)
 ## Needs from others
-- docs/CAMPUS.md: the rows of Elliott A, B and C are hero buildings now too (`west-elliott-a`, `west-elliott-b`, `west-elliott-c`).
+- Ladders in hero buildings: only a mission can make a ladder climbable (`World.ladders` comes from `Mission['ladders']`). A `ladders` list in
+  hero.json (`foot` in the building's axes, `height`) that the city loader adds to `World.ladders` would do. Until then missions 11, 13 and 14 need
+  `ladders: [{ foot: [-580.66, 13.65, -96.06], height: 18.56 }]` for the water tank.
+- The 300 tonnes in the water tank. What the engine would need:
+  1. A volume in hero.json, for example `water: { outline, floor: 3.85, top: 7.1, holders: ["shell0.*", "shaft0.*", "shaft1.*"], surface: "..." }`.
+  2. When a holder breaks, the opening's lowest point and width set the outflow, about 1.7 x width x depth^1.5 cubic metres a second: one sheet
+     gone, 1.5 m wide with 3 m of water behind it, lets 13 cubic metres a second out, so the tank is empty in about a minute, most of it in 30 s.
+  3. While it flows: a jet at the hole that pushes players, soldiers and loose things (force falling with distance, about 25 m down the slope
+     to the pumps' yard), puts out fires, and does heavy damage to light panels within 6 m. The surface sinks with the volume.
+  4. When three or more of the legs `leg0` to `leg7` go, the floor falls as it does today; then all the water comes at once as one wave of a few seconds.
+  5. A drawn surface that the engine may lower: today it is part of the panels `deck.*`; I can move it to a node of its own once there is a name for it.
+- docs/CAMPUS.md: the rows of Elliott A, B and C are hero buildings now too (`west-elliott-a`, `west-elliott-b`, `west-elliott-c`), and so is the Jackson water tank (`west-tank`).
 - docs/CAMPUS.md: the row of Encino Hall says "box"; it is a hero building now (`west-encino`).
 ## Open
-Water tank; pumps; Parking Services.
+Pumps; Parking Services.
