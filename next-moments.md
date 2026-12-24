@@ -1,8 +1,14 @@
 # Big moments, cloud/next, 53d2176c
 
-7 of 10 missions with all three seeds. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3): without pictures from the game, there is no graphics chip here. Everything was played on 53d2176c, nothing on ea800de7. Nothing was repaired.
+8 of 10 missions with all three seeds. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3): without pictures from the game, there is no graphics chip here. Everything was played on 53d2176c, nothing on ea800de7. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: it passes by that rule, but not by the one the lab itself uses: there only the impatient one, "runs back", may be the seventh. Seen: in sight for more than half of the step, and large enough. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but the lab counts it as seen, because this player refused on purpose with a hand on the mouse (that may cost him one step each time), or because he saw another piece that began in the same second. **†**: it passes only because of that; if these players counted as missing it, it would fail.
+
+## What looks bad, and why
+- **08, act `death` (the king on the stage): the numbers fail, but the cause seems to be the lab's player, not the mission.** Nothing hides the king: nearly all rays arrive. He is not in the picture, because the player wanders up and down the stage and never lets the view be led. In `tools/lab/person.ts` he only does so if nobody who is awake stands within 8 m (`drawn = … && !(foes[0]?.d < CLOSE)`, since fad5b1aa, today 16:39), and the men who act beside him count as such, although all weapons are down. In a scratch copy in which that does not count while `weaponsLowered` is set, "plays along" misses nothing in seeds 1 and 3, instead of six and four steps. For the author of the lab. Nothing of this is in the table below.
+- **It is not the wall repair:** the same game on ea800de7 is the same tick for tick (seed 1, "plays along").
+- **03 `roof`** passes by your rule, but by the rule of the lab it fails in seeds 1 and 3. It lasts only 2.3 s, and who is walking then turns to it a little late: "plays along" has it in sight for 49 %, "stays behind" for 32 and 26 %. Whoever stands still sees all of it. `docs/SETPIECES.md` asks for 2.5 s at least, and for 5 s where the view has to be led somewhere new.
+- **03 `count`, `boy`, `knock` "not there":** a shot at the table breaks up the supper there, so "shoots elsewhere" never comes to them. The lab counts that neither way.
 
 ## All missions
 | mission | seeds | steps | pass | fail | only the lab says no (*) | passes only by forgiveness (†) |
@@ -14,6 +20,7 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | 07-high-water | 3 | 6 | 6 | - | - | - |
 | 08-command-performance | 3 | 13 | 7 | death/first, death/second, death/fall, death/cut, death/rise, death/theirs | death/king | - |
 | 09-top-down | 3 | 3 | 3 | - | - | - |
+| 10-epiphany | 3 | 7 | 7 | - | - | - |
 
 ## Every step
 ### 02-toll-road
@@ -97,3 +104,14 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | splits | 7 | 7 | 7 | yes |  |
 | slides | 6 | 6 | 7 | yes |  |
 | hangs and falls | 7 | 6 | 7 | yes |  |
+
+### 10-epiphany
+| step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|
+| light | 7 | 7 | 7 | yes |  |
+| whistle | 7 | 7 | 7 | yes |  |
+| falls | 7 | 7 | 7 | yes | forgiven: runs back 3 % (3), shoots elsewhere 4 % (3) |
+| bridge | 7 | 7 | 7 | yes |  |
+| sinks | 7 | 7 | 7 | yes |  |
+| planks | 7 | 7 | 7 | yes |  |
+| down | 7 | 7 | 7 | yes |  |
