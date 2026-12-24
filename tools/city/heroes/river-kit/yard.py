@@ -177,3 +177,34 @@ def mast(h, name, x, y, z, high=6.5, turn=0.0, circuit="yard", heads=2, candela=
     p = h.kit.panel(name, "column", "steelColumn", (x, y, z + high / 2 - 0.2), turn, 0, (0.16, high + 0.4, 0.16), 0); m = p.mesh((x, y, z)); m.tube((0, 0, -0.4), (0, 0, high), 0.07, "steel#6d6a64@0.35", 7); m.box((-0.22, -0.22, -0.3), (0.22, 0.22, 0.45), WORN, "z-")
     for o in ((-1, 1) if heads == 2 else (1,)): m.box((o * 0.1 if o > 0 else -0.95, -0.03, high - 0.12), (0.95 if o > 0 else -0.1, 0.03, high - 0.04), "steel#6d6a64@0.35"); m.box((o * 0.95 - 0.3, -0.17, high - 0.14), (o * 0.95 + 0.3, 0.17, high), CHAR); m.face([(o * 0.95 - 0.25, -0.13, high - 0.145), (o * 0.95 + 0.25, -0.13, high - 0.145), (o * 0.95 + 0.25, 0.13, high - 0.145), (o * 0.95 - 0.25, 0.13, high - 0.145)], "paint#fff1cf@0!1", (0, 0, -1))
     h.kit.light((x, y, z + high - 0.4), "#ffe3b4", candela, radius, circuit)
+
+
+CELL = 2.1  # the game's ground is a net of 2 m: a cut reaches one mesh past a wall that has the hill on its other side
+bx = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def under(kit, land, ring, e, drop=0.08, cell=CELL):
+    """The cut below a floor at height e. Sides with higher ground outside are taken one mesh further out."""
+    ring = ring if area2(ring) > 0 else ring[::-1]; lines = []
+    for a, c in zip(ring, ring[1:] + ring[:1]):
+        l = math.dist(a, c); d = ((c[0] - a[0]) / l, (c[1] - a[1]) / l); o = (d[1], -d[0]); k = max(2, round(l / 2)); high = max(land(a[0] + d[0] * l * j / k + o[0] * q, a[1] + d[1] * l * j / k + o[1] * q) for j in range(k + 1) for q in (0.0, 1.0, 2.0)); r = cell if high > e - 0.03 else -0.12; lines.append(((a[0] + o[0] * r, a[1] + o[1] * r), d))
+    out = []
+    for (p, d), (q, g) in zip([lines[-1]] + lines[:-1], lines): t = ((q[0] - p[0]) * g[1] - (q[1] - p[1]) * g[0]) / (d[0] * g[1] - d[1] * g[0]); out.append((p[0] + d[0] * t, p[1] + d[1] * t))
+    return cut_ring(kit, out, e - drop)
+
+
+def thresholds(h, land, prefixes, skip=(), cuts=None, over="concreteWorn#a39b8b@0.55", side="concrete#9c9486@0.5", slope=6.0):
+    """Before every outer door: nothing where the ground fits, a landing with a ramp or steps where it lies lower, a sunk apron where it lies higher."""
+    s = h.street
+    for p in list(h.kit.panels):
+        o = p.props.get("opening")
+        if p.kind != "wall" or not o or o[3] - o[1] < 2.1 or not p.name.startswith(tuple(prefixes)) or (skip and p.name.startswith(tuple(skip))): continue
+        e = p.center[2] + o[1]; c, s_ = math.cos(p.yaw), math.sin(p.yaw); u = (o[0] + o[2]) / 2; n = (-s_, c); t = p.props["size"][2] / 2; x, y = p.center[0] + c * u + n[0] * t, p.center[1] + s_ * u + n[1] * t; w = o[2] - o[0] + 0.5; g = land(x + n[0] * 0.3, y + n[1] * 0.3); g2 = land(x + n[0] * 1.6, y + n[1] * 1.6)
+        def slab(far, top, deep): cx, cy = x + n[0] * far / 2, y + n[1] * far / 2; s.pad(cx - w / 2, cy - far / 2, cx + w / 2, cy + far / 2, top, deep, over, side, turn=p.yaw)
+        if max(g, g2) > e - 0.015:
+            slab(1.7, e - 0.005, 0.5); ring = [(x + n[0] * d_ + c * a, y + n[1] * d_ + s_ * a) for d_, a in ((0.0, -w / 2 + 0.12), (0.0, w / 2 - 0.12), (1.58, w / 2 - 0.12), (1.58, -w / 2 + 0.12))]
+            if cuts is not None: cuts.append(cut_ring(h.kit, ring if area2(ring) > 0 else ring[::-1], e - 0.35))
+        elif g < e - 0.03:
+            far = 0.7 if e - g > 0.3 else 0.0
+            if far: slab(far, e, 1.0 + e - g)
+            way_down(s, land, (x + n[0] * far, y + n[1] * far), n, w, e, slope=5.5 if w > 3 else slope, always="ramp" if w > 3 else None, over=over)
