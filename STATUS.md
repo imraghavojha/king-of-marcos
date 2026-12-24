@@ -1,5 +1,5 @@
 state: ready
-step: in and ready to go in by itself: critic's change 1 of 5 for mission 13 (`out`: the player drives), and the marker up the garage stair landing by landing, in `queue` and in `tower` (tests/needs/arrow/13.patch, for four players too). The games that stayed in `tower` at the new speeds are being replayed with it. Still missing: changes 2 to 5, sentences on top of each other
+step: all five of the critic's changes for mission 13 are in, and the marker up the stair; my tests pass. Can go in as it is. Still running, and following in this file: the length over many games at both speeds, `lab -- 13 --seeds 3`, `moments`, the record before and after second by second
 
 # The turn in `queue`: the other line
 
