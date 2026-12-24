@@ -1,3 +1,5 @@
+diff --git a/src/client/stage/missions/08.ts b/src/client/stage/missions/08.ts
+index 306211d5..47490d0e 100644
 --- a/src/client/stage/missions/08.ts
 +++ b/src/client/stage/missions/08.ts
 @@ -1,10 +1,11 @@
@@ -10,10 +12,10 @@
  import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
  import { boss } from '../lines.ts';
 +import { extras } from '../../characters/army/extras.ts';
+ import { kingHangs, MOUTH } from '../things/index.ts';
  import { clamp, face, mix, type Frame, type Score } from '../score.ts';
  
- /** The four who play the party, in the party's clothes. The same five colours hang on the rail in the dressing room. */
-@@ -170,6 +171,14 @@
+@@ -178,6 +179,14 @@ function thePrompter(f: Frame, yaw: number) {
    if (f.is('wardrobe', 'call', 'play')) f.actor('stagehand', 'janitor', f.at('dockWest', 1.4, 0, 0.6), f.recent('stage/calls', 6) ? 'wave' : 'wait', 2.4, { ground: true });
  }
  
@@ -29,10 +31,10 @@
  const COLOUR: Record<string, [back: number, side: number]> = { storm: [0x3f78ff, 0x9ec4ff], wood: [0x4aa85a, 0xc8e07a], battle: [0xff4a26, 0xffa04a], swords: [0xff3418, 0xfff0d8] };
  function theScenes(f: Frame, yaw: number) {
 diff --git a/content/missions/08-command-performance/scenes.ts b/content/missions/08-command-performance/scenes.ts
-index 96f35b0a..5419f5ba 100644
+index 0df80ec7..bf0411dd 100644
 --- a/content/missions/08-command-performance/scenes.ts
 +++ b/content/missions/08-command-performance/scenes.ts
-@@ -224,7 +224,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
+@@ -225,7 +225,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
  }
  
  /** Those who play the sailors, the trees and the other army. Where the light never goes. */
@@ -54,7 +56,7 @@ index 00000000..f7ae73bb
 + * every man, in the moment he is first seen. */
 +export const extras: { wear: ((mission: string, told: Snapshot['told'], x: number, z: number) => Pack | null) | null } = { wear: null };
 diff --git a/src/client/characters/army/index.ts b/src/client/characters/army/index.ts
-index 3a433dd8..7ff58efa 100644
+index c9ecc0a5..4d23545c 100644
 --- a/src/client/characters/army/index.ts
 +++ b/src/client/characters/army/index.ts
 @@ -1,3 +1,4 @@
@@ -62,7 +64,7 @@ index 3a433dd8..7ff58efa 100644
  import { prepareWater } from './land.ts';
  import { DeathMotion, shock, type Strike } from './impact.ts';
  export { onFallContact, type FallSound } from './land.ts';
-@@ -325,7 +326,8 @@ export class Army implements ClientModule {
+@@ -338,7 +339,8 @@ export class Army implements ClientModule {
        if (!m || m.seed !== seed || m.unit !== v.unit[i]) {
          if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
          if (m && m.slot >= 0) c?.release(m.slot);

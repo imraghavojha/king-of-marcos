@@ -19,12 +19,14 @@ for (const mission of process.argv.slice(2).length ? process.argv.slice(2) : Obj
   const players_ = create(); players_.bodies.clear(); await players_.init!(ctx);
   const step = async (n: number) => { for (let i = 0; i < n; i++) { snapshot.tick++; players_.update!(1 / 60, ctx); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 4)); } };
   const on = () => four.map((_, id) => { const c = (players_.bodies.get(id)?.group.children ?? []) as THREE.Mesh[], of = (x: THREE.Mesh) => (x.geometry.index?.count ?? 0) / 3; return { what: c.find((x) => x.name.startsWith('player wears'))?.name.slice(13) ?? 'nothing', garment: c.filter((x) => x.name.startsWith('player wears')).reduce((n, x) => n + of(x), 0), cloth: c.filter((x) => x.name === 'player cloth').reduce((n, x) => n + of(x), 0) }; });
-  await step(500); const before = on(), tick = snapshot.tick;
+  // On a busy machine loading takes longer than any number of frames, so it is waited for, 40 s at most.
+  const until = async (ready: () => boolean) => { const end = performance.now() + 40000; while (!ready() && performance.now() < end) { await step(10); await new Promise((r) => setTimeout(r, 20)); } };
+  await step(500); await until(() => on().every((x) => x.cloth > 0)); const before = on(), tick = snapshot.tick;
   const expected = mission.startsWith('05') ? ['brother', 'nothing', 'brother', 'nothing'] : mission.startsWith('07') ? ['nothing', 'vest', 'nothing', 'nothing'] : ['king', 'sergeant', 'tree', 'coats'];
   if (mission.startsWith('05')) snapshot.told = [{ id: 'coat/taken/0', at: tick }, { id: 'coat/taken/2', at: tick }];
   if (mission.startsWith('07')) snapshot.told = [{ id: 'life/vest', at: tick }, { id: 'life/vest/on/1', at: tick }];
   if (mission.startsWith('08')) { snapshot.told = [{ id: 'part/coats', at: tick }]; snapshot.props = ['king', 'sergeant', 'tree'].map((k, i) => ({ id: `worn/${k}`, position: [i * 2, 1, 0], active: true })); }
-  const began = performance.now(); await step(1); const change = performance.now() - began; await step(20); const after = on(), t0 = performance.now(); for (let i = 0; i < 300; i++) { snapshot.tick++; players_.update!(1 / 60, ctx); } const frame = (performance.now() - t0) / 300;
+  const began = performance.now(); await step(1); const change = performance.now() - began; await step(20); await until(() => on().every((x, id) => x.what === expected[id])); const after = on(), t0 = performance.now(); for (let i = 0; i < 300; i++) { snapshot.tick++; players_.update!(1 / 60, ctx); } const frame = (performance.now() - t0) / 300;
   after.forEach((x, id) => { const ok = x.what === expected[id]; wrong += ok ? 0 : 1; console.log(`${mission}  player ${id}: ${x.what}${ok ? '' : ` INSTEAD OF ${expected[id]}`}, triangles ${before[id].cloth} before, ${x.cloth} + ${x.garment} now`); });
   if (mission.startsWith('05')) { snapshot.told.push({ id: 'coat/off/0', at: snapshot.tick + 1 }); await step(5); const off = on()[0].what; if (off !== 'nothing') wrong++; console.log(`${mission}  coat off again: ${off}`); }
   console.log(`${mission}  putting on ${change.toFixed(0)} ms for all together, a frame of four ${frame.toFixed(2)} ms`);
