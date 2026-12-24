@@ -51,7 +51,7 @@ def inside_of(p, ring):
 
 
 # The hill is cut in three places: the lower storey, the room at the far end and the terrace before it.
-CUTS = [([(XW + 0.5, YC + 0.4), (XS - 0.4, YC + 0.4), (XS - 0.4, YS - 0.5), (XW + 0.5, YS - 0.5)], L - 0.2), ([A(24, 0.3), A(UE - 0.4, 0.3), A(UE - 0.4, VD - 1), A(24, VD - 1)], 0.9), ([A(20, -7.9), A(55.6, -7.9), A(55.6, 0.4), A(20, 0.4)], 1.1), ([A(13.5, -15.2), A(23, -15.2), A(23, -7.5), A(13.5, -7.5)], 1.65)]
+CUTS = [([(XW + 0.5, YC + 0.4), (XS - 0.4, YC + 0.4), (XS - 0.4, YS - 0.5), (XW + 0.5, YS - 0.5)], L - 0.2), ([A(24, 0.3), A(UE - 0.4, 0.3), A(UE - 0.4, VD - 1), A(24, VD - 1)], 0.9), ([A(22.8, -9.0), A(56.2, -9.0), A(56.2, 0.4), A(22.8, 0.4)], 1.1), ([A(13.5, -15.2), A(23, -15.2), A(23, -7.5), A(13.5, -7.5)], 1.65)]
 
 
 def land(x, y):
@@ -188,4 +188,8 @@ outside.build(globals())
 if "--bare" not in sys.argv:
     import dress
     dress.build(globals())
+# The flat roof and the floor over the yard rest on the columns of their row: one gone is carried by the next, a whole row is not.
+for fam, col, js in (("rk.", "ck", (0, 1, 2)), ("k.", "cl", (1, 2))):
+    for p in [p for p in kit.panels if p.name.startswith(fam)]:
+        x, y = p.center[:2]; j = min(js, key=lambda q: abs(COLY[q] - y)); n = sum(c < XS for c in COLX) if col == "cl" else len(COLX); p.props["supports"] = ",".join(f"{col}{i}{j}" for i in sorted(range(n), key=lambda i: abs(COLX[i] - x))[:2])
 h.finish()

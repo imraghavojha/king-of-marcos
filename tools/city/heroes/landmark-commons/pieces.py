@@ -17,6 +17,7 @@ WOOD, WOOD2, OLDWOOD = "planks#6b4a30@0.25", "planks#8a6240@0.2", "lumber#6a5540
 EMBER, FORGED, ASH, SOOT = "paint#ff7a2a@0!1.0", "steel#3a3b3d@0.6", "charred#2a2624@0.6", "charred#1d1a18@0.7"
 WHITE, CREAM, PAPER, INK = "paint#e4e3dc@0.1", "paint#e8dfca@0.1", "paint#ece6d6@0.1", "paint#33302c@0.1"
 SACK, SACK2, CARD = "canvas#a5956f@0.4", "canvas#8b7c5d@0.45", "canvas#9c7b50@0.25"
+HP = math.pi / 2
 GLOW, GLOWCOLD = "paint#ffe2b0@0!0.9", "paint#eef4ff@0!0.8"
 
 
@@ -30,6 +31,8 @@ class Held(Mesh):
 
     def face(self, points, material, toward=None, normals=None):
         self.to.face([self.panel.local(p) for p in points], material, None if toward is None else self.way(toward), [self.way(n) for n in normals] if normals else None)
+
+    def text(self, words, at, height, material, depth=0.01, right=(1, 0, 0), up=(0, 0, 1), **more): return self.to.text(words, self.panel.local(at), height, material, depth, self.way(right), self.way(up), **more)
 
 
 class Turned(Mesh):
@@ -52,7 +55,15 @@ class Crew:
             high = [f for f in b.floors if f[4] > z + 1.3]
             if not high: return b.on(x, y, z)
             out = lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]); return min(high, key=lambda f: (round(out(f), 1), f[4]))[5].mesh((0, 0, 0), True)
-        b.above = above
+        b.above = above; hung = b.hung
+
+        def slanted(x, y, z, face, w, h, frame, field, deep=0.03):
+            """The kit's frame is a box along the axes; on a wall that runs askew its edges are drawn one by one."""
+            if min(abs(face[0]), abs(face[1])) < 1e-6: return hung(x, y, z, face, w, h, frame, field, deep)
+            m = b.on(x + face[0] * 0.4, y + face[1] * 0.4, z); r = (-face[1], face[0]); at = lambda u, v, o=0.0: (x + r[0] * u + face[0] * o, y + r[1] * u + face[1] * o, z + v); a, e, d = w / 2, 0.035, deep + 0.002
+            m.face([at(-a, 0, deep), at(a, 0, deep), at(a, h, deep), at(-a, h, deep)], frame, (*face, 0)); [m.face([at(s * a, 0), at(s * a, 0, deep), at(s * a, h, deep), at(s * a, h)], frame, (r[0] * s, r[1] * s, 0)) for s in (-1, 1)]; [m.face([at(-a, v), at(a, v), at(a, v, deep), at(-a, v, deep)], frame, (0, 0, s)) for v, s in ((0, -1), (h, 1))]
+            m.face([at(-a + e, e, d), at(a - e, e, d), at(a - e, h - e, d), at(-a + e, h - e, d)], field, (*face, 0)); return m, at, (*r, 0)
+        b.hung = slanted
 
     def name(self, what): self.count[what] = n = self.count.get(what, 0) + 1; return f"{what}.{n}"
 
@@ -436,3 +447,60 @@ def cloth(kit, name, at, wide, tall, yaw, supports, storey=1, inside=False, seed
         for lo, hi, tone in ((0, 1, heraldry.EDGE), (1, 5, heraldry.FIELD), (5, 6, heraldry.EDGE)): m.grid([[pos(us[i], foot(us[i]) * j / 5, 0.003 * s) for i in range(lo, hi + 1)] for j in range(6)], tone, (0, s, 0))
         heraldry.device(m, lambda u, v, d, s=s: pos(u * s, tall * 0.44 - v, (0.012 + d) * s), min(wide * 0.8, tall * 0.5))
     return p
+
+
+# ---- Shared by the rooms of all three buildings: `g` is the namespace of the model that asks.
+
+def split(g, name, a, c, z0, z1, st, doors=(), look=None, t=0.16, **m): return g["b"].partition("in." + name, a, c, z0, z1, st, doors, t, looks=look or g["PLAIN"], **m)
+
+
+def tiles(g, a, c, z, high=2.0, gaps=(), look="tileFloor#dcdcd2@0.18", off=0.012):
+    """White tiles on a wall, on the left of the line a-c, seen from that side."""
+    l = math.dist(a, c); d = ((c[0] - a[0]) / l, (c[1] - a[1]) / l); n = (-d[1], d[0]); marks = [0.0] + [v for q in sorted(gaps) for v in q] + [l]
+    for s0, s1 in zip(marks[::2], marks[1::2]):
+        k = max(1, round((s1 - s0) / 5))
+        for i in range(k):
+            u, v = s0 + (s1 - s0) * i / k, s0 + (s1 - s0) * (i + 1) / k
+            if v - u < 0.03: continue
+            p = lambda s, zz, o=off: (a[0] + d[0] * s + n[0] * o, a[1] + d[1] * s + n[1] * o, zz); mid = p((u + v) / 2, z, 0.3); m = g["b"].on(mid[0], mid[1], z)
+            m.quad(p(u, z + 0.1), p(v, z + 0.1), p(v, z + high), p(u, z + high), look, (*n, 0)); m.quad(p(u, z), p(v, z), p(v, z + 0.1, off * 1.4), p(u, z + 0.1, off * 1.4), "tileFloor#6f4a3c@0.3", (*n, 0)); m.quad(p(u, z + high), p(v, z + high), p(v, z + high + 0.05, off * 1.4), p(u, z + high + 0.05, off * 1.4), "paint#5a6f66@0.1", (*n, 0))
+
+
+def counter(g, x0, y0, x1, y1, z, front, st=2, body="planks#7a2c26@0.2", top="granite#4a4641@0.1", wells=0, guard=True, food=True, set_=None, h=0.92):
+    """A serving counter. `front` is the way the guests stand: 'y+', 'y-', 'x+', 'x-'."""
+    crew = g["CREW"]; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; long, deep = (x1 - x0, y1 - y0) if front[0] == "y" else (y1 - y0, x1 - x0); turn = {"y+": 0, "y-": math.pi, "x+": -HP, "x-": HP}[front]; r = crew.rnd
+    m = crew.thing("counter", cx, cy, z, long, deep, h, st, turn, build="limestone", set_=set_); a, b = long / 2, deep / 2; m.box((-a, -b, 0.1), (a, b - 0.04, h - 0.05), body, "z- z+"); m.box((-a + 0.04, -b + 0.04, 0), (a - 0.04, b - 0.1, 0.1), DARK, "z- z+"); m.box((-a - 0.02, -b, h - 0.05), (a + 0.02, b + 0.02, h), top); n = max(1, round(long / 0.9))
+    for i in range(n): u0, u1 = -a + long * i / n + 0.05, -a + long * (i + 1) / n - 0.05; m.upright([(u0, 0.18), (u1, 0.18), (u1, h - 0.14), (u0, h - 0.14)], b - 0.036, "planks#8f3a31@0.15" if "7a2c26" in body else body.replace("@0.2", "@0.05"))
+    m.box((-a, b, h - 0.12), (a, b + 0.26, h - 0.1), INOX); [m.box((u - 0.015, b, h - 0.2), (u + 0.015, b + 0.24, h - 0.12), INOX2, "y- z+") for u in (-a + 0.3, 0, a - 0.3)]
+    for i in range(wells):
+        c = -a + long * (i + 0.5) / wells; w = min(0.27, long / wells / 2 - 0.05); m.box((c - w, -0.24, h), (c + w, 0.2, h + 0.012), INOX, "z-"); tone = r.choice(("paint#9a6a2c@0.2", "paint#5d6b34@0.2", "paint#8c3b24@0.2", "paint#c9b88a@0.2", "paint#3b3f40@0.2")) if food else "paint#6e7375@0.2"; m.face([(c - w + 0.03, -0.21, h + 0.014), (c + w - 0.03, -0.21, h + 0.014), (c + w - 0.03, 0.17, h + 0.014), (c - w + 0.03, 0.17, h + 0.014)], tone, (0, 0, 1))
+        if i % 2 == 0: m.beam((c + 0.05, 0.0, h + 0.03), (c + 0.15, -0.3, h + 0.2), 0.02, 0.012, INOX)
+    if guard:
+        for u in ([-a + 0.06, a - 0.06] if long < 2.6 else [-a + 0.06, 0, a - 0.06]): m.box((u - 0.015, b - 0.12, h), (u + 0.015, b - 0.09, h + 0.42), INOX, "z-")
+        for o in (1, -1): m.face([(-a, b - 0.02, h + 0.2), (a, b - 0.02, h + 0.2), (a, -b + 0.35, h + 0.46), (-a, -b + 0.35, h + 0.46)], "glass#c4d2d2", (0, 0.6 * o, 0.8 * o))
+        m.box((-a, -b + 0.33, h + 0.44), (a, -b + 0.4, h + 0.48), INOX)
+    return m
+
+
+def menu(g, x, y, z, face, title, lines, w=1.5, h=0.95, field="paint#22262a@0.1", ink="paint#f0ead8@0.05"):
+    m, at, r = g["b"].hung(x, y, z, face, w, h, INOX2, field, 0.05); m.text(title, at(0, h - 0.24, 0.053), 0.14, "paint#e0a83a@0!0.25", 0.002, right=r, fit=w - 0.14)
+    for i, t in enumerate(lines): m.text(t, at(0, h - 0.42 - i * 0.13, 0.053), 0.07, ink, 0.002, right=r, fit=w - 0.14)
+
+
+def stack_chairs(m, x, y, z, n): [m.box((x - 0.21, y - 0.21, z + 0.42 + i * 0.09), (x + 0.21, y + 0.2, z + 0.45 + i * 0.09), WOOD) for i in range(n)]; [m.beam((x + s * 0.18, y + 0.18, z), (x + s * 0.18, y + 0.18, z + 0.42), 0.035, 0.035, WOOD, up=(1, 0, 0), caps=False) or m.beam((x + s * 0.18, y - 0.18, z), (x + s * 0.18, y - 0.26, z + 0.82 + n * 0.09), 0.035, 0.035, WOOD, up=(1, 0, 0)) for s in (-1, 1)]; m.box((x - 0.18, y - 0.27, z + 0.5 + n * 0.09), (x + 0.18, y - 0.24, z + 0.8 + n * 0.09), WOOD)
+
+
+def lab_light(crew, x, y, z, st, turn, circuit="workshop", candela=900):
+    """A work light on three legs, with the cold white of the laboratories."""
+    m = crew.thing("worklight", x, y, z, 0.5, 0.5, 1.9, st, turn, kind="column", build="steelColumn"); [m.beam((0, 0, 0.7), (0.34 * math.cos(a), 0.34 * math.sin(a), 0), 0.025, 0.025, "paint#c9a02a@0.35", up=(-math.sin(a), math.cos(a), 0), caps=False) for a in (0.5, 2.6, 4.7)]; m.tube((0, 0, 0.5), (0, 0, 1.75), 0.018, INOX2, 6)
+    for s in (-1, 1): m.box((s * 0.18 - 0.14, -0.05, 1.68), (s * 0.18 + 0.14, 0.03, 1.9), DARK, "y+"); m.upright([(s * 0.18 - 0.12, 1.7), (s * 0.18 + 0.12, 1.7), (s * 0.18 + 0.12, 1.88), (s * 0.18 - 0.12, 1.88)], 0.032, "paint#dcecff@0!1.0")
+    a = turn; crew.lamp(x - 0.35 * math.sin(a), y + 0.35 * math.cos(a), z + 1.8, "#cfe3ff", candela, 10, circuit); return m
+
+
+def tray(m, at, right, up, w, h, tone="steel#b4b8b9@0.22", bend=0.05):
+    """A steel serving tray: a flat plate with a raised rim and its three compartments still in it."""
+    from kit import cross
+    n = cross(right, up); at_ = lambda u, v, d: add(add(add(at, mul(right, u)), mul(up, v)), mul(n, d)); a, b = w / 2, h / 2; m.quad(at_(-a, -b, 0), at_(a, -b, 0), at_(a, b, 0), at_(-a, b, 0), tone, n); m.quad(at_(-a, -b, -0.004), at_(a, -b, -0.004), at_(a, b, -0.004), at_(-a, b, -0.004), "steel#6f7274@0.4", mul(n, -1))
+    for (u0, v0), (u1, v1) in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))): m.beam(at_(u0, v0, 0.008), at_(u1, v1, 0.008), 0.018, 0.02, "steel#cfd2d3@0.12", up=n, caps=False)
+    for (u0, v0), (u1, v1) in (((-a, b * 0.1), (a, b * 0.1)), ((0, b * 0.1), (0, b))): m.beam(at_(u0, v0, 0.003), at_(u1, v1, 0.003), 0.014, 0.008, "steel#8f9395@0.25", up=n, caps=False)
+    for u, v in ((-a + 0.03, -b + 0.03), (a - 0.03, -b + 0.03), (a - 0.03, b - 0.03), (-a + 0.03, b - 0.03)): m.quad(at_(u - 0.011, v - 0.011, 0.02), at_(u + 0.011, v - 0.011, 0.02), at_(u + 0.011, v + 0.011, 0.02), at_(u - 0.011, v + 0.011, 0.02), "steel#b08a3c@0.2", n)

@@ -93,6 +93,7 @@ def build(g):
     for i in range(9): u, v = 59.2 + 0.35 * (i % 2), -1.0 + i * 1.15; x, y = A(u, v); q = P.Held(p); tuft(q, x, y, raw(x, y) - 0.03, 0.5 + 0.1 * (i % 3), i)
     for i, (u, v) in enumerate(((56.6, 2.0), (56.9, 4.6), (56.4, 7.4))): x, y = A(u, v); tuft(P.Held(p), x, y, raw(x, y) - 0.03, 0.55, i + 4)
     for i, (u0, u1) in enumerate(((25.0, 27.8), (31.0, 34.6), (41.0, 44.6))): x, y = A((u0 + u1) / 2, -7.35); q = s.planter(x - (u1 - u0) / 2, y - 0.4, x + (u1 - u0) / 2, y + 0.4, F, 0.42, STONE, CAP, turn=ANG, seed=i + 40); [tuft(P.Held(q or kit.panels[-1]), *A(u0 + 0.5 + j * 0.65, -7.35), F + 0.38, 0.5, i * 3 + j) for j in range(int((u1 - u0 - 0.6) / 0.65))]
+    for u, v, z, k in ((16.6, -13.0, 1.8, 3), (20.6, -12.4, 1.8, 2), (48.6, -5.6, F, 3), (52.2, -5.8, F, 2)): s.patio(*A(u, v), z, ANG + 0.2 * k, k)
     doors(g, rail, leg); roof(g); yard(g, leg, rail)
 
 
