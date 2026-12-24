@@ -82,7 +82,7 @@ test('text is rare: four words at most for a goal, no clocks, no old steps', () 
 test('what is open from the start is where the mission thinks it is', built, async () => {
   const { g } = await tower(), base = g.world.panelBase(building)!;
   const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
-  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1']);
+  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1']);
   assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
 });
 
@@ -394,6 +394,18 @@ test('from the roof to nine and back without either of the stairs', built, async
     t.wait(2);
     assert.equal(floorOf(p), level);
     assert.equal(p.health, 100);
+  }
+});
+
+test('the beam along the edge of the roof stops feet and bullets', built, async (t) => {
+  const { g } = await tower(), w = g.world;
+  // A city that was compiled before the beam had a body has 1842 panels in the tower.
+  if (w.boxes.filter((b, i) => b.b === building && b.owner === i).length < 1906) return t.skip('the tower has to be compiled again: hero.ts build jc-kellam');
+  for (const [x, y, dx, dy] of [[-6.3, 14.9, 0, 1], [-10, -18.5, 0, -1], [13.7, 3, 1, 0], [-19.7, -5, -1, 0]]) {
+    const from = spot(12, x, y, 0.6), to = spot(12, x + dx, y + dy, 0.6);
+    assert.ok(w.ray(...from, to[0] - from[0], 0, to[2] - from[2], 2) >= 0, `a shot through the edge at ${x}, ${y}`);
+    const on = spot(12, x + 0.83 * dx, y + 0.83 * dy);
+    assert.ok(Math.abs(w.groundHeight(on[0], on[2], on[1] + 1.1) - on[1] - 0.92) < 0.03, `a cup stands on it at ${x}, ${y}`);
   }
 });
 
