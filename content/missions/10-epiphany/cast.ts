@@ -76,7 +76,8 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
 export function seek(c: C, key: string, i: number, to: ArrayLike<number>, pace = 1.35): boolean {
   const { counters } = c, g = host(c), v = g.s.army.view, { land } = g;
   if (flat([v.x[i], 0, v.z[i]], to) < 0.5) return true;
-  if (c.tick % 9 === 0 || counters[key + '/x'] === undefined) {
+  // Not all of them in the same tick.
+  if ((c.tick + i) % 9 === 0 || counters[key + '/x'] === undefined) {
     const from = land.near([v.x[i], v.y[i], v.z[i]], 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
     if (goal < 0) return true;
     if (goal === from) [counters[key + '/x'], counters[key + '/z']] = [to[0], to[2]];

@@ -1611,7 +1611,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | pull0, pull1, pull2 | The cord of the same generator, now in front of the taproom, one pull after the other. |
 | engine/stops | It chokes. The lights over the stage go out again. |
 | engine/drags | Four hundred pounds of iron on floorboards. Said again every 1.3 s for as long as it moves. |
-| engine/coughs | It turns over and dies. For one second the whole star over the saloon burns. |
+| engine/coughs | It turns over and dies. For one second the whole star over the saloon burns, and lights the street as far as its east end. The first time a single man stands there and turns his head. |
+| march/halt | Second and third pull. Twelve men in the street, out of the dark, stand still in the middle of a step for as long as there is light: half way the first time, within reach the second time. |
 | star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |
 | mast/struck | A burning stone hits the saloon at the foot of the mast. Dust, embers, and a groan of steel. |

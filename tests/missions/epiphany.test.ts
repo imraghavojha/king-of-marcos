@@ -14,7 +14,7 @@ import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
-import { ENGINE, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, REST, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
+import { ENGINE, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
 import { startAt } from '../../src/lab/adapter.ts';
@@ -1033,27 +1033,67 @@ test('the generator: one drags it out, two are faster, and with nobody’s hand 
   run(h, 60, { at: FAR });
   assert.ok(act(h) === 'drag' && flat(h.s.props.find((p) => p.id === 'generator')!.position, ENGINE) < 0.1);
 });
-test('three pulls at the cord: two flashes, the first of which brings somebody, and the third one lights the star', () => {
+/** Living men of those who come through the dark, and how far each of them is from the engine. */
+const inTheDark = (g: Game) => men(g, 'dark').map((i) => { const v = g.s.army.view; return { i, d: flat([v.x[i], 0, v.z[i]], OUTSIDE), at: [v.x[i], v.y[i], v.z[i]] as Vec3 }; });
+const CORD: Vec3 = [OUTSIDE[0] - 0.4, OUTSIDE[1], OUTSIDE[2] + 0.8];
+test('three pulls at the cord: one man far off, twelve half way, all of them within reach, and then the light stays on', () => {
   const g = start();
   startAt(g, 'power');
   assert.equal(act(g), 'power');
-  const by: Vec3 = [OUTSIDE[0] + 0.6, OUTSIDE[1], OUTSIDE[2] + 0.8], events = run(g, 2, { at: by });
+  const events = run(g, 2, { at: CORD });
   assert.ok(flat(g.s.props.find((p) => p.id === 'generator')!.position, OUTSIDE) < 1.3, 'it still stands inside');
+  const seen: number[][] = [];
   for (let n = 0; n < PULLS; n++) {
-    const pull = run(g, 5, { at: by, buttons: Button.use, until: (e) => said(e, 'engine/coughs') || said(e, 'engine/runs') });
+    const pull = run(g, 12, { at: CORD, buttons: Button.use, mortal: true, until: (e) => said(e, 'engine/coughs') || said(e, 'engine/runs') });
     events.push(...pull);
     assert.ok(said(pull, n < 2 ? 'engine/coughs' : 'engine/runs'), `pull ${n}`);
-    if (n === 2) break;
-    // The cord has to come back first.
-    const rest = run(g, (n ? REST / 2 : REST) - 1, { at: by, buttons: Button.use });
-    assert.ok(!said(rest, 'engine/coughs') && !said(rest, 'engine/runs'));
-    assert.ok(n || men(g, 'looks').length >= 3, 'nobody comes to see what that was');
-    for (const i of men(g, 'looks')) g.s.army.hp[i] = 0;
-    run(g, 1.5, { at: by });
+    const lit = inTheDark(g);
+    seen.push(lit.map((m) => m.d));
+    // Whatever is lit stands still.
+    run(g, 1, { at: CORD, mortal: true });
+    for (const [k, m] of inTheDark(g).entries()) assert.ok(flat(m.at, lit[k].at) < 0.05, `one of them walks in the light, pull ${n}`);
   }
+  assert.ok(seen[0].length === 1 && seen[0][0] > 22, `the first pull shows ${seen[0]}`);
+  assert.ok(seen[1].length === 12 && seen[1].every((d) => d > 9 && d < 32) && seen[1].filter((d) => d < 21).length >= 7, `the second pull shows ${seen[1]}`);
+  assert.ok(seen[2].length >= 10 && seen[2].filter((d) => d < 7).length >= 8, `the third pull shows ${seen[2]}`);
+  assert.ok(g.s.players[0].health > 0, 'whoever holds on has the light');
   assert.ok(!said(events, 'star/on'));
-  assert.ok(said(run(g, 3, { at: by }), 'star/on'));
+  assert.ok(said(run(g, 3, { at: CORD }), 'star/on'));
   assert.equal(act(g), 'star');
+  run(g, 16, { at: CORD });
+  assert.equal(inTheDark(g).length, 0, 'they are still there');
+});
+test('the first of them can be seen from the cord, and none of them appears in view', () => {
+  const g = start(), known = new Set<number>(), { world } = g;
+  startAt(g, 'power');
+  run(g, 1, { at: CORD, look: ENGINE });
+  const [him] = inTheDark(g);
+  assert.ok(him && !world.covered(CORD[0], CORD[1] + 1.6, CORD[2], him.at[0], him.at[1] + 1.5, him.at[2]), 'nobody sees him');
+  known.add(g.s.army.view.id[him.i]);
+  // Somebody who looks at the Square the whole time.
+  const look: Vec3 = [-165, -24, 700];
+  for (let n = 0; n < 1100 && act(g) === 'power'; n++) {
+    run(g, 1 / 30, { at: CORD, look, buttons: Button.use });
+    for (const { i, at } of inTheDark(g)) if (!known.has(g.s.army.view.id[i])) {
+      known.add(g.s.army.view.id[i]);
+      const ahead = (at[0] - CORD[0]) * (look[0] - CORD[0]) + (at[2] - CORD[2]) * (look[2] - CORD[2]) > 0;
+      assert.ok(!ahead || world.covered(CORD[0], CORD[1] + 1.65, CORD[2], at[0], at[1] + 1.4, at[2]), `one appears at ${at.map(Math.round)}`);
+    }
+  }
+  assert.ok(known.size >= 6, `only ${known.size} came`);
+});
+test('whoever pulls once and then waits has them round him in the dark, and shooting them does not empty the street', () => {
+  const g = start();
+  startAt(g, 'power');
+  run(g, 12, { at: CORD, buttons: Button.use, until: (e) => said(e, 'engine/coughs') });
+  const hurt = run(g, 45, { at: CORD, mortal: true, until: (e) => e.some((q) => q.type === 'playerHurt') });
+  assert.ok(hurt.some((e) => e.type === 'playerHurt'), 'nobody touches somebody who stands still');
+  // All of them fall, again and again, and somebody steps into the gap. Not for ever.
+  let fell = 0;
+  for (let n = 0; n < 80; n++) { run(g, 1, { at: CORD }); for (const { i, d } of inTheDark(g)) if (d < 12) { g.s.army.hp[i] = 0; fell++; } }
+  assert.ok(fell >= 10 && fell <= 34, `${fell} fell`);
+  run(g, 20, { at: CORD });
+  assert.ok(inTheDark(g).length <= 4, 'it never ends');
 });
 test('whoever has no floor left under her window is with her too, and whoever walks off to the north is brought back', () => {
   const g = start();

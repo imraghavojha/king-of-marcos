@@ -14,6 +14,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `houses.ts` | The charge, the ram, a bulb for every house that is free, her window, the files from the lawn, the hooks, the kitchen |
 | `breach.ts` | Which panels of a wall a charge takes out |
 | `captain.ts` | The judge once he is the guard. Only this file moves him |
+| `dark.ts` | Who comes while they start the generator. They walk only while it is dark, and whatever is lit stands still |
 | `moment.ts` | The big moment. The mast, her star, the platform behind them, the stone, and when each of them moves. `course` is all of it. Who is where, who is pulled in, what they look at |
 | `ring.ts` | The planks in the dome, the iron ring under them, the chain, what it does when it lands |
 | `court.ts` | The wooden door, the knocking, soldiers who wait, riders who ride home, the ten, the names |
@@ -36,7 +37,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `list`, `two`, `one` | Three from the list · Two more · One more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
 | `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Whoever comes up carries a candle. Two, two, and then, when she is nearly done, all of them in one procession |
 | `drag` | Drag the generator out | carrying, with a door to watch | Her cable ends in front of the taproom, the generator stands on the stage at the other end of it. One drags it out in 15 s, two in 8, and one of the freed pushes: slow, but it always gets there. It screams on the boards, and that brings the first group |
-| `power` | Start the generator | sabotage | Out in the street now, under the star. Three pulls at the cord, each lights it for a second, and the first one brings somebody |
+| `power` | Start the generator | sabotage, in the dark | Out in the street now, under the star. Three pulls at the cord, and each of them lights the whole street for a second. First: one man at its far end, who turns his head. Second: twelve, half way. Third: within reach, and then the light stays on. See `dark.ts` |
 | `star` | Follow the star | the big moment | `Act.big`. Eleven quiet seconds under a star that lights up, then the mast, the run over the street, the dome, the planks and down |
 | `court` | Get them out | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
 | `names` | | quiet | She reads them. One does not answer. Then it is light |
@@ -52,6 +53,10 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **An arrow never points through a floor or a party wall.** `down` leads whoever is in her room or on her roof back to the stairs, `haulTo` goes to the nearest door of the taproom first. Without them somebody stood on the edge of the roof over the right door for a minute.
 - **A point at the foot of a stair lies behind it, not on the last step** (`BELOW`). Close enough counts as there, so whoever followed the arrow stopped on the last step but two, and went up again. Out of her room it leads by the front door, never to the house next door through the wall.
 - **`TRACK` is measured between the tables**, 0.34 m of free room on both sides. Two cannot walk side by side there, only one before the other. It has to go north all the way, because the next point is the first one further north. The prop `engine` goes along: the sounds ask where it is.
+- **`dark.ts`: the light is the way out, not the rifle.** For as long as it is dark somebody steps into the place of whoever falls (`keep`, and `most` in one evening), otherwise a good shot empties the street in fifteen seconds and nobody is there for the third pull. While somebody pulls for the third time nobody lifts a hand, they only come up to him: whoever holds on is not hurt, whoever lets go has them round him. It is all measured from the engine (`OUTSIDE`), not from the players.
+- **The first man stands at `FAR_END` from the moment the thing leaves the stage.** Nobody can see that place from inside the taproom. The view leans towards him for two seconds at the first pull (`gaze`), once.
+- **Whoever starts running there gets `rage` for five seconds.** Without it the first shot puts every one of them behind a wall, and one rifle holds twelve men at bay.
+- **Dark men are posed** (`pose` 3 or 8) until they strike. The counter `tools/lab/zz-acts.ts` calls that "staged" and does not count them as enemies near.
 - **Whoever pushes stops while a soldier is within three metres of them**, and goes on with one hand after ten seconds. With nobody within nine metres of the generator nobody pushes.
 - **There is one place with boards over the low wall along the lawn** (`structures`), 0.44 m high, at x -171.5. A second one at x -194.5 was where 21 of the crowd got stuck.
 - **The signs hang on the wall** (`DOORS`, `HERE`), measured: 0.66 m before it is where a hand with chalk belongs. A test looks for anybody who floats or stands in a parked car.

@@ -5,6 +5,7 @@ import { Button } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, one, play, rise, seek, tell, towards, type Step } from './cast.ts';
 import { barAt, bars, FLIGHT, HERS } from './places.ts';
+import { dark, first } from './dark.ts';
 import { toHers } from './houses.ts';
 import { flat, go, say, slots } from './trial.ts';
 import { lines } from './lines.ts';
@@ -333,7 +334,7 @@ export function drag(c: C) {
     }
     if (up(c).some((p) => flat(p.position, at) < 7)) say(c, 'gen/push', lines.push(who));
   }
-  if (at[2] > ENGINE[2] + 0.6) mark(c, 'gen/moves');
+  if (at[2] > ENGINE[2] + 0.6) { mark(c, 'gen/moves'); first(c); }
   // Heard for as long as it moves, and from where it is.
   g.s.props.find((p) => p.id === 'engine')!.position = [...it.position];
   if (c.tick % 40 === 0) {
@@ -341,7 +342,7 @@ export function drag(c: C) {
     counters['gen/last'] = at[2];
   }
   // It screams on the floorboards, and that is heard outside.
-  if (at[2] > 649.5 && counters['gen/sent'] === undefined && come(c, 0)) { mark(c, 'gen/sent'); say(c, 'loud', lines.loud); }
+  if (at[2] > 649.5 && counters['gen/sent'] === undefined && come(c)) { mark(c, 'gen/sent'); say(c, 'loud', lines.loud); }
   if (flat(it.position, OUTSIDE) < 1.2) arrive(c);
 }
 /** It stands at the door, and her cable is in it. */
@@ -354,9 +355,8 @@ function arrive(c: C) {
 /** Whoever is set down later in the evening finds it there. */
 export const brought = (c: C) => { if (!isOut(c)) arrive(c); };
 
-// ---- The cord. Every pull lights the star over the roofs for a second, the whole Square sees that, and somebody comes to
-// look. The third pull catches.
-/** Seconds until the cord is back: long enough for those who come after the first pull, and after the second one nobody comes. */
+// ---- The cord. Every pull lights the star over the roofs for a second, and shows them who is out there. The third pull catches. See dark.ts.
+/** Seconds until the cord is back: long enough for them to come half way, and half of it for the rest. */
 export const PULLS = 3, REST = 8;
 export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pull') > 1.6;
 export function power(c: C) {
@@ -364,7 +364,7 @@ export function power(c: C) {
   brought(c);
   if (mark(c, 'power')) { c.act({ setProp: 'engine', active: false }); c.act(lines.plugged); }
   for (let k = 0; k < PULLS; k++) {
-    const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > (n === 1 ? REST : REST / 2));
+    const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > (n === 1 ? REST : REST / 2 + c.players.length - 1));
     if (c.prop(id)!.active !== on && !c.used(id)) c.act({ setProp: id, active: on });
     if (k !== n || !c.used(id)) continue;
     counters.pulls = k + 1;
@@ -374,14 +374,15 @@ export function power(c: C) {
     // Nobody of theirs has ever seen a hundred bulbs at once.
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i]) a.stun[i] = Math.max(a.stun[i], 40);
   }
-  if (n === 1 && counters['pull/sent'] === undefined && since(c, 'pull') > 1.4 && come(c, 1)) { mark(c, 'pull/sent'); say(c, 'saw', lines.saw); }
+  if (n === 1 && since(c, 'pull') > 1.4) say(c, 'saw', lines.saw);
+  dark(c, OUTSIDE, counters.pulls ?? 0, since(c, 'pull'));
 }
 /** From wherever nobody looks. False while there is no such place. */
-function come(c: C, n: number): boolean {
+function come(c: C): boolean {
   const g = host(c), from = [STREET, ...COMES.slice(2), ...COMES.slice(0, 2)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 12));
   if (!from) return false;
-  LOOK[n].slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'looks', fixed: true } }));
+  LOOK.slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'looks', fixed: true } }));
   return true;
 }
 /** Who comes to see what that was. */
-const LOOK: UnitId[][] = [['levy', 'levy', 'spearman', 'levy'], ['penitent', 'levy', 'manAtArms', 'levy']];
+const LOOK: UnitId[] = ['levy', 'levy', 'spearman', 'levy'];

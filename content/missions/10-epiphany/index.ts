@@ -1,5 +1,6 @@
 import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { dazzled } from './dark.ts';
 import { areas, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
@@ -294,6 +295,7 @@ export default {
         ...square,
         alive('hold', (c) => { if (c.inside('court')) hold(c); }),
         alive('before', (c) => before(c, 3)),
+        alive('dazzled', (c) => dazzled(c, [-181.4, -9, 661])),
         alive('told', told),
         { id: 'kyle', when: (c) => c.elapsed > 11 && c.counters['mo/go'] === undefined, actions: [lines.whoLit] },
       ],
