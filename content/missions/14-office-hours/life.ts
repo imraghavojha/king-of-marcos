@@ -361,17 +361,18 @@ export const lifeSetup: Action[] = [
   one('life/hours', 'levy', GUESTS[0]), one('life/hours', 'levy', GUESTS[1]), one('life/fish', 'levy', SIDE_DOOR), ...[0, 1, 2].map((k) => one('life/aim', 'levy', shooter(k))),
 ];
 const use = (id: string, at: Vec3, up: number, radius: number, work?: number) => ({ id: 'life/' + id, at: [at[0], at[1] + up, at[2]] as Vec3, via: 'use' as const, radius, ...(work && { work }), actions: [] as Action[] });
-/** Behind the props of the mission: where two are in reach, its own come first. */
+/** The radius is measured from the feet to a point at chest height, so on the ground it is a good third of a metre less.
+ * Behind the props of the mission: where two are in reach, its own come first. */
 export const lifeProps = [
   use('printer', SCREW, 0.6, 1.8, 0.3),
-  use('wedge', WEDGE, 0.9, 2, 2.4),
+  use('wedge', WEDGE, 0.9, 2.5, 2.4),
   { id: 'life/peg', at: [WEDGE[0], WEDGE[1] + 0.25, WEDGE[2]] as Vec3, via: 'shot' as const, radius: 0.24, actions: [] as Action[] },
-  use('flag', SPARE, 1.1, 2, 0.5),
-  use('stamp', TABLE, 1, 2, 1.2),
-  use('wait', DESK, 0.9, 1.9, 1.2),
-  use('hats', HATS, 1.1, 2),
-  use('planes', FORMS, 0.7, 1.8, 0.4),
-  use('hours', CLOCK, 1.5, 1.8, 0.5),
+  use('flag', SPARE, 1.1, 2.4, 0.5),
+  use('stamp', TABLE, 1, 2.4, 1.2),
+  use('wait', DESK, 0.9, 2.3, 1.2),
+  use('hats', HATS, 1.1, 2.3),
+  use('planes', FORMS, 0.7, 2, 0.4),
+  use('hours', CLOCK, 1.5, 2.3, 0.5),
   use('fish', bucket(4), 0.5, 2.2, 0.8),
   use('aim', CARTRIDGES, 0.4, 1.8),
 ];

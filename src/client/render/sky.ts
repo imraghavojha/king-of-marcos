@@ -279,8 +279,8 @@ const cloudPass = (shapes: THREE.Data3DTexture, steps: number, size: number): Pa
     // A torn strip of far, clear sky under the rain. Its upper edge is ragged and its ends run out in shreds.
     If(cloud.rift.w.greaterThan(0), () => {
       const side = dir.xz.normalize().toConst(), tear = volumeNoise(shapes, vec3(side.x.mul(0.9), dir.y.mul(2.6), side.y.mul(0.9))).r.toConst(), shred = volumeNoise(shapes, vec3(side.x.mul(2.7), dir.y.mul(11), side.y.mul(2.7))).g.toConst();
-      const wide = smoothstep(cloud.rift.z, cloud.rift.z.mul(0.45).add(0.55), side.dot(cloud.rift.xy)).toConst(), top = tear.mul(0.13).add(shred.mul(0.06)).add(0.015).mul(wide).toConst();
-      const open = smoothstep(top, top.mul(0.6), dir.y.max(0)).mul(smoothstep(0, 0.15, wide)).mul(shred.mul(0.7).add(0.55)).toConst();
+      const wide = smoothstep(cloud.rift.z, cloud.rift.z.mul(0.45).add(0.55), side.dot(cloud.rift.xy).add(shred.sub(0.5).mul(0.3))).toConst(), top = tear.mul(0.13).add(shred.mul(0.06)).add(0.015).toConst();
+      const open = smoothstep(top, top.mul(0.6), dir.y.max(0)).mul(wide).mul(shred.mul(0.7).add(0.55)).toConst();
       rgb.addAssign(cloud.riftColor.mul(luma(even)).mul(cloud.rift.w).mul(open).mul(deck));
     });
     // At night the lamps of the town light the deck from below. In between, grey cloud has hardly any colour of its own.
