@@ -14,6 +14,7 @@ import { calm, voiced } from './voice.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
+import { crate, edge, waits } from './crate.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal } from './below.ts';
 
@@ -96,7 +97,7 @@ const tower: Beat[] = [
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
-  alive('mast', mast), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('above', aboveTalk),
+  alive('mast', mast), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
   alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('beam', beam), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
@@ -108,7 +109,7 @@ const talk: Beat[] = [
   once('called', (c) => since(c, 'radio/answered') > 5 && highest(c) > 8 && !c.counters['guard/found'] && calm(c, 2), [lines.called]),
   once('late-call', (c) => !c.used('answer') && highest(c) < 11 && c.id !== 'roof' && calm(c), [cue('radio/calls'), lines.after]),
   once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'] && calm(c, 3) && (since(c, 'door/heard') < 0 || since(c, 'said/bar') > 0), [lines.quiet]),
-  once('desks', (c) => !split(c) && !settled(c) && !signing(c) && !!c.near('eightA', 4.5) && calm(c), [lines.desks]),
+  once('desks', (c) => !split(c) && !waits(c) && !settled(c) && !signing(c) && !!c.near('eightA', 4.5) && calm(c), [lines.desks]),
   once('groan', (c) => leaning(c) > 1.3, [lines.groan]),
   once('slide', (c) => leaning(c) > 5, [lines.slide]),
   once('jump', (c) => leaning(c) > 9 && since(c, 'lean/back') < 0, [lines.jump]),
@@ -142,7 +143,7 @@ export default {
     { person: 'guard', kind: 'neighbour', at: 'post' },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
-    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'post', 'hook', 'brake', ...Object.keys(ROUND).map((k) => 'round/' + k), ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
+    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'post', 'hook', 'brake', 'crate', ...Object.keys(ROUND).map((k) => 'round/' + k), ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
@@ -160,6 +161,8 @@ export default {
     { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 14, actions: [cue('mast/held')] },
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
+    // The lamp on their chest, for whoever has it to himself. crate.ts
+    { id: 'crate', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
@@ -244,11 +247,11 @@ export default {
       region: ['upper'],
       enter: 'done',
       // He will not go before he has signed off. Those who will not wait for that go on.
-      beacon: (c) => back(c) ?? (signing(c) ? roundGoal(c) : 'leans'),
+      beacon: (c) => back(c) ?? (signing(c) ? roundGoal(c) : edge(c) ?? 'leans'),
       breath: 26,
       quiet: true,
       beats: always,
-      nudge: (c) => (signing(c) || (c.counters['said/desks'] !== undefined && since(c, 'said/desks') < 40) ? undefined : [lines.desks]),
+      nudge: (c) => (signing(c) || waits(c) || (c.counters['said/desks'] !== undefined && since(c, 'said/desks') < 40) ? undefined : [lines.desks]),
       settle: [cue('nine/quiet')],
       done: () => false,
     },
