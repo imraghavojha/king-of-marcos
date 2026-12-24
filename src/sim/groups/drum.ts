@@ -93,7 +93,8 @@ export const drum: Kind = {
     if (s.time % 10 === 0) measure(g, b, 4.2);
     const beat = Math.floor((s.time - b.born) / BEAT),
       now = beat !== Math.floor((s.time - b.born - 1) / BEAT);
-    if (now && beat % ROUND === 0 && b.state !== 'open') say(g, b, 'play/drum/group');
+    // The drum itself is heard for as long as the drummer lives (client/audio/host.ts). This says where in the round it is.
+    if (now && beat % ROUND === 0 && b.state !== 'open') say(g, b, 'band/drumOfficer/beat');
     // While it beats nobody wavers.
     if (b.state !== 'open') b.nerve = Math.max(b.nerve, Math.min(60, b.nerve + 0.06));
     {
@@ -130,7 +131,6 @@ export const drum: Kind = {
       if (b.stuck > 200) return shatter(g, b, 'ground');
       if (officer !== undefined && s.time >= b.next && seen && q.d < 24 && part(b, MASS).length > 1) {
         become(g, b, 'striking');
-        say(g, b, 'play/drum/group');
         say(g, b, 'host/charge/group');
       }
       return;

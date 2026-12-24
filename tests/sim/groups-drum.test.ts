@@ -9,7 +9,7 @@ const watch = (band: { x: number; z: number }) => (_t: number, g: import('./grou
 test('drum and officer: the drum is heard at once, and it sets the pace', () => {
   const { g, band } = field({ kind: 'drumOfficer', far: 40 });
   const all = run(g, 24, watch(band), () => band.state === 'striking' && g.s.time - band.since > 0);
-  const drum = phases(all, 'play/drum').map((e) => e.t);
+  const drum = phases(all, 'band/drumOfficer/beat').map((e) => e.t);
   assert.ok(drum[0] < 180, 'heard before they come: ' + drum[0]);
   assert.ok(drum[0] < phases(all, 'band/drumOfficer/striking')[0].t - 90);
   // Until it rolls he cannot be shot from there: a big shield is in the way.
@@ -82,6 +82,6 @@ test('drum and officer: hurt the officer and let him go, and they go with him. K
   all = run(dead.g, 25, watch(dead.band));
   assert.equal(phases(all, 'band/drumOfficer/striking').length, 0, 'nobody is there to send them');
   assert.notEqual(dead.band.state, 'broken');
-  assert.ok(phases(all, 'play/drum').length > 2, 'the drum goes on');
+  assert.ok(phases(all, 'band/drumOfficer/beat').length > 2, 'the drum goes on');
   assert.ok(pain(all) < 100);
 });
