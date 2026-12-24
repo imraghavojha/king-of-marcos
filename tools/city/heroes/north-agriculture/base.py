@@ -57,3 +57,32 @@ def tube(x, y, z, long=1.5, circuit="room", along=0, hang=0.5, candela=620, radi
 def occ(name, x, y, z, w, d, high, fill, turn=0.0, build="woodPost", kind="parapet", inside=True):
     """A solid piece that is only there when the army holds the building."""
     p = kit.panel(name, kind, build, (x, y, z + high / 2), turn, 0.0, (w, high, d), 0, set="occupied"); fill(Prop(p.mesh(None, inside), 0, 0, -high / 2)); return p
+
+
+def fence(p, name, a, c, z, high=1.45, bars=5, tone=GALV, solid_=None, posts=2.4, set_=None, storey=0):
+    """Pipe fence between two (u, v) of a plot, or boards when `solid_` names their material."""
+    l = math.dist(a, c); (x0, y0, _), (x1, y1, _) = p.at(*a), p.at(*c); q_ = kit.panel(name, "rail", "railing" if not solid_ else "woodPost", ((x0 + x1) / 2, (y0 + y1) / 2, z + high / 2), math.atan2(y1 - y0, x1 - x0), 0.0, (l, high, 0.08), storey, set=set_); m = q_.mesh(None); n = max(1, round(l / posts)); b0 = -high / 2
+    for i in range(n + 1): u = -l / 2 + l * i / n; m.tube((u, 0, b0 - 0.1), (u, 0, high / 2 + 0.03), 0.038, tone, 6) if not solid_ else m.box((u - 0.05, -0.05, b0 - 0.1), (u + 0.05, 0.05, high / 2 + 0.05), TIMBER, "z-")
+    for i in range(bars):
+        w = high / bars
+        if solid_: m.box((-l / 2, 0.02, b0 + w * i + 0.03), (l / 2, 0.055, b0 + w * (i + 1) - 0.015), solid_, "x- x+")
+        else: v = b0 + 0.25 + (high - 0.28) * i / (bars - 1); m.tube((-l / 2, 0, v), (l / 2, 0, v), 0.024, tone, 5, caps=False)
+    return q_
+TIMBER = F.TIMBER
+
+
+def gateway(p, name, a, c, z, swing=0.0, high=1.35):
+    """A tubular gate hung at a, reaching toward c, `swing` radians open."""
+    l = math.dist(a, c); t = math.atan2(c[1] - a[1], c[0] - a[0]) + swing; mid = (a[0] + l / 2 * math.cos(t), a[1] + l / 2 * math.sin(t)); x, y, _ = p.at(*mid)
+    q_ = kit.panel(name, "rail", "railing", (x, y, z + high / 2), p.yaw + t, 0.0, (l - 0.1, high, 0.07), 0); F.gate(Prop(q_.mesh(None), 0, 0, -high / 2), l - 0.1, high); return q_
+
+
+def straw(q, w, d, n=30, seed=1):
+    r = Dice(seed); q.quad((-w / 2, -d / 2, 0.012), (w / 2, -d / 2, 0.012), (w / 2, d / 2, 0.012), (-w / 2, d / 2, 0.012), "canvas#9a8149@0.55", (0, 0, 1))
+    for _ in range(n): u, v, a, l = r(-w / 2 + 0.2, w / 2 - 0.2), r(-d / 2 + 0.2, d / 2 - 0.2), r(0, 6.28), r(0.15, 0.4); q.face([(u, v, 0.02), (u + 0.05 * math.sin(a), v - 0.05 * math.cos(a), 0.02), (u + l * math.cos(a), v + l * math.sin(a), 0.05)], r.pick((HAY, "canvas#c2a765@0.35", "canvas#a98c4c@0.5")), (0, 0, 1))
+
+
+def goose(run, u, z, circuit="yard", candela=900, radius=9, color="#ffd9a0"):
+    """A barn lamp on a bent arm over a door."""
+    m = walls.on(run, u, z); m.tube((u, 0, z), (u, 0.25, z + 0.22), 0.018, DARK, 5, caps=False); m.tube((u, 0.25, z + 0.22), (u, 0.6, z + 0.12), 0.018, DARK, 5, caps=False); m.lathe([(0.24, z - 0.1), (0.16, z + 0.02), (0.05, z + 0.12), (0, z + 0.12)], (u, 0.6, 0), "paint#4f5d50@0.35", 11); m.lathe([(0, z - 0.06), (0.2, z - 0.07)], (u, 0.6, 0), "paint#ffe9c0@0!0.8", 9)
+    kit.light(walls.facades[run].point(u, 0.6, z - 0.3), color, candela, radius, circuit)

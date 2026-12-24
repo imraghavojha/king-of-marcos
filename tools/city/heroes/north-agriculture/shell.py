@@ -35,6 +35,8 @@ Z1 = 4.95
 walls.run("m", (X1, Y0), (X0, Y0), [(G, Z1, 0, -1.2), (Z1, 7.2, 1, Z1)], spots((0, 5.6, roll(4.4)), (0, 12.4, roll(4.0)), (0, 17.9, dict(door1)), (0, 1.5, dict(panes, w=1.8)), *[(1, 2.0 + 4.0 * i, band) for i in range(5)]), pitch=4.0, wall=[BRICK, FASCIA])
 walls.run("me", (X1, Y1), (X1, Y0), [(G, Z1, 0, -4.2), (Z1, HH - 0.05, 1, Z1)], spots(*[(0, 1.93 + 3.857 * i, panes) for i in (0, 1, 2, 4, 5)], (0, 1.93 + 3.857 * 6, dict(door1)), *[(1, 1.93 + 3.857 * i, dict(band, sill=2.2, h=1.3)) for i in range(7)]), pitch=3.857, wall=[BRICK, FASCIA])
 walls.run("mn", (LX, Y1), (X1, Y1), [(G, Z1, 0, -4.9), (Z1, 7.2, 1, Z1)], spots((0, 6.1, dict(panes, w=2.4)), (0, 14.1, dict(panes, w=2.4)), (1, 6.1, band), (1, 10.1, band), (1, 14.1, band)), pitch=4.05, mitre=(-1, 1), wall=[BRICK, FASCIA])
+# The first bay of that wall stands on the lower lobby, brick to the lobby's roof and on up past it.
+walls.run("mn0", (X0, Y1), (LX, Y1), [(G3, 1.2, 0, -4.9), (1.2, Z1, 1, 1.2), (Z1, 7.2, 1, Z1)], pitch=3.8, mitre=(0, 1), wall=[BRICK, BRICK, FASCIA]); next(p for p in kit.panels if p.name == "O.mn0.2.0").props["supports"] = "O.mn0.1.0"
 for name, y, face in (("mg.s", Y0, -1), ("mg.n", Y1, 1)):  # the slope at both ends
     a, c = ((X1, y), (X0, y)) if face < 0 else ((X0, y), (X1, y)); f = F.Facade(kit, name, a, c)
     for i in range(5):

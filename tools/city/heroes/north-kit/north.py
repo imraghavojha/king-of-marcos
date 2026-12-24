@@ -412,7 +412,7 @@ def prune(kit, keep=(), small=7.0, low=1.3, near=0.12):
 
 def finish(h, here, floor_cuts, clear, storeys, probes=None, keep=()):
     """hero.json with the ground lowered under the floors, the plots kept free of plants, and the model."""
-    kit = h.kit; cut = lambda *c: {"outline": [list(q) for q in c[0]] if len(c) == 2 else [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]], "top": round(kit.info["origin"][1] + c[-1], 2)}  # (x0, y0, x1, y1, top) or (ring, top); box = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    kit = h.kit; cut = lambda *c: {"outline": [list(q) for q in c[0]] if len(c) == 2 else [[c[0], c[1]], [c[2], c[1]], [c[2], c[3]], [c[0], c[3]]], "top": round(kit.info["origin"][1] + c[-1], 2)}; box = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]  # a cut is (x0, y0, x1, y1, top) or (ring, top)
     info = json.loads((here / "hero.json").read_text()); info.update(storeys=storeys, clear=[[list(q) for q in c] if isinstance(c[0], (tuple, list)) else box(*c) for c in clear], cuts=[cut(*c) for c in floor_cuts])
     if probes: info["probes"] = [{"name": n, "box": list(v)} for n, v in probes.items()]
     (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); prune(kit, keep)
