@@ -270,6 +270,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     advancing: false,
     director: {
       enabled: true,
+      /** Nobody new comes, those who are here take their turns. Only means something while `enabled` is false. */
+      noWaves: false,
       next: 0,
       recent: [] as string[],
       played: [] as string[],
@@ -316,6 +318,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       crew: crewState(),
       /** Last time a man was near a player, or a player was hurt. */
       contactAt: 0,
+      /** Since then nobody has fought anybody. Only kept while no waves come. */
+      stillAt: 0,
       announced: [] as import('./director.ts').Announced[],
       gifts: [] as Vec3[],
       nextGift: 0,
