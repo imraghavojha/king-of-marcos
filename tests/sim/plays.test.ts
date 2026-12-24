@@ -17,8 +17,8 @@ type Hand = Partial<InputFrame>;
 type Hands = Record<number, Hand | ((g: Game) => Hand)>;
 const group = (name: string, at: Vec3, count: number): Action => ({ spawn: { unit: 'levy', at, count, group: name, fixed: true } });
 /** A big moment with one thing to do in it, in an open field. Everybody begins at the origin and looks towards -z. */
-function game(play: Play, setup: Action[], more: Partial<Mission> = {}, crew = 1) {
-  const g = new Game(config(7, crew), { mission: arena({
+function game(play: Play, setup: Action[], more: Partial<Mission> = {}, crew = 1, seed = 7) {
+  const g = new Game(config(seed, crew), { mission: arena({
     start: [0, 0, 0],
     areas: { field: polygon([[-90, -90], [90, -90], [90, 90], [-90, 90]], 0, 3), goal: { center: [0, 0, -60], radius: 4 } },
     setup,
@@ -162,8 +162,8 @@ test('ring: they close round him, push him back in, and it ends with the one ins
 
 test('burden: with somebody on his shoulders they come close and dare, and a friend with a gun keeps them off', () => {
   const play: Play = { kind: 'burden', group: 'pack', person: 'ana', to: 'goal' }, setup: Action[] = [{ person: 'ana', kind: 'wounded', at: [0.6, 0, 0.4] }, group('pack', [0, 0, 14], 5)];
-  const walk = (crew: number) => {
-    const g = game(play, setup, {}, crew), p = g.s.players[0];
+  const walk = (crew: number, seed = 7) => {
+    const g = game(play, setup, {}, crew, seed), p = g.s.players[0];
     g.runtime.act({ person: 'ana', mode: 'carry', player: 0 });
     assert.equal(p.carrying, 'ana');
     let hurtBy = 0, was = p.health;
@@ -179,8 +179,15 @@ test('burden: with somebody on his shoulders they come close and dare, and a fri
   const alone = walk(1);
   assert.equal(alone.g.runtime.big, 'after', 'he gets her there');
   assert.ok(said(alone.log, 'dares') >= 2 && said(alone.log, 'blow') >= 1, `dares ${said(alone.log, 'dares')}, blows ${said(alone.log, 'blow')}`);
-  const two = walk(2);
-  assert.ok(two.g.runtime.big === 'after' && said(two.log, 'blow') < said(alone.log, 'blow'), `fewer with a friend beside him: ${said(two.log, 'blow')} and ${said(alone.log, 'blow')}`);
+  // One evening has two or three blows, so one alone says little. Three of them do.
+  let blows = 0, withFriend = 0;
+  for (const seed of [6, 7, 8]) {
+    const two = walk(2, seed);
+    assert.equal(two.g.runtime.big, 'after');
+    blows += said((seed === 7 ? alone : walk(1, seed)).log, 'blow');
+    withFriend += said(two.log, 'blow');
+  }
+  assert.ok(withFriend < blows, `fewer with a friend beside him: ${withFriend} and ${blows}`);
 });
 
 test('somebody who never plays along does not hold up the others for ever', () => {

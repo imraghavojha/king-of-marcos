@@ -108,7 +108,8 @@ test('wounded are carried, dropped, and followers find a hideout', () => {
   const f = g.s.kit[0].frame;
   f.buttons = B.use;
   f.moveY = 1;
-  run(g, 20);
+  // Long enough for somebody who has to get going first, with a man on his shoulders.
+  run(g, 30);
   assert.equal(g.s.players[0].carrying, 'hurt');
   assert.ok(g.runtime.person('hurt')!.position[2] < -1);
   assert.ok(g.runtime.person('guest')!.position[0] < 3);
