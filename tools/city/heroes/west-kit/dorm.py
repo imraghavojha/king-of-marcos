@@ -126,12 +126,23 @@ class Wing:
     # ---- Outer walls.
     def edge(self, name, p, q, bays, ks, style, wall, thick=0.3, foot=None, top=None, inner=WHITE, build="brick"):
         """A straight outer wall from p to q (u, v), outdoors on the left, in `bays` (a number, or the marks between them). `style(k, i)` gives an opening or None, `wall(k)` the stone."""
-        f = Facade(self.kit, f"{self.name}.{name}", self.F(*p), self.F(*q)); marks = [f.length * i / bays for i in range(bays + 1)] if isinstance(bays, int) else bays; self.edges.append((f, ks, wall, foot, top)); f.cells = {}
+        f = Facade(self.kit, f"{self.name}.{name}", self.F(*p), self.F(*q)); marks = [f.length * i / bays for i in range(bays + 1)] if isinstance(bays, int) else bays; self.edges.append((f, ks, wall, foot, top)); f.cells = {}; f.last = len(marks) - 2
         for k in ks:
             z0, z1 = self.L[k], self.L[k + 1] if k + 1 < len(self.L) else top
             if k == ks[-1] and top: z1 = top
             for i, (s0, s1) in enumerate(zip(marks, marks[1:])): f.cells[k, i] = self.bay(f, k, i, s0, s1, z0, z1, style(k, i) if style else None, wall(k), thick, foot if k == ks[0] and foot is not None else z0, inner, build)
         return f
+
+    def joints(self, *others, thick=0.3, tone=WHITE):
+        """Where two outer walls meet in a corner that points indoors, their inner faces stand apart; this closes the slit between them."""
+        faces = [(f, ks) for X in (self, *others) for f, ks, *_ in X.edges]
+        for f, ks in faces:
+            for g, ls in faces:
+                if f is g or math.dist(f.b, g.a) > 0.06 or f.dir[0] * g.dir[1] - f.dir[1] * g.dir[0] < 0.05: continue
+                a, c = f.point(f.length, -thick)[:2], g.point(0, -thick)[:2]; d = (f.dir[0] + g.dir[0], f.dir[1] + g.dir[1]); way = (d[1], -d[0], 0)
+                for k in ks:
+                    if (k, f.last) not in f.cells: continue
+                    z0, z1 = self.L[k], self.L[k + 1]; f.cells[k, f.last].mesh((0, 0, 0), True).face([(*a, z0), (*c, z0), (*c, z1), (*a, z1)], tone, way)
 
     def bay(self, f, k, i, s0, s1, z0, z1, o, mat, t, foot, inner, build):
         arch = sill = hole = None

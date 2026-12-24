@@ -11,7 +11,7 @@ def low(k, wide, **q): return dict(w=min(2.6, wide - 1.1), h=2.75, sill=0.45, ro
 def run_(tag, p, q, n, style, **more):
     f = Q.edge(tag, p, q, n, (0, 1), style, more.pop("wall", wall_), foot=-1.2, top=more.pop("top", top_), **more); Q.course(f, F1 - 0.25, 0.3, 0.09, STONEW, 0) if f.length > 2.5 else None; return f
 glass_ = lambda door: lambda k, i: dict(w=2.3, h=2.75, sill=0, open=True, cols=2, frame=BRONZE, deep=0.1, reveal=WHITEF) if k == 0 and i == 1 and door else dict(w=2.3, h=3.55 if k == 0 else 3.1, sill=0.1 if k == 0 else 0.0, cols=3, rails=(1.2, 2.4), frame=BRONZE, deep=0.1, reveal=WHITEF, ledge=WHITEF, pane="glass#4d585c")
-run_("f1", (0, 0), (0, 16.6), 4, lambda k, i: dict(w=1.6, h=2.5, sill=0, open=True, cols=2, frame=BRONZE, reveal=RED, rel=True, at=6.5 - 4.15) if (k, i) == (0, 1) else low(k, 4.15)); run_("f2", (0, 16.6), (0, 24.4), 3, glass_(True), wall=lambda k: WHITEF); run_("f3", (0, 24.4), (0, 28.3), 1, lambda k, i: {**low(k, 3.9), "seen": True})
+run_("f1", (0, 0), (0, 16.6), 4, lambda k, i: dict(w=1.6, h=2.5, sill=0, open=True, cols=2, frame=BRONZE, reveal=RED, rel=True, at=6.5 - 4.15) if (k, i) == (0, 1) else {**low(k, 4.15), **({"seen": True} if i == 3 else {})}); run_("f2", (0, 16.6), (0, 24.4), 3, glass_(True), wall=lambda k: WHITEF); run_("f3", (0, 24.4), (0, 28.3), 1, lambda k, i: {**low(k, 3.9), "seen": True})
 run_("n1", (0, 28.3), (9.9, 28.4), 3, lambda k, i: {**low(k, 3.3), "seen": True}); run_("n2", (9.9, 28.4), inv(-32.82, 28.3), 1, lambda k, i: {**low(k, 2.7), "seen": True, "w": 1.3}); run_("n3", inv(-32.82, 28.3), inv(TX, 28.3), 1, None)
 run_("c0", inv(TX, TY), inv(TX, 14.57), 1, None); run_("c1", (21.88, V1), (UE, V1), 1, lambda k, i: {**low(k, 3.7), "seen": True}); run_("c2", (UE, V1), (UE, V0), 3, glass_(True), wall=lambda k: WHITEF); run_("c3", (UE, V0), (30.4, V0), 1, lambda k, i: {**low(k, 4.6), "seen": True}); run_("c4", (30.4, V0), (30.4, 13.3), 1, lambda k, i: {**low(k, 3.2), "seen": True}); run_("l1", (30.4, 13.3), (33.2, 13.3), 1, None)
 run_("l2", (33.2, 2.46), (30.4, 2.46), 1, None); run_("s0", (30.4, 2.46), (30.4, -1.38), 1, None); run_("s1", (30.4, -1.38), (4.0, -1.38), 6, lambda k, i: dict(w=1.6, h=2.45, sill=0, open=True, cols=2, solid="paint#6d6a60@0.35", reveal=RED) if (k, i) == (0, 2) else low(k, 4.4)); run_("s2", (4.0, -1.38), (4.0, 0), 1, None); run_("s3", (4.0, 0), (0, 0), 1, None)
@@ -21,7 +21,7 @@ def frame_bay(tag, u, out):
     for i, (v0, v1) in enumerate(((V0 - 0.25, V0 + 0.12), (V1 - 0.12, V1 + 0.25))): q = kit.panel(f"q.{tag}p{i}", "column", "concrete", (*LF(u + out * 0.35, (v0 + v1) / 2), 3.3), LF.angle, 0, (0.7, 9.0, 0.37), 0); LF.box(q.mesh((0, 0, 0)), (a, v0, -1.2), (c, v1, 7.8), WHITEF, "z- z+")
     a, c = sorted((u, u + out * 1.7)); p = kit.panel(f"q.{tag}c", "parapet", "steelDeck", (*LF((a + c) / 2, 20.5), 3.32), LF.angle, 0, (1.7, 0.24, 3.4), 0, supports=f"q.{'f2' if out < 0 else 'c2'}.0.1"); LF.box(p.mesh((0, 0, 0)), (a, 18.8, 3.2), (c, 22.2, 3.44), BRONZE); return m
 m = frame_bay("wf", 0.0, -1); small(m, "CHAUTAUQUA", (*LF(-0.71, 22.5), 8.06), 0.4, "paint#4a3a2a@0.15", LF.way(0, -1), fit=3.4); small(m, "GAILLARDIA", (*LF(-0.71, 18.5), 8.06), 0.4, "paint#4a3a2a@0.15", LF.way(0, -1), fit=3.4)
-frame_bay("wc", UE, 1)
+frame_bay("wc", UE, 1); Q.joints(); [X.joints() for X in WINGS.values()]
 
 # ---- Floors. The atrium's is pale stone with a dark border; the balcony joins the second floors of both halls.
 STONEF, DARKF = "granite#cabfa9@0.12", "granite#6f5a48@0.12"; xs = [0.02] + [i * 3.2 for i in range(1, 8)] + [UE - 0.02]
@@ -29,14 +29,15 @@ for i, (a, c) in enumerate(zip(xs, xs[1:])):
     for j, (d, e) in enumerate(((V0, 20.5), (20.5, V1))): lo, hi = (d, d + 0.45) if j == 0 else (e - 0.45, e); Q.deck(f"v{i}.{j}", a, d, c, e, 0, [(a, lo, c, hi, DARKF), (a, hi if j == 0 else d, c, e if j == 0 else lo, STONEF)] if i % 2 else [(a, lo, c, hi, DARKF), (a, hi if j == 0 else d, c, e if j == 0 else lo, "granite#bfb196@0.12")])
 for k in (0, 1):
     for i, (a, c) in enumerate(zip((0.02, 4.1, 8.2, 12.2), (4.1, 8.2, 12.2, 16.2))): Q.deck(f"a{k}.{i}", a, V1, c, 28.28, k, STONEF if k == 0 else RUGC, edge=None if k == 0 else "paint#d8d0c0@0.15")
-    poly(Q, f"w{k}.0", [LF(16.2, V1), LF(21.86, V1), LF(16.36, 28.36), LF(16.2, 28.36)], k, STONEF if k == 0 else RUGC); poly(Q, f"w{k}.1", [LF(9.9, 28.28), LF(16.36, 28.36), (TX, 28.28), (-32.82, 28.28)], k, STONEF if k == 0 else RUGC)
+    poly(Q, f"w{k}.0", [LF(16.2, V1), LF(21.86, V1), LF(16.36, 28.36), LF(16.2, 28.36)], k, STONEF if k == 0 else RUGC, open_=(0,) if k else ()); poly(Q, f"w{k}.1", [LF(9.9, 28.28), LF(16.36, 28.36), (TX, 28.28), (-32.82, 28.28)], k, STONEF if k == 0 else RUGC)
     for i in range(6):
         a, c = 0.02 + 5.063 * i, 0.02 + 5.063 * (i + 1); lo = 0.0 if i == 0 else -1.36
         for j, (d, e) in enumerate(((lo, 5.6), (5.6, 7.5), (7.5, 12.0), (12.0, V0))):
             up = (d >= 5.6 and i > 2) or j == 3; over = (TERRAZZO if j == 1 else VINYL if j == 0 else [(max(a, p_), d, min(c, q_), e, t_) for p_, q_, t_ in ((0, 9.0, "carpet#5a4f55@0.2"), (9.0, 16.4, "tileFloor#c9c2b0@0.15"), (16.4, 19.4, STONEF), (19.4, 31, PLANK)) if min(c, q_) > max(a, p_) + 0.01]) if k == 0 else RUGC if up else None
             Q.deck(f"e{k}.{i}.{j}", a, d, c, e, k, over, edge="paint#d8d0c0@0.15" if k and j == 3 else None)
-    Q.deck(f"l{k}a", 30.4, 2.5, 33.2, 7.9, k, TERRAZZO); Q.deck(f"l{k}b", 30.4, 7.9, 33.2, 13.28, k, TERRAZZO)
+    Q.deck(f"e{k}.x", 4.02, -1.36, 5.083, 0.0, k, VINYL if k == 0 else None); Q.deck(f"l{k}a", 30.4, 2.5, 33.2, 7.9, k, TERRAZZO); Q.deck(f"l{k}b", 30.4, 7.9, 33.2, 13.28, k, TERRAZZO)
 for i, (d, e) in enumerate(((V0, 20.5), (20.5, V1))): Q.deck(f"bridge{i}", 0.4, d, 2.9, e, 1, RUGC, edge="paint#d8d0c0@0.15", supports="q.cs0.0,q.cn0.0")
+Q.deck("r.x", 4.02, -1.36, 5.083, 0.0, 2, None, kind="roof")
 for i in range(6): Q.deck(f"r.{i}a", 0.02 + 5.063 * i, 0.0 if i == 0 else -1.36, 0.02 + 5.063 * (i + 1), 7.5, 2, None, kind="roof"); Q.deck(f"r.{i}b", 0.02 + 5.063 * i, 7.5, 0.02 + 5.063 * (i + 1), V0, 2, None, kind="roof")
 for i, (a, c) in enumerate(zip((0.02, 5.4, 10.8), (5.4, 10.8, 16.2))): Q.deck(f"ra{i}", a, V1, c, 28.28, 2, ROOFW, kind="roof")
 poly(Q, "rw0", [LF(16.2, V1), LF(21.86, V1), LF(16.36, 28.36), LF(16.2, 28.36)], 2, ROOFW, kind="roof"); poly(Q, "rw1", [LF(9.9, 28.28), LF(16.36, 28.36), (TX, 28.28), (-32.82, 28.28)], 2, ROOFW, kind="roof"); Q.deck("rl", 30.4, 2.5, 33.2, 13.28, 2, ROOFW, kind="roof")
@@ -87,7 +88,7 @@ def squares(F, k, spots, z, face_=1, size=0.92):
     """Cloth panels, square, a hand apart, to keep the hall from ringing. `face_` is the side of the wall they hang on."""
     for i, u in enumerate(spots): m = Q.b.on(*F(u, 0.5 * face_), Q.L[k]); F.box(m, *((lambda a, b_: (tuple(min(p, q) for p, q in zip(a, b_)), tuple(max(p, q) for p, q in zip(a, b_))))((u - size / 2, 0.062 * face_, z), (u + size / 2, 0.11 * face_, z + size))), CLOTHW[(i * 2 + int(z * 3)) % 5], "y-" if face_ > 0 else "y+")
 plum, teal = "paint#7f4a45@0.12", "paint#8fa39a@0.12"
-X0, _ = W_("wa", "u", V0 - 0.3, 0.3, 9.0, 0, [dict(at=4.6, wide=3.4, high=2.7)], (teal, WHITE)); X1, _ = W_("wb", "u", V0 - 0.3, 9.0, 16.4, 0, [dict(at=14.4, wide=2.4, high=2.5)]); X2, _ = W_("wc", "u", V0 - 0.3, 19.4, UE - 0.3, 0, [dict(at=23.74, wide=2.2, high=2.5)])
+X0, _ = W_("wa", "u", V0 - 0.3, 0.3, 9.0, 0, [dict(at=4.6, wide=3.4, high=2.7)], (teal, WHITE)); X1, _ = W_("wb", "u", V0 - 0.3, 9.0, 16.46, 0, [dict(at=14.4, wide=2.4, high=2.5)], ends=(False, True)); X2, _ = W_("wc", "u", V0 - 0.3, 19.34, UE - 0.3, 0, [dict(at=23.74, wide=2.2, high=2.5)], ends=(True, False))
 squares(X0, 0, (1.0, 2.05, 7.2, 8.25), 1.35); squares(X1, 0, (9.7, 10.75, 12.0), 1.35); squares(X2, 0, (20.2, 21.3), 1.35)
 A7, _ = W_("wd", "u", 7.5, 0.3, 16.4, 0, [dict(at=2.0, wide=1.1, high=2.12, leaf="open", swing=1, pane=True), dict(at=14.8, wide=1.1, high=2.12, leaf="open", swing=1, pane=True, hinge=1)], (WARM, teal)); W_("we", "u", 7.5, 19.4, 30.4, 0, [dict(at=28.6, wide=1.5, high=2.12, leaf="open", two=True, swing=1, pane=True)], (WARM, WHITE))
 W_("wf", "u", 5.6, 0.3, 30.4, 0, [dict(at=3.0, wide=1.5, high=2.12, leaf="open", two=True, swing=-1, pane=True), dict(at=10.4, wide=1.1, high=2.12, leaf="open", swing=-1, pane=True), dict(at=16.0, wide=1.1, high=2.12, leaf="open", swing=-1, pane=True), dict(at=24.0, wide=1.1, high=2.12, leaf="open", swing=-1, pane=True), dict(at=29.2, wide=1.1, high=2.12, leaf="open", swing=-1, pane=True, hinge=1)], (WHITE, WARM), step=4.2)

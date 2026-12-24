@@ -1,6 +1,8 @@
-state: working
-step: Chautauqua and Gaillardia halls (`dorm-chautauqua`): shell, towers, student rooms and the lobby block stand; furniture of the lobby, the court and the checks are next. Then `dorm-college-inn`, `west-central-plant`, `west-housing-office`. The first seven buildings are unchanged.
+state: ready
+step: `dorm-chautauqua` (Chautauqua and Gaillardia) is ready for build. `dorm-college-inn` is next, then `west-central-plant`, `west-housing-office`. The first seven buildings are unchanged.
 ## Take over
+- `tools/city/heroes/dorm-chautauqua`: Chautauqua and Gaillardia Halls (c29639). It needs `tools/city/heroes/west-kit`, which has a new file, `dorm.py`, and three new checks.
+  **Before you build**: `dorm-kit/exteriors.mjs` still writes a `model.glb` into this folder and would overwrite it, see "Needs from others".
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
 - `tools/city/heroes/west-elliott-a`: Elliott Hall A (c24629). It needs `west-kit` too.
 - `tools/city/heroes/west-elliott-b`: Elliott Hall B (c28581) and the stepped promenade beside the student centre. It needs `west-kit` too.
@@ -9,6 +11,18 @@ step: Chautauqua and Gaillardia halls (`dorm-chautauqua`): shell, towers, studen
 - `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 - `tools/city/heroes/west-parking-office`: Parking Services (c64500). It needs `west-kit` too.
 ## Tested
+- `dorm-chautauqua`: 5,345 panels; 70,411 triangles outside and 120,853 inside with the set `occupied`, 58,467 and 119,627 without it; far 562. The same
+  files come out twice. It stages, alone: its neighbours are still shells. 16 of 16 routes walked, among them both roofs, all four stairs and one pair of
+  rooms with its shared bath in every wing. All 70 places reached; one way in only for the laundries, the tower rooms and the roofs. Posters over doors or
+  windows: 0 of 214. Cloth in windows: 0 %. Types clean.
+  The stage notes "4 panels still stand with the ground storey gone": they are the curved stair.
+- Two new checks in `west-kit`, both for any hero. `reach.ts <slug> x,y,z` asks what can be reached and by how many ways, on a finer grid than
+  `science-kit/flood.ts` (that one steps 25 cm and missed 0.92 m doors in slanting wings) and in about 6 s. `holes.ts <slug>` looks for missing faces from
+  every 2 m of the routes and counts glass as solid. They found, in this building, a crack of 25 cm in the floor under each roof door, open stair shafts,
+  and slits where the front steps back; all closed. What `holes.ts` still lists here are the undersides beside the flights, seen looking straight up.
+- Simulation tests: 306 of 309. Three in `tests/sim/slabs.test.ts` fail (men across the gap, a floor that tips, one who holds on). That file came with
+  build, and this branch changes nothing in `src` or `tests`, so they are not from here.
+  Not run: the stage, mission and load tests.
 - **Second round, all seven staged together** with the newest versions of their neighbours from the other branches (`lbj-garage`, `lbj-center`, `alkek`,
   `landmark-mccoy`, `landmark-jones`, `west-870`, `landmark-roy`): 58 of 58 routes walked.
   My earlier "6 of 6" for Elliott A was true only beside an older McCoy Hall. With the newest one the route stopped at 0.28, 25.58, 0.33, as on the Mac.
@@ -50,6 +64,14 @@ step: Chautauqua and Gaillardia halls (`dorm-chautauqua`): shell, towers, studen
 - At the end, all seven staged side by side: the routes of the other six walked again, 52 of 52. `npx tsc --noEmit` clean, simulation tests 291 of 291.
   Not run at the end: the stage, mission and load tests. Nobody has seen any of the seven in the game yet; I judged shapes in a plain viewer only.
 ## Pictures, please
+`dorm-chautauqua`, 3 pm, clear; 2 with `occupied` shown and once more at 9 pm; 3 to 5 as they are indoors with the power on:
+1. The front, the pavilion and both towers: camera (-653.1, 24.9, -88.6) target (-695.5, 15.9, -97.1)
+2. The amphitheatre and the court: camera (-759.9, 13.1, -111.7) target (-736.1, 11.4, -106.4)
+3. Inside, the atrium from the balcony: camera (-708.2, 17.3, -101.7) target (-698.8, 15.4, -89.3). Does the vault read as wood?
+4. Inside, the pool room: camera (-700.6, 12.9, -95.0) target (-696.3, 12.1, -109.7)
+5. Inside, a corridor on the second floor: camera (-734.4, 16.9, -81.4) target (-749.2, 16.5, -75.3)
+6. The court from above: camera (-779.7, 26.9, -86.3) target (-731.2, 14.9, -99.7)
+
 `west-encino`, 3 pm, clear; 1 to 3 as they are indoors with the power on:
 1. Hall by the glass: camera (-654.6, 17.0, 33.5) target (-666.5, 16.5, 40.8). Do the bands in the floor and the bars of light read as rings and rays?
 2. The hall and its wall of notices from the court: camera (-644.9, 17.0, 47.2) target (-657.1, 18.5, 41.7). Still no curtains?
@@ -105,6 +127,8 @@ step: Chautauqua and Gaillardia halls (`dorm-chautauqua`): shell, towers, studen
 5. Inside, counter and wall of clamps: camera (-504.0, 10.2, -121.3) target (-494.6, 10.3, -119.5)
 6. Inside, the yard with the cars: camera (-485.8, 6.8, -114.9) target (-481.1, 5.9, -124.7)
 ## Needs from others
+- `tools/city/heroes/dorm-kit/exteriors.mjs`, lines 46 and 47: please delete the entries `'college-inn'` and `chautauqua`. They write the old shells over my models.
+- docs/CAMPUS.md, row 114: Chautauqua and Gaillardia are a hero building now (`dorm-chautauqua`).
 - `landmark-mccoy`: the waste container `block.212` stands at about world (-515.8, 135.8), 1 m before the foot of the north steps of Elliott A. Please move
   it about 3 m away from that door. One can pass it, but it is the first thing in the way of whoever comes out.
 - `src/client/world/buildings/material.ts`, `makeGlass`: there is no kind for offices. The kind is drawn by lot from the panel's number (`kind` below 0.42 full blind,
@@ -136,6 +160,7 @@ step: Chautauqua and Gaillardia halls (`dorm-chautauqua`): shell, towers, studen
   there and I open the tower's wall to match.
 - docs/CAMPUS.md: row 112, Parking Services, is a hero building now (`west-parking-office`).
 ## Open
+- `west-elliott-c`: over the green wall beside the kitchen door a slit shows the loft behind it (building axes about -3.9, -4.2, 2.9). Found with the new `holes.ts`; mine to close.
 - The pictures. I can mend what they show.
 - Brick: only Encino has the new colour (`BUFF` in its `model.py`). Elliott A, B, C, the pump house and Parking Services keep the old buff of `west-kit/hill.py` until they are seen.
 - Waiting for the engine or for others: the water in the tank, chlorine, sounds, climbable ladders, the door into the garage (all above).

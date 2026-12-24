@@ -1,8 +1,9 @@
 # The two corners where the wings meet, the two towers beside the lobby, and the stairs at the far ends.
-def poly(X, name, ring, k, over, under=WHITE, kind="floor", thick=0.28):
+def poly(X, name, ring, k, over, under=WHITE, kind="floor", thick=0.28, open_=()):
     """A floor of any convex shape, in building axes."""
     z = X.L[k]; xs, ys = [p[0] for p in ring], [p[1] for p in ring]; p = kit.slab(f"{X.name}.{name}", min(xs), min(ys), max(xs), max(ys), z, thick, "slab", k, over, None, kind=kind, outline=ring, inside=kind != "roof")
     if k: p.mesh((0, 0, 0), True).face([(x, y, z - thick) for x, y in ring], under, (0, 0, -1))
+    for i in open_: a, e = ring[i], ring[(i + 1) % len(ring)]; mx, my = sum(xs) / len(xs), sum(ys) / len(ys); n = (e[1] - a[1], a[0] - e[0]); s_ = 1 if n[0] * (a[0] - mx) + n[1] * (a[1] - my) > 0 else -1; p.mesh((0, 0, 0), True).face([(*a, z - thick), (*e, z - thick), (*e, z), (*a, z)], "paint#d8d0c0@0.15", (n[0] * s_, n[1] * s_, 0))  # an edge that shows
     c = (sum(xs) / len(xs), sum(ys) / len(ys)); b.floors.append((c[0] - 1.4, c[1] - 1.4, c[0] + 1.4, c[1] + 1.4, z, p)); return p
 
 def half(ring, a, c, side):
@@ -63,7 +64,7 @@ def stair_end(X, sign, v0, v1, long):
         X.edge(f"end{i}", p, q, 2 if i in (1, 3) else 1, range(K), st, wall, foot=-1.2, top=top if i in (1, 2, 3) else roof + 1.0)
     a, c = sorted((u, far_)); X.stair = (u + sign * 1.95, vm, 0 if sign > 0 else math.pi); wide = (v1 - v0) / 2 - 0.38; reach_ = long - 1.95 - 0.32
     for k in range(K):
-        X.deck(f"e{k}", *((u, v0 + 0.02, u + 1.95, v1 - 0.02) if sign > 0 else (u - 1.95, v0 + 0.02, u, v1 - 0.02)), k, TERRAZZO, under="paint#cfc8ba@0.15")
+        X.deck(f"e{k}", *((u, v0 + 0.02, u + 1.95, v1 - 0.02) if sign > 0 else (u - 1.95, v0 + 0.02, u, v1 - 0.02)), k, TERRAZZO, under="paint#cfc8ba@0.15", edge="paint#cfc8ba@0.15" if k else None)
         if k < K - 1: X.switch("es", *X.stair, k, reach_, wide)
         Y = X.at(u, 0, math.pi / 2); lean_wall(h, X.tag("endw"), Y, v0, v1, L[k], L[k + 1] - 0.28, k, [dict(at=7.0, wide=1.15, high=2.12, leaf="open", swing=-1 if sign > 0 else 1, hinge=1, pane=True, wood="paint#6d3030@0.15")], (WARM, WARM), step=4.6)
         X.exit(k, u - sign * 0.35, 7.0, sides=(-1,) if sign > 0 else (1,)); zc = L[k + 1] - 0.28; q = X.F(u + sign * 0.95, vm); kit.light((*q, zc - 0.3), "#f1f0dc", 420, 7, "stairs"); m = X.over(k, u + sign * 0.9, vm); X.F.box(m, (u + sign * 0.95 - 0.5, vm - 0.12, zc - 0.07), (u + sign * 0.95 + 0.5, vm + 0.12, zc), "paint#eef0e6@0.05!0.8", "z+")
@@ -89,19 +90,19 @@ def tower(X, u0, u1, v1, stair_u, lift_u, roof_side):
     if abs(v1 - reach(X, other)) > 0.05: q = [(other, reach(X, other)), (other, v1)]; X.edge("tr", *(q if (v1 < q[0][1]) == (other == u1) else q[::-1]), 1, range(K), None, wall, foot=-1.2, top=roof + 1.0) if v1 < reach(X, other) else X.edge("tr", *(q if other == u0 else q[::-1]), 1, range(K), None, wall, foot=-1.2, top=roof)
     far_ = 4.42; z = lambda k: L[k + 1] - 0.28
     for k in range(K + 1):
-        kd = "floor"; t = "paint#cfc8ba@0.15"; X.deck(f"tc{k}", u0 + 0.02, X.C0, u1 - 0.02, X.C1, k, TERRAZZO, t, kind=kd); half_ = (u0 + u1) / 2; X.deck(f"to{k}a", u0 + 0.02, X.C1, half_, v1 - 0.02, k, PLANK if 0 < k < K else TERRAZZO, t); X.deck(f"to{k}b", half_, X.C1, u1 - 0.02, v1 - 0.02, k, PLANK if 0 < k < K else TERRAZZO, t)
-        lo, hi = (u0 + 0.02, S_[0]) if stair_u > (u0 + u1) / 2 else (S_[1], u1 - 0.02); X.deck(f"tl{k}", lo, 0.02, hi, X.C0, k, TERRAZZO, t)
-        if k == 0: X.deck("ts0", S_[0], 0.02, S_[1], X.C0, 0, TERRAZZO)
-        else: X.deck(f"ts{k}", S_[0], 4.75, S_[1], X.C0, k, TERRAZZO, t)
+        kd = "floor"; t = "paint#cfc8ba@0.15"; X.deck(f"tc{k}", u0 + (0.02 if other == u1 else 0), X.C0, u1 - (0.02 if other == u0 else 0), X.C1, k, TERRAZZO, t, kind=kd); half_ = (u0 + u1) / 2; X.deck(f"to{k}a", u0 + 0.02, X.C1, half_, v1 - 0.02, k, PLANK if 0 < k < K else TERRAZZO, t); X.deck(f"to{k}b", half_, X.C1, u1 - 0.02, v1 - 0.02, k, PLANK if 0 < k < K else TERRAZZO, t)
+        lo, hi = (u0 + 0.02, S_[0]) if stair_u > (u0 + u1) / 2 else (S_[1], u1 - 0.02); X.deck(f"tl{k}", lo, 0.02, hi, X.C0, k, TERRAZZO, t, edge=t if k else None)
+        if k == 0: X.deck("ts0", min(S_[0], other), 0.02, max(S_[1], other), X.C0, 0, TERRAZZO)
+        else: X.deck(f"ts{k}", S_[0], 4.75, S_[1], X.C0, k, TERRAZZO, t, edge=t)
         if k == K: break
         X.switch("ts", stair_u, 4.75, -math.pi / 2, k, far_, w); Y = X.at(0, X.C0, 0); top = L[k + 1] - 0.28
-        lean_wall(h, X.tag("tw"), Y, u0 + 0.3, u1, L[k], top, k, [dict(at=stair_u, wide=1.5, high=2.12, leaf="open", two=True, swing=-1, pane=True, wood="paint#6d3030@0.15")], ("paint#d9d3c4@0.15", WARM), step=3.0); X.exit(k, stair_u, X.C0 + 0.35, along=False, sides=(1,))
+        lean_wall(h, X.tag("tw"), Y, u0 + (0.3 if other == u1 else 0), u1, L[k], top, k, [dict(at=stair_u, wide=1.5, high=2.12, leaf="open", two=True, swing=-1, pane=True, wood="paint#6d3030@0.15")], ("paint#d9d3c4@0.15", WARM), step=3.0); X.exit(k, stair_u, X.C0 + 0.35, along=False, sides=(1,))
         lean_wall(h, X.tag("tx"), X.at(S_[0] if stair_u > (u0 + u1) / 2 else S_[1], 0, math.pi / 2), 0.3, X.C0 - 0.06, L[k], top, k, (), ("paint#d9d3c4@0.15", "paint#d9d3c4@0.15"), step=3.2)
         for e in (0, 1): lift(h, X.at(0, X.C0, math.pi), -(lift_u + (e - 0.5) * 1.95), -0.02, L[k], (k + 1) if k else 1, going=False)
         q = X.F(stair_u, 5.5); kit.light((*q, top - 0.3), "#f1f0dc", 420, 7, "stairs"); m = X.over(k, stair_u, 5.5); X.F.box(m, (stair_u - 0.5, 5.4, top - 0.07), (stair_u + 0.5, 5.65, top), "paint#eef0e6@0.05!0.8", "z+")
         for u in (u0 + 2.2, u1 - 1.6): X.lamp_row(k, u, f"{X.name}{k}")
         # The common room is open to the corridor through a wide gap.
-        lean_wall(h, X.tag("tg"), X.at(0, X.C1, 0), u0 + 0.3, u1, L[k], top, k, [dict(at=half_, wide=3.4, high=2.35)], (WARM, "paint#c9d0c4@0.12" if k % 2 else "paint#d9c7a6@0.12"), step=3.0)
+        lean_wall(h, X.tag("tg"), X.at(0, X.C1, 0), u0 + (0.3 if other == u1 else 0), u1, L[k], top, k, [dict(at=half_, wide=3.4, high=2.35)], (WARM, "paint#c9d0c4@0.12" if k % 2 else "paint#d9c7a6@0.12"), step=3.0)
     X.guard(K, Frame(*X.F(stair_u, 4.75), X.F.angle - math.pi / 2), -w - 0.06, -0.04)
     # The loft: a door on to the roof, a stage of louvres, the hip.
     stages = [(roof, TOWER)] if TOWER - roof < 4 else [(roof, roof + 3.15), (roof + 3.15, TOWER)]; o = 1 if other == u1 else -1
@@ -114,9 +115,10 @@ def tower(X, u0, u1, v1, stair_u, lift_u, roof_side):
                 if dr: m.reveal(arch, z0 + 0.02, -0.3, 0, "paint#4a4138@0.2"); ajar_leaves(m, arch, z0 + 0.02, 0.0, dict(h=2.18, cols=1, solid="paint#6d6a60@0.35"))
                 if top_:
                     m.box((s0 if j else -0.1, 0, z1 - 0.35), (s1 if j < 2 else f.length + 0.1, 0.1, z1), CREAMW, "y- z+" + (" x-" if j else "") + (" x+" if j < 2 else "")); lz, r = z1 - 1.55, 0.62; cc = c
-                    if not dr or True:
+                    if not (dr and z0 + 2.2 > lz - r):  # no louvre where the door stands
                         m.upright([(cc - r, lz - r), (cc + r, lz - r), (cc + r, lz + r), (cc - r, lz + r)], 0.012, "paint#35322e@0.3"); [m.box((cc + a, 0, lz + e), (cc + a2, 0.06, lz + e2), CREAMW, "y-") for a, e, a2, e2 in ((-r - 0.1, -r - 0.1, -r, r + 0.1), (r, -r - 0.1, r + 0.1, r + 0.1), (-r, r, r, r + 0.1), (-r, -r - 0.1, r, -r))]; [m.face([(cc - r, 0.05, lz - r + 0.1 + e * 0.2), (cc + r, 0.05, lz - r + 0.1 + e * 0.2), (cc + r, 0.012, lz - r + 0.23 + e * 0.2), (cc - r, 0.012, lz - r + 0.23 + e * 0.2)], "paint#7b7364@0.35", (0, 1, 0.5)) for e in range(6)]
                 elif i != 9 and not dr and j == 1: pass
+    X.deck("lsill", min(other - 0.3 * o, other + 0.02 * o), 4.95, max(other - 0.3 * o, other + 0.02 * o), 6.25, K, "concrete#8d8a83@0.3", kind="floor")  # under the wall, between the loft's floor and the roof
     kit.light((*X.F(half_, 9.0), roof + 2.4), "#ffdca8", 500, 9, "stairs")
     hip(X, "hip", u0, 0, u1, v1, TOWER, 3.05, K + len(stages), HIP, 0.75, [",".join(f"{X.name}.loft{len(stages) - 1}.{i}.{j}" for j in range(3)) for i in (2, 0, 1, 3)])
 tower(N, -9.07, 0.0, 13.3, -2.1, -6.6, 1); tower(W, 24.29, 32.29, 12.3, 26.4, 30.3, -1)

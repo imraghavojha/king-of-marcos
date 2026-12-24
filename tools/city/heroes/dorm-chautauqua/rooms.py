@@ -17,11 +17,14 @@ def room_frame(X, sd, j):
     return (X.at(um, 0.3), w, X.C0 - 0.36, 1) if sd < 0 else (X.at(um, r - 0.3, math.pi), w, r - 0.36 - X.C1, -1)
 
 done = set()
-def party(X, k, sd, j, whole=True, tones=(WHITE, WHITE)):
+def party(X, k, sd, j, whole=True, tones=(WHITE, WHITE), corner=False):
     """The wall between bays j - 1 and j. Where two rooms share a bath it ends at the bath."""
     if (X.name, k, sd, j) in done: return
     done.add((X.name, k, sd, j)); u = X.marks[j]; r = reach(X, u + (0.01 if j < len(X.marks) - 1 else -0.01)); r = min(r, reach(X, max(u - 0.01, 0))) if j else r; deep = 4.46
-    a, c = (0.3, X.C0 - 0.06 if whole else 0.3 + deep) if sd < 0 else (X.C1 + 0.06 if whole else r - 0.3 - deep, r - 0.3); lean_wall(h, X.tag("pw"), X.at(u, 0, math.pi / 2), a, c, X.L[k], X.L[k + 1] - 0.28, k, (), tones, None, step=3.2, ends=(not whole and sd > 0, not whole and sd < 0))
+    a, c = (0.3, X.C0 - 0.06 if whole else 0.3 + deep) if sd < 0 else (X.C1 + 0.06 if whole else r - 0.3 - deep, r - 0.3); e_ = 0.12 if corner else 0  # beside a corner room it covers the end of the corridor's wall
+    if sd < 0: c += e_
+    else: a -= e_
+    lean_wall(h, X.tag("pw"), X.at(u, 0, math.pi / 2), a, c, X.L[k], X.L[k + 1] - 0.28, k, (), tones, None, step=3.2, ends=((corner or not whole) and sd > 0, (corner or not whole) and sd < 0))
 
 def label(X, k, sd, j, words):
     """A plate with a word beside a door that is not a bedroom's; upstairs only its number."""
@@ -47,10 +50,13 @@ def corridor(X, k):
             elif not joined: q = sorted((-s_ * o * 0.38, -s_ * o * (w / 2 - 0.06))); rooms.bath(R, X.on(k, um, 5.4 if sd < 0 else 9), *q, d, z, seed, False)
             rooms.fill(R, k, z, w, s_ * o, kind, seed, circuit=f"{X.name}{k}")
     for j in range(0, n, 2): X.lamp_row(k, (X.marks[j] + X.marks[j + 1]) / 2 + 0.6, f"{X.name}{k}", on=(j // 2 + k) % 4 != 3)
+for X, j, tone in ((N, 0, (WHITE, "paint#d9d3c4@0.15")), (W, len(W.marks) - 1, ("paint#d9d3c4@0.15", WHITE))):  # beside the towers: the stair's shaft is closed from floor to floor, whether the room there opens or not
+    for k in range(K_OF[X.name]):
+        done.add((X.name, k, -1, j)); lean_wall(h, X.tag("pw"), X.at(X.marks[j] + (0.26 if j else -0.26), 0, math.pi / 2), 0.28, X.C0 - 0.05, X.L[k], X.L[k + 1], k, (), tone, None, step=3.2); party(X, k, 1, j, tones=(WARM, WARM))
 for X in WINGS.values():
     for k in range(K_OF[X.name]): corridor(X, k)
     end = len(X.marks) - 1
     for k in range(K_OF[X.name]):  # the walls that close the rooms toward the corner, and the fire doors
         for j in {"n": (end,), "e": (0,), "s": (end,), "w": (0,)}[X.name]:
-            for sd in (-1, 1): party(X, k, sd, j, tones=(WARM, WARM))
+            for sd in (-1, 1): party(X, k, sd, j, tones=(WARM, WARM), corner=True)
         for u in {"n": (19.89, 52.78), "e": (24.0,), "s": (24.62, 57.75), "w": (4.3,)}[X.name]: X.fire_doors(k, u, False)
