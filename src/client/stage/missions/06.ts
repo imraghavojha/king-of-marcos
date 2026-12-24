@@ -2,6 +2,7 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { CLOCK, course, F, FENCES, T } from '../../../../content/missions/06-home-court/board.ts';
+import { HORNBOX } from '../../../../content/missions/06-home-court/box.ts';
 import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
@@ -19,7 +20,7 @@ const SHAFTS = [[-7, -6], [3, 5], [9, -9], [-3, 12]];
 const figures = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
 const bars: [x: number, down: number, upright: boolean][] = [[0, -1, false], [0.5, -0.5, true], [0.5, 0.5, true], [0, 1, false], [-0.5, 0.5, true], [-0.5, -0.5, true], [0, 0, false]];
 /** While somebody still sits behind bars, and while it is night in the hall. */
-const EARLY = ['doors', 'keys', 'pens'] as const, NIGHT = ['dark', 'zero', 'roof'] as const;
+const EARLY = ['doors', 'keys', 'pens'] as const, NIGHT = ['dark', 'zero', 'box', 'roof'] as const;
 /** A pen with somebody in it. Its lock can be used later than it can be seen. */
 const shut = (f: Frame, s: Side) => f.is(...EARLY) && !f.has('pen/' + s.toLowerCase());
 const dark = (f: Frame) => f.has('strahan/dark') && !f.has('strahan/power');
@@ -297,10 +298,24 @@ function inFront(f: Frame) {
 // ---- The long evening: the ring of keys, the way out by the pool, what one prepares, and the roof.
 /** On his belt, and it swings when he gets up. */
 function ring(f: Frame) {
+  if (f.is('zero', 'box')) {
+    // The second time: on the same belt, or where he has dropped it. And the box under the table, open or shut.
+    const got = f.has('box/key'), off = f.has('cobbler/runs');
+    if (!got) f.put('keyRing', 'keys', f.at('key22', 0.2, off ? 0.02 : 0.05, 0.12), { pitch: off ? 1.5 : 0, size: 0.9 });
+    if (f.active('key22')) f.light('keyShine', f.at('key22', 0.2, 0.25, 0.2), 38, 1.5, 0xffe3a6);
+    if (f.recent('cobbler/kneels', 9) && !off) f.put('lace', 'wire', f.at('key22', 0.3, -0.6, 0), { yaw: HALL + 1.2 + 0.2 * Math.sin(f.t * 4), size: 0.45 });
+  }
   if (!f.is(...EARLY) || f.has('keys/have')) return;
   const loose = f.has('keys/thrown'), swing = f.recent('keys/rattle', 40) && !loose ? 0.4 * Math.sin(f.t * 11) : 0;
   f.put('keyRing', 'keys', f.at('keys', 0.2, loose ? 0.02 : 0.05, 0.12), { pitch: loose ? 1.5 : 0, roll: swing, size: 0.9 });
   if (f.active('keys')) f.light('keyShine', f.at('keys', 0.2, 0.25, 0.2), 38, 1.5, 0xffe3a6);
+}
+function hornBox(f: Frame) {
+  if (!f.is(...NIGHT, 'star')) return;
+  const open = f.has('box/open');
+  f.put('ironBox', 'case', [HORNBOX[0], HORNBOX[1] - 0.4, HORNBOX[2]], { yaw: HALL, size: 0.7 });
+  if (open) f.put('hornWire', 'wire', [HORNBOX[0], HORNBOX[1] - 0.1, HORNBOX[2]], { yaw: HALL + 0.6, size: 0.5 });
+  if (f.active('box')) f.light('boxShine', [HORNBOX[0], HORNBOX[1] + 0.2, HORNBOX[2]], 40, 1.6, 0xffe3a6);
 }
 function pool(f: Frame) {
   if (!f.is('doors', 'out', 'missing', 'ready')) return;
@@ -371,6 +386,7 @@ export const homeCourt: Score = (f) => {
   south(f);
   inFront(f);
   ring(f);
+  hornBox(f);
   pool(f);
   prepared(f);
   roof(f);

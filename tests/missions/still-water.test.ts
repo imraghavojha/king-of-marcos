@@ -11,6 +11,7 @@ import { toLocal } from '../../src/shared/course.ts';
 import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
 import { boxOf } from '../../content/missions/05-still-water/house.ts';
 import { FOOT, GO, HOME, LEVER } from '../../content/missions/05-still-water/cable.ts';
+import { FIRST, KNOCKS, ROUND, theyRing } from '../../content/missions/05-still-water/call.ts';
 import { planks } from '../../content/missions/05-still-water/walk.ts';
 import { route } from '../../tools/lab/route.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
@@ -19,7 +20,7 @@ import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, inHall, LAKE,
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
-const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACTS = ['shore', 'coats', 'hall', 'lake', 'sky', 'house', 'reeds', 'far', 'ride', 'lamp'] as const;
+const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACTS = ['shore', 'coats', 'hall', 'lake', 'sky', 'house', 'reeds', 'far', 'ride', 'call', 'lamp'] as const;
 const ON_STAND = hall(STAND.x, FLOOR + 0.9, STAND.z), LOBBY = hall(4, 0.3, 2), WINDOWS = hall(0, FLOOR + 1.6, -6), LAMP: Vec3 = [586.5, -36.6, -155.2];
 const begin = (players = 1) => new Game({ seed: 3, mission: '05-still-water', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
@@ -442,14 +443,15 @@ test('the sky ride: only with somebody in it, side by side over the thing in the
     run(g, 0.5, { at: g.s.players.map((_, i) => seat(i)) });
     g.s.players.forEach((p, i) => { p.position = seat(i); });
     use(g, 'lever');
-    const e = run(g, GO.there + HOME + 14, { until: (v) => said(v, 'lamp') });
+    const e = run(g, GO.there + HOME + 14, { until: (v) => said(v, 'call') });
     for (const [a, b] of [['cable/goes', 'cable/slips'], ['cable/slips', 'deep/whole'], ['deep/whole', 'cable/holds'], ['cable/holds', 'cable/there'], ['cable/there', 'cable/back'], ['cable/back', 'cable/home']]) assert.ok(when(e, a) >= 0 && when(e, a) < when(e, b), `${a} before ${b}`);
     assert.ok(!e.some((x) => x.type === 'playerHurt'), 'somebody shoots at them');
     assert.equal(alive(g, 'home'), 3);
-    assert.equal(act(g), 'lamp');
+    assert.equal(act(g), 'call');
     for (const p of g.s.players) assert.ok(flat(p.position, seat(p.id)) < 1 && p.position[1] > TOWER[1] + 5, `player ${p.id} at ${p.position.map((v) => v.toFixed(1))}`);
     run(g, 1.5);
     assert.ok(route(g.world, g.s.players[0].position, LAMP, 1.5, 60_000).reached, 'no way down');
+    startAt(g, 'lamp');
     assert.ok(said(run(g, 5, { at: LAMP, buttons: Button.use, until: (v) => said(v, 'complete') }), 'complete'));
   }
 });
@@ -460,8 +462,8 @@ test('from the bank up to the cabin there is a way, and whoever jumps out over t
   g.s.players[0].position = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]];
   use(g, 'lever');
   run(g, 10);
-  const e = run(g, GO.there, { at: [560, -40, -200], until: (v) => said(v, 'lamp') });
-  assert.ok(said(e, 'cable/there') && said(e, 'lamp'));
+  const e = run(g, GO.there, { at: [560, -40, -200], until: (v) => said(v, 'call') });
+  assert.ok(said(e, 'cable/there') && said(e, 'call'));
 });
 test('the lamp waits: a minute on the far bank, and nothing ends by itself', () => {
   const g = from('far');
@@ -637,6 +639,11 @@ test('the stage follows a whole game: every thing somewhere, once, and the lamps
   seenAll('otherSide', 'open0', 'split0', 'face0');
   startAt(g, 'far');
   play(2, { at: LAMP });
+  startAt(g, 'call');
+  play(8, { at: LAMP });
+  use(g, 'flap');
+  play(14, { at: LAMP });
+  seenAll('skiffHull', 'skipper', 'ferried', 'othersLamp', 'lastGap');
   startAt(g, 'lamp');
   play(1, { at: LAMP });
   use(g, 'hood');
@@ -947,4 +954,32 @@ test('the arrow on the lake goes round the headland, from everywhere, and nobody
     if (!BELLS.some((b) => flat(b, to) < 4)) round++;
   }
   assert.ok(round >= 1, 'it never had to go round');
+});
+
+/** One of them stands at the last lamp and has a hand on it. `want` says whether it should burn now. */
+function tends(g: Game, seconds: number, want: (g: Game) => boolean) {
+  const dark = () => g.s.counters['call/covered'] !== undefined;
+  return run(g, seconds, { at: LAMP, until: () => act(g) === 'lamp', each: (h) => { if (dark() === want(h) && h.s.time % 20 === 0) use(h, 'flap'); } });
+}
+test('the last one on the lake: a light while he knocks, none while they ring, and he is home in a minute or so', () => {
+  for (const players of [1, 4]) {
+    const g = from('call', players), e = tends(g, 150, (h) => !theyRing(ctx(h))), t = g.s.counters['call/home'] - g.s.counters.call;
+    assert.ok(said(e, 'call/home') && act(g) === 'lamp', `${players}: he never came`);
+    assert.ok(t > 45 * 30 && t < 85 * 30, `${(t / 30).toFixed(0)} s`);
+    assert.ok(!said(e, 'call/lands') && !e.some((x) => x.type === 'playerHurt') && alive(g, 'lured') === 0, 'they came although it was dark');
+    assert.ok(line(e, 'That one’s not him. Cover it, cover it!') && line(e, 'Now it’s both. Sorry, man. Sorry.') && count(e, 'call/bell') > 5 && count(e, 'call/knock') > 7);
+  }
+});
+test('a lamp that nobody touches: they see it as well, and he comes all the same', () => {
+  const g = from('call'), e = run(g, 130, { at: LAMP, until: () => act(g) === 'lamp' });
+  assert.ok(said(e, 'call/lands') && when(e, 'call/lands') > when(e, 'call/bell'));
+  // Never before somebody has heard the first bell and had time to reach for it.
+  assert.ok((g.s.counters['call/lands'] - g.s.counters.call) / 30 > FIRST + KNOCKS + 5);
+  assert.ok(alive(g, 'lured') === 2 && squadOf(g, 'lured')!.awake, 'nobody gets out of that boat');
+  assert.ok(said(e, 'call/home') && act(g) === 'lamp');
+});
+test('a lamp that stays dark: nobody comes, and he finds the shore in the end', () => {
+  const g = from('call'), e = tends(g, 170, () => false);
+  assert.ok(!said(e, 'call/lands') && said(e, 'call/home') && act(g) === 'lamp');
+  assert.ok(g.s.counters['call/home'] - g.s.counters.call > 5 * ROUND * 30, 'it did not matter');
 });

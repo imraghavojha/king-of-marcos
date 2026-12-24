@@ -532,6 +532,9 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | keeper/gone | He sits down beside his lamp, and does not get up again. Out over the lake somebody calls a name. |
 | cable/lights | Three small lamps hang in the fog over the lake, close together, quite still. |
 | lever | The brake in the empty cabin of the sky ride. |
+| flap | The hand on the hood of the last lamp, while somebody still steers by it. |
+| ferry | Where the skipper's boat is, coming home out of the fog. |
+| others | A boat of theirs behind its bell. One sees a lamp and hears where it is. |
 | cable/goes | The brake comes off. A wheel turns that has not turned for years. |
 | cable/slips | The rope slips and catches. Two cabins hang side by side, an arm’s length apart, and swing. |
 | deep/whole | It passes under them, slowly, and for the first time one sees all of it: longer than the rope is high, with every lamp in it that it has ever taken. |
@@ -539,6 +542,13 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | cable/there | Out at the mast. On the bank three men climb out and are held on to. |
 | cable/back | Somebody winds. The rope comes back by hand, a metre at a time. |
 | cable/home | Wood on wood. A bar goes up. |
+| call/knock | Wood on wood out in the fog, three slow and two quick. The skipper, with his pole. |
+| call/bell | A small bell, and it is not his. A lamp swings under it. |
+| call/dark | A hand on the hood: the last lamp is covered, a line of light stays. |
+| call/lit | The hood goes up again. |
+| call/turns | Out there they have nothing left to look at. The bell sounds further off. |
+| call/lands | Theirs have seen it. A boat comes out of the fog towards the lamp. |
+| call/home | His bow on the sand. He gets out, and somebody with a blanket. |
 | ring | A blue swimming ring, left over from summer. Later: where the pupil is. |
 | lesson/back | Up to the hips, and then he turns round after all. |
 | lesson/floats | He lets go of the ground for three seconds. The other one laughs, quietly. |
@@ -634,6 +644,14 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | zero/nothing | 0:00, and no horn. They have all stopped and look up at the clock. |
 | button | The buzzer under a hand. |
 | zero/click | A click. Again, a click. |
+| box | An iron box under the scorer's table, and a cable goes into it. |
+| key22 | His ring of keys, on the same belt as before. |
+| box/locked | A hand rattles at a small iron door. |
+| cobbler/kneels | Somebody goes down on one knee by the last pen. A lace. |
+| cobbler/stands | He gets up and looks at the clock like the rest of them. |
+| cobbler/runs | A ring of keys on wood, and running feet. |
+| box/key | Keys, held tight, so that they make no noise. |
+| box/open | A small iron door, and nothing behind it hums. |
 | torch/looks | One of those with a torch turns his head, because somebody ran. |
 | wait/over | One of them shouts an order, and it begins again. |
 | horns/dead | The cut end of a cable knocks against tin, high over the roof, in the wind. |

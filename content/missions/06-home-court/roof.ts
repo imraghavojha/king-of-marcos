@@ -14,7 +14,7 @@ const someone = (c: C) => up(c).filter((p) => above(p.position));
 
 /** They have heard no horn. Nobody has told them to go on, and nobody has told them to stop. */
 const STAND = 190;
-const theirs = (group: string | undefined) => !!group && !/^(host|home|hound|cutter|torch)/.test(group);
+const theirs = (group: string | undefined) => !!group && !/^(host|home|hound|cutter|torch|cobbler)/.test(group);
 /** And more of them come in, in single file, with torches, look at the clock, and stop. Between them stands the table with the button. */
 const FILES: { from: Vec3; way: Vec3[] }[] = [
   { from: [628, -36.1, 79.2], way: [court(14, 0, -0.4), court(9.6, 0, -3.4)] }, { from: [625.6, -36.1, 79.2], way: [court(14, 0, -0.4), court(10, 0, 6.4)] },

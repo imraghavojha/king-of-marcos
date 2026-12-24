@@ -68,6 +68,15 @@ export const lines = {
   leaves: say('aadin', 'He’s got his guys back. What if he just leaves us out here?'),
   winds: say('dhruv', 'They’re cranking. Oh, I take it all back.'),
   dark: say('aadin', 'There’s still people up on that wire.'),
+  // One more
+  pole: say('mohit', 'That’s wood. Somebody’s knocking on a boat.'),
+  steers: say('student', 'That’s the ferry guy. He took nine of us over. He’s going by this lamp.'),
+  cover: say('aadin', 'That one’s not him. Cover it, cover it!'),
+  open: say('dhruv', 'He’s knocking again. Show him.'),
+  both: say('student', 'Now it’s both. Sorry, man. Sorry.'),
+  lands: say('raghav', 'They saw it. They’re coming in.'),
+  nine: say('neighbour', 'That’s the last one. Now you can turn that damn thing off.'),
+  idleCall: say('mohit', 'He knocks, it’s on. They ring, it’s off. That’s the whole job.'),
   idleRide: say('student', 'Up the back of the tower. The stairs fell off in like, June.'),
   idleFar: say('dhruv', 'One lamp left. It’s that one.'),
 };

@@ -1,6 +1,7 @@
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, bearing, BELLS, booth, COAT, DECK, FLOOR, hall, HALL, house, LAKE, LONG, MID, pocket, ROPE, STAGE, STAND, start, STRINGS, walk } from '../../../../content/missions/05-still-water/places.ts';
+import { ROAD } from '../../../../content/missions/05-still-water/call.ts';
 import { DECKED } from '../../../../content/missions/05-still-water/cable.ts';
 import { COIL, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
 import { stand } from '../../../../content/missions/05-still-water/walk.ts';
@@ -9,7 +10,7 @@ import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, 
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Almost no colour: grey, black, and the amber of a few flames. The only blue comes from below, and from there it is wrong.
-const EARLY = ['shore', 'coats', 'hall'], LAST_ACTS = ['far', 'ride', 'lamp', 'complete'];
+const EARLY = ['shore', 'coats', 'hall'], LAST_ACTS = ['far', 'ride', 'call', 'lamp', 'complete'];
 const FLAME = 0xffa24e, GREY = 0xc9d6e2, BELOW = 0x8ecbff;
 const room = new Course(course), ROOM = room.piece('room');
 /** Lamps on the floor of the ballroom, in front of those who kneel. */
@@ -155,8 +156,12 @@ function sky(f: Frame) {
 function bank(f: Frame) {
   const [x, , z] = areas.lamp.center, wick: Vec3 = [x - 0.25, -35.2, z - 0.45], out = f.has('lamp/snuff') || f.is('complete'), t = f.age('lamp/snuff');
   f.put('lastLamp', 'lamp', wick);
-  f.put('lastHood', 'hood', f.at(wick, 0, out ? 0.05 + 0.5 * (1 - clamp(t < 0 ? 1 : t * 2.2)) : 0.62));
-  if (!out) { f.put('lastFlame', 'flame', f.at(wick, 0, 0.18), { size: 1.2 }); f.light('lastLight', f.at(wick, 0, 0.5), 520, 12, FLAME, 190); }
+  // While somebody still steers by it there is a hand on the hood: down when they ring, up when he knocks.
+  const down = f.is('call') && latest(f, 'call/dark', 'call/lit') && !f.has('call/home'), moved = clamp(Math.min(...['call/dark', 'call/lit'].map((id) => (f.has(id) ? f.age(id) : 9))) * 4);
+  const over = down ? moved : f.is('call') && f.has('call/lit') ? 1 - moved : 0;
+  f.put('lastHood', 'hood', f.at(wick, 0, out ? 0.05 + 0.5 * (1 - clamp(t < 0 ? 1 : t * 2.2)) : 0.62 - 0.5 * over));
+  if (down) f.light('lastGap', f.at(wick, 0, 0.05), 26, 2, FLAME);
+  else if (!out) { f.put('lastFlame', 'flame', f.at(wick, 0, 0.18), { size: 1.2 }); f.light('lastLight', f.at(wick, 0, 0.5), 520, 12, FLAME, 190); }
   else if (t >= 0 && t < 5) f.put('lastSmoke', 'fume', f.at(wick, 0, 0.6 + t * 0.2), { size: 0.4 });
 }
 /** Three herons that stand still until somebody comes. */
@@ -271,10 +276,34 @@ function onLake(f: Frame) {
     }
   }
 }
+/** The old man with the pole, and the last of those he takes over. And the others, of whom one sees a lamp. */
+function ferry(f: Frame) {
+  const boat = f.at('ferry'), home = f.age('call/home');
+  if (!f.is('call') && !f.has('call/home')) return;
+  if (Number.isFinite(boat[0]) || home >= 0) {
+    const last = ROAD[ROAD.length - 1], from = ROAD.findLast((p) => p[2] < boat[2] - 0.5) ?? ROAD[0], to = ROAD[Math.min(ROAD.length - 1, ROAD.indexOf(from) + 1)], yaw = home >= 0 ? face(ROAD[ROAD.length - 2], last) : face(from, to);
+    const at: Vec3 = home >= 0 ? last : boat, knocks = f.recent('call/knock', 1.6);
+    f.put('skiffHull', 'kayak', [at[0], LAKE + 0.02 * Math.sin(f.t), at[2]], { yaw, size: 1.5 });
+    f.put('skipperPole', 'pole', f.at(at, 0.5, knocks ? 0.35 + 0.12 * Math.abs(Math.sin(f.t * 9)) : 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw, size: 0.8 });
+    if (home < 0 || home < 4) f.actor('skipper', 'elder', f.at(at, 0, 0.12, 0.9, yaw), knocks ? 'work' : 'kerb', yaw);
+    else f.actor('skipper', 'elder', [579.6, -36.8, -151.4], 'wave', face([579.6, -36.8, -151.4], areas.lamp.center));
+    if (home < 3) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
+    else f.actor('ferried', 'resident', [580.8, -36.8, -149.6], 'kerb', 1.2);
+    // He has no lamp, only a cigarette. It is enough to see that somebody is there.
+    if (home < 0) f.light('ferryGlow', [at[0], LAKE + 1.5, at[2]], knocks ? 46 : 16, 3, FLAME, 60);
+  }
+  const bell = f.at('others');
+  if (f.active('others') && Number.isFinite(bell[0])) {
+    const swing = 0.25 * Math.sin(f.t * 5);
+    f.put('othersHull', 'kayak', [bell[0], LAKE, bell[2]], { yaw: face(bell, areas.lamp.center), size: 2 });
+    f.put('othersLamp', 'lamp', [bell[0] + swing, LAKE + 2, bell[2]], { roll: swing });
+    f.light('othersLight', [bell[0], LAKE + 2.4, bell[2]], f.recent('call/bell', 0.8) ? 620 : 360, 10, FLAME, 150);
+  }
+}
 function onFarBank(f: Frame) {
   if (!f.is(...LAST_ACTS)) return;
   // He is across, and so is somebody with a blanket round the shoulders.
-  if (!f.has('skipper/gone')) { f.put('skiffHull', 'kayak', [596, -36.7, -117], { ground: true, yaw: 0.8, size: 1.5 }); f.put('skipperPole', 'pole', [597.4, -36.8, -117.6], { ground: true, roll: 1.5, yaw: 0.8, size: 0.8 }); f.put('ferryBlanket', 'shawl', [595.2, -36.6, -115.4], { ground: true, pitch: 1.5 }); }
+  ferry(f);
   const ring = f.at('ring');
   if (Number.isFinite(ring[0])) f.put('swimRing', 'tube', f.has('lesson/ring') ? ring : f.at(ring, 0, 0.1), { pitch: 1.5708, size: 0.95 });
   // Whoever has drunk with the one at the boat finds the second cup here.

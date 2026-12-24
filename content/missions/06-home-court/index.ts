@@ -10,6 +10,7 @@ import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, GATE, LANES, lead, waved } from './lead.ts';
 import { lines } from './lines.ts';
 import { balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
+import { box, cobbler, HORNBOX, unlocked, wayBox } from './box.ts';
 import { among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
 import { cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
@@ -64,7 +65,7 @@ export default {
     ...diners.map(({ at, yaw }, i): Action => ({ spawn: { at, yaw, unit: i === 3 ? 'sergeant' : 'levy', pose: 'eat', group: 'mess', fixed: true, wakes: 'seen' } })),
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
-    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
+    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'key22', 'box', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
@@ -75,6 +76,9 @@ export default {
     { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, work: 2.5, actions: [] },
     { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, work: 3, actions: [] },
     ...things.map((t) => ({ id: t.id, at: t.at, via: 'use' as const, radius: 2.2, work: t.work, actions: [] })),
+    // The ring once more, on the same belt, and the iron box under the table it opens.
+    { id: 'key22', at: BARS, via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'box', at: HORNBOX, via: 'use', radius: 2.4, work: 2.5, actions: [] },
     { id: 'button', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.2, work: 1.2, actions: [] },
     { id: 'balls', at: BALLS, via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'hatch', at: [FOOT[0], FOOT[1] + 1, FOOT[2]], via: 'use', radius: 1.6, repeat: true, actions: [] },
@@ -268,12 +272,24 @@ export default {
       quiet: true,
       arrive: [cue('zero/nothing'), ...['breaker', 'motor', 'buzzer', 'balls'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('zero', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, wait, among, button, dusk(17.45)),
+        alive('zero', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, wait, among, button, cobbler, dusk(17.45)),
         { id: 'nothing', when: (c) => c.elapsed > 2.5, actions: [lines.nothing] },
         { id: 'still', gap: 4, when: (c) => c.elapsed > 7 && since(c, 'wait/over') < 0, actions: [lines.still] },
       ],
       nudge: () => [lines.idleZero],
       done: (c) => since(c, 'zero/click') > 3,
+    },
+    {
+      // Under the button is a box, on the box is a lock, and the man with the shoe has his keys back. See box.ts.
+      id: 'box',
+      goal: 'Borrow his keys again',
+      region: ['hall', 'bowl', ...AROUND],
+      enter: 'done',
+      beacon: (c) => wayBox(c),
+      quiet: true,
+      beats: [alive('box', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, wait, among, cobbler, box, dusk(17.47))],
+      nudge: () => [lines.idleBox],
+      done: unlocked,
     },
     {
       // It is cut, up there. See roof.ts.
@@ -283,9 +299,9 @@ export default {
       enter: 'done',
       beacon: (c) => wayHorn(c),
       quiet: true,
-      arrive: [cue('horns/dead'), ...['breaker', 'motor', 'buzzer', 'balls', 'button'].map((id): Action => ({ setProp: id, active: false }))],
+      arrive: [cue('horns/dead'), ...['breaker', 'motor', 'buzzer', 'balls', 'button', 'key22', 'box'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('roof', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, fires, wait, among, cutter, climb, splice, dusk(17.5)),
+        alive('roof', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, fires, wait, among, cobbler, cutter, climb, splice, dusk(17.5)),
         { id: 'cut', when: (c) => c.elapsed > 0.6, actions: [lines.cut] },
         { id: 'hatch', gap: 2, when: (c) => since(c, 'roof/up') > 1.2, actions: [lines.hatch] },
       ],

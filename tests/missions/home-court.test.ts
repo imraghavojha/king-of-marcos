@@ -21,7 +21,7 @@ import { halted } from '../../content/missions/06-home-court/people.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('06-home-court');
-const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACTS = ['doors', 'keys', 'pens', 'out', 'missing', 'ready', 'board', 'dark', 'zero', 'roof', 'star'] as const, STEPS = ['brake', 'snaps', 'drops', 'runs', 'shuts', 'quiet'] as const;
+const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACTS = ['doors', 'keys', 'pens', 'out', 'missing', 'ready', 'board', 'dark', 'zero', 'box', 'roof', 'star'] as const, STEPS = ['brake', 'snaps', 'drops', 'runs', 'shuts', 'quiet'] as const;
 const BRIDGE = court(-1, WALK, LINE), BOARD = court(0, 9.5, 0), UP = seat(-21.4, 5), STAR = areas.star.center;
 const begin = (players = 1) => new Game({ seed: 3, mission: '06-home-court', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
@@ -410,6 +410,8 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   use(g, 'balls'); play(4, { at: UP });
   seenAll('caged0', 'caged23');
   startAt(g, 'zero'); play(6, { at: UP });
+  startAt(g, 'box'); play(26, { at: UP });
+  seenAll('ironBox', 'keyRing', 'lace');
   startAt(g, 'roof'); play(2, { at: court(0, roofAt(0), 3) });
   seenAll('roofLadder', 'hatchSky', 'roofHorn1', 'hornCable1', 'bannerRope00');
   use(g, 'splice'); play(2, { at: HORNS });
@@ -852,7 +854,7 @@ test('zero: whoever walks is one of them, whoever runs is looked at once, and wh
   const g = from('zero');
   use(g, 'button');
   const events = run(g, 5, { at: court(7, 0, 1) });
-  assert.ok(said(events, 'zero/click') && act(g) === 'roof');
+  assert.ok(said(events, 'zero/click') && act(g) === 'box');
 });
 test('the roof: up the ladder on foot, a man with a sword, a cable, and down by the banner', () => {
   const g = from('roof'), p = g.s.players[0];
@@ -909,4 +911,41 @@ test('nobody slides into the crack by the pool, and whoever stands and waits doe
   const [a, b] = men; v.x[b] = v.x[a] + 0.03; v.z[b] = v.z[a];
   run(g, 3, { at: UP });
   for (const i of men) for (const j of men) assert.ok(i >= j || Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.25, `${v.id[i]} stands in ${v.id[j]}`);
+});
+test('the box under the table: his ring of keys once more, while he kneels, and nobody turns his head', () => {
+  for (const players of [1, 4]) {
+    const g = from('zero', players);
+    use(g, 'button');
+    run(g, 5, { at: court(7, 0, 1) });
+    assert.equal(act(g), 'box');
+    assert.ok(!prop(g, 'box').active, 'the box opens without a key');
+    // He comes in with the others, goes to his place by the bars, and kneels down there.
+    const waits = run(g, 40, { at: court(-6, 0, -3), until: () => prop(g, 'key22').active });
+    assert.ok(prop(g, 'key22').active && said(waits, 'cobbler/kneels') && flat(prop(g, 'key22').position, BARS) < 1.6, `he is at ${inHall(prop(g, 'key22').position).map((v) => v.toFixed(1))}`);
+    // Whoever waits too long waits for the next time: up he gets, and down he goes.
+    run(g, 9, { at: court(-6, 0, -3), until: () => !prop(g, 'key22').active });
+    assert.ok(!prop(g, 'key22').active, 'one can take it from under his eyes');
+    run(g, 8, { at: court(-6, 0, -3), until: () => prop(g, 'key22').active });
+    use(g, 'key22');
+    const took = run(g, 1, { at: court(-8.5, 0, -4.5) });
+    assert.ok(said(took, 'box/key') && prop(g, 'box').active && flat(shown(g).objective!.target!, areas.scorer.center) < 0.5);
+    use(g, 'box');
+    const open = run(g, 3, { at: court(7, 0, 1) });
+    assert.ok(said(open, 'box/open') && act(g) === 'roof');
+    assert.equal(g.s.counters['wait/over'], undefined);
+    assert.equal(alive(g, 'cobbler'), 1);
+  }
+});
+test('the box, loudly: he drops the ring and runs, and it lies there until somebody picks it up', () => {
+  const g = from('box');
+  run(g, 24, { at: UP });
+  assert.ok(said(run(g, 2, { at: court(-6, 0, -3), look: court(-6, 9, 20), buttons: Button.fire }), 'cobbler/runs'));
+  run(g, 9, { at: court(-6, 0, -3) });
+  const ring = prop(g, 'key22');
+  assert.ok(ring.active && ring.position[1] - g.world.groundHeight(ring.position[0], ring.position[2], ring.position[1] + 0.5) < 0.4, 'the ring is in the air');
+  assert.ok(!g.world.blocked(ring.position[0], ring.position[1], ring.position[2] + 0.01, 0.1, 0.3), 'the ring is in a wall');
+  use(g, 'key22');
+  run(g, 0.5, { at: court(-6, 0, -3) });
+  use(g, 'box');
+  assert.ok(said(run(g, 3, { at: UP }), 'box/open') && act(g) === 'roof');
 });

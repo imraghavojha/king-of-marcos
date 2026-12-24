@@ -6,6 +6,7 @@ import { along, areas, pocket, STRINGS, walk, bearing, BELLS, COAT, FLOOR, hall,
 import { allSilent, asks, bells, boatNear, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, knocks, over, wayDown } from './house.ts';
+import { call, isIn, ROAD, told } from './call.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer } from './walk.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
@@ -73,7 +74,7 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'under', 'gap', 'hood', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'rows', 'pit', 'stage', 'fetch', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'under', 'gap', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'rows', 'pit', 'stage', 'fetch', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
@@ -95,6 +96,10 @@ export default {
     { id: 'under', at: [652, -39.4, -379], via: 'use', radius: 4.5, repeat: true, actions: [] },
     { id: 'gap', at: [543.5, -39.4, -197], via: 'use', radius: 4.5, repeat: true, actions: [] },
     { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, actions: [cue('lamp/snuff')] },
+    // The shutter of the last lamp, for as long as somebody still steers by it. The two others show where he is, and where they are.
+    { id: 'flap', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, repeat: true, actions: [] },
+    { id: 'ferry', at: ROAD[0], via: 'shot', actions: [] },
+    { id: 'others', at: ROAD[0], via: 'shot', actions: [] },
     // In the empty cabin of the sky ride: the brake.
     { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, actions: [] },
     // The theatre: two ways out of the lamp box, one out of the prompter's, and what holds her foot in the last.
@@ -288,6 +293,19 @@ export default {
       beats: [alive('ride', keeper, herons, forgotten, swimmer, bells, fade, lesson, drift, deep, wants, rides)],
       nudge: (c) => (c.counters['cable/goes'] === undefined ? [lines.idleRide] : undefined),
       done: home,
+    },
+    {
+      // The lamp they came for is the one he steers by. See call.ts.
+      id: 'call',
+      goal: 'Light him home',
+      region: ['far', 'ride'],
+      enter: 'done',
+      beacon: 'lamp',
+      quiet: true,
+      arrive: [cue('far/lamp'), cue('cable/lights'), { checkpoint: true }],
+      beats: [alive('call', keeper, herons, swimmer, bells, fade, lesson, drift, deep, rides, call, told)],
+      nudge: () => [lines.idleCall],
+      done: isIn,
     },
     {
       id: 'lamp',
