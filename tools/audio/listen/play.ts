@@ -99,7 +99,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
     camera.position.x = at[0] - f[0] * back; camera.position.y = at[1] + eyeHeight(p) + 0.2 - f[1] * back; camera.position.z = at[2] - f[2] * back;
   };
   const settle = async () => { for (let k = 0; k < 400; k++) { if (![...any.bank.sounds.values()].some((x: any) => x.pending) && !(any.music.next && !any.music.next.buffers)) return any.core?.arrived(); await new Promise((ok) => setTimeout(ok, 1)); } };
-  let goal = '', place = '', cue = '', spent = 0, worst = 0, frames = 0;
+  let goal = '', place = '', cue = '', stage = '', spent = 0, worst = 0, frames = 0;
   const frame = async () => {
     const time = ac.currentTime;
     if (tick < run.ticks) {
@@ -123,6 +123,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
     scene.update(1 / HZ);
     const d = performance.now() - t - logging; spent += d; frames++; worst = Math.max(worst, d);
     if (scene.space.place !== place) marks.push([now, 'place', (place = scene.space.place)]);
+    if (((scene as any).picture?.stage ?? '') !== stage) marks.push([now, 'stage', (stage = (scene as any).picture.stage) || 'over']);
     if (scene.music.playing !== cue) marks.push([now, 'music', (cue = scene.music.playing) || 'silence']);
     // What is being held right now, once a second.
     if (frames % HZ === 0) for (const c of any.mixer.all) if (c.loop?.channel === c && (c.take ?? c.source?.buffer)) log.push(['held', now, c.loop.id, '', +(20 * Math.log10(c.level + 1e-6)).toFixed(1), c.spec.bus, c.flags, 0, loudness(c.take ?? c.source.buffer), 1]);

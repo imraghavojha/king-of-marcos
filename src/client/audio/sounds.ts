@@ -26,6 +26,14 @@ const rule = (prefix: string, gain: number, ref: number, roll: number, bus: Bus,
   [prefix, { gain, ref, roll, bus, priority, max, send, vary }];
 
 const RULES: [string, Spec][] = [
+  // What a mission is remembered by (picture.ts). Quiet, and heard because nothing else is there.
+  rule('drop.gutter', 0, 6, 0.9, 'world', 3, 3, 0.35, 0.06), rule('drop.well', 1, 9, 0.8, 'world', 3, 3, 0.5, 0.06), rule('oar.far', 1, 40, 0.8, 'world', 5, 2, 0.1, 0.05), rule('flood.growl', -4, 1, 1, 'bed', 6, 2, 0, 0), rule('pool.lap', 0, 1, 1, 'bed', 4, 1, 0, 0),
+  rule('trunk.knock', -2, 20, 0.8, 'world', 5, 2, 0.2, 0.08), rule('hull.creak', 1, 3, 0.9, 'world', 5, 2, 0.1, 0.06), rule('axle', -1, 34, 0.7, 'world', 7, 2, 0.2, 0.05), rule('fly.rope', 0, 11, 0.8, 'world', 4, 2, 0.4, 0.06), rule('spoon', 2, 5, 0.9, 'world', 5, 4, 0.35, 0.05),
+  rule('chain.sway', 1, 11, 0.8, 'world', 4, 2, 0.25, 0.06), rule('mast.creak', 0, 28, 0.7, 'world', 6, 2, 0.2, 0.06), rule('tower.groan', 0, 14, 0.6, 'world', 8, 2, 0.4, 0.06), rule('halyard', 0, 18, 0.8, 'world', 4, 2, 0.2, 0.05), rule('roof.tick', 0, 13, 0.8, 'world', 4, 2, 0.45, 0.08),
+  rule('forge.hammer', -1, 22, 0.75, 'world', 6, 4, 0.4, 0.015), rule('engine.tick', 0, 4, 1, 'world', 3, 3, 0.1, 0.08), rule('hazard.tick', 0, 5, 0.9, 'world', 4, 1, 0.15, 0), rule('wind.howl', 0, 1, 1, 'bed', 6, 2, 0, 0), rule('torch.flutter', 0, 4, 0.9, 'world', 4, 2, 0.15, 0),
+  rule('grass.wind', 0, 1, 1, 'bed', 5, 2, 0, 0), rule('flag.flap', 0, 13, 0.8, 'world', 4, 2, 0.15, 0.08), rule('paper.flutter', 1, 7, 0.9, 'world', 4, 3, 0.25, 0.08), rule('host.under', 0, 1, 1, 'bed', 6, 2, 0, 0), rule('chant.far', 2, 45, 0.7, 'world', 6, 2, 0.2, 0),
+  rule('stomp.above', 1, 8, 0.7, 'world', 6, 2, 0.35, 0.04), rule('lamp.hum', 1, 9, 0.9, 'world', 4, 1, 0.2, 0), rule('lab.hum', 0, 1, 1, 'bed', 4, 1, 0, 0), rule('ball.far', 0, 18, 0.8, 'world', 4, 1, 0.5, 0.03), rule('chalk', 1, 6, 0.9, 'world', 4, 2, 0.35, 0.04), rule('bell.school', 2, 10, 0.7, 'world', 7, 1, 0.4, 0),
+  rule('moment.hit', 1, 30, 0.45, 'loud', 10, 2, 0.3, 0.03), rule('moment.finish', 2, 45, 0.4, 'loud', 10, 1, 0.25, 0), rule('after.air', 0, 3, 1, 'world', 7, 1, 0.1, 0),
   rule('gun.suppressed', -4, 3, 1, 'loud', 9, 6, 0.3),
   rule('gun.', -3, 5, 0.72, 'loud', 9, 14, 0.16, 0.03),
   rule('tail.', -9, 14, 0.55, 'loud', 6, 7, 0, 0.03),

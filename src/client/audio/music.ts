@@ -40,7 +40,7 @@ export class Music {
   /** How this build, peak, fade and rest are played. Drawn anew each time, and never the same twice in a row. */
   readonly form: Record<string, string> = {};
   /** Nothing begins before this. Unlike a rest it holds for loud cues too. */
-  private heldUntil = 0;
+  private heldUntil = 0; private liftUntil = 0;
   /** For tests and the settings page: what plays now. */
   get playing() { return this.now ? `${this.now.cue}/${this.now.index}` : ''; }
   private readonly ac: BaseAudioContext;
@@ -72,9 +72,12 @@ export class Music {
 
   /** Everything it said was lost. It begins again. */
   lost() { for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
-  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = ''; this.heldUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
+  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = ''; this.heldUntil = this.liftUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** Nothing for so long, whatever happens. A big moment, a dead boss: what comes after it is heard because nothing plays. */
-  hush(seconds: number, fade = 0.25) { this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
+  hush(seconds: number, fade = 0.25) { this.liftUntil = 0; this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
+  /** The fight is only half of it: something enormous is happening. The score plays everything for so long. */
+  lift(seconds: number) { this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
+  private get lifted() { return this.ac.currentTime < this.liftUntil; }
   /** They changed the act. */
   private turn(mood: string) {
     if (mood === this.act) return;
@@ -136,7 +139,7 @@ export class Music {
     // They have been beaten off. No memory of the fight keeps the score going.
     if (this.act === 'rest' && this.tension < 0.62) this.calmSince = Math.min(this.calmSince, t - 8);
     if (t < this.wonUntil && this.tension < 0.3) return 'victory';
-    const busy = this.act === 'peak' || this.tension > (this.act === 'rest' ? 0.62 : 0.42) || (t - this.calmSince < 7 && this.fought > 6);
+    const busy = this.act === 'peak' || this.lifted || this.tension > (this.act === 'rest' ? 0.62 : 0.42) || (t - this.calmSince < 7 && this.fought > 6);
     if (busy) {
       if (mission.startsWith('11')) return 'chase';
       if (mission.startsWith('04')) return 'stadium';
@@ -157,7 +160,7 @@ export class Music {
   /** After the peak it leaves, each time in another way. */
   private fade(t: number) {
     const { now } = this, since = t - this.actAt;
-    if (this.act !== 'fade' || !now || QUIET.has(now.cue) || now.cue === 'defeat' || this.bossUntil > t) return;
+    if (this.act !== 'fade' || this.lifted || !now || QUIET.has(now.cue) || now.cue === 'defeat' || this.bossUntil > t) return;
     const after = this.form.fade === 'cut' ? 2.5 : 14;
     // While they still press, nobody is let off.
     if (since < after || this.tension > (since < 20 ? 0.62 : 0.8)) return;
@@ -224,9 +227,9 @@ export class Music {
   /** What the act allows, on top of what the fight asks for. */
   private mix(cue: string): Mix {
     const m = this.ask(cue), since = this.ac.currentTime - this.actAt, slow = (after: number, rate: number) => -Math.max(0, since - after) * rate;
-    if (!this.act || QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || cue === 'finale') return m;
-    if (this.act === 'peak') {
-      if (this.form.peak === 'drop' && since < 2.6) return { bed: -60, pulse: 0, lead: -60, power: -60 };
+    if ((!this.act && !this.lifted) || QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || cue === 'finale') return m;
+    if (this.act === 'peak' || this.lifted) {
+      if (!this.lifted && this.form.peak === 'drop' && since < 2.6) return { bed: -60, pulse: 0, lead: -60, power: -60 };
       return { bed: 0, pulse: 0, lead: Math.max(m.lead, -2), power: Math.max(m.power, -4) };
     }
     if (this.act === 'build') {

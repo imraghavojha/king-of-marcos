@@ -1,5 +1,6 @@
 import type { Scene } from './engine.ts';
 import { FLAT, OPEN } from './mixer.ts';
+import type { Nature } from './picture.ts';
 import { ROOMS } from './space.ts';
 
 const RAIN: Record<string, number> = { rain: -2, storm: 3 };
@@ -28,7 +29,7 @@ export class Surroundings {
     const { ctx, mixer, space, fight, mission } = this.scene, env = ctx.environment, now = mixer.now, inside = space.indoors, out = 1 - inside;
     const hour = env.hour, night = hour < 6.2 || hour > 18.7, wet = env.weather in RAIN, wind = Math.hypot(env.wind[0], env.wind[2]);
     // Fighting pushes the scenery back, as attention does.
-    const calm = -5 * fight.heat;
+    const { picture } = this.scene, calm = -5 * fight.heat + picture.back, may = (kind: Nature) => picture.nature(kind);
     const bed = (key: string, id: string, share: number, db: number) => { if (share > 0.03) mixer.hold(key, id, 0, 0, 0, db + calm + 20 * Math.log10(share), FLAT); };
     if (wet) {
       const db = RAIN[env.weather];
@@ -42,21 +43,24 @@ export class Surroundings {
       }
     } else if (env.weather === 'lightSnow') bed('snow', 'snow.air', out, 0);
     const high = mission.startsWith('09') || (mission.startsWith('16') && mixer.ear.y > 25);
-    bed('wind', high ? 'wind.high' : 'wind.light', Math.max(0.12, out), Math.min(4, wind * 1.6 - 5) + (env.weather === 'storm' ? 4 : 0));
+    const w = may('wind');
+    if (w !== null) bed('wind', high ? 'wind.high' : 'wind.light', Math.max(0.12, out), Math.min(4, wind * 1.6 - 5) + (env.weather === 'storm' ? 4 : 0) + w);
     if (inside > 0.5 && wind > 1.5) bed('gap', 'wind.gap', inside, -6);
-    if (now > this.gustAt) { this.gustAt = now + 14 + Math.random() * 26; if (out > 0.4) mixer.play('wind.gust', 0, 0, 0, high ? 2 : -6, FLAT); }
+    if (now > this.gustAt) { this.gustAt = now + 14 + Math.random() * 26; const g = may('gust'); if (out > 0.4 && g !== null) mixer.play('wind.gust', 0, 0, 0, (high ? 2 : -6) + g + picture.back, FLAT); }
     if (inside > 0.03) mixer.hold('tone', space.tone, 0, 0, 0, calm + film.tone + 20 * Math.log10(inside), FLAT, space.pitch);
-    bed('air', 'tone.outside', out, -1);
+    const a = may('air');
+    if (a !== null) bed('air', 'tone.outside', out, -1 + a);
     if (!wet && !this.scene.enemies()) {
-      if (night) bed('crickets', 'night.crickets', out, env.weather === 'lightSnow' ? -12 : -3);
-      else bed('birds', hour < 8.5 ? 'birds.dawn' : 'birds.day', out, env.weather === 'fog' ? -7 : 0);
-      if (now > this.birdAt) {
+      const c = may('crickets'), b = may('birds');
+      if (night) { if (c !== null) bed('crickets', 'night.crickets', out, (env.weather === 'lightSnow' ? -12 : -3) + c); }
+      else if (b !== null) bed('birds', hour < 8.5 ? 'birds.dawn' : 'birds.day', out, (env.weather === 'fog' ? -7 : 0) + b);
+      if (now > this.birdAt && may('caller') !== null) {
         this.birdAt = now + 18 + Math.random() * 45;
         const a = Math.random() * 6.3, e = mixer.ear;
         mixer.play(night ? 'owl' : 'crow', e.x + Math.cos(a) * 45, e.y + 9, e.z + Math.sin(a) * 45);
       }
       // The line through town still runs, far off and only when nothing else happens.
-      if (now > this.trainAt) { this.trainAt = now + 240 + Math.random() * 200; mixer.play('train.horn', mixer.ear.x + 420, mixer.ear.y, mixer.ear.z + 260, 3, OPEN); }
+      if (now > this.trainAt && may('train') !== null) { this.trainAt = now + 240 + Math.random() * 200; mixer.play('train.horn', mixer.ear.x + 420, mixer.ear.y, mixer.ear.z + 260, 3, OPEN); }
     }
     this.river();
     this.fires();
