@@ -1,5 +1,5 @@
 state: done
-step: finished. 153 things for missions 2, 3 and 5 to 10. 8, 9 and 10 are in `build`; 2, 3, 5, 6 and 7 are patches in `src/client/stage/things/swaps/`, fitted to `build` c18095e.
+step: finished. 153 things for missions 2, 3 and 5 to 10. 8, 9 and 10 are in `build`; 2, 3, 5, 6 and 7 are patches in `src/client/stage/things/swaps/`, fitted to `build` b8bc33e.
 
 # The things missions play with
 
@@ -14,20 +14,18 @@ step: finished. 153 things for missions 2, 3 and 5 to 10. 8, 9 and 10 are in `bu
 | `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
 | `07-high-water.patch` | `cloud/high-water` only | brace, king post, wedge, two paddles, the jacket in the lake, and all of `07.patch` |
 | `07.patch` | `build` only | nothing |
-| `03-dine-in.patch` | `cloud/dine-in` only | the sign on the car, brushes and curtain of the car wash, washing line, shirts, tub, cable, and all of `03.patch` |
-| `03.patch` | `build` only | nothing |
-| `02.patch` | `build` and `cloud/toll-road` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
+| `03.patch` | `build` | the sign on the car, brushes and curtain of the car wash, washing line, shirts, tub, cable |
+| `02.patch` | `build` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
 | `09.patch` | `build` | nothing: one line, a real coat for the watcher on storey 12 |
 
-- **Mission 6 is not the last word.** `cloud/command-performance` had pushed nothing about mission 6 when I finished (44c49fe). `06.patch` is made on the 06.ts in `build`. If the rewrite moves these lines, the names in the README stay what they are.
+- **Mission 6 is not the last word.** `cloud/command-performance` had pushed nothing about mission 6 when I finished (e3c434d). `06.patch` is made on the 06.ts in `build`. If the rewrite moves these lines, the names in the README stay what they are.
 
 ## Tested
 
 - `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen any of them yet.
-- All six patches for `build` applied together on c18095e: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 42 pass, 11 skipped, 4 fail (1, 34, 36, 56), and exactly so without the patches. `assets/built/characters/people`, which 36 and 56 need, is not in the packs I got.
-- Mission tests with the six in, all pass: `home-court` 65, `still-water` 64, `dine-in` 70, `water` 30, `water-life` 22, `west` 11, `life-04` 43.
-- Two fail, on `build` c18095e without my patches too: `epiphany` 33 (see Needs) and `toll-road` 49 "they still ride about".
-- The two patches for branches: each on its branch merged with `build`. Where `dine-in` clashed with `build` I took the branch's side. `tsc` is clean. `dine-in` 74 of 74; `water` 37, `water-lake` 14, `water-life` 22, `water-shallows` 7, all pass. `dine-in` ran on 7eec44a, `high-water` on ae679e9.
+- All six patches for `build` applied together on b8bc33e: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 44 pass, none fails, 13 are skipped, the same as without the patches.
+- Mission tests with the six in, all pass: `toll-road` 75, `dine-in` 74, `epiphany` 70, `home-court` 65, `still-water` 64, `life-04` 43, `water` 30, `water-life` 22, `west` 11.
+- `07-high-water.patch` on its branch (ae679e9) merged with an older `build` (c18095e): `tsc` is clean; `water` 37, `water-lake` 14, `water-life` 22, `water-shallows` 7, all pass.
 - Not run again: `top-down`, `b-game` and `command`, where one test each failed on e5d77a3 with and without my patches. Nor the whole suite.
 
 ## Pictures, please
@@ -56,15 +54,14 @@ When the Mac has power again. Missions 8 to 10 as they are in `build`; the other
 20. Mission 5, the three herons at (884, -38.4, -503), (845.1, -38.6, -520) on its log, and (576, -38.5, -168): standing, then at `heron/0` + 2 s.
 21. Mission 6, act `roof`, the horns at (602.3, -19.1, 84.2) from 3 m in front of them, before and after `splice`. Horns or lamps? Is it clear that the cable is cut?
 22. Mission 6, the cage of basketballs at (577.7, -31.1, 77) from the row below, before and after `balls/go`. Are the balls in it, and does it stand on the row?
-23. Mission 3, on the branch of its author, act `wash`: from the seat of the car, between two brushes. Cloth that beats on the car, or paddles?
-24. Mission 3, the same branch: the sign on the roof from 6 m, lit and dark. Does one read a bowl of soup without a word?
+23. Mission 3, act `wash`: from the seat of the car, between two brushes. Cloth that beats on the car, or paddles?
+24. Mission 3: the sign on the roof from 6 m, lit and dark. Does one read a bowl of soup without a word?
 25. Mission 7, on the branch of its author: brace and king post from the bed of the river, night, a lamp above them. Do they hold the wall, and does the chain start at the ring?
 
 ## Needs from others
 
-- Coordinator: `05.patch` and `06.patch` onto `build`; `09.patch` is one line.
-- Author of mission 7: `07-high-water.patch`. Author of mission 3: `03-dine-in.patch`. Author of mission 2: `02.patch`.
-- Author of mission 10: `epiphany` 33 fails because `snow/trodden` has no row in section 10 of `content/missions/SIGNALS.md`. After `snow/third`: `| snow/trodden | They have been trodden down. |`
+- Coordinator: `02.patch`, `03.patch`, `05.patch`, `06.patch` and `09.patch` onto `build`. All five go in as they are.
+- Author of mission 7: `07-high-water.patch`.
 - Author of mission 6: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
 - Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All 153 together take about 0.5 s in the cloud, with a cold start.
 

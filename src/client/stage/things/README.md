@@ -18,8 +18,8 @@ Metres. What stands has its foot at the origin; what is worn or held says where 
 
 `build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 to 10
 use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. `02`, `03`, `05`, `06`, `07`
-and `09` fit `build`. `03-dine-in` and `07-high-water` are for the branches of these authors, who have written new acts since:
-each of them takes the place of the one without a name, not both. A patch that is in can be deleted.
+and `09` fit `build`. `07-high-water` is for the branch of that author, who has written new acts since: it takes the place of
+`07`, not both. A patch that is in can be deleted.
 
 ## The table
 
