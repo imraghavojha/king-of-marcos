@@ -1,5 +1,5 @@
-state: ready
-step: 4 of 4 done; your remarks on the first pictures are worked in, new pictures wanted (`build` is merged)
+state: working
+step: rooms of quad-evans, quad-flowers, quad-centennial; Evans first (record of all panels and places taken before any change)
 ## Take over
 `tools/city/heroes/landmark-supple/`, the whole folder: `model.py`, `rooms.py`, `fit.py`, `dress.py`, `outside.py`, `roof.py`, `occupied.py`, `places.py`, `lights.json`, `hero.json` (with two `cuts`), `ground.json`, `walks.json`, `falls.ts`, `NOTES.md`, `PLACES.md`. Run `python3 tools/city/heroes/landmark-supple/model.py` for `model.glb`. It needs `panes.py` beside it, and `curtains.ts` is a new check. `hero.json` now has `clear`, so run `tools/models/vegetation/settle.mjs` again.
 In `build` are steps 1 to 3. New since then: the last rooms, the set `occupied`, notes, and your remarks:
