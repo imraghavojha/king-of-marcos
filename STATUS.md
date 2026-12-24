@@ -1,4 +1,4 @@
-next, part 2 of 4, new red 2
+next, part 3 of 4, new red 3
 state: working
 step: tests of missions and lab on 4d65fd8e (cloud/next), see next-missions.txt; running. The bottle and all five car parks stay ready
 

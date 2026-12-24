@@ -3,20 +3,23 @@ Two clean checkouts in folders of their own, tools/cloud/setup.sh --no-check, pa
 
 part 1 of 4, tests/lab: 21 files, 136 tests, 134 passed, 2 failed, 0 skipped; new 2, pack 0, old 0
 part 2 of 4, tests/missions, first half: 26 files, 355 tests, 345 passed, 10 failed, 0 skipped; new 0, pack 0, old 10
-part 3 of 4, tests/missions, second half: 27 files, running, 27 files to go
+part 3 of 4, tests/missions, second half: 27 files, 407 tests, 396 passed, 11 failed, 0 skipped; new 1, pack 0, old 10
 part 4 of 4, the nine longest mission files: 9 files, running, 9 files to go
 
-NEW (2)
+NEW (3)
 lab/shape:7  02-toll-road: tools/lab/shape.ts knows what kind of play each act is
     says: 02-toll-road has acts that KINDS in tools/lab/shape.ts does not know. Add each to its line there, with its main kind of play first + actual - expected + [ + 'fare', + 'stall' + ] - []
     TEST side (the lab's table, not the game). Mission 2 has two new acts, 'fare' and 'stall'; KINDS in tools/lab/shape.ts is unchanged since the base. Two words to add there, by whoever knows their main kind of play.
 lab/shape:7  06-home-court: tools/lab/shape.ts knows what kind of play each act is
     says: 06-home-court has acts that KINDS in tools/lab/shape.ts does not know. Add each to its line there, with its main kind of play first + actual - expected + [ + 'yard' + ] - []
     TEST side (the lab's table, not the game). Mission 6 has one new act, 'yard'; the same table lacks it.
+missions/quiet-hours:53  on the real level, the thief still gets to the overpass
+    says: {"who":"thief","seed":1,"end":"STUCK in truck","sec":1500,"acts":{"home":0,"run":77,"armed":147,"truck":341},"hurtAt":168,"gunAt":148,"downs":5,"retries":1,"kills":61,"most":32,"dullest":"24 s before 70"} + actual - expected + 'STUCK in truck' - 'finished'
+    TEST or GAME: not looked at yet
 
 PACK (0): red only because a built file is not in the pack
 
-OLD (10): red on 2e34ca2f as well
+OLD (20): red on 2e34ca2f as well
 missions/life-04:230  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
 missions/c-game:18  every flag of the campaign is still earned somewhere in its mission
 missions/c-signals:9  01-quiet-hours staging cues have a description
@@ -28,3 +31,13 @@ missions/home-13:40  the driver counts aloud after every group, and never says z
 missions/home-13:52  six seconds after the tower stands, those on the deck come by themselves
 missions/home-13:60  the first act stays quiet for somebody who walks, until he is seen
 missions/home-13:68  one drives home oneself: the marker is the bus, the wreck, one at the door, and home
+missions/west:32  whoever walks onto the loop skips the student centre, and its people still wait
+missions/west:39  people can be fetched in any order, and before anybody has seen the bus
+missions/west:47  if nobody fetches them they come by themselves
+missions/west:54  a man in their way holds them up, but not for ever
+missions/west:89  the tower waits in front of the garage until somebody looks over the wall
+missions/west:99  bridge, cable, tilt, fall: every step once, and then the way is free
+missions/west:119  if nobody dares to cross, the tower does not stand there for ever
+missions/west:124  a wrecked bus is replaced, and the empty one follows whoever walks home
+missions/west:136  the empty bus waits for people on foot, but not for ever
+missions/west:146  a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
