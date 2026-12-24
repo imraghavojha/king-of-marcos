@@ -387,9 +387,9 @@ export function gateLost(c: C, still = false) {
   // Those at the ramp and the pumps, on the other side, know nothing of it.
   if (open(c) && c.elapsed > 0.5 && (c.elapsed < 14 || still)) letGo(c, 2600);
 }
-/** Somebody alone at the foot of the ramp. The men from the houses are wanted on the deck, where everybody is counted before it goes on. Those at the ramp itself stay. */
+/** One or two at the foot of the ramp. The men from the houses are wanted on the deck, where everybody is counted before it goes on. Those at the ramp itself stay. */
 export function calledUp(c: C) {
-  if (c.big || c.players.length > 1 || !c.near('foot', 26) && since(c, 'ramp/called') < 0) return;
+  if (c.big || c.players.length > 2 || !c.near('foot', 26) && since(c, 'ramp/called') < 0) return;
   if (mark(c, 'ramp/called')) { c.act({ signal: 'ramp/called' }); c.act(lines.called); }
   if (since(c, 'ramp/called') < 14) letGo(c, Infinity, (group) => group.endsWith('/street') || group === 'works');
 }

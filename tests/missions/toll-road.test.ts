@@ -449,7 +449,7 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
 });
-test('alone at the foot of the ramp: the men from the houses are called away before it begins, and those at the ramp are not', () => {
+test('one or two at the foot of the ramp: the men from the houses are called away before it begins, and those at the ramp are not', () => {
   const left = (players: number) => {
     const g = start(players, 'out'), c = g.runtime, a = g.s.army;
     hold(g, 6);
@@ -460,9 +460,9 @@ test('alone at the foot of the ramp: the men from the houses are called away bef
     hold(g, 9);
     return [near('out/street') + near('works'), near('cornermen'), g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
   };
-  const [one, two] = [left(1), left(2)];
-  assert.equal(one[0], 0, 'they run');
-  assert.ok(one[1] > 0 && two[0] > 0, `${one} | ${two}`);
+  const [one, two, three] = [left(1), left(2), left(3)];
+  assert.equal(one[0] + two[0], 0, 'they run');
+  assert.ok(one[1] > 0 && three[0] > 0, `${one} | ${two} | ${three}`);
   assert.ok(one[2] > 0, 'something to shoot with');
 });
 test('when their road is gone, whoever is still after them lets go of them', () => {

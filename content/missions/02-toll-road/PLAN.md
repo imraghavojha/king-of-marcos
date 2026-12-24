@@ -13,7 +13,7 @@ They have closed the interstate and take a toll: your car, your food, your phone
 | | Place | The goal you see or hear | True when | Recreates |
 |---|---|---|---|---|
 | 1 The line | I‑35 from the north, both decks | fires and a wall of shields across the bridge, a bell | somebody is past the wall, or down on the strip | **Kingmakers deep dive, 1:47 to 2:02, the car through a line.** 12 to 18 m/s, five to eight men per pass go up over the hood, a pistol fires over the door, the car dents and keeps driving |
-| 2 The strip | frontage road, burger place, car wash, motel car park | the only lit sign west of the bridge, a car horn under it | somebody is inside with them | **Left 4 Dead 2, Dead Center 2, the streets.** You see the shop across the car park long before you get there; three ways round the cars |
+| 2 The strip | frontage road, burger place, car wash, motel car park | the only lit sign west of the bridge, a car horn under it | everybody is out, Harold too | **Left 4 Dead 2, Dead Center 2, the streets.** You see the shop across the car park long before you get there; three ways round the cars |
 | 3 Ines | the interstate south of the bridge, twenty-one stopped cars | a drum with a fire, lanterns between the cars, one car with a light on inside | she is back with the others | **The queue on the bridge in every film about the end of the world,** but with somebody still in it, and two men who knock |
 | 4 The batteries | the burger place again, dark now, hoods up | a hand cart by the fence, two open hoods | both cars start | **Left 4 Dead 2, the gas cans:** one has his hands full, the others see to it that he gets there |
 | 5 Be counted | in front of the two cars, in their headlights | a lantern and a man with a list coming along the road | the receipt is written, or somebody has raised a gun | **the queue at any counter,** with axes |
@@ -55,6 +55,9 @@ A column on the bridge, forty-two and an officer, that never gets across.
 | do not pay, and do not take the receipt | Ines offers sixty burgers, and Rosa takes the paper |
 | never push | Walt gets out after 14 s and does it alone |
 | drive the family’s car through the gate themselves | it dies under them, or they are through before it notices |
+| come to the gate in a car that cannot pull | Walt brings his |
+| never knock at Harold’s fridge | Rosa does |
+| push for too long | everybody gets out from under the blankets and pushes |
 | go to the motel at once | the act moves there, and the cars come to them |
 | shoot from the bank for ten minutes | the wall sends riders round both sides |
 | lose every car of the convoy | the people run the rest |

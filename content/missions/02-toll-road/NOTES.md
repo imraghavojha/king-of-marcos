@@ -15,6 +15,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `ines.ts` | The one who is missing: the queue from the south, who goes through it, the two who knock, her way home on foot or in a car |
 | `cart.ts` | The batteries: the cart, the two hoods, and Walt, who does all of it if nobody else does |
 | `fare.ts` | Be counted: the clerk, the row, the price, the receipt; how the truce ends, and what the receipt is good for at the gate |
+| `harold.ts` | Ten in the dining room, and Harold in the walk-in: asked for, knocked at, and what he says |
 | `stall.ts` | The first car dies in the opening: pushing it by hand, with a bumper, or Walt |
 | `life.ts` | Ten small things that go on without anybody. See below |
 | `fires.ts`, `lines.ts` | Fires; what is said |
@@ -42,7 +43,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | Act | Kind of play |
 |---|---|
 | `line` | driving |
-| `strip` | driving, or a fight on foot; a question at the door |
+| `strip` | driving, or a fight on foot; a question at the door; fetching Harold |
 | `ines` | sneaking, pretending, or a fight; then a rescue and an escape |
 | `batteries` | hauling and repairing, holding a place |
 | `fare` | talking and pretending, nobody shoots |
@@ -62,6 +63,13 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **After a paid `fare` nobody fights.** The clerk's men stay beside the cars, and the men under the bridge look away (`honoured`), until the chain rattles or a shot falls.
 - **The gate jams after the first pull** (`jams` in `road.ts`): the wicket falls, the leaves catch in one another. The truck alone needs 22 s more. Through the hole and at the winch it is 6 s. Before, a paid-up game was through the gate in 27 s.
 - **The convoy's rescue jump and `stall`.** A car stuck for six seconds is put onto the next point of its way, and the one after the gate is 46 m further on. So in `stall` a car that is held up within 19 m before the opening dies where it is.
+- **The first pull takes the chain off.** It hooked the small door, and comes away with it. So it has to be hung on the big leaves; after 14 s Walt does it. The truck stops dead: with its speed kept it shot 250 m down the road.
+- **Walt brings his car** (`brings`). Only a pickup or the big car can pull. Whoever comes to the gate in the sedan or on foot had no chain, and the lab's players fought beside the winch for three minutes. After 9 s he drives up beside the hook, and after 12 more he hangs it on.
+- **He takes the brick** (`fare/brick`). With a brick in the hand the use key beside a car means the pedal and not the door, so nobody got in after the counting. That cost four minutes in one game.
+- **Everybody pushes after 26 s** (`stall/all`): Ines calls the people out from under the blankets. So `stall` never takes a minute.
+- **Something to shoot with where the game is saved:** a box in `stall`, one with a bandage at the start of `out`, one at the foot of the ramp. A save with 4 or 18 rounds in it, and the next box behind the enemy, sent one game in eight round in circles: with an empty gun one only runs.
+- **For one or two at the foot of the ramp the men from the houses are called up** (`calledUp`). Those at the ramp stay. From three players on nobody is called.
+- **Harold only sits there in his own act.** Whoever has let them out from elsewhere finds him among the others.
 - **Nobody is sent after somebody who pushes alone.** Those whom the falling gate has woken are enough. From two players on somebody comes from behind.
 - **No horses at the gate** (`under` in place of `push`). One rider after another was the whole fight, up to 3:46.
 - **A new act brings new people into the streets.** `<act>/street` in the lab's lists is the engine's own. Two more acts were two more helpings of them. `quiet: true` keeps them out until `{ director: true }`.

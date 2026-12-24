@@ -149,7 +149,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | stall/walt | Nobody has pushed for 14 s, so Walt does. |
 | stall/all | It takes too long: the people under the blankets get out and push as well. |
 | stall/starts | It catches. |
-| ramp/called | Somebody alone stands at the foot of the ramp: the men from the houses are called up onto the deck and run. |
+| ramp/called | One or two stand at the foot of the ramp: the men from the houses are called up onto the deck and run. |
 | convoy/go | The two cars start. |
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
