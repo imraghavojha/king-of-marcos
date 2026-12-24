@@ -367,7 +367,7 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | help/student | The loudspeakers whistle and give an order, in a voice that is not theirs. Everybody of theirs stops and looks up. |
 | dogs/loose | A door bangs in the north, and claws on maple. |
 | dogs/home | Two dogs run past everybody to the pen that is open, and lie down. |
-| front/locked | A chain round the handles of the front doors, and fists on the other side. |
+| front/locked | A chain round the handles of the front doors, and fists on the other side. Once in the dark in every game, and at the last pen if the janitor is out. |
 | pens/open | All four gates lie in the straw. |
 | host/returns | A long low horn from the west, three times. That many feet can be felt in the seats. |
 | dock/ram | The planks across the loading door jump and dust comes from the lintel. |
