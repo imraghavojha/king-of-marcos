@@ -60,3 +60,9 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | reading room west | -13.33 | -16.5 | 139.72 |  |
 | roof of the upper block | -25.78 | -12.1 | 137.47 |  |
 | roof over the lawn wing | 1.06 | -16.5 | 113.39 |  |
+
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`outside` 10, `walk` 4

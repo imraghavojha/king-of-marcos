@@ -72,6 +72,7 @@ def build(g):
     z = [max(L + 0.4, raw(9.05, y) + 0.3) for y in (YS + 0.1, 22.6, 25.0)]; s.wall([(9.0, YS + 0.1), (9.0, 22.6), (9.0, 25.0)], L - 0.7, z, 0.32, BRICK2, CAP); s.wall([(9.0, 25.0), (5.6, 25.0)], L - 0.7, [z[-1], max(L + 0.3, raw(5.6, 25.2) + 0.25)], 0.32, BRICK2, CAP)
     ends = [leg(f"os.p{i}", x, y, L - 0.3, F1 - 0.22) for i, (x, y) in enumerate(((-2.1, 13.0), (-2.1, 14.5), (-0.3, 14.5)))]; kit.slab("os.land", -2.3, YD, 0.0, 14.7, F1, 0.22, "slab", 1, PAVE, CONC, edge=CONC, inside=False, supports=",".join(ends)); run = 4.4 / math.tan(math.radians(34))
     outdoors(b.stairs("os.a", (-1.05, 14.7 + run, L), (-1.05, 14.7, F1), 1.7, 0, open_sides=(1, -1), **look)); rail("os1", (-2.25, YD + 0.05), (-2.25, 14.65), F1, supports="os.land"); rail("os2", (-2.25, 14.66), (-1.95, 14.66), F1, supports="os.land")
+    z0 = land(-3.4, 26.4); n = max(3, round((L - z0) / 0.17) + 1); s.steps((-3.4, 24.8 + 0.33 * (n - 1), z0), (-3.4, 24.8, L), 4.0, n, CONC, deep=0.5)
     # West porch under its balcony.
     s.pad(-36.6, -4.4, XW, 3.3, L, 0.8, PAVE, CONC); legs = [leg(f"wp.{i}", -36.3, y, L - 0.6, F1 - 0.3, 0.5, BRICK) for i, y in enumerate((-4.1, 3.0))]
     for i, (y0, y1) in enumerate(((-4.8, -0.75), (-0.75, 3.3))): kit.slab(f"wb.{i}", -36.6, y0, XW, y1, F1, 0.3, "slab", 1, PAVE, CONC, edge=CONC, inside=False, supports=f"{legs[i]},vw.0.0")
@@ -131,6 +132,13 @@ def roof(g, rail, leg):
     for q in kit.panels:
         if q.name.startswith("ts.p"): q.props["storey"] = 3
     kit.slab("ts.t", xa - run - 1.6, 3.33, xa - run, y + 0.72, zt, 0.16, "steelDeck", 3, look["tread"], look["under"], edge=IRON, inside=False, supports=",".join(ps)); outdoors(b.stairs("ts.a", (xa, y, F2), (xa - run, y, zt), 1.3, 3, **look)); outdoors(b.rail("ts.r", (xa - run - 1.55, y + 0.68), (xa - run, y + 0.68), zt, 3, 1.05, IS, supports="ts.t")); outdoors(b.rail("ts.q", (xa - run - 1.55, 3.4), (xa - run - 1.55, y + 0.68), zt, 3, 1.05, IS, supports="ts.t"))
+    # From the lawn-side roof on to the high one, along its blank north wall.
+    y = -0.85; zt = RA + 0.4; zz = F3; xa = -2.6; run = (zt - zz) / math.tan(math.radians(36)); xb = xa + run; ps = [leg(f"tu.p{i}", x, yy, F3, zt - 0.16, 0.12, IRON) for i, (x, yy) in enumerate(((xb + 0.1, y + 0.6), (xb + 1.5, y + 0.6), (xb + 0.1, y - 0.6), (xb + 1.5, y - 0.6)))]
+    for q in kit.panels:
+        if q.name.startswith("tu.p"): q.props["storey"] = 3
+    kit.slab("tu.t", xb, y - 0.72, xb + 1.6, 0.0, zt, 0.16, "steelDeck", 3, look["tread"], look["under"], edge=IRON, inside=False, supports=",".join(ps)); outdoors(b.stairs("tu.a", (xa, y, zz), (xb, y, zt), 1.3, 3, **look)); outdoors(b.rail("tu.r", (xb, y - 0.68), (xb + 1.55, y - 0.68), zt, 3, 1.05, IS, supports="tu.t")); outdoors(b.rail("tu.q", (xb + 1.55, y - 0.68), (xb + 1.55, -0.05), zt, 3, 1.05, IS, supports="tu.t"))
+    # Inside each parapet a step down to the roof.
+    for i, (x0, y0, x1, y1, z) in enumerate(((xb - 0.1, 0.02, xb + 1.6, 1.0, RA), (-31.4, 2.2, -29.4, 3.3, F3))): q = crew.thing("roofstep", (x0 + x1) / 2, (y0 + y1) / 2, z, x1 - x0, y1 - y0, 0.25, 5 if z == RA else 3, kind="floor", build="steelDeck", inside=False); q.box((-(x1 - x0) / 2, -(y1 - y0) / 2, 0), ((x1 - x0) / 2, (y1 - y0) / 2, 0.25), "corrugated#6d7070@0.5", "z-")
     for x, y in ((-24.0, 9.6), (-12.0, 8.6)): crew.s.patio(x, y, F2, 0.4 * x, 3)
 
 

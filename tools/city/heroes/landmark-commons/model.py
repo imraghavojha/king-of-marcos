@@ -188,7 +188,7 @@ wall("k1", (X1, YS + 0.4), (X1, Y5), F, TOP, 2, [D(5.0, 1.3), D(13.0, 1.3), D(22
 wall("p1", (PX0 + 0.1, YR), (PX1 - 0.1, YR), F, U - 0.3, 2, [A(2.0, 1.7, 1.75), A(5.78, 2.6, 1.7), A(10.2, 2.2, 1.7)]); wall("p2", (PX0 + 0.12, YR + 0.15), (PX0 + 0.12, 23.6), F, U - 0.3, 2, [D(3.6, 1.2)]); wall("p3", (PX1 - 0.2, YR + 0.15), (PX1 - 0.2, YP), F, U - 0.3, 2)
 wall("cl", (XW + 0.3, YC - 0.1), (X3 - 0.3, YC - 0.1), C, F - 0.3, 0, build="concrete", look=RAWL, step=5)
 # Upstairs in the pavilion.
-wall("u1", (PX0 + 0.1, YR), (PX1 - 0.1, YR), U, 10.5, 3, [D(1.9, 1.2), D(5.9, 1.2), D(9.75, 1.3, leaf=None)], 0.2); b.partition("u2", (2.0, YR + 0.1), (2.0, YB - 0.1), U, 10.5, 3, [D(3.4, 1.2)]); b.partition("u3", (6.28, YR + 0.1), (6.28, YB - 0.1), U, 10.5, 3)
+wall("u1", (PX0 + 0.1, YR), (PX1 - 0.1, YR), U, 10.5, 3, [D(1.9, 1.2), D(5.9, 1.2), D(9.06, 1.3, leaf=None)], 0.2); b.partition("u2", (2.0, YR + 0.1), (2.0, YB - 0.1), U, 10.5, 3, [D(3.4, 1.2)]); b.partition("u3", (6.28, YR + 0.1), (6.28, YB - 0.1), U, 10.5, 3)
 
 # ---- Stairs.
 IR = {"top": "steel#8f9396@0.2", "bars": "steel#4a4c50@0.2", "steel": True}; WD = {"top": "planks#4a3322@0.1", "bars": IRON, "steel": True}
@@ -244,5 +244,7 @@ outside.build(globals())
 if "--bare" not in sys.argv:
     import dress  # noqa: E402
     dress.build(globals())
+P.sills(h, sh, pv, lw, kit.upper)
+q = kit.panel("sill.stair", "parapet", "steelDeck", (7.14, YR + 0.12, U - 0.043), 0, 0, (1.45, 0.1, 0.44), 3, supports="u.2"); q.mesh((7.14, YR + 0.12, U)).box((-0.72, -0.22, -0.05), (0.72, 0.22, 0.007), "planks#6d4a30@0.3", "z-")
 P.far_away(h, sh, pv, lw, kit.upper, also=("bal.",))
 h.finish()

@@ -506,6 +506,15 @@ def tray(m, at, right, up, w, h, tone="steel#b4b8b9@0.22", bend=0.05):
     for u, v in ((-a + 0.03, -b + 0.03), (a - 0.03, -b + 0.03), (a - 0.03, b - 0.03), (-a + 0.03, b - 0.03)): m.quad(at_(u - 0.011, v - 0.011, 0.02), at_(u + 0.011, v - 0.011, 0.02), at_(u + 0.011, v + 0.011, 0.02), at_(u - 0.011, v + 0.011, 0.02), "steel#b08a3c@0.2", n)
 
 
+def sills(h, *shells):
+    """A steel threshold in every outer doorway: it closes the slot between the paving outside and the floor inside."""
+    kit = h.kit; faces = [(f, w) for sh in shells for f, *_ in sh.runs for w in list(kit.panels) if w.kind == "wall" and w.name.startswith(f"{f.name}.") and w.props.get("opening")]
+    for f, w in faces:
+        a, z0, c, z1 = w.props["opening"]
+        if z1 - z0 < 1.9 or (z0 > -0.5 and not any(q.kind == "door" and q.name == w.name + "d" for q in kit.panels)): continue
+        t = w.props["size"][2]; m = (a + c) / 2; x, y = w.center[0] + f.dir[0] * m - f.dir[1] * (t / 2 - 0.13), w.center[1] + f.dir[1] * m + f.dir[0] * (t / 2 - 0.13); z = w.center[2] + z0; p = kit.panel(f"sill.{w.name}", "parapet", "steelDeck", (x, y, z - 0.043), f.yaw, 0, (c - a, 0.1, 0.4), w.props["storey"], supports=w.name); p.mesh((x, y, z)).box((-(c - a) / 2, -0.2, -0.05), ((c - a) / 2, 0.2, 0.007), "steel#6f7274@0.35", "z-")
+
+
 def far_away(h, *shells, also=()):
     """What stands beyond 300 m: every outer wall as one sheet to a storey with its window bands, every roof as it lies, the tiles."""
     def draw(m):

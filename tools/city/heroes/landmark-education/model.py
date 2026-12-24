@@ -101,11 +101,11 @@ UND = "ceilingTile#dcd9cf@0.12"; VINYL, SLATE_, OAKF, CARPET, SCREED = "tileFloo
 P_("g", (XW + 0.05, 3.4, 0.05, YD - 0.05), L, 0.4, "slab", 0, VINYL, None); P_("ga", (0.05, 3.4, XE - 0.05, YS - 0.05), L, 0.4, "slab", 0, VINYL, None); P_("gs", (16.64, 0.05, XE - 0.05, 3.4), L, 0.4, "slab", 0, SCREED, None); P_("gv", (XW + 0.02, -3.35, -24.0, 3.4), L, 0.4, "slab", 0, VINYL, None)
 P_("h", (XW + 0.05, 3.4, 0.05, YD - 0.05), F1, 0.3, "slab", 1, SLATE_, UND); P_("ha", (0.05, 3.4, XE - 0.05, YS - 0.05), F1, 0.3, "slab", 1, SLATE_, UND, holes=[H1]); P_("hs", (16.64, 0.05, XE - 0.05, 3.4), F1, 0.3, "slab", 1, SCREED, UND, holes=[H2]); P_("hv", (XW + 0.02, -3.35, -24.0, 3.4), F1, 0.3, "slab", 1, SLATE_, UND)
 P_("he", (-33.6, YU + 0.03, 16.54, -3.4), F1, 0.4, "slab", 0, SLATE_, None); P_("hf", (-24.0, -3.4, 16.54, 3.4), F1, 0.4, "slab", 0, SLATE_, None)
-P_("ib", (-33.25, -3.4, -13.4, 3.28), F2, 0.3, "slab", 1, CARPET, UND); P_("ih", (-13.4, YU + 0.03, -4.5, 3.4), F2, 0.3, "slab", 1, OAKF, UND, holes=[H3]); P_("ic", (-4.5, YU + 0.03, 16.54, 3.4), F2, 0.3, "slab", 1, SCREED, UND)
+P_("ib", (-33.25, -3.4, -13.4, 3.28), F2, 0.3, "slab", 1, CARPET, UND); P_("ih", (-13.4, YU + 0.03, -4.5, 3.4), F2, 0.3, "slab", 1, OAKF, UND, holes=[H3]); P_("ic", (-4.56, YU + 0.03, 16.54, 3.4), F2, 0.3, "slab", 1, SCREED, UND)
 P_("ia", (XA + 0.05, 3.4, XE - 0.05, YR - 0.05), F2, 0.3, "slab", 2, CARPET, UND, holes=[H1], edge=CONC, step=4.8); P_("is", (16.64, 0.05, XE - 0.05, 3.4), F2, 0.3, "slab", 2, SCREED, UND, holes=[H2])
 P_("lkf", (13.5, -23.95, 16.52, YU + 0.03), F2, 3.8, "slab", 0, OAKF, None); P_("lkt", (13.5, -28.85, 16.54, -27.0), F2 + 2.0, 5.8, "slab", 0, OAKF, None)
 P_("j", (XA + 0.05, 0.05, XE - 0.05, YR - 0.05), F3, 0.3, "slab", 3, OAKF, UND, holes=[H1, H2], step=4.8)
-rf = dict(kind="roof", shown=True); P_("rd", (XW + 0.05, 3.4, XA, YD - 0.05), F2, 0.3, "slab", 2, "gravelRoof#b9a894@0.35", UND, **rf); P_("rb", (-33.6, YU + 0.05, 16.54, 0.0), F3, 0.3, "steelDeck", 2, RED, UND, **rf); P_("rc", (-33.25, 0.0, XA, 3.28), F3, 0.3, "steelDeck", 2, RED, UND, **rf); P_("rl", (13.5, -28.85, 16.54, YU), 8.75, 0.25, "steelDeck", 1, RED, UND, **rf)
+rf = dict(kind="roof", shown=True); P_("rd", (XW + 0.05, 3.28, XA + 0.05, YD - 0.05), F2, 0.3, "slab", 2, "gravelRoof#b9a894@0.35", UND, **rf); P_("rb", (-33.6, YU + 0.05, 16.54, 0.0), F3, 0.3, "steelDeck", 2, RED, UND, **rf); P_("rc", (-33.25, 0.0, XA, 3.28), F3, 0.3, "steelDeck", 2, RED, UND, **rf); P_("rl", (13.5, -28.85, 16.54, YU), 8.75, 0.25, "steelDeck", 1, RED, UND, **rf)
 P_("ra", (XA + 0.05, 0.05, XE - 0.05, YR - 0.05), RA, 0.3, "steelDeck", 4, RED, UND, holes=[H2], step=4.8, **rf)
 for k, (z0, z1) in enumerate(((L, F1), (F1, F2), (F2, F3))): switchback(h, f"sA{k}", S1, 0, 0, z0, z1, k, rail=IR)
 for k, (z0, z1) in enumerate(((L, F1), (F1, F2), (F2, F3), (F3, RA + 0.02))): switchback(h, f"sB{k}", S2, 0, 0, z0, z1, k, rail=IR)
@@ -156,8 +156,8 @@ wall("k0p", (16.7, 3.5), (XE - 0.1, 3.5), L, 0, [D(1.2, 1.3), D(8.6, 1.9, **OPEN
 wall("k1s", (XW + 0.1, 6.0), (0.35, 6.0), F1, 1, [D(3.4, 1.4), D(10.0, 1.4), D(17.2, 1.4), D(24.4, 1.4)]); wall("k1t", (3.75, 6.0), (XE - 0.1, 6.0), F1, 1, [D(2.0, 1.4), D(8.4, 1.4), D(16.6, 1.4), D(22.0, 1.4), D(30.2, 1.4)])
 wall("k1p", (16.7, 3.5), (XE - 0.1, 3.5), F1, 1, [D(1.2, 1.3), D(8.6, 1.9, **OPEN), D(13.0, 1.2), D(18.0, 1.2)]); wall("k1n", (-24.0, 3.5), (16.5, 3.5), F1, 0, [D(4.4, 1.4), D(15.0, 3.2, 2.6, **OPEN), D(20.6, 1.9, **OPEN), D(25.4, 1.2), D(30.9, 1.2), D(37.0, 1.3)], QUIET)
 # Third level: entrance hall from the lawn, corridor of the upper block, hall of tables.
-wall("k2n", (-4.4, 3.5), (16.5, 3.5), F2, 2, [D(4.0, 1.6), D(16.0, 1.6)]); wall("k2p", (16.7, 3.5), (XE - 0.1, 3.5), F2, 2, [D(1.2, 1.3), D(8.6, 1.9, **OPEN), D(13.0, 1.2), D(18.0, 1.2)]); wall("k2s", (3.75, 6.0), (XE - 0.1, 6.0), F2, 2, [D(1.9, 1.8, **OPEN), D(6.6, 1.2), D(13.6, 1.2), D(20.8, 1.2), D(27.9, 1.8, **OPEN)], QUIET)
-wall("k2h", (-4.5, YU + 0.45), (-4.5, 3.4), F2, 1, [D(1.3, 1.8, **OPEN), D(9.0, 1.9), D(18.6, 1.4)]); wall("k2w", (-13.4, YU + 0.45), (-13.4, 3.2), F2, 1, [D(2.6, 1.5), D(11.6, 1.5), D(18.6, 1.5)], LOOK, kind="wall"); wall("k2l", (-33.2, -3.4), (-13.5, -3.4), F2, 1, look=LOOK, kind="wall"); wall("k1l", (-33.2, -3.4), (-13.5, -3.4), F1, 0, [D(2.9, 1.5)], LOOK, kind="wall"); wall("k2c", (-4.4, -15.3), (13.4, -15.3), F2, 1, [D(4.4, 1.6), D(12.6, 1.6)])
+wall("k2n", (-2.5, 3.5), (16.5, 3.5), F2, 2, [D(2.1, 1.6), D(14.1, 1.6)]); wall("k2x", (-4.5, -0.6), (-2.5, -0.6), F2, 1); wall("k2y", (-2.5, -0.6), (-2.5, 3.4), F2, 1); wall("k2p", (16.7, 3.5), (XE - 0.1, 3.5), F2, 2, [D(1.2, 1.3), D(8.6, 1.9, **OPEN), D(13.0, 1.2), D(18.0, 1.2)]); wall("k2s", (3.75, 6.0), (XE - 0.1, 6.0), F2, 2, [D(1.9, 1.8, **OPEN), D(6.6, 1.2), D(13.6, 1.2), D(20.8, 1.2), D(27.9, 1.8, **OPEN)], QUIET)
+wall("k2h", (-4.5, YU + 0.45), (-4.5, -0.6), F2, 1, [D(1.3, 1.8, **OPEN), D(7.0, 1.9), D(16.0, 1.4)]); wall("k2w", (-13.4, YU + 0.45), (-13.4, 3.2), F2, 1, [D(2.6, 1.5), D(11.6, 1.5), D(18.6, 1.5)], LOOK, kind="wall"); wall("k2l", (-33.2, -3.4), (-13.5, -3.4), F2, 1, look=LOOK, kind="wall"); wall("k1l", (-33.2, -3.4), (-13.5, -3.4), F1, 0, [D(2.9, 1.5)], LOOK, kind="wall"); wall("k2c", (-4.4, -15.3), (13.4, -15.3), F2, 1, [D(4.4, 1.6), D(12.6, 1.6)])
 # Top level: glass and shelves instead of a corridor.
 wall("k3p", (16.7, 3.5), (XE - 0.1, 3.5), F3, 3, [D(1.2, 1.3), D(8.6, 1.9, **OPEN), D(13.0, 1.2), D(18.0, 1.2)], BOOKS)
 
@@ -178,5 +178,6 @@ for p in kit.panels:
     if fam not in ("h", "ha", "hs", "hv", "ib", "ih", "ic", "ia", "is", "j", "rd", "rb", "rc", "ra"): continue
     x, y = p.center[:2]; z = p.center[2]; near = [c for c in COLS if -0.2 < z - c[3] < 0.4]; row = min(near, key=lambda c: abs(c[2] - y) + 0.12 * abs(c[1] - x))[2]
     p.props["supports"] = ",".join(c[0] for c in sorted((c for c in near if abs(c[2] - row) < 0.1), key=lambda c: abs(c[1] - x))[:2])
+P.sills(h, UP, LA, LD, LB, LV, LK, PN)
 P.far_away(h, UP, LA, LD, LB, LV, LK, PN, also=("ia.",))
 h.finish()
