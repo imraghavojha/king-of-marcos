@@ -1,5 +1,5 @@
 state: working
-step: mission 6: the way in and all five changes of the critic are in, 70 tests pass. Missing: lab, curve, moments and net on the new state, the smaller points, save and restore in every act, NOTES and PLAN. Then mission 8.
+step: waiting for the final commit of the new walk, for my share of the lab. Mission 6: the way in and the critic's five are in and pushed (b3ec14cc), 70 of 70 of its tests pass. Not measured since the critic's five: lab, curve, moments, net, all only on the final walk. Not done: the smaller points, save and restore in every act, NOTES and PLAN. Then mission 8, `sparks` first.
 
 ## Missing in build, from my last work on mission 8
 `build` has it up to 84dcc149. Four commits after that are not in it, and are merged into this branch:
@@ -30,4 +30,7 @@ And: `ready` is no longer 104 s for everybody. It ends 12 s after the last of th
 Mission 6 as it was, on 30f4a17d: 64 of 65 tests (the cameras of the film failed: the test was older than the scene, mended), 28 of 30 lab games finish, the stranger lost in 7 acts.
 ## Pictures, please
 ## Needs from others
+- **Set pieces (the act `board` of mission 6)**: `fall.ts`, `board.ts`, `army.ts`, the entry `board` in `index.ts`, and the board in `src/client/stage/missions/06.ts` are yours from now on. I have nothing unpushed in them, b3ec14cc is all of it. No fault to report yet: the lab has not played `board` since b3ec14cc.
 ## Open
+- Mission 8, before `swords` gets shorter, as a commit of its own: the player who shoots elsewhere sees `sparks` (big.ts:81) for 28 % of its 10.0 s with the new walk (ec0bb15b). It has to be more than half, with room to spare, on seeds 1 to 3 (`npm run lab -- moments 08`).
+- Not mine, leave alone: the drawing function Residents adds to `06.ts` and to `08.ts`.
