@@ -1,5 +1,5 @@
 state: working
-step: downs on the second new walk, 28841ca6: 6 of my 8 missions played (education-commons has 09 to 16)
+step: downs on the second new walk, 28841ca6: 7 of my 8 missions played (education-commons has 09 to 16)
 
 ## Downs on the second new walk, 28841ca6, missions 01 to 08
 Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act.
@@ -12,7 +12,8 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 | 04-new-year | ▲ **3.8** (3.5 / 4.0) | ▼ **0.9** (0.3 / 1.5) | **2.3** (1.9 / 2.8) | ▼ **1.7** (1.1 / 2.4) | 17:13 / 20:00 (to the end: yes / no) | 14:43 / 13:22 | 2 / 2 | no / 2 |
 | 05-still-water | ▼ **0.9** (1.7 / 0.0) | ▼ **0.1** (0.0 / 0.3) | ▼ **0.0** (0.0 / 0.0) | ▼ **0.3** (0.3 / 0.3) | 11:47 / 10:44 | 8:08 / 9:18 | no / no | no / no |
 | 06-home-court | ▼ **0.4** (0.0 / 0.8) | ▼ **0.0** (0.0 / 0.0) | ▼ **0.9** (0.8 / 0.9) | ▼ **0.0** (0.0 / 0.0) | 10:47 / 11:52 | 8:37 / 8:57 | no / no | no / no |
-| **all 6** | **1.9** | **0.6** | **1.1** | **1.0** | | | | |
+| 08-command-performance | **1.1** (2.0 / 0.0) | **2.3** (1.2 / 3.6) | ▼ **0.96** (0.0 / 2.1) | ▼ **1.9** (2.5 / 1.1) | 10:09 / 8:26 | 10:49 / 10:32 | no / no | 2 / 2 |
+| **all 7** | **1.8** | **0.8** | **1.1** | **1.1** | | | | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
@@ -22,6 +23,7 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 - **04-new-year** alone too many, 3.8: `The bowl` 14; with four too few, 0.9: `The bowl` 10.
 - **05-still-water** alone too few, 0.9: `lake` 1, `sky` 1; with four too few, 0.1: `ride` 1.
 - **06-home-court** alone too few, 0.4: `keys` 1; with four too few, 0.0: nobody goes down at all.
+- **08-command-performance** inside, alone and with four.
 
 **Not to the end in 20 minutes** (on ec0bb15b every game reached it): 01-quiet-hours alone, seed 2: stopped in `drive`; longest in `drive` 11:47 and `home` 3:00; 2 downs, helped 2 times. 02-toll-road alone, seed 1: stopped in `motel`; longest in `gate` 10:32 and `out` 5:33; 11 downs, helped 4 times. 04-new-year alone, seed 2: stopped in `The road`; longest in `The bowl` 13:23 and `The road` 4:13; 8 downs, helped 2 times.
 
