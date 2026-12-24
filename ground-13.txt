@@ -2,7 +2,14 @@ Lab, mission 13, on tonight's ground: 352bcf3e (cloud/trial-ground), 24 December
 Played with npm run lab -- 13 --budget 1700, because the plain command stops after 80 s, before most of its 43 games.
 
 WHAT IT SAYS
-(why the moments and the strangers do worse than on de81cabf is being played on the old ground now, and follows)
+- Finished: 36 of 43. The seven who did not are the big-moment players; they did not finish on de81cabf either (there 14 of 21, one seed, 15 minutes).
+- Standstills and falls, by the lab's own rules: none. Nobody stuck, below the ground or inside a wall; no goal without a way on foot; no soldier frozen. de81cabf: none either.
+- The seven big-moment players do no worse because of the ground: the same eight games on the OLD ground (68b1e00a, the same simulation, the old pack) end the same way, 0 of 7. That output stands at the end.
+- Strangers, who do not look at the marker, reach the end 2 of 2 but lose their way at (-399, 0, -27) rain, 5:35, 195 m to go, and (-598, 13, -49) tower, 14:40, 82 m to go. On de81cabf the tower lost them too, at (-577, 14, -60)
+  and (-575, 14, -58); rain did not. The strangers have not been played on the old ground, so I do not know whether rain comes from the ground or from the newer mission code.
+- Newly blocked, measured on the ground itself and not by a game: 188 of 366,808 m2 where one could stand are now inside the new stone sides of stairs, nearly all around the library stairs, (-498, 5, 67) to (-456, 3, 54). The largest patch
+  is 18.5 m2. Real legs put down at seven of them walk out again, and from the start everything else is still reached. The step size of this search is half a metre.
+- No game here is a film: the newer film player has made none of these numbers.
 
 THE WHOLE OUTPUT
 
@@ -46,3 +53,31 @@ stranger 1: found the way in 3 of 5 acts. rain NOT alone (6:09), queue alone (4:
   8  stranger lost       tower                       2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 82 m to go. Followed light "way" 14x, light "life/sign" 9x, light "floor2fire" 5x. At the goal there is no light, nobody looks there and no voice comes from there   (-598, 13, -49) 14:40 stranger 1
 
 43 games, 344 minutes of play in 841 s (2496 s of computing). Lists: content/missions/<mission>/LAB.md
+
+
+THE BIG MOMENTS ON THE OLD GROUND, npm run lab -- 13 --only moments --budget 600 on 68b1e00a, the whole output
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 13 --only moments --budget 600
+
+Up to 8 games on build 4d176ec6-2236b22b
+........
+
+13-bus-loop
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+moment, looks away        0 of 1                       0      0      0.0   2
+moment, plays along       0 of 1                       0      0      0.0   2 3 4 5
+moment, stops             0 of 1                       0      0      0.0   2
+moment, runs back         0 of 1                       0      0      0.0   2 3 6
+moment, shoots elsewhere  0 of 1                       0      0      0.0   2
+moment, goes down         0 of 1                       0      0      0.0   2 3 4 5
+control                   1 of 1                       2      9      5.6   
+moment, stays behind      0 of 1                       0      0      0.0   1
+  1  moment never began  tower                       1 games   nothing big began for whoever stays behind   (-605, 25, -40) 4:00 moment, stays behind 1
+  2  moment missed       tower                       6 games   "street" missed by whoever looks away, plays along, stops, runs back, shoots elsewhere, goes down. plays along: "street" in sight for 0% of the 4.2 s, more than half is needed   (-609, 25, -41) 1:11 moment, plays along 1
+  3  moment missed       tower                       3 games   "comes" missed by whoever plays along, runs back, goes down. plays along: "comes" in sight for 46% of the 11.0 s, more than half is needed   (-612, 25, -38) 1:17 moment, plays along 1
+  4  moment missed       tower                       2 games   "falls" missed by whoever plays along, goes down. plays along: "falls" in sight for 35% of the 5.2 s, more than half is needed   (-610, 24, -47) 2:01 moment, plays along 1
+  5  moment missed       tower                       2 games   "look back" missed by whoever plays along, goes down. plays along: "look back" in sight for 11% of the 6.0 s, more than half is needed   (-614, 25, -42) 2:06 moment, plays along 1
+  6  moment missed       tower                       1 games   "tips" missed by whoever runs back. runs back: "tips" in sight for 31% of the 3.4 s, more than half is needed   (-612, 25, -43) 2:29 moment, runs back 1
+
+8 games, 28 minutes of play in 248 s (517 s of computing). Lists: content/missions/<mission>/LAB.md
