@@ -1,5 +1,29 @@
 state: ready
-step: the shape of all sixteen missions on f295c93c: curves and numbers in curves/, table and one sentence for each mission below
+step: first half ready: missions 5, 6 and 9 again on b065ab1d, new beside old. Second half in work: tools/lab/shape.ts
+
+## Measured: missions 5, 6 and 9 again, on b065ab1d
+The same tools and seeds as for the table of all sixteen below: `curve --seeds 2` and `numbers`. Raw outputs, data and pictures in `curves/new/`. All six calls ran to their end; `numbers` for 5 and 9 ended with code 1, because of a row that is BAD ("wounds without a tell").
+
+Columns as below, seed 1 / seed 2.
+
+| mission | curve | unaided | acts | kinds of play | longest of one kind of play | longest of one fight | longest at one thing | longest silence | big moment |
+|---|---|---|---|---|---|---|---|---|---|
+| 05-still-water, f295c93c | 3:45 / 3:28 | 3:45 / 3:27 | 5 | 4: sneaking, escaping, sabotage, driving | 1:18 sneaking, `hall` / 1:07 sneaking, `hall` | 0:20, `hall` / 0:20, `hall` | driving 2:11, `far` | 5 s, `far` / 6 s, `far` | 0:43–1:26 / 0:29–1:16 (`hall`) |
+| **05-still-water, new** | 9:23 / 10:02 | 9:23 / 10:01 | 11 | 7: pretending, sneaking, escaping, sabotage, driving, rescue, climbing | 2:25 rescue, `house` / 1:59 climbing, `ride` | 0:53, `house` / 0:52, `house` | waiting 0:47, `ride` | 14 s, `house` / 16 s, `ride` | 1:05–1:48 / 2:02–2:45 (`hall`) |
+| 06-home-court, f295c93c | 4:52 / 4:14 | 4:51 / 4:14 | 5 | 5: sneaking, rescue, climbing, sabotage, holding | 1:54 climbing, `board` / 1:24 climbing, `board` | 0:33, `pens` / 1:00, `doors` | shooting 1:10, `board` | 3 s, `star` / 3 s, `dark` | 2:14–3:06 / 1:36–2:29 (`board`) |
+| **06-home-court, new** | 10:32 / 9:50 | 10:31 / 9:49 | 12 | 7: sneaking, rescue, holding, climbing, sabotage, pretending, duel | 1:45 sneaking, `doors`+`keys` / 1:20 holding, `dark` | 1:13, `keys` / 1:14, `out` | shooting 0:46, `keys` | 6 s, `star` / 28 s, `star` | 6:33–7:26 / 5:12–6:05 (`board`) |
+| 09-top-down, f295c93c | 3:36 / 4:49 | 3:36 / 4:49 | 7 | 3: rescue, escaping, sabotage | 1:34 escaping, `out` / 2:44 fight, `down` | 1:27, `knocking` / 1:00, `down` | moving 0:47, `out` | 0 s / 0 s | 0:59–1:32 / 3:29–4:03 (`lean`) |
+| **09-top-down, new** | 10:21 / 10:45 | 10:20 / 10:45 | 13 | 8: holding, sneaking, rescue, escaping, climbing, sabotage, driving, pretending | 1:39 rescue, `ward` / 1:35 holding, `roof` | 1:53, `lean` / 1:16, `cloth` | driving 1:20, `drive` | 0 s / 0 s | 2:59–3:32 / 3:54–4:27 (`lean`) |
+
+- **All three are now whole evenings, and nobody had to be helped:** two to three times as long as before, eleven to thirteen acts, no kind of play longer than 2:25, no silence longer than 28 s.
+- **09-top-down meets the whole measure.** Of its thirteen acts one game goes through twelve; `out` is only for those who fired.
+- **05-still-water misses it by little:** 9:23 in seed 1 (seed 2: 10:02; `numbers` seed 3: 9:00). Its curve stays flat, 0.10 and 0.14, where under 0.2 counts as flat. The tool counts men near the player, and here danger is mostly a thing, as its NOTES.md says.
+- **06-home-court misses it by ten seconds:** 9:50 in seed 2 (seed 1: 10:32; `numbers` seed 3: 9:40).
+- What was missing in my sentences is there: room before the ballroom (now after 1:05 and 2:02, before 0:43 and 0:29), the pens as one of twelve acts, a red floor of more than a minute.
+- With several players `numbers` did not see the end of 05-still-water in two games of three: it stopped them after 6:00 and 5:18, both in `ride`. That is not the mission: `numbers.ts` ends a game after 240 seconds of processor time, long before its 12 minutes here. So a game of this mission with two or four players takes far more processor time than others.
+- The kinds of play of the new acts are again read from index.ts and NOTES.md. The list comes with the second half, in `tools/lab/shape.ts`.
+
+Two seeds: single numbers may be chance. Nothing was repaired.
 
 ## Measured: the shape of all sixteen missions on f295c93c
 `npm run lab -- curve <mission> --seeds 2` (seeds 1 and 2, one player) and `npm run lab -- numbers <mission>` (as it stands: three games alone, three together, 12 minutes at most), clean checkout, `tools/cloud/setup.sh --no-check`. All 32 calls ran to their end, nothing on the error output. Where `numbers` ended with code 1, that is its way of saying that a row is BAD.

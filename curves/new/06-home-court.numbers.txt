@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 06-home-court --out /tmp/claude-0/s/774013575848/scratchpad/shape/06-home-court.numbers.json
+
+
+06-home-court
+
+       Games                                   3, 30 min, 3 to the end
+         together                              3, 24 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  5.3: band/shields 3, band/smoke 3, band/drum 3, special/horn 3, band/hooks 2, encounter/smoke-wall 1
+         together                              6.1: band/shields 3, special/horn 3, band/drum 2, band/smoke 2, band/hooks 2, encounter/smoke-wall 1
+       Different groups in one game            5.3
+         together                              4.7
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    shields/step 14, shields/walk 4, shields/form 3, smoke/form 3, smoke/near 3, smoke/gather 3, drum/form 3, drum/walk 3, smoke/broken 3, drum/broken 3
+         together                              shields/step 5, shields/walk 4, shields/form 3, drum/form 2, drum/walk 2, shields/volley 2, shields/open 2, drum/broken 2, shields/broken 2, smoke/form 2
+       Time spent                              moving 44%, shooting 23%, waiting 19%, working 12%, climbing 2%
+         together                              moving 50%, waiting 26%, shooting 16%, working 6%, climbing 2%
+       Longest at one thing                    shooting for 46 s, in "keys" from 0:29 (seed 1)
+         together                              moving for 59 s, in "box" from 5:51 (seed 2)
+       Driven from a place in 10 min           5.3: a warning 9, a wound 4, men at arm's length 3
+         together                              2.4: men at arm's length 8, a warning 6, a wound 1
+       Took another weapon in 10 min           15.0: a warning 28, a wound 8, men at arm's length 8, an empty magazine 1
+         together                              8.2: a warning 29, men at arm's length 16, a wound 7
+       Control taken                           a hook 2, a blinding light 1
+         together                              a blinding light 2
+ good  Shortest time between two losses        276.7 s, 0 of 1 under 20 s
+         together                              never twice
+ good  Struck by others while helpless         0 of 3
+         together                              0 of 2
+ good  Wounds without a tell                   0 of 24, 6 not known
+         together                              0 of 11, 3 not known
+       Wounds from behind                      50%
+         together                              27%
+       Enemies within 40 m, in a fight         4.2 on average, 18 at most
+         together                              7.0 on average, 33 at most
+       From how many sides at once             1.5
+         together                              1.7
+       Knocked out, for each player in 10 min  0.3
+         together                              0.2
+       Back to a checkpoint                    0
+         together                              0
+       Metres to the next friend               -
+         together                              5
+
+Different ways through each act: doors 1 of 6, keys 1 of 6, pens 1 of 6, out 1 of 6, missing 1 of 6, ready 1 of 6, board 1 of 6, dark 1 of 6, zero 2 of 6, box 1 of 6, roof 1 of 6, star 1 of 6
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

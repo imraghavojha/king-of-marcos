@@ -1,0 +1,52 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 09-top-down --out /tmp/claude-0/s/774013575848/scratchpad/shape/09-top-down.numbers.json
+
+
+09-top-down
+
+       Games                                   3, 32 min, 3 to the end
+         together                              3, 27 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  4.1: encounter/engineers 2, band/engineers 2, encounter/smoke 2, band/smoke 2, encounter/watch 2, encounter/fire 2
+         together                              4.7: encounter/watch 3, encounter/engineers 2, band/engineers 2, encounter/fire 2, encounter/ropes 1, encounter/none 1
+       Different groups in one game            4.3
+         together                              4.3
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    engineers/form 2, engineers/go 2, engineers/broken 2, smoke/form 2, smoke/broken 2, smoke/near 1, smoke/gather 1, smoke/quiet 1, smoke/cry 1, smoke/rush 1
+         together                              engineers/form 2, engineers/go 2, engineers/build 1, smoke/form 1, smoke/near 1, smoke/gather 1, smoke/quiet 1, smoke/cry 1, smoke/rush 1, smoke/broken 1
+       Time spent                              moving 36%, waiting 26%, driving 12%, shooting 9%, working 8%, carrying 8%
+         together                              moving 52%, waiting 29%, driving 6%, shooting 5%, working 5%, carrying 3%
+       Longest at one thing                    driving for 80 s, in "drive" from 9:02 (seed 3)
+         together                              moving for 163 s, in "lean" from 0:57 (seed 2)
+       Driven from a place in 10 min           9.8: men at arm's length 21, a warning 8, a wound 1, a blast 1
+         together                              10.5: men at arm's length 63, a wound 5, a warning 5, a blast 3
+       Took another weapon in 10 min           3.1: a warning 6, men at arm's length 4
+         together                              3.2: men at arm's length 14, a warning 5, a wound 4
+       Control taken                           none
+         together                              none
+       Shortest time between two losses        never twice
+         together                              never twice
+       Struck by others while helpless         0 of 0
+         together                              0 of 0
+ BAD   Wounds without a tell                   0 of 14, 7 not known
+         together                              1 of 35: manAtArms 1, 24 not known
+       Wounds from behind                      0%
+         together                              6%
+       Enemies within 40 m, in a fight         6.7 on average, 24 at most
+         together                              7.9 on average, 38 at most
+       From how many sides at once             1.8
+         together                              1.9
+       Knocked out, for each player in 10 min  0.3
+         together                              0.8
+       Back to a checkpoint                    0
+         together                              2
+       Metres to the next friend               -
+         together                              4
+
+Different ways through each act: roof 1 of 6, knocking 1 of 6, door 1 of 6, down 1 of 5, lean 1 of 6, cloth 1 of 6, lift 1 of 5, ward 1 of 6, saws 1 of 6, last 1 of 6, drive 1 of 6, look 1 of 6
+
+Look at:
+  2 players, seed 2, 1:22 in "knocking": manAtArms took 48 without a tell
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

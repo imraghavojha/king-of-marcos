@@ -1,0 +1,55 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 05-still-water --out /tmp/claude-0/s/774013575848/scratchpad/shape/05-still-water.numbers.json
+
+
+05-still-water
+
+       Games                                   3, 28 min, 3 to the end
+         together                              3, 20 min, 1 to the end (2, 2, 4 players)
+       Named groups in 10 min                  0.0: none
+         together                              0.0: none
+       Different groups in one game            0.0
+         together                              0.0
+       The same group again within two         0
+         together                              0
+       Steps of their plans                    none
+         together                              none
+       Time spent                              moving 41%, waiting 28%, working 10%, climbing 9%, driving 7%, shooting 4%
+         together                              moving 49%, waiting 23%, climbing 10%, driving 10%, working 4%, shooting 3%
+       Longest at one thing                    waiting for 47 s, in "ride" from 7:29 (seed 1)
+         together                              moving for 127 s, in "house" from 1:27 (seed 3)
+       Driven from a place in 10 min           2.8: a warning 5, men at arm's length 3
+         together                              0.8: a warning 3, men at arm's length 1
+       Took another weapon in 10 min           4.6: a warning 8, men at arm's length 5
+         together                              2.0: a warning 5, a blast 2, men at arm's length 2, a wound 1
+       Control taken                           a blinding light 6
+         together                              a blinding light 6
+ good  Shortest time between two losses        29.3 s, 0 of 3 under 20 s
+         together                              29.8 s, 0 of 2 under 20 s
+ good  Struck by others while helpless         0 of 6
+         together                              0 of 6
+ BAD   Wounds without a tell                   2 of 5: crossbowman 2
+         together                              2 of 7: crossbowman 2, 1 not known
+       Wounds from behind                      20%
+         together                              14%
+       Enemies within 40 m, in a fight         2.3 on average, 6 at most
+         together                              2.2 on average, 6 at most
+       From how many sides at once             1.2
+         together                              1.2
+       Knocked out, for each player in 10 min  0.0
+         together                              0.0
+       Back to a checkpoint                    0
+         together                              0
+       Metres to the next friend               -
+         together                              11
+
+Different ways through each act: shore 1 of 6, coats 1 of 6, hall 1 of 6, lake 1 of 6, sky 1 of 6, house 1 of 6, reeds 1 of 6, far 1 of 6, ride 1 of 6, call 2 of 4, lamp 1 of 4
+
+Look at:
+  alone, seed 1, 2:28 in "lake": crossbowman took 34 without a tell, from behind
+  alone, seed 2, 3:11 in "lake": crossbowman took 34 without a tell
+  2 players, seed 1, 2:08 in "lake": crossbowman took 34 without a tell
+  2 players, seed 2, 2:17 in "lake": crossbowman took 34 without a tell
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

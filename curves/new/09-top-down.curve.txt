@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 09-top-down --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/shape
+
+09-top-down, 1 player, seed 1: 10:21
+09-top-down, 1 player, seed 2: 10:45
+
+09-top-down
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/shape

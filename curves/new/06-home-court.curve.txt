@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 06-home-court --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/shape
+
+06-home-court, 1 player, seed 1: 10:32
+06-home-court, 1 player, seed 2: 9:50
+
+06-home-court
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/shape
