@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import type { AssetStore } from '../../core/context.ts';
 import { releasePixels } from '../../world/texture-array.ts';
 import type { CharacterId } from '../../../shared/types.ts';
+import { gait } from '../../../shared/gait.ts';
+import type { MovesFile } from '../motion/moves.ts';
 
 // Bone order: the army's 40 shared bones, then ours. See tools/characters/army/SKELETON.md and tools/characters/players/base.py.
 export const B = {
@@ -18,6 +20,8 @@ export const FACES = 15;
 export interface Clip { name: string; start: number; count: number; loop: boolean; hold?: boolean; seconds: number; stride: number; layer: 'legs' | 'full'; hit?: number }
 export interface Motion {
   frames: Int16Array; clips: Record<string, Clip>; parent: number[]; rest: Float32Array;
+  /** Recorded takes with their travel, see ../motion/moves.ts. */
+  moves?: { info: MovesFile; bin: Int16Array };
   /** Points that are not joints: fingertips and the ends of the knuckle row. */
   tips: Record<string, [number, number, number]>;
 }
@@ -89,7 +93,8 @@ export async function loadShared(assets: AssetStore, small = false): Promise<Sha
     assets.json<{ parents: number[]; rest: number[][]; tips: Motion['tips']; clips: Clip[] }>(`${PATH}/motion.json`), assets.buffer(`${PATH}/motion.bin`),
     flat(assets, 'skin.webp', false, small ? 1024 : undefined), flat(assets, 'pores.webp', false, small ? 1024 : undefined), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'), assets.json<StoredGrips>(`${PATH}/grips.json`),
   ]);
-  return { grips: grips(held), motion: { frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, pores, detail, folds, print };
+  const moves = gait.on ? { info: await assets.json<MovesFile>(`${PATH}/moves.json`), bin: new Int16Array(await assets.buffer(`${PATH}/moves.bin`)) } : undefined;
+  return { grips: grips(held), motion: { moves, frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, pores, detail, folds, print };
 }
 
 type Stored = { name: Kind['name']; vertices: number; position: number; normal: number; uv: number; skinIndex: number; skinWeight: number; color: number; extra: number; morphs: number; morph: number; slope: number; levels: [number, number][][] };

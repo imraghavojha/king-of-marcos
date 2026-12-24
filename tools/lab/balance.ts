@@ -41,9 +41,9 @@ export interface Part {
   /** Squares of 4 m that somebody stood on, and the storey, "x,z,y" in steps of 4, 4 and 3 m. */
   cells: string[];
 }
-export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string }
+export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string; /** The lab gave up because it took too long to work out. That says nothing about the mission, and no table counts it. */ cut?: true }
 
-const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 240;
+const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 900;
 export const CELL = 4, STOREY = 3;
 
 /** The director's own feeling (feel in director.ts), so that old missions without it can be compared. */
@@ -110,7 +110,7 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
   const line: number[] = [], heat = new Heat(), broken: Played['broken'] = [], told = new Set<string>();
   const names = (['raghav', 'aadin', 'raghav', 'aadin'] as const).slice(0, job.crew).map((character, id) => ({ id, character, name: '' }));
   const { mission } = level(), order = actsOf(mission).map((a) => a.id), { gifts } = offers(mission);
-  let tick = 0, sum = 0, finished = false, crash: string | undefined, from: string | undefined;
+  let tick = 0, sum = 0, finished = false, cut = false, crash: string | undefined, from: string | undefined;
 
   games: while (tick < most) {
     const g = new Game({ mission: job.mission, seed: job.seed * 7 + 1, difficulty: job.hardness, players: names }, level()), clock = { tick: 0, game: g }, rules = new Rules(clock as unknown as Session);
@@ -176,8 +176,9 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
         if (isComplete(events)) { leave('done'); finished = from === undefined; break games; }
         if (now !== act) { leave('done'); act = now; entered = news = tick; failed = 0; continue; }
         if (!(tick % 30)) spent = cost();
-        const how = failed >= LOST ? 'lost' : tick - news > STUCK && !(bot && !forever && tick < MISBEHAVE + STUCK) ? 'stuck' : tick - entered > ACT || spent > COMPUTING ? 'late' : null;
-        if (how) { leave(how); if (spent > COMPUTING || !next()) break games; break; }
+        const how = failed >= LOST ? 'lost' : tick - news > STUCK && !(bot && !forever && tick < MISBEHAVE + STUCK) ? 'stuck' : tick - entered > ACT ? 'late' : null;
+        if (spent > COMPUTING) { cut = true; break games; }
+        if (how) { leave(how); if (!next()) break games; break; }
         if (tick >= most) leave('late');
       }
     } catch (error) { crash = error instanceof Error ? `${error.message} ${error.stack?.split('\n')[1]?.trim().replace(/\(?file:\/\/.*\/(src|content|tools)\//, '($1/') ?? ''}` : String(error); leave('late'); broken.push({ rule: 'crash', act, what: crash }); break; }
@@ -185,7 +186,7 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
     if (tick === base) break;
   }
   return {
-    job, line, finished, seconds: Math.round(tick / 30), used, broken, cost: +cost().toFixed(1), ...(crash && { crash }),
+    job, line, finished, seconds: Math.round(tick / 30), used, broken, cost: +cost().toFixed(1), ...(crash && { crash }), ...(cut && { cut }),
     parts: [...parts.values()].map(({ list, seen, ...p }) => ({ ...p, hurt: Math.round(p.hurt), ammo: p.ammo === null ? null : +p.ammo.toFixed(2), calm: +(p.calm / p.ticks).toFixed(2), hot: +(p.hot / p.ticks).toFixed(2), cells: [...seen], heat: Array.from({ length: 10 }, (_, k) => { const a = Math.floor((k * list.length) / 10), b = Math.max(a + 1, Math.floor(((k + 1) * list.length) / 10)), some = list.slice(a, b); return +(some.reduce((x, y) => x + y, 0) / (some.length || 1)).toFixed(2); }) })),
   };
 }

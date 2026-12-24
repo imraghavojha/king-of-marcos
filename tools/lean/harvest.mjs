@@ -2,20 +2,21 @@
 // kerbs and paving as plain meshes, and the sky at a few hours. Runs the game on WebGL2, where meshes keep their data.
 // node --experimental-strip-types tools/lean/harvest.mjs --url http://localhost:8130/ --missions 01-quiet-hours --what fine|far|streets --out <folder> [--seconds 45]
 // It stops after that many seconds and goes on where it was the next time, so that nobody waits long for the graphics chip.
+// --software draws on the processor instead (a machine without a graphics chip, no waiting line); --part 0/8 takes every eighth tile, for eight runs side by side.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { arguments_, takeTurn } from '../bench/page.mjs';
 import { tilesFor } from './tiles.mjs';
-const args = arguments_(), what = args.what ?? 'fine', out = `${args.out}/${what}`, fine = what === 'fine', pixels = fine ? 1024 : 256, steps = fine ? 8 : 2, lists = await tilesFor(args.missions), wanted = what === 'streets' ? lists.fine : lists[what], fileOf = (k) => `${out}/${what === 'streets' ? `streets_${k}.json` : `ground_${k}.jpg`}`, left = wanted.filter((k) => !existsSync(fileOf(k))), until = Date.now() + Number(args.seconds ?? 45) * 1000;
+const args = arguments_(), what = args.what ?? 'fine', out = `${args.out}/${what}`, fine = what === 'fine', pixels = fine ? 1024 : 256, steps = fine ? 8 : 2, lists = await tilesFor(args.missions), wanted = what === 'streets' ? lists.fine : lists[what], fileOf = (k) => `${out}/${what === 'streets' ? `streets_${k}.json` : `ground_${k}.jpg`}`, [part, parts] = String(args.part ?? '0/1').split('/').map(Number), left = wanted.filter((k, i) => i % parts === part && !existsSync(fileOf(k))), until = Date.now() + Number(args.seconds ?? 45) * 1000 + (args.software ? 180_000 : 0);
 mkdirSync(out, { recursive: true }); if (!left.length) { console.log('all', wanted.length, 'there'); process.exit(0); }
-const leave = await takeTurn('picture'); let browser;
+const leave = args.software ? async () => {} : await takeTurn('picture'); let browser;
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a);
 try {
-  const context = await chromium.launchPersistentContext(args.profile ?? `/tmp/kom-p7/${what}`, { channel: 'chrome', headless: true, serviceWorkers: 'block', viewport: { width: 1024, height: 1024 }, args: ['--mute-audio', '--use-angle=metal', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] });
+  const context = await chromium.launchPersistentContext(args.profile ?? `/tmp/kom-p7/${what}${parts > 1 ? `-${part}` : ''}`, { ...(process.platform === 'darwin' ? { channel: 'chrome' } : {}), headless: true, serviceWorkers: 'block', viewport: args.software ? { width: 64, height: 64 } : { width: 1024, height: 1024 }, args: ['--mute-audio', '--ignore-gpu-blocklist', ...(args.software ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'] : ['--use-angle=metal', '--enable-unsafe-webgpu'])] });
   browser = context; const page = await context.newPage(), errors = new Set(); page.on('pageerror', (e) => errors.add(String(e).slice(0, 200)));
   const hour = args.hour ?? 7.2;
   await page.goto(`${args.url}?play&only=terrain,render&mission=01-quiet-hours&tier=high&webgl&drs=0&hour=${hour}&weather=${args.weather ?? 'clear'}`);
-  await page.waitForFunction(() => window.__game?.ready, null, { timeout: 100_000 }); log('ready');
+  await page.waitForFunction(() => window.__game?.ready, null, { timeout: args.software ? 400_000 : 100_000 }); log('ready');
   await page.evaluate(() => { __game.pause(true); });
   let made = 0;
   if (what !== 'streets') {

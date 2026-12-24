@@ -169,10 +169,10 @@ void main() {
 }
 #else
 ${SHADE}
-uniform sampler2D uMap, uMap2; uniform sampler2DArray uWalls, uLayers; uniform vec4 uColor; uniform float uCut, uGlow, uTime, uSunSide; uniform int uSpot; uniform vec3 uSunLight;
+uniform sampler2D uMap, uMap2; uniform sampler2DArray uWalls, uLayers; uniform vec4 uColor; uniform float uCut, uGlow, uTime, uSunSide; uniform int uSpot;
 in vec4 vTint; in vec2 vUv, vUv2; in vec3 vGlow; flat in float vLayer; in vec4 vExtra;
 /** Light on smoke and dust: from all around, and the sun where nothing is in its way. */
-vec3 cloud(vec3 c, float through) { return (c * (vAmb * .62 + uSunLight * sun() * through) * vKeep + vAir) * uExposure; }
+vec3 cloud(vec3 c, float through) { return (c * (vAmb * .62 + uSun * sun() * through) * vKeep + vAir) * uExposure; }
 vec4 screen(vec3 c, float a) { return vec4(c / (c + .155) * 1.019, a); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + 1.), f.x), f.y); }

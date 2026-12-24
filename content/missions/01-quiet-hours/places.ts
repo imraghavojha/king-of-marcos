@@ -11,6 +11,9 @@ export const starts: Vec3[] = [
   [3521.08, -25.36, -290.45],
   [3518.43, -25.36, -287.41],
 ];
+/** On the wall of the flat, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
+export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
+  BOX: Vec3 = [3506, -30.96, -283];
 /** Behind building 4: every way there crosses the clubhouse, the pool or the east lot. */
 export const truckAt: Vec3 = [3622, -32.8, -376];
 /** Nose along the north lane, which leads round building 4 to the front. */

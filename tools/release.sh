@@ -58,8 +58,9 @@ old=$(cat "$releases/$port.pid" 2>/dev/null || true)
 PORT=$port HOST=127.0.0.1 TRUST_PROXY=1 nohup sh serve.sh > "$copy/server.log" 2>&1 &
 echo $! > "$releases/$port.pid"
 echo "$copy" > "$releases/$port.copy"
-sleep 2
-curl -sf -o /dev/null "http://127.0.0.1:$port/" && echo "Serving $copy on port $port"
+up=no
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 1; curl -sf -o /dev/null "http://127.0.0.1:$port/" && up=yes && break; done
+[ $up = yes ] && echo "Serving $copy on port $port" || echo "The server on port $port has not answered for 20 seconds. Look at $copy/server.log"
 ls -d "$releases"/2* | sort -r | tail -n +4 | while read -r stale; do
   grep -qxF "$stale" "$releases"/*.copy || rm -rf "$stale"
 done

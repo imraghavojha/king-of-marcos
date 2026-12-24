@@ -89,6 +89,8 @@ export class Mover {
   private feet = new Float32Array(12); private had = false;
   constructor(moves: Moves, rig: Rig, a: Pose, b: Pose) { this.moves = moves; this.rig = rig; this.a = a; this.b = b; }
   get active() { return this.frame >= 0; }
+  /** 0 where the left foot lands, 0.5 where the right one does. For what swings along: breath, gun, pack. */
+  phase = 0;
   stop() { this.frame = -1; this.had = false; this.off.fill(0); this.offV.fill(0); this.rootOff.fill(0); this.rootV.fill(0); }
 
   /** Faster than the recordings go is asked for as the fastest they have; the rest comes from longer and quicker steps. */
@@ -112,11 +114,13 @@ export class Mover {
     }
     // Longer steps for a small part, quicker ones for the rest: that is how people go faster.
     const speed = Math.hypot(w.vx, w.vz), pace = this.at(moves.pace), ratio = pace < 0.4 || speed < 0.25 ? 1 : clamp(speed / pace, 0.5, 1.9), fit = 1 - Math.exp(-14 * dt);
-    this.quick += (clamp(ratio ** (ratio > 1 ? 0.45 : 0.6), 0.75, 1.32) - this.quick) * fit; this.stretch = pace < 0.4 || speed < 0.25 ? this.stretch + (1 - this.stretch) * fit : clamp(ratio / this.quick, 0.6, 1.6);
+    this.quick += (clamp(ratio ** 0.6, 0.75, 1.4) - this.quick) * fit; // Neither may jump when another take begins: the foot in the air would.
+    this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, 0.7, 1.45)) - this.stretch) * (1 - Math.exp(-9 * dt));
     this.frame = Math.min(this.frame + dt * moves.fps * this.quick, moves.end[this.frame | 0]);
     this.sample(out, this.frame); const i = Math.round(this.frame); this.down[0] = moves.carries(i, this.mirror, 0); this.down[1] = moves.carries(i, this.mirror, 1);
-    this.fade(dt, out); this.measure(out, this.a, dt); this.a.copy(out);
+    const swing = this.feetPhase(); this.phase = swing; this.fade(dt, out); this.measure(out, this.a, dt); this.a.copy(out);
   }
+  private feetPhase() { const f = this.feet, z = f[5] - f[2], v = f[11] - f[8], a = Math.atan2(v * 0.09, z) / (2 * Math.PI); return (a + 1) % 1; }
   private at(a: Float32Array) { const i = this.frame | 0, j = Math.min(i + 1, this.moves.end[i]); return mix(a[i], a[j], this.frame - i); }
 
   private sample(out: Pose, frame: number) {
@@ -159,8 +163,8 @@ export class Mover {
     this.had = true;
   }
 }
-/** The speed a recording is looked for by. The man in them runs up to 4 m/s. */
-export const tame = (v: number) => (v < 3.2 ? v : 3.2 + 0.75 * (1 - Math.exp(-(v - 3.2) / 1.6)));
+/** The speed a recording is looked for by. The men in them run up to 4 and 5 m/s. */
+export const tame = (v: number) => (v < 3.8 ? v : 3.8 + (v - 3.8) * 0.42);
 
 /** The turn from b to a as an axis times an angle, times k. */
 function turnOf(A: Flat, a: number, C: Flat, b: number, out: Flat, o: number, k: number) { qmulinv(q1, 0, A, a, C, b); const s = q1[3] < 0 ? -1 : 1, l = Math.hypot(q1[0], q1[1], q1[2]), t = l < 1e-6 ? 2 * s * k : ((2 * Math.atan2(l, q1[3] * s) * s) / l) * k; out[o] = q1[0] * t; out[o + 1] = q1[1] * t; out[o + 2] = q1[2] * t; }

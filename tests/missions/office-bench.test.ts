@@ -64,6 +64,10 @@ test('a look at the tank is a question first, and the second look opens it, with
   assert.ok(line(e, words.over), 'he asks first'); assert.equal(ended(ctx(g)), 'caught');
   const at = g.s.time, f = play(g, 12, { until: (x) => said(x, 'boiler/burst') }); assert.ok(said(f, 'boiler/burst')); const left = (g.s.time - at) / 30; assert.ok(left > 3 && left < 6.5, `${left.toFixed(1)} s`);
 });
+test('nine metres away the talk waits, and whoever does not come is led to him', () => {
+  const g = start(2); g.s.players.forEach((p, i) => { p.position = [[-653.6, -5.07, 231.8], [-657.6, -5.07, 229.4]][i] as Vec3; });
+  play(g, 8); assert.equal(ctx(g).big, 'come'); const e = play(g, 14, { until: (x) => line(x, words.smiths) }); assert.ok(line(e, words.smiths)); for (const p of g.s.players) assert.ok(Math.hypot(p.position[0] - MASTER[0], p.position[2] - MASTER[2]) < 6.5);
+});
 test('a glance to the left and back costs nothing', () => {
   const g = start(), e = play(g, 14, { look: (h) => (ctx(h).big === 'talk' && h.s.time % 150 < 14 ? TANK : null) }); assert.ok(!line(e, words.over)); assert.equal(ended(ctx(g)), '');
 });
@@ -98,4 +102,10 @@ test('from the other side of the wall nothing begins, and whoever goes on to the
   for (const [at, act_] of [[[-644, -5.07, 233], 'forge'], [[-690, 7.5, 178], 'store'], [[-728, 15.7, 66], 'gun']] as const) {
     const g = start(); g.s.players[0].position = [...at]; for (let i = 0; i < 20 && act_ !== act(g); i++) { play(g, 0.1); g.s.players[0].position = [...at]; } assert.equal(ctx(g).counters['bn/begins'], undefined, act_); assert.equal(act(g), act_);
   }
+});
+test('who turns round at once is let go: no hand pulls them back, and their weapon is their own again', () => {
+  const g = start(); play(g, 1); const p = g.s.players[0]; p.position = [-640, -5.07, 236]; play(g, 14); assert.equal(ended(ctx(g)), 'silent'); assert.equal(g.s.weaponsLowered, false); assert.ok(Math.hypot(p.position[0] + 640, p.position[2] - 236) < 2, 'nobody has fetched them');
+});
+test('hands off the table: he says it once, and then it costs patience', () => {
+  const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 240; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
 });

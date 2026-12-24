@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areas, building, floorOf, inTower, spot, storey } from '../../content/missions/09-top-down/places.ts';
+import { areas, building, clearance, floorOf, inTower, spot, storey } from '../../content/missions/09-top-down/places.ts';
+import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
 import { Button } from '../../src/shared/types.ts';
-import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
 import { built, flat, M, tower, type Tower } from './tower.ts';
 
 // ---- The long way down: what is between the stairs
@@ -84,6 +85,95 @@ test('whoever drops to eight before he has been at the door finds the stairs on 
     assert.ok(t.has('eight/desks/' + side), t.heard.filter((h) => h.startsWith('eight')).join());
     assert.equal(g.s.counters['lean/go'], undefined, 'and it waits for him');
   }
+});
+
+test('nobody misses the moment: not for a fight, not for the stairs, and not through a window', built, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const quit: Record<string, (k: number) => Vec3 | null> = {
+    // He stays by the desks at the far end and never looks at the boards.
+    'stands apart': () => null,
+    // Up again to nine, and then out of the window on the hill side, down to the van.
+    'goes back up': (k) => (k === 30 * 6 ? spot(9, 7.7, -4.9) : null),
+    'falls out': (k) => (k === 30 * 6 ? spot(9, 7.7, -4.9) : k === 30 * 14 ? [93, M.areas!.van.center[1], 28] : null),
+    'runs down': (k) => (k === 30 * 6 ? spot(5, 2, 2) : null),
+    // Off again after half a second, every time.
+    'runs off': (k) => (k % 15 === 0 ? spot(8, 5, -4) : null),
+  };
+  for (const [who, moves] of Object.entries(quit)) {
+    const session = new Session({ mission: M.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act: 'lean' } as never, (await levelFor(M.id))() as never), { game: g } = session, p = g.s.players[0], n = g.s.counters, still = { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
+    session.do({ do: 'god', on: true });
+    let k = 0, acts = new Set<string>(), close = 0;
+    for (; k < 30 * 75 && n['lean/go'] === undefined; k++) {
+      const to = moves(k);
+      if (to) (p.position = [...to]), (p.velocity = [0, 0, 0]), delete n['air/' + p.id];
+      session.step([still as never], [0, 0] as never);
+      acts.add(M.acts![g.s.step]?.id ?? 'end');
+      // The house holds its breath: nobody new comes at him down the stairs, or up them.
+      const { army: a } = g.s, v = a.view;
+      if (k > 30 * 3) for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - p.position[1]) < 2 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 12 && clearance(v.x[i], v.z[i]) <= 0) close++;
+    }
+    assert.ok(n['lean/go'] !== undefined, who + ': it never began, he is at ' + p.position.map(Math.round));
+    assert.deepEqual([...acts], ['lean'], who + ' has not left the act before');
+    assert.ok(storey(p.position[1]) === 8, who + ' is up there when it begins');
+    assert.ok(close < 90, who + ': men came at him for ' + close + ' steps');
+  }
+});
+
+test('whoever begins again above eight does not stand about there, and nothing on five calls him out of a window', built, async () => {
+  const t = await later('down', spot(8, -8, 5)), { n, until, quiet, g } = t, rolls = () => g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length;
+  quiet();
+  delete n['fell/2'];
+  delete n['lean/skip'];
+  t.wait(1);
+  assert.equal(rolls(), 0, 'from eight nobody gets at the cloth on five');
+  assert.ok(until(() => n['lean/go'] !== undefined || t.act() === 'lean', 15), 'it does not wait half a minute for the crown');
+  const u = await later('cloth', spot(5, -3, 8));
+  u.quiet();
+  u.wait(1);
+  assert.equal(u.g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length, 3);
+});
+
+test('two of theirs in one place: one steps aside, whoever he is', built, async () => {
+  const t = await later('lift', spot(5, -9, 9)), { g } = t, a = g.s.army, v = a.view, at = spot(5, 4, 3);
+  t.quiet();
+  g.runtime.act({ spawn: { unit: 'levy', at, group: 'pairs', fixed: true, pose: 'spectate' } } as never);
+  g.runtime.act({ spawn: { unit: 'levy', at, group: 'pairs', fixed: true, pose: 'spectate' } } as never);
+  t.step();
+  const code = a.groups.indexOf('pairs'), two = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.group[i] === code && a.hp[i] > 0), gap = () => Math.hypot(v.x[two[0]] - v.x[two[1]], v.z[two[0]] - v.z[two[1]]);
+  assert.equal(two.length, 2);
+  for (const axis of [v.x, v.z]) axis[two[1]] = axis[two[0]];
+  t.wait(3);
+  assert.ok(gap() > 0.4, 'they are ' + gap().toFixed(2) + ' m apart');
+});
+
+test('the man behind the door does not wait for ever', built, async () => {
+  const t = await later('knocking', spot(9, -5.4, -8.7)), { has } = t;
+  assert.ok(t.until(() => has('door/heard'), 5), 'somebody hears him');
+  t.put(t.p, spot(9, 4, 9));
+  assert.ok(t.until(() => has('door/open'), 125, () => (t.g.s.time % 15 || t.quiet(), {})), 'he puts his shoulder to it');
+  assert.ok(t.until(() => t.n['guard/found'] !== undefined, 5) || t.act() === 'door');
+});
+
+test('the bales: one pulls them across the red floor, two are faster, and for whoever does neither the house does it', built, async () => {
+  const took: number[] = [];
+  for (const [crew, hands] of [[1, 1], [2, 2], [1, 0]]) {
+    const t = await later('lift', spot(5, 4, 3), crew), { g, n, quiet } = t, shaft = spot(5, ...LOADING), ready = () => ['load0', 'load1'].every((id) => g.s.used.includes(id));
+    assert.ok(t.until(() => n['stairs/gone'] !== undefined, 8));
+    t.wait(0.2);
+    const from = g.s.time, bales = ['load0', 'load1'].map((id) => g.s.props.find((q) => q.id === id)!);
+    if (hands) for (const bale of bales) {
+      g.s.players.forEach((p, i) => t.put(p, [bale.position[0] + (shaft[0] - bale.position[0]) * 0.13, bale.position[1], bale.position[2] + (shaft[2] - bale.position[2]) * 0.13 + 0.5 * i]));
+      for (let k = 0; k < 30 * 9 && !g.s.used.includes(bale.id); k++) {
+        if (k % 15 === 0) quiet();
+        // Backwards, with one hand on it.
+        t.step((p) => ({ yaw: Math.atan2(shaft[0] - p.position[0], shaft[2] - p.position[2]), walk: -1, buttons: Button.use }));
+      }
+      assert.ok(g.s.used.includes(bale.id), `${crew}: ${bale.id} is at ${inTower(bale.position[0], bale.position[2]).map(Math.round)}`);
+    } else assert.ok(t.until(() => (g.s.time % 15 || quiet(), ready()), 45), 'the house lets them slide');
+    took.push((g.s.time - from) / 30);
+    assert.ok(ready());
+  }
+  assert.ok(took[1] < took[0] * 0.8 && took[2] > took[0] * 1.6 && took[2] < 36, 'seconds: ' + took.map((v) => v.toFixed(1)));
 });
 
 /** Down on the roof of the lift, with everybody on it. */

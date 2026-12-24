@@ -1,7 +1,7 @@
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { poses } from '../../../src/sim/roles.ts';
-import { gestures } from '../03-dine-in/table.ts';
+import { bring, gestures } from '../03-dine-in/table.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { scatter } from './works.ts';
@@ -18,12 +18,17 @@ const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
 /** The green tank, on the players' left. The prisoner has told everybody that it heats water. */
 export const TANK: Vec3 = [-654.3, -3.9, 225.1];
-/** One of the finished guns, on their right, and the bench that stands between them and the prisoner. */
-export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650, -4.05, 222.4];
-export const stands: Vec3[] = [[-652.1, FLOOR, 225], [-650.8, FLOOR, 225.1], [-653.1, FLOOR, 224.4], [-649.8, FLOOR, 224.4]];
+/** The table he talks across: two of them end to end, his side to the north. Whoever stands at it has their hands on it. */
+export const TABLE: Vec3[] = [[-652.05, FLOOR, 223.75], [-650.75, FLOOR, 223.75]];
+/** One of the finished guns, on their right, and the place on his table where it is laid down in front of everybody. */
+export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05, 223.7];
+export const stands: Vec3[] = [[-651.85, FLOOR, 224.42], [-651.2, FLOOR, 224.42], [-652.5, FLOOR, 224.42], [-650.55, FLOOR, 224.42]];
 
 export const words = {
   rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
+  door: say('master', 'That was my door.'),
+  here: say('master', 'Come here. Slowly. Hands on my table.'),
+  table: say('master', 'Hands. On the table.'),
   smiths: say('master', 'You come through my door on a beam. Are you smiths?'),
   sent: say('master', 'Has somebody sent you for my scholar?'),
   missed: say('student', 'Did anybody notice I was gone? At school, I mean.'),
@@ -58,7 +63,7 @@ export type End = (typeof ENDS)[number];
 export const ended = (c: C): End | '' => ENDS[(c.counters['bn/end'] ?? 0) - 1] ?? '';
 const finish = (c: C, way: End) => { if (!ended(c)) { c.counters['bn/end'] = ENDS.indexOf(way) + 1; mark(c, 'bn/ended'); c.act(cue('bench/' + way)); } };
 /** The scene is on, and nobody has spoiled it yet. */
-export const talking = (c: C) => (c.big === 'rule' || c.big === 'talk') && !ended(c);
+export const talking = (c: C) => ['rule', 'come', 'talk'].includes(c.big) && !ended(c);
 /** He has turned to his fire. The one moment in which nobody watches their hands and eyes. */
 export const away = (c: C) => (c.counters['bn/back'] ?? 0) > c.tick;
 
@@ -83,14 +88,28 @@ function turns(c: C) {
 }
 function back(c: C, seconds: number) { c.counters['bn/back'] = c.tick + Math.round(seconds * 30); c.act(cue('bench/back')); }
 
+/** Whoever walks out has answered as well, in whatever part of it. Their weapons are their own again a few seconds later. */
+function leaves(c: C) {
+  const n = c.counters;
+  n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
+  if (n['bn/gone'] > 100) { speak(c, words.enough); finish(c, 'silent'); }
+}
 /** What eyes and hands do while he watches. */
 function watched(c: C) {
   const { counters: n } = c;
-  // Whoever walks out has answered as well.
-  n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
-  if (n['bn/gone'] > 105) { speak(c, words.enough); return finish(c, 'silent'); }
   if (away(c)) return;
-  const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
+  // Hands stay on the table, until somebody is asked to fetch something. He says so once. After that it costs patience.
+  const off = n['bn/said/look'] === undefined && !c.near(MASTER, NEAR + 0.5);
+  n['bn/off'] = off ? (n['bn/off'] ?? 0) + 1 : 0;
+  if (n['bn/off'] > 40 && free(c)) {
+    n['bn/off'] = 0;
+    if (!mark(c, 'bn/table') && since(c, 'bn/table') > 4) { delete n['bn/table']; mark(c, 'bn/table'); n['bn/none'] = (n['bn/none'] ?? 0) + 1; }
+    if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
+    speak(c, words.table);
+  }
+  // Only a look that somebody makes: standing, and not in the first two seconds, because one way in leads past the tank. The pull of
+  // the view goes to the master, so it never does this for them.
+  const eyes = since(c, 'bn/near') > 2 && c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) < 0.8 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
   n['bn/eyes'] = Math.max(0, (n['bn/eyes'] ?? 0) + (eyes ? 1 : -0.25));
   // The first time he only asks. That is the warning, and there is no second one.
   if (n['bn/eyes'] > 34 && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
@@ -123,7 +142,8 @@ function asks(c: C) {
     if ((n['bn/none'] ?? 0) >= 3 && !ended(c)) { speak(c, words.enough); finish(c, 'silent'); }
     return;
   }
-  if (!free(c) || k >= ASKS.length) return;
+  // He looks at them first, and says nothing.
+  if (!free(c) || k >= ASKS.length || since(c, 'bn/near') < 2.4) return;
   const ask = ASKS[k];
   if (ask === 'missed' && mark(c, 'bn/said/left')) return speak(c, words.left);
   if (ask === 'come') {
@@ -176,6 +196,8 @@ export function bench(c: C) {
   // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
   const waits = host(c).s.acts.big;
   if (waits && waits.step < 0 && c.counters['crane/in'] !== undefined && !c.used('chain')) waits.faced = 99;
+  // On foot he shouts after two seconds at the latest, whoever is still missing. Coming near is enough to be told what the rule is.
+  else if (waits && waits.step < 0 && waits.since && c.tick - waits.since > 66 && !c.used('chain')) waits.since = c.tick - 400;
   if (c.big === 'loud') finish(c, 'drawn');
   if (c.big && c.big !== 'over' && mark(c, 'bn/begins')) for (const id of ['proof']) c.act({ setProp: id, active: true });
   if (c.used('proof') && mark(c, 'bn/taken')) {
@@ -184,18 +206,32 @@ export function bench(c: C) {
     const near = c.players.reduce((a, p, i) => (flat(p.position, PROOF) < flat(c.players[a].position, PROOF) ? i : a), 0);
     c.act(cue('bench/by/' + near));
     if (talking(c)) speak(c, words.takes); }
-  if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else { watched(c); if (c.big === 'talk' && !ended(c)) asks(c); } }
+  // First things first. A load of steel has just come through it.
+  if (c.big === 'rule' && c.counters['crane/in'] !== undefined && since(c, 'bn/begins') > 2.6 && mark(c, 'bn/said/door')) c.act(words.door);
+  if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else leaves(c); if (ended(c)) { /* The steps that are left only end it. */ } else if (c.big === 'talk') {
+    // Whoever hesitates is led there, because a talk across a hall is none. Whoever has turned round and gone is not: that is an answer.
+    if (mark(c, 'bn/near')) c.players.forEach((p, i) => { const far = flat(p.position, MASTER); if (p.health > 0 && far > NEAR + 0.4 && far < 11) bring(c, i, stands[i % 4], MASTER); });
+    watched(c); if (!ended(c)) asks(c);
+  } }
   if (ended(c)) { for (const id of ['proof', 'lay']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); after(c); }
 }
 
+/** As near as he wants them, metres. */
+const NEAR = 3;
+/** Between his face and the prisoner's, so that both are in the picture beside a shoulder. */
+const FACES: Vec3 = [-651.75, -3.7, 222];
 const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [2.2, 1.6, 2.2] as Vec3, wider: -6, back: -0.25 };
 /** Add to the act `forge`. It begins when somebody comes near the bench, on the crane's heels or on foot. */
 export const rule: Big = {
+  // One may refuse, walk out or shoot it apart. The big moment of the mission is the crane.
+  pass: true,
   place: 'shop',
   late: stands,
   steps: [
     { id: 'rule', matters: { ...ALL, pull: 1 }, truce: true, drawn: 'loud', stand: stands, men: 'look', actions: [cue('bench/rule'), words.rule] },
-    { id: 'talk', after: 3.6, atMost: 6, matters: { ...ALL, pull: 0.35 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/talk')] },
+    // Round the machine, six seconds at a walk, and he does not take his eyes off them.
+    { id: 'come', after: 3.4, when: (c) => !!ended(c) || c.players.some((p) => p.health > 0 && eyesOn(p, FACES, 0.75)), atMost: 8, matters: { ...ALL, pull: 0.5 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/come'), words.here] },
+    { id: 'talk', after: 1.2, when: (c) => !!ended(c) || !!c.near(MASTER, NEAR), atMost: 12, matters: { ...ALL, at: FACES, pull: 0.35 }, truce: true, drawn: 'loud', men: 'busy', actions: [cue('bench/talk')] },
     // Long enough for the last word, and then it belongs to the boiler or to the bell.
     { id: 'end', after: 0.1, when: (c) => !!ended(c), atMost: 110, matters: { ...ALL, pull: 0.6 }, truce: true, drawn: 'loud', men: 'busy', lasts: 3 },
     { id: 'loud', onlyDrawn: true, matters: { ...ALL, pull: 0.2 }, men: 'fight', lasts: 1 },

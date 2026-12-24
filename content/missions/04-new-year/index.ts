@@ -8,6 +8,7 @@ import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
+import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
 // Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
@@ -73,7 +74,7 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl',
-    goal: 'Win the crowd',
+    goal: 'Last until midnight',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
@@ -106,9 +107,11 @@ const acts: Act[] = [
       { kind: 'horses', at: 'northYard', contingent: 'orsola', count: 2 },
       { kind: 'patrol', contingent: 'household', groups: 2, count: 3 },
     ],
-    beats: [always(life, evening, leaving)],
+    beats: [always(life, evening, leaving, camped)],
     done: away,
   },
+  // From the door to the road. See road.ts.
+  roadAct,
 ];
 
 export default {
@@ -122,7 +125,7 @@ export default {
   sidearm: false,
   // Prisoners have no telephone, and nobody they could ring knows where they are.
   phone: false,
-  areas,
+  areas: { ...areas, ...roadAreas },
   structures: [...doors, camp],
   course,
   ladders,
@@ -161,6 +164,7 @@ export default {
     { setProp: 'gift2', active: false },
     { setProp: 'gift3', active: false },
     ...lifeSetup,
+    ...roadSetup,
   ],
   props: [
     prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 2.5 }),
@@ -191,5 +195,6 @@ export default {
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     ...lifeProps,
+    ...roadProps,
   ],
 } satisfies Mission;

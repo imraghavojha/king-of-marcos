@@ -28,6 +28,8 @@ test('files go to the right pack and tier', async () => {
   assert.equal(at('characters/low/knight.bin'), 'characters:low');
   assert.equal(at('characters/highwayman.bin'), 'characters:all');
   assert.equal(at('vegetation/bark_colour_1024.bin'), 'vegetation:medium,vegetation:high');
+  assert.equal(at('lean/men.bin'), 'lean:low');
+  assert.equal(assign('lean/town/3_-4-far.bin', rules, () => 'area-x').map((x) => `${x.pack}:${x.tier}`).join(), 'area-x:low');
 });
 
 test('one changed or added file leaves nearly every pack alone, and the zip opens', async () => {

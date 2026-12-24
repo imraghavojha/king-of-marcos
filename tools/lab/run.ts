@@ -8,11 +8,12 @@
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 // npm run lab -- all --share 2/6 --into <folder>   One of six machines plays its share of all games, to the last one. See share.ts.
 // npm run lab -- merge <folder>     The lists of all missions and one table out of all shares.
+//   --detach          With any of these: runs by itself, so it does not die with the shell or agent that started it. Prints where its log is.
 //   --game 8080       Tests the released game that is served on that port instead of the files as they are now. Its reports keep matching.
 //   --who jumper,runner   --seeds 3   --minutes 3 (of misbehaviour)   --finish 25 (most minutes to finish in, 15 with all)   --budget 330 (seconds)
 // Every failure becomes a report for http://localhost:8080/?lab, and content/missions/<mission>/LAB.md lists them for its author.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,7 +29,8 @@ let played = '';
 const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve', 'armies'];
 const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = PICTURES.includes(args[0]) && !args.includes('--no-film'), LONGEST = 600_000, GRACE = 25_000;
 
-if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
+if (args.includes('--detach')) detach();
+else if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
 else if (TOOLS.includes(args[0]) && process.env.LAB_PROJECT) {
   const tool = await import(`./${args[0]}.ts`).catch((error) => { console.error(String(error).split('\n')[0]); process.exit(NOT_NOW); }) as Record<string, (list: string[], project: string) => Promise<number>>;
   process.exit(await tool[args[0]](args.slice(1), PROJECT));
@@ -36,7 +38,17 @@ else if (TOOLS.includes(args[0]) && process.env.LAB_PROJECT) {
 else if (args[0] === '--part') await part(args[1], args[2]);
 else if (args[0] === 'merge' && process.env.LAB_PROJECT) process.exit(await merge(args[1] ?? '', option('commit', '')));
 else if (process.env.LAB_PROJECT) await main();
-else process.exit(await frozen());
+else { const code = await frozen(); if (process.env.LAB_DETACHED) console.log(`Over at ${new Date().toLocaleTimeString('sv')}, code ${code}${code ? '' : ', all is well'}`); process.exit(code); }
+
+/** The same command as a process of its own. It outlives the shell, the agent and the time limit that started it. */
+function detach() {
+  const rest = args.filter((a) => a !== '--detach'), home = join(process.env.LAB_REPORTS || join(HERE, 'reports'), 'logs'), { npm_lifecycle_event: _, ...env } = process.env;
+  mkdirSync(home, { recursive: true });
+  const log = join(home, `${new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-')}-${process.pid}-${rest.join('-').replace(/[^\w.]+/g, '-').slice(0, 60)}.txt`), out = openSync(log, 'a');
+  const child = spawn(process.execPath, [...NODE, fileURLToPath(import.meta.url), ...rest], { detached: true, stdio: ['ignore', out, out], env: { ...env, LAB_DETACHED: '1' } });
+  child.unref();
+  console.log(`Runs by itself as process ${child.pid}. It says here how it goes, and at the end where the result is:\n${log}\nStop it: kill ${child.pid}`);
+}
 
 /** Runs in a copy, because other people change the files while the games are being played. Tries again when it catches a half-saved one. */
 async function frozen(): Promise<number> {

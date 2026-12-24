@@ -140,5 +140,7 @@ export function gallery(c: C) {
     c.act({ checkpoint: true });
   }
   // A boy runs for the horn. He is not fast, and nobody has to hurt him.
+  // Once it burns nobody needs a horn.
+  if (c.counters.fire !== undefined) return;
   if (since(c, 'boy/goes') > 9 && !alarmed(c) && mark(c, 'boy')) ring(c, 'horn');
 }

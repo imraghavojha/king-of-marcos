@@ -3,6 +3,7 @@ import { areas, groups, ids, RAILS, type GroupId } from '../../../../content/mis
 import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
+import { counts, life } from './13-life.ts';
 
 const ROLES = ['roommate', 'student', 'owner', 'neighbour', 'student', 'mechanic', 'roommate', 'prisoner', 'student'];
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -76,7 +77,7 @@ export const busLoop: Score = (f) => {
       f.light('hazard' + side, bay(side * 1.1, 1, 5.3), !gone && blink ? 700 : gone ? 90 : 0, 7, gone ? 0xff3322 : 0xff9a20);
     }
     f.light('busStrip', bay(0, 2.5, 0), 220, 5, 0xffe8c5);
-    if (!gone) f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
+    if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
     else if (f.is('complete') && f.elapsed > 9) {
       f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2);
@@ -84,6 +85,8 @@ export const busLoop: Score = (f) => {
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
     } else for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
   }
+
+  life(f, bay, yaw);
 
   // ---- The tower: a fire basket under its roof, and the cable once it hangs
   const came = f.age('tower/creak'), stands = !f.has('tower/falls') && !gone;

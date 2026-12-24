@@ -4,7 +4,7 @@ import { Build, rand } from './build.ts';
 // The top deck of the garage after a day of holding it: what people drove up here, dragged up here and hid behind. Places are metres
 // along the parapet (a) and out from it (o, negative is the roof), as in content/missions/13-bus-loop/bridge.ts.
 export interface Prop { kind: keyof typeof LOOKS; a: number; o: number; /** Turn against the parapet. */ turn: number; seed?: number }
-const steel = 0x3a3c3d, rust = 0x3b2115, black = 0x121110, oak = 0x6b5036, sand = 0x6e6248, rubber = 0x141414, both = [-1, 1];
+const steel = 0x3a3c3d, rust = 0x3b2115, black = 0x121110, oak = 0x6b5036, rubber = 0x141414, both = [-1, 1];
 const poly = (n: number, r: number): [number, number][] => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 6.2832) * r, Math.sin((i / n) * 6.2832) * r]);
 
 function tyre(b: Build, at: Vec3, flat = false) {
@@ -25,9 +25,9 @@ export const LOOKS = {
   },
   /** Bags in three courses, some of them split. No higher than one metre. */
   sandbags(b: Build, seed: number) {
-    const r = rand(seed);
-    for (let row = 0; row < 4; row++) for (let i = 0; i < 6 - (row > 1 ? row - 1 : 0); i++) { const x = (i - 2.5 + (row % 2) * 0.5) * 0.52, y = 0.12 + row * 0.225, c = [sand, 0x5e5540, 0x7a6d50][Math.floor(r() * 3)], z = (r() - 0.5) * 0.1; b.rod('cloth', c, [[x - 0.27, y - 0.02, z], [x - 0.15, y, z], [x + 0.15, y + 0.01, z], [x + 0.28, y - 0.02, z + 0.03]], 0.3, 0.92, b.fine ? 5 : 8); }
-    for (let i = 0; i < 5; i++) b.rod('cloth', sand, [[(i - 2) * 0.55, 0.1, 0.42], [(i - 2) * 0.55 + 0.45, 0.11, 0.44 + 0.1 * r()]], 0.27, 1, 7);
+    const r = rand(seed), tan = [0x8d7f61, 0x7c6e52, 0x988a6b, 0x6f654e];
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 6 - (row > 2 ? row - 2 : 0); i++) { const x = (i - 2.5 + (row % 2) * 0.5) * 0.5 + (row > 2 ? 0.2 : 0); b.sack(tan[Math.floor(r() * 4)], [x, 0.1 + row * 0.175, (r() - 0.5) * 0.07], [1, 0, (r() - 0.5) * 0.24], 0.56, 0.34, 0.22, seed * 40 + row * 9 + i); }
+    for (let i = 0; i < 6; i++) b.sack(tan[i % 4], [(i - 2.5) * 0.52, 0.1, 0.36 + 0.06 * r()], [1, 0, (r() - 0.5) * 0.6], 0.56, 0.34, 0.21, seed * 70 + i);
   },
   /** A folding table on its side, with a door in front of it. */
   table(b: Build, seed: number) {
@@ -51,6 +51,7 @@ export const LOOKS = {
     b.beam('paint', 0x7a2a1c, [-0.42, 0.42, 0], [0.4, 0.42, 0], 0.5, 0.36); b.beam('paint', black, [-0.3, 0.68, 0], [0.2, 0.68, 0], 0.42, 0.16); for (const x of [-0.5, 0.5]) b.rod('iron', steel, [[x, 0.03, -0.3], [x, 0.85, -0.3], [x, 0.85, 0.3], [x, 0.03, 0.3], [x, 0.03, -0.3]], 0.035, 1, 5);
     b.rod('iron', steel, [[1.6, 0, 0], [1.6, 2.35, 0]], 0.05, 1, 6); for (const a of [0, 2.1, 4.2]) b.rod('iron', steel, [[1.6, 0.75, 0], [1.6 + Math.cos(a) * 0.62, 0.02, Math.sin(a) * 0.62]], 0.03, 1, 4); b.rod('iron', steel, [[1.15, 2.3, 0], [2.05, 2.3, 0]], 0.04, 1, 5);
     for (const s of both) { b.beam('paint', 0xb58a1c, [1.6 + s * 0.36, 2.3, 0.02], [1.6 + s * 0.36, 2.24, -0.15], 0.36, 0.27); b.beam('paint', 0xfff0d0, [1.6 + s * 0.36, 2.238, -0.152], [1.6 + s * 0.36, 2.232, -0.168], 0.31, 0.21, 0, 0, 85); }
+    b.rod('iron', steel, [[1.6, 2.3, 0], [1.6, 2.72, 0]], 0.05, 1, 6); b.rod('iron', 0x4a4e50, [[1.6, 2.87, -0.26], [1.6, 2.87, 0.2]], 0.44, 0.86, 14); b.rod('paint', 0xf4f7ff, [[1.6, 2.87, -0.262], [1.6, 2.87, -0.275]], 0.38, 1, 14, 90);
     b.rod('paint', black, [[0.4, 0.4, 0.1], [0.75, 0.03, 0.45], [1.2, 0.02, 0.2], [1.55, 0.05, 0.1], [1.56, 2.2, 0.03]], 0.025, 1, 4);
   },
   /** Concrete kerb blocks with a rail laid over them. */
@@ -80,7 +81,7 @@ export const LOOKS = {
   /** On top of the wall and hung over it: bags, a door, tarps that beat in the wind. Origin on the crown of the parapet. */
   crown(b: Build, seed: number) {
     const r = rand(seed);
-    for (let row = 0; row < 2; row++) for (let i = 0; i < 8 - row; i++) if (r() > 0.14) { const x = (i - 3.5 + row * 0.5) * 0.52; b.rod('cloth', [sand, 0x5e5540, 0x7a6d50][Math.floor(r() * 3)], [[x - 0.27, 0.11 + row * 0.22, 0], [x, 0.14 + row * 0.22, 0.03 * r()], [x + 0.28, 0.11 + row * 0.22, 0]], 0.29, 0.92, 7); }
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 8 - row; i++) if (r() > 0.14) b.sack([0x8d7f61, 0x7c6e52, 0x988a6b][Math.floor(r() * 3)], [(i - 3.5 + row * 0.5) * 0.5, 0.11 + row * 0.18, 0.03 * r()], [1, 0, (r() - 0.5) * 0.2], 0.55, 0.33, 0.22, seed * 50 + row * 9 + i);
     b.sheet('cloth', [0x24425c, 0x5a5145, 0x3b4a35][seed % 3], [-0.9, 0.36, 0.2], [1, 0, 0], [0, -1, 0.06], 1.9, 1.15, seed, { nails: false, ragged: 0.07, sway: 0.14 });
     b.beam('wood', oak, [0.4, 0.2, 0.22], [2.5, 0.26, 0.24], 0.04, 0.55, 0.12, 0.08); for (let i = 0; i < 4; i++) { const x = (r() - 0.5) * 4; b.rod('wood', 0x7c603f, [[x, 0.2, -0.1], [x + 0.1 * r(), 0.75, -0.55]], 0.018, 1, 3); }
   },
