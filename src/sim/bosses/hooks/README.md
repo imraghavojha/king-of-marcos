@@ -13,4 +13,4 @@ The two for missions change how long an act is and what its tests say. That is f
 Seen in the lab: in mission 12 one can go past the Archivist without fighting him, as before. In mission 15 a player who had run about for three minutes first never met the captain.
 If he has to be beaten, the act after him needs `enter: 'done'`. I left that to you, because it takes away a way round.
 
-They fit `build` at 692cf61. The two for mission 8 are gone: its author has the Herald in `fight.ts` now, with lessons of their own. Where a mission has gone on since then, `git apply --3way`.
+They fit `build` at 8529f1c. The timber in 15 stands clear of the way of the new ride. The two for mission 8 are gone: its author has the Herald in `fight.ts` now, with lessons of their own. Where a mission has gone on since then, `git apply --3way`.

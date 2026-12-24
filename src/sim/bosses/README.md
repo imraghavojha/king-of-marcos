@@ -93,16 +93,16 @@ They only shoot at what they can see, look for him where they last saw or heard 
 
 | | one | two | three | four |
 |---|---|---|---|---|
-| **Archivist among his shelves**, plain | 82 | 84 | 85 | 87 |
-| the same, poor / good | 111 / 43 | | | 68 / 27 |
-| the same room without nooks and lamps, plain | 18 | 11 | 11 | 13 |
-| **Captain with pens and riders**, plain | 66 | 65 | 62 | 60 |
-| the same, poor / good | 76 / 57 | | | 71 / 53 |
+| **Archivist among his shelves**, plain | 82 | 88 | 67 | 52 |
+| the same, poor / good | 111 / 43 | | | 95 / 28 |
+| the same room without nooks and lamps, plain | 18 | 11 | 11 | 15 |
+| **Captain with pens and riders**, plain | 63 | 61 | 59 | 56 |
+| the same, poor / good | 85 / 55 | | | 63 / 51 |
 | the same field without them, plain | 31 | 22 | 18 | 19 |
 
-Easy and hard, plain, one / four: Archivist 79/73 and 83/87, captain 78/63 and 73/57. Half of the plain fights with the Archivist are between 50 and 130 s, with the captain between 64 and 97 s alone and 55 and 70 s with friends.
-Nobody or next to nobody goes down, except whoever is poor and alone against the captain: 4 of 12 lost, and 3 of 12 on the same field without pens and riders; plain and alone on hard it is 2 of 8. 3 of 96 fights with the Archivist ran out of the 240 s, because a test player did not find him.
-The Archivist hardly hurts anybody (0 to 5 health a fight): test players creep. That says nothing about people who run.
+Easy and hard, plain, one / four: Archivist 79/52 and 83/52, captain 62/59 and 63/54. Half of the plain fights with the Archivist are between 45 and 100 s, with the captain between 47 and 66 s.
+**Alone, the captain is dangerous:** plain players lose 2 of 12 (1 of 8 on easy, 3 of 8 on hard), poor ones 3 of 12, the same as without pens and riders. With two or more nobody loses. 2 of 96 fights with the Archivist ran out of the 240 s, because a test player did not find him.
+The Archivist hardly hurts anybody (0 to 8 health a fight): test players creep. That says nothing about people who run.
 
 The others, on empty ground, good players of an older kind, not measured again: Herald 7/4/3/3, with an escort 12/6/5/4, the Champion's study 14/13/10/10. The Herald has no such place yet: his stage has scenery that could do it.
 
