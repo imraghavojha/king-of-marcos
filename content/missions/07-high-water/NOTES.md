@@ -1,25 +1,27 @@
-# High Water · January 3
+# High Water: how it is built
 
-The army drained the river to march down it, so the way to stop the march is to give the river back.
+PLAN.md says what it is. This says where things are.
 
-## First solo plan · 13 to 16 minutes
+| File | What |
+|---|---|
+| `places.ts` | Ground of the acts, marks, the dam, the line of the dry bed. The bed was measured on the real ground |
+| `bed.ts` | Three hundred men who move as one body, and what it is like to be among them |
+| `dam.ts` | Wedges, crew, the break, the wave, the quiet afterwards. All memory is in saved counters |
+| `index.ts` | The four acts |
+| `map.py` | Draws plan.png, and those of 5 and 6 |
+| `src/client/stage/missions/07.ts` | Dam, torches, fires, the wave, what floats by |
+| `src/client/stage/river.ts`, `sprites.ts` | Its models; fire, steam, spray and the body of the wave |
+| `src/client/stage/film/scenes/high-water.ts` | Opening and ending |
+| `tests/missions/water.test.ts` | One test for each way the mission can be played wrongly |
+| `tests/missions/water-look.mjs` | Photographs moments of the live mission |
 
-- **0–2** Down through the river centre in the storm. Search the rental shed.
-- **2–4** First sight of the dry channel with 270 men standing in it. Cross by the upper or the lower bridge. Shields and a hook hold one, a porter and fire pots the other.
-- **4–6** Look at the dam from the west lawn. Three pins. Pull the first and lose half the deck.
-- **6–8** Hold the west bank. The men in the channel cannot climb to you. Their archers can reach you, so keep moving.
-- **8–11** Cross the riverbed past what people dropped in it, climb the last plate, pull the middle pin and stop the engineers bracing the rest.
-- **11–13** Pull the last pin and get off the riverbed. There is no clock. Birds leave the trees upstream, and then it comes.
-- **13–14** Throw a line to a man in the water. The dam's timber lies along the steps, and it is cover now.
-- **14–15** Stop the drum. The cut-off men have closed into a square of tall shields round it and walk it at you, one pace to a beat. On the beat the wall opens. When the drum stops they put the shields down, and most of them run.
-- **15–17** Hold the crown of the upper bridge, two metres wide, from both ends. Then stand there and watch what is left of the dam go under it.
+**Rules that are easy to break**
+- The men in the bed are soldiers 0 to 299. `...column` must stay first in `setup`. Hook and stage count on it.
+- The acts' regions: `lawn` belongs to every act, so that turning back never moves the mission on. `park` belongs to act 2 only. `after` has only `lawn`, so it can begin through `done` and in no other way.
+- The dam is solid while the prop `dam` is active. `settle()` from mission 6 does that for the host and for every screen.
+- The water is the terrain's, see `src/client/world/terrain/MISSION7.md`. With a crest above 2 m the stage draws the front, and the terrain leaves twelve metres free for it.
+- The hero sets `span-1` to `span-3` and `ramps` are off. The old crossing would block the bed.
+- Camps that can be seen from the start need an exact point, or the engine does not place them.
+- The wave leaves a player at least one point of health. It carries him south, and he can swim out.
 
-**New** · A formation that is one enemy with one heart. Hookmen on the dam, sappers, siphoneers, fire pots, engineers, pavises and longbows. A drained reach, and one wave.
-
-**Optional** · Two crossings with different fights. The pins can be pulled from the deck or from the bed.
-
-**If it goes wrong** · Anyone caught by the wave is hurt and carried south, and can swim out. Six checkpoints.
-
-**Quiet** · Sunglasses, a shoe and a phone in the gravel. **Memory** · Every bird leaves at once.
-
-**Fit** · The reach is wadeable at its ordinary level, so the front carries the dam's timber and strikes each person once by how deep they stand. In the test it takes 169 of the 270. The first crib carries the second plate down with it, so the ladders go with their plates.
+**Numbers.** Wedge 8 s. After the second one 25 s, warning 5 s. Men in the bed 1.15 m/s, 47 m to the dam. Front 12 m/s.

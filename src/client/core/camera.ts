@@ -13,6 +13,8 @@ const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRi
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
   pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [5.7, 2.35],
 };
+/** Asked for less motion: nothing but the mouse moves the view. */
+const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
@@ -41,7 +43,33 @@ export class ChaseCamera {
   private trauma = 0;
   private time = 0;
 
+  /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
+  guide: { at: Vec3; pull: number; wider: number; back: number } | null = null;
+  private idle = 0;
+  private lean = 0;
+  private wider = 0;
+  private further = 0;
+
+  private follow(dt: number, player: PlayerState, shown: Vec3) {
+    const g = calm.matches ? null : this.guide;
+    this.idle += dt;
+    this.wider = ease(this.wider, g && !player.aiming ? g.wider : 0, 1.6, dt);
+    this.further = ease(this.further, g && !player.aiming ? g.back : 0, 1.6, dt);
+    // The mouse always wins. Half a second after it rests the pull comes back, softly.
+    const want = g && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
+    this.lean = ease(this.lean, want, want > this.lean ? 2 : 14, dt);
+    if (!g || this.lean < 0.01) return;
+    const x = g.at[0] - shown[0], y = g.at[1] - shown[1] - 1.6, z = g.at[2] - shown[2], flat = Math.hypot(x, z);
+    if (flat < 1) return;
+    const turn = Math.atan2(-x, -z) - this.yaw, side = Math.atan2(Math.sin(turn), Math.cos(turn)), up = Math.max(-0.7, Math.min(0.6, Math.atan2(y, flat))) - this.pitch;
+    // A few degrees off is close enough. Beyond that never faster than a person turns the head.
+    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most) * this.lean * dt;
+    this.yaw += step(side, 0.08, 1.7);
+    this.pitch += step(up, 0.05, 0.9);
+  }
+
   turn(yaw: number, pitch: number) {
+    if (Math.abs(yaw) + Math.abs(pitch) > 0.0004) this.idle = 0;
     this.yaw += yaw;
     this.pitch = Math.max(-1.35, Math.min(1.3, this.pitch + pitch));
   }
@@ -67,6 +95,7 @@ export class ChaseCamera {
   update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, vehicle: VehicleId | null = null) {
     this.time += dt;
     this.sinceShot += dt;
+    this.follow(dt, player, shown);
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
@@ -98,7 +127,7 @@ export class ChaseCamera {
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     const side = sign * Math.max(0, Math.min(Math.abs(wantSide), room));
     const base: Vec3 = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side];
-    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 - far) * z + 0.38 * this.pace * (1 - z);
+    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 - far) * z + (0.38 * this.pace + this.further) * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
@@ -116,7 +145,7 @@ export class ChaseCamera {
     camera.position.fromArray(this.position);
     camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + (driving ? Math.min(8, speed * 0.3) : 0);
+    const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   }

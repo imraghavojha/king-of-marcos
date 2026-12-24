@@ -163,7 +163,7 @@ export default {
       arrive: [cue('film/wake')],
       settle: morning,
       population: [
-        { id: 'dryer', kind: 'guard', at: areas.dryer.center, count: 1, units: ['levy'], pose: 'sit', calm: true },
+        { id: 'dryer', kind: 'guard', at: areas.dryer.center, count: 1, units: ['levy'], pose: 'sit', yaw: 0.8, calm: true },
         { id: 'scouts', kind: 'guard', at: areas.frontEntry.center, count: 3, units: ['levy', 'spearman', 'levy'], yaw: 0.4 },
         { id: 'lanterns', kind: 'patrol', at: areas.backGate.center, count: 3, units: ['levy'], yaw: 3 },
       ],
@@ -370,7 +370,8 @@ export default {
         // Tomorrow's toll camp does not stand on the overpass yet.
         { heroSets: { 'strip-tapo': { toll: false, camp: false } } },
         { setProp: 'cables', active: false },
-        { weather: 'mist', hour: 7.28 },
+        // The sun comes up while they drive. The change takes about 20 seconds.
+        { weather: 'sunrise', hour: 7.28 },
         cue('moment/truck'),
         lines.mechanic4,
         { person: 'mechanic', mode: 'hide' },
@@ -434,17 +435,21 @@ export default {
       beacon: () => null,
       quiet: true,
       arrive: [
-        { weather: 'mist', hour: 7.48 },
+        { weather: 'sunrise', hour: 7.48 },
         { throttle: 'truck', enabled: false },
         // One rider, one lantern, twelve metres away. He does nothing at all.
         { spawn: { unit: 'cavalry', at: 'lantern', count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } },
-        block([2452, -30.3, -418], 260, 'van'),
-        block([2425, -30, -418], 260, 'van'),
-        block([2396, -29.6, -418], 300, 'main'),
-        block([2362, -28.9, -414], 300, 'main'),
-        block([2326, -28.4, -411], 300, 'main'),
-        block([2288, -27.9, -409], 260, 'rear'),
-        block([2250, -27.6, -407], 260, 'rear'),
+        // The first two are the front rank of the title scene. Behind them the haze does the counting.
+        // 1,740 in all: after a long game with four players about 1,000 of the 3,000 slots are taken.
+        block([2508, -31.2, -418], 210, 'van'),
+        block([2480, -30.8, -418], 210, 'van'),
+        block([2452, -30.3, -418], 210, 'van'),
+        block([2425, -30, -418], 210, 'van'),
+        block([2410, -29.8, -418], 200, 'main'),
+        block([2396, -29.6, -418], 200, 'main'),
+        block([2379, -29.2, -416], 200, 'main'),
+        block([2362, -28.9, -414], 180, 'main'),
+        block([2326, -28.4, -411], 120, 'main'),
         // Whoever was chasing reins in and watches. They know what is on the other side.
         ...all(everyone, 'guard'),
         cue('film/title'),

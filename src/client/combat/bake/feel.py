@@ -1,5 +1,6 @@
 """Silent recordings of every gun against advancing men, and a strip of the frames around the first shot.
 python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'
+Explosions: guns dynamite,propane,grenadeLauncher with 'lob=.1&near=16&units=...'. The strip then starts at the blast.
 With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
 python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
 import base64, json, subprocess as sp, sys
@@ -10,10 +11,11 @@ ALL = 'pistol,revolver,pumpShotgun,doubleBarrel,autoShotgun,huntingRifle,leverAc
 out, guns, extra = Path(sys.argv[1]), sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'tier=high'
 out.mkdir(parents=True, exist_ok=True)
 guns = ALL if guns == 'all' else guns
+blast = 'lob=' in extra or 'fake=' in extra
 only = '' if 'only=' in extra else 'only=render,terrain,buildings,vegetation,characters,vehicles,combat&'
 mission = '' if 'mission=' in extra else '&mission=yard'
 for attempt in range(3):
-    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL}&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL},dynamite,propane&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
     films, frames, log = {}, {}, (out / 'log.txt').open('w')
     for line in proc.stdout:
         if line.startswith('PLAY frame '):
@@ -33,9 +35,9 @@ for attempt in range(3):
 hitches = [l for l in (out / 'log.txt').read_text().splitlines() if l.startswith('PLAY hitches ')]
 for gun, film in films.items():
     film.stdin.close(); film.wait()
-    shot = next((i for i, (m, _) in enumerate(frames[gun]) if 's' in m), 12)
+    shot = next((i for i, (m, _) in enumerate(frames[gun]) if ('e' if blast else 's') in m), 12)
     sheet = Image.new('RGB', (4 * 640, 4 * 360))
-    for n, k in enumerate([-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44]):
+    for n, k in enumerate([-1, 0, 1, 2, 3, 5, 8, 12, 18, 26, 36, 50, 68, 90, 115, 145] if blast else [-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44]):
         if shot + k >= len(frames[gun]): break
         mark, data = frames[gun][shot + k]
         im = Image.open(io.BytesIO(data)).resize((640, 360))

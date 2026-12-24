@@ -15,24 +15,13 @@ const some = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-/** Feet, all together, a little under twice a second. 1 on the beat, falling off fast. */
-const stomp = (f: Frame) => Math.exp(-7 * ((f.t * 1.7) % 1));
-
 /** Under the stand. Everything you know about the evening comes through the ceiling. */
 function under(f: Frame) {
-  const beat = f.has('evening/breaks') ? 0 : stomp(f),
-    dark = f.has('stadium/dark'),
-    lit = dark ? 0.25 : 1;
-  void lit;
+  const dark = f.has('stadium/dark');
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
   f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
   for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 17.6, 1.5], [63.8, 16.6, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
-  // Bars of light between the seats, and what the feet shake out of them.
-  for (const [i, [x, z]] of ([[63.4, 14.6], [59.2, 20], [59.2, 29], [59, 38], [54, 45.4], [59.2, 8], [59, -4], [47, 46.6]] as const).entries()) {
-    const fall = (f.t * 1.7 + some(i) * 0.3) % 1;
-    if (!f.has('evening/breaks')) f.put('sift' + i, 'dust', bowl(x + some(i) - 0.5, z, 3.3 - 3 * fall * fall), { size: 0.55, yaw: i });
-  }
   // The end of the tunnel. There is nothing else to look at.
   const shut = f.active('mouth');
   if (shut) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18), { yaw: west });
@@ -50,7 +39,7 @@ function under(f: Frame) {
   // On the other side of the boards the first of them walks past, and then he walks back.
   if (shut && f.has('mouth/wait')) {
     const t = f.age('mouth/wait');
-    for (const [k, from] of [[0, 5], [1, 14]] as const) if (t > from && t < from + 6) f.route('stalker', 'survivor', bowl(37.6, k ? 49.6 : 42.4), bowl(37.6, k ? 42.4 : 49.6), (t - from) / 6);
+    for (const [k, from] of [[0, 5], [1, 14]] as const) if (t > from && t < from + 6) f.route('stalker', 'soldier', bowl(37.6, k ? 49.6 : 42.4), bowl(37.6, k ? 42.4 : 49.6), (t - from) / 6);
   }
   if (f.active('breaker')) {
     const p = f.at('breaker', 0, -0.05, -0.3, north);
@@ -156,22 +145,7 @@ function ending(f: Frame) {
       f.put('torch' + k, 'flame', p, { size: 1.1 });
       f.light('torchLight' + k, p, 420 + 90 * Math.sin(f.t * 9 + k), 9, 0xff9a4a);
     }
-  const foot = bowl(-73, 68, 13.1);
-  if (f.has('mast/falls') || f.has('mast/down')) {
-    // Slow, then not slow. It lies down along the slope of the seats with its lamps on the grass.
-    const t = f.has('mast/falls') ? f.age('mast/falls') : 9,
-      lean = Math.min(2.02, 0.02 * Math.exp(Math.max(0, t) * 1.86) - 0.02),
-      turn = yaw + 0.42;
-    f.put('stump', 'lampStump', foot, { yaw: turn });
-    f.put('mast', 'lampMast', foot, { yaw: turn, roll: -lean });
-    if (t > 2.4) {
-      const after = t - 2.4;
-      for (const [i, [x, z, y]] of ([[-60, 62.5, 10.6], [-50, 58, 5.6], [-39, 53.4, 1.5]] as const).entries()) {
-        if (after < 5) for (let j = 0; j < 4; j++) f.put('fallDust' + i + j, 'dust', bowl(x + (some(i * 4 + j) - 0.5) * 5, z + (some(j + 7) - 0.5) * 6, y + 1 + after * (0.6 + some(j))), { size: 1.4 + after * 0.6, yaw: j });
-        f.light('arcing' + i, bowl(x, z, y + 1), after < 14 && Math.sin(f.t * 31 + i * 9) > 0.55 ? 2600 : 0, 14, 0xa9ccff);
-      }
-    }
-  }
+  // The watch tower and the falling mast are drawn by bowl/tower.ts, from the same course that moves them.
   if (!f.has('stadium/salvo')) return;
   for (let i = 0; i < 6; i++) {
     const t = f.age('stadium/salvo') - 0.2 * i;

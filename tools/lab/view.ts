@@ -1,0 +1,199 @@
+import { ANIMS } from '../../src/shared/constants.ts';
+import type { PlayerState, SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
+import type { World } from '../../src/sim/world.ts';
+import { direction, solidRay } from '../../src/client/core/aim.ts';
+import { ChaseCamera } from '../../src/client/core/camera.ts';
+import type { Matter } from '../../src/lab/adapter.ts';
+
+const DEATH = ANIMS.indexOf('death');
+/** Width of the picture for a height of one. */
+export const WIDE = 16 / 9;
+
+export interface Eye { at: Vec3; yaw: number; pitch: number; /** Height of the picture in radians. */ fov: number }
+
+/** One player's camera, moved by the game's own code, in places without a screen. */
+export class Lens {
+  readonly camera = new ChaseCamera();
+  private fov = 56;
+  private was: Vec3 | null = null;
+  private turned: [number, number] = [0, 0];
+  private readonly world: World;
+  constructor(world: World) { this.world = world; }
+  /** After each step. `look` is where the player means to look. Two pictures for a step, as on a screen. */
+  step(s: Snapshot, p: PlayerState, look: readonly [number, number], events: readonly SimEvent[] = [], guide: ChaseCamera['guide'] = null): Eye {
+    // `look` has already been drawn towards it. Here it only makes the lens wider and moves it back.
+    this.camera.guide = guide && { ...guide, pull: 0 };
+    const { camera } = this, me = this, from = this.was ?? p.position, jump = Math.hypot(...p.position.map((v, i) => v - from[i])) > 2.5, [a, b] = this.was ? this.turned : look;
+    const glass = { position: { fromArray() {} }, rotation: { set(pitch: number, yaw: number) { me.shown = [yaw, pitch]; } }, get fov() { return me.fov; }, set fov(v: number) { me.fov = v; }, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+    // As in core/game.ts, react().
+    for (const e of events) {
+      if (e.type === 'shot' && e.shooter === p.id) camera.shot(e.weapon, p.aiming);
+      else if (e.type === 'playerHurt' && e.player === p.id) camera.shake(Math.min(0.6, 0.15 + e.amount / 60));
+      else if (e.type === 'explosion') camera.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - p.position[i])) / (e.radius * 5)));
+    }
+    const car = p.vehicle === null ? null : s.vehicles.find((v) => v.id === p.vehicle)?.kind;
+    for (const k of jump || !this.was ? [1] : [0.5, 1]) {
+      camera.yaw = a + Math.atan2(Math.sin(look[0] - a), Math.cos(look[0] - a)) * k; camera.pitch = b + (look[1] - b) * k;
+      camera.update(1 / 60, p, p.position.map((v, i) => (jump ? v : from[i] + (v - from[i]) * k)) as Vec3, this.world, glass, car);
+    }
+    this.was = [...p.position]; this.turned = [look[0], look[1]];
+    return { at: [...camera.position], yaw: this.shown[0], pitch: this.shown[1], fov: (this.fov * Math.PI) / 180 };
+  }
+  private shown: [number, number] = [0, 0];
+}
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** Into the picture: x and y from -1 to 1, and metres in front of the lens. */
+export function project(eye: Eye, p: Vec3): [x: number, y: number, z: number] {
+  const f = direction(eye.yaw, eye.pitch), right: Vec3 = [Math.cos(eye.yaw), 0, -Math.sin(eye.yaw)];
+  const up: Vec3 = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]], d: Vec3 = [p[0] - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]], z = dot(d, f), t = Math.tan(eye.fov / 2) * Math.max(z, 1e-6);
+  return [dot(d, right) / (t * WIDE), dot(d, up) / t, z];
+}
+const world_ = (m: Matter, a: number, b: number, c: number): Vec3 => { const { r, middle: o } = m; return [r[0] * a + r[3] * b + r[6] * c + o[0], r[1] * a + r[4] * b + r[7] * c + o[1], r[2] * a + r[5] * b + r[8] * c + o[2]]; };
+const local = (m: Matter, p: Vec3): Vec3 => { const { r, middle: o } = m, x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2]; return [r[0] * x + r[1] * y + r[2] * z, r[3] * x + r[4] * y + r[5] * z, r[6] * x + r[7] * y + r[8] * z]; };
+
+export interface Sight {
+  /** Share of the rays to its near sides that arrive. */
+  reached: number;
+  /** Share of the picture's height that it takes up. */
+  height: number;
+  /** Middle of what is in the picture, -1 to 1. Null: nothing of it is in the picture. */
+  middle: [number, number] | null;
+  /** It lies around the player on two sides, or he is on it. */
+  around: boolean;
+  /** Seen, not at the edge, and not a speck. */
+  good: boolean;
+}
+
+/** How much of the thing that matters this picture shows. */
+export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): Sight {
+  const from = local(m, eye.at), me = local(m, player.position), N = 5;
+  let rays = 0, arrive = 0, x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+  const bearings: number[] = [];
+  for (let axis = 0; axis < 3; axis++) for (const sign of [-1, 1]) {
+    const near = sign * from[axis] > m.half[axis], [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+    for (let i = 0; i < N; i++) for (let k = 0; k < N; k++) {
+      const q: Vec3 = [0, 0, 0];
+      q[axis] = sign * m.half[axis]; q[u] = ((i + 0.5) / N * 2 - 1) * m.half[u]; q[v] = ((k + 0.5) / N * 2 - 1) * m.half[v];
+      const p = world_(m, ...q), away = Math.hypot(p[0] - player.position[0], p[2] - player.position[2]);
+      if (away < 14 && away > 0.4) bearings.push(Math.atan2(p[0] - player.position[0], p[2] - player.position[2]));
+      const [x, y, z] = project(eye, p);
+      if (z > 0.1) { const cx = Math.max(-1, Math.min(1, x)), cy = Math.max(-1, Math.min(1, y)); if (Math.abs(x) < 1.6 && Math.abs(y) < 1.6) { x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy); } }
+      if (!near) continue;
+      rays++;
+      const d: Vec3 = [p[0] - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]], far = Math.hypot(...d) || 1;
+      // Its own walls and holes are part of it: whatever stops the ray inside the box is the thing itself.
+      if (solidRay(world, eye.at, [d[0] / far, d[1] / far, d[2] / far], far + 1) > far - 0.35) arrive++;
+    }
+  }
+  bearings.sort((a, b) => a - b);
+  let gap = bearings.length ? Math.PI * 2 - (bearings.at(-1)! - bearings[0]) : Math.PI * 2;
+  for (let i = 1; i < bearings.length; i++) gap = Math.max(gap, bearings[i] - bearings[i - 1]);
+  const on = me.every((v, i) => Math.abs(v) < m.half[i] + (i === 1 ? 2.2 : 0.6)), inside = from.every((v, i) => Math.abs(v) <= m.half[i]);
+  const around = on || gap < Math.PI, reached = inside ? 1 : rays ? arrive / rays : 0, some = x1 > x0 && y1 > y0, height = some ? (y1 - y0) / 2 : 0;
+  const middle: Sight['middle'] = some ? [(x0 + x1) / 2, (y0 + y1) / 2] : null;
+  return { reached, height, middle, around, good: around ? some || inside : reached >= 0.6 && height > 0.05 && !!middle && Math.abs(middle[0]) <= 0.7 && Math.abs(middle[1]) <= 0.7 };
+}
+
+/** What one player got out of one step of a big moment. */
+export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; peak: number; around: number; busy: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
+
+/** Watches the big moments on every player's screen. */
+export class Audience {
+  readonly done: Seen[] = [];
+  private lenses: Lens[] = [];
+  private places: Vec3[] = [];
+  private open = new Map<string, Seen & { bad: number }>();
+  readonly eyes: Eye[] = [];
+  private readonly world: World;
+  constructor(world: World) { this.world = world; }
+  /** `looks`: where each player means to look. `tick` is the step of the recording. */
+  after(tick: number, s: Snapshot, events: readonly SimEvent[], looks: readonly (readonly [number, number])[], matters: readonly Matter[], guide: ChaseCamera['guide'] = null) {
+    const paces = s.players.map((p, i) => { const was = this.places[i] ?? p.position, far = Math.hypot(...p.position.map((v, k) => v - was[k])); this.places[i] = [...p.position]; return far * 30; });
+    s.players.forEach((p, i) => { this.eyes[i] = (this.lenses[i] ??= new Lens(this.world)).step(s, p, looks[i], events, guide); });
+    const now = new Set<string>();
+    for (const m of matters) s.players.forEach((p, i) => {
+      const key = `${m.step} ${i}`, view = sight(this.world, this.eyes[i], p, m);
+      now.add(key);
+      let seen = this.open.get(key);
+      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, peak: 0, around: 0, busy: 0, point: !!m.point, worst: null, bad: -1 }));
+      seen.to = tick; seen.ticks++;
+      if (view.good) seen.good++;
+      if (view.around) seen.around++;
+      if (view.reached >= 0.6) seen.peak = Math.max(seen.peak, view.height);
+      // Where he is and where he was: whoever is carried or slides moves as well, although his legs don't.
+      if (paces[i] > 0.8 || p.stunt || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
+      // The picture for the report: from the middle of the step on, the one that shows the least.
+      const bad = view.good ? 0 : 1 - Math.min(0.9, view.reached * view.height * 2) + Math.min(0.2, seen.ticks / 300);
+      if (bad > seen.bad) { seen.bad = bad; seen.worst = { tick, eye: this.eyes[i], sight: view, at: [...p.position] }; }
+    });
+    for (const [key, seen] of this.open) if (!now.has(key)) { this.open.delete(key); this.done.push(seen); }
+  }
+  /** Parts that are being watched right now. */
+  get watching(): Iterable<Seen> { return this.open.values(); }
+  finish() { this.done.push(...this.open.values()); this.open.clear(); return this.done; }
+}
+/** Why a step was missed, in words, or null. */
+export function missed(s: Seen): string | null {
+  if (s.ticks < 6) return null;
+  const share = s.good / s.ticks, all = s.around / s.ticks > 0.5;
+  if (share <= 0.5) return `in sight for ${Math.round(share * 100)}% of the ${(s.ticks / 30).toFixed(1)} s, more than half is needed`;
+  if (!all && !s.point && s.peak < 0.25) return `never larger than ${Math.round(s.peak * 100)}% of the picture's height, a quarter is needed`;
+  return null;
+}
+
+/** A plain drawing of what the camera saw: walls, men, and the thing that mattered in red. */
+export function drawing(world: World, s: Snapshot, eye: Eye, matters: readonly Matter[], text: string, course = true): string {
+  const W = 960, H = 540, shapes: { far: number; svg: string }[] = [], X = (x: number) => ((x + 1) / 2) * W, Y = (y: number) => ((1 - y) / 2) * H;
+  const f = direction(eye.yaw, eye.pitch), depth = (p: Vec3) => (p[0] - eye.at[0]) * f[0] + (p[1] - eye.at[1]) * f[1] + (p[2] - eye.at[2]) * f[2];
+  /** Cuts a face at the lens and puts it into the picture. */
+  const face = (corners: Vec3[], style: string, bias = 0) => {
+    const cut: Vec3[] = [];
+    corners.forEach((a, i) => { const b = corners[(i + 1) % corners.length], da = depth(a) - 0.12, db = depth(b) - 0.12; if (da > 0) cut.push(a); if (da > 0 !== db > 0) { const t = da / (da - db); cut.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } });
+    if (cut.length < 3) return;
+    const at = cut.map((p) => project(eye, p));
+    if (at.every((p) => p[0] < -1) || at.every((p) => p[0] > 1) || at.every((p) => p[1] < -1) || at.every((p) => p[1] > 1)) return;
+    shapes.push({ far: cut.reduce((n, p) => n + depth(p), 0) / cut.length + bias, svg: `<path d="M${at.map((p) => `${X(Math.max(-9, Math.min(9, p[0]))).toFixed(1)} ${Y(Math.max(-9, Math.min(9, p[1]))).toFixed(1)}`).join('L')}Z" ${style}/>` });
+  };
+  const solid = (corner: (a: number, b: number, c: number) => Vec3, style: (axis: number, sign: number, far: number) => string, bias = 0) => {
+    const middle = corner(0, 0, 0);
+    for (let axis = 0; axis < 3; axis++) for (const sign of [-1, 1]) {
+      const pick = (u: number, v: number) => { const q = [0, 0, 0]; q[axis] = sign; q[(axis + 1) % 3] = u; q[(axis + 2) % 3] = v; return corner(q[0], q[1], q[2]); }, o = pick(0, 0);
+      const n: Vec3 = [o[0] - middle[0], o[1] - middle[1], o[2] - middle[2]];
+      if (dot(n, [eye.at[0] - o[0], eye.at[1] - o[1], eye.at[2] - o[2]]) <= 0) continue;
+      face([pick(-1, -1), pick(1, -1), pick(1, 1), pick(-1, 1)], style(axis, sign, Math.hypot(o[0] - eye.at[0], o[2] - eye.at[2])), bias);
+    }
+  };
+  const near = world.around(eye.at[0] + f[0] * 30, eye.at[2] + f[2] * 30, 45).slice();
+  for (const i of near) {
+    if (!world.active(i)) continue;
+    const { panel: { center: o, half: h }, c, s: n, cp, sp } = world.boxes[i];
+    solid((a, b, d) => { const v = d * h[2] * cp + b * h[1] * sp; return [o[0] + a * h[0] * c + v * n, o[1] + b * h[1] * cp - d * h[2] * sp, o[2] - a * h[0] * n + v * c]; }, (axis, _, far) => { const g = Math.round(52 + axis * 16 + Math.min(70, far * 0.9)); return `fill="rgb(${g},${g + 2},${g + 6})" stroke="#1c1e21" stroke-width=".5"`; });
+  }
+  const moving = world.course;
+  if (moving && course) moving.def.pieces?.forEach((piece, i) => {
+    if (moving.state.gone.includes(i)) return;
+    const { r, p: o } = moving.poseAt(i, s.tick);
+    for (const b of piece.blocks) { const c = Math.cos(b.yaw ?? 0), n = Math.sin(b.yaw ?? 0); solid((a, u, d) => { const x = a * b.half[0] * c + d * b.half[2] * n + b.at[0], y = u * b.half[1] + b.at[1], z = -a * b.half[0] * n + d * b.half[2] * c + b.at[2]; return [r[0] * x + r[3] * y + r[6] * z + o[0], r[1] * x + r[4] * y + r[7] * z + o[1], r[2] * x + r[5] * y + r[8] * z + o[2]]; }, (axis) => `fill="rgb(${120 + axis * 18},${84 + axis * 12},70)" stroke="#2a1a14" stroke-width=".6"`); }
+  });
+  const man = (x: number, y: number, z: number, h: number, colour: string) => { const a = project(eye, [x, y, z]), b = project(eye, [x, y + h, z]); if (a[2] > 0.4 && a[2] < 120) { const tall = Y(a[1]) - Y(b[1]); shapes.push({ far: a[2], svg: `<rect x="${(X(a[0]) - tall * 0.15).toFixed(1)}" y="${Y(b[1]).toFixed(1)}" width="${(tall * 0.3).toFixed(1)}" height="${tall.toFixed(1)}" rx="${(tall * 0.12).toFixed(1)}" fill="${colour}"/>` }); } };
+  const v = s.soldiers;
+  for (let i = 0; i < v.count; i++) if (v.anim[i] !== DEATH) man(v.x[i], v.y[i], v.z[i], 1.8, '#8d8674');
+  for (const p of s.players) man(...p.position, p.health > 0 ? 1.8 : 0.6, '#4f78b8');
+  shapes.sort((a, b) => b.far - a.far);
+  const horizon = Y(Math.tan(-eye.pitch) / Math.tan(eye.fov / 2)), marks = matters.map((m) => {
+    const c = (a: number, b: number, d: number) => world_(m, a * m.half[0], b * m.half[1], d * m.half[2]);
+    const lines: string[] = [];
+    for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) {
+      let p = c(a & 1 ? 1 : -1, a & 2 ? 1 : -1, a & 4 ? 1 : -1), q = c(b & 1 ? 1 : -1, b & 2 ? 1 : -1, b & 4 ? 1 : -1);
+      const dp = depth(p) - 0.12, dq = depth(q) - 0.12;
+      if (dp < 0 && dq < 0) continue;
+      if (dp < 0 || dq < 0) { const t = dp / (dp - dq), e: Vec3 = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; if (dp < 0) p = e; else q = e; }
+      const [x, y] = project(eye, p), [z, w] = project(eye, q);
+      lines.push(`M${X(x).toFixed(1)} ${Y(y).toFixed(1)}L${X(z).toFixed(1)} ${Y(w).toFixed(1)}`);
+    }
+    return `<path d="${lines.join('')}" stroke="#e0452d" stroke-width="2.5" fill="none"/>`;
+  }).join('');
+  const safe = text.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#aab2b8"/><rect y="${Math.max(0, Math.min(H, horizon)).toFixed(1)}" width="${W}" height="${H}" fill="#6d6a62"/>${shapes.map((x) => x.svg).join('')}${marks}<rect x="${W * 0.15}" y="${H * 0.15}" width="${W * 0.7}" height="${H * 0.7}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-dasharray="6 6"/><rect y="${H - 34}" width="${W}" height="34" fill="#0b0c0e" fill-opacity=".8"/><text x="12" y="${H - 12}" font-family="sans-serif" font-weight="600" font-size="15" fill="#fff">${safe}</text></svg>`;
+}

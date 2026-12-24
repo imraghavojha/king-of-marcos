@@ -169,3 +169,29 @@ test('riders stay out of houses, men on foot do not', () => {
   assert.equal(riders, 0);
   assert.ok(foot > 0);
 });
+test('two men inside each other part, also in a dead end and on top of a rail', () => {
+  const solid = { health: 1e6 };
+  for (const [name, panels, at, y] of [
+    // A dead end 0.7 m wide, open to one side only.
+    ['dead end', [wall([-0.45, 1.5, -20], [0.1, 1.5, 1.5], solid), wall([0.45, 1.5, -20], [0.1, 1.5, 1.5], solid), wall([0, 1.5, -21.6], [0.6, 1.5, 0.1], solid)], [0, -21.1], 0],
+    ['rail', [wall([0, 0.5, -20], [2, 0.5, 0.12], solid)], [0, -20], 1],
+  ] as const) {
+    const g = new Game(config(5), {
+        capacity: 4,
+        mission: arena({ setup: [0, 1].map(() => ({ spawn: { unit: 'levy' as const, at: [0, 0, -30] as [number, number, number], fixed: true, pose: 'guard' as const } })) }),
+        buildings: [building(...panels)],
+      }),
+      a = g.s.army,
+      v = a.view;
+    g.s.players[0].position = [0, 0, 90];
+    for (const i of [0, 1]) {
+      a.calm[i] = 1;
+      v.x[i] = at[0];
+      v.y[i] = y;
+      v.z[i] = at[1] + i * 0.02;
+    }
+    for (let t = 0; t < 60; t++) g.tick();
+    assert.ok(Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1]) > 0.25, `${name}: ${Math.hypot(v.x[0] - v.x[1], v.z[0] - v.z[1])}`);
+    for (const i of [0, 1]) assert.ok(!g.world.blocked(v.x[i], v.y[i], v.z[i], 0.2, 1.6), name + ': not in a wall');
+  }
+});

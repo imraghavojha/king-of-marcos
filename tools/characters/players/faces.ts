@@ -21,8 +21,11 @@ const VIEWS: Record<string, { eye: Vec3; at: Vec3; lens: number; lamp: Light; fi
   feet: { eye: [0.3, -1.0, 0.9], at: [0, -1.55, 0], lens: 34, lamp: [-0.7, -0.9, 0.7, 0xffb877, 8], fill: [0.9, -0.6, 0.6, 0x7f9fd0, 3] },
 };
 
+/** Which way the head looks: the lens and the lamps go round with it, or a glance aside would spoil the picture. */
+function facing(a: { pose: { q: Float32Array } }): number { const o = B.head * 4, [x, y, z, w] = a.pose.q.subarray(o, o + 4); return Math.atan2(-2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * -1; }
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function stand(game: any, options: { who: string[]; look: string; mood: string }) {
+export async function stand(game: any, options: { who: string[]; look: string; mood: string; dark?: string }) {
   const { ctx } = game, m = game.modules.find((x: { name: string }) => x.name === 'characters'), run = m.update.bind(m), start = [...ctx.local.position] as Vec3, cam = ctx.camera as THREE.PerspectiveCamera;
   const wall = new THREE.MeshStandardNodeMaterial({ color: 0x3a3c40, roughness: 0.95 });
   m.events = () => {}; wardrobe.wear(options.look as Look, true);
@@ -34,15 +37,26 @@ export async function stand(game: any, options: { who: string[]; look: string; m
   for (let i = 0; i < 300 && !options.who.every((_, k) => ctx.scene.getObjectByName(`player:${k + 1}`)); i++) await new Promise((r) => setTimeout(r, 100));
   options.who.forEach((_, i) => { const back = new THREE.Mesh(new THREE.BoxGeometry(3, 3, 0.1), wall); back.position.set(start[0] + i * 4, start[1] + 1.5, start[2] + 1.3); ctx.scene.add(back); });
   const lamp = render.lights.add({ position: start, candela: 0, radius: 6, shadow: true }), fill = render.lights.add({ position: start, candela: 0, radius: 6 });
-  let view = 'lamp', index = 0; const draw = ctx.draw as () => void, p = new THREE.Vector3(), q = new THREE.Vector3();
+  // `dark`: kinds of mesh that cast no shadow, to find out what does.
+  if (options.dark) ctx.scene.traverse((o: THREE.Object3D) => { if (options.dark!.split(',').some((k) => o.name === `player ${k}`)) o.castShadow = false; });
+  let view = 'lamp', index = 0, grab: (() => void) | null = null; const draw = ctx.draw as () => void, p = new THREE.Vector3(), q = new THREE.Vector3();
   const moods = options.mood.split(',').filter(Boolean).map((x) => x.split(':'));
   ctx.draw = () => {
-    const v = VIEWS[view], b = bodies.get(index + 1), x = start[0] + index * 4, h = b ? b.animator.pose.p[B.eyeL * 3 + 1] : 1.65, z = b ? b.animator.pose.p[B.eyeL * 3 + 2] : -0.13, set = (o: THREE.Vector3, a: Vec3) => o.set(x + a[0], start[1] + h + a[1], start[2] + z - a[2]);
+    const v = VIEWS[view], b = bodies.get(index + 1), x = start[0] + index * 4, h = b ? b.animator.pose.p[B.eyeL * 3 + 1] : 1.65, z = b ? b.animator.pose.p[B.eyeL * 3 + 2] : -0.13, turned = b ? facing(b.animator) : 0, c = Math.cos(turned), s = Math.sin(turned), set = (o: THREE.Vector3, a: Vec3) => o.set(x + a[0] * c - a[2] * s, start[1] + h + a[1], start[2] + z - a[2] * c - a[0] * s);
     set(p, v.eye); set(q, v.at); cam.position.copy(p); cam.lookAt(q); cam.fov = v.lens; cam.near = 0.05; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     lamp.set({ position: set(p, v.lamp.slice(0, 3) as Vec3).toArray() as Vec3, color: v.lamp[3], candela: v.lamp[4] }); const f = v.fill; fill.set({ position: f ? set(p, f.slice(0, 3) as Vec3).toArray() as Vec3 : start, color: f?.[3] ?? 0, candela: f?.[4] ?? 0 });
-    if (b) for (const [k, a] of moods) b.animator.face[FACE[k as keyof typeof FACE]] = Number(a);
-    draw();
+    if (b) b.animator.gesture = null; if (b) for (const [k, a] of moods) b.animator.face[FACE[k as keyof typeof FACE]] = Number(a);
+    draw(); grab?.();
   };
   const real = () => performance.now(); for (let calm = 0, last = real(), until = last + 45000; calm < 15 && last < until;) { await new Promise(requestAnimationFrame); const t = real(); calm = t - last < 90 ? calm + 1 : 0; last = t; }
-  return async (who: string, name: string) => { index = options.who.indexOf(who); view = name; render.cut(); await new Promise((r) => setTimeout(r, 900)); };
+  const show = async (who: string, name: string) => { index = options.who.indexOf(who); view = name; render.cut(); await new Promise((r) => setTimeout(r, 900)); };
+  /** Pictures of somebody saying a line, 30 a second. Time is stepped by hand, so a busy machine gives the same film. */
+  const act = async (who: string, name: string, line: string, seconds: number): Promise<string[]> => {
+    await show(who, name); const clock = performance.now.bind(performance), canvas = ctx.renderer.domElement as HTMLCanvasElement, small = new OffscreenCanvas(canvas.clientWidth, canvas.clientHeight), c = small.getContext('2d')!, shots: Promise<Blob>[] = []; let fake = clock(), n = 0;
+    performance.now = () => fake; bodies.get(index + 1)?.say(line, Math.max(1, seconds - 1.6));
+    await new Promise<void>((done) => { grab = () => { fake += 1000 / 60; if (n++ % 2 === 0) { c.drawImage(canvas, 0, 0, small.width, small.height); shots.push(small.convertToBlob({ type: 'image/jpeg', quality: 0.9 })); } if (n >= seconds * 60) { grab = null; done(); } }; });
+    performance.now = () => Math.max(fake, clock());
+    return Promise.all(shots.map(async (b) => { const u = new Uint8Array(await (await b).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); return btoa(s); }));
+  };
+  return Object.assign(show, { act });
 }

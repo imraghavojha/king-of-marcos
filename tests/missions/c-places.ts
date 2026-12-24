@@ -62,16 +62,6 @@ for (const id of CAMPAIGN.slice(10)) {
       console.log(key, 'supply below the floor', floor, y);
       if (process.argv.includes('--strict')) process.exitCode = 1;
     }
-    // The target of the boulder is the centre of solid wood. Test the
-    // powder side as a walkable floor and the target itself as a wall.
-    if (id === '16-quad' && key.endsWith('Wall')) {
-      const [u, , v] = m.areas[key.replace('Wall', 'Cast')].center;
-      const d = Math.hypot(u - x, v - z);
-      const X = x + (1.4 * (u - x)) / d,
-        Z = z + (1.4 * (v - z)) / d;
-      const step = world.groundHeight(X, Z, y + 0.65);
-      if (blocked && Math.abs(step - y) < 0.85 && !world.blocked(X, step, Z, 0.33, 1.74)) continue;
-    }
     if (Math.abs(floor - y) < 0.85 && !blocked) continue;
     if (process.argv.includes('--strict')) process.exitCode = 1;
     let nearest = Infinity,

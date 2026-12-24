@@ -12,6 +12,8 @@ For people: `http://localhost:8080/?lab` or Lab in the menu. For machines: `npm 
 | The released game | Add `--game 8080`. Its reports keep matching, because nobody edits a release. |
 | A film of real play | `npm run lab -- film 01`: 90 s on High, by a player who plays like a person. Also `--act truck`, `--at 210`, `--seconds 60`, `--game 8080`, `--recording <report>`. In `reports/films/`: `film.mp4`, stills, `worst.jpg`, `FILM.md`. |
 | Next to the references | `npm run lab -- beside 01`, or `beside ours.jpg theirs.mp4@72.5`, or `beside <film folder> <film folder>` for two builds. References are listed in `refs/references.json`. |
+| Can the big moment be missed? | `npm run lab -- moments 09` (`--draw`: without the GPU). `npm run lab -- 09` and `all` check it as well. |
+| Is the computed camera still right? | `npm run lab -- optics 01`, after every change to the camera. |
 | Look at a report without a window | `node tools/lab/watch.mjs <report> --port 8080` |
 | Check a report without a browser | `node --experimental-strip-types tools/lab/verify.ts <report>` |
 | Check the lab itself | `node tools/lab/hands.mjs play --port 8080`, also `panel` and `report`; `node --test --experimental-strip-types 'tests/lab/*.test.ts'` |
@@ -25,6 +27,13 @@ wanderer, jumper, runner (straight to the border), sitter, vandal (every second 
 Cannot finish. Won by accident. Goal out of reach (3). Act does not begin, too few ways in (4). More than 3 s from being out to playing again (5). Fixed wait: an act takes the same time for everybody (6). Nothing happens for 25 s (2). Waiting at the goal with nothing to do. Stuck, inside a wall, below ground, soldiers frozen or stacked, not a number, snapshot over 40 KB/s, slow, crash.
 
 "Stuck" and "goal out of reach" are confirmed with the real movement code before they are reported. "Slow" is replayed and reported only if it is slow a second time.
+
+## The big moment
+docs/SETPIECES.md, "The test". What matters is what the author points at with `{ gaze }`: the whole piece it names, or a place. Without a gaze it is every piece of the `course` that moves. Seven people play it: one who plays along, and six who look away, stop, run back, shoot at something else, are knocked out, or (in co-op) stay behind. They start at the first act in which something big begins within two and a half minutes.
+
+For each part and each player's own camera, for more than half of the time: at least 60% of the rays to its near sides arrive, and its middle is inside the central 70%. At its peak it takes a quarter of the picture's height, or lies around the player. Whoever plays along has to move or fight for a third of the whole moment. Somebody who dies and plays it again is judged by his best attempt.
+
+The camera is the game's own code, with the soft pull of `gaze`. "Looks away" means turned away when it begins and then no hand on the mouse, so a pull or a trigger that waits passes, and nobody has to fight the mouse. The picture of a failure: `real.jpg` in the report, or the drawing, where the thing that mattered is red.
 
 ## How it stays exact
 A recording is the mission, the act, the seed, every input, and every lab command. The simulation has no other source of chance. Browsers and Node round sines differently, so the lab brings its own (`src/lab/math.ts`). Every second the whole state is hashed; a replay that differs says since when. A recording belongs to one build of the simulation, the missions and the city, and says so when it is opened on another.
