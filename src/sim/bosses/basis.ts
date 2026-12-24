@@ -57,7 +57,10 @@ export interface Def {
   blows: readonly Blow[];
   /** Part of the last third of his health at which he gives up. 0: he fights until he falls. Default 0.4. */
   gives?: number;
-  /** Cosine of half the arc in front of him that his weapon keeps free of bullets and blades, except in an opening. */
+  /**
+   * Cosine of half the arc in front of him that something he carries keeps free of bullets and blades, except in an opening:
+   * a shield, a staff, a book bound in iron. From the side and from behind every gun does what it always does.
+   */
   ward?: number;
   spawn: { at: Vec3; yaw?: number; mounted?: boolean; group?: string };
 }
@@ -296,7 +299,7 @@ export function held(g: Game, p: PlayerState) {
   return !!p.netTicks || p.hooked !== undefined || !!p.floored || g.s.hook?.player === p.id || p.stunt?.kind === 'held';
 }
 
-/** Is he taller than the opening? How a shot from this direction meets a weapon held in front of him. */
+/** 1: straight at his face. -1: into his back. */
 const facing = (yaw: number, d: ArrayLike<number>) => (d[0] * Math.sin(yaw) + d[2] * Math.cos(yaw)) / Math.max(0.001, Math.hypot(d[0], d[2]));
 
 /** Everybody who is held is remembered, whoever holds him, so that no boss adds to it. */
@@ -330,11 +333,13 @@ function suffer(b: Body) {
   if (hp >= last) return;
   const hits = g.events.filter((e): e is Extract<SimEvent, { type: 'soldierHit' }> => e.type === 'soldierHit' && e.soldier === id),
     blast = g.events.some((e) => e.type === 'explosion');
-  const death = g.events.findIndex((e) => e.type === 'soldierDeath' && e.soldier === id);
+  const fell = hp <= 0;
   const back = () => {
-    if (death < 0) return;
-    // He was not that easy to kill. See hooks/wounds.patch, with which this never happens.
-    g.events.splice(death, 1);
+    if (!fell) return;
+    // He was not that easy to kill. See hooks/wounds.patch, with which this never happens. The event may be one tick old
+    // already, when something of the mission did it after his own turn. The kill was counted all the same.
+    const death = g.events.findIndex((e) => e.type === 'soldierDeath' && e.soldier === id);
+    if (death >= 0) g.events.splice(death, 1);
     g.s.kills--;
     v.anim[i] = anim.stagger;
     v.phase[i] = 0;
@@ -346,6 +351,8 @@ function suffer(b: Body) {
       ? hits.map((h) => facing(v.yaw[i], h.impulse))
       : [facing(v.yaw[i], [v.x[i] - (b.pick(3)?.position[0] ?? v.x[i]), 0, v.z[i] - (b.pick(3)?.position[2] ?? v.z[i])])];
     const turned = from.filter((f) => f > def.ward!).length;
+    // Sparks, not blood.
+    for (const h of hits) if (facing(v.yaw[i], h.impulse) > def.ward!) h.armor = 'deflect';
     if (turned) {
       hp = last - (last - hp) * (1 - turned / from.length);
       if (b.since('wardAt') > 12) {

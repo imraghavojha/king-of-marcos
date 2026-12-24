@@ -8,6 +8,8 @@ import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './ba
 //   listens  the chain is in his hand and he is the quiet one. He taps the floor, and whoever stands upright in the open is heard.
 //            He no longer goes where a thing lands but where it was thrown from. A noise while he taps spoils the tap, a ringing phone deafens him.
 //   asks     he is afraid, and asks who is there. Now a sound is what he needs: walk up to him so that he can hear it, weapon down.
+// Before his chest he carries the catalogue, bound in iron, on that chain. A shot from the front stops in it, and tells him where you are.
+// Whoever makes him turn round, or lets him strike at nothing, has his back.
 // Taught before: something falls where nobody stands, and everybody hears what he does to it.
 
 export interface Library {
@@ -29,7 +31,7 @@ export interface Sound { at: Vec3; reach: number; kind: 'step' | 'breath' | 'cli
 
 const STAFF: Blow = { id: 'staff', tell: 18, shape: 'spot', reach: 1.9, damage: 62, push: 4, rest: 42, rule: 'sound' };
 export const def = (l: Library): Def => ({
-  name: 'archivist', boss: 'archivist', phases: ['rounds', 'listens', 'asks'], blows: [STAFF], gives: 0,
+  name: 'archivist', boss: 'archivist', phases: ['rounds', 'listens', 'asks'], blows: [STAFF], gives: 0, ward: 0.3,
   spawn: { at: l.way[0], group: 'archivist' },
 });
 /** What each phase takes to be over without a shot: so many times has he hit the floor where nobody was. */
@@ -167,13 +169,16 @@ function listens(b: Body, l: Library, all: Sound[]) {
     b.del('deaf');
     return fooled(b);
   }
-  if (hunt(b, now, 4.4)) return b.del('tap');
-  // A thing only tells him that somebody threw it, if he heard the arm.
+  // A thing only tells him that somebody threw it, if he heard the arm. He hears that in the middle of anything else, too.
   const thrown = now.find((s) => s.kind === 'throw');
   if (thrown) b.put('arm', thrown.at), b.mark('armAt');
-  const loud = now.find((s) => s.kind !== 'thing' && s.kind !== 'throw');
+  const loud = now.find((s) => s.kind !== 'thing' && s.kind !== 'throw'), thing = now.find((s) => s.kind === 'thing');
+  // Standing over the place he has just struck, he listens. That is not the same as being deaf.
+  const pause = !b.busy && b.since('waits') > 20 && b.since('waits') < 60;
+  if (pause && loud) seek(b, loud);
+  else if (pause && thing && b.since('armAt') < 90) seek(b, { at: b.place('arm'), kind: 'throw' });
+  if (hunt(b, now, 4.4)) return b.del('tap');
   if (loud) return seek(b, loud);
-  const thing = now.find((s) => s.kind === 'thing');
   const tap = b.since('tap');
   if (tap < TAP) {
     b.act('attackHigh', tap / TAP * 0.6);

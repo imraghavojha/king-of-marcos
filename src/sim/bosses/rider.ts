@@ -28,6 +28,8 @@ export interface Country {
 const SABRE: Blow = { id: 'sabre', tell: 17, fixed: TELL, shape: 'arc', reach: 2.7, arc: 0.3, damage: 34, push: 3, rest: 36, under: true };
 export const def = (l: Country): Def => ({
   name: 'rider', boss: 'orsolaCaptain', phases: ['field', 'house', 'foot'], blows: [SABRE], gives: 0.5,
+  // A long shield on the side he shows you. Bringing the horse round he cannot hold it up, and from behind there is none.
+  ward: 0.25,
   spawn: { at: l.at, yaw: l.yaw, mounted: true, group: 'rider' },
 });
 export const TAG = 'orsola/horse';

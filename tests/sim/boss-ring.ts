@@ -1,6 +1,7 @@
 import type { InputFrame, SessionConfig, SimEvent, Vec3, WeaponId } from '../../src/shared/types.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { Game, type Mission, type MissionContext } from '../../src/sim/index.ts';
+import { Button } from '../../src/shared/types.ts';
 import { arena } from './arenas.ts';
 
 // A flat place to meet a boss in. People press keys here, nobody is moved by hand.
@@ -56,3 +57,23 @@ export const walk = (ring: Ring, n: number, to: ArrayLike<number>, buttons = 0):
   const p = ring.p(n), d = far(p.position, to);
   return { yaw: face(p.position, to), moveY: d > 0.5 ? 1 : 0, buttons };
 };
+/** Holds the trigger on him. */
+export const shoot = (ring: Ring, n = 0): Keys => {
+  const p = ring.p(n), d = far(p.position, ring.boss);
+  return { yaw: face(p.position, ring.boss), pitch: Math.atan2(-0.35, d), buttons: Button.aim | Button.fire };
+};
+/** Throws a bottle so that it lands about here. Two calls: arm back, let go. */
+export const toss = (ring: Ring, n: number, at: ArrayLike<number>, now: boolean): Keys => {
+  const p = ring.p(n), d = far(p.position, at);
+  // 17 m/s and a bit upwards, from the height of a shoulder.
+  let pitch = -1.2;
+  for (let a = -1.2; a < 0.7; a += 0.02) {
+    const up = Math.sin(a) * 17 + 4.4, t = (up + Math.sqrt(up * up + 2 * 9.81 * 1.5)) / 9.81;
+    if (Math.abs(Math.cos(a) * 17 * t - d) < Math.abs(reachOf(pitch) - d)) pitch = a;
+  }
+  return { yaw: face(p.position, at), pitch, buttons: now ? 0 : Button.throwItem };
+};
+function reachOf(a: number) {
+  const up = Math.sin(a) * 17 + 4.4;
+  return (Math.cos(a) * 17 * (up + Math.sqrt(up * up + 2 * 9.81 * 1.5))) / 9.81;
+}
