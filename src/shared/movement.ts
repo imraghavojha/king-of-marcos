@@ -506,6 +506,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       pos[1] += vy;
       pos[2] += vz;
       p.stance = --m.ticks ? 'mantle' : 'stand';
+      // Up there he goes on as fast as he wants to and no faster, or he skids over it and falls down behind.
+      if (gait.on && !m.ticks) {
+        const left = Math.sqrt(v[0] * v[0] + v[2] * v[2]),
+          on = len > 0.2 && dx * v[0] + dz * v[2] > 0 ? Math.min(1, (sprint ? fastest : walking) / Math.max(0.01, left)) : 0;
+        v[0] *= on;
+        v[2] *= on;
+      }
       return p;
     }
   }
