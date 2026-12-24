@@ -1,0 +1,60 @@
+06-home-court, 4 players, seed 2, regular: 3:51, 0 restarts, 0 downs
+
+doors "Get inside": 19 s
+  first   counts  74%  behind   8%  nothing  24%   fights 74%, walks in front 11%, walks behind 8%, stands 5%, creeps past men who suspect nothing 3%
+  second  counts  76%  behind   8%  nothing  24%   fights 71%, stands 8%, walks behind 8%, walks in front 8%, uses 5%
+  third   counts  76%  behind  11%  nothing  21%   fights 76%, walks behind 11%, stands 5%, walks in front 5%, creeps past men who suspect nothing 3%
+  fourth  counts  74%  behind  18%  nothing  26%   fights 74%, walks behind 18%, stands 5%, walks in front 3%
+  there to do at once: 8 in the middle, 8 at most (use phones, fight, use belt, use cell/SE, use cell/SW, use cell/NE, use horn, use cell/NW); done at once: 0.9, 2 at most
+  apart: 5 m, 16 m at most; all within 8 m 60%, somebody alone 0%
+
+pens "Open four pens": 33 s
+  first   counts  79%  behind  11%  nothing  20%   fights 79%, walks behind 11%, walks in front 8%, is held or knocked down 2%, stands 2%
+  second  counts  71%  behind   9%  nothing  29%   fights 70%, stands 12%, walks behind 9%, walks in front 8%, uses 2%
+  third   counts  92%  behind   3%  nothing   8%   fights 88%, uses 5%, walks behind 3%, stands 3%, walks in front 2%
+  fourth  counts  91%  behind   5%  nothing   9%   fights 83%, uses 8%, walks behind 5%, walks in front 5%
+  there to do at once: 9 in the middle, 10 at most (use phones, fight, use belt, use cell/SE, use cell/SW, use cell/NE, use horn, use cell/NW, use leash, use ringBox, distract, use register); done at once: 1.1, 2 at most
+  apart: 11 m, 23 m at most; all within 8 m 6%, somebody alone 0%
+  two needed at once: 1 times, 2% of the time (a friend needs a hand 1 s); the others meanwhile: something that counts 100%, nothing 0%
+
+board "Drop the scoreboard": 74 s
+  first   counts  15%  behind   1%  nothing  22%   watches the big moment 59%, walks in front 14%, fights 10%, stands 7%, climbs 5%, is held or knocked down 4%
+  second  counts  26%  behind  10%  nothing  14%   watches the big moment 57%, fights 18%, walks behind 10%, climbs 5%, uses 4%, is held or knocked down 3%
+  third   counts  34%  behind   1%  nothing   5%   watches the big moment 57%, fights 33%, walks in front 3%, is held or knocked down 3%, walks behind 1%, climbs 1%
+  fourth  counts  37%  behind   0%  nothing   1%   watches the big moment 60%, fights 34%, climbs 3%, is held or knocked down 3%, walks in front 1%
+  there to do at once: 1 in the middle, 6 at most (fight, use leash, use ringBox, distract, use horn, use ball); done at once: 0.4, 2 at most
+  apart: 4 m, 20 m at most; all within 8 m 68%, somebody alone 0%
+  longest nothing: 10 s, first, from 0:52 (0 s into the act) at yard [591 -36 88], 10% of it still, a friend has something to do 100% of it (fights, walks behind), there was: fight, use horn, use leash, use ringBox, distract, use ball, somebody speaks 100%
+  on the screen, "brake": first 88%, second 97%, third 100%, fourth 99%
+  on the screen, "snaps": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "drops": first 81%, second 71%, third 71%, fourth 82%
+  on the screen, "runs": first 98%, second 97%, third 67%, fourth 99%
+  on the screen, "shuts": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "quiet": first 100%, second 100%, third 100%, fourth 100%
+
+dark "Hold until zero", quiet: 80 s
+  first   counts  38%  behind   8%  nothing  62%   stands 46%, fights 38%, walks in front 9%, walks behind 8%
+  second  counts  59%  behind   6%  nothing  38%   fights 51%, stands 24%, walks in front 8%, walks behind 6%, uses 6%, is held or knocked down 4%
+  third   counts  33%  behind   7%  nothing  68%   stands 41%, fights 33%, walks in front 20%, walks behind 7%
+  fourth  counts  41%  behind   7%  nothing  59%   fights 41%, stands 36%, walks in front 16%, walks behind 7%
+  there to do at once: 5 in the middle, 7 at most (use ball, use breaker, work buzzer, use ringBox, fight, distract, use leash, use horn); done at once: 0.8, 2 at most
+  apart: 7 m, 26 m at most; all within 8 m 40%, somebody alone 0%
+  two needed at once: 1 times, 4% of the time (a friend needs a hand 3 s); the others meanwhile: something that counts 72%, nothing 28%
+  longest nothing: 25 s, third, from 2:06 (0 s into the act) at hall [573 -28 91], 69% of it still, a friend has something to do 16% of it (stands, walks in front), there was: use ringBox, use ball, use breaker, work buzzer, somebody speaks 49%
+
+star "Everybody to the star", quiet: 25 s
+  first   counts   6%  behind  52%  nothing  94%   walks behind 52%, walks in front 34%, stands 8%, uses 6%
+  second  counts   0%  behind  94%  nothing 100%   walks behind 94%, stands 6%
+  third   counts   0%  behind  30%  nothing 100%   walks in front 60%, walks behind 30%, stands 10%
+  fourth  counts   0%  behind  62%  nothing 100%   walks behind 62%, walks in front 32%, stands 6%
+  there to do at once: 2 in the middle, 4 at most (use ringBox, use ball, distract, use horn, use leash); done at once: 0.1, 1 at most
+  apart: 3 m, 13 m at most; all within 8 m 77%, somebody alone 0%
+  longest nothing: 25 s, second, from 3:26 (0 s into the act) at outside [621 -36 81], 6% of it still, a friend has something to do 6% of it (walks behind, walks in front), there was: use horn, use ball, somebody speaks 28%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |doors   |pens            |board                               |dark                                   |star
+ first  SFFFFFFFFFFFFFFAFFFFFFFFBBSAAAALFFASWWLWWWWWWWWWWWFXXLWWWWWWWWWSSSSBSSASSSFFFSSSBFFSSSSSSSFFFFFFFASFFFFSBBUBBBBBAAAA
+second  BUFFAFFFFFFFFSFFFFFBFFFFBAUUBLBLFFFFFWWWWWWWBWWWWFFXXLWWWWWWWWWSUSSAASBASSSAFFFFFFFFFFFFFFUUXXFFFFFFFFLSBBBBBBBBBBBB
+ third  SFFFFFFFFFFFFFFFFFFFFFUSFFFFFFFFFFFFFFWWWFWWAWWWWWWXXWWWWWWWWWWSASSSSSASSSSFFFFFSFFSSSAASSFFFFBFFFAASFFBAAAAAAAASBBB
+fourth  BFFBFFFFFFFFFUFFFFFFFFFFUAFFFFFFFFFFFWWWWWWWWWLWWWFXXWWWWWWWWWWSSSSBSSASSSFFFFFAFFFSASSSSSFFFFAFFFFFFFFSBBBBBBBBAAAA
+(54 s to play)

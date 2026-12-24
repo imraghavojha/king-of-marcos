@@ -1,0 +1,87 @@
+09-top-down, 4 players, seed 2, regular: 4:04, 1 restarts, 7 downs
+
+roof "The radio": 4 s
+  first   counts   0%  behind  75%  nothing 100%   walks behind 75%, stands 25%
+  second  counts  13%  behind  38%  nothing  88%   walks behind 38%, stands 25%, walks in front 25%, uses 13%
+  third   counts   0%  behind  75%  nothing 100%   walks behind 75%, stands 25%
+  fourth  counts  25%  behind   0%  nothing  75%   walks in front 50%, stands 25%, uses 25%
+  there to do at once: 1 in the middle, 1 at most (work radio); done at once: 0.3, 1 at most
+  apart: 3 m, 5 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 13% of the time (two at the same thing 1 s); the others meanwhile: something that counts 0%, nothing 100%
+
+knocking "Whoever is knocking": 14 s
+  first   counts   7%  behind  19%  nothing  93%   walks in front 41%, stands 33%, walks behind 19%, climbs 7%
+  second  counts  11%  behind  30%  nothing  89%   walks in front 37%, walks behind 30%, stands 22%, uses 11%
+  third   counts  19%  behind  30%  nothing  81%   walks in front 44%, walks behind 30%, uses 19%, stands 7%
+  fourth  counts  11%  behind  26%  nothing  89%   walks in front 59%, walks behind 26%, uses 11%, stands 4%
+  there to do at once: 2 in the middle, 4 at most (shoot pair, use cake, use candles, use sweeper); done at once: 0.2, 1 at most
+  apart: 2 m, 7 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 11% of the time (two at the same thing 2 s); the others meanwhile: something that counts 0%, nothing 100%
+  longest nothing: 12 s, second, from 0:05 (2 s into the act) at upper [143 1 57], 25% of it still, a friend has something to do 17% of it (walks in front, walks behind), there was: use candles, somebody speaks 79%
+
+down "The red floor": 27 s
+  first   counts  92%  behind   0%  nothing   8%   fights 93%, stands 6%, walks in front 2%
+  second  counts  92%  behind   0%  nothing   8%   fights 93%, stands 6%, walks in front 2%
+  third   counts 100%  behind   0%  nothing   0%   fights 100%
+  fourth  counts  96%  behind   0%  nothing   4%   fights 91%, uses 6%, stands 4%
+  there to do at once: 2 in the middle, 3 at most (use candles, fight, use plumb, work pile6); done at once: 1.0, 1 at most
+  apart: 3 m, 11 m at most; all within 8 m 92%, somebody alone 0%
+
+lean "Lean", quiet: 39 s
+  first   counts  55%  behind   0%  nothing   0%   fights 55%, watches the big moment 45%
+  second  counts  60%  behind   0%  nothing   9%   fights 60%, watches the big moment 31%, stands 9%
+  third   counts  40%  behind   0%  nothing   0%   watches the big moment 60%, fights 40%
+  fourth  counts  51%  behind   1%  nothing   9%   fights 51%, watches the big moment 40%, stands 6%, walks in front 1%, walks behind 1%
+  there to do at once: 2 in the middle, 2 at most (fight, work pile6); done at once: 0.7, 1 at most
+  apart: 2 m, 6 m at most; all within 8 m 100%, somebody alone 0%
+  on the screen, "splits": first 100%, second 96%, third 95%, fourth 100%
+  on the screen, "slides": first 99%, second 95%, third 100%, fourth 96%
+  on the screen, "hangs and falls": first 85%, second 69%, third 88%, fourth 68%
+
+cloth "The red floor": 47 s
+  first   counts  66%  behind  13%  nothing  34%   fights 57%, stands 19%, walks behind 13%, uses 9%, walks in front 2%
+  second  counts  79%  behind   9%  nothing  21%   fights 70%, stands 10%, walks behind 9%, uses 9%, walks in front 3%
+  third   counts  62%  behind  16%  nothing  38%   fights 62%, stands 19%, walks behind 16%, walks in front 3%
+  fourth  counts  80%  behind   6%  nothing  20%   fights 72%, stands 7%, uses 7%, walks behind 6%, walks in front 6%
+  there to do at once: 5 in the middle, 7 at most (fight, work pile6, use roll0, use roll1, use roll2, distract, use cleaner); done at once: 1.2, 2 at most
+  apart: 6 m, 19 m at most; all within 8 m 43%, somebody alone 0%
+  longest nothing: 8 s, third, from 1:50 (28 s into the act) at red [148 -18 49], 47% of it still, a friend has something to do 100% of it (fights, uses), there was: fight, work pile6, use roll0, use roll2
+
+out "Get outside": 99 s
+  first   counts  39%  behind  20%  nothing  46%   fights 34%, walks behind 20%, stands 15%, lies on the ground 15%, walks in front 9%, helps up 3%
+  second  counts  43%  behind  10%  nothing  31%   fights 37%, lies on the ground 26%, walks in front 15%, walks behind 10%, stands 6%, climbs 4%
+  third   counts  39%  behind  24%  nothing  53%   fights 33%, walks behind 24%, walks in front 14%, stands 14%, lies on the ground 8%, uses 5%
+  fourth  counts  54%  behind  10%  nothing  28%   fights 44%, walks in front 11%, the bot has lost its way 10%, walks behind 10%, lies on the ground 8%, stands 7%
+  there to do at once: 3 in the middle, 8 at most (fight, work pile6, use roll2, distract, use roll0, use copier, use roll1, work shore); done at once: 0.9, 2 at most
+  apart: 17 m, 58 m at most; all within 8 m 15%, somebody alone 28%
+  two needed at once: 3 times, 29% of the time (a friend needs a hand 24 s, two at the same thing 3 s, one works and one covers him 2 s); the others meanwhile: something that counts 29%, nothing 29%
+  longest nothing: 15 s, third, from 3:02 (53 s into the act) at around [106 -26 25], 13% of it still, a friend has something to do 100% of it (fights, walks in front), there was: fight, distract, somebody speaks 50%
+  down: second at 2:21, around: 7.9 s, restart; 1 stood, the nearest 25 m away, could be there and lift 7.5 s later, 0 men around, came as close as 5 m
+  down: third at 2:21, around: 7.9 s, restart; 1 stood, the nearest 23 m away, could be there and lift 7 s later, 0 men around, came as close as 3 m
+  down: fourth at 2:21, around: 7.9 s, restart; 1 stood, the nearest 28 m away, could be there and lift 8 s later, 0 men around, came as close as 8 m
+  down: first at 2:26, around: 2 s, restart; 0 stood
+  down: first at 2:41, low: 11.6 s, a friend; 2 stood, the nearest 1 m away, could be there and lift 7.2 s later, 3 men around, came as close as 1 m
+  down: first at 2:52, low: 1.4 s, a friend; 2 stood, the nearest 2 m away, could be there and lift 1.5 s later, 6 men around, came as close as 2 m
+  down: second at 2:38, around: 17.5 s, a friend; 3 stood, the nearest 3 m away, could be there and lift 2.3 s later, 2 men around, came as close as 0 m
+
+look "Look", quiet: 16 s
+  first   counts   0%  behind   0%  nothing  84%   stands 61%, walks in front 19%, creeps past men who suspect nothing 16%, sits in the car 3%
+  second  counts  10%  behind   0%  nothing  84%   stands 74%, drives 10%, walks in front 7%, creeps past men who suspect nothing 7%, sits in the car 3%
+  third   counts   3%  behind   0%  nothing  81%   stands 55%, walks in front 23%, creeps past men who suspect nothing 16%, sits in the car 3%, drives 3%
+  fourth  counts   3%  behind   0%  nothing  81%   stands 55%, walks in front 23%, creeps past men who suspect nothing 16%, fights 3%, sits in the car 3%
+  there to do at once: 1 in the middle, 2 at most (distract); done at once: 0.2, 1 at most
+  apart: 3 m, 8 m at most; all within 8 m 86%, somebody alone 0%
+  longest nothing: 13 s, first, from 3:48 (0 s into the act) at around [96 -24 25], 76% of it still, a friend has something to do 4% of it (stands, walks in front), there was: nothing
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |r|knock|down         |lean              |cloth                  |out                                             |look
+ first  BBSALABBSSFFFFFFFFFFFFFFFFFFFWFFFWWWWWWFFSAFBFUFFBSFFFFFFFFFUFUSSFFSSBOUFZBBBBSFZZZZZZZHHAFFFSSBBAAFFFFBFFFFBFFFSSSSSSAS
+second  BAUABBBSSSFFFFFFFFFFFFFFFFFFFWFFFFFSWFWWWWAFFFUFFBSFFFFFUFUFFFFFFFBUUBZZZZSLLBBZZZZZZZZZFFFFFFAASAAFFFAFFFFFFFFFFFASSSSS
+ third  BBUBABBAUFFFFFFFFFFFFFFFFFFFWWFFFWWWWWWWWWAFFFFFFBFFFFFSBBBFFFFFFFFBBBZZZZBUUSSAAUABFFFFFFFSBBBBBAAFFFFFSBBBAAFFSSSASSAS
+fourth  AUUAAAABBFFFFFUFFFFFFFFFFFFFWWFFFFFSWWWWWWBFFFAFFUFFFFFFFFFFFFUUSUABAAZZZZUFUFSASUBFFHHHFFBFFFFFFFFFFFFF??FF???BFFFASSAA
+  4:00  
+ first  NN
+second  ND
+ third  NN
+fourth  NN
+(97 s to play)

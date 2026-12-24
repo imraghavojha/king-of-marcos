@@ -1,5 +1,5 @@
-state: ready
-step: the tool of the crew task, tools/lab/crew.ts, is ready. The sixteen missions with 1 to 4 players are being played on f295c93c; the table follows, then the ideas
+state: working
+step: second step of the crew task, the table. All 32 games with four players are in crew/ (sum-4.txt is the table, pages/ one page a game); one, two and three players are still being played on f295c93c
 ## Has each of four friends a part to play? The tool
 `tools/lab/crew.ts` plays a mission with one to four persons and writes down, twice a second, what each of them does, what there was to do within 45 m, and what the others did meanwhile.
 - One game: `node --experimental-strip-types tools/lab/crew.ts 09-top-down --crew 4 --seed 1 --raw game.jsonl`. Then `sum *.jsonl` for one table of many games, `show game.jsonl` for a page again without playing.

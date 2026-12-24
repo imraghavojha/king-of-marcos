@@ -1,0 +1,97 @@
+14-office-hours, 4 players, seed 1, regular: 11:26, 1 restarts, 15 downs
+
+site "Up to the crane", quiet: 72 s
+  first   counts   5%  behind   8%  nothing  52%   watches the big moment 43%, walks in front 34%, stands 10%, walks behind 8%, climbs 5%
+  second  counts   8%  behind  31%  nothing  49%   watches the big moment 44%, walks behind 31%, walks in front 13%, climbs 7%, stands 5%, fights 1%
+  third   counts  10%  behind  18%  nothing  58%   watches the big moment 33%, walks in front 26%, walks behind 18%, stands 13%, fights 6%, climbs 4%
+  fourth  counts   9%  behind  28%  nothing  49%   watches the big moment 42%, walks behind 28%, walks in front 16%, stands 5%, fights 5%, climbs 4%
+  there to do at once: 1 in the middle, 4 at most (distract, fight, work chain, work printers, work bell); done at once: 0.1, 1 at most
+  apart: 2 m, 13 m at most; all within 8 m 81%, somebody alone 0%
+  longest nothing: 22 s, second, from 0:00 (0 s into the act) at site [-785 -1 292], 5% of it still, a friend has something to do 14% of it (walks in front, walks behind), there was: nothing
+  on the screen, "hook": first 100%, second 100%, third 100%, fourth 95%
+  on the screen, "out": first 96%, second 83%, third 96%, fourth 99%
+  on the screen, "round": first 98%, second 100%, third 98%, fourth 98%
+  on the screen, "rope": first 64%, second 66%, third 63%, fourth 64%
+  on the screen, "in": first 100%, second 100%, third MISSES it (40%, fights), fourth 100%
+  on the screen, "quiet": first 100%, second 100%, third 92%, fourth 100%
+
+forge "Break the chain": 19 s
+  first   counts   0%  behind   3%  nothing  11%   creeps past men who suspect nothing 46%, watches the big moment 43%, stands 8%, walks behind 3%
+  second  counts  19%  behind   0%  nothing   3%   watches the big moment 43%, creeps past men who suspect nothing 35%, uses 16%, climbs 3%, walks in front 3%
+  third   counts  14%  behind   3%  nothing  14%   watches the big moment 43%, creeps past men who suspect nothing 30%, uses 14%, stands 11%, walks behind 3%
+  fourth  counts   0%  behind   3%  nothing  11%   creeps past men who suspect nothing 46%, watches the big moment 43%, stands 8%, walks behind 3%
+  there to do at once: 2 in the middle, 3 at most (work chain, work printers, work bell); done at once: 0.2, 1 at most
+  apart: 6 m, 14 m at most; all within 8 m 20%, somebody alone 0%
+  two needed at once: 1 times, 14% of the time (two at the same thing 3 s); the others meanwhile: something that counts 0%, nothing 60%
+  on the screen, "rule": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "end": first 100%, second 100%, third 100%, fourth 100%
+
+store "The yellow smoke": 256 s
+  first   counts  57%  behind   3%  nothing  25%   fights 52%, the bot has lost its way 18%, stands 9%, walks in front 7%, walks somewhere else 7%, helps up 4%
+  second  counts  48%  behind   7%  nothing  13%   fights 47%, the bot has lost its way 28%, lies on the ground 11%, walks behind 7%, stands 4%, walks in front 2%
+  third   counts  51%  behind   2%  nothing   7%   fights 51%, the bot has lost its way 33%, lies on the ground 9%, stands 3%, walks in front 2%, walks behind 2%
+  fourth  counts  57%  behind   9%  nothing  28%   fights 51%, lies on the ground 14%, stands 12%, walks behind 9%, walks in front 6%, helps up 3%
+  there to do at once: 3 in the middle, 4 at most (work bell, fight, shoot drums, work tap, distract); done at once: 0.9, 2 at most
+  apart: 82 m, 241 m at most; all within 8 m 5%, somebody alone 63%
+  two needed at once: 3 times, 25% of the time (a friend needs a hand 64 s); the others meanwhile: something that counts 50%, nothing 13%
+  longest nothing: 23 s, fourth, from 4:10 (160 s into the act) at hill [-706 9 165], 20% of it still, a friend has something to do 100% of it (fights, stands), there was: distract, fight, shoot drums, work tap
+  down: third at 1:49, 21 m from hill: 23.3 s, came back; 2 stood, the nearest 4 m away, could be there and lift 1.9 s later, 0 men around, came as close as 2 m
+  down: second at 1:45, 24 m from hill: 27.1 s, came back; 3 stood, the nearest 1 m away, could be there and lift 1.4 s later, 3 men around, came as close as 0 m
+  down: fourth at 3:36, 2 m from hill: 22 s, came back; 3 stood, the nearest 47 m away, could be there and lift 11.5 s later, 0 men around, came as close as 40 m
+  down: fourth at 4:39, hill: 14.3 s, a friend; 3 stood, the nearest 18 m away, could be there and lift 5.4 s later, 1 men around, came as close as 2 m
+
+gun "Turn it round": 38 s
+  first   counts  21%  behind   0%  nothing  79%   walks somewhere else 41%, stands 37%, climbs 12%, uses 9%
+  second  counts  25%  behind   0%  nothing  75%   walks somewhere else 53%, fights 25%, stands 21%
+  third   counts   7%  behind   0%  nothing  60%   the bot has lost its way 33%, stands 31%, walks somewhere else 29%, fights 7%
+  fourth  counts  87%  behind   0%  nothing  13%   fights 87%, walks somewhere else 11%, stands 3%
+  there to do at once: 2 in the middle, 3 at most (fight, distract, work hoist, work fuse); done at once: 1.0, 2 at most
+  apart: 165 m, 261 m at most; all within 8 m 0%, somebody alone 100%
+  longest nothing: 18 s, third, from 5:46 (0 s into the act) at 124 m from road [-687 -8 335], 47% of it still, a friend has something to do 100% of it (fights, walks somewhere else), there was: distract, fight, work hoist, somebody speaks 89%
+
+learned "McCoy, the lamp": 301 s
+  first   counts  49%  behind   8%  nothing  19%   fights 49%, the bot has lost its way 17%, lies on the ground 14%, walks behind 8%, stands 7%, walks somewhere else 5%
+  second  counts  55%  behind   0%  nothing  10%   fights 55%, the bot has lost its way 26%, lies on the ground 8%, walks somewhere else 6%, stands 5%, creeps past men who suspect nothing 1%
+  third   counts  37%  behind   9%  nothing  22%   fights 35%, lies on the ground 28%, the bot has lost its way 13%, walks behind 9%, walks somewhere else 6%, stands 5%
+  fourth  counts  35%  behind   7%  nothing  17%   fights 35%, the bot has lost its way 26%, lies on the ground 20%, walks behind 7%, stands 7%, walks somewhere else 4%
+  there to do at once: 3 in the middle, 3 at most (fight, distract, work bell); done at once: 0.9, 1 at most
+  apart: 68 m, 251 m at most; all within 8 m 4%, somebody alone 78%
+  two needed at once: 4 times, 53% of the time (a friend needs a hand 159 s); the others meanwhile: something that counts 62%, nothing 8%
+  longest nothing: 18 s, third, from 8:10 (106 s into the act) at 12 m from road [-661 0 225], 17% of it still, a friend has something to do 75% of it (fights, lies on the ground), there was: distract, fight, work bell
+  down: third at 7:08, 110 m from road: 22 s, came back; 3 stood, the nearest 185 m away, could be there and lift 42.5 s later, 0 men around, came as close as 132 m
+  down: first at 7:36, road: 22 s, came back; 3 stood, the nearest 17 m away, could be there and lift 4.4 s later, 2 men around, came as close as 4 m
+  down: third at 7:48, 9 m from road: 22 s, came back; 2 stood, the nearest 48 m away, could be there and lift 11.2 s later, 4 men around, came as close as 28 m
+  down: fourth at 8:03, road: 22 s, came back; 2 stood, the nearest 57 m away, could be there and lift 19 s later, 27 men around, came as close as 39 m
+  down: third at 9:20, 25 m from road: 22 s, came back; 3 stood, the nearest 75 m away, could be there and lift 17.1 s later, 4 men around, came as close as 52 m
+  down: second at 9:51, road: 22 s, came back; 3 stood, the nearest 46 m away, could be there and lift 14.5 s later, 3 men around, came as close as 41 m
+  down: fourth at 10:14, road: 22 s, came back; 3 stood, the nearest 14 m away, could be there and lift 4.2 s later, 4 men around, came as close as 2 m
+  down: first at 10:36, road: 20.6 s, restart; 3 stood, the nearest 7 m away, could be there and lift 2.6 s later, 10 men around, came as close as 7 m
+  down: third at 10:39, road: 17.9 s, restart; 2 stood, the nearest 17 m away, could be there and lift 4.4 s later, 8 men around, came as close as 17 m
+  down: fourth at 10:41, road: 16 s, restart; 1 stood, the nearest 23 m away, could be there and lift 6.1 s later, 6 men around, came as close as 22 m
+  down: second at 10:55, road: 2 s, restart; 0 stood
+
+last "Last", quiet: 1 s
+  first   counts   0%  behind   0%  nothing 100%   stands 100%
+  second  counts 100%  behind   0%  nothing   0%   fights 100%
+  third   counts   0%  behind   0%  nothing 100%   stands 100%
+  fourth  counts   0%  behind   0%  nothing 100%   stands 100%
+  there to do at once: 2 in the middle, 2 at most (nothing); done at once: 1.0, 1 at most
+  apart: 0 m, 0 m at most; all within 8 m 0%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |site                               |forge   |store
+ first  AAAAAAABABLABABSSSWWWWWWWAAWWWWWWLWWNNNNSWWWWSABASBFFFHFFFFFHHFFFFFFFFFFFFFFFFFFFFFFFFAFFFFFFFFFAS???????????OOOOSOOOFFF
+second  BBBBBBBBABBLSBABBLWWWWWWWAWWWWWWWLWLNNNUUWWWWSABASFFZZZZZZZZZZZZZZFFBFFFSSFFFFFFFFFLBBBBFFFFFFFFBBFFFFF??????????FF?????
+ third  AAABABBABBBBAASBLSWWWWWWWAAWSWSFFLWWSNNNUWWWWFFAASAFFFZZZZZZZZZZZZFFFFSSFFFFFFFFFFSFBFFFFFFFFFFFFFF????????FF??FFFFFFF??
+fourth  BBBBBBBABLBABSBFFLWWWWWWWAAWWWWWWLWWNNNNSWWWWSBFBASFHHHHFFFFFFFFHFFUFFFFSSFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFLSZZZZZZZZZZZF
+  4:00                                                       |gun               |learned
+ first  FFFFUFFFFFAFFFSBBFFOSFFSOFHHSSAAABFFFFFFFFF??????????SSOOLOOOUOLSSSUUOLOOOOBFFBFFFFFFFFFFFFFFF??FFF????FFFFFZZZZZZZZZZZS
+second  ??BFFFFFFFFFFFFXFFFFFFFFF???FFF????FF??FF???FFFF???F?OOFFSOOFSOOFOOOFOOOFOOFOFFFOOO???FFFFFFFFFFF??????????FFFFFFFFFFFFF
+ third  FF?FFFFFFFFFFFFFFFFFFFFF?????F??FF???????????????????SSSOOOOOOF??????SSFOSO???????????????????ZZZZZZZZZZZBFFOFFFFFZZZZZZ
+fourth  FFFFFBBBBBBBSAAASFFZZZZZZZZBSSSBSSFFFFFFFFFBSAAUUSOFFFFFFFFFFFFFFFFFFFOOOOOBBBFFFFFFFFFFFFF?????FFFFFFFFFFFFFFFFFFFFFFFF
+  8:00                                                                                                        |last
+ first  BOOOOFFFF????FFFFFFFF??FFF??FF?FF??BBSSSBBFFFFFFFFFF?FFFF?F?F?FF?FFFFFFFFFFFFFZZZZZZZZZZZSBBSSSBFFFFFSS
+second  FFFFFFFFFFF??????????????????????????FFFFFFFFFFFFFFFFFFFZZZZZZZZZZZFFFFFFFFFFFFXFFFFFFFFZOSNSSFOSSFFFFF
+ third  ZZZZZOSOBBBBBBFFFFFFFFFFFFFFFFFFFFFFFFFFZZZZZZZZZZZBLBSBAAFFFFFFFFFFFFFFFFFFFFFFZZZZZZZZZBBBBBLOOOLOAAA
+fourth  FFZZZZZZZZZZZSBSBLLOOBBBBOO??????????????????FF??FFF?????FF??????FFZZZZZZZZZZZFFFZZZZZZZZSSNSSSSSFFFFFS
+(106 s to play)

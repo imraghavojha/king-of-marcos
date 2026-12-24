@@ -1,0 +1,63 @@
+10-epiphany, 4 players, seed 1, regular: 4:22, 0 restarts, 0 downs
+
+roofs "Who is reading?", quiet: 11 s
+  first   counts  29%  behind   0%  nothing  67%   walks in front 57%, climbs 19%, stands 10%, fights 10%, creeps past men who suspect nothing 5%
+  second  counts  10%  behind  24%  nothing  71%   walks in front 48%, walks behind 24%, creeps past men who suspect nothing 19%, fights 10%
+  third   counts  19%  behind  67%  nothing  81%   walks behind 67%, stands 10%, climbs 10%, fights 10%, walks in front 5%
+  fourth  counts  19%  behind  57%  nothing  81%   walks behind 57%, stands 14%, climbs 10%, walks in front 10%, fights 10%
+  there to do at once: 6 in the middle, 8 at most (use charge, shoot jukebox, use snowman, shoot helmet, shoot candle, use slice, shoot stay, shoot awning); done at once: 0.1, 1 at most
+  apart: 3 m, 5 m at most; all within 8 m 100%, somebody alone 0%
+  longest nothing: 8 s, second, from 0:02 (2 s into the act) at row [-207 -23 650], 0% of it still, a friend has something to do 40% of it (walks behind, walks in front), there was: use charge, shoot jukebox, use snowman, shoot helmet, shoot candle, use slice, somebody speaks 100%
+
+houses "The lit window": 134 s
+  first   counts  68%  behind   0%  nothing   3%   fights 61%, the bot has lost its way 29%, climbs 8%, walks in front 2%, stands 0%
+  second  counts  66%  behind   0%  nothing   3%   fights 62%, the bot has lost its way 31%, climbs 3%, walks in front 3%, uses 1%, walks behind 0%
+  third   counts  87%  behind   3%  nothing  13%   fights 87%, stands 5%, walks behind 3%, walks somewhere else 3%, walks in front 2%, climbs 0%
+  fourth  counts  84%  behind   4%  nothing  15%   fights 78%, stands 8%, climbs 6%, walks behind 5%, walks somewhere else 2%, walks in front 1%
+  there to do at once: 7 in the middle, 9 at most (shoot candle, shoot stay, use charge, shoot jukebox, fight, use slice, work waiting, use phone, use plug, use snowman, shoot helmet, drive); done at once: 1.0, 2 at most
+  apart: 23 m, 75 m at most; all within 8 m 3%, somebody alone 6%
+  longest nothing: 9 s, fourth, from 1:21 (71 s into the act) at street [-178 -25 670], 61% of it still, a friend has something to do 100% of it (fights, the bot has lost its way), there was: shoot jukebox, shoot candle, use slice, fight, use phone, use plug
+
+star "Follow the star": 71 s
+  first   counts  58%  behind   4%  nothing   9%   fights 54%, watches the big moment 33%, walks behind 4%, climbs 4%, stands 4%, walks in front 1%
+  second  counts  43%  behind   6%  nothing  26%   fights 38%, watches the big moment 32%, walks in front 10%, stands 9%, walks behind 6%, climbs 4%
+  third   counts  52%  behind   7%  nothing   9%   fights 50%, watches the big moment 38%, walks behind 7%, climbs 3%, stands 2%
+  fourth  counts  45%  behind   6%  nothing  30%   fights 40%, watches the big moment 22%, stands 10%, walks in front 10%, walks behind 6%, climbs 5%
+  there to do at once: 5 in the middle, 7 at most (shoot candle, shoot jukebox, fight, use phone, use plug, work waiting, shoot stay, use snowman, shoot helmet); done at once: 0.7, 1 at most
+  apart: 12 m, 45 m at most; all within 8 m 28%, somebody alone 0%
+  longest nothing: 6 s, first, from 2:46 (22 s into the act) at street [-184 -24 668], 36% of it still, a friend has something to do 91% of it (fights, stands), there was: shoot jukebox, shoot candle, fight, use phone, use plug
+  on the screen, "deck 2,22,4": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "mast 0,58,0": first 85%, second 98%, third 98%, fourth 62%
+  on the screen, "mast 0,60,-2": first 97%, second 82%, third 100%, fourth 98%
+  on the screen, "bridge 2,2,0": first 100%, second 100%, third 100%, fourth 100%
+
+court "Open the waiting room", quiet: 8 s
+  first   counts  33%  behind   7%  nothing  13%   creeps past men who suspect nothing 53%, uses 33%, walks behind 7%, walks in front 7%
+  second  counts  40%  behind   0%  nothing  13%   creeps past men who suspect nothing 47%, uses 40%, walks in front 13%
+  third   counts   0%  behind  13%  nothing  27%   creeps past men who suspect nothing 73%, stands 13%, walks behind 13%
+  fourth  counts  33%  behind   0%  nothing  13%   creeps past men who suspect nothing 53%, uses 33%, walks in front 13%
+  there to do at once: 5 in the middle, 6 at most (use bag, use plug, work light, work waiting, work nails, fight); done at once: 0.4, 1 at most
+  apart: 2 m, 8 m at most; all within 8 m 100%, somebody alone 0%
+  two needed at once: 1 times, 33% of the time (two at the same thing 3 s); the others meanwhile: something that counts 0%, nothing 40%
+
+names "Names", quiet: 40 s
+  first   counts  20%  behind   3%  nothing  14%   creeps past men who suspect nothing 66%, fights 18%, stands 11%, uses 3%, walks behind 3%
+  second  counts  18%  behind   0%  nothing  16%   creeps past men who suspect nothing 66%, fights 15%, walks in front 14%, uses 3%, stands 3%
+  third   counts  15%  behind   6%  nothing  16%   creeps past men who suspect nothing 69%, fights 15%, walks in front 8%, walks behind 6%, stands 3%
+  fourth  counts  25%  behind   0%  nothing  14%   creeps past men who suspect nothing 61%, fights 15%, walks in front 10%, uses 5%, climbs 5%, stands 4%
+  there to do at once: 4 in the middle, 6 at most (use bag, use plug, work light, work nails, use page); done at once: 0.2, 1 at most
+  apart: 3 m, 9 m at most; all within 8 m 70%, somebody alone 0%
+  two needed at once: 1 times, 3% of the time (two at the same thing 1 s); the others meanwhile: something that counts 0%, nothing 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |roof|houses                                                            |star                              |cou|names
+ first  AALAFFFAFFFFFFFFFFFFFFFFF????????F?FFFFLLFFFFFFFFFFFFFFF?LFFFFFF???LL???FFFFFFFFFFLSBBFFFFFFFFFWWWWWWWWWWLWNNUUUNNNFFSNN
+second  NBBAAFFAFFFFFFFFFFF?FFFFLL?????????FF?F?FFFF?FFF?FFF??FFF?F?FFFFFFFFFFFFFAFFSFFABFBFSFFSFFFBFFWFFWWWWWWWWLWNNUUUNNNFFANN
+ third  SBBLBBSBFFFFFAFFFFFFFFFFFFFFFFFFSFFFFOFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBBFFFFFFFFWWWWWWWWWWWWLWNNNNNNNNFFBNN
+fourth  BBBABFFBFFFFFFFFFFFFFFFLLLFFFFFFFFFFFFFFSSSBBFFFFFFFUSFFFFFFFFFFFFOFFFFFFOBFFBFSFFSFFAALSSFFFFFFFF?WWWWWWLWNNAUUNNNFFANN
+  4:00  
+ first  NNNFFSNNNNN
+second  NNNFAANNNNN
+ third  NNNFAANNNNN
+fourth  NNNFALNLNNN
+(76 s to play)

@@ -1,0 +1,90 @@
+13-bus-loop, 4 players, seed 2, regular: 12:36, 1 restarts, 12 downs
+
+rain "The bus horn", quiet: 104 s
+  first   counts  62%  behind   8%  nothing  21%   fights 61%, the bot has lost its way 16%, walks in front 11%, walks behind 8%, stands 2%, creeps past men who suspect nothing 1%
+  second  counts  57%  behind  18%  nothing  36%   fights 53%, walks behind 18%, walks in front 11%, stands 7%, the bot has lost its way 6%, climbs 4%
+  third   counts  50%  behind   9%  nothing  29%   fights 49%, the bot has lost its way 20%, walks in front 13%, walks behind 9%, stands 6%, climbs 1%
+  fourth  counts  61%  behind  11%  nothing  29%   fights 59%, walks in front 13%, walks behind 11%, the bot has lost its way 9%, stands 4%, climbs 2%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.8, 1 at most
+  apart: 5 m, 45 m at most; all within 8 m 65%, somebody alone 0%
+  longest nothing: 17 s, third, from 0:00 (0 s into the act) at under [-498 5 23], 27% of it still, a friend has something to do 9% of it (walks behind, walks in front), there was: nothing
+
+queue "Fetch them": 299 s
+  first   counts  60%  behind   5%  nothing  20%   fights 58%, the bot has lost its way 11%, walks in front 10%, lies on the ground 9%, stands 6%, walks behind 5%
+  second  counts  51%  behind   9%  nothing  29%   fights 49%, the bot has lost its way 12%, walks in front 11%, walks behind 9%, lies on the ground 8%, stands 6%
+  third   counts  64%  behind  10%  nothing  21%   fights 62%, walks behind 10%, the bot has lost its way 7%, lies on the ground 7%, walks in front 6%, stands 6%
+  fourth  counts  53%  behind   7%  nothing  16%   fights 52%, lies on the ground 22%, the bot has lost its way 9%, walks behind 7%, stands 5%, walks in front 3%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.9, 1 at most
+  apart: 22 m, 90 m at most; all within 8 m 6%, somebody alone 13%
+  two needed at once: 2 times, 28% of the time (a friend needs a hand 84 s, one works and one covers him 1 s); the others meanwhile: something that counts 69%, nothing 8%
+  longest nothing: 31 s, second, from 3:16 (93 s into the act) at loop [-629 14 -34], 23% of it still, a friend has something to do 73% of it (fights, walks behind), there was: fight
+  down: fourth at 4:08, centre: 22 s, came back; 3 stood, the nearest 22 m away, could be there and lift 6.3 s later, 0 men around, came as close as 4 m
+  down: fourth at 5:26, loop: 22 s, came back; 3 stood, the nearest 2 m away, could be there and lift 6 s later, 9 men around, came as close as 0 m
+  down: first at 5:33, garage: 22.4 s, came back; 2 stood, the nearest 3 m away, could be there and lift 1.6 s later, 14 men around, came as close as 2 m
+  down: second at 5:49, loop: 24.3 s, came back; 2 stood, the nearest 5 m away, could be there and lift 2.1 s later, 12 men around, came as close as 2 m
+  down: fourth at 5:57, loop: 22 s, came back; 2 stood, the nearest 18 m away, could be there and lift 4.8 s later, 3 men around, came as close as 17 m
+  down: third at 6:05, loop: 22.1 s, a friend; 1 stood, the nearest 2 m away, could be there and lift 1.7 s later, 9 men around, came as close as 1 m
+  down: first at 6:23, loop: 4 s, a friend; 2 stood, the nearest 5 m away, could be there and lift 2.2 s later, 1 men around, came as close as 1 m
+
+tower "Up on the garage", quiet: 205 s
+  first   counts  46%  behind  10%  nothing  34%   fights 43%, stands 17%, watches the big moment 13%, walks behind 10%, lies on the ground 7%, walks somewhere else 5%
+  second  counts  47%  behind   0%  nothing   8%   fights 43%, the bot has lost its way 21%, watches the big moment 20%, walks in front 7%, lies on the ground 5%, helps up 2%
+  third   counts  32%  behind   7%  nothing  19%   fights 31%, watches the big moment 21%, the bot has lost its way 19%, lies on the ground 8%, walks behind 7%, stands 6%
+  fourth  counts  45%  behind   5%  nothing  14%   fights 43%, watches the big moment 17%, the bot has lost its way 12%, lies on the ground 11%, walks somewhere else 5%, walks behind 5%
+  there to do at once: 1 in the middle, 4 at most (fight, work ladderFar, work ladderNear, work eye); done at once: 0.7, 2 at most
+  apart: 18 m, 73 m at most; all within 8 m 19%, somebody alone 3%
+  two needed at once: 5 times, 22% of the time (a friend needs a hand 37 s, one works and one covers him 9 s); the others meanwhile: something that counts 70%, nothing 3%
+  longest nothing: 20 s, first, from 7:42 (60 s into the act) at 20 m from deckEdge [-633 14 -15], 57% of it still, a friend has something to do 5% of it (the bot has lost its way, walks in front), there was: fight, somebody speaks 68%
+  on the screen, "comes": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "rams": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "across": first MISSES it (27%, fights), second 85%, third 90%, fourth 82%
+  on the screen, "taut": first 67%, second 100%, third 100%, fourth 100%
+  on the screen, "tips": first 100%, second 100%, third 100%, fourth 100%
+  on the screen, "falls": first 100%, second 100%, third 100%, fourth 99%
+  on the screen, "look back": first 100%, second 100%, third 94%, fourth 97%
+  down: fourth at 6:53, 28 m from deckEdge: 19.6 s, a friend; 3 stood, the nearest 63 m away, could be there and lift 14.5 s later, 2 men around, came as close as 1 m
+  down: third at 7:25, deckEdge: 16.9 s, restart; 3 stood, the nearest 5 m away, could be there and lift 2.2 s later, 8 men around, came as close as 2 m
+  down: first at 7:28, 1 m from deckEdge: 13.7 s, restart; 2 stood, the nearest 11 m away, could be there and lift 3.3 s later, 12 men around, came as close as 3 m
+  down: second at 7:32, deckEdge: 9.8 s, restart; 1 stood, the nearest 39 m away, could be there and lift 9.1 s later, 18 men around, came as close as 39 m
+  down: fourth at 7:40, 46 m from deckEdge: 2 s, restart; 0 stood
+
+out "Tower Hall": 148 s
+  first   counts  59%  behind   5%  nothing  13%   fights 58%, the bot has lost its way 29%, walks behind 5%, walks in front 5%, stands 2%, climbs 0%
+  second  counts  52%  behind   1%  nothing   8%   fights 43%, the bot has lost its way 39%, helps up 5%, walks in front 4%, climbs 4%, stands 2%
+  third   counts  41%  behind   0%  nothing   6%   the bot has lost its way 51%, fights 29%, climbs 8%, helps up 4%, walks somewhere else 4%, stands 2%
+  fourth  counts  42%  behind   1%  nothing   2%   the bot has lost its way 55%, fights 38%, climbs 3%, helps up 2%, is held or knocked down 1%, stands 1%
+  there to do at once: 1 in the middle, 1 at most (fight); done at once: 0.8, 1 at most
+  apart: 85 m, 369 m at most; all within 8 m 3%, somebody alone 61%
+  two needed at once: 1 times, 5% of the time (one works and one covers him 7 s); the others meanwhile: something that counts 71%, nothing 0%
+  longest nothing: 12 s, first, from 10:22 (16 s into the act) at road [-609 13 -63], 17% of it still, a friend has something to do 100% of it (the bot has lost its way, climbs), there was: fight, somebody speaks 33%
+
+counted "Counted", quiet: 1 s
+  first   counts   0%  behind   0%  nothing 100%   stands 100%
+  second  counts   0%  behind   0%  nothing 100%   stands 100%
+  third   counts 100%  behind   0%  nothing   0%   fights 100%
+  fourth  counts 100%  behind   0%  nothing   0%   fights 100%
+  there to do at once: 1 in the middle, 1 at most (nothing); done at once: 1.0, 1 at most
+  apart: 0 m, 0 m at most; all within 8 m 0%, somebody alone 0%
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |rain                                              |queue
+ first  ABBBBBAFFAAAAFFFFFFFFFFFFFFFFFFFFFFF?FFFF?FFF?FF????FFAFFBFFFLFF??FFFF??FFFFFFF??FF????FFFFF?F??FFF?BBAFFFFSBBAABFFFFFSA
+second  BBBBBBBFFFAASBFFFFAFFFFFFFFFFFF?FFFFFSSALALA?LF?FFFFFFBBASBBFSFF?FFF??F?FFFFF?FFFFFFAFFFBAOFFFFOOLOABBBBBAAAAAAABFFFFFFF
+ third  AAAAAASBLBBBBAAFFFSFFFFFFFFFFFF??FFFF??F?FF?????FFFFBBLFFABBFFFFFFF??FFFFFFFFFFFFFFFFFFFFF?FFF????BBAABSSSBSSBBBAFFFFFFF
+fourth  BBBBBBAFFFAAAFFFFFSFFFFFFFFFFFFLFFFFFFFFFFFFF?F???AOFFSSFFFFFSAFFFFFFFSSFFFFFFFFFFFF?FFFFFFFFFF????FFF??FFFFFFFF???FFFFF
+  4:00                                                                                   |tower
+ first  FAASAFFFFFFFFFFFFFFFFFAAAFSFFFAFFFFFFFFFFFFFFFFZZZZZZZZZZZFFFFFFUFFFFFHHZZFFFSFFFFFFFFFFFFFFFFFHHFFFFFFXZZZZZZZBBBBSSSSS
+second  FFFFFFFFFFFFFFFFFUFFF??????FFF???OOAABFFSBABFFFFFFFFFFHZZZZZZZZZZZZBFFFFFHHFFFFFFUFFFAAFFFFFFFFFHFFFFFFFHFZZZZZAAAAA????
+ third  FAAFFFFFFFFFFFFFFFFFFLBFFBBFBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFHHZZZZZZZZZZZHFFFFUFFFFFAAFFFFFFFFFFOOFFFZZZZZZZZZASBBBBSSB
+fourth  ?FFFZZZZZZZZZZZFFFFFSLBFFFBBAFBAABAFFFFFFFFZZZZZZZZZZZBFFFFZZZZZZZZZZZBBBBBFFFFFFFFFFFZZZZZZZZZZSBBBBBFFFFFFFFZOOOOOO???
+  8:00                                                                 |out
+ first  SFFBBBSSSFSFFFSBASOOOOOOBBASSWWWFFFFFFUUFFFUFFFFFFFFFSWWWWWWWWWSBAFFFFFASBBBAFF?????????FFFFFFF??FF???FFFFFFF?FF?FFFFFFF
+second  ?????????????????FFFFFFFFFFFFWWWFFFFFFFFFWWFFFFWWUUWFWWWWWWWWWWSLLHHHXHHAAASBFF????????F??FFF??????FFFFFFFFFFFFFFFFFFF??
+ third  S??????????????????FFFSBAABBSWWWFFFFFFFXFWXLWFFFWWWWFWWWWWWWWWWSXHHXFHHLLLFFFLLF????FFFF?FF????????????????FFFF?????????
+fourth  ????????FFFFFFFFFFFFFFSAFFFFFWWWFFWFFFFFFFHHFFFFFWFFFWWUWWWWWWWSHHXFFFXL?????FF????????FF?????F???F??FFFFFFFF?????FFFFFF
+ 12:00                   |counted
+ first  FFFFFFFFFFF??F???S
+second  F??FFFFFFF???????S
+ third  ???????OOOFFFFFFFF
+fourth  ???FFFFF????F???FF
+(197 s to play)

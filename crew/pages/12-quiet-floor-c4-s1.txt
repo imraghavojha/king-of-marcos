@@ -1,0 +1,86 @@
+12-quiet-floor, 4 players, seed 1, regular: 17:26, 1 restarts, 11 downs
+
+candles "The lit floor", quiet: 7 s
+  first   counts   0%  behind   8%  nothing   8%   creeps past men who suspect nothing 92%, walks behind 8%
+  second  counts   0%  behind   0%  nothing   0%   creeps past men who suspect nothing 100%
+  third   counts   0%  behind   0%  nothing  38%   creeps past men who suspect nothing 62%, walks in front 39%
+  fourth  counts   0%  behind  23%  nothing  23%   creeps past men who suspect nothing 77%, walks behind 23%
+  there to do at once: 1 in the middle, 5 at most (distract); done at once: 0.0, 0 at most
+  apart: 4 m, 9 m at most; all within 8 m 50%, somebody alone 0%
+
+quiet "Quiet", quiet: 227 s
+  first   counts  52%  behind  16%  nothing  37%   fights 47%, walks behind 16%, walks in front 10%, stands 10%, creeps past men who suspect nothing 7%, climbs 5%
+  second  counts  50%  behind  12%  nothing  38%   fights 43%, walks in front 14%, walks behind 12%, stands 12%, creeps past men who suspect nothing 8%, climbs 7%
+  third   counts  39%  behind  17%  nothing  47%   fights 36%, stands 18%, walks behind 17%, walks in front 12%, creeps past men who suspect nothing 8%, the bot has lost its way 6%
+  fourth  counts  41%  behind  20%  nothing  46%   fights 34%, walks behind 20%, stands 15%, walks in front 11%, creeps past men who suspect nothing 8%, climbs 6%
+  there to do at once: 6 in the middle, 10 at most (use wick/desk, use breakIn, use exit, shoot silence, use wick/kettle, use wick/maps, distract, use wick/ringer, work rope, fight, use wick/reader, work cable); done at once: 0.7, 2 at most
+  apart: 6 m, 74 m at most; all within 8 m 67%, somebody alone 3%
+  longest nothing: 39 s, third, from 2:49 (163 s into the act) at low [-397 1 15], 48% of it still, a friend has something to do 84% of it (fights, walks behind), there was: use wick/desk, use breakIn, use exit, use wick/kettle, use wick/maps, use wick/ringer, fight
+
+dark "The list, seventh floor", quiet: 230 s
+  first   counts  29%  behind  14%  nothing  28%   the bot has lost its way 33%, fights 27%, walks behind 14%, lies on the ground 10%, walks in front 9%, stands 6%
+  second  counts  50%  behind   9%  nothing  23%   fights 48%, the bot has lost its way 26%, walks behind 9%, stands 7%, walks in front 6%, climbs 2%
+  third   counts  52%  behind   2%  nothing   8%   fights 50%, the bot has lost its way 40%, walks in front 2%, walks behind 2%, stands 2%, walks somewhere else 1%
+  fourth  counts  40%  behind  10%  nothing  18%   the bot has lost its way 42%, fights 36%, walks behind 10%, walks in front 4%, stands 4%, climbs 3%
+  there to do at once: 4 in the middle, 8 at most (fight, use breakIn, use wick/reader, use exit, work cable, distract, use wick/ringer, use wick/maps, work list); done at once: 0.8, 2 at most
+  apart: 24 m, 86 m at most; all within 8 m 3%, somebody alone 23%
+  two needed at once: 2 times, 11% of the time (a friend needs a hand 22 s, one works and one covers him 3 s); the others meanwhile: something that counts 83%, nothing 13%
+  longest nothing: 17 s, first, from 4:47 (55 s into the act) at high [-398 19 -1], 24% of it still, a friend has something to do 45% of it (the bot has lost its way, walks behind), there was: distract, use breakIn, use wick/maps, fight, use wick/reader, somebody speaks 27%
+  down: first at 5:51, low: 22 s, came back; 3 stood, the nearest 10 m away, could be there and lift 12.2 s later, 1 men around, came as close as 2 m
+
+door "The side door", quiet: 571 s
+  first   counts  42%  behind   4%  nothing  16%   the bot has lost its way 41%, fights 37%, stands 8%, walks behind 4%, walks in front 4%, climbs 4%
+  second  counts  50%  behind   5%  nothing  12%   fights 45%, the bot has lost its way 34%, walks behind 5%, lies on the ground 4%, stands 3%, helps up 3%
+  third   counts  38%  behind   5%  nothing  14%   fights 36%, the bot has lost its way 35%, lies on the ground 11%, walks behind 5%, stands 3%, walks in front 3%
+  fourth  counts  32%  behind   5%  nothing  12%   the bot has lost its way 44%, fights 28%, lies on the ground 9%, walks behind 5%, walks in front 4%, climbs 3%
+  there to do at once: 5 in the middle, 7 at most (distract, fight, use wick/maps, use breakIn, use wick/reader, use exit, work cable); done at once: 0.7, 2 at most
+  apart: 28 m, 84 m at most; all within 8 m 11%, somebody alone 19%
+  two needed at once: 6 times, 19% of the time (a friend needs a hand 99 s, one works and one covers him 5 s, two at the same thing 3 s); the others meanwhile: something that counts 59%, nothing 6%
+  longest nothing: 24 s, first, from 11:36 (234 s into the act) at low [-406 13 64], 96% of it still, a friend has something to do 100% of it (fights, walks behind), there was: distract, use breakIn, use exit, fight, use wick/reader
+  down: third at 7:58, quad: 13.2 s, a friend; 3 stood, the nearest 13 m away, could be there and lift 5.9 s later, 8 men around, came as close as 0 m
+  down: fourth at 8:19, low: 5.7 s, a friend; 3 stood, the nearest 2 m away, could be there and lift 2.9 s later, 2 men around, came as close as 1 m
+  down: fourth at 9:38, low: 12.5 s, a friend; 3 stood, the nearest 15 m away, could be there and lift 4.1 s later, 7 men around, came as close as 0 m
+  down: third at 10:08, low: 22.9 s, came back; 3 stood, the nearest 4 m away, could be there and lift 2 s later, 16 men around, came as close as 1 m
+  down: fourth at 10:11, low: 22 s, came back; 2 stood, the nearest 31 m away, could be there and lift 8.7 s later, 14 men around, came as close as 25 m
+  down: second at 10:30, low: 23.5 s, restart; 1 stood, the nearest 28 m away, could be there and lift 7.6 s later, 19 men around, came as close as 0 m
+  down: fourth at 10:41, low: 12.2 s, restart; 2 stood, the nearest 17 m away, could be there and lift 4.9 s later, 11 men around, came as close as 7 m
+  down: third at 10:48, low: 6 s, restart; 1 stood, the nearest 5 m away, could be there and lift 2.5 s later, 20 men around, came as close as 2 m
+  down: first at 10:52, low: 2 s, restart; 0 stood
+  down: third at 12:41, low: 22 s, came back; 3 stood, the nearest 17 m away, could be there and lift 6.4 s later, 2 men around, came as close as 6 m
+
+names "Names", quiet: 13 s
+  first   counts   0%  behind  92%  nothing 100%   walks behind 92%, stands 8%
+  second  counts   0%  behind   0%  nothing 100%   walks in front 92%, stands 8%
+  third   counts   0%  behind  16%  nothing 100%   walks in front 76%, walks behind 16%, stands 8%
+  fourth  counts   0%  behind  88%  nothing 100%   walks behind 88%, stands 12%
+  there to do at once: 1 in the middle, 1 at most (use names); done at once: 0.0, 0 at most
+  apart: 5 m, 9 m at most; all within 8 m 33%, somebody alone 0%
+  longest nothing: 13 s, first, from 17:13 (0 s into the act) at quad [-361 -4 41], 8% of it still, a friend has something to do 0% of it (walks in front, walks behind), there was: use names
+
+The game, a letter for two seconds. F fights, U uses, P plays his part in the big moment, C carries, D drives, L climbs, T distracts, H helps up, N creeps past men who suspect nothing, W watches the big moment, X is held or knocked down, Z lies on the ground, ? the bot has lost its way, A walks in front, O walks somewhere else, B walks behind, R sits in the car, S stands. A dash: all of them were lost, see lost.
+  0:00  |ca|quiet                                                                                                           |dark
+ first  NNNNNNNNNBNNBBBLBSAFFBBBSBFFFFFFFFFFFFFFFFBFFFFFFBFFFFFFFFSBASSBSLBFFFFFFFFFLALAFFFFASBLABFFFFSFFFFFFFFFBLAL?????AAASBBB
+second  NNNNNNNNNANNSSANNNFSBALLBBBSFFSSFFFFFFAFFFFFFFFFFSFFFFFFFASBBLFFSFFASSBBBFAFFFFLFFFBLFFSFFFBSSSLALAFFFFAAL???FFFFFFFSOFF
+ third  NNASNNNNNANLABNNNNFFFFSSSLBFFFFFFFFFFFFFBFFFFFFSAFFFFFFFFLSAFFSASAFBFFFSFFAFABBBBFFFFSBBBBSSSBBBBBSSSSBBBBBLL?????SSAA??
+fourth  NNNSNNNNNANNBBBNNNFFFASSSSFFSSLBFFFFFFFFFFFFFFFFFBFFFFFFFSSBFFFFFFFFFBAFFFFFABBFBFAALLLBLASSBALABUBBBBBBSSL??L???BBBBBA?
+  4:00                                                                                                                 |door
+ first  LLBL???UAB?????????????FAAABSSBBL?????????FFAABSFFFF??FZZZZZZZZZZZZFFFFFFFFFFFFFFFFBFFFF?????????AASABBBFFFFFFBLBBBBBAAA
+second  XFFFFFFFFFFLSFF??FFFFFFFFBBLBLB???????????FFFFF??FFFFSFFFFFFFFFFFFFFFFFFFFSABBBBBBBFF???????????????BASAAAFFFFSBBBBBBBBF
+ third  ?????????OOL??????????????BU????????????????BBAASFFFFFFFFFFF?FFFFF???FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFZ
+fourth  ????????????BBBSBL???L?????FF??????????B?FFFFF???FFF??BFFFAFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF????L????BBBLLBASAUAAAAABBBB
+  8:00  
+ first  AFF????FF?FFHFFF??????????NFFF???????????LFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFHHZBASBBSSBSSFFFSBBBFFFFSSSSSSSSSSSS
+second  FFFFFHHFF?FFFFFF?????????LNFFFF???L??FFFF?FFFFFFFFHHHHHHFFFFFFFFFFFFFFFFFFFZZZZZZZZZZZZBSSBBBBBFFFFSLOSFFFFFFFF??FFFFFFF
+ third  ZZZZZZFLABHFFF????L??????????FFFFFFFFFF???????FFFFFFFFFHFFFFFFFFZZZZZZZZZZZZFFFFFFXHZZZLBBBBBSFSBFFFBBBSBFFFFFFFFFFSBLFF
+fourth  BFBFFFFFFZZZZFBSSAL??????LNFFFF????????LL??FFFFFFZZZZZZZFFFFFFFFFHZZZZZZZZZZZFFFFZZZZZZASBBAAFFFFFFFSAAAFFBFFFFFFFFFBBLU
+ 12:00  
+ first  FFSAASASFFFFFFFFFFF??????????????????FFFFFFFFFFFFFF??L??FFFFFF?L????FFFF??????FFFFF???LL???L????????L??LFFF??????????LFF
+second  FFFFFFFFFFFFFFFF?FFF??FFFFFFFFFFFFFFFAAFFFFFFFFFFFFSSOOFFFFF??L??FF?F?????FF??????AOOOFXFF????FFFF????????FFFFF?????????
+ third  FFFFFFFFFFFFFFF??FFFZZZZZZZZZZZZSBOOOOAAA????????????????????????FOFFFFFFFFFFFOOFF?????????FFFFFAAFFFFFF????????????????
+fourth  ???FFF???????????FFF??????FFF??L????OFF???FFFL?????????FFFFFFFFFFFFFFFF???????FFFF???L????????????????????????LL????FFF?
+ 16:00                                      |names
+ first  FF???F???????LBSNNFN??????UU????????BBBBBBB
+second  L???????L?????L????????????AABBU????AAAAAAA
+ third  ???????OSSNNNN????????????UU???????SASBAAAA
+fourth  ????????????SBNNNNNFN??????U?????????SBBBBB
+(125 s to play)
