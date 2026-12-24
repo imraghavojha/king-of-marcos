@@ -1,14 +1,14 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, EAST, SPARES, start, starts, structures, TRUCK } from './places.ts';
+import { areas, EAST, SPARES, start, starts, structures, TRUCK, WALL } from './places.ts';
 import { ahead } from './ahead.ts';
 import { beds, driven, ours } from './bed.ts';
 import { again, aside, barrels, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck } from './crew.ts';
 import { grab, guest, her, lane, ready, takes, toward } from './guest.ts';
 import { hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
-import { behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
+import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 
@@ -125,6 +125,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, camp, guest, ...onFoot, wall)],
         nudge: hints,
         done: opened,
+        settle: [{ collapse: WALL, panels: [GATE] }, cue(`wagon/${GATE}/gone`), cue('wall/breaks')],
       },
       {
         id: 'bed',
