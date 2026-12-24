@@ -1,0 +1,195 @@
+## plays along
+   midnight   p0 100% 3.2s
+   mast       p0 93% 6.5s
+   tips       p0 100% 5.0s
+   thousands  p0 21% 6.0s
+   tunnel     p0 100% 13.5s
+   look back  p0 82% 9.0s
+mast p0 0.0s bad  reach 0.48 h 0.29 mid -0.05,-0.11 around 0 | man -29.8/14.1/38.2 eye -27.4/14.7/36.0 yaw 131 pitch 17 fov 56 | thing -73.6/29.1/68.8 | stand
+mast p0 0.3s bad  reach 0.56 h 0.29 mid -0.04,-0.10 around 0 | man -29.3/14.1/38.3 eye -26.9/14.7/36.1 yaw 131 pitch 17 fov 57 | thing -73.6/29.1/68.8 | stand
+mast p0 0.6s GOOD reach 0.64 h 0.28 mid -0.04,-0.10 around 0 | man -28.9/14.1/38.2 eye -26.5/14.8/36.0 yaw 131 pitch 17 fov 57 | thing -73.6/29.1/68.7 | stand
+mast p0 0.9s GOOD reach 0.67 h 0.28 mid -0.03,-0.09 around 0 | man -29.0/14.1/38.7 eye -26.5/14.8/36.4 yaw 131 pitch 17 fov 58 | thing -73.5/29.1/68.6 | stand
+mast p0 1.2s GOOD reach 0.76 h 0.30 mid -0.02,-0.09 around 0 | man -28.8/14.1/39.0 eye -28.4/15.5/38.1 yaw 131 pitch 17 fov 58 | thing -73.3/29.1/68.4 | stand
+mast p0 1.5s bad  reach 0.35 h 0.29 mid -0.02,-0.09 around 0 | man -28.4/14.1/38.9 eye -27.5/15.3/37.6 yaw 131 pitch 17 fov 58 | thing -73.3/29.1/68.3 | stand
+mast p0 1.8s bad  reach 0.52 h 0.29 mid -0.03,-0.09 around 0 | man -28.4/14.1/38.3 eye -26.9/15.1/36.8 yaw 131 pitch 17 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p0 2.1s GOOD reach 0.72 h 0.28 mid -0.03,-0.09 around 0 | man -28.6/14.1/38.1 eye -26.3/14.8/36.1 yaw 131 pitch 17 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p0 2.4s GOOD reach 0.69 h 0.28 mid -0.03,-0.09 around 0 | man -28.8/14.1/38.1 eye -26.3/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.2/29.1/68.2 | stand
+mast p0 2.7s GOOD reach 0.69 h 0.28 mid -0.03,-0.08 around 0 | man -28.9/14.1/38.1 eye -26.5/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.1/29.1/68.2 | stand
+mast p0 3.0s GOOD reach 0.69 h 0.29 mid -0.04,-0.08 around 0 | man -29.3/14.1/38.1 eye -26.8/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.1/29.1/68.1 | stand
+mast p0 3.3s GOOD reach 0.69 h 0.29 mid -0.04,-0.08 around 0 | man -29.5/14.1/38.1 eye -27.0/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.0/29.1/68.0 | stand
+mast p0 3.6s GOOD reach 0.68 h 0.29 mid -0.04,-0.08 around 0 | man -29.4/14.1/38.1 eye -27.0/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -72.9/29.1/67.8 | stand
+mast p0 3.9s GOOD reach 0.80 h 0.29 mid -0.03,-0.07 around 0 | man -29.1/14.1/38.1 eye -26.7/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -72.2/29.1/67.0 | stand
+mast p0 4.2s GOOD reach 0.84 h 0.31 mid -0.01,-0.06 around 0 | man -28.8/14.1/38.1 eye -26.4/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -70.6/28.9/65.1 | stand
+mast p0 4.5s GOOD reach 0.84 h 0.32 mid 0.02,-0.06 around 0 | man -28.4/14.1/38.1 eye -26.0/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -68.4/27.9/62.4 | stand
+mast p0 4.8s GOOD reach 0.83 h 0.32 mid 0.05,-0.09 around 0 | man -28.1/14.1/38.1 eye -25.7/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -65.7/25.4/59.1 | stand
+mast p0 5.1s GOOD reach 0.85 h 0.24 mid 0.10,-0.18 around 0 | man -28.1/14.1/38.3 eye -25.7/14.9/36.1 yaw 131 pitch 15 fov 58 | thing -63.2/20.8/56.1 | stand
+mast p0 5.4s GOOD reach 0.85 h 0.10 mid 0.12,-0.39 around 0 | man -28.1/14.1/38.6 eye -25.6/15.2/36.4 yaw 130 pitch 10 fov 58 | thing -61.9/14.1/54.5 | stand
+mast p0 5.7s GOOD reach 0.73 h 0.15 mid 0.12,-0.27 around 0 | man -27.4/14.0/39.3 eye -24.8/15.4/37.1 yaw 129 pitch 4 fov 58 | thing -60.9/13.1/54.1 | stand
+mast p0 6.0s GOOD reach 0.79 h 0.22 mid 0.10,-0.30 around 0 | man -28.9/14.2/39.6 eye -26.2/15.7/37.3 yaw 128 pitch 1 fov 58 | thing -59.8/11.2/53.7 | stand
+mast p0 6.3s GOOD reach 0.80 h 0.24 mid 0.11,-0.24 around 0 | man -29.4/14.2/40.3 eye -26.6/15.9/38.1 yaw 128 pitch -2 fov 58 | thing -59.1/10.7/53.4 | stand
+thousands p0 0.0s GOOD reach 0.92 h 0.41 mid -0.56,0.59 around 0 | man -41.9/8.4/37.9 eye -40.3/11.7/37.0 yaw 115 pitch -46 fov 60 | thing -52.0/7.4/50.0 | air
+thousands p0 0.3s GOOD reach 0.86 h 0.45 mid -0.46,0.55 around 0 | man -42.9/7.0/37.8 eye -41.2/9.8/36.3 yaw 129 pitch -32 fov 60 | thing -52.0/7.4/50.0 | air
+thousands p0 0.6s bad  reach 0.00 h 0.07 mid 0.48,0.93 around 0 | man -43.3/2.7/40.0 eye -43.0/4.2/39.2 yaw 174 pitch -26 fov 61 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 0.9s bad  reach 0.00 h 0.00 mid - around 0 | man -43.2/2.2/41.4 eye -43.4/3.0/41.7 yaw 268 pitch -18 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 1.2s bad  reach 0.69 h 0.00 mid - around 0 | man -42.8/1.9/42.7 eye -43.3/3.0/44.1 yaw 335 pitch -12 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 1.5s bad  reach 0.69 h 0.00 mid - around 0 | man -41.9/1.5/43.2 eye -42.2/2.6/45.3 yaw 353 pitch -8 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 1.8s bad  reach 0.71 h 0.00 mid - around 0 | man -40.8/1.0/43.8 eye -40.6/2.0/46.0 yaw 364 pitch -4 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 2.1s bad  reach 0.72 h 0.00 mid - around 0 | man -39.6/0.6/44.4 eye -38.5/1.3/46.2 yaw 388 pitch 2 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 2.4s bad  reach 0.71 h 0.00 mid - around 0 | man -38.9/0.1/44.7 eye -37.5/1.4/46.0 yaw 401 pitch 5 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 2.7s bad  reach 0.71 h 0.00 mid - around 0 | man -39.0/0.7/44.3 eye -37.5/2.1/45.8 yaw 401 pitch 5 fov 60 | thing -52.0/7.4/50.0 | air
+thousands p0 3.0s bad  reach 0.69 h 0.44 mid -0.92,0.56 around 0 | man -39.8/0.9/43.6 eye -37.7/2.2/45.0 yaw 413 pitch 7 fov 60 | thing -52.0/7.4/50.0 | air
+thousands p0 3.3s GOOD reach 0.69 h 0.50 mid -0.69,0.50 around 0 | man -40.8/0.5/43.3 eye -38.3/1.7/43.7 yaw 436 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.6s GOOD reach 0.69 h 0.58 mid -0.55,0.42 around 0 | man -41.6/0.9/43.1 eye -39.2/1.9/42.8 yaw 456 pitch 14 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.9s GOOD reach 0.69 h 0.62 mid -0.46,0.38 around 0 | man -42.2/1.2/42.9 eye -39.9/2.3/42.0 yaw 469 pitch 15 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.2s bad  reach 0.56 h 0.64 mid -0.38,0.36 around 0 | man -42.4/1.3/42.5 eye -40.4/2.4/41.3 yaw 479 pitch 15 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.5s bad  reach 0.49 h 0.65 mid -0.27,0.35 around 0 | man -42.6/1.4/42.4 eye -40.8/2.5/41.0 yaw 485 pitch 16 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.8s bad  reach 0.49 h 0.66 mid -0.21,0.34 around 0 | man -42.8/1.5/42.4 eye -41.1/2.5/40.9 yaw 489 pitch 16 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.1s bad  reach 0.45 h 0.67 mid -0.17,0.33 around 0 | man -43.0/1.6/42.4 eye -41.3/2.6/40.8 yaw 491 pitch 17 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.4s bad  reach 0.48 h 0.67 mid -0.14,0.33 around 0 | man -43.2/1.7/42.4 eye -41.5/2.6/41.0 yaw 493 pitch 17 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.7s bad  reach 0.48 h 0.67 mid -0.11,0.33 around 0 | man -43.2/1.7/42.4 eye -41.5/2.6/41.0 yaw 493 pitch 17 fov 60 | thing -52.0/7.4/50.0 | stand
+## goes down
+   midnight   p0 100% 3.4s
+   mast       p0 90% 6.5s
+   tips       p0 100% 5.0s
+   thousands  p0 17% 6.0s
+   tunnel     p0 100% 12.3s
+   look back  p0 83% 9.0s
+mast p0 0.0s bad  reach 0.75 h 0.42 mid -0.86,0.56 around 0 | man -30.7/14.1/38.1 eye -27.2/15.7/38.0 yaw 93 pitch 1 fov 56 | thing -73.6/29.1/68.8 | stand
+mast p0 0.3s GOOD reach 0.76 h 0.33 mid -0.44,0.30 around 0 | man -30.7/14.1/38.1 eye -27.4/15.4/37.0 yaw 110 pitch 6 fov 57 | thing -73.6/29.1/68.8 | stand
+mast p0 0.6s GOOD reach 0.76 h 0.30 mid -0.25,0.19 around 0 | man -30.5/14.1/38.1 eye -27.5/15.2/36.5 yaw 119 pitch 9 fov 57 | thing -73.6/29.1/68.7 | stand
+mast p0 0.9s GOOD reach 0.76 h 0.29 mid -0.16,0.14 around 0 | man -30.1/14.1/38.1 eye -27.3/15.2/36.2 yaw 124 pitch 10 fov 58 | thing -73.5/29.1/68.6 | stand
+mast p0 1.2s GOOD reach 0.75 h 0.29 mid -0.12,0.11 around 0 | man -29.8/14.1/38.1 eye -27.1/15.1/36.1 yaw 126 pitch 11 fov 58 | thing -73.3/29.1/68.4 | stand
+mast p0 1.5s GOOD reach 0.75 h 0.29 mid -0.10,0.10 around 0 | man -29.4/14.1/38.1 eye -26.8/15.1/36.1 yaw 127 pitch 11 fov 58 | thing -73.3/29.1/68.3 | stand
+mast p0 1.8s GOOD reach 0.71 h 0.29 mid -0.09,0.09 around 0 | man -29.2/14.1/38.1 eye -26.6/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p0 2.1s GOOD reach 0.71 h 0.29 mid -0.09,0.09 around 0 | man -29.2/14.1/38.1 eye -26.5/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p0 2.4s GOOD reach 0.72 h 0.29 mid -0.08,0.09 around 0 | man -29.2/14.1/38.1 eye -26.5/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -73.2/29.1/68.2 | stand
+mast p0 2.7s GOOD reach 0.69 h 0.29 mid -0.09,0.09 around 0 | man -29.4/14.1/38.1 eye -26.8/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -73.1/29.1/68.2 | stand
+mast p0 3.0s GOOD reach 0.69 h 0.29 mid -0.08,0.09 around 0 | man -29.5/14.1/38.1 eye -26.9/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -73.1/29.1/68.1 | stand
+mast p0 3.3s GOOD reach 0.68 h 0.29 mid -0.08,0.09 around 0 | man -29.5/14.1/38.1 eye -26.9/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -73.0/29.1/68.0 | stand
+mast p0 3.6s GOOD reach 0.68 h 0.29 mid -0.08,0.09 around 0 | man -29.5/14.1/38.1 eye -26.8/15.1/36.1 yaw 128 pitch 11 fov 58 | thing -72.9/29.1/67.8 | stand
+mast p0 3.9s GOOD reach 0.86 h 0.30 mid -0.07,0.10 around 0 | man -29.3/14.1/38.3 eye -26.7/15.1/36.2 yaw 128 pitch 11 fov 58 | thing -72.2/29.1/67.0 | stand
+mast p0 4.2s GOOD reach 0.84 h 0.31 mid -0.05,0.10 around 0 | man -28.9/14.1/38.4 eye -26.3/15.1/36.3 yaw 128 pitch 12 fov 58 | thing -70.6/28.9/65.1 | stand
+mast p0 4.5s GOOD reach 0.83 h 0.32 mid -0.02,0.10 around 0 | man -28.3/14.1/38.4 eye -25.8/15.1/36.3 yaw 128 pitch 12 fov 58 | thing -68.4/27.9/62.4 | stand
+mast p0 4.8s GOOD reach 0.87 h 0.32 mid 0.01,0.06 around 0 | man -28.1/14.1/38.3 eye -25.6/15.1/36.3 yaw 128 pitch 12 fov 58 | thing -65.7/25.4/59.1 | stand
+mast p0 5.1s GOOD reach 0.85 h 0.24 mid 0.06,-0.09 around 0 | man -28.1/14.1/38.2 eye -25.6/15.1/36.1 yaw 128 pitch 12 fov 58 | thing -63.2/20.8/56.1 | stand
+mast p0 5.4s GOOD reach 0.76 h 0.10 mid 0.08,-0.35 around 0 | man -28.2/14.1/38.1 eye -25.5/15.2/36.1 yaw 128 pitch 9 fov 58 | thing -61.9/14.1/54.5 | stand
+mast p0 5.7s GOOD reach 0.67 h 0.15 mid 0.09,-0.25 around 0 | man -27.9/14.1/38.4 eye -25.2/15.5/36.3 yaw 128 pitch 3 fov 58 | thing -60.9/13.1/54.1 | stand
+mast p0 6.0s GOOD reach 0.61 h 0.21 mid 0.06,-0.28 around 0 | man -28.9/14.2/37.9 eye -26.2/15.7/35.8 yaw 128 pitch 1 fov 58 | thing -59.8/11.2/53.7 | stand
+mast p0 6.3s GOOD reach 0.61 h 0.23 mid 0.07,-0.22 around 0 | man -28.3/14.2/38.1 eye -25.7/15.9/35.9 yaw 128 pitch -2 fov 58 | thing -59.1/10.7/53.4 | stand
+thousands p0 0.0s bad  reach 0.71 h 0.07 mid -0.48,0.93 around 0 | man -40.1/0.3/44.4 eye -38.0/2.5/43.8 yaw 100 pitch -20 fov 59 | thing -52.0/7.4/50.0 | crouch
+thousands p0 0.3s GOOD reach 0.71 h 0.37 mid -0.60,0.63 around 0 | man -40.0/0.1/44.3 eye -37.6/1.7/44.4 yaw 85 pitch 0 fov 59 | thing -52.0/7.4/50.0 | stand
+thousands p0 0.6s bad  reach 0.71 h 0.44 mid -0.74,0.56 around 0 | man -39.0/0.3/44.5 eye -37.0/0.7/45.3 yaw 66 pitch 10 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 0.9s bad  reach 0.69 h 0.38 mid -0.73,0.62 around 0 | man -38.5/0.0/44.3 eye -36.6/1.6/44.8 yaw 70 pitch 2 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 1.2s GOOD reach 0.72 h 0.37 mid -0.64,0.63 around 0 | man -37.8/0.1/43.7 eye -35.7/1.7/43.8 yaw 83 pitch 0 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 1.5s GOOD reach 0.69 h 0.37 mid -0.55,0.63 around 0 | man -37.0/0.1/43.0 eye -34.8/1.8/42.7 yaw 96 pitch -1 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 1.8s bad  reach 0.71 h 0.31 mid -0.98,0.69 around 0 | man -36.2/0.1/42.3 eye -34.3/1.8/43.7 yaw 54 pitch -2 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 2.1s bad  reach 0.69 h 0.00 mid - around 0 | man -35.4/0.1/41.7 eye -34.4/1.8/43.8 yaw 24 pitch -2 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 2.4s bad  reach 0.69 h 0.00 mid - around 0 | man -34.6/0.1/41.0 eye -33.6/1.8/43.1 yaw 24 pitch -2 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 2.7s bad  reach 0.71 h 0.00 mid - around 0 | man -33.8/0.1/40.3 eye -32.4/1.7/42.2 yaw 37 pitch 1 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.0s bad  reach 0.64 h 0.43 mid -0.90,0.57 around 0 | man -33.0/0.1/39.6 eye -30.9/1.6/40.5 yaw 66 pitch 5 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.3s bad  reach 0.55 h 0.38 mid -0.67,0.38 around 0 | man -32.4/0.1/39.2 eye -30.2/1.5/39.1 yaw 89 pitch 7 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.6s bad  reach 0.49 h 0.32 mid -0.47,0.24 around 0 | man -32.0/0.1/38.8 eye -29.9/1.4/38.2 yaw 103 pitch 9 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.9s bad  reach 0.51 h 0.31 mid -0.30,0.19 around 0 | man -31.9/0.1/38.8 eye -29.9/1.4/37.8 yaw 112 pitch 10 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.2s bad  reach 0.51 h 0.30 mid -0.21,0.17 around 0 | man -31.9/0.1/38.8 eye -30.0/1.3/37.6 yaw 117 pitch 10 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.5s bad  reach 0.52 h 0.30 mid -0.16,0.16 around 0 | man -31.9/0.1/38.8 eye -30.0/1.3/37.5 yaw 120 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.8s bad  reach 0.52 h 0.30 mid -0.14,0.15 around 0 | man -31.9/0.1/38.8 eye -30.1/1.3/37.4 yaw 121 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.1s bad  reach 0.52 h 0.30 mid -0.12,0.15 around 0 | man -31.9/0.1/38.8 eye -30.1/1.3/37.4 yaw 122 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.4s bad  reach 0.52 h 0.30 mid -0.12,0.15 around 0 | man -31.9/0.1/38.8 eye -30.1/1.3/37.4 yaw 122 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.7s bad  reach 0.52 h 0.30 mid -0.11,0.15 around 0 | man -31.9/0.1/38.8 eye -30.1/1.3/37.4 yaw 123 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+## stays behind
+   midnight   p0 100% 3.2s
+   midnight   p1 100% 3.2s
+   mast       p0 93% 6.5s
+   mast       p1 99% 6.5s
+   tips       p0 100% 5.0s
+   tips       p1 100% 5.0s
+   thousands  p0 9% 6.0s
+   thousands  p1 87% 6.0s
+   tunnel     p0 100% 13.5s
+   tunnel     p1 100% 13.5s
+   look back  p0 83% 9.0s
+   look back  p1 100% 9.0s
+mast p0 0.0s bad  reach 0.48 h 0.29 mid -0.05,-0.11 around 0 | man -29.8/14.1/38.2 eye -27.4/14.7/36.0 yaw 131 pitch 17 fov 56 | thing -73.6/29.1/68.8 | stand
+mast p1 0.0s GOOD reach 0.75 h 0.31 mid 0.01,-0.11 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 18 fov 56 | thing -73.6/29.1/68.8 | stand
+mast p0 0.3s bad  reach 0.56 h 0.29 mid -0.04,-0.10 around 0 | man -29.3/14.1/38.3 eye -26.9/14.7/36.1 yaw 131 pitch 17 fov 57 | thing -73.6/29.1/68.8 | stand
+mast p1 0.3s GOOD reach 0.75 h 0.31 mid 0.01,-0.10 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 57 | thing -73.6/29.1/68.8 | stand
+mast p0 0.6s GOOD reach 0.64 h 0.28 mid -0.04,-0.10 around 0 | man -28.9/14.1/38.2 eye -26.5/14.8/36.0 yaw 131 pitch 17 fov 57 | thing -73.6/29.1/68.7 | stand
+mast p1 0.6s GOOD reach 0.75 h 0.30 mid 0.01,-0.10 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 57 | thing -73.6/29.1/68.7 | stand
+mast p0 0.9s GOOD reach 0.67 h 0.28 mid -0.03,-0.09 around 0 | man -29.0/14.1/38.7 eye -26.5/14.8/36.4 yaw 131 pitch 17 fov 58 | thing -73.5/29.1/68.6 | stand
+mast p1 0.9s GOOD reach 0.75 h 0.30 mid 0.01,-0.10 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.5/29.1/68.6 | stand
+mast p0 1.2s GOOD reach 0.76 h 0.30 mid -0.02,-0.09 around 0 | man -28.8/14.1/39.0 eye -28.4/15.5/38.1 yaw 131 pitch 17 fov 58 | thing -73.3/29.1/68.4 | stand
+mast p1 1.2s GOOD reach 0.75 h 0.30 mid 0.01,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.3/29.1/68.4 | stand
+mast p0 1.5s bad  reach 0.35 h 0.29 mid -0.02,-0.09 around 0 | man -28.4/14.1/38.9 eye -27.5/15.3/37.6 yaw 131 pitch 17 fov 58 | thing -73.3/29.1/68.3 | stand
+mast p1 1.5s GOOD reach 0.76 h 0.30 mid 0.01,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.3/29.1/68.3 | stand
+mast p0 1.8s bad  reach 0.52 h 0.29 mid -0.03,-0.09 around 0 | man -28.4/14.1/38.3 eye -26.9/15.1/36.8 yaw 131 pitch 17 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p1 1.8s GOOD reach 0.76 h 0.30 mid 0.01,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p0 2.1s GOOD reach 0.72 h 0.28 mid -0.03,-0.09 around 0 | man -28.6/14.1/38.1 eye -26.3/14.8/36.1 yaw 131 pitch 17 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p1 2.1s GOOD reach 0.76 h 0.30 mid 0.02,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.2/29.1/68.3 | stand
+mast p0 2.4s GOOD reach 0.69 h 0.28 mid -0.03,-0.09 around 0 | man -28.8/14.1/38.1 eye -26.3/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.2/29.1/68.2 | stand
+mast p1 2.4s GOOD reach 0.76 h 0.31 mid 0.02,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.2/29.1/68.2 | stand
+mast p0 2.7s GOOD reach 0.69 h 0.28 mid -0.03,-0.08 around 0 | man -28.9/14.1/38.1 eye -26.5/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.1/29.1/68.2 | stand
+mast p1 2.7s GOOD reach 0.76 h 0.31 mid 0.02,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.1/29.1/68.2 | stand
+mast p0 3.0s GOOD reach 0.69 h 0.29 mid -0.04,-0.08 around 0 | man -29.3/14.1/38.1 eye -26.8/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.1/29.1/68.1 | stand
+mast p1 3.0s GOOD reach 0.76 h 0.31 mid 0.02,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.1/29.1/68.1 | stand
+mast p0 3.3s GOOD reach 0.69 h 0.29 mid -0.04,-0.08 around 0 | man -29.5/14.1/38.1 eye -27.0/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -73.0/29.1/68.0 | stand
+mast p1 3.3s GOOD reach 0.76 h 0.31 mid 0.02,-0.09 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -73.0/29.1/68.0 | stand
+mast p0 3.6s GOOD reach 0.68 h 0.29 mid -0.04,-0.08 around 0 | man -29.4/14.1/38.1 eye -27.0/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -72.9/29.1/67.8 | stand
+mast p1 3.6s GOOD reach 0.76 h 0.31 mid 0.02,-0.08 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -72.9/29.1/67.8 | stand
+mast p0 3.9s GOOD reach 0.80 h 0.29 mid -0.03,-0.07 around 0 | man -29.1/14.1/38.1 eye -26.7/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -72.2/29.1/67.0 | stand
+mast p1 3.9s GOOD reach 0.84 h 0.32 mid 0.02,-0.07 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -72.2/29.1/67.0 | stand
+mast p0 4.2s GOOD reach 0.84 h 0.31 mid -0.01,-0.06 around 0 | man -28.8/14.1/38.1 eye -26.4/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -70.6/28.9/65.1 | stand
+mast p1 4.2s GOOD reach 0.82 h 0.33 mid 0.04,-0.06 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -70.6/28.9/65.1 | stand
+mast p0 4.5s GOOD reach 0.84 h 0.32 mid 0.02,-0.06 around 0 | man -28.4/14.1/38.1 eye -26.0/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -68.4/27.9/62.4 | stand
+mast p1 4.5s GOOD reach 0.85 h 0.35 mid 0.06,-0.05 around 0 | man -30.6/14.1/38.9 eye -30.2/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -68.4/27.9/62.4 | stand
+mast p0 4.8s GOOD reach 0.83 h 0.32 mid 0.05,-0.09 around 0 | man -28.1/14.1/38.1 eye -25.7/14.8/36.0 yaw 131 pitch 17 fov 58 | thing -65.7/25.4/59.1 | stand
+mast p1 4.8s GOOD reach 0.95 h 0.36 mid 0.10,-0.08 around 0 | man -30.6/14.1/38.9 eye -30.1/15.5/38.0 yaw 134 pitch 17 fov 58 | thing -65.7/25.4/59.1 | stand
+mast p0 5.1s GOOD reach 0.85 h 0.24 mid 0.10,-0.18 around 0 | man -28.1/14.1/38.3 eye -25.7/14.9/36.1 yaw 131 pitch 15 fov 58 | thing -63.2/20.8/56.1 | stand
+mast p1 5.1s GOOD reach 0.99 h 0.28 mid 0.13,-0.19 around 0 | man -30.6/14.1/38.9 eye -30.1/15.5/37.9 yaw 133 pitch 16 fov 58 | thing -63.2/20.8/56.1 | stand
+mast p0 5.4s GOOD reach 0.85 h 0.10 mid 0.12,-0.39 around 0 | man -28.1/14.1/38.6 eye -25.6/15.2/36.4 yaw 130 pitch 10 fov 58 | thing -61.9/14.1/54.5 | stand
+mast p1 5.4s GOOD reach 0.75 h 0.12 mid 0.14,-0.44 around 0 | man -30.6/14.1/38.9 eye -29.6/15.5/37.7 yaw 131 pitch 11 fov 58 | thing -61.9/14.1/54.5 | stand
+mast p0 5.7s GOOD reach 0.73 h 0.15 mid 0.12,-0.27 around 0 | man -27.4/14.0/39.3 eye -24.8/15.4/37.1 yaw 129 pitch 4 fov 58 | thing -60.9/13.1/54.1 | stand
+mast p1 5.7s GOOD reach 0.72 h 0.17 mid 0.12,-0.29 around 0 | man -29.9/14.2/39.2 eye -27.6/15.6/37.1 yaw 130 pitch 4 fov 58 | thing -60.9/13.1/54.1 | stand
+mast p0 6.0s GOOD reach 0.79 h 0.22 mid 0.10,-0.30 around 0 | man -28.9/14.2/39.6 eye -26.2/15.7/37.3 yaw 128 pitch 1 fov 58 | thing -59.8/11.2/53.7 | stand
+mast p1 6.0s GOOD reach 0.75 h 0.23 mid 0.08,-0.31 around 0 | man -31.1/14.1/38.7 eye -28.5/15.7/36.5 yaw 130 pitch 1 fov 58 | thing -59.8/11.2/53.7 | stand
+mast p0 6.3s GOOD reach 0.80 h 0.24 mid 0.11,-0.24 around 0 | man -29.4/14.2/40.3 eye -26.6/15.9/38.1 yaw 128 pitch -2 fov 58 | thing -59.1/10.7/53.4 | stand
+mast p1 6.3s GOOD reach 0.80 h 0.25 mid 0.09,-0.24 around 0 | man -30.8/14.1/38.8 eye -28.2/15.9/36.6 yaw 130 pitch -3 fov 58 | thing -59.1/10.7/53.4 | stand
+thousands p0 0.0s bad  reach 0.92 h 0.50 mid 0.74,0.50 around 0 | man -41.3/7.3/38.0 eye -42.2/11.4/36.7 yaw 200 pitch -51 fov 59 | thing -52.0/7.4/50.0 | stand
+thousands p1 0.0s bad  reach 0.88 h 0.20 mid -0.42,0.80 around 0 | man -44.2/6.2/39.0 eye -43.1/9.5/37.8 yaw 131 pitch -52 fov 61 | thing -52.0/7.4/50.0 | air
+thousands p0 0.3s bad  reach 0.88 h 0.00 mid - around 0 | man -40.5/6.5/37.8 eye -42.0/10.0/38.3 yaw 274 pitch -58 fov 60 | thing -52.0/7.4/50.0 | air
+thousands p1 0.3s bad  reach 0.88 h 0.26 mid -0.36,0.74 around 0 | man -45.4/4.0/38.9 eye -44.0/6.9/37.2 yaw 140 pitch -32 fov 60 | thing -52.0/7.4/50.0 | air
+thousands p0 0.6s bad  reach 0.00 h 0.00 mid - around 0 | man -42.5/2.7/39.7 eye -42.8/4.6/40.1 yaw 298 pitch -46 fov 62 | thing -52.0/7.4/50.0 | dive stunt
+thousands p1 0.6s bad  reach 0.57 h 0.25 mid -0.14,0.75 around 0 | man -44.6/2.5/40.7 eye -43.8/3.8/38.8 yaw 144 pitch -14 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 0.9s bad  reach 0.35 h 0.00 mid - around 0 | man -42.8/2.2/41.2 eye -43.0/3.2/41.8 yaw 310 pitch -22 fov 61 | thing -52.0/7.4/50.0 | dive stunt
+thousands p1 0.9s GOOD reach 0.67 h 0.40 mid -0.03,0.60 around 0 | man -44.0/2.2/41.8 eye -44.1/3.0/40.8 yaw 144 pitch -2 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 1.2s bad  reach 0.69 h 0.00 mid - around 0 | man -42.3/1.9/42.5 eye -43.4/3.2/43.9 yaw 319 pitch -15 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p1 1.2s GOOD reach 0.68 h 0.50 mid 0.09,0.50 around 0 | man -43.4/1.9/43.0 eye -43.8/2.7/42.4 yaw 144 pitch 6 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 1.5s bad  reach 0.69 h 0.00 mid - around 0 | man -41.8/1.5/42.8 eye -43.1/2.8/44.6 yaw 324 pitch -14 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p1 1.5s GOOD reach 0.68 h 0.56 mid 0.13,0.44 around 0 | man -42.1/1.5/43.6 eye -42.1/2.2/42.6 yaw 141 pitch 11 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 1.8s bad  reach 0.71 h 0.00 mid - around 0 | man -40.7/1.0/43.5 eye -42.0/2.4/45.4 yaw 325 pitch -13 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p1 1.8s GOOD reach 0.68 h 0.58 mid 0.12,0.42 around 0 | man -40.9/1.0/44.1 eye -40.3/1.5/42.6 yaw 138 pitch 14 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 2.1s bad  reach 0.68 h 0.00 mid - around 0 | man -39.5/0.6/44.2 eye -40.7/1.9/46.1 yaw 329 pitch -12 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p1 2.1s GOOD reach 0.68 h 0.59 mid 0.11,0.41 around 0 | man -39.7/0.6/44.6 eye -38.5/0.9/42.9 yaw 134 pitch 16 fov 60 | thing -52.0/7.4/50.0 | dive stunt
+thousands p0 2.4s bad  reach 0.68 h 0.00 mid - around 0 | man -38.7/0.0/44.5 eye -38.9/1.7/46.8 yaw 355 pitch -4 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 2.4s GOOD reach 0.68 h 0.59 mid 0.09,0.35 around 0 | man -38.8/0.0/45.0 eye -37.3/0.9/43.4 yaw 129 pitch 17 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 2.7s bad  reach 0.72 h 0.00 mid - around 0 | man -38.6/0.0/44.2 eye -37.3/1.5/45.7 yaw 396 pitch 5 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 2.7s GOOD reach 0.71 h 0.57 mid 0.06,0.29 around 0 | man -38.6/0.0/45.1 eye -36.9/0.9/43.6 yaw 126 pitch 18 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.0s bad  reach 0.69 h 0.50 mid -0.71,0.50 around 0 | man -39.0/0.1/43.5 eye -36.8/1.2/44.1 yaw 433 pitch 11 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 3.0s GOOD reach 0.71 h 0.56 mid 0.03,0.27 around 0 | man -38.6/0.0/45.1 eye -36.9/0.9/43.7 yaw 125 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.3s GOOD reach 0.69 h 0.57 mid -0.56,0.43 around 0 | man -39.6/0.1/42.7 eye -37.3/1.1/42.5 yaw 455 pitch 15 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 3.3s GOOD reach 0.69 h 0.56 mid 0.02,0.27 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 124 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.6s bad  reach 0.36 h 0.58 mid -0.47,0.42 around 0 | man -39.9/0.1/42.3 eye -39.2/0.8/41.7 yaw 469 pitch 16 fov 60 | thing -52.0/7.4/50.0 | crouch
+thousands p1 3.6s GOOD reach 0.69 h 0.56 mid 0.01,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 3.9s bad  reach 0.33 h 0.60 mid -0.32,0.40 around 0 | man -40.0/0.2/42.1 eye -38.3/0.6/41.0 yaw 477 pitch 17 fov 60 | thing -52.0/7.4/50.0 | crouch
+thousands p1 3.9s GOOD reach 0.69 h 0.56 mid 0.01,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.2s bad  reach 0.37 h 0.58 mid -0.23,0.35 around 0 | man -40.1/0.2/41.9 eye -38.3/0.6/40.6 yaw 482 pitch 18 fov 60 | thing -52.0/7.4/50.0 | crouch
+thousands p1 4.2s GOOD reach 0.69 h 0.56 mid 0.00,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.5s bad  reach 0.40 h 0.57 mid -0.19,0.33 around 0 | man -40.1/0.3/41.7 eye -38.4/0.5/40.3 yaw 485 pitch 18 fov 60 | thing -52.0/7.4/50.0 | crouch
+thousands p1 4.5s GOOD reach 0.69 h 0.56 mid 0.00,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 4.8s bad  reach 0.39 h 0.56 mid -0.16,0.32 around 0 | man -40.0/0.2/41.6 eye -38.4/0.5/40.1 yaw 487 pitch 18 fov 60 | thing -52.0/7.4/50.0 | crouch
+thousands p1 4.8s GOOD reach 0.69 h 0.56 mid 0.00,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.1s bad  reach 0.45 h 0.53 mid -0.15,0.25 around 0 | man -40.0/0.0/41.2 eye -38.3/0.9/39.7 yaw 488 pitch 18 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 5.1s GOOD reach 0.69 h 0.56 mid 0.00,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.4s bad  reach 0.47 h 0.51 mid -0.15,0.23 around 0 | man -39.8/0.0/40.7 eye -38.2/0.9/39.2 yaw 489 pitch 18 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 5.4s GOOD reach 0.69 h 0.56 mid 0.00,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p0 5.7s bad  reach 0.47 h 0.49 mid -0.14,0.20 around 0 | man -39.5/0.0/40.2 eye -38.0/0.9/38.7 yaw 490 pitch 18 fov 60 | thing -52.0/7.4/50.0 | stand
+thousands p1 5.7s GOOD reach 0.69 h 0.56 mid 0.00,0.26 around 0 | man -38.6/0.0/45.1 eye -36.8/0.9/43.8 yaw 123 pitch 19 fov 60 | thing -52.0/7.4/50.0 | stand

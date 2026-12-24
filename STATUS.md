@@ -1,5 +1,14 @@
 state: ready
 step: the critic's five changes for mission 2 are done and can go in. Toll-road tests 109 of 109, moments all seven, lab 43 of 43 finish with two broken rules (named under Tested), eight whole games without help all finish, 10:47 to 12:34, also with four. Missing and not mine: voices for the new lines, the tents (waiting for the patch from `supple`)
+## Mission 4, second state, measured for its author
+Commit ad413714 of `cloud/gladiator-try-2`, clean checkout, `tools/cloud/setup.sh --no-check`. Nothing repaired. Raw output unchanged at the top of this branch.
+
+1. `m4b-moments.txt` (18 s, exit 1): **four of seven see it, three miss it, all three only at `thousands`**: plays along 21 %, goes down 17 %, stays behind 9 % (the second player there 87 %). `mast` is seen by everybody now, 67 to 99 % (before 6 to 68 %).
+2. `m4b-trace.txt` (26 s, exit 0): ran for all three, 195 lines, same shares as in 1.
+3. `m4b-tests.txt`: still running
+4. `m4b-dbg.txt` (10 s, exit 1): 3 tests ran, 1 passes, 2 fail. Passes: "the Champion is with them, and nobody takes anybody". Fail: "in the dark, down on the ground, they are not found" (`road/found` is said at 24 s; the log shows the player as `crouch` all the time) and "the stage has seven fires…" (expected `limp`, actual `breathless`).
+5. `m4b-types.txt` (4 s, exit 0): **empty, and that is the good result**: no error. Checked that it read the files, 1206 of the project, 23 of them of mission 4.
+
 ## The critic's brief for mission 2
 All five are built, in their order, on build dd508b90. Everything can go in by itself. Seen the critic's way: the lab's person, whole games, **no help at all**, second by second.
 
