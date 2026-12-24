@@ -1,5 +1,5 @@
 state: working
-step: 6 of 6. lab, please: d8cea995 (the one commit where the new cars are on by default, with the three patches below; 63b489b2 and fa32be4e are out of date; the branch itself has the new cars behind `?car=2`)
+step: 6 of 6. lab, please: 45b9eb05 (the one commit where the new cars are on by default, with the four patches below, on build e1cccb2a with the new walk; d8cea995, 63b489b2 and fa32be4e are out of date; the branch itself has the new cars behind `?car=2`)
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
 - `src/shared/car.ts`, `car-specs.ts`, `car-grid.ts`, `CAR.md`: the model, what each car is, what it remembers, and the numbers. New files.
@@ -32,7 +32,8 @@ Nothing changes for players: without `?car=2` every car drives as before.
   - Mission 9, the drive home: bots got out of the van while the mission holds it, after 17 s on the spot. `car-bots.patch` lets them wait 23 s.
   - `specialists.test.ts`: gave a car 0.67 s for three metres from standing. Now two seconds.
   - Found on the way: after a crash the wheels went on turning and pushed the car along the wall. Mended here.
-- What else fails in the suite fails in the untouched build too, each checked one by one. **Seventeen of them are mission 13's, new in build 05868b40: "Hero sets require SimOptions.cityIndex"**, also with freshly fetched inputs. On build b6c5193 mission 13's tests all passed with the new cars; on this build they say nothing.
+- **After the merge of build e1cccb2a (new walk, wire version 14), new cars on, patches in: all 113 test files that mention a vehicle, 1791 pass, 26 fail, and each of the 26 fails in the untouched build too, compared by name.** Most of them are mission 13's and mission 9's. The rest of the suite was not run again on this build.
+- Your two test files pass with four wheels: `tests/sim/cars.test.ts` 12 of 12, `tests/net/cars.test.ts` 4 of 4.
 - **The big lab on fa32be4e, new cars on (331 games, all missions): about as clean as with the old cars, and no fault names a car.** Games finished, + still getting on when time was up, against the two last runs with old cars (de81cabf, and ec0bb15b with the new walk):
 
   | mission | new cars | old, de81cabf | old, ec0bb15b |
@@ -49,7 +50,7 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. They take 52 to 70 s, with the old cars 31 to 44: leaving the road costs speed now. Table in `src/shared/CAR.md`.
 - **Your first question, a slide that has begun:** begun again from each of 50 steps of a handbrake slide, from a first snapshot through the real codec, with another car counted in between, pickup, saloon, suburban and bus: the same to the last digit to the end. The same for whatever the server does to speed, slip and place between two steps, and for driving into another car. `tests/net/car-exact.test.ts`, 7 tests.
 - **Found on the way and mended:** for an hour this evening a driver who hit another car got "not a number" on his own machine, commits bac93a3e and b1f59389. Do not take those.
-- Type check: only `tests/sim/gait.test.ts`, five lines, so in the build too.
+- Type check: clean.
 - **Nobody has seen or driven any of this.** No film yet, no hands on a stick.
 ## Pictures, please
 One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720, tier medium. With `station.mjs`: `QUERY='&car=2' EVERY=4 node tests/sim/film/station.mjs yard-drive course.mp4 '[[0,{}]]' 130`. The player sits beside, the course drives. Question for each station: does one see what its line `look` in `content/missions/yard/drive.ts` says?
