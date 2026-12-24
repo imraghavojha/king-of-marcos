@@ -353,7 +353,7 @@ export function convoy(c: C) {
       delete v.route;
       v.speed *= 0.7;
       if (mark(c, 'ride/' + id)) c.act({ signal: 'convoy/stops/' + id });
-      if (since(c, 'ramp/told') > 3.2 && (id === 'two' || counters['ride/two'] === undefined) && mark(c, 'said/getIn')) c.act(lines[id === 'two' ? 'getIn' : 'getInWalt']);
+      if (since(c, 'ramp/told') > 4.4 && (id === 'two' || counters['ride/two'] === undefined) && mark(c, 'said/getIn')) c.act(lines[id === 'two' ? 'getIn' : 'getInWalt']);
       continue;
     }
     if (since(c, 'convoy') < 2 + k * 3 || v.runaway || counters.towing === v.id) continue;

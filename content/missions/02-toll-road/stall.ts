@@ -87,6 +87,8 @@ export function stall(c: C) {
   v.speed = 0;
   v.velocity = [0, 0, 0];
   prop.position = [x - 2.9, v.position[1] + 1.2, z];
-  if (k > 0.5 && mark(c, 'said/rolling')) c.act(lines.stallRolls);
+  // Not over Ines or Walt, who may have spoken just now.
+  const quiet = (key: string, s: number) => n[key] === undefined || since(c, key) > s;
+  if (k > 0.5 && k < 0.92 && quiet('stall/all', 4) && quiet('said/waltPushes', 3.8) && mark(c, 'said/rolling')) c.act(lines.stallRolls);
   if (k >= 1 || c.used('stall/push')) { starts(c); c.act(lines.stallStarts); }
 }

@@ -98,6 +98,8 @@ const people: Action[] = [
   { person: 'rosa', kind: 'neighbour', at: [2374.4, -28.1, -363] },
   { person: 'teo', kind: 'student', at: [2380.6, -28.1, -365.2] },
 ];
+/** Too far from the chain for somebody to be just about to hang it on. */
+const far = (at?: Vec3) => !at || Math.hypot(at[0] - HOOK[0], at[2] - HOOK[2]) > 25;
 /** They sit in their truck, not far from the three heaps, and there is nothing on it yet. */
 const takesDoors = (c: C) => { const t = truck(c); return c.counters.load === undefined && !!t && foremost(c)?.vehicle === t.id && Math.hypot(t.position[0] - stacks.doors[0], t.position[2] - stacks.doors[2]) < 70; };
 /** Where something can be done about the gate: at the chain with a truck, otherwise at their winch behind it. */
@@ -507,7 +509,7 @@ export default {
         // One sentence why, where they still lie.
         { id: 'takeDoors', when: (c) => c.elapsed > 0.5 && (c.counters['fare/over'] === undefined || since(c, 'fare/over') > 3.4) && ((c.prop('load/doors')?.active && !!c.near(stacks.doors, 45)) || takesDoors(c)), actions: [lines.takeDoors] },
         // Not to somebody who has brought something, and not when Walt is on his way with it already.
-        { id: 'chain', gap: 2, when: (c) => !!c.near('hook', 16) && c.counters.towing === undefined && c.counters.brings === undefined && !c.prop('hook')?.active, actions: [lines.chain] },
+        { id: 'chain', gap: 2, when: (c) => !!c.near('hook', 16) && c.counters.towing === undefined && c.counters.brings === undefined && !c.prop('hook')?.active && far(truck(c)?.position), actions: [lines.chain] },
         // They know what the chain is for, and that somebody will come for it.
         { id: 'works', when: (c) => c.elapsed > 12 && !!c.near('mouth', 60) && (c.act(builders('innLot', c.players.length > 1)), true), actions: [] },
       ],

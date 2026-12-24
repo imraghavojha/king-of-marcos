@@ -1,9 +1,9 @@
-state: working
-step: the critic's five changes are built and measured (next section). MISSING: the lab. `lab -- 2 --seeds 3` played only 5 of its 43 games before its time was up, so it has shown nothing yet; all 43 are running now with `--share 1/1`. The toll-road tests run whole once more on this state. Then `ready`
+state: ready
+step: the critic's five changes for mission 2 are done and can go in. Toll-road tests 109 of 109, moments all seven, lab 43 of 43 finish with two broken rules (named under Tested), eight whole games without help all finish, 10:47 to 12:34, also with four. Missing and not mine: voices for the new lines, the tents (waiting for the patch from `supple`)
 ## The critic's brief for mission 2
 All five are built, in their order, on build dd508b90. Everything can go in by itself. Seen the critic's way: the lab's person, whole games, **no help at all**, second by second.
 
-| | Before (dd508b90) | Now |
+| | Before (d5107b18; mission, `src/sim` and stage are the same there as in dd508b90) | Now |
 |---|---|---|
 | Alone, seeds 1 to 4 | 10:39, 11:12, 11:12, 11:33; down 0, 1, 1, 2 times | 11:38, 12:14, 11:07, 10:47; down 0, 2, 0, 0 times (both of seed 2 in the big moment, mended since, see 6) |
 | Four, seeds 1 and 2 | **neither finished in 15:00**; down 15 and 11 times; one still in `out`, one 384 s in it | **11:53 and 12:11**; down 1 and 3 times; `out` 78 and 104 s |
@@ -36,6 +36,7 @@ New length: **10:47 to 12:34**. Not shorter than ten minutes, because Walt waits
 - *Found on the way:* whoever hung over the edge alone was shot at by five crossbows with both hands full, 15 hits in 37 s in seed 2. Alone the bolts strike the wood beside him now. From two on nothing changed there.
 
 **Sentences.** Every pair of ours in the same second is apart. A test plays five acts and fails when one is given while the one before can still be read. Gone: "That's the whole bridge.", "Hold on to something.", three about Ines, four about the receipt and at the gate. "Timber!" comes before the fall, "I liked that truck." four seconds after it, so the picture stands alone.
+Counted over all nine acts in the games above: lines more than a second late 5.8 a game before, 1.4 now; replaced before one can read them 2.5 before, 2.0 now. I have mended the three most frequent of those since (Teo over Ines while pushing, "Get in!" over Walt, "Get the truck over here" when the truck is there already) and not counted again.
 Not mine to fix: what the friends on the phone and the soldiers' tricks say comes from the engine, and now and then falls between two of ours.
 
 I found no place where the critic is wrong. Two things I could not follow to the letter: 0:04, and `innLot`.
@@ -140,19 +141,26 @@ The sun stands at 240°, the truck drives toward 218°. I have neither run nor s
 **The army's new gestures:** the clerk and the man with the receipts `write`. The washing I left: he holds a hose, and `sweep` is a broom. Nothing in GESTURES.md fits the drill.
 
 ## Tested
-**On f993b071 (build merged, the pushed state)**, only this:
+**On the critic's state** (build dd508b90 merged):
 
-| | Minutes |
+| What | Result |
 |---|---|
-| One player, seeds 1 to 20 | 10:40, 11:32, 10:55, 11:34, 11:15, 10:17, 9:53, 10:58, 11:55, 10:14, 11:02, 11:38, 10:34, 12:23, 11:02, 10:27, 11:21, 11:42, 10:45, 11:43 |
-| Two, seeds 1 to 4 | 10:55, 12:48, 15:01, 12:30 |
-| Four, seeds 1 to 3 | 12:09, 10:52, 11:50. Seed 4 took 15:17 in a run just before |
+| `toll-road.test.ts` | 109 of 109, on the last state |
+| `strip.test.ts` | 13 of 13 |
+| `every-2.test.ts` | 6 of 6 |
+| `tests/stage/*` | 76 pass, 4 fail, 11 skip themselves. The same four fail on untouched dd508b90: `mission 6: father and daughter…`, `one pulls the other along…`, `whoever films…`, `whoever pushes has both hands on the car…` |
+| `npm run lab -- moments 02` | all seven see it, every part. Least: `falls`, 54 % for whoever looks away |
+| `npm run lab -- 2 --seeds 3` | 43 of 43 games played, all 43 finish, nothing crashed. **Two rules broken, once each, see below.** The plain call without `--share 1/1` plays only 5 of the 43 here before its time is up and still says exit 0 |
+| Whole games without help | eight of eight finish, see the critic's brief above |
+| `npx tsc --noEmit` | only build's own errors, in `tests/sim/gait.test.ts` |
 
-`out` alone, one player: 1:05 to 2:19. That is the lab's player with the lab's help (it moves whoever is stuck). Without help, as in your measurement on 894f210a, I have not measured it yet.
+`stage`, the moments and the whole games ran before the last small changes (the bolts beside whoever hangs over the edge, the marker at the bank, when three sentences are given). The lab ran with the first two of them, the tests of this mission, `strip` and `every-2` with all.
 
-What changed in `out` since: whoever walks is called to a crate by Walt when the gun is empty, one for each; the column stays on the bridge but for three men and one more for each player (it was up to 38, and nobody had written that); the marker leads round the rail beside the ramp, where somebody stood for eight minutes.
+The two rules, neither the same as last time (then "soldiers stacked" and "waiting", both gone):
+- **"goal out of reach"**, `jumper`, seed 2, after 3:00 in `line`: he has jumped 504 m away to the south-east, (2810, -29, -871), and there is no way back on foot. Nothing I changed in this round stands there. He finishes the game.
+- **"stranger lost"**, `stranger`, seed 1, in `out`: whoever never looks at the marker had wandered off four hundred metres to the west in `fare`. Gate and pushing went on without him, Walt does both, and in `out` nothing in the far west calls him back. In the run before, same seed, he found it himself after 4:38. Left as it is; if you want it, a car horn at the gate that carries that far would be the way.
 
-New tests for all of it pass. `toll-road.test.ts` as a whole, `strip`, `stage`, `moments` and the lab have **not** run since the merge.
+**Older, before the critic, for comparison.** Everything from here on:
 
 **On 5b5672a6 and before, without that build:**
 
