@@ -337,10 +337,15 @@ export function calledOff(c: C) {
 export function engines(c: C) {
   if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c);
 }
-function letGo(c: C) {
+/** The gate lies in the road. Whoever stood there to keep it shut has nothing left to do here, and does not want to be asked about it. */
+export function gateLost(c: C) {
+  // Those at the ramp and the pumps, on the other side, know nothing of it.
+  if (open(c) && c.elapsed > 0.5 && c.elapsed < 14) letGo(c, 2600);
+}
+function letGo(c: C, west = Infinity) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column) continue;
+    if (!(a.hp[i] > 0) || v.x[i] > west || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column) continue;
     let near = Infinity;
     for (const p of c.players) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]));
     if (near > 80) { c.retire(v.id[i]); continue; }

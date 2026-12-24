@@ -830,6 +830,38 @@ test('whoever skips her and the batteries finds both seen to on the other side',
   assert.ok(ready(c) && inesHome(c) && open(c));
   for (const id of ['one', 'two', 'ines']) assert.equal(c.vehicle(id)!.held, undefined);
 });
+test('when the gate has fallen, whoever kept it runs, and those at the ramp stay; at its foot nobody new comes', () => {
+  const g = start(1, 'out'), c = g.runtime, a = g.s.army;
+  const near = (x: number, z: number) => c.act({ spawn: { unit: 'levy', at: [x, -31.8, z], group: 'gate/street', yaw: 0 } });
+  c.act({ director: false });
+  hold(g, 0.2); near(2572, -405); near(2676, -412);
+  // Somebody who stands between the two, so that neither is far from him.
+  stand(g, [2624, -32, -402]);
+  hold(g, 10);
+  const left = men(g, 'gate/street').filter((i) => a.view.pose[i] !== FLEES).map((i) => a.view.x[i]);
+  assert.ok(left.some((x) => x > 2600), 'he at the ramp is still there');
+  assert.ok(!left.some((x) => x < 2600), 'he at the gate is not');
+  c.act({ director: true });
+  hold(g, 0.5);
+  assert.equal(g.s.director.enabled, true);
+  stand(g, [2739, -32, -418]);
+  hold(g, 0.5);
+  assert.equal(g.s.director.enabled, false);
+});
+for (const how of ['in a car', 'on foot'] as const)
+  test('the marker leads through the open gate and not into what stands beside it: ' + how, () => {
+    const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
+    hold(g, 0.5);
+    c.act({ director: false });
+    if (how === 'in a car') {
+      const v = c.vehicle('paid')!;
+      for (const o of g.s.vehicles) o.occupants = [];
+      v.position = [2546, -31.8, -393]; v.yaw = -1.4; v.speed = 0; v.occupants = [p.id];
+      p.position = [...v.position]; p.vehicle = v.id;
+    } else stand(g, [2547, -27.4, -386.6]);
+    follow(g, 45, () => p.position[0] > 2580);
+    assert.ok(p.position[0] > 2580, `still at ${p.position.map(Math.round)}`);
+  });
 test('saved and restored while she is on her way back, and while Walt pulls', () => {
   const play = (id: 'ines' | 'batteries', again: boolean) => {
     const g = start(1, id), c = g.runtime;

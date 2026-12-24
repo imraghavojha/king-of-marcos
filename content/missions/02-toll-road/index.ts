@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, board, calledOff, engines, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { aboard, along, board, calledOff, engines, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
@@ -133,6 +133,9 @@ const down = (c: C): Vec3 | null => {
 const stretch = (c: C): Vec3 | null => {
   const who = foremost(c), p = who?.position;
   if (!p) return null;
+  // The gate is open, and what they built beside it still stands. So through the middle of it, and off the bank on this side of all that.
+  if (c.id === 'out' && p[0] > 2538 && p[0] < 2566 && p[2] > -391 && p[1] > -30.5 && p[1] < -26) return [2568, -32, -400];
+  if (c.id === 'out' && p[0] < 2550 && p[1] < -28) return Math.abs(p[2] + 411) < 5 && p[0] > 2526 ? [2572, -32, -411] : [2536, -31.4, -411];
   // Up there already, from the ramp or over their own gangway.
   if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
   if (p[1] > -27 && p[0] < 2606) return [2640, -33, -448];
@@ -449,13 +452,14 @@ export default {
         { id: 'drive', kind: 'patrol', at: 'drive', count: [2, 4, 5, 6] },
         { id: 'stables', kind: 'horses', at: 'stores', count: [2, 2, 3, 4], contingent: 'orsola' },
       ],
-      pressure: { limit: 11, rest: [16, 26], mix: push },
+      pressure: { limit: 9, rest: [20, 32], mix: push },
       big,
       beats: [
         ...always,
         // Whoever came here first is followed: they have opened it from inside.
         { id: 'late', when: (c) => c.elapsed > 0.2 && (!open(c) || !freed(c)), actions: [lines.late] },
         catchUp,
+        alive('gateLost', gateLost),
         // The first of them are over already.
         { id: 'down', when: (c) => !c.big, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'manAtArms' : 'levy', at: rampAt(44 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
         // Somebody alone meets half of them, and one rider instead of three.
@@ -471,6 +475,8 @@ export default {
           if (p && p.vehicle === null && p.position[0] > 2600 && p.position[0] < 2664) c.counters['way/stair'] = 1;
           else if (!p || p.vehicle !== null || p.position[0] > 2700) delete c.counters['way/stair'];
         }),
+        // Room before the deck: at the foot of the ramp nobody new comes from the streets. What stands there stays, and so does what is up there.
+        { id: 'hush', when: (c) => !c.big && c.elapsed > 4 && !!c.near('foot', 26), actions: [{ director: false }] },
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
         { id: 'keys', gap: 4, when: (c) => !riding(c) && !c.big && c.elapsed > 8 && freed(c), actions: [lines.keys] },
