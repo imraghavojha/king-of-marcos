@@ -1,12 +1,12 @@
-state: working
-step: unrest: missions 01 to 06 pushed, 07 and 08 are running
+state: ready
+step: unrest: all 64 games done, the bar is met; more seeds of 01 with four and 02 alone are still running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
-**Interim, missions 01 to 06 of 01 to 08; 07 and 08 are running. No final answer yet.** So far the bar holds: alone 1.0 > 1.0 downs in ten minutes, no mission above 2.1 alone, and all 48 games were finished.
+**The repair passes the bar.** Alone 0.94 > 0.94 downs in ten minutes over the eight missions, the hardest mission alone is 04 with 2.1, and it is the same without the repair (its worst single game is 2.9, also in both). All 64 games were finished, none less often. **One thing outside the bar: mission 01 with four players gets clearly harder, 1.9 > 3.5, with both seeds, and all of it in the act `armed`.** More seeds of that are running.
 
-Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the middle figure pools both seeds by time.
+Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, missions 01 to 08, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the first figure pools both seeds by time. Nothing was repaired.
 
 | mission | alone, without > with | seed 1 / seed 2 | with four, without > with | seed 1 / seed 2 | minutes, alone; with four | games not to the end |
 |---|---|---|---|---|---|---|
@@ -16,12 +16,15 @@ Commit 67607024 as checked out, against the same commit with `src/sim` of de81ca
 | 04-new-year | 2.1 > **2.1** | 1.3 > 1.3 / 2.9 > 2.9 | 1.8 > **1.8** | 3.1 > 3.1 / 0.2 > 0.2 | 16.4 > 16.4; 16.4 > 16.4 | 0 > **0** |
 | 05-still-water | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 0.9 > **0.9** | 1.4 > 1.4 / 0.5 > 0.5 | 10.9 > 10.9; 9.8 > 9.8 | 0 > **0** |
 | 06-home-court | 0.9 > **0.9** | 1.8 > 0.9 / 0.0 > 0.9 | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 11.1 > 10.7; 8.7 > 9.8 | 0 > **0** |
-| **all so far** | **1.03 > 0.96** | | **1.07 > 1.32** | | 12.1 > 11.3; 10.9 > 10.9 | 0 > **0** of 24 each |
+| 07-high-water | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 0.7 > **0.1** | 0.0 > 0.2 / 1.3 > 0.0 | 12.6 > 11.7; 10.7 > 10.5 | 0 > **0** |
+| 08-command-performance | 1.5 > **1.8** | 1.0 > 1.9 / 1.9 > 1.7 | 1.4 > **0.9** | 0.5 > 1.5 / 2.3 > 0.3 | 10.2 > 11.0; 9.0 > 8.8 | 0 > **0** |
+| **all so far** | **0.94 > 0.94** | | **1.06 > 1.12** | | 11.9 > 11.3; 10.6 > 10.6 | 0 > **0** of 32 each |
 
-- **Mission 01 with four gets harder with both seeds:** 2.5 > 3.7 and 1.4 > 3.3. Alone it does not. It and 02 alone are played with four more seeds after 08.
-- **04 and 05 are the same games to the last number, with and without:** nobody there gets into the state that the repair mends. The two checkouts are right, their `src/sim` differs in three files.
-- 03 and 06 with four are no test either: nobody falls in them, with or without.
-- Alone these are zero to five falls in a game. One fall more or less moves a cell by about half to one.
+- **01 with four, act `armed`:** 4 and 2 downs without the repair, 10 and 9 with it, and the act lasts 291 and 268 s instead of 204 and 144. The rest of the mission: 8 downs without, 10 with. Alone the mission does not get harder.
+- **04 and 05 are the same games to the last number, with and without:** nobody there gets into the state that the repair mends. The two checkouts are right, their `src/sim` differs in three files. So six missions test the repair, not eight.
+- 03, and 06 with four, are weak tests: nobody falls in them, with or without.
+- Finished does not mean without help: a bot that got no further was put at the goal 12 times without the repair and 11 times with it.
+- Alone these are zero to five falls in a game. One fall more or less moves a cell by about half to one, so 02 (0.5 > 1.4) and 08 (1.5 > 1.8) are not proven to be harder. Bots played, not people.
 
 ## Measured: the final version of the new walk (558fd3ea, `net9/`)
 **Is there anything in it that speaks against going live today? No: in missions 01 and 04 the final walk is on the line as good as ec0bb15b or better, in the mean of the two seeds at both pings, and what is worse in single acts is small.**
