@@ -31,3 +31,9 @@ GONE since de81cabf, 8
   tests/stage/people-in-mission.test.ts   the people of mission 1 are drawn when the real stage plays the real mission
   tools/city/heroes/quad-academic/places.test.ts   quad-academic: every route in walks.json can be walked, with the army there and without it
   tools/city/heroes/quad-nueces/places.test.ts   quad-nueces: every route in walks.json can be walked, with the army there and without it
+
+THE REASONS, short, because 352bcf3e with the newer pack has replaced this commit.
+NEW: 6 of tests/stage/people.test.ts and players-ground are the PACK: all 7 are green on 352bcf3e without a change of code.
+  players-hands had two faults: "lies flat 0% of the time" was the PACK, gone on 352bcf3e. "the hand closes in 800 ms" is the TEST: it counts from the first picture, when the hand is still bent by
+  144 degrees and opens first. From the least bend (0.38 s) to closed it takes 417 ms, and 500 are allowed. With the new walk he is running only after 0.5 s; with the walk switched off the test measures 300 ms.
+OLD: the 3 of people.test.ts are the PACK too, green on 352bcf3e. physical.test.ts: 21.5 mm from hand to weapon, 12 are allowed. gestures: `putDown` is not in the soldiers' pack. signals: not looked at again.
