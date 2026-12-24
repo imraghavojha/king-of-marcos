@@ -1,5 +1,5 @@
-state: pictures
-step: the last part is done: over the roofs into the dome, nobody can miss it, no riders at the wall. Pictures and a film, please
+state: working
+step: merged build; life: ten small situations
 ## Take over
 - `content/missions/10-epiphany/` (new: `moment.ts`, the big moment)
 - `content/missions/SIGNALS.md`, section 10 only
