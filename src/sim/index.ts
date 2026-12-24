@@ -76,7 +76,7 @@ export interface Checkpoint {
   state: State;
 }
 export interface Sim {
-  input(player: PlayerId, frame: InputFrame): void;
+  input(player: PlayerId, frame: InputFrame, moves?: readonly InputFrame[]): void;
   /** Borrowed until next tick. Copy before storing or queueing asynchronously. */
   tick(): { snapshot: Snapshot; events: SimEvent[] };
   join(member: Member): boolean;
@@ -89,6 +89,12 @@ export function registerMission(mission: Mission) {
   missions.set(mission.id, mission);
 }
 
+const clean = (f: InputFrame) => ({
+  moveX: Math.min(1, Math.max(-1, f.moveX || 0)),
+  moveY: Math.min(1, Math.max(-1, f.moveY || 0)),
+  pitch: Math.max(-1.56, Math.min(1.56, f.pitch || 0)),
+  yaw: Number.isFinite(f.yaw) ? f.yaw : 0,
+});
 export class Game implements Sim {
   lag: { rewind(player: number, id: number, out: Float32Array): boolean } | null = null;
   past = new Float32Array(4);
@@ -246,17 +252,17 @@ export class Game implements Sim {
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
   }
-  input(id: number, frame: InputFrame) {
+  /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
+  input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
     const i = this.playerIndex(id);
     if (i < 0) return;
+    if (moves && !(moves.length === 1 && moves[0].seq === frame.seq)) this.s.kit[i].moves = moves.map((m) => ({ ...m, ...clean(m) }));
+    else delete this.s.kit[i].moves;
     const f = this.s.kit[i].frame;
     f.seq = frame.seq;
     f.buttons = frame.buttons | 0;
     f.weaponSlot = frame.weaponSlot | 0;
-    f.moveX = Math.min(1, Math.max(-1, frame.moveX || 0));
-    f.moveY = Math.min(1, Math.max(-1, frame.moveY || 0));
-    f.pitch = Math.max(-1.56, Math.min(1.56, frame.pitch || 0));
-    f.yaw = Number.isFinite(frame.yaw) ? frame.yaw : 0;
+    Object.assign(f, clean(frame));
   }
   save() {
     return { mission: this.mission.id, state: structuredClone(this.s) };
@@ -278,6 +284,7 @@ export class Game implements Sim {
     // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
     this.crowd = new Crowd();
     remap(this);
+    for (const k of this.s.kit) delete k.moves;
     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
     this.events.length = 0;

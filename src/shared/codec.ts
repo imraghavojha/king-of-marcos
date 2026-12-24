@@ -13,7 +13,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 6;
+export const CODEC_VERSION = 7;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -328,11 +328,11 @@ const PLAYER: Keys<PlayerState> = [
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
-  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))],
+  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
-  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))],
+  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
 ];
 const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)], ['startTick', optional(uint(8))]];
 

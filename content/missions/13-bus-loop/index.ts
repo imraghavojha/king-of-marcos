@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
 import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
-import { aboard, bridge, course, down, rolled, rolling, tower } from './bridge.ts';
+import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -56,10 +56,10 @@ export default {
   weapons: ['battleRifle', 'doubleBarrel', 'knife'],
   objectives: [],
   setup: [
-    { weather: 'storm', hour: 15.3 },
+    { weather: 'storm', hour: 16.3 },
     { vehicle: 'bus', at: 'bus', yaw: busYaw, tag: 'coach' },
     ...ids.map((id): Action => ({ person: id, kind: 'student', at: groups[id].way[0] })),
-    { setProp: 'eye', active: false },
+    { setProp: 'eye', active: false }, ...LADDERS.map(({ id }) => ({ setProp: id, active: false })),
     { reward: 'heal', at: 'desk' },
     { reward: 'ammo', at: 'georgys' },
     { reward: 'ammo', at: 'dock' },
@@ -68,7 +68,11 @@ export default {
     { reward: 'ammo', at: 'lowDeck' },
   ],
   // The only iron eye that will hold the cable is on their side.
-  props: [{ id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, work: 1.3, actions: [cue('hook/on')] }],
+  props: [
+    { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, work: 1.3, actions: [cue('hook/on')] },
+    // Whoever puts a shoulder to it is rid of that ladder, and of everybody on it.
+    ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, work: 0.7, actions: [cue(id + '/topple')] })),
+  ],
   acts: [
     {
       id: 'rain',
@@ -149,7 +153,8 @@ export default {
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
       beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
-      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
+      // Dusk. What is left of the day is a strip behind the tower.
+      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
       quiet: true,
       beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,

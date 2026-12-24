@@ -60,6 +60,17 @@ class Picture {
     this.eye = [at[0] + d[0] * far, at[1] + d[1] * far, at[2] + d[2] * far]; this.f = [-d[0], -d[1], -d[2]]; this.r = [Math.cos(yaw), 0, -Math.sin(yaw)]; const [r, f] = [this.r, this.f]; this.u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; this.lens = h * 1.25;
   }
   project(p: ArrayLike<number>, o = 0): [number, number, number] { const x = p[o] - this.eye[0], y = p[o + 1] - this.eye[1], z = p[o + 2] - this.eye[2], d = x * this.f[0] + y * this.f[1] + z * this.f[2], k = this.lens / Math.max(d, 0.05); return [this.w / 2 + (x * this.r[0] + y * this.r[1] + z * this.r[2]) * k, this.h / 2 - (x * this.u[0] + y * this.u[1] + z * this.u[2]) * k, d]; }
+  /** The same with light per pixel, from the upper left behind the lens and a weaker one from the right. */
+  soft(v: Float32Array, n: Float32Array, c: Uint8Array, a: number, b: number, d: number) {
+    const A = this.project(v, a * 3), B_ = this.project(v, b * 3), C = this.project(v, d * 3), area = (B_[0] - A[0]) * (C[1] - A[1]) - (B_[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6 || Math.min(A[2], B_[2], C[2]) < 0.1) return;
+    const x0 = Math.max(0, Math.floor(Math.min(A[0], B_[0], C[0]))), x1 = Math.min(this.w - 1, Math.ceil(Math.max(A[0], B_[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B_[1], C[1]))), y1 = Math.min(this.h - 1, Math.ceil(Math.max(A[1], B_[1], C[1]))), { f, r } = this;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const e = ((B_[0] - x) * (C[1] - y) - (B_[1] - y) * (C[0] - x)) / area, g = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / area, q = 1 - e - g; if (e < 0 || g < 0 || q < 0) continue; const z = e * A[2] + g * B_[2] + q * C[2], o = y * this.w + x; if (z >= this.depth[o]) continue; this.depth[o] = z;
+      let nx = e * n[a * 3] + g * n[b * 3] + q * n[d * 3], ny = e * n[a * 3 + 1] + g * n[b * 3 + 1] + q * n[d * 3 + 1], nz = e * n[a * 3 + 2] + g * n[b * 3 + 2] + q * n[d * 3 + 2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (nx * f[0] + ny * f[1] + nz * f[2] > 0.15) { nx = -nx; ny = -ny; nz = -nz; }
+      const side = nx * r[0] + nz * r[2], front = -(nx * f[0] + ny * f[1] + nz * f[2]), key = Math.max(0, ny * 0.45 - side * 0.72 + front * 0.52), fill = Math.max(0, side * 0.7 + ny * 0.2 + front * 0.3), ao = (e * c[a * 4 + 3] + g * c[b * 4 + 3] + q * c[d * 4 + 3]) / 255, lit = (0.16 + fill * 0.22) * (0.25 + 0.75 * ao) + key * 1.05 * (0.6 + 0.4 * ao);
+      for (let k = 0; k < 3; k++) { const base = ((e * c[a * 4 + k] + g * c[b * 4 + k] + q * c[d * 4 + k]) / 255) ** 2.2 * 0.9 + 0.02; this.rgb[o * 3 + k] = Math.min(255, 255 * (base * lit * 1.5) ** (1 / 2.2)); }
+    }
+  }
   /** A flat piece of the set in tiles of half a metre, so that one behind the lens does not take the rest with it, and the eye has something to measure by. */
   sheet(v: Float32Array, a: number, b: number, c: number, d: number) {
     const far = (p: number, q: number) => Math.hypot(v[p] - v[q], v[p + 1] - v[q + 1], v[p + 2] - v[q + 2]), n = Math.max(1, Math.round(far(a, b) * 2)), m = Math.max(1, Math.round(far(a, d) * 2)), t = new Float32Array(12);
@@ -92,8 +103,8 @@ export function run(name: string, o: { folder: string; size: number; every: numb
     }
     const k = f % 2 ? 1 : 0.5;
     for (const x of cast) {
-      const { a, s, p, before } = x, was = s.state; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k; s.yaw = p.id ? Math.PI : yaw; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2; if (step[1] & K.fire && f % 14 === 0 && !p.id) a.shot(0.02);
-      s.other = scene.rope ?? (scene.drag ? cast[1 - p.id].s.position : null); if (!p.id && was.arming && !p.arming && !p.holding) a.toss();
+      const { a, s, p, before } = x; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k; s.yaw = p.id ? Math.PI : yaw; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2; if (step[1] & K.fire && f % 14 === 0 && !p.id) a.shot(0.02);
+      s.other = scene.rope ?? (scene.drag ? cast[1 - p.id].s.position : null); if (x.held.arm && !p.arming && !p.holding) a.toss(); x.held.arm = p.arming ? [1, 1] : undefined!;
       if (p.stunt?.kind === 'grip') { const q = cast[0].p.stunt; s.lifting = q?.kind === 'lift' ? Math.min(1, q.t / q.n) : 0; }
       a.update(dt, s, world as never, null); const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
       if (f > 6) for (let j = 0; j < 30; j++) {
@@ -112,9 +123,10 @@ export function run(name: string, o: { folder: string; size: number; every: numb
       for (const x of cast) draw(pic, x, rig);
     }
   }
-  const cols = Math.min(tiles.length, 10), rows = Math.ceil(tiles.length / cols), W = tiles[0]?.w ?? 0, H = tiles[0]?.h ?? 0, pixels = Buffer.alloc(cols * W * rows * H * 3); tiles.forEach((p, i) => { const x = (i % cols) * W, y = Math.floor(i / cols) * H; for (let r = 0; r < H; r++) pixels.set(p.rgb.subarray(r * W * 3, (r + 1) * W * 3), ((y + r) * cols * W + x) * 3); });
+  const cols = Math.max(1, Math.min(tiles.length, 10)), rows = Math.ceil(tiles.length / cols), W = tiles[0]?.w ?? 0, H = tiles[0]?.h ?? 0, pixels = Buffer.alloc(cols * W * rows * H * 3); tiles.forEach((p, i) => { const x = (i % cols) * W, y = Math.floor(i / cols) * H; for (let r = 0; r < H; r++) pixels.set(p.rgb.subarray(r * W * 3, (r + 1) * W * 3), ((y + r) * cols * W + x) * 3); });
   const joint = (n: number) => Object.keys(B).find((q) => B[q as keyof typeof B] === n);
-  return { width: cols * W, height: rows * H, pixels, row: { scene: name, went: [...kinds].join(' '), 'hand off lip cm': hold ? +(miss * 100).toFixed(1) : '', 'at ': hold ? +missAt.toFixed(2) : '', 'hand slips cm/s': hold ? +(slip * 100).toFixed(0) : '', 'at  ': hold ? +slipAt.toFixed(2) : '', 'wrists apart cm': grip ? +(grip * 100).toFixed(1) : '', 'biggest jump cm': +(pop * 100).toFixed(1), at: +popAt.toFixed(2), joint: joint(popJoint), 'fastest turn rad/s': +spin.toFixed(0), when: +spinAt.toFixed(2), bone: joint(spinJoint) } };
+  const faults = [[hold && miss > 0.03, `a hand is ${(miss * 100).toFixed(1)} cm off the lip at ${missAt.toFixed(2)} s`], [hold && slip > 0.12, `a hand that holds slips at ${(slip * 100).toFixed(0)} cm/s at ${slipAt.toFixed(2)} s`], [grip > 0.17, `the hands of the two are ${(grip * 100).toFixed(0)} cm apart`], [pop > 0.45, `${Object.keys(B).find((q) => B[q as keyof typeof B] === popJoint)} jumps ${(pop * 100).toFixed(0)} cm in one frame at ${popAt.toFixed(2)} s`]].filter(([bad]) => bad).map(([, text]) => `${name}: ${text}`);
+  return { faults, width: cols * W, height: rows * H, pixels, row: { scene: name, went: [...kinds].join(' '), 'hand off lip cm': hold ? +(miss * 100).toFixed(1) : '', 'at ': hold ? +missAt.toFixed(2) : '', 'hand slips cm/s': hold ? +(slip * 100).toFixed(0) : '', 'at  ': hold ? +slipAt.toFixed(2) : '', 'wrists apart cm': grip ? +(grip * 100).toFixed(1) : '', 'biggest jump cm': +(pop * 100).toFixed(1), at: +popAt.toFixed(2), joint: joint(popJoint), 'fastest turn rad/s': +spin.toFixed(0), when: +spinAt.toFixed(2), bone: joint(spinJoint) } };
 }
 function draw(pic: Picture, x: { a: Animator; s: Shown; body: ReturnType<typeof load> }, rig: Rig) {
   const m = new Float32Array(BONES * 16), cy = Math.cos(x.a.yaw), sy = Math.sin(x.a.yaw), P = x.s.position; rig.write(x.a.pose, m); const place: Matrix = (a, b, c) => [P[0] + a * cy + c * sy, P[1] + b, P[2] - a * sy + c * cy];
@@ -123,4 +135,25 @@ function draw(pic: Picture, x: { a: Animator; s: Shown; body: ReturnType<typeof 
     for (const i of k.tri) { if (done[i]) continue; done[i] = 1; let a = 0, b = 0, c = 0; const [px, py, pz] = k.p.subarray(i * 3, i * 3 + 3); for (let n = 0; n < 4; n++) { const w = k.w[i * 4 + n] / 255; if (!w) continue; const o = k.j[i * 4 + n] * 16; a += w * (m[o] * px + m[o + 4] * py + m[o + 8] * pz + m[o + 12]); b += w * (m[o + 1] * px + m[o + 5] * py + m[o + 9] * pz + m[o + 13]); c += w * (m[o + 2] * px + m[o + 6] * py + m[o + 10] * pz + m[o + 14]); } v.set(place(a, b, c), i * 3); }
     for (let i = 0; i < k.tri.length; i += 3) { const a = k.tri[i]; pic.triangle(v, a * 3, k.tri[i + 1] * 3, k.tri[i + 2] * 3, 30 + k.c[a * 4] * 1.1, 30 + k.c[a * 4 + 1] * 1.1, 30 + k.c[a * 4 + 2] * 1.1); }
   }
+}
+
+/** One large picture of a dressed body at full detail in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. */
+export function still(o: { folder: string; who: string; pose: string; view: string; size: number }) {
+  const { folder } = o, info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), a = new Animator(rig), aim = o.pose === 'aim', run_ = o.pose === 'run', flat: MovementWorld = { groundHeight: () => 0 };
+  let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() }; const s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
+  for (let f = 0; f < 96; f++) { if (f % 2 === 0) p = stepMovement(p, { seq: f, moveX: 0, moveY: run_ ? 1 : 0, yaw: 0, pitch: 0, buttons: aim ? K.aim : 0, weaponSlot: 0 }, flat); s.state = p; s.position = [...p.position]; s.zoom = aim ? 1 : 0; a.update(1 / 60, s, flat as never, null); }
+  const m = new Float32Array(BONES * 16), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), pic = new Picture(o.size, Math.round(o.size * 1.25), [s.position[0], 1.12, s.position[2]], o.view.split(',').map(Number) as Scene['view']); rig.write(a.pose, m);
+  const j = JSON.parse(readFileSync(`${folder}/${o.who}.json`, 'utf8')), raw = gunzipSync(readFileSync(`${folder}/${o.who}.bin.gz`)), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, skip = new Set(['under', 'hairfar', 'rig', 'extras']), bends = [a.folds[0], a.folds[1], a.folds[2], a.folds[3], 1];
+  for (const k of j.kinds) {
+    const n = k.vertices, P = new Float32Array(blob, k.position, n * 3), N = new Int8Array(blob, k.normal, n * 4), W = new Uint8Array(blob, k.skinWeight, n * 4), J_ = new Uint8Array(blob, k.skinIndex, n * 4), C = new Uint8Array(blob, k.color, n * 4), v = new Float32Array(n * 3), w = new Float32Array(n * 3), folds = k.name === 'cloth' && k.morphs, morph = folds ? new Int16Array(blob, k.morph, n * k.morphs * 3) : null, slope = folds && k.slope >= 0 ? new Int8Array(blob, k.slope, n * k.morphs * 3) : null;
+    if (k.name === 'glass' || k.name === 'brow') continue;
+    for (let i = 0; i < n; i++) {
+      const x = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = [N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127]; if (morph) for (let t = 0; t < 5; t++) if (bends[t]) for (let r = 0; r < 3; r++) { x[r] += (morph[(t * n + i) * 3 + r] * j.morphRange * bends[t]) / 32767; if (slope) q[r] += (slope[(t * n + i) * 3 + r] * j.slopeRange * bends[t]) / 127; }
+      const y = [0, 0, 0], u = [0, 0, 0]; for (let t = 0; t < 4; t++) { const g = W[i * 4 + t] / 255; if (!g) continue; const b = J_[i * 4 + t] * 16; for (let r = 0; r < 3; r++) { y[r] += g * (m[b + r] * x[0] + m[b + 4 + r] * x[1] + m[b + 8 + r] * x[2] + m[b + 12 + r]); u[r] += g * (m[b + r] * q[0] + m[b + 4 + r] * q[1] + m[b + 8 + r] * q[2]); } }
+      v.set([s.position[0] + y[0] * cy + y[2] * sy, y[1], s.position[2] - y[0] * sy + y[2] * cy], i * 3); const l = Math.hypot(...u) || 1; w.set([(u[0] * cy + u[2] * sy) / l, u[1] / l, (-u[0] * sy + u[2] * cy) / l], i * 3);
+    }
+    j.groups.forEach((name: string, g: number) => { if (skip.has(name)) return; const [at, count] = k.levels[g][0], t = new Uint32Array(blob, at, count); for (let i = 0; i < count; i += 3) pic.soft(v, w, C, t[i], t[i + 1], t[i + 2]); });
+  }
+  return { width: pic.w, height: pic.h, pixels: Buffer.from(pic.rgb) };
 }

@@ -2,6 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import { areas, start, starts } from './places.ts';
 import { banner, broken, calm, charge, drawUp, fallen, gates, herd, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
+import { course, ride, stands, theRide } from './ride.ts';
 import { lines } from './lines.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
@@ -27,7 +28,7 @@ const officers: Encounter[] = [
   ...chase,
 ];
 
-const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup)];
+const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
 const next = (c: C) => {
   if (loose(c)) return null;
@@ -47,8 +48,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  // Nothing moves here. The gentle turn of the view when the herd breaks loose belongs to the course.
-  course: {},
+  course,
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -123,6 +123,19 @@ export default {
       ],
       nudge: () => [lines.idleCourts],
       done: (c) => c.id === 'stampede' && out(c),
+    },
+    {
+      id: 'ride',
+      goal: 'The four with saddles',
+      region: ['courts', 'gym', 'front', 'back'],
+      enter: 'done',
+      beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
+      quiet: true,
+      arrive: stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
+      big: theRide,
+      beats: [...works, { id: 'afoot', when: (c) => c.big === '' && c.inside('field'), actions: [{ goto: 'field' }] }],
+      nudge: () => [lines.saddles],
+      done: (c) => c.id === 'ride' && c.big === 'over',
     },
     {
       id: 'field',

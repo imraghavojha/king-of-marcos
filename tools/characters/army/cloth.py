@@ -186,6 +186,21 @@ def trim(faces, field, *data):
     use = np.unique([i for q in out for i in q]); back = np.full(len(full[0]), -1); back[use] = np.arange(len(use)); return [[int(back[i]) for i in q] for q in out], *[d[use] for d in full]
 
 
+def unfold(v, faces, pin, rounds=24, sharp=0.35):
+    """Where the cloth fell over itself in a tuck, one sees its inside as a dark slit. Only the faces that lean far away from the cloth
+    around them are smoothed, together with their neighbours."""
+    F = np.array([q[:3] for q in faces])
+    for _ in range(rounds):
+        fn = unit(np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]])); n = np.zeros_like(v)
+        for q in (0, 1, 2):
+            np.add.at(n, F[:, q], fn)
+        n = unit(even(n, faces, 12, 0.7)); bad = (fn * n[F[:, 0]]).sum(1) < sharp
+        if not bad.any():
+            break
+        m = np.zeros(len(v)); m[np.unique([i for k in np.flatnonzero(bad) for i in faces[k]])] = 1; m = np.maximum(m, (even(m, faces, 2, 0.6) > 0.05) * 0.7); v = even(v, faces, 3, 0.5, np.maximum(1 - m, pin))
+    return v
+
+
 def rims(v, faces, pick=lambda p: np.ones(len(p), bool)):
     """The open edges of a welded mesh as ordered closed loops of vertices, longest first."""
     seen = {}

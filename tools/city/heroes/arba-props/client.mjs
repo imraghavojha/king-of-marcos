@@ -13,7 +13,7 @@ const library = Object.values(import.meta.glob('./library.json', { eager: true, 
 const files = import.meta.glob(['./library.bin', './*.bc7'], { eager: true, query: '?url', import: 'default' });
 // props.json is the newest build of a block, props.live.json the one that was published with the city. The one that fits the city is used.
 const built = import.meta.glob(['../arba*/props.json', '../arba*/props.live.json'], { eager: true, import: 'default' });
-const REACH = { low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
+const REACH = { lean: [24, 9, 0], low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
 const STRIDE = 32;
 
 /** Low takes the half-size textures out of the same file. */
@@ -88,7 +88,7 @@ export async function installProps(ctx, panels) {
   const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bc7', './surface.bc7'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
   const maps = [array(colour, true, ctx.tier, bc), array(relief, false, ctx.tier, bc)], small = TSL.uniform(1), lamps = TSL.uniform(1), looks = materials(maps, small, lamps);
   const floats = new Float32Array(mesh, 0, library.vertices * STRIDE / 4), bytes = new Uint8Array(mesh, 0, library.vertices * STRIDE), signed = new Int8Array(mesh, 0, library.vertices * STRIDE), indices = new Uint16Array(mesh, library.vertices * STRIDE);
-  const reach = REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();
+  const reach = ctx.renderer.isStandIn ? REACH.lean : REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();
   for (const [path, site] of Object.entries(sites)) {
     if (!slugs.includes(site.slug)) continue;
     const rooms = new Map();
@@ -149,8 +149,9 @@ export async function installProps(ctx, panels) {
     for (const site of Object.values(sites)) if (slugs.includes(site.slug)) {
       const [ox, oy, oz] = site.origin, dx = eye.x - ox, dz = eye.z - oz, k = Math.cos(site.yaw), q = Math.sin(site.yaw), x = dx * k - dz * q, y = -(dx * q + dz * k), h = eye.y - oy;
       const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(site.court !== false && Math.abs(x) < 9.2 && Math.abs(y) < 8);
+      const court = site.court !== false && Math.abs(x) < 9.5 && Math.abs(y) < 8.3 && h > -1.5;
       const storey = Math.floor((h + 0.3) / 3.25), within = (r) => r.bounds && Math.abs(r.floor - oy - storey * 3.25) < 0.5 && x > r.bounds[0] && x < r.bounds[2] && y > r.bounds[1] && y < r.bounds[3];
-      spots[site.slug] = { inside, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
+      spots[site.slug] = { inside, court, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
     }
     return spots;
   }
@@ -161,6 +162,8 @@ export async function installProps(ctx, panels) {
     if (!r) return d < limit;
     const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
     if (r.yard) return d < limit;
+    // Corridors look into the court through their windows, and only from there can one look in.
+    if (r.court && spot.court) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (spot.inside) {
       if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));

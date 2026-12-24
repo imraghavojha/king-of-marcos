@@ -144,7 +144,7 @@ class Club(Block):
             L = math.dist(a, b)
             u, spots = ((b[0] - a[0]) / L, (b[1] - a[1]) / L), []
             for want, d in doors:
-                at = self.door_spot(a, b, want, d, 0.14, 0.9)
+                at = self.door_spot(a, b, want, d, 0.14, 0.9, clean=True)
                 wide, off = self.fit((a[0] + u[0] * at, a[1] + u[1] * at), u, d, 0.14, min(at, L - at) - 0.12)
                 print(f"{name} door at {a[0] + u[0] * (at + off):.2f},{a[1] + u[1] * (at + off):.2f}, {wide:.1f} m wide")
                 spots.append((at + off, wide, 2.35))

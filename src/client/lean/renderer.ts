@@ -25,7 +25,7 @@ export interface Marks { data: Float32Array; count: number; version: number; cap
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
 export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 0 };
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40 };
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends of outfits made while playing. */ MORE = [420_000, 1_300_000], SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
@@ -147,16 +147,16 @@ export class LeanRenderer {
 
   private f!: LeanFrame; private lampCount = 0; private readonly right = [1, 0, 0]; private readonly up = [0, 1, 0]; private side = 0;
   /** Gives a program everything that light needs. */
-  readonly lit = (p: Program): Program => {
+  readonly lit = (p: Program, lamps = 8): Program => {
     const f = this.f, l = f.light, { gl } = this, v = (n: string, a: ArrayLike<number>): void => { gl.uniform3f(p.loc(n), a[0], a[1], a[2]); };
     p.use().mat('uViewProj', this.vp).mat('uNear', this.nearM).mat('uFar', this.farM).float('uExposure', l.exposure).int('uShadow', 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]);
     v('uEye', f.eye); v('uSunDir', l.sunDirection); v('uSun', l.sun); v('uSkyUp', l.skyUp); v('uSkySide', l.skySide); v('uBounce', l.bounce); v('uFog', l.fog); v('uFogSun', l.fogSun);
-    p.int('uLamps', this.lampCount); if (this.lampCount) { gl.uniform4fv(p.loc('uLampAt'), this.lampA); gl.uniform4fv(p.loc('uLampTo'), this.lampB); gl.uniform3fv(p.loc('uLampLight'), this.lampC); gl.uniform3fv(p.loc('uLampLow'), this.lampLow); gl.uniform3fv(p.loc('uLampHigh'), this.lampHigh); }
+    p.int('uLamps', Math.min(lamps, this.lampCount)); if (this.lampCount) { gl.uniform4fv(p.loc('uLampAt'), this.lampA); gl.uniform4fv(p.loc('uLampTo'), this.lampB); gl.uniform3fv(p.loc('uLampLight'), this.lampC); gl.uniform3fv(p.loc('uLampLow'), this.lampLow); gl.uniform3fv(p.loc('uLampHigh'), this.lampHigh); }
     p.float('uIndoor', f.indoor); const r = f.rooms; p.int('uProbes', 9).int('uVolumes', r.count); if (r.count) { gl.uniform3fv(p.loc('uVolLow'), r.low); gl.uniform3fv(p.loc('uVolScale'), r.scale); gl.uniform4fv(p.loc('uVolRows'), r.rows); v('uRoomGain', r.gain); }
     return p;
   };
   /** The same for things from the scene, some of which turn to the lens or burn. */
-  private readonly litThings = { apply: (p: Program): void => { this.lit(p); const { gl } = this, l = this.f.light.sun; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); gl.uniform3f(p.loc('uSunLight'), l[0], l[1], l[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
+  private readonly litThings = { apply: (p: Program): void => { this.lit(p, 4); const { gl } = this, l = this.f.light.sun; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); gl.uniform3f(p.loc('uSunLight'), l[0], l[1], l[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
 
   private upload(): void {
     const { gl, crowd } = this; if (!crowd) return; this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
@@ -177,14 +177,14 @@ export class LeanRenderer {
   }
   draw(f: LeanFrame): void {
     const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect();
-    gl.bindVertexArray(null); if (this.beat % 4 === 0 || !this.settled) { this.town.stream(x, z); this.ground.stream(x, z); } this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
+    gl.bindVertexArray(null); this.town.stream(x, z); if (this.beat % 4 === 0 || !this.settled) this.ground.stream(x, z); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
 
     const W = Math.max(8, Math.round(this.width * this.share)), H = Math.max(8, Math.round(this.height * this.share));
     const part = (name: string): void => { clock.end(); clock.begin(name); const t = this.triangles + bridge.triangles; this.parts[last] = (this.parts[last] ?? 0) + t - told; told = t; last = name; }; let last = 'shadow', told = 0;
     part('things'); gl.bindFramebuffer(gl.FRAMEBUFFER, this.to); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); this.bind(0, gl.TEXTURE_2D, this.shadow);
     // Near things first: they hide most of the rest.
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawSolid(this.litThings);
-    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
+    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men, level ? 2 : 4); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
     part('town'); const houses = lit(P.town).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
     // Rooms are small and full of walls: without this pass every pixel of them would be painted several times over.
     if (knobs.first) { gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); houses.use(); }
@@ -198,6 +198,7 @@ export class LeanRenderer {
     // Whatever can be seen through, from the ground up: dark spots under feet, marks, panes, and at the end smoke and sparks.
     part('clear'); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     if (f.spotCount) { gl.bindBuffer(gl.ARRAY_BUFFER, this.spotBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.spots, 0, Math.min(f.spotCount, SPOTS) * 4); P.spots.use().mat('uViewProj', vp); gl.bindVertexArray(this.spotVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(f.spotCount, SPOTS)); drawn(f.spotCount * 2); }
+    if (this.ground.hasWater) { lit(P.water, 4).int('uGrain', 2).float('uTime', f.time); this.bind(2, gl.TEXTURE_2D, this.grain); this.ground.drawWater(P.water, seen, drawn); }
     const m = f.marks, marks = Math.min(m.count, m.capacity, MARKS); if (marks) { if (this.marked !== m.version) { this.marked = m.version; gl.bindBuffer(gl.ARRAY_BUFFER, this.markBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, marks * 12); } lit(P.marks).int('uGrain', 2); this.bind(2, gl.TEXTURE_2D, this.grain); gl.bindVertexArray(this.markVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, marks); drawn(marks * 2); }
     if (knobs.rooms) { const p = lit(P.pane).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); this.town.draw(p, seen, x, z, knobs.detail, knobs.rooms, this.pass, true); }
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); gl.disable(gl.BLEND); gl.depthMask(true); part('last'); this.draws += bridge.draws; this.triangles += bridge.triangles;

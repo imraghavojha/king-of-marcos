@@ -13,7 +13,8 @@ What was taken from what (nothing copied; forms and habits, no single piece):
 import cloth as C
 import kit_wear as W
 from kitlib import *
-from king import lap, near
+from king import near
+from kit_wear import lap
 
 PARTS = {}
 WOOL = dict(mat="wool", slot="under", sharp=80)

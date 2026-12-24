@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import type { Recording } from '../../src/lab/session.ts';
 import { gather, type Problem } from './gather.ts';
 import type { Job, Result, Who } from './play.ts';
-import { dealt, pack, shareOf, unpack } from './share.ts';
+import { dealt, pack, shareOf, Shelf, unpack } from './share.ts';
 
 const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = process.env.LAB_PROJECT || HERE;
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
@@ -105,17 +105,27 @@ async function part(build: string, folder: string) {
 
 export interface Broken { job: Job; error: string }
 
-/** All of this machine's games, however long it takes, and one file with what came of them. */
+/**
+ * All of this machine's games, and one file with what came of them. Every finished game is kept in `--keep` at once, and a second call goes on
+ * where the first one ended. `--slice 8`: stops after so many minutes with code 4, because a cloud machine may fall asleep during anything longer.
+ */
 async function playShare(all: Job[], [k, n]: [number, number], build: string, into: string): Promise<number> {
-  const mine = dealt(all, k, n).map((job) => ({ ...job, enough: 300 })), folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-games-')), results: Result[] = [], broken: Broken[] = [], began = Date.now(), lanes = Number(option('lanes', String(availableParallelism())));
-  console.log(`Share ${k} of ${n}: ${mine.length} of ${all.length} games on build ${build}, ${lanes} at a time`);
+  const mine = dealt(all, k, n).map((job) => ({ ...job, enough: 300 })), folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-games-')), lanes = Number(option('lanes', String(availableParallelism()))), slice = Number(option('slice', '0')) * 60_000;
+  const shelf = new Shelf(option('keep', join(into, `games-${k}-of-${n}`)), `${build} ${k}/${n} ${all.length}`), left = mine.filter((job) => !shelf.has(job)), began = Date.now();
+  console.log(`Share ${k} of ${n}: ${mine.length} of ${all.length} games on build ${build}, ${lanes} at a time${left.length < mine.length ? `. ${mine.length - left.length} are done already` : ''}`);
   try {
-    await play([...mine], build, folder, false, Infinity, () => {}, (r) => results.push(r), (b) => broken.push(b), lanes);
-    const file = pack(into, { share: [k, n], build, commit: option('commit', ''), games: all.length, mine: mine.length, minutes: (Date.now() - began) / 60_000, results, broken });
-    console.log(`\n${results.length} games played, ${broken.length} did not run, ${((Date.now() - began) / 60_000).toFixed(1)} min. ${file}`);
+    let fresh = 0;
+    if (left.length) await play([...left], build, folder, false, slice || Infinity, () => {}, (r) => { fresh++; shelf.keep(r); }, (b) => { fresh++; shelf.fail(b); }, lanes, slice ? 60_000 : undefined);
+    // Nothing got finished in a whole slice: those at the front would hold up the others for ever.
+    if (slice && left.length && !fresh) for (const job of left.slice(0, lanes)) shelf.fail({ job, error: `not over after ${option('slice', '')} minutes` });
+    shelf.add((Date.now() - began) / 60_000);
+    const { results, broken, minutes } = shelf.all(), done = results.length + broken.length;
+    if (done < mine.length) { console.log(`\n${done} of ${mine.length} games are done. Call the same command again.`); return 4; }
+    const file = pack(into, { share: [k, n], build, commit: option('commit', ''), games: all.length, mine: mine.length, minutes, results, broken });
+    console.log(`\n${results.length} games played, ${broken.length} did not run, ${minutes.toFixed(1)} min. ${file}`);
+    // Faults of missions are no fault of this run. Without a single game it is one.
+    return results.length ? 0 : 1;
   } finally { rmSync(folder, { recursive: true, force: true }); }
-  // Faults of missions are no fault of this run. Without a single game it is one.
-  return results.length ? 0 : 1;
 }
 
 /** Everything the shares have found, told as if one machine had played it all. */
@@ -186,7 +196,7 @@ async function main() {
 }
 
 /** Plays until everything is played or the time is up. A game that crashes its process or hangs costs one game, not the run. */
-async function play(queue: Job[], build: string, folder: string, heavy: boolean, budget: number, started: () => void, done: (r: Result) => void, failed: (b: Broken) => void, lanes_ = 3): Promise<number> {
+async function play(queue: Job[], build: string, folder: string, heavy: boolean, budget: number, started: () => void, done: (r: Result) => void, failed: (b: Broken) => void, lanes_ = 3, grace = GRACE): Promise<number> {
   const self = join(HERE, 'tools/lab/run.ts'), running = new Set<ChildProcess>();
   let until = Infinity, over = false;
   const lane = () => new Promise<void>((resolve) => {
@@ -202,7 +212,7 @@ async function play(queue: Job[], build: string, folder: string, heavy: boolean,
       if (!now) { over = true; stop(); for (const c of waiting) c(); return; }
       child.send(now);
       // A game that is still going when the time is up gets a moment more. Cutting it off then says nothing about the game.
-      const rest = until + GRACE - Date.now();
+      const rest = until + grace - Date.now();
       // The guard stops everything here while the battery is low. A clock that has slept says nothing about the game, so it begins again.
       const most = Math.min(LONGEST, rest), arm = (since: number) => { watch = setTimeout(() => {
         if (Date.now() - since > most + 20_000) { arm(Date.now()); return; }

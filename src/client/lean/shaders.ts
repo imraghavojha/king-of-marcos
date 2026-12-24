@@ -41,6 +41,7 @@ ${LAMP}
 ${ROOM}
 #endif
 void light(vec3 p, vec3 n, float sky, float shine) {
+  vec3 to = p - uEye; float far = length(to), close = uIndoor * (1. - smoothstep(9., 18., far));
   vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
   vSun = uSun * max(dot(n, uSunDir), 0.);
 #ifdef FINE
@@ -50,13 +51,13 @@ void light(vec3 p, vec3 n, float sky, float shine) {
   if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; within = max(within, r.a); }
   for (int i = 0; i < uLamps; i++) vAmb += lamp(i, p, n);
 #endif
-  vec3 to = p - uEye; float far = length(to); vec3 dir = to / max(far, 1e-3);
+  vec3 dir = to / max(far, 1e-3);
   float rise = (p.y - uEye.y) * uAir.y, start = exp(-max((uEye.y - uAir.z) * uAir.y, -1.)), depth = far * (uAir.x * start * (abs(rise) < 1e-3 ? 1. : (1. - exp(-clamp(rise, -60., 60.))) / rise) + uAir.w);
   if (uMist.x > 0.) {
     float a = (uEye.y - uMist.y) / uMist.z, up = (p.y - uEye.y) / uMist.z; if (abs(up) < .02) up = .02;
     for (int i = 0; i < 2; i++) { float h = i == 0 ? a : a + uMist.w / uMist.z, k = h + up; depth += max((k - (k > 20. ? k : log(exp(k) + 1.)) - h + (h > 20. ? h : log(exp(h) + 1.))) / up, 0.) * (i == 0 ? 1. : 1.3) * uMist.x * far; }
   }
-  float close = uIndoor * (1. - smoothstep(9., 18., far)); depth *= mix(1., smoothstep(5., 26., far), uIndoor); float air = 1. - exp(-depth);
+  depth *= mix(1., smoothstep(5., 26., far), uIndoor); float air = 1. - exp(-depth);
   float glow = max(dot(dir, uSunDir), 0.); glow *= glow; vAir = mix(uFog, uFogSun, glow * glow) * air; vKeep = 1. - air;
   vec3 r = reflect(dir, n); float edge = 1. - max(-dot(dir, n), 0.); edge *= edge; edge *= edge;
   float spot = max(dot(r, uSunDir), 0.); spot *= spot; spot *= spot; spot *= spot; spot *= spot;
@@ -324,6 +325,20 @@ layout(location = 0) in vec4 aPlace; uniform mat4 uViewProj; out vec3 vAt3;
 void main() { vec2 k = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)) * 2. - 1.; vAt3 = vec3(k, 1.); gl_Position = uViewProj * vec4(aPlace.x + k.x * aPlace.w, aPlace.y + .03, aPlace.z + k.y * aPlace.w, 1.); }`;
 const spotFragment = `in vec3 vAt3; layout(location = 0) out vec4 color; void main() { float d = max(0., 1. - dot(vAt3.xy, vAt3.xy)); color = vec4(0., 0., 0., d * .42); }`;
 
+/** Rivers, ponds and the lake: the sky in it at a slant, brown green below, and ripples that run with the wind. */
+const waterVertex = `
+layout(location = 0) in vec4 aPos; uniform vec3 uCorner;
+${LIGHT}
+out vec3 vAt; out float vDeep;
+void main() { vec3 p = aPos.xyz + uCorner; light(p, vec3(0., 1., 0.), 1., 0.); vAt = p; vDeep = aPos.w; gl_Position = uViewProj * vec4(p, 1.); }`;
+const waterFragment = `${SHADE}
+in vec3 vAt; in float vDeep; uniform sampler2D uGrain; uniform float uTime; uniform vec3 uEye, uSunDir, uSun, uSkyUp, uSkySide;
+void main() {
+  vec2 a = vAt.xz * .11 + vec2(uTime * .02, uTime * .013), b = vAt.xz * .037 - vec2(uTime * .011, -uTime * .017); vec3 n = normalize(vec3((texture(uGrain, a).r + texture(uGrain, b).r - 1.) * .9, 1., (texture(uGrain, a.yx + .4).r + texture(uGrain, b.yx + .7).r - 1.) * .9));
+  vec3 to = normalize(vAt - uEye), r = reflect(to, n); float edge = 1. - max(-dot(to, n), 0.); edge = .03 + .97 * edge * edge * edge * edge * edge; float spot = pow(max(dot(r, uSunDir), 0.), 180.);
+  vec3 c = vec3(.05, .055, .035) * (vAmb + lamps() + vSun * sun()) * (1. - edge) + mix(uSkySide, uSkyUp, clamp(r.y, 0., 1.)) * edge + uSun * spot * 6. * sun();
+  color = show(c * vKeep + vAir); color.a = clamp(.35 + vDeep * .9 + edge, 0., .97) * smoothstep(0., .12, vDeep);
+}`;
 /** Marks on walls and ground: holes, cracks, blood, soot, mud. Flat pictures made of noise, lying a finger's breadth above what they are on. */
 const markVertex = `
 layout(location = 0) in vec4 aAt; layout(location = 1) in vec4 aTurn; layout(location = 2) in vec4 aWhat;
@@ -345,7 +360,7 @@ void main() {
 }`;
 
 export const SHADERS = {
-  pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
+  water: [waterVertex, waterFragment, {}], pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
   town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
   men: [menVertex, menFragment, {}], menFar: [menVertex, menFragment, { FAR: 1 }],
   bark: [plantVertex, plantFragment, { UVS: '16.', FIRST: '0.' }], leaf: [plantVertex, plantFragment, { LEAF: 1, UVS: '16.', FIRST: '16.' }], cards: [cardVertex, cardFragment, {}],

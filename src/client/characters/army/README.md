@@ -44,7 +44,7 @@ Seven points from the lead, December 24. The comparison is `node refs/shots/army
 6. Close-ups at half a metre: the man at the dryer (mission 1), the netter (mission 3). Open.
 7. Atlas for the lean renderer. Open.
 
-Hood, leather hood, apron, cloak and the four commanders are modelled by a cloud session (branch `cloud/army-looks`, `kit_wear.py`, `kit_boss.py`).
+Hoods, apron, cloak, trunks and sleeves and the commanders Champion, king, Herald and Archivist come from a cloud session (branch `cloud/army-looks`, its STATUS.md says what is worn over what). Live since December 24. A commander's own pieces are in `OWN` in `outfit.ts`: `look.ts` keeps the ordinary kind (plate, cap, robe), because armour, sound and the small renderer ask for that. See them with `crush/lords.mjs` through `demo/stage.mjs`.
 
 ## Passive poses
 

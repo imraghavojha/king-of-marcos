@@ -135,14 +135,17 @@ export class MountHorse {
   vehicle(v: VehicleState, old: VehicleState, alpha: number, dt: number, frame: number, ctx: ClientContext) {
     const fresh = this.frame !== frame - 1,
       p = this.position;
+    const from = [p[0], p[2]];
     for (let k = 0; k < 3; k++) p[k] = old.position[k] + (v.position[k] - old.position[k]) * alpha;
+    // Carried along by the course (mission 15's ride) it has no speed of its own, and gallops all the same.
+    const carried = fresh || !ctx.level?.world.course || Math.abs(v.driveSpeed ?? 0) > 4 ? 0 : Math.min(14, Math.hypot(p[0] - from[0], p[2] - from[1]) / Math.max(dt, 0.001));
     this.rotation.fromArray(old.rotation).slerp(q.fromArray(v.rotation), alpha).normalize();
     const yaw = 2 * Math.atan2(this.rotation.y, this.rotation.w),
       delta = yaw - this.yaw;
     this.yaw = yaw;
     const steer = fresh ? 0 : clamp((Math.atan2(Math.sin(delta), Math.cos(delta)) / Math.max(0.001, dt)) * 0.52);
     this.turn += (steer - this.turn) * Math.min(1, dt * 9);
-    const forward = v.driveSpeed ?? -Math.sin(yaw) * v.velocity[0] - Math.cos(yaw) * v.velocity[2];
+    const forward = carried > 2 ? carried : (v.driveSpeed ?? -Math.sin(yaw) * v.velocity[0] - Math.cos(yaw) * v.velocity[2]);
     const floor = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.38, true) ?? ctx.world.groundHeight(p[0], p[2]);
     const flight = v.health > 0 && (p[1] - floor > 0.06 || v.velocity[1] > 0.45) ? 1 : 0;
     this.air += (flight - this.air) * Math.min(1, dt * 15);

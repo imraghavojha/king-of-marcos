@@ -8,6 +8,7 @@ import { lines } from './lines.ts';
 // at it, and through the roll-up door into the forge. After the winch in Uncharted 4. The arc was measured in the real city.
 type C = MissionContext;
 
+// Mast and arm are drawn in src/client/stage/missions/14.ts, as lattice. Here they are only there to be hit.
 /** The mast, on free ground beside Thornton House. The load hangs 66.7 m from it at first, and 70.6 m at the end. */
 export const MAST: Vec3 = [-719, -1.4, 267];
 export const JIB = 47;
@@ -25,7 +26,7 @@ const load: Block[] = [
   // The gangway. It lies on the floor of the seventh storey until the load goes, and covers the gap that one would fall through.
   plank([-2.25, 0.015, 0], [0.75, 0.03, 1.3]),
   // Four chains from the corners to one hook. They lean inwards, so that nothing stands between a passenger and the view.
-  ...both.flatMap((x) => both.map((z) => steel([x * 0.8, 2.3, z * 1.15], [0.03, 0.03, 2.68], { yaw: Math.atan2(x * 1.55, z * 2.25), pitch: 1.035 }))), steel([0, 4.75, 0], [0.16, 0.34, 0.16]),
+  ...both.flatMap((x) => both.map((z) => steel([x * 0.8, 2.3, z * 1.15], [0.018, 0.018, 2.68], { yaw: Math.atan2(x * 1.55, z * 2.25), pitch: 1.035 }))), steel([0, 4.75, 0], [0.16, 0.34, 0.16]),
 ];
 const key = (t: number, yaw: number, down: number, tilt: number, reach = 0, ease?: Key['ease']): Key => ({
   // Outwards along the arm is where the load is, seen from the mast.
@@ -35,9 +36,9 @@ const key = (t: number, yaw: number, down: number, tilt: number, reach = 0, ease
 const swing: Key[] = [
   key(0.9, 0, -0.12, 0.02, -2.5, 'fall'), key(2.6, 0.03, -1.6, -0.04, -9, 'linear'), key(6, 0.55, -3, 0.05, -6), key(9, 1.16, -4, -0.04, 0, 'linear'),
   // One of the two ropes goes. No drop here is faster than 15 metres a second, or the load leaves whoever stands on it behind in the air.
-  key(9.8, 1.3, -9.8, 0.17, 0, 'fall'), key(10.5, 1.42, -8.8, 0.13, 0, 'stop'), key(14.6, 2.14, -13, 0.09, 0, 'linear'),
-  // And then the drum of the winch slips.
-  key(16.3, 2.45, -25, 0.05, 1, 'fall'), key(17.2, 2.61, -26, -0.05, 1, 'stop'), key(21, 3.3, -28.7, 0.02, 3, 'linear'), key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'),
+  key(9.7, 1.3, -6.6, 0.17, 0, 'fall'), key(10.4, 1.42, -5.7, 0.13, 0, 'stop'), key(14.6, 2.14, -6.3, 0.09, 0, 'linear'),
+  // Above the trees until there. And then the drum of the winch slips, and there is no bottom to it.
+  key(17, 2.57, -25, 0.05, 1, 'fall'), key(17.7, 2.7, -26, -0.05, 1, 'stop'), key(21, 3.3, -28.7, 0.02, 3, 'linear'), key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'),
   key(23.6, 3.66, -29.5, 0.09, 3.9, 'stop'),
 ];
 const PORCH_AT = 21.6, DOOR_AT = 22.2, HOME = 23.6;
@@ -53,17 +54,17 @@ export const armAt = (t: number) => { const [x, , z] = loadAt(t); return Math.at
 
 export const course: CourseDef = {
   pieces: [
-    { id: 'mast', at: MAST, keys: [], blocks: [{ at: [0, 24.6, 0], half: [0.95, 24.6, 0.95], look: 'steel', surface: 'metal' }, { at: [0, 0.6, 0], half: [2.6, 0.6, 2.6] }, { at: [0, 50.6, 0], half: [0.5, 3, 0.5], look: 'steel' }] },
+    { id: 'mast', at: MAST, keys: [], blocks: [{ at: [0, 24.6, 0], half: [0.95, 24.6, 0.95], look: 'none', surface: 'metal' }, { at: [0, 0.6, 0], half: [2.6, 0.6, 2.6] }] },
     {
-      id: 'arm', at: [MAST[0], JIB, MAST[2]], blocks: [{ at: [-36, 0.4, 0], half: [37, 0.35, 0.55], look: 'steel', surface: 'metal' }, { at: [9, 0.4, 0], half: [9, 0.35, 0.55], look: 'steel', surface: 'metal' }, { at: [15.5, -0.9, 0], half: [2, 1.3, 1] }, { at: [-2.2, -1.4, 0.2], half: [0.9, 1.1, 0.9], look: 'window' }],
+      id: 'arm', at: [MAST[0], JIB, MAST[2]], blocks: [{ at: [-36, 0.4, 0], half: [37, 0.35, 0.55], look: 'none', surface: 'metal' }, { at: [9, 0.4, 0], half: [9, 0.35, 0.55], look: 'none', surface: 'metal' }, { at: [15.5, -0.9, 0], half: [2, 1.3, 1], look: 'none' }, { at: [-2.2, -1.4, 0.2], half: [0.9, 1.1, 0.9], look: 'none' }],
       keys: swing.map(({ t, turn, ease }) => ({ t, turn: [turn![0], 0, 0] as Vec3, ...(ease && ease !== 'fall' && { ease }) })),
     },
     {
       id: 'load', at: at0, blocks: load, keys: swing,
       loose: [{ model: 'crate', at: [OUT + 1.1, 0, SIDE + 1.7], half: [0.35, 0.35, 0.35], grip: 0.11 }, { model: 'barrel', at: [OUT + 1.2, 0, SIDE - 1.8], half: [0.3, 0.45, 0.3], grip: 0.09 }],
       cues: [
-        { t: 0, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 0.9, what: 'hit', at: [OUT, 4, SIDE], energy: 0.5 }, { t: 5.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.6 }, { t: 9, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 9.8, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 },
-        { t: 12.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 14.6, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 16.3, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 }, { t: DOOR_AT, what: 'hit', at: [OUT, 0, SIDE - 2.4], energy: 1 }, { t: HOME, what: 'hit', at: [OUT, 0, SIDE], energy: 0.8 },
+        { t: 0, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 0.9, what: 'hit', at: [OUT, 4, SIDE], energy: 0.5 }, { t: 5.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.6 }, { t: 9, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 9.7, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 },
+        { t: 12.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 14.6, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 17, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 }, { t: DOOR_AT, what: 'hit', at: [OUT, 0, SIDE - 2.4], energy: 1 }, { t: HOME, what: 'hit', at: [OUT, 0, SIDE], energy: 0.8 },
       ],
     },
     // The open side. Two bars stand upright beside it and fall shut as the load leaves.
@@ -77,8 +78,13 @@ const on = (c: C, p: { position: Vec3; health: number }, way = 1.75) => {
   const across = dx * Math.cos(a) - dz * Math.sin(a);
   return p.health <= 0 || (across < 1.75 && across > -way && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 2.45 && Math.abs(p.position[1] - y) < 1.2);
 };
-/** All of them are on it, or on the gangway. */
-const aboard = (c: C) => c.players.every((p) => on(c, p, 2.9));
+/** All who have come up are on it, or on the gangway. Nobody up there waits for a friend who is still down in the street. */
+const aboard = (c: C) => {
+  if (!c.players.some((p) => p.health > 0 && on(c, p, 2.9))) return false;
+  // Five seconds of somebody standing on it are enough. The others are pulled on.
+  const waited = (c.counters['crane/waits'] = (c.counters['crane/waits'] ?? 0) + 1);
+  return waited > 150 || c.players.every((p) => on(c, p, 2.9) || p.position[1] < DECK - 6);
+};
 /** Breaks what stands in these circles. Everything by place, because panel numbers change with every build. */
 function breaks(c: C, circles: readonly (readonly [number, number, number, number])[], kinds: string[]) {
   const w = host(c).world, broken = new Map<number, number[]>();
@@ -93,18 +99,18 @@ function breaks(c: C, circles: readonly (readonly [number, number, number, numbe
 /** What the load does to the house it comes through. */
 export function crane(c: C) {
   const t = c.piece('load');
-  // Nobody goes on without somebody who lies on the floor up there, or stands on the gangway. The others have pulled them on.
+  // Nobody goes on without somebody who lies on the floor up there, or has not made up their mind. The others have pulled them on.
   if (c.big === 'out' && t < 3) {
     const { s } = host(c), goes = mark(c, 'crane/goes');
     s.players.forEach((p, i) => {
       const here = { position: p.position, health: 1 };
-      if (on(c, here) || !(p.stance === 'downed' || (goes && on(c, here, 3.1)))) return;
+      if (on(c, here) || !(p.stance === 'downed' || (goes && p.position[1] > DECK - 6))) return;
       p.position = loadAt(t, seat(i % 2 ? 0.7 : -0.7, i > 1 ? 1 : -1));
       p.velocity = [0, 0, 0];
       host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
     });
   }
-  if (t > 15.5 && t < 17 && mark(c, 'crane/low')) c.act({ signal: 'crane/low' });
+  if (t > 14.8 && t < 17 && mark(c, 'crane/low')) c.act({ signal: 'crane/low' });
   // The stone porch in front of the door first: it goes through one corner of it.
   if (t > PORCH_AT && mark(c, 'crane/porch')) {
     breaks(c, [[-652.7, -2.6, 244.5, 1], [-655.2, -2.6, 243.1, 1], [-649.5, -2.6, 241.6, 1]], ['wall']);
@@ -136,6 +142,6 @@ export const ride: Big = {
     { id: 'rope', after: 4.4, matters: { at: [-658, -2, 287], half: [10, 7, 8], pull: 1, wider: 6 }, stand: seats, behind: 'fallenEast', men: 'flee', actions: [{ signal: 'crane/rope' }, lines.rope, { spawn: { unit: 'levy', at: [-662, -8.2, 292], count: 5, fixed: true, group: 'under', contingent: 'guild' } }] },
     { id: 'in', after: 10, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
     // The load stands in what is left of the door, and its rope still swings.
-    { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'busy', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
+    { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'flee', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
   ],
 };
