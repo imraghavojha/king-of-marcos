@@ -1,5 +1,32 @@
 state: ready
-step: **measured missions 05-08, 144 games** (`balance2/`, next section). The buildings are ready as before: **quad-academic, quad-nueces and quad-brazos are ready**: rooms dressed, no place, door or panel name moved. **south-admissions** and **south-chill-plant** are ready too (set `occupied` in all). Commons, Jones and Education stand unchanged since the second round; Commons only gained `furnish.py`.
+step: **measured the answers to habits, missions 07-10, 32 games** (`balance3/`, next section). Before that missions 05-08, 144 games (`balance2/`). The buildings are ready as before: **quad-academic, quad-nueces and quad-brazos are ready**: rooms dressed, no place, door or panel name moved. **south-admissions** and **south-chill-plant** are ready too (set `occupied` in all). Commons, Jones and Education stand unchanged since the second round; Commons only gained `furnish.py`.
+## Measured: does the army answer strong habits?
+`tools/lab/answers.ts` from commit c77885ae of `build`, in a worktree of its own after `tools/cloud/setup.sh --no-check`. Missions 07 to 10, seeds 1 and 2, habits still,blast / far,officer / roof,indoors / run,wheels, one player, 12 minutes at most. `balance3/answers-07 08 09 10.txt` holds every game, `balance3/sum-07 08 09 10.txt` this table:
+```
+mission                   games  seen in  groups sent  two at once
+07-high-water                 8       0%          0.0          0 s
+08-command-performance        8       0%          0.0          0 s
+09-top-down                   8      25%          0.3          0 s
+10-epiphany                   8       0%          0.0          0 s
+all                          32       6%          0.1          0 s
+```
+**Games that did not run: none.** 32 of 32 have their ANSWERS line, exit code 0, nothing on the error output. The longest took 76 s.
+
+**Hardly ever.** An answer was sent and seen in 2 of 32 games, both 09-top-down with seed 1: `still` at 3:14 and `roof` at 3:18. The script's own aim is one seen in every second mission. Never two at once, as wanted.
+In 18 of 32 games the army had chosen a habit to answer (`wanted`, seconds), yet in 16 of those 18 no group carried the answer, at most 459 s long (08, seed 2, roof,indoors). What was sent was also seen, so the gap lies between choosing and sending. I did not look for the cause and repaired nothing.
+
+| | Games | Chosen in | Chosen for | Groups from the director | With an answer | Seen in |
+|---|---|---|---|---|---|---|
+| 07-high-water | 8 | 2 | 201 s | 37 | 0 | 0 |
+| 08-command-performance | 8 | 6 | 939 s | 18 | 0 | 0 |
+| 09-top-down | 8 | 5 | 305 s | 16 | 2 | 2 |
+| 10-epiphany | 8 | 5 | 786 s | 25 | 0 | 0 |
+| still,blast | 8 | 6 | 810 s | 23 | 1 | 1 |
+| far,officer | 8 | 4 | 362 s | 23 | 0 | 0 |
+| roof,indoors | 8 | 5 | 867 s | 25 | 1 | 1 |
+| run,wheels | 8 | 3 | 192 s | 25 | 0 | 0 |
+
+7 games reached the 12 minutes (5 of mission 07, 2 of 08); the other 25 ended earlier because no objective was left, some after 2.4 minutes, which leaves little time for an answer. Two seeds and a bot as player: the numbers show whether answers come at all, not how often people will meet one.
 ## Measured: missions 05 to 08
 `tools/lab/downs.ts` from commit 68df7536 of `build`, in a worktree of its own after `tools/cloud/setup.sh --no-check`. Missions 05 to 08, 1 to 4 players, easy, regular, hard, seeds 1 to 3, five minutes at most. `balance2/all-05-08.txt` holds every game, `balance2/sum-05-08.txt` this table:
 ```
