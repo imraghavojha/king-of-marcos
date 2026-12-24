@@ -1,0 +1,196 @@
+Tests on 5a86579a of build, 24 December 2026
+Done as on 552917bc: clean checkout with the packs that its tools/cloud/inputs.json names (the new ones). Linux, 4 processors, node 22.24. Every file a process of its own,
+four at once, at most eight minutes a file. No file ran out of time, none was cancelled, no test was skipped (on 552917bc none was skipped here either).
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      32       0        0     27.0
+tests/missions/b-game.test.ts                  4       4       0        0      5.6
+tests/missions/blanco-15.test.ts              25      25       0        0     82.9
+tests/missions/c-game.test.ts                  2       1       1        0      1.2
+tests/missions/c-signals.test.ts              16      10       6        0      1.4
+tests/missions/caught.test.ts                  4       4       0        0      8.7
+tests/missions/command.test.ts                36      35       1        0    101.4
+tests/missions/dine-in.test.ts                85      85       0        0    296.6
+tests/missions/epiphany.test.ts               72      72       0        0    294.1
+tests/missions/every-1.test.ts                 6       6       0        0     42.9
+tests/missions/every-2.test.ts                 6       6       0        0     45.8
+tests/missions/every-3.test.ts                 6       6       0        0     27.1
+tests/missions/every-4.test.ts                 6       6       0        0     17.6
+tests/missions/every-5.test.ts                 6       6       0        0     21.5
+tests/missions/every-6.test.ts                 6       6       0        0     24.2
+tests/missions/every-7.test.ts                 6       6       0        0     30.6
+tests/missions/every-8.test.ts                 6       6       0        0     25.3
+tests/missions/explore.test.ts                 3       3       0        0     18.8
+tests/missions/fire-12.test.ts                10       9       1        0     80.9
+tests/missions/first-day.test.ts              15      15       0        0     16.6
+tests/missions/gladiator.test.ts              15      15       0        0     63.4
+tests/missions/gym.test.ts                    24      24       0        0      9.6
+tests/missions/home-court.test.ts             65      64       1        0    183.4
+tests/missions/last-mile.test.ts              19      19       0        0      6.9
+tests/missions/life-01.test.ts                17      17       0        0     93.1
+tests/missions/life-04.test.ts                44      43       1        0    100.6
+tests/missions/life-11.test.ts                21      21       0        0     69.9
+tests/missions/life-12.test.ts                27      27       0        0     70.2
+tests/missions/life-13.test.ts                29      29       0        0    155.9
+tests/missions/life-14.test.ts                37      37       0        0    126.3
+tests/missions/life-15.test.ts                39      39       0        0    107.4
+tests/missions/life-16.test.ts                41      41       0        0    163.1
+32 files                                     730     719      11        0
+
+SHORT, against 552917bc
+
+- tests/missions a to l: 11 failures in 6 files (17 in 9 files on 552917bc). The ten files of tests/sim besides my share: none, as before.
+- NEW, 4:
+    command:256       "then they are given real swords ...": a man leaves the gantry          since e6117009   the game
+    life-04:226       "3, Walter: his shirt is known in the cheap seats ..."                  since e6117009   test and mission disagree
+    home-court:423    "every camera of the film stands in free air ..."                       since e6117009   the test
+    c-signals:9       for 03-dine-in: `lantern`                                               since 45635bb9   a missing row
+- GONE, 10:
+    life-01:44, :60 and :161, life-04:69, life-13:274 and :376, life-15:242: the men who prayed get up again. src/sim/index.ts asks for it in every tick now, for every mission.
+    every-6 (checkpoint of mission 14) and blanco-15:240: the same checkpoint goes on the same way twice again (land.ts, lure.ts and index.ts).
+    c-signals:9 for 14-office-hours: SIGNALS.md has the rows.
+- STILL THERE, 7: c-signals:9 for 01, 02, 04, 12 and 16 (the same names as before), c-game:18 (stadium/encore), fire-12:54 (the player ends below floor four since the railings).
+- Not run: tests/missions from m to z, wagons-11 among them, and in tests/sim cars, footing, body, mercy, gesture and the rest. So the rule for heavy cars is only covered here as far as
+  the missions a to l use it.
+- Every file with a failure now or on 552917bc ran a second time: the same tests failed at the same places, those that are gone passed again.
+- "since" was found by running the four tests on every commit from 552917bc to 5a86579a.
+
+LIKELY CAUSES of the four new ones. Nothing repaired. What is said to be tried was tried in throwaway copies.
+
+1. command.test.ts:256, with a crew of four: IN THE GAME. 11 ticks into the watch in the act `death`, soldier 132 goes from the gantry (height -29.39) to the ground (-34.79) in one
+   single tick, 5.4 m, unhurt, neither staggering nor thrown; the stage is at -33.67. It is the new end of a fall in src/sim/army.ts ("On the ground he does not go on falling"), which
+   sets a.vy to 0. Tried: with the old line there the test passes. That it is this change is certain. How the zero lets him drop I did not find; other places in army.ts ask for
+   `a.vy[i] === 0` before a man may climb over an edge, and I would look there first. The three other tries (heave and footing, lure and land, the content) change nothing.
+2. life-04.test.ts:226. 04-new-year/crowd.ts:171 is new: nothing comes over the wall for the first 28 s on the field, so that the herald can speak. The test looks for the present after
+   9 s. Tried: without that line it passes. Either the test waits longer, or the present for the shirt may come earlier. Certain.
+3. home-court.test.ts:423. The scene `zero` hangs a real clock on the board now (src/client/stage/film/scenes/home-court.ts:28, root.add), and the test hands it `null` for the root.
+   Tried: with an empty root in the test it passes, so the cameras stand well. Certain, and only the test.
+4. c-signals.test.ts:9 for 03. content/missions/03-dine-in/moths.ts:14 has a new thing `lantern`, and SIGNALS.md has no row for it. Certain.
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  every flag of the campaign is still earned somewhere in its mission
+  test at tests/missions/c-game.test.ts:18, the line that failed: 30
+  | 04-new-year never signals stadium/encore, so stadium can no longer be freed
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/door',
+  | +   'buzzer',
+  | +   'box'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'cart/pull',
+  | +   'cars/horns'
+  | + ]
+  | - []
+
+not ok  03-dine-in staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'lantern'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
+
+not ok  then they are given real swords: guns are up at once, it ends by itself, and it is a play again after it
+  test at tests/missions/command.test.ts:256, the line that failed: 272
+  | 4: 132 jumps off the gantry
+
+not ok  the fire, when somebody has killed the blind man: every step in its turn, everybody out alive
+  test at tests/missions/fire-12.test.ts:54, the line that failed: 64
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(Math.abs(p.g.s.players[0].position[1] - FOUR) < 1)
+
+not ok  every camera of the film stands in free air and sees what it looks at
+  test at tests/missions/home-court.test.ts:423, the line that failed: 435
+  | "Cannot read properties of null (reading 'add')"
+
+not ok  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  test at tests/missions/life-04.test.ts:226, the line that failed: 227
+  | Expected values to be strictly equal:
+  | 
+  | false !== true
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as on 552917bc. Nothing fails there.
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      2.4
+tests/sim/boss-yards.test.ts                   7       7       0        0     21.8
+tests/sim/courage.test.ts                      8       8       0        0      2.9
+tests/sim/course.test.ts                      28      28       0        0      5.5
+tests/sim/fifth.test.ts                       16      16       0        0      0.9
+tests/sim/manner.test.ts                       7       7       0        0      8.3
+tests/sim/mission-tools.test.ts               15      15       0        0      1.1
+tests/sim/nerve.test.ts                        7       7       0        0      4.3
+tests/sim/specialists.test.ts                 22      22       0        0      1.6
+tests/sim/town.test.ts                        40      40       0        0     14.4
+10 files                                     172     172       0        0

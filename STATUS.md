@@ -1,7 +1,7 @@
 state: ready
-step: tests of tests/missions, a to l, on 552917bc of build are done: `tests-552917bc.txt`. 32 files, 710 tests, 693 passed, 17 failed, 0 skipped. New since 894f210a: 5. Gone: 2.
-Two faults in the game make nine of them: `pray` in 10-epiphany/cast.ts (7), and the quicker restart in src/sim/acts.ts, after which a checkpoint does not go on the same way twice (2).
-Nothing repaired. Lab share 2 of 4 on 48013bb9 is on `cloud/lab-48013bb9-2-of-4`. Older runs: `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
+step: tests of tests/missions, a to l, on 5a86579a of build are done: `tests-5a86579a.txt`. 32 files, 730 tests, 719 passed, 11 failed, 0 skipped. New since 552917bc: 4. Gone: 10,
+among them the men who prayed and the checkpoint that did not go on the same way twice. One of the new ones is in the game: a soldier drops 5.4 m off the gantry in one tick (army.ts).
+Nothing repaired. Lab share 2 of 4 on 5a86579a is on `cloud/lab-5a86579a-2-of-4`. Older runs: `tests-552917bc.txt`, `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.
@@ -204,6 +204,8 @@ My buildings are as before: all four of the third brief are ready for build (`do
 5. Inside, counter and wall of clamps: camera (-504.0, 10.2, -121.3) target (-494.6, 10.3, -119.5)
 6. Inside, the yard with the cars: camera (-485.8, 6.8, -114.9) target (-481.1, 5.9, -124.7)
 ## Needs from others
+- `tools/cloud/setup.sh` on 5a86579a names files that no pack brings here: `assets/built/vegetation/`, `assets/built/menu/title.jpg` and `title.mp4`. (`assets/built/audio/` too, but that is
+  only fetched with `--audio`.) No lab game and no test of my share needed them.
 - docs/CAMPUS.md, row 115: the housing office is a hero building now (`west-housing-office`).
 - `tests/missions/c-pilot.ts`, line 5: `soundSources` is missing in `content/missions/12-quiet-floor/places.ts` (type error in build).
 - docs/CAMPUS.md, row 113: the central plant is a hero building now (`west-central-plant`).
