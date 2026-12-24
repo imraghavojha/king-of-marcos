@@ -7,7 +7,8 @@ Goals: alone 1 to 2.5, with four 2 to 4.5. Nothing was repaired.
 
 **Lab: 23 of 25 finished** (this mission has no moment games). The two that do not finish are both strangers, seeds 1 and 2.
 
-- Standstill: act "load", stranger 1 and 2, at (-172, -25, 685). In the first 30 s he gets into the truck without having taken the cooler, and sits in it until the 25 min are over. The lab writes this as "too late" and lists no fault, so it does not show in its table.
+- Standstill: act "load", stranger 1 and 2, at (-172, -25, 685), beside the truck. He gets into the dead truck before he has taken the cooler, gets out, reads "drive" and gets in again, until the 25 min are over. **No trap for a person**: the same recording shows him getting out by one press of the use key, each time. The lab's player just does whatever the key offers. The lab writes it as "too late" and lists no fault, so it does not show in its table.
+  What a person may meet: the dead truck offers "drive" before the cooler is on the bed and before the bonnet is done.
 - Other faults named by the lab: none.
 - Falls: being counted from the replays.
 

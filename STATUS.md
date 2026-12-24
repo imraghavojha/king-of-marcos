@@ -1,4 +1,4 @@
-next: 1 of 3 missions (11; 12 and 15 are running). Looks bad: in 11 both strangers get into the truck without the cooler and never leave act "load"; 11 with four is a little too easy (1.84, goal 2 to 4.5). f0c08ee4, details in next-new.md
+next: 1 of 3 missions (11; 12 and 15 are running). Looks bad: nothing that stops a player so far. In 11 both strangers climb in and out of the dead truck in act "load" for ever (the lab's player, no trap); 11 with four is a little too easy (1.84, goal 2 to 4.5). f0c08ee4, details in next-new.md
 state: ready
 step: Mission 12 on 352bcf3e: 36 of 40 finished without the moment games, de81cabf 31 of 40. Standstills: 4 games, all in act "fire", the first at (-430, 13, 9), jumper 1. On de81cabf 8 games in "fire", the first at (-409, 9, 41), pacifist 2, and one quiet player who only got as far as "quiet" in 25 min.
   Falls: the lab names none, on either ground. Otherwise it names on 352bcf3e: two strangers lost in each of "quiet", "dark" and "door" (the same on de81cabf), and two soldiers in one place for 3 s in "quiet" at (-363, -5, 146), wanderer 1 (new). Whole output: ground-12.txt. 
