@@ -39,7 +39,7 @@ async function living(folder) {
  */
 export async function takeTurn(kind = 'timing', patience = 3_600_000) {
   await mkdir(LINE, { recursive: true }); await mkdir(INSIDE, { recursive: true });
-  // The line is in the order of these names. GPU_FIRST=1 is for checking a release that people wait for, and for nothing else.
+  // The line is in the order of these names. GPU_FIRST=1 is for checking a release that people wait for and for the films of docs/LOCOMOTION.md (one at a time, four minutes at most), and for nothing else.
   const name = `${process.env.GPU_FIRST ? 0 : Date.now()}_${process.pid}_${kind}`, started = Date.now();
   await writeFile(join(LINE, name), '');
   // A killed run must not make everyone else wait.

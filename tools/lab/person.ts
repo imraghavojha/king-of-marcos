@@ -8,7 +8,7 @@ import { ChaseCamera } from '../../src/client/core/camera.ts';
 import { actOf, guideOf } from '../../src/lab/adapter.ts';
 import { flat, seeker } from './players.ts';
 
-const DEATH = ANIMS.indexOf('death'), DOWN = ANIMS.indexOf('knockdown'), FLEE = ANIMS.indexOf('flee'), DOG = UNITS.indexOf('dog');
+const DEATH = ANIMS.indexOf('death'), DOWN = ANIMS.indexOf('knockdown'), FLEE = ANIMS.indexOf('flee'), COWER = ANIMS.indexOf('cower'), DOG = UNITS.indexOf('dog');
 const RANGED = ['crossbowman', 'longbowman', 'firePot', 'siphoneer', 'netter'].map((u) => UNITS.indexOf(u as (typeof UNITS)[number]));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -72,7 +72,7 @@ export function person(g: Game, seed: number, i = 0) {
         if (!inView && d > 7) continue;
         if (!clear(eye, chest)) { if (d > 4) noticed.delete(v.id[j]); continue; }
         if (inView) { if (d < 6.5) seen.near++; else if (d < 34) seen.crowd++; }
-        if (v.pose?.[j] || v.anim[j] === FLEE || v.anim[j] === DOWN) continue;
+        if (v.pose?.[j] || v.anim[j] === FLEE || v.anim[j] === DOWN || v.anim[j] === COWER) continue;
         // Things at the edge of the eye and far away take longer.
         if (!noticed.has(v.id[j])) noticed.set(v.id[j], t + 7 + rnd() * 5 + d * 0.12);
         if (noticed.get(v.id[j])! <= t) foes.push({ j, id: v.id[j], d: Math.hypot(v.x[j] - at[0], v.z[j] - at[2]), at: chest, ranged: RANGED.includes(v.unit[j]) });
@@ -80,7 +80,10 @@ export function person(g: Game, seed: number, i = 0) {
       foes.sort((a, b) => a.d - b.d);
       if (p.health <= 0) { f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
 
-      const go = legs.play(s, i), armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
+      const go = legs.play(s, i);
+      // Under water he looks where he swims.
+      if (world.under && (p.under || (p.swimming && go.pitch))) { camera.yaw = go.yaw; camera.pitch = go.pitch; return go; }
+      const armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
       // The seeker thinks in directions of the world.
       const heading = go.yaw, way: [number, number] = [go.moveX * Math.cos(heading) - go.moveY * Math.sin(heading), -go.moveX * Math.sin(heading) - go.moveY * Math.cos(heading)];
       if (p.vehicle !== null) {

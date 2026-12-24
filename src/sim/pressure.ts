@@ -373,13 +373,14 @@ export function unstack(g: Game) {
           }
           const step = Math.min(0.06, (wide - d) * 0.35) / Math.max(0.01, Math.hypot(dx, dz));
           for (const [k, s] of [[i, step], [j, -step]]) {
-            // Straight apart, or past whatever is in the way there.
+            // Straight apart, or past whatever is in the way there. Two horses in a place too tight for one: any way out.
+            const tight = b.flags[k] & 8 && d < 0.3 && w.blocked(b.x[k], b.y[k], b.z[k], 0.42, 2.5);
             for (const turn of APART) {
               const x = b.x[k] + (dx * Math.cos(turn) + dz * Math.sin(turn)) * s,
                 z = b.z[k] + (dz * Math.cos(turn) - dx * Math.sin(turn)) * s;
               if (w.boxes.length || w.ground || w.lot) {
                 const y = w.groundHeight(x, z, b.y[k] + 0.4);
-                if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
+                if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 && !tight ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
                 b.y[k] = y;
               }
               b.x[k] = x;
@@ -406,7 +407,7 @@ export function unstackPosed(g: Game) {
   cells.clear();
   for (let i = 0; i < b.count; i++) {
     // A mass that presses mostly keeps itself apart (herd.ts, space.ts).
-    if (!a.hp[i] || (a.herd[i] && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
+    if (!a.hp[i] || (a.herd[i] && b.anim[i] !== A.idle && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.

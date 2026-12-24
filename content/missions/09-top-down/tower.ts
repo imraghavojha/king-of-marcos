@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, RAILINGS, spot, storey, floorOf } from './places.ts';
 import { settled } from './lean.ts';
 import { stages } from './stages.ts';
 
@@ -23,93 +23,9 @@ export function drop(c: C, panels: number[], crush = true) {
   const g = host(c), w = g.world, base = w.panelBase(building)!, gone = new Set<number>();
   const sink = { push: (e: { type: string; panel?: number; panels?: number[] }) => { for (const id of e.panels ?? (e.panel === undefined ? [] : [e.panel])) gone.add(id); return 0; } };
   const fx = { events: sink, random: () => g.random(), crush: (p: { center: Vec3; half: Vec3; mass: number }) => { if (crush) under(c, p); } };
-  for (const id of panels) if (w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
+  // Only what is his: a city whose tower was compiled before this list has other houses behind its last number.
+  for (const id of panels) if (w.boxes[base + id]?.b === building && w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
   if (gone.size) g.events.push({ type: 'collapse', building, panels: [...gone], seed: Math.floor(g.random()) });
-}
-type Corners = [number, number, number, number];
-/**
- * When the half goes, 287 real panels leave the building between two of our turns, and the engine looks again at the ground around every
- * single one before we get to see the list: 1.4 seconds of standing still, in the best moment of the mission. So what breaks in and around the tower
- * is kept back for a step, and waits in line with everything else here. Only for the very next step: after a restart
- * the engine puts the whole list together at once, and needs it at once. Goes away as soon as mapTick() spreads its work itself.
- */
-class Later extends Array<Corners> {
-  static override get [Symbol.species]() { return Array; }
-  kept: Corners[] = [];
-  /** The step this was made ready in. */
-  ready = -1;
-  now = () => -1;
-  override push(...list: Corners[]) {
-    for (const r of list) {
-      const [x, y] = inTower((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
-      if (this.now() === this.ready + 1 && Math.hypot(x + 3, y + 2) < 45) this.kept.push(r);
-      else super.push(r);
-    }
-    return this.length;
-  }
-  /** After a restart every broken panel is in the list by itself, and they lie on top of each other. Hands out each square metre once, in rows. */
-  override *[Symbol.iterator](): ArrayIterator<Corners> {
-    const rows = new Map<number, Set<number>>();
-    for (let k = 0; k < this.length; k++) {
-      const [x0, z0, x1, z1] = this[k];
-      for (let z = Math.floor(z0) - 1; z <= Math.floor(z1) + 1; z++) {
-        const row = rows.get(z) ?? new Set<number>();
-        rows.set(z, row);
-        for (let x = Math.floor(x0) - 1; x <= Math.floor(x1) + 1; x++) row.add(x);
-      }
-    }
-    for (const [z, row] of rows) for (const x of row) {
-      if (row.has(x - 1)) continue;
-      let end = x;
-      while (row.has(end + 1)) end++;
-      yield square(x, z, end);
-    }
-  }
-}
-/** Exactly these square metres of one row. The engine goes one further on every side by itself. */
-const square = (x: number, z: number, end = x): Corners => [x + 1, z + 1, end - 0.01, z - 0.01];
-/** The map of where men can walk looks again at whatever broke, but not at everything within one step. Runs after everything else. */
-function queue(c: C) {
-  const g = host(c), { stale } = g.world;
-  let later = stale as Later;
-  if (!(stale instanceof Later)) {
-    g.world.stale = later = new Later();
-    later.now = () => g.s.time;
-  }
-  const list = [...stale.slice(), ...later.kept.splice(0)];
-  later.ready = c.tick;
-  const n = c.counters;
-  for (const [x0, z0, x1, z1] of list)
-    for (let x = Math.floor(x0) - 1; x <= Math.floor(x1) + 1; x++) for (let z = Math.floor(z0) - 1; z <= Math.floor(z1) + 1; z++) {
-      const key = `map/${x}/${Math.floor(z / ROW)}`;
-      n[key] = (n[key] ?? 0) | (1 << (z - Math.floor(z / ROW) * ROW));
-    }
-  stale.length = 0;
-}
-/** What waits is written down as one bit for each square metre, thirty in a number. */
-const ROW = 30;
-/** So many square metres in one step, on all twelve storeys. The whole tower takes fourteen seconds, and where somebody of ours is, one or two. */
-const AT_ONCE = 2;
-export function remap(c: C) {
-  queue(c);
-  const n = c.counters, rows: [key: string, x: number, z: number][] = [];
-  for (const key in n) if (key.startsWith('map/')) { const [, x, row] = key.split('/'); rows.push([key, +x, +row * ROW]); }
-  if (!rows.length) return;
-  for (let k = 0; k < AT_ONCE; k++) {
-    // Where somebody of ours is, men come after him first.
-    let near = Infinity, best = '', bit = 0, at = [0, 0];
-    for (const [key, x, from] of rows) for (let i = 0, bits = n[key]; bits; i++, bits >>>= 1) {
-      if (!(bits & 1)) continue;
-      for (const { position: [X, , Z] } of c.players) {
-        const d = (x + 0.5 - X) ** 2 + (from + i + 0.5 - Z) ** 2;
-        if (d < near) [near, best, bit, at] = [d, key, 1 << i, [x, from + i]];
-      }
-    }
-    if (!best) break;
-    n[best] &= ~bit;
-    host(c).world.stale.push(square(at[0], at[1]));
-  }
-  for (const [key] of rows) if (!n[key]) delete n[key];
 }
 /**
  * Only the stages take floors. Their stones, a sapper or a grenade launcher would otherwise wear down what carries a floor until
@@ -175,7 +91,7 @@ export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', 
 }
 /** Where each stage is hit: high on the side the engines see. */
 const hits: Vec3[] = [spot(12, -14.8, 11.6, 0.6), spot(11, 9.5, -8, 2), spot(12, 0, 12, 0.2), spot(10, -4, 12, 1.5), spot(8, 6, 12, 1.5), spot(6, -14.9, 9, 1.5)];
-const FLIGHT = 2.4;
+export const FLIGHT = 2.4;
 
 function strike(c: C, n: number) {
   if (!mark(c, 'throw/' + n)) return;
@@ -192,7 +108,7 @@ function gone(c: C, n: number) {
   // A ladder goes with the floor it stands on or the one it leans against.
   for (const l of ladders) if (n === (l.level === 9 ? 3 : 2)) c.act({ ladder: l.id, state: 'disable' });
   // What was piled up on a floor goes with it.
-  for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+  for (const q of [...piles, ...RAILINGS, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
 }
 /** For whoever begins further on: the crown came down before. */
 export function crowned(c: C) {
@@ -213,8 +129,12 @@ export function follow(c: C) {
   if (!standing(c).length) return;
   // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
   // It hits four seconds after the opening has handed over.
-  if (c.tick > 30 * 11.6) strike(c, 0);
-  if ((c.used('radio') || highest(c) < 11 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
+  // Or as soon as somebody has her on the radio.
+  if (c.used('radio')) mark(c, 'radio/on');
+  if (c.tick > 30 * 11.6 || since(c, 'radio/on') > 1.2) strike(c, 0);
+  // Not while one of them has the aerial in his arms, unless he takes for ever.
+  const talks = c.used('radio') && since(c, 'mast/held') < 1 && c.tick < 30 * 120;
+  if ((highest(c) < 11 || (c.used('radio') ? !talks : c.tick > 30 * 95)) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
     c.act({ signal: 'stone/loose' });

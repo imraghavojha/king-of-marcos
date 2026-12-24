@@ -1,4 +1,4 @@
-import type * as T from 'three/webgpu';
+import * as T from 'three/webgpu';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
 import { render } from '../../../render/api.ts';
@@ -11,6 +11,8 @@ const HOST: Vec3 = [2440, -29, -417];
 /** Standards where the cameras look into the sun, and the rest wherever the ranks are. */
 const NEAR: [x: number, z: number, size: number, design: number][] = [[2453, -419.5, 1.9, 0], [2461, -411, 1.8, 2], [2466, -420, 1.6, 0], [2477, -407, 1.8, 1], [2362, -407.5, 2, 0], [2371, -400.5, 1.8, 2], [2378, -411, 1.7, 1], [2392, -402, 1.9, 0]];
 
+/** Where somebody has left a car, and further on what they could not carry. Between the bridge and the first rank. */
+const CAR: [number, number] = [2518.2, -413.4], CAR_YAW = 1.95, BAG: [number, number] = [2517.4, -419.6];
 function dress(root: T.Group, ctx: ClientContext): SetPiece {
   const world = ctx.level!.world, list: Banner[] = [], add = (x: number, z: number, size: number, design: number, i: number) => {
     const y = world.groundHeight(x, z, -25.8); if (y < -26.2) list.push({ at: [x, y, z], wind: 1.02 + Math.sin(i * 2.3) * 0.24, size, pole: 3.7 + size * 0.75 + (i % 4) * 0.2, design });
@@ -18,9 +20,23 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
   NEAR.forEach(([x, z, size, design], i) => add(x, z, size, design, i));
   for (let i = 0; i < 70; i++) add(2508 - ((i * 61) % 262), -417 + ((i * 37) % 21) - 10, 1.35 + (i % 5) * 0.12, [0, 1, 0, 2, 0, 0, 3][i % 7], i + 9);
   root.add(new Banners(list).group);
+  // Something of ours in the empty street in front of them, so that they have a size: a car left with its door open and its lights
+  // still flashing, a bag that was too heavy, and what was in the folder.
+  const paint = new T.MeshStandardNodeMaterial({ color: 0x5b6063, roughness: 0.4 }), white = new T.MeshStandardNodeMaterial({ color: 0xd9d6cc, roughness: 0.9, side: T.DoubleSide }), y = (x: number, z: number) => world.groundHeight(x, z, -25.8);
+  const door = new T.Mesh(new T.BoxGeometry(0.06, 0.62, 1.02), paint), pillar = new T.Mesh(new T.BoxGeometry(0.05, 0.42, 0.06), paint), side = new T.Group(); door.position.set(0, 0, 0.51); pillar.position.set(0, 0.5, 0.98); side.add(door, pillar);
+  // The hinge of the driver's door, in the car's own metres, and the door swung out from it.
+  const hinge = [-0.86, -0.5], cos = Math.cos(CAR_YAW), sin = Math.sin(CAR_YAW);
+  side.position.set(CAR[0] + hinge[0] * cos + hinge[1] * sin, y(...CAR) + 0.62, CAR[1] - hinge[0] * sin + hinge[1] * cos); side.rotation.y = CAR_YAW - 1.1; root.add(side);
+  for (let i = 0; i < 16; i++) { const k = (i * 0.618) % 1, x = BAG[0] - 1.6 + 4 * ((i * 0.37) % 1), z = BAG[1] + 4.4 * (k - 0.5), leaf = new T.Mesh(new T.PlaneGeometry(0.21, 0.297).rotateX(-Math.PI / 2), white); leaf.position.set(x, y(x, z) + 0.02, z); leaf.rotation.set(0.04 * Math.sin(i * 5), i * 2.1, 0.05 * Math.cos(i * 3)); leaf.receiveShadow = true; root.add(leaf); }
+  for (const m of [door, pillar]) m.castShadow = m.receiveShadow = true;
   // Home is burning, and so is the town around it.
   let usual: typeof render.smoke | null = null;
   return {
+    staged(f, t) {
+      const at: Vec3 = [CAR[0], y(...CAR), CAR[1]], on = t % 0.9 < 0.45;
+      f.put('left/car', 'sedan', at, { yaw: CAR_YAW }); f.put('left/bag', 'bag', [BAG[0], y(...BAG), BAG[1]], { yaw: 0.8, pitch: 1.35 });
+      for (const s of [-1, 1]) f.light('left/hazard' + s, f.at(at, s * 0.7, 0.75, -2.3, CAR_YAW), on ? 420 : 0, 5, 0xff8a1e, 160);
+    },
     begin() { usual = render.smoke; render.setSmoke([{ position: [3420, -30, -250], width: 130, height: 440, soot: 1 }, { position: [3060, -30, -30], width: 84, height: 300, soot: 0.98 }, { position: [3130, -30, -620], width: 74, height: 270, soot: 0.95 }, { position: [3700, -30, 420], width: 150, height: 390, soot: 0.95 }]); },
     end() { if (usual) render.setSmoke(usual); usual = null; },
   };

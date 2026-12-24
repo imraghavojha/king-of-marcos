@@ -23,11 +23,14 @@ function novices(c: C): Vec3 | undefined {
     if (i < 0 || !(a.hp[i] > 0)) return;
     own(c, i);
     if (g.s.lures.some((l) => l.slot === i)) return;
-    const p = sees(c, i, 24), at = 'novice/' + k + '/t';
+    const p = sees(c, i, 24), at = 'novice/' + k + '/t', last = at + '/last', fresh = c.tick - (counters[last] ?? -999) > 180;
+    if (p) counters[last] = c.tick;
     if (!p) v.yaw[i] = yaw + 1.15 * Math.sin(c.tick / 95 + k * 2);
     else {
       v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
-      if (c.tick - (counters[at] ?? -999) > 120) {
+      // He rings when he finds somebody, not as long as he sees them. If they stay, after twenty seconds once more. And not while the old man stands beside them.
+      const old = slot(c, 'blind'), there = old >= 0 && a.hp[old] > 0 && near([v.x[old], 0, v.z[old]], p.position) < 6;
+      if (!there && c.tick - (counters[at] ?? -999) > (fresh ? 120 : 600)) {
         counters[at] = c.tick;
         c.act({ signal: 'novice/rings' });
         if (mark(c, 'said/light')) c.act(lines.lamp);

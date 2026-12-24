@@ -3,9 +3,10 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
-import { alive, bring, endSupper, finish, flat, gestures, over } from './table.ts';
-import { rise, settle } from './boss.ts';
+import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
+import { beaten, rise, settle } from './boss.ts';
 import { letGo, upend } from './sign.ts';
+import { lull, slotsOf, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
 
@@ -78,10 +79,10 @@ function thin(c: C, groups: readonly string[], far: number) {
 // ---- Nobody simply walks off
 /** He has written down how many come. Whoever goes the other way is fetched, by riders with a net, and set down where he left. */
 export function strays(c: C) {
-  if (c.id === 'home' || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
+  if (['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
-    const far = flat(p.position, areas.booth.center), limit = c.id === 'among' ? 142 : 135;
+    const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
     if (p.health <= 0 || (far < limit && n['stray/' + i] === undefined)) return;
     if (n['stray/' + i] === undefined) {
       n['stray/' + i] = c.tick;
@@ -101,20 +102,30 @@ export function strays(c: C) {
     n.fetched = (n.fetched ?? 0) + 1;
     thin(c, ['fetch'], 0);
     c.act(cue('stray/back'));
-    const to = c.id === 'among' ? areas.porch.center : areas.van.center;
+    const to = c.id === 'among' || c.id === 'kitchen' ? areas.porch.center : areas.van.center;
     bring(c, i, [to[0] + i * 0.8, to[1], to[2] - 1], c.id === 'among' ? HEAD : areas.road.center);
   });
 }
 
 // ---- What follows when it is over
 /** Second by second after the last word, with the sign or, for somebody who was never at the table, without him. */
+/** Whoever is on his feet in there stands and looks at the hole. Nobody lifts a hand for as long as the dust takes to come down. */
+function dazed(c: C) {
+  const a = host(c).s.army, v = a.view;
+  let k = a.groups.indexOf('dazed');
+  if (k < 0) k = a.groups.push('dazed') - 1;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.boss[i] && !v.pose[i] && a.group[i] !== k && !(a.groups[a.group[i]] ?? '').startsWith('life') && flat([v.x[i], 0, v.z[i]], areas.guests.center) < 40) { a.group[i] = k; a.band[i] = 0; }
+  for (const i of slotsOf(c, 'dazed')) walk(c, i, [v.x[i], v.y[i], v.z[i]], 1, areas.guests.center);
+}
+/** Seconds after the last word at the table until he comes at them. The sign is down after twelve. */
+const QUIET = 29.5;
 export function aftermath(c: C) {
   if (c.id === 'supper' && c.big !== '' && c.big !== 'over' && !over(c)) {
     if (c.big !== 'groan') return;
     // The hand was quicker than any answer.
     endSupper(c, (c.counters['big/drawn'] ?? 0) > (c.counters['drawn/was'] ?? 0) ? 'drawn' : 'silent');
   } else if (!over(c)) {
-    if (c.id === 'among' || c.id === 'supper') return;
+    if (c.id === 'among' || c.id === 'kitchen' || c.id === 'supper') return;
     endSupper(c, 'late');
   }
   const t = since(c, 'truce/end'), at = (key: string, when: number, ...what: Action[]) => { if (t >= when && mark(c, key)) for (const x of what) c.act(x); };
@@ -127,20 +138,34 @@ export function aftermath(c: C) {
   at('after/up', 2.3, lines.up1);
   at('after/yet', 9.4, lines.up2);
   settle(c);
-  // While it comes down nobody has time for anybody. Then they remember what they are.
-  if (t > (c.id === 'supper' ? 16.5 : 3)) rise(c);
+  // While it comes down nobody has time for anybody, and then for a while it is quiet: he has them count off. One of them
+  // does not answer, and after that he is no host any more. Whoever shoots into the silence has him sooner.
+  if (how(c) === 'late') { if (t > 3) rise(c); }
+  else if (c.counters.risen === undefined) {
+    if (t > 15 && (c.melee() || host(c).events.some((e) => e.type === 'shot' || e.type === 'explosion'))) mark(c, 'quiet/broken');
+    if (t > 12.5 && c.counters['quiet/broken'] === undefined) dazed(c);
+    if (t > QUIET || since(c, 'quiet/broken') > 0.6) { c.act({ group: 'dazed', pose: 'join' }); const a = host(c).s.army; for (const i of slotsOf(c, 'dazed')) a.passive[i] = 0; rise(c); }
+    else if (c.counters['quiet/broken'] === undefined) { at('quiet/off', 16.6, lines.countOff, cue('hall/quiet')); at('quiet/one', 20, lines.countOne); at('quiet/two', 21.3, lines.countTwo); at('quiet/four', 24, lines.countFour); at('quiet/three', 26, lines.countThree); }
+  }
   letGo(c);
 }
 export { over, spoons } from './table.ts';
 
 /** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
-const NOW = { over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped' } as const;
+const NOW = { asleep: 'call/sleeps', awake: 'call/lit', dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
+  if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
 }
 
 // ---- The cook
 export const free = (c: C) => c.counters['cook/out'] !== undefined;
+const HER_PATIENCE = 38;
+const spot = (c: C): Vec3 | null => { const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him ? v.id.indexOf(him.id) : -1; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
+/** He is on his feet, or about to be, and not at the far end of the house. */
+const stuck = (c: C) => { if (c.id !== 'house' || beaten(c)) return false; const him = spot(c), h = c.person('cook'); return him ? !!h && flat(him, h.position) < 9.5 : c.counters.risen === undefined; };
+/** Where he is, while she waits for somebody to do something about him. */
+export const inHerWay = (c: C): Vec3 | null => (!free(c) && c.counters['cooler/out'] !== undefined ? spot(c) ?? areas.pass.center : null);
 export function cook(c: C) {
   // Somebody can get her out while the others keep him talking. It is loud, and then supper is over.
   if (!over(c) && !c.used('breakerPin')) return;
@@ -148,13 +173,18 @@ export function cook(c: C) {
   if (!h) return;
   if (!free(c)) {
     if (!over(c)) finish(c, 'slipped');
-    const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 110 : 200);
+    const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
     if (!c.used('breakerPin') && !alone) return;
+    if (mark(c, 'cooler/out')) {
+      c.act(coldLine);
+      c.act({ setProp: 'breakerPin', active: false });
+      c.act(cue('cooler/open'));
+      c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
+    }
+    // The door is open, and between it and the way out stands the man who has had her cook for him since noon. She does not
+    // walk past him. When he has sat down, or somebody has drawn him to the other end of the house, or she has had enough.
+    if (stuck(c) && !alone && since(c, 'cooler/out') < HER_PATIENCE) { if (since(c, 'cooler/out') > 2.6 && mark(c, 'said/past')) c.act(lines.pastHim); return; }
     mark(c, 'cook/out');
-    c.act(coldLine);
-    c.act({ setProp: 'breakerPin', active: false });
-    c.act(cue('cooler/open'));
-    c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
     c.act({ person: 'cook', to: 'van', pace: 'run' });
   }
 }
@@ -171,12 +201,13 @@ export function van(c: C) {
   }
   if (c.counters['van/go'] === undefined) return;
   if (mark(c, 'van/left')) {
-    g.s.people = g.s.people.filter((h) => h.id !== 'cook');
+    g.s.people = g.s.people.filter((h) => h.id !== 'cook' && !(h.id === 'boy' && c.counters['boy/ours'] !== undefined));
     delete g.s.errands.cook;
+    delete g.s.errands.boy;
     c.act({ throttle: 'van', enabled: true });
     c.act(cue('meal/load'));
   }
-  const way: Vec3[] = [[2699, -32, -394], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
+  const way: Vec3[] = [[2703, -32, -393], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
   let i = c.counters['van/leg'] ?? 0;
   if (i < way.length && flat(v.position, way[i]) < 9) c.counters['van/leg'] = ++i;
   if (!v.health || i >= way.length || since(c, 'van/left') > 30) {
@@ -203,7 +234,7 @@ export function melt(c: C) {
 
 /** And they go on walking until nobody can see them. */
 export function scatter(c: C) {
-  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?)$/.test(k)), 34);
+  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?|after|search|found|soaped|late)$/.test(k)), 34);
 }
 
 // ---- The net. The players can fight it, run or stand still with the bag. It ends when it has them.
@@ -212,10 +243,10 @@ export function net(c: C) {
   const { counters } = c;
   cutNets(c);
   if (counters.caught === undefined) {
-    const g = host(c), all = held(c) === c.players.length;
-    // Whoever is still loose after a minute has the one from the dark behind him.
-    if (c.elapsed > 58) for (const p of g.s.players) if (p.health > 0) p.netTicks = 70;
-    if (c.elapsed < 7 || (!all && !(held(c) && c.elapsed > 34) && c.elapsed < 60)) return;
+    const g = host(c), all = held(c) === c.players.length, t = c.elapsed - lull(c);
+    // Whoever is still loose after a minute of it has the one from the dark behind him.
+    if (t > 58) for (const p of g.s.players) if (p.health > 0) p.netTicks = 70;
+    if (t < 7 || (!all && !(held(c) && t > 34) && t < 60)) return;
     counters.caught = c.tick;
     c.act({ weaponsLowered: true, allowRaise: false });
     c.act({ director: false });

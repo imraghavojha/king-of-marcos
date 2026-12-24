@@ -66,7 +66,7 @@ export function dying(c: C) {
   if (step === 'cut' && since(c, 'big/cut') > 3 && upon(c).some((p) => !p.floored && Math.hypot(p.velocity[0], p.velocity[2]) > 1)) mark(c, 'big/stirred');
   if (step === 'rise' && mark(c, 'big/risen')) { m['house'] = (m['house'] ?? 0) + 2; c.act(cue('house/roars')); }
   // They have clapped long enough. Now his company wants its evening back, and the house does not want to give it.
-  if (step === 'over' && mark(c, 'big/company')) { if (haunted(c)) c.act(lines.ghosts); stop(c); company(c, 3, 1); }
+  if (step === 'over' && mark(c, 'big/company')) { if (haunted(c)) c.act(lines.ghosts); stop(c); company(c, 3, 2, 3); }
 }
 
 // ---- Two: how the theatre did ----
@@ -87,6 +87,8 @@ export const fall: Big = {
 };
 export function falling(c: C) {
   if (c.id !== 'fall') return;
+  // Nobody fights with somebody who is watching this, and nobody is left to run after.
+  for (const group of ['company', 'ushersWest', 'ushersEast', 'ushersNorth', 'ushersSouth']) if (c.alive(group)) c.act({ group, pose: 'flee' });
   const step = c.big, to = RUN[step] ?? null, t = c.piece('wreck/castle');
   if (step !== '' && mark(c, 'house/out')) c.act(cue('house/leaves'));
   light(c, to);

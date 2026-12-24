@@ -15,6 +15,25 @@ DOORS = ("flat_six", "flat_two", "flat_plain", "flat_slats", "flat_forced")
 DECOR = ("wreath", "dec_wrapped", "dec_garland", "dec_flakes", "dec_board", "dec_menus", "dec_tape", "dec_stickers", "dec_socks", "dec_notice", "dec_photos", "dec_pennant", "dec_hanger", "dec_chain", "dec_poster", "dec_wreath_dead", "dec_ribbon", None, None)
 
 
+# What hangs in the ways, with the height its lower edge needs. Dealt like the doors: nothing twice on a floor until all have hung once.
+PICTURES = [("framed_river", 0.12), ("framed_space", 0.12), ("framed_plants", 0.12), ("hanging_picture_frame_01", 1.25), ("hanging_picture_frame_02", 1.45), ("hanging_picture_frame_03", 1.4), ("framed_plan_a", 0.05), ("framed_plan_c", 0.05), ("framed_map", 0.1),
+            ("poster_river", 1.25), ("poster_plants", 1.2), ("poster_concert", 1.2), ("poster_film", 1.2), ("photos_wall", 1.75), ("poster_circuit", 1.2), ("poster_games", 1.2)]
+
+
+class Deal:
+    """Hands out pictures without repeats, in an order of its own for every floor of every block."""
+
+    def __init__(self, b, s, what=""):
+        self.r, self.left = random.Random(f"{b.info['slug']}{s}{what}pictures"), []
+
+    def hang(self, d, x, y, face, **kw):
+        if not self.left:
+            self.left = [p for p in PICTURES if p[0] != "poster_games"]
+            self.r.shuffle(self.left)
+        name, z = self.left.pop()
+        return d.wall(name, x, y, face, z, **kw)
+
+
 def colours(b, s):
     """Each block begins with another colour, so that no two ground floors look alike. Building 2 keeps teal for the third floor."""
     return FLOORS[(s + {"arba": 0, "arba-one": 1, "arba-three": 2, "arba-four": 3}[b.info["slug"]]) % 4]
@@ -122,7 +141,7 @@ def dress_ways(b):
         # Two battery lights a floor in the corridors, one in each stair hall
         for side in (-1, 1):
             d = Dress(b, f"corridor {s} {'n' if side < 0 else 's'}", s).room(False, near=0.75, court=True)
-            battery(b, d, side * -15.2, side * 8.575, R["down"] if side < 0 else R["up"])
+            battery(b, d, side * -14.8, side * 8.575, R["down"] if side < 0 else R["up"])
 
 
 def leaking(b, s, r):
@@ -176,8 +195,8 @@ def corridors(b):
                 if hung:
                     q.raw(hung, x - z * 0.0235, y + c * 0.0235, s * 3.25, face, leaf, depth="big" if hung in ("dec_wrapped", "dec_garland", "wreath") else "home")
             q.wall(f"plate_{n % 8}", *at(0.78, 0), face)
-            if r.random() < 0.72:
-                q.put("doormat", *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.08, 0.08))
+            if r.random() < 0.8:
+                q.put(("doormat", "doormat_4", "doormat_2", "doormat_1", "doormat_4", "doormat_3", "doormat_2")[(n * 3 + s) % 7], *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.1, 0.1))
             spot = r.choice((-1, 1)) * r.uniform(0.85, 1.05)
             pick = r.random()
             if pick < 0.30:
@@ -198,11 +217,15 @@ def corridors(b):
                 q.put("basket_full", *at(spot, 0.05), face)
         # Along the inner walls, between the windows
         r = random.Random(f"{b.info['slug']}{s}walls")
-        hang = ["framed_river", "extinguisher_box", "framed_plants", "framed_space", "framed_river", "extinguisher_box"]
+        deal = Deal(b, s)
         for side in (-1, 1):
             q = d["n" if side < 0 else "s"]
             for i, x in enumerate((-5.73, -1.91, 1.91, 5.73)):
-                q.wall(hang[(i + s * 2 + (side > 0)) % 6], x, side * 8.45, R["down"] if side < 0 else R["up"])
+                face = R["down"] if side < 0 else R["up"]
+                if (i + s) % 4 == 1:
+                    q.wall("extinguisher_box", x, side * 8.45, face)
+                else:
+                    deal.hang(q, x, side * 8.45, face)
             for x in (-15.0, -4.0, 8.0, 16.0):
                 q.ceiling("sprinkler", x, side * 9.65, depth="small")
             q.ceiling("smoke_alarm", -8.5, side * 9.65)
@@ -220,7 +243,7 @@ def corridors(b):
                     k = i % 9
                     i += 1
                     if k in (0, 4, 7):
-                        q.wall(("framed_river", "framed_space", "framed_plants")[(i + s) % 3], x, y, face, 0.12)
+                        deal.hang(q, x, y, face)
                     elif k == 1:
                         m = q.put("shoe_bench", x, y, face)
                         m.add(r.choice(("sneakers_a", "sneakers_c")), -0.2, 0.0, 0.182, depth="small")
@@ -230,7 +253,7 @@ def corridors(b):
                         q.wall("notice_board", x, y, face)
                     elif k == 3:
                         q.put("potted_plant_01" if r.random() < 0.5 else "potted_plant_02", x, y - side * 0.36, r.uniform(0, 6), scale=0.85, depth="big")
-                        q.wall("framed_space", x + 0.75, y, face, 0.12)
+                        deal.hang(q, x + 0.85, y, face)
                     elif k == 5:
                         q.put("mattress_leaning" if s != 1 else "bike_rust", x, y - side * (0.0 if s != 1 else 0.3), face if s != 1 else R["right"], depth="big")
                     elif k == 6:
@@ -244,6 +267,23 @@ def corridors(b):
                     if i % 3 == 0:
                         q.wall("vent", x + 1.0, y, face, 2.5, depth="small")
                 x += 1.9 if free else 0.6
+        # The long walls without doors, on both sides of the court
+        for side in (-1, 1):
+            q, face = d["n" if side < 0 else "s"], R["down"] if side < 0 else R["up"]
+            for e in (-1, 1):
+                end = abs(b.face(0, side * 9.6, 0, e)) - 0.6
+                spots = [u for u in (13.6, 16.0, 18.4, 20.9) if u < end - 0.4]
+                bench = r.randrange(len(spots))
+                for j, u in enumerate(spots):
+                    x, y = e * u, side * 8.575
+                    if j == bench:
+                        m = q.put("shoe_bench", x, y, face)
+                        m.add(r.choice(("books_pile", "folded_stack", "parcel_small", "pot_dead")), r.uniform(-.25, .25), 0.06, 0.437, turn=r.uniform(-30, 30))
+                        deal.hang(q, x, y, face)
+                    elif not (abs(u - 16.0) < 0.1 and e == side):
+                        deal.hang(q, x, y, face)
+                        if r.random() < 0.35:
+                            q.wall("outlet", x + 0.6, y, face)
         q = d["n"]
         q.ceiling("sign_stairs", 1.9, -9.65, turn=math.pi / 2)
         q.ceiling("sign_stairs", 11.6, -9.65, turn=math.pi / 2)
@@ -264,15 +304,16 @@ def stair_halls(b):
             wall = lambda name, u, v, face, z=0.0, **kw: d.wall(name, *at(u, v), face, z, **kw)
             put = lambda name, u, v, face, **kw: d.put(name, *at(u, v), face, **kw)
             left = 0.09
-            wall("notice_board" if s in (0, 2) else "framed_river", left, 3.3, FROM_LEFT)
+            deal = Deal(b, s, f"stairs{k}")
+            wall("notice_board", left, 3.3, FROM_LEFT) if s in (0, 2) else deal.hang(d, *at(left, 3.3), FROM_LEFT)
             if s == 0:
                 wall("mailboxes", left, 7.0, FROM_LEFT, depth="big")
             wall("extinguisher_box", left, 5.2, FROM_LEFT)
             wall("switch", left, 0.6, FROM_LEFT)
             wall("riser", left, 1.18, FROM_LEFT, depth="big")
-            wall(f"level_{s + 1}", left, 4.52, FROM_LEFT, 0.0, depth="big", tint="#cfc4a8")
+            wall(f"level_{s + 1}", left, 4.52, FROM_LEFT, 0.29, depth="big", tint=colours(b, s)[0])
             battery(b, d, *at(left, 2.45), FROM_LEFT, 520, 10)
-            wall("framed_plants" if s % 2 else "framed_space", left, 1.78, FROM_LEFT, 0.1)
+            deal.hang(d, *at(left, 1.8), FROM_LEFT)
             for v in (2.4, 4.4, 6.4):
                 wall("conduit", left, v, FROM_LEFT, CLEAR)
             wall("vent", left, 8.4, FROM_LEFT, 2.5)
@@ -290,7 +331,7 @@ def stair_halls(b):
                 put("airer" if s == 1 else "plastic_monobloc_chair_01", mid - 0.6, back + 0.95, FROM_BACK + r.uniform(-0.4, 0.4), depth="big")
                 put("plastic_monobloc_chair_01" if s == 2 else "folding_wooden_stool", mid + 0.7, back + 0.8, FROM_BACK + r.uniform(-0.6, 0.6), depth="big")
                 put("grill" if s != 2 else "small_lpg_tank", W - 0.75, back + 0.62, r.uniform(0, 6), depth="big")
-                wall("framed_river", mid + 0.4, back - 0.01, FROM_BACK, 0.05)
+                deal.hang(d, *at(mid + 0.4, back - 0.01), FROM_BACK)
                 wall("conduit", mid, back - 0.01, FROM_BACK, CLEAR)
                 wall("power_box_01", P + 0.55, back - 0.01, FROM_BACK, 1.25)
                 put("shoe_bench", P + 1.55, back, FROM_BACK).add("pot_dead", 0.25, 0.17, 0.437, scale=0.8)

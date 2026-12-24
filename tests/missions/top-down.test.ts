@@ -1,82 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import mission from '../../content/missions/09-top-down/index.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
-import { CAKE, CANDLES, CHAIR, COPIER, MESS, PANE, PHONE, PLUMB, SWEEPS, plays, sweeps, things } from '../../content/missions/09-top-down/life.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
-import { toLocal } from '../../src/shared/course.ts';
-import { INDEX_PATH } from '../../src/shared/city-load.ts';
-import { ANIMS } from '../../src/shared/constants.ts';
+import { AWAY, building, clearance, course, floorOf, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
-import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
-import type { Mission } from '../../src/sim/mission.ts';
-import { Game } from '../../src/sim/index.ts';
-
-const M = mission as unknown as Mission, built = { skip: !existsSync('assets/built/' + INDEX_PATH) };
-const cast = ['raghav', 'aadin', 'dhruv', 'mohit'] as const;
-const member = (i: number) => ({ id: i + 1, name: 'p' + (i + 1), character: cast[i] });
-
-/** The real tower with some people in it. `keep` leaves the army alone, otherwise nobody disturbs the measurement. */
-async function tower(crew = 1, seed = 5) {
-  const { levelFor } = await import('../../tools/lab/level.ts');
-  const g = new Game({ mission: M.id, seed, players: Array.from({ length: crew }, (_, i) => member(i)) } as never, (await levelFor(M.id))() as never);
-  const heard: string[] = [];
-  const act = () => M.acts![g.s.step]?.id ?? 'end';
-  const put = (p: PlayerState, at: Vec3) => {
-    p.position = [...at];
-    p.velocity = [0, 0, 0];
-    delete p.stunt;
-    delete g.s.counters['air/' + p.id];
-  };
-  const step = (drive?: (p: PlayerState, i: number) => { yaw?: number; walk?: number; buttons?: number }, safe = true) => {
-    g.s.players.forEach((p, i) => {
-      if (safe && p.health > 0) p.health = 100;
-      const d = drive?.(p, i) ?? {};
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: d.walk ?? 0, yaw: d.yaw ?? 0, pitch: 0, weaponSlot: 0, buttons: d.buttons ?? 0 });
-    });
-    const { events } = g.tick();
-    for (const e of events) if (e.type === 'mission' && e.phase) heard.push(String((e as { signal?: string }).signal ?? e.phase));
-    return events;
-  };
-  /** For measuring the building alone: nobody pushes, drags or shoots. */
-  const calm = (seconds: number) => {
-    for (let t = 0; t < seconds * 30; t++) {
-      if (t % 15 === 0) g.s.army.hp.fill(0);
-      step();
-    }
-  };
-  const wait = (seconds: number, drive?: Parameters<typeof step>[0]) => { for (let t = 0; t < seconds * 30; t++) step(drive); };
-  const men = (group: string) => {
-    const a = g.s.army, code = a.groups.indexOf(group);
-    let up = 0;
-    for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0 && a.view.pose[i] !== 7) up++;
-    return up;
-  };
-  return { g, heard, act, put, step, wait, calm, men };
-}
-type Tower = Awaited<ReturnType<typeof tower>>;
-const toward = (p: PlayerState, [x, , z]: Vec3) => Math.atan2(p.position[0] - x, p.position[2] - z);
-const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-/** Walks a line of points with real legs, over whatever can be vaulted. */
-function walk(t: Tower, points: Vec3[], seconds = 40) {
-  const p = t.g.s.players[0];
-  let n = 0, stuck = 0, last: Vec3 = [...p.position];
-  for (let k = 0; k < seconds * 30 && n < points.length; k++) {
-    t.step(() => ({ yaw: toward(p, points[n]), walk: 1, buttons: Button.sprint | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
-    if (k % 6 === 0) {
-      stuck = flat(p.position, last) < 0.3 ? stuck + 6 : 0;
-      last = [...p.position];
-    }
-    if (flat(p.position, points[n]) < 1.2) n++;
-  }
-  return n === points.length;
-}
+import type { Vec3 } from '../../src/shared/types.ts';
+import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type Tower } from './tower.ts';
 
 test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
   assert.deepEqual(M.objectives, []);
-  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'down', 'lean', 'cloth', 'out', 'look']);
+  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'door', 'down', 'lean', 'cloth', 'lift', 'ward', 'saws', 'last', 'drive', 'out', 'look']);
   for (const a of M.acts!) assert.ok(!a.goal || a.goal.split(' ').length <= 4, a.goal);
   assert.equal(M.clock, undefined);
 });
@@ -84,76 +17,9 @@ test('text is rare: four words at most for a goal, no clocks, no old steps', () 
 test('what is open from the start is where the mission thinks it is', built, async () => {
   const { g } = await tower(), base = g.world.panelBase(building)!;
   const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
-  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1']);
+  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1', 'floor5', 'floor4', 'floor3']);
   assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
 });
-
-/** Which floor under somebody's feet went in this tick. */
-function fellUnder(g: Game, events: SimEvent[], before: Vec3[], beyond = -99) {
-  const base = g.world.panelBase(building)!, out: string[] = [];
-  for (const e of events) {
-    if ((e.type !== 'collapse' && e.type !== 'panelBreak') || e.building !== building) continue;
-    for (const id of e.type === 'collapse' ? e.panels : [e.panel]) {
-      const { panel: q } = g.world.boxes[base + id];
-      if ((q.kind !== 'floor' && q.kind !== 'roof') || inTower(q.center[0], q.center[2])[0] < beyond) continue;
-      g.s.players.forEach((p, i) => {
-        const [x, y, z] = before[i], c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = x - q.center[0], dz = z - q.center[2];
-        if ((p.health > 0 || p.stance === 'downed') && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
-      });
-    }
-  }
-  return out;
-}
-
-/** Is he on the half that leans, or in it? */
-function riding(g: Game, p: PlayerState) {
-  const course = g.world.course!, i = course.piece('half');
-  if (course.state.gone.includes(i) || !course.state.starts[i]) return false;
-  const [x, y, z] = toLocal(course.pose(i), p.position);
-  return Math.abs(x) < 7.7 && Math.abs(z) < 13.6 && y > -0.2 && y < 14;
-}
-
-for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
-  test(`${crew} who play it: no floor falls while somebody alive is on it, and it ends`, built, async () => {
-    const t = await tower(crew, seed), { seeker } = await import('../../tools/lab/players.ts');
-    const { g } = t, bots = g.s.players.map((_, i) => seeker(g, seed * 10 + i));
-    const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts');
-    const { topDown } = await import('../../src/client/stage/missions/09.ts'), stage = new Timeline(), odd = new Set<string>();
-    let snap = g.tick().snapshot, falls = 0, seen: SimEvent[] = [];
-    for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
-      const before = g.s.players.map((p) => [...p.position] as Vec3);
-      // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
-      g.s.players.forEach((p, i) => {
-        const f = bots[i].play(snap, i), waits = g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
-        g.input(p.id, { ...f, ...(waits && { moveX: 0, moveY: 0, buttons: f.buttons & (Button.fire | Button.reload) }), seq: k + 2 });
-      });
-      const out = g.tick();
-      snap = out.snapshot;
-      falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
-      // In one single step the half that leans takes the place of the real floors, under everybody's feet and at the same height.
-      const swap = out.events.some((e) => e.type === 'mission' && e.phase === 'eight/goes');
-      // In that one step the piece takes the place of the pond half, and only of that.
-      assert.deepEqual(fellUnder(g, out.events, before, swap ? HALF.crack : -99), []);
-      if (swap) g.s.players.forEach((p, i) => p.health > 0 && assert.ok(p.position[1] > levels[7] - 0.3 && p.position[1] < levels[8], 'whoever is alive is on eight when the piece takes over, ' + p.position[1]));
-      // And it only goes down once nobody is on it.
-      if (g.runtime.piece('half') > 20) assert.deepEqual(g.s.players.filter((p) => riding(g, p)).map((p) => p.id), []);
-      // The staging sees the same game: everything somewhere, and nothing there twice.
-      seen.push(...out.events);
-      if (k % 6) continue;
-      const f = stage.read(g.mission, snap, seen), keys = new Set<string>();
-      seen = [];
-      common(f, null, 1);
-      topDown(f);
-      for (const q of f.notes) {
-        if (![...q.position, q.yaw ?? 0, q.pitch ?? 0, q.roll ?? 0, q.size ?? 1].every(Number.isFinite)) odd.add('nowhere: ' + q.key);
-        if (keys.has(q.key)) odd.add('twice: ' + q.key);
-        keys.add(q.key);
-      }
-    }
-    assert.deepEqual([...odd], []);
-    assert.equal(t.act(), 'end');
-    assert.ok(falls >= 7, falls + ' falls');
-  });
 
 test('no weapon takes a floor from under anybody, however often it hits what carries it', built, async () => {
   const t = await tower(1), { g } = t, p = g.s.players[0], base = g.world.panelBase(building)!, { explode } = await import('../../src/sim/combat.ts');
@@ -253,6 +119,13 @@ const ways: Record<string, { from: Vec3; points: Vec3[] }> = {
 for (const [name, { from, points }] of Object.entries(ways))
   test('way out: ' + name, built, async () => {
     const t = await tower(), { g } = t, p = g.s.players[0];
+    // The act in which people come out of here. Before it the besiegers stand in ranks in front of the door.
+    t.step();
+    g.runtime.act({ goto: 'out' } as never);
+    // In the act that sends people out. Before it a whole army stands in front of the door, and holds.
+    t.wait(1);
+    g.runtime.act({ goto: 'out' } as never);
+    t.step();
     t.put(p, from);
     t.wait(0.5);
     if (name === 'pond')
@@ -281,7 +154,7 @@ test('running away is not the end: it falls when somebody turns round, or stands
 test('whoever is sent running keeps running, however loud it gets', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
   t.wait(1);
-  g.s.counters['guard/found'] = g.s.time;
+  g.runtime.act({ goto: 'out' } as never);
   t.wait(0.2);
   const [x, , z] = spot(1, -3, 34);
   t.put(p, [x, g.world.groundHeight(x, z, -32), z]);
@@ -319,6 +192,8 @@ test('nobody is shut in at the foot of the tower beside the entrance', built, as
 /** The crown is down and nobody has to be waited for: the moment comes as soon as they are all in the room on eight. */
 function crownless({ g }: Tower) {
   for (const id of ['throw/0', 'fell/0', 'fell/1', 'fell/2']) g.s.counters[id] = g.s.time;
+  // And the man behind the door on nine has had his time.
+  g.s.counters['guard/found'] = g.s.time - 1500;
 }
 /** Until the half has come down. */
 async function leaned(t: Tower) {
@@ -368,14 +243,28 @@ test('the half that leans takes everybody along, and nobody down with it', built
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
 });
 
+test('a stage takes nothing from the house next door, however old the tower in the city is', built, async () => {
+  const { drop } = await import('../../content/missions/09-top-down/tower.ts');
+  const t = await tower(), { g } = t, w = g.world, base = w.panelBase(building)!, count = w.boxes.filter((q) => q.b === building).length, next = Array.from({ length: 80 }, (_, k) => count + k), up = () => next.filter((id) => w.hp[base + id] > 0).length;
+  t.step();
+  const was = up();
+  assert.ok(was > 20, 'there is a house behind the last number');
+  drop(g.runtime as never, next);
+  assert.equal(up(), was);
+});
+
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
   await leaned(t);
   for (const e of course.edges!.filter((e) => LIPS.includes(e.id))) {
     const length = Math.hypot(e.b[0] - e.a[0], e.b[2] - e.a[2]), [ox, oz] = e.out;
-    for (let u = 0.2; u <= length - 0.15; u += 0.1) {
-      const k = u / length, x = e.a[0] + (e.b[0] - e.a[0]) * k - 0.5 * ox, z = e.a[2] + (e.b[2] - e.a[2]) * k - 0.5 * oz, y = e.a[1] + 0.02;
-      if (g.world.blocked(x, y, z, 0.31, 1.29) || [0, 0.1].every((d) => Math.abs(g.world.groundHeight(x + d, z + d, y + 0.4) - y) > 0.3)) tight.push(`${e.id} ${inTower(x, z).map((v) => v.toFixed(1))}`);
+    const at = (u: number, d: number): Vec3 => { const k = u / length; return [e.a[0] + (e.b[0] - e.a[0]) * k - d * ox, e.a[1] + 0.02, e.a[2] + (e.b[2] - e.a[2]) * k - d * oz]; };
+    const free: number[] = [];
+    for (let u = 0.25; u <= length - 0.25; u += 0.05) if (!g.world.blocked(...at(u, 0.5), 0.31, 1.29)) free.push(u);
+    // The engine leads him along to the nearest free place. That has to be near, and has to have a floor.
+    for (let u = 0; u <= length; u += 0.1) {
+      const to = free.reduce((a, b) => (Math.abs(b - u) < Math.abs(a - u) ? b : a), Infinity), [x, y, z] = at(to, 0.5);
+      if (Math.abs(to - u) > 1.6 || [0, 0.1].every((d) => Math.abs(g.world.groundHeight(x + d, z + d, y + 0.4) - y) > 0.3)) tight.push(`${e.id} ${u.toFixed(1)} to ${to.toFixed(1)}`);
     }
   }
   assert.deepEqual(tight, []);
@@ -423,7 +312,7 @@ test('there is a way up onto everything that stands on the roof', built, async (
   }
 });
 
-test('the nets carry somebody down from eight, and he counts as out', built, async () => {
+test('the nets carry somebody down from eight, and into the hospital', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0];
   await leaned(t);
   t.put(p, spot(8, 8.6, 6.8));
@@ -432,8 +321,8 @@ test('the nets carry somebody down from eight, and he counts as out', built, asy
   for (let k = 0; k < 30 * 20 && !(floorOf(p) === 3 && !p.stunt); k++) t.step(() => ({ yaw, walk: 1 }));
   assert.equal(floorOf(p), 3, 'he is at ' + inTower(p.position[0], p.position[2]) + ' ' + p.position[1]);
   assert.ok(p.health > 0);
-  t.wait(1);
-  assert.equal(t.act(), 'out');
+  t.wait(20);
+  assert.equal(t.act(), 'ward');
 });
 
 /** Takes a roll on five and hangs it from this window, with nothing but the use button. */
@@ -515,6 +404,7 @@ test('whoever stands still gets a stone beside him, and nothing worse', built, a
 test('nobody fights in the hospital until a player does', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
   // Everybody else is out of it.
+  g.runtime.act({ goto: 'ward' } as never);
   t.put(p, spot(3, -9, 2));
   const beds = () => { let up = 0; for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'wounded' && a.hp[i] > 0 && !a.view.pose[i]) up++; return up; };
   t.wait(15);
@@ -540,217 +430,4 @@ test('no camera of the two scenes stands in a wall or looks at one right in fron
       }
     });
   }
-});
-
-// ---- Ten small things that go on whether anybody comes or not (docs/LIFE.md)
-const doorstep: Record<string, [number, number, number]> = { boots: [11, 7, 2], phone: [8, -8, -10], copier: [5, 7, 2], listener: [3, 7, 2], bowl: [2, 7, 2] };
-/** Somebody one floor above it, who sees nothing of it, and the moment on eight is over if it lies below. */
-async function above(id: string) {
-  const t = await tower(1, 5), { g } = t, p = g.s.players[0], [level, x, y] = doorstep[id], play = plays.find((q) => q.id === id)!;
-  if (level < 9) g.s.counters['lean/skip'] = g.s.time;
-  const stay = (seconds: number) => { for (let k = 0; k < seconds * 30; k++) { if (k % 20 === 0) t.put(p, spot(level, x, y)); t.step(); } };
-  const a = g.s.army, v = a.view, n = g.s.counters;
-  const slot = (k = 0) => { const code = a.groups.indexOf(`life/${id}/${k}`); for (let i = 0; i < v.count; i++) if (code >= 0 && a.group[i] === code && a.hp[i] > 0) return i; return -1; };
-  const until = (what: () => boolean, seconds = 60) => { for (let k = 0; k < seconds * 30 && !what(); k++) { if (k % 20 === 0) t.put(p, spot(level, x, y)); t.step(); } return what(); };
-  const use = (at: Vec3) => { t.put(p, at); t.wait(0.3); t.wait(1.4, () => ({ buttons: Button.use })); };
-  const at = (k = 0) => inTower(v.x[slot(k)], v.z[slot(k)]);
-  return { ...t, p, play, stay, slot, until, use, at, n, a, v };
-}
-const far = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-
-for (const { id, level, men, loop } of plays)
-  test('life, nobody there: ' + id + ' goes round by itself, on the floor and through nothing', built, async () => {
-    const t = await above(id), { g, v } = t, cues = loop.flatMap((s) => s.cue ?? []);
-    let far = 0, off = 0, awake = 0, last: number[] | undefined;
-    for (let k = 0; k < 30 * 75; k++) {
-      if (k % 20 === 0) t.put(t.p, spot(...doorstep[id]));
-      t.step();
-      men.forEach((_, m) => {
-        const i = t.slot(m);
-        if (i < 0) return;
-        if (!v.pose[i]) awake++;
-        const h = Math.abs(g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.9) - v.y[i]);
-        // Climbing on or off something takes a moment.
-        off = h > 0.2 ? off + 1 : 0;
-        assert.ok(off < 40, `${id}: ${h.toFixed(2)} m off the floor at ${inTower(v.x[i], v.z[i])}`);
-        if (m) return;
-        if (last) far = Math.max(far, Math.hypot(v.x[i] - last[0], v.z[i] - last[1]));
-        last = [v.x[i], v.z[i]];
-      });
-    }
-    assert.ok(t.n[`life/${id}/round`] >= 1, 'it comes round');
-    assert.equal(awake, 0, 'and nobody of them looks for a fight');
-    assert.ok(far < 0.06, 'no man jumps');
-    for (const c of cues) assert.ok(t.heard.includes(c), c);
-    assert.equal(storey(v.y[t.slot()]), level);
-  });
-
-test('life on ten: caught in somebody else\'s boots he puts them down, and is gone', built, async () => {
-  for (const worn of [false, true]) {
-    const t = await above('boots');
-    assert.ok(t.until(() => t.n['life/boots/step'] === (worn ? 5 : 2)));
-    const [x, y] = t.at();
-    t.put(t.p, spot(10, x - 1.5, y));
-    t.wait(1);
-    assert.ok(t.heard.includes(worn ? 'boots/dropped' : 'boots/caught'), t.heard.slice(-4).join());
-    const pair = t.g.s.props.find((q) => q.id === 'pair')!;
-    assert.ok(pair.active && Math.abs(pair.position[1] - levels[9]) < 0.1, 'the pair stands on the floor');
-    t.wait(9);
-    assert.equal(t.slot(), -1, 'he has taken the stairs');
-  }
-  // Spoiled from afar: the pair does not stay in the air.
-  const t = await above('boots');
-  assert.ok(t.until(() => t.n['life/boots/step'] === 4 && t.n['life/boots/t'] === 0));
-  t.a.hp[t.slot()] = 0;
-  t.stay(1);
-  assert.ok(t.g.s.props.find((q) => q.id === 'pair')!.position[1] < levels[9] + 0.1);
-});
-
-test('life on ten and nine: the cake feeds everybody beside it once, the candle is lit, and the sweeper can be switched off', built, async () => {
-  const t = await above('boots'), { g, p } = t, q = () => g.s.props.find((q) => q.id === 'sweeper')!;
-  t.put(p, spot(10, CAKE[0], CAKE[1] - 1.1));
-  t.wait(0.3);
-  p.health = 40;
-  t.step(() => ({ buttons: Button.use }), false);
-  for (let k = 0; k < 10; k++) t.step(() => ({ buttons: Button.use }), false);
-  assert.ok(t.heard.includes('cake/cut') && p.health >= 64 && p.health < 70, 'health ' + p.health);
-  t.use(spot(9, CANDLES[0], CANDLES[1] + 1.1));
-  assert.ok(t.heard.includes('candles/lit'));
-  // It goes its rounds, over the floor and never into a wall, and turns away from feet.
-  const lap = SWEEPS.reduce((sum, a, k) => sum + far(a, SWEEPS[(k + 1) % SWEEPS.length]), 0);
-  for (let m = 0; m < lap; m += 0.25) {
-    const [x, y] = sweeps(m), [X, Y, Z] = spot(9, x, y, 0.3);
-    for (let i = 0; i < 8; i++) assert.ok(g.world.ray(X, Y, Z, Math.cos(i * 0.785), 0, Math.sin(i * 0.785), 0.17) < 0, `a wall at ${x.toFixed(1)}, ${y.toFixed(1)}`);
-  }
-  t.put(p, spot(9, 7, 7.2));
-  const a = [...q().position];
-  t.wait(4);
-  assert.ok(q().active && Math.abs(Math.hypot(q().position[0] - a[0], q().position[2] - a[2]) - 2) < 0.6, 'half a metre a second');
-  const [x, y] = inTower(q().position[0], q().position[2]);
-  t.use(spot(9, x + 0.9, y));
-  assert.ok(t.heard.includes('sweeper/off') && !q().active);
-  const b = [...q().position];
-  t.wait(2);
-  assert.deepEqual([...q().position], b);
-});
-
-test('life on eight: whoever cuts the line has something heavy to throw', built, async () => {
-  const t = await above('boots');
-  t.use(spot(8, PLUMB[0], PLUMB[1] - 1));
-  assert.ok(t.heard.includes('plumb/cut'));
-  assert.ok(t.g.s.pickups.some((q) => Math.hypot(q.position[0] - spot(8, ...PLUMB)[0], q.position[2] - spot(8, ...PLUMB)[2]) < 1) || JSON.stringify(t.g.s.kit[0]).includes('brick'), 'the lead');
-});
-
-test('life on seven: it rings, and he shows you whom it is for; answered or shot, it is quiet', built, async () => {
-  for (const how of ['use', 'shot'] as const) {
-    const t = await above('phone'), stand = spot(7, PHONE[0] + 0.4, PHONE[1] + 1.4);
-    t.stay(3);
-    t.put(t.p, stand);
-    t.wait(3);
-    assert.ok(t.heard.includes('phone/yours'));
-    assert.ok(t.v.pose[t.slot()] > 0, 'he does not fight over it');
-    if (how === 'use') t.use(stand);
-    else {
-      t.g.runtime.activate(t.g.mission.props!.findIndex((q) => q.id === 'phoneShot'));
-      t.wait(0.5);
-    }
-    assert.ok(t.g.s.used.includes(how === 'use' ? 'phone' : 'phoneShot'));
-    const rings = () => t.heard.filter((s) => s === 'phone/rings').length, n = rings();
-    t.wait(13);
-    assert.equal(rings(), n, how);
-    assert.ok(t.g.s.props.filter((q) => q.id.startsWith('phone')).every((q) => !q.active));
-  }
-});
-
-test('life outside six: he passes in his lunch, or lets go when it gets loud, and is at the van in the end', built, async () => {
-  for (const loud of [false, true]) {
-    const t = await above('phone'), him = () => t.g.s.people.find((q) => q.id === 'cleaner')!;
-    t.put(t.p, spot(7, 4, 3));
-    t.wait(1);
-    const h = him().position[1];
-    assert.ok(h > levels[5] - 0.6 && h < levels[5] + 0.5, 'in front of six');
-    const inside = spot(6, PANE[0], PANE[1] + 1.4);
-    t.put(t.p, inside);
-    if (loud) t.wait(0.4, () => ({ buttons: Button.fire }));
-    else {
-      t.put(t.p, inside);
-      t.wait(1);
-      for (let k = 0; k < 40 && !t.heard.includes('six/window'); k++) { t.put(t.p, inside); t.step(() => ({ buttons: k % 8 < 4 ? Button.use : 0 })); }
-      assert.ok(t.g.s.used.includes('cleaner'));
-    }
-    assert.equal(t.heard.includes('six/lets-go'), loud);
-    t.put(t.p, spot(6, 6, 6));
-    t.wait(loud ? 9 : 24);
-    // He stays a floor ahead of the one he has fed, and nobody sees much more of the one who has been shot at.
-    assert.ok(him().position[1] < levels[loud ? 2 : 3] + 0.5, 'he is down at ' + him().position[1]);
-  }
-});
-
-test('life on four: caught, they take the stairs; the button works for anybody, once', built, async () => {
-  const t = await above('copier');
-  assert.ok(t.until(() => t.heard.includes('copier/sheet/0')), 'they hang one up');
-  assert.ok(t.until(() => t.n['life/copier/step'] === 2));
-  t.stay(0.8);
-  assert.ok(t.v.y[t.slot(0)] > levels[3] + 0.9, 'he sits on it');
-  t.put(t.p, spot(4, COPIER.at[0], COPIER.at[1] - 2.4));
-  t.wait(1);
-  assert.ok(t.heard.includes('copier/caught'));
-  const n = t.heard.filter((s) => s === 'copier/flash').length;
-  t.use(spot(4, COPIER.at[0], COPIER.at[1] - 1.3));
-  assert.equal(t.heard.filter((s) => s === 'copier/flash').length, n + 1);
-  t.wait(9);
-  assert.deepEqual([t.slot(0), t.slot(1)], [-1, -1]);
-});
-
-test('life on two: while he listens every saw stands still, and one sound sends all of them down', built, async () => {
-  const t = await above('listener'), saws = () => { const code = t.a.groups.indexOf('saws'), list: number[] = []; for (let i = 0; i < t.v.count; i++) if (t.a.group[i] === code && t.a.hp[i] > 0) list.push(i); return list; };
-  assert.ok(saws().length > 3);
-  assert.ok(t.until(() => t.n['life/listener/step'] === 1));
-  t.stay(1);
-  assert.ok(saws().every((i) => t.v.anim[i] === 0), 'nobody saws');
-  // Not a sound: whoever stands behind him is told so, and nothing happens.
-  const [x, y] = t.at();
-  t.put(t.p, spot(2, x, y - 2.6));
-  t.wait(1);
-  assert.ok(t.heard.includes('two/hush') && !t.heard.includes('two/runs'));
-  t.wait(0.2, () => ({ buttons: Button.fire }));
-  t.wait(1);
-  assert.ok(t.heard.includes('two/runs'));
-  t.wait(3);
-  assert.ok(saws().every((i) => t.v.pose[i] === 7), 'all of them run');
-});
-
-test('life on one: the seventh bowl can be eaten, and six men take that badly', built, async () => {
-  const t = await above('bowl'), mess = () => { const code = t.a.groups.indexOf('mess'); let up = 0; for (let i = 0; i < t.v.count; i++) if (t.a.group[i] === code && t.a.hp[i] > 0 && !t.v.pose[i]) up++; return up; };
-  assert.ok(t.until(() => t.n['life/bowl/step'] === 2));
-  t.stay(1);
-  assert.equal(mess(), 0);
-  t.put(t.p, spot(1, MESS.bowl[0] + 1.4, MESS.bowl[1] - 0.2));
-  t.wait(0.4);
-  assert.equal(t.v.anim[t.slot()], ANIMS.indexOf('cower'), 'he has a ladle, and ducks');
-  t.use(spot(1, MESS.bowl[0] + 1.4, MESS.bowl[1] - 0.2));
-  assert.ok(t.heard.includes('bowl/eaten'));
-  t.wait(1);
-  assert.ok(mess() >= 5, mess() + ' got up');
-});
-
-test('life: nothing on another floor can be used, and nothing at all while the tower splits', built, async () => {
-  const t = await tower(), ids = things.map((q) => q.id), on = () => t.g.s.props.filter((q) => q.active && ids.includes(q.id)).map((q) => q.id).sort(), p = t.g.s.players[0];
-  t.wait(1);
-  assert.deepEqual(on(), []);
-  for (const [level, x, y, there] of [[10, 5, 6.5, ['cake', 'pair']], [9, 7, 7.2, ['candles', 'sweeper']], [11, 5, 2, []]] as const) {
-    t.put(p, spot(level, x, y));
-    t.wait(0.5);
-    assert.deepEqual(on(), there, 'on ' + level);
-  }
-  t.g.s.counters['lean/ready'] = t.g.s.time;
-  t.put(p, spot(9, 7, 7.2));
-  t.wait(0.5);
-  assert.deepEqual(on(), []);
-});
-
-test('life on the roof: whoever climbs up to the chair finds what the watcher left', built, async () => {
-  const { g } = await tower(), [X, Y, Z] = spot(12, CHAIR.at[0], CHAIR.at[1], CHAIR.up);
-  assert.ok(Math.abs(g.world.groundHeight(X, Z, Y + 0.6) - Y) < 0.05);
-  assert.ok(g.s.pickups.some((q) => Math.hypot(q.position[0] - X, q.position[2] - Z) < 1.2 && Math.abs(q.position[1] - Y) < 1), 'a rifle beside it');
 });

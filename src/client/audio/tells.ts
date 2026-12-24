@@ -14,6 +14,8 @@ type Table = Record<string, Hit[] | null>;
 /** For everybody. `*` is any blow, reason or phase that has no line of its own. Null: meant to be seen only, or told by somebody else. */
 const ALL: Table = {
   'tell/*': [['tell.heavy', 3, 0, MUST]], 'tell/shove': [['tell.heavy', 0, 0, MUST, 1.25], ['shield.clack', 2, 0.1]], 'tell/rush': [['tell.heavy', 3, 0, MUST, 0.85], ['plate.move', 8, 0.2], ['plate.move', 9, 0.45]], 'tell/late': [['tell.heavy', 2, 0, MUST, 0.75], ['tell.held', 4, 0.75, MUST]],
+  // The first time each of his attacks comes at 1.8 times the warning, with both arms up. Slower, deeper, and a breath that is held: this one is meant to be learnt.
+  'first/*': [['tell.raises', 5, 0, MUST, 0.75], ['tell.held', 6, 0.4, URGENT]],
   'tell/pass': [['tell.pass', 5, 0, FAR]], 'blow/*': [['blade.swing', 5]], 'blow/staff': [['kick.swing', 4, 0, NOW], ['shove', 2, 0.03]],
   'open/*': [['tell.open', 3, 0, URGENT]], 'open/thrown': null, 'open/rears': null, 'open/deaf': null, 'open/wheel': null, 'open/gift': null,
   ward: [['ricochet', 4], ['shield.clack', 3]], hurt: [['tell.wound', -5, 0, URGENT, 1.1]], 'wound/*': [['tell.wound', 4, 0, URGENT]], 'phase/*': null, 'rule/*': null, 'now/*': null,
@@ -27,6 +29,8 @@ const BY: Record<string, Table> = {
     'hears/thing': [['tell.hears.thing', 3, 0, MUST]], 'hears/somebody': [['tell.hears.somebody', 5, 0, MUST]],
     raises: [['tell.raises', 4, 0, MUST]], tap: [['tell.tap', 4, 0, FAR]], asks: [['tell.asks', 4, 0, MUST]], answers: [['tell.answers', 4, 0, URGENT]], flinches: [['tell.flinches', 3, 0, URGENT]],
     deaf: [['tell.deaf', 3, 0, URGENT]], fooled: [['tell.grumbles', 5, 0.25, URGENT]], misses: [['tell.grumbles', 3, 0.5, URGENT]],
+    // He takes the book on his back and runs, and later it lies on a desk somewhere between the shelves: that sound says where.
+    slings: [['cloth.snap', 0], ['tell.chain', 6, 0.25, NEARER], ['tell.chain', 5, 0.6, NEARER]], gone: [['cloth.snap', -10], ['tell.chain', -6, 0.2]], dark: [['lantern.snuff', 6, 0, URGENT]], shelf: [['shelf.fall', 6, 0, OPEN], ['book.fall', 4, 0.2]], lays: [['tell.book', 2, 0, FAR], ['page', 6, 0.7, URGENT]],
   },
   rider: {
     // From here on it does not follow you. Aside now.
@@ -36,7 +40,9 @@ const BY: Record<string, Table> = {
     comes: [['horse.neigh', 3, 0, OPEN], ['tell.pass', 1, 0.5, OPEN]], inside: [['door.break', 5, 0, OPEN], ['tell.hooves', 2, 0.15, OPEN]], outside: [['horse.snort', 3, 0, OPEN]],
     // Every 15 ticks. On boards, through walls, long before he is seen.
     hooves: [['tell.hooves', 4, 0, NEARER | OPEN]], whistle: [['tell.whistle', 6, 0, FAR]], ignored: [['tell.open', 0, 0.2]], mounts: [['mail.move', 8], ['tell.stamps', 4, 0.3, URGENT], ['horse.neigh', 3, 0.5, OPEN]],
-    'tell/cut': [['tell.sabre', 5, 0, MUST]], 'tell/sabre': [['tell.sabre', 5, 0, MUST]], 'blow/cut': [['blade.swing', 7]], 'blow/sabre': [['blade.swing', 7]],
+    'tell/cut': [['tell.sabre', 5, 0, MUST]], 'tell/sabre': [['tell.sabre', 5, 0, MUST]], broken: [['break.wood', 7, 0, OPEN], ['imp.wood', 5, 0.4]], fetches: [['horse.snort', 4], ['tell.stamps', 2, 0.3, OPEN]], rack: [['imp.wood', 5], ['gear', 8, 0.2]], lance: [['imp.wood', 6], ['tell.line', 1, 0.3, FAR]],
+    slings: [['shield.clack', 7, 0, FAR], ['horse.neigh', 4, 0.4, OPEN], ['tell.hooves', 5, 0.7, OPEN]], bound: [['cloth.snap', 0], ['tell.wound', 0, 0.3]], sends: [['tell.whistle', 6, 0, FAR], ['horse.herd.far', 5, 0.8, OPEN]], flushed: [['tell.flinches', 4, 0, URGENT], ['horse.neigh', 5, 0.2, OPEN]], left: [['horse.herd.far', -4, 0, OPEN]],
+    'blow/cut': [['blade.swing', 7]], 'blow/sabre': [['blade.swing', 7]],
   },
   herald: {
     'writes/light': [['tell.writes.light', 5, 0, FAR]], 'writes/army': [['tell.writes.army', 5, 0, FAR]], 'writes/duel': [['tell.writes.duel', 5, 0, FAR]],

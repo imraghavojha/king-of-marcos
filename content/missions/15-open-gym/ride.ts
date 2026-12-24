@@ -2,6 +2,7 @@ import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -103,7 +104,11 @@ function mount(c: C, i: number) {
   p.position = [v.position[0], v.position[1], v.position[2]];
   p.velocity = [0, 0, 0];
   // The nearest one with an empty saddle is the one he stands in.
-  if (enter(g, p) && far) { p.yaw = v.yaw; g.events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
+  if (!enter(g, p)) return;
+  // In the saddle and not in the middle of the horse, exactly where the game will have him a tick later, or the picture jumps half a metre and back.
+  const side = -handling.horse.width * 0.48, fore = 0.4, dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+  p.position = [v.position[0] - dz * side + dx * fore, v.position[1] + 0.15, v.position[2] + dx * side + dz * fore];
+  if (far) { p.yaw = v.yaw; g.events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
 }
 export const riding = (c: C) => c.piece('pen0') > 0 && c.counters['ride/over'] === undefined;
 const saddled = (c: C) => {
@@ -131,11 +136,15 @@ export function ride(c: C) {
     h.speed = 0;
     c.counters['ride/caught'] = (c.counters['ride/caught'] ?? 0) + 1;
   }
-  // Whoever stands in the way of a horse does not stand there long.
+  // Whoever stands in the way of a horse does not stand there long. Nor on its pen: he would be carried through the whole house.
   const v = s.army.view;
-  for (let k = 0; k < c.players.length; k++) {
-    const r = rider(k, t);
-    for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i] && Math.abs(v.y[i] - r.at[1]) < 1.6 && Math.hypot(v.x[i] - r.at[0], v.z[i] - r.at[2]) < 1.4) wound(g, i, 90, [-Math.sin(r.yaw) * 6, 2.5, -Math.cos(r.yaw) * 6], 'vehicle');
+  for (let k = 0; k < HORSES; k++) {
+    const r = rider(k, t), c0 = Math.cos(r.yaw), s0 = Math.sin(r.yaw);
+    for (let i = 0; i < v.count; i++) {
+      if (!(s.army.hp[i] > 0) || v.engine[i] || Math.abs(v.y[i] - r.at[1]) > 1.6) continue;
+      const x = v.x[i] - r.at[0], z = v.z[i] - r.at[2], across = x * c0 - z * s0, along = x * s0 + z * c0;
+      if (Math.abs(across) < 1.35 && Math.abs(along) < 2.2) wound(g, i, 400, [(across > 0 ? 5 : -5) * c0 - s0 * 3, 2.5, (across > 0 ? -5 : 5) * s0 - c0 * 3], 'vehicle');
+    }
   }
   // On the grass they fall into a walk, and then the horses are theirs.
   if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) c.act({ piece: 'pen' + k, do: 'remove' });

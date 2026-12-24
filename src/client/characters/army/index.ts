@@ -21,6 +21,7 @@ import { loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
+import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -50,6 +51,7 @@ export const CrowdPose = {
   phone: 23,
   slide: 24,
   cling: 25,
+  ...MORE,
 } as const;
 export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
   active.get(ctx)?.stage(id, CrowdPose[pose]);
@@ -62,10 +64,21 @@ export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undef
   return m && m.seen === army?.frame ? m : undefined;
 }
 
+/** How his bones stand in this frame, for what he holds. Only until the next call. See stage/gestures.ts. */
+export function soldierHands(ctx: ClientContext, id: number): Hands | undefined {
+  return active.get(ctx)?.hands(id);
+}
+
 export class Army implements ClientModule {
   name = 'army';
   mounts?: Mounts;
   private readonly main: boolean;
+  hands(id: number): Hands | undefined {
+    const man = this.men[id];
+    if (man?.drawn !== this.frame || !man.alive || this.crowd === undefined) return undefined;
+    this.falls.rig.sample(man, this.time);
+    return { man, rig: this.falls.rig };
+  }
   constructor(main = false) {
     this.main = main;
   }
@@ -349,7 +362,7 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
-      m.staging = this.overrides[id] || seatOf(v.pose?.[i] ?? 0);
+      m.staging = this.overrides[id] || gestured(v, i) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
       const k = m.distance | 0;
@@ -364,7 +377,10 @@ export class Army implements ClientModule {
     if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles);
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
-      band = 0;
+      band = 0,
+      // Men drawn so far at the two finest levels.
+      fine = 0,
+      rich = 0;
     for (let k = 0; k < this.first.length && count < this.limit; k++) {
       if (c && band < this.bands.length && k === this.bands[band].far) {
         const b = this.bands[band++];
@@ -427,7 +443,11 @@ export class Army implements ClientModule {
         if (m.slot < 0) continue;
         const near = count < c.budget.near || (!!outfit.look.boss && k < 14);
 
-        let level = near && k < 5 ? 0 : near && k < 14 ? 1 : k < 30 ? 2 : 3;
+        // Detail by how tall he stands in the picture, in pixels of a 1080 line screen, so a rifle sight asks for more and a crowd at the
+        // lens cannot eat everything. Whoever has a level keeps it a little longer, or he would flicker on the border.
+        const tall = (cam.projectionMatrix.elements[5] * 972 * outfit.look.height) / Math.max(0.3, m.distance),
+          keep = (l: number) => (m.level <= l && !fresh ? 0.92 : 1);
+        let level = near && fine < 12 && tall > 468 * keep(0) ? 0 : near && rich < 70 && tall > 180 * keep(1) ? 1 : tall > 67 * keep(2) ? 2 : 3;
         if (dense) {
           // Keep detailed faces in the front row, with a dead band at both edges.
           const d = m.distance,
@@ -436,6 +456,8 @@ export class Army implements ClientModule {
             d < 2.45 && count < 1 ? 0 : d < 4.85 + keep && count < 6 ? 1 : d < 7.4 + (m.level === 2 ? 0.5 : 0) && count < 30 ? 2 : 3;
         }
         while (level < 3 && c.solid.written + outfit.solid[level] > c.solid.capacity * 0.78) level++;
+        if (level === 0) fine++;
+        else if (level === 1) rich++;
         // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
         const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
         m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
@@ -481,7 +503,7 @@ export class Army implements ClientModule {
           }
         }
         // Whoever stirs a pot has laid his weapon aside.
-        const aside = m.alive ? seat >= FIRST_LIFE : m.aside;
+        const aside = m.alive ? seat >= FIRST_LIFE && !armed(seat) : m.aside;
         if (aside !== m.aside) {
           m.aside = aside;
           for (const k of [outfit.heldAt, outfit.shieldAt])

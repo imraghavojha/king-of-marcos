@@ -20,7 +20,7 @@ export interface Setup {
   level?: Difficulty;
   weapons?: Mission['weapons'];
   walls?: ReturnType<typeof wall>[];
-  units?: UnitId[];
+  units?: readonly UnitId[];
   mission?: Partial<Mission>;
   band?: Parameters<typeof formBand>[3];
 }
@@ -95,11 +95,25 @@ export function run(g: Game, seconds: number, hands?: Step, until?: (events: Sim
 export const alive = (g: Game) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0 && !g.s.army.view.engine[i]);
 export const phases = (events: (SimEvent & { t: number })[], start: string) => events.filter((e) => e.type === 'mission' && e.phase.startsWith(start)) as (SimEvent & { type: 'mission'; t: number })[];
 
+/** Shoots better than most: a third of a second for the next man, and he guesses where somebody stands behind a shield. */
+export const GOOD = { wait: 10, sway: 1 };
+/** An ordinary shot: slower, less steady, and he aims at those he can see. */
+export const PLAIN = { wait: 18, sway: 1.6, eyes: true };
+/** Somebody with a big shield stands right before this man. */
+function behind(g: Game, i: number, p: Vec3) {
+  const v = g.s.army.view,
+    x = v.x[i] - p[0],
+    z = v.z[i] - p[2],
+    d = Math.hypot(x, z);
+  return has(g, 'pavise').some((j) => j !== i && v.shield[j] && ((v.x[j] - p[0]) * x + (v.z[j] - p[2]) * z) / d < d - 0.2 && Math.abs((v.x[j] - p[0]) * z - (v.z[j] - p[2]) * x) / d < 0.35);
+}
 /**
  * Somebody who can shoot, but no machine: a third of a second to find the next man, a turn that takes time, a hand that
  * sways and lags behind, short bursts, he reloads, and he backs away from whoever comes close. `round`: he walks round them while he shoots. `pick` says whom he would rather hit, lower first.
  */
-export function gunner(seed: number, pick: (g: Game, i: number, d: number) => number = (_g, _i, d) => d, fires: (g: Game) => boolean = () => true, round = false) {
+/** The nearest, but nobody wastes bullets on a big shield while somebody stands beside it. */
+const open = (g: Game, i: number, d: number) => d + (g.s.army.view.unit[i] === UNITS.indexOf('pavise') && g.s.army.view.shield[i] ? 15 : 0);
+export function gunner(seed: number, pick: (g: Game, i: number, d: number) => number = open, fires: (g: Game) => boolean = () => true, round = false, hand: { wait: number; sway: number; eyes?: boolean } = GOOD) {
   let target = -1,
     ready = 0;
   const was: [Float32Array, Float32Array][] = [];
@@ -118,11 +132,12 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
         dz = v.z[i] - p.position[2],
         d = Math.hypot(dx, dz),
         c = pick(g, i, d) + Math.abs(turnTo(Math.atan2(-dx, -dz) - f.yaw)) * 5 - (i === target ? 3 : 0);
+      if (hand.eyes && c < cost && behind(g, i, p.position)) continue;
       if (c < cost) [best, cost] = [i, c];
     }
     if (best !== target) {
       target = best;
-      ready = t + 10;
+      ready = t + hand.wait;
     }
     f.buttons = 0;
     f.moveX = 0;
@@ -138,7 +153,7 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
     if (target < 0) return;
     const d = Math.hypot(v.x[target] - p.position[0], v.z[target] - p.position[2]),
       sway = Math.sin(t * 0.13 + seed) * 0.022 + Math.sin(t * 0.031 * (1 + seed * 0.1)) * 0.012,
-      side = sway * d,
+      side = sway * d * hand.sway,
       off = look(g, k, was[0][0][target] + side, was[0][1][target], v.y[target] + 1.15);
     f.buttons = B.aim;
     if (!p.ammo) f.buttons = t % 20 ? 0 : B.reload;

@@ -40,7 +40,10 @@ export async function keep(slug: string) {
   const info = JSON.parse(readFileSync(here + 'hero.json', 'utf8')) as { origin: Vec3; yaw: number; footprints: [number, number][][] }, C = Math.cos(info.yaw), S = Math.sin(info.yaw), [ox, oy, oz] = info.origin;
   const local = ([x, y, z]: readonly number[]): Vec3 => [(x - ox) * C - (z - oz) * S, -((x - ox) * S + (z - oz) * C), y - oy], world = ([x, y, z]: readonly number[]): Vec3 => [ox + x * C - y * S, oy + z, oz - x * S - y * C];
   const built = await buildHero(slug, 0), ground = loadHeight(bytes(GROUND_PATH));
-  cutGround(ground, (JSON.parse(readFileSync(new URL('assets/built/' + INDEX_PATH, root), 'utf8')) as { cuts?: never[] }).cuts ?? []); cutGround(ground, built.cuts);
+  const cuts = (JSON.parse(readFileSync(new URL('assets/built/' + INDEX_PATH, root), 'utf8')) as { cuts?: { hero?: string; outline: [number, number][] }[] }).cuts ?? [];
+  cutGround(ground, cuts as never[]); cutGround(ground, built.cuts);
+  // Where a neighbour stands the ground is his. His floor is not loaded here, only the hole for it.
+  const his = (x: number, z: number) => cuts.some((c) => c.hero && c.hero !== slug && c.outline.reduce((odd, a, i) => { const b = c.outline[(i + 1) % c.outline.length]; return a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0] ? !odd : odd; }, false));
   const names = nodes.map((n) => n.name);
   assert.equal(names.length, built.building.panels.length, 'one node for each panel');
   const house = (without: string[] = []) => { const w = new World([built.building], ground); for (const s of without) for (const [from, n] of built.sets[s] ?? []) for (let i = 0; i < n; i++) w.hp[from + i] = 0; w.revision++; return w; };
@@ -98,7 +101,11 @@ export async function keep(slug: string) {
     assert.deepEqual(Object.entries(before.doors).filter(([n, d]) => d[3] && !(now.doors[n]?.[3] && Math.abs(now.doors[n][1] - d[1]) < 0.06)).map(([n, d]) => `${n} at ${local([d[0], d[1], d[2]]).map((v) => v.toFixed(2))}`), []);
   });
   test(`${slug}: every light circuit is there, with at least its lamps`, () => { for (const [c, n] of Object.entries(before.circuits)) assert.ok((now.circuits[c] ?? 0) >= n, `${c}: ${now.circuits[c] ?? 0} of ${n}`); });
-  test(`${slug}: missions 12 and 16 find the ground beside it unchanged`, () => { assert.deepEqual(now.missions, before.missions); });
+  test(`${slug}: missions 12 and 16 find the ground beside it unchanged`, () => {
+    const beside = (m: Keep['missions']) => Object.fromEntries(Object.entries(m).filter(([, p]) => !his(p[0], p[3])));
+    assert.ok(Object.keys(before.missions).length < 9 || Object.keys(beside(before.missions)).length > Object.keys(before.missions).length * 0.8, 'a neighbour has taken nearly all of it');
+    assert.deepEqual(beside(now.missions), beside(before.missions));
+  });
   test(`${slug}: every route in walks.json can be walked, with the army there and without it`, () => {
     const routes = Object.entries(JSON.parse(readFileSync(here + 'walks.json', 'utf8')) as Record<string, Vec3[]>), bad: string[] = [];
     assert.ok(routes.length >= 4);

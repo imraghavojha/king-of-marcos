@@ -1,14 +1,20 @@
 # 5 · Still Water, as it is
 
-Five acts, one lake, no fight that anybody wants. The acts are in `index.ts`, the ballroom in `room.ts`, everything that listens in `quiet.ts`, all distances in `places.ts`.
+Eleven acts, one lake, no fight that anybody wants. The acts are in `index.ts`, the hill door and the choir in `choir.ts`, the ballroom in `room.ts`, everything that listens in `quiet.ts`, the theatre in `house.ts`, the boardwalk in `walk.ts`, the sky ride in `cable.ts`, all distances in `places.ts`.
 
-| Act | Goal | Ends when |
-|---|---|---|
-| shore | Follow the bell | somebody has left the car park: to the hall, the slip, the boat or the water |
-| hall | The boat key | the ballroom has gone into the lake. It is the big moment, and it cannot be walked round: the key hangs in it |
-| lake | Stop three bells | all three are still, by a hand on the clapper or because nobody is left to ring them |
-| sky | Not a sound | it has turned, and they are through the narrows, or have dived under them |
-| far | The last lamp | somebody has put it out |
+| Act | Goal | Kind of play | Ends when |
+|---|---|---|---|
+| shore | Follow the bell | walking | somebody has left the car park: to the hall, the slip, the boat or the water |
+| coats | Look like them | pretending | the hill door is open |
+| hall | The boat key | sneaking, then the big moment | the ballroom has gone into the lake. It cannot be walked round: the key hangs in it |
+| lake | Stop three bells | driving, sabotage | all three are still, by a hand on the clapper or because nobody is left to ring them, and the watch is content |
+| sky | Not a sound | driving, silent | it has turned, and somebody has gone down |
+| house | Follow the knocking | diving, rescue | the lake has carried them out |
+| reeds | Over the water | sneaking, then running | somebody is over |
+| far | The last lamp | talking | the old man has shown what he wants |
+| ride | Bring them home | climbing, riding | the three are home and so are they, or nobody is left who could wind them back |
+| call | Light him home | signalling, listening | the last boat is on the sand. By itself after some 130 s |
+| lamp | Put it out | a decision | somebody has put it out |
 
 **What is only here.** Noise is counted: motor above 3.4 m/s, shots, bells. It drains away when they are quiet. Over the limit come a warning, three seconds, then boats, and the second one from behind. Bells are a tool: pull one, and everybody goes there instead. A boat whose bell is still has nothing to steer by.
 
@@ -16,7 +22,7 @@ Five acts, one lake, no fight that anybody wants. The acts are in `index.ts`, th
 
 **The reversal.** Over the light somebody rings a hand bell. The lamp behind them goes under without going out, and the hand bell and its boat are gone. From then on noise calls *it*, not boats, and it does not ask whose noise it was: ring a bell, shoot at the shore, and it takes the Brothers for you. At the crew's own boat it bumps three times before it takes water.
 
-**Ways that work.** Through the hall between those who kneel, or over the hill. Three bells in any order, by hand, by shot, from the boat or swimming. Through the narrows by boat behind a bell that rings elsewhere, or under them, diving. Round the lake on foot: the bells stop by themselves, one after the other, and the lamp waits. Nobody can be stranded: whoever swims for eight seconds without a boat gets an empty one, drifting. Whoever walks 140 m into the fog on foot comes out at the ticket booth.
+**Ways that work.** Through the hill door in one of their coats, or knock three times and meet the ushers. Three bells in any order, by hand, by shot, from the boat or swimming. Through the narrows by boat behind a bell that rings elsewhere, or under them, diving. Under the light over the benches (short, and under their lamps) or through the pit (long, dark, and something is lying there). Over the strings slowly, or cut them. Round the lake on foot: the bells stop by themselves, one after the other, and the old man asks all the same. His three men brought home, or his body: both ways the lamp can be put out. Nobody can be stranded: whoever swims for eight seconds without a boat gets an empty one, drifting. Whoever walks 140 m into the fog on foot comes out at the ticket booth.
 
 **With two, three, four.** One steers and hears nothing but the motor. One looks down through the glass and is the only one who sees where it is after the turn. Two watch the fog. More players bring other boats: marksmen on the watch boat from three on, one more searching boat for each. Never more health, and nothing needs two at once.
 
@@ -24,6 +30,33 @@ Five acts, one lake, no fight that anybody wants. The acts are in `index.ts`, th
 The ballroom breaks off the hall with everybody in it, slides 27 m down the bank, floats, and they leave through the roof light. Six steps, 50 s: listen, gives, slides, flood, out, below. What matters is in the room with them until the last step, so it cannot be missed by looking away. The hill door jams, the wall behind is solid, whoever catches the broken edge with a jump and hangs on there is put into the room three seconds later, `wayOut` leads to the bandstand. The rising water lifts everybody through the skylight at second 21, whether they swim or not. Something longer than the roof passes on the open side at second 35: the only side with twelve metres of water and no bank in the picture.
 
 In `flood` the lab counts the water, which is the whole room, and the view is led to the light. So for that step it only shows that everybody is in the room. Measured with the light alone, everybody who did look saw it for 67 to 100 % of the step.
+
+## The new parts, and why these
+What was good stays the heart: the ballroom, the bells, the lamp that is no lamp. Each new part changes what one already knows.
+
+- **The hill door** (`coats`). The coat was a small thing one could miss. Now it is the ticket: they let in who looks as if he had come out of the lake. Without one: a finger on the sign for wet coats, twice, and the third knock wakes the ushers.
+- **The choir** (`hall`). Who leads them turns round every ten seconds, for three and a half. Kneel and one of them kneels there. Move, and he stops singing. The second time two chairs are pushed back.
+- **The watch asks** (`lake`). After the second bell three strokes come out of the fog: is he still there? Now one has to ring the bell one has just stopped. Before, silence was always right. No answer, and they come.
+- **The theatre** (`house`). The student who went swimming at midnight has been knocking for seven hours. Three boxes of air, and one swims it: crouch is down, jump is up, fourteen seconds. Their lamps go over the seats and have poles, and in the pit it is dark and something sleeps there. In the second box a hook comes through the lid and finds heads, so one ducks. It comes back over her box while somebody works at the grate. The third bell hangs right above: whoever goes up and rings it has the boats on their way there, and then it comes for them. Alone one ducks. The iron lies at the far end of the stage, nearer to the second box than to hers. The grate needs that iron. Then their own boat comes down onto it. It has not been hunting her, it brings her air and does not let her go: what one takes for the curtain is it. When it turns round, the lake goes with it, and throws them out at the boardwalk.
+- **The boardwalk** (`reeds`). Four strings with bells, one man in the reeds at each. Ring one and he is gone, together with the planks beside you. Three rotten planks. For the last forty metres every bell rings and nobody has touched a string.
+- **The sky ride** (`far`, `ride`). *Not in the brief.* The old man's lamp was a thing to be shot at and put out. Now he wants something: three of his men sit in a cabin over the lake that moves only if somebody gets into the other one. Halfway the rope slips, and both cabins hang side by side while it passes underneath, seen whole for the first and only time. Then one depends on him to wind them back, and he does. Why this: the mission had no height and nobody one could take pity on, and the closing film (the lamp goes out, a second one lights up in the lake) hurts more after it. The town had such a ride over this spring once.
+- **The last one** (`call`, in `call.ts`). *Not in the brief.* They have come to put the lamp out, and somebody still steers by it: the old skipper, who has been taking people across all morning. He knocks, and it has to burn. A small bell rings, and it has to be dark. The third time both come at once. Left burning, a boat of theirs lands; left dark, he drifts for two minutes and finds the shore by himself. Danger shows itself once more after the hall, and "put it out" weighs something.
+
+**It is met before it is seen:** the lamp that follows (lake), the back past the roof light (hall), what breathes in the pit, the curtain that wakes, the planks. Whole only from the cabin.
+
+**The curve.** Up to the big moment at two and a half minutes, down to nothing on the water, a slow climb through the light into the theatre, one short run at the end of the walk, and then height and silence. Danger here is mostly a thing and not men. The tool counts men, so its red line stays low.
+
+| Straight through | before | now |
+|---|---|---|
+| minutes | 4:01, 4:05 with seeds 1 and 2 (6:57 on the Mac) | 8:43 to 11:20, mean 9:52, with seeds 1 to 6, here; not measured on the Mac yet |
+| acts | 5 | 11 |
+| kinds of play | driving, sneaking | pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding, signalling |
+| longest of one kind | the lake | the theatre, up to 2:25 |
+| longest nothing | 6 s, 4 s | 27 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
+
+**Under water** also at the first two bells and in the narrows: nobody sees whoever is down there, so one can come up behind the men who ring, or pass below the two boats. Without hurry the way over the seats takes 67 % of a breath, the one through the pit 81 %, from her box to the iron and on to the air 61 %.
+
+Nobody can be lost: a pole takes 16 health, the hook 10, and never the last, whoever stays in a box is swept after the others, whoever falls off the walk finds landings or a wave, whoever jumps out of the cabin is not waited for.
 
 ## Life
 Ten small situations, in `life.ts`. It is seven in the morning on New Year's Day. Each runs without anybody, none is needed, and none of these seven men begins a fight.
@@ -45,6 +78,8 @@ Three from soldiers' days (3, 4, 10), two from the town (1, 8), two from last ni
 
 And when the room goes down the hill, everybody of theirs who did not go with it stops and looks after it, spear or tray in hand. Nobody up there has ever seen a house do that.
 
+**What their hands do** is in `hands.ts`, with the engine's gestures. The slow one sweeps up after a New Year's party. The men before the tanks pray, the rows upstairs kneel, and get up when the room begins to move. One on the stairs empties his boot for ten seconds of every thirty-eight. The guest carries his wet coat over both arms, there and back. The sounder hauls hand over hand, and steps back when it is taken from him. He who poured the cup into the lake waits on his knees for the answer. The pupil backs out of the cold, and when he floats his teacher cheers. The second man on the last pier naps. The keeper holds something small up to his lamp. The three who come home cheer. Whoever is startled needs his time to get up: that is the chance the sleeper and the boot give.
+
 ## What I studied, and what was taken
 - **Uncharted 3, the cruise ship.** The environment moves while one is on it, and turns on its side in the middle of a fight; it is simulated and played, not shown ([PlayStation Blog](https://blog.playstation.com/2011/06/06/uncharted-3-drakes-deception-e3-2011-preview/), [CGW](https://www.cgw.com/Publications/CGW/2012/Volume-35-Issue-2-Feb-Mar-2012-/Drakes-Deception.aspx), [Naughty Dog at GDC 2012](https://www.naughtydog.com/blog/naughty_dog_at_gdc_2012)). Taken: small things slide first, the floor becomes a wall, glass overhead is danger and then the way out. I found no source with exact seconds for the ballroom itself. The seconds here are our own, from what the seven players in the lab could follow.
 - **Silent Hill 2, the walk down.** It is long, nothing keeps you there and nothing happens, and that is the point ([Unwinnable](https://unwinnable.com/?p=49300), [GamesRadar](https://gamesradar.com/silent-hill-opening)). Taken: one minute, one sound beside you, no enemy.
@@ -58,4 +93,4 @@ And when the room goes down the hill, everybody of theirs who did not go with it
 - `phone: false`: nobody rings in a mission in which noise calls something.
 
 ## Not known
-Bots show that it works and that nobody can lose the moment. They do not show whether it is frightening, whether a minute of fog is long or boring, or whether anybody grasps by himself that noise now calls something else.
+Nobody has swum the theatre with his own hands yet. No bot has shown whether one sees enough down there, whether one finds the box without the arrow, or whether anybody guesses that crouch is the way down: the one who lies over the light for three seconds hears "Head down, and kick", and no screen names the key. Bots show that it works and that nobody can lose the moment. They do not show whether it is frightening, whether a minute of fog is long or boring, or whether anybody grasps by himself that noise now calls something else.
