@@ -113,6 +113,7 @@ export function finishes(tier) {
     pane = uv();
   const glass = new T.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
   glass.forceSinglePass = true;
+  glass.userData.lean = { color: 0x4a6264, opacity: 0.3 };
   const toEye = cameraPosition.sub(positionWorld).normalize();
   const incidence = normalWorld.dot(toEye).abs().clamp();
   const rim = pane.min(pane.oneMinus());
@@ -148,6 +149,7 @@ export function finishes(tier) {
   if (tier === 'high') glass.emissiveNode = nits(reflected().mul(0.25), 1);
 
   const metal = new T.MeshStandardNodeMaterial({ metalness: 0.86 });
+  metal.userData.lean = { color: 0x85888a };
   const stamp = texture(map, vec2(uv().x.add(float(instanceIndex).mul(0.318)), uv().y));
   const brushed = surfaceNoise(vec2(positionWorld.z.sub(positionWorld.x).mul(0.047), positionWorld.y.mul(5))).b;
   const soil = stamp.g.mul(0.62).add(stamp.a.mul(0.52)).add(stamp.b.mul(0.33)).clamp();
