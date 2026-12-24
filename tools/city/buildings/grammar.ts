@@ -158,10 +158,10 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const cell = plot > 4000 ? 5.5 : 4, cut = pieces(plan, cell);
   const stairAt = storeys > 1 && family !== 'deck' ? cut.map((p, i) => ({ i, p })).filter(({ p }) => !p.outline && Math.max(...p.half) >= 1.7 && Math.min(...p.half) >= 0.75).sort((p, q) => rectScore(q.p.half) - rectScore(p.p.half))[0]?.i ?? -1 : -1;
   function rectScore(h: Point) { return Math.min(h[0], h[1]) + Math.max(h[0], h[1]) * 0.3; }
-  const floors = (y: number, storey: number, thick: number, build: Panel['build'], extra: Extra, hole: boolean, laid = cut) => laid.map((p, i) => {
+  const floors = (y: number, storey: number, thick: number, build: Panel['build'], extra: Extra, hole: boolean, laid = cut, kind: 'floor' | 'roof' = 'floor') => laid.map((p, i) => {
     const along = p.half[0] >= p.half[1], room = Math.min(Math.max(...p.half) - 0.12, 1.75);
     const opening: Panel['opening'] = hole && i === stairAt ? (along ? [-room, -0.55, room, 0.55] : [-0.55, -room, 0.55, room]) : null;
-    return k.add({ kind: 'floor', build, center: [p.center[0], y - thick / 2, p.center[1]], half: [p.half[0], thick / 2, p.half[1]], storey, outline: p.outline?.flat() ?? null, opening }, extra);
+    return k.add({ kind, build, center: [p.center[0], y - thick / 2, p.center[1]], half: [p.half[0], thick / 2, p.half[1]], storey, outline: p.outline?.flat() ?? null, opening }, extra);
   });
   if (!roofless) floors(floorY, 0, floorY - slabY, 'slab', { out: 'floor', in: 'base' }, false);
   for (let n = 1; n < storeys; n++) {
@@ -357,7 +357,8 @@ export function generate(b: Source, id: number, site: Site): Generated {
 
   // Roof.
   const rise = clamp(b.groundY + ridge - eaveY, 0.35, 12), top = storeys;
-  const cover = (y: number, build: Panel['build']) => floors(y, top, build === 'slab' ? 0.3 : 0.24, build, { out: 'roof', in: 'ceiling' }, false);
+  // The client draws a roof from everywhere and a floor only from close by, so a flat roof has to say what it is.
+  const cover = (y: number, build: Panel['build']) => floors(y, top, build === 'slab' ? 0.3 : 0.24, build, { out: 'roof', in: 'ceiling' }, false, cut, 'roof');
   const roofIds: number[] = [];
   if (court.size && style.access === 'gallery') style.overhang = 1.35;
   const pitched = style.pitched !== 'flat' && plan.square && plan.wings.length > 0;

@@ -86,7 +86,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     // `line` is the middle of the strip, measured along the front of the house.
     const line = gate0 && !sideways ? (axis ? gate0.v : gate0.u) : aside % 2 ? high[axis] + 1.75 : low[axis] - 1.75, edge = facing % 2 ? high[1 - axis] : low[1 - axis], sign = facing % 2 ? 1 : -1;
     if (sideways && reach[aside] <= 3.3) return null;
-    return { axis, line, sideways, wide: gate0 && !sideways ? 2.45 : 1.45, start: (axis ? [edge - (sideways ? sign * 3 : 0), line] : [line, edge - (sideways ? sign * 3 : 0)]) as Point };
+    return { axis, line, sideways, wide: gate0 && !sideways ? 2.45 : 1.45, start: (gate0 && !sideways ? (axis ? [gate0.u, line] : [line, gate0.v]) : axis ? [edge - (sideways ? sign * 3 : 0), line] : [line, edge - (sideways ? sign * 3 : 0)]) as Point };
   })();
   const onLane = (u: number, v: number, half: number) => lane !== null && Math.abs((lane.axis ? v : u) - lane.line) < lane.wide + half && (facing === 0 ? u < lane.start[0] : facing === 1 ? u > lane.start[0] : facing === 2 ? v < lane.start[1] : v > lane.start[1]);
 
@@ -268,7 +268,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     // The postman stays in his van, so the box stands at the edge of the road, mostly beside the drive.
     if (chance(0.82)) {
       const axis = facing < 2 ? 1 : 0, at = drive !== -1 ? drive + (chance(0.5) ? 1 : -1) * 2.1 : low[axis] + (high[axis] - low[axis]) * (0.15 + r() * 0.7), edge = facing % 2 ? high[1 - axis] : low[1 - axis], from: Point = axis ? [edge, at] : [at, edge], d = roadFrom(...from);
-      if (d > 1.5) put('mailbox', from[0] + toward[0] * (d - 0.1), from[1] + toward[1] * (d - 0.1), across + Math.PI);
+      if (d > 1.5) put('mailbox', from[0] + toward[0] * (d - 0.6), from[1] + toward[1] * (d - 0.6), across + Math.PI);
     }
     const things: [YardId, 'wall' | 'yard', number, number][] = household === 'student'
       ? [['kayak', 'wall', aside, 0.42], ['grill', 'wall', back, 0.6], ['ponger', 'yard', back, 0.34], ['bikes', 'wall', aside, 0.5], ['couch', 'yard', back, 0.24], ['firepit', 'yard', back, 0.3], ['cornhole', 'yard', facing, 0.18], ['chairs', 'yard', facing, 0.3], ['cooler', 'yard', facing, 0.2], ['couch', 'yard', facing, 0.1], ['rentSign', 'yard', facing, 0.3], ['tyres', 'wall', aside, 0.14], ['ladder', 'wall', back, 0.12]]

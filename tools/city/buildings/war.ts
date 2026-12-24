@@ -80,7 +80,7 @@ export function aftermath(made: Made, meta: Uint8Array, house: number, lot: Lot 
     }
     marks.push('boarded windows');
     if (home && chance(0.5)) { lot.strew('cooler'); lot.strew('firepit'); marks.push('people behind the boards'); }
-  } else if (roll < 0.88 && (garages.length || doors.length)) {
+  } else if ((roll < 0.86 || !posts.length || !lawn) && (garages.length || doors.length)) {
     // A saint in chalk: a round head in a ring, a robe, a staff. It takes a minute and it means: leave these people alone.
     const id = garages[0] ?? doors[0], big = garages.length > 0, k = big ? 1 : 0.62, chalk = ink('plaster', '#e9e6da', 0.1), z = big ? -0.016 : -0.026, t = 0.035, at = (x: number, y: number, a: number, b: number) => box(id, x * k, y * k + (big ? 0 : 0.1), z, a * k, b * k, 0.006, chalk);
     for (let i = 0; i < 14; i++) { const q = (i / 14) * Math.PI * 2; at(Math.cos(q) * 0.27, 0.55 + Math.sin(q) * 0.27, 0.07, 0.07); if (i % 2) at(Math.cos(q) * 0.13, 0.53 + Math.sin(q) * 0.15, 0.05, 0.05); }
