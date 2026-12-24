@@ -1,0 +1,18 @@
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+05-still-water               36                  0.1                0.0          0%         0%         5     42%
+06-home-court                36                  0.5                5.0         14%         0%        16     38%
+07-high-water                36                  4.7                7.8          1%         3%        49     26%
+08-command-performance       36                  6.7                8.4          1%         0%        88     13%
+all                         144                  3.2                5.5          4%         1%        41     20%
+easy, 1 player               12                  1.9                4.1          0%         0%        40     11%
+easy, 2 players              12                  2.8                4.3          0%         0%        41     15%
+easy, 3 players              12                  1.1                5.6          0%         0%        22     24%
+easy, 4 players              12                  3.1                4.2          5%         0%        37     21%
+hard, 1 player               12                  3.3                5.1          0%         0%        53     20%
+hard, 2 players              12                  3.7                5.3          3%         0%        50     22%
+hard, 3 players              12                  3.4                8.6          9%         2%        42     21%
+hard, 4 players              12                  4.1                5.8          3%         0%        43     19%
+regular, 1 player            12                  3.0                4.5          0%         0%        51     14%
+regular, 2 players           12                  2.3                6.3          3%         3%        40     22%
+regular, 3 players           12                  2.0                6.9          9%         6%        32     24%
+regular, 4 players           12                  5.0                5.0          7%         0%        53     21%

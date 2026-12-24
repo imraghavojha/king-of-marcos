@@ -1,5 +1,48 @@
 state: ready
-step: **quad-academic, quad-nueces and quad-brazos are ready**: rooms dressed, no place, door or panel name moved. **south-admissions** and **south-chill-plant** are ready too (set `occupied` in all). Commons, Jones and Education stand unchanged since the second round; Commons only gained `furnish.py`.
+step: **measured missions 05-08, 144 games** (`balance2/`, next section). The buildings are ready as before: **quad-academic, quad-nueces and quad-brazos are ready**: rooms dressed, no place, door or panel name moved. **south-admissions** and **south-chill-plant** are ready too (set `occupied` in all). Commons, Jones and Education stand unchanged since the second round; Commons only gained `furnish.py`.
+## Measured: missions 05 to 08
+`tools/lab/downs.ts` from commit 68df7536 of `build`, in a worktree of its own after `tools/cloud/setup.sh --no-check`. Missions 05 to 08, 1 to 4 players, easy, regular, hard, seeds 1 to 3, five minutes at most. `balance2/all-05-08.txt` holds every game, `balance2/sum-05-08.txt` this table:
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+05-still-water               36                  0.1                0.0          0%         0%         5     42%
+06-home-court                36                  0.5                5.0         14%         0%        16     38%
+07-high-water                36                  4.7                7.8          1%         3%        49     26%
+08-command-performance       36                  6.7                8.4          1%         0%        88     13%
+all                         144                  3.2                5.5          4%         1%        41     20%
+easy, 1 player               12                  1.9                4.1          0%         0%        40     11%
+easy, 2 players              12                  2.8                4.3          0%         0%        41     15%
+easy, 3 players              12                  1.1                5.6          0%         0%        22     24%
+easy, 4 players              12                  3.1                4.2          5%         0%        37     21%
+hard, 1 player               12                  3.3                5.1          0%         0%        53     20%
+hard, 2 players              12                  3.7                5.3          3%         0%        50     22%
+hard, 3 players              12                  3.4                8.6          9%         2%        42     21%
+hard, 4 players              12                  4.1                5.8          3%         0%        43     19%
+regular, 1 player            12                  3.0                4.5          0%         0%        51     14%
+regular, 2 players           12                  2.3                6.3          3%         3%        40     22%
+regular, 3 players           12                  2.0                6.9          9%         6%        32     24%
+regular, 4 players           12                  5.0                5.0          7%         0%        53     21%
+```
+**Games that did not run, ended with an error or hung: none.** 144 of 144 have their GAME line, exit code 0, nothing on the error output, no `stopped`. The longest took 65 s, the mean 27 s.
+
+Are the levels three games? Checked first with 05-still-water, seed 1, two players, and a hash of players and army for every second: the level reaches the game, but **there regular and hard were the same game to the last second**; easy differed after 100 s. In 06 and 07 (seed 1, two players) regular and hard part after 5 s and 22 s. Among all 144 games the output is the same for two levels only in mission 05:
+- regular = hard: 1 player seed 2, 1 player seed 3, 2 players seed 1
+- easy = regular: 1 player seed 3 (so all three levels are alike there)
+- easy = hard: 1 player seed 3, 2 players seed 3
+
+By mission and level, downs per 10 minutes and player / damage per minute and player, 12 games each:
+
+| | easy | regular | hard |
+|---|---|---|---|
+| 05-still-water | 0.2 / 5 | 0.1 / 5 | 0.2 / 6 |
+| 06-home-court | 0.2 / 11 | 0.2 / 15 | 1.1 / 21 |
+| 07-high-water | 2.7 / 38 | 4.5 / 48 | 6.8 / 61 |
+| 08-command-performance | 5.8 / 75 | 8.2 / 101 | 6.2 / 86 |
+
+To notice, nothing repaired:
+- Mission 05 had no encounter from the director in any of its 36 games and almost no damage. That is why its levels hardly differ.
+- Mission 08 is harder on regular than on hard in these games. With three seeds that may be chance.
+- 73 of the 144 games ended before five minutes, because no objective was left: 27 of mission 05, 28 of 06, 13 of 07, 5 of 08. The table counts by minutes played.
+- Rows by crew and level add the four missions together. Bots play, so the numbers compare versions; they do not say what people feel.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
