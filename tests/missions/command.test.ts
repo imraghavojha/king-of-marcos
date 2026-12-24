@@ -541,6 +541,22 @@ test('the flap at the west ramp keeps his company below while somebody holds the
   assert.deepEqual(['bolt/open', 'bolt/shut', 'bolt/wedged'].filter((x) => !heard.includes(x)), []);
 });
 
+test('whoever goes down after a wound begins again with that wound, and with fewer men', () => {
+  const { s, g, c, heard, step, put } = evening('herald');
+  step(30 * 10);
+  for (let i = 0; i < 30 * 40 && !hits(c); i++) { put(rigs[0].hand); step(1); if (full(c) && c.prop(rigs[0].prop)!.active) pull(g, rigs[0].prop); }
+  put(areas.southDoor.center);
+  step(30 * 60, {}, () => heard.includes('castle/up'));
+  assert.ok(heard.includes('castle/up') && hits(c) === 1);
+  step(30);
+  s.do({ do: 'god', on: false });
+  for (let i = 0; i < 30 * 40 && !s.game.s.acts.retries; i++) { const p = s.game.s.players[0]; p.health = 0; p.stance = 'dead'; s.step([{ seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }] as never); }
+  assert.equal(s.game.s.acts.retries, 1, 'no restart');
+  assert.equal(s.game.runtime.id, 'herald');
+  assert.equal(hits(s.game.runtime), 1, 'the wound is gone');
+  assert.ok(spent(s.game.runtime, rigs[0].by), 'the first rope hangs there again');
+});
+
 test('crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew', () => {
   for (const crew of [1, 4]) {
     const { s, g, c, heard, step, put } = evening('herald', crew);

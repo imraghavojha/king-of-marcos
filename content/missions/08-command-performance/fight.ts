@@ -93,18 +93,23 @@ function hides(c: C) {
   if (t < 0) return;
   // It may be over while he is still behind it.
   const which = m['hides/n'];
-  if (t > 2.6 && mark(c, 'company/' + n)) company(c, n, 2 + n, 3);
+  // Each time they have had to begin again there are fewer men, and never weaker ones.
+  const again = host(c).s.acts.retries;
+  if (t > 2.6 && mark(c, 'company/' + n)) company(c, n, Math.max(1, 2 + n - again), Math.max(1, 3 - again));
   // Friends get a second lot, seven seconds later and all of them up the west ramp: that is when somebody should be at the rope of the flap.
   const more = c.players.length - 1;
   if (more > 0 && t > 9.6 && mark(c, 'company/late/' + n)) {
     const [x, y, z] = areas.dockWest.center as Vec3;
-    for (let k = 0; k < 1 + 2 * more; k++) c.act({ spawn: { unit: LATE[k], at: [x + (k % 3 - 1) * 0.9, y, z - (k > 2 ? 1 : 0)], group: 'company', fixed: true } });
+    for (let k = 0; k < Math.max(1, 1 + 2 * more - 2 * again); k++) c.act({ spawn: { unit: LATE[k], at: [x + (k % 3 - 1) * 0.9, y, z - (k > 2 ? 1 : 0)], group: 'company', fixed: true } });
     c.act({ signal: 'company/west' });
   }
   if (t < HIDES[0] || (t < HIDES[1] + 5 * more && c.alive('company') > 1)) return;
   delete m['hides'];
   c.act({ piece: 'castle/' + which, do: 'then' });
   c.act({ signal: 'castle/up' });
+  // A wound that he has stays his. Whoever goes down after this begins again from here, not from the first rope.
+  const g = host(c);
+  if (g.s.players.every((p) => p.health > 0)) g.s.checkpoint = true;
 }
 
 /** Which light burns. Somebody at a machine turns it on, and it does not go out the moment he steps aside for a weight. */
@@ -236,7 +241,7 @@ export function above(c: C) {
   if (up.length >= archers(c) || (c.counters['above'] !== undefined && since(c, 'above') < 5 - 0.75 * (c.players.length - 1))) return;
   // So many between two wounds, and fewer after a restart. Then it is quiet up there, and whoever has cleared it has really cleared it.
   const lot = 'above/lot/' + c.id + hits(c);
-  if ((c.counters[lot] ?? 0) >= Math.max(1, Math.ceil(archers(c) * 2) - g.s.acts.retries)) return;
+  if ((c.counters[lot] ?? 0) >= Math.max(1, (c.players.length < 2 ? 3 : archers(c) * 2) - 2 * g.s.acts.retries)) return;
   const m = c.counters, side = (m['above/side'] = -(m['above/side'] ?? 1)), at = stagePoint(side * HIGH, FROM, 4.35);
   if (c.near(at, 7) || !hidden(g, ...at)) return;
   m['above'] = c.tick;
