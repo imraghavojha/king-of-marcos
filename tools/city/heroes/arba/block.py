@@ -593,15 +593,6 @@ class Block(Place):
         for x, y in self.garden_trees:
             bed.put("myrtle", x, y, self.ground(x, y), size=1.7)
         bed.save(self.folder)
-        m, rnd = M(), random.Random(self.info["slug"])
-        for k in range(14):
-            x, y = rnd.uniform(-7.8, 7.8), rnd.uniform(-6.6, 6.6)
-            if abs(y) > 1.4 and abs(x) > 1.0 and not (self.garden_beds and x < 2.5 and y > -2):
-                grounds.bush(m, x, y, self.ground(x, y), rnd.uniform(0.35, 0.7), rnd.choice(["carpet#43542f", "carpet#566a3c", "carpet#6f7446"]), 7, k)
-        for x, y in self.garden_trees:
-            grounds.myrtle(m, x, y, self.ground(x, y), int(x * y), 1.7)
-        if grounds.OLD_PLANTS:
-            self.attach("garden", m, "y1.0.0", inside=False)
 
     def corridors(self, skip=()):
         """Corridor walls with a door to every flat, then the walls between flats."""

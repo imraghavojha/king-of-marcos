@@ -3,6 +3,7 @@ import { start as onLine } from '../../../src/shared/stunts.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
+import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { course, DROPS, LANDS, LIP, onSpan, PIER_AT, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
@@ -110,6 +111,12 @@ export const wayOut = (c: C): Vec3 | null => (!c.big || c.big === 'over' ? null 
 function standing(c: C): Vec3 | null {
   const car = c.counters['deck/car'];
   return car === undefined || c.players.some((p) => p.vehicle === car) ? null : [...host(c).s.vehicles[car].position];
+}
+/** Who goes down with the trestle falls nine metres. The engine forgets that for a man who is stunned, and stuns him again on every slope he lies on. */
+export function fell(c: C) {
+  if (c.tick % 10) return;
+  const g = host(c), a = g.s.army, v = a.view, own = a.groups.indexOf('trestle');
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] === own && v.y[i] < TOP - 8.5) wound(g, i, 150, [0, -4, 0], 'fall');
 }
 /** The men know what they have built it with. As soon as somebody is out on the new span, whoever is up there backs off it, and it is quiet when it cracks. */
 export function shy(c: C) {

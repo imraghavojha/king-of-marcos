@@ -18,8 +18,8 @@ const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
 /** The green tank, on the players' left. The prisoner has told everybody that it heats water. */
 export const TANK: Vec3 = [-654.3, -3.9, 225.1];
-/** One of the finished guns, on their right, and the prisoner's own bench. */
-export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.5, -4.05, 220.2];
+/** One of the finished guns, on their right, and the bench that stands between them and the prisoner. */
+export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650, -4.05, 222.4];
 export const stands: Vec3[] = [[-652.1, FLOOR, 225], [-650.8, FLOOR, 225.1], [-653.1, FLOOR, 224.4], [-649.8, FLOOR, 224.4]];
 
 export const words = {
@@ -92,8 +92,8 @@ function watched(c: C) {
   // The first time he only asks. That is the warning, and there is no second one.
   if (n['bn/eyes'] > 34 && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
   else if (n['bn/over'] !== undefined && since(c, 'bn/over') > 1.2 && n['bn/eyes'] > 26) { speak(c, words.heater); return finish(c, 'caught'); }
-  // The chain takes two seconds. He needs less than one.
-  if (c.work('chain') > 0.3) { if (mark(c, 'bn/hand')) speak(c, words.hand); else if (since(c, 'bn/hand') > 1.5) return finish(c, 'caught'); }
+  // The chain takes two seconds. He says it once, and then he is there.
+  if (c.work('chain') > 0.3) { if (mark(c, 'bn/hand')) speak(c, words.hand); else if (since(c, 'bn/hand') > 0.8) { speak(c, words.enough); finish(c, 'silent'); } }
 }
 
 /** One question after the other. A question that gets no answer costs patience, and he has three of it. */

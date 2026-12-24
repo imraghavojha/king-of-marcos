@@ -5,7 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { aboard, driven, forget, loose, own, ours, point, type Car } from './bed.ts';
 import { areas, HALVES, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
-import { spotOn } from './riders.ts';
+import { spotOn, street } from './riders.ts';
 import { nearest, track } from './wheel.ts';
 import { lines } from './lines.ts';
 
@@ -67,7 +67,11 @@ export function ready(c: C) {
 export function takes(c: C) {
   return (i: number, car: Car) => {
     if (state(c) !== HER.car || c.counters['her/car'] !== car.id || (c.counters['her/safe'] ?? 0) > c.tick) return false;
-    const g = host(c), v = g.s.army.view, id = v.id[i], { t, at } = here(c, car.position), p = spotOn(c, t, at + 1, 3.4, car.position[1]) ?? spotOn(c, t, at + 1, -3.4, car.position[1]);
+    const g = host(c), v = g.s.army.view, id = v.id[i], { t, at, side } = street(c, car);
+    // On the side he came from, and beside the car, wherever on the street that is.
+    const right = (v.x[i] - car.position[0]) * Math.cos(car.yaw) - (v.z[i] - car.position[2]) * Math.sin(car.yaw) < 0 ? -1 : 1;
+    let lane = side + right * 3.3, p = spotOn(c, t, at + 1, lane, car.position[1]);
+    if (!p) p = spotOn(c, t, at + 1, (lane = side - right * 3.3), car.position[1]);
     if (!p) return false;
     forget(c, id);
     // Clear of your bumper until he has pulled away.
@@ -76,7 +80,8 @@ export function takes(c: C) {
     [v.x[i], v.y[i], v.z[i]] = p.at;
     c.counters.her = HER.taken;
     c.counters['her/by'] = id;
-    c.counters['her/at'] = at + 2;
+    c.counters['her/at'] = at + 1;
+    c.counters['her/lane'] = lane;
     c.counters['her/pace'] = Math.max(12, car.speed + 7);
     c.counters['her/since'] = c.tick;
     c.act({ signal: 'guest/taken' });
@@ -116,7 +121,7 @@ function gallop(c: C) {
   if (counters['her/road'] !== s.t.x.length || Math.abs(counters['her/at'] - s.at) > 12) counters['her/at'] = s.at;
   counters['her/road'] = s.t.x.length;
   // At the end of the street he turns round and stands. He has run out of town.
-  const at = Math.min(s.t.x.length - 3, counters['her/at'] + run / 60), q = spotOn(c, s.t, at, Math.sin(c.tick / 40) * 1.6, v.y[i]);
+  const at = Math.min(s.t.x.length - 3, counters['her/at'] + run / 60), q = spotOn(c, s.t, at, (counters['her/lane'] ?? 0) * Math.max(0, 1 - Math.max(0, c.tick - counters['her/since'] - 60) / 60) + (clear ? Math.sin(c.tick / 40) * 1.6 : 0), v.y[i]);
   counters['her/at'] = at;
   if (q) {
     v.x[i] += (q.at[0] - v.x[i]) * 0.3;

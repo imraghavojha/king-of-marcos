@@ -7,7 +7,7 @@ const V = {
   roof: [[13, -9.5, 26.7], [15, 10, 28.5]], wide: [[-14, -21, 28.4], [17, 14, 25]], down: [[21.5, -0.4, 27], [13, 26, 14]], left: [[23, -11.5, 26.6], [-11, -4.5, 25.4]], right: [[3, -11.5, 26.6], [36, -5, 25.4]],
   bridge: [[15, 2.4, 27], [15, 11, 27]], foot: [[25.5, 12, 15.1], [15, 9.5, 21.5]], field: [[12, 0.6, 27.2], [24, 27, 13]], edge: [[13.5, -4.2, 26.75], [15.5, 11, 27.6]], back: [[7, 24, 17], [15, 11, 22]], haze: [[9, -1, 28.4], [26, 80, 20]], cover: [[14, -14.5, 26.5], [13, 8, 27.4]], under: [[19.5, 3.2, 15.2], [15, 10, 26]],
 };
-const RUN = [['comes', 'rolling', ['edge', 'field', 'down']], ['stands', 'stands', ['edge', 'field', 'wide', 'down', 'left', 'right', 'bridge', 'foot', 'back', 'cover', 'under']], ['goes', 'falls', ['edge', 'edge', 'edge', 'edge', 'edge']], ['after', 'lies', ['roof', 'down', 'wide', 'foot']]];
+const RUN = [['comes', 'rolling', ['edge', 'field', 'down']], ['stands', 'stands', ['edge', 'field', 'wide', 'down', 'left', 'right', 'bridge', 'foot', 'back', 'cover', 'under']], ['goes', 'falls', ['edge', 'edge', 'edge', 'edge', 'field', 'edge', 'field', 'edge']], ['after', 'lies', ['roof', 'down', 'wide', 'foot']]];
 const { open } = await import('../../tools/bench/page.mjs');
 const session = await open({ query: 'play&mission=13-bus-loop&tier=' + (process.env.TIER ?? 'high') + '&seed=1301', size }), { page } = session;
 try {
@@ -23,7 +23,7 @@ try {
       }, V[view]);
       await page.waitForTimeout(when === 'falls' ? (i ? 900 : 60) : 750);
       writeFileSync(`${out}/${name}-${String(i + 1).padStart(2, '0')}-${view}.png`, await page.screenshot());
-      console.log(name, view, (await state()).fall);
+      console.log(name, view, (await state()).fall, await page.evaluate(() => { const o = window.__game.ctx.scene.getObjectByName('Arena dust'), g = o?.geometry; if (!g) return 'no dust mesh'; const p = g.getAttribute('puff'), l = g.getAttribute('look'); let live = 0, most = 0, at = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > -500 && p.getW(i) > 0.01) { live++; if (l.getX(i) > most) { most = l.getX(i); at = i; } } return `dust ${live} alpha ${most.toFixed(2)} at ${[p.getX(at), p.getY(at), p.getZ(at), p.getW(at)].map((n) => n.toFixed(1))} visible ${o.visible} hour ${window.__game.ctx.environment?.hour?.toFixed(2)}`; }));
     }
   }
   console.log(JSON.stringify(await page.evaluate(() => { const r = window.__game.ctx.renderer.info.render; return { calls: r.drawCalls, triangles: r.triangles }; })));
