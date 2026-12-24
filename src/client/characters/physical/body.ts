@@ -309,11 +309,12 @@ export class Body {
     R.jointConfigureMotorPosition(n, 1, 0, 5200 * k * carries, 620 * k * carries); R.jointSetMotorMaxForce(n, 1, M * G * 1.5 * carries); T.x = 0; T.y = M * G * carries * 0.96; T.z = 0; this.force(P.pelvis, T, this.h);
     for (let a = 0; a < 3; a++) { R.jointConfigureMotorPosition(n, 3 + a, 2 * Math.asin(clamp(q2[a] * w, -1, 1)), 900 * k * turns, 95 * k * turns); R.jointSetMotorMaxForce(n, 3 + a, 330 * k * turns); }
   }
-  /** The back carries the trunk, the arms and the head as they hang now, and the neck the head: springs alone would let somebody who stoops sink ever deeper. As much as is left in him. */
+  /** The back carries the trunk, the arms and the head as they hang now, and the neck the head: springs alone would let somebody who stoops sink ever deeper. As much as is left in him.
+   *  1.9 and 1.4 are measured, not derived: with 1 he hung 15 to 20 degrees too low in every pose and at every weight, with 3 as much too high. */
   private carryTrunk(h: number) {
     const { p, mid } = this, k = this.mass / 80 * G; let x = 0, z = 0, hx = 0, hz = 0;
     for (let i = P.chest; i < UPPER; i++) { const m = MASS[i] * k; x += (mid[i * 3] - p[P.chest * 3]) * m; z += (mid[i * 3 + 2] - p[P.chest * 3 + 2]) * m; } { const m = MASS[P.head] * k; hx = (mid[P.head * 3] - p[P.head * 3]) * m; hz = (mid[P.head * 3 + 2] - p[P.head * 3 + 2]) * m; }
-    const back = +(process.env.BK??1) * this.power[P.chest] * Math.min(1, this.life) * (1 - 0.6 * smooth(0.55, 1, this.dying ? this.doom : 0)) * h, neck = +(process.env.NK??1) * this.power[P.head] * this.life * h;
+    const back = 1.9 * this.power[P.chest] * Math.min(1, this.life) * (1 - 0.6 * smooth(0.55, 1, this.dying ? this.doom : 0)) * h, neck = 1.4 * this.power[P.head] * this.life * h;
     // Weight times lever: about the axis across the way he hangs over.
     this.turn(P.chest, -z * back + hz * neck, x * back - hx * neck); this.turn(P.pelvis, z * back, -x * back); this.turn(P.head, -hz * neck, hx * neck);
   }
