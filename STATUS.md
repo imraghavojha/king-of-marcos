@@ -1,5 +1,5 @@
-state: ready
-step: build `fbde4cf7` merged, the van and the endless restart in `lean` mended: lab 43 of 43, no rule broken, `moments 09` on seeds 1 to 3 clean; the part for the third and fourth friend follows next. Everything below is still the round before
+state: working
+step: build `fbde4cf7` merged, the van and the endless restart in `lean` mended: lab 43 of 43, no rule broken. **Not clean:** `moments 09` calls "goes down" missed on seeds 2 and 3 (19 of 21), I am looking at it. (The commit before this one said clean; that was wrong.) Everything below is still the round before
 
 ## Take over
 
