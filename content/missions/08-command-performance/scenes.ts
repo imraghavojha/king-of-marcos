@@ -121,7 +121,7 @@ export function scenes(c: C) {
       const lots = Math.max(2, 5 - g.s.acts.retries), time = REAL - 18 * (5 - lots);
       if (m[k + 'event'] === undefined && w > 1) starts(c, s);
       // The next lot comes when this one is nearly beaten, or when it has had its time. Whoever is quick is through sooner.
-      const few = 2 + c.players.length, here = coming(c);
+      const few = c.players.length < 2 ? 2 : 2 + c.players.length, here = coming(c);
       for (let n = 1; n <= lots; n++) {
         const age = n < 2 ? w : since(c, k + 'wave' + (n - 1));
         if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }

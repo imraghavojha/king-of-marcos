@@ -214,7 +214,7 @@ export function coming(c: C) {
   return n;
 }
 /** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
-export const archers = (c: C) => [2, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;
+export const archers = (c: C) => [3, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;
 /** Crossbows on the gantries, once the first lot has been seen: whoever stands and fights below is stood over from above.
  * They come from behind the lighting booth, where nobody sees them, and run the length of the house before they kneel: three seconds in which everybody can see what is coming.
  * For a crew two in three carry a shield. He turns it to whoever he shoots at, so somebody else takes him from the other half of the stage. A blast or a heavy rifle does it too.
@@ -246,7 +246,7 @@ export function above(c: C) {
   if (up.length >= archers(c) || (c.counters['above'] !== undefined && since(c, 'above') < 5 - 0.75 * (c.players.length - 1))) return;
   // So many between two wounds, and fewer after a restart. Then it is quiet up there, and whoever has cleared it has really cleared it.
   const lot = 'above/lot/' + c.id + hits(c);
-  if ((c.counters[lot] ?? 0) >= Math.max(1, (c.players.length < 2 ? 3 : archers(c) * 2) - 2 * g.s.acts.retries)) return;
+  if ((c.counters[lot] ?? 0) >= Math.max(1, (c.players.length < 2 ? 5 : archers(c) * 2) - 2 * g.s.acts.retries)) return;
   const m = c.counters, side = (m['above/side'] = -(m['above/side'] ?? 1)), at = stagePoint(side * HIGH, FROM, 4.35);
   if (c.near(at, 7) || !hidden(g, ...at)) return;
   m['above'] = c.tick;
