@@ -1,20 +1,46 @@
 state: working
-step: 3 of 5, Lampasas and Taylor-Murphy have their rooms (places tests 7 of 7 each, floods running). Next: Trauth-Huffman, the rooms above the arch first
-Second task on this branch (no new branch name was given): the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. Below, the state of the first task, Old Main, is unchanged.
+step: 5 of 5, all three houses have their rooms; the comparison of tests and lab, before and after, is running
+Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. No new branch name was given, so it stays here.
+
+- **quad-lampasas: ready.** The lost property of the whole campus.
+- **quad-taylor-murphy: ready.** The long reading room through the centuries.
+- **quad-trauth-huffman: ready.** The army counts over the arch.
 
 ## Take over
-`tools/city/heroes/old-main/`, all of it. New: `props.py` (cheap things, sets), `ground.py`, `second.py`, `upstairs.py` (attic, towers, climb), `after.py`, `walks.json`, `hole.ts`, `places.test.ts` with its records, `cut.json` (seven floor pieces cut on purpose, reasons in `NOTES.md`). 119,745 triangles inside (budget 120,000), 148,746 outside as before.
+- `tools/city/heroes/quad-lampasas/`, `quad-taylor-murphy/`, `quad-trauth-huffman/`: new `rooms.py`, `kept.json`, `places.test.ts`; changed `model.py` (one call), `hero.json` (`clear`, and `cuts` in Lampasas and Trauth-Huffman), `NOTES.md`, `PLACES.md`, `lights.json`. `model.glb` has to be built again.
+- `tools/city/heroes/old-main/`: new `things.py` (furniture and lamps the three houses share), `keep.ts` (the proof), `wayin.ts`. `props.py`: writing that lies flat was mirrored and is not any more. From the first task and not in `build` yet: `hole.ts`, longer `NOTES.md` and `PLACES.md`.
+- Two things in the order could not be done as written:
+  - "Brick, windows without coloured curtains and `clear` for trees **as I wrote before**": that earlier text is not in this session and not in the repository. Taken to mean: brick shows on the room side of outer walls, no curtains anywhere, and `clear` outlines in `hero.json`.
+  - Lampasas and Trauth-Huffman were shells without any room, stair or door. The rooms are new; doors and stairs were not added, because the outside and the structure had to stay.
+
 ## Tested
-- `places.test.ts`: 5 of 5. Written before the first change.
-- `quad-kit/walk.ts old-main`: 15 of 15 routes, with the game's own movement.
-- `hole.ts`: 9 of 9. From the great room up the drummers' risers, two pistol rounds into the loose boards, into the attic, and down again.
-- Flood `--ways`, all three parts: every named place can be reached with any one door on the way shut, except the drummers' gallery, which takes a jump (`hole.ts` jumps it).
-- Tests that touch Old Main or mission 16: 168 tests, 159 pass, 9 fail, the same nine as before the change. `tests/missions/c-loft.ts` and `tests/sim/old-main.ts` crash on their first lines before and after (they ask for areas that mission 16 no longer has), so they show nothing.
-- `quad-kit/leaks.ts`: 81 of 1.2 million rays reach the sky through joints of the roof, 187 before.
-- Lab: `npm run lab -- 16 --seeds 3 --minutes 3 --budget 300`, before and after. Every player that finished 16-first-day still finishes (`pacifist` fails before and after, on the Quad). Same traffic, no new kind of broken rule. One difference: `runner`, `vandal` and `driver` now also show "soldiers stacked" in the act `king`, and `pair` no longer does. Those three played the same game, on the stairs of Old Main, where two files of soldiers follow the player and happen to halt on one landing. To see whether the rooms are to blame, 20 more games each way (four players, five seeds, own count of pairs near the house): 6 games with such a pair before (16 pairs), 5 after (6 pairs). So no worse, but the fault is still in the mission: files that halt on the stairs need more distance. `trespasser` got no turn within the 300 s after the change and was played by itself: finishes, same row as before. 16-quad: its control fails before and after with the same six rules, and nobody else gets through within 60 s of computing, so 16-quad shows nothing about these rooms.
-- Not seen: the real picture. Shapes were checked with a plain-colour renderer, so light, glow, dust and dark corners are guesses.
+TESTED
+
 ## Pictures, please
-World metres. Hour 7.9, clear, 31 December, power on, sets `court` and `occupation` shown, `after` hidden, unless a row says otherwise. Rows 17 and 18: hour 9.5, `court` and `occupation` hidden, `after` shown.
+World metres. Hour 7.9, clear, 31 December, power on, unless the row says otherwise.
+
+| # and view | Camera | Target | Question |
+|---|---|---|---|
+| N1 lampasas: the hall from the middle arch | -50.3, 0.7, 7.4 | -54.0, 0.1, 13.2 | A lost property, or a jumble? Do the lamps in the arch axes give a rhythm? |
+| N2 lampasas: corridor of coats | -38.8, 0.7, 13.4 | -57.1, 0.2, 16.0 | Alive enough? |
+| N3 lampasas: the watcher (through the roof floor's window side) | -44.0, 4.8, 11.7 | -39.4, 4.2, 7.0 | Can one read STILL AWAKE and the one marked lamp? |
+| N4 lampasas: from the plaza, at 19:00 | -53.1, 1.4, -8.2 | -50.9, 0.9, 6.9 | Seven lit arches: too bright, too dark? |
+| N5 taylor-murphy: reading room, along its whole length | -233.6, -4.5, -0.7 | -252.8, -5.5, 1.6 | Walnut: warm, or a black hole? Do the years in the floor show? |
+| N6 taylor-murphy: its last bay | -253.1, -4.5, 2.0 | -258.8, -5.1, 2.4 | White books: does the surprise land? |
+| N7 taylor-murphy: the river | -255.5, -8.2, -25.1 | -243.9, -9.5, -21.8 | Paper town on the floor. |
+| N8 taylor-murphy: the class of 1901 | -252.4, -8.2, 0.6 | -244.7, -8.9, 5.6 |  |
+| N9 taylor-murphy: printing shop | -255.4, -8.2, -15.8 | -261.3, -8.7, -23.0 | Brick with wall light. |
+| N10 taylor-murphy: arcade | -251.3, -8.2, -4.8 | -252.8, -8.3, -12.5 |  |
+| N11 trauth-huffman: the count, WENT OUT | -342.8, 7.9, 141.0 | -329.5, 7.1, 143.6 | The strokes on the neighbour's brick: legible? |
+| N12 trauth-huffman: the count, to the Quad | -335.7, 7.9, 145.6 | -336.8, 7.5, 137.6 | Signal lamp against the window. |
+| N13 trauth-huffman: behind the banners | -338.1, 11.4, 143.0 | -340.9, 10.4, 148.3 | Coats and suitcases. |
+| N14 trauth-huffman: the bunks | -329.0, 11.4, 140.4 | -337.5, 10.7, 144.2 |  |
+| N15 trauth-huffman: the long exam | -355.2, -2.2, 118.6 | -349.6, -5.0, 130.9 | The scarf; the gallery along the windows. |
+| N16 trauth-huffman: advising | -318.1, -3.7, 142.4 | -326.1, -4.3, 125.4 |  |
+| N17 trauth-huffman: the gate from the Quad, at 19:00 | -340.4, -2.4, 113.3 | -336.8, 7.0, 138.1 | Six lamps over the arch: does it look held? |
+| N18 trauth-huffman: the gate from town, at 19:00 | -331.7, -3.5, 172.7 | -335.3, 7.5, 148.0 | The same from the road; lamps in the wings a rhythm? |
+
+Still open from Old Main (rows 17 and 18: hour 9.5, `court` and `occupation` hidden, `after` shown):
 
 | # and view | Camera | Target | Question |
 |---|---|---|---|
@@ -38,10 +64,17 @@ World metres. Hour 7.9, clear, 31 December, power on, sets `court` and `occupati
 | 18 west foyer, set `after` | -27.8, 1.7, -7.0 | -23.9, 0.7, -7.9 | Two rolled banners, a broom, a sheet on the wall. |
 
 ## Needs from others
-1. `src/client/stage/campus.ts`, about line 135: circuit `court` should follow the set `court`, the way `camp` and `chapel` follow theirs. Until then its lamps burn whenever the power is on.
-2. `src/sim/hero-sets.ts`, `last`: `'old-main': { after: 0 }`, so that the morning after does not show before mission 16 says so. Not tried here.
-3. Mission 16, where the class begins: hide `court` and `occupation` and show `after` in Old Main. Until then both sets show at once; that was looked after, but the king's bed and throne stay for the class.
+1. **A decision about stairs.** Lampasas: the upper floor and the floor below the plaza have no way in; a stair needs holes in `C.f1` and `C.f2` and an opening from C into A on each floor. Trauth-Huffman: nothing leads up to the rooms over the arch; a stair needs holes in `W.f1`, `W.f2`, `W.f3`, about x 38 to 44, y -8 to 4. Both change the structure, so they were left.
+2. Mission 16: soldiers may stand in the rooms over the arch now. Places in `quad-trauth-huffman/PLACES.md`, windows in its `NOTES.md`. No mission file was touched.
+3. New light circuits: `lampasas0`, `lampasas1`, `trauth0` (over the arch), `trauth1` (ground floor), `trauth2` to `trauth4` (above). They follow the power like all others.
+4. `src/client/stage/campus.ts`, about line 135: circuit `court` should follow the set `court`, the way `camp` and `chapel` follow theirs. Until then its lamps burn whenever the power is on.
+5. `src/sim/hero-sets.ts`, `last`: `'old-main': { after: 0 }`, so that the morning after does not show before mission 16 says so. Not tried here.
+6. Mission 16, where the class begins: hide `court` and `occupation` and show `after` in Old Main. Until then both sets show at once; that was looked after, but the king's bed and throne stay for the class.
+
 ## Open
+- Trauth-Huffman is as big as the other two and Old Main together. Dressed: both rooms over the arch, the rooms beside them, the whole ground floor, two rooms at the east end below. The storeys at 5.4 and 10.0 m have lamps, one long wall and things on the sills. They are for the eye from the road.
+- The stage check says "47 panels still stand with the ground storey gone" for Trauth-Huffman: partitions on the ground slab, which rests on earth.
+- The tower of Trauth-Huffman comes down through the roof into the mess at 14.8 m. It did before.
 - Lab: soldiers of mission 16 halt inside each other on the stairs, before and after this work (see Tested).
 - The height check says 29.7 m against 28.1 m, and "4 panels still stand with the ground storey gone". The first and three of the four are old. The fourth, `ne.a`, is the new contractor's stair and stands for the same reason.
 - About 250 triangles are left inside. If a picture asks for more somewhere, something else has to go.

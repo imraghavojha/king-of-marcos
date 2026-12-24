@@ -27,6 +27,10 @@ function enter(slug: string, name: string, out: Vec3, glass: Vec3, path: Vec3[])
   const e = path[path.length - 1], a = at(); want(`${name}: in through the broken glass, to ${e.join(' ')}`, Math.hypot(a[0] - e[0], a[1] - e[1]) < 0.6 && Math.abs(a[2] - e[2]) < 0.2, a.join(' '));
 }
 enter('quad-lampasas', 'Lampasas, middle arch', [4.0, -18.5, 5.2], [4.0, -14.8, 6.5], [[4.0, -13.6, 5.2], [3.95, -11.0, 5.2]]);
+enter('quad-lampasas', 'Lampasas, from the bears to the west part', [-5.6, -3.3, 5.2], [-8.2, -3.3, 6.5], [[-9.4, -3.3, 5.2], [-11.8, -3.6, 5.2]]);
+enter('quad-lampasas', 'Lampasas, between the shelves', [0.8, -18.5, 5.2], [0.8, -14.8, 6.5], [[0.8, -13.6, 5.2], [3.95, -12.9, 5.2], [3.95, -11.3, 5.2], [8.28, -11.32, 5.2], [8.28, -9.6, 5.2]]);
 enter('quad-trauth-huffman', 'Trauth-Huffman, the long exam', [21.5, -14.2, 1.7], [26.7, -14.2, 2.8], [[27.9, -14.3, 1.96], [29.8, -14.4, 1], [31.7, -14.4, 0.6]]);
 enter('quad-trauth-huffman', 'Trauth-Huffman, advising', [15.2, -3.6, 1.5], [10.0, -3.6, 2.6], [[8.6, -3.4, 1.22], [5.2, -2.6, 0.6], [3.0, -2.6, 0.6]]);
+enter('quad-trauth-huffman', 'Trauth-Huffman, from the drill hall over the arch', [30.5, 8.0, 14.8], [26.7, 8.0, 16.8], [[25.8, 7.6, 15.7], [24.6, 5.6, 15.7], [20.6, 5.7, 15.7], [18.9, 4.4, 15.7]]);
+enter('quad-trauth-huffman', 'Trauth-Huffman, from the mess over the arch', [7.0, 4.25, 14.8], [10.0, 4.25, 16.8], [[11.2, 4.3, 15.7], [12.9, 5.6, 15.7]]);
 process.exitCode = bad ? 1 : 0;

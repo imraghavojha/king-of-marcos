@@ -93,7 +93,7 @@ def hall(b):
     kinds = (("UMBRELLAS", umbrellas), ("HATS", hats), ("INSTRUMENTS", instruments), ("BALLS", balls), ("BOOKS", books), ("TRAVELLERS", cases))
     for i, (x, (word, fill)) in enumerate(zip(PIER, kinds)):
         levels = (0.10, 1.02) if fill is umbrellas else (0.10, 0.95, 1.75) if fill in (instruments, cases) else (0.10, 0.72, 1.32, 1.88)
-        q, l = shelving(b, f"rack{i}", x, -11.15, -8.75, z, 2.42, 2, levels); fill(q, l, levels); e = Pen(q.m, x, -11.15, z, math.pi); e.box(-0.36, 0, 2.05, 0.36, 0.02, 2.45, "planks#33402f@0.15", "v-"); e.write(word, 0, 2.21, 0.10, "paint#e2cf9b@0.1", 0.023, fit=0.64, lean=0, wobble=0.3); e.write("SINCE " + ("1961", "1958", "1974", "1966", "1949", "1980")[i], 0, 2.10, 0.05, IVORY, 0.023)
+        q, l = shelving(b, f"rack{i}", x, -10.88, -8.48, z, 2.42, 2, levels); fill(q, l, levels); e = Pen(q.m, x, -10.88, z, math.pi); e.box(-0.36, 0, 2.05, 0.36, 0.02, 2.45, "planks#33402f@0.15", "v-"); e.write(word, 0, 2.21, 0.10, "paint#e2cf9b@0.1", 0.023, fit=0.64, lean=0, wobble=0.3); e.write("SINCE " + ("1961", "1958", "1974", "1966", "1949", "1980")[i], 0, 2.10, 0.05, IVORY, 0.023)
     q = Pen(b.on(-4.5, -13.6, z), 0, 0, z); q.box(-7.98, -14.48, 0, -1.2, -12.75, 0.085, "canvas#6f5c40@0.5"); q.box(-7.98, -14.98, 0, -1.2, -13.95, 0.14, OILED); q.box(-7.98, -12.75, 0, -7.25, -8.42, 0.17, OILED)  # drawing only: the lawn stands a hand higher here than the floor
     canoe(b, z)
     back = lambda x: b.wall(x, -8.3, z, N)
@@ -256,7 +256,7 @@ def describe(b):
     kinds = ("cat", "hat", "key", "star", "fish", "house", "ring", "boat", "sun")
     for i, k in enumerate(kinds): child(w, -1.45 + (i % 5) * 0.62, 1.72 - (i // 5) * 0.56, k, i, (next(r) - 0.5) * 0.14)
     b.shelf("describe.shelf", -9.0, -1.0, -8.62, 1.4, z, 1.9, 2, OAK, (-1, 0), 97); w = b.wall(-8.5, 2.9, z, E); w.write("FOUND BY DESCRIPTION", 0, 2.1, 0.09, OILED, 0.008); [w.photo(-0.5 + 0.34 * (i % 4), 1.25 + 0.36 * (i // 4), 0.02, tone=i) for i in range(8)]; [portrait(b.wall(-15.45, y, z, W), 0, 1.35, 0.5, 0.65, 60 + i) for i, y in enumerate((-3.6, -1.9, 1.7))]
-    q = b.pen(-9.2, -3.2, z); q.plant(0, 0, 0, 1.0, 0.35, 9, 10); bench(b.pen(-14.0, -4.35, z), 0, 0, 1.3)
+    q = b.pen(-9.1, -4.6, z); q.plant(0, 0, 0, 1.0, 0.35, 9, 10); bench(b.pen(-14.0, -4.35, z), 0, 0, 1.3)
 
 
 def child(w, u, h, kind, seed, askew):
