@@ -264,6 +264,8 @@ export default {
       id: 'run',
       goal: 'Get out',
       region: ['complex'],
+      // Everybody out here has a place in it. Nobody else stands about and draws the eye away.
+      quiet: true,
       beacon: way,
       arrive: [
         ...morning,
@@ -463,7 +465,8 @@ export default {
       ],
       population: [
         { id: 'cart', kind: 'guard', at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: on(575).yaw + Math.PI },
-        { id: 'fires', kind: 'camp', at: 'camp', count: [8, 9, 10, 12] },
+        // No spears here: a spear stops a car, and nobody could know.
+        { id: 'fires', kind: 'camp', at: 'camp', count: [8, 9, 10, 12], units: ['levy', 'levy', 'priest', 'penitent'] },
         { id: 'bridge', kind: 'guard', at: 'underpass', count: [5, 6, 7, 8] },
         { id: 'shop', kind: 'looters', at: 'shop', count: [3, 4, 4, 5], units: ['looter', 'levy', 'looter'] },
         { id: 'verge', kind: 'stragglers', groups: 8, count: 3 },

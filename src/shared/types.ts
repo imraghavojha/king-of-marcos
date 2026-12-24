@@ -44,6 +44,8 @@ export interface PlayerState {
   carrying?: string;
   /** The player id or person he is dragging along backwards. Pistol only, and slow. */
   dragging?: PlayerId | string;
+  /** More than one has hold of the heavy thing named in `dragging`, and it goes faster. */
+  hands?: number;
   /** The friend who is dragging him. He moves with his `velocity`, not with his own keys. */
   draggedBy?: PlayerId;
   /** Knocked off his feet. Counts down to 0, on every machine alike. */
@@ -51,6 +53,8 @@ export interface PlayerState {
   /** The hookman who has him on the rope, and since which tick. After 180 he is in their line. He turns, but the rope moves him. */
   hooked?: EntityId;
   hookedAt?: number;
+  /** What a big moment asks of him now. value: breath left, or how loose he has got. danger: how close he is to losing. 0 to 1. */
+  play?: { kind: 'chase' | 'hide' | 'hold' | 'carried' | 'ring' | 'burden'; value: number; danger: number };
   /** Weapons are down and his hand is moving to his. 0 to 1, and at 1 it is drawn. */
   reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */

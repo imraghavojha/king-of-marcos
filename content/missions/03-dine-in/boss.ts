@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { stepTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -51,6 +52,13 @@ export function rise(c: C) {
 /** Moves him over the floor of the house. Only while he hides, so that nobody but this file has a say then. */
 function towards(c: C, i: number, to: Vec3, pace: number) {
   const g = host(c), v = g.s.army.view, { land, world } = g, at: Vec3 = [v.x[i], v.y[i], v.z[i]], { counters: n } = c;
+  // His own shields make room for him.
+  const own = g.s.army;
+  for (let j = 0; j < v.count; j++) {
+    const x = v.x[j] - at[0], z = v.z[j] - at[2], d = Math.hypot(x, z);
+    if (j === i || !(own.hp[j] > 0) || d > 0.65 || Math.abs(v.y[j] - at[1]) > 1.2) continue;
+    stepTo(g, j, d > 0.05 ? [v.x[j] + x / d, v.y[j], v.z[j] + z / d] : room(-1.4, 2.6), 0.06, j);
+  }
   if (flat(at, to) < 0.35) { v.anim[i] = anim.brace; return; }
   if (c.tick % 10 === 0 || n['host/x'] === undefined) {
     const from = land.near(at, 3), goal = from < 0 ? -1 : land.near(to, 3, land.part[from]);

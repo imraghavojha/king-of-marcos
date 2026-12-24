@@ -73,6 +73,8 @@ export interface Piece {
    */
   from?: { building: number; boxes: { at: Vec3; half: Vec3; yaw?: number }[] };
   blocks: Block[];
+  /** A door: how far it swings open, in radians. `{ play: 'hold' }` moves it. */
+  hinge?: number;
   /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
   late?: true;
   keys: Key[];
@@ -160,6 +162,8 @@ export interface CourseState {
   /** Edges and lines that cannot be used, by id. */
   shut: string[];
   /** What carries people off along which line, at which tick, and whom. Without `near` everybody. */
+  /** How far doors are open: piece, 0 to 1. */
+  opens?: [piece: number, share: number][];
   /** How often somebody has just failed at this step. Every time the lips catch him from further away. */
   mercy?: number;
   /** Where the big moment is, for the camera. */
@@ -184,6 +188,7 @@ interface Placed {
   two: number;
   held: CourseState['held'][number] | undefined;
   on: Placed | null;
+  open: number;
   pose: Pose;
   solids: Solid[];
   min: Vec3;
@@ -195,6 +200,7 @@ interface Whole {
   now: number;
   state: CourseState | null;
   held: CourseState['held'] | null;
+  opens: CourseState['opens'];
   gone: number;
   min: Vec3;
   max: Vec3;
@@ -259,7 +265,7 @@ export class Course {
   private latest: (Placed | undefined)[] = [];
   /** By piece, how many ticks its keys and its `then` take. */
   private lasts: [number, number][];
-  private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
+  private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
   private slides = new Map<number, { start: number; steps: Slide[][] }>();
   /** Of the last hit. */
   distance = 0;
@@ -306,10 +312,15 @@ export class Course {
   poseAt(i: number, tick: number): Pose {
     return Number.isInteger(tick) ? this.pose(i, tick) : this.work(i, tick);
   }
+  private opened(i: number) {
+    return this.state.opens?.find((o) => o[0] === i)?.[1] ?? 0;
+  }
   private work(i: number, tick: number): Pose {
     const { keys, then, at, yaw = 0 } = this.def.pieces![i], second = this.state.thens[i];
     let key = track(keys, this.age(i, second ? Math.min(tick, second) : tick), REST);
     if (second && tick > second && then) key = track(then.keys, (tick - second) * dt, key);
+    const door = this.def.pieces![i].hinge;
+    if (door) key.turn![0] += door * this.opened(i);
     const [mx, my, mz] = key.move!, turn = rotation(...key.turn!);
     let pose: Pose = { r: yaw ? multiply(rotation(yaw, 0, 0), turn) : turn, p: [at[0] + mx, at[1] + my, at[2] + mz] };
     const { on, vehicle } = this.def.pieces![i];
@@ -334,13 +345,13 @@ export class Course {
     let one = start ? (second && second < tick ? second : tick) - start : 0, two = second ? tick - second : 0;
     one = one < 0 ? 0 : one > first ? first : one;
     two = two < 0 ? 0 : two > then ? then : two;
-    const held = def.vehicle === undefined ? undefined : state.held.find((h) => h[0] === i), on = def.on === undefined ? null : this.placed(this.index.get(def.on)!, tick);
+    const held = def.vehicle === undefined ? undefined : state.held.find((h) => h[0] === i), on = def.on === undefined ? null : this.placed(this.index.get(def.on)!, tick), open = def.hinge ? this.opened(i) : 0;
     const last = this.latest[i];
-    if (last && last.one === one && last.two === two && last.held === held && last.on === on) return last;
+    if (last && last.one === one && last.two === two && last.held === held && last.on === on && last.open === open) return last;
     const memo = this.memo[i];
     for (let k = memo.length - 1; k >= 0; k--) {
       const m = memo[k];
-      if (m.one === one && m.two === two && m.held === held && m.on === on) return (this.latest[i] = m);
+      if (m.one === one && m.two === two && m.held === held && m.on === on && m.open === open) return (this.latest[i] = m);
     }
     const pose = this.work(i, tick), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
     const solids = def.blocks.map((b): Solid => {
@@ -353,19 +364,20 @@ export class Course {
       return { r, c, h, surface: b.surface ?? 'concrete' };
     });
     if (memo.length > 40) memo.splice(0, 20);
-    const slot: Placed = { one, two, held, on, pose, solids, min, max };
+    const slot: Placed = { one, two, held, on, open, pose, solids, min, max };
     memo.push(slot);
     return (this.latest[i] = slot);
   }
   /** Nearly every question in a mission is far away from all of it. This says so at once. Two are kept: this tick and the one before. */
   private whole(tick: number): Whole {
     const { state, now, wholes } = this;
-    for (const w of wholes) if (w.tick === tick && w.now === now && w.state === state && w.held === state.held && w.gone === state.gone.length) return w;
+    for (const w of wholes) if (w.tick === tick && w.now === now && w.state === state && w.held === state.held && w.opens === state.opens && w.gone === state.gone.length) return w;
     const w = wholes[0].tick === now && wholes[0].now === now ? wholes[1] : wholes[0];
     w.tick = tick;
     w.now = now;
     w.state = state;
     w.held = state.held;
+    w.opens = state.opens;
     w.gone = state.gone.length;
     w.min[0] = w.min[1] = w.min[2] = Infinity;
     w.max[0] = w.max[1] = w.max[2] = -Infinity;

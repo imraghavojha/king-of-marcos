@@ -71,10 +71,13 @@ for (const id of ids) {
   // What lies under other clothes and never sees the sky is not drawn, except right at the edges, where cloth moves.
   const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (!['cards', 'brow', 'shell', 'glass'].includes(kindOf(t))) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
   const worn = [...new Set(solid)], seen = new Float32Array(total).fill(1), light = shadeOf(d, worn, solid); worn.forEach((v, i) => { seen[v] = light[i]; });
+  // Cloth and skin right under another garment go as well, or the coarser levels, which move every layer a little, push them through it.
+  const under = coveredBy(d, worn, solid), layers = [2, 1, 1, 0].map((rings) => inner(d, solid, under, rings));
+  const bare = (list, level) => { const o = []; for (let t = 0; t < list.length; t += 3) if (!(layers[level][list[t]] && layers[level][list[t + 1]] && layers[level][list[t + 2]])) o.push(list[t], list[t + 1], list[t + 2]); return o; };
   const shown = (list, least) => { const o = []; for (let t = 0; t < list.length; t += 3) if (Math.max(seen[list[t]], seen[list[t + 1]], seen[list[t + 2]]) > least) o.push(list[t], list[t + 1], list[t + 2]); return o; };
   const body = [], hair = [];
   for (let level = 0; level < 4; level++) {
-    const wear = shown(sets.cloth, [0.015, 0.03, 0.08, 0.12][level]), cloth = level < 1 ? wear : wear.filter((_, i) => d.layer[wear[i - (i % 3)]] !== STITCH), share = (n) => BODY[level] * 3 * n, one = (name, part) => sets[name].length ? thin(shown(sets[name], [0, 0.02, 0.05, 0.08][level]), share(part), level, d.p, traits, d.joints) : [];
+    const wear = shown(bare(sets.cloth, level), [0.015, 0.03, 0.08, 0.12][level]), cloth = level < 1 ? wear : wear.filter((_, i) => d.layer[wear[i - (i % 3)]] !== STITCH), share = (n) => BODY[level] * 3 * n, one = (name, part) => sets[name].length ? thin(shown(name === 'skin' ? bare(sets[name], level) : sets[name], [0, 0.02, 0.05, 0.08][level]), share(part), level, d.p, traits, d.joints) : [];
     const face = one('face', [0.27, 0.27, 0.22, 0.17][level]), skin = one('skin', Math.min(0.24, sets.skin.length / (sets.skin.length + sets.cloth.length) + 0.05)); body.push([...face, ...skin, ...thin(cloth, share(1) - face.length - skin.length, level, d.p, traits, d.joints), ...(level < 2 ? sets.glass : [])]);
     const cards = CARDS[level] ? shuffled(sets.cards).slice(0, CARDS[level] * 3 - (CARDS[level] * 3) % 6) : [], brow = BROWS[level] ? [...sets.brow.slice(0, 0), ...shuffled(sets.brow).slice(0, BROWS[level] * 3)] : [];
     const shell = SHELL[level] && sets.shell.length ? (sets.shell.length > SHELL[level] * 3 ? MeshoptSimplifier.simplifySloppy(new Uint32Array(sets.shell), d.p, 3, null, SHELL[level] * 3, 1)[0] : sets.shell) : []; hair.push([...cards, ...brow, ...shell]);
@@ -107,4 +110,24 @@ function shadeOf(d, source, solid) {
     for (const q of dirs) { ray.direction.set(0, 0, 0).addScaledVector(t, q[0]).addScaledVector(b, q[1]).addScaledVector(n, q[2]); ray.origin.fromArray(d.p, v * 3).addScaledVector(n, d.fold[v] > 0.5 ? 0.006 : 0.0035); const hit = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.25); open += hit ? Math.min(1, hit.distance / 0.25) ** 1.5 : 1; }
     return open / rays;
   });
+}
+
+/** 1 for every vertex that has the inside of another garment in front of it, whichever way one looks out. A crease sees the outside of its own cloth. */
+function coveredBy(d, worn, solid) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(solid), 1));
+  const bvh = new MeshBVH(g, { indirect: true }), ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), out = new Uint8Array(d.p.length / 3), cone = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [0.55 * Math.cos(i * 1.047), 0.55 * Math.sin(i * 1.047)])];
+  for (const v of worn) {
+    n.fromArray(d.n, v * 3).normalize(); t.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(); b.crossVectors(n, t); let hidden = 0;
+    for (const [x, y] of cone) { ray.direction.copy(n).addScaledVector(t, x).addScaledVector(b, y).normalize(); ray.origin.fromArray(d.p, v * 3).addScaledVector(n, 0.002); const hit = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.11); if (hit) { const [i, j, k] = [hit.face.a, hit.face.b, hit.face.c], out_ = (d.n[i * 3] + d.n[j * 3] + d.n[k * 3]) * ray.direction.x + (d.n[i * 3 + 1] + d.n[j * 3 + 1] + d.n[k * 3 + 1]) * ray.direction.y + (d.n[i * 3 + 2] + d.n[j * 3 + 2] + d.n[k * 3 + 2]) * ray.direction.z; if (out_ > 0.3) hidden++; } }
+    out[v] = hidden === cone.length ? 1 : 0;
+  }
+  return out;
+}
+/** The same without its outermost `rings`: where layers end, both stay, because they slide over each other when somebody moves. */
+function inner(d, solid, under, rings) {
+  // Corners that lie on one spot count as one, or every seam would be an edge.
+  const spot = new Map(), same = new Uint32Array(under.length); for (const v of new Set(solid)) { const k = `${Math.round(d.p[v * 3] * 2e4)},${Math.round(d.p[v * 3 + 1] * 2e4)},${Math.round(d.p[v * 3 + 2] * 2e4)}`; if (!spot.has(k)) spot.set(k, v); same[v] = spot.get(k); }
+  let now = new Uint8Array(under.length).fill(1); for (const v of new Set(solid)) if (!under[v]) now[same[v]] = 0;
+  for (let r = 0; r < rings; r++) { const next = now.slice(); for (let t = 0; t < solid.length; t += 3) { const [a, b, c] = [same[solid[t]], same[solid[t + 1]], same[solid[t + 2]]]; if (!(now[a] && now[b] && now[c])) next[a] = next[b] = next[c] = 0; } now = next; }
+  return Uint8Array.from(under, (_, v) => now[same[v]] && under[v] ? 1 : 0);
 }

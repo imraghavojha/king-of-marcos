@@ -2,9 +2,9 @@ import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
 import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import { clamp, ease, wrap } from '../characters/players/maths.ts';
-import { BONES } from './folk/data.ts';
-import { Body } from './folk/body.ts';
-import { Mind, around, type Pose } from './folk/mind.ts';
+import { BONES, FACE } from './folk/data.ts';
+import { Body, type Wish } from './folk/body.ts';
+import { Mind, around, doing, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
@@ -46,6 +46,8 @@ export async function wardrobe(bare?: ClientContext) {
   troupe = next;
 }
 
+const CLING: Wish = { clip: 'cling', arms: null, look: null, mood: [0, 0, 0, 0, 0, 0], talk: false, fade: 0.4, still: false },
+  CHEST = 9;
 const matrix = new T.Matrix4(),
   turn = new T.Quaternion(),
   upright = new T.Euler(0, 0, 0, 'YXZ'),
@@ -69,6 +71,8 @@ class Actor extends T.Object3D {
   private fresh = true;
   private rest = 0;
   private bones: T.Skeleton | null = null;
+  /** The child on somebody's arm. */
+  private kid: Seen | null = null;
   constructor(role: string) {
     super();
     this.role = role;
@@ -85,7 +89,7 @@ class Actor extends T.Object3D {
     const seed = hash(this.key + folk.who.id) % 1000003;
     this.body = new Body(troupe.motion, folk.who, seed);
     this.mind = new Mind(folk.who, seed);
-    all.set(this, { body: this.body, folk, world: new T.Matrix4(), rows: new Float32Array(BONES * 12), frame: -9, origin: -1, shade: true, grime: grime(this.key, this.role, seed), seed: (seed % 997) / 997 });
+    all.set(this, { body: this.body, folk, world: new T.Matrix4(), rows: new Float32Array(BONES * 12), frame: -9, origin: -1, shade: true, grime: grime(this.key, this.role, seed), floor: null, seed: (seed % 997) / 997 });
     return true;
   }
   say(pose: Pose, talk: boolean, carried: boolean, fall: number) {
@@ -139,6 +143,8 @@ class Actor extends T.Object3D {
     if (tipped || this.carried) matrix.copy(this.matrixWorld);
     else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
     seen.world.copy(matrix);
+    seen.floor = tipped || this.carried ? null : shown.y;
+    this.hold(seen, dt);
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;
     if (this.bones) this.read();
@@ -156,6 +162,28 @@ class Actor extends T.Object3D {
     body.update(Math.min(dt, 0.1), wish, this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
+  }
+
+  /** With the pose 'child' a child clings to the chest and goes along with it. */
+  private hold(seen: Seen, dt: number) {
+    const small = troupe!.folk.get('child');
+    if (this.pose !== 'child' || !small || seen.folk === small) {
+      this.kid = null;
+      return;
+    }
+    const seed = hash(this.key + '/child') % 1000003;
+    this.kid ??= { body: new Body(troupe!.motion, small.who, seed), folk: small, world: new T.Matrix4(), rows: new Float32Array(BONES * 12), frame: -9, origin: -1, shade: true, grime: seen.grime, floor: null, seed: 0.5 };
+    const { body } = this.kid,
+      p = seen.body.p,
+      k = seen.body.tall;
+    CLING.mood[FACE.worry] = 0.6;
+    body.update(dt, CLING, 0, this.at, this.yaw + Math.PI);
+    // Their hips at the height of the belt, a hand's breadth in front of the chest, a little to the left.
+    shown.set(p[CHEST] * k - 0.05, (p[CHEST + 1] - 0.14) * k - 0.948 * body.tall, p[CHEST + 2] * k - 0.235);
+    this.kid.world.copy(seen.world).multiply(matrix.compose(shown, turn.setFromEuler(upright.set(0, Math.PI, 0, 'YXZ')), one));
+  }
+  get company() {
+    return this.kid;
   }
 
   /** Somebody comes running: one step to the side, and back when they are past. */
@@ -225,6 +253,7 @@ class Actor extends T.Object3D {
   }
   leave() {
     all.delete(this);
+    doing.delete(this.key);
     this.body = this.mind = null;
   }
 }
@@ -242,7 +271,13 @@ function settle() {
     if (!a.parent) a.leave();
     else a.settle(dt);
   }
-  troupe.flush(all.values());
+  troupe.flush(everybody());
+}
+function* everybody() {
+  for (const [a, seen] of all) {
+    yield seen;
+    if (a.company) yield a.company;
+  }
 }
 
 /** How clean somebody is: dirt, soot, blood. Whoever lies there or was in a cell has seen worse. */
@@ -406,6 +441,7 @@ export function strike() {
   soot = 0;
   bangs.length = 0;
   speeds.clear();
+  doing.clear();
   casting.reset();
 }
 /** Everybody on stage with their body and their shape, for tests and measurements. */

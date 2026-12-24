@@ -38,6 +38,10 @@ export interface Prop {
   repeat?: boolean;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
+  /** Too heavy to lift. Whoever holds use pulls it along, slowly, and two almost twice as fast. `actions` run when it is there. */
+  heavy?: { to: Vec3 | string; /** Metres. Default 2. */ within?: number };
+  /** Open while somebody holds use, and `lasts` seconds longer (4). After `wedge` seconds of holding (8) it stays open and `actions` run. Acts only. */
+  hold?: { open: Action[]; shut: Action[]; lasts?: number; wedge?: number };
   actions: Action[];
 }
 export interface BossPhase {
@@ -72,6 +76,8 @@ export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
   | { piece: string; do: 'start' | 'then' | 'remove'; in?: number }
+  /** A piece with a hinge, wide open or shut. */
+  | { piece: string; do: 'open' | 'shut' }
   /** Pulls the view of everybody gently towards something. null ends it. */
   | { gaze: import('../shared/course.ts').Gaze | null }
   /** An edge or line can be used from now on, or no longer. */
@@ -260,6 +266,21 @@ export interface Pressure {
 }
 /** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
 export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
+/** What the players have to do in a step, when nothing collapses. `lost` names the step that follows if it goes wrong. Without it the step begins again. See plays.ts. */
+export type Play = { lost?: string } & (
+  /** The men of a group are right behind them, all the way, until everybody is at `to`. gap: metres, [2.6, 7]. */
+  | { kind: 'chase'; group: string; to: Place; gap?: [near: number, far: number] }
+  /** The group searches from place to place, a metre away. Keep still in `place`, and hold use to hold your breath. */
+  | { kind: 'hide'; group: string; place: Place; path: Place[] }
+  /** Keep a door shut: a piece with a `hinge`. Lean against it or hold use. */
+  | { kind: 'hold'; door: string; seconds: number; group?: string }
+  /** Carried off along a line of kind sweep by the first four of a group. Kick with melee, use or jump, or a friend helps. */
+  | { kind: 'carried'; group: string; line: string; who?: 'all' }
+  /** A ring of shields that gets smaller, and somebody in it to beat: the group `against`. */
+  | { kind: 'ring'; group: string; at: Place; radius: [wide: number, tight: number]; against: string; seconds?: number }
+  /** Somebody has to be carried to `to` while a group closes in. */
+  | { kind: 'burden'; group: string; person: string; to: Place }
+);
 /** One step of a big moment: warning, first hit, worse, a different worse, the finish, the look back. */
 export interface BigStep {
   id: string;
@@ -280,14 +301,16 @@ export interface BigStep {
   behind?: string;
   /** Where somebody comes in who would miss it. Default Big.late, then `stand`. */
   late?: Spot[];
-  /** Metres from the first `stand` at which somebody is missing. Default 24. */
+  /** Metres from the first `stand` at which somebody is missing. Default 24, and never in a step with something to play. */
   lost?: number;
   /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. look: one after another they stop and stare at what matters. Default fight. */
   men?: 'fight' | 'busy' | 'look' | 'flee';
   /** Weapons are down. `drawn` is the step that follows at once if somebody draws anyway. Name one, or nothing happens. */
   truce?: true;
   drawn?: string;
-  /** Only reached by a drawn weapon. */
+  /** Something to win. The next step waits for it. */
+  play?: Play;
+  /** Only reached by a drawn weapon or a lost play. */
   onlyDrawn?: true;
   /** Last step only: seconds until the moment is over. Default 8. */
   lasts?: number;

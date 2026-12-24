@@ -9,6 +9,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
 | `boss.ts` | the Quartermaster afterwards |
 | `hall.ts` | the camp, who is brought back, what follows the last word, the cook and her van, the net |
+| `life.ts` | ten small situations in the camp, which run whether anybody comes or not |
 | `lines.ts`, `places.ts` | words, places |
 | `tests/missions/dine-in.test.ts` | every way through |
 
@@ -47,13 +48,14 @@ Seconds after sitting down, one person who does nothing: first question 2 to 5, 
 | time | 1 in 11 s |
 | no answer | 1 |
 | a lie he can check: the gun, the toll road, the knocking | 2 |
+| before supper: his pennies taken, a bowl kicked | 1, 0.7 |
 | two answers that do not agree | 2.4 |
 | a hand under the table while he looks | 1.5 |
 | eyes elsewhere for 2.5 s while he asks | 0.8 |
 | on your feet, in the kitchen | 1 in 4 s, 1 in 3 s |
 | out of the door, and brought back | 2.5 |
 
-An honest answer takes 1 away, a spoonful 0.9 (four each, shared among a crew). Nodding is two swings of 0.12 rad, shaking three of 0.17, each within 0.85 s; nothing counts while walking.
+A bowl turned over gives 1 to begin with. An honest answer takes 1 away, a spoonful 0.9 (four each, shared among a crew). Nodding is two swings of 0.12 rad, shaking three of 0.17, each within 0.85 s; nothing counts while walking.
 
 **How it ends**
 
@@ -98,6 +100,27 @@ Nobody has more health, and nothing needs two at once.
 | 2 | both are asked whether there are more of them, in different words. One can leave: "washing hands" is good for 16 s, the bolt needs 13 | two files, three shields |
 | 3 | the third is asked about the toll road | three files, four shields |
 | 4 | the fourth is asked who gives the orders, and then the first is asked the same | four files |
+
+## Life
+
+After docs/LIFE.md. Rain, half past nine in the evening, an army that eats on a car park. Each one is a timetable in `life.ts` (from this second on, this man is here and does this), begins with the mission and repeats. Somebody in the way is waited for. 17 soldiers and two people from the town, none of whom ever fights. Nobody needs any of it.
+
+| | Where, and why | What goes on | What one can do | What stays |
+|---|---|---|---|---|
+| 1 `speaker` | the drive-through lane beside the kitchen. They have heard that one asks here and is fed | three take turns: bow, ask, wait. It answers, they jump, the others laugh. It is the cook in the cooler, who tells everybody how the bolt goes | listen or press the button: the bolt later takes 5 s less, and the till at the window springs open with shells in it | bread and a cup, offered to the speaker |
+| 2 `till` | the drive-up window. Last night's orders, never collected. The Quartermaster does not steal, he pays | nobody is there. Nine bags, a penny beside each, and a ticket for every order the speaker has heard since | take the money: he mentions it as you sit down, and one spoon is down sooner | bags without pennies |
+| 3 `bowls` | beside the lane. Eleven men have not come back from the toll road, and nobody has told the porter to stop | he wipes the rain out of eleven bowls, one by one, looks down the road, takes his moment, starts again | turn one over: one spoon fewer at the table. Walk through them: nearly one more | a bowl the wrong way up |
+| 4 `glow` | the pole sign. His friend cannot walk that far and has heard it is violet | he fills a bowl with the light, carries it over with both hands, and it is water. He goes back | help the friend up: both sit under it | two bowls under the sign |
+| 5 `letter` | between the fires. One of them can write | he writes, one dictates, one holds a shield against the rain. The arms sink, the ink runs, they shout. Then it is his turn | hold the shield: all three sit, and in the lane they send the riders the wrong way | the page |
+| 6 `nets` | behind the start, where nobody is meant to look. They have been told to catch four people alive | two practise. It goes on easily. It comes off badly | cut the cords: at the end the first net on each of you falls apart, the second does not | loose cords |
+| 7 `leave` | behind the house. They have had enough | one packs, one watches the corner, one does not want to after all. After 96 s they go, whoever comes | come close: they freeze, ask you with one line, and go. Shoot: they run and take everything | two coats with the boar on them, and a crossbow |
+| 8 `car` | south of the soup cart. A flat battery, two old people since noon | he queues, carries the bowl across, hands it in, waits, fetches the next | carry the second bowl: they eat together, and he has shells in the boot | two bowls on the roof |
+| 9 `tooth` | off the lane, under a lamp. Nobody in this army has ever met a dentist | she pulls, a friend holds the shoulders, the next one no longer wants to. Paid in onions | hold the light: something for the pain | a chair, onions |
+| 10 `stew` | the kitchen. He was told that it must not burn | he stirs, tastes, salts. The roof comes down and they fight next door, and he stirs | taste: something warm. Shoot the pot: steam on everybody within 3.2 m, and he runs | a pot on its side |
+
+Soldiers' days: 1, 5, 10. People of the town: 8, 9. Last night: 2, 3. Warning and help: 6, 7. Beautiful: 4. A shot in the car park, or the roof, ends 1, 3, 5, 6, 7 and 9: they run. The one with the bowl goes to his friend and stays, the old man behind his car, and the three with the letter stay if somebody has held their shield.
+
+Together: one holds the shield or the light while the others look round; one carries the soup while another asks the speaker. All of it works alone.
 
 ## Nobody walks off
 

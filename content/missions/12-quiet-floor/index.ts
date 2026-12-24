@@ -37,6 +37,8 @@ export default {
   structures,
   weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
   objectives: [],
+  // Nobody rings anybody in here.
+  phone: false,
   setup: [
     { weather: 'fog', hour: 22.25 },
     { setProp: 'switch', active: false },
@@ -98,7 +100,7 @@ export default {
     },
     {
       id: 'dark',
-      goal: 'The list',
+      goal: 'The list, seventh floor',
       region: ['high', 'low'],
       // The lower floors belong to the act before as well, so only standing up there begins it.
       enter: 'done',

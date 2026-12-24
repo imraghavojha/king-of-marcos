@@ -42,7 +42,7 @@ export function lookoutTick(g: Game) {
     const able =
       a.hp[i] > 0 && (!pose || pose === 3) && !b.engine[i] && !a.boss[i] && !(b.flags[i] & 8) && b.unit[i] !== U.dog && !a.herd[i] &&
       !a.wind[i] && !a.special[i] && !a.stun[i] && !a.flinch[i] && !a.startle[i] && !a.press[i] && !a.climb[i] && !a.thrown[i] && !a.dazed[i] && !a.panic[i] && a.deaf[i] <= s.time &&
-      (was === A.idle || was === A.brace || was === A.shieldWall || was === A.spot || was === A.point || (was === A.cheer && !a.hold[i]));
+      (was === A.idle || was === A.brace || was === A.shieldWall || was === A.spot || was === A.point);
     if (!able) {
       a.pointing[i] = 0;
       continue;

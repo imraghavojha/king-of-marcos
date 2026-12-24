@@ -1,0 +1,130 @@
+import type { Block, CourseDef, Piece } from '../../../src/shared/course.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { across, BANK, crosswise, DECK, down, inBed, LIP, WAGON } from './places.ts';
+
+// What moves in the big moment, and nothing else: the standard on their war wagon, and the bridge that breaks. All of it
+// has stood there since the first minute, and everybody has walked past it. moment.ts says when.
+
+const wood = (at: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at, half, surface: 'wood', look: 'wood', ...more });
+
+// ---- The wagon
+const w = down(WAGON);
+/** Its long side lies across the bed's middle line, its pole points at the dam. */
+const along = Math.atan2(w.dx, w.dz);
+const floor = -44.05;
+/** Metres of the standard above the wagon's floor. It looks over both banks. */
+export const MAST = 9.2;
+export const WAGON_HALF = 1.15;
+const wagon: Piece = {
+  id: 'wagon', at: [w.x, floor, w.z], yaw: along, keys: [],
+  blocks: [
+    wood([0, 0.95, 0], [WAGON_HALF, 0.09, 1.9]),
+    ...[-1, 1].map((x) => wood([x * (WAGON_HALF - 0.05), 1.25, 0], [0.05, 0.24, 1.9])),
+    wood([0, 0.6, 0], [0.1, 0.3, 1.8]),
+    // Wheels, and the pole it was pulled by.
+    ...[-1, 1].flatMap((x) => [-1.15, 1.15].map((z) => wood([x * 1.08, 0.5, z], [0.07, 0.5, 0.5]))),
+    wood([0, 0.55, -2.9], [0.06, 0.06, 1.1]),
+  ],
+};
+/** Seconds after its start in which it comes down. */
+export const FALLS = 2.3;
+const mast: Piece = {
+  id: 'mast', at: [w.x, floor + 1.04, w.z], yaw: along,
+  blocks: [
+    wood([0, MAST / 2, 0], [0.1, MAST / 2, 0.1]),
+    wood([0, MAST - 0.5, 0], [1.5, 0.06, 0.06]),
+    wood([0, MAST - 3.4, 0], [1.2, 0.05, 0.05]),
+  ],
+  keys: [
+    // Somebody runs into it. Then a rope gives, and it goes across the bed, over whoever is on that side.
+    { t: 0.25, turn: [0, 0.03, -0.05], ease: 'stop' },
+    { t: 0.8, turn: [0, 0, 0.02] },
+    { t: 1.2, turn: [0, 0.02, 0.09], ease: 'linear' },
+    { t: FALLS, turn: [0, 0.12, 1.33], ease: 'fall' },
+    { t: FALLS + 0.2, turn: [0, 0.12, 1.25], ease: 'stop' },
+    { t: FALLS + 0.45, turn: [0, 0.12, 1.34], ease: 'fall' },
+  ],
+  cues: [{ t: 0, what: 'crack', at: [0, 1, 0], energy: 0.5 }, { t: 0.9, what: 'creak', at: [0, 5, 0], energy: 0.9 }, { t: FALLS, what: 'hit', at: [0, 7, 0], energy: 0.8 }],
+};
+
+// ---- The bridge. Five lengths of it, from the west bank to the east one
+/** The engine moves a piece along the axes of the map. Here every way is written as across the pool, up, down the river. */
+const flow = ([u, y, v]: Vec3): Vec3 => { const o = across(0, 0), p = across(u, 0, v); return [p[0] - o[0], y, p[2] - o[2]]; };
+/** One length of it: planks on two beams, posts down to the bed, and a kerb so that no wheel goes over the side. */
+const length = (id: string, from: number, to: number, keys: Piece['keys'], cues: Piece['cues']): Piece => {
+  const half = (to - from) / 2;
+  return {
+    id, at: across((from + to) / 2, DECK), yaw: crosswise, keys: keys.map((key) => (key.move ? { ...key, move: flow(key.move) } : key)), cues,
+    blocks: [
+      wood([0, -0.07, 0], [half, 0.07, WIDTH]),
+      ...[-1, 1].map((z) => wood([0, -0.27, z * (WIDTH - 0.35)], [half, 0.13, 0.12])),
+      ...[-1, 1].map((z) => wood([0, 0.1, z * (WIDTH - 0.08)], [half, 0.1, 0.08])),
+      ...[-1, 1].map((z) => wood([half - 0.3, -1.5, z * (WIDTH - 0.35)], [0.11, 1.3, 0.11])),
+    ],
+  };
+};
+export const WIDTH = 1.7;
+/** Where the wave sets everybody down. */
+export const LANDS = -4.2;
+/** Seconds after the bridge begins to break in which each length is gone. */
+export const GONE = { landing: 3.6, middle: 4.9, adrift: 10.4, ramp: 13.5 };
+/** And in which the length that floats has come round to the ramp. */
+export const CLOSES = 5.2;
+const bridge: Piece[] = [
+  // The front takes this one before anybody comes by. Nobody goes back to the west.
+  length('west', -11, -6.6, [
+    { t: 0.3, move: [0.1, 0.25, 0.4], turn: [0.05, 0, 0.1], ease: 'stop' },
+    { t: 1.7, move: [0.6, -2.6, 5], turn: [0.7, 0.2, 0.8], ease: 'fall' },
+  ], [{ t: 0, what: 'hit', energy: 0.8 }, { t: 0.4, what: 'crack', energy: 0.9 }]),
+  length('landing', -6.4, -1.9, [
+    { t: 0.2, move: [0, -0.06, 0.1], turn: [0.02, 0.03, -0.02], ease: 'stop' },
+    { t: 1.2, move: [0, -0.05, 0.15], turn: [0.03, -0.03, 0.03] },
+    { t: 2.1, move: [-0.15, -0.35, 0.3], turn: [0.06, -0.12, 0.09] },
+    { t: GONE.landing, move: [-0.8, -3, 2.6], turn: [0.4, -0.5, 0.5], ease: 'fall' },
+  ], [{ t: 0, what: 'creak', energy: 0.8 }, { t: 1.2, what: 'crack', energy: 0.7 }, { t: 2.2, what: 'crack', energy: 1 }]),
+  length('middle', -1.7, 2.7, [
+    { t: 0.25, move: [0, 0.05, 0.1], turn: [-0.02, 0.02, 0.02], ease: 'stop' },
+    { t: 1.6, move: [0, -0.05, 0.2], turn: [-0.03, -0.04, -0.03] },
+    { t: 2.6, move: [0.1, -0.3, 0.4], turn: [-0.08, -0.1, 0.07] },
+    { t: 3.4, move: [0.1, -0.4, 0.5], turn: [-0.1, -0.14, 0.12] },
+    { t: GONE.middle, move: [-0.2, -3, 3.4], turn: [-0.6, -0.5, 0.6], ease: 'fall' },
+  ], [{ t: 1.5, what: 'creak', energy: 0.8 }, { t: 2.5, what: 'crack', energy: 0.8 }, { t: 3.5, what: 'crack', energy: 1 }]),
+  // Off its posts. It waits until somebody can be on it, then the river turns it out into the pool and back against the ramp.
+  length('adrift', 2.9, 7, [
+    { t: 0.25, move: [0, 0.15, 0.25], turn: [0.04, 0.05, 0.03], ease: 'stop' },
+    { t: 0.9, move: [0, -0.35, 0.6], turn: [0.08, 0.04, -0.03] },
+    { t: 2.2, move: [0, -0.3, 0.75], turn: [0.1, -0.05, 0.04] },
+    { t: 3.3, move: [-0.9, -0.46, 2.9], turn: [0.42, 0.05, -0.05] },
+    { t: 4.1, move: [-0.6, -0.38, 2.6], turn: [0.24, -0.05, 0.04] },
+    { t: CLOSES, move: [0.3, -0.44, 0.7], turn: [-0.05, 0.02, -0.03], ease: 'fall' },
+    { t: CLOSES + 0.4, move: [0.2, -0.38, 0.75], turn: [-0.03, -0.03, 0.03], ease: 'stop' },
+    { t: 8.2, move: [0.25, -0.45, 0.9], turn: [0.02, 0.04, -0.04] },
+    { t: GONE.adrift, move: [0, -3, 5.5], turn: [1.1, 0.4, 0.5], ease: 'fall' },
+  ], [{ t: 0.2, what: 'crack', energy: 1 }, { t: 2.2, what: 'crack', energy: 0.8 }, { t: 3.3, what: 'creak', energy: 0.8 }, { t: CLOSES, what: 'hit', at: [2, 0, 0], energy: 0.8 }, { t: 8.2, what: 'crack', energy: 1 }]),
+  // Its end goes into the river at once. The other one still lies on the wall of the bank.
+  length('ramp', 7.3, BANK + 0.5, [
+    { t: 0.35, turn: [0, 0.02, 0.01] },
+    { t: 0.9, move: [0.1, -0.45, 0], turn: [0, 0.03, 0.19], ease: 'fall' },
+    { t: 1.2, move: [0.1, -0.38, 0], turn: [0, 0.02, 0.16], ease: 'stop' },
+    { t: 11.4, move: [0.05, -0.46, 0.1], turn: [0.02, -0.03, 0.19], ease: 'linear' },
+    { t: GONE.ramp, move: [-2.4, -2.6, 0.9], turn: [0.15, 0.1, 0.6], ease: 'fall' },
+  ], [{ t: 0.35, what: 'crack', energy: 0.8 }, { t: 0.9, what: 'hit', at: [-2.3, 0, 0], energy: 0.7 }, { t: 11.4, what: 'crack', energy: 1 }]),
+];
+
+/** Height of somebody's feet in the river: his shoulders are out of it. */
+const AFLOAT = -43.25;
+/** The way the water goes, from the dam to the bridge, and up onto it. */
+const way: Vec3[] = [inBed(1, 0, -43.7), ...Array.from({ length: 44 }, (_, i) => inBed(5 + i * 4, 0, AFLOAT)), across(LANDS, -43, -4), across(LANDS, -42, -1.6), across(LANDS, DECK, 0)];
+/** Whoever falls off the bridge goes against the east bank, and somebody has him by the collar. */
+const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(BANK - 1.4, AFLOAT, 6), across(BANK - 0.2, LIP + 0.1, 6), across(BANK + 2.6, LIP - 0.4, 5.5)];
+
+export const RIDE = 9.5;
+export const course: CourseDef = {
+  pieces: [wagon, mast, ...bridge],
+  lines: [
+    { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6 },
+    { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8 },
+  ],
+  // The torn end of the ramp. Whoever jumps short has it in his hands, and the ranger lies on the planks above him.
+  edges: [{ id: 'ramp', on: 'ramp', a: [-2.6, 0, -1.6], b: [-2.6, 0, 1.6], out: [-1, 0], hand: 'ranger', reach: 2.2 }],
+};

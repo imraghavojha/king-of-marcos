@@ -80,7 +80,7 @@ export class Town {
         const draw = ([from, n]: Range, reach: number, least = -1): void => {
           // Clusters that lie next to each other in the index and are both in view become one call.
           let at = 0, count = 0; for (let i = from; i < from + n; i++) {
-            const o = i * 8, x0 = X + c[o + 2], y0 = c[o + 3], z0 = Z + c[o + 4], x1 = X + c[o + 5], y1 = c[o + 6], z1 = Z + c[o + 7]; const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d > reach || d <= least || !sees(seen, x0, y0, z0, x1, y1, z1)) continue;
+            const o = i * 8, x0 = X + c[o + 2], y0 = c[o + 3], z0 = Z + c[o + 4], x1 = X + c[o + 5], y1 = c[o + 6], z1 = Z + c[o + 7]; const ax = x0 > x ? x0 - x : x > x1 ? x - x1 : 0, az = z0 > z ? z0 - z : z > z1 ? z - z1 : 0, d = Math.sqrt(ax * ax + az * az); if (d > reach || d <= least || !sees(seen, x0, y0, z0, x1, y1, z1)) continue;
             if (!begun) { begun = true; if (first && !bound) { bound = true; gl.bindVertexArray(source.vao); } p.vec('uCorner', X, 0, Z); } if (count && at + count === c[o]) count += c[o + 1]; else { if (count) pass([at, count]); at = c[o]; count = c[o + 1]; }
           } if (count) pass([at, count]);
         };

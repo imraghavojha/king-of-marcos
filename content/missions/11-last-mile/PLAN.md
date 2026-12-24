@@ -1,8 +1,8 @@
-# 11 · Last Mile · January 8, noon until the light goes gold
+# 11 · Last Mile · January 8, half past two until the sun is down
 
-Thirty people are cut off in the houses on Holland Street, and one of them needs what is in the cooler before dark. The Square has a truck. Between the two lies the whole university.
+Holland Street is cut off, and somebody there needs what is in the cooler before dark. The truck on the Square will not start. When it does, it is not you who drives away with it.
 
-**What you do here and nowhere else:** you drive, for as long as you like, any way you like, through everything you have set free. It is the only mission in which you are faster than they are.
+**What you do here and nowhere else:** you drive, jump from one moving car into another, and throw people off your bed with the steering wheel. **What turns it round:** the cargo is a person. On the thieves' bed stands a wicker trunk, and it knocks.
 
 ![Plan](plan.png)
 
@@ -10,35 +10,55 @@ Thirty people are cut off in the houses on Holland Street, and one of them needs
 
 | | Place | The goal you see or hear | True when | Recreates |
 |---|---|---|---|---|
-| 1 Load up | the Square, people, a market | an engine that will not start, then does | wheels are off the Square | **Mad Max, the convoy leaves.** Everybody puts one thing on the truck. You learn the town by who waves |
-| 2 The run | three roads over or round the campus | the red water tower above the roofs, the west end | somebody is on Academy at the Rec Center | **Kingmakers, the pickup in the cavalry.** 12 to 18 m/s and hardly slowed, five to eight per pass. A gun over the door the whole time |
-| 3 The wagon wall | Academy and Read Street | carts across the road, a drum | the road is open, or you are past it | **Mad Max, the canyon.** The only gate is shut and everybody behind you knows it |
-| 4 Gold | the soccer field, Moore Street | the sun, very low, in the windscreen | somebody is on Holland Street | **Stagecoach, the flats.** Two hundred horses beside you, not behind you |
-| 5 A porch | one house on Holland | a porch light, on in daylight | the cooler is through the door | **The snowmobile's landing.** The breath *is* the ending |
+| 1 Load | the Square | a dead truck, a cooler on the steps, three prisoners on the kerb who watch how you do it | they are gone with it | **The Italian Job, the garage:** you do everything right for somebody else |
+| 2 Chase | their road, 2.8 km by the river | your own truck, always just ahead | one of you is in it | **Uncharted 4, the convoy:** barrels first, then beside them, then over |
+| 3 Run | any of three roads | the street itself, about forty metres ahead of you | you are at Academy Street, with her | **Stagecoach, the flats:** riders beside you, not behind you |
+| 4 The wagon wall | Academy and Read | five wagons in chains, a drum | *she* is past it | **Mad Max, the canyon:** the only gate is shut and everybody behind you knows it |
+| 5 Gold | Read, the soccer field, Moore | a porch light, on before dark | she is at her door and the car stands still | **Mad Max: Fury Road, the last chase:** their second truck, and he has only one idea |
+| 6 A porch | Holland Street | an engine that ticks | | The breath is the ending |
 
-**Three roads.** Over the hill: LBJ Drive, Woods Street, Comanche, the bus loop, 2.5 km, steep and narrow, Alkek and Ingram out of the window. South: Hopkins, Lindsey, Academy, 3.3 km, corners and dogs. River: University Drive, Aquarena, Sessom, 3.9 km, open, riders on both sides at full gallop. They cross three times, so you can change your mind.
+## The load has an opinion
 
-**Everything freed shows itself.** Taco steam at the Square, music at the stadium lights, people on the roof of J.C. Kellam with a bed sheet, the swimmer on the river bank, the actor who bows. Each gives one thing in passing if you slow down: fuel, a rifle, a tyre, a gate that shuts behind you.
+Mrs. Ybarra, seventy-one, of Holland Street. She set out alone for her insulin and was caught. The cooler has stood an arm's length from her trunk all the time.
 
-**The set piece you start:** the wagon wall. Through it with the truck (flat out, from the hill), or lay the brick on the pedal, propane in the bed, and jump. Or round: over the Rec Center's lawn, through Harris's yard, on foot.
+| She is | Then |
+|---|---|
+| in the trunk | it knocks, but only once nobody is standing on it |
+| on your bed | she comments on your driving |
+| across a saddle | the goal is she, not the street. Get beside him, or knock him down |
+| on the road | stop beside her, and she is in before you have opened the door |
+| with you on foot | she follows, to the nearest car or all the way |
 
-**The car is a person.** It loses a mirror, a door, the bonnet, and says so. It never simply stops. There are eleven others on the way.
+She cannot die, and nobody is punished with her. What can be lost is time and cars.
 
-**Film.** Opening, 9 s: a key, the needle does not move, dogs in the mirror. Closing, 14 s: the cooler opens, the ice has melted, a hand presses yours. Cut while the engine still ticks.
+## What can be learnt
 
-## Who lives here
-The Horse of Saint Orsola: pairs that shadow you on parallel streets, dogs at corners, a falconer who tells the others which road you took. Hay carts, a toll post, a wedding party of Pilgrims who have nothing to do with any of it.
-**New here:** a chase that runs *beside* you, the brick on the pedal, the falcon as a relay.
+| They | You see it by | Against it |
+|---|---|---|
+| throw a cask | he lifts it over his head | pull over: it goes where you were. They have four |
+| board | he stands up in the stirrups for a second | swerve into him, brake, step on it. Later: swerve hard for about a second and a half, or brake sharply |
+| reach for her | he lets go of the reins, a second and a half | do not stay level with him |
+| hold spears across half the street | from 120 m | the other half is free. A spear stops a car once, then it is broken |
+| put a wagon across half the street | from 120 m, and the goal lies on the free side | past it, or through it at 45 km/h |
+
+Riders come in turns, about every half minute: first for the bed, then for her. Between two turns nothing happens but the street.
 
 ## Somebody does the opposite
 
 | They | Then |
 |---|---|
-| walk | it is a long way, and people on the way have cars |
-| lose the truck | the cooler lies in the road. Carry it to the next car |
-| drive east | the mission has the whole town for a region. The horses follow, the light goes on sinking |
-| stop and fight | they come from both sides, and then they stop coming for a while |
-| arrive after dark | she is alive, and somebody has sat with her. It is said, not punished |
+| shoot the prisoners first | there were more of them |
+| sit in the truck while it is being started | they are put out of it |
+| never chase | the thieves wait where they can be seen |
+| wreck the truck | something with wheels stands every 400 m, and if nothing does, somebody leaves a car at the corner |
+| leave her behind | the goal is she |
+| go around the wall | that is a way. There is a lawn on both sides |
+| go on foot | she comes along |
 
 ## Four players
-One drives, one on the bed, one out of the window, one on the horse nobody believes he can ride.
+
+One drives, the others shoot from the car, and whoever is not driving can step over first. Riders come one more for each of you.
+
+## What is not proven
+
+Fun. No people have played it yet. Scripted drivers finish in just under four minutes.

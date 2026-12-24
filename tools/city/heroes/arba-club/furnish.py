@@ -1,5 +1,6 @@
 """What stands in the common building, room by room. Mission 1 fights its first gunfight here two minutes after the attack, without power, in winter break.
 
+Doors stand in the middle of their wall panel, not where DOORS in model.py has them: front 3.21, pool 3.75, west -8.48, east -0.59 and -3.56, mail 8.70.
 Every room has its own colour and floor, so that one knows where one is: lounge cream and dark teal, bar brick and clay, games room forest green,
 gym charcoal, computer room petrol, office sage, mail room straw and blue.
 
@@ -18,13 +19,13 @@ R = {"up": 0.0, "down": math.pi, "right": -math.pi / 2, "left": math.pi / 2}
 CEILING = 3.3
 # name: rectangles, wall paint, lower wall (surface, height), floor (None keeps the planks of the building)
 ROOMS = {
-    "lounge": ([(-2.93, -3.72, 8.83, 10.03)], "#d3cab6", ("boards#2a464a", 0.98), None),
-    "hall": ([(-15.63, -3.86, -2.93, 0.53), (-15.63, -6.86, -1.7, -3.86)], "#a86f52", ("boards#d0c6b0", 1.12), "tiles#6d6a64"),
-    "games": ([(-15.22, -18.48, -1.58, -7.06), (-1.58, -12.22, 0.36, -7.06)], "#3a4d40", ("boards#26332b", 0.98), "carpet#4a4840"),
-    "gym": ([(-15.63, 0.67, -3.07, 9.94), (-8.91, 9.94, -1.3, 13.57)], "#a8a59c", ("rubber#2f3135", 1.2), "rubber#33353a"),
-    "computer": ([(9.2, -7.87, 17.34, 1.13)], "#4a6a78", ("boards#cfc9ba", 0.9), "carpet#51585d"),
-    "office": ([(8.97, 1.27, 13.33, 10.03), (10.62, 10.03, 13.33, 13.41)], "#87906f", ("boards#5b4334", 0.98), "carpet#6d5a48"),
-    "mail": ([(13.47, 1.27, 17.34, 3.99), (13.47, 3.99, 20.23, 13.41)], "#c9bb92", ("boards#3e5468", 1.05), "tiles#9b978c"),
+    "lounge": ([(-2.97, -3.72, 8.83, 10.03)], "#d3cab6", ("boards#2a464a", 0.98), None),
+    "hall": ([(-15.63, -3.86, -2.97, 0.31), (-15.63, -6.89, -1.7, -3.86)], "#a86f52", ("boards#d0c6b0", 1.12), "tiles#6d6a64"),
+    "games": ([(-15.22, -18.48, -1.58, -7.03), (-1.58, -12.22, 0.36, -7.03)], "#3a4d40", ("boards#26332b", 0.98), "carpet#4a4840"),
+    "gym": ([(-15.63, 0.45, -3.11, 9.94), (-8.91, 9.94, -1.3, 13.57)], "#a8a59c", ("rubber#2f3135", 1.2), "rubber#33353a"),
+    "computer": ([(8.97, -7.87, 17.34, 1.01)], "#4a6a78", ("boards#cfc9ba", 0.9), "carpet#51585d"),
+    "office": ([(8.97, 1.15, 13.15, 10.03), (10.62, 10.03, 13.15, 13.41)], "#87906f", ("boards#5b4334", 0.98), "carpet#6d5a48"),
+    "mail": ([(13.15, 1.15, 17.34, 3.99), (13.29, 3.99, 20.23, 13.41)], "#c9bb92", ("boards#3e5468", 1.05), "tiles#9b978c"),
 }
 TRIM, DARKWOOD = "enamel#dcd7ca", "walnut#6b4a35"
 
@@ -77,61 +78,97 @@ def room_of(x, y):
 
 
 def cell(b, room):
-    return Dress(b, f"club {room}", 0).room(near=0.8)
+    return Dress(b, f"club {room}", 0).room(near=0.5)
 
 
 def linings(b):
-    """Skirting, boards with a rail, window and door casings and a cornice, on every wall face that looks into a room."""
+    """Paint, skirting, boards with a rail, casings and a cornice on every wall face that looks into a room. A wall that borders on two rooms changes between them."""
     made = set()
+    b.own_paint = True
     for name, p in list(b.panels.items()):
         if p["storey"] != 0 or p["kind"] not in ("wall", "partition") or p["size"][1] < 2 or not name.startswith(("w", "i.")):
             continue
-        W, H, T = p["size"][0] / 2, p["size"][1], p["size"][2] / 2
+        W, T = p["size"][0] / 2, p["size"][2] / 2
         c, turn = p["centre"], p["obj"].turn
-        try:
-            hole = p["obj"]["opening"]
-        except (KeyError, TypeError):
-            hole = None
+        ux, uy = math.cos(turn), math.sin(turn)
+        hole = p["obj"].get("opening")
         z0 = -c.z  # the floor in the panel's own axes
         for side in ((1, -1) if p["kind"] == "partition" else (-1,)):
-            nx, ny = -math.sin(turn) * side, math.cos(turn) * side
-            room = room_of(c.x + nx * (T + 0.35), c.y + ny * (T + 0.35))
-            if not room:
-                continue
-            low, high = ROOMS[room][2]
-            s, n = Skin(), (0, side, 0)
-            f = side * T  # the face of the wall
+            nx, ny = -uy * side, ux * side
+            # Which room each stretch looks into
+            steps = max(2, round(2 * W / 0.04))
+            at = [room_of(c.x + ux * u + nx * (T + 0.12), c.y + uy * u + ny * (T + 0.12)) for u in (-W + 2 * W * (i + 0.5) / steps for i in range(steps))]
+            spans, k = [], 0
+            while k < steps:
+                q = k
+                while q < steps and at[q] == at[k]:
+                    q += 1
+                if at[k]:
+                    spans.append((-W + 2 * W * k / steps, -W + 2 * W * q / steps, at[k]))
+                k = max(q, k + 1)
+            for lo, hi, room in spans:
+                _, colour, (low, high), _ = ROOMS[room]
+                s, n, f = Skin(), (0, side, 0), side * T
 
-            def slab(x0, x1, za, zb, deep, spec, skip=""):
-                a, e = sorted((f, f + side * deep))
-                s.box((x0, a, z0 + za), (x1, e, z0 + zb), spec, skip + ("s" if side > 0 else "n") + "b" * (za == 0))
-            door = hole and hole[1] < z0 + 0.3
-            runs = [(-W, hole[0] - 0.07, None), (hole[2] + 0.07, W, None)] if door else [(-W, hole[0] - 0.07, None), (hole[0] - 0.07, hole[2] + 0.07, hole[1] - z0 - 0.06), (hole[2] + 0.07, W, None)] if hole else [(-W, W, None)]
-            for x0, x1, cap in runs:
-                if x1 - x0 < 0.03:
+                def slab(x0, x1, za, zb, deep, spec, skip=""):
+                    x0, x1 = max(x0, lo), min(x1, hi)
+                    if x1 - x0 > 0.01:
+                        a, e = sorted((f, f + side * deep))
+                        s.box((x0, a, z0 + za), (x1, e, z0 + zb), spec, skip + ("s" if side > 0 else "n") + "b" * (za == 0))
+
+                def sheet(x0, x1, za, zb, off, spec, ao=None):
+                    if ao is None:  # darker towards the ceiling, the same at one height on every piece of wall
+                        if za < 2.3 < zb:
+                            sheet(x0, x1, za, 2.3, off, spec)
+                            za = 2.3
+                        ao = [1 - 0.25 * max(0, v - 2.3) for v in (za, za, zb, zb)]
+                    x0, x1 = max(x0, lo), min(x1, hi)
+                    if x1 - x0 > 0.01 and zb - za > 0.01:
+                        y = f + side * off
+                        pts = [(x0, y, z0 + za), (x1, y, z0 + za), (x1, y, z0 + zb), (x0, y, z0 + zb)]
+                        s.quad(pts, n, spec, [(q[0] + W, q[2] - z0) for q in pts], ao)
+                door = hole and hole[1] < z0 + 0.3
+                trim = TRIM if room not in ("games", "office") else DARKWOOD
+                paint = f"wallpaint{colour}"
+                runs = [(lo, hi, None)] if not hole else [(lo, hole[0], None), (hole[2], hi, None)] if door else [(lo, hole[0], None), (hole[0], hole[2], hole[1] - z0), (hole[2], hi, None)]
+                for x0, x1, cap in runs:
+                    top = min(high, cap - 0.06) if cap else high
+                    sheet(x0, x1, 0.12, top, 0.010, low, (0.62, 0.62, 1, 1))
+                    slab(x0, x1, 0, 0.13, 0.022, "enamel#26282b" if room in ("gym", "games") else TRIM, "we")
+                    if not cap:
+                        slab(x0, x1, top - 0.01, top + 0.045, 0.026, trim, "we")
+                        sheet(x0, x1, top, CEILING, 0.006, paint)
+                if hole:
+                    a, z, e, t = hole[0], max(0, hole[1] - z0), hole[2], hole[3] - z0
+                    sheet(a, e, t, CEILING, 0.006, paint)
+                    for q in ((a - 0.075, a, z, t), (e, e + 0.075, z, t), (a - 0.075, e + 0.075, t, t + 0.075)):
+                        slab(*q, 0.026, TRIM)
+                    if not door:
+                        slab(a - 0.1, e + 0.1, z - 0.035, z, 0.09, TRIM)
+                slab(lo, hi, CEILING - 0.09, CEILING, 0.035, TRIM, "we")
+                key = s.save()
+                if key:
+                    made.add(key)
+                    cell(b, room).raw(key, c.x, c.y, c.z, turn, name, depth="big")
+    print(f"linings: {len(made)} shapes")
+
+
+def ceilings(b):
+    """Smooth paint in the rooms people are proud of, lay-in tiles in the others."""
+    for name, (lo, hi) in b.spans.items():
+        if name[0] != "c":
+            continue
+        for room, (rects, *_) in ROOMS.items():
+            s = Skin()
+            for x0, y0, x1, y1 in rects:
+                a, q, e, f = max(lo[0], x0), max(lo[1], y0), min(hi[0], x1), min(hi[1], y1)
+                if e - a < 0.02 or f - q < 0.02:
                     continue
-                top = min(high, cap) if cap else high
-                y = f + side * 0.010
-                pts = [(x0, y, z0 + 0.12), (x1, y, z0 + 0.12), (x1, y, z0 + top), (x0, y, z0 + top)]
-                s.quad(pts, n, low, [(q[0] + W, q[2] - z0) for q in pts], (0.62, 0.62, 1, 1))
-                slab(x0, x1, 0, 0.13, 0.022, TRIM if room not in ("gym", "games") else "enamel#26282b", "we")
-                if not cap:
-                    slab(x0, x1, top - 0.01, top + 0.045, 0.026, TRIM if room not in ("games", "office") else DARKWOOD, "we")
-                    slab(x0, x1, CEILING - 0.09, CEILING, 0.035, TRIM, "we")
-                else:
-                    slab(x0, x1, CEILING - 0.09, CEILING, 0.035, TRIM, "we")
-            if door:
-                slab(hole[0] - 0.07, hole[2] + 0.07, CEILING - 0.09, CEILING, 0.035, TRIM, "we")
-            if hole and not door:
-                a, z, e, t = hole[0], hole[1] - z0, hole[2], hole[3] - z0
-                for q in ((a - 0.075, a, z, t), (e, e + 0.075, z, t), (a - 0.075, e + 0.075, t, t + 0.075)):
-                    slab(*q, 0.022, TRIM)
-                slab(a - 0.1, e + 0.1, z - 0.035, z, 0.09, TRIM)
+                pts = [(a, q), (e, q), (e, f), (a, f)]
+                s.quad([(u - lo[0], v - lo[1], 0) for u, v in pts], (0, 0, -1), "wallpaint#cbc5b7" if room in ("lounge", "games") else "acoustic#c9c7be", pts, (0.85,) * 4)
             key = s.save()
             if key:
-                made.add(key)
-                cell(b, room).raw(key, c.x, c.y, c.z, turn, name, depth="big")
-    print(f"linings: {len(made)} shapes")
+                cell(b, room).raw(key, lo[0], lo[1], CEILING - 0.006, 0.0, name, depth="big")
 
 
 def floors(b):
@@ -196,7 +233,7 @@ def drapes(d, x, y, face, tint, wide=0.98, torn=False):
         d.wall("curtain_side", x + u * c, y + u * s, face, 0.0, scale=1.2, tint=tint, depth="big", **(dict(ry=9, rx=0) if torn and q > 0 else {}))
 
 
-def battery(b, d, x, y, face, reach=11, candela=260):
+def battery(b, d, x, y, face, reach=11, candela=700):
     """An emergency light over a door: the only light that stays once the power is gone."""
     d.wall("emergency_light", x, y, face, depth="big")
     fx, fy = -math.sin(face), math.cos(face)
@@ -210,7 +247,7 @@ def exit_(d, x, y, face):
 
 def lounge(b, down):
     d = cell(b, "lounge")
-    W, E, S_, N = -2.93, 8.83, -3.72, 10.03
+    W, E, S_, N = -2.97, 8.83, -3.72, 10.03
     # Television wall, sofas round a rug. The back of the long sofa is the edge of the way from the front doors to the pool.
     for y in (4.5, 5.7, 6.9):
         d.wall("slat_wall", W, y, R["right"], depth="big")
@@ -257,7 +294,6 @@ def lounge(b, down):
     q.add("parcel_small", 0.6, 0.2, 0.41, turn=15)
     d.put("chair_task", 7.75, 7.55, 2.2, z=0.3, rx=84, depth="big")
     d.put("papers_floor", 5.75, 7.75, 0.6, scale=1.15)
-    d.put("drawer_cabinet", 8.4, N - 0.26, R["down"], solid=(1.14, 0.48, 1.88), back=-0.24, loose=True, depth="big", scale=0.6)
     # Flats to let, on the long wall between the two doors
     for i, (n, y) in enumerate((("framed_plan_a", 1.15), ("framed_plan_b", 1.95), ("framed_plan_c", 2.75))):
         d.wall(n, E, y, R["left"], 0.0, depth="big", **(dict(ry=0) if i != 1 else dict(ry=-7)))
@@ -284,26 +320,26 @@ def lounge(b, down):
     d.put("Ottoman_01", 0.35, -2.55, 0.4, z=0.31, rx=90, depth="big")
     # The short wall beside the gym
     d.wall("notice_board", W, 1.35, R["right"], depth="big")
-    d.wall("wall_clock", 4.2, S_, R["up"], 2.35, scale=1.5)
-    d.wall("hanging_picture_frame_01", 4.55, S_, R["up"], 1.25)
-    d.wall("hanging_picture_frame_02", 5.35, S_, R["up"], 1.45)
-    d.wall("photos_wall", 3.75, N, R["down"], 1.75)
-    d.wall("switch", 3.35, N, R["down"])
+    d.wall("wall_clock", 3.75, S_, R["up"], 2.55, scale=1.4)
+    d.wall("hanging_picture_frame_01", 5.5, S_, R["up"], 1.25)
+    d.wall("hanging_picture_frame_02", 1.95, S_, R["up"], 1.45)
+    d.wall("hanging_picture_frame_03", 1.72, N, R["down"], 1.4, scale=1.4)
+    d.wall("switch", 4.6, N, R["down"])
     for x, torn in ((0.29, False), (6.11, True), (9.02 - 1.2, None)):
         if torn is not None:
             drapes(d, x, N, R["down"], "#6f3a30", torn=torn)
-    drapes(d, -0.23, S_, R["up"], "#6f3a30")
-    drapes(d, 7.3, S_, R["up"], "#6f3a30")
+    drapes(d, 0.21, S_, R["up"], "#6f3a30")
+    drapes(d, 7.29, S_, R["up"], "#6f3a30")
     for x in (0.29, 6.11):
         d.wall("garland", x, N, R["down"], 3.12, depth="big", scale=1.1)
-    d.wall("wreath", 3.35, N, R["down"], 0.62)
-    d.put("easel_sign", 3.75, 8.95, 0.5, z=0.24, rx=80, depth="big")
+    d.wall("wreath", 3.21, N, R["down"], 1.32)
+    d.put("easel_sign", 0.75, 7.75, 0.5, z=0.24, rx=80, depth="big")
     d.put("umbrella", 1.15, 9.6, 2.0, tint="#28464a")
     # The broken front to the pool
-    for x in (-0.23, 7.3):
+    for x in (0.21, 7.29):
         d.wall("glass_jag", x, S_ - 0.1, R["up"], 0.75, depth="big")
         d.put("glass_floor", x, S_ + 0.1, 0.0)
-    d.put("glass_floor", 2.62, S_ + 0.1, 0.0, depth="home")
+    d.put("glass_floor", 3.75, S_ + 0.1, 0.0, depth="home")
     d.put("glass_few", 5.6, -2.2, 0.4)
     d.put("glass_few", 0.4, -1.4, 2.0)
     d.put("leaves", 1.9, -3.2, 0.3)
@@ -311,10 +347,15 @@ def lounge(b, down):
     for x, y in ((-0.6, 1.0), (6.6, 5.0), (2.2, 8.6)):
         d.ceiling("sprinkler", x, y, CEILING, depth="small")
     d.ceiling("smoke_alarm", 2.4, 2.0, CEILING)
-    for x, y in ((2.62, -3.2), (2.0, 9.4), (8.35, 6.15)):
+    for x, y in ((3.75, -3.2), (3.21, 9.4), (8.35, 6.15)):
         exit_(d, x, y, R["left"] if x > 8 else 0.0)
-    battery(b, d, 7.35, N, R["down"], 13, 330)
-    battery(b, d, W, 2.9, R["right"], 10, 200)
+    battery(b, d, 7.55, N, R["down"], 13, 990)
+    battery(b, d, W, 2.9, R["right"], 10, 600)
+    # On the lanes only what one walks over
+    d.put("rug_round", 5.2, 0.7, 0.3, depth="big")
+    d.put("entry_mat", 3.21, 9.2, 0.0, depth="big")
+    d.put("entry_mat", 3.75, -2.75, 0.04, depth="big")
+    d.wall("hanging_picture_frame_02", 8.1, N, R["down"], 1.5)
     # Beams, one piece to a ceiling slab
     for name, p in b.panels.items():
         if name.startswith("c3."):
@@ -326,19 +367,19 @@ def lounge(b, down):
                     s.box((a, -0.09, -0.17), (x1 - x0, 0.09, 0.0), "walnut#5b4030", "t")
                     d.raw(s.save(), x0, y, CEILING, 0.0, name, depth="big")
     m = Prints(d, b.floor_at(2.6, -2.0, 0))
-    m.add("mark_wet", 2.6, -3.0, 2.6, 1.7)
+    m.add("mark_wet", 3.75, -3.0, 2.6, 1.7)
     m.add("mark_wet", 5.7, 7.6, 1.5, 1.1, 1.0)
     m.add("mark_dirt", 2.3, 3.0, 2.6, 7.0)
     m.add("mark_dirt", 6.2, -0.8, 5.0, 2.0)
-    m.walk([(2.9, -3.2), (4.4, 0.6), (7.0, 5.4), (8.5, 6.1)])
-    m.walk([(2.2, -3.2), (2.0, 1.0), (2.1, 8.8)])
+    m.walk([(3.9, -3.2), (4.3, 0.6), (7.0, 5.4), (8.5, 6.1)])
+    m.walk([(3.4, -3.2), (2.6, 1.0), (3.1, 9.2)])
     m.walk([(2.0, -2.6), (-2.6, -1.2)])
     m.done()
 
 
 def hall(b, down):
     d = cell(b, "hall")
-    S_, N, W = -6.87, 0.53, -15.2
+    S_, N, W = -6.89, 0.31, -15.2
     # Brick behind the bar
     for name, p in b.panels.items():
         if name.startswith("i.games."):
@@ -410,7 +451,7 @@ def hall(b, down):
     d.wall("garland", -7.5, S_ + 0.03, R["up"], 2.75, depth="big")
     exit_(d, -12.55, -6.2, 0.0)
     exit_(d, -3.6, -1.6, R["left"])
-    battery(b, d, -3.95, N, R["down"], 12, 240)
+    battery(b, d, -3.95, N, R["down"], 12, 720)
     for x in (-13.0, -5.0):
         d.ceiling("sprinkler", x, -2.0, CEILING, depth="small")
     m = Prints(d, b.floor_at(-6.0, -2.0, 0))
@@ -422,7 +463,7 @@ def hall(b, down):
 
 def games(b, down):
     d = cell(b, "games")
-    N, W, S_ = -7.07, -15.21, -18.47
+    N, W, S_ = -7.03, -15.21, -18.47
     p = d.put("pool_table", -8.6, -13.0, R["up"], solid=(2.5, 1.4, 0.84), label="billiards", health=1800, depth="big")
     d.put("rug", -8.6, -12.3, R["left"], scale=1.9, depth="big")
     for x, y in ((-6.6, -11.0), (-10.4, -14.4), (-6.1, -11.3)):
@@ -450,7 +491,7 @@ def games(b, down):
         for a in (0.4, 2.6):
             d.put("metal_stool_01", x + 0.62 * math.cos(a + i), y + 0.62 * math.sin(a + i), a)
     d.put("metal_stool_01", -4.6, -10.3, 1.0, z=0.18, rx=90, depth="big")
-    for x in (-13.0, -9.76, -6.3, -2.96):
+    for x in (-13.62, -10.14, -6.66, -3.18):
         drapes(d, x, S_, R["up"], "#8a7440")
     for y in (-17.17, -14.27, -11.38):
         drapes(d, W, y, R["right"], "#8a7440")
@@ -460,19 +501,19 @@ def games(b, down):
     d.wall("bulb_string", -8.0, N, R["down"], 2.95, depth="big")
     d.wall("bulb_string", -6.0, N, R["down"], 2.95, depth="big")
     d.put("papers_floor", -12.4, -9.4, 1.0, scale=0.8)
-    d.put("leaves", -14.6, -9.6, 0.2)
+    d.put("leaves", -14.6, -8.5, 0.2)
     exit_(d, -2.2, -13.92, R["left"])
-    exit_(d, -14.5, -9.6, R["left"])
-    battery(b, d, -12.55 + 1.25, N, R["down"], 13, 260)
+    exit_(d, -14.5, -8.48, R["left"])
+    battery(b, d, -12.55 + 1.25, N, R["down"], 13, 780)
     m = Prints(d, b.floor_at(-10.0, -9.6, 0))
-    m.add("mark_dirt", -8.0, -9.4, 12.0, 1.8)
-    m.walk([(-14.6, -9.6), (-10.0, -9.4), (-2.4, -13.4)])
+    m.add("mark_dirt", -8.0, -8.9, 12.0, 1.8)
+    m.walk([(-14.6, -8.5), (-10.0, -9.0), (-2.4, -13.4)])
     m.done()
 
 
 def gym(b, down):
     d = cell(b, "gym")
-    N, W, S_, E = 9.94, -15.24, 0.67, -3.07
+    N, W, S_, E = 9.94, -15.24, 0.45, -3.11
     for i in range(4):
         d.put("treadmill", -13.7 + i * 1.45, N - 0.12, R["down"], solid=(0.85, 1.9, 0.4), label=f"treadmill {i}", depth="big")
     for i, x in enumerate((-12.7, -9.9)):
@@ -481,7 +522,7 @@ def gym(b, down):
     # Mirrors behind the weights
     for x in (-13.7, -12.2, -10.7, -9.2, -7.7):
         s = Skin()
-        s.box((-0.735, 0, 0), (0.735, 0.012, 1.9), "enamel#b9c2c2&0.92", "s")
+        s.box((-0.735, 0, 0), (0.735, 0.012, 1.9), "enamel#8d999b&0.95", "s")
         d.wall(s.save(), x, S_, R["up"], 0.42, depth="big")
     d.wall("gym_rules", E, 7.2, R["left"], depth="big")
     d.wall("poster_lift", E, 5.6, R["left"], 1.35, depth="big", scale=1.2)
@@ -498,12 +539,12 @@ def gym(b, down):
     d.put("water_cooler", E, 9.55, R["left"], solid=(0.34, 0.34, 1.35), loose=True, depth="big")
     d.wall("wall_clock", E, 6.4, R["left"], 2.4, scale=1.4)
     exit_(d, -5.65, 1.2, 0.0)
-    battery(b, d, E, 3.95, R["left"], 13, 260)
+    battery(b, d, E, 3.95, R["left"], 13, 780)
 
 
 def computer(b, down):
     d = cell(b, "computer")
-    N, S_, W, E = 1.13, -7.87, 8.97, 17.34
+    N, S_, W, E = 1.01, -7.87, 8.97, 17.34
     for i, x in enumerate((10.6, 12.35, 14.1, 15.85)):
         t = d.put("desk_oak", x, S_ + 0.04, R["up"], solid=(1.25, 0.64, 0.75), label=f"pc {i}", scale=1.0)
         t.add("monitor_off" if i != 2 else "monitor_cad", 0.0 if i != 1 else 0.1, 0.12, 0.75, turn=(0, 14, -6, 4)[i])
@@ -517,29 +558,29 @@ def computer(b, down):
     t.add("classic_laptop", -0.5, 0.0, 0.79, turn=20, scale=0.7)
     t.add("books_pile", 0.55, 0.0, 0.79, turn=30)
     t.add("exam", 0.1, 0.1, 0.792, rx=90, turn=12)
-    d.put("copier", E, -4.3, R["left"], solid=(0.62, 0.62, 1.1), loose=True, depth="big")
-    d.put("papers_floor", 15.9, -4.3, 0.3, scale=0.85)
-    d.put("cardboard_box_01", E - 0.35, -5.2, 0.2)
+    d.put("copier", E, -5.35, R["left"], solid=(0.62, 0.62, 1.1), loose=True, depth="big")
+    d.put("papers_floor", 15.9, -5.2, 0.3, scale=0.85)
+    d.put("cardboard_box_01", E - 0.35, -6.2, 0.2)
     d.wall("whiteboard", 10.7, N, R["down"], depth="big")
     d.put("shelf_books", 12.1, N, R["down"], solid=(0.8, 0.28, 1.8), loose=True, depth="big")
     d.put("shelf_books", 12.95, N, R["down"], solid=(0.8, 0.28, 1.8), loose=True, depth="big")
     d.put("potted_plant_02", 16.7, 0.55, 0.4, depth="big")
-    d.wall("poster_space", E, -3.35, R["left"], 1.4, depth="big")
+    d.wall("poster_space", E, -2.08, R["left"], 1.4, depth="big")
     d.wall("framed_plants", W, -2.75, R["right"], 0.1, depth="big")
     for x in (10.45, 13.25, 16.05):
         drapes(d, x, S_, R["up"], "#8d9ba0", torn=x > 16)
-    d.put("glass_few", 16.6, -2.2, 1.6)
-    exit_(d, 16.6, -2.1, R["left"])
-    battery(b, d, 14.75 - 1.15, N, R["down"], 11, 240)
+    d.put("glass_few", 16.6, -0.9, 1.6)
+    exit_(d, 16.6, -0.6, R["left"])
+    battery(b, d, 14.75 - 1.15, N, R["down"], 11, 720)
     m = Prints(d, b.floor_at(13.0, -2.0, 0))
-    m.walk([(16.8, -2.1), (9.4, -1.2)])
-    m.walk([(16.6, -1.8), (14.8, 0.8)])
+    m.walk([(16.8, -0.7), (9.4, -1.1)])
+    m.walk([(16.6, -3.4), (14.8, 0.6)])
     m.done()
 
 
 def office(b, down):
     d = cell(b, "office")
-    W, E, S_ = 8.97, 13.33, 1.27
+    W, E, S_ = 8.97, 13.15, 1.15
     d.put("rug", 11.1, 9.9, R["up"], scale=1.2, depth="big")
     t = d.put("metal_office_desk", 11.2, 9.3, R["down"], solid=(2.0, 0.94, 0.79), back=-0.47, label="office desk", health=1500, depth="big")
     t.add("monitor_off", 0.4, -0.15, 0.79, turn=196)
@@ -571,7 +612,7 @@ def office(b, down):
     drapes(d, 12.12, 13.41, R["down"], "#6d5a48")
     drapes(d, 10.62, 11.86, R["right"], "#6d5a48", torn=True)
     exit_(d, 9.45, 6.15, R["left"])
-    battery(b, d, E, 5.85, R["left"], 11, 240)
+    battery(b, d, E, 5.85, R["left"], 11, 720)
     m = Prints(d, b.floor_at(10.5, 6.0, 0))
     m.walk([(9.3, 6.1), (12.9, 6.9)])
     m.done()
@@ -579,7 +620,7 @@ def office(b, down):
 
 def mail(b, down):
     d = cell(b, "mail")
-    W, E, N, S_ = 13.47, 20.23, 13.41, 1.27
+    W, E, N, S_ = 13.29, 20.23, 13.41, 1.15
     for i in range(4):
         y = 8.65 + i * 1.25
         d.put("parcel_lockers", W + 0.012, y, R["right"], solid=(1.24, 0.40, 1.72), loose=True, depth="big")
@@ -611,7 +652,7 @@ def mail(b, down):
     for y in (5.47, 11.93):
         drapes(d, E, y, R["left"], "#3e5468")
     exit_(d, 19.5, 8.7, R["left"])
-    battery(b, d, 14.75 + 1.3, S_, R["up"], 13, 240)
+    battery(b, d, 14.75 + 1.3, S_, R["up"], 13, 720)
     m = Prints(d, b.floor_at(16.0, 8.0, 0))
     m.add("mark_wet", 19.0, 8.6, 1.6, 1.4)
     m.walk([(19.4, 8.6), (14.0, 7.0)])
@@ -621,5 +662,6 @@ def mail(b, down):
 def build(b):
     linings(b)
     floors(b)
+    ceilings(b)
     for f in (lounge, hall, games, gym, computer, office, mail):
         f(b, None)

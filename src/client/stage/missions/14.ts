@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, porch, porchYaw, shed, shedYaw as SHED_YAW, targets } from '../../../../content/missions/14-office-hours/places.ts';
+import { areas, hall, porch, porchYaw, targets } from '../../../../content/missions/14-office-hours/places.ts';
 import { clamp, face, type Score } from '../score.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
@@ -33,13 +33,16 @@ export const officeHours: Score = (f) => {
 
   // ---- The store. One window, and the only colour on the hill
   if (smoke) {
-    f.put('shed', 'storeShed', shed(0, 0, 0), { yaw: SHED_YAW, far: 170 });
-    for (let i = 0; i < 7; i++) f.put('drum' + i, 'chemDrum', shed(-1.7 + (i % 4) * 1.1, 0.02, 0.9 + (i >> 2) * 1.1), { yaw: SHED_YAW + i });
-    f.light('storeIn', shed(0, 1.7, 1.9), 3600 + 700 * Math.sin(w * 2.3), 9, YELLOW, 150);
-    f.light('storeOut', shed(0, 1.7, 4.4), 1500 + 380 * Math.sin(w * 2.3), 11, YELLOW, 150);
-    for (let i = 0; i < 5; i++) { const t = (w * 0.16 + i / 5) % 1; f.put('fume' + i, 'fume', shed(Math.sin(i * 2 + w * 0.4) * 0.5 * t, 2.7 + t * 5, 2 + t), { size: 0.8 + t * 2.2, far: 170 }); }
-    for (let i = 0; i < 3; i++) f.put('stock' + i, 'chemDrum', shed(3.6 + i * 0.7, -0.1, 1.2 + (i % 2) * 0.7), { yaw: i });
-  } else if (f.age('store/gone') < 140) for (let i = 0; i < 4; i++) f.put('storeFire' + i, 'blaze', shed(-1.8 + i * 1.2, 0, 1 + (i % 2) * 1.3), { size: 1.7 - i * 0.2, far: 170 });
+    for (let i = 0; i < 11; i++) f.put('drum' + i, 'chemDrum', hall(-5 + i * 1.0, i % 3 === 1 ? 2.1 : 1.35, 0), { yaw: i * 1.3 });
+    const pulse = f.has('store/tap') ? 2 + Math.sin(w * 14) : 1;
+    for (const [i, u] of [-4.4, 0, 4.6].entries()) f.light('storeIn' + i, hall(u, 0.6, 1.6), (3200 + 700 * Math.sin(w * 2.3 + i)) * pulse, 9, YELLOW, 150);
+    // It comes out of the two windows and stands over the path.
+    for (const [k, at] of ([[-713.2, 11.8, 155.6], [-721.1, 11.8, 165.4]] as Vec3[]).entries()) {
+      f.light('storeOut' + k, at, 2200 + 420 * Math.sin(w * 2.3 + k), 12, YELLOW, 160);
+      for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
+    }
+    if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
+  } else if (f.age('store/gone') < 140) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
 
   // ---- The gun
   const aim = f.s.props?.find((p) => p.id === 'aim')?.position ?? ([0, 24, -11] as Vec3), yaw = face(GUN, aim), shot = f.age('gun/fired'), back = shot < 0 ? 0 : 3.4 * (1 - Math.exp(-shot * 5)), turning = f.has('gun/turns') && !f.has('gun/lit') && !f.active('hoist');

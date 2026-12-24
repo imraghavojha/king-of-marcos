@@ -81,6 +81,8 @@ export class Lights {
   private touched = new Uint16Array(16384); private readonly ends = new Uint32Array(MOST);
   private readonly center = new THREE.Vector3(); private readonly view = new THREE.Matrix4();
   most = 384;
+  /** Off for a renderer that takes the brightest few and has no use for the cells. */
+  cells = true;
   /** Longest list a cell may have this frame and how many entries all lists take, for the bench. */
   depth = DEEPEST; listed = 0;
   /** Brightest light near the camera in lux at the camera. Used for exposure. */
@@ -123,7 +125,7 @@ export class Lights {
       const t = time * 9 + light.seed, waver = 1 - light.flicker * (0.32 + 0.3 * Math.sin(t) * Math.sin(t * 1.73 + 1) + 0.2 * Math.sin(t * 3.1));
       light.power = light.candela * waver * (light.life === Infinity ? 1 : (1 - light.age / light.life) ** 2);
     }
-    this.bin(tanX, tanY);
+    if (this.cells) this.bin(tanX, tanY);
   }
   /** Sends them to the shaders, once it is known which ones cast shadows. */
   upload(): void {

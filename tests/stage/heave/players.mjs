@@ -18,7 +18,7 @@ export const players = {
     }
     if (yaw !== null) { yaw += Math.sin(m.t * 0.11) * 0.03; pitch += Math.sin(m.t * 0.17) * 0.02; want |= near < 8 ? 0 : B.aim; if (m.t % 46 < 8) want |= B.fire; }
     // In the quiet he walks a few steps into the room.
-    if (step === 'warning' && age > 2 && age < 4.2) moveY = 0.45;
+    if (step === 'warning' && age > 1 && age < 2.4) moveY = 0.45;
     if (step === 'second hit' && m.t % 80 < 24) moveX = -0.5;
     if (!over && step === 'slide' && age > 18.6) { moveY = 1; want = B.sprint; if (me[2] - brink < 1.1 && !p.stunt && m.jumps < 3 && p.stance !== 'air') { want |= B.jump; m.jumps++; } }
     if (over) { want = 0; yaw = null; if (p.stunt) moveY = 1; }
@@ -51,5 +51,22 @@ export const players = {
     g.input.scripted = { moveX, moveY, yaw: turn, pitch: nod };
     for (const b of Object.values(B)) if (want & b) { if (!g.input.isHeld(b)) g.input.press(b); } else g.input.release(b);
     return `${step} ${p.stance}/${p.stunt?.kind ?? ''} hp ${p.health} at ${[me[0] - 1436, me[1] + 37.1, me[2] + 250].map((n) => n.toFixed(1))}`;
+  },
+  /** Runs from them between the crates, hides in the corner and holds his breath, and leans on the door. */
+  hunted(g) {
+    const l = g.ctx.local, s = g.ctx.snapshot, c = g.ctx.level.world.course;
+    if (!l || !s) return 'waiting';
+    const p = l.state, me = l.position, x = me[0] - 1452, z = me[2] + 286, step = c.state.gaze?.step ?? '', v = s.soldiers, B = { sprint: 8, crouch: 16, use: 128 };
+    let to = null, want = 0, face = null;
+    if (step === 'run') { to = [[-1.7, 43.5], [-1.7, 40], [0.8, 30], [0.8, 26], [-0.2, 21.5], [-0.2, 16], [0, 1.2], [0, -2.5]].find((q) => z > q[1] + 0.3) ?? [0, -3]; want = B.sprint; }
+    if (step === 'quiet') { to = z > -6 ? [0, -6.2] : x < 4 && z > -7 ? [4.6, -6.2] : [4.7, -9.2]; want = B.crouch; face = [0, -5]; for (let i = 0; i < v.count; i++) if (Math.hypot(v.x[i] - me[0], v.z[i] - me[2]) < 3.3) want |= B.use; }
+    if (step === 'door') { to = z < -7 && x > 1 ? [4.6, -6.2] : z < -2 ? (x > 1 ? [0, -6.2] : [0, -1.6]) : [0, 0]; }
+    const there = !to || Math.hypot(to[0] - x, to[1] - z) < 0.4, look = there ? face : to, at = g.view.yaw;
+    const d = look ? Math.atan2(-(look[0] - x), -(look[1] - z)) - at : 0, turn = Math.atan2(Math.sin(d), Math.cos(d));
+    let moveX = 0, moveY = 0;
+    if (!there) { const n = Math.hypot(to[0] - x, to[1] - z), wx = (to[0] - x) / n, wz = (to[1] - z) / n; moveX = wx * Math.cos(at) - wz * Math.sin(at); moveY = -wx * Math.sin(at) - wz * Math.cos(at); }
+    g.input.scripted = { moveX, moveY, yaw: Math.max(-0.12, Math.min(0.12, turn * 0.2)), pitch: 0 };
+    for (const b of Object.values(B)) if (want & b) { if (!g.input.isHeld(b)) g.input.press(b); } else g.input.release(b);
+    return `${step} ${p.stance} hp ${p.health} ${JSON.stringify(p.play ?? {})} at ${x.toFixed(1)},${z.toFixed(1)}`;
   },
 };

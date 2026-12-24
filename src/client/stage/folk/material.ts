@@ -3,9 +3,9 @@ import { environment, moving, render, surface } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { BONES, FACE_ROW, FACES, type Sheets } from './data.ts';
 
-const { Fn, If, attribute, dot, faceDirection, float, hash, int, ivec2, max, mix, normalGeometry, normalLocal, normalMap, normalWorld, positionGeometry, positionWorld, select, smoothstep, texture, textureLoad, uniformArray, uv, varying, vec2, vec3, vec4, vertexIndex } = tsl;
+const { Fn, If, attribute, dot, faceDirection, float, hash, int, ivec2, max, mix, normalGeometry, normalLocal, normalMap, normalView, normalWorld, positionGeometry, positionWorld, select, smoothstep, texture, textureLoad, uniformArray, uv, varying, vec2, vec3, vec4, vertexIndex } = tsl;
 
-/** Texels of one person in the table: bones now, bones a frame ago, six expressions, then dirt, soot, blood and a number of their own. */
+/** Texels of one person in the table: bones now, bones a frame ago, six expressions, then dirt, soot, blood and the height of the ground. */
 export const WIDTH = BONES * 6 + 3,
   STRIDE = WIDTH * 4,
   FACE_AT = BONES * 6;
@@ -38,7 +38,7 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
         bones: Node = attribute('skinIndex', 'vec4'),
         weight: Node = attribute('skinWeight', 'vec4'),
         p = positionGeometry.toVar(),
-        n = normalGeometry.toVar();
+        n = normalGeometry;
       // Expressions move only the first vertices of a person, and only near the camera are they looked up.
       If(float(vertexIndex).lessThan(me.z), () => {
         const a = textureLoad(table, ivec2(int(FACE_AT), row)).toConst(),
@@ -49,8 +49,9 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
           p.addAssign(textureLoad(faces, ivec2(at.mod(FACE_ROW), at.div(FACE_ROW))).xyz.mul(amount));
         }
       });
+      // The normal has to be one expression: three.js works it out in a pass of its own, where a sum kept in a variable starts at nothing again.
+      const turned: Node[] = [];
       const at = vec3(0).toVar(),
-        turned = vec3(0).toVar(),
         q = vec4(p, 1).toConst();
       for (const c of ['x', 'y', 'z', 'w'] as const) {
         const base = int(bones[c]).mul(3).add(old ? BONES * 3 : 0).toConst(),
@@ -58,9 +59,11 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
           r1 = textureLoad(table, ivec2(base.add(1), row)).toConst(),
           r2 = textureLoad(table, ivec2(base.add(2), row)).toConst();
         at.addAssign(vec3(dot(r0, q), dot(r1, q), dot(r2, q)).mul(weight[c]));
-        if (!old) turned.addAssign(vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)).mul(weight[c]));
+        if (!old) turned.push(vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)).mul(weight[c]));
       }
-      if (!old) normalLocal.assign(turned.normalize());
+      if (!old) normalLocal.assign(turned.reduce((a, b) => a.add(b)).normalize());
+      // A gown spreads on the ground when somebody kneels in it. It does not sink in.
+      at.y.assign(max(at.y, textureLoad(table, ivec2(int(FACE_AT + 2), row)).w));
       return at;
     }, 'vec3')();
   const placed = moving(place(false), place(true));
@@ -180,7 +183,8 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
         loose = extra.z;
       n.assign(weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(loose).mul(0.3)).add(vec2(s.x.mul(0.8).add(s.y.mul(0.6)), s.y.mul(0.8).sub(s.x.mul(0.6))).mul(loose).mul(0.24)));
     });
-    return normalMap(vec3(n.mul(0.5).add(0.5), 1), vec2(faceDirection, faceDirection));
+    // Teeth and tongue have no texture coordinates to work a relief out from. What comes out for them is not a number.
+    return select(eye, normalView, normalMap(vec3(n.mul(0.5).add(0.5), 1), vec2(faceDirection, faceDirection)));
   })();
   surface(body, {
     porosity: 0.8,

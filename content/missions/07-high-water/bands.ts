@@ -1,0 +1,156 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import { registerPlan, type Band, type Plan } from '../../../src/sim/bands.ts';
+import { anim } from '../../../src/sim/state.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { host } from '../06-home-court/host.ts';
+import { along, crownY, damZ, down, wedges } from './places.ts';
+
+// Three groups with an idea, all of them about this river. src/sim/BANDS.md says how a plan works, NOTES.md what each is for.
+
+/** To which side of the bed a point lies: 1 to the left of the way the water runs, which is the east bank up here. */
+const bankOf = (x: number, z: number, s: number) => { const p = down(s); return -(x - p.x) * p.dz + (z - p.z) * p.dx < 0 ? -1 : 1; };
+/** On a bank, `back` metres behind its edge, `s` metres down the river. Null where a man cannot stand. */
+function onBank(c: Band, s: number, side: number, back: number): Vec3 | null {
+  const p = down(s), off = side * (p.half + back), x = p.x - p.dz * off, z = p.z + p.dx * off, y = c.g.world.groundHeight(x, z, -39.5);
+  return y < -42.4 || c.g.land.near([x, y, z], 1.2) < 0 ? null : [x, y, z];
+}
+
+/**
+ * Bolts across the water that is not there. A tall shield at the edge, crossbows behind it. They stay on their bank and keep
+ * opposite whoever they want: they walk, stand, step out to both sides, shoot, and are gone again behind the shield.
+ * It is broken by whoever kills the man with the shield, or comes over to their side.
+ */
+interface Bank { s: number; side: number; shots: number }
+const bank: Plan<Bank> = {
+  id: 'bank',
+  roles: [
+    { id: 'shield', units: ['pavise'], least: 1, most: 2 },
+    { id: 'bow', units: ['crossbowman'], least: 1, most: 3 },
+  ],
+  begin(c) {
+    const [x, , z] = c.centre(), { s } = along(x, z);
+    return { s, side: bankOf(x, z, s), shots: 0 };
+  },
+  think(c, m) {
+    const p = c.player.position, want = Math.max(10, Math.min(150, along(p[0], p[2]).s)), far = want - m.s;
+    if (c.phase === 'form') { if (c.age > 60) c.enter('walk'); return; }
+    if (c.phase === 'walk') {
+      // Something drove them off. They go on from where they are, on whichever bank that is.
+      const [x, , z] = c.centre(), here = along(x, z);
+      if (Math.abs(here.s - m.s) > 14 && here.off > down(here.s).half) { m.s = here.s; m.side = bankOf(x, z, here.s); }
+      const next = m.s + Math.max(-0.3, Math.min(0.3, far));
+      if (Math.abs(far) > 3 && onBank(c, next, m.side, 1.4)) m.s = next;
+      // Opposite him, or as near as this bank lets them.
+      if ((Math.abs(far) < 9 || c.age > 210) && c.age > 60) c.enter('step-out');
+    } else if (c.phase === 'step-out' && c.age > 36) { c.enter('volley'); m.shots++; }
+    else if (c.phase === 'volley' && c.age > 60) c.enter('wind');
+    else if (c.phase === 'wind' && c.age > 110) c.enter('walk');
+  },
+  place(c, i, m, out) {
+    const shield = c.is(i, 'shield');
+    if (!shield && !c.is(i, 'bow')) return false;
+    // Somebody has come over. Then it is every man for himself.
+    if (c.far(i) < 7) return false;
+    const row = c.in(shield ? 'shield' : 'bow'), n = row.indexOf(i) - (row.length - 1) / 2, open = c.phase === 'step-out' || c.phase === 'volley';
+    const at = onBank(c, m.s + n * (shield ? 1.3 : open ? 2.3 : 0.9) + (!shield && open && row.length === 1 ? 1.2 : 0), m.side, shield ? 1.2 : open ? 1.4 : 2.5);
+    if (!at) return false;
+    out.x = at[0]; out.z = at[2]; out.pace = open ? 3.4 : 2.2;
+    if (shield) out.anim = c.phase === 'walk' ? undefined : anim.shieldWall;
+  },
+  strikes: (c, i) => !c.is(i, 'bow') || c.phase === 'volley' || c.far(i) < 7,
+};
+registerPlan(bank);
+
+/** Seconds of hammering until a wedge is in again. */
+export const DRIVES = 9;
+/**
+ * They want their dam back. One or two with a hammer and a new wedge, and whoever has a shield walks between them and the player.
+ * It is broken by whoever kills the last man with a hammer. The others were only there for him.
+ */
+interface Crew { k: number }
+const holes = (c: Band) => wedges.map((_, k) => k).filter((k) => c.g.runtime.used('wedge' + k) && !c.g.runtime.prop('wedge' + k)?.active);
+const crew: Plan<Crew> = {
+  id: 'wedge',
+  roles: [
+    { id: 'hammer', units: ['engineer', 'sapper'], least: 1, most: 2 },
+    { id: 'cover', units: ['pavise', 'manAtArms', 'spearman'], most: 4 },
+  ],
+  after: 'waver',
+  begin: (c) => ({ k: holes(c)[0] ?? -1 }),
+  think(c, m) {
+    const open = holes(c);
+    if (open.length !== 1) { m.k = -1; if (c.phase !== 'form') c.enter('stand'); return; }
+    m.k = open[0];
+    if (c.phase === 'form') { if (c.age > 60) c.enter('walk'); return; }
+    const near = c.in('hammer').some((i) => Math.hypot(c.g.s.army.view.x[i] - wedges[m.k][0], c.g.s.army.view.z[i] - (damZ - 0.3)) < 1.7 && !c.g.s.army.stun[i]);
+    // Whoever stands beside him with a gun in his face keeps him from it.
+    if (near && !c.in('hammer').some((i) => c.far(i) < 2.2)) c.enter('drive');
+    else c.enter('walk');
+  },
+  place(c, i, m, out) {
+    if (m.k < 0) return false;
+    const [x] = wedges[m.k], p = c.player.position;
+    if (c.is(i, 'hammer')) {
+      const n = c.in('hammer').indexOf(i);
+      const v = c.g.s.army.view, east = v.x[i] > x ? 1 : -1;
+      out.x = x + n * 0.95; out.z = damZ - 0.3; out.pace = 2.6;
+      // Along the bank to the end of the crown, and then out on it. Not down through the mud, and round whoever is in the way.
+      if (v.z[i] > damZ + 3 && Math.abs(v.x[i] - x) > 4) { out.x = (east > 0 ? 481 : 447) + n * 0.95; out.z = damZ - 0.5; if (Math.hypot(p[0] - v.x[i], p[2] - v.z[i]) < 3) out.x += east * 5; }
+      if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; }
+      return;
+    }
+    if (!c.is(i, 'cover') || c.far(i) < 3) return false;
+    // Between the hammer and the player, on the crown or beside it.
+    const [hx, , hz] = c.centre(c.in('hammer')), d = Math.hypot(p[0] - hx, p[2] - hz) || 1, n = c.in('cover').indexOf(i) - (c.in('cover').length - 1) / 2;
+    out.x = hx + ((p[0] - hx) / d) * 2.1 - ((p[2] - hz) / d) * n * 0.95; out.z = hz + ((p[2] - hz) / d) * 2.1 + ((p[0] - hx) / d) * n * 0.95;
+    const y = c.g.world.groundHeight(out.x, out.z, crownY + 0.5);
+    // Not over the side of it.
+    if (y < crownY - 0.8 && hz > damZ - 4) { out.x = hx + Math.sign(p[0] - hx || 1) * (1.6 + 0.9 * Math.abs(n)); out.z = damZ - 0.4; }
+    out.pace = 2.8;
+    if (c.phase === 'drive') out.anim = anim.shieldWall;
+  },
+  strikes: (c, i) => !c.is(i, 'hammer') || c.far(i) < 2.2,
+};
+registerPlan(crew);
+/** The wedge that is in again now, or -1. */
+export function driven(c: MissionContext) {
+  const { s } = host(c), b = s.bands.find((o) => o.plan === 'wedge' && o.phase === 'drive' && s.time - o.since > DRIVES * 30);
+  return b ? (b.state as Crew).k : -1;
+}
+
+/**
+ * A company comes up out of the ditch behind its cloth, close together, and stops where one can count them. Then they go in, two or
+ * three at a time, for as long as the cloth is up. It is broken by whoever gets the man who carries it.
+ */
+interface Cloth { x: number; z: number; sent: number }
+const cloth: Plan<Cloth> = {
+  id: 'cloth',
+  roles: [
+    { id: 'cloth', units: ['bearer'], least: 1, most: 1 },
+    { id: 'man', units: ['manAtArms', 'spearman', 'levy', 'penitent', 'hookman'], least: 2 },
+  ],
+  after: 'run',
+  begin(c) { const [x, , z] = c.centre(c.in('cloth')); return { x, z, sent: 0 }; },
+  think(c, m) {
+    const p = c.player.position, d = Math.hypot(p[0] - m.x, p[2] - m.z);
+    if (c.phase === 'form') { if (c.age > 60) c.enter('walk'); return; }
+    if (d > 13) {
+      const X = m.x + ((p[0] - m.x) / d) * 0.32, Z = m.z + ((p[2] - m.z) / d) * 0.32, y = c.g.world.groundHeight(X, Z, -39);
+      if (y > -42.4 && c.g.land.near([X, y, Z], 1.2) >= 0) { m.x = X; m.z = Z; }
+    }
+    if (c.phase === 'walk' && c.age > 45 && (d < 16 || c.age > 240)) c.enter('go');
+    else if (c.phase === 'go' && c.age > 150) { for (const i of c.in('man')) c.call(i); c.enter('walk'); m.sent = 0; }
+    if (c.phase !== 'go') return;
+    for (const i of c.in('man')) if (m.sent < 3 && c.send(i)) m.sent++;
+  },
+  place(c, i, m, out) {
+    const p = c.player.position, d = Math.hypot(p[0] - m.x, p[2] - m.z) || 1, fx = (p[0] - m.x) / d, fz = (p[2] - m.z) / d;
+    out.pace = 2.4;
+    if (c.is(i, 'cloth')) { out.x = m.x - fx * 1.5; out.z = m.z - fz * 1.5; return; }
+    if (!c.is(i, 'man')) return false;
+    const n = c.in('man').indexOf(i), row = Math.floor(n / 4), side = (n % 4) - 1.5;
+    out.x = m.x - fx * row * 1.3 - fz * side * 0.95; out.z = m.z - fz * row * 1.3 + fx * side * 0.95;
+  },
+  strikes: (c, i) => c.phase === 'go' || c.far(i) < 5,
+};
+registerPlan(cloth);

@@ -36,6 +36,10 @@ export const PartFlag = {
   drape: 1 << 24,
   /** Hidden below the belt by a skirted outer layer: drawn slimmer there, so a stride does not push plate through cloth. */
   under: 1 << 25,
+  /** With `under`: a cloak hangs over it, so only the back gives way, and up to the ribs. */
+  cloaked: 1 << 26,
+  /** Livery on this part is drawn in his second wool. */
+  homespun: 1 << 27,
   hidden: 0x80000000,
 } as const;
 
@@ -124,18 +128,18 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   if (!wrapped && !closed && look.hairstyle !== 'bald' && bare) put(`hair_${look.hairstyle}`, PartFlag.cards | PartFlag.skull);
   if (!closed && look.beard !== 'none' && look.beard !== 'stubble')
     put(`beard_${wrapped && look.beard !== 'moustache' ? 'short' : look.beard}`, PartFlag.cards | PartFlag.jaw);
-  if (look.helmet !== 'none') helmetAt = put(`helmet_${look.helmet}`, PartFlag.helmet);
+  if (look.helmet !== 'none') helmetAt = put(`helmet_${look.helmet}`, PartFlag.helmet | (look.helmet === 'cap' && !look.boss ? PartFlag.homespun : 0));
   if (look.aventail) put('helmet_coif');
   if (look.crest !== 'none') put(`crest_${look.crest}`, PartFlag.helmet);
   const body = look.body;
   if (look.over === 'hoodie') put('arms_hoodie');
   else put(`arms_${look.arms}`);
   const skirted = look.over === 'surcoat' || look.over === 'tabard' || look.over === 'scapular' || look.over === 'apron';
-  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : 0));
+  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   put(`hands_${look.hands}`);
   put(`legs_${look.legs}`, skirted || body === 'robe' ? PartFlag.under : 0);
   put(`feet_${look.feet}`);
-  if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape);
+  if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   if (look.pads) put('pads');
   if (look.cloak) put('cloak');
   if (look.scarf) put('scarf');
