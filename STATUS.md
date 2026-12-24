@@ -14,22 +14,37 @@ Hook lines in `12-quiet-floor/index.ts`:
 
 Hook lines in `src/client/stage/missions/12.ts`: the import, `fire(f)` after `life(...)`, `dark()` is also true after `fire/line`, `bell()` returns after `fire/bell`.
 ## Tested
-All on build 86330cbf, the code of this branch.
+Merged with build 3b8250b (b8bc33e0 is in it). All on lab build 0ef479a7, the code of this branch.
 - `lab -- moments 12 --draw`, seeds 1, 2, 3: all seven players saw it each time, 21 of 21. "runs back" and "shoots elsewhere" refuse one step in some games, which the rule allows.
-- `lab -- 12 --who quiet --seeds 6 --budget 480`: 5 of 6 finished, control 1 of 1, no broken rule. 7:43, 5:55, 9:37, 7:52, 6:50 for seeds 1, 2, 3, 5, 6. Before the fire: 7:41, 6:14, 6:03, 7:18, 6:31. Seed 4 stays in `dark` for 25 minutes, with and without the fire. The act `fire` takes the quiet player 78 to 84 s.
-- `lab -- curve 12`: seed 1 12:05, helped on 5 times (before 13:41, 7 times). Seed 2 7:09, helped on once (before 6:18). It still finds one long stretch of the same from 0:34 in `quiet`, in both games. That is before the fire.
-- `fire-12.test.ts` 10 of 10, `quiet-floor.test.ts` 13 of 13, `life-12.test.ts` 27 of 27, `every-4.test.ts` for mission 12 3 of 3, tsc clean.
-- `tests/stage/stage.test.ts`: 5 fail, and the same 5 fail without my work. One of them is mission 12: `benchLamp` is drawn twice in `names`.
-- The coming speeds (jog 3.5, sprint 6, crouch 1.5), set by hand in a copy because nothing reads `gait.on` yet: moments, seeds 1 and 2, 14 of 14, and `fire-12.test.ts` with that code but for the last change to when the flames singe. Somebody who only ever walks at 1.6 gets through as well, alone and as one of four.
+- `lab -- 12 --who quiet --seeds 6 --budget 480`: 6 of 6 finished, control 1 of 1, no broken rule. 9:50, 5:57, 6:11, 10:52, 12:58, 14:55 for seeds 1 to 6. Seed 4, which stayed in `dark` for 25 minutes before the merge, gets through now. Seeds 5 and 6 take twice as long as before the merge: they wait 54 and 64 times, before the fire.
+- `lab -- 12 --seeds 3 --budget 330`, all kinds of players: 29 of 29 finished, no broken rule. No time for 16 more.
+- `lab -- curve 12`: seed 1 9:21, helped on 4 times; seed 2 7:28, helped on 2 times. It still finds one long stretch of the same from 0:34 in `quiet`, 5:11 long, in both games. That is before the fire.
+- `fire-12.test.ts` 12 of 12, `quiet-floor.test.ts` 16 of 16, `life-12.test.ts` 27 of 27, `every-4.test.ts` for mission 12 3 of 3, `stage.test.ts` 44 of 44. tsc: one error, in `tests/needs/speed/ways.ts`, which came with the build.
+- Deaths: he went down in `nods`, `line`, `smoke`, `cane`, `sheet`, `pages`, and twice in `door`, with and without a rung bell. Each time the step begins again, without alarm, and nobody is after him.
+- The coming speeds (jog 3.5, sprint 6, crouch 1.5) were measured before the merge only: moments, seeds 1 and 2, 14 of 14. Set by hand in a copy, because nothing reads `gait.on` yet.
 - Not measured: a real picture, sound, a real person playing it.
+
+Two things were wrong in the fire and are mended:
+- After a rung bell five to seven men went on hunting through its quiet first step, and were there again after a restart. `lull` ends that.
+- Whoever took the list and walked off before the first step was never fetched back: the fire did not begin and the mission stood still. `gathers` ends that. One game of the lab found it.
 ## Pictures, please
 One film decides more than pictures: act `fire` from the start to the first seconds of `door`, one player. What I cannot judge here: whether it is light enough on 7 and dark enough on 5, whether the banner reads as cloth, whether the flames in the well hide the edge.
 If pictures: `fire/far` + 2.5 s, `fire/slide` + 1 s, `fire/cane` + 3 s, `fire/bell` + 2 s, and the Quad in `names`.
 ## Needs from others
-- **ears.ts:** the horn (`boy`) should not come once `fire` is marked. I set the mark `boy` myself; a line `if (counters.fire !== undefined) return;` in front of it would say it more honestly.
-- **door.ts:** after the fire `DOWN` begins at its fifth point, on floor 4. I set `counters.down` for it, and `wayOut` sees to it that whoever has fallen further down is not sent back up. Both could live in `wayDown`.
-- **The house:** the open stair between 4 and the cellar is hard to climb with or without the fire: of 4 tries from 2 up to 4, 1 arrived within 40 s, and nobody of 4 got from the cellar to the side door in that time. The corner stair took 17 to 25 s in 8 of 8. So the way out leads there.
-- **blind.ts:** nothing. The fire uses the boss `archivist`, the groups `novice/0`, `novice/1`, and no counter of blind.ts. If the archivist patch renames the groups, `chain` in fire.ts is the one line to change.
+**One line in `ears.ts`, in `again(c)`.** The engine sets `director.recovering` back to 0 when it saves the next checkpoint, and `counters.tries` keeps its 1. So whoever goes down once, reaches a checkpoint while a bell rings, and goes down again wakes up in the middle of the alarm: 1 is not more than 1. Seen in `dark` and in `door`. Without the first death it is quiet, as it should be. Instead of
+```ts
+  if (tries <= (counters.tries ?? 0)) return;
+```
+this:
+```ts
+  if (tries <= (counters.tries ?? 0) && !g.events.some((e) => e.type === 'mission' && e.phase === 'restore')) return;
+```
+Tried in a copy: quiet both times in both acts, and `quiet-floor.test.ts` 16 of 16.
+
+**No other line in the author's files.** What stood here before about a horn in `ears.ts` was wrong: he is in `gallery` of `blind.ts`, which no longer runs in `door`. For `door.ts` I set `counters.down` and lead with `wayOut`, and that is enough.
+
+- **blind.ts, if it is replaced:** the fire uses the boss `archivist`, the groups `novice/0` and `novice/1`, and no counter of blind.ts. If groups are renamed, `chain` in fire.ts is the one line to change.
+- **The house:** the open stair between 4 and the cellar is hard to climb with or without the fire. The corner stair in the south is not, so the way out leads there.
 - **Sound (`src/client/audio/told.ts`):** all `fire/...` signals are silent so far. The three that matter: `fire/nods` (a pen stops), `fire/taps` (the stick, twice a second, at the piece `cane`), `fire/bell`.
 ## Open
 Nothing that I could do without pictures.

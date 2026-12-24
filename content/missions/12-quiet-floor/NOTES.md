@@ -84,5 +84,6 @@ The big moment (`docs/SETPIECES.md`, row 12), an act of its own between `dark` a
 - What falls is `building: 26`, the index of the box, not the number of the house.
 - The piece `cane` and the people behind it move by the same numbers (`led`). Whoever changes `LEADS` changes both.
 - `peopled(house)` runs the house once, so that a game that starts here has the people it needs.
-- The bell is gone for good after `fire/bell`. `ears.ts` could still send somebody with a horn. The mark `boy` keeps him back.
+- The bell is gone for good after `fire/bell`, and so is the horn: `gallery` of `blind.ts` runs in `dark` and no longer in `door`.
+- The scene begins only with somebody in the scribes' hall. `gathers` brings back whoever is off with the list, within half a second. Without it he waits for a fire that never comes, and the mission stands still.
 - Not more than 11 real flames at once (`blaze`). There are 22 of them in the whole game, 8 on a small machine. The rest are pictures of flames.
