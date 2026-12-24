@@ -3,8 +3,10 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import { breathOf, depthAt, type Pocket } from '../../shared/under.ts';
 import type { ClientContext } from '../core/context.ts';
 import { particleLight, render, type LocalLight } from './api.ts';
+import { settings } from '../core/settings.ts';
 import { fogOver } from './fog.ts';
 import { Pass, distanceFromDepth, internalUv, octDecode, pixelNoise, target, worldDirection, type Gpu } from './gpu.ts';
+import { Sign, UNEASY, beat, heart } from './heart.ts';
 import { eachLight } from './lights.ts';
 import { surfaceNoise } from './noise.ts';
 import type { Quality } from './quality.ts';
@@ -226,21 +228,14 @@ export class WaterPass {
 }
 
 const BUBBLES = 220, MOTES = 260, BOX = 9;
-/** From this much air on he feels it, 1 is full lungs. */
-export const UNEASY = 0.55;
-/** Heartbeats per second, for the edge of the picture and for sound. */
-export const pulse = (air: number): number => 1.1 + 1.5 * Math.min(1, Math.max(0, UNEASY - air) / UNEASY);
-export const strainOf = (air: number): number => Math.min(1, Math.max(0, UNEASY - air) / (UNEASY - 0.04)) ** 1.6;
-
 /** What does not depend on the size of the screen: the numbers above, bubbles, motes, and the torches of those who search. */
 export class Underwater {
   /** Whether the pass has work, and whether all of the picture lies under water. */
   active = false; deep = false;
-  /** Seconds since the last beat of the heart, for others who want to move with it. */
-  sinceBeat = 9;
+  private sign: Sign | null = null;
   private readonly bubbles: THREE.InstancedMesh; private readonly motes: THREE.Mesh; private readonly born: THREE.InstancedBufferAttribute; private readonly place: THREE.InstancedBufferAttribute;
   private next = 0; private last = -1e9; private wet = false; private met = false; private readonly breaths = new Map<number, number>(); private readonly torches = new Map<number, LocalLight>();
-  private readonly eye = new THREE.Vector3(); private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly eye = new THREE.Vector3(); private readonly calm = matchMedia('(prefers-reduced-motion: reduce)'); private readonly clear = matchMedia('(prefers-contrast: more)');
 
   constructor(scene: THREE.Scene, mission: string) {
     const look = { ...LAKE, ...LOOKS[mission.slice(0, 2)] };
@@ -311,11 +306,10 @@ export class Underwater {
     this.wet = wet;
 
     // A picture that throbs is the point of it. For those who asked for less motion the edge closes in without a beat.
-    const air = ctx.local ? breathOf(ctx.local.state, ctx.level!.mission) : 1, strain = strainOf(air);
-    this.sinceBeat += dt; if (this.sinceBeat > 1 / pulse(air)) this.sinceBeat = 0;
-    water.strain.value += (strain - water.strain.value) * (1 - Math.exp(-dt * (strain > water.strain.value ? 6 : 2.5)));
-    if (water.strain.value < 0.004) water.strain.value = 0;
-    water.beat.value = this.calm.matches ? 0.5 : Math.exp(-this.sinceBeat * 7) + 0.6 * Math.exp(-(((this.sinceBeat - 0.24) / 0.06) ** 2));
+    beat(ctx.local?.state, ctx.level!.mission, dt);
+    water.strain.value = heart.strain; water.beat.value = this.calm.matches ? 0.5 : Math.exp(-heart.since * 7) + 0.6 * Math.exp(-(((heart.since - 0.24) / 0.06) ** 2));
+    // Those who asked for less motion or more contrast get the small sign without having to look for a switch.
+    if (ctx.ui && (settings.breathSign || this.calm.matches || this.clear.matches || this.sign)) (this.sign ??= new Sign(ctx.ui)).update(heart.air, settings.breathSign || this.calm.matches || this.clear.matches);
 
     for (const p of ctx.snapshot?.players ?? []) {
       if (!p.under || p.health <= 0) { this.breaths.delete(p.id); continue; }
@@ -335,6 +329,6 @@ export class Underwater {
     this.deep = depth > NEAR; this.active = depth > -NEAR || water.drops.value > 0 || water.strain.value > 0 || (!!box && least < 1);
     this.motes.visible = depth > -NEAR; this.bubbles.visible = now - this.last < 6.5;
   }
-  reset(): void { water.plunge.value = water.drops.value = water.strain.value = 0; this.met = false; this.breaths.clear(); for (const light of this.torches.values()) light.remove(); this.torches.clear(); }
+  reset(): void { water.plunge.value = water.drops.value = water.strain.value = heart.strain = 0; heart.air = 1; this.met = false; this.breaths.clear(); for (const light of this.torches.values()) light.remove(); this.torches.clear(); }
 }
 const front = new THREE.Vector3();

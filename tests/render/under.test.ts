@@ -4,7 +4,8 @@ import * as THREE from 'three/webgpu';
 import { installUnder } from '../../src/shared/under.ts';
 
 Object.assign(globalThis, { matchMedia: () => ({ matches: false }) });
-const { Underwater, pulse, strainOf } = await import('../../src/client/render/under.ts');
+const { Underwater } = await import('../../src/client/render/under.ts');
+const { Sign, heart, pulse, strainOf } = await import('../../src/client/render/heart.ts');
 const { frame } = await import('../../src/client/render/uniforms.ts');
 const { render } = await import('../../src/client/render/api.ts');
 
@@ -48,4 +49,24 @@ test('those who search carry a light, and it goes when they give up', () => {
   assert.equal(render.lights.all.length, before + 1);
   Object.assign(ctx.snapshot, { torches: [] }); go(8);
   assert.equal((light as unknown as { alive: boolean }).alive, false);
+});
+
+test('the heart beats faster, the picture follows, and full lungs calm him again', () => {
+  const { go, player } = setup(); player.air = 420; go(8, 3);
+  let before = heart.beats; go(8, 10); const slow = heart.beats - before;
+  assert.equal(heart.strain, 0);
+  player.air = 20; go(8, 2); assert.ok(heart.strain > 0.7);
+  before = heart.beats; go(8, 10); const fast = heart.beats - before;
+  assert.ok(slow >= 10 && slow <= 12 && fast >= 23 && fast <= 27, `${slow} and ${fast} beats in ten seconds`);
+  player.air = undefined; go(12, 4); assert.equal(heart.strain, 0);
+});
+
+test('the small sign counts down in fifths and goes when the lungs are full', () => {
+  const make = (): Record<string, unknown> => { const kids: unknown[] = [], el = { style: {} as Record<string, string>, kids, attributes: {} as Record<string, string>, setAttribute(k: string, v: string) { el.attributes[k] = v; }, append(k: unknown) { kids.push(k); }, ownerDocument: { createElement: make } }; return el; };
+  const ui = make(), sign = new Sign(ui as unknown as HTMLElement), root = (ui.kids as { style: Record<string, string>; kids: { style: Record<string, string> }[]; attributes: Record<string, string> }[])[0];
+  const lit = () => root.kids.filter((d) => d.style.opacity === '1').length;
+  sign.update(0.9, true); assert.deepEqual([lit(), root.style.opacity], [5, '0.9']);
+  sign.update(0.41, true); assert.deepEqual([lit(), root.attributes['aria-valuenow']], [3, '3']);
+  sign.update(1, true); assert.equal(root.style.opacity, '0');
+  sign.update(0.2, false); assert.equal(root.style.opacity, '0');
 });

@@ -73,3 +73,9 @@ What makes it a chore, by those who complain ([11](https://www.cracked.com/artic
 - Up is always one key, and doing nothing also leads up.
 
 **For the picture and the ear** (theirs to decide): light from above is the sense of up, so the surface should be the brightest thing in every view from below; lanterns and hulls against it are what one watches. From a third of the air on, the edges close in and the heart is heard; a meter in the last place.
+
+## What one sees and feels
+
+- The picture is in `src/client/render/under.ts`, with a section in the renderer's README. How clear the water of a mission is stands in `LOOKS` there.
+- Breath has no bar. From 55 % on the edge of the picture closes in on every beat of the heart, colours go, the arms hurry. `src/client/render/heart.ts` has the numbers, for sound as well. Five small bubbles under the crosshair for those whose system asks for less motion or more contrast, or who switch it on (`breathSign`).
+- In the mission: a way through an area should take less than 55 % of the breath at an even pace, so 6 s or 15 m without a pocket. Then nobody is frightened who does it right, and everybody who loses his way.
