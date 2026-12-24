@@ -93,7 +93,9 @@ export class Cues {
   private horn: Vec3 | 'somewhere' | null = null; private first = false; private calledUntil = 0;
   private hushFrom = 0; private hushUntil = 0;
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
+  /** What goes on until it is ended: saws, brushes, a wheel (`bed` in signals.ts). */
+  private beds = new Map<string, { hit: Hit; at: Vec3; until: number }>();
+  reset() { this.beds.clear(); this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
   get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
   /** One of the special ones is being announced. */
@@ -119,6 +121,8 @@ export class Cues {
     if (!as) return false;
     const { told, part } = as, fill = (id: string) => id.replace('#', part);
     if (told.cut) scene.mixer.cut(fill(told.cut), 0.12);
+    if (told.ends) for (const [key] of this.beds) if (key.startsWith(told.ends)) this.beds.delete(key);
+    if (told.bed) this.beds.set(name, { hit: told.bed, at: place ?? spot(scene, told, part, name), until: scene.mixer.now + (told.for ?? 10) });
     // Below zero: first the sound itself, then nothing for that long.
     if (told.hush) { if (told.hush > 0) this.hush(told.hush); else this.hush(-told.hush, 1.3); }
     if (told.hits) this.ring(told.hits.map(([id, ...rest]) => [fill(id), ...rest]), place ?? spot(scene, told, part, name));
@@ -187,6 +191,7 @@ export class Cues {
 
   update() {
     this.blow();
+    for (const [name, b] of this.beds) if (this.scene.mixer.now > b.until) this.beds.delete(name); else this.scene.mixer.hold('bed:' + name, b.hit[0], b.at[0], b.at[1], b.at[2], b.hit[1] ?? 0, b.hit[3] ?? 0, b.hit[4] ?? 1);
     const { mixer, ctx, bank } = this.scene;
     for (const e of this.lines) {
       const at = this.speech.find((s) => s.id === e.id && s.speaker === e.speaker);

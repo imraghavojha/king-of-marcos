@@ -1,7 +1,7 @@
 state: ready
 step: length and shape of missions 5 and 6: the new parts, the big moments with room around them, the measure. All built and tested.
 ## Take over
-Everything I own, on top of `build` at f295c93c:
+Everything I own, on top of `build` at 5e06bbeb:
 - **Mission 5**, eleven acts: `content/missions/05-still-water/`. New files: `choir.ts` (hill door, choir), `house.ts` (theatre under water), `walk.ts` (boardwalk), `cable.ts` (sky ride), `call.ts` (the last boat). `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`
 - **Mission 6**, twelve acts: `content/missions/06-home-court/`. New files: `keys.ts`, `lead.ts`, `missing.ts`, `ready.ts`, `roof.ts`, `ladder.ts`, `box.ts`. `src/client/stage/missions/06.ts`, `tests/missions/home-court.test.ts`
 - Sections 05 and 06 of `content/missions/SIGNALS.md`

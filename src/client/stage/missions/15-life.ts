@@ -1,0 +1,162 @@
+import type { Vec3 } from '../../../shared/types.ts';
+import { BEDS, BROOM, beside, GOAL, LAMP, LINE, MARE, PANE, spotOn, sweeps, swept, TREAD, WAITS, WALL, WASH } from '../../../../content/missions/15-open-gym/life.ts';
+import { face, mix, type Frame, type Model } from '../score.ts';
+
+// What the ten small situations of this mission are done with (content/missions/15-open-gym/life.ts). The people and horses in them are
+// soldiers, persons and vehicles of the simulation. Here is only what they hold, and what stays behind. Everything follows from
+// signals and ticks, so somebody who joins late sees the same.
+const BEFORE = ['stable', 'ready', 'stampede', 'ride'] as const;
+const HOUSE = ['duel', 'officers', 'ridge'] as const;
+const near = (f: Frame, at: Vec3, r: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
+/** On the same floor, or the next. */
+const close = (f: Frame, at: Vec3, r: number) => f.s.players.some((p) => Math.abs(p.position[1] - at[1]) < 4.5 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
+const put = (f: Frame, key: string, model: Model, at: Vec3, yaw = 0, size = 1, more?: { pitch?: number; roll?: number }) => f.put('life/' + key, model, at, { yaw, size, far: 45, ...more });
+/** The soldier who stands nearest to this place. */
+function man(f: Frame, at: Vec3, r: number): { at: Vec3; yaw: number } | null {
+  const a = f.s.soldiers;
+  let best = r, k = -1;
+  for (let i = 0; i < a.count; i++) { const d = Math.hypot(a.x[i] - at[0], a.z[i] - at[2]); if (d < best && Math.abs(a.y[i] - at[1]) < 1.2) [best, k] = [d, i]; }
+  return k < 0 ? null : { at: [a.x[k], a.y[k], a.z[k]], yaw: a.yaw[k] };
+}
+
+export function life(f: Frame) {
+  if (f.is(...BEFORE)) {
+    if (near(f, LINE[0], 55)) line(f);
+    if (near(f, TREAD.at, 45)) rome(f);
+  }
+  if (near(f, MARE.round, 60)) mare(f);
+  if (!f.is('last') && near(f, GOAL.at, 90)) goal(f);
+  if (f.is(...HOUSE)) {
+    if (close(f, BEDS.rest, 40)) beds(f);
+    if (close(f, WALL.one, 32)) wall(f);
+    if (near(f, PANE.under, 60)) pane(f);
+    if (close(f, WASH.bench, 32)) wash(f);
+    if (f.has('banner/down') && f.has('life/wash/tore')) half(f);
+  }
+  if (f.is('field', ...HOUSE, 'last')) {
+    if (near(f, WAITS.stake, 90)) waits(f);
+    lantern(f);
+  }
+}
+
+// ---- The free-throw line
+function line(f: Frame) {
+  const along = face(LINE[0], LINE[1]) + Math.PI / 2, done = f.has('life/broom/done'), gone = f.has('life/broom/over'), begun = f.has('life/broom/from');
+  for (const u of [0.21, 0.5, 0.79]) put(f, 'line' + u, 'stripe', mix(LINE[0], LINE[1], u), along);
+  const boots = f.has('life/broom/again') && f.age('life/broom/again') < f.age('life/broom/from'), t = sweeps(f.age('life/broom/from')), clean = done ? BROOM.stations : gone || boots ? 0 : begun ? swept(t) : 4;
+  // What the horses leave behind on it.
+  for (let k = clean; k < BROOM.stations; k++) { const [x, y, z] = spotOn(k + 0.5); put(f, 'straw' + k, 'straw', [x + 0.07 * Math.sin(k * 3), y, z + 0.07 * Math.cos(k * 2)], along + 0.5 * Math.sin(k * 5), 0.24); }
+  if (done) { put(f, 'broom', 'broom', BROOM.at, along, 1, { pitch: -0.27 }); return; }
+  if (gone) { const [x, y, z] = spotOn(4); put(f, 'broom', 'broom', [x, y + 0.1, z + 0.5], 0.7, 1, { pitch: 1.3 }); return; }
+  const him = begun && man(f, t < 24 ? spotOn(Math.min(BROOM.stations, t / BROOM.each)) : BROOM.at, t < 24 ? 1.7 : 6);
+  if (him) put(f, 'broom', 'broom', f.at(him.at, 0.12 + (t < 21 ? 0.2 * Math.sin(f.t * 2.7) : 0), 0, -0.72, him.yaw), him.yaw, 1, { pitch: 0.12 });
+}
+
+// ---- The way to Rome
+function rome(f: Frame) {
+  const at = (right: number, back: number, up = 0) => beside(TREAD.at, TREAD.yaw, right, back, up);
+  // Five strokes for every five miles since the morning, on the deck beside him.
+  let miles = 23;
+  for (let k = 0; k <= 5; k++) if (f.has('life/tread/' + k)) miles = 23 + k;
+  for (let i = 0; i < miles; i++) { const five = Math.floor(i / 5), k = i % 5; put(f, 'mile' + i, 'stripe', at(0.78 + 0.24 * (five % 2) + (k < 4 ? 0.035 * k : 0.052), 0.9 + 0.2 * Math.floor(five / 2), -0.23), TREAD.yaw + (k < 4 ? Math.PI / 2 : 0.5), k < 4 ? 0.065 : 0.09); }
+  put(f, 'romeBook', 'register', at(1.1, 0.4, -0.22), TREAD.yaw + 0.3, 0.5);
+  put(f, 'romeStaff', 'staff', at(-0.62, -0.7, 0.55), TREAD.yaw, 0.9, { roll: 1.4 });
+  for (const s of [0, 1]) put(f, 'romeBoot' + s, 'boot', at(0.75 + 0.16 * s, 1.75, -0.24), TREAD.yaw + 0.2 * s, 1);
+  put(f, 'romeCandle', 'candle', at(0.95, -0.3, -0.24), 0, 1.3);
+  if (!f.has('life/tread/over')) { put(f, 'romeFlame', 'flame', at(0.95, -0.3, -0.09), 0, 0.5); f.light('life/romeLight', at(0.95, -0.3, 0.2), 140, 3, 0xffb469, 60); }
+}
+
+// ---- The mare
+function mare(f: Frame) {
+  const [x, y, z] = MARE.bucket;
+  put(f, 'bucket', 'bucket', [x + 0.7, y - 0.05, z + 0.3], 0.4);
+  put(f, 'blanket', 'shawl', [x + 0.9, y + 0.05, z - 0.8], 1.1, 1.2, { pitch: 1.5 });
+  if (!f.is('last')) f.lamp('life/mareLamp', [x + 0.3, y, z + 0.8], true, 160);
+}
+
+// ---- The goal
+function goal(f: Frame) {
+  const at = (right: number, back: number, up = 0) => beside(GOAL.at, GOAL.yaw, right, back, up);
+  for (const s of [-1, 1]) put(f, 'post' + s, 'post', at(s * GOAL.half, 0.35), GOAL.yaw, 1.66);
+  put(f, 'bar', 'plank', at(0, 0.35, 2.22), GOAL.yaw + Math.PI / 2, 2.14);
+  put(f, 'ball', 'ball', at(1.3, 1.2, 0.12), f.t < 1 ? 0 : 0.4);
+}
+
+// ---- The hall with the beds
+function beds(f: Frame) {
+  const [x, y, z] = BEDS.rest;
+  // Two nights, one stroke for every time he got up.
+  for (let i = 0; i < 27; i++) { const five = Math.floor(i / 5), k = i % 5; put(f, 'night' + i, 'stripe', [x + 0.5 + 0.2 * (five % 3) + (k < 4 ? 0.035 * k : 0.052), y, z + 0.35 + 0.16 * Math.floor(five / 3)], k < 4 ? Math.PI / 2 : 0.5, k < 4 ? 0.06 : 0.085); }
+  put(f, 'bedCandle', 'candle', [x + 0.3, y, z + 0.4], 0, 1);
+  if (!f.has('life/beds/over')) { put(f, 'bedFlame', 'flame', [x + 0.3, y + 0.12, z + 0.4], 0, 0.4); f.light('life/bedLight', [x + 0.3, y + 0.4, z + 0.4], 90, 3, 0xffb469, 30); }
+  // The laces of the boots in the row, once somebody has been at them.
+  if (f.has('life/beds')) for (let i = 0; i < 4; i++) put(f, 'lace' + i, 'chainLink', f.at(BEDS.boots, -0.9 + 0.6 * i, 0.2, 0.2, -2.39), -2.39 + 0.3 * i, 0.5, { pitch: 1.2 });
+}
+
+// ---- The wall between two rooms
+function wall(f: Frame) {
+  // Who goes past, and when. They have written it down for nine days, on both sides of it.
+  for (const [n, at] of [WALL.one, WALL.two].entries()) for (let i = 0; i < 18; i++) { const five = Math.floor(i / 5), k = i % 5; put(f, `watch${n}/${i}`, 'stripe', [at[0] + (n ? -0.5 : 0.35) + 0.2 * (five % 2) + (k < 4 ? 0.035 * k : 0.052), at[1], at[2] + 0.5 + 0.16 * Math.floor(five / 2)], k < 4 ? Math.PI / 2 : 0.5, k < 4 ? 0.06 : 0.085); }
+  const met = f.has('life/wall/met'), hush = f.recent('life/wall/hush', 14), knocks = f.recent('life/wall/knock', 1.6), answers = f.recent('life/wall/answer', 1.6), counts = f.recent('life/wall/count', 8);
+  for (const [id, knock] of [['one', knocks], ['two', answers]] as const) {
+    const him = f.notes.find((n) => n.key === 'person:life/' + id), at = WALL[id], other = WALL[id === 'one' ? 'two' : 'one'];
+    if (!him) continue;
+    him.role = id === 'one' ? 'student' : 'roommate';
+    if (met) { const mate = f.notes.find((n) => n.key === 'person:life/' + (id === 'one' ? 'two' : 'one')); him.pose = f.recent('life/wall/met', 5) ? 'hug' : 'talk'; if (mate) him.yaw = face(him.position, mate.position); continue; }
+    if (f.has('life/wall/clear') && id === 'one') continue;
+    him.yaw = face(at, other);
+    him.pose = hush ? 'hide' : knock ? 'bang' : counts ? 'write' : 'listen';
+  }
+}
+
+// ---- The one with the broken leg
+function pane(f: Frame) {
+  const [x, y, z] = PANE.side;
+  if (!close(f, PANE.side, 30)) return;
+  put(f, 'splint', 'plank', f.at(PANE.cot, 0.12, 0.12, -0.35, PANE.looks), PANE.looks, 0.34);
+  put(f, 'mug', 'cup', f.has('life/pane') ? f.at(PANE.cot, -0.3, 0.3, 0, PANE.looks) : [x - 0.4, y, z + 0.9], 0, 1.1);
+  put(f, 'jug', 'flask', [x - 0.2, y, z + 0.95], 0.4);
+  put(f, 'saddleLeft', 'boot', [x + 0.5, y, z + 1.2], 0.9, 1.1);
+}
+
+// ---- The laundry
+function wash(f: Frame) {
+  const tore = f.has('life/wash/tore'), over = f.has('life/wash/over'), hold = f.age('life/wash/holds'), held = hold >= 0 && hold < 7 && !tore && !over, him = held ? man(f, WASH.sews, 2.6) : null, look = face(WASH.sews, WASH.bench);
+  // A banner that is as long as a child is tall. It was as long as a bus.
+  if (tore) put(f, 'small0', 'warCloth', f.at(WASH.sews, -0.7, 0.05, 0.4), 0.8, 0.34, { pitch: 1.5 });
+  else if (him) put(f, 'small', 'warClothMiddle', f.at(him.at, 0, 1.75, -0.45, him.yaw), him.yaw, 0.4);
+  else put(f, 'small', 'warClothMiddle', f.at(WASH.bench, 0.1, 0.03, 0.4, look), look, 0.4, { pitch: 1.5 });
+  // The dryer has gone on since yesterday, because nobody knows how one stops it.
+  const [x, y, z] = WASH.dryer;
+  if (!tore) { const beat = Math.abs(Math.sin(f.t * 5.2)); put(f, 'dryerSock', 'boot', [x, y + 1.28 + 0.03 * beat, z], 0.6 + 0.1 * beat, 0.9); f.light('life/dryerLight', [x - 0.5, y + 1, z + 0.6], 120 + 40 * beat, 3, 0xbfe6ff, 30); }
+  for (let i = 0; i < 3; i++) put(f, 'thread' + i, 'chainLink', f.at(WASH.bench, -0.7 + 0.16 * i, 0.03, 0.1, look), i, 0.4, { pitch: 1.57 });
+}
+/** The other half. When the great one is down, somebody has hung it up in its place. */
+function half(f: Frame) {
+  if (f.age('banner/down') > 6) f.put('life/half', 'warCloth', [-1326.6, 35.2, 212.59], { yaw: 0.75 + 0.12 * Math.sin(f.t * 1.3), size: 0.34, far: 120 });
+}
+
+// ---- The stake on the road
+function waits(f: Frame) {
+  const [x, y, z] = WAITS.stake;
+  f.put('life/stake', 'post', [x, y, z], { size: 1.05, yaw: 0.4, far: 100 });
+  if (!f.has('life/waits/taken')) f.put('life/stakeHelmet', 'helmet', [x, y + 1.4, z], { yaw: 1.2 + 0.02 * Math.sin(f.t), roll: 0.12, size: 1.1, far: 100 });
+  f.put('life/stakeCandle', 'candle', [x + 0.25, y, z + 0.2], { size: 1.2, far: 60 });
+}
+
+// ---- The lantern below the ridge, and the one that answers
+const FLASH = 0.22;
+function lantern(f: Frame) {
+  const beats = (age: number, at: readonly number[]) => age >= 0 && at.some((b) => age >= b && age < b + FLASH);
+  const over = f.has('life/lamp/over'), yours = f.has('life/lamp/yours'), asks = f.age('life/lamp/asks'), mine = f.age('life/lamp/yours'), [x, y, z] = LAMP.stand;
+  // The five that he sends, given back to somebody he has never seen.
+  const five = LAMP.beats.map((b) => b + 3.4), far = over ? beats(f.age('life/lamp/still'), LAMP.reply) : yours ? beats(mine, five) : beats(asks, LAMP.reply);
+  if (near(f, LAMP.at, 110)) {
+    f.put('life/lampPost', 'post', [x, y, z], { size: 0.75, far: 90 });
+    f.put('life/lampCase', 'lamp', [x, y + 1, z], { far: 90 });
+    const open = !over && beats(yours ? mine : asks, LAMP.beats);
+    if (open) f.put('life/lampFlame', 'flame', [x, y + 1.16, z], { size: 1.6, far: 200 });
+    f.light('life/lampLight', [x, y + 1.3, z], open ? 900 : 25, open ? 9 : 2, 0xffc070, 200);
+  }
+  if (far) f.put('far/life/answer', 'torchFire', LAMP.far, { size: 6, far: 1600 });
+}

@@ -31,6 +31,8 @@ export interface Clip {
   stride: number;
   seconds: number;
   hit?: number;
+  /** Runs by the clock of the stage, so that two men who saw stay together. */
+  beat?: boolean;
   vertical?: boolean;
   skeleton?: number;
 }
