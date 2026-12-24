@@ -1893,6 +1893,41 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | life/lamp/over | He runs. |
 | life/lamp/still | It answers all the same. |
 
+**Officers** (blanco.ts, NOTES.md "Officers"). The first five are props. Sounds are wanted where it says so; most of this act is heard before it is seen.
+
+| Signal or prop | What the player sees |
+|---|---|
+| hall/bell | A dinner bell on the landing of the front stair. Shot, or struck by the boy: the whole house gets up. Sound: a hand bell, fast, through every floor. |
+| hall/hammer | The hammer that belongs to it. Taken, the bell stays silent. |
+| hall/plan | Four sheets on a table with pins: the house on the day somebody comes. |
+| hall/switch | The main switch in the cellar. |
+| hall/strings | The end of two strings with pans on them, across the builders' stair. |
+| hall/in | The first of the players is inside. The lawn becomes quiet. Sound: forks on plates, one floor up. |
+| hall/hm | One of them turns his head. He is not sure yet. Sound: "Hm?" |
+| hall/boy/wakes | The boy at the rail wakes up and looks down into the lounge, for six seconds. |
+| hall/shout | Somebody has seen or heard them. Sound: one shout, and chairs. |
+| hall/silent | The boy stands at the bell and looks for the hammer. |
+| hall/told | He had to go up and say it himself. |
+| hall/stopped | The boy does not reach the bell. |
+| hall/watch/up | The captain's watch runs to the head of a stair. Sound: boots overhead. |
+| hall/mess/up | The three from the table hold the front door. |
+| hall/post/west | The watch goes to the front stair. Sound: boots overhead, going that way. |
+| hall/post/east | The watch goes to the back stair. |
+| hall/post/mast | They run up to the mast. |
+| hall/post/south | They run to the south edge of the roof and look down at what is left of their stair. |
+| hall/cask/west | A cask on the rail of the front stair. 1.3 s of creaking, then it falls down the well, 1.6 s. Sound: wood creaks, then a boom on every floor. |
+| hall/cask/east | The same at the back stair. |
+| hall/odd | Something fell over. The man at the head of the stair goes and looks. |
+| hall/burns | The clerk holds the first sheet into the candle. 14 s. |
+| hall/burnt | All four sheets are gone. |
+| hall/dark | The light goes out on every floor. Sound: a big switch, then nothing hums any more. |
+| hall/lantern | Two of the watch go down with a lantern. |
+| hall/light | The light is back. |
+| hall/pans/n | Somebody ran into a string. Sound: every pan of a kitchen, down a shaft. |
+| hall/edge/looks | The man on the roof kneels at the parapet and looks down over the balconies. |
+| hall/crash | The builders' stair at the south wall folds up. Sound: steel, for two seconds. |
+| hall/bag | Those on the lawn stop at the doors and turn round. They do not come in. |
+
 ## 16-first-day · First Day
 
 Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.

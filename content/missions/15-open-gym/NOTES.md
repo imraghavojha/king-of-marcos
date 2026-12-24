@@ -28,7 +28,7 @@ PLAN.md says what it is. This says where things are.
 
 **The captain** is the finished boss in src/sim/bosses/rider.ts. The act ends when he is beaten or after two minutes, sooner for somebody he has already ridden down.
 
-**Blanco:** both sets, hall and garage, have to be on, or the siege stair is missing. The soldiers' map ends at its glass doors, so the men inside are placed one by one in `house`.
+**Blanco:** both sets, hall and garage, have to be on, or the siege stair is missing. The soldiers' map ends at its glass doors until one of them is open. `officers` opens three, see "Officers".
 
 **Rules that are easy to break**
 - `heights` belongs to every act: whoever walks straight up to Holland has not won. Only the banner leads there.
@@ -60,3 +60,48 @@ Ten small situations after docs/LIFE.md, in `life.ts`, drawn in `src/client/stag
 - Men in it have `steady` = 4e9. `deaf()` takes them off the list of the lured each tick, or the engine walks them back to where they heard something.
 - Led horses are vehicles with `held` = 0: nobody can get on, nothing pushes them. `release()` gives them back.
 - `BROOM`, `spotOn`, `sweeps` are used by the picture too. Whoever moves the free-throw line in the opening (15.ts, "a man in an old coat") has to move `LINE`.
+
+## Officers
+
+The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-blanco.ts`, tested in `tests/missions/blanco-15.test.ts`. Outside it is a fight. Inside it is a house at dinner, and as long as nobody shouts it stays one.
+
+**Their plan.** The officers knew this day would come and wrote it down (four sheets on the third floor, in the room of the clerk). It has five sentences, and each of them is a hole:
+
+| Their sentence | What they do | The hole |
+|---|---|---|
+| The boy rings the bell | He nods ten seconds, looks six. Whoever he sees, he runs for the bell | Take the hammer, and he has to run up two floors. Stop him, and nobody rings. Ring it yourself, from where you are not going |
+| The watch takes the stair that is loud | Three to seven men at its head, casks down the open well | There are two stairs and one watch. A shot, a bottle, a pane of glass moves them, five seconds later |
+| The mess holds the door, the lawn holds the grass | Three under the gallery. The rest stop at the doors | Whoever is in has nobody behind him |
+| The third stair is closed with pans | Two strings across the builders' stair | Walk, and nothing rings. Or cut them |
+| Whoever puts the light out is found | Two go to the switch with a lantern | Then there are two fewer upstairs, and nobody sees further than four metres |
+
+**The ways up.** Each one works alone and needs one idea.
+
+| | Way | Idea | What is against it |
+|---|---|---|---|
+| 1 | Front stair (west), from the open portal | Wall side, out of the well. Quiet: while the levy warms his hands (16 of 27 s) | The watch, casks |
+| 2 | Back stair (east), from the back door with the keg | Be loud in front and go up behind: bell, bottle, or a friend | One floor lower down, longer |
+| 3 | The light: the main switch in the cellar | In the dark the watch is two men short | They come down that way |
+| 4 | Builders' stair (north end), from the laundry | Slowly | The strings |
+| 5 | Lower chest, balcony, the captain's open door | Climb while the man on the roof is at the fire (57 of 91 s) | He leans over |
+| 6 | Their own stair at the south wall | It stands on six legs. Go up while its head looks at the fire, or shoot a leg away: everybody runs to look | Then it is gone |
+
+**Rules**
+- Everything is in the saved counters under `hall/`. Clock of the bell `hall/bell`, of the watch `hall/post/at`, of a cask `hall/cask/<side>/at`.
+- `awake` is somebody who fights with the engine's own head. `ours` is somebody who lives here (pose). `rise()` turns the second into the first, `watch()` turns him back after six seconds without anybody in sight.
+- A cask falls down the middle, reach 1.55 m. The stair is 1.7 m wide round it: at the wall one hears it and nothing else happens. Five on each stair, then they have none left.
+- What carries: a jog 5 m on the same floor, a sprint 10, a bang 30 and more, one floor up or down half of it. Walking and crouching carry nothing. On a stair every step goes up the well. Numbers come from `src/shared/gait.ts`.
+- The house's own flights hold 3200 in this act instead of 352. With 352 two shells at the men on the landing took a flight away, and the way up with it: that is where the machine stayed. A charge still brings one down, and then `beacon` shows the other stair.
+- `beacon` leads floor by floor, first to the stair, then to the next landing. A light three ceilings up says nothing about where the stair is.
+- The three doors are opened as broken panels in the first tick. That also gives the soldiers' map the whole house: without it nobody inside can walk.
+- The bell cannot stand in the kitchen, where it would be prettier. The soldiers' map does not reach it.
+- While everybody is inside, `director` is off. The lawn fills again only for somebody who is out there.
+
+**From others**, from memory, no frames and no code
+- *Dishonored*, Lady Boyle and the brothel: several ways into one house, each with its own idea, and the reward is that the front of the house never learns of it.
+- *Hitman*: a guard who is not sure yet (`notices`), the bottle, and that a noise takes one man away and not all.
+- *The Raid*: a house whose upper floors know that you are in it, and that they are waiting is worse than that they come.
+- *Die Hard*: open shafts, floors that are being built, a plan on paper that has a hole.
+- *Left 4 Dead* and *Half-Life 2*: the open door is lit and the closed ones are not. The porch lamps, the keg and the light on the captain's balcony do that here.
+- *Home Alone*: pans on a string. Nobody has to explain them.
+- *Donkey Kong*: a barrel one hears before one sees it, on a way one knows.
