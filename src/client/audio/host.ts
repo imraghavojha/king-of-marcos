@@ -277,6 +277,18 @@ export class Voices {
   }
   order(x: number, y: number, z: number) { const id = this.pick('household.order'); if (id) this.scene.mixer.play(id, x, y, z, 2); }
 
+  /** Somebody gives up (src/sim/mercy.ts): steel on the ground, and then he asks for his life until it is over. */
+  mercy(what: string, at?: readonly number[]) {
+    if (!at) return;
+    const [x, y, z] = at, { mixer } = this.scene;
+    if (what === 'beg' || what === 'drops') mixer.play('drop.weapon', x, y + 0.1, z, 4);
+    if (!what.startsWith('pleads/')) return;
+    const who = NAMES[Math.max(0, Number(what.slice(7)) - 1)] ?? 'pilgrims',
+      id = this.pick(`${who}.beg`) ?? this.pick(`${who}.pray`) ?? this.pick(`${who}.pain`) ?? this.pick('any.pain');
+    if (id) mixer.play(id, x, y + 1.1, z, 4, 0, 1);
+    // For a moment nobody shouts over him.
+    this.next = Math.max(this.next, mixer.now + 1.6);
+  }
   pain(x: number, y: number, z: number, dying = false, look = -1, unit = '') {
     const { mixer } = this.scene;
     if (mixer.now < this.painAt || unit === 'lantern') return;

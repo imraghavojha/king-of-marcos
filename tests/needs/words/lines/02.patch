@@ -1,0 +1,69 @@
+diff --git a/content/missions/02-toll-road/index.ts b/content/missions/02-toll-road/index.ts
+index 5f363c8..de7d6ac 100644
+--- a/content/missions/02-toll-road/index.ts
++++ b/content/missions/02-toll-road/index.ts
+@@ -208,7 +208,6 @@ const always: Beat[] = [
+   { id: 'heard2', when: (c) => since(c, 'heard') > 11 && !open(c) && mark(c, 'heard2') && (crew(c, [takers('lot')]), true), actions: [{ group: 'sleepers', pose: 'join' }] },
+   { id: 'heard3', when: (c) => since(c, 'heard') > 24 && !open(c) && mark(c, 'heard3'), actions: [send(['levy', 'levy', 'manAtArms', 'levy'], 'frontage', 'rush')] },
+   // The engine counts every phase of a band.
+-  { id: 'hammers', gap: 5, when: (c) => !!c.counters['band/tollworks/work'] && mark(c, 'said/hammers'), actions: [lines.hammers] },
+   { id: 'built', gap: 4, when: (c) => !c.big && !!c.counters['band/tollworks/built'] && mark(c, 'said/built'), actions: [lines.built] },
+   { id: 'pumps', when: (c) => c.used('pumps') && mark(c, 'pumps'), actions: [
+     { blast: 'pumps', radius: 11, kind: 'propane', damage: 260 }, { group: 'stores', pose: 'flee' }, cue('pumps/burn'),
+diff --git a/content/missions/02-toll-road/lines.ts b/content/missions/02-toll-road/lines.ts
+index 35bfbd8..fb8d110 100644
+--- a/content/missions/02-toll-road/lines.ts
++++ b/content/missions/02-toll-road/lines.ts
+@@ -9,10 +9,10 @@ export const lines = {
+   hold: say('player', 'Hold on to something.'),
+   over: say('player', 'Is everybody still in the truck?'),
+   walked: say('player', 'Okay. So we walk.'),
+-  idleLine: say('player', 'We can’t sit here. Through them or down the bank.'),
+-  tires: say('player', 'Spikes. All over the road. Turn around.'),
++  idleLine: say('player', 'I’m going down the bank. You coming?'),
++  tires: say('player', 'We’re not driving over that.'),
+   volley: say('sergeant', 'Open! Loose! Close up!'),
+-  gap: say('player', 'They open up to shoot. That’s when we go.'),
++  gap: say('player', 'Wait till they open. Now. Now!'),
+   // The strip
+   horn: say('player', 'Somebody’s leaning on a horn. Under that sign.'),
+   clerk: say('clerk', 'One wagon, no horses. Write it down.'),
+@@ -31,7 +31,7 @@ export const lines = {
+   counts: say('rosa', 'Eight. Nine. Ten. Who’s missing?'),
+   missing: say('walt', 'Ines. She’s up on the interstate, locked in her car. Since yesterday.'),
+   careful: say('rosa', 'They’re just knocking. Don’t give them a reason to stop just knocking.'),
+-  receiptHint: say('walt', 'Stay low. Or get a receipt off that table. They don’t bother you if you’ve paid.'),
++  receiptHint: say('walt', 'They don’t bother you if you’ve paid.'),
+   receiptHas: say('walt', 'You got a receipt? Then just walk up there. Walk. Don’t run.'),
+   knocks: say('keeper', 'Ma’am. We can see you, ma’am. It is still eight dollars.'),
+   inesOpens: say('ines', 'I had the keys the whole time. Nobody asked nicely.'),
+@@ -46,25 +46,24 @@ export const lines = {
+   cartThere: say('walt', 'Red to red. I’ll take one, somebody take the other.'),
+   fitted: say('walt', 'That’s one. Listen to that. That’s beautiful.'),
+   batteriesIn: say('walt', 'Everybody in! Everybody gets in!'),
+-  idleCart: say('walt', 'Behind the place, by the fence. The cart. It’s heavy, it’s nothing but batteries.'),
++  idleCart: say('walt', 'That cart out back? All batteries.'),
+   // The gate
+   steam: say('walt', 'She’s boiling! Get the hood up, there’s a jug behind the seat!'),
+   waltFixes: say('walt', 'Fine. I got it. I got it. Ow.'),
+-  hammers: say('player', 'You hear hammering?'),
+   built: say('player', 'They built that in ten seconds.'),
+   chain: say('player', 'That chain’s still on it. Get the truck over here.'),
+   hooked: say('player', 'It’s on. Go. Go!'),
+   waltDrives: say('walt', 'I got the wheel! Just keep them off me!'),
+   falls: say('walt', 'Timber!'),
+-  idleGate: say('walt', 'You could pull it. Or go round and crank it from their side.'),
++  idleGate: say('walt', 'That crank turns from their side, too.'),
+   // Bring them in
+   follow: say('rosa', 'Stay in front of us. Please stay in front of us.'),
+   late: say('walt', 'We got it open! Which way did you go?'),
+   lost: say('rosa', 'Leave the car. Run, run!'),
+   // The deck
+-  ramp: say('walt', 'They’re coming down the new ramp. They’ll be at the motel before us.'),
++  ramp: say('walt', 'They’ll be at the motel before us.'),
+   keys: say('rosa', 'That’s my sister’s truck by the ramp. Keys are under the mat.'),
+-  idleRamp: say('player', 'Put a truck across it. Nobody gets down here.'),
++  idleRamp: say('player', 'Nobody gets past a parked truck.'),
+   behindYou: say('walt', 'Heads up! Truck! Truck!'),
+   part: say('sergeant', 'Not on the new part! Off! Get off it!'),
+   moves: say('player', 'Did you feel that?'),

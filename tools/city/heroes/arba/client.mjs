@@ -122,9 +122,15 @@ export async function install(ctx, city) {
     mix(); choose();
   }
   change(mode);
+  let beat = 0; const asked = new THREE.Vector3(1e9, 0, 0);
   return {
     change, props, setPower: (on) => change(on ? 'on' : 'off'),
-    update(dt) { clock += dt; if (clock > 0.25) { clock = 0; mix(); } choose(); props.update(dt); },
+    update(dt) {
+      clock += dt; if (clock > 0.25) { clock = 0; mix(); }
+      // Which rooms and lamps are in reach changes slowly. Asked every frame it cost a small laptop a thirtieth of its processor.
+      if (++beat % 4 && props.settled && ctx.camera.position.distanceToSquared(asked) < 0.25) return;
+      asked.copy(ctx.camera.position); choose(); props.update(dt);
+    },
     events(events) {
       for (const e of events) {
         const p = (e.type === 'panelBreak' || e.type === 'collapse') && places.find((q) => q.id === e.building);

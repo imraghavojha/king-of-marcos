@@ -8,5 +8,7 @@ level=$(cat "$home/level" 2>/dev/null || echo 0)
 [ -n "$percent" ] && echo "$(date '+%F %T'),$percent,$level" >> "$home/battery.csv"
 node=/opt/homebrew/bin/node; [ -x "$node" ] || node=$(command -v node)
 if [ "${percent:-100}" -lt 10 ] || [ "$level" != 0 ]; then "$node" "$here/guard.mjs" battery "${percent:-100}" >> "$home/guard.log" 2>&1; fi
+# Tests and simulations that somebody started past tools/heavy.sh give way to films and to the agents.
+/bin/ps -Ao pid=,nice=,command= | /usr/bin/awk '$2 == 0 && $3 ~ /(^|\/)node$/ && /--test |\.test\.ts|tools\/lab\/(run|moments|play)/ && !/tests\/net\/server/ { print $1 }' | /usr/bin/xargs /usr/bin/renice 12 -p > /dev/null 2>&1
 if [ -z "$(/usr/bin/find "$home/storage.stamp" -mmin -30 2>/dev/null)" ]; then touch "$home/storage.stamp"; "$node" "$here/guard.mjs" storage >> "$home/guard.log" 2>&1; fi
 exit 0

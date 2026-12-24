@@ -34,6 +34,7 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 
 Everybody on a moving piece of the course is told with cause `floor`, from `heave.ts`:
 
+* **Sliding:** a soldier who loses his footing gets a `fall` with `push` along the slope, once, and an `up` when he is on his feet again: he has found a hold, the floor is level, or he has landed alive. `slips()` in `body.ts` tells it. Players tell the same with the event `stunt`, kind `skid`.
 * **A jolt:** the floor stops, starts or turns suddenly, by 0.5 m/s or more at the height of his weight. Told once, in the first tick of it, with the strength it is going to have. `push` is the way he is thrown, against the change.
 * **Swaying:** from about 6 degrees on, as long as the piece still moves, once in one to two seconds, one man now and another then. `push` points downhill.
 * A soldier gets a `stagger`: he is really not his own master for 8 ticks or more and moves a little, never over a brink. A player gets a `shove` with `ticks` 0 and `metres` 0: nothing is taken from him, it is only to be seen.
@@ -42,7 +43,7 @@ What happens between these events, frame by frame, is asked with one call, [`foo
 
 ## Not told yet
 
-That somebody slides or clings on a tipping floor. `footing().slip` says how near he is to it: from 0.35 on soldiers go down, from 0.6 on players slide (stunt `skid`).
+That somebody clings to something on a tipping floor. `footing().slip` says how near people are to sliding: soldiers go down between 0.3 and 0.5, each at his own, players from 0.6 on.
 
 ## The other side promises
 
