@@ -442,7 +442,7 @@ def helmet_hood(p):
 @part
 def helmet_leatherHood(p):
     # The Guild's fire hood: heavy leather, riveted seam, glass eyepieces pushed up on the brow.
-    hide, _, tree = cowl("leather", "leather", 0.2, wide=(0.1, 0.124, 0.112), face=(47, 1.722, 1.532), peak=0.0, neck=1.04, spare=0.0, sweep=0.0025, soft=6, stiff=25, bend_=9, mass=0.9, waves=4, wave=0.01, thickness=0.007, seed=3, crumple=0.6)
+    hide, _, tree = cowl("leather", "leather", 0.2, wide=(0.1, 0.124, 0.112), face=(47, 1.722, 1.532), peak=0.0, neck=1.04, under=lambda q: lerp(0.031, 0.054, smooth(1.5, 1.42, q[:, 1])), spare=0.0, sweep=0.0025, soft=6, stiff=25, bend_=9, mass=0.9, waves=4, wave=0.01, thickness=0.007, seed=3, crumple=0.6)
     # Seam over the crown, strap and eyepieces lie on the hood as it fell.
     def on(d, off=0.0, o=A3(0, 1.70, -0.05)):
         d = unit(np.asarray(d, float)); h = tree.ray_cast(Vector(o + d * 0.4), Vector(-d), 0.36)[0]; return np.array(h if h is not None else tree.find_nearest(Vector(o + d * 0.12))[0]) + d * off
@@ -1135,14 +1135,82 @@ def over_scapular(p):
     shoulder_straps(p, 0.14, 0.045, "wool", "field")
 
 
+def hull(lift, top=1.04, low=0.42, cols=48, rows=12, spread=0.02):
+    """The coats below as one closed bell round hips and legs, for cloth to fall over: points, faces."""
+    a = np.linspace(-180, 180, cols, endpoint=False); r_ = np.radians(a); P = []
+    for y in np.linspace(top, low, rows):
+        R = envelope(np.full(cols, y), a) + lift * smooth(top + 0.02, top - 0.09, y) + spread * (top - y); P.append(np.stack([np.sin(r_) * R, np.full(cols, y), -0.02 - np.cos(r_) * R], 1))
+    h = outward(grid(np.array(P), close=True), (0, 0.75, -0.02)); first, inv = welded(h); return h.v[first], np.array([[inv[i] for i in q] for q in h.f])
+
+
+def strap(path, width, thick_, out, **k):
+    """A flat strap along a path that keeps its broad side on what it lies on. out(points) gives the way off the body."""
+    P = np.asarray(path, float); d = unit(np.gradient(P, axis=0)); n = unit(out(P)); n = unit(n - d * (n * d).sum(1)[:, None]); b = np.cross(d, n) * width / 2; n = n * thick_ / 2; ring = np.stack([P - b - n, P - b * 0.96 + n, P + b * 0.96 + n, P + b - n], 1)
+    c = grid(ring, close=True, **k); m = len(P) - 1; base = len(c.v); caps = np.concatenate([ring[0][::-1], ring[m]]); c.v = np.concatenate([c.v, caps]); c.uv = np.concatenate([c.uv, np.zeros((8, 2))]); c.wear = np.concatenate([c.wear, np.ones(8)]); c.f += [[base, base + 1, base + 2, base + 3], [base + 4, base + 5, base + 6, base + 7]]; c.sharp = 40; q = n[:1]
+    if ((c.v[1] - c.v[0]) @ normals(c.v[: len(P) * 5], c.f[: m * 4])[1]) < 0:
+        c.f = [x[::-1] for x in c.f]
+    return c
+
+
+def bow(at, size=0.085, width=0.017, tails=(0.24, 0.3), seed=0, mat="leather", slot="leather", off=0.012):
+    """A knot with two loops and two hanging ends on a man's back, big enough to be read from four metres."""
+    g = np.random.default_rng(seed); o = np.asarray(at, float); away = lambda P: np.tile([0, 0.0, 1.0], (len(P), 1)); out = []
+    for s in (1, -1):
+        t = np.linspace(0, 1, 11); droop = g.uniform(0.25, 0.5); L = size * g.uniform(0.9, 1.15); x = L * np.sin(np.pi * t) ** 0.8 * s; up = 0.34 * L * np.sin(2 * np.pi * t); loop = np.stack([x, up - droop * np.abs(x), off + 0.02 * np.sin(np.pi * t)], 1) + o
+        out.append((strap(loop, width * 1.0, 0.0035, lambda P: np.stack([np.zeros(len(P)), np.cos(2 * np.pi * t) * 0.3 + np.sin(np.pi * t) * 0 + 0.2, np.ones(len(P))], 1), mat=mat, slot=slot), "knot"))
+        T = tails[0 if s > 0 else 1]; u = np.linspace(0, 1, 9); tail = np.stack([s * (0.012 + 0.05 * u ** 0.7 + 0.008 * np.sin(u * 7 + seed)), -T * u, off + 0.012 * np.sin(u * 5 + s)], 1) + o; out.append((strap(tail, width, 0.0035, away, mat=mat, slot=slot), "tail"))
+    out.append((tube([o + [-0.017, 0.004, off + 0.012], o + [0, 0, off + 0.019], o + [0.017, -0.004, off + 0.012]], [0.012, 0.0165, 0.012], 7, mat=mat, slot=slot, sharp=80), "knot")); return out
+
+
 @part
 def over_apron(p):
-    panel(p, 0.165, 1.36, 0.40, 0.045, "leather", "leather", back=False, grow=0.09, spread=0.12, cols=33, rows=44, sag=0.03)
-    for s in (1, -1):
-        c = tube([(s * 0.13, 1.355, -0.175), (s * 0.12, 1.45, -0.115), (s * 0.095, 1.495, -0.02), (s * 0.05, 1.44, 0.115), (0, 1.36, 0.14)], 0.011, 6, squash=0.25, up=(1, 0, 0), **LEATHER); c.w = nearest_weights(c.v, only=TORSO); p.add(c, rivet((s * 0.135, 1.345, -0.19), (0, 0, -1), 0.006, **BRASS).bind("chest"))
-    belt(p, 1.03, 0.05, 0.02)
-    for x, l in ((-0.12, 0.1), (-0.155, 0.13)):
-        c = tube([(x, 1.02, -0.17), (x, 1.02 - l, -0.175)], 0.006, 6, mat="iron", slot="metal"); c.bind("pelvis"); p.add(c)
+    # A smith's apron: one hide, a bib on a strap round the neck, wings that reach round the hips, tied behind with a thong that has
+    # gone round twice. Cut after aprons in the housebooks of the Nuremberg foundations (15th century), which show bib, thong and wings.
+    rows, cols, top, waist, hem_ = 50, 45, 1.365, 1.045, 0.43; u = np.linspace(-1, 1, cols); solids = [C.padded(lambda q: 0.044 * smooth(1.0, 0.6, WEIGHTS[:, ARM_W].sum(1)), pose="rest", low=0.9), hull(0.082)]; trees = [make_bvh(*x) for x in solids]; P = []
+    ys = np.concatenate([np.linspace(top, waist, 20)[:-1], np.linspace(waist, hem_, rows - 19)])
+    for y in ys:
+        half = lerp(lerp(37, 48, smooth(top, 1.16, y)), 118, smooth(1.13, waist - 0.02, y) ** 1.2) + 8 * smooth(waist, hem_, y); a = np.radians(u * half); d = np.stack([np.sin(a), np.zeros(cols), -np.cos(a)], 1); o = np.array([0, y, -0.03]); row = []
+        for k in range(cols):
+            far = 0.12
+            for t in trees:
+                h = t.ray_cast(Vector(o + d[k] * 0.7), Vector(-d[k]), 0.7)[0]
+                if h is not None:
+                    far = max(far, np.linalg.norm(np.array(h) - o))
+            row.append(far)
+        r = np.array(row); r = np.convolve(np.pad(r, 2, mode="edge"), np.ones(5) / 5, "valid") + 0.006; below = smooth(waist - 0.02, hem_, y); r = r + below * (0.035 + 0.03 * np.sin(a * 4.2 + 0.8) + 0.012 * np.sin(a * 7 + 2)); P.append(o + d * r[:, None])
+    P = np.array(P); v = P.reshape(-1, 3); idx = np.arange(rows * cols).reshape(rows, cols); f = [[int(idx[i, j]), int(idx[i, j + 1]), int(idx[i + 1, j + 1]), int(idx[i + 1, j])] for i in range(rows - 1) for j in range(cols - 1)]; U = np.tile(u, rows); Y = np.repeat(ys, cols)
+    pin = np.maximum(smooth(top - 0.03, top, Y) * smooth(0.7, 0.95, np.abs(U)), smooth(0.02, 0.006, np.abs(Y - waist)) * 0.9); out = C.fall(v, f, solids, pin=pin, frames=40, mass=1.1, stiff=18, bend_=8, spare=0.02, quality=6, apart=0, friction=20); rim = C.rims(v, f)[0]; edge = np.zeros(len(v)); edge[rim] = 1
+    out = C.flat(out, f, 0.005, 0.012, pin=edge); out = C.even(out, f, 4, 0.5, pin=edge * 0.5); out = C.clear(out, f, solids, 0.004)
+    # Below the thong it is one heavy hide: the front bone pushes it when a knee comes up, the thighs hardly pull it along.
+    low = out[:, 1] < waist - 0.005; ang = np.degrees(np.abs(np.arctan2(out[:, 0], -(out[:, 2] + 0.02)))); t = smooth(waist, waist - 0.26, out[:, 1]); side = smooth(50, 100, ang); left = smooth(0.085, -0.085, out[:, 0]); pull = 0.66 - 0.2 * side; legs_ = np.zeros((len(out), len(NAMES)))
+    for b, x in (("pelvis", 1 - t), ("skirtF", t * (1 - pull) * (1 - side)), ("skirtL", t * (1 - pull) * side * (out[:, 0] < 0)), ("skirtR", t * (1 - pull) * side * (out[:, 0] >= 0)), ("thighL", t * pull * left), ("thighR", t * pull * (1 - left))):
+        legs_[:, INDEX[b]] = x
+    w = np.where(low[:, None], legs_, C.weights_at(out, TORSO, "rest")); w = C.four(C.even(w, f, 5, 0.5)); uv = np.stack([np.cumsum(np.concatenate([np.zeros((rows, 1)), np.linalg.norm(np.diff(P, axis=1), axis=2)], 1), 1), np.repeat(np.concatenate([[0], np.cumsum(np.abs(np.diff(ys)))])[:, None], cols, 1)], 2); uv[..., 0] -= uv[:, cols // 2, None, 0]
+    ch = outward(Chunk(out, f, uv.reshape(-1, 2), "leather", "leather", "none", w, 80), (0, 1.0, -0.02)); p.add(C.hem(ch, 0.0055, 0.035, 0.0016, 0.012)); q = out.reshape(rows, cols, 3); n = weld_normals(ch).reshape(rows, cols, 3)
+    # The strap goes from the corners of the bib over the collar and round the nape; the thong twice round the waist, over the hide.
+    skin = make_bvh(*C.padded(0.04, "rest", 0.9)); neck_ = [q[1, 2] + n[1, 2] * 0.004]
+    for x, y, z in ((0.125, 1.43, -0.6), (0.112, 1.6, -0.09), (0.1, 1.6, -0.045), (0.09, 1.6, 0.0), (0.06, 1.485, 0.6), (0.0, 1.475, 0.6)):
+        x = -x; d = Vector((0, 0, np.sign(-z))) if abs(z) > 0.5 else Vector((0, -1, 0)); h = skin.ray_cast(Vector((x, y, z)), d, 1.0)[0]; neck_.append(np.array(h) if h is not None else np.array([x, 1.5, np.clip(z, -0.1, 0.06)]))
+    neck_ = np.array(neck_); neck_ = np.concatenate([neck_, (neck_[:-1] * [-1, 1, 1])[::-1]]); t = np.linspace(0, len(neck_) - 1, 41); path = np.stack([np.interp(t, np.arange(len(neck_)), neck_[:, k]) for k in range(3)], 1)
+    for _ in range(5):
+        path[1:-1] = (path[:-2] + 2 * path[1:-1] + path[2:]) / 4
+    for _ in range(4):
+        for i in range(2, len(path) - 2):
+            h, m_, _, _ = skin.find_nearest(Vector(path[i])); h, m_ = np.array(h), np.array(m_); gap = (path[i] - h) @ m_; path[i] += m_ * max(0, 0.006 - gap)
+        path[2:-2] = (path[1:-3] + 4 * path[2:-2] + path[3:-1]) / 6
+    c = strap(path, 0.024, 0.0045, lambda X: X - np.array([0, 1.36, -0.03]), **LEATHER); c.w = nearest_weights(c.v, only=["chest", "clavL", "clavR", "neck"]); p.add(c)
+    for e in (1, -2):
+        k = q[1, e if e < 0 else 2] + n[1, e if e < 0 else 2] * 0.007; p.add(rivet(k, n[1, cols // 2], 0.0062, **BRASS).bind("chest"))
+    for lift, y0, tilt in ((0.0, waist + 0.006, 0.006), (0.004, waist - 0.012, -0.008)):
+        aa = np.radians(np.linspace(-180, 180, 49)); path = []
+        for a in aa:
+            d = np.array([np.sin(a), 0, -np.cos(a)]); o = np.array([0, y0 + tilt * np.cos(a * 2), -0.03]); reach = [h for t in (make_bvh(out, f), trees[0]) if (h := t.ray_cast(Vector(o + d * 0.7), Vector(-d), 0.68)[0]) is not None]; path.append(o + d * (max(np.linalg.norm(np.array(h) - o) for h in reach) + 0.003 + lift))
+        path = np.array(path); c = strap(path, 0.017, 0.005, lambda X: (X - [0, 0, -0.03]) * [1, 0, 1], **LEATHER); p.add(c.bind("pelvis"))
+    for c, kind in bow(path[0] + [0, 0.004, 0.0], seed=2):
+        c.w = rigid(len(c.v), "pelvis") if kind == "knot" else skirt_weights(c.v, waist, waist - 0.4, 0.2); p.add(c)
+    k = q[21, 33] + n[21, 33] * 0.012
+    for x, l in ((0.0, 0.11), (0.03, 0.15)):
+        p.add(tube([k + [x, 0.03, 0], k + [x + 0.004, 0.03 - l, -0.006]], 0.0055, 6, mat="iron", slot="metal").bind("pelvis"))
 
 
 @part

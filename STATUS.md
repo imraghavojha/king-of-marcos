@@ -1,5 +1,5 @@
 state: ready
-step: hoods, tunic armpit and cloak are ready; now the apron, then the four commanders
+step: all four pieces of cloth are ready (hoods, armpit, cloak, apron); now the Champion, then king, Herald, Archivist
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -15,12 +15,17 @@ step: hoods, tunic armpit and cloak are ready; now the apron, then the four comm
   - From behind: a turned-down collar with an edge of its own, a clean slope over both shoulders, four or five large folds that open towards a thick, uneven hem. It no longer sinks into the back when he leans: the part that lies on the back goes with the spine, the free part with the cloak bones, the hem partly with `skirtB`, so the coat below does not swing through it.
   - From the side: it lies on the shoulder and falls behind the arm. From the front: two bosses at the collar bones with a double cord carry it.
   - What is left: when an elbow goes far out or back (a pole carried on the shoulder, a run) it comes through the edge of the cloak by up to 5 cm.
+- `over_apron` 4199/1000/202/52, and `helmet_leatherHood` again (6393/1499/260/53, its cape is wider now so that it lies over the bib).
+  - From behind: a strap round the nape, a thong that has gone twice round the waist, a bow with two loops and two hanging ends in the small of the back, and the two wings of the hide left and right of the coat.
+  - From the side: the hide stands off the legs in one curve and has a thick cut edge. From the front: bib, two brass rivets, thong, one heavy sheet to below the knee.
+  - Below the thong it hangs on `skirtF` as much as on the thighs. In a full run the raised thigh still shows at the front for a moment.
 ## Tested
 - `tools/cloud/setup.sh --army` on an untouched `origin/build` (8e9ab0e): NOT READY. `tsc`: three errors in `tests/missions/c-pilot.ts:5` and `c-places.ts:6,36`. `tests/sim`: 587 of 592 pass, 5 fail. None of it is in my folders.
 - Blender 5.3.1 with numpy builds `helmet_hood` in 4 s.
 - `fit.py` over tunic and sleeves, 30 poses: on average 0.5 % of what lies under the hood comes through it, 6.5 % in the worst pose; leather hood 0.15 % and 2 %.
 - The trunks' bind pose stayed: median distance old to new between 0 and 1.2 mm, 95 % within 5 to 13 mm (the folds fall a little differently, the biggest on the surcoat).
 - `fit.py` cloak over mail, 30 poses: 0.9 % comes through on average, 5.6 % in the worst pose (before: 6 % and 25 %).
+- `fit.py` apron over gambeson and hose, 30 poses: 0.3 % on average, 2.7 % worst (before 1.2 % and 4.5 %, and it had no back).
 ## Pictures, please
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others
