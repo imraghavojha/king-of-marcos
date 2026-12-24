@@ -135,16 +135,18 @@ test('hostile messages never stop the room', async () => {
 
 test('wrong codes, wrong versions and full servers are refused', async () => {
   const small = await startServer({ ...quiet, sim: battle, missions: BATTLES, maxRooms: 1 });
+  open.push(() => small.close());
   const why = (options: object) => new Bot().join({ url: direct(small), ...options }).then(() => 'joined', (e: NetError) => e.reason);
   assert.equal(await why({ code: 'ZZZZZ' }), 'not-found');
   const bot = await new Bot().join({ url: direct(small), mission: 'battle-10' });
   assert.equal(await why({ mission: 'battle-10' }), 'busy');
-  assert.equal(await why({ code: bot.net.code, token: 'x'.repeat(24) }), 'not-found');
-  const old = new Raw(direct(small));
-  const said = await new Promise((r) => { old.on('open', () => old.send(JSON.stringify({ t: 'hello', protocol: 'old', action: 'create' }))); old.on('message', (d) => r(JSON.parse(String(d)))); });
-  assert.deepEqual(said, { t: 'refused', reason: 'version' });
+  const answer = (hello: object) => new Promise((r) => { const raw = new Raw(direct(small)); raw.on('open', () => raw.send(JSON.stringify({ t: 'hello', ...hello }))); raw.on('message', (d) => r(JSON.parse(String(d)))); });
+  // The server knows no such place. The client then comes in like anybody else, and not in the place of somebody who is there.
+  assert.deepEqual(await answer({ protocol: PROTOCOL, action: 'resume', code: bot.net.code, token: 'x'.repeat(24) }), { t: 'refused', reason: 'not-found' });
+  const late = await new Bot().join({ url: direct(small), code: bot.net.code, token: 'x'.repeat(24) });
+  assert.notEqual(late.net.playerId, bot.net.playerId);
+  assert.deepEqual(await answer({ protocol: 'old', action: 'create' }), { t: 'refused', reason: 'version' });
   bot.stop();
-  await small.close();
 });
 
 });

@@ -32,9 +32,11 @@ test('the new way of moving is off until everything fits it, and the address swi
   assert.equal(ask(`globalThis.location = { search: '?gait=20' }`), 'false');
 });
 test('from any speed to any other he gets there, and on the way legs push no harder than they can', () => {
-  const hardest = Math.max(PUSH.start, PUSH.brake, PUSH.bend), wants = [[0, 0], [PACE.walk, 0], [0, PACE.sprint], [-PACE.sprint, 0], [PACE.jog * 0.6, -PACE.jog * 0.8]];
+  const wants = [[0, 0], [PACE.walk, 0], [0, PACE.sprint], [-PACE.sprint, 0], [PACE.jog * 0.6, -PACE.jog * 0.8]];
   for (const from of wants) for (const to of wants) for (const grip of [1, 0.4]) {
     const v: [number, number, number] = [from[0], -3, from[1]], top = Math.max(Math.hypot(...from), Math.hypot(...to));
+    // Whoever is faster brakes harder. That is the hardest there is.
+    const hardest = Math.max(PUSH.start, PUSH.late, PUSH.brake + PUSH.harder * top, PUSH.bend);
     let ticks = 0;
     for (; ticks < 300 && (v[0] !== to[0] || v[2] !== to[1]); ticks++) {
       const [x, , z] = v;
