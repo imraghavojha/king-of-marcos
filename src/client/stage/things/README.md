@@ -173,6 +173,32 @@ together have been compiled and have run through `tests/stage/stage.test.ts`. A 
 | `dogLeash` | Clothes-line round a post, down to a collar | 0.16 × 0.544 × 0.932 | 1036 | the hand | goes when he is free | the knot, 0.7 m up; the dog is towards -z |
 | `shoeLace` | A bow, as you show it to somebody | 0.203 × 0.185 × 0.018 | 644 | the hand |  | the knot |
 
+### Mission 6, the long evening
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `gaolKeys` | The ring from the gaoler's belt, a dozen keys and a brass plate | 0.173 × 0.209 × 0.017 | 1448 | the hand | swings: `roll`; lies: `pitch` 1.5 | where it hangs |
+| `hornCase` | Steel box with a lock, a cable going in at its side | 0.582 × 0.224 × 0.359 | 1302 | standing |  | ground, front −z |
+| `hornCaseOpen` | The same with its lid back: relay, coil, six wires | 0.582 × 0.499 × 0.489 | 2370 | standing | take the place of the shut one | the same |
+| `lowLocker` | Number twenty-two: louvres, a bent handle | 0.4 × 0.92 × 0.492 | 996 | standing |  | ground, front −z |
+| `lowLockerOpen` | Its door open: a towel, two books, an empty place in the dust | 0.519 × 0.92 × 0.788 | 1184 | standing | takes the place of the shut one | the same |
+| `plateStack` | Six plates off a barbell, none quite over the one below | 0.452 × 0.41 × 0.457 | 3888 | standing |  | ground; a dumbbell goes on top at 0.41 m |
+| `ballCage` | Cage on four wheels; the balls come from the mission | 1.488 × 1.052 × 0.87 | 2492 | standing |  | ground; floor of the cage at 0.12 m, its gate at +x |
+| `ballCageOpen` | The same, its gate down | 2.371 × 1.053 × 0.87 | 2600 | standing | takes the place of the shut one | the same |
+| `lightSwitch` | Cabinet on a pipe with a lever as long as a forearm | 0.363 × 1.7 × 0.381 | 1094 | standing |  | ground, front −z |
+| `motorSwitch` | The same for the seats: green, red, a key | 0.24 × 1.12 × 0.292 | 1168 | standing |  | ground, front −z |
+| `scorerBox` | The box on the scorer's table: grille, two dials, four switches | 0.362 × 0.157 × 0.3 | 1184 | standing |  | table, front −z |
+| `buzzerButton` | The button that ends every game, pale where palms land | 0.089 × 0.05 × 0.088 | 288 | the hand | goes down 14 mm | its underside: 0.16 m above the foot of `scorerBox`, 0.03 m towards +z |
+| `takenPhone` | Somebody's telephone, cracked, dark | 0.081 × 0.013 × 0.159 | 236 | the hand |  | lies, its face up |
+| `takenPhoneLit` | The same while somebody calls | 0.081 × 0.013 × 0.159 | 248 | the hand | hums: `yaw` | the same |
+| `oxHorn` | An ox horn with two bands and a strap | 0.467 × 0.431 × 0.118 | 1246 | the hand | `pitch` | the nail it hangs on, 0.43 m hang down |
+| `bannerRoll` | A painted sheet, rolled and tied twice | 1.524 × 0.127 × 0.193 | 1560 | standing |  | lies along x |
+| `ringCase` | A small open box, and what was meant for half-time | 0.054 × 0.076 × 0.086 | 528 | the hand |  | where it stands |
+| `roofHorn` | Sheet metal horn with its driver behind it | 0.638 × 0.638 × 0.863 | 2244 | standing | shakes | where it is bolted on; mouth −z |
+| `roofBox` | The box on the mast that feeds the horns | 0.36 × 0.408 × 0.237 | 492 | standing |  | lower edge; front +z |
+| `cutCable` | The cable, cut: one end swings, one sticks out of the roof | 0.478 × 0.761 × 0.302 | 1482 | standing |  | foot of the mast; its upper end fits `roofBox` at 0.78 m |
+| `tapedCable` | The same, mended with tape and teeth | 0.479 × 0.76 × 0.302 | 984 | standing | takes the place of the cut one | the same |
+
 ### Tables and floors, missions 2 to 10
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
@@ -215,3 +241,4 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Heron: 0.97 to 1.37 m, wings 1.67 to 2.01 m ([Audubon](https://www.audubon.org/field-guide/bird/great-blue-heron)). Coot: about 0.4 m, white bill with a dark ring, lobed toes ([All About Birds](https://www.allaboutbirds.org/guide/American_Coot/id)).
 - Skiff: flat boats of 14 feet are 1.45 to 1.8 m wide with sides of 0.43 to 0.53 m ([one maker's sheet](https://boats.iboats.com/research/2015-crestliner-boats-cr-1436/1529637.html)); ours is narrower and lower, of wood. Cattails: up to 2.7 m ([Texas A&M](https://aquaplant.tamu.edu/plant-identification/alphabetical-index/cattail/southern-cattail/)).
 - Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source. The same goes for brace and king post, and for everything of the ride in mission 3: its sizes are those the makeshifts had.
+- Mission 6, the long evening: horn, cabinets, locker, cage and keys are drawn from general knowledge in the sizes the mission gave the makeshifts; no outside source.

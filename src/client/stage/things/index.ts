@@ -7,12 +7,13 @@ import { cloth } from './cloth.ts';
 import { depths } from './depths.ts';
 import { dam } from './dam.ts';
 import { lake } from './lake.ts';
+import { evening } from './evening.ts';
 import { soap } from './soap.ts';
 import { snow } from './snow.ts';
 import { sport } from './sport.ts';
 import { tower } from './tower.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 
