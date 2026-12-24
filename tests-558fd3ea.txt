@@ -12,7 +12,7 @@ OLD, red on build too (16)
     all:46            mission 14 has no gatemen
     c-game:18         stadium/encore
     c-signals:9       for 01, 02, 03, 04, 09, 12, 16 (seven tests): rows missing in SIGNALS.md, the same names as on ec0bb15b
-    home-13:40 :52 :60 :68   the whole new file but one test: "Hero sets require SimOptions.cityIndex"       new since ec0bb15b, the file is new
+    home-13:40 :52 :60 :68   all four tests of the new file:   "Hero sets require SimOptions.cityIndex"       new since ec0bb15b, the file is new
     home-court:423    the cameras of the film, the root is null
     life-04:229       the shirt
     life-13:152       "every flight of arrows is announced before it is heard"                              new since ec0bb15b
