@@ -11,29 +11,34 @@ step: all nine missions of the last list have their things and a patch: 3, 4, 12
 | Patch | Fits | What is new since the last one |
 |---|---|---|
 | `03.patch` | `build` | **first**: the brush of the car wash has bristles now (names as before): the driver's eye is half a metre from their tips. Also in it: the sign on the car, curtain, washing line, shirts, tub, cable |
-| `04.patch` | `build` | saddles on pegs with girths, the line machine with its cord and reel, a slate for the odds, a trainer's table with rolls of tape, folded and dropped blankets, a shirt on a nail, the counter in the usher's hand |
-| `12.patch` | `build` | chess (a real position, mate in one), a chest of books with rope loops and a strap that is cut, loudspeakers on pipes, microphone, headphones with their cord, the slot with its flap, shoes, a blanket |
-| `14.patch` | `build` | a 3D printer laid out in a hundred and five parts on a sheet, the lost screw, a paper plane, yellow hats and one white, the board of days with its posts, somebody under a sheet, a wall clock with hands, no-crossbow sign, pails with water and carp, a stamp and its pad, a target |
-| `15.patch` | `build` | the groom's broom, a halter rope from the ring under the mare's chin to the hand that leads her (also under the window), a goal with a net, a ball, boots, a splint, the war banner after the dryer and its half, sewing things, a signal lantern that opens |
-| `16.patch` | `build` | flat iron, ironing board, white shirts (held, on the board, on the line, burnt), a lace, a bench, a door as a blackboard, a board and eight chessmen, a paper on every sword, bowl, leash, telephones |
-| `01.patch` | `build` | pram, monitor with bars, ice machine and its ice, star on a pole, cooking fire with pot and plates, garage lamp, gauze |
-| `11.patch` | `build` | parking meter with handle and flag, white shields, a STOP paddle, anvil, saddle pocket, lance and pennant, half a tent in the air (and as a heap when it has come down), a cord with nine bulbs |
-| `13.patch` | `build` | soup cart with wheels that turn, five kinds of bags, kettle on a gas ring, mat, four pairs of shoes, blankets, saucepan, crossing with a hand and a man, fuse box, lid as a steering wheel, bus stop with its page, the number 12 |
-| `05.patch` | `build` and `cloud/lake-court` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
+| 04 | is in `build` | saddles on pegs with girths, the line machine with its cord and reel, a slate for the odds, a trainer's table with rolls of tape, folded and dropped blankets, a shirt on a nail, the counter in the usher's hand |
+| 12 | is in `build` | chess (a real position, mate in one), a chest of books with rope loops and a strap that is cut, loudspeakers on pipes, microphone, headphones with their cord, the slot with its flap, shoes, a blanket |
+| 14 | is in `build` | a 3D printer laid out in a hundred and five parts on a sheet, the lost screw, a paper plane, yellow hats and one white, the board of days with its posts, somebody under a sheet, a wall clock with hands, no-crossbow sign, pails with water and carp, a stamp and its pad, a target |
+| 15 | is in `build` | the groom's broom, a halter rope from the ring under the mare's chin to the hand that leads her (also under the window), a goal with a net, a ball, boots, a splint, the war banner after the dryer and its half, sewing things, a signal lantern that opens |
+| 16 | is in `build` | flat iron, ironing board, white shirts (held, on the board, on the line, burnt), a lace, a bench, a door as a blackboard, a board and eight chessmen, a paper on every sword, bowl, leash, telephones |
+| 01 | is in `build` | pram, monitor with bars, ice machine and its ice, star on a pole, cooking fire with pot and plates, garage lamp, gauze |
+| 11 | is in `build` | parking meter with handle and flag, white shields, a STOP paddle, anvil, saddle pocket, lance and pennant, half a tent in the air (and as a heap when it has come down), a cord with nine bulbs |
+| 13 | is in `build` | soup cart with wheels that turn, five kinds of bags, kettle on a gas ring, mat, four pairs of shoes, blankets, saucepan, crossing with a hand and a man, fuse box, lid as a steering wheel, bus stop with its page, the number 12 |
+| 05 | is in `build` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
 | `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
 | `07.patch` | `build` | brace, king post, wedge, pin, dam, paddles, the jacket in the lake. This is the one that was called `07-high-water` until your acts came into `build`; the old `07.patch` is gone |
 | `02.patch` | `build` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
-| `09.patch` | `build` | nothing: one line, a real coat for the watcher on storey 12 |
+| 09 | is in `build` | nothing: one line, a real coat for the watcher on storey 12 |
 
-- **Mission 6 is not the last word.** `cloud/command-performance` had pushed nothing about mission 6 when I finished (e3c434d). `06.patch` is made on the 06.ts in `build`. If the rewrite moves these lines, the names in the README stay what they are.
+- `06.patch` is made on the 06.ts in `build`. If a rewrite moves these lines, the names in the README stay what they are.
 
 ## Tested
 
-- Tests: being written.
+All on `build` 552917bc with the inputs of today, `02`, `03`, `06` and `07` applied, whole files, no test left out:
+
+- Pass: `toll-road` 75, `dine-in` 74, `still-water` 71, `home-court` 65, `life-16` 41, `water` 38, `life-14` 37, `life-12` 27, `top-down` 28, `water-life` 22, `life-11` 21, `last-mile` 19, `top-down-life` 15, `water-lake` 14, `office` 10, `water-shallows` 7, `quiet-hours` 5.
+- **Eight tests fail, and they fail in the same way without my patches.** `life-01` 3 of 17 (`home`, `cars`, `star`), `life-04` 1 of 44 (`life: all of it goes on`: life/falls went 2.79 m), `life-13` 2 of 29 (`7 lamp`, `10 hours`), `life-15` 1 of 39 (`the house: all of it goes on`: life/beds 8.10), `stage.test.ts` 1 of 57 (`line cancellation`, new since 1dad4903; 45 pass, 11 skipped). The seven of the missions failed already on 1dad4903, before any of my drawings for these missions was in `build`.
+- `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: **nobody has seen any of them yet.** The mission tests do not look at what is drawn either.
+- Not run: `b-game`, `command`, `gladiator`, `every-*` and the rest of the suite.
 
 ## Pictures, please
 
-When the Mac has power again. Missions 8 to 10 as they are in `build`; the others after applying their patch. If there is time for six only: 17, 18, 21, 22, 23 and 1.
+When the Mac has power again. Missions 2, 3, 6 and 7 after applying their patch, the others as they are in `build`. If there is time for six only: 17, 18, 21, 22, 23 and 1.
 
 1. Mission 8, scene `death`, 4 s after the king has come down. Camera (147.5, -31.6, 266), target (146, -30, 255.5). Night, inside. Is it one king, or a board in front of a pile of blocks?
 2. Mission 8, scene `storm`, 1.3 s after `event/wave`. Camera (147.5, -32, 267), target (146.5, -33, 257). Do the waves read as painted sea?
@@ -78,13 +83,13 @@ When the Mac has power again. Missions 8 to 10 as they are in `build`; the other
 
 ## Needs from others
 
-- Coordinator: `03.patch` first, then `01`, `02`, `04` to `07`, `09`, `11` to `16` onto `build`. All go in as they are, in any order. `03-dine-in.patch` is for the branch of that author and takes the place of `03`.
-- Author of mission 13: `7 lamp: it goes out while he stands still` and `10 hours: then it comes, and they kneel` in `life-13.test.ts` fail here on `build` 1dad4903, with and without my patch.
-- Author of the speed measurements: `tests/needs/speed/ways.ts` asks `navigation.ts` for `Ways`, which it does not have. It is the only line `tsc` prints on `build`.
+- Coordinator: left are `03.patch` first, then `02`, `06` and `07`. They go in as they are, in any order. `03-dine-in.patch` is for the branch of that author and takes the place of `03`.
+- Authors of missions 1, 4, 13 and 15, and of the stage: the eight tests under "Tested".
+- Whoever owns `tools/lab/arrow.ts`: it asks `World` for `dive`, which it does not have. These five lines are all that `tsc` prints on `build` 552917bc.
 - Author of mission 16: the queen in the chess game goes from (0, 3) to (2, -2), which no queen may. From (2, 3) she could.
 - Author of mission 1: a wish that is still open is the bandaged hand. The stage does not know where a soldier's hand is; beside the nurse lies a roll of gauze.
 - Author of mission 6: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
-- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All together take about 0.5 s in the cloud, with a cold start.
+- Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. The shapes of all 307 together took 1.3 s in the cloud, while four test runs were going.
 
 ## Open
 
