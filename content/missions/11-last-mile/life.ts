@@ -174,7 +174,7 @@ function jury(c: C) {
   });
 }
 
-// ---- 4 River road. It is her crossing, and it is Thursday.
+// ---- 4 River road. It is her crossing, and school is out at three.
 export const GUARD = beside(250, 8.8, -34.1);
 const WAGON = HALVES[0];
 /** The half that is free lies on the left, seen from her side of the street. */
