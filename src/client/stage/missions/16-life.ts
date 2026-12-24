@@ -29,24 +29,23 @@ function shirts(f: Frame) {
   else if (t < 28) irons = true;
   else { const [p, there] = step(stand, hangs, t - 28); at = p; pose = there ? 'work' : 'walk'; to = there ? face(hangs, LINE) : face(stand, hangs); holds = true; }
   f.actor('life/shirts/she', 'janitor', at, pose, to, { ground: true });
-  f.put('life/shirts/table', 'table', BOARD, { yaw });
+  f.put('life/shirts/table', 'ironBoard', f.at(BOARD, 0, 0.011), { yaw });
   // The iron is as old as she is. It gets its heat from the soup.
-  const iron = t < 14 && !help && !shock ? f.at(at, 0.3, pose === 'tend' ? 0.35 : 0.85, -0.3, to) : f.at(BOARD, irons ? 0.3 * Math.sin(f.t * 1.7) : shock ? 0 : 0.5, 0.84, 0, yaw);
-  f.put('life/shirts/iron', 'boot', iron, { yaw: yaw + 1.57, size: 0.8 });
-  if (!holds) f.put('life/shirts/on', 'sheet', f.at(BOARD, -0.05, 0.815, 0, yaw), { yaw, pitch: -1.5708, size: 0.6 });
-  else f.put('life/shirts/on', 'sheet', f.at(at, 0, 1.05, -0.42, to), { yaw: to, size: 0.5 });
+  const iron = t < 14 && !help && !shock ? f.at(at, 0.3, pose === 'tend' ? 0.3 : 0.8, -0.3, to) : f.at(BOARD, irons ? 0.02 + 0.26 * Math.sin(f.t * 1.7) : shock ? 0 : 0.55, irons || shock ? 0.838 : 0.829, 0, yaw);
+  f.put('life/shirts/iron', 'soleIron', iron, { yaw: yaw + 1.57 });
+  if (!holds) f.put('life/shirts/on', 'whiteShirtLaid', f.at(BOARD, -0.05, 0.826, 0, yaw), { yaw });
+  else f.put('life/shirts/on', 'whiteShirt', f.at(at, 0, 1.36, -0.42, to), { yaw: to + Math.PI });
   if (irons || shock) f.put('life/shirts/steam', shock ? 'fume' : 'steam', f.at(iron, 0, 0.25), { size: shock ? 1.1 : 0.5 });
-  if (help) for (const s of [-1, 1]) f.put('life/shirts/sleeve' + s, 'sheet', f.at(BOARD, 0.62 * s, 0.86, 0, yaw), { yaw, pitch: -1.4, size: 0.2 });
   // The line. One more every round, until all six hang there. The one with the hole hangs there too.
-  for (const s of [-1, 1]) f.put('life/shirts/post' + s, 'post', f.at(LINE, 2.4 * s, 0, 0, yaw), { yaw, size: 1.35 });
-  f.put('life/shirts/line', 'rail', f.at(LINE, 0, 1.76, 0, yaw), { yaw, size: 1 });
+  for (const s of [-1, 1]) f.put('life/shirts/post' + s, 'post', f.at(LINE, 2.27 * s, 0.011, 0, yaw), { yaw, size: 1.35 });
+  f.put('life/shirts/line', 'washLine', f.at(LINE, 0, 1.72, 0, yaw), { yaw, size: 1.75 });
   const ready = Math.min(6, 1 + n + (used ? 1 : 0));
   for (let i = 0; i < ready; i++) {
-    const p = f.at(LINE, -1.75 + 0.7 * i, 1.36 + 0.02 * Math.sin(f.t * 1.3 + i), 0, yaw);
-    f.put('life/shirts/hung' + i, 'sheet', p, { yaw: yaw + 0.12 * Math.sin(f.t * 0.9 + i), size: 0.52 });
-    if (burnt && i === ready - 1) f.put('life/shirts/hole', 'boot', f.at(p, 0, 0, 0.06, yaw), { yaw, pitch: 1.57, size: 0.7 });
+    const x = -1.75 + 0.7 * i, p = f.at(LINE, x, 1.72 - 0.0875 * (1 - (x / 2.275) ** 2), 0, yaw);
+    f.put('life/shirts/hung' + i, burnt && i === ready - 1 ? 'whiteShirtBurnt' : 'whiteShirtHung', p, { yaw: yaw + 0.03 * Math.sin(f.t * 0.9 + i), pitch: 0.05 + 0.05 * Math.sin(f.t * 1.3 + i) });
   }
-  f.lamp('life/shirts/lamp', f.at(BOARD, 0.55, 0.8, -0.2, yaw), true, 70);
+  f.put('life/shirts/lampFoot', 'crate', f.at(BOARD, 1.15, 0.011, -0.1, yaw), { yaw });
+  f.lamp('life/shirts/lamp', f.at(BOARD, 1.15, 0.491, -0.1, yaw), true, 70);
 }
 
 // ---- 2
@@ -69,9 +68,8 @@ function laces(f: Frame) {
   // `neighbour` is who says the line, and lines.ts looks for the voice under that name.
   const master = kneels ? (fell ? f.at(BENCH, 1.3, 0, -2) : knee) : f.at(BENCH, 1.5, 0, 0.2);
   f.actor('neighbour', 'neighbour', master, kneels ? 'tend' : used && done < 12 ? 'wave' : low(f) ? 'hide' : pose === 'walk' && t > 6 ? 'point' : 'wait', kneels ? Math.PI : face(master, at), { ground: true });
-  if (open || kneels) f.put('life/laces/lace', 'wire', f.at(at, 0.1, 0.03, fell ? 0.5 : -0.1, yaw), { yaw: yaw + 0.5, size: 0.09 });
-  f.put('life/laces/bench', 'case', f.at(BENCH, 0, 0.3, 0.1), {});
-  for (const s of [-1, 1]) f.put('life/laces/foot' + s, 'crate', f.at(BENCH, 0.45 * s, 0, 0.1), { size: 0.55, yaw: 1.57 });
+  if (open || kneels) f.put('life/laces/lace', 'looseLace', f.at(at, 0.1, 0.02, fell ? 0.5 : -0.1, yaw), { yaw: yaw + 0.5 });
+  f.put('life/laces/bench', 'slatBench', f.at(BENCH, 0, 0.011, 0.1), {});
   // What they came in, side by side. Nobody has asked for it back.
   for (const i of [0, 1]) f.put('life/laces/helmet' + i, 'helmet', f.at(BENCH, -1.1 - 0.4 * i, 0, 0.3), { yaw: i });
   f.lamp('life/laces/lamp', f.at(BENCH, 0.95, 0, -0.2), true, 60);
@@ -119,12 +117,12 @@ function relief(f: Frame) {
 /** Strokes of chalk on a door: along it, up, how long, how steep. Three signs in a row. Nothing one could read. */
 const SIGNS: [number, number, number, number][] = [[0.14, 1.72, 0.26, 0.28], [0.27, 1.72, 0.26, -0.28], [0.2, 1.68, 0.12, 1.57], [0.42, 1.72, 0.26, 0], [0.5, 1.82, 0.14, 1.57], [0.5, 1.62, 0.14, 1.57], [0.68, 1.72, 0.26, 0.45], [0.8, 1.72, 0.26, -0.45], [0.74, 1.72, 0.2, 0]];
 function chalk(f: Frame, key: string, count: number, down: number) {
-  for (const [i, [u, h, long, slant]] of SIGNS.entries()) if (i < count) f.put(key + i, 'stripe', f.at(SLATE, 0.045, h - down, -0.48 + u), { roll: Math.PI / 2, pitch: slant, yaw: 0, size: long / 1.91 });
+  for (const [i, [u, h, long, slant]] of SIGNS.entries()) if (i < count) f.put(key + i, 'stripe', f.at(SLATE, 0.062, h - down + 0.115, -0.48 + u), { roll: Math.PI / 2, pitch: slant, yaw: 0, size: long / 1.91 });
 }
 function lesson(f: Frame) {
   const [t, n] = now(f, 'lesson'), over = has(f, 'lesson', 'spoiled'), end = has(f, 'lesson', 'ends');
   // A door out of Comal for a blackboard, chairs out of Flowers, and sandbags where one would expect them.
-  f.put('life/lesson/slate', 'door', f.at(SLATE, 0.09, 0.02, -0.48), { yaw: -Math.PI / 2 });
+  f.put('life/lesson/slate', 'doorSlate', f.at(SLATE, 0.09, 0.115, -0.48), { yaw: -Math.PI / 2 });
   f.put('life/lesson/prop', 'plank', f.at(SLATE, 0.5, 0.5), { yaw: Math.PI / 2, pitch: 0.9, size: 0.6 });
   // Broken off, half a sign stays there for good. A lesson that ended leaves all of it.
   chalk(f, 'life/lesson/hers', end ? 9 : over ? 4 : Math.floor(clamp(t / 13) * 9), 0);
@@ -141,23 +139,24 @@ function lesson(f: Frame) {
 
 // ---- 6
 /** Where eight pieces stand after so many moves: along, across. */
+const MEN = ['paleBishop', 'paleRook', 'palePawn', 'paleKing', 'darkRook', 'darkQueen', 'darkRook', 'darkKing'] as const;
 const PIECES: Row[] = [[-3, 0, -2], [-1, 0, -3], [1, 0, -2], [2, 0, -3], [-3, 0, 2], [0, 0, 3], [1, 0, 1], [3, 0, 3]];
 const YOURS: [number, number, number][] = [[6, 1, -1], [4, -3, 0], [5, 2, -2]], HIS: [number, number, number][] = [[2, 1, 0], [0, -2, -1]];
 function chess(f: Frame) {
   const over = has(f, 'chess', 'spoiled'), mate = has(f, 'chess', 'mate'), [t] = now(f, 'chess'), size = 0.055;
   f.put('life/chess/crate', 'crate', f.at(GAME, 0, 0), { size: 1.05, ground: true });
-  f.put('life/chess/board', 'shield', f.at(GAME, 0, 0.53), { size: 0.72 });
+  f.put('life/chess/board', 'chessBoard', f.at(GAME, size / 2, 0.497, size / 2), {});
   for (const [i, at] of [f.at(GAME, -0.95), STOOL].entries()) f.put('life/chess/stool' + i, 'crate', at, { size: 0.62, yaw: 1.57 + i * 0.2, roll: over && i ? 1.57 : 0, ground: true });
   const where = PIECES.map(([x, , z]) => [x, z] as [number, number]);
   for (let k = 0; k < MOVES; k++) { if (has(f, 'chess', 'move/' + k)) where[YOURS[k][0]] = [YOURS[k][1], YOURS[k][2]]; if (HIS[k] && has(f, 'chess', 'answer/' + k)) where[HIS[k][0]] = [HIS[k][1], HIS[k][2]]; }
   for (const [i, [x, z]] of where.entries()) {
-    const at = over ? f.at(GAME, 0.5 + 0.3 * Math.sin(i * 7), 0.02, 0.9 * Math.cos(i * 5)) : f.at(GAME, x * size, 0.57, z * size), falls = over || (mate && i === 3);
-    f.put('life/chess/piece' + i, i < 4 ? 'toyPeg' : 'candle', at, { size: i < 4 ? 1.3 : 0.8, yaw: i, roll: falls ? 1.5 : 0, ground: over });
+    const at = over ? f.at(GAME, 0.5 + 0.3 * Math.sin(i * 7), 0.02, 0.9 * Math.cos(i * 5)) : f.at(GAME, x * size, 0.5157, z * size), falls = over || (mate && i === 3);
+    f.put('life/chess/piece' + i, MEN[i], falls ? f.at(at, 0, 0.018) : at, { yaw: i, roll: falls ? 1.5 : 0, ground: over });
   }
-  for (const s of [-1, 1]) f.put('life/chess/cup' + s, 'cup', f.at(GAME, 0.34 * s, 0.5, 0.18), { yaw: s });
-  if (!over) f.put('life/chess/steam', 'steam', f.at(GAME, 0.34, 0.68, 0.18), { size: 0.16 });
+  for (const s of [-1, 1]) f.put('life/chess/cup' + s, 'cup', f.at(GAME, 0.36 * s, 0.496, 0.18), { yaw: s });
+  if (!over) f.put('life/chess/steam', 'steam', f.at(GAME, 0.36, 0.66, 0.18), { size: 0.16 });
   // His half of the lamp's light. He has turned it up since yesterday.
-  f.lamp('life/chess/lamp', f.at(GAME, 0.1, 0.5, -0.36), !over, t > 18 && t < 44 ? 130 : 95);
+  f.lamp('life/chess/lamp', f.at(GAME, -0.33, 0.496, -0.12), !over, t > 18 && t < 44 ? 130 : 95);
   // The moves of eight nights came over like this.
   f.put('life/chess/post', 'post', f.at(GAME, -0.6, 0, -1.1), { ground: true });
   for (let i = 0; i < 7; i++) { const at = f.at(GAME, -0.3, 0.45 + i * 0.12, -1.1 + 0.04 * Math.sin(i * 4)); f.put('life/chess/bolt' + i, 'arrow', at, { yaw: 1.4 + 0.1 * Math.sin(i * 3), size: 0.6 }); f.put('life/chess/note' + i, 'leaf', f.at(at, 0.1, 0.02), { pitch: 1.4, yaw: 1.4, size: 0.35 }); }
@@ -172,7 +171,7 @@ function receipts(f: Frame) {
   f.lamp('life/receipts/lamp', f.at(COUNTER, -0.5, 0.8, 0), true, 130);
   // Everybody who came before, and one more every twelve seconds. In an uproar each takes his own out again.
   const all = Math.min(16, 5 + Math.floor(Math.max(0, opens) / 12) + (used ? 1 : 0)), s = shock ? Math.max(0, all - 3) : all;
-  for (let i = 0; i < s; i++) { const at = f.at(SWORDS, 0.13 * (i % 6) - 0.3, 0.012 * Math.floor(i / 6), 0.1 * Math.sin(i * 5)); f.put('life/receipts/sword' + i, 'laid', at, { yaw: 0.15 * Math.sin(i * 3) }); f.put('life/receipts/slip' + i, 'leaf', f.at(at, 0, 0.05, 0.16), { yaw: i, size: 0.4 }); }
+  for (let i = 0; i < s; i++) { const at = f.at(SWORDS, 0.13 * (i % 6) - 0.3, 0.012 * Math.floor(i / 6), 0.1 * Math.sin(i * 5)); f.put('life/receipts/sword' + i, 'laid', at, { yaw: 0.15 * Math.sin(i * 3) }); f.put('life/receipts/slip' + i, 'swordSlip', f.at(at, 0, 0, 0.3), { yaw: 0.3 * Math.sin(i * 2) }); }
   // Three of them wait. The first one signs, gets his slip, and goes back to his blanket.
   const place = (k: number): Vec3 => [COUNTER[0] + 0.15 + 0.85 * k, COUNTER[1], COUNTER[2] - 0.95 - 0.12 * k], shift = clamp((t - 10.6) / 1.2);
   for (let k = 0; k < 3; k++) {
@@ -203,8 +202,8 @@ function birds(f: Frame) {
 
 // ---- 9
 function dog(f: Frame) {
-  f.put('life/dog/bowl', 'cup', [-18.3, 5.0, -9.35], { size: 2.6 });
-  f.put('life/dog/leash', 'wire', [-18.6, 5.0, -9.2], { size: 0.2, yaw: 1.1 });
+  f.put('life/dog/bowl', 'waterBowl', [-18.3, 4.971, -9.35], {});
+  f.put('life/dog/leash', 'leashDown', [-18.75, 4.971, -9.1], { yaw: 1.1 });
 }
 
 // ---- 10
@@ -215,8 +214,8 @@ function phones(f: Frame) {
   const [t] = now(f, 'phones'), fell = lately(f, 'phones', 'spoiled', 9), rings = !fell && gone < PHONES && t > 4 && t < 12;
   f.put('life/phones/table', 'table', FOUND, {});
   for (let i = gone; i < PHONES; i++) {
-    const shake = rings && i === gone ? 0.03 * Math.sin(f.t * 55) : 0, at = fell ? f.at(FOUND, -0.9 + 0.26 * i, 0.01, -0.75 - 0.2 * Math.abs(Math.sin(i * 3))) : f.at(FOUND, -0.52 + 0.15 * i, 0.8, -0.1 + 0.04 * (i % 2));
-    f.put('life/phones/one' + i, 'phone', at, { yaw: 0.15 * Math.sin(i * 5) + shake + (fell ? i : 0), size: 0.8 });
+    const shake = rings && i === gone ? 0.03 * Math.sin(f.t * 55) : 0, at = fell ? f.at(FOUND, -0.9 + 0.26 * i, 0.01, -0.75 - 0.2 * Math.abs(Math.sin(i * 3))) : f.at(FOUND, -0.52 + 0.15 * i, 0.798, -0.1 + 0.04 * (i % 2));
+    f.put('life/phones/one' + i, rings && i === gone ? 'foundPhoneRings' : 'foundPhone', at, { yaw: 0.15 * Math.sin(i * 5) + shake + (fell ? i : 0) });
     if (rings && i === gone) f.light('life/phonesLight', f.at(at, 0, 0.22), 60, 2.4, 0xbfdcff);
   }
   // He has written on each where it was found. The rest of the tray came with them.

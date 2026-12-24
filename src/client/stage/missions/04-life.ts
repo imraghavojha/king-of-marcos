@@ -45,12 +45,12 @@ function line(f: Frame, put: Put) {
   // The string he measures by. One end is on a nail at the far column, and the other is on the floor.
   if (!f.is('Out')) {
     const taut = f.has('line/string') && !f.active('life/string');
-    put('peg', 'pin', PEG, WEST, 0.8);
-    for (let k = 0; k < 4; k++) put('string' + k, 'rope', bowl(LINE.x + (taut ? 0.16 : 0.2 + 0.25 * Math.sin(k * 1.9)), LINE.to + 0.8 - 1.9 * k, 0.6), SOUTH + (taut ? 0 : 0.3 * Math.cos(k * 2.3)), 1, { pitch: Math.PI / 2, ground: true });
+    put('peg', 'cordReel', PEG, WEST);
+    for (let k = 0; k < 4; k++) put('string' + k, 'masonCord', bowl(LINE.x + (taut ? 0.16 : 0.2 + 0.25 * Math.sin(k * 1.9)), LINE.to + 0.8 - 1.9 * k, 0.6), SOUTH + (taut ? 0 : 0.3 * Math.cos(k * 2.3)), 1, { pitch: Math.PI / 2, ground: true });
   }
   if (!man || !note) return;
   const machine = (p: Vec3, yaw: number) => {
-    put('machine', 'lineMachine', p, yaw, 1, { ground: true });
+    put('machine', 'lineMarker', p, yaw, 1, { ground: true });
     if (Math.hypot(p[0] - man.position[0], p[2] - man.position[2]) > 1.6) return;
     note.leftHand = f.at(p, -0.2, 1.05, 1.02, yaw);
     note.rightHand = f.at(p, 0.2, 1.05, 1.02, yaw);
@@ -62,17 +62,17 @@ function line(f: Frame, put: Put) {
     else if (f.recent('line/string', 2.5)) note.pose = 'wave';
     if (note.pose !== 'cower' && note.pose !== 'work') note.yaw = SOUTH;
     if (note.pose === 'walk') machine(bowl(LINE.x, z + 1.24), SOUTH);
-    else put('machine', 'lineMachine', bowl(LINE.x, z + 1.24), SOUTH, 1, { ground: true });
+    else put('machine', 'lineMarker', bowl(LINE.x, z + 1.24), SOUTH, 1, { ground: true });
     return;
   }
   // The rest of the time it stands where he has left it.
-  if (!f.is('Out')) put('machine', 'lineMachine', bowl(LINE.x + 1.1, LINE.from - 1), SOUTH + 0.4, 1, { ground: true });
+  if (!f.is('Out')) put('machine', 'lineMarker', bowl(LINE.x + 1.1, LINE.from - 1), SOUTH + 0.4, 1, { ground: true });
   // At the fence, with a string in his hand that goes through it.
   if (x < 30 && f.active('striper')) {
     const to = f.at('striper'), hand: Vec3 = [man.position[0], man.position[1] + 1, man.position[2]], d = Math.hypot(to[0] - hand[0], to[2] - hand[2]), n = Math.min(8, Math.floor(d / 1.9)), yaw = face(hand, to);
     note.yaw = yaw;
     note.rightHand = f.at(hand, 0.1, 0, -0.35, yaw);
-    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; put('pull' + k, 'rope', [hand[0] + (to[0] - hand[0]) * (k / n), hand[1] - 0.7 * t, hand[2] + (to[2] - hand[2]) * (k / n)], yaw, 1, { pitch: -Math.PI / 2 }); }
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; put('pull' + k, 'masonCord', [hand[0] + (to[0] - hand[0]) * (k / n), hand[1] - 0.7 * t, hand[2] + (to[2] - hand[2]) * (k / n)], yaw, 1, { pitch: -Math.PI / 2 }); }
   } else if (f.recent('line/pull', 3)) note.pose = 'pull';
 }
 
@@ -104,9 +104,9 @@ function stroke(put: Put, key: string, right: number, up: number, turn: number, 
 }
 function walter(f: Frame, put: Put) {
   put('bed', 'straw', bowl(70.4, 21.4, 0.28), WEST + 1.5);
-  put('blanket', 'shawl', bowl(70.2, 20.9, 0.5), WEST, 0.9, { pitch: -1.4 });
+  put('blanket', 'blanketHeap', bowl(70.2, 20.9, 0.345), WEST, 0.9);
   candle(f, put, 'walter', bowl(70.9, 22.6, 0.28), 14, !f.has('wall/dark') && !f.has('wall/gone'));
-  if (!f.has('wall/shirt')) put('shirt', 'shirt', SHIRT, WEST, 2.2);
+  if (!f.has('wall/shirt')) put('shirt', 'shirtOnNail', SHIRT, WEST);
   if (f.has('wall/gone')) {
     for (const k of [0, 1, 2, 3, 4]) put('crumbs' + k, 'plaster', bowl(71.2 - 0.12 * (k % 3), 22.1 + 0.24 * k, 0.29), k * 1.7, 0.14 + 0.05 * (k % 2), { pitch: 1.5 });
     return;
@@ -153,9 +153,9 @@ function person(f: Frame, id: string, role: string) {
 
 // ---- The odds
 function odds(f: Frame, put: Put) {
-  if (f.has('odds/spilt')) { put('slate', 'paper', bowl(BARREL[0] + 0.9, BARREL[1] + 0.8, 0.2), 0.7, 1.2, { pitch: 1.55, ground: true }); return; }
+  if (f.has('odds/spilt')) { put('slate', 'oddsSlate', bowl(BARREL[0] + 0.9, BARREL[1] + 0.8, 0.2), 0.7, 1, { pitch: 1.4, ground: true }); return; }
   const top = at(BARREL, 1.08);
-  put('slate', 'paper', f.at(top, -0.16, 0.2, 0.1, WEST), WEST + 0.3, 1.1, { pitch: -0.3 });
+  put('slate', 'oddsSlate', f.at(top, -0.1, 0, 0.02, WEST), WEST + 0.3);
   for (const k of [0, 1]) put('stake' + k, 'cup', f.at(top, 0.2, 0, 0.18 * k - 0.1, WEST), k, 1);
   // What somebody has put on himself.
   if (!f.active('life/bet') && f.recent('odds/bet', 400)) put('mine', 'bread', f.at(top, 0.05, 0.03, 0.28, WEST), 0.4, 0.8);
@@ -166,11 +166,13 @@ function odds(f: Frame, put: Put) {
 function girths(f: Frame, put: Put) {
   const loose = f.has('girth/loose');
   for (let k = 0; k < 4; k++) {
-    const p = bowl(RACK[0] - 0.4 - 0.75 * k, RACK[1] - 0.15 * k, 0.86);
-    put('saddle' + k, 'shawl', f.at(p, 0, 0.12), SOUTH + 0.2, 0.95);
+    // On pegs that stick out of the rack's upper rail, all to the side where he sits.
+    const p = bowl(RACK[0] - 0.4 - 0.75 * k, RACK[1] + 0.1 - 0.187 * k, 1.435 - 0.019 * k), out = face(bowl(0, 0), bowl(0.246, -1));
+    put('peg' + k, 'saddlePeg', p, out);
+    put('saddle' + k, k % 3 === 1 ? 'workSaddleDark' : 'workSaddle', f.at(p, 0, 0.09, -0.38, out), out + 0.03 * Math.sin(k * 7));
     // The strap of the first one is on the ground, if somebody has been here.
-    if (k || !loose) put('girth' + k, 'rope', f.at(p, 0, -0.62), k * 0.8, 0.32);
-    else put('girth0', 'rope', bowl(RACK[0] + 0.3, RACK[1] + 0.5, 0.2), 1.1, 0.32, { pitch: Math.PI / 2, ground: true });
+    if (k || !loose) put('girth' + k, 'saddleGirth', f.at(p, 0.32, -0.1, -0.55, out), out + Math.PI / 2);
+    else put('girth0', 'saddleGirth', bowl(RACK[0] + 0.3, RACK[1] - 0.5, 0.2), 1.1, 1, { pitch: Math.PI / 2, ground: true });
   }
   put('pail', 'bucket', bowl(TROUGH[0] + 1, TROUGH[1] - 0.6, 0.18), 0.3, 1, { ground: true });
   candle(f, put, 'girth', bowl(RACK[0] + 0.7, RACK[1] - 1.1, 0.2), 14);
@@ -178,12 +180,12 @@ function girths(f: Frame, put: Put) {
 
 // ---- The ankles
 function ankles(f: Frame, put: Put) {
-  put('couch', 'table', at(COUCH, 0.18), SOUTH + Math.PI / 2, 1, { ground: true });
+  put('couch', 'tapingTable', at(COUCH, 0.18), SOUTH, 1, { ground: true });
   put('ice', 'cooler', bowl(COUCH[0] - 1.3, COUCH[1] - 1.4, 0.18), WEST, 1, { ground: true });
-  for (const k of [0, 1, 2]) put('roll' + k, 'cup', bowl(COUCH[0] - 0.3 + 0.2 * k, COUCH[1] - 0.15, 0.98), k, 0.8);
+  for (const k of [0, 1, 2]) put('roll' + k, 'tapeRoll', bowl(COUCH[0] - 0.17 + 0.13 * k, COUCH[1] - 0.15 + 0.05 * (k % 2), 0.88), k);
   for (const [k, p] of PATIENTS.entries()) put('seat' + k, 'crate', bowl(p[0], p[1] + 0.25, 0.18), SOUTH, 0.9, { ground: true });
-  if (!f.has('tape/over')) put('sock', 'boot', bowl(PATIENTS[0][0] + 0.5, PATIENTS[0][1] - 0.2, 0.19), 1.9, 1, { ground: true });
-  candle(f, put, 'tape', bowl(COUCH[0] + 0.45, COUCH[1] + 0.15, 0.98), 18, !f.has('tape/over'));
+  if (!f.has('tape/over')) put('sock', 'droppedSock', bowl(PATIENTS[0][0] + 0.5, PATIENTS[0][1] - 0.2, 0.19), 1.9, 1, { ground: true });
+  candle(f, put, 'tape', bowl(COUCH[0] + 0.45, COUCH[1] + 0.15, 0.88), 18, !f.has('tape/over'));
   const he = person(f, 'trainer', 'coach');
   if (!he || he.walks || he.hides) return;
   const [x, , z] = local(he.at), one = PATIENTS.find((p) => Math.abs(p[0] - x) < 0.3 && Math.abs(p[1] - z) < 1.2);
@@ -216,6 +218,9 @@ function clicker(f: Frame, put: Put) {
     // He looks at the thing in his hand. When it clicks he looks at whoever it was.
     he.note.pose = up && f.has('midnight') ? 'beckon' : f.recent('count/one', 2) ? 'point' : 'read';
     he.note.yaw = WEST + 0.25;
+    const thing = f.at(he.at, -0.13, 1.18, -0.33, he.note.yaw);
+    he.note.leftHand = f.at(thing, -0.02, -0.02, 0.02, he.note.yaw);
+    put('counter', 'headCounter', thing, he.note.yaw + Math.PI, 1, { pitch: -0.6 });
   }
   const lamp = up && he && !he.hides ? f.at(he.at, 0.32, 1.95, -0.25, he.note.yaw) : bowl(DESK[0] + 0.9, DESK[1] + 0.5, 0.76);
   if (up && he && !he.hides) he.note.rightHand = f.at(lamp, 0, 0.1);
@@ -226,9 +231,9 @@ function clicker(f: Frame, put: Put) {
 function cart(f: Frame, put: Put) {
   put('box', 'crate', at(BLANKETS, 0.3), WEST, 1, { ground: true });
   const left = f.active('life/blanket') ? 3 : 2;
-  for (let k = 0; k < left; k++) put('fold' + k, 'shawl', at(BLANKETS, 0.98 + 0.12 * k), WEST + 0.1 * k, 0.62, { pitch: -1.5 });
+  for (let k = 0; k < left; k++) put('fold' + k, 'foldedBlanket', at(BLANKETS, 0.85 + 0.115 * k), WEST + 0.1 * k);
   // Where he went. There is still a light at the end of it.
-  put('dropped', 'shawl', at(WENT[2], 1.4), 1.2, 0.9, { pitch: -1.5, ground: true });
+  put('dropped', 'blanketHeap', at(WENT[2], 1.4), 1.2, 1, { ground: true });
   put('flask', 'bottle', at(WENT[1], 1), 0.4, 1, { roll: 1.5, ground: true });
   const gap = at(WENT[4], 5);
   put('gapCandle', 'candle', gap, 0, 1, { ground: true });

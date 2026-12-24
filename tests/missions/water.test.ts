@@ -6,7 +6,7 @@ import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { bearerOf, companyOf, FILES, DEEP, MEN, NARROWS } from '../../content/missions/07-high-water/bed.ts';
-import { across, along, areas, BANK, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
+import { across, along, areas, BANK, bays, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
 import { front } from '../../content/missions/07-high-water/dam.ts';
 import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { first } from '../../content/missions/07-high-water/life.ts';
@@ -273,6 +273,24 @@ test('one stick, one pin, and never the last one before its time', () => {
   const h = toMoment();
   launch(h, 'grenade', [464.2, -41.6, 46.6], [0, -30, 0], false, 400, 0, 'dynamite', 4);
   assert.ok(said(run(h, 3), 'big/gives'));
+});
+test('no bullet takes out a wedge, not even one from the hunting rifle', () => {
+  const g = start(), [x, y] = bays[2], at: Vec3 = [x, -43.8, 56];
+  const p = g.s.players[0], eye = g.world.groundHeight(at[0], at[2], at[1] + 0.6) + 1.6, slot = g.s.kit[0].guns.indexOf('huntingRifle');
+  assert.ok(slot >= 0);
+  let shots = 0, hits = 0;
+  for (let t = 0; t < 240; t++) {
+    p.position = [at[0], eye - 1.6, at[2]];
+    p.velocity = [0, 0, 0];
+    p.health = 100;
+    p.ammo = Math.max(p.ammo, 1);
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: Math.atan2(y - eye, at[2] - damZ), weaponSlot: slot, buttons: t % 40 < 2 ? Button.fire : Button.aim });
+    const { events } = g.tick();
+    shots += events.filter((e) => e.type === 'shot').length;
+    hits += events.filter((e) => e.type === 'impact' && e.energy > 120 && Math.abs(e.position[2] - damZ) < 1.5).length;
+  }
+  assert.ok(hits >= 3, `${shots} shots, ${hits} of them into the dam`);
+  assert.equal([0, 1].filter((k) => g.runtime.used('wedge' + k)).length, 0, `after ${shots} shots`);
 });
 test('left alone with one wedge out, the crew drives it back in', () => {
   const g = start();

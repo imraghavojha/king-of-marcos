@@ -1,4 +1,6 @@
 // What the recorder's player does once the scene has let go. Each step walks to `to`, or stands for `wait` seconds, looking at `look`.
+/** Mission 14: the master's face, and the prisoner's behind him. */
+const FACES = [-651.75, -3.6, 222], THEM = [-651.1, -3.55, 221.4];
 export const walks = {
   // Mission 4, from the cell to the grass. He rattles the bars and shoves the boards, which is how a player shortens the wait.
   tunnel: [
@@ -21,12 +23,11 @@ export const walks = {
   // Mission 14, the talk at the bench: honest answers, one look at the tank while the master's back is turned, the gun on the right, a nod.
   // --mission 14-office-hours --query act=forge
   bench: [
-    { hears: 'Come here', look: [-651.6, -3.5, 222.4] }, { to: [-652.3, 231.5] }, { to: [-650.9, 230.2] }, { to: [-649.7, 228.3] }, { to: [-650.4, 226.6] }, { to: [-651.7, 225.2] }, { hears: 'Are you smiths', look: [-651.6, -3.5, 222.4] }, { wait: 1.6, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
-    { hears: 'for my scholar', look: [-651.6, -3.5, 222.4] }, { wait: 1.4, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
-    { hears: 'look left', look: [-650, -3.6, 220.4] }, { wait: 2.4, look: [-650, -3.6, 220.4] }, { wait: 1.5, look: [-654.3, -3.9, 225.1] },
-    { hears: 'I was gone', look: [-650, -3.6, 220.4] }, { wait: 1.6, look: [-650, -3.6, 220.4] }, { shake: 1.9, look: [-650, -3.6, 220.4] },
-    { hears: 'Look at the handle', look: [-650, -3.6, 220.4] }, { wait: 1, look: [-648.3, -4.2, 223.9] }, { to: [-649.6, 224.9] }, { press: 128, times: 3, look: [-648.3, -4.2, 223.9] },
-    { wait: 0.8, look: [-650, -4.2, 222.4] }, { press: 128, times: 3, look: [-650, -4.2, 222.4] }, { hears: 'You’re sure', look: [-650, -3.6, 220.4] }, { wait: 2, look: [-650, -3.6, 220.4] }, { nod: 1.9, look: [-650, -3.6, 220.4] },
+    { hears: 'Come here', look: [-651.6, -3.5, 222.4] }, { to: [-652.3, 231.5] }, { to: [-650.9, 230.2] }, { to: [-649.7, 228.3] }, { to: [-650.6, 226.4] }, { to: [-651.5, 225.3] }, { to: [-651.85, 224.5] },
+    { hears: 'Are you smiths', look: FACES }, { wait: 1.6, look: FACES }, { shake: 1.9, look: FACES }, { hears: 'for my scholar', look: FACES }, { wait: 1.4, look: FACES }, { shake: 1.9, look: FACES },
+    { hears: 'look left', look: THEM }, { wait: 2.4, look: THEM }, { wait: 1.5, look: [-654.3, -3.9, 225.1] }, { hears: 'I was gone', look: THEM }, { wait: 1.6, look: THEM }, { shake: 1.9, look: THEM },
+    { hears: 'Look at the handle', look: THEM }, { wait: 1, look: [-648.3, -4.2, 223.9] }, { to: [-649.6, 224.9] }, { press: 128, times: 3, look: [-648.3, -4.2, 223.9] },
+    { to: [-650.8, 224.6] }, { press: 128, times: 3, look: [-650.75, -4.2, 223.7] }, { hears: 'You’re sure', look: THEM }, { wait: 2, look: THEM }, { nod: 1.9, look: THEM },
     { wait: 5, look: [-652.5, -3.9, 222.5] }, { to: [-654, 231.5] }, { to: [-654.4, 239] }, { to: [-655, 247] }, { wait: 6, look: [-655, -4, 228] },
   ],
   balcony: [

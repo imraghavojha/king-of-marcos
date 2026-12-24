@@ -441,7 +441,8 @@ function put(c: C, i: number, at: Vec3, to: Vec3) {
   p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]];
   p.velocity = [0, 0, 0];
   p.vehicle = null;
-  p.health = Math.max(45, Math.min(p.health, 70));
+  // Nobody has hit them.
+  p.health = Math.max(45, p.health);
   p.stance = 'stand';
   delete p.stunt;
   p.motion = newMotion();

@@ -128,8 +128,12 @@ export function create(): ClientModule & { film(id: string): void } {
     pending = [];
     speech.clear();
     publish(null);
-    for (const i of items.values()) drop(i);
-    items.clear();
+    // What stands there before and after stays: making it all again in one frame is a standstill. Whatever is not wanted any more goes with the next update.
+    for (const [key, i] of items)
+      if (i.actor) {
+        drop(i);
+        items.delete(key);
+      }
   }
   function present(n: Note, ctx: ClientContext, time: number) {
     const eye = ctx.camera.position,

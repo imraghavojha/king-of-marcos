@@ -36,3 +36,5 @@ export const SURFACES = [
 ] as const;
 
 export const WEATHERS = ['clear', 'overcast', 'rain', 'storm', 'fog', 'lightSnow', 'mist', 'sunrise'] as const;
+/** Online: so many steps of a player whose line was stuck still count when they arrive. The room keeps them, and the ground he stands on waits for him. */
+export const MOST_MISSED = 60;

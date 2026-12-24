@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
 import type { Vec3 } from '../../../../shared/types.ts';
 import { surface } from '../../../render/api.ts';
-import { START_YAW, TO, spot } from '../../../../../content/missions/09-top-down/places.ts';
+import { areas, start, TO, spot } from '../../../../../content/missions/09-top-down/places.ts';
 import { lines } from '../../../../../content/missions/09-top-down/lines.ts';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Scene, SetPiece } from '../film.ts';
@@ -17,13 +17,15 @@ const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
 
 /** January 5, on top of eleven floors. Somebody's coffee, and what makes it shake. */
 export const above = opening('Top Down', [
-  take(4.5, { from: on(-6.05, 15.17, 1.206), to: on(-6.08, 15.23, 1.176), look: on(CUP.x, CUP.y, 0.986), lookTo: on(CUP.x, CUP.y + 0.05, 0.976), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
-  // After it, over the edge. Three of them, and one arm is already on its way up.
-  take(2.6, { from: on(-6.5, 15.3, 1.95), to: on(-6.4, 15.75, 1.5), look: on(-3, 24, -9), lookTo: on(-2, 60, -36), lens: 40, lensTo: 30, hand: 1.6 }),
-  // And whoever is up here, with a red standard on the corner in front of them.
-  take(3.4, { from: on(1.2, 7.4, 2.9), to: on(-2, 8.7, 2.15), look: on(-14, 9.9, 2.6), lens: 46, lensTo: 48, hand: 0.9 }),
+  // The first thing one sees is how far down it is, and who stands there. The cup is on the very edge of it.
+  take(2.05, { from: on(-5.9, 14.95, 1.82), to: on(-5.92, 15, 1.78), look: on(-5.7, 45, -31), lens: 48, hand: 0.6 }),
+  take(1.75, { from: on(-6.05, 15.17, 1.206), to: on(-6.08, 15.23, 1.176), look: on(CUP.x, CUP.y, 0.986), lookTo: on(CUP.x, CUP.y + 0.05, 0.976), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
+  // And after it, all the way. Three engines, and one arm is already on its way up.
+  take(2.5, { from: on(-5.95, 15.05, 1.75), to: on(-6.05, 15.5, 1.62), look: on(-5.8, 42, -31), lookTo: on(-2, 66, -36), lens: 46, lensTo: 34, hand: 1.5 }),
+  // Whoever is up here, and in front of them the plant room with a radio in it.
+  take(3.4, { from: on(-9.6, 11.8, 2.7), to: on(-7.5, 10.9, 2.15), look: on(4.9, 5.1, 1.5), lens: 46, lensTo: 48, hand: 0.9 }),
 ], {
-  place: roof, facing: START_YAW, pitch: 0.02, dress: coffee,
+  place: roof, facing: Math.atan2(start[0] - areas.radio.center[0], start[2] - areas.radio.center[2]), pitch: 0.02, dress: coffee,
   grade: { stops: -0.05, contrast: 1.24, saturation: 0.86, warmth: 0.12, vignette: 0.36 },
   noises: [
     ...HITS.map((at, i) => ({ at, id: i < 2 ? 'kellam/warn/6' : 'stone/hit', position: on(-4, 12, -30 + 8 * i) })),

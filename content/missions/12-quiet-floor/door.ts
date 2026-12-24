@@ -24,7 +24,7 @@ export function follow(c: C, key: string, way: Vec3[]): Vec3 {
     // Outside, everything begins at the doors.
     if (k < 0 || !indoors(p.position)) k = 0;
   }
-  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (TURNS.includes(at) ? 1.1 : 4.5) && Math.abs(p.position[1] - at[1]) < (TURNS.includes(at) ? 0.35 : 1.2)) k = i + 1; });
+  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (TURNS.includes(at) ? 1.1 : 4.5) && Math.abs(p.position[1] - at[1]) < (up ? 0.35 : 1.2)) k = i + 1; });
   c.counters[key] = k;
   return way[Math.min(k, way.length - 1)];
 }

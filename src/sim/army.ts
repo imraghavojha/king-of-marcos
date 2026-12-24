@@ -601,7 +601,15 @@ export function armyTick(g: Game) {
       a.vx[i] *= 0.79;
       a.vz[i] *= 0.79;
       a.vy[i] -= 0.6;
-      b.y[i] = Math.max(w.groundHeight(b.x[i], b.z[i], y + 0.4), y + a.vy[i] * dt);
+      const under = w.groundHeight(b.x[i], b.z[i], y + 0.4);
+      const to = y + a.vy[i] * dt;
+      b.y[i] = Math.max(under, to);
+      // On the ground he does not go on falling, or getting up after a second would kill him.
+      if (to <= under) {
+        const hard = a.vy[i] < -12;
+        a.vy[i] = 0;
+        if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
+      }
       continue;
     }
     if ((a.maimed[i] & GONE || s.mercy.slot === i || s.mercy.friend === i) && merciful(g, i, p, d)) continue;

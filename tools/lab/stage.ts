@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Page } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import { ROOT } from './level.ts';
 
 export const SIZE = { width: 1920, height: 1080 };
@@ -15,30 +15,41 @@ export function claim(home: string, now = Date.now()): string {
   }
 }
 
+/** Finished folders beyond the newest few, for removal. Folders of runs that still wait or play do not count: with four of them waiting, every finished film was thrown away. */
+export function surplus(home: string, page: string, keep: number): string[] {
+  return readdirSync(home).filter((n) => /^\d{8}-\d{6}$/.test(n) && existsSync(join(home, n, page))).sort().slice(0, -keep);
+}
+
+/** With thirty in line an hour is not enough, and a job that gives up has waited for nothing. */
+const PATIENCE = 6 * 3_600_000;
+/** A second try stays inside the turn if there is time for it. The queue ends a turn after twelve minutes. */
+const TURN = 5 * 60_000;
+
 export interface Stage {
-  url: string; page: Page; errors: Map<string, number>;
+  url: string; readonly page: Page; errors: Map<string, number>;
   wrong(text: string): void;
   /** Throws when the game fails in every frame, which is what half-saved files do. */
   whole(): void;
+  /** A new browser after the page has died, on the same server. */
+  reopen(): Promise<void>;
   close(): Promise<void>;
 }
 /** Real Chrome, silent, on a released build or on the frozen files this runs from. */
 export async function stage(url: string, project: string, alone: boolean): Promise<Stage> {
-  const { takeTurn } = await import(join(project, 'tools/bench/page.mjs')) as { takeTurn(kind: string): Promise<() => Promise<void>> };
-  let shut = async () => {};
-  if (!url) {
+  const { takeTurn } = await import(join(project, 'tools/bench/page.mjs')) as { takeTurn(kind: string, patience: number, near: (() => void) | null): Promise<() => Promise<void>> };
+  let shut = async () => {}, end = async () => {}, since = 0, serving: Promise<void> | undefined, browser: Browser | undefined, page: Page, crashes = 0;
+  // The files were frozen when this run began. Their server holds half a gigabyte, so it starts only when at most two others are ahead.
+  const serve = async () => {
     const { createServer } = await import('vite');
     const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), cacheDir: join(ROOT, '.vite'), logLevel: 'silent', server: { forwardConsole: false, port: 5900 + Math.floor(Math.random() * 90), strictPort: false, hmr: false, watch: null, fs: { strict: false } } });
     await server.listen(); await server.warmupRequest('/src/client/core/main.ts').catch(() => {});
     url = `http://localhost:${server.config.server.port}`; shut = () => server.close();
-  }
-  console.log(alone ? 'Waiting for the GPU, alone' : 'Waiting for the GPU');
-  const end = await takeTurn(alone ? 'timing' : 'picture'), errors = new Map<string, number>();
-  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--auto-accept-this-tab-capture', '--auto-select-tab-capture-source-by-title=King'] });
-  const close = async () => { await browser.close(); await end(); await shut(); };
-  try {
-    const page = await browser.newPage({ viewport: SIZE }), wrong = (text: string) => { errors.set(text.slice(0, 240), (errors.get(text.slice(0, 240)) ?? 0) + 1); };
-    let crashes = 0;
+  };
+  const turn = async (near: (() => void) | null) => { console.log(alone ? 'Waiting for the GPU, alone' : 'Waiting for the GPU'); end = await takeTurn(alone ? 'timing' : 'picture', PATIENCE, near); since = Date.now(); };
+  const errors = new Map<string, number>(), wrong = (text: string) => { errors.set(text.slice(0, 240), (errors.get(text.slice(0, 240)) ?? 0) + 1); };
+  const launch = async () => {
+    browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--auto-accept-this-tab-capture', '--auto-select-tab-capture-source-by-title=King'] });
+    page = await browser.newPage({ viewport: SIZE }); crashes = 0;
     page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /missing|not found|failed|could not|unable|without/i.test(t) && !/TSL: Vertex attribute/.test(t))) wrong(t); });
     page.on('pageerror', (e) => { crashes++; wrong(String(e)); });
     page.on('response', (r) => {
@@ -47,7 +58,22 @@ export async function stage(url: string, project: string, alone: boolean): Promi
       // The development server answers with the page itself when a file is missing, and says 200.
       else if (/\.(bin|json|jpg|webp|png|gz|bc7|mesh|glb|ttf|woff2?)$/.test(pathname) && /text\/html/.test(r.headers()['content-type'] ?? '')) wrong(`missing file ${pathname}`);
     });
-    return { url, page, errors, wrong, whole() { if (crashes > 20) throw new Error('The game fails in every frame'); }, close };
+  };
+  const close = async () => { await browser?.close().catch(() => {}); await end(); await serving?.catch(() => {}); await shut(); };
+  try {
+    // A mistake while loading is thrown below, when the turn has come.
+    await turn(url ? null : () => { serving = serve(); serving.catch(() => {}); });
+    await serving;
+    await launch();
+    return {
+      get url() { return url; }, get page() { return page; }, errors, wrong, close,
+      whole() { if (crashes > 20) throw new Error('The game fails in every frame'); },
+      async reopen() {
+        await browser?.close().catch(() => {}); errors.clear();
+        if (Date.now() - since > TURN) { await end(); end = async () => {}; await turn(null); }
+        await launch();
+      },
+    };
   } catch (error) { await close(); throw error; }
 }
 /** How much the page and its processes hold, once a second. After a crash it is the only thing that is left to look at. */
