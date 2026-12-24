@@ -1,5 +1,5 @@
 state: ready
-step: the tests on de81cabf (cloud/new-walk, candidate for the trial build) are done, see `tests-de81cabf.txt`: 16 red, 10 old, 6 not old (GAME 2, only how the player is drawn; TEST 4), none new since 558fd3ea, 11 gone. Nothing in this share speaks against it. 2f6ebf13 was left out. The buildings below are unchanged since 6c2f55b
+step: the four tests that were at fault on de81cabf are adapted: branch `cloud/mitte-tests`, commit cc5645c6, one commit on b588af37 (quad-nueces and quad-academic routes, people-in-mission, physical slow). All four are green. One number is in `tools/characters/physical/many.mjs`, the program of the test, because it stands nowhere else. The two about how the player is drawn are untouched. Report on de81cabf: `tests-de81cabf.txt`. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
