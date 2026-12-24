@@ -39,6 +39,8 @@ def thin_partition(name, a, z, z0, z1, storey, doors=(), thick=0.16, **more):
         y0, y1 = sorted((low[1], high[1]))
         if abs(y0 - t) < 1e-4: skip += " y-" + (" z-" if high[2] - low[2] > 1 else "")
         if abs(y1 + t) < 1e-4: skip += " y+" + (" z-" if high[2] - low[2] > 1 else "")
+        tall = high[2] - low[2]
+        if "y-" in skip or "y+" in skip: skip += " z+" if tall > 1 or 0.1 < tall < 0.16 else " z-" if tall < 0.06 else ""  # ends of a casing, the underside of a rail
         _box(self, low, high, material, skip)
     kitmodule.Mesh.box = box_
     try: return _partition(name, a, z, z0, z1, storey, doors, thick, **more)
