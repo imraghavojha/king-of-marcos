@@ -158,7 +158,6 @@ export default {
         { id: 'sleepers', kind: 'camp', at: spot(10, -11.6, 3.4), count: [6, 8, 10, 12], units: ['levy', 'engineer', 'climber', 'levy'], pose: 'sit' },
         { id: 'dressed', kind: 'guard', at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
         { id: 'desks', kind: 'guard', at: spot(8, -9, 5), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
-        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
       ],
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: [
@@ -184,6 +183,8 @@ export default {
       beacon: (c) => (settled(c) ? 'loom' : split(c) ? across(c) : 'leans'),
       arrive: [cue('five/glow')],
       population: [
+        // From here on, because seven is cut off by the boards on eight until the building splits.
+        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
         { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
         { id: 'stores', kind: 'guard', at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },

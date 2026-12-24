@@ -234,7 +234,8 @@ test('the one who joins late starts beside a friend, and the tower waits for him
   const late = g.s.players[1];
   assert.ok(flat(late.position, p.position) < 12 && Math.abs(late.position[1] - p.position[1]) < 2, 'he is at ' + late.position);
   t.put(p, spot(1, -12, 6));
-  t.wait(50);
+  // Whatever hurts him now is the building.
+  t.calm(50);
   assert.ok(g.s.counters['fell/4'] !== undefined, 'seven and eight are gone');
   assert.equal(g.s.counters['fell/5'], undefined, 'six is the ceiling over the late one');
   assert.equal(late.health, 100);
