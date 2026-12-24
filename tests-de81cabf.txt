@@ -1,0 +1,70 @@
+Tests on de81cabf (cloud/new-walk): tests/missions m to z with wagons-11 and west, tests/net, and the ten files of tests/sim as before. Clean checkout, packs in place, Node 22, 4 cores. Nothing was repaired.
+The reasons for those that are not old follow in this file.
+
+== Bare list ==
+763 tests ran to the end: 745 passed, 18 failed, 0 skipped. Besides them tests/net/server.test.ts: 8 tests, 7 passed, 1 failed, then it hangs. 19 red in all; 558fd3ea had 35.
+wagons-11: 23 of 23 pass. tests/net: all pass but the one in server.test.ts.
+
+NOT OLD, green on build with the old walk (3):
+  tests/missions/still-water.test.ts:1186  whoever goes in beside the walk: the arrow leads to steps, and one gets up them
+      44/2.4: at 42.7
+  tests/missions/top-down-way.test.ts:365  the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+      drive/off,drive/halt,drive/stood,drive/looks,drive/pass,drive/lena,drive/throw,drive/kin,drive/found,drive/through,drive/home true !== false
+      new since 558fd3ea
+  tests/missions/water.test.ts:488  the ramp goes, and nobody who hangs from it goes under the river with it
+      7: 432.30029296875,-43.4287109375,207.868896484375
+      new since 558fd3ea
+
+OLD, red on build with the old walk too (16); build is b62c332c, the one merged here:
+  tests/missions/tower.ts:127  2 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 2 + ] - []
+  tests/missions/tower.ts:127  4 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 3 + ] - []
+  tests/missions/turn-13.test.ts:225  afterwards the last group waits a minute to be fetched, and then comes by itself
+      it did not wait
+  tests/missions/turn-13.test.ts:100  whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+      after 131 s
+  tests/missions/water.test.ts:363  crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+      they never formed
+  tests/missions/west.test.ts:13  a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  a man in their way holds them up, but not for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  a wrecked bus is replaced, and the empty one follows whoever walks home
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  bridge, cable, tilt, fall: every step once, and then the way is free
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  if nobody dares to cross, the tower does not stand there for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  if nobody fetches them they come by themselves
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  people can be fetched in any order, and before anybody has seen the bus
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  the empty bus waits for people on foot, but not for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  the tower waits in front of the garage until somebody looks over the wall
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  whoever walks onto the loop skips the student centre, and its people still wait
+      Hero sets require SimOptions.cityIndex
+  tests/net/server.test.ts:142  wrong codes, wrong versions and full servers are refused
+      Expected values to be strictly equal: + actual - expected + 'joined' - 'not-found
+
+GONE since 558fd3ea (18):
+  tests/missions/quiet-hours.test.ts  on the real level, the thief still gets to the overpass
+  tests/missions/road-04.test.ts  riders: in the dark, down on the ground, they are not found
+  tests/missions/toll-road.test.ts  Ines: with a receipt one walks up to her upright, and without one, or at a run, one does not
+  tests/missions/top-down-1.test.ts  1 who play it: no floor falls while somebody alive is on it, and it ends
+  tests/missions/water.test.ts  the front stays behind whoever runs, and nobody wins the race
+  tests/missions/water.test.ts  the reversal: the wave they made is the one that takes them, and the player with them
+  tests/missions/way-14.test.ts  four: one goes before the muzzle, and nobody touches the other three. One of them may light it
+  tests/sim/boss-yards.test.ts  the rider follows into the gym, right through it and out at the other end
+  tests/sim/course.test.ts  a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  tests/sim/course.test.ts  a friend does the same, and may let go
+  tests/sim/course.test.ts  alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  tests/sim/course.test.ts  he jumps from a sinking slab to one that rises, and takes its speed with him
+  tests/sim/course.test.ts  he jumps from one lip to the next, and up again
+  tests/sim/course.test.ts  he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  tests/sim/course.test.ts  shot while he hangs he falls, and below the pit he is dead
+  tests/sim/course.test.ts  stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  tests/sim/course.test.ts  whoever has pulled a friend up steps back, and the two do not stand in one another
+  tests/sim/mission-tools.test.ts  wounded are carried, dropped, and followers find a hideout
