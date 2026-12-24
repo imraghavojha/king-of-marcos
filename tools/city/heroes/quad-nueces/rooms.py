@@ -104,7 +104,7 @@ def build(h, G, U, ROOF):
     for x, y in ((-15.4, 12.6), (-12.4, 2.0)): R.rays(x, y, z + 3.0, t, "nueces0", "#fff0d8", 700, 8, 0.4, MAROON)
 
     upstairs(R, U, top)
-    exam(R, G, U, t)
+    with R.occupied(): exam(R, G, U, t)
 
 
 def upstairs(R, z, t):
@@ -154,19 +154,23 @@ def upstairs(R, z, t):
     for y in (10.4, 13.0): P.table(crew, -17.6, y, z, 2.0, 1.0, 1, 0.0, OAK2, IRON); [R.pair(-17.6, y + d, z, 2, q) for d, q in ((0.95, 0.0), (-0.95, PI))]
     b.shelf("head.s", -12.8, -2.5, -10.4, -2.12, z, 2.2, 1, face=(0, 1), seed=88); R.vending(-10.55, 1.6, z, 1, HP, "paint#8c2a2a@0.15", "SNACKS")
     R.sofa(-18.9, 5.0, z, 1, -HP, 2.2, "canvas#6b2f33@0.4"); R.plant(-18.9, 6.8, z, 1, 1.8); R.cased(-19.15, 1.2, z, 1, -HP, 2.6, 2.0, 77, OAK); P.framed(crew, -10.09, 5.0, z + 1.5, (-1, 0), 1.8, 1.1, 150, OAK); R.rug(-18.3, 3.6, -16.4, 6.4, z, "carpet#4a5a60@0.4", "carpet#c0a26a@0.4"); [P.framed(crew, x, 0.11, z + 1.5, (0, -1), 1.0, 0.8, 151 + i, OAK) for i, x in enumerate((-8.4, -0.2, 8.8, 14.6))]; [P.framed(crew, x, -2.51, z + 1.5, (0, 1), 1.0, 0.8, 161 + i, OAK) for i, x in enumerate((-5.0, 3.0, 7.4, 13.4))]; P.exit_sign(crew, 19.64, -1.2, z + 2.8, (-1, 0))
+    # On the open floors: pallets of old tests that no shelf would take, a corner to wait in, chairs by the stair.
+    for i, (x, y) in enumerate(((-16.7, -8.5), (-11.6, -7.9), (-13.2, -4.3))):
+        n = (3, 2, 4)[i]; m = crew.thing("oldtests", x, y, z, 1.2, 1.0, 0.14 + 0.3 * n, 1, 0.12 * (i - 1), build="woodPost"); P.pallet(m, 0, 0, 0)
+        for e in range(n): [m.box((-0.57 + 0.39 * a, -0.47 + 0.48 * c, 0.14 + 0.3 * e), (-0.21 + 0.39 * a, -0.03 + 0.48 * c, 0.42 + 0.3 * e), ("canvas#a5814f@0.25", "canvas#b8955a@0.25", "canvas#d8d2bd@0.25")[(a + c + e) % 3], "z-") for a in range(3) for c in range(2) if (a, c, e) != (2, 1, n - 1)]
+    R.rug(2.2, 2.4, 7.6, 5.9, z, "carpet#b08a4a@0.4", "carpet#4a5a60@0.4", "carpet#4a5a60@0.4"); m = P.table(crew, 4.9, 4.2, z, 1.3, 0.7, 1, 0.0, OAK2, OAK, 0.45); R.papers(m, -0.3, 0.0, 0.45, R.r, 5); R.papers(m, 0.35, 0.1, 0.45, R.r, 2); R.sofa(2.9, 4.2, z, 1, -HP, 1.8, "canvas#a5593f@0.4")
+    R.rug(-13.4, 10.2, -10.6, 14.2, z, "carpet#6b2430@0.4", "carpet#c0a26a@0.4"); R.sofa(-10.6, 13.3, z, 1, HP, 2.0, "canvas#4a5a60@0.4")
 
 
 def exam(R, z, U, t):
     """The army: one hall, one paper, one question."""
-    crew, b, kit = R.crew, R.b, R.kit; crew.set = "occupied"
+    crew, b, kit = R.crew, R.b, R.kit
     walls = lambda s: next(p.name for p in kit.panels if p.name.startswith(s) and not p.props.get("opening"))
     near = lambda pre, y: min((p for p in kit.panels if p.name.startswith(pre) and not p.props.get("opening")), key=lambda p: abs(p.center[1] - y)).name
     P.cloth(kit, "ban.lab", (-10.38, 3.8, z + 3.8), 1.6, 3.0, -HP, near("s.a.", 3.8), 0, True, 3)
-    m, at, r = b.hung(-0.9, -2.51, z + 1.95, (0, 1), 5.2, 1.75, OLDWOOD, "paint#ece6d6@0.25", 0.05)
     m = crew.thing("tribunal", 7.55, 11.4, z, 1.5, 1.3, 0.45, 0, HP); [m.box((-0.75, -0.65 + 0.325 * k, 0), (0.75, -0.34 + 0.325 * k, 0.45), OLDWOOD, "z-") for k in range(4)]; m.box((-0.35, -0.55, 0.45), (0.35, 0.05, 0.95), WOOD, "z-"); m.box((-0.38, -0.62, 0.45), (0.38, -0.5, 2.0), WOOD); [m.box((s * 0.36 - 0.05, -0.55, 0.95), (s * 0.36 + 0.05, 0.05, 1.2), WOOD, "z-") for s in (-1, 1)]; m.box((-0.3, -0.5, 0.95), (0.3, 0.04, 1.03), "canvas#7a1f2a@0.3"); [m.lathe([(0.06, 0), (0.0, 0.14)], (s * 0.32, -0.56, 2.0), BRASS, 6) for s in (-1, 1)]; [m.tube((u, 0.45, 0.45), (u, 0.45, 0.52 + 0.1 * k), 0.09, PAPER, 8) for k, u in enumerate((-0.55, 0.55))]
     crew.lamp(6.6, 11.4, z + 2.0, "#ffb45e", 520, 8, "occupied"); P.arms(crew, 1.9, 15.15, z, 0, PI, 9, 2.4); P.fire_basket(crew, 7.9, 1.4, z, 0)
     # A sealed box for the answers, sacks of passed papers, the pen for those who failed.
     m = crew.thing("ballot", 6.5, 13.3 - 0.4, z, 0.7, 0.6, 1.0, 0, 0.2); m.box((-0.35, -0.3, 0), (0.35, 0.3, 1.0), WOOD, "z-"); m.box((-0.2, -0.02, 1.0), (0.2, 0.02, 1.005), P.DARK); [m.box((-0.36, -0.31, s), (0.36, 0.31, s + 0.05), IRON) for s in (0.15, 0.8)]; [m.box((-0.1 + 0.08 * i, -0.06 + 0.05 * i, 1.0), (0.1 + 0.08 * i, 0.2 + 0.05 * i, 1.01 + 0.01 * i), PAPER, "z-") for i in range(3)]
     p = kit.panel("question", "rail", "railing", (-0.9, -2.45, z + 2.85), 0, 0, (5.0, 1.75, 0.05), 0, set="occupied", supports=min((q for q in kit.panels if q.name.startswith("c.s.") and not q.props.get("opening")), key=lambda q: abs(q.center[0] + 0.9)).name); m = P.Held(p, True); m.box((-3.4, -2.47, z + 1.98), (1.6, -2.43, z + 3.72), "canvas#e4dcc4@0.35"); [m.text(w, (-0.9, -2.428, z + s), hh, c, 0.003, right=(-1, 0, 0), fit=4.7) for w, s, hh, c in (("QUESTION 1 OF 1", 3.42, 0.2, "paint#7a1f2a@0.2"), ("WHO IS KING", 2.98, 0.34, INK), ("A  MARCOS    B  MARCOS", 2.55, 0.24, INK), ("C  ALL OF THE ABOVE", 2.16, 0.24, INK))]
     m = P.table(crew, 1.8, -13.6, z, 2.6, 1.0, 0, 0.1, "planks#5f4631@0.4", OLDWOOD, style="trestle"); [m.box((-1.0 + 0.5 * i, -0.3, 0.75), (-0.75 + 0.5 * i, 0.1, 0.8 + 0.05 * i), PAPER, "z-") for i in range(4)]; P.candles(m, 1.05, 0.2, 0.75, 3, 2, 0.08); crew.lamp(2.6, -13.6, z + 1.6, "#ffb45e", 460, 7, "occupied")
-    crew.set = None

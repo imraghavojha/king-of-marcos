@@ -115,14 +115,15 @@ def build(h, L, U, TOP):
     R.kit.slab("sill.archive", -11.72, 8.97, -10.82, 10.83, L + 0.005, 0.2, "slab", 0, "concrete#a99e88@0.55", None, inside=False, supports="A.e4.0.1")
 
     # ---- The army.
-    crew.set = "occupied"; z = U
-    for i, (x, y, r_) in enumerate(((-4.1, 6.3, 0.5), (-4.1, 11.9, 0.5), (-4.6, 13.7, 0.42))): m = crew.thing("wardrum", x, y, z, r_ * 1.9, r_ * 1.9, 0.95, 1, build="woodPost"); drum(m, 0, 0, 0, r_, 0.9); [m.beam((0.1 * s_ - 0.2, -0.1, 0.93 + 0.0 * s_), (0.1 * s_ + 0.15, 0.2 * s_, 0.95), 0.03, 0.03, WOOD2) for s_ in (-1, 1)]
-    P.cloth(R.kit, "ban.music", (1.36, 9.05, U + 2.72), 1.9, 2.1, HP, "cor.e2.2", 1, True, 3); P.arms(crew, -8.4, 3.95, z, 1, 0.0, 8, 2.2); P.fire_basket(crew, -5.0, 9.0, z, 1)
-    m = crew.thing("horns", -7.6, 14.5, z, 2.6, 0.6, 1.2, 1, PI, build="woodPost"); m.box((-1.3, -0.25, 0), (1.3, -0.15, 0.08), OLDWOOD); [m.beam((u, -0.2, 0), (u, -0.2, 1.1), 0.06, 0.06, OLDWOOD) for u in (-1.2, 1.2)]; m.beam((-1.25, -0.2, 0.85), (1.25, -0.2, 0.85), 0.06, 0.06, OLDWOOD)
-    for i in range(4): u = -0.9 + 0.6 * i; pts = [(0.25, 0.1), (0.02, 0.45), (-0.12, 0.85), (-0.1, 1.2), (0.1, 1.45)]; [m.tube((u + 0.0, a, c), (u + 0.0, d, e), 0.09 - 0.017 * j, ("paint#d9ccae@0.2", "canvas#6b4630@0.4")[j % 2], 8, 0.073 - 0.017 * j, caps=False) for j, ((a, c), (d, e)) in enumerate(zip(pts, pts[1:]))]
-    P.chalk(b.on(-2.5, 13.9, z), (-2.4, 14.885, z + 1.35), (1, 0, 0), (0, 0, 1), "LOUDER", 0.42, "paint#ece6d6@0.2", 2.6)
-    # What the drummers took: heaped in the archive, guarded from the hall.
-    z = L; m = crew.thing("loot", 1.6, 9.0, z, 1.5, 0.9, 0.8, 0, 0.1); m.box((-0.75, -0.45, 0), (0.75, 0.45, 0.5), OAK, "z-"); [m.box((u - 0.04, -0.46, 0), (u + 0.04, 0.46, 0.51), IRON, "z-") for u in (-0.55, 0.55)]; m.box((-0.75, -0.47, 0.5), (0.75, -0.4, 0.95), OAK); [m.lathe([(0.05, 0), (0.05, 0.02), (0, 0.02)], (-0.6 + 0.12 * (i % 11), -0.3 + 0.16 * (i // 11), 0.5 + 0.02 * ((i * 7) % 4)), "steel#d8b85a@0.05", 7) for i in range(44)]  # coins
-    crew.lamp(1.6, 9.0, z + 1.6, "#ffc870", 420, 6, "occupied"); P.fire_basket(crew, 3.6, 13.9, z, 0)
-    z = U
-    P.cloth(R.kit, "ban.hall", (1.41, -2.4, U + 2.7), 1.0, 1.9, HP, "cor.e.0", 1, True, 5); crew.lamp(-5.0, 9.0, U + 1.5, "#ffae5c", 420, 7, "occupied"); crew.set = None
+    with R.occupied():
+        z = U
+        for i, (x, y, r_) in enumerate(((-4.1, 6.3, 0.5), (-4.1, 11.9, 0.5), (-4.6, 13.7, 0.42))): m = crew.thing("wardrum", x, y, z, r_ * 1.9, r_ * 1.9, 0.95, 1, build="woodPost"); drum(m, 0, 0, 0, r_, 0.9); [m.beam((0.1 * s_ - 0.2, -0.1, 0.93 + 0.0 * s_), (0.1 * s_ + 0.15, 0.2 * s_, 0.95), 0.03, 0.03, WOOD2) for s_ in (-1, 1)]
+        P.cloth(R.kit, "ban.music", (1.36, 9.05, U + 2.72), 1.9, 2.1, HP, "cor.e2.2", 1, True, 3); P.arms(crew, -8.4, 3.95, z, 1, 0.0, 8, 2.2); P.fire_basket(crew, -5.0, 9.0, z, 1)
+        m = crew.thing("horns", -7.6, 14.5, z, 2.6, 0.6, 1.2, 1, PI, build="woodPost"); m.box((-1.3, -0.25, 0), (1.3, -0.15, 0.08), OLDWOOD); [m.beam((u, -0.2, 0), (u, -0.2, 1.1), 0.06, 0.06, OLDWOOD) for u in (-1.2, 1.2)]; m.beam((-1.25, -0.2, 0.85), (1.25, -0.2, 0.85), 0.06, 0.06, OLDWOOD)
+        for i in range(4): u = -0.9 + 0.6 * i; pts = [(0.25, 0.1), (0.02, 0.45), (-0.12, 0.85), (-0.1, 1.2), (0.1, 1.45)]; [m.tube((u + 0.0, a, c), (u + 0.0, d, e), 0.09 - 0.017 * j, ("paint#d9ccae@0.2", "canvas#6b4630@0.4")[j % 2], 8, 0.073 - 0.017 * j, caps=False) for j, ((a, c), (d, e)) in enumerate(zip(pts, pts[1:]))]
+        wall = min((p for p in R.kit.panels if p.kind in ("wall", "partition") and p.props["storey"] == 1 and not p.props.get("opening") and abs(p.center[1] - 15.1) < 0.4), key=lambda p: abs(p.center[0] + 2.4)).name; m, at, rt = R.sheet("louder", -2.4, 14.9, z + 1.3, (0, -1), 2.6, 0.55, wall, 1); P.chalk(m, at(0, 0.05, 0.022), rt, (0, 0, 1), "LOUDER", 0.42, "paint#ece6d6@0.2", 2.6)
+        # What the drummers took: heaped in the archive, guarded from the hall.
+        z = L; m = crew.thing("loot", 1.6, 9.0, z, 1.5, 0.9, 0.8, 0, 0.1); m.box((-0.75, -0.45, 0), (0.75, 0.45, 0.5), OAK, "z-"); [m.box((u - 0.04, -0.46, 0), (u + 0.04, 0.46, 0.51), IRON, "z-") for u in (-0.55, 0.55)]; m.box((-0.75, -0.47, 0.5), (0.75, -0.4, 0.95), OAK); [m.lathe([(0.05, 0), (0.05, 0.02), (0, 0.02)], (-0.6 + 0.12 * (i % 11), -0.3 + 0.16 * (i // 11), 0.5 + 0.02 * ((i * 7) % 4)), "steel#d8b85a@0.05", 7) for i in range(44)]  # coins
+        crew.lamp(1.6, 9.0, z + 1.6, "#ffc870", 420, 6, "occupied"); P.fire_basket(crew, 3.6, 13.9, z, 0)
+        z = U
+        P.cloth(R.kit, "ban.hall", (1.41, -2.4, U + 2.7), 1.0, 1.9, HP, "cor.e.0", 1, True, 5); crew.lamp(-5.0, 9.0, U + 1.5, "#ffae5c", 420, 7, "occupied")

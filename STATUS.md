@@ -1,5 +1,5 @@
 state: ready
-step: **south-chill-plant is ready** (c29478 with c40160, set `occupied`), and **south-admissions is ready** (c39932 with c27014, set `occupied`). Commons, Jones and Education stand unchanged since the second round. Next, in progress: the rooms of quad-academic, quad-nueces, quad-brazos.
+step: **quad-academic, quad-nueces and quad-brazos are ready**: rooms dressed, no place, door or panel name moved. **south-admissions** and **south-chill-plant** are ready too (set `occupied` in all). Commons, Jones and Education stand unchanged since the second round; Commons only gained `furnish.py`.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
@@ -8,6 +8,18 @@ step: **south-chill-plant is ready** (c29478 with c40160, set `occupied`), and *
 `clear` in all three `hero.json` is written by `model.py` too (`P.clear`): paving, steps, decks and 2.5 m before each door. Planting beds are left out.
 `tools/city/heroes/south-admissions/`: the same files, and `mini.json`, the campus at 1:200 boiled down from the game's own map for the model on the table. `landmark-commons/pieces.py` gained `Turned.text` and `down`; nothing in the three older buildings uses them.
 `tools/city/heroes/south-chill-plant/`: the same files. Take `pieces.py`, South Admissions and South Chill Plant together: both now use `down` from there.
+`tools/city/heroes/quad-academic/`, `quad-nueces/`, `quad-brazos/`: `rooms.py` is new and is called last in `model.py`. **Take `landmark-commons/furnish.py` and `landmark-commons/pieces.py` with them**: the rooms are built with both. `keep.json` is the state before the dressing; do not record it again to silence a test.
+## The three quad buildings
+My look at them as a critic: bare walls and floors in one tone, the same table everywhere, most of the upper rooms empty, the army only outdoors. Now each room has a use one can read from the door; which use is guessed throughout (`NOTES.md`).
+- **Academic**: The Den with counter, slatted ceiling and lamps; a games room left from the student center of 1977; services, copy corner, lost and found; writing center; student radio with a studio; two classrooms, a debate room, tutoring, a show about 1977, a video studio. `occupied`: the king's hounds in The Den, scribes at his memoirs, a lesson in taking hills. 1947 panels, 58,790 triangles outside (as before), 118,743 inside, 122 far.
+- **Nueces**: lobby with phone lockers and queue ropes, ID check, proctors' cameras, the lab with numbered screens; upstairs the vault of old tests, question writers, press room, director, cubicles, meeting room, the police's old rooms with the evidence cage. `occupied`: an exam with one question. 783 panels, 24,870 outside, 113,782 inside, 58 far.
+- **Brazos**: hall with Christmas tree and map, library, music room with a stage, offices, archive and boiler. `occupied`: war drums, horns, loot. 499 panels, 18,722 outside, 45,802 inside, 58 far.
+
+Proof that nothing moved: `quad-*/places.test.ts`, 7 tests each, 21 of 21 pass. They compare places, panel names with position, size and opening, both sides of every opening, light circuits and walking routes with `keep.json`, with the army there and without it. While I worked they caught furniture standing in doorways and on a route several times; the furniture moved, not the record.
+Walked (`--ways`): Nueces "all good". Two places have a single door, and had it before the dressing (I walked the old models too): Brazos's south-east balcony and Academic's outer bridge. Without `occupied` every place is reached in all three. One real repair: a slot 40 cm wide at the double door of Brazos's archive now has a threshold; before it, archive and stair foot had one way in.
+Collapse: Academic, all south ground walls (68) bring down 391, the plaza's glass wall 129; Nueces, the lab's wall (15) 70; Brazos, all archive walls (36) 274, the corridor's wall 4.
+A guard in `furnish.py` stops the build if anything of the army is drawn on a panel of the house, where it would stay when the set is off. That had happened in all three (slogans, an empty board, dog bowls); it is fixed.
+**Missions 12 and 16**: no coordinate of either lies inside these three buildings. Mission 12 plays in Alkek, 16 on the Quad, the hill and Old Main; its area `hill` contains Academic, `south` the north terrace of Nueces. If you know of a use I missed, the names and places are unchanged anyway.
 ## South Admissions
 There is no photo, so nearly everything but outline, heights, roof shapes and ground is guessed; `NOTES.md` lists which is which. House: stripped lobby, model of the campus under its plastic, brochures on pallets, in the bath and down the chute into the skip in front. Annex: call room, copy room, mail room knee-deep in leaflets. With `occupied` the king recruits in the lobby and the generals use the model as a war table.
 675 panels, 38,351 triangles outside, 58,595 inside, 242 far. Walked with and without `occupied`: every place reached, every room by two routes; only the balcony has a single door. 33 doorways without a slot. Earth above the floor: none inside, 1.2 % of one cut at the annex's entrance paving, at most 0.34 m. Collapse: 63 ground-storey walls gone bring down 127 more panels; five annex columns 13; the whole south wall 7. `stage.ts` says 279 panels still stand with the ground storey gone: it leaves floors standing, and the walls rest on them.
@@ -154,6 +166,32 @@ South Chill Plant at night with `occupied`:
 - frozen hall: -141.9, -24.9, 378.6 -> -129.6, -25.1, 372.9
 - hall from the east: -124.4, -24.9, 375.2 -> -137.5, -24.7, 374.5
 - meat lane: -125.5, -25.2, 369.3 -> -138.0, -24.7, 371.4
+The three quad buildings, inside, by day. Academic:
+- The Den: -1.1, -14.5, 76.8 -> -20.2, -15.1, 88.2
+- counter: -18.9, -14.5, 83.2 -> -21.8, -15.1, 90.9
+- games room: -33.6, -14.5, 92.5 -> -43.0, -15.4, 83.9
+- writing center: -5.7, -14.5, 62.1 -> -28.5, -15.1, 58.0
+- student radio: 3.4, -10.2, 89.3 -> 15.7, -10.8, 84.9
+- debate room: -42.9, -10.2, 90.1 -> -53.9, -11.0, 99.6
+- tutoring: -14.1, -10.2, 59.9 -> -31.2, -10.9, 53.9
+Nueces:
+- lobby: -239.2, -8.6, 110.1 -> -228.9, -9.4, 117.2
+- lab: -220.3, -8.6, 120.1 -> -232.4, -9.8, 135.8
+- vault of old tests: -211.8, -4.2, 117.7 -> -223.0, -5.2, 108.5
+- meeting room: -230.3, -4.2, 125.9 -> -237.4, -5.2, 139.5
+- evidence cage: -240.8, -4.2, 133.5 -> -245.9, -5.0, 140.7
+Brazos:
+- hall: -91.5, -22.6, 172.6 -> -87.3, -23.3, 166.6
+- library: -86.9, -22.6, 164.9 -> -82.9, -23.5, 153.5
+- stage: -90.0, -22.6, 183.3 -> -81.0, -23.3, 174.4
+- office: -94.3, -22.6, 177.3 -> -100.7, -23.5, 173.1
+- archive: -79.8, -26.1, 182.7 -> -86.2, -27.1, 173.1
+With `occupied`:
+- hounds in The Den: -33.2, -14.5, 84.9 -> -14.4, -15.3, 86.3
+- the memoirs: -31.2, -14.5, 66.0 -> -14.8, -15.0, 55.5
+- how to take a hill: -25.4, -10.2, 96.9 -> -12.5, -10.6, 89.1
+- question 1 of 1: -229.6, -8.6, 126.8 -> -229.4, -7.8, 120.8
+- war drums: -78.2, -22.6, 182.3 -> -89.9, -23.5, 175.6
 ## Needs from others
 - **`tests/sim/slabs.test.ts` fails in `build` itself** (`ed2a0a7`, clean checkout without my folders): all three tests, "somebody who stands still is hit", "0 ticks held on", "one who holds on grabs a player". Whoever owns mission 9's falling slabs. Everything else in `tests/sim` passes.
 - **Curtains, `src/client/world/buildings/material.ts`, `makeGlass`.** There is no kind for offices, and a building's author cannot choose one: the kind comes from the number of the panel. My panes now carry the mark `!1` (`glass#93a4ad!1`), which today changes nothing. **Until these two edits are in, the red and blue curtains stay.**
@@ -164,4 +202,4 @@ South Chill Plant at night with `occupied`:
 - `docs/CAMPUS.md`: rows Commons, Jones Dining, Education, Admissions and South Chill Plant can say "done, inside and outside, set occupied" (I do not touch that file).
 - Whoever owns `cutGround` in `src/shared/city-load.ts` or Ingram: the 2 m grid leaves earth inside other cut rooms too. Measured in Ingram: 1.4 to 5.7 % of the cut area lies above the floor, at worst 5.57 m. `P.dig` and `P.beds` in `landmark-commons/pieces.py` solve it from the building's side.
 ## Open
-Still to do: the rooms of the three quad buildings. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.
+Nothing of the brief is left. `build` at ed2a0a7 holds nothing that this branch lacks. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.

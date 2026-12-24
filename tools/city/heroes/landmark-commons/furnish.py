@@ -3,6 +3,7 @@ furniture is added under names of its own. No panel moves, none is renamed. Used
 """
 import math
 import random
+from contextlib import contextmanager
 
 import pieces as P
 from pieces import CREAM, DARK, HP, INK, INOX, INOX2, IRON, OLDWOOD, PAPER, WHITE, WOOD, WOOD2
@@ -17,6 +18,21 @@ class Rooms:
         self.hall, self.kit, self.crew = hall, hall.kit, P.Crew(hall, seed); self.b, self.r = self.crew.b, random.Random(seed)
         self.walls = [p for p in self.kit.panels if p.kind in ("wall", "partition") and not p.tilt and p.props.get("set") is None]
         self.levels = list(self.b.floors)
+
+    @contextmanager
+    def occupied(self):
+        """Everything made in here belongs to the army. Stops the build if a line of it lands on a panel of the house, where it would stay in peace."""
+        house = {p.name: sum(m.triangles for m in p.meshes.values()) for p in self.kit.panels}; self.crew.set = "occupied"; yield
+        self.crew.set = None; bad = [p.name for p in self.kit.panels if p.name in house and sum(m.triangles for m in p.meshes.values()) != house[p.name]]
+        if bad: raise SystemExit(f"the army has drawn on the house: {bad}")
+
+    def sheet(self, name, x, y, z, face, w, h, wall, storey, field=None, frame=None):
+        """A sheet, or bare paint when `field` is None, on a wall and in the set `occupied`. Returns like the kit's `hung`: mesh, at(u, v, off), right."""
+        r = (-face[1], face[0], 0.0); at = lambda u, v, o=0.0: (x + r[0] * u + face[0] * o, y + r[1] * u + face[1] * o, z + v)
+        m = P.Held(self.kit.panel(name, "rail", "railing", at(0, h / 2, 0.02), math.atan2(face[1], face[0]) - HP, 0, (w, h, 0.04), storey, set="occupied", supports=wall), True)
+        for k, tone, e in ((0.03, frame, 0.0), (0.032 if frame else 0.02, field, 0.05 if frame else 0.0)):
+            if tone: m.face([at(-w / 2 + e, e, k), at(w / 2 - e, e, k), at(w / 2 - e, h - e, k), at(-w / 2 + e, h - e, k)], tone, (*face, 0))
+        return m, at, r
 
     # ---- Surfaces.
     def faces(self, x0, y0, x1, y1, z0, z1):
