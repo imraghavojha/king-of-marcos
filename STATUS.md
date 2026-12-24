@@ -1,5 +1,5 @@
-state: ready
-step: downs on e0ef4115: 8 of 8 missions played, 32 of 32 games
+state: working
+step: downs on e0ef4115: all 32 games played, all to the end; the games with a restart or a car are being played again with the repaired player
 
 ## Downs on the final walk, e0ef4115 (558fd3ea with the script of the acts), missions 01 to 08
 Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act. All lines as they were printed: `acts-558fd3ea.jsonl`.
@@ -30,9 +30,14 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 **Did not reach the end:** none. All 32 games reached it, none was cut off by processor time.
 
 
-How: clean checkout of e0ef4115, `tools/cloud/setup.sh --no-check`, one call of `zz-acts.ts` for each game, four at a time, nothing changed in it. The lab's player in this commit is without the repair `ba85fcb3` (next section): where a marker stands on a car he does not get in, so 01 `drive` and 02 `gate` are longer and harder here than for a person.
+How: clean checkout of e0ef4115, `tools/cloud/setup.sh --no-check`, one call of `zz-acts.ts` for each game, four at a time, nothing changed in it. The lab's player in this commit has two faults that I repaired only afterwards, each as a commit of its own, and that make some games longer and harder than they are for a person:
 
-**One game to look at: 08 alone, seed 1,** 9 downs, 3 restarts, helped 3 times, to the end in 13:27. `swords` took 2:05 with 5 downs and `herald` 4:53 with 4; seed 2 took 1:03 and 2:10 there, with 1 down and none.
+- **`ba85fcb3`:** where the marker stands on a car he does not get in (01 `drive`, 02 `gate`).
+- **`8cbd4d90`:** a restart puts the clock back, and the tick until which he walks beside his way stayed in the future. Until the clock had caught up he walked away from his way. That touches every game with a restart: 02 alone seed 2, 04 alone seeds 1 and 2, 08 alone seed 1 here; 5 of 32 games on 28841ca6, 15 of 64 on ec0bb15b.
+
+**08 alone, seed 1,** is the worst of them: 9 downs, 3 restarts, helped 3 times. After the third restart, in `herald`, he stood from 9:58 to 11:05 at [138.12, -35.29, 272.88] in a corner of the pond's shore and pushed into the wall, 150 degrees off the way he wanted, while a blow of 24 came every 15 s. It is not the walk: 11 of 16 directions are free there, and the wall holds him the same on e0ef4115, 28841ca6, ec0bb15b and the old walk. A person walks away.
+
+The games that these two faults can touch are being played again with both repairs; the table above stays as it is.
 
 ## Why three games alone did not reach the end on 28841ca6
 Two causes in the lab's player, one old defect of the game that the old walk has as well, and one fight that has become longer. The wall he leans on is in none of the three.
