@@ -2,7 +2,7 @@ import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
-import { drive, facing, gait, PACE, packWish, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
@@ -35,6 +35,8 @@ export interface Motion {
   pressing?: number;
   /** Where he wants to go and how fast, two whole numbers in one, see `wished` in gait.ts. For the body that is drawn: it starts and stops with him and not after him. */
   wish?: number;
+  /** Steps in which he still staggers from a blow. His keys count for little meanwhile. Set by `strike`. */
+  thrown?: number;
   action: 'gap' | 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
   x: number;
   y: number;
@@ -46,6 +48,13 @@ export interface Motion {
  */
 export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
+/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
+export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
+  p.velocity[0] = vx;
+  p.velocity[2] = vz;
+  if (up) p.velocity[1] = up;
+  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
+}
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
 /** Metres per second backwards with a friend by the collar. */
@@ -177,7 +186,8 @@ export function onGrid(p: PlayerState) {
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
   const p = walk(state, input, world, out);
-  if (world.crew) makeRoom(p, world);
+  // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
+  if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);
   onGrid(p);
   return p;
 }
@@ -257,6 +267,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   const m = (p.motion ??= newMotion());
   if (m.wish !== undefined) delete m.wish;
+  const staggers = m.thrown;
+  if (m.thrown && !--m.thrown) delete m.thrown;
   if (p.netTicks) p.netTicks--;
   const floored = !!p.floored;
   if (floored && !--p.floored!) delete p.floored;
@@ -522,7 +534,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       if (gait.on && grounded && !swimming) {
         const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz) : pace;
         m.wish = packWish(dx * on, dz * on);
-        drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt);
+        if (staggers) stagger(v, dx * on, dz * on);
+        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt);
       } else {
         v[0] += (dx * pace - v[0]) * a;
         v[2] += (dz * pace - v[2]) * a;

@@ -30,6 +30,18 @@ export function gladiator(name_: Habit, seed: number, w: World) {
     let goal: Vec3 | null = null, use = false, name = '';
     const go = (label: string, at: Vec3, work = false) => { if (!goal) { goal = at; use = work; name = label; } };
     const work = (id: string, x: number, z: number, y = 0.2) => { const q = prop(id); if (q) go(id, bowl(x, z, y), true); return !!q; };
+    if (act === 'The road') {
+      // Nobody here has to be beaten. He walks towards what the game shows him, with his hands down.
+      const to = s.objective?.target ?? pos, far = Math.hypot(to[0] - pos[0], to[2] - pos[2]), k = 'road' + to.map((n) => Math.round(n / 2)).join();
+      note.goal = 'road';
+      if (Math.hypot(pos[0] - spot[0], pos[2] - spot[2]) > 0.7) { spot = [...pos]; since = s.tick; }
+      if ((k !== key || s.tick - since > 90) && s.tick - planned > 60) { key = k; planned = s.tick; points = route(w, pos, to, 0.9, 30000).points; }
+      while (points.length > 1 && Math.hypot(points[0][0] - pos[0], points[0][2] - pos[2]) < 0.6) points.shift();
+      const next = points[0] ?? to;
+      f.yaw = Math.atan2(pos[0] - next[0], pos[2] - next[2]);
+      if (far > 1.5) f.moveY = 0.55;
+      return f;
+    }
     // What this one has in mind.
     if (act === 'The tower') {
       // Up the ladder, whatever else he had in mind, except for the one who does nothing.

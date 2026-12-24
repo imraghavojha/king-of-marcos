@@ -41,14 +41,23 @@ export const soap = {
   carSign: thing('stand', [1.019, 0.438, 0.323], sign(false)),
   /** The same, lit. The light it throws comes from the mission. */
   carSignLit: thing('stand', [1.019, 0.438, 0.323], sign(true)),
-  /** One upright brush of the car wash in full turn: strips of cloth thrown outwards round a post. Turn it with `yaw`. */
-  washBrush: thing('stand', [1.223, 2.235, 1.221], (m) => {
-    m.turn(steel, [0, 0, 0], [[0.13, 0], [0.13, 0.03], [0.05, 0.045], [0.05, 0.12]], 14); m.turn(steel, [0, 0, 0], [[0.05, 2.1], [0.05, 2.16], [0.1, 2.17], [0.1, 2.23], [0, 2.235]], 14);
-    m.turn(black, [0, 0, 0], [[0.05, 0.12], [0.115, 0.125], [0.115, 2.095], [0.05, 2.1]], 12);
-    for (let j = 0; j < 10; j++) for (let i = 0; i < 13; i++) {
-      const a = (i / 13) * Math.PI * 2 + j * 0.31 + 0.06 * w(i + j * 13), y = 0.24 + j * 0.193 + 0.02 * w(i * 3 + j), r = 0.585 + 0.035 * w(i * 7 + j * 5), drop = 0.07 + 0.03 * w(i + j * 3);
-      const at = (t: number): number => a - 0.55 * t * t;
-      strap(m, (i + (j >> 1)) % 2 ? blue : red, 3, (t) => [mix(0.108, r, t) * Math.cos(at(t)), y - drop * t * t + 0.018 * Math.sin(t * 5 + i), mix(0.108, r, t) * Math.sin(at(t))], (t) => [0.012 * t * Math.cos(a), 0.078 * (1 - 0.12 * t), 0.012 * t * Math.sin(a)], [-Math.sin(a), 0, Math.cos(a)]);
+  /** One upright brush of the car wash in full turn: bundles of nylon bristles, split at their tips, blue with a red band that winds round.
+   * Made for eyes half a metre away. Turn it with `yaw`; the bristles lag behind a turn to the right (`yaw` falling). */
+  washBrush: thing('stand', [1.266, 2.235, 1.259], (m) => {
+    m.turn(steel, [0, 0, 0], [[0.13, 0], [0.13, 0.03], [0.05, 0.045], [0.05, 0.12]], 12); m.turn(steel, [0, 0, 0], [[0.05, 2.1], [0.05, 2.16], [0.1, 2.17], [0.1, 2.23], [0, 2.235]], 12);
+    // Dark inside: so many that nobody sees through to the post.
+    m.sheet(look('bristle', (x, y, z) => (Math.sin(Math.atan2(z, x) * 14 + y * 23) > 0 ? 0x10151c : 0x1b222b), { rough: 0.6, edge: 0 }), 14, 10, (u, t) => { const a = -u * Math.PI * 2, r = 0.2 + 0.05 * w(Math.round(u * 14) % 14 * 3 + Math.round(t * 10) * 7); return [r * Math.cos(a), 0.12 + 1.98 * t, r * Math.sin(a)]; }, 'u');
+    for (const y of [0.12, 2.1]) m.disc(black, [0, y, 0], 0.19, 12, [y > 1 ? 0 : Math.PI, 0, 0]);
+    const N = 16, ROWS = 12;
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < N; i++) {
+      const k = i + j * N, a = ((i + (j % 2) / 2) / N) * Math.PI * 2 + 0.09 * w(k), y = 0.2 + j * 0.165 + 0.025 * w(k * 3), long = 0.6 + 0.03 * w(k * 7), turn = 0.95 * w(k * 5), wide = 0.085 + 0.015 * w(k * 11), lift = 0.05 * w(k * 13) - 0.045;
+      const c = ((i + j * 1.4) % N) < 3.6 ? 0xa8342c : 0x2c5fae, side: Vec3 = [-Math.sin(a) * Math.sin(turn), Math.cos(turn), Math.cos(a) * Math.sin(turn)], n: Vec3 = [Math.sin(a) * Math.cos(turn), Math.sin(turn), -Math.cos(a) * Math.cos(turn)];
+      const l = look('bristle', (x, py, z) => { const r = Math.hypot(x, z), f = Math.sin(x * 211 + py * 157 + z * 263); return r < 0.3 ? blend(c, 0x0c1016, 0.72) : r > 0.5 ? blend(c, f > 0 ? 0x9fb4c8 : 0x2a3138, 0.2 + 0.2 * Math.abs(f)) : blend(c, 0x141a22, 0.25 + 0.2 * f); }, { edge: 0, under: 0x8fa0ae, wear: 0.05 });
+      // Four bundles side by side, every second tip shorter, on two faces a hair apart.
+      for (const f of sides) m.sheet(l, 1, 4, (u, t) => {
+        const q = Math.round(t * 4), out = u * (q % 2 ? 0.87 : 1), r = mix(0.14, long, out), v = (t - 0.5) * 2 * mix(0.022, wide, out) * f, b = a - 0.16 * out * out, d = 0.0015 * f;
+        return [r * Math.cos(b) + side[0] * v + n[0] * d, y + lift * out + side[1] * v + n[1] * d, r * Math.sin(b) + side[2] * v + n[2] * d];
+      });
     }
   }),
   /** Strips of cloth on a bar, the ones that slap the roof. Origin in the middle of the bar, the strips hang down; swing it with `pitch`. */
