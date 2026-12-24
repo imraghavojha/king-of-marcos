@@ -1,8 +1,8 @@
 diff --git a/content/missions/04-new-year/index.ts b/content/missions/04-new-year/index.ts
-index 4d5e392..c95a215 100644
+index a0950ab..dd6c750 100644
 --- a/content/missions/04-new-year/index.ts
 +++ b/content/missions/04-new-year/index.ts
-@@ -26,6 +26,8 @@ const cue = (signal: string): Action => ({ signal });
+@@ -27,6 +27,8 @@ const cue = (signal: string): Action => ({ signal });
  const prop = (id: string, x: number, z: number, y: number, signal: string, more: Partial<Prop> = {}): Prop => ({
    id, at: bowl(x, z, y), via: 'use', radius: 2, actions: [cue(signal)], ...more,
  });
@@ -11,7 +11,7 @@ index 4d5e392..c95a215 100644
  /** Things in the air. They can only be looked at until they have landed. */
  const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
  
-@@ -59,7 +61,8 @@ const acts: Act[] = [
+@@ -60,7 +62,8 @@ const acts: Act[] = [
    {
      id: 'Below',
      region: ['under', ...AROUND],
@@ -21,3 +21,33 @@ index 4d5e392..c95a215 100644
      quiet: true,
      beats: [always(life, evening, below)],
      nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
+diff --git a/content/missions/04-new-year/road.ts b/content/missions/04-new-year/road.ts
+index ae8057b..ba75a12 100644
+--- a/content/missions/04-new-year/road.ts
++++ b/content/missions/04-new-year/road.ts
+@@ -656,13 +656,19 @@ export function road(c: C) {
+   if (since(c, 'rd/say/begin') > 1.9 && mark(c, 'rd/say/answer')) c.act(LINES.answer);
+   if (since(c, 'rd/end') > 4 && c.counters['rd/brought'] && mark(c, 'rd/say/town')) c.act(LINES.town);
+ }
+-/** Back to them, if they have stopped somewhere. Otherwise over to the bank, and up. */
++/** Back to them, the first time they stop and call. Otherwise over to the bank, and up. They call up to five times before they follow by themselves, and a marker that
++ *  turned round each time led everybody to and fro across the same thirty metres for a minute. Who is ahead then hears them, and may wait or not. */
+ export function roadGoal(c: C): Vec3 {
+-  const p = leader(c), f = front(c);
+-  if (p && f && c.counters['rd/far'] !== undefined && members(c).length) return f;
+-  const near = p ?? living(c)[0];
+-  if (near && (local(near.position)[2] < -83 && local(near.position)[0] > 120 && (flat(near.position, on(c, FOOT)) < 12 || near.position[1] > -34.6))) return near.position[1] > -34.6 ? on(c, TOWN, -26) : on(c, KERB, -28);
+-  return on(c, FOOT);
++  const p = leader(c), f = front(c), n = c.counters;
++  if (n['rd/far'] === undefined) { if (n['rd/back'] === 1) n['rd/back'] = 2; }
++  else if (p && f && n['rd/back'] !== 2 && members(c).length) { n['rd/back'] = 1; return f; }
++  // The foot of the bank, its edge, the place up there. What has been reached stays reached until they have gone well away from it: on the bank itself one slides.
++  const near = (p ?? living(c)[0])?.position, k = n['rd/stage'] ?? 0;
++  if (near) {
++    const up = near[1] > -34.6 && local(near)[2] < -83 && local(near)[0] > 120, off = flat(near, on(c, FOOT));
++    n['rd/stage'] = up ? 2 : k === 2 && off < 16 ? 2 : local(near)[2] < -83 && off < 12 ? Math.max(k, 1) : off > 24 ? 0 : k;
++  }
++  return n['rd/stage'] === 2 ? on(c, TOWN, -26) : n['rd/stage'] === 1 ? on(c, KERB, -28) : on(c, FOOT);
+ }
+ /** Eleven seconds in which nothing happens. */
+ export const roadOver = (c: C) => since(c, 'rd/end') > 11;

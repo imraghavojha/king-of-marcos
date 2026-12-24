@@ -1,15 +1,16 @@
 diff --git a/content/missions/12-quiet-floor/door.ts b/content/missions/12-quiet-floor/door.ts
-index c844cb3..b7a42fc 100644
+index 9a3ac95..e56ae3c 100644
 --- a/content/missions/12-quiet-floor/door.ts
 +++ b/content/missions/12-quiet-floor/door.ts
-@@ -12,19 +12,27 @@ export const LOCK = 75;
+@@ -12,11 +12,11 @@ export const LOCK = 75;
  const lock = (c: C) => (host(c).s.acts.retries ? 45 : LOCK);
  
  /** Next point of a way that nobody has reached yet. Whoever leaves it for another storey is taken from where he is. */
 -export function follow(c: C, key: string, way: Vec3[]): Vec3 {
-+function step(c: C, key: string, way: Vec3[], p: C['players'][number]): number {
-   let k = c.counters[key] ?? 0;
+-  let k = c.counters[key] ?? 0;
 -  const p = c.players.find((q) => q.health > 0), up = way[way.length - 1][1] > way[0][1], last = way[k - 1];
++function step(c: C, own: string, from: number | undefined, way: Vec3[], p: C['players'][number]): number {
++  let k = from ?? c.counters[own] ?? 0;
 +  const up = way[way.length - 1][1] > way[0][1], last = way[k - 1];
    // Only a whole floor lost is a way given up. Half a stair is somebody who looks round the corner.
 -  if (p && last && (up ? p.position[1] < last[1] - 4.2 : p.position[1] > last[1] + 4.2)) {
@@ -17,22 +18,22 @@ index c844cb3..b7a42fc 100644
      k = way.findIndex((at) => (up ? at[1] > p.position[1] - 1.6 : at[1] < p.position[1] + 1.6));
      // Of the marks on this floor the nearest: the stair beside him, not the door he came in by.
      const far = (at: Vec3) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
-+    // Below the lowest of them, in the cellar: the same, from under it.
-     if (k >= 0) way.forEach((at, i) => { if (Math.abs(at[1] - way[k][1]) < 1 && far(at) < far(way[k])) k = i; });
--    // Outside, everything begins at the doors.
--    if (k < 0 || !indoors(p.position)) k = 0;
-+    // Outside, everything begins at the doors. The cellar is not outside.
-+    if (k < 0 || (!indoors(p.position) && !(up && p.position[1] < way[0][1] - 1.5))) k = 0;
+@@ -24,8 +24,16 @@ export function follow(c: C, key: string, way: Vec3[]): Vec3 {
+     // Outside, everything begins at the doors.
+     if (k < 0 || !indoors(p.position)) k = 0;
    }
--  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 4.5 && Math.abs(p.position[1] - at[1]) < 1.2) k = i + 1; });
-+  way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 4.5 && Math.abs(p.position[1] - at[1]) < 1.2) k = i + 1; });
-+  return (c.counters[key] = k);
+-  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (TURNS.includes(at) ? 1.1 : 4.5) && Math.abs(p.position[1] - at[1]) < (up ? 0.35 : 1.2)) k = i + 1; });
+-  c.counters[key] = k;
++  way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (TURNS.includes(at) ? 1.1 : 4.5) && Math.abs(p.position[1] - at[1]) < (up ? 0.35 : 1.2)) k = i + 1; });
++  return (c.counters[own] = k);
 +}
-+/** Everybody has a way of their own, and the marker is that of whoever has got furthest. One who falls down the stair does not
-+ *  send the other three back, and finds them by going up. */
++/** Each of them has a way of his own, and the marker is where the one who is furthest along it has to go next. With one number for all of them it was always the way
++ *  of the first in the list, also when he was the last on the stairs. */
 +export function follow(c: C, key: string, way: Vec3[]): Vec3 {
-+  const all = c.players.filter((q) => q.health > 0).map((p) => step(c, `${key}/${p.id}`, way, p));
-+  const k = all.length ? Math.max(...all) : (c.counters[key] ?? 0);
-   c.counters[key] = k;
++  // fire.ts puts them all somewhere on it, when it leaves them there.
++  const { counters: n } = c, put = n[key] !== n[key + '/was'] ? n[key] : undefined;
++  const k = Math.max(0, ...c.players.filter((q) => q.health > 0).map((q) => step(c, key + '/' + q.id, put, way, q)));
++  n[key] = n[key + '/was'] = k;
    return way[Math.min(k, way.length - 1)];
  }
+ export const wayUp = (c: C) => follow(c, 'up', UP);

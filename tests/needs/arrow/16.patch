@@ -12,20 +12,24 @@ index 6689b72..f10ebe7 100644
          pace: 'walk',
          arrive: [
 diff --git a/content/missions/16-first-day/king.ts b/content/missions/16-first-day/king.ts
-index 40550d6..df3fe5e 100644
+index 40550d6..73b39fa 100644
 --- a/content/missions/16-first-day/king.ts
 +++ b/content/missions/16-first-day/king.ts
-@@ -33,11 +33,16 @@ function hatch(c: C) {
+@@ -33,11 +33,20 @@ function hatch(c: C) {
  /** The next point on the way up that nobody has reached. */
  export function wayUp(c: C): Vec3 {
    const { counters } = c;
 -  if (c.players.some((p) => p.health > 0 && p.position[1] > 22)) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
-+  // Up is up until everybody is on the floor below again.
-+  const top = c.players.some((p) => p.health > 0 && p.position[1] > (counters['up/top'] ? 19.5 : 22));
-+  if (top) counters['up/top'] = 1; else delete counters['up/top'];
++  // Up is up until everybody has been off the roof for four seconds. Its slope goes down to 18, and at the rope one slides down it and climbs back.
++  const over = (y: number) => c.players.some((p) => p.health > 0 && p.position[1] > y);
++  if (over(22) || (counters['up/top'] !== undefined && over(18.2))) counters['up/top'] = c.tick;
++  const top = c.tick - (counters['up/top'] ?? -1e9) < 120;
 +  if (top) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
    let k = counters.up ?? 0;
    const p = c.players.find((q) => q.health > 0);
++  // Fallen back to the studio's floor: from the foot of the stair again.
++  const foot = UP[UP.length - 3];
++  if (k > UP.length - 3 && p && p.position[1] < 12 && Math.hypot(p.position[0] - foot[0], p.position[2] - foot[2]) > 7) k = UP.length - 3;
    if (p) UP.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 3 && Math.abs(p.position[1] - at[1]) < 1.6) k = i + 1; });
    counters.up = k;
 +  // At the foot of the last ladder there is nothing more to walk to: the marker goes up it. Left at the foot it is out, five metres round, and nobody looks up.
@@ -33,3 +37,19 @@ index 40550d6..df3fe5e 100644
    return UP[Math.min(k, UP.length - 1)];
  }
  
+diff --git a/content/missions/16-first-day/places.ts b/content/missions/16-first-day/places.ts
+index 9348eea..9ed2dfd 100644
+--- a/content/missions/16-first-day/places.ts
++++ b/content/missions/16-first-day/places.ts
+@@ -100,8 +100,9 @@ export const CLASS = {
+ /** Where each of them stands when the picture comes back. */
+ export const corridorStarts: Vec3[] = [room(18.6, 0.2, 5.45), room(19.6, -0.6, 5.45), room(19.8, 0.7, 5.45), room(20.8, 0, 5.45)];
+ 
+-/** The way up, for whoever asks. Each point once somebody is near the one before. */
+-export const UP: Vec3[] = [areas.foyer.center, areas.westStair.center, areas.upper.center, room(23.29, 7.25, 11.2), areas.studio.center, areas.walk.center];
++/** The way up, for whoever asks. Each point once somebody is near the one before. Not by the studio: it lies right
++ *  below the repair walk, and the stair up to that begins at the other end of the floor. Whoever had been led there had to go all the way back. */
++export const UP: Vec3[] = [areas.foyer.center, areas.westStair.center, areas.upper.center, room(23.29, 7.25, 11.2), [-22.3, 11.2, -9], [-14.5, 17.05, -9.2], areas.walk.center];
+ export const ladders = [
+   { id: 'hatch', foot: areas.walk.center, height: 6.7 },
+   // The household climbed up the front of the hall on this one. It goes straight to the ridge.
