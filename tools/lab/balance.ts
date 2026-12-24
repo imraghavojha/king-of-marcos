@@ -202,11 +202,12 @@ const args = process.argv.slice(2), option = (name: string, or: number) => { con
 /** One of the processes. Plays what it is given. */
 async function work() {
   const { levelFor } = await import('./level.ts'), levels = new Map<string, Awaited<ReturnType<typeof levelFor>>>();
-  process.on('message', (job: Job) => void (async () => {
+  process.on('message', (job: Job | 'stop') => void (async () => {
+    if (job === 'stop') process.exit();
     let level = levels.get(job.mission);
     if (!level) levels.set(job.mission, (level = await levelFor(job.mission)));
     process.send!(play(job, level));
-  })().catch((error) => { console.error(nameOf(job), error); process.exit(1); }));
+  })().catch((error) => { console.error(job, error); process.exit(1); }));
   process.on('disconnect', () => process.exit());
   process.send!('ready');
 }
@@ -221,11 +222,11 @@ async function playAll() {
   console.log(`Build ${build}: ${all.length - list.length} of ${all.length} games are there, playing on`);
   await Promise.all(Array.from({ length: option('at-once', 3) }, () => new Promise<void>((resolve) => {
     let child: ChildProcess, busy: Job | null = null;
-    const give = () => { busy = Date.now() < end ? list.shift() ?? null : null; if (busy) child.send(busy); else child.disconnect(); };
+    const give = () => { busy = Date.now() < end ? list.shift() ?? null : null; child.send(busy ?? 'stop'); };
     const begin = () => {
       child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), 'work'], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
       child.on('message', (m: Played | 'ready') => { if (m !== 'ready') { appendFileSync(file, `${JSON.stringify(m)}\n`); played++; } give(); });
-      child.on('close', (code) => { if (code && busy) { console.error(`${nameOf(busy)} broke its process`); begin(); } else resolve(); });
+      child.on('exit', (code, signal) => { if (busy) { console.error(`${nameOf(busy)} broke its process: ${code ?? signal}`); begin(); } else resolve(); });
     };
     begin();
   })));
@@ -235,5 +236,6 @@ async function playAll() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (args[0] === 'work') await work();
   else if (args[0] === 'play') await playAll();
-  else await (await import('./balance-tell.ts')).tell(args);
+  // Not awaited: that file needs this one, and would wait for it for ever.
+  else void import('./balance-tell.ts').then((m) => m.tell(args));
 }
