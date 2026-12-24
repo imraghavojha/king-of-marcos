@@ -1,11 +1,12 @@
 state: ready
-step: point 1 of 4 is ready. Going on with point 2, the map after a restart
+step: points 1 and 3 are ready. Going on with point 4, the ways of men who are led, and point 2, the map after a restart
 
 ## Take over
 
 One commit and one patch per point, tables in `tests/needs/speed/README.md`. All of them touch files of the level engine.
 
 1. `tests/needs/speed/1-first-wall.patch` (`src/sim/land.ts`): the first thing that breaks in a mission took 13 to 38 ms, now 2 to 4 in most. The same game to the last digit.
+3. `tests/needs/speed/3-course.patch` (`src/shared/course.ts`): whether a body is in a moving piece is answered up to three times faster. `loose()` itself is mended on `build` already. The same game to the last digit.
 
 ## Tested
 
@@ -22,7 +23,7 @@ Nothing yet.
 
 ## Open
 
-- Points 2, 3 and 4, then what else is slow (`tests/needs/speed/long-steps.md`).
+- Points 2 and 4, then what else is slow (`tests/needs/speed/long-steps.md`).
 
 ## Missing from build of my earlier work
 

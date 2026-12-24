@@ -39,3 +39,38 @@ The same game to the last digit in all 50 recordings.
 | **all** | 366 s → 354 s | | 163 → 127 | 31 → 26 |
 
 The steps that were slow because of it: 13 to 38 ms before; 2 to 4 ms after in most, 7 to 19 ms in missions 02, 05, 12 and 14, where the ways round the hole are the rest (point 2).
+
+## 3. Pieces that move — `3-course.patch` (`src/shared/course.ts`)
+
+`loose()` is mended on `build` already: one more tick costs 9 µs at most, a whole minute worked out anew 8 ms (the 23 things of mission 9). Nothing is left to do there.
+
+What still cost much is `overlap()`, the question whether a body is in a piece. `blocked()` asks it for every step a man or the map tries, and next to a piece it made four
+lists per block and height. Now each block knows the upright box around it, whoever is outside it is not asked further, and nothing is allocated. The same for `top()`, and a
+piece whose place depends only on its start is not worked out again for the same tick.
+
+The same game to the last digit in all 50 recordings. `course.ts` in this folder asks the old and the new code five million questions about the pieces of every mission, moving
+ones as well: every answer the same bit for bit.
+
+Before is with point 1:
+
+| mission | mean step, ms | longest, ms | over 12 ms | over 33 ms |
+|---|---|---|---|---|
+| 01-quiet-hours | 1.64 → 1.59 | 222 → 165 | 7 → 6 | 2 → 2 |
+| 02-toll-road | 1.95 → 1.68 | 100 → 87 | 28 → 13 | 3 → 2 |
+| 03-dine-in | 0.57 → 0.59 | 39 → 34 | 3 → 3 | 2 → 1 |
+| 04-new-year | 0.53 → 0.54 | 10 → 8 | 0 → 0 | 0 → 0 |
+| 05-still-water | 0.41 → 0.33 | 14 → 11 | 4 → 0 | 0 → 0 |
+| 06-home-court | 1.40 → 1.15 | 40 → 33 | 4 → 7 | 1 → 0 |
+| 07-high-water | 1.91 → 1.94 | 32 → 45 | 9 → 8 | 0 → 1 |
+| 08-command-performance | 1.21 → 1.15 | 26 → 30 | 3 → 3 | 0 → 0 |
+| 09-top-down | 1.86 → 1.65 | 128 → 107 | 13 → 12 | 1 → 1 |
+| 10-epiphany | 1.59 → 1.45 | 50 → 62 | 26 → 18 | 5 → 4 |
+| 11-last-mile | 0.78 → 0.74 | 51 → 43 | 2 → 2 | 2 → 1 |
+| 12-quiet-floor | 0.74 → 0.70 | 35 → 28 | 3 → 4 | 1 → 0 |
+| 13-bus-loop | 1.23 → 1.18 | 125 → 123 | 8 → 7 | 2 → 2 |
+| 14-office-hours | 1.30 → 1.24 | 173 → 145 | 8 → 6 | 3 → 3 |
+| 15-open-gym | 1.55 → 1.45 | 44 → 25 | 4 → 4 | 1 → 0 |
+| 16-first-day | 0.99 → 0.95 | 116 → 112 | 5 → 6 | 3 → 3 |
+| **all** | 354 s → 330 s | | 127 → 99 | 26 → 20 |
+
+Steps that were slow because of it: 10-epiphany.2 at 2202 42 → 10 ms, 02-toll-road.1 at 5736 49 → 8 ms.
