@@ -239,12 +239,13 @@ export function styleFor(b: Source, p: Place, profile: Profile, salt: number): {
   return { family, style };
 }
 
+/** A skin as somebody across the street would name it: material, rough hue, rough brightness. */
+export function tone([layer, color]: Skin): string {
+  const n = parseInt(color.slice(1), 16), [a, b, c] = [n >> 16, n >> 8 & 255, n & 255], high = Math.max(a, b, c), low = Math.min(a, b, c), d = high - low;
+  const hue = d < high * 0.14 ? 'grey' : Math.floor((((high === a ? (b - c) / d : high === b ? 2 + (c - a) / d : 4 + (a - b) / d) + 6) % 6) / 0.75);
+  return `${layer}/${hue}/${Math.floor(high / 44)}`;
+}
 /** Window grid, wall colour and roof, coarse enough to say whether two houses look alike. */
 export function likeness(style: Style): [string, string, string] {
-  const tone = ([layer, color]: Skin) => {
-    const n = parseInt(color.slice(1), 16), [a, b, c] = [n >> 16, n >> 8 & 255, n & 255], high = Math.max(a, b, c), low = Math.min(a, b, c), d = high - low;
-    const hue = d < high * 0.14 ? 'grey' : Math.floor((((high === a ? (b - c) / d : high === b ? 2 + (c - a) / d : 4 + (a - b) / d) + 6) % 6) / 0.75);
-    return `${layer}/${hue}/${Math.floor(high / 44)}`;
-  };
   return [`${style.window}/${Math.round(style.grid[0] * 5)}`, tone(style.skins.wall), tone(style.skins.roof)];
 }

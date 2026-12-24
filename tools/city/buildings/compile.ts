@@ -13,6 +13,7 @@ import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { loadCityTile } from '../../../src/shared/city-load.ts';
 import { readLooks, writeLooks, type BuildingLook } from '../../../src/client/world/buildings/look.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { findEstates } from './estates.ts';
 import { area, type Point } from './footprint.ts';
 import { generate, type Site } from './grammar.ts';
 import overrides from './overrides.json' with { type: 'json' };
@@ -92,7 +93,7 @@ export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
     };
     return { road, place, profile: profileOf(name) };
   };
-  const known = buildings.map((_, i) => facts(i));
+  const known = buildings.map((_, i) => facts(i)), estates = findEstates(buildings, middles, roadGap, heroes);
 
   // Neighbours never share window grid, colour and roof all at once. Each house rolls again until it differs.
   const salts = new Uint8Array(buildings.length), done: ([string, string, string] | null)[] = buildings.map(() => null), beside = new Map<number, number[]>();
@@ -109,7 +110,7 @@ export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
   });
 
   const site = (i: number): Site => ({
-    ...known[i], salt: salts[i], owner, roadGap,
+    ...known[i], salt: salts[i], estate: estates[i], owner, roadGap,
     ground: (x, z) => field?.heightAt(x, z, 'ground') ?? buildings[i].groundY, surface: (x, z) => field?.surfaceAt(x, z, 'ground') ?? 'grass',
     hasLot: (j) => !heroes.has(buildings[j].id) && known[j].place.area > 38,
     keepClear: (x, z) => (clear.get(key(x, z)) ?? []).some(([a, b, r]) => Math.hypot(a - x, b - z) < r),

@@ -5,6 +5,7 @@ import { makePanel } from './builds.ts';
 import { area, clip, makePlan, pieces, rectArea, type Plan, type Point, type Rect } from './footprint.ts';
 import { signText } from './names.ts';
 import { addLot } from './lots.ts';
+import type { Estate } from './estates.ts';
 import type { Profile } from './places.ts';
 import { dressSides } from './sides.ts';
 import { hash, random, styleFor, type Place, type Source, type Style } from './style.ts';
@@ -29,6 +30,8 @@ export interface Site {
   hasLot(building: number): boolean;
   /** Is this where a mission needs open ground? */
   keepClear(x: number, z: number): boolean;
+  /** The estate it was built with, if one builder put up several together. */
+  estate: Estate | null;
 }
 export interface Generated { building: CompiledBuilding; look: BuildingLook; meta: Uint8Array; floating: number }
 
