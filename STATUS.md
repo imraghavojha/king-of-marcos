@@ -1,9 +1,10 @@
 state: ready
-step: 4, music that follows the director. Steps 1 (the cost), 2 (hits on exact frames, new mechanics) and 3 (the big crowd) are ready
+step: 5, a sound picture for each mission. Steps 1 (the cost), 2 (hits on exact frames, new mechanics), 3 (the big crowd) and 4 (music and the director) are ready
 ## Take over
 **Step 1, the cost.** `src/client/audio/`, `tools/audio/`. A battle on the small laptop costs 8.0 M cycles a frame, it was 65.3 (the audio thread alone 3.2, it was 56.7); the table with all scenes is in `src/client/audio/README.md`. `master.ts` is gone, `core.ts`, `dsp.ts`, `worklet.ts`, `packer.ts` are new.
 **Step 2, hits on exact frames, new mechanics.** `src/client/audio/`, `tools/audio/`. New files `steel.ts` (their blades, which had no sound at all, and the doors they hack at) and `stunt.ts` (hang, pull, leap, climb, squeeze, slide, swept off, held by a hand, and the `heave` pieces). New sounds for them in `tools/audio/sfx/acts.py`, all synthesised. **On the Mac, once, before the pack is built:** `python tools/audio/sfx/acts.py && python tools/audio/pack.py sfx`. Until then these names are missing and the game is silent there, nothing breaks.
 **Step 3, the big crowd.** `src/client/audio/`, `tools/audio/`. New `tide.ts`: a far layer from 26 to 260 m with four moods, and the drum with the "Ho!" of the ranks on the ticks of the shield wall. `mass.ts` keeps the near men. New sounds in `tools/audio/sfx/ranks.py`, all synthesised, computed throats. **On the Mac, once:** `python tools/audio/sfx/ranks.py && python tools/audio/pack.py sfx`.
+**Step 4, music that follows the director.** `src/client/audio/music.ts`. Build holds back, peak opens everything, fade takes away, rest is silence first. Three ways to play each, never the same twice in a row. No new sounds needed.
 ## Tested
 `tools/cloud/setup.sh`: inputs, packages, simulation tests and lab 01 ran. It ends with NOT READY because of one type error that was there before me: `tests/missions/c-pilot.ts(5,10): Module '"../../content/missions/12-quiet-floor/places.ts"' has no exported member 'soundSources'`.
 Step 1, all with made-up sounds of the right length and level, because the pack is not here. **Everything below is numbers, nobody has listened:**
@@ -20,6 +21,9 @@ Step 3, numbers again, **nobody has listened**:
 - `crowd.test.mjs`: 5 of 5. Strokes and calls within 4 ms of their tick at 30, 47, 60 and 144 fps; walking up to 300 men, never fewer than 270 are heard.
 - Scene `ranks`, half-second levels: murmur -21, "Ho!" -16, pressing -16, and -28 in the two seconds after the drummer dies. Scene `approach`, 190 m to 12 m: -31 to -19, no step larger than 2 dB.
 - Cost, low: battle 8.9 M cycles a frame (7.7 before the far layer), crowd 4.7, medium battle 16.4. Missions 05, 10 and 16, 100 s each: no errors, nothing clipped, all four moods heard.
+Step 4, numbers again, **nobody has listened**:
+- `music.test.mjs`: 2 of 2, five games of eight rounds. `power` closed in every build, open 6 s into every peak, one bar of nothing in every `gap`, more than 3 s of nothing in every rest, no section again before two others.
+- Scene `arc:music`: build -23, peak -20, rest -36 (tail) in half-second levels. Missions 08 and 14 with the bot: no errors, nothing clipped.
 ## Pictures, please
 None. This task is sound.
 ## Needs from others

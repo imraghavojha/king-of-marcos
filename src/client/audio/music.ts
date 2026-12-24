@@ -18,13 +18,29 @@ const QUIET = new Set(['dread', 'library', 'water', 'theme']);
 const BOSS_CUE: Record<string, string> = { quartermaster: 'quarter', champion: 'champion', herald: 'herald', archivist: 'archivist', king: 'king' };
 
 /**
+ * The ways an act of the director can be played. Silence is one of the instruments.
+ *
+ * build  open: from the bed upwards. drum: the pulse alone, the rest follows. late: nothing at all until they are close.
+ * peak   straight: everything on the next bar line. gap: one bar of nothing first, and then everything. drop: only the drums for a bar.
+ * fade   thin: one layer after the other. cut: it stops on a bar line, and you hear yourself breathe. drum: the pulse walks on alone, then stops.
+ * rest   nothing: the place has it to itself. late: a quiet cue after a while. friends: the theme, soon.
+ */
+export const FORMS: Record<string, readonly string[]> = { build: ['open', 'drum', 'late'], peak: ['straight', 'gap', 'drop'], fade: ['thin', 'cut', 'drum'], rest: ['nothing', 'late', 'friends'] };
+
+/**
  * The score. Every cue is a set of sections that follow one another in any order, each with four layers.
  * What happens on screen opens and closes layers at once, and changes cue on a bar line.
  */
 export class Music {
   volume = 1;
   /** What the director is doing in missions made of acts: build, peak, fade, rest. Empty elsewhere. */
-  mood = '';
+  get mood() { return this.act; }
+  set mood(mood: string) { this.turn(mood); }
+  private act = ''; private actAt = 0;
+  /** How this build, peak, fade and rest are played. Drawn anew each time, and never the same twice in a row. */
+  readonly form: Record<string, string> = {};
+  /** Nothing begins before this. Unlike a rest it holds for loud cues too. */
+  private heldUntil = 0;
   /** For tests and the settings page: what plays now. */
   get playing() { return this.now ? `${this.now.cue}/${this.now.index}` : ''; }
   private readonly ac: BaseAudioContext;
@@ -38,7 +54,7 @@ export class Music {
   private want = '';
   private wanted = '';
   private since = 0;
-  private lastIndex = new Map<string, number>();
+  private lastIndex = new Map<string, number>(); private olderIndex = new Map<string, number>();
   private played = 0;
   private restUntil = 0;
   private tension = 0;
@@ -56,7 +72,35 @@ export class Music {
 
   /** Everything it said was lost. It begins again. */
   lost() { for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
-  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.mood = ''; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
+  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = ''; this.heldUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
+  /** Nothing for so long, whatever happens. A big moment, a dead boss: what comes after it is heard because nothing plays. */
+  hush(seconds: number, fade = 0.25) { this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
+  /** They changed the act. */
+  private turn(mood: string) {
+    if (mood === this.act) return;
+    const t = this.ac.currentTime, before = this.act, ways = FORMS[mood];
+    this.act = mood; this.actAt = t;
+    if (!ways) return;
+    const free = ways.filter((w) => w !== this.form[mood]), form = (this.form[mood] = free[Math.floor(Math.random() * free.length)]);
+    if (mood === 'peak' && form === 'gap' && this.now && !QUIET.has(this.now.cue) && t >= this.heldUntil) {
+      const { now } = this, at = this.line(now, t), bar = Math.min(2.6, now.bar);
+      this.leave(0.03, at);
+      this.heldUntil = at + bar;
+      // What comes back is asked for now, so that it stands ready on its bar line.
+      this.wanted = this.want = ''; this.since = t - 9;
+    }
+    if (mood === 'rest') {
+      if (this.now && !QUIET.has(this.now.cue)) this.leave(this.now.bar * 0.3, this.line(this.now, t));
+      this.restUntil = t + (form === 'nothing' ? 60 : form === 'late' ? 11 + Math.random() * 7 : 4 + Math.random() * 2);
+      if (form === 'friends') this.hopeUntil = Math.max(this.hopeUntil, t + 45);
+      this.heldUntil = Math.max(this.heldUntil, t + 5); this.played = 0;
+    }
+    if (mood === 'build' && before === 'rest') this.restUntil = Math.min(this.restUntil, t);
+  }
+  /** The next bar line that leaves time to say so. */
+  private line(now: Section, t: number) { return Math.min(now.end, now.start + Math.ceil((t + 0.12 - now.start) / now.bar) * now.bar); }
+  /** Ends what plays at a moment to come, and puts nothing in its place. */
+  private leave(tau: number, at: number) { const { now } = this; if (!now) return; this.stopParts(now, tau, at); now.end = at; this.fading.push(now); this.now = null; this.next = null; }
   /** A goal reached after a real fight earns its music. */
   won(final: boolean) { if (final) this.ended = true; else if (this.fought > 25) { this.wonUntil = this.ac.currentTime + 18; this.hopeUntil = this.ac.currentTime + 140; this.fought = 0; } }
 
@@ -64,12 +108,15 @@ export class Music {
     const t = this.ac.currentTime;
     // Scenes carry themselves, and the silence after one belongs to nobody. The score returns well after it.
     if (this.scene.film.clear) { if (this.now || this.next) this.stopAll(0.5); this.want = this.wanted = ''; this.restUntil = t + 3; this.tidy(t); return; }
+    // The first build of a mission is not announced.
+    if (!this.act && this.scene.ctx.level?.mission.acts?.length) this.turn('build');
     const cue = this.choose(t, dt);
     if (cue !== this.want) { this.want = cue; this.since = t; }
     // Hold a new idea for a moment. Going up is quick, coming down takes patience.
     const up = !QUIET.has(this.want) && (QUIET.has(this.wanted) || this.wanted === '' || this.wanted === 'approach');
-    const patience = up ? (this.want === 'approach' ? 1.2 : 0.35) : QUIET.has(this.want) && this.wanted === 'approach' ? 14 : 3;
+    const patience = up ? (this.want === 'approach' ? 1.2 : 0.35) : this.act === 'rest' ? 0.2 : QUIET.has(this.want) && this.wanted === 'approach' ? 14 : 3;
     if (this.want !== this.wanted && t - this.since > patience) { this.wanted = this.want; this.next = null; this.played = 0; if (up) this.restUntil = 0; }
+    this.fade(t);
     this.advance(t);
     this.layers();
     this.tidy(t);
@@ -86,8 +133,10 @@ export class Music {
     if (own && (own.stance === 'downed' || own.stance === 'dead')) return 'defeat';
     if (host.boss && host.bossDistance < 60 && (this.tension > 0.2 || this.bossUntil > t)) { this.bossUntil = t + 12; this.bossCue = BOSS_CUE[host.boss] ?? 'captains'; }
     if (this.bossUntil > t) return this.bossCue;
+    // They have been beaten off. No memory of the fight keeps the score going.
+    if (this.act === 'rest' && this.tension < 0.62) this.calmSince = Math.min(this.calmSince, t - 8);
     if (t < this.wonUntil && this.tension < 0.3) return 'victory';
-    const busy = this.tension > 0.42 || (t - this.calmSince < 7 && this.fought > 6);
+    const busy = this.act === 'peak' || this.tension > (this.act === 'rest' ? 0.62 : 0.42) || (t - this.calmSince < 7 && this.fought > 6);
     if (busy) {
       if (mission.startsWith('11')) return 'chase';
       if (mission.startsWith('04')) return 'stadium';
@@ -98,13 +147,28 @@ export class Music {
     if (mission.startsWith('12')) return 'library';
     if (mission.startsWith('05')) return 'water';
     if (mission.startsWith('11') && own && own.vehicle !== null) return 'chase';
+    if (this.act === 'rest') return t < this.hopeUntil ? 'theme' : 'dread';
+    // They come, and nothing tells you.
+    if (this.act === 'build' && this.form.build === 'late' && this.tension < 0.34 && t - this.actAt < 40) return '';
     if (host.strength > 2 || this.tension > 0.16) return 'approach';
     return t < this.hopeUntil ? 'theme' : 'dread';
   }
 
+  /** After the peak it leaves, each time in another way. */
+  private fade(t: number) {
+    const { now } = this, since = t - this.actAt;
+    if (this.act !== 'fade' || !now || QUIET.has(now.cue) || now.cue === 'defeat' || this.bossUntil > t) return;
+    const after = this.form.fade === 'cut' ? 2.5 : 14;
+    // While they still press, nobody is let off.
+    if (since < after || this.tension > (since < 20 ? 0.62 : 0.8)) return;
+    this.leave(this.form.fade === 'cut' ? 0.04 : now.bar * 0.3, this.line(now, t));
+    this.heldUntil = t + 9 + Math.random() * 5;
+  }
+
   private advance(t: number) {
     const now = this.now;
-    if (!this.wanted) return;
+    if (!this.wanted) { if (now && !this.want && t - this.since > 1) this.leave(now.bar * 0.35, this.line(now, t)); return; }
+    if (t < this.heldUntil - 6) return;
     if (t < this.restUntil && QUIET.has(this.wanted)) return;
     const changing = !now || now.cue !== this.wanted;
     if (!this.next && (changing || now!.end - t < 5)) {
@@ -114,7 +178,7 @@ export class Music {
     }
     const n = this.next;
     if (!n?.buffers) { if (now && now.end < t) { this.fading.push(now); this.now = null; } return; }
-    if (!now) { this.begin(n, t + 0.06); return; }
+    if (!now) { if (this.heldUntil - t < 0.25) this.begin(n, Math.max(t + 0.06, this.heldUntil)); return; }
     if (!changing) { if (now.end - t < 0.35) { this.fading.push(now); this.begin(n, now.end); } return; }
     // Change on the next bar line that leaves time to schedule.
     const bars = Math.ceil((t + 0.12 - now.start) / now.bar), at = Math.min(now.end, now.start + bars * now.bar);
@@ -132,7 +196,8 @@ export class Music {
     const last = this.lastIndex.get(cue) ?? -1;
     // The first section opens a cue. After that any but the last one heard, or the finale in order.
     let index = cue === 'finale' ? (last + 1) % sections.length : last < 0 ? 0 : Math.floor(Math.random() * sections.length);
-    if (index === last && sections.length > 1) index = (index + 1) % sections.length;
+    const older = this.olderIndex.get(cue) ?? -1;
+    for (let k = 0; k < sections.length && cue !== 'finale' && (index === last || (index === older && sections.length > 2)); k++) index = (index + 1) % sections.length;
     const next: Next = { cue, index, buffers: null, bar: sections[index].bar, length: sections[index].len };
     this.next = next;
     this.bank.section(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => { console.warn(`Music ${cue} could not be loaded`, error); if (this.next === next) this.next = null; this.restUntil = this.ac.currentTime + 20; });
@@ -150,13 +215,35 @@ export class Music {
       parts.push({ stem, voice: v, level });
     }
     this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
-    this.lastIndex.set(n.cue, n.index);
+    this.olderIndex.set(n.cue, this.lastIndex.get(n.cue) ?? -1); this.lastIndex.set(n.cue, n.index);
     this.played++;
     if (n.cue === 'combat' || n.cue === 'seven') this.alternate = n.cue === 'combat';
     this.next = null;
   }
 
+  /** What the act allows, on top of what the fight asks for. */
   private mix(cue: string): Mix {
+    const m = this.ask(cue), since = this.ac.currentTime - this.actAt, slow = (after: number, rate: number) => -Math.max(0, since - after) * rate;
+    if (!this.act || QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || cue === 'finale') return m;
+    if (this.act === 'peak') {
+      if (this.form.peak === 'drop' && since < 2.6) return { bed: -60, pulse: 0, lead: -60, power: -60 };
+      return { bed: 0, pulse: 0, lead: Math.max(m.lead, -2), power: Math.max(m.power, -4) };
+    }
+    if (this.act === 'build') {
+      // Something is held back, always. That is what a build is. Only a long and hard one gets a hint of it.
+      m.power = Math.min(m.power, this.tension > 0.7 && since > 25 ? -11 : -60);
+      if (this.form.build === 'drum' && since < 12) { m.pulse = Math.max(m.pulse, -5); m.lead = -60; m.bed = since < 7 ? -60 : -9; }
+      else m.lead = Math.min(m.lead, -14 + Math.min(12, since * 0.4) + 10 * Math.max(0, this.tension - 0.5));
+      return m;
+    }
+    if (this.act === 'fade') {
+      m.power = Math.min(m.power, slow(0, 9)); m.lead = Math.min(m.lead, this.form.fade === 'drum' ? slow(0.5, 8) : slow(3, 4));
+      if (this.form.fade === 'drum') { m.bed = Math.min(m.bed, slow(1.5, 6)); m.pulse = -2 + slow(6, 1); } else m.pulse = Math.min(m.pulse, slow(7, 3));
+      return m;
+    }
+    return { bed: -3, pulse: Math.min(m.pulse, -10), lead: Math.min(m.lead, -8), power: -60 };
+  }
+  private ask(cue: string): Mix {
     const x = this.tension, open = (from: number, to: number) => { const k = Math.max(0, Math.min(1, (x - from) / (to - from))); return k <= 0 ? -60 : 20 * Math.log10(k); };
     if (cue === 'approach') return { bed: 0, pulse: open(0.05, 0.3), lead: -3, power: open(0.24, 0.5) };
     if (QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || cue === 'finale') return { bed: 0, pulse: 0, lead: 0, power: 0 };

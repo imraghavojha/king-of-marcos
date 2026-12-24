@@ -57,6 +57,19 @@ Two layers and one mood. `mass.ts` has the men within 62 m: three spots, single 
 - Kill the drummer and the last stroke tumbles, some shout anyway, and for two seconds nobody makes a sound.
 - `crowd.test.mjs` holds this. Scenes: `ranks`, `approach`, `mass`.
 
+## The score and the director
+
+`director/build`, `peak`, `fade` and `rest` shape the score (`music.ts`). What the fight does still opens and closes the layers, inside what the act allows.
+
+| | What is allowed | How it can be played |
+|---|---|---|
+| build | The great drums (`power`) are held back. A hint of them after 25 s of a hard one | `open` from the bed upwards, `drum` the pulse alone first, `late` nothing until they are close |
+| peak | All four layers | `straight` on the next bar line, `gap` one bar of nothing first, `drop` only the drums for a bar |
+| fade | The drums go first | `thin` layer by layer, `cut` a hard stop on a bar line, `drum` the pulse walks on alone |
+| rest | At least five seconds of nothing | `nothing` the place has it to itself, `late` a quiet cue after 11 to 18 s, `friends` the theme, soon |
+
+The way is drawn anew each time and never the same twice in a row. A section comes back only after two others. `music.hush(seconds)` takes everything away, for a dead boss or a big moment. Missions without acts behave as before. `music.test.mjs` holds all this; the scene `arc` lets you listen.
+
 ## Working on it
 
 Nobody may play sound on the shared Mac. Listen with files:
@@ -65,6 +78,7 @@ Nobody may play sound on the shared Mac. Listen with files:
 node --test --experimental-strip-types --no-warnings tools/audio/listen/core.test.mjs       # the mixer: start on the sample, rooms, limiter, cost
 node --test --experimental-strip-types --no-warnings tools/audio/listen/exact.test.mjs      # seen and heard in the same frame
 node --test --experimental-strip-types --no-warnings tools/audio/listen/crowd.test.mjs      # the crowd's moods, the drum on its ticks
+node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs      # the score and the director
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
 node tools/audio/listen/cost.mjs --scenes battle,quiet --tier low                         # processor time per thread. --old DIR for an earlier version
 python3 tools/audio/listen/standin.py                                                     # no packed sounds here? makes made-up ones of the right length and level

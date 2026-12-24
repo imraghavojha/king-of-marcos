@@ -118,6 +118,14 @@ export const SCENES: Record<string, Script> = {
     if (s.t < 0.02) { s.men = []; for (let i = 0; i < 300; i++) (s.add('levy', 'redBoar', (Math.random() - 0.5) * 50, -190 - 45 * Math.random(), 'idle') as any).k = i; }
     for (const m of s.men) { const k = (m as any).k; m.anim = (s.t * 30 + k * 13) % 210 < 20 ? A('cheer') : k % 3 ? A('idle') : A('walk'); m.vz = s.t < 35.5 ? 5 : 0; }
   } },
+  // Two rounds of the director, 48 s each: build, peak at 18, fade at 27, rest at 36. Listen to `arc:music` as well.
+  arc: { seconds: 98, mission: '08-short-game', place: 'street', indoors: 0, music: true, start(s) { s.signal('director/build'); }, step(s, _dt, every) {
+    const t = s.t % 48, hot = t > 16 && t < 27;
+    if (at(s, 18) || at(s, 66)) s.signal('director/peak'); if (at(s, 27) || at(s, 75)) s.signal('director/fade'); if (at(s, 36) || at(s, 84)) s.signal('director/rest'); if (at(s, 48)) s.signal('director/build');
+    if (every(hot ? 3 : 7) && t < 27) rush(s, hot ? 14 : 7, 0, -34, 24, 'redBoar', ['levy', 'manAtArms', 'spearman']);
+    if (t > 27 && every(0.7)) s.men = s.men.filter((m) => m.anim !== A('death')).slice(0, -2);
+    if (t > 5 && t < 32 && s.t % 4 < (hot ? 2.8 : 1) && every(0.13)) { s.shoot('carbine'); if (Math.random() < 0.3) s.kill(s.nearest()); }
+  } },
   // One of everything you can touch, two seconds apart: flesh, head, held plate, pierced plate, mail, shield, then kicks, falls, throws, the phone, rope and car.
   touches: { seconds: 60, mission: 'yard', place: 'street', indoors: 0, start(s) { s.add('knight', 'household', 0, -9); s.add('levy', 'redBoar', 3, -9); }, step(s) {
     const p: Vec3 = [0, 1.3, s.at[2] - 9], hit = (surface: SurfaceId | null, armor: any, part: any = 'torso') => { s.shoot('pistol'); if (surface) s.hit(surface, [...p]); if (armor) s.events.push({ type: 'soldierHit', soldier: 1, position: [...p], impulse: [0, 0, 0], part, armor }); }, e = (x: any) => s.events.push(x), v: Vec3 = [0, 0, 0];

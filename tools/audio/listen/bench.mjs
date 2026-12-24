@@ -15,6 +15,7 @@ export function stage(men = 0) {
   Object.assign(scene.bank, { manifest: { sfx: {}, voice: {}, music: {} }, has: () => true, ready: () => true, pick: () => ({ slot: 1, seconds: 0.5, bytes: 1 }) });
   scene.mixer = new Mixer(clock, scene.bank, scene.core, 'high');
   scene.mixer.heard = (kind, id, _take, at) => { if (kind === 'play') heard.push({ id, at }); if (kind === 'cut') cuts.push(id); if (kind === 'loop') loops.push({ id, at }); };
+  scene.music = { hush() {}, won() {}, mood: '' };
   scene.mixer.frame(0, 1.6, 0, 0, 0, -1);
   return { scene, ctx, clock, heard, cuts, loops, s, me, flushed: () => flushed };
 }
