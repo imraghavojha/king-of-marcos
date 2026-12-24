@@ -211,11 +211,18 @@ const lift: CompiledBuilding[] = [
   ...Object.entries(LIFTDOORS).map(([level, id]) => ({ id, name: 'Lift door on floor ' + level, panels: [metal(+level, SHAFT.front, 1.6, [SHAFT.half, 1.6, 0.05])] })),
   { id: 90054, name: 'Lift shaft', panels: [5, 4, 3].map((level) => metal(level, SHAFT.back, 1.7, [SHAFT.half, 1.7, 0.05])) },
 ].map((q) => ({ ...q, hero: false, enterable: false, min: [112, levels[2] - 1, 30] as Vec3, max: [170, levels[5], 90] as Vec3 }));
-/** Boards on their edge between the two flights from two up to three: they hold the sappers' ropes and tools, and nobody steps across there. */
-const between: CompiledBuilding = { id: 90062, name: 'Boards between the flights', hero: false, enterable: false, min: [112, levels[1] - 1, 30], max: [170, levels[2] + 1, 90], panels: [-7.1, 1.1].map((x) => wood(2, x, -3.5, 1.7, [1.8, 1.65, 0.05], 400, Math.PI / 2)) };
+/**
+ * Boards on their edge between the two flights of a stair. They hold what the sappers have hung there, and nobody steps across the gap
+ * and falls three floors. On the hill stairs all the way, on the pond stairs only below the half that leans.
+ */
+export const RAILINGS = [...[2, 5, 6, 7, 8, 9].map((level) => ({ id: 90070 + level, level, x: 1.1 })), { id: 90062, level: 2, x: -7.1 }];
+const between: CompiledBuilding[] = RAILINGS.map(({ id, level, x }) => ({
+  id, name: 'Boards between the flights on ' + level, hero: false, enterable: false, min: [112, levels[level - 1] - 1, 30], max: [170, levels[level] + 1, 90],
+  panels: [wood(level, x, -3.5, 1.7, [1.8, 1.65, 0.05], 400, Math.PI / 2)],
+}));
 /** Under the lowest flight of both stairs the ground is a metre lower than the floor, with no step up. Plates over it. */
 const plates: CompiledBuilding = { id: 90061, name: 'Plates under the stairs', hero: false, enterable: false, min: [112, levels[0] - 2, 30], max: [170, levels[0] + 1, 90], panels: [-7.1, 1.1].map((x) => ({ ...wood(1, x, -4.6, -0.06, [2, 0.05, 3.3], HOLDS), surface: 'metal' as const })) };
-export const structures: CompiledBuilding[] = [...heaps, ...furniture, hoarding, jammed, ...lift, between, plates];
+export const structures: CompiledBuilding[] = [...heaps, ...furniture, hoarding, jammed, ...lift, ...between, plates];
 
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;

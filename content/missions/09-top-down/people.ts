@@ -104,7 +104,7 @@ export function guard(c: C) {
       return;
     }
     // The door springs open when the tower splits. He goes by himself, late, and says so in the van.
-    if (highest(c) < 8 && mark(c, 'guard/left')) {
+    if (settled(c) && highest(c) < 8 && mark(c, 'guard/left')) {
       p.position = [...areas.loom.center];
       c.act({ person: 'guard', mode: 'wait' });
     }
@@ -112,7 +112,9 @@ export function guard(c: C) {
     return;
   }
   // Six nights, and the last one is not signed for. Only while there is somebody up here to wait for him.
-  const waits = highest(c) >= 9 && !split(c), t = since(c, 'guard/found');
+  if (highest(c) >= 9) delete n['guard/left-alone'];
+  else mark(c, 'guard/left-alone');
+  const waits = since(c, 'guard/left-alone') < 14 && !split(c), t = since(c, 'guard/found');
   // His last round first, the way he has gone it for six nights: to the window with the engines in it, and to the desk.
   const at = areas.book.center, pane = areas.pane.center, by = (q: readonly number[]) => Math.hypot(p.position[0] - q[0], p.position[2] - q[2]) < 1.4;
   if (waits && t > 9 && mark(c, 'guard/signs')) {

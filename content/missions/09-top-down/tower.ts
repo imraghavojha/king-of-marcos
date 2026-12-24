@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, RAILINGS, spot, storey, floorOf } from './places.ts';
 import { settled } from './lean.ts';
 import { stages } from './stages.ts';
 
@@ -192,7 +192,7 @@ function gone(c: C, n: number) {
   // A ladder goes with the floor it stands on or the one it leans against.
   for (const l of ladders) if (n === (l.level === 9 ? 3 : 2)) c.act({ ladder: l.id, state: 'disable' });
   // What was piled up on a floor goes with it.
-  for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+  for (const q of [...piles, ...RAILINGS, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
 }
 /** For whoever begins further on: the crown came down before. */
 export function crowned(c: C) {

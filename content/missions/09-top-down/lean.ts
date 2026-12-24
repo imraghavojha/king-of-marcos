@@ -224,7 +224,9 @@ function gather(c: C) {
     c.act({ collapse: piles[side].id });
     c.act({ signal: 'eight/desks/' + side });
   }
-  if (waits < (n['guard/found'] ? 3 : DOOR_WAITS) || !fell(c, 2) || !standing(c).length) return;
+  // He is on his last round up there, and the marker leads back to him. Whoever does not care for that has to be patient.
+  const round = n['guard/found'] && since(c, 'guard/follows') < 0 && since(c, 'guard/found') < 45;
+  if (round || waits < (n['guard/found'] ? 3 : DOOR_WAITS) || !fell(c, 2) || !standing(c).length) return;
   // The act has the moment in it. Its own rules lead the view to the boards and begin when somebody looks there.
   mark(c, 'lean/ready');
   if (host(c).mission.acts![host(c).s.step]?.id !== 'lean') c.act({ goto: 'lean' });

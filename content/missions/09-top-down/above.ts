@@ -26,7 +26,7 @@ export function mast(c: C) {
   }
 }
 /** She has said what she has to say. Somebody has held the mast for that long, and the others the roof. */
-export const spoken = (c: C) => since(c, 'mast/held') > 2 || since(c, 'radio/answered') > 60;
+export const spoken = (c: C) => since(c, 'mast/held') > 5 || since(c, 'radio/answered') > 60;
 const SLIPS = 4.6;
 /** Where one goes next up there. */
 export const roofGoal = (c: C) => (!c.used('radio') || (c.used('mast') && !(since(c, 'mast/slips') >= 0 && !c.used('stay'))) ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
@@ -101,12 +101,17 @@ export function sleepers(c: C) {
  * Nine is quiet. Whoever was after them on the roof has lost them, or stops in the middle of the room and listens like everybody else.
  * Whoever wakes ten has those to deal with for a while, and then it is quiet again.
  */
+const LOWER = ['stores', 'pondmen', 'papers', 'street'];
 export function hush(c: C) {
+  // It has split. Now everybody is awake.
+  if (split(c) && heard(c) && mark(c, 'hush/over')) for (const group of LOWER) if (host(c).s.army.groups.includes(group)) c.act({ group, pose: 'join' });
   if (!heard(c) || split(c) || (since(c, 'ten/woken') >= 0 && since(c, 'ten/woken') < 25) || c.tick % 3) return;
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || v.y[i] < spot(8, 0, 0)[1] - 1 || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
-    if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
+    // Those who belong further down stay there, and stand still. The house makes noises they do not like.
+    if (LOWER.includes(a.groups[a.group[i]])) pose(g, i, 'spectate'), (a.calm[i] = 1);
+    else if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
     else pose(g, i, 'spectate'), (a.calm[i] = 1);
   }
 }

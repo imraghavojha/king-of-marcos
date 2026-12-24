@@ -126,7 +126,7 @@ function halt(c: C) {
     if (step(c, i, to, 1.7)) mark(c, 'drive/window');
     if (since(c, 'drive/window') > 0) v.anim[i] = anim.idle;
     if (since(c, 'drive/window') > 0.2 && mark(c, 'drive/looks')) c.act({ signal: 'drive/looks' });
-    if (since(c, 'drive/window') > 4.2 && mark(c, 'drive/pass')) {
+    if (since(c, 'drive/window') > 6 && mark(c, 'drive/pass')) {
       c.act({ signal: 'drive/pass' });
       c.act({ piece: 'wagon', do: 'start' });
     }
@@ -159,7 +159,7 @@ function halt(c: C) {
     v.anim[i] = anim.idle;
   } else {
     c.counters['drive/leads'] = 1;
-    step(c, i, [laneX(z + 1.5), z + 1.5], 2.2);
+    step(c, i, [laneX(z + 1.5), z + 1.5], 2);
   }
   const most = Math.max(0.4, Math.min(5, (ahead - 4.5) * 0.9)), fast = pace(car);
   if (fast > most) {

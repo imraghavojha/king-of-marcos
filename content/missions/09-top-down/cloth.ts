@@ -14,7 +14,7 @@ export const ROLLS = ['roll0', 'roll1', 'roll2'];
 /** Where the cloth lies ready on the fifth floor. */
 export const rolls = [spot(5, -7.4, 3, 0.9), spot(5, 1.4, 3.4, 0.9), spot(5, 7.6, -5, 0.9)];
 /** They have to turn the engines first when they have been made fools of once. */
-const TURNS = 15;
+const TURNS = 26;
 const turning = (c: C) => ((c.counters['cloth/times'] ?? 0) === 1 ? TURNS : 0);
 const HORN = 1.5, LAND = [5, 6, 7], FLIGHT = 2.6;
 
