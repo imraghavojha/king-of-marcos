@@ -24,7 +24,7 @@ type C = MissionContext;
 const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 30, goes: HANGS, down: HANGS + 3.7 };
 /**
  * What the picture is about: the torn edge, as much of it as is seen past the wall of the stairs. It rises while the half goes over. Whoever has crossed has
- * the open storey of seven in front of him in the end, and no longer eight.
+ * the open storey of seven in front of him in the end, and no longer eight. Then the edge on his own side stands up as high as his chest: what counts is what he sees above it.
  */
 const torn = (up: number, half: number) => ({ on: 'half', at: [7.2, up, -8.9] as Vec3, half: [0.4, half, 4] as Vec3 });
 /** On the half that stays, clear of its edge. */
@@ -42,7 +42,7 @@ export const MOMENT: Big = {
     { id: 'splits', matters: { ...torn(5.5, 1.75), pull: 0.65, wider: 2 }, stand: [0, 1, 2, 3].map((i) => spot(8, -6.5 + i, 3 + i, 0.1)), men: 'flee' },
     // Whoever dies in this one begins again on the half that stays, and does not have to wait for the first jolt a second time.
     { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(4.6, 2), pull: 0.65, wider: 3, back: 0.4 }, stand: SAFE },
-    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE, men: 'flee', lasts: 90 },
+    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(4.1, 1.5), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE, men: 'flee', lasts: 90 },
   ],
 };
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
@@ -102,7 +102,8 @@ function watched(c: C, t: number) {
 function haul(c: C, p: PlayerState, at: Vec3) {
   const g = host(c), seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
   if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
-  p.position = at;
+  // A copy: he walks on in it, and the place itself stays where it is.
+  p.position = [...at];
   p.velocity = [0, 0, 0];
   p.health = Math.max(60, p.health);
   p.stance = 'crouch';
@@ -186,6 +187,13 @@ export function lean(c: C) {
   }
   // Whoever has fallen on to six or seven is pulled up once, or he would miss the end. If he goes down again he means it.
   if (since(c, 'lean/back') >= 0 && t < AT.goes) living(c).forEach((p, i) => { if (floorOf(p) < 8 && landed(p) && !p.stunt && !inHalf(c, p) && mark(c, 'lean/up/' + p.id)) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
+  // Whoever hangs there and does not get up is taken by the collar, later if there is a friend who could give him a hand. From below he sees little of it, and once the edge has come up there is no way over it.
+  if (t >= AT.desks && t < AT.goes) living(c).forEach((p, i) => {
+    const key = 'lean/hangs/' + p.id;
+    if (p.stunt?.kind !== 'hang') return forget(c, key);
+    mark(c, key);
+    if (since(c, key) > (living(c).length > 1 ? 3.5 : 1.8)) { forget(c, key); haul(c, p, SAFE[i % 4]); }
+  });
   // It hangs until they have faced it for a breath, and nobody has to: after `anyway` it goes all the same. Whoever is looking for the way on would only wait. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
   if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
