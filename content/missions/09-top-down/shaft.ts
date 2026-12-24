@@ -44,6 +44,7 @@ export function stairs(c: C) {
   drop(c, w.boxes.filter((q, i) => q.b === building && q.owner === i && q.panel.kind === 'stair' && q.panel.center[1] > levels[2] + 0.3 && q.panel.center[1] < top - 0.3 && inTower(q.panel.center[0], q.panel.center[2])[0] < 12).map((q) => q.id));
   c.act({ signal: 'stone/hit' });
   c.act({ signal: 'five/stairs' });
+  if (!four) for (const piece of ['landing0', 'landing1']) c.act({ piece, do: 'start' });
   c.act({ collapse: LIFTDOORS[5] });
 }
 
@@ -76,7 +77,8 @@ function board(c: C) {
   mark(c, 'lift/go');
   c.act({ signal: 'lift/go' });
   for (const piece of [...PIECES, 'gate']) c.act({ piece, do: 'start' });
-  // Nobody comes after them in there.
+  // Nobody comes after them in there, and they do not shoot at each other through a grating.
+  c.act({ weaponsLowered: true });
   c.act({ director: false });
 }
 function pull(c: C, p: PlayerState, at: Vec3) {
@@ -94,11 +96,31 @@ const who = (c: C, k: number) => {
   if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code) return a.hp[i] > 0 ? i : -1;
   return -1;
 };
+/** The gate is shut. A body that walks against it would be pushed out on whichever side is nearer, so they are kept on this one. */
+function keep(c: C) {
+  for (const p of living(c)) {
+    const [x, y] = inTower(p.position[0], p.position[2]), up = p.position[1] - (levels[4] - depth(c));
+    if (p.stunt || Math.abs(x - SHAFT.x) > SHAFT.half + 0.3 || Math.abs(up) > 2.4 || y > SHAFT.front + 0.9 || y < SHAFT.middle - 0.6) continue;
+    const X = Math.max(SHAFT.x - SHAFT.half + 0.42, Math.min(SHAFT.x + SHAFT.half - 0.42, x)), Y = Math.max(SHAFT.middle + 0.5, Math.min(SHAFT.front - 0.55, y));
+    if (X === x && Y === y) continue;
+    [p.position[0], , p.position[2]] = spot(5, X, Y);
+    p.velocity[0] = p.velocity[2] = 0;
+  }
+}
 function ride(c: C) {
+  keep(c);
   const t = c.piece('car'), fast = since(c, 'lift/heard') >= 0, guard = c.person('guard');
   if (t > 0.1 && mark(c, 'lift/doors')) {
     c.act({ collapse: LIFTDOORS[4] });
     TWO.forEach((group, k) => c.act({ spawn: { unit: k ? 'levy' : 'engineer', at: spot(4, ...OUT[k]), group, fixed: true, pose: 'work', yaw: TO.back } }));
+  }
+  // Whoever was after them on five and six has lost them. Nobody looks into a lift shaft.
+  if (!fast) {
+    const { army: a } = host(c).s, v = a.view;
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[4] - 0.5 && Math.abs(v.x[i] - spot(5, -3, -2)[0]) < 22 && Math.abs(v.z[i] - spot(5, -3, -2)[2]) < 22) {
+      pose(host(c), i, 'spectate');
+      a.calm[i] = 1;
+    }
   }
   // He stands beside them, wherever that is by now.
   if (guard && since(c, 'guard/follows') >= 0) {
@@ -151,6 +173,7 @@ function loaders(c: C, t: number) {
 function hears(c: C, men: number[]) {
   if (!mark(c, 'lift/heard')) return;
   c.act({ signal: 'lift/heard' });
+  c.act({ weaponsLowered: false });
   men.forEach((i, k) => {
     if (i < 0) return;
     const v = host(c).s.army.view;

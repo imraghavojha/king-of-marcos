@@ -144,10 +144,16 @@ export function hospital(c: C) {
   if (!inside.length || since(c, 'ward/shot') >= 0) return;
   if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
   if (c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
-  if (!inside.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'ward/shot')) return;
+  if (since(c, 'ward/pact') >= 0) return;
+  const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
+  // Once they have an agreement, a shot at somebody else who has come up the stairs does not end it. One of the wounded does.
+  let hit = false;
+  if (code >= 0) for (let i = 0; i < v.count; i++) hit ||= a.group[i] === code && a.hp[i] < a.max[i];
+  // Whoever comes down with a crash still has his finger on it.
+  const crash = since(c, 'lift/down') >= 0 && since(c, 'lift/down') < 3;
+  if (!hit && (crash || since(c, 'ward/lit') >= 0 || !inside.some((p) => c.posture(p.id) === 'fire')) || !mark(c, 'ward/shot')) return;
   c.act({ signal: 'ward/shot' });
   // Two of them can still hold a sword. The others stay where they lie.
-  const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
   for (let i = 0, two = 2; i < v.count && two; i++) {
     if (a.group[i] !== code || !(a.hp[i] > 0) || !v.pose[i] || v.unit[i] === SURGEON) continue;
     pose(g, i, 'join');

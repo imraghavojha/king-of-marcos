@@ -5,7 +5,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { inside } from '../../../src/sim/region.ts';
-import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { areas, BAY8, building, floorOf, HALF, HANGS, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
@@ -182,7 +182,13 @@ function gather(c: C) {
     if (since(c, 'lean/groans') > 2.4) go(c);
     return;
   }
-  if (!all.length || warned(c, 4) || all.some((p) => floorOf(p) < 8 && landed(p))) {
+  // A fall is no decision: he can come back up the hill stairs, and then the boards are down. After a while he has made up his mind.
+  const under = all.some((p) => floorOf(p) < 8 && landed(p));
+  if (!under) forget(c, 'lean/under');
+  else mark(c, 'lean/under'), (n['lean/fell'] = 1);
+  if (under && since(c, 'lean/under') < 25 && !warned(c, 4)) return;
+  if (n['lean/fell'] && all.some((p) => floorOf(p) === 8 && landed(p) && !inRoom(p)) && mark(c, 'lean/boards')) c.act({ collapse: HOARDING });
+  if (!all.length || warned(c, 4) || under) {
     // Somebody is further down already, so nobody may be shut in up here. Whoever is still falling out of a window is not.
     if (all.length && mark(c, 'lean/skip')) {
       for (const id of [HOARDING, piles[0].id, piles[1].id]) c.act({ collapse: id });
@@ -207,7 +213,8 @@ function gather(c: C) {
     return;
   }
   // The men in the room first, and nothing half fallen above it.
-  if (waits < 3 || !fell(c, 2) || !standing(c).length) return;
+  // Whoever drops in here before he has been at that door is still called back up to it for a while.
+  if (waits < (n['guard/found'] ? 3 : 20) || !fell(c, 2) || !standing(c).length) return;
   // The act has the moment in it. Its own rules lead the view to the boards and begin when somebody looks there.
   mark(c, 'lean/ready');
   if (host(c).mission.acts![host(c).s.step]?.id !== 'lean') c.act({ goto: 'lean' });

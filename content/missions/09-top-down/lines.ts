@@ -67,6 +67,16 @@ export const lines = {
   lowered: say('aadin', 'Just keep walking.'),
   thanks: say('mohit', 'I think that was thank you.'),
   idleSaws: say('dhruv', 'Three ropes. Behind the shelves.'),
+  // The drive
+  theirs: say('driver', 'That’s one of theirs. You’re bringing me one of theirs?'),
+  back: say('neighbour', 'He’s been bleeding on my floor for two days, Lena. Open the back.'),
+  backAlone: say('raghav', 'He’s hurt. Can you open the back?'),
+  carts: say('mohit', 'Their carts are on the other side of all that. Somebody drive. Slowly.'),
+  stop: say('driver', 'He’s got his hand up. Stop. Stop stop stop.'),
+  smile: say('driver', 'Nobody smile.'),
+  hats: say('aadin', 'They’re making room. They’re actually making room.'),
+  floor: say('driver', 'Well, that’s that. Floor it!'),
+  idleDrive: say('driver', 'Keys are in it. I’m not driving through that.'),
   // Out
   surgeon: say('surgeon', 'No weapons in here. Two minutes, and I can move the last of them.'),
   saws: say('raghav', 'They’re sawing through the columns. With us in here.'),

@@ -60,6 +60,8 @@ export function sawsGoal(c: C): Vec3 | string {
   const p = standing(c)[0], open = left(c);
   if (over(c) >= 0) return 'surgeon';
   if (!open.length || !p) return spot(2, ...CAPSTAN);
+  // From above there is one way to go, whichever is nearer in a straight line.
+  if (floorOf(p) !== 2) return spot(2, ...ROPES[open[0]]);
   const from = at(p);
   return spot(2, ...ROPES[open.sort((a, b) => near(ROPES[a], from) - near(ROPES[b], from))[0]]);
 }
@@ -150,12 +152,22 @@ export function empties(c: C) {
   c.act({ weaponsLowered: true });
 }
 export const lastGoal = (c: C): Vec3 | string => { const h = c.person('last'); return !h || carried(c) ? 'van' : h.mode === 'carry' ? 'litter' : h.position; };
+/** Lowered weapons bind only the four. So whoever of the others is near stops as well, looks, and is told by the next man why. */
+export function truce(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (!g.s.weaponsLowered || c.tick % 3) return;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || !living(c).some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 70)) continue;
+    pose(g, i, 'spectate');
+    a.calm[i] = 1;
+  }
+}
 /** The bridge sees who is coming and what he has on his back. */
 export function bearers(c: C) {
   if (since(c, 'ward/pact') < 0) return;
   const g = host(c), a = g.s.army, v = a.view, h = c.person('last');
   if (h?.mode === 'carry' && mark(c, 'last/up')) c.act({ signal: 'last/up' });
-  if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 2.7) {
+  if (h && !carried(c) && since(c, 'last/up') >= 0 && Math.hypot(h.position[0] - areas.litter.center[0], h.position[2] - areas.litter.center[2]) < 4.4) {
     if (h.mode === 'carry') c.act({ person: 'last', mode: 'drop' });
     h.position = [...areas.litter.center];
     h.position[1] += 0.3;
@@ -167,6 +179,7 @@ export function bearers(c: C) {
     c.act({ signal: 'pact/broken' });
     if (!taken(c, 'bridge')) c.act({ group: 'bridge', pose: 'join' });
   }
+  if (pact(c)) truce(c);
   if (!pact(c) || taken(c, 'bridge')) return;
   const code = a.groups.indexOf('bridge'), walks = living(c).filter((p) => { const [x] = at(p); return x > 8 && x < 40 && floorOf(p) === 3; });
   if (walks.length && mark(c, 'bridge/lowers')) c.act({ signal: 'bridge/lowers' });
@@ -190,7 +203,10 @@ export function bearers(c: C) {
 
 /** Down on the ground or out in the open: whatever they were asked, they have decided. */
 export function leaves(c: C) {
-  const gone = standing(c).some((p) => p.stance !== 'air' && !p.carrying && (floorOf(p) === 1 || clearance(p.position[0], p.position[2]) > 6));
+  // Over the bridge is where they have been asked to go.
+  const hill = (p: PlayerState) => pact(c) && at(p)[0] > 14;
+  const flights = (p: PlayerState) => { const [x, y] = at(p); return y < -0.9 && y > -8.6 && Math.abs(x + 3) < 6.5; };
+  const gone = standing(c).some((p) => p.stance !== 'air' && !p.carrying && !hill(p) && !flights(p) && (floorOf(p) === 1 || clearance(p.position[0], p.position[2]) > 6));
   if (!gone) { delete c.counters['leaves']; return false; }
   mark(c, 'leaves');
   return since(c, 'leaves') > 4;

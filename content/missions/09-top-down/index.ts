@@ -11,6 +11,7 @@ import { lines } from './lines.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADS, riding } from './shaft.ts';
+import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, empties, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, wardDone } from './below.ts';
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
@@ -24,6 +25,14 @@ const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (t
 const landed = (p: PlayerState) => !!p.stunt || p.stance !== 'air' && Math.abs(p.velocity[1]) < 3;
 /** One of them has his feet on a floor under this one, or hangs on a net. */
 const below = (c: C, level: number) => standing(c).some((p) => landed(p) && floorOf(p) < level);
+/** The same, and he has not come back up for a while. A fall is no decision. */
+const stays = (c: C, level: number, seconds = 25) => {
+  if (!below(c, level)) return forget(c, 'below/' + level), false;
+  mark(c, 'below/' + level);
+  return since(c, 'below/' + level) > seconds;
+};
+/** For whoever has fallen past eight: the top of the hill stairs. */
+const back = (c: C) => (!settled(c) && lowest(c) < 8 ? spot(8, 1.1, 0.6) : null);
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
 /** Once out, he stays out while he waits for the others, unless he goes back to it. */
@@ -177,13 +186,13 @@ export default {
       ],
       nudge: (c) => (since(c, 'fell/0') > 0 ? [lines.idleRoof] : [lines.idleRadio]),
       settle: [{ setProp: 'radio', active: false }, { setProp: 'mast', active: false }, { setProp: 'answer', active: false }],
-      done: (c) => spoken(c) || below(c, 11),
+      done: (c) => spoken(c) || stays(c, 11, 15) || (fell(c, 2) && below(c, 11)),
     },
     {
       id: 'knocking',
       goal: 'Whoever is knocking',
       region: ['upper'],
-      beacon: (c) => (highest(c) < 9 && !settled(c) ? 'leans' : 'door'),
+      beacon: (c) => back(c) ?? 'door',
       arrive: [cue('nine/knock')],
       population: [
         { id: 'sleepers', kind: 'camp', at: spot(10, -2.4, 3), count: [5, 6, 8, 9], units: ['levy', 'engineer', 'sapper', 'levy'], pose: 'sit', calm: true },
@@ -209,7 +218,7 @@ export default {
       region: ['upper'],
       enter: 'done',
       quiet: true,
-      beacon: doorGoal,
+      beacon: (c) => back(c) ?? doorGoal(c),
       beats: always,
       nudge: (c) => (opened(c) ? [lines.idleKnock] : [lines.bar]),
       settle: [cue('nine/quiet')],
@@ -222,7 +231,7 @@ export default {
       region: ['upper'],
       enter: 'done',
       // He will not go before he has signed off. Those who will not wait for that go on.
-      beacon: (c) => (signing(c) ? 'book' : 'leans'),
+      beacon: (c) => back(c) ?? (signing(c) ? 'book' : 'leans'),
       breath: 26,
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: always,
@@ -268,7 +277,7 @@ export default {
       ],
       nudge: () => [lines.idleRed],
       settle: [],
-      done: (c) => cut(c) || below(c, 4),
+      done: (c) => cut(c) || stays(c, 4, 8),
     },
     {
       // What three stones have done to the stairs. shaft.ts
@@ -284,7 +293,7 @@ export default {
       ],
       nudge: (c) => (riding(c) ? undefined : [lines.idleLift]),
       settle: [],
-      done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && below(c, 4)),
+      done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && stays(c, 4, 6)),
     },
     {
       id: 'ward',
@@ -315,7 +324,7 @@ export default {
       enter: 'done',
       quiet: true,
       beacon: sawsGoal,
-      beats: [...always, away, { id: 'saws', gap: 2, when: (c) => since(c, 'two/seen') > 0.5, actions: [lines.saws] }],
+      beats: [...always, away, alive('alone', alone), { id: 'saws', gap: 2, when: (c) => since(c, 'two/seen') > 0.5, actions: [lines.saws] }],
       nudge: () => [lines.idleSaws],
       settle: [],
       done: sawsDone,
@@ -328,13 +337,33 @@ export default {
       quiet: true,
       beacon: lastGoal,
       beats: [
-        ...always, away, alive('empties', empties),
+        ...always, away, alive('empties', empties), alive('alone', alone),
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
       nudge: () => [lines.last],
       settle: [],
       done: carried,
+    },
+    {
+      // Back down the hill, through the middle of them, with their own man in the back. drive.ts
+      id: 'drive',
+      goal: 'Drive him down',
+      region: ['low', 'around'],
+      enter: 'done',
+      quiet: true,
+      beacon: driveGoal,
+      arrive: [{ director: false }],
+      beats: [
+        ...always, alive('drive', drive), alive('driveTalk', driveTalk),
+        // Behind them the engines go on. There is nobody left in it.
+        { id: 'stones', once: false, gap: 0, when: (c) => c.elapsed > 6 && Math.floor(c.elapsed * 30) % 390 === 0, actions: [cue('stone/loose'), cue('stone/hit')] },
+        { id: 'walk', when: strays, actions: [{ goto: 'out' }] },
+        { id: 'there', when: delivered, actions: [{ goto: 'look' }] },
+      ],
+      nudge: (c) => (c.vehicle('van')?.occupants.length ? undefined : [lines.idleDrive]),
+      settle: [],
+      done: () => false,
     },
     {
       id: 'out',
@@ -356,7 +385,8 @@ export default {
       ],
       nudge: (c) => (highest(c) > 3 ? [lines.van] : [lines.idleOut]),
       settle: [],
-      done: seen,
+      // Up there with somebody on their back they have not finished, however far away from it they stand.
+      done: (c) => c.id !== 'last' && c.id !== 'drive' && seen(c),
     },
     {
       id: 'look',
