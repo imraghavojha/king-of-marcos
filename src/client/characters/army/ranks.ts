@@ -270,6 +270,7 @@ export class Ranks {
     );
     m.roughnessNode = mix(0.88, 0.5, steel);
     m.metalnessNode = steel.mul(0.7);
+    m.userData.lean = { kind: 'rank', map };
     this.mesh = new T.Mesh(geometry, surface(m, { puddles: 0, snow: 0.55 }));
     this.mesh.frustumCulled = false;
     this.mesh.name = 'Distant ranks';

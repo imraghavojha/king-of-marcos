@@ -9,6 +9,7 @@ import { Timeline, type Frame, type Score } from '../../src/client/stage/score.t
 import type { Failure } from './rules.ts';
 import { Body, flat, seeker } from './players.ts';
 import { route } from './route.ts';
+import { drawing, Lens } from './view.ts';
 
 // Somebody who plays for the first time and never reads the marker. Goes where it is brightest, where people look, where a voice comes from,
 // and otherwise where he has not been. What there is to see and hear comes from the same script that places the lamps and the people in the
@@ -57,7 +58,10 @@ export class Senses {
     this.heard = this.heard.filter((h) => h.until > t && h.until < t + 600);
     out.push(...this.heard.map((h) => h.draw));
     for (const f of s.fires ?? []) add('light', 'fire', [f.position[0], f.position[1] + 0.5, f.position[2]], 2.5);
+    // The candle in his own hand leads nobody anywhere. Half a second later it is where he was, and he would run after it.
+    const held = (at: Vec3) => s.players.some((p) => flat(p.position, at) < 1.3 && Math.abs(at[1] - p.position[1]) < 2.2);
     for (const n of this.frame?.notes ?? []) {
+      if (n.model === 'light' && held(n.position)) continue;
       // Candela over many orders of size: an eye sees them as steps.
       if (n.model === 'light') add('light', n.key, n.position, Math.log10(1 + (n.cd ?? 0)));
       else if (n.model === 'blaze') add('light', n.key, n.position, 2.5 + Math.min(1.5, n.size ?? 1));
@@ -137,9 +141,17 @@ export function stranger(g: Game, seed: number, senses: Senses) {
 /** One game. After getting lost the marker comes back until the act is over, so that the acts behind it are looked at as well. */
 export async function stray(recipe: Recipe, level: ConstructorParameters<typeof Session>[1], seed: number, limit: number, enough: () => boolean, score?: Score | null) {
   const s = new Session(recipe, level), { game } = s, real = score === undefined ? await loadScore(recipe.mission) : score, senses = new Senses(game, real), player = stranger(game, seed, senses), guide = seeker(game, seed);
-  const failures: Failure[] = [], out: Stray = { acts: [], sees: !!real }, track: [number, number][] = [], blank: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+  const failures: (Failure & { picture: string })[] = [], out: Stray = { acts: [], sees: !!real }, track: [number, number][] = [], blank: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
   s.every = 150; s.do({ do: 'god', on: true }); s.do({ do: 'ammo', on: true });
   let { snapshot, events } = s.step([{ ...blank, yaw: game.s.players[0].yaw }]), act = actOf(snapshot), from = 0, helped = false, best = Infinity, free = 0, adrift = 0, hunted = 0, list: Draw[] = [], finished = false;
+  let look: [number, number] = [0, 0];
+  /** What he sees where he gives up, with the place he should have found in red, through walls as well. Drawn, so it needs no screen. The camera comes to rest behind him only now: moving it at every step would cost more than the game. */
+  const picture = (text: string, to?: Vec3) => {
+    const lens = new Lens(game.world);
+    let eye = lens.step(snapshot, snapshot.players[0], look);
+    for (let i = 0; i < 45; i++) eye = lens.step(snapshot, snapshot.players[0], look);
+    return drawing(game.world, snapshot, eye, to ? [{ step: 'goal', middle: [to[0], to[1] + 1, to[2]], half: [1, 1, 1], r: [1, 0, 0, 0, 1, 0, 0, 0, 1], point: true }] : [], text);
+  };
   const told = new Set<string>();
   /** Told for the first time. A reminder is not news, and neither is the small life beside the way. */
   const news = (list: SimEvent[]) => list.reduce((any, e) => { if (e.type !== 'mission' || /^(encounter|director|life|habits|answer|goal\/|special|horn)/.test(e.phase) || told.has(e.phase)) return any; told.add(e.phase); return true; }, false);
@@ -156,7 +168,9 @@ export async function stray(recipe: Recipe, level: ConstructorParameters<typeof 
     if (s.tick % 15 === 0) { list = senses.look(snapshot); track.push([+p.position[0].toFixed(1), +p.position[2].toFixed(1)]); }
     // At the wheel the road is the way, and a big moment carries people along. Neither is a question of finding it.
     const led_ = helped || p.vehicle !== null;
-    ({ snapshot, events } = s.step([led_ ? guide.play(led(game, snapshot), 0) : player.play(snapshot, list)]));
+    const f = led_ ? guide.play(led(game, snapshot), 0) : player.play(snapshot, list);
+    ({ snapshot, events } = s.step([f]));
+    look = [f.yaw, f.pitch];
     finished = isComplete(events);
     const now = actOf(snapshot);
     if (now !== act || finished) { out.acts.push({ id: act, seconds: Math.round((s.tick - from) / 30), alone: !helped }); act = now; from = s.tick; helped = false; best = Infinity; free = adrift = hunted = 0; }
@@ -174,14 +188,14 @@ export async function stray(recipe: Recipe, level: ConstructorParameters<typeof 
         free = 0;
         if (adrift < ADRIFT) continue;
         const names = player.followed.slice(0, 3);
-        failures.push({ rule: 'stranger lost', what: `nothing new for ${ADRIFT} s, and there is no marker either. ${names.length ? `Followed ${names.join(', ')}` : 'Nothing at all drew him'}`, at: [...q], tick: s.tick, act });
+        failures.push({ rule: 'stranger lost', what: `nothing new for ${ADRIFT} s, and there is no marker either. ${names.length ? `Followed ${names.join(', ')}` : 'Nothing at all drew him'}`, at: [...q], tick: s.tick, act, picture: picture(`stranger, "${act}": nothing new for ${ADRIFT} s`) });
         helped = true;
       }
       else if (m < 6 || m < best - 3) { best = Math.min(best, m); free = hunted = 0; }
       else if (free >= LOST || hunted >= HUNTED) {
         const to = led(game, snapshot).objective!.target!, near = list.filter((d) => flat(d.at, to) < 8), names = player.followed.slice(0, 3);
         const goal = near.length ? `At the goal there is ${[...new Set(near.map(called))].slice(0, 2).join(' and ')}, but it did not draw him` : 'At the goal there is no light, nobody looks there and no voice comes from there';
-        failures.push({ rule: 'stranger lost', what: `${free >= LOST ? `${LOST} s` : `${HUNTED} s, most of them with enemies about,`} without getting nearer, still ${Math.round(m)} m to go. ${names.length ? `Followed ${names.join(', ')}` : 'Nothing at all drew him'}. ${goal}`, at: [...q], tick: s.tick, act });
+        failures.push({ rule: 'stranger lost', what: `${free >= LOST ? `${LOST} s` : `${HUNTED} s, most of them with enemies about,`} without getting nearer, still ${Math.round(m)} m to go. ${names.length ? `Followed ${names.join(', ')}` : 'Nothing at all drew him'}. ${goal}`, at: [...q], tick: s.tick, act, picture: picture(`stranger, "${act}": ${Math.round(m)} m to go`, to) });
         helped = true;
       }
     }

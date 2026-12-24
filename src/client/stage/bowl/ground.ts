@@ -1,3 +1,4 @@
+import { paintedFloor } from './ground-simple.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { surface, surfaceNoise } from '../../render/api.ts';
@@ -163,7 +164,8 @@ export class Ground {
     this.mesh.name = 'Arena ground'; this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;
   }
   private material(lies: T.Texture, trod: T.Texture, low: boolean) {
-    const m = new T.MeshStandardNodeMaterial(), st: Node = uv(), p: Node = st.mul(vec2(WIDE, LONG)).add(vec2(X0, Z0)).toConst();
+    let look: { map: T.Texture } | null = null; const m = new T.MeshStandardNodeMaterial(); Object.defineProperty(m.userData, 'lean', { get: () => (look ??= { map: paintedFloor(lies.image as HTMLCanvasElement, trod.image as HTMLCanvasElement, WIDE, LONG) }) });
+    const st: Node = uv(), p: Node = st.mul(vec2(WIDE, LONG)).add(vec2(X0, Z0)).toConst();
     const on: Node = texture(lies, st).toConst(), under: Node = texture(trod, st).toConst();
     const broad: Node = surfaceNoise(p.mul(0.061)).toConst(), mid: Node = surfaceNoise(p.mul(0.43)).toConst(), fine: Node = surfaceNoise(p.mul(2.3)).toConst();
     // Clods stand up through whatever has been thrown on them.

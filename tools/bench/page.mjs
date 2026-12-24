@@ -32,15 +32,12 @@ function asleep(names) {
   return stopped;
 }
 
-let looked = 0, tight = false;
-/** Little memory left: pages of the game crash then, first the ones that are being filmed. Looked at every ten seconds. */
-function short() {
+let looked = 0, tight = 1;
+/** How tight the memory is: 1 enough, 2 getting tight, 4 pages of the game crash, first the ones that are being filmed. Looked at every ten seconds. Free swap says nothing: the system adds more of it by itself. */
+function pressure() {
   if (Date.now() - looked < 10_000) return tight;
   looked = Date.now();
-  try {
-    const [pressure, swap] = execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level', 'vm.swapusage'], { encoding: 'utf8' }).trim().split('\n');
-    tight = Number(pressure) >= 4 || (Number(pressure) >= 2 && Number(/free = ([\d.]+)M/.exec(swap)?.[1] ?? 9999) < 1500);
-  } catch { tight = false; }
+  try { tight = Number(execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'], { encoding: 'utf8' })) || 1; } catch { tight = 1; }
   return tight;
 }
 
@@ -94,7 +91,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
     const ahead = line.slice(0, line.indexOf(name));
     if (near && ahead.length <= 2) { near(); near = null; }
     const pass = kind === 'picture' && ahead.length > 0 && !batch() && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
-    const seats = short() ? 1 : room;
+    const seats = pressure() >= 4 ? 1 : pressure() >= 2 ? Math.min(2, room) : room;
     if (pass) {
       const inside = await living(INSIDE);
       if (inside.length && inside.length < seats && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
