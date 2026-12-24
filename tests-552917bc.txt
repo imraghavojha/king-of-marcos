@@ -1,0 +1,164 @@
+Tests on 552917bc: tests/sim, tests/core, tests/lab and tests/sim.test.ts
+24 December 2026. Clean checkout of build, packs of its own inputs.json in place (the same as for 894f210a), node v22.24.0, 4 processors.
+Each file by itself, four at once: node --test --experimental-strip-types --no-warnings <file>. Limit 8 minutes, longest file 38 s (tests/lab/balance.test.ts), 117 s in all.
+
+100 files, 867 tests: 866 passed, 1 failed, 0 skipped. No file without tests, none stopped by the limit.
+THE ONE FAILURE IS NEW: cars:48, in a file that is new itself. NOTHING THAT PASSED ON 894f210a FAILS NOW.
+The file was run twice more on the otherwise idle machine: the same failure every time.
+
+NEW SINCE 894f210a
+  cars:48      from 3 m/s he stumbles, from 7 he goes down for 1.2 s and is thrown along (line 56)
+               A car at 12 m/s throws him 2.94 m along its way, the test wants more than 3. Six centimetres are missing.
+
+LIKELY CAUSE
+  How far he flies depends on the way of walking (src/shared/gait.ts), and the test does not say which one it means. Measured in a
+  throwaway copy, metres along the way of the car:
+    speed of the car        7     8     9    10    11    12    13    14    16    20 m/s
+    old walk (as it is)   1.40  1.96  2.21  2.45  2.70  2.94  3.19  3.41  3.18  2.51
+    new walk (gait.on)    1.48  2.12  2.40  2.67  2.96  3.24  3.54  3.78  3.54  2.87
+  With the new walk this test passes. But then cars:81 fails instead (a graze along the side must not lay him down, line 84), so the
+  file is not green with either. Sure: the numbers. Not sure: whether the limit of 3 m was ever met with the old walk. cars.ts and its
+  test came to build in one commit, and I find no branch with an earlier state to compare.
+  In play: the rule is behind a switch that is off (cars.on, ?car=2). Nobody meets it today.
+  For whoever owns it: decide the walk in the test, then either the limit (2.9 would do) or the push in hit(). And look at the table:
+  above 14 m/s he is thrown less far, not further. src/sim/cars.ts says "not further than eight or nine metres"; in these runs it is never near that.
+
+GONE SINCE 894f210a
+  course:266   passes, now line 267. src/sim/own-tick.ts takes its limit from MOST_MISSED, which the room uses too, plus 2, and
+               carries him with the floor when his clock is moved. The test asks for more now than before: 50 ticks of silence and also 85.
+
+TESTS CHANGED THAT PASSED BEFORE AND PASS NOW, because they ask for something else
+  pressure     how closed the ring is counts as an average over five runs; a single run needs 0.6, it was 0.9 for each of three
+  specialists:338   night against day: an average over six men after 190 ticks, it was one man after 140
+  lab/rules    one more question in an old test
+
+TESTS THAT ARE NEW: 39, 38 pass. shape 16, cars 10, groups-ready 6, chase 3, course 2, body 1, reload-half 1. No old test is gone.
+Repaired nothing.
+
+FILES
+file                                       tests  passed  failed  skipped  seconds
+tests/sim.test.ts                              2       2       0        0      0.5
+tests/core/crowd-camera.test.ts                1       1       0        0      0.5
+tests/core/first-visit.test.ts                 2       2       0        0      0.5
+tests/core/names.test.ts                       2       2       0        0      0.2
+tests/core/play.test.ts                        7       7       0        0      0.6
+tests/core/save.test.ts                        2       2       0        0      0.2
+tests/lab/anatomy.test.ts                      6       6       0        0      0.2
+tests/lab/balance.test.ts                      3       3       0        0     38.2
+tests/lab/curve.test.ts                        5       5       0        0      0.6
+tests/lab/gather.test.ts                       3       3       0        0      0.1
+tests/lab/judge.test.ts                        5       5       0        0      1.1
+tests/lab/moments.test.ts                     22      22       0        0     19.6
+tests/lab/numbers.test.ts                      9       9       0        0      1.6
+tests/lab/picture.test.ts                      6       6       0        0      5.7
+tests/lab/quiet.test.ts                        4       4       0        0      1.2
+tests/lab/reports.test.ts                      1       1       0        0      0.3
+tests/lab/rules.test.ts                       10      10       0        0      2.1
+tests/lab/session.test.ts                      4       4       0        0      2.7
+tests/lab/shape.test.ts                       16      16       0        0      1.7
+tests/lab/share.test.ts                        5       5       0        0      0.8
+tests/sim/acts.test.ts                        22      22       0        0      2.4
+tests/sim/answers-bots.test.ts                 2       2       0        0     37.7
+tests/sim/answers-fair.test.ts                 5       5       0        0     18.2
+tests/sim/answers-shapes.test.ts               7       7       0        0     35.5
+tests/sim/answers.test.ts                      8       8       0        0      7.3
+tests/sim/armour.test.ts                       3       3       0        0      0.6
+tests/sim/balk.test.ts                         2       2       0        0      0.7
+tests/sim/bands.test.ts                        7       7       0        0      1.2
+tests/sim/big.test.ts                          9       9       0        0      2.4
+tests/sim/blocks.test.ts                       6       6       0        0      1.3
+tests/sim/body.test.ts                         9       9       0        0      1.0
+tests/sim/boss-archivist.test.ts              15      15       0        0      1.8
+tests/sim/boss-basis.test.ts                  23      23       0        0      3.5
+tests/sim/boss-champion.test.ts                4       4       0        0      0.8
+tests/sim/boss-herald.test.ts                 12      12       0        0      2.0
+tests/sim/boss-places.test.ts                  9       9       0        0     22.4
+tests/sim/boss-rider.test.ts                  10      10       0        0      2.0
+tests/sim/boss-rules.test.ts                  18      18       0        0      3.7
+tests/sim/boss-yards.test.ts                   7       7       0        0     23.2
+tests/sim/burden.test.ts                       6       6       0        0      0.6
+tests/sim/cars.test.ts                        10       9       1        0      1.2
+tests/sim/charges.test.ts                      7       7       0        0      0.6
+tests/sim/chase.test.ts                        3       3       0        0      1.4
+tests/sim/control.test.ts                      1       1       0        0      3.0
+tests/sim/courage.test.ts                      8       8       0        0      3.0
+tests/sim/course.test.ts                      28      28       0        0      5.1
+tests/sim/crew.test.ts                         8       8       0        0     10.4
+tests/sim/director.test.ts                    12      12       0        0     23.2
+tests/sim/drag.test.ts                        11      11       0        0      1.2
+tests/sim/fifth.test.ts                       16      16       0        0      0.7
+tests/sim/fourth.test.ts                      14      14       0        0      0.8
+tests/sim/gait.test.ts                         5       5       0        0      0.9
+tests/sim/gesture.test.ts                     19      19       0        0      1.4
+tests/sim/groups-all.test.ts                  42      42       0        0     10.2
+tests/sim/groups-archers.test.ts               7       7       0        0      2.4
+tests/sim/groups-director.test.ts             11      11       0        0     15.0
+tests/sim/groups-drum.test.ts                  6       6       0        0      1.5
+tests/sim/groups-engineers.test.ts             6       6       0        0      2.4
+tests/sim/groups-falcon.test.ts                5       5       0        0      1.2
+tests/sim/groups-hears.test.ts                 2       2       0        0      1.0
+tests/sim/groups-helpers.test.ts               4       4       0        0      1.2
+tests/sim/groups-hooks.test.ts                 7       7       0        0      1.4
+tests/sim/groups-ready.test.ts                 6       6       0        0      4.0
+tests/sim/groups-residents.test.ts             8       8       0        0     13.5
+tests/sim/groups-ride.test.ts                  1       1       0        0      0.9
+tests/sim/groups-riders.test.ts                5       5       0        0      1.5
+tests/sim/groups-shields.test.ts               8       8       0        0      1.7
+tests/sim/groups-smoke.test.ts                 5       5       0        0      1.6
+tests/sim/groups-unseen.test.ts                3       3       0        0      1.6
+tests/sim/guide.test.ts                        2       2       0        0      3.2
+tests/sim/habits.test.ts                      16      16       0        0      5.2
+tests/sim/herd.test.ts                         8       8       0        0      2.7
+tests/sim/hero-sets.test.ts                    5       5       0        0      1.0
+tests/sim/hook.test.ts                         8       8       0        0      1.2
+tests/sim/interactions.test.ts                 8       8       0        0      0.7
+tests/sim/kick.test.ts                        12      12       0        0      0.7
+tests/sim/lanes.test.ts                        5       5       0        0      0.8
+tests/sim/lookout.test.ts                      1       1       0        0      0.8
+tests/sim/lost.test.ts                         5       5       0        0      1.9
+tests/sim/manner.test.ts                       7       7       0        0      9.1
+tests/sim/mercy.test.ts                        6       6       0        0      2.6
+tests/sim/mission-tools.test.ts               15      15       0        0      1.1
+tests/sim/nerve.test.ts                        7       7       0        0      4.6
+tests/sim/occupied.test.ts                     2       2       0        0      0.4
+tests/sim/parking.test.ts                     13      13       0        0      1.1
+tests/sim/phone.test.ts                        6       6       0        0      1.4
+tests/sim/plays.test.ts                       11      11       0        0      3.9
+tests/sim/pressure.test.ts                    13      13       0        0      6.2
+tests/sim/reload-half.test.ts                  1       1       0        0      0.7
+tests/sim/shock.test.ts                        4       4       0        0      1.0
+tests/sim/simulation.test.ts                  27      27       0        0      1.8
+tests/sim/slabs.test.ts                        3       3       0        0      1.2
+tests/sim/slide.test.ts                        2       2       0        0      0.8
+tests/sim/specialists.test.ts                 22      22       0        0      1.9
+tests/sim/squad.test.ts                        4       4       0        0      2.9
+tests/sim/toss.test.ts                        10      10       0        0      1.5
+tests/sim/town.test.ts                        40      40       0        0     12.3
+tests/sim/truck.test.ts                        6       6       0        0      0.9
+tests/sim/under.test.ts                       26      26       0        0      2.8
+tests/sim/water-and-traps.test.ts              5       5       0        0      1.4
+
+EVERY FAILING TEST, WORD FOR WORD (paths as printed; duration included)
+
+--- tests/sim/cars.test.ts:48
+not ok 2 - from 3 m/s he stumbles, from 7 he goes down for 1.2 s and is thrown along
+  ---
+  duration_ms: 28.044231
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/cars.test.ts:48:1'
+  failureType: 'testCodeFailure'
+  error: 'thrown to -1.452392578125,0,-2.936767578125'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/cars.test.ts:56:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...

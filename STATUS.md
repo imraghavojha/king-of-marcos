@@ -1,5 +1,7 @@
 state: ready
-step: tests on 894f210a for the merged state, see tests-894f210a.txt; all five car parks stay ready
+step: tests on 552917bc for the merged state, see tests-552917bc.txt; all five car parks stay ready
+
+**Tests on 552917bc** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 100 files, 867 tests, 866 passed, 1 failed, 0 skipped. Nothing that passed on 894f210a fails now, and course:266 is gone. **New: cars:48**, in a new file: a car throws him 2.94 m, the test wants 3. With the new walk (`gait.on`) it is 3.24 m, but then cars:81 fails. The rule is behind the switch `cars.on`, which is off. Word for word in `tests-552917bc.txt`. Nothing repaired.
 
 **Tests on 894f210a** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 95 files, 828 tests, 827 passed, 1 failed, 0 skipped. **New: course:266.** `BEHIND = 30` in the new `src/sim/own-tick.ts` lets a player fall through a rising floor after 31 ticks without a step; with 60 the file passes (tried in a copy only). As I read `server/room.ts` it never lets more than 30 pass, but nothing ties the two numbers together. All six failures of c18095e3 are gone; town:284 because its limit went from 15 to 18. Word for word in `tests-894f210a.txt`. Nothing repaired.
 
