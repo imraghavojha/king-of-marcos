@@ -136,7 +136,9 @@ Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides:
 * **Riders** pass through and come round again.
 * **Control** ([control.ts](control.ts)). Whatever takes a player's control away (net, hook, dog, grab, stun) asks `mayControl()` first and reports with `took()`. One at a time for each player, 20 s apart, 8 s after a miss, and never while somebody else strikes. Two nets in a mission.
 * **Groups with an idea** ([bands.ts](bands.ts)). A plan gives a group roles, phases and a way to break. How to write one: [BANDS.md](BANDS.md).
-* **Armour** ([armour.ts](armour.ts)). `army.armour[i]` follows what the man visibly wears, worked out once in `spawn`: plate, coat of plates, mail or nothing for torso, head, arms and legs. A pistol goes through a coat of plates and through limb plate only when it hits squarely, and never through a breastplate. Below 0.92 m a breastplate leaves only mail. Commanders count as plated whatever they wear.
+* **Blasts.** `explode()` calls `blasted()` in [nerve.ts](nerve.ts), also when a mission sets it off. Men between the deadly radius and 2.2 times that (at most 9 m more), with nothing in between, stagger, duck for 1 to 3 s (`army.deaf[i]` is the tick it ends), strike nobody and leave their wall or turn.
+* **A knife in the back** kills anybody but a commander. He loses at least 22% of his health, staggers and throws the player off, and for 5 s takes only a scratch from another. The event `mission` with phase `boss/stabbed` and the counter of that name let a mission answer.
+* **Armour** ([armour.ts](armour.ts)). `army.armour[i]` follows what the man visibly wears, worked out once in `spawn`: plate, coat of plates, mail or nothing for torso, head, arms and legs. A pistol goes through a coat of plates and through limb plate only when it hits squarely, and never through a breastplate. Stopped by armour, a bullet still does 30% as a blow, without a stagger. Below 0.92 m a breastplate leaves only mail. The same holds for commanders: the Archivist's robe stops nothing. Clear the head's bits in `army.armour[i]` together with `flags & 2` when he loses his helmet.
 
 ## Herds
 

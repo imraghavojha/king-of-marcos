@@ -2,7 +2,7 @@
 // near -22), so `gain` is only a trim. The first rule whose prefix matches a sound id wins.
 
 /** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. `hit`: the answer to a shot, heard through the shot. */
-export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
+export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'line' | 'music' | 'ui';
 
 export interface Spec {
   /** Decibels added at the reference distance. */
@@ -26,6 +26,17 @@ const rule = (prefix: string, gain: number, ref: number, roll: number, bus: Bus,
   [prefix, { gain, ref, roll, bus, priority, max, send, vary }];
 
 const RULES: [string, Spec][] = [
+  // What the army is up to, told by ear (calls.ts).
+  rule('call.', 1, 30, 0.6, 'call', 9, 2, 0.3, 0.02),
+  // What a mission is remembered by (picture.ts). Quiet, and heard because nothing else is there.
+  rule('drop.gutter', 0, 6, 0.9, 'world', 3, 3, 0.35, 0.06), rule('drop.well', 1, 9, 0.8, 'world', 3, 3, 0.5, 0.06), rule('oar.far', 1, 40, 0.8, 'world', 5, 2, 0.1, 0.05), rule('flood.growl', -7, 1, 1, 'bed', 6, 2, 0, 0), rule('pool.lap', 0, 1, 1, 'bed', 4, 1, 0, 0),
+  rule('trunk.knock', -2, 20, 0.8, 'world', 5, 2, 0.2, 0.08), rule('hull.creak', 1, 3, 0.9, 'world', 5, 2, 0.1, 0.06), rule('axle', -5, 34, 0.7, 'world', 7, 2, 0.2, 0.05), rule('fly.rope', 0, 11, 0.8, 'world', 4, 2, 0.4, 0.06), rule('spoon', 2, 5, 0.9, 'world', 5, 4, 0.35, 0.05),
+  rule('chain.sway', 1, 11, 0.8, 'world', 4, 2, 0.25, 0.06), rule('mast.creak', 0, 28, 0.7, 'world', 6, 2, 0.2, 0.06), rule('tower.groan', -5, 14, 0.6, 'world', 8, 2, 0.4, 0.06), rule('halyard', 7, 18, 0.8, 'world', 4, 2, 0.2, 0.05), rule('roof.tick', 0, 13, 0.8, 'world', 4, 2, 0.45, 0.08),
+  rule('forge.hammer', -4, 22, 0.75, 'world', 6, 4, 0.4, 0.015), rule('engine.tick', 0, 4, 1, 'world', 3, 3, 0.1, 0.08), rule('hazard.tick', 0, 5, 0.9, 'world', 4, 1, 0.15, 0), rule('wind.howl', -6, 1, 1, 'bed', 6, 2, 0, 0), rule('torch.flutter', -8, 4, 0.9, 'world', 4, 2, 0.15, 0),
+  rule('grass.wind', 0, 1, 1, 'bed', 5, 2, 0, 0), rule('flag.flap', 0, 13, 0.8, 'world', 4, 2, 0.15, 0.08), rule('paper.flutter', 7, 7, 0.9, 'world', 4, 3, 0.25, 0.08), rule('host.under', -9, 1, 1, 'bed', 6, 2, 0, 0), rule('chant.far', 2, 45, 0.7, 'world', 6, 2, 0.2, 0),
+  rule('stomp.above', -2, 8, 0.7, 'world', 6, 2, 0.35, 0.04), rule('lamp.hum', 1, 9, 0.9, 'world', 4, 1, 0.2, 0), rule('lab.hum', 0, 1, 1, 'bed', 4, 1, 0, 0), rule('ball.far', 0, 18, 0.8, 'world', 4, 1, 0.5, 0.03), rule('chalk', 1, 6, 0.9, 'world', 4, 2, 0.35, 0.04), rule('bell.school', 2, 10, 0.7, 'world', 7, 1, 0.4, 0),
+  rule('cough', -4, 4, 0.9, 'world', 4, 6, 0.2, 0.05), rule('page', -4, 4, 0.9, 'world', 4, 6, 0.2, 0.05),
+  rule('moment.hit', 1, 30, 0.45, 'loud', 10, 2, 0.3, 0.03), rule('moment.finish', 2, 45, 0.4, 'loud', 10, 1, 0.25, 0), rule('after.air', 0, 3, 1, 'world', 7, 1, 0.1, 0),
   rule('gun.suppressed', -4, 3, 1, 'loud', 9, 6, 0.3),
   rule('gun.', -3, 5, 0.72, 'loud', 9, 14, 0.16, 0.03),
   rule('tail.', -9, 14, 0.55, 'loud', 6, 7, 0, 0.03),
@@ -55,6 +66,7 @@ const RULES: [string, Spec][] = [
   rule('bow.', -8, 3, 1, 'world', 3, 8, 0.15, 0.1),
   rule('crossbow.', -4, 4, 0.9, 'world', 6, 6, 0.25),
   rule('foot.', -8.5, 1.4, 1.15, 'world', 2, 14, 0.18, 0.11),
+  rule('drum.stroke', 0, 13, 0.62, 'world', 8, 3, 0.35, 0.012), rule('drum.falls', 2, 13, 0.62, 'world', 9, 1, 0.35, 0), rule('wall.step', -2, 8, 0.8, 'world', 6, 2, 0.25, 0.03),
   rule('drum.', -5, 14, 0.75, 'world', 7, 2, 0.35, 0),
   rule('horn.', 0, 26, 0.6, 'call', 9, 2, 0.35, 0),
   rule('move.host', -15, 40, 0.5, 'world', 4, 1, 0.05, 0),
@@ -117,18 +129,26 @@ const RULES: [string, Spec][] = [
   rule('special.drum', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.falcon', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.', 2, 45, 0.45, 'call', 10, 2, 0.04, 0),
   // What you hit answers you. It carries, because you are looking at it.
   rule('hit.clang', 0, 12, 0.42, 'hit', 9, 3, 0.2, 0.05), rule('hit.', 0, 12, 0.42, 'hit', 9, 4, 0.08, 0.06),
-  rule('drop.', -5, 3, 0.95, 'world', 3, 5, 0.25, 0.08), rule('kick.fall', 0, 10, 0.6, 'call', 8, 2, 0.4, 0), rule('kick', 0, 5, 0.8, 'hit', 9, 2, 0.12, 0.05), rule('strike.', 0, 8, 0.6, 'call', 10, 2, 0.12, 0.04),
+  rule('drop.', -5, 3, 0.95, 'world', 3, 5, 0.25, 0.08), rule('kick.swing', -4, 2, 1, 'world', 6, 2, 0.1, 0.05), rule('kick.fall', 0, 10, 0.6, 'call', 8, 2, 0.4, 0), rule('kick', 0, 5, 0.8, 'hit', 9, 2, 0.12, 0.05), rule('strike.', 0, 8, 0.6, 'call', 10, 2, 0.12, 0.04),
   rule('throw.', 0, 10, 0.65, 'hit', 8, 3, 0.35, 0.05), rule('pocket.', 0, 2, 1, 'world', 6, 2, 0.05, 0.03), rule('phone.ring', 0, 14, 0.6, 'call', 10, 2, 0.25, 0), rule('hook.caught', 0, 6, 0.8, 'hit', 10, 2, 0.2, 0.03),
   rule('drag.', -2, 3, 0.9, 'world', 6, 4, 0.1, 0), rule('rope.', 0, 4, 0.85, 'world', 8, 3, 0.15, 0.04), rule('tank.', 0, 9, 0.7, 'world', 8, 4, 0.35, 0.05), rule('faint.', 0, 4, 0.9, 'world', 7, 2, 0.1, 0.03),
+  // Their blades, told by steel.ts. What meets you is as clear as what you hit.
+  rule('sword.swing', -3, 3, 0.95, 'world', 7, 4, 0.15, 0.02), rule('sword.thrust', -3, 3, 0.95, 'world', 7, 3, 0.15, 0.02), rule('sword.stone', -3, 4, 0.9, 'world', 5, 3, 0.3, 0.08), rule('sword.', 0, 5, 0.8, 'hit', 10, 3, 0.1, 0.05),
+  rule('door.blow', 0, 7, 0.75, 'world', 7, 4, 0.35, 0.08), rule('door.break', 2, 10, 0.7, 'loud', 9, 2, 0.4, 0.05), rule('glass.fall', -4, 5, 0.85, 'world', 4, 4, 0.25, 0.08),
+  // Hands on stone, and what big pieces of a town say while they come down.
+  rule('grab.', -2, 2.5, 0.95, 'world', 8, 3, 0.2, 0.05), rule('climb.', -4, 2.5, 1, 'world', 6, 4, 0.2, 0.08), rule('hang.strain', -4, 2, 1, 'world', 7, 2, 0.1, 0), rule('hand.', 0, 3, 0.9, 'hit', 9, 2, 0.15, 0.03), rule('haul', -2, 2.5, 0.95, 'world', 7, 2, 0.15, 0.04), rule('leap', -4, 2.5, 1, 'world', 6, 2, 0.1, 0.06),
+  rule('squeeze', -3, 2, 1, 'world', 6, 2, 0.1, 0), rule('skid.', -2, 3, 0.95, 'world', 7, 2, 0.12, 0), rule('swept.', 0, 4, 0.8, 'world', 9, 2, 0.1, 0), rule('water.rise', -2, 3, 0.95, 'world', 7, 2, 0.15, 0.04),
+  rule('heave.strain', -5, 9, 0.7, 'world', 8, 2, 0.25, 0), rule('heave.creak', 0, 18, 0.55, 'call', 9, 2, 0.35, 0.05), rule('heave.boom', 2, 30, 0.45, 'loud', 10, 2, 0.15, 0.04), rule('heave.', 2, 20, 0.55, 'loud', 10, 4, 0.35, 0.05),
   // The mass: levels in mass.ts, by the number of men.
+  rule('mass.far', -2, 48, 0.75, 'world', 6, 6, 0.1, 0), rule('mass.ho.near', 1, 18, 0.5, 'world', 9, 2, 0.3, 0.02), rule('mass.ho.far', 1, 50, 0.7, 'world', 8, 2, 0.15, 0.02), rule('mass.surge', 2, 30, 0.55, 'world', 9, 1, 0.25, 0.04), rule('mass.still', 0, 20, 0.55, 'world', 8, 1, 0.2, 0.03),
   rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', 0, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
-  rule('film.call', 4, 1.2, 0.5, 'voice', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
+  rule('film.call', 4, 1.2, 0.5, 'line', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
   rule('ui.', 0, 1, 1, 'ui', 10, 3, 0, 0),
   rule('pickup.', -9, 1.5, 1, 'ui', 7, 2, 0.05, 0.04),
-  rule('line.', 6, 16, 0.5, 'voice', 10, 2, 0.12, 0),
-  rule('player:', 0, 5, 0.7, 'voice', 9, 2, 0.12, 0),
+  rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
+  rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),
   rule('calm:', -3, 3, 1, 'voice', 4, 2, 0.3, 0.03),
   rule('v:', -1, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),

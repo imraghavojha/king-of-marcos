@@ -1,10 +1,10 @@
-import type { PlayerState, VehicleState, WeaponId } from '../../shared/types.ts';
+import { Button, type PlayerState, type VehicleState, type WeaponId } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { Scene } from './engine.ts';
 import { FLAT } from './mixer.ts';
 
 const MECH = new Set<WeaponId>(['autoShotgun', 'battleRifle', 'beltFed', 'carbine', 'doubleBarrel', 'fiftyCal', 'huntingRifle', 'leverAction', 'pistol', 'pumpShotgun']);
-interface Track { x: number; z: number; stride: number; reload: number; step: number; stance: string; weapon: string; fall: number; ammo: number }
+interface Track { x: number; z: number; stride: number; reload: number; step: number; stance: string; weapon: string; fall: number; ammo: number; buttons: number }
 
 /** Feet, hands and breath of the four players. */
 export class Players {
@@ -28,7 +28,7 @@ export class Players {
   private follow(p: PlayerState, x: number, y: number, z: number, own: boolean, dt: number) {
     const { mixer, ground } = this.scene, f = own ? FLAT : 0, trim = own ? -3 : 0;
     let t = this.tracks.get(p.id);
-    if (!t) this.tracks.set(p.id, (t = { x, z, stride: 0, reload: 0, step: -1, stance: p.stance, weapon: p.weapon, fall: 0, ammo: p.ammo }));
+    if (!t) this.tracks.set(p.id, (t = { x, z, stride: 0, reload: 0, step: -1, stance: p.stance, weapon: p.weapon, fall: 0, ammo: p.ammo, buttons: p.motion?.buttons ?? 0 }));
     const moved = Math.hypot(x - t.x, z - t.z), speed = moved / Math.max(dt, 0.001);
     t.x = x; t.z = z;
     if (p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch') && moved < 1) {
@@ -43,10 +43,15 @@ export class Players {
     if (p.stance !== t.stance) {
       if (t.stance === 'air' && t.fall > 2) { mixer.play('land', x, y, z, trim + Math.min(4, t.fall - 5), f); mixer.play(ground(x, y, z), x, y, z, trim + 2, f); }
       if (p.stance !== 'air') t.fall = 0;
-      if (p.stance === 'slide' || p.stance === 'dive') mixer.play('slide', x, y, z, trim, f);
-      if (p.stance === 'mantle') mixer.play('shove', x, y, z, trim - 6, f);
+      if (p.stunt) { /* stunt.ts */ }
+      else if (p.stance === 'slide' || p.stance === 'dive') mixer.play('slide', x, y, z, trim, f);
+      else if (p.stance === 'mantle') mixer.play(`grab.${ground(x, y + 1, z) === 'foot.metal' ? 'metal' : 'stone'}`, x, y + 1, z, trim, f);
       t.stance = p.stance;
     }
+    // The boot and the shoulder are heard on the way, whether they meet somebody or not. What they hit is an event.
+    const buttons = p.motion?.buttons ?? 0, pressed = buttons & ~t.buttons;
+    t.buttons = buttons;
+    if (pressed & Button.melee && p.stance === 'stand' && !p.stunt && p.vehicle === null && p.weapon !== 'knife' && p.weapon !== 'poleaxe') mixer.play(buttons & Button.sprint ? 'kick.swing' : 'shove', x, y + 1, z, trim, f);
     if (p.weapon !== t.weapon) {
       const cut = p.weapon === 'knife' || p.weapon === 'poleaxe';
       if (own) mixer.play(cut ? 'blade.draw' : MECH.has(p.weapon) ? `mech.${p.weapon}.magIn` : 'pickup.gun', x, y, z, cut ? 0 : -5, f);

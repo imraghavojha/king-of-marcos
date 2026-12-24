@@ -98,6 +98,12 @@ const pavement = (x: number, y: number, z: number, long: number, pieces: number)
     const d = (i - (pieces - 1) / 2) * long * Math.SQRT1_2;
     return { kind: 'floor', surface: 'concrete', build: 'slab', storey: 0, center: [x + d, y, z - d], half: [long / 2, 0.14, 1.75], yaw: Math.PI / 4, pitch: 0, health: 9000, mass: 4000, need: 0, supports: [], outline: null, opening: null };
   });
+// The two flights of the garage's stair lie side by side, and nothing keeps anybody from stepping off the upper one. Until the
+// building has a railing there, this is it: four short pieces per storey, along the slope.
+export const RAILS: { at: Vec3; yaw: number }[] = [14.05, 17.67, 21.29].map((y) => ({ at: [-607.9, y, -4.6] as Vec3, yaw: Math.PI / 4 }));
+const railing = RAILS.flatMap(({ at: [x, y, z] }): Panel[] =>
+  [1.42, 0.475, -0.475, -1.42].map((s) => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x + s * Math.SQRT1_2, y + 1.85 + ((1.9 - s) / 3.8) * 1.77 + 0.5, z + s * Math.SQRT1_2], half: [0.49, 0.55, 0.04], yaw: -Math.PI / 4, pitch: 0, health: 400, mass: 40, need: 0, supports: [], outline: null, opening: null })));
 export const structures: CompiledBuilding[] = [
+  { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },
   { id: 130001, name: 'Back pavement', hero: false, enterable: false, min: [-574, 13, -44], max: [-533, 15, -6], panels: [...pavement(-565.4, 14.02, -14.6, 5.4, 3), ...pavement(-545.9, 13.68, -29.9, 5.6, 5)] },
 ];

@@ -1,0 +1,175 @@
+import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
+import { hurt } from '../combat.ts';
+import { knock } from '../pressure.ts';
+import { changeRole } from '../roles.ts';
+import { flat, TELL, type Body } from './basis.ts';
+
+// A man on a horse, for whoever has one. He chooses a line, shows it, and rides it to its end: a horse at full speed does
+// not turn. Afterwards he has to bring it round, and that is slow. What frightens a horse frightens his.
+
+export interface Pass {
+  speed: number;
+  /** Ticks from raising the lance to the first stride. */
+  tell: number;
+  /** Ticks before the first stride at which the line no longer follows anybody. */
+  fixed: number;
+  /** Metres to either side of the line. */
+  reach: number;
+  damage: number;
+  /** Ticks to come round again. He is open for all of them. */
+  wheel: number;
+  /** Shifts the line sideways, for somebody who thinks he knows where you will go. Metres, to the right of the ride. */
+  lead?: number;
+}
+/** Things a horse does not go near, with how close they have to be. */
+export interface Fright { at: Vec3; reach: number }
+
+export function frights(b: Body, more: readonly Fright[] = []): Fright | undefined {
+  const { g } = b, at = b.at, near = (f: Fright) => flat(f.at, at) < f.reach;
+  for (const e of g.events) {
+    if (e.type === 'clatter' && near({ at: e.position, reach: 5.5 })) return { at: [...e.position], reach: 5.5 };
+    if (e.type === 'explosion' && near({ at: e.position, reach: 22 })) return { at: [...e.position], reach: 22 };
+  }
+  for (const p of g.s.phones) if (near({ at: p.position, reach: 9 })) return { at: [...p.position], reach: 9 };
+  for (const f of g.s.fires) if (near({ at: f.position, reach: 4 })) return { at: [...f.position], reach: 4 };
+  return more.find(near);
+}
+
+/** She rears. The second time within `within` ticks he does not stay on. Returns true when he is thrown. */
+export function rears(b: Body, within = 1500): boolean {
+  // While she stands on her hind legs nothing frightens her more. In the very next ride it does.
+  if (b.since('rearAt') < 55) return false;
+  const again = b.since('rearAt') < within;
+  b.mark('rearAt');
+  b.add('rears');
+  b.del('ride');
+  b.still();
+  b.say('rears');
+  b.opens(50, 'rears');
+  return again;
+}
+export const rearing = (b: Body) => b.since('rearAt') < 50;
+
+/** He is on the ground, and she stands beside him with an empty saddle. Anybody can take her. Enter the next phase and open him after this. */
+export function thrown(b: Body, tag: string) {
+  const { g, c, i } = b, at = b.at, yaw = b.yaw;
+  changeRole(g, i, 'foot');
+  const v = g.s.army.view;
+  for (const side of [1.7, -1.7]) {
+    const x = at[0] + Math.cos(yaw) * side, z = at[2] - Math.sin(yaw) * side, y = g.world.groundHeight(x, z, at[1] + 0.6);
+    if (g.world.blocked(x, y, z, 0.3, 1.8) || Math.abs(y - at[1]) > 1) continue;
+    [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+    break;
+  }
+  const old = c.vehicle(tag);
+  if (old) {
+    old.position = [...at];
+    old.yaw = yaw;
+    old.speed = 0;
+    old.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+    delete old.held;
+  } else c.act({ vehicle: 'horse', at, yaw, tag });
+  b.del('ride');
+  b.still();
+  b.mark('thrownAt');
+  b.say('thrown');
+}
+
+/** He is in the saddle again, and she is no longer a horse of her own. Below the world is where the engine keeps what is gone. */
+export function mounts(b: Body, horse: VehicleState) {
+  const at: Vec3 = [...horse.position];
+  horse.held = -1;
+  horse.position = [at[0], -900, at[2]];
+  changeRole(b.g, b.i, 'mounted', at);
+}
+
+/** One pass at somebody. Call `pass` every tick; it returns 'done' in the tick in which he may think of something else. */
+export function charge(b: Body, p: PlayerState) {
+  // Whoever is in a net is not ridden down as well.
+  if (b.spared(p)) return;
+  b.mark('ride');
+  b.set('leg', 0);
+  b.put('line', p.position);
+  b.put('from', b.at);
+  b.chose(p);
+  for (const q of b.c.players) b.del('struck/' + q.id);
+  b.say('tell/pass');
+}
+export const riding = (b: Body) => b.has('ride');
+/** How long he shows it, on this difficulty. */
+export function shows(b: Body, s: Pass) {
+  // Whatever the difficulty, one sees her gather herself before the line stands still.
+  return Math.max(b.warned(s.tell), s.fixed + 6);
+}
+export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped' | 'done' {
+  const t = b.since('ride'), tell = shows(b, s), at = b.at, { g } = b;
+  const whom = b.c.players.find((p) => p.id === b.get('last', -1) && p.health > 0);
+  if (whom && b.get('leg') < 2) b.aims(whom);
+  if (t <= tell) {
+    if (whom && t <= tell - Math.max(TELL, s.fixed)) {
+      const d = Math.max(1, flat(whom.position, at)), dx = (whom.position[0] - at[0]) / d, dz = (whom.position[2] - at[2]) / d, side = s.lead ?? 0;
+      b.put('line', [whom.position[0] - dz * side, whom.position[1], whom.position[2] + dx * side]);
+      if (t === tell - Math.max(TELL, s.fixed)) b.say('line');
+    }
+    b.turn(b.place('line'), 6);
+    b.act('mounted', Math.min(0.99, t / tell));
+    if (t < tell) return 'shows';
+    // The line goes on past them, for as far as there is room. He knows where the walls are.
+    const to = b.place('line'), d = Math.max(1, flat(to, at)), dx = (to[0] - at[0]) / d, dz = (to[2] - at[2]) / d;
+    let end = d;
+    for (let y = at[1]; end < d + 14; end += 1) {
+      const x = at[0] + dx * (end + 1.5), z = at[2] + dz * (end + 1.5);
+      y = g.world.groundHeight(x, z, y + 1.2);
+      if (g.world.blocked(x, y, z, 0.42, 2.4)) break;
+    }
+    b.put('line', [at[0] + dx * end, at[1], at[2] + dz * end]);
+    // From here on nobody else seizes him, until the horse is past.
+    if (whom && !b.has('struck/' + whom.id)) b.grip(whom, Math.ceil((d / s.speed) * 30) + 20);
+    b.set('leg', 1);
+    b.mark('ranAt');
+    b.say('pass');
+  }
+  if (b.get('leg') === 1) {
+    const to = b.place('line'), before = at;
+    // The first strides are the slowest ones.
+    const pace = s.speed * Math.min(1, 0.45 + b.since('ranAt') / 18);
+    b.turn(to, 20);
+    const free = b.step(to, pace), now = b.at;
+    for (const p of b.c.players) {
+      if (p.health <= 0 || b.has('struck/' + p.id) || Math.abs(p.position[1] - now[1]) > 1.6) continue;
+      const lx = now[0] - before[0], lz = now[2] - before[2], l = lx * lx + lz * lz,
+        k = l ? Math.max(0, Math.min(1, ((p.position[0] - before[0]) * lx + (p.position[2] - before[2]) * lz) / l)) : 0;
+      if (Math.hypot(p.position[0] - before[0] - lx * k, p.position[2] - before[2] - lz * k) > s.reach) continue;
+      b.mark('struck/' + p.id);
+      b.set('hit', 1);
+      hurt(g, p, s.damage, [before[0], before[1] + 1.8, before[2]], false, true);
+      if (b.takes(p)) knock(p, p.position[0] - before[0], p.position[2] - before[2], 6);
+      b.say('struck');
+    }
+    if (!free) return 'stopped';
+    if (flat(b.at, to) > 0.4 && b.since('ranAt') < 240) return 'rides';
+    b.set('leg', 2);
+    b.mark('endedAt');
+    b.opens(s.wheel, 'wheel');
+  }
+  // Round again, at a walk.
+  const over = b.since('endedAt');
+  const next = b.pick(80);
+  if (next) b.turn(next.position, 2.4);
+  b.act('mounted');
+  if (over < s.wheel) return 'wheels';
+  b.del('ride');
+  return 'done';
+}
+/** Whether there is a straight way for a horse between him and somebody. */
+export function clear(b: Body, p: PlayerState) {
+  const at = b.at, d = flat(p.position, at), w = b.g.world;
+  if (Math.abs(p.position[1] - at[1]) > 5) return false;
+  let y = at[1];
+  for (let k = 1; k < d; k += 1.2) {
+    const x = at[0] + ((p.position[0] - at[0]) * k) / d, z = at[2] + ((p.position[2] - at[2]) * k) / d, h = w.groundHeight(x, z, y + 1);
+    if (Math.abs(h - y) > 1.3 || w.blocked(x, h, z, 0.42, 2.4)) return false;
+    y = h;
+  }
+  return Math.abs(p.position[1] - y) < 1.6;
+}

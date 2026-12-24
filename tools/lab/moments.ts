@@ -31,6 +31,12 @@ export interface Watched { habit: Habit; misses: Miss[]; /** Steps that somebody
  * waits can take, and once more in the middle. Each time may cost them one step and no more. The other habits start anew at every step.
  */
 const HANDS: readonly Habit[] = ['runs back', 'shoots elsewhere'];
+/** The first hit and the finish, which nobody may miss: the first and the last step in which something of the course starts or something blows up. Without such a step the second one, and the last but one, because the last is the look back. */
+export function turning(mission: Mission, act: string): Set<string> {
+  const steps = (mission.acts?.find((a) => a.id === act)?.big?.steps ?? []).filter((s) => !s.onlyDrawn), hits = steps.filter((s) => s.actions?.some((a) => ('piece' in a && 'do' in a && a.do === 'start') || 'blast' in a || 'collapse' in a || 'sweep' in a));
+  const [first, last] = hits.length > 1 ? [hits[0], hits.at(-1)!] : [hits[0] ?? steps[1] ?? steps[0], steps.at(-2) ?? steps.at(-1)];
+  return new Set([first, last].flatMap((s) => (s ? [s.id] : [])));
+}
 /** A person misbehaves for this long, and then goes on as people do. */
 const SULK = 12 * 30, /** And this long to turn round again. */ TURN = 45, LONGEST = 7 * 1800, /** Long enough to look for it for a minute, and to be led there. */ PATIENCE = 4 * 1800;
 
@@ -71,8 +77,9 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;
   const trail: Vec3[] = [], pictures = new Map<Seen, string>(), acts = [actOf(s)];
   const first: Vec3 = [...s.players[0].position], hands = HANDS.includes(habit), bouts: number[] = [], rest = new Map<Seen, { ticks: number; good: number; was: number }>();
-  // With another seed the second time comes at another step.
-  const steps = own ? options.mission.acts!.find((a) => a.id === act)!.big!.steps.filter((x) => !x.onlyDrawn).length : 5, second = 1 + ((steps >> 1) - 1 + seed - 1) % Math.max(1, steps - 1);
+  // The second time begins at a step in the middle that may be missed, with another seed at another one. A moment without such a step is refused only once.
+  const ids = own ? options.mission.acts!.find((a) => a.id === act)!.big!.steps.filter((x) => !x.onlyDrawn).map((x) => x.id) : [], sacred = own ? turning(options.mission, act) : new Set<string>();
+  const middle = ids.slice(1, -1).filter((id) => !sacred.has(id)), second = middle.length ? middle[((middle.length >> 1) + seed - 1) % middle.length] : '';
   let bout = -1;
   /** From now on he does what his habit is, with the thing that matters at this place. */
   const defy = (at: Vec3) => {
@@ -119,7 +126,7 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
       for (const m of fresh) known.add(m.step);
       if (began < 0) session.do({ do: 'god', on: false });
       began = session.tick;
-      if (!hands || !bouts.length || (bouts.length === 1 && known.size > second && session.tick - bout > SULK)) defy(fresh[0].middle);
+      if (!hands || !bouts.length || (bouts.length === 1 && (own ? fresh.some((m) => m.step === second) : known.size > 2) && session.tick - bout > SULK)) defy(fresh[0].middle);
       if (habit === 'goes down') session.do({ do: 'down', player: 0 });
     }
     if (actOf(s) !== acts.at(-1)) acts.push(actOf(s));
@@ -138,8 +145,8 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
     const why = list.map((x) => ({ x, reason: missed(x) }));
     if (why.some((w) => !w.reason)) continue;
     const { x, reason } = why.reduce((a, b) => (b.x.good / b.x.ticks > a.x.good / a.x.ticks ? b : a));
-    // Missed because he would not look, and seen as soon as he did. Each refusal may cost one step, and both together never more than a third of the moment.
-    const r = rest.get(x), i = left.findIndex((b) => b <= x.to && b + SULK + TURN >= x.from);
+    // Missed because he would not look, and seen as soon as he did. Each refusal may cost one step, and both together never more than a third of the moment. Never the first hit, and never the finish.
+    const r = rest.get(x), i = sacred.has(x.step) ? -1 : left.findIndex((b) => b <= x.to && b + SULK + TURN >= x.from);
     if (i >= 0 && r && (allowed.length + 1) * 3 <= parts.size && x.good / x.ticks <= 0.5 && (r.ticks < 15 || r.good / r.ticks > 0.5)) { left.splice(i, 1); allowed.push(x.step); continue; }
     add('moment missed', `${habit}${x.player ? ', second player' : ''}: "${x.step}" ${reason}${list.length > 1 ? `, at best in ${list.length} tries` : ''}`, x.step, x.player, x.worst?.tick ?? x.to, pictures.get(x) ?? '', x.worst?.at);
   }

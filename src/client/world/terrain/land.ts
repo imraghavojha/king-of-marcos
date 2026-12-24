@@ -3,7 +3,8 @@ import { releasePixels } from '../texture-array.ts';
 import { discardUploaded } from '../immutable.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
-import { api,asClass,finish,perturb,sampleGround,shared,type Scans } from './finish.ts';
+import { api,asClass,finish,perturb,moved,sampleGround,shared,type Scans } from './finish.ts';
+import { dig } from './relief.ts';
 import { drained,inLot,nearestLot,slabTone } from './lots.ts';
 import { Arena,type Lane,type Piece } from '../arena.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
@@ -35,12 +36,14 @@ export class Land {
   private far:T.MeshStandardNodeMaterial;
   private near:T.MeshStandardNodeMaterial;
   private ppm:number;
+  /** Real depth in mud close to the camera, on High. */
+  private deep:boolean;
   private tile:number;
 
   constructor(ctx:ClientContext,h:HeightField,mask:Mask,tone:ArrayBuffer,detail:Scans,lows:Uint8Array){
     this.h=h; this.mask=mask; this.detail=detail;this.lows=lows;
     this.tile=span(ctx);
-    this.ppm=ctx.tier==='high'?20:16;
+    this.ppm=ctx.tier==='high'?20:16;this.deep=shared&&ctx.tier==='high';
     const g=h.fine;
     const base=Uint32Array.from(h.cover,i=>palette[i]);
     this.global=new T.DataTexture(new Uint8Array(base.buffer),g.width,g.height);
@@ -115,7 +118,10 @@ export class Land {
     const bank=asClass(baseId,9);
     const panel=vec2(p.x.add(p.y.mul(.58)),positionWorld.y.sub(p.y.mul(.18)));
     const finishUV=mix(rotated,panel,bank);
-    const tex=sampleGround(this.detail,finishUV,layer,inlay.add(walk).add(bank).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))));
+    // Bare wet soil has real depth close to the camera.
+    const dug=this.deep?dig(this.detail,3,rotated,(m)=>vec2(m.x.sub(m.y.mul(.14)),m.y.add(m.x.mul(.14))),moved(this.detail,rotated),mud,dist):null;
+    const seen=dug?finishUV.add(vec2(dug.shift.x.sub(dug.shift.y.mul(.14)),dug.shift.y.add(dug.shift.x.mul(.14)))):finishUV;
+    const tex=sampleGround(this.detail,seen,layer,inlay.add(walk).add(bank).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))),finishUV);
     const soil=float(1).sub(seam.smoothstep(.08,.43));
     const ground=tex.ground;
     const meadow=soft.mul(terrainId.equal(0).select(1,0));
@@ -156,7 +162,8 @@ export class Land {
     const road=mix(worn,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
       .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
     // Trodden mud: dark, with darker dips.
-    const mire=mix(road,vec3(.105,.077,.052).mul(tex.c.a.mul(.9).add(.45)).mul(mottling),mud.mul(.8));
+    const mire0=mix(road,vec3(.105,.077,.052).mul(tex.c.a.mul(.9).add(.45)).mul(mottling),mud.mul(.8));
+    const mire=dug?mire0.mul(dug.shade).mul(dug.height.smoothstep(0,.75).mul(.45).add(.55)):mire0;
     const abrasion=wear.b.mul(.47).add(stain.a.mul(.42)).add(tex.c.a.mul(.28)).sub(wheel.mul(.08));
     const enamel=paint.mul(abrasion.smoothstep(.35,.55));
     const paintTone=mix(vec3(.72,.69,.596),vec3(.86,.51,.045),yellow).mul(wear.a.mul(.35).add(.79));
@@ -165,10 +172,10 @@ export class Land {
     const gloss=relief.b.max(asphalt.mul(.69)).sub(tar.mul(.14)).sub(wheel.mul(.024)).sub(enamel.mul(.105));
     mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
     mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
-    const height=tex.c.a.add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
+    const height=(dug?mix(tex.c.a,dug.height,dug.deep):tex.c.a).add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095)
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
-    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)));
+    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)));
     return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 

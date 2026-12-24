@@ -1,0 +1,65 @@
+// node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs : the score follows the director, leaves room for silence, and never does it the same way twice in a row.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FORMS, Music } from '../../../src/client/audio/music.ts';
+import { OP } from '../../../src/client/audio/core.ts';
+
+const STEMS = ['bed', 'pulse', 'lead', 'power'], BAR = 2, LEN = 32;
+function orchestra(seed) {
+  let r = seed; const old = Math.random; Math.random = () => ((r = (Math.imul(r ^ (r >>> 15), 1 | r) + 0x6d2b79f5) | 0) >>> 0) / 2 ** 32;
+  const clock = { currentTime: 0 }, voices = Array.from({ length: 16 }, () => null), log = [], slots = [];
+  const cue = (n) => Array.from({ length: n }, () => ({ bar: BAR, len: LEN })), bank = { manifest: { music: { dread: cue(6), approach: cue(5), combat: cue(12), seven: cue(5), theme: cue(3), victory: cue(2), defeat: cue(2) } }, section: async (c, i) => STEMS.map((stem) => ({ stem, slot: slots.push(`${c}/${i}/${stem}`) - 1, seconds: LEN + 1.2 })) };
+  const core = { rate: 48000, say(op, v, ...a) {
+    if (op === OP.start) { voices[v] = { name: slots[a[0]], from: a[1] / 48000, to: a[1] / 48000 + LEN + 1.2, level: a[8] }; log.push(voices[v]); }
+    if (op === OP.aim && voices[v]) voices[v].level = a[0];
+    if (op === OP.stop && voices[v]) voices[v].to = Math.min(voices[v].to, (a[1] ? a[1] / 48000 : clock.currentTime) + a[0] * 3); } };
+  const host = { threat: 0, strength: 0, boss: null, bossDistance: 1e9 }, fight = { heat: 0 };
+  const music = new Music(clock, bank, { host, fight, ctx: { tier: 'high', snapshot: { players: [{ id: 0, stance: 'stand', vehicle: null }] } }, mission: '08-x', me: 0, film: { clear: false } }, core, 0);
+  const heard = () => voices.filter((v) => v && v.from <= clock.currentTime && v.to > clock.currentTime && v.level > 0.004);
+  const run = async (seconds, each) => { for (const end = clock.currentTime + seconds; clock.currentTime < end - 1e-6;) { clock.currentTime += 1 / 20; music.update(1 / 20); await null; await null; each?.(heard()); } };
+  return { clock, music, host, fight, heard, log, run, done: () => { Math.random = old; } };
+}
+const ofStem = (list, stem) => list.filter((v) => v.name.endsWith(stem));
+
+test('build holds back, the peak has everything, the fade lets go, the rest is quiet: eight rounds, five games', async () => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const o = orchestra(seed * 7919), { music, host, fight } = o, forms = { build: [], peak: [], fade: [], rest: [] }, act = (m) => { music.mood = m; forms[m].push(music.form[m]); };
+    let gaps = 0, silent = 0, all = 0;
+    for (let round = 0; round < 8; round++) {
+      act('build'); host.strength = 12; host.threat = 0.7; fight.heat = 0;
+      await o.run(12); fight.heat = 0.35; host.threat = 1.8;
+      let power = 0; await o.run(12, (h) => { power = Math.max(power, ...ofStem(h, 'power').map((v) => v.level), 0); });
+      assert.ok(power < 0.02, `power is held back while it builds (${power})`);
+      act('peak'); fight.heat = 0.9; host.threat = 3;
+      let empty = 0; await o.run(3.8, (h) => { if (!h.length) empty += 1 / 20; });
+      if (music.form.peak === 'gap') { gaps++; assert.ok(empty > BAR * 0.6 && empty < BAR * 1.4, `one bar of nothing: ${empty.toFixed(2)} s`); } else assert.ok(empty < 0.2, `${music.form.peak}: ${empty}`);
+      await o.run(2); assert.ok(ofStem(o.heard(), 'power').some((v) => v.level > 0.35), `${music.form.peak}: everything plays`);
+      act('fade'); fight.heat = 0.25; host.threat = 0.4; host.strength = 3;
+      await o.run(6); assert.ok(!ofStem(o.heard(), 'power').some((v) => v.level > 0.05), 'the great drums stop first');
+      fight.heat = 0; host.threat = 0; await o.run(14); assert.equal(o.heard().filter((v) => /combat|seven/.test(v.name)).length, 0, `${music.form.fade}: it has ended`);
+      act('rest'); host.strength = 0;
+      let quiet = 0, now = 0; await o.run(32, (h) => { all++; if (!h.length) { silent++; now += 1 / 20; quiet = Math.max(quiet, now); } else now = 0; });
+      assert.ok(quiet > 3, `${music.form.rest}: ${quiet.toFixed(1)} s with nothing but the place`);
+    }
+    for (const [m, list] of Object.entries(forms)) { for (let i = 1; i < list.length; i++) assert.notEqual(list[i], list[i - 1], m); assert.ok(new Set(list).size === FORMS[m].length, `${m}: ${list}`); }
+    assert.ok(gaps); assert.ok(silent / all > 0.3 && silent / all < 0.9, `silent for ${Math.round((silent / all) * 100)}% of the rests`);
+    // No section comes back until two others have been heard.
+    const last = {}; for (const v of ofStem(o.log, 'bed')) { const [c, i] = v.name.split('/'); const l = (last[c] ??= []); assert.ok(!l.slice(-2).includes(i), `${c}/${i} again`); l.push(i); }
+    o.done();
+  }
+});
+test('hush: nothing plays, however loud the fight, and then it is back', async () => {
+  const o = orchestra(3); o.host.threat = 3; o.fight.heat = 0.9; await o.run(8); assert.ok(o.heard().length);
+  o.music.hush(5); await o.run(1); let n = 0; await o.run(3.8, (h) => { n += h.length; }); assert.equal(n, 0); await o.run(2); assert.ok(o.heard().length); o.done();
+});
+test('what they want colours the score, and only for a while', async () => {
+  const loud = async (what, after = 3) => { const o = orchestra(11); o.music.mood = 'build'; o.host.threat = 3; o.host.strength = 14; o.fight.heat = 0.75; await o.run(12); o.music.mood = 'peak'; await o.run(10); if (what) o.music.goal(what); await o.run(after); const db = (s) => 20 * Math.log10(ofStem(o.heard(), s).reduce((a, v) => a + v.level, 0) + 1e-6), r = { pulse: db('pulse'), power: db('power'), bed: db('bed') }; o.done(); return r; };
+  const plain = await loud(''), hold = await loud('hold'), steal = await loud('steal'), kill = await loud('kill');
+  assert.ok(hold.power < plain.power - 2 && hold.bed > plain.bed, JSON.stringify({ plain, hold })); assert.ok(steal.pulse - steal.bed > plain.pulse - plain.bed + 5, 'a thief is all legs'); assert.ok(kill.power > hold.power + 3);
+  const later = await loud('hold', 30), same = await loud('', 30); assert.ok(Math.abs(later.power - same.power) < 1.5, 'half a minute later it is forgotten');
+});
+test('when they leave, the score leaves; for a call the drums step back; a broken band takes the weight away', async () => {
+  const o = orchestra(5); o.host.threat = 2; o.host.strength = 9; o.fight.heat = 0.6; o.music.mood = 'build'; await o.run(20); assert.ok(o.heard().length); o.fight.heat = 0; o.host.threat = 0; o.host.strength = 0; o.music.goal('leave'); await o.run(4.5); let n = 0; await o.run(3, (h) => { n += h.length; }); assert.equal(n, 0); o.done();
+  const p = orchestra(7), power = () => ofStem(p.heard(), 'power').reduce((a, v) => a + v.level, 0); p.host.threat = 3; p.fight.heat = 0.9; p.music.mood = 'peak'; await p.run(12); const full = power(); assert.ok(full > 0.35);
+  p.music.listen(1.6); await p.run(0.5); assert.ok(power() < full * 0.5); await p.run(2); assert.ok(power() > full * 0.8); p.music.relief(); await p.run(1); assert.ok(power() < full * 0.4); await p.run(8); assert.ok(power() > full * 0.8); p.done();
+});
