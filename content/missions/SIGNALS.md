@@ -60,11 +60,13 @@ Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/c
 | Signal | What happens |
 |---|---|
 | life/car | The key: a car 14 m further on blinks and sounds for five seconds. Three men go there. |
+| life/car/answers | The same, sent from where that car stands. |
 | life/car/chirps | One has leaned on a car. It blinks and sounds three times. |
 | life/car/spoiled | The three run. |
 | life/sleeper/stirs | The sleeper on the stairs moves. Somebody in socks stands still. |
 | life/sleeper/spoiled | He wakes and runs. A door shuts. |
 | life/monitor | A voice out of the pram downstairs. He goes to look and rocks it. |
+| life/monitor/speaks | The same, sent from the pram. |
 | life/door/open, /shut, /wedged | Somebody holds the door, has let go, has jammed it. |
 | life/door/through | They have carried her out. |
 | life/door/spoiled | A shot. The door shuts from inside. |

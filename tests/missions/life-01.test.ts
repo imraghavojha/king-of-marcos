@@ -71,6 +71,7 @@ test('cars: the key calls all three away, twice, and whoever comes close or shoo
     assert.ok(men(r, 'car').every((i) => flat([r.g.s.army.view.x[i], 0, r.g.s.army.view.z[i]], life.CARS[2]) > 6), 'they did not come back');
   }
   assert.equal(r.g.s.counters['found/car'], undefined);
+  assert.ok(r.events.some((e) => e.type === 'mission' && e.phase === 'life/car/answers' && e.at && flat(e.at, life.CARS[2]) < 1), 'it is not heard from the car');
   for (const how of ['close', 'shot'] as const) {
     const q = start(), at = from(life.CARS[0], -5.2, -4.2);
     if (how === 'close') tick(q, 1, [at]); else { tick(q, 1, [from(life.CARS[0], 14, 14)]); shoot(q, from(life.CARS[0], 14, 14)); }
@@ -94,6 +95,9 @@ test('sleeper: whoever creeps gets past him, whoever runs does not, and a noise 
   assert.equal(said(low, 'sleeper/spoiled'), 0); assert.equal(men(low, 'sleeper').length, 1);
   assert.equal(said(high, 'sleeper/stirs'), 1); assert.equal(said(high, 'sleeper/spoiled'), 1);
   tick(high, 12, [FAR]); assert.equal(men(high, 'sleeper').length, 0); assert.equal(note(high, 'socks'), undefined);
+  // Walked past at the pace of this act, as people do who have seen nothing: he moves at most.
+  const walk = start(); tick(walk, 3, [STAIR]); walk.g.s.players[0].position = [...two(-4.6, 10.4)]; { const d = [two(0, 1)[0] - two(0, 0)[0], two(0, 1)[2] - two(0, 0)[2]]; tick(walk, 5, [], 0, Math.atan2(-d[0], -d[1]), 1); }
+  assert.ok(flat(walk.g.s.players[0].position, STAIR) > 5); assert.equal(said(walk, 'sleeper/spoiled'), 0);
   // The one in socks stands still while he stirs.
   const q = start(); tick(q, 8, [FAR]); q.g.runtime.act({ signal: 'life/sleeper/stirs' }); tick(q, 1, [FAR]);
   const a = note(q, 'socks')!; tick(q, 0.6, [FAR]); const b = note(q, 'socks')!;

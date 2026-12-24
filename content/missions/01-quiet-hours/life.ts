@@ -88,6 +88,16 @@ function way(from: number, points: readonly Vec3[], start: Vec3, pace: number, g
   return points.map((p, i): Leg => { const leg: Leg = [t, i === points.length - 1 ? then : gait, p, i === points.length - 1 ? look : undefined, pace, gait]; t += Math.hypot(p[0] - last[0], p[2] - last[2]) / pace; last = p; return leg; });
 }
 
+/** A signal with its place, so that it is heard from where it happens. */
+const tell = (c: C, signal: string, at: Vec3) => { const g = host(c); g.events.push({ type: 'mission', id: g.mission.id, phase: 'life/' + signal, at: [...at] }); };
+/** True in the tick in which a thing that can be used again has been used. */
+function pressed(c: C, id: Id) {
+  const at = host(c).s.told.find((m) => m.id === 'life/' + id)?.at, key = 'life/pressed/' + id;
+  if (at === undefined || c.counters[key] === at) return false;
+  c.counters[key] = at;
+  return true;
+}
+
 // ---- 1. The cars. Three of them have found out that a car answers when it is leaned on, and do not know which one will be next.
 export const CAR_ROUND = 34;
 /** The light and the horn of each car, 0 to 1, at this moment. */
@@ -96,16 +106,17 @@ export function honks(k: Clock, car: number): number {
   return t >= 0 && t < (car === 2 ? 5.4 : 2.7) && t % 0.9 < 0.5 ? 1 : 0;
 }
 function car(c: C, k: Clock) {
+  if (pressed(c, 'car')) tell(c, 'car/answers', CARS[2]);
   const t = k.t % CAR_ROUND, called = k.age('life/car');
   if (over(k, 'car') >= 0) return leave(c, 'life/car', [[3472, -32.5, -277], [3464, -32.5, -268], [3452, -32.7, -262]], 4.2);
-  if (hurt(c, 'life/car') || bang(c, CARS[0], 55) || seen(c, nose(0), 5) || seen(c, nose(1), 5)) return c.act({ signal: 'life/car/spoiled' });
+  if (hurt(c, 'life/car') || bang(c, CARS[0], 55) || seen(c, nose(0), 5) || seen(c, nose(1), 5)) return tell(c, 'car/spoiled', CARS[0]);
   if (called >= 0 && called < 31) {
     // Heads first. Then all three of them, one behind the other, and nobody wants to be the first who touches it.
     for (const n of [0, 1, 2]) play(c, 'life/car', n, [[0, 'duck', undefined, CARS[2]], [0.9 + n * 0.5, n ? 'stand' : 'point', nose(2, n * 0.95 - 0.95, n ? 3.9 : 3.1), CARS[2]], [13, 'talk', undefined, CARS[2]], [16 + n, 'work', undefined, CARS[2]], [20, n ? 'pray' : 'work', undefined, CARS[2]]], called);
     return;
   }
   const last = k.age('life/car/chirps');
-  if (t >= 12 && t < 13 && (last < 0 || last > 5) && cast(c, 'life/car').length === 3) c.act({ signal: 'life/car/chirps' });
+  if (t >= 12 && t < 13 && (last < 0 || last > 5) && cast(c, 'life/car').length === 3) tell(c, 'car/chirps', CARS[1]);
   // In the mirror of this one there is a face. It is the same face for both of them.
   play(c, 'life/car', 0, [[0, 'work', nose(0), CARS[0]], [6, 'point', undefined, CARS[0]], [12.4, 'stand', undefined, CARS[1]], [13.4, 'stand', nose(1, 0.9), CARS[1]], [20, 'talk', undefined, nose(1)], [25, 'work', nose(0), CARS[0]]], t);
   play(c, 'life/car', 1, [[0, 'stand', nose(0, 0.95), CARS[0]], [6, 'work', undefined, CARS[0]], [12.6, 'duck', undefined, CARS[1]], [14.4, 'stand', nose(1, -0.95), CARS[1]], [22, 'point', undefined, CARS[1]], [26.5, 'talk', nose(0, 0.95), nose(0)]], t);
@@ -131,12 +142,13 @@ export function sleeps(k: Clock) {
   return over(k, 'sleeper') >= 0 ? 'gone' : talk >= 0 && talk < 27 ? 'led' : 'asleep';
 }
 function sleeper(c: C, k: Clock) {
+  if (pressed(c, 'monitor')) tell(c, 'monitor/speaks', PRAM);
   if (over(k, 'sleeper') >= 0) return leave(c, 'life/sleeper', [two(-4.4, 12.4), two(-4.4, 21.6), two(-4, 28), two(4, 40)], 4.4);
   const n = c.counters, now = sleeps(k), loud = steps(c.players, SLEEPER);
   n['life/stir'] = now === 'asleep' ? Math.max(0, (n['life/stir'] ?? 0) + (loud ? loud : -0.35) / 30) : 0;
   if (hurt(c, 'life/sleeper') || bang(c, SLEEPER, 45) || n['life/stir'] >= 1 || (now === 'led' && k.age('life/monitor') > 1 && cast(c, 'life/sleeper').some((i) => { const v = host(c).s.army.view; return seen(c, [v.x[i], v.y[i], v.z[i]], 3.2); })))
-    return c.act({ signal: 'life/sleeper/spoiled' });
-  if (n['life/stir'] > 0.4 && (k.age('life/sleeper/stirs') < 0 || k.age('life/sleeper/stirs') > 3)) c.act({ signal: 'life/sleeper/stirs' });
+    return tell(c, 'sleeper/spoiled', SLEEPER);
+  if (n['life/stir'] > 0.4 && (k.age('life/sleeper/stirs') < 0 || k.age('life/sleeper/stirs') > 3)) tell(c, 'sleeper/stirs', SLEEPER);
   const stirs = k.age('life/sleeper/stirs');
   if (now === 'led') {
     // Somebody has spoken out of the pram. There is nobody in it. He rocks it all the same.
@@ -203,35 +215,28 @@ function door(c: C, k: Clock) {
   const open = k.age('life/door/open'), shut = k.age('life/door/shut');
   if (k.age('life/door/spoiled') >= 0) return;
   if (k.age('life/door/through') < 0) {
-    if (bang(c, DOOR, 30)) { c.act({ signal: 'life/door/spoiled' }); c.act({ setProp: 'life/door', active: false }); }
-    else if (open >= OUT && (shut < 0 || shut > open)) { c.act({ signal: 'life/door/through' }); c.act({ reward: 'heal', at: two(14.6, -12.2, 2) }); }
+    if (bang(c, DOOR, 30)) { tell(c, 'door/spoiled', DOOR); c.act({ setProp: 'life/door', active: false }); }
+    else if (open >= OUT && (shut < 0 || shut > open)) { tell(c, 'door/through', DOOR); c.act({ reward: 'heal', at: two(14.6, -12.2, 2) }); }
   } else if (k.age('life/door/through') > 5 && c.prop('life/door')?.active) c.act({ setProp: 'life/door', active: false });
 }
 
 // ---- 5. The chalk. Four people live here, and somebody has got to the fourth.
 function chalk(c: C, k: Clock) {
   // Wiped off, they are there again the next time the world has changed. He counts five now: he has heard the dogs.
-  if (c.id === 'armed' && k.age('life/chalk') > 60 && k.age('life/chalk/again') < 0 && c.players.every((p) => Math.hypot(p.position[0] - CHALK[0].at[0], p.position[2] - CHALK[0].at[2]) > 25)) c.act({ signal: 'life/chalk/again' });
+  if (c.id === 'armed' && k.age('life/chalk') > 60 && k.age('life/chalk/again') < 0 && c.players.every((p) => Math.hypot(p.position[0] - CHALK[0].at[0], p.position[2] - CHALK[0].at[2]) > 25)) tell(c, 'chalk/again', CHALK[0].at);
 }
 
 // ---- 6. The only star in this fog. The power has gone, and they have found the one string that has a battery.
 export const STAR_ROUND = 48;
 export const dark = (k: Clock) => { const off = k.age('life/star/off'), on = k.age('life/star/on'); return off >= 0 && (on < 0 || off < on); };
-/** True in the tick in which a thing that can be used again has been used. */
-function pressed(c: C, id: Id) {
-  const at = host(c).s.told.find((m) => m.id === 'life/' + id)?.at, key = 'life/pressed/' + id;
-  if (at === undefined || c.counters[key] === at) return false;
-  c.counters[key] = at;
-  return true;
-}
 function star(c: C, k: Clock) {
   const g = group('star', c.id), ring = [by(STAR, 2.6, 1.9), by(STAR, 3.2, -1.2), by(STAR, -0.9, 3.3)], off = k.age('life/star/off');
-  if (pressed(c, 'star')) c.act({ signal: dark(k) ? 'life/star/on' : 'life/star/off' });
+  if (pressed(c, 'star')) tell(c, dark(k) ? 'star/on' : 'star/off', STAR);
   if (ended(c, k, 'star', g, STAR, c.id === 'home' ? 45 : 22)) return leave(c, g, [by(STAR, 6, 8), by(STAR, -2, 22), by(STAR, -14, 30)], 4.2);
   if (!cast(c, g).length) return;
   if (dark(k)) {
     // Nobody says a word at first. Then all three do. In the end one of them finds the switch himself.
-    if (off > 15 && mended(c, g)) return c.act({ signal: 'life/star/on' });
+    if (off > 15 && mended(c, g)) return tell(c, 'star/on', STAR);
     play(c, g, 0, [[0, 'duck', undefined, STAR], [2, 'stand', undefined, STAR], [6, 'shout', undefined, STAR], [11, 'work', by(BOX, 0.5, 0.7), BOX]], off);
     play(c, g, 1, [[0, 'stand', undefined, STAR], [4, 'pray', undefined, STAR]], off);
     play(c, g, 2, [[0, 'stand', undefined, ring[0]], [3, 'talk', undefined, ring[0]], [7, 'point', undefined, BOX]], off);
@@ -248,7 +253,7 @@ const mended = (c: C, g: string) => { const v = host(c).s.army.view, [i] = cast(
 // ---- 7. A cooking fire, exactly between two white lines. They have swept up. It has been given a notice all the same.
 function fire(c: C, k: Clock) {
   if (pressed(c, 'fire')) c.act({ reward: 'heal', at: by(FIRE, -1.5, -1.3) });
-  if (c.used('life/pot') && k.age('life/fire/spoiled') < 0) { c.act({ signal: 'life/fire/spoiled' }); c.act({ setProp: 'life/fire', active: false }); }
+  if (c.used('life/pot') && k.age('life/fire/spoiled') < 0) { tell(c, 'fire/spoiled', FIRE); c.act({ setProp: 'life/fire', active: false }); }
 }
 
 // ---- 8. The ice machine. Two in a queue of two. One of them has understood it.
@@ -270,7 +275,7 @@ function ice(c: C, k: Clock) {
     return;
   }
   const falls = k.age('life/ice/falls');
-  if (((t >= 12 && t < 12.5) || (t >= 19 && t < 19.5)) && (falls < 0 || falls > 3)) c.act({ signal: 'life/ice/falls' });
+  if (((t >= 12 && t < 12.5) || (t >= 19 && t < 19.5)) && (falls < 0 || falls > 3)) tell(c, 'ice/falls', ICE);
   play(c, g, 0, [[0, 'work', first, ICE], [4, 'talk', undefined, waits], [12.3, 'duck', undefined, ICE], [14, 'stand', undefined, ICE], [17, 'work', undefined, ICE], [19.8, 'cheer', undefined, ICE], [22.5, 'pray', undefined, ICE], [26, 'stand', undefined, ICE]], t);
   play(c, g, 1, [[0, 'stand', waits, ICE], [4.5, 'point', undefined, ICE], [8, 'work', second, ICE], [12.6, 'talk', undefined, first], [15, 'point', undefined, ICE], [20.4, 'cheer', undefined, first], [24, 'stand', waits, ICE]], t);
 }
@@ -314,13 +319,13 @@ export function dweller(k: Clock): Folk | null {
 function lamp(c: C, k: Clock) {
   if (pressed(c, 'lamp')) c.act({ reward: 'ammo', at: by(LAMP, 0.9, 1.6, 0.1) });
   if (k.age('life/lamp/spoiled') >= 0) return;
-  if (c.used('life/bulb')) { c.act({ signal: 'life/lamp/spoiled' }); return c.act({ setProp: 'life/lamp', active: false }); }
+  if (c.used('life/bulb')) { tell(c, 'lamp/spoiled', LAMP); return c.act({ setProp: 'life/lamp', active: false }); }
   const last = k.age('life/lamp/trips');
   if (last >= 0 && last < 7) return;
   const { army } = host(c).s, v = army.view, here: number[] = [];
   for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && Math.hypot(v.x[i] - LAMP[0], v.z[i] - LAMP[2]) < 10 && Math.abs(v.y[i] - LAMP[1]) < 4) here.push(i);
   if (!here.length && !c.near(LAMP, 8)) return;
-  c.act({ signal: 'life/lamp/trips' });
+  tell(c, 'lamp/trips', LAMP);
   // Turned the right way it goes on in their faces. That costs them a second.
   if (k.age('life/lamp') >= 0) for (const i of here) if (!v.pose[i] && !army.boss[i] && !army.dazed[i] && !army.stun[i]) army.dazed[i] = army.dazedFor[i] = 30;
 }
@@ -333,7 +338,7 @@ function ended(c: C, k: Clock, id: Id, g: string, at: Vec3, shy: number) {
   if (k.age(`life/${id}/spoiled`) >= 0 || c.id === 'run') return true;
   if (!hurt(c, g) && !bang(c, at, shy)) return false;
   // What nobody has begun cannot be ended.
-  if (cast(c, g).length || hurt(c, g)) c.act({ signal: `life/${id}/spoiled` });
+  if (cast(c, g).length || hurt(c, g)) tell(c, id + '/spoiled', at);
   return false;
 }
 const men: Partial<Record<Id, [UnitId, Vec3, number][]>> = {
