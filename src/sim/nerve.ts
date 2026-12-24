@@ -463,8 +463,9 @@ export function nerveTick(g: Game) {
     }
     if (a.startle[i]) {
       if (--a.startle[i]) continue;
-      // Someone being thrown about reacts once he has his feet again.
-      if (a.stun[i] || a.climb[i] || a.vy[i]) {
+      // Someone being thrown about reacts once he has his feet again. A posed man who was hit gets up first
+      // and staggers then, because in a pose nothing counts his stun down.
+      if (b.pose[i] ? a.thrown[i] || a.dazed[i] : a.stun[i] || a.climb[i] || a.vy[i]) {
         a.startle[i] = 2;
         continue;
       }

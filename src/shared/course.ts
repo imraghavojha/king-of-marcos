@@ -31,6 +31,8 @@ export interface Cue {
   at?: Vec3;
   /** 0 to 1: 0.2 a window, 0.5 a truck, 1 a storey of a building. Default 0.5. */
   energy?: number;
+  /** The same for dust and chips alone. Indoors 0 to 0.3, or nobody sees what happens. Default `energy`. */
+  dust?: number;
 }
 /** Where a piece is `t` seconds after its start, measured from where it was built. */
 export interface Key {
@@ -154,6 +156,8 @@ export interface CourseState {
   /** Edges and lines that cannot be used, by id. */
   shut: string[];
   /** What carries people off along which line, at which tick, and whom. Without `near` everybody. */
+  /** How often somebody has just failed at this step. Every time the lips catch him from further away. */
+  mercy?: number;
   /** Where the big moment is, for the camera. */
   gaze?: Gaze;
   sweeps: { on: number; at: number; near?: Vec3; radius: number }[];
@@ -478,6 +482,10 @@ export class Course {
     }
     const l = Math.hypot(ox, oz) || 1, length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     return { a, b, ox: ox / l, oz: oz / l, length, tx: (b[0] - a[0]) / length, ty: (b[1] - a[1]) / length, tz: (b[2] - a[2]) / length };
+  }
+  /** Does this line begin in the air: in a vehicle, or at the end of another one? */
+  hangs(id: string) {
+    return !!this.def.pieces?.some((p) => p.aboard === id) || !!this.def.lines?.some((l) => l.next === id);
   }
   /** Points of a line at this tick, with the distance along it at each. */
   line(i: number, tick = this.now) {

@@ -52,8 +52,8 @@ export const decal:DecalSink=({kind,position,radius,seed,yaw})=>{
     for(let i=-2;i<=2;i++)emit([position[0]+i*radius*.32*Math.sin(yaw),position[1],position[2]+i*radius*.32*Math.cos(yaw)],radius*.48);
   }else emit(position,radius*2);
 };
-export function finish(m:T.MeshStandardNodeMaterial,height:Node,porosity:number,puddles:number){
-  if(shared)return api.surface(m,{height,porosity,puddles,snow:1});
+export function finish(m:T.MeshStandardNodeMaterial,height:Node,porosity:number,puddles:number,seep?:number|Node,basin?:Node){
+  if(shared)return api.surface(m,{height,porosity,puddles,snow:1,seep,basin});
   // The standalone comparison rig has no sky-open map or decal pass.
   const rain=previewWet.mul(float(.33).add(float(1).sub(height).mul(.52)));
   m.colorNode=mix((m.colorNode as Node).mul(float(1).sub(rain.mul(.51))),vec3(.81,.82,.83),previewSnow);

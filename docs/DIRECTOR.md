@@ -1,6 +1,6 @@
 # The director: what comes, why, and what it has learned
 
-Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **design, not built.** Built so far is the rhythm (build, peak, fade, rest), the way in out of sight, announced specials, gifts. All of that stays. Owner: `src/sim/director.ts`. Models: Left 4 Dead (rhythm), Metal Gear Solid V (the enemy buys helmets because you shoot heads), Alien: Isolation (never cheats, only hears).
+Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **step 1 of section 9 is built** (sections 1, 5, 6 and the switches `goals`, `bands`, `things`, `encounter`), steps 2 and 3 are not. When: `src/sim/director.ts`. What: `src/sim/choice.ts`. How well: `src/sim/difficulty.ts`. Models: Left 4 Dead (rhythm), Metal Gear Solid V (the enemy buys helmets because you shoot heads), Alien: Isolation (never cheats, only hears).
 
 ## 1. An encounter is a sentence
 
@@ -93,6 +93,7 @@ The crew changes the sentence, not the arithmetic. Today one more player means 5
 
 - **One:** one band, one goal. Somebody always leaves a gap. No goal that needs two hands.
 - **Two:** `cut` becomes possible. If one is down, a band may guard him instead of finishing him.
+- **One, on hard:** a second group may already wait on the way while the first comes.
 - **Three:** a second front with another goal, 90° or more away from the first.
 - **Four:** two things to protect at once, or one band only for whoever is alone.
 
