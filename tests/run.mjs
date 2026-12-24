@@ -16,6 +16,9 @@ const quick = flag('--quick'), table = flag('--table'), reverse = flag('--revers
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
 const LIMIT = 240_000;
+/** A test file runs in a process of its own below the one started here. Both have to go, or the inner one goes on for ever and holds the place of the next. */
+const running = new Set(), end = (pid) => { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone already */ } };
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { running.forEach(end); process.exit(1); });
 /** Seconds of work a part of a long file should hold. */
 const PART = 25;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
@@ -42,12 +45,13 @@ const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TA
 files.sort();
 
 const run = (command, list, more = {}) => new Promise((done) => {
-  const began = performance.now(), child = spawn(command, list, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...more } });
+  const began = performance.now(), child = spawn(command, list, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...more }, detached: true });
+  running.add(child.pid);
   let text = '', late = false;
   child.stdout.on('data', (d) => (text += d));
   child.stderr.on('data', (d) => (text += d));
-  const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, LIMIT);
-  child.on('close', (code) => { clearTimeout(timer); done({ code, text, late, seconds: (performance.now() - began) / 1000 }); });
+  const timer = setTimeout(() => { late = true; end(child.pid); }, LIMIT);
+  child.on('close', (code) => { clearTimeout(timer); running.delete(child.pid); done({ code, text, late, seconds: (performance.now() - began) / 1000 }); });
 });
 /** Names and reasons in a TAP report. When a group failed, those of the first test inside it that did: "1 subtest failed" helps nobody. */
 function read(file, { code, text, late, seconds }) {
