@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter } from './state.ts';
 import { stare } from './lure.ts';
 import { alertOne } from './nerve.ts';
-import { fit } from '../shared/stride.ts';
+import { fit, glimpse } from '../shared/stride.ts';
 
 // How sure a man is that there is somebody, from 0 to 100. Only men who still do what
 // they were told to do, in poses, have anything to find out.
@@ -82,7 +82,7 @@ export function witsTick(g: Game) {
       continue;
     }
     // Calm men are told to mind their business, and only look.
-    const now = (a.wits[i] = Math.min(a.calm[i] ? WITS.over - 1 : a.unrest[i] ? WITS.call - 1 : WITS.sure, before + Math.round(gain))),
+    const now = (a.wits[i] = Math.min(a.calm[i] ? WITS.over - 1 : a.unrest[i] ? WITS.call - 1 : WITS.sure, before + Math.round(gain * glimpse(Math.hypot(who.velocity[0], who.velocity[2]), who.stance === 'crouch')))),
       at: Vec3 = [who.position[0], who.position[1], who.position[2]];
     if (now >= WITS.sure) {
       counter(s, 'wits/alarm');

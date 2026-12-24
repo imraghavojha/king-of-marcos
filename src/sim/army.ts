@@ -34,7 +34,7 @@ import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
-import { fit, heed, storm } from '../shared/stride.ts';
+import { fit, heed, storm, stretch } from '../shared/stride.ts';
 import { gait } from '../shared/gait.ts';
 import { carryOn, face, gear, keep, legs, nearing, went } from './legs.ts';
 
@@ -359,6 +359,9 @@ function select(g: Game) {
   c.count = Math.min(ACTIVE, sum);
   return sum;
 }
+
+/** The pause between two shots. Whoever runs across the open is out there for longer, and is shot at as often on the way as ever. */
+const between = (ticks: number, p: PlayerState) => (gait.on && p.velocity[0] ** 2 + p.velocity[2] ** 2 > 6 ? Math.round(stretch(ticks)) : ticks);
 
 function strike(g: Game, i: number, p: PlayerState) {
   const a = g.s.army,
@@ -700,9 +703,9 @@ export function armyTick(g: Game) {
             : u === U.netter
               ? 150
               : u === U.crossbowman
-                ? 93
+                ? between(93, s.players[target])
                 : ranged
-                  ? 67
+                  ? between(67, s.players[target])
                   : u === U.penitent
                     ? 15
                     : 29 + (b.look[i] % 14)) - heed(),
@@ -781,7 +784,7 @@ export function armyTick(g: Game) {
       a.hurl[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
       if (!ranged) guard.strike = s.time + Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
-      else if (!e) guard.shot = s.time + Math.round(rule.shots * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
+      else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
       if (ranged || cry)
         g.events.push({
           type: 'rangedWarning',
@@ -1173,7 +1176,7 @@ export function armyTick(g: Game) {
     if (gait.on && gone && !e && !a.detour[i]) {
       // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
       if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
-      else if (!ranged && !panic && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+      else if (!ranged && !panic && !watching && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
     }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a

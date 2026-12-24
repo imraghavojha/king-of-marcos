@@ -142,7 +142,7 @@ test('duel spectators actually wait, a fair win releases them and a gunshot enra
     g.s.kit[0].frame.weaponSlot = 3;
     run(g, 23);
     assert.ok(g.s.duel?.accepted);
-    run(g, later(100) - 66);
+    run(g, later(45) - 11);
     assert.equal(g.s.army.wind[1], 0);
     assert.ok(Math.hypot(g.s.army.view.x[1], g.s.army.view.z[1] + 2.5) > 4);
     wound(g, 0, 190, [0, 1, 0], fair ? 'melee' : 'bullet');

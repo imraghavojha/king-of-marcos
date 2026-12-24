@@ -1,3 +1,4 @@
+import { later } from './clock.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -118,7 +119,7 @@ test('walking through an open side of a damaged deck does not force a climb', ()
   });
   g.world.collapse(g, 6, [0]);
   g.input(0, { ...frame, moveY: 1 });
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < later(24) - 8; i++) {
     const p = g.tick().snapshot.players[0];
     assert.equal(p.position[1], 0);
     assert.notEqual(p.stance, 'mantle');
