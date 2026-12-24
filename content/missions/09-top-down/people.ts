@@ -105,13 +105,34 @@ export function apart(c: C) {
     if (!key.startsWith('apart/')) continue;
     const i = v.id.indexOf(+key.slice(6)), left = c.counters[key]--;
     if (left <= 0 || i < 0 || !(a.hp[i] > 0)) { delete c.counters[key]; continue; }
-    // Wherever there is floor at the same height, each in a direction of his own.
-    for (let k = 0; k < 6; k++) {
-      const turn = v.id[i] * 2.4 + k * 1.05, x = v.x[i] + 0.1 * Math.cos(turn), z = v.z[i] + 0.1 * Math.sin(turn), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+    // Away from whoever is too close, or to a side of his own, wherever there is floor at the same height.
+    let dx = 0, dz = 0, crowd = false;
+    for (let j = 0; j < v.count; j++) {
+      const x = v.x[i] - v.x[j], z = v.z[i] - v.z[j], d = Math.hypot(x, z);
+      if (j === i || !(a.hp[j] > 0) || d > 0.6 || Math.abs(v.y[i] - v.y[j]) > 0.5) continue;
+      crowd = true;
+      const turn = v.id[i] * 2.4, near = 0.6 - d;
+      dx += d > 0.02 ? (x / d) * near : Math.cos(turn);
+      dz += d > 0.02 ? (z / d) * near : Math.sin(turn);
+    }
+    if (!crowd) { delete c.counters[key]; continue; }
+    const way = Math.atan2(dz, dx);
+    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.6]) {
+      const x = v.x[i] + 0.1 * Math.cos(way + turn), z = v.z[i] + 0.1 * Math.sin(way + turn), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
       if (Math.abs(y - v.y[i]) > 0.15) continue;
       [v.x[i], v.y[i], v.z[i]] = [x, y, z];
       break;
     }
+  }
+}
+/** Whoever runs away in here ends on a landing with all the others who ran. Once nobody sees him any more, he has got out. */
+export function fled(c: C) {
+  if (c.tick % 30) return;
+  const { army: a } = host(c).s, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    const key = 'fled/' + v.id[i];
+    if (!(a.hp[i] > 0) || v.pose[i] !== 7 || Math.hypot(...inTower(v.x[i], v.z[i])) > 16) { if (c.counters[key] !== undefined) delete c.counters[key]; continue; }
+    if (!mark(c, key) && since(c, key) > 4 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) { delete c.counters[key]; c.retire(v.id[i]); }
   }
 }
 
