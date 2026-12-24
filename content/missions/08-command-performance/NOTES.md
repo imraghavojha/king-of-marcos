@@ -21,7 +21,7 @@ What it is and why is in PLAN.md. This is what somebody needs who changes it.
 ## Rules
 
 - **He cannot leave a light empty.** Whoever stands at a machine lights the place that belongs to it. He walks in, it turns gold, and only then can the rope be pulled. The marker stays with one machine until it has been used on him. The basis is `src/sim/bosses/herald.ts`; the old patch in `hooks/` is not needed.
-- **The first time is a lesson.** His first blow is held up a second longer, the first of each kind leaves 25 health, and after a hit he does nothing for 2.5 to 4 s. Nothing in a scene takes anybody below 25.
+- **The first time is a lesson.** The bosses' own basis does it: the first of each kind is slower, can be seen from far off, and leaves 25 health. Ours (`gently`) is the pause after a hit, 2.5 to 4 s. Nothing in a scene takes anybody below 25.
 - **Whoever is in costume with empty hands is hit by nobody**, not even from a horse. A drawn gun ends that at once.
 - **When a scene goes wrong only the extras fight.** The rest of the house takes it for the best scene yet.
 - **After the staged death the household runs away.** They have seen dead people get up. It is also why the Herald's fight does not begin with fourteen men around one player.
@@ -31,6 +31,14 @@ What it is and why is in PLAN.md. This is what somebody needs who changes it.
 - **What matters in a big moment is tied to the piece (`on`), not to a place.** The castle leans two metres out of a box that stands still, and then hides it from the lab and from the camera's pull.
 - **From the castle on the back of the stage is closed** (`upstage`). The grid comes down there, and whoever stands beside it sees nothing but one end of it.
 - **Lancers come one at a time**, fourteen seconds apart. Two at once took somebody down in three seconds.
+- **Real swords end when they are beaten.** The next lot comes when few are left on the boards (`coming`), after 14 s at the latest. Crossbows at the foot of a ramp do not count, or everybody waits for them.
+- **After a restart there are fewer men, never weaker ones**, and a wound that he has stays his (a checkpoint at every `castle/up`).
+- **Crossbows on the gantries** (`above`) run fifteen metres in plain sight before they kneel. For a crew two in three carry a shield, so somebody has to take them from the other side. They do not panic, because up there that means over the edge. When it is over they run back and are gone behind the booth.
+- **The rope at the west ramp** (`bolt`) keeps the flap shut while somebody holds it. Alone one jams it in eight seconds. A crew's second lot comes up there.
+- **The post on the causeway** looks at whoever fired last. A friend, a bottle or the water gets one past it.
+- **No director in `herald` and `bridge`.** In the first nobody grew bold while it let people breathe; in the second it filled the shore with up to 43 men.
+- **Once he is beaten the light is outside** (`home` in 08.ts): the stage goes dark, and lanterns lead over the causeway to the bus.
+- **`opens` may be called by whoever draws first.** A gun drawn in the very tick in which a scene began once stopped the game.
 
 ## Traps in the building
 

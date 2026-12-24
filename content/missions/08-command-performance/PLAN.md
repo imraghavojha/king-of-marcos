@@ -19,7 +19,7 @@ The whole island, the water and all four banks are open from the first second to
 | 5 | Storm | Play along. Or don't. | Three cues answered, any way | Acting |
 | 6 | Wood | The second scene | The same | Acting |
 | 7 | Battle | The third scene | The same | Acting |
-| 8 | Swords | With real swords | They have had enough, or 48 s | Fighting with the stage |
+| 8 | Swords | With real swords | Five lots of his men are nearly beaten, or 105 s | Fighting with the stage |
 | 9 | Death | The last scene | **Big moment.** You have died for them, and got up | Big moment |
 | 10 | The Herald | Silence the Herald | Three wounds | Boss |
 | 11 | Fire | Out of there | **Big moment.** The stage has come down, set by set | Big moment |

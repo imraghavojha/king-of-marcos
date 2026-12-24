@@ -9,7 +9,7 @@ import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-per
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
-import { archers, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
+import { archers, company, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -264,9 +264,11 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     let most = 0;
     // The boards and what is under them. The gantries have their own room.
     const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && ['extras', 'company'].includes(a.groups[a.group[i]]) && a.view.y[i] < STAGE + 3).length;
-    for (let i = 0; i < 30 * 95 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
+    for (let i = 0; i < 30 * 115 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
-    step(20);
+    // It begins when somebody looks, and by itself after twelve seconds if nobody does.
+    step(30 * 14, {}, () => c.big !== '');
+    assert.equal(c.big, 'king', crew + ': the last scene does not begin');
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
     const up = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company' && a.view.y[i] > STAGE + 3).map((i) => a.view.id[i]);
     for (let i = 0; i < 30 * 12; i++) { const were = up(); step(1); for (const id of were) { const k = a.view.id.indexOf(id); assert.ok(k < 0 || a.view.y[k] > STAGE + 3, `${crew}: ${id} jumps off the gantry`); } }
@@ -555,6 +557,19 @@ test('whoever goes down after a wound begins again with that wound, and with few
   assert.equal(s.game.runtime.id, 'herald');
   assert.equal(hits(s.game.runtime), 1, 'the wound is gone');
   assert.ok(spent(s.game.runtime, rigs[0].by), 'the first rope hangs there again');
+});
+
+test('every man of his company comes in on a place of his own', () => {
+  for (const crew of [1, 2, 4]) for (const wave of [1, 2]) {
+    const { g, c, step } = evening('herald', crew), a = g.s.army, had = new Set(a.view.id.slice(0, a.view.count));
+    step(5);
+    for (let i = 0; i < a.view.count; i++) had.add(a.view.id[i]);
+    company(c, wave, 7, 3);
+    const at = [...Array(a.view.count).keys()].filter((i) => !had.has(a.view.id[i])).map((i) => [a.view.x[i], a.view.z[i]]);
+    assert.ok(at.length >= 6, `${crew}: ${at.length} men`);
+    // A body is 0.28 m to each side.
+    at.forEach((p, i) => at.forEach((q, k) => assert.ok(k <= i || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.56, `${crew} players, wave ${wave}: two men in one place`)));
+  }
 });
 
 test('crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew', () => {
