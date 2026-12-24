@@ -26,7 +26,7 @@ def party(X, k, sd, j, whole=True, tones=(WHITE, WHITE)):
 
 def label(X, k, sd, j, words):
     """A plate with a word beside a door that is not a bedroom's; upstairs only its number."""
-    s_ = 1 if sd > 0 else -1; Y = X.at(0, X.C1 if sd > 0 else X.C0, 0 if sd > 0 else math.pi); x = s_ * (X.marks[j] + X.marks[j + 1]) / 2; m = X.on(k, x * s_, 7.25); z = X.L[k] + 1.45; Y.box(m, (x - 0.16, -0.075, z), (x + 0.16, -0.06, z + 0.13), MAROON, "y+"); small(m, words, Y(x, -0.076, z + 0.065 - 0.02), 0.045, CREAM, Y.way(1, 0), fit=0.28) if k == 0 else number(m, Y, x, -0.077, z + 0.03, f"{k + 1}{90 + j % 10}", 0.07)
+    s_ = 1 if sd > 0 else -1; Y = X.at(0, X.C1 if sd > 0 else X.C0, 0 if sd > 0 else math.pi); x = s_ * (X.marks[j] + X.marks[j + 1]) / 2; m = X.on(k, x * s_, 7.25); z = X.L[k] + 1.45; Y.box(m, (x - 0.16, -0.075, z), (x + 0.16, -0.06, z + 0.13), MAROON, "y+"); small(m, words, Y(x, -0.076, z + 0.065 - 0.02), 0.045, CREAM, Y.way(1, 0), fit=0.28) if k == 0 else sheet(m, Y, x - 0.12, z + 0.05, x + 0.06, z + 0.08, -0.077, CREAM)
 
 UTIL = ("LINEN", "TRASH", "POWER", "STORE", "MOPS")
 def corridor(X, k):
@@ -41,9 +41,9 @@ def corridor(X, k):
             if key in USE:
                 X.corridor_bay(k, sd, u0, u1, door, None, open_=True, opening=1 if sd * s_ > 0 else -1); label(X, k, sd, j, "LAUNDRY"); party(X, k, sd, j); party(X, k, sd, j + 1); continue
             if sd > 0 and reach(X, um) < 14: X.corridor_bay(k, sd, u0, u1, um + 0.9 if w > 4 else um + 0.7, None); label(X, k, sd, j, UTIL[(j + k) % 5]); continue
-            if key not in OPEN: X.corridor_bay(k, sd, u0, u1, door, number_(X, k, sd, j) if (j + k + (sd > 0)) % 2 or k == 0 else "card"); continue
+            if key not in OPEN: X.corridor_bay(k, sd, u0, u1, door, number_(X, k, sd, j) if (j + 2 * k + (sd > 0)) % 4 == 0 else "card"); continue
             s_, joined = OPEN[key]; door = um + s_ * (w / 2 - 0.66); X.corridor_bay(k, sd, u0, u1, door, number_(X, k, sd, j), open_=True, opening=(1 if s_ > 0 else -1) * (1 if sd > 0 else -1)); R, w, d, o = room_frame(X, sd, j); seed = (k * 53 + j * 17 + (sd > 0) * 7 + ord(X.name)) % 97; kind = kind_of(X, k, sd, j)
-            m, a, e, v = rooms.shell(R, k, z, c, w, d, s_ * o, joined, shut_=kind == "strip" and seed % 2 == 0); rooms.closet(R, m, a, e, v, z, seed, kind) if a is not None else None; party(X, k, sd, j, not (joined and s_ > 0)); party(X, k, sd, j + 1, not (joined and s_ < 0))
+            m, a, e, v = rooms.shell(R, k, z, c, w, d, s_ * o, joined, shut_=kind == "strip" and seed % 4 != 1); rooms.closet(R, m, a, e, v, z, seed, kind) if a is not None else None; party(X, k, sd, j, not (joined and s_ > 0)); party(X, k, sd, j + 1, not (joined and s_ < 0))
             if joined and s_ < 0: B_ = X.at(u1, 0.3) if sd < 0 else X.at(u1, reach(X, um) - 0.3, math.pi); half_ = w / 2 - 0.38; rooms.bath(B_, X.on(k, u1 - 0.1, 5.4 if sd < 0 else 9), -half_, half_, d, z, seed, used=kind != "strip")
             elif not joined: q = sorted((-s_ * o * 0.38, -s_ * o * (w / 2 - 0.06))); rooms.bath(R, X.on(k, um, 5.4 if sd < 0 else 9), *q, d, z, seed, False)
             rooms.fill(R, k, z, w, s_ * o, kind, seed, circuit=f"{X.name}{k}")

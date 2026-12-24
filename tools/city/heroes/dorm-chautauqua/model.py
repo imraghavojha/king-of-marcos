@@ -39,9 +39,11 @@ MIDDLE = {"n": 5, "s": 6}
 for X, turn in ((N, 0), (E, 1), (S, 2), (W, 1)):
     for k in range(len(X.L) - 1):
         for i, (sd, j) in enumerate(pairs(X)):
-            if (i + 2 * k + turn) % 3 == 0 and (k or i % 2 == 0) and not (k > 1 and (i * 3 + k) % 7 == 0): OPEN[X.name, k, sd, j], OPEN[X.name, k, sd, j + 1] = (-1, True), (1, True)
+            if (i + 2 * k + turn) % 3 == 0 and (k or i % 2 == 0) and not (k > 1 and (i * 3 + k) % 4 == 0): OPEN[X.name, k, sd, j], OPEN[X.name, k, sd, j + 1] = (-1, True), (1, True)
         for j in range(len(X.marks) - 1):
             if (X.name, k, -1, j) not in OPEN and reach(X, (X.marks[j] + X.marks[j + 1]) / 2) < 14 and j != MIDDLE.get(X.name) and (j + k + turn) % 3 == 1 and k: OPEN[X.name, k, -1, j] = (1, False)
+for n_, k, sd, j in (("s", 5, 1, 3), ("s", 6, 1, 10), ("s", 4, 1, 1), ("n", 3, 1, 7), ("s", 2, -1, 1)): del OPEN[n_, k, sd, j], OPEN[n_, k, sd, j + 1]  # enough is enough: about one door in three opens, shared rooms counted
+OPEN["e", 5, -1, 1], OPEN["e", 5, -1, 2] = (-1, True), (1, True)
 seen = lambda X, k, sd, j: (X.name, k, sd, j) in OPEN or j == MIDDLE.get(X.name)
 
 # ---- Outer walls. An arcade of red-brown brick, buff brick over it, cream panels at the top; the long bays step forward under strips of tile.
@@ -90,11 +92,11 @@ def floors(X):
             if j in (1, 2): sheet(m, F, (a + c) / 2 - 0.7, roof + 0.7, (a + c) / 2 + 0.7, roof + 1.7, 10.61, "paint#4a4a48@0.3"); [F.box(m, ((a + c) / 2 - 0.7, 10.56, roof + 0.72 + e * 0.2), ((a + c) / 2 + 0.7, 10.61, roof + 0.8 + e * 0.2), "paint#8d8a80@0.35", "y+ x- x+") for e in range(5)]
             if j in (0, n - 1): e = a if j == 0 else c; o = -1 if j == 0 else 1; m.face([F(e, 10.62, roof), F(e, v + 0.1, roof), F(e, v + 0.1, z0), F(e, 10.62, z1)], CREAMW, F.way(o, 0)); m.face([F(e - 0.02 * o, 10.62, roof), F(e - 0.02 * o, v, roof), F(e - 0.02 * o, v, z0), F(e - 0.02 * o, 10.62, z1)], CREAMW, F.way(-o, 0))
         d = (z1 - z0) / (v - 10.6) * 0.5; kit.slope(f"{X.name}.tile{i}", [(*F(u0 - 0.25, v + 0.5), z0 - d + 0.12), (*F(u1 + 0.25, v + 0.5), z0 - d + 0.12), (*F(u1 + 0.25, 10.6), z1 + 0.12), (*F(u0 - 0.25, 10.6), z1 + 0.12)], "trussTile", K, TILE, step=(5.2, 6))
-        far = X.faces[[q[2] > 14 for q in X.outer].index(True)] if False else None
 for X in WINGS.values(): floors(X)
 
 exec(compile((HERE / "ends.py").read_text(), "ends.py", "exec"))
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
+exec(compile((HERE / "commons.py").read_text(), "commons.py", "exec"))
 exec(compile((HERE / "lobby.py").read_text(), "lobby.py", "exec"))
 exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 

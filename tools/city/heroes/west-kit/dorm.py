@@ -96,7 +96,7 @@ def hang_leaf(m, F, q, d0, d1, z0, top, t, wood=DOORW):
         far = wide - 0.1 if (q["leaf"] == "open" or s > 0) else 0.1
         for o in (-1, 1):
             if q.get("pane") or o < 0: sheet(m, F_, 0.05, z0 + 0.03, wide - 0.05, z0 + 0.24, 0.0235 * o, KICK, o)
-            sheet(m, F_, far - 0.06, z0 + 1.0, far + 0.04, z0 + 1.03, 0.05 * o, KICK, o) if o < 0 or q.get("pane") else None; sheet(m, F_, far - 0.02, z0 + 0.95, far + 0.03, z0 + 1.09, 0.0235 * o, KICK, o)
+            sheet(m, F_, far - 0.06, z0 + 0.99, far + 0.04, z0 + 1.03, 0.04 * o, KICK, o)
             if q.get("pane"): sheet(m, F_, wide / 2 - 0.09, z0 + 1.15, wide / 2 + 0.09, z0 + 1.85, 0.0235 * o, "paint#7d8c91@0.05", o)
 
 
@@ -253,7 +253,7 @@ class Wing:
 
     def fire_doors(self, k, u, shut_=False):
         """Two leaves on hold-open magnets across the corridor, in a bulkhead with a red sign."""
-        X = self.at(u, 0, math.pi / 2); lean_wall(self.h, self.tag("fire"), X, self.C0 + 0.06, self.C1 - 0.06, self.L[k], self.ceiling(k), k, [dict(at=7.25, wide=1.5, high=2.12, leaf="shut" if shut_ else "open", two=True, swing=1, pane=True)], (self.look["corridor"],) * 2, step=9); self.exit(k, u - 0.25); self.exit(k, u + 0.25) if False else None
+        X = self.at(u, 0, math.pi / 2); lean_wall(self.h, self.tag("fire"), X, self.C0 + 0.06, self.C1 - 0.06, self.L[k], self.ceiling(k), k, [dict(at=7.25, wide=1.5, high=2.12, leaf="shut" if shut_ else "open", two=True, swing=1, pane=True)], (self.look["corridor"],) * 2, step=9); self.exit(k, u - 0.25)
 
 
 def letter(m, F, u, v, z, c, high=0.095, wide=0.052, material="paint#d8261c@0!1.1"):
@@ -380,7 +380,7 @@ class Rooms:
             x = o * (e - 0.52); dress = {"strip": ("bare", "slats", "bare", "shifted", "bare")[(seed + i * 2) % 5], "pack": ("bare", "slept")[(seed + i) % 2], "live": "slept" if (seed + i) % 2 else "made", "army": "army"}[kind]
             if kind == "live" and i == 1 and seed % 2: dress = "bare"
             bed(m, R, x, 0.12, z, seed, dress, wood=wood)
-            if dress == "slats": G = Frame(*R(o * (e - 0.02), 2.35 if i == 0 else 2.35), R.angle + o * math.pi / 2); G.box(m, (-0.02 if o > 0 else -1.93, 0.02, z + 0.02), (1.93 if o > 0 else 0.02, 0.2, z + 0.92), NAVY, "z-") if False else R.box(m, (x - 0.45, 2.24, z), (x + 0.45, 2.42, z + 1.93), NAVY, "z-")
+            if dress == "slats": G = Frame(*R(o * (e - 0.02), 2.35 if i == 0 else 2.35), R.angle + o * math.pi / 2); R.box(m, (x - 0.45, 2.24, z), (x + 0.45, 2.42, z + 1.93), NAVY, "z-")
             hidden = dress == "slats"; study(m, R, o * (e - 0.02), 3.14 if hidden else 2.92, z, seed + i, {"strip": "bare", "pack": "books" if i else "bare", "live": "made" if dress != "bare" else "bare", "army": "books"}[kind], turn=o * math.pi / 2, wood=wood, chair_=not (kind == "strip" and (seed + i) % 4 == 1))
         if one: dresser(m, R, s * (e - 0.02), 1.4, z, seed, s * math.pi / 2, 1 if kind == "strip" and seed % 2 else None, wood)
         else: dresser(m, R, 0, 0.12, z, seed, 0, (None, 2, None, 0)[seed % 4] if kind != "live" else None, wood)
@@ -412,7 +412,7 @@ def bed(m, R, u, v, z, seed=0, dress="bare", turn=0.0, wood=None):
     if dress in ("slats", "shifted"): [tile_(m, G, -0.44, 0.16 + i * 0.27, 0.44, 0.27 + i * 0.27, z + 0.47, "lumber#c9a878@0.15") for i in range(7)]
     if dress == "slats": return
     s = 0.34 if dress == "shifted" else 0.0; low, top = z + 0.48, z + 0.66; B(m, (-0.45 + s, 0.06 + s * 0.4, low), (0.45 + s, 1.99 + s * 0.4, top), NAVY, "z-"); sheet(m, G, -0.45 + s, low + 0.15, 0.45 + s, low + 0.165, 1.991 + s * 0.4, "canvas#6a7690@0.2", 1)
-    if dress == "bare": [tile_(m, G, x - 0.012, y - 0.012, x + 0.012, y + 0.012, top + 0.002, "canvas#6a7690@0.2") for x, y in ((-0.2, 0.6), (0.2, 1.0), (-0.2, 1.4))]
+    if dress == "bare": [tile_(m, G, x - 0.012, y - 0.012, x + 0.012, y + 0.012, top + 0.002, "canvas#6a7690@0.2") for x, y in ((-0.2, 0.6), (0.2, 1.3))]
     elif dress in ("made", "slept", "army"):
         quilt = "canvas#5b5f45@0.3" if dress == "army" else CLOTHS[seed % 7]; e = 1.35 if dress != "slept" else 1.05
         rows = [[(x, y, dz + r.uniform(0, 0.03 if dress == "slept" else 0.008)) for x, dz in ((-0.49, -0.2), (-0.46, 0.015), (0.0, 0.03), (0.46, 0.015), (0.49, -0.2))] for y in (2.0, 2.0 - e * 0.5, 2.0 - e)]; m.grid([[G(x, y, top + dz) for x, y, dz in row] for row in rows], quilt, (0, 0, 1), smooth=True)
@@ -456,19 +456,21 @@ def carton(m, R, u, v, z, w, d, t, turn=0.0, open_=False, tape=True):
 
 
 def suitcase(m, R, u, v, z, turn=0.0, seed=0):
-    G = Frame(*R(u, v), R.angle + turn); c = CLOTHS[seed % 7]; G.box(m, (-0.22, -0.13, z + 0.05), (0.22, 0.13, z + 0.7), c, "z-"); [sheet(m, G, x - 0.012, z + 0.08, x + 0.012, z + 0.68, -0.132, SHADOW) for x in (-0.12, 0.12)]; [G.box(m, (x - 0.02, -0.02, z), (x + 0.02, 0.02, z + 0.05), IRON, "z+") for x in (-0.17, 0.17)]; [G.box(m, (x - 0.008, 0.07, z + 0.7), (x + 0.008, 0.09, z + 1.0), KICK, "z-") for x in (-0.12, 0.12)]; G.box(m, (-0.13, 0.065, z + 1.0), (0.13, 0.095, z + 1.03), IRON)
+    G = Frame(*R(u, v), R.angle + turn); c = CLOTHS[seed % 7]; G.box(m, (-0.22, -0.13, z + 0.05), (0.22, 0.13, z + 0.7), c, "z-"); [sheet(m, G, x - 0.012, z + 0.08, x + 0.012, z + 0.68, -0.132, SHADOW) for x in (-0.12, 0.12)]; sheet(m, G, -0.19, z, 0.19, z + 0.05, -0.1, IRON); sheet(m, G, -0.19, z, 0.19, z + 0.05, 0.1, IRON, 1)
+    for x in (-0.12, 0.12): [sheet(m, G, x - 0.01, z + 0.7, x + 0.01, z + 1.0, 0.08, KICK, o) for o in (-1, 1)]
+    G.box(m, (-0.13, 0.065, z + 1.0), (0.13, 0.095, z + 1.03), IRON, "x- x+")
 
 
 def blind(m, R, u, z0, z1, w, down=0.45, seed=0):
     """An orange-brown wooden blind inside a window, let down over a share of it: a head, slats, a bottom rail and two tapes."""
-    n = max(3, round((z1 - z0) * down / 0.13)); zb = z1 - (z1 - z0) * down; R.box(m, (u - w / 2, 0.03, z1), (u + w / 2, 0.1, z1 + 0.09), TIMBER2); tilt = 0.028
+    n = max(2, round((z1 - z0) * down / 0.18)); zb = z1 - (z1 - z0) * down; R.box(m, (u - w / 2, 0.03, z1), (u + w / 2, 0.1, z1 + 0.09), TIMBER2); tilt = 0.05
     for i in range(n): z = zb + (z1 - zb) * (i + 0.5) / n; m.face([R(u - w / 2 + 0.02, 0.045, z + tilt), R(u + w / 2 - 0.02, 0.045, z + tilt), R(u + w / 2 - 0.02, 0.085, z - tilt), R(u - w / 2 + 0.02, 0.085, z - tilt)], TIMBER if (i + seed) % 4 else TIMBER2, R.way(0, 1, 0.6))
     R.box(m, (u - w / 2 + 0.02, 0.05, zb - 0.03), (u + w / 2 - 0.02, 0.085, zb), TIMBER2)
 
 
 def fairy_lights(m, R, u0, u1, v, z, seed=0, on=True, face_=1):
     """A string of small warm lamps hung in swags along a wall."""
-    n = max(6, round(abs(u1 - u0) / 0.3)); pts = [(u0 + (u1 - u0) * i / n, z - 0.16 * abs(math.sin(math.pi * i / 4)) - 0.02 * ((i * 7 + seed) % 3)) for i in range(n + 1)]; w = R.way(0, face_)
+    n = max(6, round(abs(u1 - u0) / 0.4)); pts = [(u0 + (u1 - u0) * i / n, z - 0.16 * abs(math.sin(math.pi * i / 4)) - 0.02 * ((i * 7 + seed) % 3)) for i in range(n + 1)]; w = R.way(0, face_)
     for i, ((a, b), (c, d)) in enumerate(zip(pts, pts[1:])): m.face([R(a, v, b), R(c, v, d), R(c, v, d + 0.008), R(a, v, b + 0.008)], "paint#2c3a2c@0.1", w); m.face([R(a - 0.018, v + 0.01 * face_, b - 0.02), R(a, v + 0.01 * face_, b - 0.045), R(a + 0.018, v + 0.01 * face_, b - 0.02), R(a, v + 0.01 * face_, b + 0.008)], "paint#ffdf9e@0!1.5" if on else "paint#d8cba4@0", w)
 
 
@@ -486,7 +488,7 @@ def art(m, R, u, v, z, seed=0, w=0.6, high=0.84, face_=1, askew=0.0):
 
 def rug(m, R, u, v, z, w=1.7, d=1.2, colour="carpet#7a4a3a@0.2", edge="carpet#c9b48c@0.2", turn=0.0): G = Frame(*R(u, v), R.angle + turn); tile_(m, G, -w / 2, -d / 2, w / 2, d / 2, z + 0.008, edge); tile_(m, G, -w / 2 + 0.09, -d / 2 + 0.09, w / 2 - 0.09, d / 2 - 0.09, z + 0.012, colour)
 def cube_fridge(m, R, u, v, z, turn=0.0, open_=False): G = Frame(*R(u, v), R.angle + turn); G.box(m, (-0.24, 0.0, z), (0.24, 0.48, z + 0.82), "paint#2b2d30@0.12", "z- y-"); sheet(m, G, -0.225, z + 0.03, 0.225, z + 0.8, 0.485, "paint#3a3c40@0.1", 1); G.box(m, (0.15, 0.485, z + 0.45), (0.17, 0.51, z + 0.7), KICK, "y-")
-def bin_bag(m, R, u, v, z, r=0.27, tone="paint#26282a@0.1"): m.lathe([(r * 0.85, 0), (r, 0.2), (0.06, 0.5), (0.1, 0.57)], (*R(u, v), z), tone, 7)
+def bin_bag(m, R, u, v, z, r=0.27, tone="paint#26282a@0.1"): m.lathe([(r * 0.9, 0), (r, 0.2), (0.05, 0.53)], (*R(u, v), z), tone, 6)
 def floor_lamp(m, R, u, v, z, on=True): m.lathe([(0.13, 0), (0.12, 0.025), (0, 0.03)], (*R(u, v), z), IRON, 8); m.tube(R(u, v, z), R(u, v, z + 1.45), 0.012, IRON, 4, caps=False); m.lathe([(0.17, 1.4), (0.11, 1.62)], (*R(u, v), z), "paint#f1ddb0@0.05!0.9" if on else "paint#ddd3bd@0.1", 8)
 def shoes(m, R, u, v, z, seed=0): r = random.Random(seed); [Frame(*R(u + i * 0.13, v + r.uniform(-0.05, 0.05)), R.angle + r.uniform(-0.5, 0.5)).box(m, (-0.045, -0.13, z), (0.045, 0.13, z + 0.075), CLOTHS[seed % 7], "z-") for i in range(2)]
 
@@ -504,6 +506,78 @@ def heap(m, R, u, v, z, seed=0, r=0.34):
 
 def washer(m, w, d, t, dryer=False):
     """A white front loader, looking to -y."""
-    m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#e6e5e0@0.1", "z- y+"); n = 12; ring = lambda r, y: [(r * math.cos(i * math.tau / n), y, -0.06 + r * math.sin(i * math.tau / n)) for i in range(n)]; f = -d / 2
+    m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#e6e5e0@0.1", "z- y+ x- x+"); n = 9; ring = lambda r, y: [(r * math.cos(i * math.tau / n), y, -0.06 + r * math.sin(i * math.tau / n)) for i in range(n)]; f = -d / 2
     for i in range(n): a, b, c, e = ring(0.21, f - 0.03), ring(0.155, f - 0.035), ring(0.23, f), None; j = (i + 1) % n; m.face([a[i], a[j], b[j], b[i]], "steel#a9acae@0.1", (0, -1, 0)); m.face([c[i], c[j], a[j], a[i]], "steel#8d9092@0.1", (0, -1, 0))
     m.face(ring(0.155, f - 0.02), "paint#1b1e22@0.05" if not dryer else "paint#33312e@0.05", (0, -1, 0)); m.upright([(-w / 2 + 0.03, t / 2 - 0.15), (w / 2 - 0.03, t / 2 - 0.15), (w / 2 - 0.03, t / 2 - 0.03), (-w / 2 + 0.03, t / 2 - 0.03)], f - 0.004, "paint#c4c6c6@0.1", -1); m.upright([(0.06, t / 2 - 0.125), (0.2, t / 2 - 0.125), (0.2, t / 2 - 0.055), (0.06, t / 2 - 0.055)], f - 0.006, "paint#20262a@0", -1); m.box((-0.2, f - 0.03, t / 2 - 0.115), (-0.14, f, t / 2 - 0.06), "steel#8d9092@0.1", "y+")
+
+
+# ---- Rooms that belong to everyone on a floor. A wall frame has its wall at v = 0 and looks into the room along -v, as in fit.py.
+def armchair(m, w, d, t, cloth="canvas#5f6d4a@0.15"):
+    m.box((-w / 2, -d / 2, -t / 2 + 0.1), (w / 2, d / 2, -t / 2 + 0.42), cloth); m.box((-w / 2 + 0.14, d / 2 - 0.2, -t / 2 + 0.42), (w / 2 - 0.14, d / 2, t / 2), cloth, "z-"); [m.box((x, -d / 2, -t / 2 + 0.42), (x + 0.14, d / 2, -t / 2 + 0.6), cloth, "z-") for x in (-w / 2, w / 2 - 0.14)]
+
+
+def low_table(m, w, d, t): m.box((-w / 2, -d / 2, t / 2 - 0.05), (w / 2, d / 2, t / 2), "planks#b98d5c@0.1"); [m.box((x - 0.03, -d / 2 + 0.05, -t / 2), (x + 0.03, d / 2 - 0.05, t / 2 - 0.05), BLACKW, "z- z+") for x in (-w / 2 + 0.12, w / 2 - 0.12)]
+
+
+def tennis(m, w, d, t):
+    m.box((-w / 2, -d / 2, t / 2 - 0.03), (w / 2, d / 2, t / 2), "paint#2d5a52@0.12"); e = t / 2 + 0.002
+    for x0, y0, x1, y1 in ((-w / 2, -d / 2, w / 2, -d / 2 + 0.03), (-w / 2, d / 2 - 0.03, w / 2, d / 2), (-w / 2, -0.01, w / 2, 0.01), (-w / 2, -d / 2, -w / 2 + 0.03, d / 2), (w / 2 - 0.03, -d / 2, w / 2, d / 2)): m.face([(x0, y0, e), (x1, y0, e), (x1, y1, e), (x0, y1, e)], "paint#e8e4d8@0.05", (0, 0, 1))
+    for o in (-1, 1): m.face([(0.005 * o, -d / 2 - 0.12, e), (0.005 * o, d / 2 + 0.12, e), (0.005 * o, d / 2 + 0.12, e + 0.15), (0.005 * o, -d / 2 - 0.12, e + 0.15)], "canvas#3a3f42@0.1", (o, 0, 0))
+    for x in (-w / 2 + 0.4, w / 2 - 0.4): m.box((x - 0.03, -d / 2 + 0.2, -t / 2), (x + 0.03, d / 2 - 0.2, t / 2 - 0.03), "steel#4a4c50@0.2", "z- z+")
+    for x, y, c in ((0.5, 0.35, "paint#a8322b@0.1"), (-0.8, -0.3, "paint#1f2022@0.1")): m.face([(x + 0.08 * math.cos(i * math.pi / 4), y + 0.08 * math.sin(i * math.pi / 4), e + 0.015) for i in range(8)], c, (0, 0, 1)); m.box((x + 0.07, y - 0.015, e), (x + 0.18, y + 0.015, e + 0.02), "planks#b98d5c@0.1", "z-")
+
+
+def mattresses(n, seed=0):
+    """Navy mattresses taken off their beds and piled up for the break."""
+    def draw(m, w, d, t):
+        r = random.Random(seed); g = t / n
+        for i in range(n): a, e = r.uniform(-0.05, 0.05), r.uniform(-0.04, 0.04); m.box((-w / 2 + a, -d / 2 + e, -t / 2 + i * g + 0.008), (w / 2 + a, d / 2 + e, -t / 2 + (i + 1) * g), NAVY, "z-" + ("" if i == n - 1 or t < 1.7 else " z+"))
+    return draw
+
+
+def telly(m, F, u, z, w=1.25, on=False, low=1.15):
+    """A flat screen on the wall."""
+    F.box(m, (u - w / 2, -0.06, z + low), (u + w / 2, 0, z + low + w * 0.58), "paint#15161a@0.1", "y+"); sheet(m, F, u - w / 2 + 0.03, z + low + 0.04, u + w / 2 - 0.03, z + low + w * 0.58 - 0.03, -0.062, "paint#6d8ba6@0!0.45" if on else "paint#0c0e12@0.02")
+
+
+def flyers(m, F, u, z, seed=0, w=1.15, high=0.8, low=1.15, field="paint#a98557@0.3"):
+    """A notice board of the floor: the board and what is still pinned to it, in as few faces as it takes."""
+    r = random.Random(seed); sheet(m, F, u - w / 2 - 0.03, z + low - 0.03, u + w / 2 + 0.03, z + low + high + 0.03, -0.012, "planks#7a5a3c@0.15"); sheet(m, F, u - w / 2, z + low, u + w / 2, z + low + high, -0.016, field); x = u - w / 2 + 0.05
+    while x < u + w / 2 - 0.22:
+        a, e = r.uniform(0.16, 0.24), r.uniform(0.2, 0.32); y = z + low + r.uniform(0.05, high - e - 0.05); k = r.uniform(-0.02, 0.02)
+        m.face([F(x, -0.02, y + k), F(x + a, -0.02, y - k), F(x + a, -0.02, y + e - k), F(x, -0.02, y + e + k)], ("paint#ece6d6@0.1", "paint#d8b04a@0.12", "paint#a9c4cb@0.1", "paint#d08a70@0.12", "paint#ece6d6@0.1", "paint#9fb58a@0.1")[r.randrange(6)], F.way(0, -1)); sheet(m, F, x + 0.03, y + e - 0.07, x + a - 0.04, y + e - 0.04, -0.022, "paint#4a3a36@0.1"); x += a + r.uniform(0.03, 0.16)
+
+
+def extinguisher(m, F, u, z): sheet(m, F, u - 0.14, z + 0.95, u + 0.14, z + 1.6, -0.012, "paint#c9c6bd@0.1"); F.box(m, (u - 0.055, -0.12, z + 1.0), (u + 0.055, -0.014, z + 1.42), "paint#a8261f@0.1", "y+"); F.box(m, (u - 0.02, -0.1, z + 1.42), (u + 0.02, -0.05, z + 1.5), IRON, "z-")
+
+
+class Commons:
+    """One floor's shared rooms. `box` is a frame with the window wall at v = 0 and v into the room, w wide and d deep."""
+    def __init__(self, h, name, floors, ceilings): self.f = Fit(h, name, floors, ceilings); self.h, self.name = h, name; tag = self.f.tag; self.f.tag = lambda what: f"{name}." + tag(what)  # one Fit for each wing, so its names begin with the wing's
+    def side(self, F, w, o): return Frame(*F(o * w / 2, 0), F.angle - o * math.pi / 2)  # on the wall at o * w / 2; u runs o * -v
+    def lamp(self, F, u, v, k, candela=420, on=True, circuit=None):
+        z = self.f.ceilings[k]; m = self.h.inside.above(*F(u, v), self.f.floors[k]); F.box(m, (u - 0.3, v - 0.3, z - 0.06), (u + 0.3, v + 0.3, z), "paint#f3e6c8@0.05!0.7" if on else "paint#cfcabd@0.15", "z+"); (self.h.kit.light((*F(u, v), z - 0.3), "#ffd9a2", candela, 7.5, circuit or f"{self.name}{k}") if on else None)
+
+    def room(self, F, w, d, k, what, seed=0, lamp=True):
+        f = self.f; z = f.floors[k]; on = lambda u, v: f.on(k, *F(u, v)); A, B = self.side(F, w, -1), self.side(F, w, 1); r = random.Random(seed); cloth = CLOTHS[seed % 7]
+        if lamp: self.lamp(F, 0, d * 0.5, k, on=lamp != "off")
+        # On A a point v into the room has u = v; on B it has u = -v.
+        if what == "tv":
+            rug(on(0, d * 0.5), F, -0.3, d * 0.5, z, min(2.4, w - 1.6), 1.9, "carpet#4a5b6b@0.2"); telly(on(-w / 2 + 0.3, d / 2), A, d * 0.5, z, on=seed % 5 == 0); f.sofa(B, -d * 0.5, -0.45, k, 1.9, cloth); f.thing("table", F, -0.25, d * 0.5, k, 0.55, 1.0, 0.42, low_table)
+            f.thing("arm", F, min(w / 2 - 1.5, 0.4), 0.6, k, 0.8, 0.78, 0.8, lambda m, a, b, t: armchair(m, a, b, t, cloth), turn=math.pi + 0.3) if d > 4.6 else None
+        elif what == "study":
+            f.thing("table", F, 0, d * 0.48, k, 2.0, 0.95, 0.75, plain_table("planks#b98d5c@0.1", BLACKW))
+            for u, v, t in ((-0.5, d * 0.48 - 0.8, math.pi), (0.55, d * 0.48 - 0.85, math.pi + 0.3), (-0.45, d * 0.48 + 0.82, 0.0), (0.7, d * 0.48 + 1.0, 0.5)): side_chair(on(u, v), F, u, v, z, t)
+            m = on(-w / 2 + 0.3, d / 2); sheet(m, A, d * 0.5 - 1.0, z + 0.95, d * 0.5 + 1.0, z + 2.05, -0.012, "paint#8c8d8c@0.1"); sheet(m, A, d * 0.5 - 0.96, z + 0.99, d * 0.5 + 0.96, z + 2.01, -0.016, "paint#e9ebe8@0.02"); [m.face([A(d * 0.5 + x, -0.019, z + y), A(d * 0.5 + x + a, -0.019, z + y + 0.03), A(d * 0.5 + x + a, -0.019, z + y + 0.055), A(d * 0.5 + x, -0.019, z + y + 0.025)], c, A.way(0, -1)) for x, y, a, c in ((-0.8, 1.8, 0.7, "paint#2b4a7a@0"), (-0.8, 1.65, 0.45, "paint#2b4a7a@0"), (0.1, 1.5, 0.6, "paint#9a2f2a@0"), (-0.6, 1.3, 0.5, "paint#1f2022@0"))]
+        elif what == "cook":
+            f.thing("units", A, d * 0.5, -0.33, k, min(2.6, d - 1.2), 0.62, 0.92, pantry(sink=0.3, things=("coffee", "microwave"))); f.thing("fridge", A, d * 0.5 + min(2.6, d - 1.2) / 2 + 0.42, -0.36, k, 0.72, 0.68, 1.75, fridge, build="metalSheet") if d > 4.8 else None
+            f.round(*F(w / 2 - 1.35, d * 0.5), k, 0.55, 3); flyers(on(w / 2 - 0.3, d / 2), B, -d * 0.5, z, seed)
+        elif what == "mattress":
+            n = 5 + seed % 3; f.thing("pile", F, -w / 2 + 0.75, d * 0.5, k, 0.94, 2.0, 0.17 * n, mattresses(n, seed), build="woodFloor"); f.thing("pile", F, w / 2 - 0.75, d * 0.5 - 0.1, k, 0.94, 2.0, 0.17 * 4, mattresses(4, seed + 1)); m = on(0, d * 0.4); [m.beam(F(-0.25 + i * 0.12, 0.12, z), F(-0.25 + i * 0.12, 0.05, z + 1.95), 0.09, 0.025, "lumber#c9a878@0.15") for i in range(4)]; carton(m, F, 0.0, d * 0.62, z, 0.5, 0.4, 0.35, 0.3)
+        elif what == "read":
+            f.books(A, d * 0.5, k, w=1.5, high=1.95, seed=seed); f.thing("arm", F, w / 2 - 0.65, d * 0.5 - 0.65, k, 0.8, 0.78, 0.8, lambda m, a, b, t: armchair(m, a, b, t, cloth), turn=-math.pi / 2 - 0.25); f.thing("arm", F, w / 2 - 0.7, d * 0.5 + 0.7, k, 0.8, 0.78, 0.8, lambda m, a, b, t: armchair(m, a, b, t, CLOTHS[(seed + 3) % 7]), turn=-math.pi / 2 + 0.2); floor_lamp(on(w / 2 - 0.4, d * 0.5), F, w / 2 - 0.35, d * 0.5, z, seed % 2 == 0); rug(on(0, d / 2), F, 0.2, d * 0.5, z, 1.8, 2.2, "carpet#6b6a48@0.2")
+        elif what == "tennis":
+            f.thing("tennis", F, 0, d * 0.5, k, 2.74, 1.52, 0.76, tennis); f.bench(F, -w / 2 + 1.1, 0.4, k); telly(on(w / 2 - 0.3, d / 2), B, -d * 0.5, z, 1.4); [side_chair(on(u, v), F, u, v, z, t) for u, v, t in ((w / 2 - 0.6, 0.6, math.pi - 0.4), (w / 2 - 1.3, 0.55, math.pi + 0.2))]
+        elif what == "army":  # where soldiers eat and mend their things
+            for i, o in enumerate((-1, 1)): cot(self.h, f.tag("cot"), Frame(*F(o * (w / 2 - 0.55), d * 0.5), F.angle + math.pi / 2), 0, 0, z, k, set_=None, seed=seed + i)
+            crates(self.h, f.tag("crate"), F, 0, 0.55, z, k, 2, None, seed); f.thing("table", F, 0, d * 0.55, k, 1.2, 0.7, 0.74, plain_table("planks#7a5b38@0.25", CRATE)); m = on(0.2, d * 0.5); [m.lathe([(0.045, 0), (0.045, 0.11), (0, 0.11)], F(-0.3 + i * 0.22, d * 0.55 + 0.1 * (i % 2), z + 0.74), "steel#8b8e90@0.3", 6) for i in range(3)]; heap(m, F, 0.8, d * 0.5 + 0.9, z, seed, 0.28)

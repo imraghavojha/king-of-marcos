@@ -28,7 +28,7 @@ def corner(X, Y, name, outer, inner):
         for j, part in enumerate(I.parts): poly(I, f"f{k}.{j}", part, k, ROOFW if k == K else VINYL if k == 0 else PLANK, kind="roof" if k == K else "floor")
     # Two columns carry the middle, and the walls beside the corridor's mouths close the ends.
     for k in range(K):
-        column(h, f"{name}.col{k}", *mid, X.L[k], X.L[k + 1] - 0.28, k, r=0.22, material=PALE)
+        z0, z1 = X.L[k], X.L[k + 1] - 0.28; p = kit.panel(f"{name}.col{k}", "column", "concrete", (*mid, (z0 + z1) / 2), 0, 0, (0.4, z1 - z0, 0.4), k); m = p.mesh((0, 0, 0), True); m.tube((*mid, z0), (*mid, z1), 0.23, PALE, 10, caps=False); m.lathe([(0.27, 0), (0.27, 0.12), (0.23, 0.12)], (*mid, z0), "paint#5a4a3e@0.15", 10)
     return I
 
 NX = lambda u, v: N.F(u, v); EX = lambda u, v: E.F(u, v)

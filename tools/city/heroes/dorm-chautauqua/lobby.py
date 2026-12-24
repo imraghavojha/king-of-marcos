@@ -33,7 +33,7 @@ for k in (0, 1):
     for i in range(6):
         a, c = 0.02 + 5.063 * i, 0.02 + 5.063 * (i + 1); lo = 0.0 if i == 0 else -1.36
         for j, (d, e) in enumerate(((lo, 5.6), (5.6, 7.5), (7.5, 12.0), (12.0, V0))):
-            up = (d >= 5.6 and i > 2) or j == 3; over = (TERRAZZO if j == 1 else VINYL if j == 0 else "carpet#5a4f55@0.2" if i < 2 else "tileFloor#c9c2b0@0.15" if i < 3 else VINYL) if k == 0 else RUGC if up else None
+            up = (d >= 5.6 and i > 2) or j == 3; over = (TERRAZZO if j == 1 else VINYL if j == 0 else [(max(a, p_), d, min(c, q_), e, t_) for p_, q_, t_ in ((0, 9.0, "carpet#5a4f55@0.2"), (9.0, 16.4, "tileFloor#c9c2b0@0.15"), (16.4, 19.4, STONEF), (19.4, 31, PLANK)) if min(c, q_) > max(a, p_) + 0.01]) if k == 0 else RUGC if up else None
             Q.deck(f"e{k}.{i}.{j}", a, d, c, e, k, over, edge="paint#d8d0c0@0.15" if k and j == 3 else None)
     Q.deck(f"l{k}a", 30.4, 2.5, 33.2, 7.9, k, TERRAZZO); Q.deck(f"l{k}b", 30.4, 7.9, 33.2, 13.28, k, TERRAZZO)
 for i, (d, e) in enumerate(((V0, 20.5), (20.5, V1))): Q.deck(f"bridge{i}", 0.4, d, 2.9, e, 1, RUGC, edge="paint#d8d0c0@0.15", supports="q.cs0.0,q.cn0.0")
