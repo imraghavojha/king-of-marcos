@@ -1,5 +1,5 @@
-state: working
-step: both jobs are done and pushed; the last before-and-after runs on `build` 692cf61 are under way
+state: done
+step: every attack teaches before it kills, and the Archivist and the captain have places instead of more health
 
 ## Take over
 Merged with `build` 692cf61. Outside my folders nothing is changed; what others need is in `src/sim/bosses/hooks/`.
@@ -19,7 +19,16 @@ Merged with `build` 692cf61. Outside my folders nothing is changed; what others 
 **Patches**, all three tried together on `build` 692cf61: `wounds`, `12-archivist`, `15-rider`. Number 12 now has the nooks and keeps the novices and the cane that is only heard nearby. Number 15 has the timber and the riders.
 
 ## Tested
-The last round on `build` 692cf61 is running; the numbers follow here.
+On `build` 692cf61. "Patched" is this branch with all three patches in a clean checkout, "plain" is `build` alone.
+- `npx tsc --noEmit`: nothing new, only the known errors in `c-*`.
+- **`tests/sim`:** plain 613 pass, patched 628 pass, 0 fail on both. 98 are about the bosses. After the last fix (below) I ran those and the tests of missions 8, 12 and 15 again: 132 pass.
+- **`tests/missions`:** the same 20 fail on both (missions 1, 2, 4, 5, 6, 10, 14 and one more), 517 pass plain, 518 patched. On a cloud machine; whether they fail on the Mac too I cannot say.
+- **Lab, games finished, plain → patched:** mission 8 23 of 23 → 23 of 23 (both miss the moment "castle/1" the same seven times). Mission 15 23 of 23 → 20 of 20, no time for three. Mission 12 27 of 27 → 48 of 49 in a longer run.
+  - That one is a sitter in the crowd before the entrance, 19 m below the Archivist, whom he never meets. In 24 other games it does not happen again.
+  - **The lab found a real mistake of mine in mission 12, and it is out:** a novice who sees your lamp rings every four seconds, and the new Archivist struck the same place each time. Whoever crouched there without moving died, over and over. Now he is told once and then listens for himself. There is a test for it (13 blows a minute before, at most 2 now).
+- **`npm run lab -- all`**, 10 minutes each: plain 111 of 278 games, patched 125. No mission is worse. The other half of the games found no time.
+- **Cost**, 300 awake men, 4 players: a tick takes 1.4 to 1.6 ms with a boss and 1.8 without, so it is lost in the noise. He alone takes 0.04 to 0.06 ms on average. In a saved game under 2 KB.
+- **Length of the fights:** `boss-fair.ts`, all numbers in `README.md`, "How long they last". 3 of 96 fights with the Archivist ran out of time, because a test player did not find him within 240 s.
 
 ## Pictures, please
 1. `yard-archivist`, after the first wound, from 8 and from 16 m: how much does one see of him where the lamps have gone out? My test players see 16 m in the light and 8 m in the dark. **That is a guess, and the length of the fight hangs on it.**
@@ -34,10 +43,12 @@ The last round on `build` 692cf61 is running; the numbers follow here.
 - **Whoever owns `src/sim/combat.ts`:** `wounds.patch`, as before.
 - **Whoever takes over `src/sim/bosses`:** `build` still has the captain's dogs without the limit to the field's surroundings; it comes with this branch.
 - **Whoever owns `control.ts`:** `helpless()` does not know the new `p.play` of `plays.ts`. If a boss or a net is near while somebody is being carried off, both could happen at once. I have not seen it happen.
+- **Author of 11:** on `build` 68df753, without anything of mine, 6 of 11 test games got stuck, five in "run" and one in "chase". Not looked at again on 692cf61.
+- **Author of 14:** "act does not begin" in "site" in 4 of 19 games, with and without my patches.
 
 ## Open
 - **Not judged:** whether it is fun, whether the dark is dark enough or too dark, how the timing feels. No person has played it. Test players show that it can be won and how long it takes, nothing else.
-- **Alone and bad at it, the captain wins 4 of 12 times.** Without the place it is 3 of 12, so it lies in the rides and not in the place. On hard, players of the middle kind lose 2 of 8 alone. All other fights are won.
+- **Alone and bad at it, the captain wins 4 of 12 times.** Without the place it is 3 of 12, so it lies in the rides and not in the place. On hard, players of the middle kind lose 2 of 8 alone. Everybody else wins.
 - **The Archivist hardly hurts anybody** (0 to 5 health in a fight). Test players creep. He may be too kind for people who creep, too.
 - **Height is not used.** The other things were enough for the length. A ladder onto the shelves would be the next one to try.
 - **The Herald's place is his author's:** mission 8 has a castle he hides behind, a light he cannot leave empty and four machines. I have not measured how long that fight takes.
