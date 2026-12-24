@@ -1,5 +1,5 @@
 state: ready
-step: Tests on 552917bc (tests/missions m to z, tests/net) are in tests-552917bc.txt. Nothing new fails since 894f210a. The players crushed or dropped by moving floors are mended (own-tick.ts and heave.ts, both were needed). Still there: in mission 9 whoever gets out of the van and walks ahead never gets home, and the mission can stand still for good (top-down-way.test.ts:313, top-down-1.test.ts). Nothing was repaired here. The three student halls below are finished.
+step: Tests on 5a86579a (tests/missions m to z, tests/net) are in tests-5a86579a.txt. New since 552917bc, both probably for the test to follow: tests/net/server.test.ts:136 (the client now comes in without its old token; the file never ends after that) and tests/missions/top-down.test.ts:418 (a camera of the roof scene, 1.2 m free). Two real faults of mission 9, both older: whoever falls out of the leaning floor can be caught in an endless restart (about one game in eight), and the van that never gets home. toll-road.test.ts needs more than eight minutes, all 75 pass in parts. Nothing was repaired. The three student halls below are finished.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
@@ -80,6 +80,7 @@ San Jacinto:
 9. Court with the fountain, 10:00: (-487.9, 0.5, 293.6), (-501.9, -1.1, 283.7)
 What to look for: is the render too orange, is the pink of the roofs right, is any corridor or bedroom too dark, do the panes look blue by day.
 ## Needs from others
+- The packs of 5a86579a lack `assets/built/menu/title.jpg`, `assets/built/menu/title.mp4` and `assets/built/vegetation/`; `assets/built/audio/` is empty here too. `tools/cloud/setup.sh` names them.
 - **Window panes for offices**, `src/client/world/buildings/material.ts`, `makeGlass`. I looked it up: no kind for offices exists there or in `look.ts`. The kind comes from `third`, a random number from the pane's seed: below 0.42 blinds, below 0.62 half blinds, else often curtains. A hero cannot choose. My proposal: a pane written `glass#rrggbb@0.6` (any number from 0.5 up to 0.85; no other hero uses that range) means office. McCoy's panes are written so. Three small changes; with them on a copy, the type check passes:
   1. after `shop = step(0.95, vInfo.y)` add `, office = step(0.5, vInfo.y).mul(sized.oneMinus())`
   2. `cloth = step(0.42, kind).mul(shop.oneMinus())` gets `.mul(office.oneMinus())` behind it

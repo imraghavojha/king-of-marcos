@@ -1,0 +1,109 @@
+Tests on 5a86579a: tests/missions m to z, and tests/net. Checked out clean at that commit, the new packs in place (core 93b2f705, meshes 3cc8bd50, arba 7fa28cde), Node 22.24.0, 4 cores.
+Same way as tests-552917bc.txt: each file in its own process, four at once, limit eight minutes; server.test.ts first and alone. Nothing was repaired.
+
+RESULT: 34 files. In 32 of them together 452 tests: 449 passed, 3 failed, 0 skipped. Two files hit the limit of eight minutes:
+  tests/net/server.test.ts runs all of its 8 tests, 7 pass and 1 fails, and then never ends: the failed one leaves its server running.
+  tests/missions/toll-road.test.ts is only too long. Run again in four parts: 75 of 75 pass. See part 4.
+NEW since 552917bc, two. In both it looks as if the test has to follow the game:
+  tests/net/server.test.ts:136  wrong codes, wrong versions and full servers are refused. Until it is mended the file never ends.
+  tests/missions/top-down.test.ts:418  no camera of the two scenes stands in a wall or looks at one right in front of it
+STILL THERE, two: tests/missions/top-down-way.test.ts:313 (the van of mission 9), and tests/missions/top-down-1.test.ts:4 (tower.ts:102), which now stops at another place: 'lean' and not 'out'. Behind that is a second real fault of mission 9, an endless restart. It was there on 552917bc too, but no test met it.
+GONE: nothing.
+No test was skipped in these files, now or on 552917bc. The rest of tests/sim and tests/missions a to l are not in this report, so most of missions 1, 3, 4, 11 and 15 is not either; wagons-11 and road-04 are, and pass.
+
+== 1. Files ==
+tests/missions/office-bench.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 39.3 s
+tests/missions/office.test.ts: 10 tests, 10 passed, 0 failed, 0 skipped, 5.5 s
+tests/missions/quiet-floor.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 5.9 s
+tests/missions/quiet-hours.test.ts: 5 tests, 5 passed, 0 failed, 0 skipped, 50.5 s
+tests/missions/references.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 1.3 s
+tests/missions/road-04.test.ts: 32 tests, 32 passed, 0 failed, 0 skipped, 135.7 s
+tests/missions/still-water.test.ts: 71 tests, 71 passed, 0 failed, 0 skipped, 212.7 s
+tests/missions/strip.test.ts: 13 tests, 13 passed, 0 failed, 0 skipped, 6.2 s
+tests/missions/top-down-1.test.ts: 1 tests, 0 passed, 1 failed, 0 skipped, 263.3 s
+tests/missions/top-down-2.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 91.2 s
+tests/missions/top-down-4.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 123.4 s
+tests/missions/top-down-life.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 45 s
+tests/missions/top-down-way.test.ts: 18 tests, 17 passed, 1 failed, 0 skipped, 82.6 s
+tests/missions/top-down.test.ts: 28 tests, 27 passed, 1 failed, 0 skipped, 109 s
+tests/missions/wagons-11.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 52.1 s
+tests/missions/water-lake.test.ts: 14 tests, 14 passed, 0 failed, 0 skipped, 56.6 s
+tests/missions/water-life.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 95.8 s
+tests/missions/water-shallows.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 23.9 s
+tests/missions/water.test.ts: 38 tests, 38 passed, 0 failed, 0 skipped, 188.1 s
+tests/missions/way-14.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 59.1 s
+tests/missions/west.test.ts: 11 tests, 11 passed, 0 failed, 0 skipped, 10.5 s
+tests/net/cars.test.ts: 4 tests, 4 passed, 0 failed, 0 skipped, 5.3 s
+tests/net/clock.test.ts: 2 tests, 2 passed, 0 failed, 0 skipped, 0.4 s
+tests/net/codec.test.ts: 14 tests, 14 passed, 0 failed, 0 skipped, 2.4 s
+tests/net/explore.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 3.5 s
+tests/net/habits.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 0.3 s
+tests/net/install.test.ts: 5 tests, 5 passed, 0 failed, 0 skipped, 17.3 s
+tests/net/life.test.ts: 11 tests, 11 passed, 0 failed, 0 skipped, 141.9 s
+tests/net/moments.test.ts: 19 tests, 19 passed, 0 failed, 0 skipped, 8.7 s
+tests/net/pack.test.ts: 4 tests, 4 passed, 0 failed, 0 skipped, 9 s
+tests/net/together.test.ts: 17 tests, 17 passed, 0 failed, 0 skipped, 32.4 s
+tests/net/under.test.ts: 2 tests, 2 passed, 0 failed, 0 skipped, 2.9 s
+Sum of 32 files: 452 tests, 449 passed, 3 failed, 0 skipped
+tests/missions/toll-road.test.ts: stopped at 480 s. In four parts: 75 tests, 75 passed, 0 failed, 0 skipped, 509 s added up
+tests/net/server.test.ts: stopped at 480 s. 8 tests, 7 passed, 1 failed, 0 skipped, done after about 20 s, then it hung
+
+== 2. Every failing test in these files ==
+
+tests/missions/tower.ts:102  1 who play it: no floor falls while somebody alive is on it, and it ends
+    Expected values to be strictly equal:
+    'lean' !== 'end'
+    thrown at tests/missions/tower.ts:139, called from tests/missions/top-down-1.test.ts:4
+
+tests/missions/top-down-way.test.ts:313  the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+    drive/home of drive/off,drive/halt,drive/stood,drive/looks,drive/pass,drive/lena,drive/throw
+    thrown at tests/missions/top-down-way.test.ts:337
+
+tests/missions/top-down.test.ts:418  no camera of the two scenes stands in a wall or looks at one right in front of it
+    shot 0 sees 1.2 m
+    thrown at tests/missions/top-down.test.ts:424
+
+tests/net/server.test.ts:136  wrong codes, wrong versions and full servers are refused
+    Expected values to be strictly equal:
+    + actual - expected
+    + 'joined'
+    - 'not-found'
+    thrown at tests/net/server.test.ts:142
+
+== 3. The ten files in tests/sim that held your eleven, run the same way ==
+tests/sim/acts.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 3.2 s
+tests/sim/boss-yards.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 23.8 s
+tests/sim/courage.test.ts: 8 tests, 8 passed, 0 failed, 0 skipped, 5.1 s
+tests/sim/course.test.ts: 28 tests, 28 passed, 0 failed, 0 skipped, 7 s
+tests/sim/fifth.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 1 s
+tests/sim/manner.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 11.3 s
+tests/sim/mission-tools.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 1.3 s
+tests/sim/nerve.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 5.5 s
+tests/sim/specialists.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 2.1 s
+tests/sim/town.test.ts: 40 tests, 40 passed, 0 failed, 0 skipped, 19.7 s
+Sum of 10 files: 172 tests, 172 passed, 0 failed, 0 skipped
+
+== 4. Causes ==
+
+NEW  tests/net/server.test.ts:136  wrong codes, wrong versions and full servers are refused      since b6dfec0d
+  Cause, certain: src/client/core/transport.ts. Whoever comes with a code and an old token that the server no longer knows is not refused any more: the client throws the token away and comes in again like anybody else ('His old place is gone, but the room may still be there'). The test still wants 'not-found' there (line 142) and gets 'joined'. With the old transport.ts put back it passes. So the change is meant, and the test is out of date.
+  Failed in 8 of 8 runs on this commit, in none of 4 on 552917bc.
+  The hang: when an assert fails, `small.close()` at the end is never called, and the process waits for ever, though all tests are done.
+  tests/net/server.test.ts:30 (four players at 150 ms) still comes and goes: failed in 2 of 8 runs here ('0.078 m apart over 4085', '0.110 m apart over 8600'), in 1 of 4 on 552917bc ('NaN m apart over 0'). Too few comparisons, not too far apart.
+
+NEW  tests/missions/top-down.test.ts:418  no camera of the two scenes stands in a wall ...      since e6117009
+  'shot 0 sees 1.2 m', wanted are 1.45. e6117009 gave the scene on the roof (src/client/stage/film/scenes/top-down.ts) a new first shot, from beside the cup down over the edge. Something stands 1.2 m in front of that camera; likely the edge of the roof itself. The packs are not the cause, 552917bc passes with the new ones. Whether it spoils the picture only a picture can say.
+
+STILL, but another fault  tests/missions/top-down-1.test.ts:4  1 who play it: ... and it ends      'lean' !== 'end'
+  Real, in the game: in the act 'lean' he falls out of the tilted floor, is put back, and falls again, without end. In seed 1: he falls first at 146 s of play; the restart puts him at (138.7, -7.4, 60.6) with the floor 13.2 s into its movement. 3 s later he lies dead 18 m below, at (129, -25.7, 57.5). Restart, the same place, the same 13.2 s. In the next round he is hauled in once and falls after 9 s. These two rounds repeat exactly: 24 restarts in the three minutes I watched.
+  Not new: played with eight seeds on each commit, to the end of that act. 552917bc: seed 7 is caught in it (36 restarts), seed 5 falls twice, the others not at all. 5a86579a: seed 1 is caught (24 restarts), seeds 5 and 6 fall twice, seed 7 once. So it is about one game in eight on both, and only by chance now the seed of the test.
+  Likely cause: the restart is saved in the middle of the movement, seconds before the floor throws him out, and nothing is different the second time. A person would hold on or run elsewhere, the bot does the same thing again. Not checked: whether he is thrown or runs out by himself.
+  Seed 3, which ended on 552917bc, now stops in 'out', the fault of the van below. Seed 2 ends, and so do the games with two and with four.
+
+STILL  tests/missions/top-down-way.test.ts:313  the drive      since 4866962e
+  Unchanged: whoever gets out of the van and walks ahead never gets home, the van goes round and round (`strays` and `patrol` in content/missions/09-top-down/drive.ts, unchanged too).
+
+NO FAULT, but in the way  tests/missions/toll-road.test.ts
+  It took 417 s on 552917bc and did not get done in 480 s now. In four parts, added up: 509 s on this commit, 476 s on 552917bc, measured one after the other today. So this machine is slower today, and the commit itself costs about 7 per cent more. The file sits right at the limit; it should be split as mission 9 was.
+
+RESTARTS no longer in one step (acts.ts, land.ts, lure.ts, index.ts): no failure in these files comes from it. acts.test.ts passes, 22 of 22.
