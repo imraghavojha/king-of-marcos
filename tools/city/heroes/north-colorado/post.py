@@ -99,7 +99,7 @@ def train(q):  # a trolley with the post of three weeks
     for k in range(3):
         u = -0.78
         while u < 0.6: w = r(0.24, 0.46); hh = r(0.2, 0.3); p = R.sub(q, u + w / 2, r(-0.06, 0.06), 0.27 + 0.29 * k, r(-0.09, 0.09)); d = r(0.26, 0.36); p.box((-w / 2, -d, 0), (w / 2, d, hh), r.pick(("canvas#b9a37c@0.3", "canvas#a8895f@0.3", "canvas#cbb993@0.25", "canvas#8f9a8e@0.3")), "z-"); p.box((-0.012, -d - 0.004, 0), (0.012, d + 0.004, hh + 0.004), "canvas#e3d9bd@0.2", "z-"); p.box((-w * 0.36, -d - 0.004, hh * 0.4), (-0.03, -d, hh * 0.8), PAPERW, "y+"); u += w + 0.02
-solid("train.0", 8.75, -4.0, G, 1.7, 0.85, 1.2, train, 0.12, build="woodPost"); b.cork(8.0, MY - 0.08, G, (0, -1), 1.5, 1.0, 13)
+solid("train.0", 8.95, -3.95, G, 1.7, 0.85, 1.2, train, 0.12, build="woodPost"); b.cork(8.0, MY - 0.08, G, (0, -1), 1.5, 1.0, 13)
 for a, c in (((X1 - 0.1, -3.6), (11.0, -3.75)), ((X1 - 0.1, -6.35), (11.2, -6.2))): s_ = 4; [b.on(a[0] + (c[0] - a[0]) * (i + 0.5) / s_, a[1], G).beam((a[0] + (c[0] - a[0]) * i / s_, a[1] + (c[1] - a[1]) * i / s_, G + 0.003), (a[0] + (c[0] - a[0]) * (i + 0.86) / s_, a[1] + (c[1] - a[1]) * (i + 0.86) / s_, G + 0.003), 0.09, 0.004, "paint#d9a92f@0.45", up=(0, 0, 1), caps=False) for i in range(s_)]
 
 # ---- The front hall: the river in the floor, a table for request slips, stools.

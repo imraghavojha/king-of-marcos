@@ -1,5 +1,5 @@
-state: working
-step: tools/cloud/look.mjs takes pictures of the real game here, 12 to 25 s each; next Colorado, richer
+state: ready
+step: Colorado is new inside (tube post through every room); look.mjs takes pictures of the real game here; the pack `looks` is not published yet, so textures and plants are untried
 ## Take over
 - `tools/cloud/look.mjs` and its section in `tools/cloud/README.md` (also one rule there: look yourself before asking for pictures)
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
@@ -8,13 +8,14 @@ step: tools/cloud/look.mjs takes pictures of the real game here, 12 to 25 s each
 - `tools/city/heroes/north-pedernales` (Pedernales, c29462), needs `north-kit`
 - `tools/city/heroes/north-trinity` (Trinity, c27783), needs `north-kit`
 - `tools/city/heroes/north-sabinal` (Sabinal, c33133), needs `north-kit`
-- `tools/city/heroes/north-colorado` (Colorado, c23851), needs `north-kit`
+- `tools/city/heroes/north-colorado` (Colorado, c23851), needs `north-kit`; the inside is new since the last report
 
 ## Tested
 - `tools/cloud/look.mjs`: 960x600 at tier low, 4 cores, SwiftShader. Game runs after 8 to 10 s; first picture 20 to 25 s, later ones 12 to 18 s. Tried by day, at dusk, at night, in rain, with and without a set, with and without `--stage`. Old Main comes out as it should (gables, red roofs, turrets, brick court). Not tried: wall textures and plants, the pack `looks` is not published yet; walls are plain until then.
 - north-pecos, the stop at 0.68, -12.75, 0.08: the rail in front is panel 317 of building 534, the *generated* Pedernales next door. It only stands there when `north-pedernales` is not staged. Reproduced by staging Pecos alone; with `north-pedernales` staged the rail is gone and all 6 routes pass. `origin/build` (ed2a0a7) holds only north-music, north-agriculture and north-pecos: Pedernales, Trinity, Sabinal and Colorado are missing there, so that Colorado is the generated house too. Taking over the folders named above solves both.
 - `tools/cloud/setup.sh`: Ready after 99 s (types, tests/sim, lab 01 with 9 games), before any of my changes.
-- At the end, with all seven in place: `npx tsc --noEmit` clean, `tests/sim` 291 of 291 pass, `quad-kit/walk.ts` passes all 60 routes.
+- With all seven staged together, on top of `origin/build` ed2a0a7: `npx tsc --noEmit` clean, `quad-kit/walk.ts` passes all 60 routes.
+- `tests/sim`: 306 of 309 pass. The three in `slabs.test.ts` fail; they fail the same way on a clean copy of `origin/build` without this branch.
 - north-music: `stage.ts` builds 2,194 panels, 59,787 triangles near plus 670 glass, 133,054 inside, 112 far. The inside is over the 120,000 of HERO.md. One note left: `lobby.stair` still stands when the ground storey is gone.
 - north-music: `quad-kit/walk.ts`, all 16 routes pass. `science-kit/walk.sh` reaches every place in PLACES.md with doors open and with doors shut. Repair shop, percussion and studio have one door only.
 - north-agriculture: `stage.ts` builds 1,726 panels, 57,622 triangles near plus 1,057 glass, 108,563 inside, 156 far. One note left: the two loft stairs still stand when the ground storey is gone.
@@ -27,9 +28,10 @@ step: tools/cloud/look.mjs takes pictures of the real game here, 12 to 25 s each
 - north-trinity: `quad-kit/walk.ts`, all 5 routes pass. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
 - north-sabinal: `stage.ts` builds 573 panels, 39,273 triangles near plus 166 glass, 42,308 inside, 120 far. No note.
 - north-sabinal: `quad-kit/walk.ts`, all 6 routes pass. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
-- north-colorado: `stage.ts` builds 380 panels, 33,784 triangles near plus 128 glass, 50,758 inside, 84 far. No note.
+- north-colorado: `stage.ts` builds 386 panels, 33,784 triangles near plus 112 glass, 81,438 inside, 84 far. No note.
+- north-colorado: looked at in the real game with `look.mjs`, 26 pictures by day and at night, with and without `occupied`: hall, exchange, stations, shelves, maps, reading room, receiving, porch.
 - north-colorado: `quad-kit/walk.ts`, all 5 routes pass. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
-- Not tested: the look and the frame time in the game. I only saw my own software preview.
+- Not tested: the frame time in the game, and the look of the other six buildings in it beyond a few pictures taken to try `look.mjs`.
 ## Pictures, please
 north-music, hour 16, clear sky, camera and target in world metres. Does it read as one building at speed, and is anything flickering or floating?
 1. Court from the road: camera -155.4, -13.8, -119.0 · target -171.5, -14.8, -162.6
@@ -79,14 +81,10 @@ north-sabinal, hour 10, clear sky, set `occupied` off for 5 and 6. Is the printe
 5. Press hall with the web overhead: camera -47.3, -23.8, -194.2 · target -55.7, -23.3, -198.4
 6. Brass boxes: camera -52.2, -23.8, -220.4 · target -61.3, -24.3, -213.9
 
-north-colorado, hour 16, clear sky, set `occupied` off for 5, on for 6. Do the gaps between the shelves stay dark, and can the years on their ends be read at 2 m?
-1. Porch in the notch: camera -6.5, -24.5, -213.0 · target -16.3, -25.9, -205.1
-2. Reader's door from the north-west: camera -7.7, -22.5, -230.7 · target -15.2, -25.7, -219.3
-3. Yard on the east: camera -23.0, -23.5, -185.5 · target -20.5, -25.9, -196.1
-4. Stone books and porch: camera -11.0, -25.5, -200.0 · target -12.8, -27.1, -204.2
-5. Cross aisle of the rolling shelves: camera -22.0, -25.6, -215.2 · target -31.6, -26.3, -211.8
-6. Reading room as a court: camera -12.4, -25.5, -212.7 · target -20.1, -26.5, -218.0
+north-colorado: only one wanted, for the brass and the wall textures, which `look.mjs` cannot show without the pack `looks`. Hour 22, `occupied` off.
+1. Exchange of the tube post: camera -19.4, -25.6, -208.0 · target -22.2, -25.7, -202.4 · fov 80
 ## Needs from others
+- `tests/sim/slabs.test.ts` fails on `build` on a cloud machine (nobody is hit, nobody holds on). Whoever wrote it should look; I changed nothing there.
 - `src/client/stage/campus.ts` loads `lights.json` and the probes of `hero.json` for `quad-*` and `old-main` only. Please add `north-*`, else these buildings are dark inside.
 - A piano that sounds when it is hit: `Touch.impact(surface, position, energy)` in `src/client/audio/touch.ts` knows no single objects. `north-music/sounds.json` lists the panels that answer (`instrument`, world `center`, `half` size, `yaw`). Wanted: when `position` lies inside one of these boxes grown by 0.1 m, play that instrument too, louder with `energy`. The CC0 library in `tools/audio/music/sampler.py` has a piano and drums.
 - `docs/CAMPUS.md`: the row of Music can go from **box** to `north-music`; inside and facade detail are guessed.
