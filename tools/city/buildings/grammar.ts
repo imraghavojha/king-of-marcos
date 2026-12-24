@@ -7,6 +7,7 @@ import { area, clip, makePlan, pieces, rectArea, type Plan, type Point, type Rec
 import { signText } from './names.ts';
 import { dressBase } from './skirts.ts';
 import { displayOf, dressShop } from './shopfront.ts';
+import { CLOSED, SHUT } from './forecourt.ts';
 import { addLot } from './lots.ts';
 import { apron, courtWalls, gallery } from './flats.ts';
 import { addPorch, flight, gable, type Ink, type Kit, type Wall } from './porch.ts';
@@ -19,6 +20,8 @@ import { hash, random, styleFor, type Place, type Source, type Style } from './s
 import type { SurfaceId } from '../../../src/shared/types.ts';
 import { inferSupports } from './support.ts';
 
+/** A car that stands off the road: its middle, which way it looks, and half its length. */
+export interface ParkedCar { x: number; z: number; yaw: number; half: number }
 export interface Site {
   place: Place;
   /** Nearest street point. */
@@ -32,6 +35,14 @@ export interface Site {
   owner(x: number, z: number): number;
   /** Metres to the nearest carriageway edge. Negative on the road. */
   roadGap(x: number, z: number): number;
+  /** The same for the lanes that run behind shops and through car parks. */
+  laneGap(x: number, z: number): number;
+  /** The building whose wall is nearest to a point, so that two lots never use the same ground. */
+  nearest(x: number, z: number): number;
+  /** Inside a surveyed car park, where the ground has its own stalls. */
+  painted(x: number, z: number): boolean;
+  /** Cars parked nearer to this building than to any other. */
+  cars: readonly ParkedCar[];
   ground(x: number, z: number): number;
   surface(x: number, z: number): SurfaceId;
   hasLot(building: number): boolean;
@@ -434,8 +445,35 @@ export function generate(b: Source, id: number, site: Site): Generated {
     }
   }
 
+  // Over petrol pumps the columns stand on the islands, and a painted band runs round the edge.
+  const islands: { at: Point; half: number }[] = [], pumps = roofless && b.use === 'fuel', closed = (CLOSED[b.id] ?? 'open') as 'open' | 'long ago' | 'now', us = plan.rings[0].map((p) => p[0]), vs = plan.rings[0].map((p) => p[1]);
+  const span: [Point, Point] = [[Math.min(...us), Math.max(...us)], [Math.min(...vs), Math.max(...vs)]], alongU = span[0][1] - span[0][0] < span[1][1] - span[1][0];
+  if (pumps) {
+    const [s0, s1] = span[alongU ? 0 : 1], [l0, l1] = span[alongU ? 1 : 0], rows = Math.max(2, Math.round((l1 - l0) / 8.5)), lines = s1 - s0 > 17 ? 2 : 1, half = clamp((s1 - s0) / lines / 2 - 1.5, 0.9, 3.2);
+    for (let i = 0; i < rows; i++) for (let j = 0; j < lines; j++) {
+      const l = l0 + ((l1 - l0) * (i + 0.5)) / rows, m = s0 + ((s1 - s0) * (j + 0.5)) / lines, at: Point = alongU ? [m, l] : [l, m];
+      // Under a roof with a corner missing the island is as short as it has to be.
+      const fits = [half, half * 0.7, 0.9].find((h) => [-h - 0.4, 0, h + 0.4].every((a) => { const [x, , z] = k.at(at[0] + (alongU ? a : 0), 0, at[1] + (alongU ? 0 : a)); return site.owner(x, z) === id; }));
+      if (fits) islands.push({ at, half: fits });
+    }
+    for (const { at, half } of islands) { const a = half > 2.6 ? 0 : -half * 0.55; k.add({ kind: 'column', build: 'steelColumn', center: [at[0] + (alongU ? a : 0), (slabY + eaveY - 0.24) / 2, at[1] + (alongU ? 0 : a)], half: [0.17, (eaveY - 0.24 - slabY) / 2, 0.17], storey: 0 }, { out: 'trim', in: 'trim' }); }
+    let named = 0;
+    for (const w of walls) if (w.length > 0.6) {
+      const n = Math.max(1, Math.round(w.length / 4.6)), bay = w.length / n;
+      for (let i = 0; i < n; i++) {
+        if (closed === 'long ago' && i % 3 === 1) continue;
+        // It hangs on the nearest piece of the roof.
+        const center = place(w, (i + 0.5) * bay, eaveY - 0.02, 0.03), [x, , z] = k.at(...center), gap = (q: number) => Math.hypot(k.panels[q].center[0] - x, k.panels[q].center[2] - z);
+        const p = k.add({ kind: 'parapet', build: 'metalSheet', supports: roofIds.length ? [roofIds.reduce((a, q) => (gap(q) < gap(a) ? q : a))] : undefined, center, half: [bay / 2, 0.45, 0.06], yaw: w.yaw, storey: top }, { out: 'trim', in: 'trim', flags: w.side === 'front' ? PanelFlag.front : 0 });
+        k.part('band', p, [0, -0.12, -0.05], [bay, 0.34, 0.03], 'accent');
+        const words = signText(b.name) || (closed === 'long ago' ? 'GAS' : '');
+        if (words && i === n >> 1 && w.side !== 'back' && named < 2 && w.length > 4) { named++; k.part(closed === 'open' ? 'sign' : 'ghost', p, [0, 0.12, closed === 'open' ? -0.06 : -0.09], [clamp(words.length * 0.34, 1.2, bay * 0.9), 0.5, closed === 'open' ? 0.12 : 0.02], 'accent', words); }
+      }
+    }
+    if (closed !== 'long ago') for (const q of roofIds) { const p = k.panels[q]; if (!p.outline && Math.min(p.half[0], p.half[2]) > 0.8) k.part('lamp', q, [0, -p.half[1] - 0.04, 0.08], [0.7, 0.08, 2], 'frame'); }
+  }
   // Posts under open roofs, on the outline.
-  if (roofless) for (const w of walls) {
+  if (roofless && islands.length < 2) for (const w of walls) {
     const n = Math.max(1, Math.round(w.length / 5));
     for (let i = 0; i < n; i++) k.add({ kind: 'column', build: 'steelColumn', center: place(w, (w.length * i) / n + 0.3, (slabY + eaveY) / 2 - 0.1, 0.3), half: [0.08, (eaveY - slabY) / 2 - 0.1, 0.08], yaw: w.yaw, storey: 0 }, { out: 'frame', in: 'frame' });
   }
@@ -534,10 +572,9 @@ export function generate(b: Source, id: number, site: Site): Generated {
     const row = wallIds.filter((w) => w.wall === main && w.storey === (family === 'downtown' ? 0 : storeys - 1))[0] ?? mainRow, mid = doorBay >= 0 ? doorBay : row.ids.length >> 1, shop = !residential && !family.startsWith('campus') && family !== 'church';
     if (shop) k.part('sign', row.ids[Math.min(mid, row.ids.length - 1)], [0, tall / 2 - 0.35, -T / 2], [clamp(text.length * (family === 'bigBox' ? 0.75 : 0.3), 1.6, main.length * 0.8), family === 'bigBox' ? 1.4 : 0.6, 0.14], 'accent', text);
     else if (family.startsWith('campus') || family === 'church') k.part('sign', mainRow.ids[Math.max(mid, 0)], [0, tall / 2 - 0.4, -T / 2], [clamp(text.length * 0.24, 1.5, main.length * 0.8), 0.36, 0.04], 'trim', text);
-    if (['fastFood', 'fuel', 'motel'].includes(family) && toRoad > 14) k.part('poleSign', mainRow.ids[Math.max(mid, 0)], [0, b.groundY - floorY - tall / 2, -Math.min(toRoad * 0.45, 12)], [2.6, family === 'motel' ? 7 : 8.5, 1.5], 'accent', text);
   }
   // A shop fills its window, and a house on a slope closes the space below it. Both draw from their own luck.
-  const display = displayOf(b, family, trade, random(seed ^ 0x1f83d9ab)());
+  const display = SHUT.has(b.id) ? 'vacant' : displayOf(b, family, trade, random(seed ^ 0x1f83d9ab)());
   if (display) dressShop(k, display, random(seed ^ 0x5be0cd19));
   const bare = homes && family !== 'trailer' || family === 'garden' ? dressBase(k, ['brick', 'limestone', 'block', 'studBrick', 'studStone'].includes(style.build), (x, z) => site.ground(x, z), random(seed ^ 0x2b3e6c1f)) : 0;
   const garageAt = garage && !garage.party ? (() => { const at = place(garage, 2.6, 0, 0); return { u: at[0], v: at[2], du: (garage.b[0] - garage.a[0]) / garage.length, dv: (garage.b[1] - garage.a[1]) / garage.length }; })() : null;
@@ -557,7 +594,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
     add: (panel, skin) => { made.building.panels.push(panel); extra.push(row(skin), row(skin), 0, 0); return made.building.panels.length - 1; },
     part: (kind, panel, at, size, skin, words) => { let t = -1; if (words) { t = made.look.texts.indexOf(words); if (t < 0) t = made.look.texts.push(words) - 1; } made.look.parts.push([PARTS.indexOf(kind), panel, ...at, ...size, row(skin), t] as unknown as Part); },
     ink: (layer, color, dirt = 0.4) => { const at = layerOf(layer), found = made.look.skins.findIndex((s, i) => i >= SKINS.length && s[0] === at && s[1] === color); return found >= 0 ? found : made.look.skins.push([at, color, dirt]) - 1; },
-  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep, trade, garage: garageAt, use: b.use, first: site.estate?.id === b.id, stands: over(made.building.panels), eave: storeys === 1 ? edge : 9e3, over: pitched ? style.overhang : 0.1, text, bare }, lot);
+  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep, trade, garage: garageAt, use: b.use, first: site.estate?.id === b.id, stands: over(made.building.panels), eave: storeys === 1 ? edge : 9e3, over: pitched ? style.overhang : 0.1, text, bare, name: b.name ?? '', doorways: k.panels.filter((p) => p.kind === 'door' && p.storey === 0).map((p) => { const a = p.yaw; return [p.center[0] - Math.sin(a) * 1.1, p.center[2] - Math.cos(a) * 1.1] as Point; }), pumps: pumps && islands.length > 1 ? { islands, alongU, state: closed } : null }, lot);
   const [mx, , mz] = k.at(0, 0, 0), marks = aftermath(made, made.meta, made.house, yard, { family, street: toRoad < 30, tall, at: [mx, mz], porchDeep }, random(seed ^ 0x3b9ac9ff));
   if (marks.length) made.look.marks = marks;
   made.meta = Uint8Array.from([...made.meta, ...extra]);

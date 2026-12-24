@@ -1,10 +1,10 @@
 state: ready
-step: round two, 1 of 4 is ready (the points from the pictures). Next: 2 the strip, 3 the industrial east, 4 the roofs
+step: round two, 1 to 3 of 4 are ready (pictures, strip, industrial east). Next: 4 the roofs
 ## Round two
 `origin/build` is merged (`7597a30`).
 
 ### 1. The points from the pictures: ready
-- **Picture 5, the white wall under the porch.** Every base higher than 0.85 m is closed with something now: laths or slats between brick piers, boards, field stone, vents, and on some a small door. This is on homes and flats all over town, not only on this house. The steps used to stop at five and ended in the air on steep ground; they now go down to the ground, in pale concrete with handrails. Cactus, planters, firewood or a bench stand before the base. New file `skirts.ts`.
+- **Picture 5, the white wall under the porch.** Every base higher than 0.85 m is closed with something now: laths or slats between brick piers, boards, field stone, vents, and on some a small door. This is on homes and flats all over town, not only on this house. The steps used to stop at five and ended in the air on steep ground; they now go down to the ground, in pale concrete with handrails. Six of 203 long flights still end 0.43 to 0.70 m above it (`c33983`, `c37168`, `c38938`, `c35550`, `c34820`, `c24179`). Cactus, planters, firewood or a bench stand before the base. New file `skirts.ts`.
 - **Picture 9, empty shop fronts.** The client's glass is a painted room that nothing can stand behind, so the display stands within a hand of the pane. Seven kinds by trade: half curtains and a menu (79 shops), painted glass and signs in bars (21), figures in coats (11), goods on shelves (90), shelf backs with offers (55), blinds and a plant (114), brown paper and FOR LEASE (6). New file `shopfront.ts`.
 - **Picture 4, the bar yard.** The yard lies between bar and street where there are 4.2 m, else beside the bar at the street end. The client draws distant lamps on one face only, and that face now looks at the street; each post also has a shaded lamp toward the street. 74 of the 92 bars and diners have a yard, the other 18 have no room.
 - Also mended: coolers beside houses on a slope hung in the air.
@@ -18,6 +18,40 @@ Tested on the final code: 13 test files, 48 tests, 0 fail (`fronts.test.ts` is n
 | 15 | -87.7, -29.5, 836.8 | -66.8, -29.7, 843.5 | 12 | your picture 9 again: enough in the windows? Do things look as if they stand behind the glass? |
 | 16 | -95.0, -29.0, 836.0 | -66.8, -29.7, 826.0 | 20 | the same shops in the evening: do the letters shine too much? |
 | 17 | 1738.3, -27.7, -301.9 | 1764.6, -28.7, -316.4 | 20 | the Anchor yard from the street. Your picture 4 was taken from the back of the house |
+### 2. The strip: ready
+Points 2 and 3 share code and are in one commit. New file `forecourt.ts`, test `strip.test.ts`. The 71 generated shops, motels, offices and stations between x 1600 to 3100 and z -1000 to 0 now have:
+
+- **Car parks.** 431 stalls at 57 buildings, with concrete stops and painted lines. Where your parked cars stand (`parked.json`) the paint follows the cars, elsewhere rows are laid along the front or back onto the lane. Surveyed car parks are left alone, because the ground paints those. 95 kerbed islands, 25 lamp masts.
+- **Signs.** 21 pole signs stand on islands by the road (they used to hang on the shop wall), and plazas have a ladder of boards on two posts, readable from both sides.
+- **Drive-throughs** at 7 places: kerb, arrows, height bar, order board, window with awning.
+- **Behind the kitchen:** 14 walled bin yards, 52 stacks of pallets, 11 grease bins (every kitchen with room for one).
+- **Petrol stations, all over town.** What the survey calls a station is the roof over the pumps; it was built as a shop with walls. Now it is a canopy on columns with islands and pumps. Two are closed: `c36183` on the interstate (pumps in bags, NO GAS, a line of barriers, tyres and pallets, empty shop beside it) and `c21429` on Eastwood Street (closed for years: pumps gone, boards over the holes, cactus).
+
+### 3. The industrial east: ready
+New file `works.ts`, test `works.test.ts`. A firm's name decides what stands in its yard, here and in the rest of the town: sheeted cars, skips and tyres at body shops; bales and bays of scrap at the recycler; lifts, loaders, racks and toilets at the equipment rental; poles and transformers at the electric and telephone firms; trailers, containers and tanks at freight halls; containers, boats and sheeted cars at the ends of storage rows. Containers and trailers are solid cover.
+
+- 29 of the 35 firms the test looks at have something large. The other six have no free ground: a lane or the next row is right beside them.
+- Tested: nothing large stands before a door, on a road, in a parked car, in a building or in the yard of a neighbour. The first version blocked five doors.
+- Most of it is behind the halls, so it shows from the yard and not always from the street.
+- `c38799`, a body shop, was drawn as a parking deck. It is a hall now.
+
+### Tested, points 2 and 3
+- 15 test files, all pass. Compile twice, the same byte for byte. 1,303,161 panels (-3.3 % against the start).
+- **7 of 914 tiles are over +10 %**: `17_0` +32 % (28 panels before), `29_11` +29 %, `13_-8` +19 %, `12_-10` +14 %, `17_11` +14 %, `15_12` +12 % (378 before, the body shop that is no deck any more), `30_-4` +11 %. The others had fewer than 130.
+- Missions, with the tiles of point 2 against those from before it: the same tests fail on both (`c-signals` 3 and 4, "looks the same to somebody who joins late" in 13 missions, one checkpoint test in 04, one bandwidth test in 13). `strip`, `gladiator`, `command`, `c-signals` were run again on the final tiles: only `c-signals` 3 and 4 fail.
+- `strip-walk.ts` 02 and 03 on the final tiles: every place as reachable as before.
+- `npm run lab` 02 and 03, tiles of point 2: it ran out of time before all its games, on both. "Too few ways in" at the motel is there with the old tiles too. New in 02 is one report of two soldiers in one place for 3 s at (2593, -437), in one game of nine; I cannot tell whether that is chance. Not run again after point 3.
+- Seen only as flat-shaded drawings.
+
+| | Camera | Target | Hour | Question |
+|---|---|---|---|---|
+| 18 | 2238.1, -25.4, -377.4 | 2216.0, -25.1, -357.2 | 12 | a generated drive-through beside your hand-made ones: does it hold up? |
+| 19 | 2607.8, -26.2, -322.4 | 2619.6, -31.2, -282.1 | 15 | stalls round your parked cars: does the paint lie flat and fit the cars? |
+| 20 | 2757.5, -28.8, -764.9 | 2755.3, -28.5, -788.8 | 17 | the closed station on the interstate |
+| 21 | 1958.1, -26.4, -437.2 | 1973.2, -25.9, -447.1 | 9 | the station closed long ago |
+| 22 | 2186.6, -29.0, 520.5 | 2215.0, -31.9, 554.1 | 10 | scrap yard: are the bales readable, or only boxes? |
+| 23 | 2369.3, -32.1, 977.9 | 2371.0, -34.0, 948.0 | 14 | equipment rental: loaders and lifts |
+
 ## Round one
 ### Take over
 `tools/city/buildings/`, everything changed there since `224f5a1`. `hero.ts`, `hero_kit.py`, `HERO.md`, `names.ts` and `check-names*` are untouched. The five areas were finished in one go, not one `ready` each: they share the same generator. After the merge: `node --experimental-strip-types --no-warnings tools/city/buildings/compile.ts` (about 15 s). Tiles are not committed.
@@ -75,6 +109,7 @@ Clear weather, day 5, field of view 60. Camera and target in world metres.
 | 11 | -1399.7, 22.1, 455.0 | -1394.5, 18.6, 433.6 | 15 | the saint in chalk on a garage: readable, or too neat? |
 | 12 | -1851.3, 20.4, 652.0 | -1839.4, 17.9, 670.5 | 15 | boarded windows |
 ## Needs from others
+- **`src/client/world/buildings/parts.ts`**: painted lines and arrows on asphalt are 4.5 cm thick boxes of kind `pilaster`, because no part lies flat on the ground. A part `paint` (panel, x, y, z, a wide, b long, skin) as one quad 1 cm over the ground, which follows the slope and fades out when far, would look better and cost less. Works today as it is.
 Each has a stand-in that works today.
 
 - **Client, `material.ts`, `makeGlass`, the shop branch of `picture()`: a brighter shop with depth.** Goods hang only on the back wall at 6.5 m and are nearly black by day. Wished: a second layer of shelves at 2.2 m with gaps between them, `goods` about twice as bright, and by day a lit ceiling strip. Now: displays before the pane, see above.
