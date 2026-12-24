@@ -38,6 +38,12 @@ const SPOTS: [number, number, number, number, number, number][] = [
   [-0.13, 0.78, -0.09, -0.2, 0, -1], [0.13, 0.76, -0.09, 0.2, 0, -1], [-0.155, 0.5, -0.09, -0.2, 0, -1], [0.155, 0.5, -0.09, 0.2, 0, -1], [0.18, 0.31, -0.08, 0.6, 0, -0.8], [0.08, 1.3, 0.13, 0.2, 0, 1], [-0.1, 1.15, 0.12, -0.2, 0, 1], [0.13, 0.7, 0.1, 0.2, 0, 1],
 ];
 
+/**
+ * How solid he is with the lens so near: metres from it to the middle of his chest and of his head. What counts is the air between lens and body. From a hand's
+ * length on he is all there, also with a wall at his back and the lens over his shoulder; only a lens inside him makes him vanish, or one would see his skull from within.
+ */
+export const clear = (chest: number, head: number) => clamp(0.45 + Math.min(chest - 0.22, head - 0.13) * 3.4, 0.12, 1);
+
 /** One player on screen. */
 export class Body {
   /** Eyes, effort and breath. */
@@ -142,7 +148,7 @@ export class Body {
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
     this.soil(dt, ctx, p, a);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped * (0.5 + this.hang.pull * 0.5);
-    const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
+    const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clear(away, eye.distanceTo(direction.set(a.pose.p[15], a.pose.p[16] + 0.06, a.pose.p[17]).applyQuaternion(this.group.quaternion).add(this.group.position))) : 1;
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], base = ctx.tier === 'low' ? 1 : 0;
     // The body this player looks at all game has one level and keeps it. Others change a little later than they came, or they would flicker at the border.
     let level = 0; while (level < 3 && seen >= r[level] * (this.level > level ? 0.88 : 1)) level++; if (own || (seen < 7 && ctx.tier === 'high')) level = base;
