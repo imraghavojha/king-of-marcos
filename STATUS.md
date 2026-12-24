@@ -1,5 +1,5 @@
-state: working
-step: the small situations. Mission 3 first: brush with bristles and sign are in `03.patch`, ready to go onto `build`. Next 4 and 12, then `ready`; then 14, 15, 16; then 1, 11, 13.
+state: ready
+step: the first three of the small situations: 3 (brush with bristles, sign), 4 and 12, each with its patch. Going on with 14, 15, 16, then 1, 11, 13.
 
 # The things missions play with
 
@@ -10,11 +10,13 @@ step: the small situations. Mission 3 first: brush with bristles and sign are in
 
 | Patch | Fits | What is new since the last one |
 |---|---|---|
+| `03.patch` | `build` | **first**: the brush of the car wash has bristles now (names as before): the driver's eye is half a metre from their tips. Also in it: the sign on the car, curtain, washing line, shirts, tub, cable |
+| `04.patch` | `build` | saddles on pegs with girths, the line machine with its cord and reel, a slate for the odds, a trainer's table with rolls of tape, folded and dropped blankets, a shirt on a nail, the counter in the usher's hand |
+| `12.patch` | `build` | chess (a real position, mate in one), a chest of books with rope loops and a strap that is cut, loudspeakers on pipes, microphone, headphones with their cord, the slot with its flap, shoes, a blanket |
 | `05.patch` | `build` and `cloud/lake-court` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
 | `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
 | `07-high-water.patch` | `cloud/high-water` only | brace, king post, wedge, two paddles, the jacket in the lake, and all of `07.patch` |
 | `07.patch` | `build` only | nothing |
-| `03.patch` | `build` | the sign on the car, brushes and curtain of the car wash, washing line, shirts, tub, cable |
 | `02.patch` | `build` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
 | `09.patch` | `build` | nothing: one line, a real coat for the watcher on storey 12 |
 
@@ -22,6 +24,7 @@ step: the small situations. Mission 3 first: brush with bristles and sign are in
 
 ## Tested
 
+- `04.patch` and `12.patch` together with the other six on b8bc33e: `tsc` is clean; `life-04` 43 and `life-12` 27 pass, with and without; `stage.test.ts` 57 tests, 44 pass, none fails, 13 skipped, as before. These tests do not look at what is drawn.
 - `tests/stage/things.test.ts`: 10 of 10. Triangles, sizes, normals, the same twice, nothing inside out, no part that touches nothing, the README's numbers, and that the shader builds as text. It says nothing about how the things look: nobody has seen any of them yet.
 - All six patches for `build` applied together on b8bc33e: `tsc` is clean. `tests/stage/stage.test.ts`: 57 tests, 44 pass, none fails, 13 are skipped, the same as without the patches.
 - Mission tests with the six in, all pass: `toll-road` 75, `dine-in` 74, `epiphany` 70, `home-court` 65, `still-water` 64, `life-04` 43, `water` 30, `water-life` 22, `west` 11.
@@ -54,19 +57,28 @@ When the Mac has power again. Missions 8 to 10 as they are in `build`; the other
 20. Mission 5, the three herons at (884, -38.4, -503), (845.1, -38.6, -520) on its log, and (576, -38.5, -168): standing, then at `heron/0` + 2 s.
 21. Mission 6, act `roof`, the horns at (602.3, -19.1, 84.2) from 3 m in front of them, before and after `splice`. Horns or lamps? Is it clear that the cable is cut?
 22. Mission 6, the cage of basketballs at (577.7, -31.1, 77) from the row below, before and after `balls/go`. Are the balls in it, and does it stand on the row?
-23. Mission 3, act `wash`: from the seat of the car, between two brushes. Cloth that beats on the car, or paddles?
+23. **First of all.** Mission 3, act `wash`: from the seat of the car, between two brushes that turn. Bristles, or sticks?
 24. Mission 3: the sign on the roof from 6 m, lit and dark. Does one read a bowl of soup without a word?
 25. Mission 7, on the branch of its author: brace and king post from the bed of the river, night, a lamp above them. Do they hold the wall, and does the chain start at the ring?
+26. Mission 4, the lance rack behind the south gate at bowl (24, 66), from the groom's side, 3 m. Do the four saddles sit on their pegs, and do the lances go past them?
+27. Mission 4, the slate on the barrel at bowl (37.4, 19.4) from 1.5 m. Can one see who is the favourite?
+28. Mission 12, storey 4, the chessboard at (-384, 13.8, 66) from 1 m by lamplight. Can one tell the men from one another?
+29. Mission 12, storey 4, the chest on its way between its two men, from the side. Do their hands meet the loops of rope?
 
 ## Needs from others
 
-- Coordinator: `02.patch`, `03.patch`, `05.patch`, `06.patch` and `09.patch` onto `build`. All five go in as they are.
+- Coordinator: `03.patch` first, then `02`, `04`, `05`, `06`, `09` and `12` onto `build`. All go in as they are, in any order.
 - Author of mission 7: `07-high-water.patch`.
 - Author of mission 6: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
 - Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. All 153 together take about 0.5 s in the cloud, with a cold start.
 
 ## Open
 
+- Mission 4: the trainer's candle and rolls hung 10 cm above his table, because the ground there is lower. The patch puts them on it and turns the table by a quarter. The golf cart is a vehicle with a model of its own; I left it.
+- Mission 4: the loose girth lies on the side of the pegs now, 1 m from where it lay.
+- Mission 12: `MIC` in life.ts is 26 cm beside the counter, over the floor. The patch moves the drawing onto the counter, the place where one shoots or listens stays.
+- Mission 12: on the head of the brother with the music there are still no headphones. The stage does not know where a soldier's head is. One sees the cord go up to him, and the headphones on the table once he has torn them off.
+- Mission 12: the loudspeaker on two hangs 1 m higher than before, or its pipe would end in the air.
 - `06.patch` also changes one line in `home-court.test.ts`: the treadmill is one thing now, so the test asks for `belt` and `beltMarks` instead of `belt01` and `beltMark2`. Please read it before you take it.
 - Mission 6: the cage stays where it is after the balls have gone, with its gate down. Before, it vanished.
 - Mission 6: both cabinets stand on pipes of their own. NOTES has them on the wall behind the top row; I did not measure where that wall is.

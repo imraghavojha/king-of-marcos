@@ -246,6 +246,27 @@ and `09` fit `build`. `07-high-water` is for the branch of that author, who has 
 | `shirtOnNail` | A linen shirt on one nail | 0.456 × 0.938 × 0.112 | 1620 | standing |  | the nail; the wall is at z 0 |
 | `headCounter` | The counter of somebody who counts heads, 45 mm | 0.059 × 0.079 × 0.038 | 604 | the hand |  | in the hand; its four windows towards -z |
 
+### Mission 12, the quiet floor
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `chessGame` | A folding chessboard with all men of one game but the white queen | 0.484 × 0.104 × 0.495 | 2954 | standing |  | under the board; squares 55 mm, (0, 0) at -x and -z, white plays from +z |
+| `chessQueen` | The white queen | 0.035 × 0.077 × 0.033 | 254 | the hand | goes from square (3, 5) to (7, 1): mate | her foot; the board is 0.019 thick |
+| `bookChest` | A chest for two: oak boards, corner irons, loops of rope at both ends | 1.092 × 0.467 × 0.5 | 2300 | standing | carried, pushed | ground; long side x; hands at (±0.53, 0.25, 0) |
+| `bookChestOpen` | The same after its strap has burst, half of the books still in it | 1.092 × 0.874 × 0.703 | 2916 | standing |  | as above; the lid hangs towards +z |
+| `chestStrap` | Its leather strap with a buckle on the lid | 0.068 × 0.461 × 0.497 | 338 | the hand |  | as the chest |
+| `chestStrapCut` | The strap cut two thirds through beside the buckle | 0.068 × 0.464 × 0.497 | 362 | the hand |  | as the chest |
+| `ceilingSpeaker` | The loudspeaker of every hall: a box of painted sheet on a pipe | 0.292 × 1.682 × 0.184 | 1096 | standing |  | the middle of the box; pipe 1.54 m up; sounds towards -z |
+| `deskMic` | A microphone on a bent neck, a heavy foot with one worn key | 0.114 × 0.308 × 0.259 | 892 | the hand | knocked over: `roll` | table; speaker's side -z; lamp at (0.035, 0.05, -0.04) |
+| `headphones` | Headphones that somebody has torn off | 0.22 × 0.09 × 0.161 | 878 | the hand |  | table |
+| `headphoneCord` | Their cord from the player over the edge of the table to somebody's chest | 0.084 × 0.406 × 0.803 | 470 | the hand |  | the player; he sits at -z, 0.8 m away |
+| `headphoneCordOff` | The cord pulled out, its plug beside the player | 0.321 × 0.01 × 0.205 | 506 | the hand |  | the player |
+| `slotFrame` | The slot for books that come back late | 0.56 × 0.26 × 0.105 | 344 | standing |  | its middle; the wall is at z 0, front -z |
+| `slotFlap` | Its flap | 0.374 × 0.128 × 0.021 | 248 | the hand | swings: `pitch` | its hinge, at (0, 0.062, -0.012) of the frame |
+| `turnShoe` | A leather shoe of this army, the toe worn grey | 0.109 × 0.106 × 0.279 | 716 | the hand |  | ground, toe towards -z |
+| `runShoe` | A running shoe of the town | 0.107 × 0.128 × 0.279 | 872 | the hand |  | ground, toe towards -z |
+| `lapBlanket` | A blanket over somebody who sits on the floor against a wall | 1.018 × 0.724 × 1.132 | 720 | standing |  | floor under him; he looks towards -z |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
@@ -263,3 +284,8 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Skiff: flat boats of 14 feet are 1.45 to 1.8 m wide with sides of 0.43 to 0.53 m ([one maker's sheet](https://boats.iboats.com/research/2015-crestliner-boats-cr-1436/1529637.html)); ours is narrower and lower, of wood. Cattails: up to 2.7 m ([Texas A&M](https://aquaplant.tamu.edu/plant-identification/alphabetical-index/cattail/southern-cattail/)).
 - Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source. The same goes for brace and king post, and for everything of the ride in mission 3: its sizes are those the makeshifts had.
 - Mission 6, the long evening: horn, cabinets, locker, cage and keys are drawn from general knowledge in the sizes the mission gave the makeshifts; no outside source.
+- Saddle: a skirt has to end before the last rib or the point of the hip, a seat is 12 to 18 inches ([Utah State University](https://extension.usu.edu/equine/research/selecting-a-saddle-to-fit-the-rider)). No drawing with all sizes was found; 27 inches of skirt, horn, cantle and stirrups are from general knowledge.
+- Loudspeaker: a square baffle for eight inches is about 10 1/2 inches wide ([one shop's sheet](https://www.fullcompass.com/prod/115806-atlas-sound-169-8-wall-or-ceiling-speaker-baffle-8)). Desk microphone: a foot of 4.5 by 6.4 inches with a key ([another](https://www.bhphotovideo.com/c/product/150787-REG/Shure_MX412D_C_MX412DC_12_Desk_Top.html)). Both looks are invented.
+- Chessmen: king 95 mm, queen 85, bishop 70, knight 60, rook 55, pawn 50, a foot of 40 to 50 % of the height ([FIDE](https://handbook.fide.com/chapter/StandardsOfChessEquipment2022)); ours are a tenth smaller, on squares of 55 mm.
+- Hard hat with a brim in front: 28 by 22 by 15 cm ([one maker's sheet](https://pksafety.com/content/manuals/Ridgeline%20Cap%20Style_ANSI_NP_LoRes.pdf)).
+- Printer: drum, charging roller, supply and developing roller and blade, a mirror with several sides, hot roller and pressure roller, pickup roller, gears ([service manual](https://www.manualowl.com/m/Dell/1815dn/Manual/375623?page=34), [parts of another](https://www.partshere.com/HPPartsList/LaserJetPrinterParts.asp?PIndex=126)). No sizes were found; they are guesses.
