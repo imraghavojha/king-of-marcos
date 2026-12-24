@@ -79,7 +79,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Strong room | -569.82 | 0.52 | 143.93 | under the trading room |
+| Strong room | -569.71 | 0.52 | 142.77 | under the trading room |
+| Vault door | -565.87 | 0.52 | 142.63 | round, stands open; the way in from the common room |
 | Print shop | -562.58 | 0.52 | 149.29 |  |
 | Store under the seats | -556.94 | 0.52 | 155.95 |  |
 | Common room | -555.45 | 0.52 | 139.64 |  |
@@ -93,6 +94,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Place | x | y | z | Note |
 |---|---|---|---|---|
 | Trading balcony | -565.38 | 9.32 | 142.99 | over the trading room |
+| First bell | -560.28 | 9.32 | 146.51 | opens the trading day; hangs over the trading room |
 | Lobby gallery, curve side | -592.24 | 9.32 | 121.12 | over the lobby |
 | Gallery, downhill end | -550.38 | 9.32 | 143.39 | over the atrium |
 | Room by the canopy | -579.95 | 9.32 | 136.44 | door to the catwalk |
@@ -114,6 +116,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Passage behind the seats | -591.35 | 13.72 | 117.21 | along the ribbon of glass |
 | Reading room | -552.07 | 13.72 | 160.3 |  |
 | Behind the tall windows | -589.87 | 13.72 | 133.2 | over the main entrance |
+| Abacus | -591.3 | 13.72 | 132.02 | 2.3 high, set to 2026 |
 | Seminar room 1 | -563.39 | 13.72 | 148.69 |  |
 | Seminar room 2 | -571.1 | 13.72 | 142.98 |  |
 | Faculty room, terrace side | -551.73 | 13.72 | 126.22 |  |
