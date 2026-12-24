@@ -125,6 +125,8 @@ export class Swimmer {
     let k = this.escape ? 0 : at;
     if (this.escape) while (way.length > 1 && apart(me, way[0]) < 0.5) this.escape.shift();
     else while (k < way.length && apart(me, way[k]) < 0.5) k++;
+    // At the surface, and no plan: the legs try something else.
+    if (k >= way.length && !p.under) return;
     if (k >= way.length) { f.buttons = B.jump; return this.escape ? at : k; }
     if (!p.under && way[k][1] > me[1] - 0.25) return;
     let next = way[k];
