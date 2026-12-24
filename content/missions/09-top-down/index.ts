@@ -112,7 +112,8 @@ const talk: Beat[] = [
   once('slide', (c) => leaning(c) > 5, [lines.slide]),
   once('jump', (c) => leaning(c) > 9 && since(c, 'lean/back') < 0, [lines.jump]),
   once('alive', (c) => since(c, 'lean/rest') > 1.5, [lines.alive]),
-  once('coffee', (c) => since(c, 'guard/found') > 3 && since(c, 'guard/found') < 7 && calm(c), [cue('guard/thermos'), lines.coffee]),
+  // While he does his round, or after it, but never on top of what he has just said. It is the quiet floor.
+  once('coffee', (c) => since(c, 'guard/signs') > 5 && since(c, 'guard/signs') < 40 && !split(c) && !!c.near(c.person('guard')?.position ?? 'book', 9) && calm(c, 4), [cue('guard/thermos'), lines.coffee]),
   once('sister', (c) => since(c, 'guard/follows') > 1 && since(c, 'guard/follows') < 30 && leaning(c) < 0 && (c.counters['said/called'] !== undefined || c.counters['said/late-call'] !== undefined) && calm(c, 1), [lines.sister]),
   once('horn', (c) => since(c, 'cloth/horn') > 0.2, [lines.horn]),
   once('again', (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/done') > 3 && since(c, 'cloth/hung') < 0 && !cut(c) && calm(c), [lines.again]),
@@ -321,7 +322,7 @@ export default {
         { id: 'pondmen', kind: 'patrol', pastime: true, at: 'pond', count: [3, 3, 4, 5], units: ['spearman', 'levy'] },
       ],
       beats: [...always, away, alive('alone', alone)],
-      nudge: (c) => [c.used('lamp') ? (since(c, 'ward/moved') < 0 ? lines.crack : lines.ropes) : lines.lamp],
+      nudge: (c) => [c.used('lamp') ? (since(c, 'ward/moved') < 0 ? lines.crackStill : lines.ropes) : lines.lamp],
       settle: [],
       done: wardDone,
     },

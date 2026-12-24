@@ -248,8 +248,8 @@ function hears(c: C, men: number[]) {
 export function liftTalk(c: C) {
   const t = since(c, 'stairs/gone'), him = since(c, 'guard/follows') >= 0;
   if (t > 1.6 && t < 8 && calm(c, 0) && mark(c, 'said/stairs')) c.act(lines.stairs);
-  if (t > 5 && since(c, 'lift/go') < 0 && living(c).some((p) => floorOf(p) === 5) && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
-  if (t > 9.5 && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
+  if (t > 5 && calm(c, 1.5) && since(c, 'lift/go') < 0 && living(c).some((p) => floorOf(p) === 5) && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
+  if (t > 9.5 && (calm(c, 2.5) || t > 18) && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
   if (since(c, 'lift/go') > 1.2 && mark(c, 'said/hush')) c.act(him ? lines.hush : lines.hushAlone);
   if (riding(c) && since(c, 'lift/heard') < 0 && c.piece('car') > 24.5 && mark(c, 'said/chest')) c.act(lines.chest);
   if (since(c, 'lift/jam') > 0.7 && jam(c) && mark(c, 'said/jam')) c.act(lines.jam);

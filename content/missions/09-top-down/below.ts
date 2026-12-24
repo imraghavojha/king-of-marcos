@@ -324,7 +324,7 @@ export function belowTalk(c: C) {
   const t = since(c, 'ward/moved'), ok = since(c, 'ward/shot') < 0;
   if (ok && since(c, 'ward/crack') > 0.4 && mark(c, 'said/crack')) c.act(lines.crack);
   if (ok && since(c, 'ward/lifted') > 1 && since(c, 'ward/lifted') < 6 && calm(c, 1) && mark(c, 'said/leg')) c.act(lines.leg);
-  if (ok && since(c, 'ward/plaster/first') > 0.8 && !propped(c) && t < 0 && calm(c) && mark(c, 'said/prop')) c.act(lines.prop);
+  if (ok && since(c, 'ward/plaster/first') > 0.8 && !propped(c) && t < 0 && calm(c, 3.5) && mark(c, 'said/prop')) c.act(lines.prop);
   if (ok && since(c, 'ward/asked') > 5 && !c.used('lamp') && mark(c, 'said/lamp')) c.act(lines.lamp);
   if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
   if (ok && t > 5.5 && mark(c, 'said/ropes')) c.act(lines.ropes);

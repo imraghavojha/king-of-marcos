@@ -71,6 +71,8 @@ export const lines = {
   higher: say('surgeon', 'Don’t look at the ceiling. Look at my hands.'),
   lamp: must('surgeon', 'You. Hold this. Higher, I have to see what I’m sewing.'),
   crack: must('surgeon', 'Those three, at the window. That ceiling won’t last. Bring them here, to me.'),
+  /** As a reminder: true for three of them and for the last one. */
+  crackStill: say('surgeon', 'I don’t have everybody from the window yet.'),
   // When the first of it comes down on somebody. The bed frame leans on the wall beside them.
   prop: say('dhruv', 'It’s coming down in lumps. That bed’s nearly as tall as the room.'),
   leg: say('surgeon', 'Mind his leg.'),

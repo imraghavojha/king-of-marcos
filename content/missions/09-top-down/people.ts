@@ -175,9 +175,9 @@ function round(c: C, p: NonNullable<ReturnType<MissionContext['person']>>, waits
     if (c.used('round/' + k) && mark(c, 'guard/' + k)) c.act({ signal: 'guard/' + k });
   }
   // It has to be lifted, and what one writes is always the same. He says so to whoever is at it.
-  if (c.work('round/handle') > 0.1 && mark(c, 'said/handle')) c.act(lines.handle);
-  if (c.work('round/book') > 0.1 && mark(c, 'said/ask')) c.act(lines.ask);
-  if (waits && since(c, 'guard/found') > 7.5 && mark(c, 'guard/signs')) c.act(lines.signs);
+  if (c.work('round/handle') > 0.1 && since(c, 'guard/handle') < 0 && calm(c, 1) && mark(c, 'said/handle')) c.act(lines.handle);
+  if (c.work('round/book') > 0.1 && since(c, 'guard/book') < 0 && calm(c, 2) && mark(c, 'said/ask')) c.act(lines.ask);
+  if (waits && since(c, 'guard/found') > 4 && calm(c, 1) && mark(c, 'guard/signs')) c.act(lines.signs);
   const at = STOPS[(n['guard/to'] ?? 0) - 1], signs = since(c, 'guard/signs');
   if (at && !did(at)) {
     const there = areas[at].center, gone = since(c, 'guard/way');
