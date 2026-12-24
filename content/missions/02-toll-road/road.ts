@@ -387,11 +387,11 @@ export function gateLost(c: C, still = false) {
   // Those at the ramp and the pumps, on the other side, know nothing of it.
   if (open(c) && c.elapsed > 0.5 && (c.elapsed < 14 || still)) letGo(c, 2600);
 }
-/** The two ways up onto the deck begin here: the ramp, and the workmen's stair under it. */
+/** The two ways up onto the deck begin here: the ramp, and the workmen's stair under it. Twenty metres and no more: across the road from the stair the builders raise their breastwork. */
 const STAIR: Vec3 = [2637, -32, -423];
 export const below = (c: C) => !!c.near('foot', 26) || c.players.some((p) => {
   const [x, y, z] = p.position;
-  return p.health > 0 && p.vehicle === null && (onStair(x, y, z) || (y < -28 && Math.hypot(x - STAIR[0], z - STAIR[2]) < 26));
+  return p.health > 0 && p.vehicle === null && (onStair(x, y, z) || (y < -28 && Math.hypot(x - STAIR[0], z - STAIR[2]) < 20));
 });
 /** One or two at the foot of either. The men from the houses are wanted on the deck, where everybody is counted before it goes on. Those at the ramp itself stay, and so do the ones on the bridge: of the column only the squad down on the road goes, and of those at the corner only who has followed somebody away from it. */
 export function calledUp(c: C) {

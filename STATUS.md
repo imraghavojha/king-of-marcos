@@ -1,126 +1,150 @@
-state: working
-step: length and shape: "Be counted" and "Push" are in, nine acts; being measured
+state: done
+step: all three points are done. One player needs 10:06 to 13:02 in 19 of 20 games, 14:33 in one; nobody has seen the new parts yet
 ## Take over
-**One step is missing in `build`** (as of 4866962e). It has this mission exactly as in b5eef523. The step after it, 2ea0b0bf, ends the five-minute fight in `batteries` and the waiting in `gate`. It changes four files, and mine can be taken whole, because nobody else changed them: `index.ts`, `road.ts` and `NOTES.md` of the mission, and `tests/missions/toll-road.test.ts`. A plain merge reports conflicts in just these four. The numbers below are not measured with the three newest commits of `build`.
+Everything is on `cloud/toll-road`, with `build` (1dad4903) in it. Take the files whole, nobody else has changed them:
 
-- `content/missions/02-toll-road/` (all of it; new: `ines.ts`, `cart.ts`), section 02 of `content/missions/SIGNALS.md`
-- `src/client/stage/missions/02.ts`, `toll-kit.ts` (new models `tollBatteries`, `tollHood`)
-- `tests/missions/toll-road.test.ts`
+- `content/missions/02-toll-road/` (all of it; new: `fare.ts`, `stall.ts`, `harold.ts`), section 02 of `content/missions/SIGNALS.md`
+- `src/client/stage/missions/02.ts`, `toll-kit.ts` (new models `tollWalkin`, `tollBuns`)
+- `src/client/stage/index.ts`, seven lines, see point 2
+- `tests/missions/toll-road.test.ts`, `strip.test.ts`
 
-**1. The new parts**
-The fight in `strip` was so long because it had no end: whoever was awake there stayed awake until the gate lay in the road. Now somebody blows a horn on the bridge as soon as the people are found, and two things come between.
-- **Get Ines out** (`ines`). They count themselves, and one is missing. She sits locked in her car on the other carriageway, behind 21 stopped cars, and two men knock at her window and are polite. Sneak from car to car while the two warm their hands; walk past upright with the receipt from the scale, if somebody took it; lean on a horn at the other end so that everybody goes to look; or shoot. She opens to whoever knocks, her alarm goes off, and everybody is awake. Home on foot beside her, or in her car.
-- **Batteries to the cars** (`batteries`). The same place again, changed: the sign is off, both hoods are open, and the toll has the batteries of all cars on a hand cart. One pulls, the others keep a few men off, then two hoods at once. Walt does all of it, slower, if nobody else does.
+**1. The failing life test: mended. `pressure.ts` is right.**
+In the games that failed the riders did not flee late: there were none. They were missing on 4 of 12 seeds with the new `pressure.ts` and on 4 of 12 with the old one; the change only threw the dice differently for the seed in the test. The cause was mine. Their place, `drive`, is seen from the bridge and from the gate, and nobody appears in plain view. Now they stand at a fixed place, [2744, -32.2, -430], from the start, and flee on 12 of 12.
 
-You named three kinds of play: repairing under cover, sneaking between stopped cars, getting somebody out of one. It is all three, one after the other, because they tell one story: nobody leaves without Ines, and nobody leaves without a battery.
-- **It begins in the dark and without anybody.** Whoever came after Ines loses them there, and the wheels of the cart on the gravel are what brings the next ones. This is the break itself: without it the fight about Ines went on to the gate, five minutes in two games of eight.
-- **`gate`:** no horses any more, fewer men, and the first minute belongs to whoever sits at the wheel.
-- **`out`:** when the gate falls, whoever kept it runs. At the foot of the ramp nobody new comes. That is the room before the deck.
+**2. The changes in your files**
+`src/client/stage/index.ts`:
+- line 27: `import { material } from './bowl/kit.ts';`
+- line 28: `import { rough } from './missions/toll-kit.ts';`
+- line 29: `import { stageHorse } from '../characters/army/index.ts';`
+- line 30: `import { tied } from '../../../content/missions/02-toll-road/camp.ts';`
+- line 43: `let weave: ReturnType<typeof material> | undefined;`
+- line 77, in `make`: `if (rough.has(n.model)) object.material = weave ??= material();`
+- line 302, after `horses?.update`: `if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));`
 
-**Faults found on the way, all mine**
-- Whoever only tapped the shafts of the cart kept Walt waiting for ever. 13 of 33 games of the lab hung there. Mended, with a test.
-- In `out` the marker led a car from the town straight into what stands beside the open gate, for four minutes. Now through the gate first, with a test.
-- In `gate` the marker lay on a car that can pull, and the lab's players stood beside it for two minutes in half of all games. Now it lies on the gate.
-- With two players the slab fell before the one who was up first had turned round. Now it groans for 1.4 s and then goes.
+`material()` is on 15 models (`rough` in `toll-kit.ts`: tents, barricade, desk, cart, washing, picket), not on every name that begins with `toll`: glass, phones, a hot kettle and wet steel would have got cloth and mud.
 
-**2. The deck** is declared as `Act.big`, in `out` (`index.ts`, `big,`), and the act ends only when it is over. Before it lies the drive up the ramp, after it the motel with `breath: 35`. Its last part, `falls`, is 1.4 s longer.
+`src/client/render/sky.ts`: **not touched.** The uniform exists there since 86eaa4c4, 0 by default, and is fed from `RIFTS` in `grade.ts`. Only this row is missing, and that file is not mine:
+```ts
+'02': { bearing: 240, width: 70, bright: 3, color: [1.06, 1, 0.84] },
+```
+The sun stands at 240°, the truck drives toward 218°. I have neither run nor seen it; the numbers are a first guess.
 
-**3. The ten situations** all stand, one line each in NOTES.md. Nothing changed there.
+**3. Length and shape**
+**Why one game took three times as long as the other** (3:38 and 11:31): by which car somebody came to the gate in, and where they stood there.
+- My marker in `gate` lay on the car that can pull. Whoever happened to sit in it was through in 0:51. Whoever came on foot stood beside it and fought until somebody shot them, 5:57, and that fight had no end. The marker lies on the gate since the round before.
+- The same fault had a second form that I only found now, on seeds I had not looked at before: in the small car, or on foot, there was no chain at all, because only a pickup or the big car can pull. Now Walt brings his.
+- Whoever lost a fight late was put back with 4 to 18 rounds and the next box behind the enemy, and lost it again: 17:37 and 15:17. Now a box lies wherever the game is saved from the gate on.
+- At the two ways up to the deck, the ramp and the workmen's stair, one or two people stood among up to twenty men who had followed them. Those from the houses are now called up onto the deck. That is also the quiet before the big moment.
+- On the stair somebody with an empty gun stood between two shields above and a squad below, for up to a hundred seconds. That squad goes up with the others now, and on the last landing but one lie the workmen's things: rounds and a bandage.
+- The ground between the gate and the ramp belonged to no act, so the engine took whoever walked there for somebody who had left the mission and sent riders after them, up the stair as well. And in `motel` the marker could send two people to and fro under the broken bridge for four minutes; the lab found that one. Both are mended and have a test.
+
+**What is new. No wave, no longer walk.** Each is somebody who wants something, or a plan that goes wrong:
+- **`strip`:** the people ask a question before they open ("What's a burger cost?"). Then they are ten, and Harold sits in the walk-in with the buns and wants to be asked. He carries them to the motel.
+- **`fare`, new, "Be counted":** two engines have been heard, so the toll comes to them. A clerk, a lantern, guns down, stand in the headlights. He counts heads, looks into the wagons, finds a boot, takes a brick, wants money and writes a receipt. It holds the men at the gate back until the chain rattles. Raise a gun, and he runs and they come.
+- **`gate`:** the first pull only tears out the small door, and the chain with it. The second needs the truck longer, or somebody at the winch at the same time.
+- **`stall`, new, "Push":** the first car dies in the opening, the second cannot pass. Push by hand, faster together, or with a bumper. After 26 s everybody gets out from under the blankets.
+
+**The army's new gestures:** the clerk and the man with the receipts `write`. The washing I left: he holds a hose, and `sweep` is a broom. Nothing in GESTURES.md fits the drill.
 
 ## Tested
-On commit 2ea0b0bf, which has `build` (c18095e3) in it. Only this file has changed since.
+**`npm run lab -- curve 02`'s player and rules, one player** (its own `play`, run seed by seed).
 
-**`npm run lab -- curve 02`, one player, played by the lab's person.** Before: commit bc86e5b9, 4 seeds. After: 8 seeds.
+| | f295c93c, yours | bc86e5b9 | 627215b4, before this round | Now | Measure |
+|---|---|---|---|---|---|
+| Seeds | 1, 2 | 1 to 4 | 1 to 4 | 1 to 20 | |
+| Minutes, seeds 1 and 2 | 3:38, 11:31 | 3:30, 4:50 | 7:13, 8:13 | **10:42, 12:19** | 10 to 14 |
+| Minutes, the others | | 5:55, 11:39 | 6:56, 7:13 | 10:13, 10:39, 11:11, 13:02, 10:54, **14:33**, 11:14, 11:25, 10:41, 10:06, 10:36, 12:40, 10:07, 11:54, 11:04, 13:02, 10:26, 11:23 | 10 to 14: 19 of 20 |
+| Longest by shortest | 3.2 | 3.3 | 1.2 | 1.4 | |
+| Acts | 5 | 5 | 7 | 9 | 5 or more |
+| Longest stretch of one kind | 3:25 | 3:04 | 2:25 | none over the limit | 3:00 |
+| Longest nothing | | 2 s | 3 s | 12 s | 1:00 |
 
-| | Before | After | Measure |
-|---|---|---|---|
-| Minutes straight through | 3:30, 4:50, 5:55, 11:39 | 6:21, 6:27, 6:46, 6:55, 6:56, 7:20, 7:27, 8:33 | **10 to 14: not reached** |
-| Acts | 5 | 7 | 5 or more |
-| Kinds of play | driving, fight on foot, climbing, sabotage | and sneaking, pretending, rescue, hauling and repairing | 4 or more |
-| Longest stretch of one kind | 3:04, in `out` | 2:25, begun in `batteries` | 3:00 |
-| Longest nothing | 2 s | 3 s | 1:00 |
-| Stood still until the tool helped | on your Mac 22 times in 8 games | never in 8 games | |
+**Seed 8 takes 14:33.** It goes down in `ines`, `batteries` and `out` and needs 3:20 for `out` on foot. I left it: tuning on for one seed would fit the mission to the dice. Seeds 13 to 20 I had not used while building. They gave 10:07 to 13:02 the first time; after that only one radius changed (26 to 20 m), and the row above is from after it.
 
-The tool counts only fights and driving as kinds. The others are by what the acts ask for: the lab's person mostly shoots.
+**More players:** two 12:54, 11:35, 14:00, 10:15 (seeds 1 to 4), four 13:03, 12:01 (seeds 1, 2). One of the six, four players on seed 2, has a stretch over the limit: 3:09 of the same fight from `strip` on.
 
-**It is too short by one and a half to three and a half minutes.** You wrote that it is long enough; by this tool it is not. Versions in between came to 9 and 12 minutes, but that was players standing still in faults of mine. See the first point under "Open".
+Act by act, over the twenty: line 0:19, strip 0:55 to 1:06, ines 0:37 to 3:05, batteries 1:44 to 1:54, fare 1:50 to 2:09, gate 0:44 to 1:39, stall 0:54 to 1:27, out 1:09 to 3:20, motel 0:43 to 1:03. What still varies is `ines` and, for whoever walks, `out`.
 
-| Command | Result |
+**Everything below ran on the last state of the code.**
+
+| What | Result |
 |---|---|
-| `npm run lab -- 02 --seeds 3`, in three runs by `--who` | 40 of the 41 different games played (missing: `pair`, seed 3), all 40 finished. **One rule broken, in two games:** "soldiers stacked", two men on one spot for 3 s, both far outside the mission. See "Engine". `LAB.md` stays on this machine, git ignores it |
-| `npm run lab -- moments 02 --draw` | all seven saw it, and every part of it. The least is `falls` for whoever looks away, 54% |
-| `npm run lab -- numbers 02 --minutes 18` | 6 of 6 to the end: three alone, three together (2, 2 and 4 players). Nobody struck while helpless. It calls two things BAD: 1 of 106 wounds without a tell, by a crossbowman, and the same group again within two, 6 times together |
-| two players through the curve, seeds 1 and 2 | 7:03 and 7:36, no stretch too long, helped on once, in `out`. |
-| "stays behind" with 8 seeds, on aa4ed277, not repeated since | **not clean:** three pairs of eight did not get to the deck in four minutes, one missed `trestle` and one `falls`. One of the two does nothing at all in these games |
-| `tests/missions/toll-road.test.ts` | 76 of 76, run in parts. New: every way to Ines and home, the cart with and without help, skipping both acts, restoring in both, what a late joiner sees, the marker at the open gate, the lost gate, the quiet before the wheels. For most of the new ones I took the code out and saw the test fail |
-| `strip.test.ts`, `every-2.test.ts` for 02 | 13 of 13, 3 of 3 |
-| `tests/stage/stage.test.ts` | 53 pass, 4 fail, none about 02: `01-quiet-hours starts from any act`, `blackout, toppling`, and two that miss `people.json` |
-| `npx tsc --noEmit` | clean |
+| `toll-road.test.ts` | 98 of 98, run in parts |
+| `strip.test.ts` | 13 of 13 |
+| `every-2.test.ts`, this mission | 3 of 3 |
+| `stage.test.ts` | 46 pass, 0 fail, 11 skip themselves (other missions, objectives that are gone) |
+| `npm run lab -- moments 02 --draw` | all seven see the big moment, every part. Least: `falls`, 54 % for whoever looks away |
+| `npm run lab -- 02 --seeds 3`, in three groups | 36 of 36 games finish, control included. **Two rules broken, see below** |
+| `npm run lab -- numbers 02 --minutes 18` | 3 of 3 alone and 3 of 3 together to the end. The same group again within two: 0 alone, 1 together |
+| `npx tsc --noEmit` | one error, not mine, see "`build` itself" |
+
+The two rules:
+- **"soldiers stacked"**, seed 3, the same game under `runner`, `vandal` and `driver`: two riders of `chase` in the same charge on one spot, (2557, -31, -577), 1:25 in `line`. See Engine.
+- **"waiting"**, `pair`, seed 3, `motel`: the lab's fastest two are at the motel after 4:55, before Walt's cars. They see them come for 18 s, then the closing scene begins; the lab counts both as 30 s with nothing to do. The game finishes.
 
 ## Pictures, please
-At the hour the acts set, in rain.
+In rain, at the hour the acts set.
 
-**One film of `ines` by a person who does not know it,** from the counting at the burger place until she is back. *Does one understand without being told that one can wait until the two go to the fire? Is it tense, or only slow?*
+**One film of `fare`, `gate` and `stall` in one piece,** by a person who does not know them. *Does one understand that one may stand still? Does the jam read as a jam, and the dead car as something one can push?*
 
 **Stills**
 | What | Camera | Target | Question |
 |---|---|---|---|
-| the other queue | 2494.9, -22.6, -360.3 | 2490.6, -25.5, -312.7 | does one see where the lanterns are, and where it is dark? |
-| Ines at the wheel | 2489.5, -24.4, -307.2 | 2489.9, -25.2, -300.5 | does she sit in the seat, does the light show her? |
-| the two at the fire | 2490.4, -24.2, -320.5 | 2490.2, -25.6, -311.8 | do they warm their hands, or stand in the fire? |
-| act `batteries`: the cart and both hoods | 2405.5, -27, -377 | 2409, -28.3, -385.5 | is it a cart of batteries, do the hoods sit on the cars? |
+| the row in the headlights | 2414, -27.2, -398 | 2404, -28.4, -389 | is it a row of people being counted, or a heap? |
+| Harold and the walk-in | 2375.4, -26.6, -358.4 | 2370.6, -27.2, -353.8 | is it a fridge door, do the buns sit in his arms? |
+| the gate after the first pull | 2536, -29.4, -404 | 2549.6, -29, -411 | does one see that the small door is gone and the big ones hang in each other? |
+| `stall` after 30 s | 2552, -29.6, -404 | 2566, -31, -411 | do five people push a car, or do they stand in it? |
+| tents and barricade from the wall | 2.6 m left, 60 m up the bridge, eye height | the tents | cloth and wood now, or still one flat colour? |
+| the three horses | from the truck in `line` | the picket on the right | do they stand on the road? |
 
-Still wanted from last time: `line` and `out` filmed by a person who does not know the mission, and the stills of the camp, the barricade and the receipt from the state before (commit bc86e5b9 has the list).
+Still wanted from last time: `ines` filmed by a person who does not know it, and Ines at the wheel (2489.5, -24.4, -307.2 to 2489.9, -25.2, -300.5).
 ## Needs from others
-**Sky** (`src/client/render/sky.ts`), for the pale band at the horizon. It exists already: `strip` in line 274 glows under a closed deck where the sun is. Two things keep it out of this mission.
-- Line 489 turns it down to a fifth in rain, `(1 - 0.8 * Math.min(1, weather.rain * 2))`, and it only begins at a sun of 7°. At 17:10 the sun stands at 5.2°, so 8% of it is left; at 17:38 it is 20%.
-- Line 275 colours it like embers, `vec3(3.4, 1.55, 0.6)`. The brief wants it pale.
+**`grade.ts`:** the row above.
 
-Wanted, for this mission only: a uniform `rift`, 0 by default and 1 for `02-toll-road`. Line 489: `lerp(<as now>, 1 - smoothstep(solar[1], 0.12, 0.2), rift)` in place of the last two factors, so that it still ends with the dusk. Line 275: `mix(vec3(3.4, 1.55, 0.6), vec3(1.7, 1.6, 1.35), rift)`. It then lies at 240°, and the truck drives toward 218°: in the windshield, a little to the right, above the wall. I have not run this. The wet road should mirror it by itself, because the mirror is made from the same sky.
-
-**Horses at the picket** (`src/client/stage/index.ts`, `herd.ts`). A horse without a rider can only be drawn through `stageHorse`, and `Herd` is made for mission 15. Wanted: `stageHorse(ctx, 200 + k, { position, yaw, speed: 0, graze: 0.6 })` for three, places `deck(-15.8, 12.6)`, `deck(-14.2, 12.8)`, `deck(-12.9, 12.5)`, facing `NORTH + Math.PI`, while the act is `line` or `strip`.
-
-**Cloth and wood** (`src/client/stage/index.ts`). Everything in `toll-kit.ts` is one flat material with colours per corner. `material()` in `src/client/stage/bowl/kit.ts` has grain, weave and mud. Wanted: use it for models whose name begins with `toll`. That is the largest step still possible for tents and barricade.
-
-**Residents** (`src/client/stage/people.ts`). Four townspeople, drawn now as `neighbour`, `office`, `resident` and `janitor`:
-- **Ines, the first to do:** about seventy, small, good coat, handbag she does not let go of, a night in a car behind her. She sits, walks and ducks. She is `people` id `ines`, kind `neighbour`
-- the driver who has paid: about fifty, wet shirt, tie loosened, both hands on the wheel, endless patience
-- the watcher on the motel roof: about seventeen, rain jacket too large, blanket, two nights without sleep
-- the housekeeper: about sixty, cardigan over an apron, reading glasses on a cord. Nothing impresses her
-
-**Sound** (`src/client/audio/cues.ts`, section 2). These are silent now:
+**Session `sound`** (`src/client/audio/cues.ts`, section 2). These are silent now:
 ```ts
 [/^life\/kettle\/whistles/, ['steam', 2]], [/^life\/(stocking|wash)\/used/, ['steam', 3]], [/^life\/receipt\/used/, ['page', 3]], [/^life\/drill\/used/, ['drum.household', 3, 0, OPEN]],
 [/^life\/wedding\/rattle/, ['plate.fall', -6], ['plate.fall', -8, 0.2]], [/^life\/window\/used/, ['car.door', 2], ['alarm.car', 0, 0.2]],
 ```
-Everything new borrows a sound that exists: her alarm, the horn that sticks, the engines, the horn on the bridge. Missing is only the knuckle on her window, every 42 s from 0 to 15 (`roundAt(tick / 30) === 'knocks'` in `ines.ts`).
+New ones, all in SIGNALS.md: `harold/knocked` (a fist on a steel door), `harold/out` (a heavy latch), `fare/count` (a pencil), `fare/given` (coins), `fare/paid` (a page torn off), `gate/jams` (wood tears, iron catches), `stall/dies` (an engine that coughs and stops), `stall/all` (four car doors), `stall/starts` (it catches). And the knuckle on Ines' window, every 42 s from 0 to 15 (`roundAt(tick / 30) === 'knocks'` in `ines.ts`). What goes on by itself sends no signal, because it is counted from the tick: a phone from 0 to 14 s of `turn('phones', tick / 30)`, wipers, a knock from 4 to 7 s of every 15 of `towels`.
 
-What goes on by itself sends no signal, because it is counted from the tick: a phone from 0 to 14 s of `turn('phones', tick / 30)`, wipers, a knock from 4 to 7 s of every 15 of `towels`.
+**Session "Residents"** (`src/client/stage/people.ts`), drawn now as `neighbour`, `office`, `resident`, `janitor`:
+- the driver who has paid: about fifty, wet shirt, tie loosened, both hands on the wheel, endless patience
+- the watcher on the motel roof: about seventeen, rain jacket too large, blanket, two nights without sleep
+- the housekeeper: about sixty, cardigan over an apron, reading glasses on a cord. Nothing impresses her
 
-**Lab** (`tools/lab`, `src/lab`)
+And if there is room, two whom the story now stands on:
+- **Ines:** about seventy, small, good coat, handbag she does not let go of. `people` id `ines`, kind `neighbour`; she sits, walks and ducks
+- **Harold:** about sixty, paper hat, apron, thirty-one years in this kitchen. Key `harold`, role `janitor`, pose `carry`
+
+**The lab's owner** (`tools/lab`, `src/lab`)
+- `KINDS` in `shape.ts:29` still has this mission's old acts. Wanted: `line driving, strip rescue+fight, ines sneaking+rescue, batteries holding+sabotage, fare pretending, gate sabotage, stall rescue, out escaping+driving+climbing, motel -`.
+- `curve` counts somebody who stands still because the scene asks for it as stuck: in `fare`, on 2 of 12 seeds, it put the player onto the marker after two minutes. Wanted: do not count while `weaponsLowered`.
+- `seeker()` drives into the pedal: with a brick in the hand its key at a car's door means `jam`, and it presses it for ever. Wanted: throw the brick away, or walk round to the other side.
 - `seeker()` in `tools/lab/players.ts:349` gets into a car only when the goal is more than 60 m away. If a marker lies on a car, its players stand beside it with "drive" on offer until somebody shoots them. I have taken my marker off the car; other missions may have the same. Wanted: also get in when the goal lies within 3 m of that car.
 - `led()` in `src/lab/adapter.ts:182` replaces the mission's marker by the middle of `big.place` after 60 s in the act. Whoever sits in a car then steers straight at it. Before the last merge that held one person-like player at the stair under the bridge for two minutes; the same three games with the marker left alone (`after = 1e9`) all finished. Wanted: only when there is no target, or never for somebody in a vehicle.
 - `tools/lab/players.ts`, picking things up: it takes what lies within 3 m of height, so two players stood on the workmen's stair for a minute over a rifle that lay under it. Wanted: give up after some seconds, or count the way there.
 - `tools/lab/person.ts:75` takes men on their knees for enemies, because only `flee` and `knockdown` are left out. It aimed at one for two minutes. Wanted: leave out whoever kneels in fear.
-- `vandal()` and `joyride()` in `tools/lab/players.ts:215` and `:235` are never called, so `vandal` and `driver` play exactly what `runner` plays. After the `wanderer` line in `disobey().play`: `else if (name === 'vandal') { vandal(f, s, i); return f; } else if (name === 'driver') joyride(f, s, i);`. I ran them that way in a private copy; both found real faults here, now fixed.
+- `vandal()` and `joyride()` in `tools/lab/players.ts:215` and `:235` were never called when I last looked, so `vandal` and `driver` play exactly what `runner` plays. After the `wanderer` line in `disobey().play`: `else if (name === 'vandal') { vandal(f, s, i); return f; } else if (name === 'driver') joyride(f, s, i);`. I ran them that way in a private copy; both found real faults here, now fixed.
 
 **Engine** (`src/sim`)
-- Mended in `build` meanwhile, thank you: the spearman who stopped a car again and again, and the pose worked out many times in a tick.
 - Men the director or the street life sends stop in one another: `director` at (2726.5, -27.5, -615.5), `strip/street` at (2442.5, -26.7, -292.4), where a patrol halts on two who sit there already. Seen in the first round only.
 - Two street patrols walk the same way, one inside the other: `line/street` at (2533, -31, -478) after five minutes in `line`. Worked around for this mission only (`through` in `road.ts`).
-- **Two men on one spot, the only rule still broken.** Two riders of `hunt` (`director.ts:590`), sent after a `wanderer` who had left the mission, gallop on the spot at (2593.3, -31.3, -592.6), 3:52 in `line`, `wanderer`, seed 1. And at (2982.7, -29.6, -502.1), 4:46 in `out`, `vandal`, seed 2: a levy who runs after somebody 200 m away is caught there for 50 s, until a sergeant of the street life is caught on him. Wanted: whoever runs for some seconds without getting anywhere goes round or gives up. I cannot mend it from the mission.
+- **Two men on one spot.** In the last run: two riders of `chase` in `mountedCharge` at (2557.1, -30.9, -576.9), 1:25 in `line`, `runner`, seed 3; in the run before, two of `hunt` in `brace` at (2480.7, -30.5, -631.6), 5:19. In earlier rounds: two riders of `hunt` (`director.ts:590`), sent after a `wanderer` who had left the mission, gallop on the spot at (2593.3, -31.3, -592.6), 3:52 in `line`, `wanderer`, seed 1. And at (2982.7, -29.6, -502.1), 4:46 in `out`, `vandal`, seed 2: a levy who runs after somebody 200 m away is caught there for 50 s, until a sergeant of the street life is caught on him. Wanted: whoever runs for some seconds without getting anywhere goes round or gives up. I cannot mend it from the mission.
 - Riders follow people up a stair 1.4 m wide. Worked around here as well (`shies`). Wanted: no path for `cavalry` over pieces that are stairs.
 - Whoever is stunned while falling lands unhurt: `army.ts:578` has no `wound` as line 1255 has. And `heave.ts:309` stuns him anew on every steep slab, so he lies there for ever. Worked around for the trestle (`fell` in `moment.ts`).
 - Fear without a way out: a rider with `panic` gallops on the spot, two of them at (2620, -32, -430) and (2637, -25, -421).
 - The director repeats itself: `special/horn` is the most frequent group by far, and `numbers` calls that BAD.
 
-**Others**
-- `tests/stage/stage.test.ts`: at least one test needs `assets/built/characters/people/people.json`, which is not in the cloud's packed inputs, also after the new `setup.sh`. "12-quiet-floor starts from any act" finds two things under one name (144, 145). "blackout, toppling, active shot points" fails with "Cannot set properties of undefined (setting 'position')"; I did not look for the cause.
+- `material()` in `src/client/stage/bowl/kit.ts` is made for a hall: always `sheltered`, so it never gets wet, and it paints mud up to 0.95 m above a model's origin. Wanted: `material(sheltered = true)`, and I call it with `false`.
+
+**`build` itself**
+- `npx tsc --noEmit` has one error that is not mine: `tests/needs/speed/ways.ts(5,16)`, `navigation.ts` has no exported member `Ways`.
+- `tests/stage/speakers.test.ts` failed before and after my change in `stage/index.ts` on 627215b4. It still fails on this branch, with the same words for every mission it lists ("player speaks 149 m from the players").
 ## Open
-- **Nobody has seen any of it.** The queue, the cart, the hoods, Ines in her seat, the light between the cars: they type-check and come out with sound numbers, and that is all I know. She may stick out of the car.
-- **Whether sneaking to her is tense or only slow** needs a person. The lab's players mostly shoot.
-- Whoever does nothing at all in `ines` stays there and is reminded every 45 s. She does not come by herself before somebody has opened, because then there would be nothing to do.
-- **For you to decide: the missing minutes.** I have not filled them with men or distance. People look at things and the lab does not: it passes `line` and `strip` in 35 s, and by your rule of half as long again people would need about 10 minutes. If you want more, I would let the plan go wrong once between the gate and the ramp: one of the two cars breaks down with people in it, and they choose between pushing it and moving everybody into the truck. Not begun.
-- **`gate` may now be too easy.** Whoever drives straight at it is through in half a minute. It was 1 to 4 minutes, and that was mostly waiting beside a car.
-- On foot the marker in `out` still changes between three places near the ramp. I tried a calmer one: two of eight pairs reached the deck with it instead of five, so I took it out again.
-- The phone friend may ring in `batteries`. I have left it: there is no sneaking there.
+- **Nobody has seen any of the new parts.** They type-check, the numbers are sound, and that is all I know. Whether standing still in `fare` is tense or only long needs a person.
+- **Harold's lines have no voice,** like all new ones. They are captions until somebody speaks them.
+- Whoever knows the mission is quicker: a raised gun ends `fare` at once, the winch opens the gate without a second pull, and a bumper pushes faster than hands.
+- If something keeps Walt from driving up to the gate for 40 s, he is put there. I have not seen it happen.
+- Whoever does nothing at all in `ines` stays there and is reminded every 45 s.
+- On foot the marker in `out` still changes between three places near the ramp.
