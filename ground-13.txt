@@ -1,0 +1,48 @@
+Lab, mission 13, on tonight's ground: 352bcf3e (cloud/trial-ground), 24 December 2026, clean checkout with the new core (ec75bb97) and meshes (7ecc35d7), Linux, 4 processors. Nothing repaired.
+Played with npm run lab -- 13 --budget 1700, because the plain command stops after 80 s, before most of its 43 games.
+
+WHAT IT SAYS
+(why the moments and the strangers do worse than on de81cabf is being played on the old ground now, and follows)
+
+THE WHOLE OUTPUT
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 13 --budget 1700
+
+Up to 43 games on build 4d176ec6-557235a7
+...........................................
+
+13-bus-loop
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+stranger                  2 of 2                       0      0      0.0   7 8
+control                   1 of 1                       3      8      5.2   
+moment, looks away        0 of 1                       0      0      0.0   1
+moment, plays along       0 of 1                       0      0      0.0   1 2 3 4
+moment, stops             0 of 1                       0      0      0.0   1
+moment, runs back         0 of 1                       0      0      0.0   1 2 3 4
+moment, shoots elsewhere  0 of 1                       0      0      0.0   1 2
+moment, goes down         0 of 1                       0      0      0.0   1 2
+wanderer                  3 of 3                       0      9      5.0   
+jumper                    3 of 3                       3      9      5.0   
+runner                    3 of 3                       3      9      3.5   
+vandal                    3 of 3                       3      8      5.7   
+sitter                    3 of 3                       1      9      4.8   
+moment, stays behind      0 of 1                       0      0      0.0   1 2 5 6
+driver                    3 of 3                       3      9      3.5   
+speedrunner               3 of 3                       1      9      4.8   
+backtracker               3 of 3                       1      9      5.9   
+pacifist                  3 of 3                       0      9      4.0   
+pair                      3 of 3                       3     11      5.6   
+trespasser                3 of 3                       3      8      4.9   
+stranger 2: found the way in 3 of 5 acts. rain NOT alone (7:08), queue alone (4:11), tower NOT alone (6:14), out alone (0:57), counted alone (0:01)
+stranger 1: found the way in 3 of 5 acts. rain NOT alone (6:09), queue alone (4:11), tower NOT alone (5:52), out alone (1:18), counted alone (0:01)
+  1  moment missed       tower                       7 games   "street" missed by whoever looks away, plays along, stops, runs back, shoots elsewhere, goes down, stays behind. plays along: "street" in sight for 0% of the 4.2 s, more than half is needed   (-608, 25, -41) 1:11 moment, plays along 1
+  2  moment missed       tower                       5 games   "comes" missed by whoever plays along, runs back, shoots elsewhere, goes down, stays behind. plays along: "comes" in sight for 38% of the 11.7 s, more than half is needed   (-616, 25, -35) 1:18 moment, plays along 1
+  3  moment missed       tower                       2 games   "falls" missed by whoever plays along, runs back. plays along: "falls" in sight for 15% of the 5.2 s, more than half is needed   (-610, 24, -47) 2:10 moment, plays along 1
+  4  moment missed       tower                       2 games   "look back" missed by whoever plays along, runs back. plays along: "look back" in sight for 26% of the 6.0 s, more than half is needed   (-616, 25, -37) 2:16 moment, plays along 1
+  5  moment missed       tower                       1 games   "street, second player" missed by whoever stays behind. stays behind, second player: "street" in sight for 0% of the 4.2 s, more than half is needed   (-609, 25, -43) 6:14 moment, stays behind 1
+  6  moment missed       tower                       1 games   "rams" missed by whoever stays behind. stays behind: "rams" in sight for 10% of the 4.6 s, more than half is needed   (-598, 25, -34) 6:22 moment, stays behind 1
+  7  stranger lost       rain                        2 games   2 strangers got lost here. The first: 243 s, most of them with enemies about, without getting nearer, still 195 m to go. Nothing at all drew him. At the goal there is light "head" and light "hazard", but it did not draw him   (-399, 0, -27) 5:35 stranger 1
+  8  stranger lost       tower                       2 games   2 strangers got lost here. The first: 81 s without getting nearer, still 82 m to go. Followed light "way" 14x, light "life/sign" 9x, light "floor2fire" 5x. At the goal there is no light, nobody looks there and no voice comes from there   (-598, 13, -49) 14:40 stranger 1
+
+43 games, 344 minutes of play in 841 s (2496 s of computing). Lists: content/missions/<mission>/LAB.md
