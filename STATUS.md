@@ -42,7 +42,12 @@ All other patches of the rounds before are in `build` 05868b40, and so I have de
 
 ## Tested
 
-Runs are going on.
+On `build` 05868b40, with all patches in `swaps/` applied (without `picture-tent-row`):
+
+- `tests/stage/things.test.ts`: 16 of 16. `tsc`: only the five foreign errors in `gait.test.ts`.
+- Every patch applies alone, and all together in both orders tried.
+- Every act of missions 1, 2, 3, 4, 10, 11, 14, 15 and 16 was run and what the stage draws was listed: all tents are drawn, no errors. Mission 7 was listed on the `build` before only.
+- **Not run to the end: the test files of the missions.** They were stopped for the lab before one had finished. On the `build` before, with the patches: `toll-road` 75 of 75 (with `02-tent` only), and with all of them `gym` 24, `last-mile` 20, `first-day` 15, `water-lake` 14, `blanco-15` 28, `caught` 4, `ground-15` 3 pass; `stage.test.ts` 1 of 57 fails, as it does without them.
 
 ## Pictures, please
 
