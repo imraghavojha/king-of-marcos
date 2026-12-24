@@ -5,6 +5,7 @@ import { AWNING, flat, go, say, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram } from './houses.ts';
 import { door, hold, knock, opened, out, peace } from './court.ts';
 import { captain } from './captain.ts';
+import { course, KNOT, ring } from './ring.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -30,6 +31,7 @@ const square = [
   alive('kitchen', kitchen),
   alive('knock', knock),
   alive('captain', captain),
+  alive('dome', ring),
   { id: 'stay', when: (c: C) => c.used('stay') && mark(c, 'stay/down'), actions: [cue('stay/fall'), { blast: 'firstRoof', radius: 2.4, kind: 'boulder', damage: 130 }] },
   { id: 'box', when: (c: C) => c.used('phone') && mark(c, 'phone/up'), actions: [lines.phone] },
   { id: 'ring', once: false, when: (c: C) => !c.used('phone') && !!c.near(middle.root, 16) && c.tick % 180 < 60, actions: [cue('root/ring')] },
@@ -52,6 +54,7 @@ export default {
   areas,
   ladders,
   structures,
+  course,
   objectives: [],
   setup: [
     { weather: 'lightSnow', hour: 17.7 },
@@ -75,6 +78,8 @@ export default {
     { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
     { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, actions: [cue('root/up')] },
     { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 6, actions: [] },
+    { id: 'chain', at: KNOT, via: 'shot', radius: 0.5, actions: [] },
+    { id: 'knot', at: KNOT, via: 'use', radius: 2, actions: [] },
     { id: 'page', at: [-184.6, -24.1, 702.2], via: 'use', radius: 3, actions: [cue('names/page')] },
   ],
   acts: [

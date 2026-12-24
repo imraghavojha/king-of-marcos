@@ -40,13 +40,18 @@ export function knock(c: C) {
  * finish, the others stay outside the door. Hurt one, and he gets up.
  */
 export function hold(c: C) {
-  if (c.id !== 'court' || c.tick % 10) return;
-  const g = host(c), a = g.s.army, v = a.view, up = c.players.filter((p) => p.health > 0);
+  if (c.id !== 'court') return;
+  const g = host(c), a = g.s.army;
+  for (const e of g.events) if (e.type === 'soldierHit' && inside(areas.court, ...e.position) && !a.boss[a.view.id.indexOf(e.soldier)]) c.counters['court/hit'] = c.tick;
+  if (since(c, 'court/hit') > 12) delete c.counters['court/hit'];
+  if (c.tick % 10) return;
+  const v = a.view, up = c.players.filter((p) => p.health > 0);
   if (!up.length || !up.every((p) => inside(areas.court, ...p.position))) return;
+  const free = (i: number) => { for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.x[j] - v.x[i]) < 0.6 && Math.abs(v.z[j] - v.z[i]) < 0.6 && Math.abs(v.y[j] - v.y[i]) < 1.5) return false; return true; };
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.hp[i] < a.max[i] || a.stun[i] || a.climb[i]) continue;
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.stun[i] || a.climb[i]) continue;
     const within = inside(areas.court, v.x[i], v.y[i], v.z[i]);
-    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45)) { pose(g, i, 'guard'); a.steady[i] = c.tick + 90; }
+    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && free(i)) { pose(g, i, 'guard'); a.steady[i] = c.tick + 90; }
     if (within && v.pose[i] === 3) v.anim[i] = anim.kneel;
   }
 }

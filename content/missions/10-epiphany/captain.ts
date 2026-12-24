@@ -68,10 +68,14 @@ function towards(c: C, i: number, to: ArrayLike<number>, pace: number) {
   return true;
 }
 
+/** On his knees: for as long as it takes to walk past him, or longer with an iron ring on his back. */
+export const down = (c: C) => { const t = since(c, 'captain/knee'); return t >= 0 && t < (c.counters['captain/long'] ?? KNEELS); };
+
 /** A long blade that goes all the way round in front of him. */
 function fight(c: C, i: number) {
   const g = host(c), { s } = g, a = s.army, v = a.view, { counters } = c;
-  if (since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS) { v.anim[i] = anim.kneel; counters['captain/wind'] = 0; return; }
+  counters['captain/fights'] = (counters['captain/fights'] ?? 0) + 1;
+  if (down(c)) { v.anim[i] = anim.kneel; counters['captain/wind'] = 0; return; }
   const wind = counters['captain/wind'] ?? 0;
   if (wind > 0) {
     counters['captain/wind'] = wind - 1;
@@ -82,7 +86,7 @@ function fight(c: C, i: number) {
     c.act({ signal: 'captain/swing' });
     for (const p of c.players) {
       const [x, y, z] = p.position, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
-      if (p.health <= 0 || d > REACH + 0.3 || Math.abs(y - v.y[i]) > 1.9) continue;
+      if (p.health <= 0 || d > REACH + 0.3 || Math.abs(y - v.y[i]) > 3.1) continue;
       // Behind him, or flat on the floor under it.
       if (d > 0.8 && (-dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i])) / d < 0.18) continue;
       if (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) continue;
@@ -97,7 +101,7 @@ function fight(c: C, i: number) {
   const p = prey(c, i, 46);
   if (!p) { v.anim[i] = anim.idle; return; }
   const [x, y, z] = p.position, d = Math.hypot(x - v.x[i], z - v.z[i]), clear = !g.world.covered(v.x[i], v.y[i] + 1.3, v.z[i], x, y + 1, z);
-  if (d < REACH - 0.5 && clear && Math.abs(y - v.y[i]) < 1.7) {
+  if (d < REACH - 0.5 && clear && Math.abs(y - v.y[i]) < 3) {
     // Slow to come round. Whoever keeps moving is always behind him.
     const left = turn(c, i, x, z, 2.1);
     v.anim[i] = anim.brace;
@@ -120,7 +124,7 @@ export function captain(c: C) {
       if (e.type !== 'soldierHit' || e.soldier !== v.id[i]) continue;
       if (now === WAITS) enter(c, FIGHTS);
       const behind = -e.impulse[0] * Math.sin(v.yaw[i]) - e.impulse[2] * Math.cos(v.yaw[i]) > 0.25 * Math.hypot(e.impulse[0], e.impulse[2]);
-      if (e.part === 'leg' && behind && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS + 3)) { counters['captain/knee'] = c.tick; c.act({ signal: 'captain/kneels' }); }
+      if (e.part === 'leg' && behind && !down(c) && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS + 3)) { counters['captain/knee'] = c.tick; delete counters['captain/long']; c.act({ signal: 'captain/kneels' }); }
     }
   // The door is open, and somebody comes out and looks at him.
   if (counters.opened !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
