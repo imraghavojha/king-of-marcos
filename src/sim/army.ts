@@ -788,7 +788,8 @@ export function armyTick(g: Game) {
       // Air between them. He throws what he has, shakes his shield, and waits for the ground to do something.
       if (mayHurl(g, i, k, p, d)) continue;
       b.yaw[i] = Math.atan2(x - q[0], z - q[2]);
-      b.anim[i] = (s.time + b.look[i] * 13) % 170 < 40 ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
+      const beat = (s.time + b.look[i] * 13) % 170;
+      b.anim[i] = beat < 40 ? A.cheer : beat < 95 && q[1] - y > 2 ? A.point : b.shield[i] ? A.shieldWall : A.brace;
       b.phase[i] = (b.phase[i] + 0.025) % 1;
       continue;
     }

@@ -142,11 +142,11 @@ export const big: Big = {
   place: 'towerTop',
   late: deck,
   steps: [
-    { id: 'midnight', matters: { at: BANK, half: [5, 4, 5], pull: 0.95, wider: 8 }, stand: deck, truce: true, men: 'busy' },
+    { id: 'midnight', matters: { at: BANK, half: [5, 4.4, 5], pull: 0.95, wider: -14 }, stand: deck, truce: true, men: 'busy' },
     // To the left of where it comes down: whoever looks straight at a thing covers it with their own back.
-    { id: 'mast', after: BEAT.mast, matters: { at: bowl(-67, 64, 21), half: [5, 7.4, 9], pull: 0.95, wider: 12, back: 0.8 }, truce: true, men: 'busy', actions: [{ piece: 'mast', do: 'start' }] },
+    { id: 'mast', after: BEAT.mast, matters: { at: bowl(-67, 64, 21), half: [5, 7.4, 9], pull: 0.95, wider: 2, back: 0.8 }, truce: true, men: 'busy', actions: [{ piece: 'mast', do: 'start' }] },
     {
-      id: 'rows', after: BEAT.slam + 0.4 - BEAT.mast, matters: { at: bowl(-55, 58, 11.5), half: [4, 4.4, 9], pull: 0.95, wider: 4, back: 0.8 }, truce: true, men: 'busy',
+      id: 'rows', after: BEAT.slam + 0.4 - BEAT.mast, matters: { at: bowl(-55, 58, 11.5), half: [4, 4.4, 9], pull: 0.95, wider: -2, back: 0.8 }, truce: true, men: 'busy',
       actions: [{ piece: 'tower', do: 'start' }, { blast: bowl(-58, 51, 9.6), radius: 5, kind: 'boulder', damage: 120 }],
     },
     { id: 'tips', after: BEAT.struck + 0.4 - BEAT.slam, matters: { at: bowl(-47, 40, 6), half: [3.5, 2.4, 6], pull: 0.6, wider: 8, back: 0.6 }, truce: true, men: 'busy' },

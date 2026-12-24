@@ -9,7 +9,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
-import { BELLS, FLOOR, hall, STAND, start as START } from '../../content/missions/05-still-water/places.ts';
+import { BELLS, FLOOR, HALF, hall, STAND, start as START } from '../../content/missions/05-still-water/places.ts';
 
 // Mission 5 on the real lake. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('05-still-water');
@@ -136,6 +136,19 @@ test('whoever is not in the room when it breaks is brought in, and those on thei
   assert.equal(alive(g, 'choir'), 0);
 });
 
+test('whoever hangs on to the broken edge does not stay in the hole: he is put into the room, on its floor, while it slides', () => {
+  const g = begin();
+  run(g, 1, { at: LOBBY });
+  run(g, 24, { at: ON_STAND, until: (e) => said(e, 'big/gives') });
+  run(g, 12, { at: ON_STAND, until: (e) => said(e, 'big/slides') });
+  const course = g.world.course!, inRoom = () => toLocal(course.pose(course.piece('room'), g.s.time), g.s.players[0].position);
+  const events = run(g, 4, { at: hall(-4.6, 0.2, 2.9), until: (e) => e.some((x) => x.type === 'brought') });
+  assert.ok(events.some((e) => e.type === 'brought'));
+  run(g, 2);
+  const [x, y, z] = inRoom();
+  assert.ok(Math.abs(x) < HALF && y > -0.5 && y < 3 && z > -6 && z < 6.2, `at ${[x, y, z].map((v) => v.toFixed(1))} of the room`);
+});
+
 test('three bells: a hand on the clapper, or nobody left to ring it', () => {
   const g = from('lake');
   run(g, 1);
@@ -244,6 +257,26 @@ test('nobody has to swim the lake: an empty boat drifts to them', () => {
   const events = run(g, 40, { at: [668, -40, -400] });
   assert.ok(said(events, 'boat/drifts'));
   assert.ok(g.s.vehicles.some((v) => v.health > 0 && v.held === undefined && flat(v.position, [668, 0, -400]) < 9), 'it does not get there');
+});
+
+test('whoever has sunk the boat and does not want another swims to every bell and rings it out', () => {
+  for (let i = 0; i < 3; i++) {
+    const g = from('lake'), bell = g.mission.props!.find((q) => q.id === 'bell' + i)!, to = g.point(bell.at);
+    boat(g).health = 0;
+    // Seventeen metres off, in deep water, on whichever side there is some.
+    const side = [0, 1, 2, 3, 4, 5, 6, 7].map((k): Vec3 => [to[0] + Math.sin(k * 0.785) * 17, -40, to[2] + Math.cos(k * 0.785) * 17]).find((q) => g.world.groundHeight(q[0], q[2], -38) < -41.5)!;
+    assert.ok(side, `bell ${i} has no deep water round it`);
+    run(g, 0.5, { at: side });
+    const events = run(g, 25, { look: to, forward: 1, buttons: Button.sprint | Button.use, until: (e) => said(e, 'bell/hush/' + i) });
+    assert.ok(said(events, 'bell/hush/' + i), `bell ${i}: still ${flat(g.s.players[0].position, to).toFixed(1)} m away`);
+  }
+});
+test('two who have each run a boat aground both get out with one press', () => {
+  const g = from('lake', 2), [a, b] = g.s.vehicles.filter((v) => v.health > 0), spots: Vec3[] = [[563.6, 0, -245], [651, 0, -410.4]];
+  [a, b].forEach((v, k) => { delete v.held; v.position = [spots[k][0], -38.7, spots[k][2]]; v.speed = 0; const p = g.s.players[k]; p.vehicle = v.id; v.occupants[0] = p.id; p.stance = 'driving'; delete p.deck; p.swimming = false; });
+  run(g, 3, { forward: 1 });
+  run(g, 1, { buttons: Button.use, until: (_, h) => h.s.players.every((p) => p.vehicle === null) });
+  assert.deepEqual(g.s.players.map((p) => p.vehicle), [null, null]);
 });
 
 test('the far bank on foot: the bells stop one after the other, and the lamp ends it', () => {

@@ -18,6 +18,8 @@ import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from 
 // quiet    Dust, a hole in the morning, somebody unlocks.
 
 type C = MissionContext;
+/** The pose of somebody who runs away, as the army counts poses. */
+const FLEES = 7;
 export function local(p: Vec3): [a: number, c: number, up: number] {
   const x = p[0] - O[0],
     z = p[2] - O[2];
@@ -278,6 +280,8 @@ const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.positi
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
 
+/** In the court, with the whole wall in front of them. */
+const FRONT: Vec3[] = [court(-2.4, 6.6), court(-3.4, 8), court(-2.2, 9.4), court(-3.6, 10.4)];
 /** In the passage, one behind the other, before the ceiling that comes down. */
 const SLAB: Vec3[] = [court(LANE, -5), court(LANE + 0.4, -4.2), court(LANE - 0.4, -3.8), court(LANE, -3)];
 export const big: Big = {
@@ -294,9 +298,9 @@ export const big: Big = {
     },
     {
       id: 'front',
-      after: 6,
+      after: 7,
       matters: { on: 'front', at: [0, 4.8, 0], half: [5.5, 4.8, 0.4], pull: 0.9, wider: 10 },
-      stand: [court(-2.4, 6.6), court(-3.4, 8), court(-2.2, 9.4), court(-3.6, 10.4)],
+      stand: FRONT,
       actions: [{ signal: 'run/stone' }, start('front', T.hole), start('plug', T.hole), start('left', T.hole + 0.6), start('right', T.hole + 0.8)],
       behind: 'east',
       men: 'flee',
@@ -306,7 +310,7 @@ export const big: Big = {
       after: 1.5,
       when: (c) => deep(c, -3.4),
       atMost: 7,
-      matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 0.85, wider: 6 },
+      matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 1, wider: 6 },
       stand: SLAB,
       actions: [start('slab'), start('flight', 0.9)],
       behind: 'court',
@@ -338,11 +342,12 @@ export const big: Big = {
     {
       id: 'quiet',
       after: 8.2,
-      matters: { at: court(-1, -14.4, 8.4), pull: 0.6, wider: -8 },
+      matters: { at: court(-1, -14.4, 8.4), pull: 0.9, wider: -8 },
       actions: [{ signal: 'run/door' }, start('shutter', 2.2), { reward: 'huntingRifle', at: 'hall' }],
       // The first gun of the morning leans in the staircase behind it. Not a second earlier, or people look for a back way in.
       men: 'flee',
-      lasts: 7,
+      // Whoever has looked away on purpose until now still gets most of it.
+      lasts: 9,
     },
   ],
 };
@@ -357,7 +362,7 @@ function stone(c: C, to: Vec3, seconds: number, harm = false) {
 const RIDES: [after: number, c: number, from: number, to: number][] = [
   [0.4, -37.5, 34, -52],
   [0.9, -33.6, -72, 30],
-  [6.5, -36, 40, -52],
+  [4.6, -36, 40, -52],
 ];
 function riders(c: C) {
   const g = host(c),
@@ -405,6 +410,15 @@ export function run(c: C) {
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), 0.7);
+  // Whoever stood about in the car park has seen what their own stones do. For these seconds nobody is left to look at but the wing.
+  if (c.big === 'wing' && c.tick % 15 === 0) {
+    const { army } = host(c).s,
+      near = new Set<string>();
+    for (let i = 0; i < army.view.count; i++) if (army.hp[i] > 0 && !army.view.engine[i] && army.view.pose[i] !== FLEES && Math.hypot(army.view.x[i] - PORCH[0], army.view.z[i] - PORCH[2]) < 85) near.add(army.groups[army.group[i]]);
+    for (const group of near) if (group && !group.startsWith('crossing')) c.act({ group, pose: 'flee' });
+  }
+  // Behind the corner that lies there now nothing of the front can be seen. In the dust of the second stone they are on this side of it.
+  if (at('front', 0, 'round')) c.players.forEach((p, i) => { const [a, d] = local(p.position); if (a > 5.4 && d < 13 && p.health > 0) put(c, i, FRONT[i % FRONT.length], court(0, 0)); });
   // Nobody has gone in and the step would not wait any longer. From the court its ceiling cannot be seen, so they are under the wall when it breaks.
   if (at('slab', 0, 'pulled') && !deep(c, -2.4)) c.players.forEach((_, i) => put(c, i, SLAB[i % SLAB.length], court(LANE, MOUTH)));
   // To the left, to the right, never where they run.

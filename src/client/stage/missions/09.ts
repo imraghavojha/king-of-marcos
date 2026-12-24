@@ -1,4 +1,3 @@
-import { Course, toWorld, type Block, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { tell } from '../film/scenes/top-down.ts';
@@ -12,6 +11,7 @@ export const topDown: Score = (f) => {
   cloths(f);
   floors(f);
   pieces(f);
+  lean(f);
   climbing(f);
   guard(f);
   road(f);
@@ -66,68 +66,60 @@ function cloths(f: Frame) {
   openings(hung);
 }
 
-// ---- The big pieces, wherever they are at this tick: the floor that tips, its edge, the strip between the stairs, the rubble
-const ground = new Course(course);
-/** Yaw, pitch and roll of a rotation, column by column, in the order the stage turns things. */
-const angles = (r: number[]) => ({ yaw: Math.atan2(r[6], r[8]), pitch: Math.asin(-clampOne(r[7])), roll: Math.atan2(r[1], r[4]) });
-const clampOne = (v: number) => Math.max(-1, Math.min(1, v));
-const times = (a: number[], b: number[]) => [0, 3, 6].flatMap((j) => [0, 1, 2].map((i) => a[i] * b[j] + a[i + 3] * b[j + 1] + a[i + 6] * b[j + 2]));
-const turned = (yaw: number, pitch: number) => { const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch); return [a, 0, -b, b * d, c, a * d, b * c, -d, a * c]; };
-/** A slab of concrete out of the one flat piece of it the stage has: 1.42 by 1.07, laid side by side. */
-function slab(f: Frame, key: string, pose: Pose, b: Block, big = 2.6, far?: number, model: 'plaster' | 'ridgeDeck' = 'plaster') {
-  const [W, D, thick] = model === 'plaster' ? [1.42, 1.07, 0.026] : [2, 1.86, 0.08], face = model === 'plaster' ? turned(0, -Math.PI / 2) : turned(0, 0);
-  const lie = turned(b.yaw ?? 0, b.pitch ?? 0), flat = angles(times(times(pose.r, lie), face)), [w, h, d] = b.half;
-  const size = Math.min(big, (2 * d) / D, (2 * w) / W), nx = Math.ceil((2 * w - 0.02) / (W * size)), nz = Math.ceil((2 * d - 0.02) / (D * size));
-  for (let i = 0; i < nx; i++)
-    for (let k = 0; k < nz; k++) {
-      const x = nx > 1 ? (w - (W / 2) * size) * ((2 * i) / (nx - 1) - 1) : 0, z = nz > 1 ? (d - (D / 2) * size) * ((2 * k) / (nz - 1) - 1) : 0;
-      // The top of it is where feet are. Neighbours differ by a hair, or they flicker where they overlap.
-      const local = toWorld({ r: lie, p: b.at }, [x, h - thick * size - 0.004 * ((i + k) % 2), z]);
-      f.put(`${key}/${i}/${k}`, model, toWorld(pose, local), { ...flat, size, far });
-    }
-}
+// ---- The big pieces. src/client/stage/heave.ts draws them wherever they are. This is only what lies about on them and beside them.
 function pieces(f: Frame) {
-  if (!f.s.course) return;
-  ground.state = f.s.course;
-  ground.now = f.s.tick;
-  const gone = f.s.course.gone, [eight, rim, sill, heap, ramp] = ['eight', 'rim', 'sill', 'heap', 'ramp'].map((id) => ground.piece(id));
-  const started = f.s.course.starts[eight] > 0 && f.s.tick > f.s.course.starts[eight], here = (i: number) => !gone.includes(i);
-  if (started && here(eight)) {
-    slab(f, 'far/eight', ground.pose(eight), course.pieces![eight].blocks[0]);
-    if (here(rim)) for (const s of [-1, 1]) slab(f, 'rim' + s, edge(ground.pose(rim)), { at: [0, 0, 0], half: [9.75, 0.14 * Math.sign(s) + 0.02, 0.42] }, 0.785);
-    if (here(sill)) slab(f, 'sill', ground.pose(sill), course.pieces![sill].blocks[0]);
-  }
-  if (here(eight) && f.s.players.some((p) => Math.abs(p.position[1] - levels[7]) < 9)) {
-    const pose = ground.pose(eight), { loose = [] } = course.pieces![eight];
-    ground.loose(eight).forEach((s, k) => {
-      const l = loose[k], late = s.off ? (f.s.tick - s.off) / 30 : 0;
-      if (late > 2) return;
-      const at = toWorld(pose, s.at), v = toWorld({ r: pose.r, p: [0, 0, 0] }, [s.vx, 0, s.vz]), turn = angles(times(pose.r, turned((l.yaw ?? 0) + 0.12 * Math.hypot(s.vx, s.vz), 0)));
-      const p: Vec3 = [at[0] + v[0] * late, at[1] + v[1] * late - 4.9 * late * late, at[2] + v[2] * late];
-      f.put('loose/' + k, l.model === 'desk' ? 'table' : 'chair', p, { ...turn, pitch: turn.pitch - 2.4 * late, size: l.model === 'desk' ? 1.25 : 1 });
-      if (l.model === 'desk' && !late) f.put('loose/' + k + '/top', k % 2 ? 'phone' : 'parcel', toWorld(pose, [s.at[0] + 0.3, s.at[1] + 1, s.at[2]]), turn);
-    });
-  }
+  const { course: state } = f.s;
+  if (!state) return;
+  const started = (id: string) => { const at = state.starts[course.pieces!.findIndex((p) => p.id === id)]; return at > 0 && f.s.tick > at; };
   if (f.s.players.some((p) => p.position[1] < levels[2])) {
-    slab(f, 'ramp', ground.pose(ramp), course.pieces![ramp].blocks[0], 1.2, 60, 'ridgeDeck');
     f.lamp('rampLamp', spot(1, RAMP.x - 3.6, RAMP.y - 1.7, 0.02), true, 260);
     for (let i = 0; i < 5; i++) f.put('timber' + i, 'pole', spot(1, 29.6 + 0.12 * i, RAMP.y + 1.9, 0.1 + 0.1 * (i % 2)), { yaw: TO.hill, pitch: -Math.PI / 2, size: 1, far: 40 });
   }
   // What is left of the canopy. It can be climbed.
-  if (f.s.course.starts[heap] > 0 && f.s.tick > f.s.course.starts[heap]) {
-    const pose = ground.pose(heap);
-    course.pieces![heap].blocks.forEach((b, k) => slab(f, 'far/heap' + k, pose, b, 2.2, 230));
+  if (started('heap')) {
     f.put('far/heapScree', 'scree', spot(1, -3.3, 32.9, -1.5), { size: 0.66, far: 230 });
     for (let i = 0; i < 8; i++) f.put('heapRock' + i, 'rock', spot(1, -10.5 + 2.1 * i, 28.6 + ((i * 3.3) % 8), -1.15 + 0.2 * Math.sin(i * 5)), { size: 1.6 + 0.5 * Math.sin(i * 3), yaw: i, far: 150 });
   }
+  // Where the pond half came down.
+  if (f.has('eight/falls') && f.age('eight/falls') > 3.4)
+    for (const [i, [x, y, size]] of ([[-31, 5, 1.1], [-30, -7, 0.9], [-36, -1, 0.7]] as const).entries()) f.put('far/half' + i, 'scree', spot(1, x, y, -1.4), { size, yaw: i * 1.9, far: 260 });
 }
-/** The parapet on the edge of the floor, as a slab that stands. */
-const edge = ({ r, p }: Pose): Pose => ({ r: times(r, turned(0, Math.PI / 2)), p: toWorld({ r, p }, [0, 0.4, -10.94]) });
+
+// ---- The moment. Paper, dust and one lamp that hangs straight down whatever the floor does.
+function lean(f: Frame) {
+  if (f.has('eight/groan') && !f.has('eight/falls')) {
+    // Behind the boards somebody has left a work light on. It is what shows through the split.
+    f.lamp('splitLamp', spot(8, 1.6, 4.4, 0.02), true, 420);
+  }
+  // Shores against the boards, on the side everybody comes from.
+  if (!f.has('eight/goes') && f.s.players.some((p) => Math.abs(p.position[1] - levels[7]) < 4))
+    for (const [i, y] of [1.4, 4.2, 7, 9.8, -9.6, -13].entries()) {
+      f.put('shore' + i, 'pole', spot(8, -3.1, y, 0.02), { yaw: TO.hill, pitch: -0.62, size: 1.25, far: 26 });
+      f.put('shoreFoot' + i, 'plank', spot(8, -3.2, y, 0.04), { yaw: TO.engines, size: 0.7, far: 20 });
+    }
+  const falling = f.has('eight/falls') ? f.age('eight/falls') : 0;
+  if (!f.has('eight/goes') || falling > 5) return;
+  const t = f.age('eight/goes'), first = f.s.players[0]?.position;
+  if (!first) return;
+  // Daylight and dust stand in the crack along its whole length.
+  for (let i = 0; i < 9; i++) {
+    const y = i < 6 ? 1.2 + 2 * i : -9.4 - 2 * (i - 6), k = (t * 0.5 + i * 0.37) % 1;
+    if (falling < 4) f.put('crack' + i, 'dust', spot(8, -1.4 - 1.6 * clamp((t - 3) / 9), y, 0.3 + 2.6 * k), { yaw: TO.engines + i, size: 0.7 + 0.8 * k, far: 40 });
+  }
+  if (t > 4) f.light('crackLight', spot(8, -1.6, 5, 2.4), 900 * clamp((t - 4) / 3), 13, 0xdfe8f0);
+  // Everything that was on the desks goes down the slope.
+  if (t > 3.6 && !falling)
+    for (let i = 0; i < 20; i++) {
+      const k = ((t - 3.6) * 0.22 + i * 0.171) % 1, y = -8 + ((i * 7.3) % 19);
+      f.put('slope' + i, 'leaf', spot(8, -2 - 13 * k, y > -8 && y < 0.6 ? y + 9 : y, 2.4 - 4.6 * k * clamp((t - 4) / 7) + 0.3 * Math.sin(i + 6 * k)), { pitch: 9 * k + i, roll: 7 * k, yaw: i });
+    }
+}
 
 // ---- The nets on the west corner
 function climbing(f: Frame) {
   for (const { id, level, y } of nets) {
-    const cut = f.s.course?.shut.includes(id), late = cut && f.has('cloth/nets') ? f.age('cloth/nets') - 5 : 0;
+    // The third one hangs in front of a window that is still whole. It is shut until that window is gone, and not cut.
+    const waits = id === 'net8' && !f.has('eight/goes'), cut = !waits && f.s.course?.shut.includes(id), late = cut && f.has('cloth/nets') ? f.age('cloth/nets') - 5 : 0;
     if (cut && (late < 0 || late > 2.6 || !f.has('cloth/nets'))) continue;
     const foot = levels[2], top = levels[level - 1] + 1.9, n = Math.ceil((top - foot) / 8), size = (top - foot) / n / 8;
     for (let k = 0; k < n; k++) {
@@ -137,7 +129,7 @@ function climbing(f: Frame) {
       for (const s of [0, 1]) f.put(`far/${id}/${k}/${s}`, 'mesh', f.at(at, (s - 0.5) * 1.5 * size + 0.75 * size, 0, 0.02 * Math.sin(f.t * 1.7 + k), TO.hill), { yaw: TO.hill, roll: Math.PI / 2 + 0.4 * late, size, pitch: 0.012 * Math.sin(f.t * 1.4 + k), far: 200 });
     }
     // Hooks over the sill, and a plank to step in on.
-    if (!cut) f.put(id + '/sill', 'plank', spot(level, 10.4, y, 0.02), { yaw: TO.engines + Math.PI, size: 0.8 });
+    if (!cut && !waits) f.put(id + '/sill', 'plank', spot(level, 10.4, y, 0.02), { yaw: TO.engines + Math.PI, size: 0.8 });
   }
 }
 

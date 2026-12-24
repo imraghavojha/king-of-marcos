@@ -5,9 +5,9 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './typ
 // Hanging, climbing, squeezing through, being swept away and held by a hand. Part of stepMovement, so the host and
 // the player's own machine move him alike. While one of these holds him he follows the course and not the walls.
 
-export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip';
+export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip' | 'carried';
 /** Order is part of the wire format. Append only. */
-export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip'];
+export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip', 'carried'];
 export interface Stunt {
   kind: StuntKind;
   /** Position of the edge or line in the course, of the piece for skid. */
@@ -118,7 +118,7 @@ function leap(p: PlayerState, course: Course, goal: { on: number; u: number }) {
   const at = place(course, goal.on, goal.u, OFF, HANG), e = course.edge(goal.on);
   p.stunt = { kind: 'leap', on: goal.on, u: goal.u, t: 0, n: Math.max(12, Math.min(26, Math.round(9 + 3.6 * Math.hypot(at[0] - p.position[0], at[1] - p.position[1], at[2] - p.position[2])))), face: Math.atan2(e.ox, e.oz) };
 }
-export function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze', on: number, u: number, out: number[]) {
+export function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze' | 'carried', on: number, u: number, out: number[]) {
   p.stunt = { kind, on, u, t: 0, n: 0, face: Math.atan2(out[0], out[1]) };
 }
 
@@ -180,10 +180,19 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   const s = (p.stunt = { ...p.stunt! }), { kind } = s;
   s.t++;
   p.swimming = false;
-  if (kind === 'swept' || kind === 'climb' || kind === 'squeeze') {
+  if (kind === 'swept' || kind === 'carried' || kind === 'climb' || kind === 'squeeze') {
     const def = course.def.lines?.[s.on];
     if (!def || !course.open(def)) { drop(p); return false; }
     const l = course.line(s.on);
+    if (kind === 'carried') {
+      // On their shoulders, face up. They set the pace, and he only looks around.
+      s.u = Math.min(l.length, s.u + (def.speed ?? 1.7) * Math.min(1, s.t / 20) * dt);
+      const { at, dir } = along(l.points, l.along, s.u);
+      s.face = Math.atan2(-dir[0], -dir[2]);
+      to(p, [at[0], at[1] + 0.9 + Math.sin(s.t * 0.33) * 0.05, at[2]], s.t < SETTLE ? 0.35 : 1);
+      p.stance = 'dive';
+      return true;
+    }
     if (kind === 'swept') {
       const from = along(l.points, l.along, s.u), side: Vec3 = [-from.dir[2], 0, from.dir[0]];
       let off = (p.position[0] - from.at[0]) * side[0] + (p.position[2] - from.at[2]) * side[2];

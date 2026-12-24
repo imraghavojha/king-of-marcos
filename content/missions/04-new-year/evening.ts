@@ -189,9 +189,11 @@ function begin(ctx: MissionContext, round: number) {
   }
   if (round === 1) {
     ctx.act({ group: 'r1', pose: 'join' });
+    say(ctx, lines.first);
     // Hungry, barefoot and holding it by the wrong end.
     stiffen(ctx, 'r1', 46);
   } else if (round === 2) {
+    say(ctx, lines.saddles);
     ctx.act({ reward: 'heal', at: clear(ctx, 24, 50) });
   } else if (round === 3) {
     say(ctx, lines.tower);
@@ -387,10 +389,11 @@ function finished(ctx: MissionContext, round: number): boolean {
     }
     if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 135) && mark(ctx, 'r1/c')) {
       const [x, z] = [-4, 26];
-      ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'r1', yaw: east, contingent: 'household', fixed: true } });
+      ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'anselm', yaw: east, contingent: 'household', fixed: true } });
       say(ctx, lines.duel);
     }
-    return since(ctx, 'r1/c') > 3 && ctx.alive('r1') === 0;
+    // It is over when he is down, and the others go home with him.
+    return since(ctx, 'r1/c') > 3 && ctx.alive('anselm') === 0;
   }
   if (round === 2) {
     if (due(ctx, 'said/wheels', 'r2', 38) && !ctx.players.some((p) => p.vehicle !== null)) say(ctx, lines.wheels);
@@ -414,7 +417,7 @@ function finished(ctx: MissionContext, round: number): boolean {
     if (due(ctx, 'said/foot', 'r3', 48) && ctx.alive('tower')) say(ctx, lines.foot);
     // Its crew does not go home because it has fallen over. They are ashamed of it.
     if (c['tower/down'] !== undefined && since(ctx, 'tower/down') > 6 && mark(ctx, 'r3/d')) push(ctx, 'r3', ['manAtArms', 'penitent', 'sapper', 'manAtArms'], 'south');
-    return since(ctx, 'r3/d') > 4 && ctx.alive('r3') === 0;
+    return since(ctx, 'r3/d') > 9 && ctx.alive('r3') <= 1;
   }
   squires(ctx);
   return champion(ctx) && descends(ctx);
@@ -652,6 +655,8 @@ export function field(ctx: MissionContext) {
     if (!finished(ctx, round)) return;
     mark(ctx, over);
     cue(ctx, 'round/over');
+    // Whoever is left of it walks out through the nearest gate. What was asked for has been done.
+    if (round < 4) for (const group of ['r1', 'anselm', 'r2', 'r2/dogs', 'r3']) if (ctx.alive(group)) ctx.act({ group, pose: 'flee' });
     return;
   }
   if (round < 4) {
@@ -904,7 +909,7 @@ export function together(ctx: MissionContext): number {
 export function away(ctx: MissionContext): boolean {
   const m = since(ctx, 'midnight'),
     // Seven of ten, so both cells, and time for the horse outside to have found them.
-    ok = m > 80 && ctx.players.some((p) => p.health > 0 && outside(p.position)) && (together(ctx) >= 7 || m > 220);
+    ok = m > 66 && ctx.players.some((p) => p.health > 0 && outside(p.position)) && (together(ctx) >= 7 || m > 220);
   if (ok && mark(ctx, 'away')) cue(ctx, 'stadium/encore');
   return ok;
 }
