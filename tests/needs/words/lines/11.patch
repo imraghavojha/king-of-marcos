@@ -1,5 +1,5 @@
 diff --git a/content/missions/11-last-mile/lines.ts b/content/missions/11-last-mile/lines.ts
-index ff10913..ee73884 100644
+index 22e6210..00ce058 100644
 --- a/content/missions/11-last-mile/lines.ts
 +++ b/content/missions/11-last-mile/lines.ts
 @@ -5,10 +5,9 @@ export const lines = {
@@ -16,7 +16,7 @@ index ff10913..ee73884 100644
    drives: { speaker: 'ybarra', line: 'My husband drove worse. Not much.' },
 @@ -17,7 +16,7 @@ export const lines = {
    back: { speaker: 'ybarra', line: 'I bit one of them.' },
-   wall: { speaker: 'mohit', line: 'Wagons. Fast, or around.' },
+   wall: { speaker: 'mohit', line: 'Chained double. We walk.' },
    through: { speaker: 'ybarra', line: 'Again!' },
 -  rival: { speaker: 'raghav', line: 'They got another truck.' },
 +  rival: { speaker: 'raghav', line: 'How many trucks do they have now?' },

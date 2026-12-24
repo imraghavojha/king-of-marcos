@@ -7,7 +7,7 @@ import { arm, beaten, captain, frightened, laugh, LAUGH, mare, parting, settled,
 import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps } from './life.ts';
 import { hallProps, officers } from './blanco.ts';
-import { saddleUp, still } from './home.ts';
+import { lift, saddleUp, still, wayHome } from './home.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
@@ -32,7 +32,7 @@ const hunt: Encounter[] = [
   { id: 'hawking', contingent: 'orsola', units: ['falconer', 'dog', 'dog'] },
   { id: 'huntsmen', contingent: 'orsola', units: ['cavalry', 'dog', 'cavalry'] },
 ];
-const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life)];
+const works: Beat[] = [alive('gates', gates), alive('lift', lift), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life)];
 /** Who has spoken is known before anybody else speaks, and whoever has been waiting speaks last. */
 const first = [alive('hear', hear), ...works], last = [alive('speak', speak)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
@@ -242,7 +242,7 @@ export default {
       // Every act may use these roads. Only the banner makes them the way home. Nobody fights any more: a ride of half a minute, and the view.
       enter: 'done',
       region: ['heights', 'blanco'],
-      beacon: 'ridge',
+      beacon: wayHome,
       quiet: true,
       arrive: [{ weather: 'clear', hour: 18.2 }, { reward: 'heal', at: 'freedom' }],
       population: [

@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --no-warnings tools/lab/words.ts 04               One game alone, every sentence of it.
 //   … words.ts 04 --crew 4 --seed 2                  The same with four, as the first of them hears it.
 //   … words.ts all --seeds 3 --crews 1,4 --into <folder>     Many games, kept as one file each. What is there already is not played again.
-//   … words.ts table <folder> [--worst 30]           One table out of all of them, the worst places first, and what is said twice, late or never.
+//   … words.ts table <folder> [--worst 30] [--seeds 3]   One table out of all of them (--seeds: only the first ones, but what is never said is looked for in all), the worst places first, and what is said twice, late or never.
 //   --rule    The same games as src/client/core/turns.ts would hand the lines out, if that file is there. See tests/needs/words/.
 //   --minutes 25 (at most)
 //
@@ -64,7 +64,7 @@ export const needs = (text: string) => Math.max(0.8, 0.33 + text.length / 17);
 // ---- One game
 /** Ticks without getting nearer until he is put at the goal. Longer than in curve.ts: a fight on one spot has lines as well, and here they count. */
 const HELP = 7200;
-export async function play(job: Job, enough = 600): Promise<Take> {
+export async function play(job: Job, enough = 600 * job.crew): Promise<Take> {
   const who = CHARACTERS.slice(0, job.crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: job.mission, seed: job.seed, players: who } as Recipe, (await levelFor(job.mission))()), { game } = session;
   const people = who.map((_, i) => person(game, job.seed + i * 31, i)), wins = who.map((_, i) => contender(game, i)), first = game.s, cpu = process.cpuUsage();
@@ -249,7 +249,7 @@ const args = process.argv.slice(2), option = (name: string, or: string) => { con
 const fileOf = (j: Job) => join(j.into!, `${j.mission}-s${j.seed}-c${j.crew}.json`);
 
 async function table(folder: string) {
-  const all = takes(folder), hand = wants('rule') ? await rule() : null, games = all.map((t) => [t, arrive(t, hand?.(t.given, t), !!hand)] as const), n = +option('worst', '30');
+  const every = takes(folder), all = every.filter((t) => t.seed <= +option('seeds', '99')), hand = wants('rule') ? await rule() : null, games = all.map((t) => [t, arrive(t, hand?.(t.given, t), !!hand)] as const), n = +option('worst', '30');
   if (!games.length) throw new Error(`No games in ${folder}`);
   const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`, out: string[] = [], missions = [...new Set(all.map((t) => t.mission))];
   out.push(row(['Mission', 'Games', 'Lines a game', 'Cannot be read', 'Heard over 1 s late', 'Act or step over, or never heard', 'Said before', 'Alone: no voice', 'Alone: a friend who is not there', 'Longest talk']), `|${'---|'.repeat(10)}`);
@@ -278,7 +278,7 @@ async function table(folder: string) {
   for (const [key, x] of [...twice].sort((a, b) => b[1].most * b[1].games - a[1].most * a[1].games)) out.push(`- ${key}: in ${x.games} games, up to ${x.most} times`);
   out.push('', '## Never said', '');
   for (const m of missions) {
-    const mine = all.filter((t) => t.mission === m), said = new Set(mine.flatMap((t) => t.given.map((g) => g.text))), left = [...(await book(m))].filter(([text]) => !said.has(text));
+    const mine = every.filter((t) => t.mission === m), said = new Set(mine.flatMap((t) => t.given.map((g) => g.text))), left = [...(await book(m))].filter(([text]) => !said.has(text));
     out.push(`**${m}**, ${mine.length} games, ${left.length} of ${(await book(m)).size}: ${left.map(([text, who]) => `${who} “${text}”`).join(' · ') || 'nothing'}`, '');
   }
   console.log(out.join('\n'));

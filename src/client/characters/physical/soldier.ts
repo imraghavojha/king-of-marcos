@@ -32,15 +32,16 @@ class Loose {
 }
 
 export class SoldierBody {
-  man?: Man; readonly body: Body; readonly want: Pose = newPose(); private readonly from: Pose = newPose(); private back = -1; private readonly gap = new Float32Array(BONES * 4);
+  man?: Man; readonly body: Body; readonly physics: Physics; private readonly pose = () => this.want; private readonly own = () => this.truth; readonly want: Pose = newPose(); private readonly from: Pose = newPose(); private back = -1; private readonly gap = new Float32Array(BONES * 4);
   readonly truth: Truth = { acts: true, falls: false, dead: false, aims: 0, x: 0, z: 0, vx: 0, vz: 0 }; readonly matrices = new Float32Array(ALL * 12);
   /** Until when the game says he falls. */ private fell = false; private lx = 0; private lz = 0; private had = false; private fresh = false;
   /** Dead for certain, whatever the snapshot still says, and for how long. */ gone = false; late = 0; x = 0; y = 0; z = 0;
   /** What he hears hit the ground in this frame: kind (0 he, 1 weapon, 2 shield), place, speed. */ readonly heard: number[] = [];
   /** Eyes, weapon, shield and whatever else rides on his bones: how each sits on its parent. */ private readonly rides = Array.from({ length: ALL - BONES }, () => new Quaternion()); private readonly kit = [new Loose(), new Loose()]; private thud = false;
-  constructor(body: Body) { this.body = body; }
+  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); }
+  step(dt: number, ground: Ground) { this.physics.step(dt, this.pose, this.own, ground); }
   take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
-  leave() { if (this.man) this.man.physics = false; this.man = undefined; this.body.end(); this.back = -1; }
+  leave() { if (this.man) this.man.physics = false; this.man = undefined; if (!this.physics.broken) this.body.end(); this.back = -1; }
   /** Something is under way with him. */
   get busy() { return this.body.state !== 'off' || this.back >= 0; }
   /** Dead and at rest. */
@@ -98,9 +99,11 @@ const P1 = Array.from({ length: ALL }, () => new Vector3()), Q1 = Array.from({ l
 
 /** As many as the machine can carry. Somebody new gets the body of whoever needs it least. */
 export class SoldierBodies {
-  readonly physics: Physics; readonly pool: SoldierBody[]; private readonly byBody = new Map<Body, SoldierBody>(); private readonly pose = (b: Body) => this.byBody.get(b)!.want; private readonly truth = (b: Body) => this.byBody.get(b)!.truth;
-  constructor(api: typeof RAPIER, rig: Rig, most: number) { this.physics = new Physics(api); const rest = new Float32Array(BONES * 3); for (let i = 0; i < BONES; i++) rig.rest[i].toArray(rest, i * 3); this.pool = Array.from({ length: most }, () => { const s = new SoldierBody(this.physics.body({ rest, parent: rig.parents }, 1, 80)); this.byBody.set(s.body, s); return s; }); }
+  readonly pool: SoldierBody[]; private readonly api: typeof RAPIER; private readonly rest = new Float32Array(BONES * 3); private readonly parents: number[];
+  constructor(api: typeof RAPIER, rig: Rig, most: number) { this.api = api; this.parents = rig.parents; for (let i = 0; i < BONES; i++) rig.rest[i].toArray(this.rest, i * 3); this.pool = Array.from({ length: most }, () => this.another()); }
+  private another() { return new SoldierBody(this.api, this.rest, this.parents); }
+  /** Instead of one that has gone wrong. */
+  again(s: SoldierBody) { s.leave(); this.pool[this.pool.indexOf(s)] = this.another(); }
   of(m: Man) { for (const s of this.pool) if (s.man === m) return s; return null; }
   take(m: Man) { let best = this.of(m); if (best) return best; let most = 0; for (const s of this.pool) { const cost = !s.man ? 1e9 : !s.busy ? 1e8 : s.man.alive && !s.body.losing && s.body.state === 'up' && s.man.distance > 10 ? s.man.distance - 2 * m.distance : 0; if (cost > most) { most = cost; best = s; } } if (!best) return null; best.leave(); best.take(m); return best; }
-  step(dt: number, ground: Ground) { this.physics.step(dt, this.pose, this.truth, ground); }
 }

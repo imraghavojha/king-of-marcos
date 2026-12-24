@@ -33,6 +33,8 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
+| run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
+| run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
 | road/column | Thirty men cross the road on foot. |

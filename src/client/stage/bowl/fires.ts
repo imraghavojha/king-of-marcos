@@ -20,7 +20,7 @@ export class Fires {
     this.place = new T.InstancedBufferAttribute(new Float32Array(most * 2 * 4), 4);
     g.setAttribute('blaze', this.place);
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending });
-    m.lights = false; m.fog = false;
+    m.lights = false; m.fog = false; m.userData.lean = { kind: 'flame' };
     const at: Node = attribute('blaze', 'vec4'), size: Node = at.w.abs(), seed: Node = at.x.mul(1.37).add(at.z.mul(0.71)).add(at.w.sign().mul(0.31)).fract();
     // Upright, but always broadside to the camera.
     const away: Node = cameraPosition.xz.sub(at.xz).normalize(), side: Node = vec2(away.y.negate(), away.x);

@@ -4,12 +4,14 @@ import { BLOCKS, blockAt, blockCentre, bowl, east, local } from './places.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { RING, ringed } from './camp.ts';
 import { lines } from './lines.ts';
+import { restless } from '../../../src/sim/pastime.ts';
 
 // Four thousand feet and seven opinions. Everything is kept in counters, so a checkpoint restores the mood as well.
 /** Faces the field from the west. */
 const bowlYaw = east;
 const line = (k: number) => 'line/' + k;
 const marshals = (k: number) => 'marshal/' + k;
+const files = BLOCKS.map((_, k) => line(k));
 export const WON = 60;
 
 /** The people in the seats are drawn from places.ts by src/client/stage/stand.ts and never sent. Only these are men. */
@@ -249,6 +251,7 @@ function trespass(ctx: MissionContext) {
   // Spawn's wakes: 'hurt' will do the first half of this once it survives a restart.
   const g = host(ctx),
     { army } = g.s;
+  restless(g, files, bowlYaw);
   for (const e of g.events) {
     if (e.type !== 'soldierHit' && e.type !== 'soldierDeath') continue;
     const name = army.groups[army.group[army.view.id.indexOf(e.soldier)]] ?? '';
