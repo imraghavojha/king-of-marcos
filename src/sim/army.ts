@@ -19,7 +19,7 @@ import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
-import { apart, clinging, dropping, hurl, mayHurl, slabTick } from './slabs.ts';
+import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
@@ -528,6 +528,8 @@ export function armyTick(g: Game) {
       }
       a.coast[i] = 0;
     }
+    // Whoever falls falls, whatever he was about to do.
+    if (a.vy[i] <= FALLS && !a.stun[i] && !a.passive[i] && !a.aboard[i] && dropping(g, i, k)) continue;
     if (s.duel?.accepted) a.passive[i] = 0;
     if (a.passive[i]) {
       // A passive quest actor can be approached and guided through a
