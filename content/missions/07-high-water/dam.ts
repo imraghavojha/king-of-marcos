@@ -70,6 +70,8 @@ export const holes = (c: C) => [0, 2].filter((k) => out(c, k));
 function mend(c: C) {
   // Twice at most. After that the wood round the hole is splinters, and nobody plays this for an hour.
   const hole = holes(c)[0] ?? -1, k = driven(c);
+  // One that was only half out goes back in more quickly, and is as firm as it was.
+  if (k >= 0 && !out(c, k) && c.work('wedge' + k) > 0) { c.counters['work/wedge' + k] = 0; c.act(cue('dam/mended' + k)); c.act(lines.back); return; }
   if (k >= 0 && out(c, k) && (c.counters['dam/again'] ?? 0) < 2) { c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1; again(c, k); return; }
   if (hole < 0 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
   c.counters.mend ??= c.tick;

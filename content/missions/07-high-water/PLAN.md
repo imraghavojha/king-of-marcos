@@ -73,7 +73,7 @@ On the grass by the hire shed three who take turns with one life jacket. Nine mo
 | jump into the bed at once | act 2, in the middle of it. Pushed towards the drum, out at the next stairs |
 | shoot into the bed from the bank | those next to the dead look up. A few at a time climb out at the stairs. The rest put their shields up |
 | throw dynamite at the dam | that is one wedge out. In front of the pin, once it is its turn, that is the pin |
-| pull one pin and leave | a repair crew hammers it back in, twice at most |
+| pull one pin and leave | a repair crew hammers it back in, twice at most. One that is half out as well |
 | pull all three and leave | it stands and waits for them |
 | shoot at the drum's company instead of beating the drum | they stand closer to the pin. The drum is still there |
 | pull the pin and stand still | taken by the wave after two seconds, and thrown on the bridge like everybody |
