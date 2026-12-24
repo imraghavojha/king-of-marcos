@@ -12,6 +12,7 @@ import { aimPoint, anglesTo, direction, steer } from './aim.ts';
 import { InstallError, openAssets } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
+import { depthAt } from '../../shared/dive.ts';
 import type { ClientContext } from './context.ts';
 import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
@@ -157,7 +158,7 @@ export async function run(params: URLSearchParams) {
       // Friends keep playing while one of them is in the menu.
       paused = !locked && !net;
     });
-    // Usually Escape gives the mouse back, and that opens the menu. If the game never had the mouse, nothing else would, and nobody would get to the room code.
+    // Escape gives the mouse back, and that opens the menu. If the browser has refused the mouse, nothing is given back, and this opens it.
     if (pause) window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || over || waiting || pause.open || document.pointerLockElement) return;
       pause.show(true);
@@ -273,10 +274,11 @@ export async function run(params: URLSearchParams) {
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
-        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
         lab?.camera(ctx.camera, Math.min(real, 0.1));
+        if (level?.world.dive) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);
       }
       drawBodies?.();
       if (!testing && document.hidden) return;

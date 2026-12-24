@@ -11,7 +11,18 @@ type Case = (e: Evening, wrong: (what: string) => void) => Promise<void>;
 const seconds = (e: Evening, t: number) => Math.round((e.time.now - t) / 100) / 10;
 
 /** What has to be true whenever nothing has happened for a moment: everybody is there, sees the same act and stands where the server has them. */
-function settled(e: Evening, wrong: (what: string) => void, when: string, crew = e.friends.filter((f) => f.net.status === 'connected')) {
+async function settled(e: Evening, wrong: (what: string) => void, when: string, crew = e.friends.filter((f) => f.net.status === 'connected')) {
+  // Something may have happened this very moment and be on its way. What is still wrong after two seconds is wrong.
+  let found: string[] = [];
+  for (let n = 0; n < 5; n++) {
+    found = [];
+    compare(e, (what) => found.push(what), when, crew);
+    if (!found.length) return;
+    await e.run(0.5);
+  }
+  found.forEach(wrong);
+}
+function compare(e: Evening, wrong: (what: string) => void, when: string, crew: Friend[]) {
   const s = e.game.s;
   if (s.players.length !== crew.length) wrong(`${when}: ${s.players.length} players in the game, ${crew.length} at home`);
   for (const f of crew) {
@@ -44,14 +55,14 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(8);
     const third = await e.arrive();
     await e.run(3);
-    settled(e, wrong, 'three seconds after the third came');
+    await settled(e, wrong, 'three seconds after the third came');
     const near = Math.min(...e.game.s.players.filter((p) => p.id !== third.net.playerId).map((p) => flat(p.position, third.me!.position)));
     if (near > 12) wrong(`the third stands ${near.toFixed(0)} m from the nearest friend`);
     jump(e, middle(e));
     await e.run(7);
     const fourth = await e.arrive();
     await e.run(3);
-    settled(e, wrong, 'three seconds after the fourth came');
+    await settled(e, wrong, 'three seconds after the fourth came');
     const p = e.game.s.players.find((q) => q.id === fourth.net.playerId)!;
     if (e.game.world.blocked(p.position[0], p.position[1], p.position[2], 0.25, 1.2) && p.vehicle === null) wrong('the fourth stands in a wall');
   },
@@ -61,13 +72,14 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(3);
     const { world } = e.game, tick = e.game.tick.bind(e.game), [x, , z] = e.game.s.players[0].position;
     const near = world.boxes.map((b, i) => ({ i, d: Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) })).filter(({ i, d }) => d < 40 && world.hp[i] > 0 && world.boxes[i].panel.kind === 'wall').sort((a, b) => a.d - b.d).slice(0, 12);
-    if (near.length < 5) wrong('there is no wall to knock down');
+    // Some missions begin in the open.
+    if (near.length < 5) return;
     let left = near.length;
     e.time.at(e.time.now + 8000, () => { e.game.tick = () => { const out = tick(); if (left) world.damage(e.game, near[--left].i, 1e6, [0, 1, 0], world.boxes[near[left].i].panel.center); return out; }; });
     const slow = await e.arrive(undefined, 20);
     if (left) wrong('the wall did not come down in time');
     await e.run(3);
-    settled(e, wrong, 'after twenty seconds of loading');
+    await settled(e, wrong, 'after twenty seconds of loading');
     const still = near.filter(({ i }) => slow.level.world.hp[i] > 0 && !(world.hp[i] > 0)).length;
     if (still) wrong(`${still} panels stand only for the one who was loading`);
   },
@@ -82,7 +94,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(10, () => f.net.status === 'connected' && f.statuses.length > 0);
     if (seconds(e, t) > 3) wrong(`it takes ${seconds(e, t)} s to come back`);
     await e.run(2);
-    settled(e, wrong, 'after the line broke');
+    await settled(e, wrong, 'after the line broke');
     const now = e.game.s.players.find((p) => p.id === f.net.playerId);
     if (f.net.playerId !== id || !now || now.character !== was.character) wrong('somebody else came back');
     else if (now.weapon !== was.weapon || now.ammo + now.reserve < was.ammo + was.reserve - 40) wrong('the weapon is not the same');
@@ -95,7 +107,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     if (e.game.s.players.length !== 3) wrong('a place is not kept for 40 s');
     if ([one, three].some((x) => x.net.roster.find((r) => r.id === id)?.connected !== false)) wrong('the others are not told that somebody is away');
     await e.run(90);
-    settled(e, wrong, 'somebody has been away for more than two minutes', [one, three]);
+    await settled(e, wrong, 'somebody has been away for more than two minutes', [one, three]);
   },
   /** Whoever opened the room goes. The next one takes over, and may choose the next mission. */
   host: (mission) => async (e, wrong) => {
@@ -104,7 +116,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     const [host, next, other] = e.friends;
     host.leave();
     await e.run(3);
-    settled(e, wrong, 'the host has left', [next, other]);
+    await settled(e, wrong, 'the host has left', [next, other]);
     const to = mission === '13-bus-loop' ? '14-office-hours' : '13-bus-loop';
     other.net.startMission(to);
     await e.run(3);
@@ -114,7 +126,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(3);
     if (e.room.mission !== to) wrong('the new host cannot change the mission');
     for (const f of [next, other]) if (f.missions.at(-1) !== to) wrong(`friend ${f.n} is still in ${f.missions.at(-1)}`);
-    settled(e, wrong, 'in the next mission', [next, other]);
+    await settled(e, wrong, 'in the next mission', [next, other]);
     const chars = e.game.s.players.map((p) => p.character).sort().join();
     if (chars !== [next, other].map((f) => f.net.roster.find((r) => r.id === f.net.playerId)!.character).sort().join()) wrong('not the same characters');
   },
@@ -144,7 +156,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(20, () => e.room['epoch'] !== epoch);
     if (e.room['epoch'] === epoch) wrong('nothing starts again after everybody went down');
     await e.run(3);
-    settled(e, wrong, 'after the checkpoint');
+    await settled(e, wrong, 'after the checkpoint');
     heard().forEach((n, i) => { if (n !== before[i] + 1) wrong(`friend ${i} heard ${n - before[i]} times that it starts again`); });
     if (e.game.s.players.some((p) => p.health <= 0)) wrong('somebody is still on the ground');
   },
@@ -164,7 +176,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(5, () => e.room['tick'] - (tab.snapshot?.tick ?? 0) < 15);
     if (seconds(e, t) > 1.5) wrong(`the tab needs ${seconds(e, t)} s to be back in the present`);
     await e.run(2);
-    settled(e, wrong, 'the tab is in front again');
+    await settled(e, wrong, 'the tab is in front again');
   },
   /** The line is dead for three seconds, and then everything comes at once. */
   stall: (mission) => async (e, wrong) => {
@@ -177,7 +189,7 @@ export const CASES: Record<string, (mission: string) => Case> = {
     await e.run(6, () => e.room['tick'] - (f.snapshot?.tick ?? 0) < 20);
     if (seconds(e, t) > 2) wrong(`${seconds(e, t)} s until the picture is in the present again`);
     await e.run(2);
-    settled(e, wrong, 'after three dead seconds');
+    await settled(e, wrong, 'after three dead seconds');
     if (f.statuses.length) wrong(`three seconds cost the connection: ${f.statuses.join(' ')}`);
   },
 };

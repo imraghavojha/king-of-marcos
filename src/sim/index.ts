@@ -17,6 +17,8 @@ import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
+import { installDive } from '../shared/dive.ts';
+import { breath, diveTick, unseen } from './dive.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
@@ -36,8 +38,9 @@ import { interact, inventory, playerTick } from './players.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
-import { drive, exit, parkedFootprints } from './vehicles.ts';
+import { enter, drive, exit, parkedFootprints } from './vehicles.ts';
 import { World } from './world.ts';
+import { Walls } from './panels.ts';
 export { emptySoldiers } from './state.ts';
 export type {
   Mission,
@@ -120,6 +123,7 @@ export class Game implements Sim {
   land!: Land;
   events: SimEvent[] = [];
   private checkpoint?: Checkpoint;
+  private walls: Walls;
   private restored = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
   private roster = new Map<number, Member>();
@@ -138,7 +142,9 @@ export class Game implements Sim {
       opts.ground && 'byteLength' in opts.ground ? loadHeight(opts.ground) : opts.ground,
       this.mission.ladders,
     );
+    this.walls = new Walls(this.world, opts.cityIndex);
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    installDive(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
     this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
@@ -158,6 +164,7 @@ export class Game implements Sim {
     this.s.flood = this.world.ground?.flood;
     for (const member of config.players) this.join(member);
     this.runtime = new Runtime(this);
+    this.runtime.breath = (id) => breath(this, id);
     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
     for (const prop of this.mission.props ?? [])
       this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
@@ -204,7 +211,9 @@ export class Game implements Sim {
     if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
     this.roster.set(member.id, member);
     const own = s.time ? undefined : this.mission.starts?.[i];
-    const [x, y, z] = own ?? (s.time && s.players.length ? s.players[0].position : this.mission.start);
+    // Whoever comes later comes to a friend who is on his feet, or into the car if they are driving. On the road he would only see them leave.
+    const friend = s.time ? (s.players.find((q) => q.health > 0 && q.vehicle !== null) ?? s.players.find((q) => q.health > 0) ?? s.players[0]) : undefined;
+    const [x, y, z] = own ?? friend?.position ?? this.mission.start;
     const yaw = this.mission.yaw ?? 0,
       side = i % 2 ? 1 : -1;
     let X = own ? x : x + side * Math.ceil(i / 2) * 1.22;
@@ -239,6 +248,7 @@ export class Game implements Sim {
     });
     s.kit.push(inventory([...guns], yaw));
     recall(this, member.id, member.habits ?? this.mission.habits);
+    if (friend && friend.vehicle !== null) enter(this, s.players[i]);
     return true;
   }
   leave(id: number) {
@@ -276,6 +286,7 @@ export class Game implements Sim {
     this.world.hp = this.s.hp;
     this.world.hiddenHp = this.s.hiddenHp;
     this.world.restoreFalls(this.s.falls);
+    this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
@@ -389,6 +400,7 @@ export class Game implements Sim {
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    if (this.world.dive) diveTick(this);
     heaveTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
@@ -400,11 +412,13 @@ export class Game implements Sim {
     errandTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
-    hazards(this);
+    unseen(this, 1, hazards);
     mapTick(this);
     if (!s.openingHold) {
-      specialistTick(this);
-      armyTick(this);
+      unseen(this, 0, (g) => {
+        specialistTick(g);
+        armyTick(g);
+      });
       stayAboard(this);
     }
     leaveLanes(this);
@@ -459,6 +473,7 @@ export class Game implements Sim {
     this.unsaid(before);
     // Others have moved them since their step.
     for (const p of s.players) onGrid(p);
+    this.walls.check(this.events, s.heroSets);
     for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;

@@ -95,7 +95,34 @@ def busy():
     hold("desk", 3.2, back({**chair, **on, "rp": (0.10, -0.26, -0.38), "lp": (-0.13, -0.28, -0.36)}, (0.2, dict(rp=(0.05, -0.25, -0.40))), (0.4, dict(rp=(0.13, -0.27, -0.37))), (0.6, dict(rp=(0.06, -0.26, -0.41), head=(4, 24, 0))), (0.8, dict(lp=(-0.09, -0.27, -0.39)))), at="low")
     hold("work", 2.8, back({**EVEN, **on, "root": (0, -0.03, 0.03), "hips": (0, 13, 0), "spine": (0, 17, 0), "head": (0, 24, 0), "lf": (-0.13, -0.12, 6, 0, 0), "rf": (0.13, 0.08, -14, 0, 0), "rp": (0.12, -0.30, -0.40), "lp": (-0.13, -0.31, -0.38)}, (0.22, dict(rp=(0.05, -0.27, -0.44), lp=(-0.10, -0.33, -0.40))), (0.45, dict(rp=(0.17, -0.31, -0.38), head=(8, 22, 0))), (0.7, dict(rp=(0.07, -0.30, -0.43), lp=(-0.18, -0.29, -0.37), head=(-6, 25, 0)))))
     hold("haul", 3.0, back({**EVEN, "spine": (0, -3, 0), "rp": (0.17, -0.37, -0.28), "rd": (-0.9, 0.1, -0.3), "re": (0.7, -0.5, 0.5), "lp": (-0.17, -0.37, -0.28), "ld": (0.9, 0.1, -0.3), "le": (-0.7, -0.5, 0.5), "rg": 0.8, "lg": 0.8}, (0.5, dict(root=(0.01, -0.012, 0)))))
+    # A full bowl: both hands round it, elbows at the ribs, eyes on it. It is the arms that count, the legs walk.
+    hold("bowl", 3.6, back({**EVEN, "spine": (0, 6, 0), "head": (0, 20, 0), "rp": (0.082, -0.27, -0.30), "rd": (-0.35, 0.85, -0.35), "re": (0.6, -0.8, 0.3), "lp": (-0.082, -0.27, -0.30), "ld": (0.35, 0.85, -0.35), "le": (-0.6, -0.8, 0.3), "rg": 0.32, "lg": 0.32}, (0.35, dict(head=(4, 12, 0))), (0.55, dict(rp=(0.082, -0.266, -0.302), lp=(-0.082, -0.266, -0.302)))), breathe=0.6)
     hold("pull", 1.8, back({**EVEN, "root": (0, -0.13, 0.12), "hips": (-26, -10, 0), "spine": (-6, -4, 0), "lf": (-0.10, -0.32, 4, 0, 0), "rf": (0.16, 0.22, -44, 0, 0), "rp": (0.05, -0.20, -0.42), "rd": (-0.2, 0.9, -0.2), "re": (0.7, -0.7, 0.2), "rg": 1.0, "lp": (-0.02, -0.17, -0.52), "ld": (0.2, 0.9, -0.2), "le": (-0.7, -0.7, 0), "lg": 1.0}, (0.45, dict(root=(0, -0.16, 0.20), spine=(-10, -10, 0), rp=(0.09, -0.24, -0.28), lp=(0.02, -0.20, -0.37)))))
+
+
+def water():
+    """In the water and out of it. Made by hand, CC0. Place somebody 1.24 m below the surface (gestures.py SURFACE), feet and all: then it closes over the shoulders."""
+    import gestures as G
+    # The breast stroke of the soldiers.
+    n = len(CLIPS); G.water(); mine = CLIPS[n:]; del CLIPS[n:]; add("swim", mine[0]["poses"], True, 0.0, 2.2, at="low")
+
+    def flow(name, seconds, base, more, fps=12, **tracks):
+        k = int(seconds * fps); add(name, [G.solve({**G.STAND, **base, **{q: G.curve(v, i / k, True) for q, v in tracks.items()}, **more(2 * np.pi * i / k)}) for i in range(k)], True, 0.0, seconds, at="low")
+    # A life jacket holds him by the chest: leaning back, the chin on the collar, the arms lie on the water, and the legs ride a bicycle that is not there.
+    def bob(a):
+        hand = lambda s, q: (s * (0.52 + 0.05 * np.sin(q)), 0.02 + 0.02 * np.sin(2 * q), -0.2 + 0.08 * np.cos(q)); foot = lambda s, q: (s * 0.13, -0.36 + 0.13 * np.sin(q), s * -8, 0.28 + 0.08 * np.cos(q), 26 + 14 * np.sin(q + 0.8))
+        return dict(rp=hand(1, 3 * a), lp=hand(-1, 3 * a + 0.9), rf=foot(1, 4 * a), lf=foot(-1, 4 * a + np.pi))
+    flow("afloat", 6.0, dict(rd=(-0.5, 0.3, -0.8), ld=(0.5, 0.3, -0.8), rg=0.08, lg=0.08, re=(0.6, -0.8, 0.2), le=(-0.6, -0.8, 0.2)), bob,
+         root=[(0, (0, -0.055, 0.1)), (0.5, (0.01, -0.035, 0.1))], hips=[(0, (0, -54, -2)), (0.5, (4, -51, 2))], spine=[(0, (0, 8, 0)), (0.5, (0, 11, 0))], head=[(0, (0, -26, 0)), (0.3, (14, -23, 3)), (0.55, (4, -28, 0)), (0.8, (-12, -23, -3))])
+    # On land in the same jacket: flat on the back and higher in the chest than elsewhere, the head over the collar, one knee up. He breathes as after a long swim.
+    def heave(a):
+        b = np.sin(6 * a); return dict(spine=(0, -7 - 2.4 * b, 0), rp=(0.06, 0.215 + 0.012 * b, -0.17))
+    flow("vest", 5.2, dict(root=(0, -0.812, 0), rd=(-0.85, 0.1, -0.35), ld=(0.25, 0.1, -0.95), rg=0.3, lg=0.25, re=(0.95, -0.1, 0.25), le=(-0.9, -0.2, 0.2), lp=(-0.47, -0.22, -0.2)), heave,
+         hips=[(0, (0, -76, 0)), (0.5, (0, -76, 1.5))], head=[(0, (0, -66, 0)), (0.3, (16, -64, 4)), (0.6, (10, -66, 2)), (0.85, (-6, -64, 0))],
+         lf=[(0, (-0.15, -0.8, 16, 0, -34)), (0.5, (-0.15, -0.8, 19, 0, -34))], rf=[(0, (0.17, -0.47, -10, 0, -6)), (0.5, (0.15, -0.49, -8, 0, -6))])
+    # A parcel under the left arm: the fingers under its edge, the other hand on it, so that nobody takes it from him. Only the arms count, the legs walk.
+    hold("parcel", 5.0, back({**EVEN, "spine": (3, 4, -2), "head": (0, 4, 0), "lp": (-0.27, -0.50, -0.13), "ld": (0.5, 0.05, -0.85), "le": (-0.8, 0.1, 0.6), "lg": 0.55, "rp": (-0.125, -0.33, -0.24), "rd": (-0.55, 0.8, 0.15), "re": (0.75, -0.65, 0.1), "rg": 0.14},
+                             (0.4, dict(head=(10, 14, 3))), (0.5, dict(rp=(-0.135, -0.31, -0.245))), (0.75, dict(head=(-4, 3, 0)))), carries="parcel")
 
 
 def clinging():
@@ -141,7 +168,7 @@ def write(out):
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); clinging(); once(); moving(); write(out)
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); water(); clinging(); once(); moving(); write(out)
     for c in CLIPS:
         if c["stride"]:
             print(c["name"], round(c["stride"] / c["seconds"], 2), "m/s")

@@ -1,0 +1,175 @@
+import type { Block, Line, Piece } from '../../../src/shared/course.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { cue, flat, move, on, up, violence, type C } from '../06-home-court/small.ts';
+import { along, DECK, LAKE, LAST, LONG, ROTTEN, STRINGS, walk, WALK_WAY } from './places.ts';
+import { lines } from './lines.ts';
+
+// The boardwalk. Strings across it with a bell at each end, men who hold them and do not dare to turn round, planks that no longer
+// hold, and under it something that goes wherever a bell rings. Its last forty metres go under behind whoever runs.
+
+const WIDE = 0.95, THIN = 0.08, wood = { surface: 'wood', look: 'wood' } as const;
+/** Where one plank ends and the next begins: at every corner, at every rotten one, and every four or five metres. */
+const corners = WALK_WAY.map(([x, z]) => Math.round(along([x, 0, z]).s * 100) / 100);
+const cuts = [...new Set([...corners, ...ROTTEN.flatMap((s) => [s - 0.75, s + 0.75])])].sort((a, b) => a - b);
+interface Plank { from: number; to: number; rotten: boolean }
+export const planks: Plank[] = cuts.slice(1).flatMap((to, k) => {
+  const from = cuts[k], rotten = ROTTEN.some((s) => s > from && s < to), n = rotten ? 1 : Math.max(1, Math.round((to - from) / 4.4));
+  return Array.from({ length: n }, (_, i) => ({ from: from + ((to - from) * i) / n, to: from + ((to - from) * (i + 1)) / n, rotten }));
+});
+/** Steps out of the water: where along it, and on which side. */
+const STEPS = [[3, 1], [23.6, -1], [42, 1], [62.2, 1], [76, -1], [104.2, 1], [111, -1]] as const;
+const AT = 0.95;
+/** A handrail on both sides, open where there are steps, and long gone beside the planks that do not hold. */
+const rails = (from: number, to: number): Block[] => ([1, -1] as const).flatMap((side) => {
+  const gaps = STEPS.filter((q) => q[1] === side).map(([s]) => [s - 0.4, s + 3.8] as const).filter(([a, b]) => b > from && a < to), parts: [number, number][] = [];
+  let s = from;
+  for (const [a, b] of gaps) { if (a > s + 0.4) parts.push([s, a]); s = Math.max(s, b); }
+  if (to > s + 0.4) parts.push([s, to]);
+  // Its own metres run backwards from the far end.
+  return parts.flatMap(([a, b]): Block[] => [{ at: [side * (WIDE - 0.04), AT, to - (a + b) / 2], half: [0.04, 0.05, (b - a) / 2], ...wood }, { at: [side * (WIDE - 0.04), AT / 2, to - b + 0.05], half: [0.05, AT / 2, 0.05], ...wood }]);
+});
+const plank = ({ from, to, rotten }: Plank, i: number): Piece => {
+  const long = to - from, { yaw } = walk((from + to) / 2), { at } = walk(to - 0.001);
+  return {
+    // The pivot is its far end. That end stays up, the other goes under, and whoever swims finds a ramp.
+    id: 'plank' + i, at, yaw,
+    blocks: [{ at: [0, -THIN, long / 2], half: [WIDE, THIN, long / 2 + (rotten ? 0 : 0.02)], ...wood }, ...(rotten ? [] : rails(from, to))],
+    keys: rotten
+      ? [{ t: 0.12, move: [0, -0.12, 0], turn: [0, 0.05, 0.12], ease: 'slam' }, { t: 0.9, move: [0, -3, 0], turn: [0, 0.5, 0.4], ease: 'fall' }]
+      : [{ t: 0.25, turn: [0, 0.04, 0.04], ease: 'slam' }, { t: 1.2, turn: [0, Math.min(0.42, Math.asin(1.75 / long)), 0], ease: 'fall' }],
+    cues: [{ t: 0, what: 'crack', at: [0, 0, long / 2], energy: rotten ? 0.3 : 0.45, dust: 0.05 }, { t: rotten ? 0.8 : 1.1, what: 'hit', at: [0, 0, long], energy: 0.4, dust: 0 }],
+  };
+};
+/** What does not move: a platform at every corner, steps out of the water, and a small stand of its own for each man in the reeds. */
+const SIDE = STRINGS.map((_, i) => (i % 2 ? -1 : 1));
+export const stand = (i: number, side = 3.7) => walk(STRINGS[i] + 1.4, SIDE[i] * side, LAKE + 0.3);
+const steps = (s: number, side: number): Block[] => [-1.2, -0.84, -0.48, -0.12, 0.24, 0.5].map((top, k) => { const { at, yaw } = walk(s + k * 0.6, side * (WIDE + 0.45), LAKE + top - 0.14); return { at, yaw, half: [0.45, 0.14, 0.32], ...wood }; });
+const posts: Piece = {
+  id: 'posts', at: [0, 0, 0], yaw: 0, keys: [],
+  blocks: [
+    ...WALK_WAY.map((_, i): Block => { const { at, yaw } = walk(corners[i], 0, DECK - THIN); return { at, yaw, half: [1.15, THIN, 1.15], ...wood }; }),
+    ...STRINGS.map((_, i): Block => { const { at, yaw } = stand(i); return { at: [at[0], at[1] - 0.12, at[2]], yaw, half: [1, 0.12, 1], ...wood }; }),
+    ...STEPS.flatMap(([s, side]) => steps(s, side)),
+    // From the bank up, and down to the other one.
+    ...[[-0.9, 0.42], [-1.6, 0.1]].map(([s, top]): Block => { const { at, yaw } = walk(0), f: Vec3 = [-Math.sin(yaw), 0, -Math.cos(yaw)]; return { at: [at[0] + f[0] * s, LAKE + top - 0.3, at[2] + f[2] * s], yaw, half: [WIDE, 0.3, 0.5], ...wood }; }),
+  ],
+};
+export const boards: Piece[] = [posts, ...planks.map(plank)];
+/** Whoever is in the water when it is all over is washed ashore. */
+export const ashore: Line = { id: 'ashore', kind: 'sweep', speed: 7, width: 2, points: [...[LAST - 6, LAST + 8, LAST + 20, LONG - 6].map((s) => walk(s, 0, LAKE - 1.2).at), [634, LAKE - 0.6, -186.4]] };
+
+const planksAt = (s: number, t: number) => planks.findIndex((p) => s >= p.from && s < p.to && t > 0);
+const falls = (c: C, i: number) => { if (i >= 0 && mark(c, 'plank/' + i)) c.act({ piece: 'plank' + i, do: 'start' }); };
+const onIt = (y: number) => y > DECK - 0.35 && y < DECK + 0.6;
+
+/** One man for each string, with his back to it. The fourth of a crew brings no more of them. */
+export function reedmen(c: C) {
+  if (!mark(c, 'reedmen')) return;
+  const units: UnitId[] = ['lantern', c.players.length > 1 ? 'crossbowman' : 'lantern', 'lantern', c.players.length > 2 ? 'netter' : 'lantern'];
+  STRINGS.forEach((_, i) => {
+    const { at, yaw } = stand(i);
+    c.act({ spawn: { unit: units[i], at: [at[0], at[1] + 0.05, at[2]], group: 'reed' + i, pose: 'spectate', wakes: 'hurt', fixed: true, yaw: yaw - (SIDE[i] * Math.PI) / 2, contingent: 'lantern' } });
+  });
+}
+const cut = (c: C, i: number) => c.used('string' + i) || c.counters['string/' + i] !== undefined;
+/** Slowly one gets over it, or cuts it. Whoever runs into it has rung for all of them, and for something else. */
+export function strings(c: C) {
+  const k = c.counters;
+  STRINGS.forEach((s, i) => {
+    on(c, 'string' + i, !cut(c, i) && c.big === '');
+    if (c.used('string' + i) && k['string/' + i] === undefined && mark(c, 'string/cut/' + i)) cue(c, 'string/cut/' + i);
+    const { at } = walk(s);
+    if (!cut(c, i)) for (const p of up(c)) {
+      const w = along(p.position);
+      if (Math.abs(w.s - s) > 0.4 || w.off > WIDE + 0.3 || !onIt(p.position[1]) || p.position[1] > DECK + 0.32) continue;
+      if (p.stance === 'crouch' || Math.hypot(p.velocity[0], p.velocity[2]) < 2.3) continue;
+      rings(c, i);
+      break;
+    }
+    // A shot or a blade does the same.
+    if (!cut(c, i) && violence(c, at, 14)) rings(c, i);
+    const t = since(c, 'string/' + i);
+    if (t < 0) return;
+    // It hears that. He knows it as well, and has just time to turn round.
+    if (t > 0.9 && mark(c, 'string/turns/' + i)) cue(c, 'deep/turns');
+    if (t > 2.6 && mark(c, 'string/ram/' + i)) {
+      c.act({ moveProp: 'taken', at: stand(i).at });
+      cue(c, 'walk/ram');
+      const { army } = host(c).s, n = army.groups.indexOf('reed' + i);
+      const ids = Array.from({ length: army.view.count }, (_, j) => j).filter((j) => n > 0 && army.group[j] === n && army.hp[j] > 0).map((j) => army.view.id[j]);
+      if (ids.length) cue(c, 'deep/takes');
+      for (const id of ids) c.retire(id);
+      for (const back of [2, 6]) falls(c, planksAt(s - back, 1));
+      for (const p of up(c)) if (flat(p.position, at) < 4.5) { p.health = Math.max(15, p.health - 18); if (!p.stunt) p.velocity[1] = 3; }
+      if (mark(c, 'say/ram')) c.act(lines.ram);
+    }
+  });
+}
+function rings(c: C, i: number) { if (mark(c, 'string/' + i)) cue(c, 'string/rings/' + i); }
+/** Half a second on one of these, and it is gone. */
+export function rotten(c: C) {
+  const k = c.counters;
+  planks.forEach((q, i) => {
+    if (!q.rotten || k['plank/' + i] !== undefined) return;
+    const there = up(c).some((p) => { const w = along(p.position); return w.s > q.from + 0.1 && w.s < q.to - 0.1 && w.off < WIDE && onIt(p.position[1]) && p.position[1] < DECK + 0.15; });
+    if (there && mark(c, 'creaks/' + i)) cue(c, 'walk/creaks');
+    if (since(c, 'creaks/' + i) > 0.1) falls(c, i);
+  });
+}
+
+// ---- The end of it
+/** Metres a second at which it goes under, and how far behind them it begins. */
+const FRONT = 4.7, LEAD = 13;
+/** So far along it everything is gone, or -1. */
+export const front = (c: C) => { const t = since(c, 'walk/breaks'); return t < 0 ? -1 : c.counters['walk/from'] + t * FRONT; };
+export const over = (c: C) => front(c) > LONG + 4;
+export function breaks(c: C) {
+  const k = c.counters, there = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6);
+  const lead = Math.max(-1, ...there.map((w) => w.s));
+  if (lead > LAST - 7 && mark(c, 'say/all')) c.act(lines.all);
+  // Nobody touches it. It comes up under the posts, and all of them ring.
+  if (lead > LAST && mark(c, 'walk/last')) { cue(c, 'walk/rings'); }
+  if (since(c, 'walk/last') > 1.3 && mark(c, 'walk/breaks')) { k['walk/from'] = Math.max(0, Math.min(...there.map((w) => w.s), lead) - LEAD); cue(c, 'walk/breaks'); c.act(lines.run); }
+  const at = front(c);
+  if (at < 0) return;
+  planks.forEach((q, i) => { if (q.from >= k['walk/from'] - 0.1 && q.from < at) falls(c, i); });
+  if (at < LONG + 14 && c.tick % 3 === 0) c.act({ moveProp: 'taken', at: walk(Math.min(at, LONG - 2), 0, LAKE).at.map((v) => Math.round(v * 100) / 100) as Vec3 });
+  STRINGS.forEach((s, i) => { if (s < at && s >= k['walk/from'] && c.alive('reed' + i)) c.act({ group: 'reed' + i, pose: 'flee' }); });
+  // Whoever it has caught up with goes with the wave.
+  for (const { p, s, off } of there) if (p.swimming && !p.stunt && s < at + 2 && off < 6 && s > LAST - 8 && c.tick % 20 === 0) {
+    if (mark(c, 'ashore/' + p.id)) { p.health = Math.max(15, p.health - 20); cue(c, 'walk/wave'); }
+    c.act({ sweep: 'ashore', near: [...p.position], radius: 1.4 });
+  }
+}
+/** The last bank: somebody stands on it, and nothing moves any more. */
+export const across = (c: C) => c.inside('landing') && (c.counters['walk/last'] === undefined || over(c));
+
+/** Where the arrow points. Whoever has gone in sees the next steps out of the water, and not a bank behind eighty metres of reeds. */
+export function wayWalk(c: C, end: Vec3): Vec3 {
+  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && !all[i].stunt && w.off < 9 && w.s < LAST);
+  if (!all.length || wet.length < all.length || front(c) >= 0) return end;
+  const last = all.reduce((a, b) => (along(a.position).s < along(b.position).s ? a : b)), s = along(last.position).s, next = STEPS.find(([at]) => at > s - 3);
+  if (!next) return end;
+  // First to the lowest step, then up them: from the side nobody gets onto the middle ones.
+  const spot = (m: number, y: number) => walk(next[0] + m, next[1] * (WIDE + 0.45), LAKE + y).at, foot = spot(-0.5, -0.6);
+  return flat(last.position, foot) < 1.3 || (s > next[0] && flat(last.position, spot(s - next[0], 0)) < 0.7) ? spot(3.4, 0.5) : foot;
+}
+
+// ---- The one who comes with them
+const BENCH: Vec3 = [596, 0, -158];
+/** She walks two steps behind whoever is in front, and stays on the bank when they go for the lamp. */
+export function swimmer(c: C) {
+  const k = c.counters;
+  if (k['house/free'] === undefined && c.id === 'house') return;
+  const lead = [...up(c)].sort((a, b) => along(b.position).s - along(a.position).s)[0];
+  if (!lead) return;
+  const { world } = host(c);
+  if (k['she/s'] === undefined) { k['she/s'] = 0; k['she/x'] = walk(0).at[0]; k['she/z'] = walk(0).at[2]; }
+  let to: Vec3, pace = 4.6;
+  if (c.id === 'far' || c.id === 'ride' || c.id === 'call' || c.id === 'lamp' || c.inside('landing')) { k['she/s'] = Math.min(LONG, k['she/s'] + pace / 30); to = k['she/s'] < LONG - 0.1 ? walk(k['she/s']).at : BENCH; }
+  else { const s = along(lead.position), goal = s.off < 6 ? Math.max(0, s.s - 1.9) : 0, d = goal - k['she/s']; pace = Math.abs(d) > 4 ? 6 : 4; k['she/s'] += Math.sign(d) * Math.min(Math.abs(d), pace / 30); to = walk(k['she/s'], 0.35).at; }
+  const d = Math.hypot(to[0] - k['she/x'], to[2] - k['she/z']), u = Math.min(1, (pace * 1.15) / 30 / Math.max(d, 1e-6));
+  k['she/x'] += (to[0] - k['she/x']) * u; k['she/z'] += (to[2] - k['she/z']) * u;
+  if (c.tick % 3 === 0) { const x = k['she/x'], z = k['she/z']; move(c, 'swimmer', [x, Math.max(LAKE - 1, world.groundHeight(x, z, DECK + 0.4)), z]); }
+}
