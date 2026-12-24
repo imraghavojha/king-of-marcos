@@ -15,6 +15,7 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 | `space.ts` | Rays and the hero building's name pick one of 21 rooms: how long it rings below, in the middle and above, its size, its flutter. Muffling through walls |
 | `fight.ts`, `host.ts`, `body.ts`, `place.ts` | Events, the army, players and vehicles, weather and rooms |
 | `touch.ts`, `steel.ts`, `stunt.ts` | What a shot hits and what falls; their blades and the doors they hack at; hands, climbing, sliding, being swept off, and the big pieces of a moment |
+| `mass.ts`, `tide.ts` | The crowd in front of you, man by man; and behind it the far layer, its mood, the drum and the "Ho!" |
 | `cues.ts` | Mission signals and spoken lines. Add a rule here for a new signal |
 | `film.ts` | Sound for the scenes in `src/client/stage/film`: picks the sample for each cue, stops on a skip, and holds the silence after the opening |
 | `music.ts` | Which cue plays, which of its layers are open, changes on bar lines |
@@ -47,6 +48,15 @@ Rules that keep it there:
 - Hands follow the state the picture is drawn from (`PlayerState.stunt`), your own the predicted one. Big pieces come as `heave` events, and groan by themselves while they move.
 - `exact.test.mjs` holds all this: hits at 0 ms, a swing within 4 ms at 30 to 144 fps.
 
+## Three hundred men
+
+Two layers and one mood. `mass.ts` has the men within 62 m: three spots, single voices, gear, feet, chants, groans. `tide.ts` has everybody from 26 to 260 m, faded in between 26 and 66 m, so a man passes from one into the other and nothing switches.
+
+- **Mood** is read from what they do: hush, murmur, roar, panic. It rises in a second and sinks in five. `mass.still(seconds)` makes all of them hold their breath, and the back rows do it later than the front. The first shot after 14 quiet seconds does that, and the death of a boss, a sergeant, a bearer or the drummer.
+- **The drum** beats on every 24th tick of the simulation. That is the tick on which the shield wall takes its step, and it is the same for all players. The ranks shout "Ho!" on the strokes marked H in `PHRASES`: few at first, all of them after four. No phrase comes twice in a row, and under attack they press.
+- Kill the drummer and the last stroke tumbles, some shout anyway, and for two seconds nobody makes a sound.
+- `crowd.test.mjs` holds this. Scenes: `ranks`, `approach`, `mass`.
+
 ## Working on it
 
 Nobody may play sound on the shared Mac. Listen with files:
@@ -54,6 +64,7 @@ Nobody may play sound on the shared Mac. Listen with files:
 ```sh
 node --test --experimental-strip-types --no-warnings tools/audio/listen/core.test.mjs       # the mixer: start on the sample, rooms, limiter, cost
 node --test --experimental-strip-types --no-warnings tools/audio/listen/exact.test.mjs      # seen and heard in the same frame
+node --test --experimental-strip-types --no-warnings tools/audio/listen/crowd.test.mjs      # the crowd's moods, the drum on its ticks
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
 node tools/audio/listen/cost.mjs --scenes battle,quiet --tier low                         # processor time per thread. --old DIR for an earlier version
 python3 tools/audio/listen/standin.py                                                     # no packed sounds here? makes made-up ones of the right length and level
@@ -71,7 +82,7 @@ node tools/audio/listen/rooms.mjs                                               
 
 `?audio=file` keeps a running game away from the speakers, `?audio=off` skips sound.
 
-A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py` needs no recordings and runs anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py` and `ranks.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
 
 ## Levels
 

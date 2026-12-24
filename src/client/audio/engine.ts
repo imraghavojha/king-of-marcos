@@ -9,6 +9,7 @@ import { Fight } from './fight.ts';
 import { Film } from './film.ts';
 import { Host, Voices } from './host.ts';
 import { Mass } from './mass.ts';
+import { Tide } from './tide.ts';
 import { Mixer, voicesOf } from './mixer.ts';
 import { Music, SCORE } from './music.ts';
 import { Surroundings } from './place.ts';
@@ -38,7 +39,7 @@ export class Scene {
   readonly space = new Space();
   mixer!: Mixer; music!: Music; reverb!: Reverb; core!: Core; out!: AudioNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
-  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this);
+  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this); readonly tide = new Tide(this);
   mission = '';
   /** The library mission starts with a silencer on the pistol. */
   quietGuns = false;
@@ -140,6 +141,7 @@ export class Scene {
     this.steel.update();
     this.stunts.update(dt);
     this.host.update(dt);
+    this.tide.beat();
     this.players.update(dt);
     this.garage.update(dt);
     this.around.update(dt);
@@ -185,5 +187,5 @@ export class Scene {
     trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = curve(s.voices);
   }
 
-  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.music.reset(); }
+  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.music.reset(); }
 }

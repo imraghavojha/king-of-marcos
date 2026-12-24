@@ -105,6 +105,19 @@ export const SCENES: Record<string, Script> = {
     for (const t of [22, 44]) if (at(s, t)) { s.shoot('huntingRifle'); s.kill(s.nearest()); }
     if (at(s, 50)) { s.events.push({ type: 'explosion', position: [2, 0, -18], radius: 6, kind: 'dynamite', seed: 1 }); for (let i = 0; i < 9; i++) s.kill(s.nearest()); for (const m of s.men) if (m.anim !== A('death')) { m.anim = A('flee'); const d = Math.hypot(m.x, m.z); m.vx = (m.x / d) * 4.6; m.vz = (m.z / d) * 4.6; } }
   } },
+  // Three hundred men from 14 to 150 m and a drummer among them. They mutter, the drum has them, a shot at 20 s, they press at 26, the drummer falls at 34, all of them run at 46.
+  ranks: { seconds: 58, mission: 'yard', place: 'open', indoors: 0, step(s) {
+    if (s.t < 0.02) { s.men = []; for (let i = 0; i < 300; i++) { const a = (Math.random() - 0.5) * 1.3, d = 14 + 136 * Math.random() ** 1.2; (s.add(i % 4 ? 'levy' : 'spearman', 'redBoar', Math.sin(a) * d, -Math.cos(a) * d, 'idle') as any).k = i; } }
+    if (at(s, 6)) (s.add('drummer', 'redBoar', 4, -30, 'walk') as any).k = 2;
+    if (at(s, 20)) { s.shoot('huntingRifle'); s.kill(s.nearest()); }
+    if (at(s, 34)) { s.shoot('huntingRifle'); s.kill(s.men.find((m) => m.unit === UNITS.indexOf('drummer'))!); }
+    for (const m of s.men) { const k = (m as any).k; if (m.anim === A('death') || k === undefined) continue; const press = s.t > 26 && s.t < 34; m.anim = s.t > 46 ? A('flee') : press && k % 3 ? A('run') : (s.t * 30 + k * 13) % 210 < 26 && k % 3 !== 1 ? A('cheer') : k % 4 ? A('idle') : A('walk'); if (s.t > 46) { const d = Math.hypot(m.x, m.z) || 1; m.vx = (m.x / d) * 4.6; m.vz = (m.z / d) * 4.6; } }
+  } },
+  // From 190 m up to the first row of the same three hundred, at 5 m a second. The far layer hands over to the near one, and nothing may jump.
+  approach: { seconds: 40, mission: 'yard', place: 'open', indoors: 0, step(s) {
+    if (s.t < 0.02) { s.men = []; for (let i = 0; i < 300; i++) (s.add('levy', 'redBoar', (Math.random() - 0.5) * 50, -190 - 45 * Math.random(), 'idle') as any).k = i; }
+    for (const m of s.men) { const k = (m as any).k; m.anim = (s.t * 30 + k * 13) % 210 < 20 ? A('cheer') : k % 3 ? A('idle') : A('walk'); m.vz = s.t < 35.5 ? 5 : 0; }
+  } },
   // One of everything you can touch, two seconds apart: flesh, head, held plate, pierced plate, mail, shield, then kicks, falls, throws, the phone, rope and car.
   touches: { seconds: 60, mission: 'yard', place: 'street', indoors: 0, start(s) { s.add('knight', 'household', 0, -9); s.add('levy', 'redBoar', 3, -9); }, step(s) {
     const p: Vec3 = [0, 1.3, s.at[2] - 9], hit = (surface: SurfaceId | null, armor: any, part: any = 'torso') => { s.shoot('pistol'); if (surface) s.hit(surface, [...p]); if (armor) s.events.push({ type: 'soldierHit', soldier: 1, position: [...p], impulse: [0, 0, 0], part, armor }); }, e = (x: any) => s.events.push(x), v: Vec3 = [0, 0, 0];
@@ -178,7 +191,7 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
   if (!script.music) scene.music.update = () => {};
   script.start?.(stage);
   let busy = 0, peak = 0, sum = 0, live = 0; const log: string[] = [], dt = 1 / 30, frames = Math.floor(seconds * 30) - 1, places: string[] = [], states: any[] = [], heard: string[] = [];
-  if (name === 'touches' || name === 'mass') scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
+  if (name === 'touches' || name === 'mass' || name === 'ranks') scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
   const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return any.core?.arrived(); await new Promise((r) => setTimeout(r, 1)); } };
   const frame = async (i: number) => {
     stage.t = i * dt; snapshot.tick = i;
@@ -194,7 +207,7 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
     if (stage.events.length) { scene.events(stage.events); stage.events = []; }
     scene.update(dt);
     const spent = performance.now() - from; busy += spent; sum++; peak = Math.max(peak, scene.mixer.active); live += scene.mixer.active;
-    if (name === 'mass' && i % 15 === 0) states.push([+stage.t.toFixed(1), scene.mass.size, +scene.mass.heat.toFixed(2), +scene.mass.chanting.toFixed(2), scene.mass.broken]);
+    if (['mass', 'ranks', 'approach'].includes(name) && i % 15 === 0) states.push([+stage.t.toFixed(1), scene.mass.size, +scene.mass.heat.toFixed(2), +scene.mass.chanting.toFixed(2), scene.mass.broken, Math.round(scene.tide.size), [...scene.tide.mood].map((v) => +v.toFixed(2)).join(' '), scene.tide.beating]);
     if (any.music.playing && places.at(-1)?.split(' ')[1] !== any.music.playing) places.push(`${stage.t.toFixed(1)} ${any.music.playing}`);
     await settle();
   };

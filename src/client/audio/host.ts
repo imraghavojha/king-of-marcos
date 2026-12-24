@@ -136,8 +136,8 @@ export class Host {
     this.threat = threat; this.strength = fighting; this.fleeing = flee;
 
     // A mass has a sound of its own. The loops below are for groups, and for armies further off.
-    const { mass } = this.scene;
-    mass.survey(s);
+    const { mass, tide } = this.scene;
+    mass.survey(s); tide.survey(s);
     for (let c = 0; c < 6; c++) {
       const n = this.count[c], w = this.weight[c];
       if (n && w > 0.02 && !(mass.active && n > 8)) {
@@ -145,10 +145,10 @@ export class Host {
         mixer.hold(KEY_MOVE[c], n > 9 ? MOVE_MANY[c] : MOVE_FEW[c], this.cx[c] / w, this.cy[c] / w + 0.8, this.cz[c] / w, db);
       }
       const k = this.drumWho[c];
-      if (this.drumBest[c] < 1e8) mixer.hold(KEY_DRUM[c], DRUM[c], s.x[k], s.y[k] + 1, s.z[k], 0, OPEN);
+      if (this.drumBest[c] < 1e8 && !tide.beating) mixer.hold(KEY_DRUM[c], DRUM[c], s.x[k], s.y[k] + 1, s.z[k], 0, OPEN);
     }
     // Only marching feet make the great rumble. An army that stands is silent.
-    if (marching > 60 && !mass.active) mixer.hold('host', 'move.host', aw ? ax / aw : e.x, e.y, aw ? az / aw : e.z - 60, Math.min(6, Math.log2(marching / 60) * 2.5), OPEN);
+    if (marching > 60 && !mass.active && tide.mood[3] < 0.3) mixer.hold('host', 'move.host', aw ? ax / aw : e.x, e.y, aw ? az / aw : e.z - 60, Math.min(6, Math.log2(marching / 60) * 2.5), OPEN);
 
     for (let k = 0; k < 3; k++) {
       const i = this.horseWho[k];
@@ -169,7 +169,7 @@ export class Host {
       const x = ax / aw, y = ay / aw + 1.2, z = az / aw;
       // The Lantern Brothers have taken a vow. A crowd of them is only cloth and breath.
       const loud = fighting - silent;
-      if (mass.active) { /* mass.ts */ }
+      if (mass.active || (tide.size > 20 && Math.hypot(x - e.x, z - e.z) > 40)) { /* mass.ts and tide.ts */ }
       else if (loud > 7) mixer.hold('crowd', loud > 170 ? 'crowd.fight.host' : loud > 34 ? 'crowd.fight.large' : 'crowd.fight.small', x, y, z, Math.min(5, 1.6 * Math.log2(loud) - 8));
       else if (calm > 5 && !silent) mixer.hold('crowd', calm > 30 ? 'crowd.murmur.large' : 'crowd.murmur.small', x, y, z, Math.min(3, calm / 12 - 3));
       if (!mass.active && !mass.broken && flee > 8 && flee > fighting * 0.6 && this.wasFighting > 8 && now > this.gaspAt) { this.gaspAt = now + 14; mixer.play('crowd.break', x, y, z); }

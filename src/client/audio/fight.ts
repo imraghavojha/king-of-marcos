@@ -81,6 +81,7 @@ export class Fight {
       if (own) mixer.play('gun.suppressed.close', x, y, z, 0, FLAT); else mixer.play(d < 30 ? 'gun.suppressed.close' : 'gun.suppressed.far', x, y, z);
       return;
     }
+    if (d < 90) this.scene.mass.startle(0.3);
     if (own) mixer.play(`gun.${id}.close`, x, y, z, db, FLAT);
     else {
       // Three recordings at three distances, crossed over so that power stays even.
@@ -121,6 +122,9 @@ export class Fight {
     if (e.unit === 'cavalry') mixer.play(Math.random() < 0.6 ? 'horse.scream' : 'horse.fall', x, y, z);
     if (e.cause === 'crush') mixer.play('crush', x, y, z);
     this.scene.mass.fell(x, y, z);
+    if (e.unit === 'drummer') this.scene.tide.down(x, y, z);
+    // Whom they looked up to. Then even the back rows know it.
+    if (e.unit === 'boss') this.scene.mass.still(2.6, 0.5); else if (e.unit === 'sergeant' || e.unit === 'bearer') this.scene.mass.still(1.3, 0.35, 0.7);
     if (!this.scene.touch.grounded) mixer.play(heavy ? 'plate.fall' : 'body.fall', x, y - 0.8, z, 0, 0, 1, 0.38 + Math.random() * 0.25);
     voices.pain(x, y + 1.4, z, true, e.look, e.unit);
   }
