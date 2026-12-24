@@ -2,7 +2,8 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import { HALF, LAMPS, NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { tell } from '../film/scenes/top-down.ts';
-import { clamp, face, type Frame, type Score } from '../score.ts';
+import { clamp, face, type Frame, type Note, type Score } from '../score.ts';
+import { along, embrace, since } from '../meet.ts';
 import { floors, openings } from './09-floors.ts';
 import { free, life } from './09-life.ts';
 import { ways } from './09-ways.ts';
@@ -11,7 +12,7 @@ import { ways } from './09-ways.ts';
 const tipping = new Course(course);
 export const topDown: Score = (f) => {
   tell(f.has('guard/found'));
-  if (f.has('kellam/fall/6') || f.is('complete')) return after(f);
+  if (f.has('kellam/fall/6') || f.is('complete')) { siblings(f); return after(f); }
   roof(f);
   cloths(f);
   floors(f);
@@ -25,6 +26,7 @@ export const topDown: Score = (f) => {
   life(f);
   ways(f);
   stayed(f);
+  siblings(f);
 };
 
 // ---- People who were still at work when the tower was taken, on nine, before anything leans. Drawing only, tools/characters/people.
@@ -35,6 +37,60 @@ function stayed(f: Frame) {
   f.actor('stayed/sees', 'office', spot(9, 2.1, 10.9), 'mouth', TO.engines + 0.25);
   // And one who will not go without the suitcase, and does not get it as far as the stairs.
   f.actor('stayed/case', 'elder', spot(9, 5.6, 4.2), 'case', TO.hill);
+}
+
+// ---- Lena at the van, and her brother, who has lived on nine for two days. Drawing only, tools/characters/people.
+/** Where he was before the act begins: from then on the simulation has both of them in the van. */
+let him: { t: number; at: Vec3 } | null = null;
+/** Where she waits, as index.ts of the mission has it. */
+const LENA: Vec3 = [95.4, -23.4, 24.6];
+function siblings(f: Frame) {
+  const she = f.notes.find((n) => n.key === 'person:sister'), he = f.notes.find((n) => n.key === 'guard' || n.key === 'person:guard');
+  if (him && him.t > f.t) him = null;
+  if (!f.is('last', 'drive', 'out', 'look', 'complete') || !she) return;
+  const van = f.s.vehicles.find((v) => v.kind === 'suburban');
+  if (!f.is('drive')) {
+    if (he) him = { t: f.t, at: [...he.position] };
+    // She does not take her eyes off the place where they will put their man down.
+    if (f.is('last') && she.pose === 'wait') { she.pose = 'mouth'; she.yaw = face(she.position, areas.litter.center as Vec3); }
+    if (van && !f.is('last')) for (const n of [she, he]) if (n && Math.hypot(n.position[0] - van.position[0], n.position[2] - van.position[2]) < 1.2) rides(f, n, van, n === she);
+    return;
+  }
+  if (!van) return;
+  const home = LENA, off = f.has('drive/off'), near = he && him && Math.hypot(him.at[0] - home[0], him.at[2] - home[2]) < 14 ? him.at : null;
+  // Somebody is at the wheel, or somebody has come in later: both of them sit.
+  const t = since(f, 'siblings', f.elapsed < 1.5);
+  if (off || t < 0) { rides(f, she, van, true); if (he) rides(f, he, van, false); return; }
+  let left = t - 2.2, from = home;
+  she.position = [...home];
+  if (he && near) {
+    he.position = [...near];
+    const far = Math.hypot(near[0] - home[0], near[2] - home[2]);
+    left = embrace(f, 'siblings/hug', she, he, Math.max(2, 4.2 - far / 3), Math.max(1.4, far / 4));
+    if (left <= 0) return;
+    from = [...she.position];
+  } else if (he) rides(f, he, van, false);
+  if (left <= 0) { she.pose = 'mouth'; she.yaw = face(home, areas.litter.center as Vec3); return; }
+  aboard(f, she, van, from, 2.1 * left, true);
+  if (he && near) aboard(f, he, van, [...he.position], 1.8 * left, false);
+}
+type Van = Frame['s']['vehicles'][number];
+const heading = ({ rotation: [x, y, z, w] }: Van) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
+/** Beside the wheel, or behind it. */
+function rides(f: Frame, n: Note, van: Van, front: boolean) {
+  n.yaw = heading(van);
+  n.position = f.at(van.position, front ? 0.44 : -0.44, 0.47, front ? -0.08 : 0.86, n.yaw);
+  n.pose = 'sit';
+}
+/** On foot to the own door, round the bonnet if it is on the other side, and in. */
+function aboard(f: Frame, n: Note, van: Van, from: Vec3, metres: number, front: boolean) {
+  const yaw = heading(van), at = (x: number, z: number) => f.at(van.position, x, 0, z, yaw), side = front ? 1 : -1,
+    now = (from[0] - van.position[0]) * Math.cos(yaw) - (from[2] - van.position[2]) * Math.sin(yaw) < 0 ? -1 : 1,
+    way = [from, ...(now === side ? [] : [at(1.5 * now, -3.3), at(1.5 * side, -3.3)]), at(1.5 * side, front ? -0.1 : 0.86)], step = along(way, metres);
+  if (step.end) return rides(f, n, van, front);
+  n.position = step.at;
+  n.yaw = step.yaw;
+  n.pose = 'walk';
 }
 
 // ---- Roof

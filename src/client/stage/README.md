@@ -97,7 +97,7 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `wait` | They live: weight from one leg to the other, a look at the fire and away, a hand over the mouth, arms round themselves, some film. What they choose depends on fire and soldiers near them. **The best choice for most** |
 | `stand` | Only stands |
 | `cold`, `mouth`, `head` (both hands on it), `shawl`, `film` (phone up), `call`, `talk`, `point`, `beckon`, `help` (both arms), `cough`, `breathless`, `bang` (on a door), `listen` (at a door), `child`, `bag`, `comfort` (an arm round somebody on the left) | Standing |
-| `hug` | Two within 2.6 m who both ask for it hold on to each other. They find each other |
+| `hug` | Two within 2.6 m who both ask for it hold on to each other. They find each other. Never ask for `hugged`: it is what the second one becomes, and nobody answers it |
 | `kerb`, `despair` (kerb, head in the hands), `huddle` (kerb, wrapped up), `floor`, `floorHug`, `sit` (chair height, as before), `tend` (kneels, hands at work), `lie` (on the back, hurt), `hide`, `cower`, `yield` (on the knees, hands on the head) | Low |
 | `lead` with `led` | One pulls the other along by the hand. Put them within 2.6 m of each other: `led` is placed behind `lead` and goes the same way. **`lead` alone has a child at the hand** |
 | `clutch` | Holds on to the arm of whoever is nearest, with both hands |
@@ -105,10 +105,16 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `push` | Leans into the back of a car and heaves three times, without moving. The hands are 0.6 m ahead at the height of the chest |
 | `lines` | Learns lines: eyes on a script, then up with the words on the lips. The script is in the hands |
 | `shake` | Arms round themselves and cannot stop trembling. With `comfort` 0.42 m to the right of them somebody holds them |
+| `bread` | Kneels, tears a piece of bread and holds the larger half out, once in eleven seconds. Give it for one or two rounds at a time |
+| `sitShake`, `sitHold` | On a seat, in a car or a bus: trembles, and holds somebody who sits 0.46 m to the left |
+| `asleep` | Asleep on the floor, sunk to the left on to somebody who sits there (`floorHug`) with them 0.4 m to the right |
+| `hark` | Stands and looks up to where a noise comes from. For some seconds |
 | `start` | Sits in a car, turns the key, hits the wheel. The place is 0.5 m below the hips on the driver's seat, `yaw` the car's |
 | `walk`, `run`, `flee` (looks back), `glance` (walks quickly and looks back), `limp`, `pace`, `support` (an arm round somebody beside them), `carry` | Moving. The steps follow the distance covered, so any speed works, and most standing poses keep their arms while walking |
 
 Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
+
+The simulation often stops two people metres apart. [meet.ts](meet.ts) walks them the rest of the way, on the stage only: `embrace(f, 'father', noteA, noteB, seconds)` brings both to their middle, lets them hold each other and says how long ago they let go; `approach` stops at any distance you name; `along(way, metres)` leads somebody round a counter; `since(f, key, now)` remembers when something was first true. All of it is forgotten when the clock goes back.
 
 ## Cue flow
 
