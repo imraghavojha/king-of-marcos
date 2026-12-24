@@ -149,7 +149,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
     earth: (at) => { const [x, , z] = k.at(...at); return site.ground(x, z); },
     plan, style, family, r, floorY, slabY, tall, storeys,
   };
-  if (trade === 'storage') { style.bay = 3.4; style.window = 'none'; style.skins.wall = [layerOf('seamMetal'), '#cfc9b8', 0.45]; style.skins.door = [layerOf('corrugated'), firmColor(b), 0.4]; }
+  if (trade === 'storage') { style.bay = 3.7; style.window = 'none'; style.skins.wall = [layerOf('seamMetal'), '#cfc9b8', 0.45]; style.skins.door = [layerOf('corrugated'), firmColor(b), 0.4]; }
   if (trade === 'wash') style.bay = 4.4;
   const lengthwise = walls.reduce((a, w) => Math.max(a, w.length), 0);
 

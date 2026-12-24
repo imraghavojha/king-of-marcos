@@ -50,7 +50,8 @@ export function aftermath(made: Made, meta: Uint8Array, house: number, lot: Lot 
     if (at) {
       const pine = ink('shake', '#4a5c3a', 0.3), dry = ink('shake', '#6b6a42', 0.4), id = lot.block(chance(0.5) ? pine : dry, at[0], at[1], [0.8, 0.17, 0.17], lot.across + (r() - 0.5) * 0.7, { surface: 'foliage', health: 40 });
       if (id >= 0) {
-        for (let i = 0; i < 8; i++) { const wide = 0.98 - i * 0.115; box(id, -0.72 + i * 0.21, wide * 0.12, wide / 2, 0.12, wide * 0.72, wide, i % 2 ? pine : dry); }
+        // Whorls of branches along the trunk, each a flat cross, with air between them.
+        for (let i = 0; i < 12; i++) { const wide = 0.98 - i * 0.078 + (i % 3) * 0.05, x = -0.72 + i * 0.135, skin = i % 3 === 1 ? dry : pine; box(id, x, wide * 0.1, wide * 0.21, 0.045, wide * 0.74, wide * 0.42, skin); box(id, x + 0.03, wide * 0.06, wide / 2, 0.045, wide * 0.36, wide, skin); }
         box(id, -0.98, 0, 0.05, 0.42, 0.1, 0.1, ink('charred', '#5a4636', 0.4));
         marks.push('tree at the kerb');
       }

@@ -86,12 +86,12 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     // `line` is the middle of the strip, measured along the front of the house.
     const line = gate0 && !sideways ? (axis ? gate0.v : gate0.u) : aside % 2 ? high[axis] + 1.75 : low[axis] - 1.75, edge = facing % 2 ? high[1 - axis] : low[1 - axis], sign = facing % 2 ? 1 : -1;
     if (sideways && reach[aside] <= 3.3) return null;
-    return { axis, line, sideways, wide: gate0 && !sideways ? 2.45 : 1.45, start: (gate0 && !sideways ? (axis ? [gate0.u, line] : [line, gate0.v]) : axis ? [edge - (sideways ? sign * 3 : 0), line] : [line, edge - (sideways ? sign * 3 : 0)]) as Point };
+    return { axis, line, sideways, wide: gate0 && !sideways ? 2.45 : 1.45, start: (gate0 && !sideways ? (axis ? [gate0.u + sign * 0.16, line] : [line, gate0.v + sign * 0.16]) : axis ? [edge - (sideways ? sign * 3 : 0), line] : [line, edge - (sideways ? sign * 3 : 0)]) as Point };
   })();
   const onLane = (u: number, v: number, half: number) => lane !== null && Math.abs((lane.axis ? v : u) - lane.line) < lane.wide + half && (facing === 0 ? u < lane.start[0] : facing === 1 ? u > lane.start[0] : facing === 2 ? v < lane.start[1] : v > lane.start[1]);
 
   const fence = (kind: FenceId, a: Point, b: Point, gate: Point | null) => {
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / (kind === 'dryStone' ? 2 : kind === 'chainLink' ? 3 : 2.4))), [tall, half, surface, health] = FENCE_SIZE[kind], du = (b[0] - a[0]) / long, dv = (b[1] - a[1]) / long;
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / (kind === 'dryStone' ? 2.6 : 3.2))), [tall, half, surface, health] = FENCE_SIZE[kind], du = (b[0] - a[0]) / long, dv = (b[1] - a[1]) / long;
     const yaw = Math.atan2(-dv, du), step = long / n, builds: Record<FenceId, BuildId> = { chainLink: 'railing', picket: 'woodPost', cedar: 'woodPost', dryStone: 'limestone', iron: 'railing' };
     // A post in every few has rotted or been hit. Those pieces are simply missing.
     const worn = kind === 'dryStone' ? 0.04 : 0.025 + r() * 0.05;
@@ -142,7 +142,6 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
         const wall = side % 2 ? high[1 - axis] : low[1 - axis], end: Point = axis ? [wall, frontAt] : [frontAt, wall];
         if (Math.hypot(end[0] - to[0], end[1] - to[1]) > 1.6) fence(rear, to, end, [(to[0] + end[0]) / 2, (to[1] + end[1]) / 2]);
       }
-      if (street1 !== 'none') void 0;
     }
   }
 
