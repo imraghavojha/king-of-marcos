@@ -79,9 +79,12 @@ def ears(poly):
 WORLD = [t for land in LANDS.values() for t in ears(land)]; SMALL = sum(len(ears(LANDS[k])) for k in ("north", "south", "greenland", "africa", "asia", "australia"))
 
 
+from kit import Arch, Facade  # noqa: E402
+
+
 class Pieces:
     def __init__(self, hall, floors, tops, prefix="x."):
-        self.kit, self.b, self.L, self.tops, self.prefix, self.count, self.rnd = hall.kit, hall.inside, floors, tops, prefix, {}, random.Random(2026); self.faces, self.seated, self.hanging, self.about, self.painted = {}, [], [], "math", {}
+        self.kit, self.b, self.L, self.tops, self.prefix, self.count, self.rnd = hall.kit, hall.inside, floors, tops, prefix, {}, random.Random(2026); self.faces, self.seated, self.hanging, self.about, self.painted, self.low = {}, [], [], "math", {}, 1.145
 
     def walls(self, side):
         """Every wall whose face looks into a room on that side: from, to, where the face stands, bottom, top, and its opening."""
@@ -427,15 +430,19 @@ class Room:
 
     def hang(self, what, side, c, *more, **named): x, y = self.at(side, c, 0.003); return getattr(self.p, what)(x, y, self.k, side, *more, **named)
 
+    def floor(self, mat, inset=0.0):
+        """Another floor covering, wall to wall or, with `inset`, a field with the old floor round it."""
+        z, a = self.p.L[self.k] + 0.005, inset; self.p.on((self.x0 + self.x1) / 2, (self.y0 + self.y1) / 2, self.k).face([(self.x0 + a, self.y0 + a, z), (self.x1 - a, self.y0 + a, z), (self.x1 - a, self.y1 - a, z), (self.x0 + a, self.y1 - a, z)], mat, (0, 0, 1))
+
     def lines(self, n, along, circuit, candela=900, lit=None, **more):
         for i in range(n):
             t = (i + 0.5) / n; on = lit is None or i in lit
             if along == "x": y = self.y0 + (self.y1 - self.y0) * t; self.p.line(self.x0 + 0.8, y, self.x1 - 0.8, y, self.k, circuit, candela, light=on, **more)
             else: x = self.x0 + (self.x1 - self.x0) * t; self.p.line(x, self.y0 + 0.8, x, self.y1 - 0.8, self.k, circuit, candela, light=on, **more)
 
-    def paint(self, mat, sides="nsew", low=1.145, high=None):
+    def paint(self, mat, sides="nsew", low=None, high=None):
         """Colour on the walls above the dado, on the wall panels themselves, round doors and windows."""
-        L = self.p.L[self.k]; top = self.p.tops[self.k] if high is None else L + high; low = L + low
+        L = self.p.L[self.k]; top = self.p.tops[self.k] if high is None else L + high; low = L + (self.p.low if low is None else low)
         for side in sides:
             f = FACE[side]; line = {"n": self.y1, "s": self.y0, "e": self.x1, "w": self.x0}[side]; u0, u1 = (self.x0, self.x1) if f[0] == 0 else (self.y0, self.y1)
             for q, (a, b, face, z0, z1, hole) in self.p.walls(side):
@@ -447,6 +454,33 @@ class Room:
                 m = q.mesh((0, 0, 0), True); c, s = math.cos(q.yaw), math.sin(q.yaw); at = lambda u, z: (lambda x, y: (x * c + y * s, y * c - x * s, z))(*((u, face + f[1] * 0.004) if f[0] == 0 else (face + f[0] * 0.004, u)))
                 for p0, p1, r0, r1 in parts:
                     if p1 - p0 > 0.02 and r1 - r0 > 0.02: m.face([at(p0, r0), at(p1, r0), at(p1, r1), at(p0, r1)], mat, (f[0] * c + f[1] * s, f[1] * c - f[0] * s, 0))
+
+
+class Plan:
+    """New partitions for a shell that had none. They come after every old panel and are called in.*"""
+
+    def __init__(self, pieces, looks=None): self.p, self.looks = pieces, looks or pieces.b.looks
+
+    @staticmethod
+    def door(at, leaf="open", **k): return {"at": at, "wide": 1.1, "high": 2.2, "leaf": leaf, "panels": "half", "casing": 0.07, "knob": False, **k}
+
+    @staticmethod
+    def gap(at, w=2.4, high=2.6): return {"at": at, "wide": w, "high": high, "leaf": None, "casing": 0.06}
+
+    def wall(self, k, a, z, doors=(), **more): self.p.faces = {}; return self.p.b.partition(self.p.name("wall").replace(self.p.prefix, "in."), a, z, self.p.L[k], self.p.tops[k], k, [self.door(d) if isinstance(d, (int, float)) else d for d in doors], **{"looks": self.looks, **more})
+
+    def glass(self, k, a, z, doors=(), sill=0.0, top=2.6, pitch=2.7, frame=DARK, pane=None):
+        """A partition of panes that can be shot out; `doors` are the numbers of the bays with an open doorway. `pane` (material, side) makes a mirror of one face."""
+        name = self.p.name("glass").replace(self.p.prefix, "in."); g = Facade(self.p.kit, name, a, z); self.p.faces = {}; n = max(1, round(g.length / pitch)); L, hi = self.p.L[k], self.p.tops[k]; wall = self.looks.wall
+        for j in range(n):
+            s0, s1 = g.length * j / n, g.length * (j + 1) / n; c = (s0 + s1) / 2; d = j in doors; w = 0.75 if d else (s1 - s0) / 2 - 0.05; z0, z1 = L + (0 if d else sill), L + (2.3 if d else top)
+            q = g.panel(f"{name}.{j}", s0, s1, L, hi, "drywall", 0.16, k, kind="partition", out=0.08, opening=(c - w, z0, c + w, z1)); m = g.mesh(q, True); ar = Arch(c, w, z1, "flat"); [m.pierced(s0, s1, L, hi, 0.08 * o, wall, ar, z0, o) for o in (1, -1)]; m.reveal(ar, z0, -0.08, 0.08, frame)
+            if d: continue
+            q = g.panel(f"{name}.{j}w", c - w, c + w, z0, z1, "glass", 0.06, k, kind="window", out=0.03); m = g.mesh(q, True)
+            for u0, u1, v0, v1 in ((c - w, c - w + 0.05, z0, z1), (c + w - 0.05, c + w, z0, z1), (c - w + 0.05, c + w - 0.05, z1 - 0.05, z1), (c - w + 0.05, c + w - 0.05, z0, z0 + 0.05)): m.box((u0, -0.03, v0), (u1, 0.03, v1), frame, "z- z+")
+            for o in (1, -1):
+                if pane and pane[1] == o: m.upright([(c - w + 0.05, z0 + 0.05), (c + w - 0.05, z0 + 0.05), (c + w - 0.05, z1 - 0.05), (c - w + 0.05, z1 - 0.05)], 0.004 * o, pane[0], o)
+                elif not pane: m.upright([(c - w + 0.05, z0 + 1.05), (c + w - 0.05, z0 + 1.05), (c + w - 0.05, z0 + 1.13), (c - w + 0.05, z0 + 1.13)], 0.002 * o, "paint#c3d0cc@0.05", o)  # one sees that there is a pane
 
 
 def lighten(pieces, flat_doors=()):
@@ -469,7 +503,7 @@ def lighten(pieces, flat_doors=()):
                     if mat == pieces.b.looks.base and max(pos[j][2] for j in a) - foot < 0.19 and abs(y[0]) < t + 0.05:  # a skirting is a stripe on the wall, not a box
                         if n[2] > 0.9: continue
                         for j in a: pos[j] = (pos[j][0], math.copysign(t + 0.006, y[0]), pos[j][2])
-                    if flat and mat == plaster and q.name in pieces.painted and min(pos[j][2] for j in a) - foot > 1.1:
+                    if flat and mat == plaster and q.name in pieces.painted and min(pos[j][2] for j in a) - foot > (1.1 if pieces.low > 1 else -0.1):
                         out = (round(-s * n[1]), round(c * n[1])); side = next(k for k, v in FACE.items() if v == out); us = [origin[0] + pos[j][0] * c if out[0] == 0 else origin[1] + pos[j][0] * s for j in a]; top = max(pos[j][2] for j in a)
                         runs = sorted((u, v) for w, u, v, z in pieces.painted[q.name] if w == side and z > top - 0.02); u = min(us)
                         for r0, r1 in runs: u = max(u, r1) if r0 < u + 0.02 else u

@@ -1,3 +1,29 @@
 ## Confirmed and guessed
 
-Outline and heights are surveyed. No close photo exists. The front copies Derrick, as the dossier says. Exterior only.
+- **Confirmed:** outline and heights are surveyed. The second floor is closed since October 2026 (`docs/CAMPUS.md`).
+- **Guessed:** no close photo exists; the front copies Derrick, as the dossier says. All rooms.
+- **Invented:** the machine, the proof, the missing stairs.
+
+## The house
+
+- **What nobody else has:** the machine room, 19 by 12 m behind a wall of glass. Tape drives, cabinets full of lamps, one of them open with its boards showing, disk drives, console, two floor tiles up with the cables below. One sees it from the south door down the hall.
+- **The proof:** six boards in the classroom at the south-east corner, along two walls. It shows that no number is lonely, and stops in the middle of a line, beside the door. The chair lies as it fell.
+- **The surprise:** the strip of paper on the corridor floor leads from the printer to the last board. Job 117 had run for 412 days, and on 3 October it found the number that is lonely. The professor's door says "back in 5 minutes, 3 Oct".
+- **Floors:** ground floor also has the beginners' computers, the help room, the office, the night shift and its tapes. Second, closed: dust sheets, the burst pipe, a castle of stacked chairs, robots (one still on), and somebody who lives there. Third, pure mathematics: bodies, knots, chance, a seminar that has met since 1979, library, the journal. Fourth, computing: an arcade, terminals, the maze for robots, servers, kitchen. Fifth: a house of cards, a man who counts, slide rules, plants, table tennis, old exams.
+- Broad stripes in the corridors, in other colours on every floor. Lamps on circuits `math0` to `math4` and `machine`.
+
+## Stairs: to be decided
+
+The shell never had any, and the floors were to stay as they are. So the flights lie in pieces in the hall at the west end ("stairs out, back in March") and the four upper storeys can be seen but not reached on foot.
+
+`STAIRS = True` in `model.py` puts them back: a well at the west end and four double flights. It needs eight old tiles (`A.f1.35`, `A.f1.42` and the same on the next three floors) to become strips. They keep name, number and size, but get an `outline`, so `places.test.ts` fails on exactly that until its record is made anew. Tested with the game's own walker: up, down and along all four corridors. The coarser flood fill of science-kit does not find its way up them.
+
+## For missions
+
+- `places.test.ts` proves that all 777 panels of before keep name, number, place, size, opening and strength. New ones come after them: `in.*` partitions, `x.*` furniture. The note "exterior only" at the place "South door" is part of that record; it is no longer true.
+- `cuts` in `hero.json` are new: the surveyed hill stood up to 2.5 m above the ground floor. They are small, one for each point of the height grid, so that the ground outside moves as little as possible: 6 cm on average within 2 m of the wall, at most 1.1 m, at the north and north-east wall. The tower at the back stays full of earth; it has no door.
+- The east porch has a door from outside but none into the house, as before.
+
+## Files
+
+`model.py` shell, then `rooms.py`. Shared with the neighbours: `pieces.py` (furniture, partitions), `panes.py` (blinds, no curtains), `collapse.ts`, `frozen.ts`. No outside source was used for the rooms.
