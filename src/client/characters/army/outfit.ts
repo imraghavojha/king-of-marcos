@@ -107,6 +107,20 @@ const SKIN_MEAN = [
   [0.834, 0.65, 0.54],
 ];
 
+/**
+ * Pieces made for one commander. The look keeps saying what a thing is (plate, a cap, a robe), because the simulation, the sound and
+ * the small renderer ask for that. Only here it becomes his own. A piece the pack does not have falls back to the ordinary one.
+ */
+type Own = Partial<Record<'helmet' | 'body' | 'arms' | 'over' | 'cloak' | 'feet', string>>;
+const OWN: Partial<Record<NonNullable<Look['boss']>, Own>> = {
+  champion: { helmet: 'champion', body: 'plateChampion', arms: 'plateChampion' },
+  king: { body: 'king', arms: 'king', cloak: 'king' },
+  herald: { helmet: 'herald', over: 'tabardHerald', cloak: 'herald' },
+  archivist: { helmet: 'archivist', body: 'archivist', arms: 'archivist', over: 'scapularArchivist', feet: 'felt' },
+};
+/** The Champion once he has lost horse, helm and one shoulder. */
+const BEATEN: Own = { helmet: 'championCap', body: 'plateChampion', arms: 'plateChampionBare' };
+
 export function dressUp(data: MotionData, look: Look): Outfit {
   const parts: Part[] = [],
     flags: number[] = [];
@@ -120,6 +134,11 @@ export function dressUp(data: MotionData, look: Look): Outfit {
     flags.push(flag | (part.morphBase >= 0 ? PartFlag.morph : 0));
     return parts.length - 1;
   };
+  const own: Own = look.pack === 'championFoot' ? BEATEN : ((look.boss && OWN[look.boss]) ?? {}),
+    piece = (kind: keyof Own, usual: string): string => {
+      const his = own[kind] && `${kind}_${own[kind]}`;
+      return his && data.part.has(his) ? his : usual;
+    };
   const closed = look.helmet === 'great' || look.helmet === 'bascinet',
     wrapped =
       look.helmet === 'hood' || look.helmet === 'coif' || look.helmet === 'leatherHood' || (look.aventail && look.helmet !== 'crown');
@@ -128,20 +147,20 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   if (!wrapped && !closed && look.hairstyle !== 'bald' && bare) put(`hair_${look.hairstyle}`, PartFlag.cards | PartFlag.skull);
   if (!closed && look.beard !== 'none' && look.beard !== 'stubble')
     put(`beard_${wrapped && look.beard !== 'moustache' ? 'short' : look.beard}`, PartFlag.cards | PartFlag.jaw);
-  if (look.helmet !== 'none') helmetAt = put(`helmet_${look.helmet}`, PartFlag.helmet | (look.helmet === 'cap' && !look.boss ? PartFlag.homespun : 0));
+  if (look.helmet !== 'none') helmetAt = put(piece('helmet', `helmet_${look.helmet}`), PartFlag.helmet | (look.helmet === 'cap' && !look.boss ? PartFlag.homespun : 0));
   if (look.aventail) put('helmet_coif');
   if (look.crest !== 'none') put(`crest_${look.crest}`, PartFlag.helmet);
   const body = look.body;
   if (look.over === 'hoodie') put('arms_hoodie');
-  else put(`arms_${look.arms}`);
+  else put(piece('arms', `arms_${look.arms}`));
   const skirted = look.over === 'surcoat' || look.over === 'tabard' || look.over === 'scapular' || look.over === 'apron';
-  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
+  put(piece('body', `body_${body}`), PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   put(`hands_${look.hands}`);
   put(`legs_${look.legs}`, skirted || body === 'robe' ? PartFlag.under : 0);
-  put(`feet_${look.feet}`);
-  if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
+  put(piece('feet', `feet_${look.feet}`));
+  if (look.over !== 'none') put(piece('over', `over_${look.over}`), PartFlag.drape | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   if (look.pads) put('pads');
-  if (look.cloak) put('cloak');
+  if (look.cloak) put(piece('cloak', 'cloak'));
   if (look.scarf) put('scarf');
   if (look.shield !== 'none') shieldAt = put(`shield_${look.shield}`, PartFlag.shield);
   if (look.held !== 'none') heldAt = put(HELD_PART[look.held] ?? `held_${look.held}`, PartFlag.held);

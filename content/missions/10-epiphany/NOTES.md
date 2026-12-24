@@ -15,6 +15,8 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `ring.ts` | The planks in the dome, the iron ring under them, the chain, what it does when it lands |
 | `court.ts` | The wooden door, the knocking, soldiers who wait, riders who ride home, the ten, the names |
 | `index.ts` | The six acts. `square` is what goes on in the first five, whatever act it is |
+| `life.ts` | The ten small situations below. Each has its own clock and goes on in every act |
+| `cast.ts` | Stage directions for one to three men: when, what, where, looking at whom. `rise` gives them back to the engine, `leave` takes them out of sight |
 | `lines.ts` | What is said, and forty names |
 | `src/client/stage/missions/10.ts` | Lamps, bulbs, awnings, dust, the ring and its candles, the other thirty people |
 | `src/client/stage/film/scenes/epiphany.ts` | `star` opens, `names` while she reads, `string` closes |
@@ -48,6 +50,21 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - `hunt` men belong to `riders` in `court.ts`. As soon as nobody is off the ground they ride home and are taken away out of sight.
 - What lasts is repeated as `now/…` every four seconds for whoever joins late. Give a new lasting thing its name in `remind`.
 - `freed/square` lights the Square in the campaign. It is sent when she turns the bulb.
+
+**Ten small situations** (`life.ts`, see docs/LIFE.md). Place · cause · what goes on · what one can do · what stays
+
+1. **Yard behind the row** · a boy of the baggage train has his first snow · he makes a snowman and gives it a helmet, is told off and sent for wood, the officer looks round and straightens the helmet; 62 s, then a smaller one, then a third · watch; put the helmet straight oneself, and they leave as friends; shoot it off; walk up, and they send the boy away before they fight · one to three snowmen, the helmet on or beside it.
+2. **The five bar doors** · tonight every house gets its blessing and its soldiers · a priest chalks C + M + B, a clerk one stroke for each man who sleeps there; 22 s a door, then they argue at the corner · read it: the number is true; disturb them, and they run · the chalk, broken off in the middle if they were disturbed.
+3. **Taproom** (the light one) · whoever finds the bean in the cake is king until midnight · the king wears a pint measure, and when he drinks, all drink; every 34 s · come in without a shot and get the piece that is always left for a stranger, it heals; shoot, and all stand up, he last · an empty tray.
+4. **Roof of the Ballot** · two watches, one of them has not slept since yesterday · one sleeps, the other walks for both, with a staff and a helmet put up as a third man · go past while he is at the far end; take the bolts beside the sleeper; be seen, and he shakes him awake first · the third man, who fools nobody any more.
+5. **Pavement by the Blue Dahlio** · it has snowed and the shop is his · the grocer sweeps, a soldier with long legs gets up for him, sits down again and sweeps nothing; 56 s · walk up, and he holds the door, inside is something that heals; make noise, and he is gone · three heaps of snow, an open door. Back when the names are read.
+6. **Rear window over the yard** · somebody up there counts who walks below · a candle, and a hand goes round it when soldiers are on the move in the yard · read it as a warning; stand under it wounded, and a bucket comes down, twice at most; shoot it · a dark window.
+7. **South side of the courthouse** · last night Walt Hanley went out of a window on eleven knotted coats and lost a shoe · nobody is there, only prints that lead one way · climb in where he climbed out; follow the prints to his bag · when his name is read, nobody has to answer: "He got out."
+8. **Tree by the street** · they took Mrs. Okafor off the ladder while she hung the lights · half a tree is lit up, the reel and her cup lie there · once her window is lit, put the plug in: soldiers near it kneel for five seconds, once · a tree that burns as high as she got.
+9. **East window of the waiting room** · one of the guards cannot listen to them being hungry · he carries a loaf from the fire to the window every 48 s · watch; meet him, and he leaves you the loaf (it heals), puts a finger to his lips and points at the boarded east door · once the dome is open, five seconds of work on those boards are a way round the judge. Not earlier: they would be a way round the whole evening.
+10. **South steps** (the beautiful one) · one for each of the forty names · a man lights 39 candles, the wind takes them, he begins again; 75 s · walk round; run through or shoot, and it is dark; help him, and all forty burn · forty flames, and he shows the south door.
+
+Easy to break: whoever has `calm` and `steady` is moved by `cast.ts` alone, so nobody of them may be in a group that something else wakes. A new way between two doors needs its corners in `WAYS`, the test counts steps inside things. Most of those with people in the yard and the street end with the trial or a shot near them; the traces and the candles go on.
 
 **Not there yet**, of the plan and of row 10 in docs/SETPIECES.md
 

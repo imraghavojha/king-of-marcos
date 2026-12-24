@@ -125,6 +125,11 @@ function chase(g: Game, play: PlayState, def: Extract<Play, { kind: 'chase' }>, 
   return crew.every((p) => within(g, p.position, def.to)) || (crew.some((p) => within(g, p.position, def.to)) && play.t % 30 === 0 && prey !== crew[0] && flat(prey.position, at(g, def.to)) > 40) ? 'done' : undefined;
 }
 
+function sees(g: Game, i: number, p: PlayerState) {
+  const b = g.s.army.view, y = b.y[i] + 1.62, dx = p.position[0] - b.x[i], dy = p.position[1] + (p.stance === 'stand' ? 1.3 : 0.7) - y, dz = p.position[2] - b.z[i], d = Math.hypot(dx, dy, dz);
+  if (d > 9 || (-dx * Math.sin(b.yaw[i]) - dz * Math.cos(b.yaw[i])) / d < 0.5) return false;
+  return !g.world.covered(b.x[i], y, b.z[i], p.position[0], y + dy, p.position[2]);
+}
 /** They walk from place to place and stop to listen. He keeps still, and holds his breath while they are close. */
 function hide(g: Game, play: PlayState, def: Extract<Play, { kind: 'hide' }>, crew: PlayerState[]): Outcome {
   const list = men(g, def.group), { path } = def, linger = 75;
@@ -140,7 +145,7 @@ function hide(g: Game, play: PlayState, def: Extract<Play, { kind: 'hide' }>, cr
       const [x, , z] = play.men[i] ?? [g.s.army.view.x[i], 0, g.s.army.view.z[i]];
       // He turns his head this way and that, and now and then straight at them.
       lead(g, play, i, [x, goal[1], z], 0, wait % 50 < 22 ? A.spot : A.brace, g.s.army.view.yaw[i] + Math.sin(wait * 0.09) * 0.035);
-    } else if (lead(g, play, i, spot, 1.25) < 0.15) {
+    } else if (lead(g, play, i, spot, stage || flat(play.men[i] ?? [g.s.army.view.x[i], 0, g.s.army.view.z[i]], spot) < 4 ? 1.25 : 4.6) < 0.15) {
       play.own[key] = stage + 1;
       play.last[i] = linger;
       say(g, 'listen', spot);
@@ -157,8 +162,10 @@ function hide(g: Game, play: PlayState, def: Extract<Play, { kind: 'hide' }>, cr
     breath = holds ? Math.max(0, breath - 1 / (30 * 11)) : Math.min(1, breath + 1 / 80);
     play.own[p.id] = breath;
     const loud = (speed(p) > 0.5 ? (p.stance === 'crouch' ? 0.35 : 1) : 0) + (close && !helped && (!holds || breath <= 0) ? 1 : 0) + (p.stance === 'stand' && close ? 0.35 : 0) + (hidden ? 0 : 1);
+    // Whoever crouches in the open in front of their eyes is found, breath or no breath.
+    const seen = !def.dark && list.some((i) => sees(g, i, p));
     const ear = Math.max(0, 1 - Math.max(0, near - 1) / 9);
-    play.level += loud ? (loud * ear) / 42 : -1 / 260;
+    play.level += loud || seen ? (loud * ear) / 42 + (seen ? 1 / 24 : 0) : -1 / 260;
     if (g.s.noise > 25 && near < 40) play.level = 1;
     danger = Math.max(danger, close ? 1 : 0);
     tell(p, 'hide', breath, play.level);
@@ -181,14 +188,19 @@ function hold(g: Game, play: PlayState, def: Extract<Play, { kind: 'hold' }>, cr
     // Leaning into it, or simply holding use beside it.
     return !!(f.buttons & B.use) || ((f.moveX * Math.cos(f.yaw) - f.moveY * Math.sin(f.yaw)) * dx + (-f.moveX * Math.sin(f.yaw) - f.moveY * Math.cos(f.yaw)) * dz) / d > 0.4;
   });
-  const left = def.seconds * 30 - play.t, wild = 1 - left / (def.seconds * 30);
+  // They reach the door when he does, or four seconds later: he may come from the far end of the room.
+  if (!play.own[-1]) {
+    if (pushing.length || play.t > 120) play.own[-1] = play.t;
+    else play.next = play.t + 20;
+  }
+  const waits = !play.own[-1], left = def.seconds * 30 - play.t + (play.own[-1] ?? play.t), wild = 1 - left / (def.seconds * 30);
   if (play.t >= play.next) {
     // Heavier and faster as time goes on, and never on the beat.
     play.next = play.t + Math.round(48 - 20 * wild + (g.random() % 14));
     play.level += (0.18 + 0.1 * wild) * (1 + 0.35 * (crew.length - 1)) * (pushing.length ? 1 : 1.6);
     g.events.push({ type: 'heave', piece: def.door, what: 'hit', position: [here[0], here[1] + 1.1, here[2]], energy: 0.25 + 0.2 * wild, dust: 0, seed: g.random() });
   }
-  play.level += pushing.length ? -(0.26 + 0.14 * (pushing.length - 1)) / 30 : 0.28 / 30;
+  if (!waits) play.level += pushing.length ? -(0.26 + 0.14 * (pushing.length - 1)) / 30 : 0.28 / 30;
   play.level = Math.max(0, Math.min(1, play.level));
   openPiece(g, def.door, play.level);
   for (const p of crew) if (flat(p.position, here) < 6) tell(p, 'hold', pushing.includes(p) ? 1 : 0, play.level);

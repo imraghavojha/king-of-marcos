@@ -17,7 +17,8 @@ import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
 import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
-import { DrivePredictor, Predictor, Stepper } from './predict.ts';
+import { Mirror } from './mirror.ts';
+import { Predictor, Stepper } from './predict.ts';
 import { after, finish, keep, save } from './save.ts';
 import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
@@ -95,13 +96,13 @@ export async function run(params: URLSearchParams) {
     if (level) ctx.camera.position.fromArray(level.mission.start); else ctx.camera.position.set(0, 1.7, 4);
 
     const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
-    const predictor = new Predictor(level && (level.ground || level.tiles.length) ? level.world : flatWorld);
-    const drive = net && level ? new DrivePredictor(level.world) : null;
+    const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
+    const predictor = mirror?.predictor ?? new Predictor(flatWorld);
     view.yaw = level?.mission.yaw ?? 0;
     const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
     input.slots = guns.length;
 
-    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
+    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false;
     let pending: SimEvent[] = [];
     let inFlight = 0, skippedTime = 0;
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
@@ -114,8 +115,8 @@ export async function run(params: URLSearchParams) {
       ctx.snapshot = snapshot;
       snapshotTime = performance.now();
       if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
-      level?.world.syncParked(snapshot.parked ?? []);
-      if (level?.world.course && snapshot.course) level.world.course.state = snapshot.course;
+      // Online the ground is as new as the answer it belongs to, see Mirror.answer.
+      if (!net) mirror?.ground(snapshot, snapshot.vehicles, snapshot.players);
       const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
       if (me) predictor.answer(me);
       if (snapshot.weather) ctx.environment.weather = snapshot.weather;
@@ -128,7 +129,7 @@ export async function run(params: URLSearchParams) {
     for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
     await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -169,8 +170,7 @@ export async function run(params: URLSearchParams) {
       let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons: still ? 0 : buttons, weaponSlot: input.slot };
       if (net) frame = quantizeInput(frame);
       if (lab) frame = lab.frame(frame);
-      predictor.step(frame);
-      drive?.step(frame);
+      if (net && mirror) mirror.step(frame); else predictor.step(frame);
       if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
       transport.send(frame);
       if (solo) inFlight++;
@@ -232,8 +232,7 @@ export async function run(params: URLSearchParams) {
       if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
       if (net) {
         net.pump(now);
-        const self = net.self;
-        if (self && self.ackSeq !== confirmed) { confirmed = self.ackSeq; predictor.answer(self); drive?.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq); }
+        mirror?.answer(net);
       }
       if (playing) {
         const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
@@ -257,11 +256,7 @@ export async function run(params: URLSearchParams) {
       if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {
-        const position = predictor.show(dt, stepper.alpha), car = drive?.show(dt, stepper.alpha);
-        if (car) {
-          for (const snapshot of [ctx.previous, ctx.snapshot]) { const at = snapshot?.vehicles.findIndex((v) => v.id === car.id) ?? -1; if (at >= 0) snapshot!.vehicles[at] = car; }
-          for (let i = 0; i < 3; i++) position[i] = car.position[i] + (net!.vehicle ? me.position[i] - net!.vehicle.position[i] : 0);
-        }
+        const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
         const course = level?.world.course, gaze = course?.state.gaze;
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.army = ctx.snapshot?.soldiers ?? null;

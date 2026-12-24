@@ -303,12 +303,13 @@ def lounge(b, down):
     p = d.put("shoe_bench", E, 2.9, R["left"], solid=(1.0, 0.34, 0.44), loose=True, depth="big")
     p.add("bag_paper", 0.3, 0.05, 0.44)
     # A table for laptops with the only lamp that still burns: mission 1 has its light at (4.97, 3.54, 1.3)
-    t = d.put("dining_table", 5.0, 3.05, R["up"], solid=(1.2, 0.8, 0.75), label="lounge table", scale=1.0)
+    dx, dy = settle(b, (4.4, 3.05), (5.6, 3.85), 0.2)
+    t = d.put("dining_table", 5.0 + dx, 3.05 + dy, R["up"], solid=(1.2, 0.8, 0.75), label="lounge table", scale=1.0)
     t.add("lantern_led", -0.03, 0.48, 0.75, depth="big")
     t.add("laptop", 0.33, 0.35, 0.75, turn=20)
     t.add("mug", -0.36, 0.5, 0.75, tint="#a9654a", depth="small")
     t.add("clipboard", -0.35, 0.2, 0.75, turn=33, depth="small")
-    b.lamp(4.97, 3.54, 1.02, 34, 0xffc98a, 7, "lounge table", False, battery=True, shadow=True)
+    b.lamp(4.97 + dx, 3.54 + dy, 1.02, 34, 0xffc98a, 7, "lounge table", False, battery=True, shadow=True)
     d.put("dining_chair_02", 5.15, 4.25, R["down"] + 0.25)
     d.put("dining_chair_02", 4.05, 3.55, R["right"] + 0.5, z=0.22, rx=88)
     d.put("dining_chair_02", 6.1, 3.35, R["left"] + 0.1)
@@ -319,7 +320,7 @@ def lounge(b, down):
     d.put("modern_arm_chair_01", -0.6, -3.0, R["up"] - 0.5, solid=(0.8, 0.9, 0.6), back=-0.45, loose=True, depth="big")
     d.put("Ottoman_01", 0.35, -2.55, 0.4, z=0.31, rx=90, depth="big")
     # The short wall beside the gym
-    d.wall("notice_board", W, 1.35, R["right"], depth="big")
+    d.wall("notice_board", W, 1.18, R["right"], depth="big")
     d.wall("wall_clock", 3.75, S_, R["up"], 2.55, scale=1.4)
     d.wall("hanging_picture_frame_01", 5.5, S_, R["up"], 1.25)
     d.wall("hanging_picture_frame_02", 1.95, S_, R["up"], 1.45)
@@ -351,6 +352,9 @@ def lounge(b, down):
         exit_(d, x, y, R["left"] if x > 8 else 0.0)
     battery(b, d, 7.55, N, R["down"], 13, 990)
     battery(b, d, W, 2.9, R["right"], 10, 600)
+    # Cover against the pool door, open behind: a sofa on its back
+    dx, dy = settle(b, (0.625, -1.45), (2.575, -0.67))
+    d.put("sofa_02", 1.6 + dx, -1.45 + dy, R["down"], z=0.45, rx=90, scale=1.1, solid=(1.95, 0.78, 0.9), back=-0.78, label="lounge cover", health=1500, tint="#6a4a38", depth="big")
     # On the lanes only what one walks over
     d.put("rug_round", 5.2, 0.7, 0.3, depth="big")
     d.put("entry_mat", 3.21, 9.2, 0.0, depth="big")
@@ -554,6 +558,9 @@ def computer(b, down):
             t.add("mug", 0.45, 0.4, 0.75, tint="#c7b070", depth="small")
     for x, y, a, over in ((10.5, -6.6, 0.3, 0), (12.6, -6.4, -0.5, 0), (14.9, -5.6, 1.9, 1), (15.9, -6.55, 0.1, 0)):
         d.put("chair_task", x, y, R["down"] + a, z=0.3 if over else 0.0, rx=84 if over else 0, depth="big")
+    # Cover against the east door: a table on its side
+    dx, dy = settle(b, (13.2, -2.94), (14.06, -1.56))
+    d.put("dining_table", 13.2 + dx, -2.25 + dy, R["left"], rx=90, scale=1.15, solid=(1.38, 0.86, 0.92), back=-0.86, label="computer cover", health=900, depth="big")
     t = d.put("metal_office_desk", 12.9, -4.1, R["up"], solid=(2.0, 0.94, 0.79), back=-0.47, label="study table", health=1500, depth="big")
     t.add("classic_laptop", -0.5, 0.0, 0.79, turn=20, scale=0.7)
     t.add("books_pile", 0.55, 0.0, 0.79, turn=30)
@@ -657,6 +664,30 @@ def mail(b, down):
     m.add("mark_wet", 19.0, 8.6, 1.6, 1.4)
     m.walk([(19.4, 8.6), (14.0, 7.0)])
     m.done()
+
+
+def settle(b, lo, hi, reach=0.3):
+    """The smallest shift of a solid piece after which no step of the soldiers' path grid grazes it. Grazing steps are what they hang on."""
+    c = ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
+    X, _, Z = b.world(*c, 0)
+    bx, bz, w, h = math.floor(X), math.floor(Z), (hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2
+    pts = {(i, j): b.local(bx + i / 20 + 0.5, bz + j / 20 + 0.5) for i in range(-80, 81) for j in range(-80, 81) if i % 20 == 0 or j % 20 == 0}
+
+    def grazes(dx, dy):
+        gap = lambda i, j: max(abs(pts[i, j][0] - c[0] - dx) - w, abs(pts[i, j][1] - c[1] - dy) - h)
+        n = 0
+        for i in range(-80, 80, 20):
+            for j in range(-80, 80, 20):
+                for u, v in ((1, 0), (0, 1)):
+                    if gap(i, j) < 0.32 or gap(i + 20 * u, j + 20 * v) < 0.32 or gap(i + 10 * u, j + 10 * v) < 0.25:
+                        continue
+                    n += min(gap(i + k * u, j + k * v) for k in range(21)) < 0.30
+        return n
+    steps = [k * 0.05 for k in range(-round(reach / 0.05), round(reach / 0.05) + 1)]
+    best = min(((grazes(dx, dy) * 10 + math.hypot(dx, dy), dx, dy) for dx in steps for dy in steps))
+    if best[0] >= 10:
+        print(f"soldiers may hang on the piece at {c[0]:.1f},{c[1]:.1f}")
+    return best[1], best[2]
 
 
 def build(b):

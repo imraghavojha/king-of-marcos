@@ -146,6 +146,8 @@ export interface Projectile {
 }
 export interface Inventory {
   frame: InputFrame;
+  /** The steps of this tick, when it is not just the one in `frame`. */
+  moves?: InputFrame[];
   previous: number;
   slot: number;
   guns: WeaponId[];

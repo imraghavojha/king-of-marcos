@@ -169,6 +169,10 @@ export class Stand {
       [ex, ey] = local([eye.x, eye.y, eye.z]),
       below = ex > 41 && ey < 1.2 + (ex - 41) * 0.45;
     const threats = [...f.s.players.map((p) => [...p.position, 2] as const), ...f.s.vehicles.map((v) => [...v.position, Math.hypot(v.velocity[0], v.velocity[2]) > 2 ? 4.6 : 2.4] as const)];
+    // Quiet once they are lying in the tunnel: the last of them have run through it, over them.
+    this.still = f.has('moment/lookback') || past;
+    this.eye = [eye.x, eye.z];
+    this.free = f.s.players.map((p) => [p.position[0], p.position[2]]);
     this.sitting(t, eye.x, eye.z, gone, below, f.recent('stadium/cheer', 5));
     let n = this.seated;
     for (let i = this.seated; i < this.people.length; i++) {
@@ -220,10 +224,6 @@ export class Stand {
       this.place(n++, i, x, y, z, yaw, pose, (t * (0.8 + (i % 7) * 0.05) + i * 0.137) % 1);
     }
     if (flood > -1.5) {
-      // Quiet once they are lying in the tunnel: the last of them have run through it, over them.
-      this.still = f.has('moment/lookback') || past;
-      this.eye = [eye.x, eye.z];
-      this.free = f.s.players.map((p) => [p.position[0], p.position[2]]);
       n = this.running(n, flood, t);
     }
     else if (ringGone < 0) n = this.dragging(n, t, f);
@@ -252,7 +252,7 @@ export class Stand {
         // Down the rows and into the stream. Those furthest from the mast have the longest to think about it.
         const run = (gone - ((i * 7919) % 101) * 0.16 - (6 - p.block) * 0.25) * (4.6 + (i % 7) * 0.35);
         if (run <= 0) this.place(i, i, p.at[0], p.at[1], p.at[2], p.yaw, CHEER, phase);
-        else if (this.down(run, this.spots[i * 2], this.spots[i * 2 + 1], ((i * 31) % 17) / 1.3 - 6.2, i % 3 > 0)) this.place(i, i, this.step[0], this.step[1], this.step[2], this.step[3], RUN, phase);
+        else if (this.down(run, this.spots[i * 2], this.spots[i * 2 + 1], ((i * 31) % 17) / 1.3 - 6.2, i % 3 > 0) && !this.hidden(this.step[0], this.step[2])) this.place(i, i, this.step[0], this.step[1], this.step[2], this.step[3], RUN, phase);
         else this.place(i, i, 0, -900, 0, 0, SIT, 0);
         continue;
       }
@@ -339,6 +339,9 @@ export class Stand {
       return Math.hypot(ex + dx * u - x, ez + dz * u - z) < 0.75;
     });
   }
+  private hidden(x: number, z: number) {
+    return (this.still && local([x, 0, z])[0] > 30) || this.inTheWay(x, z);
+  }
   private running(n: number, flood: number, t: number) {
     for (let r = 0; r < RUNNERS && n < this.view.x.length; r++) {
       const with_ = r < WITH_YOU,
@@ -360,7 +363,7 @@ export class Stand {
         side = with_ ? (r % 2 ? 1 : -1) * (0.75 + off * (tight ? 0.5 : 2.4)) : (off - 0.5) * 2.1;
       const X = p[k * 3] + dx * u - (dz / length) * side,
         Z = p[k * 3 + 2] + dz * u + (dx / length) * side;
-      if ((this.still && local([X, 0, Z])[0] > 33) || this.inTheWay(X, Z)) continue;
+      if (this.hidden(X, Z)) continue;
       const id = this.people.length + r;
       this.view.id[n] = id + 1;
       this.view.unit[n] = UNITS.indexOf('levy');

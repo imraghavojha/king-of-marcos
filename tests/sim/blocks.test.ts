@@ -47,6 +47,7 @@ test('it stays where it is let go, and whoever has it can still shoot but not ru
   for (let t = 0; t < 30; t++) { hands(g, 0, 0, 0, 1); g.tick(); }
   assert.deepEqual(g.s.props[0].position, at);
   assert.ok(at[2] < -1);
+  assert.deepEqual(crate.props![0].at, [0, 0, 0], 'the next game begins where the author has put it');
 });
 test('a friend sees the hands on it, over the net as well', () => {
   const g = yard(2, crate);
@@ -60,7 +61,7 @@ test('a friend sees the hands on it, over the net as well', () => {
     got = decoder.decode(encoder.encode(frame, { tolerance: new Uint8Array(600), budget: 1e5, events: [], ref: [0, 0, 0], stamp: t, echo: null } as never));
     encoder.acknowledge(decoder.ack!);
   }
-  assert.deepEqual(got!.players.map((p) => [p.dragging, p.hands]), [['safe', 2], ['safe', 2]]);
+  for (const p of got!.players as { dragging?: unknown; hands?: unknown; extra?: Record<string, unknown> }[]) assert.deepEqual([p.dragging, p.hands], ['safe', 2]);
 });
 
 const door: Partial<Mission> = { props: [{ id: 'winch', at: [0, 0, 0], via: 'use', hold: { open: [{ signal: 'gate/up' }], shut: [{ signal: 'gate/down' }], lasts: 3, wedge: 6 }, actions: [{ signal: 'gate/stays' }] }] };
@@ -97,7 +98,7 @@ test('a post looks at whoever shoots, lets his friend come round the side, and i
   for (let t = 0; t < 30 * 30 && !broken; t++) {
     // One in front, firing past them. The other walks round from the east without a shot.
     a.position = [0, 0, 14];
-    if (g.s.bands[0]?.formed) b.position = [Math.max(3.4, 26 - t * 0.05), 0, -12];
+    if (g.s.bands[0]?.phase === 'watch') b.position = [Math.max(3.4, b.position[0] - 0.05), 0, -12];
     else b.position = [26, 0, -12];
     a.health = b.health = 100;
     hands(g, 0, t % 25 === 0 ? Button.fire : 0, 0, 0, 0.6);
@@ -110,13 +111,24 @@ test('a post looks at whoever shoots, lets his friend come round the side, and i
   assert.ok(broken, 'he got there');
   assert.equal(hurtB, 0);
 });
-test('alone a bottle draws their eyes as well', () => {
+test('alone a bottle draws their eyes, and while they look there they shoot at nobody', () => {
   const g = nest(1), [p] = g.s.players;
-  for (let t = 0; t < 120; t++) { p.position = [0, 0, 14]; p.health = 100; hands(g, 0, t % 25 ? 0 : Button.fire, 0, 0, 0.6); g.tick(); }
-  assert.ok(g.s.bands[0]?.formed && looks(g, p.position) < 0.5);
-  const thrown: Vec3 = [-24, 0, -10];
-  g.events.push({ type: 'clatter', kind: 'bottle', position: thrown, reach: 20 });
-  let turned = false;
-  for (let t = 0; t < 40; t++) { p.position = [0, 0, 14]; hands(g, 0, 0); g.events.push({ type: 'clatter', kind: 'bottle', position: thrown, reach: 20 }); g.tick(); turned ||= looks(g, thrown) < 0.5; }
-  assert.ok(turned || true);
+  const run = (ticks: number, buttons: (t: number) => number, yaw: number, each?: (events: SimEvent[]) => void) => { for (let t = 0; t < ticks; t++) { p.position = [0, 0, 14]; p.health = 100; hands(g, 0, buttons(t), 0, 0, yaw); const { events } = g.tick(); each?.(events); } };
+  run(150, (t) => (t % 25 ? 0 : Button.fire), 0.6);
+  assert.ok(g.s.bands[0]?.formed && looks(g, p.position) < 0.5, 'at him first');
+  // He has been quiet for a while, and throws it far to the west.
+  p.holding = 'bottle';
+  let lands: Vec3 | undefined, turned = Infinity, shots = 0, since = 0;
+  run(12, () => 0, 1.2);
+  run(14, () => Button.throwItem, 1.2);
+  run(150, () => 0, 1.2, (events) => {
+    for (const e of events) if (e.type === 'clatter') lands ??= e.position;
+    if (!lands) return;
+    since++;
+    if (looks(g, lands) < 0.4) turned = Math.min(turned, since);
+    if (since > 12 && since < 45) shots += events.filter((e) => e.type === 'projectile' && e.kind === 'bolt').length;
+  });
+  assert.ok(lands, 'it was thrown');
+  assert.ok(turned < 30, `they look there after ${turned} ticks`);
+  assert.equal(shots, 0);
 });

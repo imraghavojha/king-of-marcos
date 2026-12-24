@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, hall, porch, porchYaw, targets } from '../../../../content/missions/14-office-hours/places.ts';
+import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { clamp, face, type Score } from '../score.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
@@ -9,6 +10,36 @@ const blow = (t: number) => { const p = t % 2.4; return Math.max(Math.exp(-p * 7
 
 export const officeHours: Score = (f) => {
   const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), hit = f.has('forge/hammer') || f.t < 60 ? blow(f.t) : 0, w = f.t;
+
+  // ---- The crane. It has a lamp at each end, one under the trolley, and one on the load
+  {
+    // The brake takes twelve ticks.
+    const t = clamp((f.age('crane/out') - 0.4) / 24) * 24, a = armAt(t), top: Vec3 = [MAST[0], JIB, MAST[2]], hook = loadAt(t, [seat(0, 0)[0], 4.95, seat(0, 0)[2]]), far = 420, snapped = f.has('crane/rope');
+    for (let i = 0; i < 8; i++) f.put('mast' + i, 'mastLength', [MAST[0], MAST[1] + i * 6.02, MAST[2]], { far });
+    for (let i = 0; i < 12; i++) f.put('jib' + i, 'jibLength', f.at(top, -4 - i * 6.12, 0.1, 0, a), { yaw: a, far });
+    for (let i = 0; i < 3; i++) f.put('short' + i, 'jibLength', f.at(top, 3.1 + i * 5.2, 0.1, 0, a), { yaw: a, far });
+    f.put('craneHead', 'craneHead', f.at(top, 0, 0.1, 0, a), { yaw: a, far });
+    const under: Vec3 = [hook[0], JIB - 0.1, hook[2]], long = under[1] - 0.7 - hook[1], n = Math.max(1, Math.ceil(long / 6)), step = long / n;
+    f.put('trolley', 'craneTrolley', under, { yaw: a, far });
+    // Two ropes. One of them goes, and what is left of it whips about under the trolley.
+    for (const s of [-1, 1]) {
+      if (s > 0 && snapped) { const q = f.age('crane/rope') - 0.4, swing = 0.9 * Math.exp(-Math.max(0, q) * 0.16) * Math.sin(w * 2.1); for (let i = 0; i < 2; i++) f.put('rope+' + i, 'wireRope', f.at(under, 0.3 + Math.sin(swing) * i * 6, -0.7 - Math.cos(swing) * i * 6, 0, a), { yaw: a, roll: swing * (1 + i * 0.3), far: 260 }); continue; }
+      for (let i = 0; i < n; i++) f.put('rope' + s + i, 'wireRope', f.at(under, s * (snapped ? 0.12 : 0.28) * (1 - i / n * 0.6), -0.7 - i * step, 0, a), { size: step / 6, far: 260 });
+    }
+    const blink = f.t % 1.6 < 0.8;
+    f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
+    if (f.is('site')) {
+      f.light('loadWork', [hook[0], hook[1] - 1.1, hook[2]], 2600, 9, 0xffe2b0, 200);
+      f.light('loadBlink', [hook[0], hook[1] + 0.4, hook[2]], blink ? 3000 : 600, 8, 0xffa32e, 260);
+    }
+    // Dust in the hole it has made, and the porch light through it.
+    if (f.has('crane/in') && f.age('crane/in') < 7) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: 2.4 + f.age('crane/in') * 0.6 });
+    // Sparks where the drum of the winch slips, high above them.
+    if (f.recent('crane/rope', 1.6) || f.recent('crane/low', 2.2)) f.light('winch', f.at(top, 9, 1.4, 0, a), 9000 * (0.5 + 0.5 * Math.sin(w * 47)), 16, 0xffc070, 260);
+  }
+
+  if (f.is('site')) for (const [i, r] of [...TOP_RAILS, ...LANDING_RAILS].entries()) f.put('deckRail' + i, 'deckRail', r.at, { yaw: r.yaw });
+  if (f.is('site')) for (const [i, r] of RAILS.entries()) f.put('siteRail' + i, 'siteRail', [-794.7, Math.min(r.west, r.east), r.z], { yaw: r.east > r.west ? 0 : Math.PI });
 
   // ---- The forge: seen from the bank across the street, through the big window, before anything else is
   if (hot) {

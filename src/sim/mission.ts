@@ -270,8 +270,8 @@ export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number
 export type Play = { lost?: string } & (
   /** The men of a group are right behind them, all the way, until everybody is at `to`. gap: metres, [2.6, 7]. */
   | { kind: 'chase'; group: string; to: Place; gap?: [near: number, far: number] }
-  /** The group searches from place to place, a metre away. Keep still in `place`, and hold use to hold your breath. */
-  | { kind: 'hide'; group: string; place: Place; path: Place[] }
+  /** The group searches from place to place, a metre away. Keep still in `place`, out of their sight, and hold use to hold your breath. dark: they only hear. */
+  | { kind: 'hide'; group: string; place: Place; path: Place[]; dark?: true }
   /** Keep a door shut: a piece with a `hinge`. Lean against it or hold use. */
   | { kind: 'hold'; door: string; seconds: number; group?: string }
   /** Carried off along a line of kind sweep by the first four of a group. Kick with melee, use or jump, or a friend helps. */
@@ -301,7 +301,7 @@ export interface BigStep {
   behind?: string;
   /** Where somebody comes in who would miss it. Default Big.late, then `stand`. */
   late?: Spot[];
-  /** Metres from the first `stand` at which somebody is missing. Default 24, and never in a step with something to play. */
+  /** Metres from the first `stand` at which somebody is missing. Default 24, and never while they run, carry somebody or are carried off. */
   lost?: number;
   /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. look: one after another they stop and stare at what matters. Default fight. */
   men?: 'fight' | 'busy' | 'look' | 'flee';

@@ -57,6 +57,7 @@ export const lines = {
   asked: say('pilgrimCaptain', 'Who told you to light it?'),
   invoice: say('okafor', 'The city. Every winter. I have the invoice.'),
   idleRoofs: say('mohit', 'Get higher. Or go round. I want to see who’s talking.'),
+  drinks: say('guard', 'The king drinks!'),
   // The first shot
   her: say('aadin', 'That’s Mrs. Okafor. She does the lights.'),
   rope: say('mohit', 'Rope. Middle of the canvas. Just saying.'),
@@ -111,6 +112,7 @@ export const lines = {
   // Names
   over: say('held', 'Is it our turn?'),
   no: say('raghav', 'No. It’s done. Come on out.'),
+  away: say('raghav', 'He got out. Last night, out of the window. We found his bag.'),
   purse: say('held', 'Can I go back for my coat?'),
   page: say('okafor', 'Give me that list.'),
   // What she reads, and when. The third one is not there.

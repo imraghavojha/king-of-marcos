@@ -51,10 +51,10 @@ export class LeanCrowd {
     const key = unit === 16 ? `boss ${seed & 1023}` : `${unit}/${contingent}`; let k = this.made.get(key); if (k === undefined) this.made.set(key, k = this.build(outfit, unit, contingent)); return k;
   }
   /** One outfit as a finished mesh in the baked file's own format, see tools/lean/men.mjs. */
-  build(outfit: Outfit, unit: number, contingent: number): number {
+  build(outfit: Outfit, unit: number, contingent: number, finest = outfit.look.boss ? 1 : 2): number {
     if (!('vertices' in this.data)) return 0;
     const pack = this.data as ArmyData, words = pack.vertices, indices = new Uint16Array(pack.indices.buffer, pack.indices.byteOffset), vertices: number[][] = [], out: number[] = [], levels: Range[] = [];
-    for (const level of [outfit.look.boss ? 1 : 2, 3]) {
+    for (const level of [finest, 3]) {
       const first = this.indexCount + out.length;
       outfit.parts.forEach((p, i) => {
         const flag = outfit.flags[i]; if (flag & PartFlag.cards) return; const [at, n] = p.lods[Math.min(level, p.lods.length - 1)], map = new Map<number, number>(), slim = flag & PartFlag.under;
@@ -66,11 +66,17 @@ export class LeanCrowd {
     vertices.forEach(([o, slim], i) => {
       const b = i * 24, pos = [words[o] & 65535, words[o] >>> 16, words[o + 1] & 65535].map((v) => ((v / 65535) * 2 - 1) * pack.range); let x = ((words[o + 1] >>> 16) & 255) / 127.5 - 1, y = (words[o + 1] >>> 24) / 127.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * Math.sign(x), (1 - Math.abs(x)) * Math.sign(y)];
       const l = Math.hypot(x, y, z), nrm = [x / l, y / l, z / l]; if (slim) for (const c of [0, 2]) pos[c] -= nrm[c] * 0.012; for (let c = 0; c < 3; c++) { view.setInt16(b + c * 2, int(pos[c]), true); view.setInt8(b + 8 + c, Math.round(nrm[c] * 127)); }
-      const w = words[o + 3], s = words[o + 4], v5 = words[o + 5], w0 = s & 255, w1 = (s >>> 8) & 255; bytes.set([w & 255, (w >>> 8) & 255], b + 6); bytes.set([v5 & 255, Math.round(w0 / Math.max(1, w0 + w1) * 255), (v5 >>> 21) & 31, (v5 >>> 16) & 31, (v5 >>> 8) & 255], b + 11); bytes[b + 19] = bytes[b + 20] = Math.max(0, Math.min(255, Math.round(pos[1] * 100)));
+      const w = words[o + 3], s = words[o + 4], v5 = words[o + 5], w0 = s & 255, w1 = (s >>> 8) & 255; bytes.set([w & 255, (w >>> 8) & 255], b + 6); bytes.set([v5 & 255, Math.round(w0 / Math.max(1, w0 + w1) * 255), (v5 >>> 21) & 31, (v5 >>> 16) & 31, (v5 >>> 8) & 255], b + 11); view.setUint16(b + 16, words[o + 2] & 65535, true); view.setUint16(b + 18, words[o + 2] >>> 16, true); bytes[b + 20] = Math.max(0, Math.min(255, Math.round(pos[1] * 100)));
     });
     this.fresh.push({ vertices: bytes, indices: Uint32Array.from(out) }); this.vertexCount += vertices.length; this.indexCount += out.length;
     return this.info.kinds.push({ unit, contingent, stance: outfit.stance, held: outfit.look.held, levels }) - 1;
   }
+  /** Whoever stands right in front of the lens is worth his own clothes. One outfit a picture is made, the rest wait a moment. */
+  private ownKind(m: Man): number | null {
+    const key = m.outfit.parts.map((p) => p.id).join(), had = this.made.get(key); if (had !== undefined) return had; if (this.tailored || this.vertexCount > this.room) return null; this.tailored = true;
+    const k = this.build(m.outfit, m.unit, CONTINGENTS.indexOf(m.outfit.look.contingent), 1); this.made.set(key, k); return k;
+  }
+  private tailored = false; /** Vertices there is room for, see the renderer. */ room = 0;
   private baked(clip: Clip, stance: string, offset: number): Pose {
     const key = `${stance}/${clip.name}`; let p = this.found.get(key); if (p) return p; const { poses } = this.info, own = (n: string): Pose | undefined => poses[`${stance}/${n}`] ?? poses[`onehand/${n}`], v = Math.floor(offset * 6);
     p = own(NAMED[clip.name] ?? '-') ?? poses[`any/${clip.name}`] ?? own(clip.anim) ?? (clip.anim === 'walk' || clip.anim === 'climb' ? own(`walk${v % 3}`) : clip.anim === 'run' ? own(`run${v & 1}`) : clip.anim === 'flee' ? poses['any/flee_a'] : clip.anim === 'death' ? poses['any/death_side'] : clip.anim === 'brace' || clip.anim === 'shieldWall' ? own('guard') : poses[`any/${clip.anim}`]) ?? own(clip.stride ? 'walk0' : 'idle0')!;
@@ -80,9 +86,9 @@ export class LeanCrowd {
   private put(kind: number, level: number, x: number, y: number, z: number, scale: number, yaw: number, frame: number, dress: number, mud: number): void {
     const n = this.n; if (n >= MOST) return; const o = n * 9, r = this.raw; r[o] = x; r[o + 1] = y; r[o + 2] = z; r[o + 3] = scale; r[o + 4] = Math.cos(yaw); r[o + 5] = Math.sin(yaw); r[o + 6] = frame; r[o + 7] = dress; r[o + 8] = mud; this.order[n] = (level * 4096 + kind) * 65536 + n; this.n++;
   }
-  add(m: Man, ctx: ClientContext, dt: number, time: number, fresh: boolean, seat: number): void {
+  add(m: Man & { fine?: boolean }, ctx: ClientContext, dt: number, time: number, fresh: boolean, seat: number): void {
     const { outfit } = m, look = outfit.look, near = m.distance < 14 || !!look.boss && m.distance < 40; pose(this, m, 0, ctx, dt, time, fresh, near, seat);
-    const kind = this.kind(outfit, m.unit, m.seed, m.offset), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : 1; m.level = level;
+    const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : 1; m.level = level;
     this.spots.set([m.position[0] + m.seatX, m.position[1], m.position[2] + m.seatZ, m.alive ? 0.55 : 0.8], this.spotted++ * 4);
     const alive = m.alive || !m.dying, close = near || m.distance < 30 && (seat !== 0 || !m.alive || m.seatY !== 0), h = look.height, mud = 0.45 + look.dirt * 0.75;
     if (close && this.liveRows < LIVE) {
@@ -105,7 +111,7 @@ export class LeanCrowd {
       const key = Math.floor(sorted[r] / 65536), o = (sorted[r] % 65536) * 9, q = r * 12; if (key !== last) { groups.push({ kind: key % 4096, level: Math.floor(key / 4096), first: r, count: 0 }); last = key; } groups[groups.length - 1].count++;
       for (let i = 0; i < 9; i++) table[q + i] = raw[o + i];
     }
-    this.spotCount = this.spotted; this.spotted = 0; this.rows = n; this.uploads = this.liveRows; this.n = this.liveRows = 0;
+    this.spotCount = this.spotted; this.spotted = 0; this.rows = n; this.uploads = this.liveRows; this.n = this.liveRows = 0; this.tailored = false;
   }
   /** Live rows of the last finished frame. */
   uploads = 0;
