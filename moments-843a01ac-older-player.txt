@@ -1,0 +1,23 @@
+NOT COMPLETE: stopped on request. 843a01ac with tools/lab/person.ts and players.ts of de81cabf.
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts moments all --draw --seed 1
+
+
+01-quiet-hours
+plays along       saw it  corner 94%, front 72%, slab 82%, lot 93%, wing 85%, quiet 100%
+looks away        saw it  corner 70%, front 72%, slab 86%, lot 89%, wing 72%, quiet 76%
+stops             saw it  corner 94%, front 99%, slab 100%, lot 89%, wing 86%, quiet 100%
+runs back         saw it  corner 95%, front 72%, slab 82%, lot 56%, wing 86%, quiet 100%
+shoots elsewhere  saw it  corner 83%, front 77%, slab 89%, lot 52%, wing 86%, quiet 100%
+goes down         saw it  corner 93%, front 70%, slab 82%, lot 94%, wing 86%, quiet 100%
+stays behind      saw it  corner 100%, 2nd: corner 99%, front 73%, 2nd: front 98%, slab 89%, 2nd: slab 58%, lot 95%, 2nd: lot 81%, wing 86%, 2nd: wing 91%, quiet 100%, 2nd: quiet 100%
+
+02-toll-road
+plays along       saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+looks away        saw it  groans 96%, gives 98%, trestle 67%, hangs 93%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 54%, look 78%
+stops             saw it  groans 100%, gives 100%, trestle 100%, hangs 99%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+runs back         MISSED  
+  runs back: 240 s of play from "out". Somebody stood in "span" for 1 s, and it did not begin
+shoots elsewhere  saw it  groans 69%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+goes down         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 99%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%

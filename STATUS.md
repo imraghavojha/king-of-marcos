@@ -1,10 +1,27 @@
-state: working
-step: big moments on 843a01ac, all missions, seed 1: being played. The full table comes to this place.
+state: done
+step: the count of the big moments was stopped on request, at 13 of 105 games; it is played again with the next version of the lab's player. This machine now runs tools/cloud/runner.sh.
 
-## Big moments on 843a01ac (first result, more follows)
+## Big moments on 843a01ac, as far as they were played (seed 1)
 
-- **Mission 1: the lab's newer player, not the game.** On de81cabf nobody missed anything. On 843a01ac four of the first six kinds of player miss something, "plays along" among them ("front" 41 %, "wing" 38 %, "quiet" 17 %). The same commit with the older player of de81cabf: none of the six misses anything.
-- **Why:** when his way leads away from the moment, the newer player looks back for 0.8 s at most and then keeps his eyes on the way for 2.5 s, even while the game draws the view to the moment (`tools/lab/person.ts`, `BACKWARDS` and `FORWARDS`).
+Missions 1 (all 7 kinds of player, 8 players) and 2 (6 of 7 kinds, "stays behind" is missing). **Nothing is known about the other missions.** Whole output: `moments-843a01ac.txt`; the same commit with the older player of de81cabf: `moments-843a01ac-older-player.txt`.
+
+| Mission | Step | Seen by, 843a01ac | Who misses it, share in view | 843a01ac with the older player | de81cabf |
+|---|---|---|---|---|---|
+| 1 | corner | 6 of 8 | shoots elsewhere 21 %, stays behind 28 % | nobody misses it | nobody misses it |
+| 1 | front | 6 of 8 | plays along 41 %, runs back 43 % | nobody misses it | nobody misses it |
+| 1 | wing | 5 of 8 | plays along 38 %, runs back 22 %, shoots elsewhere 21 % | nobody misses it | nobody misses it |
+| 1 | quiet | 4 of 8 | plays along 17 %, runs back 23 %, goes down 17 %, stays behind 32 % | nobody misses it | nobody misses it |
+| 2 | falls | 5 of 6 | runs back 33 % | he never gets the moment to begin | he never gets the moment to begin |
+
+"shoots elsewhere" also has "lot" in view for only 43 %; the lab allows him that one, because he refuses to look.
+
+- **Mission 1: the lab's newer player, not the game.** Same commit, same camera, only the player exchanged: 5 of 7 games with a miss, or 0 of 7.
+- **Why:** when his way leads away from the moment, he looks back for 0.8 s at most and then keeps his eyes on the way for 2.5 s, even while the game draws the view to the moment (`tools/lab/person.ts`, `BACKWARDS` and `FORWARDS`). That this is the reason is read from the code, not tested by itself.
+- **For the next count:** between de81cabf and 843a01ac the game has changed too (`src/sim`, `src/shared/course.ts`, mission 3), not only the player and mission 14. A difference in another mission can come from there.
+
+## The repair of the lab's player for missions 14 and 2
+
+`19d4e46b` on `cloud/blanco-lab`, one commit on top of de81cabf. **Not checked on the whole lab.** Its tests and the lab's own (rules, moments, players: 42) pass. The three games that failed got their moment to begin with an earlier state of it; "goes down" in mission 14 still missed "hook" (44 %), as on 2f6ebf13 with seed 2. After the last two changes these games were not played again. `person.ts` and `players.ts` have changed on `build` since, so it has to be fitted in there.
 
 ## Lab, 2f6ebf13 to de81cabf
 **Mission 14, "goes down" and "looks away": it is the lab's player, not the game.** A person gets up there.
