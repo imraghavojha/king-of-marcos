@@ -1,0 +1,27 @@
+GAME {"mission":"04-new-year","ping":150,"seed":2,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":2.4,"pulls30cm":0.34,"jumps":0,"kbs":12.8,"kbsTop":21,"missing":0,"late":0,"twice":0,"waited":12.2,"dropped":0,"lost":0,"statuses":"","wall":62,"stopped":""}
+  PULL put somewhere                18  >5cm    17  >30cm   13  middle 4.08  worst 75.54
+  PULL on foot                      15  >5cm    11  >30cm    1  middle 0.12  worst 0.30
+  PULL in a crowd                   10  >5cm     8  >30cm    2  middle 0.15  worst 0.47
+  PULL downed                        2  >5cm     2  >30cm    0  middle 0.22  worst 0.22
+  JERKS a minute: on foot 0.7, riding 0 in 0 minutes, worst 0.34 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 24 of 17370, worst 0.100 m, player 1 act Out at [1264.234,-36.007,-177.67] from speed [-0.085,-0.067,0.011] mantle input {"seq":3042,"moveX":0.906,"moveY":-0.433,"yaw":-0.235,"pitch":-0.287,"buttons":0,"weaponSlot":0} speeds [0.62,-0.041,-0.092] [-0.536,-0.041,2.677], others [[1281.799,-36.07,-189.001],[1260.139,-22.07,-177.427],[1264.092,-35.346,-177.649]]: here [1264.254,-36.008,-177.673], server [1264.254,-36.008,-177.673]; ground     -Infinity -36.07 |     -Infinity -36.07
+  STEP velocity motion crush | here     -Infinity # | there     -Infinity #: 4 of 17370, worst 0.100 m, player 3 act Out at [1264.587,-36.01,-177.721] from speed [0.382,0,-0.058] stand input {"seq":3303,"moveX":0.85,"moveY":0.425,"yaw":0.402,"pitch":-0.103,"buttons":4,"weaponSlot":0} speeds [-5.937,0.484,0.864] [-8.855,0.484,1.56], others [[1281.799,-36.07,-189.001],[1264.371,-36.009,-177.69],[1261.207,-35.7,-181]]: here [1264.389,-35.993,-177.692], server [1264.389,-35.993,-177.692]; ground     -Infinity -36.07 |     -Infinity -36.07
+  STEP position | here    wall -Infinity # | there     -Infinity #: 2 of 17370, worst 0.049 m, player 0 act Out at [1281.646,-36.07,-189.087] from speed [0.495,0,1.12] downed input {"seq":3038,"moveX":0.26,"moveY":-0.969,"yaw":1.025,"pitch":-0.232,"buttons":0,"weaponSlot":0} speeds [0.062,0,0.018] [0.571,0,0.869], others [[1264.492,-36.01,-177.708],[1262.486,-22.07,-177.429],[1264.092,-35.195,-177.649]]: here [1281.623,-36.07,-189.081], server [1281.666,-36.07,-189.058]; ground    wall -Infinity -36.07 |     -Infinity -36.07
+  STEP position stance motion | here    wall -Infinity # | there     -Infinity #: 1 of 17370, worst 0.010 m, player 0 act Out at [1281.616,-36.07,-189.17] from speed [0.121,0,1.39] stand input {"seq":3036,"moveX":0.457,"moveY":-0.89,"yaw":0.77,"pitch":-0.176,"buttons":0,"weaponSlot":0} speeds [0.115,0,1.389] [0.42,0,1.365], others [[1264.445,-36.01,-177.7],[1262.486,-22.07,-177.429],[1264.092,-35.137,-177.649]]: here [1281.62,-36.07,-189.123], server [1281.63,-36.07,-189.124]; ground    wall -Infinity -36.07 |     -Infinity -36.07
+  PICTURE a soldier near by is in the wrong place: 155 in 1237 looks
+  PICTURE a friend is more than 0.5 m away from his place: 30 in 1237 looks
+  PICTURE props differ: 28 in 1237 looks
+  PICTURE a soldier near by is missing: 9 in 1237 looks
+  PICTURE told differ: 7 in 1237 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 1237 looks
+  PICTURE panels apart: 0 0 1 0
+  JERK friend 0 85.92s 0.34 m dive
+  JERK friend 0 32.05s 0.20 m air
+  JERK friend 2 111.68s 0.19 m dive
+  JERK friend 2 111.71s 0.19 m dive
+  JERK friend 2 110.34s 0.18 m stand
+  JERK friend 2 110.38s 0.16 m stand
+  JERK friend 2 99.28s 0.16 m climb
+  AT 77s friend 2 0.30 m on foot 1264.9 -36.1 -177.8 | the same
+  AT 112.8s friend 2 0.47 m in a crowd 1261.2 -35.7 -180.9 | velocity [3.08,-0.55,-2.85] -> [1.82,-0.55,-0.99]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"thrown":11}; health 100 -> 75; crush undefined -> 64
+  AT 119.5s friend 2 0.33 m in a crowd 1280.6 -36.1 -190.3 | crush 1024 -> 4

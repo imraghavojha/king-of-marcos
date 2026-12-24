@@ -1,0 +1,17 @@
+GAME {"mission":"04-new-year","ping":80,"seed":2,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":1.2,"pulls30cm":0.32,"jumps":0,"kbs":12.1,"kbsTop":19.7,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":57,"stopped":""}
+  PULL put somewhere                18  >5cm    17  >30cm   15  middle 14.03  worst 140.93
+  PULL on foot                       7  >5cm     5  >30cm    2  middle 0.14  worst 0.46
+  PULL in a crowd                    6  >5cm     6  >30cm    1  middle 0.21  worst 0.33
+  JERKS a minute: on foot 0.2, riding 0 in 0 minutes, worst 0.3 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 16 of 17269, worst 0.108 m, player 1 act Out at [1264.14,-36.01,-177.656] from speed [-1.743,-0.007,0.251] mantle input {"seq":3394,"moveX":0.197,"moveY":0.134,"yaw":-1.356,"pitch":0.015,"buttons":0,"weaponSlot":0} speeds [0.368,-0.007,-0.052] [3.305,-0.007,1.34], others [[1264.195,-36.01,-177.664],[1342.549,-36.104,-208.082],[1264.296,-36.01,-177.679]]: here [1264.152,-36.01,-177.658], server [1264.152,-36.01,-177.658]; ground     -Infinity -36.07 |     -Infinity -36.07
+  STEP velocity motion crush | here     -Infinity # | there     -Infinity #: 1 of 17269, worst 0.050 m, player 2 act The bowl at [1303.701,-36.07,-181.492] from speed [-2.799,0,-2.093] stand input {"seq":1213,"moveX":-0.567,"moveY":0.827,"yaw":0.284,"pitch":-0.049,"buttons":0,"weaponSlot":0} speeds [-2.754,0,-2.155] [-4.062,0,-2.889], others [[1301.701,-36.07,-190.864],[1301.753,-36.07,-193.46],[1301.576,-36.07,-192.977]]: here [1303.609,-36.07,-181.564], server [1303.609,-36.07,-181.564]; ground     -Infinity -36.07 |     -Infinity -36.07
+  PICTURE a soldier near by is in the wrong place: 90 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 1235 looks
+  PICTURE told differ: 3 in 1235 looks
+  PICTURE props differ: 3 in 1235 looks
+  PICTURE weaponsLowered differ: 1 in 1235 looks
+  JERK friend 2 85.17s 0.30 m dive
+  JERK friend 2 114.44s 0.19 m dive
+  AT 88.6s friend 2 0.33 m in a crowd 1263.6 -36.1 -178.7 | velocity [-0.65,0,3.35] -> [-0.22,0,1.05]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":7771} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":8132}; crush 1024 -> 43690
+  AT 94.4s friend 2 0.34 m on foot 1272.3 -36.1 -177.3 | velocity [3.98,0,-1.57] -> [6.23,0,-1.45]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":13868} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":13868,"thrown":11}; health 93 -> 68
+  AT 37.1s friend 3 0.46 m on foot 1311.6 -36.1 -182 | velocity [-4.97,0,-1.34] -> [-6.46,0,-1.53]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":2605} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":2605,"thrown":11}; health 100 -> 83

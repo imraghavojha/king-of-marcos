@@ -1,0 +1,24 @@
+GAME {"mission":"04-new-year","ping":80,"seed":2,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":1.9,"pulls30cm":0.65,"jumps":0,"kbs":12.2,"kbsTop":20.3,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":64,"stopped":""}
+  PULL put somewhere                18  >5cm    18  >30cm   16  middle 14.05  worst 148.46
+  PULL on foot                      14  >5cm    10  >30cm    4  middle 0.28  worst 0.92
+  PULL in a crowd                    6  >5cm     6  >30cm    0  middle 0.20  worst 0.21
+  PULL knocked over                  1  >5cm     1  >30cm    1  middle 0.35  worst 0.35
+  PULL stunt climb                   1  >5cm     1  >30cm    1  middle 1.15  worst 1.15
+  JERKS a minute: on foot 0.5, riding 0 in 0 minutes, worst 0.34 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 20 of 17251, worst 0.100 m, player 1 act Out at [1264.385,-36.009,-177.692] from speed [1.854,-0.015,-0.27] mantle input {"seq":3230,"moveX":0.409,"moveY":0.913,"yaw":-1.235,"pitch":0.187,"buttons":0,"weaponSlot":0} speeds [2.076,-0.012,-0.302] [4.3,-0.012,1.712], others [[1264.267,-36.007,-177.675],[1320.026,-36.07,-204.631],[1303.926,-36.07,-201.747]]: here [1264.455,-36.009,-177.702], server [1264.455,-36.009,-177.702]; ground     -Infinity -36.07 |     -Infinity -36.07
+  STEP velocity motion floored | here     -Infinity # | there     -Infinity #: 2 of 17251, worst 0.100 m, player 0 act Out at [1264.092,-35.602,-177.649] from speed [0.003,0.379,-0.001] mantle input {"seq":3354,"moveX":-0.244,"moveY":-0.016,"yaw":-0.821,"pitch":-0.241,"buttons":4,"weaponSlot":0} speeds [4.75,5.4,-0.691] [5.787,5.4,-3.506], others [[1264.092,-35.92,-177.649],[1334.668,-32.883,-207.429],[1313.89,-36.07,-206.816]]: here [1264.092,-35.602,-177.649], server [1264.092,-35.602,-177.649]; ground     -Infinity -36.07 |     -Infinity -36.07
+  PICTURE a soldier near by is in the wrong place: 66 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 11 in 1235 looks
+  PICTURE told differ: 4 in 1235 looks
+  PICTURE props differ: 4 in 1235 looks
+  JERK friend 0 84.57s 0.24 m climb
+  JERK friend 0 113.17s 0.21 m air
+  JERK friend 2 85.2s 0.34 m dive
+  JERK friend 2 117.07s 0.19 m dive
+  JERK friend 3 35.54s 0.17 m stand
+  AT 81.7s friend 0 0.35 m knocked over 1264.6 -35.2 -175.4 | velocity [1.36,3.65,0.76] -> [1.02,3.65,2.98]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"thrown":11}; health 100 -> 97; floored undefined -> 20
+  AT 113.2s friend 0 1.15 m stunt climb 1265 -34.9 -178.2 | velocity [4.75,5.4,-0.69] -> [5.79,5.4,-3.51]; motion {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"thrown":11}; health 38 -> 35; floored undefined -> 20
+  AT 39.2s friend 1 0.44 m on foot 1306.6 -36.1 -181.2 | velocity [-3.4,0,-1.76] -> [-4.87,0,-2.03]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":2984} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":2984,"thrown":11}; health 100 -> 93
+  AT 35.5s friend 3 0.92 m on foot 1316.7 -36.1 -183.6 | velocity [-3.4,0,0.8] -> [-4.4,0,1.92]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":4806} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":4806,"thrown":11}; health 100 -> 83; crush 1024 -> undefined
+  AT 100s friend 3 0.38 m on foot 1282.3 -36.1 -185.3 | velocity [4.1,0,-4.37] -> [6.25,0,-5.04]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":12317} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":12317,"thrown":11}; health 59 -> 34
+  AT 103.3s friend 3 0.39 m on foot 1282.3 -35.1 -187.8 | velocity [0,0,0.18] -> [0,0,-0.56]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":11840} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":11840,"thrown":8}; health 34 -> 31

@@ -1,0 +1,17 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":1.7,"pulls30cm":0.34,"jumps":0,"kbs":12.4,"kbsTop":22.3,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":54,"stopped":""}
+  PULL on foot                      15  >5cm    13  >30cm    3  middle 0.18  worst 1.24
+  PULL put somewhere                12  >5cm    12  >30cm   12  middle 11.80  worst 145.63
+  PULL in a crowd                    5  >5cm     2  >30cm    0  middle 0.04  worst 0.23
+  JERKS a minute: on foot 0.4, riding 0 in 0 minutes, worst 0.22 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 34 of 17397, worst 0.100 m, player 0 act Out at [1264.261,-36.008,-177.674] from speed [1.046,-0.032,-0.152] mantle input {"seq":3451,"moveX":-0.843,"moveY":0.535,"yaw":2.986,"pitch":0.361,"buttons":0,"weaponSlot":0} speeds [1.266,-0.021,-0.183] [4.212,-0.021,0.384], others [[1340.954,-29.889,-207.999],[1264.092,-36.007,-177.649],[1264.092,-34.988,-177.649]]: here [1264.303,-36.009,-177.68], server [1264.303,-36.009,-177.68]; ground     -Infinity -36.07 |     -Infinity -36.07
+  PICTURE a soldier near by is in the wrong place: 181 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 63 in 1236 looks
+  PICTURE props differ: 3 in 1236 looks
+  PICTURE a soldier near by is missing: 3 in 1236 looks
+  JERK friend 1 103.56s 0.22 m stand
+  JERK friend 1 113.16s 0.22 m stand
+  JERK friend 1 117.62s 0.19 m dive
+  JERK friend 1 113.19s 0.16 m stand
+  AT 58.3s friend 0 0.38 m on foot 1299.8 -36.1 -193.3 | velocity [-1.19,0,2.2] -> [-3.36,0,1.59]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6488} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6488,"thrown":11}; health 89 -> 80
+  AT 77.9s friend 1 0.42 m on foot 1264.7 -36.1 -177.9 | the same
+  AT 103.6s friend 1 1.24 m on foot 1297.4 -36.1 -193.7 | velocity [5.39,0,-2.64] -> [6.72,0,-3.32]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":1282.32,"y":-34.83,"z":-190.63,"wish":13739} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":1282.32,"y":-34.83,"z":-190.63,"wish":13739,"thrown":11}; health 100 -> 82

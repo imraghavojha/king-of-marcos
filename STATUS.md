@@ -1,12 +1,12 @@
 state: working
-step: net9: 558fd3ea, mission 01 done and pushed; 04 is running
+step: net9: 558fd3ea, missions 01 and 04 done and usable; only the old walk's games of 04 are still being filled in
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the final version of the new walk (558fd3ea, `net9/`)
-**Is there anything in it that speaks against going live today? In mission 01: no.** Mission 04 is running and follows.
+**Is there anything in it that speaks against going live today? No: in missions 01 and 04 the final walk is as good as ec0bb15b on the line or better, at both pings and with both seeds, apart from the two small places below.** Separate from the walk, and just as old as the old walk, is a fault that players can meet today: **who climbs down the ladder of the tower in mission 04 cannot leave it at the bottom.**
 
-Commit 558fd3ea, clean checkout, `src/shared/movement.ts` begins with f656a794. Four players, 80 and 150 ms, seeds 1 and 2, `--tour 30 --pulls --steps --jerks`. Corrections and jerks are per player and minute; *old* is the old walk on 552917bc.
+Commit 558fd3ea, clean checkout, `src/shared/movement.ts` begins with f656a794. Four players, 80 and 150 ms, seeds 1 and 2. Tours: `--tour 30 --pulls --steps --jerks`. *The tower*: `--act "The tower" --minutes 3`, no tour. Corrections and jerks are per player and minute; *old* is the old walk on 552917bc. No job had an error or stopped, and nothing the players are told got lost.
 
 | what was played | ping | seed | >5 cm/min | |  | >30 cm/min | |  | jerks/min on foot | |  | jumps | | | KB/s, top 5 s | | |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -15,12 +15,25 @@ Commit 558fd3ea, clean checkout, `src/shared/movement.ts` begins with f656a794. 
 | 01, tour | 80 | 2 | 5.9 | 10.5 | **5.6** | 2.25 | 1.26 | **0.72** | 1.3 | 2.3 | **1** | 0 | 0 | **0** | 12.3, 21.6 | 13, 20 | **13.1, 26.4** |
 | 01, tour | 150 | 1 | 3.6 | 2.9 | **3.7** | 1.43 | 0.57 | **0.96** | 2.5 | 1.4 | **0.9** | 0 | 0 | **0** | 12.1, 22 | 12.8, 22.2 | **13.8, 21.1** |
 | 01, tour | 150 | 2 | 10.1 | 2.2 | **0.8** | 1.72 | 0.57 | **0.19** | 3.2 | 2.4 | **1** | 0 | 0 | **0** | 13.7, 29.6 | 12.6, 23.4 | **14.3, 25** |
-| **mean, 80 ms (jumps: sum)** | | | **4.20** | **8.40** | **4.15** | **1.45** | **1.13** | **0.54** | **1.30** | **1.70** | **0.90** | **0** | **0** | **0** | **11.9, 21.4** | **13.2, 21.4** | **12.9, 23.9** |
-| **mean, 150 ms (jumps: sum)** | | | **6.85** | **2.55** | **2.25** | **1.57** | **0.57** | **0.57** | **2.85** | **1.90** | **0.95** | **0** | **0** | **0** | **12.9, 25.8** | **12.7, 22.8** | **14.1, 23.1** |
+| 04, tour | 80 | 1 | 14.7 | 0.9 | **0.9** | 5.21 | 0.22 | **0** | 1.6 | 0.4 | **0** | 0 | 0 | **0** | 12.4, 25.1 | 11.9, 20.3 | **11.9, 19.9** |
+| 04, tour | 80 | 2 | … | 1.9 | **1.2** | … | 0.65 | **0.32** | … | 0.5 | **0.2** | … | 0 | **0** | … | 12.2, 20.3 | **12.1, 19.7** |
+| 04, tour | 150 | 1 | 47.8 | 1.5 | **1.7** | 4.11 | 0.57 | **0.34** | 2 | 0.1 | **0.4** | 1 | 0 | **0** | 13.4, 26.1 | 12.5, 20.8 | **12.4, 22.3** |
+| 04, tour | 150 | 2 | … | 5.2 | **2.4** | … | 1.49 | **0.34** | … | 0.4 | **0.7** | … | 0 | **0** | … | 13.4, 24.5 | **12.8, 21** |
+| 04, The tower, 3 min | 80 | 1 | … | 96.4 | **30.3** | … | 3.36 | **1.36** | … | 6.2 | **3.3** | … | 1 | **0** | … | 13.5, 20.7 | **14, 23.3** |
+| 04, The tower, 3 min | 80 | 2 | … | 69.9 | **53.6** | … | 2.34 | **2.07** | … | 5 | **3.4** | … | 1 | **1** | … | 13.9, 25.4 | **13.5, 22.9** |
+| 04, The tower, 3 min | 150 | 1 | … | 86.4 | **69.8** | … | 4.78 | **4.68** | … | 4.7 | **4.5** | … | 2 | **1** | … | 14.3, 23.8 | **14.1, 22.5** |
+| 04, The tower, 3 min | 150 | 2 | … | 64.9 | **63** | … | 4.69 | **4.6** | … | 8.7 | **4** | … | 3 | **2** | … | 13.4, 23.4 | **13.7, 24.8** |
+| **mean, 80 ms (jumps: sum)** | | | **7.70** | **5.90** | **3.07** | **2.70** | **0.83** | **0.36** | **1.40** | **1.27** | **0.60** | **0** | **0** | **0** | **12.1, 22.6** | **12.7, 21.0** | **12.6, 22.6** |
+| **mean, 150 ms (jumps: sum)** | | | **20.50** | **2.20** | **2.07** | **2.42** | **0.57** | **0.50** | **2.57** | **1.30** | **0.77** | **1** | **0** | **0** | **13.1, 25.9** | **12.6, 22.1** | **13.5, 22.8** |
 
-- **01:** no error, no jump, nothing the players are told got lost. In the mean of the seeds it is better than ec0bb15b or equal in corrections and jerks, at both pings. One row is worse than ec0bb15b: 150 ms, seed 1 (over 30 cm 0.57 → 0.96). What stands there are 12 small corrections in a crowd in `drive`, the worst 36 cm at second 24, and one of 1.31 m in `over`, second 20, in a crowd beside a vehicle. **Seed 2 does not have it** (0.57 → 0.19).
-- In one of the four games (80 ms, seed 2) 12 key steps of a player did not reach the server, under half a second. That happens with every version, the old walk included.
-- Bots played, not people: this says nothing about how the walk feels.
+**Worse than on ec0bb15b, by place** (every act of both missions compared where there was a recording):
+- **04 `The road`, 150 ms, in the three-minute game, about second 18:** 27 corrections beside a vehicle at [1371, −34, −205], the worst 0.85 m, 1.7 → 5.3 a minute over 5 cm. That is **seed 2; seed 1 has it only slightly** (0.4 → 1.3).
+- **01, 150 ms, seed 1:** over 30 cm 0.57 → 0.96 a minute; the worst is 1.31 m in `over`, second 20, in a crowd beside a vehicle. **Seed 2 does not have it** (0.57 → 0.19).
+
+**The ladder of the tower, 04**, [1264, −36 to −22, −178]. Tried on copies, ten seconds each: facing the wall and holding S, stepping to either side, turning round and walking, sprinting or jumping. None of them gets him away from the foot; it takes hold of him again every time. Climbing up and off at the top works. **The same with the old walk on 552917bc and on ec0bb15b.** In the three-minute games nobody went down it, so nobody hung there. In the tours the bots do, three of four in each of the four games, because `--tour` jumps to the next act; **so the rows "04, tour" are too good in their last acts**, and the rows of the tower are the ones to read.
+
+- In one of the four games of 01 (80 ms, seed 2) 12 key steps of a player did not reach the server, under half a second. That happens with every version, the old walk included.
+- Bots played, not people: this says nothing about how the walk feels. Between the versions the missions and the bots changed as well, not only the walk.
 
 ## Measured: the second version of the new walk (28841ca6, `net8/`)
 **Stopped on request, and not the version that goes live:** how he leans on a wall changes once more. No answer yet to whether anything speaks against going live; the same job begins again on the next commit.

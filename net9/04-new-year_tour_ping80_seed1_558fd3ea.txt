@@ -1,0 +1,10 @@
+GAME {"mission":"04-new-year","ping":80,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":0.9,"pulls30cm":0,"jumps":0,"kbs":11.9,"kbsTop":19.9,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":55,"stopped":""}
+  PULL put somewhere                12  >5cm    12  >30cm   12  middle 14.07  worst 96.83
+  PULL on foot                       8  >5cm     7  >30cm    0  middle 0.14  worst 0.29
+  PULL stunt climb                   1  >5cm     1  >30cm    0  middle 0.28  worst 0.28
+  JERKS a minute: on foot 0, riding 0 in 0 minutes, worst 0 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 13 of 17364, worst 0.075 m, player 0 act Out at [1264.186,-36.01,-177.663] from speed [0.608,-0.007,-0.09] mantle input {"seq":3240,"moveX":-0.638,"moveY":0.472,"yaw":-1.122,"pitch":0.007,"buttons":64,"weaponSlot":0} speeds [0.645,-0.007,-0.095] [2.022,-0.007,1.684], others [[1264.092,-33.667,-177.649],[1264.092,-22.437,-177.649],[1264.255,-36.009,-177.673]]: here [1264.208,-36.01,-177.666], server [1264.208,-36.01,-177.666]; ground     -Infinity -36.07 |     -Infinity -36.07
+  PICTURE a soldier near by is in the wrong place: 190 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 28 in 1235 looks
+  PICTURE props differ: 16 in 1235 looks
+  PICTURE told differ: 2 in 1235 looks
