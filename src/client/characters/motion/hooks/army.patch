@@ -1,0 +1,165 @@
+diff --git a/src/client/characters/army/march.ts b/src/client/characters/army/march.ts
+index ac90368..bc8b247 100644
+--- a/src/client/characters/army/march.ts
++++ b/src/client/characters/army/march.ts
+@@ -8,6 +8,7 @@ import { ANIMS } from '../../../shared/constants.ts';
+ import { bits, half2, unorm2 } from './crowd.ts';
+ import type { MotionData, Clip } from './data.ts';
+ import type { Outfit } from './outfit.ts';
++import { Tread } from '../motion/army.ts';
+ 
+ export const death = ANIMS.indexOf('death');
+ export const wrap = (a: number) => a - Math.floor(a + 0.5);
+@@ -88,6 +89,8 @@ export class Man implements SoldierPose {
+   slopeZ = 0;
+   recoil = new Recoil();
+   planted = 0;
++  /** His feet, once he has been near: they stand where they were put, see ../motion/README.md. */
++  tread?: Tread;
+   staging = 0;
+   duck = 0;
+   freeze = 0;
+@@ -284,6 +287,9 @@ const FLINCH = act('flinch'),
+   GRAB = act('grab'),
+   COWER = act('cower');
+ 
++let ground: ClientContext['world'];
++const floor = (x: number, z: number, most: number) => ground.floorBelow?.(x, z, most) ?? ground.groundHeight(x, z);
++
+ function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
+   const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
+   const i = f | 0,
+@@ -392,6 +398,13 @@ export function pose(
+     fb = key(a, o + 5, m.old, m.oldCycle);
+   const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
+     ub = key(a, o + 7, arm, m.recovery ? m.recoveryPhase : m.offset + time / arm.seconds);
++  // Everything that loops leaves him his own feet: standing, walking, running, waiting. A blow, a seat and a fall bring theirs along.
++  const feet = near && m.alive && !!ctx.world && !m.beast?.riding && !l.mount && !(m.flags & 8) && m.seatY === 0 && anim !== 16 && anim !== 12 && anim !== 14;
++  if (feet) {
++    ground = ctx.world;
++    (m.tread ??= new Tread()).step(c.data, m.body, m.old, t, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, l.height, m.body.loop && !seat, m, dt, fresh, floor);
++  } else if (m.alive && m.tread) m.tread.on = false;
++  const tread = feet ? m.tread! : undefined;
+   const cs = Math.cos(m.yaw),
+     sn = Math.sin(m.yaw);
+   if (near && m.alive) {
+@@ -436,13 +449,15 @@ export function pose(
+   a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
+   a[o + 1] = bits(p[1] + m.seatY);
+   a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
+-  a[o + 3] = bits(m.yaw);
++  a[o + 3] = bits(tread ? tread.hips : m.yaw);
++  if (tread) tread.words(a, o + 36, half2);
++  else a.fill(0, o + 36, o + 44);
+   a[o + 8] = unorm2(fa, fb);
+   a[o + 9] = unorm2(ua, ub);
+   a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
+   a[o + 11] = half2(m.armMix, m.offset);
+   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
+-  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31, m.turn) : 0;
++  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
+   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
+   a[o + 15] = half2(m.push * f, 0);
+   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
+diff --git a/src/client/characters/army/compute.ts b/src/client/characters/army/compute.ts
+index 8dd211c..54aab58 100644
+--- a/src/client/characters/army/compute.ts
++++ b/src/client/characters/army/compute.ts
+@@ -1,7 +1,9 @@
+ import { BONES, FRAME_WORDS, STORED } from './data.ts';
+ 
+ /** Words per pose command. See `pose` below for the layout. */
+-export const COMMAND_WORDS = 36;
++import { legsShader } from '../motion/crowd.wgsl.ts';
++
++export const COMMAND_WORDS = 44;
+ // The 40-joint chain has high register pressure. Small groups let a nearby crowd occupy more cores.
+ export const POSE_GROUP = 8;
+ export const BONE_WORDS = BONES * 12;
+@@ -51,6 +53,7 @@ fn plant(hip: u32, goal: vec3f) {
+   G[hip] = qmul(between(normalize(k - a), normalize(knee - a)), G[hip]); G[hip + 1u] = qmul(between(normalize(f - k), normalize(foot - knee)), G[hip + 1u]); P[hip + 1u] = knee; P[hip + 2u] = foot;
+ }
+ 
++${legsShader}
+ // The prop axes come from rig.py. The weapon is modelled along the first knuckle line.
+ const shaftR = vec3f(-0.38009, 0.44920, -0.80855);
+ const shaftL = vec3f( 0.38009, 0.44920, -0.80855);
+@@ -121,6 +124,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
+   let t0 = unpack2x16unorm(commands[c + 8u]); let t1 = unpack2x16unorm(commands[c + 9u]); let w0 = unpack2x16unorm(commands[c + 10u]); let bend = half2(commands[c + 11u]);
+   let look = half2(commands[c + 12u]); let lean = half2(commands[c + 13u]); let flinch = vec3f(half2(commands[c + 14u]), half2(commands[c + 15u]).x); let twist = half2(commands[c + 15u]).y;
+   let slope = half2(commands[c + 16u]); let slotFlags = commands[c + 17u]; let slot = slotFlags & 0x1fffu; let fresh = (slotFlags & 0x2000u) != 0u; let near = (slotFlags & 0x4000u) != 0u; let grounded = (slotFlags & 0x8000u) != 0u; skeleton = (slotFlags >> 16u) & 3u;
++  let planned = half2(commands[c + 43u]).y > 0.5;
+   let size = half2(commands[c + 18u]); let speed = half2(commands[c + 19u]); let gaze = half2(commands[c + 20u]);
+ 
+   appearance[slot*64u+60u] = commands[c+24u];
+@@ -149,6 +153,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
+   let X = vec3f(1.0, 0.0, 0.0); let Y = vec3f(0.0, 1.0, 0.0); let Z = vec3f(0.0, 0.0, 1.0);
+   if (skeleton == 0u) {
+     L[0] = qmul(turn(Y, twist), L[0]);
++    // The hips may be behind the eyes. The back makes up for it, so that he looks and strikes where the snapshot says.
++    if (planned) { let round = turn(Y, half2(commands[c + 41u]).y / 3.0); L[1] = qmul(round, L[1]); L[2] = qmul(round, L[2]); L[3] = qmul(round, L[3]); }
+     let push = qmul(turn(X, -lean.x + flinch.z), qmul(turn(Z, -lean.y - flinch.x), turn(Y, -twist * 0.8 + flinch.y)));
+     let third = normalize(mix(vec4f(0.0, 0.0, 0.0, 1.0), push, 0.34)); L[1] = qmul(third, L[1]); L[2] = qmul(third, L[2]); L[3] = qmul(third, L[3]);
+     let part = qmul(turn(Y, look.x * 0.5), turn(X, look.y * 0.5)); L[4] = qmul(L[4], part); L[5] = qmul(L[5], part);
+@@ -207,8 +213,9 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
+   G[0] = L[0]; P[0] = restAt(0u) + root;
+   for (var b = 1u; b < BONES; b++) { let p = u32(parentOf(b)); G[b] = qmul(G[p], L[b]); P[b] = P[p] + qrot(G[p], restAt(b) - restAt(p)); }
+ 
+-  // Feet follow the ground instead of a flat floor: lower the hips to the lower foot, then solve each leg.
+-  if (grounded && skeleton == 0u) {
++  // Near men have feet that stand where they were put. The others follow the ground instead of a flat floor: lower the hips to the lower foot, then solve each leg.
++  if (planned && skeleton == 0u) { legsPlanted(c + 36u); }
++  else if (grounded && skeleton == 0u) {
+     let left=P[22];let right=P[26];
+     let dl=dot(slope,left.xz);let dr=dot(slope,right.xz);
+     let low=min(left.y,right.y);
+diff --git a/src/client/characters/army/rig.ts b/src/client/characters/army/rig.ts
+index 981156e..bbdfbd2 100644
+--- a/src/client/characters/army/rig.ts
++++ b/src/client/characters/army/rig.ts
+@@ -1,5 +1,6 @@
+ import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+ import type { Man } from './march.ts';
++import { rigLegs } from '../motion/army.ts';
+ import { BONES, type MotionData, type Clip } from './data.ts';
+ 
+ const up = new Vector3(0, 1, 0),
+@@ -62,7 +63,8 @@ export class Rig {
+   sample(m: Man, time: number) {
+     const { a, b, u, v, q, p, rest, rot, pos } = this,
+       t = m.blend * m.blend * (3 - 2 * m.blend),
+-      h = m.outfit.look.height;
++      h = m.outfit.look.height,
++      tread = m.tread?.on ? m.tread : undefined;
+     const ready = m.recovery ?? (m.anim === 4 ? m.wall : m.ready);
+     a.set(m.body, m.cycle);
+     b.set(m.old, m.oldCycle);
+@@ -87,8 +89,9 @@ export class Rig {
+       if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, m.gaze * 0.4)).multiply(other.setFromAxisAngle(x, m.pitch * 0.4));
+       if (i >= 1 && i <= 3)
+         local
+-          .premultiply(other.setFromAxisAngle(z, (-m.turn - m.side * m.flinch) / 3))
+-          .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 + m.push * m.flinch) / 3));
++          .premultiply(other.setFromAxisAngle(z, (-(tread ? tread.right : m.turn) - m.side * m.flinch) / 3))
++          .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 - (tread ? tread.forward : 0) + m.push * m.flinch) / 3));
++      if (tread && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, tread.twist / 3));
+       if (i === 5) local.premultiply(other.setFromAxisAngle(x, m.recoil.head));
+       if (i === 3) local.premultiply(other.setFromAxisAngle(up, m.squeeze + m.recoil.shoulder));
+       if (seated) {
+@@ -99,7 +102,7 @@ export class Rig {
+       }
+       if (i === 0 && seat === 10) local.setFromAxisAngle(z, m.offset > 0.5 ? 1.57 : -1.57);
+       if (parent < 0) {
+-        q[0].setFromAxisAngle(up, m.yaw);
++        q[0].setFromAxisAngle(up, tread ? tread.hips : m.yaw);
+         p[0].copy(root).multiplyScalar(h).applyQuaternion(q[0]).add(temp.fromArray(m.position));
+         p[0].x += m.seatX + m.staggerX;
+         p[0].y += m.seatY;
+@@ -110,6 +113,7 @@ export class Rig {
+         q[i].multiplyQuaternions(q[parent], local);
+       }
+     }
++    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
+   }
+ }
+ 
