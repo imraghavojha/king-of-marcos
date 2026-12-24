@@ -1,11 +1,13 @@
 import { finaleKit } from './missions/finale-kit.ts';
 import { lastMileKit } from './missions/last-mile-kit.ts';
+import { quietFloorKit } from './missions/quiet-floor-kit.ts';
 import { tollKit } from './missions/toll-kit.ts';
 import { Part, brass, red, steel, tar, wood, oak, paper, blue, yellow } from './kit.ts';
 const sides = [-1, 1];
 export const supplies = {
   ...finaleKit,
   ...lastMileKit,
+  ...quietFloorKit,
   ...tollKit,
   glove(p: Part) {
     p.box(wood, [0, 0, 0], [0.123, 0.16, 0.06], undefined, 0.027);

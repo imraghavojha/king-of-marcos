@@ -36,7 +36,7 @@ const SHEETS = ['young_f', 'young_m', 'mid_f', 'mid_m', 'old_f', 'old_m', 'dark_
 /** Which of the players' fifteen expressions a civilian has: blink, pain, shout, worry, wide eyes, open jaw. Same order as FACE in src/client/stage/folk/data.ts. */
 const FACE = [0, 2, 3, 7, 9, 10];
 /** Triangles for a whole body per level: up to 5 m, 13 m, 32 m and beyond. Hair cards come on top at the first two. */
-const BODY = [30000, 9500, 2300, 620], CARDS = [9000, 3000, 0, 0], BROWS = [7000, 2000, 0, 0], SHELL = [0, 0, 420, 130];
+const BODY = [30000, 9500, 2300, 620], CARDS = [12000, 4200, 0, 0], BROWS = [7000, 2000, 0, 0], SHELL = [0, 0, 420, 130];
 const RANGE = 1.25, MORPH = 0.05;
 
 /** Bones of a hand count as one, and a foot with its toes. */
@@ -53,13 +53,23 @@ function shuffled(index) {
   return cards.flat();
 }
 
+/** Cards of more than three square centimetres. */
+function large(index, p) {
+  const out = []; let from = 0, top = -1;
+  const end = (to) => { let area = 0; for (let t = from; t < to; t += 3) { const [a, b, c] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3], u = [0, 1, 2].map((k) => p[b + k] - p[a + k]), v = [0, 1, 2].map((k) => p[c + k] - p[a + k]); area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; } if (area > 3e-4) for (let t = from; t < to; t++) out.push(index[t]); from = to; };
+  for (let i = 0; i < index.length; i += 3) { if (Math.min(index[i], index[i + 1], index[i + 2]) > top && i) end(i); top = Math.max(top, index[i], index[i + 1], index[i + 2]); }
+  end(index.length); return out;
+}
+
 /** Thins one stretch of triangles. Faces and hands are thinned apart from the rest, and less. */
 function thin(index, want, level, p, traits, joints, seam = false) {
   want = Math.max(0, Math.floor(want / 3) * 3); if (want >= index.length) return new Uint32Array(index); if (want < 12) return new Uint32Array(0); index = new Uint32Array(index);
   const weights = [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], tries = [];
   // `seam`: another piece is thinned by itself and has to go on fitting along the edge.
   const edge = seam ? ['LockBorder'] : [];
-  for (const [error, flags] of [[0.02, []], [0.06, ['Prune']], [0.2, ['Prune']], [0.6, []], [1, []]]) tries.push(MeshoptSimplifier.simplifyWithAttributes(index, p, 3, traits, 6, weights, null, want, error, [...flags, ...edge])[0]);
+  // Near the camera no loose piece may be dropped: pockets, buttons and collars are loose pieces.
+  const loose = level > 1 ? ['Prune'] : [];
+  for (const [error, flags] of [[0.02, []], [0.06, loose], [0.2, loose], [0.6, []], [1, []]]) tries.push(MeshoptSimplifier.simplifyWithAttributes(index, p, 3, traits, 6, weights, null, want, error, [...flags, ...edge])[0]);
   if (!seam) tries.push(MeshoptSimplifier.simplifySloppy(index, p, 3, null, want, 1)[0]);
   const cost = tries.map((x, i) => Math.max(0, Math.log(Math.max(x.length, 3) / want)) * 1.6 + Math.max(0, Math.log(want / Math.max(x.length, 3))) * 0.5 + (!seam && i === tries.length - 1 ? [9, 1.6, 0.5, 0.1][level] : i * 0.02) + Math.max(0, 0.5 - kept(index, x, p, joints)) * [8, 8, 3, 1.5][level]);
   return tries[cost.indexOf(Math.min(...cost))];
@@ -76,9 +86,10 @@ for (const id of ids) {
   const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (!['cards', 'brow', 'shell', 'glass'].includes(kindOf(t))) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
   const worn = [...new Set(solid)], seen = new Float32Array(total).fill(1), light = shadeOf(d, worn, solid); worn.forEach((v, i) => { seen[v] = light[i]; });
   // Cloth and skin right under another garment go as well, or the coarser levels, which move every layer a little, push them through it.
-  const under = coveredBy(d, worn, solid), layers = [2, 1, 1, 0].map((rings) => inner(d, solid, under, rings));
+  // A pocket, a collar or a belt hides nothing: they are thinned out by themselves, and where they shrink the coat below has to be there.
+  const under = coveredBy(d, worn, garment(d, solid)), layers = [4, 3, 2, 1].map((rings) => inner(d, solid, under, rings));
   const bare = (list, level) => { const o = []; for (let t = 0; t < list.length; t += 3) if (!(layers[level][list[t]] && layers[level][list[t + 1]] && layers[level][list[t + 2]])) o.push(list[t], list[t + 1], list[t + 2]); return o; };
-  const shown = (list, least) => { const o = []; for (let t = 0; t < list.length; t += 3) if (Math.max(seen[list[t]], seen[list[t + 1]], seen[list[t + 2]]) > least) o.push(list[t], list[t + 1], list[t + 2]); return o; };
+  const shown = (list, least) => { const o = []; for (let t = 0; t < list.length; t += 3) if (!(under[list[t]] && under[list[t + 1]] && under[list[t + 2]]) || Math.max(seen[list[t]], seen[list[t + 1]], seen[list[t + 2]]) > least) o.push(list[t], list[t + 1], list[t + 2]); return o; };
   const body = [], hair = [];
   /** Cloth round the neck frames the face and keeps more. Small hard pieces get at most a quarter near by and less further off. */
   const garments = (list, want, level) => {
@@ -88,12 +99,14 @@ for (const id of ids) {
     return [...small, ...collar, ...thin(rest, Math.max(want - small.length - collar.length, want * 0.5), level, d.p, traits, d.joints, neck.length > 0)];
   };
   for (let level = 0; level < 4; level++) {
-    const wear = shown(bare(sets.cloth, level), [0.015, 0.03, 0.08, 0.12][level]), cloth = level < 1 ? wear : wear.filter((_, i) => d.layer[wear[i - (i % 3)]] !== STITCH), share = (n) => BODY[level] * 3 * n, one = (name, part) => sets[name].length ? thin(shown(name === 'skin' ? bare(sets[name], level) : sets[name], [0, 0.02, 0.05, 0.08][level]), share(part), level, d.p, traits, d.joints) : [];
+    const wear = shown(bare(sets.cloth, level), [-1, -1, 0.06, 0.12][level]), cloth = level < 1 ? wear : wear.filter((_, i) => d.layer[wear[i - (i % 3)]] !== STITCH), share = (n) => BODY[level] * 3 * n, one = (name, part) => sets[name].length ? thin(shown(name === 'skin' ? bare(sets[name], level) : sets[name], [-1, -1, 0.05, 0.08][level]), share(part), level, d.p, traits, d.joints) : [];
     const face = one('face', [0.27, 0.27, 0.22, 0.17][level]), skin = one('skin', Math.min(0.24, sets.skin.length / (sets.skin.length + sets.cloth.length) + 0.05)); body.push([...face, ...skin, ...garments(cloth, share(1) - face.length - skin.length, level), ...(level < 2 ? sets.glass : [])]);
     // A shell of hair is one piece and stays whole. Only loose strands are thinned out.
     const shellOf = (i) => d.uv[sets.cards[i - (i % 3)] * 2] > 0.5 || d.uv[sets.cards[i - (i % 3)] * 2 + 1] > 0.2857, whole = sets.cards.filter((_, i) => shellOf(i)), loose = sets.cards.filter((_, i) => !shellOf(i)), room = Math.max(0, CARDS[level] * 3 - whole.length);
+    // Beyond five metres the short fine hairs of long hair are thinner than a pixel. A short cut consists of nothing else and keeps them.
+    const broad = level ? large(loose, d.p) : loose, strands = broad.length > room * 0.6 ? broad : loose;
     // Brows and lashes first: a thinner beard is not seen, a missing brow is.
-    const cards = CARDS[level] ? [...whole, ...shuffled(loose).slice(0, room - (room % 6))] : [], browAt = (i) => d.p[sets.brow[i - (i % 3)] * 3 + 1] > 1.64, brow = BROWS[level] ? [...sets.brow.filter((_, i) => browAt(i)), ...shuffled(sets.brow.filter((_, i) => !browAt(i)))].slice(0, BROWS[level] * 3) : [];
+    const cards = CARDS[level] ? [...whole, ...shuffled(strands).slice(0, room - (room % 6))] : [], browAt = (i) => d.p[sets.brow[i - (i % 3)] * 3 + 1] > 1.64, brow = BROWS[level] ? [...sets.brow.filter((_, i) => browAt(i)), ...shuffled(sets.brow.filter((_, i) => !browAt(i)))].slice(0, BROWS[level] * 3) : [];
     const shell = SHELL[level] && sets.shell.length ? (sets.shell.length > SHELL[level] * 3 ? MeshoptSimplifier.simplifySloppy(new Uint32Array(sets.shell), d.p, 3, null, SHELL[level] * 3, 1)[0] : sets.shell) : []; hair.push([...cards, ...brow, ...shell]);
   }
   // Only what is still drawn is kept. Finest level first, so that coarse levels use a part of the same vertices.
@@ -129,6 +142,14 @@ function shadeOf(d, source, solid) {
   });
 }
 
+/** Only the large pieces: whole garments, a tenth of a square metre and more. */
+function garment(d, solid) {
+  const spot = new Map(), up = new Map(), find = (a) => { while (up.get(a) !== a) { up.set(a, up.get(up.get(a))); a = up.get(a); } return a; }, at = (v) => { const k = `${Math.round(d.p[v * 3] * 2e4)},${Math.round(d.p[v * 3 + 1] * 2e4)},${Math.round(d.p[v * 3 + 2] * 2e4)}`; let s = spot.get(k); if (s === undefined) { spot.set(k, (s = v)); up.set(v, v); } return s; };
+  const same = solid.map(at), area = new Map(), size = (a, b, c) => { const u = [0, 1, 2].map((k) => d.p[b * 3 + k] - d.p[a * 3 + k]), v = [0, 1, 2].map((k) => d.p[c * 3 + k] - d.p[a * 3 + k]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+  for (let t = 0; t < solid.length; t += 3) { const a = find(same[t]); up.set(find(same[t + 1]), a); up.set(find(same[t + 2]), find(a)); }
+  for (let t = 0; t < solid.length; t += 3) { const r = find(same[t]); area.set(r, (area.get(r) ?? 0) + size(solid[t], solid[t + 1], solid[t + 2])); }
+  const out = []; for (let t = 0; t < solid.length; t += 3) if (area.get(find(same[t])) > 0.1) out.push(solid[t], solid[t + 1], solid[t + 2]); return out;
+}
 /** 1 for every vertex that has the inside of another garment in front of it, whichever way one looks out. A crease sees the outside of its own cloth. */
 function coveredBy(d, worn, solid) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(solid), 1));

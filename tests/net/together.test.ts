@@ -13,6 +13,7 @@ import { Mirror } from '../../src/client/core/mirror.ts';
 import { connect, lastRoom } from '../../src/client/core/transport.ts';
 import { stepVehicle } from '../../src/shared/vehicle.ts';
 import { Game } from '../../src/sim/index.ts';
+import { hurt } from '../../src/sim/combat.ts';
 import { arena, building, config, wall } from '../sim/arenas.ts';
 import { Evening, LINES } from './friends.ts';
 
@@ -289,4 +290,13 @@ test('who closes the page after a long time and opens the link again is the same
     Date.now = now;
     Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: held });
   }
+});
+
+test('a blow on a copy of a player hits the player, and one for somebody who has left hits nobody', () => {
+  const g = new Game(config(3, 2), { mission: arena() }), copy = structuredClone(g.s.players[1]);
+  hurt(g, copy, 1000, [0, 0, 5]);
+  assert.deepEqual([g.s.players[1].stance, g.s.players[1].health, g.s.players[0].health], ['downed', 0, 100]);
+  g.leave(1);
+  hurt(g, { ...copy, health: 100 }, 1000, [0, 0, 5]);
+  assert.equal(g.s.players[0].health, 100);
 });
