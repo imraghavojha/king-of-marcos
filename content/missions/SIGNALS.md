@@ -221,7 +221,15 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | camp/silence | Nobody is there any more. |
 | home/search | Two riders come back, a lantern each. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
+| light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
 | home/past | They are gone. |
+| wash/sleeps | The wash has come to the end of its programme. Brushes, pumps and every lamp but a small red one go off. |
+| call/her | Her van drives past on the road, east to west, without lights, after the wrong lamp. |
+| cart/rattle | The army cart rolls, every 1.5 s while it does. Prop `handcart`: its `position` is where the cart is, and stays so after it is used. |
+| soap/up | He with the soap in his eyes stands up and takes the front end. |
+| late/looks | Two who are late have heard it and look round, 4.4 s. |
+| late/seen | They have seen whose hands are on it. |
+| call/lit | The cart stands on the plate. Everything in the wash comes on at once: lamps, pumps, brushes, sign. The brightest thing in the whole mission. `now/awake` after that. |
 | home/seen | They have seen somebody. |
 | home/lights | Two lights side by side. After 6.5 s they are further apart than on any car. |
 | horn | From far away. |
