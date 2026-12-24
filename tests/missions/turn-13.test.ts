@@ -92,6 +92,16 @@ test('a second line forms once two groups are on their way, and only then', () =
   run(g, PATIENCE + 2, { at: LOOP });
   assert.ok(g.s.counters['go/deck'] !== undefined && g.s.counters['met/deck'] === undefined);
 });
+test('whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus', () => {
+  const g = start(), [x, y, z] = groups.ballroom.way[0];
+  run(g, 0.2, { at: [x, y, z] });
+  let since = 0;
+  for (; since < 180 && !told(g).includes('other/stands'); since++) run(g, 1, { at: LOOP });
+  assert.ok(since > 150 && since < 180, `after ${since} s`);
+  assert.equal(ids.filter((id) => called(g.runtime, id)).length, 1);
+  for (let s = 0; s < 150 && held(g.runtime); s++) run(g, 1, { at: LOOP });
+  finishes(g, BORED);
+});
 test('they come from where nobody looks, walk, and stand one behind the other', () => {
   const g = start();
   fetched(g);

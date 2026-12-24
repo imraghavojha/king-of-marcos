@@ -136,8 +136,11 @@ function home(c: C) {
   if (there || c.tick % 15 === 0) for (const i of list) if ((there && i === list[0] && flat(spot(c, i), to) < 1 && c.players.every((p) => flat(p.position, spot(c, i)) > 28)) || (since(c, 'other/over') > 6 && hidden(g, v.x[i], v.y[i], v.z[i]))) g.runtime.retire(v.id[i]);
 }
 
-/** Two groups have been fetched, at least one of them by somebody, and one of them stands in the line already. */
-const due = (c: C) => c.id === 'queue' && c.big === '' && ids.filter((id) => called(c, id)).length > 1 && ids.some((id) => queued(c, id)) && !ids.every((id) => queued(c, id)) && ids.some((id) => c.counters['met/' + id] !== undefined);
+/**
+ * Two groups have been fetched, at least one of them by somebody, and one of them stands in the line already. Whoever is slow has one line of
+ * people out there and sees it all the same: nobody does the same thing for more than three minutes.
+ */
+const SLOW = 150, due = (c: C) => c.id === 'queue' && c.big === '' && ids.filter((id) => called(c, id)).length > (c.elapsed > SLOW ? 0 : 1) && ids.some((id) => queued(c, id)) && !ids.every((id) => queued(c, id)) && ids.some((id) => c.counters['met/' + id] !== undefined);
 function begin(c: C) {
   const { s } = host(c), n = Math.min(4, Math.max(1, c.players.length)) + 3, reach = (at: Vec3) => Math.min(...c.players.map((p) => flat(p.position, at)));
   // Out of sight if there is such a place, and the further from the crew the better.
