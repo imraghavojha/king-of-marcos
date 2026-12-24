@@ -1,76 +1,99 @@
-state: working
-step: merged build; life: ten small situations
+state: pictures
+step: ten small situations are in, tested, and staged; nobody has seen them yet
 ## Take over
-- `content/missions/10-epiphany/` (new: `moment.ts`, the big moment)
+- `content/missions/10-epiphany/` (new: `life.ts`, `cast.ts`)
 - `content/missions/SIGNALS.md`, section 10 only
 - `src/client/stage/missions/10.ts`
 - `tests/missions/epiphany.test.ts`
 
-`build` is merged (ed2a0a7). How it works and what is easy to break: `content/missions/10-epiphany/NOTES.md`.
+`build` is merged (8e9ab0e). One test of yours needs one line, see "Needs from others", first point.
 
-**What is new**
-1. **The way over the roofs, the hit, and down with it into the hall.** New act "Follow the star". Her switch also lights the big dead star on the saloon's mast. A plank leads from her balcony to the roofs, and there is a ladder in the saloon's alley. When the crew stands under the star, a burning stone hits the mast. It falls across the whole street into the dome. The roof behind them goes in, and they run over the mast, sixty metres long, thirteen above the street. In the dome they stand on the planks over the well, her star beside them, forty candles under them. Then all of it goes down, onto the judge.
-2. **It cannot be missed.** It waits until they are there, turns them to it, and whoever is missing is set down with the others. Whoever goes straight in through the door gets the hall's own version: it starts when they stand in the rotunda, the stone comes through the dome and the ring falls in front of them. Mast and star stay up outside.
-3. **Riders at the north wall.** Three things: the gap between the regions of the street and the hall, exactly at that door, is closed. The air under the mast is a region too. And as soon as nobody is off the ground any more, riders ride home and are taken away out of sight.
+**The ten**, one line each with cause, course, what one can do and what stays: `content/missions/10-epiphany/NOTES.md`.
+Snowman with a helmet (your seed) · chalk on the five doors · king of the bean · two watches, one asleep · the grocer and the pavement · the candle in the rear window · eleven knotted coats · the tree she was taken from · bread at the window · forty candles.
+Two of them say something about the mission: the strokes on a door are the true number of men behind it, and whoever finds the bag under the coats hears why one of the forty does not answer.
+
+**Found on the way, and mended**
+- A quick crew reached the dome while the mast was still slipping outside, so the moment ended before it was over. The ring waits for the mast now, two seconds at most.
+- The falling ring could push a player into the floor of the hall, and there he stayed. He is set beside it.
+- The boards of the east door would have been a way round the whole evening. They come off only once the dome is open, then they are a way round the judge.
 ## Tested
-**`npm run lab -- moments 10 --draw`: seven of seven see it.** In the last line the crew went in through the door, so that is the hall's version.
-
-```
-10-epiphany
-plays along       saw it  deck 2,22,4 100%, mast 0,58,0 77%, mast 0,60,-2 100%, bridge 2,2,0 100%
-looks away        saw it  deck 2,22,4 100%, mast 0,58,0 70%, mast 0,60,-2 100%, bridge 2,2,0 100%
-stops             saw it  deck 2,22,4 100%, mast 0,58,0 98%, mast 0,60,-2 100%, bridge 2,2,0 100%
-runs back         saw it  deck 2,22,4 99%, mast 0,58,0 59%, mast 0,60,-2 100%, bridge 2,2,0 66%
-shoots elsewhere  saw it  deck 2,22,4 100%, mast 0,58,0 59%, mast 0,60,-2 100%, bridge 2,2,0 100%
-goes down         saw it  deck 2,22,4 100%, mast 0,58,0 65%, mast 0,60,-2 100%, bridge 2,2,0 100%
-stays behind      saw it  place -178,-23,728 58%, 2nd: place -178,-23,728 99%
-```
-
-The way through the door is not what the lab plays by itself with one player. I put the player in the rotunda with a copy of the lab: six of seven see it. "Runs back" does not (6 %): he turns against the pull. The finished mission 04 fails that habit too.
-
-**`npm run lab -- 10 --seeds 3 --minutes 3 --budget 300`**: 41 of 41 finish, nobody by accident, at most 1 s of quiet, no moment missed.
+**`npm run lab -- 10 --seeds 3 --minutes 3 --budget 800`** (I gave it 800 because a run before had reached only 20 games in 300. It needed 236 s.)
 
 ```
 10-epiphany
 player                    finished  by accident  quiet s   KB/s  step ms   broken rules
-control                   1 of 1                       0     25      7.2
-moment, plays along       1 of 1                       0      0      0.0
-moment, looks away        1 of 1                       0      0      0.0
-moment, stops             1 of 1                       0      0      0.0
-moment, runs back         1 of 1                       0      0      0.0
-moment, shoots elsewhere  1 of 1                       0      0      0.0
-moment, goes down         1 of 1                       0      0      0.0
-wanderer                  3 of 3                       1     19      2.6
-moment, stays behind      1 of 1                       0      0      0.0
-jumper                    3 of 3                       0     31      3.3
-runner                    3 of 3                       0     27      4.0
-sitter                    3 of 3                       0     31      2.2
-vandal                    3 of 3                       0     32      2.7
-backtracker               3 of 3                       0     28      4.4
-driver                    3 of 3                       0     27      2.5
-speedrunner               3 of 3                       0     27      3.1
-trespasser                3 of 3                       0     24      2.0
-pacifist                  3 of 3                       0     29      3.1   1
-pair                      3 of 3                       0     28      4.4
-  1  soldiers stacked    houses                      1 games   two men in one place for 3 s   (-236, -19, 639) 3:22 pacifist 1
+control                   1 of 1                       0     25      7.7   
+moment, plays along       1 of 1                       0      0      0.0   
+moment, looks away        1 of 1                       0      0      0.0   
+moment, runs back         1 of 1                       0      0      0.0   
+moment, stops             1 of 1                       0      0      0.0   
+moment, shoots elsewhere  1 of 1                       0      0      0.0   
+moment, goes down         1 of 1                       0      0      0.0   
+wanderer                  3 of 3                       0     35      2.5   
+jumper                    3 of 3                       0     25      3.0   
+moment, stays behind      1 of 1                       0      0      0.0   
+sitter                    3 of 3                       0     27      2.8   
+runner                    3 of 3                       0     28      2.6   
+vandal                    3 of 3                       0     29      3.0   
+backtracker               3 of 3                       0     29      3.1   
+driver                    3 of 3                       0     28      2.6   
+speedrunner               3 of 3                       0     24      4.8   
+pacifist                  3 of 3                       0     29      2.7   
+trespasser                3 of 3                       0     32      2.2   
+pair                      3 of 3                       0     36      3.4   1
+  1  soldiers stacked    houses                      1 games   two men in one place for 3 s   (-191, -24, 652) 0:19 pair 2
 
-41 games, 185 minutes of play in 254 s (795 s of computing). Lists: content/missions/<mission>/LAB.md
+41 games, 176 minutes of play in 236 s (734 s of computing). Lists: content/missions/<mission>/LAB.md
 ```
 
-The one line that is left is the engine's. Replayed from the recording of the same line one build earlier, same place and second: #412 and #413, group `director`, awake, two men of one wave who run into the same spot in the yard.
+41 of 41 finish, nobody by accident, nothing quiet, no moment missed. The run before this one, on the first version of the ten, found four lines: a crash, a missed moment, a player stuck in the floor. All were real and are mended.
 
-**The riders.** Three riders sent to the door while the player is in the hall: before, 33 s each at the wall (-187,-25,708). Now none. A test holds it.
+The one line left is not one of the ten. Replayed from its recording: #548 and #549, group `houses/street`, guards of the population who set out on their round and walk into each other. On the merged `build` without my work the lab had two other lines, 42 KB/s for `pair` and two men stacked at (-180,-25,713) in `names`. Neither came back in these 41 games. I have not looked for the cause of either.
 
-**Four players** played by lab people through the whole moment, two seeds: everybody arrives in the hall alive. 2.7 ms a step on average, p95 6.8, the longest single step 38 ms, when walls open. Each was set down by the game about three to six times on the way, mostly after falling off the mast in a fight.
+**`npm run lab -- moments 10 --draw`**
+
+```
+10-epiphany
+plays along       saw it  deck 2,22,4 100%, mast 0,58,0 88%, mast 0,60,-2 100%, bridge 2,2,0 100%
+looks away        saw it  deck 2,22,4 100%, mast 0,58,0 79%, mast 0,60,-2 100%, bridge 2,2,0 100%
+stops             saw it  deck 2,22,4 100%, mast 0,58,0 98%, mast 0,60,-2 100%, bridge 2,2,0 100%
+runs back         saw it  deck 2,22,4 99%, mast 0,58,0 78%, mast 0,60,-2 100%, bridge 2,2,0 100%
+shoots elsewhere  saw it  deck 2,22,4 100%, mast 0,58,0 100%, mast 0,60,-2 100%, bridge 2,2,0 100%
+goes down         saw it  deck 2,22,4 100%, mast 0,58,0 65%, mast 0,60,-2 100%, bridge 2,2,0 100%
+stays behind      saw it  place -178,-23,728 82%, 2nd: place -178,-23,728 100%
+```
+
+**What the ten cost:** about 0.1 ms a step (one player, standing, 45 s, each measured twice against the untouched mission: 0.31 to 0.41 without, 0.40 to 0.51 with).
 
 **Tests**
-- `tests/missions/epiphany.test.ts`: 32 of 32. New: over the roofs with one who stays away, the hall with one who stays away, riders, nobody stands where the judge kneels.
-- `tests/sim`: 306 pass, 3 fail, all in `slabs.test.ts`. The same three fail with the same messages on an untouched `build` (ed2a0a7). Both type checks are clean.
-- `stage`, `film`, `all`, `b-game`, `c-game`, `c-signals`: 140 pass, 2 fail: "03-dine-in" and "04-new-year staging cues have a description". Not my missions.
+- `tests/missions/epiphany.test.ts`: 45 of 45. New: all ten run for 150 s without a player, nobody in a wall, nobody still for more than 35 s but those who sit or sleep; one for each of the ten with its ways to use and to spoil it; one that stands beside each of them and looks at what is drawn; one for the ring. The one for the ring was tried without the two repairs and fails without either.
+- `every-1` to `every-8`, `film`: all pass.
+- These fail, and the same ones fail on an untouched `build`: `all` (1, 11-last-mile), `stage` (5: 12-quiet-floor, one about the blackout, three that need `assets/built/characters/people`), `c-signals` (3: missions 01, 04, 11), `c-game` (5).
+- `tests/sim.test.ts`: 2 of 2. The rest of `tests/sim` I did not run again; nothing in `src/sim` is changed.
+- `b-game` "10 both ladders": this one is me, see below.
 
-**Not tested:** nobody has seen the new moment on a screen. Whether the mast reads as a mast, whether the run feels long or short, and every light in it are reasoned, not seen. In 2 of 7 trial games a lab player was still fighting in the street after 150 s and had not reached the roof.
+**Not tested:** nobody has seen any of it. The snowman is made of three light bulbs, the chalk of thin light bars, the coats of shawls. Whether they read as what they are is reasoned, not seen.
 ## Pictures, please
-Hour 17.7, light snow. Cameras are checked: free air, clear line. For the moment a film of real play is worth more than any picture: `npm run lab -- film 10 --act star`.
+Hour 17.7, light snow. **First the film of 60 s in which nobody shoots.** Four cuts of 15 s from the start of the mission, seconds are those of the mission's clock:
+
+| Cut | Second | Camera → target | What I want to know |
+|---|---|---|---|
+| A | 33 to 48 | (-219.5,-21.9,637) → (-226,-22.6,631) | The officer looks round and straightens the helmet. Is it funny without a word? |
+| B | 36 to 51 | (-165.2,-23.9,662) → (-168,-24.6,658.4) | Is a pint measure on his head a crown? Do all drink when he drinks? |
+| C | 4 to 19 | (-211,-22.6,681) → (-216.5,-23.2,675.6) | A man sweeps, another one lifts his feet. Does one see that this is every evening? |
+| D | 55 to 70 | (-173,-24.6,746) → (-177,-25.1,740.9) | Candle after candle, then the wind at 66. Does it hurt a little? |
+
+Then five pictures:
+
+| Second | Camera → target | What I want to know |
+|---|---|---|
+| 42 | (-176.6,-22.9,670.6) → (-178.7,-23,667.3) | Can one read C + M + B and count two strokes? |
+| 34 | (-209.3,-22.3,639.5) → (-209.2,-18,648.3) | Candle in the window, a hand round it (32 to 39)? |
+| 20 | (-222,-13.6,667) → (-231,-14.6,669.5) | One asleep, one awake, one made of a staff |
+| any | (-184,-25,746) → (-188.5,-22.5,737.6) | Does somebody climb this without being told? |
+| any | (-152.5,-24.6,703.5) → (-158,-25,698) | A tree that stops half way up |
+
+Still open from last time, the big moment:
 
 | Step | Camera → target | When | What I want to know |
 |---|---|---|---|
@@ -85,7 +108,16 @@ Hour 17.7, light snow. Cameras are checked: free air, clear line. For the moment
 | 9 | film, (-190,-11,669.5) → (-184,-25,694), 10 s | from the shot at the pin | A breath of silence, then a wave outwards? |
 | 10 | (-196,-22.5,690) → (-185.4,-23.8,698) | act names, she reads | A row of people who listen, or a queue? |
 ## Needs from others
-Nothing stops the mission. Seen on the way:
+**The lead, before you merge:** `tests/missions/b-game.test.ts:105`, "10 both ladders carry a player between street and roof". It walks through *all* ladders of mission 10, and the rope of coats is a third one that ends at a window on the first floor, not on a roof. One line: `for (const l of m.ladders!.filter((q) => q.id !== 'coats')) {`. My own test climbs the coats and goes in at the window. Not my file, so I have left it.
+
+**Residents** (`people.ts`)
+- a boy of about twelve of the baggage train, coat too large (now a looter of full size)
+- an elderly grocer with an apron and a snow pusher (now `owner`)
+- an old woman with a shawl at the window, a hand round a candle (now `elder`)
+
+**Client, `blocking.ts`:** a way for a mission to give a real soldier one of the other poses, for example a signal or a list `id → CrowdPose`. I need `sleep` for the watch on the roof, `write` for the priest and the clerk, `pray` for the man with the candles. Now they sit, work and kneel.
+
+**Models:** a snowball or a snowman, a chalk stroke that does not glow, a coat knotted to a coat, a paper crown would beat my pint measure.
 
 **Engine**
 - `director.ts`, `hunt`: riders who lose their man to a building stay at its wall. Mission 10 has its own answer (`riders` in `court.ts`); every other mission with a hall will meet it.
@@ -101,5 +133,6 @@ Nothing stops the mission. Seen on the way:
 ## Open
 - The engine that shoots the stone is not there. One sees the stone, not the crew.
 - Nobody is put there to stop them on the mast. Easy to add if the film says the run is too quiet.
+- "The king drinks!" is the only new line in the street. If it is not understood from across the room, it can go.
 - Brightness of the evening, the reader's voice, and the silence after the shot are guesses until somebody sees and hears them.
 - The captain's strength (1300, and 550 for each further player) is tried only by bots and tests.

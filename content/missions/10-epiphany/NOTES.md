@@ -64,7 +64,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 9. **East window of the waiting room** · one of the guards cannot listen to them being hungry · he carries a loaf from the fire to the window every 48 s · watch; meet him, and he leaves you the loaf (it heals), puts a finger to his lips and points at the boarded east door · once the dome is open, five seconds of work on those boards are a way round the judge. Not earlier: they would be a way round the whole evening.
 10. **South steps** (the beautiful one) · one for each of the forty names · a man lights 39 candles, the wind takes them, he begins again; 75 s · walk round; run through or shoot, and it is dark; help him, and all forty burn · forty flames, and he shows the south door.
 
-Easy to break: whoever has `calm` and `steady` is moved by `cast.ts` alone, so nobody of them may be in a group that something else wakes. A new way between two doors needs its corners in `WAYS`, the test counts steps inside things. Six of them end with the trial or the first shot near them, the traces and the candles go on.
+Easy to break: whoever has `calm` and `steady` is moved by `cast.ts` alone, so nobody of them may be in a group that something else wakes. A new way between two doors needs its corners in `WAYS`, the test counts steps inside things. Most of those with people in the yard and the street end with the trial or a shot near them; the traces and the candles go on.
 
 **Not there yet**, of the plan and of row 10 in docs/SETPIECES.md
 
