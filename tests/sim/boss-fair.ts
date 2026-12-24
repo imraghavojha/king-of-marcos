@@ -29,7 +29,9 @@ const YARDS: Record<string, Mission> = {
   'archivist@bare': open(archivistYard, (c) => archivist(c, { ...LIBRARY, nooks: undefined, lamps: undefined, way: BLIND_WAY })),
   'rider@bare': open({ ...riderYard, structures: [] }, (c) => rider(c, { ...COUNTRY, pens: undefined, company: false })),
 };
-/** How far somebody can be made out: at night among shelves, and out on a field. */
+/** How far somebody can be made out: at night among shelves, and out on a field. Half of it where no lamp burns within 8 m of him. Nobody has measured that on a screen. */
+/** What can be heard of him. The other signals are for the picture. */
+const LOUD = /\/(chain|tap|hurt|wound\/\d|blow\/\w+|shelf|asks|hooves|whistle|rack|broken)$/;
 const SIGHT: Record<string, number> = { archivist: 16, rider: 90 };
 const WHO: Record<string, (c: C) => void> = {
   archivist: (c) => archivist(c, { floor: 0, way: [[0, 0, -20], [12, 0, -20], [12, 0, -32], [-12, 0, -32]], book: [-9, 0, -13], desk: [0, 0, -27] }),
@@ -97,16 +99,16 @@ function fight(which: string, players: number, difficulty: 'easy' | undefined | 
     }
     if (wall && d < 14) { const on = Math.atan2(p.position[0] - q.boss[0], p.position[2] - q.boss[2]) + (n % 2 ? -0.7 : 0.7); return go(q, n, [q.boss[0] + Math.sin(on) * 7, q.boss[1], q.boss[2] + Math.cos(on) * 7], B.sprint); }
     // Do they see him? If not, they go to where he was last, or where they heard him, and otherwise look for him along his round.
-    const eye = [p.position[0], p.position[1] + (p.stance === 'crouch' ? 1.05 : 1.6), p.position[2]] as const, sight = !yard || (d < SIGHT[name] && !q.g.world.covered(...eye, q.boss[0], q.boss[1] + 1.2, q.boss[2]));
+    const eye = [p.position[0], p.position[1] + (p.stance === 'crouch' ? 1.05 : 1.6), p.position[2]] as const, dark = name === 'archivist' && !LIBRARY.lamps!.some((l) => far(l.at, q.boss) < 8 && q.g.s.props.find((x) => x.id === l.id)?.active), sight = !yard || (d < SIGHT[name] / (dark ? 2 : 1) && !q.g.world.covered(...eye, q.boss[0], q.boss[1] + 1.2, q.boss[2]));
     if (sight) { m.seen++; m.at = [...q.boss]; } else m.seen = 0;
     if (!sight) {
-      if (q.said.at(-1)?.t === q.t && d < 22 && Math.abs(p.position[1] - q.boss[1]) < 3) m.at = [q.boss[0] + bell() * 1.5, q.boss[1], q.boss[2] + bell() * 1.5];
+      if (q.said.slice(-6).some((s) => s.t === q.t && LOUD.test(s.what)) && d < 22 && Math.abs(p.position[1] - q.boss[1]) < 3) m.at = [q.boss[0] + bell() * 1.5, q.boss[1], q.boss[2] + bell() * 1.5];
       if (m.at && far(p.position, m.at) < 1.5) m.at = null;
       if (!m.at) m.at = name === 'archivist' ? [...LIBRARY.way[Math.floor(any() * LIBRARY.way.length)]] : [...q.boss];
       return go(q, n, m.at, 0);
     }
     if (q.t - m.frontAt > 150) [m.frontAt, m.front] = [q.t, any() < SKILL.front];
-    if (d < 25 && m.seen > late[n] && (away || open || m.front)) return aim(q, n, trail[SKILL.lag] ?? q.boss, sparks[n] ? 0.55 : 1.25);
+    if (d < 25 && m.seen > late[n] && (away || open || m.front || q.count('archivist/asks') > 0)) return aim(q, n, trail[SKILL.lag] ?? q.boss, sparks[n] ? 0.55 : 1.25);
     if (d > 20) return go(q, n, q.boss);
     // Round him, to where he does not look. Everybody a little further round than the one before.
     const a = v.yaw[him] + (n - (players - 1) / 2) * 0.7, R = yard && name === 'archivist' ? 4.5 : 7, to = [q.boss[0] + Math.sin(a) * R, q.boss[1], q.boss[2] + Math.cos(a) * R];
@@ -115,16 +117,20 @@ function fight(which: string, players: number, difficulty: 'easy' | undefined | 
     return go(q, n, Math.abs(left) < 0.7 ? to : [q.boss[0] + Math.sin(next) * R, q.boss[1], q.boss[2] + Math.cos(next) * R], quiet);
   };
   // Where his health goes: how much in front of his shield, from the side or behind, and while he is open.
-  const lost_: Record<string, number> = {};
+  const where: Record<string, number> = {};
   let hp = r.hp;
   const trail: number[][] = [];
   r.play(LONG, keys, (q) => {
     trail.unshift([...q.boss]);
     trail.length = Math.min(trail.length, 8);
-    if (q.hp < hp) { const c = q.g.s.counters, on = ['openTo'].some((k) => (c[`boss/${name}/${k}`] ?? 0) > q.t) ? 'open' : c[`boss/${name}/ride`] !== undefined ? 'rides' : c[`boss/${name}/pen`] !== undefined ? 'fetches' : c[`boss/${name}/hides`] !== undefined ? 'hides' : 'phase' + c[`boss/${name}/phase`]; lost_[on] = Math.round((lost_[on] ?? 0) + hp - q.hp); }
-    hp = q.hp; lost ||= q.t < 5 && q.said.length > 9; return lost || !!ended(q.g.runtime, name); });
-  if (show) console.log(JSON.stringify(lost_));
-  if (show) console.log(r.said.map((s) => `${(s.t / 30).toFixed(1)} ${s.what.replace(name + '/', '')}`).slice(0, 90).join(' | '), 'hp', r.hp, 'at', r.boss.map((x) => x.toFixed(0)).join(), 'player', r.p().position.map((x) => x.toFixed(0)).join());
+    if (q.hp < hp) { const c = q.g.s.counters, on = ['openTo'].some((k) => (c[`boss/${name}/${k}`] ?? 0) > q.t) ? 'open' : c[`boss/${name}/ride`] !== undefined ? 'rides' : c[`boss/${name}/pen`] !== undefined ? 'fetches' : c[`boss/${name}/hiding`] ? 'hides' : 'phase' + c[`boss/${name}/phase`]; where[on] = Math.round((where[on] ?? 0) + hp - q.hp); }
+    hp = q.hp;
+    lost ||= q.t < 5 && q.said.length > 9;
+    return lost || !!ended(q.g.runtime, name);
+  });
+  if (show === 'late' && ended(r.g.runtime, name)) return { won: true, lost: false, seconds: 0, downs: 0, hurt: 0 };
+  if (show) console.log(JSON.stringify(where));
+  if (show) console.log(r.said.map((s) => `${(s.t / 30).toFixed(1)} ${s.what.replace(name + '/', '')}`).slice(show === 'late' ? -90 : 0).slice(0, 90).join(' | '), 'hp', r.hp, 'at', r.boss.map((x) => x.toFixed(0)).join(), 'player', r.p().position.map((x) => x.toFixed(0)).join());
   return { won: !lost && !!ended(r.g.runtime, name), lost, seconds: (r.t - (r.when(name + '/book')[0] ?? r.when(name + '/rule/horse')[0] ?? 0)) / 30, downs, hurt: Object.values(r.hurt).reduce((a, b) => a + b, 0) / players };
 }
 const at = (x: number[], part: number) => x.sort((a, b) => a - b)[Math.min(x.length - 1, Math.floor(x.length * part))] ?? NaN;

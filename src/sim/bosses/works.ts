@@ -46,10 +46,10 @@ export function refuge(b: Body, pens: readonly Pen[], not = -1): number {
   });
   return best;
 }
-/** Out of it on the side where fewer people are near. */
+/** Out of it on the side where fewer people are near, and past its front: from there no timber is in the way of a ride. */
 export function door(b: Body, pen: Pen): Vec3 {
   const near = (at: Vec3) => Math.min(40, ...b.standing().map((p) => flat(p.position, at)));
-  const [l, r] = mouths(pen);
+  const [l, r] = [from(pen, -9, -4), from(pen, 9, -4)];
   return near(l) > near(r) ? l : r;
 }
 

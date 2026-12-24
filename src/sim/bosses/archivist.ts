@@ -7,7 +7,7 @@ import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './ba
 //   rounds   you hear his chain. He goes to what he heard last. Stand still and you are not there. Things that fall are as good as you.
 //   listens  the chain is in his hand and he is the quiet one. He taps the floor, and whoever stands upright in the open is heard.
 //            He no longer goes where a thing lands but where it was thrown from. A noise while he taps spoils the tap, a ringing phone deafens him.
-//   asks     he is afraid, and asks who is there. Now a sound is what he needs: walk up to him so that he can hear it, weapon down.
+//   asks     he is afraid, lays the book down, and asks who is there. Now a sound is what he needs: walk up to him so that he can hear it, weapon down.
 // Before his chest he carries the catalogue, bound in iron, on that chain. A shot from the front stops in it, and tells him where you are.
 // Whoever makes him turn round, or lets him strike at nothing, has his back.
 // The place: he knows the shelves and nobody else does. Hurt, he goes in between them, to where nobody sees him, and has to be found again: by the
@@ -94,6 +94,7 @@ function hides(b: Body, l: Library) {
   if (!to) return;
   b.put('nook', to);
   b.mark('hides');
+  b.set('hiding', 1);
   // The book goes over his shoulder on its chain. Now it is his back that nothing gets through, and his chest is free.
   b.set('slung', 1);
   b.say('slings');
@@ -101,24 +102,29 @@ function hides(b: Body, l: Library) {
 /** On his way there, without a sound. True while that is all he does. */
 const HIDING = 330;
 function away(b: Body): boolean {
-  if (!b.has('hides')) return false;
-  if (!b.go(b.place('nook'), 4.6, 0.7) && b.since('hides') < HIDING) return true;
-  b.del('hides');
+  if (!b.get('hiding')) return false;
+  if (!b.go(b.place('nook'), 5.4, 0.7) && b.since('hides') < HIDING) return true;
+  b.set('hiding', 0);
   b.set('slung', 0);
+  b.set('nextTap', b.c.tick + 170);
   b.say('gone');
   return false;
 }
-/** The staff comes down on a shelf as well. Two blows, or one and a few bullets, and there is a hole in the row. */
+/** The staff comes down on a shelf as well, the nearest one. Two blows, or one and a few bullets, and there is a hole in the row. */
 function smashes(b: Body) {
-  const { g } = b, at = b.place('blow');
-  for (const i of [...g.world.around(at[0], at[2], 1.3)]) {
-    const p = g.world.boxes[i].panel;
-    if (!p.furnishing || g.world.boxes[i].owner !== i || Math.abs(p.center[1] - at[1]) > 2 || g.world.hp[i] <= 0) continue;
-    if (g.world.damage(g, i, 80, [0, -2, 0], [at[0], at[1] + 1, at[2]])) b.say('shelf');
+  const { world: w } = b.g, at = b.place('blow');
+  let shelf = -1, least = 0.9;
+  for (const i of w.around(at[0], at[2], 1.3)) {
+    const { panel: p, owner, c, s } = w.boxes[i], x = at[0] - p.center[0], z = at[2] - p.center[2];
+    if (!p.furnishing || owner !== i || Math.abs(p.center[1] - at[1]) > 2 || w.hp[i] <= 0) continue;
+    const d = Math.hypot(Math.max(0, Math.abs(x * c - z * s) - p.half[0]), Math.max(0, Math.abs(x * s + z * c) - p.half[2]));
+    if (d < least) [shelf, least] = [i, d];
   }
+  if (shelf >= 0 && w.damage(b.g, shelf, 80, [0, -2, 0], [at[0], at[1] + 1, at[2]])) b.say('shelf');
 }
-function snuffs(b: Body, l: Library) {
-  for (const { id, at } of l.lamps ?? []) if (flat(at, b.at) < 2.4 && b.c.prop(id)?.active) {
+/** The staff sweeps every lamp within `reach` off its shelf. */
+function snuffs(b: Body, l: Library, reach = 2.4) {
+  for (const { id, at } of l.lamps ?? []) if (flat(at, b.at) < reach && b.c.prop(id)?.active) {
     b.c.act({ setProp: id, active: false });
     b.say('dark');
   }
@@ -198,6 +204,8 @@ function rounds(b: Body, l: Library, all: Sound[]) {
       b.say('book');
       seek(b, { at: l.book, kind: 'thing' });
     }
+    // Shot at on the way there he has gone in between the shelves. The book is still on the floor.
+    if (b.has('book') && !b.busy && !b.has('goes') && b.since('waits') > 60) seek(b, { at: l.book, kind: 'thing' });
     if (b.has('book')) hunt(b, [], 3.4);
     else walk(b, l);
     return;
@@ -294,6 +302,9 @@ function asks(b: Body, l: Library, all: Sound[]) {
   if (!b.has('there')) {
     if (b.go(l.desk, 1.6, 1) || b.t > 420) {
       b.mark('there');
+      // The book lies on the desk now. There is nothing between him and anybody.
+      b.set('unwarded', 1);
+      b.say('lays');
       b.say('asks');
     }
     return;
@@ -344,10 +355,16 @@ export function archivist(c: C, l: Library) {
   if (b.changing) {
     // He cries out, and then he is between the shelves.
     b.del('goes');
-    if (l.nooks && b.since('hurtAt') < 2) hides(b, l);
+    if (l.nooks && b.since('hurtAt') === 0) hides(b, l), snuffs(b, l, 9);
     if (!away(b)) b.go(l.way[(b.get('n') + 3) % l.way.length], 4.2);
     if (b.since('hurtAt') === CHANGE - 1 && b.phase < 2) b.enter(b.phase + 1);
     return;
+  }
+  // Shot at from somewhere he cannot reach: in between the shelves, and round to where nobody waits for him. Not in the middle of a blow.
+  if (l.nooks && b.phase < 2 && b.since('ouch') === 0 && !b.busy && !b.open && !(b.since('hides') < 240)) {
+    b.del('goes');
+    b.del('tap');
+    hides(b, l);
   }
   if (away(b)) return;
   if (b.phase === 0) rounds(b, l, all);

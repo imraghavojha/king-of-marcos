@@ -39,12 +39,16 @@ test('the rider follows into the gym, right through it and out at the other end'
 test('on the field his line has room on both sides', { skip }, () => {
   const y = Yard.open(riderYard);
   let left = 0;
-  y.play(45, (_, q) => {
+  // Every new lance is fetched first, so a ride takes a while.
+  y.play(75, (_, q) => {
+    // The dogs are for another day.
+    q.g.s.counters['boss/rider/dogs'] = q.t;
     if (q.when('rider/line').at(-1) === q.t) left = 20;
     const yaw = face(q.p().position, q.boss);
     return left-- > 0 ? { yaw, moveX: 1, buttons: B.sprint } : { yaw };
   });
   assert.ok(y.count('rider/pass') >= 4, `${y.count('rider/pass')} rides`);
+  assert.equal(y.count('rider/thrown'), 0, 'she does not run into her own timber');
   assert.deepEqual(y.hurt, {});
 });
 test('the Herald: bow once, let the sky fall once, read his pages, give him his bow. Nobody has shot at him', { skip }, () => {

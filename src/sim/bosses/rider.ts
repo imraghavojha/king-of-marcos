@@ -98,7 +98,7 @@ function lance(b: Body, l: Country): boolean {
   }
   const n = b.get('pen');
   if (b.has('leaves')) {
-    if (!b.go(b.place('door'), 7.5, 1) && b.since('leaves') < 100) return true;
+    if (!b.go(b.place('door'), 8.5, 1.5) && b.since('leaves') < 130) return true;
     for (const k of ['bare', 'pen', 'leaves', 'handed', 'bleeds']) b.del(k);
     return false;
   }
