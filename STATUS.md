@@ -1,5 +1,5 @@
 state: working
-step: which part of the walk makes the missions harder alone: all five parts are played once (table below), none of them is it. Now 558fd3ea and 28841ca6 with the same seeds, and four more seeds
+step: b588af37 is not harder alone than ec0bb15b, see the second table; no soldiers' number has to change for it. Last question, being played: what made 558fd3ea harder
 
 ## Alone: downs in ten minutes, by part
 tools/lab/zz-acts.ts, one player, seeds 1 to 4, mission 10, 11, 13. In brackets the number of downs. Four games are few: with five downs the true value can be anything from half to twice as much.
@@ -16,7 +16,17 @@ tools/lab/zz-acts.ts, one player, seeds 1 to 4, mission 10, 11, 13. In brackets 
 
 The range is nine out of ten draws of twelve games from the twelve that were played. **No part taken back makes it easier: all five are as hard as b588af37 or harder, and all ranges overlap.** So far none of the four numbers is the cause. Single games decide the sums: the boss in `court` of mission 10 alone gives 3 to 10 downs in four games.
 
-**b588af37 is much nearer to ec0bb15b than to 558fd3ea.** I play 558fd3ea with the same seeds too, to see whether we measure the same thing.
+**What matters for tonight: b588af37 is not harder, it is the easiest of the three.** The same three missions with twice as many seeds:
+
+| | seeds | 10 | 11 | 13 | all three, and the range chance allows |
+|---|---|---|---|---|---|
+| ec0bb15b | 5 to 8 (1 to 4 are being played) | 2.4 (12) | 6.5 (23) | 0.8 (3) | 3.0 (38), 2.4 to 3.6 |
+| 558fd3ea | 1 to 8 | 2.5 (25) | 7.0 (70) | 2.5 (26) | 4.0 (121), 3.3 to 4.7 |
+| **b588af37** | 1 to 8 | 1.0 (10) | 3.8 (40) | 1.2 (10) | **2.1 (60), 1.7 to 2.5** |
+
+The good values of ec0bb15b look like four lucky seeds. 558fd3ea really is harder than b588af37, and between those two no number of the soldiers was changed. What was: the lab's player, who hung in the air at a car's edge for good; a net while a commander raises his hand; the horses. I am playing 558fd3ea with today's lab player to see whether that alone is it.
+A caution for mission 11: on b588af37 the lab's player skips the truck chase (see below), so its 3.8 is not quite the same mission. 10 and 13 are.
+
 The last two lines are my addition: soldiers on stairs and the lab's own player (tools/lab/players.ts, he brakes before the end of his way) changed between 28841ca6 and 558fd3ea as well.
 
 ## The three numbers you asked for
