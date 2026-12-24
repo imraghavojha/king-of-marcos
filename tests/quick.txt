@@ -16,6 +16,10 @@ tests/missions/first-day.test.ts
 tests/missions/gladiator.test.ts
 tests/missions/quiet-hours.test.ts
 tests/missions/water.test.ts
+tests/missions/top-down.test.ts
+tests/missions/top-down-2.test.ts
+tests/missions/top-down-4.test.ts
+tests/lab/balance.test.ts
 tests/lab/moments.test.ts
 # In real time, and with real files
 tests/net/server.test.ts
@@ -24,3 +28,4 @@ tests/net/pack.test.ts
 # These build a sample of the city
 tools/city/buildings/lots.test.ts
 tools/city/buildings/stability.test.ts
+tools/city/buildings/yards.test.ts

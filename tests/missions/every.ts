@@ -69,7 +69,18 @@ async function campaign(level: Level) {
   // A tick begins by forgetting the events of the last one, and what the test does between two ticks sends some as well.
   let sent: SimEvent[] = [], compared = 0;
   const between = (act: () => void) => { g.events.length = 0; act(); sent.push(...structuredClone(g.events)); };
-  const watch = (s: Snapshot, events: SimEvent[]) => { if (sent.length + events.length) watcher.read(m, s, [...sent, ...events]); sent = []; };
+  // A cue or a stone is sent once. In five steps in a row it is a condition that forgot that it has happened.
+  const rows = new Map<string, [last: number, count: number]>();
+  let tick = 0;
+  const storm = (events: SimEvent[]) => {
+    tick++;
+    for (const key of new Set(events.map((e) => (e.type === 'mission' ? 'the cue ' + e.phase : e.type === 'explosion' ? 'an explosion, ' + e.kind : e.type === 'projectile' && e.kind === 'boulder' ? 'a stone' : '')))) {
+      const [last, count] = rows.get(key) ?? [0, 0], now = last === tick - 1 ? count + 1 : 1;
+      rows.set(key, [tick, now]);
+      if (key && now === 5) wrong.four.push(`${g.runtime.id}: ${key} in five steps in a row`);
+    }
+  };
+  const watch = (s: Snapshot, events: SimEvent[]) => { storm(events); if (sent.length + events.length) watcher.read(m, s, [...sent, ...events]); sent = []; };
   for (const k of ids.keys()) {
     if (k) between(() => enter(g, k));
     // The first one is the host.
@@ -127,7 +138,7 @@ function checks(id: string, load: () => Promise<Level>) {
 
   test(id + ' looks the same to somebody who joins late as to somebody who was there', { skip }, async () => assert.deepEqual((await found()).late, []));
 
-  test(id + ' holds four players in every act, sends them all of it, and needs less than 40 KB/s for each', { skip }, async () => assert.deepEqual((await found()).four, []));
+  test(id + ' holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each', { skip }, async () => assert.deepEqual((await found()).four, []));
 
   test(id + ' goes on the same way every time a checkpoint in the middle of an act is loaded', { skip }, async () => {
     const g = game(await level(), 2), ids = steps(g.mission);
