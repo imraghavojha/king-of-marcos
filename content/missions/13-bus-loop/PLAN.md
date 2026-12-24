@@ -35,7 +35,7 @@ Looters with a cart system in the food court and the shop. A cooking fire under 
 | wreck the bus | the second bus stands at the north end. It is older |
 | fetch nobody and hide | the tower arrives. The groups come out by themselves, late, with men behind them |
 | shoot the tower before the queue is full | it falls. Act 4 opens as soon as they board |
-| walk to Tower Hall | riders. The bus drives beside them, waits when they fall behind, and goes home alone after 40 s |
+| walk to Tower Hall | riders. The empty bus comes after them, and stands again when it has caught up. It never drives away from anybody |
 
 ## Four players
 Three groups, three directions: split up. The hook needs one on the ground and one at the wheel; alone, the driver does it.
@@ -56,4 +56,4 @@ Built, in `bridge.ts`. Helm's Deep for the bridge, Children of Men for the bus. 
 
 If nobody crosses, it gives way by itself after 80 s. Whoever falls is brought back to the deck.
 
-**Not built:** the bus does not drive through the wreck while you watch. It leaves in the next act.
+The bus drives through the wreck in the next act, with one of the crew at the wheel.

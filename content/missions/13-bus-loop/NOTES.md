@@ -10,6 +10,7 @@ PLAN.md says what it is. This says where things are.
 | `bridge.ts` | The siege tower, its way, its bridge and the seven steps of the big moment |
 | `index.ts` | The five acts |
 | `lines.ts` | What is said |
+| `voice.ts` | When it is said: one voice at a time, and a sentence whose moment has passed is dropped |
 | `map.py` | Draws plan.png, and those of 14 and 15 |
 | `src/client/stage/missions/13.ts` | Everybody in the line, cable, lamps, passengers |
 | `src/client/stage/film/scenes/bus-loop.ts` | Opening and closing scene |
@@ -28,7 +29,7 @@ PLAN.md says what it is. This says where things are.
 - When the act begins, the garage is emptied of men nobody is near. On a narrow stair they are a cork.
 - The garage's stair has no railing between its flights. `RAILS` in places.ts adds one. Remove it when the building has its own.
 - `structures` in places.ts is a pavement over a trench 9 m deep behind the student centre. Remove it when the ground cut of `lbj-center` fits the building.
-- An empty bus drives itself, waits for people within 40 m, and goes home after 40 s without anybody. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
+- An empty bus stands until somebody drives it, and comes after whoever walks on ahead along its road (`ride` in crowd.ts). It never drives away from anybody. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
 - No porters indoors: they are too wide for the doors and walk on the spot.
 
 **The bridge, second version**
@@ -87,13 +88,18 @@ The men of 1, 4, 5, 7, 8 and 10 fight nobody unless somebody hurts them, those o
 
 ## After the critic
 
-reports/critique/13.md, "Five changes". Tests in `tests/missions/home-13.test.ts`.
+critique/13.md on `cloud/river-side`, "The five changes". Two people worked on them at the same time; what follows is the two put together. Tests in `west.test.ts` and `home-13.test.ts`.
 
-1. **One of the crew drives.** The marker is the bus until somebody sits in it, however long that takes. The empty bus stands for 40 s, and as long as somebody is within 16 m (height counts threefold). After that it follows whoever walks at 3.4 m/s, and after 40 s without anybody near it comes after them at 8.5. It never goes home alone. Whoever sits at the wheel and does nothing hears after 5 s which pedal it is.
-2. **The way** leads through the middle of the wreck, `edge(27, 12)`. The wreck has no collision, its planks are pushed aside by src/client/stage/siege. At (-779, -27) lies an island whose kerb stops a bus on the slope, so the way runs inside the bend there. A test player is home in about 50 s.
-3. **Beside it:** whoever stands in the way of a driven bus throws himself aside, some later than others, spearmen not at all. Once it is through the wreck one of them holds on to the door for 11 s, or until it brakes hard or he is hurt.
-4. **The group on the deck** comes by itself 6 s after the tower stands, unless the king's men stand in line at that moment.
-5. **The driver counts** after every group. There is a line for every sum that can come about; "Eighteen" belongs to the ending.
-6. **The first act** wakes only when somebody is seen or heard, or after 75 s. The horn is no beat any more, or the hint about the way would never come.
-7. "And up" comes when the last arrow has landed. Four volleys, none in act `tower`.
+**Voices** (`voice.ts`). Every sentence waits until nobody else is speaking. If its moment is over by then, it is not said. `says(id, when, line, within)` takes the place of a beat with a line in it. It never comes true for the engine, and that matters: a beat that comes true counts as progress and sets back the 45 s after which somebody who is lost gets his hint. The horn, once a beat every 21 s, had silenced the hint of the first act for good. Two pictures stand alone, without a word: the street from above (4 s) and the fall (5 s).
 
+**The way up and down.** `upstairs` and `downstairs` in crowd.ts put the marker on the next landing. On the target itself it is seen through three ceilings on the way up, and on the way down it lies straight ahead through the breach, twelve metres below. Whoever is furthest leads: when the last one led, the first ones turned round and all four stood in each other's way for 45 s. Once somebody is down, the marker is on the bus.
+
+**The broken edge.** Lee pulls up whoever hangs there. Until now `board` cleared him away 1.2 s after act `out` began, with somebody's hand in his. He stays as long as one of the crew is on the roof, then he runs down. Seven seconds into `out` the edge no longer catches anybody: with two on it at once one Lee is not enough, and both hung there for minutes under fire.
+
+1. **One of the crew drives.** The marker is the front door of the bus until somebody sits in it, however long that takes. With several players the bus does not move while one of them is on foot within 70 m, for 20 s at most (`crewed`). An empty bus stands. It comes after whoever has been more than 22 m ahead of it on its own road for six seconds, and stops when it has caught up. Whoever sits at the wheel and does nothing hears after 5 s which pedal it is.
+2. **The road** leads through the middle of the wreck, `edge(27, 12)`. The wreck has no collision, its planks are pushed aside by src/client/stage/siege. A car stands across the drive at x -742, and the road goes round it on the side where a bus fits. At (-779, -27) lies an island whose kerb stops a bus on the slope, so it runs inside the bend there. The marker (`ahead`) is as far on as one can drive in a straight line: further on it pointed through a corner, and a player pushed against a parked car there for three minutes.
+3. **Beside it** (`home.ts`): whoever stands in the way of a driven bus throws himself aside, some later than others, spearmen not at all. Once it is through the wreck one of them holds on to the door for 11 s, or until it brakes hard or he is hurt.
+4. **The tower arrives, and it is not a view.** It ends the other line if somebody has looked at it for 20 s and done nothing (`BORED` in turn.ts). Its roof shoots at the queue. After 6 s the group on the deck comes by itself, in the open, and has to be covered.
+5. **The driver counts** after every group. There is a line for every sum that can come about; "Eighteen" belongs to the ending. "I count zero" is only said to somebody who has found nobody yet.
+6. **The first act** wakes only when somebody is seen or heard, or after 75 s, and nobody is sent into the halls who shoots from far away.
+7. **Arrows:** four flights, two from the drive and two from the roof of the tower, none in act `tower`. "Down!" is only said at the first. "And up" comes when the last arrow has landed.
