@@ -163,6 +163,8 @@ export const FURNITURE: { id: number; level: number; stage?: number; surface: Pa
   { id: 90011, level: 11, surface: 'wood', list: [0, 1, 2, 3].map((i) => [-6.9 + 3.8 * i, 7.2, 0, [1.87, 0.39, 0.55]]) },
   // A second row of racks behind the one the building has, and one on its side.
   { id: 90012, level: 7, surface: 'metal', list: [...RACKS.map((x): [number, number, number, Vec3] => [x, -12, 0, [0.45, 1.09, 0.4]]), [-2.2, -9.3, 0.5, [1.09, 0.42, 0.4]]] },
+  // The copier two of them play with.
+  { id: 90015, level: 4, surface: 'metal', list: [[6.4, 3.2, 0, [0.42, 0.51, 0.35]]] },
   { id: 90014, level: 4, surface: 'wood', list: [[-14.6, 4.7, 0, [1.15, 0.66, 2.4]]] },
 ];
 const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list }) => ({

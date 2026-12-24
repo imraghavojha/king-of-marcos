@@ -584,6 +584,50 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | look/back | They have stopped, and turned round. |
 | dust/over | A wall of dust rolls over the party and past them. |
 | dust/paper | Office paper comes down for a long time. |
+| pair | Only for the eye: the better pair of boots on ten, wherever it is. It does nothing. |
+| boots/tried | A levy on ten holds his foot beside a sleeper's boot. |
+| boots/taken | He has the pair in his hands. |
+| boots/on | He sits down and puts them on. His own stand beside him. |
+| boots/off | They pinch, and come off again. |
+| boots/back | He puts them back exactly as they stood. |
+| boots/caught | Somebody has seen him before he took them. He is off down the stairs. |
+| boots/dropped | The same with the boots in his hands or on his feet. The pair falls. |
+| cake | A birthday cake under ceiling dust on a desk on ten. |
+| cake/cut | It is cut, and helps whoever stands beside it. |
+| candles | Seven candles in a row on nine, six of them burnt down. |
+| candles/lit | The seventh burns. |
+| sweeper | A sweeping robot on nine, still doing its rounds. |
+| sweeper/bump | It has run into feet, and turns away. |
+| sweeper/off | Somebody has switched it off. |
+| plumb | A mason's line on eight, over a row of chalk marks. |
+| plumb/cut | The line is cut and the lead falls. |
+| phone | An office phone on seven that can be answered. |
+| phoneShot | The same phone, for a bullet. |
+| phone/rings | It rings, twice, and its light blinks. |
+| phone/lifted | The engineer beside it takes the receiver off and holds it away from himself. |
+| phone/down | He puts it back. |
+| phone/yours | He has seen somebody, steps aside and points at the phone. |
+| phone/answered | A player has taken it. Whoever has been waiting speaks. |
+| phone/shot | It is in pieces, and quiet. |
+| cleaner | The window on six that the window cleaner hangs in front of. |
+| six/window | He passes his lunch in through the window. |
+| six/lets-go | It has become loud beside him. He lets himself down, fast. |
+| copier | The copier on four that two of them play with. |
+| copier/flash | A bar of light goes across under the lid. |
+| copier/sheet | A sheet slides out. |
+| copier/sheet/n | They hang it on the wall as number n. |
+| copier/hung | They stand in front of it and admire it. |
+| copier/caught | Somebody has seen them. |
+| shore | A shore on two that can be kicked. |
+| two/listens | The sapper has his ear on a shore and a hand in the air. Every saw stops. |
+| two/goes-on | He nods, and they saw again. |
+| two/hush | He has a finger up at whoever has come in behind him. |
+| two/shore | Somebody has kicked the shore. |
+| two/runs | It has made a sound. All of them run. |
+| bowl | A seventh bowl at a place with a helmet on it, in the mess. |
+| bowl/down | The cook sets it down and waits. |
+| bowl/up | He takes it back. |
+| bowl/eaten | A player has eaten it. The six men at the table get up. |
 
 ## 10 · Epiphany
 
