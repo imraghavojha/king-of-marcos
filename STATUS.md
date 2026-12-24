@@ -1,19 +1,28 @@
-state: done
-step: The words of all sixteen missions. The whole brief is finished: tool, table (96 games, and ten of each mission for what is never said), rule, fifty sentences
+state: ready
+step: The critic, mission 12: `critique/12.md`. Next: the table of the words with the new state of 1 and 4 (and of 3, 11, 12 and 15, which have changed too)
 
 ## Take over
-- `tools/lab/words.ts`: new. One mission: `node --experimental-strip-types --no-warnings tools/lab/words.ts 04`. All, the table and the rule: see the head of the file.
-- `tests/needs/words/README.md`: what is in the patches, in which order they go, and what they change. `TABLE.md` next to it: the thirty worst places.
+- `critique/12.md`, for the author of mission 12. Nothing in the mission is changed.
+- From before, unchanged: `tools/lab/words.ts`, `tests/needs/words/` (rule, sentences, marks, table).
+
+## All changes, sorted by what a player gains
+| | Mission 12, act, second | Change |
+|---|---|---|
+| 1 | `candles`, 0:00 | The opening film holds the player for 14 s and the game runs on: the man on the steps sees him at 0.0 s and goes for the bell. He begins his round at the top instead. Tried: no bell |
+| 2 | `door`, after the fire | Once it has burned, the alarmed door opens at the first push. No 75 s, no six men, nobody sent back up into the fire |
+| 3 | `dark`, about 10 s in | "Don't move" comes before the first blow, and the first blow misses. Nine of eleven games: hit for 62 at once |
+| 4 | `names`, the end | The names are read out. Now the mission is over 2 to 3 s after "I'll read them out" |
+| 5 | `fire`, all of it | Whoever stands still for 0.3 s is put somewhere else: up to 22 times with four. 1.5 s instead |
+| 6 | `fire`, the floors | "That was a floor. That was a whole floor." is left out: it is wiped away in every game by the sentence one needs |
+| 7 | `quiet` | The goal is empty: "The seventh floor". A candle at the foot of each corner stair |
+
+**Worth a look in every mission with an opening film:** does the game run on behind it, and does anybody see the player meanwhile? In 12 that decides the whole evening. I have not looked at the others.
 
 ## Tested
-- `npx tsc --noEmit`: only what the newest build brings itself (`tests/sim/gait.test.ts` and what else it lists). The same list with all patches in.
-- All patches together on the newest build: `tests/client/turns.test.ts`, `tests/net/codec.test.ts`, `tests/stage/speakers.test.ts` pass. `tools/audio/listen/signals.test.mjs`: 3 fail (written-down signals, names in the tables, signals sent), and the same 3 fail in build without them.
-- The missions: 33 test files in all, every one with my new sentences in. Not all with the same build: missions 3, 5 and 14 on 05868b4 (the newest) with every patch; 1, 2, 4, 8, 9, 11, 12, 13, 15 and 16 on 30f4a17 with every patch, except `last-mile`, `road-04`, `quiet-hours`, `first-day` (older builds, sentences only); 6, 7 and 10 on 0c35d27, sentences only.
-- Six tests fail, and the same six fail in build without my patches: `command` (real swords), `home-court` (a camera of the film), `top-down` (room at the torn edge), `life-01` (lamp), `life-04` (Walter's shirt), `tests/sim/crew.test.ts` (see below).
-- Not run: `every-1` to `every-8`, and nothing that needs a picture or a sound.
+- Eight whole games of mission 12 (alone and with four, the lab's person and its careful one), three more up to the fire with the hands held for 14 s like in the film, change 1 as a try outside the repository. No test files run: nothing in the game has changed.
 
 ## Pictures, please
-None. One thing to listen to on the Mac, now that the rule is in build: mission 3 from “Off the table!” on, and whether a shout that comes into somebody's sentence sounds like one.
+None.
 
 ## Needs from others
 - **Missions 2, 3, 4, 6, 8, 9, 10, 13, 15, first of all:** `tests/needs/words/must/NN.patch`, each after `lines/NN.patch`. The rule is in build and these marks are not, so a question that waits for a nod (3) or the place one has to go to can be dropped like a remark.
