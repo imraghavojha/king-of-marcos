@@ -366,10 +366,16 @@ export function gateLost(c: C, still = false) {
   // Those at the ramp and the pumps, on the other side, know nothing of it.
   if (open(c) && c.elapsed > 0.5 && (c.elapsed < 14 || still)) letGo(c, 2600);
 }
-function letGo(c: C, west = Infinity) {
+/** Somebody alone at the foot of the ramp. The men from the houses are wanted on the deck, where everybody is counted before it goes on. Those at the ramp itself stay. */
+export function calledUp(c: C) {
+  if (c.big || c.players.length > 1 || !c.near('foot', 26) && since(c, 'ramp/called') < 0) return;
+  if (mark(c, 'ramp/called')) { c.act({ signal: 'ramp/called' }); c.act(lines.called); }
+  if (since(c, 'ramp/called') < 14) letGo(c, Infinity, (group) => group.endsWith('/street') || group === 'works');
+}
+function letGo(c: C, west = Infinity, whom?: (group: string) => boolean) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || v.x[i] > west || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column) continue;
+    if (!(a.hp[i] > 0) || v.x[i] > west || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column || (whom && !whom(a.groups[a.group[i]] ?? ''))) continue;
     let near = Infinity;
     for (const p of c.players) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]));
     if (near > 80) { c.retire(v.id[i]); continue; }

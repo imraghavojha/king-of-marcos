@@ -449,6 +449,22 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
 });
+test('alone at the foot of the ramp: the men from the houses are called away before it begins, and those at the ramp are not', () => {
+  const left = (players: number) => {
+    const g = start(players, 'out'), c = g.runtime, a = g.s.army;
+    hold(g, 6);
+    for (const [group, x, z] of [['out/street', 2722, -404], ['out/street', 2726, -400], ['works', 2748, -404], ['cornermen', 2752, -412]] as const) c.act({ spawn: { unit: 'levy', at: [x, -32, z], group, yaw: 0 } });
+    stand(g, [2734, -32.1, -420]);
+    hold(g, 1);
+    const near = (group: string) => men(g, group).filter((i) => !a.view.pose[i] && Math.hypot(a.view.x[i] - 2734, a.view.z[i] + 420) < 45).length;
+    hold(g, 9);
+    return [near('out/street') + near('works'), near('cornermen'), g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
+  };
+  const [one, two] = [left(1), left(2)];
+  assert.equal(one[0], 0, 'they run');
+  assert.ok(one[1] > 0 && two[0] > 0, `${one} | ${two}`);
+  assert.ok(one[2] > 0, 'something to shoot with');
+});
 test('when their road is gone, whoever is still after them lets go of them', () => {
   const g = start(1, 'motel'), c = g.runtime, p = g.s.players[0];
   c.act({ spawn: { unit: 'levy', at: [2690, -32.1, -404], count: 8, group: 'after' } });
