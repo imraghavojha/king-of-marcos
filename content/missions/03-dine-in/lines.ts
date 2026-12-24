@@ -83,6 +83,7 @@ export const lines = {
   hold: say('cook', 'It’s bent! Pull up, then turn! Up, then turn!'),
   half: say('cook', 'Keep going, keep going, it’s moving!'),
   cook1: say('cook', 'Took you long enough. What have you done to my roof?'),
+  pastHim: say('cook', 'He’s still out there? Then I’m not. You go first.'),
   cook2: say('cook', 'My van’s by the road. I’ve got the keys in my shoe.'),
   herself: say('cook', 'Fine. I’ll do it myself.'),
   // He counts what is in your gun
@@ -149,6 +150,7 @@ export const lines = {
   empty: say('levy', 'It’s empty. It came out by itself, and it’s warm.'),
   takeIt: say('marshal', 'Then take the lamp. It’s the lamp he wants.'),
   seen: say('marshal', 'There! Under the roof!'),
+  promised: say('player', 'She said the car wash. This is the car wash.'),
   hers: say('player', 'Two lights. That’s her. That’s her, come on.'),
   noHer: say('player', 'Those aren’t headlights.'),
   quiet: say('player', 'Where did everybody go?'),

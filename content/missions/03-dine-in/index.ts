@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
-import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van } from './hall.ts';
+import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { fooled, loud } from './lane.ts';
 import { stores } from './boss.ts';
 import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
@@ -234,7 +234,7 @@ export default {
       goal: 'The cooler',
       region: ['indoors', 'top', ...camp],
       enter: 'done',
-      beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : 'ice'),
+      beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
       arrive: [{ setProp: 'book', active: true }],
       population: [
         { id: 'pans', kind: 'looters', at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
@@ -248,8 +248,8 @@ export default {
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
         { id: 'windows', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [229, 230] }] },
         { id: 'sides', when: (c) => c.elapsed > 26, actions: [{ collapse: 1965, panels: [208, 211] }] },
-        { id: 'bang', once: false, when: (c) => !free(c) && c.elapsed % 9 > 7.6, actions: [cue('cooler/bang')] },
-        { id: 'cold', gap: 3, when: (c) => !free(c) && c.elapsed > 22, actions: [lines.cold] },
+        { id: 'bang', once: false, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed % 9 > 7.6, actions: [cue('cooler/bang')] },
+        { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
         { id: 'hold', when: (c) => !free(c) && c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
@@ -341,6 +341,7 @@ export default {
         { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] },
         alive('hide', hide),
         { id: 'quiet', when: (c) => c.elapsed > 2.5 && !atWash(c), actions: [lines.quiet] },
+        { id: 'promised', when: (c) => hopeful(c) && c.elapsed > lull(c) - 16, actions: [lines.promised] },
         // She has said that she would come. Two lights come round the corner, side by side, and get no louder.
         { id: 'lights', gap: 2.5, when: (c) => hopeful(c) && c.elapsed > lull(c) - 6, actions: [cue('home/lights'), lines.hers] },
         { id: 'not hers', when: (c) => hopeful(c) && c.elapsed > lull(c) + 3, actions: [lines.noHer] },

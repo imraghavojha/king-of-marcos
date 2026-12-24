@@ -424,7 +424,7 @@ test('life: the speaker tells whoever listens how the bolt goes, and the cooler 
   const h = start(), e = stay(h, 2, [speaker.front], Button.use);
   assert.ok(line(e, lines.bolt) && said(e, 'speak'), 'or somebody presses the button');
   assert.ok(h.s.pickups.some((o) => apart(o.position, till.front) < 1), 'and the till opens');
-  const seconds = (knows: boolean) => { const q = start(); enterAct(q, q.mission.acts!.findIndex((a) => a.id === 'house')); if (knows) q.s.counters['knows/bolt'] = 1; let n = 0; while (!free(ctx(q)) && n < 20) { stay(q, 0.5, [areas.ice.center], Button.use); q.s.players[0].health = 100; n += 0.5; } return n; };
+  const seconds = (knows: boolean) => { const q = start(); enterAct(q, q.mission.acts!.findIndex((a) => a.id === 'house')); if (knows) q.s.counters['knows/bolt'] = 1; let n = 0; while (q.s.counters['cooler/out'] === undefined && n < 20) { stay(q, 0.5, [areas.ice.center], Button.use); q.s.players[0].health = 100; n += 0.5; } return n; };
   const slow = seconds(false), quick = seconds(true);
   assert.ok(slow - quick >= 4, `${slow} s, and ${quick} s for whoever has listened`);
 });
@@ -739,6 +739,21 @@ test('quiet: after the sign he has them count off, and only then comes for them.
   assert.ok(calm.up > 28 && calm.up < 31, String(calm.up));
   assert.ok(hasty.up > 19 && hasty.up < 23.5 && hasty.said[4] < 0, hasty.up + ' ' + hasty.said.join());
 });
+test('house: she does not walk past him. He is beaten, or drawn away, or she has had enough', () => {
+  const g = start();
+  g.tick();
+  act(g, 'house');
+  const events = stay(g, 22, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100)), n = g.s.counters;
+  assert.ok(n['cooler/out'] !== undefined && !free(ctx(g)) && line(events, lines.pastHim), 'the door is open, and she is in it');
+  const saved = g.save(), him = ctx(g).boss('quartermaster')!, a = g.s.army, i = a.view.id.indexOf(him.id);
+  a.hp[i] = 40;
+  stay(g, 1);
+  assert.ok(n.beaten !== undefined && free(ctx(g)));
+  g.restore(saved);
+  assert.ok(!free(ctx(g)));
+  stay(g, 40, [], 0, () => (g.s.players[0].health = 100));
+  assert.ok(free(ctx(g)), 'and nobody has to');
+});
 test('lane: they search the wrong house until somebody shoots, is looked at for a second, or the van coughs', () => {
   const loudAfter = (what: 'waits' | 'shoots' | 'stands' | 'pushes') => {
     const g = start();
@@ -897,7 +912,7 @@ test('home: low under the roof nobody finds them, and the two lights are not her
     stay(g, BELT.idea + 1.2);
     for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, () => (g.s.players[0].health = 100));
     assert.equal(ctx(g).id, 'home');
-    const events = stay(g, 110, [spot], buttons, () => (g.s.players[0].health = 100)), seen = buttons === 0;
+    const events = stay(g, 125, [spot], buttons, () => (g.s.players[0].health = 100)), seen = buttons === 0;
     assert.equal(said(events, 'home/seen'), seen);
     assert.equal(line(events, lines.hers) && line(events, lines.noHer), !seen);
     // What they came back for was the light, and it rides away with them.

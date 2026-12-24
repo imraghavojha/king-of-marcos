@@ -327,8 +327,8 @@ export function base(c: C): Vec3 {
 export const atWash = (c: C) => inWash(c) >= 0;
 /** Nobody has been found, and nobody has followed her: then there is something to hope for. */
 export const hopeful = (c: C) => atWash(c) && c.counters['hide/seen'] === undefined && c.counters['her/followed'] === undefined;
-/** Seconds of the last act before the ring. At the wash it begins when the riders are past, and then a few seconds later, because somebody has promised to come. */
-export const lull = (c: C) => (!atWash(c) ? 0 : c.counters['hide/over'] === undefined ? 999 : (c.counters['hide/over'] - c.counters['hide/at']) / 30 + 0.4 + (hopeful(c) ? 9 : -4));
+/** Seconds of the last act before the ring. At the wash it begins when the riders are past, and then a good while later: it has got quiet, and somebody has promised to come. */
+export const lull = (c: C) => (!atWash(c) ? 0 : c.counters['hide/over'] === undefined ? 999 : (c.counters['hide/over'] - c.counters['hide/at']) / 30 + 0.4 + (hopeful(c) ? 24 : -4));
 /** Where they come from, round the place where it ends. */
 export function from(c: C): { ring: Vec3; nets: Vec3[]; more: Vec3[] } {
   if (atWash(c)) return { ring: bay(41), nets: [bay(36, -9), bay(36, 9), bay(-15)], more: [bay(30, -13), bay(30, 13)] };
