@@ -170,9 +170,11 @@ test('nothing for 0.7 s, then a wave outwards, four gaps, and a hundred who stay
   assert.ok(far.filter(ran).length < far.length * 0.2, `${far.filter(ran).length} of ${far.length} far ones`);
   // Which gaps they take, and that it gets tight there.
   const used = new Set<number>();
-  let tight = 0;
+  let tight = 0, six = 0;
+  const files = () => Array.from({ length: 10 }, (_, k) => count(g, 'file' + k)).reduce((n, x) => n + x, 0);
   for (let t = 0; t < 30; t++) {
     run(g, 1, { at: FAR });
+    if (g.s.counters['hers/lit'] === undefined) six = files();
     const cells = new Map<string, number>();
     for (let i = 0; i < 380; i++) if (a.hp[i] > 0 && a.fleeX[i]) { if (a.fleeX[i] <= 4) used.add(a.fleeX[i]); const k = `${Math.floor(v.x[i])},${Math.floor(v.z[i])}`; cells.set(k, (cells.get(k) ?? 0) + 1); }
     tight = Math.max(tight, ...cells.values());
@@ -182,9 +184,9 @@ test('nothing for 0.7 s, then a wave outwards, four gaps, and a hundred who stay
   run(g, 30, { at: FAR });
   assert.equal(count(g, 'crowd'), 0, 'some are still running after a minute');
   assert.equal(count(g, 'lawn'), 40);
-  let six = 0;
-  for (let k = 0; k < 10; k++) six += count(g, 'file' + k);
+  // Sixty stay, and stand in ranks until she sends them the wrong way.
   assert.ok(six > 50, `${six} of sixty`);
+  assert.ok(files() < 12, `${files()} of them did not believe her`);
 });
 
 test('every boarded doorway is there and breaks, and the lookout sees the dock', () => {
@@ -282,9 +284,11 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   const wait = run(g, 25, { at: [FAR, FAR] });
   assert.ok(!said(wait, 'dome/whistle') && said(wait, 'star/on'));
   // One of them is there, and the other sits on the far side of the courthouse.
-  const begin = run(g, 14, { at: [WAIT, FAR], until: (e) => said(e, 'dome/whistle') });
-  assert.ok(said(begin, 'dome/whistle') && said(begin, 'moment/hauled'));
-  run(g, 0.1);
+  const begin = run(g, 20, { at: [WAIT, FAR], until: (e) => said(e, 'big/light') });
+  assert.ok(said(begin, 'big/light') && !said(begin, 'dome/whistle'), 'it does not begin');
+  // Eleven seconds in which nothing at all is wrong, and then something is in the air.
+  const calm = run(g, 9), after = run(g, 4, { until: (e) => said(e, 'dome/whistle') });
+  assert.ok(!said(calm, 'dome/whistle') && said(after, 'dome/whistle'));
   for (const p of g.s.players) assert.ok(flat(p.position, WAIT) < 6 && p.position[1] > -18, `player ${p.id} at ${p.position.map(Math.round)}`);
   // Neither of them touches anything any more.
   const events: SimEvent[] = [], where: number[] = [];
@@ -292,7 +296,7 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   const order = ['mast/struck', 'mast/falls', 'dome/hit', 'mast/lies', 'roof/falls', 'mast/sinks', 'bridge/creaks', 'ring/falls', 'ring/lands'].map((s) => events.findIndex((e) => e.type === 'mission' && e.phase === s));
   assert.ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), order.join());
   assert.ok(passed(c) && g.s.players.every((p) => p.health > 0 && p.position[1] < -21 && flat(p.position, HUNG) < 8), g.s.players.map((p) => p.position.map(Math.round)).join(' | '));
-  run(g, 1);
+  run(g, 10, { until: () => act(g) === 'court' });
   assert.equal(act(g), 'court');
   assert.equal(g.world.course!.def.pieces?.length, 8);
 });

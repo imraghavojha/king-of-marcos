@@ -7,6 +7,9 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `places.ts` | The stage, the row, the waiting room, four gaps, regions, the ways she and the ten take. Everything measured on the real Square |
 | `seats.ts` | Where 380 people stand. Made by a script, checked against the ground |
 | `crowd.ts` | Silence, the wave of knees, the fright, the four ways out, the jam, those who stay, those who come back |
+| `market.ts` | The hood: four pairs who talk, the sergeant, what is under the coat, the rail, three places for the first shot |
+| `stalls.ts` | The four small situations at the market |
+| `list.ts` | Three from the list: five houses with one idea each, their way to her room, her stairs in the dark |
 | `trial.ts` | The endless list and the five ways it stops (a sixth: the waiting room is opened first). `go` walks a person along a way |
 | `houses.ts` | The charge, the ram, a bulb for every house that is free, her window, the files from the lawn, the hooks, the kitchen |
 | `breach.ts` | Which panels of a wall a charge takes out |
@@ -14,7 +17,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `moment.ts` | The big moment. The mast, her star, the platform behind them, the stone, and when each of them moves. `course` is all of it. Who is where, who is pulled in, what they look at |
 | `ring.ts` | The planks in the dome, the iron ring under them, the chain, what it does when it lands |
 | `court.ts` | The wooden door, the knocking, soldiers who wait, riders who ride home, the ten, the names |
-| `index.ts` | The six acts. `square` is what goes on in the first five, whatever act it is |
+| `index.ts` | The acts. `square` is what goes on in every one of them. `before` prepares whoever is set down in a later one |
 | `life.ts` | The ten small situations below. Each has its own clock and goes on in every act |
 | `cast.ts` | Stage directions for one to three men: when, what, where, looking at whom. `rise` gives them back to the engine, `leave` takes them out of sight |
 | `lines.ts` | What is said, and forty names |
@@ -24,15 +27,27 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 
 **What happens**
 
-1. **Who is reading?** A dark yard behind the row, a voice over a silent crowd. A small awning on the first roof hangs by one pin over two sleepy lookouts: that is the lesson.
-2. **Stop the trial.** He reads for ever. The rope, the judge, any shot, walking up to her, coming out behind his chair. Nobody moves for 0.7 s, then 280 run and 100 stay.
-3. **The lit window.** She runs to Harvers and turns on a bulb. Through the walls, over the roofs or down the street. Once, a wall comes in from the side where nobody stands.
-4. **Follow the star.** Her switch also lights the old star on the saloon's mast. A plank leads from her balcony to the roofs. When all of them stand under it, a stone hits the mast. It falls across the street into the dome, the roof behind them goes, and they run over it, sixty metres long, thirteen above the street. Inside they stand on the planks over the well, with the star beside them, and then the planks go down with them.
-5. **Open the waiting room.** One large man under forty candles, or what is left of him under the ring. From the front nothing stops him, a shot in the back of the knee puts him down for 5.5 s.
-6. **Names.** She reads them. One does not answer. Then it is light.
+| Act | Goal | Kind of play | What it is |
+|---|---|---|---|
+| `market`, `reader` | Hear what they say · Find out who reads | pretending | Hoods up, weapons under the coat. Stand where people stand, kneel when they kneel, and two pairs tell you how it is guarded. The third says who reads |
+| `place` | Choose your place | climbing or sneaking | The roof over the street, behind the judge's chair, or the front row. Somebody can also go in by the back and let the others out |
+| `shot` | Stop the trial | one shot | It is her turn. Rope, judge, any shot, walking up, sitting down behind him. If nobody does anything he has her taken in after 47 s, and she bites |
+| `houses` | The lit window | escaping | 0.7 s of nothing, then 280 people run. She lights a bulb, and calls the ranks to the south side. The street empties while you cross it |
+| `list`, `two`, `one` | Three from the list · Two more · One more | sabotage, rescue | Three of five houses, any order. Saloon: move while the music plays. Taproom: start the generator. Harvers: talk to three boys with empty hands. Barfish: the oven speaks. Root Collar: follow the telephones. In each one can also simply shoot |
+| `wire` | Keep the stairs clear | holding a place | She needs her fuse, so it is dark. Whoever comes up carries a candle |
+| `star` | Follow the star | the big moment | `Act.big`. Eleven quiet seconds under a star that lights up, then the mast, the run over the street, the dome, the planks and down |
+| `court` | Open the waiting room | a duel | The key is on his belt. Take it while he is on his knees. After the third time he stays there |
+| `names` | | quiet | She reads them. One does not answer. Then it is light |
 
 **Rules that are easy to break**
 
+- **With the hood up nobody of theirs sees an enemy.** Everything that reacts to a player in the first four acts asks `caught`, never `seen`. `coat` puts a weapon away again that nobody has seen.
+- **A man who is taken out of the world counts as hurt.** `hurt(c, group)` is true for ever after the first one of a group has been retired, so ask it before they leave, not while.
+- **Several goals of the same kind are several acts** (`list`, `two`, `one`), because each is a place to come back to, and because the lab counts two minutes without progress in one act as being stuck.
+- **`send` waits for quiet.** Nine seconds after a restart and more. Whoever has to come at a certain second is spawned at a hidden spot instead, see `COMES` in `list.ts`.
+- **`south` empties the street** 2.4 s after her light and saves the game. Whoever has a player within ten metres stays. Before this the way over took four minutes of plain fighting.
+- `waiting` is closed until `place`, open until the trial ends, and closed again until somebody has the key. Whoever was in there before the shot does not have to open it twice.
+- **While `big` is `light` nothing of the moment has begun.** `begin` runs with the step `whistle`. After that the clock of the mast decides when a step starts, `after` is 0.
 - **The crowd is pose 8 (`patrol`), never 6.** The renderer plays its own clips for spectators and lets a third of them cheer. In pose 8 a man shows exactly the `anim` he is given. The same is true for the captain.
 - **`steady` 4e9 and `calm` 1 keep a man out of the engine's hands.** `enlist` and `pose(…, 'join')` clear `calm`, so set it afterwards. `hush` also takes such men out of `s.lures` every tick. Without that one broken board sent the whole crowd to have a look, at 17 ms a step instead of 2.
 - **A posed man with a wound is woken by the engine in every tick.** `calm` in `court.ts` therefore sets `max` to what he has left.
@@ -42,7 +57,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - The waiting room is open to the hall in the model. `structures` closes it. Three ways in: use the door for 6 s, break it, or come through its windows.
 - A piece of a `course` may not sink faster than 16 m/s, or people lose it under their feet. `ring.ts` stays below 15.
 - **The moment happens once, in one of two ways** (`mo/way`). 1: over the roofs. 2: the crew went straight in through the door, then the stone comes through the dome by itself, the ring falls in front of them, and mast and star stay up outside. Everything else asks `passed(c)`.
-- **It waits for them.** On the platform 1.2 s, elsewhere on that roof 4 s, in the rotunda 6 s, always counted from when the last one is there, and at most eight to eleven after the first. Whoever is missing then is set down with the others. If the door is opened first, it comes two seconds later.
+- **It waits for them.** On the platform the engine does it (`big.place`). In the rotunda 6 s, always counted from when the last one is there, and at most eight to eleven after the first. Whoever is missing then is set down with the others. If the door is opened first, it comes two seconds later.
 - **From the floor of the hall one sees the ring only from within four metres of the well,** and only when it has dropped three. That is why `inHall` is so narrow down there and why the look goes to where it lands, not to where it hangs.
 - **No `break` cue on a piece somebody stands on:** the engine takes it out of the world. The camera is never led by more than 34° up or down, so nothing that matters may be steeper than that.
 - The mast is as wide as it is (2 m) and exactly north to south because people walk off anything narrower or slanted. Its way through the air is the area `over`; without it the director sends riders after whoever runs there.
@@ -65,6 +80,13 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 10. **South steps** (the beautiful one) · one for each of the forty names · a man lights 39 candles, the wind takes them, he begins again; 75 s · walk round; run through or shoot, and it is dark; help him, and all forty burn · forty flames, and he shows the south door.
 
 Easy to break: whoever has `calm` and `steady` is moved by `cast.ts` alone, so nobody of them may be in a group that something else wakes. A new way between two doors needs its corners in `WAYS`, the test counts steps inside things. Most of those with people in the yard and the street end with the trial or a shot near them; the traces and the candles go on.
+
+**Four small situations at the market** (`stalls.ts`). They end with the trial, and what they leave behind stays
+
+1. **North edge, by the street** (the light one) · whoever walks sixty miles for a hanging wants to take something holy home · a looter sells keys, a flask and one glove from a rug, two buy in turns, and the one who has bought kneels in the snow with it; 34 s a sale · stand in the queue; draw a weapon, and he throws the corners together · one thing less on the rug after every sale.
+2. **Fire on the west lawn** · it is cold, and one of two pairs of boots is dry · the second man swaps them behind the first one's back, puts them back when he feels watched; 48 s · set them back yourself while they are swapped: the two shout at each other, and the sergeant has something better to do than to look at hoods for the rest of the evening · two pairs of boots, two men in socks.
+3. **South end of the lawn** · somebody has to know how many there are · an old neighbour ties a knot for every man who goes by, and stops while anybody looks at her hands · stay beside her for seven seconds with your hood up: she gives you what she has (ammunition) and goes home; draw a weapon, and she is gone with it · a string with twenty-four knots in the snow.
+4. **Second row, west side** (the quiet one) · a friend stood here until Tuesday · an empty folding chair with a blanket, a flask and a candle; the man beside it brushes the snow off every 40 s · ask for the flask: he pours, it heals · afterwards nobody brushes it any more, and it snows in.
 
 **Not there yet**, of the plan and of row 10 in docs/SETPIECES.md
 

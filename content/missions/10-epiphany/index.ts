@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
-import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, toHers } from './houses.ts';
+import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
 import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
@@ -41,6 +41,7 @@ const square = [
   alive('hooks', hooks),
   alive('kitchen', kitchen),
   alive('remind', remind),
+  alive('stray', stray),
   alive('knock', knock),
   alive('captain', captain),
   alive('riders', riders),
@@ -225,7 +226,7 @@ export default {
         { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
       ],
       nudge: (c) => (c.near(HERS, 14) ? undefined : [lines.idleHouses]),
-      done: (c) => c.id === 'houses' && lit(c) && !!c.near(HERS, 3.4),
+      done: (c) => c.id === 'houses' && lit(c) && withHer(c, 3.4),
     },
     ...three,
     {
@@ -239,7 +240,7 @@ export default {
         ...square,
         alive('before', (c) => before(c, 3)),
         // It begins when somebody is with her.
-        alive('wire', (c) => { if (c.near(HERS, 5) || c.counters.wire !== undefined) list.wire(c); }),
+        alive('wire', (c) => { if (c.counters.wire !== undefined || withHer(c, 5)) list.wire(c); }),
       ],
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
     },

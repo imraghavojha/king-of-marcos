@@ -370,8 +370,8 @@ export const big: Big = {
     { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
     { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: 'mast', at: [0, LONG, -2], pull: 0.7, wider: 6 }, stand: onto([26, 24, 22, 20]), lost: Infinity, men: 'busy' },
     { id: 'planks', after: 0, when: (c) => c.counters['mo/in'] !== undefined, matters: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 }, stand: [0, 1, 2, 3].map((i): Spot => ({ on: 'bridge', at: spot(i) })), lost: Infinity, men: 'busy' },
-    // It is still lit.
-    { id: 'down', after: 0, when: (c) => since(c, 'ring') >= LANDS + 0.4, matters: { on: 'last', at: [0, 0, 0], half: [2.2, 2.2, 0.3], pull: 0.7, back: 0.8 }, lasts: 7 },
+    // The iron, three candles in four gone out, and somebody under it who gets up. The star lies beside it and is still lit.
+    { id: 'down', after: 0, when: (c) => since(c, 'ring') >= LANDS + 0.4, matters: { at: [HUNG[0], FLOOR + 0.8, HUNG[2]], half: [2, 0.8, 2], pull: 0.85, back: 0.8 }, lasts: 8 },
   ],
 };
 
@@ -405,6 +405,8 @@ function inside(c: C) {
   // It does not end before the mast lies still out there, however fast they were.
   const i = w.piece('mast'), rests = (mast.keys.at(-1)?.t ?? 0) + 1.1 - (g.s.time - w.state.starts[i]) / 30;
   if (t > 0.5 && rests < LANDS + 2) fall(c);
+  // Somebody may have jumped off by themselves. Twelve metres of that, and it is still not how anybody dies tonight.
+  if (since(c, 'ring') >= 0 && since(c, 'ring') < LANDS + 1.5) for (const p of all) if (p.health > 0) p.health = Math.max(p.health, 70);
   const down = since(c, 'ring');
   // Nor does anybody stay under the floor whom the planks have pushed there.
   if (down >= LANDS) all.forEach((p, k) => { if (p.position[1] < FLOOR - 0.5 && flat(p.position, HUNG) < 6) haul(c, p, [HUNG[0] + Math.sin(k * 1.6) * (RADIUS + 1.1), FLOOR + 0.05, HUNG[2] + Math.cos(k * 1.6) * (RADIUS + 1.1)]); });

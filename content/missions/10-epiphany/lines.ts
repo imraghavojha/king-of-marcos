@@ -141,6 +141,7 @@ export const lines = {
   ],
   // Five of them
   boots: say('levy', 'Those are my boots. Those are MY boots.'),
+  stray: say('dhruv', 'Wrong way. She’s back there.'),
   shouts: say('okafor', 'South side! They ran out the south side!'),
   told: say('okafor', 'I told them you went south. They’ll be a while.'),
   five39: say('okafor', 'The others are in the waiting room. Not all of them. Five they kept for themselves.'),

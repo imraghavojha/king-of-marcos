@@ -4,7 +4,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { breach } from './breach.ts';
-import { alleyWall, barAt, bars, doorways, HERS, lookout, middle, through } from './places.ts';
+import { alleyWall, barAt, bars, doorways, HERS, lookout, middle, start, through } from './places.ts';
 import { flat, say, slots, stopped } from './trial.ts';
 import { lines } from './lines.ts';
 
@@ -98,6 +98,29 @@ export function bulbs(c: C) {
     if (counters['been/' + k] === undefined || held[k] || c.tick - counters['been/' + k] < 90) return;
     const last = Math.max(-999, ...bars.map((_, j) => counters['bulb/' + j] ?? -999));
     if (c.tick - last > 40 && mark(c, 'bulb/' + k)) c.act({ signal: 'bulb/' + id });
+  });
+}
+/** Somebody is with her. Or right below, where there is no floor and no stair any more, and then she talks to them through the hole. */
+export function withHer(c: C, r: number) {
+  if (c.near(HERS, r)) { c.counters['hers/with'] = c.tick; return true; }
+  const under = standing(c).some((p) => flat(p.position, HERS) < 9 && p.position[1] < HERS[1] + 6), n = (c.counters['hers/under'] = under ? (c.counters['hers/under'] ?? 0) + 1 : 0);
+  return n > 12 * 30;
+}
+/** Nobody comes back from out there on his own: a long way north everything goes down, and nothing up again. */
+export function stray(c: C) {
+  if (c.tick % 30) return;
+  c.players.forEach((p) => {
+    const key = 'stray/' + p.id;
+    if (p.health <= 0 || p.position[2] > 565) { delete c.counters[key]; return; }
+    c.counters[key] = (c.counters[key] ?? 0) + 1;
+    if (c.counters[key] === 4) c.act(lines.stray);
+    if (c.counters[key] < 20) return;
+    delete c.counters[key];
+    const [x, y, z] = start;
+    p.position = [x + (p.id % 2), host(c).world.groundHeight(x + (p.id % 2), z, y + 0.6), z];
+    p.velocity = [0, 0, 0];
+    p.netTicks = 0;
+    c.act({ signal: 'moment/hauled' });
   });
 }
 /** How to get to her: in under her window, through the wall, and up the stairs at the back. Or over the roofs, for whoever is up there. */

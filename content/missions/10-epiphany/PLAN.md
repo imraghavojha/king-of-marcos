@@ -18,6 +18,13 @@ A woman is on trial at the courthouse because she changed a light bulb. Four hun
 | 4 The court | the courthouse, all four doors, the gallery under the dome | knocking from inside, and candles behind one window | the waiting room is open | **Dark Souls, the walk to a boss.** A quiet hall, a light at the far end, somebody large who stands up when you are close enough |
 | 5 Names | the north steps | none | the list has been read | see the film |
 
+**Length and shape, since December 24.** Between act 1 and the shot there is now the market in the snow, between act 3 and the court three houses, a dark staircase and the way over the roofs. The list as it is built: [NOTES.md](NOTES.md). Four thoughts hold it together:
+
+- **The hood.** For the first two minutes they are four people in a crowd. What gives them away is that they are the only ones still standing when a name is read.
+- **The crimes on the list are what she needs.** Music, a generator, a drill, an oven, a telephone. Five people have been kept because they know about one of them, and three of them together get a dead star to burn.
+- **She does things.** If nobody ends the trial, she does. She lights the window, and sends sixty men to the wrong side of the courthouse.
+- **The key is on his belt.** The judge has to be brought to his knees, not killed.
+
 **Ways up.** The ladder behind the row; the stairs inside Ran; the alley stairs behind Jimmy Joins; Harvers' roof deck from the other side. **Ways across.** Roofs, shops wall by wall, the street behind the market stalls. **Ways in.** North door past the dock, east door by the lawn, south steps, west door behind the stalls, and from the roof through the stair house.
 
 ## The crowd

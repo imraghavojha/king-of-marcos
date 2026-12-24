@@ -243,7 +243,7 @@ export const props = [
 export const off0: Action[] = props.map((p) => ({ setProp: p.id, active: false }));
 
 // ---- Her room, afterwards. She needs the fuse, so it is dark, and whoever comes up those stairs carries a candle.
-export const WIRES = 42;
+export const WIRES = 56;
 /** Seconds of work she has done. Each of them more takes some of it off her. Nobody works with a soldier at their elbow. */
 export const wired = (c: C) => (c.counters.wires ?? 0) / 30;
 export const wires = (c: C) => WIRES - 5 * Math.max(0, count(c) - NEEDED);
@@ -252,8 +252,10 @@ export function wire(c: C) {
   if (mark(c, 'wire')) { c.act({ signal: 'wire/dark' }); c.act(lines.dark); }
   let close = false;
   for (let i = 0; i < v.count && !close; i++) close = a.hp[i] > 0 && !v.pose[i] && Math.abs(v.y[i] - HERS[1]) < 2 && flat([v.x[i], 0, v.z[i]], HERS) < 3.2;
+  counters.elbow = close ? (counters.elbow ?? 0) + 1 : 0;
   if (close) say(c, 'elbow', lines.elbow);
-  else if (up(c).some((p) => flat(p.position, HERS) < 16)) counters.wires = (counters.wires ?? 0) + 1;
+  // After ten seconds of that she goes on with one hand.
+  if ((!close || (counters.elbow > 300 && c.tick % 3 === 0)) && up(c).some((p) => flat(p.position, HERS) < 16)) counters.wires = (counters.wires ?? 0) + 1;
   const t = since(c, 'wire'), n = counters['wire/sent'] ?? 0;
   // Round the corner of the house, out of her back yard, or up the street: wherever nobody looks just now.
   const g = host(c), from = n < STAIRS.length && t > STAIRS[n][0] && wired(c) < wires(c) - 6 ? [...COMES.slice(n), ...COMES.slice(0, n)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 9)) : undefined;
@@ -267,4 +269,4 @@ export function wire(c: C) {
 }
 const COMES: Vec3[] = [[-161.6, -25.8, 640.2], [-157.6, -25.9, 646.4], [-152, -26.1, 673], [-163, -25.8, 673.5], [-150, -26, 678], [-172, -25.5, 676]];
 /** When, and who. They have been told that a witch lives up there, and they come in small groups. */
-const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']], [16, ['penitent', 'levy', 'spearman', 'levy']], [29, ['manAtArms', 'levy', 'levy', 'spearman']]];
+const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']], [16, ['penitent', 'levy', 'spearman', 'levy']], [29, ['manAtArms', 'levy', 'levy', 'spearman']], [43, ['levy', 'penitent', 'levy', 'levy']]];
