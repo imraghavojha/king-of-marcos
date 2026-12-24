@@ -5,7 +5,7 @@ import type { Moment, Watcher } from './moments.ts';
 import type { Walk } from './walk.ts';
 import { MORNING } from './morning.ts';
 import { counted, rain } from './scenes/bus-loop.ts';
-import { pins, printer, recoil } from './scenes/office-hours.ts';
+import { pins, printer, recoil, talk } from './scenes/office-hours.ts';
 import { broom, holland, stampede } from './scenes/open-gym.ts';
 import { lesson, siege, swords } from './scenes/first-day.ts';
 import { below, caught, tunnel } from './scenes/gladiator.ts';
@@ -39,7 +39,7 @@ export const ENDS: Record<string, Scene> = {
 /** Scenes with things of their own, by mission. They are built while the mission loads. A test compares this with the missions' signals. */
 export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '03-dine-in': ['caught'], '04-new-year': ['below'], '05-still-water': ['still'], '06-home-court': ['court'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'], '11-last-mile': ['key'], '12-quiet-floor': ['pen'] };
 /** Ways that look like a film while the player walks them. */
-export const WALKS: Record<string, readonly Walk[]> = { '04-new-year': [tunnel] };
+export const WALKS: Record<string, readonly Walk[]> = { '04-new-year': [tunnel], '14-office-hours': [talk] };
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */
 export const MOMENTS: Record<string, Record<string, Moment>> = { '01-quiet-hours': MORNING };
 export { Film } from './film.ts';

@@ -62,7 +62,8 @@ export function play(turn: Turn, level: () => SimOptions & { mission: Mission },
   const c: Curve = { ...turn, seconds: 0, finished: false, danger: [], hurt: [], noise: [], speed: [], talk: [], big: [], empty: [], kind: [], acts: [], helped: [], downs: [], restarts: [], idle: who.map(() => 0), alone: who.map(() => 0), fell: who.map(() => 0) };
   const first = game.s, busy = who.map(() => -999), fired = who.map(() => -999);
   let s = { tick: 0, players: first.players, soldiers: first.army.view, vehicles: first.vehicles, objective: first.objective, props: first.props, people: first.people, pickups: first.pickups } as Snapshot, events: SimEvent[] = [];
-  let act = '', speaks = 0, happens = -99, wound = 0, least = Infinity, nearer = 0, before: Vec3 = [...first.players[0].position];
+  let act = '', speaks = 0, happens = -99, wound = 0, least = Infinity, nearer = 0, before: Vec3 = [...first.players[0].position], was: Vec3 | null = null;
+  const goals = new Set<string>();
   const health = who.map(() => 100);
   while (session.tick < turn.minutes * 1800) {
     if (session.tick % 300 === 0) { const used = process.cpuUsage(cpu); if ((used.user + used.system) / 1e6 > enough) break; }
@@ -80,11 +81,14 @@ export function play(turn: Turn, level: () => SimOptions & { mission: Mission },
     }
     if (isRestore(events)) c.restarts.push(second);
     s.players.forEach((p, i) => { if (p.health < health[i]) { if (!i) wound += health[i] - p.health; busy[i] = t; } health[i] = p.health; });
-    if (actOf(s) !== act) { act = actOf(s); if (act) c.acts.push([second, act]); least = Infinity; nearer = t; happens = t; }
+    if (actOf(s) !== act) { act = actOf(s); if (act) c.acts.push([second, act]); least = Infinity; nearer = t; happens = t; goals.clear(); }
     if (isComplete(events) || !s.objective) { c.finished = true; break; }
 
     // ---- Do they get on? ----
     const goal = to.objective?.target, me = s.players[0];
+    // Whoever has stood at one goal cannot come nearer than that to the next. One that jumps back to where it was in this act is no next one, and one that walks is the same.
+    if (goal && !(was && flat(goal, was) < 3)) { const key = goal.map((v) => Math.round(v / 3)).join(); if (!goals.has(key)) { goals.add(key); least = Infinity; nearer = t; } }
+    was = goal ? [...goal] : null;
     if (goal) { const d = Math.min(...s.players.map((p) => flat(p.position, goal))); if (d < least - 3) { least = d; nearer = t; } }
     if (t - nearer === 3600 && goal) { s.players.forEach((_, i) => place(game, i, [goal[0] + (i % 2) * 1.2, goal[1], goal[2] + (i >> 1) * 1.2])); c.helped.push(second); }
     if (t - nearer > 5400) {

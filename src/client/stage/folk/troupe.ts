@@ -11,6 +11,8 @@ import { FACE_AT, looks, STRIDE, WIDTH, type Looks } from './material.ts';
 /** Metres at which each coarser level takes over, for a 60 degree lens. */
 const REACH = { low: [2.5, 7, 20], medium: [3.5, 9, 22], high: [4.5, 11, 26] } as const;
 const MOST = { low: 48, medium: 80, high: 96 } as const;
+/** The XPS has room for this many. An estimate of its owner, to be measured there. */
+const MOST_LEAN = 24;
 const EACH = 24;
 
 /** Everybody of one person at one level of detail: one draw for the solid part, one for hair. */
@@ -135,6 +137,7 @@ export class Troupe {
       }),
     );
     if (!this.folk.size) throw Error('No people in the pack');
+    if (xps) this.most = MOST_LEAN;
     if (lean) this.small = new Small(this.group, await paint(await assets.buffer('characters/people/skins.webp'), await assets.buffer('characters/people/hair.webp')), xps ? 2 : 1);
     if (!bare) this.props = new Props(this.group);
     this.ctx.scene?.add(this.group);

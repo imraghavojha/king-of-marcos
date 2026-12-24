@@ -10,10 +10,11 @@ const args = arguments_(), out = args.out ?? 'refs/shots/locomotion', name = arg
 mkdirSync(out, { recursive: true });
 const started = Date.now(), say = (t) => console.error(((Date.now() - started) / 1000).toFixed(0).padStart(4), t);
 // Nobody else gets a picture while this runs, so it gives up by itself.
-const alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 240) * 1000 + 60000);
+let alarm;
 const session = await open({ query: `only=render,terrain,characters,combat&play&mission=yard&hour=${args.hour ?? 15}&gear=${args.gear ?? 2}&character=${args.who ?? 'raghav'}&gait=${args.gait ?? 1}&${args.query ?? 'tier=medium'}`, size });
 try {
-  say('page is open'); console.error(session.errors().slice(0, 5)); const { page } = session, began = Date.now(); let pieces = Promise.resolve();
+  alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 240) * 1000);
+  const { page } = session, began = Date.now(); let pieces = Promise.resolve(); say('page is open'); page.on('pageerror', (e) => say('page: ' + e)); page.on('console', (m) => { if (m.type() === 'error') say('page: ' + m.text().slice(0, 300)); }); console.error(session.errors().slice(0, 5));
   await page.exposeFunction('__piece', (b) => { pieces = pieces.then(() => appendFileSync(raw, Buffer.from(b, 'base64'))); return pieces; });
   await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 60000 }).catch(() => { throw new Error(`No player appeared. The page said: ${JSON.stringify(session.errors().slice(0, 5))}`); });
   say('player is there'); page.on('console', (m) => { if (m.text().startsWith('FILM')) say(m.text()); });
