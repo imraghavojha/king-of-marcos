@@ -331,6 +331,8 @@ export class Army implements ClientModule {
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
       else m.sample(v, i, v, i, 1, dt, true);
       m.seen = this.frame;
+      if (c && !m.alive) this.falls.ride(m, ctx);
+      if (m.ride?.gone) continue;
       if (m.dying && !m.alive) {
         if (m.physics || (m.frozen && !m.dying.sleeping)) {
           m.position[0] = m.chest[0];

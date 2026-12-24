@@ -88,7 +88,7 @@ export function showMenu(ui: HTMLElement) {
   if (behind) ui.append(behind);
   const screen = el('div', 'screen shade');
   const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
-  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
+  const home = () => show(el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   const play = () => {
     let chosen = CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
     const list = el('div', 'days');

@@ -77,6 +77,8 @@ export function checkBig(g: Game) {
 }
 
 /** Brings somebody in who would miss it. His own machine shows it as a blink. */
+/** What one has to win by going away from where it began. */
+const AWAY = new Set(['chase', 'burden', 'carried']);
 function bring(g: Game, p: PlayerState, step: BigStep | undefined, n = g.s.players.indexOf(p)) {
   const big = bigOf(g)!, friend = g.s.players.find((q) => q !== p && alive(q)),
     list = step?.late ?? big.late ?? step?.stand, at: Spot | undefined = list?.length ? list[n % list.length] : friend && ([...friend.position] as Vec3);
@@ -220,8 +222,12 @@ export function bigTick(g: Game) {
   if (b.play && playTick(g, step, b.play) === 'lost') {
     counter(s, 'big/lost');
     if (step.play!.lost) return enter(g, big.steps.findIndex((o) => o.id === step.play!.lost));
-    s.retry = true;
-    return;
+    // Twice is enough. A friend who has left his keyboard would otherwise lose it for everybody, for ever.
+    if (s.acts.retries < 2) {
+      s.retry = true;
+      return;
+    }
+    b.play.done = true;
   }
   if (step.truce) {
     // The others see the hand move before anything happens.
@@ -244,7 +250,7 @@ export function bigTick(g: Game) {
       closed = big.steps.flatMap((o, i) => (o.behind && (i < b.step || (i === b.step && age > 3)) ? [o.behind] : []));
     for (const p of crew) {
       if (p.stunt && p.stunt.kind !== 'skid') continue;
-      const others = crew.filter((q) => q !== p), lost = from && far(p.position, from) > (step.lost ?? (step.play ? Infinity : LOST)) && !others.some((q) => far(p.position, q.position) < 8);
+      const others = crew.filter((q) => q !== p), lost = from && far(p.position, from) > (step.lost ?? (step.play && AWAY.has(step.play.kind) ? Infinity : LOST)) && !others.some((q) => far(p.position, q.position) < 8);
       if (closed.some((area) => there(g, p, area)) || (lost && age > 2 && (others.length > 0 || age > 6))) bring(g, p, step);
     }
   }

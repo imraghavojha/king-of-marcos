@@ -86,8 +86,8 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | Roles | |
 |---|---|
 | `someone` | Anybody, a different one for every key |
-| `sleeper` | Out of bed a minute ago: dressing gown, coat over pyjamas, blanket, bare legs, one shoe |
-| `resident` | Sleepers and people who are already dressed |
+| `woken` | Out of bed a minute ago: dressing gown, coat over pyjamas, blanket, bare legs, one shoe |
+| `resident` | The woken and people who are already dressed |
 | `elder`, `nurse`, `coach`, `janitor`, `courier`, `rancher`, `office` | What they say |
 | `neighbour`, `student`, `roommate`, `prisoner`, `mechanic`, `owner`, `cook`, `held0` to `held7` | As before, with new people |
 | Any id from [cast.py](../../../tools/characters/people/cast.py), such as `robe` or `shawl` | Exactly this one |

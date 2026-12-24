@@ -1,3 +1,4 @@
+import { bandsNotice } from './bands.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -28,6 +29,7 @@ export function plant(g: Game, at: Vec3, owner?: number) {
     id = ++s.serial;
   at[1] = g.world.groundHeight(at[0], at[2], at[1] + 0.3);
   s.phones.push({ id, position: at, until: s.time + RINGS, ...(owner !== undefined && { owner }) });
+  bandsNotice(g, at);
   g.events.push({ type: 'ring', id, position: [...at], ticks: RINGS, reach: HEARD });
   counter(s, 'phone/rings');
   for (let i = 0; i < b.count; i++) {

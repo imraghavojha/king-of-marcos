@@ -69,7 +69,7 @@ function dress(root: T.Group, _ctx: ClientContext): SetPiece {
       up.set(0, 1, 0).applyQuaternion(lie); const light = up.clone(); spot.addScaledVector(up, 0.03); root.localToWorld(spot); light.applyQuaternion(root.quaternion);
       lamp?.set({ position: [spot.x, spot.y, spot.z], direction: [light.x, light.y, light.z], angle: 1.45, softness: 0.95, candela: lit * 6 });
       // It goes with the camera, so the room never jumps.
-      const leave = 1 - smooth(RISE + 0.6, CONTROL + 0.3, t); if (dawn) dawn.candela = 24 * leave; if (warm) warm.candela = t < CUT ? 0 : 300 * leave;
+      const leave = 1 - smooth(RISE + 0.6, CONTROL + 0.3, t); if (dawn) dawn.candela = 24 * leave; if (warm) warm.candela = t < CUT ? 0 : (260 + 360 * smooth(CUT + 0.5, CUT + 1.6, t)) * leave;
       blanket.update(actor.joints, number(edge, t), dt);
     },
     end() { lamp?.remove(); dawn?.remove(); warm?.remove(); lamp = dawn = warm = null; },

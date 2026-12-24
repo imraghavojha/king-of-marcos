@@ -100,7 +100,8 @@ export function planMoment(mission: string, level: () => SimOptions & { mission:
     if (!big) steps.splice(0, steps.length, ...steps.filter((x) => x.ticks >= 30));
     if (over < 0 || !steps.length) continue;
     const from = Math.max(0, steps[0].from - BEFORE * 30), to = Math.min(p.recording.ticks, over + AFTER * 30), marks = p.marks_!.slice(from, to), count = (bit: number) => marks.filter((v) => v & bit).length / Math.max(1, marks.length);
-    const film: Plan = { ...p, from, to, marks, share: { ...p.share, fight: count(1), people: 1 - count(2) }, acts: [where || actOf_(p)], steps: steps.map(({ id, from, to, good, ticks }) => ({ id, from, to, seen: good / ticks })), moments: steps.map((x) => ({ tick: Math.min(x.at, to - 15), what: x.id, act: where })) };
+    const film: Plan = { ...p, from, to, marks, share: { ...p.share, fight: count(1), people: 1 - count(2) }, acts: [where || actOf_(p)], steps: steps.map(({ id, from, to, good, ticks }) => ({ id, from, to, seen: good / ticks })), moments: steps.map((x) => ({ // The last half second often belongs to the cut that follows.
+      tick: Math.min(x.at, to - 15, x.ticks > 60 ? x.to - 15 : x.to), what: x.id, act: where })) };
     delete film.marks_;
     if (!again) return film;
     spare ??= film;

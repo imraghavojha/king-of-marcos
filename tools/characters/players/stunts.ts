@@ -24,7 +24,7 @@ const course: CourseDef = {
     { id: 'slot', kind: 'squeeze', points: [[37.6, 20, 0], [42.4, 20, 0]] }, { id: 'flood', kind: 'sweep', points: [[60, 19, 12], [60, 19, -12]] },
   ],
 };
-interface Scene { start: Vec3; yaw?: number; seconds: number; view: [yaw: number, up: number, far: number]; steps: [at: number, buttons: number, x: number, y: number, turn?: number][]; stunt?: Stunt; other?: { stunt: Stunt; lifts?: number }; begin?: string; sweep?: boolean; weapon?: PlayerState['weapon'] }
+interface Scene { start: Vec3; yaw?: number; seconds: number; view: [yaw: number, up: number, far: number]; steps: [at: number, buttons: number, x: number, y: number, turn?: number][]; stunt?: Stunt; other?: { stunt: Stunt; lifts?: number }; begin?: string; sweep?: boolean; weapon?: PlayerState['weapon']; /** Two players: the second one is down and is dragged by the first. */ drag?: boolean; /** What the host would do to him before each step, at second t. */ host?: (p: PlayerState, t: number) => void; rope?: Vec3 }
 const lip = (kind: Stunt['kind'], more: Partial<Stunt> = {}): Stunt => ({ kind, on: 1, u: 4, t: 0, n: 0, face: 0, ...more });
 const under: Vec3 = [0, 20 - HANG, -4 + OFF];
 export const SCENES: Record<string, Scene> = {
@@ -34,9 +34,13 @@ export const SCENES: Record<string, Scene> = {
   leap: { start: [0, 20 - HANG, -OFF], yaw: 0, seconds: 3, view: [1.5, 0.3, 5], stunt: { ...lip('hang'), on: 0, face: Math.PI }, steps: [[0, 0, 0, 0], [0.7, K.jump, 0, 1], [0.8, 0, 0, 0]] },
   catch: { start: [0, 20, 3], seconds: 2.9, view: [1.5, 0.2, 5], steps: [[0, 0, 0, 1], [0.6, K.jump, 0, 1], [0.7, 0, 0, 1], [1.34, 0, 0, 0]] },
   climb: { start: [20, 20, -2.2], seconds: 5, view: [0.8, 0.25, 3.3], steps: [[0, 0, 0, 1], [1.8, 0, 0, 0], [2.3, 0, 0, 1], [4.6, 0, 0, 0]] },
-  squeeze: { start: [37.4, 20, 0], yaw: -Math.PI / 2, seconds: 5, view: [-0.9, 1.9, 3.2], steps: [[0, 0, 0, 1]] },
+  squeeze: { start: [37.4, 20, 0], yaw: -Math.PI / 2, seconds: 5, view: [0.15, 0.2, 3.4], steps: [[0, 0, 0, 1]] },
   swept: { start: [60, 19, 10], seconds: 4.2, view: [1.2, 0.5, 3.8], sweep: true, steps: [[0, 0, 0, 0]] },
   skid: { start: [80, 20, 4], seconds: 4, view: [1.2, 0.3, 3.6], weapon: 'pistol', steps: [[0, 0, 0, 0], [1.6, K.aim, 0, 0, 0.6], [2.6, K.aim | K.fire, 0, 0, -0.6]] },
+  carry: { start: [80, 20, 8], seconds: 4.6, view: [0.9, 0.25, 3.4], steps: [[0, 0, 0, 0], [0.7, 0, 0, 1], [1.9, 0, 0, 0], [2.6, 0, 0, 0]], host: (p, t) => { if (t < 3.5) p.holding = 'bottle'; else delete p.holding; if (t > 2.4 && t < 3.5) p.arming = true; else delete p.arming; } },
+  hooked: { start: [80, 20, 8], seconds: 4.4, view: [1.35, 0.25, 3.4], weapon: 'pistol', rope: [80, 20, -10], steps: [[0, 0, 0, 0], [2.4, K.aim, 0, 0], [3.4, 0, 0, 0]], host: (p, t) => { if (t < 0.5) return; p.hooked = 5; p.velocity[0] = 0; p.velocity[2] = -2.2; } },
+  drag: { start: [80, 20, -6], seconds: 4.4, view: [1.35, 0.4, 3.8], weapon: 'pistol', drag: true, steps: [[0, 0, 0, 0], [0.4, 0, 0, -1], [2.6, K.aim, 0, -1]] },
+  floored: { start: [80, 20, 0], seconds: 3, view: [1.2, 0.3, 3.8], steps: [[0, 0, 0, 0]], host: (p, t) => { if (Math.abs(t - 0.5) < 0.017) p.floored = 24; } },
   held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.2, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
 };
 
@@ -56,6 +60,11 @@ class Picture {
     this.eye = [at[0] + d[0] * far, at[1] + d[1] * far, at[2] + d[2] * far]; this.f = [-d[0], -d[1], -d[2]]; this.r = [Math.cos(yaw), 0, -Math.sin(yaw)]; const [r, f] = [this.r, this.f]; this.u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; this.lens = h * 1.25;
   }
   project(p: ArrayLike<number>, o = 0): [number, number, number] { const x = p[o] - this.eye[0], y = p[o + 1] - this.eye[1], z = p[o + 2] - this.eye[2], d = x * this.f[0] + y * this.f[1] + z * this.f[2], k = this.lens / Math.max(d, 0.05); return [this.w / 2 + (x * this.r[0] + y * this.r[1] + z * this.r[2]) * k, this.h / 2 - (x * this.u[0] + y * this.u[1] + z * this.u[2]) * k, d]; }
+  /** A flat piece of the set in tiles of half a metre, so that one behind the lens does not take the rest with it, and the eye has something to measure by. */
+  sheet(v: Float32Array, a: number, b: number, c: number, d: number) {
+    const far = (p: number, q: number) => Math.hypot(v[p] - v[q], v[p + 1] - v[q + 1], v[p + 2] - v[q + 2]), n = Math.max(1, Math.round(far(a, b) * 2)), m = Math.max(1, Math.round(far(a, d) * 2)), t = new Float32Array(12);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].forEach(([x, y], k) => { for (let r = 0; r < 3; r++) { const u = x / n, w = y / m; t[k * 3 + r] = (v[a + r] * (1 - u) + v[b + r] * u) * (1 - w) + (v[d + r] * (1 - u) + v[c + r] * u) * w; } }); const e = (i + j) % 2 ? 122 : 108; this.triangle(t, 0, 3, 6, e, e - 3, e - 10); this.triangle(t, 0, 6, 9, e, e - 3, e - 10); }
+  }
   triangle(v: Float32Array, a: number, b: number, c: number, red: number, green: number, blue: number) {
     const A = this.project(v, a), B_ = this.project(v, b), C = this.project(v, c); if (A[2] < 0.1 || B_[2] < 0.1 || C[2] < 0.1) return;
     const area = (B_[0] - A[0]) * (C[1] - A[1]) - (B_[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6) return;
@@ -71,18 +80,20 @@ export function run(name: string, o: { folder: string; size: number; every: numb
   const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), c = new Course(structuredClone(course)); c.state.starts[5] = name === 'skid' ? 12 : 0; if (scene.sweep) c.state.sweeps.push({ on: 2, at: 12, radius: 99 });
   const world = { course: c, groundHeight: (x: number, z: number, max = 1e9) => { const y = c.top(x, z, max); return Number.isFinite(y) ? y : -50; } } as unknown as MovementWorld;
   const fresh = (id: number, at: Vec3, stunt?: Stunt): PlayerState => ({ id, character: 'raghav', position: [...at], velocity: [0, 0, 0], yaw: scene.yaw ?? 0, pitch: 0, stance: 'stand', health: 100, weapon: scene.weapon ?? 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...(stunt && { stunt: { ...stunt } }) });
-  const cast = [{ p: fresh(0, scene.start, scene.stunt), who: o.who ?? 'raghav' }, ...(scene.other ? [{ p: fresh(1, [0, 20, -4.35], scene.other.stunt), who: 'mohit' }] : [])].map((x) => ({ ...x, before: [...x.p.position] as Vec3, a: new Animator(rig), s: { state: x.p, position: [...x.p.position], yaw: x.p.yaw, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false } as Shown, body: load(folder, x.who), last: new Float32Array(BONES * 3), older: new Float32Array(BONES * 3), turn: new Float32Array(BONES * 4), held: {} as Record<string, [number, number]> }));
+  const cast = [{ p: fresh(0, scene.start, scene.stunt), who: o.who ?? 'raghav' }, ...(scene.other ? [{ p: fresh(1, [0, 20, -4.35], scene.other.stunt), who: 'mohit' }] : []), ...(scene.drag ? [{ p: { ...fresh(1, [80, 20, -7]), stance: 'downed' as const, health: 0, draggedBy: 0 }, who: 'mohit' }] : [])].map((x) => ({ ...x, before: [...x.p.position] as Vec3, a: new Animator(rig), s: { state: x.p, position: [...x.p.position], yaw: x.p.yaw, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false } as Shown, body: load(folder, x.who), last: new Float32Array(BONES * 3), older: new Float32Array(BONES * 3), turn: new Float32Array(BONES * 4), held: {} as Record<string, [number, number]> }));
   const dt = 1 / 60, tiles: Picture[] = []; let yaw = scene.yaw ?? 0, miss = 0, missAt = 0, slip = 0, slipAt = 0, pop = 0, popAt = 0, popJoint = 0, spin = 0, spinAt = 0, spinJoint = 0, hold = 0, grip = 0; const kinds = new Set<string>(), view = scene.view.map((v, i) => typeof o.view === 'string' ? Number(o.view.split(',')[i] ?? v) : v) as Scene['view'];
   for (let f = 0; f * dt < scene.seconds; f++) {
     const t = f * dt, step = scene.steps.filter((q) => q[0] <= t).pop()!; yaw += (step[4] ?? 0) * dt; if (scene.other) yaw = cast[0].p.yaw;
     if (f % 2 === 0) for (const x of cast) {
       x.before = [...x.p.position]; const lifts = scene.other?.lifts, due = lifts !== undefined && Math.abs(t - lifts) < dt / 2; if (due && x.p.id === 0) x.p = { ...x.p, stunt: { ...x.p.stunt!, kind: 'lift', t: 0, n: 24 } }; if (lifts !== undefined && x.p.id === 1 && t > lifts + 0.8) x.p = { ...x.p, stunt: undefined };
+      if (!x.p.id) scene.host?.(x.p, t); if (scene.drag) { const [me, him] = cast; if (!x.p.id) { if (t > 0.4) me.p.dragging = 1; } else { const dx = me.p.position[0] - him.p.position[0], dz = me.p.position[2] - him.p.position[2], d = Math.hypot(dx, dz), pull = Math.min(4, Math.max(0, d - 0.95) * 30) / Math.max(0.01, d); him.p.velocity[0] = dx * pull; him.p.velocity[2] = dz * pull; } }
       c.now = (x.p.clock ?? 0) + 1; x.p = stepMovement(x.p, { seq: f, moveX: x.p.id ? 0 : step[2], moveY: x.p.id ? 0 : step[3], yaw: x.p.id ? Math.PI : yaw, pitch: 0, buttons: x.p.id ? K.use : step[1], weaponSlot: 0 }, world);
       if (x.p.id === 0 && x.p.stunt) kinds.add(x.p.stunt.kind);
     }
     const k = f % 2 ? 1 : 0.5;
     for (const x of cast) {
-      const { a, s, p, before } = x; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k; s.yaw = p.id ? Math.PI : yaw; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2; if (step[1] & K.fire && f % 14 === 0 && !p.id) a.shot(0.02);
+      const { a, s, p, before } = x, was = s.state; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k; s.yaw = p.id ? Math.PI : yaw; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2; if (step[1] & K.fire && f % 14 === 0 && !p.id) a.shot(0.02);
+      s.other = scene.rope ?? (scene.drag ? cast[1 - p.id].s.position : null); if (!p.id && was.arming && !p.arming && !p.holding) a.toss();
       if (p.stunt?.kind === 'grip') { const q = cast[0].p.stunt; s.lifting = q?.kind === 'lift' ? Math.min(1, q.t / q.n) : 0; }
       a.update(dt, s, world as never, null); const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw);
       if (f > 6) for (let j = 0; j < 30; j++) {
@@ -97,7 +108,7 @@ export function run(name: string, o: { folder: string; size: number; every: numb
     if (o.size && f % o.every === 0 && t > 0.05) {
       const s = cast[0].s, pic = new Picture(o.size, Math.round(o.size * 1.25), [s.position[0], s.position[1] + (scene.other ? 1.7 : 1.05), s.position[2]], view), box = new Float32Array(24); tiles.push(pic);
       c.def.pieces!.forEach((piece, i) => { if (Math.abs(piece.at[0] - s.position[0]) > 9) return; const pose = c.poseAt(i, cast[0].p.clock ?? 0); for (const b of piece.blocks) { for (let n = 0; n < 8; n++) { const l = [b.at[0] + (n & 4 ? 1 : -1) * b.half[0], b.at[1] + (n & 2 ? 1 : -1) * b.half[1], b.at[2] + (n & 1 ? 1 : -1) * b.half[2]]; for (let r = 0; r < 3; r++) box[n * 3 + r] = pose.r[r] * l[0] + pose.r[r + 3] * l[1] + pose.r[r + 6] * l[2] + pose.p[r]; }
-        if (name === 'squeeze' && b.at[2] > 0.3) continue; for (let n = 0; n < 36; n += 3) pic.triangle(box, CUBE[n] * 3, CUBE[n + 1] * 3, CUBE[n + 2] * 3, 120, 116, 108); } });
+        if (name === 'squeeze' && b.at[2] > 0.3) continue; for (let n = 0; n < 36; n += 6) pic.sheet(box, CUBE[n] * 3, CUBE[n + 1] * 3, CUBE[n + 2] * 3, CUBE[n + 5] * 3); } });
       for (const x of cast) draw(pic, x, rig);
     }
   }

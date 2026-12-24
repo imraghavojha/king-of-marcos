@@ -21,7 +21,7 @@ import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
-import { bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
+import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
@@ -300,6 +300,13 @@ function select(g: Game) {
         const q = s.players[id].position;
         d = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2 + (v.y[i] - q[1]) ** 2;
       }
+    }
+    // A plan may mean somebody else than the closest.
+    const meant = a.band[i] ? bandAims(g, i) : -1;
+    if (meant >= 0 && meant !== id) {
+      id = meant;
+      const q = s.players[id].position;
+      d = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2 + (v.y[i] - q[1]) ** 2;
     }
     a.preference[i] = id + 1;
     c.near[i] = id;
