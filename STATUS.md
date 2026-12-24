@@ -137,7 +137,7 @@ dorm-retama:
 - quad-stops: the barrier over the lane in stands down across North LBJ. If convoys or buses must pass, break `booth.arm0` or send them over the other lane.
 - quad-stop-woods: the survey calls the roof flat, eaves 4.4 m; I built a hipped one, eaves 3.2 m, highest point 5.25 m (NOTES.md).
 - dorm-mesquite: the arches face west, to the end of the mapped footpath; the brief does not say which side (NOTES.md).
-- dorm-laurel: which side the long porch faces follows the survey and the path, not the brief, which does not say (NOTES.md).
+- dorm-laurel: the long porch faces west, toward the walk along North LBJ. That is a guess; the brief does not say which side (NOTES.md).
 - dorm-brogdon: the arches face east, down the hill, where there is room for the square openings below them; the brief does not say which side. The survey says three storeys, I built four as the brief asks (NOTES.md).
 - dorm-retama: the survey says two storeys, the brief three floors; I built two all round and a third under the south wing, where the hill falls (NOTES.md).
 - All four halls: 5,000 to 7,000 triangles over the guide of 120,000 inside. If that is too much, tell me and I take furniture out of the open rooms first.
