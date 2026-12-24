@@ -145,7 +145,7 @@ export class Worn {
       // A mantle stays behind the back and the legs, unless he lies on it.
       if (!skirt) { const legs = Math.max(...[B.calfL, B.calfR].map((c) => bone(c, step).dot(fore) * -1)) * upright + 0.1, floor = Math.max(anchor.dot(fore) * -1 - 0.02, b > 36 && upright > 0.5 ? legs : -1e9), d = floor + next.dot(fore); if (d > 0) next.addScaledVector(fore, -d); }
       // Whoever lies on the ground has his coat beside him, not in the road.
-      if (ground && next.y < 0.02) next.y = 0.02;
+      const low = skirt ? 0.02 : 0.09; if (ground && next.y < low) next.y = low;
       next.sub(anchor).normalize(); DOWN.copy(home).sub(anchor).normalize(); bent.setFromUnitVectors(DOWN, next).multiply(hold); bent.toArray(turns, b * 4); next.multiplyScalar(s.length).add(anchor); s.tip.copy(next); toWorld(s.tip); write(bones, b, bent, anchor, rest);
     }
     this.fresh = false;
