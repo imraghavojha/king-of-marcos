@@ -1,11 +1,12 @@
 state: working
-step: quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty and quad-baptist are ready; now quad-stops, then quad-stop-woods
+step: quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist and quad-stops are ready; now quad-stop-woods, the last one
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
 - `tools/city/heroes/quad-chiller` and `tools/city/heroes/quad-info` (ready): the same command in each folder. Both use the helpers in quad-boiler; quad-info also reads `quad-hill/campus.json` for its map.
 - `tools/city/heroes/quad-mccarty` (ready): the same command in its folder.
 - `tools/city/heroes/quad-baptist` (ready): the same command in its folder. Its furniture comes partly from the new `quad-boiler/parish.py`, which quad-mccarty uses too.
+- `tools/city/heroes/quad-stops` (ready): the same command in its folder. Three small stops and the big one along North LBJ, and the guard booth.
 ## Tested
 - `tools/cloud/setup.sh`: Ready, types and sim tests pass, lab 01 played 16 games.
 - quad-boiler: staged (792 panels); 9 of 9 routes of walks.json walk with the game's movement and with the occupation shown; 324000 rays from the named places reach the sky only through broken panes; looked at with a plain software renderer from 24 views, not in the game.
@@ -16,6 +17,7 @@ step: quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty and quad-bap
 - quad-info: staged (46 panels); 2 of 2 routes walk with the occupation shown; no ray test, because the booth is open on three sides; looked at from 16 software views, not in the game.
 - quad-mccarty: staged (557 panels); 9 of 9 routes walk with the occupation shown, one of them the drop from the loft; 306000 rays from the named places, none reaches the sky (before the last two wall pieces at the stage door were added); with every wall gone no roof panel stays up; looked at from 28 software views, not in the game.
 - quad-baptist: staged (328 panels); 9 of 9 routes walk with the occupation shown, one of them through the pool; 234000 rays from the named places, none reaches the sky; with every wall gone no roof panel stays up; looked at from 32 software views, not in the game and not together with landmark-baptist.
+- quad-stops: staged (284 panels); 13 of 13 routes walk with the occupation shown; 30000 rays from the desk and the booth, none reaches the sky; with every wall and post gone no roof panel stays up; looked at from 28 software views, not in the game. The stager says the height is 2.5 m against 5.6 m in the survey: explained in NOTES.md.
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -64,9 +66,17 @@ quad-baptist:
 4. (-175.2, -20.5, 208.6) -> (-166.0, -22.0, 216.3), 9:00, clear: the north corner on the slope.
 5. (-160.3, -21.4, 224.1) -> (-159.9, -24.4, 233.6), 9:00, inside: from the lounge over the rail to the pool.
 6. (-163.7, -21.4, 219.6) -> (-157.6, -22.4, 221.7), 21:00, inside, set `occupied`: the hearth.
+
+quad-stops:
+1. (-234.0, -10.3, -80.6) -> (-241.7, -10.4, -83.0), 9:00, clear: the armadillo in tiles. Can one read the animal, do the joints flicker?
+2. (-228.5, -11.3, -102.2) -> (-236.2, -11.9, -111.7), 9:00, clear: a small stop in the hill. Do paving, kerb and road meet?
+3. (-220.7, -13.4, -152.9) -> (-214.4, -14.6, -166.8), 17:00, clear: the big stop from the road.
+4. (-230.5, -15.6, -179.0) -> (-234.7, -16.1, -190.6), 21:00, set `occupied`: the toll post. Do arms and sandbags stand right on the lanes?
+5. (-214.2, -13.8, -175.0) -> (-215.6, -14.5, -171.5), 9:00, inside: the shuttle desk.
+6. (-233.8, -15.9, -192.6) -> (-235.6, -16.6, -189.0), 21:00, inside: the booth.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
-- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty and quad-baptist as built.
+- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist and quad-stops as built.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
 - quad-hill: the survey says one storey, eaves 3.3 m, highest point 8.1 m. I built two storeys on the north-west block and one on the rest (NOTES.md).
