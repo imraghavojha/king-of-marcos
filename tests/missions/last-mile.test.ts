@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter } from '../../src/sim/vehicles.ts';
+import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { HALVES, roads, WAGONS, wagon } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, track } from '../../content/missions/11-last-mile/wheel.ts';
+import { takes } from '../../content/missions/11-last-mile/guest.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
 // The rules of the road on an empty plain: no houses, no hills, and nobody on the street who is not needed.
@@ -274,4 +276,81 @@ test('whoever sits down in the truck first has not won it back, and is put out o
   assert.equal(p.vehicle, null);
   run(g, 1.2);
   assert.equal(g.mission.acts![g.s.step].id, 'chase');
+});
+
+test('whoever takes her rides beside the car, never on it', () => {
+  for (const side of [-3, 0, 3]) {
+    const { g, truck } = owned();
+    run(g, 6, driver('river', 14));
+    put(g, truck, 'river', 300, side, 14);
+    run(g, 0.1, () => ({ moveY: 1 }));
+    g.s.counters['her/safe'] = 0;
+    g.runtime.act({ spawn: { unit: 'cavalry', at: [truck.position[0] + 2, 0, truck.position[2]], pose: 'guard', fixed: true, group: 'pack' } });
+    const v = g.s.army.view, i = v.count - 1;
+    assert.ok(takes(g.runtime as never)(i, truck), 'he takes her');
+    for (let k = 0; k < 20; k++) {
+      const right = Math.abs((v.x[i] - truck.position[0]) * Math.cos(truck.yaw) - (v.z[i] - truck.position[2]) * Math.sin(truck.yaw)), fore = Math.abs((v.x[i] - truck.position[0]) * Math.sin(truck.yaw) + (v.z[i] - truck.position[2]) * Math.cos(truck.yaw));
+      assert.ok(right > 1.7 || fore > 3.4, `${side} ${k} ${right.toFixed(1)} ${fore.toFixed(1)}`);
+      run(g, 0.1, () => ({ moveY: g.s.vehicles[0].speed < 14 ? 1 : 0 }));
+    }
+  }
+});
+
+test('whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind', () => {
+  const g = start('load');
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 5);
+  const truck = g.s.vehicles[0], p = g.s.players[0], away = () => { p.position = [truck.position[0] + 60, 0, truck.position[2] + 60]; return {}; };
+  assert.ok(heard(run(g, 16, away), 'crew/stalls'));
+  run(g, 4, away);
+  assert.ok(Math.abs(truck.speed) < 1.5, String(truck.speed));
+  // Now the other thing: she stands at the beginning of Read Street, and somebody has run ahead of her.
+  const t = track(roads.out), far = owned('gold');
+  far.g.s.counters.her = 3;
+  far.g.runtime.act({ person: 'ybarra', kind: 'neighbour', at: [t.x[60], 0, t.z[60]] });
+  for (const v of far.g.s.vehicles) v.health = 0;
+  far.g.s.counters.lifts = 6;
+  const q = far.g.s.players[0], n = 200;
+  run(far.g, 0.3, () => { q.vehicle = null; q.position = [t.x[n], 0, t.z[n]]; return {}; });
+  const to = far.g.s.objective!.target!;
+  assert.ok(nearest(t, to[0], to[2]) < n - 8, 'back along the street');
+});
+
+test('with two of them far apart the goal stays with whoever has her in the car, also when the other goes down', () => {
+  const mission = { ...mile, structures: [], acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+  const g = new Game({ seed: 5, mission: mission.id, players: [{ id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'aadin' }] }, { mission, capacity: 600 });
+  for (const v of g.s.vehicles) v.position[1] = 0;
+  g.s.counters['pack/next'] = 1e9;
+  g.s.next = 'run';
+  g.tick();
+  const truck = g.s.vehicles[0], [a, b] = g.s.players, t = track(roads.river);
+  put(g, truck, 'river', 260);
+  sit(g, truck);
+  Object.assign(g.s.counters, { lid: 1, knock: 1, stolen: 1, her: 1, 'her/car': 0 });
+  for (let k = 0; k < 200; k++) {
+    b.position = [-1101 + 50, 0, 18];
+    b.health = k % 40 < 20 ? 100 : 0;
+    a.health = 100;
+    g.tick();
+    if (k < 2) continue;
+    const to = g.s.objective!.target!;
+    assert.ok(Math.hypot(to[0] - t.x[280], to[2] - t.z[280]) < 12, `${k} ${to}`);
+  }
+});
+
+test('their truck throws you aside, it does not park on you', () => {
+  const g = start('load'), p = g.s.players[0], truck = g.s.vehicles[0];
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 3);
+  let inside = 0, longest = 0, hits = 0;
+  for (let k = 0; k < 120; k++) {
+    if (k === 30) p.position = [truck.position[0] - Math.sin(truck.yaw) * 6, 0, truck.position[2] - Math.cos(truck.yaw) * 6];
+    if (heard(run(g, 1 / 30), 'crew/brushes')) hits++;
+    inside = withinVehicle(truck, p.position[0], p.position[2], 0.2) ? inside + 1 : 0;
+    longest = Math.max(longest, inside);
+  }
+  assert.ok(hits >= 1);
+  assert.ok(longest < 3, String(longest));
 });

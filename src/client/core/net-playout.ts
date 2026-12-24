@@ -1,5 +1,6 @@
 import { TICK_DT, TICK_RATE } from '../../shared/constants.ts';
 import { Col, GONE, POS_SCALE, predictRow, ROW, RowTable, writeSoldier, yawDiff, type Channel, type StatePacket } from '../../shared/codec.ts';
+import { inOtherHands } from '../../shared/movement.ts';
 import type { PlayerId, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState, Vec3 } from '../../shared/types.ts';
 
 const TICK_MS = TICK_DT * 1000;
@@ -104,7 +105,9 @@ export class Playout {
     const mine = latest.players.find((p) => p.id === this.self);
     const players = before.players.map((p): PlayerState => {
       // The player's own state is never held back: prediction needs the newest one.
-      if (p.id === this.self) return mine ?? p;
+      // Unless somebody else moves him. Then he is shown like everybody else.
+      if (p.id === this.self && !(mine && inOtherHands(mine))) return mine ?? p;
+      if (p.id === this.self) return { ...mine!, position: this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick).position };
       return this.move('p', p, before.tick, after?.players.find((q) => q.id === p.id), after?.tick ?? 0, tick);
     });
     const vehicles = before.vehicles.map((v): VehicleState => (

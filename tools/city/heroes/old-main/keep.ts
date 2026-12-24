@@ -1,6 +1,6 @@
 // Proof that dressing a hero's rooms moved nothing. Used by places.test.ts of the houses round the Quad.
 // The first run, before any change, writes kept.json next to the model (RECORD=1). Do not record again to make a failure go away.
-// kept-rooms.json, where there is one, was recorded the same way when the rooms were done and before the stairs. Both have to hold.
+// kept-rooms.json, where there is one, was recorded the same way when the rooms were done and before the stairs. kept-stairs.json: when the first two stairs were in `build`, before the other two and the door. All have to hold.
 // Only the `panels` named in cut.json may be cut (what is `asked` is not allowed yet and stays whole), and only by the hole or door that stands there: they keep number, name, material and place.
 // Kept: every panel with its number, name, shape, material, set and what carries it; every triangle seen from outside, the glass
 // and the far model; the places in PLACES.md; the sets; the circuits; the floor under every place and doorway, and room to stand there.
@@ -19,7 +19,8 @@ import { buildHero } from '../../buildings/hero.ts';
 interface Kept { panels: Record<string, string>; carried: Record<string, string>; outside: string; triangles: number[]; places: string[]; sets: Record<string, string[]>; circuits: string[]; frame: string; stands: Record<string, [number, number, number, number, number]>; sides?: string; whole?: Record<string, Whole> }
 /** A panel before it was cut: what it is, its box in the building's axes, its opening, and its triangles seen from outside. */
 interface Whole { is: string; low: number[]; high: number[]; opening: number[] | null; tris: string[] }
-interface Cut { hidden: number[]; panels: Record<string, { hole?: number[]; door?: string }>; asked?: Record<string, { hole: number[] }> }
+const RECORDS = ['kept.json', 'kept-rooms.json', 'kept-stairs.json'];
+interface Cut { hidden: number[]; panels: Record<string, { hole?: number[]; door?: string; opening?: number[] }>; asked?: Record<string, { hole: number[] }> }
 
 export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
   const here = fileURLToPath(new URL(`../${slug}/`, import.meta.url)), root = new URL('../../../../', import.meta.url), at = (f: string) => here + f;
@@ -63,8 +64,8 @@ export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
   const tris = (i: number) => { const list: string[] = []; for (let k = solid.ranges[i * 2]; k < solid.ranges[i * 2] + solid.ranges[i * 2 + 1]; k += 3) list.push([0, 1, 2].map((q) => { const v = solid.index[k + q] * 3, X = solid.position[v], Y = solid.position[v + 1], Z = solid.position[v + 2]; return [X * C0 - Z * S0, -(X * S0 + Z * C0), Y].map((n) => (Math.round(n * 100) / 100 + 0).toFixed(2)).join(' '); }).sort().join(', ')); return list.sort(); };
   const box = (name: string): Whole => { const i = names.indexOf(name), p = all[i], { translation: [x, z, y], extras: e } = nodes[i], s = e!.size as number[], flat = p.kind === 'floor', half = flat ? [s[0] / 2, s[1] / 2, s[2] / 2] : [s[0] / 2, s[2] / 2, s[1] / 2], c = [x, -y, z]; return { is: `${i} ${p.kind} ${p.build} ${p.surface} ${p.storey} ${e!.set ?? ''}`, low: c.map((v, k) => v - half[k]), high: c.map((v, k) => v + half[k]), opening: (e!.opening as number[]) ?? null, tris: tris(i) }; };
   const now: Kept = { panels, carried, outside: sha(solid.position, solid.index, glass.position, glass.index, far.position, far.index), triangles: [solid, glass, far].map((m) => m.index.length / 3), places, sets, circuits: [...new Set(lamps.map((l) => l.circuit))].sort(), frame: sha(origin, yaw, null, footprints, replaces), stands, ...(cutNames.length && { sides: sha(names.flatMap((n, i) => (cut.panels[n] || cutNames.some((c) => n === cut.panels[c].door) || !solid.ranges[i * 2 + 1] ? [] : [n, sha(tris(i))]))), whole: Object.fromEntries([...cutNames, ...Object.keys(cut.asked ?? {})].map((n) => [n, box(n)])) }) };
-  if (process.env.RECORD === '1') { const f = existsSync(at('kept.json')) ? 'kept-rooms.json' : 'kept.json'; assert.ok(!existsSync(at(f)), 'already recorded'); writeFileSync(at(f), JSON.stringify(now, null, 0).replaceAll('","', '",\n"').replaceAll('],"', '],\n"') + '\n'); }
-  const records = ['kept.json', 'kept-rooms.json'].filter((f) => existsSync(at(f))).map((f) => [f, JSON.parse(readFileSync(at(f), 'utf8')) as Kept] as const), last = records[records.length - 1][1];
+  if (process.env.RECORD === '1') { const f = RECORDS.find((r) => !existsSync(at(r))); assert.ok(f, 'already recorded'); writeFileSync(at(f), JSON.stringify(now, null, 0).replaceAll('","', '",\n"').replaceAll('],"', '],\n"') + '\n'); }
+  const records = RECORDS.filter((f) => existsSync(at(f))).map((f) => [f, JSON.parse(readFileSync(at(f), 'utf8')) as Kept] as const), last = (records.find(([f]) => f === 'kept-rooms.json') ?? records[records.length - 1])[1];
   const spot = (l: string) => l.split('|').slice(0, 5).join('|');  // the name and where it is; the remark beside it may be written anew
 
   for (const [file, was] of records) {
@@ -75,6 +76,7 @@ export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
     });
     test(`${t}: each of them is carried by the same panels as before`, () => assert.deepEqual(Object.keys(was.carried).filter((n) => now.carried[n] !== was.carried[n] && !cut.panels[n]), []));
     test(`${t}: not one triangle has changed outside, in the glass or in the far model`, () => {
+      if (file === 'kept-stairs.json') { assert.deepEqual(now.triangles, was.triangles); assert.equal(now.outside, was.outside); return; }  // since then nothing at all, hidden or not
       assert.equal(was.outside, last.outside, 'the records disagree');
       if (last.sides) { assert.equal(now.sides, last.sides); assert.deepEqual(now.triangles.slice(1), was.triangles.slice(1)); } else { assert.deepEqual(now.triangles, was.triangles); assert.equal(now.outside, was.outside); }
     });
@@ -92,12 +94,13 @@ export async function keep(slug: string, extra: Record<string, Vec3> = {}) {
   if (last.whole && process.env.RECORD !== '1') test(`${slug}: the ${cutNames.length} panels of cut.json lost their hole or door and nothing else`, () => {
     assert.deepEqual(cutNames.filter((n) => !last.whole![n]), []);
     for (const n of cutNames) {
-      const old = last.whole![n], pieces = [n, ...'abc'.split('').map((l) => n + l)].filter((m) => names.includes(m)).map(box), { hole, door } = cut.panels[n], area = (b: Whole) => (b.high[0] - b.low[0]) * (hole ? b.high[1] - b.low[1] : b.high[2] - b.low[2]);
+      const old = last.whole![n], pieces = [n, ...'abc'.split('').map((l) => n + l)].filter((m) => names.includes(m)).map(box), { hole, door, opening } = cut.panels[n], area = (b: Whole) => (b.high[0] - b.low[0]) * (hole ? b.high[1] - b.low[1] : b.high[2] - b.low[2]);
       assert.equal(pieces[0].is, old.is, n);
       for (const p of pieces) { assert.equal(p.is.replace(/^\d+/, ''), old.is.replace(/^\d+/, ''), n); for (const k of [0, 1, 2]) assert.ok(p.low[k] > old.low[k] - 0.002 && p.high[k] < old.high[k] + 0.002, `${n} has grown`); }
       const left = pieces.reduce((s, p) => s + area(p), 0), gone = hole ? (hole[2] - hole[0]) * (hole[3] - hole[1]) : 0;
       assert.ok(Math.abs(area(old) - gone - left) < 0.03, `${n}: ${area(old).toFixed(2)} square metres, ${gone.toFixed(2)} cut, ${left.toFixed(2)} left`);
       if (hole) for (const p of pieces) assert.ok(p.high[0] < hole[0] + 0.002 || p.low[0] > hole[2] - 0.002 || p.high[1] < hole[1] + 0.002 || p.low[1] > hole[3] - 0.002, `${n} reaches into its hole`);
+      if (opening) { assert.equal(pieces.length, 1, n); assert.equal(old.opening, null); assert.deepEqual(pieces[0].opening, opening); assert.deepEqual([pieces[0].low, pieces[0].high], [old.low, old.high], `${n} has moved`); }
       if (door) assert.ok(names.includes(door) && names.indexOf(door) >= Object.keys(last.panels).length, door);
       // What is missing or new among the triangles of the outer side lies wholly inside the house, where nobody outdoors sees it.
       const before = new Set(old.tris), after = new Set(pieces.flatMap((p) => p.tris)), [x0, y0, x1, y1] = cut.hidden;

@@ -22,7 +22,7 @@ for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.starts
     total = { hangs: 0, held: 0, awake: 0, frozen: 0, stuck: 0, stacked: 0, men: 0, minutes: 0 },
     acts = new Set<string>(),
     lines: string[] = [];
-  for (const [who, seed] of [['seeker', 1], ['seeker', 2], ['runner', 1], ['backtracker', 1], ['trespasser', 1], ['jumper', 1]] as const) {
+  for (const [who, seed] of [['seeker', 1], ['seeker', 2], ['runner', 1], ['backtracker', 1], ['trespasser', 1], ['jumper', 1], ['speedrunner', 1], ['wanderer', 1]] as const) {
     const session = new Session({ mission: id, seed, players: [{ id: 0, character: 'raghav', name: '' }] }, level()),
       g = session.game;
     session.every = 1e9;

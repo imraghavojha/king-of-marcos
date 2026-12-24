@@ -71,6 +71,11 @@ function menace(g: Game, i: number, x: number, z: number) {
   const b = g.s.army.view;
   if (!quiet.has(b.anim[i])) return;
   b.yaw[i] = Math.atan2(x, z);
+  // The Lantern Brothers make no sound and no gesture.
+  if (b.flags[i] >> 5 === 5) {
+    b.anim[i] = A.idle;
+    return;
+  }
   const beat = (g.s.time + b.look[i] * 37) % 250;
   b.anim[i] = beat < 46 ? A.shout : beat < 80 ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
 }

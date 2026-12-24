@@ -15,6 +15,8 @@ function onStage(c: MissionContext, visit: (x: number, z: number, hit: (men: num
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i] && Math.abs(v.y[i] - STAGE) < 1.4) visit(v.x[i], v.z[i], (men, _, push) => wound(g, i, men, push, 'crush'));
   for (const p of g.s.players) if (p.health > 0 && Math.abs(p.position[1] - STAGE) < 1.4) visit(p.position[0], p.position[2], (_, party, push) => {
+    // Scenery bruises the people in it. It does not finish them off: see the last quarter.
+    party = Math.min(party, Math.max(0, p.health - 25));
     if (party) hurt(g, p, party, [p.position[0] - push[0], STAGE + 1, p.position[2] - push[2]]);
     p.velocity[0] += push[0]; p.velocity[2] += push[2];
   });

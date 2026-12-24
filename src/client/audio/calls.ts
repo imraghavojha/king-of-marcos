@@ -45,6 +45,12 @@ export const ANSWERS: Record<string, Call> = {
 };
 /** The phases of a band, by what their names begin with. A plan may invent new ones: then it is the drum that says that something changed. */
 export const PHASES: readonly [name: RegExp, call: Call][] = [
+  // Three hammers on a wedge, nine seconds, and the note climbs: that is how long you have.
+  [/^drive/, { beats: [['sig.wedge.drive|pick', 6]] }],
+  // Two crossbows out of cover. They shoot 1.2 s later.
+  [/^step-out/, { beats: [['sig.step.out|foot.wood', 8], ['crossbow.wind', -4, 0.1, 1.5]] }],
+  // A few of them go in, the others stay where they are.
+  [/^go$/, { beats: [['strike.shout', 5], ['mail.move', 10, 0.1], ['mail.move', 9, 0.3]] }],
   [/^(form|gather)/, { beats: [['shield.clack', 8], ['shield.clack', 6, 0.21], ['warn.pavise', 0, 0.3]], words: { boar: 'boar.order' } }],
   [/^(volley|loose|shoot|aim|draw)/, { beats: [['crossbow.wind|bow.draw', 4], ['drum.stroke.weak|shield.clack', 0, 0.05]], words: { household: 'household.order' } }],
   [/^(charge|rush|storm|run|ride)/, { beats: [['@horn', 0], ['mass.surge|crowd.roar', -4, 0.25]] }],
@@ -101,6 +107,8 @@ export class Calls {
       const last = this.said.get(name) ?? -9;
       if (mixer.now - last < 0.4) return true;
       this.said.set(name, mixer.now);
+      // Whatever they were at, they are at something else now. Hammers do not go on by themselves.
+      if (who === 'wedge') mixer.cut('sig.wedge.drive', 0.1);
       if (what === 'broken') { this.play(BROKEN, place, 0); music.relief(); mass.still(1.1, 0.25, 0.5); return true; }
       const call = PHASES.find(([test]) => test.test(what))?.[1] ?? OTHER;
       // The same order for the third time in a row needs no shouting.

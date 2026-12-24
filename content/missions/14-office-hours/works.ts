@@ -48,7 +48,8 @@ export const stored = (c: C) => c.counters['store/gone'] === undefined;
 // ---- The bell
 /** A smith runs for it when they notice somebody. Eight seconds, and he can be stopped by killing whoever stands there. */
 export function bell(c: C) {
-  if (c.id !== 'forge' || c.used('bell') || c.counters['bell/rung'] !== undefined || !c.seen || c.elapsed < 4) return;
+  // While they talk at the bench nobody runs for it, and afterwards bench.ts says what happens.
+  if (c.id !== 'forge' || c.counters['bn/begins'] !== undefined || c.used('bell') || c.counters['bell/rung'] !== undefined || !c.seen || c.elapsed < 4) return;
   if (mark(c, 'bell/seen')) c.act({ signal: 'bell/runs' });
   if (since(c, 'bell/seen') < 8 || !c.alive('bellmen')) return;
   mark(c, 'bell/rung');

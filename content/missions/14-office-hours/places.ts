@@ -17,7 +17,7 @@ export const areas = {
   // The house itself, every floor and the roof. The arcade on Woods Street belongs to it.
   ingram: polygon([[-653, 241], [-674, 239], [-695, 215], [-694, 201], [-683, 191], [-657, 213], [-635, 196], [-644, 157], [-622, 159], [-604, 170], [-601, 188], [-611, 201], [-641, 231]], 8.6, 15.2),
   court: polygon([[-683, 191], [-657, 213], [-635, 196], [-644, 158], [-660, 171]], 5.5, 3),
-  hill: polygon([[-736, 103], [-690, 103], [-668, 128], [-650, 157], [-662, 172], [-688, 197], [-704, 212], [-762, 190], [-757, 168], [-706, 163], [-700, 150], [-736, 132]], 8.5, 9),
+  hill: polygon([[-736, 103], [-690, 103], [-668, 128], [-650, 157], [-662, 172], [-688, 197], [-704, 212], [-762, 190], [-757, 168], [-731, 169], [-733, 146], [-736, 132]], 8.5, 9),
   lawn: polygon([[-733, 43], [-765, 74], [-798, 104], [-798, 118], [-740, 112], [-704, 101], [-690, 80], [-700, 52], [-712, 40]], 14.5, 6),
 // Comanche Street down to McCoy. It ends where the lawn and the hill begin, and every act has it, so that nobody finishes by a stroll.
   road: polygon([[-712, 34], [-690, 56], [-655, 80], [-625, 106], [-592, 130], [-564, 148], [-566, 176], [-598, 166], [-606, 152], [-640, 144], [-666, 126], [-689, 101], [-689, 80], [-699, 52]], 8, 11),
@@ -55,6 +55,8 @@ export const areas = {
   lawnDoor: spot([-616, 0.4, 164], 7, 4),
   forge: spot([-655.97, -5.07, 228.5], 5),
   bench: spot([-650, -5.07, 220.4], 2),
+  /** The open floor between the forge and the bench, where the crane sets them down. The talk begins here, see bench.ts. It ends short of the walls: nobody starts it from the arcade. */
+  shop: spot([-652.4, -5.07, 226.7], 6.3),
   printers: spot([-645.13, -5.07, 219.63], 2.5),
   bell: spot([-629.92, -5.07, 206.33], 2),
   receiving: spot([-675.1, -5.07, 221.2], 4),
@@ -124,7 +126,7 @@ export const porchYaw = PORCH;
 // Two flights a storey: the first climbs towards the west, the second back towards the east, 1.5 m wide each.
 const FLOORS = [-1.4, 3, 7.4, 11.8, 16.2, 20.6];
 /** One railing beside a flight: its line in z, height at the west and at the east end. */
-export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
+export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.29, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
 const WEST = -796.35, EAST = -793.05;
 const railing: Panel[] = RAILS.flatMap(({ z, west, east }) =>
   [0.125, 0.375, 0.625, 0.875].map((t): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [WEST + (EAST - WEST) * t, west + (east - west) * t + 0.52, z], half: [0.43, 0.56, 0.035], yaw: 0, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null })));

@@ -9,7 +9,7 @@ import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
-import { newMotion } from '../shared/movement.ts';
+import { onGrid, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
@@ -25,6 +25,7 @@ import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
+import { leaveLanes, takeLanes } from './lanes.ts';
 import './groups/index.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
@@ -35,8 +36,9 @@ import { interact, inventory, playerTick } from './players.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
-import { drive, exit, parkedFootprints } from './vehicles.ts';
+import { enter, drive, exit, parkedFootprints } from './vehicles.ts';
 import { World } from './world.ts';
+import { Walls } from './panels.ts';
 export { emptySoldiers } from './state.ts';
 export type {
   Mission,
@@ -119,6 +121,7 @@ export class Game implements Sim {
   land!: Land;
   events: SimEvent[] = [];
   private checkpoint?: Checkpoint;
+  private walls: Walls;
   private restored = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
   private roster = new Map<number, Member>();
@@ -137,6 +140,7 @@ export class Game implements Sim {
       opts.ground && 'byteLength' in opts.ground ? loadHeight(opts.ground) : opts.ground,
       this.mission.ladders,
     );
+    this.walls = new Walls(this.world, opts.cityIndex);
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
     this.s.difficulty = config.difficulty ?? 'regular';
@@ -203,7 +207,9 @@ export class Game implements Sim {
     if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
     this.roster.set(member.id, member);
     const own = s.time ? undefined : this.mission.starts?.[i];
-    const [x, y, z] = own ?? (s.time && s.players.length ? s.players[0].position : this.mission.start);
+    // Whoever comes later comes to a friend who is on his feet, or into the car if they are driving. On the road he would only see them leave.
+    const friend = s.time ? (s.players.find((q) => q.health > 0 && q.vehicle !== null) ?? s.players.find((q) => q.health > 0) ?? s.players[0]) : undefined;
+    const [x, y, z] = own ?? friend?.position ?? this.mission.start;
     const yaw = this.mission.yaw ?? 0,
       side = i % 2 ? 1 : -1;
     let X = own ? x : x + side * Math.ceil(i / 2) * 1.22;
@@ -238,6 +244,7 @@ export class Game implements Sim {
     });
     s.kit.push(inventory([...guns], yaw));
     recall(this, member.id, member.habits ?? this.mission.habits);
+    if (friend && friend.vehicle !== null) enter(this, s.players[i]);
     return true;
   }
   leave(id: number) {
@@ -275,6 +282,7 @@ export class Game implements Sim {
     this.world.hp = this.s.hp;
     this.world.hiddenHp = this.s.hiddenHp;
     this.world.restoreFalls(this.s.falls);
+    this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
@@ -289,6 +297,21 @@ export class Game implements Sim {
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
     this.events.length = 0;
     this.restored = true;
+  }
+  /**
+   * Thirty places in the missions put somebody somewhere, and each would have to say so, or online his own machine shows him the jump.
+   * So whoever is further away than any step or fall could take him is told here.
+   */
+  private unsaid(before: { id: number; seat: number | null; at: Vec3 }[]) {
+    for (const { id, seat, at } of before) {
+      const i = this.playerIndex(id), p = this.s.players[i];
+      if (!p || p.vehicle !== seat) continue;
+      const steps = Math.max(1, this.s.kit[i].moves?.length ?? 1);
+      // In a car he may change seats. What counts is where the car is.
+      const [x, y, z] = (seat === null ? p : this.s.vehicles[seat]).position;
+      if (Math.hypot(x - at[0], y - at[1], z - at[2]) < 1.3 + 1.2 * steps) continue;
+      if (!this.events.some((e) => e.type === 'brought' && e.player === id)) this.events.push({ type: 'moved', player: id });
+    }
   }
   warnFall(building: number, panels: number[], position: Vec3, seed: number) {
     this.s.falls.push({ at: this.s.time + 30, building, panels, seed });
@@ -370,6 +393,7 @@ export class Game implements Sim {
     }
     s.time++;
     s.noise = 0;
+    const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     heaveTick(this);
@@ -390,6 +414,7 @@ export class Game implements Sim {
       armyTick(this);
       stayAboard(this);
     }
+    leaveLanes(this);
     waterTick(this);
     if (!s.openingHold) {
       habitsTick(this);
@@ -411,6 +436,7 @@ export class Game implements Sim {
     if (this.mission.acts) actTick(this);
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
+    takeLanes(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
@@ -437,6 +463,10 @@ export class Game implements Sim {
       for (const k of s.kit) k.self = true;
       this.checkpoint = this.save();
     }
+    this.unsaid(before);
+    // Others have moved them since their step.
+    for (const p of s.players) onGrid(p);
+    this.walls.check(this.events, s.heroSets);
     for (let i = 0; i < s.players.length; i++) s.players[i].use = interact(this, s.players[i], s.kit[i]);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;

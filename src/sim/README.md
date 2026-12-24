@@ -112,6 +112,8 @@ For populations and directors: set `army.calm[i] = 1` for a man who should look 
 
 ## How soldiers fight
 
+Each contingent has a way of its own, see [MANNERS.md](MANNERS.md) and [manner.ts](manner.ts). It comes before **Front**, **A few** and **Shield wall** below, which hold for men without a contingent.
+
 Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 'regular' (when left out) or 'hard':
 
 | | easy | regular | hard |
@@ -171,9 +173,15 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 [lookout.ts](lookout.ts). Men with `army.skyward` (from `{ orders: group, lookUp: 3 }` or an answer) shade their eyes and look along the roofs while they stand. Who sees a player more than 2.2 m above him points at him for 2.8 s and sends `mission` with phase `lookout/points` and `at`; those within 12 m turn and look up too. Then the troop does without an arm for 7 s. Animations `spot` and `point`.
 
+## Nobody walks in somebody else
+
+[lanes.ts](lanes.ts). Whoever moves men in poses 7 and 8 along a way (a patrol, a march, a flight, a mission's own mover) puts them on their line in every tick, so two groups on one line would overlap. Each man has a lane beside it, up to 0.95 m, or falls back where there is no room. `leaveLanes()` takes that off before habits, director and acts run, `takeLanes()` puts it on afterwards. A mover need know nothing of it, as long as it runs between the two.
+
 ## Nobody walks on the spot
 
-`balk()` in [recovery.ts](recovery.ts). Who gets nowhere for a second stops moving his legs. After two and a half he gives up, shouts or stands for a while, and tries another way (`army.balked`). After three times in one place, unseen, he is put back on the map. Right under or over a player with no way there, he steps back until he can see him, points, shouts and throws (`army.aloof`). `tests/sim/stuck.ts` counts such men in all missions, with bots.
+A man who is stopped goes on along the wall that stopped him ([slide.ts](slide.ts)), at whatever angle it stands: `world.blocked()` leaves its box in `world.stopped`. In a doorway he goes on through the wall instead. Only then come x and z, and last the diagonals.
+
+`balk()` in [recovery.ts](recovery.ts). Who gets nowhere for a second stops moving his legs. After two and a half he gives up, shouts or stands for a while, and tries another way (`army.balked`). After three times in one place, unseen, he is put back on the map. Right under or over a player with no way there, he steps back until he can see him, points, shouts and throws (`army.aloof`). `tests/sim/stuck.ts` counts such men in all missions, with bots. `hangs` there are whole seconds in which every step of an awake man was refused.
 
 ## Far ranks
 

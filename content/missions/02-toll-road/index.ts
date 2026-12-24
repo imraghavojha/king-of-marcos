@@ -1,15 +1,17 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, remains, spears, strays, truck, wedged } from './road.ts';
+import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
+import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { volley } from './volley.ts';
+import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
 import { offIt } from './bands.ts';
 import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
-import { afterwards, big, moment, shy, wayOut } from './moment.ts';
+import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
 type C = MissionContext;
@@ -86,9 +88,20 @@ const gateBeacon = (c: C) => {
   if (c.counters.towing !== undefined) return 'gate';
   return c.prop('hook')?.active || c.players.some((p) => p.vehicle !== null) ? 'hook' : 'windlass';
 };
+/** Where each act ends, for whoever is furthest along. */
+const ends: Record<string, Vec3> = { line: deck(0, 0), strip: areas.dining.center as Vec3, gate: GATE, out: areas.span.center as Vec3, motel: areas.court.center as Vec3 };
+/** There is one marker for all of them, and it goes by whoever is furthest along. With the first in the list it led one player off the ramp, because another one was still in town. */
+const foremost = (c: C) => {
+  const far = (p: C['players'][number]) => {
+    const [x, , z] = ends[c.id] ?? ends.motel;
+    return Math.hypot(p.position[0] - x, p.position[2] - z) - (c.id === 'out' && (onRamp(p.position) || p.position[1] > -21) ? 1000 : 0);
+  };
+  const up = standing(c), was = up.find((p) => p.id === c.counters['way/who']), best = up.reduce<typeof was>((a, p) => (a && far(a) <= far(p) ? a : p), was);
+  return best && was && far(was) - far(best) < 25 ? was : best;
+};
 /** Down the middle of the interstate, fifty metres at a time: at its sides stand dead cars, and a marker far ahead leads right into them. */
 const lanes = (c: C): Vec3 | string => {
-  const p = c.players.find((q) => q.health > 0)?.position;
+  const p = foremost(c)?.position;
   if (!p || p[1] < -30) return 'toll';
   const x = p[0] - 2575.7, z = p[2] + 424, side = 0.786 * x + 0.619 * z, next = Math.floor((along(p) - 22) / 50) * 50;
   // Under the beam it goes on: the act ends behind it, not on the spot.
@@ -97,7 +110,7 @@ const lanes = (c: C): Vec3 | string => {
 };
 /** Off the bridge: along it to where both decks are one road again, and there down the grass. The sign lies straight across the rail, and a truck stays hanging in that. */
 const down = (c: C): Vec3 | null => {
-  const first = c.players.find((q) => q.health > 0), p = first?.position;
+  const first = foremost(c), p = first?.position;
   // On foot, under the bridge is nearer.
   if (!p || (c.id !== 'strip' && (c.id !== 'gate' || first.vehicle === null)) || p[1] < -28 || p[0] < 2492 || !onDeck(p) && p[0] > 2560) return null;
   const side = 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424);
@@ -105,7 +118,7 @@ const down = (c: C): Vec3 | null => {
 };
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
 const stretch = (c: C): Vec3 | null => {
-  const who = c.players.find((q) => q.health > 0), p = who?.position;
+  const who = foremost(c), p = who?.position;
   if (!p) return null;
   // Up there already, from the ramp or over their own gangway.
   if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
@@ -142,6 +155,7 @@ const inPlace = (c: C) => c.inside('dining') || c.used('bar');
 const always: Beat[] = [
   alive('gate', gate),
   alive('caltrops', caltrops),
+  alive('trodden', trodden),
   alive('wedged', wedged),
   alive('spears', spears),
   alive('remains', remains),
@@ -150,7 +164,11 @@ const always: Beat[] = [
   alive('convoy', convoy),
   alive('load', load),
   alive('strays', strays),
+  alive('patrols', through),
+  alive('life', life),
+  alive('foremost', (c) => { const p = foremost(c); if (p) c.counters['way/who'] = p.id; }),
   alive('shy', shy),
+  alive('fell', fell),
   alive('offIt', (c) => offIt(game(c))),
   { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
   { id: 'told', when: (c) => calmly(c) && since(c, 'freed') > 4.4 && !open(c) && mark(c, 'said/walt2'), actions: [lines.walt2] },
@@ -177,10 +195,13 @@ export default {
   yaw: SOUTH,
   areas,
   course,
-  structures: [barrier, closed, queue],
+  structures: [barrier, closed, queue, camp, parked],
+  ladders,
+  // Four flat sheets on poles. Ours is in camp.ts.
+  heroSets: { 'strip-tapo': { camp: false } },
   objectives: [],
   setup: [
-    { weather: 'rain', hour: 17.78 },
+    { weather: 'rain', hour: clock(17, 10) },
     { vehicle: 'pickup', at: truckAt, yaw: SOUTH, tag: 'truck' },
     // What was taken as toll. The keys are in the dining room, but these two belong to people who are there.
     { vehicle: 'suburban', at: [2411, -29.1, -386], yaw: -1.9, tag: 'one' },
@@ -195,6 +216,7 @@ export default {
     ...[-5.4, -3.2, -1.1, 1.1, 3.2, 5.4].map((side): Action => ({ spawn: { unit: 'crossbowman', at: deck(side, 30.2), group: 'bows', yaw: NORTH, pose: 'guard', fixed: true } })),
     ...[-22.5, 0, 6].map((side): Action => ({ spawn: { unit: 'sergeant', at: deck(side, 32.2), group: piece(deck(side, 34)), yaw: NORTH, pose: 'guard', fixed: true } })),
     ...nothingYet,
+    ...lifeClosed,
     host(-6, 338, 90), host(6, 338, 90), host(0, 352, 90),
     // One who carries the colours or gives the orders for every thirty.
     ...Array.from({ length: 10 }, (_, i): Action => ({ spawn: { unit: i % 2 ? 'sergeant' : 'bearer', at: deck(-9 + (i % 5) * 4.5, 329 + (i > 4 ? 10 : 0), -28.2), group: 'host', yaw: SOUTH, pose: 'guard', fixed: true } })),
@@ -204,6 +226,7 @@ export default {
     { spawn: { unit: 'sergeant', at: [PIER_AT, TOP, Z], group: 'pier', yaw: EAST, pose: 'guard', fixed: true } },
     // Parked on the ramp, nose up, with room to pass it.
     { vehicle: 'pickup', at: rampAt(73, 2.9), yaw: Math.PI / 2, tag: 'spare' },
+    ...lifeSetup,
     { setProp: 'hook', active: false },
     { reward: 'brick', at: deck(6.4, 82, -26) },
     { reward: 'propane', at: deck(5.6, 80, -26) },
@@ -224,6 +247,7 @@ export default {
   props: [
     { id: 'bar', at: 'bar', via: 'use', radius: 2.4, work: 1.2, actions: [cue('bar/off')] },
     ...loads,
+    ...lifeProps,
     { id: 'hook', at: HOOK, via: 'use', radius: 2.4, actions: [] },
     { id: 'windlass', at: [2554.6, -30.6, -411], via: 'use', radius: 2.4, work: 6, actions: [cue('windlass/turned')] },
     { id: 'pumps', at: [2708.6, -30.6, -373.1], via: 'shot', radius: 1.3, actions: [] },
@@ -283,12 +307,11 @@ export default {
       region: everywhere,
       // From far away the sign, close up the door under it.
       beacon: (c) => down(c) ?? (c.near('bar', 45) ? 'bar' : 'sign'),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.84 }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
         { id: 'lot', kind: 'camp', at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
         { id: 'penned', kind: 'looters', at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
-        { id: 'washer', kind: 'looters', at: 'washer', count: [2, 3, 3, 4], units: ['looter', 'crossbowman'], contingent: 'redBoar' },
         { id: 'inn', kind: 'patrol', at: 'innLot', count: [4, 5, 6, 7] },
         { id: 'corner', kind: 'guard', at: 'frontage', count: [3, 4, 5, 5], units: ['pavise', 'crossbowman', 'levy'], contingent: 'redBoar' },
         { id: 'fires', kind: 'camp', at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },
@@ -313,7 +336,7 @@ export default {
       goal: 'Open the gate',
       region: everywhere,
       beacon: (c) => down(c) ?? gateBeacon(c),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.88 }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 28) }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
         // What is left of the wall sees no way down to them, and goes to the ramp.
         ...['wallLeft', 'wallMiddle', 'wallRight', 'bows'].map((group): Action => ({ group, pose: 'flee' }))],
       pressure: { limit: 11, rest: [18, 28], mix: push },
@@ -334,12 +357,12 @@ export default {
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
       beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.94 }, { reward: 'ammo', at: 'corner' }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: 'corner' }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
-        { id: 'cornermen', kind: 'guard', at: 'corner', count: [4, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
-        { id: 'stores', kind: 'camp', at: 'pumps', count: [6, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
-        { id: 'shop', kind: 'looters', at: 'store', count: [3, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
-        { id: 'drive', kind: 'patrol', at: 'drive', count: [3, 4, 5, 6] },
+        { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
+        { id: 'stores', kind: 'camp', at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
+        { id: 'shop', kind: 'looters', at: 'store', count: [2, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
+        { id: 'drive', kind: 'patrol', at: 'drive', count: [2, 4, 5, 6] },
         { id: 'stables', kind: 'horses', at: 'stores', count: [2, 2, 3, 4], contingent: 'orsola' },
       ],
       pressure: { limit: 11, rest: [16, 26], mix: push },
@@ -350,14 +373,17 @@ export default {
         { id: 'late', when: (c) => c.elapsed > 0.2 && (!open(c) || !freed(c)), actions: [lines.late] },
         catchUp,
         // The first of them are over already.
-        { id: 'down', when: (c) => !c.big, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'manAtArms' : 'levy', at: rampAt(44 + i, side), count: 2, group: 'down', yaw: EAST, pose: 'guard' } })) },
+        { id: 'down', when: (c) => !c.big, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'manAtArms' : 'levy', at: rampAt(44 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
+        // Somebody alone meets half of them, and one rider instead of three.
+        { id: 'downToo', when: (c) => !c.big && c.players.length > 1, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'levy' : 'manAtArms', at: rampAt(46.5 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
         alive('deck', moment),
         alive('truck', tough),
+        alive('shies', shies),
         alive('volley', (c) => (!c.big || c.big === 'groans' || c.big === 'gives' ? exit(c) : ['climb', 'slips', 'hand'].includes(c.big) && across(c))),
         alive('foot', (c) => {
           if (c.near('foot', 9)) mark(c, 'ramp/foot');
           // Stair or ramp: they lie on opposite sides, so whoever has been sent to one of them is not sent to the other for every step to and fro.
-          const p = c.players.find((q) => q.health > 0);
+          const p = foremost(c);
           if (p && p.vehicle === null && p.position[0] > 2600 && p.position[0] < 2664) c.counters['way/stair'] = 1;
           else if (!p || p.vehicle !== null || p.position[0] > 2700) delete c.counters['way/stair'];
         }),
@@ -366,7 +392,8 @@ export default {
         { id: 'keys', gap: 4, when: (c) => !riding(c) && !c.big && c.elapsed > 8 && freed(c), actions: [lines.keys] },
         { id: 'works', when: (c) => c.elapsed > 9 && !c.big && !!c.near('corner', 70), actions: [builders('store')] },
         { id: 'flank', when: (c) => c.elapsed > 26 && !c.big && c.players.length > 1, actions: [wall(5, 2, 'eastMouth', true)] },
-        { id: 'chasers', when: (c) => since(c, 'convoy') > 7 && !c.big, actions: [send(['cavalry', 'cavalry', 'cavalry'], 'eastMouth', 'chase', true)] },
+        { id: 'chasers', when: (c) => since(c, 'convoy') > 7 && !c.big, actions: [send(['cavalry'], 'eastMouth', 'chase', true)] },
+        { id: 'chasersToo', when: (c) => since(c, 'convoy') > 8 && !c.big && c.players.length > 1, actions: [send(['cavalry', 'cavalry'], 'eastMouth', 'chase', true)] },
       ],
       nudge: (c) => (c.big ? [] : [lines.idleRamp]),
       done: (c) => c.id === 'out' && c.big === 'over',
@@ -378,6 +405,7 @@ export default {
       // Only over the ramp. Nobody hears the end of it before he has been on it.
       enter: 'done',
       breath: 35,
+      arrive: [{ weather: 'rain', hour: clock(17, 50) }],
       beacon: (c) => (c.id === 'motel' && stretch(c)) || 'court',
       // Quiet as soon as the cars are in. Somebody who hides here before that has them brought to him.
       beats: [
@@ -390,7 +418,7 @@ export default {
         // The column stands at the other side of the gap and looks across. Once nobody can see it any more, it is only weight.
         { id: 'column', once: false, when: (c) => c.elapsed % 5 < 0.05 && (dismiss(c, 95, 'column'), false), actions: [] },
         { id: 'exit', when: (c) => c.elapsed > 1.5, actions: [lines.stand] },
-        { id: 'scene', when: (c) => settled(c) && !!c.near('court', 24) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: 18.12 }, cue('film/tray')] },
+        { id: 'scene', when: (c) => settled(c) && !!c.near('court', 24) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: clock(18, 0) }, cue('film/tray')] },
         { id: 'calm', when: (c) => since(c, 'scene') > 0.1 && (calm(c), true), actions: [] },
         { id: 'count', when: (c) => since(c, 'scene') > 2.5, actions: [lines.count] },
         { id: 'who', when: (c) => since(c, 'scene') > 7, actions: [lines.outside] },

@@ -18,6 +18,17 @@ export const walks = {
     { to: [1330.17, -181.19] },
     { wait: 3, look: [1245.89, -27.21, -188.14] },
   ],
+  // Mission 14, the talk at the bench: honest answers, one look at the tank while the master's back is turned, the gun on the right, a nod.
+  // --mission 14-office-hours --query act=forge
+  bench: [
+    { to: [-652.1, 225.6] }, { hears: 'Are you smiths', look: [-651.6, -3.5, 222.4] }, { wait: 1.6, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
+    { hears: 'for my scholar', look: [-651.6, -3.5, 222.4] }, { wait: 1.4, look: [-651.6, -3.5, 222.4] }, { shake: 1.9, look: [-651.6, -3.5, 222.4] },
+    { hears: 'look left', look: [-650, -3.6, 220.4] }, { wait: 2.4, look: [-650, -3.6, 220.4] }, { wait: 1.5, look: [-654.3, -3.9, 225.1] },
+    { hears: 'I was gone', look: [-650, -3.6, 220.4] }, { wait: 1.6, look: [-650, -3.6, 220.4] }, { shake: 1.9, look: [-650, -3.6, 220.4] },
+    { hears: 'Look at the handle', look: [-650, -3.6, 220.4] }, { wait: 1, look: [-648.3, -4.2, 223.9] }, { to: [-649.6, 224.9] }, { press: 128, times: 3, look: [-648.3, -4.2, 223.9] },
+    { wait: 0.8, look: [-650, -4.2, 222.4] }, { press: 128, times: 3, look: [-650, -4.2, 222.4] }, { hears: 'You’re sure', look: [-650, -3.6, 220.4] }, { wait: 2, look: [-650, -3.6, 220.4] }, { nod: 1.9, look: [-650, -3.6, 220.4] },
+    { wait: 5, look: [-652.5, -3.9, 222.5] }, { to: [-654, 231.5] }, { to: [-654.4, 239] }, { to: [-655, 247] }, { wait: 6, look: [-655, -4, 228] },
+  ],
   balcony: [
     { wait: 0.3 }, { to: [3518.35, -294.2] }, { to: [3519.55, -293.25] }, { to: [3521.02, -294.67] }, { to: [3519.98, -295.9] }, { to: [3518.47, -297.36] }, { to: [3518.21, -298.53] }, { to: [3517.1, -299.75] },
     { wait: 6, look: [3501.2, -31.4, -316.2] }, { wait: 5, look: [3509.6, -24.0, -291.1] }, { wait: 6, look: [3460, -30, -411] },
@@ -46,6 +57,13 @@ export function walker(steps) {
     if (Math.abs(far - (w.far ?? 99)) > 0.02 || turn.off > 1.1) { w.far = far; w.still = 0; } else w.still = (w.still ?? 0) + 1 / 30;
     if (w.still > 0.5) { side = Math.floor(w.still / 0.9) % 2 ? -1 : 1; moveY *= 0.4; }
     if (far < 0.35 || w.t > 16) { if (w.t > 16) w.stuck++; w.n++; w.t = 0; }
-  } else { if (s.look) turn = turnTo(...s.look, 0.045); if (w.t > (s.wait ?? s.times / 2)) { w.n++; w.t = 0; } }
+  } else {
+    if (s.look) turn = turnTo(...s.look, 0.045);
+    // A head that answers: three swings a second, on top of where he looks. The speed of the swing, not its place, goes into the input.
+    const swing = s.nod || s.shake ? Math.cos(w.t * 7.5) * 0.05 : 0; if (s.nod) turn.pitch = swing * 0.8; if (s.shake) turn.yaw = swing * 1.3;
+    // Until somebody has said it, at most forty seconds.
+    const done = s.hears ? w.t > 40 || [...document.querySelectorAll('#ui *')].some((e) => e.children.length === 0 && e.textContent.includes(s.hears)) : w.t > (s.nod ?? s.shake ?? s.wait ?? s.times / 2);
+    if (done) { if (s.hears && w.t > 40) w.stuck++; w.n++; w.t = 0; }
+  }
   g.input.scripted = { moveX: side, moveY, yaw: turn.yaw, pitch: turn.pitch }; return `${w.n}${w.stuck ? ` stuck ${w.stuck}` : ''}`;
 }

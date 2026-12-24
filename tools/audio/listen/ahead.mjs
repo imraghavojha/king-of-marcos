@@ -1,0 +1,11 @@
+// Looks at the branches of the mission authors, so that their signals have a sound before they come into `build`.
+// node --experimental-strip-types --no-warnings tools/audio/listen/ahead.mjs FOLDER       FOLDER/<branch>/ holds src and content of cloud/<branch>, from git archive
+import fs from 'node:fs';
+import { signals } from './known.mjs';
+const dir = process.argv[2], WHO = { '02': 'toll-road', '03': 'dine-in', '05': 'lake-court', '06': 'lake-court', '07': 'high-water', '08': 'command-performance', '09': 'top-down', 10: 'epiphany' }, out = {};
+for (const [m, branch] of Object.entries(WHO).sort()) {
+  const at = `${dir}/${branch}/content/missions/`, id = fs.readdirSync(at).find((f) => f.startsWith(m)), mission = await (await import(`${at}index.ts`)).loadMission(id);
+  const names = Object.fromEntries(signals(fs.readFileSync(at + 'SIGNALS.md', 'utf8')).filter((s) => s[0] === m).map((s) => [s[1], s[2]]));
+  out[m] = { signals: names, places: [...new Set([...Object.keys(mission.areas), ...(mission.props ?? []).map((p) => p.id), ...(mission.course?.pieces ?? []).map((p) => '@' + p.id)])] };
+}
+fs.writeFileSync(new URL('ahead.json', import.meta.url), JSON.stringify(out, null, 0).replace(/("\d\d":)/g, '\n$1') + '\n'); console.log(Object.entries(out).map(([m, o]) => `${m}: ${Object.keys(o.signals).length} signals, ${o.places.length} places`).join('\n'));

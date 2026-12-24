@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Game } from '../../src/sim/index.ts';
+import type { Action, Mission, MissionContext } from '../../src/sim/mission.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
+import { bench, ended, LAY, MASTER, off, PROOF, rule, stands, TANK, things, words } from '../../content/missions/14-office-hours/bench.ts';
+
+// Mission 14, the workshop rule, in the real house. One test for every way it can go.
+const level = await levelFor('14-office-hours'), CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
+/** With the scene in it, whether or not the mission has it already. */
+function withBench(m: Mission): Mission {
+  if (m.props?.some((p) => p.id === 'proof')) return m;
+  return { ...m, setup: [...(m.setup ?? []), ...off] as Action[], props: [...(m.props ?? []), ...things], acts: m.acts!.map((a) => (a.id === 'forge' ? { ...a, big: rule, beats: [...a.beats!, { id: 'bench', when: (c: MissionContext) => (bench(c), false), actions: [] }] } : a)) };
+}
+const ctx = (g: Game) => g.runtime as unknown as MissionContext;
+const said = (e: SimEvent[], phase: string) => e.some((x) => x.type === 'mission' && x.phase === phase), line = (e: SimEvent[], w: { line: string }) => e.some((x) => x.type === 'line' && x.id === w.line);
+type Head = 'nod' | 'shake' | 'still';
+interface Way { say?(ask: string): Head; /** Shows the prisoner the gun as soon as it can be taken. */ shows?: true; look?(g: Game): Vec3 | null; buttons?(g: Game): number; until?(e: SimEvent[], g: Game): boolean }
+function start(players = 1, seed = 3) {
+  const o = level(), g = new Game({ seed, mission: '14-office-hours', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, { ...o, mission: withBench(o.mission) });
+  g.runtime.act({ goto: 'forge' });
+  g.s.players.forEach((p, i) => { p.position = [...stands[i]] as Vec3; p.velocity = [0, 0, 0]; });
+  return g;
+}
+const face = (p: { position: Vec3 }, at: Vec3) => { const dx = at[0] - p.position[0], dz = at[2] - p.position[2]; return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(at[1] - p.position[1] - 1.6, Math.hypot(dx, dz)) }; };
+/** Everybody stands, looks at the master, and does what `way` says. Only the first player answers and carries. */
+function play(g: Game, seconds: number, way: Way = {}) {
+  const all: SimEvent[] = []; let ask = '', asked = -999;
+  for (let k = 0; k < seconds * 30; k++) {
+    g.s.players.forEach((p, i) => {
+      if (p.health > 0) p.health = 100;
+      const t = g.s.time - asked, talk = i ? 'still' : (way.say?.(ask) ?? 'still'), to = (!i && way.look?.(g)) || ([MASTER[0], -3.6, MASTER[2]] as Vec3);
+      let { yaw, pitch } = face(p, to), buttons = (!i && way.buttons?.(g)) || 0, moveY = 0;
+      const goal = !i && way.shows && !ended(ctx(g)) ? (g.runtime.prop('lay')?.active ? LAY : g.runtime.prop('proof')?.active && (ctx(g).counters['bn/ask'] ?? 0) > 2 ? PROOF : null) : null;
+      if (goal && !(ask === 'come')) {
+        const far = Math.hypot(goal[0] - p.position[0], goal[2] - p.position[2]); ({ yaw, pitch } = face(p, goal));
+        if (far > 1.5) moveY = 0.5; else buttons |= Button.use;
+      } else if (ask && t > 60 && t < 130) { if (talk === 'nod') pitch += Math.sin((t - 60) / 4) * 0.2; if (talk === 'shake') yaw += Math.sin((t - 60) / 4) * 0.3; }
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch, buttons, weaponSlot: 0 });
+    });
+    const now = g.tick().events; all.push(...now);
+    for (const e of now) if (e.type === 'line') for (const id of ['smiths', 'sent', 'missed', 'come'] as const) if (e.id === words[id].line) { ask = id; asked = g.s.time; }
+    if (way.until?.(all, g)) break;
+  }
+  return all;
+}
+const over = (_: SimEvent[], g: Game) => !!ended(ctx(g)), honest = (ask: string): Head => (ask === 'come' ? 'nod' : 'shake');
+const act = (g: Game) => g.s.objective?.id;
+
+test('weapons go down on both sides, and nobody is hurt while they talk', () => {
+  const g = start(); play(g, 3);
+  assert.equal(g.s.weaponsLowered, true); assert.equal(ctx(g).big, 'rule');
+  g.s.players[0].health = 100; const e = play(g, 12); assert.ok(!e.some((x) => x.type === 'playerHurt'), 'nobody strikes'); assert.equal(ctx(g).big, 'talk');
+});
+test('an honest answer, the gun on the bench, a nod: the shop empties, the printers are dead, and no bell rings', () => {
+  const g = start(), e = play(g, 100, { say: honest, shows: true, until: over });
+  assert.equal(ended(ctx(g)), 'won'); assert.ok(said(e, 'bench/laid') && line(e, words.notches));
+  assert.ok(g.s.time / 30 < 95, `${(g.s.time / 30).toFixed(0)} s`);
+  const f = play(g, 16); assert.ok(line(f, words.out) && ctx(g).used('printers') && ctx(g).used('chain')); assert.ok(said(f, 'boiler/burst')); assert.ok(!said([...e, ...f], 'bell/rung')); assert.equal(act(g), 'store');
+});
+test('a look at the tank is a question first, and the second look opens it, with half the time to get out', () => {
+  const g = start(), look = (h: Game) => (ctx(h).big === 'talk' ? TANK : null), e = play(g, 60, { look, until: over });
+  assert.ok(line(e, words.over), 'he asks first'); assert.equal(ended(ctx(g)), 'caught');
+  const at = g.s.time, f = play(g, 12, { until: (x) => said(x, 'boiler/burst') }); assert.ok(said(f, 'boiler/burst')); const left = (g.s.time - at) / 30; assert.ok(left > 3 && left < 6.5, `${left.toFixed(1)} s`);
+});
+test('a glance to the left and back costs nothing', () => {
+  const g = start(), e = play(g, 14, { look: (h) => (ctx(h).big === 'talk' && h.s.time % 150 < 14 ? TANK : null) }); assert.ok(!line(e, words.over)); assert.equal(ended(ctx(g)), '');
+});
+test('whoever draws has the fight of before, and the bell with it', () => {
+  const g = start(), e = play(g, 30, { buttons: (h) => (ctx(h).big === 'talk' ? Button.fire : 0), until: over });
+  assert.equal(ended(ctx(g)), 'drawn'); const f = play(g, 3); assert.ok(said([...e, ...f], 'bell/rung')); assert.equal(g.s.weaponsLowered, false); assert.ok(g.runtime.prop('chain')!.active, 'the prisoner still has to be freed');
+});
+test('nobody says anything: he has patience three times', () => {
+  const g = start(); play(g, 100, { until: over }); assert.equal(ended(ctx(g)), 'silent'); play(g, 5); assert.equal(ctx(g).big, 'over'); assert.equal(g.s.weaponsLowered, false);
+});
+test('a kind lie, and no word when it matters: the prisoner stays', () => {
+  const g = start(); play(g, 100, { say: (ask) => (ask === 'missed' ? 'nod' : ask === 'come' ? 'shake' : 'shake'), shows: true, until: over }); assert.equal(ended(ctx(g)), 'stays');
+});
+test('the chain while his back is turned is free, and while he watches it is not', () => {
+  const at: Vec3 = [-650, -4, 220.4], to = (g: Game) => { g.s.players[0].position = [-650.6, -5.07, 221.2]; return at; };
+  const a = start(); play(a, 60, { say: honest, look: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time + 100 || ctx(h).work('chain') > 0 ? to(h) : null), buttons: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time ? Button.use : 0), until: over }); assert.equal(ended(ctx(a)), 'won');
+  const b = start(), e = play(b, 60, { look: (h) => (ctx(h).big === 'talk' ? to(h) : null), buttons: (h) => (ctx(h).big === 'talk' ? Button.use : 0), until: over }); assert.ok(line(e, words.hand)); assert.equal(ended(ctx(b)), 'silent'); assert.ok(said(e, 'bell/rung'));
+});
+test('four people: one answers, one carries, and it can be won', () => {
+  const g = start(4);
+  play(g, 90, { say: honest, shows: true, until: over }); assert.equal(ended(ctx(g)), 'won');
+});
+test('save and restore in the middle of it: the same talk goes on', () => {
+  const g = start(); play(g, 21, { say: honest }); assert.equal(ctx(g).big, 'talk'); const saved = g.save();
+  const print = () => JSON.stringify([g.s.players[0].position.map((v) => +v.toFixed(3)), ctx(g).big, Object.entries(g.s.counters).filter(([k]) => k.startsWith('bn/'))]);
+  play(g, 8); const first = print(); g.restore(saved); play(g, 8); assert.equal(print(), first);
+});
+test('out of the door in the middle of it: that is an answer', () => {
+  const g = start(); play(g, 6); g.s.players[0].position = [-640, -5.07, 236]; const e = play(g, 6, { until: over }); assert.equal(ended(ctx(g)), 'silent'); assert.ok(line(e, words.enough));
+});
+test('from the other side of the wall nothing begins, and whoever goes on to the hill or the gun is not held', () => {
+  for (const [at, act_] of [[[-644, -5.07, 233], 'forge'], [[-690, 7.5, 178], 'store'], [[-728, 15.7, 66], 'gun']] as const) {
+    const g = start(); g.s.players[0].position = [...at]; for (let i = 0; i < 20 && act_ !== act(g); i++) { play(g, 0.1); g.s.players[0].position = [...at]; } assert.equal(ctx(g).counters['bn/begins'], undefined, act_); assert.equal(act(g), act_);
+  }
+});

@@ -9,6 +9,10 @@ import { PROTOCOL, encodeInput, type StatePacket } from '../../src/shared/codec.
 import { flatWorld, newMotion, stepMovement } from '../../src/shared/movement.ts';
 import type { InputFrame, PlayerState, Snapshot, SoldierView, Vec3 } from '../../src/shared/types.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { Mirror } from '../../src/client/core/mirror.ts';
+import { stepVehicle } from '../../src/shared/vehicle.ts';
+import { Game } from '../../src/sim/index.ts';
+import { arena, building, config, wall } from '../sim/arenas.ts';
 import { Evening, LINES } from './friends.ts';
 
 // Four real clients and the real room, over a line that loses packets. What broke here before has a test.
@@ -36,6 +40,45 @@ test('a place that was rounded into a wall on the wire costs nobody his speed', 
   const next = stepMovement(p, frame(1, { moveY: 1 }), world);
   assert.ok(next.velocity[1] > 2 && next.velocity[2] < -3, String(next.velocity));
   assert.ok(next.position[0] <= 0.69);
+});
+
+test('whoever is put elsewhere in the middle of a climb does not fly to the old edge', () => {
+  const p = player(0, [100, 5, 0], { stance: 'mantle', motion: { ...newMotion(), action: 'climb', ticks: 6, x: 0, y: 5, z: 0 } }), next = stepMovement(p, frame(1), flatWorld);
+  assert.ok(Math.abs(next.position[0] - 100) < 0.5, String(next.position));
+});
+
+test('the game says by itself that somebody was put elsewhere, once, and not when he only changes seats', () => {
+  const g = new Game(config(3, 2), { mission: arena({ setup: [{ vehicle: 'pickup', at: [6, 0, 0], yaw: 0 }] as never }) }), moved = () => g.tick().events.filter((e) => e.type === 'moved');
+  for (let t = 0; t < 20; t++) assert.deepEqual(moved(), []);
+  const pop = Object.getOwnPropertyDescriptor(g.s, 'tanks')!;
+  // As a mission does it: in the middle of a tick.
+  Object.defineProperty(g.s, 'tanks', { configurable: true, get() { g.s.players[1].position = [40, 0, 0]; return pop.value; } });
+  assert.deepEqual(moved(), [{ type: 'moved', player: 1 }]);
+  assert.deepEqual(moved(), []);
+});
+
+test('whoever joins while the others drive sits with them', () => {
+  const g = new Game(config(), { mission: arena({ setup: [{ vehicle: 'pickup', at: [1.5, 0, 0], yaw: 0 }] as never }) }), use = { ...frame(1), buttons: 128 };
+  for (let t = 0; t < 90 && g.s.players[0].vehicle === null; t++) { g.input(0, t % 10 < 3 ? use : frame(1)); g.tick(); }
+  assert.equal(g.s.players[0].vehicle, 0, 'the first one drives');
+  assert.ok(g.join({ id: 1, character: 'aadin', name: '' }));
+  g.tick();
+  assert.deepEqual([g.s.players[1].vehicle, g.s.vehicles[0].occupants], [0, [0, 1]]);
+});
+
+test('walls that a mission changes by hand are told, once, and a checkpoint begins anew', () => {
+  const g = new Game(config(), { mission: arena(), buildings: [building(wall([0, 1.5, -20]), wall([8, 1.5, -20]))] }), told = () => { const out = []; for (let t = 0; t < 10; t++) out.push(...g.tick().events.filter((e) => e.type === 'walls').map((e) => structuredClone(e))); return out; };
+  assert.deepEqual(told(), []);
+  const saved = g.save(), was = g.world.hp[1];
+  g.world.hp[1] = 0;
+  assert.deepEqual(told(), [{ type: 'walls', building: 6, gone: [1], back: [] }]);
+  assert.deepEqual(told(), []);
+  g.world.hp[1] = was;
+  assert.deepEqual(told(), [{ type: 'walls', building: 6, gone: [], back: [1] }]);
+  g.world.hp[0] = 0;
+  told();
+  g.restore(saved);
+  assert.deepEqual(told(), []);
 });
 
 /** A room with a game that only writes down what it is told. */
@@ -80,6 +123,19 @@ test('a shot in a late input is fired, and nobody runs faster by sending more', 
   assert.ok(steps < 300 * 1.1 || r.room.uneven.dropped > 200, `${steps} steps in 300 ticks`);
 });
 
+test('a server that stands still for half a second throws nobody back, and a page that hangs loses no input', async () => {
+  const e = new Evening(LINES[150], 1, { mission: arena() }), rig = e as unknown as { frozen: number };
+  await e.arrive('arena');
+  await e.arrive();
+  for (const f of e.friends) f.hand = (t) => ({ moveY: 1, yaw: t / 30, buttons: 8 });
+  await e.run(3);
+  for (const f of e.friends) f.pulls.length = 0;
+  for (let i = 0; i < 4; i++) { rig.frozen = e.time.now + 500; await e.run(2.5); e.friends[0].frozen = e.time.now + 250; await e.run(1); }
+  e.time.restore();
+  assert.deepEqual([e.room.uneven.dropped, e.room.uneven.lost], [0, 0]);
+  assert.deepEqual(e.friends.flatMap((f) => f.pulls).filter((p) => p.metres > 0.1).map((p) => p.metres), []);
+});
+
 test('friends of somebody whose line is stuck see him go on, and the picture moves evenly', () => {
   const playout = new Playout(0), shown: number[] = [];
   const packet = (tick: number): StatePacket => {
@@ -99,10 +155,29 @@ test('friends of somebody whose line is stuck see him go on, and the picture mov
 });
 
 test('everything that names a tick is on the clock of the room', () => {
-  const s = { tick: 100, players: [player(0, [0, 0, 0], { clock: 100, hookedAt: 90 })], vehicles: [{ id: 0, runaway: 400, clock: 100 }], objective: { id: 'a', target: null, progress: 0, startTick: 50 }, told: [{ id: 'x', at: 20 }], phones: [{ id: 1, position: [0, 0, 0], until: 130 }] } as unknown as Snapshot;
+  const s = { tick: 100, players: [player(0, [0, 0, 0], { clock: 100, hookedAt: 90 })], vehicles: [{ id: 0, runaway: 400, clock: 100 }], objective: { id: 'a', target: null, progress: 0, startTick: 50 }, told: [{ id: 'x', at: 20 }], phones: [{ id: 1, position: [0, 0, 0], until: 130 }], course: { starts: [90, 0], thens: [0, 0], ends: [[1, 112]], sweeps: [{ on: 0, at: 95, radius: 1 }], held: [], gone: [], shut: [] } } as unknown as Snapshot;
   const out = onRoomClock(s, 1100);
   assert.deepEqual([out.players[0].clock, out.players[0].hookedAt, out.vehicles[0].runaway, out.vehicles[0].clock, out.objective!.startTick, out.told![0].at, out.phones![0].until], [1100, 1090, 1400, 1100, 1050, 1020, 1130]);
+  assert.deepEqual([out.course!.starts, out.course!.thens, out.course!.ends, out.course!.sweeps[0].at], [[1090, 0], [0, 0], [[1, 1112]], 1095]);
   assert.equal(s.vehicles[0].runaway, 400, 'and the game keeps its own');
+});
+
+test('who drives through a wall sees himself drive through it, and a wall that held stands again', () => {
+  const level = () => { const g = new Game(config(), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 0], yaw: 0 }] as never }), buildings: [building(wall([0, 1.5, -20], [4, 1.5, 0.09], { health: 90 }))] }); return g; };
+  const here = level(), { world } = here, mirror = new Mirror({ world, cityIndex: null }), car = structuredClone(here.s.vehicles[0]);
+  assert.ok(car, 'there is a car');
+  car.occupants = [0];
+  mirror.drive.answer({ ...car, driveSpeed: 16, velocity: [0, 0, -16] }, 0);
+  for (let t = 1; t <= 45; t++) mirror.step(frame(t, { moveY: 1 }));
+  const at = mirror.drive.show(0, 1)!.position[2];
+  assert.ok(at < -22, `he stands at ${at.toFixed(1)}, the wall at -20`);
+  // Without a word from the server it was a mistake.
+  for (let t = 46; t <= 100; t++) mirror.step(frame(t));
+  assert.ok(world.hp[0] > 0, 'the wall stands again');
+  // Plain prediction stops at it.
+  let plain = stepVehicle({ ...car, driveSpeed: 16, velocity: [0, 0, -16] }, null, world);
+  for (let t = 1; t < 45; t++) plain = stepVehicle(plain, frame(t, { moveY: 1 }), world);
+  assert.ok(plain.position[2] > -20);
 });
 
 /** Plays for a while. */

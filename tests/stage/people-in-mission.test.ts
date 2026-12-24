@@ -51,5 +51,10 @@ test('the people of mission 1 are drawn when the real stage plays the real missi
   const near = people.filter((p) => Math.hypot(p.position[0] - camera.position.x, p.position[2] - camera.position.z) < 40 && p.position[2] < camera.position.z).length, group = scene.getObjectByName('People');
   assert.ok(near > 2, `only ${near} people near the camera, the test looks the wrong way`);
   assert.ok(count().drawn >= Math.min(3, near), `${near} people stand before the camera, ${count().drawn} are drawn, ${count().people} on stage, ${count().cast.length} loaded. Warnings: ${warnings.join(' / ').slice(0, 900)}`);
+  // A checkpoint, or the lab jumping to another second: everybody leaves the stage and comes back.
+  const before = count().drawn;
+  stage.reset!({}, ctx);
+  for (let i = 0; i < 30; i++) { ctx.snapshot = ctx.previous = session.step([idle as never]).snapshot; stage.update!(1 / 60, ctx); scene.updateMatrixWorld(); }
+  assert.ok(count().drawn >= Math.min(3, before), `after a jump only ${count().drawn} of ${before} are drawn`);
   assert.ok(group?.children.some((o) => o.visible && (o as T.Mesh<T.InstancedBufferGeometry>).geometry.instanceCount > 0), 'nothing handed to the chip');
 });

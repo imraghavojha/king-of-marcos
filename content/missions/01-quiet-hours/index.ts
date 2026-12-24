@@ -4,6 +4,7 @@ import { areas, away, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } fr
 import { drive, onward, sights } from './drive.ts';
 import { lines } from './lines.ts';
 import { big, course, drivenHome, run, runAreas, way } from './run.ts';
+import { lifeBeat, lifeProps, lifeSetup } from './life.ts';
 
 // You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
 type C = MissionContext;
@@ -171,10 +172,12 @@ export default {
     // Behind the seat of a maintenance truck in Texas.
     { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },
     { reward: 'heal', at: [3617.6, -32.8, -377] },
+    ...lifeSetup,
   ],
   props: [
     { id: 'leads', at: 'lounge', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
     { id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] },
+    ...lifeProps,
   ],
   acts: [
     {
@@ -185,13 +188,15 @@ export default {
       // Nobody runs through their own flat at 6:41. Sprinting still works for whoever wants to.
       pace: 'walk',
       arrive: [cue('film/wake')],
-      settle: morning,
+      // Whoever begins later finds the lamps out as well.
+      settle: [...morning, cue('moment/power')],
       population: [
         { id: 'dryer', kind: 'guard', at: areas.dryer.center, count: 1, units: ['levy'], pose: 'sit', yaw: 0.8, calm: true },
         { id: 'scouts', kind: 'guard', at: areas.frontEntry.center, count: 3, units: ['levy', 'spearman', 'levy'], yaw: 0.4 },
         { id: 'lanterns', kind: 'patrol', at: areas.backGate.center, count: 3, units: ['levy'], yaw: 3 },
       ],
       beats: [
+        lifeBeat,
         // Somebody who plays alone does not live alone.
         { id: 'company', when: alone, actions: [{ person: 'mate', kind: 'student', at: 'mate' }] },
         // These three come to you wherever you are.
@@ -283,6 +288,7 @@ export default {
       ],
       pressure: { limit: 4, rest: [18, 28], mix: foot },
       beats: [
+        lifeBeat,
         {
           // Every step of it is in run.ts. Nobody can miss it, whichever way he came.
           id: 'moment',
@@ -360,6 +366,7 @@ export default {
       // Pilgrims on their first morning: who they are matters more than how many.
       pressure: { limit: 7, rest: [22, 36], bands: ['drum', 'falcon', 'shields', 'riders'], goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
+        lifeBeat,
         { id: 'errand', when: (c) => c.elapsed > 2.5, actions: [lines.mechanic0] },
         { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
         // Which way they came. Written down, because they will not get back by it.
@@ -406,6 +413,7 @@ export default {
       // They have understood what the truck is for.
       pressure: { limit: 10, rest: [14, 22], bands: ['engineers', 'riders', 'smoke', 'shields', 'drum'], goals: ['burn', 'kill', 'cut'], things: { burn: 'truck' } },
       beats: [
+        lifeBeat,
         {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
           id: 'battery',
@@ -476,6 +484,7 @@ export default {
       ],
       pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
       beats: [
+        lifeBeat,
         {
           // How far they are, and everything that moves beside them. See drive.ts.
           id: 'along',
@@ -508,6 +517,7 @@ export default {
         cue('film/title'),
       ],
       beats: [
+        lifeBeat,
         // For whoever came up another way.
         { id: 'there', when: (c) => !c.alive('van'), actions: van },
         { id: 'behind', when: (c) => c.elapsed > 0.5, actions: main },

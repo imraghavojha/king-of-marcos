@@ -2,6 +2,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { life } from './11-life.ts';
 
 type Car = Frame['s']['vehicles'][number];
 const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
@@ -14,6 +15,7 @@ const step = (out: number, side = 0, up = 0): Vec3 => [HOME.at[0] + HOME.out[0] 
 export const lastMile: Score = (f) => {
   const { vehicles, soldiers } = f.s, truck = vehicles[0], eye = f.s.players[0]?.position ?? f.at('cooler');
   const close = (p: Vec3 | readonly number[], r: number) => f.s.players.some((q) => Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < r) || Math.hypot(eye[0] - p[0], eye[2] - p[2]) < r;
+  life(f);
 
   // A pennon on every lance, so that you see them two bends ahead.
   for (let i = 0; i < soldiers.count; i++) {
@@ -57,11 +59,11 @@ export const lastMile: Score = (f) => {
     if (rider >= 0) {
       // Across his saddle, and not quietly.
       const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
-      f.actor('ybarra', 'elder', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
+      f.actor('ybarra/taken', 'shawl', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
       f.put('cold', 'cooler', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
       const yaw = heading(car.rotation), open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(f, car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(f, car, 0.42, 0.32, 0.62);
-      f.actor('ybarra', 'elder', seat, 'sit', open ? yaw + Math.PI : yaw);
+      f.actor('ybarra', 'shawl', seat, 'sit', open ? yaw + Math.PI : yaw);
       if (open) f.put('cold', 'cooler', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }
   } else if (out && guest) f.put('cold', 'cooler', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });

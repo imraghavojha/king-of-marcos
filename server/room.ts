@@ -6,6 +6,7 @@ import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerT
 import { isMissionId, parseText, RateLimit } from './guard.ts';
 import { eventSize, eventWorth, Interest } from './interest.ts';
 import { LagHistory } from './lag.ts';
+import { inOtherHands } from '../src/shared/movement.ts';
 import { habitsTold } from '../src/shared/habits.ts';
 import { onRoomClock } from './room-clock.ts';
 import type { HostedSim, SimFactory } from './sim-contract.ts';
@@ -22,6 +23,8 @@ const WAIT_TICKS = 30;
 const GO_ON_TICKS = 15;
 /** One input is kept back for the next small delay, once there has been one. */
 const CUSHION = 1, QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
+/** A machine that stands still for longer than this many ms does not make up for it. But so many steps of the players still count. */
+const LONG_PAUSE = 250, MOST_MISSED = 60;
 /** Steps beyond one for each tick: some for a clock that runs fast, and no more, or somebody could run at double speed. */
 const SPARE_STEPS = 10, SPARE_PER_TICK = 1 / 30;
 const MAX_WAITING_EVENTS = 3000, COSMETIC_TICKS = 10;
@@ -62,7 +65,7 @@ interface Slot {
   /** What the army remembers of him from the mission before. */
   habits?: readonly number[];
 }
-export interface RoomStats { tick: number; players: number; connected: number; soldiers: number; tickMs: number; tickMaxMs: number; bytesPerPlayer: number }
+export interface RoomStats { tick: number; players: number; connected: number; soldiers: number; tickMs: number; tickMaxMs: number; bytesPerPlayer: number; /** See Room.uneven. */ uneven: Room['uneven'] }
 
 const sameToken = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
@@ -88,8 +91,8 @@ export class Room {
   private out: Outbox;
   private now: () => number;
   private newSeed: () => number;
-  /** Ticks played since the room opened, how many of them somebody spent waiting for his line, and inputs that were never played. */
-  readonly uneven = { played: 0, waited: 0, dropped: 0 };
+  /** Ticks played since the room opened, how many of them somebody spent waiting for his line, inputs that were never played, and inputs that never came. */
+  readonly uneven = { played: 0, waited: 0, dropped: 0, lost: 0 };
   private stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: 0 };
 
   constructor(options: { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number; seed?: () => number }) {
@@ -126,7 +129,7 @@ export class Room {
     const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
     const slot: Slot = {
       id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
-      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, spare: 0, idle: 0, habits: hello.habits,
+      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, spare: SPARE_STEPS, idle: 0, habits: hello.habits,
     };
     this.slots[id] = slot;
     this.connect(slot, connection);
@@ -174,10 +177,28 @@ export class Room {
     for (const frame of packet.frames) {
       // A jump of more than a few minutes of play is not a real client.
       if (frame.seq <= slot.lastSeq || (slot.lastSeq >= 0 && frame.seq - slot.lastSeq > 20_000)) continue;
+      if (slot.lastSeq >= 0) this.uneven.lost += frame.seq - slot.lastSeq - 1;
       slot.lastSeq = frame.seq;
       slot.queue.push(frame);
     }
     if (slot.queue.length > 60) slot.queue.splice(0, slot.queue.length - 60);
+  }
+
+  private next = -1;
+  /**
+   * Every tick that is due. Says when the next one is. After a short pause it makes up for all of them. A long one is left out, but
+   * the players have played on at home: their steps from that time are theirs, or everybody who runs would be thrown back.
+   */
+  run(): number {
+    const now = this.now(), length = 1000 / TICK_RATE;
+    if (this.next < 0) this.next = now;
+    if (now - this.next > LONG_PAUSE) {
+      const missed = Math.min(MOST_MISSED, Math.floor((now - this.next) / length));
+      for (const slot of this.slots) if (slot?.link) slot.owed += missed;
+      this.next = now;
+    }
+    while (this.next <= now) { this.step(); this.next += length; }
+    return this.next;
   }
 
   /** One tick for everyone. */
@@ -218,7 +239,7 @@ export class Room {
     const waits = (id: number) => { const s = this.slots[id]; return s?.link && s.idle <= WAIT_TICKS ? Math.min(s.idle, GO_ON_TICKS) : 0; };
     if (!snapshot.players.some((p) => waits(p.id))) return snapshot;
     return {
-      ...snapshot, players: snapshot.players.map((p) => (p.vehicle === null && waits(p.id) ? { ...p, behind: waits(p.id) } : p)),
+      ...snapshot, players: snapshot.players.map((p) => (p.vehicle === null && waits(p.id) && !inOtherHands(p) ? { ...p, behind: waits(p.id) } : p)),
       vehicles: snapshot.vehicles.map((v) => (v.occupants.length && waits(v.occupants[0]) ? { ...v, behind: waits(v.occupants[0]) } : v)),
     };
   }
@@ -227,7 +248,7 @@ export class Room {
     const s = this.stat, now = this.now(), seconds = Math.max(0.001, (now - s.since) / 1000), connected = this.connected;
     const out = {
       tick: this.latest?.tick ?? 0, players: this.slots.filter(Boolean).length, connected, soldiers: this.latest?.soldiers.count ?? 0,
-      tickMs: s.ticks ? s.total / s.ticks : 0, tickMaxMs: s.max, bytesPerPlayer: connected ? s.bytes / seconds / connected : 0,
+      tickMs: s.ticks ? s.total / s.ticks : 0, tickMaxMs: s.max, bytesPerPlayer: connected ? s.bytes / seconds / connected : 0, uneven: { ...this.uneven },
     };
     this.stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: now };
     return out;
@@ -317,8 +338,9 @@ export class Room {
     if (!queue.length) {
       slot.idle++;
       if (slot.idle <= WAIT_TICKS && slot.link) { slot.owed++; uneven.waited++; return { frame: slot.last, moves: [] }; }
+      // He stands where he was, so what comes later still begins in the right place.
       slot.last = { ...slot.last, ...STILL };
-      slot.owed = 0;
+      if (slot.link) slot.owed = Math.min(MOST_MISSED, slot.owed + 1);
       return { frame: slot.last, moves: [slot.last] };
     }
     const late = Math.min(slot.owed, Math.max(0, queue.length - 1 - CUSHION));
@@ -335,6 +357,13 @@ export class Room {
 
   private remember(events: SimEvent[]) {
     for (const e of events) {
+      if (e.type === 'walls') {
+        const known = this.broken.get(e.building) ?? new Set();
+        for (const p of e.back) known.delete(p);
+        for (const p of e.gone) known.add(p);
+        this.broken.set(e.building, known);
+        continue;
+      }
       if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
       let panels = this.broken.get(e.building);
       if (!panels) this.broken.set(e.building, (panels = new Set()));

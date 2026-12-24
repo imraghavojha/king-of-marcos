@@ -1,8 +1,10 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { torches } from '../bowl/lanes.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { concourse } from '../bowl/concourse.ts';
+import { life } from './04-life.ts';
 
 /** venues.ts warms these four banks for a mission that switches them on by hand. This one does not. */
 export const banks = ['westLow', 'westHigh', 'north', 'south', 'eastLow', 'eastHigh'];
@@ -84,7 +86,13 @@ function king(f: Frame) {
   // Whoever is held up there is a metre and a half from him, and he does not lean back.
   const asked = f.recent('king/guests', 20) && !f.has('moment/thrown'),
     rises = f.recent('moment/yield', 30);
-  f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
+  // What he thinks of it, for whoever looks up. Bored, he has his side to them and his supper in his hand. When the stand
+  // likes them he comes to the edge and looks down.
+  const love = f.at('love')[0] || 0,
+    held = f.has('king/guests') && !f.has('moment/thrown');
+  if (!held && !rises && love < -4) f.actor('king', 'king', seat, 'eat', north);
+  else if (!held && !rises && love >= 24) f.actor('king', 'king', bowl(-43.2, 28.4, 5.12), 'wait', east);
+  else f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
   f.light('kingLight', bowl(-43.8, 27.6, 7.8), rises ? 900 : asked ? 700 : 420, 8, 0xffd18a);
 }
 /** What he has asked for, carried across the whole ring, so that everybody can see it and one of them can think about it. */
@@ -157,6 +165,20 @@ function floor(f: Frame) {
   }
 }
 
+/** The poles of a rider's lane, and his horse, which does not want to stand still. The fire on them is bowl/lanes.ts. */
+function lanes(f: Frame) {
+  for (const [i, { at, fall, yaw: turn }] of torches(f).entries()) f.put('lanePole' + i, 'pole', at, { pitch: 1.4 * fall + (1 - fall) * 5, yaw: turn, size: 0.5 });
+  for (const L of [0, 1]) {
+    const t = f.age('rider/lane' + L);
+    if (!f.active('laneA' + L) || t < 0 || t > 2.6) continue;
+    const a = f.at('laneA' + L);
+    for (let k = 0; k < 4; k++) {
+      const p = (t * 1.4 + k * 0.27) % 1;
+      f.put('stamp' + L + k, 'dust', [a[0] + (some(k + L) - 0.5) * 1.8, a[1] + 0.2 + p * 0.8, a[2] + (some(k + 5) - 0.5) * 1.8], { size: 0.5 + p * 1.5, yaw: k });
+    }
+  }
+}
+
 /** What the stand thinks, thrown. */
 function overTheWall(f: Frame) {
   const me = f.s.players.find((p) => p.health > 0)?.position;
@@ -170,7 +192,7 @@ function overTheWall(f: Frame) {
     f.light('giftGlow' + i, p, 60, 4, 0xffe0b0);
   }
   if (!me) return;
-  for (const [cue, model, n] of [['crowd/boo', 'bread', 7], ['crowd/bottles', 'bottle', 9]] as const) {
+  for (const [cue, model, n] of [['crowd/coins', 'bread', 8], ['crowd/boo', 'rock', 6], ['crowd/bottles', 'bottle', 9]] as const) {
     if (!f.recent(cue, 6)) continue;
     const age = f.age(cue),
       [x, , z] = local(me);
@@ -213,10 +235,18 @@ export const newYear: Score = (f) => {
   if (f.is('complete')) return;
   box(f);
   furniture(f);
+  // Where the tower is only tied together. Its own crew has hung a lamp there, to see what they were doing.
+  for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
+    if (f.active(id)) {
+      f.put(id, 'torchPole', f.at(id, 0, 0.1), { size: 0.7 });
+      f.light(id + 'light', f.at(id, 0, 0.75), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+    }
   squire(f);
+  lanes(f);
   floor(f);
   overTheWall(f);
   ending(f);
   // A yielding man, and a very bright field with nobody else on it.
   if (f.recent('moment/yield', 11) && f.s.objective) f.light('judgement', bowl(9, 27, 14), 9000, 30, 0xfff1d4);
+  life(f);
 };

@@ -145,13 +145,23 @@ export async function run(params: URLSearchParams) {
     window.addEventListener('resize', resize);
     resize();
 
-    const pause = testing ? null : pauseScreen(ui, { resume: () => { void input.capture(); },  code: () => net?.code ?? null });
+    const pause = testing ? null : pauseScreen(ui, {
+      // The browser may keep the mouse. The menu closes all the same.
+      resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
+      code: () => net?.code ?? null,
+    });
     if (pause) document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;
       if (over || waiting) return;
       pause.show(!locked);
       // Friends keep playing while one of them is in the menu.
       paused = !locked && !net;
+    });
+    // Usually Escape gives the mouse back, and that opens the menu. If the game never had the mouse, nothing else would, and nobody would get to the room code.
+    if (pause) window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || over || waiting || pause.open || document.pointerLockElement) return;
+      pause.show(true);
+      paused = !net;
     });
 
     function step() {
@@ -182,7 +192,7 @@ export async function run(params: URLSearchParams) {
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
-      const proceed = next && (net ? (net.playerId === Math.min(...net.roster.map((r) => r.id)) ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
+      const proceed = next && (net ? (net.leads ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
       // A mission may end with a scene of its own. The menu waits until the picture is dark.
       const show = () => { if (ctx.film?.active) setTimeout(show, 100); else endScreen(ui, next, proceed || null); };
       setTimeout(show, 2500);
@@ -202,6 +212,8 @@ export async function run(params: URLSearchParams) {
       for (const e of events) {
         if (e.type === 'shot' && e.shooter === transport.playerId) view.shot(e.weapon, me?.aiming ?? false);
         else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
+        // In a scene the camera is elsewhere and nobody sees it.
+        else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) blink();
         else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }

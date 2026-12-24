@@ -17,7 +17,7 @@ const look = (q: Ring, n = 0) => face(q.p(n).position, q.boss);
 const dodge = () => {
   const left: number[] = [];
   return (n: number, q: Ring): Keys => {
-    if (q.said.at(-1)?.what === 'rider/line' && q.said.at(-1)!.t === q.t) left[n] = 20;
+    if (q.when('rider/line').at(-1) === q.t) left[n] = 20;
     return left[n]-- > 0 ? { yaw: look(q, n), moveX: 1, buttons: B.sprint } : { yaw: look(q, n) };
   };
 };
@@ -43,6 +43,7 @@ test('whoever stays on the line is ridden down, whoever leaves it when it stands
     assert.ok(leaves.count('rider/pass') >= 5, `${d}`);
     assert.deepEqual(leaves.hurt, {}, `${d}`);
     const lines = leaves.when('rider/line'), rides = leaves.when('rider/pass');
+    assert.ok(lines.length >= rides.length, `${d}: ${rides.length} rides, only ${lines.length} times was the line shown`);
     lines.forEach((t, k) => rides[k] && assert.ok(rides[k] - t >= TELL, `${d}: ${rides[k] - t} ticks between the fixed line and the first stride`));
   }
 });
