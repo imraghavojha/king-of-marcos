@@ -22,8 +22,8 @@ type C = MissionContext;
 const sub = (a: Vec3, b: Vec3) => a.map((v, n) => v - b[n]) as Vec3;
 
 /** Foot of the mast, and where its tip comes to lie: in front of the drum, over the pediment. */
-export const FOOT: Vec3 = [-181, -16.9, 662];
-const TIP: Vec3 = [-179.5, -8.55, 721.4];
+export const FOOT: Vec3 = [-180.3, -16.9, 662];
+const TIP: Vec3 = [-180.3, -8.55, 721.4];
 /** Metres. The star sits on top of it. */
 export const LONG = 60;
 const STAR = LONG + 2;
@@ -35,20 +35,20 @@ const RIDGE = 710.5 - FOOT[2];
 const lies = (y: number, back = 0) => Math.PI / 2 - Math.atan((-10.23 - y) / (RIDGE + back));
 const LIES = Math.PI / 2 - Math.atan((TIP[1] - FOOT[1]) / run);
 /** Seconds after its start. */
-const JOLT = 0.12, GOES = 2.3, SLAM = 5.7, SINKS = 11.6, SUNK = 12.5, SLIPS = 21, DOWN = 22.8;
+const JOLT = 0.12, GOES = 2.3, SLAM = 5.7, SINKS = 11.6, SUNK = 12.5, SLIPS = 23.5, DOWN = 25.3;
 const mast: Piece = {
   id: 'mast', at: FOOT, yaw,
   blocks: [
     // What one walks on. Four pipes, a tray for the cables, and rungs.
-    { at: [0, LONG / 2, -SIDE + 0.03], half: [0.74, LONG / 2, 0.03], surface: 'metal', look: 'none' },
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 0.69, LONG / 2, z * (SIDE - 0.06)] as Vec3, half: [0.06, LONG / 2, 0.06] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
-    { at: [0, LONG / 2, -SIDE + 0.04], half: [0.24, LONG / 2, 0.035], surface: 'metal', look: 'steel' },
-    ...Array.from({ length: 30 }, (_, i) => ({ at: [0, 1 + i * 2, -SIDE + 0.045] as Vec3, half: [0.66, 0.04, 0.035] as Vec3, surface: 'metal' as const, look: 'steel' as const })),
+    { at: [0, LONG / 2, -SIDE + 0.03], half: [1, LONG / 2, 0.03], surface: 'metal', look: 'none' },
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 0.94, LONG / 2, z * (SIDE - 0.06)] as Vec3, half: [0.06, LONG / 2, 0.06] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
+    { at: [0, LONG / 2, -SIDE + 0.04], half: [0.3, LONG / 2, 0.035], surface: 'metal', look: 'steel' },
+    ...Array.from({ length: 30 }, (_, i) => ({ at: [0, 1 + i * 2, -SIDE + 0.045] as Vec3, half: [0.92, 0.04, 0.035] as Vec3, surface: 'metal' as const, look: 'steel' as const })),
     // Arms for the ropes that held it. The ropes went years ago.
     ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 1.75, 30, z * (SIDE - 0.06)] as Vec3, half: [1.15, 0.05, 0.05] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 0.69, 30, z * 1.6] as Vec3, half: [0.05, 0.05, 1.2] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 2.6, 30, z * 1.3] as Vec3, half: [0.05, 0.05, 1.2] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
     // Every other panel has a brace on each side.
-    ...Array.from({ length: 15 }, (_, i) => ({ at: [i % 2 ? 0.69 : -0.69, 2 + i * 4, 0] as Vec3, half: [0.035, 2, 0.035] as Vec3, pitch: i % 2 ? 0.19 : -0.19, surface: 'metal' as const, look: 'steel' as const })),
+    ...Array.from({ length: 15 }, (_, i) => ({ at: [i % 2 ? 0.94 : -0.94, 2 + i * 4, 0] as Vec3, half: [0.035, 2, 0.035] as Vec3, pitch: i % 2 ? 0.19 : -0.19, surface: 'metal' as const, look: 'steel' as const })),
   ],
   keys: [
     // The stone is through its foot. It thinks about it.
@@ -100,6 +100,12 @@ const deck: Piece = {
   ],
   cues: [{ t: 0, what: 'crack', at: [0, 0, -1], energy: 0.8 }, { t: GOES, what: 'creak', at: [0, 0, -3], energy: 1 }, { t: SLAM + 0.1, what: 'crack', energy: 1 }, { t: SLAM + 2.7, what: 'hit', at: [0, 0, -4], energy: 1 }],
 };
+/** From her balcony to the roof next door, over its little wall. She put it there, some winter. */
+const PLANK: [Vec3, Vec3] = [[-156.6, -21.42, 665.95], [-162.1, -19.6, 664.8]];
+const gangway: Piece = (() => {
+  const [a, b] = PLANK, d = sub(b, a), flat = Math.hypot(d[0], d[2]);
+  return { id: 'gangway', at: a.map((v, n) => (v + b[n]) / 2) as Vec3, yaw: Math.atan2(d[0], d[2]), keys: [], blocks: [{ at: [0, 0, 0], half: [0.46, 0.04, Math.hypot(flat, d[1]) / 2 + 0.15], pitch: -Math.atan2(d[1], flat), surface: 'wood', look: 'wood' }] };
+})();
 /** Five bars make a star. It goes where the mast's tip goes until that hits the drum, and then on without it, into the far side. */
 export const POINTS = Array.from({ length: 5 }, (_, i): Vec3 => [Math.sin(i * 1.2566) * 2.2, Math.cos(i * 1.2566) * 2.2, 0]);
 /** The planks, before anything happens to them. */
@@ -165,9 +171,9 @@ const stone: Piece = {
   cues: [{ t: FLIGHT, what: 'break', energy: 1 }],
 };
 export const course: CourseDef = {
-  pieces: [...ringPieces, mast, deck, star, last, stone],
+  pieces: [...ringPieces, mast, deck, star, last, stone, gangway],
   // Whoever slips off it has a second chance.
-  edges: [...[-1, 1].map((z) => ({ id: z < 0 ? 'plankEast' : 'plankWest', on: 'bridge', a: [-3.2, 0.05, z * (WIDE + 0.02)] as Vec3, b: [3.2, 0.05, z * (WIDE + 0.02)] as Vec3, out: [0, z] as [number, number] })), ...[-1, 1].map((x) => ({ id: x < 0 ? 'west' : 'east', on: 'mast', a: [x * 0.76, 1, -SIDE] as Vec3, b: [x * 0.76, LONG - 1, -SIDE] as Vec3, out: [x, 0] as [number, number] }))],
+  edges: [...[-1, 1].map((z) => ({ id: z < 0 ? 'plankEast' : 'plankWest', on: 'bridge', a: [-3.2, 0.05, z * (WIDE + 0.02)] as Vec3, b: [3.2, 0.05, z * (WIDE + 0.02)] as Vec3, out: [0, z] as [number, number] })), ...[-1, 1].map((x) => ({ id: x < 0 ? 'west' : 'east', on: 'mast', a: [x * 1.02, 1, -SIDE] as Vec3, b: [x * 1.02, LONG - 1, -SIDE] as Vec3, out: [x, 0] as [number, number] }))],
 };
 
 // ---- Where people are
@@ -176,9 +182,10 @@ const pose = (c: C) => { const w = host(c).world.course!; return w.poseAt(w.piec
 /** Metres along the mast, or -1 if they are not on it. */
 function along(c: C, p: P) {
   const [x, y, z] = toLocal(pose(c), p.position);
-  return p.health > 0 && Math.abs(x) < 1.5 && z < 0.6 && z > -3.2 && y > 0 && y < LONG + 1 ? y : -1;
+  return p.health > 0 && Math.abs(x) < 1.8 && z < 0.6 && z > -4 && y > 0 && y < LONG + 1 ? y : -1;
 }
-const onRoof = ({ position: [x, y, z] }: P) => y > -17.6 && y < -13 && x > -187 && x < -175 && z > 653.5 && z < 668;
+/** Still on that roof, and not in front of it. */
+const beside = ({ health, position: [x, y, z] }: P) => health > 0 && y > -17.4 && x > -186.4 && x < -177 && z > 651.5 && z < 662;
 /** On the roof of the courthouse, or in its dome. */
 const across = ({ position: [x, y, z] }: P) => y > -14.6 && z > 707 && z < 745 && x > -200 && x < -157;
 const inDrum = (p: P) => p.position[1] > -13.2 && p.position[1] < -9.6 && flat(p.position, HUNG) < 4.9;
@@ -204,7 +211,7 @@ function haul(c: C, p: P, at: Vec3) {
   c.act({ signal: 'moment/hauled' });
 }
 /** Behind it, with the mast, the street and the dome in front of them. */
-export const WAIT: Vec3 = [-182.4, -16.9, 656.6];
+export const WAIT: Vec3 = [-182.4, -16.7, 656.6];
 const footing = (c: C, i: number): Vec3 => { const w = host(c).world.course!; return toWorld(w.poseAt(w.piece('deck'), host(c).s.time), [[0.3, 0.12, -4.4], [1.6, 0.12, -4.9], [-1.1, 0.12, -4], [0.6, 0.12, -6]][i % 4] as Vec3); };
 const onDeck = (c: C, p: P) => { const w = host(c).world.course!, [x, y, z] = toLocal(w.poseAt(w.piece('deck'), host(c).s.time), p.position); return p.health > 0 && Math.abs(x) < 2.6 && y > -0.6 && y < 3 && z < 0.4 && z > -BACK - 0.1; };
 const step = (c: C, u: number): Vec3 => toWorld(pose(c), [0, Math.max(3, Math.min(LONG - 2, u)), -SIDE - 0.12]);
@@ -232,14 +239,19 @@ export const passed = (c: C) => c.counters['mo/done'] !== undefined;
 export function pointer(c: C): Vec3 {
   if (c.counters['ring/down'] !== undefined) return CLEAR;
   if (c.counters['mo/way'] === HALL) return DOME;
-  if (c.counters['mo/go'] === undefined || since(c, 'mo/go') < TIMES.slam) return WAIT;
+  if (c.counters['mo/go'] === undefined || since(c, 'mo/go') < TIMES.slam + 0.8) return WAIT;
   if (fallen(c)) return DOME;
-  return [HUNG[0], HUNG[1], HUNG[2]];
+  // First to the end of it. Then through the wall.
+  return c.players.some((p) => p.health > 0 && across(p)) ? HUNG : [TIP[0], TIP[1] + 0.3, 716];
 }
 
 export function moment(c: C) {
   const { counters } = c, g = host(c);
-  if (mark(c, 'mo')) for (const id of ['chain', 'knot']) c.act({ setProp: id, active: false });
+  if (mark(c, 'mo')) {
+    for (const id of ['chain', 'knot']) c.act({ setProp: id, active: false });
+    // Her way out of the balcony.
+    open(c, (kind, x, y, z) => kind === 'rail' && Math.abs(x + 159) < 0.3 && Math.abs(y + 21) < 0.4 && Math.abs(z - 665.7) < 0.5);
+  }
   if (counters['mo/go'] === undefined) return gather(c);
   const t = since(c, 'mo/go');
   // The second one has taken its place.
@@ -267,7 +279,7 @@ export function moment(c: C) {
   }
   if (t >= at(SLIPS) && mark(c, 'mo/slips')) {
     c.act({ signal: 'mast/slips' });
-    open(c, (kind, x, y, z) => y < -18 && y > -24 && x > -182.6 && x < -179.4 && ((kind === 'floor' && z > 657 && z < 668) || (kind !== 'floor' && kind !== 'stair' && z > 666.5 && z < 668.5)));
+    open(c, (kind, x, y, z) => y < -18 && y > -24 && x > -182.8 && x < -177.8 && ((kind === 'floor' && z > 657 && z < 668) || (kind !== 'floor' && kind !== 'stair' && z > 666.5 && z < 668.5)));
   }
 }
 
@@ -275,7 +287,7 @@ export function moment(c: C) {
 function gather(c: C) {
   const { counters } = c, all = host(c).s.players, up = all.filter((p) => p.health > 0);
   if (!up.length || !stopped(c)) return;
-  const above = lit(c) && c.id !== 'houses' ? all.filter((p) => p.health > 0 && onRoof(p)) : [], under = all.filter((p) => p.health > 0 && inHall(c, p));
+  const above = lit(c) && c.id !== 'houses' ? all.filter((p) => onDeck(c, p)) : [], under = all.filter((p) => p.health > 0 && inHall(c, p));
   const wait = (key: string, list: P[], long: number) => {
     if (!list.length) { delete counters[key]; return false; }
     if (counters[key] === undefined) counters[key] = c.tick;
@@ -312,7 +324,7 @@ function roofs(c: C, t: number) {
   const { counters } = c, all = host(c).s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
   if (counters['mo/in'] !== undefined) return inside(c);
   // Nobody leaves that roof before the way is there.
-  if (t < TIMES.slam) all.forEach((p, i) => { if (!onDeck(c, p)) haul(c, p, footing(c, i)); });
+  if (t < TIMES.slam) all.forEach((p, i) => { if (!onDeck(c, p) && !beside(p)) haul(c, p, footing(c, i)); });
   // After its tip, all the way into the dome.
   if (now('tip', TIMES.slam - 1.6)) c.act({ gaze: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 } });
   if (now('run', TIMES.slam + 0.4)) {

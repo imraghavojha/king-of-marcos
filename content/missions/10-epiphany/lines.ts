@@ -92,9 +92,9 @@ export const lines = {
     say('okafor', 'You came out of the courthouse? Then you walked right past them.'),
     say('okafor', 'They let everybody go? Just like that?'),
   ],
-  forty: say('okafor', 'The other thirty-nine are in the waiting room. Not by the front. I go over the roofs. Nineteen years.'),
+  forty: say('okafor', 'The other thirty-nine are in the waiting room. Not by the front. There’s a plank off my balcony. I go over the roofs.'),
   // The star
-  star: say('okafor', 'That’s the big one coming on. It takes a minute. You go on up.'),
+  star: say('okafor', 'That’s the big star coming on. Nineteen years. Go on, it takes a minute.'),
   whoLit: say('mohit', 'Can they see that? They can see that from Kyle.'),
   idleStar: say('raghav', 'She said the roof. By the star.'),
   bridge: say('dhruv', 'Is that a bridge? I’m calling it a bridge.'),

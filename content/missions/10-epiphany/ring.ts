@@ -50,6 +50,8 @@ export const pieces: Piece[] = [
     id: 'bridge', at: HUNG, yaw: ALONG, keys: planks,
     blocks: [
       { at: [0, 0, 0], half: [3.35, 0.05, WIDE], surface: 'wood', look: 'none' },
+      // Somebody has nailed a board along each side. It is a long way down.
+      ...[-1, 1].map((z) => ({ at: [0, 0.29, z * (WIDE + 0.03)] as Vec3, half: [3.35, 0.24, 0.03] as Vec3, surface: 'wood' as const, look: 'wood' as const })),
       // The yoke over it. The ring hangs from its ends.
       ...[-1, 1].map((z) => ({ at: [-0.6, 1.4, z * (WIDE - 0.08)] as Vec3, half: [0.07, 1.4, 0.07] as Vec3, surface: 'wood' as const, look: 'wood' as const })),
       { at: [-0.6, 2.85, 0], half: [0.09, 0.09, YOKE], surface: 'wood', look: 'wood' },
