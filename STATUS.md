@@ -1,5 +1,18 @@
-state: ready
-step: The critic, mission 12: `critique/12.md`. Next: the table of the words with the new state of 1 and 4 (and of 3, 11, 12 and 15, which have changed too)
+state: working
+step: Downs with the old walk, 10 of 32 games. After it: the table of the words with the new state of the changed missions
+
+<!-- old walk -->
+## Downs with the OLD walk, as the "before" for the new one (10 of 32 games)
+Commit e0ef4115, `LAB_GAIT=1`, `zz-acts.ts play`, missions 01 to 08, crews 1 and 4, seeds 1 and 2. The switch, checked first: a player who sprints goes 7.65 m/s with it and 6.00 without. All lines unchanged in `acts-old-walk.jsonl`.
+
+| Mission | Downs alone | Downs with four | Minutes: alone · with four | Not to the end |
+|---|---|---|---|---|
+| 01-quiet-hours | 0.00 (0.00 / 0.00) | 1.89 (2.94 / 1.06) | 11.0 / 9.9 · 9.4 / 11.8 | 0 |
+| 02-toll-road | 1.97 (1.94 / 2.01) | 0.31 (0.00 / 0.60) | 10.3 / 9.9 · 7.7 / 8.3 | 0 |
+| 03-dine-in | – | 0.52 (0.00 / 1.02) | – · 9.2 / 9.8 | 0 |
+
+Downs are per player in ten minutes: both seeds together, weighted by time, then seed 1 / seed 2 as the lab prints them.
+<!-- /old walk -->
 
 ## Take over
 - `critique/12.md`, for the author of mission 12. Nothing in the mission is changed.
