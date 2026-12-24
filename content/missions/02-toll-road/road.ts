@@ -9,6 +9,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts';
 import { onStair } from './flyover.ts';
 import { boils, dropHood } from './load.ts';
+import { ready } from './cart.ts';
 import { lines } from './lines.ts';
 
 // Everything with a mind of its own: who sits in the truck at first, the chain, the gate, the cars of the travellers.
@@ -190,18 +191,24 @@ export const CARS = ['one', 'two'] as const;
 const PEOPLE = { walt: 'one', rosa: 'two', teo: 'two' } as const;
 export const settled = (c: C) => CARS.every((id) => c.counters['home/' + id] !== undefined);
 export const freed = (c: C) => c.counters.freed !== undefined;
-/** Out of the dining room and to the cars that are theirs. */
+/** Somebody has come in to them. They stay where they are: one is missing, and the cars do not start. */
 export function free(c: C) {
   if (!mark(c, 'freed')) return;
-  c.act({ signal: 'people/out' });
+  c.act({ signal: 'people/met' });
   if (c.prop('bar')?.active) c.act({ setProp: 'bar', active: false });
+}
+/** Out of the dining room and to the cars that are theirs. */
+export function board(c: C) {
+  if (!mark(c, 'people/board')) return;
+  free(c);
+  c.act({ signal: 'people/out' });
   for (const [id, car] of Object.entries(PEOPLE)) {
     const v = c.vehicle(car);
     if (v) c.act({ person: id, to: v.position, pace: 'run' });
   }
 }
 export function convoy(c: C) {
-  if (!open(c) || !freed(c)) return;
+  if (!open(c) || !ready(c)) return;
   const g = host(c),
     { counters } = c;
   if (mark(c, 'convoy')) {
@@ -318,6 +325,15 @@ const LEAVING = poses.indexOf('flee');
  */
 export function pullBack(c: C) {
   if (c.id !== 'motel' || c.elapsed < 1) return;
+  letGo(c);
+}
+/** A horn on the bridge: everybody back to the wall that has just been driven through. What is left at the burger place are those who write and those who count. */
+export function calledOff(c: C) {
+  if (c.elapsed < 1 || c.elapsed > 16) return;
+  if (mark(c, 'called/off')) { c.act({ signal: 'toll/recall' }); c.act(lines.recall); }
+  letGo(c);
+}
+function letGo(c: C) {
   const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column) continue;

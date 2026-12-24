@@ -1,0 +1,117 @@
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { threat } from './ines.ts';
+import { lines } from './lines.ts';
+
+// The burger place, an hour later. The toll has taken the batteries out of every car, so that nobody leaves without having paid. They
+// stand on a hand cart by the fence. Somebody pulls it, and somebody keeps the others off. Then two hoods, and at one of them stands Walt.
+// Everything here also happens without anybody, slower: Walt pulls, and Walt does both.
+type C = MissionContext;
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+export const CART: Vec3 = [2401.5, -28.7, -347.5];
+/** Between the two cars, out of the fire. */
+export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
+export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7] } as const satisfies Record<string, Vec3>;
+type Hood = keyof typeof HOODS;
+const FIT = 9, WALT = 21;
+export const props = [
+  { id: 'cart', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 2.4 }, actions: [] as Action[] },
+  ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, work: FIT, actions: [] as Action[] })),
+];
+export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
+export const ready = (c: C) => c.counters.ready !== undefined;
+export const there = (c: C) => c.counters['cart/there'] !== undefined;
+export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
+const EMPTY = 91;
+/** Where his hands are when he works on it. */
+const beside = (id: Hood): Vec3 => [HOODS[id][0] + 0.7, HOODS[id][1] - 0.6, HOODS[id][2] + 0.9];
+
+/** Sends Walt somewhere at his own pace, and lets him duck while one of them is at arm's length. True when he is there. */
+function walt(c: C, to: Vec3, pace: number) {
+  const g = host(c), h = c.person('walt');
+  if (!h) return false;
+  if (threat(c, h.position, 2.4) && (c.counters['walt/ducks'] = (c.counters['walt/ducks'] ?? 0) + 1) < 600) {
+    delete g.s.errands.walt;
+    h.mode = 'hide';
+    return false;
+  }
+  if (h.mode === 'hide') h.mode = 'wait';
+  if (flat(h.position, to) < 1.3) { delete g.s.errands.walt; return true; }
+  const e = g.s.errands.walt;
+  if (!e) { if (c.tick % 20 === 0) c.act({ person: 'walt', to, pace: 'run' }); return false; }
+  e.done -= (4.3 - pace) / 30;
+  return false;
+}
+function pulls(c: C) {
+  const g = host(c), n = c.counters, cart = c.prop('cart')!;
+  if (!c.used('cart') && !cart.active) c.act({ setProp: 'cart', active: true });
+  if (g.s.players.some((p) => p.dragging === 'cart')) {
+    n['cart/hands'] = c.tick;
+    if (mark(c, 'cart/moves')) c.act({ signal: 'cart/moves' });
+    walt(c, cart.position, 3);
+  } else if (n['cart/walt'] === undefined) {
+    // Nobody takes it, or nobody any more: he spits in his hands.
+    n['cart/hands'] ??= c.tick;
+    if (walt(c, cart.position, 3) && since(c, 'cart/hands') > (n['cart/moves'] === undefined ? 16 : 7)) {
+      n['cart/walt'] = c.tick;
+      if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
+      if (mark(c, 'cart/moves')) c.act({ signal: 'cart/moves' });
+    }
+  }
+  if (n['cart/walt'] !== undefined) {
+    if (g.s.players.some((p) => p.dragging === 'cart')) { delete n['cart/walt']; n['cart/hands'] = c.tick; }
+    else {
+      walt(c, CARS_AT, 0.85);
+      const h = c.person('walt');
+      if (h) {
+        const dx = h.position[0] - cart.position[0], dz = h.position[2] - cart.position[2], d = Math.hypot(dx, dz);
+        if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
+      }
+    }
+  }
+  if (c.used('cart') || flat(cart.position, CARS_AT) < 2.5) {
+    mark(c, 'cart/there');
+    if (cart.active) c.act({ setProp: 'cart', active: false });
+    c.act({ signal: 'cart/there' });
+    c.act(lines.cartThere);
+  }
+}
+/** Two cars, and Walt at the one nobody else is at. */
+function fits(c: C) {
+  const n = c.counters, ids = Object.keys(HOODS) as Hood[];
+  for (const id of ids) {
+    if (fitted(c, id)) continue;
+    if (!c.prop('fit/' + id)!.active && !c.used('fit/' + id)) c.act({ setProp: 'fit/' + id, active: true });
+    if (!c.used('fit/' + id) && (n['walt/' + id] ?? 0) < WALT * 30) continue;
+    mark(c, 'fitted/' + id);
+    if (c.prop('fit/' + id)!.active) c.act({ setProp: 'fit/' + id, active: false });
+    const v = c.vehicle(id);
+    if (v?.held === EMPTY) delete v.held;
+    c.act({ signal: 'fitted/' + id });
+    if (mark(c, 'said/fitted')) c.act(lines.fitted);
+  }
+  const open = ids.filter((id) => !fitted(c, id));
+  if (!open.length) return;
+  // He keeps to the hood he has begun, unless somebody else has more of it done.
+  const his = open.reduce((a, b) => ((n['walt/' + b] ?? 0) - c.work('fit/' + b) * 900 > (n['walt/' + a] ?? 0) - c.work('fit/' + a) * 900 ? b : a));
+  if (walt(c, beside(his), 3)) n['walt/' + his] = (n['walt/' + his] ?? 0) + 1;
+}
+/** Lives in every act. Without batteries nobody drives these two, and after its own act somebody has seen to it. */
+export function batteries(c: C, afterwards: () => void) {
+  if (ready(c)) return;
+  for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v && v.held === undefined && !fitted(c, id as Hood)) v.held = EMPTY; }
+  const early = ['line', 'strip', 'ines'].includes(c.id);
+  if (early) return;
+  if (c.id === 'cart') {
+    if (!there(c)) pulls(c);
+    else fits(c);
+    if (!(['one', 'two'] as const).every((id) => fitted(c, id))) return;
+  }
+  mark(c, 'ready');
+  for (const { id } of props) if (c.prop(id)?.active) c.act({ setProp: id, active: false });
+  for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v?.held === EMPTY) delete v.held; }
+  const h = c.person('walt');
+  if (h) h.mode = 'wait';
+  afterwards();
+}
