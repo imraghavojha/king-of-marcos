@@ -82,11 +82,22 @@ test('nobody can use anything of it while something big goes on or before it is 
   // Behind those of the mission: where two are in reach, its own come first.
   assert.deepEqual(g.mission.props!.slice(-lifeProps.length).map((p) => p.id), lifeProps.map((p) => p.id));
 });
-test('passed by at a distance, nobody looks up', () => {
-  const g = start('gun');
-  alone(g);
-  for (const at of [[-715, 14, 97], [-700, 12, 70], [-735, 15, 100]] as Vec3[]) hold(g, 3, at);
-  assert.ok(!g.s.told.some((t) => /life\/\w+\/(met|over)$/.test(t.id)), g.s.told.map((t) => t.id).join());
+test('passed by at a distance, nobody looks up, and all of them go on', () => {
+  // Two or three places on the way of the mission past each of them.
+  const past: [Act, Vec3[]][] = [
+    ['site', [[-752, -3.2, 303], [-752, -3.2, 293], [-770, -3.2, 300]]],
+    ['forge', [[-634, -5, 214], [-631, -5, 210], [-645, 4.83, 197.6], [-641, 0.03, 212]]],
+    ['store', [[-724, 8.5, 180], [-752, 9.5, 178]]],
+    ['gun', [[-715, 14, 97], [-700, 12, 70], [-735, 15, 100]]],
+    ['learned', [[-660, 8, 92], [-622, 3.5, 122]]],
+  ];
+  for (const [act, places] of past) {
+    const g = start(act);
+    alone(g);
+    for (const at of places) hold(g, 2.5, at);
+    assert.deepEqual(g.s.told.map((t) => t.id).filter((id) => /life\/\w+\/(met|over)$/.test(id)), [], act);
+    for (const group of GROUPS) assert.ok(busy(g, group), group);
+  }
 });
 
 // ---- The printer
