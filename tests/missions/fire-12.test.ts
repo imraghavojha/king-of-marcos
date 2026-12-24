@@ -19,7 +19,7 @@ const { Session } = await import('../../src/lab/session.ts');
 const level = built.skip ? null : await levelFor(M.id);
 
 interface How { act?: string; crew?: number; seed?: number; bell?: boolean; blind?: boolean; until?: (p: Play) => boolean; each?: (p: Play) => void; seconds?: number }
-interface Play { g: InstanceType<typeof Session>['game']; s: Snapshot; events: SimEvent[]; heard: string[]; steps: [string, number][]; t: number; low: number }
+interface Play { g: InstanceType<typeof Session>['game']; s: Snapshot; events: SimEvent[]; heard: string[]; steps: [string, number, floor: number][]; t: number; low: number }
 /** Somebody plays it who does nothing wrong. */
 function play({ act = 'fire', crew = 1, seed = 1, bell = false, blind = true, until = (p) => p.heard.includes('big/over'), each, seconds = 200 }: How = {}): Play {
   const names = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, players = names.slice(0, crew).map((character, id) => ({ id, character, name: '' }));
@@ -30,7 +30,7 @@ function play({ act = 'fire', crew = 1, seed = 1, bell = false, blind = true, un
     ({ snapshot: p.s, events: p.events } = session.step(who.map((w) => w.play(led(g, p.s))), ...who.map((w) => w.look)));
     for (const e of p.events) {
       if (e.type === 'brought') who[g.s.players.findIndex((q) => q.id === e.player)]?.brought(e.yaw);
-      if (e.type === 'mission' && e.phase) { p.heard.push(e.phase); if (e.phase.startsWith('big/')) p.steps.push([e.phase.slice(4), p.t / 30]); }
+      if (e.type === 'mission' && e.phase) { p.heard.push(e.phase); if (e.phase.startsWith('big/')) p.steps.push([e.phase.slice(4), p.t / 30, g.s.players[0].position[1]]); }
     }
     for (const q of g.s.players) p.low = Math.min(p.low, q.health);
     if (!blind && p.t === 2) { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.boss[i]) a.hp[i] = 0; }
@@ -61,7 +61,8 @@ for (const [name, how] of [['nobody has heard anything', {}], ['the bell has run
     assert.ok([...group(p, 'copyists'), ...group(p, 'life/sleeper/0')].every(([x, y]) => x > -350 && y < 0), 'they sit in the grass');
     for (let k = 0; k < 4; k++) { const h = p.g.runtime.person('reader/' + k)!; assert.ok(Math.abs(h.position[1] - 3.18) < 0.6 && Math.hypot(h.position[0] + 407, h.position[2] - 63) < 6, 'reader ' + k); }
     assert.deepEqual(fields(p), [[false, false], [false, false], [false, false]]);
-    assert.ok(Math.abs(p.g.s.players[0].position[1] - FOUR) < 1);
+    // Down there when he has jumped. After that he may go where he likes.
+    assert.ok(Math.abs(p.steps.find((s) => s[0] === 'pages')![2] - FOUR) < 1);
     assert.equal(p.heard.filter((h) => h === 'alkek/horn').length, 0);
     assert.ok(p.heard.includes(how.blind === false ? 'fire/rings' : 'fire/taps'));
   });

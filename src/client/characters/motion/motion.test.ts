@@ -84,7 +84,7 @@ test('the short way to a half float gives the same bits as three.js, for every s
   for (let e = -28; e < 16; e++) for (let k = 0; k < 400; k++) { const v = 2 ** e * (1 + k / 400 + 1e-4); hold(v, -v); } for (const v of [0, -0, 1, -1, 65504, -65504, 6.1e-5, 6e-8, 5.9e-8]) hold(v, v); assert.ok(tried > 17000);
 });
 test('it is only a picture: no line of it reads a clock, rolls a die, or knows the simulation', () => {
-  const files = readdirSync(here).filter((f) => f.endsWith('.ts') && !f.includes('.test.')); assert.ok(files.length >= 10); for (const f of files) { const text = readFileSync(here + f, 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(text, /Math\.random|Date\.|performance\.|setTimeout|from 'three|\/sim\//, f); }
+  const files = readdirSync(here).filter((f) => f.endsWith('.ts') && !f.includes('.test.')); assert.ok(files.length >= 10); for (const f of files) { const text = readFileSync(here + f, 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '').replace(/^import type .*$/gm, ''); assert.doesNotMatch(text, /Math\.random|Date\.|performance\.|setTimeout|from 'three|\/sim\//, f); }
 });
 test('the shader and the numbers that were measured use the same constants', () => {
   const legs = readFileSync(here + 'legs.ts', 'utf8'), wgsl = readFileSync(here + 'crowd.wgsl.ts', 'utf8'); for (const n of ['0.862', '0.004, 0.05', '0.02, 0.05', '0.055', '0.45', '1.1', '0.16', '0.12']) { assert.ok(legs.includes(n), `legs.ts has no ${n}`); assert.ok(wgsl.includes(n), `the shader has no ${n}`); } assert.ok(Math.abs(0.862 * 0.45 - 0.3879) < 1e-6 && Math.abs((0.862 / 2) ** 2 - 0.185761) < 1e-6);

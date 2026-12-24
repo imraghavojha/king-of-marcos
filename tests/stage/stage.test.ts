@@ -328,12 +328,20 @@ test('line cancellation, disposal and rewinds exercise the registered module', a
   const off = onStageLine((s) => speaks.push(s));
   stage.events!([{ type: 'line', speaker: 'neighbour', id: 'Push.' }, cue(m, 'ladder/fall')], ctx);
   stage.update!(1 / 60, ctx);
-  assert.ok(ctx.scene.getObjectByName('stage/ladder0'));
+  const ladder = ctx.scene.getObjectByName('stage/ladder0');
+  assert.ok(ladder);
+  // What stands there before and after a checkpoint stays, the very same thing. What is not there any more goes with the next picture.
   stage.reset!({}, ctx);
+  stage.update!(1 / 60, ctx);
+  assert.equal(ctx.scene.getObjectByName('stage/ladder0'), ladder);
+  stage.reset!({}, ctx);
+  ctx.snapshot = { ...s, ladders: [1] };
+  stage.update!(1 / 60, ctx);
   assert.equal(ctx.scene.getObjectByName('Stage')!.children.length, 0);
   assert.ok(render.lights.all.slice(start).every((l) => !l.alive));
-  assert.equal(speaks.length, 2);
-  assert.equal(speaks[1], null);
+  // One line, and silence at each of the two resets.
+  assert.ok(speaks[0]);
+  assert.deepEqual(speaks.slice(1), [null, null]);
   off();
 });
 
