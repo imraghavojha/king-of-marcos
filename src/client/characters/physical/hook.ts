@@ -2,7 +2,7 @@
 // for. Until it is there, and for everybody who sits, climbs, swims or hangs on a rope, the animator's pose goes through untouched.
 import type { Object3D } from 'three/webgpu';
 import { handling, vehicleHeight } from '../../../shared/vehicle.ts';
-import type { PlayerState, SimEvent } from '../../../shared/types.ts';
+import { Button, type PlayerState, type SimEvent } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
 import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
@@ -80,11 +80,13 @@ export class Hook {
     // Out of strength he goes down like anybody else; the moment he crawls or aims he is his own man again.
     // The way there is one movement: down, on to his belly, and on.
     if (this.sinks > 0 && this.body) {
-      const me = this.body, b = me.body, asks = p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35; this.sinks -= dt;
+      const me = this.body, b = me.body, asks = p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35 || !!((p.motion?.buttons ?? 0) & Button.fire); this.sinks -= dt;
+      // Badly hurt he stays as he fell and stirs a little. Nobody turns him over but his player.
+      if (!asks) { if (b.state === 'down') this.sinks = Math.max(this.sinks, 0.5); else if (b.state === 'up' && this.sinks < 0.5) b.fall(); }
       if (asks && this.sinks < 1.2 && b.state === 'up') b.fall();
-      if (b.state === 'down' && b.grounded > (asks ? 0.12 : 0.4) || this.sinks <= 0) { this.sinks = 0; if (b.state !== 'off') me.crawl(asks ? 0.6 : 0.9); }
+      if (asks && b.state === 'down' && b.grounded > 0.12 || this.sinks <= 0) { this.sinks = 0; if (b.state !== 'off') me.crawl(0.7); }
     } else this.sinks = 0;
-    if (p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) this.body?.hurry(0.55);
+    if (p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) this.body?.hurry(0.7);
     if (!this.fit(p, s) || ctx.film?.active) { if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = p.stance === 'downed' && !p.aiming ? 0.55 : 0.22; } this.rest(); this.leave(dt, a); return; }
     if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
     const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id;

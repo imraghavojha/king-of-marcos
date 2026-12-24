@@ -33,3 +33,18 @@ test('over a low wall goes all of him, and none of him through it', { skip: exis
     assert.ok(deep < 0.07, `${name}: a joint was ${deep.toFixed(2)} m inside of the wall`); assert.ok(top < 1.2, `${name}: his hips were ${top.toFixed(2)} m up`); assert.ok(name === 'over-wall' ? end > -0.79 : end < -1.11, `${name}: he came to rest at ${end.toFixed(2)}`);
   }
 });
+
+test('the dead lie still, also when others step over them', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { run, SCENES } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show, man = (x: number, z: number) => ({ ...SCENES['run-man'].things!(0)[0], x, z });
+  // Three men who come to stand where he lies, each from another side, as they do in the game.
+  const walks = (t: number, at: [number, number], from: [number, number], when: number) => { const k = Math.min(1, Math.max(0, (t - when) / 0.8)); return man(from[0] + (at[0] - from[0]) * k, from[1] + (at[1] - from[1]) * k); };
+  for (const [name, push, blows] of [['falls back', [0, 2.6], 0], ['falls forward', [0.4, -2.4], 0], ['falls aside', [2.4, 0.5], 0], ['is struck again', [0.3, 2.4], 6]] as const) for (const [k, seat] of [[0, 0.1], [1, 0.45], [2, 0.8]] as const) {
+    SCENES.trodden = { title: name, seconds: 5, view: [0, 0, 5], things: (t) => [walks(t, [0.1, 0.3 + seat], [2, -1], 1.4), walks(t, [-0.35, seat], [-2, -1], 1.7), walks(t, [0.4, seat + 0.5], [2, 2], 2)],
+      blows: [[0.5, { kind: 'shot', part: 'torso', push: [push[0], 0, push[1]], at: [0.05, 1.25, -0.1], hard: 1 }, { reel: 1.5, dead: true, floored: 9999 }], ...Array.from({ length: blows }, (_, i) => [2.4 + i * 0.3, { kind: 'shove', part: 'torso', push: [3, 1, -4] }, { metres: 0.2 }] as never)] };
+    let lay = 0, low = 9, high = 0, turns = 0, side = 0, late = 0, x = 0, z = 0; const t0 = [0]; Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down' || this.grounded < 0.5) return; t0[0] += 1 / 60; const p = this.out.p, up = this.out.q; if (!lay++) { x = p[0]; z = p[2]; }
+      low = Math.min(low, p[1]); high = Math.max(high, p[1] - low); const w = up[3], X = up[0], Y = up[1], Z = up[2], back = 2 * (Y * Z - w * X), now = Math.abs(back) > 0.5 ? Math.sign(back) : side; if (side && now && now !== side) turns++; side = now || side; if (t0[0] > 1.5) late = Math.max(late, Math.hypot(p[0] - x, p[2] - z)); if (t0[0] <= 1.5) { x = p[0]; z = p[2]; } };
+    try { await run('trodden', 'b', { folder }); } finally { Body.prototype.show = show; delete SCENES.trodden; }
+    if (process.env.SAY) console.log(name, k, { lay, high: +high.toFixed(2), turns, late: +late.toFixed(2) });
+    assert.ok(lay > 60, `${name} ${k}: he lies`); assert.ok(high < 0.12, `${name} ${k}: his hips rose ${high.toFixed(2)} m again`); assert.equal(turns, 0, `${name} ${k}: he turned over`); assert.ok(late < 0.05, `${name} ${k}: moved ${late.toFixed(2)} m long after`);
+  }
+});

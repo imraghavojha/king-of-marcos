@@ -184,7 +184,7 @@ export class Body {
   /** A push that makes the whole man faster by vx vy vz metres per second. `at` is where it meets him; without it the middle of the part. */
   shove(pose: Pose, part: Place, vx: number, vy: number, vz: number, at?: ArrayLike<number>, share = 0.5, metres = 0) {
     // Nine pellets are one push, and nobody who keeps his feet was pushed faster than a man can push: what came in the last instant counts towards the same limit.
-    { const most = this.bound ? 4.6 : 9, had = this.state === 'off' ? 0 : this.shock, v = Math.hypot(vx, vy, vz), k = v > 0.01 ? Math.min(1, Math.max(0, most - had) / v) : 1; vx *= k; vy *= k; vz *= k; this.shock = had + v * k; this.hop += Math.max(0, vy); }
+    { const lies = this.state === 'down' && this.dying > 0 && this.life < 0.9 && this.landed > 0.1, most = lies ? 1 : this.bound ? 4.6 : 9, had = this.state === 'off' ? 0 : this.shock, v = Math.hypot(vx, vy, vz), k = v > 0.01 ? Math.min(1, Math.max(0, most - had) / v) : 1; vx *= k; vy *= k; vz *= k; this.shock = had + v * k; this.hop += Math.max(0, vy); if (lies) vy = Math.min(vy, 0.2); }
     const again = this.state !== 'off' && this.quiet < 0.05; this.freeze(false); this.begin(pose); this.quiet = 0; this.seed = 1 + Math.abs(Math.round(vx * 997) * 31 + Math.round(vz * 991) * 1009 + this.who * 7919) % 2147483646; this.dice(); this.dice(); this.weight = Math.max(this.weight, 0.6); const M = this.moved(), i = PLACE[part];
     const b = this.parts[i].isEnabled() ? this.parts[i] : this.parts[0]; T.x = vx * M * share; T.y = vy * M * share; T.z = vz * M * share;
     if (at) { const c = b.worldCom(); const A = { x: c.x + clamp(at[0] - c.x, -0.16, 0.16), y: c.y + clamp(at[1] - c.y, -0.16, 0.16), z: c.z + clamp(at[2] - c.z, -0.16, 0.16) }; b.applyImpulseAtPoint(T, A, true); }
@@ -258,7 +258,7 @@ export class Body {
     for (const g of this.steps.feet) g.bad = Math.max(0, g.bad - h * (truth.dead ? 0 : 0.16)); this.woundFor = Math.max(0, this.woundFor - h); this.coverFor = Math.max(0, this.coverFor - h); this.meets = Math.max(0, this.meets - h);
     if (this.stoop && this.quiet > 0.34) { this.folds = Math.max(this.folds, truth.falls || truth.aims > 0.3 ? 0.1 : this.stoop); if (this.quiet > 0.95 || truth.falls || truth.aims > 0.3) this.stoop = 0; }
     this.folds = Math.max(0, this.folds - h * (this.woundFor > 0.8 ? 0.15 : 0.75)); this.fold = ease(this.fold, this.dying && this.state === 'up' ? Math.min(this.folds, 0.12) + 0.4 * smooth(0.55, 1, this.doom) : this.folds, this.folds > this.fold ? 9 : 3.5, h); this.kneel = ease(this.kneel, Math.max(this.kneels, this.state === 'up' ? this.over * smooth(0.6, 0.72, this.doom) : 0, this.state === 'up' && !truth.falls && truth.aims < 0.3 ? 0.36 * clamp(this.shaken / 4.5) * smooth(0.3, 0.5, this.coverFor) * (1 - smooth(0.85, 1.05, this.coverFor)) : 0), 7, h); this.sprung = Math.max(0, this.sprung - h * 0.16);
-    if (truth.dead) { this.dying = this.dying || 0.55; } if (this.dying) { if (truth.dead) this.life = Math.max(0, this.life - h / (this.state === 'down' ? 1.3 : this.doom > 0.6 ? 1.6 : 9)); }
+    if (truth.dead) { this.dying = this.dying || 0.55; } if (this.dying) { if (truth.dead) this.life = Math.max(0, this.life - h / (this.state === 'down' ? (this.landed > 0 ? 0.45 : 1.3) : this.doom > 0.6 ? 1.6 : 9)); }
     this.slopes(h, truth, ground); this.tighten(h); this.count = ground.near(this.com[0], this.com[1], this.com[2], 1.5, this.things); this.surround(h);
     if (this.state === 'up') this.stand(h, pose, truth, ground); else this.lie(h, pose, truth, ground);
     this.arms(h, pose, truth, ground); this.muscles();
@@ -525,8 +525,9 @@ export class Body {
   // ---------------------------------------------------------------- the world around him
 
   /** The nearest walls, rails, cars and men as boxes the engine knows. */
+  /** People are solid only for somebody on his feet. Whoever lies has them standing over him and stepping on him, and the engine would throw him out from under them. */
   private surround(h: number) {
-    void h; for (let n = 0; n < THINGS; n++) { const b = this.boxes[n], on = n < this.count; if (!on) { if (b.body.isEnabled()) b.body.setEnabled(false); continue; } const t = this.things[n], fresh = !b.body.isEnabled(); if (fresh) b.body.setEnabled(true); T.x = t.hx; T.y = t.hy; T.z = t.hz; b.collider.setHalfExtents(T); T.x = t.x; T.y = t.y; T.z = t.z; const o = b.body.translation(); void o; b.body.setTranslation(T, true); // Without a speed: the push of a car is told by the game, here it only is where it is.
+    void h; for (let n = 0; n < THINGS; n++) { const b = this.boxes[n], on = n < this.count && (this.state !== 'down' || this.things[n].kind !== 'man'); if (!on) { if (b.body.isEnabled()) b.body.setEnabled(false); continue; } const t = this.things[n], fresh = !b.body.isEnabled(); if (fresh) b.body.setEnabled(true); T.x = t.hx; T.y = t.hy; T.z = t.hz; b.collider.setHalfExtents(T); T.x = t.x; T.y = t.y; T.z = t.z; const o = b.body.translation(); void o; b.body.setTranslation(T, true); // Without a speed: the push of a car is told by the game, here it only is where it is.
       Q.x = Q.z = 0; Q.y = Math.sin(t.yaw / 2); Q.w = Math.cos(t.yaw / 2); b.body.setRotation(Q, true); }
   }
   /** A piece of floor under somebody who lies. Made again when he has left the middle of it. */
