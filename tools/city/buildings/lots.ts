@@ -28,6 +28,8 @@ export interface LotInput {
   stands(x: number, z: number): boolean;
   /** World height of the lowest edge of the roof, and how far it hangs out over the wall. */
   eave: number; over: number;
+  /** How much bare base shows under the house where the ground falls away. */
+  bare: number;
 }
 
 /** What the plates in front of the old houses say. Trades only, so there is no name to change a letter in. */
@@ -215,18 +217,38 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     if (maroon) k.part('pilaster', cloth, [0, 0, -0.012], [1.5, 0.22, 0.004], k.ink('canvas', '#c9b27c', 0.3));
     else { k.part('pilaster', cloth, [0.5, 0, -0.012], [0.5, 0.9, 0.004], k.ink('canvas', '#2d3e66', 0.3)); k.part('pilaster', cloth, [-0.25, -0.225, -0.012], [1, 0.45, 0.004], k.ink('canvas', '#a03a34', 0.3)); }
   };
-  /** Tables under strings of lamps: every bar with a strip of dirt beside it has one. */
+  /**
+   * Tables under strings of lamps: every bar with a strip of dirt beside it has one, and wants it to be seen. So it lies
+   * between the house and the street if there is room, else beside the house at the street end.
+   */
   const beerYard = (tables: number) => {
-    const side = [back, aside, facing].sort((p, q) => reach[q] - reach[p])[0], deep = Math.min(reach[side] - 0.6, 9);
-    if (deep < 3.4) return;
-    const axis = side < 2 ? 1 : 0, edge = side % 2 ? high[1 - axis] : low[1 - axis], sign = side % 2 ? 1 : -1, span = Math.min(high[axis] - low[axis], 14), mid = (low[axis] + high[axis]) / 2, at = (a: number, d: number): Point => (axis ? [edge + sign * d, mid + a] : [mid + a, edge + sign * d]);
-    const posts: Point[] = [], n = Math.max(2, Math.round(span / 4.5) + 1), wood = k.ink('planks', '#8b7762', 0.6), seed = Math.floor(r() * 60) * 3 + 1;
-    for (let i = 0; i < n; i++) posts.push(at(-span / 2 + (span * i) / (n - 1), i % 2 ? deep : 0.6));
-    posts.forEach((p, i) => {
-      const q = posts[i + 1] ?? posts[i - 1], long = Math.hypot(q[0] - p[0], q[1] - p[1]), turn = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), y = height(...p) + 1.35, id = block(wood, p[0], p[1], [0.05, 1.4, 0.05], turn, { y, thing: false });
-      if (id >= 0 && posts[i + 1]) k.part('strings', id, [long / 2, 1.38 + (height(...q) - height(...p)) / 2, 0.07], [long, 0, seed], 'trim');
+    const other = [0, 1, 2, 3].filter((n) => n !== facing && n !== back), side = reach[facing] > 4.2 ? facing : [aside, ...other].find((n) => reach[n] > 3.6) ?? back, deep = Math.min(reach[side] - 0.6, 9);
+    if (deep < 3) return;
+    const axis = side < 2 ? 1 : 0, edge = side % 2 ? high[1 - axis] : low[1 - axis], sign = side % 2 ? 1 : -1, long = high[axis] - low[axis], span = Math.min(long, 14), centre = (low[axis] + high[axis]) / 2;
+    const mid = side === facing || side === back ? centre : centre + ((facing % 2 ? 1 : -1) * (long - span)) / 2, at = (a: number, d: number): Point => (axis ? [edge + sign * d, mid + a] : [mid + a, edge + sign * d]);
+    const n = Math.max(2, Math.round(span / 4.5) + 1), wood = k.ink('planks', '#8b7762', 0.6), seed = Math.floor(r() * 60) * 3 + 1, near = side === facing ? 1.2 : 0.6, line = (d: number) => Array.from({ length: n }, (_, i): Point => at(-span / 2 + (span * i) / (n - 1), d));
+    /** One string from post to post. The client draws far lamps on one face only, and that face looks at the street. */
+    const string = (id: number, p: Point, q: Point, turn: number, lift: number) => { const along = (q[0] - p[0]) * Math.cos(turn) - (q[1] - p[1]) * Math.sin(turn) > 0 ? 1 : -1, gap = Math.hypot(q[0] - p[0], q[1] - p[1]); k.part('strings', id, [(along * gap) / 2, lift + (height(...q) - height(...p)) / 2, 0.07], [gap, 0, seed], 'trim'); };
+    const bulb = k.ink('paint', '#2b2b2b', 0.2);
+    // Beside the house the strings run from the wall outwards, for the same reason.
+    const rows = side === facing || side === back ? [line(deep), line(near + (deep - near) / 2)] : Array.from({ length: n }, (_, i): Point[] => [near, deep].map((d) => at(-span / 2 + (span * i) / (n - 1), d)));
+    for (const row of rows) row.forEach((p, i) => {
+      const q = row[i + 1] ?? row[i - 1]; let turn = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+      if (-Math.sin(turn) * street[0] - Math.cos(turn) * street[1] < 0) turn += Math.PI;
+      const id = block(wood, p[0], p[1], [0.05, 1.4, 0.05], turn, { y: height(...p) + 1.35, thing: false });
+      if (id < 0) return;
+      if (row[i + 1]) string(id, p, row[i + 1], turn, 1.36);
+      // A shaded lamp on a short arm, turned to the street.
+      k.part('pilaster', id, [0, 1.22, -0.05], [0.04, 0.04, 0.3], bulb); k.part('lamp', id, [0, 1.12, -0.24], [0.24, 0.16, 2], 'frame');
+      taken.push({ u: p[0], v: p[1], r: 0.25 });
     });
-    for (let i = 0; i < tables * 3 && tables > 0; i++) { const [u, v] = at((r() - 0.5) * (span - 1), 1.4 + r() * (deep - 2)); if (put('picnic', u, v, r() * 0.5 + (axis ? Math.PI / 2 : 0))) tables--; }
+    // The way to the door stays open.
+    if (door && side === facing) for (let d = 1; d < deep + 1; d += 1) taken.push({ u: door.u + door.dv * d, v: door.v - door.du * d, r: 0.7 });
+    for (let i = 0; i < tables * 4 && tables > 0; i++) { const [u, v] = at((r() - 0.5) * (span - 1), near + 0.6 + r() * Math.max(deep - near - 1.2, 0.3)); if (put('picnic', u, v, r() * 0.5 + (axis ? Math.PI / 2 : 0))) tables--; }
+    for (const e of [-0.5, 0.5]) { const [u, v] = at(e * span, deep - 0.5); put('planter', u, v, r()); }
+    // What it costs today, on a board that stands where people walk.
+    const [bu, bv] = at((r() < 0.5 ? -0.3 : 0.3) * span, side === facing ? deep + 0.5 : deep - 1), board = block(k.ink('paint', '#2b2f2d', 0.3), bu, bv, [0.36, 0.55, 0.05], across + Math.PI, { health: 24 });
+    if (board >= 0) { k.part('sign', board, [0, 0.2, -0.05], [0.62, 0.24, 0.02], 'trim', 'COLD BEER'); for (const y of [-0.06, -0.2, -0.33]) k.part('pilaster', board, [(r() - 0.5) * 0.12, y, -0.05], [0.42, 0.03, 0.004], k.ink('plaster', '#d9d4c6', 0.1)); }
   };
   // A concrete drive, poured in slabs that have settled one by one, from the garage down to the street.
   if (lane) {
@@ -262,6 +284,11 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     // One house in three has something under the eave that a boy, or a soldier's enemy, can step up on. It stands clear of
     // the overhang, so that there is air above whoever climbs it.
     if (chance(0.42)) wayUp();
+    // Where the porch stands high, something grows or leans before its base.
+    if (input.bare > 0.9 && door) for (const [what, x] of [[r() < 0.5 ? 'cactus' : 'planter', 1.5], ['planter', -1.6], [['woodpile', 'kayak', 'bench', 'bikes'][Math.floor(r() * 4)], 3.4], ['cactus', -3.4], [r() < 0.5 ? 'woodpile' : 'planter', -5.2]] as [YardId, number][]) if (chance(0.75)) {
+      const out = Math.max(input.porchDeep, 0) + 0.18 + YARD[what][2] / 2, at = x + (r() - 0.5) * 0.5;
+      put(what, door.u + door.du * at + door.dv * out, door.v + door.dv * at - door.du * out, Math.atan2(-door.dv, door.du));
+    }
     // Round the walls.
     wall('bin', chance(0.6) ? aside : back); if (chance(0.75)) wall('recycling', aside);
     // The postman stays in his van, so the box stands at the edge of the road, mostly beside the drive.
@@ -289,7 +316,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   } else if (household === 'shop' || household === 'service') {
     const n = input.plot > 500 ? 2 : 1, { trade } = input;
     // Concrete stops in front of the glass, so that nobody parks in the shop.
-    if (['strip', 'fastFood', 'fuel'].includes(family) && reach[facing] > 2.6) {
+    if (['strip', 'fastFood', 'fuel'].includes(family) && reach[facing] > 2.6 && !(trade === 'bar' && reach[facing] > 4.2)) {
       const axis = facing < 2 ? 1 : 0, long = high[axis] - low[axis], count = Math.min(Math.floor(long / 3), 5), edge = (facing % 2 ? high[1 - axis] : low[1 - axis]) + (facing % 2 ? 2.1 : -2.1), skin = k.ink('concreteWorn', '#b4aea2', 0.6);
       for (let i = 0; i < count; i++) if (r() < 0.85) { const at = low[axis] + (long * (i + 0.5)) / count + (r() - 0.5) * 0.3; block(skin, axis ? edge : at, axis ? at : edge, [0.9, 0.09, 0.08], across + (r() - 0.5) * 0.1, { build: 'concrete' }); }
     }

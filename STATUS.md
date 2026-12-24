@@ -1,6 +1,25 @@
 state: ready
-step: all five areas are built and tested; `done` waits only for a look at the pictures below
-## Take over
+step: round two, 1 of 4 is ready (the points from the pictures). Next: 2 the strip, 3 the industrial east, 4 the roofs
+## Round two
+`origin/build` is merged (`7597a30`).
+
+### 1. The points from the pictures: ready
+- **Picture 5, the white wall under the porch.** Every base higher than 0.85 m is closed with something now: laths or slats between brick piers, boards, field stone, vents, and on some a small door. This is on homes and flats all over town, not only on this house. The steps used to stop at five and ended in the air on steep ground; they now go down to the ground, in pale concrete with handrails. Cactus, planters, firewood or a bench stand before the base. New file `skirts.ts`.
+- **Picture 9, empty shop fronts.** The client's glass is a painted room that nothing can stand behind, so the display stands within a hand of the pane. Seven kinds by trade: half curtains and a menu (79 shops), painted glass and signs in bars (21), figures in coats (11), goods on shelves (90), shelf backs with offers (55), blinds and a plant (114), brown paper and FOR LEASE (6). New file `shopfront.ts`.
+- **Picture 4, the bar yard.** The yard lies between bar and street where there are 4.2 m, else beside the bar at the street end. The client draws distant lamps on one face only, and that face now looks at the street; each post also has a shaded lamp toward the street. 74 of the 92 bars and diners have a yard, the other 18 have no room.
+- Also mended: coolers beside houses on a slope hung in the air.
+
+Tested on the final code: 13 test files, 48 tests, 0 fail (`fronts.test.ts` is new and covers these three points). Compile twice, the same byte for byte. 1,300,250 panels (-3.5 % against the start). 5 of 914 tiles are over +10 %, all below 150 panels: `29_11` +29 %, `13_-8` +19 %, `17_0` +18 %, `12_-10` +14 %, `17_11` +14 %. I have seen it only as flat-shaded drawings, not in the game.
+
+| | Camera | Target | Hour | Question |
+|---|---|---|---|---|
+| 13 | -294.4, -2.8, -516.4 | -318.2, -1.3, -513.3 | 10 | your picture 5 again: is the base good now? |
+| 14 | -1137.4, -1.5, 563.3 | -1153.3, -0.1, 578.5 | 15 | the tallest base, 3 m: slats, piers, long steps |
+| 15 | -87.7, -29.5, 836.8 | -66.8, -29.7, 843.5 | 12 | your picture 9 again: enough in the windows? Do things look as if they stand behind the glass? |
+| 16 | -95.0, -29.0, 836.0 | -66.8, -29.7, 826.0 | 20 | the same shops in the evening: do the letters shine too much? |
+| 17 | 1738.3, -27.7, -301.9 | 1764.6, -28.7, -316.4 | 20 | the Anchor yard from the street. Your picture 4 was taken from the back of the house |
+## Round one
+### Take over
 `tools/city/buildings/`, everything changed there since `224f5a1`. `hero.ts`, `hero_kit.py`, `HERO.md`, `names.ts` and `check-names*` are untouched. The five areas were finished in one go, not one `ready` each: they share the same generator. After the merge: `node --experimental-strip-types --no-warnings tools/city/buildings/compile.ts` (about 15 s). Tiles are not committed.
 
 | File | What it holds |
@@ -12,7 +31,7 @@ step: all five areas are built and tested; `done` waits only for a look at the p
 | `variety.ts`, `yards.test.ts` | the report on likeness, and players and soldiers walking the yards |
 
 **A fault that was there before, now mended:** 628 of the 647 buildings with a parapet had no roof that the client draws from outside; from a hill one looked into the rooms. Flat roofs were kind `floor`, now they are `roof`. `occupation.ts` puts tents on flat `roof` panels, so occupied blocks will now get tents there.
-## Tested
+### Tested
 All on the final code. No picture from the game has been seen.
 
 - `tools/city/buildings/*.test.ts`: 12 files, 44 tests, 0 fail.
@@ -38,7 +57,7 @@ Read it plainly: walls and windows differed well enough before. What changed is 
 December: lamps on 660 of 3983 houses (one in six), 697 wreaths, 132 trees at the kerb, 334 collapsed snowmen. War: 68 buildings; 0.9 % of homes far from a camp, 5 % near one, 9 % beside the largest.
 
 Tests I changed: `lots.test.ts` leaves out pairs from one estate, and is stricter about things that hang in the air (it used to allow 1.4 m). `stability.test.ts` asks for support only of panels of the house, not of things on the lot.
-## Pictures, please
+### Pictures, please
 Clear weather, day 5, field of view 60. Camera and target in world metres.
 
 | | Camera | Target | Hour | Question |
@@ -57,6 +76,9 @@ Clear weather, day 5, field of view 60. Camera and target in world metres.
 | 12 | -1851.3, 20.4, 652.0 | -1839.4, 17.9, 670.5 | 15 | boarded windows |
 ## Needs from others
 Each has a stand-in that works today.
+
+- **Client, `material.ts`, `makeGlass`, the shop branch of `picture()`: a brighter shop with depth.** Goods hang only on the back wall at 6.5 m and are nearly black by day. Wished: a second layer of shelves at 2.2 m with gaps between them, `goods` about twice as bright, and by day a lit ceiling strip. Now: displays before the pane, see above.
+- **Client, `parts.ts`, `signRows`: only 256 different words.** The list grows while a worker meshes and is never emptied, so after 256 different signs every further sign shows the last word. The town has about 680. I read this in the code and have not seen it happen. Wished: free the rows of tiles that were unloaded. I added only six new words.
 
 - **Client, `yard.ts` and `yard-list.ts`: `deadTree`**, 2.0 x 0.7 x 1.0 m, wood, 40 health: a Christmas tree on its side, half its needles gone. Now: a trunk with flat crosses of branches, made of boxes.
 - **Client: `horse`**, 2.4 x 1.7 x 0.7 m, standing with its head down, a rope to a point on the panel. Now: hay, a steel trough and rope round a porch post, without a horse. It is at 2 houses only.
