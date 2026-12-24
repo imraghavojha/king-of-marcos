@@ -34,5 +34,14 @@ export const list: readonly Card[] = [
     needs: { range: [14, 40], wide: [5, 14], land: ['street', 'yard'], drop: 1.6 },
     answers: ['shoot the horse', 'a loud bang close to the horses', 'stairs, water or a fence between you and them', 'step aside at the last moment: they need time to turn'],
   },
+  {
+    id: 'engineers', title: 'Engineers',
+    does: 'Put up wooden shields one after the other, under cover, and shoot from behind them.',
+    units: (p, d) => men(['engineer', 2], ['pavise', 2], ['crossbowman', 1 + (p > 1 ? 1 : 0)], ['manAtArms', (p > 1 ? 1 : 0) + (p > 2 ? 1 : 0) + (more(d) > 0 ? 1 : 0)]),
+    goals: ['hold', 'burn', 'door'],
+    of: ['guild', 'household'], danger: 2, lasts: 60, again: 180, sound: 'fuse', warning: 105,
+    needs: { range: [14, 30], wide: [3.5, 6], land: ['street', 'yard', 'roof'], drop: 2 },
+    answers: ['shoot the men with the hammers before it stands, from the side: from the front there are shields', 'burn it', 'go round it', 'use it yourself once they have gone'],
+  },
 ];
 export const card = (id: GroupId) => list.find((c) => c.id === id)!;

@@ -72,16 +72,20 @@ for (const id of kinds) {
     assert.deepEqual(play(true), play(false));
   });
   // What comes after it are ordinary soldiers, and those are not the plan's.
-  test(`${id}: one player alone who can shoot breaks it, and still stands`, () => {
+  test(`${id}: one player alone breaks it and still stands, from where he is or on his way round them`, () => {
     for (const level of ['easy', 'regular', 'hard'] as const) {
-      let won = 0;
-      for (let seed = 1; seed <= 6; seed++) {
-        const { g } = field({ kind: id, level, seed, weapons: ['carbine', 'pistol'] }),
-          p = g.s.players[0];
-        const all = run(g, 60, gunner(seed), () => p.health <= 0 || (g.s.time > 90 && !band(g)));
-        if (p.health > 0 && phases(all, `band/${id}/broken`).length) won++;
-      }
-      assert.ok(won >= 5, `${level}: ${won} of 6`);
+      const won = [false, true].map((round) => {
+        let n = 0;
+        for (let seed = 1; seed <= 6; seed++) {
+          const { g } = field({ kind: id, level, seed, weapons: ['carbine', 'pistol'] }),
+            p = g.s.players[0],
+            all = run(g, 60, gunner(seed, undefined, undefined, round), () => p.health <= 0 || (g.s.time > 90 && !band(g)));
+          if (p.health > 0 && phases(all, `band/${id}/broken`).length) n++;
+        }
+        return n;
+      });
+      assert.ok(Math.max(...won) >= 5, `${level}: ${won.join(' and ')} of 6`);
+      if (process.env.SHOW) console.log(`# ${id} ${level}: standing ${won[0]}, walking round ${won[1]} of 6`);
     }
   });
 }

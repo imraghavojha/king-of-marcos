@@ -110,7 +110,7 @@ const wall: Plan<State> = {
   strikes: (c, i) =>
     c.is(i, 'shield')
       ? c.g.s.army.view.unit[i] !== U.pavise
-      : c.phase === 'volley' && c.age >= Math.max(0, FIRST - warned(c.g, 29)) && !c.spoils(i, (c.data.state as State).volleys),
+      : c.phase === 'volley' && c.age >= Math.max(0, FIRST - warned(c.g, 29)) && !(c.in('bow').length > 1 && c.spoils(i, (c.data.state as State).volleys)),
   broken(c, s) {
     const shields = c.in('shield');
     return (

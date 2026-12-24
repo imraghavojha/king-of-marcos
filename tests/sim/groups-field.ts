@@ -41,7 +41,7 @@ export function field({ kind, far = 24, players = 1, seed = 3, level = 'regular'
 export const band = (g: Game): BandState | undefined => g.s.bands[0];
 /** Its middle and where it looks. */
 export const middle = (g: Game) => band(g)?.state as { x: number; z: number; yaw: number } | undefined;
-export const has = (g: Game, unit: UnitId) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.view.unit[i] === UNITS.indexOf(unit) && g.s.army.hp[i] > 0);
+export const has = (g: Game, unit: UnitId) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.view.unit[i] === UNITS.indexOf(unit) && g.s.army.hp[i] > 0 && !g.s.army.view.engine[i]);
 export const turnTo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Turns a player's eyes to a place, like a hand that needs a moment. */
 export function look(g: Game, k: number, x: number, z: number, y = 1.2, speed = 0.17) {
@@ -92,14 +92,14 @@ export function run(g: Game, seconds: number, hands?: Step, until?: (events: Sim
   }
   return all;
 }
-export const alive = (g: Game) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0);
+export const alive = (g: Game) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0 && !g.s.army.view.engine[i]);
 export const phases = (events: (SimEvent & { t: number })[], start: string) => events.filter((e) => e.type === 'mission' && e.phase.startsWith(start)) as (SimEvent & { type: 'mission'; t: number })[];
 
 /**
  * Somebody who can shoot, but no machine: a third of a second to find the next man, a turn that takes time, a hand that
- * sways and lags behind, short bursts, he reloads, and he backs away from whoever comes close. `pick` says whom he would rather hit, lower first.
+ * sways and lags behind, short bursts, he reloads, and he backs away from whoever comes close. `round`: he walks round them while he shoots. `pick` says whom he would rather hit, lower first.
  */
-export function gunner(seed: number, pick: (g: Game, i: number, d: number) => number = (_g, _i, d) => d, fires: (g: Game) => boolean = () => true) {
+export function gunner(seed: number, pick: (g: Game, i: number, d: number) => number = (_g, _i, d) => d, fires: (g: Game) => boolean = () => true, round = false) {
   let target = -1,
     ready = 0;
   const was: [Float32Array, Float32Array][] = [];
@@ -113,7 +113,7 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
     let best = -1,
       cost = Infinity;
     for (let i = 0; i < v.count; i++) {
-      if (!(a.hp[i] > 0) || g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.35, v.z[i]) || smoked(g, k, v.x[i], v.z[i])) continue;
+      if (!(a.hp[i] > 0) || v.engine[i] || g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.35, v.z[i]) || smoked(g, k, v.x[i], v.z[i])) continue;
       const dx = v.x[i] - p.position[0],
         dz = v.z[i] - p.position[2],
         d = Math.hypot(dx, dz),
@@ -127,6 +127,14 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
     f.buttons = 0;
     f.moveX = 0;
     f.moveY = alive(g).some((i) => !a.panic[i] && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 8) ? -1 : 0;
+    const m = middle(g);
+    if (round && m && !f.moveY) {
+      const x = p.position[0] - m.x,
+        z = p.position[2] - m.z,
+        a = Math.atan2(x, z) + 0.25,
+        d = Math.max(9, Math.min(15, Math.hypot(x, z)));
+      go(g, k, m.x + Math.sin(a) * d, m.z + Math.cos(a) * d);
+    }
     if (target < 0) return;
     const d = Math.hypot(v.x[target] - p.position[0], v.z[target] - p.position[2]),
       sway = Math.sin(t * 0.13 + seed) * 0.022 + Math.sin(t * 0.031 * (1 + seed * 0.1)) * 0.012,

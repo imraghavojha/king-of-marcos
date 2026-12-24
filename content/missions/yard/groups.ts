@@ -41,3 +41,5 @@ export const shieldWall = station('wall', 'shieldWall');
 export const drumOfficer = station('drum', 'drumOfficer');
 /** Spears in front, two riders at your side. A step aside when they start, then they need three seconds to turn. */
 export const ridersFoot = station('riders', 'ridersFoot');
+/** Hammering, planks, bolts. Run to their side at the first blow, or use the planks yourself. */
+export const engineers = station('engineers', 'engineers');
