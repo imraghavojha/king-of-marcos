@@ -43,7 +43,7 @@ his back, so then it is his chest that is open. The shelves stop bullets until t
 
 **The captain, on a field.** `pens`: four racks of lances with timber round them, 20 to 50 m apart. Put the same list into `structures: PENS.map(planks)`. A lance breaks in every ride and the next one is fetched from a pen, so the captain is out of sight between the rides. A wound is bound there too.
 What a player can do about it: walk in at the side (the captain is driven on to another pen, twice, and then turns and fights), burn it (the horse shies at flames, the timber burns down), or shoot a hole (five rifle bullets a plank).
-`company: true`: one to four riders at the captain's side, as many as there are players, who put themselves between captain and gun and strike nobody. While a wound is bound they are sent at the players and are ordinary cavalry, so there is something to do meanwhile.
+`company: true`: one to four riders at the captain's side, as many as there are players, who put themselves between captain and gun and strike nobody. While a wound is bound they are sent at the players and are ordinary cavalry, so there is something to do meanwhile. Against somebody who is alone the one rider stays a guard.
 
 Both are optional. Without them everything is as it was before.
 
@@ -96,12 +96,12 @@ They only shoot at what they can see, look for him where they last saw or heard 
 | **Archivist among his shelves**, plain | 82 | 84 | 85 | 87 |
 | the same, poor / good | 111 / 43 | | | 68 / 27 |
 | the same room without nooks and lamps, plain | 18 | 11 | 11 | 13 |
-| **Captain with pens and riders**, plain | 46 | 65 | 62 | 60 |
-| the same, poor / good | 85 / 55 | | | 71 / 53 |
+| **Captain with pens and riders**, plain | 66 | 65 | 62 | 60 |
+| the same, poor / good | 76 / 57 | | | 71 / 53 |
 | the same field without them, plain | 31 | 22 | 18 | 19 |
 
-Easy and hard, plain, one / four: Archivist 79/73 and 83/87, captain 70/63 and 67/57. Half of the plain fights with the Archivist are between 50 and 130 s, with the captain between 40 and 85 s alone and 55 and 70 s with friends.
-Nobody or next to nobody goes down, except whoever is poor and alone against the captain: 5 of 12 lost, as far as I looked to the riders, whom these test players do not get out of the way of. 3 of 96 fights with the Archivist ran out of the 240 s, because a test player did not find him.
+Easy and hard, plain, one / four: Archivist 79/73 and 83/87, captain 78/63 and 73/57. Half of the plain fights with the Archivist are between 50 and 130 s, with the captain between 64 and 97 s alone and 55 and 70 s with friends.
+Nobody or next to nobody goes down, except whoever is poor and alone against the captain: 4 of 12 lost, and 3 of 12 on the same field without pens and riders; plain and alone on hard it is 2 of 8. 3 of 96 fights with the Archivist ran out of the 240 s, because a test player did not find him.
 The Archivist hardly hurts anybody (0 to 5 health a fight): test players creep. That says nothing about people who run.
 
 The others, on empty ground, good players of an older kind, not measured again: Herald 7/4/3/3, with an escort 12/6/5/4, the Champion's study 14/13/10/10. The Herald has no such place yet: his stage has scenery that could do it.

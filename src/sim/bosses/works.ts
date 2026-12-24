@@ -101,8 +101,8 @@ export function beside(b: Body, rides: boolean, shy: boolean) {
   });
   return row.length;
 }
-/** So many ride on for the captain while the wound is bound, those who are still there included. */
-const CALLED = [1, 3, 4, 5];
+/** So many ride on for the captain while the wound is bound, those who are still there included. Not against somebody who is alone. */
+const CALLED = [0, 3, 4, 5];
 /** The captain is hurt and out of the way: now they come at you, like any riders of the army. Whoever is missing comes over the field from `edge`. `beside` calls the living back. */
 export function loose(b: Body, edge: Vec3) {
   const { g, c } = b, { army: a } = g.s;

@@ -131,7 +131,7 @@ function lance(b: Body, l: Country): boolean {
     return true;
   }
   // With the wound bound the captain still waits while others do the fighting.
-  const wait = !hurt || found || !stands(b, pens[n]) ? HANDED : l.company && riders(b) ? LONGEST : BOUND;
+  const wait = !hurt || found || !stands(b, pens[n]) ? HANDED : b.get('sent') && riders(b) ? LONGEST : BOUND;
   if (b.since('handed') < wait) return true;
   b.say('lance');
   b.mark('leaves');
@@ -344,7 +344,8 @@ export function rider(c: C, l: Country) {
   if (l.company) {
     company(b);
     // Beside the captain, also when he lies on the ground. Away from there only while the planks do it for them.
-    if (b.has('bleeds') && b.has('handed')) loose(b, edge(b, l));
+    // Against somebody who is alone the one rider stays a guard: two on horses are too much for one pair of eyes.
+    if (b.has('bleeds') && b.has('handed') && b.c.players.length > 1) loose(b, edge(b, l));
     else beside(b, riding(b) && b.get('leg') < 2, b.mounted && rearing(b));
   }
   if (b.changing) {

@@ -114,8 +114,8 @@ test('the riders at the captain\'s side get between, strike nobody, and are men 
     assert.ok(a.hp[i] <= 0, 'two or three bullets, as for every rider');
   }
 });
-test('while the wound is bound they come at you, and more of them for four than for one', { skip }, () => {
-  const n = [1, 4].map((players) => {
+test('while the wound is bound they come at you, more of them for four than for two, and none if you are alone', { skip }, () => {
+  const n = [2, 4].map((players) => {
     const y = bound(players);
     y.play(0.2);
     assert.equal(y.count('rider/sends'), 1);
@@ -125,7 +125,10 @@ test('while the wound is bound they come at you, and more of them for four than 
     assert.ok(row.some((i) => v.id[i] && Math.min(...y.g.s.players.map((p) => far(p.position, [v.x[i], 0, v.z[i]]))) < 12), 'they have come over');
     return row.length;
   });
-  assert.deepEqual(n, [1, 5]);
+  assert.deepEqual(n, [3, 5]);
+  const y = bound(1);
+  y.play(3, () => {}, (q) => { calm(q); return false; });
+  assert.equal(y.count('rider/sends'), 0);
 });
 
 test('hurt, the Archivist is gone between his shelves: nobody sees him, his lamp is out, the book is on his back', { skip }, () => {
