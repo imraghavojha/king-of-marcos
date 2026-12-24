@@ -202,6 +202,8 @@ export async function run(params: URLSearchParams) {
       for (const e of events) {
         if (e.type === 'shot' && e.shooter === transport.playerId) view.shot(e.weapon, me?.aiming ?? false);
         else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
+        // In a scene the camera is elsewhere and nobody sees it.
+        else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) blink();
         else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }

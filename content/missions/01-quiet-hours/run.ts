@@ -7,7 +7,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
+import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, RIDES, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
 //
@@ -360,12 +360,6 @@ function stone(c: C, to: Vec3, seconds: number, harm = false) {
     g = 9.81;
   launch(host(c), 'boulder', from, [(to[0] - from[0]) / seconds, (to[1] - from[1]) / seconds + (g * seconds) / 2, (to[2] - from[2]) / seconds], false, 0, g, harm ? 'boulder' : undefined, harm ? 3.4 : 0, Math.round(seconds * 30) + 2);
 }
-/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
-const RIDES: [after: number, c: number, from: number, to: number][] = [
-  [0.4, -37.5, 34, -52],
-  [0.9, -33.6, -72, 30],
-  [4.6, -36, 40, -52],
-];
 function riders(c: C) {
   const g = host(c),
     w = g.world,

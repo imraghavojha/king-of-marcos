@@ -54,13 +54,13 @@ export const PICTURES: Record<string, Picture> = {
     warn: /^(mast\/loose|tower\/rolls)$/, first: /^tower\/(falls|struck)$/, worse: /^(tower\/lands|mast\/falls)$/, finish: /^mast\/lands$/, after: /^(moment\/lookback|champion\/dead)$/, blows: /./ },
   // Fog. An oar that is not yours, and your own hull. Nothing else dares.
   '05': { leads: [{ id: 'hull.creak', every: [5, 13], round: 1.6 }, { id: 'oar.far', every: [10, 24], round: 48 }, { id: 'drop.well', every: [3, 9], round: 14, only: 'in' }], silent: { ...NOBODY, wind: -10, gust: true, air: -5 }, begin: [8, 12], end: { id: 'drop.gutter', every: [1, 3], quiet: 9 },
-    warn: /^vent\/boil$/, first: /^vent\/rush$/, after: /^vent\/silence$/ },
+    warn: /^hall\/listen$/, first: /^glass\/falls$/, worse: /^room\/(slides|splash|roof)$/, finish: /^deep\/passes$/, after: /^room\/gone$/, blows: /./ },
   // A hall that is too large for what happens in it: lamps that hum, a roof that ticks, a ball nobody threw.
   '06': { leads: [{ id: 'lamp.hum', up: 9, only: 'in', off: /^strahan\/dark/, on: /^strahan\/power/ }, { id: 'roof.tick', every: [3.5, 11], round: 9, up: 12, only: 'in' }, { id: 'ball.far', every: [24, 55], round: 19, only: 'in' }], silent: { ...NOBODY }, begin: [4, 6], end: { id: 'ball.far', every: [6, 12], quiet: 6 },
-    warn: /^dock\/ram$/, first: /^seats\/drop$/, worse: /^dock\/breaks$/, finish: /^board\/fall$/, after: /^(court\/quiet|front\/open)$/, blows: /./ },
+    warn: /^board\/brake$/, first: /^board\/cable$/, worse: /^board\/(falls|runs)$/, finish: /^board\/hits$/, after: /^(court\/quiet|front\/open)$/, blows: /./ },
   // The river before you see it, and what it carries.
   '07': { leads: [{ id: 'flood.growl', db: -3, acts: /^(bed|dam|after)$/, brave: true, off: /^wave\/after$/ }, { id: 'trunk.knock', every: [2.6, 9], round: 24, acts: /^(bed|dam|after)$/, brave: true }, { id: 'drop.gutter', every: [0.5, 1.7], round: 7, acts: /^rain$/ }], silent: { ...NOBODY }, begin: [4, 7], end: { id: 'trunk.knock', every: [3, 8], quiet: 8 },
-    warn: /^(dam\/groan|wave\/birds)$/, first: /^dam\/breaks$/, worse: /^wave\/front$/, finish: /^wave\/hits$/, after: /^wave\/after$/, blows: /./ },
+    warn: /^(dam\/groan|pin\/out|wave\/birds)$/, first: /^dam\/breaks$/, worse: /^(wave\/(front|hits)|mast\/falls)$/, finish: /^bridge\/struck$/, after: /^wave\/after$/, blows: /./ },
   // Ropes over your head, small flames, and a full house that tries not to cough.
   '08': { leads: [{ id: 'fly.rope', every: [5, 13], round: 6, up: 10, only: 'in' }, { id: 'torch.flutter', db: -3, up: 2, only: 'in' }, { id: 'cough', db: 3, every: [9, 26], round: 17, acts: /^play$/ }], silent: { caller: true, train: true, birds: true }, begin: [4, 6], end: { id: 'torch.flutter', every: [5, 5], quiet: 7 },
     warn: /^(moment\/spotted|weight\/call)$/, first: /^(house\/torches|herald\/hit1)$/, worse: /^(herald\/hit2|fly\/fall\d)$/, finish: /^(curtain\/fall|moment\/fire)$/, after: /^herald\/silent$/, blows: /^(fly|curtain|weight|moment\/fire)/ },
@@ -72,7 +72,7 @@ export const PICTURES: Record<string, Picture> = {
     warn: /^(trial\/name|dome\/whistle|bridge\/creaks)$/, first: /^mast\/struck$/, worse: /^(mast\/(falls|sinks|slips)|roof\/falls)$/, finish: /^(dome\/hit|ring\/falls)$/, after: /^(trial\/ends|ring\/lands)$/, blows: /^(mast|roof|dome|ring)/ },
   // Dry grass, a hawk, and a very large sky.
   '11': { leads: [{ id: 'grass.wind', only: 'out' }, { id: 'falcon.call', db: 3, every: [22, 55], round: 40, up: 24, only: 'out' }], silent: { birds: true, crickets: true, train: true }, begin: [4, 6], end: { id: 'engine.tick', every: [0.5, 2], quiet: 6 },
-    warn: /^road\/ramp$/, first: /^road\/stone$/, worse: /^road\/jump$/, blows: /./ },
+    warn: /^wall\/drum$/, first: /^wagon\/breaks$/, finish: /^wall\/breaks$/, after: /^gold\/light$/, blows: /./ },
   // Pens, shelves, a page. The weather is not allowed in here.
   '12': { leads: [{ id: 'page', db: 12, every: [5, 17], round: 14, only: 'in' }, { id: 'shelf.creak', db: -4, every: [11, 28], round: 9, only: 'in' }], silent: { ...NOBODY, wind: true, gust: true, air: true }, begin: [8, 8], end: { id: 'page', every: [3, 7], quiet: 10 },
     warn: /^(monk\/goes|blind\/hears)$/, first: /^alkek\/dark$/, after: /^(alkek\/still|blind\/dead)$/ },

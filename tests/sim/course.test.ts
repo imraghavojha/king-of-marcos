@@ -208,6 +208,7 @@ test('he ducks before a beam, a slab that has come down and a low door, but not 
   assert.ok(low.s.players[0].position[2] < -2, 'a door 1.5 m high: ' + low.s.players[0].position);
   const slab = new Game(config(), { mission: arena({ course: box([0, 5, -4], [1, 1, 1]), start: [0, 0, 9] }) }), before = slab.world.revision;
   slab.runtime.act({ piece: 'box', do: 'remove' });
+  for (let t = 0; t < 13; t++) slab.tick();
   assert.ok(slab.world.revision > before, 'and plans are made anew');
 });
 
@@ -276,6 +277,29 @@ test('whoever is stuck on a bad line is not crushed by a floor that has moved on
   for (let t = 0; t < 40; t++) g.tick();
   assert.equal(p.health, 100);
   assert.ok(Math.abs(p.position[1] - 26) < 0.3, 'he stands on it again, at ' + p.position[1]);
+});
+
+test('a floor that breaks is announced, and everybody falls in the same tick, also with a late step', () => {
+  for (const how of ['remove', 'break'] as const) {
+    const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [{ ...floor([]), ...(how === 'break' && { cues: [{ t: 1, what: 'break' as const }] }) }] } }) }), c = g.world.course!, p = g.s.players[0];
+    for (let t = 0; t < 5; t++) g.tick();
+    g.runtime.act(how === 'remove' ? { piece: 'floor', do: 'remove', in: 1 } : { piece: 'floor', do: 'start' });
+    let told = 0, broke = 0, gone = 0;
+    for (let t = 0; t < 60 && !gone; t++) {
+      const { events } = g.tick();
+      if (c.state.ends?.length) told ||= g.s.time;
+      if (events.some((e) => e.type === 'heave' && e.what === 'break')) broke = g.s.time;
+      if (c.state.gone.length) gone = g.s.time;
+    }
+    assert.ok(told && gone - told >= 11, `told ${gone - told} ticks ahead`);
+    if (how === 'break') assert.equal(broke, gone, 'the rubble comes in the tick in which it goes');
+    c.now = gone - 1;
+    assert.ok(c.top(0, 0, 20.4) > 19.9, 'for a step that belongs to the tick before, it is still there');
+    c.now = gone;
+    assert.equal(c.top(0, 0, 20.4), -Infinity);
+    for (let t = 0; t < 10; t++) g.tick();
+    assert.ok(p.position[1] < 19.8, 'he falls');
+  }
 });
 
 test('a checkpoint brings the ground back too', () => {

@@ -2,7 +2,7 @@ import { ending, opening, take } from '../compose.ts';
 import { deck, SOUTH } from '../../../../../content/missions/02-toll-road/places.ts';
 
 const g = -27.75;
-/** December 30. Rain, a dead car with its hazards on, four people in a truck, and what is standing on the bridge. */
+/** December 30, ten past five. Rain, a dead car with its hazards on, four people in a truck, and what is standing on the bridge. */
 export const hazard = opening('Toll Road', [
   // Low over wet asphalt. Our own headlights, not moving, and an army behind them.
   take(4.2, { from: deck(2.6, 246, g + 0.42), to: deck(2.1, 247.5, g + 0.5), look: deck(-0.6, 262, g + 1), lookTo: deck(-0.2, 262, g + 1.15), lens: 28, lensTo: 25, hand: 0.5 }),
@@ -10,7 +10,7 @@ export const hazard = opening('Toll Road', [
   take(2.8, { from: deck(-2.4, 259.4, g + 1.62), to: deck(-1.9, 258.4, g + 1.6), look: deck(0.1, 261.5, g + 1.42), lens: 24, lensTo: 22, sharp: deck(-0.4, 261.6, g + 1.4), hand: 1.2 }),
   // Over the roof: the whole bridge, and it has fires on it. Then down into the player's own eyes.
   take(4.6, { from: deck(0.4, 270, g + 3.1), to: deck(0.3, 268.4, g + 2.7), look: deck(0, 60, -24.6), lookTo: deck(0, 110, -25.6), lens: 17, lensTo: 44, hand: 0.9 }),
-], { facing: SOUTH, grade: { stops: -0.3, saturation: 0.62, contrast: 1.28, warmth: -0.06, vignette: 0.42 } });
+], { facing: SOUTH, grade: { stops: -0.1, saturation: 0.74, contrast: 1.2, warmth: -0.1, vignette: 0.36 } });
 
 /** The motel yard. Everybody is in. One man comes through the rain with a tray. It goes dark while he is still holding it out. */
 export const tray = ending([

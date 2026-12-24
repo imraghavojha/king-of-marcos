@@ -29,3 +29,11 @@ PLAN.md says what it is. This says where things are.
 - `structures` in places.ts is a pavement over a trench 9 m deep behind the student centre. Remove it when the ground cut of `lbj-center` fits the building.
 - An empty bus drives itself, waits for people within 40 m, and goes home after 40 s without anybody. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
 - No porters indoors: they are too wide for the doors and walk on the spot.
+
+**The bridge, second version**
+- The first wave stands on the bridge before it comes down: two pavises, the one with the hook, five more, and two on the outside who go over the side when it hits. The second wave comes when three are left, or after 16 s.
+- Two ladders, both left of the bridge: right of it the roof has a gap. Climbers are helped over the parapet and stumble four metres in, because beside the wall they would look for another way. Push a ladder and it is gone.
+- A man at a winch holds the iron eye out of reach. It comes down when he falls, or after 28 s.
+- `clearDecks` keeps the stairs empty while everybody looks at the tower. Two who came up behind the players were enough to turn them round.
+- Nobody can sit in the bus during `tower`: a test player drove it to and fro for five minutes.
+- `COVER` in places.ts is the collision for what src/client/stage/siege/roof.ts draws. A test compares the two.

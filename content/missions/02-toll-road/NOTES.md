@@ -11,6 +11,8 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `bands.ts` | Two groups with an idea, for the free fight: `tollwall` and `tollworks` |
 | `flyover.ts` | Every piece of the new bridge: ramp, workmen's stair, slab, trestle, pier, leaf, the truck once it hangs, the two breastworks. Edges and lines to climb |
 | `moment.ts` | The big moment: its ten steps, who is where, who is caught, who gets a hand |
+| `camp.ts` | Tents, desk, cart, pot, washing, picket, the luggage beside the queue, the barricade: one list, read by the simulation (what stops you, what a truck flattens) and by the picture |
+| `life.ts` | Ten small things that go on without anybody. See below |
 | `fires.ts`, `lines.ts` | Fires; what is said |
 | `index.ts` | The five acts. `always` is what goes on in all of them |
 | `src/client/stage/missions/02.ts`, `toll-kit.ts` | Lamps, gate, chain, loads, steam, wreck |
@@ -24,6 +26,34 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 3. **Open the gate.** Their own chain and a truck; their winch; explosives; or going round, and then the people open it themselves. Hanging the chain on is heard. A truck below 330 of its 540 boils when it pulls: somebody lifts the hood for four seconds while the toll comes, or Walt does it later and worse. Two men with hammers put up a breastwork next to it if nobody stops them.
 4. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, or walk up the workmen's stair from below. Their sergeant shouts his men off the new part, and the road gives way. The column stands at the other side of the gap and looks across.
 5. **The motel.** Down the ramp, or whatever way they like. Their road is gone: a sergeant calls the rest of them back, and nobody hunts anybody any more. It rains, there is light, and a man with a tray.
+
+## The hour
+
+It begins at ten past five and ends at six, all of it in heavy rain. Sunset is at 17:41, just before the gate falls or just after. **The engine's hour is the sun's, and the clock on the wall is 34 minutes ahead of it:** write `clock(17, 10)` from `places.ts`, never `17.17`. 17.78, which stood here first, is a quarter past six and night.
+Early on only headlights, hazards, flares, fires and candles are warm. Everything that has mains is neutral until the motel.
+
+## Life in the places
+
+Ten things, `life.ts`. The round of each is counted from the tick alone, so simulation, picture and a late joiner agree without a word being sent. The men are calm: they stay out of a fight until somebody shoots near them. Whoever stands beside them is looked at for two and a half seconds, and then it is simply not finished yet.
+
+| | Place | Cause | What goes on, and how long a round is | What one can do | What stays |
+|---|---|---|---|---|---|
+| `stocking` | the pot behind the wall | the washing hangs over the soup | The cook fishes a stocking out of the pot, holds it up, looks round, hangs it back on the line and serves. 32 s | Kick the pot over: eleven seconds of steam nobody sees through | A cold fire, a cook who has run |
+| `kettle` | the queue, `deck(-10.6, 160)` | four people played cards here and have run | A kettle boils on a camp stove, and every 45 s it whistles. Men from the other side come to look | Take it off: tea, which heals, and quiet. Shoot it: a small bang | Cards for four, one stool on its side |
+| `receipt` | a car by the scale | a rule nobody has cancelled | A keeper writes a receipt for a driver who has paid. The date is wrong, he begins again. The wipers run. 36 s | Take one off the spike: the men at the scale let you be until a shot falls. Take the car: both run | The wipers |
+| `wash` | behind the burger place | an inspection tomorrow | Two looters clean a shield with a pressure washer. It throws the shield over every time. 28 s | Turn it up: steam, and both are gone | A clean shield in the mud |
+| `phones` | beside the road to the gate, quiet | half past five, and everybody has an alarm set | One of the phones in the crate rings and lights three faces. They kneel until it stops. 40 s | Take it: it is a phone one can throw. They hide their faces, then they go | The crate, dark |
+| `drill` | the frontage road | one of them is always late | A sergeant drills the volley of the wall with four men. It is the same eight seconds as on the ramp, and you can learn it here. 24 s | Beat their drum: they open, stand there, and march off. Shoot: they can do it | A drum |
+| `wedding` | under the bridge, where it is dry | it was on its way from a church | A cake with one slice gone, a veil on the mirror, cans on strings that rattle in the wind. 40 s | Pull the string, again and again: the sleepers go and look | The cake |
+| `window` | by the pumps | a button nobody had explained | One looter has his sleeve in a car window, the other has found the switch. 28 s | The key lies on a drum: lights and lock. The others come to look, and his sleeve is still in it | One who cannot leave |
+| `roof` | the motel, up the ladder | two nights of waiting for somebody's sister | Somebody signals with a flashlight: three short ones for "come", fast when men are near. 30 s | Take it and point it elsewhere: the patrol on the drive follows it | The chair, the thermos |
+| `towels` | the motel yard, quiet | it is evening, so there are clean towels | She goes from door to door, knocks, listens, puts one down. 60 s, four doors | Take one: it heals. A shot, and she is inside | A trolley in the rain |
+
+- **A use lasts** (`lasting`). The men it is meant for are often not there yet: the engine lets nobody appear in plain view. Without that the receipt and the light did nothing.
+- **Things to use stand at the height of a hand** (`lifeProps`), not on the ground: the engine takes the ground for a wall in front of them. And nothing to use lies within four metres of a car one can get into.
+- **Somebody who runs away has to be told more than once.** `lure.ts` gives whoever had turned his head his old place back.
+- A noise is there for one tick only. Look at every tick.
+- They stop moving when everybody is 90 m away, and go on where the clock is.
 
 ## The deck, step by step
 
@@ -70,12 +100,21 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **Whoever steps off the side before `hangs` is fetched back at once** (`moment`). `big.ts` does it for somebody alone after six seconds, two parts too late.
 - **After 60 s in `out` the lab leads its players straight to `span`,** whatever the marker says, by the shortest way on foot, and that is the stair. One of them tried it in the truck for a minute and a half. It is not the mission's marker.
 - **Off the bridge the marker goes along it, down the grass, and only then to the sign** (`down`), in `gate` as well for whoever is still up there in a car. Straight at the sign, a truck stood in the rail for a minute and was shot to pieces. The lab never showed it, because its players cannot be hurt: `npm run lab -- numbers 02` did.
-- **`spears`** caps what a second can cost the truck. One spearman stopped it four times in a row, a hundred each time.
-- **`pullBack` keeps the motel quiet.** Before, everybody still awake hunted one player there for up to eight minutes.
+- **`spears`** caps what a second can cost the truck. A spear breaks now, but a row of them does not come one by one.
+- **`pullBack` keeps the motel quiet.** Before, everybody still awake hunted one player there for up to eight minutes. Fear alone does not do it: one in six kneels down from it and stays, and riders gallop on the spot. So they are told to go, a twentieth of them in each tick.
+- **What is spawned by hand in `out` does not know how many players there are.** `down` and `chasers` are for one, `downToo` and `chasersToo` for the others.
 - **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
 - **Whoever hangs on the broken edge after the moment** and does not get up in four seconds is helped up (`afterwards`).
 - **`start(1, 'line')` in the test file begins at the burger place.** For the first act it is `start(1)`.
 - **A breastwork needs the road it lies on.** The builders step behind it before it goes up, and `offIt` slides everybody down who was lifted up with it. One site, one band.
 - **Nobody runs across the gap in `motel`.** The column stood up and ran once, and 42 men in one tick cost 55 KB/s for each player.
 - **Everything the stage draws comes from the act, the props or a signal in `told`.** The prop of the load that was taken travels with its car, so that everybody can see which one has it.
+- **The hero set `camp` of the toll is off** (`heroSets` in `index.ts`): its tents were four flat sheets. Ours is `camp.ts`.
+- **A car of the convoy keeps its distance from somebody on foot in front of it.** It used to push him along for hundreds of metres.
+- **Nobody comes across the slab to somebody at the top of the stair** (`shy`), **and no horse goes up it** (`shies`). Otherwise whoever is two steps from the big moment is fought back down for three or four minutes.
+- **The town's patrols overtake one another by walking through each other.** `through` sends one home while nobody looks, never before somebody's eyes.
+- **A thing to look at begins beyond the edge, and its middle lies low.** The box of `falls` (`gap` in `moment.ts`) once had its front inside the road: half hidden from every place. And the view is led to its middle: led higher, the camera sinks behind the lip.
+- **One marker for the whole crew: it goes by whoever is furthest along** (`foremost`), and changes hands only when somebody else is 25 m nearer. By the first in the list, it told one player in the truck to leave the ramp, because another was still in town: two and a half minutes along the rail.
+- **The motel yard has one open side.** Two ladders make its roof a second way in and out. They reach over the parapet, 5 m and not 3.9: shorter ones look right, count as a way, and nobody gets over the top.
+- **`start(1, 'strip')` in the test file stands in the dining room,** and there that act is over. For the strip itself use `goto` and stand somewhere else.
 - Each piece of the course costs every step of every player and soldier, also from far away. Thirteen are enough.

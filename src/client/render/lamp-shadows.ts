@@ -95,7 +95,7 @@ export class LampShadows {
       camera.updateProjectionMatrix();
       slot.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       light.layer = index + 1; light.matrix = slot.matrix;
-      const n = camera.near, f = camera.far, y = n / (f - n); this.lens[index].set(y * f, y, 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), light.spot && light.radius > 60 ? 0.3 : Math.min(BULB, light.radius * 0.02));
+      const n = camera.near, f = camera.far, y = n / (f - n); this.lens[index].set(y * f, y, 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), light.fire ? Math.min(0.7, light.fire * 0.1) : light.spot && light.radius > 60 ? 0.3 : Math.min(BULB, light.radius * 0.02));
       // Lamps that stand still keep the still part of their map. One that is carried is drawn whole.
       const same = !slot.aged && slot.kept.equals(slot.matrix), held = !slot.aged && slot.last.equals(slot.matrix);
       slot.last.copy(slot.matrix); slot.aged = false;

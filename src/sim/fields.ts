@@ -45,6 +45,12 @@ export function crowdings(n: number) {
     part: new Uint8Array(n),
     /** Ordered to keep four metres from the next man: his number among them, from 1. */
     apart: new Uint8Array(n),
+    /** On a fixed way: how far beside his line he goes, and by how much he stands off it right now. See lanes.ts. */
+    lane: new Float32Array(n),
+    /** And how far behind his place, where there is no room beside it. */
+    lag: new Float32Array(n),
+    laneX: new Float32Array(n),
+    laneZ: new Float32Array(n),
     /** Where he last got anywhere on foot, and when. See balk() in recovery.ts. */
     treadX: new Float32Array(n),
     treadZ: new Float32Array(n),

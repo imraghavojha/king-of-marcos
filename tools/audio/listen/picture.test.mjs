@@ -21,8 +21,11 @@ function spell(re) {
   return cut(src).flatMap(open).map((s) => s.replace(/\\d|\[0-9\]|\[0-5\]/g, '1'));
 }
 
+// Whatever pack this machine has: the one it plays, or what was made here for want of it. The newest names are in the one with everything.
+const PACK = ['reports/whole-audio', 'assets/built/audio', 'reports/standin-audio'].map((d) => `${root}${d}/sounds.json`).find((f) => fs.existsSync(f));
+
 test('sixteen missions, no two alike, and nothing in them that does not exist', async () => {
-  const seen = new Set(), sounds = JSON.parse(fs.readFileSync(root + 'reports/standin-audio/sounds.json', 'utf8')).sfx, wrong = [];
+  const seen = new Set(), sounds = JSON.parse(fs.readFileSync(PACK, 'utf8')).sfx, wrong = [];
   for (const id of CAMPAIGN) {
     const key = id.slice(0, 2), p = PICTURES[key], mission = await loadMission(id), acts = (mission.acts ?? []).map((a) => a.id), big = (mission.acts ?? []).flatMap((a) => (a.big?.steps ?? []).map((s) => `big/${s.id ?? s.name}`)).concat('big/over');
     assert.ok(p, id); assert.ok(p.leads.length >= 2 && p.leads.length <= 3, `${id}: ${p.leads.length} leads`); assert.ok(Object.keys(p.silent).length, `${id}: something is silent`);

@@ -12,7 +12,7 @@ export interface Blaze { at: Vec3; size: number; seed: number }
 export class Fires {
   private readonly mesh: T.InstancedMesh; private readonly place: T.InstancedBufferAttribute;
   private readonly lamps: LocalLight[] = []; private readonly most: number; private readonly share: number; private list: Blaze[] = [];
-  constructor(ctx: ClientContext, most = 64) {
+  constructor(ctx: ClientContext, most = 64, lamps = ctx.tier === 'low' ? 10 : 22) {
     this.most = most;
     // The WebGL2 picture has no bright pass to take the edge off a man who stands right beside one.
     this.share = (ctx.renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 0.75 : 0.3;
@@ -41,7 +41,7 @@ export class Fires {
     const one = new T.Matrix4();
     for (let i = 0; i < most * 2; i++) this.mesh.setMatrixAt(i, one);
     ctx.scene.add(this.mesh);
-    for (let i = 0; i < (ctx.tier === 'low' ? 10 : 22); i++) this.lamps.push(render.lights.add({ position: [0, -500, 0], color: 0xff7a2a, candela: 0, radius: 15, flicker: 0.35 }));
+    for (let i = 0; i < lamps; i++) this.lamps.push(render.lights.add({ position: [0, -500, 0], color: 0xff7a2a, candela: 0, radius: 15, flicker: 0.35 }));
   }
   set(list: Blaze[]) {
     this.list = list.slice(0, this.most);

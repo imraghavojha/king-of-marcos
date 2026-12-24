@@ -4,7 +4,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { lighting } from './lighting.ts';
 import { TILE, type Particles } from './particles.ts';
-import { worn } from './wear.ts';
+import { settling, worn } from './wear.ts';
 
 /** 0 at the hip, 1 aiming. */
 const aiming=uniform(0);
@@ -23,6 +23,8 @@ const MOST=.3;
 class Wisp {
   pos=new T.Vector3(); vel=new T.Vector3(); tint=new T.Color();
   age=0; life=0; size=0; growth=0; alpha=0; drag=2; gravity=0; wind=.6; seed=0; long=1; censer=-1;
+  /** It belongs to a fallen house: it hangs, and only wears off where the player stands. */
+  stays=false;
 }
 
 /** Dust and thin smoke of a fight: torn, drawn out along the way it flies, light through its thin parts, gone in a second or two. */
@@ -90,10 +92,33 @@ export class Haze {
     const w=this.slots[this.cursor];this.cursor=(this.cursor+1)%this.slots.length;
     if(pos instanceof T.Vector3)w.pos.copy(pos);else w.pos.fromArray(pos);
     w.vel.fromArray(vel);w.tint.setHex(tint);
-    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;
+    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=false;
     w.seed=this.particles.random.next()*7;
     return w;
   }
+  /**
+   * A house has come down. A front of dust rolls out over the ground on every side, as far as the next wall, and then hangs between the
+   * houses for eight to ten seconds with the light standing in it. `reach`: half the width of what fell.
+   */
+  collapse(at:Vec3,reach:number,tint:number,pale:number) {
+    const now=performance.now();
+    if(now-this.fell<900&&this.at.distanceTo(this.to.fromArray(at))<16)return;
+    this.fell=now;this.at.fromArray(at);
+    const r=this.particles.random,few=this.mesh?1:.5,world=this.ctx.world,rain=this.ctx.environment.weather==='rain'||this.ctx.environment.weather==='storm'?.3:1;
+    for(let i=0,n=Math.round(15*few);i<n;i++) {
+      const a=(i+r.next()*.8)*6.283/n,dx=Math.cos(a),dz=Math.sin(a),drag=.62;
+      const free=Math.min(19,(world.raycast([at[0]+dx*reach*.5,at[1]+1.4,at[2]+dz*reach*.5],[dx,0,dz],20)?.distance??20)+reach*.5),out=Math.max(1.5,free-2)*drag;
+      const w=this.puff([at[0]+dx*reach*.5,at[1]+.7+r.next()*.7,at[2]+dz*reach*.5],[dx*out,.12+r.next()*.2,dz*out],3+r.next(),7.5+r.next()*2.5,i%3?pale:tint,(.36+r.next()*.1)*rain,4+r.next()*2,1.5);
+      w.drag=drag;w.wind=.25;w.age=-r.next()*.12;if(w instanceof Wisp)w.stays=true;
+    }
+    for(let i=0,n=Math.round(8*few);i<n;i++) {
+      const a=r.next()*6.283,out=reach*(.3+r.next()*1.1);
+      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5+r.next()*2,8+r.next()*2,i%2?pale:tint,(.26+r.next()*.08)*rain,5+r.next()*2,1.25);
+      w.drag=.45;w.wind=.5;w.age=-.2-r.next()*.5;if(w instanceof Wisp)w.stays=true;
+    }
+  }
+  private fell=-1e9;
+  private readonly at=new T.Vector3();
   disperse(id:number) { for(const w of this.slots)if(w.censer===id)w.age=Math.max(w.age,w.life-.25); }
   reset() { this.cursor=this.full=this.cover=0;for(const w of this.slots)w.age=w.life=0;if(this.mesh){this.mesh.count=0;this.mesh.visible=false;} }
 
@@ -113,7 +138,7 @@ export class Haze {
       if(w.age>=w.life)continue;
       const t=w.age/w.life;
       if(w.age>=0) {
-        const size=(w.size+w.growth*(1-(1-t)**2))*.5,fade=worn(t)*Math.min(1,.3+w.age*14);
+        const size=(w.size+w.growth*(1-(1-t)**2))*.5,fade=w.stays?settling(t):worn(t)*Math.min(1,.3+w.age*14);
         // Its long side lies along the way it flies, as far as one can see that from here.
         const vx=w.vel.dot(right),vy=w.vel.dot(up),v=Math.hypot(vx,vy),s=1+(w.long-1)*Math.min(1,v/2.5+.25);
         if(v>.05)along.copy(right).multiplyScalar(vx/v).addScaledVector(up,vy/v);else along.copy(right);
@@ -126,9 +151,11 @@ export class Haze {
         n++;
         to.copy(w.pos).sub(camera.position);
         const far=-to.dot(back);
-        if(far>1) { const h=2*size/(far*tall);if(Math.abs(to.dot(up))/(far*tall)<.5+h&&Math.abs(to.dot(right))/(far*tall*camera.aspect)<.5+h)cover+=Math.min(1,h*h*s*.6/camera.aspect)*w.alpha*fade; }
+        if(far>1) { const h=2*size/(far*tall);if(Math.abs(to.dot(up))/(far*tall)<.5+h&&Math.abs(to.dot(right))/(far*tall*camera.aspect)<.5+h)if(!w.stays)cover+=Math.min(1,h*h*s*.6/camera.aspect)*w.alpha*fade; }
       }
-      w.age+=dt*hurry*(1+rain*.7);
+      // Round the player it thins first, and from there outwards.
+      if(w.stays)w.age+=dt*(1+rain*1.5+2.2*Math.max(0,1-Math.max(0,w.pos.distanceTo(camera.position)-w.size)/14)*Math.min(1,Math.max(0,w.age-1.6)));
+      else w.age+=dt*hurry*(1+rain*.7);
       w.pos.addScaledVector(w.vel,dt);
       w.pos.x+=environment.wind[0]*dt*w.wind;w.pos.z+=environment.wind[2]*dt*w.wind;
       w.vel.multiplyScalar(1/(1+dt*w.drag));

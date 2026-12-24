@@ -29,6 +29,11 @@ const local = (c: C, at: Vec3) => toLocal(host(c).world.course!.pose(piece('span
 const wall = { on: 'span', at: [0, 0.8, -4.5] as Vec3, half: [4.4, 2.4, 7.5] as Vec3, pull: 0.9, wider: 7, back: 0.8 };
 /** Below them, from the lip down to the road. */
 const depth = { at: [LIP - 9.5, TOP - 6.4, Z] as Vec3, half: [10.5, 7, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
+/**
+ * The hole, from behind the lip. It begins five metres beyond the edge: a box whose front lies in the road, or just behind the edge,
+ * is half hidden for everybody. And its middle lies low, because the view is led there: led higher, the camera sinks and sees nothing.
+ */
+const gap = { at: [LIP - 13, TOP - 4, Z] as Vec3, half: [8, 5, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
 const seats = rungs('cab', 0.1, 0.7);
 
 export const big: Big = {
@@ -83,7 +88,7 @@ export const big: Big = {
     { id: 'hand', after: 3, matters: { ...wall, wider: 2 }, actions: [], stand: rungs('slab', 0.6, 0.8) },
     {
       id: 'falls', after: 0.8, atMost: 14, when: (c) => alive(c).every(lifted),
-      matters: depth,
+      matters: gap,
       actions: [{ piece: 'span', do: 'then', in: 0.5 }, { piece: 'rim', do: 'start', in: 0.5 }],
       stand: four('ramp', 2.4),
       men: 'flee',
@@ -109,7 +114,7 @@ function standing(c: C): Vec3 | null {
 /** The men know what they have built it with. As soon as somebody is out on the new span, whoever is up there backs off it, and it is quiet when it cracks. */
 export function shy(c: C) {
   if (c.big || c.id !== 'out') return;
-  const near = c.players.filter((p) => p.health > 0 && p.position[1] > TOP - 4 && Math.abs(p.position[2] - Z) < 6 && p.position[0] > PIER_AT - 4);
+  const near = c.players.filter((p) => p.health > 0 && p.position[1] > TOP - 4 && Math.abs(p.position[2] - Z) < 8 && p.position[0] > PIER_AT - 4);
   if (!near.length) return;
   const a = host(c).s.army, v = a.view, out = near.some((p) => onSpan(p.position)), up: number[] = [];
   for (let i = 0; i < v.count; i++)
@@ -122,7 +127,9 @@ export function shy(c: C) {
     c.counters['span/all'] = (c.counters['span/all'] ?? 0) + 1;
     waits.since = Math.min(waits.since, g.s.time - c.counters['span/all']);
   }
-  if (out) for (const i of up) a.panic[i] = Math.max(a.panic[i], 60);
+  // Nor does anybody come across to whoever is about to step out. On foot at the top of the stair, they used to be fought back down it by the whole wall, for minutes.
+  const about = out || near.some((p) => p.position[1] > TOP - 1.5 && p.position[0] < LIP + 16);
+  if (about) for (const i of up) if (out || (v.x[i] > LIP - SPAN - 1 && v.x[i] < LIP + 3)) a.panic[i] = Math.max(a.panic[i], 60);
 }
 /** What one hears and feels while it only groans: the same as the cues of a piece that moves, but nothing moves yet. */
 function groans(c: C) {

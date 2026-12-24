@@ -5,20 +5,25 @@ import { fileURLToPath } from 'node:url';
 import { hosted, listMissions, loadGame } from '../../server/host-sim.ts';
 import { eventWorth } from '../../server/interest.ts';
 import { Room } from '../../server/room.ts';
-import type { AssetStore } from '../../src/client/core/context.ts';
+import type { AssetStore, ClientContext } from '../../src/client/core/context.ts';
 import { loadLevel, type Level } from '../../src/client/core/level.ts';
 import { Mirror } from '../../src/client/core/mirror.ts';
 import { CLOSE_REFUSED, type Hello } from '../../src/client/core/net-protocol.ts';
 import { Stepper } from '../../src/client/core/predict.ts';
 import { connect, type NetTransport } from '../../src/client/core/transport.ts';
-import { stepMovement } from '../../src/shared/movement.ts';
+import { inOtherHands, stepMovement } from '../../src/shared/movement.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { quantizeInput } from '../../src/shared/codec.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
 import { GROUND_PATH } from '../../src/shared/height.ts';
 import type { InputFrame, PlayerState, SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
-import type { Game } from '../../src/sim/index.ts';
+import { filterLocalEchoes, predictLocalShot } from '../../src/client/combat/prediction.ts';
+import { Course } from '../../src/shared/course.ts';
+import type { CompiledBuilding } from '../../src/shared/city.ts';
+import { Game, type Mission } from '../../src/sim/index.ts';
+import { appendStructures } from '../../src/sim/structures.ts';
+import { World } from '../../src/sim/world.ts';
 import { person } from '../../tools/lab/person.ts';
 import { Time } from './time.ts';
 
@@ -40,6 +45,9 @@ export const assets = {
   json: async (path: string) => JSON.parse(new TextDecoder().decode(await file(path))),
 } as AssetStore;
 
+/** A small place made for one question, instead of a mission from the disk. */
+export interface Stage { mission: Mission; buildings?: CompiledBuilding[] }
+
 /** What the room looked like after a tick. */
 interface Truth { tick: number; players: PlayerState[]; vehicles: Snapshot['vehicles']; soldiers: Map<number, Vec3>; world: Partial<Snapshot>; events: SimEvent[] }
 export interface Pull { t: number; who: number; metres: number; why: string; at: Vec3; /** What was different when the same input had been played here and there. */ first?: string }
@@ -60,22 +68,31 @@ export class Evening {
   private count = 0;
   private stepping = true;
 
-  constructor(line: Line, seed = 1) {
-    this.line = line;
+  readonly stage?: Stage;
+  constructor(line: Line, seed = 1, stage?: Stage) {
+    this.line = line; this.stage = stage;
     let state = seed * 7919 + 13;
     this.random = () => (state = (state * 16807) % 2147483647) / 2147483647;
     const evening = this;
     this.time.install(class extends Wire { constructor() { super(evening, ++evening.count); evening.wires.set(evening.count, this); } });
-    this.time.every(TICK, () => { if (this.stepping && this.room) this.tick(); });
+    // As in server/room-worker.ts.
+    const loop = () => {
+      const { now } = this.time;
+      if (this.frozen > now) this.time.at(this.frozen, loop);
+      else this.time.at(this.stepping && this.room ? this.room.run() : now + TICK, loop);
+    };
+    loop();
   }
   /** Opens the room the way server/main.ts does. */
   private open(mission: string) {
     let seed = Math.floor(this.random() * 1e6);
     this.room = new Room({
       code: 'ABCDE', mission, missions: listMissions(), now: () => this.time.now, seed: () => ++seed,
-      createSim: async (config) => { this.game = await loadGame(config); this.games++; const sim = hosted(this.game); return { ...sim, get viewDistance() { return sim.viewDistance; }, set lag(source: typeof sim.lag) { sim.lag = source; }, input: (id: number, frame: InputFrame, moves?: readonly InputFrame[]) => { this.moves.set(id, moves ?? [frame]); sim.input(id, frame, moves); } }; },
+      createSim: async (config) => { this.game = this.stage ? new Game(config, this.stage) : await loadGame(config); this.games++; const sim = hosted(this.game); return { ...sim, get viewDistance() { return sim.viewDistance; }, set lag(source: typeof sim.lag) { sim.lag = source; }, input: (id: number, frame: InputFrame, moves?: readonly InputFrame[]) => { this.moves.set(id, moves ?? [frame]); sim.input(id, frame, moves); } }; },
       out: { send: (id, data) => this.wires.get(id)?.down(data), close: (id, code, reason) => { const w = this.wires.get(id); this.wires.delete(id); w?.shut(code, reason); } },
     });
+    const { room } = this, step = room.step.bind(room);
+    room.step = () => { const before = room['tick']; step(); if (room['tick'] !== before) this.note(); };
   }
   receive(id: number, data: string | Uint8Array) {
     const wire = this.wires.get(id);
@@ -88,11 +105,9 @@ export class Evening {
   }
   gone(id: number) { if (this.wires.delete(id)) this.room.drop(id); }
 
-  private tick() {
-    const { room } = this, before = room['tick'];
-    room.step();
-    if (room['tick'] === before) return;
-    const s = room['latest'];
+  /** After every tick of the room: writes down what was true. */
+  private note() {
+    const { room } = this, s = room['latest'];
     if (!s) return;
     const { vehicles, soldiers: v, tick, ...world } = s, soldiers = new Map<number, Vec3>();
     for (let i = 0; i < v.count; i++) soldiers.set(v.id[i], [v.x[i], v.y[i], v.z[i]]);
@@ -114,7 +129,7 @@ export class Evening {
     for (const [i, p] of game.s.players.entries()) {
       const was = this.before.get(p.id), f = this.friends.find((x) => x.net?.playerId === p.id && !x.busy);
       this.before.set(p.id, structuredClone(p));
-      if (!was || !f?.mirror || Math.abs(this.time.now - f.brought) < 1500 || was.vehicle !== null || p.vehicle !== null || was.stance === 'dead' || this.truths.get(this.room['tick'])!.events.some((e) => (e.type === 'brought' && e.player === p.id) || (e.type === 'mission' && e.phase === 'restore'))) continue;
+      if (!was || !f?.mirror || Math.abs(this.time.now - f.brought) < 1500 || was.vehicle !== null || p.vehicle !== null || was.stance === 'dead' || this.truths.get(this.room['tick'])!.events.some((e) => ((e.type === 'brought' || e.type === 'moved') && e.player === p.id) || (e.type === 'mission' && e.phase === 'restore'))) continue;
       const { world } = f.level, state = world.course?.state;
       if (world.course && game.world.course) world.course.state = game.world.course.state;
       this.stepped++;
@@ -148,11 +163,15 @@ export class Evening {
       await Promise.resolve();
     }
   }
+  private frozen = 0;
+  /** Real machines hitch. Every few seconds one of them, or the server, stands still for a tenth of a second or three. */
+  hitches() { this.time.every(700, () => { const who = Math.floor(this.random() * 9), ms = 80 + this.random() * 240; if (who < this.friends.length) this.friends[who].frozen = this.time.now + ms; else if (who === 8) this.frozen = this.time.now + ms; }); }
   /** Nothing gets through for so many ms, and then everything at once. */
   stall(f: Friend, ms: number) { (f.net as unknown as { socket: Wire }).socket.stalled = this.time.now + ms; }
   /** One more friend sits down. Without a mission they join the room that is there. */
-  async arrive(mission?: string) {
+  async arrive(mission?: string, loading = 0) {
     const friend = new Friend(this, this.friends.length);
+    friend.loading = loading;
     this.friends.push(friend);
     await friend.sit(mission);
     return friend;
@@ -171,8 +190,8 @@ export class Evening {
 const on = <T extends { position: Vec3; velocity: Vec3; behind?: number }>(b: T): T => (b.behind ? { ...b, position: b.position.map((x, i) => (i === 1 ? x : x + (b.velocity[i] * b.behind!) / 30)) as Vec3 } : b);
 const tickOver = () => { let n = 0; return () => n++ > 0; };
 /** What makes two events the same one. Places are rounded on the wire. */
-const nameOf = (e: SimEvent) => { const x = e as Record<string, unknown>; return [x.type, x.id, x.phase, x.building, x.panel, x.panels, x.player, x.speaker, x.piece, x.what, x.weapon].filter((v) => v !== undefined).join(' '); };
-const MUST = new Set(['mission', 'line', 'panelBreak', 'collapse', 'collapseWarning', 'brought', 'heave', 'pickup', 'playerDowned', 'playerRevived']);
+const nameOf = (e: SimEvent) => { const x = e as Record<string, unknown>; return [x.type, x.id, x.phase, x.building, x.panel, x.panels, x.player, x.speaker, x.piece, x.what, x.weapon, x.kind, x.how].filter((v) => v !== undefined).join(' '); };
+const MUST = new Set(['mission', 'line', 'panelBreak', 'collapse', 'collapseWarning', 'brought', 'moved', 'heave', 'pickup', 'playerDowned', 'playerRevived', 'hook', 'unhook', 'projectile']);
 
 /** One connection. The client sees a WebSocket, the server a number. */
 class Wire {
@@ -218,6 +237,10 @@ export class Friend {
   mirror!: Mirror;
   snapshot: Snapshot | null = null;
   previous: Snapshot | null = null;
+  /** Seconds this machine needs until the game is there. */
+  loading = 0;
+  /** The picture stands still until then. */
+  frozen = 0;
   /** Reading the next mission from the disk. */
   busy = false;
   /** Nobody is at the keys: the picture goes on, but no input. */
@@ -250,7 +273,15 @@ export class Friend {
   private stepper = new Stepper();
   private seq = 0;
   private last = 0;
+  /** Fixed hands instead of somebody who thinks. They are asked once for every step, counted from `from`. */
+  hand: ((step: number) => Partial<InputFrame>) | null = null;
+  steps = 0;
+  /** Shots of his own that he saw and heard: at once, or when the server told him of one his own machine had not expected. */
+  readonly shots: { weapon: string; early: boolean }[] = [];
+  private ctx!: ClientContext;
   private brain: ReturnType<typeof person> | null = null;
+  /** Loaded, and from here on he hears and sees. */
+  private listening = false;
   private brainOf: Game | null = null;
   private place = -1;
   private counted = { bytes: 0, packets: 0 };
@@ -271,12 +302,15 @@ export class Friend {
     const { evening } = this;
     this.net = await evening.until(connect({ url: 'ws://here/ws', mission: token || !mission ? undefined : mission, code: mission && !token ? undefined : 'ABCDE', token, name: `Friend ${this.n + 1}`, character: CHARACTERS[this.n % 4] }));
     await this.load();
+    if (this.loading) await evening.run(this.loading);
+    this.listening = true;
     this.net.onStatus((s, reason) => { this.statuses.push(reason ? `${s}:${reason}` : s); });
     this.net.onSnapshot((s) => this.show(s));
     this.net.onEvents((events) => {
       this.mirror.hear(events);
+      for (const e of filterLocalEchoes(this.ctx, structuredClone(events))) if (e.type === 'shot' && e.shooter === this.net.playerId) this.shots.push({ weapon: e.weapon, early: false });
       for (const e of events) {
-        if (e.type === 'brought' && e.player === this.net.playerId) this.brought = evening.time.now;
+        if ((e.type === 'brought' || e.type === 'moved') && e.player === this.net.playerId) this.brought = evening.time.now;
         if (e.type === 'mission' && e.phase === 'complete') this.completed = evening.time.now;
         if (MUST.has(e.type)) { const key = nameOf(e), list = this.heard.get(key); if (list) list.push(this.snapshot?.tick ?? 0); else this.heard.set(key, [this.snapshot?.tick ?? 0]); }
       }
@@ -292,7 +326,13 @@ export class Friend {
     });
   }
   private async load() {
-    this.level = await loadLevel(this.net.mission, assets);
+    const { stage } = this.evening;
+    if (stage) {
+      const { mission, buildings = [] } = stage, world = new World(appendStructures([...buildings], mission), undefined, mission.ladders);
+      if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
+      this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, cuts: [], world };
+    } else this.level = await loadLevel(this.net.mission, assets);
+    this.ctx = { level: this.level, transport: this.net } as unknown as ClientContext;
     this.mirror = new Mirror(this.level);
     this.missions.push(this.net.mission);
     this.brain = null;
@@ -308,20 +348,21 @@ export class Friend {
     if (s.tick % 15 === 0) this.compare(s);
   }
   private frame() {
-    const { evening, net, mirror } = this, { now } = evening.time, dt = Math.min((now - this.last) / 1000, 0.1);
-    if (!mirror || this.busy || this.hidden) return;
+    const { evening, net, mirror } = this, { now } = evening.time, passed = (now - this.last) / 1000, dt = Math.min(passed, 0.1);
+    if (!mirror || this.busy || this.hidden || !this.listening || now < this.frozen) return;
     this.last = now;
     net.pump(now);
-    const was = mirror.predictor.current;
-    if (mirror.answer(net)) { this.answers++; if (was) this.judge(was); if (mirror.drive.lastError > 0.02 && mirror.predictor.current?.vehicle !== null && net.vehicle?.occupants[0] === net.playerId) this.pulls.push({ t: now, who: this.n, metres: mirror.drive.lastError, why: 'at the wheel', at: [0, 0, 0] }); }
-    if (net.status !== 'connected') this.stepper.advance(dt); else this.stepper.catchUp(dt, 0, () => this.step());
+    const was = mirror.predictor.current, wheel = mirror.drive['current']?.velocity ?? [0, 0, 0];
+    if (mirror.answer(net)) { this.answers++; if (was) this.judge(was); if (mirror.drive.lastError > 0.02 && mirror.predictor.current?.vehicle !== null && net.vehicle?.occupants[0] === net.playerId) this.pulls.push({ t: now, who: this.n, metres: mirror.drive.lastError, why: 'at the wheel', at: net.vehicle.position.map((v) => Math.round(v * 10) / 10) as Vec3, first: `${net.vehicle.kind} ${Math.hypot(...net.vehicle.velocity).toFixed(1)} m/s, expected ${Math.hypot(...wheel).toFixed(1)}` }); }
+    if (net.status !== 'connected') this.stepper.advance(passed); else this.stepper.catchUp(passed, 0, () => this.step());
     const blend = net.blend(now);
     this.watch(mirror.show(dt, this.stepper.alpha, net, this.previous, this.snapshot, blend), blend);
   }
   private step() {
     const { evening: { game }, snapshot, mirror: { predictor } } = this, id = this.net.playerId;
     let frame: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: predictor.current?.yaw ?? 0, pitch: 0, buttons: 0, weaponSlot: 0 };
-    if (snapshot && predictor.current && game && !this.idle) {
+    if (this.hand && predictor.current) frame = { ...frame, ...this.hand(this.steps++) };
+    else if (snapshot && predictor.current && game && !this.idle && !this.evening.stage) {
       const i = game.playerIndex(id);
       // Somebody left, and everybody behind him moves up.
       if (this.brainOf !== game || this.place !== i) { this.brainOf = game; this.place = i; this.brain = null; }
@@ -335,6 +376,8 @@ export class Friend {
     }
     frame = quantizeInput({ ...frame, seq: ++this.seq });
     this.mirror.step(frame);
+    // As in core/game.ts: before it goes out, from what he last saw of himself.
+    if (predictor.current) { Object.assign(this.ctx, { snapshot, local: { state: predictor.current } }); predictLocalShot(this.ctx, frame, (e) => { this.shots.push({ weapon: e.weapon, early: true }); }); }
     if (predictor.current) { this.expected.set(this.seq, structuredClone(predictor.current)); this.expected.delete(this.seq - 90); }
     this.net.send(frame);
   }
@@ -368,9 +411,12 @@ export class Friend {
   /** How far the server's answer pulls this player, and what he was doing. */
   private judge(was: PlayerState) {
     const { predictor } = this.mirror, now = predictor.current!, metres = predictor.lastError;
-    if (metres < 0.02) return;
+    // Shown like a friend, not guessed. What the eye sees of it is in `jerks`.
+    if (metres < 0.02 || inOtherHands(now) || inOtherHands(was)) return;
     const t = this.evening.time.now;
     let why = 'on foot';
+    // Who rides along is drawn where the car is, see Mirror.show.
+    if (now.vehicle !== null && now.vehicle === was.vehicle) return;
     if (t - this.brought < 1500 || this.brings()) why = 'put somewhere';
     else if (now.vehicle !== was.vehicle) why = 'getting in or out';
     else if (now.vehicle !== null) return;
@@ -399,7 +445,7 @@ export class Friend {
     return out.join('; ') || 'the same';
   }
   /** The event can arrive after the state. */
-  private brings() { for (const t of this.evening.truths.values()) if (t.events.some((e) => e.type === 'brought' && e.player === this.net.playerId) && this.evening.room['tick'] - t.tick < 45) return true; return false; }
+  private brings() { for (const t of this.evening.truths.values()) if (t.events.some((e) => (e.type === 'brought' || e.type === 'moved') && e.player === this.net.playerId) && this.evening.room['tick'] - t.tick < 45) return true; return false; }
 
   private count() {
     if (!this.net) return;

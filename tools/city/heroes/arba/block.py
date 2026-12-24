@@ -546,7 +546,7 @@ class Block(Place):
         m.box((-0.03, 0.05, 3.04), (0.03, 0.30, 3.08), "paint#2b2b2c")
         m.rod((0, 0.27, 2.98), (0, 0.27, 3.06), 0.15, "paint#2b2b2c", 14, 0.05)
         self.attach(name + " lamp", m, name, inside=False)
-        self.lamp(c.x + nx * 0.38, c.y + ny * 0.38, 2.94, 2600, 0xffb066, 18, name, False, direction=(nx * 0.45, ny * 0.45, -0.85), angle=1.2, softness=0.7, far=60, shadow=True, battery=True, face=[0.11, 0.03])
+        self.lamp(c.x + nx * 0.38, c.y + ny * 0.38, 2.94, 9000, 0xffb066, 20, name, False, direction=(nx * 0.45, ny * 0.45, -0.85), angle=1.2, softness=0.7, far=60, shadow=True, battery=True, face=[0.14, 0.03])
 
     def well(self):
         """Walls round the open middle, with a window to every bay and a way out at the bottom."""

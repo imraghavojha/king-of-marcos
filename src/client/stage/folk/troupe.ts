@@ -9,7 +9,7 @@ import { paint, Small } from './small.ts';
 import { FACE_AT, looks, STRIDE, WIDTH, type Looks } from './material.ts';
 
 /** Metres at which each coarser level takes over, for a 60 degree lens. */
-const REACH = { low: [2.5, 7, 20], medium: [4, 10, 26], high: [5.5, 13, 32] } as const;
+const REACH = { low: [2.5, 7, 20], medium: [3.5, 9, 22], high: [4.5, 11, 26] } as const;
 const MOST = { low: 48, medium: 80, high: 96 } as const;
 const EACH = 24;
 
@@ -208,8 +208,8 @@ export class Troupe {
       let level = 0;
       while (level < LEVELS - 1 && far > reach[level]) level++;
       this.batch(folk, level, false).add(row, folk.face, level < 2 ? folk.who.moving : 0, seen.seed);
-      this.triangles += (folk.who.body[level][1] + folk.who.hair[level][1]) / 3;
-      if (seen.shade && far < 60) this.batch(folk, Math.max(2, level), true).add(row, folk.face, 0, seen.seed);
+      this.triangles += (folk.body[level].index!.count + (folk.hair[level]?.index!.count ?? 0)) / 3;
+      if (seen.shade && far < 45) this.batch(folk, Math.max(2, level), true).add(row, folk.face, 0, seen.seed);
     });
     if (list.length) this.table.needsUpdate = true;
     for (const b of this.batches.values()) b.flush();

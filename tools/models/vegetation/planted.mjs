@@ -5,13 +5,16 @@
 // spreads hedges and bushes over the variants of their family, so that no two neighbours are the same. settle.mjs and patch.mjs run it at their end. Run it
 // yourself after every city build and whenever a plants.json has changed. It can be repeated: it takes out what it put in the last time.
 // node tools/models/vegetation/planted.mjs [VEGETATION_DIR]        default assets/built/vegetation
-import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { FLOOR, TOO_MUCH, own, readRooms, readShapes, share } from './rooms.mjs';
 
 const shared = fileURLToPath(new URL('../../../assets/built/', import.meta.url)), out = process.argv[2] ?? `${shared}vegetation`, built = existsSync(`${out}/../city/buildings/tiles`) ? `${out}/../` : shared, HEROES = new URL('../../city/heroes/', import.meta.url);
+// What the last run did, so that it can be undone. Not in the assets: everything in there is shipped to the player.
+const notes = resolve(out) === resolve(`${shared}vegetation`) ? fileURLToPath(new URL('../../../data/raw/vegetation/placed', import.meta.url)) : `${out}-notes`; mkdirSync(notes, { recursive: true });
 const read = (n) => readFileSync(`${out}/${n}`);
 const { variants } = JSON.parse(read('plants.json').toString()), of = (...names) => variants.flatMap((v, i) => (names.includes(v.name) ? [i] : []));
 const first = of('box')[0], HEDGE = [first, ...of('hedge')], BALL = [of('box')[1], ...of('ball')], YAUPON = of('yaupon');
@@ -23,11 +26,11 @@ const TOUGH = { liveoak: 1.35, elm: 1.1, crepe: 0.6 };
 
 const b = own(gunzipSync(read('instances.bin'))), [magic, count, trees] = new Uint32Array(b, 0, 4), rows = new Float32Array(b, 16, count * 8), t = own(read('trunks.bin')), [mark, trunks] = new Uint32Array(t, 0, 4), poles = new Float32Array(t, 16, trunks * 6), roofs = new Int32Array(own(read('roofs.bin')));
 if (trunks !== trees) throw new Error(`${trees} trees but ${trunks} trunks`);
-const key = (r, i) => `${r[i]},${r[i + 1]},${r[i + 2]},${r[i + 6]}`, list = `${out}/planted.json`, before = new Set(existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : []);
+const key = (r, i) => `${r[i]},${r[i + 1]},${r[i + 2]},${r[i + 6]}`, list = `${notes}/planted.json`, before = new Set(existsSync(list) ? JSON.parse(readFileSync(list, 'utf8')) : []);
 
 // Ground cover: kind 6 with no density means "a floor lies here". What was there before is kept in floors.bin, for the day the building goes.
 const cover = own(gunzipSync(read('cover.bin'))), [, W, H] = new Uint32Array(cover, 0, 4), [X, Z] = new Float32Array(cover, 16, 2), cells = new Uint8Array(cover, 24, W * H), was = [], rooms = readRooms(built, { W, H, X, Z }), shapes = readShapes(out);
-if (existsSync(`${out}/floors.bin`)) { const old = new Int32Array(own(read('floors.bin'))); for (let i = 0; i < old.length; i += 2) if (cells[old[i]] === FLOOR) cells[old[i]] = old[i + 1]; }
+if (existsSync(`${notes}/floors.bin`)) { const old = new Int32Array(own(gunzipSync(readFileSync(`${notes}/floors.bin`)))); for (let i = 0; i < old.length; i += 2) if (cells[old[i]] === FLOOR) cells[old[i]] = old[i + 1]; }
 for (let k = 0; k < cells.length; k++) if (rooms.floor[k]) { was.push(k, cells[k]); cells[k] = FLOOR; }
 const wrong = (row, tree) => rooms.onFloor(row[0], row[1], row[2]) || (tree || shapes[row[7]].length > 40 ? share(rooms, shapes, row) > TOO_MUCH : false);
 const SOFT = new Set(['grass', 'foliage', 'dirt', 'mud']);
@@ -47,14 +50,17 @@ for (const slug of beds ? readdirSync(HEROES).sort() : []) {
   }
 }
 const chance = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
-const familyOf = new Map([...HEDGE.map((v) => [v, HEDGE]), ...[...BALL, ...YAUPON].map((v) => [v, null])]), kept = [], keptPoles = [], place = new Map(); let taken = 0, spread = 0, low = 0, moved_ = 0, felled = 0, pulled = 0, slid = 0;
+// If the notes were lost, the beds of the last run are still in the list. They are not planted twice.
+const there = new Set(); for (let i = 0; i < count; i++) { const k = key(rows, i * 8); if (!before.has(k)) there.add(k); }
+const asked = [...added[0], ...added[1]].map((a) => key(a.row, 0)); for (const k of [0, 1]) added[k] = added[k].filter((a) => !there.has(key(a.row, 0)));
+const kept = [], keptPoles = [], place = new Map(); let taken = 0, spread = 0, low = 0, moved_ = 0, felled = 0, pulled = 0, slid = 0;
 for (let i = 0; i < count; i++) {
   const o = i * 8; if (i === trees) { for (const a of added[0]) { kept.push(a.row); keptPoles.push(a.pole); } low = kept.length; }
   if (before.has(key(rows, o))) { taken++; continue; }
   const row = rows.slice(o, o + 8);
-  if (beds && i >= trees && familyOf.has(row[7])) {
-    // Round bushes: one kind for a whole bed of eight metres, as a gardener would plant it.
-    const kinds = familyOf.get(row[7]) ?? (chance(Math.floor(row[0] / 8), Math.floor(row[2] / 8)) < 0.55 ? YAUPON : BALL), v = kinds[Math.floor(chance(row[0], row[2]) * kinds.length)]; if (v !== row[7]) spread++; row[7] = v;
+  if (beds && i >= trees && (row[7] === HEDGE[0] || row[7] === BALL[0])) {
+    // From the plant's own seed and turn, which stay the same when it steps aside. Round bushes: one kind for a bed of eight metres, as a gardener would.
+    const kinds = row[7] === HEDGE[0] ? HEDGE : chance(Math.floor(row[0] / 8), Math.floor(row[2] / 8)) < 0.55 ? YAUPON : BALL, v = kinds[Math.floor(chance(row[3], row[6]) * kinds.length)]; if (v !== row[7]) spread++; row[7] = v;
   }
   let pole = i < trees ? poles.subarray(i * 6, i * 6 + 6) : null;
   if (!onRoof.has(i) && wrong(row, i < trees)) {
@@ -66,7 +72,8 @@ for (let i = 0; i < count; i++) {
 for (const a of added[1]) kept.push(a.row);
 const moved = []; for (let i = 0; i < roofs.length; i += 3) { const at = place.get(roofs[i]); if (at !== undefined) moved.push(at, roofs[i + 1], roofs[i + 2]); }
 const flat = (l, n) => { const q = new Float32Array(l.length * n); l.forEach((r, i) => q.set(r, i * n)); return Buffer.from(q.buffer); }, head = (...n) => Buffer.from(new Uint32Array(n).buffer);
-const files = { 'instances.bin': gzipSync(Buffer.concat([head(magic, kept.length, low, 8), flat(kept, 8)]), { level: 6 }), 'trunks.bin': Buffer.concat([head(mark, low, 6, 0), flat(keptPoles, 6)]), 'roofs.bin': Buffer.from(new Int32Array(moved).buffer), 'planted.json': JSON.stringify([...added[0], ...added[1]].map((a) => key(a.row, 0))) };
-files['cover.bin'] = gzipSync(Buffer.from(cover), { level: 6 }); files['floors.bin'] = Buffer.from(Int32Array.from(was).buffer);
+const files = { 'instances.bin': gzipSync(Buffer.concat([head(magic, kept.length, low, 8), flat(kept, 8)]), { level: 6 }), 'trunks.bin': Buffer.concat([head(mark, low, 6, 0), flat(keptPoles, 6)]), 'roofs.bin': Buffer.from(new Int32Array(moved).buffer) };
+files['cover.bin'] = gzipSync(Buffer.from(cover), { level: 6 });
+writeFileSync(`${notes}/floors.bin`, gzipSync(Buffer.from(Int32Array.from(was).buffer), { level: 6 })); writeFileSync(`${notes}/planted.json`, JSON.stringify(asked));
 for (const [name, data] of Object.entries(files)) writeFileSync(`${out}/${name}.part`, data); for (const name in files) renameSync(`${out}/${name}.part`, `${out}/${name}`);
 console.log({ ...said, 'taken out first': taken, 'given another variant': spread, 'square metres of floor': was.length / 2, 'bushes moved out of rooms': slid, 'bushes dropped': pulled, 'trees moved out of rooms': moved_, 'trees dropped': felled, ...(refused.length ? { refused } : {}), trees: [trees, low], all: [count, kept.length] });

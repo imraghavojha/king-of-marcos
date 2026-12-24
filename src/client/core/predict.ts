@@ -1,6 +1,6 @@
 import { TICK_DT } from '../../shared/constants.ts';
 import { stepMovement, type MovementWorld } from '../../shared/movement.ts';
-import { stepVehicle } from '../../shared/vehicle.ts';
+import { stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
 import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
 const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
@@ -26,11 +26,20 @@ export class Predictor {
     if (this.current.health > 0 || this.current.stance === 'downed') this.current = stepMovement(this.current, frame, this.world);
   }
 
-  answer(state: PlayerState) {
+  /** For somebody whom another one moves. He only looks where he likes. */
+  look(frame: InputFrame) {
+    this.pending.push(frame);
+    if (this.pending.length > 60) this.pending.shift();
+    if (this.current) this.current = { ...this.current, yaw: frame.yaw, pitch: frame.pitch };
+  }
+
+  /** `led`: nothing is guessed, he is where the simulation has him. */
+  answer(state: PlayerState, led = false) {
     const old = this.current;
     while (this.pending.length && this.pending[0].seq <= state.ackSeq) this.pending.shift();
     let next = copy(state);
-    for (const frame of this.pending) next = stepMovement(next, frame, this.world);
+    const last = this.pending.at(-1);
+    if (led) { if (last) { next.yaw = last.yaw; next.pitch = last.pitch; } } else for (const frame of this.pending) next = stepMovement(next, frame, this.world);
     this.current = next;
     if (!old) { this.from = [...next.position]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3;
@@ -67,12 +76,14 @@ export class DrivePredictor {
   private offset: Vec3 = [0, 0, 0];
   private pending: InputFrame[] = [];
   private world: MovementWorld;
-  constructor(world: MovementWorld) { this.world = world; }
+  private impact?: Impact<DrivingState>;
+  /** `impact`: what gives way when he drives into it. */
+  constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
 
   step(frame: InputFrame) {
     this.pending.push(frame);
     if (this.pending.length > 60) this.pending.shift();
-    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world); }
+    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world, this.impact); }
   }
 
   /** `state` is null when the player is not at the wheel. */
@@ -81,7 +92,7 @@ export class DrivePredictor {
     if (!state) { this.current = this.from = this.shown = null; return; }
     const old = this.current;
     let next: VehicleState = state;
-    for (const frame of this.pending) next = stepVehicle(next, frame, this.world);
+    for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = (this.lastError = Math.hypot(...gap)) > 6;

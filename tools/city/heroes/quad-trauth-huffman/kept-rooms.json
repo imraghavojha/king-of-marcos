@@ -4455,4 +4455,7 @@
 "opening":null,"tris":[]},"U.f1.4":{"is":"1722 floor slab concrete 4 ",
 "low":[10.3,3.8,15.399999999999999],
 "high":[14.350000000000001,7.7,15.7],
+"opening":null,"tris":[]},"u2.w.6":{"is":"2032 partition drywall drywall 9 ",
+"low":[34.659099999999995,-1.748181818181818,14.8],
+"high":[37.9409,-1.588181818181818,18.8],
 "opening":null,"tris":[]}}}

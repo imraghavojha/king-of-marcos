@@ -144,10 +144,13 @@ export interface Army {
   pots: number[][];
   /** The small sight at the beginning: still to come, this one, or none any more. */
   omen: { id: HabitId; at: Vec3 } | 'wanted' | 'done';
+  /** For the lab: what became of the groups that came while there was something to answer, and why the last one asked for was none. */
+  tally: Record<string, number>;
+  why: string;
 }
 export function army(g: Game): Army {
   const s = g.s as State & { answers?: Army };
-  return (s.answers ??= { on: null, row: 0, asked: 0, reviewed: -9999, mood: '', said: [], tried: {}, lines: [], bearers: [], masks: [], bars: [], arms: [], pots: [], omen: 'wanted' });
+  return (s.answers ??= { on: null, row: 0, asked: 0, reviewed: -9999, mood: '', said: [], tried: {}, lines: [], bearers: [], masks: [], bars: [], arms: [], pots: [], omen: 'wanted', tally: {}, why: '' });
 }
 
 const switches = (g: Game): Pressure => g.mission.acts?.[g.s.step]?.pressure ?? {};
@@ -250,23 +253,26 @@ export function carried(g: Game) {
  */
 export function answered(g: Game, from: Option[]): Option[] {
   const on = carried(g),
-    { goals } = switches(g);
-  if (!on) return from;
+    { goals } = switches(g),
+    m = army(g),
+    no = (why: string) => ((m.why = why), from);
+  if (!on) return no(g.s.director.waves ? 'two in a row' : 'first fight');
   const { goal } = answer(on.id),
     was = g.s.acts.said.slice(-2);
   // Never two at once: as long as men of the last answer stand there, nobody brings another one.
-  if (army(g).bearers.some((b) => b.id !== on.id)) return from;
+  if (m.bearers.some((b) => b.id !== on.id)) return no('another one is still there');
   // What an act does not want does not happen for an answer either, and nothing is repeated for one.
-  if (goal && ((goals && !goals.includes(goal)) || was.some((x) => x.goal === goal) || !available(g, goal))) return from;
+  if (goal && ((goals && !goals.includes(goal)) || !available(g, goal))) return no('not in this act');
+  if (goal && was.some((x) => x.goal === goal)) return no('the same goal again');
   // A group whose own idea is this answer needs no other clothes, only the right errand.
   const born = (o: Option) => !!o.plan && o.plan === BORN[on.id],
     fit = (o: Option) => (born(o) ? o.goals.filter((x) => x === (goal ?? 'kill')) : goal ? [goal] : o.goals.filter((x) => fights(on.id, x))),
     can = (o: Option) => (born(o) || able(o.units, o.plan)) && fit(o).length > 0;
-  if (!from.some(can)) return from;
-  const m = army(g);
+  if (!from.some(can)) return no('nobody can');
   m.asked ||= g.s.time;
   // There may be no place for a post just now. Better an ordinary group than none.
-  if (g.s.time - m.asked > WAIT) return from;
+  if (g.s.time - m.asked > WAIT) return no('no place');
+  m.why = 'somebody else was sent';
   // Until it has been seen once, only those who can carry it. Half of all groups cannot, and nobody would ever see it.
   return (m.said.includes(on.id) ? from : from.filter(can)).map((o) => (can(o) ? { ...o, units: born(o) ? o.units : dress(on.id, o.units), goals: fit(o) } : o));
 }
@@ -316,6 +322,9 @@ export function placed(g: Game, x: Sentence) {
     on = carried(g),
     q = g.s.acts.squads.at(-1);
   m.asked = 0;
+  const became = on && q && carries(on.id, x) ? 'answer' : m.why || 'not asked: ' + x.band;
+  if (m.on) m.tally[became] = (m.tally[became] ?? 0) + 1;
+  m.why = '';
   if (!on || !q || !carries(on.id, x)) {
     m.row = 0;
     return;

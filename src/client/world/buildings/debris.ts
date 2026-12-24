@@ -5,15 +5,19 @@ import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
+import { VARIANTS, shape } from './pieces.ts';
 import { seeded } from './wounds.ts';
 
 // Loose pieces of buildings. They fall, topple, pile up and stay. Looks only: the sim never sees them.
 
 const LIMIT: Record<TierName, { pieces: number; puffs: number; detail: number; perFrame: number }> = {
-  low: { pieces: 3000, puffs: 90, detail: 0.62, perFrame: 350 }, medium: { pieces: 8000, puffs: 160, detail: 0.8, perFrame: 600 }, high: { pieces: 16000, puffs: 260, detail: 1, perFrame: 900 },
+  low: { pieces: 3400, puffs: 90, detail: 0.62, perFrame: 350 }, medium: { pieces: 10000, puffs: 160, detail: 0.8, perFrame: 600 }, high: { pieces: 21000, puffs: 260, detail: 1, perFrame: 900 },
 };
 /** How the pieces are shared out between the shapes. */
-const SHARE: Record<Shape, number> = { block: 0.09, rough: 0.15, board: 0.2, flake: 0.21, shard: 0.17, brick: 0.12, courses: 0.06 };
+const SHARE: Record<Shape, number> = { block: 0.05, rough: 0.09, board: 0.15, flake: 0.25, shard: 0.11, brick: 0.09, courses: 0.045, crumb: 0.2, frame: 0.0075, room: 0.0075 };
+/** One mesh for every variant of every shape. */
+const MESHES = SHAPES.flatMap((name) => Array.from({ length: VARIANTS[name] }, (_, variant) => ({ name, variant })));
+const FIRST = Object.fromEntries(SHAPES.map((name) => [name, MESHES.findIndex((m) => m.name === name)])) as Record<Shape, number>;
 /** Cells of the height map of the rubble. */
 const CELL = 0.4;
 const NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -23,8 +27,8 @@ const STRIDE = 26;
 /** Called when something heavy comes down, for sound: at most a few in a picture, the heaviest first. The position is borrowed. */
 export type Knock = (what: 'wood' | 'stone' | 'brick' | 'plaster' | 'glass' | 'metal', at: Vec3, kilograms: number, speed: number) => void;
 export const knocks = new Set<Knock>();
-const SOUND: Record<Shape, Parameters<Knock>[0]> = { block: 'metal', rough: 'stone', board: 'wood', flake: 'plaster', shard: 'glass', brick: 'brick', courses: 'brick' };
-const DENSITY: Record<Shape, number> = { block: 1600, rough: 2200, board: 550, flake: 750, shard: 2500, brick: 1800, courses: 1800 };
+const SOUND: Record<Shape, Parameters<Knock>[0]> = { block: 'metal', rough: 'stone', board: 'wood', flake: 'plaster', shard: 'glass', brick: 'brick', courses: 'brick', crumb: 'stone', frame: 'wood', room: 'wood' };
+const DENSITY: Record<Shape, number> = { block: 1600, rough: 2200, board: 550, flake: 750, shard: 2500, brick: 1800, courses: 1800, crumb: 1500, frame: 300, room: 260 };
 
 /** What comes out of a wall when it breaks. */
 function dustOf(build: BuildId): Vec3 {
@@ -37,54 +41,16 @@ function dustOf(build: BuildId): Vec3 {
   }
 }
 
-/** Unit shapes, about one metre across, with irregular edges so scaled copies do not look like boxes. Boards run along y. */
-function shape(name: Shape): THREE.BufferGeometry {
-  if (name === 'block') return new THREE.BoxGeometry(1, 1, 1);
-  const r = seeded(name.length * 977);
-  if (name === 'rough' || name === 'brick') {
-    // A cube cut into 2 x 2 faces, corners knocked in, flat shaded. A brick only loses a little at its corners.
-    const parts = name === 'brick' ? 1 : 2, k0 = name === 'brick' ? 0.3 : 1;
-    const g = new THREE.BoxGeometry(1, 1, 1, parts, parts, parts), p = g.attributes.position, moved = new Map<string, Vec3>();
-    for (let i = 0; i < p.count; i++) {
-      const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(2)).join(), edges = [p.getX(i), p.getY(i), p.getZ(i)].filter((v) => Math.abs(v) > 0.4).length;
-      let v = moved.get(key);
-      if (!v) { const k = 1 - k0 * (edges === 3 ? 0.12 + r() * 0.26 : edges === 2 ? r() * 0.16 : -r() * 0.05); moved.set(key, (v = [p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k])); }
-      p.setXYZ(i, ...v);
-    }
-    const flat = g.toNonIndexed();
-    flat.computeVertexNormals();
-    return flat;
-  }
-  const line: [number, number][] = [];
-  if (name === 'board') {
-    // Snapped across the grain: long splinters at both ends, clean edges along it.
-    for (const [x, y] of [[-0.5, -0.47], [-0.34, -0.485], [-0.26, -0.455], [0.08, -0.5], [0.16, -0.462], [0.5, -0.478], [0.5, 0.462], [0.22, 0.448], [0.1, 0.5], [-0.02, 0.47], [-0.36, 0.488], [-0.5, 0.455]]) line.push([x, y]);
-  } else if (name === 'flake') {
-    // Almost a rectangle, so that neighbours still fit, with an edge that wanders.
-    for (let side = 0; side < 4; side++) for (let k = 0; k < 3; k++) {
-      // Corners go first, so each one is cut off by a different amount.
-      const t = k ? -0.5 + (k + (r() - 0.5) * 0.5) / 3 : -0.5 + 0.05 + r() * 0.13, o = 0.5 - (k ? r() * 0.055 : r() * 0.03);
-      line.push(side === 0 ? [t, -o] : side === 1 ? [o, t] : side === 2 ? [-t, o] : [-o, -t]);
-    }
-  } else if (name === 'courses') {
-    // Three courses, each set off by half a brick.
-    for (const [x, y] of [[-0.46, -0.5], [0.29, -0.5], [0.29, -0.17], [0.5, -0.17], [0.5, 0.17], [0.24, 0.17], [0.24, 0.5], [-0.5, 0.5], [-0.5, 0.17], [-0.27, 0.17], [-0.27, -0.17], [-0.46, -0.17]]) line.push([x, y]);
-  } else for (const [x, y] of [[-0.5, -0.38], [0.36, -0.5], [0.5, 0.16], [-0.12, 0.5]]) line.push([x, y]);
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape(line.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 1, bevelEnabled: false });
-  g.translate(0, 0, -0.5);
-  return g;
-}
-
 interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number }
 
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
   private readonly capacity: number[];
-  private readonly next = SHAPES.map(() => 0);
-  private readonly used = SHAPES.map(() => 0);
+  private readonly next = MESHES.map(() => 0);
+  private readonly used = MESHES.map(() => 0);
   private readonly state: Float32Array[];
   private readonly live: Set<number>[];
-  private readonly appearance = SHAPES.map(() => false);
+  private readonly appearance = MESHES.map(() => false);
   private readonly slabsOf: (readonly Slab[])[][];
   /** What lies under each cell: the ground, a floor or the roof of a car, and how high the rubble reaches on it. One entry for every storey. */
   private readonly cells = new Map<number, Spot[]>();
@@ -111,17 +77,20 @@ export class Debris {
 
   constructor(scene: THREE.Object3D, material: THREE.Material, tier: TierName, world: () => WorldQuery, gone: (building: number, panel: number) => boolean) {
     this.world = world; this.gone = gone; this.limit = LIMIT[tier];
-    this.capacity = SHAPES.map((name) => Math.floor(this.limit.pieces * SHARE[name]));
+    this.capacity = MESHES.map(({ name }) => Math.floor((this.limit.pieces * SHARE[name]) / VARIANTS[name]));
     this.state = this.capacity.map((n) => new Float32Array(n * STRIDE));
-    this.live = SHAPES.map(() => new Set());
-    this.slabsOf = SHAPES.map(() => []);
+    this.live = MESHES.map(() => new Set());
+    this.slabsOf = MESHES.map(() => []);
     // Glass is nothing but edges and reflections. It lies there and glitters.
     const glass = new THREE.MeshStandardMaterial({ name: 'loose glass', color: 0xa8c0ba, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide });
-    this.meshes = SHAPES.map((name, k) => {
-      const g = shape(name), n = this.capacity[k], mesh = new THREE.InstancedMesh(g, name === 'shard' ? glass : material, n);
+    // Where it broke, a piece shows its inside. The simple renderer draws plain colours and does without.
+    const node = material as unknown as Record<string, Node>;
+    if (node.colorNode) { const own = tsl.varying(tsl.attribute('own', 'vec4')); node.colorNode = tsl.mix(tsl.vec3(node.colorNode), own.xyz.mul(surfaceNoise(tsl.positionWorld.xz.add(tsl.positionWorld.y).mul(1.3)).g.mul(0.7).add(0.65)), own.w); }
+    this.meshes = MESHES.map(({ name, variant }, k) => {
+      const g = shape(name, variant), n = this.capacity[k], mesh = new THREE.InstancedMesh(g, name === 'shard' ? glass : material, n);
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
-      mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard' && name !== 'brick'; mesh.receiveShadow = true;
+      mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard' && name !== 'brick' && name !== 'crumb'; mesh.receiveShadow = true;
       // The version is advanced once per moving shape below.
       scene.add(mesh);
       return mesh;
@@ -146,7 +115,7 @@ export class Debris {
   spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true) {
     const r = seeded(seed), low = Math.min(...specs.map((s) => s.center[1]));
     // A whole building goes to larger pieces, so its rubble fits and stays instead of pushing itself out.
-    const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.4) / (specs.length * 95)));
+    const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.42) / (specs.length * 120)));
     specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, delay: from ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
     this.queue.sort((a, b) => a.delay - b.delay);
     // Dust sized to what broke, a few puffs per panel at most.
@@ -206,7 +175,7 @@ export class Debris {
     const crown = spec.center[1] + (flat ? 0 : spec.half[1]), sx0 = Math.sin(spec.yaw) * 0.6, sz0 = Math.cos(spec.yaw) * 0.6, over = Math.max(this.floorAt([spec.center[0] + sx0, crown + 2.4, spec.center[2] + sz0], spec.slabs), this.floorAt([spec.center[0] - sx0, crown + 2.4, spec.center[2] - sz0], spec.slabs)), lid = !flat && over > crown - 0.15 ? Math.max(crown, over - 0.2) : Infinity;
     const lx = (r() - 0.5) * 1.4, lz = (r() - 0.5) * 1.4, tx = (r() - 0.5) * 1.1, ty = (r() - 0.5) * 0.5, tz = (r() - 0.5) * 1.1;
     for (const c of chunks) {
-      const k = SHAPES.indexOf(c.shape), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
+      const k = FIRST[c.shape] + (VARIANTS[c.shape] > 1 ? Math.floor(r() * VARIANTS[c.shape]) : 0), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
       this.used[k] = Math.max(this.used[k], i + 1);
       v.set(c.x, c.y, c.z).applyQuaternion(turn);
       a[at] = spec.center[0] + v.x; a[at + 1] = spec.center[1] + v.y; a[at + 2] = spec.center[2] + v.z;
@@ -259,14 +228,14 @@ export class Debris {
     this.probes = this.limit.perFrame;
     this.loud.length = 0;
     this.undermined();
-    for (let k = 0; k < SHAPES.length; k++) {
+    for (let k = 0; k < MESHES.length; k++) {
       if (!this.live[k].size) continue;
       const mesh = this.meshes[k];
       if (this.appearance[k]) {
         mesh.geometry.attributes.look.needsUpdate = mesh.geometry.attributes.size.needsUpdate = true;
         this.appearance[k] = false;
       }
-      const a = this.state[k], light = SHAPES[k] === 'flake' || SHAPES[k] === 'shard', slow = Math.exp(-(light ? 0.5 : 0.08) * step);
+      const a = this.state[k], light = MESHES[k].name === 'flake' || MESHES[k].name === 'shard', slow = Math.exp(-(light ? 0.5 : 0.08) * step);
       let first = this.capacity[k], last = 0;
       for (const i of this.live[k]) {
         const at = i * STRIDE;
@@ -291,9 +260,9 @@ export class Debris {
           const spot = this.spot(a[at], a[at + 2], low - a[at + 4] * step + 0.06, this.slabsOf[k][i]), floor = spot.ground + spot.pile;
           a[at + 16] = spot.ground;
           if (low >= floor) { this.write(k, i); continue; }
-          const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[SHAPES[k]];
+          const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[MESHES[k].name];
           a[at + 1] = Math.max(a[at + 1], floor + tall);
-          if (speed > 2.5 && kg > 6 && this.loud.length < 64) this.loud.push({ k: SHAPES[k], at: [a[at], floor, a[at + 2]], kg, speed });
+          if (speed > 2.5 && kg > 6 && this.loud.length < 64) this.loud.push({ k: MESHES[k].name, at: [a[at], floor, a[at + 2]], kg, speed });
           if (speed > 2.6 && a[at + 18] < 2) {
             a[at + 18]++; a[at + 4] = speed * (0.08 + 0.1 / a[at + 17]); a[at + 3] *= 0.6; a[at + 5] *= 0.6;
             // The end that hit is held, the rest goes on: it begins to turn over.
@@ -376,6 +345,12 @@ export class Debris {
   /** Finds how a piece will lie, and lets it topple there. What it adds to the pile counts from now on. */
   private settle(a: Float32Array, at: number, slabs: readonly Slab[]) {
     const { q, u, v, w, n } = this, size = [a[at + 13], a[at + 14], a[at + 15]], thin = size.indexOf(Math.min(...size)), long = size.indexOf(Math.max(...size)) === thin ? (thin + 1) % 3 : size.indexOf(Math.max(...size)), mid = 3 - thin - long;
+    if (size[long] < 0.13) {
+      // Crumbs stay as they fall.
+      a[at + 20] = a[at + 6]; a[at + 21] = a[at + 7]; a[at + 22] = a[at + 8]; a[at + 23] = a[at + 9]; a[at + 24] = this.top(a[at], a[at + 2], a[at + 1], slabs) + this.tall(a, at) * 0.8; a[at + 19] = 1.6;
+      a[at + 3] *= 0.3; a[at + 5] *= 0.3;
+      return;
+    }
     q.set(a[at + 6], a[at + 7], a[at + 8], a[at + 9]);
     u.set(long === 0 ? 1 : 0, long === 1 ? 1 : 0, long === 2 ? 1 : 0).applyQuaternion(q);
     const seed = Math.sin(at * 12.9898 + a[at]) * 43758.5453, dice = seed - Math.floor(seed);

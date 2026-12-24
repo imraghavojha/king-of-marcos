@@ -1,0 +1,73 @@
+import { LocalLight } from './lights.ts';
+
+/** One light for everything that burns close together. */
+interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum of size squared, what it is moving to and what it is now. */ goal: number; now: number; beat: number }
+
+/** Smaller flames keep the light they came with. */
+const BIG = 1.2, MOST = 6, TOGETHER = 15;
+/** How far out of the wall the light stands, in sizes of the fire. Any closer and the wall glares while the street stays dark. */
+const OUT = 1.15;
+
+/**
+ * Big fires light the place. Whoever makes one adds a light with `fire`, the size of the flames in metres. Neighbours are put together
+ * into a few strong lights, so a burning house costs as much as one lamp. Each stands on the open side of the fire, because flames that
+ * come out of a window would otherwise light the inside of the wall. They breathe slowly, as large fires do.
+ */
+export class Hearths {
+  /** Height of the highest solid thing at a place. The renderer sets it. */
+  top: ((x: number, z: number) => number) | null = null;
+  private readonly all: Hearth[] = [];
+  /** Where the free air is, per light, so it is looked for only once. */
+  private readonly sides = new WeakMap<LocalLight, { x: number; z: number; out: [number, number] }>();
+
+  static takes(light: LocalLight): boolean { return light.fire >= BIG; }
+
+  /**
+   * `sky` is the light from outside in lux. Not what the eye is used to: that would grow with the fire, and the fire with it.
+   * `spared` makes up for a dawn that is shown darker than it is.
+   */
+  update(lights: readonly LocalLight[], sky: number, spared: number, dt: number, time: number): readonly LocalLight[] {
+    const { all } = this;
+    for (const h of all) h.goal = 0;
+    for (const light of lights) {
+      if (!Hearths.takes(light) || light.candela <= 0) continue;
+      const { x, y, z } = light.position, [ox, oz] = this.outward(light), far = light.fire * OUT, a = x + ox * far, b = y + light.fire * 0.35, c = z + oz * far, area = light.fire ** 2;
+      let near = all.find((h) => Math.hypot(h.x - a, h.y - b, h.z - c) < TOGETHER);
+      if (!near) {
+        if (all.length >= MOST) continue;
+        near = { light: new LocalLight({ position: [a, b, c], color: 0xff8030, candela: 0, radius: 1, shadow: true }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
+        all.push(near);
+      }
+      // The middle of what burns, by size.
+      near.goal += area;
+      const share = area / near.goal;
+      near.x += (a - near.x) * share; near.y += (b - near.y) * share; near.z += (c - near.z) * share;
+    }
+    // Candela per square metre of flame. At dawn a burning house has to stand up to the sky, and at night the same light would be a sheet of white.
+    const strength = Math.min(50_000, 350 + 28 * sky) * spared ** 0.1, ease = 1 - Math.exp(-dt * 2.2);
+    for (let i = all.length - 1; i >= 0; i--) {
+      const h = all[i], { light } = h, t = time + h.beat;
+      h.now += (h.goal - h.now) * ease;
+      if (h.goal === 0 && h.now < 0.05) { light.layer = 0; all.splice(i, 1); continue; }
+      const p = light.position, follow = 1 - Math.exp(-dt * 3);
+      p.set(p.x + (h.x - p.x) * follow, p.y + (h.y - p.y) * follow, p.z + (h.z - p.z) * follow);
+      light.fire = Math.sqrt(h.now);
+      light.radius = Math.min(88, 16 + light.fire * 8);
+      light.candela = h.now * strength * (0.9 + 0.09 * Math.sin(t * 1.7) + 0.06 * Math.sin(t * 3.9 + 1) + 0.03 * Math.sin(t * 8.3));
+    }
+    return all.map((h) => h.light);
+  }
+
+  private outward(light: LocalLight): [number, number] {
+    const { x, y, z } = light.position, known = this.sides.get(light);
+    if (known && Math.abs(known.x - x) + Math.abs(known.z - z) < 0.5) return known.out;
+    let ox = 0, oz = 0, free = 0;
+    for (let i = 0; this.top && i < 16; i++) {
+      const a = i * Math.PI / 8, dx = Math.cos(a), dz = Math.sin(a), far = light.fire * OUT + 1.5, high = this.top(x + dx * far, z + dz * far);
+      if (Number.isFinite(high) && high < y + 1) { ox += dx; oz += dz; free++; }
+    }
+    const length = Math.hypot(ox, oz), out: [number, number] = free < 16 && length > 0.5 ? [ox / length, oz / length] : [0, 0];
+    this.sides.set(light, { x, z, out });
+    return out;
+  }
+}
