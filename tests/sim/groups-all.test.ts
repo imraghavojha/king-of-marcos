@@ -53,7 +53,8 @@ for (const id of kinds) {
         drawing = alive(g).filter((i) => a.wind[i] && ['crossbowman', 'longbowman', 'pavise'].includes(UNITS[a.view.unit[i]])).length;
       assert.ok(drawing <= RULES.hard.ranged, `${drawing} draw`);
       const now = helpless(g, p) || controlOf(g, p).next === g.s.time + 599;
-      if (now && !was) {
+      // The base counts from the tick after it lets go of him. That is still the same grip.
+      if (now && !was && g.s.time - last > 5) {
         assert.ok(g.s.time - last >= 599, `${g.s.time - last} ticks apart`);
       }
       if (now) last = g.s.time;

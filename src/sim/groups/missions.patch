@@ -1,8 +1,8 @@
 diff --git a/content/missions/index.ts b/content/missions/index.ts
-index 17aaff3..5e972d0 100644
+index 17aaff3..96db0b9 100644
 --- a/content/missions/index.ts
 +++ b/content/missions/index.ts
-@@ -2,6 +2,13 @@ import type { Mission } from '../../src/sim/mission.ts';
+@@ -2,6 +2,15 @@ import type { Mission } from '../../src/sim/mission.ts';
  
  const missions: Record<string, () => Promise<{ default: Mission }>> = {
    'yard': () => import('./yard/index.ts'),
@@ -13,6 +13,8 @@ index 17aaff3..5e972d0 100644
 +  'yard-engineers': () => import('./yard/groups.ts').then((m) => ({ default: m.engineers })),
 +  'yard-hookmen': () => import('./yard/groups.ts').then((m) => ({ default: m.hookmen })),
 +  'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archersFoot })),
++  'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falconDogs })),
++  'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smokeRush })),
    // One thing to try each, right where you stand. ?mission=yard-kick
    'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
    'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),

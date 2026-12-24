@@ -52,6 +52,11 @@ export const off = (f: Front, x: number, z: number) => Math.hypot(x - f.x, z - f
 export const sees = (g: Game, x: number, y: number, z: number, p: PlayerState) =>
   !g.world.covered(x, y + 1.5, z, p.position[0], p.position[1] + 1.1, p.position[2]);
 
+/** A roof over his head, or a bridge, or a tree. */
+export function roofed(g: Game, p: PlayerState) {
+  const [x, y, z] = p.position;
+  return g.world.sheltered(x, y + 1.9, z, y + 40) || g.world.covered(x, y + 1.9, z, x, y + 12, z);
+}
 /** Between him and his nearest friend, if those two are more than twelve metres apart. */
 export function between(g: Game, p: PlayerState): Vec3 | null {
   let best: PlayerState | null = null,

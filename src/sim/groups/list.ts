@@ -61,5 +61,23 @@ export const list: readonly Card[] = [
     needs: { range: [22, 45], wide: [3, 8], sky: true, land: ['street', 'yard', 'roof'], drop: 6 },
     answers: ['move when the first arrow whistles', 'a roof', 'go at the archers while they draw the next arrows from the ground'],
   },
+  {
+    id: 'falconDogs', title: 'Falconer and dogs',
+    does: 'Find you, drive you out and show you to the archers.',
+    units: (p, d) => men(['falconer', 1], ['dog', 2 + (p > 1 ? 1 : 0) + (d === 'hard' ? 1 : 0)], ['longbowman', p > 1 ? 2 : 1]),
+    goals: ['cut', 'kill'],
+    of: ['orsola'], danger: 3, lasts: 45, again: 200, sound: 'falcon', warning: 105,
+    needs: { range: [16, 40], wide: [2, 6], sky: true, land: ['street', 'yard'], drop: 4 },
+    answers: ['smoke: the bird loses you', 'water: the dogs lose you', 'a shut door or a roof', 'shoot the bird or its master'],
+  },
+  {
+    id: 'smokeRush', title: 'Smoke and rush',
+    does: 'Gathers behind smoke where you cannot see it, then comes out all at once.',
+    units: (p, d) => men(['censer', 1], ['levy', 4 + p + more(d)], ['penitent', p > 1 ? 2 : 1]),
+    goals: ['kill', 'burn', 'door'],
+    of: ['pilgrims', 'lantern', 'redBoar'], danger: 3, lasts: 35, again: 150, sound: 'bell', warning: 105,
+    needs: { calm: true, range: [12, 24], wide: [3, 7], land: ['street', 'yard', 'room'], drop: 1.6 },
+    answers: ['leave: they come out where you were', 'fire along the edge of the smoke', 'a blast into it', 'wind blows it away early'],
+  },
 ];
 export const card = (id: GroupId) => list.find((c) => c.id === id)!;

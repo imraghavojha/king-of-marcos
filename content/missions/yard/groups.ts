@@ -47,3 +47,7 @@ export const engineers = station('engineers', 'engineers');
 export const hookmen = station('hookmen', 'hookmen');
 /** One arrow whistles, their own men step back, two seconds later it rains there. */
 export const archersFoot = station('archers', 'archersFoot');
+/** A bird, dogs, an arrow. Shoot the bird or its master. */
+export const falconDogs = station('falcon', 'falconDogs');
+/** Smoke, silence, a cry. Be somewhere else. */
+export const smokeRush = station('smoke', 'smokeRush');

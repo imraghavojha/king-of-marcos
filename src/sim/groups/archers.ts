@@ -1,8 +1,6 @@
 import { anim as A } from '../state.ts';
-import type { Game } from '../index.ts';
-import type { PlayerState } from '../../shared/types.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { face, front, gathered, line, off, reached, room, sees, spot, step, target, type Front } from './ground.ts';
+import { face, front, gathered, line, off, reached, roofed, room, sees, spot, step, target, type Front } from './ground.ts';
 
 // Bows far back, better still on a roof, and men with blades in front. First those in front step away from you: that is
 // the sign. Then arrows come down where you stand, one after the other, and under them the others walk closer. When the
@@ -31,11 +29,6 @@ const FAR = 32,
   RUN = { easy: 2, regular: 2, hard: 2 },
   /** Somebody who gets this close to the bows has won. */
   CLOSE = 7;
-/** A roof over his head, or a tree, or a bridge. */
-export const roofed = (g: Game, p: PlayerState) => {
-  const [x, y, z] = p.position;
-  return g.world.covered(x, y + 1.9, z, x, y + 12, z);
-};
 /** The men with blades go so near, or so far away. */
 function walk(c: Band, s: State, to: number) {
   const { g } = c,
