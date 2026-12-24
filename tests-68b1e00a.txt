@@ -1,0 +1,21 @@
+Tests on 68b1e00a (branch trial, the joined state for the first players): tests/sim, tests/core, tests/lab and tests/sim.test.ts.
+24 December 2026. Clean checkout, packs of its own inputs.json in place, node v22.24.0.
+
+116 files, 960 tests: 951 passed, 9 failed, 0 skipped. Both files that fail were run twice, the same each time.
+THIS IS THE BARE LIST. GAME or TEST and why follow in this file.
+
+NEW (8), green on de81cabf and on build 03733b2b
+  moments:72            a floor that hardly moves asks nothing of anybody
+  moments:130           players find the place where it waits, even without a goal, and see every step (1)
+  moments:130           players find the place where it waits, even without a goal, and see every step (2)
+  moments:130           players find the place where it waits, even without a goal, and see every step (3)
+  moments:130           players find the place where it waits, even without a goal, and see every step (4)
+  moments:142           a hand on the mouse may cost one step in the middle, and the finish has to wait
+  moments:157           he is knocked down twice, at the start and in the middle, and it may cost him nothing
+  moments:185           the film of a moment: from ten seconds before the warning to five after the look back, with a picture of each step
+
+OLD (1), red on de81cabf, green on build with the old walk
+  quiet:33              no way round: something flies to his other side, and then he goes
+
+GONE since de81cabf (1)
+  stride:41             the heavier, the later he is at his speed, the longer he runs out, the wider he turns

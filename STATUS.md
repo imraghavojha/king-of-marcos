@@ -1,5 +1,5 @@
 state: ready
-step: the bottle (quiet:33) is repaired, `d21aeaa5` on `cloud/lure`, see Take over; the rest of the mission tests is running; all five car parks stay ready
+step: tests on 68b1e00a (trial): the bare list is in tests-68b1e00a.txt, the reasons are being worked on; the bottle is `d21aeaa5` on `cloud/lure`; all five car parks stay ready
 
 **Tests on de81cabf** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 111 files, 938 tests, 936 passed, 2 failed, 0 skipped; 6 gone since 2f6ebf13, none new. The captain of mission 15 is through the gym in 28 s every time, and 144 of 144 soldiers survive the winding stairs, both as on 0aec911a. Left: quiet:33 (the game, a bottle gives too little time) and stride:41 (the test, an old limit). Nothing repaired by me.
 
@@ -46,9 +46,9 @@ step: the bottle (quiet:33) is repaired, `d21aeaa5` on `cloud/lure`, see Take ov
 
 | past the guard without a fight | six places, three players | six places, 18 players |
 |---|---|---|
-| before, new walk | 6 of 18 | not played |
-| only `aim()` repaired | 7 of 18 | 29 of 108 |
-| only the guard repaired | not counted | 65 of 108 |
+| before, new walk | 6 of 18 | 31 of 108 |
+| only `aim()` repaired | 6 of 18 | 29 of 108 |
+| only the guard repaired | 15 of 18 | 65 of 108 |
 | **both, new walk** | **18 of 18** | **104 of 108** |
 | old walk, before and after | 18 of 18 | 101 of 108 |
 
@@ -56,7 +56,7 @@ step: the bottle (quiet:33) is repaired, `d21aeaa5` on `cloud/lure`, see Take ov
 - It holds for every noise that goes through `lure()`: bottle, brick, telephone, and what the missions let break or ring.
 - `aim()`: no throw that would meet a man on its way, and one after which he does not look along the way one wants to go.
 - `quiet:33` passes and is not changed. New: all 18 games in one test (16 have to get past), and one that counts his rounds with both walks. Both fail when either half is taken out.
-- My share of the tests: 940 of 940. Type check clean. Of 60 mission files 30 are through: eight fail, six of them the same on b588af37 without this commit, two still have to be compared.
+- My share of the tests: 940 of 940. Type check clean. Of 60 mission files 30 are through: eight fail, six of them the same on b588af37 without this commit, two still have to be compared. The other 30 were stopped for the tests on 68b1e00a and have not been run.
 
 **Tests for the new walk: `74c7161c` on `cloud/sima-hall-tests`**, one commit on 544f4c44, only files in `tests/`. No limit is moved, all four hold with the old walk too, the type check is clean, and each one fails when I break what it guards.
 - `drag:25`: he gets a second to get going, then the same four seconds with the same 6 to 6.6 m.
