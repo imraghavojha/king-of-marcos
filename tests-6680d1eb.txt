@@ -1,0 +1,316 @@
+Tests on 6680d1eb, clean checkout, 24 December 2026. One file at a time, four files at once. No file came near the eight minutes.
+Packs from tools/cloud/inputs.json in place: core, meshes, models, audio (cloud-inputs-1224-0802). Not fetched, no test here reads them: army, vehicles, blender.
+Run twice, once without models and audio. The same tests failed, except in tools/audio/listen, where the audio pack makes a difference; the numbers are those with the packs.
+The four files of mine with failures were also run on 77ac5f7d, with the same packs.
+
+== 1. My files
+file                                       tests  passed  failed  skipped  seconds
+tests/stage/stage.test.ts                     57      42       4       11      7.7
+tests/characters/players-stunts.test.ts        1       1       0        0      6.4
+tests/characters/players-whole.test.ts         1       1       0        0      8.2
+tests/client/indoors.test.ts                   2       1       0        1      0.3
+tests/client/trodden.test.ts                   2       2       0        0      0.4
+tests/client/wear.test.ts                      6       5       0        1      0.7
+tests/render/fires.test.ts                     5       5       0        0      0.8
+tests/render/light.test.ts                     5       5       0        0      1.1
+tests/render/lights.test.ts                    2       2       0        0      0.5
+tests/render/mains.test.ts                     5       5       0        0      2.7
+tests/stage/film/film.test.ts                 20      20       0        0      0.7
+tests/stage/film/scenes.test.ts                2       2       0        0      0.9
+tests/stage/people-in-mission.test.ts          1       0       1        0      6.1
+tests/stage/people.test.ts                     1       0       1        0      0.5
+tests/stage/things.test.ts                    10      10       0        0      3.7
+tools/audio/listen/calls.test.mjs             10      10       0        0      0.5
+tools/audio/listen/core.test.mjs              12      12       0        0      8.2
+tools/audio/listen/crowd.test.mjs              5       5       0        0      1.4
+tools/audio/listen/exact.test.mjs              4       4       0        0      0.6
+tools/audio/listen/music.test.mjs              4       4       0        0      0.8
+tools/audio/listen/picture.test.mjs            6       6       0        0      1.7
+tools/audio/listen/rooms.test.mjs              5       5       0        0      0.4
+tools/audio/listen/signals.test.mjs           17      15       2        0      2.2
+23 files                                     183     162       8       13     56.5
+
+Camera tools in tests/stage (film.mjs, play.mjs, heave.mjs and the like) are not tests and were not run.
+
+== 2. In short
+8 failures in my files. None of them is on the list of eleven, which holds only tests/sim.
+  New since 77ac5f7d:              signals.test.mjs:33 (35 sounds not packed), signals.test.mjs:41 (54 signals without a sound).
+  Already failing on 77ac5f7d:     stage.test.ts:70, :180, :224, :612, people.test.ts, people-in-mission.test.ts:19.
+  signals.test.mjs:33 failed on 77ac5f7d too, but for another reason ("archivist: first/ is new"), which is gone.
+4 of the 8 cannot pass on any cloud machine: no pack holds assets/built/characters/people. Only the Mac can say whether they pass.
+
+Of the eleven known ones 6 are still there and 5 are gone:
+  still there: acts:129, boss-yards:23, fifth:46, mission-tools:181, specialists:338, town:284
+  gone:        courage:74, course:416, manner:41 and 48, nerve:13
+  Three of the gone files pass because the test was changed as well as the game: courage (other men), manner (a softer condition), nerve (Saint Orsola's people are left out).
+In those ten files no other test fails.
+
+== 3. Likely causes, two minutes each. Nothing repaired.
+NEW  signals.test.mjs:33   The audio pack was made at 08:02, the 35 sounds came into src/client/audio with 6680d1eb at 08:45. If they are built on the Mac, a new audio pack cures it; if they are not built there either, they are silent in the game.
+NEW  signals.test.mjs:41   The small situations of missions 4 and 11 came with 6680d1eb, and their signals stand in content/missions/SIGNALS.md. 27 belong to mission 4 and 27 to mission 11, all 54 are new in that document, and the tables in src/client/audio have no line for them. They are silent and nobody says why.
+OLD  stage.test.ts:70      Mission 12, acts "names" and "complete": src/client/stage/missions/12.ts:97 puts a thing "benchLamp" and line 99 a candle "benchLamp", both at once. One needs another name. A real fault: the two share one key.
+OLD  stage.test.ts:180     The test looks for the prop "cart" in mission 12. Since that mission is made of acts there is no such prop. The test is out of date, not the game.
+OLD  stage.test.ts:224, :612, people.test.ts, people-in-mission.test.ts:19
+                           assets/built/characters/people/people.json is in no pack: tools/cloud/pack.sh takes only characters/players.
+                           people-in-mission also warns that tools/city/heroes/landmark-kit/lights.json "needs an import attribute"; that is Node loading what Vite loads in the game, and probably not what fails the test.
+KNOWN acts:129, fifth:46, mission-tools:181
+                           The values are off by less than 0.0001 and are whole multiples of 1/4096: positions are rounded to that grid now, the tests still ask for the exact number.
+
+== 4. Skipped, so not shown to work
+indoors.test.ts, "no grass, bush, trunk or branch inside any building": no pack holds assets/built/vegetation. Nobody has checked this for the new buildings here.
+wear.test.ts, the garments: coats, king, sergeant, tree, brother, vest are not built here, so the fit of every garment, the new coat and life jacket included, is untested.
+stage.test.ts, 11 tests: written for the old objectives of missions 5, 6, 9, 11 and 12, which are made of acts now. They are skipped everywhere and test nothing any more.
+
+== 5. The ten files with the known failures, run in addition
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      21       1        0      3.5
+tests/sim/boss-yards.test.ts                   7       6       1        0     13.9
+tests/sim/courage.test.ts                      8       8       0        0      4.2
+tests/sim/course.test.ts                      26      26       0        0      6.2
+tests/sim/fifth.test.ts                       16      15       1        0      1.0
+tests/sim/manner.test.ts                       7       7       0        0     10.4
+tests/sim/mission-tools.test.ts               15      14       1        0      1.2
+tests/sim/nerve.test.ts                        7       7       0        0      5.3
+tests/sim/specialists.test.ts                 22      21       1        0      1.9
+tests/sim/town.test.ts                        40      39       1        0     15.4
+10 files                                     170     164       6        0     63.0
+
+== 6. Every failing test in my files
+Word for word; only the path of the checkout is cut off.
+
+--- 12-quiet-floor starts from any act without stale props
+test at tests/stage/stage.test.ts:70:3, fails in line 77: assert.equal(new Set(keys(join)).size, join.notes.length, id + ' draws two things under one name');
+message: |-
+    names draws two things under one name
+    
+    144 !== 145
+
+--- blackout, toppling, active shot points, repeated signals and moving props
+test at tests/stage/stage.test.ts:180:1, fails in line 192: cart.props!.find((p) => p.id === 'cart')!.position = mark;
+message: "Cannot set properties of undefined (setting 'position')"
+
+--- wardrobe is metre scale after skinning away from the world origin
+test at tests/stage/stage.test.ts:224:1, fails in line 221: const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
+message: "ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'"
+
+--- the civilian wrist solves for a world grip on a rotated character without stretching
+test at tests/stage/stage.test.ts:612:1, fails in line 221: const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
+message: "ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'"
+
+--- the people of mission 1 are drawn when the real stage plays the real mission
+test at tests/stage/people-in-mission.test.ts:19:1, fails in line 53: assert.ok(count().drawn >= Math.min(3, near), `${near} people stand before the camera, ${count().drawn} are drawn, ${count().people} on stage, ${count().cast.length} loaded. Warnings: ${warnings.join(' / ').slice(0, 900)}`);
+message: `4 people stand before the camera, 0 are drawn, 0 on stage, 0 loaded. Warnings: Stage wardrobe Error: ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'     at Object.openSync (node:fs:560:18)     at readFileSync (node:fs:444:35) / Stage venue TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "tools/city/heroes/landmark-kit/lights.json" needs an import attribute of "type: json"     at validateAttributes (node:internal/modules/esm/assert:88:15)     at defaultLoadSync (node:internal/modules/esm/load:172:3)`
+
+--- tests/stage/people.test.ts
+test at tests/stage/people.test.ts:1:1, the file stops before its first test
+message: 'test failed'
+node:fs:560
+  return binding.open(
+                 ^
+Error: ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'
+    at Object.openSync (node:fs:560:18)
+    at readFileSync (node:fs:444:35)
+    at read (tests/stage/people.test.ts:13:54)
+    at Object.json (tests/stage/people.test.ts:16:170)
+    at loadCast (src/client/stage/folk/data.ts:138:56)
+    at Troupe.load (src/client/stage/folk/troupe.ts:108:57)
+    at async wardrobe (src/client/stage/people.ts:39:3)
+    at async tests/stage/people.test.ts:18:1 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'assets/built/characters/people/people.json'
+}
+Node.js v22.24.0
+
+--- every sound named in the tables exists and has a level of its own
+test at tools/audio/listen/signals.test.mjs:33:1, fails in line 37: assert.deepEqual([...new Set(wrong)], []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '10 trial/laugh: sig.laugh.one is not packed',
+    +   '10 saloon/stops: sig.record.ends is not packed',
+    +   '10 engine/coughs: sig.motor.coughs is not packed',
+    +   '10 engine/runs: sig.motor.runs is not packed',
+    +   '10 engine/stops: sig.motor.stops is not packed',
+    +   '10 oven/speaks: sig.beeps is not packed',
+    +   '10 captain/grips: sig.keys.tries is not packed',
+    +   '02 life/kettle/whistles: sig.kettle is not packed',
+    +   '02 life/wedding/rattle: sig.cans is not packed',
+    +   '02 life/wedding/used: sig.cans is not packed',
+    +   '02 life/wedding/spoiled: sig.cans is not packed',
+    +   '03 keys/have: sig.keys.tries is not packed',
+    +   '03 push/cough: sig.motor.coughs is not packed',
+    +   '08 event/wave: sig.sheet.rolls is not packed',
+    +   '08 event/takes: sig.laugh.house is not packed',
+    +   '08 scene/storm: sig.sheet.rolls is not packed',
+    +   '08 death/swing: sig.blade.creaks is not packed',
+    +   '08 death/swing: sig.blade.swing is not packed',
+    +   '08 death/early: sig.laugh.house is not packed',
+    +   '08 death/cut: sig.blade.creaks is not packed',
+    +   '08 death/cut: sig.blade.swing is not packed',
+    +   '08 house/claps: sig.claps is not packed',
+    +   '08 house/chorus: sig.feet.beat is not packed',
+    +   '08 herald/pratfall: sig.laugh.house is not packed',
+    +   '08 life/ticket/sold: sig.clock is not packed',
+    +   '08 life/regular/knits: sig.clock is not packed',
+    +   '08 life/thunder/tries: sig.sheet.tries is not packed',
+    +   '08 life/thunder/rolls: sig.sheet.rolls is not packed',
+    +   '08 life/thunder/off: sig.sheet.tries is not packed',
+    +   '09 two/pull: sig.windlass is not packed',
+    +   '09 lift/go: sig.lift.gate is not packed',
+    +   '09 lift/go: sig.lift.steps is not packed',
+    +   '09 lift/jam: sig.lift.jams is not packed',
+    +   '09 lift/free: sig.lift.steps is not packed',
+    +   '09 lift/cut: sig.lift.drops is not packed',
+    +   '09 copier/hung: sig.laugh.one is not packed',
+    +   '05 watch/comes: sig.oars.fast is not packed',
+    +   '05 call/lands: sig.oars.fast is not packed',
+    +   '05 dive/rows: sig.breath.in is not packed',
+    +   '05 dive/pit: sig.breath.in is not packed',
+    +   '05 dive/stage: sig.breath.in is not packed',
+    +   '05 dive/fetch: sig.breath.in is not packed',
+    +   '05 house/air/#: sig.air is not packed',
+    +   '05 house/trident: sig.trident is not packed',
+    +   '05 house/wakes: sig.wakes is not packed',
+    +   '05 cable/goes: sig.wheel.goes is not packed',
+    +   '05 cable/slips: sig.cable.slips is not packed',
+    +   '05 cable/holds: sig.wheel.goes is not packed',
+    +   '05 door/sign: sig.bolt is not packed',
+    +   '05 door/opens: sig.bolt is not packed',
+    +   '05 lesson/floats: sig.laugh.one is not packed',
+    +   '06 keys/rattle: sig.keys.rattle is not packed',
+    +   '06 keys/thrown: sig.keys.thrown is not packed',
+    +   '06 keys/have: sig.keys.tries is not packed',
+    +   '06 keys/jingle: sig.keys.tries is not packed',
+    +   '06 out/opens: sig.bolt is not packed',
+    +   '06 out/shut: sig.bolt is not packed',
+    +   '06 one/breathes: sig.inhaler is not packed',
+    +   '06 balls/go: sig.balls is not packed',
+    +   '06 zero/click: sig.clock is not packed',
+    +   '06 cobbler/runs: sig.keys.thrown is not packed',
+    +   '06 splice/begins: sig.tape is not packed',
+    +   '07 lake/deep: sig.laugh.one is not packed'
+    + ]
+    - []
+
+--- every signal an author has written down has a sound, or a reason why it has none
+test at tools/audio/listen/signals.test.mjs:41:1, fails in line 44: assert.deepEqual([...new Set(open)], []); assert.ok(count.heard > 3 * count.silent, JSON.stringify(count));
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '04 tower/stands',
+    +   '04 tower/cut0',
+    +   '04 tower/cut1',
+    +   '04 line/begins',
+    +   '04 line/done',
+    +   '04 line/step',
+    +   '04 life/string',
+    +   '04 line/string',
+    +   '04 line/blot',
+    +   '04 life/end',
+    +   '04 line/pull',
+    +   '04 falls/caught',
+    +   '04 falls/asks',
+    +   '04 life/fall',
+    +   '04 falls/deal',
+    +   '04 falls/long',
+    +   '04 life/wall',
+    +   '04 life/shirt',
+    +   '04 shirt/seen',
+    +   '04 life/hidden',
+    +   '04 dogs/bark',
+    +   '04 dogs/sniffs',
+    +   '04 dogs/bread',
+    +   '04 life/scraps',
+    +   '04 dogs/fed',
+    +   '04 dogs/loose',
+    +   '04 dogs/knows',
+    +   '11 crew/stalls',
+    +   '11 life/shrine',
+    +   '11 life/dog',
+    +   '11 life/jury',
+    +   '11 life/guard',
+    +   '11 life/shrine/coin',
+    +   '11 life/shrine/over',
+    +   '11 life/shrine/used',
+    +   '11 life/shrine/bread',
+    +   '11 life/shrine/spoiled',
+    +   '11 life/dog/barks',
+    +   '11 life/dog/used',
+    +   '11 life/dog/runs',
+    +   '11 life/dog/spoiled',
+    +   '11 life/dog/home',
+    +   '11 life/jury/<n>',
+    +   '11 life/jury/prize',
+    +   '11 life/jury/ducks',
+    +   '11 life/jury/used',
+    +   '11 life/jury/spoiled',
+    +   '11 life/guard/shows',
+    +   '11 life/guard/passes',
+    +   '11 life/guard/whistles',
+    +   '11 life/guard/despairs',
+    +   '11 life/guard/ducks',
+    +   '11 life/guard/jumps',
+    +   '11 life/guard/used'
+    + ]
+    - []
+
+== 7. The known ones that are still there
+Word for word; only the path of the checkout is cut off.
+
+--- one player who leaves takes the mission along and leaves the others in peace
+test at tests/sim/acts.test.ts:129:1, fails in line 135: assert.deepEqual(g.s.players[1].position, at);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   1.219970703125,
+    +   3.10009765625,
+    -   1.22,
+    -   3.1,
+        0
+      ]
+
+--- whoever runs across the floor is found
+test at tests/sim/boss-yards.test.ts:23:1, fails in line 27: assert.ok(y.hurt[0] > 0);
+message: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(y.hurt[0] > 0)
+
+--- a pedestrian cannot walk through an empty sedan, and lands on the roof from above
+test at tests/sim/fifth.test.ts:46:1, fails in line 56: assert.equal(p.position[1], vehicleHeight.sedan);
+message: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 1.429931640625
+    - 1.43
+         ^
+
+--- a driver turns a boat under walking passengers and a guard on deck
+test at tests/sim/mission-tools.test.ts:181:1, fails in line 204: assert.equal(p.position[1], 0.45);
+message: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 0.449951171875
+    - 0.45
+         ^
+
+--- contingents change movement and the Guild breaks through occupied buildings
+test at tests/sim/specialists.test.ts:338:1, fails in line 355: assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45);
+message: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45)
+
+--- a shot brings the nearest, up to the limit, and the others as those fall
+test at tests/sim/town.test.ts:284:1, fails in line 311: assert.ok(most <= 15, most + ' at once');
+message: '17 at once'
