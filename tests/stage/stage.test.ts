@@ -107,10 +107,6 @@ function by(id: string): Mission {
   assert.ok(m, id + ' has left the campaign: this test goes with it');
   return m;
 }
-/** What is told about a mission made of a chain of objectives ends when it is made of acts. */
-const chain = (id: string) => ({
-  skip: missions.find((m) => m.id === id)?.acts ? id + ' is made of acts now, the objectives this test stands in are gone' : false,
-});
 for (const m of missions) {
   const group = list.split('## ' + m.id.slice(0, 2) + ' ·')[1]?.split('\n## ')[0] ?? '';
   const names = new Set([...group.matchAll(/^\| ([^ |]+) \|/gm)].map((m) => m[1]));
@@ -411,29 +407,9 @@ test('staged soldiers walk and stand on their feet, and only survivors kneel', a
   assert.deepEqual(bearing('quartermaster', 'wrap'), { unit: 'boss', anim: 'idle', gesture: 'eat' });
   assert.deepEqual(bearing('scribe', 'write'), { unit: 'lantern', anim: 'idle', gesture: 'work' });
 });
-for (const [mission, id, pairs] of [
-  ['06-home-court', 'Watch the roll call', [[0, 'soup0'], [28, 'westDoor']]],
-  ['09-top-down', 'Wait for his keys', [[0, 'flask'], [4, 'stream'], [13, 'ring']]],
-] as const)
-  test('the scene of ' + mission + ' follows the clock of its objective and stops when somebody acts', chain(mission), () => {
-    const m = by(mission),
-      s = snapshot(m, id),
-      t = new Timeline(),
-      before = s.tick;
-    for (const [seconds, key] of pairs) {
-      s.tick = before + seconds * 30;
-      const f = read(t, m, s);
-      assert.ok(keys(f).includes(key), id + ' ' + key);
-      if (key === 'ring') assert.ok(!keys(f).includes('stream'));
-    }
-    const next = snapshot(m, m.objectives[m.objectives.findIndex((o) => o.id === id) + 1].id);
-    next.tick = s.tick + 1;
-    const after = keys(read(t, m, next));
-    for (const [, key] of pairs) assert.ok(!after.includes(key), id + ' stale ' + key);
-  });
-test('patients drape over the actual carrier and stop following on drop', chain('06-home-court'), async () => {
+test('patients drape over the actual carrier and stop following on drop', packed, async () => {
   const m = by('06-home-court'),
-    s = snapshot(m, 'Carry him to the lockers');
+    s = snapshot(m, 'missing');
   s.players = [{ id: 3, carrying: 'hurt', position: [2, 3, 4], yaw: 0 } as Snapshot['players'][number]];
   s.people = [{ id: 'hurt', mode: 'carry', kind: 'wounded', player: 3, position: [0, 0, 0] }];
   const t = new Timeline(),
@@ -460,16 +436,6 @@ test('the birds leave before the wave comes, and only then', () => {
   assert.ok(!keys(read(t, m, s)).includes('flock0'));
   assert.ok(keys(read(t, m, { ...s, tick: 6030 }, [cue(m, 'wave/birds')])).includes('flock0'));
   assert.ok(!keys(read(t, m, { ...s, tick: 6330 })).includes('flock0'));
-});
-
-test('thermos and collapsed tower use authored marks', chain('09-top-down'), () => {
-  const tower = by('09-top-down');
-  assert.ok(keys(read(new Timeline(), tower, snapshot(tower, 'Wait for his keys'))).includes('flask'));
-  // The building still stands on entry. The last collapse now happens 2.5 s later.
-  assert.ok(!keys(read(new Timeline(), tower, snapshot(tower, 'Look back'))).includes('mound0'));
-  const ruin = read(new Timeline(), tower, snapshot(tower, 'Look back', '', 0.5));
-  assert.equal(ruin.notes.filter((n) => n.model === 'scree').length, 4);
-  assert.ok(!keys(ruin).includes('guild'));
 });
 
 test('the downward view removes only the packed canopy and restores the same draw', async () => {
@@ -522,61 +488,6 @@ test('the downward view removes only the packed canopy and restores the same dra
   }
 });
 
-for (const [mission, id, phase, pairs] of [
-  ['06-home-court', 'Watch the roll call', '', [[0, 'soup0'], [28, 'westDoor']]],
-  ['09-top-down', 'Wait for his keys', '', [[0, 'flask'], [4, 'stream'], [13, 'ring']]],
-] as const)
-  test(mission + ' performances progress from the objective clock and stop on player action', chain(mission), () => {
-    const m = by(mission),
-      s = snapshot(m, id, phase),
-      t = new Timeline();
-    const before = s.tick;
-    for (const [seconds, key] of pairs) {
-      s.tick = before + seconds * 30;
-      const f = read(t, m, s);
-      assert.ok(keys(f).includes(key), id + ' ' + key);
-      if (key === 'ring') assert.ok(!keys(f).includes('stream'));
-    }
-    const next = snapshot(m, m.objectives[m.objectives.findIndex((o) => o.id === id) + 1].id);
-    next.tick = s.tick + 1;
-    const after = keys(read(t, m, next));
-    for (const [, key] of pairs) assert.ok(!after.includes(key), id + ' stale ' + key);
-  });
-
-test('the boat reveals the bow and two branches of the split at a shallow downward pitch', chain('05-still-water'), () => {
-  const m = by('05-still-water'),
-    s = snapshot(m, 'Look through the glass');
-  s.vehicles = [{ kind: 'glassBoat', position: [0, 0, 0], rotation: [0, 0, 0, 1] } as Snapshot['vehicles'][number]];
-  const f = read(new Timeline(), m, s);
-  assert.equal(f.notes.filter((n) => n.key.startsWith('split') && Math.abs(n.position[0]) > 2).length, 2);
-  const st = snapshot(m, 'Let the shadow pass'),
-    t = new Timeline();
-  st.vehicles = s.vehicles;
-  read(t, m, st);
-  st.tick += 90;
-  const crossing = read(t, m, st).notes.filter((n) => n.model === 'lakeShadow');
-  assert.equal(crossing.length, 1);
-  assert.ok(Math.abs(crossing[0].position[0]) > 3);
-});
-
-test('Alkek pull swings about one fixed point and the cut restores without a second bell', chain('12-quiet-floor'), () => {
-  const m = by('12-quiet-floor'),
-    s = snapshot(m, 'Cut the bell rope'),
-    t = new Timeline();
-  const base = read(t, m, s);
-  const rope = base.notes.find((n) => n.key === 'rope')!;
-  assert.ok(rope);
-  const top = [rope.position[0] - 1.96 * Math.sin(rope.roll!), rope.position[1] + 1.96 * Math.cos(rope.roll!)];
-  assert.ok(Math.abs(top[0] - m.areas.bell.center[0]) < 1e-5);
-  assert.ok(Math.abs(top[1] - m.areas.bell.center[1] - 2.43) < 1e-5);
-  assert.equal(base.notes.filter((n) => n.model === 'bronze').length, 1);
-  s.props!.find((p) => p.id === 'silence')!.active = false;
-  const late = read(new Timeline(), m, s);
-  assert.ok(!keys(late).includes('rope') && !keys(late).includes('bellChain'));
-  assert.ok(keys(late).includes('bronze'));
-  assert.deepEqual(read(t, m, s, [cue(m, 'restore')]).notes, late.notes);
-});
-
 test('set visibility follows wire edits and survives a reused map, omitted packet and checkpoint', async () => {
   const { SetState } = await import('../../src/client/stage/sets.ts');
   const state = new SetState(),
@@ -604,19 +515,6 @@ test('set visibility follows wire edits and survives a reused map, omitted packe
   assert.deepEqual(calls, ['+strahan/prison', '-strahan/bleachers', '-alkek/monks', '+other/newSet']);
 });
 
-for (const [mission, id, phase, slug, set, key] of [
-  ['06-home-court', 'Watch the roll call', '', 'strahan', 'prison', 'soup0'],
-  ['12-quiet-floor', 'Slip past the bell', '', 'alkek', 'monks', 'scribe-14-21'],
-] as const)
-  test('the set ' + slug + '/' + set + ' of ' + mission + ' takes its dressing with it', chain(mission), () => {
-    const m = by(mission),
-      s = snapshot(m, id, phase);
-    for (const visible of [true, false, true]) {
-      s.heroSets = { [slug]: { [set]: visible } };
-      assert.equal(keys(read(new Timeline(), m, s)).includes(key), visible, key);
-    }
-  });
-
 test('the civilian wrist solves for a world grip on a rotated character without stretching', packed, async () => {
   const { reach } = await import('../../src/client/stage/reach.ts');
   const T = await import('three/webgpu');
@@ -641,13 +539,3 @@ test('the civilian wrist solves for a world grip on a rotated character without 
   mesh.skeleton.dispose();
 });
 
-test('delivery opens the hatch on the replacement vehicle at the live catch', chain('11-last-mile'), () => {
-  const m = by('11-last-mile'),
-    s = snapshot(m, 'Open the trunk');
-  const point = s.props!.find((p) => p.id === 'latch')!.position;
-  s.vehicles = [
-    { id: 7, kind: 'sedan', position: [0, 0, 0], health: 0, occupants: [] },
-    { id: 8, kind: 'suburban', position: point, rotation: [0, 0, 0, 1], health: 100, occupants: [] },
-  ] as unknown as Snapshot['vehicles'];
-  assert.equal(read(new Timeline(), m, s).cargo?.id, 8);
-});

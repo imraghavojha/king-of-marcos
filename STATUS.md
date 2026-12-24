@@ -1,5 +1,5 @@
 state: working
-step: the downs with the old walk, 25 of 32 games. Then the table of the sixteen missions, then the balance in bulk
+step: the downs with the old walk, 27 of 32 games. Then the table of the sixteen missions, then the balance in bulk
 **MISSING IN BUILD b62c332c, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/net/server.test.ts`, `tests/sim/gait.test.ts`, seven more tests and three new patches: the exact list is under "Take over". Everything else that was on the list of 21 and 17 is in `build` by now.
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
@@ -23,6 +23,7 @@ Went through on `build` b62c332c. New or changed against it, and nothing else:
 - `tests/missions/fire-12.test.ts`, `home-court.test.ts`, `life-04.test.ts`, `water.test.ts`, `tower.ts`, `m1/brain.ts`, `src/client/characters/motion/motion.test.ts`: each follows something that was changed on purpose, no value was made softer
 - `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps
 - `tests/needs/`: `campaign`, `gatemen`, `lookout` new, `signals` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
+- `tests/stage/stage.test.ts`: the eleven skipped ones, see below
 - `acts-old-walk.jsonl`
 ## Patches
 Every one applies to b62c332c with `git apply tests/needs/<name>.patch`. Tried without and with it today, except where it says so.
@@ -39,7 +40,8 @@ Every one applies to b62c332c with `git apply tests/needs/<name>.patch`. Tried w
 Dropped, one line each: `gestures`, the engine calls `gestures()` itself since b6dfec0d. `gantry`, the gantry in 8 was rebuilt and 37 of 37 pass without it. `bench`, the one lamp of the new bench is there once. `arrow-tool`, `speaker`, `arrow-11`, `arrow-12`: taken over or solved better. The folders `arrow/`, `net/` and `speed/` belong to others and were not touched.
 ## From the coordinator's list
 - `stage.test.ts:70` and `:180` pass on b62c332c, so do `acts`, `fifth` and `mission-tools` in `tests/sim`: nothing to mend any more
-- The eleven skipped tests in `stage.test.ts` are still open here
+- The eleven skipped tests in `stage.test.ts`: no mission is a chain any more, so they could never run again. One was moved to today's mission 6 (whoever is carried hangs from the one who carries). Ten are gone with the scenes they stood in: roll call, keys, the old thermos, the glass boat, the bell rope, the two old sets, the latch of mission 11. Two of the ten were the same test twice
+- `src/client/stage/index.ts:294` opens a boot for `f.cargo`, which nobody sets any more: a dead line
 ## Needs from others
 - **`src/client/characters/physical/body.ts`**: since 30f4a17d one body in "many soldiers die, slow" never comes to rest. The new force on a trunk that is still up (`if (truth.dead && sits > 0.3)`) never ends; with the old file it passes. Setting a time limit on it alone was not enough
 - **People's pack**: `characters/people/motion.json` in the release has no `grips`, the code reads them without asking (`folk/body.ts`, `face_phone`): two tests of `tests/stage/people.test.ts` fail, and a game on that pack would too. Army pack: the clip `putDown` is missing (`gestures.test.ts`)
