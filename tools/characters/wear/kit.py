@@ -200,7 +200,7 @@ def fringe(line, out, length, base, slot=GOLD, waves=None):
 @part
 def king(p):
     """A curtain, a fur collar and a crown sawn out of a tram bell. The bell was heavy to begin with."""
-    chunks, corners, _ = W.cape(length=1.06, wide=(142, 82), throw=0.34, flare=0.40, folds=5.6, wave=0.10, mass=1.2, stiff=8, bend_=7, seed=4, lift=(0.060, 0.120), thickness=0.010, mat="velvet", slot=RED, collar_=0.20, roll=0.018); body, col = chunks[0], chunks[-1]
+    chunks, corners, _ = W.cape(length=1.06, wide=(142, 84), throw=0.44, flare=0.40, folds=5.6, wave=0.10, mass=1.2, stiff=8, bend_=7, seed=4, lift=(0.060, 0.120), thickness=0.010, mat="velvet", slot=RED, collar_=0.20, roll=0.018); body, col = chunks[0], chunks[-1]
     # The army's cloaks give their hem to the coat below. Here there is none: it stays with the mantle, which knows where the ground is.
     for c in chunks:
         for b in ("skirtF", "skirtB", "skirtL", "skirtR"):
@@ -228,12 +228,12 @@ def king(p):
         p.add(tube([a + d * 0.008, lerp(a, mid, 0.5) - [0, 0.008 + o, 0.006], mid - [0, o * 1.4, 0], lerp(mid, b, 0.5) - [0, 0.008 + o, 0.006], b + d * 0.008], 0.0055, 6, mat="rope", slot=GOLD).bind("chest"))
     # The crown: a bell stands on its head, its mouth sawn into eight points, the lip still thick. A strap of felt keeps it off the ears.
     y0, rx, rz, z0 = 1.728, 0.099, 0.112, -0.046; seg = 96; t = np.linspace(0, 2 * np.pi, seg, endpoint=False); saw = np.abs(((t * 8 / (2 * np.pi)) % 1) - 0.5) * 2; ring = lambda k, y, grow=0.0: np.stack([np.sin(t) * (rx * k + grow), np.broadcast_to(y, t.shape), z0 - np.cos(t) * (rz * k + grow)], 1)
-    top = 1.788 + 0.052 * saw ** 1.1; rows = [ring(lerp(1.0, 1.17, u ** 1.6), lerp(y0, top, u)) for u in np.linspace(0, 1, 7)]; shell = thick(outward(grid(np.array(rows), close=True, mat="brass", slot=GOLD, sharp=50), (0, 1.77, z0)), 0.0045); p.add(shell.bind("head"))
+    top = 1.796 + 0.064 * saw ** 1.1; rows = [ring(lerp(1.0, 1.17, u ** 1.6), lerp(y0, top, u)) for u in np.linspace(0, 1, 7)]; shell = thick(outward(grid(np.array(rows), close=True, mat="brass", slot=GOLD, sharp=50), (0, 1.77, z0)), 0.0045); p.add(shell.bind("head"))
     for k, y, r in ((1.0, y0 + 0.002, 0.0050), (1.0, y0 + 0.022, 0.0030)):
         p.add(tube(ring(k + (y - y0) * 0.6, y, 0.003), r, 6, closed=True, mat="brass", slot=GOLD, sharp=80).bind("head"))
     for j in range(8):
         i = int(round((j + 0.5) / 8 * seg)) % seg; i = max(range(seg), key=lambda m: saw[m] - 9 * (min(abs(m - i), seg - abs(m - i)) > 6)); p.add(revolve([(0.0005, -0.008), (0.006, -0.005), (0.008, 0), (0.006, 0.005), (0.0005, 0.008)], 8, mat="brass", slot=GOLD).move(rows[-1][i] + [0, 0.004, 0]).bind("head"))
-    p.head = {"y": y0, "rx": rx, "rz": rz, "z": z0}; p.sways = ["cloak"]; p.cover = (1.30, 1.55); p.hides.append("hood")
+    p.head = {"y": y0, "rx": rx, "rz": rz, "z": z0}; p.sways = ["cloak"]; p.cover = (1.30, 1.60); p.margin = 0; p.hides.append("hood")
 
 
 @part
