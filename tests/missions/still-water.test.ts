@@ -1023,3 +1023,17 @@ test('out of the lobby and up to the hill door: whoever only follows the arrow g
     assert.ok(best <= 3, `${x},${z}: he got to ${inHall(p.position).map((v) => v.toFixed(1))}, ${best.toFixed(1)} m from it, by ${seen.length} arrows`);
   }
 });
+test('the cabin: whoever hops about in there, on the spot or against any side, stays in it and is not hurt', () => {
+  for (const side of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) for (const when of [3, 60]) {
+    const g = from('ride'), p = g.s.players[0], ours = () => { const w = g.world.course!; return w.pose(w.piece('ours'), g.s.time).p; }, tell = `${side} at ${when} s`;
+    run(g, 0.3, { at: [ours()[0], ours()[1] + 0.02, ours()[2]] });
+    p.position = [ours()[0], ours()[1] + 0.02, ours()[2]];
+    use(g, 'lever');
+    run(g, when);
+    let hurt = false;
+    for (let k = 0; k < 4; k++) for (const buttons of [Button.jump, 0]) hurt ||= run(g, buttons ? 0.1 : 0.6, { look: [p.position[0] + side[0] * 20, p.position[1] + 1.6, p.position[2] + side[1] * 20], forward: side[0] || side[1] ? 1 : 0, buttons }).some((e) => e.type === 'playerHurt');
+    run(g, 1);
+    assert.ok(flat(p.position, ours()) < 1.9 && Math.abs(p.position[1] - ours()[1]) < 1.6, `${tell}: he is out of it`);
+    assert.ok(!hurt, `${tell}: it hits him`);
+  }
+});
