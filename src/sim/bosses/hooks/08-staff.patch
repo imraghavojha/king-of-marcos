@@ -1,0 +1,244 @@
+diff --git a/content/missions/08-command-performance/machines.ts b/content/missions/08-command-performance/machines.ts
+index 8dbfc44..875bda9 100644
+--- a/content/missions/08-command-performance/machines.ts
++++ b/content/missions/08-command-performance/machines.ts
+@@ -10,12 +10,13 @@ export const [X, STAGE, Z] = areas.lectern.center;
+ export const stagePoint = (u: number, v: number, up = 0): Vec3 => [X + u * Math.cos(TURN) + v * Math.sin(TURN), STAGE + up, Z - u * Math.sin(TURN) + v * Math.cos(TURN)];
+ export const across = (x: number, z: number): [u: number, v: number] => [(x - X) * Math.cos(TURN) - (z - Z) * Math.sin(TURN), (x - X) * Math.sin(TURN) + (z - Z) * Math.cos(TURN)];
+ 
+-/** Everyone upright on the stage, players as well, with a way to hurt them. */
+-function onStage(c: MissionContext, visit: (x: number, z: number, hit: (men: number, party: number, push: Vec3) => void) => void) {
++/** Everyone upright on the stage, players as well, with a way to hurt them. A player keeps at least `kept` of his health. */
++function onStage(c: MissionContext, visit: (x: number, z: number, hit: (men: number, party: number, push: Vec3, kept?: number) => void) => void) {
+   const g = host(c), a = g.s.army, v = a.view;
+   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i] && Math.abs(v.y[i] - STAGE) < 1.4) visit(v.x[i], v.z[i], (men, _, push) => wound(g, i, men, push, 'crush'));
+-  for (const p of g.s.players) if (p.health > 0 && Math.abs(p.position[1] - STAGE) < 1.4) visit(p.position[0], p.position[2], (_, party, push) => {
+-    if (party) hurt(g, p, party, [p.position[0] - push[0], STAGE + 1, p.position[2] - push[2]]);
++  for (const p of g.s.players) if (p.health > 0 && Math.abs(p.position[1] - STAGE) < 1.4) visit(p.position[0], p.position[2], (_, party, push, kept = 0) => {
++    party = Math.min(party, p.health - kept);
++    if (party > 0) hurt(g, p, party, [p.position[0] - push[0], STAGE + 1, p.position[2] - push[2]]);
+     p.velocity[0] += push[0]; p.velocity[2] += push[2];
+   });
+ }
+@@ -54,7 +55,7 @@ export function call(c: MissionContext) {
+   c.act({ setProp: 'weight', active: true });
+   c.act({ signal: 'weight/call' });
+ }
+-export function land(c: MissionContext, warning: number, blast: number, men: number, party: number): [x: number, z: number] | undefined {
++export function land(c: MissionContext, warning: number, blast: number, men: number, party: number, kept = 0): [x: number, z: number] | undefined {
+   const m = c.counters, t = since(c, 'weight/call');
+   if (t < 0 || t < warning) return;
+   delete m['weight/call'];
+@@ -62,7 +63,7 @@ export function land(c: MissionContext, warning: number, blast: number, men: num
+   const x = m['weight/x'], z = m['weight/z'];
+   c.act({ setProp: 'weight', active: false });
+   c.act({ signal: 'weight/land' });
+-  onStage(c, (a, b, hit) => { if (Math.hypot(a - x, b - z) < blast) hit(men, party, [0, 0, 0]); });
++  onStage(c, (a, b, hit) => { if (Math.hypot(a - x, b - z) < blast) hit(men, party, [0, 0, 0], kept); });
+   return [x, z];
+ }
+ 
+diff --git a/content/missions/08-command-performance/show.ts b/content/missions/08-command-performance/show.ts
+index b14e367..da654aa 100644
+--- a/content/missions/08-command-performance/show.ts
++++ b/content/missions/08-command-performance/show.ts
+@@ -2,6 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+ import type { Vec3 } from '../../../src/shared/types.ts';
+ import { ANIMS } from '../../../src/shared/constants.ts';
+ import { hurt, wound } from '../../../src/sim/combat.ts';
++import { rules } from '../../../src/sim/pressure.ts';
+ import { host, mark, since } from '../06-home-court/host.ts';
+ import { across, call, follow, land, lit, spin, SPIN, stagePoint, STAGE, swing, SWING, wander, X, Z } from './machines.ts';
+ import { areas, rooms, traps } from './places.ts';
+@@ -147,6 +148,7 @@ function hit(c: C, by: string, x: number, z: number, radius: number) {
+   c.counters[key] = (c.counters[key] ?? 0) + 1;
+   c.counters['herald/hits'] = hits(c) + 1;
+   c.counters['herald/hurt'] = c.tick;
++  delete c.counters['staff/up'];
+   stop(c);
+   c.act({ signal: 'herald/by/' + by });
+   c.act({ signal: 'herald/hit' + hits(c) });
+@@ -155,6 +157,38 @@ function hit(c: C, by: string, x: number, z: number, radius: number) {
+   wound(g, i, FULL * 2, [0, -3, 0], 'crush');
+   c.act({ signal: 'herald/silent' });
+ }
++// ---- What he does to people: the staff, and the weight under his light. Each is shown once before it is meant: slower, with
++// a larger sign, and nobody dies of it. Never both at the same time, and after each there is time to get away.
++/** Seconds that the staff is up before it comes round, and seconds before he lifts it again: the first time, and later. */
++const RAISE = [1.6, 0.7], AGAIN = [4, 2.4], REACH = 1.9;
++/** Ticks for which the light has to have stayed on somebody before it turns red: the first time, and later. Seconds of peace after the weight. */
++const SETTLES = [66, 28], PEACE = [4, 2.4];
++/** Health that the first of each leaves. */
++const KEPT = 25;
++const first = (c: C, what: 'staff' | 'weight') => (c.counters['shown/' + what] === undefined ? 0 : 1);
++/** Seconds since he has last hit out at anybody, with either of the two. */
++const calm = (c: C) => Math.min(...['staff/down', 'weight/his'].map((k) => (c.counters[k] === undefined ? Infinity : since(c, k))));
++/** True while he stands there with the staff over his head. */
++function staff(c: C, i: number): boolean {
++  const g = host(c), v = g.s.army.view, m = c.counters, n = first(c, 'staff');
++  const near = g.s.players.filter((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < REACH && Math.abs(p.position[1] - v.y[i]) < 1.5);
++  if (m['staff/up'] === undefined) {
++    if (!near.length || disguised(c) || m['weight/call'] !== undefined || calm(c) < (m['calm'] ?? 0) || (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN)) return false;
++    m['staff/up'] = c.tick;
++    c.act({ signal: 'herald/raises' });
++    if (!n) c.act({ signal: 'herald/raises/first' });
++    return true;
++  }
++  if (since(c, 'staff/up') < RAISE[n] * rules(g).tell) return true;
++  delete m['staff/up'];
++  m['staff/down'] = c.tick;
++  m['calm'] = AGAIN[n];
++  mark(c, 'shown/staff');
++  c.act({ signal: 'herald/staff' });
++  // Whoever has walked away in the meantime is not hit. Whoever it hits for the first time lives to tell.
++  for (const p of near) { const amount = mark(c, 'saw/staff/' + p.id) ? Math.min(22, p.health - KEPT) : 22; if (amount > 0) hurt(g, p, amount, [v.x[i], v.y[i] + 1.3, v.z[i]]); }
++  return false;
++}
+ const rounds: (keyof typeof areas)[] = ['lectern', 'fly0', 'trapEast', 'fly1', 'lectern', 'apron', 'fly2'];
+ function herald(c: C) {
+   const g = host(c), boss = c.boss('herald');
+@@ -165,11 +199,12 @@ function herald(c: C) {
+   a.hp[i] = FULL;
+   const house = Math.atan2(X - areas.house.center[0], Z - areas.house.center[2]);
+   let to = areas.lectern.center as Vec3, yaw = house, walking = false;
++  const raised = staff(c, i);
+   if (stopped(c)) {
+     // He goes from mark to mark, and to whichever is nearest to somebody on his stage. So he can be led: across the
+     // turntable, along the back, down to the footlights. Every third time he follows his script instead.
+     const m = c.counters, k = m['h/to'] ?? 0, mark_ = areas[rounds[k]].center, x = m['h/x'] ?? X, z = m['h/z'] ?? Z, d = Math.hypot(mark_[0] - x, mark_[2] - z), pace = (hits(c) > 1 ? 2.5 : 2) / 30;
+-    if (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN) { to = [x, STAGE, z]; m['h/there'] = c.tick; }
++    if (raised || (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN)) { to = [x, STAGE, z]; m['h/there'] = c.tick; }
+     else if (d > pace) { to = [x + ((mark_[0] - x) / d) * pace, STAGE, z + ((mark_[2] - z) / d) * pace]; walking = true; yaw = Math.atan2(x - mark_[0], z - mark_[2]); m['h/there'] = c.tick; }
+     else {
+       to = [x, STAGE, z];
+@@ -187,16 +222,10 @@ function herald(c: C) {
+   v.z[i] = to[2];
+   v.y[i] = g.world.groundHeight(v.x[i], v.z[i], STAGE + 0.45);
+   v.yaw[i] = yaw;
+-  v.anim[i] = ANIMS.indexOf(walking ? 'walk' : 'idle');
+-  for (const p of g.s.players) {
+-    const [x, y, z] = p.position;
+-    if (p.health <= 0 || disguised(c) || (since(c, 'herald/hurt') >= 0 && since(c, 'herald/hurt') < DOWN) || Math.hypot(x - v.x[i], z - v.z[i]) > 1.9 || Math.abs(y - v.y[i]) > 1.5) continue;
+-    const key = 'staff/' + p.id, before = since(c, key);
+-    if (before >= 0 && before < 1.6) continue;
+-    c.counters[key] = c.tick;
+-    c.act({ signal: 'herald/staff' });
+-    if (before >= 0) hurt(g, p, 22, [v.x[i], v.y[i] + 1.3, v.z[i]]);
+-  }
++  // Both arms up at first, so that it can be read from the seats. Then the staff over his shoulder.
++  const lifts = raised ? since(c, 'staff/up') / (RAISE[first(c, 'staff')] * rules(g).tell) : 0;
++  v.anim[i] = ANIMS.indexOf(raised ? (lifts < 0.45 && !first(c, 'staff') ? 'cheer' : 'attackHigh') : walking ? 'walk' : 'idle');
++  if (raised) v.phase[i] = Math.min(0.99, lifts);
+ }
+ 
+ /** Ropes, crank and lever. They work from the first minute to the last, on whoever is standing in the way. */
+@@ -222,13 +251,16 @@ function machines(c: C) {
+   for (const [n, area] of [[0, 'fly0'], [1, 'fly1'], [2, 'fly2']] as const) if (since(c, 'fell/at' + n) > 0.4 && since(c, 'fell/at' + n) < 0.9) hit(c, 'flats', areas[area].center[0], areas[area].center[2], 3.1);
+   if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); if (!stopped(c)) stop(c); if (w > 0.8) hit(c, 'curtain', v.x[i], v.z[i], 1); }
+   // Once the play has stopped the follow spot is his weapon. It drops a weight on whoever it settles on, and he is not exempt.
+-  const own = since(c, 'rig/weight') >= 0 && since(c, 'rig/weight') < 2, down = land(c, own ? 0.8 : 1.35, 1.7, 165, own ? 30 : 48);
++  const own = since(c, 'rig/weight') >= 0 && since(c, 'rig/weight') < 2, before = first(c, 'weight'), down = land(c, own ? 0.8 : 1.35, 1.7, 165, own ? 30 : 48, before || own ? 0 : KEPT);
++  if (down && !own) { m['weight/his'] = c.tick; m['calm'] = PEACE[before]; mark(c, 'shown/weight'); }
+   if (down) hit(c, 'weight', down[0], down[1], 1.9);
+   if (!stopped(c) || g.s.lightsOut || (!boss?.health && !own)) { if (c.prop('spot')?.active && m['weight/call'] === undefined) c.act({ setProp: 'spot', active: false }); return; }
+   if (m['weight/call'] !== undefined) return;
+   const who = lit(c), d = follow(c, who ?? wander(c), 3.6);
+   m['spot/held'] = who && d < 1 ? (m['spot/held'] ?? 0) + 1 : 0;
+-  if (m['spot/held'] < 28 || (m['weight/rest'] !== undefined && since(c, 'weight/rest') < 2.4)) return;
++  // Beside him the two take turns: half a second in which the staff may go up first, if the weight was the last.
++  const turn = (m['weight/his'] ?? 0) > (m['staff/down'] ?? 0) ? 0.5 : 0;
++  if (m['spot/held'] < SETTLES[first(c, 'weight')] || m['staff/up'] !== undefined || calm(c) < (m['calm'] ?? 0) + turn || (m['weight/rest'] !== undefined && since(c, 'weight/rest') < 2.4)) return;
+   m['spot/held'] = 0;
+   call(c);
+ }
+diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
+index b64db49..dbd9511 100644
+--- a/content/missions/SIGNALS.md
++++ b/content/missions/SIGNALS.md
+@@ -473,6 +473,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
+ | house/torches | The torches at the sides of the stage fall over and the drapes catch. |
+ | part/coats | The party puts on its own jackets and lowers its weapons. |
+ | booth/dark | Every lamp in the theatre goes out for half a minute. |
++| herald/raises | He lifts the staff over his head and holds it there, 0.7 s. Then it sweeps. |
++| herald/raises/first | The same for the first time: 1.6 s, larger, in red light, with a shout. |
+ | herald/staff | The staff sweeps a full circle around him. |
+ | herald/parry | A shot rings off his staff. |
+ | herald/dodge | He steps out of the way of something that has hit him before. |
+diff --git a/src/client/stage/missions/08.ts b/src/client/stage/missions/08.ts
+index 93a4bec..d6e75bd 100644
+--- a/src/client/stage/missions/08.ts
++++ b/src/client/stage/missions/08.ts
+@@ -65,6 +65,12 @@ function theStage(f: Frame, yaw: number) {
+   const him: Vec3 = [a.x[i], a.y[i] + 1.28, a.z[i]];
+   if (!playing) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
+   if (f.recent('herald/staff', 0.61)) f.put('swing', 'staff', him, { yaw: a.yaw[i] + 10.3 * f.age('herald/staff') });
++  // Up over his head and turning, until it comes round. The first time larger and in red light, to be seen from the seats.
++  const up = f.age('herald/raises'), came = f.age('herald/staff'), lesson = f.age('herald/raises/first') === up;
++  if (up >= 0 && up < 2.4 && !(came >= 0 && came < up)) {
++    f.put('raised', 'staff', f.at(him, 0, 1.05), { yaw: a.yaw[i] + 2.4 * up, size: lesson ? 1.5 : 1.1 });
++    f.light('raisedLight', f.at(him, 0, 1.5), lesson ? 640 : 300, lesson ? 6 : 3.5, 0xff4a2a);
++  }
+   if (f.recent('herald/parry', 0.42)) f.put('strike', 'flash', him, { size: 0.34 });
+   // Down on one knee in his own dust: the four seconds after a machine has got him.
+   for (const by of ['swing', 'deck', 'trap', 'flats', 'weight', 'curtain']) if (f.recent('herald/by/' + by, 1.6)) f.put('struck', 'dust', f.at(him, 0, -0.5), { size: 1.4 + f.age('herald/by/' + by) });
+diff --git a/tests/missions/command.test.ts b/tests/missions/command.test.ts
+index 1c765a1..ada22a4 100644
+--- a/tests/missions/command.test.ts
++++ b/tests/missions/command.test.ts
+@@ -82,6 +82,56 @@ test('lead does nothing to the Herald, each machine hurts him once, and he is qu
+   assert.equal(c.id, 'bridge');
+ });
+ 
++/** Somebody on the stage who can be hurt. Only what the Herald himself does to him is counted. */
++function onStage(at: Vec3, seconds: number, difficulty: 'easy' | 'regular' | 'hard' = 'regular', walk?: (t: number, said: { what: string; t: number }[]) => Partial<InputFrame>) {
++  const { s, g, put } = evening('herald'), said: { what: string; t: number }[] = [], hits: { t: number; amount: number }[] = [];
++  g.s.difficulty = difficulty;
++  s.do({ do: 'god', on: false });
++  put(at);
++  let least = 100;
++  for (let t = 0; t < seconds * 30; t++) {
++    const p = g.s.players[0], a = g.s.army;
++    // His men have nothing to do with this.
++    for (let i = 0; i < a.view.count; i++) if (!a.boss[i] && !a.view.pose[i] && a.hp[i] > 0) g.runtime.retire(a.view.id[i]);
++    const { events } = s.step([{ seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: 0, ...walk?.(t, said) }]);
++    for (const e of events as SimEvent[]) if (e.type === 'mission') said.push({ what: e.phase, t }); else if (e.type === 'playerHurt') hits.push({ t, amount: e.amount });
++    least = Math.min(least, p.health);
++    if (p.health <= 0) break;
++  }
++  return { said, hits, least, when: (what: string) => said.filter((x) => x.what === what).map((x) => x.t) };
++}
++test('the staff goes up before it comes round, the first time for longer, and the first blow kills nobody', () => {
++  for (const [d, long] of [['easy', 66], ['regular', 47], ['hard', 33]] as const) {
++    const { when, hits } = onStage([areas.lectern.center[0] + 1, areas.lectern.center[1], areas.lectern.center[2]], 25, d), up = when('herald/raises'), down = when('herald/staff');
++    assert.ok(down.length > 1 && down[0] - up[0] >= long && down[1] - up[1] >= 14, `${d}: ${up} and ${down}`);
++    assert.equal(when('herald/raises/first').length, 1);
++    // Two of his blows within eight seconds, 98 together, and somebody was dead who had never seen them. Now he may stand still.
++    assert.ok(up[1] - down[0] >= 118, `${d}: he lifts it again after ${up[1] - down[0]} ticks`);
++    const eight = hits.filter((x) => x.t < hits[0].t + 240).reduce((n, x) => n + x.amount, 0);
++    assert.ok(eight <= 75, `${d}: ${eight} damage in eight seconds`);
++    assert.ok(when('weight/call').length > 0);
++  }
++});
++test('staff and weight never come together, and whoever walks off after the first blow is not hit again', () => {
++  const stay = onStage(areas.lectern.center.map((v, k) => v + [1, 0, 0.8][k]) as Vec3, 40);
++  const downs = stay.when('herald/staff'), calls = stay.when('weight/call'), lands = stay.when('weight/land');
++  assert.ok(calls.length && downs.length > 1);
++  stay.when('herald/raises').forEach((up, k) => calls.forEach((call, n) => assert.ok((downs[k] ?? Infinity) < call || up > (lands[n] ?? Infinity), `the staff ${up} to ${downs[k]}, the weight ${call} to ${lands[n]}`)));
++  const go = onStage(areas.lectern.center.map((v, k) => v + [1, 0, 0.8][k]) as Vec3, 7, 'regular', (t, said) => {
++    const blow = said.find((x) => x.what === 'herald/staff');
++    // One second to understand it, and then at a walk towards the footlights.
++    return blow && t - blow.t > 30 ? { yaw: Math.PI, moveY: 1 } : {};
++  });
++  assert.equal(go.hits.length, 1);
++  assert.ok(go.least > 70);
++});
++test('the first weight takes longer to choose, and leaves everybody alive', () => {
++  const { when, hits, least } = onStage(areas.fly2.center as Vec3, 8.5);
++  assert.ok(when('weight/call')[0] >= 60, `${when('weight/call')}`);
++  assert.equal(hits.filter((h) => when('weight/land').includes(h.t)).length, 1);
++  assert.ok(least > 0);
++});
++
+ test('nobody fetches the four, and they come anyway', () => {
+   const { c, heard, step, put } = evening('bridge');
+   put(areas.busStop.center);

@@ -37,7 +37,7 @@ Examples with real places: `content/missions/yard/bosses.ts`. Wired into mission
 
 Everything is a signal `<name>/<what>` in the tick in which it happens. The ones a player must hear or see to have a chance are in **bold**.
 
-* All: **`tell/<blow>`**, `blow/<blow>`, `open/<why>`, `ward` (something stopped the bullet), `hurt`, `wound/1`, `wound/2`, `phase/<name>`, `rule/<rule>`, `end/<how>`, `end/killed`, and for somebody who has just joined or restarted `now/<phase>`, `now/wound/<n>`.
+* All: **`first/<attack>`** (together with the first `tell/<attack>`: the same sign, larger, for longer), **`tell/<blow>`**, `blow/<blow>`, `open/<why>`, `ward` (something stopped the bullet), `hurt`, `wound/1`, `wound/2`, `phase/<name>`, `rule/<rule>`, `end/<how>`, `end/killed`, and for somebody who has just joined or restarted `now/<phase>`, `now/wound/<n>`.
 * Archivist: **`chain`** (first phase only: its silence is the second), **`book`**, **`hears/thing`**, **`hears/somebody`**, **`raises`**, **`tap`**, `deaf`, `fooled`, `misses`, **`asks`**, `answers`, `flinches`.
 * Rider: **`tell/pass`**, **`line`** (from here on it does not follow you), `pass`, `struck`, **`rears`**, `thrown`, `falcon`, `falcon/shot`, `dogs`, `comes`, `inside`, **`hooves`**, `outside`, **`whistle`**, `ignored`, `mounts`, **`tell/cut`**.
 * Herald: **`writes/light`**, **`writes/army`**, **`writes/duel`**, `scene/…`, **`light/still`**, `light/his`, `weight`, `true/falls|bows|gift|sky`, `house/applause`, **`house/yawns`** (seen that already), **`knows/left|right`**, `pages`, `gone`.
@@ -56,6 +56,10 @@ export function quartermaster(c, kitchen) {
   if (p && b.go(p.position, 3.5, 2)) b.strike('ladle', p.position, p);
 }
 ```
+
+**The first time belongs to the player.** Every attack comes slower at first (1.8 times the warning, never under 40 ticks), with `first/<id>` as a larger sign and both arms thrown up, it leaves whoever it meets at least 25 health, and for 90 ticks
+afterwards he begins nothing. Whoever was not there to see it, or joins later, is spared once as well. Blows get this by themselves. For an attack of your own that is not a blow: `b.slow(id, ticks)` for the warning (ask once, keep the answer), `b.announce(id)` when it begins, `b.hurts(id, p, damage, from)`
+instead of `hurt`, `b.shown(id)` when it is over, and nothing new while `b.respite`.
 
 What you get for it: no blow sooner than 14 ticks after its tell; a blow with a `rule` hurts nobody until it has been seen once; one wound at a time, whatever hit him;
 the same health for one as for four; a wound that shows; giving up; save, restart and late joiner. Everything he remembers goes through `b.get/set/mark/since/put/place`, nothing into a variable.
