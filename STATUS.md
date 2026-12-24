@@ -38,10 +38,10 @@ The order is a judgement, not a measurement. Most of them take something out or 
 ## Across the four
 - **05, 06 and 07 end the same way:** the best thing is over, and then come errands. 05 has four goals for one lamp, 06 five times "not yet" before the horn, 07 seven minutes in a boat. 08 is the only one that ends when it is finished. The rows 1, 2, 4, 12 and 13 are all about this.
 - **05 and 07 feel related from their second half on:** on the water, somebody has to be fetched, back to the same shore, and nothing can hurt us. Row 1 and row 2 take them apart: 07 gets one round, 05 gets its danger back. (`tools/lab/shape.ts` finds 06 and 07 the most alike, 0.43, by the curve alone.)
-- **With four they get short at the front, not at the back:** 06 is over after 7:11. In 07 the wave comes at 2:56 and the boat takes 7:15 as before.
+- **With four they get short at the front, not at the back:** 06 is over after 7:11, 05 after 9:35. In 07 the wave comes at 2:56 and the boat takes 7:15 as before.
 
 ## Tested
-Three games of each mission played by the lab's person, two alone and one with four, and read second by second. (05 with four was read as far as 6:36.) No program was changed, so there was nothing to test. The proposed changes were not tried out.
+Three games of each mission played by the lab's person, two alone and one with four, and read second by second. No program was changed, so there was nothing to test. The proposed changes were not tried out.
 
 ## Open
 - No picture and no sound here. What only eyes and ears can decide (does the lamp behind the boat frighten, does the wave impress, does one see that the Herald takes the empty light) is not decided in these pages.
