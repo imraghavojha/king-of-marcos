@@ -268,6 +268,14 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
   }
 });
+test('the last scene begins for whoever a charge has pushed into a corner of the pit', () => {
+  for (const u of [-7.4, 0, 7.4]) {
+    const { c, step, put } = evening('death'), [x, , z] = stagePoint(u, 5.6);
+    put([x, -35.29, z]);
+    for (let i = 0; i < 60 && !c.big; i++) step(30);
+    assert.ok(c.big, 'nothing began at u ' + u);
+  }
+});
 test('whoever comes in with a gun gets the same three scenes, and the same evening goes on', () => {
   const { c, heard, step, put } = evening('play');
   put(areas.balcony.center);
