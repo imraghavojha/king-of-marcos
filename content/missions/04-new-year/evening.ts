@@ -303,7 +303,7 @@ function pads(ctx: MissionContext) {
     for (let i = 0; i < v.count; i++) {
       if (!(a.hp[i] > 0) || !(v.flags[i] & 8 || v.unit[i] === CAVALRY) || Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 3.1) continue;
       cue(ctx, 'pad/hit' + k);
-      wound(g, i, a.boss[i] ? 120 : a.hp[i], [Math.sin(v.yaw[i]) * -6, 6, Math.cos(v.yaw[i]) * -6], 'crush');
+      wound(g, i, a.boss[i] ? 390 : a.hp[i], [Math.sin(v.yaw[i]) * -6, 6, Math.cos(v.yaw[i]) * -6], 'crush');
     }
   });
 }
@@ -476,6 +476,28 @@ function notYet(ctx: MissionContext) {
     army.hp[i] = c.champion - 190;
     army.view.anim[i] = anim.stagger;
     army.stun[i] = 9;
+  }
+  // Plate. In the saddle only something as heavy as his horse gets through it: a lineman's pad, a truck, a blast. On his
+  // feet he is open for as long as his own swing carries him, and all the time where a dog can reach him.
+  const lost = (c.champion ?? army.hp[i]) - army.hp[i],
+    at3: Vec3 = [army.view.x[i], army.view.y[i], army.view.z[i]],
+    [x, , z] = local(at3),
+    mounted = !!(army.view.flags[i] & 8);
+  if ((c.swing ?? 0) > 0 && !army.wind[i]) c.openTo = ctx.tick + 70;
+  c.swing = army.wind[i];
+  if (lost > 0 && army.hp[i] > 0) {
+    const heavy =
+        g.events.some((e) => e.type === 'explosion' || (e.type === 'mission' && e.phase.startsWith('pad/hit'))) ||
+        g.s.vehicles.some((v) => Math.abs(v.speed) > 3 && Math.hypot(v.position[0] - at3[0], v.position[2] - at3[2]) < 5),
+      harried = COVERS.some(([X, Z], k) => c['open/' + k] && ctx.alive('chain/' + k) > 0 && Math.hypot(X - x, Z - z) < CHAIN + 1),
+      open = !mounted && (harried || ctx.tick < (c.openTo ?? 0));
+    if (!heavy) {
+      army.hp[i] = c.champion - lost * (open ? 0.55 : 0.1);
+      if (!open && ctx.tick > (c.rang ?? 0)) {
+        c.rang = ctx.tick + 20;
+        cue(ctx, 'shield/sparks');
+      }
+    }
   }
   c.champion = army.hp[i];
 }

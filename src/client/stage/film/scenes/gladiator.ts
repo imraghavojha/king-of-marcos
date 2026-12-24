@@ -10,8 +10,8 @@ import { FREE, OPEN, place, star, UPRIGHT } from './gladiator-acting.ts';
 
 /** Two of them, in no hurry, and the lantern one of them carries: they come, they look, they turn and pull. The net can fall anywhere, so the scene brings its own light. */
 const WALK: Record<'lamp' | 'other', [at: number, p: Vec3][]> = {
-  lamp: [[0.2, [-1.6, 0, -5.6]], [3.4, [0.5, 0, -1.7]], [4.9, [0.5, 0, -1.7]], [9, [0.35, 0, -5.6]]],
-  other: [[0.8, [1.9, 0, -6.6]], [4.4, [-0.75, 0, -1.9]], [5.1, [-0.75, 0, -1.9]], [9, [-0.6, 0, -5.7]]],
+  lamp: [[0.2, [-1.6, 0, -6]], [3.4, [0.5, 0, -2.15]], [4.9, [0.5, 0, -2.15]], [9, [0.35, 0, -5.6]]],
+  other: [[0.8, [1.9, 0, -6.6]], [4.4, [-0.75, 0, -2.35]], [5.1, [-0.75, 0, -2.35]], [9, [-0.6, 0, -5.7]]],
 };
 function captors(root: T.Group, _ctx: ClientContext): SetPiece {
   let lamp: LocalLight | null = null;
@@ -36,9 +36,9 @@ function captors(root: T.Group, _ctx: ClientContext): SetPiece {
 export const caught: Scene = {
   place: around(), control: Infinity, home: [Infinity, Infinity], facing: [0, 0], leave: 0.35, black: 7.7,
   shots: [{
-    at: 0, eye: [[0, [0.05, 0.2, -0.3]], [4.9, [0.1, 0.17, -0.2]], [5.5, [0.1, 0.16, -0.55]], [6.2, [0.02, 0.2, -1.05]], [7.0, [0.1, 0.15, -1.8]], [8.6, [0, 0.18, -3.4]]],
+    at: 0, eye: [[0, [0.05, 0.2, -0.82]], [4.9, [0.1, 0.17, -0.74]], [5.5, [0.1, 0.16, -0.92]], [6.2, [0.02, 0.2, -1.3]], [7.0, [0.1, 0.15, -1.95]], [8.6, [0, 0.18, -3.5]]],
     look: [[0, [-0.6, 0.4, -5]], [3.4, [0.1, 0.42, -5]], [4.9, [0.1, 0.36, -5]], [8.6, [0, 0.4, -9]]], lens: [[0, 44], [4.6, 39], [8.6, 43]], roll: [[0, 70], [4.6, 80], [5.6, 72], [6.6, 86], [8.6, 74]],
-    focus: [[0, [-1.4, 0.3, -5]], [3.4, [0.4, 0.2, -1.7]], [5, [0.4, 0.2, -1.7]], [8.6, [0.2, 0.3, -5.4]]], range: 0.6, spread: 4, hand: 2.6,
+    focus: [[0, [-1.4, 0.3, -5]], [3.4, [0.4, 0.2, -2.15]], [5, [0.4, 0.2, -2.15]], [8.6, [0.2, 0.3, -5.4]]], range: 0.6, spread: 4, hand: 2.6,
   }],
   grade: { stops: 0.1, contrast: 1.28, saturation: 0.82, vignette: 0.5, fill: 0.02 }, dress: captors,
   noises: [{ at: 0.1, id: 'net/falls', position: [0, 0.4, 0] }, { at: 0.6, id: 'boots/gravel', position: [0, 0, -4] }, { at: 5.1, id: 'net/drag', position: [0, 0, 0] }],

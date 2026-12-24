@@ -55,19 +55,15 @@ function search(w: World, from: Vec3, to: Vec3, tolerance: number, drop = 0.65):
         if (!a && !b) continue;
         const u = x + a * 0.5,
           v = z + b * 0.5;
-        let foot = y,
-          ok = true;
-        for (const k of [0.5, 1]) {
-          const X = x + a * 0.5 * k,
-            Z = z + b * 0.5 * k,
-            h = w.groundHeight(X, Z, foot + 0.39);
-          if (h > foot + 0.39 || h < foot - drop || w.blocked(X, h, Z, 0.337, 1.75)) {
-            ok = false;
-            break;
-          }
-          foot = h;
-        }
-        if (!ok) continue;
+        // Heights are cheap, bodies are not. Where the search has been already, nobody needs to fit.
+        const X = x + a * 0.25,
+          Z = z + b * 0.25,
+          half = w.groundHeight(X, Z, y + 0.39);
+        if (half > y + 0.39 || half < y - drop) continue;
+        const foot = w.groundHeight(u, v, half + 0.39);
+        if (foot > half + 0.39 || foot < half - drop) continue;
+        if (seen.has(Math.round(2 * u) + Math.round(2 * v) * 65536 + Math.round(2 * foot) * 4294967296)) continue;
+        if (w.blocked(X, half, Z, 0.337, 1.75) || w.blocked(u, foot, v, 0.337, 1.75)) continue;
         const p: Vec3 = [u, foot, v],
           cost = current.cost + (a && b ? 0.707 : 0.5);
         push({ p, cost, rank: cost + 1.65 * dist(p), prev: current });

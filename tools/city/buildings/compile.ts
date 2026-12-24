@@ -13,6 +13,7 @@ import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
 import { loadCityTile } from '../../../src/shared/city-load.ts';
 import { readLooks, writeLooks, type BuildingLook } from '../../../src/client/world/buildings/look.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { findEstates } from './estates.ts';
 import { area, type Point } from './footprint.ts';
 import { generate, type Site } from './grammar.ts';
 import overrides from './overrides.json' with { type: 'json' };
@@ -33,6 +34,9 @@ export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
     ...survey.map((b) => ({ ...b, ...change[b.id], underground: b.underground || gone.has(b.id) })),
     ...overrides.add.map(({ ground, ...b }) => ({ ...b, groundY: ground, groundMin: ground - 1.5, groundMax: ground + 0.3, underground: false }) as Source),
   ];
+  // A few trailers stand in the survey as nameless commercial buildings. Three neighbours on wheels give them away.
+  const mobile = buildings.filter((b) => b.use === 'mobile_home').map((b) => b.footprint[0][0]);
+  for (const b of buildings) if (b.use === 'commercial' && !b.name && Math.abs(area(b.footprint[0] as Point[])) < 130 && mobile.filter(([x, z]) => Math.hypot(x - b.footprint[0][0][0], z - b.footprint[0][0][1]) < 60).length > 2) b.use = 'mobile_home';
   const CELL = 40, key = (x: number, z: number) => Math.floor(x / CELL) + Math.floor(z / CELL) * 4096;
   const near = new Map<number, number[]>(), streets = new Map<number, { x: number; z: number; name: string; big: boolean }[]>();
   const middles = buildings.map((b): Point => { const xs = b.footprint[0].map((p) => p[0]), zs = b.footprint[0].map((p) => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2]; });
@@ -90,26 +94,30 @@ export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
       historic: square < 1300 && /Belvin|Hopkins|Burleson|Lindsey|Rogers|San Antonio|MLK|Martin Luther|Scott|Blanco|Moore|North Street|Comanche|Fredericksburg|Guadalupe|LBJ|Pat Garrison|Hutchison|Endicott|Travis|Mitchell/i.test(name),
       dunbar: /Martin Luther|MLK|Centre|Comal|Valley|Jackman|Herndon/i.test(name),
     };
-    return { road, place, profile: profileOf(name) };
+    return { road, place, profile: profileOf(name, x, z) };
   };
-  const known = buildings.map((_, i) => facts(i));
+  const known = buildings.map((_, i) => facts(i)), estates = findEstates(buildings, middles, roadGap, heroes);
 
   // Neighbours never share window grid, colour and roof all at once. Each house rolls again until it differs.
   const salts = new Uint8Array(buildings.length), done: ([string, string, string] | null)[] = buildings.map(() => null), beside = new Map<number, number[]>();
   middles.forEach(([x, z], i) => { const at = key(x, z), list = beside.get(at); if (list) list.push(i); else beside.set(at, [i]); });
-  buildings.forEach((b, i) => {
-    if (b.underground || heroes.has(b.id)) return;
+  // Estates come first: their look is settled, and whoever lives beside them has to differ.
+  const turn = buildings.map((_, i) => i).sort((p, q) => Number(!estates[p]) - Number(!estates[q]) || p - q);
+  for (const i of turn) {
+    const b = buildings[i], estate = estates[i];
+    if (b.underground || heroes.has(b.id)) continue;
+    if (estate && estate.kind !== 'park') { done[i] = likeness(styleFor(b, known[i].place, known[i].profile, 0, estate).style); continue; }
     const [x, z] = middles[i], others: [string, string, string][] = [];
     for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const j of beside.get(key(x + a * CELL, z + c * CELL)) ?? []) if (done[j] && Math.hypot(middles[j][0] - x, middles[j][1] - z) < 48) others.push(done[j]!);
     let least = Infinity;
     for (let salt = 0; salt < 10 && least > 0; salt++) {
-      const look = likeness(styleFor(b, known[i].place, known[i].profile, salt).style), alike = others.map((o) => o.filter((v, k) => v === look[k]).length), cost = alike.reduce((n, a) => n + (a === 3 ? 100 : a === 2 ? 1 : 0), 0);
+      const look = likeness(styleFor(b, known[i].place, known[i].profile, salt, estate).style), alike = others.map((o) => o.filter((v, k) => v === look[k]).length), cost = alike.reduce((n, a) => n + (a === 3 ? 100 : a === 2 ? 1 : 0), 0);
       if (cost < least) { least = cost; salts[i] = salt; done[i] = look; }
     }
-  });
+  }
 
   const site = (i: number): Site => ({
-    ...known[i], salt: salts[i], owner, roadGap,
+    ...known[i], salt: salts[i], estate: estates[i], owner, roadGap,
     ground: (x, z) => field?.heightAt(x, z, 'ground') ?? buildings[i].groundY, surface: (x, z) => field?.surfaceAt(x, z, 'ground') ?? 'grass',
     hasLot: (j) => !heroes.has(buildings[j].id) && known[j].place.area > 38,
     keepClear: (x, z) => (clear.get(key(x, z)) ?? []).some(([a, b, r]) => Math.hypot(a - x, b - z) < r),

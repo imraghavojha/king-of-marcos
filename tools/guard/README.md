@@ -1,0 +1,26 @@
+# Battery and storage guard
+
+The Mac this is built on has a weak charger and a full disk. macOS runs `guard.sh` once a minute; it reads the battery and ends within milliseconds. It works without any agent or thread being awake.
+
+**Battery**
+
+| Charge | Heavy jobs at once |
+|---|---|
+| normal | as always |
+| below 10% | 4 in all, 2 new ones at a time, no timings |
+| 8% and less | 2 |
+| 6% and less | 1 |
+| 5% and less | the shared folder is saved into git's store (`refs/guard/…`), nothing new starts, and after one more minute everything heavy is frozen where it is |
+| above 15% again | one step back every few minutes, frozen jobs go on where they stopped |
+
+Heavy means: whatever runs through `tools/heavy.sh` or the picture queue, and long tests, simulations, renders and encodes started in the project. Frozen jobs keep their memory and lose nothing. Agents, cloud sessions and the game server go on.
+If your command says it is waiting, do nothing: it starts by itself. Don't work around it.
+
+**Storage,** every 30 minutes. At least 30 GB stay free. Removed are only: browser profiles of finished tests, raw frames of finished films, builds nobody serves, and folders whose maker gave them up:
+
+    node tools/guard/guard.mjs done /tmp/my-old-copy
+
+Please do that with every private copy, undo copy, cache and trial recording as soon as you don't need it. Private copies in /tmp are never removed otherwise, because they may hold unfinished work. Originals, references, source and comparison films are never touched. Below 45 GB it cleans sooner, below 30 GB new recordings and builds wait.
+
+By hand: `node tools/guard/guard.mjs status`, `… storage --dry`. Log: `~/.cache/kingofmarcos/guard/guard.log`, `removed.log`, `battery.csv`.
+Switch off for good: `launchctl bootout gui/$(id -u)/com.kingofmarcos.guard && rm ~/Library/LaunchAgents/com.kingofmarcos.guard.plist`.

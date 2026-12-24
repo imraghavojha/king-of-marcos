@@ -3,7 +3,7 @@ export const walks = {
   // Mission 4, from the cell to the grass. He rattles the bars and shoves the boards, which is how a player shortens the wait.
   tunnel: [
     { wait: 0.4 }, { to: [1349.06, -216.68] },
-    { press: 'KeyE', times: 4, look: [1347.32, -34.91, -216.83] },
+    { press: 128, times: 8, look: [1348.1, -35.01, -217.05] },
     { wait: 0.6 },
     { to: [1347.14, -216.0] },
     { to: [1346.32, -214.67] },
@@ -11,14 +11,12 @@ export const walks = {
     { to: [1349.4, -192.08] },
     { to: [1350.1, -184.5] },
     { to: [1343.63, -183.15] },
-    { to: [1334.72, -181.86] },
+    { to: [1334.03, -181.76] },
     { wait: 5, look: [1332.74, -34.71, -181.57] },
-    { press: 'KeyE', times: 5, look: [1332.74, -34.71, -181.57] },
+    { press: 128, times: 8, look: [1332.74, -34.71, -181.57] },
     { wait: 0.8 },
-    { to: [1329.77, -181.14] },
-    { to: [1322.56, -182.11] },
-    { to: [1313.22, -183.78] },
-    { wait: 4, look: [1245.89, -27.21, -188.14] },
+    { to: [1330.17, -181.19] },
+    { wait: 3, look: [1245.89, -27.21, -188.14] },
   ],
   balcony: [
     { wait: 0.3 }, { to: [3518.35, -294.2] }, { to: [3519.55, -293.25] }, { to: [3521.02, -294.67] }, { to: [3519.98, -295.9] }, { to: [3518.47, -297.36] }, { to: [3518.21, -298.53] }, { to: [3517.1, -299.75] },
@@ -37,9 +35,9 @@ export function walker(steps) {
   const g = window.__game; g.__walk ??= { n: 0, t: 0, stuck: 0 }; const w = g.__walk, s = steps[w.n], l = g.ctx.local; if (!l) return 'waiting';
   const turnTo = (x, y, z, rate) => { const dx = x - l.position[0], dz = z - l.position[2], yaw = Math.atan2(-dx, -dz), pitch = y === null ? -0.05 : Math.atan2(y - l.position[1] - 1.6, Math.hypot(dx, dz)); let d = yaw - g.view.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); w.v = (w.v ?? 0) + (Math.max(-rate, Math.min(rate, d * 0.09)) - (w.v ?? 0)) * 0.16; return { yaw: w.v, pitch: (pitch - g.view.pitch) * 0.05, off: Math.abs(d) }; };
   if (!s) { g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 }; return 'done'; }
-  // A key pressed `times` times, twice a second, while he looks at something.
+  // A button of the game (128 is use) pressed `times` times, twice a second, while he looks at something.
   if (s.press) {
-    const beat = Math.floor(w.t * 30) % 15, key = (type) => window.dispatchEvent(new KeyboardEvent(type, { code: s.press, bubbles: true })); if (beat === 6) key('keydown'); if (beat === 9) key('keyup');
+    const beat = Math.floor(w.t * 30) % 15; if (beat === 6) g.input.press(s.press); if (beat === 9) g.input.release(s.press);
   }
   w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0;
   if (s.to) {

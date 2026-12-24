@@ -41,7 +41,7 @@ export function heave(e:Heave,ctx:ClientContext) {
     for(let i=0,n=(8+22*power)*few;i<n;i++) {
       const d=p.emit(TILE.smoke,across(low),i%3?pale:tint,.12+r.next()*.2,1.1+r.next()*1.3,.5,0,r.next()*.8);
       d.vel.y=-.8;d.gravity=2.6;d.drag=.5;d.growth=.4+power;d.wind=.25;
-      if(i%2===0){const g=p.emit(TILE.clod,across(low),tint,.015+r.next()*.03,1.2+r.next()*.6,1,0,r.next()*.7);g.gravity=9.81;g.stretch=.01;}
+      if(i%2===0){const g=p.emit(TILE.lump+(i&3),across(low),tint,.02+r.next()*.04,1.2+r.next()*.6,1,0,r.next()*.7);g.gravity=9.81;g.stretch=.01;}
     }
     return;
   }

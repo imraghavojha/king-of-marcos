@@ -26,15 +26,14 @@ const dx = TOWER.x - MAST.x,
   far = Math.hypot(dx, dz);
 /** Turn of the mast's piece: its own +x points at the tower. */
 const aim = Math.atan2(-dz, dx);
-// It lies down along the slope of the seats, seen from the side it falls to.
-const slope = Math.atan(0.475 * (dx / far)),
-  flat = Math.PI / 2 + slope,
-  slide = far - MAST.long + 1.4;
-const along = (metres: number): Vec3 => {
-  const a = bowl(0, 0),
-    b = bowl((dx / far) * metres * Math.cos(slope), (dz / far) * metres * Math.cos(slope));
-  return [b[0] - a[0], -metres * Math.sin(slope), b[2] - a[2]];
+/** Where its foot is: metres along the way to the tower, and height. It kicks up as it goes over the edge of the deck. */
+const foot = (metres: number, height: number): Vec3 => {
+  const a = bowl(MAST.x, MAST.z, MAST.y),
+    b = bowl(MAST.x + (dx / far) * metres, MAST.z + (dz / far) * metres, height);
+  return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
 };
+/** Lying with its head this much lower than its foot, in radians below level. */
+const down = (angle: number): Vec3 => [0, 0, -Math.PI / 2 - angle];
 const seat = (x: number, z: number, up = 0): Vec3 => bowl(x, z, 0.56 + ((-40.8 - x) / 0.8) * 0.38 + up);
 /** Where the tower's top comes down, and somebody can stand afterwards. */
 export const LANDING = seat(-44.6, 40, 0.1);
@@ -88,11 +87,13 @@ export const course: CourseDef = {
       keys: [
         { t: 1.3, turn: [0, 0, -0.05] },
         { t: 1.8, turn: [0, 0, -0.06], ease: 'linear' },
-        { t: BEAT.slam - BEAT.mast, turn: [0, 0, -flat], ease: 'fall' },
-        { t: BEAT.slam - BEAT.mast + 0.2, turn: [0, 0, -flat + 0.05], move: along(0.8), ease: 'stop' },
-        { t: BEAT.slam - BEAT.mast + 0.45, turn: [0, 0, -flat], move: along(2.6), ease: 'fall' },
-        { t: BEAT.struck - BEAT.mast, turn: [0, 0, -flat], move: along(slide), ease: 'fall' },
-        { t: BEAT.struck - BEAT.mast + 0.7, turn: [0, 0, -flat - 0.02], move: along(slide + 1.6), ease: 'stop' },
+        // Over the back row, onto the seats, up again, and then the whole length of it goes down the rows like a sledge.
+        { t: BEAT.slam - BEAT.mast, turn: down(0.36), move: foot(0.4, 15.3), ease: 'fall' },
+        { t: BEAT.slam - BEAT.mast + 0.22, turn: down(0.27), move: foot(1.2, 15.6), ease: 'stop' },
+        { t: BEAT.slam - BEAT.mast + 0.5, turn: down(0.38), move: foot(2.6, 15), ease: 'fall' },
+        { t: BEAT.slam - BEAT.mast + 1.7, turn: down(0.385), move: foot(12, 11.5), ease: 'fall' },
+        { t: BEAT.struck - BEAT.mast, turn: down(0.22), move: foot(24.8, 6.5), ease: 'linear' },
+        { t: BEAT.struck - BEAT.mast + 0.7, turn: down(0.21), move: foot(26.4, 5.9), ease: 'stop' },
       ],
       cues: [{ t: 0, what: 'crack', energy: 1 }, { t: 1.2, what: 'creak', at: [0, 12, 0], energy: 1 }, { t: BEAT.slam - BEAT.mast, what: 'hit', at: [0, 14, 0], energy: 1 }],
     },
