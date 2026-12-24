@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { areas, building, clearance, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
 import { stages } from './stages.ts';
@@ -16,10 +17,10 @@ export const highest = (c: C) => Math.max(0, ...living(c).map((p) => floorOf(p))
  * Takes panels out of the tower at once, with whatever hangs on them, in one event for everybody's screen. The dust before it
  * has been the warning, and nobody of ours is under it, so the engine's own warning and its crushing are left out.
  */
-export function drop(c: C, panels: number[]) {
+export function drop(c: C, panels: number[], crush = true) {
   const g = host(c), w = g.world, base = w.panelBase(building)!, gone = new Set<number>();
   const sink = { push: (e: { type: string; panel?: number; panels?: number[] }) => { for (const id of e.panels ?? (e.panel === undefined ? [] : [e.panel])) gone.add(id); return 0; } };
-  const fx = { events: sink, random: () => g.random(), crush: (p: { center: Vec3; half: Vec3; mass: number }) => under(c, p) };
+  const fx = { events: sink, random: () => g.random(), crush: (p: { center: Vec3; half: Vec3; mass: number }) => { if (crush) under(c, p); } };
   for (const id of panels) if (w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
   if (gone.size) g.events.push({ type: 'collapse', building, panels: [...gone], seed: Math.floor(g.random()) });
   // The map of where men can walk looks again, but not at everything within one step.
@@ -108,6 +109,11 @@ function stage(c: C, n: number) {
   mark(c, 'fell/' + n);
   clear(c, n);
   fall(c, n);
+  if (n === 4) {
+    for (const piece of ['eight', 'rim', 'sill']) c.act({ piece, do: 'remove' });
+    c.act({ course: 'lip7', open: false });
+  }
+  if (n === 5) c.act({ course: 'lip6', open: false });
   // What was piled up on a floor goes with it.
   for (const q of piles) if ((n === 3 && q.level > 8) || (n === 4 && q.level === 8) || (n === 5 && q.level === 6)) c.act({ collapse: q.id });
 }
@@ -115,7 +121,7 @@ export function follow(c: C) {
   if (!living(c).length) return;
   // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
   if (c.tick > 30 * 13.5) strike(c, 0);
-  if ((c.used('radio') || highest(c) < 9 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
+  if ((c.used('radio') || highest(c) < 11 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
     c.act({ signal: 'stone/loose' });
@@ -145,7 +151,9 @@ export function finale(c: C) {
 }
 
 // ---- The eighth floor goes with everybody on it
-const TILT_FLOORS = [1191, 1195, 1196, 1197, 1198, 1199, 1202, 1203, 1204, 1205, 1206, 1208, 1209, 1210, 1211, 1212, 1089, 1090, 1091, 1092, 1093, 1095, 1096, 1097, 1098, 1099, 976, 977, 978, 979, 980];
+const TILT_FLOORS = [1191, 1195, 1196, 1197, 1198, 1199, 1202, 1203, 1204, 1205, 1206, 1208, 1209, 1210, 1211, 1212, 1089, 1090, 1091, 1092, 1093, 1095, 1096, 1097, 1098, 1099, 976, 977, 978, 979, 980,
+  // Walls and racks of the two floors below that would stick out of it.
+  1774, 1776, 1778, 1780, 1784, 1786, 1787, 1790, 1792, 1793];
 export const tilted = (c: C) => since(c, 'tilt/go') >= 0;
 /** On the part that tips, in tower metres from the hinge. */
 const onTilt = (x: number, y: number) => Math.abs(x - HINGE.x) < HINGE.half && y > HINGE.y && y < HINGE.y + HINGE.long;
@@ -173,16 +181,21 @@ export function tilt(c: C) {
     c.act({ signal: 'stone/hit' });
     c.act({ signal: 'eight/goes' });
     c.act({ piece: 'eight', do: 'start' });
+    c.act({ piece: 'rim', do: 'start' });
+    // Whoever sat or worked on it has other things to do now.
+    const g = host(c), v = g.s.army.view;
+    eachSoldier(c, (i, x, y, z) => { if (v.pose[i] && storey(y) === 8 && onTilt(...inTower(x, z))) pose(g, i, 'join'); });
     return;
   }
   if (c.piece('eight') > 0 && mark(c, 'tilt/open')) {
     // From here on the piece is the floor. What stood on it and what hung above it comes down around them, not on them.
-    drop(c, TILT_FLOORS);
+    drop(c, TILT_FLOORS, false);
     c.act({ signal: 'eight/open' });
     c.act({ course: 'lip7', open: true });
     c.act({ course: 'lip6', open: true });
   }
   // The jolt takes the desks off the stairs. Now both ways are open for good, and the map is told what lies where.
+  if (c.piece('rim') > 4.4 && mark(c, 'tilt/rim')) c.act({ piece: 'rim', do: 'remove' });
   if (c.piece('eight') > 5.4 && mark(c, 'tilt/rest')) {
     c.act({ collapse: piles[1].id });
   }

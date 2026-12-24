@@ -147,7 +147,7 @@ export const NET = 11.02;
 /** Open before anybody came: the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. */
 export const OPEN = [819, 820, 1043, 1044, 1267, 1268, 956, 1065, 1425];
 /** What tips on eight: hinge along the stairs, outer edge down to the floor after next. */
-export const HINGE = { x: -3, y: 0.62, half: 9.75, long: 11.1, angle: 0.5 };
+export const HINGE = { x: -3, y: 0.62, half: 9.75, long: 11.1, angle: 0.58 };
 /** Where the edge of the tipped floor ends up, seen from above. */
 export const FOOT = HINGE.y + HINGE.long * Math.cos(HINGE.angle);
 const desk = (x: number, z: number, yaw = 0) => ({ model: 'desk', at: [x, 0, z] as Vec3, half: [0.85, 0.38, 0.42] as Vec3, yaw, grip: 0.2 });
@@ -162,11 +162,18 @@ export const course: CourseDef = {
         // It groans and gives a little. Then it goes, hangs for a breath, and drops the rest.
         { t: 1.1, turn: [0, -0.09, 0], ease: 'stop' },
         { t: 2.3, turn: [0, -0.13, 0] },
-        { t: 3.3, turn: [0, -0.36, 0], ease: 'fall' },
-        { t: 4.1, turn: [0, -0.39, 0], ease: 'stop' },
+        { t: 3.3, turn: [0, -0.4, 0], ease: 'fall' },
+        { t: 4.1, turn: [0, -0.43, 0], ease: 'stop' },
         { t: 5, turn: [0, -HINGE.angle, 0], ease: 'fall' },
       ],
       loose: [desk(-6, -4.6, 0.2), desk(-2.2, -4.4, -0.1), desk(2.4, -4.7, 0.3), desk(6.4, -4.4), chair(-7.4, -6.2, 1), chair(0.4, -5.6, 2), chair(4.4, -6.4, 0.6), desk(-4.4, -7.6, 1.4), desk(4, -8.4, 1.7)],
+    },
+    // What is left of the outer wall rides on its edge, and falls off it when the floor drops the rest of the way. Until then
+    // nobody runs out into the open.
+    {
+      id: 'rim', at: spot(8, HINGE.x, HINGE.y), yaw: TURN,
+      blocks: [{ at: [0, 0.4, 0.16 - HINGE.long], half: [HINGE.half, 0.42, 0.14], surface: 'concrete' }],
+      keys: [{ t: 1.1, turn: [0, -0.09, 0], ease: 'stop' }, { t: 2.3, turn: [0, -0.13, 0] }, { t: 3.3, turn: [0, -0.4, 0], ease: 'fall' }, { t: 4.4, move: [out.engines[0] * 3, -9, out.engines[1] * 3], turn: [0, -0.9, 0], ease: 'fall' }],
     },
     // The strip between the two stairwells has no beam of its own left once the floor beside it is gone.
     { id: 'sill', at: spot(8, HINGE.x, -0.6), yaw: TURN, blocks: [{ at: [0, -0.13, 0], half: [1.95, 0.12, 1.2], surface: 'concrete' }], keys: [] },

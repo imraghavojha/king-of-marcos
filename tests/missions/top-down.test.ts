@@ -1,0 +1,254 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import mission from '../../content/missions/09-top-down/index.ts';
+import { stages } from '../../content/missions/09-top-down/stages.ts';
+import { building, clearance, floorOf, inTower, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { INDEX_PATH } from '../../src/shared/city-load.ts';
+import { Button } from '../../src/shared/types.ts';
+import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
+import type { Mission } from '../../src/sim/mission.ts';
+import { Game } from '../../src/sim/index.ts';
+
+const M = mission as unknown as Mission, built = { skip: !existsSync('assets/built/' + INDEX_PATH) };
+const cast = ['raghav', 'aadin', 'dhruv', 'mohit'] as const;
+const member = (i: number) => ({ id: i + 1, name: 'p' + (i + 1), character: cast[i] });
+
+/** The real tower with some people in it. `keep` leaves the army alone, otherwise nobody disturbs the measurement. */
+async function tower(crew = 1, seed = 5) {
+  const { levelFor } = await import('../../tools/lab/level.ts');
+  const g = new Game({ mission: M.id, seed, players: Array.from({ length: crew }, (_, i) => member(i)) } as never, (await levelFor(M.id))() as never);
+  const heard: string[] = [];
+  const act = () => M.acts![g.s.step]?.id ?? 'end';
+  const put = (p: PlayerState, at: Vec3) => {
+    p.position = [...at];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    delete g.s.counters['air/' + p.id];
+  };
+  const step = (drive?: (p: PlayerState, i: number) => { yaw?: number; walk?: number; buttons?: number }, safe = true) => {
+    g.s.players.forEach((p, i) => {
+      if (safe && p.health > 0) p.health = 100;
+      const d = drive?.(p, i) ?? {};
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: d.walk ?? 0, yaw: d.yaw ?? 0, pitch: 0, weaponSlot: 0, buttons: d.buttons ?? 0 });
+    });
+    const { events } = g.tick();
+    for (const e of events) if (e.type === 'mission' && e.phase) heard.push(String((e as { signal?: string }).signal ?? e.phase));
+    return events;
+  };
+  const wait = (seconds: number, drive?: Parameters<typeof step>[0]) => { for (let t = 0; t < seconds * 30; t++) step(drive); };
+  const men = (group: string) => {
+    const a = g.s.army, code = a.groups.indexOf(group);
+    let up = 0;
+    for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0 && a.view.pose[i] !== 7) up++;
+    return up;
+  };
+  return { g, heard, act, put, step, wait, men };
+}
+type Tower = Awaited<ReturnType<typeof tower>>;
+const toward = (p: PlayerState, [x, , z]: Vec3) => Math.atan2(p.position[0] - x, p.position[2] - z);
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** Walks a line of points with real legs, over whatever can be vaulted. */
+function walk(t: Tower, points: Vec3[], seconds = 40) {
+  const p = t.g.s.players[0];
+  let n = 0, stuck = 0, last: Vec3 = [...p.position];
+  for (let k = 0; k < seconds * 30 && n < points.length; k++) {
+    t.step(() => ({ yaw: toward(p, points[n]), walk: 1, buttons: Button.sprint | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
+    if (k % 6 === 0) {
+      stuck = flat(p.position, last) < 0.3 ? stuck + 6 : 0;
+      last = [...p.position];
+    }
+    if (flat(p.position, points[n]) < 1.2) n++;
+  }
+  return n === points.length;
+}
+
+test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
+  assert.deepEqual(M.objectives, []);
+  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'cloth', 'out', 'look']);
+  for (const a of M.acts!) assert.ok(!a.goal || a.goal.split(' ').length <= 4, a.goal);
+  assert.equal(M.clock, undefined);
+});
+
+test('what is open from the start is where the mission thinks it is', built, async () => {
+  const { g } = await tower(), base = g.world.panelBase(building)!;
+  const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
+  assert.deepEqual(kinds, ['wall4', 'window4', 'wall6', 'window6', 'wall8', 'window8', 'floor6', 'floor7', 'floor10']);
+  assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
+});
+
+/** Which floor under somebody's feet went in this tick. The piece that tips is a floor too. */
+function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
+  const base = g.world.panelBase(building)!, out: string[] = [];
+  for (const e of events) {
+    if (e.type !== 'collapse' || e.building !== building) continue;
+    for (const id of e.panels) {
+      const { panel: q } = g.world.boxes[base + id];
+      if (q.kind !== 'floor' && q.kind !== 'roof') continue;
+      g.s.players.forEach((p, i) => {
+        const [x, y, z] = before[i], c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = x - q.center[0], dz = z - q.center[2];
+        if (p.health > 0 && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
+      });
+    }
+  }
+  return out;
+}
+
+for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
+  test(`${crew} who play it: no floor falls while somebody alive is on it, and it ends`, built, async () => {
+    const t = await tower(crew, seed), { seeker } = await import('../../tools/lab/players.ts');
+    const { g } = t, bots = g.s.players.map((_, i) => seeker(g, seed * 10 + i));
+    let snap = g.tick().snapshot, falls = 0;
+    for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
+      const tilting = g.s.counters['tilt/go'] !== undefined && g.s.counters['tilt/rest'] === undefined;
+      const before = g.s.players.map((p) => [...p.position] as Vec3);
+      g.s.players.forEach((p, i) => g.input(p.id, { ...bots[i].play(snap, i), seq: k + 2 }));
+      const out = g.tick();
+      snap = out.snapshot;
+      falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
+      if (!tilting) assert.deepEqual(fellUnder(g, out.events, before), []);
+    }
+    assert.equal(t.act(), 'end');
+    assert.ok(falls >= 7, falls + ' falls');
+  });
+
+test('every stage waits for the last of four, whichever stairs the others took', built, async () => {
+  const t = await tower(4), { g } = t, [a, b, c, d] = g.s.players;
+  t.put(a, spot(6, -8, 2));
+  t.put(b, spot(6, -8, 3));
+  t.put(c, spot(6, 3, 2));
+  t.put(d, spot(10, 8, -10));
+  const fallen = () => stages.map((_, n) => (g.s.counters['fell/' + n] !== undefined ? n : -1)).filter((n) => n >= 0);
+  t.wait(60);
+  assert.deepEqual(fallen(), [0], 'the last one stands under the hill corner');
+  t.put(d, spot(9, -4, 2));
+  t.wait(30);
+  assert.deepEqual(fallen(), [0, 1, 2], 'he stands on nine');
+  // A floor lands on the one below it, so that one has to be empty as well.
+  t.put(d, spot(8, 9, -4));
+  t.wait(30);
+  assert.deepEqual(fallen(), [0, 1, 2], 'nine would come down on his head');
+  t.put(d, spot(7, 3, -4.5));
+  t.wait(30);
+  assert.deepEqual(fallen(), [0, 1, 2, 3], 'he stands on seven');
+  t.put(d, spot(4, 3, 3));
+  t.wait(30);
+  assert.deepEqual(fallen(), [0, 1, 2, 3], 'the other three are on six, right under it');
+  for (const p of [a, b, c]) t.put(p, spot(5, -8 + p.id, 2));
+  t.wait(30);
+  assert.deepEqual(fallen(), [0, 1, 2, 3, 4]);
+  assert.ok(g.s.players.every((p) => p.health > 0));
+});
+
+test('the one who joins late starts beside a friend, and the tower waits for him as well', built, async () => {
+  const t = await tower(1), { g } = t, p = g.s.players[0];
+  t.put(p, spot(5, -8, 2));
+  t.wait(50);
+  assert.ok(g.join(member(1) as never));
+  t.wait(1);
+  const late = g.s.players[1];
+  assert.ok(flat(late.position, p.position) < 12 && Math.abs(late.position[1] - p.position[1]) < 2, 'he is at ' + late.position);
+  t.put(p, spot(1, -12, 6));
+  t.wait(50);
+  assert.ok(g.s.counters['fell/4'] !== undefined, 'seven and eight are gone');
+  assert.equal(g.s.counters['fell/5'], undefined, 'six is the ceiling over the late one');
+  assert.equal(late.health, 100);
+});
+
+const ways: Record<string, { from: Vec3; points: Vec3[] }> = {
+  // Door on three, bridge, down to the hill.
+  hill: { from: spot(3, 6, -0.6), points: [spot(3, 13, -0.6), spot(3, 20, -4), spot(3, 34, -4), spot(3, 40.6, -4), spot(3, 40.4, 4.8), spot(3, 52, 6), spot(3, 66, 2)] },
+  front: { from: spot(1, -3.3, 6), points: [spot(1, -3.3, 20), spot(1, -3.3, 31), spot(1, -3.3, 60)] },
+  // Any pane of the ground floor.
+  pond: { from: spot(1, -20, 5), points: [spot(1, -32, 5), spot(1, -54, 5)] },
+};
+for (const [name, { from, points }] of Object.entries(ways))
+  test('way out: ' + name, built, async () => {
+    const t = await tower(), { g } = t, p = g.s.players[0];
+    t.put(p, from);
+    t.wait(0.5);
+    if (name === 'pond')
+      g.runtime.run([{ collapse: building, panels: g.world.boxes.filter((q) => q.b === building && q.panel.kind === 'window' && Math.abs(q.panel.center[1] - levels[0] - 1.6) < 1.7 && flat(q.panel.center, spot(1, -25, 5)) < 3).map((q) => q.id) }]);
+    const there = walk(t, points);
+    assert.ok(there || clearance(p.position[0], p.position[2]) > 25, 'he got to ' + inTower(p.position[0], p.position[2]).map(Math.round) + ' at ' + p.position[1].toFixed(1));
+    t.wait(20);
+    assert.ok(t.heard.includes('look/back'), 'act ' + t.act());
+    assert.ok(t.heard.includes('kellam/fall/6'), 'the tower is down');
+    assert.ok(p.health > 0);
+  });
+
+test('the nets carry somebody down from eight, and he counts as out', built, async () => {
+  const t = await tower(), { g } = t, p = g.s.players[0];
+  t.put(p, spot(8, 8.6, 6.8));
+  t.wait(0.3);
+  const yaw = toward(p, spot(8, 20, 6.8));
+  for (let k = 0; k < 30 * 20 && !(floorOf(p) === 3 && !p.stunt); k++) t.step(() => ({ yaw, walk: 1 }));
+  assert.equal(floorOf(p), 3, 'he is at ' + inTower(p.position[0], p.position[2]) + ' ' + p.position[1]);
+  assert.ok(p.health > 0);
+  t.wait(1);
+  assert.equal(t.act(), 'out');
+});
+
+/** Takes a roll on five and hangs it from this window, with nothing but the use button. */
+function hang(t: Tower, side: Side, level: number) {
+  const { g } = t, p = g.s.players[0], use = () => ({ buttons: Button.use });
+  t.put(p, spot(5, 1.4, 2.2));
+  t.wait(0.4);
+  t.wait(1, use);
+  assert.ok(t.heard.includes('cloth/taken'), 'he has a roll');
+  const options = WINDOWS.filter((w) => w.side === side && w.level === level), w = options[Math.floor(options.length / 2)];
+  const inside: Vec3 = side === 'front' ? spot(level, w.x, 10.6) : spot(level, 9.4, w.y);
+  t.put(p, inside);
+  t.wait(0.4);
+  t.wait(1.6, use);
+  assert.ok(t.heard.includes('cloth/' + side), 'it hangs over ' + side);
+  t.put(p, spot(level, -8, 2));
+}
+const groups: Record<Side, string> = { front: 'front', nets: 'climbers', bridge: 'bridge' };
+for (const [side, level] of [['front', 6], ['nets', 5], ['bridge', 4]] as const)
+  test('red over the ' + side, built, async () => {
+    const t = await tower(), { g } = t;
+    t.put(g.s.players[0], spot(5, -8, 2));
+    // Long enough for somebody to be on the nets.
+    t.wait(side === 'nets' ? 9 : 1);
+    const before = t.men(groups[side]);
+    assert.ok(before > 0, 'somebody is there');
+    hang(t, side, level);
+    const hung = g.s.counters['cloth/hung'];
+    t.wait(10);
+    assert.ok(t.heard.includes('cloth/took/' + side));
+    const at = ['horn', 'l0', 'l1', 'l2'].map((k) => (g.s.counters['cloth/' + k] - hung) / 30);
+    [1.5, 5, 6, 7].forEach((s, i) => assert.ok(Math.abs(at[i] - s) < 0.1, 'stone at ' + at));
+    assert.equal(t.men(groups[side]), 0, 'nobody of them stays');
+    assert.ok(g.s.players[0].health > 0);
+    if (side === 'nets') {
+      t.wait(30);
+      assert.equal(t.men('climbers'), 0, 'nobody climbs any more');
+    }
+    if (side === 'front') assert.ok(g.runtime.piece('heap') > 0, 'rubble where the canopy was');
+  });
+
+test('whoever stands still gets a stone beside him, and nothing worse', built, async () => {
+  const t = await tower(), { g } = t, p = g.s.players[0];
+  g.s.army.hp.fill(0);
+  t.put(p, spot(9, 6, 3));
+  for (let k = 0; k < 30 * 43; k++) {
+    t.step(undefined, false);
+    if (k % 30 === 0) g.s.army.hp.fill(0);
+  }
+  assert.ok(t.heard.includes('stone/beside'));
+  assert.equal(p.health, 100);
+});
+
+test('nobody fights in the hospital until a player does', built, async () => {
+  const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
+  // Everybody else is out of it.
+  t.put(p, spot(3, -9, 2));
+  const beds = () => { let up = 0; for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'wounded' && a.hp[i] > 0 && !a.view.pose[i]) up++; return up; };
+  t.wait(15);
+  assert.equal(beds(), 0);
+  t.wait(0.5, () => ({ buttons: Button.fire }));
+  t.wait(1);
+  assert.ok(t.heard.includes('ward/shot'));
+  assert.ok(beds() > 0 && beds() <= 2, beds() + ' got up');
+});
