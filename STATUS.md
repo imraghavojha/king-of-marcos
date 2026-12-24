@@ -1,5 +1,7 @@
-state: done
-step: 13, Edward Gary Street Garage, whole: all five car parks are ready
+state: ready
+step: tests on 6680d1eb for the merged state, see tests-6680d1eb.txt; all five car parks stay ready
+
+**Tests on 6680d1eb** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 86 files, 738 tests, 732 passed, 6 failed, 0 skipped. No failing test is new. Of the eleven known ones acts:129, boss-yards:23, fifth:46, mission-tools:181, specialists:338 and town:284 are still there; courage, course, manner (both) and nerve pass. `specialists:338` fails at a new line (355) for a new reason: at the seed of the test the Lantern man has not moved yet when it measures. Everything word for word in `tests-6680d1eb.txt`. Nothing repaired.
 
 **Step 10: `landmark-woods` can go in.** Three levels, a flat bay and a bay that slopes, so people park on the ramp. The upper ramp is open to the sky, as the aerial photograph shows. Four stair houses, two lifts, the way in from Talbot Street.
 
