@@ -1,5 +1,5 @@
-state: ready
-step: the bosses and the new way of moving: the rule is in (src/sim/bosses/way.ts). Next: patches for the bosses in missions 3, 4, 10 and 12
+state: working
+step: the bosses and the new way of moving: table, rule and patches are there; the missions' own tests are running with the patches
 
 **This branch is cloud/moving-bodies (c2397e87) merged with build (4866962e). It goes in with cloud/moving-bodies, never alone.** Without `gait.on` everything is the same to the last digit.
 

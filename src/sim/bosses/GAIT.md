@@ -8,7 +8,7 @@ stands, holds W at him or sprints straight at him still gets out unhurt, by the 
 A person needs 0.25 s at best, 0.4 as a rule, 0.6 when surprised. "Never": nobody gets out.
 On foot, except for the last column. Nobody runs through him.
 
-## Before: old / new with what cloud/moving-bodies has done (ten ticks more for every warning)
+## Before: old / new with what cloud/moving-bodies has done (c386eed1: ten ticks more for every warning)
 
 | Attack | Sign at | Sign to blow | Stands | W at him | Sprints at him | With a dive, worst of the three |
 |---|---|---|---|---|---|---|
@@ -42,9 +42,9 @@ On foot, except for the last column. Nobody runs through him.
 | M10 captain sword | 2.5 m | 0.90 / 0.90 | 0.47 / never | 0.70 / 0.37 | 0.70 / 0.33 | 0.87 / 0.87 |
 | M12 Archivist staff | 2.2 m | 0.47 / 0.47 | – / – | 0.23 / never | 0.27 / never | 0.27 / 0.23 |
 | M12 Archivist staff | 1.2 m | 0.47 / 0.47 | – / – | 0.23 / never | 0.27 / never | 0.27 / 0.23 |
-| M4 Champion charge | 34 m | 4.00 / 6.67 | 3.33 / 5.87 | 2.17 / 3.27 | 1.80 / 2.40 | 1.87 / 2.87 |
-| M4 Champion charge | 20 m | 2.83 / 6.53 | 1.83 / 4.37 | 1.20 / 2.00 | 0.97 / 1.37 | 1.03 / 1.83 |
-| M4 Champion sword | 2.3 m | 0.73 / 1.07 | 0.63 / 0.70 | 0.53 / 0.50 | 0.53 / 0.50 | 0.70 / 1.03 |
+| M4 Champion charge | 34 m | 4.00 / 4.67 | 3.33 / 3.93 | 2.17 / 2.43 | 1.80 / 1.83 | 1.87 / 2.37 |
+| M4 Champion charge | 20 m | 2.83 / 3.63 | 1.83 / 2.03 | 1.20 / 1.30 | 0.97 / 1.07 | 1.03 / 1.40 |
+| M4 Champion sword | 2.3 m | 0.73 / 1.07 | 0.63 / 0.67 | 0.53 / 0.50 | 0.53 / 0.50 | 0.70 / 1.03 |
 | M4 Champion sword | 1.5 m | 0.73 / 1.07 | 0.53 / 0.50 | 0.53 / 0.50 | 0.53 / 0.50 | 0.70 / 1.03 |
 | M3 Quartermaster ladle | 2.3 m | 0.73 / 1.07 | 0.63 / 0.73 | 0.53 / 0.50 | 0.53 / 0.50 | 0.70 / 1.03 |
 | M3 Quartermaster ladle | 1.5 m | 0.73 / 1.07 | 0.53 / 0.50 | 0.53 / 0.50 | 0.53 / 0.50 | 0.70 / 1.03 |
@@ -64,10 +64,10 @@ Openings: how long he can do nothing after the blow, and when somebody who got o
 | study late | 1.83 / 1.83 | 0.33 / 0.70 | 0.80 / 2.10 | 0.60 / 1.17 |
 | study shove | 1.00 / 1.00 | 0.17 / 0.83 | 0.63 / 2.10 | 1.27 / 1.67 |
 | study rush | 2.20 / 2.20 | 0.27 / – | 0.77 / – | 0.83 / 1.70 |
-| M10 captain sword | 1.13 / 1.13 | 0.67 / – | 1.13 / – | 0.87 / 1.77 |
-| M4 Champion charge | 2.80 / 2.80 | 0.43 / 0.50 | 0.90 / 1.70 | 0.33 / 0.43 |
-| M4 Champion sword | 2.00 / 2.00 | 0.27 / 0.67 | 0.77 / 1.97 | 0.93 / 1.50 |
-| M3 Quartermaster ladle | 0.97 / 0.97 | 0.40 / 1.03 | 0.93 / 2.47 | 1.37 / 2.07 |
+| M10 captain sword | 1.13 / 1.13 | 0.57 / – | 1.07 / – | 0.87 / 1.77 |
+| M4 Champion charge | 2.80 / 2.80 | 0.13 / 0.23 | 0.60 / 0.77 | 0.20 / 0.53 |
+| M4 Champion sword | 2.00 / 2.00 | 0.27 / 0.67 | 0.77 / 2.00 | 0.93 / 1.50 |
+| M3 Quartermaster ladle | 1.23 / 0.90 | 0.40 / 1.03 | 0.93 / 2.50 | 1.37 / 2.07 |
 
 ### Unfair now
 
@@ -77,17 +77,17 @@ Openings: how long he can do nothing after the blow, and when somebody who got o
 - **Every short blow, for whoever comes at him:** the Herald's staff, the captain's sabre, the study's swing and shove leave 0.00 to 0.20 s instead of 0.23 to 0.30. Ten ticks fit a step aside of 1.5 m from standing; these reach 2.4 to 3 m.
 - **The study's rush**: 0.37 instead of 0.50, and he does not even arrive: he strikes the place from five metres away, because his run now needs time.
 - **The cut in the house** from the saddle: 0.17 instead of 0.93 for whoever walks at her, because she rides by more slowly and is beside him for longer.
-- **Openings after a dive are gone.** Whoever dives gets up beside him when the Herald (1.60 s of 1.50), the captain (1.63 of 1.20), the study's swing or mission 10's captain are ready again.
+- **Openings after a dive are gone.** By the time whoever dived is beside him again, the Herald (1.60 s of 1.50), the captain (1.63 of 1.20), the study's swing and mission 10's captain are ready.
 
 ### Too easy now
 
-- **Every ride**, the captain's, the study's and the Champion's in mission 4: the horse needs a second and a half to get going and then goes at 9.4 instead of 12 m/s. From 12 m there are 3.0 s instead of 1.6 for one step aside, in mission 4 from 20 m 4.4 instead of 1.8.
-  Her wheel does not get longer by that, so the fight gets slow, not safe.
+- **Every ride**, the captain's and the study's: the horse needs a second and a half to get going and then goes at 9.4 instead of 12 m/s. From 12 m there are 3.0 s instead of 1.6 for one step aside. She stands as long as ever at the end of it, so the fight gets slow, not safe.
+  The Champion's in mission 4 was the worst of all (4.4 s instead of 1.8 from 20 m, and he never arrived); the gallop that cloud/moving-bodies has given to all riders since has mended it.
 - **A dive** is worth more than it was: it takes hold at once, and all warnings are longer. It gets one out in the last tick, as before. Its price is the opening, see above.
 
 ### Just as it was
 
-- **Mission 3, the Quartermaster**, and **mission 4, the Champion's sword**: the army moves them, and ten ticks are right for 2.7 m if one does not have to turn first. But the Quartermaster draws back his arm again 0.97 s after a blow, and a knife is beside him after 1.03.
+- **Mission 3, the Quartermaster**, and **mission 4, the Champion's sword**, nearly: the army moves them, and ten ticks are right for 2.5 m if one does not have to turn first. Whoever walks at them and needs 0.4 s is hit more often (24 of 69 instead of 2 of 83). And the Quartermaster is open for 0.90 s after a blow instead of 1.23, because the army takes the longer warning out of the pause, and a knife is beside him after 1.03.
 - **Mission 5, the hook under the lake**: 2.2 s after the pole can be heard, and a head is under water one tick after the key, old and new. Under water one swims as fast as before. Nothing to do.
 
 ## The rule
@@ -142,16 +142,16 @@ Openings: how long he can do nothing after the blow, and when somebody who got o
 | rider sabre, on foot | 1.20 / 1.20 / 1.70 | 0.23 / 0.80 / 0.63 | 0.70 / 2.10 / 1.93 | 1.10 / 1.63 / 1.50 |
 | study pass | 1.67 / 1.67 / 1.67 | 2.47 / 4.17 / 3.30 | 2.73 / 4.63 / 3.67 | 2.80 / 4.37 / 3.43 |
 | study swing | 1.60 / 1.60 / 2.13 | 0.33 / 0.83 / 0.70 | 0.83 / 2.17 / 2.10 | 1.07 / 1.63 / 1.47 |
-| study late | 1.83 / 1.83 / 2.37 | 0.33 / 0.70 / 0.70 | 0.80 / 2.10 / 2.10 | 0.60 / 1.17 / 1.10 |
+| study late | 1.83 / 1.83 / 2.37 | 0.33 / 0.70 / 0.67 | 0.80 / 2.10 / 2.03 | 0.60 / 1.17 / 1.10 |
 | study shove | 1.00 / 1.00 / 1.50 | 0.17 / 0.83 / 0.67 | 0.63 / 2.10 / 1.90 | 1.27 / 1.67 / 1.57 |
-| study rush | 2.20 / 2.20 / 2.67 | 0.27 / – / – | 0.77 / – / – | 0.83 / 1.70 / 1.43 |
+| study rush | 2.20 / 2.20 / 2.67 | 0.27 / – / 0.60 | 0.77 / – / 1.73 | 0.83 / 1.70 / 1.43 |
 
 On hard, old / new with the rule:
 
 | Attack | Sign at | Sign to blow | Stands | W at him | Sprints at him | With a dive, worst of the three |
 |---|---|---|---|---|---|---|
-| archivist staff, at a sound | 2.4 m | 0.47 / 0.90 | – / – | 0.27 / 0.90 | 0.47 / 0.90 | 0.33 / 0.90 |
-| archivist staff, at a sound | 1.6 m | 0.47 / 0.90 | – / – | 0.37 / 0.27 | 0.47 / 0.37 | 0.40 / 0.70 |
+| archivist staff, at a sound | 2.4 m | 0.47 / 0.90 | – / – | 0.47 / 0.90 | 0.47 / 0.90 | 0.47 / 0.90 |
+| archivist staff, at a sound | 1.6 m | 0.47 / 0.90 | – / – | 0.27 / 0.27 | 0.30 / 0.37 | 0.30 / 0.70 |
 | archivist staff, stood still | 1.4 m | 0.47 / 0.90 | 0.17 / 0.17 | 0.40 / 0.90 | 0.47 / 0.90 | 0.23 / 0.60 |
 | herald staff | 2.3 m | 0.47 / 0.97 | 0.33 / 0.57 | 0.17 / 0.03 | 0.13 / 0.07 | 0.43 / 0.93 |
 | herald staff | 1.5 m | 0.47 / 0.97 | 0.23 / 0.33 | 0.13 / 0.07 | 0.13 / 0.17 | 0.43 / 0.93 |
@@ -185,10 +185,10 @@ On hard, old / new with the rule:
 | Attack | 0.25 s | 0.4 s | 0.6 s | 0.4 s, with a dive |
 |---|---|---|---|---|
 | archivist staff, at a sound | 2 / 36 / 9 | 17 / 65 / 35 | 78 / 78 / 41 | 12 / 1 / 0 |
-| archivist staff, stood still | 48 / 53 / 38 | 43 / 61 / 37 | 78 / 65 / 36 | 29 / 25 / 21 |
+| archivist staff, stood still | 48 / 60 / 38 | 43 / 62 / 35 | 78 / 65 / 36 | 29 / 25 / 21 |
 | herald staff | 11 / 27 / 13 | 44 / 35 / 29 | 72 / 35 / 52 | 0 / 0 / 0 |
-| herald light | 0 / 6 / 0 | 3 / 30 / 10 | 16 / 38 / 0 | 3 / 3 / 10 |
-| herald light, knows | 5 / 30 / 10 | 3 / 24 / 20 | 17 / 34 / 13 | 6 / 22 / 5 |
+| herald light | 13 / 16 / 3 | 22 / 23 / 3 | 12 / 45 / 17 | 18 / 6 / 7 |
+| herald light, knows | 10 / 32 / 9 | 16 / 38 / 15 | 35 / 40 / 9 | 8 / 24 / 10 |
 | rider pass | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | rider pass, falcon | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
 | rider cut, in the house | 12 / 38 / 15 | 13 / 46 / 12 | 5 / 42 / 12 | 0 / 0 / 4 |
@@ -212,3 +212,43 @@ The sabre hits more often than it did, because the bots used to be out of its re
 | Captain | 72 / 69 / 60 | 57 / 50 / 70 | 84 / 83 / 87 | 68 / 89 / 87 |
 
 Won: 61 of 64 with the old gait (three lost), 61 without the rule (one lost, two did not find him in 240 s), 62 with it (one lost, one did not find him).
+
+## The bosses of the missions, with the patches
+
+`hooks/03-gait.patch`, `04-`, `10-` and `12-gait.patch`, one for each author. Old / new without them / new with them.
+
+| Attack | Sign at | Sign to blow | Stands | W at him | Sprints at him | With a dive, worst of the three |
+|---|---|---|---|---|---|---|
+| M10 captain sword | 4 m | 0.90 / 0.90 / 1.53 | 0.67 / 0.30 / 0.93 | 0.70 / never / 0.97 | 0.70 / 0.37 / 0.97 | 0.87 / 0.87 / 1.50 |
+| M10 captain sword | 2.5 m | 0.90 / 0.90 / 1.53 | 0.47 / never / 0.60 | 0.70 / 0.37 / 0.97 | 0.70 / 0.33 / 0.97 | 0.87 / 0.87 / 1.50 |
+| M12 Archivist staff | 2.2 m | 0.47 / 0.47 / 0.90 | – / – / – | 0.23 / never / 0.20 | 0.27 / never / 0.30 | 0.27 / 0.23 / 0.63 |
+| M12 Archivist staff | 1.2 m | 0.47 / 0.47 / 0.90 | – / – / – | 0.23 / never / 0.23 | 0.27 / never / 0.37 | 0.27 / 0.23 / 0.63 |
+| M4 Champion charge | 34 m | 4.00 / 4.67 / 4.67 | 3.33 / 3.93 / 3.93 | 2.17 / 2.43 / 2.43 | 1.80 / 1.83 / 1.83 | 1.87 / 2.37 / 2.37 |
+| M4 Champion charge | 20 m | 2.83 / 3.63 / 3.63 | 1.83 / 2.03 / 2.03 | 1.20 / 1.30 / 1.30 | 0.97 / 1.07 / 1.07 | 1.03 / 1.40 / 1.40 |
+| M4 Champion sword | 2.3 m | 0.73 / 1.07 / 1.23 | 0.63 / 0.67 / 0.83 | 0.53 / 0.50 / 0.67 | 0.53 / 0.50 / 0.67 | 0.70 / 1.03 / 1.20 |
+| M4 Champion sword | 1.5 m | 0.73 / 1.07 / 1.23 | 0.53 / 0.50 / 0.67 | 0.53 / 0.50 / 0.67 | 0.53 / 0.50 / 0.67 | 0.70 / 1.03 / 1.20 |
+| M3 Quartermaster ladle | 2.3 m | 0.73 / 1.07 / 1.23 | 0.63 / 0.73 / 0.90 | 0.53 / 0.50 / 0.67 | 0.53 / 0.50 / 0.67 | 0.70 / 1.03 / 1.20 |
+| M3 Quartermaster ladle | 1.5 m | 0.73 / 1.07 / 1.23 | 0.53 / 0.50 / 0.67 | 0.53 / 0.50 / 0.67 | 0.53 / 0.50 / 0.67 | 0.70 / 1.03 / 1.20 |
+
+| After | Open | On foot: beside him | On foot: out of reach again | After a dive: beside him |
+|---|---|---|---|---|
+| M10 captain sword | 1.13 / 1.13 / 1.77 | 0.57 / – / 1.17 | 1.07 / – / 2.27 | 0.87 / 1.77 / 1.27 |
+| M4 Champion charge | 2.80 / 2.80 / 2.80 | 0.13 / 0.23 / 0.23 | 0.60 / 0.77 / 0.77 | 0.20 / 0.53 / 0.53 |
+| M4 Champion sword | 2.00 / 2.00 / 2.00 | 0.27 / 0.67 / 0.60 | 0.77 / 2.00 / 1.90 | 0.93 / 1.50 / 1.37 |
+| M3 Quartermaster ladle | 1.23 / 0.90 / 1.73 | 0.40 / 1.03 / 0.97 | 0.93 / 2.50 / 2.70 | 1.37 / 2.07 / 1.87 |
+
+Of a hundred attacks, how many hit the bots:
+
+| Attack | 0.25 s | 0.4 s | 0.6 s | 0.4 s, with a dive |
+|---|---|---|---|---|
+| M10 captain sword | 0 / 79 / 0 | 18 / 78 / 32 | 16 / 90 / 45 | 0 / 0 / 0 |
+| M12 Archivist staff | 100 / 100 / 100 | 100 / 100 / 100 | 100 / 100 / 100 | 99 / 100 / 2 |
+| M4 Champion charge | 0 / 0 / 0 | 0 / 0 / 0 | 3 / 4 / 4 | 0 / 0 / 0 |
+| M4 Champion sword | 0 / 0 / 0 | 1 / 23 / 0 | 32 / 31 / 34 | 0 / 0 / 0 |
+| M3 Quartermaster ladle | 0 / 0 / 0 | 3 / 13 / 0 | 49 / 44 / 14 | 0 / 0 / 0 |
+
+- **Mission 10**: the captain takes 19 ticks more for the way out of 5.3 m, before the blow and after it, and stays on his knees for as much longer. With an allowance for 2.8 m only (from where he usually catches one) the bots were hit 36 times in a hundred at 0.25 s, because many stand right in front of him.
+- **Mission 12**: the same as before. That was hard before: he strikes where somebody is going, and nobody on foot who needs more than 0.23 s ever got out. Now a dive gets them out. If it should be possible on foot, that is a number for the author (`lifts`), or `12-archivist.patch`.
+- **Mission 3**: the ladle gets the time for its own 2.5 m instead of the ten ticks, and he is open for 1.73 s instead of 0.90.
+- **Mission 4**: the sword gets the time for its 2.5 m as well. The charge is right as it is, it only gets the lesson.
+- **The first time** he meets somebody, the captain in 10, the Champion's charge in 4 and the Archivist in 12 leave 25 health, as all my bosses do. This holds with both ways of moving, and it is the only thing in the patches that does. The Champion's sword (4) and the Quartermaster's ladle (3) are blows of the army and have no lesson. Neither kills anybody who is above half.
