@@ -1,0 +1,111 @@
+Tests on 894f210a: tests/missions m to z, and tests/net. Checked out clean at that commit, the new packs in place (core 2be6c9f4, meshes 0b452e98), Node 22.24.0, 4 cores.
+Same way as tests-c18095e3.txt: each file in its own process, four at once, limit eight minutes, none reached it (longest 6 min 37 s, toll-road); server.test.ts first and alone. Nothing was repaired.
+
+RESULT: 468 tests in 31 files: 464 passed, 4 failed, 0 skipped. Nothing is skipped any more: the beam of the tower is tested, and passes.
+NEW since c18095e3, four. All repeat when run alone, and two real faults of the game are behind them (part 4):
+  tests/net/under.test.ts:38 and, outside my files, tests/sim/course.test.ts:266: players on or under moving floors, when their steps come late. Since 894f210a.
+  tests/missions/top-down-way.test.ts:313 and tests/missions/top-down-1.test.ts:4 (tower.ts:102): in mission 9, whoever gets out of the van and walks ahead never gets home, and the mission can stand still for good.
+STILL THERE, one: 03-dine-in resolves all authored references. It has moved from opening.test.ts to tests/missions/references.test.ts:25.
+GONE, ten:
+  mended in the game: tests/net/together.test.ts:26 and tests/sim/specialists.test.ts:53 (the -0; their old versions pass now too).
+  only the tests were changed: tests/missions/toll-road.test.ts:560, top-down.test.ts 'way out: front', tests/sim/town.test.ts:284. Their old versions still fail on this commit, see part 4.
+  removed with opening.test.ts: its five out-of-date tests of mission 5.
+Not in this report: the rest of tests/sim, and tests/missions a to l. The five missions with new acts are only covered as far as these files go.
+
+== 1. Files ==
+tests/missions/office-bench.test.ts: 13 tests, 13 passed, 0 failed, 0 skipped, 30.6 s
+tests/missions/office.test.ts: 10 tests, 10 passed, 0 failed, 0 skipped, 4.6 s
+tests/missions/quiet-floor.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 5.4 s
+tests/missions/quiet-hours.test.ts: 5 tests, 5 passed, 0 failed, 0 skipped, 35.5 s
+tests/missions/references.test.ts: 16 tests, 15 passed, 1 failed, 0 skipped, 1.1 s
+tests/missions/still-water.test.ts: 70 tests, 70 passed, 0 failed, 0 skipped, 180.4 s
+tests/missions/strip.test.ts: 13 tests, 13 passed, 0 failed, 0 skipped, 5.6 s
+tests/missions/toll-road.test.ts: 75 tests, 75 passed, 0 failed, 0 skipped, 397.1 s
+tests/missions/top-down-1.test.ts: 1 tests, 0 passed, 1 failed, 0 skipped, 80.2 s
+tests/missions/top-down-2.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 77.9 s
+tests/missions/top-down-4.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 60.1 s
+tests/missions/top-down-life.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 39.4 s
+tests/missions/top-down-way.test.ts: 18 tests, 17 passed, 1 failed, 0 skipped, 66.3 s
+tests/missions/top-down.test.ts: 28 tests, 28 passed, 0 failed, 0 skipped, 96.1 s
+tests/missions/water-lake.test.ts: 14 tests, 14 passed, 0 failed, 0 skipped, 37.1 s
+tests/missions/water-life.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 75.4 s
+tests/missions/water-shallows.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 20.4 s
+tests/missions/water.test.ts: 37 tests, 37 passed, 0 failed, 0 skipped, 162.3 s
+tests/missions/way-14.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 53 s
+tests/missions/west.test.ts: 11 tests, 11 passed, 0 failed, 0 skipped, 7.3 s
+tests/net/clock.test.ts: 2 tests, 2 passed, 0 failed, 0 skipped, 0.4 s
+tests/net/codec.test.ts: 12 tests, 12 passed, 0 failed, 0 skipped, 2 s
+tests/net/explore.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 3.2 s
+tests/net/habits.test.ts: 1 tests, 1 passed, 0 failed, 0 skipped, 0.4 s
+tests/net/install.test.ts: 5 tests, 5 passed, 0 failed, 0 skipped, 12.9 s
+tests/net/life.test.ts: 11 tests, 11 passed, 0 failed, 0 skipped, 119.1 s
+tests/net/moments.test.ts: 19 tests, 19 passed, 0 failed, 0 skipped, 7.8 s
+tests/net/pack.test.ts: 4 tests, 4 passed, 0 failed, 0 skipped, 8 s
+tests/net/server.test.ts: 8 tests, 8 passed, 0 failed, 0 skipped, 15.2 s
+tests/net/together.test.ts: 14 tests, 14 passed, 0 failed, 0 skipped, 30.7 s
+tests/net/under.test.ts: 2 tests, 1 passed, 1 failed, 0 skipped, 2.5 s
+Sum of 31 files: 468 tests, 464 passed, 4 failed, 0 skipped
+
+== 2. Every failing test in these files ==
+
+tests/missions/references.test.ts:25  03-dine-in resolves all authored references
+    The expression evaluated to a falsy value:
+      assert.ok(phases.has(p.phase))
+    thrown at tests/missions/references.test.ts:55
+
+tests/missions/tower.ts:102  1 who play it: no floor falls while somebody alive is on it, and it ends
+    Expected values to be strictly equal:
+    'out' !== 'end'
+    thrown at tests/missions/tower.ts:139, called from tests/missions/top-down-1.test.ts:4
+
+tests/missions/top-down-way.test.ts:313  the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+    drive/home of drive/off,drive/halt,drive/stood,drive/looks,drive/pass,drive/lena,drive/throw
+    thrown at tests/missions/top-down-way.test.ts:337
+
+tests/net/under.test.ts:38  150 ms: a slab that sinks takes him down with it, a lift takes him up, and nobody is in it
+    crushed with room to spare
+    40 !== 100
+    thrown at tests/net/under.test.ts:60
+
+== 3. The ten files in tests/sim that held your eleven, run the same way ==
+tests/sim/acts.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 2.3 s
+tests/sim/boss-yards.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 17.3 s
+tests/sim/courage.test.ts: 8 tests, 8 passed, 0 failed, 0 skipped, 3.5 s
+tests/sim/course.test.ts: 26 tests, 25 passed, 1 failed, 0 skipped, 4.4 s
+tests/sim/fifth.test.ts: 16 tests, 16 passed, 0 failed, 0 skipped, 0.9 s
+tests/sim/manner.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 8.5 s
+tests/sim/mission-tools.test.ts: 15 tests, 15 passed, 0 failed, 0 skipped, 1.1 s
+tests/sim/nerve.test.ts: 7 tests, 7 passed, 0 failed, 0 skipped, 4.3 s
+tests/sim/specialists.test.ts: 22 tests, 22 passed, 0 failed, 0 skipped, 1.4 s
+tests/sim/town.test.ts: 40 tests, 40 passed, 0 failed, 0 skipped, 14.3 s
+Sum of 10 files: 170 tests, 169 passed, 1 failed, 0 skipped
+
+tests/sim/course.test.ts:266  whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+    he stands on it again, at 0
+    thrown at tests/sim/course.test.ts:279
+
+== 4. Causes ==
+
+NEW  tests/net/under.test.ts:38  a slab that sinks takes him down with it
+NEW  tests/sim/course.test.ts:266  whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+  Since 894f210a, both from one change, certain: src/sim/players.ts now takes the time of a player's own floor from the new `ownTick` (src/sim/own-tick.ts) and no longer from `g.s.time - moves.length + n`. With the old players.ts put back in a scratch copy, all else new, both pass; nine other changed files put back one by one change nothing.
+  What a player would notice: on a line of 150 ms a slab with room to spare costs him 60 health. And whoever has been cut off for 50 ticks (under two seconds) on a floor that rises falls through it to the ground, 26 m down.
+  Likely, not proven: after a gap of more than BEHIND (30) his count jumps to the present while his late steps still come in, 51 at once here, and the count then runs ahead and is set back again and again (AHEAD, 3).
+  The van uses the same `ownTick` (src/sim/vehicles.ts). I have no failing test for that.
+
+NEW  tests/missions/top-down-way.test.ts:313  the drive: he looks in, they make room, and they are home      since 4866962e
+NEW  tests/missions/top-down-1.test.ts:4  1 who play it: ... and it ends      since 894f210a, seed 1 only; seeds 2 and 3 end
+  One fault behind both, seen in the course of the two games: the player gets out of the van after the sergeant has let them pass, and walks ahead to the carts. The van then drives itself (`patrol` in drive.ts). As he is far from it, the beat 'walk' (`strays`, index.ts:364) sends the mission on to act 'out'. From then on nothing runs `drive` any more, and only `drive` stops the van and sets 'drive/home'. So the van goes round and round between the ranks and the carts to the end of the game, and nobody is ever 'home'.
+  In the drive test the mission goes on from 'out' to 'look' and 'end' all the same, only without the arrival. In the played game he stands by the carts, about 95 m from the tower. 'out' ends at the van's old place or within 45 to 60 m of the tower, so the game stood still for more than ten minutes, until the test gave up.
+  Limits: the test makes its player stand still once he is out. A real one could walk back to the tower and end it, though the goal then says 'Get outside' and he is outside.
+  Why it shows only now: the lab's players do not get back into a car that would not go (`wont` in tools/lab/players.ts, 4866962e). With the old players.ts of the lab the first test passes. The fault in the mission is older; drive.ts has not changed since c18095e3. The second game went wrong only through chance: it also fails with the old src/sim/players.ts, so `ownTick` is not the cause.
+
+STILL  tests/missions/references.test.ts:25  03-dine-in resolves all authored references      since c81351db
+  As before: props with `phase: 'nobody'`, which no objective has. There are four now, `handcart` (call.ts:21) is new. It looks meant, so the test needs an exception.
+
+GONE, but only in the tests:
+  toll-road:560: the test now waits differently for the riders. Its old version gets further than before, the riders come and flee, and then fails with 'nobody goes to look at the car'.
+  top-down 'way out: front': the test now goes to act 'out' first. The old version still fails, 'he got to -14,34 at -33.2'. The test says why: before that act an army stands at the door, and holds. So this is meant.
+  town:284: the limit went from 15 to 18 at once, with the reason written beside it. Its old version still says '17 at once'.
+
+FROM THE LAB on this commit (share 3 of 4): all 76 games ran, also those of mission 12.
