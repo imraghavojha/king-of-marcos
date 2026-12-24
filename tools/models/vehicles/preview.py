@@ -3,7 +3,7 @@
 blender -b --python preview.py -- out.png model [view...] [name=value...]
   folder=DIR  where single pictures and temporary files go (default: beside out.png)      size=960x600  samples=24
   raw=FILE    another raw mesh than data/raw/vehicles/mesh/<model>.raw, for example one written by unpack.mjs from the finished files
-  riders=1    the people of riders.mjs                 hooks=0  the glass as it is without hooks/
+  riders=1    the people of riders.mjs                 hooks=0  the glass as it is without hooks/     parked=1  fog and runs of dirt
   sun=el,az   degrees, az 0 is behind the camera of 'rq'   light=day|low|over|night     wet=0..1   exposure=stops
   mud dust blood burnt fade rust paint=7d1f1b second=... head tail brake turn reverse=0..1   plate=0..15
   open=hood:1.1,doorFL:.6   gone=bumperF,glassBL   crack=glassWS:.6:x:y:z   dents=x:y:z:r,...   steer=-1..1   lod=0|1 shows only the chunks of that detail
@@ -61,7 +61,7 @@ if os.path.exists(f'{here}/hooks/paint.json'): finish.update(json.load(open(f'{h
 own = finish.get(name, [[0x5a6470, 0x5a6470, .3, .4, .15]])[int(num('finish', 0))]
 paint, second = [int(opt[k], 16) if k in opt else own[i] for i, k in enumerate(('paint', 'second'))]
 row = dict(metallic=own[2], fade=num('fade', own[3]), rusty=num('rust', own[4]), mud=num('mud', .25), dusty=num('dust', .35), gore=num('blood', 0), burnt=num('burnt', 0), head=num('head', 0), tail=num('tail', num('head', 0) * .45), brake=num('brake', 0), turn=num('turn', 0), reverse=num('reverse', 0),
-           number=num('plate', 4), cabin=num('cabin', 0), tinted=num('tint', .25 if num('hooks', 1) < 1 else .08 if name == 'pickup' else .25), wetness=num('wet', 0), hooks=num('hooks', 1))
+           number=num('plate', 4), cabin=num('cabin', 0), tinted=num('tint', .25 if num('hooks', 1) < 1 else .08 if name == 'pickup' else .25), wetness=num('wet', 0), hooks=num('hooks', 1), parked=num('parked', 0))
 
 
 def material(mat, part):

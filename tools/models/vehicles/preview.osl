@@ -3,6 +3,13 @@
 // The wrap option of texture() does nothing in Cycles, so repeat by hand.
 color tile(string file, float s, float t) { return texture(file, s - floor(s), t - floor(t)); }
 
+// hooks/04-weather.patch: rain standing in beads. Returns how much, and how far up in one.
+void beads(float x, float y, float size, output float there, output float where) {
+  float gx = x * size, gy = y * size, h = sin(floor(gx) * 127.1 + floor(gy) * 311.7) * 43758.5; h -= floor(h);
+  float a = h * 91.7, b = h * 37.3, ox = gx - floor(gx) - (a - floor(a)) * .5 - .25, oy = gy - floor(gy) - (b - floor(b)) * .5 - .25, r = h * .3;
+  there = (1 - smoothstep(r * .6, r, hypot(ox, oy))) * smoothstep(.4, .45, h); where = oy / max(r, .05);
+}
+
 shader preview(
   string detail = "", string decals = "", string wood = "", string crackmap = "",
   float mat = 0, color base = 0.5, float baserough = 0.5, float basemetal = 0,
@@ -10,7 +17,7 @@ shader preview(
   color paint = 0.5, float fade = 0, color second = 0.5, float rusty = 0,
   float mud = 0, float dusty = 0, float gore = 0, float burnt = 0,
   float head = 0, float high = 0, float tail = 0, float brake = 0, float turn = 0, float reverse = 0, float number = 0, float cabin = 0, float metallic = 0, float tinted = 0.25,
-  float wetness = 0, float snow = 0, float pane = 0, float hooks = 1, float broken_left = 0, float broken_right = 0,
+  float wetness = 0, float snow = 0, float pane = 0, float hooks = 1, float broken_left = 0, float broken_right = 0, float parked = 0,
   output color C = 0, output float Rough = 0.5, output float Metal = 0, output float Height = 0, output color Glow = 0, output float Alpha = 1)
 {
   // Order of MATS in lib.py
@@ -45,6 +52,12 @@ shader preview(
     color web = tile(crackmap, clamp(dx / 1.25 + .5, .002, .998), 1 - clamp(dy / 1.25 + .5, .002, .998)), crumbs = tile(crackmap, dx * 2.6, 1 - dy * 2.6);
     float lines = isPane ? max(web[0] * smoothstep(0, .35, broken), crumbs[1] * smoothstep(.45, .8, broken) * .75) : 0;
     tint = mix(tint, color(.5, .55, .55), lines); alpha = max(alpha, lines * .8);
+    if (hooks > .5 && isPane) {
+      float luck = rusty * 57.3 + number * .37; luck -= floor(luck); color runs = tile(detail, fu * 2.3, 1 - fv * .13);
+      float fogged = parked * clamp(smoothstep(.62, .95, luck + wetness * .35) * (1 - smoothstep(.5, .68, runs[0]) * .7) * (w2[0] * .6 + .55), 0, 1) * (broken < .3) * (burnt < .3);
+      tint = mix(tint, color(.36, .39, .41), fogged); alpha = max(alpha, fogged * .82);
+      float b, w; beads(fu, fv, 74, b, w); b *= smoothstep(.1, .5, wetness); tint = mix(tint, mix(color(.32, .36, .4), color(.012), smoothstep(-.5, .6, w)), b); alpha = max(alpha, b * .6);
+    }
     float bl = smoothstep(0, .06, gore * .8 - (n2[0] * .55 + w2[0] * .45) - .08) * (rest[2] < 0);
     tint = mix(tint, color(.12, .005, .004), bl); alpha = max(alpha, bl * .85);
     C = tint; Alpha = clamp(alpha, 0, 1); Rough = mix(.045, .6, film) + lines * .25; Glow = lampGlow * .75; Metal = 0; Height = 0;
@@ -77,6 +90,7 @@ shader preview(
   else if (isIron) { height = near[1] * .001; c *= near[0] * .6 + .7; }
   float dust = clamp(dusty * (smoothstep(-.1, .9, up) * .5 + low * .75 + .1) * (wide[0] * .7 + .5) * (near[0] * .3 + .85), 0, .85);
   c = mix(c, color(.27, .218, .15), dust * .78); rough = mix(rough, .86, dust); metal *= 1 - dust * .85;
+  if (hooks > .5 && parked > .5 && m < 2) { color runs = tile(detail, fu * 1.9, 1 - fv * .09); float l = smoothstep(.42, .72, runs[0]) * (1 - fabs(up)) * (1 - fabs(up)) * dusty * .6; c = mix(c, color(.12, .1, .075), l); rough = mix(rough, .8, l); }
   float splash = mud * 1.25 - rest[1] * .72 + wide[0] * .5 + near[0] * .32 - .42, mudd = mud > .01 ? smoothstep(0, .16, splash) : 0;
   c = mix(c, color(.105, .07, .041) * (near[1] * .5 + .75), mudd * .94); rough = mix(rough, .9, mudd); metal *= 1 - mudd; height += mudd * near[1] * .001;
   float fr = (1 - smoothstep(-2.0, -.6, rest[2])) * .6 + .32, g = gore * fr * ((1 - smoothstep(.7, 1.75, rest[1])) * .6 + .4), blood = smoothstep(0, .07, g - (near[0] * .5 + wide[0] * .5) * .9 - .03);
@@ -86,6 +100,7 @@ shader preview(
   float outside = smoothstep(.35, .75, ao), dry = isSoft || m == 11;
   float wet = dry ? 0 : clamp(wetness * outside * (smoothstep(-.6, .6, up) * .5 + wide[1] * .3 + .25), 0, 1);
   c *= mix(1, mix(.86, .6, smoothstep(.35, .9, rough)), wet); rough = mix(rough, rough * .3 + .03, wet);
+  if (hooks > .5 && m < 2) { float b, w; beads(fu, fv, 62, b, w); b *= smoothstep(.1, .5, wetness) * outside; height += b * .0016; rough = mix(rough, .06, b); }
   Glow += lampGlow * (1 - max(mudd, ash)); if (m == 11 || m == 8 || m == 9 || m == 10) Glow += c * cabin * ao * .3;
   C = c * (ao * .45 + .55); Rough = clamp(rough, .05, 1); Metal = metal; Height = height;
 }

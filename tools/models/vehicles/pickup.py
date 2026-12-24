@@ -109,14 +109,14 @@ class Pickup(Car):
             a, b = rim[i], rim[(i + 1) % k]; d = (c - (a + b) / 2) * rng.uniform(.12, .5); b_ = len(V); V += [a, b, (a + b) / 2 + d + (b - a) * rng.uniform(-.4, .4)]; T.append([b_, b_ + 1, b_ + 2])
         if V: N = np.tile(unit(A(n).mean(0)), (len(V), 1)); self.m.add(A(V) - N * .007, N, T, mat, part, mirror=True, detail=2)
 
-    def reflector(self, c, w, h, deep, face, part, mirror=True, n=9):
+    def reflector(self, c, w, h, deep, face, part, mirror=True, n=9, mat='reflector'):
         """A pressed bowl with a rectangular mouth. face is where it looks: -1 forward, 1 back."""
         u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n), indexing='ij'); d = deep * (1 - .42 * u ** 2 - .42 * v ** 2)
-        P = np.stack([c[0] + u * w, c[1] + v * h, c[2] - face * d], -1); N = gradnormal(P, [0, 0, face]); self.m.grid(P, N, 'reflector', part, mirror=mirror, detail=1)
+        P = np.stack([c[0] + u * w, c[1] + v * h, c[2] - face * d], -1); N = gradnormal(P, [0, 0, face]); self.m.grid(P, N, mat, part, mirror=mirror, detail=1)
         for a, b, o in (((-1, -1), (1, -1), (0, 1, 0)), ((-1, 1), (1, 1), (0, -1, 0)), ((-1, -1), (-1, 1), (1, 0, 0)), ((1, -1), (1, 1), (-1, 0, 0))):  # walls from the bowl to the glass
             t = np.linspace(0, 1, n)[:, None]; q = A(a) + (A(b) - A(a)) * t; dd = deep * (1 - .42 * q[:, 0] ** 2 - .42 * q[:, 1] ** 2)
             W = np.stack([np.c_[c[0] + q[:, 0] * w, c[1] + q[:, 1] * h, np.full(n, c[2])], np.c_[c[0] + q[:, 0] * w, c[1] + q[:, 1] * h, c[2] - face * dd]], 1)
-            self.m.grid(W, np.tile(A(o, ), (n, 2, 1)), 'reflector', part, mirror=mirror, detail=1)
+            self.m.grid(W, np.tile(A(o, ), (n, 2, 1)), mat, part, mirror=mirror, detail=1)
 
     def bulb(self, c, face, r, mat, part, edge=0.0, mirror=True, shield=False):
         c = A(c); k = len(self.m.chunks)
@@ -136,7 +136,7 @@ class Pickup(Car):
             # Two bowls in one housing: dipped beam outside with its cap, high beam inside, the wall between them.
             zb = q0[2] + .016; mid = q0[0] + (q1[0] - q0[0]) * .5; cy = (q0[1] + q1[1]) / 2; h = (q1[1] - q0[1]) / 2 - .012
             for x0, x1, high in ((q0[0] + .012, mid - .004, 1), (mid + .004, q1[0] - .012, 0)):
-                c = [(x0 + x1) / 2, cy, zb]; self.reflector(c, (x1 - x0) / 2, h, .095, -1, part); self.bulb([c[0], cy, zb + .078], -1, .0115, 'bulbHead', pane, float(high), shield=not high)
+                c = [(x0 + x1) / 2, cy, zb]; self.reflector(c, (x1 - x0) / 2, h, .095, -1, pane); self.reflector([c[0], cy, zb + .004], (x1 - x0) / 2 + .003, h + .003, .1, -1, part, n=4, mat='under'); self.bulb([c[0], cy, zb + .078], -1, .0115, 'bulbHead', pane, float(high), shield=not high)
             m.box([mid, cy, zb + .03], [.005, h, .034], 'reflector', part, r=.003, mirror=True, detail=1)
             self.lens(span, lens, pane, 17, normal=s.normal, off=-.001)
             # A seam in the glass between the two and a moulded frame, as on real sealed units.
@@ -278,12 +278,13 @@ class Pickup(Car):
         at = lambda u: np.c_[np.interp(u * L[-1], L, path[:, 0]), np.interp(u * L[-1], L, path[:, 1])]; inner = lambda p, d: p - np.c_[np.where(p[:, 0] > x0 + .001, d * .9, 0) * np.clip((p[:, 0] - x0) / .04, 0, 1), np.full(len(p), d) * np.clip((p[:, 1] - lz) / .04, 0, 1)]
         cut = [y0, y0 + .07, y0 + .135, y0 + .215, y1]; kinds = [('lensClear', 'bulbReverse', 0.0), ('lensAmber', 'bulbTurn', 0.0), ('lensRed', 'bulbTail', 1.0), ('lensRed', 'bulbTail', 0.0)]; u = np.linspace(0, 1, 12)
         for (lo, hi), (glass, lit, e) in zip(zip(cut[:-1], cut[1:]), kinds):
-            q = at(u); b = inner(q, .055); col = lambda p, y: np.c_[p[:, 0], np.full(len(p), y), p[:, 1]]; mid = unit(np.c_[q[:, 0] - b[:, 0], np.zeros(12), q[:, 1] - b[:, 1]] + 1e-6)
-            m.grid(np.stack([col(b, lo + .006), col(b, (lo + hi) / 2) - mid * .008, col(b, hi - .006)], 1), np.stack([unit(mid + [0, .5, 0]), mid, unit(mid - [0, .5, 0])], 1), 'reflector', mirror=True, detail=1)
-            for y, sy in ((lo + .003, 1), (hi - .003, -1)): m.grid(np.stack([col(q, y), col(b, y)], 1), np.tile([0., sy, 0], (12, 2, 1)), 'reflector', mirror=True, detail=1)
+            q = at(u); b = inner(q, .055); dark = inner(q, .061); col = lambda p, y: np.c_[p[:, 0], np.full(len(p), y), p[:, 1]]; mid = unit(np.c_[q[:, 0] - b[:, 0], np.zeros(12), q[:, 1] - b[:, 1]] + 1e-6)
+            m.grid(np.stack([col(b, lo + .006), col(b, (lo + hi) / 2) - mid * .008, col(b, hi - .006)], 1), np.stack([unit(mid + [0, .5, 0]), mid, unit(mid - [0, .5, 0])], 1), 'reflector', pane, mirror=True, detail=1)
+            m.grid(np.stack([col(dark, lo), col(dark, hi)], 1), np.stack([mid, mid], 1), 'under', mirror=True, detail=1)  # what is left when it is broken
+            for y, sy in ((lo + .003, 1), (hi - .003, -1)): m.grid(np.stack([col(q, y), col(b, y)], 1), np.tile([0., sy, 0], (12, 2, 1)), 'reflector', pane, mirror=True, detail=1)
             self.bulb([(x0 + x1) / 2 + .004, (lo + hi) / 2, zt - .048], 1, .0105, lit, pane, e)
             self.lens(lambda a_, v: np.c_[at(a_)[:, 0], lo + .003 + (hi - lo - .006) * v, at(a_)[:, 1]], glass, pane, 14, .36, edge=e, normal=lambda P: unit(np.c_[np.clip((P[:, 0] - (x1 - r)) / r, 0, 1), np.zeros(len(P)), np.clip((P[:, 2] - (zt + .004 - r)) / r, 0, 1)] + 1e-6))
-        ring = np.vstack([np.c_[at(u)[:, 0], np.full(12, y0 + .004), at(u)[:, 1]], np.c_[at(u)[:, 0], np.full(12, y1 - .004), at(u)[:, 1]][::-1]]); self.shards(ring, np.tile([.5, 0, .5], (24, 1)), 'lensRed', 'body')
+        ring = np.vstack([np.c_[at(u)[:, 0], np.full(12, cut[2] + .004), at(u)[:, 1]], np.c_[at(u)[:, 0], np.full(12, y1 - .004), at(u)[:, 1]][::-1]]); self.shards(ring, np.tile([.5, 0, .5], (24, 1)), 'lensRed', 'body')
         edge = at(np.linspace(0, 1, 14)); up = unit(np.c_[np.clip((edge[:, 0] - (x1 - r)) / r, 0, 1), np.zeros(14), np.clip((edge[:, 1] - (zt + .004 - r)) / r, 0, 1)] + 1e-6)
         for y in cut: w = .006 if y in (y0, y1) else .0025; m.sweep(np.c_[edge[:, 0], np.full(14, y), edge[:, 1]] + up * .0005, [(-w, -.01), (w, -.01), (w * .7, .003), (-w * .7, .003)], 'trim', up=up, mirror=True, detail=1)
         for q, n in (((x0, zt + .004), (0, 0, 1)), ((x1, lz), (1, 0, 0))): m.sweep([(q[0], y0 - .005, q[1]), (q[0], y1 + .005, q[1])], [(-.006, -.05), (.006, -.05), (.004, .003), (-.004, .003)], 'trim', up=n, mirror=True, detail=1)

@@ -12,8 +12,10 @@ import { loadRig } from '../../characters/players/whole.ts';
 const FOLDER = 'assets/built/characters/players', WHO = ['raghav', 'aadin', 'dhruv', 'mohit'];
 interface Kind { name: string; vertices: number; position: number; normal: number; color: number; skinIndex: number; skinWeight: number; levels: [number, number][][] }
 
-export function seatAll(kind: SpecId, steer = 0, only: number[] | null = null): string[] {
-  const rig = loadRig(FOLDER, []), spec = SPECS[kind], said: string[] = [], chunks: { pos: Float32Array; nrm: Float32Array; tri: Uint32Array; mat: number }[] = [];
+/** lower drops everybody who sits in the cab by that much, to try a seat height before it is in specs.ts. */
+export function seatAll(kind: SpecId, steer = 0, only: number[] | null = null, lower = 0, name: string = kind): string[] {
+  const rig = loadRig(FOLDER, []), spec = structuredClone(SPECS[kind]), said: string[] = [], chunks: { pos: Float32Array; nrm: Float32Array; tri: Uint32Array; mat: number }[] = [];
+  if (lower) for (const s of spec.seats) if (s.door) { s.hip[1] -= lower; if (s.name !== 'driver') s.hands.forEach((h) => { h[1] -= lower; }); s.feet.forEach((f) => { f[1] -= lower; }); }
   spec.seats.forEach((seat, i) => {
     if (only && !only.includes(i)) return;
     const id = WHO[i % 4], stand = seat.pose === 'stand', turn = steer * -1.1, { center, tilt } = spec.steering;
@@ -42,6 +44,6 @@ export function seatAll(kind: SpecId, steer = 0, only: number[] | null = null): 
   const mats = ['riderCloth', 'riderSkin', 'riderHair', 'riderGlass'], head = Buffer.from(JSON.stringify({ name: `${kind}-riders`, mats, parts: [{ name: 'body' }], meta: {}, chunks: chunks.map((c) => ({ v: c.pos.length / 3, t: c.tri.length / 3, mat: c.mat, part: 0, detail: 0 })) })), pad = Buffer.alloc((4 - (head.length % 4)) % 4, 32), size = Buffer.alloc(4); size.writeUInt32LE(head.length + pad.length);
   const out: Buffer[] = [size, head, pad];
   for (const c of chunks) { const n = c.pos.length / 3, v = new Float32Array(n * 10); for (let i = 0; i < n; i++) { v.set(c.pos.subarray(i * 3, i * 3 + 3), i * 10); v.set(c.nrm.subarray(i * 3, i * 3 + 3), i * 10 + 3); v[i * 10 + 8] = 1; } out.push(Buffer.from(v.buffer), Buffer.from(c.tri.buffer)); }
-  mkdirSync('data/raw/vehicles/riders', { recursive: true }); writeFileSync(`data/raw/vehicles/riders/${kind}.raw`, Buffer.concat(out));
+  mkdirSync('data/raw/vehicles/riders', { recursive: true }); writeFileSync(`data/raw/vehicles/riders/${name}.raw`, Buffer.concat(out));
   return said;
 }
