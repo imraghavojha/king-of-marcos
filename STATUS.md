@@ -1,5 +1,5 @@
 state: ready
-step: Live Oak, Freeman, the physical plant, the east chill plant, tennis and the pump house with its sheds (`tools/city/heroes/river-pump-house`) are finished; now building the round tank
+step: Live Oak, Freeman, the physical plant, the east chill plant, tennis, the pump house and the round tank (`tools/city/heroes/river-round-tank`) are finished; now building the Jowers annexes and the boiler house
 ## Take over
 - `tools/city/heroes/river-live-oak` with `tools/city/heroes/river-kit` (the shared parts and `fall.ts`, the collapse test). Run `python3 tools/city/heroes/river-live-oak/model.py`, then compile.
 - `tools/city/heroes/river-freeman`: `python3 tools/city/heroes/river-freeman/model.py`, then compile.
@@ -7,6 +7,7 @@ step: Live Oak, Freeman, the physical plant, the east chill plant, tennis and th
 - `tools/city/heroes/river-east-plant`: `python3 tools/city/heroes/river-east-plant/model.py`, then compile.
 - `tools/city/heroes/river-tennis` (hall, changing rooms, eight courts, two shelters): `python3 tools/city/heroes/river-tennis/model.py`, then compile.
 - `tools/city/heroes/river-pump-house` (pump house, tool shed, canoe shed, boathouse): `python3 tools/city/heroes/river-pump-house/model.py`, then compile.
+- `tools/city/heroes/river-round-tank`: `python3 tools/city/heroes/river-round-tank/model.py`, then compile.
 ## Tested
 - `tools/cloud/setup.sh`: Ready after 118 s (types, sim tests, lab 01).
 - Live Oak: staged; 11 routes walked with the game's movement; every place reached with and without the army (three rooms have one easy door: booth, editing, costume room); no hole to the sky from indoors (1 ray of 178,000); 560 single walls, posts and floors taken out one at a time, worst case 7 panels fall; rows of posts bring the roof down. 34,650 triangles outside, 68,851 inside, far 202, 899 panels. Seen only in a preview without the game's light.
@@ -15,6 +16,7 @@ step: Live Oak, Freeman, the physical plant, the east chill plant, tennis and th
 - East chill plant: staged; 13 routes walked; every place reached with and without the army (the niche of the tunnel and the shed's cellar count as one way); 313 single losses, worst case 5 panels fall; the eleven columns bring the roof down; 9 rays of 31,500 reach the sky. 17,487 triangles outside, 44,816 inside, far 160, 634 panels. Seen only in a preview without the game's light.
 - Tennis: staged; 14 routes walked; every place within 14 m of the houses reached with and without the army, the southern courts by walks; 633 single losses, worst case 6 pieces fall; four rows bring roof, gallery or walkway down; 3 rays of 39,200 reach the sky. 37,261 triangles outside, 51,832 inside, far 122, 1139 panels. Seen only in a preview without the game's light.
 - Pump house: staged; 10 routes walked; every place reached by at least two ways with and without the army; 313 single losses, worst case one more piece falls; three rows bring down loft, shed roof or house roof; 15 rays of 21,700 reach the sky along the eaves. 9,096 triangles outside, 19,895 inside, far 80, 427 panels.
+- Round tank: staged; 6 routes walked; every place reached by at least two ways with and without the army; 179 single losses, worst case the scaffold deck and its rails; four rows bring down roof, gangway or scaffold; 179 rays of 17,500 reach the sky, through the roof plate that is off on purpose. 11,982 triangles outside, 19,400 inside, far 354, 373 panels.
 ## Pictures, please
 - river-live-oak 1, glass corner from the east: camera 201.2, -33.2, -145.2, target 190.0, -31.7, -166.5
 - river-live-oak 2, road front: camera 158.3, -32.2, -150.7, target 173.6, -31.2, -168.4
@@ -52,7 +54,13 @@ step: Live Oak, Freeman, the physical plant, the east chill plant, tennis and th
 - river-pump-house 4, boathouse: camera 447.7, -35.0, -181.8, target 438.4, -36.0, -183.5
 - river-pump-house 5, pit and loft (indoors): camera 376.6, -34.1, -176.6, target 386.5, -34.4, -175.3
 - river-pump-house 6, from the tunnel into the pit (indoors): camera 388.1, -37.8, -181.4, target 382.2, -38.2, -175.1
+- river-round-tank 1, name over the courts: camera 300.7, -15.2, -262.8, target 332.2, -18.2, -273.0
+- river-round-tank 2, yard with the round stair: camera 322.5, -16.2, -308.5, target 329.0, -18.2, -279.5
+- river-round-tank 3, west steps: camera 322.8, -19.2, -246.0, target 331.7, -19.2, -269.0
+- river-round-tank 4, lookout: camera 337.9, -11.2, -286.4, target 330.5, -12.4, -275.2
+- river-round-tank 5, the drum, new half to old half (indoors): camera 343.9, -20.1, -285.7, target 326.0, -19.2, -271.8
+- river-round-tank 6, on the gangway (indoors): camera 331.8, -14.4, -273.1, target 336.4, -19.2, -282.6
 ## Needs from others
 - `content/names.ts`: `'LIVE OAK': 'LIVE OAT'` and `'FREEMAN': 'FREEMEN'`. The signs already read LIVE OAT HALL and FREEMEN.
 ## Open
-Round tank, Jowers annexes.
+Jowers annexes.
