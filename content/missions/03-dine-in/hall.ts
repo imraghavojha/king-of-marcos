@@ -1,5 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
@@ -223,9 +223,10 @@ export function van(c: C) {
   }
   v.route = [way[i]];
   v.waypoint = 0;
-  // Nobody is run over by a cook.
+  // Nobody is run over by a cook. Whoever only stands beside her does not hold her up.
+  const turn = 2 * Math.atan2(v.rotation[1], v.rotation[3]), ahead = (p: PlayerState) => { const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], f = -x * Math.sin(turn) - z * Math.cos(turn), across = Math.abs(x * Math.cos(turn) - z * Math.sin(turn)); return f > 0 && f < 6.5 && across < 1.5; };
   // She says where to first, out of the window.
-  v.cruise = since(c, 'van/left') > 7.4 && !alive(c).some((p) => flat(p.position, v.position) < 3.6) ? 9 : 0;
+  v.cruise = since(c, 'van/left') > 7.4 && !alive(c).some(ahead) ? 9 : 0;
   if (!v.cruise) v.speed = 0;
 }
 

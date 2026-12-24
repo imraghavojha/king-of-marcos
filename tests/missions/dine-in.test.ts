@@ -955,10 +955,10 @@ test('ride: nobody sits in the family\u2019s car and waits, and the marker does 
   p.vehicle = old.id;
   stay(g, 0.2);
   assert.equal(p.vehicle, null);
-  // Beside the car the marker is ahead of it. Four steps back, and it is still there. Then it is the car again.
+  // Beside the car the marker is ahead of it. A few steps back, and it is still there. Then it is the car again.
   const away = (m: number): Vec3 => { const d = apart(old.position, own.position); return [own.position[0] + ((old.position[0] - own.position[0]) / d) * m, own.position[1], own.position[2] + ((old.position[2] - own.position[2]) / d) * m]; };
   const far = (m: number) => { stay(g, 0.3, [away(m)], 0, () => (p.health = 100)); return apart(heading(ctx(g)), own.position); };
-  assert.ok(far(16) < 1 && far(6) > 60 && far(15) > 60 && far(-27) < 1);
+  assert.ok(far(16) < 1 && far(7) < 1 && far(3) > 60 && far(10) > 60 && far(-14) < 1);
 });
 test('ride: in the dark they go back to her, and it does not end there', () => {
   const g = start();
@@ -1138,6 +1138,34 @@ test('lane: it runs, take that one, and where to: one after the other, and only 
   }
   const id = (x: object) => (x as { line: string }).line, two = at0[id(lines.van2)], three = at0[id(lines.van3)];
   assert.ok(two > 1 && three - two > 3.5 && left > three, [two, three, left].join(' '));
+});
+
+test('house: whoever shoots the wooden counter does not bring the rest of the roof down on anybody', () => {
+  const g = fight(), w = g.world, base = w.panelBase(1965)!, roof = () => [48, 49, 50, 51, 53, 54, 59].filter((i) => w.hp[base + i] > 0).length, was = roof();
+  assert.ok(was > 4);
+  for (const i of [36, 37, 200, 202, 206, 215, 216, 218, 219]) if (w.hp[base + i] > 0) w.damage(g, base + i, 900, [0, 0, 1], w.boxes[base + i].panel.center);
+  stay(g, 3, [room(2.5, -4)]);
+  assert.equal(roof(), was);
+});
+test('ride: her van drives off although somebody stands beside it, but over nobody, and the marker waits at the car', () => {
+  const run = (forward: number, right: number) => {
+    const g = start(2);
+    g.tick();
+    act(g, 'lane');
+    const van = car(g, 'van'), from = [...van.position] as Vec3, turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]);
+    g.s.counters['van/go'] = g.s.time;
+    const spot: Vec3 = [from[0] - Math.sin(turn) * forward + Math.cos(turn) * right, from[1], from[2] - Math.cos(turn) * forward - Math.sin(turn) * right];
+    stay(g, 13, [spot, spot]);
+    return { g, gone: apart(van.position, from) };
+  };
+  const beside = run(0, 1.9);
+  assert.ok(beside.gone > 4, `beside ${beside.gone}`);
+  assert.ok(run(4, 0).gone < 1);
+  const { g } = beside, c = car(g).position;
+  assert.equal(g.runtime.id, 'ride');
+  // One of them comes past. The marker does not run ahead of the other for that.
+  stay(g, 1, [[c[0] + 7, c[1], c[2]], [c[0] + 30, c[1], c[2] + 5]]);
+  assert.ok(apart(heading(ctx(g)), c) < 1);
 });
 
 // ---- One mouth

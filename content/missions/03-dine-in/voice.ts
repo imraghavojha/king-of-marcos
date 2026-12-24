@@ -56,7 +56,7 @@ function scene(c: C) {
 function say(c: C, key: string) {
   const [speaker, line] = key.split('|');
   c.counters['mouth/until'] = c.tick + Math.round((needs(line) + BREATH) * 30);
-  host(c).events.push({ type: 'line', speaker, id: line });
+  host(c).events.push({ type: 'line', speaker, id: line, ...(MUST.has(key) && { must: true }) });
 }
 /** Last in every tick of an act: takes what everybody has wanted to say in it, and lets one of them speak. */
 export function mouth(c: C) {
