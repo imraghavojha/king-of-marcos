@@ -7,6 +7,7 @@ import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { SPECS, type Seat } from '../../vehicles/specs.ts';
 import { vehicles } from '../../vehicles/api.ts';
 import { Animator, SEATED, type GunMotion, type Shown } from './animator.ts';
+import { bodies } from './api.ts';
 import { Breath } from './breath.ts';
 import { loadPerson, loadShared, type Person, type Shared } from './data.ts';
 import { personMaterials, type PersonMaterials } from './material.ts';
@@ -110,7 +111,7 @@ export class Body {
 }
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
-  const bodies = new Map<number, Body>(), people = new Map<CharacterId, Promise<Person>>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
+  const people = new Map<CharacterId, Promise<Person>>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
   const person = (ctx: ClientContext, id: CharacterId) => { let p = people.get(id); if (!p) people.set(id, p = loadPerson(ctx.assets, id).catch(() => loadPerson(ctx.assets, 'raghav'))); return p; };
   const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const who = await person(ctx, p.character); bodies.set(p.id, new Body(p.id, p, who, shared, rig, ctx)); waiting.delete(p.id); } catch (error) { console.error(error); } };
   return {

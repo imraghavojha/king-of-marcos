@@ -41,7 +41,8 @@ export async function openingAssets(root: string, paths: string[], files: Map<st
   if (paths.includes('audio/sfx.bin') && paths.includes('audio/sounds.json')) {
     const manifest: SoundManifest = JSON.parse((await bytes('audio/sounds.json')).toString()), data = await bytes('audio/sfx.bin');
     const banks: Buffer[][] = [[],[]], sizes = [0,0];
-    const quick = /^(gun\.(pistol|huntingRifle|pumpShotgun)|mech\.(pistol|huntingRifle|pumpShotgun)|imp\.|tail\.|break\.|foot\.|body\.|player\.|bolt\.|plate\.|ricochet|crowd\.fight|volley\.|bow\.|crossbow\.|blade\.swing|shield\.hit|arrow\.pass|shell\.|land|blast\.|mail\.move|wind\.|room\.)/;
+    // Everything that audio/engine.ts has ready before the game may start, or a first visit hears it late.
+    const quick = /^(gun\.(pistol|huntingRifle|pumpShotgun)|mech\.(pistol|huntingRifle|pumpShotgun)|imp\.|tail\.|break\.|foot\.|body\.|player\.|bolt\.|plate\.|ricochet|crowd\.fight|volley\.|bow\.|crossbow\.|blade\.swing|shield\.hit|arrow\.pass|shell\.|land|blast\.|mail\.move|wind\.|room\.|film\.|special\.|horn\.(orsola|household)$)/;
     for (const [name, entry] of Object.entries(manifest.sfx)) {
       const bank = quick.test(name) ? 0 : 1;
       if (bank) entry.extra = true;

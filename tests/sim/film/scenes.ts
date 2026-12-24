@@ -15,7 +15,18 @@ export const groups: { units: UnitId[]; pose?: 'guard' | 'talk' }[] = [
   { units: ['knight', 'knight', 'spearman', 'spearman', 'spearman', 'spearman', 'levy', 'levy', 'levy', 'levy'] },
   { units: ['cavalry', 'cavalry', 'dog', 'dog', 'levy', 'levy', 'levy', 'levy'] },
 ];
-export function scene(place: keyof typeof places, spots: Vec3[][]): Mission {
+const many = (unit: UnitId, n: number) => Array<UnitId>(n).fill(unit);
+/** A hundred and fifty. One officer for every twenty or thirty. */
+export const host: typeof groups = [
+  { units: ['sergeant', ...many('manAtArms', 9), ...many('spearman', 9)], pose: 'guard' },
+  { units: ['bearer', ...many('levy', 20), 'priest', ...many('penitent', 3)], pose: 'talk' },
+  { units: ['sergeant', ...many('levy', 14), ...many('spearman', 10)] },
+  { units: ['bearer', ...many('knight', 5), ...many('manAtArms', 8), ...many('levy', 10)] },
+  { units: ['sergeant', ...many('crossbowman', 5), ...many('levy', 12), 'drummer'] },
+  { units: [...many('cavalry', 3), ...many('dog', 3), ...many('levy', 12), 'bearer', ...many('spearman', 6)] },
+  { units: [...many('levy', 14), 'sergeant', ...many('penitent', 3)] },
+];
+export function scene(place: keyof typeof places, spots: Vec3[][], men = groups): Mission {
   const { mission, start, yaw, hour, contingent, day } = places[place];
   return {
     id: mission, day, start, yaw, contingent,
@@ -24,9 +35,9 @@ export function scene(place: keyof typeof places, spots: Vec3[][]): Mission {
     setup: [{ weather: 'clear', hour }],
     objectives: [{
       id: 'fight', kind: 'survive', seconds: 100000,
-      start: groups.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
+      start: men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
       // He can be hurt, and shows it, but he lives to the end of the film.
-      update(ctx) { for (const p of ctx.players) { if (p.health > 0) p.health = Math.max(p.health, 62); p.reserve = 120; } },
+      update(ctx) { for (const p of ctx.players) { if (p.health > 0) p.health = Math.max(p.health, 50); p.reserve = 120; } },
     }],
   };
 }

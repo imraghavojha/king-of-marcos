@@ -3,6 +3,7 @@ import type { CityIndex, CompiledBuilding, GroundCut } from '../../shared/city.t
 import { cutGround, INDEX_PATH, loadCityTile, tilePath } from '../../shared/city-load.ts';
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
+import { Course } from '../../shared/course.ts';
 import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Mission } from '../../sim/mission.ts';
@@ -49,6 +50,7 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   if (field) cutGround(field, cuts);
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
+  if (mission.course) world.course = new Course(mission.course);
   undamaged.set(world, world.hp.slice());
   return { mission, cityIndex: index, ground, tiles, parked, cuts, world };
 }
@@ -71,6 +73,11 @@ export function worldQuery(world: World): WorldQuery {
     raycast(origin, direction, maxDistance) {
       const hit = world.ray(...origin, ...direction, maxDistance), wall = world.distance, normal: Vec3 = [...world.normal];
       const ground = world.terrainRay(origin, direction, maxDistance), distance = Math.min(wall, ground);
+      const piece = world.course?.ray(...origin, ...direction, Math.min(distance, maxDistance)) ?? -1;
+      if (piece >= 0) {
+        const { distance: d, normal, surface } = world.course!;
+        return { point: [origin[0] + direction[0] * d, origin[1] + direction[1] * d, origin[2] + direction[2] * d], normal: [...normal] as Vec3, distance: d, surface, building: -1, panel: -1 };
+      }
       const car = world.lot?.ray(...origin, ...direction, Math.min(distance, maxDistance));
       if (car) {
         const d = world.lot!.distance;

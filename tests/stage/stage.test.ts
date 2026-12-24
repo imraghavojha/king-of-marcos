@@ -5,10 +5,13 @@ import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
 import type { Snapshot, SimEvent, Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import { Timeline, type Frame } from '../../src/client/stage/score.ts';
-import { scores } from '../../src/client/stage/missions.ts';
+import { SCORES } from '../../src/client/stage/missions.ts';
+
 import { common } from '../../src/client/stage/common.ts';
 import { wardrobe, performer } from '../../src/client/stage/people.ts';
 import { onStageLine, publish, locate, type Speech } from '../../src/client/stage/lines.ts';
+
+const scores = Object.fromEntries(await Promise.all(Object.entries(SCORES).map(async ([id, load]) => [id, await load()] as const)));
 
 function snapshot(m: Mission, id: string, phase = '', progress = 0): Snapshot {
   const props = m.props?.map((p) => ({
@@ -204,9 +207,8 @@ test('cue results rejoin at the moving rooftop knot and leave on release', () =>
   assert.deepEqual(read(t, m, s).notes, joined.notes);
 });
 
-test('explicit theatre and courthouse phases stop when players act', () => {
+test('explicit courthouse phases stop when players act', () => {
   for (const [index, phase, roles] of [
-    [7, 'play', ['herald', 'player-1', 'player1']],
     [9, 'trial', ['judge', 'witness']],
   ] as const) {
     const marks = ['lectern', 'house', 'trapEast', 'trapWest', 'bench', 'refuge', 'witness'];
@@ -303,7 +305,6 @@ test('named army direction follows encounter and leaves combat poses alone', asy
   const { BOSSES } = await import('../../src/shared/look.ts');
   for (const [index, phase, speaker, gesture] of [
     [2, 'supper', 'quartermaster', 'sit'],
-    [7, 'play', 'herald', 'talk'],
     [9, 'trial', 'pilgrimCaptain', 'sit'],
     [14, 'king/guard', 'king', 'guard'],
   ] as const) {
@@ -512,17 +513,6 @@ test('Alkek pull swings about one fixed point and the cut restores without a sec
   assert.ok(!keys(late).includes('rope') && !keys(late).includes('bellChain'));
   assert.ok(keys(late).includes('bronze'));
   assert.deepEqual(read(t, m, s, [cue(m, 'restore')]).notes, late.notes);
-});
-
-test('the studio restores the released jacket on the floor', () => {
-  const m = missions[7],
-    s = snapshot(m, 'Hold the studio'),
-    t = new Timeline();
-  const f = read(t, m, s);
-  const jacket = f.notes.find((n) => n.key === 'jacket')!;
-  assert.ok(jacket.position[1] - m.areas.actors.center[1] < 0.3);
-  assert.equal(f.notes.filter((n) => n.key.startsWith('captive')).length, 3);
-  assert.ok(!keys(f).includes('binding'));
 });
 
 test('set visibility follows wire edits and survives a reused map, omitted packet and checkpoint', async () => {

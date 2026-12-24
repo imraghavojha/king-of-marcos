@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
+import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { PlayerState, Vec3, VehicleId, WeaponId } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
@@ -36,6 +37,7 @@ export class ChaseCamera {
   private settle = 0.2;
   private sinceShot = 1;
   private streak = 0;
+  private swing = [0, 0];
   private trauma = 0;
   private time = 0;
 
@@ -83,8 +85,12 @@ export class ChaseCamera {
     const punch = kickCurve(this.sinceShot - dt, this.settle) * (0.35 + 0.65 * settings.shake), [shove, climb, cant] = this.blow;
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
     const jolt = this.trauma * this.trauma * settings.shake * 0.045, t = this.time * 31;
-    const yaw = this.yaw + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
-    const pitch = this.pitch + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
+    // The same swing the simulation gives the shots of somebody who hangs by one hand.
+    const swing = sway(player);
+    this.swing[0] = ease(this.swing[0], swing[0], 20, dt);
+    this.swing[1] = ease(this.swing[1], swing[1], 20, dt);
+    const yaw = this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
+    const pitch = this.pitch + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
 
     const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const pivot: Vec3 = [shown[0], this.floor + this.height, shown[2]];

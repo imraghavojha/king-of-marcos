@@ -58,6 +58,16 @@ MORE = {
      'flee': (['En arrière ! En ordre !', 'Protégez le roi !', 'Repliez-vous ! Vite !'], 'Fall back! In order!'),
      'calm': (['Le roi ne dort plus.', 'Tenez-vous droit.', 'Rien à signaler.', 'Qui va là ? Ah, c\'est toi.', 'On relève la garde à l\'aube.'], 'Nothing to report.')},
 }
+# Third pass: the mass in front of the player. `wait` is said low, between men who are afraid. `taunt` is thrown across the gap.
+# `heard`: somebody who suspects nothing hears a bottle or a telephone.
+MASS = {
+ P: {'wait': (['Aspettate. Aspettate.', 'State insieme, fratelli.', 'È solo. È un uomo solo.', 'Non guardarlo negli occhi.'], 'He is alone.'), 'taunt': (['Vieni fuori! Vieni!', 'Demonio! Torna all\'inferno!', 'Dio ti vede!'], 'God sees you!'), 'heard': (['Hai sentito?', 'Chi è là?', 'Vado io a vedere.'], 'Did you hear that?')},
+ B: {'wait': (['Warten. Noch nicht.', 'Er muss nachladen.', 'Wer geht zuerst? Ich nicht.', 'Schilde zusammen.'], 'Who goes first? Not me.'), 'taunt': (['Komm her, du Feigling!', 'Na los! Schieß doch!', 'Wir haben Zeit!'], 'We have time!'), 'heard': (['Was war das?', 'Hast du das gehört?', 'Ich seh mal nach.'], 'What was that?')},
+ O: {'wait': (['Attendez. Pas encore.', 'Il est rapide, celui-là.', 'Tenez les chevaux.', 'Il regarde ailleurs.'], 'Not yet.'), 'taunt': (['Sors de là ! Bats-toi !', 'Tu fuis comme un lièvre !', 'À découvert, lâche !'], 'Come out and fight!'), 'heard': (['Tu as entendu ?', 'Qui va là ?', 'Je vais voir.'], 'I will go and see.')},
+ G: {'wait': (['Piano. Piano.', 'Aspetta che ricarichi.', 'Guarda le mani, le mani.', 'Uno alla volta, no. Insieme.'], 'Watch his hands.'), 'taunt': (['Ti buttiamo giù la casa!', 'Esci, topo!', 'Quanti colpi ti restano?'], 'How many shots have you left?'), 'heard': (['Cos\'è stato?', 'Senti? Là dietro.', 'Vado a vedere.'], 'There, behind.')},
+ H: {'wait': (['Tenez la ligne.', 'Attendez l\'ordre.', 'Silence dans les rangs.', 'Il est à bout.'], 'Wait for the order.'), 'taunt': (['Rends-toi, au nom du roi !', 'Jette ton arme !', 'Tu es seul !'], 'You are alone!'), 'heard': (['Qu\'est-ce que c\'est ?', 'Vous avez entendu ?', 'Allez voir. Vite.'], 'Go and look.')},
+}
+for c, d in MASS.items(): ARMY[c][1].update(d)
 for c, d in MORE.items():
     for k, (ts, sub) in d.items():
         # Later takes continue the numbering, so earlier recordings keep their names.

@@ -1,5 +1,6 @@
 import { TICK_RATE } from '../../shared/constants.ts';
 import { eyeHeight } from '../../shared/movement.ts';
+import { noHand, oneHand } from '../../shared/stunts.ts';
 import { Button, type InputFrame, type SimEvent, type WeaponId } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { ClientContext } from '../core/context.ts';
@@ -59,9 +60,10 @@ export class Prediction {
     this.cooldown=this.cooldown>0?Math.max(-.999,this.cooldown-(frame.seq-this.seq)):0;
     this.seq=frame.seq;
     if (this.cooldown>0 || p.stance==='dead' || p.vehicle!==null && p.deck===undefined)return;
-    const grenade=!!(pressed&Button.throwItem) && p.stance!=='downed';
+    if (noHand(p)) return;
+    const grenade=!!(pressed&Button.throwItem) && p.stance!=='downed' && !oneHand(p);
     if(!grenade && (!(frame.buttons&Button.fire)||pressed&(Button.melee|Button.reload)))return;
-    const weapon=grenade?'grenade':p.stance==='downed'?p.weapon:this.loadout[frame.weaponSlot]??p.weapon;
+    const weapon=grenade?'grenade':p.stance==='downed'||oneHand(p)?p.weapon:this.loadout[frame.weaponSlot]??p.weapon;
     const spec=WEAPON_STATS[weapon];
     if(!grenade && weapon===p.weapon) {
       if(p.reloading && !(spec.perShell && p.ammo))return;

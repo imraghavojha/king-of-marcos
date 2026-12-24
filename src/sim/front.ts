@@ -1,6 +1,8 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
-import { unit as U } from './state.ts';
+import { counter, unit as U } from './state.ts';
+import { behind } from './pressure.ts';
+import { hold, HOLD, shelter } from './nerve.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
 // 12 to 25 m away, shuffles, shouts, and steps back when somebody falls. A few leave it
@@ -14,13 +16,23 @@ export interface Cast {
   size: number;
   /** Under a roof they do not all crowd in after him. */
   indoors: boolean;
-  /** Last tick in which he lost health, and the end of the surge that his comfort brought on. */
-  quiet: number;
-  surge: number;
+  /** Last tick in which he lost health. The longer ago, the more they lean in, from 0 to 1. */
+  hurt: number;
+  lean: number;
+  /** He shoots from one spot, 0 to 1, and where that is. They find an answer to it. */
+  camp: number;
+  spot: [number, number];
+  smoke: number;
+  /** Men lost lately, and the direction they lay in. Too many, and the rest try another side. */
+  toll: number;
+  tollX: number;
+  tollZ: number;
+  side: number;
+  sideUntil: number;
 }
 /** Men who may be close to a player at a time, or to friends who stand together. */
 export function castSize(g: Game, friends = 0) {
-  return (g.s.difficulty === 'hard' ? 5 : 3) + friends;
+  return { easy: 2, regular: 3, hard: 5 }[g.s.difficulty] + friends;
 }
 const fronted = new Set<number>([
   U.levy, U.manAtArms, U.spearman, U.knight, U.penitent, U.dog, U.sergeant, U.cavalry, U.drummer, U.priest, U.bearer,
@@ -29,7 +41,15 @@ const helpers = new Set<number>([U.drummer, U.priest, U.bearer]);
 export const inFront = (u: number) => fronted.has(u);
 
 const SECTORS = 24,
-  FAR = 34;
+  FAR = 34,
+  // The mass counts as far as this. Only its first ranks have to be close.
+  DEEP = 62;
+const leaning = new Float32Array(4),
+  camping = new Float32Array(4),
+  sideOf = new Float32Array(4),
+  turned = new Uint8Array(4);
+export const leanOf = (k: number) => leaning[k];
+export const campOf = (k: number) => camping[k];
 const count = new Uint8Array(4 * SECTORS),
   meanX = new Float32Array(4),
   meanZ = new Float32Array(4),
@@ -54,8 +74,8 @@ export function frontTick(g: Game) {
       d = c.distance[i],
       k = c.near[i];
     if (!a.hp[i] || a.passive[i]) continue;
-    if (a.cast[i]) a.cast[i] = a.panic[i] || d > FAR + 8 ? 0 : s.players[k].id + 1;
-    if (d > FAR) continue;
+    if (a.cast[i]) a.cast[i] = a.panic[i] || d > FAR + 8 || (b.unit[i] === U.cavalry && s.casts[s.players[k].id]?.indoors) ? 0 : s.players[k].id + 1;
+    if (d > DEEP) break;
     const p = s.players[k],
       x = (b.x[i] - p.position[0]) / Math.max(0.1, d),
       z = (b.z[i] - p.position[2]) / Math.max(0.1, d);
@@ -84,25 +104,19 @@ export function frontTick(g: Game) {
     }
   for (let k = 0; k < s.players.length; k++) {
     const p = s.players[k],
-      cast: Cast = (s.casts[p.id] ??= { next: 0, size: 0, indoors: false, quiet: s.time, surge: 0 }),
+      cast: Cast = (s.casts[p.id] ??= { next: 0, size: 0, indoors: false, hurt: s.time, lean: 0, camp: 0, spot: [0, 0], smoke: 0, toll: 0, tollX: 0, tollZ: 0, side: 0, sideUntil: 0 }),
       q = p.position;
     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
-    // Whoever is comfortable has it coming: more of them at once, until he bleeds or ten seconds are over.
-    const log = s.guards[p.id]?.log;
-    if (log?.length) cast.quiet = Math.max(cast.quiet, log[log.length - 2]);
-    if (s.time - cast.quiet > 330) {
-      cast.quiet = s.time;
-      cast.surge = s.time + 300;
-      cast.next = 0;
-    }
-    if (log?.length && log[log.length - 2] === s.time - 1) cast.surge = Math.min(cast.surge, s.time + 60);
-    const most = p.dragging !== undefined ? 2 : Math.min(8, castSize(g, friends[k]) + (s.time < cast.surge ? 3 : 0));
-    // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s.
-    if (size[k] < cast.size) cast.next = s.time + 24 + ((s.time * 7 + k * 5) % 22);
+    mindset(g, k, cast);
+    const most = p.dragging !== undefined ? 2 : Math.min(8, castSize(g, friends[k]) + Math.round(cast.lean * 4) + (cast.camp > 0.6 ? 1 : 0));
+    // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s, less when they feel strong.
+    if (size[k] < cast.size) cast.next = s.time + Math.round((24 + ((s.time * 7 + k * 5) % 22)) * (1 - 0.55 * cast.lean));
     cast.size = size[k];
     if (size[k] >= most || s.time < cast.next || p.health <= 0) continue;
+    // Bold men do not come one by one. They wait for each other, two seconds at most.
+    if (cast.lean > 0.3 && size[k] > 0 && most - size[k] < 3 && s.time < cast.next + 60) continue;
     for (let more = most - size[k]; more > 0; more--) {
-      const i = choose(g, k, p, outX[k], outZ[k]);
+      const i = choose(g, k, p, outX[k], outZ[k], cast.camp);
       if (i < 0) break;
       a.cast[i] = p.id + 1;
       const d = Math.max(0.1, c.distance[i]);
@@ -113,7 +127,83 @@ export function frontTick(g: Game) {
     }
   }
 }
-function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number) {
+/** What the mass thinks of a player: is he comfortable, does he sit still, has he cost too much? */
+function mindset(g: Game, k: number, cast: Cast) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    c = g.crowd,
+    p = s.players[k],
+    q = p.position,
+    log = s.guards[p.id]?.log,
+    // While the director lets them breathe, nobody grows bolder.
+    calm = !!g.mission.acts && (s.acts.mood === 'fade' || s.acts.mood === 'rest');
+  if (log?.length) cast.hurt = Math.max(cast.hurt, log[log.length - 2]);
+  const since = s.time - cast.hurt;
+  if (calm) cast.hurt++;
+  else if (since < 45) cast.lean = Math.max(0, cast.lean - 1 / 75);
+  else if (since > 120 && crowd[k] > 2) cast.lean = Math.min(1, cast.lean + 1 / 390);
+  if ((s.time + k * 7) % 30 === 0) {
+    const still = (q[0] - cast.spot[0]) ** 2 + (q[2] - cast.spot[1]) ** 2 < 10;
+    if (!still) cast.spot = [q[0], q[2]];
+    const fired = s.time - s.kit[k].fireTick < 100;
+    cast.camp = Math.max(0, Math.min(1, cast.camp + (still && fired ? 0.13 : still ? -0.03 : -0.35)));
+    cast.toll *= 0.965;
+  }
+  for (const e of g.events) {
+    if (e.type !== 'soldierDeath') continue;
+    const x = e.position[0] - q[0],
+      z = e.position[2] - q[2],
+      d = Math.hypot(x, z);
+    if (d > 45 || d < 0.1) continue;
+    cast.toll++;
+    cast.tollX += x / d;
+    cast.tollZ += z / d;
+  }
+  // A dozen dead on the same ground. They draw back out of it and come from somewhere else.
+  if (cast.toll >= 12 && crowd[k] >= 6 && s.time > cast.sideUntil) {
+    const lay = Math.atan2(cast.tollX, cast.tollZ);
+    cast.side = wrap(lay + (s.time & 1 ? 1 : -1) * 1.9);
+    cast.sideUntil = s.time + 900;
+    cast.toll = cast.tollX = cast.tollZ = 0;
+    counter(s, 'front/otherSide');
+    for (let n = 0; n < c.count; n++) {
+      const i = c.index[n];
+      if (c.distance[i] > DEEP) break;
+      if (c.near[i] === k && !a.cast[i] && inFront(b.unit[i])) a.recoil[i] = Math.max(a.recoil[i], 40 + (b.look[i] % 30));
+    }
+  }
+  // Smoke between him and them, and then they come through it.
+  if (cast.camp > 0.7 && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
+    cast.smoke = s.time + 540;
+    let thrown = 0;
+    for (let n = 0; n < c.count && thrown < 3; n++) {
+      const i = c.index[n],
+        d = c.distance[i];
+      if (d > 26) break;
+      if (d < 9 || c.near[i] !== k || a.cast[i] || a.panic[i] || a.wind[i] || b.pose[i] || b.unit[i] === U.dog || b.unit[i] === U.cavalry || (b.look[i] + n) % 3) continue;
+      if (g.world.covered(b.x[i], b.y[i] + 1.6, b.z[i], q[0], q[1] + 1.4, q[2])) continue;
+      const share = 0.38 + thrown * 0.07,
+        spread = (thrown - 1) * 3.2,
+        x = q[0] + (b.x[i] - q[0]) * share + ((b.z[i] - q[2]) / d) * spread,
+        z = q[2] + (b.z[i] - q[2]) * share - ((b.x[i] - q[0]) / d) * spread;
+      // Nobody carries this one, so it stays where it lies. The number only has to be its own.
+      s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [x, g.world.groundHeight(x, z, q[1] + 1) + 1, z], radius: 3.6, ticks: 250 });
+      hold(g, i, HOLD.toss, 16);
+      thrown++;
+    }
+    if (thrown) {
+      counter(s, 'front/smoke');
+      cast.lean = Math.min(1, cast.lean + 0.35);
+      cast.next = s.time + 40;
+    }
+  }
+  leaning[k] = cast.lean;
+  camping[k] = cast.camp;
+  turned[k] = s.time < cast.sideUntil ? 1 : 0;
+  sideOf[k] = cast.side;
+}
+function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, camp: number) {
   const s = g.s,
     a = s.army,
     b = a.view,
@@ -127,9 +217,12 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number) 
     if (d > FAR || d > cost + 12) break;
     if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i]) continue;
     if (!inFront(u) || helpers.has(u) || b.engine[i]) continue;
+    if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.
     const side = (outX * (b.x[i] - p.position[0]) + outZ * (b.z[i] - p.position[2])) / Math.max(1, d);
-    const v = d + side * 3 + (b.look[i] % 8) - (u === U.penitent || u === U.dog ? 8 : u === U.cavalry ? 5 : 0) + (a.slotUntil[i] > s.time ? 6 : 0);
+    const v = d + side * 3 + (b.look[i] % 8) - (u === U.penitent || u === U.dog ? 8 : u === U.cavalry ? 5 : 0) + (a.slotUntil[i] > s.time ? 6 : 0)
+      // Against somebody who only looks one way, those he does not look at.
+      - (camp > 0.3 && behind(p, b.x[i], b.z[i]) ? 10 * camp : 0);
     if (v < cost) {
       cost = v;
       best = i;
@@ -178,20 +271,31 @@ export function holdBack(g: Game, i: number, k: number, q: Vec3, d: number, out:
   // Dense in the middle, thin at the back. Helpers stand behind the others.
   const h = ((look * 73) % 97) / 97,
     depth = h * (((look * 31) % 89) / 89),
-    radius = (rider ? 19 : helpers.has(u) ? 17 : 12.6) + depth * (rider ? 6 : 13);
+    lean = leaning[k],
+    camp = camping[k],
+    radius = (rider ? 19 : helpers.has(u) ? 17 : 12.6) - lean * 4.4 + depth * (rider ? 6 : 13 * Math.max(1, Math.min(2.7, Math.sqrt(crowd[k] / 45))));
   let turn = 0;
   const l = at(here - 1),
     r = at(here + 1);
   if (at(here) > 5 && Math.min(l, r) + 1 < at(here)) turn = l < r ? -1 : r < l ? 1 : i & 1 ? 1 : -1;
   // A crowd, not a ring. It is as wide as its men can fill, up to 60 m, and stands on one
   // side of him. One in six goes round to the others.
-  if ((look >> 2) % 6 && Math.hypot(meanX[k], meanZ[k]) > 1) {
-    const off = wrap(Math.atan2(x, z) - Math.atan2(meanX[k], meanZ[k])),
+  if ((look >> 2) % (camp > 0.4 ? 2 : 6) && Math.hypot(meanX[k], meanZ[k]) > 1) {
+    const off = wrap(Math.atan2(x, z) - (turned[k] ? sideOf[k] : Math.atan2(meanX[k], meanZ[k]))),
       half = Math.max(0.3, Math.min(1.5, crowd[k] * 0.022));
     if (Math.abs(off) > half) turn = -Math.sign(off);
     else if (off * turn > half - 0.15) turn = 0;
   }
   if (rider) turn = look & 1 ? 1 : -1;
+  // He shoots from one place, and this man stands where the barrel points.
+  if (camp > 0.4 && d > 7 && a.coverUntil[i] + 60 < s.time && (s.time + look) % 20 === 0) {
+    const p = s.players[k];
+    if (Math.abs(wrap(Math.atan2(-x, -z) - Math.PI - p.yaw)) < 0.3 || look % 4 === 0) {
+      a.sourceX[i] = q[0];
+      a.sourceZ[i] = q[2];
+      if (shelter(g, i, 60 + (look % 70))) counter(s, 'front/cover');
+    }
+  }
   const late = d - radius,
     phase = (s.time + look * 13) % 210;
   // Nobody stands like a statue: half a step this way, half a step back.

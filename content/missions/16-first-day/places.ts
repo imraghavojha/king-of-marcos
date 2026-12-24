@@ -1,172 +1,178 @@
-import { inLane } from '../16-quad/places.ts';
+import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { polygon } from '../../../src/sim/region.ts';
+import type { File } from './ranks.ts';
 
-const at = (center: Vec3, radius = 4, height = 2.35) => ({ center, radius, height });
-export const start: Vec3 = [64, -34, 174];
-// The east switchback and south stairs meet on the short lawn, not the Quad.
-export const areas = {
-  booth: at([56, -33.5, 141], 9),
-  busBay: at([74, -34, 143]),
-  fork: at([43, -24.3, 98], 9),
-  south: at([17, -15.8, 68], 8),
-  east: at([144, -34.5, 6], 12),
-  bend: at([63, -14.5, -13], 8),
-  service: at([26, -2.4, -15], 7),
-  ledge: at([15, -11, 45]),
-  cheek: at([8, -8, 35]),
-  wall: at([1, 0, 14]),
-  leftPost: at([-2.25, 0, 13]),
-  rightPost: at([4.25, 0, 13]),
-  topPost: at([1, 0, 10.5]),
-  incense: at([2.4, -8, 35]),
-  oak: at([-11, -0.5, 12]),
-  west: at([-30.24, -0.06, -6.78], 2.3),
-  westThreshold: at([-32.3, -0.5, -6.5]),
-  westDoor: at([-28.62, 0.02, -7.0]),
-  terrace: at([-1.52, -0.36, 8.26]),
-  lobby: at([-2.52, 0.02, 0.82]),
-  southDoors: at([-2.04, 0.02, 4.39]),
-  canopy: at([21.73, 0, -14.02]),
-  foyer: at([-24.85, 0.02, -7.79]),
-  arch: at([-19, 0.02, -9]),
-  eastStair: at([13.4, 0.02, -12.9]),
-  hall: at([-4, 0.02, -11]),
-  upper: at([-20.89, 4.97, -8.32]),
-  classroom: at([-22, 4.97, -2]),
-  eastRoom: at([11, 4.97, -4]),
-  ribs: at([-4, 10.72, -11]),
-  dormer: at([15, 10.72, -21]),
-  loft: at([-18, 10.72, -17]),
-  hatch: at([10, 13.7, -13]),
-  tile: at([11, 23.41, -12.8]),
-  ladder: at([10.5, 0.02, -12.75], 0.65),
-  standard: at([-13.99, 23.44, -9.49], 3),
-  crown: at([-4.07, 23.44, -10.81], 3),
-  belay: at([-9.4, 23.3, -9.94], 2.5),
-  crack: at([8.81, 23.44, -12.54], 3),
-  rack: at([-25.3, 0.02, -8.6], 2.5, 1.05),
-  seat: at([-19, 4.97, -2], 2.5),
-};
+// West is Alkek and the town, east is Old Main and the host. The walk falls from the wall (y -7.3) to the low Quad (-10.4)
+// and climbs again to the plaza (-0.8). Heights are the ground's own. Old Main's rooms are in tools/city/heroes/old-main/PLACES.md.
+const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
 
-// Rigging at the east end of the hip. The climb is a fallback while the
-// shell is present but its interior stair flights aren't packed yet.
-export const ladders = [{ foot: areas.ladder.center, height: 24.65 }];
+// On the terrace above the flights: from here the wall is not in the way of the hill.
+export const start: Vec3 = [-343.4, -3.7, 44.6];
+export const starts: Vec3[] = [start, [-344.4, -3.7, 46.6], [-343.6, -3.7, 42.4], [-345.8, -3.7, 44.2]];
+/** Looking down the Quad. */
+export const EAST = -1.44;
+export const WEST = 1.7;
 
-// As in the hero kit, u is west along the ridge and v is south.
-function room(u: number, v: number, h: number, r = 2.5) {
+/** As in the hero kit: u is west along Old Main's ridge, v is south. */
+function room(u: number, v: number, h: number): Vec3 {
   const a = -3.0085963111451988;
-  return at(
-    [-4.04 + u * Math.cos(a) - v * Math.sin(a), h - 0.48, -10.575 - u * Math.sin(a) - v * Math.cos(a)],
-    r,
-    1.65,
-  );
-}
-export const rooms = {
-  newsroom: at([-13.2, 0.02, -2.3]),
-  advising: room(20, 9.5, 0.5),
-  lab: room(-10, 6, 0.5),
-  westFlight: room(18.4, -3.8, 0.5),
-  westCorner: room(23.55, -3.84, 3.35),
-  westLanding: room(23.55, 0, 3.35),
-  eastLanding: room(-22.89, 0, 3.33),
-  eastTurn: room(-22.89, -3.7, 3.33),
-  eastHead: room(-18.65, -3.7, 5.45),
-  eastFoot: room(-17.6, 0, 0.5),
-  lecture: room(0, 9, 5.45),
-  westOffice: room(20, -10, 5.45),
-  atticStair: at([-26.44, 4.97, -1.57], 2.6, 1.6),
-  stairReturn: room(17.69, 7.25, 8.41),
-  stairHead: room(23.29, 7.25, 11.2),
-  studio: room(0, 0, 11.2),
-  dormerEast: at([15.7, 10.72, -26.1]),
-  // The first four quarter turns around the north-west stair well.
-  riserOne: room(18.46, -8.48, 12.43),
-  riserTwo: room(18.46, -11.28, 13.66),
-  riserThree: room(21.26, -11.28, 14.89),
-  // The loose end hangs into the first corner of the spiral.
-  returnCord: at([-23.52, 12.53, -16.71], 1.45),
-  outerStep: room(20.86, -8.48, 16.15),
-  // Inside face of the newel. Reachable from either flight around it.
-  northwest: at([-25.29, 15.28, -15.96], 2.5, 1.65),
-  guyFoot: at([13.52, 11.85, -7.45], 1.4),
-  southeast: at([13.56, 14.6, -6.64], 2.5, 2.05),
-  steelFoot: room(20.5, 0, 11.2, 1.1),
-  walk: room(0, 0, 17.5),
-  westTower: at([-28.1, 10.72, -19.1]),
-  seminar: room(11, -6, 5.45),
-  // Room 201 front row, tablet chairs 5 and 6. Keep the use mark in
-  // the aisle so the player's back does not cover the seats.
-  windowSeat: room(10.7, -4.46, 5.45),
-  nextSeat: room(10.7, -3.61, 5.45),
-  // The whiteboard spans 5.2 m. Its painted face is 0.032 m inside
-  // room 201, just above the teaching desk.
-  whiteboard: room(7.548, -6.335, 7),
-  libraryDesk: room(11.7, -7.36, 5.45),
-  actorDesk: room(12.7, -8.21, 5.45),
-  courtDesk: room(13.7, -7.36, 5.45),
-  riverDesk: room(11.7, -8.21, 5.45),
-  pressDesk: room(10.7, -7.36, 5.45),
-  seat201: room(11.75, -6.335, 5.45, 1.08),
-  shelter: at([48, -33.4, 133], 6),
-  drink: at([32, -27.1, 108], 5),
-  regroup: at([100, -23.9, 4], 9),
-  spring: at([82, -34, 123], 6),
-  westRail: at([-17.8, 23.26, -8.77], 2.5),
-  eastRail: at([9.95, 23.26, -12.52], 2.4),
-};
-export const inNorthwestTower = ([x, , z]: Vec3) => x < -18 && z < -12;
-export const hostFiles: import('../16-quad/ranks.ts').File[] = [
-  [59, 165, 24, 75, -5, 'pilgrims'],
-  [71, 166, 34, 77, 5, 'pilgrims'],
-  [23, 70, 3, 15, 4, 'redBoar'],
-  [12, 68, -8, 17, -3, 'redBoar'],
-  [83, 155, 153, 16, 5, 'orsola'],
-  [75, 148, 136, 16, -4, 'guild'],
-  [139, 10, 31, -10, -4, 'household'],
-  [140, 1, 34, -21, 3, 'household'],
-  [-72, 1, -40, -4, 3, 'household'],
-  [-73, -10, -41, -15, -3, 'guild'],
-];
-
-// Leave the bearer and a following shoulder camera a real aisle. The old
-// straight files crossed the switchback twice and stood in the bus shelter.
-const lane = [
-  start,
-  areas.booth.center,
-  rooms.shelter.center,
-  rooms.drink.center,
-  areas.south.center,
-  areas.ledge.center,
-  areas.cheek.center,
-  areas.wall.center,
-];
-export function inAisle(x: number, z: number) {
-  return inLane(lane, 4.1, x, z) || (x >= 62 && x <= 71 && z >= 124 && z <= 133);
+  return [-4.04 + u * Math.cos(a) - v * Math.sin(a), h - 0.48, -10.575 - u * Math.sin(a) - v * Math.cos(a)];
 }
 
-// Rigging boards rest on the rafters independently of breakable tiles.
-// Leave the central six metres clear for the ladder and hatch.
-export const ridgeBoards: import('../../../src/shared/city.ts').CompiledBuilding = {
-  id: 150001,
-  name: 'Ridge staging',
-  hero: false,
-  enterable: false,
-  min: [-20, 23, -14],
-  max: [12, 23.4, -7],
-  panels: [-9, 9].map((offset) => ({
-    kind: 'floor',
-    surface: 'wood',
-    build: 'woodFloor',
-    storey: 5,
-    center: [rooms.walk.center[0] + offset * Math.cos(0.133), 23.145, rooms.walk.center[2] - offset * Math.sin(0.133)],
-    half: [6, 0.075, 0.94],
-    yaw: 0.133,
-    pitch: 0,
-    health: 3200,
-    mass: 74,
-    need: 0,
-    supports: [],
-    outline: null,
-    opening: null,
-  })),
+export const areas = {
+  // Ground of the acts
+  west: polygon([[-386, -62], [-314, -62], [-314, 112], [-386, 112]], -2, 14),
+  field: polygon([[-314, -62], [-252, -62], [-252, 112], [-314, 112]], -6, 9),
+  // The walk itself, the lane and the drive to the north, the trail to the south.
+  low: polygon([[-252, -4], [-143, -4], [-143, 22], [-252, 50]], -10, 10),
+  north: polygon([[-252, -122], [-143, -122], [-143, -4], [-252, -4], [-252, -30], [-252, -60], [-252, -90]], -10, 10),
+  south: polygon([[-252, 50], [-143, 22], [-143, 112], [-252, 112]], -10, 10),
+  slope: polygon([[-143, -122], [-34, -122], [-34, 112], [-143, 112]], -7, 14),
+  hill: polygon([[-34, -100], [78, -100], [78, 112], [-34, 112]], -10, 16),
+  main: polygon([[-29.6, -23.6], [15.8, -29.8], [20.6, -1.4], [-24.4, 5]], 11, 15),
+
+  // The wall
+  gate: spot([-315.4, -7.4, 42], 3),
+  basket: spot([-321.6, -6.9, 44.9], 2),
+  rack: spot([-342.4, -2.8, 47], 2),
+  field1: spot([-292, -8.6, 33], 6),
+  powder: spot([-296.5, -8.2, 36.5], 4),
+  light: spot([-238, -10.1, 30], 5),
+  reserve: spot([-228, -10.2, 26], 9),
+  flankNorth: spot([-262, -10.4, -26], 7),
+  flankSouth: spot([-268, -9.2, 90], 8),
+  soup: spot([-348.6, -3.7, 44.4], 2),
+
+  // The Quad
+  engine: spot([-205.7, -10.28, 14.8], 4),
+  engineWest: spot([-267.2, -9.77, 22.9], 4),
+  fire1: spot([-242.6, -10.2, 17.3], 6),
+  fire2: spot([-178.7, -10, 12.7], 6),
+  lane: spot([-206, -12.2, -31], 7),
+  comal: spot([-160, -9.9, -36], 6),
+  trail: spot([-201, -11.6, 85], 9),
+  letters: spot([-174, -13, 72], 6),
+  lampasas: spot([-73, -13.4, 49], 5),
+  stockade: spot([-148, -9.3, 8], 6),
+  bar: spot([-146.6, -7.8, 6.8], 2),
+  behind: spot([-134, -8, 6], 6),
+
+  // The hill
+  flights: spot([-104, -3.8, 4], 7),
+  plaza: spot([-52, -0.85, -4], 9),
+  lawn: spot([-2, -0.8, 14], 9),
+  westDoor: spot([-29.6, 0, -7.2], 2.6),
+  southDoors: spot([-2, 0, 5], 2.6),
+  eastPorch: spot([21.7, 0, -14], 3),
+  drive: spot([-46, -5, -60], 7),
+  switchback: spot([63, -14.5, -13], 8),
+
+  // Old Main
+  foyer: spot([-24.85, 0.02, -7.79], 4),
+  hall: spot([-4, 0.02, -10.6], 6),
+  westStair: spot([-22.78, 0.02, -11.9], 2),
+  eastStair: spot([13.4, 0.02, -12.9], 2),
+  upper: spot([-20.89, 4.97, -8.32], 4),
+  studio: spot([-4.04, 10.72, -10.57], 8),
+  walk: spot(room(0, 0, 17.5), 3),
+  ridge: { center: [-4, 24, -10.8] as Vec3, radius: 27, height: 2.4 },
+  king: spot([-7.4, 23.44, -10.3], 3),
+  rope: spot([-12.6, 23.4, -9.65], 3),
+  crack: spot([8.8, 23.44, -12.5], 3),
+
+  // Class
+  corridor: spot(room(17, 0, 5.45), 3),
+  door: spot(room(12.6, -2.1, 5.45), 2),
+  seat: spot(room(11.75, -6.335, 5.45), 1.25),
 };
+const { center: SEAT } = areas.seat;
+/** The front row of 201. Chairs face the board, which hangs on the inner wall. */
+export const CLASS = {
+  yaw: -1.438,
+  board: room(7.548, -6.335, 7),
+  teacher: room(8.7, -5.2, 5.45),
+  own: SEAT,
+  free: room(11.75, -5.45, 5.45),
+  others: [room(11.7, -7.36, 5.45), room(12.7, -8.21, 5.45), room(13.7, -7.36, 5.45), room(13.7, -5.4, 5.45), room(12.7, -4.46, 5.45), room(13.7, -6.4, 5.45)],
+  crew: [room(11.7, -7.2, 5.45), room(11.75, -4.55, 5.45), room(12.75, -6.3, 5.45)],
+};
+/** Where each of them stands when the picture comes back. */
+export const corridorStarts: Vec3[] = [room(18.6, 0.2, 5.45), room(19.6, -0.6, 5.45), room(19.8, 0.7, 5.45), room(20.8, 0, 5.45)];
+
+/** The way up, for whoever asks. Each point once somebody is near the one before. */
+export const UP: Vec3[] = [areas.foyer.center, areas.westStair.center, areas.upper.center, room(23.29, 7.25, 11.2), areas.studio.center, areas.walk.center];
+export const ladders = [
+  { id: 'hatch', foot: areas.walk.center, height: 6.7 },
+  // The household climbed up the front of the hall on this one. It goes straight to the ridge.
+  { id: 'household', foot: [10.5, 0.02, -12.75] as Vec3, height: 24.65 },
+];
+
+const plank = (center: Vec3, half: Vec3, yaw: number, kind: Panel['kind'], health: number): Panel => ({
+  kind, surface: 'wood', build: kind === 'floor' ? 'woodFloor' : 'woodPost', storey: 0, center, half, yaw, pitch: 0,
+  health, mass: 210, need: 0, supports: [], outline: null, opening: null,
+});
+/** Bays of their last stockade, from Comal's corner to Flowers, across the foot of the flights. Each is drawn as one `stockade`. */
+export const bays: { at: Vec3; long: number; yaw: number }[] = [
+  { at: [-146.9, -8.9, -5], long: 2.7, yaw: -0.41 },
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ at: [-144.6, -8.9, -2.4 + k * 3.08] as Vec3, long: 1.55, yaw: Math.PI / 2 })),
+];
+export const THEIRS = 160003, RIDGE = 160001, WELL = 160004;
+export const structures: CompiledBuilding[] = [
+  {
+    id: RIDGE, name: 'Ridge staging', hero: false, enterable: false, min: [-20, 23, -14], max: [12, 23.4, -7],
+    // Boards on the rafters. A good two metres stay clear for the ladder and the hatch.
+    panels: [-7.3, 7.3].map((d) => plank([areas.walk.center[0] + d * Math.cos(0.133), 23.145, areas.walk.center[2] - d * Math.sin(0.133)], [6, 0.075, 0.94], 0.133, 'floor', 3200)),
+  },
+  {
+    // Derrick's light well is open under the pavement. Whoever fell in could not get out again.
+    id: WELL, name: 'Light well', hero: false, enterable: false, min: [-338, -8, 25], max: [-332, -4, 43],
+    panels: [{ ...plank([-335.1, -5.7, 34], [0.95, 1.05, 8.4], 0.15, 'floor', 9000), surface: 'concrete', build: 'slab' }],
+  },
+  {
+    id: THEIRS, name: 'Last stockade', hero: false, enterable: false, min: [-151, -11, -8], max: [-143, -4, 22],
+    panels: bays.map(({ at: [x, y, z], long, yaw }) => plank([x, y + 1.25, z], [long, 2.9, 0.22], yaw, 'wall', 460)),
+  },
+];
+
+/** Way of the two towers, one on each side of the statue. They come out of the trees and stop against the wall. */
+export const towerWays: Vec3[][] = [
+  [[-250, -10, 27], [-270, -9.8, 27], [-290, -9, 27], [-309, -7.9, 27.5]],
+  [[-250, -10, 41], [-270, -9.7, 43], [-290, -8.8, 45], [-311, -7.5, 46.5]],
+];
+/** Where the first twenty fires come down: buildings everybody knows, and never on a player. */
+export const FIRES: Vec3[] = [
+  [-312, 5, 30], [-300, -8, 47], [-326, 4, 33], [-305, -7.9, 25], [-318, 2.4, 63], [-296, -8.3, 52], [-341, 9, 12], [-309, -7.4, 55],
+  [-330, 3, 68], [-289, -9, 38], [-346, -4, 30], [-300, -8, 20], [-322, 5, 20], [-306, -7.6, 60], [-352, -3.6, 58], [-316, 5, 14],
+  [-294, -8.6, 28], [-334, 4, 74], [-311, -7.3, 26], [-300, -7.8, 57],
+];
+export const HILL_FROM: Vec3 = [-96, 4, 2];
+/** 46 lamps, from the middle outwards: up the walk, on the hill, and along the roofs of Comal, Flowers and Centennial. */
+export const LAMPS: Vec3[] = Array.from({ length: 46 }, (_, i) => {
+  const side = i % 2 ? 1 : -1, k = Math.ceil(i / 2), jitter = Math.sin(i * 7.1);
+  if (i < 16) return [-60 - (i % 4) * 16, 0.4 - (i % 4) * 0.9, 2 + side * k * 1.7 + jitter];
+  return side > 0 ? [-168 + (k - 8) * 4.6 + jitter, 7.4 + jitter * 0.3, 26 + (k % 3) * 3] : [-172 + (k - 8) * 5.4 + jitter, (k > 13 ? 14.6 : 5) + jitter * 0.3, -6 - (k % 3) * 2];
+});
+
+/** The host. Rank and file on the hill: [x, z, x, z, rows, house]. */
+export const mass: File[] = [[-256, 12, -256, 47, 4, 'pilgrims']];
+export const files: File[] = [
+  // Both sides of the walk, facing it.
+  [-117, 16, -58, 9, 7, 'pilgrims'],
+  [-116, -11, -62, -14, -5, 'redBoar'],
+  // The plaza, west front and lawn.
+  [-56, 10, -42, 8, 5, 'household'],
+  [-58, -17, -38, -18, -8, 'household'],
+  [-22, 12, 24, 6, 6, 'orsola'],
+  // The hillside to the south and the road to the north.
+  [-24, 24, 38, 14, 9, 'pilgrims'],
+  [-22, 38, 44, 27, 7, 'guild'],
+  [-60, -46, -14, -44, -6, 'guild'],
+  [28, -26, 34, 6, 8, 'orsola'],
+];
+/** The aisle a man can walk: up the flights to the west door, and up the hill stair to the south doors. */
+export const aisles: Vec3[][] = [
+  [[-124, -6, 3.5], [-104, -4, 4], [-78, -2, 0], [-60, -1, -3], [-29, 0, -7.2]],
+  [[-74, -13, 50], [-72, -10.7, 35], [-68, -8, 20], [-60, -1, 1]],
+  [[-4.4, -8, 48], [-4.4, -0.9, 18], [-2, 0, 5]],
+];

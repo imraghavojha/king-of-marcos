@@ -35,8 +35,8 @@ function npz(path) {
 
 // Triangle budgets for the four levels.
 const BUDGET = [
-  [/^head_/, [7000, 1700, 260, 48]], [/^(hair|beard)_(cropped|short|receding)$/, [2600, 1000, 0, 0]], [/^(hair|beard)_/, [5600, 1800, 0, 0]], [/^helmet_/, [3400, 800, 190, 48]], [/^crest_/, [700, 260, 70, 18]],
-  [/^body_plate/, [8000, 1700, 330, 80]], [/^body_/, [7000, 1700, 340, 80]], [/^over_(tabard|scapular|apron)/, [2200, 600, 170, 48]], [/^over_/, [7000, 1700, 330, 76]], [/^cloak/, [3600, 1000, 240, 56]], [/^pads/, [2200, 500, 90, 24]],
+  [/^head_/, [7000, 1700, 260, 48]], [/^(hair|beard)_(cropped|short|receding)$/, [2600, 1000, 0, 0]], [/^beard_/, [9000, 2200, 0, 0]], [/^hair_/, [5600, 1800, 0, 0]], [/^helmet_(hood|leatherHood)/, [6400, 1500, 260, 56]], [/^helmet_/, [3400, 800, 190, 48]], [/^crest_/, [700, 260, 70, 18]],
+  [/^body_plate/, [8000, 1700, 330, 80]], [/^body_/, [7000, 1700, 340, 80]], [/^over_apron/, [4200, 1000, 220, 52]], [/^over_(tabard|scapular)/, [3000, 800, 190, 48]], [/^over_/, [7000, 1700, 330, 76]], [/^cloak/, [3600, 1000, 240, 56]], [/^pads/, [2200, 500, 90, 24]],
   [/^pack_(quartermaster|champion|herald|archivist|king|pilgrimCaptain|boarCaptain|orsolaCaptain|guildCaptain|lanternCaptain)/, [9000, 2600, 420, 90]],
   [/^arms_plate/, [7000, 1500, 240, 56]], [/^arms_/, [2800, 700, 170, 48]], [/^hands_gauntlet/, [4600, 800, 80, 16]], [/^hands_/, [5600, 1100, 130, 20]],
   [/^legs_plate/, [6000, 1300, 220, 56]], [/^legs_/, [3000, 800, 180, 48]], [/^feet_/, [2400, 480, 90, 24]], [/^shield_/, [1800, 420, 80, 20]], [/^held_/, [1500, 380, 90, 24]], [/^pack_/, [2000, 460, 100, 24]], [/^belt_/, [800, 200, 40, 0]],

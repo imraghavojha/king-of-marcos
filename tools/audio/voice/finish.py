@@ -5,7 +5,7 @@ from lib.bank import *
 from lines import ARMY, SPECIAL, PLAYER
 import script
 RAW = CACHE + '/voice/raw/'; OUT_ = WORK + '/voice'; os.makedirs(OUT_, exist_ok=True); bad = set(json.load(open(RAW + '../bad.json'))); said = script.lines(); cat = {}
-SHOUT = {'spot', 'charge', 'flee', 'order', 'rally', 'pain', 'work', 'challenge', 'gun', 'call'}
+SHOUT = {'taunt', 'spot', 'charge', 'flee', 'order', 'rally', 'pain', 'work', 'challenge', 'gun', 'call'}
 raw = {os.path.basename(f)[:-4]: f for f in glob.glob(RAW + '*.wav')}; files = {os.path.basename(f)[:-4]: f for f in glob.glob(RAW + '../plain/*.wav')} | {b: f for b, f in raw.items() if b not in bad}
 for b, f in sorted(files.items()):
     p = b.split('.')
@@ -15,7 +15,7 @@ for b, f in sorted(files.items()):
         id, group, text, L = b, 'line', said[b][1], -19; x = x + .25 * bp(x, 2200, 5200, 1)
     elif p[0] == 'player': id, group, text, L = f'player:{p[1]}.{p[2]}.{p[3]}', f'player.{p[1]}.{p[2]}', PLAYER[p[2]][int(p[3])], -17; x = np.tanh(x / np.abs(x).max() * 1.6)
     else:
-        text = ARMY[p[0]][1][p[1]][1] if p[0] in ARMY else SPECIAL[f'{p[0]}.{p[1]}'][2]; id, group = f"{'calm' if p[1] in ('calm', 'pray') else 'v'}:{b}", f'{p[0]}.{p[1]}'; loud = p[1] in SHOUT; L = -15 if loud else -24 if p[1] == 'calm' else -21
+        text = ARMY[p[0]][1][p[1]][1] if p[0] in ARMY else SPECIAL[f'{p[0]}.{p[1]}'][2]; id, group = f"{'calm' if p[1] in ('calm', 'pray', 'wait', 'heard') else 'v'}:{b}", f'{p[0]}.{p[1]}'; loud = p[1] in SHOUT; L = -15 if loud else -24 if p[1] == 'calm' else -20 if p[1] in ('wait', 'heard') else -21
         # A shout has more edge between 1 and 4 kHz and less chest than speech at the same level.
         if loud: x = x / np.abs(x).max(); x = np.tanh(hp(x, 170, 1) * 2.4) + .7 * bp(x, 1100, 4200, 1)
     x = fade(level_to(x, L, .3), .004, .08); x = soft(x, .93); save(f'{OUT_}/{id}.wav', x, subtype='FLOAT'); cat[id] = dict(group=group, text=text, lang='')

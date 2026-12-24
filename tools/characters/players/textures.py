@@ -1,6 +1,6 @@
 """Textures from CC0 sources. python3 textures.py <id>|shared ...
 
-shared: skin.png (MakeHuman CC0 skin, cut to the head and hands we use) and the detail stack. <id>: that person's hair atlas.
+shared: the skin sheet (skin.py) and the detail stack. <id>: that person's hair atlas.
 """
 import os
 import re
@@ -17,24 +17,16 @@ OUT.mkdir(parents=True, exist_ok=True)
 HAIR = {"raghav": ("short02", "eyebrow001", "eyelashes01"), "aadin": ("short04", "eyebrow001", "eyelashes01"), "dhruv": ("short02", "eyebrow001", "eyelashes01"), "mohit": ("short04", "eyebrow008", "eyelashes01")}
 
 
-def skin():
-    im = np.asarray(Image.open(B.ASSETS / "skins/young_caucasian_male/young_lightskinned_male_diffuse.png").convert("RGB")).astype(float); out = np.zeros((1408, 1024, 3)) + im[600:700, 200:300].mean((0, 1))
-    out[0:1400, 0:768] = im[360:1760, 1280:2048]; hand = Image.fromarray(im[1628:2048, 778:1562].astype("u1")).resize((256, 137), Image.LANCZOS); out[0:137, 768:1024] = np.asarray(hand)
-    # The neck runs out at the right edge of the head's part of the atlas. It fades to the plain skin that the shoulders use.
-    plain = im[95:115, 640:900].reshape(-1, 3).mean(0); out[1400:] = plain; t = np.clip((np.arange(768) - 610) / 110, 0, 1)[None, :, None]; t = t * t * (3 - 2 * t); out[0:1400, 0:768] = out[0:1400, 0:768] * (1 - t) + plain * t
-    Image.fromarray(out.astype("u1")).save(OUT / "skin.png")
-
-
 def strands():
     """Eight locks side by side, root at the top. The last two are sparse, for edges and beards."""
     from PIL import ImageDraw
     r = np.random.default_rng(4); k = 3; im = Image.new("RGBA", (1024 * k, 1024 * k)); d = ImageDraw.Draw(im)
     for c in range(8):
-        n = 34 if c < 6 else 13
+        n = 27 if c < 6 else 8
         for i in range(n):
-            x0 = r.uniform(8, 120); lean = r.normal(0, 13) + (64 - x0) * r.uniform(0.0, 0.45); bow = r.normal(0, 8); end = r.uniform(0.62, 1.0) if c < 6 else r.uniform(0.45, 0.95); g = int(np.clip(r.normal(128, 34), 40, 235)); w0 = r.uniform(3.4, 5.6) if c < 6 else r.uniform(2.6, 4.0); t = np.linspace(0, end, 40); x = c * 128 + np.clip(x0 + lean * t + bow * np.sin(np.pi * t) + 1.4 * np.sin(t * 9 + i), 3, 125); y = t * 1016
+            x0 = r.uniform(8, 120); lean = r.normal(0, 13) + (64 - x0) * r.uniform(0.0, 0.45); bow = r.normal(0, 8); end = r.uniform(0.42, 1.0) if c < 6 else r.uniform(0.45, 0.95); g = int(np.clip(r.normal(128, 34), 40, 235)); w0 = r.uniform(1.4, 2.7) if c < 6 else r.uniform(1.3, 2.1); t = np.linspace(0, end, 40); x = c * 128 + np.clip(x0 + lean * t + bow * np.sin(np.pi * t) + 1.4 * np.sin(t * 9 + i), 3, 125); y = t * 1016
             for a in range(39):
-                w = w0 * (1 - (t[a] / end) ** 3 * 0.85); q = int(np.clip(g * (0.72 + 0.4 * t[a]), 0, 255)); d.line([(x[a] * k, y[a] * k), (x[a + 1] * k, y[a + 1] * k)], fill=(q, q, q, 255), width=max(1, int(w * k)))
+                w = w0 * (1 - (t[a] / end) ** 3 * 0.85); q = int(np.clip(g * (0.72 + 0.4 * t[a]), 0, 255)); d.line([(x[a] * k, y[a] * k), (x[a + 1] * k, y[a + 1] * k)], fill=(q, q, q, 255), width=max(1, int(w * k + 0.5)))
     im = np.asarray(im.resize((1024, 1024), Image.LANCZOS)).copy(); a = im[:, :, 3:4] / 255.0; im[:, :, :3] = np.where(a > 0.02, np.clip(im[:, :, :3] / np.maximum(a, 0.02), 0, 255), 128); return Image.fromarray(im, "RGBA")
 
 
@@ -126,10 +118,10 @@ def prints():
     Image.merge("RGB", [im] * 3).save(SHIP / "print.webp", quality=95, method=6)
 
 
-SHIP = B.OUT
+SHIP = Path(os.environ.get("PLAYERS_OUT", B.OUT))
 SHIP.mkdir(parents=True, exist_ok=True)
 for w in sys.argv[1:]:
     if w == "shared":
-        skin(); prints(); folds(); detail(); Image.open(OUT / "skin.png").save(SHIP / "skin.webp", quality=93, method=6)
+        prints(); folds(); detail(); import skin; skin.make(SHIP)
     else:
         hair(w); Image.open(OUT / f"hair_{w}.png").save(SHIP / f"hair_{w}.webp", quality=90, method=6, exact=True)

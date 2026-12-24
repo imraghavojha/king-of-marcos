@@ -3,12 +3,22 @@ import type { Frame } from '../score.ts';
 import type { Scene } from './film.ts';
 import type { Moment, Watcher } from './moments.ts';
 import { MORNING } from './morning.ts';
-import { counted, rain } from './scenes/bus-loop.ts';
+import { counted, rain, topple } from './scenes/bus-loop.ts';
+import { lesson, siege, swords } from './scenes/first-day.ts';
 import { page, playbill } from './scenes/command-performance.ts';
+import { soup } from './scenes/dine-in.ts';
+import { brown, turtle } from './scenes/high-water.ts';
+import { hazard, tray } from './scenes/toll-road.ts';
+import { title } from './scenes/overpass.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { wake, rain, counted, playbill, page };
+export const SCENES: Record<string, Scene> = { wake, title, rain, topple, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup };
+/** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
+export const ENDS: Record<string, Scene> = {
+  '07-high-water': brown,
+  '13-bus-loop': counted,
+};
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */
 export const MOMENTS: Record<string, Record<string, Moment>> = { '01-quiet-hours': MORNING };
 export { Film } from './film.ts';

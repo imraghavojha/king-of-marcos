@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch, wound } from '../../../src/sim/combat.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, busWay, groups, ids, towerWay, towerYaw, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
@@ -66,15 +67,21 @@ export function people(c: C) {
     const way = 'way/' + id, d = (counters[way] = (counters[way] ?? 0) + 3.3 / 30), { at, end } = along(groups[id].way, d);
     const y = g.world.groundHeight(at[0], at[2], at[1] + 0.9);
     h.position = [at[0], Math.abs(y - at[1]) < 1.2 ? y : at[1], at[2]];
-    if (end && mark(c, 'in/' + id)) c.act({ signal: 'queue/' + id });
+    if (end && mark(c, 'in/' + id)) {
+      c.act({ signal: 'queue/' + id });
+      // Whoever is in the line stays in it, whatever happens to those who fetched them.
+      c.act({ checkpoint: true });
+    }
   }
 }
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
 export function volley(c: C) {
   if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined) return;
   const age = since(c, 'volley');
-  if (age < 0 || age > 17) {
+  // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
+  if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {
     c.counters.volley = c.tick;
+    c.counters.volleys = (c.counters.volleys ?? 0) + 1;
     if (age < 0) return;
     c.act({ signal: 'queue/down' });
     if (mark(c, 'said/down')) c.act(lines.down);
@@ -152,6 +159,8 @@ export function tower(c: C) {
   if (mark(c, 'hooked')) {
     c.act(lines.hooked);
     c.act({ signal: 'hook/taut' });
+    // Those at its foot see the rope before anybody else does. They run, and for a moment nobody fights.
+    scatter(c);
     if (bus) {
       c.counters['hook/x'] = bus.position[0];
       c.counters['hook/z'] = bus.position[2];
@@ -162,13 +171,21 @@ export function tower(c: C) {
   if (bus && !bus.occupants.length && since(c, 'hooked') > 1.5) steer(c, 3.2);
   if ((pulled > 5 && since(c, 'hooked') > 1.5) || since(c, 'hooked') > 10) fell(c);
 }
+/** Everybody near the tower lets go of it. Nobody new comes for eight seconds, and the others look at it too. */
+function scatter(c: C) {
+  const { s } = host(c), v = s.army.view, at = towerAt(c) ?? areas.towerFoot.center;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i] && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 32) pose(host(c), i, 'flee');
+  s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + 240);
+}
 function fell(c: C) {
   const g = host(c), i = engine(c), a = g.s.army;
   if (!mark(c, 'tower/down')) return;
   if (a.hp[i] > 0) wound(g, i, a.hp[i], [3, -5, -8], 'crush');
   c.act({ signal: 'tower/falls' });
   for (const id of ['pin', 'leg', 'hook']) c.act({ setProp: id, active: false });
-  for (const group of ['boarders', 'crew']) c.act({ group, pose: 'flee' });
+  scatter(c);
+  // Nobody has to be told to look: the picture goes there by itself for five seconds.
+  c.act({ signal: 'film/topple' });
   const bus = coach(c);
   if (bus) bus.route = [];
 }

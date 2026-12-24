@@ -88,11 +88,8 @@ const missions = {
     ['rescue', { id: 'Throw him a line', at: ['eastSteps', 1.21, 0, 2.58], to: ['eastSteps', 1.17, 0.8] }],
   ],
   '08-command-performance': [
-    [
-      'terms',
-      { id: 'Watch the play', at: ['lectern', 0.5, 0, 3.5], to: ['lectern', 0, 1.2], phase: 'play', seconds: 4 },
-    ],
-    ['play', { id: 'Watch the play', at: ['house'], to: ['lectern', 0, 1.03], phase: 'play', seconds: 15 }],
+    ['terms', { id: 'play', at: ['lectern', 0.5, 0, 3.5], to: ['lectern', 0, 1.2], seconds: 4 }],
+    ['play', { id: 'play', at: ['house'], to: ['lectern', 0, 1.03], seconds: 15 }],
   ],
   '09-top-down': [
     ['roof', { id: 'Cross the roof', at: ['roofA'], to: ['plantWest', 0, 1] }],

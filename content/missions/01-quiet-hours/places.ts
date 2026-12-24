@@ -100,6 +100,10 @@ export const areas: Record<string, Area> = {
   lot: { center: truckAt, radius: 24 },
   block: { center: [3255, -32.6, -231], radius: 8 },
   camp: { center: [2906, -30.3, -262], radius: 12 },
+  house: { center: [3319, -32.8, -262], radius: 14 },
+  family: { center: [3146, -32.15, -176], radius: 3 },
+  jam: { center: [2784, -31.8, -367], radius: 24 },
+  shop: { center: [2737, -31.6, -374], radius: 12 },
   underpass: { center: [2660, -32.3, -410], radius: 12 },
   deck: { center: [2577, -25.5, -426], radius: 26, height: 3 },
   hostRoad: { center: [2420, -30, -418], radius: 20 },
@@ -124,11 +128,10 @@ export function leg(from: Vec3): number {
   return best;
 }
 /** Where the way out goes on. `reached` only ever grows, so the direction never turns round. */
-export function ahead(from: Vec3, reached: number): Vec3 {
-  // Still at home: down the east lane to the back gate. The front and the
+export function ahead(from: Vec3, reached: number, lane = false): Vec3 {
+  // Still at home: to the back gate, and the truck takes the east lane to it. The front and the
   // grass to Aquarena work as well, and then the road takes over from there.
-  if (reached < 0)
-    return from[2] < -285 && from[0] > 3570 ? [3658, -32.8, -262] : road[0];
+  if (reached < 0) return lane && from[0] > 3570 && from[2] < -262 ? [3658, -32.8, -262] : road[0];
   return road[Math.min(road.length - 1, reached + 1)];
 }
 /** The next `reached`: the stretch somebody is on, or one more when they are about to finish it. */

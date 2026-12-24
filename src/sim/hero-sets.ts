@@ -28,7 +28,12 @@ export function initialSets(index: CityIndex, mission: string) {
 // Validate the whole edit before touching a single panel. A remote venue
 // can still have state even when the mission never loads its collision tile.
 export function applyHeroSets(world: World, index: CityIndex | undefined, state: HeroSets, edit: HeroSets) {
-  if (!index) throw Error('Hero sets require SimOptions.cityIndex');
+  if (!index) {
+    // A test on an empty plain has nothing to show or hide. With buildings it is a mistake.
+    if (world.boxes.length) throw Error('Hero sets require SimOptions.cityIndex');
+    for (const [slug, sets] of Object.entries(edit)) Object.assign((state[slug] ??= {}), sets);
+    return;
+  }
   const changes = [];
   for (const [slug, sets] of Object.entries(edit)) {
     const id = heroId(index, slug);

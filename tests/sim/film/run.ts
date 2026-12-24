@@ -8,28 +8,30 @@ import { PARKED_PATH } from '../../../src/shared/parked.ts';
 import { missionTiles } from '../../../src/shared/mission-tiles.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { Button as B, type Vec3 } from '../../../src/shared/types.ts';
-import { groups, places, scene } from './scenes.ts';
+import { groups as sixty, host, places, scene } from './scenes.ts';
 import { makeBot } from './bot.js';
 
 const root = 'assets/built/', bytes = (p: string) => Uint8Array.from(readFileSync(root + p)).buffer;
 const city = JSON.parse(readFileSync(root + INDEX_PATH, 'utf8')), parked = JSON.parse(readFileSync(root + PARKED_PATH, 'utf8'));
+const groups = process.argv.includes('--host') ? host : sixty;
 const seconds = Number(process.argv[2] ?? 60), only = process.argv[3];
 for (const place of Object.keys(places) as (keyof typeof places)[]) {
   if (only && only !== place) continue;
   const build = (spots: Vec3[][]) => {
-    const mission = scene(place, spots), ground = loadHeight(bytes(GROUND_PATH));
+    const mission = scene(place, spots, groups), ground = loadHeight(bytes(GROUND_PATH));
     cutGround(ground, city.cuts ?? []);
     return new Game({ mission: mission.id, seed: 5, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission, ground, parked, cityIndex: city, tiles: missionTiles(city, mission).map((t) => bytes(tilePath(t))) });
   };
   const empty = build(groups.map((g) => g.units.map(() => places[place].start))), w = empty.world, q = empty.s.players[0].position, flow = empty.crowd.flows[0];
   flow.update(w, ...q);
   const spots: Vec3[][] = groups.map((g, i) => {
-    const wanted = i * 2.4 + 0.5;
+    // The host comes from one side, the sixty from everywhere.
+    const wanted = groups === host ? 1.2 + (i - 3) * 0.33 : i * 2.4 + 0.5;
     let found: Vec3[] = [];
     for (let t = 0; t < 400 && found.length < g.units.length; t++) {
-      const h = wanted + Math.sin(t * 12.9) * (0.2 + t * 0.008), r = 17 + (i % 3) * 3 + Math.cos(t * 7.1) * 3, cx = q[0] + Math.sin(h) * r, cz = q[2] + Math.cos(h) * r;
+      const h = wanted + Math.sin(t * 12.9) * (0.2 + t * 0.008), r = 17 + (i % 3) * 3 + Math.max(0, i - 3) * 4 + Math.cos(t * 7.1) * (3 + t * 0.03), cx = q[0] + Math.sin(h) * r, cz = q[2] + Math.cos(h) * r;
       found = [];
-      for (let j = 0; j < 60 && found.length < g.units.length; j++) {
+      for (let j = 0; j < 110 && found.length < g.units.length; j++) {
         const a = j * 2.4, d = 0.72 * Math.sqrt(j) * 1.25, x = cx + d * Math.cos(a), z = cz + d * Math.sin(a), y = w.groundHeight(x, z, q[1] + 1.5);
         if (Math.abs(y - q[1]) < 1.6 && !w.blocked(x, y, z, 0.4, 1.9) && flow.distance(x, y, z) > 0 && w.ray(x, y + 1.8, z, 0, 1, 0, 30) < 0) found.push([+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)]);
       }
@@ -94,7 +96,7 @@ for (const place of Object.keys(places) as (keyof typeof places)[]) {
     console.log(UNITS[v.unit[i]], ANIMS[v.anim[i]], 'pose', v.pose[i], d.toFixed(0) + ' m', 'dy', (v.y[i] - p.position[1]).toFixed(1), 'jam', a.jam[i], 'sentry', a.sentry[i], 'detour', a.detour[i], 'panic', a.panic[i], 'morale', a.morale[i].toFixed(0), 'orders', a.orders[i], 'gap', a.gap[i], 'hold', a.hold[i], 'route', g.crowd.flows[0].distance(v.x[i], v.y[i], v.z[i]));
   }
   for (const [t] of log) worst = Math.max(worst, log.filter(([u]) => u >= t && u < t + 30).reduce((n, e) => n + e[1], 0));
-  for (const [k, n] of Object.entries(g.s.counters)) if (/press|wall|ways|nerve/.test(k)) ways[k] = n;
+  for (const [k, n] of Object.entries(g.s.counters)) if (/press|wall|ways|nerve|front|courage/.test(k)) ways[k] = n;
   const still = Object.values(stuck).reduce((x, y) => x + y, 0);
   console.log(place, { kills: g.s.kills, left: g.runtime.remaining(), hits, perSecond: +(taken / seconds).toFixed(1), worstSecond: worst, melee, closedIn: +(closed / seconds / 30).toFixed(2), walked: Math.round(path), inView: +(inView / seconds / 30).toFixed(1), within8: +(within8 / seconds / 30).toFixed(1), at10to25: +(waits / seconds / 30).toFixed(1), stacked: +(stacked / Math.max(1, pairs)).toFixed(3), ignoredAt2m: ignored, stuckShare: +(still / Math.max(1, windows)).toFixed(3), stuck, ways, worstTickMs: +ms.toFixed(1), 'every 3 s: within 4 m / 12 m / awake': line.join(' ') });
 }

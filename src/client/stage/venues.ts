@@ -143,6 +143,7 @@ export class Venues {
   private occupied?: boolean;
   private zone?: Zone;
   private last = '';
+  private minute = '';
   private events: SimEvent[] = [];
   private index?: CityIndex;
   private ctx?: ClientContext;
@@ -311,6 +312,18 @@ export class Venues {
     const local = occupationSwitch[this.day];
     const occupied = local ? f.shown(...local, playing) : playing;
     const blackout = !!f.s.lightsOut;
+    // Nobody has had any power round the Quad for a week. On the first day of class it is back.
+    if (this.day === 16 && this.index) {
+      const on = f.is('class', 'complete');
+      if (this.last !== String(on)) {
+        this.last = String(on);
+        this.index.buildings.forEach((b, id) => {
+          const x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2;
+          if (b.hero && Math.hypot(x + 170, z - 10) < 480) city.light(id, on ? 0.45 : 0);
+        });
+        city.occupy(f.m.id, { center: [-170, -8, 10], radius: 480, contingent: 'household', level: on ? 0 : 3 });
+      }
+    }
     if (this.square.length) {
       const lit = !blackout && (this.day > 10 || !playing || f.has('freed/square'));
       const fires = f.shown('courthouse', 'braziers', this.day === 10 && playing);
@@ -426,7 +439,9 @@ export class Venues {
       const state = [power, field, playing].join();
       if (events.length) v.events(events);
       if (state !== this.last) {
-        city.light(stadium ? 'stadium' : 'strahan', power ? 1 : 0);
+        city.light(stadium ? 'stadium' : 'strahan', power ? (stadium ? 0.04 : 1) : 0);
+        // Two of the four masts are dead. The light comes from behind the king.
+        if (stadium) v.levels?.([0.42, 0.8, 0, 0]);
         v.power(power);
         v.floodlights(field);
         if (field) {
@@ -444,6 +459,11 @@ export class Venues {
         const ok = this.base === undefined || !!this.ctx?.level?.world.hp[this.base + b.panel];
         b.light.candela =
           ok && power && !field && f.is('Watch the west stand') ? 440000 * clamp(f.age('bank/' + banks[i])) : 0;
+      }
+      if (stadium && field && playing && !f.has('stadium/countdown')) {
+        const minutes = Math.floor(((f.s.hour ?? 23.7) % 24) * 60),
+          time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+        if (time !== this.minute) v.score(0, 0, (this.minute = time));
       }
       v.update(dt);
     }

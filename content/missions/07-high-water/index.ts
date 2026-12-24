@@ -1,114 +1,155 @@
-import type { Action, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, building, channel, cribs, ladders, start, timber } from './places.ts';
-import { extra, upright, watch } from '../06-home-court/nerve.ts';
-import { host, since } from '../06-home-court/host.ts';
-import { settle } from '../06-home-court/solid.ts';
-import { drum, form } from './square.ts';
-import { closed, release } from './wave.ts';
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { areas, dam as wall, ladders, look, start, starts, wedges } from './places.ts';
+import { bed, column, head, turned } from './bed.ts';
+import { broken, calm, closed, dam, gone, next, out, over } from './dam.ts';
+import { since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
-/** Files of ten standing in the dry channel, bend after bend. Every fifth file is levies with the baggage. */
-const column = channel.map((at, i): Action => ({ spawn: { at, unit: i % 5 === 4 ? 'levy' : 'manAtArms', count: 10, pose: 'guard', group: 'column', fixed: true } }));
-/** The first plate takes the second with it. A ladder goes with the plate it led to, or it would climb to nowhere. */
-const lost = [['dam/west', 'dam/middle'], [], ['dam/east']];
-const crib = (n: number): Action[] => [{ collapse: building, panels: [cribs[n - 1]] }, ...lost[n - 1].map((ladder): Action => ({ ladder, state: 'topple' })), cue('dam/fall' + n)];
+// The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: the men in the bed and the dam live in every act. */
+const always: Beat = { id: 'river', when: (c) => (dam(c), bed(c), false), actions: [] };
+
+const wet: Encounter[] = [
+  { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
+  { id: 'carriers', contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
+  { id: 'bolts', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'levy'] },
+  { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'manAtArms', 'levy'] },
+  { id: 'devout', contingent: 'pilgrims', units: ['penitent', 'levy', 'penitent'] },
+];
+const alarm: Encounter[] = [
+  ...wet.slice(1),
+  { id: 'riders', contingent: 'orsola', units: ['cavalry', 'cavalry'] },
+  { id: 'fire', contingent: 'guild', units: ['firePot', 'manAtArms', 'levy', 'levy'] },
+  { id: 'braces', contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms', 'sapper'] },
+];
+const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || [0, 1, 2].some((k) => c.work('wedge' + k) > 0 || out(c, k));
 
 export default {
-  id: '07-high-water', day: 5, contingent: 'guild', start, yaw: 1.2, areas, ladders, structures: [timber],
+  id: '07-high-water',
+  day: 5,
+  contingent: 'guild',
+  start,
+  starts,
+  yaw: look,
+  areas,
+  structures: [wall],
+  ladders,
+  // The old crossing stood where they march now.
+  heroSets: { 'river-center': { 'span-1': false, 'span-2': false, 'span-3': false, ramps: false } },
+  objectives: [],
   setup: [
-    { weather: 'storm', hour: 16.6 }, { flood: closed },
+    // First, so that the men in the bed are soldiers 0 to 299. Both the hook and the stage count on it.
     ...column,
-    { spawn: { at: 'pontoon', unit: 'engineer', count: 4, pose: 'work', group: 'crew', fixed: true } },
-    { spawn: { at: 'yard', unit: 'levy', count: 3, pose: 'work', group: 'looters', fixed: true } },
-    ...[1, 2, 3].map((n) => enable('dam/' + n, false)), enable('drift', false), enable('square', false),
+    { weather: 'storm', hour: 17.5 },
+    { flood: closed },
+    { person: 'ranger', kind: 'neighbour', at: 'hire' },
+    { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
+    { reward: 'heal', at: 'hire' },
+    { reward: 'ammo', at: 'tablesEast' },
+    { reward: 'ammo', at: 'tablesWest' },
+    { reward: 'heal', at: 'stage' },
+    { reward: 'heal', at: 'campWest' },
+    { reward: 'dynamite', at: 'campEast' },
+    { reward: 'ammo', at: [470, -40.4, 33] },
+    { reward: 'heal', at: [458, -40.4, 33] },
   ],
   props: [
-    ...[1, 2, 3].map((n) => ({ id: 'dam/' + n, at: 'pin' + n, via: 'use' as const, radius: 3, actions: crib(n) })),
-    // Not targets. One says the timber has washed up and is solid, the other is the middle of the shield square.
-    { id: 'drift', at: 'midSteps', via: 'shot', radius: 0.001, repeat: true, actions: [] },
-    { id: 'square', at: 'stage', via: 'shot', radius: 0.001, repeat: true, actions: [] },
+    // Not a target. It says that the dam stands. See solid.ts in mission 6.
+    { id: 'dam', at: [464.2, -46, 44.6] as [number, number, number], via: 'shot' as const, radius: 0.001, repeat: true, actions: [] },
+    ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: 3.4, work: 8, actions: [cue('wedge/out')] })),
   ],
-  objectives: ([
-    { id: 'Go down to the river', kind: 'reach', area: 'yard', start: [cue('storm/gutters')], finish: [{ group: 'looters', pose: 'join' }] },
-    passage('Search the rental shed', 'jackets', 36, 'Pick a crossing', [cue('shed/tubes')], [
-      after(8, men('breezeway', 'levy', 3, false)), after(22, men('yard', 'siphoneer')),
-    ]),
+  acts: [
     {
-      id: 'Pick a crossing', kind: 'script', area: 'lawn', checkpoint: true,
-      triggers: [
-        after(4, men('lawn', 'spearman', 2, false)),
-        { enter: 'northBridge', actions: [{ goto: 'Clear the upper bridge' }] },
-        { enter: 'southBridge', actions: [{ goto: 'Clear the lower bridge' }] },
+      id: 'rain',
+      goal: 'The drum',
+      region: ['lawn'],
+      beacon: 'edge',
+      quiet: true,
+      arrive: [cue('film/turtle'), cue('storm/gutters')],
+      population: [
+        { id: 'shed', kind: 'looters', at: areas.yard.center, count: [2, 3, 3, 4], units: ['looter', 'levy', 'looter'], contingent: 'redBoar' },
+        { id: 'supper', kind: 'camp', at: areas.breezeway.center, count: [4, 5, 6, 7], contingent: 'pilgrims' },
+        { id: 'hutmen', kind: 'stragglers', at: areas.hut.center, count: 3, contingent: 'pilgrims' },
+        { id: 'round', kind: 'patrol', at: areas.oaks.center, count: [3, 4, 4, 5], contingent: 'guild', units: ['sergeant', 'manAtArms', 'levy'] },
+        { id: 'sleepers', kind: 'camp', at: areas.stage.center, count: [4, 5, 6, 7], contingent: 'pilgrims' },
       ],
+      pressure: { limit: 7, rest: [25, 40], mix: wet },
+      beats: [
+        always,
+        { id: 'who', when: (c) => c.elapsed > 15, actions: [lines.drum] },
+        { id: 'awake', when: (c) => c.elapsed > 16 && (c.seen || c.noise > 20 || c.elapsed > 80 || !c.near(start, 48)), actions: [{ director: true }] },
+        { id: 'ranger', gap: 2, when: (c) => !!c.near('hire', 6), actions: [lines.ranger] },
+        { id: 'ranger2', gap: 4, when: (c) => !!c.near('hire', 6), actions: [lines.ranger2] },
+      ],
+      nudge: () => [lines.idleRain],
+      done: (c) => c.id === 'rain' && !!c.near('edge', 9),
     },
-    passage('Clear the upper bridge', 'tables', 26, 'Look at the dam', [cue('bridge/planks'), cue('bed/column'), lines.dry, { reward: 'heal', at: 'tables' }, men('tables', 'pavise', 2, false), men('tables', 'crossbowman')], [after(9, men('westLawn', 'levy', 4, false)), after(18, men('tables', 'hookman'))]),
-    passage('Clear the lower bridge', 'westLawn', 26, 'Look at the dam', [cue('bridge/cart'), cue('bed/column'), lines.dry, { reward: 'heal', at: 'westLawn' }, men('westLawn', 'porter'), men('westLawn', 'levy', 4, false)], [after(9, men('courts', 'firePot')), after(18, men('westSteps', 'crossbowman', 1, false))]),
-    passage('Look at the dam', 'westLawn', 38, 'Pull the first pin', [cue('bed/drum'), { reward: 'ammo', at: 'westLawn' }], [after(6, lines.dam), after(20, cue('bed/tubes')), after(30, cue('dam/leak'))], { checkpoint: true }),
     {
-      id: 'Pull the first pin', kind: 'script', area: 'crib1',
-      start: [enable('dam/1'), { group: 'crew', pose: 'join' }, men('courts', 'sapper', 2), men('stage', 'hookman', 1, false)],
-      triggers: [{ used: 'dam/1', actions: [{ goto: 'Hold the west bank' }] }],
+      id: 'bed',
+      goal: 'The road bridge',
+      region: ['park'],
+      beacon: 'crown',
+      population: [
+        { id: 'east', kind: 'camp', at: areas.campEast.center, count: [5, 6, 8, 9], contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
+        { id: 'under', kind: 'stragglers', at: areas.tablesEast.center, count: 3, contingent: 'pilgrims' },
+        { id: 'picnic', kind: 'camp', at: areas.tablesWest.center, count: [4, 5, 6, 7], contingent: 'redBoar', units: ['crossbowman', 'levy', 'pavise', 'levy'] },
+        { id: 'west', kind: 'camp', at: areas.campWest.center, count: [5, 6, 7, 9], contingent: 'pilgrims' },
+        { id: 'horses', kind: 'horses', at: areas.univ.center, count: [2, 2, 3, 4], contingent: 'orsola' },
+        { id: 'south', kind: 'guard', at: areas.lowerBridge.center, count: [2, 3, 3, 4], units: ['crossbowman', 'manAtArms'], contingent: 'redBoar' },
+        { id: 'upper', kind: 'guard', at: areas.upperBridge.center, count: [1, 2, 2, 3], units: ['hookman', 'levy'], contingent: 'redBoar' },
+        { id: 'courts', kind: 'camp', at: areas.courts.center, count: [6, 7, 9, 10], contingent: 'pilgrims' },
+        { id: 'lawnmen', kind: 'patrol', at: areas.westLawn.center, count: [3, 4, 5, 6] },
+        { id: 'crew', kind: 'guard', at: [464, -40.45, 40.4], count: [3, 4, 5, 6], units: ['engineer', 'manAtArms', 'engineer'], pose: 'work', contingent: 'guild' },
+        { id: 'gate', kind: 'guard', at: areas.roadEast.center, count: [3, 4, 5, 6], units: ['spearman', 'manAtArms', 'levy'] },
+      ],
+      pressure: { limit: 9, rest: [25, 38], mix: wet },
+      beats: [
+        always,
+        { id: 'where', when: (c) => !!c.near('edge', 16) || !!c.near('upperBridge', 9), actions: [lines.where] },
+        { id: 'many', gap: 3, when: (c) => c.elapsed > 3 && !turned(c) && !!c.near('edge', 16) && c.counters.crush === undefined, actions: [lines.many] },
+        { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
+        { id: 'arms', gap: 2, when: (c) => c.counters.crush !== undefined, actions: [cue('bed/crush'), lines.crush] },
+      ],
+      nudge: () => [lines.idleBed],
+      done: atDam,
     },
-    passage('Hold the west bank', 'westSteps', 66, 'Walk the riverbed', [{ reward: 'heal', at: 'westSteps' }, { reward: 'ammo', at: 'westSteps' }, men('bank', 'longbowman', 1, false), men('westLawn', 'levy', 3, false)], [
-      after(14, men('courts', 'firePot', 2)), after(28, men('tables', 'manAtArms', 2, false), men('tables', 'siphoneer'), { reward: 'heal', at: 'westSteps' }), after(46, men('westLawn', 'penitent', 4, false)),
-    ], { checkpoint: true }),
-    passage('Walk the riverbed', 'plate', 44, 'Pull the middle pin', [cue('bed/phone'), { reward: 'heal', at: 'plate' }, { reward: 'ammo', at: 'plate' }], [after(14, cue('bed/fish')), after(32, cue('dam/groan'))]),
     {
-      id: 'Pull the middle pin', kind: 'script', area: 'plate', checkpoint: true,
-      start: [enable('dam/2'), men('eastSteps', 'manAtArms', 3, false), men('stage', 'netter')],
-      triggers: [{ used: 'dam/2', actions: [{ goto: 'Stop them bracing it' }] }],
+      id: 'dam',
+      goal: 'Let it go',
+      region: ['damhead', 'lawn'],
+      beacon: (c) => (gone(c) ? null : next(c)),
+      population: [{ id: 'road', kind: 'patrol', at: areas.roadWest.center, count: [3, 4, 5, 6], units: ['sergeant', 'spearman', 'manAtArms'] }],
+      pressure: { limit: 9, rest: [16, 26], mix: alarm },
+      beats: [
+        always,
+        { id: 'wedges', when: (c) => c.elapsed > 1 && !gone(c), actions: [lines.wedge] },
+        { id: 'first', when: (c) => since(c, 'dam/first') > 1.2 && !gone(c), actions: [lines.first] },
+        { id: 'turned', when: (c) => since(c, 'dam/first') > 5 && !gone(c), actions: [lines.turned, { send: ['cavalry', 'cavalry'], from: 'univ', contingent: 'orsola' }] },
+        { id: 'braces', when: (c) => since(c, 'dam/first') > 14 && !gone(c), actions: [{ send: ['engineer', 'manAtArms', 'levy', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew' }] },
+        { id: 'climbers', when: (c) => since(c, 'dam/first') > 0 && head(c) < 16 && !gone(c), actions: [{ send: ['climber', 'climber', 'climber'], from: 'campWest', contingent: 'guild' }, cue('bed/near')] },
+        { id: 'both', when: (c) => since(c, 'dam/first') > 34 && !gone(c), actions: [{ send: ['levy', 'spearman', 'levy', 'penitent'], from: 'univ' }, { send: ['cavalry', 'cavalry'], from: 'farEast', contingent: 'orsola', horn: true }] },
+        { id: 'second', when: (c) => since(c, 'dam/second') > 1 && !gone(c), actions: [lines.second] },
+      ],
+      nudge: () => [lines.idleDam],
+      done: (c) => since(c, 'wave/over') > 1.5,
     },
-    passage('Stop them bracing it', 'plate', 52, 'Pull the last pin', [cue('dam/brace'), { reward: 'heal', at: 'plate' }, { reward: 'ammo', at: 'plate' }, { spawn: { at: 'stage', unit: 'engineer', count: 3 } }, men('bank', 'longbowman', 1, false)], [
-      after(12, men('eastSteps', 'manAtArms', 1, false)), after(26, men('eastSteps', 'levy', 6, false)), after(38, men('westSteps', 'spearman', 3, false)), after(44, cue('column/march')),
-    ], { checkpoint: true }),
     {
-      id: 'Pull the last pin', kind: 'script', area: 'crib3', checkpoint: true, start: [enable('dam/3'), { reward: 'ammo', at: 'crib3' }],
-      triggers: [{ used: 'dam/3', actions: [{ goto: 'Get off the riverbed' }] }],
+      id: 'after',
+      // It begins when the water has gone by, wherever anybody is. Never by walking somewhere.
+      region: ['lawn'],
+      beacon: () => null,
+      quiet: true,
+      breath: 40,
+      arrive: [{ director: false }, { alert: false }, { weather: 'overcast', hour: 17.56 }, cue('storm/eases'), cue('rope/bank')],
+      beats: [
+        always,
+        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'quiet', when: (c) => c.elapsed > 3, actions: [cue('river/sound')] },
+        { id: 'all', when: (c) => c.elapsed > 6, actions: [lines.boot] },
+      ],
+      done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 10,
     },
-    // The clock is the sound of it. Anyone still below is carried south and can swim out.
-    {
-      id: 'Get off the riverbed', kind: 'script', area: 'eastSteps', next: 'Throw him a line',
-      start: [lines.hear, cue('wave/birds')],
-      triggers: [after(3, lines.run), after(4.5, { group: 'column', pose: 'flee' }, cue('wave/front')), after(22, { goto: 'Throw him a line' })],
-      update: release,
-    },
-    passage('Throw him a line', 'eastSteps', 40, 'Stop the drum', [
-      { flood: { frontZ: 270, drawdown: 0, crest: 0 } }, lines.rope, cue('wave/after'), enable('drift'), { reward: 'ammo', at: 'eastSteps' }, { reward: 'heal', at: 'eastSteps' }, { person: 'swimmer', kind: 'wounded', at: 'eastSteps', hideAt: 'bank' },
-    ], [after(16, cue('rope/caught')), after(28, { person: 'swimmer', mode: 'hide' }, cue('rope/bank'))], { checkpoint: true, update(c) { extra(c, 7, men('bank', 'crossbowman', 1, false)); extra(c, 20, men('stage', 'spearman', 2, false)); } }),
-    // The drum holds the cut-off men together, and they walk it at the party as one closed square.
-    {
-      id: 'Stop the drum', kind: 'script', area: 'stage', checkpoint: true,
-      start: [cue('stage/drum'), enable('square'), ...form, { reward: 'ammo', at: 'eastSteps' }, { reward: 'heal', at: 'eastSteps' }, { reward: 'dynamite', at: 'bank' }],
-      triggers: [after(4, lines.square)],
-      update(c) {
-        drum(c);
-        extra(c, 10, men('bank', 'crossbowman', 1, false));
-        extra(c, 26, men('lawn', 'levy', 4, false));
-        if (since(c, 'square/broken') > 2.5 && upright(c)) { c.act(lines.stops); c.act({ setProp: 'square', active: false }); c.act({ goto: 'Get onto the bridge' }); }
-      },
-    },
-    // The upper bridge is two metres wide and they want both ends of it. The river runs under the whole fight.
-    { id: 'Get onto the bridge', kind: 'reach', area: 'crown', checkpoint: true, start: [{ reward: 'heal', at: 'crown' }, { reward: 'ammo', at: 'crown' }] },
-    passage('Hold the bridge', 'crown', 98, 'Watch the river', [men('bridgeEast', 'manAtArms', 1, false), men('bridgeWest', 'levy', 2, false)], [
-      after(14, men('bridgeWest', 'manAtArms', 1, false), { reward: 'ammo', at: 'crown' }), after(28, men('bridgeEast', 'levy', 4, false)), after(44, men('bridgeWest', 'spearman', 1, false), men('bridgeEast', 'priest'), { reward: 'heal', at: 'crown' }),
-      after(56, men('bridgeEast', 'levy', 4, false), { reward: 'ammo', at: 'crown' }), after(70, men('bridgeWest', 'levy', 3, false)), after(84, men('bridgeEast', 'levy', 5, false)),
-    ], {
-      checkpoint: true,
-      update(c) {
-        extra(c, 6, men('bridgeEast', 'manAtArms', 1, false), men('bridgeWest', 'crossbowman')); extra(c, 18, men('bridgeEast', 'hookman', 1, false), men('bridgeEast', 'crossbowman', 2)); extra(c, 32, men('bridgeWest', 'pavise', 1, false), men('bridgeWest', 'knight', 1, false), men('bank', 'longbowman', 2));
-        extra(c, 40, men('bridgeEast', 'siphoneer', 1, false));
-        extra(c, 48, men('bridgeEast', 'manAtArms', 4, false), men('bridgeWest', 'spearman', 2, false)); extra(c, 64, men('bridgeEast', 'knight', 1, false), men('bridgeWest', 'penitent', 4, false)); extra(c, 76, men('bridgeWest', 'siphoneer', 1, false), men('bridgeEast', 'spearman', 2, false));
-      },
-    }),
-    // It ends over the water. What is left of the dam drifts under the bridge and the birds come back.
-    { id: 'Watch the river', kind: 'survive', seconds: 14, start: [cue('river/sound'), cue('storm/eases'), { weather: 'overcast' }, { group: 'column', pose: 'guard' }, { alert: false }] },
-  ] satisfies Mission['objectives']).map((o) => ({
-    ...o,
-    update(c: MissionContext) {
-      watch(c);
-      settle(host(c).world, host(c).mission.structures, host(c).s.props);
-      if ('update' in o) (o.update as ((c: MissionContext) => void) | undefined)?.(c);
-    },
-  })),
+  ],
 } satisfies Mission;

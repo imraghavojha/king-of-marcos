@@ -13,8 +13,11 @@ const matrix = new T.Matrix4(),
   local = new T.Matrix4(),
   color = new T.Color();
 const positions = new T.Vector3();
+// One material each for plain and painted meshes. A new one per mesh would mean a new shader per mesh.
+const hides = new Map<boolean, T.MeshStandardNodeMaterial>();
 function batch(ctx: ClientContext, g: T.BufferGeometry, n: number, name: string, colored = false) {
-  const mat = surface(new T.MeshStandardNodeMaterial({ roughness: 0.77, vertexColors: colored }), { puddles: 0 });
+  const mat = hides.get(colored) ?? surface(new T.MeshStandardNodeMaterial({ roughness: 0.77, vertexColors: colored }), { puddles: 0 });
+  hides.set(colored, mat);
   const m = new T.InstancedMesh(g, mat, n);
   m.name = name;
   m.frustumCulled = false;

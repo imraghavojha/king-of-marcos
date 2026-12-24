@@ -1,10 +1,11 @@
 // Student Recreation Center. tools/heavy.sh node --experimental-strip-types tools/city/heroes/landmark-rec/model.mjs
 // Heights over the survey datum: yard -3.6, weights and climbing -0.6, lobby, courts and pool deck 0.3, track and gyms 4.2.
 import { Site, seq, sides, between, turn, PI, sin, cos, hypot, atan2, ceil, min, max, abs, steel, black } from '../theatre-center/kit.mjs';
-import { run, room, deck, flight, guard, clear, doorway, tan, band, stoneBase, cream, trim, tileRoof, flatRoof, oldRoof, concrete, white, wallPaint, khaki, terrazzo, maroon, rubberRed, maple, trackGrey, poolTile, ceiling } from './build-kit.mjs';
+import { run, room, deck, flight, guard, clear, doorway, tan, band, stoneBase, cream, trim, tileRoof, flatRoof, oldRoof, concrete, white, wallPaint, khaki, terrazzo, maroon, rubberRed, maple, trackGrey, poolTile, plum, ceiling } from './build-kit.mjs';
 import { front } from './front.mjs';
 import { dress } from './dress.mjs';
 import { cavalry } from './cavalry.mjs';
+import { notes } from './notes.mjs';
 
 export const F = 0.3, W = -0.6, U = 4.2, B = -3.6;
 const s = new Site('landmark-rec'), ring = s.info.footprints[0], inner = { inside: 1 };
@@ -40,8 +41,9 @@ const round = (label, x, y, lo, hi, r, m, st, opt = {}) => { const q = s.panel(l
 // ---------------------------------------------------------------- ground cuts
 const cut = (x, y, X, Y, top) => ({ outline: [[x, y], [X, y], [X, Y], [x, Y]], top: +(s.info.origin[1] + top).toFixed(2) });
 s.info.cuts = [
-  cut(-52.4, 5, -4.9, 34, W - 0.4), cut(-13.6, 33, -5, 43.6, W - 0.4), cut(-10, 4, 69.5, 34, 0),
-  cut(-50.4, -20, -14, 5, 0), cut(-47.8, -66, -17, -34.6, -3.1), cut(-13.4, -29, 0.4, -10, B - 0.3), cut(3, -30, 60, 4, 0), cut(60, -8, 88, 36, 0),
+  // A deep cut keeps the slope of the 2 m ground grid under the lower floors, close to the walls.
+  cut(-53.6, 5, -4.7, 38.3, W - 2.4), cut(-13.7, 33, -4.9, 44.4, W - 2.4), cut(-10, 4, 69.5, 34, 0),
+  cut(-50.4, -20, -14, 5, 0), cut(-47.8, -66, -17, -34.6, -3.1), cut(-15, -27.3, 0.8, -21, B - 2), cut(-15, -21, 2.2, -10.6, B - 2), cut(3, -30, 60, 4, 0), cut(60, -8, 88, 36, 0),
 ];
 
 // ---------------------------------------------------------------- shell
@@ -73,7 +75,7 @@ deck(s, 'climbing floor', [-13.9, 38.4, -5.1, 43.8], W, 'carpet#4a4d52', 0, inne
 const weightFloor = deck(s, 'weight floor', [-53.6, 5.4, -14, 33.8], W, rubberRed, 0, { ...inner, size: 5 });
 const cardio = deck(s, 'cardio deck', [-53.6, 33.8, -14, 38.4], F, rubberRed, 0, { ...inner, size: 5, t: 0.9 });
 deck(s, 'cross corridor', [-50.6, -1.2, -13.9, 5.4], F, terrazzo, 0, { ...inner, size: 5.4 });
-deck(s, 'locker floor', [-53.6, -24, -13.9, -1.2], F, 'tileFloor#d6d0c2', 0, { ...inner, size: 5 });
+deck(s, 'locker floor', [-53.6, -24, -13.9, -1.2], F, 'granite#d9d3c5', 0, { ...inner, size: 5 });
 deck(s, 'wet corridor', [-53.6, -33.8, -13.9, -24], F, poolTile, 0, { ...inner, size: 5 });
 deck(s, 'dock apron', [-13.4, -31.4, 0.4, -27.5], B - 0.02, 'concrete#a59d8d', 0, { t: 0.7 });
 deck(s, 'plant floor', [-13.8, -27.5, 0.9, -12], B, 'concrete#97928a', 0, inner);
@@ -81,7 +83,7 @@ deck(s, 'plant floor', [-13.8, -27.5, 0.9, -12], B, 'concrete#97928a', 0, inner)
 // ---------------------------------------------------------------- the pools
 export const lap = [-46, -50.2, -23.2, -36.5], leisure = [-46, -66, -34, -53.4], water = F - 0.12;
 strips('pool deck', [-49.3, -46, -34, -32.04, -23.2, -13.85], -69, -33.9, F, poolTile, 0, { size: 4.6, ...inner, t: 0.3, holes: [lap, leisure] });
-const basin = 'tileFloor#9fd0d6', shelf = [[-46, -42.2, -1.05], [-42.2, -38.4, -1.35], [-38.4, -34.6, -1.67], [-34.6, -30.8, -1.99], [-30.8, -27, -2.31], [-27, -23.2, -2.45]];
+const basin = 'granite#a9d8dc', shelf = [[-46, -42.2, -1.05], [-42.2, -38.4, -1.35], [-38.4, -34.6, -1.67], [-34.6, -30.8, -1.99], [-30.8, -27, -2.31], [-27, -23.2, -2.45]];
 for (const [a, b, lo] of shelf) { deck(s, 'lap basin', [a, lap[1], b, lap[3]], lo, basin, 0, { ...inner, size: 7, t: 0.3 }); for (const [y, k] of [[lap[1], 1], [lap[3], -1]]) run(s, 'basin wall', k > 0 ? [b, y] : [a, y], k > 0 ? [a, y] : [b, y], lo - 0.3, F - 0.3, basin, 0, { t: 0.2, inside: 1, most: 6 }); }
 run(s, 'basin wall', [-46, lap[3]], [-46, lap[1]], -1.35, F - 0.3, basin, 0, { t: 0.2, inside: 1, most: 7 });
 run(s, 'basin wall', [-23.2, lap[1]], [-23.2, lap[3]], -2.75, F - 0.3, basin, 0, { t: 0.2, inside: 1, most: 7 });
@@ -126,7 +128,7 @@ strips('end upper floor', [71.9, 77.68, 80.43, 88.5, 91.05], -40, 40, U, maple, 
 const L = -14;
 // Piers between the lobby and the weights, painted boards over them, then the row of square windows.
 const bays = seq(6).map((i) => 5.4 + 2.75 + i * 5.5);
-walls.piers = run(s, 'lobby pier', [L, 5.4], [L, 38.4], W - 0.3, U - 0.3, khaki, 0, { inside: 1, t: 0.7, build: 'concrete', holes: bays.map((at) => ({ at: at - 5.4, w: 4.1, z: 0.3, h: 3.5, edge: 0.7 })) });
+walls.piers = run(s, 'lobby pier', [L, 5.4], [L, 38.4], W - 0.3, U - 0.3, cream, 0, { inside: 1, t: 0.7, build: 'concrete', holes: bays.map((at) => ({ at: at - 5.4, w: 4.1, z: 0.3, h: 3.5, edge: 0.7 })) });
 walls.murals = run(s, 'mural wall', [L, 5.4], [L, 38.4], U - 0.3, 10.2, cream, 1, { inside: 1, t: 0.5, most: 5.5, holes: [{ at: 1.6, w: 1.9, z: 0.3, h: 2.5, edge: 0.4, label: 'gym door' }, { at: 30.4, w: 1.5, z: 0.3, h: 2.4, edge: 0.4, label: 'ledge door' }] });
 walls.clere = run(s, 'lobby clerestory', [L, 5.4], [L, 38.4], 10.2, 14.9, cream, 2, { inside: 1, t: 0.5, holes: seq(12).map((i) => ({ at: 1.4 + i * 2.75, w: 1.25, z: 2.5, h: 1.25, edge: 0.4, fill: (q) => clear(s, q, { nx: 0, label: 'clerestory' }) })) });
 // Between lobby and courts. The wide opening is the level way for horses.
@@ -250,8 +252,8 @@ const truss = (x, y0, y1, z, h, st, carriers, m = 'paint#ded8c8', vertical = tru
 };
 const hallTruss = nodes.map((x) => truss(x, 0.4, 34.7, 10.4, 1.2, 1, hall)), carry = (list, n = 3) => (q) => (q.props.supports = nearest(list, q.p[0], q.p[1], n).map((v) => v.name).join(','));
 const lid = { kind: 'roof', build: 'steelDeck', t: 0.24, under: 'corrugated#d8d2c2', need: 0.3 };
-const oldRoofs = [...deck(s, 'court roof', [2.9, 0.4, 71.9, 34.7], 11.9, oldRoof, 2, { ...lid, size: 7.6 }), ...deck(s, 'track roof', [2.9, 34.7, 71.9, 38.2], 11.9, oldRoof, 2, { ...lid, size: 7.7, under: ceiling }),
-  ...strips('south roof', [2.9, 12.75, 25.18, 38, 51.29, 61, 71.9], -40, 0.4, 11.9, oldRoof, 2, { ...lid, size: 6.8, under: ceiling, holes: [[39, -16, 47.2, -10.6]] }), ...strips('end roof', [71.9, 77.68, 80.43, 88.5, 91.05], -40, 40, 11.9, oldRoof, 2, { ...lid, size: 5.4, under: ceiling })];
+const oldRoofs = [...deck(s, 'court roof', [2.72, 0.4, 71.9, 34.7], 11.9, oldRoof, 2, { ...lid, size: 7.6 }), ...deck(s, 'track roof', [2.72, 34.7, 71.9, 38.36], 11.9, oldRoof, 2, { ...lid, size: 7.7, under: ceiling }),
+  ...strips('south roof', [2.72, 12.75, 25.18, 38, 51.29, 61, 71.9], -40, 0.4, 11.9, oldRoof, 2, { ...lid, size: 6.8, under: ceiling, holes: [[39, -16, 47.2, -10.6]] }), ...strips('end roof', [71.9, 77.68, 80.43, 88.5, 91.05], -40, 40, 11.9, oldRoof, 2, { ...lid, size: 5.4, under: ceiling })];
 oldRoofs.forEach(carry([...old, ...hallTruss]));
 s.floor('roof stair head', 38.7, -15.8, 40.2, -13.6, 11.94, concrete, 2, { supports: nearest(walls.upper, 39, -15, 2) });
 // Penthouse over the roof stair.
@@ -259,6 +261,7 @@ const pent = (a, b, holes = []) => run(s, 'penthouse', a, b, 11.8, 14, cream, 2,
 const pents = [...pent([39, -10.6], [49.4, -10.6]), ...pent([49.4, -10.6], [49.4, -16]), ...pent([49.4, -16], [39, -16]), ...pent([39, -16], [39, -10.6], [{ at: 1.3, w: 1.3, z: 0.1, h: 2.05, fill: (q, h) => doorway(q, h, { leaves: 1, glassy: false }) }])];
 for (const x of [39, 44.2]) s.floor('penthouse roof', x, -16.1, x + 5.3, -10.5, 14.2, oldRoof, 3, { ...lid, supports: nearest(pents, x + 2.6, -13.3, 4) });
 
+const night = 'paint#25262a'; // the deck over the lobby is painted out above the white waves
 /** A tiled skirt of slopes round a flat top, from the eave up. Hips are cut into the end pieces. */
 function mansard([x, y, X, Y], eave, inset, rise, carriers, m) {
   const pitch = atan2(rise, inset), len = hypot(rise, inset), t = 0.26, out = [];
@@ -268,7 +271,7 @@ function mansard([x, y, X, Y], eave, inset, rise, carriers, m) {
       const [u, v] = [cuts[i], cuts[i + 1]], w = v - u, mid = (u + v) / 2, h = len / 2;
       const shape = i === 0 ? [[-w / 2, -h], [w / 2, -h], [w / 2, h]] : i === cuts.length - 2 ? [[-w / 2, -h], [w / 2, -h], [-w / 2, h]] : [[-w / 2, -h], [w / 2, -h], [w / 2, h], [-w / 2, h]];
       const c = turn([mid, inset / 2], a, A), q = s.panel('tile slope', [c[0], c[1], eave + rise / 2 - t / 2], a, [w, len, t], 'roof', 'trussTile', 4, { outline: shape.flat(), supports: nearest(carriers, c[0], c[1], 3), need: 0.3 }, pitch);
-      q.face(m, ...shape.map((p) => [...p, t / 2])); q.face('paint#d9d2c0', ...[...shape].reverse().map((p) => [...p, -t / 2]));
+      q.face(m, ...shape.map((p) => [...p, t / 2])); q.face(c[0] > -14.6 && c[1] > 4 ? night : 'paint#d9d2c0', ...[...shape].reverse().map((p) => [...p, -t / 2]));
       q.face(trim, [-w / 2, -h, -t / 2], [w / 2, -h, -t / 2], [w / 2, -h, t / 2], [-w / 2, -h, t / 2]);
       if (i === 0) q.rod([-w / 2, -h, t / 2], [w / 2, h, t / 2], 0.13, m, 5, 0.13, false);
       out.push(q);
@@ -279,7 +282,8 @@ function mansard([x, y, X, Y], eave, inset, rise, carriers, m) {
 const upperFront = [...walls.front, ...walls.clere, ...walls.murals, ...walls.partyTop, ...walls.link2], upperBack = [...walls.back, ...walls.link3, ...walls.link4];
 const frontTruss = seq(9).map((i) => truss(-48.4 + i * 5.7, 5.4, 38.4, 14.7, 1.5, 3, upperFront)), backTruss = seq(6).map((i) => truss(-48.4 + i * 5.9, -33.6, -2.2, 14.7, 1.5, 3, upperBack));
 mansard([-54.5, 4.8, 3.4, 39.3], 15, 6.2, 3.1, [...upperFront, ...frontTruss], tileRoof);
-deck(s, 'high roof', [-48.4, 10.9, -2.7, 33.2], 18.1, flatRoof, 4, { ...lid, size: 5.8 }).forEach(carry(frontTruss, 2));
+deck(s, 'high roof', [-48.4, 10.9, -14, 33.2], 18.1, flatRoof, 4, { ...lid, size: 5.8 }).forEach(carry(frontTruss, 2));
+deck(s, 'high roof', [-14, 10.9, -2.7, 33.2], 18.1, flatRoof, 4, { ...lid, size: 5.8, under: night }).forEach(carry(frontTruss, 2));
 mansard([-54.5, -34.4, -13.5, -1.6], 15, 6.2, 3.1, [...upperBack, ...backTruss], tileRoof);
 deck(s, 'high roof', [-48.4, -28.3, -19.6, -7.7], 18.1, flatRoof, 4, { ...lid, size: 5.8 }).forEach(carry(backTruss, 2));
 deck(s, 'link roof', [-51, -1.6, -13.9, 5.2], 14.8, flatRoof, 3, { ...lid, size: 6.8, under: ceiling }).forEach(carry([...walls.link2, ...walls.link3], 3));
@@ -343,7 +347,15 @@ s.extra = { pools: [['lap', lap, 1.05], ['leisure', leisure, 1.05]].map(([name, 
   ['courts through the gate to the arcade', W3([33.85, 17.5, F], [33.85, 36.4, F], [33.85, 42, 0.1]), ['court']],
   ['courts through the east hall to the roll door', W3([58, 13.35, F], [76, 13.35, F], [85, 16.5, F], [92.6, 17.65, 0.1]), ['east']],
 ], panes: s.panes, ladders: s.ladders, gates: Object.fromEntries(Object.entries(s.gates).map(([k, v]) => [k, v.map((q) => q.id)])), sheets: s.sheets ?? [] };
+// Indoors nothing rains: no streaks or splashes on paint, steel and floors. The army's things keep their dirt.
+for (const q of s.panels) for (const k of Object.keys(q.channels)) {
+  const dry = q.props.inside || /^(paint|block|ceilingTile|granite|tileFloor)/.test(k);
+  if (q.props.set || k.includes('@') || !dry) continue;
+  const to = (q.props.inside && k === cream ? 'paint#ece3d0' : k).replace(/(#\w{6})/, '$1@0'), from = q.channels[k], into = q.channels[to];
+  if (into) { const n = into.p.length / 3; into.p.push(...from.p); into.n.push(...from.n); into.i.push(...from.i.map((i) => i + n)); } else q.channels[to] = from;
+  delete q.channels[k];
+}
 fsWrite();
-await s.save('BODY');
+await s.save(notes);
 import fs from 'node:fs';
 function fsWrite() { fs.writeFileSync(new URL('hero.json', s.dir), JSON.stringify(s.info, null, 1) + '\n'); }

@@ -16,7 +16,8 @@ out.mkdir(parents=True, exist_ok=True)
 
 
 def read(key):
-    return json.loads((geo / (key+'.json')).read_bytes())
+    from cover import load
+    return load(key)
 
 
 def grid(key):

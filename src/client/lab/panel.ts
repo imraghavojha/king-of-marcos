@@ -47,7 +47,7 @@ export class Panel {
       el('div', 'row', ...SHOWS.map((name) => act(name, () => this.show(name), this.shown.has(name)))),
       act('Restart act', () => lab.again()), act('Next act', () => lab.next()), act('Something is wrong', () => { this.root.hidden = true; void lab.report(); }), pick('Lab', () => { location.search = '?lab'; }));
     const again = (from: string) => { const q = new URLSearchParams(location.search); q.set('from', from); location.search = q.toString(); };
-    this.watch.replaceChildren(...(lab.watching && lab.replay ? [
+    this.watch.replaceChildren(...(lab.watching && lab.replay && !lab.filming ? [
       el('span'), el('div', 'row', lab.over ? null : pick(lab.speed ? 'Stop' : 'Go on', () => { lab.pace(lab.speed ? 0 : 1); }), pick('Again', () => again(String(Math.max(0, lab.replay!.ticks / 30 - 10)))), pick('From the start', () => again('0')), pick('Play on from here', () => lab.takeOver()), pick('Lab', () => { location.search = '?lab'; })),
     ] : []));
   }

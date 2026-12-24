@@ -21,19 +21,33 @@ export interface Shot {
   focus?: Key<Vec3>[]; range?: number; spread?: number;
   /** How much the operator's hands move: 0 a tripod, 1 held still, 3 hurried. */
   hand?: number;
+  /** This take happens somewhere else than the scene, for example at the player's head. Asked when the take starts. */
+  place?: (ctx: ClientContext, head: Vec3) => Place;
+  /** The look of this take alone, over the scene's: a brighter face, thinner mist. */
+  grade?: Look;
 }
+export type Look = Partial<Pick<Grade, 'stops' | 'contrast' | 'saturation' | 'vignette' | 'grain' | 'warmth' | 'haze'>>;
 export interface Line { at: number; seconds: number; text: string; speaker: string }
 export interface Noise { at: number; id: string; position: Vec3 }
 export interface Scene {
-  place: Place;
+  /** A function is asked when the scene starts, for scenes that happen wherever the player is. `origin` and `yaw` are read every frame, so a place made of getters can ride on a bus. */
+  place: Place | ((ctx: ClientContext) => Place);
   shots: Shot[];
   /** When the player has control, and how long the camera takes to come back to them. The way back may start earlier. */
   control: number; home: [from: number, to: number];
   /** Where the player looks when it ends. */
   facing: [yaw: number, pitch: number];
+  /** Seconds in which the picture leaves the player's own camera, so that it begins without a cut. */
+  leave?: number;
+  /** The mission ends with this scene. The picture goes dark at `black`, in the middle of a movement, and stays dark. */
+  black?: number;
+  /** Name of the mission, small, for three seconds after the player has control. */
+  name?: string;
+  /** Large, over the picture. */
+  title?: { at: number; until: number; text: string };
   star?: Performance;
   /** The picture's own look, on top of the mission's. It goes when the camera goes. */
-  grade?: Partial<Pick<Grade, 'stops' | 'contrast' | 'saturation' | 'vignette' | 'grain' | 'warmth' | 'haze'>>;
+  grade?: Look;
   lines?: Line[];
   /** Where the lines come from: the phone, a doorway. */
   voice?: Vec3;
@@ -54,6 +68,9 @@ const STYLE = `
 .film .say.on { opacity: 1; }
 .film .skip { position: absolute; right: 36px; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgb(0 0 0 / .85); }
 .film .skip.on { opacity: .9; }
+.film .name { position: absolute; left: 44px; bottom: 40px; font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: 0 1px 4px rgb(0 0 0 / .7); }
+.film .name.on { opacity: .92; }
+.film .title { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: clamp(34px, 6.4vw, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; color: #f4ede0; text-shadow: 0 0 34px rgb(20 8 2 / .55); opacity: 0; }
 .film .skip i { display: block; height: 2px; margin-top: 5px; background: currentColor; transform-origin: left; transform: scaleX(0); }`;
 
 /** Plays one scene at a time on this machine. The simulation runs on, and nothing here ever reaches it. */
@@ -62,8 +79,10 @@ export class Film implements FilmControl {
   private readonly root = new T.Group(); private readonly actor = new Actor();
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
-  private dom: { root: HTMLElement; dark: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement } | null = null;
-  private usual: Grade | null = null;
+  private dom: { root: HTMLElement; dark: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
+  private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
+  /** An ending has been seen: the picture stays dark until the next mission. */
+  private dark = false;
   private lens: { distance: number; range: number; spread: number } | null = null;
 
   init(ctx: ClientContext) {
@@ -72,8 +91,8 @@ export class Film implements FilmControl {
     ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
-    const root = make('div', 'film', ctx.ui), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root); skip.textContent = 'Hold Space'; const bar = make('i', '', skip);
-    this.dom = { root, dark, say, skip, bar };
+    const root = make('div', 'film', ctx.ui), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root); skip.textContent = 'Hold Space'; const bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
+    this.dom = { root, dark, say, skip, bar, name, title };
     window.addEventListener('keydown', (e) => { if (this.holds) { this.keys.add(e.code); if (!e.repeat) this.hint = 2.5; } });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
@@ -86,10 +105,12 @@ export class Film implements FilmControl {
   /** False when the player is in danger: then there is no scene. */
   play(scene: Scene, ctx: ClientContext): boolean {
     this.stop(ctx);
-    if (danger(ctx)) return false;
-    this.scene = scene; this.t = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
-    this.startTick = ctx.snapshot?.tick ?? 0; this.health = ctx.local?.state.health ?? 100;
-    this.root.position.fromArray(scene.place.origin); this.root.rotation.set(0, scene.place.yaw, 0); this.root.updateMatrixWorld(true);
+    if (scene.black === undefined && danger(ctx)) return false;
+    this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
+    this.scene = scene; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
+    this.startTick = ctx.snapshot?.tick ?? 0;
+    if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
+    this.root.position.fromArray(this.place.origin); this.root.rotation.set(0, this.place.yaw, 0); this.root.updateMatrixWorld(true);
     this.set = scene.dress?.(this.root, ctx) ?? null;
     ctx.ui.classList.add('filming');
     return true;
@@ -98,18 +119,23 @@ export class Film implements FilmControl {
     if (!this.scene) return;
     this.set?.dispose(); this.set = null; this.scene = null; this.ended = true; this.root.clear(); render.lens = null; this.lens = null;
     if (this.usual) { render.grade = this.usual; this.usual = null; }
-    this.keys.clear(); ctx.ui.classList.remove('filming'); this.dom?.say.classList.remove('on'); this.dom?.skip.classList.remove('on');
+    this.keys.clear(); ctx.ui.classList.remove('filming'); this.dom?.say.classList.remove('on'); this.dom?.skip.classList.remove('on'); if (this.dom) this.dom.title.style.opacity = '0';
   }
   events(events: SimEvent[], ctx: ClientContext) {
-    if (this.holds) for (const e of events) if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) this.yield();
+    if (this.holds && this.scene?.black === undefined) for (const e of events) if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) this.yield();
   }
+  /** The name comes when the player can already walk. */
+  private call(scene: Scene) { if (scene.name && this.named === 0 && this.dom) { this.dom.name.textContent = scene.name; this.named = 3.6; } }
   /** Danger, or a held key: straight to the player. */
   private yield() { this.skipping = true; }
 
   camera(dt: number, ctx: ClientContext) {
     const d = this.dom!, scene = this.scene;
     // Out of the dark again after a skip.
-    this.black = Math.max(0, this.black - dt / 0.4); d.dark.style.opacity = String(this.black);
+    if (!this.dark) this.black = Math.max(0, this.black - dt / 0.4); d.dark.style.opacity = String(this.black);
+    // Nothing of the game shows over a dark ending.
+    if (this.dark) ctx.ui.classList.add('filming');
+    if (this.named > 0) this.named -= dt; d.name.classList.toggle('on', this.named > 0);
     if (!scene) return;
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
     const waiting = !!ctx.ui.querySelector('.card:not(.off)') || (this.t === 0 && (ctx.snapshot?.tick ?? 0) < this.startTick + 2);
@@ -118,17 +144,19 @@ export class Film implements FilmControl {
       const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
       this.hint = Math.max(0, this.hint - dt); d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
-      if (this.held > HOLD || (ctx.local && ctx.local.state.health < this.health)) this.yield();
-      if (this.skipping) { this.black = 1; d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
-    } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); }
-    const t = this.t, last = Math.max(scene.home[1], scene.control);
+      if (this.held > HOLD || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
+      if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined; this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
+    } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
+    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(scene.home[1], scene.control);
+    if (scene.black !== undefined && t > scene.black) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
+    if (scene.title) { const { at, until, text } = scene.title; d.title.textContent = text; d.title.style.opacity = String(smooth(at, at + 1.6, t) * smooth(until, until - 0.9, t)); }
     this.speak(scene, t);
     if (t >= last) { this.ended = true; this.stop(ctx); return; }
 
     // ---- the take
     let n = scene.shots.length - 1; while (n > 0 && t < scene.shots[n].at) n--;
-    if (n !== this.shot) { this.shot = n; render.cut(); }
-    const s = scene.shots[n], { origin, yaw } = scene.place, c = Math.cos(yaw), q = Math.sin(yaw);
+    if (n !== this.shot) { this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head]) ?? null; }
+    const s = scene.shots[n], { origin, yaw } = this.spot ?? this.place, c = Math.cos(yaw), q = Math.sin(yaw);
     const world = (p: Vec3, out: T.Vector3) => out.set(origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c);
     const fov = number(s.lens, t), hand = s.hand ?? 1, wide = fov / 30, from = point(s.eye, t), to = point(s.look, t);
     // Someone is holding this camera: breath in the height, small corrections in the aim. A long lens shows more of them.
@@ -138,16 +166,16 @@ export class Film implements FilmControl {
     homeTurn.setFromEuler(shake.set(drift(t * 1.6, 34) * 0.0042 * hand * wide, drift(t * 1.4, 35) * 0.0048 * hand * wide, drift(t * 0.9, 36) * 0.0045 * hand)); turn.multiply(homeTurn);
 
     // ---- and the way back to the player, without a cut
-    const k = smooth(scene.home[0], scene.home[1], t), cam = ctx.camera, wanted = cam.fov;
+    const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const focus = s.focus && world(point(s.focus, t), away).distanceTo(eye);
     if (focus === undefined || k > 0.98) this.lens = null;
     else this.lens = { distance: focus, range: (s.range ?? focus * 0.12) * (1 + k * 40), spread: (s.spread ?? 2) * (1 - k * 0.7) };
     render.lens = this.lens;
-    if (scene.grade) {
+    if (scene.grade || this.usual || s.grade) {
       const usual = (this.usual ??= render.grade), mixed: Grade = { ...usual };
-      for (const [name, value] of Object.entries(scene.grade) as [keyof NonNullable<Scene['grade']>, number][]) mixed[name] = value + (usual[name] - value) * k;
+      for (const [name, value] of Object.entries({ ...scene.grade, ...s.grade }) as [keyof Look, number][]) mixed[name] = value + (usual[name] - value) * k;
       render.grade = mixed;
     }
   }
@@ -156,18 +184,21 @@ export class Film implements FilmControl {
 
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
     if (id !== this.me) return false;
+    if (this.scene) { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
     const star = this.scene?.star, p = group.position;
     if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return false; }
-    this.actor.play(star, this.t, this.scene!.place, animator, rig, [p.x, p.y, p.z]);
+    this.actor.play(star, this.t, this.place, animator, rig, [p.x, p.y, p.z]);
     return this.actor.weight > 0;
   }
   me = 0;
+  /** This player's head in the world, from the last frame. */
+  private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */
   touch: Touch | null = null;
   get pace() { return this.touch?.pace ?? 1; }
 
   private speak(scene: Scene, t: number) {
-    const { origin, yaw } = scene.place, c = Math.cos(yaw), q = Math.sin(yaw), say = this.dom!.say, lines = scene.lines ?? [], noises = scene.noises ?? [];
+    const { origin, yaw } = this.place, c = Math.cos(yaw), q = Math.sin(yaw), say = this.dom!.say, lines = scene.lines ?? [], noises = scene.noises ?? [];
     const out = (p: Vec3): Vec3 => [origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c];
     while (this.heard < noises.length && t >= noises[this.heard].at) { const n = noises[this.heard++]; sound({ id: n.id, position: out(n.position), scene: true }); }
     while (this.said < lines.length && t >= lines[this.said].at) { const l = lines[this.said++]; say.textContent = l.text; sound({ id: `voice/${l.speaker}/${this.said}`, position: out(scene.voice ?? [0, 1.5, 0]), scene: true, seconds: l.seconds, text: l.text }); }

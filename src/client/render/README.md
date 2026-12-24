@@ -91,6 +91,20 @@ The smallest devices we support read 16 textures in one shader, and a pipeline t
 
 Double-sided opaque materials (leaves, grass, flags, awnings, curtains) dissolve when they come within about a metre of the camera, so they never fill the view. Set `material.userData.nearFade = false` on something that must stay.
 
+### No shader may be made during play
+
+three.js writes a shader in JavaScript the first time a material meets a new kind of mesh or pass. That stops the game for 20 to 100 ms on a fast Mac and up to a second on a small laptop. While the title card is up, `warm.ts` draws a stand-in of everything in the scene, hidden or not. To stay covered:
+
+- **Share materials.** One per look, not one per object. `material.clone()` is fine and shares the shader, also after `surface()`.
+- **Put values in properties, not in nodes.** `emissive` and `emissiveIntensity` cost nothing per colour. `nits(0xffc27a, 620)` in a node makes a new shader for every colour.
+- **Create meshes at load, hidden,** rather than when they are first needed. If that is not possible, call `render.prepare(mesh)` with one example while loading.
+
+`tools/perf/live.mjs --made 20` lists every shader written after the first view, with its owner.
+
+### Many still meshes
+
+`src/client/world/arena.ts` draws any number of meshes with one material as a few objects. three.js needs about as long for one object as the chip for 100,000 triangles, so use it for anything that comes in dozens and does not move. `render.groundChanged(box)` tells the height map about new ground without redrawing any shadow; `staticChanged(box)` is for things that cast one. Always give the box.
+
 ## Layers
 
 | Layer | Call | For |

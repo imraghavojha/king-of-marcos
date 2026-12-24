@@ -64,10 +64,11 @@ test('he can turn and shoot his pistol, badly, but not hit, throw or get off', (
   assert.equal(p.weapon, 'pistol');
   assert.equal(p.use, null);
   const log: SimEvent[] = [];
-  for (let t = 0; t < 40; t++) run(g, 1, { 0: { buttons: t % 4 < 2 ? B.fire | B.melee | B.use | B.throwItem : 0 } }, log);
-  assert.ok(log.some((e) => e.type === 'shot'));
-  assert.ok(g.s.army.hp[0] < 5000, 'he hit the hookman');
-  assert.ok(g.s.hook);
+  for (let t = 0; t < 130; t++) run(g, 1, { 0: { buttons: t % 4 < 2 ? B.fire | B.melee | B.use | B.throwItem : 0 } }, log);
+  const shots = log.filter((e) => e.type === 'shot').length;
+  assert.ok(shots >= 5 && shots <= 8, String(shots));
+  assert.ok(g.s.army.hp[0] < 5000, 'one of them hit the hookman');
+  assert.ok(g.s.hook, 'and that alone does not free him');
   assert.equal(g.s.kit[0].grenades, 3);
 });
 test('a friend hits the hookman, cuts the rope or frees him by hand', () => {

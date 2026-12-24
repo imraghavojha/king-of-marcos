@@ -27,7 +27,6 @@ export const areas = {
   under: polygon([[2553, -438], [2592, -438], [2592, -382], [2553, -384]], -31.4, 1.8),
   west: polygon([[2330, -430], [2450, -436], [2500, -434], [2553, -438], [2553, -384], [2500, -392], [2462, -338], [2420, -318], [2330, -330]], -29.8, 3),
   east: polygon([[2676, -470], [2690, -520], [2724, -540], [2790, -530], [2836, -470], [2820, -400], [2770, -372], [2756, -330], [2690, -330], [2676, -396]], -31.4, 2.6),
-  motel: polygon([[2724, -482], [2752, -484], [2766, -496], [2792, -492], [2792, -462], [2776, -456], [2764, -430], [2752, -434], [2726, -452]], -31.6, 2.2),
 
   // The line on the bridge
   wall: spot(deck(0, 34), 9),
@@ -70,11 +69,14 @@ export const areas = {
   store: spot([2726, -31.4, -350], 6, 3),
   stores: spot([2749, -31.8, -372], 7, 3),
   drive: spot([2744, -32.2, -430], 8, 3),
-  court: spot([2748, -32.1, -461], 6, 3),
-  door: spot([2757.2, -31.9, -462.3], 2.5),
-  lounge: spot([2768, -31.9, -474], 9, 2.5),
-  tray: spot([2738, -32.2, -438], 2),
+  // The two south wings of the motel make a yard with one open side. Three doors lead from it to the lounge.
+  court: spot([2747, -32, -445], 6, 3),
+  lounge: spot([2765, -31.5, -470], 5, 1.6),
+  tray: spot([2741, -32.1, -428], 2),
 };
+
+/** Doors of the motel that stand open: people have been running in all day. */
+export const motelDoors = { collapse: 69, panels: [432, 441, 449, 481, 487, 645] };
 
 /** Overlapping shields on both decks, three deep. The median between them stays open, and the lane to the west bank. */
 export const ranks: Vec3[] = [0, 1, 2].flatMap((rank) =>
@@ -100,8 +102,34 @@ export const barrier: CompiledBuilding = {
   ],
 };
 
+/** The interstate is closed to the south as well: a row of cars from the hotel bank to the frontage road. Feet get over it, wheels do not. */
+const heights = [-29.4, -29.2, -29.3, -29.4, -28.9, -27.7, -27.1, -27, -26.8, -26.7, -26.6, -26.7, -26.6, -26.7, -26.6, -26.8, -26.9, -27.5, -29.1, -30.1, -30.3, -30.3, -30.4, -30.5, -30.4, -30.4, -30.4, -30.4, -30.5, -30.5, -30.3, -30.5, -30.6];
+export const jam: Vec3[] = heights.map((y, i) => [2408 + i * 3.568, y, -312 + i * 2.784]);
+export const jamYaw = Math.atan2(-2.784, 3.568);
+export const closed: CompiledBuilding = {
+  id: 20002, name: 'Road block', hero: false, enterable: false, min: [2404, -33, -316], max: [2528, -24, -218],
+  // Gaps of a metre between bumpers: people squeeze through.
+  panels: jam.map(([x, y, z]) => ({ ...panel(x, y + 0.7, z, [1.75, 0.8, 0.85], 'metal', 'metalSheet', 9000), yaw: jamYaw })),
+};
+
+/** Cars that were in the queue when it stopped being a queue: [metres across, metres along, turn]. One sight every six seconds of driving. */
+export const wrecks: [number, number, number][] = [[-8.4, 214, 0.5], [7.6, 188, -0.35], [-7.2, 166, 1.2], [8.8, 158, 0.1], [9.2, 151, 0.14], [-9.4, 122, -0.2], [8.6, 96, 0.9], [-8.2, 74, 0.25]];
+const roadAt = (along: number) => -25.55 - Math.max(0, along - 40) * 0.0098;
+export const wreckAt = wrecks.map(([side, a]) => deck(side, a, roadAt(a)));
+export const queue: CompiledBuilding = {
+  id: 20003, name: 'The queue', hero: false, enterable: false, min: [2600, -30, -610], max: [2720, -24, -470],
+  panels: wreckAt.map(([x, y, z], i) => ({ ...panel(x, y + 0.62, z, [2.1, 0.66, 0.85], 'metal', 'metalSheet', 9000), yaw: NORTH + wrecks[i][2] + Math.PI / 2 })),
+};
+
+/** Everything that burns, and how wide. The first ones are cars. */
+export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
+  line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(2.2, 12), 0.7]],
+  strip: [[[2406.5, -28.9, -380.5], 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8]],
+  east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
+};
+
 /** The way the travellers drive once it is open: from the burger place under the bridge to the motel court. */
 export const convoyWay: Vec3[] = [
   [2408, -28.8, -384], [2424, -29.4, -404], [2450, -30.2, -410], [2480, -30.8, -411], [2520, -31.4, -411], [2551, -31.3, -411], [2590, -31.9, -411],
-  [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -410], [2738, -32.2, -428], [2746, -32.1, -448], [2748, -32.1, -459],
+  [2625, -32, -411], [2660, -32, -408], [2690, -32.1, -404], [2716, -32.2, -408], [2736, -32.2, -420], [2744, -32.1, -434], [2748, -32, -444],
 ];

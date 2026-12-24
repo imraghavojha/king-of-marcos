@@ -1,350 +1,177 @@
-import { Button } from '../../../src/shared/types.ts';
-import type { Action, Mission, Objective, Spawn } from '../../../src/sim/mission.ts';
-import type { Campaign } from '../campaign.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
-import { ranks, watchExits } from '../16-quad/ranks.ts';
-import { hill } from './procession.ts';
-import { reversal, attic, towers, morning } from './chapters.ts';
-import { areas, start, ladders, rooms, hostFiles, inAisle, ridgeBoards } from './places.ts';
-import { king, truce, hatch, reef } from './roof.ts';
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Campaign, Captain } from '../campaign.ts';
+import { ranks } from './ranks.ts';
+import { areas, aisles, EAST, files, ladders, mass, start, starts, structures, WEST } from './places.ts';
+import { atQuad, atWall, decided, hour, openQuad, quad, wall } from './night.ts';
+import { friends } from './friends.ts';
+import { hill } from './hill.ts';
+import { king, morning, release, wayUp } from './king.ts';
+import { since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
-const guard = (unit: Spawn['unit'], at: keyof typeof areas, count = 1): Action => ({
-  spawn: { unit, at, count, fixed: unit === 'siphoneer' || unit === 'surgeon' },
-});
+// The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const inAisle = (x: number, z: number) =>
+  aisles.some((way) => way.slice(1).some((b, i) => {
+    const a = way[i], dx = b[0] - a[0], dz = b[2] - a[2], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - a[0] - t * dx, z - a[2] - t * dz) < 2.6;
+  }));
+
+const camp: Encounter[] = [
+  { id: 'camp', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy', 'penitent'] },
+  { id: 'pavises', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'manAtArms'] },
+  { id: 'household', contingent: 'household', units: ['knight', 'manAtArms', 'spearman'] },
+  { id: 'guildmen', contingent: 'guild', units: ['climber', 'firePot', 'engineer', 'manAtArms'] },
+];
+const CAPTAINS = {
+  orsola: ['orsolaCaptain', 'trail'],
+  guild: ['guildCaptain', 'comal'],
+  redBoar: ['boarCaptain', 'fire2'],
+  pilgrims: ['pilgrimCaptain', 'fire1'],
+} as const;
+
 export type FirstDay = Mission & { homecoming: Campaign };
 export function firstDay(state: Campaign = {}): FirstDay {
+  const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
+  const siege = alive('siege', wall, quad, (c) => friends(c, freed));
   return {
     id: '16-first-day',
-    // Stage the same saved decisions on entry and on a checkpoint restore.
-    // A replay makes its own decision at the seam.
+    // The stage reads what earlier missions decided from here, on entry and after a restart.
     homecoming: { freed: { ...state.freed }, captains: { ...state.captains }, bus: state.bus, car: state.car },
     day: 15,
-    structures: [ridgeBoards],
-    start,
-    yaw: 0.37,
-    areas: { ...areas, ...rooms, seat: rooms.seat201 },
-    ladders: [...ladders, { foot: rooms.walk.center, height: 6.7 }],
     contingent: 'household',
+    start,
+    starts,
+    yaw: EAST,
+    areas,
+    structures,
+    ladders,
     weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
+    objectives: [],
     setup: [
-      { setProp: 'sail', active: false },
-      { setProp: 'roof/return-cord', active: false },
-      { setProp: 'roof/anchor', active: false },
-      ...ranks(hostFiles, 'hill', 2050, inAisle),
-      // These men are visible throughout the approach. Break ranks at
-      // the arrow, even if someone surges ahead of the white cloth.
-      ...(['leftPost', 'topPost', 'rightPost'] as const).map(
-        (at) =>
-          ({
-            spawn: { unit: 'manAtArms', at, group: 'landing', pose: 'guard', fixed: true, yaw: Math.PI },
-          }) as const,
-      ),
-      { spawn: { unit: 'censer', at: 'incense', group: 'landing', pose: 'guard', fixed: true } },
-      { spawn: { unit: 'hookman', at: 'oak', group: 'landing', pose: 'guard', fixed: true } },
-      { spawn: { unit: 'firePot', at: 'southDoors', group: 'doorway', pose: 'guard', fixed: true } },
-      { ladder: 1, state: 'disable' },
-      { ladder: 0, state: 'disable' },
-      { weather: 'clear', hour: 8.05 },
-      { vehicle: 'bus', at: 'busBay', yaw: 0.14 },
-      { reward: 'heal', at: 'booth' },
-      { reward: 'ammo', at: 'foyer' },
-      ...(state.bus === 'relief' ? [] : [{ reward: 'fiftyCal', at: 'booth' } as const]),
-      ...(state.car === 'home' ? [{ vehicle: 'sedan', at: 'fork' } as const] : []),
+      { weather: 'clear', hour: 5.85 },
+      { setProp: 'rack', active: false },
+      { setProp: 'rope', active: false },
+      { setProp: 'bar', active: false },
+      { setProp: 'seat', active: false },
+      { ladder: 'hatch', state: 'disable' },
+      { ladder: 'household', state: 'disable' },
+      ...ranks(files, 'hill', 1250, inAisle),
+      // Four blocks behind the towers. Only seen when something burns.
+      ...ranks(mass, 'mass', 220).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
+      { reward: 'ammo', at: 'soup' },
+      { reward: 'heal', at: [-350, -3.7, 46] },
+      { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },
     ],
     props: [
-      {
-        id: 'roof/anchor',
-        at: 'guyFoot',
-        via: 'shot',
-        radius: 0.86,
-        actions: [{ signal: 'roof/hatch' }, { goto: 'Return to the catwalk' }],
-      },
-      { id: 'roof/return-cord', at: 'returnCord', via: 'use', radius: 1.5, actions: [{ goto: 'Cross the catwalk' }] },
-      { id: 'sail', at: 'westRail', via: 'use', repeat: true, actions: [] },
-      { id: 'rope/handhold', at: 'westRail', phase: 'king/passage', via: 'use', repeat: true, actions: [] },
+      { id: 'basket', at: 'basket', via: 'use', radius: 2.4, actions: [] },
+      { id: 'rack', at: 'rack', via: 'use', radius: 2.6, actions: [] },
+      { id: 'bar', at: 'bar', via: 'use', radius: 2.6, work: 6, actions: [] },
+      { id: 'rope', at: 'rope', via: 'use', radius: 3.2, repeat: true, actions: [] },
+      { id: 'seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
     ],
-    objectives: (
-      [
-        ...hill,
-        {
-          id: 'Take the east stair',
-          kind: 'reach',
-          area: 'service',
-          start: [
-            { weaponsLowered: false },
-            guard('pavise', 'service', 2),
-            guard('climber', 'canopy', 2),
-            guard('netter', 'bend'),
-          ],
-          next: 'Enter under the canopy',
-        },
-        {
-          id: 'Enter under the canopy',
-          kind: 'reach',
-          area: 'canopy',
-          start: [guard('knight', 'eastStair')],
-          next: 'Cross the display hall',
-        },
-        {
-          id: 'Break the stair guard',
-          kind: 'reach',
-          area: 'wall',
-          start: [
-            { weaponsLowered: false },
-            guard('falconer', 'fork'),
-            guard('longbowman', 'west'),
-            { group: 'landing', pose: 'join' },
-          ],
-          triggers: [{ enter: 'cheek', actions: [{ group: 'doorway', pose: 'join' }] }],
-        },
-        {
-          id: 'Enter the three arches',
-          kind: 'reach',
-          area: 'southDoors',
-          start: [{ reward: 'heal', at: 'oak' }, guard('siphoneer', 'arch')],
-          triggers: [{ enter: 'west', actions: [{ goto: 'Cross the display hall' }] }],
-        },
-        {
-          id: 'Cross the display hall',
-          kind: 'reach',
-          area: 'foyer',
-          checkpoint: true,
-          start: [guard('porter', 'arch'), guard('surgeon', 'eastStair'), guard('looter', 'hall', 2)],
-          finish: [{ signal: 'paper/rack-falls' }],
-        },
-        ...reversal.map((o) =>
-          o.id === 'Take him down alive' && state.freed?.court
-            ? {
-                ...o,
-                // A freed Strahan crew meets the litter halfway down the hill.
-                // Leave the main approach together instead of running the same
-                // whole stretch down and up again.
-                area: 'south',
-                finish: [
-                  { person: 'boy', mode: 'hide' },
-                  { signal: 'bus/blanket' },
-                  { signal: 'hill/relief' },
-                  { reward: 'heal', at: 'south' },
-                ] as Action[],
-              }
-            : o,
-        ),
-        {
-          id: 'Find the split stair',
-          kind: 'reach',
-          area: 'eastStair',
-          start: [{ signal: 'sky/glass' }],
-          triggers: [{ enter: 'upper', actions: [{ goto: 'Follow the white ribs' }] }],
-          update(c) {
-            const w = host(c).world,
-              [x, y, z] = areas.upper.center;
-            if (c.inside('eastStair') && w.boxes.length && w.groundHeight(x, z, y + 0.5) < y - 2)
-              c.act({ goto: 'Scale the household ladder' });
-          },
-        },
-        {
-          id: 'Cross the upper hall',
-          kind: 'reach',
-          area: 'upper',
-          // A marker on the other end of the floor looks like an order
-          // to run back through the lower corridor. Lead around the turn.
-          update(c) {
-            const leg = c.counters.upperTurn ?? 0;
-            const way = ['eastStair', 'eastLanding', 'eastTurn', 'eastHead'] as const;
-            if (leg >= way.length || c.players.some((p) => p.health && p.position[1] > 4.5)) {
-              c.act({ target: 'upper' });
-              return;
-            }
-            const pt = way[leg];
-            const [x, y, z] = host(c).point(pt);
-            if (
-              c.players.some(
-                (p) =>
-                  p.health &&
-                  Math.hypot(p.position[0] - x, p.position[2] - z) < 1.04 &&
-                  Math.abs(p.position[1] - y) < 0.77,
-              )
-            )
-              c.counters.upperTurn = leg + 1;
-            c.act({ target: way[c.counters.upperTurn ?? 0] ?? 'upper' });
-          },
-          start: [guard('pavise', 'upper'), guard('hookman', 'classroom'), guard('knight', 'eastRoom')],
-        },
-        ...attic,
-        {
-          id: 'Follow the white ribs',
-          kind: 'reach',
-          area: 'ribs',
-          start: [
-            { signal: 'sky/chapel-light' },
-            { reward: 'ammo', at: 'ribs' },
-            { spawn: { unit: 'lantern', at: 'dormerEast', fixed: true } },
-            // The knights wait on the far side of the dormer before
-            // the player arrives at the checkpoint below the ribs.
-            { spawn: { unit: 'knight', at: 'dormer', group: 'eastWatch', pose: 'guard', count: 2, fixed: true } },
-            guard('penitent', 'loft', 2),
-          ],
-        },
-        {
-          id: 'Get through the dormer',
-          kind: 'reach',
-          area: 'dormer',
-          checkpoint: true,
-          start: [guard('bearer', 'loft'), { group: 'eastWatch', pose: 'join' }, guard('netter', 'loft')],
-        },
-        ...towers,
-        {
-          id: 'Climb to the ridge',
-          kind: 'reach',
-          area: 'tile',
-          start: [{ signal: 'sky/updraft' }, { reward: 'heal', at: 'dormer' }],
-          finish: [{ alert: false }, { signal: 'sky/wind-stops' }],
-          next: 'Catch the west line',
-        },
-        {
-          id: 'Scale the household ladder',
-          kind: 'reach',
-          area: 'tile',
-          start: [
-            { ladder: 0, state: 'enable' },
-            { signal: 'sky/ladder' },
-            guard('knight', 'arch'),
-            guard('bearer', 'hall'),
-          ],
-          finish: [{ alert: false }, { signal: 'sky/wind-stops' }],
-        },
-        {
-          id: 'Catch the west line',
-          kind: 'interact',
-          area: 'westRail',
-          checkpoint: true,
-          // The last sentry kneels as the party crests the ladder. Combat
-          // is over. The only threat to the line up here is the wind.
-          start: [{ signal: 'sky/sail' }, { spawn: { unit: 'lantern', at: 'standard', fixed: true, pose: 'sit' } }],
-          update: truce,
-          finish: [{ signal: 'sky/tether' }, { setProp: 'sail', active: true }],
-        },
-        {
-          id: 'Bring the standard east',
-          kind: 'script',
-          area: 'westRail',
-          update(c) {
-            reef(c, state.captains?.orsola === 'paroled');
-          },
-          start: [{ signal: 'sky/crosswind' }],
-        },
-        {
-          id: 'Lower your weapon',
-          kind: 'boss',
-          checkpoint: true,
-          area: 'crown',
-          update: king,
-          start: [
-            { weaponsLowered: true },
-            { spawn: { unit: 'boss', boss: 'king', at: 'crown', passive: true } },
-            lines.king,
-          ],
-          phases: [
-            { id: 'king/guard', blocked: [{ signal: 'king/parry' }] },
-            { id: 'king/rope', enter: [lines.hand, { goto: 'Hold the rope' }] },
-          ],
-        },
-        {
-          id: 'Hold the rope',
-          kind: 'script',
-          area: 'westRail',
-          start: [{ weaponsLowered: true }],
-          update: king,
-          phases: [{ id: 'king/passage', blocked: [{ signal: 'king/parry' }] }],
-        },
-        {
-          id: 'Let go',
-          kind: 'script',
-          update(c) {
-            truce(c);
-            if (c.elapsed <= 1 / 30) {
-              hatch(c);
-              c.act({ ladder: 1, state: 'disable' });
-            }
-            // Keep the ridge in view for the stage's contracting seam.
-            // Once released, touching the rope again cannot change the choice.
-            if (since(c, 'released') >= 0) {
-              if (since(c, 'released') >= 4.6) c.act({ goto: 'Go back downstairs' });
-              return;
-            }
-            if (c.players.some((p) => p.health && (p.motion?.buttons ?? 0) & Button.use)) {
-              if (c.elapsed >= 5) {
-                c.act({ signal: 'sky/thread' });
-                c.act({ goto: 'Go back downstairs' });
-              }
-              return;
-            }
-            mark(c, 'released');
-            c.act({ signal: 'sky/closes' });
-          },
-        },
-        {
-          id: 'Go back downstairs',
-          kind: 'reach',
-          area: 'rack',
-          update(c) {
-            truce(c);
-            // Yesterday's crates must not light up the empty school.
-            const pickups = host(c).s.pickups;
-            if (pickups.length) pickups.length = 0;
-          },
-          start: [
-            { weaponsLowered: true, allowRaise: false },
-            { weather: 'clear', hour: 9.46 },
-            { signal: 'class/fluorescents' },
-          ],
-          triggers: [{ after: 8, actions: [{ signal: 'class/bus-brakes' }] }],
-        },
-        {
-          id: 'Pick up the papers',
-          kind: 'interact',
-          area: 'rack',
-          update: truce,
-          finish: [{ signal: 'paper/rack-upright' }],
-        },
-        ...morning,
-        {
-          id: 'Make room',
-          kind: 'interact',
-          area: 'seat201',
-          start: [{ signal: 'class/chairs' }, lines.class],
-          update(c) {
-            truce(c);
-            const g = host(c),
-              w = g.world,
-              [x, y, z] = rooms.seat201.center;
-            if (g.s.objective) g.s.objective.target = [x, y, z];
-            const floor = w.boxes.length ? w.groundHeight(x, z, y + 0.5) : y;
-            if (c.elapsed <= 1 / 30) {
-              // The student who followed from the bus now takes the seat.
-              const arrival = g.s.people.findIndex((p) => p.id === 'incoming');
-              if (arrival >= 0) g.s.people.splice(arrival, 1);
-              c.act({ person: 'classmate', kind: 'student', at: rooms.windowSeat.center });
-            }
-            if (floor >= y - 2) return;
-            if (
-              c.players.some(
-                (p) =>
-                  p.health &&
-                  Math.hypot(x - p.position[0], z - p.position[2]) < rooms.seat201.radius &&
-                  (p.motion?.buttons ?? 0) & Button.use,
-              )
-            ) {
-              c.act(lines.seat);
-              c.act({ signal: 'class/bag-under-chair' });
-              c.act({ goto: 'complete' });
-            }
-          },
-          finish: [lines.seat, { signal: 'class/bag-under-chair' }],
-        },
-      ] satisfies Objective[]
-    ).map(watchExits),
+    acts: [
+      {
+        id: 'wall',
+        goal: 'Hold the wall',
+        region: ['west', 'field'],
+        beacon: atWall,
+        // The siege has its own rhythm. The director only looks after people who leave.
+        quiet: true,
+        arrive: [cue('film/siege')],
+        beats: [siege],
+        nudge: (c) => (c.counters.towers !== undefined && !c.used('rack') ? [lines.idleWall] : undefined),
+        done: decided,
+      },
+      {
+        id: 'quad',
+        goal: 'Their signal fire',
+        // Not our own camp: nobody may be put there any more.
+        region: ['low', 'north', 'south', 'field'],
+        beacon: atQuad,
+        breath: 9,
+        arrive: [
+          { spawn: { unit: 'trebuchet', at: 'engine', group: 'gun', passive: true, contingent: 'guild', yaw: EAST } },
+          { reward: 'ammo', at: 'field1' },
+          { reward: 'heal', at: 'fire1' },
+          { reward: 'ammo', at: 'engineWest' },
+          cue('quad/out'),
+          { setProp: 'rack', active: false },
+          { setProp: 'basket', active: false },
+          { setProp: 'bar', active: true },
+          ...fighting.map((house): Action => ({
+            spawn: { unit: 'boss', boss: CAPTAINS[house][0], at: CAPTAINS[house][1], group: 'captain/' + house, contingent: house, pose: 'guard', wakes: 'seen' },
+          })),
+        ],
+        population: [
+          { id: 'cooks', kind: 'camp', at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
+          { id: 'smiths', kind: 'camp', at: 'fire2', count: [5, 6, 8, 9], contingent: 'redBoar', units: ['crossbowman', 'levy', 'manAtArms'] },
+          { id: 'gunners', kind: 'guard', at: 'engine', count: [3, 4, 5, 6], contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms'], pose: 'work' },
+          { id: 'bows', kind: 'guard', at: [-150.5, -9.6, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
+          { id: 'lanemen', kind: 'patrol', at: 'lane', count: [3, 4, 5, 6], contingent: 'redBoar' },
+          { id: 'riders', kind: 'horses', at: 'trail', count: [2, 3, 4, 5], contingent: 'orsola' },
+          { id: 'letters', kind: 'camp', at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
+          { kind: 'patrol', groups: 2 },
+        ],
+        pressure: { limit: 11, rest: [18, 30], mix: camp },
+        beats: [
+          siege,
+          alive('night', (c) => hour(c, 6.75, 0.006)),
+          { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
+          { id: 'engine', gap: 4, when: (c) => !!c.near('engine', 26), actions: [lines.engine] },
+          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26), actions: [lines.round] },
+        ],
+        nudge: (c) => (c.near('engine', 40) ? [lines.engine] : [lines.round]),
+        settle: [cue('stockade/falls')],
+        done: openQuad,
+      },
+      {
+        id: 'hill',
+        goal: 'Old Main',
+        region: ['slope', 'hill'],
+        beacon: 'westDoor',
+        quiet: true,
+        breath: 30,
+        arrive: [{ setProp: 'bar', active: false }, { reward: 'heal', at: 'behind' }, { reward: 'ammo', at: 'behind' }],
+        beats: [alive('host', hill, quad)],
+        nudge: () => [lines.idleHill],
+        settle: [cue('sky/opens')],
+        done: (c) => c.inside('westDoor') || c.inside('southDoors') || c.inside('eastPorch') || c.inside('main'),
+      },
+      {
+        id: 'king',
+        goal: 'The king',
+        region: ['main', 'ridge', 'hill'],
+        beacon: wayUp,
+        quiet: true,
+        arrive: [{ weather: 'clear', hour: 7.72 }, { reward: 'heal', at: 'upper' }],
+        beats: [alive('king', king, release)],
+        nudge: (c) => [c.counters.asked === undefined ? lines.idleKing : lines.idleRope],
+        done: (c) => c.id === 'king' && c.counters.sky2 !== undefined && (c.tick - c.counters.sky2) / 30 > 5,
+      },
+      {
+        id: 'class',
+        // Not the town around it: whoever is in there has been put there.
+        region: ['main'],
+        beacon: 'seat',
+        quiet: true,
+        pace: 'walk',
+        arrive: [
+          { director: false },
+          { weaponsLowered: true, allowRaise: false },
+          { setProp: 'seat', active: true },
+          { setProp: 'rope', active: false },
+          { ladder: 'household', state: 'disable' },
+          cue('film/swords'),
+        ],
+        beats: [alive('class', morning)],
+        nudge: () => [lines.coming],
+        done: (c) => c.id === 'class' && since(c, 'seated') > 15.5,
+      },
+    ],
   };
 }
 export default firstDay();

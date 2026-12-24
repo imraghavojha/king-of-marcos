@@ -49,7 +49,7 @@ export class Rules {
   after(snapshot: Snapshot, events: SimEvent[], inputs: InputFrame[], ms: number) {
     const tick = this.s.tick, p = snapshot.players[0], at = p.position, v = snapshot.soldiers;
     this.ticks.push(ms);
-    if (ms > 33) { if (++this.slow === 30) this.fail('slow', `30 steps took longer than the 33 ms they may take, the last ${ms.toFixed(0)} ms with ${v.count} soldiers. Other work on this machine counts too`, at, snapshot); }
+    if (ms > 33) { if (++this.slow === 30) this.fail('slow', `30 steps took longer than the 33 ms they may take, with ${v.count} soldiers`, at, snapshot); }
 
     const numbers = [...snapshot.players.flatMap((q) => [...q.position, ...q.velocity, q.yaw, q.health]), ...snapshot.vehicles.flatMap((c) => [...c.position, ...c.rotation, ...c.velocity]), ...(goalOf(snapshot)?.target ?? [])];
     if (!numbers.every(Number.isFinite)) { this.fail('not a number', 'a position or speed is not a number', at.map((n) => (Number.isFinite(n) ? n : 0)) as Vec3, snapshot); return; }

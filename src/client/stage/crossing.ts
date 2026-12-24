@@ -1,5 +1,6 @@
+import type { Vec3 } from '../../shared/types.ts';
 import { Part, brass, steel, tar, wood } from './kit.ts';
-import { clamp, face, mix, type Frame } from './score.ts';
+import { face, mix, type Frame } from './score.ts';
 
 const coat = 0x83573f,
   mane = 0x41342e,
@@ -92,14 +93,11 @@ export const crossing = {
     );
   },
 };
-export function crossingHorse(f: Frame) {
-  const progress = f.s.objective?.progress ?? 0;
-  if (!f.is('Hold the rope') || progress < 0.65 || progress >= 1 || f.s.vehicles.some((v) => v.kind === 'horse'))
-    return;
-  const t = clamp((progress - 0.65) / 0.35);
-  const a = f.at('standard'),
-    b = f.at('crack'),
-    yaw = face(a, b);
+/** A horse without a rider, on its way home. */
+export function crossingHorse(f: Frame, a: Vec3, b: Vec3) {
+  const t = f.age('sky/unridden-horse') / 4.6;
+  if (t < 0 || t >= 1) return;
+  const yaw = face(a, b);
   const phase = t * 5.5 * Math.PI * 2;
   const at = mix(a, b, t);
   f.put('mare', 'mare', f.at(at, 0, 0.023 * Math.cos(2 * phase)), { yaw, pitch: 0.028 * Math.sin(phase) });

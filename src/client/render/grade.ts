@@ -31,8 +31,8 @@ export const GRADES: Record<string, Grade> = {
   '05': grade({ warmth: -0.02, tint: 0.07, contrast: 1.14, saturation: 0.76, shadows: [-0.006, 0.003, 0.006], highlights: [0.022, 0.012, -0.012], bloom: 1.5, clarity: 0.12 }),
   // Home Court. Flat day outside, lamps and old gold inside.
   '06': grade({ warmth: 0.03, contrast: 1.2, saturation: 0.9, shadows: [-0.004, 0, 0.006], highlights: [0.01, 0.005, -0.008], clarity: 0.13 }),
-  // High Water. Storm: bottle green and nearly dark.
-  '07': grade({ warmth: -0.12, tint: 0.07, contrast: 1.28, saturation: 0.78, stops: -0.32, shadows: [-0.008, 0.003, 0.006], clarity: 0.16, vignette: 0.38 }),
+  // High Water. Mud and torches under a storm: brown shade, orange light, the sky the only pale thing.
+  '07': grade({ warmth: 0.05, contrast: 1.26, saturation: 0.8, stops: -0.2, shadows: [0.002, 0, -0.004], highlights: [0.022, 0.008, -0.014], bloom: 1.4, clarity: 0.14, haze: 1.6, vignette: 0.38 }),
   // Command Performance. Dusk outside, stage light within.
   '08': grade({ warmth: 0.08, contrast: 1.18, saturation: 1, shadows: [-0.008, 0, 0.016], highlights: [0.024, 0.008, -0.012], bloom: 1.3 }),
   // Top Down. Inside the cloud: pale, cold, a long way down.

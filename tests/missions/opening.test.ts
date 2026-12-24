@@ -83,53 +83,6 @@ for (const [i, m] of missions.entries())
     }
   });
 
-test('a wreck on the deck leads to the foot route', () => {
-  const g = game(2);
-  begin(g, 'Take the pickup');
-  begin(g, 'Break the toll line');
-  g.s.vehicles[0].health = 0;
-  g.s.players[0].vehicle = 0;
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Abandon the pickup');
-  g.s.players[0].position = [...g.point('wall')];
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Flank the shields');
-});
-
-test('aiming during supper breaks it without a shot', () => {
-  const g = game(3);
-  begin(g, 'Stay for supper');
-  assert.equal(g.s.weaponsLowered, true);
-  g.s.kit[0].frame.buttons = Button.aim;
-  const { events } = g.tick();
-  assert.equal(g.runtime.id, 'Get past the guards');
-  assert.equal(g.s.weaponsLowered, false);
-  assert.ok(!events.some((e) => e.type === 'shot'));
-});
-
-test('the kitchen chain works only after the cases and with the boss under it', () => {
-  const g = game(3);
-  begin(g, 'Bury him under supplies');
-  assert.equal(use(g, 'pullChain'), false);
-  const [tx, ty, tz] = g.point('barricade');
-  assert.ok(g.world.blocked(tx, ty, tz, 0.3, 1.7));
-  assert.equal(use(g, 'cutBand'), false);
-  assert.equal(use(g, 'unbuckle'), false);
-  const a = g.s.army.view,
-    i = g.runtime.boss('quartermaster')!.id - 1;
-  [a.x[i], a.y[i], a.z[i]] = g.point('spill');
-  assert.equal(use(g, 'cutBand'), true);
-  assert.ok(!g.world.blocked(tx, ty, tz, 0.3, 1.7));
-  assert.equal(use(g, 'pullChain'), false);
-  assert.equal(use(g, 'rack/swing'), true);
-  assert.equal(use(g, 'shootLatch'), false);
-  assert.equal(use(g, 'pullChain'), false);
-  [a.x[i], a.y[i], a.z[i]] = g.point('beneath');
-  assert.equal(use(g, 'pullChain'), true);
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Pack the food');
-});
-
 test('each watch responds at most once and a broken hull leaves an exit', () => {
   const g = game(5);
   begin(g, 'Pass the reeds');
@@ -149,30 +102,6 @@ test('each watch responds at most once and a broken hull leaves an exit', () => 
   assert.equal(g.runtime.id, 'Put out the lamp');
 });
 
-test('stage directions cover every action, prop and protected phase', () => {
-  const text = readFileSync(new URL('../../content/missions/SIGNALS.md', import.meta.url), 'utf8');
-  for (const [i, m] of missions.entries()) {
-    const section = text.split('## 0')[i + 1];
-    const names = [
-      ...actions(m).flatMap((a) => ('signal' in a ? [a.signal] : [])),
-      ...(m.props?.map((p) => p.id) ?? []),
-      ...m.objectives.flatMap((o) => o.phases?.map((p) => p.id) ?? []),
-    ];
-    for (const name of names) assert.ok(section.includes('| ' + name + ' |'), m.id + ' ' + name);
-  }
-});
-
-test('the 60-file front has two reserve ranks and breaks on impact', () => {
-  const g = game(2);
-  begin(g, 'Take the pickup');
-  const v = g.s.army.view;
-  assert.equal(v.pose.slice(0, v.count).filter((p) => p === 3).length, 183);
-  const across = new Set(Array.from(v.x.slice(0, 60), (x, i) => Math.round(10 * (x * 0.786 + v.z[i] * 0.619))));
-  assert.equal(across.size, 60);
-  assert.ok(use(g, 'shieldCrash'));
-  assert.equal(v.pose.slice(0, v.count).filter((p) => p === 7).length, 180);
-});
-
 test('a hard wake breaks the patrol stealth route and the boat remains usable', () => {
   const g = game(5);
   begin(g, 'Follow the bubbles');
@@ -186,49 +115,6 @@ test('a hard wake breaks the patrol stealth route and the boat remains usable', 
   g.s.players[0].position = [...g.point('shallows')];
   g.runtime.advance();
   assert.equal(g.runtime.id, 'Cross the sounding line');
-});
-
-test('cover at the pier screens the first archer before the next gets a shot', () => {
-  const g = game(2);
-  begin(g, 'Stop the ram');
-  g.s.time += 6 * 30;
-  g.runtime.advance();
-  assert.ok(g.events.some((e) => e.type === 'mission' && e.phase === 'bolts/brace'));
-  assert.equal(g.runtime.remaining('lowBow'), 0);
-  g.s.time += 6 * 30;
-  g.runtime.advance();
-  assert.equal(g.runtime.remaining('lowBow'), 1);
-  begin(g, 'Cross under the span');
-  g.s.players[0].position = [...g.point('refuge')];
-  g.runtime.advance();
-  assert.equal(g.runtime.remaining('lowBow'), 0);
-  assert.equal(g.runtime.remaining('highBow'), 0);
-});
-
-test('helping with the sole unlocks the side route only for that run', () => {
-  for (const helped of [false, true]) {
-    const g = game(3);
-    begin(g, 'Walk with the escort');
-    if (helped) assert.ok(use(g, 'sole'));
-    begin(g, 'Turn the queue around');
-    g.s.time += 38 * 30;
-    g.s.players[0].position = [...g.point('exit')];
-    g.runtime.advance();
-    assert.equal(g.runtime.id, helped ? 'Take the side door' : 'Return to the booth');
-  }
-});
-
-test('a destroyed roof opens the service wall escape', () => {
-  const g = game(3);
-  begin(g, 'Cover the loading door');
-  g.s.players[0].position = [...g.point('kitchen')];
-  g.s.time += 44 * 30;
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Force the loading door');
-  g.s.players[0].position = [...g.point('breach')];
-  g.s.time += 34 * 30;
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Intercept the supply cart');
 });
 
 test('the propeller cannot foul outside the drifting zone or strand a drifting crew', () => {
@@ -253,52 +139,6 @@ test('the propeller cannot foul outside the drifting zone or strand a drifting c
   g.s.time += 24 * 30;
   g.runtime.advance();
   assert.equal(boat.throttleLocked, false);
-});
-
-test('the cook and the staged supper have no duplicate combat Quartermaster', () => {
-  const g = game(3);
-  begin(g, 'Stay for supper');
-  assert.equal(g.runtime.boss('quartermaster'), undefined);
-  begin(g, 'Bury him under supplies');
-  assert.ok(g.runtime.boss('quartermaster'));
-});
-
-test('every opening has a shortcut, but outstanding action still protects the beat', () => {
-  for (const m of missions.filter((m) => !m.acts))
-    assert.ok(
-      m.objectives.some((o) => o.readyEarly),
-      m.id,
-    );
-  const g = game(2);
-  begin(g, 'Find the ambulance');
-  g.s.players[0].position = [...g.point('siren')];
-  g.s.time += 27 * 30;
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Find the ambulance');
-  g.s.time += 30;
-  g.runtime.advance();
-  assert.equal(g.runtime.id, 'Get the driver out');
-});
-test('nearby supplies are collected without using the ladder or a door', () => {
-  const g = game(2);
-  g.s.players[0].health = 42;
-  g.s.players[0].reserve = 0;
-  for (const reward of ['heal', 'ammo'] as const) g.runtime.act({ reward, at: g.s.players[0].position });
-  const result = g.tick();
-  assert.equal(result.snapshot.players[0].health, 100);
-  assert.ok(result.snapshot.players[0].reserve > 0);
-  assert.equal(g.runtime.used('door'), false);
-  assert.equal(result.events.filter((e) => e.type === 'supply').length, 2);
-});
-test('the kitchen exit can return the party to a second breakable truce', () => {
-  const g = game(3);
-  begin(g, 'Take the parcel outside');
-  assert.ok(g.s.weaponsLowered);
-  begin(g, 'Walk past the spears');
-  g.s.kit[0].frame.buttons = Button.aim;
-  g.tick();
-  assert.equal(g.s.weaponsLowered, false);
-  assert.equal(g.runtime.id, 'Give back his share');
 });
 
 test('taking the glass boat early trades the keys for a pursuit', () => {

@@ -208,17 +208,17 @@ def beard_moustache(p):
 
 @part
 def beard_short(p):
-    beard_moustache(p); a, n = roots(beard_mask, 420, 41); strands(p, a, n, BEARD, lambda q: 0.02, 0.0068, 42, 0.5, 0.002, 0.4, 3, 0.3, bind=lambda c, s: follow_jaw3(c, s, 8))
+    beard_moustache(p); a, n = roots(beard_mask, 700, 41); strands(p, a, n, BEARD, lambda q: 0.02, 0.0042, 42, 0.5, 0.002, 0.4, 3, 0.3, bind=lambda c, s: follow_jaw3(c, s, 8))
 
 
 @part
 def beard_full(p):
-    beard_moustache(p); a, n = roots(beard_mask, 400, 51); strands(p, a, n, BEARD, lambda q: 0.036 + 0.048 * smooth(1.6, 1.545, q[1]), 0.0088, 52, 0.55, 0.003, 0.55, 5, 0.35, 0.006, 0.06, bind=lambda c, s: follow_jaw3(c, s, 12))
+    beard_moustache(p); a, n = roots(beard_mask, 640, 51); strands(p, a, n, BEARD, lambda q: 0.036 + 0.048 * smooth(1.6, 1.545, q[1]), 0.0054, 52, 0.55, 0.003, 0.55, 5, 0.35, 0.006, 0.06, bind=lambda c, s: follow_jaw3(c, s, 12))
 
 
 @part
 def beard_long(p):
-    beard_moustache(p); a, n = roots(beard_mask, 340, 61); strands(p, a, n, BEARD, lambda q: 0.045 + 0.17 * smooth(1.605, 1.545, q[1]) * smooth(0.075, 0.02, abs(q[0])), 0.0105, 62, 0.5, 0.003, 0.8, 7, 0.55, 0.008, 0.08, bind=lambda c, s: follow_jaw3(c, s, 16))
+    beard_moustache(p); a, n = roots(beard_mask, 560, 61); strands(p, a, n, BEARD, lambda q: 0.045 + 0.17 * smooth(1.605, 1.545, q[1]) * smooth(0.075, 0.02, abs(q[0])), 0.0062, 62, 0.5, 0.003, 0.8, 7, 0.55, 0.008, 0.08, bind=lambda c, s: follow_jaw3(c, s, 16))
 
 
 def follow_jaw3(c, src, per):

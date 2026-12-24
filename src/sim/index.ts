@@ -19,6 +19,8 @@ import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
+import { heaveTick } from './heave.ts';
+import { Course } from '../shared/course.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
@@ -124,7 +126,12 @@ export class Game implements Sim {
     );
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
+    this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
+    if (this.mission.course) {
+      this.world.course = new Course(this.mission.course);
+      this.s.course = this.world.course.state;
+    }
     this.cityIndex = opts.cityIndex;
     if (opts.cityIndex)
       applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, initialSets(opts.cityIndex, this.mission.id));
@@ -259,6 +266,7 @@ export class Game implements Sim {
     this.world.lot?.sync(this.s.parked, true);
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
+    if (this.world.course && this.s.course) this.world.course.state = this.s.course;
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
     remap(this);
@@ -343,7 +351,9 @@ export class Game implements Sim {
     }
     s.time++;
     s.noise = 0;
+    if (this.world.course) this.world.course.now = s.time;
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    heaveTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
       this.world.settle(this, fall.building, fall.panels, fall.seed);
@@ -418,6 +428,7 @@ export class Game implements Sim {
     snap.phones = s.phones;
     snap.ladders = s.ladders;
     snap.flood = s.flood;
+    if (s.course) snap.course = s.course;
     snap.duel = s.duel;
     snap.props = s.props;
     snap.bossPhase = this.runtime.phase;

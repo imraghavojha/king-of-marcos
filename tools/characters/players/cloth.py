@@ -399,6 +399,8 @@ def twist(v, w):
 
 # Face morphs, in order: blink, effort, pain, shout, relief. Clothes use the same five slots for arms, left leg, right leg, aiming and straps.
 MOODS = 5
+# Faces have more: base.EXPR in its order. Cloth fills the first five and leaves the rest empty.
+FACES = len(B.EXPR)
 
 
 class Kit:
@@ -446,9 +448,9 @@ class Kit:
             w = w if w.shape[1] == len(B.NAMES) else twist(p, widen(w)); col = np.repeat(np.array(c.slot if not isinstance(c.slot, str) else (128, 128, 128), float)[None], len(p), 0) if color is None else color
             P.append(p); N.append(n); UV.append(uv); W.append(w); C.append(col); L.append(np.full(len(p), LAYERS.index(c.mat))); E.append(wear); T.append(idx + base); G.append(np.full(len(idx), groups.index(g))); F.append(np.full(len(p), getattr(c, 'fold', 0.12))); base += len(p)
             if c.mat in ("skin", "eye", "hair", "glass") or getattr(c, "still", False):
-                x, xn = (np.zeros((MOODS, len(p), 3)), np.zeros((MOODS, len(p), 3))) if c.morph is None else (c.morph[:, src], c.morph_normals[:, src])
+                x, xn = (np.zeros((FACES, len(p), 3)), np.zeros((FACES, len(p), 3))) if c.morph is None else (c.morph[:, src], c.morph_normals[:, src])
             else:
-                (x, xn), (y, yn) = fold_deltas(p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); x, xn = np.concatenate([x, y[None]]), np.concatenate([xn, yn[None]])
+                (x, xn), (y, yn) = fold_deltas(p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); none = np.zeros((FACES - MOODS, len(p), 3)); x, xn = np.concatenate([x, y[None], none]), np.concatenate([xn, yn[None], none])
             X.append(x); XN.append(xn)
         X, XN = np.concatenate(X, 1), np.concatenate(XN, 1)
         P, N, UV, W, C, L, E, T, G, F = map(np.concatenate, (P, N, UV, W, C, L, E, T, G, F))

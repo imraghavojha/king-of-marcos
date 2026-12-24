@@ -33,4 +33,4 @@ export const SURFACES = [
   'flesh', 'cloth', 'grass', 'dirt', 'mud', 'water', 'snow', 'tile', 'carpet', 'foliage',
 ] as const;
 
-export const WEATHERS = ['clear', 'overcast', 'rain', 'storm', 'fog', 'lightSnow', 'mist'] as const;
+export const WEATHERS = ['clear', 'overcast', 'rain', 'storm', 'fog', 'lightSnow', 'mist', 'sunrise'] as const;

@@ -353,7 +353,7 @@ def gaits():
 
 if __name__ == "__main__":
     BVH, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-    for f in ((lambda: None) if os.environ.get("ONLY") else gaits, idles, overlays, lambda: __import__("poses").clips(keyed), attacks, ranged, bodies, signatures, deaths, (lambda: None) if os.environ.get("ONLY") else climbing):
+    for f in ((lambda: None) if os.environ.get("ONLY") else gaits, idles, overlays, lambda: __import__("poses").clips(keyed), attacks, ranged, bodies, signatures, deaths, lambda: __import__("reactions").clips(keyed, GUARD), (lambda: None) if os.environ.get("ONLY") else climbing):
         f()
     from multiprocessing import Pool
     if os.environ.get("ONLY"):  # for tuning: just these, no output files

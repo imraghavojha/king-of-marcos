@@ -143,6 +143,25 @@ def dryer_panel(c):
     c.box(336, 20, 30, 34, "#151719", 3)
 
 
+@card(380, 74)
+def dryer_idle(c):
+    c.box(0, 0, 380, 74, "#343a42")
+    for i, s in enumerate(("HIGH", "MEDIUM", "LOW")):
+        c.box(30, 14 + i * 18, 12, 11, "#5b626b", 2)
+        c.text(s, 50, 20 + i * 18, 11, "#e6e8ea", "sans", "lm")
+    c.box(200, 14, 122, 46, "#0c0f12", 4)
+    c.text("$ 1.50", 261, 38, 22, "#7a3018", "din")
+    c.box(336, 20, 30, 34, "#151719", 3)
+
+
+@card(360, 96)
+def sign_stairs(c):
+    c.box(0, 0, 360, 96, "#26343a")
+    c.text("STAIRS", 100, 34, 34, "#f0eee6", "futura")
+    c.text("LAUNDRY  1st floor", 122, 72, 19, "#c9d2d2", "sans")
+    c.poly([(262, 48), (306, 18), (306, 36), (340, 36), (340, 60), (306, 60), (306, 78)], "#f0eee6")
+
+
 @card(70, 42)
 def thermostat(c):
     c.box(0, 0, 70, 42, "#9fb08c")
@@ -231,7 +250,7 @@ wrap_label("tin_1", 256, 110, "#2f6a3c", "#fdfbe8", "PEAS", "GARDEN SWEET", "#c8
 wrap_label("tin_2", 256, 110, "#e8dfc2", "#8a2a20", "TOMATO", "DICED", "#c23a28")
 wrap_label("ramen", 300, 108, "#f2e6c8", "#b3201c", "NOODLE CUP", "SPICY BEEF", "#d8502a")
 wrap_label("water", 200, 50, "#2a6fae", "#ffffff", "AQUIFER", "SPRING WATER", "#5aa0d0")
-wrap_label("beer", 200, 82, "#e6d3a0", "#3a1c0c", "LIVE OAK", "AMBER LAGER", "#a4622a")
+wrap_label("beer", 200, 82, "#e6d3a0", "#3a1c0c", "BLIND MULE", "AMBER LAGER", "#a4622a")
 
 
 @card(256, 256)
@@ -276,7 +295,7 @@ simple("sauce_1", 60, 76, "#d8c79a", "#2a1208", (("SOY", 0.34), ("SAUCE", 0.22))
 simple("sauce_2", 60, 76, "#a2281c", "#ffe58a", (("YELLOW", 0.2), ("MUSTARD", 0.2)))
 simple("sauce_3", 60, 76, "#f6f2e6", "#7b1d14", (("KETCH", 0.26), ("UP", 0.34)))
 simple("dishsoap", 60, 84, "#f0f4e4", "#1f6a42", (("LEMON", 0.2), ("LIFT", 0.3), ("DISH SOAP", 0.1)))
-simple("bath_0", 60, 110, "#dfe9ee", "#23566e", (("COAST", 0.2), ("SHAMPOO", 0.13), ("MEN", 0.12)))
+simple("bath_0", 60, 110, "#dfe9ee", "#23566e", (("HARBOR", 0.2), ("SHAMPOO", 0.13), ("MEN", 0.12)))
 simple("bath_1", 60, 100, "#8a6a3c", "#f8efd8", (("OAT", 0.24), ("BODY WASH", 0.12)))
 simple("bath_2", 60, 114, "#f2dfe6", "#6a2340", (("CURL", 0.24), ("CONDITIONER", 0.12)))
 simple("bath_3", 60, 84, "#3d8a6a", "#ffffff", (("ALOE", 0.24), ("LOTION", 0.16)))
@@ -804,9 +823,9 @@ for i in range(8):
 def mirror(c):
     c.fade(0, 0, 160, 210, "#7f8a8c", "#a3aaa6")
     r = random.Random(3)
-    for _ in range(50):
-        x, y = r.uniform(0, 160), 210 - r.expovariate(0.03)
-        c.oval(x, y, 1.2, 1.2, "#d2d8d6")
+    for _ in range(9):
+        x, y = r.uniform(0, 160), 210 - r.expovariate(0.05)
+        c.oval(x, y, 0.7, 0.9, "#b9c0be")
 
 
 def draw():

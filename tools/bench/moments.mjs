@@ -17,7 +17,7 @@ const MOMENTS = {
   '05-still-water': [['Pass the reeds', 12], ['Drift past the patrol', 16]],
   '06-home-court': [['Watch the roll call', 14], ['Hold behind the scoreboard', 22]],
   '07-high-water': [['Clear the lower bridge', 8], ['Hold the west bank', 24]],
-  '08-command-performance': [['Watch the play', 18], ['Survive the first act', 16]],
+  '08-command-performance': [['play', 18], ['herald', 16]],
   '09-top-down': [['Cross the banquet hall', 8], ['Hold the crossing', 18]],
   '10-epiphany': [['Hear the trial', 10], ['Break up the trial', 22]],
   '11-last-mile': [['Drive to the kitchens', 22], ['Reach the Square', 20]],

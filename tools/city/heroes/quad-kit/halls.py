@@ -97,14 +97,13 @@ class Block:
                 if hi <= free + 0.3 or (only and e in only and k not in only[e]): continue
                 low = max(lo, free) if free > lo else lo
                 last = k == len(levels) - 1
+                cuts, looks = joints(f.length, n, [style(e, k, i, n, f.length * i / n, f.length * (i + 1) / n) if low == lo else None for i in range(n)])
                 for i in range(n):
-                    s0, s1 = f.length * i / n, f.length * (i + 1) / n
-                    self.bay(f, k, i, s0, s1, low, hi, style(e, k, i, n, s0, s1) if low == lo else None, last, roof, coping, rooms, i == 0, i == n - 1, base if k == 0 and free < lo else lo if low == lo else low, plinth)
+                    self.bay(f, k, i, cuts[i], cuts[i + 1], low, hi, looks[i], last, roof, coping, rooms, i == 0, i == n - 1, base if k == 0 and free < lo else lo if low == lo else low, plinth)
                 if band and k and low == lo:
                     for i in range(n):
                         p = next(q for q in reversed(self.kit.panels) if q.name == f"{f.name}.{k}.{i}")
-                        s0, s1 = f.length * i / n, f.length * (i + 1) / n
-                        f.mesh(p).sweep([(0, lo - band[1]), (band[0], lo - band[1]), (band[0], lo), (0, lo + 0.03)], s0, s1, band[2], f.mitre0 if i == 0 else 0, f.mitre1 if i == n - 1 else 0)
+                        f.mesh(p).sweep([(0, lo - band[1]), (band[0], lo - band[1]), (band[0], lo), (0, lo + 0.03)], cuts[i], cuts[i + 1], band[2], f.mitre0 if i == 0 else 0, f.mitre1 if i == n - 1 else 0)
         self.floorplans = []
         holes = holes or {}
         if floors:
@@ -131,6 +130,7 @@ class Block:
         if o:
             c, w = o.get("at", mid), o["w"] / 2; sill = lo + o.get("sill", 0.0)
             arch = Arch(c, w, sill + o["h"] - (w if o.get("round") else 0), "round" if o.get("round") else "flat", n=o.get("n", 12)); hole = (c - w, sill, c + w, sill + o["h"])
+            if c - w < s0 or c + w > s1: print(f"  hole of {f.name}.{k}.{i} runs past its wall: {c - w:.2f} to {c + w:.2f} in {s0:.2f} to {s1:.2f}")
         p = f.panel(f"{f.name}.{k}.{i}", s0, s1, foot, hi, self.build, t, 0 if foot < 0.6 else self.first + k, opening=hole)
         m = f.mesh(p); mat = (o or {}).get("wall") or (self.wall[min(k, len(self.wall) - 1)] if isinstance(self.wall, (list, tuple)) else self.wall)
         splay = (o or {}).get("splay")  # brick cut back at an angle round the window, wider and higher at the face
@@ -160,11 +160,46 @@ class Block:
             r, mt = o.get("ring", 0.22), o["trim"]; outer = Arch(arch.c, arch.half + r, arch.spring + (0 if arch.kind == "round" else r), arch.kind, n=arch.n)
             m.band(outer.outline(sill - (0.0 if o.get("door") else 0.02)), arch.outline(sill - (0.0 if o.get("door") else 0.02)), 0, o.get("proud", 0.05), mt)
         if o.get("shelf"): m.box((arch.c - arch.half - 0.12, 0, sill - 0.14), (arch.c + arch.half + 0.12, 0.10, sill), o["shelf"], "y-")
+        if o.get("open") == "leaf": ajar(m, arch, sill, -deep, o.get("cols", 2), o.get("frame", FRAME), o.get("pane", GLASS), o.get("solid"))
         if o.get("open"): return p
         kind = "door" if o.get("door") else "window"; frame = o.get("frame", FRAME)
         q = f.panel(f"{f.name}.{k}.{i}{'d' if kind == 'door' else 'w'}", hole[0], hole[2], hole[1], hole[3], o.get("build", "metalDoor" if kind == "door" else "glass"), 0.1, self.first + k, kind=kind, out=-deep)
         glaze(f.mesh(q), arch, sill, -deep, o.get("cols", 2), o.get("rows", 2), frame, o.get("pane", GLASS), kind == "door", o.get("blind", 0), o.get("solid"))
         return p
+
+
+def joints(length, n, looks, side=0.22):
+    """Where a storey's wall is cut into panels. A hole has to lie within one panel, or the next panel stays solid behind half of it,
+    so a joint gives way to an opening that was put at a fixed spot, and a plain window beside it makes room."""
+    cuts, looks = [length * i / n for i in range(n + 1)], [dict(o) if o else None for o in looks]
+    for i, o in enumerate(looks):
+        if not o or "at" not in o: continue
+        o["w"] = min(o["w"], length - 0.3); w = o["w"] / 2; o["at"] = c = min(max(o["at"], w + side), length - w - side) if length > 2 * (w + side) else length / 2
+        if i: cuts[i] = min(cuts[i], c - w - side)
+        if i < n - 1: cuts[i + 1] = max(cuts[i + 1], c + w + side)
+    for i in range(1, n):  # two fixed openings side by side share the pier between them
+        a, b = looks[i - 1], looks[i]
+        if a and b and "at" in a and "at" in b: cuts[i] = min(max(length * i / n, a["at"] + a["w"] / 2 + 0.05), b["at"] - b["w"] / 2 - 0.05)
+    for i, o in enumerate(looks):
+        if not o or "at" in o or (o["w"] <= cuts[i + 1] - cuts[i] and abs(cuts[i] - length * i / n) < 1e-6 and abs(cuts[i + 1] - length * (i + 1) / n) < 1e-6): continue
+        room = cuts[i + 1] - cuts[i] - 2 * side
+        if room < 0.5: looks[i] = None; continue
+        o["w"] = min(o["w"], room); w = o["w"] / 2; o["at"] = min(max(length * (i + 0.5) / n, cuts[i] + side + w), cuts[i + 1] - side - w)
+    return cuts, looks
+
+
+def ajar(m, arch, sill, y, cols, frame, pane, solid=None):
+    """A pair of leaves (or one) held open against their stops, so that people can walk in: a frame, and leaves at right angles to the wall."""
+    c, w, top = arch.c, arch.half, arch.top(); m.band(arch.outline(sill), arch.outline(sill + 0.004, 0.05), y - 0.09, y, frame, back=True)
+    wide = 2 * w / cols - 0.06
+    for o in ((-1, 1) if cols > 1 else (-1,)):
+        x = c + o * (w - 0.075); a, b, z0, z1 = x - 0.022, x + 0.022, sill + 0.015, top - 0.06; y1 = y + wide
+        if solid: m.box((a, y, z0), (b, y1, z1), solid)
+        else:
+            m.box((a, y, z0), (b, y1, z0 + 0.26), frame); m.box((a, y, z1 - 0.1), (b, y1, z1), frame)
+            for s in (y, y1 - 0.08): m.box((a, s, z0 + 0.26), (b, s + 0.08, z1 - 0.1), frame, "z- z+")
+            for n in (1, -1): m.quad((x, y + 0.08, z0 + 0.26), (x, y1 - 0.08, z0 + 0.26), (x, y1 - 0.08, z1 - 0.1), (x, y + 0.08, z1 - 0.1), pane, (n, 0, 0))
+        for n in (1, -1): m.box((min(x + n * 0.03, x + n * 0.075), y + 0.12, sill + 1.0), (max(x + n * 0.03, x + n * 0.075), y1 - 0.12, sill + 1.05), "steel#8b8d8f@0.1")
 
 
 def glaze(m, arch, sill, y, cols, rows, frame, pane, door=False, blind=0.0, solid=None):

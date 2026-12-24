@@ -5,11 +5,11 @@
  },
  "potted_plant_01": {
   "near": 5200,
-  "far": 1400
+  "far": 3000
  },
  "potted_plant_02": {
   "near": 4200,
-  "far": 1100
+  "far": 2600
  },
  "pachira_aquatica_01": {
   "near": 5200,

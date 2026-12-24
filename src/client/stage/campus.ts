@@ -61,7 +61,7 @@ export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean
   await Promise.all(
     Object.entries(fixtures).map(async ([path, load]) => {
       const slug = path.split('/').at(-2)!;
-      if ((slug === 'old-main') !== hill || heroId(index, slug) < 0) return;
+      if ((!hill && slug === 'old-main') || heroId(index, slug) < 0) return;
       const [building, lamps] = await Promise.all([rooms[path.replace('lights.json', 'hero.json')](), load()]);
       lamps.lights.forEach((spec, i) => bulbs.push({ slug, spec, delay: (i % 8) * 0.084 }));
       for (const group of building.probes ?? []) {
@@ -97,7 +97,8 @@ export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean
     reset,
     update(f: Frame) {
       const { x, y, z } = ctx.camera.position;
-      const power = !f.s.lightsOut && (!hill || f.from('Go back downstairs'));
+      // First Day begins without any power, and ends with it.
+      const power = !f.s.lightsOut && (!hill || (f.is('class', 'complete') && f.has('class/fluorescents')));
       const age = f.age('class/fluorescents');
       for (const v of volumes) {
         const [a, b, c] = v.room.origin;
@@ -134,7 +135,7 @@ export async function campus(ctx: ClientContext, index: CityIndex, hill: boolean
             : circuit === 'camp' || circuit === 'chapel'
               ? f.shown(b.slug, circuit)
               : circuit === 'walk'
-                ? !f.s.lightsOut
+                ? !f.s.lightsOut && (!hill || power)
                 : power && (age < 0 || age >= b.delay);
         b.light!.candela = on ? candela : 0;
       }

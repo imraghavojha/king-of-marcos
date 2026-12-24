@@ -33,6 +33,8 @@ export const WEATHER: Record<WeatherId | 'mist', Weather> = {
   fog: { cover: 0.88, density: 0.8, base: 700, top: 1500, cirrus: 0.4, sun: 0.1, haze: 5, fog: 0.032, fogHeight: 26, fogSky: 0.25, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -0.1, saturation: 0.84, wet: 0.4, white: 0 },
   // First version, so that the name works. The ground layer of its own is on its way.
   mist: { cover: 0.8, density: 0.8, base: 900, top: 1900, cirrus: 0.5, sun: 0.6, haze: 3.2, fog: 0.006, fogHeight: 9, fogSky: 0.6, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -0.7, saturation: 0.86, wet: 0.25, white: 0 },
+  // The sun has just come over the edge: thin cloud, dust and wet air in front of it, mist only knee to roof high.
+  sunrise: { cover: 0.34, density: 0.9, base: 1000, top: 2700, cirrus: 0.55, sun: 1, haze: 4.2, fog: 0.0034, fogHeight: 8, fogSky: 1, rain: 0, snow: 0, gust: 0.35, lightning: 0, stops: -0.35, saturation: 1, wet: 0.2, white: 0 },
   lightSnow: { cover: 0.95, density: 0.85, base: 700, top: 1800, cirrus: 0.5, sun: 0.04, haze: 3, fog: 0.0022, fogHeight: 65, fogSky: 0.6, rain: 0, snow: 0.55, gust: 0.3, lightning: 0, stops: 0, saturation: 0.88, wet: 0.3, white: 0.55 },
 };
 

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const [place = 'arba', out = '/tmp/fight.mp4', seconds = '45', tier = 'medium'] = process.argv.slice(2);
+const [place = 'arba', out = '/tmp/fight.mp4', seconds = '45', tier = 'medium', men = 'groups'] = process.argv.slice(2);
 const root = process.cwd(), copy = mkdtempSync('/tmp/kom-film-'), id = place === 'arba' ? '01-quiet-hours' : '10-epiphany';
 for (const name of ['src', 'content']) cpSync(`${root}/${name}`, `${copy}/${name}`, { recursive: true });
 for (const name of readdirSync(root)) if (!['src', 'content', 'vite.config.ts', '.git'].includes(name)) symlinkSync(`${root}/${name}`, `${copy}/${name}`);
@@ -14,7 +14,7 @@ export default defineConfig({ define: { __SIM_BUILD__: '"film"' }, server: { hea
   // Found late, these would be bundled a second time, and two copies of three draw a black picture.
   optimizeDeps: { include: ['three', 'three/webgpu', 'three/tsl', 'three-mesh-bvh', 'meshoptimizer', '@dimforge/rapier3d-compat'], noDiscovery: false } });`);
 const scenes = readFileSync(`${root}/tests/sim/film/scenes.ts`, 'utf8').replaceAll('../../../src/', '../../../src/');
-writeFileSync(`${copy}/content/missions/${id}/index.ts`, `${scenes}\nexport default scene('${place}', ${readFileSync(`/tmp/kom-spots-${place}.json`, 'utf8')});\n`);
+writeFileSync(`${copy}/content/missions/${id}/index.ts`, `${scenes}\nexport default scene('${place}', ${readFileSync(`/tmp/kom-spots-${place}.json`, 'utf8')}, ${men});\n`);
 process.env.GAME_ROOT = copy;
 process.env.GAME_CACHE = `/tmp/kom-film-cache-${place}`;
 const { open } = await import('../../../tools/bench/page.mjs');

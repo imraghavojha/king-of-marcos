@@ -1,21 +1,38 @@
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { polygon } from '../../../src/sim/region.ts';
 
 // strip-tapo/PLACES.md. Local x across, depth through the storefront.
 export const yaw = 0.7949008013339183 - Math.PI;
-function room(x: number, depth: number, up = 0): Vec3 {
+export function room(x: number, depth: number, up = 0): Vec3 {
   return [
     2663.035 + x * Math.cos(yaw) - depth * Math.sin(yaw),
     -32.29 + up,
     -329.455 - x * Math.sin(yaw) - depth * Math.cos(yaw),
   ];
 }
+/** The way back: is this inside the four walls, or on their roof? */
+export function indoors([X, , Z]: Vec3, more = 0) {
+  const u = X - 2663.035, v = Z + 329.455, x = u * Math.cos(yaw) - v * Math.sin(yaw), depth = -u * Math.sin(yaw) - v * Math.cos(yaw);
+  return x > -6.9 - more && x < 7 + more && depth > -9.8 - more && depth < 9.8 + more;
+}
 const mark = (x: number, z: number, radius = 1.6, up = 0): Area => ({ center: room(x, z, up), radius });
 const lot = (x: number, z: number, radius = 4): Area => ({ center: [x, -32.3, z], radius });
-export const start: Vec3 = [2759, -32.1, -414];
-export const campYaw = 1.52;
+/** On the road in front of the motel, with the violet sign at the end of a lane of men. */
+export const start: Vec3 = [2737, -32.2, -400];
+export const campYaw = 2.13;
+const corner = (x: number, depth: number): [number, number] => { const [a, , b] = room(x, depth); return [a, b]; };
+export const starts: Vec3[] = [start, [2738.6, -32.2, -398.4], [2738.8, -32.2, -401.8], [2740.2, -32.2, -400]];
 export const areas = {
+  // Ground of the acts. The camp is everything outside the four walls, and belongs to all of them.
+  campLane: polygon([corner(-135, -10), corner(-135, 28), corner(-70, 25), corner(-40, 32), corner(-6.8, 32), corner(-6.8, -112), corner(-20, -118), corner(-92, -50)], -31.8, 2.8),
+  campFront: polygon([corner(-6.8, -112), corner(-6.8, -9.9), corner(48, -9.9), corner(48, -55)], -31.8, 2.8),
+  campSide: polygon([corner(6.9, -9.9), corner(6.9, 32), corner(30, 32), corner(48, -9.9)], -31.8, 2.8),
+  campBack: polygon([corner(-6.8, 9.9), corner(6.9, 9.9), corner(6.9, 32), corner(-6.8, 32)], -31.8, 2.8),
+  hall: polygon([corner(-6.6, -9.8), corner(6.8, -9.8), corner(6.8, -0.2), corner(-6.6, -0.2)], -31.3, 1.9),
+  back_rooms: polygon([corner(-6.6, 0.4), corner(6.8, 0.4), corner(6.8, 9.8), corner(-6.6, 9.8)], -31.3, 1.9),
+  top: polygon([corner(-6.4, -9.4), corner(6.6, -9.4), corner(6.6, 9.4), corner(-6.4, 9.4)], -28, 1.4),
   cook: lot(2696, -408),
   kettle: lot(2698, -400),
   // Open asphalt between the truck and the way home, with nothing to stand behind.
@@ -76,6 +93,14 @@ export const areas = {
   truck: { center: [2667, -32.95, -389], radius: 4 },
   stores: lot(2638, -383),
   gate: lot(2605, -371),
+  porch: mark(0, -12.6, 3),
+  van: lot(2690, -372, 3),
+  road: lot(2694, -400, 9),
+  fire: lot(2668, -374, 6),
+  line: lot(2652, -396, 7),
+  hill: lot(2626, -372, 7),
+  station: lot(2712, -392, 6),
+  behind: lot(2684, -306, 6),
 } satisfies Record<string, Area>;
 export const ladders = [{ foot: areas.hatch.center, height: 3.85 }];
 export const coldLine = { collapse: 1965, panels: [174, 249] };
@@ -85,6 +110,33 @@ export const serviceBreach = { collapse: 1965, panels: [172, 173, 204, 214, 215]
 export const boothSeats = { collapse: 1965, panels: [8, 9, 10, 17, 18, 19, 20, 74, 11, 22] };
 export const cases = { collapse: 1965, panels: [224, 74, 11, 22] };
 export const rack = { collapse: 1965, panels: [75] };
+
+/** Everything outside the four walls. */
+export const camp = ['campLane', 'campFront', 'campSide', 'campBack'];
+
+/** The house behind the hall has been searched, and nobody shuts a door after that. */
+export const looted = { collapse: 385, panels: [114, 121, 123, 149, 157, 177, 217] };
+
+/** The lane they make for you, from the road to the door: two rows on each side, three and a half metres apart. */
+export const avenue: { at: Vec3; yaw: number; row: number }[] = [];
+{
+  const way: [number, number][] = [[2725, -392], [2690, -372], [2660, -356], [2653, -346]];
+  let n = 0;
+  for (let i = 1; i < way.length; i++) {
+    const [x0, z0] = way[i - 1], [x1, z1] = way[i], long = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / long, dz = (z1 - z0) / long;
+    for (let d = 0.8; d < long; d += 1.55, n++) for (const side of [-1, 1]) for (const row of [0, 1]) {
+      // Not a parade: some stand back, some places are empty.
+      if ((n * 7 + row * 3 + side) % 9 === 0 || (row && n % 2)) continue;
+      const off = side * (1.9 + row * 1.25 + ((n * 13) % 5) * 0.12), along = d + ((n * 5) % 7) * 0.09;
+      avenue.push({ at: [x0 + dx * along - dz * off, -32.3, z0 + dz * along + dx * off], yaw: Math.atan2(-dz * off, dx * off), row });
+    }
+  }
+}
+/** Cooking fires on parking spaces. */
+export const fires: [Vec3, number][] = ([['kettle', 0.9], ['fire', 0.9], ['brazier', 0.8], ['flood', 0.7], ['hill', 0.8], ['station', 0.7]] as const).map(([name, r]) => [[areas[name].center[0] + 1.2, areas[name].center[1], areas[name].center[2] + 0.8], r]);
+
+/** Where the eight sit and stand who eat while you talk, in the order in which they stop. */
+export const eaters: Vec3[] = ([[5, -7.2], [3.6, -4.8], [-3.7, -7.5], [-5.5, -4.5], [3.4, -8.4], [-3.7, -4.6], [4.6, -2.2], [-3.6, -1.2]] as const).map(([x, d]) => room(x, d));
 
 // The loaded trolley closes the grill side of the service pass. It is
 // visible at supper, so players can learn the open gap on the way out.

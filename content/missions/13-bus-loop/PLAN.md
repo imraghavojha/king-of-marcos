@@ -35,7 +35,7 @@ Looters with a cart system in the food court and the shop. A cooking fire under 
 | wreck the bus | the second bus stands at the north end. It is older |
 | fetch nobody and hide | the tower arrives. The groups come out by themselves, late, with men behind them |
 | shoot the tower before the queue is full | it falls. Act 4 opens as soon as they board |
-| walk to Tower Hall | riders. The bus follows by itself |
+| walk to Tower Hall | riders. The bus drives beside them, waits when they fall behind, and goes home alone after 40 s |
 
 ## Four players
 Three groups, three directions: split up. The hook needs one on the ground and one at the wheel; alone, the driver does it.

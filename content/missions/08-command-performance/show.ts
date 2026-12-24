@@ -51,14 +51,14 @@ export function stop(c: C, quietly = false) {
   c.act({ director: true });
   if (c.counters['cast/coats'] !== undefined) c.act({ weaponsLowered: false });
   if (quietly) return;
-  c.act({ signal: 'moment/lights' });
+  c.act({ signal: 'moment/spotted' });
   c.act(lines.begin);
 }
 
 function perform(c: C) {
-  const g = host(c), t = minute(c);
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
-  if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 13.5 * 30; c.counters['play/line'] = 0; }
+  if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 15 * 30; c.counters['play/line'] = 0; }
+  const g = host(c), t = minute(c);
   let at = areas.wingR.center as Vec3, last = at, k = 0, beat = 0;
   scene.forEach((s, n) => { if (t >= s.from) { last = n ? (areas[scene[n - 1].at].center as Vec3) : (areas.wingR.center as Vec3); at = areas[s.at].center as Vec3; k = clamp((t - s.from) / (s.to - s.from)); beat = n; } });
   if (scene[beat].line && t >= scene[beat].to && c.counters['play/line'] !== beat) { c.counters['play/line'] = beat; c.act(scene[beat].line!); c.act({ signal: 'play/beat' + beat }); }
@@ -115,9 +115,9 @@ const works = (c: C): { by: string; at: Vec3; say: Action }[] => {
   ];
 };
 const known = (c: C, by: string) => c.counters['by/' + by] ?? 0;
-/** After a minute without a hit he is tired, and falls for the same thing again. */
+/** After a minute without a hit he is tired, and falls for anything again, however often he has seen it. */
 const tired = (c: C) => since(c, 'herald/hurt') > 60 || (since(c, 'herald/hurt') < 0 && since(c, 'play/stopped') > 60);
-const allowed = (c: C) => (tired(c) || works(c).filter((k) => !known(c, k.by)).length + hits(c) < ENOUGH ? 2 : 1);
+const allowed = (c: C) => (tired(c) ? Infinity : works(c).filter((k) => !known(c, k.by)).length + hits(c) < ENOUGH ? 2 : 1);
 const fresh = (c: C) => works(c).filter((k) => known(c, k.by) < allowed(c));
 /** One idea after the other, never the same one twice in a row. */
 export const hint = (c: C): Action => {
@@ -329,18 +329,23 @@ function escape(c: C) {
 const HOME: Vec3[] = [[128, -36, 326], [98, -35.6, 318], [70, -35, 300], [40, -34, 280]];
 export function depart(c: C) {
   const g = host(c), b = bus(c), a = g.s.army, v = a.view;
+  // For the whole ride: a last press of the key that got somebody in does not put them back out on the bank.
+  if (b) for (const p of g.s.players) if (p.health > 0 && p.vehicle !== b.id) {
+    p.vehicle = b.id; p.stance = 'driving'; delete p.carrying;
+    if (!b.occupants.includes(p.id)) b.occupants.push(p.id);
+  }
   if (!mark(c, 'departed')) {
-    if (b && c.tick % 15 === 0) for (const [i] of cast.entries()) { const h = c.person(cast[i]); if (h) h.position = [...b.position]; }
+    if (b && c.tick % 15 === 0) for (const id of [...cast, 'driver']) { const h = c.person(id); if (h) h.position = [...b.position]; }
     return;
   }
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i]) { const d = b ? flat([v.x[i], 0, v.z[i]], b.position) : 99; if (d < 30) c.retire(v.id[i]); }
   for (const group of new Set(a.groups)) if (group) c.act({ group, pose: 'flee' });
   g.s.missiles.length = 0;
   if (!b) return;
-  for (const p of g.s.players) if (p.health > 0 && p.vehicle === null) { p.vehicle = b.id; p.stance = 'driving'; delete p.carrying; }
   // Somebody who is not a player sits at the wheel, so that the bus follows its route.
   b.occupants = [DRIVER, ...g.s.players.filter((p) => p.vehicle === b.id).map((p) => p.id)];
-  b.route = HOME.map((p) => [...p] as Vec3);
+  // The spare one stands further along the road.
+  b.route = HOME.filter((p) => p[0] < b.position[0] - 7).map((p) => [...p] as Vec3);
   b.waypoint = 0;
   b.cruise = 5;
 }

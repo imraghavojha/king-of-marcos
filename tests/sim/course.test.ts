@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Predictor } from '../../src/client/core/predict.ts';
+import { quantizeInput } from '../../src/shared/codec.ts';
+import { Course, type CourseDef, type CourseState } from '../../src/shared/course.ts';
+import { HANG } from '../../src/shared/stunts.ts';
+import { Button as B, type InputFrame, type PlayerState, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
+import { Game, type Mission } from '../../src/sim/index.ts';
+import { World } from '../../src/sim/world.ts';
+import { arena, config } from './arenas.ts';
+import { wired } from './wire.ts';
+
+const still: InputFrame = { seq: 0, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 };
+type Hand = (tick: number, g: Game) => Partial<InputFrame>;
+
+/**
+ * The first player as he plays online: his own machine predicts, his frames take 75 ms to the host and the answer 75 ms
+ * back, all through the real codec. Returns the largest correction, once everything has settled.
+ */
+function online(course: CourseDef, start: Vec3, ticks: number, hand: Hand, mission: Partial<Mission> = {}, others: Record<number, Hand> = {}) {
+  const g = new Game(config(5, 1 + Object.keys(others).length), { mission: arena({ start, course, ...mission }) }),
+    step = wired(g), mirror = new World(), predictor = new Predictor(mirror);
+  mirror.course = new Course(course);
+  const up: InputFrame[] = [], down: { me: PlayerState; course: CourseState }[] = [], log: SimEvent[] = [], kinds = new Set<string>(), path: Vec3[] = [];
+  let worst = 0, worstAt = 0;
+  for (let t = 1; t <= ticks; t++) {
+    const frame = quantizeInput({ ...still, ...hand(t, g), seq: t });
+    predictor.step(frame);
+    up.push(frame);
+    if (up.length > 2) g.input(0, up.shift()!);
+    for (const [id, other] of Object.entries(others)) g.input(Number(id), { ...still, ...other(t, g), seq: t });
+    const packet = step();
+    log.push(...structuredClone(packet.events));
+    down.push(structuredClone({ me: packet.players[0], course: packet.world.course! }));
+    if (down.length > 2) {
+      const { me, course: state } = down.shift()!;
+      mirror.course.state = state;
+      predictor.answer(me);
+      // His own machine lets a man fall on until it hears that he is dead.
+      if (t > 8 && me.stance !== 'dead' && predictor.lastError > worst) [worst, worstAt] = [predictor.lastError, t];
+    }
+    if (predictor.current?.stunt) kinds.add(predictor.current.stunt.kind);
+    path.push([...g.s.players[0].position]);
+  }
+  if (process.env.SHOW) console.log('# worst', worst.toFixed(3), 'at', worstAt);
+  return { g, me: g.s.players[0], guess: predictor.current!, worst, worstAt, log, kinds, path };
+}
+/** A slab as a floor at height 0, 10 m wide, over nothing. */
+const floor = (keys: CourseDef['pieces'] extends (infer P)[] | undefined ? P extends { keys: infer K } ? K : never : never) =>
+  ({ id: 'floor', at: [0, 20, 0] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [5, 0.2, 8] as Vec3 }], keys });
+/** A tower 6 m deep whose roof is at 20 m, and a second one 4 m further on. Its lips face each other. */
+const gap: CourseDef = {
+  pieces: [
+    { id: 'here', at: [0, 20, 5], blocks: [{ at: [0, -5, 0], half: [4, 5, 5] }], keys: [] },
+    { id: 'there', at: [0, 20, -8], blocks: [{ at: [0, -5, 0], half: [4, 5, 4] }], keys: [] },
+  ],
+  edges: [
+    { id: 'near', a: [-4, 20, 0], b: [4, 20, 0], out: [0, -1] },
+    { id: 'far', a: [-4, 20, -4], b: [4, 20, -4], out: [0, 1] },
+  ],
+};
+
+test('a piece is where its definition says, at any tick, and a carried point keeps its place on it', () => {
+  const c = new Course({ pieces: [{ ...floor([{ t: 2, turn: [0.3, 0.5, 0], move: [1, -2, 0], ease: 'fall' }]) }] });
+  c.state.starts[0] = 10;
+  assert.deepEqual(c.pose(0, 5).p, [0, 20, 0]);
+  const at: Vec3 = [2, 20, -3];
+  for (c.now = 11; c.now <= 80; c.now++) c.carry(0, at);
+  const end = c.pose(0, 80), want = [end.r[0] * 2 + end.r[6] * -3 + end.p[0], end.r[1] * 2 + end.r[7] * -3 + end.p[1], end.r[2] * 2 + end.r[8] * -3 + end.p[2]];
+  at.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 1e-6));
+  assert.ok(end.p[1] === 18 && at[1] > 18, 'positive pitch lifts the end at -z');
+  c.now = 80;
+  assert.ok(Math.abs(c.top(at[0], at[2], 99) - at[1]) < 1e-6);
+  assert.equal(c.ray(at[0], 30, at[2], 0, -1, 0, 50), 0);
+  assert.ok(Math.abs(30 - c.distance - at[1]) < 1e-6);
+});
+
+test('he jumps short, catches the far lip, hangs, moves along and pulls himself up', () => {
+  const run = online(gap, [0, 20, 3], 150, (t) => (t < 60 ? { moveY: t < 40 ? 1 : 0, buttons: t > 17 && t < 21 ? B.jump : 0 } : t < 90 ? { moveX: 1 } : { moveY: 1 }));
+  assert.ok(run.kinds.has('hang') || run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] < -4, run.me.position.join());
+  assert.equal(run.me.stunt, undefined);
+});
+
+/** Hangs from the near lip, with his face to the wall at +z. */
+const hanging = (t: number): Partial<InputFrame> => (t < 14 ? { yaw: 0, moveY: 0.4 } : { yaw: Math.PI });
+const wide: CourseDef = { ...gap, edges: gap.edges!.map((e) => (e.id === 'near' ? { ...e, reach: 2.5 } : e)) };
+
+test('stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops', () => {
+  const run = online(wide, [0, 20, 0.4], 200, (t) =>
+    t < 60 ? hanging(t) : t < 120 ? { yaw: 0, weaponSlot: 1, buttons: t % 8 < 4 ? B.fire : 0 } : t === 125 ? { yaw: Math.PI, buttons: B.crouch } : { yaw: Math.PI });
+  const [x, y, z] = run.path[110];
+  assert.ok(Math.abs(y - 20 + HANG) < 0.01 && Math.abs(z + 0.34) < 0.01, [x, y, z].join());
+  const shots = run.log.filter((e) => e.type === 'shot');
+  assert.ok(shots.length >= 4 && shots.every((e) => e.type === 'shot' && e.weapon === 'pistol'), String(shots.length));
+  const aims = shots.map((e) => (e.type === 'shot' ? Math.atan2(-e.direction[0], -e.direction[2]) : 0));
+  assert.ok(Math.max(...aims) - Math.min(...aims) > 0.01, 'his aim swings');
+  assert.ok(run.me.position[1] < 10, 'he let go');
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('he jumps from one lip to the next, and up again', () => {
+  const run = online(wide, [0, 20, 0.4], 170, (t) =>
+    t < 60 ? hanging(t) : t < 100 ? { yaw: 0, moveY: 1, buttons: t === 62 ? B.jump : 0 } : { yaw: 0, moveY: t < 130 ? 1 : 0 });
+  assert.ok(run.kinds.has('leap') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] < -4, run.me.position.join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('a floor tips: he slides and shoots, scrambles up again, and men and desks go down', () => {
+  const course: CourseDef = {
+    pit: 0,
+    pieces: [{ ...floor([{ t: 1.5, turn: [0, -0.25, 0] }, { t: 3, turn: [0, -0.62, 0] }]), loose: [{ model: 'desk', at: [2, 0, 2], half: [0.8, 0.4, 0.4] }] }],
+  };
+  const mission: Partial<Mission> = { setup: [{ spawn: { unit: 'levy', at: [-3, 20, -3], count: 3, fixed: true } }, { piece: 'floor', do: 'start' }] };
+  const run = online(course, [0, 20, 3], 260, (t) => {
+    return t < 130 ? { buttons: t > 60 && t % 6 < 3 ? B.fire : 0, weaponSlot: 1 } : { yaw: Math.PI, moveY: 1, buttons: B.sprint };
+  }, mission);
+  assert.ok(run.kinds.has('skid'), [...run.kinds].join());
+  assert.ok(run.log.some((e) => e.type === 'shot' && e.weapon === 'pumpShotgun'), 'with any weapon');
+  assert.ok(run.path[129][2] < 0.5, 'he slid towards -z: ' + run.path[129].join());
+  assert.ok(run.path[259][2] > run.path[135][2] + 2, 'and climbed again: ' + run.path[259].join());
+  assert.ok(run.log.filter((e) => e.type === 'soldierDeath' && e.cause === 'fall').length === 3, 'the men fell');
+  assert.ok(run.g.world.course!.loose(0, run.g.s.time)[0].off > 0, 'so did the desk');
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('he jumps from a sinking slab to one that rises, and takes its speed with him', () => {
+  const slab = (id: string, z: number, move: Vec3) => ({ id, at: [0, 20, z] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [2, 0.2, 2] as Vec3 }], keys: [{ t: 4, move, ease: 'linear' as const }] });
+  const run = online({ pieces: [slab('a', 0, [0, -3, 0]), slab('b', -6, [0, -2, 0])] }, [0, 20, 1], 110,
+    (t) => (t < 45 ? {} : t < 75 ? { moveY: 1, buttons: B.sprint | (t > 52 && t < 57 ? B.jump : 0) } : {}),
+    { setup: [{ piece: 'a', do: 'start' }, { piece: 'b', do: 'start' }] });
+  const c = run.g.world.course!;
+  assert.equal(c.under(run.me.position, run.g.s.time), 1, run.me.position.join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('a wave carries him off, he steers a little, and comes up at the end', () => {
+  const course: CourseDef = { lines: [{ id: 'wave', kind: 'sweep', points: [[0, 0, 0], [0, 0, -20], [15, 0, -30]], speed: 8 }] };
+  const run = online(course, [0, 0, 1], 200, (t) => (t > 40 && t < 80 ? { moveX: 1 } : {}), { objectives: [{ id: 'o', kind: 'survive', seconds: 999, triggers: [{ after: 1, actions: [{ sweep: 'wave' }] }] }] });
+  assert.ok(run.kinds.has('swept') && run.kinds.has('rise'));
+  assert.ok(Math.hypot(run.me.position[0] - 15, run.me.position[2] + 30) < 2.6, run.me.position.join());
+  assert.equal(run.me.stunt, undefined);
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('climbing a wall and squeezing through a gap', () => {
+  const climb: CourseDef = {
+    pieces: [{ id: 'wall', at: [0, 0, -6], blocks: [{ at: [0, 3, -2], half: [4, 3, 2] }], keys: [] }],
+    lines: [{ id: 'pipe', kind: 'climb', out: [0, 1], points: [[0, 0, -5.6], [0, 5.9, -5.6], [0, 6, -6.6]] }],
+  };
+  const up = online(climb, [0, 0, -4], 260, (_, g) => ({ moveY: g.s.players[0].position[2] > -6.8 ? 1 : 0 }));
+  assert.ok(up.kinds.has('climb') && up.me.position[1] === 6, up.me.position.join());
+  assert.ok(up.worst < 0.05, `corrected by ${up.worst} m at ${up.worstAt}`);
+  const slot = online({ lines: [{ id: 'gap', kind: 'squeeze', points: [[0, 0, -2], [0, 0, -5]] }] }, [0, 0, 0], 220, () => ({ moveY: 1 }));
+  assert.ok(slot.kinds.has('squeeze') && slot.me.position[2] < -5);
+  assert.ok(slot.path.findIndex((p) => p[2] < -5) - slot.path.findIndex((p) => p[2] < -2) > 90, 'slowly');
+  assert.ok(slot.worst < 0.05, `corrected by ${slot.worst} m at ${slot.worstAt}`);
+});
+
+test('alone, a neighbour takes his wrist and pulls him up, though he needs a hand', () => {
+  const course: CourseDef = { ...gap, edges: [{ ...gap.edges![0], hand: 'lee', alone: false }] };
+  const run = online(course, [0, 20, 0.4], 150, hanging, { setup: [{ person: 'lee', kind: 'neighbour', at: [2, 20, 4] }] });
+  assert.ok(run.kinds.has('held') && run.kinds.has('lift'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] > 0, run.me.position.join());
+  assert.equal(run.g.s.people[0].grip, undefined);
+  assert.ok(run.log.some((e) => e.type === 'mission' && e.phase === 'hand/near'));
+  assert.ok(run.worst < 0.4, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('a friend does the same, and may let go', () => {
+  const course: CourseDef = { ...wide, edges: [{ ...wide.edges![0], alone: false }] };
+  const beside = (g: Game) => (g.s.players[1].position = [0, 20, 0.5]);
+  const run = online(course, [0, 20, 0.4], 130, hanging, {}, { 1: (t, g) => (t < 50 ? (beside(g), {}) : { buttons: B.use }) });
+  assert.ok(run.kinds.has('held') && run.kinds.has('lift'), [...run.kinds].join());
+  assert.equal(run.me.position[1], 20);
+  assert.equal(run.g.s.players[1].stunt, undefined);
+  const loose = online(course, [0, 20, 0.4], 90, hanging, {}, { 1: (t, g) => (t < 50 ? (beside(g), {}) : t < 62 ? { buttons: B.use } : {}) });
+  assert.equal(loose.me.stunt?.kind, 'hang');
+});
+
+test('somebody of the story hangs there, and a player saves him', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 20, 0.6], course: gap, setup: [{ person: 'lee', kind: 'neighbour', at: [0, 20, 3] }, { person: 'lee', hang: 'near' }] }) });
+  g.tick();
+  assert.ok(g.s.people[0].position[1] < 18.1);
+  assert.equal(g.s.players[0].use, 'help');
+  const phases: string[] = [];
+  for (let t = 0; t < 60; t++) {
+    g.input(0, { ...still, buttons: B.use });
+    for (const e of g.tick().events) if (e.type === 'mission') phases.push(e.phase);
+  }
+  assert.ok(g.s.people[0].position[1] === 20 && !g.s.people[0].hang, 'he is up');
+  assert.ok(phases.includes('hand/near'));
+});
+
+test('shot while he hangs he falls, and below the pit he is dead', () => {
+  const g = new Game(config(5, 2), { mission: arena({ start: [0, 20, 0.4], course: { ...wide, pit: 5 } }) }), p = g.s.players[0];
+  for (let t = 1; t < 50; t++) { g.input(0, { ...still, ...hanging(t) }); g.tick(); }
+  assert.equal(p.stunt?.kind, 'hang');
+  p.health = 0;
+  p.stance = 'downed';
+  for (let t = 0; t < 60; t++) g.tick();
+  assert.equal(p.stunt, undefined);
+  assert.equal(p.stance, 'dead');
+});
+
+test('whatever anybody presses on moving ground, both machines agree and nobody is stuck in a slab', () => {
+  const course: CourseDef = {
+    pit: 2,
+    pieces: [
+      { id: 'a', at: [0, 20, 4], blocks: [{ at: [0, -0.3, 0], half: [5, 0.3, 4] }, { at: [3, 1, 0], half: [0.4, 1, 2] }], keys: [{ t: 3, turn: [0, -0.5, 0.2], move: [0, -1, 0] }, { t: 6, turn: [0.4, 0.3, -0.3], move: [1, 1, 0], ease: 'fall' }, { t: 9 }] },
+      { id: 'b', at: [0, 20, -6], blocks: [{ at: [0, -0.3, 0], half: [5, 0.3, 4] }], keys: [{ t: 4, turn: [0, 0.6, 0], move: [0, 2, 0] }, { t: 9, turn: [0, 0, 0] }] },
+      { id: 'roof', at: [0, 26, 4], blocks: [{ at: [0, 0, 0], half: [5, 0.5, 4] }], keys: [{ t: 5, move: [0, -5.6, 0] }, { t: 7 }] },
+    ],
+    edges: [
+      { id: 'ea', on: 'a', a: [-5, 0, -4], b: [5, 0, -4], out: [0, -1], reach: 1.4 },
+      { id: 'eb', on: 'b', a: [-5, 0, 4], b: [5, 0, 4], out: [0, 1], reach: 1.4 },
+    ],
+  };
+  for (let seed = 1; seed <= 12; seed++) {
+    let n = seed * 7919, hold: Partial<InputFrame> = {};
+    const random = () => ((n = (Math.imul(n, 48271) >>> 0) % 2147483647) / 2147483647);
+    const run = online(course, [-1, 20, 4], 300, (t) => {
+      if (t % 9 === 1) hold = { moveX: random() * 2 - 1, moveY: random() * 2 - 0.6, yaw: random() * 6.2 - 3.1, buttons: (random() < 0.4 ? B.jump : 0) | (random() < 0.5 ? B.sprint : 0) | (random() < 0.1 ? B.crouch : 0) | (random() < 0.3 ? B.aim : 0) | (random() < 0.1 ? B.dive : 0) };
+      return hold;
+    }, { setup: ['a', 'b', 'roof'].map((piece) => ({ piece, do: 'start' as const })) });
+    assert.ok(run.path.flat().every(Number.isFinite));
+    assert.ok(run.worst < 0.8, `seed ${seed}: corrected by ${run.worst} m at ${run.worstAt}`);
+    const c = run.g.world.course!, [x, y, z] = run.me.position;
+    c.now = run.g.s.time;
+    assert.ok(run.me.stunt || run.me.stance === 'dead' || c.overlap(x, y, z, 0.31, 1.29) < 0.1, `seed ${seed}: stuck at ${run.me.position}`);
+  }
+});
+
+test('a checkpoint brings the ground back too', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 1, move: [0, -9, 0] }])] } }) });
+  const saved = g.save();
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  for (let t = 0; t < 60; t++) g.tick();
+  assert.equal(g.s.players[0].position[1], 11);
+  g.restore(saved);
+  g.tick();
+  assert.equal(g.s.players[0].position[1], 20);
+});

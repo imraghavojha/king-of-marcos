@@ -54,13 +54,15 @@ export async function run(job: Job, level: Level, build: string, file: string): 
   session.every = 150;
   let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game) };
   const used = () => { const { user, system } = process.cpuUsage(cpu); return (user + system) / 1e6; };
+  /** Milliseconds a step really took. Another program on the same core makes the clock run on, but not our own computing. */
+  const timed = <T>(work: () => T): [T, number] => { const c = process.cpuUsage(), t = performance.now(), out = work(), wall = performance.now() - t, { user, system } = process.cpuUsage(c); return [out, Math.min(wall, (user + system) / 1000)]; };
   const step = (s: Session, frames: InputFrame[]) => {
     if (s.tick % 300 === 0 && used() > ENOUGH) throw new TooLong(`more than ${ENOUGH} s of computing, stopped at ${Math.round(s.tick / 30)} s of play in "${actOf(snapshot)}"`);
-    const t = performance.now();
-    ({ snapshot, events } = s.step(frames));
+    const [now, ms] = timed(() => s.step(frames));
+    ({ snapshot, events } = now);
     if (isComplete(events)) done = true;
     if (s !== session) return;
-    rules.after(snapshot, events, frames, performance.now() - t);
+    rules.after(snapshot, events, frames, ms);
     if (s.tick % 15 === 0) track.push([+snapshot.players[0].position[0].toFixed(1), +snapshot.players[0].position[2].toFixed(1)]);
     if (actOf(snapshot) !== act.id || done) {
       acts.push({ id: act.id, ticks: s.tick - act.from, end: s.tick, quiet: act.quiet });
@@ -124,6 +126,14 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     if (!finished && !crashed) extra.push({ rule: 'cannot finish', what: `left at "${left}", nothing new for 4 minutes in "${last.act}"${modern ? '' : '. Only the player with the old script tried'}`, at: last.at, tick: last.s.tick, act: last.act, own: !!second });
   }
   writeFileSync(`${file}.json`, JSON.stringify(session.recording(build)));
+  // A step can be slow because of what else this machine is doing. Only what is slow again the second time is the game's own fault.
+  const slow = rules.found.findIndex((f) => f.rule === 'slow');
+  if (slow >= 0) {
+    const again = new Player(cut(session.recording(build), rules.found[slow].tick), level());
+    let count = 0, most = 0;
+    while (!again.done) { const [, ms] = timed(() => again.next()); if (ms > 33) count++; most = Math.max(most, ms); }
+    if (count < 30) rules.found.splice(slow, 1); else rules.found[slow].what = `${count} steps take longer than the 33 ms they may take, twice in a row, the longest ${most.toFixed(0)} ms`;
+  }
   const times = rules.ticks.sort((a, b) => a - b);
   return { job, failures: [...rules.found, ...extra], recording: `${file}.json`, second, cost: used(), finished, left, reached: done ? 'complete' : reached, seconds: session.tick / 30, wall: performance.now() - began, acts, track, tick: { middle: times[times.length >> 1] ?? 0, p99: times[Math.floor(times.length * 0.99)] ?? 0 }, kbps: rules.bytes / 1000, quiet: rules.longestQuiet / 30 };
 }

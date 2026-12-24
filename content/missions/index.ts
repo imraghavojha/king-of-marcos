@@ -23,18 +23,21 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   '11-last-mile': () => import('./11-last-mile/index.ts'),
   '12-quiet-floor': () => import('./12-quiet-floor/index.ts'),
   '13-bus-loop': () => import('./13-bus-loop/index.ts'),
+  '14-office-hours': () => import('./14-office-hours/index.ts'),
   '16-quad': () => import('./16-quad/index.ts'),
   '16-first-day': () => import('./16-first-day/index.ts'),
 };
 
-/** Campaign order. The yard is for testing only. 14-office-hours and 15-open-gym go before 16-quad as soon as they can be played.
+/** Campaign order. The yard is for testing only. 15-open-gym goes before 16-quad as soon as it can be played.
  * 16-quad is the old siege. It leaves this list when First Day has taken it in. */
 export const CAMPAIGN = Object.keys(missions).filter((id) => !id.startsWith('yard'));
 
-/** `walk:x,y,z` drops the player anywhere with nobody around, for looking at places and testing doors and stairs. */
+/** `explore:area,hour,weather` is a part of town without a goal, see explore.ts.
+ * `walk:x,y,z` drops the player anywhere with nobody around, for looking at places and testing doors and stairs. */
 export async function loadMission(id: string): Promise<Mission> {
   const load = missions[id];
   if (load) return (await load()).default;
+  if (id.startsWith('explore:')) return (await import('./explore.ts')).explore(id);
   const [x, y, z] = id.startsWith('walk:') ? id.slice(5).split(',').map(Number) : [0, 0, 0];
   return { id, start: [x || 0, y || 0, z || 0], areas: {}, objectives: [] };
 }

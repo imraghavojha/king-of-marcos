@@ -61,11 +61,11 @@ export const areas = {
   truck: mark(24, 64, 3),
   cart: mark(31, 56, 2),
   sled: mark(16, 66, 3),
-  striper: mark(27, 14, 2),
-  cannon: mark(33.4, 33, 2),
+  striper: mark(22, 13, 2),
+  cannon: mark(29.4, 31, 2),
   valveA: mark(35.4, -2, 2),
   valveB: mark(35.4, 62, 2),
-  rockets: mark(26, 37, 5),
+  rockets: mark(29, 55.6, 5),
   throne: mark(-46, 27, 6, 5.6),
   firingBox: mark(70, 20, 2.1, 13.1, 1.6),
   aisleTop: mark(67.2, 20, 2, 13.1, 1.6),
@@ -135,14 +135,14 @@ export const eastSeats: Vec3[] = [];
 for (const block of [0, 1, 3, 4, 5])
   for (let row = 3; row < 24; row++)
     for (let k = 0; k < 10; k++)
-      if (roll() < 0.4) eastSeats.push(bowl(40.8 + row * 0.8, 26.5 + (block - 3) * 13 + (k - 4.5) * 0.98, 0.56 + row * 0.38));
+      if (roll() < 0.66) eastSeats.push(bowl(40.8 + row * 0.8, 26.5 + (block - 3) * 13 + (k - 4.5) * 0.98, 0.56 + row * 0.38));
 
 /** The north end came late and sits where it likes. */
 export const northSeats: Vec3[] = [];
 for (let block = 0; block < 4; block++)
   for (let row = 2; row < 22; row++)
     for (let k = 0; k < 10; k++)
-      if (roll() < 0.34) northSeats.push(bowl((block - 1.5) * 13.5 + (k - 4.5) * 0.98, -32.8 - row * 0.8, 0.56 + row * 0.38));
+      if (roll() < 0.5) northSeats.push(bowl((block - 1.5) * 13.5 + (k - 4.5) * 0.98, -32.8 - row * 0.8, 0.56 + row * 0.38));
 
 /** Doors that can stand open. Each is solid only while the prop of the same name is active. */
 const door = (id: number, name: string, x: number, z: number, surface: 'metal' | 'wood') =>
@@ -152,4 +152,10 @@ export const doors: CompiledBuilding[] = [
   door(30042, 'back', 69.5, 14, 'wood'),
   door(30043, 'farBars', 60.5, 32, 'metal'),
   door(30044, 'farBack', 69.5, 32, 'metal'),
+  // Planks and a bedsheet across the mouth of the tunnel. They wait behind it.
+  door(30045, 'mouth', 41, 46, 'wood'),
+  // Let down when the evening goes wrong. Each has a wheel, and somebody has to stand at it.
+  door(30046, 'grilleA', 42.4, -6, 'metal'),
+  door(30047, 'grilleB', 42.4, 46, 'metal'),
+  solid(30048, 'grilleS', 'metal', [{ at: bowl(0, 88.4, 0.2), half: [3.2, 1.6, 0.08], yaw }], 'rail'),
 ];

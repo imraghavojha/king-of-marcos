@@ -89,8 +89,18 @@ Each has a station in the training yard, `?play&mission=yard-kick` and so on. At
   Rails, glass and drywall break, a shutter needs about four men, stone holds. A fall of 4 m kills, 2.5 m costs 70 health. Counters `kick`, `kick/edge`, `kick/struck`, `kick/through`, `kick/over`, `kick/landed`.
 * **Dragging** (hold `use`, walk backwards, `yard-drag`). Any downed friend, or in solo `{ person: 'ana', kind: 'wounded', at }`. Leave at least 8 m of level ground to cover behind them, because the pair is 1.3 m long and does 1.6 m/s.
   Two men follow and hit, the others shout, so a crowd is no harder than five. Archers still shoot. Counter `drag`.
+* **Carry or drag** somebody `wounded` (press `use` to lift, walk backwards with it held to drag). Carrying does 60 % of the usual pace with no hand free, 80 % of every blow hits the wounded too, and a blow from within 4 m puts both on the ground for 0.8 s. Dragging is slow, but the pistol is up and only 20 % gets through.
+  Nobody dies of it. At `person.health` 0 they faint and need 1.4 s of `use` before they can be moved. For a real choice give one open way of about 30 m and four to six men on foot. Counters `carry/felled`, `carry/faint`.
 * **Shooting the pot** (`yard-pot`). Place a `firePot`, `lantern` or `sapper` 10 to 20 m away with four to eight of his own men within 3 m of him and nobody straight in front, or their heads hide the pot.
   Hit in the wind-up it bursts over them and they burn; a sapper's charge lies on the ground in front of him. Counters `chargeShot`, `chargeShot/firePot`, `chargeShot/lantern`, `chargeShot/sapper`.
+* **Bottle and brick** (`yard-bottle`). `{ reward: 'bottle', at }` or `'brick'`, six to ten per act where people leave such things. Works on posed men and squads that have not noticed anybody: within 14 m (brick 9 m) they turn, one or two of each `group` walk there, look for 5 s and return. A window between you and them stops a bottle.
+  In a face it means 1 s (brick 1.5 s and no shield, helmet half) in which any `melee` kills. First time: one lone man with his back to the player and the brick in front. Counters `toss/bottle`, `toss/brick`, `toss/hit`, `toss/finish`, `lure/goes`, `lure/turns`, `lure/there`, `lure/home`.
+* **The ringing phone** (`yard-phone`). `{ reward: 'phone', at }`, one or two per mission, just before eight or more men on foot come at once. It rings 5 s, calls everybody fighting within 22 m and bursts over 6 m.
+  Knights, sergeants, archers, pot throwers, riders and most specialists do not listen, so add one or two of them if it should stay a fight. Counters `phone/rings`, `phone/called`, `phone/burst`.
+* **The driverless truck** (`yard-truck`). `{ vehicle: 'pickup', at, yaw }` pointing at what should break, with a brick within 10 m, and `propane` for the bed if it should explode. It needs 25 m to reach 14 m/s and goes 100 m at most, dead straight, so check the line for kerbs over 0.6 m.
+  Men on foot jump aside, `spearman` and walls stop it. Not a car with a `route` or a locked throttle. Counters `truck/jam`, `truck/aside`, `truck/crash`, `truck/blast`.
+* **The hook** (`yard-hook`). Spawn one `hookman` with at least two others 8 to 15 m behind him: he drags his catch there. It happens only to somebody with no friend within 6 m, once in 40 s for everybody together. Otherwise he pulls 3.5 m as before.
+  Leave the ground between them open, a wall ends it. Alone the player gets off with five quick blows. Counters `hook/on`, `hook/hit`, `hook/cut`, `hook/freed`, `hook/torn`, `hook/over`.
 
 ## Boss encounters
 

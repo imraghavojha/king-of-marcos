@@ -10,6 +10,8 @@ For people: `http://localhost:8080/?lab` or Lab in the menu. For machines: `npm 
 | One mission | `npm run lab -- 01`, about a minute. |
 | Before a release | `npm run lab -- all`, six minutes at most. Each run goes on with the players the last one had no time for. |
 | The released game | Add `--game 8080`. Its reports keep matching, because nobody edits a release. |
+| A film of real play | `npm run lab -- film 01`: 90 s on High, by a player who plays like a person. Also `--act truck`, `--at 210`, `--seconds 60`, `--game 8080`, `--recording <report>`. In `reports/films/`: `film.mp4`, stills, `worst.jpg`, `FILM.md`. |
+| Next to the references | `npm run lab -- beside 01`, or `beside ours.jpg theirs.mp4@72.5`, or `beside <film folder> <film folder>` for two builds. References are listed in `refs/references.json`. |
 | Look at a report without a window | `node tools/lab/watch.mjs <report> --port 8080` |
 | Check a report without a browser | `node --experimental-strip-types tools/lab/verify.ts <report>` |
 | Check the lab itself | `node tools/lab/hands.mjs play --port 8080`, also `panel` and `report`; `node --test --experimental-strip-types 'tests/lab/*.test.ts'` |
@@ -22,7 +24,7 @@ wanderer, jumper, runner (straight to the border), sitter, vandal (every second 
 ## The rules
 Cannot finish. Won by accident. Goal out of reach (3). Act does not begin, too few ways in (4). More than 3 s from being out to playing again (5). Fixed wait: an act takes the same time for everybody (6). Nothing happens for 25 s (2). Waiting at the goal with nothing to do. Stuck, inside a wall, below ground, soldiers frozen or stacked, not a number, snapshot over 40 KB/s, slow, crash.
 
-"Stuck" and "goal out of reach" are confirmed with the real movement code before they are reported. "Slow" also counts other work on this machine.
+"Stuck" and "goal out of reach" are confirmed with the real movement code before they are reported. "Slow" is replayed and reported only if it is slow a second time.
 
 ## How it stays exact
 A recording is the mission, the act, the seed, every input, and every lab command. The simulation has no other source of chance. Browsers and Node round sines differently, so the lab brings its own (`src/lab/math.ts`). Every second the whole state is hashed; a replay that differs says since when. A recording belongs to one build of the simulation, the missions and the city, and says so when it is opened on another.

@@ -1,0 +1,318 @@
+import { TICK_DT as dt } from './constants.ts';
+import { along, type Course } from './course.ts';
+import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
+
+// Hanging, climbing, squeezing through, being swept away and held by a hand. Part of stepMovement, so the host and
+// the player's own machine move him alike. While one of these holds him he follows the course and not the walls.
+
+export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip';
+/** Order is part of the wire format. Append only. */
+export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip'];
+export interface Stunt {
+  kind: StuntKind;
+  /** Position of the edge or line in the course, of the piece for skid. */
+  on: number;
+  /** Ticks in this state, and how many it takes. 0: as long as he likes. */
+  t: number;
+  n: number;
+  /** Metres along the edge or line. */
+  u: number;
+  /** Yaw of his body. He looks and aims where he likes. */
+  face: number;
+  /** held, lift, grip: the player at the other end. A person is named by the edge. */
+  with?: number;
+}
+/** Feet below the lip, and body away from the wall, while he hangs. */
+export const HANG = 2,
+  OFF = 0.34;
+const PULL = 18,
+  LIFT = 24,
+  RISE = 20,
+  /** Hanging from a hand he is a little lower. */
+  ARM = 0.3,
+  SETTLE = 8,
+  /** Seconds until somebody who needs a hand finds his own way up. */
+  STUBBORN = 240;
+
+/** Weapons in these states: one hand is free, or none. Anything else is up to the player. */
+export const oneHand = (p: PlayerState) => !!p.stunt && (p.stunt.kind === 'hang' || p.stunt.kind === 'climb' || p.stunt.kind === 'held' || p.stunt.kind === 'grip');
+export const noHand = (p: PlayerState) => !!p.stunt && p.stunt.kind !== 'skid' && !oneHand(p);
+/** How far his aim swings while he hangs, in radians. The host bends the shot by it and the camera the picture. */
+export function sway(p: PlayerState): [yaw: number, pitch: number] {
+  if (!oneHand(p) || p.stunt!.kind === 'grip') return [0, 0];
+  const t = p.stunt!.t, k = (p.aiming ? 0.6 : 1) * Math.min(1, t / 20);
+  return [k * (0.026 * Math.sin(t * 0.093) + 0.011 * Math.sin(t * 0.231 + 1)), k * (0.017 * Math.sin(t * 0.127 + 2) + 0.008 * Math.sin(t * 0.29))];
+}
+
+interface Wish {
+  /** Direction he pushes towards, in the world. */
+  x: number;
+  z: number;
+  strength: number;
+}
+const soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+
+function place(course: Course, on: number, u: number, off: number, depth: number): Vec3 {
+  const e = course.edge(on), a = e.a;
+  return [a[0] + e.tx * u + e.ox * off, a[1] + e.ty * u - depth, a[2] + e.tz * u + e.oz * off];
+}
+/** Moves him there and tells everybody how fast that was. */
+function to(p: PlayerState, at: Vec3, k = 1) {
+  for (let i = 0; i < 3; i++) {
+    const d = (at[i] - p.position[i]) * k;
+    p.position[i] += d;
+    p.velocity[i] = d / dt;
+  }
+}
+/** Lets go of whatever it is. He keeps his place and falls, unless there is ground. */
+export function drop(p: PlayerState) {
+  delete p.stunt;
+  p.stance = 'air';
+}
+
+/** The edge his hands reach now. He may be falling, jumping, or stepping off. */
+function reach(p: PlayerState, course: Course, wish: Wish) {
+  const [x, y, z] = p.position, v = p.velocity;
+  let best = -1, score = Infinity, at = 0;
+  course.def.edges?.forEach((def, i) => {
+    if (!course.open(def)) return;
+    const e = course.edge(i), flat = Math.hypot(e.tx, e.tz) || 1, tx = e.tx / flat, tz = e.tz / flat;
+    const u = ((x - e.a[0]) * tx + (z - e.a[2]) * tz) / flat, out = (x - e.a[0]) * e.ox + (z - e.a[2]) * e.oz;
+    if (u < -0.3 || u > e.length + 0.3 || out < -0.35 || out > (def.reach ?? (def.hand ? 2.2 : 0.85))) return;
+    const s = Math.max(Math.min(0.25, e.length / 2), Math.min(e.length - Math.min(0.25, e.length / 2), u)), hand = e.a[1] + e.ty * s - y;
+    // Falling fast he passes more than a hand's breadth in a tick.
+    if (hand < 1.1 || hand > HANG + 0.12 + Math.max(0, -v[1] * dt)) return;
+    // Somebody who pushes off is let go.
+    if (v[0] * e.ox + v[2] * e.oz > 2 && (v[1] > 0 || wish.x * e.ox + wish.z * e.oz > 0.5) && !def.hand) return;
+    const mark = Math.abs(out) + Math.abs(HANG - hand);
+    if (mark >= score) return;
+    score = mark;
+    best = i;
+    at = s;
+  });
+  return best < 0 ? null : { on: best, u: at };
+}
+/** The next lip in the direction he pushes, or above him. */
+function next(p: PlayerState, course: Course, from: number, wish: Wish, up: boolean) {
+  const [x, y, z] = p.position, len = Math.hypot(wish.x, wish.z) || 1, dx = wish.x / len, dz = wish.z / len, lip = y + HANG;
+  let best = -1, score = Infinity, at = 0;
+  course.def.edges?.forEach((def, i) => {
+    if (i === from || !course.open(def)) return;
+    const e = course.edge(i), flat = Math.hypot(e.tx, e.tz) || 1;
+    // Aim for the spot straight ahead, or the nearest there is.
+    const want = ((x + (up ? 0 : dx * 1.5) - e.a[0]) * e.tx + (z + (up ? 0 : dz * 1.5) - e.a[2]) * e.tz) / flat / flat;
+    const u = Math.max(Math.min(0.25, e.length / 2), Math.min(e.length - Math.min(0.25, e.length / 2), want));
+    const X = e.a[0] + e.tx * u + e.ox * OFF - x, Y = e.a[1] + e.ty * u - lip, Z = e.a[2] + e.tz * u + e.oz * OFF - z, d = Math.hypot(X, Z);
+    if (up ? d > 0.7 || Y < 0.5 || Y > 1.8 : d > 4.4 || d < 0.5 || Y > 1.3 || Y < -4 || (X * dx + Z * dz) / d < 0.55) return;
+    const mark = d + Math.abs(Y) * 0.7 - (up ? 0 : (X * dx + Z * dz) / d);
+    if (mark >= score) return;
+    score = mark;
+    best = i;
+    at = u;
+  });
+  return best < 0 ? null : { on: best, u: at };
+}
+function leap(p: PlayerState, course: Course, goal: { on: number; u: number }) {
+  const at = place(course, goal.on, goal.u, OFF, HANG), e = course.edge(goal.on);
+  p.stunt = { kind: 'leap', on: goal.on, u: goal.u, t: 0, n: Math.max(12, Math.min(26, Math.round(9 + 3.6 * Math.hypot(at[0] - p.position[0], at[1] - p.position[1], at[2] - p.position[2])))), face: Math.atan2(e.ox, e.oz) };
+}
+function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze', on: number, u: number, out: number[]) {
+  p.stunt = { kind, on, u, t: 0, n: 0, face: Math.atan2(out[0], out[1]) };
+}
+
+/** Is there something to hold on to? Called when he is in the air, and for lines also on the ground. */
+export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course, grounded: boolean) {
+  const [x, y, z] = p.position;
+  let line = -1, u = 0;
+  course.def.lines?.forEach((def, i) => {
+    if (def.kind === 'sweep' || line >= 0 || !course.open(def)) return;
+    const l = course.line(i), [first, second] = l.points, last = l.points[l.points.length - 1], before = l.points[l.points.length - 2];
+    for (const [end, inner, at] of [[first, second, 0], [last, before, l.length]] as const) {
+      if (Math.abs(end[1] - y) > 0.6 || Math.hypot(end[0] - x, end[2] - z) > 0.55) continue;
+      // Straight up a wall means into the wall, and back down over the lip means towards it.
+      let dx = inner[0] - end[0], dz = inner[2] - end[2], d = Math.hypot(dx, dz);
+      if (d < 0.25) [dx, dz, d] = [-l.out[0], -l.out[1], Math.hypot(...l.out) || 1];
+      if (wish.strength < 0.3 || (wish.x * dx + wish.z * dz) / d < 0.5) continue;
+      line = i;
+      u = at ? l.length - 0.05 : 0.05;
+    }
+    // In the air a climbing line can be caught anywhere.
+    if (def.kind === 'climb' && line < 0 && !grounded)
+      for (let k = 0.6; k < l.length - 0.6; k += 0.3) {
+        const at = along(l.points, l.along, k).at;
+        if (Math.hypot(at[0] - x, at[2] - z) < 0.6 && Math.abs(at[1] - y) < 0.3) [line, u] = [i, k];
+      }
+  });
+  if (line >= 0) {
+    start(p, course, course.def.lines![line].kind as 'climb' | 'squeeze', line, u, course.line(line).out);
+    return true;
+  }
+  if (grounded || buttons & B.crouch || p.velocity[1] > 3) return false;
+  const edge = reach(p, course, wish);
+  if (!edge) return false;
+  const e = course.edge(edge.on);
+  p.stunt = { kind: 'hang', ...edge, t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+  return true;
+}
+
+/** Does something carry him off at this very tick? Announced ahead, so his own machine knows it as well. */
+export function swept(p: PlayerState, course: Course) {
+  const due = course.state.sweeps.find((s) => s.at === course.now && (!s.near || Math.hypot(...s.near.map((v, i) => v - p.position[i])) <= s.radius));
+  if (!due) return false;
+  const { on } = due, l = course.line(on);
+  let best = Infinity, u = 0;
+  for (let k = 0; k <= l.length; k += 0.5) {
+    const at = along(l.points, l.along, k).at, d = Math.hypot(...at.map((v, i) => v - p.position[i]));
+    if (d < best) [best, u] = [d, k];
+  }
+  const { dir } = along(l.points, l.along, u);
+  p.stunt = { kind: 'swept', on, u, t: 0, n: 0, face: Math.atan2(-dir[0], -dir[2]) };
+  return true;
+}
+
+/**
+ * One tick of whatever holds him. False: nothing does any more, and he moves on his own feet.
+ * `pressed` are the buttons that went down with this frame.
+ */
+export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wish: Wish, course: Course, clear: (at: Vec3, height: number) => boolean): boolean {
+  const s = (p.stunt = { ...p.stunt! }), { kind } = s;
+  s.t++;
+  p.swimming = false;
+  if (kind === 'swept' || kind === 'climb' || kind === 'squeeze') {
+    const def = course.def.lines?.[s.on];
+    if (!def || !course.open(def)) { drop(p); return false; }
+    const l = course.line(s.on);
+    if (kind === 'swept') {
+      const from = along(l.points, l.along, s.u), side: Vec3 = [-from.dir[2], 0, from.dir[0]];
+      let off = (p.position[0] - from.at[0]) * side[0] + (p.position[2] - from.at[2]) * side[2];
+      const width = def.width ?? 1.5;
+      // Whoever was further off is drawn in. He can steer inside the stream.
+      off = Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (wish.x * side[0] + wish.z * side[2]) * 2.4 * dt));
+      s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * dt);
+      const at = along(l.points, l.along, s.u);
+      s.face = Math.atan2(-at.dir[0], -at.dir[2]);
+      to(p, [at.at[0] - at.dir[2] * off, p.position[1] + (at.at[1] - p.position[1]) * 0.3, at.at[2] + at.dir[0] * off]);
+      p.stance = 'dive';
+      if (s.u >= l.length) Object.assign(s, { kind: 'rise', t: 0, n: RISE });
+      return true;
+    }
+    const at = along(l.points, l.along, s.u), into = Math.hypot(l.out[0], l.out[1]) > 0 ? -(wish.x * l.out[0] + wish.z * l.out[1]) : 0;
+    const drive = wish.x * at.dir[0] + wish.z * at.dir[2] + into * Math.abs(at.dir[1]) * (at.dir[1] < 0 ? -1 : 1);
+    if (kind === 'climb' && s.t > 6) {
+      if (pressed & B.crouch) { drop(p); return true; }
+      if (pressed & B.jump) {
+        const goal = next(p, course, -1, wish.strength > 0.3 ? wish : { x: -Math.sin(input.yaw), z: -Math.cos(input.yaw), strength: 1 }, false);
+        if (goal) leap(p, course, goal);
+        else push(p, l.out[0], l.out[1], wish);
+        return true;
+      }
+    }
+    s.u += Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
+    const end = s.u <= 0 || s.u >= l.length;
+    to(p, along(l.points, l.along, s.u).at, s.t < SETTLE && !end ? 0.4 : 1);
+    p.stance = kind === 'climb' ? 'mantle' : 'crouch';
+    if (end && s.t > 1) {
+      delete p.stunt;
+      p.velocity[1] = 0;
+      p.stance = 'stand';
+    }
+    return true;
+  }
+  if (kind === 'rise') {
+    p.velocity[0] *= 0.8;
+    p.velocity[2] *= 0.8;
+    p.stance = 'crouch';
+    if (s.t >= s.n) delete p.stunt;
+    return false;
+  }
+  if (kind === 'grip') {
+    p.stance = 'crouch';
+    if ((!(input.buttons & B.use) && s.t > 6) || !course.open(course.def.edges![s.on])) { delete p.stunt; return false; }
+    to(p, place(course, s.on, s.u, -0.35, 0), 0.4);
+    return true;
+  }
+  // The rest is about edges.
+  const def = course.def.edges?.[s.on];
+  if (!def || !course.open(def)) { drop(p); return false; }
+  const e = course.edge(s.on);
+  s.face = Math.atan2(e.ox, e.oz);
+  p.stance = 'mantle';
+  if (kind === 'leap') {
+    const left = s.n - s.t + 1, at = place(course, s.on, s.u, OFF, HANG), T = left * dt;
+    // The rest of an arc that ends exactly at the lip, wherever the lip has gone meanwhile.
+    const vy = (at[1] - p.position[1]) / T + 9 * T;
+    to(p, [p.position[0] + (at[0] - p.position[0]) / left, p.position[1] + vy * dt - 9 * dt * dt, p.position[2] + (at[2] - p.position[2]) / left]);
+    p.stance = 'air';
+    if (s.t >= s.n) Object.assign(s, { kind: 'hang', t: 0, n: 0 });
+    return true;
+  }
+  if (kind === 'pull' || kind === 'lift') {
+    const k = s.t / s.n, low = HANG + (kind === 'lift' ? ARM : 0);
+    to(p, place(course, s.on, s.u, OFF - (OFF + 0.5) * soft((k - 0.5) / 0.5), low * (1 - soft(k / 0.7))), k < 1 && s.t < 4 ? 0.6 : 1);
+    if (s.t >= s.n) {
+      delete p.stunt;
+      p.velocity[0] = p.velocity[1] = p.velocity[2] = 0;
+      p.stance = 'stand';
+    }
+    return true;
+  }
+  // Hanging, by his own hands or somebody else's.
+  const toward = -(wish.x * e.ox + wish.z * e.oz), side = wish.x * e.tx + wish.z * e.tz;
+  if (kind === 'hang') {
+    if (!p.aiming && Math.abs(side) > 0.25) {
+      s.u += side * 1.1 * (input.buttons & B.sprint ? 1.5 : 1) * dt;
+      const rim = Math.min(0.2, e.length / 2);
+      if (s.u < rim || s.u > e.length - rim) {
+        // Round the corner, or on to the next piece of the same lip.
+        const end = s.u < rim ? e.a : e.b, sign = s.u < rim ? -1 : 1;
+        let moved = false;
+        course.def.edges!.forEach((other, i) => {
+          if (moved || i === s.on || !course.open(other)) return;
+          const f = course.edge(i), head = Math.hypot(...f.a.map((v, n) => v - end[n])) < 0.6;
+          if (!head && Math.hypot(...f.b.map((v, n) => v - end[n])) > 0.6) return;
+          // Not back the way he came.
+          if (((head ? 1 : -1) * (f.tx * e.tx + f.tz * e.tz)) * sign < -0.5) return;
+          moved = true;
+          Object.assign(s, { on: i, u: head ? Math.min(0.25, f.length / 2) : f.length - Math.min(0.25, f.length / 2), t: 0 });
+        });
+        if (moved) return true;
+        s.u = Math.max(rim, Math.min(e.length - rim, s.u));
+      }
+    }
+    if (s.t > 4 && pressed & B.crouch) {
+      // Below the reach of his own hands, so that he does not catch it again at once.
+      p.position[1] -= 0.3;
+      p.velocity[0] = e.ox * 0.8;
+      p.velocity[1] = -1.5;
+      p.velocity[2] = e.oz * 0.8;
+      drop(p);
+      return true;
+    }
+    const jumps = s.t > 4 && pressed & B.jump, look = -Math.sin(input.yaw) * e.ox - Math.cos(input.yaw) * e.oz;
+    const ready = s.t > SETTLE && (def.alone !== false || s.t > STUBBORN);
+    if (jumps) {
+      const away = toward < -0.35 || (wish.strength < 0.3 && look > 0.5) || Math.abs(side) > 0.6;
+      const goal = away ? next(p, course, s.on, wish.strength > 0.3 ? wish : { x: -Math.sin(input.yaw), z: -Math.cos(input.yaw), strength: 1 }, false) : next(p, course, s.on, wish, true);
+      if (goal) { leap(p, course, goal); return true; }
+      if (away) { push(p, e.ox, e.oz, wish); return true; }
+    }
+    if (ready && !p.aiming && (jumps || (toward > 0.5 && s.t > 14))) {
+      const top = place(course, s.on, s.u, -0.5, -0.02);
+      if (clear(top, 1.29)) {
+        Object.assign(s, { kind: 'pull', t: 0, n: PULL });
+        return true;
+      }
+    }
+  }
+  to(p, place(course, s.on, s.u, OFF, HANG + (kind === 'held' ? ARM : 0)), s.t < SETTLE ? 0.38 : 1);
+  return true;
+}
+/** Off the wall and into the open, with nothing in reach. */
+function push(p: PlayerState, ox: number, oz: number, wish: Wish) {
+  const len = Math.hypot(wish.x, wish.z), out = wish.x * ox + wish.z * oz > 0.2 ? len : 0;
+  p.velocity[0] = (out ? wish.x / len : ox) * 4.8;
+  p.velocity[2] = (out ? wish.z / len : oz) * 4.8;
+  p.velocity[1] = 5.4;
+  drop(p);
+}
+export const hands = { LIFT, ARM };

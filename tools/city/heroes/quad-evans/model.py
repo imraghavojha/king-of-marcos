@@ -36,7 +36,7 @@ K = h.block("K", [(27.4, -20.8), (27.4, -8.9), (36.4, -8.9), (36.4, -20.8)], [-0
             style=lambda e, k, i, n, s0, s1: dict(w=1.5, h=2.3, door=True, cols=1, rows=1) if (e, i) in ((2, 1), (3, 0)) else dict(w=2.4, h=1.9, sill=0.5, cols=2, rows=1))
 kf = next(p for p in kit.panels if p.name == "K.e2.0.1"); m = K.facades[2].mesh(kf)
 m.face([(-0.2, 1.3, 2.5), (12.1, 1.3, 2.5), (12.1, 0.0, 3.1), (-0.2, 0.0, 3.1)], "canvas#5a1f26@0.2", (0, 0.5, 1)); m.face([(-0.2, 1.3, 2.5), (12.1, 1.3, 2.5), (12.1, 0.0, 3.05), (-0.2, 0.0, 3.05)], "canvas#5a1f26@0.2", (0, -0.5, -1)); m.upright([(-0.2, 2.25), (12.1, 2.25), (12.1, 2.5), (-0.2, 2.5)], 1.3, "canvas#5a1f26@0.2")
-m.text("PAWN & GO", (6, 1.31, 2.30), 0.16, "paint#e9e2d0@0.1", 0.004, fit=12.0)
+m.text("PAWN & GO", (6, 1.31, 2.30), 0.16, "paint#e9e2d0@0.1", 0.004, right=(-1, 0, 0), fit=12.0)
 # Deep covered entry: brick piers, dark soffit, one side cut back.
 for i, (x0, y0, x1, y1) in enumerate(((7.4, 11.8, 7.9, 20.8), (14.7, 19.6, 15.9, 20.8), (7.4, 19.6, 8.7, 20.8), (18.9, 13.2, 19.5, 16.2))):
     p = kit.panel(f"porch.{i}", "column", "brick", ((x0 + x1) / 2, (y0 + y1) / 2, 1.35), 0, 0, (x1 - x0, 4.1, y1 - y0), 0); m = p.mesh((0, 0, 0)); m.box((x0, y0, -0.7), (x1, y1, 3.4), BRICK, "z-")

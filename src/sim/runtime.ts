@@ -1,6 +1,7 @@
 import { batteries } from '../../content/missions/16-quad/places.ts';
 import { applyHeroSets } from './hero-sets.ts';
 import { inside } from './region.ts';
+import { appoint } from './officers.ts';
 import { sendPerson } from './errands.ts';
 import { alarm, enlist, resume } from './population.ts';
 import { pose, changeRole, bossIndex, nearest } from './roles.ts';
@@ -8,6 +9,7 @@ import type { Boss } from '../shared/look.ts';
 import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
+import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
@@ -143,6 +145,10 @@ export class Runtime implements MissionContext {
     const seconds = this.g.mission.props?.find((p) => p.id === prop)?.work;
     if (seconds && this.used(prop) && !this.prop(prop)?.active) return 1;
     return seconds ? Math.min(1, (this.counters['work/' + prop] ?? 0) / (seconds * 30)) : 0;
+  }
+  piece(id: string) {
+    const c = this.g.world.course;
+    return c ? c.age(c.piece(id), this.tick) : 0;
   }
   used(id: string) {
     return this.g.s.used.includes(id);
@@ -326,7 +332,20 @@ export class Runtime implements MissionContext {
     const g = this.g,
       s = g.s;
     if ('heroSets' in action) applyHeroSets(g.world, g.cityIndex, s.heroSets, action.heroSets);
-    else if ('weaponsLowered' in action) {
+    else if ('piece' in action) {
+      if (action.do === 'start') startPiece(g, action.piece, action.in);
+      else removePiece(g, action.piece);
+    } else if ('course' in action) openCourse(g, action.course, action.open);
+    else if ('sweep' in action) sweepOff(g, action.sweep, action.near === undefined ? undefined : g.point(action.near), action.radius);
+    else if ('hang' in action) {
+      const h = this.person(action.person);
+      if (!g.world.course?.def.edges?.some((e) => e.id === action.hang)) throw new Error('No such edge: ' + action.hang);
+      if (h) {
+        delete s.errands[h.id];
+        h.mode = 'wait';
+        h.hang = action.hang;
+      }
+    } else if ('weaponsLowered' in action) {
       s.weaponsLowered = action.weaponsLowered;
       s.allowRaise = action.allowRaise ?? true;
     } else if ('throttle' in action) {
@@ -410,6 +429,7 @@ export class Runtime implements MissionContext {
       const first = s.army.view.count,
         { wakes, pose } = action.spawn;
       spawn(g, action.spawn);
+      if (g.mission.acts && s.army.view.count > first) appoint(g, first, s.army.view.count - first);
       if (wakes && pose && g.mission.acts && s.army.view.count > first) {
         enlist(g, first, s.step, { calm: wakes === 'hurt' });
         if (wakes === 'hurt') s.army.calm.fill(1, first, s.army.view.count);
@@ -425,7 +445,7 @@ export class Runtime implements MissionContext {
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
     else if ('send' in action) {
-      if (action.horn) this.act({ signal: 'horn' });
+      if (action.horn) g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at: [...g.point(action.from)] });
       s.acts.sends.push({
         at: s.time + (action.horn ? 75 : 0),
         units: action.send,

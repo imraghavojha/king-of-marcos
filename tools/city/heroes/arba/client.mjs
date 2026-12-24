@@ -14,7 +14,7 @@ const sites = import.meta.glob('../arba*/fixtures.json', { eager: true, import: 
 const files = import.meta.glob('../arba*/*.bin', { query: '?url', eager: true, import: 'default' });
 const HEADER = 44, SHARES = ['sky', 'small', 'lamps'], REACH = 17, BUDGET = 27000, half = THREE.DataUtils.fromHalfFloat, pack = THREE.DataUtils.toHalfFloat;
 
-/** Sky brightness in nits, as render/bake.ts has it. */
+/** Sky brightness in nits, as render/bake.ts has it. Only for a renderer without render.skyNits, which also knows twilight, moon and mist. */
 function skyNits(day, hour, weather) {
   const w = WEATHER[weather] ?? WEATHER.clear, up = Math.max(sunDirection(day, hour)[1], 0), clear = 9000 * up ** 0.6, grey = (11000 * up ** 0.9) / Math.max(w.density, 0.7);
   return [0, 1, 2].map((i) => Math.max([0.02, 0.03, 0.055][i], (([0.62, 0.86, 1.35][i] * clear * (1 - w.cover) + [0.96, 1, 1.06][i] * grey * w.cover) / Math.PI) * 2));
@@ -74,7 +74,7 @@ export async function install(ctx, city) {
   let mode = 'on', mixed = '', cell = '', clock = 0;
   const power = () => ({ small: mode === 'off' ? 0 : 1, lamps: mode === 'on' ? 1 : 0 });
   function mix() {
-    const e = ctx.environment, sky = skyNits(e.day ?? 363, e.hour, e.weather), { small, lamps } = power();
+    const e = ctx.environment, sky = [...(render.skyNits ?? skyNits(e.day ?? 363, e.hour, e.weather))].map((v) => Math.max(v, 0.02)), { small, lamps } = power();
     const key = [...sky.map((v) => Math.round(Math.log(v) * 14)), small, lamps].join();
     if (key === mixed) return;
     mixed = key;

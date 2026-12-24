@@ -45,6 +45,18 @@ export function crowdings(n: number) {
     glance: new Uint8Array(n),
     /** Something solid stands where his way round would begin. */
     curve: new Uint8Array(n),
+    /** Ticks for which he glides on at the same speed before he thinks again, and by how much each tick. */
+    coast: new Uint8Array(n),
+    glideX: new Float32Array(n),
+    glideY: new Float32Array(n),
+    glideZ: new Float32Array(n),
+    /** An officer fell before his eyes, and he has not made up his mind yet. */
+    shaken: new Uint8Array(n),
+    /** Where he runs to when he runs. Zero: just away. */
+    fleeX: new Float32Array(n),
+    fleeZ: new Float32Array(n),
+    /** How sure he is that there is somebody. See wits.ts. */
+    wits: new Uint8Array(n),
   };
 }
 

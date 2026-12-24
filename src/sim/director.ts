@@ -3,6 +3,7 @@ import type { Contingent, Encounter } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { counter } from './state.ts';
+import { close, open } from './slots.ts';
 import { away, chance, enlist, muster, regionOf, within } from './population.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 
@@ -291,12 +292,14 @@ function draw(g: Game, mix?: Encounter[]) {
   if (recent.length > Math.min(3, options.length - 1)) recent.shift();
   return combo;
 }
+/** What the menu calls easier, regular and hard. */
+const EASE = { easy: 0.7, regular: 1, hard: 1.35 };
 /** How many may be after the players at once. Every further try at the same act makes it a little easier. */
 export function limitOf(g: Game) {
   const { pressure } = g.mission.acts![g.s.step] ?? {};
   // Those who still stand. Two left of four do not face what was meant for four.
   const crew = Math.max(1, g.s.players.filter((p) => p.health > 0).length);
-  return (pressure?.limit ?? 14) * (1 + 0.55 * (crew - 1)) * Math.max(0.4, 0.67 ** g.s.acts.retries);
+  return (pressure?.limit ?? 14) * EASE[g.s.difficulty] * (1 + 0.55 * (crew - 1)) * Math.max(0.4, 0.67 ** g.s.acts.retries);
 }
 /** Men who are after the players, on their way or already there. */
 export function hunters(g: Game) {
@@ -321,7 +324,7 @@ export function press(g: Game) {
     m.moodAt = s.time;
     return;
   }
-  const { rest = [25, 45], mix } = act.pressure ?? {},
+  const { rest = [25, 45], mix, mobs = true, specials: heralded = true, every = [15, 25] } = act.pressure ?? {},
     crew = s.players.length,
     intensity = g.runtime.intensity,
     lasted = s.time - m.moodAt;
@@ -372,7 +375,7 @@ export function press(g: Game) {
   if (room < 3 || (s.time < d.next && !d.call)) return;
   // One search per half second at most, when every way in is being watched.
   d.next = Math.max(d.next, s.time + 15);
-  if (s.time >= m.nextSpecial && !d.call && lasted > 300) {
+  if (heralded && s.time >= m.nextSpecial && !d.call && lasted > 300) {
     const team = g.mission.contingent,
       options = specials.filter((x) => x.id !== d.played[0] && (!team || x.of.includes(team))),
       special = (options.length ? options : specials)[Math.floor(chance(g) * (options.length || specials.length))];
@@ -395,7 +398,7 @@ export function press(g: Game) {
     crowd = MOB + 6 * (crew - 1),
     pack = (n: number) => Array.from({ length: n }, (_, i) => combo.units[i % combo.units.length]);
   // Many at once and seldom, with time in between: that is what makes a crowd.
-  const due = s.time >= m.nextMob || (idle && s.time >= m.nextMob - 900);
+  const due = mobs && (s.time >= m.nextMob || (idle && s.time >= m.nextMob - 900));
   if (due && room >= Math.min(crowd, limitOf(g)) * 0.7) {
     // The front is full of men already, so most of them come from behind and from the side.
     const square = approach(g, 30, 85, chance(g) < 0.6 ? -0.5 : 0.45);
@@ -412,7 +415,7 @@ export function press(g: Game) {
   if (d.call) counter(s, 'reinforcements');
   d.call = false;
   d.waves++;
-  d.next = s.time + Math.round(30 * (15 + 10 * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
+  d.next = s.time + Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
   g.runtime.act({ signal: 'encounter/' + combo.id });
 }
 
@@ -444,7 +447,7 @@ export function hunt(g: Game) {
   for (let i = 0; i < v.count; i++)
     if (s.army.hp[i] > 0 && v.flags[i] & 8 && !v.pose[i] && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 130) after++;
   const n = Math.min(2 + m.hunts, 6);
-  if (after + n > 9 + 2 * s.players.length || v.count + n > v.id.length) return;
+  if (after + n > 9 + 2 * s.players.length) return;
   const speed = Math.hypot(p.velocity[0], p.velocity[2]);
   for (let t = 0; t < 14; t++) {
     // A driver meets them ahead of him. On foot they may come from anywhere.
@@ -462,9 +465,11 @@ export function hunt(g: Game) {
       spots.push([x, y, z]);
     }
     if (spots.length < n) continue;
-    const first = v.count;
+    const first = open(g, spots.map(() => 'cavalry' as const));
+    if (first < 0) return;
     for (const at of spots) spawn(g, { unit: 'cavalry', contingent: 'orsola', group: 'hunt', at, yaw: angle, fixed: true });
-    enlist(g, first, s.step, { awake: true, hired: true });
+    close(g);
+    enlist(g, first, s.step, { awake: true, hired: true, count: spots.length });
     g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/horn', at: spots[0] });
     m.hunts++;
     m.nextHunt = s.time + 30 * Math.max(9, 17 - 2 * m.hunts);

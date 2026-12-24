@@ -69,7 +69,7 @@ class K:
             bmesh.ops.bevel(bm, geom=list(bm.edges), offset=r, segments=seg, profile=0.5, affect="EDGES", clamp_overlap=True)
         self.bm(bm, mat, m)
 
-    def lathe(self, profile, mat, n=20, m=None, uv=None):
+    def lathe(self, profile, mat, n=20, m=None, uv=None, caps=True):
         """Turned from (radius, height) points. `uv` = card wrapped once round between its first and last point."""
         verts, faces, uvs = [], [], []
         for r, z in profile:
@@ -83,7 +83,7 @@ class K:
                 if uv:
                     v0, v1 = ((profile[q][1] - z0) / max(z1 - z0, 1e-6) for q in (j, j + 1))
                     uvs.append(((i / n, v0), ((i + 1) / n, v0), ((i + 1) / n, v1), (i / n, v1)))
-        if not uv:
+        if caps and not uv:
             for j, back in ((0, True), (len(profile) - 1, False)):
                 if profile[j][0] > 1e-4:
                     ring = tuple(range(j * n, j * n + n))

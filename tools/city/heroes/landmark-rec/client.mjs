@@ -31,6 +31,7 @@ export async function install(ctx) {
   }
   lay();
   // The world the player walks in knows which panels stand. Follow it, so breaks, restarts and late joins all agree.
+  const marker = index.sets?.[hero.slug]?.cavalry?.[0]?.[0] ?? -1; // the first panel of the army's set tells whether it is here
   const base = () => ctx.level?.world?.boxes.find((b) => b.b === id)?.base;
   let first, revision = -1;
   function follow() {
@@ -38,6 +39,7 @@ export async function install(ctx) {
     if (!world || world.revision === revision) return;
     revision = world.revision; first ??= base();
     if (first === undefined) return;
+    if (marker >= 0) camp = forced ?? world.hp[first + marker] > 0;
     let changed = false;
     for (const { panel } of site.panes) { const gone = !(world.hp[first + panel] > 0); if (gone !== broken.has(panel)) { changed = true; if (gone) broken.add(panel); else broken.delete(panel); } }
     if (changed) lay();
@@ -54,12 +56,14 @@ export async function install(ctx) {
   }
   // ---- light
   const lit = new Map(), eye = new T.Vector3(), ahead = new T.Vector3();
-  let on = true, last = '', night = null, disposed = false;
+  let on = true, camp = true, forced, last = '', night = null, disposed = false;
   function choose() {
     ctx.camera.getWorldPosition(eye); ctx.camera.getWorldDirection(ahead);
-    const key = [eye.x / 3, eye.y / 1.5, eye.z / 3, Math.atan2(ahead.x, ahead.z) * 3].map(Math.round).join() + on + broken.size;
+    const key = [eye.x / 3, eye.y / 1.5, eye.z / 3, Math.atan2(ahead.x, ahead.z) * 3].map(Math.round).join() + on + camp + broken.size;
     if (key === last) return; last = key;
-    const want = !on ? [] : site.lights.map((l, i) => {
+    const want = site.lights.map((l, i) => {
+      // The army's fires need no current, only the army.
+      if (l.set ? !camp : !on) return [i, 0];
       const [x, y, z] = l.position, dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, far = Math.hypot(dx, dz), along = dx * ahead.x + dz * ahead.z;
       return [i, far > 52 || Math.abs(dy) > 14 || along < -l.radius ? 0 : l.candela / (30 + (dx - ahead.x * 7) ** 2 + (dz - ahead.z * 7) ** 2 + 9 * dy * dy)];
     }).filter((v) => v[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, most);
@@ -81,6 +85,8 @@ export async function install(ctx) {
   return {
     name: 'landmark-rec', init() {}, update,
     power(value) { on = value; update(); },
+    /** For pictures: show the set's fires whatever the world says. */
+    cavalry(value) { forced = camp = value; update(); },
     dispose() { disposed = true; for (const l of lit.values()) l.remove(); for (const name of Object.keys(dark)) render.probes.remove('rec-' + name); ctx.scene.remove(root); flat.dispose(); round.dispose(); glass.dispose(); wet.dispose(); },
   };
 }

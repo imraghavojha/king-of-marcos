@@ -334,15 +334,21 @@ NEUTRAL = {
 }
 
 
-def person(k, who, brow, hair, style, cover=None, color=(30, 26, 25), glove=None, iris=(58, 36, 22), count=950):
+def person(k, who, brow, hair, style, cover=None, color=(30, 26, 25), glove=None, iris=(58, 36, 22), count=950, bed=False):
     """Head, hands and hair. A fitted face from refs/faces/<who>/ wins over the neutral one."""
-    cfg = {"beard": 0.6, **NEUTRAL.get(who, {}), "iris": iris, **load(who), "hat": cover is not None}; h = Head(cfg); under(k, cfg.get("tone", (200, 190, 180))); k.add("body", h.skin(), h.eyes(), h.teeth(), hands(tone=cfg.get("tone"), glove=glove)); h.crown = None
+    cfg = {"beard": 0.6, **NEUTRAL.get(who, {}), "iris": iris, **load(who), "hat": cover is not None}; h = Head(cfg); tone = cfg.get("tone", (200, 190, 180)); eyes = h.eyes()
+    if bed:
+        k.add("body", h.skin(1.36, 0.17), eyes, h.teeth(), bare_arms(tone), bare_feet(tone))
+    else:
+        under(k, tone); k.add("body", h.skin(), eyes, h.teeth(), hands(tone=cfg.get("tone"), glove=glove))
+    h.crown = None
     if cover:
         k.add("hat", cover(h))
-    k.add("face", h.cards("eyebrows", brow, (0, 0.5, 0.5, 0.125), color), h.cards("eyelashes", "eyelashes01", (0.5, 0.5, 0.5, 0.125), (52, 38, 31)))
+    card = h.cards("eyebrows", brow, (0, 0.5, 0.5, 0.125), color)
+    k.add("face", card, h.cards("eyelashes", "eyelashes01", (0.5, 0.5, 0.5, 0.125), (52, 38, 31)), brows(h, card, tuple(int(c * 0.95) for c in color)))
     if who == "mohit":
         k.add("face", beard(h, tuple(int(c * 0.9) for c in color)))
-    k.add("hair", cropped_hair(h, style, color, count, hat=cover is not None)); k.add("hairfar", h.cards("hair", hair, (0, 0.625, 1, 0.375), color, tuck=h.crown)); return h
+    k.add("hair", cropped_hair(h, style, color, count, hat=cover is not None, bed=bed)); k.add("hairfar", h.cards("hair", hair, (0, 0.625, 1, 0.375), color, tuck=h.crown)); return h
 
 
 SEEN = lambda p: (p[:, 2] < -0.02) & (np.abs(p[:, 0]) < 0.085)
@@ -364,4 +370,58 @@ def mohit(k):
     person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150); jeans(k, (44, 45, 49), (66, 68, 72), "jersey", (40, 40, 42)); shoes(k, (176, 172, 162), (158, 152, 140), trim=(92, 34, 42), lace=(150, 146, 136)); n0 = len(k.items); j = windbreaker(k); swing(k, n0, 1.03, 0.25); gear(k, j, (36, 38, 42))
 
 
-PEOPLE = {"raghav": raghav, "aadin": aadin, "dhruv": dhruv, "mohit": mohit}
+# ---------------------------------------------------------------- just got up
+
+def sleep_shirt(k, color, hem=0.905, sleeve=0.66, collar=None):
+    """An old T-shirt, a size too big, slept in."""
+    trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; v, f, w = shell(lambda p, w: np.where(trunk(w), 0.005 + 0.021 * smooth(1.15, 0.96, p[:, 1]), 0.005), lambda p, w: np.where(trunk(w), 0.020 + 0.040 * smooth(1.32, 0.98, p[:, 1]), 0.024), low=hem, neck=1.535, to=0.25, grow=0.13, stiff=5, bend=0.10, mass=0.22)
+    v, f, w = cut(v, f, w, lambda p: np.where(p[:, 1] > 1.36, np.maximum(np.hypot(p[:, 0] / 1.04, p[:, 2] + 0.022) - 0.080, 1.440 + 0.055 * (np.abs(p[:, 0]) / 0.08) ** 2.2 - p[:, 1]), 1))
+    v, f, w = cut(v, f, w, lambda p: np.where(np.abs(p[:, 0]) > 0.2, sleeve - upper_t(p), 1)); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "jersey", color), 0.004); k.add("body", body); dark = tuple(int(c * 0.93) for c in color)
+    # Neckband: a strip of rib that has lost its spring.
+    a = np.radians(np.linspace(0, 360, 56, endpoint=False)); rim = np.array(sorted({i for e in boundary(Chunk(v, f, np.zeros((len(v), 2)))) for i in e if v[i, 1] > 1.36})); ang = np.arctan2(v[rim, 0], -(v[rim, 2] + 0.024)); o_ = np.argsort(ang); ring_ = np.stack([np.interp(a - np.pi, ang[o_], v[rim, c][o_], period=2 * np.pi) for c in range(3)], 1)
+    for _ in range(3):
+        ring_ = (np.roll(ring_, 1, 0) + 2 * ring_ + np.roll(ring_, -1, 0)) / 4
+    out_ = unit((ring_ - ring_.mean(0)) * [1, 0, 1]); up_ = np.array([0, 1.0, 0]); prof = [ring_ + out_ * x + up_ * y - out_ * 0.35 * max(y, 0) for x, y in ((0.010, -0.0125), (0.0045, -0.0115), (0.0030, -0.004), (0.0026, 0.004), (0.0012, 0.0062), (-0.0006, 0.004), (-0.0006, -0.010))]; band = outward(grid(np.array(prof), close=True, mat="rib", slot=collar or dark, sharp=180), ring_.mean(0)); band.uv = band.uv[:, ::-1]; band.w = s.weights(band.v); k.add("body", band)
+    line = lambda d: hoop(s, hem + d, 72); k.add("body", *[band_stitch(s, line(d), dark, 0.0010) for d in (0.020, 0.026)])
+    for S in "LR":
+        q, e = J["upperarm" + S], J["forearm" + S]; ax = unit(e - q); c = q + (e - q) * (sleeve - 0.075); x = unit(np.cross(ax, [0, 0, 1.0])); y = np.cross(ax, x); pts = []
+        for t in np.linspace(0, 2 * np.pi, 30, endpoint=False):
+            d = x * np.cos(t) + y * np.sin(t); hit = s.tree.ray_cast(Vector(c + d * 0.2), Vector(-d), 0.2)
+            if hit[0] is not None:
+                pts.append(np.array(hit[0]))
+        k.add("body", band_stitch(s, np.array(pts), dark, 0.0010, True, ax), armhole(s, -1 if S == "L" else 1, dark))
+    return s
+
+
+def joggers(k, color):
+    """Soft trousers gathered into a ribbed band above the foot."""
+    v, f, w = trousers(0.004, 0.016, low=0.092, high=0.945, grow=0.12, flare=0.010, stiff=5, bend=0.15); y = v[:, 1]
+    # The leg is gathered into its band.
+    for S in "LR":
+        a, b = J["calf" + S], J["foot" + S]; m = (v[:, 0] < 0) == (S == "L"); axis = a + (b - a) * ((y - a[1]) / (b[1] - a[1]))[:, None]; d = (v - axis) * [1, 0, 1]; r = np.maximum(np.linalg.norm(d, axis=1), 1e-5); t = smooth(0.175, 0.118, y) * m; v = v + d * ((lerp(r, 0.0465 + (r - 0.055) * 0.12, t) / r - 1) * m)[:, None]
+    s = Surface(v, f, w); k.add("body", lip(cloth_chunk(v, f, w, "jersey", color), 0.004)); dark = tuple(int(c * 0.92) for c in color)
+    for S in (-1, 1):
+        a = J["calfL" if S < 0 else "calfR"]; b = J["footL" if S < 0 else "footR"]; c = np.array([0, 0.103, 0]) + (a + (b - a) * ((0.103 - a[1]) / (b[1] - a[1]))) * [1, 0, 1]; ring_ = []
+        for t in np.linspace(0, 2 * np.pi, 26, endpoint=False):
+            d = np.array([np.sin(t), 0, -np.cos(t)]); hit = s.tree.ray_cast(Vector(c + d * 0.2), Vector(-d), 0.2); ring_.append(np.array(hit[0]) if hit[0] is not None else c + d * 0.047)
+        k.add("body", band_at(s, np.array(ring_), 0.044, "rib", dark, True, 0.0025))
+        side = [s.near((S * 0.24, yy, 0.0))[0] for yy in np.linspace(0.95, 0.12, 40)]; k.add("body", s.stitch(side, dark))
+
+
+def raghav_home(k):
+    person(k, "raghav", "eyebrow001", "short02", "crop", color=(26, 21, 19), count=1150, bed=True); joggers(k, (54, 56, 62)); sleep_shirt(k, (62, 70, 68))
+
+
+def aadin_home(k):
+    person(k, "aadin", "eyebrow001", "short04", "crop", color=(28, 22, 19), count=1150, bed=True); joggers(k, (42, 46, 58)); sleep_shirt(k, (112, 104, 94))
+
+
+def dhruv_home(k):
+    person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200, bed=True); joggers(k, (74, 72, 70)); sleep_shirt(k, (44, 52, 70))
+
+
+def mohit_home(k):
+    person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150, bed=True); joggers(k, (40, 41, 44)); sleep_shirt(k, (88, 46, 48))
+
+
+PEOPLE = {"raghav": raghav, "aadin": aadin, "dhruv": dhruv, "mohit": mohit, "raghav_home": raghav_home, "aadin_home": aadin_home, "dhruv_home": dhruv_home, "mohit_home": mohit_home}

@@ -74,6 +74,8 @@ Two lookouts on each roof, more interested in the trial. Horses in the alley. A 
 
 **Opens, 11 s.** Snow falls past the star on the courthouse. Two hands screw a bulb into a dead string over the street. It lights, once. A glove closes round the wrist. Then you, on a dark yard behind the row, looking up at a sky that was yellow for a second.
 
+*How:* `opening('Epiphany', …)` in `film/scenes/epiphany.ts`: star, bulb, wrist, then behind the players. The hands on the bulb and the glove need bodies that act, so that take is made together with the staging author. The ending goes in `ENDS`: `ending()` with two still takes. The picture stands still, so the snow and the swinging string are what still moves when it goes black.
+
 **During.** While she runs, one bulb after another comes on in the houses that you have taken. You can see from the street how far you have come.
 
 **Closes, 20 s.** Forty people in the snow. She reads the names from the page on the judge's table. People answer. One name gets no answer. She reads it again. Then she puts the page in her coat and screws in the bulb, and the whole string over the Square comes on. Two shots, both still. No music under the names.

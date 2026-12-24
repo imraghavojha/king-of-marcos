@@ -1,4 +1,5 @@
 import { ANIMS, CHARACTERS, SURFACES, UNITS, VEHICLES, WEAPONS, WEATHERS } from './constants.ts';
+import { STUNTS } from './stunts.ts';
 import { JUNK } from './toss.ts';
 import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState } from './types.ts';
 
@@ -12,7 +13,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 3;
+export const CODEC_VERSION = 5;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -278,6 +279,17 @@ const motion: Kind = {
   w: (w, c, b) => { for (let i = 0; i < 9; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
   r: (r, b) => Array.from({ length: 9 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
 };
+/** What holds a player. All numbers are whole ones on the wire. */
+const stunt: Kind = {
+  q: (v) => {
+    const kind = STUNTS.indexOf(v?.kind);
+    if (kind < 0) return null;
+    return [kind, v.on, v.t, v.n, quant(v.u, 512), quant(v.face, 256), v.with === undefined ? 0 : v.with + 1].map((n) => quant(n, 1));
+  },
+  dq: (c) => ({ kind: STUNTS[c[0]], on: c[1], t: c[2], n: c[3], u: c[4] / 512, face: c[5] / 256, ...(c[6] && { with: c[6] - 1 }) }),
+  w: (w, c, b) => { for (let i = 0; i < 7; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 4); },
+  r: (r, b) => Array.from({ length: 7 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(4) : 0)),
+};
 /** A list of flat records, resent whole when any of it changes. */
 const records = (schema: Schema): Kind => {
   const width = schema.map(([, kind]) => (kind.q([0, 0, 0]) ?? [0]).length);
@@ -310,6 +322,7 @@ const PLAYER: Keys<PlayerState> = [
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
+  ['crush', optional(uint(8))], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],

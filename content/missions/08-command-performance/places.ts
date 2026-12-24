@@ -7,6 +7,11 @@ export const building = 106;
 export const traps = [487, 507];
 /** Break the bar and its painted flat comes down on the impact mark. */
 export const bars = [524, 526, 528];
+/**
+ * Rails round the landing that the army has broken out for its boats. A whole rail stands on the very edge, so nobody in the
+ * water could get past it. With these gone there is a way up within a few strokes on every side.
+ */
+export const gaps = [12, 28, 63, 74, 82, 89, 100, 114, 176, 192];
 export const start: Vec3 = [84.88, -34.695, 269.23];
 export const areas = {
   /** The island, its water and all four banks. Every act has all of it. */
@@ -15,8 +20,8 @@ export const areas = {
   westBank: mark([82, -34.7, 269], 6, 4), northBank: mark([138, -35.9, 194], 6, 4), eastBank: mark([212, -36, 250], 6, 4), southBank: mark([156.5, -35.8, 324], 6, 4),
   westBridge: mark([103, -34.6, 266.5], 3, 3), northBridge: mark([140.5, -35.4, 213], 3, 3), eastBridge: mark([191, -35.4, 253.5], 3, 3), southBridge: mark([154.4, -35.4, 305], 3, 3),
   wings: mark([146.4, -33.67, 257.9], 9, 2.5),
-  busStop: mark([163, -36.2, 325], 7, 4),
-  spare: mark([182, -36.4, 330], 5, 4),
+  busStop: mark([142, -36, 324], 7, 4),
+  spare: mark([118, -35.6, 322], 5, 4),
   westDoor: mark([121.036, -35.315, 263.861]),
   northDoor: mark([143.684, -35.315, 230.994]),
   eastDoor: mark([172.419, -35.315, 256.348]),

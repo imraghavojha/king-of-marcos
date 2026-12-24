@@ -1,9 +1,16 @@
-import type { ClientModule } from '../core/context.ts';
+import type { ClientContext, ClientModule } from '../core/context.ts';
+import type { Combat } from '../combat/index.ts';
 import { Scene } from './engine.ts';
+
+/** The combat module, once the game has made it. There is no door between modules yet, so this looks in the game's own list. */
+function combat(ctx: ClientContext): Combat | undefined {
+  const modules = (ctx as { modules?: ClientModule[] }).modules ?? (window as unknown as { __game?: { modules: ClientModule[] } }).__game?.modules;
+  return modules?.find((m) => m.name === 'combat') as Combat | undefined;
+}
 
 /** Sound for the game. `?audio=file` sends nothing to the speakers and lets tools/audio/listen.mjs read the output. */
 export function create(): ClientModule {
-  let scene: Scene | null = null, ac: AudioContext | null = null;
+  let scene: Scene | null = null, ac: AudioContext | null = null, shown: ClientContext | null = null;
   return {
     name: 'audio',
     async init(ctx) {
@@ -24,10 +31,15 @@ export function create(): ClientModule {
       scene = opened;
       wake();
       // The stage tells who speaks and where. Without it lines come from the speaker's own position.
+      shown = ctx;
+      void import('../characters/army/land.ts').then((army) => { army.onFallContact(ctx, opened.touch.landed); opened.touch.grounded = true; }, () => {});
       void import('../stage/lines.ts').then((stage) => { stage.onStageLine((line) => opened.cues.staged(line)); stage.onStageSound((sound) => opened.film.hear(sound)); }, () => {});
     },
     events(events) { scene?.events(events); },
-    update(dt) { scene?.update(dt); },
+    update(dt) {
+      if (scene && !scene.touch.linked && shown) { const moments = combat(shown)?.fx?.moments; if (moments) { moments.add(scene.touch.moment); scene.touch.linked = true; } }
+      scene?.update(dt);
+    },
     reset() { scene?.reset(); },
   };
 }

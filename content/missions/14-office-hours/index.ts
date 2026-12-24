@@ -1,0 +1,225 @@
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { UnitId } from '../../../src/shared/types.ts';
+import { areas, start, starts, structures } from './places.ts';
+import { aimed, bell, boiler, calm, doors, fired, forging, gun, impact, printing, store, stored } from './works.ts';
+import { mark, since } from '../06-home-court/host.ts';
+import { lines } from './lines.ts';
+
+// Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
+const free = (c: C) => c.used('chain');
+
+const smiths: Encounter[] = [
+  { id: 'apprentices', contingent: 'guild', units: ['engineer', 'levy', 'engineer'] },
+  { id: 'watchmen', contingent: 'guild', units: ['manAtArms', 'spearman', 'climber'] },
+  { id: 'pots', contingent: 'guild', units: ['firePot', 'manAtArms', 'levy'] },
+  { id: 'carters', contingent: 'redBoar', units: ['looter', 'crossbowman', 'levy'] },
+];
+const crew: Encounter[] = [
+  { id: 'gunners', contingent: 'guild', units: ['engineer', 'manAtArms', 'spearman', 'levy'] },
+  { id: 'ropes', contingent: 'guild', units: ['climber', 'climber', 'engineer'] },
+  ...smiths,
+];
+/** They have learned to hold it the right way round. Not much more. */
+const learned: Encounter[] = [
+  { id: 'shots', contingent: 'redBoar', units: ['looter', 'looter', 'levy'] },
+  { id: 'salvo', contingent: 'redBoar', units: ['looter', 'looter', 'looter', 'sergeant'] },
+  { id: 'cover', contingent: 'redBoar', units: ['pavise', 'looter', 'levy'] },
+];
+
+/** The machines work in every act, so that they can be broken in any order. */
+const works: Beat[] = [alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact)];
+const after: Beat[] = [
+  { id: 'boom', when: (c) => since(c, 'boiler/burst') > 1.6 && mark(c, 'said/boom'), actions: [lines.boom] },
+  { id: 'gone', when: (c) => since(c, 'store/gone') > 2.6 && mark(c, 'said/gone'), actions: [lines.gone] },
+  { id: 'printed', when: (c) => c.used('printers') && mark(c, 'said/printers'), actions: [lines.printers] },
+];
+/** One attack on the gun, `after` seconds after the chain began to run. With a workshop still working it is a worse one. */
+const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
+  [true, false].map((worse) => ({
+    id: id + (worse ? '/worse' : ''),
+    when: (c: C) => since(c, 'gun/first') > after && !fired(c) && still(c) === worse,
+    actions: [{ send: worse ? bad : good, from, horn }],
+  }));
+
+export default {
+  id: '14-office-hours',
+  day: 13,
+  contingent: 'guild',
+  armedLooters: true,
+  start,
+  starts,
+  yaw: 1.72,
+  areas,
+  structures,
+  weapons: ['battleRifle', 'autoShotgun', 'knife'],
+  objectives: [],
+  setup: [
+    { weather: 'overcast', hour: 14.6 },
+    { person: 'classmate', kind: 'student', at: 'bench' },
+    { spawn: { unit: 'siegeTower', at: 'watch', group: 'watch', passive: true } },
+    { spawn: { unit: 'sergeant', at: [-651.6, -5.07, 222.4], count: 1, fixed: true, group: 'master', pose: 'talk', yaw: -0.65, wakes: 'hurt' } },
+    { setProp: 'fuse', active: false },
+    { setProp: 'aim', active: false },
+    { reward: 'heal', at: 'gallery2' },
+    { reward: 'ammo', at: 'receiving' },
+    { reward: 'grenadeLauncher', at: 'roof' },
+    { reward: 'ammo', at: 'class3' },
+    { reward: 'brick', at: [-596, -3.2, 219] },
+    { reward: 'brick', at: 'slope' },
+    { reward: 'bottle', at: 'lounge' },
+    { reward: 'ammo', at: 'slope' },
+    { reward: 'heal', at: 'supple' },
+  ],
+  props: [
+    { id: 'chain', at: [-650, -4, 220.4], via: 'use', radius: 2.4, work: 2.2, actions: [cue('chain/off')] },
+    { id: 'printers', at: [-645.13, -4, 219.63], via: 'use', radius: 2.6, work: 1.2, actions: [cue('printers/dead')] },
+    { id: 'bell', at: [-629.92, -3.8, 206.33], via: 'use', radius: 2.4, work: 1, actions: [cue('bell/off')] },
+    { id: 'drums', at: [-713.6, 10, 160.4], via: 'shot', radius: 1.1, actions: [] },
+    { id: 'hoist', at: [-725.6, 16.4, 62.4], via: 'use', radius: 2.4, work: 1, actions: [] },
+    { id: 'fuse', at: [-733.8, 16.9, 61.8], via: 'use', radius: 2.2, work: 0.7, actions: [] },
+    { id: 'aim', at: 'gun', via: 'shot', radius: 0.1, actions: [] },
+  ],
+  acts: [
+    {
+      id: 'hammering',
+      goal: 'The hammering',
+      // They have a routine. It goes on until somebody sees a stranger, or hears one.
+      quiet: true,
+      region: ['street', 'road'],
+      beacon: 'window',
+      arrive: [cue('film/printer')],
+      population: [
+        { id: 'bellmen', kind: 'guard', at: [-628.6, -5.07, 208.6], count: [1, 1, 2, 2], units: ['engineer'], pose: 'work' },
+        { id: 'door', kind: 'guard', at: 'forecourt', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
+        { id: 'break', kind: 'camp', at: 'arcade', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'engineer', 'priest'] },
+        { id: 'carters', kind: 'patrol', at: 'carts', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'levy'], route: ['carts', 'woodsEast', 'forecourt', 'carts', 'woodsWest'] },
+        { id: 'dockers', kind: 'guard', at: 'dock', count: [2, 3, 4, 4], units: ['levy', 'crossbowman'], pose: 'work' },
+        { id: 'rounds', kind: 'patrol', at: 'woodsWest', count: [3, 3, 4, 5], units: ['sergeant', 'spearman', 'crossbowman'] },
+        { id: 'lawnmen', kind: 'stragglers', at: 'lawnDoor', count: 3 },
+      ],
+      pressure: { limit: 8, rest: [25, 38], mix: smiths },
+      beats: [
+        ...works,
+        { id: 'beat', once: false, when: (c) => forging(c) && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
+        { id: 'what', when: (c) => c.elapsed > 13.5, actions: [lines.hammer] },
+        { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 22 || c.elapsed > 110), actions: [{ director: true }] },
+        { id: 'runs', when: (c) => since(c, 'bell/seen') > 0.6 && c.alive('bellmen') > 0, actions: [lines.bell] },
+        { id: 'rung', when: (c) => since(c, 'bell/rung') > 1.4, actions: [lines.rung] },
+      ],
+      nudge: () => [lines.idleStreet],
+      done: (c) => c.inside('ingram'),
+    },
+    {
+      id: 'forge',
+      goal: 'Get her out',
+      region: ['ingram', 'court', 'road'],
+      beacon: (c) => (free(c) ? null : 'bench'),
+      population: [
+        { id: 'fire', kind: 'camp', at: 'forge', count: [4, 5, 6, 7], units: ['engineer', 'manAtArms', 'engineer', 'levy'], pose: 'work' },
+        { id: 'racks', kind: 'guard', at: 'corridor', count: [2, 3, 3, 4], units: ['manAtArms', 'spearman'] },
+        { id: 'printmen', kind: 'guard', at: 'printers', count: [2, 2, 3, 3], units: ['engineer', 'looter'], pose: 'work' },
+        { id: 'goods', kind: 'looters', at: 'receiving', count: [2, 3, 4, 4], units: ['levy', 'looter'] },
+        { id: 'class', kind: 'camp', at: 'class3', count: [5, 6, 7, 9], units: ['levy', 'priest', 'levy', 'engineer'], pose: 'sit', contingent: 'pilgrims' },
+        { id: 'overlook', kind: 'guard', at: 'gallery3', count: [2, 2, 3, 4], units: ['crossbowman'] },
+        { id: 'labs', kind: 'looters', at: 'lab2', count: [3, 3, 4, 5], units: ['firePot', 'engineer', 'levy'] },
+        { id: 'sleepers', kind: 'stragglers', at: 'lounge', count: 3, contingent: 'pilgrims' },
+        { id: 'courtmen', kind: 'patrol', at: 'court', count: [3, 4, 4, 5], units: ['manAtArms', 'crossbowman', 'levy'] },
+        { id: 'roofmen', kind: 'guard', at: 'roof', count: [2, 2, 3, 3], units: ['crossbowman', 'levy'] },
+      ],
+      pressure: { limit: 9, rest: [24, 36], mix: smiths },
+      beats: [
+        ...works,
+        { id: 'beat', once: false, when: (c) => forging(c) && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
+        { id: 'heard', when: (c) => !free(c) && !!c.near('bench', 26), actions: [lines.heard] },
+        { id: 'seen', gap: 3, when: (c) => !free(c) && !!c.near('bench', 11), actions: [lines.seen] },
+        { id: 'quiet', when: (c) => c.used('bell'), actions: [cue('bell/off')] },
+        ...after,
+      ],
+      nudge: () => [lines.idleForge],
+      done: (c) => since(c, 'boiler/burst') > 3,
+    },
+    {
+      id: 'store',
+      goal: 'The yellow smoke',
+      region: ['hill', 'road'],
+      beacon: 'store',
+      arrive: [cue('store/smoke')],
+      population: [
+        { id: 'chemists', kind: 'camp', at: 'drums', count: [5, 6, 7, 9], units: ['firePot', 'levy', 'engineer', 'levy'], pose: 'work' },
+        { id: 'porters', kind: 'patrol', at: 'slope', count: [3, 4, 5, 6], units: ['levy', 'manAtArms', 'levy'], route: ['slope', 'drums', 'vista', 'slope'] },
+        { id: 'high', kind: 'guard', at: 'supple', count: [2, 3, 4, 4], units: ['crossbowman', 'spearman'] },
+        { id: 'fumes', kind: 'stragglers', at: 'slope', count: 3 },
+      ],
+      pressure: { limit: 9, rest: [22, 34], mix: smiths },
+      beats: [
+        ...works,
+        ...after,
+        { id: 'with', when: (c) => c.elapsed > 0.3 && free(c), actions: [{ person: 'classmate', to: 'slope', pace: 'run' }] },
+        { id: 'what', gap: 2, when: (c) => c.elapsed > 3 && free(c) && stored(c), actions: [lines.store] },
+        { id: 'far', gap: 3, when: (c) => !!c.looks('storeWindow', 45) && stored(c) && free(c), actions: [lines.far] },
+      ],
+      nudge: () => [lines.idleStore],
+      done: (c) => c.id === 'store' && since(c, 'store/gone') > 3.5,
+    },
+    {
+      id: 'gun',
+      goal: 'Turn it round',
+      region: ['lawn', 'road'],
+      beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && !c.prop('hoist')?.active && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
+      // Whatever has happened below, by now she has got out on her own.
+      arrive: [{ person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false }, { reward: 'ammo', at: 'nook' }],
+      population: [
+        { id: 'gunners', kind: 'camp', at: [-727.5, 15.6, 56], count: [4, 5, 6, 7], units: ['engineer', 'engineer', 'manAtArms', 'sergeant'], pose: 'work' },
+        { id: 'powdermen', kind: 'guard', at: 'wagons', count: [5, 6, 7, 9], units: ['levy', 'engineer', 'spearman', 'levy'], pose: 'work' },
+        { id: 'campmen', kind: 'camp', at: 'camp', count: [7, 9, 11, 13], units: ['levy', 'levy', 'priest', 'spearman'], contingent: 'pilgrims' },
+        { id: 'feet', kind: 'guard', at: 'watch', count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman'] },
+        { id: 'walkers', kind: 'patrol', at: 'walk', count: [3, 4, 5, 6], units: ['manAtArms', 'levy', 'crossbowman'] },
+      ],
+      pressure: { limit: 9, rest: [18, 28], mix: crew },
+      beats: [
+        ...works,
+        ...after,
+        { id: 'see', when: (c) => !!c.looks([-731, 17.4, 58], 80), actions: [lines.gun] },
+        { id: 'how', gap: 3, when: (c) => !!c.near('gun', 34) && !fired(c), actions: [lines.hoist] },
+        ...wave('first', 3, 'encino', forging, ['knight', 'manAtArms', 'manAtArms', 'engineer'], ['levy', 'spearman', 'levy', 'engineer']),
+        ...wave('second', 13, 'scienceLot', printing, ['crossbowman', 'crossbowman', 'pavise', 'looter'], ['levy', 'crossbowman', 'levy']),
+        ...wave('third', 24, 'walk', forging, ['porter', 'knight', 'levy', 'levy'], ['porter', 'levy', 'levy'], true),
+        ...wave('fourth', 37, 'encino', stored, ['firePot', 'siphoneer', 'manAtArms', 'levy'], ['climber', 'climber', 'levy']),
+      ],
+      nudge: () => [lines.idleGun],
+      done: (c) => since(c, 'gun/hits') > 5.5,
+    },
+    {
+      id: 'learned',
+      goal: 'The open door',
+      // Every act may use these streets. Only the gun makes them the way home.
+      enter: 'done',
+      region: ['road', 'lawn'],
+      beacon: 'inside',
+      breath: 8,
+      arrive: [{ weather: 'clear', hour: 16.9 }, { person: 'classmate', to: 'inside', pace: 'run' }, { reward: 'ammo', at: 'bend' }, { reward: 'heal', at: 'comanche' }, cue('door/lamp')],
+      population: [
+        { id: 'bendmen', kind: 'guard', at: 'bend', count: [3, 4, 5, 6], units: ['looter', 'levy', 'looter'], contingent: 'redBoar' },
+        { id: 'roadmen', kind: 'patrol', at: 'comanche', count: [4, 5, 6, 7], units: ['looter', 'manAtArms', 'looter', 'levy'], contingent: 'redBoar' },
+        { id: 'lastmen', kind: 'guard', at: 'lower', count: [3, 4, 5, 6], units: ['looter', 'pavise', 'levy'], contingent: 'redBoar' },
+      ],
+      cars: ['pickup'],
+      pressure: { limit: 9, rest: [10, 18], mix: learned },
+      beats: [
+        ...works,
+        { id: 'where', when: (c) => c.elapsed > 2, actions: [lines.door] },
+        { id: 'pots', when: (c) => stored(c) && !!c.near('comanche', 30), actions: [{ send: ['firePot', 'firePot', 'levy'], from: 'lower' }] },
+        { id: 'printed', when: (c) => printing(c) && !!c.near('bend', 30), actions: [{ send: ['looter', 'looter', 'looter', 'sergeant'], from: 'comanche', contingent: 'redBoar' }] },
+        { id: 'bang', gap: 2, when: (c) => c.elapsed > 9 && c.seen, actions: [lines.shot] },
+        { id: 'eyes', gap: 7, when: (c) => c.elapsed > 18 && c.seen, actions: [lines.bad] },
+        { id: 'close', when: (c) => !!c.near('door', 16) && (calm(c), true), actions: [{ director: false }] },
+      ],
+      nudge: () => [lines.idleRoad],
+      done: (c) => c.id === 'learned' && c.inside('inside'),
+    },
+  ],
+} satisfies Mission;

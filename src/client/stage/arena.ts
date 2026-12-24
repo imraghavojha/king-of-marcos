@@ -12,6 +12,21 @@ export const arena = {
     p.line(steel, [[-0.24, 1.1, 0.06], [0, 0.94, 0.1], [0.24, 1.12, 0.06], [0.02, 1.2, 0.12], [-0.24, 1.1, 0.06]], 0.034);
     p.box(brass, [0.02, 0.93, 0.11], [0.09, 0.12, 0.04], undefined, 0.012);
   },
+  // Boards nailed to two rails with whatever gaps the boards had, and a bedsheet somebody has bled on.
+  mouthBoards(p: Part) {
+    const widths = [0.31, 0.24, 0.36, 0.28, 0.33, 0.22, 0.35, 0.27, 0.3];
+    let x = -1.55;
+    for (const [i, w] of widths.entries()) {
+      p.box(i % 3 ? 0x3b2b1e : 0x2b2018, [x + w / 2, 1.5 + 0.05 * Math.sin(i * 5), 0.012 * (i % 2)], [w - 0.035 - 0.03 * (i % 2), 3.05, 0.05], [0, 0, 0.012 * Math.sin(i * 3)]);
+      x += w + 0.055;
+    }
+    for (const y of [0.55, 2.35]) p.box(0x2b2018, [0, y, 0.06], [3.15, 0.18, 0.06]);
+    for (let i = 0; i < 6; i++) p.box(i === 3 ? 0x5b2a22 : 0x837a68, [i * 0.23 + 0.3, 2.3 - 0.03 * i, -0.06], [0.24, 1.3 + 0.1 * Math.sin(i * 2), 0.014], [0, 0.35 * Math.sin(i * 2.2), 0]);
+  },
+  grilleWide(p: Part) {
+    for (const y of [0.2, 1.2, 2.3, 3.1]) p.box(tar, [0, y, 0], [6.4, 0.09, 0.07]);
+    for (let i = 0; i <= 30; i++) p.rod(galv, [i * 0.21 - 3.15, -0.05, 0], [i * 0.21 - 3.15, 3.25, 0], 0.045);
+  },
   plankDoor(p: Part) {
     for (let i = 0; i < 9; i++) p.box(i % 3 ? wood : oak, [i * 0.34 - 1.36, 1.3, 0.012 * (i % 2)], [0.325, 2.6, 0.045], [0, 0, 0.008 * (i % 3)]);
     for (const y of [0.5, 2.05]) p.box(oak, [0, y, 0.06], [3, 0.17, 0.05]);

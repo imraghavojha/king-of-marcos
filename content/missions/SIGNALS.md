@@ -31,114 +31,70 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 
 ## 02 · Toll Road
 
+Made of acts, see its PLAN.md. Everything lasting is drawn from the act and the snapshot, not from a signal.
+
 | Signal or prop | What the player sees |
 |---|---|
-| siren/stuck | A boxed-in ambulance alternates red reflections across the wet lanes. |
-| siren/blood | A red palm slides down the inside of the driver's window. |
-| glass/fog | Breath clears a small patch low on the pane. |
-| glass/pry | The door flexes against a bent pillar. |
-| glass/give | Safety glass drops in a sheet and the medic gets out. |
-| siren/reverse | The ambulance starts backing into the bridge shadow. |
-| wipers/stop | Both blades stop halfway across the screen. |
-| bolts/bonnet | A bolt skips off the bonnet into the near concrete before the shooter opens up. |
-| bolts/pier | An incoming bolt splinters against the concrete at the western edge of the protected crossing. |
-| bolts/brace | Crossbowmen raise weapons on the far side of the ram, with a glint at the stock. |
-| axlePin | A bright iron retaining pin sticks out over the lower carriageway. |
-| ditch/fill | Runoff boils through the frontage grate. |
-| ditch/debris | A tyre washes across the painted island. |
-| ditch/overflow | Brown water spills over the kerb at the cable. |
-| lane/sighted | A pavise turns towards the exposed shoulder. |
-| tow/slack | A slack tow line lies across the lower lane. |
-| winch | The player seats the hook under the bumper. |
-| tow/hook | The safety catch snaps shut. |
-| tow/tight | Pull the line taut and lift it off the road. |
-| tow/clear | The stranded car slips out of the ambulance lane. |
-| battery/lift | A battery comes out of the wreck with jumper leads attached. |
-| battery/slide | The lead drags a dark line through the wet dirt. |
-| engine/choke | The pickup shudders once and its lights dim. |
-| engine/catch | The exhaust coughs and settles. |
-| engine/lights | Two stable beams point up the ramp. |
-| spears/set | Front spears drop together across the headlights. |
-| shieldCrash | The truck punches through overlapping shields on the near rank. |
-| toll/broken | Shields part on both decks and the gate falls away. Make repeat calls idempotent. |
-| tollCart | A cart shaft catches on the pickup grille. |
-| cart/splinters | Wheel spokes spin away from the opening. |
-| toll/retreat | The bearer turns and the flanking ranks lose their alignment. |
-| axles/caught | Show chain wound through the captured cart wheels. |
-| padlock | A hand works the clasp on the camp side of the beam. |
-| toll/chain | The cart chain unwinds into the lane. |
-| axles/buckle | The overloaded wheel leans over and the last obstruction gives way. |
-| siren/approach | Red reflections move towards the player up the reopened deck. |
-| siren/through | The ambulance noses past the broken gate. |
-| traffic/north | A trailing pair of headlights follows it north. |
+| film/hazard | The truck in the rain, the fogged glass, the bridge with fires on it. Then control. |
+| wall/brace | The shields close up. |
+| wall/broken | The middle of the wall is gone, the rest runs or comes. |
+| toll/broken | The toll beam comes down behind the truck. |
+| road/caltrops | All four tires of a car that tried to leave town. |
+| sign/horn | A car horn under the burger sign. Repeats. |
+| bar | The rail across the dining room door. |
+| bar/off | It falls. |
+| people/out | Eleven people run for their cars. |
+| gate/fires | Fires behind the gate, seen through the gaps. |
+| hook | The free end of the chain. Only while a truck stands next to it. |
+| chain/on | It is on the hitch. |
+| chain/taut | No slack left, the wheels spin. Can repeat. |
+| chain/off | The truck is gone, the chain lies there again. |
+| windlass | Their own winch, on the far side. |
+| windlass/turned | It has run out. |
+| gate/falls | Roof beams, into the road. |
+| convoy/go | The two cars start. |
+| convoy/afoot | One is lost, its people run. |
+| convoy/in | One is in the yard. |
+| pumps | The pump that is shot. |
+| pumps/burn | The station burns for the rest of the mission. |
+| film/tray | The yard, the lamp across the road, the man with the tray. Ends the mission. |
 
 ## 03 · Dine In
 
+Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it is sent once, when the last player is held.
+
 | Signal or prop | What the player sees |
 |---|---|
-| truce/lower | Barrels rest low, palms visible. Keep the camera under player control. |
-| camp/cart | A soup cart leads the party along the parking stripes. |
-| camp/cook | Steam rises while the soldier at the kettle skims the pot. |
-| camp/bowls | The mess passes bowls down the line. |
-| camp/inspection | A guard lifts a cloth to inspect the cart, then waves it on. |
-| camp/tray | A cobbler braces a split sole on a red drive-in tray. |
-| camp/pour | A second soldier pours water over the leather. |
-| sole | The player's hand pins the sole while the cobbler sews. |
-| camp/stitch | Pull waxed thread tight through the last hole. |
-| camp/awl | The cobbler presses the awl into an open palm. |
-| camp/neon | A file stops and stares up at the purple pylon. |
-| camp/shadow | Their shadows cross the lit glass ahead of the party. |
-| camp/salute | The escort lifts a fist to the door guard. |
-| audience | The Quartermaster sits across the ledger. |
-| guard/open | The porter steps back from the open double doors. |
-| supper | Set down four portions and one knife. |
-| ledger/open | A thumb holds the ledger open beside the food. |
-| bread | A portion slides towards the party. |
-| guards/eat | The nearest guards sit down to share it. |
-| ledger/tally | Add one stroke for every mouth counted. |
-| meal/wrap | Fold a portion in paper for those at home. |
-| guard/bolt | The guard reaches behind himself for the bolt. |
-| truce/broken | Chairs scrape back and the escort brings shields up. |
-| truce/over | The Quartermaster withdraws through the rear, leaving the ledger behind. |
-| booths/tip | A loose table tips sideways into the booth. |
-| kitchen/grate | A serving grille drops behind the party. |
-| hood/steam | Steam rolls out from the broken cook line. |
-| cooler/bang | The cooler door jumps in its frame and opens a hand's breadth. |
-| cooler/frost | Condensation spills through the opening at ankle height. |
-| breakerPin | A red toggle on the outer face of the cooler releases its catch. |
-| cooler/unpin | The steel catch drops loose before the latch would have failed. |
-| cooler/open | The cook squeezes out and heads for the loading door. |
-| hatch/fall | A falling panel buckles the service wall and opens a shorter way into the drive-through lane. |
-| hatch/shut | The hatch lid bounces down behind the last climber. Leave the route traversable. |
-| cook/flight | The cook runs from the rear door towards the delivery truck. |
-| cook/duck | The cook slides under the tailgate. |
-| cook/truck | The passenger door closes. |
-| sign/search | Purple light swings across the drive-through lane. |
-| bell | The pylon's exposed transformer spits sparks on a hit. |
-| sign/blackout | The blade and pylon go dark. |
-| sign/arc | A short purple arc crawls along the live cable if power remains. |
-| lane/roll | A loaded cart enters the narrow lane beside the window. |
-| lane/cart | A porter shoulders the cart away from the order board. |
-| lane/spill | Wrapped portions scatter across the lane. |
-| lane/reverse | The queue backs towards the street. |
-| lane/crash | The last cart wedges sideways at the exit. |
-| cobbler/divert | The cobbler draws the guards to the front and waves the player to the side entrance. |
-| hoard/barred | The Quartermaster is back at the pass behind a wall of supplies. |
-| cases | Put a hard glint on the red straps. |
-| cutBand | A shot cuts the upper strap. |
-| unbuckle | A hand pulls the lower catch loose. |
-| cases/rattle | The stacked boxes jump on blocked hits. |
-| cases/spill | Flour bursts across the front of the counter as the stack goes. |
-| rack | The exposed rack hangs from one side over prep. |
-| rack/swing | The hanging chain swings within reach. |
-| rack/creak | The loaded frame tilts and sheds a little flour. |
-| pullChain | Pull the red handle by the wash station. |
-| shootLatch | A shot shears the brass latch across the line. |
-| rack/fall | The overhead stock comes down over the Quartermaster. |
-| meal/load | Someone picks up the same paper parcel wrapped at supper. |
-| camp/silence | Nobody at the fires is talking. Then nobody is at the fires. |
-| horn | One horn, close, from behind. |
-| film/caught | The net, the ground, boots, dark. The players cannot act from here on. |
+| film/soup | Soup, a paper cup, a mail glove, the line, the violet sign. Then control. |
+| camp/shadow | They look up, then at each other. |
+| guard/open | The two at the door step aside. |
+| sole | The shoe somebody holds for the cobbler. |
+| camp/awl | He gives his awl away. |
+| bread | The loaf on the table. |
+| guards/eat | Bread goes round. |
+| ledger/open | The book is opened. |
+| ledger/tally | He writes a number down. |
+| spoon/down | One of the eight stops eating. Eight times. |
+| meal/wrap | He wraps a portion while he talks. |
+| cooler/bang | A fist against the cooler door. Repeats. |
+| truce/broken | A gun is up, ours. |
+| truce/over | They have finished eating. |
+| booths/tip | Tables go over. |
+| kitchen/grate | The grille of the service pass comes down. |
+| breakerPin | The bent pin in the cooler door. |
+| cooler/unpin | It is out. |
+| cooler/open | The cook. |
+| cutBand | The strap around the flour. |
+| cases/spill | Flour, on whoever stands there. |
+| pullChain | The chain of the hanging rack. |
+| shootLatch | Its latch, with a bullet. |
+| rack/fall | The rack comes down. |
+| host/beaten | He sits down and counts. |
+| lane/roll | The camp is awake. |
+| cobbler/divert | The cobbler sends them the wrong way. |
+| meal/load | Her van drives off. |
+| camp/silence | Nobody is there any more. |
+| film/caught | The net. The players cannot act from here on. |
 
 ## 04 · Gladiator
 
@@ -406,7 +362,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | film/page | The closing scene, one take in the bus: the burning theatre in the window, the script on a neighbour's knees, a last page with nothing on it. |
 | moment/playbill | Nothing by itself. Somebody has come up to the bill on the bridge. |
 | moment/play | Nothing by itself. Somebody has seen who is on the stage. |
-| moment/lights | Both follow spots leave the play and go to whoever stopped it. |
+| moment/spotted | Both follow spots leave the play and go to whoever stopped it. |
 | moment/fire | The theatre burns, inside first, then through the roof. |
 | play/drum | A drum rolls inside the theatre. |
 | play/beat0 | The four have run to the left wing in our clothes. |

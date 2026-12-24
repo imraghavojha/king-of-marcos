@@ -1,8 +1,11 @@
+import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
+  /** Pieces that move, lips and lines. */
+  course?: import('./course.ts').Course;
   groundHeight(x: number, z: number, maxY: number, sceneryOnly?: boolean): number;
   parkedAt?(x: number, y: number, z: number, r: number): number;
   blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean): boolean;
@@ -34,6 +37,12 @@ export interface Motion {
 export const STROLL = 1.5;
 /** Metres per second backwards with a friend by the collar. */
 export const HAUL = 1.6;
+/** What a crowd leaves of somebody's speed. */
+export const PRESSED = [1, 0.55, 0.16, 0];
+export function crowdLeaves(crush: number, x: number, z: number) {
+  const sector = Math.round(Math.atan2(x, z) / (Math.PI / 4)) & 7;
+  return PRESSED[(crush >> (sector * 2)) & 3];
+}
 export const flatWorld: MovementWorld = { groundHeight: () => 0 };
 export const newMotion = (): Motion => ({
   buttons: 0,
@@ -168,9 +177,12 @@ export function stepMovement(
     if (state.dragging === undefined) delete p.dragging;
     if (state.draggedBy === undefined) delete p.draggedBy;
     if (state.floored === undefined) delete p.floored;
+    if (state.crush === undefined) delete p.crush;
     if (state.hooked === undefined) delete p.hooked;
     if (state.holding === undefined) delete p.holding;
     if (state.arming === undefined) delete p.arming;
+    if (state.stunt === undefined) delete p.stunt;
+    if (state.clock === undefined) delete p.clock;
   }
   const m = (p.motion ??= newMotion());
   if (p.netTicks) p.netTicks--;
@@ -191,7 +203,11 @@ export function stepMovement(
   p.yaw = input.yaw;
   p.pitch = input.pitch;
   p.aiming = !!(b & B.aim) && !floored && !p.carrying;
+  const course = world.course;
+  // Every question about moving ground is about the tick this step leads to.
+  if (course) course.now = p.clock = (p.clock ?? 0) + 1;
   if (p.stance === 'dead' || p.vehicle !== null) {
+    delete p.stunt;
     delete p.deck;
     p.swimming = false;
     return p;
@@ -199,10 +215,60 @@ export function stepMovement(
   const pos = p.position,
     v = p.velocity;
   const radius = 0.31;
+  const sin = Math.sin(p.yaw),
+    cos = Math.cos(p.yaw);
+  const len = Math.sqrt(input.moveX ** 2 + input.moveY ** 2);
+  const dx = (input.moveX * cos - input.moveY * sin) / Math.max(1, len);
+  const dz = (-input.moveX * sin - input.moveY * cos) / Math.max(1, len);
+  const wish = { x: dx, z: dz, strength: len },
+    /** Metres a moving piece has just carried him. */
+    ridden: Vec3 = [0, 0, 0];
+  let wedged = false;
+  if (course) {
+    if (course.state.sweeps.length && p.stance !== 'downed') swept(p, course);
+    if (p.stunt && p.stunt.kind !== 'skid') {
+      m.ticks = m.buffered = m.grace = 0;
+      m.action = '';
+      if (p.stance === 'downed' || trapped || floored || hooked) drop(p);
+      else if (stepStunt(p, input, pressed, wish, course, (at, h) => !world.blocked?.(...at, radius, h))) {
+        // The clips there are, until each of these has its own.
+        const kind = (p.stunt as typeof p.stunt | undefined)?.kind;
+        m.action = kind === 'hang' || kind === 'climb' || kind === 'held' ? 'ladder' : kind === 'pull' || kind === 'lift' ? 'climb' : '';
+        return p;
+      }
+      if (!p.health) p.stance = 'downed';
+    }
+    const on = v[1] <= 0 ? course.under(pos, course.now - 1) : -1;
+    if (on >= 0) {
+      const [a, c, e] = pos;
+      course.carry(on, pos);
+      ridden[0] = pos[0] - a;
+      ridden[1] = pos[1] - c;
+      ridden[2] = pos[2] - e;
+      // It falls away faster than he does.
+      if (ridden[1] < -0.55) pos[1] = c;
+    }
+    // A wall or a slab that comes at him takes him along, and one from above presses him down.
+    const tall = p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
+    for (let k = 0; k < 3; k++) {
+      const deep = course.overlap(pos[0], pos[1], pos[2], radius, tall);
+      if (deep <= 0.005) break;
+      const [a, c, e] = course.normal;
+      pos[0] += a * deep;
+      pos[2] += e * deep;
+      if (c > 0) pos[1] += c * deep;
+      else if (c < 0) {
+        pos[1] = Math.max(pos[1] + c * deep, Math.min(pos[1], support(world, pos[0], pos[2], pos[1] + 0.39)));
+        v[1] = Math.min(v[1], 0);
+      }
+    }
+    // Caught between two of them there is no way out. The host decides what that costs.
+    wedged = course.overlap(pos[0], pos[1], pos[2], radius, 1.29) > 0.03 && course.moving(course.found);
+  }
   const onRung = m.action === 'ladder' && world.ladder?.(pos[0], pos[1], pos[2]);
   const clearance =
     p.stance === 'downed' || m.action === 'slide' || m.action === 'dive' || m.action === 'roll' ? 0.89 : 1.29;
-  if (!onRung && freePosition(world, pos, radius, clearance)) {
+  if (!onRung && !wedged && freePosition(world, pos, radius, clearance)) {
     v[0] = v[1] = v[2] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';
@@ -219,11 +285,6 @@ export function stepMovement(
   p.swimming = swimming;
   const drift = deck >= 0 ? 0 : (world.wavePush?.(x, y, z) ?? 0);
   const grounded = swimming || (y <= ground + 0.055 && v[1] <= 0);
-  const sin = Math.sin(p.yaw),
-    cos = Math.cos(p.yaw);
-  const len = Math.sqrt(input.moveX ** 2 + input.moveY ** 2);
-  const dx = (input.moveX * cos - input.moveY * sin) / Math.max(1, len);
-  const dz = (-input.moveX * sin - input.moveY * cos) / Math.max(1, len);
   const sprint = !!(b & B.sprint) && !p.aiming && input.moveY > 0.2 && wet < 0.32;
   m.grace = grounded ? 3 : Math.max(0, m.grace - 1);
   m.buffered = pressed & B.jump ? 4 : Math.max(0, m.buffered - 1);
@@ -231,6 +292,17 @@ export function stepMovement(
   if (down || trapped || swimming || floored || hooked) {
     m.ticks = m.buffered = 0;
     m.action = '';
+  }
+  if (course && !down && !trapped && !hauling && !hauled && !floored && !p.stunt && grab(p, b, wish, course, grounded)) return p;
+  // How steep the ground under him is, and how much of his footing that costs. All of it from 25 degrees.
+  let slip = 0,
+    downX = 0,
+    downZ = 0;
+  if (course && grounded && !swimming && course.top(x, z, y + 0.39) > ground - 0.01) {
+    [downX, , downZ] = course.normal;
+    slip = Math.max(0, Math.min(1, (Math.hypot(downX, downZ) - 0.2) / 0.22));
+    downX *= course.normal[1];
+    downZ *= course.normal[1];
   }
   const ladder = world.ladderAt?.(x, y, z);
   const inReach = !!ladder || world.ladder?.(x, y, z);
@@ -351,15 +423,23 @@ export function stepMovement(
       (p.carrying ? 0.6 : 1) *
       (trapped ? 0.32 : down ? 1.3 : crouch ? creeping : p.aiming ? Math.min(3.1, walking) : sprint ? 7.65 : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
-    const a = grounded ? (len ? 0.49 : 0.64) : 0.091;
+    const a = grounded ? (len ? 0.49 : 0.64) * (1 - 0.86 * slip) : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
-      const pace = floored ? 0 : hauling ? Math.min(speed, HAUL) : speed;
+      const pace = (floored ? 0 : hauling ? Math.min(speed, HAUL) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       v[0] += (dx * pace - v[0]) * a;
       v[2] += (dz * pace - v[2]) * a;
     }
     p.stance = down ? 'downed' : floored ? 'dive' : crouch ? 'crouch' : 'stand';
   }
+  if (slip) {
+    v[0] += downX * 18 * dt * slip;
+    v[2] += downZ * 18 * dt * slip;
+  }
+  if (slip > 0.6 && !down && !floored && !m.ticks && v[1] <= 0 && v[0] * downX + v[2] * downZ > 2.2 * Math.hypot(downX, downZ)) {
+    p.stunt = { kind: 'skid', on: course!.found, t: p.stunt ? p.stunt.t + 1 : 0, n: 0, u: 0, face: Math.atan2(-v[0], -v[2]) };
+    p.stance = 'slide';
+  } else if (p.stunt) delete p.stunt;
   // A running approach to a missing roof section can carry across a
   // short gap. Require both a supported landing and clearance along the
   // entire arc. A deliberate crouched drop and an open edge stay drops.
@@ -489,6 +569,12 @@ export function stepMovement(
     if (v[1] > 0 && world.blocked?.(pos[0], ny, pos[2], radius, height)) v[1] = 0;
     else pos[1] = ny;
     if (!down && !m.ticks) p.stance = 'air';
+    // What carried him gives him its speed when he leaves it.
+    if (ridden[0] || ridden[1] || ridden[2]) {
+      for (let i = 0; i < 3; i += 2) v[i] += Math.max(-8, Math.min(8, ridden[i] / dt));
+      if (v[1] > 0) v[1] += Math.max(0, Math.min(5, ridden[1] / dt));
+      if (p.stunt) delete p.stunt;
+    }
   }
   return p;
 }

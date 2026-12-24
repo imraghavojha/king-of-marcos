@@ -28,7 +28,12 @@ export async function mountVenue(ctx,slug,buildingId,set=true){
   const newYear=ctx.level?.mission.id==='04-new-year';
   const afterSwitch=ctx.environment.hour>=23.9||ctx.environment.hour<1;
   const controller=installVenue(ctx,THREE,render,data,{standing,set,probes,
-    powered:!newYear||afterSwitch,field:slug==='stadium'&&afterSwitch});
+    powered:!newYear||afterSwitch,field:slug==='stadium'&&afterSwitch,shadows:newYear,bare:newYear&&slug==='stadium',
+    // The army burns wood. What is left of the house light is two or three tubes that nobody has found the switch for.
+    dim:newYear&&slug==='stadium'?p=>{
+      const dx=p.position[0]-data.origin[0],dz=p.position[2]-data.origin[2],x=dx*Math.cos(data.yaw)-dz*Math.sin(data.yaw),z=dx*Math.sin(data.yaw)+dz*Math.cos(data.yaw);
+      return x>38&&z<76?0:z>84?.1:.07;
+    }:undefined});
   if(slug!=='strahan')return controller;
   // Stage requests one venue per mission. Use the same switch for the
   // connecting corridor so the walk into Jowers never crosses a power seam.

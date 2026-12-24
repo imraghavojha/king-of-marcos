@@ -8,6 +8,7 @@ import type { effects } from './effects.ts';
 import type { street } from './street.ts';
 import type { supplies } from './supplies.ts';
 import type { arena } from './arena.ts';
+import type { river } from './river.ts';
 
 export type Model =
   | keyof typeof models
@@ -17,11 +18,19 @@ export type Model =
   | keyof typeof street
   | keyof typeof supplies
   | keyof typeof arena
+  | keyof typeof river
   | 'ladder'
   | 'actor'
   | 'light'
+  /** Real flames, smoke, embers and their light, `size` metres across. */
+  | 'blaze'
   | 'sedan'
-  | 'spring';
+  | 'spring'
+  | 'torchFire'
+  | 'steam'
+  | 'spume'
+  | 'silt'
+  | 'bore';
 export type Mark = string | Vec3;
 export interface Note {
   key: string;
@@ -42,6 +51,8 @@ export interface Note {
   cd?: number;
   color?: number;
   radius?: number;
+  /** Seen from this many metres away instead of the usual 76. */
+  far?: number;
 }
 type Options = Partial<Omit<Note, 'key' | 'model' | 'position'>>;
 export type Score = (frame: Frame) => void;
@@ -217,8 +228,8 @@ export class Frame {
       f = clamp(progress);
     this.actor(key, role, shift(mix(p, q, f), 0, up), f === 0 || f === 1 ? 'wait' : pose, face(p, q));
   }
-  light(key: string, mark: Mark, cd = 100, radius = 5, color = 0xffba72) {
-    if (!this.s.lightsOut && cd > 0) this.put(key, 'light', mark, { cd, radius, color });
+  light(key: string, mark: Mark, cd = 100, radius = 5, color = 0xffba72, far?: number) {
+    if (!this.s.lightsOut && cd > 0) this.put(key, 'light', mark, { cd, radius, color, far });
   }
   lamp(key: string, mark: Mark, on = true, cd = 32) {
     this.put(key, 'lamp', mark);

@@ -235,6 +235,47 @@ class Inside:
         self.banister(m, [(-length / 2 + length * (i + 0.5) / n, 0, -high / 2) for i in range(n)], lambda x, y, zz: (x, y, zz), {**(rail or {}), "high": high - 0.03})
         return p
 
+    # Walls. `face` is the way the wall looks; (x, y) is a point on its surface.
+
+    def hung(self, x, y, z, face, w, h, frame, field, deep=0.03):
+        """A framed sheet. Returns the mesh and a function from (right, up, out) on it to a point."""
+        m = self.on(x + face[0] * 0.4, y + face[1] * 0.4, z); r = (-face[1], face[0]); at = lambda u, v, o=0.0: (x + r[0] * u + face[0] * o, y + r[1] * u + face[1] * o, z + v)
+        a, b = at(-w / 2, 0, 0.0), at(w / 2, h, deep); m.box(tuple(min(p, q) for p, q in zip(a, b)), tuple(max(p, q) for p, q in zip(a, b)), frame)
+        e = 0.035; m.face([at(-w / 2 + e, e, deep + 0.002), at(w / 2 - e, e, deep + 0.002), at(w / 2 - e, h - e, deep + 0.002), at(-w / 2 + e, h - e, deep + 0.002)], field, (*face, 0)); return m, at, (r[0], r[1], 0)
+
+    def poster(self, x, y, z, face, title, lines=(), w=0.62, h=0.9, field="paint#e6dfcc@0.12", ink="paint#501214@0.1", low=1.15):
+        """A framed notice with words that can be read from two metres."""
+        m, at, r = self.hung(x, y, z + low, face, w, h, "paint#2a2624@0.1", field); band = 0.24 * h
+        m.face([at(-w / 2 + 0.035, h - 0.035 - band, 0.034), at(w / 2 - 0.035, h - 0.035 - band, 0.034), at(w / 2 - 0.035, h - 0.035, 0.034), at(-w / 2 + 0.035, h - 0.035, 0.034)], ink, (*face, 0)); n = len(title)
+        for i, words in enumerate(title): m.text(words, at(0, h - 0.035 - band * (i + 0.5) / n - 0.035, 0.035), min(0.1, band / n * 0.62), field, 0.002, right=r, fit=w - 0.1)
+        for i, words in enumerate(lines): m.text(words, at(0, h - band - 0.14 - i * 0.09, 0.034), 0.052, ink, 0.002, right=r, fit=w - 0.1)
+
+    def cork(self, x, y, z, face, w=1.8, h=1.1, seed=1, low=1.05):
+        """A pin board with papers in several sizes, some of them hanging a little askew."""
+        m, at, r = self.hung(x, y, z + low, face, w, h, "planks#7a5a3c@0.15", "paint#a98557@0.3"); n = seed * 7919 + 5; u = -w / 2 + 0.1
+        while u < w / 2 - 0.24:
+            v = h - 0.1
+            while v > 0.24:
+                n = (n * 1103515245 + 12345) % 2147483648; a, b = 0.17 + (n >> 6) % 3 * 0.04, 0.2 + (n >> 11) % 3 * 0.05
+                if v - b < 0.05 or u + a > w / 2 - 0.05: break
+                if (n >> 17) % 6:
+                    k = ((n >> 20) % 5 - 2) * 0.008; paper = ("paint#ece6d6@0.1", "paint#dcd6c4@0.12", "paint#d8c07a@0.12", "paint#b9ccd0@0.1", "paint#d0a08e@0.12")[(n >> 23) % 5]
+                    m.face([at(u, v - b + k, 0.036), at(u + a, v - b - k, 0.036), at(u + a, v - k, 0.036), at(u, v + k, 0.036)], paper, (*face, 0))
+                    for i in range(3 + (n >> 9) % 3): m.face([at(u + 0.02, v - 0.05 - i * 0.032, 0.038), at(u + a * (0.55 + 0.1 * ((n >> (i + 2)) % 4)), v - 0.05 - i * 0.032, 0.038), at(u + a * (0.55 + 0.1 * ((n >> (i + 2)) % 4)), v - 0.038 - i * 0.032, 0.038), at(u + 0.02, v - 0.038 - i * 0.032, 0.038)], "paint#4a4642@0.1", (*face, 0))
+                v -= b + 0.045
+            u += 0.31
+
+    def clock(self, x, y, z, face, high=2.7, r=0.17):
+        m = self.on(x + face[0] * 0.4, y + face[1] * 0.4, z); s = (-face[1], face[0]); at = lambda u, v, o: (x + s[0] * u + face[0] * o, y + s[1] * u + face[1] * o, z + high + v); ring = lambda q, o: [at(q * math.cos(math.pi * i / 10), q * math.sin(math.pi * i / 10), o) for i in range(20)]
+        a, b = ring(r, 0.0), ring(r, 0.05)
+        for i in range(20): j = (i + 1) % 20; m.quad(a[i], a[j], b[j], b[i], DARK, tuple(b[i][k] - (x, y, z + high)[k] for k in range(3)))
+        m.face(b, DARK, (*face, 0)); m.face(ring(r - 0.018, 0.052), "paint#eeebe2@0.05", (*face, 0))
+        for i in range(12): c, d = math.cos(math.pi * i / 6), math.sin(math.pi * i / 6); m.beam(at(c * (r - 0.045), d * (r - 0.045), 0.053), at(c * (r - 0.025), d * (r - 0.025), 0.053), 0.008, 0.002, DARK, up=(*face, 0))
+        for turn, long, wide in ((0.6, r * 0.5, 0.014), (2.5, r * 0.78, 0.009)): m.beam(at(0, 0, 0.056), at(long * math.cos(turn), long * math.sin(turn), 0.056), wide, 0.002, DARK, up=(*face, 0))
+
+    def waste(self, x, y, z, color="paint#3b4046@0.2"):
+        self.on(x, y, z).lathe([(0.13, 0.0), (0.17, 0.38), (0.15, 0.38), (0.12, 0.03), (0.0, 0.03)], (x, y, z), color, 10)
+
     # Things in rooms.
 
     def lamp(self, x, y, z, w=0.6, d=1.2, circuit="room", candela=420, radius=7.5, color="#ffe2bd", hang=0.0, light=True):

@@ -49,6 +49,28 @@ export const quietHours: Score = (f) => {
     }
   }
 
+  // The road. Each sight stays where it is, so it can be seen again in the mirror.
+  if (f.has('road/house') && act >= 4) {
+    // The end of the block by the river is burning, from the ground to the roof.
+    f.put('houseFireA', 'blaze', [3313.5, -31.4, -268.5], { size: 5 });
+    f.put('houseFireB', 'blaze', [3319, -26.2, -262], { size: 7 });
+    f.put('houseFireC', 'blaze', [3327, -25.6, -255], { size: 6 });
+    f.light('houseGlow', [3307, -27, -274], 5200 + 900 * Math.sin(f.t * 11) + 600 * Math.sin(f.t * 17.3), 46, 0xff7a2a, 170);
+  }
+  if (f.has('road/family')) {
+    for (const p of people.filter((q) => q.id === 'father' || q.id === 'daughter')) {
+      const me = f.s.players[0]?.position ?? p.position,
+        near = Math.hypot(me[0] - p.position[0], me[2] - p.position[2]) < 60;
+      f.notes = f.notes.filter((n) => n.key !== 'person:' + p.id);
+      f.actor('person:' + p.id, p.id === 'father' ? 'owner' : 'student', p.position, near && p.id === 'father' ? 'wave' : 'wait', face(p.position, me), { far: 110, ground: true });
+    }
+  }
+  // Somebody hit the hazard lights before they ran.
+  if (f.has('road/jam') && f.t % 1.1 < 0.55) {
+    const left = f.s.vehicles.find((v) => Math.hypot(v.position[0] - 2784, v.position[2] + 367) < 9);
+    if (left) f.light('hazards', f.at(left.position, 0, 0.9, 0), 420, 13, 0xff8a1e, 120);
+  }
+
   // One arrow, a hand deep in the steel door by the stairs, and one in the wall.
   f.put('arrowInDoor', 'arrow', f.at('arrow', 0, 0.62, 0), { pitch: 1.38, yaw: 0.8 });
   f.put('arrowInWall', 'arrow', f.at('arrow', 0.9, 1.7, 0.5), { pitch: 1.5, yaw: 0.72 });

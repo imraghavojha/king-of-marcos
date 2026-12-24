@@ -16,17 +16,20 @@ import { effects } from './effects.ts';
 import { street } from './street.ts';
 import { supplies } from './supplies.ts';
 import { arena } from './arena.ts';
+import { river } from './river.ts';
+import { bore, sprite } from './sprites.ts';
 import { Stand } from './stand.ts';
-import { performer, wardrobe } from './people.ts';
+import { HostLamps } from './host-lamps.ts';
+import { performer, roles, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { locate, publish } from './lines.ts';
 import { Venues } from './venues.ts';
-import { scores } from './missions.ts';
-import { Film, SCENES, Moments, MOMENTS, Morning, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
+import { loadScore } from './missions.ts';
+import { ENDS, Film, SCENES, Moments, MOMENTS, Morning, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
-const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena };
+const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river };
 interface Item {
   signature: string;
   seen: number;
@@ -42,6 +45,8 @@ function drop(item: Item) {
 }
 function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
+  if (n.model === 'bore') return { signature, seen: 0, object: bore() };
+  if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
   if (n.model === 'light')
     return {
@@ -56,7 +61,7 @@ function make(n: Note, signature: string): Item {
     return { signature, seen: 0, actor, offset: (seed % 19) * 0.23, object: actor.mesh };
   }
   const object =
-    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model]);
+    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   return { signature, seen: 0, object };
 }
 
@@ -72,10 +77,12 @@ export function create(): ClientModule & { film(id: string): void } {
     film = new Film(),
     moments = new Moments(),
     touch = new Touch();
+  let lamps: HostLamps | null = null;
   let morning: Morning | null = null,
     signals: string[] = [],
     filmed = -99;
   let asked: string | null = null;
+  let ignite: ((at: Note['position'], size: number, seed: number) => void) | undefined;
   const speech = new Map<string, number>();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
   let openTrunk: number | undefined;
@@ -113,15 +120,24 @@ export function create(): ClientModule & { film(id: string): void } {
   function present(n: Note, ctx: ClientContext, time: number) {
     const eye = ctx.camera.position,
       [x, y, z] = n.position;
+    // The combat effects own fire. It burns for as long as somebody keeps asking for it.
+    if (n.model === 'blaze') {
+      if ((eye.x - x) ** 2 + (eye.z - z) ** 2 < 170 ** 2) ignite?.(n.position, n.size ?? 1, n.key.length * 131 + n.key.charCodeAt(n.key.length - 1));
+      return;
+    }
     const range =
+      n.far ??
       // Thirty-eight metres of falling steel is seen from the other end of the field.
-      n.model === 'lampMast' || n.model === 'lampStump'
+      (n.model === 'lampMast' || n.model === 'lampStump'
         ? 260
+        : // What burns or stands at the other end of the Quad, and the sky over Old Main.
+          n.key.startsWith('far/')
+        ? 330
         : n.model === 'light'
         ? (n.key.startsWith('rake') ? 102 : 68) + (n.radius ?? 0)
         : n.model === 'actor' && ctx.tier === 'low'
           ? 38
-          : 76;
+          : 76);
     if ((eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2 > range * range || (n.model === 'actor' && !ready))
       return;
     const signature = n.model + (n.role ?? '') + (n.height ?? '');
@@ -163,6 +179,7 @@ export function create(): ClientModule & { film(id: string): void } {
     if (item.actor && n.leftHand) reach(item.actor.mesh, -1, n.leftHand);
     if (item.actor && n.rightHand) reach(item.actor.mesh, 1, n.rightHand);
   }
+  let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {
     name: 'stage',
     film(id) {
@@ -170,8 +187,12 @@ export function create(): ClientModule & { film(id: string): void } {
     },
     async init(ctx) {
       if (!ctx.level) return;
+      void import('../combat/index.ts').then(({ combatFor }) => {
+        ignite = (at, size, seed) => combatFor(ctx)?.fx.ignite(at, size, 0.4, seed);
+      });
       army = !!ctx.scene.getObjectByName('Army') || !!ctx.scene.getObjectByName('Army hair');
       if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
+      score = await loadScore(ctx.level.mission.id);
       film.init(ctx);
       film.me = ctx.transport?.playerId ?? 0;
       film.touch = touch;
@@ -179,6 +200,7 @@ export function create(): ClientModule & { film(id: string): void } {
         morning = new Morning(ctx);
         touch.holds = HOLDS;
       }
+      if (ctx.level.mission.id === '16-first-day') lamps = new HostLamps(ctx);
       asked = ctx.params.get('film');
       group.name = 'Stage';
       ctx.scene.add(group);
@@ -189,6 +211,8 @@ export function create(): ClientModule & { film(id: string): void } {
         wardrobe()
           .then(() => {
             ready = true;
+            // Actors walk in on cue. Every face brings its own expressions and with them its own shader, so one of each is shown early.
+            for (const role of roles) render.prepare(performer(role).mesh);
           })
           .catch((e) => console.warn('Stage wardrobe', e)),
         company.init(ctx).catch((e) => console.warn('Stage actors', e)),
@@ -203,6 +227,7 @@ export function create(): ClientModule & { film(id: string): void } {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') timeline.reset();
           if (e.phase.startsWith('film/')) asked = e.phase.slice(5);
+          if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
           pending.push(e);
         } else if (e.type === 'line' || e.type === 'panelBreak' || e.type === 'collapse') pending.push(e);
@@ -219,7 +244,7 @@ export function create(): ClientModule & { film(id: string): void } {
       if (f.m.id === '05-still-water') canopy.update(ctx);
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
-      scores[f.m.id]?.(f);
+      score?.(f);
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       for (const e of pending)
         if (e.type === 'line') {
@@ -239,6 +264,7 @@ export function create(): ClientModule & { film(id: string): void } {
       }
       signals.length = 0;
       moments.update(f, watcher(ctx));
+      lamps?.update(f, ctx);
       morning?.update(f, ctx, dt);
       touch.update(dt, ctx, quiet(ctx, f));
       company.update(f, ctx, dt);

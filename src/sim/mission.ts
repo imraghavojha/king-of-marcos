@@ -66,6 +66,14 @@ export interface Spawn {
 }
 export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
+  /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
+  | { piece: string; do: 'start' | 'remove'; in?: number }
+  /** An edge or line can be used from now on, or no longer. */
+  | { course: string; open: boolean }
+  /** Water, a crowd or a blast carries off everybody, or those within `radius` (8 m) of `near`, along a line of kind sweep. */
+  | { sweep: string; near?: Vec3 | string; radius?: number }
+  /** Somebody of the story hangs from an edge until a player holds use beside it. */
+  | { person: string; hang: string }
   | { weaponsLowered: boolean; allowRaise?: boolean }
   | { throttle: string; enabled: boolean }
   | { patrol: string; route: (Vec3 | string)[]; speed?: number }
@@ -146,6 +154,8 @@ export interface MissionContext {
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
+  /** Seconds since a piece of the course began to move, 0 before. */
+  piece(id: string): number;
   inside(area: string): boolean;
   remaining(group?: string): number;
   act(action: Action): void;
@@ -208,6 +218,12 @@ export interface Pressure {
   rest?: [number, number];
   /** Groups to draw from. Default: all combinations, the mission's contingent first. */
   mix?: Encounter[];
+  /** False: no large crowds. */
+  mobs?: boolean;
+  /** False: no announced specials. */
+  specials?: boolean;
+  /** Seconds between small groups. Default [15, 25]. */
+  every?: [number, number];
 }
 /** Something that can happen in an act. Beats know nothing of each other. */
 export interface Beat {
@@ -225,6 +241,12 @@ export interface Act {
   goal?: string;
   /** Names from Mission.areas. Together they are all the ground of this act. */
   region: string[];
+  /** 'done': only the end of the act before leads here, not walking in. For ground that several acts share. */
+  enter?: 'done';
+  /** For acts without an end: cleared streets fill up again out of sight, and calm moments are saved. */
+  refill?: boolean;
+  /** Cars that stand about in the streets, ready to be driven. */
+  cars?: VehicleId[];
   /** The thing in the world that is the goal. It may move. */
   beacon: Place | ((ctx: MissionContext) => Place | null);
   /** Runs once when the act becomes current. Must be safe from any state. */
@@ -248,12 +270,18 @@ export interface Act {
 export interface Mission {
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
+  /** Hours of the day that pass in one minute of play. Acts only. */
+  clock?: number;
   heroSets?: import('../shared/city.ts').HeroSets;
+  /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
+  course?: import('../shared/course.ts').CourseDef;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;
   /** A place of their own for each player, in joining order. Others use start. */
   starts?: Vec3[];
+  /** The height of start does not matter: players begin on open ground close to it. Acts only. */
+  startOnGround?: boolean;
   yaw?: number;
   areas: Record<string, Area>;
   setup?: Action[];

@@ -19,5 +19,7 @@ PLAN.md says what it is. This says where things are.
 - `out` must not contain the loop, for the same reason.
 - The opening act is quiet until somebody is seen, is loud, or has gone 45 m. The film needs 12.6 s.
 - People are moved along `groups[].way` by `crowd.ts`, not by the engine's follow mode, whose map ends after 32 m.
-- An empty bus drives itself. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
+- The tower only loses health to explosives. `crowd.ts` gives back whatever less than 100 took away in one step. The bus cannot be destroyed before act `out`.
+- `structures` in places.ts is a pavement over a trench 9 m deep behind the student centre. Remove it when the ground cut of `lbj-center` fits the building.
+- An empty bus drives itself, waits for people within 40 m, and goes home after 40 s without anybody. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
 - No porters indoors: they are too wide for the doors and walk on the spot.

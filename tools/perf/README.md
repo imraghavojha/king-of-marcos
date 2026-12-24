@@ -98,3 +98,12 @@ node chip.mjs
 ```
 
 `hot.mjs` names functions through the source maps, and `--late` keeps only the slow frames. `mac.mjs` takes a turn in the GPU queue. `chip.mjs` measures the graphics chip without the game. On a small laptop always read the watts and clocks next to the frame rate: a cool run and a hot one differ by half.
+
+### Comparing two versions fairly
+
+- `shell.mjs` builds only the page's code from a private source folder and joins it with the packs of a finished release, in about two seconds. Two builds then differ in nothing but the code.
+- `--freeze` stops time at the wanted tick, so two builds draw the very same moment. Without it a slow machine ends up somewhere else in each run. Use it for drawing cost, and full runs for frame gaps.
+- Look at the picture of every run before quoting its numbers. A build that forgot the town is very fast.
+- `yardstick` is a fixed job timed before and after the sample: about 1.6 ms on a quiet M1 Max, 9 ms on the XPS. If it reads more, someone else is using the machine and the run does not count.
+- `live.mjs` refuses to measure if the page runs another build than the server has. An installed game keeps its old code until it updates itself.
+- `objects.mjs` sums a `--census` by owner.

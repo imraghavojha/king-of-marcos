@@ -203,7 +203,12 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
     a = g.s.army,
     v = a.view,
     world = g.world;
-  const ground = world.terrainRay(o, d, w.range);
+  // Big pieces stop a round as the earth does.
+  const earth = world.terrainRay(o, d, w.range),
+    piece = world.course ? world.course.ray(...o, ...d, Math.min(earth, w.range)) : -1,
+    ground = piece < 0 ? earth : world.course!.distance,
+    face: Vec3 = piece < 0 ? [0, 1, 0] : [...world.course!.normal],
+    stone = piece < 0 ? null : world.course!.surface;
   const horizontal = Math.max(0.001, Math.sqrt(d[0] ** 2 + d[2] ** 2));
   let pen = w.penetration,
     start = 0,
@@ -376,8 +381,8 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
       });
       return;
     } else if (nearest === ground) {
-      const surface = world.ground?.surfaceAt(point[0], point[2], 'terrain') ?? 'dirt';
-      g.events.push({ type: 'impact', position: point, normal: [0, 1, 0], surface, energy: base, seed: g.random() });
+      const surface = stone ?? world.ground?.surfaceAt(point[0], point[2], 'terrain') ?? 'dirt';
+      g.events.push({ type: 'impact', position: point, normal: face, surface, energy: base, seed: g.random() });
       return;
     } else if (panel >= 0) {
       const p = world.boxes[panel].panel,
@@ -613,7 +618,7 @@ export function hazards(g: Game) {
         m.damage *= 0.68;
       }
       for (let k = 0; k < 3; k++) p[k] += v[k] / (30 * steps);
-      if (p[1] <= w.groundHeight(p[0], p[2], p[1] + 0.12)) {
+      if (p[1] <= w.groundHeight(p[0], p[2], p[1] + 0.12) || (w.course && w.course.overlap(p[0], p[1], p[2], 0.08, 0.16) > 0)) {
         hit = true;
         break;
       }

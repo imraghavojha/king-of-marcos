@@ -2,7 +2,40 @@
 
 Five models: building 2 with the roommates' flat (`arba`), buildings 1, 3 and 4 (`arba-one`, `arba-three`, `arba-four`), clubhouse with pool courtyard (`arba-club`). Coordinates are in [PLACES.md](PLACES.md).
 
-## Counts
+## Second pass, December 23
+
+Everything that stands, hangs or lies about is now drawn by the prop library in [arba-props](../arba-props/README.md) instead of boxes in the building mesh.
+
+| Done | Not yet |
+|---|---|
+| The flat, its balcony, the neighbour's flat | Car parks, hedge island, lawns, bins, fences, river edge |
+| Corridors, stair halls and galleries of all four blocks | Clubhouse, office, gym, pool deck |
+| Laundry with a running dryer, store, steel arrow door | Balconies of the other flats, dressed windows seen from outside |
+| All ordinary flats, by ten kinds of tenant (`flats.py`); nine in building 2 have an open door | The set `after`, roof hatch, maintenance corner, corner of building 1 |
+
+| File | What it holds |
+|---|---|
+| `home.py` | The roommates' and the neighbour's flat |
+| `flats.py` | Tenants and the furniture of every other flat |
+| `ways.py` | Corridors, stair halls, laundry, arrow door |
+| `dress.py` | Placing pieces, painting walls, who can see which room |
+
+| | High | Low |
+|---|---:|---:|
+| Prop triangles in reach, in the flat | 556,000 to 595,000 | about 153,000 to 175,000 |
+| The same in a corridor | up to 784,000 | about 210,000 |
+| The same from the car park | 306,000 | 41,000 |
+| Merged rooms in the flat, one or two draws each | 39 to 46 | 25 to 32 |
+| Prop textures on the GPU | 55 MB | 14 MB |
+
+In reach means before off-screen parts are left out. The buildings' own indoor meshes shrank from 62,628 to 132,802 triangles a block to 32,584 to 45,080. Frame time was not measured.
+
+`try.sh` builds a private copy without touching the shared city. `route.ts` walks every route there, `shots.mjs` with `VIEWS=./cameras.json`, `close.json` or `break.json` takes pictures.
+
+Known: the balcony-to-kitchen walk has no soldier path from the exact spot in the door, and a walker slides along the door jamb of bedroom 2 for four seconds. Both were so before this pass.
+Pieces on a broken panel vanish with it. They do not fall as loose objects.
+
+## Counts of the first pass
 
 | Model | Panels | Outside | Glass | Inside |
 |---|---:|---:|---:|---:|

@@ -9,6 +9,7 @@ import { hurt } from './combat.ts';
 
 /** melee and ranged: men winding up at one player at once. gap and shots: ticks between two starts. */
 export const RULES = {
+  easy: { melee: 1, ranged: 1, perSecond: 30, gap: 38, shots: 110 },
   regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70 },
   hard: { melee: 3, ranged: 1, perSecond: 65, gap: 16, shots: 42 },
 } as const;
@@ -28,17 +29,13 @@ export interface Guard {
   until: number;
   /** No new shield wall against him before this tick. */
   wall: number;
-  /** The velocity the crowd left him with in the last tick. */
-  vx: number;
-  vz: number;
 }
 export function guardOf(g: Game, p: PlayerState): Guard {
-  return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0, vx: 0, vz: 0 });
+  return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0 });
 }
 const SHOVE = 1,
   GRAB = 2,
   TELL = 14,
-  LEGS = 0.49,
   // The cry of a man behind you, before his ordinary wind-up starts.
   CRY = 11;
 export { CRY };
@@ -80,6 +77,9 @@ const ring = new Uint8Array(4 * SECTORS),
   goalX = new Float32Array(4),
   goalZ = new Float32Array(4);
 const sectorOf = (x: number, z: number) => Math.floor((Math.atan2(x, z) / (Math.PI * 2) + 1) * SECTORS) % SECTORS;
+const press = new Float32Array(4 * 8),
+  pushX = new Float32Array(4),
+  pushZ = new Float32Array(4);
 const at = (k: number, s: number) => ring[k * SECTORS + ((s + SECTORS) % SECTORS)];
 
 /** After select: who stands where around each player, and what their bodies do to him. */
@@ -90,7 +90,9 @@ export function crowdTick(g: Game) {
     c = g.crowd;
   ring.fill(0);
   rank.fill(0);
-  const block = [0, 0, 0, 0];
+  press.fill(0);
+  pushX.fill(0);
+  pushZ.fill(0);
   for (let k = 0; k < s.players.length; k++) {
     const f = s.kit[k].frame,
       yaw = s.players[k].yaw,
@@ -114,9 +116,10 @@ export function crowdTick(g: Game) {
     if (d < 4.5) ring[k * SECTORS + sectorOf(dx, dz)]++;
     const v = p.velocity,
       speed = Math.hypot(v[0], v[2]);
-    if (d > 1.05 || p.vehicle !== null || dx * goalX[k] + dz * goalZ[k] < 0.25 * d + 0.01) continue;
+    if (d > 1.15 || p.vehicle !== null) continue;
     const action = p.motion?.action;
     if ((action === 'dive' || action === 'slide') && speed > 5) {
+      if (dx * v[0] + dz * v[2] < 0.25 * d * speed) continue;
       // Throwing yourself at them is the answer to being closed in.
       if (a.stun[i] || b.unit[i] === U.porter || b.unit[i] === U.boss || b.flags[i] & 8) continue;
       a.stun[i] = 13;
@@ -124,13 +127,28 @@ export function crowdTick(g: Game) {
       a.vx[i] = v[0] * 0.55;
       a.vz[i] = v[2] * 0.55;
       counter(s, 'press/bowled');
-    } else if (!a.stun[i]) block[k] += b.unit[i] === U.porter || b.unit[i] === U.knight || b.shield[i] ? 0.55 : b.unit[i] === U.dog ? 0.1 : 0.4;
+    } else if (!a.stun[i] && b.unit[i] !== U.dog) {
+      // His body closes the direction he stands in, and half of those beside it.
+      const heavy = b.unit[i] === U.porter || b.unit[i] === U.knight || b.shield[i] ? 1.4 : 1,
+        o = Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) & 7;
+      press[k * 8 + o] += heavy;
+      press[k * 8 + ((o + 1) & 7)] += heavy * 0.5;
+      press[k * 8 + ((o + 7) & 7)] += heavy * 0.5;
+      pushX[k] -= dx / Math.max(0.3, d);
+      pushZ[k] -= dz / Math.max(0.3, d);
+    }
   }
   for (let k = 0; k < s.players.length; k++) {
     const p = s.players[k],
       m = guardOf(g, p),
       v = p.velocity;
-    let drag = Math.min(1, block[k]);
+    let crush = 0,
+      bodies = 0;
+    for (let o = 0; o < 8; o++) {
+      const n = press[k * 8 + o];
+      if (n >= 0.9) bodies++;
+      crush |= (n < 0.9 ? 0 : n < 1.9 ? 1 : n < 2.8 ? 2 : 3) << (o * 2);
+    }
     if (m.held) {
       const i = m.held - 1,
         action = p.motion?.action;
@@ -147,24 +165,20 @@ export function crowdTick(g: Game) {
         m.held = 0;
         m.grab = s.time + 165;
         a.delay[i] = Math.max(a.delay[i], 30);
-      } else drag = 1;
+      } else {
+        // An arm round his neck: hardly a step in any direction.
+        for (let o = 0; o < 8; o++) if (((crush >> (o * 2)) & 3) < 2) crush = (crush & ~(3 << (o * 2))) | (2 << (o * 2));
+      }
     }
-    const speed = Math.hypot(v[0], v[2]),
-      f = s.kit[k].frame;
-    if (drag && (f.moveX || f.moveY) && !p.motion?.ticks && p.vehicle === null && p.health > 0 && !p.swimming && v[1] === 0) {
-      // Only the velocity, which clients have and predict from. His legs win back
-      // LEGS of the difference to the pace he wants in every tick. Work out that pace,
-      // then leave him the velocity from which the next step gives what the crowd allows.
-      const wantX = (v[0] - m.vx * (1 - LEGS)) / LEGS,
-        wantZ = (v[2] - m.vz * (1 - LEGS)) / LEGS,
-        want = Math.hypot(wantX, wantZ),
-        real = Math.min(1, 7.65 / Math.max(0.1, want)),
-        left = (Math.max(0.22, 1 - drag) - LEGS) / (1 - LEGS);
-      v[0] = wantX * real * left;
-      v[2] = wantZ * real * left;
+    const free = p.vehicle !== null || p.health <= 0 || p.swimming || p.motion?.action === 'ladder';
+    if (crush && !free) p.crush = crush;
+    else delete p.crush;
+    // Wedged between six or more, he goes where the crowd goes. It leans to and fro.
+    if (bodies >= 5 && !free && !p.motion?.ticks) {
+      const lean = s.time * 0.045 + p.id * 2;
+      v[0] += Math.max(-1, Math.min(1, pushX[k] * 0.4)) * 0.45 + Math.sin(lean) * 0.55;
+      v[2] += Math.max(-1, Math.min(1, pushZ[k] * 0.4)) * 0.45 + Math.cos(lean * 0.8) * 0.55;
     }
-    m.vx = v[0];
-    m.vz = v[2];
     // The way he is going, or else the widest gap.
     exit[k] = 0;
     if (goalX[k] || goalZ[k]) exit[k] = sectorOf(goalX[k], goalZ[k]);
@@ -214,7 +228,11 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
     out.pace = Math.min(5.2, 1 + Math.hypot(out.x, out.z) * 4);
     return;
   }
-  let radius = (long ? 2.7 : 1.75) + (place >> 3) * 0.8 + ((look >> 3) % 4) * 0.12;
+  // Once there are enough of them they come right up to him, chest to chest.
+  let around = 0;
+  for (let o = 0; o < SECTORS; o++) if (at(k, o)) around++;
+  const tight = around >= 6;
+  let radius = (tight ? (place < 7 ? 0.92 : long ? 2.5 : 1.7) : long ? 2.7 : 1.75) + (place >> 3) * 0.8 + ((look >> 3) % 4) * 0.12;
   // Somebody always leans in and back out again.
   if ((s.time + look) % 96 < 13) radius -= 0.55;
   const angle = Math.atan2(x, z) + (turn * WEDGE * 0.8);
@@ -308,14 +326,15 @@ export function unstack(g: Game) {
   for (let n = 0; n < c.count; n++) {
     const i = c.index[n];
     if (c.distance[i] > 45) break;
-    if (!a.hp[i] || a.climb[i] || b.engine[i] || a.deck[i]) continue;
+    if (c.distance[i] > 14 && (g.s.time + n) % 4) continue;
+    if (!a.hp[i] || a.climb[i] || b.engine[i] || a.deck[i] || a.rail[i]) continue;
     const u = Math.floor(b.x[i]),
       v = Math.floor(b.z[i]);
     for (let m = u - 1; m <= u + 1; m++)
       for (let o = v - 1; o <= v + 1; o++) {
         let limit = 10;
         for (let j = c.buckets[c.hash(m, o)]; j >= 0 && limit--; j = c.links[j]) {
-          if (j <= i || !a.hp[j] || a.climb[j] || b.engine[j] || Math.abs(b.y[i] - b.y[j]) > 1.2) continue;
+          if (j <= i || !a.hp[j] || a.climb[j] || b.engine[j] || a.rail[j] || Math.abs(b.y[i] - b.y[j]) > 1.2) continue;
           let dx = b.x[i] - b.x[j],
             dz = b.z[i] - b.z[j];
           const wide = ROOM + (b.flags[i] & 8 ? 0.35 : 0) + (b.flags[j] & 8 ? 0.35 : 0),
@@ -333,7 +352,7 @@ export function unstack(g: Game) {
               z = b.z[k] + dz * s;
             if (w.boxes.length || w.ground || w.lot) {
               const y = w.groundHeight(x, z, b.y[k] + 0.4);
-              if (Math.abs(y - b.y[k]) > 0.4 || w.blocked(x, y, z, 0.28, 1.66)) continue;
+              if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
               b.y[k] = y;
             }
             b.x[k] = x;
@@ -341,5 +360,45 @@ export function unstack(g: Game) {
           }
         }
       }
+  }
+}
+
+const cells = new Map<number, number>();
+/** The next man in the same square, or -1. */
+let chain = new Int32Array(0);
+/** The same for men in poses: fleeing, walking somewhere, or stopped inside another patrol. Those who sit or work were placed with care. */
+export function unstackPosed(g: Game) {
+  if (g.s.time % 6) return;
+  const a = g.s.army,
+    b = a.view,
+    w = g.world;
+  if (chain.length < b.count) chain = new Int32Array(b.id.length);
+  cells.clear();
+  for (let i = 0; i < b.count; i++) {
+    if (!a.hp[i] || a.boss[i] || a.deck[i] || b.engine[i] || a.rail[i] || a.climb[i]) continue;
+    const u = Math.floor(b.x[i] / 0.7),
+      v = Math.floor(b.z[i] / 0.7),
+      room = b.pose[i] >= 7 ? 0.55 : b.pose[i] === 3 || !b.pose[i] ? 0.3 : 0;
+    if (room)
+      for (let m = u - 1; m <= u + 1; m++)
+        for (let o = v - 1; o <= v + 1; o++)
+          for (let j = cells.get(m * 65536 + o) ?? -1, n = 6; j >= 0 && n--; j = chain[j]) {
+            if (Math.abs(b.y[i] - b.y[j]) > 1.2) continue;
+            const dx = b.x[i] - b.x[j],
+              dz = b.z[i] - b.z[j],
+              d = Math.hypot(dx, dz);
+            if (d >= room) continue;
+            const step = 0.2 / Math.max(0.05, d),
+              x = b.x[i] + (d < 0.05 ? Math.sin(i * 2.4) * 0.2 : dx * step),
+              z = b.z[i] + (d < 0.05 ? Math.cos(i * 2.4) * 0.2 : dz * step),
+              y = w.groundHeight(x, z, b.y[i] + 0.4);
+            if (Math.abs(y - b.y[i]) > 0.4 || w.blocked(x, y, z, 0.28, 1.6)) continue;
+            b.x[i] = x;
+            b.y[i] = y;
+            b.z[i] = z;
+          }
+    const key = u * 65536 + v;
+    chain[i] = cells.get(key) ?? -1;
+    cells.set(key, i);
   }
 }

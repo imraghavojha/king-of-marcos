@@ -38,7 +38,8 @@ export function solidRay(world: World | null, o: Vec3, d: Vec3, limit: number): 
   world.ray(o[0], o[1], o[2], d[0], d[1], d[2], limit);
   const wall = Math.min(world.distance, world.terrainRay(o, d, Math.min(limit, 400)));
   world.lot?.ray(o[0], o[1], o[2], d[0], d[1], d[2], wall);
-  return world.lot ? Math.min(wall, world.lot.distance) : wall;
+  const near = world.lot ? Math.min(wall, world.lot.distance) : wall;
+  return world.course && world.course.ray(o[0], o[1], o[2], d[0], d[1], d[2], near) >= 0 ? world.course.distance : near;
 }
 
 /** What the crosshair is on. Starts beside the player so nothing between the camera and the shoulder blocks the aim. */

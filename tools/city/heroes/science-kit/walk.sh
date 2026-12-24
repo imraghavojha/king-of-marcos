@@ -10,4 +10,4 @@ info = json.load(open(f"tools/city/heroes/{slug}/hero.json")); c = [world(slug, 
 print(",".join(str(round(v)) for v in (min(q[0] for q in c) - 14, min(q[2] for q in c) - 14, max(q[0] for q in c) + 14, max(q[2] for q in c) + 14)), ",".join(map(str, world(slug, p))))
 P
 ) "$@"
-GAME_ROOT=${GAME_ROOT:-/tmp/king-of-marcos-science} exec tools/heavy.sh node --experimental-strip-types --no-warnings tools/city/heroes/quad-kit/walk.ts "/tmp/$slug-places.json" "$@"
+GAME_ROOT=${GAME_ROOT:-/tmp/king-of-marcos-science} exec tools/heavy.sh node --experimental-strip-types --no-warnings tools/city/heroes/science-kit/flood.ts "/tmp/$slug-places.json" "$@"

@@ -110,7 +110,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
       let room: RoomHandle | undefined;
       if (hello.action === 'create') {
         if (rooms.size >= options.maxRooms) return refuse('busy');
-        if (hello.mission && missions.length && !missions.includes(hello.mission)) return refuse('bad-request');
+        if (hello.mission && missions.length && !missions.includes(hello.mission) && !hello.mission.startsWith('explore:')) return refuse('bad-request');
         if (!allowed(address, now, 5)) return refuse('too-many-tries');
         room = open(hello.mission ?? (missions.length && !missions.includes(DEFAULT_MISSION) ? missions[0] : DEFAULT_MISSION));
       } else {

@@ -1,16 +1,21 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { Button } from '../../../src/shared/types.ts';
+import { UNITS } from '../../../src/shared/constants.ts';
+import { wound } from '../../../src/sim/combat.ts';
+import { GATES, onRing, PADS, RING } from './camp.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { areas, bowl, doors, east, local, north, outside, south } from './places.ts';
-import { crowd, hush, please, stampede, turning, won } from './crowd.ts';
+import { clear, crowd, hush, please, stampede, turning, won } from './crowd.ts';
 import { lines } from './lines.ts';
 
 // The evening. It runs every tick, whichever act the players have walked into, and reads the world instead of a script:
 // a round is over when nobody in it is left, the evening is over when something has broken it.
 
+const CAVALRY = UNITS.indexOf('cavalry');
 const say = (ctx: MissionContext, line: Action) => ctx.act(line);
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 /** True once, when a mark is this many seconds old. */
@@ -30,6 +35,8 @@ const CAUSES: Cause[] = ['breaker', 'show', 'box', 'prisoners', 'crowd', 'champi
 export function breakOut(ctx: MissionContext, cause: Cause) {
   if (!mark(ctx, 'broken')) return;
   ctx.counters.cause = CAUSES.indexOf(cause);
+  // Broken before its time, the evening does not end. It is all let loose together, with the doors shut.
+  if ((ctx.counters.round ?? 0) < 4) ctx.counters.early = 1;
   cue(ctx, 'evening/breaks');
   cue(ctx, 'break/' + cause);
   hush(ctx, 0);
@@ -38,6 +45,7 @@ export function breakOut(ctx: MissionContext, cause: Cause) {
 }
 /** Seconds from the break to midnight. An early show does not wait for the clock. */
 const midnightAt = (ctx: MissionContext) =>
+  ctx.counters.early ? 100 :
   ({ show: 2.5, mast: 9 } as Partial<Record<Cause, number>>)[CAUSES[ctx.counters.cause]] ?? 12;
 
 // --- Below ---------------------------------------------------------------------------------------------------------
@@ -60,6 +68,12 @@ function openGate(ctx: MissionContext) {
   cue(ctx, 'gate/opens');
 }
 
+function openMouth(ctx: MissionContext) {
+  if (!mark(ctx, 'mouth')) return;
+  ctx.act({ setProp: 'mouth', active: false });
+  cue(ctx, 'mouth/opens');
+}
+
 export function below(ctx: MissionContext) {
   const c = ctx.counters;
   if (mark(ctx, 'woke')) cue(ctx, 'film/below');
@@ -68,19 +82,15 @@ export function below(ctx: MissionContext) {
   if (heard(ctx, 'bars/rattle')) c.rattles = (c.rattles ?? 0) + 1;
   // Somebody who has been through it.
   if (t > 3 && (t > 9 || ctx.near('oldHand', 4)) && mark(ctx, 'talk')) say(ctx, lines.noise);
-  if (due(ctx, 'talk/2', 'talk', 3)) say(ctx, lines.bad);
-  if (due(ctx, 'talk/3', 'talk', 6)) say(ctx, lines.long);
-  if (due(ctx, 'talk/4', 'talk', 15)) say(ctx, lines.shoes);
+  if (due(ctx, 'talk/3', 'talk', 9)) say(ctx, lines.long);
   // Above them somebody else's turn ends.
   if (c.gate === undefined && t > 31 && mark(ctx, 'walter')) {
     cue(ctx, 'below/roar');
     say(ctx, lines.walter);
   }
-  if (c.untied === undefined && c.gate === undefined && due(ctx, 'talk/5', 'talk', 27)) say(ctx, lines.edge);
   // The herald calls when he is ready, or the guard has had enough of the noise.
   if (c.gate === undefined) {
     if ((c.rattles ?? 0) >= 3) {
-      say(ctx, lines.door);
       openGate(ctx);
     } else if (t > 52) {
       say(ctx, lines.bring);
@@ -89,8 +99,11 @@ export function below(ctx: MissionContext) {
   }
   if (c.gate !== undefined && ctx.near('tunnelStart', 3.4) && mark(ctx, 'tunnel')) {
     cue(ctx, 'film/tunnel');
-    say(ctx, lines.walk);
+    cue(ctx, 'mouth/wait');
   }
+  // Twenty-six seconds in the dark behind it, with everybody else's breath. Then it goes up at once.
+  if ((since(ctx, 'tunnel') > 26 || (c.shoves ?? 0) >= 4) && c.gate !== undefined) openMouth(ctx);
+  if (heard(ctx, 'mouth/shove')) c.shoves = (c.shoves ?? 0) + 1;
   if (c.untied === undefined && ctx.players.some((p) => p.health > 0 && inTunnel(p.position))) {
     say(ctx, lines.hands);
     cue(ctx, 'hands/cut');
@@ -124,21 +137,28 @@ function prisoners(ctx: MissionContext) {
       near = true;
     }
   }
-  if (near && mark(ctx, 'met')) say(ctx, lines.out);
+  if (near) mark(ctx, 'met');
   else if (c.met === undefined && m > 14 && mark(ctx, 'said/them')) say(ctx, lines.them);
 }
 
 // --- The bowl ------------------------------------------------------------------------------------------------------
 
-const LONGEST = [0, 130, 130, 140, 170];
-const BREATH = 9;
+const LONGEST = [0, 190, 230, 200, 260];
+const BREATH = 12;
 
 /** A boy with a bucket. Nobody pays to watch the next one be short. It also keeps a checkpoint from saving a dying man. */
 function water(ctx: MissionContext) {
   const { players, kit } = host(ctx).s;
   cue(ctx, 'moment/water');
   players.forEach((p, i) => {
-    if (p.health > 0) p.health = Math.max(p.health, 85);
+    // Whoever had bled out has been carried to the side. He is pushed back in with the others.
+    if (p.health <= 0) {
+      p.position = clear(ctx, GATES[0].x - 4 - i, GATES[0].z - 1);
+      p.velocity = [0, 0, 0];
+      p.stance = 'crouch';
+      p.motion = newMotion();
+    }
+    p.health = Math.max(p.health, 85);
     kit[i].self = true;
   });
 }
@@ -162,47 +182,134 @@ function begin(ctx: MissionContext, round: number) {
     ctx.act({ checkpoint: true });
   }
   if (round === 1) {
-    say(ctx, lines.push);
     ctx.act({ group: 'r1', pose: 'join' });
     // Hungry, barefoot and holding it by the wrong end.
     stiffen(ctx, 'r1', 46);
   } else if (round === 2) {
-    say(ctx, lines.horse);
-    ctx.act({ reward: 'heal', at: bowl(24, 50) });
+    ctx.act({ reward: 'heal', at: clear(ctx, 24, 50) });
   } else if (round === 3) {
     say(ctx, lines.tower);
     cue(ctx, 'tower/rolls');
     ctx.act({ group: 'tower', pose: 'join' });
     // Green oak, and a great deal of rope.
-    stiffen(ctx, 'tower', 1100);
+    stiffen(ctx, 'tower', 2300);
     ctx.act({ spawn: { unit: 'manAtArms', at: bowl(14, -20), group: 'r3', count: 3, yaw: south, contingent: 'guild' } });
     ctx.act({ spawn: { unit: 'pavise', at: bowl(7, -23), group: 'r3', count: 2, yaw: south, contingent: 'guild' } });
-    ctx.act({ spawn: { unit: 'engineer', at: bowl(20, -25), group: 'r3', count: 3, yaw: south, contingent: 'guild' } });
-    ctx.act({ reward: 'propane', at: bowl(33, 30) });
-    ctx.act({ reward: 'poleaxe', at: bowl(30.4, 43) });
-    ctx.act({ reward: 'heal', at: bowl(31, 24) });
+    ctx.act({ spawn: { unit: 'engineer', at: bowl(20, -25), group: 'r3', count: 4, yaw: south, contingent: 'guild' } });
+    ctx.act({ reward: 'propane', at: clear(ctx, 33, 30) });
+    ctx.act({ reward: 'poleaxe', at: clear(ctx, 30.4, 43) });
+    ctx.act({ reward: 'heal', at: clear(ctx, 31, 24) });
   } else {
     say(ctx, lines.champion);
     cue(ctx, 'champion/enters');
     ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: bowl(0, 92), group: 'champion', contingent: 'household', yaw: north } });
     ctx.act({ group: 'champion', pose: 'join' });
-    stiffen(ctx, 'champion', 760);
-    ctx.act({ reward: 'heal', at: bowl(24, 34) });
-    ctx.act({ reward: 'heal', at: bowl(30, 10) });
-    ctx.act({ reward: 'crossbow', at: bowl(31.5, 47) });
+    stiffen(ctx, 'champion', 1700);
+    push(ctx, 'squires', ['manAtArms', 'spearman'], 'west');
+    ctx.act({ reward: 'heal', at: clear(ctx, 24, 34) });
+    ctx.act({ reward: 'heal', at: clear(ctx, 30, 10) });
+    ctx.act({ reward: 'crossbow', at: clear(ctx, 31.5, 47) });
   }
 }
-const DOORS: [number, number, number][] = [[0, 90, north], [-37, 7, east], [-37, 59, east], [3, -30, south]];
-function rider(ctx: MissionContext, x: number, z: number, yaw: number, i: number) {
+/** Men come through the nearest gate of the ring, never over the fence. */
+function push(ctx: MissionContext, group: string, units: UnitId[], through: 'west' | 'south' | 'north') {
+  const g = GATES.find((q) => q.name === through)!,
+    a = Math.atan2((g.z - RING.z) / RING.rz, (g.x - RING.x) / RING.rx);
+  // One more frightened man for every friend.
+  units = [...units, ...Array.from({ length: ctx.players.length - 1 }, () => 'levy' as const)];
+  units.forEach((unit, i) => {
+    const out = 5.5 + Math.floor(i / 2) * 1.4,
+      [x, z] = onRing(a + (i % 2 ? 0.05 : -0.05), out);
+    ctx.act({ spawn: { unit, at: bowl(x, z), group, yaw: east, contingent: unit === 'levy' || unit === 'penitent' ? 'pilgrims' : 'household', fixed: true } });
+  });
+}
+const DOORS: { at: [number, number]; gate: string; yaw: number }[] = [
+  { at: [2, 82], gate: 'south', yaw: north }, { at: [-34, 14], gate: 'west', yaw: east }, { at: [14, -22], gate: 'north', yaw: south }, { at: [-30, 62], gate: 'south', yaw: east },
+];
+function rider(ctx: MissionContext, i: number) {
+  const door = DOORS[i];
   cue(ctx, 'door/' + i);
-  ctx.act({ spawn: { unit: 'cavalry', at: bowl(x, z), group: 'r2', yaw, contingent: 'orsola', fixed: true } });
+  ctx.act({ spawn: { unit: 'cavalry', at: bowl(...door.at), group: 'r2', yaw: door.yaw, contingent: 'orsola', fixed: true } });
   const a = host(ctx).s.army,
     n = a.view.count - 1;
   a.hp[n] = a.max[n] = 98;
+  ctx.counters['way/' + a.view.id[n]] = GATES.findIndex((g) => g.name === door.gate);
+}
+/** They ride round and round, always the same way, and every few seconds one of them leaves the ring and comes through. */
+function circling(ctx: MissionContext) {
+  const g = host(ctx),
+    c = ctx.counters,
+    a = g.s.army,
+    v = a.view,
+    group = a.groups.indexOf('r2');
+  if (group < 0 || c.balk) return;
+  let n = 0,
+    turn = 0;
+  const alive: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0) alive.push(i);
+  if (ctx.tick >= (c.pass ?? 0) && alive.length) {
+    // The horn is for the crowd. It is also the only warning there is.
+    c.pass = ctx.tick + 30 * Math.max(3.4, 8 - alive.length);
+    turn = alive[(c.passes = (c.passes ?? 0) + 1) % alive.length];
+    c.charger = v.id[turn];
+    c.charge = ctx.tick + 32;
+    cue(ctx, 'rider/horn');
+  }
+  for (const i of alive) {
+    n++;
+    const key = 'way/' + v.id[i],
+      way = c[key];
+    const go = (x: number, z: number) => {
+      const [X, , Z] = bowl(x, z);
+      a.orders[i] = 2;
+      a.turnX[i] = X;
+      a.turnZ[i] = Z;
+    };
+    const [x, , z] = local([v.x[i], 0, v.z[i]]);
+    if (way !== undefined && way >= 0) {
+      // First through the gate, then inside it.
+      const gate = GATES[way],
+        inside = Math.hypot((x - RING.x) / RING.rx, (z - RING.z) / RING.rz) < 0.9;
+      if (inside) c[key] = -1;
+      else go(gate.x + (RING.x - gate.x) * 0.28, gate.z + (RING.z - gate.z) * 0.28);
+      continue;
+    }
+    // One of them has been told to go. He is the ordinary horseman until he is past.
+    if (c.charger === v.id[i] && ctx.tick >= c.charge) {
+      if (ctx.tick < c.charge + 110) continue;
+      delete c.charger;
+    }
+    const at = Math.atan2((z - RING.z) / RING.rz, (x - RING.x) / RING.rx) + 0.42,
+      lane = 0.76 - (n % 3) * 0.07;
+    go(RING.x + Math.cos(at) * RING.rx * lane, RING.z + Math.sin(at) * RING.rz * lane);
+  }
+}
+/** A lineman's pad held up by somebody who is not afraid of it. A horse is. */
+function pads(ctx: MissionContext) {
+  const g = host(ctx),
+    c = ctx.counters,
+    a = g.s.army,
+    v = a.view;
+  PADS.forEach(([x, z], k) => {
+    const at = bowl(x, z),
+      who = ctx.players.findIndex((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 1.9),
+      up = who >= 0 && !!(g.s.kit[who].frame.buttons & (Button.use | Button.crouch));
+    if (up !== !!c['pad/' + k]) {
+      if (up) c['pad/' + k] = 1;
+      else delete c['pad/' + k];
+      cue(ctx, (up ? 'pad/up' : 'pad/down') + k);
+    }
+    if (!up) return;
+    for (let i = 0; i < v.count; i++) {
+      if (!(a.hp[i] > 0) || !(v.flags[i] & 8 || v.unit[i] === CAVALRY) || Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 3.1) continue;
+      cue(ctx, 'pad/hit' + k);
+      wound(g, i, a.boss[i] ? 120 : a.hp[i], [Math.sin(v.yaw[i]) * -6, 6, Math.cos(v.yaw[i]) * -6], 'crush');
+    }
+  });
 }
 
 /** Drain covers in the turf. The Guild has a dog and six metres of chain under each. */
-export const COVERS: [number, number][] = [[17, 12], [21, 44], [8, 62], [-14, 18], [-13, 48], [24, -8]];
+export const COVERS: [number, number][] = [[17, 14], [22, 41], [8, 49], [-2, 24], [0, 39], [25, 26]];
 const CHAIN = 6;
 function trapdoors(ctx: MissionContext) {
   const c = ctx.counters,
@@ -235,7 +342,7 @@ function trapdoors(ctx: MissionContext) {
     delete c.cover;
     return;
   }
-  if (t < 24 + (c.covers ?? 0) * 22 || (c.covers ?? 0) >= 4) return;
+  if (t < 24 + (c.covers ?? 0) * 22 || (c.covers ?? 0) >= 6) return;
   const p = ctx.players.find((q) => q.health > 0);
   if (!p) return;
   // Always the one he is not looking at, and never one that is already open.
@@ -254,41 +361,53 @@ function trapdoors(ctx: MissionContext) {
   c.coverAt = ctx.tick + 32;
   c['open/' + best] = 1;
   cue(ctx, 'cover/' + best);
-  if (mark(ctx, 'said/floor')) say(ctx, lines.floor);
 }
 
 function finished(ctx: MissionContext, round: number): boolean {
-  const t = since(ctx, 'r' + round);
+  const t = since(ctx, 'r' + round),
+    c = ctx.counters;
   // Nobody has to win it. Somebody who has already lost it once has to stand it for half as long.
   if (t > LONGEST[round] * (host(ctx).s.director.recovering ? 0.5 : 1)) return true;
   if (round === 1) {
-    if ((t > 24 || (t > 3 && ctx.alive('r1') <= 1)) && mark(ctx, 'r1/b')) {
-      men(ctx, 'penitent', bowl(-38, 52), 'r1', 2);
-      men(ctx, 'levy', bowl(-38, 3), 'r1', 2);
-      ctx.act({ signal: 'gate/west' });
+    // Four pushes from different gates, each made of something else, then one man who asks.
+    const few = ctx.players.length;
+    for (const [k, late] of [[1, 30], [2, 62], [3, 96]] as const) {
+      const before = k === 1 ? 'r1' : 'r1/' + (k - 1);
+      if (c['r1/' + k] !== undefined || since(ctx, before) < 4 || (t < late && ctx.alive('r1') > few)) continue;
+      if (k === 1) push(ctx, 'r1', ['penitent', 'levy', 'penitent'], 'west');
+      else if (k === 2) push(ctx, 'r1', ['levy', 'spearman', 'levy', 'levy'], 'south');
+      else push(ctx, 'r1', ['netter', 'manAtArms', 'penitent'], 'north');
+      mark(ctx, 'r1/' + k);
+      cue(ctx, 'gate/west');
+      break;
     }
-    if (((since(ctx, 'r1/b') > 5 && ctx.alive('r1') === 0) || t > 62) && mark(ctx, 'r1/c')) {
-      ctx.act({ spawn: { unit: 'duelist', at: bowl(-6, 27), group: 'r1', yaw: east, contingent: 'household', fixed: true } });
+    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 135) && mark(ctx, 'r1/c')) {
+      const [x, z] = [-4, 26];
+      ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'r1', yaw: east, contingent: 'household', fixed: true } });
       say(ctx, lines.duel);
     }
     return since(ctx, 'r1/c') > 3 && ctx.alive('r1') === 0;
   }
   if (round === 2) {
-    if (due(ctx, 'said/wheels', 'r2', 7)) say(ctx, lines.wheels);
+    if (due(ctx, 'said/wheels', 'r2', 38) && !ctx.players.some((p) => p.vehicle !== null)) say(ctx, lines.wheels);
     // Out of the dark on every side, a second apart. Nobody knows where to look.
-    DOORS.forEach(([x, z, yaw], i) => {
-      const more = ctx.players.length > 1 ? i < 4 : i < 2;
-      if (more && t >= i && mark(ctx, 'r2/door' + i)) rider(ctx, x, z, yaw, i);
-      if (since(ctx, 'r2/b') >= i && since(ctx, 'r2/b') < i + 2 && i > 1 && mark(ctx, 'r2/again' + i)) rider(ctx, x, z, yaw, i);
-    });
-    if ((t > 34 || (t > 4 && ctx.alive('r2') <= ctx.players.length)) && mark(ctx, 'r2/b')) {
-      say(ctx, lines.more);
-      ctx.act({ spawn: { unit: 'dog', at: bowl(-34, 52), group: 'r2', count: 2, yaw: east, contingent: 'orsola' } });
+    const more = Math.floor(ctx.players.length / 2);
+    for (const [k, late, n] of [[0, 0, 3 + more], [1, 62, 3 + more], [2, 126, 4 + more]] as const) {
+      const key = 'r2/w' + k;
+      if (k && c[key] === undefined && since(ctx, 'r2/w' + (k - 1)) > n + 4 && (t > late || ctx.alive('r2') <= 1)) {
+        mark(ctx, key);
+        if (k === 2) push(ctx, 'r2/dogs', ['dog', 'dog'], 'west');
+      } else if (!k) mark(ctx, key);
+      const age = since(ctx, key);
+      for (let i = 0; i < n; i++) if (age >= i && age < i + 2 && mark(ctx, key + '/' + i)) rider(ctx, (i + k) % DOORS.length);
     }
-    return since(ctx, 'r2/b') > 5 && ctx.alive('r2') === 0;
+    circling(ctx);
+    return since(ctx, 'r2/w2') > 7 && ctx.alive('r2') === 0;
   }
   if (round === 3) {
-    if (due(ctx, 'said/foot', 'r3', 16) && ctx.alive('tower')) say(ctx, lines.foot);
+    if (t > 40 && mark(ctx, 'r3/b')) push(ctx, 'r3', ['climber', 'climber', 'crossbowman'], 'north');
+    if (t > 85 && mark(ctx, 'r3/c')) push(ctx, 'r3', ['siphoneer', 'manAtArms', 'manAtArms'], 'west');
+    if (due(ctx, 'said/foot', 'r3', 48) && ctx.alive('tower')) say(ctx, lines.foot);
     return ctx.counters['tower/down'] !== undefined && since(ctx, 'tower/down') > 4;
   }
   return champion(ctx);
@@ -354,19 +473,18 @@ function champion(ctx: MissionContext): boolean {
     }
     return since(ctx, 'champion/dead') > 5;
   }
-  if (him.role === 'mounted' && him.health < 430 && mark(ctx, 'champion/foot')) {
+  if (him.role === 'mounted' && him.health < 950 && mark(ctx, 'champion/foot')) {
     ctx.act({ boss: 'champion', role: 'foot' });
     cue(ctx, 'champion/foot');
     say(ctx, lines.onFoot);
   }
-  if (him.health < 170 && mark(ctx, 'yield')) {
+  if (him.health < 270 && mark(ctx, 'yield')) {
     if (him.role === 'mounted') ctx.act({ boss: 'champion', role: 'foot' });
     ctx.act({ group: 'champion', pose: 'sit' });
     cue(ctx, 'moment/yield');
     say(ctx, lines.yield);
     hush(ctx, 11);
   }
-  if (due(ctx, 'said/ask', 'yield', 3.4)) say(ctx, lines.ask);
   if (due(ctx, 'spared', 'yield', 11)) {
     ctx.act({ group: 'champion', pose: 'guard' });
     cue(ctx, 'champion/spared');
@@ -493,12 +611,12 @@ export function field(ctx: MissionContext) {
   if (mark(ctx, 'field')) {
     untie(ctx);
     openGate(ctx);
+    openMouth(ctx);
     cue(ctx, 'stadium/cheer');
     cue(ctx, 'crowd/roar');
   }
   hiding(ctx);
   if (due(ctx, 'said/hear', 'field', 9)) say(ctx, lines.hear);
-  if (due(ctx, 'said/law', 'field', 13)) say(ctx, lines.law);
   // Rounds begin with a checkpoint, so somebody has to be standing.
   if (!ctx.players.some((p) => p.health > 0)) return;
   const round = c.round ?? 0,
@@ -536,11 +654,12 @@ function breaking(ctx: MissionContext) {
     cue(ctx, 'stadium/dark');
     ctx.act({ send: ['lantern', 'lantern', 'lantern'], from: 'westDoorA', contingent: 'lantern', group: 'lanterns' });
   }
-  if (cause !== 'show' && at - t < 10.1 && t < at && mark(ctx, 'countdown')) {
+  if (at - t < 10.1 && t < at && mark(ctx, 'countdown')) {
     cue(ctx, 'stadium/countdown');
     if (cause !== 'breaker') say(ctx, lines.count);
   }
   if (cause === 'mast' && mark(ctx, 'mast')) fell(ctx);
+  if (c.early) loose(ctx, t, cause);
   if (t >= at && mark(ctx, 'midnight')) {
     ctx.act({ weather: 'clear', hour: 0 });
     cue(ctx, 'stadium/salvo');
@@ -552,7 +671,8 @@ function breaking(ctx: MissionContext) {
   }
   const m = since(ctx, 'midnight');
   if (m >= 0) stampede(ctx, m);
-  if (m > 3 && mark(ctx, 'mast')) fell(ctx);
+  // It waits for somebody to be looking, though not for ever.
+  if (((m > 2 && ctx.looks(bowl(-73, 68, 30), 200)) || m > 9) && mark(ctx, 'mast')) fell(ctx);
   // It takes a while for thirty-eight metres of steel to make up its mind.
   const down = since(ctx, 'mast');
   MAST.forEach(([x, z, y], i) => {
@@ -563,11 +683,47 @@ function breaking(ctx: MissionContext) {
     if (!i) cue(ctx, 'mast/lands');
   });
   if (cause !== 'breaker' && down > 2.7 && mark(ctx, 'dark')) cue(ctx, 'stadium/dark');
-  if (due(ctx, 'said/south', 'met', 5)) say(ctx, lines.south);
+}
+const GRILLES = [['grilleA', 42.4, -6], ['grilleB', 42.4, 46], ['grilleS', 0, 88.4]] as const;
+/** The worst version of the evening: every fight that had not been fought, at once, with the gates down. */
+function loose(ctx: MissionContext, t: number, cause: Cause) {
+  const c = ctx.counters;
+  if (cause === 'show' && t > 2.5 && mark(ctx, 'show')) {
+    cue(ctx, 'stadium/salvo');
+    ctx.act({ blast: 'rockets', radius: 6, kind: 'firework', damage: 120 });
+  }
+  for (const [id, x, z] of GRILLES) {
+    const at = bowl(x, z);
+    // Never on top of anybody.
+    if (c['shut/' + id] === undefined && t > 1.5 && !ctx.near(at, 2.6) && mark(ctx, 'shut/' + id)) {
+      ctx.act({ setProp: id, active: true });
+      cue(ctx, 'grille/falls');
+    }
+  }
+  const fought = c.round ?? 0;
+  if (t > 4 && fought < 2) {
+    for (let i = 0; i < 4; i++) if (t > 4 + i && mark(ctx, 'loose/r' + i)) rider(ctx, i);
+  }
+  if (t > 16 && c['tower/down'] === undefined && fought < 3 && mark(ctx, 'loose/tower')) {
+    ctx.act({ group: 'tower', pose: 'join' });
+    stiffen(ctx, 'tower', 1700);
+    push(ctx, 'r3', ['manAtArms', 'crossbowman', 'manAtArms'], 'north');
+    cue(ctx, 'tower/rolls');
+  }
+  if (t > 30 && c.r4 === undefined && mark(ctx, 'loose/champion')) {
+    ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: bowl(2, 82), group: 'champion', contingent: 'household', yaw: north } });
+    ctx.act({ group: 'champion', pose: 'join' });
+    stiffen(ctx, 'champion', 900);
+    cue(ctx, 'champion/enters');
+  }
+  // Men with lamps, who like the dark, and always from the side with nobody on it.
+  const party = Math.floor((t - 10) / 20);
+  if (party >= 0 && party < 8 && mark(ctx, 'loose/l' + party))
+    push(ctx, 'lanterns', party % 2 ? ['lantern', 'penitent', 'manAtArms'] : ['lantern', 'lantern', 'spearman'], (['west', 'south', 'north'] as const)[party % 3]);
+  if (t < 100) circling(ctx);
 }
 function fell(ctx: MissionContext) {
   cue(ctx, 'mast/falls');
-  say(ctx, lines.mast);
   const g = host(ctx),
     building = g.world.boxes.find((b) => Math.hypot(b.panel.center[0] - bowl(-73, 68)[0], b.panel.center[2] - bowl(-73, 68)[2]) < 1.2 && b.panel.center[1] > 0);
   if (building) ctx.act({ collapse: building.b, panels: [building.id] });
@@ -590,7 +746,7 @@ function strays(ctx: MissionContext) {
     return;
   }
   c.strayed = (c.strayed ?? 0) + 1;
-  if (mark(ctx, 'said/gone')) say(ctx, lines.gone);
+  mark(ctx, 'said/gone');
   // Every party that comes is bigger than the last one.
   if (c.strayed % 660 === 45) {
     const n = Math.floor(c.strayed / 660),
@@ -645,14 +801,31 @@ export function evening(ctx: MissionContext) {
     strays(ctx);
   }
   count(ctx);
+  clock(ctx);
   prisoners(ctx);
   tricks(ctx);
+  pads(ctx);
   trapdoors(ctx);
   tower(ctx);
   king(ctx);
   crowd(ctx, (c.round ?? 0) > 0 && c['over/' + c.round] === undefined && c.yield === undefined);
   if (turning(ctx)) breakOut(ctx, 'crowd');
   breaking(ctx);
+}
+/** 23:41 when they wake, midnight at midnight. In between it runs as fast as the evening does. */
+function clock(ctx: MissionContext) {
+  const c = ctx.counters,
+    s = host(ctx).s;
+  if (c.midnight !== undefined || ctx.tick % 30) return;
+  const round = c.round ?? 0,
+    from = [0, 0.12, 0.34, 0.58, 0.78, 0.97],
+    done = c['over/' + round] !== undefined ? 1 : round ? Math.min(1, since(ctx, 'r' + round) / LONGEST[round]) : Math.min(1, ctx.tick / 30 / 110);
+  let at = from[round] + (from[round + 1] - from[round]) * done;
+  if (c.broken !== undefined) {
+    c.clock ??= at;
+    at = c.clock + (0.98 - c.clock) * Math.min(1, since(ctx, 'broken') / Math.max(1, midnightAt(ctx) - 10));
+  }
+  s.hour = 23.69 + 0.309 * at;
 }
 function standing(ctx: MissionContext) {
   const c = ctx.counters;
@@ -669,8 +842,8 @@ export function leaving(ctx: MissionContext) {
   if (!mark(ctx, 'leaving')) return;
   untie(ctx);
   // The rounds nobody fought are waiting at the doors.
-  if (c.r2 === undefined) ctx.act({ send: ['cavalry', 'cavalry'], from: 'northYard', contingent: 'orsola', horn: true });
-  if (c.r4 === undefined)
+  if (c.r2 === undefined && c['loose/r0'] === undefined) ctx.act({ send: ['cavalry', 'cavalry'], from: 'northYard', contingent: 'orsola', horn: true });
+  if (c.r4 === undefined && c['loose/champion'] === undefined)
     ctx.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: bowl(16, 158, 0), group: 'champion', contingent: 'household', yaw: north } });
 }
 /** Of the ten who were locked up, how many are out with somebody or right behind him. */

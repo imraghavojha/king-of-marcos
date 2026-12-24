@@ -86,6 +86,9 @@ export class Columns {
     }
     const terrain = w.threshold(x, z, w.ground?.heightAt(x, z) ?? 0);
     if (terrain <= base + 0.2) this.candidates[nf++] = terrain;
+    // Below a bridge there is a second floor: the road it crosses.
+    const road = w.ground?.heightAt(x, z, 'ground') ?? terrain;
+    if (road < terrain - 2.4 && road <= base + 0.2 && nf < 255) this.candidates[nf++] = road;
     let n = 0;
     next: for (let j = 0; j < nf && n < levels; j++) {
       const y = this.candidates[j];

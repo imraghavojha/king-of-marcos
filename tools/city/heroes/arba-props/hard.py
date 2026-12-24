@@ -28,7 +28,9 @@ def front(k, x0, x1, z0, z1, y, mat=FRONT, pull=None, m=None):
     g, w = 0.0015, 0.056 if z1 - z0 > 0.25 else 0.036
     x0, x1, z0, z1 = x0 + g, x1 - g, z0 + g, z1 - g
     # The sunken field ends where the frame begins, so its corners are not darkened by the frame.
-    k.box((x0 + w - 0.001, y, z0 + w - 0.001), (x1 - w + 0.001, y + 0.012, z1 - w + 0.001), mat, 0.0, 1, m)
+    a, b, c, d = x0 + w, z0 + w, x1 - w, z1 - w
+    q = min(0.03, (d - b) * 0.3)
+    k.raw([(x, y + 0.012, z) for e in (0, q) for x, z in ((a + e, b + e), (c - e, b + e), (c - e, d - e), (a + e, d - e))], [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0), (4, 7, 6, 5)], mat, None, m)
     for a, b, c, d in ((x0, z0, x0 + w, z1), (x1 - w, z0, x1, z1), (x0 + w, z0, x1 - w, z0 + w), (x0 + w, z1 - w, x1 - w, z1)):
         k.box((a, y, b), (c, y + 0.02, d), mat, 0.0025, 2, m)
     if pull == "top":
@@ -436,7 +438,7 @@ def sauces(k):
         m = at(-0.12 + i * 0.075, 0.05 + r.uniform(0, 0.02), 0, rz=r.uniform(-20, 20))
         k.lathe([(q * 0.9, 0), (q, 0.006), (q, h * 0.62), (q * 0.5, h * 0.86), (q * 0.42, h)], c, 16, m)
         k.lathe([(q * 0.48, h - 0.012), (q * 0.44, h + 0.018), (q * 0.12, h + 0.036), (0.001, h + 0.036)], cap, 14, m)
-        k.sheet(q * 1.25, h * 0.32, f"card:sauce_{i}", m @ T((0, q * 0.99, h * 0.18)), -q * 0.22 + 0.004, 4)
+        k.sheet(q * 1.2, h * 0.32, f"card:sauce_{i}", m @ T((0, q * 0.81, h * 0.18)), q * 0.215, 6)
 
 
 @piece
@@ -820,12 +822,15 @@ def tv_bench(k):
             k.rod((x, y, 0), (x, y, 0.1), 0.013, BLACK, 10, 0.017)
 
 
-@piece
-def tv(k):
+PIECES["tv"] = lambda k: tv(k, "card:tv_news!2.4&small")
+PIECES["tv_dark"] = lambda k: tv(k, "card:screen_off")
+
+
+def tv(k, picture):
     """55 inch on two feet. The picture: 1.21 x 0.68 m, lower edge 0.075 m up, 0.0825 m from the wall side."""
     k.box((-0.615, 0.055, 0.06), (0.615, 0.081, 0.765), "flat#121316", 0.004, 3)
     k.box((-0.3, 0.02, 0.10), (0.3, 0.058, 0.42), "flat#1a1b1e", 0.02, 3)
-    k.sheet(1.21, 0.68, "card:tv_news!2.4&small", at(0, 0.0825, 0.075))
+    k.sheet(1.21, 0.68, picture, at(0, 0.0825, 0.075))
     for x in (-0.45, 0.45):
         k.tube([(x, -0.06, 0.006), (x, 0.05, 0.07), (x, 0.20, 0.006)], 0.007, DARK, 6, 1)
     k.tube([(0.1, 0.03, 0.15), (0.2, 0.0, 0.02), (0.34, -0.03, -0.06), (0.30, -0.035, -0.32)], 0.004, BLACK, 5, 4)
@@ -949,13 +954,19 @@ def photos_wall(k):
         k.box((x - 0.004, 0.004, z - 0.022), (x + 0.004, 0.015, z + 0.012), OAK, 0.0015, 1)
 
 
-@piece
-def fridge_papers(k):
-    """On a fridge door 0.8 m wide: notes, a bill, a menu, a photograph."""
+NOTES = (("note_0", 0.076, 0.076, -0.12, 1.45), ("note_1", 0.076, 0.076, -0.03, 1.50), ("note_2", 0.076, 0.076, 0.24, 1.42), ("bill", 0.16, 0.21, 0.10, 1.36), ("photo_2", 0.088, 0.107, 0.27, 1.55), ("menu", 0.12, 0.24, -0.22, 0.86), ("exam", 0.18, 0.23, 0.08, 0.80), ("photo_5", 0.088, 0.107, -0.06, 0.66))
+
+
+def fridge_papers(k, rows):
     r = random.Random(6)
-    for i, (n, w, h, x, z) in enumerate((("note_0", 0.076, 0.076, -0.12, 1.45), ("note_1", 0.076, 0.076, -0.03, 1.50), ("note_2", 0.076, 0.076, 0.24, 1.42), ("bill", 0.16, 0.21, 0.10, 1.36), ("menu", 0.12, 0.24, -0.27, 0.86), ("photo_2", 0.088, 0.107, 0.27, 1.55), ("exam", 0.18, 0.23, 0.05, 0.80))):
+    for i, (n, w, h, x, z) in enumerate(rows):
         k.sheet(w, h, f"card:{n}", at(x, 0.001, z, ry=r.uniform(-6, 6)), 0.002, 3, 0.012)
         k.lathe([(0.011, 0), (0.010, 0.006), (0.001, 0.0065)], ["flat#c0392b", "flat#2f6db0", "flat#d8b13a", "flat#2f8a4c"][i % 4], 12, at(x, 0.003, z + h - 0.012, rx=-90))
+
+
+PIECES["fridge_papers"] = lambda k: fridge_papers(k, NOTES)
+PIECES["fridge_papers_top"] = lambda k: fridge_papers(k, NOTES[:5])
+PIECES["fridge_papers_low"] = lambda k: fridge_papers(k, NOTES[5:])
 
 
 @piece
@@ -1047,15 +1058,18 @@ def washer(k):
     k.box((-0.30, 0.698, 0.06), (0.30, 0.704, 0.14), "flat#d5d3cb", 0.004)
 
 
-@piece
-def dryer(k):
-    """Stands on its own feet. The running one gets a lamp and turning clothes from the stage."""
+PIECES["dryer"] = lambda k: dryer(k, False)
+PIECES["dryer_on"] = lambda k: dryer(k, True)
+
+
+def dryer(k, on):
+    """The drum is open to the room. The running one counts down."""
     k.box((-0.34, 0, 0.02), (0.34, 0.72, 0.98), ENAMEL, 0.012, 3)
     k.box((-0.335, 0.715, 0.82), (0.335, 0.732, 0.97), "flat#3a3f46", 0.006)
-    k.sheet(0.62, 0.12, "card:dryer_panel!0.4", at(0, 0.7328, 0.835))
-    k.lathe([(0.24, 0), (0.24, 0.016), (0.21, 0.03), (0.185, 0.02), (0.182, -0.25), (0.001, -0.25)], "brushed#a9abaa&0.3", 34, at(0, 0.72, 0.46, rx=-90))
+    k.sheet(0.62, 0.12, "card:dryer_panel!0.4" if on else "card:dryer_idle!0.15", at(0, 0.7328, 0.835))
+    k.lathe([(0.24, 0), (0.24, 0.016), (0.21, 0.03), (0.185, 0.02), (0.182, -0.25), (0.001, -0.25)], "brushed#a9abaa&0.3", 34, at(0, 0.72, 0.46, rx=-90), caps=False)
     r = random.Random(5)
-    for i in range(6):
+    for i in range(6 if on else 0):
         a, q = r.uniform(0, 6.28), r.uniform(0.02, 0.11)
         k.cushion((-0.07, -0.05, -0.05), (0.07, 0.05, 0.05), ["cotton#c9c4b8", "denim#4a6486", "terry#b8803a", "cotton#8b2f33"][i % 4], 0.8, 0, i, (5, 5, 4), 0.02, m=at(q * math.cos(a), 0.58, 0.43 + q * math.sin(a) * 0.7, r.uniform(0, 360), r.uniform(0, 90)))
 

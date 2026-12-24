@@ -11,7 +11,7 @@ CLEAR = 2.85
 def corridors(b):
     """Every flat's door with what its people leave outside it, and what hangs between the windows."""
     for s in range(b.levels):
-        d = {w: Dress(b, f"corridor {s} {w}", s).room(near=0.75) for w in "nsew"}
+        d = {w: Dress(b, f"corridor {s} {w}", s).room(False, near=0.75) for w in "nsew"}
         for n, ((_, side, _k), (x, y)) in enumerate(sorted(((k, v) for k, v in b.doors.items() if k[0] == s), key=str)):
             r = random.Random(f"{b.info['slug']}{s}{side}{x:.1f}")
             if side in (-1, 1):
@@ -63,6 +63,45 @@ def corridors(b):
             q.ceiling("smoke_alarm", -8.5, side * 9.65)
             q.ceiling("smoke_alarm", 13.0, side * 9.65)
             q.wall("fire_alarm", side * -9.4, side * 8.45, R["down"] if side < 0 else R["up"], 1.35)
+        # The long walls between the doors
+        for side in (-1, 1):
+            q, y, face = d["n" if side < 0 else "s"], side * (b.cor[side] - 0.075), R["up"] if side < 0 else R["down"]
+            hall = b.halls[0 if side < 0 else 1]
+            doors = [x for (s_, sd, _k), (x, _) in b.doors.items() if s_ == s and sd == side]
+            x, i = -22.6, s * 3 + (side > 0)
+            while x < 22.6:
+                free = min([abs(x - v) for v in doors] + [99]) > 1.75 and not (hall[0] - 0.7 < x < hall[1] + 0.7) and abs(x) < 23
+                if free:
+                    k = i % 9
+                    i += 1
+                    if k in (0, 4, 7):
+                        q.wall(("framed_river", "framed_space", "framed_plants")[(i + s) % 3], x, y, face, 0.12)
+                    elif k == 1:
+                        m = q.put("shoe_bench", x, y, face)
+                        m.add(r.choice(("sneakers_a", "sneakers_c")), -0.2, 0.0, 0.182, depth="small")
+                        m.add("boots", 0.22, 0.0, 0.182, depth="small")
+                        m.add(r.choice(("backpack_slump", "basket_full", "parcel_small")), 0.1, 0.05, 0.437)
+                    elif k == 2:
+                        q.wall("notice_board", x, y, face)
+                    elif k == 3:
+                        q.put("potted_plant_01" if r.random() < 0.5 else "potted_plant_02", x, y - side * 0.36, r.uniform(0, 6), scale=0.85, depth="big")
+                        q.wall("framed_space", x + 0.75, y, face, 0.12)
+                    elif k == 5:
+                        q.put("mattress_leaning" if s != 1 else "bike_rust", x, y - side * (0.0 if s != 1 else 0.3), face if s != 1 else R["right"], depth="big")
+                    elif k == 6:
+                        for u in range(3):
+                            q.put("cardboard_box_01", x - 0.45 + u * 0.42, y - side * 0.28, face + r.uniform(-0.2, 0.2) + 1.57, z=0.0)
+                        q.put("cardboard_box_01", x - 0.2, y - side * 0.28, face + 1.4, z=0.335, scale=0.9)
+                    elif k == 8:
+                        q.wall("outlet", x, y, face)
+                        q.wall("thermostat", x + 0.4, y, face)
+                    q.wall("conduit", x, y, face, CLEAR, depth="small")
+                    if i % 3 == 0:
+                        q.wall("vent", x + 1.0, y, face, 2.5, depth="small")
+                x += 1.9 if free else 0.6
+        q = d["n"]
+        q.ceiling("sign_stairs", 1.9, -9.65, turn=math.pi / 2)
+        q.ceiling("sign_stairs", 11.6, -9.65, turn=math.pi / 2)
         d["n"].put("flyer", r.uniform(-15, 2), -9.4, r.uniform(0, 6), depth="small")
 
 
@@ -76,13 +115,19 @@ def stair_halls(b):
         FROM_LEFT, FROM_RIGHT, FROM_BACK = across - math.pi / 2, across + math.pi / 2, out - math.pi / 2
         for s in range(b.levels):
             r = random.Random(f"{b.info['slug']}{k}{s}hall")
-            d = Dress(b, f"stairs {k}.{s}", s).room(near=0.8)
+            d = Dress(b, f"stairs {k}.{s}", s).room(near=0.6)
             wall = lambda name, u, v, face, z=0.0, **kw: d.wall(name, *at(u, v), face, z, **kw)
             put = lambda name, u, v, face, **kw: d.put(name, *at(u, v), face, **kw)
             left = 0.09
             wall("notice_board" if s in (0, 2) else "framed_river", left, 3.3, FROM_LEFT)
+            if s == 0:
+                wall("mailboxes", left, 7.0, FROM_LEFT, depth="big")
             wall("extinguisher_box", left, 5.2, FROM_LEFT)
             wall("switch", left, 0.6, FROM_LEFT)
+            wall("framed_plants" if s % 2 else "framed_space", left, 1.75, FROM_LEFT, 0.1)
+            for v in (2.4, 4.4, 6.4):
+                wall("conduit", left, v, FROM_LEFT, CLEAR)
+            wall("vent", left, 8.4, FROM_LEFT, 2.5)
             put("leaves", left + 0.02, depth - 0.12, FROM_LEFT, depth="small")
             put("flyer", 1.3, 4.2 + s * 0.6, r.uniform(0, 6), depth="small")
             if s and s % 2 == k % 2:
@@ -97,6 +142,11 @@ def stair_halls(b):
                 put("airer" if s == 1 else "plastic_monobloc_chair_01", mid - 0.6, back + 0.95, FROM_BACK + r.uniform(-0.4, 0.4), depth="big")
                 put("plastic_monobloc_chair_01" if s == 2 else "folding_wooden_stool", mid + 0.7, back + 0.8, FROM_BACK + r.uniform(-0.6, 0.6), depth="big")
                 put("grill" if s != 2 else "small_lpg_tank", W - 0.75, back + 0.62, r.uniform(0, 6), depth="big")
+                wall("framed_river", mid + 0.4, back - 0.01, FROM_BACK, 0.05)
+                wall("conduit", mid, back - 0.01, FROM_BACK, CLEAR)
+                wall("power_box_01", P + 0.55, back - 0.01, FROM_BACK, 1.25)
+                put("shoe_bench", P + 1.55, back, FROM_BACK).add("pot_dead", 0.25, 0.17, 0.437, scale=0.8)
+                put("umbrella", W - 0.6, back + 1.5, 2.0, tint="#2d5a54")
                 put("ashtray", mid + 0.1, depth - 0.42, 0.0, depth="small")
                 put("bottle_beer", mid + 0.3, depth - 0.36, 0.0, depth="small")
                 put("bottle_beer", mid + 0.42, depth - 0.42, 2.0, depth="small")
@@ -134,14 +184,8 @@ def laundry(b, light):
     M = b.line(-15.7, 1)
     z0, z1 = 0.0, CLEAR
     a, c = (X0, M), (X1, M)
-    b.part("laundry.m", a, c, z0, z1, s, [(b.door_spot(a, c, 8.0, 1.05, 0.12), 1.05, 2.1)], "drywall#d5d2ca")
-    d = Dress(b, "laundry", s).room()
-    from dress import paint
-    walls = [n for n, p in b.panels.items() if p["storey"] == 0 and p["kind"] == "partition" and p["size"][1] > 2]
-    paint(d, [n for n in walls if n.startswith("laundry.m")], "wallpaint#c9cfc8")
-    paint(d, [n for n in walls if n.startswith("p0.-1.-56.")], "wallpaint#c9cfc8", (-1,))
-    paint(d, [n for n in walls if n.startswith("p0.-1.34.")], "wallpaint#c9cfc8", (1,))
-    paint(d, [n for n in walls if n.startswith("h0.-1.0.") and -5.7 < b.panels[n]["centre"].x < 3.4], "wallpaint#c9cfc8", (-1,))
+    b.part("laundry.m", a, c, z0, z1, s, [(b.door_spot(a, c, 8.0, 1.05, 0.12), 1.05, 2.1)], "drywall#c9cfc8")
+    d = Dress(b, "laundry", s).room(False, flat="laundry", bounds=(-5.6, -15.7, 3.4, -10.8))
     from lib import M as Mesh
     m = Mesh()
     m.poly([(X0, M + 0.06, 0.008), (X1, M + 0.06, 0.008), (X1, N, 0.008), (X0, N, 0.008)], "tileFloor#b9b6ab@0.5")
@@ -156,7 +200,7 @@ def laundry(b, light):
         if i == 3:
             w.add("basket_full", 0.0, 0.14, 0.962, turn=5)
     for i, x in enumerate((-1.6, -0.9, -0.2, 0.5)):
-        q = d.put("dryer", x, W, R["up"], solid=(0.68, 0.74, 0.98), label=f"dryer {i}")
+        q = d.put("dryer_on" if i == 1 else "dryer", x, W, R["up"], solid=(0.68, 0.74, 0.98), label=f"dryer {i}")
         if i == 2:
             q.add("book_open", 0.05, 0.25, 0.982, turn=20, depth="small")
         if i == 3:
@@ -165,7 +209,7 @@ def laundry(b, light):
     d.wall("notice_single", -2.3, W, R["up"], 0.1)
     b.lamp(-0.9, W + 0.98, 0.52, 95, 0xffb870, 6.5, b.floor_at(-0.9, W + 1, s), False)
     b.lamp(-0.9, W + 1.1, 1.9, 60, 0xffc98a, 6.0, b.floor_at(-0.9, W + 1, s), False)
-    t = d.put("fold_table", X1, -13.4, R["left"], solid=(1.6, 0.7, 0.9), label="fold table")
+    t = d.put("fold_table", X1, -13.4, R["left"], solid=(1.6, 0.7, 0.9), label="sorting table")
     t.add("folded_stack", -0.5, 0.28, 0.9, turn=6)
     t.add("folded_stack", -0.1, 0.32, 0.9, turn=-10)
     t.add("shirt_dropped", 0.42, 0.34, 0.9, tint="#5a7a8a")
@@ -174,6 +218,9 @@ def laundry(b, light):
     v = d.put("vending", 1.05, N, R["down"], solid=(0.92, 0.78, 1.83), label="vending machine", health=700)
     b.lamp(1.05, N - 1.05, 1.1, 40, 0xcfe8ff, 3.8, b.floor_at(1, -12, s), False)
     d.wall("notice_board", -3.6, N, R["down"])
+    d.wall("framed_river", X0, -13.9, R["right"], 0.1)
+    d.put("shoe_bench", X0, -14.6, R["right"])
+    d.put("wicker_basket_01", -0.6, -11.4, 0.4)
     d.wall("wall_clock", -3.6, W, R["up"], 1.95)
     d.wall("extinguisher_box", -2.55, N, R["down"])
     d.put("plastic_monobloc_chair_01", X0 + 0.4, -12.2, R["right"], depth="big")
@@ -187,7 +234,7 @@ def laundry(b, light):
     for x, y in ((-3.6, -13.2), (1.2, -13.2)):
         light(b, f"laundry light {x}", x, y, s, 850)
     # Behind the wall: the store of the block
-    e = Dress(b, "laundry store", s).room(near=0.6)
+    e = Dress(b, "laundry store", s).room(False, near=0.6, flat="laundry store", bounds=(-5.6, -21.0, 3.4, -15.7))
     for x in (-4.6, -3.7):
         q = e.put("steel_frame_shelves_02", x, Y0 + 0.3, R["up"], solid=(0.6, 0.5, 2.1), loose=True, back=-0.25)
         q.add("cardboard_box_01", 0, 0, 0.22, turn=80, scale=0.8)

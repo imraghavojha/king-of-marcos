@@ -1,6 +1,7 @@
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { away, below, emptying, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { seated } from './crowd.ts';
+import { camp, ladders } from './camp.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -95,7 +96,10 @@ export default {
   // Nobody in there has a gun, and falling over does not give him one.
   sidearm: false,
   areas,
-  structures: doors,
+  structures: [...doors, camp],
+  ladders,
+  // The jousting set is a clean one. The camp in camp.ts takes its place.
+  heroSets: { stadium: { tournament: false } },
   acts,
   objectives: [],
   setup: [
@@ -114,10 +118,11 @@ export default {
     { spawn: { unit: 'levy', at: bowl(61.6, -2.6), group: 'escort', yaw: south, pose: 'sit', fixed: true } },
     ...[...PRISONERS, ...OTHERS].map(([person, x, z]): Action => ({ person, kind: 'prisoner', at: bowl(x, z, 0.26) })),
     // Three frightened men and nobody has told them why either.
-    { spawn: { unit: 'levy', at: bowl(30.6, 44.2), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
+    { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
+    ...['grilleA', 'grilleB', 'grilleS'].map((id): Action => ({ setProp: id, active: false })),
     { setProp: 'wire', active: false },
     { setProp: 'mastWinch', active: false },
     { setProp: 'gift0', active: false },
@@ -132,13 +137,17 @@ export default {
     prop('farBars', 59.8, 33, 1.1, 'far/open', { work: 3 }),
     // Never opens by hand. It is here because settle() looks for a prop of the same name.
     { id: 'farBack', at: bowl(69.5, 32, 6), via: 'shot', radius: 0.01, actions: [] },
+    prop('mouth', 41.6, 46, 1.2, 'mouth/shove', { repeat: true, radius: 1.8 }),
+    prop('grilleA', 43.4, -7.2, 1.1, 'grille/a', { work: 7, radius: 2.2 }),
+    prop('grilleB', 43.4, 44.8, 1.1, 'grille/b', { work: 7, radius: 2.2 }),
+    prop('grilleS', 2.6, 87.4, 1.1, 'grille/s', { work: 7, radius: 2.4 }),
     prop('breaker', 65, -7.2, 1.2, 'breaker/pulled', { work: 2.5, radius: 2.4 }),
     prop('wire', 69.6, 20, 14, 'wire/live', { work: 2, radius: 2.5 }),
     prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 3, radius: 2.4 }),
     prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
     prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
-    prop('striper', 27, 14, 0.8, 'striper/burst'),
-    prop('cannon', 33.4, 33, 1, 'cannon/fire', { repeat: true }),
+    prop('striper', 22, 13, 0.8, 'striper/burst'),
+    prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
     ...gifts,
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),

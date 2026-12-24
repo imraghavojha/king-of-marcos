@@ -8,7 +8,8 @@ Z = L[0]
 # What the big arch shows from the street must not wait for the rooms to load: the lobby's shell belongs to the outside mesh.
 for p in kit.panels:
     x, y, z = p.center
-    if -23 < x < 6.2 and -1 < y < 30.4 and z < 15 or 2.7 < x < 40.8 and 9.0 < y < 24 and z < 5.3:
+    core_ = -46.6 < (x + y) * lab.R_ < -41.8 and 12.8 < (y - x) * lab.R_ < 28.2
+    if -23 < x < 6.2 and -1 < y < 30.4 and z < 15 or 2.7 < x < 40.8 and 9.0 < y < 24 and z < 5.3 or x > 40.65 and y > 5.7 or -26 < x < -11 and 15 < y < 23 and z < 19.5 or core_:
         p.meshes = {(o, False, tag + "shell" if i else tag): m for (o, i, tag), m in p.meshes.items()}
 
 
@@ -25,6 +26,7 @@ def classroom(F, box, k, face, rows=5, banks=2, seats=2, circuit=None, second=No
     u0, v0, u1, v1 = box; q = math.pi / 2
     G, wide, deep = {"v-": (lab.Frame(*F(u0, v0), F.angle), u1 - u0, v1 - v0), "v+": (lab.Frame(*F(u1, v1), F.angle + math.pi), u1 - u0, v1 - v0), "u-": (lab.Frame(*F(u0, v1), F.angle - q), v1 - v0, u1 - u0), "u+": (lab.Frame(*F(u1, v0), F.angle + q), v1 - v0, u1 - u0)}[face]
     z = L[k]; mid_ = G(wide / 2, 0.6); m = b.on(*mid_, z)
+    accent = b.on(*G(wide / 2, 0.5), z); top_ = (LV[k + 1] - 0.3 if k < 4 else 23.4); accent.face([G(0.02, 0.006, z + 0.18), G(wide - 0.02, 0.006, z + 0.18), G(wide - 0.02, 0.006, top_), G(0.02, 0.006, top_)], OLIVE, G.way(0, 1))
     whiteboard(G, m, wide * 0.18, wide * 0.82, 0.0, z, 1)
     gap = 1.95; aisle = 1.4; side = 1.3; run_ = (wide - 2 * side - aisle * (banks - 1)) / banks; n = max(1, int(run_ / 1.55)); w = run_ / n
     for r in range(rows):
@@ -85,7 +87,7 @@ def desks(F, box, k, tag, circuit=None):
 
 
 # ---- The lobby. Timber slats with light between them, white rings, a wall of end-grain oak, round tables.
-SLAT, TZ = "planks#a5713f@0.1", Z4 - 0.35
+SLAT, TZ = "lumber#8f7050@0.1", Z4 - 0.35
 roofs = [p for p in kit.panels if p.name.startswith("terrace.")]
 for i in range(26):
     y = 17.0 + i * 0.44; near = min(roofs, key=lambda p: abs(p.center[1] - y) + abs(p.center[0] + 5)); near.mesh((0, 0, 0), False, "slats").box((-13.0, y - 0.04, TZ - 0.85), (2.3, y + 0.04, TZ - 0.62), SLAT, "x- x+ z+")
@@ -102,7 +104,7 @@ for x, y in ((-9, 13.5), (-2, 9), (-9, 6), (1.5, 13.5)): [b.lamp(x, y, L[k + 1] 
 for p in [q for q in kit.panels if q.name.startswith("ms.w.") and q.kind == "partition"]:
     m = p.mesh((6.0, 9.2, 0.0), False, "oak"); w = p.props["size"][0] / 2; c = p.center[1] - 9.2
     if p.props.get("opening"): continue
-    for i in range(18): zz = Z + 0.15 + i * 0.27; m.box((c - w, 0.09, zz), (c + w, 0.11 + (i * 7 % 3) * 0.008, zz + 0.262), ("planks#a8763f@0.1", "planks#8f5f33@0.1", "planks#b98a50@0.1")[(i * 5 + int(c * 2)) % 3], "y-")
+    for i in range(18): zz = Z + 0.15 + i * 0.27; m.box((c - w, 0.09, zz), (c + w, 0.11 + (i * 7 % 3) * 0.008, zz + 0.262), ("woodFloor#94714d@0.1", "woodFloor#7d5e40@0.1", "woodFloor#a58560@0.1")[(i * 5 + int(c * 2)) % 3], "y-")
 m = b.on(4.5, 22, Z)
 for x, y in ((-10.6, 26.6), (-7.9, 25.2), (0.4, 26.6), (1.0, 20.5), (4.0, 21.4), (4.2, 16.0), (-10.2, 13.4)): round_table(E, b.on(x, y, Z), x, y, Z, 0.55, "paint#dedcd6@0.05", 4)
 desk = workbench(h, "lobby.desk", E, -7.0, 11.0, -3.0, 11.9, Z, 0, top="granite#4a4a4a@0.1", h=1.08, body="planks#a8763f@0.1")
@@ -110,6 +112,19 @@ P_board = kit.panel("directory", "partition", "metalSheet", (-1.2, 16.0, Z + 1.0
 for o in (1,):
     m.text("INGRAM HALL", (0, 0.071 * o, 0.78), 0.13, "paint#eee8da@0.05", 0.003 * o, right=(-o, 0, 0), fit=1.4, font="serif")
     for i, line in enumerate(("1 MAKERSPACE  RECEIVING", "2 ENGINEERING  2203", "3 CLASSROOMS  VISTA STREET", "4 CLASSROOMS  TERRACE", "5 RESEARCH LABS")): m.text(line, (0, 0.071 * o, 0.48 - i * 0.24), 0.075, "paint#eee8da@0.05", 0.003 * o, right=(-o, 0, 0), fit=1.4)
+# Upper lobbies: sofas and low tables by the rail, plants in square pots, a row of machines with drinks.
+def sofa(x, y, k, turn=0.0, w=1.9):
+    p = kit.panel(f"sofa.{k}.{x:.0f}.{y:.0f}", "parapet", "woodPost", (x, y, L[k] + 0.4), turn, 0, (w, 0.8, 0.85), k); m = p.mesh(None, True); C_ = "canvas#5b6468@0.1" if (int(x) + k) % 2 else "canvas#6e2f30@0.1"; m.box((-w / 2, -0.42, -0.28), (w / 2, 0.42, 0.05), C_); m.box((-w / 2, 0.2, 0.05), (w / 2, 0.42, 0.4), C_, "z-"); [m.box((s_ * w / 2 - 0.08 * s_, -0.42, 0.05), (s_ * w / 2, 0.2, 0.2), C_, "z-") for s_ in (-1, 1)]; [m.box((s_ * (w / 2 - 0.15) - 0.03, -0.35, -0.4), (s_ * (w / 2 - 0.15) + 0.03, 0.35, -0.28), STEEL, "z- z+") for s_ in (-1, 1)]
+def plant(x, y, k):
+    p = kit.panel(f"plant.{k}.{x:.0f}.{y:.0f}", "parapet", "woodPost", (x, y, L[k] + 0.7), 0, 0, (0.5, 1.4, 0.5), k); m = p.mesh((x, y, L[k]), True); m.box((-0.24, -0.24, 0), (0.24, 0.24, 0.5), "paint#3c3e40@0.1", "z-")
+    for i in range(14): a, e = i * 2.4, 0.5 + (i * 5 % 7) * 0.13; t_ = (0.55 * math.cos(a) * math.cos(e), 0.55 * math.sin(a) * math.cos(e), 0.55 + 0.95 * math.sin(e)); w_ = (-0.05 * math.sin(a), 0.05 * math.cos(a)); [m.face([(-w_[0], -w_[1], 0.5), (w_[0], w_[1], 0.5), t_], "canvas#4c6040@0.1", (o * math.cos(a), o * math.sin(a), 0.2)) for o in (1, -1)]
+for k in (1, 2):
+    for x, y, t in ((-8.4, 14.6, 0), (-3.0, 14.6, 0), (-0.2, 7.4, -math.pi / 2), (-0.2, 10.0, -math.pi / 2)): sofa(x, y, k, t)
+    for x, y in ((-11.0, 12.6), (-1.0, 12.6), (1.6, 1.0), (-14.6, -1.4)): plant(x, y, k)
+    for x, y in ((-2.2, 8.7), (-5.8, 12.8)): m = b.on(x, y, L[k]); m.box((x - 0.35, y - 0.35, L[k] + 0.36), (x + 0.35, y + 0.35, L[k] + 0.4), "paint#dedcd6@0.05"); m.box((x - 0.04, y - 0.04, L[k]), (x + 0.04, y + 0.04, L[k] + 0.36), GREY, "z- z+")
+    for i in range(3): p = kit.panel(f"vend.{k}.{i}", "parapet", "metalSheet", (0.0 + i * 1.02, 0.55, L[k] + 0.95), 0, 0, (0.95, 1.9, 0.8), k); m = p.mesh(None, True); m.box((-0.47, -0.4, -0.95), (0.47, 0.4, 0.95), ("paint#7a1f22@0.1", "paint#2b2d30@0.1", "paint#274f86@0.1")[i], "z-"); m.upright([(-0.4, -0.5), (0.22, -0.5), (0.22, 0.82), (-0.4, 0.82)], 0.405, "paint#dfe9ee@0!0.35", 1); [m.box((-0.36 + (j % 4) * 0.14, 0.405, -0.42 + (j // 4) * 0.24), (-0.27 + (j % 4) * 0.14, 0.41, -0.26 + (j // 4) * 0.24), ("paint#a33a2a@0.1", "paint#d2a636@0.1", "paint#3d6f8f@0.1")[j % 3], "y-") for j in range(20)]
+for x, y in ((-12.4, 20.4), (2.0, 28.0), (-12.6, 1.4), (5.2, 10.0)): plant(x, y, 0)
+sofa(2.6, 12.4, 0, -math.pi / 2); sofa(2.6, 9.6, 0, -math.pi / 2)
 # Winter break: a tree of circuit boards and LED string, a mop bucket, a notice on the door.
 tx, ty = -11.6, 23.4; tree = kit.panel("tree", "parapet", "woodPost", (tx, ty, Z + 1.3), 0, 0, (1.3, 2.6, 1.3), 0); m = tree.mesh((tx, ty, Z), True)
 for i in range(6): z0 = 0.35 + i * 0.36; r = 0.72 - i * 0.11; m.lathe([(r, z0), (r * 0.35, z0 + 0.5)], (0, 0, 0), "canvas#2f5136@0.2", 11); [m.box((r * 0.93 * math.cos(a) - 0.04, r * 0.93 * math.sin(a) - 0.04, z0 - 0.03), (r * 0.93 * math.cos(a) + 0.04, r * 0.93 * math.sin(a) + 0.04, z0 + 0.05), ("paint#ffcf6a@0!0.9", "paint#1d6b45@0.1", "paint#c43a31@0!0.5")[(i + j) % 3]) for j, a in enumerate([t * 0.9 + i for t in range(7)])]
@@ -180,7 +195,7 @@ for u in (27.0, 31.0): MS("cnc", u, 11.0, math.pi) if u < 30 else None
 for u in (14.6, 18.6, 22.8): MS("cnc", u, 10.7, math.pi)
 MS("router", 21.6, 18.8); MS("laser", 16.0, 18.6); MS("laser", 13.8, 18.6); MS("lathe", 27.8, 18.0); MS("lathe", 27.8, 20.2); MS("mill", 30.8, 18.4); MS("mill", 30.8, 20.8); MS("drill", 32.6, 11.2); MS("drill", 31.5, 11.2); MS("saw", 24.8, 21.3); MS("tank", 39.6, 10.6)
 for i in range(6): MS("printer", 7.2, 15.0 + i * 0.95 + (2.2 if i > 2 else 0), -math.pi / 2)
-for u in (35.6, 38.4): MS("rack", u, 23.0, math.pi); MS("rack", u, 17.1)
+for u in (35.6, 38.4): MS("rack", u, 23.0, math.pi)
 for i, (u, v) in enumerate(((21.6, 14.6), (15.0, 14.6), (28.6, 14.6), (37.0, 13.4))):
     def stuff(m, w, d, t):
         for j in range(7): x = -w / 2 + 0.2 + j * (w - 0.4) / 6; m.box((x - rnd.uniform(0.04, 0.14), -0.15 + rnd.uniform(-0.2, 0.2), t), (x + 0.08, 0.1 + rnd.uniform(0, 0.2), t + rnd.uniform(0.03, 0.2)), rnd.choice(("steel#8b8d8f@0.2", "paint#c2622a@0.2", "paint#2f5f86@0.2", "canvas#8b6b43@0.2", "paint#d9dad6@0.1")), "z-")
@@ -198,7 +213,7 @@ for x, y in ((10.4, 17), (20, 15.4), (30, 15.4)): m = over(x, y); m.tube((x, y, 
 m = b.on(21, 12.6, Z)
 for y in (12.45, 17.35): m = b.on(20, y, Z); m.box((8, y - 0.04, Z + 0.001), (32.6, y + 0.04, Z + 0.004), "paint#d9b52a@0.4", "z- x- x+ y- y+")
 # Ground-floor rooms south of the corridor.
-benches(E, (8.8, 0.3, 20.0, 5.4), 0, "comp", rows=1, hoods=False, circuit="level1"); [machine(h, f"rec.rack{i}", E, 29.2 + i * 2.6, -13.6, Z, 0, "rack", math.pi) for i in range(4)]; [machine(h, f"rec.rackb{i}", E, 21.6 + i * 2.6, 0.7, Z, 0, "rack") for i in range(2)]
+benches(E, (8.8, 0.3, 20.0, 5.4), 0, "comp", rows=1, hoods=False, circuit="level1"); [machine(h, f"rec.rack{i}", E, 33.4 + i * 2.5, -13.6, Z, 0, "rack", math.pi) for i in range(3)]; [machine(h, f"rec.rackb{i}", E, 21.6 + i * 2.6, 0.7, Z, 0, "rack") for i in range(2)]
 for i, (x, y) in enumerate(((31, -6), (33.6, -9.4), (30.4, 1.6), (36.6, 3.4), (37.2, -10.4))):
     p = kit.panel(f"crate{i}", "parapet", "woodFloor", (x, y, Z + 0.65), 0.2 * i, 0, (1.2, 1.3, 1.1), 0); m = p.mesh(None, True); m.box((-0.6, -0.55, -0.65), (0.6, 0.55, -0.52), "lumber#a88658@0.3"); m.box((-0.55, -0.5, -0.52), (0.55, 0.5, 0.65 - (i % 2) * 0.3), "canvas#9c7b50@0.2", "z-"); m.box((-0.56, -0.08, -0.52), (0.56, 0.08, 0.66 - (i % 2) * 0.3), "paint#c9b78c@0.1", "z-")
 for x, y in ((34, -4), (34, 3), (24, -16), (24, -4), (34, -18)): b.lamp(x, y, CZ, 1.4, 0.3, "level1", 1500, 11)
@@ -220,13 +235,13 @@ def thing(name, x, y, w, d, hh, k=0, turn=0.0, kind="parapet", build="woodPost",
     c_ = F(x, y); zz = L[k] if z is None else z; p = kit.panel(f"ws.{name}", kind, build, (*c_, zz + hh / 2), F.angle + turn, 0, (w, hh, d), k, set=WS, **more); return p.mesh((*c_, zz), True)
 m = thing("forge", 24.6, 16.9, 2.4, 1.5, 1.0, build="limestone"); m.box((-1.2, -0.75, 0), (1.2, 0.75, 0.86), "brickOld#7c4b3a@0.7", "z-"); m.box((-1.2, 0.5, 0.86), (1.2, 0.75, 1.0), "brickOld#7c4b3a@0.7"); m.box((-0.9, -0.5, 0.86), (0.9, 0.45, 0.93), ASH); [m.box((-0.75 + i * 0.17, -0.3 + (i * 7 % 5) * 0.12, 0.92), (-0.63 + i * 0.17, -0.18 + (i * 7 % 5) * 0.12, 1.0), EMBER) for i in range(9)]
 m.box((-1.15, 0.2, 2.2), (1.15, 0.75, 2.3), IRON); [m.beam((x, 0.7, 1.0), (x, 0.7, 2.2), 0.05, 0.05, IRON, up=(1, 0, 0)) for x in (-1.1, 1.1)]; kit.light((24.6, 16.6, Z + 1.7), "#ff8a3c", 420, 11, "workshop", flicker=0.3)
-m = thing("bellows", 26.9, 17.0, 1.5, 0.9, 0.95); [m.face([(-0.7, -0.4, z), (0.5, -0.12, z), (0.5, 0.12, z), (-0.7, 0.4, z)], "planks#6b4a2e@0.4", (0, 0, o)) for z, o in ((0.9, 1), (0.45, -1))]; [m.quad((-0.7, 0.4 * s_, 0.45), (0.5, 0.12 * s_, 0.45), (0.5, 0.12 * s_, 0.9), (-0.7, 0.4 * s_, 0.9), "canvas#5a3a26@0.4", (0.2, s_, 0)) for s_ in (-1, 1)]; m.quad((-0.7, -0.4, 0.45), (-0.7, 0.4, 0.45), (-0.7, 0.4, 0.9), (-0.7, -0.4, 0.9), "canvas#5a3a26@0.4", (-1, 0, 0)); m.beam((-0.6, 0, 0.92), (-1.3, 0, 1.25), 0.05, 0.05, "planks#6b4a2e@0.4"); [m.box((x - 0.05, -0.35, 0), (x + 0.05, 0.35, 0.45), "planks#6b4a2e@0.4", "z-") for x in (-0.5, 0.3)]
+m = thing("bellows", 26.9, 17.0, 1.5, 0.9, 0.95); [m.face([(-0.7, -0.4, z), (0.5, -0.12, z), (0.5, 0.12, z), (-0.7, 0.4, z)], "lumber#6a5540@0.4", (0, 0, o)) for z, o in ((0.9, 1), (0.45, -1))]; [m.quad((-0.7, 0.4 * s_, 0.45), (0.5, 0.12 * s_, 0.45), (0.5, 0.12 * s_, 0.9), (-0.7, 0.4 * s_, 0.9), "canvas#5a3a26@0.4", (0.2, s_, 0)) for s_ in (-1, 1)]; m.quad((-0.7, -0.4, 0.45), (-0.7, 0.4, 0.45), (-0.7, 0.4, 0.9), (-0.7, -0.4, 0.9), "canvas#5a3a26@0.4", (-1, 0, 0)); m.beam((-0.6, 0, 0.92), (-1.3, 0, 1.25), 0.05, 0.05, "lumber#6a5540@0.4"); [m.box((x - 0.05, -0.35, 0), (x + 0.05, 0.35, 0.45), "lumber#6a5540@0.4", "z-") for x in (-0.5, 0.3)]
 m = thing("anvil", 22.4, 16.7, 0.7, 0.45, 0.85, build="steelColumn"); m.tube((0, 0, 0), (0, 0, 0.5), 0.26, "planks#5b432c@0.5", 10); m.box((-0.18, -0.1, 0.5), (0.18, 0.1, 0.68), IRON); m.box((-0.3, -0.12, 0.68), (0.24, 0.12, 0.83), IRON); m.tube((0.24, 0, 0.77), (0.5, 0, 0.79), 0.07, IRON, 6, 0.01); m.box((-0.1, -0.03, 0.835), (0.3, 0.03, 0.855), EMBER)
 m = thing("trough", 22.6, 18.0 - 2.6, 1.3, 0.5, 0.55); m.box((-0.65, -0.25, 0), (0.65, 0.25, 0.5), "planks#5b432c@0.5", "z- z+"); m.face([(-0.6, -0.2, 0.44), (0.6, -0.2, 0.44), (0.6, 0.2, 0.44), (-0.6, 0.2, 0.44)], "paint#1d2a2c@0.1", (0, 0, 1))
 def armsrack(name, x, y, k, turn=0.0, F=E, n=9):
-    m = thing(name, x, y, 2.4, 0.6, 1.7, k, turn, F=F); [m.beam((-1.15, y_, z_), (1.15, y_, z_), 0.07, 0.07, "planks#6b4a2e@0.4") for y_, z_ in ((-0.2, 0.35), (0.1, 1.35))]; [m.beam((x_, -0.25, 0), (x_, 0.2, 1.7), 0.07, 0.07, "planks#6b4a2e@0.4", up=(1, 0, 0)) for x_ in (-1.1, 1.1)]
-    for i in range(n): x_ = -0.95 + 1.9 * i / (n - 1); long_ = 2.0 if i % 3 else 2.6; m.beam((x_, -0.32, 0.03), (x_, 0.02 + long_ * 0.06, long_), 0.035, 0.035, "planks#7d5b3b@0.3", up=(1, 0, 0)); m.face([(x_ - 0.05, 0.02 + long_ * 0.06, long_), (x_ + 0.05, 0.02 + long_ * 0.06, long_), (x_, 0.05 + long_ * 0.06, long_ + 0.3)], IRON, (0, -1, 0)); m.face([(x_ - 0.05, 0.02 + long_ * 0.06, long_), (x_ + 0.05, 0.02 + long_ * 0.06, long_), (x_, 0.05 + long_ * 0.06, long_ + 0.3)], IRON, (0, 1, 0))
-armsrack("arms1", 19.4, 16.6, 0); armsrack("arms2", 0.0, 13.2, 0, math.pi / 2); armsrack("arms3", -11.6, 9.0, 0, -math.pi / 2); armsrack("arms4", 36.5, 14.9, 0)
+    m = thing(name, x, y, 2.4, 0.6, 1.7, k, turn, F=F); [m.beam((-1.15, y_, z_), (1.15, y_, z_), 0.07, 0.07, "lumber#6a5540@0.4") for y_, z_ in ((-0.2, 0.35), (0.1, 1.35))]; [m.beam((x_, -0.25, 0), (x_, 0.2, 1.7), 0.07, 0.07, "lumber#6a5540@0.4", up=(1, 0, 0)) for x_ in (-1.1, 1.1)]
+    for i in range(n): x_ = -0.95 + 1.9 * i / (n - 1); long_ = 2.0 if i % 3 else 2.6; m.beam((x_, -0.32, 0.03), (x_, 0.02 + long_ * 0.06, long_), 0.035, 0.035, "lumber#75624c@0.3", up=(1, 0, 0)); m.face([(x_ - 0.05, 0.02 + long_ * 0.06, long_), (x_ + 0.05, 0.02 + long_ * 0.06, long_), (x_, 0.05 + long_ * 0.06, long_ + 0.3)], IRON, (0, -1, 0)); m.face([(x_ - 0.05, 0.02 + long_ * 0.06, long_), (x_ + 0.05, 0.02 + long_ * 0.06, long_), (x_, 0.05 + long_ * 0.06, long_ + 0.3)], IRON, (0, 1, 0))
+armsrack("arms1", 12.0, 23.0, 0, math.pi); armsrack("arms2", 0.0, 13.2, 0, math.pi / 2); armsrack("arms3", -11.6, 9.0, 0, -math.pi / 2); armsrack("arms4", 36.5, 14.9, 0)
 def drawing(F, u, v, k, out, seed):
     """Parchment pinned over a whiteboard, with the outline of a crossbow, a wheel or a gun in brown ink."""
     host = thing(f"draw{seed}", u, v + 0.05 * out, 1.5, 0.05, 1.05, k, z=L[k] + 1.0, F=F, kind="rail", build="railing", surface="cloth", supports=min((q for q in kit.panels if q.kind == "partition" and not q.props.get("set") and abs(q.center[2] - L[k] - 2.3) < 1.2), key=lambda q: math.dist(q.center[:2], F(u, v))).name); y = 0.03 * out; r_ = random.Random(seed)

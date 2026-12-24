@@ -7,6 +7,9 @@ def _f(i): return load(f'{FSD}/{i}.wav')
 def F(i, cut=40, a=0, b=None, m=True):
     """FSD50K clip, normalised, optional window in seconds."""
     USED.add('fsd:' + str(i)); x = _f(str(i)); x = x[int(a * SR):None if b is None else int(b * SR)]; x = mono(x) if m else st(x); x = hp(x, cut); return x / (np.abs(x).max() + 1e-9)
+def rustle(i, d=.3):
+    """A short piece of cloth and leather moving, another one for every i."""
+    x = F(396429, 130); n = int(d * SR); a = int((i * .37 * SR) % max(1, len(x) - n)); y = fade(x[a:a + n], .004, min(.06, d / 3)); return y / (np.abs(y).max() + 1e-9)
 def K(p): USED.add('medieval-library'); x = load(os.path.join(SK, p + '.flac'), mono=True); return hp(x / np.abs(x).max(), 50)
 def N(p, lib='vcsl'): USED.add(lib); x = load(os.path.join(INS, p), mono=True); return x / np.abs(x).max()
 def used(): s = sorted(USED); USED.clear(); return s

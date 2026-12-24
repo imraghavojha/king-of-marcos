@@ -14,6 +14,8 @@ export class Springs {
   private front=uniform(0);
   private draw=uniform(0);
   private crest=uniform(0);
+  /** A river that has just broken a dam is mud. */
+  private silt=uniform(0);
   private h:HeightField;
   private drift:Drift;
   private wake:T.Mesh;
@@ -65,9 +67,10 @@ export class Springs {
     const slope=ripples.add(vec2(rain.mul(.15),rain.mul(-.21)));
     const shallow=mix(vec3(.028,.18,.146),vec3(.005,.039,.042),depth.mul(.52).clamp());
     const scatter=mix(shallow,vec3(.055,.123,.132),glint.mul(.49).add(slope.x.abs()).clamp());
-    const waterTint=mix(scatter,vec3(.69,.8,.83),foam);
+    const muddy=z.greaterThan(this.start).and(z.lessThan(this.end)).and(positionLocal.x.greaterThan(270)).and(positionLocal.x.lessThan(760)).select(1,0).mul(this.silt).clamp();
+    const waterTint=mix(mix(scatter,vec3(.085,.056,.031),muddy),mix(vec3(.69,.8,.83),vec3(.34,.265,.185),muddy),foam);
     mat.normalNode=normalView.add(tsl.cameraViewMatrix.mul(tsl.vec4(slope.x,0,slope.y,0)).xyz).normalize();
-    mat.roughnessNode=float(.096).add(foam.mul(.29));
+    mat.roughnessNode=float(.096).add(foam.mul(.29)).add(muddy.mul(.24));
     const uv0=tsl.screenUV;
     const bend=slope.mul(.044).mul(depth.mul(.7).clamp()).mul(float(1).sub(range.smoothstep(18,68)));
     const displaced=uv0.add(bend).clamp(.001,.999);
@@ -76,16 +79,22 @@ export class Springs {
       ?api.sceneColor(mix(uv0,displaced,api.sceneDistance(displaced).sub(tsl.positionView.z.negate()).smoothstep(.03,.24))).rgb
       :tsl.viewportSharedTexture(displaced).rgb;
     const optical=depth.mul(.58).add(depth.smoothstep(1.52,2.48).mul(2.1));
-    const transmittance=vec3(-.61,-.235,-.28).mul(optical).exp()
+    const transmittance=mix(vec3(-.61,-.235,-.28),vec3(-3.4,-4.4,-6),muddy).mul(optical).exp()
       .mul(float(1).sub(glint.mul(.87))).mul(float(1).sub(foam));
     mat.colorNode=waterTint.mul(vec3(1).sub(transmittance)).add(rain.mul(.055));
     mat.emissiveNode=refracted.mul(transmittance).mul(small.a.sub(.5).mul(.42).add(1));
-    mat.opacityNode=depth.smoothstep(0,.15).max(.24);
-    const plants=new T.MeshStandardNodeMaterial({vertexColors:true,side:T.DoubleSide,roughness:.78});
+    // A crest above two metres is drawn by the stage, as one body. Here the surface leaves room for it.
+    const parted=this.crest.greaterThan(2).and(z.lessThan(190)).and(z.greaterThan(this.front.sub(5))).and(z.lessThan(this.front.add(7))).and(muddy.greaterThan(.5));
+    mat.opacityNode=tsl.select(parted,0,depth.smoothstep(0,.15).max(.24));
+    const plants=new T.MeshStandardNodeMaterial({side:T.DoubleSide,roughness:.78});
     const flex=attribute('flex','float');
+    const dry=reach.mul(t).mul(this.draw.div(3)).clamp();
+    plants.colorNode=mix(attribute('color','vec3'),vec3(.05,.036,.022).mul(attribute('color','vec3').y.mul(1.9).add(.5)),dry);
     const blade=(t:typeof clock)=>{
       const flutter=positionLocal.x.mul(2.2).add(positionLocal.z.mul(.71)).sub(t.mul(2.7));
-      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex));
+      // Without water it lies down in the mud, combed the way the river went. `flex` is the square of how far along a blade this is.
+      const lying=flex.sqrt().mul(1.72).sin().mul(.54).mul(dry);
+      return positionLocal.add(vec3(flutter.sin().mul(.13),flutter.cos().mul(.064),flutter.mul(.72).sin().mul(.074)).mul(flex).mul(float(1).sub(dry))).sub(vec3(0,lying,0));
     };
     plants.positionNode=shared?api.moving(blade(clock),blade(api.environment.timePrevious)):blade(clock);
     plants.normalNode=tsl.cameraViewMatrix.mul(tsl.vec4(0,1,0,0)).xyz.normalize();
@@ -194,7 +203,7 @@ export class Springs {
     }
     const f=this.h.flood;
     this.start.value=f.startZ;this.end.value=f.endZ;this.front.value=f.frontZ;
-    this.draw.value=f.drawdown;this.crest.value=f.crest;
+    this.draw.value=f.drawdown;this.crest.value=f.crest;this.silt.value=f.frontZ>f.startZ?1:0;
     this.rain.value=['rain','storm'].includes(ctx.environment.weather)?1:0;
     this.cold.value=mist;
   }

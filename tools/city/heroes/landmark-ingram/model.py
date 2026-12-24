@@ -18,9 +18,9 @@ h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 
 TAN, BROWN, STONE, SOFFIT = "brickTan#c5b192@0.25", "brickRed#80675b@0.3", "concrete#d6ccb8@0.2", "stucco#e3d8bd@0.2"
-TILE, TIMBER, GUTTER, RED = "clayTile#a25f48@0.35", "paint#3a2a24@0.2", "paint#6b3a2b@0.25", "membrane#7d3a35@0.4"
-WALL, OLIVE, OAK, POLISHED = "paint#ddd6c6@0.08", "paint#8c7a58@0.1", "planks#c08443@0.08", "concrete#a7a290@0.15"
-CARPET, LABFLOOR, LOBBY, CEIL = "carpet#5c564c@0.2", "tileFloor#b9b7b0@0.15", "granite#c4c0b6@0.1", "ceilingTile#dcdbd6@0.08"
+TILE, TIMBER, GUTTER, RED = "clayTile#a25f48@0.35", "paint#3a2a24@0.2", "paint#4a3029@0.25", "membrane#79504a@0.5"
+WALL, OLIVE, OAK, POLISHED = "paint#ddd6c6@0.08", "paint#8c7a58@0.1", "paint#96775a@0.05", "granite#a39d8d@0.1"
+CARPET, LABFLOOR, LOBBY, CEIL = "carpet#5c564c@0.2", "granite#b9b6ad@0.05", "granite#c4c0b6@0.05", "ceilingTile#dcdbd6@0.08"
 PAVER, WALK, MULCH = "brickRed#9b6d5b@0.4", "concrete#c6bfb0@0.4", "gravelRoof#4f3b2c@0.6"
 b.looks = LOOK = Looks(WALL, None, None, "paint#6d6a64@0.1", OAK, "paint#4b4a48@0.1")
 halls.WHITEWALL = WALL
@@ -67,6 +67,8 @@ def bay(f, k, i, s0, s1, lo, hi, o, *rest):
         if k in (1, 2, 3): m.upright([(c - w, z - (0.85 if not wide else 0.95)), (c + w, z - (0.85 if not wide else 0.95)), (c + w, z - 0.1), (c - w, z - 0.1)], 0.012, BROWN)
         if wide and k < 4: m.upright([(c - w, z + o["h"] + 0.02), (c + w, z + o["h"] + 0.02), (c + w, hi), (c - w, hi)], 0.012, BROWN)
         m.box((c - w - 0.05, 0, z - 0.1), (c + w + 0.05, 0.07, z), STONE, "y-")
+    if f.name in ("ef", "ef-", "wf") and i in (0, 3, 4, 7, 8, 10):  # copper downpipes at the wide bays
+        m.box((s1 - 0.07, 0.02, lo), (s1 + 0.07, 0.17, hi), GUTTER, "z- z+ y-")
     if k == 4 and not (o and o.get("w", 0) > 3): m.box((s0, 0, lo + 0.1), (s1, 0.08, lo + 0.5), STONE, "y- x- x+")
     elif k in (2, 3): m.box((s0, 0, lo + 0.1), (s1, 0.03, lo + 0.2), TAN, "y- x- x+")
     return p
@@ -118,8 +120,10 @@ run("s1", (24.7, -21.1), (24.7, -28.1), (4,), lambda k, n: [(0, 3.4, door(1.1)),
 grille = dict(w=2.6, h=2.3, sill=1.2, cols=8, rows=7, frame="paint#2c2826@0.2", pane="paint#141618@0.1", deep=0.3, trim=STONE, ring=0.3)
 run("s2", (24.7, -28.1), (16.07, -28.1), (4,), lambda k, n: even(n, 4.3, grille), wall=TAN.replace("0.25", "0.26"))
 run("s3", (16.07, -28.1), (16.07, -19.5), (4,), lambda k, n: [(0, 2.2, None), (2.2, 6.4, grille), (6.4, n, None)], wall=TAN.replace("0.25", "0.26"))
-run("s4", (16.07, -19.5), (16.07, -4.18), (4,), lambda k, n: even(n, 3.8, win(4)))
-run("s5", (16.07, -4.18), back0, (4,), lambda k, n: even(n, 3.6, win(4)))
+run("s3b", (16.07, -19.5), (16.7, -19.5), (4,), lambda k, n: [(0, n, None)])
+run("s4", (16.7, -19.5), (16.7, -3.6), (4,), lambda k, n: even(n, 3.8, win(4)))
+run("s5", (16.7, -3.6), (-12.9, -3.6), (4,), lambda k, n: even(n, 3.6, win(4)))
+run("s6", (-12.9, -3.6), back0, (4,), lambda k, n: [(0, n, None)])
 # The stair at the west end.
 core = [W(-46.4, 27.8), W(-41.95, 27.8), W(-41.95, 13.0), W(-46.4, 13.0)]
 run("c0", core[0], core[1], (1, 2, 3, 4), lambda k, n: [(0, n, slot(3.3))], foot=4.2)
@@ -155,7 +159,7 @@ for i in range(5):
     p = f.panel(f"eb.u{i}", s0, s1, 9.9, 15.9, "limestone", 0.7, 2, opening=(c - w, 11.0, c + w, 11.0 + zz)); m = f.mesh(p); a = Arch(c, w, 11.0 + zz, "flat")
     m.pierced(s0, s1, 9.9, 14.35, 0, TAN, a, 11.0); m.upright([(s0, 14.35), (s1, 14.35), (s1, 15.9), (s0, 15.9)], 0.05, STONE); m.box((s0, 0, 14.3), (s1, 0.09, 14.42), STONE, "y- x- x+"); m.reveal(a, 11.0, -0.7, 0, STONE); m.band(Arch(c, w + 0.2, 11.2 + zz, "flat").outline(10.82), a.outline(11.0), 0, 0.05, STONE)
     f.mesh(p, True).pierced(s0, s1, 9.9, 14.3, -0.7, WALL, a, 11.0, -1); m.upright([(s0, Z4), (s1, Z4), (s1, 15.9), (s0, 15.9)], -0.7, TAN, -1); m.box((s0, -0.76, 15.9), (s1, 0.12, 16.05), STONE, "" if i in (0, 4) else "x- x+")
-    q = f.panel(f"eb.w{i}", c - w, c + w, 11.0, 11.0 + zz, "glass", 0.1, 2, kind="window", out=-0.45); lab.glaze(f.mesh(q), a, 11.0, -0.45, 2 if w > 0.6 else 1, 1, FRAME, GLASS)
+    q = f.panel(f"eb.w{i}", c - w, c + w, 11.0, 11.0 + zz, "glass", 0.1, 2, kind="window", out=-0.45); lab.glaze(f.mesh(q), a, 11.0, -0.45, 2 if w > 0.6 else 1, 1, FRAME, "clear")
     if i == 2: m.text("BRUCE AND GLORIA", (C, 0.05, 15.18), 0.48, "paint#3a2c26@0.1", 0.03, right=(-1, 0, 0), fit=15, font="serif"); m.text("INGRAM HALL", (C, 0.05, 14.55), 0.48, "paint#3a2c26@0.1", 0.03, right=(-1, 0, 0), fit=15, font="serif")
 # Side walls of the block, with a window on each floor.
 for tag, a, z in (("w", mid, (-13.45, 30.0)), ("e", (2.74, 30.0), (2.74, 24.0))):
@@ -166,7 +170,7 @@ for tag, a, z in (("w", mid, (-13.45, 30.0)), ("e", (2.74, 30.0), (2.74, 24.0)))
             p = g.panel(f"eb{tag}.{k}.{i}", s0, s1, lo, hi, "limestone", 0.4, k, opening=o); m = g.mesh(p); m.pierced(s0, s1, max(lo, -0.3), hi, 0, STONE if k == 0 else TAN, ar, lo + 1.5); g.mesh(p, True).pierced(s0, s1, max(lo, L[0]), min(hi, 14.3), -0.4, WALL, ar, lo + 1.5, -1)
             if k == 2: m.upright([(s0, Z4), (s1, Z4), (s1, hi), (s0, hi)], -0.4, TAN, -1); m.box((s0, -0.46, hi), (s1, 0.1, hi + 0.15), STONE)
             if o: m.reveal(ar, lo + 1.5, -0.4, 0, STONE); m.band(Arch(c, 0.92, lo + 3.87, "flat").outline(lo + 1.35), ar.outline(lo + 1.5), 0, 0.05, STONE); q = g.panel(f"eb{tag}.{k}.{i}w", c - 0.75, c + 0.75, lo + 1.5, lo + 3.7, "glass", 0.1, k, kind="window", out=-0.2); lab.glaze(g.mesh(q), ar, lo + 1.5, -0.2, 2, 2, FRAME, GLASS)
-P_("terrace", EB, Z4, 0.35, "slab", 3, "tileFloor#a59b93@0.4", None, shown=True)
+P_("terrace", EB, Z4, 0.35, "slab", 3, "tileFloor#a59b93@0.4", "paint#4a4744@0.1", shown=True, edge="paint#4a4744@0.1")
 # Glass wall inside the arch: doors below, a grid of panes above.
 g = Facade(kit, "lobby", (-10.35, 28.6), (-0.35, 28.6)); marks = [0, 2.3, 4.0, 6.0, 7.7, 10.0]
 for i, (s0, s1) in enumerate(zip(marks, marks[1:])):
@@ -220,8 +224,9 @@ for tag, a, z in (("e", (-1.2, -0.4), (-1.2, -5.4)), ("w", (-11.4, -5.4), (-11.4
 P_("ba.roof", [(-11.4, -5.4), (-11.4, -4.18), (-1.2, -4.18), (-1.2, -5.4)], L[4], 0.3, "slab", 4, RED, SOFFIT, shown=True)
 
 # ---- Roof: deep tiled eaves on dark timbers round a flat deck you can fight on.
-U = [m0, m1, m2, (-11.1, 16.5), (-1.4, 16.5), (-1.4, 24), (45.2, 24), (45.2, 14.2), (40.7, 14.2), (40.7, -21.1), (16.07, -21.1), (16.07, -4.18), (-6.98, -4.18), W(-41.9, 1.98)]
-IN = [5.6, 5.6, 5.6, 2.2, 5.6, 5.6, 2.2, 0.0, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2]; EAVE = 23.35
+# Hair-wide notches let the deck run on to the stair heads, where there are no eaves.
+U = [m0, m1, m2, (-11.1, 16.5), (-1.4, 16.5), (-1.4, 24), (45.2, 24), (45.2, 16.8), (40.65, 16.8), (40.65, 5.8), (40.7, 5.8), (40.7, -21.1), (16.07, -21.1), (16.07, -4.18), (-6.98, -4.18), W(-41.9, 1.98), W(-41.9, 12.9), W(-41.85, 12.9), W(-41.85, 27.9), W(-41.9, 27.9)]
+IN = [5.6, 5.6, 5.6, 2.2, 5.6, 5.6, 2.2, 0.0, 0.0, 0.0, 2.2, 2.2, 2.2, 2.2, 2.2, 2.2, 0.0, 0.0, 0.0, 2.2]; EAVE = 23.35
 def timbers(p, pts, i, line, eave):
     """Bracket beams under the eaves, and the gutter at the edge."""
     o, d, m_ = line; run_ = lambda q: (q[0] - o[0]) * d[0] + (q[1] - o[1]) * d[1]; dep = lambda q: (q[0] - o[0]) * m_[0] + (q[1] - o[1]) * m_[1]
@@ -233,13 +238,13 @@ def timbers(p, pts, i, line, eave):
     g_.beam(at(lo, -2.4, eave - 0.02), at(hi, -2.4, eave - 0.02), 0.2, 0.26, GUTTER, up=up, caps=False); g_.beam(at(lo, -1.1, eave - 0.06), at(hi, -1.1, eave - 0.06), 0.3, 0.1, TIMBER, up=up, caps=False)
 lowline, D, rise = hip(kit, "tile", U, IN, EAVE, 2.4, 0.465, 5, TILE, SOFFIT, CEIL, hang=timbers)
 ATTIC = [(-11.9, 7.3, -5.4, 16.5)]
-P_("deck", D, DECK, 3.85, "steelDeck", 5, RED, CEIL, shown=True, edge=TAN, holes=ATTIC, step=6.0, kind="roof")
+P_("deck", D, DECK, 4.1, "steelDeck", 5, RED, CEIL, shown=True, edge=TAN, holes=ATTIC, step=6.0, kind="roof")
 bridges = {(8, 9): None}
 n_ = len(D)
 for i in range(n_):
     a, z = D[i], D[(i + 1) % n_]; g = Facade(kit, f"par{i}", a, z, 0, 0)
-    if g.length < 0.5: continue
-    cuts = max(1, round(g.length / 3.8)); gaps = {8: (3.4, 5.9), 3: (4.6, 11.7)}.get(i) or ((g.length - 21.7, g.length - 19.1) if i == n_ - 1 else None)
+    if g.length < 0.5 or i in (8, 17): continue
+    cuts = max(1, round(g.length / 3.8)); gaps = {3: (4.6, 11.7)}.get(i)
     spans = [(g.length * j / cuts, g.length * (j + 1) / cuts) for j in range(cuts)]
     if gaps: spans = [q for a_, z_ in ((0, gaps[0]), (gaps[1], g.length)) for q in [(a_ + (z_ - a_) * j / max(1, round((z_ - a_) / 3.8)), a_ + (z_ - a_) * (j + 1) / max(1, round((z_ - a_) / 3.8))) for j in range(max(1, round((z_ - a_) / 3.8)))]]
     for j, (s0, s1) in enumerate(spans):
@@ -278,7 +283,7 @@ for i, (a, z) in enumerate((((24.7, -28.1), (16.07, -28.1)), ((16.07, -28.1), (1
     g = Facade(kit, f"ct{i}", a, z, 1, 1); p = g.panel(f"ct{i}", 0, g.length, TOP, TS, "brick", 0.4, 5); g.mesh(p).upright([(0, TOP), (g.length, TOP), (g.length, TS), (0, TS)], 0, TAN); g.mesh(p).upright([(0, TOP), (g.length, TOP), (g.length, TS), (0, TS)], -0.4, WALL, -1)
 cap("ct.roof", 16.07, -28.1, 24.7, -19.5, TS - 0.9, 6, 2.2, 0.5)
 # Stair heads at both ends of the building.
-for tag, F, x0, y0_, x1, y1_ in (("se", E, 40.7, 5.8, 45.2, 14.2),):
+for tag, F, x0, y0_, x1, y1_ in (("se", E, 40.7, 5.8, 45.2, 16.8),):
     for i, (a, z, dr) in enumerate((((x0, y0_), (x0, y1_), 1), ((x0, y1_), (x1, y1_), 0), ((x1, y1_), (x1, y0_), 0), ((x1, y0_), (x0, y0_), 0))): tower(f"{tag}{i}", F(*a), F(*z), (lambda n, dr=dr: [(0, 2.6, None), (2.6, 5.0, dict(w=1.1, h=2.3, door=True)), (5.0, n, None)] if dr else even(n, 4.2)), hi=30.4, first=TOP)
     P_(f"{tag}.top", [F(x0, y0_), F(x0, y1_), F(x1, y1_), F(x1, y0_)], 30.4, 0.3, "steelDeck", 7, RED, WALL, shown=True, kind="roof", edge=STONE)
 cw = [W(-46.4, 13.0), W(-46.4, 27.8), W(-41.95, 27.8), W(-41.95, 13.0)]
@@ -298,14 +303,12 @@ for k in (1, 2, 3, 4):
 for k in range(4): switchback(h, f"east.{k}", E, 43.0, 11.2, L[k], L[k + 1], k)
 switchback(h, "east.4", E, 43.0, 11.2, L[4], 23.3, 4); switchback(h, "east.5", E, 43.0, 11.2, 23.3, DECK, 5)
 P_("east.l5", [(40.9, 5.9), (40.9, 11.2), (45.0, 11.2), (45.0, 5.9)], 23.3, 0.2, "slab", 5, "concrete#a9a69d@0.3", WALL); P_("east.l6", [(40.9, 5.9), (40.9, 11.2), (45.0, 11.2), (45.0, 5.9)], DECK, 0.2, "slab", 6, "concrete#a9a69d@0.3", WALL)
-slab4(kit, b, "east.bridge", [(38.2, 8.3), (38.2, 11.0), (40.9, 11.0), (40.9, 8.3)], DECK, 0.3, "steelDeck", 6, "steel#7a7d80@0.3", DARKSTEEL, DARKSTEEL)
 WV, WU = 18.7, -44.15
 for i, (z0, z1) in enumerate(zip(LV[1:4], LV[2:5])): switchback(h, f"west.{i + 1}", W, WU, WV, z0, z1, i + 1)
 switchback(h, "west.4", W, WU, WV, L[4], 23.3, 4); switchback(h, "west.5", W, WU, WV, 23.3, DECK, 5)
 for k, z in ((1, L[1]), (2, L[2]), (3, L[3]), (4, L[4]), (5, 23.3), (6, DECK)):
     for j, (v0, v1) in enumerate(((13.2, WV),)): slab4(kit, b, f"west.l{k}", [W(-46.1, v0), W(-46.1, v1), W(-41.9, v1), W(-41.9, v0)], z, 0.3, "slab", k, "concrete#a9a69d@0.3", WALL, WALL)
 slab4(kit, b, "west.f", [W(-46.1, WV), W(-46.1, 27.6), W(-41.9, 27.6), W(-41.9, WV)], L[1], 0.3, "slab", 1, "concrete#a9a69d@0.3", None, None)
-slab4(kit, b, "west.bridge", [W(-42.1, 15.5), W(-42.1, 18.1), W(-39.5, 18.1), W(-39.5, 15.5)], DECK, 0.3, "steelDeck", 6, "steel#7a7d80@0.3", DARKSTEEL, DARKSTEEL)
 switchback(h, "tower.2", E, -8.65, 9.4, L[2], L[3], 2); switchback(h, "tower.3", E, -8.65, 9.4, L[3], L[4], 3); switchback(h, "tower.4", E, -8.65, 9.4, L[4], 23.3, 4); switchback(h, "tower.5", E, -8.65, 9.4, 23.3, DECK, 5)
 P_("tower.l5", [(-11.9, 7.3), (-11.9, 9.4), (-5.4, 9.4), (-5.4, 7.3)], 23.3, 0.2, "slab", 5, "concrete#a9a69d@0.3", WALL)
 # The lobby stair: glass sides, oak rail, first flight along the glass wall, second one back above the desk.
@@ -368,11 +371,12 @@ for k in range(5):
     for j, y in enumerate((2.4, 4.8)):
         if k == 0 and j == 1: continue
         near = next(p for p in kit.panels if p.name.startswith(f"lift{k}." if k else "lift.a.") and abs(p.center[1] - y) < p.props["size"][0] / 2 + 0.01); m = near.mesh((0, 0, 0), True)
-        for a_, z_ in ((-0.55, -0.01), (0.01, 0.55)): m.box((2.86, y + a_, z), (2.9, y + z_, z + 2.15), "steel#a9acae@0.1", "x+")
+        for a_, z_ in ((-0.55, -0.01), (0.01, 0.55)): m.box((2.86, y + a_, z), (2.9, y + z_, z + 2.15), "paint#b4b7b8@0.02", "x+")
         m.box((2.84, y - 0.7, z), (2.92, y - 0.55, z + 2.3), DARKSTEEL, "x+"); m.box((2.84, y + 0.55, z), (2.92, y + 0.7, z + 2.3), DARKSTEEL, "x+"); m.box((2.84, y - 0.7, z + 2.15), (2.92, y + 0.7, z + 2.3), DARKSTEEL, "x+")
+for x_, y_ in ((2.5, 24.1), (-13.2, 19.0)): p = kit.panel(f"corner{x_:.0f}", "column", "concrete", (x_, y_, 7.2), 0, 0, (0.55, 14.2, 0.55), 0); p.mesh((x_, y_, 0), False).box((-0.27, -0.27, 0.1), (0.27, 0.27, 14.3), WALL, "z- z+")
 # Columns, square and bare concrete as in the rooms.
 def column(x, y, k, F=E, size=0.5):
-    z0, z1 = L[k], LV[k + 1] - 0.3 if k < 4 else 23.5; c = F(x, y); p = kit.panel(f"col{k}.{x:.0f}.{y:.0f}.{'w' if F is W else 'e'}", "column", "concrete", (*c, (z0 + z1) / 2), F.angle, 0, (size, z1 - z0, size), k); p.mesh(None, True).box((-size / 2, -size / 2, -(z1 - z0) / 2), (size / 2, size / 2, (z1 - z0) / 2), "concreteWorn#b7b3a8@0.2", "z- z+")
+    z0, z1 = L[k], LV[k + 1] - 0.3 if k < 4 else 23.5; c = F(x, y); p = kit.panel(f"col{k}.{x:.0f}.{y:.0f}.{'w' if F is W else 'e'}", "column", "concrete", (*c, (z0 + z1) / 2), F.angle, 0, (size, z1 - z0, size), k); p.mesh(None, True).box((-size / 2, -size / 2, -(z1 - z0) / 2), (size / 2, size / 2, (z1 - z0) / 2), "concrete#b7b3a8@0.15", "z- z+")
 for k in range(5):
     for x in (10.5, 18.0, 25.5) + ((33.0,) if k else ()): column(x, 17.4 if k else 12.0, k);
     if not k: [column(x, 20.6, k) for x in (10.5, 18.0, 25.5)]
@@ -399,25 +403,49 @@ def beds(a, z, wide, out=1, step=3.0):
         slab4(kit, b, s.name("bed"), [p, q_, far_[1], far_[0]], top, max(top - 0.4, 0.5), "slab", 0, MULCH, None, WALK, inside=False)
 beds(m0, W(YARD0, 32.67), 2.6); beds(W(-46.4, 27.8), W(-42.0, 27.8), 4.6); beds(W(-46.4, 13.0), W(-46.4, 20.0), 2.4); beds(W(-46.4, 25.2), W(-46.4, 27.8), 2.4)
 
+exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
+
 # ---- Places, for the mission.
 pl = kit.place
-DOORS = [("Main doors, west leaf", (-7.2, 29.2, L[0]), "level 1, from Woods Street through the big arch"), ("Main doors, east leaf", (-3.5, 29.2, L[0]), "level 1"), ("Makerspace roll-up door, west", (12.1, 24.6, L[0]), "level 1, under the arcade, 4.2 wide"), ("Makerspace roll-up door, east", (29.9, 24.6, L[0]), "level 1, under the arcade, 4.2 wide"),
-         ("Loading dock, roll door", (41.4, -2.6, L[0]), "level 1, east side, 4.4 wide x 3.9 high"), ("Loading dock, side door", (41.4, 1.8, L[0]), "level 1"), ("East stair, street door", (45.9, 7.7, L[0]), "level 1"), ("Bicycle porch door to the lounge", (-20.4, 22.9, L[0]), "level 1, under the single arch"), ("Plant yard, lab door", W(-14.3, 33.4, L[0]), "level 1, from the walled yard"), ("Plant yard, roll door", W(-7.5, 33.4, L[0]), "level 1"), ("Plant yard gate", W(-4.4, 37.9, L[0]), "from the bicycle porch"),
-         ("West stair, lawn door", W(-47.0, 22.35, ZM), "on the half landing between levels 2 and 3"), ("Courtyard doors", (-6.3, -0.9, L[2]), "level 3, through the inner arch from Vista Street"), ("Arcade door, west side", (19.4, -8.5, L[2]), "level 3, single"), ("Arcade door, south end", (25.35, -24.7, L[2]), "level 3, double"), ("Terrace doors", (-8.65, 17.2, L[3]), "level 4, onto the entry block"), ("Terrace, side door", (-3.4, 17.2, L[3]), "level 4"), ("South terrace door", (29.5, -21.8, L[4]), "level 5, onto the roof of the arcade"), ("Corner tower door", (25.4, -22.8, L[4]), "level 5")]
+DOORS = [("Main doors, right leaf", (-7.2, 29.2, L[0]), "level 1, from Woods Street through the big arch"), ("Main doors, left leaf", (-3.5, 29.2, L[0]), "level 1"), ("Makerspace roll-up door, near the lobby", (12.1, 24.6, L[0]), "level 1, under the arcade, 4.2 wide"), ("Makerspace roll-up door, far end", (29.9, 24.6, L[0]), "level 1, under the arcade, 4.2 wide"),
+         ("Loading dock, roll door", (41.4, -2.6, L[0]), "level 1, service court, 4.4 wide x 3.9 high"), ("Loading dock, side door", (41.4, 1.8, L[0]), "level 1"), ("Woods stair, street door", (45.9, 7.7, L[0]), "level 1"), ("Bicycle porch door to the lounge", (-20.4, 22.9, L[0]), "level 1, under the single arch"), ("Plant yard, lab door", W(-14.3, 33.4, L[0]), "level 1, from the walled yard"), ("Plant yard, roll door", W(-7.5, 33.4, L[0]), "level 1"), ("Plant yard gate", W(-4.4, 37.9, L[0]), "from the bicycle porch"),
+         ("Comanche stair, lawn door", W(-47.0, 22.35, ZM), "on the half landing between levels 2 and 3"), ("Courtyard doors", (-6.3, -0.9, L[2]), "level 3, through the inner arch from Vista Street"), ("Courtyard arcade, single door", (19.4, -8.5, L[2]), "level 3, single"), ("Courtyard arcade, double doors at the corner tower", (25.35, -24.7, L[2]), "level 3, double"), ("Terrace doors", (-8.65, 17.2, L[3]), "level 4, onto the entry block"), ("Terrace, side door", (-3.4, 17.2, L[3]), "level 4"), ("Arcade roof door", (29.5, -21.8, L[4]), "level 5, onto the roof of the arcade"), ("Corner tower door", (25.4, -22.8, L[4]), "level 5")]
 for n, p, note in DOORS: pl("Exterior doors", n, p, note)
-for k, (z0, z1) in enumerate(zip(L, L[1:])): pl("Stairs", f"East stair, level {k + 1} to {k + 2}: foot", (43.7, 10.6, z0)); pl("Stairs", f"East stair, level {k + 1} to {k + 2}: head", (42.2, 10.6, z1))
-for k in (1, 2, 3): pl("Stairs", f"West stair, level {k + 1} to {k + 2}: foot", W(-44.9, 18.2, L[k])); pl("Stairs", f"West stair, level {k + 1} to {k + 2}: head", W(-43.4, 18.2, L[k + 1]))
+for k, (z0, z1) in enumerate(zip(L, L[1:])): pl("Stairs", f"Woods stair, level {k + 1} to {k + 2}: foot", (43.7, 10.6, z0)); pl("Stairs", f"Woods stair, level {k + 1} to {k + 2}: head", (42.2, 10.6, z1))
+for k in (1, 2, 3): pl("Stairs", f"Comanche stair, level {k + 1} to {k + 2}: foot", W(-44.9, 18.2, L[k])); pl("Stairs", f"Comanche stair, level {k + 1} to {k + 2}: head", W(-43.4, 18.2, L[k + 1]))
 for k in (2, 3): pl("Stairs", f"Tower stair, level {k + 1} to {k + 2}: foot", (-9.4, 8.9, L[k])); pl("Stairs", f"Tower stair, level {k + 1} to {k + 2}: head", (-7.9, 8.9, L[k + 1]))
 for n, p in (("Lobby stair, level 1 to 2: foot", (-11.2, 21.6, L[0])), ("Lobby stair, level 1 to 2: head", (-0.8, 21.6, L[1])), ("Lobby stair, level 2 to 3: foot", (-0.8, 18.2, L[1])), ("Lobby stair, level 2 to 3: head", (-11.2, 18.2, L[2]))): pl("Stairs", n, p)
-for n, p, note in (("East stair head, door", (39.6, 9.6, DECK), "steel bridge over the tiles"), ("West stair head, door", W(-40.2, 16.8, DECK), "steel bridge over the tiles"), ("Tower stair, door to the deck", (-8.65, 6.6, DECK), ""), ("Lookout in the lobby tower", (-10.9, 15.4, DECK), "windows on three sides"), ("Deck, east wing", (24, 8, DECK), "open, parapet 1.15"), ("Deck, west wing", W(-22, 16, DECK), "open"), ("Deck, south wing", (28, -12, DECK), "open")): pl("Roof", n, p, note)
-for n, p, note in (("Lobby floor", (-4, 25.6, L[0]), "three storeys high"), ("Under the stairs", (-6, 14, L[0]), ""), ("Gallery level 2, west end", (-12, 28.6, L[1]), "over the lobby"), ("Gallery level 2, south, middle", (-6, 15.6, L[1]), "over the lobby"), ("Gallery level 2, east end", (1.0, 23.2, L[1]), ""), ("Gallery level 3, west end", (-12, 28.4, L[2]), "over the lobby"), ("Gallery level 3, behind the five windows", (-5.4, 28.1, L[2]), "sees the forecourt and the lobby"), ("Gallery level 3, east end", (1.5, 28.4, L[2]), ""), ("Gallery level 3, south, middle", (-6, 15.6, L[2]), ""), ("Terrace over the entrance", (-5.4, 24, L[3]), "level 4, open air, parapet 1.3"), ("Lift, open car", (4.4, 4.8, L[0]), "stands at level 1; the other doors are shut"), ("Upper lobby", (-4, 5, L[2]), "level 3, inside the courtyard doors")): pl("Lobby", n, p, note)
-for n, p, note in (("Makerspace, centre", (21.5, 14.2, L[0]), "34 x 14 m, room 1202"), ("Makerspace, lobby door", (6.9, 13.2, L[0]), "1.9 wide, no leaf"), ("Makerspace, corridor doors west", (9.9, 10.2, L[0]), "glass, 2.6 wide"), ("Makerspace, corridor doors east", (36.2, 10.2, L[0]), "glass, 2.6 wide"), ("Tool room", (37, 20, L[0]), ""), ("Ground corridor, middle", (22, 7.8, L[0]), "glass wall on the makerspace side"), ("Composites lab 1308", (14, 3.2, L[0]), ""), ("Receiving", (34, -2.6, L[0]), "inside the loading dock"), ("Plant room", (24, -16, L[0]), ""), ("Structures bay", (34, -18, L[0]), ""), ("Energy lab, ground floor west", W(-14, 25, L[0]), "doors to the plant yard"), ("Server room", W(-12.6, 12.6, L[0]), ""), ("Plant yard", W(-14, 38, L[0]), "walled, open to the sky"), ("Bicycle porch", (-22, 26.5, L[0]), "")): pl("Level 1", n, p, note)
+for n, p, note in (("Woods stair head, door", (39.6, 9.6, DECK), "opens onto the deck"), ("Comanche stair head, door", W(-40.2, 16.8, DECK), "opens onto the deck"), ("Tower stair, door to the deck", (-8.65, 6.6, DECK), ""), ("Lookout in the lobby tower", (-10.9, 15.4, DECK), "windows on three sides"), ("Deck, Woods wing", (24, 8, DECK), "open, parapet 1.15"), ("Deck, Comanche wing", W(-22, 16, DECK), "open"), ("Deck, back wing", (28, -12, DECK), "open")): pl("Roof", n, p, note)
+for n, p, note in (("Lobby floor", (-4, 25.6, L[0]), "three storeys high"), ("Under the stairs", (-6, 14, L[0]), ""), ("Gallery level 2, Comanche end", (-12, 28.6, L[1]), "over the lobby"), ("Gallery level 2, back, middle", (-6, 15.6, L[1]), "over the lobby"), ("Gallery level 2, Woods end", (1.0, 23.2, L[1]), ""), ("Gallery level 3, Comanche end", (-12, 28.4, L[2]), "over the lobby"), ("Gallery level 3, behind the five windows", (-5.4, 28.1, L[2]), "sees the forecourt and the lobby"), ("Gallery level 3, Woods end", (1.5, 28.4, L[2]), ""), ("Gallery level 3, back, middle", (-6, 15.6, L[2]), ""), ("Terrace over the entrance", (-5.4, 24, L[3]), "level 4, open air, parapet 1.3"), ("Lift, open car", (4.4, 4.8, L[0]), "stands at level 1; the other doors are shut"), ("Upper lobby", (-4, 5, L[2]), "level 3, inside the courtyard doors")): pl("Lobby", n, p, note)
+for n, p, note in (("Makerspace, centre", (21.5, 14.2, L[0]), "34 x 14 m, room 1202"), ("Makerspace, lobby door", (6.9, 13.2, L[0]), "1.9 wide, no leaf"), ("Makerspace, corridor doors near the lobby", (9.9, 10.2, L[0]), "glass, 2.6 wide"), ("Makerspace, corridor doors, far end", (36.2, 10.2, L[0]), "glass, 2.6 wide"), ("Tool room", (37, 20, L[0]), ""), ("Ground corridor, middle", (22, 7.8, L[0]), "glass wall on the makerspace side"), ("Composites lab 1308", (14, 3.2, L[0]), ""), ("Receiving", (34, -2.6, L[0]), "inside the loading dock"), ("Plant room", (24, -16, L[0]), ""), ("Structures bay", (34, -18, L[0]), ""), ("Energy lab", W(-14, 25, L[0]), "doors to the plant yard"), ("Server room", W(-12.6, 12.6, L[0]), ""), ("Plant yard", W(-14, 38, L[0]), "walled, open to the sky"), ("Bicycle porch", (-22, 26.5, L[0]), ""), ("Bicycle porch, arch to the street", (-22.4, 30.9, L[0]), "")): pl("Level 1", n, p, note)
 NAMES_ = {1: {"n": ("Classroom 2103", "Classroom 2104", "Classroom 2107"), "o": "Engineering office 2203", "l": "Classroom 2108"}, 2: {"n": ("Classroom 3101", "Classroom 3102", "Classroom 3103"), "o": "Classroom 3203", "l": "Computer lab 3309"}, 3: {"n": ("Classroom 4101", "Classroom 4102", "Classroom 4103"), "o": "Classroom 4104", "l": "Research lab 4106"}, 4: {"n": ("Wet lab 5101", "Wet lab 5102", "Wet lab 5103"), "o": "Clean room gowning", "l": "Clean room"}}
 for k in (1, 2, 3, 4):
     q = NAMES_[k]; gname = f"Level {k + 1}"
     for n, x in zip(q["n"], (11.6, 23.2, 35)): pl(gname, n, (x, 15, L[k]))
-    pl(gname, q["o"], (9.6, 4.6, L[k])); pl(gname, "Rooms facing the courtyard", (17.6, 4.6, L[k])); pl(gname, q["l"], (36, 1.5, L[k])); pl(gname, "South-east room", (38, -14.4, L[k])); pl(gname, "South-west room", (24.4, -4.4, L[k])); pl(gname, "South end room", (24.4, -14.4, L[k])); pl(gname, "South corridor, end", (29.9, -20, L[k])); pl(gname, "East corridor, middle", (23, 9.9, L[k]))
-    for n, u, v in (("West wing, lawn room at the end", -35, 21.6), ("West wing, lawn room in the middle", -22, 21.6), ("West wing, lawn room by the lounge", -9.5, 21.6), ("West wing, court room at the end", -35, 12.4), ("West wing, court room by the lobby", -21, 12.4), ("West corridor, far end", -40.8, 17.4), ("Lounge behind the tall glass", -1.6, 27.2)): pl(gname, n, W(u, v, L[k]))
+    pl(gname, q["o"], (9.6, 4.6, L[k])); pl(gname, "Rooms facing the courtyard", (17.6, 4.6, L[k])); pl(gname, q["l"], (36, 1.5, L[k])); pl(gname, "Back wing, outer lab", (38, -14.4, L[k])); pl(gname, "Back wing, room by the court", (24.4, -4.4, L[k])); pl(gname, "Back wing, end lab", (24.4, -14.4, L[k])); pl(gname, "Back wing corridor, end", (29.9, -20, L[k])); pl(gname, "Woods corridor, middle", (23, 9.9, L[k]))
+    for n, u, v in (("Comanche wing, lawn room at the end", -35, 21.6), ("Comanche wing, lawn room in the middle", -22, 21.6), ("Comanche wing, lawn room by the lounge", -9.5, 21.6), ("Comanche wing, court room at the end", -35, 12.4), ("Comanche wing, court room by the lobby", -21, 12.4), ("Comanche corridor, far end", -40.8, 17.4), ("Lounge behind the tall glass", -1.6, 27.2)): pl(gname, n, W(u, v, L[k]))
+def far(m):
+    """The silhouette from more than 300 m: walls with window bands, the entrance block, arcades, deck, towers."""
+    def side(a, z, lo, hi, mat):
+        l = math.dist(a, z); n = ((a[1] - z[1]) / l, (z[0] - a[0]) / l, 0); m.quad((*a, lo), (*z, lo), (*z, hi), (*a, hi), mat, n); return n
+    for f_, ks, wall, foot in sh.runs:
+        if f_.length < 2 or wall.startswith("stucco") and False: continue
+        lo, hi = (max(foot, -1) if foot is not None else L[ks[0]]), LV[ks[-1] + 1]; split = LV[4]
+        if ks[-1] == 4 and lo < split: side(f_.a, f_.b, lo, split, wall); n = side(f_.a, f_.b, split, hi, BROWN)
+        else: n = side(f_.a, f_.b, lo, hi, BROWN if ks[0] == 4 else wall)
+        if f_.length > 9:
+            for k in ks:
+                if k and not (f_.name.startswith(("e1", "wb")) and k < 2): a, z = f_.point(1.2, 0.05), f_.point(f_.length - 1.2, 0.05); m.quad((a[0], a[1], L[k] + 1.2), (z[0], z[1], L[k] + 1.2), (z[0], z[1], L[k] + 3.0), (a[0], a[1], L[k] + 3.0), "paint#5b5a55@0.2", n)
+    def block(x0, y0_, x1, y1_, lo, hi, mat, top=RED):
+        c = [(x0, y0_), (x0, y1_), (x1, y1_), (x1, y0_)]; [side(a, z, lo, hi, mat) for a, z in zip(c, c[1:] + c[:1])]; m.face([(*q, hi) for q in c], top, (0, 0, 1))
+    block(-13.45, 16.5, 2.74, 30.0, -1, 15.9, TAN); block(2.74, 24, 34.1, 30, -1, 6.5, TAN); m.face([(-9.4, 30.06, 0.1), (-1.3, 30.06, 0.1), (-1.3, 30.06, 5.6), (-3.2, 30.06, 7.4), (-7.5, 30.06, 7.4), (-9.4, 30.06, 5.6)], "paint#33383a@0.1", (0, 1, 0))
+    for a, z in ((y0, y1), (y1, y2), (y2, (-31.3, 30.0)), ((-31.3, 30.0), (-13.45, 30.0))): side(a, z, -1, 6.5, TAN)
+    for a, z in (((16.07, -4.18), (-11.4, -4.18)), ((16.07, -28.1), (16.07, -4.18)), ((31.3, -28.1), (16.07, -28.1))): side(a, z, 9, 20.1, TAN)
+    for a, z in zip(D, D[1:] + D[:1]):
+        if math.dist(a, z) > 0.5: side(a, z, TOP, DECK + 1.2, TAN)
+    for q in cells(D, 60): m.face([(*v, DECK) for v in q], RED, (0, 0, 1))
+    block(-11.9, 7.3, -5.4, 16.5, DECK, 33.4, TAN); block(40.7, 5.8, 45.2, 16.8, TOP, 30.4, TAN); [side(a, z, 4, 30.4, TAN) for a, z in zip(cw, cw[1:] + cw[:1])]; m.face([(*q, 30.4) for q in cw], RED, (0, 0, 1))
+kit.far.append(far)
 h.finish()
 if "--count" in sys.argv:
     from collections import Counter

@@ -23,7 +23,7 @@ const scene: Scene = {
 function stage(soldiers: { x: number; anim: number; pose: number }[] = []) {
   const ui = new Node_(), me = { id: 0, position: [10, 2, 5], health: 100, stance: 'stand' };
   const snapshot = { tick: 100, players: [me], soldiers: { count: soldiers.length, x: soldiers.map((s) => s.x), y: soldiers.map(() => 2), z: soldiers.map(() => 5), anim: soldiers.map((s) => s.anim), pose: soldiers.map((s) => s.pose) } };
-  const ctx = { ui, scene: new T.Scene(), camera: new T.PerspectiveCamera(60, 1.6), snapshot, transport: { playerId: 0 }, local: { state: me, yaw: 0, pitch: 0 }, film: undefined } as never as Parameters<InstanceType<typeof Film>['play']>[1];
+  const ctx = { ui, scene: new T.Scene(), camera: new T.PerspectiveCamera(60, 1.6), snapshot, transport: { playerId: 0 }, local: { state: me, position: me.position, yaw: 0, pitch: 0 }, film: undefined } as never as Parameters<InstanceType<typeof Film>['play']>[1];
   const film = new Film(); film.init(ctx);
   const run = (seconds: number) => { for (let i = 0; i < Math.round(seconds * 30); i++) { (ctx.snapshot as { tick: number }).tick++; ctx.camera.position.set(7, 7, 7); ctx.camera.rotation.set(0, 1, 0); film.camera(1 / 30, ctx); } };
   return { ctx, film, run, ui, me };
@@ -62,6 +62,21 @@ test('tracks pass through their keys and never overshoot a hold', () => {
   const keys: [number, [number, number, number]][] = [[0, [0, 0, 0]], [1, [1, 0, 0]], [2, [1, 0, 0]], [3, [3, 0, 0]]];
   for (const [t, v] of keys) assert.ok(Math.abs(point(keys, t)[0] - v[0]) < 1e-9);
   for (let t = 1; t <= 2; t += 0.05) assert.ok(Math.abs(point(keys, t)[0] - 1) < 1e-9); assert.equal(number([[0, 5]], 9), 5);
+});
+
+test('an opening written the short way: takes follow each other, control comes at the end, and the name after it', async () => {
+  const { opening, take, arrive } = await import('../../../src/client/stage/film/compose.ts');
+  const o = opening('Toll Road', [take(4, { from: [0, 1, 0], to: [0, 1, -1], look: [0, 1, -9], lens: 'portrait' }), take(6, { from: [3, 2, 0], look: [0, 1, -9] })], { facing: 1 });
+  assert.deepEqual(o.shots.map((s) => s.at), [0, 4]); assert.ok(o.control > 9 && o.control < 10 && o.home[0] < o.control);
+  const { ctx, film, run } = stage(); film.play(o, ctx); run(9.7); assert.ok(film.holds); run(0.4); assert.ok(!film.holds); run(0.6); assert.ok(!film.active);
+  const nine = opening('x', arrive([5, 0, 5], 0.4, [50, 0, -50]), { facing: 0.4 }); assert.ok(nine.control < 9 && nine.shots.every((s) => s.eye.every((k) => k[1].every(Number.isFinite))));
+});
+test('an ending never gives the player back: it goes dark in the middle of a movement and stays dark', async () => {
+  const { ending, take } = await import('../../../src/client/stage/film/compose.ts');
+  const { ctx, film, run, me } = stage([{ x: 14, anim: 3, pose: 0 }]); assert.ok(film.play(ending([take(5, { from: [0, 1, 0], to: [0, 9, 0], look: [0, 1, -9] })]), ctx), 'danger does not stop an ending');
+  run(1 / 15); assert.ok(ctx.camera.position.distanceTo(new T.Vector3(7, 7, 7)) < 0.2, 'it begins where the player looks from');
+  me.health = 40; run(3); assert.ok(film.holds && film.active); run(4); assert.ok(!film.active); run(3);
+  const dark = (film as unknown as { dom: { dark: { style: { opacity: string } } } }).dom.dark; assert.equal(dark.style.opacity, '1');
 });
 
 const clear = { eye: [0, 1.6, 0] as [number, number, number], yaw: 0, pitch: 0, clear: () => true };

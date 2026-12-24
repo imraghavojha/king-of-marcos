@@ -1,0 +1,236 @@
+import type { Game } from './index.ts';
+import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
+import { HANG, hands, OFF, type StuntKind } from '../shared/stunts.ts';
+import { anim as A, counter } from './state.ts';
+import { hurt, wound } from './combat.ts';
+import { letGo } from './drag.ts';
+
+// The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
+// a hand, and whoever falls too far is dead. Players themselves move in shared/movement.ts.
+
+/** Ticks between the order and the first movement, so that every machine knows before it happens. */
+export const LEAD = 12;
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+export function startPiece(g: Game, id: string, seconds = 0) {
+  const c = g.world.course!, i = c.piece(id);
+  if (!c.state.starts[i]) c.state.starts[i] = g.s.time + Math.max(LEAD, Math.round(seconds * 30));
+}
+export function removePiece(g: Game, id: string) {
+  const c = g.world.course!, i = c.piece(id);
+  if (!c.state.gone.includes(i)) c.state.gone.push(i);
+}
+export function openCourse(g: Game, id: string, open: boolean) {
+  const { state, def } = g.world.course!;
+  if (![...(def.edges ?? []), ...(def.lines ?? [])].some((e) => e.id === id)) throw new Error('No such edge or line: ' + id);
+  state.shut = state.shut.filter((s) => s !== id);
+  if (!open) state.shut.push(id);
+}
+/** Carries off everybody, or those near a place. */
+export function sweepOff(g: Game, id: string, near?: Vec3, radius = 8) {
+  const c = g.world.course!, on = c.def.lines?.findIndex((l) => l.id === id) ?? -1;
+  if (on < 0) throw new Error('No such line: ' + id);
+  const { state } = c, now = g.s.time;
+  state.sweeps = [...state.sweeps.filter((w) => w.at > now - 60), { on, at: now + LEAD, radius, ...(near && { near }) }];
+}
+/** Both hands empty: nobody hangs from a wall with somebody across his shoulders. */
+function free(g: Game, p: PlayerState) {
+  if (p.carrying) g.runtime.act({ person: p.carrying, mode: 'drop' });
+  letGo(g, p);
+  delete p.arming;
+}
+/** After his own step. Tells everybody what has begun. */
+export function stuntChanged(g: Game, p: PlayerState, before: StuntKind | undefined) {
+  const now = p.stunt?.kind;
+  if (now === before) return;
+  if (now && now !== 'skid') free(g, p);
+  if (now) g.events.push({ type: 'stunt', player: p.id, kind: now, position: [...p.position] });
+}
+
+function lip(g: Game, on: number, u: number, off = 0, depth = 0): Vec3 {
+  const e = g.world.course!.edge(on);
+  return [e.a[0] + e.tx * u + e.ox * off, e.a[1] + e.ty * u - depth, e.a[2] + e.tz * u + e.oz * off];
+}
+/** Somebody who hangs within reach of this player's hand, a friend or a person of the story. */
+export function hanging(g: Game, p: PlayerState): { on: number; u: number; who: PlayerState | string } | null {
+  const c = g.world.course;
+  if (!c || !p.health || p.vehicle !== null || p.stunt || p.stance === 'air') return null;
+  const reach = (on: number, u: number) => { const at = lip(g, on, u); return flat(at, p.position) < 1.9 && Math.abs(at[1] - p.position[1]) < 0.9; };
+  for (const q of g.s.players) if (q !== p && q.stunt?.kind === 'hang' && q.stunt.t > 6 && reach(q.stunt.on, q.stunt.u)) return { on: q.stunt.on, u: q.stunt.u, who: q };
+  for (const h of g.s.people) {
+    if (!h.hang || h.grip !== undefined) continue;
+    const on = c.def.edges!.findIndex((e) => e.id === h.hang), u = c.edge(on).length / 2;
+    if (reach(on, u) && !g.s.players.some((q) => q.stunt?.kind === 'grip' && q.stunt.on === on)) return { on, u, who: h.id };
+  }
+  return null;
+}
+function handTick(g: Game) {
+  const { s } = g, c = g.world.course!;
+  s.players.forEach((p, i) => {
+    const s0 = p.stunt;
+    // Holding use beside somebody who hangs.
+    if (!s0 && s.kit[i].frame.buttons & B.use) {
+      const found = hanging(g, p);
+      if (!found) return;
+      const { on, u, who } = found, e = c.edge(on);
+      p.stunt = { kind: 'grip', on, u, t: 0, n: 0, face: Math.atan2(-e.ox, -e.oz), ...(typeof who !== 'string' && { with: who.id }) };
+      p.velocity = [0, 0, 0];
+      if (typeof who !== 'string') who.stunt = { kind: 'held', on, u, t: 0, n: 0, face: Math.atan2(e.ox, e.oz), with: p.id };
+      free(g, p);
+      g.events.push({ type: 'stunt', player: p.id, kind: 'grip', position: [...p.position] });
+      counter(s, 'hand/player');
+      return;
+    }
+    if (!s0) return;
+    const def = c.def.edges?.[s0.on];
+    if (s0.kind === 'hang' && def?.hand && s0.t > 6) {
+      const h = g.runtime.person(def.hand), at = lip(g, s0.on, s0.u, -0.4);
+      if (!h || h.hang || h.mode === 'carry' || h.mode === 'drag' || h.health === 0 || Math.hypot(...h.position.map((v, n) => v - at[n])) > 25) return;
+      delete s.errands[h.id];
+      const d = Math.hypot(...h.position.map((v, n) => v - at[n]));
+      // He comes running, however he can.
+      if (d > 0.3) h.position = h.position.map((v, n) => v + ((at[n] - v) / d) * Math.min(d, 0.27)) as Vec3;
+      else {
+        h.grip = p.id;
+        p.stunt = { ...s0, kind: 'held', t: 0 };
+        g.events.push({ type: 'stunt', player: p.id, kind: 'held', position: [...p.position] });
+        g.runtime.act({ signal: 'hand/' + def.id });
+        counter(s, 'hand/person');
+      }
+    } else if (s0.kind === 'held') {
+      const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)], h = s.people.find((v) => v.grip === p.id);
+      if (q ? q.stunt?.kind !== 'grip' || q.stunt.with !== p.id : !h) p.stunt = { ...s0, kind: 'hang', t: 8, with: undefined };
+      else if (s0.t >= 26) {
+        const top = lip(g, s0.on, s0.u, -0.5, -0.02);
+        if (!g.world.blocked(...top, 0.31, 1.29)) p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+      }
+    } else if (s0.kind === 'grip') {
+      const q = s0.with === undefined ? undefined : s.players[g.playerIndex(s0.with)];
+      if (s0.with !== undefined) {
+        if (!q?.stunt || q.stunt.with !== p.id) delete p.stunt;
+        return;
+      }
+      const h = s.people.find((v) => v.hang === def?.id);
+      if (!h) delete p.stunt;
+      else if (s0.t >= 40) {
+        up(g, h, s0.on, s0.u);
+        delete p.stunt;
+      }
+    }
+  });
+  for (const h of s.people) {
+    if (h.grip !== undefined) {
+      const p = s.players[g.playerIndex(h.grip)];
+      if (p?.stunt?.kind !== 'held' && p?.stunt?.kind !== 'lift') delete h.grip;
+      else h.position = lip(g, p.stunt.on, p.stunt.u, -0.4);
+    }
+    if (h.hang) {
+      const on = c.def.edges!.findIndex((e) => e.id === h.hang), u = c.edge(on).length / 2, key = 'hang/' + h.id;
+      h.position = lip(g, on, u, OFF, HANG);
+      s.counters[key] = (s.counters[key] ?? 0) + 1;
+      // Nobody came. He is stronger than he looks.
+      if (s.counters[key] > 900 && !s.players.some((p) => p.stunt?.kind === 'grip' && p.stunt.on === on)) up(g, h, on, u);
+    }
+  }
+}
+function up(g: Game, h: Game['s']['people'][number], on: number, u: number) {
+  g.runtime.act({ signal: 'hand/' + h.hang });
+  delete h.hang;
+  delete g.s.counters['hang/' + h.id];
+  h.position = lip(g, on, u, -0.7);
+}
+
+/** Before the army thinks: whoever stands on a piece goes with it, and slides once it tips. */
+export function heaveTick(g: Game) {
+  const c = g.world.course;
+  if (!c) return;
+  const { s } = g, a = s.army, b = a.view, now = (c.now = s.time), pieces = c.def.pieces ?? [];
+  handTick(g);
+  if (c.def.pit !== undefined)
+    for (const p of s.players)
+      if (p.position[1] < c.def.pit && p.stance !== 'dead') {
+        if (p.health > 0) hurt(g, p, 1000, [p.position[0], p.position[1] + 5, p.position[2]]);
+        // Nobody can reach him there.
+        p.stance = 'dead';
+      }
+  if (!pieces.some((_, i) => c.age(i))) return;
+  for (const p of s.players)
+    if (p.health > 0 && p.vehicle === null && (!p.stunt || p.stunt.kind === 'skid') && c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && now % 4 === 0)
+      hurt(g, p, 30, [...p.position]);
+  const spot: Vec3 = [0, 0, 0];
+  /** Moves a point with its piece. The share of footing lost there, or -1 if it stands on none. */
+  const ride = (at: Vec3) => {
+    const i = c.under(at, now - 1);
+    if (i < 0 || !c.age(i)) return -1;
+    c.carry(i, at);
+    if (c.top(at[0], at[2], at[1] + 0.4) === -Infinity) return 0;
+    const [nx, ny, nz] = c.normal, slip = Math.max(0, Math.min(1, (Math.hypot(nx, nz) - 0.2) / 0.22));
+    if (slip) {
+      at[0] += nx * ny * slip * 0.42;
+      at[2] += nz * ny * slip * 0.42;
+      const y = c.top(at[0], at[2], at[1] + 0.4);
+      if (y > at[1] - 0.6) at[1] = y;
+    }
+    return slip;
+  };
+  for (let i = 0; i < b.count; i++) {
+    if (!(a.hp[i] > 0) || b.engine[i]) continue;
+    spot[0] = b.x[i];
+    spot[1] = b.y[i];
+    spot[2] = b.z[i];
+    const slip = ride(spot);
+    if (slip < 0) {
+      if (c.def.pit !== undefined && b.y[i] < c.def.pit) wound(g, i, 1e4, [0, -4, 0], 'fall');
+      continue;
+    }
+    a.coast[i] = 0;
+    b.x[i] = spot[0];
+    b.y[i] = spot[1];
+    b.z[i] = spot[2];
+    if (slip < 0.35) continue;
+    if (!a.stun[i]) counter(s, 'heave/slid');
+    a.stun[i] = Math.max(a.stun[i], 8);
+    a.wind[i] = 0;
+    b.pose[i] = 0;
+    b.anim[i] = A.knockdown;
+  }
+  for (const h of s.people) if (!h.hang && h.grip === undefined && h.mode !== 'carry' && h.mode !== 'drag') ride(h.position);
+  for (const thing of [...s.pickups, ...s.tanks]) {
+    if ('on' in thing && thing.on !== undefined) continue;
+    spot[0] = thing.position[0];
+    spot[1] = thing.position[1];
+    spot[2] = thing.position[2];
+    if (ride(spot) >= 0) thing.position = [...spot];
+  }
+  loose(g);
+}
+/** A desk on its way down takes the legs from under people. */
+function loose(g: Game) {
+  const c = g.world.course!, { s } = g, a = s.army, b = a.view;
+  c.def.pieces!.forEach((def, i) => {
+    if (!def.loose?.length || !c.age(i)) return;
+    const pose = c.pose(i), { r, p: o } = pose;
+    c.loose(i).forEach((l, k) => {
+      const speed = Math.hypot(l.vx, l.vz);
+      if (l.off || speed < 1.5) return;
+      const [x, y, z] = l.at, { half } = def.loose![k], size = Math.max(half[0], half[2]) + 0.3;
+      const at: Vec3 = [r[0] * x + r[3] * y + r[6] * z + o[0], r[1] * x + r[4] * y + r[7] * z + o[1], r[2] * x + r[5] * y + r[8] * z + o[2]];
+      const push: Vec3 = [r[0] * l.vx + r[6] * l.vz, 1.5, r[2] * l.vx + r[8] * l.vz];
+      for (const p of s.players) {
+        const key = `struck/${p.id}/${i}/${k}`;
+        if (p.health <= 0 || (p.stunt && p.stunt.kind !== 'skid') || flat(p.position, at) > size || Math.abs(p.position[1] - at[1]) > 1 || s.counters[key]) continue;
+        // Each thing hits a man once.
+        s.counters[key] = 1;
+        hurt(g, p, Math.min(14, 3 + speed * 1.5), at);
+        p.velocity = [push[0], 2, push[2]];
+        g.events.push({ type: 'impact', position: at, normal: [0, 1, 0], surface: 'wood', energy: 40, seed: g.random() });
+      }
+      for (let n = 0; n < b.count; n++)
+        if (a.hp[n] > 0 && Math.hypot(b.x[n] - at[0], b.z[n] - at[2]) < size && Math.abs(b.y[n] - at[1]) < 1 && a.stun[n] < 5) {
+          a.stun[n] = 20;
+          b.anim[n] = A.knockdown;
+          wound(g, n, speed * 4, push, 'crush');
+        }
+    });
+  });
+}

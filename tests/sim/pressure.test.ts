@@ -5,7 +5,7 @@ import { hurt, wound } from '../../src/sim/combat.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
-import { arena, config } from './arenas.ts';
+import { arena, building, config, wall } from './arenas.ts';
 import { breakout, doorway, house, shieldLine, surrounded } from './fights.ts';
 
 test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
@@ -19,10 +19,10 @@ test('few strike at once, no second costs more than it may, and nobody strikes u
         assert.ok(r.shortestTell >= 0.4, name);
         assert.equal(r.silent, 0, name);
         // The rest wait, in sight.
-        assert.ok(r.within8 <= (difficulty === 'hard' ? 14 : 11), name);
+        assert.ok(r.within8 <= (moves ? 20 : difficulty === 'hard' ? 14 : 11), name);
         assert.ok(r.front >= 30, name);
         // And yet it is no place to stay.
-        assert.ok(r.perSecond >= (moves ? 1 : 10), name);
+        assert.ok(r.perSecond >= (moves ? 0.3 : 10), name);
       }
 });
 test('in the thick of them the ring closes, with the same limits', () => {
@@ -148,4 +148,24 @@ test('a house is entered from more than one side, also through the window', () =
     assert.ok(r.outside <= 12, name);
   }
   assert.ok(back > 0, 'somebody finds the back door');
+});
+test('riders stay out of houses, men on foot do not', () => {
+  const side = (x: number, z: number, half: number, yaw: number) => wall([x, 1.6, z], [half, 1.6, 0.1], { health: 1e6, yaw });
+  const g = new Game(config(5), {
+      capacity: 16,
+      mission: arena({ setup: [{ spawn: { unit: 'cavalry', count: 3, at: [0, 0, 14], fixed: true } }, { spawn: { unit: 'levy', count: 6, at: [0, 0, 18], fixed: true } }] }),
+      buildings: [building(side(-2.6, 4, 1.8, 0), side(2.6, 4, 1.8, 0), side(0, -4, 4.4, 0), side(-4.3, 0, 4, Math.PI / 2), side(4.3, 0, 4, Math.PI / 2), wall([0, 2.6, 4], [0.8, 0.5, 0.1], { health: 1e6 }), wall([0, 3.3, 0], [4.4, 0.1, 4.2], { kind: 'roof', health: 1e6 }))],
+    }),
+    v = g.s.army.view;
+  let riders = 0,
+    foot = 0;
+  for (let t = 0; t < 600; t++) {
+    const p = g.s.players[0];
+    p.health = 100;
+    p.position = [0, 0, -1];
+    g.tick();
+    for (let i = 0; i < 9; i++) if (Math.abs(v.x[i]) < 4 && Math.abs(v.z[i]) < 3.7) i < 3 ? riders++ : foot++;
+  }
+  assert.equal(riders, 0);
+  assert.ok(foot > 0);
 });

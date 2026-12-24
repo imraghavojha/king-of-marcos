@@ -4,6 +4,7 @@ python3 textures.py <ambientCG folder> <MakeHuman system assets folder> <output 
 ARMY_CACHE must point at the scratch folder: the skin is painted by position on the average face.
 """
 import glob
+import os
 import sys
 from pathlib import Path
 
@@ -99,11 +100,21 @@ def skin_detail():
     p = noise(70, 2, 41); h = -np.clip(p - 0.35, 0, 1) * 0.8 + noise(24, 3, 42) * 0.25; nx, ny = normal_from(h, 0.9); return pack(nx, ny, 0.5 + noise(12, 3, 43) * 0.06 - h * 0.05, 0.5 + h * 0.05)
 
 
+def clods():
+    """Thrown mud: normal, a sparse mask of drops with hard rims, and lumps that use the whole range. Lives in the eye's place, because eyes read no detail."""
+    r = np.random.default_rng(77); lumps = noise(7, 6, 78); ridge = 1 - np.abs(noise(11, 4, 79)); h = lumps * 0.55 + (ridge - 0.7) * 0.5; h = np.argsort(np.argsort(h.ravel())).reshape(N, N) / (N * N - 1)
+    drops = np.zeros((N, N)); wob = noise(24, 3, 80) * 0.3
+    for _ in range(260):
+        x, y, q, l, a = r.uniform(0, N), r.uniform(0, N), 1.6 + 15 * r.random() ** 6, 1 + 1.6 * r.random() ** 3, r.uniform(1.2, 1.9); dx = (xx * N - x + N / 2) % N - N / 2; dy = (yy * N - y + N / 2) % N - N / 2
+        u, v = (dx * np.cos(a) + dy * np.sin(a)) / l, -dx * np.sin(a) + dy * np.cos(a); drops = np.maximum(drops, np.clip((1 - np.sqrt(u * u + v * v) / q + wob) * q * 0.7, 0, 1))
+    nx, ny = normal_from(ndi.gaussian_filter(h, 1.2, mode="wrap") * 9 + ndi.gaussian_filter(drops, 1.0, mode="wrap") * 1.4, 1.0); return pack(nx, ny, drops, h)
+
+
 flat = lambda r, seed: pack(0 * xx, 0 * xx, r + noise(8, 3, seed) * 0.03, 0.5 + noise(6, 3, seed + 1) * 0.02)
 layers = dict(
     skin=skin_detail(), mail=mail(), steel=steel(0.4, 0.22, 110, 11), iron=steel(0.5, 0.4, 50, 12, 0.7), linen=scan("Fabric045", 1.1, 0.88, 0.8), wool=scan("Fabric030", 1.0, 0.95, 1.0), quilt=quilt(),
     leather=scan("Leather037", 1.0, 0.58, 1.3), wood=scan("Wood051", 1.0, 0.68, 1.0), hair=fibres(51, (14, 0.6), 0.6, 0.45, 0.14), rope=scan("Rope001", 1.0, 0.9, 1.0), paint=paint(), sign=steel(0.38, 0.1, 70, 61),
-    brass=steel(0.4, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=flat(0.06, 91), teeth=flat(0.25, 92), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
+    brass=steel(0.4, 0.2, 60, 71), fur=fibres(81, (9, 0.9), 1.1, 0.8, 0.2), straw=weave_straw(), eye=clods(), teeth=flat(0.25, 92), glass=flat(0.05, 93), bone=fibres(94, (5, 0.7), 0.25, 0.42, 0.07),
 )
 
 
@@ -116,6 +127,8 @@ def save(name, rgb, alpha=None, quality=90):
 
 # leather's scan is dark red and even; recentre so slot colours decide the look
 stack = np.concatenate([layers[m] for m in MATS]); save("detail", stack[:, :, :3], stack[:, :, 3])
+if os.environ.get("ONLY") == "detail":
+    sys.exit()
 
 # ---------------------------------------------------------------- skin
 SK = ["young_caucasian_male/young_lightskinned_male_diffuse", "young_caucasian_male2/young_lightskinned_male_diffuse2", "middleage_caucasian_male/middleage_lightskinned_male_diffuse", "old_caucasian_male/old_lightskinned_male_diffuse", "old_asian_male/old_lightskinned_male_diffuse2", "young_african_male/young_darkskinned_male_diffuse", "old_african_male/old_darkskinned_male_diffuse", "middleage_caucasian_female/middleage_lightskinned_female_diffuse"]

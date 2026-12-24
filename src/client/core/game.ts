@@ -100,6 +100,8 @@ export async function run(params: URLSearchParams) {
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
     let pending: SimEvent[] = [];
     let inFlight = 0, skippedTime = 0;
+    /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
+    let hour: number | null = null, lit = false;
     /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
     let choices: { signal: string; tick: number }[] = [];
     transport.onSnapshot((snapshot) => {
@@ -109,10 +111,11 @@ export async function run(params: URLSearchParams) {
       snapshotTime = performance.now();
       if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
       level?.world.syncParked(snapshot.parked ?? []);
+      if (level?.world.course && snapshot.course) level.world.course.state = snapshot.course;
       const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
       if (me) predictor.answer(me);
       if (snapshot.weather) ctx.environment.weather = snapshot.weather;
-      if (snapshot.hour !== undefined) ctx.environment.hour = snapshot.hour;
+      if (snapshot.hour !== undefined) hour = snapshot.hour;
     });
     // Online, this player's own shots were already shown when they fired.
     transport.onEvents((events) => { pending.push(...(net ? filterLocalEchoes(ctx, events) : events)); });
@@ -121,7 +124,7 @@ export async function run(params: URLSearchParams) {
     for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
     await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -176,7 +179,9 @@ export async function run(params: URLSearchParams) {
       document.exitPointerLock();
       const next = after(missionId);
       const proceed = next && (net ? (net.playerId === Math.min(...net.roster.map((r) => r.id)) ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
-      setTimeout(() => endScreen(ui, next, proceed || null), 2500);
+      // A mission may end with a scene of its own. The menu waits until the picture is dark.
+      const show = () => { if (ctx.film?.active) setTimeout(show, 100); else endScreen(ui, next, proceed || null); };
+      setTimeout(show, 2500);
     }
 
     function react(events: SimEvent[]) {
@@ -194,6 +199,11 @@ export async function run(params: URLSearchParams) {
       }
     }
 
+    const follow = (dt: number) => {
+      if (hour === null) return;
+      const e = ctx.environment, left = hour - e.hour;
+      if (!lit || Math.abs(left) > 1.5) { e.hour = hour; lit = true; } else e.hour += Math.sign(left) * Math.min(Math.abs(left), dt * 0.012);
+    };
     let last = performance.now(), wasSwapping = false, warmFrames = 0, warm = false;
     let warmed!: () => void;
     const firstView = new Promise<void>((resolve) => { warmed = resolve; });
@@ -245,6 +255,7 @@ export async function run(params: URLSearchParams) {
       drawBodies?.();
       if (!testing && document.hidden) return;
       const visualDt = Math.min(0.1, dt + skippedTime);
+      follow(visualDt);
       skippedTime = 0;
       for (const module of modules) module.update?.(visualDt, ctx);
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);

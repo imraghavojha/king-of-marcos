@@ -15,6 +15,6 @@ export const TIERS: Record<TierName, Tier> = {
     grass: [{ range: 7, blades: 190, width: 1.4, segments: 1 }, { range: 18, blades: 48, width: 2.6, segments: 1 }] },
   medium: { lod: [14, 50, 120], shadowLod: [16, 50], undergrowth: 65, frame: 128, foliage: 512, bark: 1024, normals: true, litter: 10, leaves: 320,
     grass: [{ range: 8, blades: 330, width: 1.15, segments: 2 }, { range: 26, blades: 75, width: 2.1, segments: 1 }] },
-  high: { lod: [18, 66, 170], shadowLod: [22, 75], undergrowth: 95, frame: 128, foliage: 1024, bark: 1024, normals: true, litter: 13, leaves: 600,
+  high: { lod: [15, 48, 125], shadowLod: [9, 40], undergrowth: 95, frame: 128, foliage: 1024, bark: 1024, normals: true, litter: 13, leaves: 600,
     grass: [{ range: 9, blades: 620, width: 0.95, segments: 2 }, { range: 20, blades: 170, width: 1.6, segments: 1 }, { range: 40, blades: 46, width: 3.1, segments: 1 }] },
 };

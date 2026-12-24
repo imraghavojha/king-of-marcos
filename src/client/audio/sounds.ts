@@ -1,8 +1,8 @@
 // The mix, in one table. Every recording is stored at a level that suits its kind (a gun near -10 dB, a footstep
 // near -22), so `gain` is only a trim. The first rule whose prefix matches a sound id wins.
 
-/** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. */
-export type Bus = 'call' | 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
+/** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. `hit`: the answer to a shot, heard through the shot. */
+export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
 
 export interface Spec {
   /** Decibels added at the reference distance. */
@@ -115,6 +115,13 @@ const RULES: [string, Spec][] = [
   rule('rubble.trickle', -6, 5, 0.9, 'world', 3, 2, 0.2),
   // Who is coming, and from where. Carries a hundred metres.
   rule('special.drum', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.falcon', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.', 2, 45, 0.45, 'call', 10, 2, 0.04, 0),
+  // What you hit answers you. It carries, because you are looking at it.
+  rule('hit.clang', 0, 12, 0.42, 'hit', 9, 3, 0.2, 0.05), rule('hit.', 0, 12, 0.42, 'hit', 9, 4, 0.08, 0.06),
+  rule('drop.', -5, 3, 0.95, 'world', 3, 5, 0.25, 0.08), rule('kick.fall', 0, 10, 0.6, 'call', 8, 2, 0.4, 0), rule('kick', 0, 5, 0.8, 'hit', 9, 2, 0.12, 0.05), rule('strike.', 0, 8, 0.6, 'call', 10, 2, 0.12, 0.04),
+  rule('throw.', 0, 10, 0.65, 'hit', 8, 3, 0.35, 0.05), rule('pocket.', 0, 2, 1, 'world', 6, 2, 0.05, 0.03), rule('phone.ring', 0, 14, 0.6, 'call', 10, 2, 0.25, 0), rule('hook.caught', 0, 6, 0.8, 'hit', 10, 2, 0.2, 0.03),
+  rule('drag.', -2, 3, 0.9, 'world', 6, 4, 0.1, 0), rule('rope.', 0, 4, 0.85, 'world', 8, 3, 0.15, 0.04), rule('tank.', 0, 9, 0.7, 'world', 8, 4, 0.35, 0.05), rule('faint.', 0, 4, 0.9, 'world', 7, 2, 0.1, 0.03),
+  // The mass: levels in mass.ts, by the number of men.
+  rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', 0, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
   rule('film.call', 4, 1.2, 0.5, 'voice', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
@@ -122,6 +129,7 @@ const RULES: [string, Spec][] = [
   rule('pickup.', -9, 1.5, 1, 'ui', 7, 2, 0.05, 0.04),
   rule('line.', 6, 16, 0.5, 'voice', 10, 2, 0.12, 0),
   rule('player:', 0, 5, 0.7, 'voice', 9, 2, 0.12, 0),
+  rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),
   rule('calm:', -3, 3, 1, 'voice', 4, 2, 0.3, 0.03),
   rule('v:', -1, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),
 ];

@@ -167,20 +167,6 @@
   "scale": 0.65,
   "title": "South entrance hall, where hedges grew"
  },
- "OM-sign": {
-  "from": [
-   -22.6,
-   1.62,
-   -9.3
-  ],
-  "to": [
-   -22.9,
-   1.45,
-   -10.9
-  ],
-  "scale": 0.65,
-  "title": "Foyer sign"
- },
  "ST-banner-back": {
   "from": [
    -303.5,
@@ -236,5 +222,379 @@
   ],
   "fov": 60,
   "title": "Bobcat, from the front"
+ },
+ "NU-north": {
+  "from": [
+   -230,
+   -9.0,
+   92
+  ],
+  "to": [
+   -228,
+   -7.2,
+   108
+  ],
+  "fov": 58,
+  "title": "Nueces, from Bobcat Trail"
+ },
+ "NU-west": {
+  "from": [
+   -263,
+   -8.7,
+   113
+  ],
+  "to": [
+   -250,
+   -7.6,
+   119
+  ],
+  "fov": 55,
+  "title": "Nueces, west porch"
+ },
+ "NU-east": {
+  "from": [
+   -193,
+   -11.7,
+   99
+  ],
+  "to": [
+   -214,
+   -8.2,
+   118
+  ],
+  "fov": 55,
+  "title": "Nueces, east terrace"
+ },
+ "AS-west": {
+  "from": [
+   -84,
+   -15.0,
+   77
+  ],
+  "to": [
+   -56,
+   -10.6,
+   69
+  ],
+  "fov": 58,
+  "title": "Academic Services, from Bobcat Trail"
+ },
+ "AS-plaza": {
+  "from": [
+   -15,
+   -14.5,
+   75
+  ],
+  "to": [
+   8,
+   -12.4,
+   70
+  ],
+  "fov": 70,
+  "title": "Academic Services, plaza, looking east"
+ },
+ "AS-plaza-w": {
+  "from": [
+   -14,
+   -14.5,
+   74
+  ],
+  "to": [
+   -45,
+   -12.4,
+   77
+  ],
+  "fov": 70,
+  "title": "Academic Services, plaza, looking west"
+ },
+ "AS-east": {
+  "from": [
+   33,
+   -14.4,
+   66
+  ],
+  "to": [
+   4,
+   -10.5,
+   70
+  ],
+  "fov": 58,
+  "title": "Academic Services, east end"
+ },
+ "BZ-east": {
+  "from": [
+   -59,
+   -25.6,
+   164
+  ],
+  "to": [
+   -80,
+   -23.6,
+   174
+  ],
+  "fov": 45,
+  "title": "Brazos, from the walk"
+ },
+ "BZ-south": {
+  "from": [
+   -70,
+   -27.2,
+   198
+  ],
+  "to": [
+   -90,
+   -22.6,
+   176
+  ],
+  "fov": 55,
+  "title": "Brazos, from University Drive"
+ },
+ "BZ-west": {
+  "from": [
+   -116,
+   -23.2,
+   178
+  ],
+  "to": [
+   -98,
+   -22,
+   168
+  ],
+  "fov": 60,
+  "title": "Brazos, west side"
+ },
+ "AS-den": {
+  "from": [
+   -8.42,
+   -14.52,
+   78.48
+  ],
+  "to": [
+   -25.89,
+   -14.72,
+   90.49
+  ],
+  "fov": 65,
+  "title": "Academic Services, food hall"
+ },
+ "AS-write": {
+  "from": [
+   -7.65,
+   -14.52,
+   62.81
+  ],
+  "to": [
+   -24.52,
+   -15.02,
+   57.97
+  ],
+  "fov": 65,
+  "title": "Academic Services, writing center"
+ },
+ "AS-bridge": {
+  "from": [
+   -42.47,
+   -10.22,
+   63.08
+  ],
+  "to": [
+   -27.31,
+   -11.02,
+   80.6
+  ],
+  "fov": 70,
+  "title": "Academic Services, from the outer bridge"
+ },
+ "NU-lab": {
+  "from": [
+   -220.74,
+   -8.68,
+   120.55
+  ],
+  "to": [
+   -232.8,
+   -9.58,
+   132.87
+  ],
+  "fov": 65,
+  "title": "Nueces, testing lab"
+ },
+ "NU-lobby": {
+  "from": [
+   -238.66,
+   -8.68,
+   108.84
+  ],
+  "to": [
+   -230.84,
+   -8.98,
+   117.47
+  ],
+  "fov": 65,
+  "title": "Nueces, lobby"
+ },
+ "NU-terrace": {
+  "from": [
+   -205.95,
+   -8.68,
+   126.22
+  ],
+  "to": [
+   -213.08,
+   -8.78,
+   107.0
+  ],
+  "fov": 65,
+  "title": "Nueces, on the east terrace"
+ },
+ "BZ-court": {
+  "from": [
+   -76.92,
+   -24.41,
+   168.58
+  ],
+  "to": [
+   -86.23,
+   -23.11,
+   168.47
+  ],
+  "fov": 65,
+  "title": "Brazos, court"
+ },
+ "BZ-library": {
+  "from": [
+   -91.9,
+   -22.61,
+   165.42
+  ],
+  "to": [
+   -83.58,
+   -23.31,
+   155.58
+  ],
+  "fov": 65,
+  "title": "Brazos, library"
+ },
+ "BZ-music": {
+  "from": [
+   -90.95,
+   -22.61,
+   173.67
+  ],
+  "to": [
+   -79.99,
+   -23.31,
+   181.33
+  ],
+  "fov": 65,
+  "title": "Brazos, music room"
+ },
+ "AS-tower": {
+  "from": [
+   -84,
+   -15.0,
+   77
+  ],
+  "to": [
+   -64,
+   -6.0,
+   63.5
+  ],
+  "fov": 58,
+  "title": "Academic Services, the concrete tower"
+ },
+ "AS-roof": {
+  "from": [
+   -34,
+   -14.5,
+   74
+  ],
+  "to": [
+   -10,
+   -3.0,
+   72
+  ],
+  "fov": 70,
+  "title": "Academic Services, the glass grid from below"
+ },
+ "NU-steps": {
+  "from": [
+   -226.5,
+   -8.9,
+   96
+  ],
+  "to": [
+   -228,
+   -9.0,
+   110
+  ],
+  "fov": 60,
+  "title": "Nueces, north steps"
+ },
+ "NU-plaque": {
+  "from": [
+   -253.56,
+   -8.68,
+   118.11
+  ],
+  "to": [
+   -251.08,
+   -8.63,
+   117.77
+  ],
+  "fov": 50,
+  "title": "Nueces, plaque by the west door"
+ },
+ "AS-ramp": {
+  "from": [
+   -62.61,
+   -15.12,
+   74.07
+  ],
+  "to": [
+   -45.99,
+   -15.22,
+   77.23
+  ],
+  "title": "Academic Services, steps at the west end"
+ },
+ "AS-doors": {
+  "from": [
+   -12.77,
+   -14.52,
+   72.84
+  ],
+  "to": [
+   -7.1,
+   -14.92,
+   76.47
+  ],
+  "title": "Academic Services, food hall door under the first bridge"
+ },
+ "NU-door": {
+  "from": [
+   -257.17,
+   -8.68,
+   120.51
+  ],
+  "to": [
+   -251.3,
+   -8.98,
+   116.19
+  ],
+  "title": "Nueces, west door"
+ },
+ "BZ-stair": {
+  "from": [
+   -73.78,
+   -24.81,
+   167.94
+  ],
+  "to": [
+   -78.62,
+   -25.11,
+   173.06
+  ],
+  "title": "Brazos, balcony stair"
  }
 }

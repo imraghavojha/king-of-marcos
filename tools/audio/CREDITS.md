@@ -26,8 +26,8 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [horse snort 2.wav](https://freesound.org/s/32043/) | ERH | CC BY 3.0 | boss.champion, horse.snort |
 | [20070325.kite.mono.wav](https://freesound.org/s/33194/) | dobroide | CC BY 3.0 | warn.falconer |
 | [Grinching door in a Cathedral.flac](https://freesound.org/s/35501/) | micndom | CC BY 3.0 | bow.draw, collapse.start, crossbow.wind, film.rustle and more |
-| [Pas dans la boue 2.aif](https://freesound.org/s/36362/) | roubignolle | CC BY 3.0 | blood, foot.concrete, imp.concrete |
-| [male-fight01.ogg](https://freesound.org/s/44261/) | Erdie | CC BY 3.0 | battle cry, special.mob |
+| [Pas dans la boue 2.aif](https://freesound.org/s/36362/) | roubignolle | CC BY 3.0 | blood, foot.concrete, hit.flesh, imp.concrete |
+| [male-fight01.ogg](https://freesound.org/s/44261/) | Erdie | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [fuse_burning_48khz.wav](https://freesound.org/s/45650/) | elonen | CC0 1.0 | fuse |
 | [carstart.wav](https://freesound.org/s/46918/) | jessestephens | CC0 1.0 | engine.start |
 | [Metal Door Slam_SoundSmith.wav](https://freesound.org/s/48980/) | Lunardrive | CC0 1.0 | light.clunk |
@@ -50,17 +50,20 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Ropeswoosh 5.wav](https://freesound.org/s/78249/) | Benboncan | CC BY 3.0 | warn.netter |
 | [Explosion2.wav](https://freesound.org/s/80401/) | steveygos93 | CC BY 3.0 | blast.grenade |
 | [Bottle, Breaking.wav](https://freesound.org/s/84702/) | cmusounddesign | CC BY 3.0 | blast.firePot, break.glass, break.masonry, imp.concrete |
-| [male scream.aif](https://freesound.org/s/85554/) | MAJ061785 | CC BY 3.0 | cry of pain |
+| [male scream.aif](https://freesound.org/s/85554/) | MAJ061785 | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [walk-mud01.wav](https://freesound.org/s/85604/) | JanKoehl | CC BY 3.0 | foot.concrete |
 | [Bus Step Lowering FS.wav](https://freesound.org/s/87316/) | Sailor55 | CC BY 3.0 | bus.air |
-| [Scream_Male_MidDistance_Outdoors.wav](https://freesound.org/s/90790/) | kMoon | CC BY 3.0 | cry of pain |
+| [Scream_Male_MidDistance_Outdoors.wav](https://freesound.org/s/90790/) | kMoon | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [fotsteg i djupsnö 1.wav](https://freesound.org/s/94322/) | Ryding | CC0 1.0 | foot.concrete |
 | [Roar of the crowd.wav](https://freesound.org/s/99966/) | CGEffex | CC BY 3.0 | crowd.murmur.small |
-| [20101031.yell.wav](https://freesound.org/s/108049/) | dobroide | CC BY 3.0 | battle cry, special.mob |
+| [20100711.worldcup.02.oh!.wav](https://freesound.org/s/101310/) | dobroide | CC BY 3.0 | mass.groan |
+| [20100711.worldcup.04.oh!.wav](https://freesound.org/s/101312/) | dobroide | CC BY 3.0 | mass.groan |
+| [20100711.worldcup.07.oh!.wav](https://freesound.org/s/101315/) | dobroide | CC BY 3.0 | mass.groan |
+| [20101031.yell.wav](https://freesound.org/s/108049/) | dobroide | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [wood breaking.aiff](https://freesound.org/s/109359/) | SoundCollectah | CC0 1.0 | blade.clash, break.masonry, imp.concrete, shelf.fall and more |
 | [kl_ex1bb.wav](https://freesound.org/s/113747/) | Klerrp | CC0 1.0 | blast.grenade |
 | [chairsqueak.wav](https://freesound.org/s/117289/) | Alexsani | CC0 1.0 | chairs |
-| [cell_scream5.aif](https://freesound.org/s/125130/) | thanvannispen | CC BY 3.0 | cry of pain |
+| [cell_scream5.aif](https://freesound.org/s/125130/) | thanvannispen | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [CarStartSkidCrash.wav](https://freesound.org/s/131385/) | musicmasta1 | CC0 1.0 | tire.skid |
 | [Tearing_rotten_wood_6a.wav](https://freesound.org/s/132408/) | AlienXXX | CC BY 3.0 | blade.clash, break.masonry, crush, shelf.fall and more |
 | [Tearing_rotten_wood_5.wav](https://freesound.org/s/132411/) | AlienXXX | CC BY 3.0 | break.masonry, treb.crank |
@@ -71,7 +74,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [barkGrowl.wav](https://freesound.org/s/142641/) | GB01 | CC BY 3.0 | dog.bark, dog.growl |
 | [Knock_3b.wav](https://freesound.org/s/144946/) | Adam_N | CC0 1.0 | chairs |
 | [Effect-LeatherSqueak-003.wav](https://freesound.org/s/145032/) | D W | CC BY 3.0 | bow.draw, horse.harness, move.pilgrims.few, warn.hornblower and more |
-| [Elvis Battle Cry 1](https://freesound.org/s/157018/) | Slave2theLight | CC BY 3.0 | battle cry, special.mob |
+| [Elvis Battle Cry 1](https://freesound.org/s/157018/) | Slave2theLight | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Shell_.22_Remington_02.wav](https://freesound.org/s/158991/) | CGEffex | CC BY 3.0 | pickup.ammo, shell.brass |
 | [Shell_.30-06_Winchester_01.wav](https://freesound.org/s/158993/) | CGEffex | CC BY 3.0 | pickup.ammo, shell.brass |
 | [Shell_.22_Remington_05.wav](https://freesound.org/s/158995/) | CGEffex | CC BY 3.0 | pickup.ammo, shell.brass |
@@ -82,16 +85,18 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [CHAIR,_WOODEN_SQUEAKS2.wav](https://freesound.org/s/159645/) | rightpurdy | CC0 1.0 | chairs |
 | [Howitzer Artillery Gun Shot Sound Effect 02](https://freesound.org/s/161342/) | qubodup | CC0 1.0 | blast.grenade |
 | [Railgun - Extremely LOUD Cannon](https://freesound.org/s/162260/) | qubodup | CC0 1.0 | blast.grenade |
-| [yell 2.wav](https://freesound.org/s/163728/) | Corsica_S | CC BY 3.0 | battle cry, special.mob |
+| [yell 2.wav](https://freesound.org/s/163728/) | Corsica_S | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Nighthawk swoosh 1.aif](https://freesound.org/s/164201/) | Danjocross | CC0 1.0 | falcon.stoop |
 | [hippodrome.horses back to stables.wav](https://freesound.org/s/166099/) | Zabuhailo | CC BY 3.0 | horse.gallop.road |
 | [Gravel climbing](https://freesound.org/s/169547/) | jorickhoofd | CC BY 3.0 | blast.grenade, break.masonry, imp.concrete, warn.sapper |
 | [church bell](https://freesound.org/s/172550/) | Yoram | CC BY 3.0 | bell.church |
 | [RippingCloth2.wav](https://freesound.org/s/172624/) | FrogPrince79 | CC0 1.0 | warn.surgeon |
+| [RippingCloth1.wav](https://freesound.org/s/172625/) | FrogPrince79 | CC0 1.0 | hook.caught |
 | [MITSUBISHI IMIEV electric car HORN SHORT.wav](https://freesound.org/s/174841/) | jakobthiesen | CC BY 3.0 | car.horn |
 | [Horse Galloping.wav](https://freesound.org/s/175356/) | Max_Headroom | CC0 1.0 | horse.gallop.road |
-| [Male Death Scream](https://freesound.org/s/178313/) | EagleClaw | CC0 1.0 | cry of pain |
-| [Screams of Frustration](https://freesound.org/s/178410/) | jorickhoofd | CC BY 3.0 | cry of pain |
+| [double breath.wav](https://freesound.org/s/176913/) | mickmon | CC0 1.0 | faint.off |
+| [Male Death Scream](https://freesound.org/s/178313/) | EagleClaw | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
+| [Screams of Frustration](https://freesound.org/s/178410/) | jorickhoofd | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Horse Clip Clopping Downhill (stereo)](https://freesound.org/s/182504/) | swiftoid | CC0 1.0 | boss.champion, horse.gallop.road, move.pilgrims.few |
 | [Wood Crack 1](https://freesound.org/s/183453/) | corkscr3w | CC0 1.0 | blade.clash, break.masonry, imp.concrete, treb.crank |
 | [HWY-I90.wav](https://freesound.org/s/184609/) | davenatale | CC0 1.0 | film.call.1 |
@@ -102,10 +107,10 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Four_Voices_Whispering_5.wav](https://freesound.org/s/193808/) | geoneo0 | CC0 1.0 | boss.archivist |
 | [WalkNear1.wav](https://freesound.org/s/195458/) | phenoxy | CC BY 3.0 | foot.concrete |
 | [rushcrapcrowd.wav](https://freesound.org/s/196310/) | NoiseCollector | CC BY 3.0 | crowd.murmur.small |
-| [Impacts_Splatter_Pineapple_001.wav](https://freesound.org/s/204026/) | duckduckpony | CC BY 3.0 | imp.flesh |
+| [Impacts_Splatter_Pineapple_001.wav](https://freesound.org/s/204026/) | duckduckpony | CC BY 3.0 | hit.flesh, imp.flesh |
 | [Metal_BeltBuckle_Jingle_003.wav](https://freesound.org/s/204045/) | duckduckpony | CC BY 3.0 | move.pilgrims.few, warn.looter |
 | [glass10.flac](https://freesound.org/s/204134/) | Craxic | CC BY 3.0 | imp.concrete, light.break |
-| [yelling2.wav](https://freesound.org/s/205740/) | SamKolber | CC BY 3.0 | battle cry, special.mob |
+| [yelling2.wav](https://freesound.org/s/205740/) | SamKolber | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [footsteps staircase carpet](https://freesound.org/s/205749/) | Yuval | CC0 1.0 | foot.carpet |
 | [Drop Coins 2](https://freesound.org/s/211454/) | FlatHill | CC0 1.0 | warn.surgeon |
 | [walking on the earth.mp3](https://freesound.org/s/213307/) | Taira Komori | CC BY 3.0 | foot.gravel |
@@ -117,20 +122,20 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [human grunts 3](https://freesound.org/s/218895/) | Halgrimm | CC0 1.0 | porter.throw |
 | [Steampunk Crossbow Shot 3](https://freesound.org/s/219455/) | qubodup | CC BY 3.0 | crossbow.loose |
 | [Steampunk Crossbow Shot 1](https://freesound.org/s/219457/) | qubodup | CC BY 3.0 | crossbow.loose |
-| [screaming_male_painII.mp3](https://freesound.org/s/220289/) | GabrielaUPF | CC BY 3.0 | cry of pain |
-| [screaming_male_painIII.mp3](https://freesound.org/s/220293/) | GabrielaUPF | CC BY 3.0 | cry of pain |
-| [Scream 06.wav](https://freesound.org/s/220368/) | AlSarcoli007 | CC BY 3.0 | cry of pain |
-| [Scream 02](https://freesound.org/s/220619/) | adriancalzon | CC BY 3.0 | cry of pain |
+| [screaming_male_painII.mp3](https://freesound.org/s/220289/) | GabrielaUPF | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
+| [screaming_male_painIII.mp3](https://freesound.org/s/220293/) | GabrielaUPF | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
+| [Scream 06.wav](https://freesound.org/s/220368/) | AlSarcoli007 | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
+| [Scream 02](https://freesound.org/s/220619/) | adriancalzon | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Footstep Drag Indoors .wav](https://freesound.org/s/221650/) | abbahoot | CC0 1.0 | move.pilgrims.few, warn.surgeon |
-| [Crit.mp3](https://freesound.org/s/222672/) | Mir_Francs | CC0 1.0 | battle cry, special.mob |
+| [Crit.mp3](https://freesound.org/s/222672/) | Mir_Francs | CC0 1.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Indoor stairway footsteps](https://freesound.org/s/232567/) | mario81 | CC0 1.0 | foot.concrete |
 | [Corriendo en escaleras de metal.wav](https://freesound.org/s/232664/) | renatofarabeuf | CC BY 3.0 | foot.concrete |
 | [Balloon_Creak_Long_Twist_7.wav](https://freesound.org/s/234202/) | Terhen | CC BY 3.0 | treb.crank |
 | [Bicycle Pump - Metal - Squeak 03.wav](https://freesound.org/s/236874/) | Phi_Sound | CC BY 3.0 | warn.siphoneer |
 | [Football Crowd - Near Miss ooh - Southampton Vs Hull at Saint Mary's S](https://freesound.org/s/237683/) | Quistard | CC BY 3.0 | crowd.murmur.small |
 | [Work indoor demolition:destruction impact cement:concrete, 1m perspect](https://freesound.org/s/238764/) | gaby7129 | CC BY 3.0 | blast.grenade, break.masonry |
-| [Scream.wav](https://freesound.org/s/249791/) | FngerSounds | CC0 1.0 | cry of pain |
-| [Battlecry.wav](https://freesound.org/s/249807/) | spookymodem | CC0 1.0 | battle cry, special.mob |
+| [Scream.wav](https://freesound.org/s/249791/) | FngerSounds | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
+| [Battlecry.wav](https://freesound.org/s/249807/) | spookymodem | CC0 1.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [CrowdShout.wav](https://freesound.org/s/250936/) | edwar64896 | CC BY 3.0 | crowd.murmur.small |
 | [Freeway Traffic](https://freesound.org/s/251960/) | cliftonmcarlson | CC0 1.0 | film.call.1 |
 | [church bell.WAV](https://freesound.org/s/252789/) | DisasterServices | CC0 1.0 | bell.church |
@@ -138,6 +143,8 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Paper.aif - GoSoundtrack](https://freesound.org/s/257828/) | GoSoundtrack | CC BY 3.0 | scriptorium |
 | [Bones Crack.wav](https://freesound.org/s/257926/) | Kane53126 | CC0 1.0 | bone, crush, knife.stab |
 | [footsteps over dry leaves .WAV](https://freesound.org/s/259697/) | jesusXXX | CC0 1.0 | foot.grass |
+| [Indoor adult murmur, large group.wav](https://freesound.org/s/260123/) | SpliceSound | CC0 1.0 | mass.wait |
+| [Tearing fabric 2](https://freesound.org/s/261393/) | JakLocke | CC BY 3.0 | hook.caught |
 | [Explosion_002.mp3](https://freesound.org/s/268556/) | cydon | CC0 1.0 | blast.grenade |
 | [Rain.wav](https://freesound.org/s/274877/) | ivolipa | CC0 1.0 | rain.open |
 | [Water_Paddle_med_017.wav](https://freesound.org/s/316579/) | EpicWizard | CC0 1.0 | imp.concrete, lake |
@@ -148,10 +155,11 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [15Y08M20_Herd_Of_Horses 01 Mixdown 1.wav](https://freesound.org/s/321692/) | n_audioman | CC BY 3.0 | horse.gallop.road |
 | [Footsteps_In_Gravel.wav](https://freesound.org/s/321847/) | n_audioman | CC BY 3.0 | foot.concrete, move.pilgrims.few, tire.gravel, warn.climber |
 | [Horse Running By In Dirt 03  (Compressed).WAV](https://freesound.org/s/321940/) | n_audioman | CC BY 3.0 | horse.gallop.road |
-| [Battle Cry 5](https://freesound.org/s/323083/) | LiamG_SFX | CC BY 3.0 | battle cry, special.mob |
-| [Battle Cry 6](https://freesound.org/s/323084/) | LiamG_SFX | CC BY 3.0 | battle cry, special.mob |
+| [Battle Cry 5](https://freesound.org/s/323083/) | LiamG_SFX | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
+| [Battle Cry 6](https://freesound.org/s/323084/) | LiamG_SFX | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Tearing pages out of a book OWI.wav](https://freesound.org/s/327519/) | DavidFrbr | CC0 1.0 | boss.archivist |
 | [Footsteps, Puddles, A.wav](https://freesound.org/s/328168/) | InspectorJ | CC BY 3.0 | foot.concrete, splash.big |
+| [Crowd Woos.wav](https://freesound.org/s/329331/) | xtrgamr | CC BY 3.0 | mass.groan |
 | [Walking_Grass.wav](https://freesound.org/s/335176/) | jorgepotter | CC0 1.0 | foot.grass |
 | [Waterfall, Large, A.wav](https://freesound.org/s/335992/) | InspectorJ | CC BY 3.0 | torrent |
 | [Train Passing, Right to Left, A.wav](https://freesound.org/s/336332/) | InspectorJ | CC BY 3.0 | train.pass |
@@ -164,14 +172,16 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Scrap_Metal_Rummaging_4.wav](https://freesound.org/s/340579/) | mickyman5000 | CC0 1.0 | blast.grenade, pickup.gun, plate.fall, plate.move |
 | [Steel_Disk_Scrape_3.wav](https://freesound.org/s/340606/) | mickyman5000 | CC0 1.0 | warn.hookman |
 | [Rain.wav](https://freesound.org/s/341802/) | TiesWijnen | CC BY 3.0 | rain.open |
-| [SCREAMAH.wav](https://freesound.org/s/343954/) | Reitanna | CC0 1.0 | cry of pain |
-| [cracky ah.wav](https://freesound.org/s/344028/) | Reitanna | CC0 1.0 | cry of pain |
+| [SCREAMAH.wav](https://freesound.org/s/343954/) | Reitanna | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
+| [cracky ah.wav](https://freesound.org/s/344028/) | Reitanna | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Car Crash_EXT.wav](https://freesound.org/s/346299/) | PauliusI | CC0 1.0 | car.hit |
 | [horse's whinny](https://freesound.org/s/347036/) | Kubuzz | CC0 1.0 | horse.neigh |
 | [Lasia rikki, ikkunalasi / Glass break, window panes break on the floor](https://freesound.org/s/348106/) | YleArkisto | CC BY 3.0 | break.masonry, imp.concrete |
 | [PUNCH-BOXING-02.wav](https://freesound.org/s/348243/) | newagesoup | CC0 1.0 | imp.flesh |
 | [larger_waterfall.WAV](https://freesound.org/s/349441/) | snarkhart52 | CC BY 3.0 | dam.break, torrent |
 | [Explosion](https://freesound.org/s/353928/) | frolickingdp1 | CC0 1.0 | blast.grenade |
+| [Crowd5.wav](https://freesound.org/s/354057/) | eeease | CC0 1.0 | mass.wait |
+| [Crowd4.wav](https://freesound.org/s/354058/) | eeease | CC0 1.0 | mass.wait |
 | [splat2.ogg](https://freesound.org/s/361030/) | gprosser | CC0 1.0 | arrow.flesh, blade.hit, blood, bone and more |
 | [Water_creek_fast_SilverFalls_May2016.aiff](https://freesound.org/s/361309/) | marcuspun | CC0 1.0 | river |
 | [Run_upstairs_walk_into_my_bedroom.wav](https://freesound.org/s/361497/) | AlienXXX | CC BY 3.0 | foot.wood |
@@ -183,6 +193,9 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Squeaking Chair.wav](https://freesound.org/s/371023/) | theshuggie | CC0 1.0 | chairs |
 | [F4_clothes in the wind.mp3](https://freesound.org/s/371717/) | Iamgiorgio | CC0 1.0 | cloth.snap |
 | [161229-Farm-Insects-Sounds-Bali.mp3](https://freesound.org/s/371880/) | Oxlaey | CC0 1.0 | night.crickets |
+| [destruction of bottle.wav](https://freesound.org/s/378285/) | 13GPanska_Langerova_Lucie | CC0 1.0 | throw.bottle |
+| [tearing canvas.wav](https://freesound.org/s/378297/) | 13GPanska_Langerova_Lucie | CC0 1.0 | hook.caught |
+| [broken_glass.wav](https://freesound.org/s/378321/) | 13F_Panska_Tlolkova_Matilda | CC0 1.0 | throw.bottle |
 | [walking in the deep snow](https://freesound.org/s/379212/) | 13F_Panska_Petruzelova_Anna | CC0 1.0 | foot.concrete, imp.concrete |
 | [Rabbit Thump on Soil](https://freesound.org/s/386007/) | kessir | CC0 1.0 | body.fall |
 | [Anvil - Lokomo 125 kg - Hammer on 16mm steel 1 time](https://freesound.org/s/386108/) | ldezem | CC0 1.0 | imp.concrete, move.pilgrims.few, warn.sapper |
@@ -192,7 +205,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Ratchet drill - Unbranded - Tighten](https://freesound.org/s/386208/) | ldezem | CC0 1.0 | crossbow.wind |
 | [Steel - Chain drop](https://freesound.org/s/386213/) | ldezem | CC0 1.0 | chain |
 | [Steel - Combination drop short](https://freesound.org/s/386218/) | ldezem | CC0 1.0 | chain, pickup.ammo |
-| [breathing_heavy.wav](https://freesound.org/s/386530/) | GlennM | CC BY 3.0 | boss.king, player.breath |
+| [breathing_heavy.wav](https://freesound.org/s/386530/) | GlennM | CC BY 3.0 | boss.king, faint.off, player.breath |
 | [Closing a car door](https://freesound.org/s/387195/) | Eelke | CC BY 3.0 | car.door |
 | [Dart-Thud-1](https://freesound.org/s/387478/) | CosmicEmbers | CC BY 3.0 | arrow.pass |
 | [Dart Thud 3](https://freesound.org/s/387479/) | CosmicEmbers | CC BY 3.0 | arrow.pass |
@@ -209,9 +222,10 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Tiny Hammer on Stone.wav](https://freesound.org/s/389692/) | meggiepie | CC0 1.0 | pick, special.fuse |
 | [Heavy Knock on Door.wav](https://freesound.org/s/389798/) | krnash | CC0 1.0 | chairs, falcon.call, knock, pen.drop and more |
 | [PenWrite01.wav](https://freesound.org/s/390826/) | nickyg11p | CC0 1.0 | quill |
-| [Cry of fear - Man.wav](https://freesound.org/s/391362/) | guamorims | CC0 1.0 | cry of pain |
+| [Cry of fear - Man.wav](https://freesound.org/s/391362/) | guamorims | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [crows squawking](https://freesound.org/s/391841/) | LimitSnap_Creations | CC0 1.0 | crow |
 | [METAL SFX & FOLEY, Long light Screeching metal scrapes on stone.wav](https://freesound.org/s/392055/) | Alexbuk | CC0 1.0 | warn.hookman |
+| [Suspiro.wav](https://freesound.org/s/392507/) | JuanD20 | CC0 1.0 | faint.off |
 | [birds.wav](https://freesound.org/s/392635/) | romabelenya | CC0 1.0 | birds.dawn |
 | [20170520 Kijjaz - Chihuahua Dog Growling.wav](https://freesound.org/s/393573/) | kijjaz | CC0 1.0 | dog.growl |
 | [Multi- Swish](https://freesound.org/s/394103/) | deleted_user_6479820 | CC0 1.0 | bow.loose, crossbow.loose, volley.loose |
@@ -219,8 +233,8 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [tlf-walking_running_gravel_03.wav](https://freesound.org/s/394858/) | islandan | CC0 1.0 | foot.dirt |
 | [tlf-walking_running_gravel_02.wav](https://freesound.org/s/394859/) | islandan | CC0 1.0 | foot.gravel |
 | [cricketsDSC741.wav](https://freesound.org/s/395207/) | AGC66 | CC0 1.0 | night.crickets |
-| [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 | body.fall, film.rustle, film.take, gear and more |
-| [Male Death 2](https://freesound.org/s/396799/) | scorpion67890 | CC0 1.0 | cry of pain |
+| [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 | body.fall, drag.loop, drop.helmet, film.rustle and more |
+| [Male Death 2](https://freesound.org/s/396799/) | scorpion67890 | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Writing on paper](https://freesound.org/s/396879/) | pugaeme | CC BY 3.0 | pick, quill |
 | [Flamethrower](https://freesound.org/s/396890/) | pugaeme | CC BY 3.0 | siphon.fire |
 | [Steam.wav](https://freesound.org/s/398077/) | SukritSen | CC0 1.0 | steam |
@@ -228,7 +242,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Pencil, Writing, Close, A.wav](https://freesound.org/s/398271/) | InspectorJ | CC BY 3.0 | scriptorium |
 | [owl.wav](https://freesound.org/s/398734/) | Anthousai | CC0 1.0 | owl |
 | [creak - front door 03.wav](https://freesound.org/s/398746/) | Anthousai | CC0 1.0 | treb.crank |
-| [Male grunt.MP3](https://freesound.org/s/399626/) | SoundsForHim | CC0 1.0 | cry of pain |
+| [Male grunt.MP3](https://freesound.org/s/399626/) | SoundsForHim | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Natural Metal Coin Sound 1.wav](https://freesound.org/s/400115/) | shnur_ | CC0 1.0 | coins, falcon.call |
 | [Natural Metal Coin Sound 5.wav](https://freesound.org/s/400116/) | shnur_ | CC0 1.0 | coins, falcon.call |
 | [thud_me.wav](https://freesound.org/s/400188/) | opriema | CC0 1.0 | body.fall |
@@ -239,12 +253,12 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [metallic thumps.wav](https://freesound.org/s/400866/) | eardeer | CC0 1.0 | break.masonry, car.hit, crush, horse.fall and more |
 | [Bottle Smash](https://freesound.org/s/401619/) | Roxis_Boy | CC0 1.0 | imp.concrete |
 | [Car Keys Rattling](https://freesound.org/s/402298/) | ertoeihf | CC0 1.0 | pickup.gun |
-| [Warcry Yarghh! - British Male](https://freesound.org/s/402645/) | theuncertainman | CC BY 3.0 | battle cry, special.mob |
+| [Warcry Yarghh! - British Male](https://freesound.org/s/402645/) | theuncertainman | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Horsewagon steady wheel.wav](https://freesound.org/s/403159/) | lefthandwinnie | CC BY 3.0 | cart.roll |
 | [Footstep_Tile.wav](https://freesound.org/s/403167/) | FallujahQc | CC BY 3.0 | foot.concrete |
 | [Door_Hinge03.flac](https://freesound.org/s/403353/) | corpocracy | CC BY 3.0 | move.pilgrims.few, shelf.creak |
 | [Carr_alarm.wav](https://freesound.org/s/403430/) | anez | CC BY 3.0 | alarm.car |
-| [Male grunts and groans](https://freesound.org/s/404327/) | pfranzen | CC BY 3.0 | cry of pain |
+| [Male grunts and groans](https://freesound.org/s/404327/) | pfranzen | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [WoodType_1_Footstep_LeatherBoot.wav](https://freesound.org/s/405112/) | monte32 | CC0 1.0 | foot.concrete |
 | [water - ice - cooler - dropping a chunk of ice into cooler 01.wav](https://freesound.org/s/406073/) | Anthousai | CC0 1.0 | imp.concrete, splash.big |
 | [hit - wooden 04.wav](https://freesound.org/s/406270/) | Anthousai | CC0 1.0 | arrow.pass, blade.clash, boss.quartermaster, imp.concrete and more |
@@ -309,8 +323,8 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Rattling_chain_necklace_01.wav](https://freesound.org/s/431156/) | _Stregone_ | CC0 1.0 | blade.clash, boss.quartermaster, chain, imp.concrete and more |
 | [bird_2.wav](https://freesound.org/s/431748/) | 0b111 | CC0 1.0 | birds.dawn |
 | [rain_thunder_04.wav](https://freesound.org/s/432101/) | Ravetracer | CC0 1.0 | thunder.close |
-| [CoughingFit.wav](https://freesound.org/s/432377/) | Sam54123 | CC0 1.0 | cough |
-| [Dry cough.wav](https://freesound.org/s/432380/) | Fedor_Ogon | CC0 1.0 | cough |
+| [CoughingFit.wav](https://freesound.org/s/432377/) | Sam54123 | CC0 1.0 | cough, mass.wait |
+| [Dry cough.wav](https://freesound.org/s/432380/) | Fedor_Ogon | CC0 1.0 | cough, mass.wait |
 | [howl3.wav](https://freesound.org/s/432757/) | xpoki | CC BY 3.0 | special.dogs |
 | [howl2.wav](https://freesound.org/s/432758/) | xpoki | CC BY 3.0 | special.dogs |
 | [Distant Thunder with Rain (2)](https://freesound.org/s/432845/) | Npeo | CC BY 3.0 | thunder.close |

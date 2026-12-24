@@ -108,7 +108,7 @@ test('every act has a finite picture, and every signal and prop a line in SIGNAL
   assert.deepEqual([...used].filter((s) => !named.has(s)), []);
   const people = [0, 1, 2, 3].map((i) => ({ id: 'cast' + i, kind: 'neighbour', mode: 'wait', position: [146, -33.67, 258], health: 100 }));
   for (const id of [...mission.acts!.map((a) => a.id), 'complete']) for (const cues of [[], [...named]]) {
-    const s = { tick: 9000, players: [], people, vehicles: [{ id: 1, kind: 'bus', health: 100, position: [163, -36, 325], rotation: [0, 0.7, 0, 0.7] }], soldiers: { count: 0 }, objective: id === 'complete' ? null : { id, target: null, progress: 0 }, props: mission.props!.map((p) => ({ id: p.id, position: typeof p.at === 'string' ? mission.areas[p.at].center : p.at, active: true })) } as unknown as Snapshot;
+    const s = { tick: 9000, players: [], people, vehicles: [{ id: 1, kind: 'bus', health: 100, position: [142, -36, 324], rotation: [0, 0.7, 0, 0.7] }], soldiers: { count: 0 }, objective: id === 'complete' ? null : { id, target: null, progress: 0 }, props: mission.props!.map((p) => ({ id: p.id, position: typeof p.at === 'string' ? mission.areas[p.at].center : p.at, active: true })) } as unknown as Snapshot;
     const f = new Timeline().read(mission, s, cues.map((phase) => ({ type: 'mission', id: mission.id, phase })));
     common(f, null, 1); performance(f);
     assert.equal(new Set(f.notes.map((n) => n.key)).size, f.notes.length, id);

@@ -53,7 +53,7 @@ export class Land {
     this.far=this.material(false);
     this.near=this.material(true);
     this.group.name='Survey and pavement';
-    this.arena=new Arena(ctx.renderer,[['position',3],['normal',3],['morph',2],['climate',2],['distant',3]].map(([name,size])=>({name:name as string,size:size as number,type:Float32Array})),'Far ground');
+    this.arena=new Arena(ctx.renderer,[['position',3],['normal',3],['morph',2],['climate',2],['distant',3]].map(([name,size])=>({name:name as string,size:size as number,type:Float32Array})),'Far ground',0);
     this.lane=this.arena.lane({material:this.far,layer:shared?api.Layer.fixed:0,name:'Far ground'});
     this.group.add(this.arena.group);
     ctx.scene.add(this.group);

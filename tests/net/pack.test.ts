@@ -4,7 +4,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { shardsFor } from '../../src/client/core/install-manifest.ts';
+import { firstPacks, placeOf, shardsFor } from '../../src/client/core/install-manifest.ts';
+import { PLACES } from '../../content/missions/explore.ts';
 import { assign, loadRules, pack } from '../../tools/pack/pack.ts';
 import { makeZip } from '../../tools/pack/zip.ts';
 
@@ -46,4 +47,27 @@ test('one changed or added file leaves nearly every pack alone, and the zip open
   if (process.platform === 'win32') return;
   assert.match(execFileSync('unzip', ['-t', zip]).toString(), /No errors detected/);
   assert.equal(JSON.parse(execFileSync('unzip', ['-p', zip, '*/packs/manifest.json'], { maxBuffer: 1e8 }).toString()).local, 'low');
+});
+
+test('a place names what it needs, stores nothing twice and refuses to be incomplete', async () => {
+  for (const id of [1, 2, 3, 4]) await file(`city/tile-${id}.bin`, 3 << 20, id + 50);
+  const run = (paths: string[]) => pack({ built, dist, rules: none, log: () => {}, places: [{ place: 'explore-hill', paths }] });
+  const plain = await pack({ built, dist, rules: none, log: () => {} }), m = await run(['city/tile-1.bin', 'city/tile-3.bin']);
+  assert.deepEqual(m.shards, plain.shards, 'the same files on the server');
+  const wanted = shardsFor(m, 'low', 'place-explore-hill');
+  assert.deepEqual(new Set(wanted), new Set([m.files['city/tile-1.bin'].s, m.files['city/tile-3.bin'].s]));
+  assert.deepEqual(new Set(shardsFor(m, 'low')), new Set(shardsFor(plain, 'low')));
+  await assert.rejects(run(['city/tile-9.bin']), /explore-hill needs files/);
+});
+
+test('every place to explore has its own bounds and asks for its own list', async () => {
+  const { areas } = await loadRules();
+  for (const { id } of PLACES) {
+    assert.ok(areas[`explore-${id}`], id);
+    const first = firstPacks(`explore:${id},14.5,fog`, 'raghav', false);
+    assert.ok(first.includes(`place-explore-${id}`) && !first.some((p) => p.includes(':') || p.includes(',')));
+  }
+  assert.equal(placeOf('04-new-year'), '04-new-year');
+  assert.equal(firstPacks('04-new-year', 'raghav', false)[0], 'place-04-new-year');
+  assert.deepEqual(firstPacks('01-quiet-hours', 'raghav', false).slice(0, 2), ['area-01-quiet-hours', 'place-01-quiet-hours']);
 });

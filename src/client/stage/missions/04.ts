@@ -23,21 +23,35 @@ function under(f: Frame) {
   const beat = f.has('evening/breaks') ? 0 : stomp(f),
     dark = f.has('stadium/dark'),
     lit = dark ? 0.25 : 1;
+  void lit;
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
   f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
   for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 17.6, 1.5], [63.8, 16.6, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
   // Bars of light between the seats, and what the feet shake out of them.
-  for (const [i, [x, z]] of ([[63.4, 14.6], [59.2, 20], [59.2, 29], [59, 38], [58, 45], [59.2, 8], [59, -4], [63.6, 32]] as const).entries()) {
-    const inside = x > 60.5;
-    f.light('seat' + i, bowl(x, z, inside ? 3.5 : 3.9), lit * (inside ? 95 : 150) * (1 - 0.35 * beat * some(i + Math.floor(f.t * 1.7))), 7.5, i % 3 ? 0xcfdcf0 : 0xffd9a4);
+  for (const [i, [x, z]] of ([[63.4, 14.6], [59.2, 20], [59.2, 29], [59, 38], [54, 45.4], [59.2, 8], [59, -4], [47, 46.6]] as const).entries()) {
     const fall = (f.t * 1.7 + some(i) * 0.3) % 1;
     if (!f.has('evening/breaks')) f.put('sift' + i, 'dust', bowl(x + some(i) - 0.5, z, 3.3 - 3 * fall * fall), { size: 0.55, yaw: i });
   }
   // The end of the tunnel. There is nothing else to look at.
-  f.light('mouth', bowl(43, 46, 3), dark ? 40 : 1500, 13, 0xe8efff);
-  f.light('throat', bowl(51, 46, 3), dark ? 25 : 240, 8, 0xdfe8ff);
-  f.light('otherMouth', bowl(43, -6, 3), dark ? 30 : 700, 11, 0xe8efff);
+  const shut = f.active('mouth');
+  if (shut) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18), { yaw: west });
+  else if (f.recent('mouth/opens', 1.2)) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18 + 3.4 * clamp(f.age('mouth/opens') / 0.7) ** 2), { yaw: west });
+  if (!shut) f.light('mouth', bowl(43, 46, 3), dark ? 40 : 520, 11, 0xe8efff);
+  for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) if (f.active(id)) f.put(id, id === 'grilleS' ? 'grilleWide' : 'cageDoor', bowl(x, z, 0.2), { yaw: turn });
+  // The next ones, in the pens by the other tunnel.
+  if (!f.is('Out') && !f.has('stadium/salvo'))
+    for (const [i, [x, z]] of ([[31.6, 2], [32.4, 4.4], [33.8, 1.6], [34.6, 3.8], [33.2, 3.1], [31.8, -9.4], [33.4, -7.6], [34.6, -9.2]] as const).entries())
+      f.actor('penned' + i, 'held' + ((i * 5 + 3) % 8), bowl(x, z, 0.17), (['sit', 'wait', 'hide', 'sit'] as const)[i % 4], west + i * 1.3 + 0.15 * Math.sin(f.t * 0.27 + i));
+  // The queue. Everybody has found something to look at that is not the gate.
+  if (!f.is('Out') && !f.has('stadium/salvo'))
+    for (const [i, [x, z, a, pose]] of ([[44.6, 47.1, 1.9, 'wait'], [46.2, 44.9, 4.3, 'sit'], [48, 47.1, 1.2, 'hide'], [50.2, 44.8, 5, 'wait'], [52.4, 47.2, 2.2, 'sit'], [55, 44.8, 4.4, 'wait']] as const).entries())
+      f.actor('queue' + i, 'held' + ((i * 3 + 1) % 8), bowl(x, z, 0.18), pose, yaw + a + 0.12 * Math.sin(f.t * 0.3 + i));
+  // On the other side of the boards the first of them walks past, and then he walks back.
+  if (shut && f.has('mouth/wait')) {
+    const t = f.age('mouth/wait');
+    for (const [k, from] of [[0, 5], [1, 14]] as const) if (t > from && t < from + 6) f.route('stalker', 'survivor', bowl(37.6, k ? 49.6 : 42.4), bowl(37.6, k ? 42.4 : 49.6), (t - from) / 6);
+  }
   if (f.active('breaker')) {
     const p = f.at('breaker', 0, -0.05, -0.3, north);
     f.put('breakerBox', 'breaker', p, { yaw: south });
@@ -61,27 +75,18 @@ function box(f: Frame) {
   } else if (f.recent('king/leaves', 9)) f.route('king', 'king', bowl(-46, 27, 5.12), bowl(-48.2, 32.4, 5.12), f.age('king/leaves') / 7);
 }
 
-/** The banks are aimed at the grass. These catch the faces, and drop with each block as it empties. */
-function faces(f: Frame) {
-  if (f.has('stadium/dark') || f.is('Below')) return;
-  const roar = f.recent('stadium/cheer', 4) || f.recent('crowd/roar', 5) ? 1.5 : f.recent('moment/yield', 11) ? 0.35 : 1;
-  for (let k = 0; k < 7; k++)
-    for (let row = 0; row < 2; row++)
-      f.light('rake' + k + row, bowl(-36 - row * 14, 26.5 + (k - 3) * 13, 9 + row * 7), 7600 * roar, 21, k % 2 ? 0xffe2b4 : 0xe6edff);
-}
-
 function furniture(f: Frame) {
   for (const [i, [x, z, a]] of ([[15, 67, 0.2], [20.6, 71, -0.3]] as const).entries()) f.put('sled' + i, 'tackleSled', bowl(x, z, 0.15), { yaw: yaw + a });
-  f.put('striper', 'lineMachine', bowl(27, 14, 0.15), { yaw: yaw + 0.5, roll: f.has('striper/burst') ? 1.5 : 0 });
+  f.put('striper', 'lineMachine', bowl(22, 13, 0.15), { yaw: yaw + 0.5, roll: f.has('striper/burst') ? 1.5 : 0 });
   if (f.recent('striper/burst', 5))
     for (let i = 0; i < 9; i++) {
       const t = f.age('striper/burst');
-      f.put('paint' + i, 'dust', bowl(27 + Math.cos(i * 0.7) * (1 + t * 1.6), 14 + Math.sin(i * 0.7) * (1 + t * 1.6), 0.8 + 0.7 * some(i) + t * 0.12), { size: 1 + t * 0.5, yaw: i });
+      f.put('paint' + i, 'dust', bowl(22 + Math.cos(i * 0.7) * (1 + t * 1.6), 13 + Math.sin(i * 0.7) * (1 + t * 1.6), 0.8 + 0.7 * some(i) + t * 0.12), { size: 1 + t * 0.5, yaw: i });
     }
-  f.put('cannon', 'shirtCannon', bowl(33.4, 33, 0.15), { yaw: west });
+  f.put('cannon', 'shirtCannon', bowl(29.4, 31, 0.15), { yaw: west });
   if (f.recent('cannon/fire', 2.2)) {
     const t = f.age('cannon/fire') / 2.2;
-    for (let i = 0; i < 3; i++) f.put('shirt' + i, 'shirt', arc(bowl(32.6, 33, 1.3), bowl(-50, 24 + i * 11, 6), t, 13), { roll: 9 * t + i, yaw: i });
+    for (let i = 0; i < 3; i++) f.put('shirt' + i, 'shirt', arc(bowl(28.6, 31, 1.3), bowl(-50, 24 + i * 11, 6), t, 13), { roll: 9 * t + i, yaw: i });
   }
   for (const [name, x, z, turn] of [['a', 35.4, -2, 0.35], ['b', 35.4, 62, -0.35]] as const) {
     f.put('valve' + name, 'valve', bowl(x, z, 0.95), { yaw: west });
@@ -168,15 +173,9 @@ function ending(f: Frame) {
     }
   }
   if (!f.has('stadium/salvo')) return;
-  // Somebody has knocked over every brazier in the building. It shows the ways out.
-  for (const [i, [x, z]] of ([[-4.4, 82], [4.4, 82], [-2.6, 104], [2.6, 124], [2.4, 141], [9, -30], [-4, -62], [6, -73], [36, 46], [36, -6], [0.6, 8], [-0.6, 40], [0.4, 60], [-24, 30], [20, 24]] as const).entries()) {
-    const p = bowl(x, z, 0.3);
-    f.put('spill' + i, 'flame', p, { size: 1.5 + 0.3 * Math.sin(f.t * 7 + i) });
-    f.light('spillLight' + i, f.at(p, 0, 1.6), 2600 + 500 * Math.sin(f.t * 11 + i * 3), 24, 0xff8f42);
-  }
   for (let i = 0; i < 6; i++) {
     const t = f.age('stadium/salvo') - 0.2 * i;
-    if (t > 0 && t < 0.8) f.put('mine' + i, 'flash', bowl(26 - 8 * t, 37 + (i - 2.5) * 2.4, 1.4 + 11 * t), { yaw: i, size: 3.4 * Math.sin((Math.PI * t) / 0.8) });
+    if (t > 0 && t < 0.8) f.put('mine' + i, 'flash', bowl(29 - 8 * t, 55.6 + (i - 2.5) * 2.4, 1.4 + 11 * t), { yaw: i, size: 3.4 * Math.sin((Math.PI * t) / 0.8) });
   }
   // The shells light the bowl. Four of them, then the smoke has it.
   const s = f.age('stadium/salvo');
@@ -191,7 +190,6 @@ export const newYear: Score = (f) => {
   if (!f.is('complete')) under(f);
   if (f.is('complete')) return;
   box(f);
-  faces(f);
   furniture(f);
   floor(f);
   overTheWall(f);

@@ -20,6 +20,13 @@ function stared(c: C, at: string | Vec3, distance: number, seconds: number, key:
   c.counters[key] = c.looks(at, distance) ? (c.counters[key] ?? 0) + 1 / 30 : 0;
   return c.counters[key] >= seconds;
 }
+/** Somebody is turned roughly towards a place, with nothing asked about what stands in between. */
+const facing = (c: C, at: Vec3) =>
+  c.players.some((p) => {
+    const x = at[0] - p.position[0],
+      z = at[2] - p.position[2];
+    return p.health > 0 && -x * Math.sin(p.yaw) - z * Math.cos(p.yaw) > 0.62 * Math.hypot(x, z);
+  });
 /** Somebody is out of bed. The first seconds belong to film/wake, which can be skipped. */
 const up = (c: C) => {
   if (!c.counters.up)
@@ -38,8 +45,8 @@ function found(c: C, what: string, now: boolean) {
   c.counters['found/' + what] = 1;
   return true;
 }
-const knows = (c: C) =>
-  Object.keys(c.counters).filter((k) => k.startsWith('found/')).length >= 4 && c.elapsed - c.counters.lastFind > 14;
+const finds = (c: C) => Object.keys(c.counters).filter((k) => k.startsWith('found/')).length;
+const knows = (c: C) => finds(c) >= 4 && c.elapsed - c.counters.lastFind > 14;
 /** The battery charges by itself while somebody is around, and faster with hands on the cables. */
 const charge = (c: C) => (c.counters.charge ?? 0) + c.work('cables');
 const running = (c: C) => charge(c) >= 1;
@@ -90,7 +97,7 @@ const matePlace = (c: C): Vec3 => c.person('mate')?.position ?? areas.mate.cente
 const chasers = ['hunters', 'siege', 'firstRiders', 'armed/riders', ...lastPush.map((e) => e.id)];
 // The engine fills quiet corners of an act with men of its own, in groups called <act>/street.
 const street = ['home', 'run', 'armed', 'truck', 'drive'].map((act) => act + '/street');
-const everyone = [...chasers, ...street, 'cart', 'fires', 'bridge', 'verge', 'lastRank'];
+const everyone = [...chasers, ...street, 'cart', 'fires', 'bridge', 'shop', 'verge', 'lastRank'];
 const all = (who: string[], pose: 'flee' | 'resume' | 'guard'): Action[] => who.map((group) => ({ group, pose }));
 
 /** The world after the horn, whoever was there to hear it. */
@@ -126,6 +133,10 @@ export default {
     { vehicle: 'sedan', at: [3716, -36.6, -340], yaw: 0.2, tag: 'left1' },
     { vehicle: 'suburban', at: [3300, -32.8, -270], yaw: 0.8, tag: 'left2' },
     { vehicle: 'sedan', at: [3030, -30.2, -204], yaw: 1.2, tag: 'left3' },
+    // Nobody got further than this. One lane is still open between them.
+    { vehicle: 'suburban', at: [2800, -31.4, -356.5], yaw: 1.5, tag: 'jam1' },
+    { vehicle: 'sedan', at: [2784, -31.8, -367], yaw: 0.35, tag: 'jam2' },
+    { vehicle: 'sedan', at: [2763, -32.1, -378.5], yaw: 1.15, tag: 'jam3' },
     // Somebody else's car by the front, if the truck burns. Locked until the truck has had its turn.
     { vehicle: 'sedan', at: [3548.5, -32.6, -407.5], yaw: 0.8, tag: 'left0' },
     { throttle: 'left0', enabled: false },
@@ -224,8 +235,9 @@ export default {
       ],
       nudge: () => [lines.idleHome],
       // Seen, loud, gone, at the truck, certain that something is wrong, or three minutes on the clock.
+      // Everything that is found brings the horn 20 seconds closer, but never on top of the find.
       done: (c) =>
-        during(c, 'home') && (c.seen || c.noise > 24 || outside(c) || atTruck(c, 9) || knows(c) || c.elapsed > 170),
+        during(c, 'home') && (c.seen || c.noise > 24 || outside(c) || atTruck(c, 9) || knows(c) || (c.elapsed > 170 - 20 * finds(c) && calm(c, 8))),
     },
     {
       id: 'run',
@@ -350,7 +362,7 @@ export default {
       beacon: (c) => {
         const t = c.vehicle('truck'),
           p = t?.occupants.length ? t.position : c.players.find((q) => q.health > 0)?.position;
-        return p ? ahead(p, c.counters.leg ?? -1) : 'deck';
+        return p ? ahead(p, c.counters.leg ?? -1, !!t?.occupants.length && !c.counters.lane) : 'deck';
       },
       arrive: [
         { throttle: 'truck', enabled: true },
@@ -370,6 +382,7 @@ export default {
         { id: 'cart', kind: 'guard', at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: -0.8 },
         { id: 'fires', kind: 'camp', at: 'camp', count: [8, 9, 10, 12] },
         { id: 'bridge', kind: 'guard', at: 'underpass', count: [5, 6, 7, 8] },
+        { id: 'shop', kind: 'looters', at: 'shop', count: [3, 4, 4, 5], units: ['looter', 'levy', 'looter'] },
         { id: 'verge', kind: 'stragglers', groups: 8, count: 3 },
       ],
       pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
@@ -385,9 +398,10 @@ export default {
           when: (c) => {
             const t = c.vehicle('truck'),
               now = c.counters.leg ?? -1;
-            // People on foot count once nobody can be waiting for them in the truck.
+            if (t?.occupants.length && Math.hypot(t.position[0] - 3658, t.position[2] + 262) < 24) c.counters.lane = 1;
+            // People on foot count once nobody can be waiting for them in the truck. Whoever has begun the road stays on it.
             for (const p of c.players)
-              if (p.health > 0 && (p.vehicle !== null || (!t?.occupants.length && (!inTown(p.position) || !!c.near('backGate', 14)))))
+              if (p.health > 0 && (p.vehicle !== null || (!t?.occupants.length && (now >= 0 || !inTown(p.position) || !!c.near('backGate', 14)))))
                 c.counters.leg = Math.max(c.counters.leg ?? -1, progress(p.position, now));
             return false;
           },
@@ -395,6 +409,21 @@ export default {
         },
         { id: 'again', when: (c) => c.elapsed > 7, actions: [...all(chasers, 'resume'), { director: true }] },
         { id: 'ram', when: (c) => !!c.near('block', 55), actions: [lines.block] },
+        // One sight at a time, each seen from far enough away to wonder about it. Drawn in stage/missions/01.ts.
+        { id: 'house', when: (c) => !!c.near('house', 160), actions: [cue('road/house')] },
+        {
+          id: 'family',
+          when: (c) => !!c.near('family', 95),
+          actions: [
+            { person: 'father', kind: 'neighbour', at: 'family' },
+            { person: 'daughter', kind: 'student', at: [3148.4, -32.2, -177.6] },
+            cue('road/family'),
+          ],
+        },
+        { id: 'stop', when: (c) => !!c.near('family', 38), actions: [lines.stop] },
+        { id: 'jam', when: (c) => !!c.near('jam', 80), actions: [cue('road/jam')] },
+        { id: 'shop', when: (c) => !!c.near('shop', 60), actions: [cue('road/shop')] },
+        { id: 'under', when: (c) => !!c.near('underpass', 75), actions: [cue('road/bridge')] },
       ],
       nudge: () => [lines.idleRoad],
       done: (c) => c.inside('deck'),
@@ -422,12 +451,21 @@ export default {
       ],
       beats: [
         { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
-        { id: 'host', when: (c) => stared(c, 'hostRoad', 400, 99, 'saw/host'), actions: [] },
+        {
+          // Everything counts that a person does when they see that: look, however briefly, walk up to him, shoot.
+          id: 'host',
+          when: (c) => {
+            if (facing(c, areas.hostRoad.center)) c.counters['saw/host'] = (c.counters['saw/host'] ?? 0) + 1 / 30;
+            if (c.elapsed > 3 && (c.noise > 24 || c.near('lantern', 6))) c.counters['saw/host'] = 99;
+            return false;
+          },
+          actions: [],
+        },
         // Latecomers too.
         { id: 'halt', when: (c) => c.elapsed > 4, actions: all(everyone, 'guard') },
       ],
-      // Over when somebody has really looked at it. Whoever refuses to look gets half a minute.
-      done: (c) => during(c, 'overpass') && ((c.counters['saw/host'] ?? 0) > 7 || c.elapsed > 26),
+      // Over when somebody has really taken it in. Whoever refuses to look gets half a minute.
+      done: (c) => during(c, 'overpass') && c.elapsed > 6 && ((c.counters['saw/host'] ?? 0) > 6.5 || c.elapsed > 26),
     },
   ],
 } satisfies Mission;

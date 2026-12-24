@@ -4,6 +4,7 @@ import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../..
 import type { Mission } from '../../../src/sim/mission.ts';
 import type { World } from '../../../src/sim/world.ts';
 import { navigator } from '../c-path.ts';
+import { probe } from '../../../tools/lab/players.ts';
 
 type Step = { to?: Vec3; look?: Vec3; hold?: number; jump?: boolean; wait?: number; use?: boolean };
 export interface Person { n?: number; first: Step[][]; guns?: boolean }
@@ -27,7 +28,7 @@ export function people(M: Mission): Record<string, Person> {
 }
 export const isArmed = (s: Snapshot, i: number) => s.players[i].ammo + s.players[i].reserve > 0;
 export function brain(M: Mission, w: World, plan: Person, name: string, begun = false) {
-  const A = M.areas, nav = navigator(w), mind = Array.from({ length: plan.n ?? 1 }, () => ({ step: begun ? 99 : 0, since: 0, still: 0, guns: 0, busy: 0, hung: 0, spot: [0, 0, 0] as Vec3 }));
+  const A = M.areas, nav = navigator(w), mind = Array.from({ length: plan.n ?? 1 }, () => ({ step: begun ? 99 : 0, since: 0, still: 0, guns: 0, busy: 0, hung: 0, back: 0, until: 0, spot: [0, 0, 0] as Vec3 }));
   let seq = 0;
   const face = (p: Vec3, q: Vec3) => Math.atan2(p[0] - q[0], p[2] - q[2]), flat = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
   return function think(snap: Snapshot, i: number, t: number): InputFrame {
@@ -39,7 +40,10 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
     const alone = snap.players.length < 2; m.guns ||= armed ? 1 : 0; f.weaponSlot = m.guns ? (t % 240 > 200 && !armed ? 2 : 1) : (t % 20 < 10 ? 1 : 0);
     const walk = (to: Vec3, run = true) => { f.yaw = face(at, nav(at, to, name, i)); f.moveY = 1; if (run) f.buttons |= B.sprint;
       // Stuck: jump, as everybody does. Still stuck: a step to the side.
-      if (flat(at, m.spot) > 0.7) { m.spot = [...at]; m.hung = 0; } else if (++m.hung > 20) { pulse(B.jump, 9); if (m.hung > 90) f.moveX = m.hung % 120 < 60 ? 1 : -1; if (m.hung > 100) f.buttons &= ~B.sprint; } };
+      if (flat(at, m.spot) > 0.7) { m.spot = [...at]; m.hung = 0; } else if (++m.hung > 20) { pulse(B.jump, 9); if (m.hung > 90) f.moveX = m.hung % 120 < 60 ? 1 : -1; if (m.hung > 100) f.buttons &= ~B.sprint; }
+      // The plan goes closer round corners than a body fits. Step away for a second, where the real legs can go, then on.
+      if (m.hung > 60 && t >= m.until) { const ways = probe(w, p).filter((k) => k.far > 1.5).sort((a, b) => Math.abs(wrap(a.yaw - f.yaw)) - Math.abs(wrap(b.yaw - f.yaw))); if (ways.length) { m.back = ways[0].yaw; m.until = t + 30; } }
+      if (t < m.until) { f.yaw = m.back; f.moveX = 0; f.buttons &= ~B.jump; } };
     const foe = (reach: number) => {
       const s = snap.soldiers; let best = reach, j = -1;
       for (let k = 0; k < s.count; k++) {

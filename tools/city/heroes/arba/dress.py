@@ -40,9 +40,21 @@ class Dress:
         if not hasattr(b, "props"):
             b.props, b.prop_rooms = [], {}
 
-    def room(self, windows=True, near=1.0):
-        """Drawn only from this storey, or from up to 14 m above and below when it has windows. `near` scales how far away it shows."""
-        self.b.prop_rooms[self.cell] = dict(floor=round(self.b.info["origin"][1] + self.z, 2), windows=windows, near=near)
+    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True):
+        """Who can see this room. `flat` names the home it belongs to and `bounds` (x0, y0, x1, y1) is that home's outline.
+
+        Inside a home only that home is drawn, and the corridor. From the corridor a home shows close by, if its door is `open`.
+        From outdoors nothing indoors shows, because window glass has a painted room behind it, unless `windows` says one can look in.
+        A broken panel opens everything around it. `near` scales how far away it shows."""
+        r = dict(floor=round(self.b.info["origin"][1] + self.z, 2), near=near)
+        if windows:
+            r["windows"] = 1
+        if flat:
+            r["flat"] = flat
+            r["open"] = int(open)
+        if bounds:
+            r["bounds"] = [round(min(bounds[0], bounds[2]), 2), round(min(bounds[1], bounds[3]), 2), round(max(bounds[0], bounds[2]), 2), round(max(bounds[1], bounds[3]), 2)]
+        self.b.prop_rooms[self.cell] = r
         return self
 
     def block(self, name, x, y, turn, w, d, h, panel, back=0.0, z=0.0):
@@ -50,7 +62,11 @@ class Dress:
         from lib import M
         m = M().place(x, y, self.z + z, turn)
         i = 0.035
-        m.box((-w / 2 + i, back + i, 0.02), (w / 2 - i, back + d - i, h - 0.03), "paint#3a3835@0")
+        # Two specks in opposite corners: the compiler makes the box they span solid, and nothing of it can be seen.
+        a, c = (-w / 2 + i, back + i, 0.02), (w / 2 - i, back + d - i, h - 0.03)
+        for p, e in ((a, 0.002), (c, -0.002)):
+            m.poly([p, (p[0] + e, p[1], p[2]), (p[0], p[1] + e, p[2])], "paint#3a3835@0")
+            m.poly([p, (p[0], p[1] + e, p[2]), (p[0], p[1], p[2] + e)], "paint#3a3835@0")
         o = self.b.attach(name, m, panel)
         o["furniture"] = 1
 
@@ -60,7 +76,7 @@ class Dress:
                              tone(tint) if tint else 0, panel, self.cell, DEPTH[depth]] + ([self.set] if self.set else []))
         return Spot(self, x, y, z, turn, panel)
 
-    def put(self, name, x, y, turn=0.0, z=0.0, solid=None, on=None, health=None, label=None, back=0.0, build="woodFloor", loose=False, **kw):
+    def put(self, name, x, y, turn=0.0, z=0.0, solid=None, on=None, health=None, label=None, back=0.0, build="woodFloor", loose=False, shift=0.0, **kw):
         """Stands on the floor. `solid` = (width, depth, height) from the back of the piece forwards, or None for what people walk over."""
         b = self.b
         base = self.z + z
@@ -71,7 +87,7 @@ class Dress:
         elif solid:
             w, d, h = solid
             c, q = math.cos(turn), math.sin(turn)
-            pts = [(x + a * c - e * q, y + a * q + e * c) for a in (-w / 2, w / 2) for e in (back, back + d)]
+            pts = [(x + a * c - e * q, y + a * q + e * c) for a in (shift - w / 2, shift + w / 2) for e in (back, back + d)]
             lo, hi = (min(p[0] for p in pts), min(p[1] for p in pts)), (max(p[0] for p in pts), max(p[1] for p in pts))
             name_ = label or f"{self.cell} {name}"
             while name_ in b.panels:
@@ -85,7 +101,8 @@ class Dress:
         from rooms import _gap
         b = self.b
         best = min((n for n, p in b.panels.items() if p["storey"] == self.floor and p["kind"] in ("wall", "partition") and p["size"][1] > 2), key=lambda n: _gap(b.panels[n], x, y))
-        return self.raw(name, x, y, self.z + z, turn, best, **kw)
+        # Clear of the paint, which lies 5 mm in front of the wall
+        return self.raw(name, x - math.sin(turn) * 0.0065, y + math.cos(turn) * 0.0065, self.z + z, turn, best, **kw)
 
     def ceiling(self, name, x, y, clear=2.85, turn=0.0, **kw):
         b = self.b
@@ -93,52 +110,52 @@ class Dress:
         return self.raw(name, x, y, self.z + clear, turn, over, **kw)
 
 
-def skin(b, name, side, spec, off=0.004):
-    """Paint on one side of an upright panel, as a piece of its own shape. side 1 is outdoors or +y, -1 the other."""
+def paint(b, only=("drywall#", "paint#dcd8ce", "paint#4f6f78", "paint#3f6d74")):
+    """Smooth paint over every indoor wall. The shared plaster is made for old houses: from half a metre it looks like stone.
+
+    Each painted face of a panel becomes a thin sheet of the same outline 5 mm in front of it, drawn with the prop library, and goes with the panel."""
+    import hashlib
     import numpy as np
-    p = b.panels[name]
-    L, h, t = p["size"]
-    w, h, y = L / 2, h / 2, side * (t / 2 + off)
-    hole = p["obj"].get("opening")
-    rects = [(-w, -h, w, h)]
-    if hole:
-        x0, z0, x1, z1 = max(hole[0], -w), max(hole[1], -h), min(hole[2], w), min(hole[3], h)
-        rects = [(-w, -h, x0, h), (x1, -h, w, h), (x0, -h, x1, z0), (x0, z1, x1, h)]
-    P, N, U = [], [], []
-    for a, c, d, e in rects:
-        if d - a < 0.004 or e - c < 0.004:
-            continue
-        q = [(a, y, c), (d, y, c), (d, y, e), (a, y, e)]
-        if side > 0:
-            q = q[::-1]
-        for i in (0, 1, 2, 0, 2, 3):
-            P.append(q[i]); N.append((0, side, 0)); U.append((q[i][0], q[i][2]))
-    n = len(P)
-    if not n:
-        return
-    key = f"skin-{b.info['slug']}-{name}-{side}"
     from pathlib import Path
-    data = {}
-    for lod in (0, 1):
-        data.update({f"p{lod}": np.array(P, np.float32), f"n{lod}": np.array(N, np.float32), f"u{lod}": np.array(U, np.float32), f"m{lod}": np.zeros(n // 3, np.int32), f"a{lod}": np.ones(n, np.float32)})
-    np.savez(Path("/tmp/arba/props") / f"{key}.npz", specs=json.dumps([spec]), size=np.array(P).max(0) - np.array(P).min(0), **data)
-    return key
+    kinds, made = set(), 0
+    for name, p in list(b.panels.items()):
+        if p["kind"] not in ("wall", "partition") or not p["obj"].faces or p["size"][1] < 1.4:
+            continue
+        groups = {}
+        for pts, spec, _ in p["obj"].faces:
+            if not spec.startswith(only) or max(q[1] for q in pts) - min(q[1] for q in pts) > 0.002:
+                continue
+            i = max(range(1, len(pts) - 1), key=lambda i: abs(_area(pts[0], pts[i], pts[i + 1])))
+            up = _area(pts[0], pts[i], pts[i + 1])
+            if abs(up) < 1e-6 or (p["kind"] == "wall" and up < 0):
+                continue  # the outside of an outer wall keeps its siding
+            groups.setdefault((up > 0, "wallpaint#" + spec.split("#")[1][:6]), []).append(pts)
+        for (front, spec), polys in groups.items():
+            side = -1 if front else 1
+            P = [(round(q[0], 3), round(q[1] + side * 0.005, 4), round(q[2], 3)) for pts in polys for j in range(1, len(pts) - 1) for q in (pts[0], pts[j], pts[j + 1])]
+            key = "skin-" + hashlib.sha1(repr((P, spec)).encode()).hexdigest()[:12]
+            if key not in kinds:
+                kinds.add(key)
+                n, data = len(P), {}
+                for lod in (0, 1):
+                    data.update({f"p{lod}": np.array(P, np.float32), f"n{lod}": np.tile(np.array([0, side, 0], np.float32), (n, 1)), f"u{lod}": np.array([(q[0], q[2]) for q in P], np.float32), f"m{lod}": np.zeros(n // 3, np.int32), f"a{lod}": np.ones(n, np.float32)})
+                np.savez(Path("/tmp/arba/props") / f"{key}.npz", specs=json.dumps([spec]), size=np.array(P).max(0) - np.array(P).min(0), **data)
+            c = p["centre"]
+            d = Dress(b, f"walls {p['storey']}{'e' if c.x > 0 else 'w'}{'s' if c.y > 0 else 'n'}", p["storey"]).room(windows=False, near=0.8)
+            d.raw(key, c.x, c.y, c.z, p["obj"].turn, name, depth="big")
+            made += 1
+    print(f"{made} painted faces of {len(kinds)} shapes")
 
 
-def paint(d, names, spec, sides=(1, -1)):
-    for n in names:
-        p = d.b.panels[n]
-        for side in sides:
-            key = skin(d.b, n, side, spec)
-            if key:
-                c = p["centre"]
-                d.raw(key, c.x, c.y, c.z, p["obj"].turn, n, depth="big")
+def _area(a, b, c):
+    return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
 
 
 def write(b, ids):
     import json
     if not getattr(b, "props", None):
         return
+    paint(b)
     rows = [p[:9] + [ids[p[9]]] + p[10:] for p in b.props]
-    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
+    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
     print(f"{len(rows)} props of {len({p[0] for p in rows})} kinds")

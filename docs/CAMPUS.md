@@ -18,7 +18,7 @@ What stands on the San Marcos campus in the last week of December 2026, and what
 
 | | right | shell | box | missing | gone, still standing in the game |
 |---|---:|---:|---:|---:|---:|
-| Centre | 21 | 15 | 36 | 0 | 2 |
+| Centre | 25 | 15 | 32 | 0 | 2 |
 | West | 2 | 12 | 10 | 1 | 2 |
 
 Counted in rows of the tables below. A row can hold several buildings that belong together, such as the eight of the Physical Plant.
@@ -56,12 +56,12 @@ Counted in rows of the tables below. A row can hold several buildings that belon
 
 | Building | Id | x, z | State | Model | What is left |
 |---|---|---|---|---|---|
-| Academic Services North | c39320 | -24, 53 | **box** | | four storeys, solar panels between the two halves |
-| Academic Services South | c38214 | -21, 84 | **box** | | |
+| Academic Services North | c39320 | -24, 53 | right | `quad-academic` | the plaza with its glass roof lies between the halves. Food hall, writing center and two floors open; the rest closed |
+| Academic Services South | c38214 | -21, 84 | right | `quad-academic` | south front is guessed |
 | Education | c23402 | -12, 123 | shell | `landmark-education` | inside |
-| Nueces | c22602 | -230, 123 | **box** | | 1962, flat red roof |
+| Nueces | c22602 | -230, 123 | right | `quad-nueces` | east and south fronts are guessed |
 | Commons | c23587 | -133, 139 | shell | `landmark-commons` | inside |
-| Brazos | c33053 | -91, 170 | **box** | | 1951, tile roof, open on the east side |
+| Brazos | c33053 | -91, 170 | right | `quad-brazos` | the oak in the court |
 | Jones Dining | c39687 | -399, 164 | shell | `landmark-jones` | inside, terrace |
 | Retama, Mesquite, Laurel, Brogdon | | -223..-98, 111..171 | shell | `dorm-*` | |
 | Lantana, Butler, Sterry | | -108..11, 230..335 | shell | `dorm-*` | |
@@ -166,17 +166,19 @@ Proposed owners. The two west builders agree on them here.
 
 ## Changes needed in the city's own list
 
-`tools/city/buildings/overrides.json`, `remove`: `c23669` President's House, `c29096` Medina, `c24838` Aqua Sports, `c36753` and `c62096` Swinney, `c289924` once Sima Hall has a model. Each one leaves a hole in the ground cover. The terrain owner fills it as the aerial shows: paving, parking, grass.
+Done on 23 December 2026, with ground and plants: `c23669` President's House, `c29096` Medina, `c24838` Aqua Sports, `c36753` and `c62096` Swinney, and the sheds `c22427` and `c24731` in the Swinney lot, which are gone in the aerial too. The ground and plant tools now read `remove` in `tools/city/buildings/overrides.json` themselves.
+
+Still to do: `c289924` once Sima Hall has a model. After adding an id: `compile.ts`, `ground/rebuild.sh` and `publish.py`, then the plants of that place only, with `tools/models/vegetation/patch.mjs`.
 
 ## Order for the centre
 
-By how often a player sees it on the way through the missions.
+In the order in which missions pass them. Nueces, Academic Services and Brazos are done.
 
-1. Nueces, Academic Services North and South, Brazos: they close the south side of Bobcat Trail, next to the finished Quad.
-2. Elliott, Encino, the Jackson tank, Parking Services: the west plaza around the student center (mission 13).
-3. Music, the bus stops and the guard booth on North LBJ, then the northern halls and Agriculture.
-4. Insides: Education, Commons, Jones, Hines, Chemistry, Health Center.
-5. The river side: Live Oak, tennis, Freeman, the plants.
+1. Around the Quad, Alkek, Commons and Education (missions 12 and 16).
+2. Bobcat Trail and the roads through campus: Elliott, Encino, Music, the bus stops, the guard booth on North LBJ and the stone gate below Education (mission 11).
+3. Jackson with its tank, the Tower, Jones, Parking Services (mission 13).
+4. Insides: Education, Commons, Jones, Health Center, then Hines and Chemistry. Old Main's rooms, because the finale is fought there.
+5. The northern halls, Agriculture, and the river side: Live Oak, tennis, Freeman, the plants.
 6. The ground between them, together with each group and not at the end.
 
 ## Winter 2026 on the ground
@@ -200,3 +202,8 @@ By how often a player sees it on the way through the missions.
 | 23 Dec 2026 | Quad, Fighting Stallions | Metal instead of paint, the rider's head clear of his arm, the far horse's head higher. Still weaker than the photo: from close up the near neck covers most of that head, and muscles, hooves and mane are simpler |
 | 23 Dec 2026 | Quad, student statue | The new figure in a suit is in, on a red-brown block |
 | 23 Dec 2026 | Quad, bobcat | Reads well. The picture tool never reported this spot as fully loaded: look again |
+| 23 Dec 2026 | Academic Services | Compared with photos from the same spots. The survey and our first check took the glass roof for solar panels; below it lies an open plaza with two bridges. The concrete tower in front was missing from every list. All its ways walked, seven routes; steps added at the west end, where the walk lies up to 0.7 m below the deck |
+| 23 Dec 2026 | Nueces | Terrace, porches and bay match the photos. The walk from Bobcat Trail now meets two steps instead of a wall. Five routes walked |
+| 23 Dec 2026 | Brazos | Gable, balcony and court match the photos. Four routes walked; the balcony stair now starts on the ground |
+| 23 Dec 2026 | All trees | `settle.mjs` run twice gave 60,802 of 67,549 trees another tree's trunk, for bullets and collisions. It was live from 16:06 to 17:12. Fixed: it now works out each trunk from the plant |
+| 23 Dec 2026 | Doors around the Quad | Ten doors and windows in Evans, Flowers, Nueces, Brazos and Taylor-Murphy were partly solid wall, because the hole ran past its panel. The kit now moves the joint. Pictures do not show this: walk every way with `quad-kit/walk.ts` |

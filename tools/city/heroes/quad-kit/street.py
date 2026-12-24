@@ -197,6 +197,37 @@ class Street:
                 for f in (1, -1): m.face([add(o, s), add(o, mul(s, -1)), tip], "paint#5d7049@0.2", (-math.sin(e) * math.cos(a) * f, -math.sin(e) * math.sin(a) * f, math.cos(e) * f))
         return self.block(x - r * 0.9, y - r * 0.9, x + r * 0.9, y + r * 0.9, z, z + 0.98, CREAMY, set_=set_, draw=draw)
 
+    def patio(self, x, y, z, turn=0.0, chairs=4, set_=None):
+        """The round black steel table of the campus terraces with its slatted armchairs."""
+        def draw(m, w, d, h):
+            b = -h / 2
+            m.lathe([(0.03, h - 0.03), (0.56, h - 0.03), (0.58, h - 0.015), (0.56, h), (0.0, h)], (0, 0, b), BLACK, 16); m.lathe([(0.26, 0.0), (0.24, 0.03), (0.045, 0.06), (0.045, h - 0.03)], (0, 0, b), BLACK, 8)
+            for k in range(chairs):
+                a = 2 * math.pi * (k + 0.5) / chairs + ((k * 7) % 5 - 2) * 0.09; r = 0.98 + (k * 3 % 4) * 0.05; o, s = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+                q = lambda u, v, e: (o[0] * (r + v) + s[0] * u, o[1] * (r + v) + s[1] * u, b + e)
+                for i in range(6):
+                    v = -0.24 + i * 0.085
+                    for up in (1, -1): m.face([q(-0.27, v, 0.43), q(0.27, v, 0.43), q(0.27, v + 0.06, 0.43), q(-0.27, v + 0.06, 0.43)], BLACK, (0, 0, up))
+                for i in range(6):
+                    u = -0.25 + i * 0.09
+                    for out in (1, -1): m.face([q(u, 0.25, 0.45), q(u + 0.055, 0.25, 0.45), q(u + 0.055, 0.36, 0.92), q(u, 0.36, 0.92)], BLACK, (o[0] * out, o[1] * out, 0.2 * out))
+                m.beam(q(-0.28, 0.36, 0.92), q(0.28, 0.36, 0.92), 0.04, 0.03, BLACK)
+                for e in (-0.29, 0.29): m.beam(q(e, -0.24, 0), q(e, -0.24, 0.64), 0.03, 0.03, BLACK, up=(*o, 0), caps=False); m.beam(q(e, 0.27, 0), q(e, 0.29, 0.70), 0.03, 0.03, BLACK, up=(*o, 0), caps=False); m.beam(q(e, -0.27, 0.65), q(e, 0.29, 0.70), 0.045, 0.02, BLACK)
+        return self.block(x - 0.5, y - 0.5, x + 0.5, y + 0.5, z, z + 0.75, BLACK, turn=turn, build="metalSheet", set_=set_, draw=draw)
+
+    def planter(self, x0, y0, x1, y1, z, high, wall=CONCRETE, cap=None, turn=0.0, seed=1, thick=0.22, leaf=("paint#5d7049@0.2", "paint#6f7a48@0.2", "paint#8a7f55@0.25"), set_=None):
+        """A raised bed: a low wall round soil, with tufts of grass and low shrubs in winter colours."""
+        def draw(m, w, d, h):
+            a, b, t = w / 2, d / 2, h / 2; m.box((-a, -b, -t - 0.3), (a, b, t), wall, "z- z+"); i, j = a - thick, b - thick
+            for lo, hi in (((-a, -b), (a, -j)), ((-a, j), (a, b)), ((-a, -j), (-i, j)), ((i, -j), (a, j))): m.box((lo[0], lo[1], t - 0.06), (hi[0], hi[1], t + 0.02), cap or wall, "z-")
+            m.face([(-i, -j, t - 0.04), (i, -j, t - 0.04), (i, j, t - 0.04), (-i, j, t - 0.04)], "gravelRoof#4b3a2b@0.6", (0, 0, 1)); n = seed * 7919 + 13
+            for _ in range(max(3, round(w * d * 1.5))):
+                n = (n * 1103515245 + 12345) % 2147483648; px = -i + 0.2 + (n >> 4) % 1000 / 1000 * (2 * i - 0.4); py = -j + 0.2 + (n >> 15) % 1000 / 1000 * (2 * j - 0.4); tone = leaf[(n >> 9) % len(leaf)]; tall = 0.28 + (n >> 12) % 40 / 100
+                for k in range(9):
+                    g, e = k * 2.4 + n % 7, 0.7 + (k * 5 % 9) / 9 * 0.8; tip = (px + tall * math.cos(g) * math.cos(e), py + tall * math.sin(g) * math.cos(e), t - 0.04 + tall * math.sin(e)); s = (-math.sin(g) * 0.03, math.cos(g) * 0.03)
+                    for f in (1, -1): m.face([(px + s[0], py + s[1], t - 0.05), (px - s[0], py - s[1], t - 0.05), tip], tone, (-math.sin(e) * math.cos(g) * f, -math.sin(e) * math.sin(g) * f, math.cos(e) * f))
+        return self.block(x0, y0, x1, y1, z, z + high, wall, turn=turn, set_=set_, draw=draw)
+
     def totem(self, x, y, z, turn, title, lines=(), set_=None):
         """The upright maroon campus sign: cream header with the university, then the building."""
         def draw(m, w, d, h):

@@ -19,10 +19,10 @@ for (const m of [near, inside]) for (let p = 0; p < m.ranges.length / 2; p++) {
     for (let a = 0; a < 3; a++) { const c = (m.tint[v * 4 + a] / 255) ** 2; albedo.push(c); glow.push(m.info[v * 4 + 2] * 2 * c); }
   }
 }
-const lights = site.lights.map((l) => ({ ...l, color: new Color(l.color).toArray() })), names = process.argv.slice(2);
+const lights = site.lights.filter((l) => !l.set).map((l) => ({ ...l, color: new Color(l.color).toArray() })), names = process.argv.slice(2);
 for (const [name, [a, b, spacing]] of Object.entries(volumes)) for (const time of ['day', 'night']) {
   if (names.length && !names.includes(`${name}-${time}`)) continue;
   const corners = Array.from({ length: 8 }, (_, i) => s.world(a.map((v, j) => (i & (1 << j) ? b[j] : v)))), limit = (f) => [0, 1, 2].map((k) => f(...corners.map((p) => p[k]))), started = Date.now();
-  const bytes = await bakeProbes({ triangles: new Float32Array(triangles), albedo: new Float32Array(albedo), glow: new Float32Array(glow), lights, bounds: { min: limit(Math.min), max: limit(Math.max) }, spacing, rays: 24, sky: time === 'day' ? conditions(5, 14, 'overcast').sky : [4, 6, 10], bounces: 3 });
+  const bytes = await bakeProbes({ triangles: new Float32Array(triangles), albedo: new Float32Array(albedo), glow: new Float32Array(glow), lights, bounds: { min: limit(Math.min), max: limit(Math.max) }, spacing, rays: 128, sky: time === 'day' ? conditions(5, 14, 'overcast').sky : [4, 6, 10], bounces: 3 });
   fs.writeFileSync(new URL(`${name}-${time}.probes`, s.dir), new Uint8Array(bytes)); console.log(name, time, bytes.byteLength, Array.from(new Uint32Array(bytes, 8, 3)).join('x'), ((Date.now() - started) / 1000).toFixed(1) + ' s');
 }

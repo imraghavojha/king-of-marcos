@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import type { Action, Mission } from '../../src/sim/mission.ts';
@@ -17,10 +18,8 @@ import {
   clothAt,
   inProcession,
 } from '../../content/missions/16-quad/places.ts';
-import { inAisle } from '../../content/missions/16-first-day/places.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { officeHours as stageQuad } from '../../src/client/stage/missions/16-quad.ts';
-import main from '../../content/missions/16-first-day/index.ts';
 
 function start(m: Mission, step?: string) {
   const g = new Game(
@@ -43,7 +42,7 @@ function press(g: Game, buttons: number, slot = 0, yaw = 0) {
   g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, pitch: 0, yaw, weaponSlot: slot, buttons });
   return g.tick();
 }
-for (const m of [mile, library, quad, main] as Mission[]) {
+for (const m of [mile, library, quad] as Mission[]) {
   test(m.id + ' has short unique objectives and resolved references', () => {
     const keys = new Set(m.objectives.map((o) => o.id));
     assert.equal(keys.size, m.objectives.length);
@@ -169,52 +168,6 @@ test('each captured engine can land a real boulder before any other wall falls',
     assert.ok(g.s.counters['open/' + b.name], b.name);
   }
 });
-test('the bearer waits for company and quickens if the player walks ahead', () => {
-  const g = start(main);
-  const a = g.s.army;
-  const i = a.group.indexOf(a.groups.indexOf('guide'));
-  const [x, , z] = g.point('booth');
-  const step = (lead: number) => {
-    a.view.x[i] = x;
-    a.view.z[i] = z;
-    g.s.players[0].position = [x - lead, 0, z - lead];
-    press(g, 0);
-    return Math.hypot(a.view.x[i] - x, a.view.z[i] - z);
-  };
-  assert.equal(step(-15), 0);
-  assert.ok(step(4) > step(-2) * 1.5);
-});
-test('the king walks through alive, and class waits for a player', () => {
-  const g = start(main, 'Lower your weapon');
-  place(g, 'crown');
-  let killed = false;
-  for (let i = 0; i < 1300; i++) {
-    if (g.runtime.id === 'Hold the rope')
-      place(g, (g.s.counters.passage ?? 0) < 180 ? 'westRail' : g.s.counters.passage < 390 ? 'standard' : 'belay');
-    const step = press(g, g.runtime.id === 'Hold the rope' ? Button.use : 0);
-    killed ||= step.events.some((e) => e.type === 'soldierDeath' && e.unit === 'boss');
-    if (g.runtime.id === 'Go back downstairs') break;
-  }
-  assert.equal(killed, false);
-  assert.equal(g.s.army.view.count, 0);
-  assert.equal(g.s.people.length, 0);
-  assert.equal(g.runtime.id, 'Go back downstairs');
-  assert.equal(g.s.army.view.unit.slice(0, g.s.army.view.count).includes(unit.boss), false);
-  place(g, 'rack');
-  press(g, 0);
-  press(g, Button.use);
-  assert.equal(g.runtime.id, 'Meet the first bus');
-  for (const at of ['booth', 'booth', 'south', 'southDoors']) {
-    place(g, at);
-    g.s.kit[0].frame.buttons = Button.use;
-    g.runtime.advance();
-  }
-  assert.equal(g.runtime.id, 'Make room');
-  place(g, 'seat201');
-  press(g, Button.use);
-  assert.equal(g.s.objective, null);
-});
-
 test('the bell column is playable after a missed cut', () => {
   const g = start(library, 'Cut the bell rope');
   g.s.since = -46 * 30;
@@ -248,15 +201,13 @@ test('campaign router covers standalone, saved, and walk sessions', async () => 
   for (const id of CAMPAIGN) assert.equal((await missionFor(id, {})).id, id);
   assert.deepEqual((await missionFor('walk:1,2,3')).start, [1, 2, 3]);
   const saved = record(record({}, 'bus/relief'), 'car/home');
-  const m = await missionFor(main.id, saved);
-  assert.ok(m.setup?.some((a) => 'vehicle' in a && a.vehicle === 'sedan'));
-  assert.ok(!m.setup?.some((a) => 'reward' in a && a.reward === 'fiftyCal'));
+  assert.notDeepEqual(saved, {});
   const absent = await missionFor(mile.id, { freed: { stadium: false } });
   assert.ok(!absent.setup?.some((a) => 'reward' in a && a.at === 'workshop'));
 });
 
 test('the host and siege are physical ranks, with room for co-op specialists', () => {
-  for (const m of [main, quad]) {
+  for (const m of [quad]) {
     const g = start(m);
     const v = g.s.army.view,
       rank = v.pose.slice(0, v.count).filter(Boolean).length;
@@ -264,14 +215,6 @@ test('the host and siege are physical ranks, with room for co-op specialists', (
     assert.ok(g.s.army.hp.subarray(0, rank).every((n) => n > 0));
     assert.ok(!g.runtime.remaining('reserve'));
   }
-});
-test('holding the last end leaves a thread instead of sealing the crossing', () => {
-  const g = start(main, 'Let go');
-  for (let i = 0; i < 149; i++) press(g, Button.use);
-  const { events } = press(g, Button.use);
-  assert.equal(g.runtime.id, 'Go back downstairs');
-  assert.ok(events.some((e) => e.type === 'mission' && e.phase === 'sky/thread'));
-  assert.ok(!events.some((e) => e.type === 'mission' && e.phase === 'sky/closes'));
 });
 test('loaded trolley rolls back to its actual position on restore', () => {
   const g = start(library, 'Wheel the books south');
@@ -291,28 +234,6 @@ test('loaded trolley rolls back to its actual position on restore', () => {
   assert.ok(g.s.counters.rolled > distance);
   g.restore(checkpoint);
   assert.equal(g.s.counters.rolled, distance);
-});
-
-test('the hill aisle stays clear and the three guards break ranks in place', () => {
-  const g = start(main),
-    a = g.s.army,
-    v = a.view;
-  const landing = [];
-  let ranks = 0;
-  for (let j = 0; j < v.count; j++) {
-    if (a.groups[a.group[j]] === 'hill') {
-      ranks++;
-      assert.equal(inAisle(v.x[j], v.z[j]), false);
-    }
-    if (a.groups[a.group[j]] === 'landing' && v.unit[j] === unit.manAtArms) {
-      landing.push(j);
-      assert.ok(v.pose[j]);
-    }
-  }
-  assert.equal(ranks, 2050);
-  assert.equal(landing.length, 3);
-  g.runtime.begin(main.objectives.findIndex((o) => o.id === 'Break the stair guard'));
-  assert.ok(landing.every((j) => !v.pose[j] && a.hp[j] > 0));
 });
 
 test('the breach drops only the timber bays over the named wall', () => {
@@ -410,19 +331,6 @@ test('the prisoners pass outside all three winch beds with a clear lane between 
   }
 });
 
-test('hill weapons come up on the break, and the final morning stays peaceful', () => {
-  const g = start(main);
-  assert.ok(press(g, 0).snapshot.weaponsLowered);
-  g.runtime.begin(main.objectives.findIndex((o) => o.id === 'Break the stair guard'));
-  assert.ok(!press(g, 0).snapshot.weaponsLowered);
-  const day = start(main, 'Go back downstairs');
-  const before = day.s.players[0].ammo;
-  const step = press(day, Button.aim | Button.fire);
-  assert.ok(step.snapshot.weaponsLowered);
-  assert.equal(day.s.players[0].ammo, before);
-  assert.ok(!step.events.some((e) => e.type === 'shot'));
-});
-
 test('taking the white sheet lowers arms and the player can break the truce', () => {
   const g = start(quad, 'Collect the white sheet');
   place(g, 'westWall');
@@ -476,30 +384,6 @@ test('a forward scout takes the shortcut once, then rejoins the army if hit', ()
   assert.equal(g.s.counters['joined/creekCut'], 1);
 });
 
-test('a broken tower stair leaves a usable return cord and a second way to drop the guy', () => {
-  const g = start(main, 'Climb the northwest tower');
-  place(g, 'returnCord');
-  press(g, Button.use);
-  assert.equal(g.runtime.id, 'Cross the catwalk');
-  assert.equal(g.runtime.prop('roof/return-cord')?.active, false);
-  g.runtime.begin(main.objectives.findIndex((o) => o.id === 'Loose the southeast line'));
-  assert.equal(g.runtime.prop('roof/anchor')?.active, true);
-  g.runtime.activate(g.s.props.findIndex((p) => p.id === 'roof/anchor'));
-  press(g, 0);
-  assert.equal(g.runtime.id, 'Return to the catwalk');
-  assert.equal(g.runtime.prop('roof/anchor')?.active, false);
-});
-
-test('ridge boards catch a missed step at the rope and leave the hatch open', () => {
-  const g = start(main);
-  for (const at of ['westRail', 'standard', 'belay', 'crack', 'eastRail']) {
-    const [x, y, z] = g.point(at);
-    assert.ok(Math.abs(g.world.groundHeight(x, z, 24) - y) < 0.35, at);
-  }
-  const [x, , z] = g.point('walk');
-  assert.ok(g.world.groundHeight(x, z, 24) < 18);
-});
-
 test('the captain’s offer covers the collecting party before the sheet is lifted', () => {
   const g = start(quad, 'Collect the white sheet');
   g.runtime.act({ spawn: { unit: 'hookman', at: 'north', fixed: true } });
@@ -508,56 +392,6 @@ test('the captain’s offer covers the collecting party before the sheet is lift
   assert.ok(step.snapshot.weaponsLowered);
   assert.ok(g.s.army.view.pose[i] && g.s.army.hp[i]);
   assert.equal(g.runtime.id, 'Collect the white sheet');
-});
-
-test('the last interaction fits the aisle and cannot finish on top of a student', () => {
-  const [x, , z] = main.areas.seat201.center;
-  for (const key of ['windowSeat', 'nextSeat']) {
-    const [u, , v] = main.areas[key].center;
-    assert.ok(Math.hypot(u - x, v - z) - main.areas.seat201.radius > 1);
-  }
-  const g = start(main, 'Make room');
-  place(g, 'windowSeat');
-  press(g, Button.use);
-  assert.equal(g.runtime.id, 'Make room');
-  place(g, 'seat201');
-  press(g, Button.use);
-  assert.equal(g.s.objective, null);
-});
-
-test('the saved ending uses real completion cues and survives rebuilding the mission', async () => {
-  const { missionFor } = await import('../../content/missions/campaign.ts');
-  const { firstDay } = await import('../../src/client/stage/missions/16-first-day.ts');
-  const choices = [
-    'meal/load',
-    'stadium/encore',
-    'front/coats',
-    'rope/bank',
-    'actors/rope',
-    'freed/square',
-    'stacks/safe',
-    'car/home',
-    'bus/relief',
-    'guild/paroled',
-    'orsola/paroled',
-  ].reduce(record, {});
-  const m = await missionFor(main.id, choices);
-  assert.equal(m.objectives.find((o) => o.id === 'Take him down alive')?.area, 'south');
-  assert.equal(main.objectives.find((o) => o.id === 'Take him down alive')?.area, 'booth');
-  const notes = (mission: Mission, id: string) => {
-    const g = start(mission, id);
-    const f = new Timeline().read(mission, press(g, 0).snapshot);
-    firstDay(f);
-    return f.notes.map((n) => n.key);
-  };
-  const room = notes(m, 'Make room');
-  for (const name of ['scorer', 'swimmer', 'actor', 'mask', 'reader201', 'binder', 'copy', 'newBook', 'lesson'])
-    assert.ok(room.includes(name), name);
-  assert.ok(!notes(main, 'Make room').includes('binder'));
-  const bus = notes(m, 'Meet the first bus');
-  for (const name of ['breakfast', 'groundsman', 'lastCan', 'spareChair', 'witness'])
-    assert.ok(bus.includes(name), name);
-  assert.ok(notes(m, 'Bring the standard east').includes('outrider'));
 });
 
 test('the surrendered captains report their own fates without overwriting an absent one', () => {
@@ -570,18 +404,6 @@ test('the surrendered captains report their own fates without overwriting an abs
   assert.ok(phases.includes('guild/paroled'));
   assert.ok(phases.includes('pilgrims/dead'));
   assert.ok(!phases.some((k) => k.startsWith('orsola/')));
-});
-
-test('a spared rider belays the sail while the party moves to the next grip', async () => {
-  const { missionFor } = await import('../../content/missions/campaign.ts');
-  for (const fate of ['paroled', 'dead'] as const) {
-    const g = start(await missionFor(main.id, { captains: { orsola: fate } }), 'Bring the standard east');
-    g.s.counters.tack = 0.44;
-    g.s.since = -215;
-    press(g, 0);
-    if (fate === 'paroled') assert.equal(g.s.counters.tack, 0.44);
-    else assert.ok(g.s.counters.tack < 0.44);
-  }
 });
 
 test('breaking the parapet during the warning prevents the returning shot', () => {
@@ -602,19 +424,19 @@ test('breaking the parapet during the warning prevents the returning shot', () =
     );
   }
 });
-test('the canteen and the register flags are earned by real mission cues', async () => {
-  const { loadMission, CAMPAIGN } = await import('../../content/missions/index.ts');
-  for (const [n, key, place] of [
-    [3, 'meal/load', 'kitchen'],
-    [4, 'stadium/encore', 'stadium'],
-    [6, 'front/coats', 'court'],
-    [7, 'rope/bank', 'river'],
-    [8, 'actors/rope', 'theatre'],
-    [10, 'freed/square', 'square'],
-    [12, 'stacks/safe', 'binder'],
+test('every flag of the campaign is still earned somewhere in its mission', () => {
+  for (const [folder, key, place] of [
+    ['03-dine-in', 'meal/load', 'kitchen'],
+    ['04-new-year', 'stadium/encore', 'stadium'],
+    ['06-home-court', 'front/coats', 'court'],
+    ['07-high-water', 'rope/bank', 'river'],
+    ['08-command-performance', 'actors/rope', 'theatre'],
+    ['10-epiphany', 'freed/square', 'square'],
+    ['12-quiet-floor', 'stacks/safe', 'binder'],
   ] as const) {
-    const m = await loadMission(CAMPAIGN[n - 1]);
-    assert.ok(JSON.stringify(m).includes(key), key);
+    const dir = new URL('../../content/missions/' + folder + '/', import.meta.url),
+      source = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(new URL(f, dir), 'utf8')).join();
+    assert.ok(source.includes("'" + key + "'"), `${folder} never signals ${key}, so ${place} can no longer be freed`);
     assert.equal(record({}, key).freed?.[place], true);
   }
 });

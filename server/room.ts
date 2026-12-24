@@ -214,7 +214,7 @@ export class Room {
     this.slots.fill(null);
   }
 
-  private has(mission: string) { return isMissionId(mission) && (!this.missions?.size || this.missions.has(mission)); }
+  private has(mission: string) { return isMissionId(mission) && (!this.missions?.size || this.missions.has(mission) || mission.startsWith('explore:')); }
   private find(connection: number) { return this.slots.find((s) => s?.link?.connection === connection) ?? null; }
 
   /** Builds the mission from the beginning with whoever is here. */

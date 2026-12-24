@@ -1,8 +1,9 @@
 import type { Game } from './index.ts';
-import { Button, type Vec3 } from '../shared/types.ts';
+import { Button, type Vec3, type VehicleId } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
+import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
-import { muster, regroup, populate, queuePopulation, regionOf, chance, watch, within } from './population.ts';
+import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { hunters, limitOf } from './director.ts';
 
@@ -24,8 +25,20 @@ function check(g: Game) {
 }
 export function startActs(g: Game) {
   check(g);
+  if (g.mission.startOnGround) {
+    const [x, , z] = g.mission.start,
+      earth = g.world.ground?.heightAt(x, z, 'ground') ?? 0;
+    g.mission = { ...g.mission, start: [x, g.world.groundHeight(x, z, earth + 1), z] };
+  }
   g.land = g.world.land = new Land(g.world, g.mission);
   g.world.stale.length = 0;
+  if (g.mission.startOnGround) {
+    const main = g.land.of[0],
+      from = g.land.near(g.mission.start, 40, g.land.part[main[0]]);
+    if (from < 0) throw new Error(g.mission.id + ': no ground to begin on near ' + g.mission.start);
+    const n = g.land.spread(from, 6);
+    g.s.players.forEach((p, i) => (p.position = g.land.point(g.land.reached[Math.min(n - 1, i * 3)])));
+  }
   queuePopulation(g);
   enterAct(g, 0);
 }
@@ -54,11 +67,12 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.stroll = act.pace === 'walk';
   if (act.breath) s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + act.breath * 30);
   s.acts.nextMob = s.time + 1500;
-  s.director.next = s.time + 180;
+  s.director.next = s.time + 30 * Math.max(6, act.pressure?.every?.[0] ?? 0);
   s.acts.nextSpecial = s.time + 900;
   s.acts.anchorAt = s.time;
   g.runtime.run(act.arrive);
   s.objective!.target = beacon(g);
+  if (act.cars) parkCars(g, act.cars);
   if (!s.time) populate(g, 60);
   s.checkpoint = true;
 }
@@ -77,13 +91,49 @@ export function retryAct(g: Game, retries: number) {
   s.acts.calmUntil = s.time + 270;
   regroup(g);
 }
+/** Puts cars in the street, facing along it, where there is room to drive off. The first one near the players. */
+function parkCars(g: Game, cars: readonly VehicleId[]) {
+  const { land, world: w, s } = g,
+    list = land.of[s.step],
+    taken: Vec3[] = s.vehicles.map((v) => v.position);
+  cars.forEach((kind, n) => {
+    for (let t = 0; t < 400; t++) {
+      const i = list[Math.floor(chance(g) * list.length)],
+        at = land.point(i),
+        d = away(g, at[0], at[2]);
+      if (land.kind(i) !== 'street' || taken.some((p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 45)) continue;
+      if (n ? d < 45 : d < 12 || d > 60) continue;
+      if (w.blocked(...at, 1.7, 1.6)) continue;
+      // The direction in which the street goes on longest, both ways.
+      let best = 0,
+        yaw = 0;
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 8,
+          free = (sign: number) => {
+            let r = 0;
+            while (r < 20 && land.at(at[0] - Math.sin(a) * sign * (r + 1), at[1], at[2] - Math.cos(a) * sign * (r + 1), 1.5 + r * 0.1) >= 0) r++;
+            return r;
+          },
+          room = free(1) + Math.min(6, free(-1));
+        if (room > best) {
+          best = room;
+          yaw = a;
+        }
+      }
+      if (best < 14) continue;
+      addVehicle(g, kind, at, yaw);
+      taken.push(at);
+      return;
+    }
+  });
+}
 /** Is this a moment to come back to? Somebody stands on firm ground, and nobody is about to die. */
 export function sound(g: Game) {
   const s = g.s;
   return (
     s.time === 0 ||
     (s.players.some((p) => p.health > 0) &&
-      s.players.every((p) => p.health <= 0 || (p.stance !== 'air' && p.stance !== 'dive' && p.stance !== 'mantle' && p.position[1] > -500)) &&
+      s.players.every((p) => p.health <= 0 || (p.stance !== 'air' && p.stance !== 'dive' && p.stance !== 'mantle' && !p.stunt && p.position[1] > -500)) &&
       !s.missiles.some((m) => m.enemy))
   );
 }
@@ -222,6 +272,8 @@ export function actTick(g: Game) {
     acts = g.mission.acts!,
     act = acts[s.step];
   if (!act || !s.objective) return;
+  if (g.mission.clock) s.hour = ((s.hour ?? 10) + g.mission.clock / 1800) % 24;
+  if (act.refill && s.time - s.acts.lastSave > 1800 && s.time % 30 === 0 && g.runtime.intensity < 0.1 && s.players.every((p) => p.health > 50)) s.checkpoint = true;
   watch(g);
   comeBack(g);
   work(g);
@@ -267,7 +319,7 @@ export function actTick(g: Game) {
     const region = regionOf(g, j);
     if (
       (done && s.acts.open[j]) ||
-      s.players.some((p) => p.health > 0 && within(region, p.position) && !within(here, p.position))
+      (acts[j].enter !== 'done' && s.players.some((p) => p.health > 0 && within(region, p.position) && !within(here, p.position)))
     )
       return enterAct(g, j);
   }

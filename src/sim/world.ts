@@ -236,6 +236,8 @@ export class World implements MovementWorld {
         list.push(i);
       }
   }
+  /** Pieces that move, lips and lines. Only in missions that have some. */
+  course?: import('../shared/course.ts').Course;
   lot?: Parking;
   installParked(file: ParkedFile, mission: ParkingArea) {
     const lot = new Parking(file, mission, this);
@@ -457,11 +459,13 @@ export class World implements MovementWorld {
       if (top <= maxY && top > best) best = top;
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
     }
-    const base = interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    let base = interior > -Infinity ? best : this.threshold(x, z, Math.max(terrain, best));
+    if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
   }
   blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
+    if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
         if (v.occupants.length || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
@@ -612,6 +616,7 @@ export class World implements MovementWorld {
       d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d <= 0.01) return false;
     if (this.lot?.ray(x, y, z, dx / d, dy / d, dz / d, d, ignoreCar, source)) return true;
+    if (this.course && this.course.ray(x, y, z, dx / d, dy / d, dz / d, d - 0.05) >= 0) return true;
     const j = this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore);
     if (j < 0) return false;
     // An interaction mark can sit in the near skin of the very wall it

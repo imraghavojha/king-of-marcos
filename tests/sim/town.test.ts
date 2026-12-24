@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, type Act, type Mission } from '../../src/sim/index.ts';
+import { Game, type Act, type Mission, type Spawn } from '../../src/sim/index.ts';
+import { unit } from '../../src/sim/state.ts';
 import { hidden, limitOf, press } from '../../src/sim/director.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { problems } from '../../src/sim/population.ts';
@@ -630,4 +631,121 @@ test('a rest is a checkpoint, and none is saved in mid-air', () => {
   assert.ok(!g.s.checkpoint);
   g.restore();
   assert.ok(g.s.players[0].position[1] < 1, 'and saved on the ground');
+});
+
+test('an endless game never runs out of soldiers, and no number is given twice', () => {
+  const g = new Game(config(6), {
+    mission: arena({ start: [-15, 0, 15], areas, acts: [act({ population: [], refill: true, pressure: { limit: 8, mobs: false, specials: false } })] }),
+    buildings: [building(...panels)],
+    capacity: 120,
+  });
+  const v = g.s.army.view,
+    dead = new Set<number>(),
+    p = g.s.players[0];
+  let came = 0;
+  run(g, 30 * 900, () => {
+    p.position = Math.floor(g.s.time / 900) % 2 ? [45, 0, -45] : [-45, 0, 45];
+    const ids = new Set<number>();
+    for (let i = 0; i < v.count; i++) {
+      assert.ok(!ids.has(v.id[i]), 'two men with one number');
+      ids.add(v.id[i]);
+      if (g.s.army.hp[i] > 0) assert.ok(!dead.has(v.id[i]), 'a dead man walks');
+    }
+    for (const e of g.events) if (e.type === 'soldierDeath') dead.add(e.soldier);
+    if (g.s.time % 30 === 0)
+      for (let i = 0; i < v.count; i++)
+        if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 45) {
+          wound(g, i, 999, [0, 0, 0], 'bullet');
+          dead.add(v.id[i]);
+          came++;
+          break;
+        }
+    for (const q of g.s.acts.squads) assert.ok(q.first + q.count <= v.count);
+  });
+  assert.ok(came > 150, came + ' came although there are only 120 slots');
+  assert.ok(g.runtime.alive() > 0);
+});
+
+test('an act that several share can wait for the end of the one before', () => {
+  const g = new Game(config(6), {
+    mission: arena({
+      start: [-15, 0, 15],
+      areas,
+      acts: [act({ id: 'one', region: ['gate'], quiet: true, population: [], done: (c) => !!c.counters.over }), act({ id: 'two', enter: 'done', quiet: true, population: [] })],
+    }),
+    buildings: [building(...panels)],
+    capacity: 60,
+  });
+  run(g, 30);
+  assert.equal(g.s.objective?.id, 'one', 'standing there is not enough');
+  g.s.counters.over = 1;
+  run(g, 1);
+  assert.equal(g.s.objective?.id, 'two');
+});
+
+test('men of a patrol never stop inside each other', () => {
+  for (const seed of [1, 2, 3]) {
+    const g = town({ population: [{ id: 'walkers', kind: 'patrol', groups: 3, count: 5 }], pressure: { limit: 0 } }, 1, seed),
+      v = g.s.army.view,
+      close = new Map<string, number>();
+    let longest = 0;
+    run(g, 2700, () => {
+      for (const q of g.s.acts.squads) {
+        if (q.going !== 'walk') continue;
+        const lead = q.first;
+        if (Math.hypot(v.x[lead] + 15, v.z[lead] - 15) > 58) continue;
+        for (let i = q.first; i < q.first + q.count; i++)
+          for (let j = q.first; j < i; j++) {
+            const key = i + '-' + j,
+              n = Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.22 ? (close.get(key) ?? 0) + 1 : 0;
+            close.set(key, n);
+            longest = Math.max(longest, n);
+          }
+      }
+    });
+    assert.ok(longest < 45, `${longest} ticks inside each other with seed ${seed}`);
+  }
+});
+
+test('every crowd has its officers, and authors who think of it keep theirs', () => {
+  const officers = (g: Game, name: string) => {
+    const a = g.s.army,
+      code = a.groups.indexOf(name),
+      all = [...Array(a.view.count).keys()].filter((i) => a.group[i] === code && a.hp[i] > 0);
+    return [all.length, all.filter((i) => a.view.unit[i] === unit.sergeant || a.view.unit[i] === unit.bearer).length];
+  };
+  const g = town({ population: [{ id: 'host', kind: 'camp', units: ['levy'], count: 24 }, { id: 'few', kind: 'camp', units: ['levy'], count: 6 }], pressure: { limit: 0 } });
+  const of = (count: number, group: string, more: Partial<Spawn> = {}) =>
+    g.runtime.act({ spawn: { unit: 'levy', at: [15, 0, -15], count, fixed: true, group, pose: 'guard', ...more } });
+  assert.equal(officers(g, 'host')[1], 1);
+  assert.equal(officers(g, 'few')[1], 0);
+  of(150, 'column');
+  assert.deepEqual(officers(g, 'column'), [150, 6]);
+  // Three small orders for one crowd.
+  for (let n = 0; n < 3; n++) of(8, 'files');
+  assert.deepEqual(officers(g, 'files'), [24, 1]);
+  of(1, 'thought', { unit: 'sergeant' });
+  of(24, 'thought');
+  assert.deepEqual(officers(g, 'thought'), [25, 1]);
+  of(200, 'stands', { pose: 'spectate' });
+  assert.equal(officers(g, 'stands')[1], 0, 'people who only watch have none');
+  const a = g.s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.view.unit[i] === unit.sergeant) assert.equal(a.hp[i], 105);
+});
+
+test('a mob brings an officer along', () => {
+  const g = town({ population: [], pressure: { limit: 30 } }, 1, 5, [15, 0, 15]);
+  let mobs = 0;
+  run(g, 30 * 200, () => {
+    g.s.acts.heat = {};
+    const v = g.s.army.view;
+    for (const q of g.s.acts.squads)
+      if (q.hired && q.count >= 12 && !q.awake) {
+        mobs++;
+        const men = [...v.unit.subarray(q.first, q.first + q.count)];
+        assert.ok(men.some((u) => u === unit.sergeant || u === unit.bearer), men.join());
+      }
+    sweep(g);
+  });
+  assert.ok(mobs > 0);
 });

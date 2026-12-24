@@ -14,6 +14,8 @@ function range(what: 'bottle' | 'brick', men: Spawn[], level = {}) {
   const g = new Game(config(4), { ...level, mission: arena({ weapons: ['pistol', 'knife'] }) });
   g.runtime.act({ reward: what, at: [0, 0, 0] });
   for (const spawn of men) g.runtime.act({ spawn });
+  // By day they would see him standing there.
+  g.s.hour = 2;
   g.tick();
   return g;
 }

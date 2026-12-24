@@ -11,6 +11,7 @@ import { heightPacking } from '../../src/shared/height-pack.ts';
 import { TIERS } from '../../src/shared/constants.ts';
 import type { TierName } from '../../src/shared/types.ts';
 import type { FileEntry, Manifest, ShardEntry } from '../../src/client/core/install-manifest.ts';
+import type { PlaceFiles } from './places.ts';
 
 /** Shards average about 6 MB. Small enough that a change costs little, large enough to keep requests few. */
 const MIN = 2 << 20, SPREAD = 4 << 20, MAX = 16 << 20;
@@ -20,8 +21,8 @@ const MIN = 2 << 20, SPREAD = 4 << 20, MAX = 16 << 20;
  */
 const cutsAfter = (path: string, size: number) => parseInt(hash(path).slice(0, 8), 16) / 2 ** 32 < size / SPREAD;
 
-interface Rules { opening?: boolean; skyline?: boolean; exclude: string[]; rules: { match: string; pack?: string; tiers?: TierName[] }[]; areas: Record<string, [number, number, number, number]> }
-export interface PackOptions { built: string; dist: string; rules: Rules; log?: (line: string) => void }
+interface Rules { opening?: boolean; skyline?: boolean; places?: boolean; exclude: string[]; rules: { match: string; pack?: string; tiers?: TierName[] }[]; areas: Record<string, [number, number, number, number]> }
+export interface PackOptions { built: string; dist: string; rules: Rules; places?: PlaceFiles[]; log?: (line: string) => void }
 
 const hash = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex').slice(0, 32);
 
@@ -45,17 +46,23 @@ export function assign(path: string, rules: Rules, areaOf: (path: string) => str
 }
 
 async function cityAreas(built: string, areas: Rules['areas']): Promise<(path: string) => string | null> {
-  const file = join(built, 'city/buildings/index.json'), byTile = new Map<string, string>();
+  const file = join(built, 'city/buildings/index.json'), byTile = new Map<string, string>(), byModel = new Map<string, string>();
   if (existsSync(file)) {
-    const index = JSON.parse(await readFile(file, 'utf8')) as { buildings: { tile: string; min: number[]; max: number[] }[] };
+    const index = JSON.parse(await readFile(file, 'utf8')) as { heroes?: Record<string, string>; buildings: { tile: string; source: string; hero: boolean; min: number[]; max: number[] }[] };
     for (const [name, [x0, z0, x1, z1]] of Object.entries(areas)) {
       for (const b of index.buildings) if (!byTile.has(b.tile) && b.max[0] >= x0 && b.min[0] <= x1 && b.max[2] >= z0 && b.min[2] <= z1) byTile.set(b.tile, `area-${name}`);
     }
+    // A landmark lies with its own tile. In one large pack, a model of 100 KB would cost whoever needs it a whole shard.
+    for (const b of index.buildings) { const slug = b.hero && index.heroes?.[b.source], area = byTile.get(b.tile); if (slug && area && !byModel.has(slug)) byModel.set(slug, area); }
   }
-  return (path) => byTile.get(/^city\/buildings\/tiles\/(.+)\.bin$/.exec(path)?.[1] ?? '') ?? null;
+  return (path) => {
+    const model = /^city\/buildings\/heroes\/(.+)\.mesh$/.exec(path)?.[1];
+    if (model) return byModel.get(model) ?? 'landmarks';
+    return byTile.get(/^city\/buildings\/tiles\/(.+)\.bin$/.exec(path)?.[1] ?? '') ?? null;
+  };
 }
 
-export async function pack({ built, dist, rules, log = console.log }: PackOptions): Promise<Manifest> {
+export async function pack({ built, dist, rules, places, log = console.log }: PackOptions): Promise<Manifest> {
   const out = join(dist, 'packs'), next = `${out}.new`;
   await rm(next, { recursive: true, force: true });
   await mkdir(next, { recursive: true });
@@ -126,6 +133,17 @@ export async function pack({ built, dist, rules, log = console.log }: PackOption
     }
     await flush();
     for (const tier of group.tiers) packs.push({ name: group.pack, tier, shards: indexes });
+  }
+
+  // A place lists the shards that hold what it needs. They keep their pack, so nothing is stored or downloaded twice.
+  if (!places && rules.places && paths.includes('city/buildings/index.json')) {
+    const { placeFiles } = await import('./places.ts');
+    places = await placeFiles(JSON.parse(await readFile(join(built, 'city/buildings/index.json'), 'utf8')));
+  }
+  for (const { place, paths: needs } of places ?? []) {
+    const lost = needs.filter((p) => !files[p]);
+    if (lost.length) throw new Error(`${place} needs files that are not in any pack: ${lost.slice(0, 5).join(', ')}`);
+    packs.push({ name: `place-${place}`, tier: 'all', shards: [...new Set(needs.map((p) => files[p].s))].sort((a, b) => a - b) });
   }
 
   // Everything the page itself needs, so it opens with no connection.

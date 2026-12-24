@@ -77,6 +77,17 @@ export class Bank {
     return Promise.all(jobs);
   }
 
+  /**
+   * Ready before the game may start. On a first visit some sounds only arrive after the start. Waiting for those here would wait
+   * for ever, so they come later, in the background.
+   */
+  opening(ids: Iterable<string>): Promise<void[]> {
+    const now: string[] = [], later: string[] = [];
+    for (const id of ids) (this.assets.afterStart && this.manifest.sfx[id]?.extra ? later : now).push(id);
+    void this.prepare(later);
+    return this.prepare(now);
+  }
+
   ids(prefix: string) { return Object.keys(this.manifest.sfx).filter((id) => id.startsWith(prefix)); }
 
   decode(id: string): Promise<void> {

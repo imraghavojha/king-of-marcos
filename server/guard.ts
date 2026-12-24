@@ -1,3 +1,4 @@
+import { readExplore } from '../content/missions/explore.ts';
 import { CHARACTERS } from '../src/shared/constants.ts';
 import { CODE_LENGTH, normalizeCode, type ClientText } from '../src/client/core/net-protocol.ts';
 import type { CharacterId } from '../src/shared/types.ts';
@@ -47,4 +48,4 @@ export function parseText(raw: string): ClientText | null {
     character: CHARACTERS.includes(m.character) ? (m.character as CharacterId) : undefined, mission: m.mission,
   };
 }
-export const isMissionId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
+export const isMissionId = (v: unknown): v is string => typeof v === 'string' && (/^[a-z0-9][a-z0-9-]{0,39}$/.test(v) || readExplore(v) !== null);

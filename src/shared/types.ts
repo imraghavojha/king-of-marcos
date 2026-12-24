@@ -55,6 +55,15 @@ export interface PlayerState {
   holding?: import('./toss.ts').Junk;
   /** The throwing key is down and his arm is back. He throws when it is let go. */
   arming?: boolean;
+  /**
+   * How tightly bodies press on him, two bits for each of eight directions, the first toward +z, then towards +x.
+   * 0 free, 1 pushes past one man, 2 hardly moves, 3 cannot. Obeyed by stepMovement on both sides.
+   */
+  crush?: number;
+  /** Hanging, climbing, sliding, swept away, held by a hand. Absent on his own feet. See stunts.ts. */
+  stunt?: import('./stunts.ts').Stunt;
+  /** Missions with moving ground only: the simulation's own tick this state belongs to. Not the tick of a room, which never goes back. */
+  clock?: number;
   netTicks?: number;
   blindTicks?: number;
   markedTicks?: number;
@@ -131,7 +140,13 @@ export interface Snapshot {
   weaponsLowered?: boolean;
   people?: {id:string;kind:'neighbour'|'prisoner'|'student'|'wounded';position:Vec3;mode:'wait'|'follow'|'hide'|'carry'|'drag';player?:number;hideAt?:Vec3;
     /** Of somebody wounded. 0: passed out, cannot be moved until somebody holds use beside him. */
-    health?:number}[];
+    health?:number;
+    /** The player he holds by the wrist. */
+    grip?:number;
+    /** Hangs from this edge of the course and needs a hand. */
+    hang?:string}[];
+  /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
+  course?: import('./course.ts').CourseState;
   ladders?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
@@ -199,6 +214,8 @@ export type SimEvent =
   | { type: 'tug'; player: PlayerId; left: number }
   /** A brick on the pedal. The engine howls for so many ticks, then it drives off by itself. */
   | { type: 'jam'; player: PlayerId; vehicle: EntityId; position: Vec3; ticks: number }
+  /** Somebody begins to hang, climb, slide, be swept off, held or lifted. */
+  | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
   /** A gas tank stands in the bed of a pickup. */
   | { type: 'loaded'; vehicle: EntityId; position: Vec3 }
   /** The driverless car has hit something it cannot go through. With tanks in the bed the explosion comes as its own event. */
@@ -219,6 +236,8 @@ export interface Hit {
 
 export interface SessionConfig {
   mission: string;
+  /** Regular if left out. */
+  difficulty?: 'easy' | 'regular' | 'hard';
   /** What earlier missions decided. Missions play without it. */
   campaign?: import('../../content/missions/campaign.ts').Campaign;
   seed: number;

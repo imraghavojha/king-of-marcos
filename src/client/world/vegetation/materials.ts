@@ -12,6 +12,8 @@ export const shared = {
   wind: uniform(new THREE.Vector3(1, 0, 0.3)), gust: uniform(0), wet: uniform(0), snow: uniform(0), eye: uniform(new THREE.Vector3()),
   /** Size of one pixel at 1 m, for keeping twigs at least a pixel wide. */
   pixel: uniform(0.001), clock: uniform(0), clockBefore: uniform(0), jitter: uniform(0),
+  /** A reach without water, from the snapshot's flood: first z, last z, where the water has got to, 1 if there is one. River plants lie down there. */
+  dry: uniform(new THREE.Vector4()),
 };
 
 /** Slowly rolling gusts that travel with the wind. Returns 0..1. */
@@ -81,12 +83,14 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
       const turned = rotateAxis(p0.sub(d.xyz), axis, a.y).add(d.xyz).add(c.xyz);
       p0.assign(select(gone, d.xyz.add(c.xyz), select(moves, turned, p0))); n0.assign(select(moves, rotateAxis(n0, axis, a.y), n0)); still.assign(d.w);
     });
+    const bare = kind === 'leaf' ? select(picture.equal(RICE).and(root.z.greaterThan(shared.dry.x)).and(root.z.lessThan(shared.dry.y)).and(root.z.greaterThan(shared.dry.z)), shared.dry.w, 0).toConst() : float(0);
+    if (kind === 'leaf') { p0.y.mulAssign(float(1).sub(bare.mul(0.9))); burnt.assign(max(burnt, bare.mul(0.42))); }
     const sway = (t: Node) => {
       const f = force(), g = gustAt(root, t), h = clamp(p0.y, 0, 40), dir = normalize(vec3(shared.wind.x, 0, shared.wind.z).add(vec3(0.0001, 0, 0))), push = f.mul(g.mul(0.8).add(0.25));
       const slow = sin(t.mul(1.25).add(fract(form.z).mul(40))).mul(0.35).add(g), trunk = dir.mul(h.mul(h).mul(0.0011).mul(push).mul(slow));
       const branch = sin(t.mul(mix(1.9, 3.1, phase)).add(limb.mul(1.7)).add(phase.mul(5))), limbMove = dir.mul(branch.mul(0.6).add(0.5)).add(vec3(0, branch.mul(0.55), 0)).mul(flex.mul(flex)).mul(push).mul(0.42);
       const flutter = kind === 'leaf' ? n0.mul(sin(t.mul(9).add(phase.mul(50)).add(p0.x.mul(2))).mul(flex).mul(push).mul(0.075)) : vec3(0);
-      const stream = kind === 'leaf' ? vec3(sin(t.mul(1.7).add(p0.z.mul(1.9)).add(phase.mul(40))), sin(t.mul(1.2).add(p0.x.mul(2.3)).add(phase.mul(23))).mul(0.45), 0).mul(flex.mul(flex)).mul(0.24) : vec3(0); // river plants move with the current, not the wind
+      const stream = kind === 'leaf' ? vec3(sin(t.mul(1.7).add(p0.z.mul(1.9)).add(phase.mul(40))), sin(t.mul(1.2).add(p0.x.mul(2.3)).add(phase.mul(23))).mul(0.45), 0).mul(flex.mul(flex)).mul(0.24).mul(float(1).sub(bare)) : vec3(0); // river plants move with the current, not the wind
       return p0.add(select(kind === 'leaf' ? picture.equal(RICE) : T.bool(false), stream, trunk.add(limbMove).add(flutter).mul(still))).add(root);
     };
     if (kind === 'leaf') p0.addAssign(vec3(0, shared.wet.mul(0.10).add(shared.snow.mul(0.14)).mul(flex.mul(flex)).negate(), 0)); // rain and snow weigh the sprays down

@@ -29,7 +29,4 @@ export const lines = {
   late: say('driver', 'My sister’s got a van. She’ll get the others. Go!'),
   spare: say('driver', 'I’ve got the keys to another one. Don’t ask.'),
   idleOut: say('driver', 'Tower Hall. Down Comanche, left on Woods.'),
-  // Counted
-  last: say('driver', 'Fifteen. Sixteen. Seventeen.'),
-  one: say('student', 'He’s asleep. In the back.'),
 };

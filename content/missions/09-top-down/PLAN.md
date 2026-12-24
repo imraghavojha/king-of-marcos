@@ -70,6 +70,8 @@ Climbers and hookmen on the nets. Sewers and a sergeant on 5, who leave when the
 
 **Opens, 10 s.** A paper cup of coffee on the roof's edge. Rings in it. Rings again, harder. The cup walks. A hand takes it. The camera looks over the edge with whoever took it: three engines, and one arm already on its way up. It ends in the shoulder camera, with four seconds to go until the corner is hit.
 
+*How:* `opening('Top Down', …)` in `film/scenes/top-down.ts`: the cup close (`portrait`), then the edge, then behind the players with the stairs in the picture. The cup and its rings are props from `dress`. The hand needs a body that acts, so that take is made together with the staging author. The ending goes in `ENDS`: `ending()`, one take from the car park, black while the building still falls.
+
 **During.** The stone you see coming through the window of the banquet hall, for a second and a half. On 9, after it has been quiet for a while, the guard pours the last of the coffee into the lid and gives it to you.
 
 **Closes, 13 s.** From the car park. You have turned round. The floor on which you began passes your eye level. Then dust, and black before it reaches the ground. After two seconds one sheet of paper lands. No falling people and no faces in dust, anywhere in this mission.

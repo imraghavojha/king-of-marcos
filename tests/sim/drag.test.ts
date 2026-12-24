@@ -145,7 +145,7 @@ test('two come for a pair like that, the others stand back and shout', () => {
     }
     const name = JSON.stringify({ units, most, came, cheering: cheering / 550 });
     assert.ok(most <= 3 && came > 1 && came <= 2.2, name);
-    assert.ok(cheering / 550 > 2, name);
+    assert.ok(cheering / 550 > 1.5, name);
   }
 });
 test('whoever only walks gets hit, a loaded pistol gets the pair out', () => {

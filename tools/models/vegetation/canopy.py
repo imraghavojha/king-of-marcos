@@ -33,8 +33,10 @@ surface = np.fromfile(OUT / 'surface.bin', np.uint8).reshape(3060, 6240); surfac
 soft = np.isin(surface, (0, 1, 2, 3, 4, 5, 6)); paved = np.isin(surface, (8, 9, 10, 11, 16)); house = np.zeros_like(soft)
 from PIL import Image, ImageDraw
 im = Image.new('L', (W, H)); d = ImageDraw.Draw(im)
+# Torn down since the survey: the city's own list of corrections.
+GONE = set(json.loads((Path(__file__).parents[2] / 'city/buildings/overrides.json').read_text())['remove'])
 for b in json.loads((GEO / 'buildings.json').read_text()):
-    if not b['underground'] and len(b['footprint'][0]) > 2: d.polygon([(x - X0, z - Z0) for x, z in b['footprint'][0]], fill=1, outline=1)
+    if not b['underground'] and b['id'] not in GONE and len(b['footprint'][0]) > 2: d.polygon([(x - X0, z - Z0) for x, z in b['footprint'][0]], fill=1, outline=1)
 house = np.asarray(im) > 0; room = nd.binary_erosion(soft & ~house, iterations=1) | (soft & ~house & ~nd.binary_dilation(house | (surface == 8)))
 dist, idx = nd.distance_transform_edt(~room, return_indices=True)
 rng = np.random.default_rng(7); u = np.clip((cz - Z0).astype(int), 0, H - 1), np.clip((cx - X0).astype(int), 0, W - 1)

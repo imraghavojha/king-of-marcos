@@ -58,7 +58,7 @@ export function venueEffects(T,ctx,root,data,set,standing,render){
   }
   const flash=new T.Color(1,1,.86),shells=[],v=new T.Vector3(),world=new T.Vector3(),offsets=[];
   const troughs=[[-26,-2],[-26,22],[-26,46],[26,-2],[26,22],[26,46]];
-  if(stadium&&set){
+  if(stadium){
     fire=mesh(new T.PlaneGeometry(),add(0xff7e24,.79),6);
     smoke=mesh(new T.PlaneGeometry(),new T.MeshBasicNodeMaterial({map:glow,transparent:true,opacity:.24,color:0xb1a296,depthWrite:false,side:T.DoubleSide}),72);
     smoke.renderOrder=20;fire.renderOrder=22;
@@ -157,10 +157,10 @@ export function venueEffects(T,ctx,root,data,set,standing,render){
     }
     if(smoke){
       for(const [i,[x,z]] of troughs.entries()){
-        bill(fire,i,x,1.89,z,2.5+.22*Math.sin(20*time+i),3);
+        bill(fire,i,x,1.89,z,set?2.5+.22*Math.sin(20*time+i):0,3);
         for(let j=0;j<12;j++){
           const k=i*12+j,f=(offsets[k]+.19*time)%1;
-          bill(smoke,k,x+f*1.73+.35*Math.sin(6*f+i),1.9+f*5.08,z+f*.82,1.25+f*4.3,1.55+f*3.37);
+          bill(smoke,k,x+f*1.73+.35*Math.sin(6*f+i),1.9+f*5.08,z+f*.82,set?1.25+f*4.3:0,1.55+f*3.37);
         }
       }
       smoke.instanceMatrix.needsUpdate=fire.instanceMatrix.needsUpdate=true;

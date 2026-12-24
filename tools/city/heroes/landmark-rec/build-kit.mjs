@@ -3,8 +3,8 @@
 import { seq, sides, between, PI, hypot, atan2, ceil, max, min, abs, turn, black, steel, bronze } from '../theatre-center/kit.mjs';
 export const tan = 'brickTan#c2a075', band = 'brickRed#59382f', stoneBase = 'ashlar#dccbaa', cream = 'stucco#e9dcbd', trim = 'ashlar#e6d9bd',
   tileRoof = 'clayTile#b5603c', flatRoof = 'membrane#9d5c50', oldRoof = 'membrane#6d4a45', concrete = 'concrete#b9b3a6', white = 'paint#efece2',
-  wallPaint = 'drywall#e8e0cd', khaki = 'drywall#b3a27c', terrazzo = 'tileFloor#ddd5c4', maroon = 'paint#5a1f2b', rubberRed = 'carpet#7b3f38',
-  maple = 'woodFloor#dda75f', trackGrey = 'carpet#85908a', poolTile = 'tileFloor#cfc7b4', navyTile = 'tileFloor#2f3f5c', ceiling = 'ceilingTile#e8e5dc';
+  wallPaint = 'paint#e8e0cd', khaki = 'paint#b3a27c', terrazzo = 'granite#e3dbca', maroon = 'paint#5a1f2b', rubberRed = 'carpet#7b3f38',
+  maple = 'woodFloor#dda75f', trackGrey = 'carpet#85908a', poolTile = 'granite#d6cdb8', plum = 'paint#3b2028', ceiling = 'ceilingTile#e8e5dc';
 
 /** Cuts [0, length] at every opening and into pieces no longer than `most`. */
 function pieces(length, holes, most) {

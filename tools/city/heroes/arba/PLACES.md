@@ -118,7 +118,6 @@ Ladders: `{ id: 'rail', foot: [3501.14, -32.12, -281.94], height: 4.2 }`, `{ id:
 |---|---|---|
 | flat north 1, floor 1 | `[3527.95, -31.86, -297.20]` |  |
 | flat north 2, floor 1 | `[3521.50, -31.86, -290.58]` |  |
-| flat north 3, floor 1 | `[3513.89, -31.86, -282.77]` |  |
 | flat north 5, floor 1 | `[3503.23, -31.86, -271.83]` |  |
 | flat north 6, floor 1 | `[3498.33, -31.86, -266.80]` |  |
 | flat south 1, floor 1 | `[3546.34, -31.86, -278.93]` |  |
@@ -191,6 +190,16 @@ Ladders: `{ id: 'rail', foot: [3501.14, -32.12, -281.94], height: 4.2 }`, `{ id:
 | Kitchen | `[3523.73, -25.36, -292.59]` |  |
 | Hall | `[3517.42, -25.36, -291.05]` |  |
 | Balcony | `[3517.41, -25.36, -300.07]` |  |
+
+### Mission
+
+| Place | Position | Note |
+|---|---|---|
+| Closet with the rifle case | `[3517.85, -25.36, -288.20]` | bedroom 4; the case stands at the left end, at the back |
+| Television: middle of the picture | `[3518.95, -24.54, -295.49]` | 1.21 x 0.68 m, faces the sofa; the balcony door is 100 degrees to its left |
+| Bedside crate, top | `[3518.00, -24.86, -293.57]` | clear patch 0.15 x 0.2 m towards the bed |
+| Arrow door: middle of the steel leaf, 1.4 m up | `[3504.39, -30.46, -280.98]` | shut, faces the car park; the wall behind it stays |
+| Laundry: before the running dryer | `[3512.88, -31.86, -283.48]` | kneeling place, 1.5 m clear, facing the dryer |
 
 ### Neighbour
 

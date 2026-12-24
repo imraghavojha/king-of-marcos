@@ -1,5 +1,5 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, bars, building, rooms, seats, start, traps } from './places.ts';
+import { areas, bars, building, gaps, rooms, seats, start, traps } from './places.ts';
 import { along, bus, cast, depart, evening, everybody, freed, hint, hits, next, rigs, stopped, target, ties } from './show.ts';
 import { stagePoint } from './machines.ts';
 import { lines } from './lines.ts';
@@ -28,12 +28,13 @@ const chase: Encounter[] = [
 export default {
   id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas, objectives: [],
   setup: [
-    { weather: 'clear', hour: 17.9 },
-    { vehicle: 'bus', at: [163, -36.2, 325.5], yaw: 1.7, tag: 'bus' },
+    { weather: 'clear', hour: 17.65 },
+    { collapse: building, panels: gaps },
+    { vehicle: 'bus', at: 'busStop', yaw: 1.6, tag: 'bus' },
     ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
     ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
-    { person: 'driver', kind: 'neighbour', at: [161.5, -36.2, 322.8] },
+    { person: 'driver', kind: 'neighbour', at: [144.5, -36, 321.2] },
     enable('weight', false), enable('spot', false),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
     { reward: 'ammo', at: 'northBank' }, { reward: 'heal', at: 'southBank' }, { reward: 'ammo', at: 'southBank' },
@@ -105,7 +106,8 @@ export default {
     {
       id: 'herald', goal: 'Silence the Herald', region: ['pond'],
       beacon: target,
-      arrive: [{ reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
+      // This act begins when the last of them is free. The campaign remembers it by this signal.
+      arrive: [cue('actors/rope'), { reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
       beats: [
         always,
         { id: 'fire', when: (c) => hits(c) > 1, actions: [cue('house/torches')] },
@@ -132,9 +134,11 @@ export default {
     },
     {
       id: 'page', region: ['pond'], beacon: () => null, quiet: true,
-      arrive: [{ director: false }, cue('film/page')],
+      arrive: [{ director: false }],
       beats: [
         { id: 'goes', when: (c) => (depart(c), false), actions: [] },
+        // A scene does not start with somebody hostile beside the player, so it waits until depart() has cleared the bank.
+        { id: 'film', when: (c) => c.elapsed > 0.2, actions: [cue('film/page')] },
         { id: 'last', when: (c) => c.elapsed > 8.5, actions: [lines.last] },
       ],
       done: (c) => c.id === 'page' && c.elapsed > 14,

@@ -116,6 +116,15 @@ export const finaleKit = {
       0.011,
     );
   },
+  /** A sword in the grass, and a helmet somebody has taken off. */
+  laid(p: Part) {
+    p.box(steel, [0, 0.02, -0.38], [0.052, 0.012, 0.86], undefined, 0.004);
+    p.box(brass, [0, 0.025, 0.07], [0.23, 0.026, 0.034], undefined, 0.006);
+    p.rod(tar, [0, 0.025, 0.08], [0, 0.025, 0.24], 0.032);
+    p.egg(brass, [0, 0.026, 0.265], [0.055, 0.05, 0.055]);
+    p.egg(steel, [0.42, 0.12, 0.12], [0.24, 0.3, 0.27], [0.5, 0, 0.7]);
+    p.ring(tar, [0.5, 0.07, 0.14], 0.2, 0.23, [0.5, 0, 0.7]);
+  },
   ridgeDeck(p: Part) {
     for (let i = 0; i < 8; i++) {
       const z = (i - 3.5) * 0.234;

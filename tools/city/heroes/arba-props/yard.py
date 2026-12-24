@@ -61,7 +61,7 @@ def floor_lamp(k):
     k.sharp = 50
     k.lathe([(0.13, 0), (0.13, 0.012), (0.11, 0.02), (0.012, 0.028)], DARK, 28)
     k.rod((0, 0, 0.02), (0, 0, 1.30), 0.009, DARK, 10)
-    k.lathe([(0.17, 1.24), (0.165, 1.245), (0.145, 1.54), (0.15, 1.545)], "poplin#f2d9ae!1.1&small", 28)
+    k.lathe([(0.17, 1.24), (0.165, 1.245), (0.145, 1.54), (0.15, 1.545)], "poplin#f2d9ae!1.1&small", 28, caps=False)
     k.lathe([(0.0005, 1.36), (0.03, 1.38), (0.034, 1.42), (0.015, 1.46)], "flat#ffdca8!9&small", 12)
     k.tube([(0.12, 0, 0.01), (0.24, 0.05, 0.005), (0.32, -0.04, 0.005), (0.40, -0.10, 0.005)], 0.0032, BLACK, 5, 4)
 
@@ -199,8 +199,8 @@ def pot_dead(k):
 def wheel(k, c, r=0.335):
     n = 32
     m = T(c) @ turn(0, 90, 0)
-    k.lathe([(r - 0.018, -0.014), (r, -0.013), (r + 0.016, 0), (r, 0.013), (r - 0.018, 0.014)], BLACK, n, m)
-    k.lathe([(r - 0.032, -0.011), (r - 0.016, -0.012), (r - 0.016, 0.012), (r - 0.032, 0.011), (r - 0.032, -0.011)], CHROME, n, m)
+    k.lathe([(r - 0.018, -0.014), (r, -0.013), (r + 0.016, 0), (r, 0.013), (r - 0.018, 0.014)], BLACK, n, m, caps=False)
+    k.lathe([(r - 0.032, -0.011), (r - 0.016, -0.012), (r - 0.016, 0.012), (r - 0.032, 0.011), (r - 0.032, -0.011)], CHROME, n, m, caps=False)
     k.rod(Vector(c) - Vector((0.045, 0, 0)), Vector(c) + Vector((0.045, 0, 0)), 0.018, CHROME, 10)
     for i in range(14):
         a = math.tau * i / 14
@@ -224,7 +224,7 @@ def bike(k, colour):
         k.tube([head + Vector((0, 0.03, -0.12)), head + Vector((s * 0.045, 0.045, -0.17)), fork + o], 0.011, colour, 7, 3)
         k.rod(bb + Vector((s * 0.06, 0, 0)), bb + Vector((s * 0.075, s * 0.12, s * -0.12)), 0.009, CHROME, 7)
         k.box(bb + Vector((s * 0.12 - 0.045, s * 0.12 - 0.035, s * -0.12 - 0.01)), bb + Vector((s * 0.12 + 0.045, s * 0.12 + 0.035, s * -0.12 + 0.01)), BLACK, 0.005)
-    k.lathe([(0.085, -0.003), (0.092, 0), (0.085, 0.003), (0.06, 0.002), (0.06, -0.002), (0.085, -0.003)], CHROME, 24, T(bb + Vector((0.05, 0, 0))) @ turn(0, 90, 0))
+    k.lathe([(0.085, -0.003), (0.092, 0), (0.085, 0.003), (0.06, 0.002), (0.06, -0.002), (0.085, -0.003)], CHROME, 24, m=T(bb + Vector((0.05, 0, 0))) @ turn(0, 90, 0), caps=False)
     for dz in (0.09, -0.09):
         k.tube([bb + Vector((0.05, 0, dz)), rear + Vector((0.05, 0, dz * 0.4))], 0.004, "flat#4a3a2a", 4, 1)
     k.rod(seat, seat + Vector((0, -0.035, 0.13)), 0.012, CHROME, 9)
@@ -418,3 +418,56 @@ def water_heater(k):
         k.tube([(x, 0.3, 1.50), (x, 0.3, 1.75), (x, 0.2, 1.85), (x, 0.06, 1.88), (x, 0.05, 2.1), (x, 0.05, 2.8)], 0.013, c, 9, 4)
     k.sheet(0.18, 0.24, "card:notice_5", at(0, 0.5715, 0.9))
 
+
+
+@piece
+def mattress_leaning(k):
+    """An old mattress somebody means to take down one day."""
+    k.sharp = 70
+    k.cushion((-0.70, -0.11, 0.0), (0.70, 0.11, 1.90), "gingham#cfc9bb", 0.12, 0.0, 4, (16, 4, 22), 0.012, m=at(0, 0.36, 0.0, rx=8, ry=1.5))
+
+
+@piece
+def conduit(k):
+    """2 m of cable trunking under a ceiling, wall at y = 0, top at z = 0."""
+    k.box((-1.0, 0, -0.09), (1.0, 0.035, -0.05), WHITE, 0.004)
+    k.rod((-1.0, 0.022, -0.13), (1.0, 0.022, -0.13), 0.011, "flat#9b9d9a", 8)
+    k.box((-0.05, 0, -0.165), (0.05, 0.05, -0.095), "flat#b7b9b5", 0.005)
+    for x in (-0.7, 0.7):
+        k.box((x - 0.02, 0, -0.145), (x + 0.02, 0.036, -0.115), CHROME, 0.002)
+
+
+@piece
+def sign_stairs(k):
+    """Hangs across a corridor, read from both sides, ceiling at z = 0."""
+    for x in (-0.3, 0.3):
+        k.rod((x, 0, -0.14), (x, 0, 0), 0.004, CHROME, 6)
+    k.box((-0.36, -0.012, -0.34), (0.36, 0.012, -0.14), "flat#26343a", 0.005)
+    k.sheet(0.70, 0.185, "card:sign_stairs", at(0, 0.0126, -0.3325))
+    k.sheet(0.70, 0.185, "card:sign_stairs", at(0, -0.0126, -0.3325, rz=180))
+
+
+@piece
+def shoe_bench(k):
+    k.box((-0.5, 0.0, 0.40), (0.5, 0.34, 0.435), OAK, 0.006, 3)
+    k.box((-0.48, 0.01, 0.16), (0.48, 0.32, 0.18), OAK, 0.003)
+    for x in (-0.48, 0.45):
+        for y in (0.01, 0.30):
+            k.box((x, y, 0), (x + 0.03, y + 0.03, 0.40), OAK, 0.004)
+
+
+@piece
+def mailboxes(k):
+    """Twelve letter boxes, three of them bent open."""
+    k.box((-0.62, 0, 0.75), (0.62, 0.22, 1.72), "brushed#8f918f&0.3", 0.005)
+    r = random.Random(4)
+    for i in range(12):
+        x, z = -0.60 + i % 4 * 0.30, 0.77 + i // 4 * 0.315
+        o = i in (2, 7)
+        m = at(x, 0.221, z, rz=62 if o else 0)
+        k.box((0.004, 0, 0.004), (0.292, 0.008, 0.305), "brushed#a7a9a7&0.3", 0.003, 2, m)
+        k.lathe([(0.012, 0), (0.011, 0.006), (0.001, 0.0065)], CHROME, 12, m @ at(0.255, 0.008, 0.15, rx=-90))
+        k.box((0.04, 0.0078, 0.24), (0.16, 0.0088, 0.275), "paper#efece2", 0, 1, m)
+        if o:
+            k.box((x + 0.01, 0.2215, z + 0.01), (x + 0.285, 0.2225, z + 0.30), "flat#1c1d1f", 0, 1)
+            k.box((x + 0.05, 0.10, z + 0.02), (x + 0.25, 0.26, z + 0.024), "paper#e8e2d2", 0, 1)

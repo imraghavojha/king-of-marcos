@@ -83,6 +83,10 @@ export function army(capacity: number) {
     progress: new Uint32Array(capacity),
     attempt: u(),
     detour: u(),
+    /** Squares he still walks from centre to centre, and the next one. See recovery.ts. */
+    rail: u(),
+    railTo: new Int32Array(capacity),
+    stalls: u(),
     paths: new Map<number, Float32Array>(),
     sentry: u(),
     rage: u(),
@@ -108,6 +112,9 @@ export function army(capacity: number) {
     ...routes(capacity),
     ...throws(capacity),
     groups: [''],
+    /** Slots of fallen men set aside for the group that is being spawned, and the last number given to such a man. */
+    run: null as [number, number] | null,
+    serial: LIMIT,
   };
 }
 export type Army = ReturnType<typeof army>;
@@ -188,7 +195,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     allowRaise: true,
     falls: [] as { at: number; building: number; panels: number[]; seed: number }[],
     army: army(capacity),
-    difficulty: 'regular' as Difficulty,
+    difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
     walls: {} as Record<number, Wall>,
@@ -212,6 +219,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     ladders: [] as number[],
     tanks: [] as NonNullable<Snapshot['tanks']>,
     flood: undefined as Snapshot['flood'],
+    course: undefined as Snapshot['course'],
     serial: 0,
     duel: null as NonNullable<Snapshot['duel']> | null,
     duelUntil: 0,
@@ -267,6 +275,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       /** Players who have left all the ground of the mission, and since when. */
       outside: {} as Record<number, number>,
       hunts: 0,
+      nextRefill: 0,
       nextHunt: 0,
       /** By player: the square he was on when the wide field around him was last worked out. */
       wide: [] as number[],

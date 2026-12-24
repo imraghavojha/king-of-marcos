@@ -47,3 +47,32 @@ def standard(kit, street, foot, high, set_, support=None, ground=False):
     m.lathe([(0.0, high), (0.05, high + 0.05), (0.09, high + 0.13), (0.05, high + 0.21), (0.0, high + 0.32)], (0, 0, 0), "paint#c9a24a@0.2", 8)
     banner(m, (0.05, 0, high - 0.27), 1.15, min(2.0, high * 0.45), (0, 1, 0), (1, 0, 0), seed=x)
     return p
+
+
+def hang(kit, name, at, wide, tall, yaw, supports, storey=1, set_="occupied", seed=0):
+    """A banner on a wall, a bridge or a tower, from its top middle. It looks along `yaw`, where 0 is +y."""
+    x, y, z = at; p = kit.panel(name, "rail", "railing", (x, y, z - tall / 2), yaw, 0, (wide, tall, 0.05), storey, set=set_, supports=supports, surface="cloth", health=50)
+    m = p.mesh((x, y, z)); m.tube((-wide / 2 - 0.1, 0.02, 0.03), (wide / 2 + 0.1, 0.02, 0.03), 0.025, POLE, 6); banner(m, (0, 0.05, 0), wide, tall, (1, 0, 0), (0, 1, 0), rows=12, seed=seed)
+    return p
+
+
+def sandbags(street, x, y, z, turn=0.0, long=3.2, rows=4, set_="occupied"):
+    """A chest-high wall of filled sacks, laid in bond."""
+    def draw(m, w, d, h):
+        t = h / rows
+        for r in range(rows):
+            n = round(w / 0.62); shift = 0.5 if r % 2 else 0.0
+            for i in range(n + (1 if shift else 0)):
+                a, b = max(-w / 2, -w / 2 + (i - shift) * w / n), min(w / 2, -w / 2 + (i + 1 - shift) * w / n); c = -h / 2 + t * (r + 0.5); tone = ("canvas#9a8a68@0.45", "canvas#8b7c5d@0.5", "canvas#a5956f@0.45")[(i * 5 + r * 3) % 3]; k = 0.02 * ((i * 7 + r) % 3)
+                ring = [(-0.5, 0.0), (-0.44, 0.38), (-0.3, 0.5), (0.3, 0.5), (0.44, 0.38), (0.5, 0.0), (0.44, -0.38), (0.3, -0.5), (-0.3, -0.5), (-0.44, -0.38)]
+                sack(m, a, b, d + k, c, t, ring, tone)
+    return street.block(x - long / 2, y - 0.25, x + long / 2, y + 0.25, z, z + 0.27 * rows, "canvas#9a8a68@0.45", turn=turn, build="concrete", set_=set_, draw=draw)
+
+
+def sack(m, a, b, deep, middle, thick, ring, tone):
+    """One sack along x between a and b, pinched at its ends."""
+    rows = [[(u, q * deep * s, middle + p * thick * 1.08 * s) for q, p in ring] for u, s in ((a, 0.6), (a + 0.09, 1.0), (b - 0.09, 1.0), (b, 0.6))]
+    for r0, r1 in zip(rows, rows[1:]):
+        for i in range(len(ring)):
+            j = (i + 1) % len(ring); q, p = (ring[i][0] + ring[j][0]) / 2, (ring[i][1] + ring[j][1]) / 2; m.quad(r0[i], r1[i], r1[j], r0[j], tone, (0, q, p))
+    m.face(rows[0], tone, (-1, 0, 0)); m.face(rows[-1], tone, (1, 0, 0))

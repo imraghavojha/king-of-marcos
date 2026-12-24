@@ -9,17 +9,19 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, ACTIVE, engines, counter } from './state.ts';
 import type { Spawn } from './mission.ts';
 import type { Game } from './index.ts';
+import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
-import { nerveTick, standing } from './nerve.ts';
+import { HOLD, hold, nerveTick, standing } from './nerve.ts';
 import { flying, shy } from './kick.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
 import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
-import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack } from './pressure.ts';
+import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed } from './pressure.ts';
+import { witsTick } from './wits.ts';
 import { wallTick } from './walls.ts';
-import { frontTick, holdBack, inFront, Mood, narrow } from './front.ts';
+import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
@@ -61,6 +63,8 @@ const hp = column(0),
   reach = column(2),
   wind = column(3),
   damage = column(4);
+/** Health of each kind of man. */
+export const strength: readonly number[] = hp;
 function range(g: Game, i: number) {
   const a = g.s.army,
     b = a.view,
@@ -106,11 +110,10 @@ export function spawn(g: Game, spec: Spawn) {
   const houses = contingent ? HOUSES_OF[contingent] : null;
   const house = houses ? houses[(group || s.seed) % houses.length] : 0;
   const width = Math.min(32, Math.ceil(Math.sqrt(count * 2)));
-  for (let n = 0; n < count && v.count < v.id.length; n++) {
-    const i = v.count++,
+  for (let n = 0; n < count && (v.count < v.id.length || a.run); n++) {
+    const i = slot(g),
       side = ((n % width) - (Math.min(width, count) - 1) * 0.5) * spacing,
       row = Math.floor(n / width) * spacing;
-    v.id[i] = i + 1;
     v.unit[i] = u;
     v.engine[i] = engine;
     v.yaw[i] = yaw;
@@ -362,6 +365,7 @@ export function armyTick(g: Game) {
     b = a.view,
     c = g.crowd,
     w = g.world;
+  witsTick(g);
   nerveTick(g);
   if (g.s.lures.length) lureTick(g);
   if (g.s.phones.length) phoneTick(g);
@@ -389,7 +393,7 @@ export function armyTick(g: Game) {
       (a.jam[i] === 5 || (a.jam[i] > 5 && (s.time + i) % 30 === 0))
     ) {
       const spot: Vec3 = [b.x[i], b.y[i], b.z[i]];
-      if (freePosition(w, spot, 0.28, 1.66)) {
+      if (b.flags[i] & 8 ? freePosition(w, spot, 0.42, 2.5) : freePosition(w, spot, 0.28, 1.66)) {
         b.x[i] = spot[0];
         b.y[i] = spot[1];
         b.z[i] = spot[2];
@@ -414,6 +418,21 @@ export function armyTick(g: Game) {
       b.anim[i] = A.operate;
       b.phase[i] = 1 - a.delay[i] / 110;
       continue;
+    }
+    if (a.coast[i]) {
+      a.coast[i]--;
+      if (!a.wind[i] && !a.stun[i] && !a.press[i] && !a.special[i] && !a.climb[i] && !a.cast[i] && !a.hold[i] && !a.rail[i] && !s.duel) {
+        b.x[i] = x + a.glideX[i];
+        b.y[i] = y + a.glideY[i];
+        b.z[i] = z + a.glideZ[i];
+        b.phase[i] = (b.phase[i] + dt * (0.65 + 6.6 * Math.hypot(a.glideX[i], a.glideZ[i]))) % 1;
+        if (a.delay[i]) a.delay[i]--;
+        if (a.rage[i]) a.rage[i]--;
+        if (a.recoil[i]) a.recoil[i]--;
+        if (a.panic[i] > 1) a.panic[i]--;
+        continue;
+      }
+      a.coast[i] = 0;
     }
     if (s.duel?.accepted) a.passive[i] = 0;
     if (a.passive[i]) {
@@ -543,9 +562,14 @@ export function armyTick(g: Game) {
       a.panic[i] = 100 + (b.look[i] % 70);
       a.wind[i] = 0;
     }
-    if (a.panic[i] && !--a.panic[i]) a.morale[i] = 42;
+    if (a.panic[i] && !--a.panic[i]) {
+      a.morale[i] = 46;
+      a.steady[i] = s.time + 60;
+      if (b.look[i] % 3 === 0) hold(g, i, HOLD.shout, 22);
+    }
     const panic = a.panic[i] > 0;
-    if (panic && a.panic[i] > 94 && b.look[i] % 3 === 1) {
+    // One in six has no legs left, and prays.
+    if (panic && b.look[i] % 6 === 1 && d > 3) {
       b.anim[i] = A.kneel;
       continue;
     }
@@ -652,8 +676,8 @@ export function armyTick(g: Game) {
         s.director.nextVolley = s.time + Math.min(450, s.director.recovering * 150);
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
-      if (!ranged) guard.strike = s.time + rule.gap;
-      else if (!e) guard.shot = s.time + rule.shots;
+      if (!ranged) guard.strike = s.time + Math.round(rule.gap * (1 - 0.35 * leanOf(k)));
+      else if (!e) guard.shot = s.time + Math.round(rule.shots * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
       if (ranged || cry)
         g.events.push({
           type: 'rangedWarning',
@@ -715,8 +739,29 @@ export function armyTick(g: Game) {
       }
     }
     if (panic) {
-      dx = -dx;
-      dz = -dz;
+      const X = a.fleeX[i] - x,
+        Z = a.fleeZ[i] - z,
+        off = Math.hypot(X, Z);
+      if (a.fleeX[i] && off < 0.6 && d > 9) {
+        // Out of sight behind something. He waits there until he has himself in hand again.
+        b.anim[i] = b.look[i] & 1 ? A.kneel : A.brace;
+        b.yaw[i] = facing;
+        b.phase[i] = (b.phase[i] + 0.02) % 1;
+        continue;
+      }
+      if (a.fleeX[i] && off < 40 && a.jam[i] < 40) {
+        dx = X;
+        dz = Z;
+        // Round the corner he wants to hide behind, not against it.
+        if ((a.jam[i] > 3 || a.detour[i]) && recover(g, i, [a.fleeX[i], y, a.fleeZ[i]], true)) {
+          dx = a.wayX[i] - x;
+          dz = a.wayZ[i] - z;
+        }
+      } else {
+        a.fleeX[i] = 0;
+        dx = -dx;
+        dz = -dz;
+      }
       pace = 4.8;
     } else if (
       !blocked &&
@@ -726,7 +771,7 @@ export function armyTick(g: Game) {
     // A player walks backwards faster than a man in mail walks forwards. So they come in
     // rushes: two or three seconds of running, each man in his own time, then breath.
     if (!panic && !e && !ranged && !support && d > 3.4 && d < 24 && u < U.pavise && u !== U.cavalry && u !== U.dog && u !== U.penitent && (s.time + b.look[i] * 7) % 200 < 95)
-      pace = Math.max(pace, Math.min(6, pace * (shield ? 1.75 : 1.65)));
+      pace = Math.max(pace, Math.min(6.4, pace * (shield ? 1.75 : 1.65) * (1 + 0.12 * leanOf(k))));
     if (u === U.cavalry && a.delay[i] > 8 && d < 11) {
       dx = -dx;
       dz = -dz;
@@ -746,7 +791,7 @@ export function armyTick(g: Game) {
     const sheltering = !panic && !watching && !a.rage[i] && a.coverUntil[i] > s.time;
     // He looks four ticks apart. Only the moment of an attack asks again.
     if (w.boxes.length || w.lot) {
-      if (!a.glance[i] || (s.time + i) % 4 === 0)
+      if (!a.glance[i] || (s.time + i) % (d < 20 ? 4 : 8) === 0)
         a.glance[i] =
           8 |
           (w.covered(x, y + 1.6, z, q[0], q[1] + 1.4, q[2]) ? 1 : 0) |
@@ -852,7 +897,7 @@ export function armyTick(g: Game) {
       pace = speed[u];
     }
     // Round a corner or on another floor he comes on by the ordinary way, until he is near enough.
-    if (front && !lined && Math.abs(y - q[1]) < 3 && !narrow(g, i) && ((d < 13 && s.casts[p.id].indoors) || !unseen)) {
+    if (front && !lined && Math.abs(y - q[1]) < 3 && !narrow(g, i) && ((d < (u === U.cavalry ? 26 : 13) && s.casts[p.id].indoors) || !unseen)) {
       const steer = g.steering;
       mood = holdBack(g, i, k, q, d, steer);
       dx = steer.x;
@@ -940,6 +985,8 @@ export function armyTick(g: Game) {
       const stranded = !pace && d > r && !support;
       const pursuing = pace > 0 || stranded || a.jam[i] > 18 || a.detour[i] > 0;
       if ((!anchored || blocked) && recover(g, i, q, pursuing)) {
+        // On rails recovery.ts has already moved him.
+        if (a.rail[i]) continue;
         dx = a.wayX[i] - x;
         dz = a.wayZ[i] - z;
         pace = Math.max(2.8, pace);
@@ -1001,7 +1048,10 @@ export function armyTick(g: Game) {
     if (u === U.looter && a.loot[i] && pace) b.anim[i] = A.carry;
     b.phase[i] = (b.phase[i] + dt * (pace ? 0.65 + pace * 0.22 : 0.8)) % 1;
     let floor = flat ? 0 : w.groundHeight(X, Z, y + 0.42);
-    if (!flat && (w.blocked(X, Math.max(y, floor), Z, 0.28, 1.66) || floor > y + 0.42)) {
+    // A man on a horse is no good in a doorway.
+    const wide = u === U.cavalry ? 0.42 : 0.28,
+      tall = u === U.cavalry ? 2.5 : 1.66;
+    if (!flat && (w.blocked(X, Math.max(y, floor), Z, wide, tall) || floor > y + 0.42)) {
       a.jam[i]++;
       const car = w.lot?.overlap(X, y, Z, 0.28, 1.66);
       if (
@@ -1056,10 +1106,10 @@ export function armyTick(g: Game) {
       }
       const xFloor = w.groundHeight(X, z, y + 0.42),
         zFloor = w.groundHeight(x, Z, y + 0.42);
-      if (Math.abs(X - x) > 0.001 && xFloor <= y + 0.42 && !w.blocked(X, Math.max(y, xFloor), z, 0.28, 1.66)) {
+      if (Math.abs(X - x) > 0.001 && xFloor <= y + 0.42 && !w.blocked(X, Math.max(y, xFloor), z, wide, tall)) {
         Z = z;
         floor = xFloor;
-      } else if (zFloor <= y + 0.42 && !w.blocked(x, Math.max(y, zFloor), Z, 0.28, 1.66)) {
+      } else if (zFloor <= y + 0.42 && !w.blocked(x, Math.max(y, zFloor), Z, wide, tall)) {
         X = x;
         floor = zFloor;
       } else continue;
@@ -1081,8 +1131,27 @@ export function armyTick(g: Game) {
       if (a.vy[i] < -12) wound(g, i, 150, [0, -4, 0], 'fall');
       b.y[i] = floor;
       a.vy[i] = 0;
+      // Out of arm's reach nobody has to think thirty times a second. If the way is
+      // clear for all of them, he does the next few steps without looking up.
+      const every = a.cast[i] || a.jam[i] || a.detour[i] || a.rail[i] || e || a.deck[i] || b.water[i] ? 1 : d > 38 ? 8 : d > 13.5 ? 4 : 1;
+      if (every > 1) {
+        const n = every - 1 - ((s.time + i) % every),
+          gx = X - x,
+          gz = Z - z,
+          still = Math.abs(gx) + Math.abs(gz) < 0.004;
+        if (n > 0) {
+          const far = still || flat ? floor : w.groundHeight(X + gx * n, Z + gz * n, floor + 0.42);
+          if (still || (Math.abs(far - floor) < 0.42 && (flat || !w.blocked(X + gx * n, Math.max(floor, far), Z + gz * n, wide, tall)))) {
+            a.coast[i] = n;
+            a.glideX[i] = still ? 0 : gx;
+            a.glideZ[i] = still ? 0 : gz;
+            a.glideY[i] = (far - floor) / n;
+          }
+        }
+      }
     }
   }
   unstack(g);
+  unstackPosed(g);
   separate(g);
 }

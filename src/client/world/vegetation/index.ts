@@ -33,6 +33,8 @@ export function create(): Vegetation {
       const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); self.atlas = atlas; far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
       grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); void terrainApi.then((api) => { const at = (ctx.level?.world.ground ?? api?.ground?.()) as { surfaceAt(x: number, z: number, layer: string): string; heightAt(x: number, z: number, layer: string): number; materialAt(x: number, z: number): number } | undefined; if (at && (!ctx.params.has('only') || ctx.params.get('only')!.includes('terrain'))) grass.useSoil((x, z) => { const s = at.surfaceAt(x, z, 'ground'); return s === 'grass' ? (at.materialAt(x, z) === 5 ? 1 : 0) : s === 'foliage' ? 2 : s === 'dirt' || s === 'mud' ? 3 : 4; }, (x, z) => at.heightAt(x, z, 'ground')); }); batch.mainCamera = far.mainCamera = ctx.camera;
       group.add(...batch.meshes, far.mesh, ...grass.meshes, particles.solid, particles.glow); ctx.scene.add(group);
+      // Whatever is first drawn in the middle of play must already be on the graphics chip.
+      for (const t of new Set([damage.texture, ...[...batch.meshes, far.mesh].flatMap((m) => { const b = m as Node; return [b._matricesTexture, b._indirectTexture]; })])) if (t) ctx.renderer.initTexture(t);
       if (ctx.params.get('only')?.split(',').includes('render') !== false) {
         const api = await renderApi; api?.markStatic?.(far.mesh); for (const m of batch.meshes) api?.markStatic?.(m);
         const redraw = (x: number, y: number, z: number, r: number) => { try { api?.render?.staticChanged?.(new THREE.Box3(new THREE.Vector3(x - r, y - 3, z - r), new THREE.Vector3(x + r, y + r * 1.5, z + r))); } catch { /* the renderer may not be up yet */ } }; damage.onMoved = redraw; damage.lamp = (o: Node) => api?.render?.lights?.add(o) ?? null;
@@ -41,7 +43,7 @@ export function create(): Vegetation {
     },
     update(dt, ctx) {
       const env = ctx.environment, cam = ctx.camera; cam.updateMatrixWorld(); standin?.follow();
-      shared.eye.value.setFromMatrixPosition(cam.matrixWorld); shared.wind.value.set(...env.wind); shared.wet.value = env.wetness; shared.snow.value = env.snow; shared.clockBefore.value = shared.clock.value; shared.clock.value += dt; shared.pixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (cam.zoom * ctx.renderer.domElement.height);
+      shared.eye.value.setFromMatrixPosition(cam.matrixWorld); shared.wind.value.set(...env.wind); shared.wet.value = env.wetness; { const q = ctx.snapshot?.flood; shared.dry.value.set(q?.startZ ?? 0, q?.endZ ?? 0, q?.frontZ ?? 0, q && q.drawdown > 0 ? 1 : 0); } shared.snow.value = env.snow; shared.clockBefore.value = shared.clock.value; shared.clock.value += dt; shared.pixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (cam.zoom * ctx.renderer.domElement.height);
       shared.jitter.value = ctx.draw ? (batch.frame % 32) * 5.588238 : 0; batch.frame++; batch.sift(); movers(ctx); damage.update(dt, env.wetness, Math.min(Math.hypot(...env.wind) / 10, 1)); particles.update(dt, env.wind); grass.update(dt, cam, env.wind);
       // A leaf or two comes down on its own, more in a gust.
       if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }

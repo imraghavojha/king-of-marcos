@@ -70,7 +70,7 @@ const M = {
 /** Texture repeats per metre, metalness, how much the scan's light and dark shows, normal strength. */
 const LOOK: [number, number, number, number][] = [
   [26, 0, 0.35, 0.3],
-  [15.6, 1, 1, 1],
+  [19, 1, 1, 1],
   [2.2, 1, 1, 0.55],
   [2.6, 1, 1, 0.9],
   [7, 0, 0.9, 0.9],
@@ -98,7 +98,7 @@ const TINT: [number, number, number][] = [
   [-35, 0, 0],
   [-36, 0, 0],
   [-37, 0, 0],
-  [0.4, 0.395, 0.385],
+  [0.37, 0.367, 0.36],
   [0.6, 0.4, 0.3],
   [-38, 0, 0],
   [-40, 0, 0],
@@ -207,6 +207,17 @@ export function armyMaterial(
             .add(select(worn.bitAnd(uint(PartFlag.jaw)).notEqual(uint(0)), uint(2), uint(0)))
             .toVar();
           p.assign(p.mul(fit.element(f).xyz).add(fit.element(f.add(uint(1))).xyz));
+          // The same cards on every chin would be a uniform. Length, width and lean are his own.
+          If(worn.bitAnd(uint(PartFlag.jaw)).notEqual(uint(0)), () => {
+            const own = dress.element(at.add(uint(44))).toVar(),
+              long = float(word(own, 8, 8)).div(255).toVar(),
+              wide = float(word(own, 2, 6)).div(63).toVar(),
+              under = float(1.565).sub(p.y).max(0).toVar();
+            p.y.addAssign(under.mul(long.mul(0.75).sub(0.3).negate()));
+            p.x.mulAssign(under.mul(wide.sub(0.45).mul(3.2)).add(1).max(0.45));
+            p.x.addAssign(under.mul(long.sub(0.5)).mul(0.16));
+            p.z.addAssign(under.mul(wide.sub(0.5)).mul(-0.14));
+          });
           // Sweep the fringe away from the eyes without shortening the hair at the ears.
           If(worn.bitAnd(uint(PartFlag.skull)).notEqual(uint(0)), () => {
             const fringe = smoothstep(-0.085, -0.142, p.z).mul(smoothstep(0.11, 0.058, p.x.abs()));
@@ -421,7 +432,14 @@ export function armyMaterial(
           .toVar(),
         fine = texture(detail, vec2(bind.x.sub(bind.z), bind.y).mul(3.1).add(seed.yx))
           .depth(uint(M.leather))
-          .a.toVar();
+          .a.toVar(),
+        // Clods, splashes and dust need an edge a hand can feel. Low makes do with the coarser grain.
+        grit =
+          tier === 'low'
+            ? vec4(grime.rg, d.b, fine).toVar()
+            : texture(detail, vec2(bind.x.sub(bind.z.mul(0.6)), bind.y.add(bind.z.mul(0.5))).mul(4.3).add(seed.yx.mul(3)))
+                .depth(uint(M.paint))
+                .toVar();
       const t = tints.element(tintId).toVar(),
         base = t.xyz.toVar();
       If(t.x.lessThan(-1), () => {
@@ -607,8 +625,12 @@ export function armyMaterial(
             smear = smoothstep(0.42, 0.78, grime.a.add(fine.sub(0.5).mul(0.55)).add(dirt.mul(0.34)).sub(rubbed)).toVar();
           c.assign(mix(c, c.mul(vec3(0.5, 0.43, 0.37)).add(vec3(0.006, 0.004, 0.002)), smear.mul(dirt.mul(0.55).add(0.18))));
         }).Else(() => {
-          // Hands and feet: black nails and knuckles, never as clean as the face.
-          c.mulAssign(mix(vec3(0.95, 0.88, 0.82), vec3(0.6, 0.5, 0.42), smoothstep(0.35, 0.85, grime.a.add(dirt.mul(0.3)))).mul(mix(0.6, 1, ao)));
+          // The scan gives hands and feet a coarse patch that turns into blotches. Keep its tone, take creases from the shape.
+          const plain = vec3(float(word(tone, 0, 8)), float(word(tone, 8, 8)), float(word(tone, 16, 8))).div(96).mul(vec3(0.6, 0.31, 0.2)).toVar();
+          c.assign(mix(c, plain.mul(c.dot(vec3(0.4, 0.4, 0.2)).div(plain.dot(vec3(0.4, 0.4, 0.2)).max(0.02)).clamp(0.72, 1.15)), 0.72));
+          n2.mulAssign(0.3);
+          // Black in the creases and round the nails, worn off the knuckles.
+          c.mulAssign(mix(vec3(0.34, 0.27, 0.21), vec3(0.96, 0.9, 0.84), smoothstep(0.35, 0.92, ao.add(fine.sub(0.5).mul(0.2)).sub(dirt.mul(0.2)))));
         });
         // The scans are of people who live indoors.
         base.assign(c.mul(vec3(0.84, 0.77, 0.72)));
@@ -621,8 +643,8 @@ export function armyMaterial(
             .mul(vec3(0.62, 0.17, 0.08))
             .mul(wrap)
             .mul(environment.sunColor)
-            .mul(ao)
-            .mul(0.32)
+            .mul(ao.mul(ao))
+            .mul(0.1)
         );
       });
       If(isEye, () => {
@@ -647,7 +669,8 @@ export function armyMaterial(
           mix(iris, vec3(0.56, 0.5, 0.46).mul(mix(1, vec3(0.9, 0.55, 0.5), smoothstep(0.62, 0.98, e))), smoothstep(0.43, 0.475, e))
         );
         base.assign(mix(vec3(0.004), base, smoothstep(0.15, 0.18, e)));
-        base.mulAssign(mix(0.35, 1, smoothstep(0, 0.9, ao)).mul(0.72));
+        // The ball sits in a hollow under a brow. Only the lower half ever sees the sky.
+        base.mulAssign(mix(0.3, 1, smoothstep(0, 0.9, ao)).mul(0.5));
         r.assign(0.07);
         metalness.assign(0);
         ao.mulAssign(0.75);
@@ -659,13 +682,19 @@ export function armyMaterial(
       if (cards)
         If(mat.equal(uint(M.hair)), () => {
           const h = texture(hair, vUv).toVar();
-          covered.assign(h.g);
+          const lock = tsl.hash(vUv.x.mul(24).floor().add(seed.x.mul(97)).add(bind.x.mul(140).floor())).toVar(),
+            strand = vUv.x.mul(760).sin().mul(0.5).add(0.5).toVar();
+          // Thin out towards the tips, so an edge is made of hairs and not of a cut card.
+          covered.assign(h.g.mul(mix(1, strand.mul(0.75).add(0.45), smoothstep(1.6, 1.5, bind.y))));
+          const years = float(word(age, 16, 8)).div(255);
           base.assign(
-            colour(own(38))
+            mix(colour(own(38)), vec3(0.3, 0.28, 0.25), smoothstep(0.93, 1, lock.add(years.mul(0.3))).mul(0.75))
               .mul(h.r.mul(1.7).add(0.2))
-              .mul(mix(0.55, 1, ao))
+              .mul(lock.mul(0.7).add(0.62))
+              .mul(mix(0.32, 1, ao))
           );
-          r.assign(0.46);
+          base.assign(mix(base, vec3(0.05, 0.036, 0.024), dirt.mul(smoothstep(1.6, 1.46, bind.y)).mul(0.6)));
+          r.assign(lock.mul(0.2).add(0.42));
           n2.assign(vec2(h.r.sub(0.5), 0).mul(0.8));
           metalness.assign(0);
         });
@@ -691,10 +720,28 @@ export function armyMaterial(
         metalness.mulAssign(pitted.mul(0.85).oneMinus());
         // Oiled and carried through rain, not polished: smoke-dark patches between the bright scratches.
         const tarnish = smoothstep(0.25, 0.8, grime.a.add(dirt.mul(0.5)).sub(edge.mul(0.45))).toVar();
-        base.mulAssign(tarnish.mul(0.42).oneMinus());
-        r.assign(mix(r.add(0.07).add(wear.mul(0.14)).add(tarnish.mul(0.17)), 0.85, pitted));
+        base.mulAssign(tarnish.mul(0.6).oneMinus().mul(1.32));
+        r.assign(mix(r.mul(0.72).add(wear.mul(0.1)).add(tarnish.mul(0.2)), 0.85, pitted));
+        // Beaten into shape: the sky breaks up in it instead of lying on it as one smooth band.
+        n2.addAssign(grit.rg.mul(2).sub(1).mul(0.2).add(grime.rg.mul(2).sub(1).mul(0.32)));
         r.subAssign(edge.mul(0.1));
-        base.mulAssign(edge.mul(0.3).add(0.88));
+        base.mulAssign(edge.mul(0.5).add(0.8));
+        // Blows it has taken: a crooked hollow with dirt along its lower rim. No two alike, and never a circle.
+        if (tier !== 'low')
+          for (let i = 0; i < 3; i++) {
+            const h1 = tsl.hash(seed.x.mul(911).add(i * 17.3)),
+              h2 = tsl.hash(seed.y.mul(733).add(i * 7.7)),
+              a = h1.mul(6.28),
+              centre = i === 0 ? vec2(h1.sub(0.5).mul(0.2), h2.mul(0.06).add(1.735)) : vec2(h1.sub(0.5).mul(0.3), h2.mul(0.36).add(1.06)),
+              flat = bind.xy.sub(centre).toVar(),
+              // Longer than wide, along the way the blade came.
+              to = vec2(flat.dot(vec2(a.cos(), a.sin())), flat.dot(vec2(a.sin().negate(), a.cos())).mul(h2.mul(1.4).add(1.3))).toVar(),
+              dist = to.length().div(h2.mul(0.02).add(0.02)).add(grime.a.sub(0.5).mul(1.6)).add(grit.a.sub(0.5).mul(0.8)).toVar(),
+              front = smoothstep(0.02, -0.04, bind.z);
+            // Shape only. Any darkening of its own turns it into a sticker.
+            n2.addAssign(flat.div(0.03).mul(smoothstep(1.15, 0.45, dist)).mul(front).mul(0.3));
+            r.addAssign(smoothstep(1, 0.4, dist).mul(front).mul(0.06));
+          }
         base.mulAssign(mix(0.5, 1, ao));
       }).Else(() => {
         base.assign(
@@ -716,31 +763,81 @@ export function armyMaterial(
           hem = smoothstep(0.75, 0.25, bind.y).mul(dirt.mul(0.35).add(0.12));
         base.mulAssign(mix(1, 0.44, stain.mul(dirt.mul(0.7).add(0.32))).mul(collar.add(hem).oneMinus()));
         // Folds hold the dark. The baked occlusion alone is too kind to thick wool.
-        base.mulAssign(mix(0.62, 1.04, smoothstep(0.25, 0.95, ao)));
+        base.mulAssign(mix(0.36, 1, smoothstep(0.2, 0.95, ao)));
+        // Homespun drinks light. Wet through at the shoulders and hems, greasy where hands wipe.
+        base.mulAssign(select(mat.equal(uint(M.leather)), 0.6, 0.62));
+        const grease = smoothstep(0.55, 0.8, grime.a.add(smoothstep(0.16, 0.0, bind.y.sub(1.0).abs()).mul(0.28)));
+        base.mulAssign(grease.mul(0.4).oneMinus());
+        r.assign(mix(r.max(select(mat.equal(uint(M.leather)), 0.5, 0.82)), 0.55, grease.mul(select(mat.equal(uint(M.leather)), 0.8, 0.15))));
+        // A frayed edge shows its pale threads, broken by dirt.
+        const fray = smoothstep(0.55, 0.95, edge).mul(smoothstep(0.42, 0.6, fine.add(d.a.sub(0.5).mul(0.8)))).mul(wear.mul(0.6).add(0.3));
+        base.assign(mix(base, vec3(0.2, 0.17, 0.125), fray.mul(0.5)));
+        // Road dust: black cloth goes grey, pale cloth goes brown, and it never lies evenly.
+        const dust = smoothstep(0.42, 0.62, grit.a.add(grime.a.sub(0.5).mul(0.9)).add(ao.sub(0.7).mul(0.25))).mul(dirt.mul(0.26).add(0.12));
+        base.assign(mix(base, vec3(0.115, 0.09, 0.064), dust));
+        // Wool hangs in soft lumps. Hose bunches behind the knee and over the shoe.
+        n2.addAssign(grime.rg.mul(2).sub(1).mul(0.55));
+        const bunch = smoothstep(0.13, 0.02, bind.y.sub(0.5).abs()).mul(0.7).max(smoothstep(0.2, 0.05, bind.y.sub(0.16).abs())).mul(smoothstep(0.5, 0.35, vBindNormal.y.abs()));
+        const crease = bind.y.mul(150).add(bind.x.mul(38)).add(grime.a.mul(26)).add(bind.z.mul(22)).toVar();
+        n2.y.addAssign(crease.cos().mul(bunch).mul(0.55));
+        base.mulAssign(crease.sin().mul(0.5).add(0.5).mul(bunch).mul(0.4).oneMinus());
       });
-      const low = smoothstep(0.95, 0.06, bind.y),
-        mud = smoothstep(
-          0.35,
-          0.95,
-          dirt.mul(low.mul(1.25).add(0.36)).add(grime.a.sub(0.5).mul(1.5)).add(fine.sub(0.5).mul(0.7)).add(ao.oneMinus().mul(0.25))
-        )
-          .mul(select(isEye.or(mat.equal(uint(M.teeth))), 0, 1))
-          .mul(select(isSkin, 0.68, 0.94))
-          .toVar();
-      base.assign(mix(base, vec3(0.1, 0.071, 0.045).mul(fine.mul(0.8).add(0.6)), mud));
-      r.assign(mix(r, 0.92, mud));
+      const dirtable = select(isEye.or(mat.equal(uint(M.teeth))).or(mat.equal(uint(M.hair))), 0, 1).toVar(),
+        clod = grime.a.sub(0.5).mul(1.1).add(grit.a.sub(0.5).mul(1.5)).add(fine.sub(0.5).mul(0.4)).toVar();
+      // Soot settles on what faces up, thrown mud dries in spots as far as the chest.
+      const soot = smoothstep(0.35, 0.95, vBindNormal.y.mul(0.5).add(grime.a.mul(0.8)).add(dirt.mul(0.35)).sub(0.25))
+        .mul(smoothstep(1.2, 1.5, bind.y))
+        .mul(dirt)
+        .mul(select(isSkin, 0.35, 0.7))
+        .mul(dirtable)
+        .toVar();
+      base.assign(mix(base, base.mul(0.22).add(0.004), soot));
+      metalness.mulAssign(soot.mul(0.6).oneMinus());
+      r.assign(mix(r, 0.9, soot.mul(0.6)));
+      const splash = smoothstep(0.62, 0.66, grit.a.add(fine.sub(0.5).mul(0.35)).add(grime.a.sub(0.5).mul(0.5)).add(dirt.mul(0.06)))
+        .mul(smoothstep(1.45, 0.7, bind.y))
+        .mul(dirtable)
+        .mul(0.8);
+      // How high he waded is his own. Below the line it is mud, above it a wet dark band climbs the wool.
+      const waded = seed.y.mul(0.2).add(dirt.mul(0.26)).add(0.31).toVar(),
+        depth = waded.sub(bind.y).add(clod.mul(0.42)).toVar(),
+        wetness = smoothstep(-0.2, 0, depth).mul(dirtable).toVar(),
+        mud = smoothstep(-0.012, 0.022, depth).mul(dirtable).mul(select(isSkin, 0.86, 0.96)).max(splash.mul(select(isSkin, 0.5, 1))).toVar(),
+        fresh = smoothstep(0.5, 0.05, bind.y.add(clod.mul(0.25))).mul(mud).toVar();
+      base.mulAssign(wetness.mul(0.52).oneMinus());
+      r.assign(mix(r, r.min(0.62), wetness));
+      // Dry it is pale and rough, wet it is nearly black and mirrors the sky in its lumps.
+      const mudTone = mix(vec3(0.098, 0.07, 0.046), vec3(0.032, 0.021, 0.013), fresh).mul(fine.mul(0.9).add(0.5));
+      base.assign(mix(base, mudTone, mud));
+      r.assign(mix(r, mix(0.93, 0.34, fresh.mul(smoothstep(0.4, 0.7, fine))), mud));
+      n2.assign(mix(n2, grit.rg.mul(2).sub(1).mul(1.5).add(n2.mul(0.25)), mud));
       metalness.mulAssign(mud.oneMinus());
+      ao.mulAssign(mix(1, fine.mul(0.5).add(0.6), mud));
+      // Old blood, on about a third of them: brown, stiff, and mostly somebody else's.
+      If(word(age, 0, 3).lessThan(uint(2)), () => {
+        const c0 = vec3(seed.y.sub(0.5).mul(0.3), seed.x.mul(0.35).add(1.05), -0.16),
+          far = bind.sub(c0).mul(vec3(1, 0.62, 0.8)).length();
+        const drops = smoothstep(0.7, 0.77, fine.add(grime.a.sub(0.5).mul(0.5)).add(smoothstep(0.55, 0.1, far).mul(0.2)));
+        const old = smoothstep(0.13, 0.1, far.add(clod.mul(0.3))).mul(0.85).max(drops.mul(smoothstep(0.6, 0.25, far))).mul(dirtable).mul(smoothstep(0.03, -0.05, bind.z)).toVar();
+        base.assign(mix(base, vec3(0.02, 0.0058, 0.0042).mul(fine.mul(0.9).add(0.5)), old.mul(0.88)));
+        r.assign(mix(r, 0.62, old));
+        metalness.mulAssign(old.mul(0.9).oneMinus());
+      });
       // When individual links are subpixel, integrate the bright wire and dark gaps
       // into a neutral steel response instead of tinting all the mail with rust.
       If(mat.equal(uint(M.mail)), () => {
         const distant = smoothstep(3, 17, positionView.length());
         const rings = smoothstep(0.12, 0.69, d.a);
-        const steel = mix(vec3(0.048, 0.052, 0.055), vec3(0.57, 0.59, 0.62), rings);
+        const steel = mix(vec3(0.018, 0.018, 0.019), vec3(0.27, 0.268, 0.262), rings);
         const weave = fine.sub(0.5).mul(0.2).add(grime.a.sub(0.5).mul(0.16));
-        const grey = mix(steel, vec3(0.265, 0.28, 0.3).add(weave), distant);
-        base.assign(mix(base, grey.mul(ao.mul(0.5).add(0.5)), mud.mul(0.72).oneMinus().mul(0.88)));
-        metalness.assign(mix(0.93, 0.58, distant).mul(mud.mul(0.7).oneMinus()));
-        r.assign(mix(mix(0.55, 0.29, rings), 0.47, distant));
+        const grey = mix(steel, vec3(0.082, 0.081, 0.08).add(weave.mul(0.45)), distant).toVar();
+        // Rust starts between the rings and where sweat and rain run down: under the arms, at the belt, along the hem.
+        const run = smoothstep(0.42, 0.78, grime.a.add(rust.mul(0.55)).add(ao.oneMinus().mul(0.4)).add(smoothstep(1.02, 0.7, bind.y).mul(0.12)).sub(0.08)).toVar();
+        const rusty = run.mul(mix(rings.mul(0.55).oneMinus(), 0.62, distant)).mul(0.85).toVar();
+        grey.assign(mix(grey, vec3(0.13, 0.052, 0.02).mul(fine.mul(0.8).add(0.55)), rusty));
+        base.assign(mix(base, grey.mul(ao.mul(0.85).add(0.15)), mud.max(soot).mul(0.9).oneMinus().mul(0.94)));
+        metalness.assign(mix(0.93, 0.6, distant).mul(mud.oneMinus()).mul(rusty.mul(0.8).oneMinus()));
+        r.assign(mix(mix(mix(0.6, 0.27, rings), weave.mul(0.8).add(0.56), distant), 0.86, rusty.max(mud)));
         n2.mulAssign(mix(1.13, 0.6, distant));
       });
       const hurt = own(62).toVar();

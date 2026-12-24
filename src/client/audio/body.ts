@@ -59,6 +59,7 @@ export class Players {
   /** Each step of a reload has its own click. Shells go in one by one. */
   private reload(p: PlayerState, t: Track, x: number, y: number, z: number, f: number, dt: number) {
     const { mixer } = this.scene, gun: string = p.weapon === 'revolver' || p.weapon === 'grenadeLauncher' ? 'doubleBarrel' : p.weapon, w = WEAPON_STATS[p.weapon];
+    if (this.scene.touch.linked) { if (p.reloading && t.step < 0 && p.id !== this.scene.me) this.say(p.id, 'reload'); t.step = p.reloading ? 0 : -1; return; }
     if (!p.reloading || !w.reload.length) {
       // The last shell is in: close the action.
       if (w.perShell && t.step >= 0) mixer.play(`mech.${gun}.rack`, x, y, z, -2, f);
@@ -100,6 +101,14 @@ export class Garage {
   private wait = 0;
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.cars.clear(); }
+
+  /** The crash has been told already. */
+  struck(id: number) { const c = this.cars.get(id); if (c) c.crash = this.scene.mixer.now + 0.8; }
+  /** A brick on the pedal, brake on: flat out and going nowhere. */
+  howl(v: VehicleState) {
+    const set = ENGINES[v.kind]?.[0] ?? 'v8', [x, y, z] = v.position;
+    this.scene.mixer.hold(`car:${v.id}:howl`, `engine.${set}.3`, x, y + 0.6, z, 9, 0, 1.12 + 0.03 * Math.sin(this.scene.mixer.now * 9));
+  }
 
   update(dt: number) {
     if ((this.wait -= dt) > 0) return;

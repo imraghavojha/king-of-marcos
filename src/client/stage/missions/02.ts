@@ -1,156 +1,144 @@
-import { clamp, mix, face, type Score } from '../score.ts';
+import type { Vec3 } from '../../../shared/types.ts';
+import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+
+// Slate blue rain and headlights. Everything warm in the picture is a fire, a lamp or a car, and every one of them is a decision.
+const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18;
+const ROLES = ['neighbour', 'student', 'owner', 'roommate', 'neighbour', 'mechanic', 'student', 'roommate'];
+const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far);
+const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 9.1 + k * 2.4) + 0.09 * Math.sin(f.t * 23 + k);
+function fire(f: Frame, key: string, at: Vec3, cd = 1500, radius = 12) {
+  // The flames are the simulation's. This is the drum around them and the light they throw.
+  f.put(key + 'can', 'bucket', at, { size: 1.9, ground: true });
+  f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
+}
+/** Turns a vehicle's place into a function of metres: right, up, forward is minus. */
+const frame = (f: Frame, v: { position: Vec3; rotation: readonly number[] }) => {
+  const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
+  return { yaw, at: (x: number, y: number, z: number) => f.at(v.position, x, y, z, yaw) };
+};
+
 export const tollRoad: Score = (f) => {
-  const yaw = -0.667;
-  if (f.from('Find the second beacon') && !f.from('Turn the pikes around')) {
-    const mark = f.at('decoy', 0, 0.93);
-    f.put('stolen', 'post', 'decoy');
-    f.put('red', 'strobe', mark);
-    const flash = Math.sin(10.5 * f.t) > 0.22;
-    f.light('fraud', mark, flash ? 36000 : 40, 16, 0xff2720);
-    for (const s of [-1, 1]) {
-      const bar = f.at(mark, 1.3 * s, 0, 0, yaw);
-      f.put('falseStand' + s, 'post', f.at(bar, 0, -0.93));
-      if (flash) f.put('falseGlass' + s, 'strobe', bar, { size: 2.25, yaw });
-      f.light('fraudSpill' + s, bar, flash ? 8000 : 45, 8, 0xe20101);
+  const late = f.is('motel', 'complete'), down = f.has('gate/falls'), fell = f.age('gate/falls');
+
+  // ---- Cars. Lights first: they are half of the picture.
+  for (const [k, v] of f.s.vehicles.entries()) {
+    if (v.health <= 0) continue;
+    const { at } = frame(f, v), used = v.occupants.length > 0 || k === 0 || (k <= 2 && f.has('convoy/go'));
+    if (!used) {
+      // Left in a hurry: hazards, and one of them is dying.
+      if (k > 2 && Math.sin(f.t * 6.3 + k) > 0) f.light('hazard' + k, at(0.7, 0.8, 2.3), 380, 6, 0xff9a20);
+      continue;
     }
-    f.put('redFlag', 'flag', f.at('decoy', 1.22), { yaw });
-    f.actor('signal', 'mechanic', f.at('open', -2, 0, 1, yaw), 'wave', face(f.at('open'), mark));
+    f.light('beam' + k, at(0, 0.95, -7.5), 3600, 24, HEAD);
+    f.light('beamNear' + k, at(0, 0.9, -3.2), 700, 7, HEAD);
+    f.light('tail' + k, at(0, 0.85, 3), v.driveSpeed !== undefined && Math.abs(v.driveSpeed) < 1 ? 340 : 120, 6, TAIL);
   }
-  if (!f.from('Get under the bridge') || f.from('Wave the ambulance through')) {
-    const final = f.from('Wave the ambulance through');
-    // The casualty and use point are beside the driver's door. Keep the lane
-    // clear of the chase camera and the front edge of the bridge.
-    const start = final ? f.at('cart', 2, 0, 0, yaw) : f.at('glass', -1, -0.18, -4.5),
-      end = final ? f.at('open', 3.8, 0, -5, yaw) : f.at('cover', -2, 0, -4.5);
-    // Keep moving through the cleared lane and past the party, even on
-    // a late arrival at the end. Never jump back to the tollbooth.
-    const depart = f.age('siren/through');
-    const t = final
-      ? f.is('complete')
-        ? 1
-        : clamp(depart / 12)
-      : f.is('Shadow the ambulance')
-        ? clamp(f.elapsed / 31)
-        : 0;
-    const crossing = f.from('Find the second beacon');
-    const progress = f.is('complete') ? 1 : f.is('Bring her past the trap') ? clamp(f.elapsed / 23) : 0;
-    const at = crossing ? mix(end, f.at('tail', 3.4, 0, -12, yaw), progress) : mix(start, end, t);
-    const bearing = face(start, end) + (final ? 0 : Math.PI);
-    f.put('van', 'siren', at, { yaw: bearing });
-    f.put('back', 'vanRear', f.at(at, 0, 0, 2.8, bearing), { yaw: bearing });
-    if (f.recent('traffic/north', 6)) f.light('tail', f.at('cart', 0, 0.88), 4600, 16, 0xffebcf);
-    for (const side of [-1, 1]) {
-      const flash = side * Math.sin(f.t * 10.5) > 0.26;
-      const lens = f.at(at, side * 0.63, 2.84, -1.39, bearing);
-      if (flash) f.put('strobe' + side, 'strobe', lens, { yaw: bearing });
-      f.light('beacon' + side, lens, flash ? 6700 : 56, 10, 0xff2621);
-      f.light('beam' + side, f.at(at, 0.81 * side, 0.88, -3.36, bearing), 840, 6, 0xffefce);
-    }
-    if (f.is('Get the driver out'))
-      f.put('pry', 'door', f.at(at, -1.16, 0.3, -1.6, bearing), { yaw: f.has('glass/give') ? 1.3 : 0, size: 0.74 });
-    if (final && !crossing) {
-      const crossing = f.at('open', -3.4, 0, -7, yaw);
-      const move = f.is('complete') ? 1 : clamp((depart - 10) / 4);
-      const marshal = f.at(crossing, move * 3, 0, 0, yaw);
-      f.actor(
-        'marshal',
-        'student',
-        marshal,
-        move > 0 && move < 1 ? 'walk' : 'wave',
-        move > 0 && move < 1 ? yaw - 1.57 : face(marshal, at),
-        { ground: true },
-      );
-      for (const side of [-1, 1]) {
-        const lane = f.at(crossing, side * 3.65, 0, -3.8, yaw);
-        f.put('torch' + side, 'flame', lane, { size: 0.61, ground: true });
-        f.light('guide' + side, f.at(lane, 0, 0.31), 365, 4, 0xff4835);
-      }
+
+  // ---- The queue on the interstate. Hazards, one that burns, a door left open with the light on.
+  if (f.is('line')) for (const [k, at] of wreckAt.entries()) {
+    const yaw = NORTH + wrecks[k][2];
+    f.put('queue' + k, 'sedan', at, { yaw });
+    if (k === 1 || k === 5) {
+      f.light('burning' + k, f.at(at, 0, 2, 0), 5200 * flicker(f, k), 24, FIRE);
+    } else if (k % 3 === 0) { if (Math.sin(f.t * 6.3 + k * 1.7) > 0) for (const side of [-0.7, 0.7]) f.light('queueHazard' + k + side, f.at(at, side, 0.75, 2.4, yaw), 620, 8, 0xff9a20); }
+    else f.light('cabin' + k, f.at(at, 0, 1.1, 0, yaw), 120, 3.5, 0xffe2b0);
+  }
+
+  // ---- The line on the bridge
+  if (f.is('line', 'strip')) {
+    for (const [k, [x, z]] of ([[-8.8, 31.4], [8.8, 31.4], [-27, 31.4], [-14.4, 31.4]] as const).entries()) fire(f, 'wallFire' + k, deck(x, z), 2300, 15);
+    f.light('beamFire', deck(0, 2, -21.6), 1900 * flicker(f, 3), 16, FIRE);
+    for (const side of [-1, 1]) f.put('tollFlag' + side, 'flag', deck(side * 3.6, 0, -22.2), { yaw: NORTH, size: 1.5 });
+    fire(f, 'tentFire', deck(2.2, 12), 1100, 10);
+  }
+  // Rows of cars nobody will ever move again. Only those somebody could see.
+  if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
+
+  // ---- The strip: one sign, and people behind glass
+  if (!f.is('out', 'motel', 'complete')) {
+    f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xffd9a8);
+    f.light('dining', [2377.6, -25.6, -363], 1500, 11, 0xffe2b8);
+    f.light('diningDoor', [2388.6, -25.8, -358.6], 1300, 9, 0xffd7a0);
+    fire(f, 'lotFire', [2406.5, -28.9, -380.5], 1500, 12);
+    f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
+    f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
+    f.lamp('clerkLamp', f.at('clerk', 0.4, 0.82), true, 420);
+    if (f.active('bar')) f.put('barAcross', 'rail', f.at('bar', 0, 1.05), { yaw: 0.48 });
+    // Phones by size, shoes by size. Somebody has a system.
+    for (let i = 0; i < 5; i++) f.put('sorted' + i, 'crate', [2396 + i * 1.25, -28.8, -372.6 + (i % 2) * 0.3], { yaw: i * 0.09, ground: true });
+    if (!f.has('people/out')) for (let i = 0; i < 8; i++) {
+      const a = 0.7 + i * 0.52, at: Vec3 = [2376.6 + Math.cos(a) * (2.4 + (i % 3) * 0.7), -28.1, -363 + Math.sin(a) * (2 + (i % 2) * 0.8)];
+      f.actor('held' + i, ROLES[i], at, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', a + 2, { ground: true });
     }
   }
-  if (f.recent('bolts/brace', 6) || f.recent('bolts/bonnet', 3)) {
-    const shoulder = f.is('Use the dry shoulder');
-    const relief = f.at(shoulder ? 'tow' : 'refuge', 0, 0.28, -1);
-    f.light('refuge', relief, 260, 6, 0xffac4a);
-    f.actor('guide', 'mechanic', f.at(relief, 0, -0.28), 'wave', -1.57);
-    f.light('warning', f.at(shoulder ? 'lane' : 'island', 0, 1.65), 130 + 110 * Math.cos(7 * f.t), 4, 0xff8554);
+  // They run for the cars as soon as somebody opens.
+  const out = f.age('people/out');
+  if (out >= 0 && out < 9) for (let i = 0; i < 8; i++) {
+    const t = clamp((out - i * 0.45) / 6), a: Vec3 = [2387.5, -28.2, -358.8], b: Vec3 = [2404 + (i % 4) * 2.2, -28.9, -383 - (i >> 2) * 3];
+    if (t > 0 && t < 1) f.actor('runs' + i, ROLES[i], mix(a, b, t), 'run', face(a, b), { ground: true });
   }
-  if (f.recent('bolts/pier', 1.2)) {
-    const t = clamp(f.age('bolts/pier') * 6);
-    f.put('quarrel', 'arrow', f.at('refuge', -7 + t * 7, 1.49 - 0.2 * t, -1.62), { roll: -1.56 });
-  }
-  if (f.is('Pick a way through', 'Run the frontage ditch', 'Use the dry shoulder')) {
-    f.light('ditch', f.at('south', 0, 0.49), 120, 6, 0xffb655);
-    f.actor('marshal', 'mechanic', f.at('tow', 1.5), 'wave', -1.57);
-  }
-  if (f.active('axlePin')) {
-    f.put('pin', 'pin', 'axlePin', { size: 1.52, yaw: 1.28, roll: 0.1 * Math.sin(f.t * 8) });
-    f.light('axle', f.at('axlePin', 0.42, 0.36), 265, 3);
-  }
-  if (f.is('Run the frontage ditch')) {
-    f.put('ripples', 'bubbles', f.at('tow', 0, 0.043), { size: 1.97 });
-    if (f.has('ditch/debris'))
-      f.put('tyre', 'wheelRim', mix(f.at('island', 0, 0.39), f.at('tow', 0, 0.39), clamp(f.age('ditch/debris') / 26)), {
-        roll: f.t * 3.23,
-      });
-  }
-  if (f.is('Hook the tow line')) {
-    const pulled = f.has('tow/hook') ? clamp(f.age('tow/hook') / 18) : clamp(f.age('tow/clear') / 6);
-    f.put('stranded', 'sedan', f.at('winch', -0.13, -0.6, -3.4 - pulled * 6));
-    f.light('hookGlint', f.at('winch', 0, 0.44), f.active('winch') ? 105 : 12, 3, 0xffb953);
-    f.put('hook', 'pin', 'winch', { roll: f.has('tow/hook') ? 1.45 : 0.2 });
-    f.put('cable', 'rope', 'winch', { roll: f.has('tow/tight') ? 1.52 : 1.9 });
-    f.actor('helper', 'mechanic', f.at('winch', 1.78, -0.6, 0.75), f.has('tow/clear') ? 'wave' : 'work');
-  }
-  if (f.is('Bring the battery uphill', 'Get it turning', 'Take the pickup')) {
-    const pos = mix(
-      f.at('jump'),
-      f.at('truck', 1.68, 0, -1.69, yaw),
-      f.is('Bring the battery uphill') ? clamp(f.elapsed / 30) : 1,
-    );
-    f.actor('fix', 'mechanic', pos, f.is('Bring the battery uphill') ? 'carry' : 'work', yaw);
-    f.put('battery', 'battery', f.at(pos, 0, 0.93, -0.4, yaw), { yaw });
-    if (f.has('engine/catch')) f.light('cab', f.at('driverDoor', 0, 1.25), 82, 3, 0xffc67c);
-    if (f.has('engine/lights')) f.light('headlights', f.at('truck', 0, 1, -3, yaw), 4500, 13, 0xffe6ca);
-  }
-  if (!f.shown('strip-tapo', 'toll')) return;
-  if (f.active('shieldCrash')) {
-    f.put('pike', 'rail', 'shieldCrash', { yaw, size: 1.17 });
-    if (f.is('Break the toll line')) {
-      for (const side of [-1, 1]) {
-        const at = f.at('grille', side * 3.35, 0, 1.4, yaw);
-        f.put('banner' + side, 'flag', at, { yaw, roll: 0.15 * Math.sin(3 * f.t) });
-        f.light('opening' + side, f.at(at, 0, 1), 220, 5, 0xff8a34);
-      }
+
+  // ---- The gate
+  if (near(f, areas.gate.center, 170)) {
+    for (const [k, p] of barrier.panels.entries()) if (k > 2) {
+      const [x, , z] = p.center;
+      f.put('wreck' + k, 'sedan', [x, -31.7, z], { yaw: ((k * 13) % 5) * 0.05, ground: true });
+      f.put('wreckTop' + k, 'sedan', [x + 0.15, -30.25, z + 0.2], { yaw: Math.PI + ((k * 7) % 5) * 0.06, roll: k % 2 ? Math.PI : 0.04 });
+    }
+    if (!late) {
+      fire(f, 'gateFireA', [2571, -31.7, -401.5], 2600, 17);
+      fire(f, 'gateFireB', [2556.8, -31.6, -418.5], 1700, 13);
+      fire(f, 'gapFire', [2555.2, -31.9, -428.6], 1200, 10);
+    }
+    if (!down) {
+      f.put('winch', 'lever', [2554.6, -30.6, -411], { yaw: 1.57, roll: 0.3 * Math.sin(f.t * 5) * (f.recent('windlass', 1) ? 1 : 0), size: 1.8 });
+      f.put('winchPost', 'post', [2554.6, -31.3, -411.5], { size: 1.2 });
+      f.light('winchLight', [2555.4, -29.9, -411], 620, 6, 0xffc27a);
     }
   }
-  if (f.recent('toll/broken', 1.6)) {
-    const t = f.age('toll/broken');
-    for (const side of [-1, 1])
-      f.put('split' + side, 'rail', f.at('grille', side * (1 + 4 * t), Math.max(0, 4 * t - 4 * t * t), -3 * t, yaw), {
-        yaw: yaw + side * 2 * t,
-        roll: side * 2.7 * t,
-        size: 0.65,
-      });
+  // The chain, link by link: slack on the road, or tight between the ring and whatever pulls.
+  const hooked = f.has('chain/on') && !f.has('chain/off') && !down;
+  const puller = hooked ? [...f.s.vehicles].filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - RING[0], a.position[2] - RING[2]) - Math.hypot(b.position[0] - RING[0], b.position[2] - RING[2]))[0] : undefined;
+  if (!down && near(f, HOOK, 90)) {
+    let end: Vec3 = f.at(HOOK, 0, 0.12);
+    if (puller) { const { at } = frame(f, puller), a = at(0, 0.6, 2.6), b = at(0, 0.6, -2.6); end = Math.hypot(a[0] - RING[0], a[2] - RING[2]) < Math.hypot(b[0] - RING[0], b[2] - RING[2]) ? a : b; }
+    const long = Math.hypot(end[0] - RING[0], end[2] - RING[2]), tight = f.recent('chain/taut', 3), sag = puller ? (tight ? 0.02 : clamp((13 - long) / 8) * 0.9) : 0.95, links = 14;
+    for (let i = 0; i <= links; i++) {
+      const t = i / links, p = mix(RING, end, t), low = Math.min(p[1], p[1] - sag * Math.sin(Math.PI * Math.min(1, t * 1.15)));
+      f.put('link' + i, 'chain', [p[0], Math.max(-31.25, low), p[2] + (tight ? 0.03 * Math.sin(f.t * 60 + i) : 0)], { yaw: face(RING, end), pitch: 1.57, size: 0.85 });
+    }
+    if (f.active('hook')) { f.put('hookEnd', 'latch', f.at(HOOK, 0, 0.2), { size: 1.9 }); f.light('hookLight', f.at(HOOK, 0, 0.9), 900, 6, 0xffd08a); }
   }
-  if (f.active('tollCart') && !f.has('toll/broken') && !f.from('Open the northbound lanes'))
-    f.put('toll', 'cart', 'tollCart', { yaw });
-  if (f.has('cart/splinters') || f.has('toll/broken') || f.from('Open the northbound lanes')) {
-    const u = f.has('cart/splinters') ? clamp(f.age('cart/splinters') * 1.54) : 1;
-    for (const i of [-1, 1])
-      f.put('boards' + i, 'crate', f.at('cart', 3 * u * i, 0.95 * Math.sin(u * Math.PI), -2 * u, yaw), {
-        yaw: i * u * 3,
-        roll: i * u * 1.49,
-      });
+  // Where it lay down, the beams stay for the rest of the mission.
+  if (down) for (let i = 0; i < 6; i++) {
+    const t = clamp(fell / 1.1), z = -416 + i * 1.95;
+    f.put('beam' + i, 'plank', [2550.6 - t * (2.2 + (i % 2) * 0.8), -31.2 + (1 - t * t) * 2.4, z], { yaw: 1.57 + (i - 2.5) * 0.07 * t, roll: t * 1.57, size: 2.4 });
   }
-  if (f.recent('cart/splinters', 3)) {
-    const t = f.age('cart/splinters');
-    f.put('wheel', 'wheelRim', f.at('cart', t * 3, 0.35 + Math.abs(Math.sin(5 * t)) * (3 - t), -t * 2, yaw), {
-      yaw,
-      roll: 8 * t,
-    });
+
+  // ---- East of the bridge
+  if (f.has('gate/falls') || f.is('out', 'motel', 'complete')) {
+    if (!f.has('pumps/burn')) { f.light('canopy', [2708.6, -27.4, -373.1], 3600, 18, 0xdfe9ff); fire(f, 'storeFire', [2700, -31.7, -384], 1400, 12); }
+    else f.light('pumpsBurn', [2708.6, -29.6, -373.1], 9000 * flicker(f, 5), 34, FIRE);
+    f.light('motelSign', [2741, -26.2, -432], 4200, 26, 0xffdf9e);
+    f.light('motelYard', [2749, -28.6, -449], 2600, 16, 0xffe0ae);
+    f.light('motelDoor', [2756.4, -29.4, -460.4], 1500, 9, 0xffe0ae);
+    f.light('lounge', [2765, -29.3, -470], 1700, 12, 0xffdca0);
+    f.actor('lamp', 'owner', [2744.5, -32, -437.5], late ? 'wait' : 'wave', face([2744.5, -32, -437.5], convoyWay[10]), { ground: true });
   }
-  if (f.active('padlock')) {
-    f.put('axleChain', 'chain', f.at('padlock', -1.02, 0.84), { roll: 1.57 });
-    f.put('lock', 'latch', f.at('padlock', 0, 0.88), { yaw, size: 1.43 });
+  if (f.has('convoy/in') || late) for (let i = 0; i < 9; i++) {
+    const a = i * 1.9, r = 2.2 + (i % 4) * 0.8;
+    f.actor('safe' + i, ROLES[i % ROLES.length], [2750.4 + Math.cos(a) * r * 0.7, -32, -450.5 + Math.sin(a) * r], i % 4 === 0 ? 'hide' : 'wait', a + 2.6, { ground: true });
   }
+
+  // ---- One man with a tray
+  if (f.has('film/tray')) {
+    const t = clamp((f.age('film/tray') - 4) / 7), from: Vec3 = [2722, -32.2, -409], to = areas.tray.center, at = mix(from, to, t), yaw = face(from, to);
+    f.actor('steward', 'cook', at, t < 1 ? 'carry' : 'wait', yaw, { ground: true });
+    f.put('stewardTray', 'tray', f.at(at, 0, 1.12, -0.42, yaw), { yaw });
+    f.put('stewardCup', 'cup', f.at(at, 0.08, 1.16, -0.42, yaw));
+    f.put('stewardCloth', 'sheet', f.at(at, -0.42, 1.2, -0.1, yaw), { yaw, size: 0.32 });
+    f.lamp('stewardLamp', f.at(at, 0.45, 0.9, -0.1, yaw), true, 700);
+  }
+  if (f.has('film/tray')) f.light('tapo', [2650, -26, -348], 5200, 30, 0x9a5cff);
 };

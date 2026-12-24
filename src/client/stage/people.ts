@@ -19,10 +19,21 @@ const cast: Record<string, Outfit> = {
   student: ['head_08', 'hair_cropped', 0xdeaa52, 0x444c52, 0x79513b, 0.9, 1.02],
   roommate: ['head_13', 'hair_long', 0x55767a, 0x35495e, 0xbf8562, 0.86, 0.92],
   prisoner: ['head_00', 'hair_short', 0x989182, 0x3c4453, 0xd49878, 0.95, 0.99],
+  // Eight people who were on the road, or at work, or walking a dog when the army came.
+  held0: ['head_04', 'hair_receding', 0x3d4a3a, 0x2b2c30, 0xb98463, 1.06, 0.98, 'feet_boots'],
+  held1: ['head_13', 'hair_long', 0x6a3230, 0x23252b, 0xc49272, 0.84, 0.91],
+  held2: ['head_08', 'hair_cropped', 0x27303c, 0x4a4338, 0x6b442f, 0.98, 1.04, 'feet_boots'],
+  held3: ['head_14', 'hair_short', 0xa9a294, 0x3a3029, 0xa8714f, 0.92, 0.94, 'over_apron'],
+  held4: ['head_11', 'hair_receding', 0x4d3b2a, 0x31353d, 0xc08b69, 1.12, 1.01, 'hands_leather'],
+  held5: ['head_13', 'hair_cropped', 0x35495e, 0x54493c, 0x8a5a3e, 0.86, 0.95],
+  held6: ['head_00', 'hair_long', 0x57503f, 0x26282d, 0xcd9a7c, 0.9, 0.99, 'feet_boots'],
+  held7: ['head_04', 'hair_short', 0x5e2f22, 0x3b4148, 0x7d5139, 0.99, 0.96],
   mechanic: ['head_11', 'hair_cropped', 0x385474, 0x485566, 0xb98462, 1.08, 0.99, 'feet_boots', 'hands_leather'],
   owner: ['head_04', 'hair_receding', 0x586447, 0x574639, 0xcf9473, 0.93, 0.97, 'feet_boots', 'beard_short'],
   cook: ['head_14', 'hair_cropped', 0xddd6c8, 0x34343a, 0xb27f61, 1.04, 0.95, 'over_apron'],
 };
+
+export const roles = Object.keys(cast);
 
 const cloth = surface(new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.83 }), {
   porosity: 0.93,

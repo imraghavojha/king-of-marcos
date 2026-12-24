@@ -235,7 +235,7 @@ export class Man implements SoldierPose {
     this.elapsed = this.anim === anim ? this.elapsed + dt : fresh && !this.alive ? this.phase * 3 : 0;
     this.anim = anim;
     this.flags = v.flags[i];
-    const h = this.outfit.look.height * (this.alive ? (anim === 14 ? 0.68 : 1) : Math.max(0.11, 1 - this.elapsed));
+    const h = this.outfit.look.height * (this.alive ? (anim === 14 || anim === PRAY ? 0.68 : anim === COWER ? 0.58 : 1) : Math.max(0.11, 1 - this.elapsed));
     if (!this.physics && !this.frozen) {
       this.head[0] = this.chest[0] = x;
       this.head[2] = this.chest[2] = z;
@@ -256,7 +256,16 @@ export const seatOf = (told: number) => (told > 7 ? 0 : told);
 /** The pole across both shoulders, arms hung over it. */
 const YOKE = 'stand_pole_c';
 /** Everything a man only does when he knows there is an enemy. */
-const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15;
+const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15 || anim >= REACTIONS;
+/** Everything after the original list is a reaction. -1 while the simulation does not know a name yet. */
+const REACTIONS = 23;
+const act = (name: string) => (ANIMS as readonly string[]).indexOf(name);
+const FLINCH = act('flinch'),
+  PRAY = act('pray'),
+  SHOUT = act('shout'),
+  SHOVE = act('shove'),
+  GRAB = act('grab'),
+  COWER = act('cower');
 
 function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
   const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
@@ -283,7 +292,8 @@ export function pose(
     p = m.position;
   const wall = anim === 4,
     hurry = anim === 15 || seat === 7,
-    action = anim >= 5 && anim <= 10;
+    reaction = anim >= REACTIONS,
+    action = (anim >= 5 && anim <= 10) || (reaction && (anim === SHOVE || anim === GRAB));
   let clip = m.clips[anim] ?? m.clips[0];
   const dying = m.alive ? undefined : m.dying;
   const stepping = !!dying && dying.age < dying.delay;
@@ -342,7 +352,7 @@ export function pose(
   } else m.cycle = Math.min(1, m.elapsed / clip.seconds);
   // Once the simulation releases a strike, let the outgoing weapon follow through.
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
-  m.blend = Math.min(1, m.blend + dt * (action || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
+  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
   const t = m.blend * m.blend * (3 - 2 * m.blend),
     arm = m.recovery ?? (wall ? m.wall : m.ready);
   const arms = m.body.layer === 'body' ? 1 : 0,
@@ -358,7 +368,7 @@ export function pose(
   m.drive = fresh ? drive : m.drive + clamp(drive - m.drive, dt * (action ? 10 : 5));
   const high = anim === 5 && m.phase < 0.94 ? Math.sin(Math.min(1, m.phase / 0.94) * Math.PI) : 0;
   a[o + 27] =
-    m.alive && !clip.unit && !m.recovery && !seat && !hurry && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
+    m.alive && !clip.unit && !m.recovery && !seat && !hurry && !reaction && (m.drive > 0 || high > 0 || action || wall || anim === 3) ? style : 0;
   a[o + 28] = half2(m.drive, high * high * 0.86);
   const fa = key(a, o + 4, m.body, m.cycle),
     fb = key(a, o + 5, m.old, m.oldCycle);
@@ -429,7 +439,7 @@ export function pose(
     m.slot |
     (fresh ? 8192 : 0) |
     (near ? 16384 : 0) |
-    (near && m.alive && anim !== 16 && anim !== 12 && anim !== 14 && m.seatY === 0 && (!seat || seat === 3 || seat === 7 || seat === 9)
+    (near && m.alive && anim !== 16 && anim !== 12 && anim !== 14 && !(reaction && (anim === PRAY || anim === COWER)) && m.seatY === 0 && (!seat || seat === 3 || seat === 7 || seat === 9)
       ? 32768
       : 0);
   a[o + 22] = seat;
@@ -437,9 +447,9 @@ export function pose(
   a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
   // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened.
-  const heavy = (0.2 + l.age * 0.12 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
+  const heavy = (0.33 + l.age * 0.12 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
     timid = l.contingent === 'pilgrims' || l.unit === 'levy' || l.unit === 'looter' ? 1 : l.contingent === 'lantern' || l.boss ? 0.25 : 0.55,
-    fear = hurry || anim === 14 ? 200 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
+    fear = hurry || anim === 14 || (reaction && (anim === FLINCH || anim === PRAY || anim === COWER)) ? 220 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
   a[o + 25] = near
     ? Math.round((seat === 10 ? 1 : Math.max(heavy, blink)) * 255) |
       (fear << 8) |
@@ -447,7 +457,7 @@ export function pose(
       (Math.round(f * 235) << 24)
     : 0;
   a[o + 26] = near
-    ? (action ? 227 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
+    ? (action ? 227 : reaction && anim === SHOUT ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
       ((l.boss ? Math.round(m.speech * 255) : seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) : 0) << 8)
     : 0;
   a[o + 21] = 0;

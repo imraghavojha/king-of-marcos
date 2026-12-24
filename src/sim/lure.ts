@@ -86,6 +86,42 @@ export function lure(g: Game, at: Vec3, reach: number) {
   }
 }
 
+/** He thinks he has seen somebody there. `goes`: he walks over. `calls`: he stops where he is and shouts. */
+export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false) {
+  const s = g.s,
+    b = s.army.view;
+  if (!unaware(g, i)) return;
+  let l = s.lures.find((o) => o.slot === i);
+  if (!l) {
+    l = {
+      slot: i,
+      id: b.id[i],
+      stage: 'hear',
+      until: s.time + 3 + (temper(g, i) % 7),
+      goes,
+      to: [...at],
+      near: 5,
+      trail: [b.x[i], b.y[i], b.z[i]],
+      home: { yaw: b.yaw[i], pose: b.pose[i], anim: b.anim[i] },
+    };
+    s.lures.push(l);
+  } else {
+    l.to = [...at];
+    if (goes && (l.stage === 'stare' || l.stage === 'back')) {
+      l.stage = 'stare';
+      l.until = s.time + 8;
+    }
+    l.goes ||= goes;
+  }
+  if (calls) {
+    l.stage = 'look';
+    l.until = s.time + 75;
+    b.pose[i] = GUARD;
+    b.anim[i] = A.cheer;
+    b.phase[i] = 0;
+  }
+}
+
 const flows = new WeakMap<Game, Flow[]>();
 const tangent = Array.from({ length: 10 }, (_, i) => {
   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 11;

@@ -14,8 +14,9 @@ import { UNITS } from '../../src/shared/constants.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { areas as river, ladders } from '../../content/missions/07-high-water/places.ts';
 
-const missions = await Promise.all(CAMPAIGN.slice(5, 10).map(loadMission));
-const at = (n: number) => missions[n - 6];
+// Those that are not made of acts yet. all.test.ts and the lab look after the others.
+const loaded = await Promise.all(CAMPAIGN.slice(5, 10).map(loadMission)), missions = loaded.filter((m) => !m.acts);
+const at = (n: number) => loaded[n - 6];
 const play = (m: Mission, points: Vec3[], radius = 60) =>
   new Game({ mission: m.id, seed: 5, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m, buildings: city(points, radius), ground: ground(), capacity: 3000 });
 const begin = (g: Game, id: string) => g.runtime.begin(g.mission.objectives.findIndex((o) => o.id === id));
@@ -47,43 +48,9 @@ for (const m of missions) test(m.id + ' resolves every name and keeps objectives
   }
 });
 
-test('07 every dam ladder ends with a player standing on the deck', () => {
-  for (const l of ladders) {
-    const g = play({ ...at(7), setup: at(7).setup!.filter((a) => 'flood' in a), objectives: [], props: [] }, [river.crib2.center], 40), p = g.s.players[0];
-    p.position = [...l.foot];
-    step(g, 90, 1, Math.PI);
-    // Walking on carries them across the plates, so look at the best footing they had on the way.
-    assert.ok(p.position[2] > 155.2, l.id + ' stayed at the face ' + p.position);
-    assert.ok(p.health === 100, l.id + ' hurt');
-  }
-});
-
-test('07 the wave catches the column and leaves the deck dry', () => {
-  const g = play(at(7), [river.crib2.center, river.bedNorth.center], 60), p = g.s.players[0], a = g.s.army;
-  p.position = [...river.eastSteps.center];
-  begin(g, 'Get off the riverbed');
-  const column = [...a.hp.keys()].filter((i) => i < a.view.count && a.group[i] === a.groups.indexOf('column')), before = column.filter((i) => a.hp[i] > 0).length;
-  step(g, 30 * 21);
-  const after = column.filter((i) => a.hp[i] > 0).length;
-  console.log('column', before, 'alive after the wave', after, 'player', p.health);
-  assert.ok(before > 150 && after < before / 2, before + ' to ' + after);
-  assert.ok(p.health > 0);
-});
-
 test('09 collapse stages match the building', () => {
   const file = JSON.parse(readFileSync('tools/city/heroes/jc-kellam/collapse.json', 'utf8')) as { ids: number[] }[];
   assert.deepEqual(stages, file.map((s) => [...s.ids].sort((a, b) => a - b)));
-});
-
-test('07 nobody stays wedged in the dam when the middle plate goes', () => {
-  const g = play(at(7), [river.crib2.center], 40), p = g.s.players[0];
-  begin(g, 'Stop them bracing it');
-  g.runtime.act({ collapse: 505, panels: [108, 109] });
-  p.position = [427, g.world.groundHeight(427, 155.6, -42.6), 155.6];
-  step(g, 3);
-  const from = [...p.position];
-  step(g, 30, 1, 0);
-  assert.ok(Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) > 0.8, 'still at ' + p.position);
 });
 
 for (const m of missions) test(m.id + ' every usable prop can be worked from standing room', () => {
@@ -202,19 +169,6 @@ test('06 a timed scene waits for somebody to stand up', () => {
     for (let i = 0; i < 30 * seconds; i++) { p.health = 0; p.stance = 'downed'; g.s.army.hp.fill(0); g.s.retry = false; step(g, 1); if (g.runtime.id !== id) break; }
     assert.equal(g.runtime.id, id, id + ' moved on with everyone on the floor');
   }
-});
-
-test('07 the square walks to the drum and comes apart when it stops', () => {
-  const m = at(7), g = play(m, [m.areas.stage.center], 60), p = g.s.players[0], a = g.s.army, v = a.view;
-  p.position = [...m.areas.eastSteps.center];
-  begin(g, 'Stop the drum');
-  const men = () => [...a.hp.keys()].filter((i) => i < v.count && a.hp[i] > 0 && a.group[i] === a.groups.indexOf('square')), first = g.s.counters['square/x'] ?? m.areas.stage.center[0];
-  for (let i = 0; i < 30 * 12; i++) { p.health = 100; step(g, 1); }
-  assert.ok(g.s.counters['square/x'] < first - 3, 'it did not walk');
-  assert.ok(men().every((i) => v.pose[i] === 3), 'somebody left the wall');
-  a.hp[[...v.unit.subarray(0, v.count)].indexOf(UNITS.indexOf('drummer'))] = 0;
-  step(g, 3);
-  assert.ok(men().length > 15 && men().every((i) => v.pose[i] !== 3 && !v.shield[i]), 'the wall still stands');
 });
 
 test('09 every dressed floor of the tower stands where the stage expects it', () => {

@@ -44,7 +44,7 @@ const towerParts = [
   { id: 'bridge', when: (c: C) => arrived(c) && !down(c) && mark(c, 'said/bridge'), actions: [lines.bridge] },
   { id: 'cable', when: (c: C) => since(c, 'said/bridge') > 3 && !down(c) && !c.used('hook') && !!c.near('hook', 30) && mark(c, 'said/cable'), actions: [lines.hook] },
   // Timber lands where the road was, a moment after it has begun to lean.
-  { id: 'lands', when: (c: C) => since(c, 'tower/down') > 1.7 && mark(c, 'lands'), actions: [{ blast: 'fall', radius: 5, damage: 45 }, cue('tower/lands')] },
+  { id: 'lands', when: (c: C) => since(c, 'tower/down') > 1.7 && mark(c, 'lands'), actions: [{ blast: 'fall', radius: 4.5, damage: 40 }, cue('tower/lands')] },
 ] satisfies Beat[];
 
 export default {
@@ -205,22 +205,15 @@ export default {
     },
     {
       id: 'counted',
+      // Only the end of the drive leads here. The scene belongs to the end of the mission, see ENDS in stage/film.
+      enter: 'done',
       region: ['lobby'],
       beacon: () => null,
       quiet: true,
-      arrive: [
-        { director: false },
-        { throttle: 'coach', enabled: false },
-        { throttle: 'second', enabled: false },
-        cue('bus/loop'),
-        cue('film/counted'),
-      ],
-      beats: [
-        { id: 'calm', when: (c) => (c.elapsed > 0.1 ? (calm(c), true) : false), actions: [] },
-        { id: 'numbers', when: (c) => c.elapsed > 5, actions: [lines.last] },
-        { id: 'asleep', when: (c) => c.elapsed > 9.5, actions: [lines.one] },
-      ],
-      done: (c) => c.id === 'counted' && c.elapsed > 19,
+      arrive: [{ director: false }, { throttle: 'coach', enabled: false }, { throttle: 'second', enabled: false }, cue('bus/loop')],
+      beats: [{ id: 'calm', when: (c) => (calm(c), true), actions: [] }],
+      // The brakes, and one breath.
+      done: (c) => c.id === 'counted' && c.elapsed > 1,
     },
   ],
 } satisfies Mission;

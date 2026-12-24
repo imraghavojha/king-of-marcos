@@ -8,10 +8,12 @@ import { Fight } from './fight.ts';
 import { Film } from './film.ts';
 import { Host, Voices } from './host.ts';
 import { createMaster, type Master } from './master.ts';
+import { Mass } from './mass.ts';
 import { Mixer } from './mixer.ts';
 import { Music } from './music.ts';
 import { Surroundings } from './place.ts';
 import { Reverb, Space } from './space.ts';
+import { Touch } from './touch.ts';
 
 /** A slider at 0.7 is moderate, 1 is full. The curve follows how loudness is heard. */
 const curve = (v: number) => Math.max(0, Math.min(1, v)) ** 1.6;
@@ -34,7 +36,7 @@ export class Scene {
   readonly space = new Space();
   mixer!: Mixer; music!: Music; reverb!: Reverb; master!: Master; out!: GainNode; hearing!: BiquadFilterNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
-  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this);
+  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly mass = new Mass(this);
   mission = '';
   /** The library mission starts with a silencer on the pistol. */
   quietGuns = false;
@@ -70,7 +72,7 @@ export class Scene {
     // A scene is timed to the frame, so none of it may still be decoding.
     if (this.mission.startsWith('01')) first.push(...this.bank.ids('film.'));
     first.push(...this.bank.ids('special.'), 'horn.orsola', 'horn.household');
-    await this.bank.prepare(first.filter((id) => this.bank.has(id)));
+    await this.bank.opening(first.filter((id) => this.bank.has(id)));
     // Shouts are short and must not miss their moment either. They load while the game starts.
     void this.bank.prepare(Object.keys(this.bank.manifest.voice ?? {}).filter((id) => id.startsWith('v:') || id.startsWith('calm:')));
   }
@@ -93,6 +95,7 @@ export class Scene {
   soft(x: number, z: number) { const s = this.ctx.level?.world.ground?.surfaceAt(x, z); return s === 'grass' || s === 'dirt' || s === 'mud' || s === 'foliage' || s === 'snow'; }
 
   events(events: SimEvent[]) {
+    this.touch.events(events);
     this.fight.events(events);
     for (const e of events) {
       if (e.type === 'line') this.cues.line(e);
@@ -118,6 +121,7 @@ export class Scene {
     space.update(dt, x, y, z, at?.[1] ?? y);
     this.reverb.set(space.place, ac.currentTime);
     this.fight.update(dt);
+    this.touch.update(dt);
     this.host.update(dt);
     this.players.update(dt);
     this.garage.update(dt);
@@ -154,5 +158,5 @@ export class Scene {
     this.master.mono(s.mono);
   }
 
-  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.music.reset(); }
+  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.mass.reset(); this.music.reset(); }
 }

@@ -1,8 +1,10 @@
 # Writing a mission
 
-Read [the playbook](../../docs/PLAYBOOK.md) first: it says what a mission should feel like. This file says how to write one. Details of single actions, props, people, bosses and vehicles are in [the reference](MISSIONS-REFERENCE.md).
+Read [the playbook](../../docs/PLAYBOOK.md) first: it says what a mission should feel like. This file says how to write one. Details of single actions, props, people, bosses and vehicles are in [the reference](MISSIONS-REFERENCE.md). The big moment, with ground that moves, edges to hang from and hands to hold, is in [SETPIECES.md](SETPIECES.md).
 
 A mission is three to five **acts**. An act is a place with a goal you can see. You say what is there and what is true at the end. The engine fills the place with people, sends enemies, saves, restarts, and follows the players wherever they go.
+
+**Crowds need officers.** One sergeant or standard-bearer for every 20 to 30 men. When he falls, his men break: that is how four people beat a hundred. A crowd without one can only be shot man by man. Place him where the players can see him. If you forget, the engine makes one man in about 25 an officer in every group of twelve or more, but it does not know where he would look best.
 
 ## A complete example
 
@@ -92,6 +94,9 @@ export default {
 | `quiet` | Nobody is added and nobody is sent until `{ director: true }` |
 | `pace: 'walk'` | Everybody walks unless he sprints. Ends with the act or with `{ pace: 'run' }` |
 | `breath: 35` | So many seconds of real silence at the start: nobody is sent, whatever asks for it. For the act after a big moment |
+| `enter: 'done'` | Only the end of the act before leads here, not walking in. For acts that share their ground |
+| `cars` | Vehicles that stand about in the streets, ready to be driven. The first one near the players |
+| `refill` | For acts without an end: cleared streets fill up again out of sight, and calm moments are saved |
 
 **The mission follows the players.** The act ends when `done` is true. One living player who stands in a later act's region, and not in the current one, takes everybody's mission there. So does a later `done` that turns true. Shared ground belongs to the current act. The mission never goes back. No act ends while everybody is on the ground.
 
@@ -130,7 +135,7 @@ Everything is deterministic: no clocks, no `Math.random`, no variables outside `
 
 It needs nothing from you. **Build:** three or four men every 15 to 25 s, and every 90 to 150 s a crowd of 14, six more per extra player, announced and mostly from behind. **Peak**, when somebody is hard pressed: it holds for 4 s. **Fade:** nobody is sent until they have fought themselves free. **Rest:** 25 to 45 s, or until they have walked 60 m towards the goal. Specials are heard before they come. Hurt players and those short of ammunition find something on their way. Standing still brings more.
 
-`pressure: { limit, rest, mix }`. `limit` is how many may hunt one player at once (14). It grows by 55 % per living friend and shrinks by a third with every restart. `rest` is a range in seconds. `mix` is a list of groups to draw from.
+`pressure: { limit, rest, mix }`. `limit` is how many may hunt one player at once (14). It grows by 55 % per living friend and shrinks by a third with every restart. `rest` is a range in seconds. `mix` is a list of groups to draw from. `every` is the pause between small groups in seconds. `mobs: false` and `specials: false` leave out crowds and announced enemies. The menu's difficulty changes `limit` by itself: 0.7 times on easy, 1.35 times on hard.
 
 `{ send: ['cavalry', 'cavalry'], from: 'gate', horn: true }` calls one group from a direction. It counts towards the limit and waits up to 20 s for room.
 
@@ -141,10 +146,15 @@ The engine saves when an act begins and at the start of a rest, never in mid-air
 ## More tools
 
 - **Empty hands:** `weapons: []`. Guns are `{ reward: 'huntingRifle', at }`.
+- **Time:** `clock: 0.6` on the mission lets 0.6 hours pass per minute of play.
 - **Places of their own:** `starts`, one per player.
 - **Work:** a prop with `work: 20` takes 20 s of holding use, by anybody, with breaks. Switched on again with `setProp`, it starts from nothing.
 - **People:** `{ person: 'lee', to: 'gate', pace: 'run' }` sends somebody any distance by a real way.
 - **Your own men:** `{ spawn: { ..., pose: 'sit', wakes: 'hurt' } }` wake together when one is hurt, with `'seen'` also when they notice a player.
+
+## Explore
+
+[explore.ts](../../content/missions/explore.ts) makes a mission without an end from an id such as `explore:hill,14.5,fog`: one act with `refill`, `cars`, `clock` and light pressure. A new area is one line there.
 
 ## For the client
 

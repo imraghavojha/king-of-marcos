@@ -11,9 +11,10 @@ import halls  # noqa: E402
 from halls import Block, Hall, cells  # noqa: E402,F401
 from kit import Arch, Facade, add, area2, mul  # noqa: E402,F401
 
-STEEL, DARKSTEEL, FRAME = "steel#8b8d8f@0.1", "steel#3b3d40@0.2", "paint#1f2224@0.1"
+STEEL, DARKSTEEL, FRAME = "paint#94979a@0", "paint#393b3e@0.1", "paint#1f2224@0.1"
 GLASS, INGLASS = "glass#7f979c", "glass#b4c6c6"
-TOPS, GREY, BLACKTOP = "planks#6f655f@0.1", "paint#5d6166@0.1", "granite#2a2b2d@0.1"
+R_ = math.sqrt(0.5)
+TOPS, GREY, BLACKTOP = "paint#756a63@0.05", "paint#5d6166@0.1", "granite#2a2b2d@0.1"
 
 
 def glaze(m, arch, sill, y, cols, rows, frame, pane, door=False, blind=0.0, solid=None):
@@ -25,7 +26,8 @@ def glaze(m, arch, sill, y, cols, rows, frame, pane, door=False, blind=0.0, soli
     inner = [(c - w + f, sill + f), (c + w - f, sill + f), (c + w - f, top - f), (c - w + f, top - f)]
     if pane == "clear" and not solid:  # nothing to see but the frame and a frosted band at eye height; the panel is still glass
         if top - sill > 2.2 and not door: [m.upright([(c - w + f, sill + 1.0), (c + w - f, sill + 1.0), (c + w - f, sill + 1.12), (c - w + f, sill + 1.12)], y - 0.045, "paint#c3d0cc@0.05", o) for o in (1, -1)]
-    else: m.upright(inner, y - 0.045, solid or pane); m.upright(inner, y - 0.047, solid or pane, -1)
+    elif solid: m.upright(inner, y - 0.045, solid); m.upright(inner, y - 0.047, solid, -1)
+    else: m.upright(inner, y - 0.045, pane)  # seen from the street only: from indoors you look out
     for i in range(1, cols):
         x = c - w + 2 * w * i / cols; b = 0.05 if door else 0.026
         m.box((x - b, y - 0.08, sill + f), (x + b, y - 0.01, top - f), frame, "z- z+")
@@ -92,7 +94,7 @@ def pieces(kit, inside, name, ring, z, thick, build, storey, over, under, kind="
     made = []
     for i, r in enumerate(cells(ring, step, holes)):
         xs, ys = [p[0] for p in r], [p[1] for p in r]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-        if x1 - x0 < 0.12 or y1 - y0 < 0.12 or abs(area2(r)) < 0.03: continue
+        if x1 - x0 < 0.03 or y1 - y0 < 0.03 or abs(area2(r)) < 0.002: continue
         square = len(r) == 4 and abs(abs(area2(r)) - (x1 - x0) * (y1 - y0)) < 1e-3
         p = kit.slab(f"{name}.{i}", x0, y0, x1, y1, z, thick, build, storey, over, under, kind=kind, outline=None if square else r, inside=not shown, edge=edge, set=set_, supports=supports)
         inside.floors.append((x0, y0, x1, y1, z, p)); made.append(p)
@@ -141,8 +143,8 @@ def flight(hall, name, foot, head, wide, storey, glass=(1, -1), landing=1.2, tre
     """A straight stair with a landing halfway, open risers, glass sides and an oak handrail: the one in Ingram's lobby."""
     b = hall.inside; d = (head[0] - foot[0], head[1] - foot[1]); l = math.hypot(*d); d = (d[0] / l, d[1] / l); zm = (foot[2] + head[2]) / 2; run = (l - landing) / 2; n = (-d[1], d[0])
     p1, p2 = (foot[0] + d[0] * run, foot[1] + d[1] * run, zm), (foot[0] + d[0] * (run + landing), foot[1] + d[1] * (run + landing), zm); w = wide / 2; posts = []
-    for i, (p, o) in enumerate(((p1, 1), (p1, -1), (p2, 1), (p2, -1))):
-        s = 0.25 if i < 2 else -0.25; x, y = p[0] + d[0] * s + n[0] * o * (w - 0.2), p[1] + d[1] * s + n[1] * o * (w - 0.2); z0 = foot[2] if base is None else base; h = zm - 0.25 - z0
+    for i, (p, o) in enumerate(((p1, 1), (p2, -1))):
+        s = 0.6 if i < 1 else -0.6; x, y = p[0] + d[0] * s + n[0] * o * (w - 0.2), p[1] + d[1] * s + n[1] * o * (w - 0.2); z0 = foot[2] if base is None else base; h = zm - 0.25 - z0
         q = hall.kit.panel(f"{name}.p{i}", "column", "steelColumn", (x, y, z0 + h / 2), 0, 0, (0.14, h, 0.14), storey if base is None else 0, supports=supports); posts.append(q.name); q.mesh((x, y, z0), True).tube((0, 0, 0), (0, 0, h), 0.07, STEEL, 10, caps=False)
     c = [(p1[0] + n[0] * w, p1[1] + n[1] * w), (p1[0] - n[0] * w, p1[1] - n[1] * w), (p2[0] - n[0] * w, p2[1] - n[1] * w), (p2[0] + n[0] * w, p2[1] + n[1] * w)]
     land = slab4(hall.kit, b, f"{name}.land", c, zm, 0.25, "slab", storey + 1, tread, "paint#cfccc4@0.1", DARKSTEEL, supports=",".join(posts))
@@ -161,8 +163,11 @@ def glass_rail(hall, name, a, b, off=0.0, storey=1, supports=None, high=1.07, se
         t0, t1 = k / cuts, (k + 1) / cuts; z = lambda t: a[2] + (b[2] - a[2]) * t; m0, m1 = z(t0), z(t1); x = (t0 + t1) / 2 - 0.5; mid = (c[0] + d[0] * l * x, c[1] + d[1] * l * x, (min(m0, m1) + max(m0, m1) + high) / 2); w = l / cuts; tall = abs(m1 - m0) + high
         p = hall.kit.panel(f"{name}.{k}", "rail", "glass", mid, math.atan2(d[1], d[0]), 0, (w, tall, 0.05), storey, supports=supports, set=set_, outline=None if abs(m1 - m0) < 0.01 else [-w / 2, m0 - mid[2], w / 2, m1 - mid[2], w / 2, m1 + high - mid[2], -w / 2, m0 + high - mid[2]])
         q = p.mesh(None, True); g = [(-w / 2 + 0.03, m0 - mid[2] + 0.1), (w / 2 - 0.03, m1 - mid[2] + 0.1), (w / 2 - 0.03, m1 - mid[2] + high - 0.1), (-w / 2 + 0.03, m0 - mid[2] + high - 0.1)]
-        for o in (1, -1): q.upright(g, 0.006 * o, "glass#8fb0ab", o)
-        q.beam((-w / 2, 0, m0 - mid[2] + high - 0.03), (w / 2, 0, m1 - mid[2] + high - 0.03), 0.05, 0.06, "planks#a8733f@0.1")
+        # Clear glass has no material here, so it shows as its clips, a frosted band and a bottom shoe.
+        lo_ = lambda t: (g[0][1] + (g[1][1] - g[0][1]) * t)
+        for o in (1, -1): q.upright([(-w / 2 + 0.03, lo_(0) + 0.38), (w / 2 - 0.03, lo_(1) + 0.38), (w / 2 - 0.03, lo_(1) + 0.52), (-w / 2 + 0.03, lo_(0) + 0.52)], 0.006 * o, "paint#b9cbc6@0.05", o)
+        q.beam((-w / 2, 0, lo_(0) - 0.05), (w / 2, 0, lo_(1) - 0.05), 0.04, 0.07, DARKSTEEL, caps=False)
+        q.beam((-w / 2, 0, m0 - mid[2] + high - 0.03), (w / 2, 0, m1 - mid[2] + high - 0.03), 0.05, 0.06, "paint#8a6a48@0.05")
         for s, zz in ((-w / 2 + 0.02, m0), (w / 2 - 0.02, m1)): q.box((s - 0.02, -0.03, zz - mid[2] - 0.05), (s + 0.02, 0.03, zz - mid[2] + high - 0.05), STEEL, "z- z+")
 
 
@@ -174,7 +179,7 @@ def hip(kit, name, points, insets, eave, out, slope, storey, over, soffit, ceili
     def corner(i, offs):
         (p, d, m), (q, e, k) = lines[i - 1], lines[i]; g, h = offs[(i - 1) % n], offs[i]; p, q = (p[0] + m[0] * g, p[1] + m[1] * g), (q[0] + k[0] * h, q[1] + k[1] * h); det = d[0] * e[1] - d[1] * e[0]
         t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / det; return (p[0] + d[0] * t, p[1] + d[1] * t)
-    low = [corner(i, [-out] * n) for i in range(n)]; top = [corner(i, insets) for i in range(n)]; rise = [(v + out) * slope for v in insets]
+    low = [corner(i, [-out if v > 0 else 0.0 for v in insets]) for i in range(n)]; top = [corner(i, insets) for i in range(n)]; rise = [(v + out) * slope for v in insets]
     for i in range(n):
         if insets[i] <= 0 or i in drop: continue
         j = (i + 1) % n; z = eave + rise[i]; o, d, m = lines[i]
@@ -186,7 +191,7 @@ def hip(kit, name, points, insets, eave, out, slope, storey, over, soffit, ceili
             for part, mat in ((clip(flat, m[0], m[1], m[0] * o[0] + m[1] * o[1]), soffit), (clip(flat, -m[0], -m[1], -(m[0] * o[0] + m[1] * o[1])), ceiling)):
                 if len(part) > 2 and mat: g.face([p.local((q[0], q[1], eave - 0.02)) for q in part], mat, dn)
             if hang: hang(p, pts, i, lines[i], eave)
-        kit.slope(f"{name}.{i}", [(*low[i], eave), (*low[j], eave), (*top[j], z), (*top[i], z)], "trussTile", storey, over, step=step, thickness=0.18, back=None, each=under)
+        kit.slope(f"{name}.{i}", [(*low[i], eave), (*low[j], eave), (*top[j], z), (*top[i], z)], "trussTile", storey, over, step=step, thickness=0.18, back="lumber#6b533b", each=under)
         prev = (i - 1) % n
         if insets[prev] > 0 and prev not in drop and abs(rise[prev] - rise[i]) > 0.05:  # two depths meet at this hip: close the gap
             near = next(p for p in reversed(kit.panels) if p.name.startswith(f"{name}.{i}.")); g = near.mesh(None); tri = [near.local(q) for q in ((*low[i], eave), (*top[i], eave + rise[i]), (*top[i], eave + rise[prev]))]

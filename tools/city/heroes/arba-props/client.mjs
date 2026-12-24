@@ -124,21 +124,40 @@ export async function installProps(ctx, panels) {
     markStatic(c.mesh);
   }
 
-  const seen = (c, eye) => {
+  /** Where the eye is in each block: outdoors, or on a storey, and in which home. */
+  function locate(eye) {
+    const spots = {};
+    for (const site of Object.values(sites)) if (slugs.includes(site.slug)) {
+      const [ox, oy, oz] = site.origin, dx = eye.x - ox, dz = eye.z - oz, k = Math.cos(site.yaw), q = Math.sin(site.yaw), x = dx * k - dz * q, y = -(dx * q + dz * k), h = eye.y - oy;
+      const [x0, y0, x1, y1] = site.outline, inside = x > x0 && x < x1 && y > y0 && y < y1 && h > -0.5 && h < site.top && !(Math.abs(x) < 9.2 && Math.abs(y) < 8);
+      const storey = Math.floor((h + 0.3) / 3.25), within = (r) => r.bounds && Math.abs(r.floor - oy - storey * 3.25) < 0.5 && x > r.bounds[0] && x < r.bounds[2] && y > r.bounds[1] && y < r.bounds[3];
+      spots[site.slug] = { inside, floor: oy + storey * 3.25, flat: inside ? Object.values(site.rooms).find(within)?.flat : undefined };
+    }
+    return spots;
+  }
+  const opened = new Set();
+  const seen = (c, eye, spots) => {
     if (c.set && hidden.has(c.set)) return false;
-    // A room indoors is only drawn from its own storey, or from outside through its windows.
-    if (c.room && Math.abs(eye.y - 1.6 - c.room.floor) > (c.room.windows ? 14 : 3)) return false;
-    return c.box.distanceToPoint(eye) < reach[c.depth] * (c.room?.near ?? 1) * (c.near ? 1.12 : 1);
+    const r = c.room, d = c.box.distanceToPoint(eye), limit = reach[c.depth] * (r?.near ?? 1) * (c.near ? 1.12 : 1);
+    if (!r) return d < limit;
+    const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
+    if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
+    if (spot.inside) {
+      if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));
+      // Stairs show the floors above and below. From inside a home the way out shows only through its door.
+      return r.windows ? Math.abs(eye.y - 1.6 - r.floor) < 4.6 && d < (spot.flat ? Math.min(limit, 16) : limit) : same && d < (spot.flat ? Math.min(limit, 18) : limit);
+    }
+    return Boolean(r.windows) && d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
   };
   const api = {
     cells, library,
     /** True once everything in reach is standing. */
     settled: false,
     update() {
-      const eye = ctx.camera.position;
+      const eye = ctx.camera.position, spots = locate(eye);
       let waiting = null, best = Infinity;
       for (const c of cells) {
-        c.near = seen(c, eye);
+        c.near = seen(c, eye, spots);
         if (c.mesh) c.mesh.visible = c.near;
         else if (c.near) { const d = c.box.distanceToPoint(eye) + c.depth * 3; if (d < best) { best = d; waiting = c; } }
       }
@@ -150,12 +169,18 @@ export async function installProps(ctx, panels) {
     /** Whatever stood on a panel or hung from it goes with the panel. */
     break(slug, panel) {
       broken.add(`${slug}:${panel}`);
+      // What stood behind a broken wall, door or window can be seen from now on.
+      const at = new THREE.Vector3();
+      for (const c of cells) if (c.slug === slug) for (const i of c.items) if (i.panel === panel) {
+        at.setFromMatrixPosition(i.pose);
+        for (const o of cells) if (o.slug === slug && o.room && Math.abs(o.room.floor - c.room.floor) < 1 && o.box.distanceToPoint(at) < 0.6) opened.add(o.key);
+      }
       for (const c of cells) if (c.slug === slug && c.mesh) for (const i of c.items) if (i.panel === panel) {
         const index = c.mesh.geometry.index;
         for (const [s, n] of i.ranges) if (n) { index.array.fill(0, s, s + n); index.addUpdateRange(s, n); index.needsUpdate = true; }
       }
     },
-    reset() { if (!broken.size) return; broken.clear(); for (const c of cells) if (c.mesh) { ctx.scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } },
+    reset() { if (!broken.size) return; broken.clear(); opened.clear(); for (const c of cells) if (c.mesh) { ctx.scene.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh = null; } },
     /** What is standing now, for reports. */
     count() { const on = cells.filter((c) => c.mesh?.visible); return { rooms: on.length, draws: on.reduce((n, c) => n + Math.max(1, c.mesh.geometry.groups.length), 0), triangles: on.reduce((n, c) => n + c.mesh.geometry.index.count / 3, 0), textureMB: Math.round(maps.reduce((n, m) => n + (m.mipmaps?.length ? m.mipmaps.reduce((s, l) => s + (l.data?.byteLength ?? 0), 0) : 0), 0) / 1e5) / 10 }; },
     dispose() { for (const c of cells) if (c.mesh) { ctx.scene.remove(c.mesh); c.mesh.geometry.dispose(); } for (const m of [...maps, ...looks]) m.dispose(); },

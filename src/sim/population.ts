@@ -3,6 +3,8 @@ import type { Area, Contingent, Group, TrucePose } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { hidden, hunters, limitOf } from './director.ts';
+import { close, open } from './slots.ts';
+import { appoint } from './officers.ts';
 import { inside } from './region.ts';
 import { pose, poses } from './roles.ts';
 import { anim, type State } from './state.ts';
@@ -152,12 +154,14 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
 }
 /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
 export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent) {
-  const v = g.s.army.view,
-    spots = ranks(g, square, units.length, false, true);
-  if (spots.length < units.length * 0.7 || v.count + units.length > v.id.length) return false;
-  const first = v.count;
-  units.slice(0, spots.length).forEach((unit, i) => spawn(g, { unit, contingent, group, at: spots[i], fixed: true, pose: 'patrol' }));
-  enlist(g, first, g.s.step, { going: 'march', hired: true });
+  const spots = ranks(g, square, units.length, false, true);
+  const come = units.slice(0, spots.length),
+    first = spots.length < units.length * 0.7 ? -1 : open(g, come);
+  if (first < 0) return false;
+  come.forEach((unit, i) => spawn(g, { unit, contingent, group, at: spots[i], fixed: true, pose: 'patrol' }));
+  close(g);
+  appoint(g, first, come.length);
+  enlist(g, first, g.s.step, { going: 'march', hired: true, count: come.length });
   return true;
 }
 
@@ -234,7 +238,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
     exact = typeof group.at === 'object',
     list = squares(g, act, group.at),
     v = s.army.view;
-  if (!count || !list.length || v.count + count > v.id.length) return true;
+  if (!count || !list.length) return true;
   let taken = 0;
   for (let k = s.step; k < act; k++) taken |= 1 << k;
   for (let t = 0; t < (exact ? 1 : tries); t++) {
@@ -252,9 +256,10 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
       for (const at of spots) g.runtime.act({ person: name + '/' + s.people.length, kind: 'prisoner', at });
       return true;
     }
-    const first = v.count,
-      yaw = group.yaw ?? chance(g) * Math.PI * 2,
-      units = group.units ?? habit.units;
+    const yaw = group.yaw ?? chance(g) * Math.PI * 2,
+      units = group.units ?? habit.units,
+      first = open(g, spots.map((_, i) => units[i % units.length]));
+    if (first < 0) return true;
     spots.forEach((at, i) =>
       spawn(g, {
         unit: units[i % units.length],
@@ -266,9 +271,12 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
         yaw: group.kind === 'camp' ? Math.atan2(at[0] - land.x[square], at[2] - land.z[square]) : yaw,
       }),
     );
-    if (group.calm) s.army.calm.fill(1, first, v.count);
+    close(g);
+    appoint(g, first, spots.length);
+    if (group.calm) s.army.calm.fill(1, first, first + spots.length);
     const walks = group.kind === 'patrol' && (group.pose ?? 'patrol') === 'patrol';
     enlist(g, first, act, {
+      count: spots.length,
       calm: !!group.calm,
       ...(walks && {
         going: 'walk' as const,
@@ -281,7 +289,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
     if (group.kind === 'camp') {
       // An army on the march has something worth taking.
       const luck = chance(g);
-      if (luck < 0.6) s.pickups.push({ reward: luck < 0.4 ? 'ammo' : 'heal', position: land.point(square) });
+      if (luck < 0.6 && s.pickups.length < 60) s.pickups.push({ reward: luck < 0.4 ? 'ammo' : 'heal', position: land.point(square) });
     }
     return true;
   }
@@ -311,6 +319,28 @@ function fill(g: Game, act: number) {
       count: members(group.count, habits[group.kind].count, crew),
       filler: true,
     });
+  }
+}
+/** Endless acts: streets the players have cleared fill up again, far away and out of sight. */
+function refill(g: Game) {
+  const { land, s } = g,
+    { pending } = s.acts,
+    list = land.of[s.step];
+  if (s.time < s.acts.nextRefill || pending.length > 12) return;
+  s.acts.nextRefill = s.time + 45;
+  for (let t = 0; t < 8; t++) {
+    const i = pick(g, list);
+    if (away(g, land.x[i], land.z[i]) < 70 || crowded(g, i, AIR * 1.15)) continue;
+    const options = fillers[land.kind(i)],
+      group = pick(g, options);
+    pending.push({
+      act: s.step,
+      name: g.mission.acts![s.step].id + '/street',
+      group: { ...group, at: land.point(i) },
+      count: members(group.count, habits[group.kind].count, s.players.length),
+      filler: true,
+    });
+    return;
   }
 }
 /** At load everything at once. Later one group per tick, so that no tick is a long one. */
@@ -456,16 +486,47 @@ export function along(way: number[], metres: number) {
   }
   return false;
 }
+/** Men of one group who wait, or walk back to their line, make room for each other. */
+function apart(g: Game, q: Squad) {
+  const a = g.s.army,
+    v = a.view,
+    w = g.world;
+  for (let i = q.first; i < q.first + q.count; i++) {
+    if (a.hp[i] <= 0 || !v.pose[i]) continue;
+    for (let j = q.first; j < i; j++) {
+      if (a.hp[j] <= 0 || !v.pose[j] || Math.abs(v.y[i] - v.y[j]) > 0.8) continue;
+      const dx = v.x[i] - v.x[j],
+        dz = v.z[i] - v.z[j],
+        d = Math.hypot(dx, dz);
+      if (d > 0.62) continue;
+      // Exactly on top of each other there is no direction. Any will do, but not the same for everybody.
+      const angle = d > 0.02 ? Math.atan2(dx, dz) : i * 2.4,
+        step = 0.07,
+        x = v.x[i] + Math.sin(angle) * step,
+        z = v.z[i] + Math.cos(angle) * step,
+        y = w.groundHeight(x, z, v.y[i] + 0.4);
+      if (Math.abs(y - v.y[i]) > 0.35 || w.blocked(x, y, z, 0.28, 1.66)) continue;
+      v.x[i] = x;
+      v.y[i] = y;
+      v.z[i] = z;
+    }
+  }
+}
 function walk(g: Game, q: Squad, lead: number, ticks: number) {
   const s = g.s,
     a = s.army,
     v = a.view,
-    hunting = q.going === 'march';
+    hunting = q.going === 'march',
+    // Written by wits.ts, once that exists: how sure each man is that something is wrong.
+    { wits } = a as { wits?: Uint8Array };
   let up = false;
+  if ((s.time + q.first) % 3 === 0 && away(g, v.x[lead], v.z[lead]) < 60) apart(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
     if (a.hp[i] <= 0) continue;
     // Something made him jerk. The others stop too, look, and go on.
     if (a.startle[i] || a.flinch[i]) q.pause = s.time + (hunting ? 8 : 75);
+    // One of them looks up. The others wait and see what he has seen.
+    if (!hunting && wits && wits[i] >= 25) q.pause = Math.max(q.pause, s.time + 15);
     if (v.pose[i] && v.pose[i] !== WALKING) up = true;
   }
   if (s.time < q.pause) return;
@@ -733,6 +794,7 @@ export function watch(g: Game) {
     { squads } = s.acts;
   // Quickly while an act fills up. Those left over wait for somebody to look away.
   if (s.time - s.since < 150 || s.time % 6 === 0) populate(g, 8, 1);
+  if (g.mission.acts![s.step]?.refill && s.director.enabled) refill(g);
   if (s.time % 20 === 0) summon(g);
   // More men than the director would send do not join a fight on sight, only at arm's length.
   const full = hunters(g) >= Math.max(6, limitOf(g) * 1.4);
@@ -785,6 +847,8 @@ export function watch(g: Game) {
           break;
         }
       }
+      // With wits.ts every man notices for himself. Hunters know already.
+      if ('wits' in a && !q.hired) continue;
       if (!check || d > (full && !q.hired ? 9 : p.stance === 'crouch' && !q.hired ? reach * 0.55 : reach)) continue;
       const ahead = -dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i]) > d * 0.2;
       if (d > 3 && !ahead && !q.hired) continue;

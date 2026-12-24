@@ -45,6 +45,13 @@ export class Lab {
   inside: Inside | null = null;
   frames: { every: number; cpu: number }[] = [];
   events: { tick: number; event: SimEvent }[] = [];
+  /** Set by tools/lab/film.ts: no lab on the picture, and time stands still until the camera is running. */
+  readonly filming: boolean;
+  /** The step at which a film stops. */
+  until = Infinity;
+  /** One row for each picture shown while filming: when, step, ms since the last, main thread ms, camera (3), yaw, pitch, player hidden, lens in a wall, scene. */
+  readonly film: number[][] = [];
+  get build() { return BUILD; }
   readonly toggles = { god: false, ammo: false, freeze: false };
   private ui: HTMLElement;
   private worker!: Worker;
@@ -57,7 +64,7 @@ export class Lab {
   private note: HTMLElement;
 
   constructor(params: URLSearchParams, ui: HTMLElement, replay: Recording | null) {
-    this.params = params; this.ui = ui; this.replay = replay;
+    this.params = params; this.ui = ui; this.replay = replay; this.filming = params.has('film');
     this.note = document.createElement('div');
     this.note.className = 'lab-say';
     this.note.textContent = 'Loading';
@@ -143,6 +150,7 @@ export class Lab {
   frame(frame: InputFrame): InputFrame {
     const { tape } = this;
     this.tick++;
+    if (this.tick >= this.until) this.speed = 0;
     if (tape && this.tick <= tape.length) {
       const f = { ...tape.frame(this.tick - 1, 0), seq: frame.seq };
       if (this.tick === tape.length) this.finished();
@@ -171,13 +179,41 @@ export class Lab {
     if (this.wantPicture) { this.wantPicture(picture(this.game!.ctx.renderer.domElement as HTMLCanvasElement)); this.wantPicture = null; }
     this.frames.push({ every, cpu });
     if (this.frames.length > 900) this.frames.splice(0, 300);
+    if (this.filming) this.film.push([performance.now(), this.tick, every, cpu, ...this.witness()]);
     this.panel?.draw();
+  }
+  /** Siege engines are soldiers to the simulation, so no wall stops the camera there. Rough boxes: trebuchet, ballista, ram, tower, mantlet. */
+  private behindEngine(eye: number[], d: number[], far: number): boolean {
+    const v = this.game!.ctx.snapshot!.soldiers, SIZE = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2, 7, 2.2], [1.1, 2.1, 0.3]];
+    for (let i = 0; i < v.count; i++) {
+      const kind = v.engine?.[i];
+      if (!kind || (v.x[i] - eye[0]) ** 2 + (v.z[i] - eye[2]) ** 2 > 200) continue;
+      const [w, h, l] = SIZE[kind - 1], c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]);
+      for (let t = 0; t <= far - 0.4; t += 0.15) { const x = eye[0] + (d[0] * t) / far - v.x[i], y = eye[1] + (d[1] * t) / far - v.y[i], z = eye[2] + (d[2] * t) / far - v.z[i]; if (y > 0.3 && y < h && Math.abs(x * c - z * s) < w && Math.abs(x * s + z * c) < l) return true; }
+    }
+    return false;
+  }
+  /** Where the lens is, and whether it can see the player. */
+  private witness(): number[] {
+    const { ctx } = this.game!, { x, y, z } = ctx.camera.position, me = ctx.local, world = this.level?.world, scene = ctx.film?.active ? 1 : 0;
+    let hidden = 0;
+    if (me && me.state.vehicle === null && !scene) {
+      hidden = 1;
+      // Head, chest and hip. One of them in sight is enough.
+      for (const up of [1.55, 1.15, 0.8]) {
+        const d = [me.position[0] - x, me.position[1] + up - y, me.position[2] - z], far = Math.hypot(...d) || 1, hit = ctx.world.raycast([x, y, z], [d[0] / far, d[1] / far, d[2] / far], far);
+        if ((!hit || hit.distance > far - 0.35) && !this.behindEngine([x, y, z], d, far)) hidden = 0;
+      }
+    }
+    return [x, y, z, me?.yaw ?? 0, me?.pitch ?? 0, hidden, world?.blocked(x, y - 0.05, z, 0.03, 0.1) ? 1 : 0, scene];
   }
 
   /** The game is ready. A person starts it with a click, a recording starts by itself. */
   start(game: Running) {
     this.game = game;
     this.panel = new Panel(this, this.ui);
+    Object.assign(window, { __lab: this });
+    if (this.filming) { this.speed = 0; this.say(''); return; }
     window.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;
       this.fly.keys.add(e.code);
@@ -247,6 +283,7 @@ export class Lab {
   }
   private finished() {
     this.speed = 0;
+    if (this.filming) return;
     // The last answer from the worker says whether it matched all the way.
     setTimeout(() => { this.say(this.apart === null ? 'The moment. Identical to the recording.' : `Different from the recording since ${(this.apart / 30).toFixed(0)} s.${this.replay!.build === BUILD ? '' : ' It was made on another build.'}`); this.panel?.refresh(); }, 120);
   }

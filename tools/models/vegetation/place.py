@@ -38,7 +38,10 @@ im, d = canvas(); im_b, db = canvas(); im_w, dw = canvas()
 for r in roads:
     if r['tunnel'] or r['class'] in ('footway', 'steps', 'path', 'cycleway', 'rail'): continue
     d.line(pts([(p[0], p[2]) for p in r['points']]), fill=255, width=max(1, round(r['width'] * SS)), joint='curve')
+# Torn down since the survey: the city's own list of corrections.
+GONE = set(json.loads((Path(__file__).parents[2] / 'city/buildings/overrides.json').read_text())['remove'])
 for b in buildings:
+    b['underground'] = b['underground'] or b['id'] in GONE
     if not b['underground']: fill(db, b['footprint'])
 for p in water['polygons']: fill(dw, p['polygon'])
 im_wood, dwd = canvas(); im_turf, dt = canvas(); im_g, dg = canvas()

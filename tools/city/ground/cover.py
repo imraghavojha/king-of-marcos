@@ -24,8 +24,16 @@ def polygon(record):
     p=record['polygon'] if 'polygon' in record else record['footprint']
     return sh.Polygon(p[0],p[1:]).buffer(0)
 
+corrections=Path('tools/city/buildings/overrides.json')
+
 def load(key):
-    return json.loads((geo/(key+'.json')).read_bytes())
+    records=json.loads((geo/(key+'.json')).read_bytes())
+    if key=='buildings':
+        # Torn down since the survey. What the photograph shows there is the
+        # ground, not a roof.
+        gone=set(json.loads(corrections.read_bytes())['remove'])
+        for b in records:b['underground']=b['underground'] or b['id'] in gone
+    return records
 
 def classify():
     data=np.load(raw,mmap_mode='r',allow_pickle=False)
@@ -112,7 +120,7 @@ def source():
     # No cached labels are shipped. Reuse the local intermediate until a
     # contributing file changes, like the other survey steps.
     cache=Path('refs/shots/terrain/v4/cover.npy')
-    dependencies=[raw,Path(__file__),*(geo/(x+'.json') for x in ('trees','buildings','water','ortho/index'))]
+    dependencies=[raw,Path(__file__),corrections,*(geo/(x+'.json') for x in ('trees','buildings','water','ortho/index'))]
     if cache.exists() and cache.stat().st_mtime>max(p.stat().st_mtime for p in dependencies):
         return np.load(cache,mmap_mode='r',allow_pickle=False)
     cache.parent.mkdir(parents=True,exist_ok=True)

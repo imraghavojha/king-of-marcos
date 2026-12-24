@@ -6,8 +6,8 @@ import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 /** The four who play the party, in the party's clothes. The same five colours hang on the rail in the dressing room. */
 const CAST = ['owner', 'roommate', 'student', 'prisoner'];
 const FOOT = 0xffb964, GOLD = 0xffcf8a, WHITE = 0xf4fbff, FIRE = 0xff8a36;
-/** The bill on the west bridge, on the rail, turned to whoever comes from the bank. */
-export const BILL: Vec3 = [94.6, -33.62, 268.9];
+/** The bill on the west bridge, nailed to the third pier, turned to whoever comes from the bank. */
+export const BILL: Vec3 = [93.7, -33.5, 269.2];
 export const onStageNow = (f: Frame) => f.is('queue', 'play') && !f.has('play/stops');
 
 /** Seat and heading of the bus that carries people home. */
@@ -33,8 +33,8 @@ function theFour(f: Frame) {
       note.pitch = 1.56 * drop * drop;
       note.fall = drop;
       note.position = f.at(note.position, 0, 0.12 * drop);
-    } else if (bus && person.mode === 'wait' && f.is('bridge', 'page')) {
-      note.position = bus.at(i % 2 ? 0.93 : -0.93, 0.63, -2.1 + 0.82 * (i >> 1));
+    } else if (bus && person.mode === 'wait' && f.is('bridge', 'page', 'complete')) {
+      note.position = bus.at(i % 2 ? 0.93 : -0.93, 0.63, -2.26 + 0.82 * (i >> 1));
       note.pose = 'sit';
       note.yaw = bus.yaw;
     }
@@ -42,20 +42,19 @@ function theFour(f: Frame) {
   const driver = f.notes.find((n) => n.key === 'person:driver');
   if (!driver) return;
   driver.role = 'mechanic';
-  if (bus && f.is('page')) { driver.position = bus.at(-0.78, 0.6, -4.55); driver.pose = 'sit'; driver.yaw = bus.yaw; }
+  if (bus && f.is('page', 'complete')) { driver.position = bus.at(-0.78, 0.6, -4.55); driver.pose = 'sit'; driver.yaw = bus.yaw; }
   else if (f.is('bridge')) driver.pose = 'wave';
 }
 
 /** Lit from in front and below by a row of footlights, and by nothing else: what is not on the stage is velvet black. */
 function theStage(f: Frame, yaw: number) {
   const playing = onStageNow(f);
-  for (let i = 0; i < 9; i++) f.lamp('foot' + i, stagePoint((i - 4) * 1.05, 5.15), true, 0);
   for (const u of [-3.4, 0, 3.4]) f.light('footlight' + u, stagePoint(u, 4.7, 0.42), 640, 6.5, FOOT);
   f.put('readerStand', 'lecternStand', 'lectern', { yaw });
   f.put('script', 'paper', stagePoint(0, 0.49, 1.135), { yaw, pitch: -1.23 });
   if (playing) {
     const lead = f.s.people?.find((p) => p.id.startsWith('cast') && p.mode === 'wait')?.position;
-    if (lead) { f.light('cast', f.at(lead, 0, 2.7), 1500, 5.5, 0xfff0d8); f.light('castFloor', f.at(lead, 0, 0.9), 220, 3, 0xffe2b8); }
+    if (lead) { f.light('cast', f.at(lead, 0, 2.7), 1000, 5.5, 0xfff0d8); f.light('castFloor', f.at(lead, 0, 0.9), 220, 3, 0xffe2b8); }
     f.light('reader', stagePoint(0.93, 1.31, 2.3), 760, 4.5, 0xffbf78);
     for (const u of [-1, 1]) f.light('wing' + u, stagePoint(3.6 * u, -1.8, 2.5), 460, 5, u > 0 ? 0x8dbbff : 0xff8b57);
   }
@@ -64,7 +63,7 @@ function theStage(f: Frame, yaw: number) {
   const i = boss(f.s, 'herald'), a = f.s.soldiers;
   if (i < 0) return;
   const him: Vec3 = [a.x[i], a.y[i] + 1.28, a.z[i]];
-  if (!playing) f.light('him', f.at(him, 0, 1.6), 1100, 4.2, 0xffd9a0);
+  if (!playing) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
   if (f.recent('herald/staff', 0.61)) f.put('swing', 'staff', him, { yaw: a.yaw[i] + 10.3 * f.age('herald/staff') });
   if (f.recent('herald/parry', 0.42)) f.put('strike', 'flash', him, { size: 0.34 });
   // Down on one knee in his own dust: the four seconds after a machine has got him.
@@ -110,7 +109,7 @@ function theMachines(f: Frame, yaw: number) {
   }
   // His light. It settles, turns red, and lets go of a weight.
   const lit = f.s.props?.find((p) => p.id === 'spot' && p.active)?.position, called = f.s.props?.find((p) => p.id === 'weight')?.position;
-  if (lit) f.light('hunt', f.at(lit, 0, 1.9), 900, 3.6, WHITE);
+  if (lit) f.light('hunt', f.at(lit, 0, 2.1), 420, 3.6, WHITE);
   if (called && f.active('weight')) {
     const t = clamp(f.age('weight/call') / 1.35), drop = clamp((t - 0.45) / 0.55), high = 7.4 * (1 - drop * drop);
     f.put('weight', 'crate', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), high), { size: 1.5, yaw: 0.4, roll: 0.1 * Math.sin(f.t * 13) });
@@ -131,10 +130,12 @@ function theIsland(f: Frame) {
     f.put('stake' + i, 'post', p, { ground: true });
     f.lamp('torch' + i, f.at(p, 0, 1.36), true, i % 4 === 1 || i % 4 === 2 ? 250 * flicker(i) : 0);
   }
-  f.put('bill', 'playbill', BILL, { yaw: turn + Math.PI + 0.14 * Math.sin(f.t * 1.7), size: 1.25 });
-  f.light('billLight', f.at(BILL, -0.5, 0.65, 0.2), 130 * flicker(4), 2.6, GOLD);
+  f.put('bill', 'playbill', BILL, { yaw: turn + 0.05 * Math.sin(f.t * 1.7), size: 1.25 });
+  f.light('billLight', f.at(BILL, -0.7, 0.5, -0.5), 24 * flicker(4), 2.6, GOLD);
   // One warm door on every side.
   for (const [n, door] of (['westDoor', 'northDoor', 'eastDoor', 'southDoor'] as const).entries()) f.light(door + 'Lamp', f.at(door, 0, 2.5), 1300 * flicker(n + 7), 7.5, FOOT);
+  // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
+  for (const [n, [x, z]] of [[136.1, 232.6], [126.3, 242.1], [122.4, 270.9], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [159.3, 285.8], [161.4, 235.5], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.
   f.put('rail', 'coats', f.at('dressingA', 0, 0, 0.9), { yaw: 0 });
   f.put('vanity', 'table', f.at('dressingB', -1.2, 0, -1.2), { yaw: 0.145 });
@@ -150,32 +151,30 @@ function theBus(f: Frame) {
     f.light('head' + s, bus.at(s * 0.94, 0.91, -5.8), called ? 950 : 0, 15, 0xffe5c2);
     f.light('hazard' + s, bus.at(s * 1.1, 1, 5.3), f.is('page') ? 150 : called && blink ? 700 : 0, 7, f.is('page') ? 0xff3322 : 0xff9a20);
   }
-  f.light('busStrip', bus.at(0, 2.45, -2.2), f.is('page') ? 170 : called ? 480 : 120, 5, 0xffe2b4);
+  f.light('busStrip', bus.at(0, 2.45, -2.2), f.is('page') ? 85 : called ? 480 : 120, 5, 0xffe2b4);
   if (f.is('page')) {
     // She has the script on her knees, and turns the last leaf.
-    const turned = clamp((f.elapsed - 6.2) / 0.9), page = bus.at(0.93, 1.27, -2.5);
+    const turned = clamp((f.elapsed - 6.2) / 0.9), page = bus.at(0.93, 1.27, -2.72);
     f.put('page', 'lastPage', page, { yaw: bus.yaw + Math.PI, pitch: -0.62, size: 0.72 });
     if (turned < 1) f.put('leaf', 'paper', f.at(page, 0, 0.02), { yaw: bus.yaw + Math.PI, pitch: -0.62, roll: 2.7 * turned });
-    f.light('pageLight', bus.at(0.5, 2.0, -2.6), 90, 1.8, GOLD);
+    f.light('pageLight', bus.at(0.5, 2.0, -2.8), 60, 1.8, GOLD);
     const reader = f.notes.find((n) => n.key === 'person:cast1');
-    if (reader) { reader.leftHand = bus.at(0.79, 1.24, -2.44); reader.rightHand = bus.at(1.07, 1.24, -2.44); }
+    if (reader) { reader.leftHand = bus.at(0.79, 1.24, -2.66); reader.rightHand = bus.at(1.07, 1.24, -2.66); }
   }
 }
 
 /** The torches fell when he was hit the second time. By the time you are on the bridge the whole house is burning. */
-function theFire(f: Frame, yaw: number) {
-  const inside = f.has('house/torches') || f.is('bridge', 'page');
-  if (!inside) return;
-  const grown = f.is('page') ? 1 : f.is('bridge') ? 0.45 + 0.55 * clamp(f.elapsed / 50) : 0.3 * clamp(f.age('house/torches') / 20), lick = (n: number) => 0.8 + 0.3 * Math.sin(f.t * 8.3 + n * 1.9) + 0.14 * Math.sin(f.t * 19 + n * 4.1);
-  for (let i = 0; i < 9; i++) { const u = (i % 2 ? 1 : -1) * (4.3 + 0.34 * i), v = -3.4 + 0.86 * i; f.put('burn' + i, 'flame', stagePoint(u, v, 0.3 + 0.8 * grown * lick(i)), { yaw, size: (2 + 8 * grown) * lick(i) }); }
-  for (const s of [-1, 1]) f.light('burning' + s, stagePoint(5.2 * s, 0, 1.8), 2600 * grown * lick(s + 2), 10, FIRE);
+function theFire(f: Frame) {
+  if (!f.has('house/torches') && !f.is('bridge', 'page')) return;
+  const grown = f.is('page') ? 1 : f.is('bridge') ? 0.5 + 0.5 * clamp(f.elapsed / 45) : 0.3 * clamp(f.age('house/torches') / 20), lick = (n: number) => 0.85 + 0.2 * Math.sin(f.t * 8.3 + n * 1.9) + 0.1 * Math.sin(f.t * 19 + n * 4.1);
+  // Along both edges of the stage, never in the middle of it: this is where somebody still has to fight.
+  // Eight fires in all is what the low tier can carry.
+  for (let i = 0; i < (f.is('bridge', 'page') ? 3 : 6); i++) f.put('burn' + i, 'blaze', stagePoint((i % 2 ? 1 : -1) * (5.3 + 0.2 * i), -3.6 + 1.3 * i, 0.05), { size: 0.35 + 1.5 * grown });
+  for (const s of [-1, 1]) f.light('burning' + s, stagePoint(5.2 * s, 0, 1.8), 1500 * grown * lick(s + 2), 9, FIRE);
   if (!f.is('bridge', 'page')) return;
-  // Seen from the water: fire in the doors, and out through the roof.
-  for (const [n, at] of ([[134, -26.2, 256], [141, -25.2, 252], [149, -24.8, 262], [156, -25.6, 257], [146, -24.6, 256]] as Vec3[]).entries()) {
-    f.put('roof' + n, 'flame', f.at(at, 0, 1.6 * grown * lick(n)), { size: 26 * grown * lick(n) });
-    f.put('smoke' + n, 'dust', f.at(at, 0.6 * Math.sin(f.t + n), 4 + ((f.t * 1.7 + n * 1.3) % 5)), { size: 7 * grown });
-  }
-  for (const s of [-1, 1]) f.light('roofFire' + s, [147 + 9 * s, -23.4, 257], 14000 * grown * lick(s + 5), 38, FIRE);
+  // Seen from the water: out through the roof, and in the doors.
+  for (const [n, at] of ([[134.5, -26.2, 256], [141, -25.2, 268], [149, -22.2, 262], [157, -25.6, 266], [127.4, -29.4, 262]] as Vec3[]).entries()) f.put('roof' + n, 'blaze', at, { size: (1.2 + 0.5 * (n % 3)) * 2 * grown });
+  for (const s of [-1, 1]) f.light('roofFire' + s, [147 + 11 * s, -21.4, 266], 9000 * grown * lick(s + 5), 40, FIRE);
 }
 
 export const performance: Score = (f) => {
@@ -183,7 +182,7 @@ export const performance: Score = (f) => {
   theIsland(f);
   theBus(f);
   theFour(f);
-  theFire(f, yaw);
+  theFire(f);
   if (f.is('page', 'complete')) return;
   theStage(f, yaw);
   theMachines(f, yaw);

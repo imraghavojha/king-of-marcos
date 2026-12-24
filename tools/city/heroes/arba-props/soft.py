@@ -81,7 +81,7 @@ def duvet_thrown(k):
 @piece
 def duvet_made(k):
     k.sharp = 80
-    v, f = grid(1.62, 1.62, 0.05)
+    v, f = grid(1.95, 1.78, 0.052)
     raised = [(x, y, 0.03 * math.sin(x * 7 + y * 3) + 0.03 * math.sin(y * 8 - x * 2) + (0.05 if y < -0.66 else 0)) for x, y, _ in v]
     me = cloth(raised, f, at(0, 1.27, 0.64), [bed_solid(), ((-2, -1, -0.2), (2, 3, 0))], frames=40, stiff=1.4, uvs=v, seed=9, gap=0.012)
     k.mesh(me, "poplin#ffffff*")

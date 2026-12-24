@@ -5,6 +5,7 @@ import type { World } from '../../src/sim/world.ts';
 import { actOf, goalOf, placesAhead } from '../../src/lab/adapter.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import type { PlayerState } from '../../src/shared/types.ts';
+import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { route } from './route.ts';
 
 const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
@@ -38,7 +39,9 @@ export type Name = (typeof PLAYERS)[number];
 export const AMBITIOUS: Name[] = ['backtracker', 'speedrunner', 'pacifist', 'pair', 'trespasser'];
 
 /** Legs, eyes and hands that all of them share. */
-class Body {
+export class Body {
+  /** Cuts corners like a person instead of following the squares of the plan. */
+  smooth = false;
   readonly w: World;
   private seed: number;
   points: Vec3[] = [];
@@ -89,11 +92,32 @@ class Body {
       this.points = found.points; this.at = 1; this.planned = t; this.to = [...to];
     }
     while (this.at < this.points.length && flat(p, this.points[this.at]) < 0.42 && Math.abs(p[1] - this.points[this.at][1]) < 1.6) this.at++;
-    const next = this.points[Math.min(this.at, this.points.length - 1)] ?? to;
+    let next = this.points[Math.min(this.at, this.points.length - 1)] ?? to;
+    if (this.smooth) for (let k = Math.min(this.at + 11, this.points.length - 1); k > this.at; k--) {
+      const q = this.points[k];
+      if (Math.abs(q[1] - p[1]) < 0.35 && this.straight(p, q)) { next = q; this.at = k; break; }
+    }
     this.walk(f, s, i, bearing(p, next), run);
     // Up a ledge: face it and jump.
     if (next[1] > p[1] + 0.45 && flat(p, next) < 1.6 && t % 8 === 0) f.buttons |= B.jump;
     return left;
+  }
+  /** Can the legs go straight there? */
+  straight(p: Vec3, q: Vec3) {
+    const far = flat(p, q), n = Math.ceil(far / 0.4);
+    let foot = p[1];
+    for (let k = 1; k <= n; k++) {
+      const x = p[0] + ((q[0] - p[0]) * k) / n, z = p[2] + ((q[2] - p[2]) * k) / n, y = this.w.groundHeight(x, z, foot + 0.39);
+      if (y < foot - 0.6 || this.w.blocked(x, y, z, 0.36, 1.72)) return false;
+      foot = y;
+    }
+    return true;
+  }
+  /** The way the plan goes, some metres on. */
+  onward(p: Vec3, metres: number): Vec3 | null {
+    let last = p, left = metres;
+    for (let k = this.at; k < this.points.length; k++) { const q = this.points[k]; left -= Math.hypot(q[0] - last[0], q[2] - last[2]); last = q; if (left <= 0) break; }
+    return last === p ? null : last;
   }
   enemy(s: Snapshot, i: number, far: number) {
     const v = s.soldiers, p = s.players[i].position;
@@ -281,13 +305,14 @@ function trespasser(g: Game, seed: number): Bot & { readonly target: string } {
 }
 
 /** Does what a player who wants to finish would do with what can be seen: go to the goal, use what offers itself, fight, look around. */
-export function seeker(g: Game, seed: number, { fight = true, rush = false } = {}): Bot & { readonly idle: number; rest(): void } {
-  const bodies = [0, 1, 2, 3].map((i) => new Body(g.world, seed + 101 * i)), tried = new Map<string, number>();
+export function seeker(g: Game, seed: number, { fight = true, rush = false, smooth = false } = {}): Bot & { readonly idle: number; rest(): void; readonly body: Body } {
+  const bodies = [0, 1, 2, 3].map((i) => { const b = new Body(g.world, seed + 101 * i); b.smooth = smooth; return b; }), tried = new Map<string, number>();
   let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drive = { at: [0, 0, 0] as Vec3, since: 0 };
   return {
     /** Ticks spent at the goal with nothing left to do. */
     get idle() { return idle; },
     rest() { idle++; },
+    body: bodies[0],
     play(s, i) {
       const body = bodies[i], p = s.players[i];
       if (!p.health) return down(body, s, i);
@@ -297,6 +322,17 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false } = {
       if (p.vehicle !== null) return steer(f, s, i, target, age);
       const friend = s.players.find((q) => q.stance === 'downed' && q.id !== p.id);
       if (friend) { if (body.go(f, s, i, friend.position, 1.6, true) < 1.6) f.buttons |= B.use; return f; }
+      // Empty hands, and something to fight with lies about. Or hurt, and there is a bandage. Nobody walks past that.
+      const guns = g.s.kit[i], empty = !!p.unarmed || !(p.ammo + p.reserve > 0 || guns.guns.some((w, k) => k !== guns.slot && WEAPON_STATS[w].reload.length > 0 && guns.clips[k] + guns.spare[k] > 0));
+      if (empty || p.health < 55) {
+        const find = (s.pickups ?? []).filter((q) => ((q.reward in WEAPON_STATS && empty) || (q.reward === 'ammo' && empty && !p.unarmed) || (q.reward === 'heal' && p.health < 55)) && flat(q.position, p.position) < 32 && Math.abs(q.position[1] - p.position[1]) < 3 && (tried.get(`take ${q.position.join()}`) ?? 0) < 1500).sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0];
+        if (find) {
+          const key = `take ${find.position.join()}`;
+          tried.set(key, (tried.get(key) ?? 0) + 1);
+          if (body.go(f, s, i, find.position, 0.8, true) < 1.9) f.buttons |= body.tap(s, i, 8);
+          return f;
+        }
+      }
       const foe = s.weaponsLowered || !fight ? -1 : body.enemy(s, i, 32);
       const away = target ? Math.hypot(flat(p.position, target), Math.max(0, Math.abs(p.position[1] - target[1]) - 1.5)) : 0;
       if (plan && (s.tick > plan.until || s.tick < plan.until - 1000)) { tried.set(plan.key, (tried.get(plan.key) ?? 0) + 1); plan = null; }

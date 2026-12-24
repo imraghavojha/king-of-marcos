@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { Army } from './state.ts';
 import { anim, unit, counter, ACTIVE } from './state.ts';
+import { hidden } from './director.ts';
 import type { Vec3 } from '../shared/types.ts';
 
 // Sample actual travel rather than the walk animation or contact counter.
@@ -37,42 +38,99 @@ function mapped(g: Game, i: number, x: number, y: number, z: number, q: Vec3) {
   }
   return path;
 }
+const RAIL = 0.1;
 /**
- * Corners can leave a gap a hand's breadth too narrow for a man's circle, which the
- * squares of the map do not show. He turns his shoulder and squeezes past, but only
- * on the real way to where he is going.
+ * A man who gains no ground, at an angled door or on a half-turn stair, walks a few squares exactly
+ * from centre to centre. Land.passes() has tried that line. Whoever stands on it is waited for.
+ * True while this moves him.
  */
-function squeeze(g: Game, i: number, q: Vec3) {
+function ride(g: Game, i: number) {
   const a = g.s.army,
     b = a.view,
-    w = g.world,
+    c = g.crowd,
+    { land, world: w } = g,
     x = b.x[i],
     y = b.y[i],
-    z = b.z[i];
-  if (a.jam[i] % 24 === 17 || !a.detour[i]) {
-    const path = mapped(g, i, x, y, z, q);
-    if (!path || path[0] < 3) return false;
-    // One good step along the way. From where he stands the next corner may be behind a wall.
-    const k = path[0],
-      u = path[k - 2] - path[k],
-      v = path[k - 1] - path[k + 1],
-      step = Math.min(1, 1.3 / Math.max(0.01, Math.hypot(u, v)));
-    a.paths.delete(i);
-    a.wayX[i] = path[k] + u * step;
-    a.wayZ[i] = path[k + 1] + v * step;
-    a.detour[i] = 40;
+    z = b.z[i],
+    k = c.near[i],
+    near = c.flows[k].field;
+  const start = !a.rail[i];
+  if (start) {
+    // The closest middle of a square he can get to in a straight line.
+    let sq = -1,
+      best = 1.3;
+    for (let u = -1; u <= 1; u++)
+      for (let v = -1; v <= 1; v++) {
+        const j = land.at(x + u, y, z + v, 0.6);
+        if (j < 0) continue;
+        const r = Math.hypot(land.x[j] - x, land.z[j] - z);
+        if (r >= best) continue;
+        let free = true;
+        for (let n = 1; n <= 4 && free; n++) {
+          const X = x + ((land.x[j] - x) * n) / 4,
+            Z = z + ((land.z[j] - z) * n) / 4;
+          free = !w.blocked(X, Math.max(y, w.groundHeight(X, Z, y + 0.42)), Z, 0.1, 1.5);
+        }
+        if (!free) continue;
+        best = r;
+        sq = j;
+      }
+    if (sq < 0) {
+      if (a.stalls[i] < 4) return false;
+      const own = land.near([x, y, z], 1);
+      a.stalls[i] = 0;
+      if (own >= 0 && hidden(g, x, y, z) && hidden(g, ...land.point(own))) [b.x[i], b.y[i], b.z[i]] = land.point(own);
+      // In plain sight he stands guard. Better than walking against a wall.
+      else a.sentry[i] = 150;
+      return false;
+    }
+    a.rail[i] = 7;
+    a.railTo[i] = sq;
   }
-  const dx = a.wayX[i] - x,
-    dz = a.wayZ[i] - z,
-    d = Math.max(0.01, Math.hypot(dx, dz)),
-    X = x + (dx / d) * 0.05,
-    Z = z + (dz / d) * 0.05,
-    floor = w.groundHeight(X, Z, y + 0.42);
-  if (Math.abs(floor - y) > 0.42 || w.blocked(X, Math.max(y, floor), Z, 0.13, 1.6)) return false;
+  const field = near && near.cost[a.railTo[i]] >= 0 ? near : c.far(land, k, g.s.acts.wide[k] ?? -1);
+  let to = a.railTo[i];
+  if (!(field.cost[to] > 0) || land.y[to] > 1e5) {
+    a.rail[i] = 0;
+    return false;
+  }
+  let dx = land.x[to] - x,
+    dz = land.z[to] - z,
+    d = Math.hypot(dx, dz);
+  if (d < 0.06) {
+    a.railTo[i] = to = field.parent[to];
+    if (!--a.rail[i]) return false;
+    dx = land.x[to] - x;
+    dz = land.z[to] - z;
+    d = Math.hypot(dx, dz);
+  }
+  const step = Math.min(1, RAIL / Math.max(0.001, d)),
+    X = x + dx * step,
+    Z = z + dz * step,
+    Y = w.groundHeight(X, Z, Math.max(y, Math.min(land.y[to], y + 0.5)) + 0.42);
+  if (Math.abs(Y - y) > 0.9) {
+    a.rail[i] = 0;
+    return false;
+  }
+  a.jam[i] = a.detour[i] = 0;
+  a.paths.delete(i);
+  b.yaw[i] = Math.atan2(-dx, -dz);
+  for (let u = Math.floor(X) - 1; u <= Math.floor(X) + 1; u++)
+    for (let v = Math.floor(Z) - 1; v <= Math.floor(Z) + 1; v++)
+      for (let j = c.buckets[c.hash(u, v)], n = 12; j >= 0 && n--; j = c.links[j]) {
+        if (j === i || Math.abs(b.y[j] - Y) > 1) continue;
+        const r = (b.x[j] - X) ** 2 + (b.z[j] - Z) ** 2;
+        // Only somebody in front of him, or two would wait for each other.
+        const ahead = ((b.x[j] - x) * dx + (b.z[j] - z) * dz) / Math.max(0.001, d);
+        // Of two on rails the lower number goes first when they start from one place or meet head on. Otherwise nobody walks through the man in front.
+        if (r > 0.3 || ahead <= 0 || (a.rail[j] && j > i && (ahead < 0.15 || Math.cos(b.yaw[j] - b.yaw[i]) < 0))) continue;
+        b.anim[i] = anim.idle;
+        return true;
+      }
   b.x[i] = X;
+  b.y[i] = Y;
   b.z[i] = Z;
-  b.y[i] = floor;
-  a.detour[i]--;
+  b.anim[i] = anim.walk;
+  b.phase[i] = (b.phase[i] + 0.04) % 1;
   return true;
 }
 /** A short local detour. Even outside a player's flow field the rank can
@@ -92,35 +150,33 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     return false;
   }
   const t = s.time;
-  if (g.land && Math.abs(q[1] - y) > 2.2 && a.jam[i] < 17) {
-    // Another storey and further away than the near field reaches: down the stairs, not towards the wall he is behind.
-    const k = g.crowd.near[i],
-      sq = g.land.at(x, y, z, 0.91);
-    if (sq >= 0 && !(g.crowd.flows[k].field && g.crowd.flows[k].cost[sq] >= 0)) {
-      const wide = g.crowd.far(g.land, k, s.acts.wide[k] ?? -1);
-      if (wide.cost[sq] > 1) {
-        // Sliding along a door frame looks like walking. Only ground he has covered counts.
-        if (!a.progress[i] || (a.anchorX[i] - x) ** 2 + (a.anchorZ[i] - z) ** 2 + (a.anchorY[i] - y) ** 2 > 0.8) reset(a, i, t);
-        if (t - a.progress[i] > 30) {
-          a.jam[i] = 17;
-          if (squeeze(g, i, q)) return true;
-        }
-        const next = wide.parent[sq];
-        a.wayX[i] = g.land.x[next];
-        a.wayZ[i] = g.land.z[next];
-        a.detour[i] = 0;
-        return true;
-      }
+  if (g.land && !(b.flags[i] & 8)) {
+    if (a.rail[i] && ride(g, i)) return true;
+    // Sliding along a door frame looks like walking. Only ground he has covered counts.
+    if (!a.progress[i] || (a.anchorX[i] - x) ** 2 + (a.anchorZ[i] - z) ** 2 + (a.anchorY[i] - y) ** 2 > 0.64) {
+      reset(a, i, t);
+      a.stalls[i] = 0;
     }
-  }
-  if (g.land && a.jam[i] > 16 && !(b.flags[i] & 8)) {
     // In turns with the search below, which knows about cars and wreckage that no map shows.
-    if (a.jam[i] % 64 < 32) {
-      if (squeeze(g, i, q)) return true;
-    } else if (a.jam[i] % 64 === 32) {
-      a.detour[i] = 0;
-      a.paths.delete(i);
-      a.attempt[i] = Math.max(1, a.attempt[i]);
+    if ((t - a.progress[i] > 28 || a.jam[i] > 16) && a.stalls[i] % 3 < 2) {
+      a.stalls[i]++;
+      reset(a, i, t);
+      if (ride(g, i)) return true;
+    }
+    if (Math.abs(q[1] - y) > 2.2) {
+      // Another storey and further away than the near field reaches: down the stairs, not towards the wall he is behind.
+      const k = g.crowd.near[i],
+        sq = g.land.at(x, y, z, 0.91);
+      if (sq >= 0 && !(g.crowd.flows[k].field && g.crowd.flows[k].cost[sq] >= 0)) {
+        const wide = g.crowd.far(g.land, k, s.acts.wide[k] ?? -1);
+        if (wide.cost[sq] > 1) {
+          const next = wide.parent[sq];
+          a.wayX[i] = g.land.x[next];
+          a.wayZ[i] = g.land.z[next];
+          a.detour[i] = 0;
+          return true;
+        }
+      }
     }
   }
   if (a.paths.size && a.paths.has(i)) {
@@ -158,6 +214,8 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
   if (t - a.progress[i] < (far ? 48 : 37) || g.crowd.probes >= 4) return false;
   g.crowd.probes++;
   reset(a, i, t);
+  // This was the turn of the search. Next time the rails again, and at some point he gives up and stands guard.
+  if (a.stalls[i] % 3 === 2) a.stalls[i]++;
   const dx = q[0] - x,
     dz = q[2] - z,
     d = Math.max(0.1, Math.hypot(dx, dz));
@@ -166,6 +224,8 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     // The map of the level knows the way at once. What has changed since is only found by feeling along the walls.
     const path = g.land && (far || a.attempt[i] % 4) && a.jam[i] < 32 ? mapped(g, i, x, y, z, q) : g.crowd.detour.find(w, x, y, z, q, g.land ? 260 : 900);
     if (path) {
+      // Counted here too. Otherwise the same useless way would be found again and again.
+      a.attempt[i]++;
       a.paths.set(i, path);
       a.detour[i] = path.length * 9;
       a.wayX[i] = path[path[0]];

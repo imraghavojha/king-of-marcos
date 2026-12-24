@@ -12,7 +12,6 @@ const GUNS: Partial<Record<WeaponId, [id: string, tail: Tail, db: number, rack: 
   fiftyCal: ['fiftyCal', 'big', 3, 0.5], beltFed: ['beltFed', 'rifle', -1, 0], grenadeLauncher: ['doubleBarrel', 'small', -7, 0],
 };
 const SHELLS = new Set<WeaponId>(['pumpShotgun', 'autoShotgun']);
-const SURFACE: Partial<Record<SurfaceId, string>> = { stucco: 'imp.stucco' };
 /** What a unit sounds like as it gets ready to shoot, and how loud that has to be. */
 const WARNING: Partial<Record<UnitId, [id: string, db: number]>> = {
   crossbowman: ['crossbow.wind', 5], pavise: ['crossbow.wind', 5], longbowman: ['bow.draw', 7], firePot: ['warn.firePot', 3], hookman: ['warn.hookman', 3],
@@ -45,8 +44,6 @@ export class Fight {
     for (const e of events) {
       switch (e.type) {
         case 'shot': this.shot(e.weapon, e.shooter, e.origin); break;
-        case 'impact': this.impact(e.surface, e.position, e.energy); break;
-        case 'soldierHit': this.hit(e.position, e.armor, e.part); break;
         case 'soldierDeath': this.death(e); break;
         case 'projectile': this.projectile(e.kind, e.origin, e.velocity); break;
         case 'explosion': this.explosion(e.kind, e.position, e.radius); break;
@@ -102,8 +99,9 @@ export class Fight {
     }
     if (own || d < 7) {
       const flags = own ? FLAT : 0;
-      if (rack) mixer.play(`mech.${id}.rack`, x, y, z, 0, flags, 1, rack);
-      if (weapon !== 'revolver' && weapon !== 'doubleBarrel') mixer.play(SHELLS.has(weapon) ? 'shell.shotgun' : 'shell.brass', x + 0.8, y - 1.4, z, 0, NOW, 1, rack + 0.42 + Math.random() * 0.2);
+      // With the combat module running, touch.ts plays both on the frame they are drawn in.
+      if (rack && !this.scene.touch.linked) mixer.play(`mech.${id}.rack`, x, y, z, 0, flags, 1, rack);
+      if (!this.scene.touch.linked && weapon !== 'revolver' && weapon !== 'doubleBarrel') mixer.play(SHELLS.has(weapon) ? 'shell.shotgun' : 'shell.brass', x + 0.8, y - 1.4, z, 0, NOW, 1, rack + 0.42 + Math.random() * 0.2);
     }
   }
 
@@ -116,29 +114,14 @@ export class Fight {
     else mixer.play('shove', x, y, z, -3, f);
   }
 
-  private impact(surface: SurfaceId, [x, y, z]: Vec3, energy: number) {
-    const { mixer } = this.scene, db = Math.max(-6, Math.min(3, (energy - 80) / 30));
-    mixer.play(SURFACE[surface] ?? `imp.${surface}`, x, y, z, db);
-    const hard = surface === 'metal' || surface === 'plate' || surface === 'limestone' || surface === 'concrete' || surface === 'asphalt';
-    if (hard && Math.random() < 0.16) mixer.play('ricochet', x, y, z, 0, 0, 1, 0.01);
-    if (surface === 'wood' && energy > 60 && Math.random() < 0.3) mixer.play('shield.hit', x, y, z, -3);
-  }
-
-  private hit([x, y, z]: Vec3, armor: 'none' | 'deflect' | 'pierce', part: string) {
-    const { mixer } = this.scene;
-    if (armor === 'deflect') { mixer.play('imp.plate', x, y, z, 2); if (Math.random() < 0.4) mixer.play('ricochet', x, y, z); return; }
-    if (armor === 'pierce') mixer.play(Math.random() < 0.5 ? 'imp.plate' : 'imp.mail', x, y, z, -2);
-    mixer.play('imp.flesh', x, y, z, part === 'head' ? 2 : 0);
-    this.scene.voices.pain(x, y, z);
-  }
-
   private death(e: Extract<SimEvent, { type: 'soldierDeath' }>) {
     const { mixer, voices } = this.scene, [x, y, z] = e.position, heavy = e.unit === 'knight' || e.unit === 'boss' || e.unit === 'porter' || e.unit === 'cavalry';
     if (e.cause === 'vehicle') mixer.play('car.body', x, y, z);
     if (e.unit === 'dog') { mixer.play('dog.yelp', x, y, z); return; }
     if (e.unit === 'cavalry') mixer.play(Math.random() < 0.6 ? 'horse.scream' : 'horse.fall', x, y, z);
     if (e.cause === 'crush') mixer.play('crush', x, y, z);
-    mixer.play(heavy ? 'plate.fall' : 'body.fall', x, y - 0.8, z, 0, 0, 1, 0.38 + Math.random() * 0.25);
+    this.scene.mass.fell(x, y, z);
+    if (!this.scene.touch.grounded) mixer.play(heavy ? 'plate.fall' : 'body.fall', x, y - 0.8, z, 0, 0, 1, 0.38 + Math.random() * 0.25);
     voices.pain(x, y + 1.4, z, true, e.look, e.unit);
   }
 
@@ -146,7 +129,7 @@ export class Fight {
     const { mixer } = this.scene, [x, y, z] = origin, now = mixer.now;
     if (kind === 'boulder') { mixer.play('treb.release', x, y, z); this.pass('boulder.pass', origin, velocity, 30, 1.2, 0); return; }
     if (kind === 'rocket') { mixer.play('firework.rise', x, y, z); return; }
-    if (kind === 'grenade') { mixer.play('shove', x, y, z, -4); return; }
+    if (kind === 'grenade' || kind === 'bottle' || kind === 'brick' || kind === 'phone') { mixer.play('shove', x, y, z, -4); return; }
     if (kind === 'firePot') { mixer.play('porter.throw', x, y, z, -4); return; }
     this.arrows++;
     this.arrowsAt = now;
@@ -216,8 +199,12 @@ export class Fight {
 
   private warning(unit: UnitId, [x, y, z]: Vec3, player: number, ticks: number) {
     const w = WARNING[unit];
-    if (!w) return;
     const { mixer, me } = this.scene, mine = player === me;
+    if (!w) {
+      // An ordinary man behind you, a third of a second before he strikes. Sharp, close, and from where he stands.
+      mixer.play(unit === 'dog' ? 'dog.growl' : 'strike.shout', x, y + 0.2, z, mine ? 2 : -4, mine ? URGENT | NOW | OPEN : 0);
+      return;
+    }
     // Aimed at you: never lost in the noise. Aimed at a friend: an ordinary sound. The end lands on the shot.
     mixer.play(w[0], x, y, z, mine ? w[1] : 0, mine ? URGENT | NOW : 0, Math.max(0.8, Math.min(1.7, 1.75 / Math.max(0.5, ticks / 30))));
     if (mine && unit === 'longbowman') this.scene.voices.order(x, y, z);

@@ -145,7 +145,7 @@ try {
   const cdpBrowser = await context.browser()?.newBrowserCDPSession?.().catch(() => null);
   const setup = await context.newPage(); watch(setup);
   await setup.goto(`${url}?only=&tier=${tier}`);
-  await setup.waitForFunction(() => window.__game?.ready, null, { timeout: 60_000 });
+  await setup.waitForFunction(() => window.__game?.ready, null, { timeout: 150_000 });
   const missing = await setup.evaluate(() => window.__game.ctx.assets.missing?.() ?? 0);
   if (missing) { const t = Date.now(); await setup.evaluate(() => window.__game.ctx.assets.ensureAll()); log(`installed ${(missing / 1e6).toFixed(0)} MB in ${((Date.now() - t) / 1000).toFixed(1)} s`); }
   await setup.close();

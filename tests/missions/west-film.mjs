@@ -42,7 +42,7 @@ try {
   const end = await Promise.race([stall, page.evaluate(async ({ seed, batch, stop }) => {
     const { ctx, view, predictor, input, modules } = window.__game;
     const { seeker } = await import('/tools/lab/players.ts');
-    const { mission: m, world } = ctx.level, brain = seeker({ world }, seed), bot = (s, i) => brain.play(s, i);
+    const { mission: m, world } = ctx.level, kit = [{ guns: [], slot: 0, clips: [], spare: [] }], brain = seeker({ world, s: { kit, players: ctx.snapshot.players }, mission: m }, seed), bot = (s, i) => brain.play(s, i);
     const raf = () => new Promise(requestAnimationFrame), wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
     console.log('PLAY modules', ctx.tier, modules.map((q) => q.name).join());
     if (modules.length < 10) throw Error('incomplete client');
@@ -78,7 +78,9 @@ try {
       if (status === 'stopped') break;
     }
     input.release(was); input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 };
-    for (let n = 0; n < 90 && status === 'complete'; n++) { await send({ seq: ++seq, moveX: 0, moveY: 0, yaw: view.yaw, pitch: view.pitch, weaponSlot: input.slot, buttons: 0 }); if (n % 2 === 0) await raf(); }
+    for (let n = 0; n < 4 && status === 'complete'; n++) { await send({ seq: ++seq, moveX: 0, moveY: 0, yaw: view.yaw, pitch: view.pitch, weaponSlot: input.slot, buttons: 0 }); if (n % 2 === 0) await raf(); }
+    // The mission's own ending, at the speed of the clock, until it has gone black.
+    if (status === 'complete') { console.log('PLAY film on'); for (let n = 0; n < 30 * 26 && ctx.film?.active; n++) { await send({ seq: ++seq, moveX: 0, moveY: 0, yaw: view.yaw, pitch: view.pitch, weaponSlot: input.slot, buttons: 0 }); await new Promise((r) => setTimeout(r, 1000 / 30)); if (n % 90 === 0) console.log('PLAY ending', (n / 30).toFixed(0)); } }
     await new Promise((r) => setTimeout(r, 600));
     return { status, seconds: Math.round(run / 30), retries, downs, goal: ctx.snapshot.objective?.id };
   }, { seed: Number(seed), batch: Number(batch), stop: Number(stop) })]);

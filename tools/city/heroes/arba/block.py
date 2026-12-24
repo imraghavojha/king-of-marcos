@@ -635,7 +635,9 @@ class Block(Place):
             rect(t + "l", P, 0, W - 0.09, A, z, s, build=build, need=0.3)
             if C + 0.12 < depth - 0.3:
                 rect(t + "g", P, C + 0.06, W - 0.09, depth, z, s, build=build, need=0.3)
-            self.part(t + "w", at(P, C), at(W - 0.09, C), z, z + CLEAR, s, (), HALL, th=0.12, build="block")
+            self.part(t + "w", at(P, C), at(W - 0.09, C), z, z + (PITCH if s + 1 < self.levels else CLEAR), s, (), HALL, th=0.12, build="block")
+            if s == 0:
+                rect(t + "u", P, A, W - 0.09, C + 0.06, z, s, build=build, need=0.3)
             self.attach(t + "exit", self.exit_sign(at(0.12 + P / 2, 0.16), z + 2.5, turn), f"h{s}.{sign}.0.0" if f"h{s}.{sign}.0.0" in self.panels else t + "a")
             if s + 1 < self.levels:
                 carry = [n for n in self.panels if n.startswith(f"p{s}.{sign}.{round((x1 if sign < 0 else x0) * 10)}.")] + [t + "w.0"]

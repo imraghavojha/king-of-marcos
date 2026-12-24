@@ -142,9 +142,44 @@ EXPR = {
     "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.4, "eyebrows-right-down": 0.4, "eye-left-slit": 0.85, "eye-right-slit": 0.85, "mouth-open": 0.3, "mouth-upward-retraction": 0.8, "mouth-retraction": 0.4},
     "shout": {"eyebrows-left-down": 0.45, "eyebrows-right-down": 0.45, "mouth-open": 1.0, "nose-left-elevation": 0.35, "nose-right-elevation": 0.35, "neck-platysma": 0.6},
     "relief": {"eyebrows-left-inner-up": 0.35, "eyebrows-right-inner-up": 0.35, "eye-left-slit": 0.25, "eye-right-slit": 0.25, "mouth-corner-puller": 0.75, "mouth-parling": 0.35, "mouth-open": 0.12},
+    # From here on single muscles, for acting and speech. Appended, because the game and the films know the first five by number.
+    "browsUp": {"eyebrows-left-up": 1, "eyebrows-right-up": 1},
+    "browsDown": {"eyebrows-left-down": 1, "eyebrows-right-down": 1},
+    "worry": {"eyebrows-left-inner-up": 1, "eyebrows-right-inner-up": 1},
+    "squint": {"eye-left-slit": 1, "eye-right-slit": 1},
+    "wide": {"eye-left-opened-up": 1, "eye-right-opened-up": 1},
+    "jaw": {"mouth-open": 0.8},
+    "stretch": {"mouth-retraction": 0.75, "mouth-corner-puller": 0.3, "mouth-parling": 0.35},
+    "round": {"mouth-protusion": 0.8, "mouth-pursing": 0.6, "mouth-open": 0.22},
+    "press": {"mouth-compression": 1},
+    "part": {"mouth-parling": 0.55, "mouth-open": 0.07},
 }
 # What a face does when nothing is wrong. The base head frowns a little, so it is lifted.
-CALM = {"eyebrows-left-up": 0.3, "eyebrows-right-up": 0.3, "mouth-corner-puller": 0.16}
+CALM = {"eyebrows-left-up": 0.3, "eyebrows-right-up": 0.3, "eyebrows-left-inner-up": 0.35, "eyebrows-right-inner-up": 0.35, "mouth-corner-puller": 0.10}
+
+
+def subdivide(F, count):
+    """One Catmull-Clark step on quads and triangles (-1 fills a triangle). Returns the new quads and a function that carries any
+    per-vertex array over. Two topologies with the same faces in the same order, such as points and texture corners, stay in step."""
+    F = np.asarray(F); poly = [[int(i) for i in q if i >= 0] for q in F]; edge, faces_of, ends = {}, [], []
+    for fi, q in enumerate(poly):
+        for a, b in zip(q, q[1:] + q[:1]):
+            k = (min(a, b), max(a, b))
+            if k not in edge:
+                edge[k] = len(ends); ends.append(k); faces_of.append([])
+            faces_of[edge[k]].append(fi)
+    ends = np.array(ends); nf, ne = len(poly), len(ends); size = np.array([len(q) for q in poly]); fr = np.repeat(np.arange(nf), size); fc = np.concatenate(poly); inner = np.array([len(x) == 2 for x in faces_of]); f2 = np.array([x if len(x) == 2 else [x[0], x[0]] for x in faces_of]); rim = np.zeros(count, bool); rim[ends[~inner].ravel()] = True; valence = np.bincount(ends.ravel(), minlength=count); used = np.zeros(count, bool); used[fc] = True
+
+    def carry(x, sharp=False):
+        """sharp: straight subdivision, for texture corners and weights."""
+        x = np.asarray(x, float); two = x.ndim == 1; x = x[:, None] if two else x; fp = np.zeros((nf, x.shape[1])); np.add.at(fp, fr, x[fc]); fp /= size[:, None]; mid = x[ends].mean(1)
+        if sharp:
+            out = np.concatenate([x, mid, fp])
+        else:
+            ep = np.where(inner[:, None], (x[ends].sum(1) + fp[f2].sum(1)) / 4, mid); q, m = np.zeros_like(x), np.zeros_like(x); np.add.at(q, fc, fp[fr]); np.add.at(m, ends[:, 0], mid); np.add.at(m, ends[:, 1], mid); n = np.maximum(valence, 1)[:, None]; soft = (q / n + 2 * m / n + (n - 3) * x) / n; b = np.zeros_like(x); np.add.at(b, ends[~inner][:, 0], mid[~inner]); np.add.at(b, ends[~inner][:, 1], mid[~inner]); out = np.concatenate([np.where(used[:, None], np.where(rim[:, None], x / 2 + b / 4, soft), x), ep, fp])
+        return out[:, 0] if two else out
+    new = [[q[i], count + edge[(min(q[i], q[(i + 1) % len(q)]), max(q[i], q[(i + 1) % len(q)]))], count + ne + fi, count + edge[(min(q[i - 1], q[i]), max(q[i - 1], q[i]))]] for fi, q in enumerate(poly) for i in range(len(q))]
+    return np.array(new), carry
 
 
 class Clo:

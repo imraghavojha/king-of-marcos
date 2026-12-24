@@ -13,6 +13,31 @@ A mission starts things with ordinary signals. The simulation runs on and never 
 
 **Never wait for a film by counting seconds.** It can be skipped from the first frame by holding Space, E, Enter or the pad's first button, it is refused when somebody dangerous is within 12 m, and it ends when its player is hurt. Wait for a fact instead.
 
+### Openings and endings, the short way
+
+One file per mission in [film/scenes](film/scenes), two exports, one line each in [film/index.ts](film/index.ts). What they should tell is in docs/references/openings-and-endings.md.
+
+```ts
+import { arrive, ending, opening, take } from '../compose.ts';
+
+export const open = opening('Toll Road', [
+  take(4, { from: [10, 2, 5], to: [9.2, 2, 5], look: [0, 1.4, 0], lens: 'portrait', sharp: [0, 1.4, 0] }),
+  take(6, { from: [14, 1.9, 9], look: [-30, 3, -40], lens: 'wide' }),        // behind the players, looking at the goal
+], { facing: 1.2, grade: { stops: -0.3 }, noises: [{ at: 0.8, id: 'hazard/click', position: [0, 1, 0] }] });
+
+export const end = ending([
+  take(5, { from: [0, 2, 0], to: [-2, 2.4, 0], look: [20, 1, 0] }),
+  take(10, { from: [-2, 6, 0], to: [-18, 16, 4], look: [40, 0, 0], lens: 'wide' }),   // back and up, black before it stops
+]);
+```
+
+- World metres and seconds. Lenses: `wide` 28 mm, `normal` 40, `portrait` 75, `long` 135, or degrees of picture height.
+- Send the opening with `{ signal: 'film/<id>' }` in the first act's `arrive`. Register an ending under the mission's id in `ENDS`: it plays when the mission is complete and the menu waits for it. An ending that must come earlier can also be sent as a signal. Nothing may hurt anybody during either.
+- An ending leaves the player's own camera without a cut and goes black while something still moves.
+- `...arrive(start, yaw, goal)` gives Left 4 Dead's nine seconds: out of the air, down behind the party, into one head.
+- `dress` puts things on the set, `star` lets the player's own body act. `place: around()` makes x, y, z mean right, up and behind the player, wherever they are. A place whose `origin` and `yaw` are getters is read every frame, for a scene on something that drives.
+- Look at it: `node tests/stage/film.mjs --mission 02-toll-road --live --scene <id> --seconds 14`, or stills with `--stills 1,4,8`.
+
 ### A scene
 
 One file with the shots, and one with the acting if a player performs in it. See [wake.ts](film/scenes/wake.ts) and [wake-acting.ts](film/scenes/wake-acting.ts).

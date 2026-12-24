@@ -16,6 +16,7 @@ const REGION = 2048, VERTICES = 1 << 16;
 
 /** Each draw of a batch looks up its row here. All rows say the same: the first matrix, which changes nothing. */
 const STAY = new THREE.DataTexture(new Uint32Array(64 * 64), 64, 64, THREE.RedIntegerFormat, THREE.UnsignedIntType); STAY.needsUpdate = true;
+const SAME = new THREE.DataTexture(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 4, 1, THREE.RGBAFormat, THREE.FloatType); SAME.needsUpdate = true;
 
 interface Region { key: string; origin: THREE.Vector3; pages: Page[] }
 /** Free stretches of a buffer, sorted, neighbours joined. */
@@ -63,8 +64,7 @@ class Strip {
     mesh.name = options.name ?? 'Arena'; mesh.position.copy(page.region.origin); mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     mesh.castShadow = options.casts ?? false; mesh.receiveShadow = true; mesh.renderOrder = options.order ?? 0; mesh.layers.set(options.layer ?? 0);
     // three.js issues several draws from one object only for its BatchedMesh, so this mesh looks like one whose every row is "stay where you are".
-    const identity = new THREE.DataTexture(new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), 4, 1, THREE.RGBAFormat, THREE.FloatType); identity.needsUpdate = true;
-        Object.assign(mesh, { isBatchedMesh: true, _updateDrawParameters() {}, perObjectFrustumCulled: false, sortObjects: false, _matricesTexture: identity, _previousMatricesTexture: identity, _indirectTexture: STAY, _colorsTexture: null, _multiDrawBytesPerElement: 4, _multiDrawCount: 0,
+    Object.assign(mesh, { isBatchedMesh: true, _updateDrawParameters() {}, perObjectFrustumCulled: false, sortObjects: false, _matricesTexture: SAME, _previousMatricesTexture: SAME, _indirectTexture: STAY, _colorsTexture: null, _multiDrawBytesPerElement: 4, _multiDrawCount: 0,
       _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array(1), _mergedDrawStarts: new Int32Array(16), _mergedDrawCounts: new Int32Array(16), _mergedDrawInstanceCounts: new Int32Array(16).fill(1), _mergedDrawCount: 0, boundingSphere: new THREE.Sphere() });
     mesh.onBeforeRender = (_r, _s, camera) => this.choose(camera, b, options.material.transparent);
   }
@@ -98,7 +98,9 @@ export class Arena {
   readonly group = new THREE.Group();
   private readonly regions = new Map<string, Region>(); private readonly strips = new Set<Strip>();
   private readonly fields: Field[]; private readonly renderer: THREE.WebGPURenderer;
-  constructor(renderer: THREE.WebGPURenderer, fields: Field[], name = 'Arena') { this.renderer = renderer; this.fields = fields; this.group.name = name; this.group.matrixAutoUpdate = false; }
+  private readonly span: number;
+  /** `span` is the width of a region in metres. 0 keeps everything in one, for meshes that reach across the whole map. */
+  constructor(renderer: THREE.WebGPURenderer, fields: Field[], name = 'Arena', span = REGION) { this.renderer = renderer; this.fields = fields; this.span = span; this.group.name = name; this.group.matrixAutoUpdate = false; for (const t of [STAY, SAME]) renderer.initTexture(t); }
 
   /** A kind of drawing: one material, one place in the order. */
   lane(options: LaneOptions): Lane { return { options }; }
@@ -156,15 +158,15 @@ export class Arena {
   get objects(): number { let n = 0; for (const s of this.strips) if (s.mesh.visible) n++; return n; }
 
   private regionAt(x: number, z: number): Region {
-    const i = Math.floor(x / REGION), j = Math.floor(z / REGION), key = `${i},${j}`; let region = this.regions.get(key);
-    if (!region) this.regions.set(key, region = { key, origin: new THREE.Vector3((i + 0.5) * REGION, 0, (j + 0.5) * REGION), pages: [] });
+    const { span } = this, i = span ? Math.floor(x / span) : 0, j = span ? Math.floor(z / span) : 0, key = `${i},${j}`; let region = this.regions.get(key);
+    if (!region) this.regions.set(key, region = { key, origin: new THREE.Vector3((i + 0.5) * span, 0, (j + 0.5) * span), pages: [] });
     return region;
   }
   private room(region: Region, vertices: number, indices: number): Page {
     const found = region.pages.find((p) => p.vertices.fits(vertices) && p.indices.fits(indices));
     if (found) return found;
     // Most of the map needs little. Where the player is, a few large pages keep the number of objects low.
-    const size = region.pages.length ? VERTICES * 4 : VERTICES, v = Math.max(size, vertices), n = Math.max(size * 3, indices), geometry = new THREE.BufferGeometry();
+    const size = region.pages.length ? VERTICES * 2 : VERTICES, v = Math.max(size, vertices), n = Math.max(size * 3, indices), geometry = new THREE.BufferGeometry();
     for (const f of this.fields) geometry.setAttribute(f.name, new THREE.BufferAttribute(new f.type(v * f.size) as unknown as THREE.TypedArray, f.size, f.normalized ?? false));
     geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(n), 1));
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); geometry.boundingBox = new THREE.Box3(new THREE.Vector3(-1e6, -1e6, -1e6), new THREE.Vector3(1e6, 1e6, 1e6));

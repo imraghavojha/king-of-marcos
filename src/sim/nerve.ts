@@ -11,7 +11,7 @@ import { anim as A, unit as U, counter } from './state.ts';
 // 3. He decides, by trade, company, courage and temper: shields up, cover,
 //    pray, run, or charge. After that the ordinary army code has him again.
 
-export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3 } as const;
+export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4 } as const;
 
 const NEAR = 10,
   // The start travels down a column at about this many ticks per metre.
@@ -109,7 +109,10 @@ function listen(g: Game) {
         l = Math.max(0.01, Math.hypot(f[0], f[2]));
       // They look where the blow came from, not at the man on the ground.
       const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
-      startle(g, x, y, z, from ? from[0] : x - (f[0] / l) * 8, from ? from[2] : z - (f[2] / l) * 8, e.cause === 'melee' ? 6 : NEAR);
+      const sx = from ? from[0] : x - (f[0] / l) * 8,
+        sz = from ? from[2] : z - (f[2] / l) * 8;
+      if (e.unit === 'sergeant' || e.unit === 'bearer') officerDown(g, x, y, z, sx, sz);
+      else startle(g, x, y, z, sx, sz, e.cause === 'melee' ? 6 : NEAR);
     }
   }
 }
@@ -180,7 +183,7 @@ function troop(g: Game, i: number) {
 
 let searches = 0;
 /** A place within a few steps that a shot from the source cannot reach. */
-function shelter(g: Game, i: number, ticks: number) {
+export function shelter(g: Game, i: number, ticks: number) {
   const s = g.s,
     a = s.army,
     b = a.view,
@@ -239,20 +242,122 @@ function shelter(g: Game, i: number, ticks: number) {
   return true;
 }
 
-function hold(g: Game, i: number, what: number, ticks: number) {
+export function hold(g: Game, i: number, what: number, ticks: number) {
   const a = g.s.army;
   a.hold[i] = what;
   a.holdTicks[i] = ticks;
 }
+/** Out of the shooter's sight if there is such a place, else simply far away. */
+function refuge(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    w = g.world,
+    x = b.x[i],
+    y = b.y[i],
+    z = b.z[i],
+    away = Math.atan2(x - a.sourceX[i], z - a.sourceZ[i]),
+    h = temper(g, i, 21);
+  a.fleeX[i] = a.fleeZ[i] = 0;
+  if (!w.boxes.length || refuges >= 5) return;
+  refuges++;
+  let best = -Infinity;
+  for (let n = 0; n < 7; n++) {
+    const turn = ((n + 1) >> 1) * (n & 1 ? 1 : -1) * 0.42,
+      r = 13 + ((h >> n) & 7),
+      X = x + Math.sin(away + turn) * r,
+      Z = z + Math.cos(away + turn) * r,
+      Y = w.groundHeight(X, Z, y + 1.2);
+    if (Math.abs(Y - y) > 2 || w.blocked(X, Y, Z, 0.35, 1.7)) continue;
+    const score = (w.covered(a.sourceX[i], y + 1.5, a.sourceZ[i], X, Y + 1.2, Z) ? 10 : 0) - Math.abs(turn) * 3 - (w.covered(x, y + 1, z, X, Y + 1, Z) ? 4 : 0);
+    if (score > best) {
+      best = score;
+      a.fleeX[i] = X;
+      a.fleeZ[i] = Z;
+    }
+  }
+  if (best === -Infinity) return;
+  // A wall is in the way? Then first to its nearer end.
+  const dx = a.fleeX[i] - x,
+    dz = a.fleeZ[i] - z,
+    d = Math.max(0.1, Math.hypot(dx, dz)),
+    j = w.ray(x, y + 0.9, z, dx / d, 0, dz / d, d);
+  if (j < 0) return;
+  const { panel, c, s: sin } = w.boxes[j],
+    along = (x - panel.center[0]) * c - (z - panel.center[2]) * sin,
+    side = (x - panel.center[0]) * sin + (z - panel.center[2]) * c > 0 ? 1 : -1,
+    end = (along < 0 ? -1 : 1) * (panel.half[0] + 0.75);
+  if (Math.abs(end - along) > 14) return;
+  a.paths.delete(i);
+  a.wayX[i] = panel.center[0] + end * c - side * 0.7 * sin;
+  a.wayZ[i] = panel.center[2] - end * sin - side * 0.7 * c;
+  a.detour[i] = 170;
+}
+let refuges = 0;
 export function run(g: Game, i: number, ticks: number) {
   const a = g.s.army,
     b = a.view;
   a.panic[i] = Math.max(a.panic[i], ticks);
-  a.wind[i] = a.special[i] = a.hold[i] = 0;
+  a.wind[i] = a.special[i] = a.hold[i] = a.cast[i] = 0;
+  refuge(g, i);
   // A shield is the first thing a frightened man no longer needs.
   if (b.shield[i] && !b.engine[i]) {
     b.shield[i] = 0;
     b.flags[i] &= ~1;
+  }
+}
+
+const officer = (u: number) => u === U.sergeant || u === U.bearer;
+/** One officer holds twenty or thirty men. All who see him fall stop for a moment. */
+function officerDown(g: Game, x: number, y: number, z: number, sx: number, sz: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view;
+  counter(s, 'courage/officer');
+  for (let i = 0; i < b.count; i++) {
+    if (!a.hp[i] || a.boss[i] || a.calm[i] || b.engine[i] || a.diver[i] === 2 || officer(b.unit[i])) continue;
+    if (b.pose[i] === POSED_SPECTATOR || b.pose[i] === POSED_FLEEING || Math.abs(b.y[i] - y) > 8) continue;
+    if ((b.x[i] - x) ** 2 + (b.z[i] - z) ** 2 > 625) continue;
+    a.shaken[i] = 1;
+    a.steady[i] = 0;
+    a.roused[i] = 1;
+    a.startle[i] = 1 + (temper(g, i, 31) % 7);
+    a.sourceX[i] = sx;
+    a.sourceZ[i] = sz;
+  }
+}
+/** Percent who run and who stand when an officer falls, by company. The rest want his killer. */
+const crumble: [number, number][] = [
+  [60, 25],
+  [74, 16],
+  [58, 34],
+  [52, 22],
+  [62, 28],
+  [30, 50],
+  [34, 44],
+];
+function crack(g: Game, i: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    u = b.unit[i],
+    h = temper(g, i, 41),
+    [flee, stay] = crumble[b.flags[i] >> 5] ?? crumble[0];
+  let roll = h % 100;
+  if (u === U.penitent) roll = 99;
+  else if (u === U.knight || u === U.porter) roll = Math.max(roll, flee);
+  if (roll < flee) {
+    a.morale[i] = 4;
+    counter(s, 'courage/run');
+    run(g, i, 240 + (h >>> 8) % 120);
+  } else if (roll < flee + stay) {
+    a.morale[i] = Math.min(a.morale[i], 30);
+    counter(s, 'courage/stand');
+    hold(g, i, HOLD.shield, 60 + (h >>> 8) % 60);
+  } else {
+    a.morale[i] = 95;
+    a.panic[i] = 0;
+    a.rage[i] = 210;
+    counter(s, 'courage/rage');
   }
 }
 
@@ -296,6 +401,21 @@ function decide(g: Game, i: number) {
   } else if (roll < 80) shelter(g, i, 34 + late);
 }
 
+/** One man is certain. He gets up, and his people with him. */
+export function alertOne(g: Game, i: number, at: readonly number[]) {
+  const a = g.s.army;
+  a.wits[i] = 0;
+  a.startle[i] = 1 + (temper(g, i, 51) % 5);
+  a.steady[i] = 0;
+  a.roused[i] = 1;
+  // A handful gets up when one of them is sure. A host only sends some.
+  let same = 0;
+  for (let j = 0; j < a.view.count && same <= 24; j++) if (a.group[j] === a.group[i] && a.hp[j] > 0) same++;
+  if (same <= 24) a.sworn[i] = 1;
+  a.sourceX[i] = at[0];
+  a.sourceZ[i] = at[2];
+}
+
 /** For the director and the population: has this man noticed that there is a fight? */
 export function noticed(g: Game, i: number) {
   const a = g.s.army;
@@ -307,7 +427,7 @@ export function nerveTick(g: Game) {
   const s = g.s,
     a = s.army,
     b = a.view;
-  searches = 0;
+  searches = refuges = 0;
   if (s.weaponsLowered || s.duel?.accepted) return;
   if (g.events.length) listen(g);
   let free = -1;
@@ -352,11 +472,12 @@ export function nerveTick(g: Game) {
       a.roused[i] = a.sworn[i] = 0;
       a.steady[i] = s.time + 100 + (temper(g, i, 5) % 110);
       // A blow already on its way, or a horn at his lips, goes on.
+      if (a.shaken[i]) a.wind[i] = a.special[i] = a.press[i] = a.panic[i] = a.rage[i] = 0;
       if (a.wind[i] || a.special[i] || a.panic[i] || a.rage[i]) {
         a.alarm[i] = 1;
         continue;
       }
-      a.flinch[i] = a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
+      a.flinch[i] = a.shaken[i] ? 12 : a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
       b.phase[i] = 0;
     }
     if (a.stun[i]) {
@@ -382,7 +503,10 @@ export function nerveTick(g: Game) {
       a.alarm[i] = 0;
       continue;
     }
-    if (first) decide(g, i);
+    if (a.shaken[i]) {
+      a.shaken[i] = 0;
+      crack(g, i);
+    } else if (first) decide(g, i);
   }
 }
 
@@ -397,7 +521,7 @@ export function standing(g: Game, i: number, d: number) {
     return false;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
-  b.anim[i] = what === HOLD.pray ? A.kneel : what === HOLD.shout ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
+  b.anim[i] = what === HOLD.pray ? A.kneel : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   return true;
 }

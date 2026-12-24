@@ -801,7 +801,7 @@ def plain(b, s, sign, span, i):
         b.part(key + "d", (split, mid + sign * 0.06), (split, sign * (min(abs(out(split - 0.06)), abs(out(split + 0.06))))), z0, z1, s)
     import flats as F
     who = F.tenant(b, key)
-    d = F.Dress(b, key, s).room(near=0.42)
+    d = F.Dress(b, key, s).room(False, flat=key, open=(s, sign, i) in b.open, bounds=(x0, sign * b.cor[sign], x1, sign * 21.9))
     rooms_ = [(X0, split - 0.06), (split + 0.06, X1)] if W > 7 else [(X0, X1)]
     for j, (p, q) in enumerate(rooms_):
         c2 = (p + q) / 2
@@ -831,6 +831,25 @@ def plain(b, s, sign, span, i):
     m2 = (lx0 + lx1) / 2
     F.scatter(d, r, who, [(sx[0] + q * 2.3, sy + 0.9), (sx[0] + q * 2.5, sy - 0.8), (m2 + q * 0.6, sy + sign * 0.5), (m2 + q * 1.4, sy - sign * 0.3), (m2 + q * 0.2, sy + sign * 1.0)], t, k, sofa_,
               [(sx[0] + q * 0.3, mid - sign * 0.45, R[near]), (m2 + 0.3, mid - sign * 0.4, R[near]), (sx[0] + q * 0.35, c1 + sign * 0.4, R[far]), (m2 - 0.9, mid - sign * 0.35, R[near])])
+    # Television against the wall to the bedrooms, a table to eat at in the middle
+    doors_ = [X0 + W * 0.25, X0 + W * 0.75] if W > 7 else [X0 + W * 0.5]
+    free = [x for x in (sx[0] + q * 2.9, sx[0] + q * 3.4, m2, m2 + q * 0.8, sx[0] + q * 2.2) if min(abs(x - v) for v in doors_) > 1.62 and X0 + 1.0 < x < X1 - 1.0]
+    if free:
+        n = d.put("tv_bench", free[0], mid - sign * 0.065, R[near], solid=(1.9, 0.42, 0.42), loose=True)
+        n.add("tv_dark", 0.0, 0.10, 0.41, depth="big")
+        n.add(r.choice(("books_b", "gaming_console")), -0.62, 0.12, 0.127, scale=0.85)
+        n.add(r.choice(("potted_plant_04", "standing_picture_frame_01", "speaker")), 0.8, 0.16, 0.41)
+    e_ = d.put("dining_table", kx - q * 0.35, c1 + sign * 2.35, R[far], solid=(1.2, 0.8, 0.75), loose=True) if lx1 - lx0 > 6.5 else None
+    if e_:
+        e_.add(r.choice(("laptop", "book_open", "cereal_1", "mail_pile", "books_pile")), -0.3, 0.3, 0.75, turn=r.uniform(-20, 20))
+        e_.add(r.choice(("mug", "ramen_cup", "glass", "plates_stack")), 0.25, 0.35, 0.75)
+        for u, v, a in ((-0.3, 1.05, 180), (0.35, -0.32, 0)):
+            x, y = e_.at(u, v)
+            d.put("dining_chair_02", x, y, e_.turn + math.radians(a) + r.uniform(-0.35, 0.35), depth="big")
+    if len(who["art"]) > 1:
+        d.wall(who["art"][1], sx[0] - q * 0.01, sy - 0.9, R[sx[1]], F.hang_height(who["art"][1]))
+    d.wall("switch", door + (0.85 if left else -0.85), c1, R[far])
+    d.wall("thermostat", door + (1.15 if left else -1.15), c1, R[far])
     if who["art"]:
         d.wall(who["art"][0], sx[0] - q * 0.01, sy + 0.5, R[sx[1]], F.hang_height(who["art"][0]))
     light(b, key + "l0", (lx0 + lx1) / 2 - 1.6, sign * (b.cor[sign] + 2.3), s, 850)
@@ -849,7 +868,7 @@ def side(b, s, q, y0, y1, i):
     b.part(key + "m", a, c, z0, z1, s, [(b.door_spot(a, c, w, 1.05, 0.12), 1.05, 2.1) for w in ((y1 - y0) * 0.5,)])
     import flats as F
     who = F.tenant(b, key)
-    d = F.Dress(b, key, s).room(near=0.42)
+    d = F.Dress(b, key, s).room(False, flat=key, bounds=(q * b.cross[q], y0, q * 25.2, y1))
     F.bedroom(b, d, r, who, (x + q * 1.4, y0 + 0.1, R["up"]), (q * (out - 1.2), y1 - 0.1, R["down"]), None)
     sofa_ = F.sofa(d, r, who, q * 15.4, y0 + 0.1, R["up"])
     t = F.table(d, r, q * 15.4, y0 + 1.5, math.pi / 2)
@@ -945,31 +964,14 @@ def _turn(a):
 def neighbour(b, s=2, x0=-5.6, x1=3.4):
     """Next door: two bedrooms, half packed for the holidays."""
     z0, z1 = s * PITCH, s * PITCH + CLEAR
-    X, Y1, Y3, Y0 = b.line(-0.6, 0), -16.2, -b.cor[-1] + 0.08, -20.74
+    X, Y1, Y3, Y0 = b.line(-0.6, 0), -16.2, -b.cor[-1] - 0.075, -20.74
     a, c = (X, Y0), (X, Y3)
     p = [(b.door_spot(a, c, w, 1.14, 0.12, 0.9), 1.14, 2.1) for w in (3.3, 7.0)]
     b.part("next.a", a, c, z0, z1, s, p, "drywall#e2ded4@0")
     b.part("next.b", (X + 0.06, Y1), (x1 - 0.09, Y1), z0, z1, s, (), "drywall#e2ded4@0")
     b.attach("next carpet", _flat([(X + .06, Y0, x1 - .1, Y1 - .06), (X + .06, Y1 + .06, x1 - .1, Y3)], z0 + 0.008, "carpet#8d877c@0.35"), b.floor_at(1.4, -18, s))
-    put(b, "next couch", couch, x0 + 0.1, -18.4, s, R["right"], (2.1, 0.92, 0.6), w=2.1, cloth="canvas#7a6a56", seed=8)
-    put(b, "next low table", coffee, x0 + 1.5, -18.4, s, R["right"], (1.1, 0.55, 0.42))
-    put(b, "next tv", tv, X - 0.07, -19.2, s, R["left"], (1.9, 0.42, 0.55), on=False)
-    put(b, "next kitchen", counter, x0 + 1.55, Y3, s, R["down"], (2.7, 0.62, 0.92), w=2.7, sink=-0.6, stove=0.6, uppers=((-1.35, 0.2), (1.0, 1.35)))
-    put(b, "next fridge", fridge, x0 + 0.1, -12.4, s, R["right"], (0.84, 0.66, 1.78))
-    put(b, "next table", table, x0 + 1.4, -14.6, s, 0, None, w=0.9)
-    b.low("next table solid", (x0 + 0.95, -15.05), (x0 + 1.85, -14.15), z0, s, 0.75, supports=b.floor_at(x0 + 1.4, -14.6, s))
-    for i, t in enumerate((0, 1.6, 3.1, 4.7)):
-        put(b, f"next chair {i}", stool, x0 + 1.4 + math.sin(t) * 0.75, -14.6 - math.cos(t) * 0.75, s, t)
-    put(b, "next boxes", boxes, X - 0.45, Y0 + 0.1, s, 0)
-    put(b, "next bed 1", bed, x1 - 0.8, Y0 + 0.08, s, 0, (1.4, 2.0, 0.6), w=1.4, cover="canvas#b8a0a8", seed=4)
-    put(b, "next bed 2", bed, x1 - 0.8, Y3 - 0.02, s, R["down"], (1.05, 2.0, 0.6), cover=TEAL, made=False, seed=9)
-    put(b, "next drawers", dresser, X + 1.0, Y1 - 0.08, s, R["down"], (0.85, 0.47, 0.95), seed=2)
-    put(b, "next desk", desk, x1 - 0.1, -15.3 + 0.0, s, R["left"], (1.2, 0.64, 0.75), w=1.2, screens=1, art=1, seed=12)
-    put(b, "next case", lambda m: (m.rbox((-0.25, 0.05, 0.03), (0.25, 0.3, 0.7), 0.05, "paint#2d5c54"), m.rod((-0.12, 0.17, 0.7), (-0.12, 0.17, 0.95), 0.01, CHROME, 5), m.rod((0.12, 0.17, 0.7), (0.12, 0.17, 0.95), 0.01, CHROME, 5)), X - 1.0, Y3 - 0.3, s, R["down"])
-    put(b, "next plant", plant, x0 + 0.4, Y0 + 0.05, s, 0, seed=1, s=1.2)
-    put(b, "next rug", rug, x0 + 1.9, -19.7, s, 0, w=2.0, d=2.4, a=MAROON)
-    hang(b, "next poster", poster, x0 + 0.095, -18.8, s, R["right"], k=4, z=1.2)
-    hang(b, "next poster 2", poster, x0 + 0.095, -18.0, s, R["right"], k=5, z=1.2)
+    import home as flat
+    flat.neighbour(b, X)
     for i, (x, y) in enumerate(((x0 + 2.4, -18.6), (x0 + 2.4, -13.4), (1.4, -18.5), (1.4, -13.5))):
         light(b, f"next light {i}", x, y, s, 1350, radius=5.5)
     d = b.doors[(s, -1, (x0, x1))]

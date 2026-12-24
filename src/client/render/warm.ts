@@ -31,6 +31,13 @@ export class Parade {
       this.seen.add(kind);
       const twin = standIn(o as THREE.Mesh);
       if (twin) { this.queue.push(twin); found++; }
+      // three.js adds the colours of instances when the first one is painted, and a mesh with colours has another shader. Nobody has
+      // used this one yet, so it may still get them.
+      const batch = o as THREE.InstancedMesh;
+      if (batch.isInstancedMesh && !batch.instanceColor && (!batch.count || !batch.visible)) {
+        const painted = standIn(batch) as THREE.InstancedMesh; painted.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+        const also = kindOf(painted); if (!this.seen.has(also)) { this.seen.add(also); this.queue.push(painted); found++; }
+      }
     });
     return found;
   }

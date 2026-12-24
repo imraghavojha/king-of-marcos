@@ -13,6 +13,8 @@ W0, L0, L1, E = -18.31, -13.56, -13.44, -5.69  # faces of the outer wall, of the
 A0, A1, B0, B1 = -10.41, -10.29, -8.99, -8.87  # bedrooms and baths on either side of the two bath walls
 S, H0, H1, N = -17.17, -17.05, -15.05, -14.93  # bedroom side and hall side of the hall walls
 OUT, BAY, COR = -20.785, -21.455, -10.875
+HOME = dict(flat="home", bounds=(-18.4, -21.6, -5.6, -10.8))
+NEXT = dict(flat="next", bounds=(-5.6, -21.0, 3.4, -10.8))
 WALL, DOOR = "drywall#dcd8ce@0.02", "#5f2f2c"
 
 
@@ -52,21 +54,9 @@ def window(d, x, tint, share="curtain_side", blind=True):
 
 
 def furnish(b, light):
-    d = Dress(b, "home living", 2).room()
+    d = Dress(b, "home living", 2).room(near=0.7, **HOME)
     z = d.z
     floor = lambda x, y: b.floor_at(x, y, 2)
-
-    # Paint, in place of the coarse plaster of the shared materials
-    from dress import paint
-    walls = [n for n, p in b.panels.items() if p["storey"] == 2 and p["kind"] in ("wall", "partition") and p["size"][1] > 2]
-    white, teal = "wallpaint#d9d5ca", "wallpaint#4c6d76"
-    paint(d, [n for n in walls if n.startswith(("home.h", "home.b", "home.s", "home.kit"))], white)
-    paint(d, [n for n in walls if n.startswith("home.tv")], teal, (1,))
-    paint(d, [n for n in walls if n.startswith("home.tv")], white, (-1,))
-    paint(d, [n for n in walls if n.startswith("p2.-1.-184.")], white, (-1,))
-    paint(d, [n for n in walls if n.startswith("p2.-1.-56.")], white, (1,))
-    paint(d, [n for n in walls if n.startswith("w") and -18.5 < b.panels[n]["centre"].x < -5.6 and b.panels[n]["centre"].y < -20.5], white, (-1,))
-    paint(d, [n for n in walls if n.startswith("h2.-1.0.") and -18.1 < b.panels[n]["centre"].x < -5.8], white, (-1,))
 
     # Living room ------------------------------------------------------------
     d.put("rug", -16.0, -19.05, 0.02)
@@ -195,12 +185,13 @@ def furnish(b, light):
                                   ("pizza_box", 0.0, 0.10, 0.528, 0, dict(scale=0.0)), ("tub_leftovers", -0.2, 0.24, 0.528, -8, {}), ("bottle_beer", 0.08, 0.40, 0.528, 0, {}), ("bottle_beer", 0.15, 0.37, 0.528, 40, {}), ("bottle_beer", 0.22, 0.41, 0.528, 80, {}),
                                   ("food_avocado_01", -0.24, 0.40, 0.17, 0, {}), ("yellow_onion", -0.14, 0.36, 0.17, 0, {}), ("lemon", 0.12, 0.38, 0.17, 0, {}), ("food_lime_01", 0.22, 0.34, 0.17, 0, {})):
         if kw.get("scale") != 0.0:
-            q.add(name, u, v, h, turn=tn, depth="small", **kw)
+            q.add(name, u, v, h, turn=tn, depth="home" if name in ("jug_milk", "carton_eggs", "tub_leftovers") else "small", **kw)
     hinge, a = (0.41, 0.625), math.radians(-104)
     on_door = lambda u, v: (hinge[0] + u * math.cos(a) - v * math.sin(a), hinge[1] + u * math.sin(a) + v * math.cos(a))
     for name, u, h, tn in (("sauces", -0.38, 0.512, 104), ("bottle_water", -0.62, 0.192, 30), ("bottle_water", -0.52, 0.192, 0), ("can_2", -0.2, 0.832, 0), ("can_2", -0.28, 0.832, 50), ("can_3", -0.36, 0.832, 90)):
         q.add(name, *on_door(u, -0.063), h, turn=-104 + (180 if name == "sauces" else tn), depth="small", **({"scale": 0.8} if name == "sauces" else {}))
-    q.add("fridge_papers", *on_door(-0.41, 0.0665), -0.30, turn=-104)
+    q.add("fridge_papers_low", *on_door(-0.41, 0.0665), 0.0, turn=-104)
+    q.add("fridge_papers_top", 0.0, 0.692, 0.0)
     q.add("cereal_1", 0.2, 0.3, 1.742, turn=20)
     q.add("paper_towel", -0.18, 0.22, 1.742, depth="small")
     d.put("bin_kitchen", -15.2, COR, R["down"])
@@ -211,7 +202,7 @@ def furnish(b, light):
     d.wall("outlet", L0, -14.0, R["left"], 0.82)
 
     # Hall ------------------------------------------------------------------------
-    h = Dress(b, "home hall", 2).room(False)
+    h = Dress(b, "home hall", 2).room(False, **HOME)
     h.put("side_table_01", -10.0, H0 + 0.23, R["up"], tint=None)
     h.put("mail_pile", -10.02, H0 + 0.24, 0.4, z=0.45, depth="small")
     h.wall("framed_river", -9.95, H0, R["up"], 0.0)
@@ -229,11 +220,12 @@ def furnish(b, light):
     h.put("door_room", -11.63, H0 + 0.035, 0.0, depth="big")
 
     # Bedroom 1: the streamer -------------------------------------------------------
-    o = Dress(b, "home bed 1", 2).room()
+    o = Dress(b, "home bed 1", 2).room(near=0.5, **HOME)
     bed1 = o.put("bedframe", -10.96, -17.19, R["down"], solid=(1.05, 2.0, 0.6), label="bed 1")
     bed1.add("mattress", tint="#d9d7d2", depth="big")
     bed1.add("pillow_head", 0.0, 0.33, 0.555, turn=3, tint="#c9d0d6", depth="big")
-    n = o.put("bedside_crate", -11.70, -17.215, R["down"], solid=(0.4, 0.35, 0.5))
+    # Only its half by the bed is solid: the doorway beside it has to stay wide enough for soldiers.
+    n = o.put("bedside_crate", -11.70, -17.215, R["down"], solid=(0.2, 0.35, 0.5), shift=-0.1)
     n.add("alarm_clock_01", 0.10, 0.08, 0.5, turn=-14, scale=0.72)
     n.add("glass", 0.02, 0.20, 0.5, depth="small")
     n.add("round_spectacles", 0.12, 0.26, 0.5, turn=30, scale=0.85, depth="small")
@@ -274,7 +266,7 @@ def furnish(b, light):
     o.ceiling("smoke_alarm", -12.6, -17.9)
 
     # Bedroom 2: the engineer ---------------------------------------------------------
-    o = Dress(b, "home bed 2", 2).room()
+    o = Dress(b, "home bed 2", 2).room(near=0.5, **HOME)
     q = o.put("bedframe", -6.32, OUT + 0.03, R["up"], solid=(1.05, 2.0, 0.6), label="bed 2")
     q.add("mattress", depth="big")
     q.add("duvet_made", tint="#b08a3e", depth="big")
@@ -309,7 +301,7 @@ def furnish(b, light):
     o.put("door_room", -7.0, S - 0.02, R["right"] - 0.05, depth="big")
 
     # Bedroom 3: the one who lifts ------------------------------------------------------
-    o = Dress(b, "home bed 3", 2).room(False)
+    o = Dress(b, "home bed 3", 2).room(False, **HOME)
     q = o.put("bedframe", -12.85, COR - 0.03, R["down"], solid=(1.05, 2.0, 0.6), label="bed 3")
     q.add("mattress", tint="#b9b6ae", depth="big")
     q.add("duvet_thrown", tint="#6d2a30", depth="big")
@@ -337,7 +329,7 @@ def furnish(b, light):
     o.put("door_room", -12.0, N + 0.02, R["up"] + math.pi / 2 - 0.06, depth="big")
 
     # Bedroom 4: plants, noodles, and a rifle at the back of the closet --------------------
-    o = Dress(b, "home bed 4", 2).room(False)
+    o = Dress(b, "home bed 4", 2).room(False, **HOME)
     q = o.put("bedframe", -6.32, COR - 0.03, R["down"], solid=(1.05, 2.0, 0.6), label="bed 4")
     q.add("mattress", depth="big")
     q.add("duvet_made", tint="#74866a", depth="big")
@@ -372,10 +364,10 @@ def furnish(b, light):
     b.mark("Mission", "Bedside crate, top", -11.70, -17.39, z + 0.5, "clear patch 0.15 x 0.2 m towards the bed")
 
     # Baths ------------------------------------------------------------------------------
-    m = Dress(b, "home bath south", 2).room(False)
+    m = Dress(b, "home bath south", 2).room(False, **HOME)
     bath(b, m, OUT, -18.72, True, True, "#5f8a90", "#3d7f86")
     half_bath(b, m, -18.6, S)
-    m = Dress(b, "home bath north", 2).room(False)
+    m = Dress(b, "home bath north", 2).room(False, **HOME)
     half_bath(b, m, N, -13.16, west=True)
     bath(b, m, -13.04, COR, False, False, "#7c6a86", "#c8c0d0")
 
@@ -436,3 +428,72 @@ def lamps(b, light):
     small(B1 + 0.42, -19.75, 1.08, 14, 0x9fc4ff, 3.8)
     small(A0 - 0.42, -11.75, 1.08, 11, 0xcfe0ff, 3.6)
     small(E - 0.42, -14.2, 1.2, 11, 0xffd9a8, 3.4)
+
+
+def neighbour(b, X):
+    """Next door, x -5.51 to 3.31, partition at X. She leaves for home tomorrow: half packed, very tidy, a camera tripod kind of person."""
+    d = Dress(b, "next living", 2).room(False, **NEXT)
+    W, E2, N2 = -5.51, X - 0.062, -10.88
+    s = d.put("sofa_end", W, -18.5, R["right"], solid=(1.5, 0.92, 0.6), label="next couch", tint="#8a7a66")
+    s.add("scatter_cushion", -0.42, 0.34, 0.44, turn=-14, rx=-24, tint="#7c3550")
+    s.add("scatter_cushion", 0.40, 0.34, 0.44, turn=12, rx=-26, tint="#c9b98a")
+    s.add("folded_stack", 0.05, 0.50, 0.44, turn=8)
+    t = d.put("modern_coffee_table_01", W + 1.55, -18.5, 0.0, solid=(0.6, 1.2, 0.39), label="next low table", back=-0.6)
+    t.add("tea_set_01", -0.05, 0.25, 0.392, turn=-30)
+    t.add("mug", 0.12, 0.05, 0.392, tint="#c9b48c", depth="small")
+    t.add("book_open", -0.05, -0.25, 0.392, turn=80)
+    t.add("remote", 0.18, -0.42, 0.392, turn=12, depth="small")
+    d.put("rug", W + 1.9, -18.5, 0.0)
+    n = d.put("tv_bench", E2, -19.3, R["left"], solid=(1.9, 0.42, 0.42), label="next tv")
+    n.add("books_a", 0.62, 0.05, 0.127, scale=0.85)
+    n.add("potted_plant_04", 0.8, 0.2, 0.41)
+    n.add("standing_picture_frame_01", -0.75, 0.18, 0.41, turn=15)
+    n.add("router", 0.4, 0.1, 0.41, depth="small")
+    k = d.put("kitchen_run", W + 1.75, N2, R["down"], solid=(2.1, 0.62, 0.92), label="next kitchen")
+    k.add("range_cooker", -0.1, 0.0, 0.0, depth="big")
+    k.add("microwave", -0.1, 0.0, 0.0, depth="big")
+    k.add("coffee_maker", 0.45, 0.06, 0.918)
+    k.add("potted_plant_04", 0.92, 0.12, 0.918)
+    k.add("soap_sink", -0.62, 0.05, 0.918, depth="small")
+    k.add("dish_rack", -0.80, 0.18, 0.918, scale=0.85)
+    f = d.put("fridge_shut", W, -12.45, R["right"], solid=(0.82, 0.66, 1.75), label="next fridge")
+    f.add("fridge_papers", 0.0, 0.692, 0.0)
+    t = d.put("dining_table", W + 0.02, -14.7, R["right"], solid=(1.2, 0.8, 0.75), label="next table solid")
+    t.add("laptop", 0.0, 0.42, 0.75, turn=0)
+    t.add("parcel_small", -0.38, 0.2, 0.75, turn=12)
+    t.add("mug", 0.35, 0.5, 0.75, tint="#7f9ea6", depth="small")
+    t.add("binder_notebook", 0.36, 0.2, 0.75, turn=15, depth="small")
+    d.put("dining_chair_02", W + 1.25, -14.65, R["left"] - 0.15)
+    d.put("dining_chair_02", W + 0.5, -15.75, 0.1)
+    d.put("vintage_suitcase", -2.0, -12.0, 0.4)
+    d.put("vintage_suitcase", -1.55, -11.35, -0.5, tint="#7a5a4a")
+    d.put("parcel_big", E2 - 0.45, -15.6, 1.4)
+    d.put("cardboard_box_01", E2 - 0.4, -14.95 - 0.95, 0.2, scale=0.9)
+    d.put("tree_small", W + 0.5, -20.15, 0.4, scale=0.85, depth="big")
+    d.put("potted_plant_01", E2 - 0.4, -20.35, 0.5, scale=0.9, depth="big")
+    d.put("sneakers_b", -2.4, -11.2, 3.0)
+    d.wall("framed_river", W, -18.6, R["right"], 0.1)
+    d.wall("framed_plants", W, -16.6, R["right"], 0.1)
+    d.wall("calendar", W, -13.5, R["right"], 1.4)
+    d.wall("photos_wall", E2, -18.0, R["left"], 1.8)
+    window(d, -4.1, "#c9b9a0")
+    e = Dress(b, "next bedrooms", 2).room(False, **NEXT)
+    w = X + 0.062
+    for i, (x, y, f_, cover) in enumerate(((2.55, OUT + 0.03, R["up"], "#b8a0a8"), (2.55, N2, R["down"], "#4d7f86"))):
+        q = e.put("bedframe", x, y, f_, solid=(1.05, 2.0, 0.6), label=f"next bed {i + 1}")
+        q.add("mattress", depth="big")
+        q.add("duvet_made" if i == 0 else "duvet_thrown", tint=cover, depth="big")
+        q.add("pillow_full", 0, 0.32, 0.56, turn=4, depth="big")
+        if i == 0:
+            q.add("vintage_suitcase", 0.0, 1.5, 0.66, turn=95, rx=-90)
+            q.add("folded_stack", -0.25, 0.95, 0.66, turn=10)
+    k = e.put("desk_oak", 3.30, -14.9, R["left"], solid=(1.25, 0.64, 0.75), label="next desk")
+    k.add("monitor_off", 0, 0.08, 0.745, depth="big")
+    k.add("keyboard", 0, 0.38, 0.745)
+    k.add("books_pile", 0.44, 0.12, 0.745)
+    e.put("chair_task", 2.3, -14.85, R["right"] + 0.3, tint="#6a6660", depth="big")
+    e.put("shelf_books", w + 0.55, -16.27, R["down"], solid=(0.8, 0.29, 1.8), label="next drawers").add("books_a", 0, 0.04, 0.44)
+    e.put("clothes_b", 0.6, -19.2, 0.4)
+    e.wall("framed_space", 1.5, -16.27, R["down"], 0.1)
+    e.wall("poster_concert", 3.30, -13.2, R["left"], 1.3)
+    window(e, 1.9, "#8d6f78")

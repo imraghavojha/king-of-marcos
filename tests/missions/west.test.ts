@@ -126,7 +126,7 @@ test('a wrecked bus is replaced, and the empty one drives home by itself', () =>
   assert.equal(coach(g.runtime)?.tag, 'second');
   for (let s = 0; s < 240 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
   assert.equal(act(g), 'counted');
-  run(g, 20);
+  run(g, 2);
   assert.equal(g.s.objective, null);
 });
 test('the empty bus waits for people on foot, but not for ever', () => {

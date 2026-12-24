@@ -78,13 +78,19 @@ The parking test exercises prediction and a real encoder/decoder round trip with
 
 ## Prompt, pickups and late joins
 
-Read `player.use` on the authoritative snapshot for the E prompt. The post-tick query calls the same interaction function as a press and checks cover, available seats, prop activation, current boss position, reload time on a captured engine and eligibility to revive. It returns `null` when no action is available. `take` means a weapon, `help` means revive or cut a net, `carry` lifts or puts down a wounded person, `drive` boards or exits and `work` operates a prop, engine or objective. Traversing a broken deck lip uses movement, with no E prompt.
+Read `player.use` on the authoritative snapshot for the E prompt. The post-tick query calls the same interaction function as a press and checks cover, available seats, prop activation, current boss position, reload time on a captured engine and eligibility to revive. It returns `null` when no action is available. `take` means a weapon, `help` means revive or cut a net, `carry` lifts a wounded person, `drop` puts them down, `drag` pulls somebody along or would if he walks backwards as now, `free` (held 0.4 s) takes a friend off a hook, `pull` (use or melee, five times) tears himself off one, `jam` (held 0.8 s) puts a brick on a pedal, `drive` boards or exits and `work` operates a prop, engine or objective. Traversing a broken deck lip uses movement, with no E prompt.
 
 A living player on foot can automatically collect a reachable supply. Each item goes to the first eligible player in the simulation roster. A full player leaves it for the next person. Medkits heal to 100. Repair kits restore the nearest damaged working vehicle within 6 m with a clear line to it. Wrecks remain wrecks. Ammunition adds up to three magazines to one firearm, capped at its `startingReserve`. The equipped or last firearm has priority if eligible. Otherwise the gun with the fewest magazine equivalents left receives it. Dropped weapons are excluded.
 
 Listen for `{ type: 'supply', player, reward, amount, weapon? }` for automatic collections. The reward is `ammo`, `heal` or `repair`. Amount is rounds or restored health, and ammunition includes the receiving weapon. Manual weapon collections still send `pickup`.
 
 Read `snapshot.objective.startTick` with the snapshot tick for late-join staging. Both use the simulation clock at 30 Hz. The origin follows the objective's elapsed-time clock during an opening hold and rewinds with a restored checkpoint. Codec version 2 includes the prompt, origin and supply events. Deploy matching clients and hosts.
+
+## What a player holds, and what holds him
+
+`player.holding` is `bottle`, `brick` or `phone`. The throwing key belongs to it before any grenade: `player.arming` while it is down, thrown when it is let go. `src/shared/toss.ts` has the arc that both the simulation and the client use. `player.floored` counts down after a fall with somebody on his shoulders. `player.hooked` is the hookman's id and `player.hookedAt` the tick it began. Both are part of `stepMovement`, so the player's own machine moves him the same way. The rope's speed comes from the host as his velocity, as with `draggedBy`.
+
+Also in the snapshot: `phones[].until`, `vehicle.runaway` (both ticks), `tanks[].on` (vehicle id) and `people[].health`. Events: `pocket`, `clatter`, `heard`, `ring`, `jam`, `loaded`, `crash`, `hook`, `tug`, `unhook`, `felled`, `faint`. Their fields are described in `src/shared/types.ts`.
 
 ## Water and short climbs
 
@@ -106,22 +112,42 @@ For populations and directors: set `army.calm[i] = 1` for a man who should look 
 
 ## How soldiers fight
 
-Rules in [pressure.ts](pressure.ts), set by `state.difficulty` ('regular' unless a host sets 'hard' before the first tick):
+Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 'regular' (when left out) or 'hard':
 
-| | regular | hard |
-|---|---|---|
-| Men striking one player at once | 2 and 1 marksman | 3 and 1 marksman |
-| Damage in any second from blows, arrows and fire | 45 | 65 |
+| | easy | regular | hard |
+|---|---|---|---|
+| Men striking one player at once | 1 and 1 marksman | 2 and 1 marksman | 3 and 1 marksman |
+| Damage in any second from blows, arrows and fire | 30 | 45 | 65 |
+| Men who come within 8 m at first | 2 | 3 | 5 |
 
 Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
 
-* **Front** ([front.ts](front.ts)). By default the mass keeps 12 to 25 m away, shuffles, shouts, lifts shields and steps back when somebody falls. Only 3 men (hard: 5) come within 8 m, one more for every friend within 14 m. The next leaves the front 0.8 to 1.5 s after one falls. A player who has lost no health for 11 s gets three more at once, for ten seconds or until he bleeds. `army.cast[i]` marks those who have come out. Nobody waits in a doorway or a passage, or where he cannot see the player. Around a player under a roof the front stays outside.
-* **Ring.** A player who goes in among them is closed in. Men without a turn close around him, move to where the ring is thinnest and step into the way of someone who runs. Bodies slow a player to a half. Diving or sliding into them knocks them over.
+* **Front** ([front.ts](front.ts)). By default the mass keeps 12 to 25 m away, shuffles, shouts, lifts shields and steps back when somebody falls. Only 3 men (hard: 5) come within 8 m, one more for every friend within 14 m. The next leaves the front 0.8 to 1.5 s after one falls. The mass gets deeper with its size, up to about 45 m, and is as wide as its men can fill. `army.cast[i]` marks those who have come out. Nobody waits in a doorway or a passage, or where he cannot see the player. Around a player under a roof the front stays outside.
+* **Leaning in.** The longer a player loses no health, the closer they stand, the more come at once (up to four more), in groups of three, and the shorter their breaks. Four seconds until it begins, thirteen more until it is complete. It fades within seconds when he bleeds, and stands still while the director's mood is `fade` or `rest`. `casts[id].lean`.
+* **Against somebody who shoots from one spot** (`casts[id].camp`, complete after about eight seconds): men in his line step behind something, half of the mass drifts round him, those behind him come first, marksmen shoot more often, and smoke pots land between him and them. The next group comes through the smoke.
+* **A dozen dead on the same ground,** and the rest draw back and come from another side for 30 s.
+* **Ring.** A player who goes in among them is closed in. Men without a turn close around him, move to where the ring is thinnest and step into the way of someone who runs. Bodies stop him: `player.crush` holds how tightly each of eight directions is closed, two bits each, and `stepMovement` obeys it on host and client alike. Wedged between five or more, he is carried to and fro. Diving or sliding into them knocks them over.
 * **Shove and grab.** 14 ticks of warning, no real damage. A grab lasts 42 ticks and ends when that man is hurt or the player dives.
 * **Behind.** An attack that starts outside the player's view begins with 11 ticks of shouting and sends `rangedWarning` with the soldier's own unit. The event is therefore no longer only for marksmen.
 * **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. It takes a step every 24 ticks, turns slowly and closes gaps, stands with the front for about 13 s, then pushes to contact for about 13 s and withdraws.
 * **Ways** ([ways.ts](ways.ts)). One man in three, and dogs and riders, takes a route that avoids the others' last six metres. If the way round is long, men break a closed window or door within 9 m of the player and come through it. They climb what they can see over.
 * **Riders** pass through and come round again.
+
+## Courage
+
+[nerve.ts](nerve.ts). A sergeant or a bearer holds twenty to thirty men, so give a crowd one for that many. When he falls, everybody within 25 m stops and looks for 0.4 s. Then about 60% run for 8 to 12 s, 25% stand with shields up and 15% go for his killer. Pilgrims run most, the household and the Lantern Brothers least, penitents never. Knights stand or attack.
+
+Who runs drops his shield and looks for a place the shooter cannot see, round the nearer end of a wall if need be. There he waits, comes to himself, and returns. A priest, drummer, bearer or sergeant within 12 m brings men back sooner. Counters: `courage/officer`, `courage/run`, `courage/stand`, `courage/rage`.
+
+## Noticing
+
+[wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others.
+
+## Far ranks
+
+A man beyond 13.5 m who is not attacking, jammed or on a detour thinks every fourth tick, beyond 38 m every eighth, and glides at constant speed in between (`coast`, `glideX/Y/Z`). The end of the glide is checked before it begins. Code that changes such a man from outside need do nothing special: a wound, a start, a wind-up or being called out ends the glide.
+
+`node --experimental-strip-types --no-warnings tests/sim/tick-cost.ts 4 4` measures a tick with 300 awake men. Keep the 95th percentile under 1.5 ms.
 
 ## What a soldier's state looks like in a snapshot
 
@@ -136,7 +162,10 @@ For renderers. 30 ticks are a second. `yaw` always already points the right way.
 | Praying | kneel | 0 | runs | 40 to 120 |
 | Shouting an order | cheer | 0 | runs | 20 |
 | Behind cover | run, then brace, or kneel behind a car | 0 | runs | 34 to 120 |
-| Running away | flee, shield flag gone | 0 | runs | 80 to 200 |
+| Running away | flee, shield flag gone | 0 | runs | 80 to 200, after an officer's death 240 to 360 |
+| Hiding until he is himself again | kneel or brace, facing the danger | 0 | runs | until the time above is over |
+| Throwing a smoke pot | throw | 0 | runs | 16 |
+| Suspicious: staring, walking over, calling out | brace, walk, cheer | 3, 8, 3 | runs | 1 to 5 s each |
 | Charging | run, pace up to 6 m/s | 0 | runs | 60 to 120 |
 | Waiting in the front | idle, walk, shieldWall, or cheer for up to 42 ticks, always facing the player | 0 | runs | until he is called |
 | Stepping back when one falls | walk backwards | 0 | runs | 12 to 29 |

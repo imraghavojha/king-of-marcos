@@ -1,6 +1,8 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BLOCKS, blockAt, blockCentre, bowl, east, local } from './places.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { RING, ringed } from './camp.ts';
 import { lines } from './lines.ts';
 
 // Four thousand feet and seven opinions. Everything is kept in counters, so a checkpoint restores the mood as well.
@@ -93,6 +95,27 @@ function posture(ctx: MissionContext) {
 /** 0 sits, 1 half of them stand, 2 all of them, 3 leaves, 4 has folded its arms. The number travels as a place. */
 const mood = (ctx: MissionContext, k: number, level: number) => ctx.act({ moveProp: 'mood' + k, at: [level, 0, 0] });
 
+/** Open ground inside the ring, as near as possible to a place. Never in a cart, on a fence or in a fire. */
+export function clear(ctx: MissionContext, x: number, z: number): Vec3 {
+  const w = host(ctx).world;
+  for (let n = 0; n < 60; n++) {
+    const a = n * 2.399,
+      r = 0.55 * Math.sqrt(n),
+      X = x + Math.cos(a) * r,
+      Z = z + Math.sin(a) * r;
+    if (ringed(X, Z) > 0.88) {
+      // Too far out: pull the search towards the middle.
+      x += (RING.x - x) * 0.12;
+      z += (RING.z - z) * 0.12;
+      continue;
+    }
+    const p = bowl(X, Z, 0.2),
+      y = w.groundHeight(p[0], p[2], p[1] + 0.6);
+    if (Math.abs(y - p[1]) < 0.35 && !w.blocked(p[0], y, p[2], 0.8, 1.8)) return [p[0], y + 0.05, p[2]];
+  }
+  return bowl(RING.x, RING.z, 0.24);
+}
+
 const GIFTS = [
   { at: 10, block: 6, reward: 'knife' },
   { at: 24, block: 5, reward: 'poleaxe' },
@@ -119,7 +142,7 @@ function throwing(ctx: MissionContext) {
     // It lands on this side of the lists from him, in front of him, where he can see it come.
     const X = Math.max(4, x - 5),
       Z = Math.max(-18, Math.min(70, z + ((i % 2) * 2 - 1) * 2));
-    ctx.act({ moveProp: 'gift' + i, at: bowl(X, Z, 0.24) });
+    ctx.act({ moveProp: 'gift' + i, at: clear(ctx, X, Z) });
     ctx.act({ setProp: 'gift' + i, active: true });
     ctx.act({ signal: 'gift/' + i });
     if (!i) ctx.act(lines.gift);

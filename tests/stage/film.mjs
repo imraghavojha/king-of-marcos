@@ -11,6 +11,8 @@ process.env.GAME_CACHE = `${process.cwd()}/refs/shots/stage/film/.vite`;
 const { open } = await import('../../tools/bench/page.mjs');
 const STAND_IN = {
   wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'fog', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
+  // Under seven hundred metres of host: the overpass act of mission 1 without the drive that leads to it.
+  title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2577, -25.5, -426], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2581, -25.5, -431], yaw: 0.7, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 240, 'van'), block([2480, -30.6, -418], 240, 'van'), block([2452, -30.3, -418], 260, 'van'), block([2425, -30, -418], 260, 'van'), block([2396, -29.6, -418], 300, 'main'), block([2362, -28.9, -414], 300, 'main'), block([2326, -28.4, -411], 260, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
 }[scene];
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;

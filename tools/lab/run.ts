@@ -1,4 +1,5 @@
 // npm run lab -- 01                 Disobedient players on mission 1, in about a minute.
+// npm run lab -- film 01            A film of real play on High. See film.ts. `beside 01` puts it next to references. See beside.ts.
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 //   --game 8080       Tests the released game that is served on that port instead of the files as they are now. Its reports keep matching.
 //   --who jumper,runner   --seeds 3   --minutes 3 (of misbehaviour)   --finish 15 (most minutes to finish in)   --budget 330 (seconds)
@@ -16,7 +17,9 @@ const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = proces
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
 const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, LONGEST = 240_000, GRACE = 25_000;
 
-if (args[0] === '--part') await part(args[1], args[2]);
+if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
+else if (args[0] === 'film' && process.env.LAB_PROJECT) process.exit(await (await import('./film.ts').catch((error) => { console.error(String(error).split('\n')[0]); process.exit(NOT_NOW); })).film(args.slice(1), PROJECT));
+else if (args[0] === '--part') await part(args[1], args[2]);
 else if (process.env.LAB_PROJECT) await main();
 else process.exit(await frozen());
 
@@ -30,17 +33,24 @@ async function frozen(): Promise<number> {
     child = spawn(process.execPath, [...NODE, join(copy, 'tools/lab/run.ts'), ...rest], { cwd: copy, stdio: 'inherit', env: { ...process.env, LAB_PROJECT: HERE, LAB_REPORTS: process.env.LAB_REPORTS || join(HERE, 'reports') } });
     child.on('close', (code) => resolve(code ?? 1));
   });
+  // A released build is played by its own code and filmed where it is served.
+  if (game && args[0] === 'film') rest.push('--port', game);
   if (game) return go(readFileSync(join(homedir(), '.cache/kingofmarcos/releases', `${game}.copy`), 'utf8').trim());
   for (let n = 0; ; n++) {
     const copy = mkdtempSync(join(tmpdir(), 'king-of-marcos-lab-'));
     try {
       mkdirSync(join(copy, 'tools/city'), { recursive: true }); mkdirSync(join(copy, 'tests'));
       const sync = (...list: string[]) => { const { status, stderr } = spawnSync('rsync', ['-a', ...list], { cwd: HERE, encoding: 'utf8' }); if (status && status !== 24) throw new Error(stderr); };
-      sync('src', 'server', 'content', 'package.json', `${copy}/`);
+      sync('src', 'server', 'content', 'package.json', 'index.html', 'vite.config.ts', 'tsconfig.json', `${copy}/`);
       sync('tools/lab', `${copy}/tools/`);
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
-      sync('--prune-empty-dirs', '--include=*/', '--include=*.json', '--include=*.mjs', '--include=*.js', '--include=*.ts', '--exclude=*', 'tools/city/heroes', `${copy}/tools/city/`);
-      for (const folder of ['assets', 'node_modules']) symlinkSync(join(HERE, folder), join(copy, folder));
+      // The renderer also reads light and pictures from there.
+      const kinds = ['*.json', '*.mjs', '*.js', '*.ts', ...(args[0] === 'film' ? ['*.bin', '*.jpg', '*.webp', '*.gz', '*.css'] : [])];
+      sync('--prune-empty-dirs', '--include=*/', ...kinds.map((k) => `--include=${k}`), '--exclude=*', 'tools/city/heroes', `${copy}/tools/city/`);
+      symlinkSync(join(HERE, 'node_modules'), join(copy, 'node_modules'));
+      // The city can be rebuilt during a run as well. A clone costs a second and no space. Where that is not possible, a link has to do.
+      mkdirSync(join(copy, 'assets'));
+      if (spawnSync('cp', ['-cR', join(HERE, 'assets/built'), join(copy, 'assets/built')], { stdio: 'ignore' }).status) { rmSync(join(copy, 'assets/built'), { recursive: true, force: true }); symlinkSync(join(HERE, 'assets/built'), join(copy, 'assets/built')); }
       const status = await go(copy);
       if (status !== NOT_NOW || n === 5 || stopped) return status;
     } finally { rmSync(copy, { recursive: true, force: true }); }

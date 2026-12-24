@@ -21,6 +21,8 @@ function point(way: readonly Vec3[], d: number): Vec3 {
 }
 /** Places in the line, from the bus door back along the kerb. */
 const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
+/** What they all look at in the end. */
+const TOWER: Vec3 = [-604, 18, -54];
 const FIRST: Record<GroupId, number> = { ballroom: 0, jackson: 9, deck: 14 };
 
 function crowd(f: Frame, id: GroupId) {
@@ -32,13 +34,13 @@ function crowd(f: Frame, id: GroupId) {
     const role = ROLES[(i + FIRST[id]) % ROLES.length], key = id + i;
     if (there) {
       const slot = mix(KERB[0], KERB[1], (FIRST[id] + i) / 18), t = clamp(f.age('queue/' + id) / (1 + i * 0.22)), from = point(way, d - i * 0.9), at = mix(from, slot, t);
-      f.actor(key, role, at, t < 1 ? 'run' : low && (i * 7) % 5 !== 0 ? 'hide' : low ? 'hide' : 'wait', t < 1 ? face(from, slot) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
+      f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? face(from, slot) : f.has('hook/taut') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
     } else if (going && d > 0.4) {
       const back = d - i * 0.95 - ((i * 13) % 5) * 0.14, at = point(way, back), ahead = point(way, back + 0.6), yaw = face(at, ahead);
       f.actor(key, role, f.at(at, (i % 2 ? 0.45 : -0.45), 0, 0, yaw), 'run', yaw);
     } else {
       const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42;
-      f.actor(key, role, f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r), i % 3 === 0 ? 'sit' : i % 3 === 1 ? 'hide' : 'wait', a + 1.57);
+      f.actor(key, role, f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r), i % 3 === 2 ? 'wait' : 'hide', a + 1.57);
     }
   }
 }
@@ -71,7 +73,12 @@ export const busLoop: Score = (f) => {
     }
     f.light('busStrip', bay(0, 2.5, 0), 220, 5, 0xffe8c5);
     if (!gone) f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
-    else for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+    // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
+    else if (f.is('complete') && f.elapsed > 9) {
+      f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2);
+      f.put('bag', 'bag', bay(-0.9, 1.06, 0.38), { yaw: yaw + 0.4, roll: 0.1 });
+      f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
+    } else for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
   }
 
   // ---- The hook, the cable, the pin
@@ -87,12 +94,12 @@ export const busLoop: Score = (f) => {
     if (f.active('pin')) { f.put('pinHead', 'pin', 'pin', { size: 2.4, roll: 0.67 }); f.put('pinBand', 'band', f.at('pin', 0, -0.2), { size: 0.7 }); f.light('pinLight', 'pin', 360, 4, 0xffd27a); }
   }
   // The lobby at the end: whoever was in the bus, and a towel for the next one.
-  if (f.is('counted', 'complete')) {
+  if (f.is('complete')) {
     const poses = ['wait', 'hide', 'wave', 'hide', 'wait', 'hide', 'wait', 'wait'] as const;
     for (const [k, [px, pz, turn]] of ([[-408.2, 262.4, 0.4], [-406.9, 259.6, 2.2], [-411.8, 260.4, -1], [-409.4, 258.2, 0.9], [-413.6, 264, -2.2], [-407.4, 264.6, 1.4], [-412.6, 257.4, -0.6], [-410.4, 266, 3]] as const).entries())
       f.actor('safe' + k, ROLES[k], [px, -6.86, pz], poses[k], turn, { ground: true });
     // They get down on the hall's side, one every two seconds.
-    for (let k = 0; k < 6; k++) { const t = (f.elapsed - 5 - k * 1.7) / 4; if (t > 0 && t < 1) f.actor('down' + k, ROLES[(k + 3) % ROLES.length], mix(bay(-2.1, 0, -4.6 + k * 0.2), [-414.5, -5.2, 236], t), 'walk', face(bay(-2.1, 0, -4.6), [-414.5, -5.2, 236]), { ground: true }); }
+    for (let k = 0; k < 6; k++) { const t = (f.elapsed - 3.4 - k * 1.1) / 4.2; if (t > 0 && t < 1) f.actor('down' + k, ROLES[(k + 3) % ROLES.length], mix(bay(-2.1, 0, -4.6 + k * 0.2), [-414.5, -5.2, 236], t), 'walk', face(bay(-2.1, 0, -4.6), [-414.5, -5.2, 236]), { ground: true }); }
   }
   // Tower Hall is awake.
   if (gone) for (const [k, at] of ([[-409.6, -4.7, 261.7], [-412.5, -0.5, 262.2], [-411.4, -4.4, 243], [-406.6, -4.6, 257], [-411.8, -4.6, 264.6]] as Vec3[]).entries()) f.light('hall' + k, at, k === 1 ? 2600 : 6500, 13, 0xffd9a0);

@@ -1,151 +1,140 @@
-import { UNITS } from '../../../shared/constants.ts';
-import { drift } from '../../../../content/missions/07-high-water/places.ts';
-import { wall } from '../../../../content/missions/07-high-water/square.ts';
-import { clamp, face, mix, type Score } from '../score.ts';
+import type { Vec3 } from '../../../shared/types.ts';
+import { bays, crownY, damZ, down, wedges } from '../../../../content/missions/07-high-water/places.ts';
+import { MEN, torch } from '../../../../content/missions/07-high-water/bed.ts';
+import { clamp, face, type Frame, type Model, type Score } from '../score.ts';
+
+const FIRE = 0xff8a34;
+const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 11 + k * 5) + 0.1 * Math.sin(f.t * 23 + k);
+const DEATH = 21;
+/** Fires that stand on the banks: where, how far from the edge, and whether the crest reaches them. */
+const FIRES: [at: Vec3, wet: boolean][] = [
+  [[472.4, -44, 62], true], [[462.4, -43.2, 74], true], [[474.6, -43.4, 86], true],
+  [[451.4, -41.5, 114.6], false], [[481.5, -41.6, 121], false], [[461.5, -41.4, 136.5], false], [[420, -41.4, 137.5], false], [[441.5, -41.4, 163], false],
+];
+
+function dam(f: Frame) {
+  const age = f.age('dam/breaks'), shaking = f.has('wave/birds') ? 0.035 : f.has('dam/groan') ? 0.012 : 0;
+  // The bays, the middle first. Each of them leans, turns and goes with the water.
+  for (const [k, at] of bays.entries()) {
+    const t = age < 0 ? -1 : age - Math.abs(k - 2.5) * 0.6 + 0.3;
+    if (t > 2.6) continue;
+    const u = Math.max(0, t), model = (['damBayA', 'damBayB', 'damBayC'] as const)[(k * 2 + (k >> 1)) % 3];
+    f.put('bay' + k, model, [at[0] + shaking * Math.sin(f.t * 31 + k), at[1] - 1.35 - 0.5 * u * u, at[2] + 3.4 * u * u], { pitch: 0.75 * u, yaw: 0.35 * u * Math.sin(k * 3), roll: 0.3 * u * Math.sin(k * 7), far: 210 });
+  }
+  if (age > 2.6) return;
+  // Two fire baskets on it. They are what one sees from the lawn, ninety metres away.
+  for (const [k, x] of [458.2, 470.4].entries()) {
+    if (age > 0.4 + k * 0.6) continue;
+    f.put('basket' + k, 'fireBasket', [x, crownY, damZ - 0.35], { far: 210 });
+    f.put('basketBlaze' + k, 'torchFire', [x, crownY + 1.12, damZ - 0.35], { size: 1.35, far: 260 });
+    f.light('basketFire' + k, [x, crownY + 2.1, damZ + 0.4], 3000 * flicker(f, k), 22, FIRE, 210);
+  }
+  for (const [k, at] of wedges.entries()) {
+    if (f.active('wedge' + k)) {
+      f.put('wedge' + k, 'wedge', at, { size: 1.15, roll: (f.s.objective?.id === 'dam' ? (f.s.objective.progress ?? 0) : 0) * 0.12 * Math.sin(f.t * 21), far: 90 });
+      if (f.is('bed', 'dam')) f.light('wedgeLight' + k, f.at(at, 0, 0.7, 0.5), 260, 4.5, 0xffc887);
+    } else if (f.has('dam/jet' + k)) {
+      const out = clamp(f.age('dam/jet' + k) / 1.5);
+      f.put('jet' + k, 'jet', [at[0], at[1] - 0.85, at[2] - 0.35], { size: 0.5 + 0.8 * out + 0.05 * Math.sin(f.t * 27 + k), yaw: 0.08 * Math.sin(k * 5), far: 160 });
+      f.put('jetFoot' + k, 'boil', [at[0], -43.75, at[2] + 3.6 * (0.6 + 0.6 * out)], { size: 0.42 + 0.06 * Math.sin(f.t * 19 + k), yaw: f.t * 3, far: 120 });
+    }
+  }
+}
+
+/** A torch in every second rank, in the hand of whoever stands there. A few of them are lamps, the rest is only fire. */
+function torches(f: Frame) {
+  const a = f.s.soldiers;
+  let lit = 0;
+  for (let i = 0; i < Math.min(MEN, a.count); i++) {
+    const id = a.id[i] - 1;
+    if (id >= MEN) break;
+    if (!torch(id) || a.anim[i] === DEATH) continue;
+    const swept = f.has('wave/hits') && a.water?.[i];
+    if (swept) continue;
+    const yaw = a.yaw[i], at: Vec3 = [a.x[i] + 0.36 * Math.cos(yaw) - 0.12 * Math.sin(yaw), a.y[i] + 1.42, a.z[i] - 0.36 * Math.sin(yaw) - 0.12 * Math.cos(yaw)];
+    f.put('torch' + id, 'torchPole', at, { yaw, pitch: -0.1, roll: 0.05 * Math.sin(f.t * 1.3 + id), far: 170 });
+    f.put('torchBlaze' + id, 'torchFire', f.at(at, 0.06 * Math.sin(yaw), 0.52, 0.06 * Math.cos(yaw)), { size: 0.5, far: 230 });
+    if (lit++ % 3 === 0) f.light('torchLight' + id, f.at(at, 0, 1.15), 1500 * flicker(f, id), 13, FIRE, 170);
+  }
+}
+
+/** Brown and white, over the edges, with things in it. The water itself is drawn by the terrain. */
+function wave(f: Frame) {
+  const age = f.age('dam/breaks'), front = f.s.flood?.frontZ ?? 0;
+  if (age < 0) return;
+  if (f.s.flood && f.s.flood.drawdown > 0 && front > 43 && front < 262) {
+    // From the depth of the front to a place down the bed.
+    let s = 0;
+    while (s < 170 && down(s).z < front - 1) s += 1.5;
+    const w = down(s);
+    f.put('bore', 'bore', [w.x + w.dx * 2.4, -43.8, w.z + w.dz * 2.4], { yaw: Math.atan2(-w.dx, -w.dz), size: w.half + 0.9, far: 280 });
+    // Two rows of spray: a brown one that leans over at the foot, and a pale one torn off the top.
+    for (let i = 0; i < 34; i++) {
+      const foot = i % 2 === 0, turn = f.t * (foot ? 2.1 : 3.2) + i * 0.37, u = Math.sin(i * 2.4 + Math.floor(turn) * 1.9), life = turn % 1;
+      f.put('spume' + i, foot ? 'silt' : 'spume', [w.x - w.dz * u * (w.half + 0.6) + w.dx * (foot ? 1.4 + life : -life), foot ? -42.7 + 0.8 * life : -41.3 + 0.9 * Math.sin(life * 3) * (1 - 0.4 * u * u), w.z + w.dx * u * (w.half + 0.6) + w.dz * (foot ? 1.4 + life : -life)], { size: foot ? 1.5 + 0.9 * life : 0.7 + 1.1 * life, far: 240 });
+    }
+    const load: Model[] = ['plank', 'kayak', 'rail', 'tube', 'plank', 'tent', 'cooler', 'propTimber', 'plank', 'shield', 'kayak', 'drum'];
+    for (const [i, model] of load.entries()) {
+      const d = down(Math.max(0, s - 1 - i * 1.7)), off = d.half * 0.75 * Math.sin(i * 2.3 + f.t * 0.7);
+      f.put('load' + i, model, [d.x - d.dz * off, -41.75 + 0.45 * Math.sin(f.t * 7 + i * 3) - 0.05 * i, d.z + d.dx * off], { yaw: i + f.t * 1.7 * (i % 2 ? 1 : -1), pitch: 0.8 * Math.sin(f.t * 5 + i), roll: 0.7 * Math.cos(f.t * 4 + i * 2), far: 200 });
+    }
+  }
+  if (!f.has('wave/after')) return;
+  // Slow, brown, and it has everything they had.
+  const things: Model[] = ['shield', 'helmet', 'kayak', 'plank', 'shield', 'drum', 'plank', 'boot', 'tube', 'shield', 'propTimber', 'helmet', 'plank', 'cooler', 'shield', 'plank'];
+  for (const [i, model] of things.entries()) {
+    const s = (18 + i * 10.5 + f.age('wave/after') * 1.5) % 165, d = down(s), off = d.half * 0.62 * Math.sin(i * 3.7);
+    const flat = model === 'shield' || model === 'tube';
+    f.put('adrift' + i, model, [d.x - d.dz * off, -42.33 - 0.0022 * (d.z - 42) + 0.03 * Math.sin(f.t * 1.7 + i), d.z + d.dx * off], { yaw: i * 2 + 0.22 * f.t * (i % 2 ? 1 : -1), pitch: flat ? 1.5 : 0.06 * Math.sin(f.t + i), roll: model === 'drum' ? 1.45 : model === 'helmet' ? 2.6 : 0.05 * Math.sin(f.t * 1.3 + i), far: 140 });
+  }
+}
 
 export const highWater: Score = (f) => {
-  if (f.is('Go down to the river', 'Search the rental shed'))
-    for (let i = 0; i < 3; i++)
-      f.put('gutter' + i, 'spray', f.at('breezeway', 1.26 * i, 2.1 - (f.t % 1.2)), { size: 1.05 });
-  if (f.shown('river-center', 'span-1') && f.has('dam/leak') && !f.from('Hold the west bank'))
-    f.put('leak', 'spray', f.at('crib1', 0, 0.08, -0.05), { pitch: 1.26, roll: 0.12 * Math.sin(23 * f.t) });
-  if (f.is('Look at the dam')) {
-    f.put('drum', 'spool', f.at('westLawn', 1.82, 0.32), { size: 1.55, pitch: f.t });
-    for (let i = 1; i <= 3; i++)
-      if (f.shown('river-center', 'span-' + i)) f.put('pin' + i, 'pin', f.at('pin' + i, 0, 0.54), { size: 1.54 });
+  dam(f);
+  torches(f);
+  wave(f);
+  const hit = (at: Vec3) => f.has('dam/breaks') && (f.s.flood?.frontZ ?? 0) > at[2];
+  for (const [k, [at, wet]] of FIRES.entries()) {
+    if (wet && hit(at)) {
+      // Fire goes out in steam.
+      const t = f.age('dam/breaks') - at[2] / 12 + 2.6;
+      if (t < 3) for (let i = 0; i < 3; i++) f.put('steam' + k + i, 'steam', f.at(at, Math.sin(i * 2) * t, 2 + t * (1.4 + i * 0.4), Math.cos(i * 2) * t), { size: 2 + 2.2 * t, far: 200 });
+      continue;
+    }
+    f.put('fire' + k, 'fireBasket', at, { ground: true, far: 150 });
+    f.put('fireBlaze' + k, 'torchFire', f.at(at, 0, 1.12), { size: 1.1, far: 230 });
+    f.light('fireLight' + k, f.at(at, 0, 1.9), (wet ? 2600 : 2100) * flicker(f, k + 3), 16, FIRE, 150);
   }
-  if (f.is('Walk the riverbed', 'Pull the middle pin')) {
-    const gravel = f.at(f.m.ladders?.[1].foot ?? f.at('bedBend'), -0.47, 0.04, -0.43);
-    f.put('lost', 'phone', gravel, { yaw: 0.94, ground: true });
-    f.put('shades', 'shades', f.at(gravel, 0.148, 0, 0.19), { yaw: 0.38, ground: true });
-    f.put('boot', 'boot', f.at(gravel, -0.23, 0, 0.34), { yaw: 0.31, ground: true });
-    if (f.has('bed/fish'))
-      f.put('fish', 'fish', f.at(gravel, 1.25, 0.09, -0.2), { roll: Math.sin(f.t * 14) * 0.46, ground: true });
+  // ---- The river centre: one warm lamp, and water coming off the roof
+  for (let i = 0; i < 4; i++) f.put('gutter' + i, 'spray', f.at('breezeway', 1.26 * i - 1.8, 2.1 - ((f.t * 1.4 + i * 0.3) % 1)), { size: 1.05 });
+  f.lamp('hireLamp', f.at('hire', 0.6, 1.02, 0.4), true, 900);
+  f.light('breezeFire', f.at('breezeway', 0, 0.7), 1700 * flicker(f, 9), 12, FIRE);
+  for (let i = 0; i < 5; i++) f.put('tube' + i, 'tube', f.at('hire', i * 0.9 - 1.8, 1.72, 1.5), { yaw: 0.2 });
+  // Under the oaks and on both banks: shelters of what was in the shed.
+  for (const [k, [x, z, yaw]] of ([[492.6, 84.6, 0.4], [497.4, 92.4, 1.9], [434.2, 70.4, 0.2], [439.6, 78.4, 2.1], [444.8, 99.4, 1.1], [384, 152.6, 0.3], [389.8, 160.8, 1.4], [458.6, 172.6, 0.9]] as const).entries())
+    f.put('shelter' + k, 'tent', [x, x < 400 ? -37.2 : -38.6, z], { yaw, far: 120 });
+  for (const [k, [x, y, z, yaw]] of ([[486, -41.3, 112.8, 0.5], [481.6, -41.4, 131.6, 1.7], [451.8, -41.3, 109, 2.2]] as const).entries()) f.put('kayak' + k, 'kayak', [x, y, z], { yaw, ground: true, roll: 0.3 * k });
+
+  if (f.is('rain') && f.elapsed < 14) {
+    const slow = Math.sin(f.elapsed * 0.9), out = clamp(f.elapsed / 1.6) - clamp((f.elapsed - 2.6) / 0.25) * 0.8;
+    f.put('turtle', 'turtle', TURTLE, { yaw: 2.3, ground: true });
+    f.put('turtleHead', 'turtleHead', f.at(TURTLE, 0, 0.045, -0.085 - 0.034 * out, 2.3), { yaw: 2.3 + 0.24 * slow, pitch: 0.12 * out });
   }
-  if (f.recent('wave/birds', 8)) {
+  // The birds know first.
+  if (f.recent('wave/birds', 9)) {
     const t = f.age('wave/birds');
-    for (let i = 0; i < 5; i++) {
-      const p = f.at('bedBend', -13 + i * 5 + Math.sin(i * 15) * t * 2.5, 4 + 1.3 * i + 3.2 * t, -6 + t * 3 + i * 0.6);
-      f.put('flock' + i, Math.sin(15 * t + i) > 0 ? 'gull' : 'glide', p, {
-        yaw: i * 0.43 + 0.58,
-        roll: 0.13 * Math.sin(t + i),
-        size: 0.84 + 0.08 * i,
-      });
+    for (let i = 0; i < 22; i++) {
+      const p = f.at('crown', -26 + (i % 8) * 7 + t * (2 + (i % 3)), 7 + (i % 5) * 1.6 + 2.6 * t, -14 - (i % 4) * 5 + t * (8 + (i % 4)));
+      f.put('flock' + i, Math.sin(15 * t + i) > 0 ? 'gull' : 'glide', p, { yaw: Math.PI + 0.3 * Math.sin(i), roll: 0.15 * Math.sin(t * 2 + i), far: 200 });
     }
   }
-  if (f.from('Throw him a line') && !f.is('complete')) {
-    for (let i = 0; i < 8; i++)
-      f.put(
-        'floatShield' + i,
-        'shield',
-        f.at('bedSouth', (i % 3) * 1.8, 0.58 + 0.12 * Math.sin(f.t * 4 + i), i * 0.88 + (f.t % 4)),
-        { yaw: i, pitch: 0.09 * Math.sin(i + f.t * 2) },
-      );
-  }
-  // The dam's timber lies along the east steps, and it is as solid as it looks.
-  if (f.active('drift'))
-    for (const [n, d] of drift.entries()) {
-      const along = (x: number, y: number, z: number) => f.at(d.at, x, y, z, d.yaw);
-      for (let i = 0; i < 6; i++)
-        f.put('drift' + n + i, i % 3 === 2 ? 'rail' : 'plank', along(0.14 * Math.sin(i * 7), 0.12 + 0.19 * (i >> 1) + 0.05 * (i % 2), i % 2 ? 0.3 : -0.3), {
-          yaw: d.yaw + (i % 3 === 2 ? 0 : 1.57) + 0.13 * Math.sin(i * 5 + n),
-          roll: 0.06 * Math.sin(i * 11 + n),
-          size: 1.35,
-        });
-      f.put('driftFloat' + n, n === 1 ? 'shield' : 'tube', along(0.5, 0.95, 0), { pitch: 1.3, yaw: d.yaw });
-    }
-  // On each beat the drum shows, and when it stops the wall lies where it was: one ring of shields on the grass.
-  if (f.is('Stop the drum') && f.active('square') && !f.has('drum/stops')) {
-    const beat = f.age('drum/beat');
-    if (beat >= 0 && beat < 0.6) f.light('drumBeat', f.at('square', 0, 1.7), 520 * (1 - beat / 0.6), 4.5, 0xffc37a);
-  }
-  if (f.has('drum/stops') && f.from('Stop the drum') && !f.is('complete')) {
-    const down = clamp(f.age('drum/stops') / 0.7);
-    for (const [k, w] of wall.entries())
-      f.put('laidShield' + k, 'shield', f.at('square', w.x * 1.12, 0.62 * (1 - down) + 0.07, w.z * 1.12), {
-        yaw: w.yaw + 0.5 * Math.sin(k * 3),
-        pitch: 1.5 * down,
-        ground: true,
-      });
-    f.put('laidDrum', 'spool', f.at('square', 0.3, 0.3), { size: 1.4, pitch: 1.57, ground: true });
-  }
-  // The last quarter of a minute belongs to the river: timber and tubes go under the bridge, and the birds come home.
-  if (f.is('Watch the river')) {
-    const up = f.at('bedNorth'),
-      mid = f.at('bedBend'),
-      down = f.at('bedSouth');
-    for (let i = 0; i < 9; i++) {
-      const u = (i / 9 + f.elapsed / 30) % 1,
-        p = u < 0.5 ? mix(up, mid, u * 2) : mix(mid, down, u * 2 - 1);
-      f.put('drifting' + i, i % 3 === 0 ? 'tube' : i % 3 === 1 ? 'plank' : 'shield', [p[0] + 2.4 * Math.sin(i * 7), -41.55 + 0.05 * Math.sin(f.t * 2 + i), p[2] + Math.cos(i * 5)], {
-        yaw: i + 0.2 * f.t,
-        pitch: i % 3 === 1 ? 0 : 1.5,
-        size: 1.2,
-      });
-    }
-    for (let i = 0; i < 6; i++) {
-      const t = f.elapsed - i * 0.7,
-        p = mix(f.at('bedNorth', 16 - i * 4, 15 + i, -22), f.at('bedBend', -8 + i * 3, 3.5 + 0.6 * i, 4), clamp(t / 12));
-      if (t > 0) f.put('homing' + i, Math.sin(9 * t + i) > 0.2 ? 'gull' : 'glide', p, { yaw: face(up, mid), roll: 0.12 * Math.sin(t + i) });
-    }
-  }
-  if (f.is('Search the rental shed')) {
-    for (let i = 0; i < 4; i++) f.put('tube' + i, 'tube', f.at('jackets', i * 0.96 - 1.42, 1.62, 0.55), { yaw: 0.2 });
-    f.put('towLine', 'rope', f.at('jackets', 0.1, 0.26), { roll: 1.51 });
-  }
-  if (f.is('Clear the lower bridge')) f.put('barrow', 'cart', 'southBridge', { yaw: 1.73 });
-  if (f.is('Clear the upper bridge')) f.put('planks', 'plank', 'northBridge', { yaw: 0.4 });
-  if (f.is('Look at the dam') && f.has('bed/tubes')) f.put('rental', 'tube', f.at('bedBend', 0, 0.15), { pitch: 1.57 });
-  for (const p of f.s.props ?? [])
-    if (p.active && p.id.startsWith('dam/') && f.shown('river-center', 'span-' + p.id.slice(4))) {
-      const pos = f.at(p.position, 0, 0.84);
-      f.put(p.id, 'pin', pos, { size: 1.45, roll: f.has('dam/groan') ? Math.sin(13 * f.t) * 0.09 : 0 });
-      f.put(p.id + '-rag', 'band', f.at(pos, 0, 0.36), { yaw: f.t * 0.41, roll: 0.086 * Math.sin(11 * f.t) });
-      f.put(p.id + '-line', 'rope', pos, { roll: 1.51 });
-      f.light(p.id + '-shine', f.at(pos, 0, 0.55, 0.39), 178, 2.5);
-    }
-  for (let i = 1; i <= 3; i++) {
-    const t = f.age('dam/fall' + i);
-    if (t >= 0 && t < 2) {
-      const p = f.at('crib' + i);
-      f.put('plate' + i, 'plank', f.at(p, 0, -t * t * 1.5, t), { pitch: t * 0.76, roll: -t * 0.49 });
-      for (let n = 0; n < 3; n++) f.put('leak' + i + n, 'spray', f.at(p, n - 1, 0.16, t), { pitch: 1.1, size: 2 - t });
-    }
-  }
-  if (f.is('Stop them bracing it')) {
-    f.put('brace', 'rail', f.at('crib3', 0, 0.24), { pitch: 0.48 });
-    const a = f.s.soldiers;
-    for (let i = 0; i < a.count; i++)
-      if (UNITS[a.unit[i]] === 'engineer' && a.pose?.[i] === 0 && f.elapsed < 8) {
-        f.put('prop' + i, 'plank', [a.x[i], a.y[i] + 1.49, a.z[i]], { yaw: a.yaw[i] + 1.57, roll: 0.16, size: 0.66 });
-      }
-  }
-  if (f.is('Get off the riverbed') && f.s.flood) {
-    const { frontZ, startZ, endZ } = f.s.flood;
-    if (frontZ >= startZ && frontZ <= endZ) {
-      const u = clamp((frontZ - 97.5) / 75);
-      const p =
-        u < 0.5 ? mix(f.at('bedNorth'), f.at('bedBend'), 2 * u) : mix(f.at('bedBend'), f.at('bedSouth'), 2 * u - 1);
-      if (frontZ >= 97.5 && frontZ < 172.5)
-        for (let i = 0; i < 6; i++)
-          f.put('timber' + i, 'plank', f.at(p, Math.sin(i * 13) * 3.46, 1.54 + 0.13 * Math.cos(f.t * 9 + i), i * 0.4), {
-            yaw: i + f.t,
-            pitch: 0.34 * Math.sin(i + f.t),
-          });
-      if (frontZ >= 97.5 && frontZ < 172.5)
-        f.put('swept', 'tube', f.at(p, 0, 1.26), { pitch: 1.57 + 0.31 * Math.sin(f.t * 6), yaw: f.t });
-    }
-  }
-  if (f.is('Throw him a line')) {
-    const a = f.at('eastSteps'),
-      b = f.at('bank'),
-      yaw = face(a, b);
-    const u = clamp(f.age('rope/caught') / 10);
-    const helper = f.at(a, 0, 0, -2.36, yaw);
-    if (f.has('rope/bank')) f.put('castOff', 'knife', f.at(b, 0.4, 0.071), { size: 1.81, pitch: 1.57 });
-    f.put('bough', 'plank', f.at(a, -0.27, 0.34, 0.54, yaw), { yaw, roll: 0.29, size: 0.56 });
-    f.actor('rescue', 'mechanic', helper, f.has('rope/bank') ? 'wave' : 'pull', yaw + Math.PI);
-    f.put('throw', 'rope', f.at(a, 0, 0.23 + u * 0.63), { pitch: -1.16 - u * 0.42, yaw });
-    f.put('float', 'tube', f.at(a, 0, 0.26 + u * 0.19), { pitch: 1.57, yaw });
+  if (f.is('after', 'complete')) {
+    // The man on the other bank.
+    const at: Vec3 = [456.1, -41.62, 118.4], yaw = face(at, [478, -41, 122]);
+    f.actor('bootman', 'mechanic', at, 'sit', yaw);
+    f.put('hisBoot', 'boot', f.at(at, 0.32, 0.72, -0.42, yaw), { yaw, pitch: f.elapsed > 9 ? 2.3 : 0.4 });
+    if (f.elapsed > 9 && f.elapsed < 13) f.put('hisWater', 'stream', f.at(at, 0.32, 0.6, -0.5, yaw), { size: 1.6 });
+    f.light('bootLight', f.at(at, 0.4, 1.7, -1), 520, 6, 0xffb676);
   }
 };
+export const TURTLE: Vec3 = [474.1, -43.9, 115];

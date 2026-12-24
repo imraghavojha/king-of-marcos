@@ -34,6 +34,7 @@ export const lines = {
   mechanic4: say('mechanic', 'Take it. Go! I’m getting my wife.'),
   // Way out
   block: say('player', 'I’m not stopping.'),
+  stop: say('father', 'Hey! Hey! We’ve got a kid here!'),
   dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'I should see what that was.'),

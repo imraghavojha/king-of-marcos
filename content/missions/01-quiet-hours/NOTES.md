@@ -10,12 +10,12 @@ Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armo
 
 | Act | You are | It ends when | Goal on screen |
 |---|---|---|---|
-| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s | none |
+| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s, 20 s less for each thing found | none |
 | run | unarmed, with neighbours running the same way | somebody has a gun, or is at the truck, or after 95 s | Get out |
 | armed | crossing the whole complex against the director | somebody is at the truck | Reach the truck |
 | truck | holding a car park while a dead battery charges | the battery holds | Get it running |
 | drive | on River Road and Aquarena, riders on both sides | somebody is up on the interstate | The overpass |
-| overpass | looking at the host | you have looked at it for 9 s, or after 32 s | none |
+| overpass | looking at the host | you have taken it in: looked that way for 6.5 s in all, walked up to the rider, or fired. After 26 s otherwise | none |
 
 Any later act can begin early. Whoever skips one still gets the world it leaves behind.
 

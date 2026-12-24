@@ -20,10 +20,16 @@ export interface Manifest {
 export const MANIFEST_URL = '/packs/manifest.json';
 export const shardUrl = (id: string) => `/packs/${id}.pack`;
 
+/** The part of the download a mission belongs to. Hour and weather of a walk about town make no difference. */
+export const placeOf = (mission: string) => (mission.startsWith('explore:') ? 'explore-' + mission.slice(8).split(',')[0] : mission);
+
 /** Foreground work on an empty install. The offline build also uses this
  * list to report the transfer before the title can yield to the player. */
 export function firstPacks(mission: string, character: string, preview: boolean) {
-  const packs = [`area-${mission}`, 'height', 'vehicles', 'ground', ...(preview ? ['preview'] : ['ground-detail','wall-detail']),
+  // `place-` names what already lies in other packs, see tools/pack/places.ts.
+  const place = placeOf(mission);
+  // Mission 1 begins without a wait, so its own pack comes first and whole.
+  const packs = [...(mission === '01-quiet-hours' ? [`area-${place}`] : []), `place-${place}`, 'height', 'vehicles', 'ground', ...(preview ? ['preview'] : ['ground-detail','wall-detail']),
     'vegetation', 'characters', 'player-' + character, 'equipped', 'audio'];
   if (mission === '01-quiet-hours') packs.push('skyline-east', 'east');
   return packs;

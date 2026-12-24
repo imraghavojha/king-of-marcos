@@ -9,6 +9,7 @@ import type { ClientContext } from '../../core/context.ts';
 import type { VehicleState } from '../../../shared/types.ts';
 import { MountHorse, Mounts, stadiumLoose, stadiumLook } from './mounts.ts';
 import { lookOf } from '../../../shared/look.ts';
+import { INDEX_PATH } from '../../../shared/city-load.ts';
 import { Game } from '../../../sim/index.ts';
 import stadium from '../../../../content/missions/04-new-year/index.ts';
 
@@ -170,8 +171,11 @@ test('local prediction is used once, remote ids interpolate in any order, seats 
   assert.equal(mounts.byId.size, 0);
   assert.equal(released, 2);
 });
-test('the Champion of mission 4 rides in and gets down', () => {
-  const game = new Game({ mission: stadium.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: stadium });
+test('the Champion of mission 4 rides in and gets down', (t) => {
+  const path = 'assets/built/' + INDEX_PATH;
+  if (!existsSync(path)) return t.skip();
+  const cityIndex = JSON.parse(readFileSync(path, 'utf8'));
+  const game = new Game({ mission: stadium.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: stadium, cityIndex });
   game.runtime.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: 'south', group: 'champion' } });
   const v = game.s.army.view,
     champion = v.unit.indexOf(16);

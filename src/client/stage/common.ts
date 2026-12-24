@@ -3,7 +3,6 @@ import type { Snapshot } from '../../shared/types.ts';
 import type { Pose } from './people.ts';
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
-    if (f.m.id === '07-high-water' && !f.shown('river-center', 'ramps')) return;
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
     const age = Math.max(
       i === 0 ? f.age('ladder/fall') : -1,
@@ -103,6 +102,13 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
         walk ? 'walk' : listening ? 'wave' : p.mode === 'wait' ? 'hide' : 'wait',
         walk ? face(before, p.position) : face(pos, f.at('waiting')),
       );
+      continue;
+    }
+    if (f.m.id === '04-new-year') {
+      // They do not all stand and stare. Most of them have found a wall to sit against and something else to look at.
+      const k = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0),
+        still = !walk && p.mode === 'wait';
+      f.actor('person:' + p.id, 'held' + (k % 8), pos, walk ? pose : still ? (['sit', 'hide', 'sit', 'wait', 'sit'] as const)[k % 5] : 'wait', walk ? face(before, p.position) : k * 2.1 + 0.18 * Math.sin(f.t * 0.23 + k));
       continue;
     }
     if (p.id === 'resident' && f.is('Help next door')) continue;
