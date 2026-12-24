@@ -17,19 +17,17 @@ Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seed
 
 The last two columns are seed 1 and 2 alone, then seed 1 and 2 with four. "Helped on": after two minutes without getting nearer the lab puts the players at the goal.
 ## Take over
-Went through on `build` b62c332c. New or changed against it, and nothing else:
+Merged with `build` e1cccb2a. New or changed against it, and nothing else:
 - `tests/run.mjs`, `tests/order.mjs`; `tests/reverse.mjs` goes. A test that does not finish is ended with everything it has started
-- `tests/net/server.test.ts`: hung for ever since a client whose place is gone comes in like anybody else. It asks for exactly that now
-- `tests/sim/gait.test.ts`: the newest walk (whoever is faster brakes harder, down is slower than up)
 - `tests/sim/crew.test.ts`: a warning need not wait for the 90 ticks
-- `tests/missions/fire-12.test.ts`, `home-court.test.ts`, `life-04.test.ts`, `water.test.ts`, `tower.ts`, `m1/brain.ts`, `src/client/characters/motion/motion.test.ts`: each follows something that was changed on purpose, no value was made softer
+- `tests/missions/fire-12.test.ts`, `home-court.test.ts`, `water.test.ts`, `tower.ts`, `src/client/characters/motion/motion.test.ts`: each follows something that was changed on purpose, no value was made softer
 - `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps
-- `tests/needs/`: `campaign`, `gatemen`, `lookout` new, `signals` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
+- `tests/needs/`: `campaign`, `gatemen`, `lookout` new, `signals`, `row` and `speed` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
 - `acts-old-walk.jsonl`
-- `tools/lab/balance-table.ts` (new), `docs/BALANCE.md` (being filled: it names every mission that has not been played yet)
+- `tools/lab/balance-table.ts` (new), `docs/BALANCE.md` (being filled for e1cccb2a, whole for b62c332c)
 ## Patches
-Every one applies to b62c332c with `git apply tests/needs/<name>.patch`. Tried without and with it today, except where it says so.
+Every one applies to e1cccb2a with `git apply tests/needs/<name>.patch`. All were tried without and with it on b62c332c, except where it says so. On e1cccb2a the tests for `row`, `campaign` and `signals` still fail without theirs; the others are being tried again.
 | patch | for | what it mends | shown by |
 |---|---|---|---|
 | `lookout` | `content/missions/13-bus-loop/life.ts` | The arrows on the queue come every 17 s now, but the lookout still counts to 48 from the fourth on: the fifth flight comes **without a warning**, and after the last he warns of nothing | `life-13`: 28 of 29, with it 29 |
@@ -47,9 +45,7 @@ Dropped, one line each: `gestures`, the engine calls `gestures()` itself since b
 - `src/client/stage/index.ts:294` opens a boot for `f.cargo`, which nobody sets any more: a dead line
 ## Needs from others
 - **`src/client/characters/physical/body.ts`**: since 30f4a17d one body in "many soldiers die, slow" never comes to rest. The new force on a trunk that is still up (`if (truth.dead && sits > 0.3)`) never ends; with the old file it passes. Setting a time limit on it alone was not enough
-- **People's pack**: `characters/people/motion.json` in the release has no `grips`, the code reads them without asking (`folk/body.ts`, `face_phone`): two tests of `tests/stage/people.test.ts` fail, and a game on that pack would too. Army pack: the clip `putDown` is missing (`gestures.test.ts`)
 - **Sound**: three tests of `tools/audio/listen/signals.test.mjs` fail on names the ear does not know yet (missions 1, 3, 4, 11)
-- `tests/stage/meet.test.ts`, mission 6: fails until its board is there, as b62c332c says
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
 - The table of the sixteen missions, balance in bulk with `docs/BALANCE.md`, the whole suite once more
