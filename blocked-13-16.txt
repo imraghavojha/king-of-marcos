@@ -1,0 +1,53 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts blocked 13 14 15 16 --seeds 2
+
+
+13-bus-loop, 2 games
+act      minutes   close  between  about   (seconds)
+rain         7.6     0.0      0.0      0
+queue        7.6     1.4      3.8      0
+        close: mechanic (ballroom5) for 0.4 s, up to 36% of the picture, worst at 5:51 of the game (seed 1), player at -548 14 -3
+        between: roommate (ballroom6) for 0.5 s, up to 46% of the picture, worst at 5:51 of the game (seed 1), player at -548 14 -3
+tower        5.9     0.6      1.4      0
+        close: student (ballroom4) for 0.2 s, up to 45% of the picture, worst at 8:51 of the game (seed 1), player at -586 14 -38
+        between: student (ballroom8) for 0.5 s, up to 30% of the picture, worst at 6:40 of the game (seed 2), player at -581 14 -36
+out          2.9     0.0      0.0      0
+
+14-office-hours, 2 games
+act       minutes   close  between  about   (seconds)
+site         13.6     0.0      0.0      0
+forge         0.7     0.0      0.0      0
+store         1.8     0.0      0.0      0
+gun           1.8     0.0      0.2      0
+         between: sergeant for 0.2 s, up to 5% of the picture, worst at 5:06 of the game (seed 2), player at -717 14 96
+learned       1.8     0.0      0.0      0
+last          0.0     0.0      0.0      0
+
+15-open-gym, 2 games
+act        minutes   close  between  about   (seconds)
+stable         0.9     0.0      0.0      0
+ready          5.1     0.0      0.0      0
+stampede       2.3     0.0      0.0      0
+ride           1.6     0.0      0.0      0
+field          0.5     0.0      0.0      0
+duel           3.6     0.4      0.8      0
+          close: boss for 0.2 s, up to 47% of the picture, worst at 7:18 of the game (seed 2), player at -1290 22 -16
+          between: boss for 0.6 s, up to 12% of the picture, worst at 4:24 of the game (seed 1), player at -1256 22 -5
+officers       5.5     0.0      0.0      0
+ridge          0.8     0.0      0.0      0
+last           0.0     0.0      0.0      0
+
+16-first-day, 2 games
+act      minutes   close  between  about   (seconds)
+wall         4.9     0.0      3.1     40
+        between: neighbour (friend/forward) for 0.9 s, up to 14% of the picture, worst at 0:54 of the game (seed 1), player at -320 -6 49
+        about: 21 s from 0:11 of the game (seed 2), at -322 -6 45, somebody speaks for 8 s of it
+quad         5.6     0.1      0.3      0
+        close: neighbour (friend/swimmer) for 0.1 s, up to 34% of the picture, worst at 4:38 of the game (seed 2), player at -241 -10 17
+        between: neighbour (friend/swimmer) for 0.3 s, up to 34% of the picture, worst at 4:38 of the game (seed 2), player at -241 -10 17
+hill         1.6     0.0      0.0      0
+king         8.5     0.0      0.4     68
+        between: prisoner (ward10) for 0.2 s, up to 4% of the picture, worst at 6:04 of the game (seed 1), player at -20 5 -4
+        about: 22 s from 8:10 of the game (seed 2), at -21 5 -14
+class        1.0     0.0      0.0      0
