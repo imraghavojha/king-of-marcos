@@ -1,5 +1,5 @@
 state: working
-step: 5 of 6. lab, please: fa32be4e (the one commit where the new cars are on by default; the branch itself has them behind `?car=2`)
+step: 5 of 6. lab, please: 63b489b2 (the one commit where the new cars are on by default, with the patch for mission 11; fa32be4e is out of date; the branch itself has them behind `?car=2`)
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
 - `src/shared/car.ts`, `car-specs.ts`, `car-grid.ts`, `CAR.md`: the model, what each car is, what it remembers, and the numbers. New files.
@@ -20,7 +20,7 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - **Lab, one game of every player, new cars and old ones.** 01: all 19 finish, both ways. 02: 19 of 19 without a fault, both ways. 11 on build b6152d5: all 12 finish, with the old cars one did not. 11 on build b6c5193, with its new strangers: the same trespasser stops in `load` both ways, strangers get lost in `load`, `chase` and `wagons` both ways, and one of two also in `run` with the new cars. That one was not followed. 13: the pair stops in `tower`, both ways. 15 with build b6c5193: the same two faults as the build (strangers lost in `officers`, 23 s in `ridge`). None of the faults comes from a car.
 - **On the line** (`tests/net/evening.ts`, 20 evenings, 80 and 150 ms, 2 % loss): pulls over 30 cm at the wheel 3.0 a minute before, 1.8 now; jerks in a car 15.1 before, 11.5 now; the largest single pull 3.2 m before, 4.4 m now (a braced spear, most likely). Not better in every act; table and reasons under "On the line" in `src/shared/CAR.md`. With the patch for mirror.ts, see below.
 - **Cost:** 15 steps on the map of mission 1 take 0.105 ms. The old cars: 0.02 ms.
-- **The new cars still break three tests of mission 11** (`tests/missions/last-mile.test.ts`; they pass in the build and with the switch off): "the steering wheel gets rid of them", "every street can be driven to its end" (7.6 m off the line in `hill`), "their truck throws you aside". Being worked on. The list of tests used so far had missed this file; the whole suite with the switch on is being gone through now.
+- **Mission 11 lost something with the new cars, and the lab did not notice.** Three tests of `last-mile.test.ts` failed with the switch on and pass in the build. "The steering wheel gets rid of them": the mission asks for 9 m/s² to the side, tyres hold about 8, so nobody could be shaken off the bed any more. Mended by `src/shared/car-mission-11.patch`, for the owner of the mission. "Their truck throws you aside": the rule works, the test put the player where the slower truck does not come by; same patch. "Every street can be driven": cars that drive themselves now take the hairpin with the handbrake, mended here. With the patch all 20 pass in both positions.
 - The other tests with vehicles, in both positions of the switch, on build b6c5193: one fails, `crew.test.ts` "alone a friend rings". It fails in the build as well.
 - Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. Table in `src/shared/CAR.md`.
 - Prediction is exact to the last digit through the real codec as long as nobody else touches the car (`tests/net/car-exact.test.ts`).
@@ -30,6 +30,7 @@ One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720,
 ## Needs from others
 - **Owner of the camera:** `src/client/core/camera.ts` follows only the mouse in a car. With keys alone or a stick the road leaves the picture in every bend. `src/client/vehicles/view.ts` has the numbers ready, "Keys, stick, camera" in `src/shared/CAR.md` says which goes where. **Without it the new cars will feel worse than they are.**
 - **Owner of `src/client/core/input.ts`:** triggers as gas and brake while he drives, same place in CAR.md.
+- **Owner of mission 11:** `git apply src/shared/car-mission-11.patch` (three lines in `bed.ts`, one in its test). Changes nothing with the old cars. **Has to be in before the switch goes on.**
 - **Owner of the engine:** `git apply src/shared/car-mirror.patch` (`src/client/core/mirror.ts`, about ten lines). Without it a driver who breaks two walls in a row jumps back up to 4 m. Why: "A wall on the driver's own machine" in `src/shared/CAR.md`. Thank you for the `chassis` codec. In `src/sim/vehicles.ts` there is a new small function `breaks()`: a car does not wait for a window that is already coming down.
 - Nobody here can open car magazines or videos (network). Whoever can: stopping distance from 60 km/h, 0 to 60 and lean of a pickup, a saloon and a bus in GTA IV and V, by counting frames, would replace the guesses in the table.
 ## Open
