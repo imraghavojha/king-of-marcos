@@ -175,6 +175,12 @@ export function runners(c: C) {
       c.counters['ran/' + v.id[next]] = 1;
       pose(g, next, 'flee');
     }
+    // Any noise makes the engine put a running man back on guard. These have heard enough.
+    for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== code || !(a.hp[i] > 0) || !c.counters['ran/' + v.id[i]]) continue;
+      a.startle[i] = 0;
+      if (v.pose[i] !== FLEE) pose(g, i, 'flee');
+    }
   }
 }
 

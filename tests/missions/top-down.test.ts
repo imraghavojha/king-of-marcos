@@ -237,6 +237,24 @@ test('running away is not the end: it falls when somebody turns round, or stands
   }
 });
 
+test('whoever is sent running keeps running, however loud it gets', built, async () => {
+  const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
+  t.wait(1);
+  g.s.counters['guard/found'] = g.s.time;
+  t.wait(0.2);
+  const [x, , z] = spot(1, -3, 34);
+  t.put(p, [x, g.world.groundHeight(x, z, -32), z]);
+  for (let k = 0; k < 30 * 12; k++) {
+    t.step();
+    if (k % 45 === 0) g.runtime.run([{ blast: spot(1, 10, 60), radius: 1, damage: 0 }]);
+  }
+  for (const group of ['front', 'ranks']) {
+    const code = a.groups.indexOf(group), poses: Record<number, number> = {};
+    for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0) poses[a.view.pose[i]] = (poses[a.view.pose[i]] ?? 0) + 1;
+    assert.deepEqual(Object.keys(poses), ['7'], group + ' ' + JSON.stringify(poses));
+  }
+});
+
 test('nobody of theirs is left standing on a table', built, async () => {
   for (const seed of [1, 2, 3, 13]) {
     const { g, wait } = await tower(2, seed), a = g.s.army, v = a.view, code = a.groups.indexOf('feast');
