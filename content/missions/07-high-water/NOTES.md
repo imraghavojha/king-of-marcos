@@ -11,11 +11,13 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `dam.ts` | Wedges, repair, the break, the wave, the quiet afterwards |
 | `moment.ts` | The big moment: its six steps, what it is about from second to second, where the arrow points |
 | `course.ts` | What moves in it: war wagon, standard, the five lengths of the bridge, the way the water takes |
+| `life.ts` | Ten small situations that go on without a player, see Life |
 | `lines.ts` | What they say |
 | `map.py` | Draws plan.png, and those of 5 and 6 |
 | `src/client/stage/missions/07.ts`, `river.ts` | Dam, pin, standard, bridge fires, torches, wave, what floats by, and their models |
 | `src/client/stage/film/scenes/high-water.ts` | Opening and ending |
 | `tests/missions/water.test.ts` | One test for each way through and each way to play it wrongly |
+| `tests/missions/water-life.test.ts` | The ten: without anybody, passed, watched, used, spoiled, saved, and what the river leaves |
 
 ## What it is modelled on
 
@@ -54,9 +56,33 @@ Measured with a scripted player who runs where the arrow points: pin up to 24, g
 
 Nobody ever has more health, and nothing needs two people at once.
 
+## Life
+
+Ten small situations, [LIFE.md](../../../docs/LIFE.md). Every place comes from the hour, the river or this war. None of them is needed, and nobody waits for a player.
+
+| Place | Cause | What goes on | What one can do | What stays |
+|---|---|---|---|---|
+| **The ford**, west pool | The rain raises the pool, and his friend has hurt his leg on the far side | He carries his friend's shield across and goes back for his own, then a pack and a pot. Each time the water is higher on him, from the knee to the waist | Watch; stand in his way, he only looks; take his shield, and he comes back with nothing and sits down; shoot, and he fights | When the drum stops he helps his friend up the bank. Both live |
+| **Life jackets**, grass by the hire shed. The light one | Men who cannot swim camp beside a river | Three of them take turns with one jacket. The one who has it lies in the grass and swims | Watch; disturb them, and the swimmer needs longest to get up; take the last jacket off its hook | With it one keeps 60 health in the river, not 35. Whoever wore theirs floats in the pool in the end |
+| **Stuck**, the bed, 128 m down | They cut across the mud | One is in it to the hips, two pull on a rope, slip, rest and pull again | Pull too, 6 s, faster in two; shoot, and they drop, and go on nine seconds later | He is out, his boot is not. They never fight again, and leave what they carried |
+| **The table**, east camp | Tonight's guard has to know what holds the dam | An engineer shows two levies with a toy dam: both ends out and it stands, the middle out and they have wet feet | Watch, and know about the pin; burn the crate of spare wedges | Without spare wedges the crew mends the dam once, not twice |
+| **Two who leave**, west lawn | Tomorrow they are to stand in the bed | One folds his armour on a heap, the other keeps coming back to it | Leave them alone; be seen, and they run, and nobody has to fight | Two helmets, and a crossbow for whoever finds it |
+| **Small boats**, under the timber bridge. The strange one | Two of theirs drowned when the dam was built | A priest lights a candle in each of nine bark boats. The rain puts them out behind him, all but three, and in the end it lifts them | Shelter one with both hands; step on one; stand before him, and he prays for you too | The ones that were sheltered float in the pool at the end, still lit |
+| **Wild rice**, below the river stage | The bed where it was planted this year is dry, and full of soldiers | Someone from the river project carries it plant by plant to a tub, past men who sleep | Carry a bucket; make noise, and she stands still until it is over | She has it on the bank before the water comes, and plants it again |
+| **The angler**, north of the road bridge | The best fishing in forty years: the whole river stands still here | Casts, waits, and the float drifts to the middle of the dam each time. Now and then a fish | Drink from the cup, it heals; shoot, and he points at you | Goes when the drum stops. Sits at the pool afterwards |
+| **The saw**, west wedge. A trace | Somebody came by kayak last night to end this | A bow saw stands in a cut, a lamp nearly empty, the kayak on its rope | Go on where they stopped: that wedge needs 40% less | Nobody finds out who it was |
+| **Four graves**, west bank. A trace | Last night's fight for the bridge | Four spades, three helmets and a cap of the river centre. One candle is always about to go out | Set the candles straight, 3 s | The men by the courts, who dug there, let you pass unless you hurt them |
+
+How it works: a `Scene` has ways (`''` is the usual one), a way has legs for each man, and where somebody stands follows from the clock of his scene in `c.counters` alone. So all of it is saved, and nothing is planned twice. A scene stops while they stare at somebody, and goes on where it was. At the ford he tends his friend until somebody is within 90 m, for at most two and a half minutes. Otherwise the best one would be over before anybody can see it.
+
+The pool has one level for all of the bed (`rain()` in dam.ts). It rises to 40 cm at the ford and no further, because the big moment is run in the same water: with 15 cm more the front caught whoever ran, and only 30 men were left in front of him. The rest is mud: he sinks deeper each time (`sinks`).
+
 ## Rules that are easy to break
 
 - The men in the bed are soldiers 0 to 299. `...column` must stay first in `setup`. Hook and stage count on it.
+- The fourteen of `life.ts` are 300 to 313. `...people` must come right after `...column`: `first()` counts on it.
+- `own()` in life.ts takes a man away from the engine every tick. Without it `lure.ts` sends him to look at whatever he half sees, walking on the spot. The one adrift in the pool is an exception in `front()` too, or he drowns with everybody else.
+- The edge of the ramp is shut 2.9 s before the ramp has gone (`letRampGo`). Whoever still had it in his hands went four metres into the river bed with it.
 - They belong to `bed.ts` as long as they have pose 8, `steady` far in the future and `max` equal to `hp`. A man who is let go (`release`) belongs to the engine.
 - `fleeX` is how far down the bed a man is who has left his file, `fleeZ` how far from its middle. Everything else is in counters. No variables in the files.
 - `PACE` and `LANE` in bed.ts keep three hundred running men out of each other. With random numbers two of them always share a place somewhere. A sidestep (`round`) is for the picture only: stored, it adds up until all of them run in one line.

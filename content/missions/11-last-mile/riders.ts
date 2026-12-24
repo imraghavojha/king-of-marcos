@@ -109,7 +109,7 @@ export function riders(c: C, grab?: Grab) {
     v.flags[i] |= 8;
     // He is level with your door, not with your bumper.
     const want = gap - 1, reach = Math.min(GALLOP, Math.max(4, car.speed + (want > 0 ? Math.min(7, want * 0.8) : Math.max(-6, want))));
-    const next = at + (s.way * reach) / 60, wide = handling[car.kind].width + 1.15, lane = s.side + side * (Math.abs(want) < 7 ? wide : 3.6);
+    const next = at + (s.way * reach) / 60, wide = handling[car.kind].width + 1.4, lane = s.side + side * (Math.abs(want) < 7 ? wide : 3.6);
     const p = s.off < 9 ? spotOn(c, s.t, next, Math.max(-7, Math.min(7, lane)), v.y[i]) : undefined;
     if (!p || (p.at[0] - v.x[i]) ** 2 + (p.at[2] - v.z[i]) ** 2 > 60) {
       // A wall, a corner, a lawn. He reins in, and after a moment he is out of it.

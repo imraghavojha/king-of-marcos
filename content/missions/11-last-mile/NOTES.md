@@ -7,7 +7,7 @@ PLAN.md says what it is. This says where things are.
 | `places.ts` | Five real streets as lines, marks, spare cars, the wagons |
 | `wheel.ts` | Somebody at a wheel who is not a player: looks ahead along a street, slows down for corners |
 | `bed.ts` | Men on a moving car: where they stand, how they shoot, strike, lose their grip and fall |
-| `crew.ts` | The thieves: kerb, theft, flight, casks. Jumping across, cars that touch, spears, spare cars, the second truck |
+| `crew.ts` | The thieves: kerb, theft, flight, casks. Jumping across, cars that touch, the top speed, spare cars, the second truck |
 | `riders.ts` | Riders beside a car, who board or reach for her. `street()`: which street a car is on |
 | `ahead.ts` | What stands on the street, 124 m ahead of you, whichever street you take |
 | `guest.ts` | Mrs. Ybarra, and where the goal is |

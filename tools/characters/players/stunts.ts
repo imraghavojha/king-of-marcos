@@ -34,7 +34,7 @@ export const SCENES: Record<string, Scene> = {
   leap: { start: [0, 20 - HANG, -OFF], yaw: 0, seconds: 3, view: [1.5, 0.3, 5], stunt: { ...lip('hang'), on: 0, face: Math.PI }, steps: [[0, 0, 0, 0], [0.7, K.jump, 0, 1], [0.8, 0, 0, 0]] },
   catch: { start: [0, 20, 3], seconds: 2.9, view: [1.5, 0.2, 5], steps: [[0, 0, 0, 1], [0.6, K.jump, 0, 1], [0.7, 0, 0, 1], [1.34, 0, 0, 0]] },
   climb: { start: [20, 20, -2.2], seconds: 5, view: [0.8, 0.25, 3.3], steps: [[0, 0, 0, 1], [1.8, 0, 0, 0], [2.3, 0, 0, 1], [4.6, 0, 0, 0]] },
-  squeeze: { start: [37.4, 20, 0], yaw: -Math.PI / 2, seconds: 5, view: [-0.9, 1.9, 3.2], steps: [[0, 0, 0, 1]] },
+  squeeze: { start: [37.4, 20, 0], yaw: -Math.PI / 2, seconds: 5, view: [0.15, 0.2, 3.4], steps: [[0, 0, 0, 1]] },
   swept: { start: [60, 19, 10], seconds: 4.2, view: [1.2, 0.5, 3.8], sweep: true, steps: [[0, 0, 0, 0]] },
   skid: { start: [80, 20, 4], seconds: 4, view: [1.2, 0.3, 3.6], weapon: 'pistol', steps: [[0, 0, 0, 0], [1.6, K.aim, 0, 0, 0.6], [2.6, K.aim | K.fire, 0, 0, -0.6]] },
   held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.2, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
@@ -56,6 +56,11 @@ class Picture {
     this.eye = [at[0] + d[0] * far, at[1] + d[1] * far, at[2] + d[2] * far]; this.f = [-d[0], -d[1], -d[2]]; this.r = [Math.cos(yaw), 0, -Math.sin(yaw)]; const [r, f] = [this.r, this.f]; this.u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; this.lens = h * 1.25;
   }
   project(p: ArrayLike<number>, o = 0): [number, number, number] { const x = p[o] - this.eye[0], y = p[o + 1] - this.eye[1], z = p[o + 2] - this.eye[2], d = x * this.f[0] + y * this.f[1] + z * this.f[2], k = this.lens / Math.max(d, 0.05); return [this.w / 2 + (x * this.r[0] + y * this.r[1] + z * this.r[2]) * k, this.h / 2 - (x * this.u[0] + y * this.u[1] + z * this.u[2]) * k, d]; }
+  /** A flat piece of the set in tiles of half a metre, so that one behind the lens does not take the rest with it, and the eye has something to measure by. */
+  sheet(v: Float32Array, a: number, b: number, c: number, d: number) {
+    const far = (p: number, q: number) => Math.hypot(v[p] - v[q], v[p + 1] - v[q + 1], v[p + 2] - v[q + 2]), n = Math.max(1, Math.round(far(a, b) * 2)), m = Math.max(1, Math.round(far(a, d) * 2)), t = new Float32Array(12);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].forEach(([x, y], k) => { for (let r = 0; r < 3; r++) { const u = x / n, w = y / m; t[k * 3 + r] = (v[a + r] * (1 - u) + v[b + r] * u) * (1 - w) + (v[d + r] * (1 - u) + v[c + r] * u) * w; } }); const e = (i + j) % 2 ? 122 : 108; this.triangle(t, 0, 3, 6, e, e - 3, e - 10); this.triangle(t, 0, 6, 9, e, e - 3, e - 10); }
+  }
   triangle(v: Float32Array, a: number, b: number, c: number, red: number, green: number, blue: number) {
     const A = this.project(v, a), B_ = this.project(v, b), C = this.project(v, c); if (A[2] < 0.1 || B_[2] < 0.1 || C[2] < 0.1) return;
     const area = (B_[0] - A[0]) * (C[1] - A[1]) - (B_[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6) return;
@@ -97,7 +102,7 @@ export function run(name: string, o: { folder: string; size: number; every: numb
     if (o.size && f % o.every === 0 && t > 0.05) {
       const s = cast[0].s, pic = new Picture(o.size, Math.round(o.size * 1.25), [s.position[0], s.position[1] + (scene.other ? 1.7 : 1.05), s.position[2]], view), box = new Float32Array(24); tiles.push(pic);
       c.def.pieces!.forEach((piece, i) => { if (Math.abs(piece.at[0] - s.position[0]) > 9) return; const pose = c.poseAt(i, cast[0].p.clock ?? 0); for (const b of piece.blocks) { for (let n = 0; n < 8; n++) { const l = [b.at[0] + (n & 4 ? 1 : -1) * b.half[0], b.at[1] + (n & 2 ? 1 : -1) * b.half[1], b.at[2] + (n & 1 ? 1 : -1) * b.half[2]]; for (let r = 0; r < 3; r++) box[n * 3 + r] = pose.r[r] * l[0] + pose.r[r + 3] * l[1] + pose.r[r + 6] * l[2] + pose.p[r]; }
-        if (name === 'squeeze' && b.at[2] > 0.3) continue; for (let n = 0; n < 36; n += 3) pic.triangle(box, CUBE[n] * 3, CUBE[n + 1] * 3, CUBE[n + 2] * 3, 120, 116, 108); } });
+        if (name === 'squeeze' && b.at[2] > 0.3) continue; for (let n = 0; n < 36; n += 6) pic.sheet(box, CUBE[n] * 3, CUBE[n + 1] * 3, CUBE[n + 2] * 3, CUBE[n + 5] * 3); } });
       for (const x of cast) draw(pic, x, rig);
     }
   }

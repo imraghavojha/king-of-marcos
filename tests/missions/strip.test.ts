@@ -13,6 +13,8 @@ import type { Mission } from '../../src/sim/mission.ts';
 // Missions 2 and 3 on flat, empty ground: what each promises whatever the players do. The lab plays them in the real city.
 const flat = (p: Vec3): Vec3 => [p[0], 0, p[2]];
 function start(mission: Mission, players = 1) {
+  // No city, so no building that could show or hide a part of itself either.
+  mission = { ...mission, heroSets: undefined };
   const g = new Game({ seed: 5, mission: mission.id, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: 'raghav' as const })) }, { mission, capacity: 1200 });
   g.runtime.act({ director: false });
   // The town lies thirty metres below this field.
@@ -104,7 +106,8 @@ test('losing every car of the convoy still ends mission 2', () => {
   run(g, 0.2);
   for (const p of g.s.players) { p.vehicle = null; p.stance = 'stand'; }
   g.s.vehicles[0].occupants = [];
-  go(g, 'out');
+  // How one gets over the ramp is played in toll-road.test.ts, on the real one.
+  go(g, 'motel');
   for (const id of ['one', 'two']) c.vehicle(id)!.health = 0;
   run(g, 28, [2747, 0, -445]);
   assert.ok(settled(c));

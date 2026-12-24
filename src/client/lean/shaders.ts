@@ -2,9 +2,22 @@
  * Every shader of the lean renderer. The rules that keep it fast on a small chip: light, fog and shine are worked out per vertex, a pixel
  * reads one texture and one shadow, and the picture is toned where it is drawn, so that no pass has to go over it again but the last.
  */
+/** The baked light of furnished rooms, exactly as the full game samples it: rgb, and in a how much of a place belongs to a room. */
+const ROOM = `
+uniform sampler3D uProbes; uniform vec3 uVolLow[4], uVolScale[4], uRoomGain; uniform vec4 uVolRows[4]; uniform int uVolumes;
+vec4 roomLight(vec3 p, vec3 n) {
+  vec4 r = vec4(0.);
+  for (int s = 0; s < uVolumes; s++) {
+    vec3 at = (p + n * .25 - uVolLow[s]) * uVolScale[s], room = min(at, uVolRows[s].xyz - 1. - at); float edge = min(room.x, min(room.y, room.z)) + .5; if (r.a > .99 || edge <= 0.) continue;
+    at = (clamp(at, vec3(0.), uVolRows[s].xyz - 1.) + vec3(.5, uVolRows[s].w + .5, .5)) / vec3(192., 128., 64.); vec4 a = textureLod(uProbes, at, 0.), b = textureLod(uProbes, at + vec3(1. / 3., 0., 0.), 0.), c = textureLod(uProbes, at + vec3(2. / 3., 0., 0.), 0.);
+    float share = min(edge * 2., 1.) * (1. - r.a); r += vec4(max(vec3(a.w + dot(a.xyz, n), b.w + dot(b.xyz, n), c.w + dot(c.xyz, n)), vec3(a.w, b.w, c.w) * .12) * uRoomGain * share, share);
+  }
+  return r;
+}`;
 const LAMP = `
+uniform vec3 uLampLow[8], uLampHigh[8];
 vec3 lamp(int i, vec3 p, vec3 n) {
-  vec3 l = uLampAt[i].xyz - p; float d2 = dot(l, l), r = uLampAt[i].w; if (d2 > r * r) return vec3(0.);
+  if (any(lessThan(p, uLampLow[i])) || any(greaterThan(p, uLampHigh[i]))) return vec3(0.); vec3 l = uLampAt[i].xyz - p; float d2 = dot(l, l), r = uLampAt[i].w; if (d2 > r * r) return vec3(0.);
   float d = sqrt(d2), fade = 1. - d2 / (r * r); l /= max(d, .01); float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz));
   return uLampLight[i] * (cone * fade * fade * max(dot(n, l) * .85 + .15, 0.) / max(d2, .12));
 }`;
@@ -13,6 +26,8 @@ uniform mat4 uViewProj, uNear, uFar;
 uniform vec3 uEye, uSunDir, uSun, uSkyUp, uSkySide, uBounce, uFog, uFogSun;
 /** Thickness of the air a metre, how fast it thins out with height, height it starts from, mist lying on the ground. */
 uniform vec4 uAir;
+/** Mist that lies on the ground like water: thickness a metre, height of its surface, how soft that is, how much lower the dense part begins. */
+uniform vec4 uMist;
 /** The nearest lamps, fires and flashes: place and reach, colour in the units of the sky, direction and edge of the cone (-2: all round). */
 uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
 #ifdef FINE
@@ -20,17 +35,25 @@ out vec3 vPos, vNormal;
 #endif
 out vec3 vAmb, vSun, vAir, vShine, vNear, vFar; out float vKeep;
 ${LAMP}
+#ifndef FINE
+${ROOM}
+#endif
 void light(vec3 p, vec3 n, float sky, float shine) {
   vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
   vSun = uSun * max(dot(n, uSunDir), 0.);
 #ifdef FINE
   vPos = p; vNormal = n;
 #else
+  if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; }
   for (int i = 0; i < uLamps; i++) vAmb += lamp(i, p, n);
 #endif
   vec3 to = p - uEye; float far = length(to); vec3 dir = to / max(far, 1e-3);
-  float low = max(0., uAir.z + 7. - min(p.y, uEye.y)) / 7.;
-  float air = 1. - exp(-far * (uAir.x * exp(-max(0., p.y - uAir.z) * uAir.y) + uAir.w * min(low, 1.)));
+  float rise = (p.y - uEye.y) * uAir.y, start = exp(-max((uEye.y - uAir.z) * uAir.y, -1.)), depth = far * (uAir.x * start * (abs(rise) < 1e-3 ? 1. : (1. - exp(-clamp(rise, -60., 60.))) / rise) + uAir.w);
+  if (uMist.x > 0.) {
+    float a = (uEye.y - uMist.y) / uMist.z, up = (p.y - uEye.y) / uMist.z; if (abs(up) < .02) up = .02;
+    for (int i = 0; i < 2; i++) { float h = i == 0 ? a : a + uMist.w / uMist.z, k = h + up; depth += max((k - (k > 20. ? k : log(exp(k) + 1.)) - h + (h > 20. ? h : log(exp(h) + 1.))) / up, 0.) * (i == 0 ? 1. : 1.3) * uMist.x * far; }
+  }
+  float air = 1. - exp(-depth);
   float glow = max(dot(dir, uSunDir), 0.); glow *= glow; vAir = mix(uFog, uFogSun, glow * glow) * air; vKeep = 1. - air;
   vec3 r = reflect(dir, n); float edge = 1. - max(-dot(dir, n), 0.); edge *= edge; edge *= edge;
   float spot = max(dot(r, uSunDir), 0.); spot *= spot; spot *= spot; spot *= spot; spot *= spot;
@@ -53,13 +76,22 @@ float sun() {
 vec4 show(vec3 c) { c = max(c * uExposure, 0.); return vec4(c / (c + .155) * 1.019, 1.); }
 #ifdef FINE
 /** Walls and ground have few corners, so lamps are worked out where they shine. */
-in vec3 vPos, vNormal; uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
+in vec3 vPos, vNormal;
+#ifdef ROOMS
+in float vSky;
+${ROOM}
+#endif
+uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
 ${LAMP}
 vec3 lamps() { vec3 c = vec3(0.); if (uLamps > 0) { vec3 n = normalize(vNormal); for (int i = 0; i < uLamps; i++) c += lamp(i, vPos, n); } return c; }
 #else
 #define lamps() vec3(0.)
 #endif
-vec3 lit(vec3 base) { return (base * (vAmb + lamps() + vSun * sun()) + vShine) * vKeep + vAir; }`;
+#ifdef ROOMS
+vec3 lit(vec3 base) { vec3 amb = vAmb; float out_ = 1.; if (uVolumes > 0) { vec4 r = roomLight(vPos, normalize(vNormal)); amb = mix(amb, r.rgb * min(1., vSky * 2.7), r.a); out_ = 1. - r.a * .85; } return (base * (amb + lamps() + vSun * sun()) + vShine * out_) * vKeep + vAir; }
+#else
+vec3 lit(vec3 base) { return (base * (vAmb + lamps() + vSun * sun()) + vShine) * vKeep + vAir; }
+#endif`;
 
 const DEPTH = `void main() {}`;
 
@@ -75,7 +107,11 @@ invariant gl_Position;
 uniform mat4 uLight;
 #else
 ${LIGHT}
-uniform float uNight; out vec2 vUv; out vec3 vTint; flat out float vLayer; out vec3 vGlow;
+uniform float uNight; out vec2 vUv; out vec3 vTint;
+#ifdef ROOMS
+out float vSky;
+#endif
+ flat out float vLayer; out vec3 vGlow;
 #endif
 void main() {
   vec3 p = aPos * uScale, n = aNormal; vec3 tint = aTint.rgb * aTint.rgb;
@@ -90,6 +126,9 @@ void main() {
 #ifdef DEPTH
   gl_Position = uLight * vec4(p, 1.);
 #else
+#ifdef ROOMS
+  vSky = float(aSky.x) / 255.;
+#endif
   light(p, n, float(aSky.x) / 255., aShine); vUv = aUv / 1024.; vTint = tint; vLayer = float(aSky.y); vGlow = tint * aTint.a * uNight; gl_Position = uViewProj * vec4(p, 1.);
 #endif
 }`;
@@ -133,13 +172,16 @@ in vec3 vTint; in vec2 vUv; uniform sampler2D uGrain; void main() { color = show
 
 /** Soldiers and the player. The pose is a row of a texture, the clothes are a row of another. */
 const menVertex = `
-layout(location = 0) in vec3 aPos; layout(location = 1) in uvec2 aBone; layout(location = 2) in vec3 aNormal; layout(location = 3) in float aSky; layout(location = 4) in float aMix; layout(location = 5) in uvec2 aKind; layout(location = 6) in float aWear; layout(location = 7) in vec4 aOwn;
+layout(location = 0) in vec3 aPos; layout(location = 1) in uvec2 aBone; layout(location = 2) in vec3 aNormal; layout(location = 3) in float aSky; layout(location = 4) in float aMix; layout(location = 5) in uvec2 aKind; layout(location = 6) in float aWear; layout(location = 7) in vec2 aCloth; layout(location = 8) in float aHigh;
 uniform sampler2D uTable, uPoses, uLive; uniform sampler2D uDress; uniform int uFirst;
 #ifdef DEPTH
 uniform mat4 uLight;
 #else
 ${LIGHT}
 out vec3 vTint;
+#ifndef FAR
+out vec2 vCloth; flat out int vMade;
+#endif
 #endif
 mat3x4 bone(uint b, int f) { int x = int(b) * 3; if (f < 0) return mat3x4(texelFetch(uLive, ivec2(x, -1 - f), 0), texelFetch(uLive, ivec2(x + 1, -1 - f), 0), texelFetch(uLive, ivec2(x + 2, -1 - f), 0)); return mat3x4(texelFetch(uPoses, ivec2(x, f), 0), texelFetch(uPoses, ivec2(x + 1, f), 0), texelFetch(uPoses, ivec2(x + 2, f), 0)); }
 void main() {
@@ -154,15 +196,31 @@ void main() {
   gl_Position = uLight * vec4(p, 1.);
 #else
   vec3 n = vec4(aNormal, 0.) * m; n = normalize(vec3(n.x * b.x + n.z * b.y, n.y, -n.x * b.y + n.z * b.x));
-  vec3 own = aOwn.rgb * aOwn.rgb; vec3 tint = aKind.x == 255u ? own : texelFetch(uDress, ivec2(int(aKind.x), int(b.w)), 0).rgb; tint *= aKind.x == 255u ? vec3(1.) : tint;
+  vec3 tint = texelFetch(uDress, ivec2(int(aKind.x), int(b.w)), 0).rgb; tint *= tint;
   uint k = aKind.y; float metal = k == 2u || k == 3u || k == 13u ? .85 : k == 1u ? .4 : 0.;
   // Mail is half shadow. Mud climbs from the feet, more on some than on others.
-  if (k == 1u) tint *= .55; float mud = aKind.x == 255u ? 0. : clamp((.62 - aOwn.a * 2.55 + aWear * .15) * 1.7, 0., .85) * texelFetch(uTable, ivec2(2, row), 0).x; tint = mix(tint, vec3(.082, .058, .036), mud);
-  light(p, n, aSky * .85 + .15, metal * (1. - mud)); vTint = tint * (1. - metal * .6); gl_Position = uViewProj * vec4(p, 1.);
+  if (k == 1u) tint *= .55; float mud = clamp((.62 - aHigh * 2.55 + aWear * .15) * 1.7, 0., .85) * texelFetch(uTable, ivec2(2, row), 0).x; tint = mix(tint, vec3(.082, .058, .036), mud);
+  light(p, n, aSky * .85 + .15, metal * (1. - mud)); vTint = tint * (1. - metal * .6);
+#ifndef FAR
+  vCloth = aCloth; vMade = aKind.x == 6u ? 100 : int(k);
+#endif
+  gl_Position = uViewProj * vec4(p, 1.);
 #endif
 }`;
 const menFragment = `${SHADE}
-in vec3 vTint; void main() { color = show(lit(vTint)); }`;
+in vec3 vTint;
+#ifndef FAR
+in vec2 vCloth; flat in int vMade; uniform sampler2D uGrain;
+#endif
+void main() {
+  vec3 t = vTint;
+#ifndef FAR
+  // Close by, wool has folds and threads, mail has rings, and plate has scratches. Skin is only a little uneven.
+  float broad = texture(uGrain, vCloth * 1.3).r, fine = texture(uGrain, vCloth * 9.).r;
+  if (vMade == 1) { vec2 q = vCloth * 95.; q.x += floor(q.y) * .5; vec2 e = fract(q) - .5; t *= .45 + 1.1 * smoothstep(.5, .28, abs(length(e) - .3) * 3.2); } else if (vMade == 100) t *= .82 + broad * .24 + fine * .12; else t *= .34 + broad * .72 + fine * .6;
+#endif
+  color = show(lit(t));
+}`;
 
 /** Trees. Close ones are meshes, the rest are pictures of them that turn to the camera. */
 const plantVertex = `
@@ -225,10 +283,13 @@ void main() { vec4 t = texture(uCards, vUv); if (t.a < .4) discard; vec3 c = t.r
 
 const skyVertex = `out vec2 vAt; void main() { vec2 k = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vAt = k * 2. - 1.; gl_Position = vec4(vAt, 1., 1.); }`;
 /** The sky is a picture of the full renderer's sky for this hour and weather, all the way round. It is toned already. */
-const skyFragment = `in vec2 vAt; uniform vec4 uLens; uniform mat3 uTurn; uniform sampler2D uSky, uSky2; uniform vec4 uHaze; uniform vec3 uGain; layout(location = 0) out vec4 color;
+const skyFragment = `in vec2 vAt; uniform vec4 uLens; uniform mat3 uTurn; uniform sampler2D uSky, uSky2; uniform vec4 uAir, uMist; uniform vec3 uGain, uFog, uFogSun, uSunDir; uniform float uHigh; layout(location = 0) out vec4 color;
 void main() { vec3 d = normalize(uTurn * vec3((vAt) * uLens.xy, -1.)); float up = asin(clamp(d.y, -1., 1.)) * .63662; vec2 uv = vec2(atan(d.x, -d.z) * .159155 + .5, (up + .15) / 1.15);
   // The picture was toned for another exposure. Undone, corrected, and toned again.
-  uv = clamp(uv, .001, .999); vec3 c = min(textureLod(uSky, uv, 0.).rgb, .985); c = .155 * c / (1.019 - c) * uGain.x; if (uGain.z > .004) { vec3 o = min(textureLod(uSky2, uv, 0.).rgb, .985); c = mix(c, .155 * o / (1.019 - o) * uGain.y, uGain.z); } c = c / (c + .155) * 1.019; color = vec4(mix(c, uHaze.rgb, uHaze.a * exp(-max(d.y, 0.) * 9.)), 1.); }`;
+  uv = clamp(uv, .001, .999); vec3 c = min(textureLod(uSky, uv, 0.).rgb, .985); c = .155 * c / (1.019 - c) * uGain.x; if (uGain.z > .004) { vec3 o = min(textureLod(uSky2, uv, 0.).rgb, .985); c = mix(c, .155 * o / (1.019 - o) * uGain.y, uGain.z); } 
+  // The mist between here and there. Whoever stands in it sees the sky only overhead.
+  float steep = max(d.y, .004), depth = (uMist.x * (max(uMist.y - uHigh, 0.) + 1.3 * max(uMist.y - uMist.w - uHigh, 0.)) + uAir.x * .35 / uAir.y) / steep, glow = max(dot(d, uSunDir), 0.); glow *= glow;
+  c = mix(c, mix(uFog, uFogSun, glow * glow), 1. - exp(-depth)); color = vec4(c / (c + .155) * 1.019, 1.); }`;
 
 /** The last pass: enlarges the picture, sharpens what the enlarging softened, and darkens the corners. */
 const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; uniform vec4 uFilm, uPull; uniform vec3 uGainBy, uShadows, uHighlights; uniform float uCalm, uSeed; layout(location = 0) out vec4 color;
@@ -277,7 +338,7 @@ void main() {
 
 export const SHADERS = {
   pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
-  town: [townVertex, townFragment, { FINE: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
+  town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
   men: [menVertex, menFragment, {}], menFar: [menVertex, menFragment, { FAR: 1 }],
   bark: [plantVertex, plantFragment, { UVS: '16.', FIRST: '0.' }], leaf: [plantVertex, plantFragment, { LEAF: 1, UVS: '16.', FIRST: '16.' }], cards: [cardVertex, cardFragment, {}],
   sky: [skyVertex, skyFragment, {}], last: [skyVertex, lastFragment, {}], meter: [skyVertex, meterFragment, {}], spots: [spotVertex, spotFragment, {}],

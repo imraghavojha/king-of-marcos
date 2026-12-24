@@ -34,7 +34,11 @@ const start = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission
 } });
 let session = await start();
 // Somebody else's run can renew the shared module cache while this server starts. Reloading the page does not help then, a new server does.
-if (!(await session.page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more with a new server:', session.errors().slice(0, 2).join(' | ').slice(0, 200)); await session.close(); session = await start(); }
+for (let again = 1; !(await session.page.evaluate(() => !!window.__game)); again++) {
+  console.log(`The game did not start, new server ${again} of 4:`, session.errors().slice(0, 2).join(' | ').slice(0, 200)); await session.close();
+  if (again > 4) { console.error('Gave up: the game never started.'); process.exit(1); }
+  session = await start();
+}
 try {
   const { page } = session; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
   if (args.live) await page.evaluate(() => window.__game?.pause(true));

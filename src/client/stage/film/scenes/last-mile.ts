@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
-import { areas, CREW, EAST, start, TRUCK } from '../../../../../content/missions/11-last-mile/places.ts';
+import { areas, CREW, DOOR, EAST, start, TRUCK } from '../../../../../content/missions/11-last-mile/places.ts';
 import { aboard, ending, opening, take } from '../compose.ts';
 
 // The truck in front of the courthouse, nose to the east. Its own frame: right, up, back.
@@ -34,7 +34,8 @@ export const key = opening('Last Mile', [
   take(3.7, { from: dial(0.05, 0.05, 0.42), to: dial(0.035, 0.03, 0.33), look: dial(0.02, -0.004, 0), lens: 24, lensTo: 22, sharp: dial(0.02, 0, 0), range: 0.12, spread: 4, hand: 0.7 }),
   // Over their shoulders. Nobody guards them, and nobody has asked himself what they are looking at.
   take(3.4, { from: [CREW[1].at[0] - 2.3, CREW[1].at[1] + 1.35, CREW[1].at[2] + 0.5], to: [CREW[1].at[0] - 1.9, CREW[1].at[1] + 1.25, CREW[1].at[2] + 0.1], look: at(0, 0.9, 0), lens: 'portrait', sharp: [CREW[0].at[0], CREW[0].at[1] + 0.9, CREW[0].at[2]], sharpTo: at(0, 1, 0), range: 1.2, spread: 3, hand: 0.5 }),
-  take(3.6, { from: [start[0] + 3.4, start[1] + 2.6, start[2] + 4.6], to: [start[0] + 1, start[1] + 2, start[2] + 3.2], look: [areas.cooler.center[0], start[1] + 0.8, areas.cooler.center[2]], lookTo: at(-1, 0.8, 0), lens: 40, lensTo: 44, hand: 0.8 }),
+  // Behind you, and there it stands. South of the hedge nothing is in the way.
+  take(3.6, { from: [start[0] + 1.7, start[1] + 2.3, start[2] + 5], to: [start[0] + 0.6, start[1] + 1.8, start[2] + 3.2], look: at(0.4, 1.1, 0), lookTo: at(0, 0.9, 0), lens: 40, lensTo: 46, hand: 0.8 }),
 ], {
   facing: 0.2, pitch: -0.05,
   noises: TRIES.map((t) => ({ at: t, id: 'car/starter', position: dial(0, 0, 0) })),
@@ -61,10 +62,13 @@ const lap = (ctx: ClientContext) => {
   const her = ctx.snapshot?.props?.find((p) => p.id === 'her')?.position ?? areas.porch.center;
   return aboard(ctx, (v) => Math.hypot(v.position[0] - her[0], v.position[2] - her[2]) < 2.4, { origin: [her[0], her[1] - 0.78, her[2]], yaw: 0.8 });
 };
-const [X, Y, Z] = areas.porch.center;
+/** In front of her door: metres towards the street, to the right of whoever comes out, and up. */
+const step = (out: number, side: number, up: number): Vec3 => [DOOR.at[0] + DOOR.out[0] * out - DOOR.out[1] * side, DOOR.at[1] - 1.05 + up, DOOR.at[2] + DOOR.out[1] * out + DOOR.out[0] * side];
 /** Her hands on the lid, and she does not open it at once. The street that has waited. Then the truck, small, still ticking, under a light that somebody switched on before it was dark. */
 export const porch = ending([
-  take(5, { place: lap, from: [1.5, 1.75, 2.35], to: [1.2, 1.6, 2.15], look: [0.1, 1.28, 1], lens: 24, lensTo: 21, sharp: [0.1, 1.3, 1.05], range: 0.6, spread: 3.5, hand: 0.5 }),
-  take(4.2, { from: [X + 3.5, Y + 1.7, Z + 2.5], to: [X + 2.9, Y + 1.65, Z + 1.9], look: [X - 9, Y + 1.2, Z - 6], lens: 'normal', hand: 0.6 }),
-  take(5.8, { from: [X + 15, Y + 3.4, Z + 13], to: [X + 19, Y + 5.4, Z + 17], look: [X - 4, Y + 1.2, Z - 3], lens: 'normal', lensTo: 'wide', hand: 0.4 }),
+  take(5, { place: lap, from: [1.35, 2, 2.9], to: [1.1, 1.85, 2.65], look: [0, 1.62, 1.35], lens: 26, lensTo: 23, sharp: [0, 1.62, 1.4], range: 0.6, spread: 3.5, hand: 0.5 }),
+  // From the street, over the bed of the truck, at those who have come out.
+  take(4.2, { from: step(14, 3, 1.75), to: step(13, 2.6, 1.7), look: step(4, 0, 1.3), lens: 'normal', hand: 0.6 }),
+  // From beside the door, the other way: the truck, small, and the last light behind it.
+  take(5.8, { from: step(1.6, -3.4, 1.9), to: step(1, -4.4, 2.6), look: step(19, 0, 1), lens: 'normal', lensTo: 'wide', hand: 0.4 }),
 ], { grade: { warmth: 0.08, contrast: 1.14, vignette: 0.32 } });

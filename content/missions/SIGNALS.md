@@ -55,33 +55,48 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 
 ## 02 · Toll Road
 
-Made of acts, see its PLAN.md. Everything lasting is drawn from the act and the snapshot, not from a signal.
+Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the act, the props, or a signal that late joiners are told as well.
 
 | Signal or prop | What the player sees |
 |---|---|
 | film/hazard | The truck in the rain, the fogged glass, the bridge with fires on it. Then control. |
 | wall/brace | The shields close up. |
 | wall/broken | The middle of the wall is gone, the rest runs or comes. |
+| volley/line, volley/exit, volley/gap | A sergeant calls, every second shield steps back, crossbows shoot through the gaps, the wall closes. 1.9 s in all. On the interstate, on the trestle, and from the pier across the gap. |
 | toll/broken | The toll beam comes down behind the truck. |
-| road/caltrops | All four tires of a car that tried to leave town. |
+| road/caltrops | A car runs onto the spikes at the edge of town. It grinds to a halt and still goes back. |
 | sign/horn | A car horn under the burger sign. Repeats. |
 | bar | The rail across the dining room door. |
 | bar/off | It falls. |
 | people/out | Eleven people run for their cars. |
+| load/doors, load/chest, load/gas | Three heaps by the scale, offered while a truck stands there. The signal: this one was taken. The prop then travels with its car. |
+| load/opened | Somebody hurt or out of ammunition stands at the tailgate, and there is something for them. |
 | gate/fires | Fires behind the gate, seen through the gaps. |
 | hook | The free end of the chain. Only while a truck stands next to it. |
 | chain/on | It is on the hitch. |
 | chain/taut | No slack left, the wheels spin. Can repeat. |
+| truck/steam | The engine boils and does not pull. The prop `hood` is where a hand is needed. |
+| hood | Four seconds of work at the front of the truck. |
+| truck/cool | It pulls again. |
 | chain/off | The truck is gone, the chain lies there again. |
 | windlass | Their own winch, on the far side. |
 | windlass/turned | It has run out. |
-| gate/falls | Roof beams, into the road. |
+| gate/falls | Two leaves of roof beams and the wicket, into the road. |
 | convoy/go | The two cars start. |
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
+| leaf/down | A gangway comes down from the new bridge onto the interstate. The column behind it wants to cross. |
+| deck/groans | The new deck groans and cracks, dust comes off it, and nothing has given yet. The sound is the engine's own `heave` event. |
+| deck/wheel | A front wheel breaks through the deck. No car leaves it any more. |
+| deck/trestle | The planks in front of the truck fold, with the shield wall. |
+| deck/falls | The truck groans, tears loose and goes past whoever is climbing. |
+| deck/boom | It burns below for the rest of the mission. |
+| deck/over | They have looked back. |
 | pumps | The pump that is shot. |
 | pumps/burn | The station burns for the rest of the mission. |
 | film/tray | The yard, the lamp across the road, the man with the tray. Ends the mission. |
+
+The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
 ## 03 · Dine In
 
@@ -700,6 +715,84 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 | rope/bank | The river is free. Missions after this one remember it. |
+| life/shield | A round shield against a stone at the ford. Somebody means to come back for it. |
+| life/rope | The loose end of a rope, and two men who pull on the other one. |
+| life/wedges | A crate of six oak wedges with rags round them. It burns. |
+| life/candles | Four candles in half bottles before four spades. They burn straight. |
+| life/boat | A bark boat as long as a hand, with a candle. It moves to the nearest one. |
+| life/vest | The last life jacket, on a hook. |
+| life/bucket | A bucket beside pulled-up wild rice. Two plants more in the tub. |
+| life/cup | Something hot in the cup of a flask, on a cooler. |
+| life/saw | The bow saw in the west wedge goes on where somebody stopped. |
+| life/ford/up0 | He takes his friend's shield on his shoulder and goes into the water. |
+| life/ford/over0 | He puts down his friend's shield on the other side. |
+| life/ford/up1 | He takes his own shield on his shoulder and goes into the water. |
+| life/ford/over1 | He puts down his own shield on the other side. |
+| life/ford/up2 | He takes a pack on his shoulder and goes into the water. |
+| life/ford/over2 | He puts down a pack on the other side. |
+| life/ford/up3 | He takes a cooking pot on his shoulder and goes into the water. |
+| life/ford/over3 | He puts down a cooking pot on the other side. |
+| life/ford/lost | He has come back for a shield that is not there. He looks round, goes over and sits down. |
+| life/ford/out | The drum has stopped. He has his friend under the arm and goes up the bank. |
+| life/vest/0 | The first of the three has the life jacket now. |
+| life/vest/1 | The second of the three has the life jacket now. |
+| life/vest/2 | The third of the three has the life jacket now. |
+| life/vests/look | They run to the pool, one of them still in the jacket. |
+| life/afloat | One man in an orange jacket goes round and round in the pool, waving. |
+| life/stuck/free | He comes out of the mud with a jerk, without his boot. |
+| life/stuck/down | They let go of the rope and lie flat. |
+| life/table/pour | The engineer pours water behind the toy dam. |
+| life/table/left | He pulls the left peg. It stands. |
+| life/table/right | He pulls the right peg. It still stands. |
+| life/table/middle | He pulls the middle one. Two levies have wet feet. |
+| life/table/again | He puts the pegs back in and starts again. |
+| life/leavers/away | Both drop what they hold and run west. |
+| life/lit/0 | The priest lights the candle in boat 1. |
+| life/lit/1 | The priest lights the candle in boat 2. |
+| life/lit/2 | The priest lights the candle in boat 3. |
+| life/lit/3 | The priest lights the candle in boat 4. |
+| life/lit/4 | The priest lights the candle in boat 5. |
+| life/lit/5 | The priest lights the candle in boat 6. |
+| life/lit/6 | The priest lights the candle in boat 7. |
+| life/lit/7 | The priest lights the candle in boat 8. |
+| life/lit/8 | The priest lights the candle in boat 9. |
+| life/keep/0 | Two hands round boat 1. Its flame stands straight and stays. |
+| life/keep/1 | Two hands round boat 2. Its flame stands straight and stays. |
+| life/keep/2 | Two hands round boat 3. Its flame stands straight and stays. |
+| life/keep/3 | Two hands round boat 4. Its flame stands straight and stays. |
+| life/keep/4 | Two hands round boat 5. Its flame stands straight and stays. |
+| life/keep/5 | Two hands round boat 6. Its flame stands straight and stays. |
+| life/keep/6 | Two hands round boat 7. Its flame stands straight and stays. |
+| life/keep/7 | Two hands round boat 8. Its flame stands straight and stays. |
+| life/keep/8 | Two hands round boat 9. Its flame stands straight and stays. |
+| life/crushed/0 | Boat 1 is under a boot. |
+| life/crushed/1 | Boat 2 is under a boot. |
+| life/crushed/2 | Boat 3 is under a boot. |
+| life/crushed/3 | Boat 4 is under a boot. |
+| life/crushed/4 | Boat 5 is under a boot. |
+| life/crushed/5 | Boat 6 is under a boot. |
+| life/crushed/6 | Boat 7 is under a boot. |
+| life/crushed/7 | Boat 8 is under a boot. |
+| life/crushed/8 | Boat 9 is under a boot. |
+| life/boats/prays | He goes down on his knees between his boats and does not look up. |
+| life/boats/looks | He stands and looks up the river. |
+| life/rice/1 | Plant 1 stands in the tub. |
+| life/rice/2 | Plant 2 stands in the tub. |
+| life/rice/3 | Plant 3 stands in the tub. |
+| life/rice/4 | Plant 4 stands in the tub. |
+| life/rice/5 | Plant 5 stands in the tub. |
+| life/rice/6 | Plant 6 stands in the tub. |
+| life/rice/duck | She stops where she is, bent over what she carries. |
+| life/angler/hush | He points at whoever is loud, and turns back to his float. |
+| life/ford/stare | He stops in the water with his arms full. |
+| life/vests/stare | All three have seen it. Nobody says anything. |
+| life/stuck/stare | They look round, the rope still in their hands. |
+| life/table/stare | Three heads come up from the toy dam. |
+| life/leavers/stare | Both stand with their hands half up. |
+| life/boats/stare | He looks up, and prays for whoever it is. |
+| life/ford/over | He drops it and draws. |
+| life/vests/over | They reach for their weapons, one after another. |
+| life/table/over | The table goes over, and they fight. |
 
 ## 08 · Command Performance
 
@@ -725,16 +818,31 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | booth/dark | Every lamp in the theatre goes out for half a minute. |
 | herald/staff | The staff sweeps a full circle around him. |
 | herald/parry | A shot rings off his staff. |
-| herald/dodge | He steps out of the way of something that has hit him before. |
-| herald/hit1 | He is down for four seconds, in dust. |
-| herald/hit2 | He is down for four seconds, in dust. |
-| herald/hit3 | He is down for four seconds, in dust. |
+| herald/hit1 | He looks for his hat, and his castle comes down out of the loft in front of him. |
+| herald/hit2 | The same once more. Two torches have fallen over. |
+| herald/hit3 | He is on one knee, and has nothing left to say. |
 | herald/by/swing | The hanging bridge has hit him. Its gold lamp goes out. |
 | herald/by/deck | The turntable has thrown him. The lamp at the crank goes out. |
 | herald/by/trap | The floor has opened under him. The lamp at the lever goes out. |
 | herald/by/flats | A flat has come down on him. The lamps on the other bars go out. |
 | herald/by/weight | His own weight has hit him. The lamp at that rope goes out. |
 | herald/by/curtain | The house curtain has come down on him. |
+| herald/alone | He has no actors left. He closes the script and looks at the party. |
+| mark/waits | An empty light on the boards, cold and thin, over a chalk cross: the place that belongs to the machine somebody stands at. |
+| mark/full | He has walked into it. It turns gold and wide, and so does the lamp at the machine. |
+| herald/raises | He lifts the staff over his head. It comes down in less than a second. |
+| herald/first/staff | The first time he holds it up there more than twice as long, in a red light. |
+| herald/writes/* | He reads the next scene aloud: a light, soldiers, or himself. |
+| herald/light/still | His light stands still and turns red. A second later something heavy comes down in it. |
+| herald/weight | It lands in his light, in a burst of dust. |
+| castle/up | His painted castle goes back up on its ropes. |
+| company/enters | His company comes up the ramps from under the stage. |
+| box/climbs | He climbs out of the prompter's box, hat first, after the floor has let him down. |
+| trap/knocks | The lever moves, the floor knocks once and stays shut: nobody stands on it. |
+| house/throws | Bread and boots fly out of the seats at one of his men. |
+| house/roars | The whole house is on its feet: something has come down on him. |
+| mark | Not a target. Carries the light over the place that belongs to a machine. |
+| thrown | Not a target. Carries the place the seats throw at. |
 | herald/silent | He lies still, and for the first time tonight nobody is talking. |
 | fly/0 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
 | fly/1 | A steel bar holds a painted flat above the stage by two ropes, with a gold lamp on it. |
@@ -834,6 +942,50 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | look/back | They have stopped, and turned round. |
 | dust/over | A wall of dust rolls over the party and past them. |
 | dust/paper | Office paper comes down for a long time. |
+| pair | Only for the eye: the better pair of boots on ten, wherever it is. It does nothing. |
+| boots/tried | A levy on ten holds his foot beside a sleeper's boot. |
+| boots/taken | He has the pair in his hands. |
+| boots/on | He sits down and puts them on. His own stand beside him. |
+| boots/off | They pinch, and come off again. |
+| boots/back | He puts them back exactly as they stood. |
+| boots/caught | Somebody has seen him before he took them. He is off down the stairs. |
+| boots/dropped | The same with the boots in his hands or on his feet. The pair falls. |
+| cake | A birthday cake under ceiling dust on a desk on ten. |
+| cake/cut | It is cut, and helps whoever stands beside it. |
+| candles | Seven candles in a row on nine, six of them burnt down. |
+| candles/lit | The seventh burns. |
+| sweeper | A sweeping robot on nine, still doing its rounds. |
+| sweeper/bump | It has run into feet, and turns away. |
+| sweeper/off | Somebody has switched it off. |
+| plumb | A mason's line on eight, over a row of chalk marks. |
+| plumb/cut | The line is cut and the lead falls. |
+| phone | An office phone on seven that can be answered. |
+| phoneShot | The same phone, for a bullet. |
+| phone/rings | It rings, twice, and its light blinks. |
+| phone/lifted | The engineer beside it takes the receiver off and holds it away from himself. |
+| phone/down | He puts it back. |
+| phone/yours | He has seen somebody, steps aside and points at the phone. |
+| phone/answered | A player has taken it. Whoever has been waiting speaks. |
+| phone/shot | It is in pieces, and quiet. |
+| cleaner | The window on six that the window cleaner hangs in front of. |
+| six/window | He passes his lunch in through the window. |
+| six/lets-go | It has become loud beside him. He lets himself down, fast. |
+| copier | The copier on four that two of them play with. |
+| copier/flash | A bar of light goes across under the lid. |
+| copier/sheet | A sheet slides out. |
+| copier/sheet/n | They hang it on the wall as number n. |
+| copier/hung | They stand in front of it and admire it. |
+| copier/caught | Somebody has seen them. |
+| shore | A shore on two that can be kicked. |
+| two/listens | The sapper has his ear on a shore and a hand in the air. Every saw stops. |
+| two/goes-on | He nods, and they saw again. |
+| two/hush | He has a finger up at whoever has come in behind him. |
+| two/shore | Somebody has kicked the shore. |
+| two/runs | It has made a sound. All of them run. |
+| bowl | A seventh bowl at a place with a helmet on it, in the mess. |
+| bowl/down | The cook sets it down and waits. |
+| bowl/up | He takes it back. |
+| bowl/eaten | A player has eaten it. The six men at the table get up. |
 
 ## 10 · Epiphany
 
@@ -914,6 +1066,37 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | names/bulb | She puts the page away and reaches up. |
 | freed/square | The bulb lights, then the string, then every shop round the Square. |
 | now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/mast, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
+| snow/helmet | The snowman in the yard gets a helmet, and it sits crooked. |
+| snow/straight | Somebody has put it straight. |
+| snow/second | There is a smaller one beside it. |
+| snow/third | There are three of them. |
+| snow/knocked | The helmet lies in the snow. |
+| snowman | The snowman, for whoever wants to put the helmet straight himself. |
+| helmet | The helmet on it, for whoever wants to shoot at something. |
+| chalk/n | On the wall beside the n-th bar somebody writes C + M + B, one line after the other. |
+| count/n | Under it, one stroke for each man who sleeps there. |
+| chalk/stop | The writing stops where it is, in the middle of a letter. |
+| king/bean | He has bitten on something. From now on he wears a pint measure on his head. |
+| king/drinks | He lifts his cup, and everybody lifts his. |
+| king/share | One of them points at the piece that nobody has touched. |
+| slice | A piece of cake on its own tray, a little apart. |
+| shop/open | The man with the broom goes to his door, holds it, and goes in first. |
+| candle/covered | A hand goes round the candle in the window over the yard. |
+| candle/clear | The hand is gone. |
+| candle/basket | A bucket comes down on a cord, stays for some seconds and goes up again. |
+| candle/out | The window is dark. |
+| candle | The candle, for somebody with a gun. |
+| bag | A school bag behind a tree, thirteen batteries in a row beside it. |
+| walt/found | The bag is open. |
+| plug | The end of a string of lights, and a socket. |
+| tree/on | The tree lights up from the ground to the top of the ladder, and no higher. |
+| bread/given | A loaf goes in at the window of the waiting room. |
+| bread/met | He leaves the loaf, puts a finger to his lips and points at the boarded east door. |
+| nails | The boards over the east door. The nails are only pushed in. |
+| vigil/round | On the south steps somebody lights candles, one after the other. |
+| vigil/wind | The wind takes most of them. |
+| vigil/all | All forty burn. |
+| light | The candles, for somebody who wants to help. |
 
 **The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)). So are the bulbs of the star, wherever it goes ([moment.ts](10-epiphany/moment.ts)); the engine draws the steel.
 

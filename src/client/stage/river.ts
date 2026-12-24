@@ -1,4 +1,4 @@
-import { Part, brass, oak, paper, steel, tar, wood, yellow } from './kit.ts';
+import { Part, blue, brass, oak, paper, red, steel, tar, wood, yellow } from './kit.ts';
 const sides = [-1, 1];
 const mud = 0x4a3a2a,
   plank = 0x6b5136,
@@ -147,5 +147,117 @@ export const river = {
   propTimber(p: Part) {
     p.rod(oak, [0, 0, -1.2], [0, 0, 1.2], 0.15);
     p.box(iron, [0, 0, -1.2], [0.2, 0.2, 0.14]);
+  },
+  // ---- Life. See NOTES.md of the mission
+  /** Orange foam with two straps. Its middle is the chest of whoever wears it. */
+  lifeVest(p: Part) {
+    for (const s of sides) {
+      for (let i = 0; i < 3; i++) p.box(0xd9601f, [s * 0.115, 0.17 - i * 0.17, -0.15], [0.17, 0.155, 0.085], [0.05, s * 0.18, 0], 0.03);
+      p.box(0xd9601f, [s * 0.1, 0.02, 0.16], [0.19, 0.46, 0.075], [-0.04, -s * 0.12, 0], 0.03);
+      p.box(0xc95518, [s * 0.13, 0.27, 0.01], [0.085, 0.05, 0.34], undefined, 0.02);
+      p.box(tar, [s * 0.205, 0, 0], [0.012, 0.045, 0.3]);
+    }
+    for (const y of [0.1, -0.09]) { p.box(tar, [0, y, -0.2], [0.36, 0.035, 0.012]); p.box(paper, [0, y, -0.21], [0.05, 0.05, 0.018]); }
+  },
+  /** Half a table's worth of river: sand, two banks, and six little boards across it with a peg at each end and one in the middle. */
+  toyRiver(p: Part) {
+    p.box(oak, [0, 0, 0], [1.2, 0.05, 0.72], undefined, 0.01);
+    for (const s of sides) p.box(mud, [s * 0.42, 0.06, 0], [0.34, 0.1, 0.68], [0, 0, -s * 0.12], 0.03);
+    p.box(wet, [0, 0.032, 0.17], [0.52, 0.02, 0.32]);
+  },
+  toyDam(p: Part) {
+    for (let i = 0; i < 6; i++) p.box(i % 2 ? plank : oak, [-0.225 + i * 0.09, 0.09, 0], [0.084, 0.13, 0.022], [0.03 * Math.sin(i * 3), 0, 0.04 * Math.sin(i * 5)]);
+  },
+  toyPeg(p: Part) {
+    p.box(0xd6b98a, [0, 0.045, 0], [0.026, 0.1, 0.05], [0.25, 0, 0], 0.004);
+    p.box(cloth, [0, 0.085, 0.008], [0.032, 0.02, 0.054], [0.25, 0, 0]);
+  },
+  toyWater(p: Part) {
+    p.box(0x6d7466, [0, 0, 0], [0.5, 0.016, 0.3], undefined, 0.006);
+    for (let i = 0; i < 5; i++) p.egg(0xb9c0b6, [-0.18 + i * 0.09, 0.008, 0.05 * Math.sin(i * 3)], [0.05, 0.008, 0.03], [0, i, 0]);
+  },
+  /** Six wedges that nobody has needed yet. */
+  spareWedges(p: Part) {
+    for (const x of [-0.42, 0.42]) p.box(wet, [x, 0.16, 0], [0.04, 0.32, 0.56]);
+    for (const z of [-0.27, 0.27]) p.box(plank, [0, 0.16, z], [0.84, 0.3, 0.03]);
+    for (let i = 0; i < 6; i++) { const x = -0.32 + i * 0.128; p.box(oak, [x, 0.27, 0.02 * Math.sin(i * 4)], [0.11, 0.1, 0.5], [0.07, 0.05 * Math.sin(i), 0], 0.012); p.box(cloth, [x, 0.28, 0.16], [0.118, 0.108, 0.05], [0.07, 0, 0]); }
+  },
+  /** A bow saw, as it hangs in every garage here. Its blade is the line z = 0, y = 0. */
+  bowSaw(p: Part) {
+    p.box(steel, [0, 0, 0], [0.62, 0.022, 0.003]);
+    p.line(red, [[-0.31, 0, 0], [-0.32, 0.14, 0], [-0.24, 0.24, 0], [0.05, 0.27, 0], [0.27, 0.2, 0], [0.32, 0.06, 0], [0.31, 0, 0]], 0.022);
+  },
+  /** Iron, ash and what is left of the clay. It stands in the ground by itself. */
+  spade(p: Part) {
+    p.rod(wood, [0, 0.2, 0], [0, 1.18, 0], 0.034);
+    p.rod(wood, [-0.07, 1.18, 0], [0.07, 1.18, 0], 0.032);
+    p.box(iron, [0, 0.1, 0], [0.19, 0.3, 0.014], undefined, 0.006);
+    p.box(mud, [0, 0.03, -0.01], [0.17, 0.12, 0.02], undefined, 0.008);
+  },
+  grave(p: Part) {
+    p.egg(mud, [0, 0.02, 0], [0.86, 0.42, 2.05]);
+    for (let i = 0; i < 14; i++) p.egg(i % 3 ? 0x54432f : 0x3d3021, [0.33 * Math.sin(i * 2.4), 0.13 + 0.06 * Math.cos(i), -0.85 + i * 0.13], [0.2, 0.12, 0.17], [i, i * 2, 0]);
+  },
+  /** What everybody wears who hands out kayaks here. */
+  riverCap(p: Part) {
+    p.egg(0x2f5d5a, [0, 0.05, 0], [0.19, 0.17, 0.21]);
+    p.box(0x274d4b, [0, 0.03, -0.14], [0.17, 0.014, 0.12], [0.12, 0, 0], 0.006);
+    p.box(paper, [0, 0.085, -0.1], [0.07, 0.045, 0.01], [-0.35, 0, 0]);
+  },
+  /** A candle in half a bottle. */
+  candle(p: Part) {
+    p.turn(0x4d5b42, [0, 0, 0], [[0, 0], [0.04, 0], [0.042, 0.1], [0.036, 0.1], [0.034, 0.01]]);
+    p.rod(0xe9dfc2, [0, 0.01, 0], [0, 0.085, 0], 0.03);
+  },
+  /** Bark, a splinter for a mast, a scrap of a prayer for a sail, and a candle end. As long as a hand and a half. */
+  smallBoat(p: Part) {
+    p.egg(0x5d4630, [0, 0.02, 0], [0.15, 0.06, 0.34]);
+    p.egg(0x8a6a45, [0, 0.04, 0], [0.11, 0.03, 0.27]);
+    p.rod(oak, [0, 0.03, -0.05], [0, 0.2, -0.05], 0.007);
+    p.box(paper, [0, 0.135, -0.052], [0.1, 0.1, 0.003], [0.1, 0.1, 0]);
+    p.rod(0xe9dfc2, [0, 0.03, 0.06], [0, 0.085, 0.06], 0.034);
+  },
+  crushedBoat(p: Part) {
+    p.box(0x5d4630, [0.03, 0.01, 0.05], [0.12, 0.018, 0.16], [0.1, 0.5, 0.1]);
+    p.box(0x8a6a45, [-0.05, 0.012, -0.07], [0.1, 0.016, 0.14], [0, -0.4, -0.12]);
+    p.box(paper, [0.06, 0.02, -0.1], [0.1, 0.003, 0.09], [0.1, 0.7, 0]);
+  },
+  /** A tub out of the river centre with wet ground in it. */
+  riceTub(p: Part) {
+    p.turn(blue, [0, 0, 0], [[0, 0], [0.34, 0], [0.42, 0.3], [0.44, 0.31], [0.4, 0.31], [0.33, 0.04], [0, 0.04]]);
+    p.rod(mud, [0, 0.04, 0], [0, 0.2, 0], 0.74);
+  },
+  /** Wild rice: long, thin, bright green, and it lies the way the water went. */
+  rice(p: Part) {
+    for (let i = 0; i < 11; i++) {
+      const a = i * 0.57, r = 0.05, out = 0.16 + 0.05 * Math.sin(i * 3);
+      p.line(i % 3 ? 0x6f8f3a : 0x8aa84a, [[r * Math.cos(a), 0, r * Math.sin(a)], [out * 0.6 * Math.cos(a), 0.2 + 0.03 * (i % 4), out * 0.6 * Math.sin(a)], [out * 1.7 * Math.cos(a), 0.14 + 0.05 * (i % 3), out * 1.7 * Math.sin(a)]], 0.011);
+    }
+    p.egg(mud, [0, 0, 0], [0.16, 0.09, 0.16]);
+  },
+  /** Its grip is in the hand, its tip points away from him. */
+  rod(p: Part) {
+    p.rod(0x3b2a1c, [0, -0.02, 0.18], [0, 0.03, -0.12], 0.03);
+    p.line(0x7a6a48, [[0, 0.03, -0.12], [0, 0.42, -1.2], [0, 0.72, -2.1], [0, 0.8, -2.7]], 0.013);
+    p.turn(steel, [0, -0.05, -0.04], [[0, -0.02], [0.03, -0.02], [0.03, 0.02], [0, 0.02]]);
+  },
+  bobber(p: Part) {
+    p.egg(0xc9392b, [0, 0.03, 0], [0.07, 0.07, 0.07]);
+    p.egg(paper, [0, 0.005, 0], [0.072, 0.05, 0.072]);
+  },
+  /** What two men leave who do not want to be soldiers any more, folded, because that is how they were taught. */
+  kit(p: Part) {
+    p.box(0x5a5b58, [0, 0.07, 0], [0.5, 0.13, 0.36], [0, 0.1, 0], 0.04);
+    p.box(cloth, [0.02, 0.15, 0.01], [0.42, 0.045, 0.31], [0, 0.06, 0.02], 0.02);
+    p.box(0x6a5238, [-0.62, 0.05, 0.1], [0.34, 0.1, 0.3], [0, -0.4, 0], 0.035);
+    p.rod(wood, [-0.95, 0.04, -0.4], [0.85, 0.05, -0.32], 0.035);
+  },
+  /** One metre of fishing line along z. Thicker than a real one, or nobody sees it at all. */
+  cast(p: Part) {
+    p.rod(paper, [0, 0, -0.5], [0, 0, 0.5], 0.006);
+  },
+  /** One metre of wet rope along z. */
+  tow(p: Part) {
+    p.rod(0x8b7449, [0, 0, -0.5], [0, 0, 0.5], 0.035);
   },
 };

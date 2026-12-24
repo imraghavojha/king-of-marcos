@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { areas } from '../../content/missions/08-command-performance/places.ts';
-import { aboard, bus, cast, everybody, freed, hits, stopped } from '../../content/missions/08-command-performance/show.ts';
+import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
+import { current, full, hiding, hits, lit, rigs, silenced, spent, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -28,9 +29,6 @@ function evening(act = '') {
   const put = (at: Vec3) => s.do({ do: 'teleport', player: 0, to: at });
   return { s, g, c, heard, step, put };
 }
-/** Bends the Herald's walk to a mark, as a player on the stage would. */
-const lead = (g: ReturnType<typeof evening>['g'], at: Vec3) => { const m = g.s.counters; m['h/x'] = at[0]; m['h/z'] = at[2]; m['h/there'] = g.s.time; };
-
 test('a shot outside does not end the play, the first one in the hall gets applause, the second ends it', () => {
   const { c, heard, step, put } = evening();
   step(10);
@@ -59,27 +57,80 @@ test('in the coats, one of the four walks off after the other while the party st
   assert.ok(!heard.includes('play/stops') || heard.indexOf('play/stops') > heard.lastIndexOf('cast/leaves'), 'the house noticed');
 });
 
-test('lead does nothing to the Herald, each machine hurts him once, and he is quiet after four', () => {
+const him = (g: ReturnType<typeof evening>['g']) => { const v = g.s.army.view, i = v.id.indexOf(g.runtime.boss('herald')!.id); return { i, at: [v.x[i], v.y[i], v.z[i]] as Vec3 }; };
+const near = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+test('he cannot leave a light empty: whoever stands at a machine calls him to its place, and it cannot be wasted', () => {
   const { g, c, heard, step, put } = evening('herald');
-  step(60);
-  const boss = g.s.army.view.id.indexOf(c.boss('herald')!.id);
-  g.s.army.hp[boss] -= 900;
+  step(30 * 8);
+  assert.ok(heard.includes('mark/full') && heard.includes('house/applause'), 'nobody has shown them the rule');
+  const [first] = rigs;
+  assert.equal(current(c), first);
+  put(first.hand);
   step(2);
-  assert.ok(heard.includes('herald/parry') && hits(c) === 0);
-  put(areas.westDoor.center);
-  const pull = (prop: string, at: Vec3, seconds = 6) => { step(170); lead(g, at); step(2); lead(g, at); g.runtime.activate(g.s.props.findIndex((p) => p.id === prop)); for (let i = 0; i < seconds * 30; i++) { if (i < 40) lead(g, at); step(1); } };
-  pull('rig/deck', areas.lectern.center);
+  // Not before he stands in it, and then at once.
+  assert.ok(!c.prop(first.prop)!.active);
+  step(30 * 25, {}, () => full(c));
+  assert.ok(full(c) && lit(c) === first && near(him(g).at, first.at) < 1.2, 'he did not come');
+  step(2);
+  assert.ok(c.prop(first.prop)!.active);
+  g.runtime.activate(g.s.props.findIndex((p) => p.id === first.prop));
+  step(60, {}, () => hits(c) > 0);
   assert.equal(hits(c), 1);
-  pull('rig/deck', areas.lectern.center);
-  assert.equal(hits(c), 1, 'he fell for the same thing twice');
-  assert.ok(heard.includes('herald/dodge'));
-  pull('lever', areas.trapEast.center);
-  assert.equal(hits(c), 2);
-  pull('fly/0', areas.fly0.center);
-  assert.equal(hits(c), 3);
-  pull('rig/swing', areas.fly2.center);
-  assert.equal(hits(c), 4);
-  assert.equal(c.id, 'bridge');
+  assert.ok(spent(c, first.by));
+});
+test('the marker stays with one machine until it has been used, or until somebody walks up to another one', () => {
+  const { c, step, put } = evening('herald');
+  put(areas.balcony.center);
+  step(30);
+  const at = target(c);
+  for (let i = 0; i < 30; i++) { step(90); assert.deepEqual(target(c), at); }
+  put(rigs[2].hand);
+  step(5);
+  assert.deepEqual(target(c), rigs[2].hand);
+  put(areas.balcony.center);
+  step(30 * 30);
+  assert.deepEqual(target(c), rigs[2].hand);
+});
+test('every one of the four machines wounds him, three wounds are enough, and his castle hides him in between', () => {
+  for (const skip of [0, 1, 2, 3]) {
+    const { g, c, heard, step, put } = evening('herald');
+    step(30 * 10);
+    const used = rigs.filter((_, i) => i !== skip);
+    for (const [n, rig] of used.entries()) {
+      step(30 * 60, {}, () => { for (let i = 0; i < g.s.army.view.count; i++) if (g.s.army.groups[g.s.army.group[i]] === 'company' && g.s.army.hp[i] > 0) c.retire(g.s.army.view.id[i]); return !hiding(c); });
+      assert.ok(!hiding(c), 'the castle never went up');
+      put(rig.hand);
+      for (let i = 0; i < 30 * 40 && hits(c) === n; i++) { put(rig.hand); step(1); if (full(c) && c.prop(rig.prop)!.active) g.runtime.activate(g.s.props.findIndex((p) => p.id === rig.prop)); }
+      assert.equal(hits(c), n + 1, rig.by + ' did not work');
+      step(3);
+      if (n < 2) assert.ok(hiding(c) || (c.id as string) !== 'herald');
+    }
+    assert.ok(silenced(c) && heard.includes('herald/silent'));
+    assert.equal(c.id, 'bridge');
+  }
+});
+test('nothing kills the first time: the first blow of the staff leaves everybody a quarter, and then he steps back', () => {
+  const { g, c, s, step, put, heard } = evening('herald');
+  const alone = () => { const { army: a } = g.s; for (let k = 0; k < a.view.count; k++) if (!a.boss[k] && a.hp[k] > 0) c.retire(a.view.id[k]); };
+  step(30 * 10);
+  s.do({ do: 'god', on: false });
+  let raised = -1, struck = -1;
+  for (let i = 0; i < 30 * 90 && struck < 0; i++) {
+    alone();
+    const { at } = him(g);
+    put([at[0], at[1], at[2] + 1.3]);
+    g.s.players[0].health = 40;
+    step(1);
+    if (raised < 0 && heard.includes('herald/first/staff')) raised = i;
+    if (heard.includes('herald/blow/staff')) struck = i;
+  }
+  assert.ok(struck > 0, 'he never struck, so nothing has been shown: ' + [...new Set(heard)].join(' '));
+  assert.ok((struck - raised) / 30 > 1.3, 'the first one came after ' + (struck - raised) / 30 + ' s');
+  assert.equal(g.s.players[0].health, 25);
+  // And then nothing for three seconds, wherever one stands.
+  for (let i = 0; i < 90; i++) { alone(); step(1); }
+  assert.ok(g.s.players[0].health >= 25 && heard.filter((h) => h === 'herald/tell/staff').length === 1);
 });
 
 test('nobody fetches the four, and they come anyway', () => {

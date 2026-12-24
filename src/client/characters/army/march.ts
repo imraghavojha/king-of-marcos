@@ -53,6 +53,17 @@ export interface SoldierPose {
 }
 
 /** Stable across snapshot reorderings. The first render after culling seeds both motion buffers. */
+/** A dead man at rest on ground that may still tip, break or go. */
+export interface Ride {
+  /** His place in the simulation when his body was last moved. */
+  at?: [number, number, number];
+  /** The finished pose, if the solver made it. A prepared pose is worked out again instead. */
+  bones?: Float32Array<ArrayBuffer>;
+  moving: boolean;
+  /** Fallen out of the world. */
+  gone: boolean;
+}
+
 export class Man implements SoldierPose {
   id: number;
   unit: number;
@@ -114,6 +125,8 @@ export class Man implements SoldierPose {
   seatZ = 0;
   saved?: Float32Array;
   physics = false;
+  /** Where he lay when he came to rest, on missions whose ground moves. See Falls.ride. */
+  ride?: Ride;
   fall = '';
   reaction = 'hit_front';
   elapsed = 0;
@@ -240,6 +253,7 @@ export class Man implements SoldierPose {
     this.alive = anim !== death;
     if (this.alive) {
       this.frozen = false;
+      this.ride = undefined;
       if (!this.physics) this.dying = undefined;
     }
     if (this.staggerX || this.staggerZ) {

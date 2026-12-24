@@ -64,19 +64,23 @@ export const road: Vec3[] = [
   [2645, -26.4, -512],
   [2578, -25.5, -428],
 ];
-/** The way out by the front: round building 4, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
+/** The way out by the front: round building 4 on the lane, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
 export const out: Vec3[] = [
   [3622, -32.8, -376],
   [3603, -32.5, -403],
-  [3575, -32.3, -429],
-  [3538, -32.4, -420],
-  [3506, -32.3, -405],
-  [3490, -32.2, -405],
-  [3476, -32.5, -423],
+  [3578, -32.3, -426],
+  [3561, -32.3, -417],
+  [3535, -32.3, -392],
+  [3511, -32.3, -399],
+  [3494, -32.3, -397],
+  [3481, -32.4, -414],
   ...road.slice(7),
 ];
+/** Metres along it. Aquarena begins at 208, so that the sights keep their numbers when the first part is moved. */
 const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot(p[0] - out[i - 1][0], p[2] - out[i - 1][2]) : 0], []);
-export const END = miles[miles.length - 1];
+const shift = 208 - miles[8];
+for (let i = 0; i < miles.length; i++) miles[i] += shift;
+export const START = miles[0];
 /** A place on it: s metres from the lot, `side` metres right of the line, and the way one looks who drives there. */
 export function on(s: number, side = 0): { at: Vec3; yaw: number } {
   let i = 0;
@@ -90,7 +94,7 @@ export function on(s: number, side = 0): { at: Vec3; yaw: number } {
   return { at: [p[0] + x * d * t - z * side, p[1] + (q[1] - p[1]) * Math.max(0, Math.min(1, t)), p[2] + z * d * t + x * side], yaw: Math.atan2(-x, -z) };
 }
 /** How far along it a place is, and how far beside it. Only looks at what is not more than 60 m behind `from`. */
-export function along(p: Vec3, from = 0): { s: number; off: number } {
+export function along(p: Vec3, from = START): { s: number; off: number } {
   let s = 0,
     off = Infinity;
   for (let i = 0; i + 1 < out.length; i++) {
@@ -104,6 +108,8 @@ export function along(p: Vec3, from = 0): { s: number; off: number } {
   }
   return { s, off };
 }
+/** Where the family loads its car: at the end of the straight along building 4. */
+export const FAMILY = along([3541, -32.3, -397.8]).s;
 const stretch = Object.fromEntries(
   road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
 );
@@ -184,7 +190,7 @@ export const areas: Record<string, Area> = {
   block: { center: on(575).at, radius: 8 },
   camp: { center: [2906, -30.3, -262], radius: 12 },
   house: { center: [3319, -32.8, -262], radius: 14 },
-  family: { center: on(101, 4.4).at, radius: 3 },
+  family: { center: on(FAMILY, 4.4).at, radius: 3 },
   jam: { center: [2784, -31.8, -367], radius: 24 },
   shop: { center: [2737, -31.6, -374], radius: 12 },
   underpass: { center: [2660, -32.3, -410], radius: 12 },

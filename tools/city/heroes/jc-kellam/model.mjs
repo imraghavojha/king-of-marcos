@@ -304,6 +304,7 @@ for (let i = 0; i <= 11; i++) {
   }
 }
 // Deep cantilever, folded salmon fascia, louvred air handlers.
+const eaves = [];
 for (let k of seq(4)) {
   const pt = (x, y) => turn([x, y], (k * PI) / 2, [cx, cy]);
   for (let j = 0; j < 8; j++) {
@@ -317,14 +318,13 @@ for (let k of seq(4)) {
       supports: towerFacades[10].slice(9 * k, 9 * k + 9),
     });
     const f = q.top;
-    f.box(0, 2.06, 0.32, 4.425, 0.36, 0.78, tan);
+    eaves.push(q);
     const A = [-2.22, 2.24, 0.66],
       B = [2.22, 2.24, 0.66],
       C = [2.22, 1.02, 1.94],
       D = [-2.22, 1.02, 1.94];
     f.face(red, B, A, D, C);
     f.face(red, C, D, [-2.22, 0.82, 1.94], [2.22, 0.82, 1.94]);
-    f.box(0, 1, 1.83, 4.43, 0.3, 0.22, red);
     for (let j = 0; j < 7; j++)
       f.rod([-2.13 + j * 0.63, 2.26, 0.66], [-2.13 + j * 0.63, 1.03, 1.95], 0.026, 'paint#a45c52', 4, 0.026, false);
   }
@@ -641,11 +641,22 @@ for (let i of seq(7)) s.far.box(-3, -2, levels[i + 3] + 1.76, 27, 27, 1.32, blac
 s.far.box(-3, -2, 39.86, 27, 27, 4.2, dark);
 s.far.box(-3, -2, 42, 35, 35, 1.6, tan);
 s.far.box(-3, -2, 43.44, 33, 33, 1.32, red);
+// The two beams along the edge of the roof can be stood on, leaned against and shot at. They come after all the others, so that
+// no panel changes its number, and fall with the piece of the cantilever they stand on.
+for (const q of eaves)
+  for (const [label, y, z, size, m, build] of [
+    ['roof edge', 2.06, 0.32, [4.425, 0.78, 0.36], tan, 'concrete'],
+    ['fascia beam', 1, 1.83, [4.43, 0.22, 0.3], red, 'metalSheet'],
+  ]) {
+    const beam = s.panel(label, turn([0, y, z + 0.32], q.a, q.p), q.a, size, 'parapet', build, 11, { supports: [q] });
+    beam.box(0, 0, 0, size[0], size[2], size[1], m);
+    beam.on = q;
+  }
 const pending = s.panels.filter((p) => !protectedIds.includes(p.id));
 const stages = [];
 function stageList(name, select) {
   const ids = pending
-    .filter((p) => !p.used && select(p.props.storey, p.p[0] - cx, p.p[1] - cy))
+    .filter((p) => !p.used && select(p.props.storey, (p.on ?? p).p[0] - cx, (p.on ?? p).p[1] - cy))
     .map((p) => {
       p.used = true;
       return p.id;

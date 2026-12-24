@@ -9,6 +9,8 @@ Section 2 of [GAMEPLAY.md](../../docs/GAMEPLAY.md). The base is [bands.ts](bands
 | `think(c, state)` | Every fifth tick. Moves the plan on and changes phases with `c.enter('volley')` |
 | `place(c, i, state, out)` | Where this man goes: `out.x`, `z`, `pace`, and if wanted `yaw` and `anim`. Return false and he does what he would do without a band |
 | `strikes(c, i, state)` | May he begin a blow or a shot now? |
+| `notices(c, state, at)` | A bottle, a brick or a telephone, in the moment it makes a noise. Explosions come through `hears` |
+| `aims(c, state)` | The id of the player they all mean, however close another one is. Left out: everybody means whoever is closest to him |
 | `broken(c, state)` | Is the idea lost? This is the weak point of GAMEPLAY.md: the drum is silent, the horse is down, the rope is cut |
 | `after` | `waver` (default, as if an officer had fallen), `run`, or `hold` |
 

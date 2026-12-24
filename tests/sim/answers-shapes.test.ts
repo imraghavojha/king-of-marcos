@@ -67,19 +67,25 @@ test('standing still: pots fly half a second before the smoke, it blinds them to
 test('officers: the coat is an ordinary man who shouts, nobody strikes meanwhile, and the others look at the real one', () => {
   let shouts = 0,
     looks = 0,
-    free = 0;
-  for (let seed = 1; seed <= 6; seed++) {
-    const { g } = answered('officer', { seed }, 120),
-      [mask] = army(g).masks,
+    free = 0,
+    groups = 0,
+    told = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = town({ habits: [had('officer')], seed });
+    play(g, 100, () => army(g).masks.length > 0);
+    const [mask] = army(g).masks,
       { hp, max, hold, delay, view: v } = g.s.army;
     if (!mask) continue;
+    groups++;
     assert.equal(UNITS[v.unit[mask.coat]], 'sergeant');
-    assert.equal(UNITS[v.unit[mask.slot]], 'levy');
+    assert.notEqual(UNITS[v.unit[mask.slot]], 'sergeant');
     assert.ok(hp[mask.coat] <= max[mask.slot], 'nothing stronger under the coat');
-    assert.ok(!leads(g, mask.worn, 'sergeant') && leads(g, mask.real, 'levy'));
+    assert.ok(!leads(g, mask.worn, 'sergeant') && leads(g, mask.real, UNITS[v.unit[mask.slot]]));
     const { slots } = army(g).bearers.find((b) => b.slots.includes(mask.slot))!;
     let was = 0;
     play(g, 25, () => false, () => {
+      // He looks about him, because the first shout waits until somebody can see it.
+      g.s.kit[0].frame.yaw = g.s.time * 0.03;
       if (v.pose[mask.slot] || !(hp[mask.slot] > 0) || !(hp[mask.coat] > 0)) return;
       if (hold[mask.coat] === 3 && !was) {
         shouts++;
@@ -89,7 +95,10 @@ test('officers: the coat is an ordinary man who shouts, nobody strikes meanwhile
       for (const i of slots)
         if (i !== mask.slot && hp[i] > 0 && Math.abs(Math.sin((v.yaw[i] - Math.atan2(v.x[i] - v.x[mask.slot], v.z[i] - v.z[mask.slot])) / 2)) < 0.05) looks++;
     });
+    if (army(g).said.includes('officer')) told++;
   }
+  // A shout nobody sees explains nothing. This was 0 of 11 when he shouted as soon as he was there.
+  assert.ok(told >= groups * 0.6, `${told} of ${groups} groups were understood`);
   assert.ok(shouts >= 10, shouts + ' shouts');
   assert.ok(free >= shouts * 0.9, `${free} of ${shouts} times nobody strikes`);
   assert.ok(looks > shouts * 10, looks + ' ticks of looking at him');
@@ -109,7 +118,7 @@ test('officers: the coat falls and nobody runs, the real one falls and they brea
       if (!others.length) continue;
       inside(g, () => wound(g, mask[who], 999, [0, 0, 0], 'bullet'));
       let worst = 0;
-      const log = play(g, 3, () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
+      const log = play(g, 5, () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
       told += +!!has(log, 'says ' + ANSWERS.find((a) => a.id === 'officer')!.line);
       ran += worst;
       games++;
@@ -122,14 +131,14 @@ test('officers: the coat falls and nobody runs, the real one falls and they brea
   assert.equal(coat.told, 1, 'and a friend says so');
   assert.ok(coat.ran < 0.35 && real.ran > coat.ran + 0.3, JSON.stringify({ coat, real }));
 });
-test('who comes: two who look up and a rope, dogs ahead, spears ahead, planks', () => {
+test('who comes: two who look up and two ropes, dogs ahead, spears ahead, planks', () => {
   const kinds = (id: keyof typeof HABIT) => {
     const { g, b } = answered(id, {}, 200),
       v = g.s.army.view;
     return { g, b, v, units: b.slots.map((i) => (v.engine[i] === 5 ? 'planks' : UNITS[v.unit[i]])) };
   };
   const roof = kinds('roof');
-  assert.deepEqual(roof.units.slice(0, 3), ['crossbowman', 'climber', 'crossbowman']);
+  assert.deepEqual(roof.units.slice(0, 3), ['climber', 'crossbowman', 'climber']);
   assert.equal(roof.b.slots.filter((i) => roof.g.s.army.skyward[i]).length, 2);
   assert.equal(kinds('far').units.filter((u) => u === 'planks').length, 1);
   for (const id of ['run', 'wheels'] as const) {

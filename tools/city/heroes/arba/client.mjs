@@ -30,6 +30,7 @@ function water(ctx, list) {
   material.normalNode = n.transformDirection(TSL.cameraViewMatrix);
   const view = cameraPosition.sub(positionWorld).normalize(), grazing = float(1).sub(view.dot(n).abs()).pow(3);
   material.colorNode = mix(color(0x1fb3bd), color(0x0f8a9c), grazing);
+  material.userData.lean = { color: 0x169cab, opacity: 0.72 };
   material.opacityNode = mix(float(0.42), float(0.9), grazing);
   material.emissiveNode = nits(color(0x39d6df), lit.mul(5));
   for (const w of list) {
