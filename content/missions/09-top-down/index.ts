@@ -1,5 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
+import { AWAY, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { drops, fell, finale, follow, highest, linger, living, lowest, remap, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
 import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep } from './people.ts';
@@ -14,6 +14,8 @@ const FALLS = 9;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
+/** One of them has his feet on a floor under this one. Whoever is still falling has not arrived anywhere. */
+const below = (c: C, level: number) => living(c).some((p) => p.stance !== 'air' && Math.abs(p.velocity[1]) < 3 && floorOf(p) < level);
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });
 
@@ -114,7 +116,7 @@ export default {
       ],
       nudge: (c) => (since(c, 'fell/0') > 0 ? [lines.idleRoof] : [lines.idleRadio]),
       settle: [{ setProp: 'radio', active: false }],
-      done: (c) => c.used('radio') || living(c).some((p) => floorOf(p) < 11 && Math.abs(p.velocity[1]) < 3),
+      done: (c) => c.used('radio') || below(c, 11),
     },
     {
       id: 'knocking',
@@ -163,7 +165,7 @@ export default {
       ],
       nudge: () => [lines.idleRed],
       settle: [],
-      done: (c) => answered(c) >= 0 || living(c).some((p) => floorOf(p) < 4 && Math.abs(p.velocity[1]) < 3),
+      done: (c) => answered(c) >= 0 || below(c, 4),
     },
     {
       id: 'out',
@@ -188,11 +190,11 @@ export default {
         { id: 'saws', gap: 2, when: (c) => !!c.near('two', 30) && lowest(c) === 2, actions: [lines.saws] },
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
-        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => { const d = clearance(p.position[0], p.position[2]); return d > 1 && d < 25; }) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
+        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => { const d = clearance(p.position[0], p.position[2]); return d > 1 && d < AWAY; }) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
       ],
       nudge: (c) => (highest(c) > 3 ? [lines.van] : [lines.idleOut]),
       settle: [],
-      done: (c) => living(c).length > 0 && living(c).every((p) => clearance(p.position[0], p.position[2]) > 25),
+      done: (c) => living(c).length > 0 && living(c).every((p) => p.stance !== 'air' && clearance(p.position[0], p.position[2]) > AWAY),
     },
     {
       id: 'look',

@@ -41,6 +41,8 @@ const slab = (points: [number, number][], low: number, high: number): Area => po
 
 /** Rectangles of the podium. */
 const wings = [[-25.2, -24, 19.1, 20.4], [-13.9, 20.4, 7.3, 29.2], [-14.8, -33.3, 6.3, -24], [19.1, -12.8, 36.4, 8.8]];
+/** Far enough outside, in metres. The van stands at 25, so whoever moves about beside it is still out. */
+export const AWAY = 18;
 /** Metres from the walls of the building, 0 inside. */
 export function clearance(X: number, Z: number) {
   const [x, y] = inTower(X, Z);
@@ -158,12 +160,13 @@ export const structures: CompiledBuilding[] = [...heaps, ...furniture];
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;
 export const NET = 11.02;
-/** Open before anybody came: the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. */
-export const OPEN = [819, 820, 1043, 1044, 1267, 1268, 956, 1065, 1425];
+/** Open before anybody came: the window over the timber ramp, the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. */
+export const OPEN = [104, 819, 820, 1043, 1044, 1267, 1268, 956, 1065, 1425];
 /** What tips on eight: hinge along the stairs, outer edge down to the floor after next. */
 export const HINGE = { x: -3, y: 0.62, half: 9.75, long: 11.1, angle: 0.58 };
 /** Where the edge of the tipped floor ends up, seen from above. */
 export const FOOT = HINGE.y + HINGE.long * Math.cos(HINGE.angle);
+export const RAMP = { x: 34.3, y: 6.5 };
 const desk = (x: number, z: number, yaw = 0) => ({ model: 'desk', at: [x, 0, z] as Vec3, half: [0.85, 0.38, 0.42] as Vec3, yaw, grip: 0.2 });
 const chair = (x: number, z: number, yaw = 0) => ({ model: 'chair', at: [x, 0, z] as Vec3, half: [0.3, 0.45, 0.3] as Vec3, yaw, grip: 0.16 });
 const heap = (x: number, z: number, half: Vec3, pitch: number, up: number, yaw = 0) => ({ at: [x, up, z] as Vec3, half, pitch, yaw, surface: 'concrete' as const });
@@ -191,6 +194,8 @@ export const course: CourseDef = {
     },
     // The strip between the two stairwells has no beam of its own left once the floor beside it is gone.
     { id: 'sill', at: spot(8, HINGE.x, -0.6), yaw: TURN, blocks: [{ at: [0, -0.13, 0], half: [1.95, 0.12, 1.2], surface: 'concrete' }], keys: [] },
+    // The ground floor under the bridge ends in the hillside. This is how the Guild carries its timber in, and the short way out to the van.
+    { id: 'ramp', at: spot(1, RAMP.x, RAMP.y, 0.97), yaw: TO.hill, blocks: [{ at: [0, -0.1, 0], half: [1.2, 0.1, 3.05], pitch: 0.33, surface: 'wood' }], keys: [] },
     // What three stones leave of the canopy. Until then it lies under the ground.
     {
       id: 'heap', at: spot(1, -3.3, 31, -5.2), yaw: TURN,

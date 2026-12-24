@@ -1,6 +1,6 @@
 import { Course, toWorld, type Block, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { NET, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { NET, RAMP, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { SCENES } from '../film/index.ts';
 import { above, down, tell } from '../film/scenes/top-down.ts';
 import { clamp, face, type Frame, type Score } from '../score.ts';
@@ -76,22 +76,23 @@ const clampOne = (v: number) => Math.max(-1, Math.min(1, v));
 const times = (a: number[], b: number[]) => [0, 3, 6].flatMap((j) => [0, 1, 2].map((i) => a[i] * b[j] + a[i + 3] * b[j + 1] + a[i + 6] * b[j + 2]));
 const turned = (yaw: number, pitch: number) => { const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch); return [a, 0, -b, b * d, c, a * d, b * c, -d, a * c]; };
 /** A slab of concrete out of the one flat piece of it the stage has: 1.42 by 1.07, laid side by side. */
-function slab(f: Frame, key: string, pose: Pose, b: Block, big = 2.6, far?: number) {
-  const lie = turned(b.yaw ?? 0, b.pitch ?? 0), flat = angles(times(times(pose.r, lie), turned(0, -Math.PI / 2))), [w, h, d] = b.half;
-  const size = Math.min(big, (2 * d) / 1.07, (2 * w) / 1.42), nx = Math.ceil((2 * w - 0.02) / (1.42 * size)), nz = Math.ceil((2 * d - 0.02) / (1.07 * size));
+function slab(f: Frame, key: string, pose: Pose, b: Block, big = 2.6, far?: number, model: 'plaster' | 'ridgeDeck' = 'plaster') {
+  const [W, D, thick] = model === 'plaster' ? [1.42, 1.07, 0.026] : [2, 1.86, 0.08], face = model === 'plaster' ? turned(0, -Math.PI / 2) : turned(0, 0);
+  const lie = turned(b.yaw ?? 0, b.pitch ?? 0), flat = angles(times(times(pose.r, lie), face)), [w, h, d] = b.half;
+  const size = Math.min(big, (2 * d) / D, (2 * w) / W), nx = Math.ceil((2 * w - 0.02) / (W * size)), nz = Math.ceil((2 * d - 0.02) / (D * size));
   for (let i = 0; i < nx; i++)
     for (let k = 0; k < nz; k++) {
-      const x = nx > 1 ? (w - 0.71 * size) * ((2 * i) / (nx - 1) - 1) : 0, z = nz > 1 ? (d - 0.535 * size) * ((2 * k) / (nz - 1) - 1) : 0;
+      const x = nx > 1 ? (w - (W / 2) * size) * ((2 * i) / (nx - 1) - 1) : 0, z = nz > 1 ? (d - (D / 2) * size) * ((2 * k) / (nz - 1) - 1) : 0;
       // The top of it is where feet are. Neighbours differ by a hair, or they flicker where they overlap.
-      const local = toWorld({ r: lie, p: b.at }, [x, h - 0.026 * size - 0.004 * ((i + k) % 2), z]);
-      f.put(`${key}/${i}/${k}`, 'plaster', toWorld(pose, local), { ...flat, size, far });
+      const local = toWorld({ r: lie, p: b.at }, [x, h - thick * size - 0.004 * ((i + k) % 2), z]);
+      f.put(`${key}/${i}/${k}`, model, toWorld(pose, local), { ...flat, size, far });
     }
 }
 function pieces(f: Frame) {
   if (!f.s.course) return;
   ground.state = f.s.course;
   ground.now = f.s.tick;
-  const gone = f.s.course.gone, [eight, rim, sill, heap] = ['eight', 'rim', 'sill', 'heap'].map((id) => ground.piece(id));
+  const gone = f.s.course.gone, [eight, rim, sill, heap, ramp] = ['eight', 'rim', 'sill', 'heap', 'ramp'].map((id) => ground.piece(id));
   const started = f.s.course.starts[eight] > 0 && f.s.tick > f.s.course.starts[eight], here = (i: number) => !gone.includes(i);
   if (started && here(eight)) {
     slab(f, 'far/eight', ground.pose(eight), course.pieces![eight].blocks[0]);
@@ -108,6 +109,11 @@ function pieces(f: Frame) {
       f.put('loose/' + k, l.model === 'desk' ? 'table' : 'chair', p, { ...turn, pitch: turn.pitch - 2.4 * late, size: l.model === 'desk' ? 1.25 : 1 });
       if (l.model === 'desk' && !late) f.put('loose/' + k + '/top', k % 2 ? 'phone' : 'parcel', toWorld(pose, [s.at[0] + 0.3, s.at[1] + 1, s.at[2]]), turn);
     });
+  }
+  if (f.s.players.some((p) => p.position[1] < levels[2])) {
+    slab(f, 'ramp', ground.pose(ramp), course.pieces![ramp].blocks[0], 1.2, 60, 'ridgeDeck');
+    f.lamp('rampLamp', spot(1, RAMP.x - 3.6, RAMP.y - 1.7, 0.02), true, 260);
+    for (let i = 0; i < 5; i++) f.put('timber' + i, 'pole', spot(1, 29.6 + 0.12 * i, RAMP.y + 1.9, 0.1 + 0.1 * (i % 2)), { yaw: TO.hill, pitch: -Math.PI / 2, size: 1, far: 40 });
   }
   // What is left of the canopy. It can be climbed.
   if (f.s.course.starts[heap] > 0 && f.s.tick > f.s.course.starts[heap]) {

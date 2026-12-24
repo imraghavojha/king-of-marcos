@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { building, clearance, floorOf, inTower, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, floorOf, inTower, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
@@ -80,7 +80,7 @@ test('text is rare: four words at most for a goal, no clocks, no old steps', () 
 test('what is open from the start is where the mission thinks it is', built, async () => {
   const { g } = await tower(), base = g.world.panelBase(building)!;
   const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
-  assert.deepEqual(kinds, ['wall4', 'window4', 'wall6', 'window6', 'wall8', 'window8', 'floor6', 'floor7', 'floor10']);
+  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'wall8', 'window8', 'floor6', 'floor7', 'floor10']);
   assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
 });
 
@@ -177,7 +177,7 @@ for (const [name, { from, points }] of Object.entries(ways))
     if (name === 'pond')
       g.runtime.run([{ collapse: building, panels: g.world.boxes.filter((q) => q.b === building && q.panel.kind === 'window' && Math.abs(q.panel.center[1] - levels[0] - 1.6) < 1.7 && flat(q.panel.center, spot(1, -25, 5)) < 3).map((q) => q.id) }]);
     const there = walk(t, points);
-    assert.ok(there || clearance(p.position[0], p.position[2]) > 25, 'he got to ' + inTower(p.position[0], p.position[2]).map(Math.round) + ' at ' + p.position[1].toFixed(1));
+    assert.ok(there || clearance(p.position[0], p.position[2]) > AWAY, 'he got to ' + inTower(p.position[0], p.position[2]).map(Math.round) + ' at ' + p.position[1].toFixed(1));
     t.wait(20);
     assert.ok(t.heard.includes('look/back'), 'act ' + t.act());
     assert.ok(t.heard.includes('kellam/fall/6'), 'the tower is down');
