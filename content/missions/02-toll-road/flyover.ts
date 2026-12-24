@@ -84,8 +84,8 @@ const spanKeys: Key[] = [
   // The trestle goes. It keeps lying on the last of the scaffolding.
   { t: T + 0.5, turn: [0, -0.16, 0.03], ease: 'slam' }, { t: T + 4.3, turn: [0, -0.19, 0], ease: 'linear' },
   // Then that goes too, and it hangs by its bars.
-  { t: T + 5, move: [0, -0.2, 0], turn: [0, STEEP, -0.03], ease: 'slam' }, { t: T + 11.2, move: [0, -0.2, 0], turn: [0, STEEP - 0.03, -0.03], ease: 'linear' },
-  { t: T + 11.6, move: [0, -0.3, 0], turn: [0.02, STEEPER, 0.03], ease: 'slam' }, { t: T + 40, move: [0, -0.3, 0], turn: [0.02, STEEPER - 0.03, 0.03], ease: 'linear' },
+  { t: T + 5, move: [0, -0.2, 0], turn: [0, STEEP, -0.03], ease: 'slam' }, { t: T + 11.8, move: [0, -0.2, 0], turn: [0, STEEP - 0.03, -0.03], ease: 'linear' },
+  { t: T + 12.2, move: [0, -0.3, 0], turn: [0.02, STEEPER, 0.03], ease: 'slam' }, { t: T + 40, move: [0, -0.3, 0], turn: [0.02, STEEPER - 0.03, 0.03], ease: 'linear' },
 ];
 const spanBlocks: Block[] = [
   { at: [0, -0.35, -SPAN / 2], half: [WIDE, 0.35, SPAN / 2], look: 'road', torn: ['z0', 'z1'] },
@@ -103,8 +103,8 @@ const span: Piece = {
   cues: [
     { t: 0, what: 'crack', at: [0, 0, -13], energy: 0.45 }, { t: 1.2, what: 'creak', at: [0, -1, -9], energy: 0.6 }, { t: 2.6, what: 'crack', at: [2, 0, -12], energy: 0.6 },
     { t: T + 0.5, what: 'hit', at: [0, 0, -14], energy: 0.9 }, { t: T + 2.2, what: 'creak', at: [0, 0, -8], energy: 0.8 }, { t: T + 3.6, what: 'crack', at: [-2, 0, -4], energy: 0.7 },
-    { t: T + 5, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: T + 7.5, what: 'creak', at: [0, 0, 0], energy: 0.7 }, { t: T + 9.4, what: 'crack', at: [-3, 0, -0.5], energy: 0.4 },
-    { t: T + 11.5, what: 'hit', at: [0, 0, -0.5], energy: 0.9 }, { t: T + 14, what: 'creak', at: [0, 0, -1], energy: 0.7 },
+    { t: T + 5, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: T + 7.5, what: 'creak', at: [0, 0, 0], energy: 0.7 }, { t: T + 10, what: 'crack', at: [-3, 0, -0.5], energy: 0.4 },
+    { t: T + 12.1, what: 'hit', at: [0, 0, -0.5], energy: 0.9 }, { t: T + 14.6, what: 'creak', at: [0, 0, -1], energy: 0.7 },
   ],
   // It lets go, swings in under itself and lies in the road.
   then: {
@@ -120,10 +120,10 @@ export const DROPS = 1.7;
 const taken: Piece = {
   id: 'truck', on: 'span', vehicle: 'deck', aboard: 'cab', at: [0.4, 0.05, -8.8], blocks: [],
   keys: [
-    { t: 0.8 }, { t: 1.2, move: [0, 0, -0.9], turn: [0.05, 0, 0.03], ease: 'slam' }, { t: 6.6, move: [0, 0, -0.95], turn: [0.05, 0, 0.03], ease: 'linear' },
-    { t: 7.05, move: [0.25, 0, -1.9], turn: [0.16, -0.05, 0.02], ease: 'slam' },
+    { t: 0.8 }, { t: 1.2, move: [0, 0, -0.9], turn: [0.05, 0, 0.03], ease: 'slam' }, { t: 7.2, move: [0, 0, -0.95], turn: [0.05, 0, 0.03], ease: 'linear' },
+    { t: 7.65, move: [0.25, 0, -1.9], turn: [0.16, -0.05, 0.02], ease: 'slam' },
   ],
-  cues: [{ t: 1.1, what: 'hit', at: [0, 0.6, -2.3], energy: 0.6 }, { t: 6.9, what: 'hit', at: [0, 0.3, 2.2], energy: 0.6 }],
+  cues: [{ t: 1.1, what: 'hit', at: [0, 0.6, -2.3], energy: 0.6 }, { t: 7.5, what: 'hit', at: [0, 0.3, 2.2], energy: 0.6 }],
   then: {
     keys: [{ t: 0.7, move: [0.4, 0.2, -4.2], turn: [0.3, -0.15, 0.1], ease: 'fall' }, { t: DROPS, move: [0.9, 5.4, -10.5], turn: [0.7, -0.5, 0.5], ease: 'linear' }],
     cues: [{ t: 0.05, what: 'crack', at: [0, 0.3, 2.2], energy: 0.7 }, { t: DROPS - 0.1, what: 'hit', at: [0, 0, 0], energy: 1 }],

@@ -19,7 +19,7 @@ const level = await levelFor('02-toll-road'), EAST = -Math.PI / 2;
 const crew = (n: number) => Array.from({ length: n }, (_, id) => ({ id, name: '', character: (['raghav', 'aadin', 'mohit', 'dhruv'] as const)[id] }));
 function start(players = 1, act?: string, seed = 5) {
   const g = new Game({ seed, mission: '02-toll-road', players: crew(players) }, level());
-  if (act) { g.runtime.act({ goto: act }); stand(g, act === 'out' ? [2590, -31.7, -411] : act === 'gate' ? [2500, -30.8, -411] : [2380, -28.1, -366]); hold(g, 0.1); }
+  if (act) { g.runtime.act({ goto: act }); stand(g, act === 'motel' ? [2690, -32.1, -404] : act === 'out' ? [2590, -31.7, -411] : act === 'gate' ? [2500, -30.8, -411] : [2380, -28.1, -366]); hold(g, 0.1); }
   return g;
 }
 /** Out of the truck and to a place, one beside the other. */
@@ -237,7 +237,7 @@ test('somebody who comes late, in the middle of it, is in the middle of it', () 
   assert.ok(ended(g), c.big);
   assert.ok(everybodyUp(g));
 });
-for (const [id, wait] of [['line', 12], ['strip', 14], ['gate', 9], ['out', 12]] as const)
+for (const [id, wait] of [['line', 12], ['strip', 14], ['gate', 9], ['out', 12], ['motel', 8]] as const)
   test('saved and restored in the middle of it: ' + id, () => {
     const play = (again: boolean) => {
       const g = start(1, id === 'line' ? undefined : id);
@@ -267,12 +267,14 @@ test('saved and restored while they hang over the edge', () => {
   follow(g, 20, () => ended(g));
   assert.ok(ended(g), c.big);
 });
-test('out on the span with their eyes somewhere else, it begins all the same', () => {
-  const g = start(2, 'out'), c = g.runtime;
-  c.act({ director: false });
-  stand(g, [2618, TOP, Z]);
-  hold(g, 6, 0, () => c.big !== '');
-  assert.equal(c.big, 'gives');
+test('out on the span with their eyes on something beside it, it begins all the same; turned away, it waits', () => {
+  for (const [yaw, begins] of [[Math.PI / 2 - 1.1, true], [EAST, false]] as const) {
+    const g = start(2, 'out'), c = g.runtime;
+    c.act({ director: false });
+    stand(g, [2618, TOP, Z]);
+    for (let i = 0; i < 6 * 30 && c.big === ''; i++) { for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); } g.tick(); }
+    assert.equal(c.big !== '', begins, `looking ${yaw.toFixed(1)}`);
+  }
 });
 test('spikes on every road out of town stop a truck, and it still drives back', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!;

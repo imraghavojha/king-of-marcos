@@ -49,14 +49,14 @@ export const big: Big = {
     },
     {
       id: 'hangs', after: 4.4,
-      matters: { on: 'truck', at: [0, 1, 0], half: [1, 1, 2.5], pull: 0.7, wider: 6, back: 0.6 },
+      matters: { on: 'truck', at: [0, 0.9, 0.4], half: [1.6, 1.3, 3.2], pull: 0.95, wider: 7, back: 0.8 },
       actions: [{ piece: 'scaffold', do: 'start' }, { piece: 'truck', do: 'start' }, { course: 'cab', open: true }, { course: 'slab', open: true }, lines.still],
       stand: four('span', -9),
       men: 'busy',
     },
     {
       // The windscreen is full of road.
-      id: 'abyss', after: 2.2,
+      id: 'abyss', after: 2.8,
       matters: { at: [LIP - 10, TOP - 9, Z], half: [8.5, 4.5, 6], pull: 1, wider: 12, back: 0.2 },
       actions: [],
       stand: seats,
@@ -109,10 +109,10 @@ export function shy(c: C) {
     if (a.hp[i] > 0 && !v.pose[i] && v.y[i] > TOP - 6 && v.x[i] > PIER_AT - 16 && v.x[i] < LIP + 50 && Math.abs(v.z[i] - Z) < 5.4) up.push(i);
   // Somebody of theirs who knows says so, while whoever comes up the ramp is still on the way.
   if (up.length && near.some((p) => p.position[0] < LIP + 26) && mark(c, 'said/part')) c.act(lines.part);
-  // All of them out there, and nobody looks west. It does not wait for that for ever.
-  const g = host(c), waits = g.s.acts.big, there = c.players.filter((p) => p.health > 0).every((p) => onSpan(p.position) && p.position[1] > TOP - 1);
+  // All of them out there, and somebody looks more or less west: near enough. Who turns his back on it is waited for, as big.ts does.
+  const g = host(c), waits = g.s.acts.big, all = c.players.filter((p) => p.health > 0), there = all.every((p) => onSpan(p.position) && p.position[1] > TOP - 1) && all.some((p) => Math.sin(p.yaw) > 0.2);
   c.counters['span/all'] = there ? (c.counters['span/all'] ?? 0) + 1 : 0;
-  if (waits && waits.since && c.counters['span/all'] > 120) waits.since = Math.min(waits.since, g.s.time - 360);
+  if (waits && waits.since && c.counters['span/all'] > 60) waits.since = Math.min(waits.since, g.s.time - 360);
   if (out) for (const i of up) a.panic[i] = Math.max(a.panic[i], 60);
 }
 /** The truck on the span: the one somebody drove there. If they came on foot, the motel's own comes up behind them. */
