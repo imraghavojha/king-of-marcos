@@ -1,10 +1,9 @@
 state: ready
 step: mission 5: all three points of your list are done. Next, once somebody has filmed it: what the pictures show
 ## Take over
-On top of `build` at 1dad4903, which has everything of mission 5 up to 85d60f52 already, thank you. **New since then, please take:**
-- `src/client/stage/missions/05.ts` (f4e45b1d): your `things/swaps/05.patch` is in, the hook, the trident and the creature put in by hand, because I had changed the lines around them. The patch file can go.
-- `content/missions/05-still-water/{cable,lines}.ts`, NOTES.md, SIGNALS.md 05, `tests/missions/still-water.test.ts` (1d418fc3): the cabin waits for friends, see below.
-- `tools/lab/rules.ts`, `tests/lab/rules.test.ts` (a59c0ff8).
+On top of `build` at 5a86579a. You have everything of mission 5 up to 078c8bb3 already, thank you. **New since then, please take:**
+- `content/missions/05-still-water/{cable,room}.ts`, NOTES.md, one line of SIGNALS.md 05, `tests/missions/still-water.test.ts` (d4bca6bd, f97dfbb3).
+- `tools/lab/{route,players,arrow}.ts`, `tests/lab/rules.test.ts` (31f52589, 59fa9a78, 4b1fe715). **`route.ts` serves all missions: please take that one first.**
 
 **1. The coat** is on the player (`wear-stage-05.patch`), its test looks at `wearing()`.
 
@@ -24,39 +23,46 @@ On top of `build` at 1dad4903, which has everything of mission 5 up to 85d60f52 
 | 1df3baab | a swimmer outside an area with `under` has no way ashore | mission 5: 40 s in one spot at the jetty; two games of 41 never finished | in the lobby after 22 s; both finish |
 | ee12929d | without a plan he holds jump for ever | 39 s without moving | gone after 2 s |
 | a59c0ff8 | a way on foot is asked of somebody the water carries | mission 5, speedrunner 1: "goal out of reach" in the current out of the theatre | nothing found, and he finishes |
+| 31f52589 | **whoever asks for a way in the middle of a jump shuts narrow doors for everybody after him** (his moves lie beside the lattice, and stay in the memory all plans share) | platform of the sky ride, 60 jumps: 20 times no way into the cabin afterwards, 94 s of computing | 0 times, 1 s |
+| 59fa9a78 | a friend left behind searches a whole way to a cabin in the air at every metre of its ride | mission 5, 25 s of play: 152 s of computing | 46 s |
+| 4b1fe715 | `arrow.ts` still asks for `World.dive`, which is `World.under` now | does not compile, and knows no water in the mission that has it | does both |
 
-The last three are new, from swimming under water; `tools/lab/under.ts` is of the session `bosses`, so tell them.
+With 31f52589 and 59fa9a78 all three pair games run to the end; in the lab before, two of three had run out of time. Missions 2, 9 and 12 (speedrunner 1) finish as well, nothing found; the others I have not tried.
+
+1df3baab, ee12929d and a59c0ff8 come from swimming under water; `tools/lab/under.ts` is of the session `bosses`, so tell them.
 
 **3. Swimming.** Act `house` has no line any more that carries anybody through it, except the current at the end. Five keys and six lines are gone. `under` lies over the theatre, over two of the bells and over the narrows. In the theatre: their lamps go over the seats, the pit is dark and something sleeps there, a hook comes through the lid and finds heads. The trident lies further off and may be taken on the way in. New in `lines.ts`, so without a voice: `breath`, `hook`, `rope`, `room`.
 
 **Also new:**
 - `hands.ts`: the engine's gestures for the men of ten scenes, `laces` and `parcel` and `tend` among them. NOTES.md says who does what.
 - **A reason to help each other**, with what was there: while one works at the grate, the hook comes back. A friend who goes up and rings the bell overhead has their boats off it. Alone one ducks. 
-- **The cabin of the sky ride left with the first one in it.** With four players, three swam after it, below the best sight of the mission. Now it goes when all who are on the tower are in, or when nobody has got in for ten seconds. With four: seed 1 had one of four on board before and four of four after, seed 2 (after only) three of four. Alone nothing changes.
+- **The cabin of the sky ride left with the first one in it**, and friends swam after it below the best sight of the mission. Now it goes when all who are on the tower are in, or when nobody more has got in for ten seconds. With bots that go straight for the goal four of four and three of four are on board, one of four before; with the clumsier ones of `person.ts` one, two, three and four of four (seeds 1 to 4). Alone nothing changes.
+- **Its arrow goes up the tower once and stays up**, and a friend tells whoever is still at the foot. `arrow.ts`, four players, seeds 1 to 3: 12 jumps, 2 of them back, 12 s lost before; 6, 0 and 1 s now, and the act takes 3:14 instead of 4:01.
+- The lens goes a little closer while they listen in the ballroom.
 - I placed none of the four new blocks: a nest, a truck or a thing to pull does not go with a mission in which one is quiet, and it has its length now.
 - On the way to the theatre by boat the arrow went straight over a headland. It goes round it.
 - **The network case "late"**: nothing is missing. The message was on its way. 990 looks in all eleven acts with four friends: 0.2 s behind at most at 20 ms, 0.4 s at 80 ms. All eight cases were good; since one can swim, "late" says that the third friend stands 16 m from the others. He arrives 0.8 m beside them, and they run on for three seconds before the test looks. `near` should be measured on arrival (`tests/net/life.ts`).
 
 **Mission 6, for `command-performance`:** untouched since ec0056e4, whole, 65 of 65 of its tests. Hands for its people: `laces` for the jailer (`life.ts`) and for the man with the shoe (`box.ts`), `parcel` for the pilgrim, `tend` for whoever holds up something small. The microphone test passes here on 4866962e, so I have not seen the fault in `halts()` and changed nothing.
 ### The numbers of mission 5
-`tools/lab/shape.ts 05 --seeds 4`, in the container, today's city: **"meets the measure"**.
+`tools/lab/shape.ts 05 --seeds 4`, in the container, on 5a86579a merged: **"meets the measure"**.
 
 | | the first version | in the last STATUS (older city) | now |
 |---|---|---|---|
-| minutes straight through | 4:01, 4:05 | 8:43 to 11:20 | **11:34, 11:28, 10:39, 10:34**, all without help |
+| minutes straight through | 4:01, 4:05 | 8:43 to 11:20 | **10:36, 11:41, 11:15, 11:30**, all without help |
 | acts, kinds of play | 5, 2 | 11, 9 | 11, 7 as shape.ts counts |
-| longest of one kind | the lake | 2:25 | 2:18 (the ride), 2:14 (the theatre) |
-| longest silence | 6 s | 27 s | 23 s (in the cabin, where the quiet is the point) |
+| longest of one kind | the lake | 2:25 | 2:37 (the theatre) |
+| longest silence | 6 s | 27 s | 25 s (in the cabin, where the quiet is the point) |
 
 The tool still calls it "flat". It counts men, and what is dangerous here is mostly not a man.
 ## Tested
-- `still-water.test.ts` **71 of 71** on today's `build`, 1dad4903. All 13 files in `tests/lab`: 83 of 83, on 4866962e.
-- `tests/sim/under.test.ts` 26 of 26 on 1dad4903.
-- **The full lab**, `lab -- 05 --seeds 3 --budget 1500 --draw`, on 85d60f52: 40 games of 41 finished, no finding, moments 7 of 7. The 41st, pair 1, ran out of computing time while I was running other things beside it; alone it finishes, nothing found.
-- **After that came the merge, the real models and the waiting cabin.** The full lab on all of it, 1dad4903 included, is running now. Four games have: pair 1 and 2, speedrunner 1, backtracker 1 finish with nothing found (speedrunner 1 after the last fix of the lab).
-- `lab -- moments 05 --draw`: 7 of 7 with seeds 1 and 2, and the numbers above: on 85d60f52 and ee12929d, before the merge.
-- `crew.ts`: two players, seed 1, the whole mission, 10:23, nobody restarted. It found the 42 s in the last box. Four players only from `house` on, four minutes, before the cabin waited. **The whole mission with four has shown nothing:** twice stopped by my limit of 15 minutes, without a line.
-- **Failing, and not from my files:** `b-game` 3 of 4 ("10 both ladders carry a player between street and roof"). Four of `tests/stage/stage.test.ts`: at least two of them because the models of the people are not in this container, the others I have not looked into. `tsc`: one error in `tests/needs/speed/ways.ts` since 4866962e.
+All of it on 5a86579a merged, unless it says otherwise.
+- `still-water.test.ts` **72 of 72**. `tests/lab` 107 of 107 in 16 files. `tests/sim/under.test.ts` 26 of 26.
+- **The full lab**, `lab -- 05 --seeds 3 --budget 1500 --draw`, on f97dfbb3, just before that merge: **41 of 41 games finished**, moments 7 of 7, nobody won by accident. It ends with exit 1 for two findings: "fixed wait" in `reeds`, a false alarm, and "soldiers stacked" in `hall`, see Needs.
+- `lab -- moments 05 --draw`: 7 of 7 with seeds 1 and 2 (with seed 3 on f97dfbb3).
+- `tests/net/life.ts 05-still-water`: 7 of 8 good; `late` says 15 m, which is the threshold described above.
+- **Four players:** `arrow.ts`, seed 1, the whole mission to the end in 10:30, helped on 0 times (before the last change to the cabin). Two players, `crew.ts`, seed 1: 10:23, nobody restarted. `crew.ts` with four over the whole mission has shown nothing: twice stopped by my limit of 15 minutes, without a line. That was before 31f52589, which was probably the reason.
+- **Failing, and not from my files:** `b-game` 3 of 4 ("10 both ladders carry a player between street and roof"). Four of `tests/stage/stage.test.ts`: at least two of them because the models of the people are not in this container, the others I have not looked into. Both seen on earlier builds, not repeated today. `tsc`: one error in `tests/lab/film.browser.ts` since 5a86579a.
 - Seen in passing: mission 13, trespasser 1, two soldiers in one place for 3 s.
 ## Pictures, please
 Films of real play, 30 to 60 s:
@@ -70,8 +76,9 @@ Films of real play, 30 to 60 s:
 ## Needs from others
 - **Whoever does the screen: name the key once.** Nothing tells a player that crouch is the way down. The mission lets a friend say "Big breath. Head down, and kick." after three seconds over the light; a line on the screen the first time somebody swims in an area with `under` would be better, and good for every mission that has one.
 - **Voices** for the four new lines.
-- **`tools/lab`, "fixed wait" for `reeds`:** a false alarm. The invulnerable bots all run the same line through all four strings, 27 s. Whoever goes carefully takes 46 to 59 s.
+- **`tools/lab`, "fixed wait" for `reeds`:** a false alarm. The invulnerable bots all run the same line through all four strings, about 40 s. Whoever goes carefully takes 46 to 65 s. Nothing in the act waits for a clock.
 - **`src/sim/acts.ts` line 239**: groups that are sent in look for a place by x and z only, not by height. In a building with floors they come out on the wrong one. I spawn at fixed places instead.
+- **`src/sim`, men from different groups on one spot.** Mission 5, `hall`, pacifist 1 at 1:52, at (861, -38, -531): two men, each a group of his own, both wary, both after the same player, stop 20 cm apart. It looks as if each takes the first place of his own group; I have not proven where. Three games of 41.
 - **`src/sim/herd.ts`**: the random lanes let two men stop on the same spot, which the lab reports as "stacked". I set them apart in the mission (`apart` in `small.ts`).
 - **Residents (`src/client/stage/people.ts`)**, whom I need in mission 5 and what stands in for them: the woman of the ticket booth in a work vest (only a hand and a light so far), an old skipper in shirt sleeves (`elder`), his passenger under a blanket (`resident`).
 

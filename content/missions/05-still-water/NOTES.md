@@ -48,11 +48,11 @@ What was good stays the heart: the ballroom, the bells, the lamp that is no lamp
 
 | Straight through | before | now |
 |---|---|---|
-| minutes | 4:01, 4:05 with seeds 1 and 2 (6:57 on the Mac) | 11:34, 11:28, 10:39, 10:34 with seeds 1 to 4, none helped on (`tools/lab/shape.ts`, in the container; not measured on the Mac) |
+| minutes | 4:01, 4:05 with seeds 1 and 2 (6:57 on the Mac) | 10:36, 11:41, 11:15, 11:30 with seeds 1 to 4, none helped on (`tools/lab/shape.ts`, in the container; not measured on the Mac) |
 | acts | 5 | 11 |
 | kinds of play | driving, sneaking | pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding, signalling |
-| longest of one kind | the lake | the ride 2:18, the theatre 2:14, by the list of kinds in shape.ts |
-| longest nothing | 6 s, 4 s | 23 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
+| longest of one kind | the lake | the theatre, up to 2:37, by the list of kinds in shape.ts |
+| longest nothing | 6 s, 4 s | 25 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
 
 **Under water** also at the first two bells and in the narrows: nobody sees whoever is down there, so one can come up behind the men who ring, or pass below the two boats. Without hurry the way over the seats takes 67 % of a breath, the one through the pit 81 %, from her box to the iron and on to the air 61 %.
 
