@@ -95,6 +95,25 @@ test('the door: it rings, and opens after what the sign says, or when somebody f
     if (!found) assert.equal(heard(run(g, LOCK, FAR), 'door/opens'), 1);
   }
 });
+test('the alarm rings and they come, by every way, and a way that is shut is one less', () => {
+  const g = start('door'), events: SimEvent[] = [], LOBBY: Vec3 = [-411, 3.18, 60];
+  g.s.used.push('exit');
+  for (let t = 0; t < 72; t++) {
+    events.push(...run(g, 1, LOBBY));
+    // Nobody shoots here, so they are cleared away, or the limit is reached and nobody new comes.
+    const a = g.s.army, k = a.groups.indexOf('column');
+    if (t % 8 === 7) for (let i = 0; i < a.view.count; i++) if (a.group[i] === k) a.hp[i] = 0;
+    if (t === 10) g.s.used.push('bar/east');
+  }
+  for (const id of ['west', 'stair']) assert.ok(heard(events, `hold/${id}/comes`), id);
+  assert.ok(heard(events, 'hold/west/comes') >= 2);
+  assert.equal(heard(events, 'bar/east/stands'), 1);
+  assert.ok(heard(events, 'hold/east/knocks'), 'they stand behind the table and hit it');
+  assert.equal(heard(events, 'bar/east/breaks'), 1);
+  assert.equal(heard(events, 'hold/fire'), 1);
+  const late = events.slice(events.findIndex((e) => e.type === 'mission' && e.phase === 'hold/fire'));
+  assert.equal(heard(late, 'hold/stair/comes'), 0);
+});
 test('whoever cut the cable walks out in silence', () => {
   const g = start('door');
   g.s.used.push('cable', 'exit');
@@ -201,8 +220,8 @@ test('whoever goes down during the alarm begins again in a quiet house, with the
   g.s.counters['blind/s'] = 2;
   run(g, 1, at);
   assert.ok(alarmed(g.runtime as never));
-  // What the engine does after a restart: it counts.
-  g.s.director.recovering++;
+  // What the engine does after a restart: it says so.
+  (g as unknown as { restored: boolean }).restored = true;
   run(g, 0.1, at);
   assert.ok(!alarmed(g.runtime as never));
   assert.ok(Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) > 14, 'far away');
