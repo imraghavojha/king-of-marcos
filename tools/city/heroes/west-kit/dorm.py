@@ -221,9 +221,10 @@ class Wing:
 
     def switch(self, name, u, v, angle, k, far, wide=1.6, run=None, tread="granite#a59f93@0.25", z1=None):
         """Two flights round a half landing, from floor k to the next. (u, v) is the middle of the open edge; it runs off along `angle` as far as `far`."""
+        # The posts of a landing stand on the landing below it.
         S, z0 = self.at(u, v, angle), self.L[k]; z1 = z1 or self.L[k + 1]; zm = (z0 + z1) / 2; run = run or (zm - z0) / math.tan(math.radians(34.5)); g = 0.06
         self.flight(f"{self.name}.{name}{k}a", S, -g - wide, -g, z0, zm, 0, run, k, 1, tread); c = S((run + far) / 2, 0); t = 0.2; w = wide + g
-        p = self.kit.panel(f"{self.name}.{name}{k}l", "floor", "slab", (*c, zm - t / 2), S.angle, 0, (far - run, 2 * w, t), k + 1, supports=self.posts(f"{name}{k}", S, run, far, w, (self.L[k - 1] + z0) / 2 if f"{self.name}.{name}{k - 1}l" in self.kit.names else z0, zm - t, k))  # its posts stand on the landing below; m = p.mesh((0, 0, 0), True); tile_(m, S, run, -w, far, w, zm, tread); tile_(m, S, run, -w, far, w, zm - t, "paint#77706a@0.2", -1); m.face([S(run, -g, zm - t), S(run, w, zm - t), S(run, w, zm), S(run, -g, zm)], "paint#77706a@0.2", S.way(-1, 0))
+        p = self.kit.panel(f"{self.name}.{name}{k}l", "floor", "slab", (*c, zm - t / 2), S.angle, 0, (far - run, 2 * w, t), k + 1, supports=self.posts(f"{name}{k}", S, run, far, w, (self.L[k - 1] + z0) / 2 if f"{self.name}.{name}{k - 1}l" in self.kit.names else z0, zm - t, k)); m = p.mesh((0, 0, 0), True); tile_(m, S, run, -w, far, w, zm, tread); tile_(m, S, run, -w, far, w, zm - t, "paint#77706a@0.2", -1); m.face([S(run, -g, zm - t), S(run, w, zm - t), S(run, w, zm), S(run, -g, zm)], "paint#77706a@0.2", S.way(-1, 0))
         self.b.floors.append((c[0] - 0.7, c[1] - 0.7, c[0] + 0.7, c[1] + 0.7, zm, p)); self.flight(f"{self.name}.{name}{k}b", S, g, g + wide, zm, z1, run, 0, k + 1, -1, tread, supports=p.name)
         return S
 
@@ -516,6 +517,60 @@ def heap(m, R, u, v, z, seed=0, r=0.34):
     for j in range(3): a = k.uniform(0, 6.28); x, y = u + k.uniform(-0.15, 0.15), v + k.uniform(-0.15, 0.15); ring = [(x + r * k.uniform(0.6, 1.1) * math.cos(a + i * 1.05), y + r * k.uniform(0.6, 1.1) * math.sin(a + i * 1.05)) for i in range(6)]; [m.face([R(x, y, z + 0.1 + j * 0.035), R(*p, z + 0.006 + j * 0.012), R(*q, z + 0.006 + j * 0.012)], CLOTHS[(seed + j) % 7], (0, 0, 1)) for p, q in zip(ring, ring[1:] + ring[:1])]
 
 
+def clutter(m, R, u, v, z, turn, kind, seed=0):
+    """What stands on a dresser whose back is at v, 0.8 wide, its top at z: by who lives here (live, pack, army) or what was forgotten (strip)."""
+    G = Frame(*R(u, v), R.angle + turn); B = G.box; r = random.Random(seed * 7 + 3); can = lambda x, y, rad, high, tone, n=6: m.lathe([(rad, 0), (rad, high), (0, high)], G(x, y, z), tone, n)
+    if kind == "strip":
+        if seed % 4 == 0: can(-0.2, 0.3, 0.04, 0.095, "paint#a8503a@0.1", 8); tile_(m, G, 0.0, 0.18, 0.21, 0.42, z + 0.004, "paint#efece2@0.1")
+        elif seed % 4 == 1: B(m, (-0.3, 0.12, z), (0.02, 0.36, z + 0.09), "canvas#a9875c@0.25", "z-"); m.beam(G(0.12, 0.3, z + 0.012), G(0.33, 0.22, z + 0.012), 0.02, 0.02, "steel#8b8e90@0.2")
+        elif seed % 4 == 2: tile_(m, G, -0.3, 0.1, 0.05, 0.4, z + 0.004, "planks#cfa873@0.02"); can(0.26, 0.2, 0.03, 0.2, "paint#4f7f9a@0.1")
+        else: tile_(m, G, 0.02, 0.2, 0.23, 0.42, z + 0.004, "paint#e3d58a@0.1"); can(-0.25, 0.25, 0.075, 0.03, "paint#d8d4c8@0.2", 8)
+    elif kind == "live":
+        x = -0.36
+        for i in range(4 + seed % 3): w = r.uniform(0.025, 0.05); B(m, (x, 0.06, z), (x + w, 0.24, z + r.uniform(0.19, 0.27)), CLOTHS[(seed + i * 2) % 7].replace("canvas", "paint"), "z- y-"); x += w + 0.002
+        B(m, (0.02, 0.1, z), (0.22, 0.17, z + 0.11), "paint#1f2124@0.1", "z- y-"); sheet(m, G, 0.045, z + 0.025, 0.195, z + 0.085, 0.172, "paint#7fd6a0@0!0.8", 1)
+        m.quad(G(0.25, 0.14, z + 0.002), G(0.37, 0.14, z + 0.002), G(0.37, 0.08, z + 0.17), G(0.25, 0.08, z + 0.17), "paint#c9a878@0.1", G.way(0, 1)); m.quad(G(0.268, 0.143, z + 0.02), G(0.352, 0.143, z + 0.02), G(0.352, 0.092, z + 0.15), G(0.268, 0.092, z + 0.15), ("paint#7d9bb0@0.1", "paint#c98f6a@0.1")[seed % 2], G.way(0, 1))
+        can(-0.12, 0.38, 0.038, 0.09, "paint#d9d6cc@0.1", 8); can(0.31, 0.32, 0.028, 0.15, "paint#c46a4a@0.1")
+    elif kind == "pack":
+        for i in range(4): B(m, (-0.33, 0.08 + 0.01 * (i % 2), z + i * 0.045), (0.02, 0.38, z + (i + 1) * 0.045 - 0.004), CLOTHS[(seed + i * 3) % 7], "z-")
+        m.lathe([(0.055, 0), (0.055, 0.05), (0.036, 0.05), (0.036, 0)], G(0.18, 0.2, z), "paint#b88a4a@0.1", 8); can(0.3, 0.36, 0.035, 0.09, "paint#5b7f8f@0.1", 8)
+    else:
+        for x in (-0.32, -0.12): B(m, (x, 0.08, z), (x + 0.15, 0.34, z + 0.18), ARMYGREEN, "z-"); m.beam(G(x + 0.075, 0.14, z + 0.2), G(x + 0.075, 0.28, z + 0.2), 0.02, 0.012, IRON)
+        can(0.14, 0.22, 0.07, 0.06, "steel#8b8e90@0.3", 8); can(0.31, 0.16, 0.025, 0.16, "paint#efe6c9@0.1!0.25"); tile_(m, G, 0.08, 0.32, 0.36, 0.47, z + 0.004, "paint#d8cfae@0.2")
+
+
+def hooks(m, W, u, z, kind, seed=0, n=4):
+    """A rail of hooks on a wall (W runs along it, +v into the room) with what hangs there."""
+    sheet(m, W, u - 0.36, z - 0.05, u + 0.36, z + 0.05, 0.018, "planks#b98d5c@0.1", 1); r = random.Random(seed)
+    for i in range(n):
+        x = u - 0.27 + i * 0.18; m.beam(W(x, 0.02, z), W(x, 0.07, z + 0.015), 0.018, 0.018, STEEL2)
+        if (seed + i) % 3 == 0 or kind == "strip": continue
+        cloth = ARMYGREEN if kind == "army" else CLOTHS[(seed + i * 2) % 7]; low, w = r.uniform(0.55, 0.85), r.uniform(0.1, 0.15)
+        a, b, c, d = W(x - 0.03, 0.05, z), W(x + 0.03, 0.05, z), W(x + w, 0.13, z - low), W(x - w, 0.13, z - low); m.face([d, c, b, a], cloth, W.way(0, 1)); m.face([d, a, W(x - w, 0.01, z - low)], cloth, W.way(-1, 0)); m.face([c, b, W(x + w, 0.01, z - low)][::-1], cloth, W.way(1, 0))
+
+
+def ghosts(m, W, u, z, seed=0):
+    """Where posters hung for a year the paint is paler; a corner of paper and bits of tape stayed."""
+    r = random.Random(seed)
+    for i in range(2 + seed % 2):
+        w, high = r.choice(((0.42, 0.58), (0.3, 0.42), (0.55, 0.4))); x, y = u - 0.55 + i * 0.6, z + r.uniform(-0.08, 0.1); sheet(m, W, x - w / 2, y, x + w / 2, y + high, 0.003, "paint#f6f2e8@0.02", 1)
+        for a, b in ((-1, 0), (1, 0), (-1, 1), (1, 1)):
+            if r.random() < 0.6: e, f = x + a * (w / 2 - 0.02), y + b * high; sheet(m, W, e - 0.022, f - 0.012, e + 0.022, f + 0.012, 0.005, "paint#cdbf93@0.1", 1)
+
+
+def leaving_list(m, R, u, v, z, words=("LEAVING", "BED BARE", "KEY TO DESK")):
+    """The notice at the door of every room, read from the room (R's -v side)."""
+    sheet(m, R, u - 0.15, z + 1.32, u + 0.15, z + 1.74, v - 0.004, "paint#efece2@0.05"); [small(m, w, R(u, v - 0.007, z + 1.65 - i * 0.075), 0.036 if i else 0.045, "paint#33312c@0.05" if i else "paint#8a2f28@0.05", R.way(1, 0), fit=0.25) for i, w in enumerate(words)]
+
+
+def chart(m, W, u, z, w=1.5, high=1.0):
+    """A soldiers' map pinned to a wall: the river, two roads, marks in red."""
+    f = lambda a, b, q=0.006: W(u - w / 2 + a * w, q, z + b * high); sheet(m, W, u - w / 2, z, u + w / 2, z + high, 0.004, "paint#e3dcc0@0.15", 1)
+    for pts, wide, tone in ((((0.04, 0.86), (0.3, 0.7), (0.48, 0.42), (0.74, 0.3), (0.96, 0.08)), 0.03, "paint#7fa3b8@0.05"), (((0.05, 0.2), (0.4, 0.3), (0.95, 0.62)), 0.012, "paint#b5764a@0.05"), (((0.55, 0.97), (0.5, 0.5), (0.62, 0.03)), 0.012, "paint#b5764a@0.05")):
+        for i, (a, b) in enumerate(zip(pts, pts[1:])): m.beam(f(*a), f(*b), wide, 0.002, tone, caps=False, up=W.way(0, 1))
+    for a, b in ((0.3, 0.5), (0.52, 0.66), (0.7, 0.45), (0.82, 0.78)): m.quad(f(a - 0.012, b - 0.018, 0.009), f(a + 0.012, b - 0.018, 0.009), f(a + 0.012, b + 0.018, 0.009), f(a - 0.012, b + 0.018, 0.009), "paint#b3261e@0.05", W.way(0, 1))
+
+
 def washer(m, w, d, t, dryer=False, end=False):
     """A white front loader, looking to -y. In a row only the last one shows a side."""
     m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#e6e5e0@0.1", "z- y+" + ("" if end else " x- x+")); n = 9; ring = lambda r, y: [(r * math.cos(i * math.tau / n), y, -0.06 + r * math.sin(i * math.tau / n)) for i in range(n)]; f = -d / 2
@@ -650,48 +705,3 @@ class Grounds:
     def strip(self, a, c, w):
         """The ground of a walk as a ring, for the list of places where no tree may stand."""
         l = math.dist(a, c); o = (-(c[1] - a[1]) / l * w / 2, (c[0] - a[0]) / l * w / 2); return [[a[0] + o[0], a[1] + o[1]], [c[0] + o[0], c[1] + o[1]], [c[0] - o[0], c[1] - o[1]], [a[0] - o[0], a[1] - o[1]]]
-
-    def earthworks(self, gap=0.05, step=0.4, tell=0.15):
-        """Cuts the hill to the game's own ground: a grid of 2 m along the world's axes whose corners alone can be lowered, every square split from
-        (x, z + 2) to (x + 2, z). Each corner of a triangle that rises above a floor or a stair of this building goes just under it. The old `cut`s
-        are dropped. Says where ground outside sinks by more than `tell` with nothing of ours over it."""
-        kit, land = self.h.kit, self.land; (ox, _, oz), yaw = kit.info["origin"], kit.info["yaw"]; c, s = math.cos(yaw), math.sin(yaw); out = lambda x, y: (ox + x * c - y * s, oz - x * s - y * c)
-        back = lambda X, Z: ((X - ox) * c - (Z - oz) * s, -(X - ox) * s - (Z - oz) * c); seen_, need = {}, {}; covered = {}
-        def tri(X, Z): i, j = math.floor(X / 2), math.floor(Z / 2); u, v = X / 2 - i, Z / 2 - j; return (i, j, u + v > 1), ((i, j), (i + 1, j), (i, j + 1)) if u + v <= 1 else ((i + 1, j), (i, j + 1), (i + 1, j + 1)), (1 - u - v, u, v) if u + v <= 1 else (1 - v, 1 - u, u + v - 1)
-        def high(q):
-            if q not in seen_: seen_[q] = land(*back(q[0] * 2, q[1] * 2))
-            return seen_[q]
-        for p in kit.panels:
-            if p.kind not in ("floor", "stair") or p.props.get("set"): continue
-            w, l, t = p.props["size"]; ring = p.props.get("outline")
-            nu, nv = max(2, math.ceil(w / step) + 1), max(2, math.ceil(l / step) + 1); cy, sy, ct, st = math.cos(p.yaw), math.sin(p.yaw), math.cos(p.tilt), math.sin(p.tilt)
-            for i in range(nu):
-                for j in range(nv):
-                    u, v = -w / 2 + w * i / (nu - 1), -l / 2 + l * j / (nv - 1)
-                    if ring:
-                        pts = list(zip(ring[::2], ring[1::2])); odd = False
-                        for a, b_ in zip(pts, pts[1:] + pts[:1]): odd ^= (a[1] > v) != (b_[1] > v) and u < (b_[0] - a[0]) * (v - a[1]) / (b_[1] - a[1]) + a[0]
-                        if not odd: continue
-                    d = v * ct + t / 2 * st; x, y, z = p.center[0] + u * cy - d * sy, p.center[1] + u * sy + d * cy, p.center[2] - v * st + t / 2 * ct; X, Z = out(x, y); key, corners, share = tri(X, Z)
-                    g = sum(high(q) * e for q, e in zip(corners, share)); covered[round(X), round(Z)] = max(covered.get((round(X), round(Z)), -99), z)
-                    if g > z - 0.01: need[key] = (min(need.get(key, (99,))[0], z - gap), corners)
-        low = {}
-        for z, corners in need.values():
-            for q in corners: low[q] = min(low.get(q, high(q)), z)
-        rows = {}
-        for (i, j), z in low.items():
-            if z < high((i, j)) - 0.005: rows.setdefault((j, math.floor(z * 20) / 20), []).append(i)
-        self.cuts = []
-        for (j, z), line in sorted(rows.items()):
-            line.sort(); start = last = line[0]
-            for i in line[1:] + [None]:
-                if i is not None and i == last + 1: last = i; continue
-                self.cut([back(start * 2 - 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 + 0.3), back(start * 2 - 0.3, j * 2 + 0.3)], z); start = last = i
-        bare = {}
-        for i, j in low:
-            for a in range(-2, 2):
-                for b_ in range(-2, 2):
-                    X, Z = i * 2 + a + 0.5, j * 2 + b_ + 0.5; _, corners, share = tri(X, Z); d = sum((high(q) - low.get(q, high(q))) * e for q, e in zip(corners, share))
-                    if d > tell and not any((math.floor(X) + m, math.floor(Z) + n) in covered for m in (0, 1) for n in (0, 1)): bare[X, Z] = d
-        for (X, Z), d in sorted(bare.items(), key=lambda q: -q[1])[:12]: x, y = back(X, Z); print(f"   the ground sinks {d:.2f} m at {x:.1f}, {y:.1f} with nothing over it")
-        print(f"earthworks: {len(low)} corners of the ground lowered, {len(self.cuts)} cuts, {len(bare)} m2 sunk and bare"); return self.cuts

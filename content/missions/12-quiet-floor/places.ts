@@ -92,8 +92,9 @@ export const DOOR = 120001, BOARDS = 120002;
 export const structures: CompiledBuilding[] = [
   {
     // Floor 1 leads out under the grand steps, and from there nowhere. The brothers have boarded it up against the cold.
+    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled.
     id: BOARDS, name: 'Boarded front', hero: false, enterable: false, min: [-392, -4, 15], max: [-383, 1, 58],
-    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }],
+    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, { ...pane([-379.9, -2.6, 40], [6.7, 1.15, 17], 9000), kind: 'floor', surface: 'concrete', build: 'slab', yaw: 0.139 }, { ...pane([-383.2, 0.4, 57.2], [1.9, 2.1, 0.2], 9000), surface: 'concrete', build: 'slab', yaw: 0.139 }],
   },
   {
     id: DOOR, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],

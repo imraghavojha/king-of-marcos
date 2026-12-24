@@ -32,7 +32,7 @@ def cell(k, sd, j, kind):
     t = -s_; e = w / 2 - 0.06; m = b.on(*R(0, 2.0), z); wood = BLACKW if seed % 3 == 0 else MAPLE; wide_door = (k, sd, j + (1 if t * o > 0 else 0)) in JOIN  # the next room's door is on the furniture's side
     dress = {"strip": ("bare", "slats", "bare", "shifted", "bare")[seed % 5], "pack": ("bare", "slept")[seed % 2], "live": "slept" if seed % 2 else "made", "army": "army"}[kind]
     bed(m, R, t * (e - 0.52), 0.14, z, seed, dress, wood=wood); study(m, R, t * (e - 0.02), 2.74, z, seed, {"strip": "bare", "pack": "books", "live": "made", "army": "books"}[kind], turn=t * math.pi / 2, wood=wood, chair_=not (kind == "strip" and seed % 4 == 1))
-    if dress == "slats": R.box(m, (s_ * 0.1 - 0.45, BAND - 0.34, z), (s_ * 0.1 + 0.45, BAND - 0.08, z + 1.93), NAVY, "z-") if not wide_door else bed_top(m, R, t * (e - 0.6), z)
+    if dress == "slats": R.box(m, (s_ * 0.1 - 0.45, BAND - 0.34, z), (s_ * 0.1 + 0.45, BAND - 0.08, z + 1.93), NAVY, "z-") if not wide_door else None
     side = -s_ * o  # where a joining door in the lane's wall would be
     dresser(m, R, s_ * (e - 0.02), 2.35, z, seed, s_ * math.pi / 2, (None, 2, None, 0)[seed % 4] if kind != "live" else None, wood)
     if not wide_door and dress != "slats":  # an open wardrobe against the bath
@@ -41,18 +41,25 @@ def cell(k, sd, j, kind):
     def put(o_, v, zz, sd_, **q_): art(m, Frame(*R(o_ * (w / 2 - 0.004), v), A + o_ * math.pi / 2), 0, 0, zz, sd_, face_=1, **q_)
     ends = 0 if 0 < j < 12 else (-1 if j == 0 else 1) * o  # the side with a window in the end wall
     if ends != t and kind != "army": put(t, 1.25, z + 1.3, seed, askew=0.0 if kind == "live" else (0.06, -0.12, 0.0)[seed % 3]) if kind != "strip" or seed % 2 else None
+    # Nothing is left blank: the dresser's top, the wall over it, the wall by the way out.
+    clutter(m, R, s_ * (e - 0.02), 2.35, z + 0.78, s_ * math.pi / 2, kind, seed); leaving_list(m, R, s_ * 0.18, BAND - 0.06, z); m.lathe([(0.0, -0.09), (0.16, -0.07), (0.19, 0)], (*R(0, 2.6), c), "paint#f1ecdc@0.05", 10)
+    if ends != s_ and not (k, sd, j + (1 if s_ * o > 0 else 0)) in JOIN or (ends != s_ and kind != "strip"):
+        W_ = Frame(*R(s_ * (w / 2 - 0.004), 0), A + s_ * math.pi / 2); at_ = lambda v: v * s_  # along the wall
+        if kind == "strip": ghosts(m, W_, at_(1.5), z + 1.25, seed)
+        else: art(m, W_, at_(2.35), 0, z + 1.18, seed + 3, face_=1, w=0.5, high=0.66) if kind != "army" else chart(m, W_, at_(2.3), z + 1.15, 1.0, 0.7); hooks(m, W_, at_(0.62), z + 1.72, kind, seed)
+    if kind in ("strip", "army") and ends != t: ghosts(m, Frame(*R(t * (w / 2 - 0.004), 0), A + t * math.pi / 2), t * 2.0, z + 1.3, seed + 5) if seed % 3 or kind == "army" else None
     if kind == "strip":
         if seed % 3 == 0: fairy_lights(m, Frame(*R(t * (w / 2 - 0.004), 0), A + t * math.pi / 2), *((0.3, 2.3) if t > 0 else (-2.3, -0.3)), 0, z + 2.35, seed, on=seed % 2 == 0)
         if seed % 4 == 2: bin_bag(m, R, s_ * 0.0, 3.5, z)
     elif kind == "pack":
         carton(m, R, s_ * 0.25, 1.1, z, 0.5, 0.4, 0.38, 0.3, open_=True); carton(m, R, t * 0.2, 1.62, z, 0.45, 0.45, 0.4, -0.2); carton(m, R, t * 0.2, 1.64, z + 0.4, 0.4, 0.34, 0.3, 0.15); suitcase(m, R, s_ * 0.55, 3.2, z, 0.5, seed); heap(m, R, s_ * 0.2, 2.5, z, seed, 0.3)
     elif kind == "live":
-        rug(m, R, s_ * 0.35, 1.75, z, 1.25, 2.0, ("carpet#7a4a3a@0.2", "carpet#4a5b6b@0.2", "carpet#7c8440@0.2")[seed % 3]); put(t, 2.1, z + 1.4, seed + 1, w=0.36, high=0.5); shoes(m, R, s_ * (e - 0.25), 3.6, z, seed); cube_fridge(m, R, s_ * (e - 0.28), 1.42, z, s_ * math.pi / 2) if s_ * o > 0 or True else None
+        rug(m, R, s_ * 0.35, 1.75, z, 1.25, 2.0, ("carpet#7a4a3a@0.2", "carpet#4a5b6b@0.2", "carpet#7c8440@0.2")[seed % 3])
+        if ends != t: put(t, 2.1, z + 1.4, seed + 1, w=0.36, high=0.5)
+        shoes(m, R, s_ * (e - 0.25), 3.6, z, seed); cube_fridge(m, R, s_ * (e - 0.28), 1.42, z, s_ * math.pi / 2)
         fairy_lights(m, Frame(*R(t * (w / 2 - 0.004), 0), A + t * math.pi / 2), *((0.3, 3.1) if t > 0 else (-3.1, -0.3)), 0, z + 2.32, seed, True); sprig(m, R, t * (e - 0.35), 2.28, z + 0.76, seed); kit.light((*R(0, 1.8), z + 1.9), "#ffcf96", 260, 5.5, f"c{k}")
     else:
         heap(m, R, s_ * 0.4, 2.9, z, seed, 0.26); G_ = Frame(*R(s_ * 0.05, 1.3), A); G_.box(m, (-0.3, -0.2, z), (0.3, 0.2, z + 0.36), CRATE, "z-"); m.lathe([(0.05, 0), (0.05, 0.12), (0, 0.12)], G_(0.1, 0, z + 0.36), "steel#8b8e90@0.3", 6); kit.light((*R(0, 2.0), z + 1.9), "#ffb765", 220, 5, "occupied")
-
-def bed_top(m, R, u, z): m.box  # a mattress that would stand in a doorway is gone: only the slats stay
 
 def wardrobe(m, w, d, t, seed, kind, wood):
     """An open wardrobe: two sides, a shelf, a rail and what still hangs on it. It looks to -y."""
@@ -66,6 +73,16 @@ def wardrobe(m, w, d, t, seed, kind, wood):
         c = CLOTHS[r.randrange(7)] if kind != "army" else ARMYGREEN; long = r.uniform(0.6, 0.95); [m.face([(x + 0.012 * o, -0.2, top - 0.08), (x + 0.012 * o, 0.2, top - 0.08), (x + 0.012 * o, 0.2, top - long), (x + 0.012 * o, -0.2, top - long)], c, (o, 0, 0)) for o in (-1, 1)]
     if kind in ("live", "pack"): m.box((-0.3, f + 0.05, t / 2 - 0.33), (0.1, d / 2 - 0.05, t / 2 - 0.1), CLOTHS[seed % 7], "z-")
     if kind != "live": m.box((w / 2 - 0.3, f + 0.08, -t / 2 + 0.12), (w / 2 - 0.08, f + 0.3, -t / 2 + 0.3), "canvas#a9875c@0.25", "z-")
+
+def lounge_walls(k, F_, w, d, what):
+    """The side walls of a floor's lounge, by what the floor uses it for."""
+    z = UP[k]; m = b.on(*F_(0, d * 0.5), z); L_, R_ = (Frame(*F_(o * (w / 2 - 0.004), 0), F_.angle + o * math.pi / 2) for o in (-1, 1)); u = lambda o, v: o * v  # L_ is the wall at -w / 2
+    if what == "army": chart(m, L_, u(-1, d * 0.5), z + 1.1); hooks(m, R_, u(1, d * 0.42), z + 1.75, "army", k); hooks(m, R_, u(1, d * 0.42 + 0.9), z + 1.75, "army", k + 2); sheet(m, R_, u(1, d - 1.0) - 0.4, z + 1.2, u(1, d - 1.0) + 0.4, z + 1.75, 0.005, "paint#e8e2cf@0.1", 1); [small(m, t_, R_(u(1, d - 1.0), 0.008, z + 1.62 - i * 0.12), 0.055, "paint#33312c@0.05", R_.way(-1, 0), fit=0.7) for i, t_ in enumerate(("WATCH", "22 TO 02 ROOF", "02 TO 06 LANE", "LIGHTS OUT"))]
+    elif what == "tennis":
+        art(m, L_, u(-1, 1.5), 0, z + 1.2, k, face_=1); sheet(m, L_, u(-1, d * 0.5) - 0.55, z + 1.15, u(-1, d * 0.5) + 0.55, z + 1.95, 0.006, "paint#25382f@0.15", 1); [m.beam(L_(u(-1, d * 0.5) - 0.42 + i * 0.06 + (i // 5) * 0.08, 0.012, z + 1.25 + q * 0.32), L_(u(-1, d * 0.5) - 0.42 + i * 0.06 + (i // 5) * 0.08, 0.012, z + 1.45 + q * 0.32), 0.012, 0.004, "paint#e8e4d8@0.05", caps=False) for q in (0, 1) for i in range(7 + k % 4 + q * 3)]; art(m, L_, u(-1, d - 1.1), 0, z + 1.2, k + 4, face_=1, w=0.5, high=0.7); art(m, R_, u(1, 1.1), 0, z + 1.25, k + 2, face_=1, w=0.5, high=0.7)
+    elif what == "read": art(m, R_, u(1, d * 0.5 - 0.5), 0, z + 1.25, k + 1, face_=1, w=0.55, high=0.75); art(m, R_, u(1, d * 0.5 + 0.6), 0, z + 1.25, k + 5, face_=1, w=0.55, high=0.75); art(m, R_, u(1, d - 0.8), 0, z + 1.3, k + 8, face_=1, w=0.45, high=0.6)
+    elif what == "cook": art(m, R_, u(1, 1.1), 0, z + 1.25, k + 3, face_=1); leaving_list(m, Frame(*L_(0, 0), L_.angle + math.pi), u(1, d - 0.7), 0.0, z, ("KITCHEN", "WASH YOUR CUP", "NAME YOUR FOOD", "OPEN TILL 11", "FLOOR FIVE"))
+    elif what == "study": art(m, R_, u(1, d * 0.5 - 0.7), 0, z + 1.25, k + 6, face_=1); art(m, R_, u(1, d * 0.5 + 0.7), 0, z + 1.25, k + 9, face_=1, askew=0.05)
 
 def plate(k, sd, j, words, u=None):
     """A sign beside a door that is not a bedroom's."""
@@ -85,7 +102,7 @@ def corridor(k):
             if sd < 0 and j == LIFTS:
                 lean_wall(h, X.tag("cw"), Y, -u1, -u0, z, c, k, (), (WARM, None), step=5.2); [lift(h, Y, -um + e, 0.0, z, k if e < 0 else (k * 3) % 9 + 1, going=e < 0) for e in (-1.0, 1.0)]; party(k, sd, j, True); party(k, sd, j + 1, True); continue
             if sd > 0 and j == 6:  # the floor's lounge
-                t = TONES[1 + k % 3]; lean_wall(h, X.tag("lw"), Y, u0, u1, z, c, k, [dict(at=um, wide=2.8, high=2.35)], (WARM, t), step=9); party(k, sd, j, tones=(t, tone_of(k, sd, j - 1))); party(k, sd, j + 1, tones=(tone_of(k, sd, j + 1), t)); COMMON.room(frame_of(sd, j)[0], u1 - u0 - 0.12, FRONT - SW - 0.06 - C1, k, USES[k], k * 5 + 2, lamp=True if k % 4 != 3 else "off"); continue
+                t = TONES[1 + k % 3]; lean_wall(h, X.tag("lw"), Y, u0, u1, z, c, k, [dict(at=um, wide=2.8, high=2.35)], (WARM, t), step=9); party(k, sd, j, tones=(t, tone_of(k, sd, j - 1))); party(k, sd, j + 1, tones=(tone_of(k, sd, j + 1), t)); COMMON.room(frame_of(sd, j)[0], u1 - u0 - 0.12, FRONT - SW - 0.06 - C1, k, USES[k], k * 5 + 2, lamp=True if k % 4 != 3 else "off"); lounge_walls(k, frame_of(sd, j)[0], u1 - u0 - 0.12, FRONT - SW - 0.06 - C1, USES[k]); continue
             if sd < 0 and j == UTIL: 
                 if k > 1: X.corridor_bay(k, sd, u0, u1, um + 0.9, None); plate(k, sd, j, ("LINEN", "TRASH", "POWER")[k % 3], um + 0.1); continue
                 X.corridor_bay(k, sd, u0, u1, um + 0.9, None, open_=True, opening=1); plate(k, sd, j, "OFFICE", um + 0.1); party(k, sd, j, True); party(k, sd, j + 1); continue

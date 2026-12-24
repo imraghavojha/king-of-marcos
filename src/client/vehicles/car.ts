@@ -103,7 +103,11 @@ export class Car {
     // The simulation's deck is 9 cm higher above the water than the model's.
     this.board(to.occupants, dt);
     const [hz, damping, lean, dip] = RIDE[this.kind]!, hub: Wheel[] = this.wheels, base = position.y + (this.kind === 'glassBoat' ? 0.09 : 0);
-    if (this.kind === 'glassBoat') {
+    if (to.held !== undefined) {
+      // It hangs or falls as part of something larger, which knows its whole attitude. No spring has a say in that.
+      for (const s of [this.heave, this.pitch, this.roll, this.dive, this.lateral]) s.at = s.speed = 0;
+      this.grounded = false;
+    } else if (this.kind === 'glassBoat') {
       const t = around.time, loose = 0.4 + Math.min(1, Math.abs(this.speed) / 5) * 0.6;
       this.heave.at = Math.sin(t * 1.05 + this.id) * 0.018 * loose; this.dive.step(clamp(along, -4, 4) * -dip * 3 - Math.abs(this.speed) * 0.0022, hz, damping, dt); this.lateral.step(clamp(across, -4, 4) * lean, hz, damping, dt);
       this.pitch.at = this.dive.at + Math.sin(t * 0.81 + 1.3) * 0.0045; this.roll.at = this.lateral.at + Math.sin(t * 0.67 + this.id * 2) * 0.008;

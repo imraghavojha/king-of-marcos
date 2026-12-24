@@ -1,6 +1,7 @@
 // npm run lab -- 01                 Disobedient players on mission 1, in about a minute.
 // npm run lab -- moments 09         Can anybody miss the big moment? See moments.ts. `optics 01` checks the camera this is judged with.
 // npm run lab -- film 01            A film of real play on High. See film.ts. `beside 01` puts it next to references. See beside.ts.
+// npm run lab -- numbers 01         Groups, tactics, lost control, wounds without a tell, ways through, alone and together. See numbers.ts.
 // npm run lab -- judge 01           Everything a critic needs, in one folder with one page. See judge.ts.
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 //   --game 8080       Tests the released game that is served on that port instead of the files as they are now. Its reports keep matching.
@@ -17,8 +18,8 @@ import type { Job, Result, Who } from './play.ts';
 
 const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = process.env.LAB_PROJECT || HERE;
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
-const TOOLS = ['film', 'optics', 'moments', 'bodies', 'judge'];
-const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = TOOLS.includes(args[0]), LONGEST = 240_000, GRACE = 25_000;
+const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers'];
+const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = PICTURES.includes(args[0]), LONGEST = 240_000, GRACE = 25_000;
 
 if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
 else if (TOOLS.includes(args[0]) && process.env.LAB_PROJECT) {

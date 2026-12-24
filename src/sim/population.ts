@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { Area, Contingent, Group, TrucePose } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
+import { formBand } from './bands.ts';
 import { hidden, hunters, limitOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
@@ -153,7 +154,7 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
   return q;
 }
 /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, plan?: string) {
   const spots = ranks(g, square, units.length, false, true);
   const come = units.slice(0, spots.length),
     first = spots.length < units.length * 0.7 ? -1 : open(g, come);
@@ -162,6 +163,7 @@ export function muster(g: Game, units: readonly UnitId[], square: number, group:
   close(g);
   appoint(g, first, come.length);
   enlist(g, first, g.s.step, { going: 'march', hired: true, count: come.length });
+  if (plan) formBand(g, plan, come.map((_, n) => first + n));
   return true;
 }
 

@@ -6,11 +6,13 @@ import { TICK_RATE } from '../../shared/constants.ts';
 import type { ClientContext } from '../core/context.ts';
 import { combatFor } from '../combat/index.ts';
 import { render } from '../render/api.ts';
+import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import { hex, layerOf, type MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
+import { DustWave, Litter, Swing } from './heave-things.ts';
 
 // Draws the big moving pieces. Everything follows from the definition and the simulation's clock.
 
@@ -33,27 +35,24 @@ function mesh(data: MeshData, material: T.Material, slot: Uint16Array = new Uint
 }
 const place = (m: T.Matrix4, { r, p }: Pose) => m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1);
 
-/** Dust, chips and a jolt, until the combat module does this better. */
-export function impact(e: Heave, ctx: ClientContext) {
-  const fx = combatFor(ctx)?.fx, r = dice(String(e.seed)), force = e.energy * (e.what === 'creak' ? 0.35 : 1);
-  if (!fx) return;
-  const count = Math.round((e.what === 'hit' || e.what === 'break' ? 90 : 34) * (0.3 + force));
-  for (let i = 0; i < count; i++) {
-    const a = r() * 6.283, reach = r() * (1 + force * 7), at: Vec3 = [e.position[0] + Math.cos(a) * reach, e.position[1] + (r() - 0.3) * (0.4 + force * 2), e.position[2] + Math.sin(a) * reach];
-    const p = fx.particles.emit(TILE.smoke, at, [0xb3a996, 0x9c9384, 0xc4bba8][i % 3], 0.5 + force * 2.6 * r(), 2.5 + r() * (2 + force * 6), 0.85, 0, r() * 0.35);
-    p.vel.set(Math.cos(a) * (1 + force * 6) * r(), e.what === 'creak' ? -0.6 : 0.4 + r() * 2.4 * force, Math.sin(a) * (1 + force * 6) * r());
-    p.growth = 1 + force * 4.5;
-    p.drag = 1.7;
-    p.gravity = e.what === 'creak' ? 1.2 : 0.35;
-  }
-  if (e.what !== 'creak') for (let i = 0; i < 2 + force * 5; i++) fx.debris.burst([e.position[0] + (r() - 0.5) * 3, e.position[1] + 0.3, e.position[2] + (r() - 0.5) * 3], [(r() - 0.5) * 5, 2 + r() * 4, (r() - 0.5) * 5], 'concrete', (e.seed + i * 977) >>> 0, 14, 0.05 + 0.1 * force);
-}
-
 /** A panel of a building where the piece has carried it. Rubble knows no roll, and nobody misses it. */
 function moved(s: PanelSpec, now: Pose, rest: Pose): PanelSpec {
   const turn = (r: number[], [x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6] * z, r[1] * x + r[4] * y + r[7] * z, r[2] * x + r[5] * y + r[8] * z];
   const front = turn(now.r, toLocal({ r: rest.r, p: [0, 0, 0] }, [Math.sin(s.yaw) * Math.cos(s.pitch), -Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch)]));
   return { ...s, center: toWorld(now, toLocal(rest, s.center)), yaw: Math.atan2(front[0], front[2]), pitch: Math.asin(Math.max(-1, Math.min(1, -front[1]))) };
+}
+/** Water under pressure. */
+function spray(at: Vec3, dir: Vec3, pose: Pose, ctx: ClientContext, dt: number) {
+  const fx = combatFor(ctx)?.fx;
+  if (!fx) return;
+  const from = toWorld(pose, at), to = toWorld(pose, [at[0] + dir[0], at[1] + dir[1], at[2] + dir[2]]), r = () => fx.particles.random.signed();
+  for (let i = 0; i < Math.min(6, 190 * dt); i++) {
+    const drop = fx.particles.emit(i % 3 ? TILE.drops : TILE.spray, from, 0xc3d2d8, 0.12 + 0.1 * Math.abs(r()), 0.9, 0.75);
+    drop.vel.set(to[0] - from[0] + r() * 1.1, to[1] - from[1] + r() * 1.1, to[2] - from[2] + r() * 1.1);
+    drop.growth = i % 3 ? 0.15 : 0.9;
+    drop.gravity = 9;
+    drop.drag = 0.4;
+  }
 }
 interface Thing { mesh: T.Mesh; spin: Vec3 }
 interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean }
@@ -65,6 +64,9 @@ export class Heaving {
   private parts: (Taken | null)[] = [];
   /** Parts of buildings still being cut out. */
   private waiting = 0;
+  private litter: Litter[][] = [];
+  private swings: Swing[][] = [];
+  private readonly wave = new DustWave();
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -110,13 +112,18 @@ export class Heaving {
           this.group.add(thing);
           return { mesh: thing, spin: [r() * 5 - 2.5, r() * 3 - 1.5, r() * 5 - 2.5] };
         }));
+        const own = (model: string) => mesh(drawLoose({ model, at: [0, 0, 0] }), material);
+        this.litter.push(def.blocks.flatMap((b, n) => (b.litter ? [new Litter(b, dice(def.id + n), own, this.group)] : [])));
+        this.swings.push((def.swings ?? []).map((w) => new Swing(w, own(w.model), this.group)));
       }
     });
   }
   events(events: readonly SimEvent[], ctx: ClientContext) {
     for (const e of events) {
+      if (e.type === 'mission' && e.phase === 'dust/wave') this.wave.begin(ctx);
+      if (e.type === 'mission' && e.phase === 'restore') this.wave.end();
       if (e.type !== 'heave') continue;
-      impact(e, ctx);
+      shed(e, ctx);
       const me = ctx.local;
       if (me && e.what !== 'creak') {
         const i = this.course?.piece(e.piece) ?? -1, under = i >= 0 && this.course!.under(me.state.position, this.course!.now) === i;
@@ -181,6 +188,10 @@ export class Heaving {
         const was = course.poseAt(i, clock - 1), now = course.poseAt(i, clock), far = Math.hypot(...now.p.map((v, n) => v - ctx.camera.position.getComponent(n)));
         shaken = Math.max(shaken, (Math.hypot(...now.r.map((v, n) => v - was.r[n])) * 14 + Math.hypot(...now.p.map((v, n) => v - was.p[n]))) / (1 + far / 30));
       }
+      const def = course.def.pieces![i], pose = course.poseAt(i, clock);
+      for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible);
+      for (const w of this.swings[i]) w.update(dt, pose, piece.visible);
+      if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
       if (!things.length) return;
       const spots = course.loose(i, Math.floor(clock)), next = course.loose(i, Math.floor(clock) + 1), k = clock - Math.floor(clock);
       things.forEach((thing, n) => {
@@ -201,6 +212,7 @@ export class Heaving {
       });
     });
     course.state = kept;
+    this.wave.update(dt);
     // Ground that moves is felt all the time, not only when it breaks.
     this.rumble += (Math.min(0.42, shaken * 2.2) - this.rumble) * Math.min(1, dt * 6);
     if (this.rumble > 0.02) ctx.local?.shake(this.rumble * dt * 5);

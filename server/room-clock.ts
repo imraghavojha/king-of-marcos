@@ -1,0 +1,22 @@
+import type { Snapshot } from '../src/shared/types.ts';
+
+/**
+ * A room's clock never runs back. The simulation's does, each time a checkpoint is loaded. Everything in a snapshot that
+ * names a tick has to be on the same clock as the snapshot itself, or whoever asks "how long ago" gets a wrong answer.
+ * Anything new that names a tick belongs in here. The simulation reuses its objects, so nothing is changed in place.
+ */
+export function onRoomClock(snapshot: Snapshot, tick: number): Snapshot {
+  const by = tick - snapshot.tick, out = { ...snapshot, tick };
+  if (!by) return out;
+  // 0 stands for "not yet".
+  const later = (n: number) => (n ? n + by : 0), { objective, told, phones, course } = snapshot;
+  if (objective?.startTick !== undefined) out.objective = { ...objective, startTick: objective.startTick + by };
+  if (told) out.told = told.map(({ id, at }) => ({ id, at: at + by }));
+  if (phones?.length) out.phones = phones.map((p) => ({ ...p, until: p.until + by }));
+  if (course) out.course = { ...course, starts: course.starts.map(later), thens: course.thens.map(later), sweeps: course.sweeps.map((s) => ({ ...s, at: s.at + by })) };
+  if (snapshot.players.some((p) => p.clock !== undefined || p.hookedAt !== undefined))
+    out.players = snapshot.players.map((p) => ({ ...p, ...(p.clock !== undefined && { clock: p.clock + by }), ...(p.hookedAt !== undefined && { hookedAt: p.hookedAt + by }) }));
+  if (snapshot.vehicles.some((v) => v.clock !== undefined))
+    out.vehicles = snapshot.vehicles.map((v) => (v.clock === undefined ? v : { ...v, clock: v.clock + by }));
+  return out;
+}
