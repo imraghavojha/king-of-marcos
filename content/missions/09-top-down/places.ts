@@ -306,7 +306,7 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
 /** How far the lift goes, and when, in seconds of the piece: a storey is 3.66. `STOP` is where its floor is level with four. */
 export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels[3];
 /** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
-export const JAM = 34, CLINGS = 45, CAUGHT = 4.77;
+export const JAM = 34, CLINGS = 27, CAUGHT = 4.77;
 export const RIDE: [t: number, down: number, ease: 'smooth' | 'linear' | 'fall' | 'stop'][] = [[0.8, 0, 'linear'], [6, STOP, 'linear'], [22, STOP, 'linear'], [JAM, CAUGHT, 'linear'], [JAM + CLINGS, CAUGHT, 'linear'], [JAM + CLINGS + 9, FAR, 'linear']];
 /** Its roof is a grating to stand on, with a mesh towards the basket so that nobody steps off that way. */
 const car: Block[] = (() => {

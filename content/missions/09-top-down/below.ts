@@ -241,8 +241,24 @@ export function truce(c: C) {
   if (!g.s.weaponsLowered || c.tick % 3) return;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || !living(c).some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 70)) continue;
+    // Two who were just passing each other would stand in one another from now on. The second one goes half a metre further.
+    for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && v.pose[j] && Math.abs(v.y[i] - v.y[j]) < 0.5 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.45) { c.counters['apart/' + v.id[i]] = 7; break; }
     pose(g, i, 'spectate');
     a.calm[i] = 1;
+  }
+  for (const key in c.counters) {
+    if (!key.startsWith('apart/')) continue;
+    const i = v.id.indexOf(+key.slice(6)), left = c.counters[key]--;
+    if (left <= 0 || i < 0 || !(a.hp[i] > 0)) { delete c.counters[key]; continue; }
+    // Wherever there is floor at the same height, each in a direction of his own.
+    for (let k = 0; k < 6; k++) {
+      const turn = v.id[i] * 2.4 + k * 1.05, x = v.x[i] + 0.1 * Math.cos(turn), z = v.z[i] + 0.1 * Math.sin(turn), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+      if (Math.abs(y - v.y[i]) > 0.15) continue;
+      v.x[i] = x;
+      v.y[i] = y;
+      v.z[i] = z;
+      break;
+    }
   }
 }
 /** The bridge sees who is coming and what he has on his back. */

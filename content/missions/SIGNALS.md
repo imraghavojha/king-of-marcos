@@ -1007,6 +1007,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drive/throw | One of their own engines throws, right over their heads. |
 | drive/kin | A man steps out of the ranks and goes up to the van. |
 | drive/found | He has found who he was looking for, and goes down on his knees at the window. |
+| drive/touched | Somebody has got out and put a hand on his shoulder. He stands up. |
 | drive/through | They are out of the ranks. The sergeant points at the carts. |
 | drive/lena | Everybody has got out, so the sister sits down behind the wheel. |
 | drive/broken | Somebody has fired out of it. From now on it is a chase. |

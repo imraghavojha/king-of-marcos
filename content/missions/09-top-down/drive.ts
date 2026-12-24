@@ -19,7 +19,10 @@ export const POST: At = [108.4, 80], LANE = { from: 82, to: 134, half: 3.4 };
 /** Between the second and the third row. */
 const THROW = 101, WAITS = 8;
 /** And before the last one somebody steps out who has asked every cart since yesterday. */
-const KIN = 121, KNEELS = 7, GOES = 13;
+const KIN = 121, KNEELS = 7, GOES = 24;
+/** He has had his time, or somebody has got out and put a hand on his shoulder. */
+const parted = (c: C) => since(c, 'drive/found') > KNEELS || since(c, 'drive/touched') > 1.2;
+const kinOver = (c: C) => since(c, 'drive/kin') >= 0 && (since(c, 'drive/found') > KNEELS + 2 || since(c, 'drive/touched') > 3 || since(c, 'drive/kin') > GOES);
 export const CARTS = WAY[WAY.length - 1];
 const laneX = (z: number) => { for (let k = 1; k < WAY.length; k++) { const [a, b] = [WAY[k - 1], WAY[k]]; if (z <= b[1]) return a[0] + (b[0] - a[0]) * Math.max(0, (z - a[1]) / (b[1] - a[1])); } return CARTS[0]; };
 const flat = (a: Vec3, b: At) => Math.hypot(a[0] - b[0], a[2] - b[1]);
@@ -152,7 +155,7 @@ function halt(c: C) {
     if (since(c, 'drive/throw') > FLIGHT && mark(c, 'drive/lands')) c.act({ signal: 'stone/hit' });
     face(c, i, car.position[0], car.position[2]);
     v.anim[i] = anim.point;
-  } else if (z > KIN && since(c, 'drive/kin') < GOES) {
+  } else if (z > KIN && !kinOver(c)) {
     if (mark(c, 'drive/kin')) c.act({ signal: 'drive/kin' });
     kin(c, car);
     face(c, i, car.position[0], car.position[2]);
@@ -184,18 +187,20 @@ function step(c: C, i: number, [x, z]: At, speed: number) {
 function kin(c: C, car: { position: Vec3; yaw: number }) {
   const n = c.counters, v = host(c).s.army.view, t = since(c, 'drive/kin');
   if (n['drive/kin/id'] === undefined) {
-    const near = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7).sort((a, b) => flat(car.position, [v.x[a], v.z[a]]) - flat(car.position, [v.x[b], v.z[b]]))[0];
-    if (near === undefined || flat(car.position, [v.x[near], v.z[near]]) > 25) return;
+    // Any of those who stand close by. He may have to push his way through.
+    const all = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17), near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
+    if (near === undefined) return;
     n['drive/kin/id'] = v.id[near];
   }
   const i = v.id.indexOf(n['drive/kin/id']), side = v.x[i] < car.position[0] ? -1 : 1;
   if (i < 0 || host(c).s.army.hp[i] <= 0) return;
   const to: At = [car.position[0] + 1.7 * side * Math.abs(Math.cos(car.yaw)) + Math.sin(car.yaw) * 1.1, car.position[2] - 1.7 * side * Math.sin(car.yaw) * Math.sign(Math.cos(car.yaw)) + Math.cos(car.yaw) * 1.1];
-  if (t > GOES - 3.5) return void step(c, i, [car.position[0] + side * (LANE.half + 0.6), v.z[i]], 1.4);
+  if (parted(c) || t > GOES - 3.5) return void step(c, i, [car.position[0] + side * (LANE.half + 0.6), v.z[i]], 1.4);
   if (!step(c, i, to, 2.4)) return;
   if (mark(c, 'drive/found')) c.act({ signal: 'drive/found' });
   face(c, i, car.position[0], car.position[2]);
-  v.anim[i] = since(c, 'drive/found') > 1 && since(c, 'drive/found') < KNEELS ? anim.pray : anim.idle;
+  if (since(c, 'drive/found') > 1 && living(c).some((p) => p.vehicle === null && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 1.9) && mark(c, 'drive/touched')) c.act({ signal: 'drive/touched' });
+  v.anim[i] = since(c, 'drive/found') > 1 ? anim.pray : anim.idle;
 }
 /** They make room, two by two, as for a coffin. */
 function opens(c: C) {
@@ -203,12 +208,26 @@ function opens(c: C) {
   for (const group of ['front', 'ranks', 'drive/post', 'pondmen', 'street']) for (const i of men(c, group)) {
     if (v.pose[i] === 7) continue;
     const z = v.z[i], off = v.x[i] - laneX(z), far = Math.hypot(v.x[i] - car.position[0], z - car.position[2]);
-    if (group === 'drive/post' || (v.id[i] === c.counters['drive/kin/id'] && since(c, 'drive/kin') < GOES)) continue;
+    if (group === 'drive/post' || (v.id[i] === c.counters['drive/kin/id'] && !kinOver(c))) continue;
     if (z < LANE.from - 8 || z > LANE.to + 20) continue;
     if (v.pose[i] !== 6) pose(g, i, 'spectate');
     a.calm[i] = 1;
-    if (Math.abs(off) < LANE.half && (passed(c) || far > 30)) step(c, i, [laneX(z) + (off < 0 || (off === 0 && i % 2) ? -1 : 1) * (LANE.half + 0.4 + (i % 5) * 0.15), z], 1.5);
-    else if (far < 26) {
+    // Whoever stood in the way steps in between two rows, each into a gap of his own.
+    const at = 'lane/' + v.id[i];
+    if (Math.abs(off) < LANE.half && c.counters[at] === undefined && (passed(c) || far > 30)) {
+      const side = off < 0 || (off === 0 && i % 2) ? -1 : 1;
+      // Taken is where somebody stands who stays there, and where somebody is on his way to.
+      const taken = (x: number, y: number) => { for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0) { const his = 'lane/' + v.id[j], to = c.counters[his]; if (to === undefined ? Math.hypot(v.x[j] - x, v.z[j] - y) < 0.6 : Math.hypot(laneX(c.counters[his + '/z']) + to - x, c.counters[his + '/z'] - y) < 0.6) return true; } return false; };
+      let row = 0;
+      const place = (k: number): At => { const y = z + [0.8, 0.1, -0.6][k % 3]; return [laneX(y) + side * (LANE.half + 0.5 + 0.7 * Math.floor(k / 3)), y]; };
+      while (row < 20 && taken(...place(row))) row++;
+      const [x, y] = place(row);
+      c.counters[at] = x - laneX(y);
+      c.counters[at + '/z'] = y;
+    }
+    const to = c.counters[at];
+    if (to !== undefined && !step(c, i, [laneX(z) + to, c.counters[at + '/z']], 1.5)) continue;
+    if (far < 26) {
       face(c, i, car.position[0], car.position[2]);
       v.anim[i] = far < 8 && passed(c) && i % 3 === 0 ? anim.pray : anim.idle;
     }

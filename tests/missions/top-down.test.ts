@@ -865,7 +865,7 @@ for (const [crew, helps] of [[1, true], [4, false]] as const)
     const from = g.s.time;
     if (helps) { t.wait(2); g.s.used.push('hook'); }
     assert.ok(safe(60, () => has('lift/free')));
-    assert.ok(helps ? g.s.time - from < 30 * 4 : g.s.time - from > 30 * 35, 'after ' + (g.s.time - from) / 30);
+    assert.ok(helps ? g.s.time - from < 30 * 4 : g.s.time - from > 30 * 20, 'after ' + (g.s.time - from) / 30);
     assert.ok(safe(20, () => has('lift/down')));
     assert.ok(!has('lift/heard'));
     assert.equal(worst, 100, 'whoever keeps still is a sack of flour');
