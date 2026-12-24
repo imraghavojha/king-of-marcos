@@ -352,3 +352,44 @@ test('his own machine loses the panels at the same tick', () => {
   assert.ok(g.s.players[0].position[1] < 1.8);
   assert.ok(worst < 0.03, `corrected by ${worst} m`);
 });
+
+/** A road whose end tips down with a truck on it. The cab line leads to the slab line, and that to the lip. */
+const road: CourseDef = {
+  pit: 2,
+  pieces: [
+    { id: 'near', at: [0, 20, 0], blocks: [{ at: [0, -0.5, 15], half: [5, 0.5, 15] }], keys: [] },
+    { id: 'span', at: [0, 20, 0], blocks: [{ at: [0, -0.5, -8], half: [5, 0.5, 8] }], keys: [{ t: 1, turn: [0, -1, 0], ease: 'slam' }], then: { keys: [{ t: 1, turn: [0, -1, 0], move: [0, -15, 0], ease: 'fall' }], cues: [{ t: 1, what: 'break' }] } },
+    { id: 'truck', on: 'span', vehicle: 'truck', aboard: 'cab', at: [0, 0, -9], blocks: [], keys: [{ t: 1.5, move: [0, 0, -1] }] },
+  ],
+  edges: [{ id: 'lip', on: 'near', a: [-4, 0, 0], b: [4, 0, 0], out: [0, -1] }],
+  lines: [
+    { id: 'cab', kind: 'climb', on: 'truck', out: [0, -1], points: [[0, 0.5, 0], [0, 0.5, 2.8]], next: 'slab' },
+    { id: 'slab', kind: 'climb', on: 'span', out: [0, -1], points: [[0, 0.3, -7], [0, 0.3, -2.4]], next: 'lip' },
+  ],
+};
+test('a truck is taken by a piece, tips over with the road, and he climbs out over it, line after line', () => {
+  let taken = 0;
+  const run = online(road, [1.6, 20, 0.5], 420, (t, g) => {
+    const p = g.s.players[0], v = g.s.vehicles[0];
+    if (v.held !== undefined) taken ||= t;
+    if (t < 6) return { buttons: t < 3 ? B.use : 0 };
+    if (p.vehicle !== null) return v.position[2] > -6 ? { moveY: 0.5 } : { buttons: B.crouch };
+    // He is still on the gas when the road goes.
+    if (taken && t < taken + 25) return { moveY: 1 };
+    return p.stunt || p.position[2] < 0 ? { yaw: Math.PI, moveY: 1 } : {};
+  }, { setup: [{ vehicle: 'pickup', at: [0, 20, 0], tag: 'truck' }], objectives: [{ id: 'o', kind: 'survive', seconds: 999, triggers: [{ after: 2, actions: [{ piece: 'span', do: 'start' }, { piece: 'truck', do: 'start' }] }] }] });
+  assert.ok(taken > 0 && run.kinds.has('climb') && run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] > 0, run.me.position.join());
+  const v = run.g.s.vehicles[0], pose = run.g.world.course!.pose(2, run.g.s.time);
+  assert.ok(Math.hypot(...v.position.map((n, i) => n - pose.p[i])) < 1e-6 && v.position[1] < 13, 'the truck hangs where the piece says');
+  // Its own axes: the nose points down.
+  const [x, y, z, w] = v.rotation;
+  assert.ok(Math.abs(2 * (y * z - w * x) * -1 - -Math.sin(1)) < 0.02 || Math.abs(2 * (y * z - w * x) - Math.sin(1)) < 0.02, v.rotation.join());
+  assert.equal(v.occupants.length, 0);
+  // The moment the truck is taken is known to the host alone, and nobody on foot is near it.
+  assert.ok(run.worst < 2.5, `corrected by ${run.worst} m at ${run.worstAt}`);
+  run.g.runtime.act({ piece: 'span', do: 'then' });
+  let broke = false;
+  for (let t = 0; t < 60; t++) broke ||= run.g.tick().events.some((e) => e.type === 'heave' && e.what === 'break' && e.piece === 'span');
+  assert.ok(broke && run.g.world.course!.state.gone.includes(1));
+});

@@ -1,6 +1,7 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
+import { edge } from './bridge.ts';
 
 // Heights: level 1 is 5.12, level 2 is 9.56, level 3 is 14.27. The loop is 13 to 14, the garage 14.05 to 24.91.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
@@ -27,11 +28,12 @@ export const areas = {
   bus: spot([-592.92, 13.4, -44.93], 8),
   queue: spot([-575.6, 13.99, -38.1], 5),
   hook: spot([-597.2, 13.4, -50.8], 2),
-  pin: spot([-604.6, 21.4, -50.7], 1, 3),
-  leg: spot([-603.4, 13.2, -53], 3),
   towerFoot: spot([-603.4, 13.2, -53], 4),
   fall: spot([-609, 12.8, -58.5], 5),
-  bridge: spot([-609.5, 24.91, -42.6], 3),
+  /** Everything under the top deck, once the stairs burn. */
+  below: spot([-607, 15.5, -45], 70, 7),
+  /** The top deck, where the bridge will come down. */
+  deckEdge: polygon([edge(1.5, -1), edge(18, -1), edge(18, -12), edge(1.5, -12)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
   porch: spot([-520, 8.25, 34.2], 7),
   gallery: spot([-552.4, 14.27, 43.11], 8),
   desk: spot([-553.86, 9.56, -1.23]),
@@ -82,10 +84,6 @@ export const groups = {
 export type GroupId = keyof typeof groups;
 export const ids = Object.keys(groups) as GroupId[];
 
-/** The road the siege tower takes, and where it stops: on the loop, just near enough for its bridge to reach the top deck. */
-export const towerWay: Vec3[] = [[-742, 11, -51], [-700, 10, -67], [-660, 10, -88], [-637, 10, -101], [-629, 10, -92], [-616, 12, -75], [-607, 13, -65], [-603.4, 13.2, -53]];
-/** Where its bridge points once it stands: at the garage. */
-export const towerYaw = 2.38;
 
 /** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
 export const busWay: Vec3[] = [

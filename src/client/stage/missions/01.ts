@@ -1,6 +1,6 @@
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, LAMP, LANE, MOUTH } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { court, front4, LAMP, LANE, MOUTH } from '../../../../content/missions/01-quiet-hours/places.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -81,6 +81,9 @@ export const quietHours: Score = (f) => {
         f.light('lotGlow', [3599.6, -28.6, -339.6], 5200 * lit * flicker(2), 38, 0xff7a28, 170);
       }
     }
+    // The shutter goes up, and the light of a staircase falls out under it.
+    const lift = since('quiet', 2.5, 2.4);
+    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), 1500 * (act > 1 ? 1 : lift), 17, 0xffc27a);
     if (wing > 0) {
       f.put('wingFireA', 'blaze', court(-5.4, -11.6, 8.4), { size: 6 * wing });
       f.put('wingFireB', 'blaze', court(4.2, -11.6, 5.2), { size: 7 * wing });

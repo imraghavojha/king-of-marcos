@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { onRoomClock } from '../../server/room-clock.ts';
 import { Room } from '../../server/room.ts';
 import { PROTOCOL, SnapshotDecoder } from '../../src/shared/codec.ts';
-import type { SimEvent } from '../../src/shared/types.ts';
+import type { SimEvent, Snapshot } from '../../src/shared/types.ts';
 import { createHostedSim } from './battle.ts';
 
 // The stage works out how long an act has been going from snapshot.tick and objective.startTick, so both have to be on the
@@ -41,4 +42,17 @@ test('after a checkpoint the players still know how long the act has been going'
   [shown, real1] = age(from);
   assert.equal(tick, 25, 'the checkpoint was loaded');
   assert.equal(shown, real1, `the act is ${real1} ticks old, the players are told ${shown}`);
+});
+test('everything in a snapshot that names a tick moves to the room\'s clock, and the simulation keeps its own', () => {
+  const sim = {
+    tick: 100, objective: { id: 'act', target: null, progress: 0, startTick: 40 }, told: [{ id: 'gate/opens', at: 70 }],
+    phones: [{ id: 1, position: [0, 0, 0], until: 160 }], course: { starts: [0, 90], thens: [0, 95], gone: [], shut: [], sweeps: [{ on: 0, at: 80, radius: 4 }] },
+    players: [{ id: 0, clock: 99, hookedAt: 60 }, { id: 1 }], vehicles: [{ id: 7, clock: 99 }, { id: 8 }],
+  } as unknown as Snapshot, before = structuredClone(sim);
+  const room = onRoomClock(sim, 1100);
+  assert.deepEqual([room.tick, room.objective!.startTick, room.told![0].at, room.phones![0].until], [1100, 1040, 1070, 1160]);
+  // Zero means that it still rests.
+  assert.deepEqual([room.course!.starts, room.course!.thens, room.course!.sweeps[0].at], [[0, 1090], [0, 1095], 1080]);
+  assert.deepEqual([room.players[0].clock, room.players[0].hookedAt, room.players[1].clock, room.vehicles[0].clock, room.vehicles[1].clock], [1099, 1060, undefined, 1099, undefined]);
+  assert.deepEqual(sim, before);
 });

@@ -1,13 +1,14 @@
 // npm run lab -- 01                 Disobedient players on mission 1, in about a minute.
 // npm run lab -- moments 09         Can anybody miss the big moment? See moments.ts. `optics 01` checks the camera this is judged with.
 // npm run lab -- film 01            A film of real play on High. See film.ts. `beside 01` puts it next to references. See beside.ts.
+// npm run lab -- numbers 01         Groups, tactics, lost control, wounds without a tell, ways through, alone and together. See numbers.ts.
 // npm run lab -- judge 01           Everything a critic needs, in one folder with one page. See judge.ts.
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 //   --game 8080       Tests the released game that is served on that port instead of the files as they are now. Its reports keep matching.
 //   --who jumper,runner   --seeds 3   --minutes 3 (of misbehaviour)   --finish 25 (most minutes to finish in, 15 with all)   --budget 330 (seconds)
 // Every failure becomes a report for http://localhost:8080/?lab, and content/missions/<mission>/LAB.md lists them for its author.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,8 +18,8 @@ import type { Job, Result, Who } from './play.ts';
 
 const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = process.env.LAB_PROJECT || HERE;
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
-const TOOLS = ['film', 'optics', 'moments', 'bodies', 'judge'];
-const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = TOOLS.includes(args[0]), LONGEST = 240_000, GRACE = 25_000;
+const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers'];
+const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = PICTURES.includes(args[0]) && !args.includes('--no-film'), LONGEST = 600_000, GRACE = 25_000;
 
 if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
 else if (TOOLS.includes(args[0]) && process.env.LAB_PROJECT) {
@@ -41,6 +42,7 @@ async function frozen(): Promise<number> {
   });
   // A released build is played by its own code and filmed where it is served.
   if (game && SCREEN) rest.push('--port', game);
+  leftovers();
   if (game) return go(readFileSync(join(homedir(), '.cache/kingofmarcos/releases', `${game}.copy`), 'utf8').trim());
   for (let n = 0; ; n++) {
     const copy = mkdtempSync(join(tmpdir(), 'king-of-marcos-lab-'));
@@ -65,6 +67,15 @@ async function frozen(): Promise<number> {
   }
 }
 
+/** Copies of runs that were killed so hard that they could not clean up. The guard removes them once nothing uses them (tools/guard/README.md). */
+function leftovers() {
+  const guard = join(HERE, 'tools/guard/guard.mjs');
+  if (!existsSync(guard)) return;
+  try {
+    for (const name of readdirSync(tmpdir())) if (/^king-of-marcos-(lab|games|frames|page)-/.test(name) && Date.now() - statSync(join(tmpdir(), name)).mtimeMs > 6 * 3_600_000) spawnSync(process.execPath, [guard, 'done', join(tmpdir(), name)], { stdio: 'ignore' });
+  } catch { /* Somebody else was faster. */ }
+}
+
 /** One of three processes. Takes the next game when it is done with the last. */
 async function part(build: string, folder: string) {
   const [{ levelFor }, { run }] = await Promise.all([import('./level.ts'), import('./play.ts')]), levels = new Map<string, Awaited<ReturnType<typeof levelFor>>>();
@@ -80,7 +91,7 @@ async function part(build: string, folder: string) {
 }
 
 interface Broken { job: Job; error: string }
-export interface Summary { build: string; games: number; won: number; doubt: string; /** Games that watched the big moment. */ moments: number; broken: string[]; problems: { rule: string; act: string; what: string; games: number; report?: string }[] }
+export interface Summary { build: string; games: number; won: number; doubt: string; /** Games that watched the big moment. */ moments: number; broken: string[]; problems: { rule: string; act: string; what: string; games: number; report?: string }[]; /** Ways of the disobedient players, x and z twice a second. */ tracks: { act: string; way: [number, number][] }[] }
 
 async function main() {
   const values = new Set(args.flatMap((a, i) => (a.startsWith('--') ? [i, i + 1] : []))), wanted = args.filter((_, i) => !values.has(i));
@@ -204,7 +215,7 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   ];
   if (existsSync(home)) writeFileSync(join(home, 'LAB.md'), list.join('\n'));
   // For judge.ts.
-  if (option('summary', '')) writeFileSync(option('summary', ''), JSON.stringify({ build, games: results.length, won: results.filter((r) => good(r) && !r.job.who.startsWith('moment')).length, doubt, moments: results.filter((r) => r.job.who.startsWith('moment')).length, broken: broken.map((b) => `${b.job.who ?? ''}: ${b.error.split('\n')[0]}`), problems: problems.map(({ rule, act, what, games, report }) => ({ rule, act, what, games, report })) } satisfies Summary));
+  if (option('summary', '')) writeFileSync(option('summary', ''), JSON.stringify({ build, games: results.length, won: results.filter((r) => good(r) && !r.job.who.startsWith('moment')).length, doubt, moments: results.filter((r) => r.job.who.startsWith('moment')).length, broken: broken.map((b) => `${b.job.who ?? ''}: ${b.error.split('\n')[0]}`), problems: problems.map(({ rule, act, what, games, report }) => ({ rule, act, what, games, report })), tracks: results.filter((r) => !r.job.who.startsWith('moment')).flatMap((r) => r.acts.map((a) => ({ act: a.id, way: r.track.slice(Math.floor((a.end - a.ticks) / 15), Math.floor(a.end / 15)) }))) } satisfies Summary));
 
   const count = new Map<string, number>();
   for (const p of problems) count.set(p.rule, (count.get(p.rule) ?? 0) + 1);

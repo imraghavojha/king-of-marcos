@@ -89,11 +89,22 @@ const pane = (center: Vec3, half: Vec3, health: number): Panel => ({
   kind: 'wall', surface: 'metal', build: 'metalDoor', storey: 1, center, half, yaw: FRONT, pitch: 0, health, mass: 140, need: 0, supports: [], outline: null, opening: null,
 });
 export const DOOR = 120001, BOARDS = 120002;
+/** The solid part under the grand steps, forty centimetres below them: strips across, as [from, to, top] in metres east of the middle. */
+const UNDER: [number, number, number][] = [[-6.6, -4.5, 2.4], [-4.5, -3, 1.7], [-3, -1.5, 1.1], [-1.5, 0, 0.5], [0, 1.5, -0.1], [1.5, 3, -0.7], [3, 4.5, -1.3], [4.5, 9, -1.8], [9, 10.5, -2.4], [10.5, 12, -2.9], [12, 13.4, -3.3]];
+const TURN = 0.139;
+const strip = ([from, to, top]: [number, number, number], v = 4.2, wide = 11.4): Panel => {
+  const u = (from + to) / 2;
+  return {
+    ...pane([-379.9 + u * Math.cos(TURN) + v * Math.sin(TURN), (top - 4.6) / 2, 40 - u * Math.sin(TURN) + v * Math.cos(TURN)], [(to - from) / 2 + 0.02, (top + 4.6) / 2, wide], 9000),
+    kind: 'floor', surface: 'concrete', build: 'slab', yaw: TURN,
+  };
+};
 export const structures: CompiledBuilding[] = [
   {
     // Floor 1 leads out under the grand steps, and from there nowhere. The brothers have boarded it up against the cold.
+    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it.
     id: BOARDS, name: 'Boarded front', hero: false, enterable: false, min: [-392, -4, 15], max: [-383, 1, 58],
-    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }],
+    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 10, -2.2], -9.1, 1.95)],
   },
   {
     id: DOOR, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],

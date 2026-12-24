@@ -202,5 +202,22 @@ export function mattersNow(g: Game): Matter[] {
     return !start || age < 0 || age > (piece.keys.at(-1)?.t ?? 0) + 1 || course.state.gone.includes(i) ? [] : [boxOf(course, i, tick, piece.id)];
   });
 }
+/** Ids of all who are drawing back an arm, taking aim, or reaching for somebody. Not `cast`: that only says who may stand near a player. */
+export function raising(g: Game): number[] {
+  const a = g.s.army, v = a.view, out: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.wind[i] || a.press[i] || a.special[i])) out.push(v.id[i]);
+  return out;
+}
+/** What has taken this player's control, in words, or null. After # the id of the man who has him. */
+export function helplessBy(g: Game, i: number): string | null {
+  const p = g.s.players[i], held = g.s.guards[p.id]?.held, c = g.s.controls[p.id];
+  if (p.hooked !== undefined) return `a hook#${p.hooked}`;
+  if (p.netTicks) return 'a net';
+  if (held) return `a grip#${g.s.army.view.id[held - 1]}`;
+  if (p.blindTicks) return 'a blinding light';
+  if (p.floored) return 'knocked down';
+  // A bite or a short pull leaves no mark on the player, only the time from which it may happen again.
+  return c && c.next - g.s.time >= 598 ? 'a bite or a pull' : null;
+}
 /** Has this mission a big moment that can be watched? */
 export const hasMoment = (mission: Mission): boolean => !!bigActs(mission).length || !!mission.course?.pieces?.some((p) => p.keys.length > 0);

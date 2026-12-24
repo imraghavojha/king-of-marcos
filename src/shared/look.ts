@@ -93,6 +93,10 @@ export interface Look {
   /** Football shoulder pads under the top layer. */
   pads: boolean;
   cloak: boolean;
+  /** He wears his contingent's one strong colour. Everybody else is earth, linen and steel. */
+  bright: boolean;
+  /** A wool scarf in the livery, for a bright man with nothing else to show it on. */
+  scarf: boolean;
   arms: ArmArmor;
   hands: HandArmor;
   legs: LegArmor;
@@ -180,8 +184,19 @@ export const HOUSES_OF = Object.fromEntries(CONTINGENTS.map((c) => [c, HOUSES.fl
 
 const SKINS = [0xd9ab8e, 0xcf9d7c, 0xc48f6c, 0xb67f5b, 0x9c6b4a, 0x7d5239, 0x5d3b2a];
 const HAIRS = [0x15110e, 0x2a1c13, 0x46301f, 0x6b4a2c, 0x8f6b41, 0x7a3b1e];
-const LINENS = [0x9c8f76, 0x8a7a60, 0xa79a84, 0x74644e, 0x6a5f55, 0x877f70];
-const LEATHERS = [0x3a2517, 0x51351f, 0x2a1d15, 0x634326, 0x1e1916];
+// From nearly white to nearly black: at five metres men are told apart by light and dark, long before by hue.
+const LINENS = [0xcabf9f, 0xb3a688, 0x9a8c6f, 0x96713a, 0x8d8b84, 0x6b5a42, 0x474039];
+/** What a coat of livery looks like after a winter on the road: bleached, undyed, ochre, grey, brown, dark hide. */
+const FADED = [0xc2b697, 0xa29475, 0x94703a, 0x87857d, 0x64513a, 0x3b322b];
+/** Wool anybody's mother could have woven. Mixed with a contingent's own. */
+const PLAIN_WOOL = [0x9b8f76, 0x8b887f, 0x80613a, 0x5c4c3a];
+/** One strong colour per contingent, each its own hue, so a crowd of two contingents still reads as two. */
+const BRIGHT: Record<Contingent, readonly [field: number, second: number, charge: number]> = {
+  pilgrims: [0xa84a1e, 0xc2b697, 0xd8cdb0], redBoar: [0xa31d16, 0x2a2422, 0xd8cdb0], orsola: [0x24509c, 0xd8cdb0, 0xe0d6bb],
+  guild: [0x4a6a2c, 0xb08430, 0xe0d6bb], lantern: [0x46305f, 0x26242e, 0xd2a03c], household: [0xc98c22, 0xd8cdb0, 0x8f1a18],
+};
+const BRIGHT_UNIT: Partial<Record<UnitId, number>> = { bearer: 1, sergeant: 0.6, knight: 0.32, cavalry: 0.4, hornblower: 0.7, drummer: 0.45, falconer: 0.5 };
+const LEATHERS = [0x3a2517, 0x5b3b22, 0x2a1d15, 0x7a5230, 0x1e1916];
 const HOODIES = [0x55585c, 0x1b1c20, 0x5a1f22, 0x24324a, 0x7a7466, 0x31402f];
 const HORSES = [0x3b2418, 0x53301c, 0x1c1613, 0x6d4a2c, 0x8a8379, 0x2a1c16];
 const DOGS = [0x4a3b2c, 0x1f1b19, 0x6e5d48, 0x574f49];
@@ -189,7 +204,7 @@ const DOGS = [0x4a3b2c, 0x1f1b19, 0x6e5d48, 0x574f49];
 const WOOLS: Record<Contingent, readonly number[]> = {
   pilgrims: [0x6b5a44, 0x7a6850, 0x5d4a34, 0x584038, 0x857660, 0x6a4a35], redBoar: [0x4a1c1a, 0x2a2422, 0x5a2a20, 0x3c2f28, 0x6a4a2a],
   orsola: [0x3a4148, 0x2c3850, 0x6a6d70, 0x4d4a44, 0x53606c], guild: [0x4d4a30, 0x5d4a34, 0x3c3a35, 0x6a563a, 0x43493a],
-  lantern: [0x1c1d26, 0x23222a, 0x15161c, 0x2a2830], household: [0x5a1c20, 0x4a3a2a, 0x6d6450, 0x2f2a28],
+  lantern: [0x2e303c, 0x3b3a42, 0x24252d, 0x4c4a50], household: [0x5a1c20, 0x4a3a2a, 0x6d6450, 0x2f2a28],
 };
 
 /** What each ordinary head was modelled as: age, darkest and lightest skin (index into SKINS), and whether it grows a beard. */
@@ -411,6 +426,24 @@ function blend(a: number, b: number, t: number): number {
   return mix(16) | mix(8) | mix(0);
 }
 
+/** The livery as this man wears it: in full colour, or washed out until only his contingent's tint is left. The device stays readable. */
+function worn(house: House & { contingent: Contingent }, bright: boolean, r: number): House {
+  if (bright) {
+    const [field, second, charge] = BRIGHT[house.contingent];
+    return { ...house, field, second: house.second === house.field ? field : second, charge };
+  }
+  const base = from(FADED, r),
+    // Bleached red is pink, so pale cloth keeps hardly any of it.
+    field = blend(base, house.field, ((base >> 8) & 255) > 120 ? 0.1 : 0.24),
+    light = ((field >> 8) & 255) > 105;
+  return {
+    ...house,
+    field,
+    second: house.second === house.field ? field : blend(light ? 0x6e5c44 : 0xa29475, house.second, 0.3),
+    charge: blend(light ? 0x3a2c22 : 0xc2b697, house.charge, 0.25),
+  };
+}
+
 export function lookOf(unit: UnitId | number, seed: number): Look {
   const name = typeof unit === 'number' ? UNITS[unit] : unit;
   const kit = KITS[name];
@@ -472,8 +505,10 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
   const [tall, wide] = kit.size ?? [0, 0];
   let pack = kit.pack ? pick(kit.pack, r(50)) : 'none';
   if (footman && pack === 'none' && habit.pack && held !== 'banner' && r(61) < habit.chance) pack = pick(habit.pack, r(62));
+  const bright = r(70) < (BRIGHT_UNIT[name] ?? 0.24),
+    cloth = over === 'hoodie' ? from(HOODIES, r(28)) : from(LINENS, r(28));
   const look: Look = {
-    unit: name, boss: null, contingent: house.contingent, stage, houseIndex, house,
+    unit: name, boss: null, contingent: house.contingent, stage, houseIndex, house: worn(house, bright, r(71)), bright, scarf: false,
     helmet, crest: crested ? pick(CREST_FOR[house.contingent], r(51)) : 'none', body, over, pads,
     arms: harness ?? (kit.arms ? pick(kit.arms, r(4)) : ARMS_FOR[body]), legs, shield, held,
     aventail: (METAL_HATS.has(helmet) && helmet !== 'skullcap') && (body === 'mail' || body === 'coatOfPlates' || body === 'plate'),
@@ -493,8 +528,8 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     scar: r(59) < 0.22 ? 1 + Math.floor(r(60) * 4) : 0,
     skin: blend(SKINS[Math.floor(skinTone)], SKINS[Math.min(SKINS.length - 1, Math.floor(skinTone) + 1)], skinTone % 1),
     hair: blend(from(HAIRS, skinTone > 1.8 ? r(27) * 0.34 : r(27)), 0x9a958c, grey),
-    cloth: over === 'hoodie' ? from(HOODIES, r(28)) : from(LINENS, r(28)),
-    under: from(WOOLS[house.contingent], r(29)),
+    cloth,
+    under: r(72) < 0.4 ? from(PLAIN_WOOL, r(73)) : from(WOOLS[house.contingent], r(29)),
     // A surgeon works in canvas, not hide, and it shows.
     leather: name === 'surgeon' ? 0xb3a68c : from(LEATHERS, r(30)),
     dirt: clamp01(0.25 + r(31) * 0.4 + rough + stage * 0.07),
@@ -505,11 +540,14 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     dog: name === 'dog' ? { coat: from(DOGS, r(37)), collar: pick([['spiked', 5], ['coat', 3], ['none', 2]] as const, r(38)) } : null,
   };
 
+  // His colour has to be somewhere. A coat, a cloak or a painted shield will do, otherwise he ties it round his neck.
+  look.scarf = bright && rank && over !== 'surcoat' && over !== 'tabard' && over !== 'scapular' && over !== 'hoodie' && !look.cloak && body !== 'coatOfPlates' && helmet !== 'hood';
+
   if (name === 'boss') {
     const index = (seed & 1023) % BOSSES.length;
     const boss = BOSSES[index];
     Object.assign(look, {
-      crest: 'none', shield: 'none', pads: false, cloak: false, sidearm: 'none', pack: 'none', pouches: 0, beltLamp: false, limp: 0, scar: 0, dirt: 0.25, wear: 0.3, rust: 0.05, tear: 0.05,
+      bright: false, scarf: false, crest: 'none', shield: 'none', pads: false, cloak: false, sidearm: 'none', pack: 'none', pouches: 0, beltLamp: false, limp: 0, scar: 0, dirt: 0.25, wear: 0.3, rust: 0.05, tear: 0.05,
     }, BOSS_KITS[boss], { boss, head: HEADS + index });
     const [skin, hair] = BOSS_COLOURS[boss];
     look.skin = skin;

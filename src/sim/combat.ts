@@ -9,6 +9,7 @@ import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, t
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
 import { spare } from './pressure.ts';
+import { MAIL, strength, wears } from './armour.ts';
 import { kickAway } from './kick.ts';
 import { jolt } from './burden.ts';
 import { landed } from './toss.ts';
@@ -32,6 +33,8 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     if (car.health === 0) exit(g, p);
     else if (!pierce && car.kind !== 'horse' && car.kind !== 'dirtBike') return;
   }
+  // Whoever hangs from a wall cannot step aside. Bolts frighten him there more than they hurt.
+  if (soft && p.stunt && p.stunt.kind !== 'skid') amount *= 0.35;
   if (soft) amount = spare(g, p, Math.ceil(amount));
   if (amount <= 0) return;
   amount = Math.min(p.health, Math.ceil(amount));
@@ -180,15 +183,13 @@ function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: numbe
     if (pen <= 0) return -1;
   }
   const visor = part === 'head' && h < 1.68 && facing > 0.55;
-  const plate = (u === U.knight || u === U.boss || u === U.cavalry) && part === 'torso' && h > 0.86;
-  const helmet = v.flags[i] & 2 && part === 'head' && !visor;
-  const mail = part === 'torso' && (u === U.manAtArms || u === U.sergeant);
-  if (!plate && !helmet && !mail) return pen;
+  const worn = visor ? 0 : wears(g.s.army.armour[i], part, h);
+  if (!worn) return pen;
   const angle = Math.abs(facing);
-  const resistance = (mail ? 0.48 : 1.25) / Math.max(0.19, angle);
+  const resistance = strength(worn, part) / Math.max(0.19, angle);
   g.events.push({
     type: 'impact',
-    surface: mail ? 'mail' : 'plate',
+    surface: worn === MAIL ? 'mail' : 'plate',
     position: point,
     normal: [-Math.sin(yaw), 0, -Math.cos(yaw)],
     energy: damage,

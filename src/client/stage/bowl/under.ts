@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
-import { environment, nits, render, softEdge, surface, surfaceNoise, type LocalLight } from '../../render/api.ts';
+import { nits, render, softEdge, surface, surfaceNoise, type LocalLight } from '../../render/api.ts';
 import { PROBE_HEADER, PROBE_MAGIC } from '../../render/probes.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { frame } from '../../render/uniforms.ts';
@@ -20,12 +20,15 @@ function dark(middle: Vec3, hx: number, hz: number): ArrayBuffer {
   [middle[0] - hx, middle[1] - 0.8, middle[2] - hz, step, step, step].forEach((v, i) => head.setFloat32(20 + i * 4, v, true));
   return bytes;
 }
+/** What is left of the soft lamp beside the lens under the stand. An odd number, so that it is known as ours. */
+const DIM = 0.1001;
 interface Shaft { light: LocalLight; candela: number; kind: 'mouth' | 'bars' | 'seat' }
 
 /** Under the stand there is no light of its own. All of it comes in from above and outside, through gaps. */
 export class Under {
   private readonly earth: T.Mesh; private readonly lawn: T.Object3D[] = []; private readonly ctx: ClientContext; private stamp = 0; private looked = 0;
   private readonly shafts: Shaft[] = []; private readonly mesh: T.Mesh; private readonly power = uniform(0) as Node; private readonly seats = uniform(1) as Node;
+  private dimmed = false;
   /** The camera is under the seats. */
   roofed = false;
   constructor(ctx: ClientContext) {
@@ -90,7 +93,9 @@ export class Under {
     this.roofed = roofed;
     this.mow(ex > -83 && ex < 80 && ez > -76 && ez < 140, f.t);
     // The renderer keeps a soft lamp beside the lens. Down here it would show every block of every wall.
-    environment.fill.value = roofed ? 0.1 : 0.4;
+    // A film scene or a slow walk may have its own idea of it. Theirs comes first, and only ours is ever taken back.
+    if (roofed && render.fill === null) { render.fill = DIM; this.dimmed = true; }
+    else if (!roofed && this.dimmed) this.undim();
     const at = bowl(56, 26), near = Math.hypot(eye.x - at[0], eye.z - at[2]) < 48, dark = f.has('stadium/dark');
     // The feet shut the light off as they come down.
     const beat = Math.exp(-6 * ((f.t * 1.7) % 1)), stamp = f.has('evening/breaks') ? 1 : 1 - 0.55 * beat, shut = f.active('mouth');
@@ -106,5 +111,6 @@ export class Under {
     this.power.value = shut ? 1 : Math.max(0, 1 - f.age('mouth/opens') * 2); this.seats.value = stamp;
     for (const s of this.shafts) s.light.candela = !near || dark ? 0 : s.kind === 'mouth' ? s.candela * (shut ? 1 : 0.35 * clamp(1.5 - f.age('mouth/opens') / 8)) : s.kind === 'bars' ? s.candela * (0.75 + 0.25 * stamp) : s.candela * stamp;
   }
-  dispose() { environment.fill.value = 0.65; for (let k = 0; k < 3; k++) render.probes.remove('under/' + k); this.earth.removeFromParent(); this.earth.geometry.dispose(); (this.earth.material as T.Material).dispose(); this.mesh.removeFromParent(); this.mesh.geometry.dispose(); for (const s of this.shafts) s.light.remove(); }
+  private undim() { if (render.fill === DIM) render.fill = null; this.dimmed = false; }
+  dispose() { this.undim(); for (let k = 0; k < 3; k++) render.probes.remove('under/' + k); this.earth.removeFromParent(); this.earth.geometry.dispose(); (this.earth.material as T.Material).dispose(); this.mesh.removeFromParent(); this.mesh.geometry.dispose(); for (const s of this.shafts) s.light.remove(); }
 }

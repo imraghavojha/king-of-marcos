@@ -3,19 +3,23 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
+import { mayControl, reach, spared } from './control.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
 // the way out, shove, grab and shout.
 
-/** melee and ranged: men winding up at one player at once. gap and shots: ticks between two starts. */
+/** melee and ranged: men winding up at one player at once. gap and shots: ticks between two starts.
+ * tell: how long every warning lasts. The same wounds on every level: hard asks for better decisions, it does not hit harder. */
 export const RULES = {
-  easy: { melee: 1, ranged: 1, perSecond: 30, gap: 38, shots: 110 },
-  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70 },
-  hard: { melee: 3, ranged: 1, perSecond: 65, gap: 16, shots: 42 },
+  easy: { melee: 1, ranged: 1, perSecond: 45, gap: 38, shots: 110, tell: 1.4 },
+  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70, tell: 1 },
+  hard: { melee: 3, ranged: 1, perSecond: 45, gap: 16, shots: 42, tell: 0.7 },
 } as const;
 export type Difficulty = keyof typeof RULES;
 export const rules = (g: Game) => RULES[g.s.difficulty];
+/** A warning of this many ticks on this level. Never under 0.35 s. */
+export const warned = (g: Game, ticks: number) => Math.max(11, Math.round(ticks * rules(g).tell));
 
 export interface Guard {
   /** Tick and amount of every counted wound of the last second. */
@@ -260,15 +264,16 @@ export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
   if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
   const m = guardOf(g, p);
   let kind = 0;
-  if (s.time >= m.grab && !m.held && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
+  if (s.time >= m.grab && !m.held && mayControl(g, p, i) && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
     kind = GRAB;
     m.grab = s.time + 120;
-  } else if (s.time >= m.shove && (b.shield[i] || b.look[i] % 3 === 0)) {
+  } else if (s.time >= m.shove && !spared(g, p, i) && (b.shield[i] || b.look[i] % 3 === 0)) {
     kind = SHOVE;
     m.shove = s.time + 48;
   }
   if (!kind || g.world.covered(b.x[i], b.y[i] + 1, b.z[i], p.position[0], p.position[1] + 1, p.position[2])) return false;
-  a.press[i] = TELL;
+  a.press[i] = warned(g, TELL);
+  if (kind === GRAB) reach(g, p, i, a.press[i]);
   a.pressKind[i] = kind;
   a.target[i] = p.id;
   return true;
@@ -306,7 +311,7 @@ export function pressing(g: Game, i: number) {
   }
   if (!a.press[i]) return false;
   b.anim[i] = grab ? A.cheer : b.shield[i] ? A.shieldWall : A.thrust;
-  b.phase[i] = 1 - a.press[i] / TELL;
+  b.phase[i] = 1 - a.press[i] / warned(g, TELL);
   if (--a.press[i]) return true;
   a.delay[i] = 26 + (b.look[i] % 20);
   if (d > (grab ? 1.6 : 2.15) || p.stance === 'dive' || Math.abs(b.y[i] - p.position[1]) > 1) {
