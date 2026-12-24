@@ -1,57 +1,23 @@
 diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
-index d2d1d02..c28bc8f 100644
+index 99f05dd..0a45503 100644
 --- a/content/missions/SIGNALS.md
 +++ b/content/missions/SIGNALS.md
-@@ -100,6 +100,7 @@ Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it
+@@ -99,6 +99,7 @@ Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it
+ | cobbler/divert | The cobbler sends them the wrong way. |
  | meal/load | Her van drives off. |
  | camp/silence | Nobody is there any more. |
++| horn | One horn, five seconds into the silence. A second later the riders stand around the camp. |
  | film/caught | The net. The players cannot act from here on. |
-+| horn | A horn, five seconds into the act. |
  
  ## 04 · Gladiator
- 
-@@ -238,6 +239,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+@@ -239,6 +240,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
  | break/left | It was somebody walking out. |
  | break/mast | It was the mast. |
  | break/clock | It was midnight, with nobody having won. |
-+| mouth | The planks and the bedsheet across the tunnel, to be shoved from inside. |
-+| grilleA | The wheel of the north-east grille. Seven seconds of work. |
-+| grilleB | The wheel of the south-east one. |
-+| grilleS | The wheel of the south one. |
++| mouth | Boards and a bedsheet across the mouth of the tunnel. They shake while somebody shoves, and fall when it opens. |
++| grilleA | The rolling grille of the west gate, half up while somebody works it. |
++| grilleB | The rolling grille beside the tunnel mouth. |
++| grilleS | The rolling grille of the south gate. |
  
  ## 05 · Still Water
  
-@@ -685,6 +690,33 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
- | door/lamp | The lamp at McCoy is on. |
- | aim | Never seen. Where the barrel points. |
- 
-+## 15 · Open Gym
-+
-+Acts: stable, stampede, field, officers, ridge. Where each of the 44 horses is follows from `herd.ts` and the seconds since `herd/go`.
-+
-+| Signal or prop | What the player sees |
-+|---|---|
-+| film/broom | The opening: a groom sweeps the courts. |
-+| gateFront | The front doors of the gym. |
-+| gateCourt | The thin door from the courts to the arcade. |
-+| gateEast | The door to the yard in the east. |
-+| gate/front | The front doors come down. |
-+| gate/court | The door to the arcade comes down. |
-+| gate/east | The east door comes down. |
-+| alarm | The fire alarm in the hall. |
-+| board | The scoreboard. Its horn goes off when it is shot. |
-+| board/horn | Alarm or scoreboard: one long, loud note. |
-+| herd/hush | Two seconds in which nothing moves. |
-+| herd/go | The herd breaks loose. |
-+| herd/front | It takes the front doors, and later runs through the line on the field. |
-+| herd/court | It takes the door to the arcade. |
-+| herd/east | It takes the door to the yard. |
-+| line/horn | A trumpet from the row of riders at the far end of the field. |
-+| line/charge | They come. |
-+| rope | The rope at the foot of the flagpole. |
-+| rope/cut | It is cut. |
-+| banner/down | The war banner falls, and everybody around it runs. |
-+
- ## 16-first-day · First Day
- 
- Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.

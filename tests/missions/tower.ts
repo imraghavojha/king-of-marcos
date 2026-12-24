@@ -1,0 +1,123 @@
+// What the tests of 09-top-down share.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import mission from '../../content/missions/09-top-down/index.ts';
+import { building, floorOf } from '../../content/missions/09-top-down/places.ts';
+import { INDEX_PATH } from '../../src/shared/city-load.ts';
+import { Button } from '../../src/shared/types.ts';
+import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
+import type { Mission } from '../../src/sim/mission.ts';
+import { Game } from '../../src/sim/index.ts';
+
+export const M = mission as unknown as Mission;
+/** Without the built city there is no tower. */
+export const built = { skip: !existsSync('assets/built/' + INDEX_PATH) };
+const cast = ['raghav', 'aadin', 'dhruv', 'mohit'] as const;
+export const member = (i: number) => ({ id: i + 1, name: 'p' + (i + 1), character: cast[i] });
+
+/** The real tower with some people in it. `keep` leaves the army alone, otherwise nobody disturbs the measurement. */
+export async function tower(crew = 1, seed = 5) {
+  const { levelFor } = await import('../../tools/lab/level.ts');
+  const g = new Game({ mission: M.id, seed, players: Array.from({ length: crew }, (_, i) => member(i)) } as never, (await levelFor(M.id))() as never);
+  const heard: string[] = [];
+  const act = () => M.acts![g.s.step]?.id ?? 'end';
+  const put = (p: PlayerState, at: Vec3) => {
+    p.position = [...at];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    delete g.s.counters['air/' + p.id];
+  };
+  const step = (drive?: (p: PlayerState, i: number) => { yaw?: number; walk?: number; buttons?: number }, safe = true) => {
+    g.s.players.forEach((p, i) => {
+      if (safe && p.health > 0) p.health = 100;
+      const d = drive?.(p, i) ?? {};
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: d.walk ?? 0, yaw: d.yaw ?? 0, pitch: 0, weaponSlot: 0, buttons: d.buttons ?? 0 });
+    });
+    const { events } = g.tick();
+    for (const e of events) if (e.type === 'mission' && e.phase) heard.push(String((e as { signal?: string }).signal ?? e.phase));
+    return events;
+  };
+  /** For measuring the building alone: nobody pushes, drags or shoots. */
+  const calm = (seconds: number) => {
+    for (let t = 0; t < seconds * 30; t++) {
+      if (t % 15 === 0) g.s.army.hp.fill(0);
+      step();
+    }
+  };
+  const wait = (seconds: number, drive?: Parameters<typeof step>[0]) => { for (let t = 0; t < seconds * 30; t++) step(drive); };
+  const men = (group: string) => {
+    const a = g.s.army, code = a.groups.indexOf(group);
+    let up = 0;
+    for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0 && a.view.pose[i] !== 7) up++;
+    return up;
+  };
+  return { g, heard, act, put, step, wait, calm, men };
+}
+export type Tower = Awaited<ReturnType<typeof tower>>;
+export const toward = (p: PlayerState, [x, , z]: Vec3) => Math.atan2(p.position[0] - x, p.position[2] - z);
+export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** Walks a line of points with real legs, over whatever can be vaulted. */
+export function walk(t: Tower, points: Vec3[], seconds = 40) {
+  const p = t.g.s.players[0];
+  let n = 0, stuck = 0, last: Vec3 = [...p.position];
+  for (let k = 0; k < seconds * 30 && n < points.length; k++) {
+    t.step(() => ({ yaw: toward(p, points[n]), walk: 1, buttons: Button.sprint | (stuck > 10 && k % 8 < 2 ? Button.jump : 0) }));
+    if (k % 6 === 0) {
+      stuck = flat(p.position, last) < 0.3 ? stuck + 6 : 0;
+      last = [...p.position];
+    }
+    if (flat(p.position, points[n]) < 1.2) n++;
+  }
+  return n === points.length;
+}
+
+/** Which floor under somebody's feet went in this tick. The piece that tips is a floor too. */
+export function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
+  const base = g.world.panelBase(building)!, out: string[] = [];
+  for (const e of events) {
+    if (e.type !== 'collapse' || e.building !== building) continue;
+    for (const id of e.panels) {
+      const { panel: q } = g.world.boxes[base + id];
+      if (q.kind !== 'floor' && q.kind !== 'roof') continue;
+      g.s.players.forEach((p, i) => {
+        const [x, y, z] = before[i], c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = x - q.center[0], dz = z - q.center[2];
+        if ((p.health > 0 || p.stance === 'downed') && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
+      });
+    }
+  }
+  return out;
+}
+
+export const played = (crew: number, seed: number) =>
+  test(`${crew} who play it: no floor falls while somebody alive is on it, and it ends`, built, async () => {
+    const t = await tower(crew, seed), { seeker } = await import('../../tools/lab/players.ts');
+    const { g } = t, bots = g.s.players.map((_, i) => seeker(g, seed * 10 + i));
+    const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts');
+    const { topDown } = await import('../../src/client/stage/missions/09.ts'), stage = new Timeline(), odd = new Set<string>();
+    let snap = g.tick().snapshot, falls = 0, seen: SimEvent[] = [];
+    for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
+      const tilting = g.s.counters['tilt/go'] !== undefined && g.s.counters['tilt/rest'] === undefined;
+      const before = g.s.players.map((p) => [...p.position] as Vec3);
+      g.s.players.forEach((p, i) => g.input(p.id, { ...bots[i].play(snap, i), seq: k + 2 }));
+      const out = g.tick();
+      snap = out.snapshot;
+      falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
+      if (!tilting) assert.deepEqual(fellUnder(g, out.events, before), []);
+      // The staging sees the same game: everything somewhere, and nothing there twice.
+      seen.push(...out.events);
+      if (k % 6) continue;
+      const f = stage.read(g.mission, snap, seen), keys = new Set<string>();
+      seen = [];
+      common(f, null, 1);
+      topDown(f);
+      for (const q of f.notes) {
+        if (![...q.position, q.yaw ?? 0, q.pitch ?? 0, q.roll ?? 0, q.size ?? 1].every(Number.isFinite)) odd.add('nowhere: ' + q.key);
+        if (keys.has(q.key)) odd.add('twice: ' + q.key);
+        keys.add(q.key);
+      }
+    }
+    assert.deepEqual([...odd], []);
+    assert.equal(t.act(), 'end');
+    assert.ok(falls >= 7, falls + ' falls');
+  });
