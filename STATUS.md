@@ -1,17 +1,17 @@
-state: done
-step: the stairs that were allowed are built, played and proven. Two more wait for a yes to one floor piece each (Needs 1), the light waits for pictures
+state: working
+step: all stairs and the door are built and played; the comparison of missions 12 and 16 is running
 Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. No new branch name was given, so it stays here.
 
 - **quad-lampasas: ready.** The lost property of the whole campus.
 - **quad-taylor-murphy: ready.** The long reading room through the centuries.
 - **quad-trauth-huffman: ready.** The army counts over the arch.
 
-- **Stairs, allowed on 24 December: built.** Lampasas from the plaza floor down. Trauth-Huffman from the waiting hall up to 14.8 m, and from there over the arch. **Two are not open, because the holes I had named were not enough**, see Needs 1.
+- **Stairs and a door, allowed on 24 December: all built.** Lampasas from the plaza floor down and up. Trauth-Huffman from the waiting hall up to 14.8 m, through a real door and the drill hall over the arch, and from the bunks down to the count.
 
 ## Take over
 - `tools/city/heroes/quad-lampasas/`, `quad-taylor-murphy/`, `quad-trauth-huffman/`: new `rooms.py`, `kept.json`, `places.test.ts`; changed `model.py` (one call; in Taylor-Murphy also globes instead of office lamps, no whiteboards, no rows of chairs), `hero.json` (`clear`, and `cuts` in Lampasas and Trauth-Huffman), `NOTES.md`, `PLACES.md`, `lights.json`. `model.glb` has to be built again.
 - `tools/city/heroes/old-main/`: new `things.py` (furniture and lamps the three houses share), `keep.ts` (the proof), `wayin.ts`. `props.py`: writing that lies flat was mirrored and is not any more. From the first task and not in `build` yet: `hole.ts`, longer `NOTES.md` and `PLACES.md`.
-- For the stairs: `cut.json` (what may be cut, and what is only asked for) and `kept-rooms.json` (the state just before) in `quad-lampasas/` and `quad-trauth-huffman/`; `carve`, `doorway`, `last` in `old-main/things.py`; `keep.ts` checks both records. **The numbers of all old panels are the same; new ones follow at the end** (Lampasas 611 to 619, Trauth-Huffman 2167 to 2245).
+- For the stairs: `cut.json` (what may be cut) and two more records, `kept-rooms.json` (before any stair) and `kept-stairs.json` (what is in `build` today), in `quad-lampasas/` and `quad-trauth-huffman/`; `carve`, `doorway`, `door_in`, `last` in `old-main/things.py`. **The numbers of all old panels are the same, those of the first stairs included.** New: Lampasas 620 to 623, Trauth-Huffman 2246 to 2252.
 - Two things in the order could not be done as written:
   - "Brick, windows without coloured curtains and `clear` for trees **as I wrote before**": that earlier text is not in this session and not in the repository. Taken to mean: brick shows on the room side of outer walls, no curtains anywhere, and `clear` outlines in `hero.json`.
   - Lampasas and Trauth-Huffman were shells without any room, stair or door. The rooms are new. Doors to the outside were not added; the stairs came later, when they were allowed.
@@ -19,20 +19,19 @@ Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, 
 ## Tested
 The stairs:
 
-- **`places.test.ts`: 13 of 13 in Lampasas and in Trauth-Huffman**, against two records: `kept.json` (before the rooms) and `kept-rooms.json` (just before the stairs). All 611 and 2,167 panels keep number and name. All but the 4 and 6 in `cut.json` also keep shape, material and what carries them. Those 4 and 6 lost their hole or door and nothing else, measured in square metres. Outside, glass, far model, places, sets, circuits and the ground outdoors: unchanged. Taylor-Murphy 7 of 7, Old Main 5 of 5.
-- The test found a side effect: twelve neighbours of the cut in Lampasas would have leaned on other panels, and so fallen differently. They are held to the old ones.
-- `old-main/wayin.ts`, with the game's own movement and guns: 17 of 17. New: Lampasas down and up again; Trauth-Huffman over all three storeys and back; from the waiting hall through the thin wall and the window to the bunks over the arch.
-- Flood: the stairs and all landings are reached. Not reached: what lies behind whole glass or drywall, and the rooms of Needs 1.
-- Missions 12 and 16 in the lab, 23 games each, on today's `build` without and with the stairs: the same players finish, with the same findings; in mission 16 line for line. In both, `trespasser` finishes one of two games of mission 16, and `jumper` and `wanderer` one of two of mission 12. Shown on the city data of this machine, which is older than today's `build`.
-- 228 tests of the missions and the city: 217 pass, 6 fail, 5 are skipped, name by name the same without and with the stairs. One of the six, `hero.test.ts`, fails here because its example model needs Blender, which this machine lacks. So it has shown nothing.
-- Triangles inside: 63,148 and 93,027 of 120,000.
+- **`places.test.ts`: 18 of 18 in Lampasas and in Trauth-Huffman**, against three records: before the rooms, before any stair, and as they are in `build` today. All 620 and 2,246 panels of `build` keep number and name. All but the 5 and 8 in `cut.json` also keep shape, material and what carries them. Those lost their hole or door and nothing else, measured in square metres; the partition `u2.w.6` keeps its size and place and has an opening. Outside, glass, far model, places, sets, circuits and the ground outdoors: unchanged. Taylor-Murphy 7 of 7, Old Main 5 of 5.
+- The test found side effects and they are gone: 16 neighbours of the cuts in Lampasas and one in Trauth-Huffman would have leaned on other panels and so fallen differently. They are held to the old ones.
+- `old-main/wayin.ts`, with the game's own movement and guns: 19 of 19. Lampasas down and up again, and up to the portraits and down; Trauth-Huffman over all three storeys and back, through the door both ways, through the broken window to the bunks, and from there to the count and back. Old Main's own 15 routes pass.
+- Flood: the whole upper floor of Lampasas is reached. In Trauth-Huffman the flood stops at whole glass, so it does not reach the rooms over the arch; `wayin.ts` breaks the glass and does.
+LABLINE
+- Triangles inside: 64,270 and 93,941 of 120,000.
 
 Before the stairs, for all three houses:
 
 - **Nothing has moved.** `places.test.ts` in each of the three folders, 7 of 7 each; the record was written before the first change. Panels (636, 1,813 and 479) keep number, name, shape, material, set and what carries them. Outside, glass and far model: not one triangle changed. Places, sets, circuits, doorways and the ground outdoors are the same. Checked a second time in the compiled city: every old panel is identical. `old-main/places.test.ts`: 5 of 5, and Old Main is identical in the compiled city.
 - Budget, triangles inside: Lampasas 60,992, Taylor-Murphy 83,330, Trauth-Huffman 84,967 (120,000 allowed). Panels 611, 692, 2,167 (3,000 allowed).
 - `old-main/wayin.ts`, the game's own movement and pistol: 14 of 14. Through a broken arch into Lampasas, behind its counter and into its west part; through a broken window into the long exam and into advising; from both wings into the room over the arch at 15.7 m. Shut while the glass is whole.
-- Flood `--ways`. Taylor-Murphy: every place reached, 75,402 standing places. Lampasas and Trauth-Huffman: every place on the same side of the glass as the start. The upper floor of Lampasas and the lower room over the arch cannot be reached, see Needs 1.
+- Flood `--ways`. Taylor-Murphy: every place reached, 75,402 standing places. Lampasas and Trauth-Huffman: every place on the same side of the glass as the start. The upper floor of Lampasas and the lower room over the arch could not be reached then.
 - `quad-kit/walk.ts old-main`: 15 of 15 before and after. It has to be started where `assets/built` is the current game.
 - `quad-kit/leaks.ts`, sky seen from inside: Lampasas 4 of 288,000 rays, Trauth-Huffman none from a room, Taylor-Murphy 177 of 456,000, the largest groups from its open court.
 - Tests that touch the city and the missions: 217, of which 197 pass, 17 fail, 3 are skipped. Name by name the same before and after.
@@ -68,7 +67,10 @@ World metres. Hour 7.9, clear, 31 December, power on, unless the row says otherw
 | N20 lampasas: the stair from its foot | -47.9, -2.8, 35.1 | -50.1, -2.5, 29.8 | Too dark under the floor? |
 | N21 trauth-huffman: waiting hall with the stair | -355.8, -3.7, 143.4 | -359.7, -3.0, 134.4 | No window near: do two lamps carry the hall? |
 | N22 trauth-huffman: second landing, the boots | -355.4, 5.7, 140.8 | -363.1, 4.9, 134.9 | Funny, or only untidy? |
-| N23 trauth-huffman: the drawn door | -358.0, 10.6, 138.5 | -354.9, 9.9, 138.0 | Does one understand that this wall gives way? |
+| N23 trauth-huffman: the door that was ordered in 1987 | -358.0, 10.6, 138.5 | -354.9, 9.9, 138.0 | Does it lead one on to the arch? |
+| N24 lampasas: the stair up, in the corridor of coats | -52.4, 0.8, 16.4 | -48.4, 1.4, 13.6 | Does one see from the room of the menders that it goes up? |
+| N25 lampasas: its head among the portraits | -43.6, 4.9, 14.9 | -47.8, 3.4, 13.9 |  |
+| N26 trauth-huffman: the count from the foot of the stair | -332.7, 8.0, 146.2 | -330.2, 8.1, 142.2 | Does the stair hide the tally? |
 
 Still open from Old Main (rows 17 and 18: hour 9.5, `court` and `occupation` hidden, `after` shown):
 
@@ -94,14 +96,11 @@ Still open from Old Main (rows 17 and 18: hour 9.5, `court` and `occupation` hid
 | 18 west foyer, set `after` | -27.8, 1.7, -7.0 | -23.9, 0.7, -7.9 | Two rolled banners, a broom, a sheet on the wall. |
 
 ## Needs from others
-1. **One floor piece in each house, for a yes or a no.** Both stairs are written and tested in a private copy (13 of 13 checks, all ways played). To build one, move its entry in `cut.json` from `asked` to `panels`.
-   - Lampasas, up to the orchestra, the quilt and the watcher: `A.f3.8`. I had named block C for this; its roof is too low.
-   - Trauth-Huffman, from the bunks down to the count: `U.f1.4`. I had not said that the lower room needs a hole of its own.
-   - If wanted, also a real door in the partition `u2.w.6`. Until then the player shoots through it. A door is drawn on it.
-2. Mission 16: soldiers may stand in the rooms over the arch now. Places in `quad-trauth-huffman/PLACES.md`, windows in its `NOTES.md`. No mission file was touched.
-3. New light circuits: `lampasas0`, `lampasas1`, `trauth0` (over the arch), `trauth1` (ground floor), `trauth2` to `trauth4` (above). They follow the power like all others.
-4. Done in `build`, seen in the code: the lamps of a set follow the set, and `after` in Old Main is hidden (`src/sim/hero-sets.ts`).
-5. Mission 16, where the class begins: hide `court` and `occupation` and show `after` in Old Main. I found no line in `content/missions/16-first-day` that shows `after` yet.
+1. Mission 16: soldiers may stand in the rooms over the arch now. Places in `quad-trauth-huffman/PLACES.md`, windows in its `NOTES.md`. No mission file was touched.
+2. New light circuits: `lampasas0`, `lampasas1`, `trauth0` (over the arch), `trauth1` (ground floor), `trauth2` to `trauth4` (above). They follow the power like all others.
+3. Done in `build`, seen in the code: the lamps of a set follow the set, and `after` in Old Main is hidden (`src/sim/hero-sets.ts`).
+4. Mission 16, where the class begins: hide `court` and `occupation` and show `after` in Old Main. I found no line in `content/missions/16-first-day` that shows `after` yet.
+
 ## Open
 - Trauth-Huffman is not dressed on every floor; it has nine floors in two wings and a bridge. Dressed: both rooms over the arch, the rooms beside them, the whole ground floor, two rooms at the east end below. Apart from the halls round the stair, the storeys at 5.4 and 10.0 m have lamps, one long wall and things on the sills. They are for the eye from the road.
 - The stage check says "54 panels still stand with the ground storey gone" for Trauth-Huffman: partitions and the foot of the stair on the ground slab, which rests on earth. 47 before the stair.
