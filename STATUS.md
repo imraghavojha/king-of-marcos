@@ -3,6 +3,14 @@ step: The deaf guard once more, commit 34f9499a, 32 of 32 games
 
 <!-- unrest2 -->
 ## The deaf guard once more, missions 14 and 1: without > with the repair (32 of 32 games)
+**The bar is met.** Mission 14 alone: 2.01 > 1.30, under 3. All 32 games reach the end, on both sides, so there is no act and no reason to name.
+
+- **Mission 1, `armed`, with four:** not harder in these six seeds, but easier: 11 falls > 1. In the whole mission 1.09 > 0.80. `drive` is about the same (11 > 13).
+- **Mission 14 with four gets harder.** That is not in the bar, but it should be known: 1.37 > 3.16, higher in all four seeds. So I played seeds 5 to 8 as well (`unrest2-without-14-four-more.jsonl`, `unrest2-with-14-four-more.jsonl`). Over all eight: **1.87 > 2.73**, higher in six of eight, everybody still finishes.
+- **It is one act: `gun`** ("Turn it round"). With four, eight seeds: 11 falls > 44, and 17 minutes > 25. Alone nobody falls more there (4 > 5), but it takes nearly twice as long (12 > 21 minutes, six seeds). The other acts stay about where they were.
+
+**What I would do:** take it in, and give `gun` to the author of 14: probably fewer men there with four. That is only a guess, I have not looked into why.
+
 Commit 34f9499a. Without: the same commit with `src/sim` of 843a01ac (fields.ts, nerve.ts, wits.ts differ). `zz-acts.ts play`, four at a time. All lines unchanged in `unrest2-without.jsonl` and `unrest2-with.jsonl`.
 
 | Mission, crew | Downs per ten minutes | Seed by seed | Minutes a game | Games not to the end | Pushes by the lab |
