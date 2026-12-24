@@ -6,12 +6,13 @@ plate(h, "tf", [(3.23, -0.3, 9.4, 5.9)], ROOF, 0.2, "slab", 1, SLAB, "concrete#b
 rest(pieces(h, "tf."), lambda p: nearest([q for q in pieces(h, "t") if q.kind == "wall" and q.name[:3] in ("ts.", "te.", "tn.")] + [q for q in pieces(h, "mw.0") if q.kind == "wall" and q.center[1] > -1], p, 3), 0.4)
 for q, a, c in (("a", (3.45, 1.4), (8.35, 1.4)), ("b", (3.45, 4.2), (8.35, 4.2)), ("c", (8.37, 2.86), (8.37, 4.2))): fence(h, f"tf.r{q}", (*a, ROOF), (*c, ROOF), 1, material=YELLOW)
 DECK = 7.35; tw = lambda e, s_: T.at(e, s_, 7)[1].name
-stair_to(h, "deckstair", (3.95, 5.12, ROOF), (6.85, 5.12, DECK), 1.1, 1, rails=(-1,))
-grate(h, "deck.n", 6.85, 4.3, 9.28, 5.75, DECK, 1, f"{tw('e', 1.2)},{tw('n', 5.0)}"); grate(h, "deck.e", 7.05, 1.3, 9.28, 4.3, DECK, 1, f"{tw('e', 3.2)},{tw('e', 1.2)}"); grate(h, "deck.s", 3.4, -0.15, 9.28, 1.3, DECK, 1, f"{tw('s', 3.2)},{tw('s', 5.5)},{tw('w', 1.0)}")
-for q, a, c in (("a", (3.45, 1.32), (4.2, 1.32)), ("b", (6.6, 1.32), (7.05, 1.32)), ("c", (6.85, 4.32), (7.05, 4.32))): fence(h, f"deck.r{q}", (*a, DECK), (*c, DECK), 1, material=YELLOW)
-for x in (4.2, 6.6): post(h, f"tank.p{x}", x, 1.36, ROOF, 6.95, 1, 0.08); post(h, f"tank.q{x}", x, 4.24, ROOF, 6.95, 1, 0.08)
-stand_ = kit.panel("tank.bed", "floor", "steelDeck", (5.4, 2.8, 7.02), 0, 0, (2.9, 3.1, 0.16), 1, supports="tank.p4.2,tank.p6.6,tank.q4.2,tank.q6.6", need=0.7); stand_.mesh(None, True).box((-1.45, -1.55, -0.08), (1.45, 1.55, 0.08), CHAR)
-hd = kit.panel("headtank", "parapet", "metalSheet", (5.4, 2.8, 8.3), 0, 0, (2.3, 2.4, 2.3), 1, supports="tank.bed"); m = hd.mesh((5.4, 2.8, 7.1), True); m.lathe([(1.35, 0), (1.35, 2.2), (0.0, 2.55)], (0, 0, 0), "paint#cfd2c9@0.35", 22); [m.lathe([(1.35, z_), (1.39, z_ + 0.02), (1.39, z_ + 0.1), (1.35, z_ + 0.12)], (0, 0, 0), "paint#b9bcb2@0.4", 22) for z_ in (0.05, 1.05, 2.05)]
+stair_to(h, "deckstair", (8.0, 5.12, ROOF), (5.1, 5.12, DECK), 1.1, 1, rails=(1,))
+grate(h, "deck.n", 3.4, 4.45, 5.1, 5.75, DECK, 1, f"{tw('w', 5.2)},{tw('n', 5.0)}"); grate(h, "deck.w", 3.4, 1.3, 4.22, 4.45, DECK, 1, f"{tw('w', 3.2)},{tw('w', 5.2)}"); grate(h, "deck.e", 7.05, 1.3, 9.28, 4.3, DECK, 1, f"{tw('e', 3.2)},{tw('e', 1.2)}"); grate(h, "deck.s", 3.4, -0.15, 9.28, 1.3, DECK, 1, f"{tw('s', 3.2)},{tw('s', 5.5)},{tw('w', 1.0)}")
+for q, a, c in (("a", (7.05, 4.27), (9.25, 4.27)), ("b", (4.25, 4.48), (5.1, 4.48))): fence(h, f"deck.r{q}", (*a, DECK), (*c, DECK), 1, material=YELLOW)
+kit.slab("tow.sill", 3.05, 2.5, 3.45, 3.75, U, 0.1, "steelDeck", 1, "steel#5c5f61@0.35", supports="tow.land")
+for x in (4.6, 6.6): post(h, f"tank.p{x}", x, 1.36, ROOF, 6.95, 1, 0.08); post(h, f"tank.q{x}", x, 4.24, ROOF, 6.95, 1, 0.08)
+stand_ = kit.panel("tank.bed", "floor", "steelDeck", (5.62, 2.8, 7.02), 0, 0, (2.6, 3.1, 0.16), 1, supports="tank.p4.6,tank.p6.6,tank.q4.6,tank.q6.6", need=0.7); stand_.mesh(None, True).box((-1.3, -1.55, -0.08), (1.3, 1.55, 0.08), CHAR)
+hd = kit.panel("headtank", "parapet", "metalSheet", (5.62, 2.8, 8.3), 0, 0, (2.1, 2.3, 2.3), 1, supports="tank.bed"); m = hd.mesh((5.62, 2.8, 7.1), True); m.lathe([(1.24, 0), (1.24, 2.2), (0.0, 2.55)], (0, 0, 0), "paint#cfd2c9@0.35", 22); [m.lathe([(1.24, z_), (1.28, z_ + 0.02), (1.28, z_ + 0.1), (1.24, z_ + 0.12)], (0, 0, 0), "paint#b9bcb2@0.4", 22) for z_ in (0.05, 1.05, 2.05)]
 m = b.on(5, 1, ROOF); pipe(m, [(5.4, 1.75, 6.94), (5.4, 1.75, 5.9), (3.55, 1.75, 5.9), (3.55, 1.75, 5.25)], 0.11, PIPE["raw"]); pipe(m, [(6.1, 3.7, 6.94), (6.1, 3.7, 5.7), (6.1, 5.62, 5.7), (6.1, 5.62, 5.2)], 0.09, PIPE["cold"]); wheel(m, (5.4, 1.75, 6.4), (0, -1, 0))
 made = plate(h, "troof", [(3.08, -0.43, 9.53, 6.03)], HIGH - 0.3, 0.22, "steelDeck", 2, ROOFING, "corrugated#8d9088@0.3", kind="roof", shown=True, step=3.3); h.lids.append(([(3.08, -0.43), (9.53, -0.43), (9.53, 6.03), (3.08, 6.03)], HIGH - 0.28, ROOFING))
 highbay(h, 8.2, 2.8, HIGH - 0.52, "tower", 1100, 10, drop=0.3); b.lamp(8.6, 1.0, ROOF - 0.2, 0.5, 0.5, "tower", 600, 7)

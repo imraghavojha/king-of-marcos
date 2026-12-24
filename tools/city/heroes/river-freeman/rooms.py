@@ -14,7 +14,7 @@ on = lambda x, y: b.on(x, y, z)
 m = b.above(19.7, 7, 4)
 fish(m, (19.9, 7.2, 3.75), (0.35, 1, 0.12), 3.1, "paint#5d5b4a@0.2", BELLY, 0.115, 0.17, whiskers=True, armour=True, n=12, sides=10); [m.tube((19.9 + o * 0.3, 7.2 + o * 0.86, 3.95 + o * 0.1), (19.9 + o * 0.3, 7.2 + o * 0.86, TALL), 0.008, STEEL, 4, caps=False) for o in (-1, 1)]
 def reception(m, w, d, t):
-    b_ = -t / 2; m.box((-w / 2, -d / 2, b_), (w / 2, d / 2, t / 2 - 0.05), PINE, "z-"); m.box((-w / 2 - 0.04, -d / 2 - 0.05, t / 2 - 0.05), (w / 2 + 0.04, d / 2, t / 2), "granite#4b5550@0.1"); m.text("FREEMAN", (0, -d / 2 - 0.005, -0.12), 0.24, GREEN, 0.02, right=(1, 0, 0), fit=w - 0.3); G0 = Frame(0, 0, math.pi); lab.monitor(G0, m, -0.5, 0.0, t / 2, 0.1, 0.5, False); m.box((0.5, -0.1, t / 2), (0.8, 0.14, t / 2 + 0.03), WHITE, "z-")
+    b_ = -t / 2; m.box((-w / 2, -d / 2, b_), (w / 2, d / 2, t / 2 - 0.05), PINE, "z-"); m.box((-w / 2 - 0.04, -d / 2 - 0.05, t / 2 - 0.05), (w / 2 + 0.04, d / 2, t / 2), "granite#4b5550@0.1"); m.text("FREEMEN", (0, -d / 2 - 0.005, -0.12), 0.24, GREEN, 0.02, right=(1, 0, 0), fit=w - 0.3); G0 = Frame(0, 0, math.pi); lab.monitor(G0, m, -0.5, 0.0, t / 2, 0.1, 0.5, False); m.box((0.5, -0.1, t / 2), (0.8, 0.14, t / 2 + 0.03), WHITE, "z-")
 solid(h, "lobby.desk", E_, *sgn(E_, 21.6, 7.9 - 4.6), z, 2.4, 0.75, 1.08, 0, draw=reception); swivel(on(22.5, 3.3), E_, *sgn(E_, 22.55, 3.4), z, 0.2)
 def case(m, w, d, t):
     b_ = -t / 2; m.box((-w / 2, -d / 2, b_), (w / 2, d / 2, b_ + 0.75), PINE, "z-"); [m.box((x - 0.02, y - 0.02, b_ + 0.75), (x + 0.02, y + 0.02, t / 2 - 0.05), CHAR, "z- z+") for x in (-w / 2 + 0.02, w / 2 - 0.02) for y in (-d / 2 + 0.02, d / 2 - 0.02)]; m.box((-w / 2, -d / 2, t / 2 - 0.05), (w / 2, d / 2, t / 2), CHAR); q = random.Random(5)
@@ -29,7 +29,7 @@ for i, (x, y) in enumerate(((10.2, 3.6), (12.1, 3.6))): jars(h, f"jarsb{i}", E_,
 jars(h, "jars.eyes", N, 9.4, 13.6, z, 0, 2.4, 1.9, 0.36, 21, both=False, kind="eyes", wood=PINE); jars(h, "jars.wall", W_, *sgn(W_, 3.78, 7.6), z, 0, 2.4, 1.9, 0.36, 22, both=False, wood=PINE)
 def reading(m, w, d, t):
     m.box((-w / 2, -d / 2, t / 2 - 0.05), (w / 2, d / 2, t / 2), PINE); [m.box((x - 0.04, y - 0.04, -t / 2), (x + 0.04, y + 0.04, t / 2 - 0.05), PINE, "z- z+") for x in (-w / 2 + 0.1, w / 2 - 0.1) for y in (-d / 2 + 0.1, d / 2 - 0.1)]; q = random.Random(9)
-    m.box((-0.75, -0.3, t / 2), (-0.2, 0.1, t / 2 + 0.03), "paint#e8e2d0@0.08", "z-"); m.box((-0.18, -0.3, t / 2), (0.35, 0.1, t / 2 + 0.025), "paint#e8e2d0@0.08", "z-"); jar(m, 0.75, 0.0, t / 2, 0.08, 0.3, "fish", q); jar(m, 0.98, 0.15, t / 2, 0.07, 0.24, "eyes", q); scope(m, -1.0, 0.1, t / 2); fish(m, (0.1, 0.33, t / 2 + 0.05), (-1, 0, 0), 0.34, SILVER, n=6, sides=6)
+    m.box((-0.75, -0.3, t / 2), (-0.2, 0.1, t / 2 + 0.03), "paint#e8e2d0@0.08", "z-"); m.box((-0.18, -0.3, t / 2), (0.35, 0.1, t / 2 + 0.025), "paint#e8e2d0@0.08", "z-"); jar(m, 0.75, 0.0, t / 2, 0.08, 0.3, "fish", q, whole=True); jar(m, 0.98, 0.15, t / 2, 0.07, 0.24, "eyes", q, whole=True); scope(m, -1.0, 0.1, t / 2); fish(m, (0.1, 0.33, t / 2 + 0.05), (-1, 0, 0), 0.34, SILVER, n=6, sides=6)
 solid(h, "coll.table", N, 12.6, 9.6, z, 2.6, 1.1, 0.76, 0, draw=reading); [chair(on(x, 9), N, x, 8.7, z, t) for x, t in ((12.0, 0.2), (13.2, -0.15))]; [chair(on(x, 10.5), N, x, 10.5, z, math.pi + t) for x, t in ((12.2, 0.3), (13.4, 0.0))]
 def types(m, w, d, t):
     m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#5f6f62@0.2", "z-")
@@ -60,7 +60,7 @@ for x in (14.2, 17.4): tube_lamp(h, x, -8.2, CE, "research", "y", 1.4, 620, 8); 
 
 # ---- Preparators: casts, bones, skins, a wall of finished fish; the trays of glass eyes stand here too.
 def prep(m, w, d, t):
-    q = random.Random(4); fish(m, (-0.7, 0.05, t + 0.13), (1, 0, 0), 1.1, "paint#cfc9b8@0.2", "paint#cfc9b8@0.2", n=8); [jar(m, 0.3 + i * 0.22, 0.2, t, 0.075, 0.2, "eyes", q) for i in range(4)]; m.box((0.35, -0.3, t), (0.95, -0.05, t + 0.03), PINE, "z-")
+    q = random.Random(4); fish(m, (-0.7, 0.05, t + 0.13), (1, 0, 0), 1.1, "paint#cfc9b8@0.2", "paint#cfc9b8@0.2", n=8); [jar(m, 0.3 + i * 0.22, 0.2, t, 0.075, 0.2, "eyes", q, whole=True) for i in range(4)]; m.box((0.35, -0.3, t), (0.95, -0.05, t + 0.03), PINE, "z-")
     for i in range(12): a = (0.42 + (i % 6) * 0.09, -0.24 + 0.12 * (i // 6)); m.lathe([(0.022, 0.0), (0.02, 0.02), (0.0, 0.028)], (a[0], a[1], t + 0.03), "paint#efeadc@0", 7); m.lathe([(0.012, 0.0265), (0.0, 0.031)], (a[0], a[1], t + 0.03), ("paint#c9962a@0", "paint#4f6d4a@0", "paint#8a5a22@0")[i % 3], 6)
     [m.lathe([(0.03, 0), (0.03, 0.09), (0, 0.09)], (-1.25 + i * 0.08, 0.3, t), c, 6) for i, c in enumerate(("paint#5c6442@0", "paint#a33a2c@0", "paint#c9a243@0", "paint#33496b@0", WHITE))]
 lab.workbench(h, "prep.bench", N, 21.6, -9.4, 24.8, -8.4, z, 0, stuff=prep); lab.workbench(h, "prep.side", E_, *sgn(E_, 26.5, -13.8), *sgn(E_, 27.05, -10.6), z, 0, stuff=lambda m, w, d, t: ([m.box((x - 0.12, -0.15, t), (x + 0.12, 0.1, t + 0.16), c, "z-") for x, c in ((-1.2, "paint#cfc9b8@0.3"), (-0.8, PINE), (0.1, "paint#cfc9b8@0.3"))], glassware(m, 0.9, 0, t, 5, random.Random(8), 0.3)))

@@ -34,9 +34,12 @@ def shoal(m, x, y, z, r, n, seed=1, long=0.3, mat="paint#1f3436@0.05"):
         m.face([put(0.5 * l, 0), put(0.2 * l, 0.1 * l), put(-0.3 * l, 0.045 * l), put(-0.5 * l, 0.12 * l), put(-0.44 * l, 0), put(-0.5 * l, -0.12 * l), put(-0.3 * l, -0.045 * l), put(0.2 * l, -0.1 * l)], mat, (0, 0, 1))
 
 
-def jar(m, x, y, z, r, high, kind, q, out=(0, -1)):
-    """A preserving jar seen from `out`: spirit, a lid, and what floats in it as a silhouette on the glass."""
-    m.lathe([(r, 0), (r, high * 0.86), (r * 0.82, high * 0.9), (r * 0.82, high * 0.93)], (x, y, z), q.choice((SPIRIT, "paint#d3bf90@0.05", "paint#b9a878@0.05", "paint#bfc7a8@0.05")), 7); m.lathe([(r * 0.88, high * 0.92), (r * 0.88, high), (0, high)], (x, y, z), LID, 7)
+def jar(m, x, y, z, r, high, kind, q, out=(0, -1), whole=False):
+    """A preserving jar seen from `out`: spirit, a lid, and what floats in it as a silhouette on the glass. On a shelf only its front half is drawn."""
+    n_ = 7 if whole else 4; t0 = math.atan2(out[1], out[0]) - (math.pi if whole else math.pi / 2); k_ = 2 * math.pi / n_ if whole else math.pi / n_; p = [(math.cos(t0 + i * k_), math.sin(t0 + i * k_)) for i in range(n_ + 1)]
+    glass = q.choice((SPIRIT, "paint#d3bf90@0.05", "paint#b9a878@0.05", "paint#bfc7a8@0.05")); at_ = lambda e, f, h_: (x + e[0] * r * f, y + e[1] * r * f, z + high * h_)
+    for a, b in zip(p, p[1:]): o = (a[0] + b[0], a[1] + b[1], 0); m.quad(at_(a, 1, 0), at_(b, 1, 0), at_(b, 1, 0.88), at_(a, 1, 0.88), glass, o); m.quad(at_(a, 0.9, 0.88), at_(b, 0.9, 0.88), at_(b, 0.9, 1), at_(a, 0.9, 1), LID, o)
+    m.face([at_(e, 0.9, 1) for e in (p[:-1] if whole else p)], LID, (0, 0, 1)); m.face([at_(e, 1, 0.88) for e in (p[:-1] if whole else p)], glass, (0, 0, 1))
     n = (*out, 0); s_ = (-out[1], out[0]); put = lambda a, e: (x + s_[0] * a + out[0] * (r + 0.003), y + s_[1] * a + out[1] * (r + 0.003), z + e)
     if kind == "fish": w, l = r * 0.32, high * 0.7; m.face([put(0, high * 0.08 + l), put(-w, high * 0.08 + l * 0.72), put(-w * 0.45, high * 0.08 + l * 0.2), put(-w, high * 0.08), put(w, high * 0.08), put(w * 0.45, high * 0.08 + l * 0.2), put(w, high * 0.08 + l * 0.72)], q.choice(("paint#6f6a50@0.1", "paint#8a8570@0.1", "paint#4d4a3a@0.1")), n)
     elif kind == "eyes":
@@ -55,7 +58,7 @@ def jars(h, name, F, u, v, z, storey, w=2.4, high=2.1, d=0.5, seed=1, both=True,
             for o in ((-1, 1) if both else (-1,)):
                 x = -w / 2 + 0.12
                 while x < w / 2 - 0.12:
-                    r = q.uniform(0.05, 0.085); k = min(e - 0.06, q.uniform(2.6, 4.2) * r)
+                    r = q.uniform(0.055, 0.095); k = min(e - 0.06, q.uniform(2.6, 4.2) * r)
                     if abs(x + r) > 0.1 and q.random() < full: jar(m, x + r, o * (d / 2 - 0.12), -t / 2 + e * i + (0.07 if i == 0 else 0.03), r, k, kind, q, (0, o))
                     x += 2 * r + q.uniform(0.015, 0.05)
     return solid(h, name, F, u, v, z, w, d, high, storey, draw=draw)

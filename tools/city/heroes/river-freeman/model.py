@@ -32,7 +32,7 @@ SPEC = {
     "south": [roll(south(32.2), G, 3.2, 3.0, solid="paint#5f7269@0.3"), win(south(28.6), 1.5, 0.9, 2.45, 2, 1, **B_), ribbon(south(22.0), 1.8), way(south(17.6), G, 1.2, 2.35, **DOOR), ribbon(south(14.6), 3.2), win(south(6.6), 1.2, 0.5, 2.6, 2, 1, **B_, blind=1.0), roll(south(0.4), L, 2.6, 2.8, solid="paint#5f7269@0.3"), *[upper(south(x)) for x in (0.4, -4.0, -8.2, -12.0)], louvres(south(-5.2), 2.2, 1.0, 0.6)],
     "diag": [upper(3.0), upper(8.6), louvres(3.0, 1.6, 0.9, 1.2), way(8.6, G, 1.3, 2.35, **STEELD)],
     "wsouth": [old(wsouth(-25.0)), way(wsouth(-29.4), G, 1.5, 2.5, frame="paint#3f5a4c@0.2", solid="planks#5d6b58@0.4"), old(wsouth(-33.6)), old(wsouth(-37.0))],
-    "west": [old(west(-3.2)), old(west(0.6)), way(west(4.2), G + 0.1, 1.6, 2.5, frame="paint#3f5a4c@0.2", solid="planks#5d6b58@0.4"), old(west(7.6)), old(west(11.8), 1.0)],
+    "west": [old(west(-3.2)), old(west(0.6)), way(west(4.2), G, 1.6, 2.5, frame="paint#3f5a4c@0.2", solid="planks#5d6b58@0.4"), old(west(7.6)), old(west(11.8), 1.0)],
     "wnorth": [old(wnorth(-36.6), 1.0), way(wnorth(-32.6), G, 1.2, 2.35, frame="paint#3f5a4c@0.2", solid="planks#5d6b58@0.4"), old(wnorth(-29.0), 1.0), old(wnorth(-25.0), 1.0)],
     "slant": [way(2.6, G, 1.3, 2.35, **STEELD), ribbon(6.6, 3.0)],
     "north": [*[upper(north(x)) for x in (-12.4, -8.0, -3.6, 0.8)], way(north(-6.0), L, 1.4, 2.35, **STEELD), louvres(north(-1.0), 1.8, 0.9, 0.9)],
@@ -64,9 +64,8 @@ lab.pieces(kit, b, "link", [(-22.0, -5.96), (LX, -9.83), (LX, 5.8), (-15.0, 5.8)
 lab.pieces(kit, b, "wet", [(LX, -9.83), (-14.1, -14.5), (3.23, -14.5), (3.23, 5.8), (LX, 5.8)], L, 0.35, "slab", 0, SLAB, None, step=4.8)
 
 # ---- The roofs, one level for three houses, and the tower standing out of it.
-low = lambda x, y: (3.25, CEIL) if (y < -2.7 and 3.2 < x < 27.2) or (y > -2.7 and x > 9.5 and not (x < 16 and y > -0.3) and not (16 < x < 23.4 and y > -0.3)) else None
-R_ = [[(-39.1, -5.96), (-22.33, -5.96), (-22.33, 14.36), (-39.1, 14.36)], (3.23, -14.5, 38.03, -2.7), (3.23, -2.7, 38.03, -0.3), (9.5, -0.3, 38.03, 5.9), (3.23, 5.9, 38.03, 14.2)]
-R_[0] = (-39.1, -5.96, -22.33, 14.36)
+low = lambda x, y: (3.25, CEIL) if (y < -2.7 and 3.2 < x < 27.2) or (y > -2.7 and (x > 9.5 or y < -0.3) and not (x < 16 and y > -0.3) and not (16 < x < 23.4 and y > -0.3)) else None
+R_ = [(-39.1, -5.96, -22.33, 14.36), (3.23, -14.5, 12.0, -2.7), (12.0, -14.5, 20.0, -2.7), (20.0, -14.5, 27.2, -2.7), (27.2, -14.5, 38.03, -2.7), (3.23, -2.7, 38.03, -0.3), (9.5, -0.3, 16.0, 5.9), (3.23, 5.9, 16.0, 14.2), (16.0, -0.3, 23.4, 14.2), (23.4, -0.3, 38.03, 5.2), (23.4, 5.2, 38.03, 14.2)]
 plate(h, "roof", R_, ROOF, 0.25, "steelDeck", 2, ROOFING, "corrugated#8d9088@0.3", ceiling=low, kind="roof", shown=True, step=4.6)
 hall_ring = [(-22.33, -5.96), (-14.1, -14.5), (3.23, -14.5), (3.23, 5.8), (-15.0, 5.8), (-21.75, 14.36), (-22.33, 14.36)]
 lab.pieces(kit, b, "roofm", hall_ring, ROOF, 0.25, "steelDeck", 2, ROOFING, "corrugated#8d9088@0.3", kind="roof", step=4.7, shown=True)
@@ -77,8 +76,8 @@ BL = "block#c3bfae@0.3"
 MW = iwall(h, "mw", (3.23, -14.18), (3.23, 5.48), [(L, ROOF - 0.25, 0)], [way(3.2, G, 1.4, 2.35, frame=CHAR, solid=GREEN), way(12.7, G, 1.5, 2.35, frame=CHAR, solid=GREEN), way(17.3, U, 1.15, 2.1, frame=CHAR, solid=GREEN), win(8.0, 3.4, 1.2, 1.2, 3, 1, frame=CHAR, deep=0.05)], [(L, ROOF, WET)], [(G, ROOF, lambda at, i: "paint#22383d@0.2" if at < 11.4 else PLA if at < 13.8 else BL)], 0.3, "block", base=None)
 WW = iwall(h, "ww", (-22.05, -5.6), (-22.05, 14.0), [(G, ROOF - 0.25, 0)], [way(5.0, G, 1.6, 2.4, frame=CHAR, solid=GREEN), way(13.6, G, 1.2, 2.3, frame=CHAR, solid=GREEN)], [(G, ROOF, OLDWALL)], [(G, ROOF, WET)], 0.4, "limestone")
 TS = iwall(h, "ts", (3.38, -0.3), (9.4, -0.3), [(G, ROOF - 0.25, 0)], [way(4.9, G, 1.2, 2.3, frame=CHAR, solid=GREEN)], [(G, ROOF, BL)], [(G, ROOF, PLA)], 0.25, "block")
-TE = iwall(h, "te", (9.4, -0.17), (9.4, 6.02), [(G, ROOF - 0.25, 0)], [], [(G, ROOF, BL)], [(G, ROOF, PLA)], 0.25, "block")
-TN = iwall(h, "tn", (3.38, 5.9), (9.28, 5.9), [(G, ROOF - 0.25, 0)], [], [(G, ROOF, PLA)], [(G, ROOF, BL)], 0.25, "block")
+TE = iwall(h, "te", (9.4, -0.42), (9.4, 6.02), [(G, ROOF - 0.25, 0)], [], [(G, ROOF, BL)], [(G, ROOF, PLA)], 0.25, "block")
+TN = iwall(h, "tn", (3.38, 5.9), (9.52, 5.9), [(G, ROOF - 0.25, 0)], [], [(G, ROOF, PLA)], [(G, ROOF, BL)], 0.25, "block")
 RT = [("e", (9.53, 6.03)), ("s", (9.53, -0.43)), ("w", (3.08, -0.43)), ("n", (3.08, 6.03))]; tl = 6.45
 look_ = lambda at, w=1.5: win(at, w, 1.25, 8.35, 2, 1, frame=CHAR, deep=0.12)
 T = Walls(h, "t", RT, {"e": [way(1.2, ROOF + 0.02, 1.15, 2.0, **STEELD), look_(3.3, 2.6)], "s": [louvres(3.2, 3.4, 1.4, 5.9), look_(3.2, 2.6)], "w": [louvres(3.2, 3.4, 1.4, 5.9), look_(3.2, 2.6)], "n": [louvres(3.2, 3.4, 1.4, 5.9), look_(3.2, 2.6)]}, [(ROOF - 0.25, 7.9, 1), (7.9, HIGH, 2)], [(ROOF - 0.25, 7.9, BRICK, 0.0), (7.9, HIGH, UMBER, 0.07)], [(ROOF, HIGH, BL)], 0.28, "brick", COPE, 3.3)

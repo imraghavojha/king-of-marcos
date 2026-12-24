@@ -1,0 +1,24 @@
+{
+ "the four posts of the wet hall|0.02": [
+  "wetpost*"
+ ],
+ "the timber posts of the hatching hall|0.02": [
+  "hallpost*"
+ ],
+ "the posts along the corridor|0.04": [
+  "labpost*"
+ ],
+ "the posts of the green roof, one side|0.002": [
+  "race.p0",
+  "race.p2",
+  "race.p4",
+  "race.p6"
+ ],
+ "the posts of the head tank|0.002": [
+  "tank.p*",
+  "tank.q*"
+ ],
+ "the front of the laboratories|0.0": [
+  "o.front.0.*"
+ ]
+}
