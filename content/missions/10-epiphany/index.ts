@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush } from './crowd.ts';
-import { AWNING, flat, go, say, stopped, trial } from './trial.ts';
+import { AWNING, go, say, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading } from './court.ts';
 import { captain } from './captain.ts';
@@ -163,6 +163,8 @@ export default {
           // She only says it to somebody who has come up to her.
           if (stopped(c) && lit(c) && c.near(HERS, 5)) { say(c, 'met', lines.met[c.counters.how ?? AWNING]); if (c.elapsed > 4) say(c, 'forty', lines.forty); }
         }),
+        // The string is mended, and nobody is shooting any more.
+        alive('comes', (c) => { if (c.elapsed > 14 && !c.near(HERS, 9)) comes(c); }),
         { id: 'wood', gap: 4, when: (c) => !opened(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
       ],
       nudge: () => [lines.idleCourt, cue('court/knock')],
@@ -175,30 +177,25 @@ export default {
       quiet: true,
       pace: 'walk',
       region: ['court'],
-      beacon: () => null,
+      beacon: () => RETURN[RETURN.length - 1],
       arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }, { heroSets: { courthouse: { banners: false } } }],
       beats: [
         ...square,
         alive('out', out),
         alive('peace', peace),
         alive('reading', reading),
-        alive('comes', (c) => {
-          // From her window, or from wherever she had got to. If she never left the dock she is there already.
-          if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);
-          else if (c.elapsed < 1.1 && c.tick % 15 === 0) c.act({ person: 'okafor', to: RETURN[RETURN.length - 1], pace: 'run' });
-        }),
+        alive('comes', comes),
         alive('back', (c) => { if (c.elapsed > 1) comeBack(c); }),
-        { id: 'purse', gap: 4, when: (c) => c.elapsed > 8, actions: [lines.purse] },
-        { id: 'mumble', gap: 3, when: (c) => c.alive('reader') > 0 && !!c.near(READER, 7), actions: [lines.mumble] },
-        { id: 'list', when: (c) => flatTo(c) < 7, actions: [lines.page] },
+        { id: 'purse', gap: 4, when: (c) => c.elapsed > 6 && c.counters.asks === undefined, actions: [lines.purse] },
+        { id: 'mumble', gap: 3, when: (c) => c.counters.asks === undefined && c.alive('reader') > 0 && !!c.near(READER, 7), actions: [lines.mumble] },
       ],
       // All of them have been called, and it is light.
       done: (c) => c.id === 'names' && read(c),
     },
   ],
 } satisfies Mission;
-/** How far she still is from the judge's table. */
-function flatTo(c: C) {
-  const h = c.person('okafor');
-  return h ? flat(h.position, RETURN[RETURN.length - 1]) : 99;
+/** From her window, or from wherever she had got to. If she never left the dock she is there already. */
+function comes(c: C) {
+  if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);
+  else if (opened(c) && c.elapsed < 1.1 && c.tick % 15 === 0) c.act({ person: 'okafor', to: RETURN[RETURN.length - 1], pace: 'run' });
 }

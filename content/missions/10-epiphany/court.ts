@@ -78,8 +78,11 @@ const BULB = 12.6, STRING = 14.2, OVER = 17;
 export function reading(c: C) {
   const h = c.person('okafor');
   if (c.counters.reading === undefined) {
-    // She may have to come all the way from her window. If something keeps her, the list is read all the same.
-    if (c.elapsed < 9 || (c.elapsed < 45 && h && flat(h.position, RETURN[RETURN.length - 1]) > 1.6)) return;
+    // She begins when somebody has come out to hear it. If nobody does, or something keeps her, the list is read all the same.
+    const table = RETURN[RETURN.length - 1], ready = h && flat(h.position, table) < 1.6 && c.near(table, 13) && !c.inside('court');
+    if (c.elapsed < 4 || (!ready && c.elapsed < 45 && c.counters.asks === undefined)) return;
+    if (mark(c, 'asks') && ready) c.act(lines.page);
+    if (since(c, 'asks') < 2.4) return;
     mark(c, 'reading');
     c.act({ signal: 'film/names' });
     c.act({ signal: 'names/read' });

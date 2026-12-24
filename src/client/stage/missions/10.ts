@@ -1,172 +1,211 @@
-import { clamp, face, type Score } from '../score.ts';
-export const epiphany: Score = (f) => {
-  const bench = f.at('bench'),
-    witness = f.at('witness');
-  if (f.courtHeight !== undefined) {
-    bench[1] = witness[1] = f.courtHeight;
-    // Keep the witness ahead of the line of four shield bearers.
-    witness[2] += 0.77;
+import { Course } from '../../../shared/course.ts';
+import type { Vec3 } from '../../../shared/types.ts';
+import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
+import { course, DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
+import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+
+// Blue snow and candle flame. Nothing electric burns in the Square until she turns one bulb, so every light here has a flame
+// under it, or is one of hers.
+const FLAME = 0xffa24e, BULB = 0xffdca6, SKY = 0x7f9fd8;
+const BENCH = face(JUDGE, ANSWER);
+const ROLES = ['student', 'owner', 'neighbour', 'prisoner', 'roommate', 'mechanic'];
+/** Where torches fell when everybody ran: on the four ways out, thickest near the stage. */
+const TORCHES: Vec3[] = gaps.flatMap((gap, k) => [0.16, 0.3, 0.47, 0.66].map((t, i): Vec3 => { const p = mix(DOCK, gap, t); return [p[0] + ((k * 7 + i * 5) % 5) - 2, p[1], p[2] + ((k * 3 + i * 4) % 5) - 2]; }));
+const candles = Array.from({ length: 40 }, (_, i): Vec3 => [Math.cos((i / 40) * Math.PI * 2) * RADIUS, -DROP + 0.2, Math.sin((i / 40) * Math.PI * 2) * RADIUS]);
+const hung = new Course(course);
+
+/** A hanging thing between two points, link by link. */
+function chain(f: Frame, key: string, from: Vec3, to: Vec3) {
+  const far = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), n = Math.max(1, Math.ceil(far / 1.9)), flat = Math.hypot(to[0] - from[0], to[2] - from[2]);
+  for (let i = 0; i < n; i++) f.put(key + i, 'chain', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(flat, from[1] - to[1]), size: far / n / 1.95 });
+}
+/** The bridge of planks, the ring under it and its forty candles, wherever they are at this moment. */
+function ring(f: Frame) {
+  if (f.s.course) hung.state = f.s.course;
+  const { r, p } = hung.poseAt(0, f.s.tick), down = f.has('ring/lands'), yaw = Math.atan2(r[6], r[8]);
+  const at = ([x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6] * z + p[0], r[1] * x + r[4] * y + r[7] * z + p[1], r[2] * x + r[5] * y + r[8] * z + p[2]];
+  const roll = Math.asin(Math.max(-1, Math.min(1, r[1])));
+  for (let n = -1; n <= 1; n++) for (let k = -2; k <= 2; k++) f.put(`bridge${n}${k}`, 'plank', at([n * 2.5, 0, k * 0.245]), { yaw: yaw + Math.PI / 2, pitch: -roll });
+  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; f.put('iron' + i, 'propTimber', at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]), { yaw: yaw - a, size: 0.86 }); }
+  for (const [i, a] of [0.4, 2.5, 4.6].entries()) chain(f, 'hang' + i, at([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]));
+  if (!f.has('ring/falls')) { chain(f, 'tied', KNOT, at([0, 0, 0.5])); f.put('knot', 'pin', KNOT, { size: 1.3 }); f.light('knotLight', f.at(KNOT, 0, 0.3), 90, 3, FLAME); }
+  // Most of them go out on the way down. Those that do not are enough to see him get up.
+  candles.forEach((c, i) => { if (!down || i % 4 === 0) f.put('candle' + i, 'flame', at(c), { size: 0.42 + 0.05 * Math.sin(f.t * 9 + i * 1.7) }); });
+  f.light('ringLight', at([0, -DROP + 0.5, 0]), (down ? 520 : 2300) + 130 * Math.sin(f.t * 7.3), 15, FLAME);
+  if (f.recent('ring/lands', 3)) {
+    const t = f.age('ring/lands');
+    for (let i = 0; i < 6; i++) { const a = i * 1.05; f.put('crash' + i, 'dust', f.at(DOME, Math.cos(a) * (2.2 + t * 1.6), 0.5, Math.sin(a) * (2.2 + t * 1.6)), { size: 1.6 + t }); }
   }
-  const trial = f.s.bossPhase === 'trial' || f.is('Hear the trial');
-  const north = f.m.areas.roofView ? f.at('roofView') : witness;
-  const yaw = face(bench, north);
-  const court = (x: number, y: number, z: number) => f.at(bench, x, y, z, yaw);
-  if (
-    f.shown('courthouse', 'trial') &&
-    (trial ||
-      f.is('Climb to the roofs', 'Cross the rooftops', 'Get above the steps', 'Break up the trial', 'Read the charges'))
-  ) {
-    const table = court(0, 0, -0.71);
-    f.put('bench', 'table', table, { yaw });
-    f.put('record', 'register', f.at(table, 0, 0.805), { yaw });
-    f.light('task', court(-0.22, 1.89, -1.16), 450, 4);
-    if (!f.is('Read the charges')) {
-      const t = clamp(f.age('awning/fall') / 1.34);
-      if (
-        (f.courtHeight === undefined && f.shown('courthouse', 'awning')) ||
-        (t > 0 && !f.shown('courthouse', 'awning', false))
-      )
-        f.put('awning', 'tent', f.at('awning', 0, -2.79 * t * t), { yaw, roll: t * 0.46 });
-      if (!t && f.shown('courthouse', 'awning')) {
-        f.put('stay', 'pin', 'awning', { yaw, size: 1.3 });
-        f.put('tie', 'wire', f.at('awning', 0, 0.24), { pitch: 1.57, yaw, size: 0.143 });
-      }
-      if (trial) {
-        f.actor('judge', 'pilgrimCaptain', bench, 'sit', yaw);
-        f.put('seat', 'chair', bench, { yaw });
-        f.actor('witness', 'roommate', witness, 'wait', face(witness, bench));
-        if (f.has('trial/lamp')) {
-          // A crook clamped to the table holds the evidence where the roofs can see it.
-          f.put('crook', 'crook', court(-0.55, 0.8, -0.82), { yaw });
-          f.put('exhibit', 'headlamp', court(-1.16, 1.76, -1.22), { size: 1.44 });
-          f.light('evidence', court(-1.16, 1.76, -1.22), 186, 3);
-        }
-      }
+  // A hole in the dome, evening in it, and snow that has never been in here before.
+  if (f.has('dome/hit')) {
+    const t = f.age('dome/hit');
+    f.light('hole', [-177.8, -6.2, 731.6], 2600, 22, SKY);
+    if (t < 4) for (let i = 0; i < 5; i++) f.put('plasterDust' + i, 'dust', f.at(HUNG, 1.4 * Math.cos(i * 2), 5.4 - t * (2.4 + i * 0.5), 3.4 + 1.4 * Math.sin(i * 2)), { size: 1.8 + t * 0.6 });
+    for (let i = 0; i < 22; i++) { const u = (f.t * (0.09 + (i % 5) * 0.012) + i * 0.137) % 1; f.put('flake' + i, 'paper', f.at(HUNG, 1.9 * Math.sin(i * 2.4 + u * 3), 6 - u * 18.5, 2.6 + 1.9 * Math.cos(i * 1.9 + u * 2)), { size: 0.09, yaw: i + u * 5, roll: u * 9 }); }
+  }
+}
+
+/** The stage before the north door. */
+function trial(f: Frame) {
+  const over = f.has('trial/ends'), table = f.at(JUDGE, 0, 0, -0.95, BENCH), set = f.shown('courthouse', 'trial');
+  if (!set) return;
+  f.put('table', 'table', table, { yaw: BENCH });
+  f.put('record', 'register', f.at(table, 0, 0.805), { yaw: BENCH });
+  if (!f.has('judge/chair')) f.put('seat', 'chair', JUDGE, { yaw: BENCH });
+  // He has pulled it aside to make room.
+  else f.put('seat', 'chair', f.at(JUDGE, -0.9 * clamp(f.age('judge/chair') * 1.4), 0, 0.1, BENCH), { yaw: BENCH + 0.5 });
+  f.lamp('bench', f.at(table, -0.62, 0.82, 0, BENCH), true, 340);
+  if (!over) {
+    // What she did. It lies beside the book, and it is off.
+    f.put('exhibit', 'coldBulb', f.at(table, 0.55, 0.92, 0.05, BENCH), { roll: 1.4 });
+    // The one thing up here that is brighter than it needs to be.
+    if (f.active('awning')) {
+      f.put('stayPin', 'pin', STAY, { yaw: BENCH, size: 1.3 });
+      f.put('stayRope', 'rope', f.at(STAY, 0, -0.1), { yaw: BENCH, size: 0.6 });
+      f.light('stayLight', f.at(STAY, 0, 0.35, -0.4), 620 + 70 * Math.sin(f.t * 8), 4, FLAME);
     }
   }
-  if (f.has('roof/snow') && f.is('Cross the rooftops', 'Get above the steps')) {
-    for (let i = 0; i < 7; i++)
-      f.put('track' + i, 'stripe', f.at('roofMid', i * 0.35, 0.021, 0.102 * (i % 2)), { size: 0.142, yaw: 0.3 });
+  if (f.recent('awning/fall', 3.2)) {
+    const t = clamp(f.age('awning/fall') / 0.95), q: Vec3 = [-185.8, -21.6, 700.1];
+    f.put('canvas', 'tent', f.at(q, 0, -2.7 * t * t), { yaw: BENCH, roll: t * 0.42 });
+    for (let i = 0; i < 5; i++) f.put('powder' + i, 'dust', f.at(q, i * 1.3 - 2.6, -2.9 * t * t, 0.6 * Math.sin(i * 3)), { size: 1.2 + f.age('awning/fall') });
+  } else if (f.has('awning/fall')) f.put('canvas', 'tent', [-185.8, -24.3, 700.1], { yaw: BENCH, roll: 0.42 });
+}
+
+/** The first roof: the same rope, and two men under it who are not looking. */
+function lesson(f: Frame) {
+  const at: Vec3 = [-211, -13.15, 653];
+  if (f.active('stay')) {
+    f.put('small', 'tent', at, { size: 0.62, yaw: 0.14 });
+    f.put('smallPin', 'pin', 'stay', { size: 0.8 });
+    f.light('smallLight', f.at('stay', 0, 0.3), 210, 3, FLAME);
+  } else if (f.has('stay/fall')) {
+    const t = clamp(f.age('stay/fall') / 0.7);
+    f.put('small', 'tent', f.at(at, 0, -1.75 * t * t), { size: 0.62, yaw: 0.14, roll: 0.3 * t });
+    if (f.recent('stay/fall', 2)) f.put('smallPowder', 'dust', f.at(at, 0, -1.6 * t), { size: 1.4 + t });
   }
-  if (f.recent('awning/fall', 2)) {
-    const t = f.age('awning/fall');
-    f.put('powder', 'dust', f.at('awning', 0, -Math.min(2.9, 4.91 * t * t)), { yaw, size: 2 });
+}
+
+/** Walls that go, on both sides' account. */
+function walls(f: Frame) {
+  if (!f.has('wall/through')) {
+    f.put('charge', 'charge', 'charge', { yaw: 1.54 });
+    const lit = f.age('wall/fuse');
+    if (lit >= 0) f.put('spark', 'flame', f.at('charge', 0.12, 0.41 - lit * 0.092), { size: 0.5 });
+    f.light('fuseLight', f.at('charge', 0.24, 0.42), lit >= 0 ? 190 + 60 * Math.sin(f.t * 31) : 60, 3, 0xff8429);
   }
-  if (f.shown('courthouse', 'banners') && f.recent('crowd/roar', 9))
-    for (const [i, a] of ['crowdEast', 'crowdWest'].entries())
-      f.put(a, 'flag', a, { roll: (i ? 1 : -1) * clamp(f.age('crowd/roar') * 0.67) * 0.68 });
-  if (f.shown('courthouse', 'barricades') && f.is('Hold the alley for her') && f.has('street/mantlets'))
-    for (const p of ['street', 'streetEast']) f.put(p, 'shutter', p, { yaw: 1.7 });
-  for (let i = 1; i <= 1; i++) {
-    const key = 'wall/' + i,
-      age = f.age(key);
-    if (f.active(key) || f.recent(key, 4)) {
-      f.put(key, 'charge', key, { yaw: 1.54 });
-      if (age >= 0) f.put('spark' + i, 'flame', f.at(key, 0.12, 0.41 - age * 0.092), { size: 0.5 });
-      f.light('fuse' + i, f.at(key, 0.24, 0.42), age >= 0 ? 190 : 39, 3, 0xff8429);
-    }
-    const dust = f.age('wall/dust' + i);
-    if (dust >= 0 && dust < 2) {
-      f.put('dust' + i, 'dust', f.at(key, 0, 1 - dust), { size: 0.5 + dust * 0.54 });
-      for (let j = 0; j < 6; j++) {
-        const u = clamp((dust - j * 0.043) * 1.35);
-        f.put(
-          'debris' + i + j,
-          'brick',
-          f.at(key, 2 * u - 1, 0.74 - 1.96 * u * u, 0.25 * (j - 2)),
-          { yaw: j, roll: 4 * u + j * 0.37 },
-        );
-      }
-    }
-  }
-  // The hole the army already made, with a blanket over it that moves in the draught.
-  if (f.is('Search the saloon', 'Fight across the bar')) {
-    const pulled = f.is('Fight across the bar') ? clamp(f.elapsed / 0.8) : 0;
-    for (const s of [-1, 1])
-      f.put('blanket' + s, 'sheet', f.at('wall2', 0, 0.75 - 0.9 * pulled, s * 0.42), { size: 0.95, yaw: 1.57 + 0.09 * Math.sin(2 * f.t + s), pitch: 1.2 * pulled });
-    f.light('throughHole', f.at('wall2', 1.4, 0.6), 240, 4, 0xffc98a);
-  }
-  // Their ram. Every blow jumps the wall, throws plaster into the bar and takes bottles off the shelf.
+  const burst = (key: string, at: Vec3, side: number, t: number, n: number) => {
+    for (const s of [-1, 0, 1]) f.put(key + 'Dust' + s, 'dust', f.at(at, side * (0.6 + 1.6 * clamp(t)), 0.2, 0.8 * s), { size: 1.5 + t });
+    for (let i = 0; i < n; i++) { const u = clamp(t * 1.3 - 0.02 * i); f.put(key + i, i % 2 ? 'brick' : 'plaster', f.at(at, side * 3.2 * u * (0.5 + 0.06 * i), 0.8 - 2 * u * u + 0.4 * Math.sin(i * 5), 0.28 * (i - n / 2) * (0.4 + u)), { yaw: i, roll: 6 * u + i, size: 1.2 }); }
+  };
+  if (f.recent('wall/through', 2.4)) burst('gap', f.at('charge', 0.8), 1, f.age('wall/through'), 10);
+  // Their ram: every blow jumps the wall and throws plaster into the room.
+  const spot = [0, 1, 2, 3, 4, 5, 6, 7].find((k) => f.has('ram/at' + k));
+  if (spot === undefined) return;
+  const at = doorways[spot >> 1][spot & 1], me = f.s.players[0]?.position ?? DOCK, side = me[0] < at[0] ? -1 : 1;
   for (const n of [1, 2, 3]) {
     const t = f.age('ram/blow' + n);
     if (t < 0 || t > 1.6 || f.has('ram/through')) continue;
-    for (let i = 0; i < 2 + 2 * n; i++) {
-      const u = clamp(t * 1.6 - 0.04 * i);
-      f.put('chip' + n + i, i % 3 === 2 ? 'bottle' : 'plaster', f.at('wall3', -0.4 - u * (1 + 0.24 * (i % 4)), 0.9 + 0.5 * Math.sin(i * 7) - 1.9 * u * u, 0.38 * (i - n)), { yaw: i, roll: 5 * u + i });
-    }
-    f.put('ramDust' + n, 'dust', f.at('wall3', -0.5, 0.5), { size: 0.7 + 0.35 * n + t });
-    f.light('ramCrack' + n, f.at('wall3', -0.3, 0.2), 210 * n * (1 - t / 1.6), 3.2, 0xffd7a0);
+    for (let i = 0; i < 2 + 2 * n; i++) { const u = clamp(t * 1.6 - 0.04 * i); f.put('chip' + n + i, i % 3 === 2 ? 'bottle' : 'plaster', f.at(at, side * (0.3 + u * (1 + 0.24 * (i % 4))), 0.6 + 0.4 * Math.sin(i * 7) - 1.8 * u * u, 0.36 * (i - n)), { yaw: i, roll: 5 * u + i }); }
+    f.put('ramDust' + n, 'dust', f.at(at, side * 0.4, 0.2), { size: 0.7 + 0.35 * n + t });
+    f.light('ramCrack' + n, f.at(at, side * 0.3, 0.1), 190 * n * (1 - t / 1.6), 3.2, FLAME);
   }
-  if (f.has('ram/blow1') && !f.has('ram/through'))
-    for (let i = 0; i < (f.has('ram/blow3') ? 3 : f.has('ram/blow2') ? 2 : 1); i++)
-      f.put('wallCrack' + i, 'wire', f.at('wall3', -0.32, 0.5 * i - 0.4, 0.5 * (i - 1)), { yaw: -1.57, size: 1.6 + 0.5 * i });
-  if (f.recent('ram/through', 2.4)) {
-    const t = f.age('ram/through');
-    for (const s of [-1, 0, 1]) f.put('burstDust' + s, 'dust', f.at('wall3', -0.8 - 1.6 * clamp(t), 0.3, 0.8 * s), { size: 1.6 + t });
-    for (let i = 0; i < 12; i++) {
-      const u = clamp(t * 1.3 - 0.02 * i);
-      f.put('burst' + i, i % 2 ? 'brick' : 'plaster', f.at('wall3', -3.4 * u * (0.5 + 0.06 * i), 0.9 - 2.1 * u * u + 0.4 * Math.sin(i * 5), 0.3 * (i - 6) * (0.4 + u)), { yaw: i, roll: 6 * u + i, size: 1.3 });
-    }
+  if (f.recent('ram/through', 2.4)) burst('burst', at, side, f.age('ram/through'), 12);
+}
+
+/** Every house its own light, and hers over all of them. */
+function row(f: Frame) {
+  for (const [k, id] of bars.entries()) {
+    const age = f.age('bulb/' + id), at = middle[id];
+    if (age < 0) { f.light('candleIn' + k, f.at(at, 0.6, 1.1, 2), 90 + 14 * Math.sin(f.t * 6 + k * 2), 5, FLAME); continue; }
+    // It takes two tries. It is an old bulb in a cold house.
+    const on = age > 0.5 || (age > 0.12 && age < 0.22);
+    f.put('bulb' + k, on ? 'headlamp' : 'coldBulb', f.at(at, 0, 2.1), { yaw: k });
+    f.light('bulbIn' + k, f.at(at, 0, 1.9), on ? 900 : 0, 8, BULB);
+    f.light('bulbOut' + k, f.at(at, -1.6, 1.6, 12.4), on ? 1100 : 0, 9, BULB, 130);
   }
-  if (f.is('Search the saloon')) {
-    f.put('music', 'juke', 'saloonBack');
-    f.light('musicLight', f.at('saloonBack', 0, 1, 0.56), 130, 4, 0xf75948);
-    if (f.has('saloon/glass'))
-      for (let i = 0; i < 5; i++)
-        f.put('glass' + i, 'cup', f.at('saloon', 0.17 * i, 2.09), { pitch: 3.14, roll: 0.26 * Math.sin(f.t * 9 + i) });
+  const lit = f.age('bulb/hers'), on = lit > 0;
+  f.put('hers', on ? 'headlamp' : 'coldBulb', f.at(WINDOW, -0.3, 0.55, -1), { far: 160 });
+  f.light('hersIn', f.at(WINDOW, -0.3, 0.3, -1.1), on ? 1900 : 0, 9, BULB, 170);
+  f.light('hersOut', f.at(WINDOW, 0.1, 0.1, 1.3), on ? 2100 : 0, 12, BULB, 170);
+  // Over the little stage at Harvers. Nobody has got round to these.
+  for (let i = 0; i < 9; i++) f.put('dead' + i, 'coldBulb', f.at(middle.harvers, i * 0.8 - 3.2, 2.5 - 0.35 * Math.sin((i / 8) * Math.PI), -6), { roll: 0.08 * Math.sin(f.t + i) });
+  const plays = f.recent('saloon/plays', 40);
+  f.put('music', 'juke', f.at('jukebox', 0, -0.65), { yaw: 0.14 });
+  f.light('musicLight', f.at('jukebox', 0, 0.3, 0.56), plays ? 260 + 60 * Math.sin(f.t * 5) : 24, 4, 0xf75948);
+  // Two hundred telephones in crates, and one of them has somebody on it.
+  const rings = f.recent('root/ring', 2.4) && !f.has('root/up');
+  f.put('phone', 'phone', 'phone', { yaw: 0.6 + (rings ? 0.05 * Math.sin(f.t * 70) : 0) });
+  f.light('phoneLight', f.at('phone', 0, 0.25), rings ? 150 : f.has('root/up') ? 40 : 6, 2.6, 0xa8c8ff);
+  for (let i = 0; i < 12; i++) f.put('taken' + i, 'phone', f.at('phone', 0.3 + (i % 4) * 0.2, -0.04, 0.3 + Math.floor(i / 4) * 0.26), { yaw: i * 1.3 });
+}
+
+/** Those behind the door, and what they look like once they stand in the snow. */
+function forty(f: Frame) {
+  if (!f.has('court/door')) {
+    f.light('waitingGlow', f.at(SILL, 2.6, 1.4, 1.2), 420 + 40 * Math.sin(f.t * 5), 6, FLAME);
+    if (f.active('waiting')) f.put('latch', 'latch', 'waiting', { yaw: 1.57 });
+    if (f.recent('court/knock', 1.2)) f.put('knockDust', 'dust', f.at(SILL, 0.8, 1.5), { size: 0.3 + 0.3 * f.age('court/knock') });
+    return;
   }
-  // The final timed cue can also release the objective on this same
-  // tick. Keep the lit shade and the witness as the player heads out.
-  if (f.from('Let the snow settle')) {
-    const p = f.at('pubBack', -0.84, 0, 1.97),
-      on = f.has('pub/lamp') || f.from('Read the charges');
-    const reach = on
-      ? f.has('pub/lamp')
-        ? clamp(1 - (f.age('pub/lamp') - 2) * 0.66)
-        : 0
-      : clamp((f.elapsed - 14.5) / 1.5);
-    f.actor('witness', 'roommate', p, 'wait', 0, {
-      rightHand: reach > 0 ? f.at(p, 0.32, 0.79 + 1.078 * reach, -0.19) : undefined,
-    });
-    f.put('cloth', 'shawl', f.at(p, 0, 1.38, 0.03));
-    f.put('pendant', 'pendant', f.at(p, 0.34, 1.977, -0.19));
-    f.put('bulb', on ? 'headlamp' : 'coldBulb', f.at(p, 0.34, 1.97, -0.19), { yaw: reach * 2.7 });
-    f.light('bar', f.at(p, 0.34, 1.76, -0.36), on ? 495 : 33, 5);
+  const t = f.age('court/door');
+  // The mission moves the first ten. These are the other thirty, and they come out behind them.
+  for (let i = 0; i < 30; i++) {
+    const way = toSnow['held' + (i % 10)], late = 8.4 + i * 0.42, end: Vec3 = [-196 + (i % 10) * 2 + 0.5 * Math.sin(i * 5), -25.1, 689.6 - Math.floor(i / 10) * 1.5 - 0.4 * Math.cos(i * 3)];
+    const list = [...way.slice(0, -1), end];
+    let d = (t - late) * 1.75, k = 1, long = 0;
+    if (d < 0) continue;
+    for (; k < list.length; k++) { long = Math.hypot(list[k][0] - list[k - 1][0], list[k][2] - list[k - 1][2]); if (d <= long) break; d -= long; }
+    if (k === list.length) f.actor('forty' + i, ROLES[(i * 5 + 1) % 6], end, i % 11 === 4 && f.has('names/read') ? 'hide' : 'wait', face(end, RETURN[RETURN.length - 1]) + 0.3 * Math.sin(i * 7), { ground: true });
+    else f.actor('forty' + i, ROLES[(i * 5 + 1) % 6], mix(list[k - 1], list[k], d / Math.max(0.01, long)), 'walk', face(list[k - 1], list[k]), { ground: true });
   }
-  if (f.recent('court/steps', 11)) {
-    const t = f.age('court/steps');
-    for (let i = 0; i < 6; i++) {
-      if (i > t) continue;
-      const x = i % 2 ? 0.16 : -0.16;
-      f.put('trackOut' + i, 'print', f.at('northDoor', x - i * 0.18, 0.052, -0.83 - i * 0.51), {
-        ground: true,
-        yaw: 0.15,
-      });
-    }
+}
+
+/** She has a page, then a bulb, and then it is light. */
+function hers(f: Frame) {
+  const note = f.notes.find((n) => n.key === 'person:okafor');
+  if (!note) return;
+  const p = note.position, back = f.has('names/begin');
+  // Lines find their speaker by this name.
+  note.key = 'okafor';
+  const reads = f.has('names/read') || f.has('names/page'), reach = clamp((f.age('names/bulb')) / 1.1), on = f.has('freed/square');
+  if (back) for (let i = 0; i < 6; i++) f.put('string' + i, on ? 'headlamp' : 'coldBulb', f.at(p, 0.2 - 0.08 * i, 1.42 - 0.13 * i, 0.12, note.yaw), { size: 0.8 });
+  if (!reads) return;
+  const snow: Vec3 = [-186.5, -25.1, 692];
+  note.yaw = face(p, snow);
+  if (f.has('names/bulb')) {
+    const socket = f.at(p, 0.28, 2.02, -0.24, note.yaw);
+    note.pose = 'wait';
+    note.rightHand = f.at(p, 0.28, 1.1 + 0.86 * reach, -0.24, note.yaw);
+    f.put('last', on ? 'headlamp' : 'coldBulb', f.at(socket, 0, -0.1 * (1 - reach)), { yaw: reach * 4 });
+    f.light('lastLight', socket, on ? 1500 : 0, 9, BULB);
+  } else {
+    note.pose = 'read';
+    f.put('list', 'paper', f.at(p, 0, 1.18, -0.36, note.yaw), { yaw: note.yaw, pitch: 0.9 });
   }
-  if (f.from('Go in for the rest') && !f.is('complete')) {
-    f.light('courtEntrance', f.at('northDoor', 0, 2.25), 890, 6, 0xffcc8e);
-    if (f.is('Clear the rotunda') && f.has('court/book')) {
-      const u = clamp(f.age('court/book') / 1.3);
-      f.put('fallenBook', 'ledger', f.at('rotunda', 1.56 * u, 0.058 + 1.17 * (1 - u * u)), {
-        yaw: u * 4,
-        roll: Math.PI * 2 * u,
-      });
-    }
-    if (f.is('Open the waiting room')) {
-      f.put('latch', 'latch', f.at('waiting', 0.23, 1), { yaw: 1.57 });
-      f.light('waitingGlow', f.at('waiting', 0.38, 1.51), 173, 3.5, 0xffd199);
-    }
-    if (f.recent('court/door', 2))
-      f.put('catch', 'latch', f.at('waiting', 0.23, 1 - clamp(f.age('court/door') * 2) ** 2), {
-        roll: f.age('court/door') * 4,
-      });
-  }
-  if (f.is('complete')) {
-    if (f.shown('courthouse', 'trial')) f.put('book', 'register', court(0, 0.804, -0.71), { yaw });
-    if (f.shown('courthouse', 'trial')) f.put('table', 'table', court(0, 0, -0.71), { yaw });
-    for (const [i, m] of ['saloon', 'taproom', 'pub'].entries())
-      if (!f.has('freed/square') || f.age('freed/square') > i * 0.55)
-        f.light(m + 'Window', f.at(m, 0, 1.87, 1.4), 740, 7, 0xffdbac);
-  }
+}
+
+export const epiphany: Score = (f) => {
+  trial(f);
+  lesson(f);
+  walls(f);
+  row(f);
+  ring(f);
+  forty(f);
+  hers(f);
+  // Whoever answers for a name is the one who says so.
+  const called = f.notes.find((n) => n.key === 'person:called') ?? f.notes.find((n) => n.key === 'person:held3');
+  if (called) called.key = 'held';
+  if (f.active('page')) f.put('page', 'paper', f.at(JUDGE, 0, 0.83, -0.95, BENCH), { yaw: BENCH + 0.1 });
+  // Torches lie where they were dropped, and go on burning.
+  const ran = f.age('trial/ends');
+  if (ran >= 0) TORCHES.forEach((at, i) => {
+    if (ran < 1 + Math.hypot(at[0] - DOCK[0], at[2] - DOCK[2]) / 9) return;
+    f.put('dropped' + i, 'torchPole', f.at(at, 0, 0.09), { ground: true, yaw: i * 2.1, pitch: 1.5 });
+    if (i % 4 < 2) f.light('droppedLight' + i, f.at(at, 0, 0.5), 420 + 90 * Math.sin(f.t * 9 + i * 2), 6, FLAME);
+  });
+  // A sword that nobody holds any more.
+  if (f.has('captain/yields')) f.light('peace', f.at(DOME, 0, 1.2), 300, 7, FLAME);
+  // The evening over the roofs, so that the row is a shape and not a hole.
+  f.light('evening', f.at(FLIGHT[3], -6, 14, -6), 1500, 46, SKY, 150);
 };

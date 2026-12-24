@@ -84,6 +84,9 @@ function way(g: Game, k: number) {
 // ---- Before the shot
 /** They hear and see nothing but what this mission tells them. */
 export function hush(c: C) {
+  const { s } = host(c);
+  // Nor does one of them go and look what broke. Between hearing it and the first step are nine ticks.
+  if (s.lures.length) for (let n = s.lures.length - 1; n >= 0; n--) if (s.army.steady[s.lures[n].slot] >= FOREVER) s.lures.splice(n, 1);
   if (!mark(c, 'hush')) return;
   const a = host(c).s.army, codes = ['crowd', 'guards', 'judge', 'reader', 'smiths', ...posts.map((p) => p.id)].map((n) => a.groups.indexOf(n));
   for (let i = 0; i < a.view.count; i++) {
@@ -212,10 +215,11 @@ export function flood(c: C) {
   all.forEach((q, k) => {
     if (!k || age < 4) return;
     for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && a.fleeX[i]) return;
-    // In their place again, and from now on ordinary soldiers with a post.
+    // In their place again, and from now on ordinary soldiers with a post. They do not leave it for a noise: this evening
+    // is full of noises, and every man who goes to look costs the engine a map of the whole block.
     if (!mark(c, 'post/' + (k - 1))) return;
-    for (let i = q.first; i < q.first + q.count; i++) [a.steady[i], a.calm[i]] = k === 1 ? [FOREVER, 1] : [0, 0];
     if (k > 1 && a.hp.subarray(q.first, q.first + q.count).some((hp) => hp > 0)) enlist(g, q.first, HOUSES, { count: q.count });
+    for (let i = q.first; i < q.first + q.count; i++) [a.steady[i], a.calm[i]] = [k === 1 ? FOREVER : 0, 1];
   });
   if (!left && age > 5) mark(c, 'crowd/gone');
 }

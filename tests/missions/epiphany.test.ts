@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
-import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
+import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
 import { mode, who } from '../../content/missions/10-epiphany/captain.ts';
@@ -18,6 +19,7 @@ const YARD: Vec3 = [-208, -24, 636], FAR: Vec3 = [-60, -28.9, 760];
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
 const start = (players = 1) => new Game({ seed: 3, mission: '10-epiphany', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
+const shown = (g: Game) => (g as unknown as { output: { snapshot: Snapshot } }).output.snapshot;
 const act = (g: Game) => g.runtime.id;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 interface How { at?: Vec3 | (Vec3 | undefined)[]; look?: Vec3; buttons?: number; until?(e: SimEvent[]): boolean; mortal?: true }
@@ -302,4 +304,63 @@ test('four of them: more men come through the wall, and he has only one sword', 
 });
 test('her window looks onto the street', () => {
   assert.ok(flat(WINDOW, HERS) < 4);
+});
+
+test('the stage follows a whole game: every thing somewhere, once, and the ring where the simulation has it', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { epiphany } = await import('../../src/client/stage/missions/10.ts');
+  const { performer: _, roles } = await import('../../src/client/stage/people.ts');
+  const g = start(), time = new Timeline(), seen = new Set<string>();
+  let most = 0, lights = 0, events: SimEvent[] = [];
+  const draw = () => {
+    const f = time.read(g.mission, shown(g), events);
+    events = [];
+    common(f, null, 1);
+    epiphany(f);
+    const keys = f.notes.map((n) => n.key);
+    assert.equal(new Set(keys).size, keys.length, 'twice: ' + keys.filter((k, i) => keys.indexOf(k) !== i));
+    for (const n of f.notes) {
+      assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1, n.cd ?? 1].every(Number.isFinite), n.key);
+      if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role);
+      seen.add(n.key);
+    }
+    most = Math.max(most, f.notes.length);
+    lights = Math.max(lights, f.notes.filter((n) => n.model === 'light').length);
+    return f;
+  };
+  const play = (seconds: number, how: How) => { let f = draw(); for (let i = 0; i < seconds * 5; i++) { events.push(...run(g, 0.2, how)); f = draw(); } return f; };
+  play(3, { at: YARD });
+  assert.ok(seen.has('stayLight') && seen.has('small'));
+  for (const id of ['stay', 'charge', 'awning']) g.runtime.activate(g.mission.props!.findIndex((q) => q.id === id));
+  play(34, { at: FAR });
+  for (const k of ['canvas', 'hersOut', 'dropped0', 'okafor']) assert.ok(seen.has(k), k);
+  g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'chain'));
+  for (let i = 0; i < 40; i++) {
+    const f = play(0.2, { at: [-179.9, -25.34, 713] }), plank = f.notes.find((n) => n.key === 'bridge00')!, i0 = g.world.course!.pose(0, shown(g).tick);
+    assert.ok(Math.hypot(plank.position[0] - i0.p[0], plank.position[1] - i0.p[1], plank.position[2] - i0.p[2]) < 0.06);
+  }
+  g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'waiting'));
+  let f = draw();
+  for (let i = 0; i < 60 && !f.has('complete'); i++) f = play(1, { at: i < 12 ? SILL : [-187, -25.1, 690] });
+  assert.ok(f.has('complete') && f.has('freed/square'), g.runtime.id);
+  for (const k of ['forty9', 'last', 'list', 'held']) assert.ok(seen.has(k), k);
+  assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights`);
+});
+test('every camera of the film stands in free air and sees what it looks at', async () => {
+  const { names, star, string } = await import('../../src/client/stage/film/scenes/epiphany.ts'), g = start();
+  run(g, 1, { at: YARD });
+  for (const [name, scene] of Object.entries({ star, names, string })) for (const [i, shot] of scene.shots.entries()) for (const k of [0, shot.eye.length - 1]) {
+    const eye = shot.eye[k][1], look = shot.look[Math.min(k, shot.look.length - 1)][1], far = Math.hypot(look[0] - eye[0], look[1] - eye[1], look[2] - eye[2]), t = Math.max(0, 1 - 1.2 / far);
+    assert.ok(!g.world.blocked(eye[0], eye[1] - 0.2, eye[2], 0.2, 0.4), `${name} ${i} stands in a wall`);
+    assert.ok(eye[1] > g.world.groundHeight(eye[0], eye[2], eye[1] + 0.3) + 0.3, `${name} ${i} is under the floor`);
+    assert.ok(!g.world.covered(...eye, eye[0] + (look[0] - eye[0]) * t, eye[1] + (look[1] - eye[1]) * t, eye[2] + (look[2] - eye[2]) * t), `${name} ${i} looks at a wall`);
+  }
+});
+
+test('every signal and every prop of the mission has a staging direction', () => {
+  const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 10 ·')).split(/\n## /)[0];
+  const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].map((r) => r[1])), dir = 'content/missions/10-epiphany/';
+  const source = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(dir + f, 'utf8')).join('\n');
+  const names = [...source.matchAll(/(?:signal: |cue\()'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
+  assert.ok(names.length > 45);
+  assert.deepEqual(names.filter((n) => !rows.has(n)), []);
 });

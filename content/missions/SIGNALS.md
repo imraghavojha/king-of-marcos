@@ -450,36 +450,73 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 | Signal or prop | What the player sees |
 |---|---|
-| square/bell | The courthouse clock strikes four over falling snow. |
-| roof/snow | Footprints that are not the party's cross the roof ahead. |
-| trial | A captain sits at a table on the north steps with a woman standing in front of him. |
-| trial/hush | Three hundred and eighty people take off their hats. |
-| trial/lamp | A guard holds up a light bulb between two fingers. |
-| awning | The striped awning over the steps hangs by one iron stay. |
-| awning/fall | The awning comes down over the guards in a sheet of snow. |
-| crowd/roar | The crowd surges and the standards tip together. |
-| crowd/scatter | The crowd breaks for the side streets and leaves the road white and trampled. |
-| ladder/alley/topple | The ladder slides away down the alley wall behind the last person. |
-| street/mantlets | Timber screens roll across both ends of the street. |
-| wall/1 | A powder charge is packed into a gap in the party wall, its fuse hanging loose. |
+| film/epiphany | Snow past the lantern on the courthouse. A bulb goes into a dead string, turns, and lights once. Then the party from behind, in a dark yard. |
+| trial/seen | Four hundred people in torchlight, and one woman on a stage. |
+| trial/name | Heads go down, then knees, outwards from the dock like a wave. The next one is led out of the north door. |
+| crowd/cough | Somebody coughs, far back. Nobody turns round. |
+| stay | A small awning on the first roof hangs by one iron pin with a lamp over it. |
+| stay/fall | It drops on the two lookouts who sat under it. |
+| awning | The awning over the stage hangs by the same pin, larger, and lit. |
+| judge/chair | The judge moves his chair aside without looking up. |
+| trial/ends | Nothing at all for most of a second. Then the crowd breaks from the middle outwards. |
+| trial/awning | Canvas and a foot of snow come down on her four guards. |
+| trial/judge | The judge stands up and points. |
+| trial/shot | Her guards drag her toward the door. |
+| trial/walked | Somebody stands beside her who was not called. |
+| trial/behind | The judge looks at who is sitting next to him. |
+| trial/opened | The reader stops in the middle of a name. Behind him a door has opened. |
+| awning/fall | The canvas folds over the guards in a cloud of snow. |
+| okafor/runs | She is off the stage and across the street before anybody shouts. |
+| square/dark | Torches lie in the snow and burn. There is a road of footprints to each of the four gaps. |
+| charge | A powder charge sits in the alley wall of the saloon, its fuse hanging loose. |
 | wall/fuse | The fuse spits and burns toward the wall. |
-| wall/dust1 | Brick spills into the saloon. |
-| saloon/jukebox | A jukebox lights up with nobody near it. |
-| saloon/glass | A row of hanging glasses rings. |
-| pub/blanket | Someone puts a tablecloth round the woman's shoulders. |
-| pub/lamp | She reaches up and turns a loose bulb until it lights. |
-| square/empty | Snow is filling the footprints around the empty table. |
-| trial/record | Forty names are written on the page, most of them not yet called. |
-| court/lamps | Lamps burn behind the courthouse's ground-floor windows. |
-| court/book | A ledger the size of a door lies open on the rotunda floor. |
-| court/voices | Low voices stop behind the waiting room door. |
-| court/door | Ten people stand up from the benches at once. |
-| court/steps | The freed people come out of the north door in ones and twos and stop at the snow. |
-| freed/square | Shop lights come on around the Square one at a time. |
-| ram/blow1 | Something hits the party wall from the next room. Plaster jumps off it and a crack opens. |
-| ram/blow2 | A second blow, and bottles fall. The crack climbs. |
-| ram/blow3 | A third. Light shows through. |
-| ram/through | The wall comes in on the player's side with men behind it. |
+| wall/through | The wall goes in, and brick runs across the saloon floor. |
+| ram/begins | Somebody in the next house counts to three. |
+| ram/atn | Which boarded doorway they are at, for the dust and the light. |
+| ram/blow1 | Plaster jumps off the wall and the bottles ring. |
+| ram/blow2 | Bottles fall. A line of light shows in the wall. |
+| ram/blow3 | The boards bend. |
+| ram/through | The boards come in, with men behind them. |
+| bulb/saloon | A bulb in the saloon tries twice and lights. |
+| bulb/taproom | A bulb in the taproom tries twice and lights. |
+| bulb/harvers | A bulb on the ground floor of Harvers tries twice and lights. |
+| bulb/barfish | A bulb in the kitchen of the Barfish tries twice and lights. |
+| bulb/root | A bulb in Root Collar tries twice and lights. |
+| bulb/hers | One electric light, upstairs at Harvers, in a dark row. |
+| lawn/file | Eight men step out of the ranks on the west lawn and come over. |
+| jukebox | A jukebox against the wall of the saloon. |
+| saloon/plays | It has been hit, and it plays. |
+| phone | One telephone on top of a crate of others. |
+| root/ring | It rings, and slides a little. |
+| root/up | Its screen goes dim. |
+| court/still | A quiet hall. A ring of candles, and somebody large under it. |
+| court/knock | Dust jumps off a wooden door. Somebody is knocking from inside. |
+| court/knocks | The same, from further away. |
+| captain/goes | The judge turns his back on the Square and walks in through the north door. |
+| captain/stands | He gets up from his knees, without hurry. |
+| captain/draws | The sword goes back over his shoulder. One second. |
+| captain/swing | It comes round, five metres wide. |
+| captain/kneels | His knee gives way and he puts a hand on the floor. |
+| captain/buried | He is under the iron. He is getting up. |
+| captain/yields | He looks at the first of the forty, kneels, and lays the sword down. |
+| captain/falls | He lies under his candles, and nobody comes to the door. |
+| chain | The chain of the ring is tied round the gallery rail with a pin and a lamp. |
+| knot | The same knot, for somebody who stands beside it. |
+| dome/whistle | Something large is in the air, and coming closer. |
+| dome/hit | The dome comes in on one side. Blue evening and snow fall through the hole. |
+| ring/falls | One end of the bridge drops, jerks, swings to the other side, and then all of it goes. |
+| ring/lands | Iron on stone. Three candles in four go out. Then it is quiet. |
+| waiting | A wooden door with a latch and light under it. |
+| court/door | The latch lifts and ten people stand up from the floor. |
+| names/begin | They come out of the north door in ones and twos and stop at the snow. Those who ran are back at the edge of the light with nothing in their hands. |
+| page | The page lies on the table, with forty names on it. |
+| names/page | Somebody has picked it up. |
+| film/names | Two still pictures: all of them, small, in the snow, and then her with the page. |
+| names/read | She reads. People answer. One does not. |
+| names/bulb | She puts the page away and reaches up. |
+| freed/square | The bulb lights, then the string, then every shop round the Square. |
+
+**The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)).
 
 ## 11 · Last Mile
 
