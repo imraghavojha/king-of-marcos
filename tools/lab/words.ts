@@ -64,7 +64,7 @@ export const needs = (text: string) => Math.max(0.8, 0.33 + text.length / 17);
 // ---- One game
 /** Ticks without getting nearer until he is put at the goal. Longer than in curve.ts: a fight on one spot has lines as well, and here they count. */
 const HELP = 7200;
-export async function play(job: Job, enough = 600): Promise<Take> {
+export async function play(job: Job, enough = 600 * job.crew): Promise<Take> {
   const who = CHARACTERS.slice(0, job.crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: job.mission, seed: job.seed, players: who } as Recipe, (await levelFor(job.mission))()), { game } = session;
   const people = who.map((_, i) => person(game, job.seed + i * 31, i)), wins = who.map((_, i) => contender(game, i)), first = game.s, cpu = process.cpuUsage();
