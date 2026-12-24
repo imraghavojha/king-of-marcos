@@ -2,6 +2,27 @@ Mission 12, npm run lab -- 12 --budget 5400: 47 games each, all played to the en
 Finished without the moment games: 36 of 40 on 352bcf3e, 31 of 40 on de81cabf.
 The lab gives one place for all games with the same fault, the first one. It names no falls.
 
+================ From the replays of all 80 games without a moment (added later) ================
+WHO COMES NEAR (-480, 60), within 25 m: four of 40 games on 352bcf3e, all in act "quiet". None is stuck, all four finish the mission, and none is ever inside one of the three rings.
+   pacifist 1      as near as 3.5 m, 56 s, longest on one spot 9 s: in a fight at (-471, 44)
+   wanderer 2      5.5 m, 34 s, longest 3 s
+   trespasser 3    7.8 m, 12 s, longest 1 s
+   trespasser 1    20.4 m, 3 s, longest 1 s
+   On de81cabf one: trespasser 1, 5.8 m, 37 s, longest 2 s.
+
+STANDSTILLS, act "fire", where the game ended:
+   352bcf3e, 4:    jumper 1 (-430, 13, 9)   backtracker 2 (-408, 3, 55)   pair 2 (-433, 26, 7)   trespasser 2 (-433, 5, 5)
+   de81cabf, 8:    pacifist 2 (-409, 9, 41)   backtracker 2 (-410, 22, 12)   pair 1 (-431, 20, 3)   sitter 3 (-398, 5, -1)   trespasser 2 (-431, 15, 3)   driver 3, runner 3 and vandal 3 (-408, 3, 35)
+   and in "quiet": quiet 3 (-405, 13, 6), 25 min.
+
+FALLS: every one of these 12 games in "fire" had fallen before that from about y 27 to y -3, 30 m, landing at about (-414, -3, -1), one to three times.
+   352bcf3e: 14 such falls in 8 games, 4 of the 8 finish all the same.   de81cabf: 25 in 11 games, 3 of the 11 finish.
+   Nobody who did not fall there stands still in "fire". So this is the thing to look at, and it is older than the new ground. Why he falls, and why he does not find the way back up, I have not traced.
+   Other falls of more than 5 m: 20 and 29, most of them 6.6 m in "door" at (-392, -3, 92). Nobody stands still after those alone.
+
+READ WITH CARE: 36 against 31 is not proof that the new ground is better. The two commits differ in code as well, and driver, runner and vandal play the same game in seeds 1 and 3, so three of the eight standstills on de81cabf are one and the same.
+The 47 games on 352bcf3e were played twice, with the same results.
+
 ================ 352bcf3e (trial-ground) ================
 Up to 47 games on build 4d176ec6-295c6b8c
 12-quiet-floor
