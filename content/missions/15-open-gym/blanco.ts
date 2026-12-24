@@ -21,7 +21,7 @@ const flat = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b
 const line = (speaker: string, line: string): Action => ({ speaker, line });
 export const lines = {
   door: line('raghav', 'They rode a horse in through the door. The door’s just open. Go!'),
-  back: line('dhruv', 'Somebody’s propped the back door with a saddle.'),
+  back: line('dhruv', 'Somebody’s propped the back door open with a keg.'),
   quiet: line('aadin', 'Listen. Forks. They’re having dinner. They don’t know we’re in here.'),
   bell: line('mohit', 'That’s not for dinner.'),
   silent: line('dhruv', 'He’s looking for the hammer. I’ve got his hammer.'),
@@ -238,9 +238,9 @@ function clerk(c: C, heard: Sound[]) {
   if (s > 14 && m['hall/plan'] === undefined && mark(c, 'hall/burnt')) { cue(c, 'hall/burnt'); c.act({ setProp: 'hall/plan', active: false }); }
   doing(c, i, s < 14 && m['hall/plan'] === undefined ? 'work' : 'duck', PLACES.plan);
 }
-/** Seconds of the round of the man on the roof: at the fire, along the edge, over the balconies, and back. */
 /** On his knees at the parapet, and half over it. He sees the lawn, the chests and the upper balcony, but not who sits at the back of the lower one. */
 const LEAN = 1.9;
+/** Seconds of his round: at the fire, along the edge, over the balconies, and back. */
 const ROUND = { fire: 14, there: 48, looks: 57, back: 91 };
 function roof(c: C, heard: Sound[]) {
   const m = c.counters, busy = (i: number) => m['hall/n/' + host(c).s.army.view.id[i]] > 0.35;

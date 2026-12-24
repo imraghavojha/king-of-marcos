@@ -8,6 +8,9 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import { beacon, CASK, doorstep, DUTY, HOUSE, indoors, OPEN, PLACES, STAIRS } from '../../content/missions/15-open-gym/blanco.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { inside } from '../../src/sim/region.ts';
+import { openGym } from '../../src/client/stage/missions/15.ts';
+import { common } from '../../src/client/stage/common.ts';
+import { Timeline } from '../../src/client/stage/score.ts';
 
 // The act "officers": Blanco Hall has a plan for the day somebody comes, and every way up is a hole in it. Everybody here walks on his own
 // legs, over the ground as it is, so that a way which only exists on paper fails.
@@ -243,4 +246,29 @@ test('the beacon leads: the nearer door, then the hut of the nearer stair, then 
   assert.ok(off(at([-1284, 21, 196]), doorstep.portal) < 0.1); assert.ok(off(at([-1284, 18, 283]), doorstep.back) < 0.1);
   assert.ok(off(at(LOBBY), STAIRS.west.out) < 0.1); assert.ok(off(at(STAIRS.east.foot), STAIRS.east.out) < 0.1); assert.ok(off(at([-1330, 32.25, 216]), areas.banner.center) < 0.1);
   assert.equal(typeof beacon, 'function'); assert.ok(UNITS.length);
+});
+test('somebody who joins late sees the same: the doors, the bell, the plan, the casks, the pans, the lantern', () => {
+  const r = new Run(), m = level().mission, early = new Timeline();
+  /** What stands there for somebody who was there all the time, and for somebody who has come just now. */
+  const see = (at: Vec3) => {
+    r.put(at); r.tick(); const snap = structuredClone(r.snap), old = early.read(m, snap, r.events), late = new Timeline().read(m, snap, []);
+    for (const f of [old, late]) { common(f, null, 1); openGym(f); for (const n of f.notes) assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), n.key); }
+    const mine = (f: typeof old) => f.notes.filter((n) => n.key.startsWith('hall/'));
+    assert.deepEqual(mine(late), mine(old)); assert.ok(mine(old).length < 70, 'too many things');
+    return new Map(mine(old).map((n) => [n.key, n]));
+  };
+  const lawn = see([-1318, 23.6, 204]); assert.ok(lawn.has('hall/spill') && lawn.has('hall/porch0'), 'light falls out of the door that is open');
+  assert.ok(see(doorstep.back).has('hall/prop'));
+  let at = see(STAIRS.west.foot); assert.ok(at.has('hall/bell') && at.has('hall/hammerHead') && at.has('hall/stack/west0') && !at.has('hall/cask/west'));
+  assert.ok(see(PLACES.plan).has('hall/page0')); assert.ok(see([-1353.4, 23.67, 193.4]).has('hall/string0'));
+  r.kill('hall/mess'); r.put(STAIRS.west.foot); r.bang(STAIRS.west.foot);
+  assert.ok(r.wait(9, STAIRS.west.foot, () => r.said('hall/bell'))); at = see(STAIRS.west.foot); assert.ok(!at.has('hall/hammerHead')); assert.ok(Math.abs(see(STAIRS.west.foot).get('hall/bell')!.roll!) > 0.01, 'it swings');
+  assert.ok(see(PLACES.plan).has('hall/planFire'));
+  assert.ok(r.wait(25, STAIRS.west.foot, () => r.said('hall/cask/west'))); const over = see(STAIRS.west.foot).get('hall/cask/west')!; assert.ok(over.position[1] > 30, 'on the rail');
+  r.wait(CASK.warns + 0.8, STAIRS.west.foot); const falls = see(STAIRS.west.foot).get('hall/cask/west')!; assert.ok(falls.position[1] < 29 && falls.position[1] > 18);
+  r.wait(1.5, STAIRS.west.foot); assert.ok(see(STAIRS.west.foot).has('hall/stave/west0'));
+  r.put(AWAY); r.wait(8, AWAY); r.put([PLACES.switch[0] + 0.8, PLACES.switch[1], PLACES.switch[2] + 0.8]); assert.ok(see([PLACES.switch[0] + 0.8, PLACES.switch[1], PLACES.switch[2] + 0.8]).has('hall/boardLight')); r.use('hall/switch');
+  assert.ok(r.wait(9, AWAY, () => r.said('hall/lantern'))); r.wait(4, AWAY); const dark = see(LOBBY); assert.ok(dark.has('hall/lanternLight') && dark.has('hall/lantern'), 'the lantern is the only light'); assert.ok(!dark.has('hall/spill'));
+  const y0 = dark.get('hall/lantern')!.position[1]; r.wait(6, AWAY); assert.ok(see(LOBBY).get('hall/lantern')!.position[1] < y0 - 1, 'it comes down the stair');
+  assert.ok(r.wait(60, AWAY, () => r.said('hall/light'))); r.wait(1, AWAY); assert.ok(!see(LOBBY).has('hall/lantern'));
 });
