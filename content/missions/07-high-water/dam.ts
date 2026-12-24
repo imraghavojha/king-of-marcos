@@ -5,7 +5,7 @@ import { wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { LANE, MEN, PACE } from './bed.ts';
+import { LANE, left, MEN, PACE } from './bed.ts';
 import { along, bays, CROSSING, DAM, down, FULL, wedges } from './places.ts';
 import { RIDE } from './course.ts';
 import { lines } from './lines.ts';
@@ -152,7 +152,7 @@ function release(c: C) {
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || i === m['life/float'] || v.engine[i] || v.x[i] < 335 || v.x[i] > 490 || v.y[i] > -41.75 || v.z[i] < 40) continue;
     // One who has left his file knows where he is.
-    const { s: at, off } = i < MEN && a.fleeX[i] ? { s: a.fleeX[i], off: Math.abs(a.fleeZ[i]) } : along(v.x[i], v.z[i]);
+    const { s: at, off } = left(g, i) ? { s: a.fleeX[i], off: Math.abs(a.fleeZ[i]) } : along(v.x[i], v.z[i]);
     if (at > s || at < s - 60) continue;
     const way = down(at);
     if (off > way.half + 1.5) continue;

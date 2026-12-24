@@ -6,7 +6,7 @@ import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { bearerOf, companyOf, FILES, DEEP, MEN, NARROWS } from '../../content/missions/07-high-water/bed.ts';
-import { across, along, areas, BANK, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
+import { across, along, areas, inBed, BANK, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
 import { front } from '../../content/missions/07-high-water/dam.ts';
 import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { first } from '../../content/missions/07-high-water/life.ts';
@@ -574,4 +574,33 @@ test('dying in it costs seconds', () => {
   assert.equal(g.runtime.big, 'run');
   assert.ok(p.health > 0 || g.s.players[0].health > 0);
   assert.ok(finished(race(g, 110, { until: finished })));
+});
+
+test('a man the engine made run comes back to his river without its map', () => {
+  // Found with four friends in the tour through all acts: while the engine lets somebody run it keeps the place he runs to where we keep
+  // how far down the bed he is, and 458 metres down there is no bed.
+  const g = start(4);
+  startAt(g, 'water');
+  run(g, 1);
+  const a = g.s.army, v = a.view, him = [226, 244, 257];
+  for (const [n, i] of him.entries()) { v.x[i] = 470 - 4 * n; v.z[i] = 58; v.pose[i] = 7; a.fleeX[i] = 458.1; a.fleeZ[i] = 81.8; }
+  startAt(g, 'after');
+  for (const i of him) if (!(a.hp[i] > 0)) { a.hp[i] = 60; v.anim[i] = 0; }
+  // At the start of an act the engine sits down whoever runs.
+  for (const i of him) { v.pose[i] = 1; a.fleeX[i] = 458.1; a.fleeZ[i] = 81.8; }
+  run(g, 1);
+  for (const i of him) assert.ok(a.hp[i] <= 0 || (Number.isFinite(v.x[i]) && a.fleeX[i] < 276 && Math.hypot(v.x[i] - 466, v.z[i] - 58) < 25), `${i} at ${v.x[i]}, ${v.z[i]}, ${a.fleeX[i]} m down`);
+});
+test('no man in the rout is anywhere but in a place, however far beside the bed he starts', () => {
+  for (const [s, off] of [[257, 14], [262, 30], [270, 13], [257, -14], [100, 30], [1, -20]]) {
+    const g = start();
+    startAt(g, 'dam');
+    run(g, 1);
+    const a = g.s.army, v = a.view, i = 120, [x, y, z] = inBed(s, off);
+    ctx(g).counters['bed/rout'] = g.s.time - 900;
+    v.x[i] = x; v.z[i] = z; v.pose[i] = 8; a.fleeX[i] = a.fleeZ[i] = 0;
+    // Only for somebody near by does he look whose backs are in front of him.
+    run(g, 0.3, { at: [x, y + 4, z] });
+    assert.ok(Number.isFinite(v.x[i] + v.y[i] + v.z[i] + a.fleeX[i]), `${s}, ${off}: ${v.x[i]}, ${v.z[i]}`);
+  }
 });
