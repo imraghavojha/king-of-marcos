@@ -1,5 +1,5 @@
 state: ready
-step: Tests on ec0bb15b (tests/missions m to z, tests/net) are in tests-ec0bb15b.txt, the faults of the game first. 21 new failures: 9 the game, 12 the tests. Before it goes live: the sliding along walls (src/shared/movement.ts) throws people off crates and out of their way, on mission 1 the bots finish 6 of 16 games with it and 13 of 16 without; nobody can be too fast for Ines any more (6.2 m/s in content/missions/02-toll-road/ines.ts, a sprint is 6.0).
+step: Tests on 558fd3ea: the bare list is in tests-558fd3ea.txt, the reasons are being looked for.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.

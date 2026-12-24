@@ -1,0 +1,92 @@
+Tests on 558fd3ea (cloud/new-walk): tests/missions m to z, tests/net, and the ten files of tests/sim as before. Clean checkout, src/shared/movement.ts begins with f656a794, packs in place, Node 22, 4 cores. Nothing was repaired.
+The reasons follow in this file; this is only the list.
+
+== Bare list ==
+761 tests ran to the end: 727 passed, 34 failed, 0 skipped. Besides them tests/net/server.test.ts: 8 tests, 7 passed, 1 failed, then it hangs. 35 failures in all; ec0bb15b had 22.
+
+GONE since ec0bb15b (11):
+  tests/missions/quiet-hours.test.ts  on the real level, the jumper still gets to the overpass
+  tests/missions/road-04.test.ts  camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+  tests/missions/still-water.test.ts  the tower on foot: from landing to landing by the crates, and nobody gets stuck between them
+  tests/missions/toll-road.test.ts  the builders raise a breastwork, unless somebody stops the hammers
+  tests/missions/top-down.test.ts  way out: hill
+  tests/missions/top-down.test.ts  wherever somebody hangs from the torn edge, there is room to be pulled up
+  tests/missions/water.test.ts  the ramp goes, and nobody who hangs from it goes under the river with it
+  tests/net/moments.test.ts  he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms
+  tests/net/moments.test.ts  he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms
+  tests/net/moments.test.ts  the ground goes from under both, and an edge opens while he jumps for it, at 150 ms
+  tests/sim/course.test.ts  he ducks before a beam, a slab that has come down and a low door, but not before a table
+
+STILL FAIL (11):
+  tests/missions/quiet-hours.test.ts:56  on the real level, the thief still gets to the overpass
+      {"who":"thief","seed":1,"end":"STUCK in drive","sec":762,"acts":{"home":0,"run":170,"armed":277,"truck":637,"drive":692},"hurtAt":228,"gunAt":278,"downs":12,"retries":5,"kills":62,"most":16,"dullest":"34 s before 114"} + actual - expected + 'STUCK in drive' - 
+  tests/missions/still-water.test.ts:1185  whoever goes in beside the walk: the arrow leads to steps, and one gets up them
+      28/-2.4: at 42.6
+  tests/missions/toll-road.test.ts:759  Ines: with a receipt one walks up to her upright, and without one, or at a run, one does not
+      nobody runs who has paid false !== true
+  tests/missions/tower.ts:124  2 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 2 + ] - []
+  tests/missions/tower.ts:124  4 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 4 + ] - []
+  tests/missions/water.test.ts:363  crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+      they never formed
+  tests/missions/water.test.ts:440  the front stays behind whoever runs, and nobody wins the race
+      it was 4.5 m behind him
+  tests/missions/way-14.test.ts:170  four: one goes before the muzzle, and nobody touches the other three. One of them may light it
+      Expected values to be strictly deep-equal: + actual - expected [ 100, 100, 100, + 100 - 66 ]
+  tests/net/server.test.ts:142  wrong codes, wrong versions and full servers are refused
+      Expected values to be strictly equal: + actual - expected + 'joined' - 'not-found
+  tests/sim/course.test.ts:136  he jumps from a sinking slab to one that rises, and takes its speed with him
+      0,0,-3.9599609375 -1 !== 1
+  tests/sim/course.test.ts:83  he jumps short, catches the far lip, hangs, moves along and pulls himself up
+      1.0986328125,18,-0.340087890625
+
+NEW since ec0bb15b (24):
+  tests/missions/road-04.test.ts:200  riders: in the dark, down on the ground, they are not found
+      The expression evaluated to a falsy value: assert.ok(t.said.includes('road/leave') && !t.said.includes('road/found'))
+  tests/missions/tower.ts:124  1 who play it: no floor falls while somebody alive is on it, and it ends
+      Expected values to be strictly deep-equal: + actual - expected + [ + 1 + ] - []
+  tests/missions/turn-13.test.ts:225  afterwards the last group waits a minute to be fetched, and then comes by itself
+      it did not wait
+  tests/missions/turn-13.test.ts:100  whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+      after 131 s
+  tests/missions/water.test.ts:402  the reversal: the wave they made is the one that takes them, and the player with them
+      only 4 ran in front of him
+  tests/missions/west.test.ts:13  a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  a man in their way holds them up, but not for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  a wrecked bus is replaced, and the empty one follows whoever walks home   (new test)
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  bridge, cable, tilt, fall: every step once, and then the way is free
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  if nobody dares to cross, the tower does not stand there for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  if nobody fetches them they come by themselves
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  people can be fetched in any order, and before anybody has seen the bus
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  the empty bus waits for people on foot, but not for ever
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  the tower waits in front of the garage until somebody looks over the wall   (new test)
+      Hero sets require SimOptions.cityIndex
+  tests/missions/west.test.ts:13  whoever walks onto the loop skips the student centre, and its people still wait
+      Hero sets require SimOptions.cityIndex
+  tests/sim/boss-yards.test.ts:40  the rider follows into the gym, right through it and out at the other end
+      Expected values to be strictly equal: 0 !== 1
+  tests/sim/course.test.ts:125  a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+      the men fell
+  tests/sim/course.test.ts:177  a friend does the same, and may let go
+      
+  tests/sim/course.test.ts:166  alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+      
+  tests/sim/course.test.ts:107  he jumps from one lip to the next, and up again
+      
+  tests/sim/course.test.ts:219  shot while he hangs he falls, and below the pit he is dead
+      Expected values to be strictly equal: + actual - expected + undefined - 'hang
+  tests/sim/course.test.ts:95  stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+      0,20,0.05322265625
+  tests/sim/course.test.ts:312  whoever has pulled a friend up steps back, and the two do not stand in one another
+      both stand up there, also if he lets go of the key meanwhile
+  tests/sim/mission-tools.test.ts:113  wounded are carried, dropped, and followers find a hideout
+      The expression evaluated to a falsy value: assert.ok(g.runtime.person('hurt') .position[2] < -1)
