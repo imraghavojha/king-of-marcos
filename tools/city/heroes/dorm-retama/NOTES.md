@@ -19,3 +19,5 @@
 **Set `occupied`:** sandbags inside the street wall, fire basket and two standards in the court, two banners from the porch, spears, shields and brazier in the lobby, a map in the reading hall, soldiers in rooms 107, 122 and 233. Circuit `stay` lights the rooms of those who stayed.
 
 **Check notes.** The stager says that 883 panels still stand with the ground storey gone: most of the lobby floor lies on the hill. With walls, partitions and columns gone no ceiling or roof stays. The inside has 125,000 triangles, 5,000 over the guide.
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: in the boiler room, over a bucket, where the old pipe goes into the wall.

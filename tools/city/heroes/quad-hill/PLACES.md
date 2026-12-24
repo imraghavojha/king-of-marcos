@@ -75,3 +75,5 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 **Check note.** The stager says that `stair.a` still stands with the ground storey gone: it lies on the ground floor slab, which the test keeps.
 
 **Files.** `model.py` shell, floors, roofs, chimney; `rooms.py` rooms, surroundings, occupation, places; `campus.ts` and `campus.json` the measures of the card model; `nodes.json` the untouched ground. Shared parts come from `../quad-boiler`: `shell.py`, `hillside.py`, `plant.py` and `modern.py` (ribbon windows, flat roofs, office and kitchen furniture).
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: on the uphill wall of the furnace room, where the hill presses its water in.

@@ -16,7 +16,7 @@ from plant import BLACK, IRON, STEEL, WOOD  # noqa: E402
 from shell import Front  # noqa: E402
 
 PI = math.pi; F, TOP = 0.17, 3.05; X, Y0, Y1 = 1.32, -1.7, 1.69
-BUFF, CREAM, STONE, FRAME = "brickTan#b79a6d@0.35", "plaster#d6cdb6@0.2", "stucco#d2c8b0@0.35", "paint#6a2329@0.3"
+BUFF, CREAM, STONE, FRAME = "brickTan#b79a6d@0.35", "paint#d6cdb6@0.1", "stucco#d2c8b0@0.35", "paint#3b3029@0.25"
 PAVE, KERB = "concrete#a79f90@0.5", "concrete#8f8878@0.5"
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; site = Site(kit); b.looks.wall = CREAM; g = site.natural
 
@@ -44,7 +44,7 @@ for f in (f_d, f_b, f_n, f_s):
         m.box((a - e0, 0, 2.62), (c + e1, 0.05, 2.78), STONE, "y-")
 kit.slab("floor", -X + 0.18, Y0 + 0.18, X - 0.18, Y1 - 0.18, F, 0.4, "slab", 0, "tileFloor#8d8f82@0.35", None); b.floors.append((-X, Y0, X, Y1, F, kit.panels[-1]))
 for nm, y0, y1 in (("sill.n", Y1 - 0.21, Y1), ("sill.s", Y0, Y0 + 0.21)): kit.slab(nm, 0.13, y0, 1.09, y1, F + 0.003, 0.3, "slab", 0, KERB, None)
-kit.slab("ceiling", -X + 0.05, Y0 + 0.05, X - 0.05, Y1 - 0.05, 2.86, 0.08, "drywall", 0, "drywall#d8d2c2@0.2", "planks#c2a473@0.2", kind="roof", supports="drive.0.0")
+kit.slab("ceiling", -X + 0.05, Y0 + 0.05, X - 0.05, Y1 - 0.05, 2.86, 0.08, "drywall", 0, "paint#d8d2c2@0.1", "planks#c2a473@0.2", kind="roof", supports="drive.0.0")
 
 # ---- The hat: four sheets of tile, rafters under the eaves, coloured lamps along the edge, and the sign on top.
 ex, e0, e1, ze, zr = X + 0.75, Y0 - 0.75, Y1 + 0.75, 2.74, 4.25; r0, r1 = -0.4, 0.4

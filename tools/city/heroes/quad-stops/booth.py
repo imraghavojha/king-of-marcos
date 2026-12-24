@@ -10,7 +10,7 @@ from shell import Front, rnd
 from shops import monitor, mug, papers, shield, spears
 from stop import BEAM, CAP, KERB, OAK, PAVE, SIGN, STONE, basket, jars, sacks
 
-PI = math.pi; SET = "occupied"; W, D, H = 2.4, 1.55, 2.7; CREAM = "plaster#d6cdb6@0.2"; FR = "paint#4b3527@0.3"; LANES = ((2.5, 7.5), (-3.4, -8.3))
+PI = math.pi; SET = "occupied"; W, D, H = 2.4, 1.55, 2.7; CREAM = "paint#d6cdb6@0.1"; FR = "paint#4b3527@0.3"; LANES = ((2.5, 7.5), (-3.4, -8.3))
 
 
 def ground(o): return o.dig(-4.3, -2.3, 4.4, 2.3, -0.02)
@@ -45,7 +45,7 @@ def build(h, o):
         monitor(m, -1.15, 0.08, t, 0.35, True); papers(m, 0.45, 0.0, t, 6, 4); mug(m, 0.3, 0.15, t, SIGN); m.lathe([(0.05, 0), (0.05, 0.22), (0.035, 0.26), (0.045, 0.27), (0.045, 0.33), (0, 0.33)], (0.68, 0.12, t), "paint#3f6a5a@0.2", 10); m.box((0.95, -0.12, t), (1.4, 0.18, t + 0.02), "paint#5a1a20@0.2", "z-"); m.box((0.97, -0.1, t + 0.02), (1.38, 0.16, t + 0.035), PAPER, "z-"); m.tube((1.1, -0.05, t + 0.045), (1.24, 0.03, t + 0.045), 0.006, BLACK, 5)
         m.box((1.55, -0.05, t), (1.8, 0.15, t + 0.16), "paint#2b2f33@0.2", "z-"); m.tube((1.76, 0.1, t + 0.16), (1.76, 0.1, t + 0.55), 0.004, BLACK, 4); m.box((1.58, -0.053, t + 0.05), (1.7, -0.05, t + 0.13), "paint#e8a34a@0!0.6")
         [m.box((0.82, -d / 2 + 0.02, -t + 0.08 + i * 0.2), (w / 2 - 0.06, -d / 2 + 0.04, -t + 0.26 + i * 0.2), "planks#9c7748@0.3") for i in range(3)]
-    I("console", 0.0, 1.08, 4.1, 0.5, 0.005, 0.92, (0, -1), console); modern.office_chair(o.floor("floor"), -0.4, 0.42, 0.005, PI + 0.3, "canvas#5b2230@0.35")
+    I("console", 0.0, 1.08, 4.1, 0.5, 0.005, 0.92, (0, -1), console); modern.office_chair(o.floor("floor"), -0.4, 0.42, 0.005, PI + 0.3, "canvas#4c5a62@0.3")
     def side(m, w, d, hh): t = hh / 2; m.box((-w / 2, -d / 2, -t), (w / 2, d / 2, t - 0.04), "planks#8a6840@0.3", "z-"); m.box((-w / 2 - 0.02, -d / 2 - 0.02, t - 0.04), (w / 2 + 0.02, d / 2, t), OAK); [m.box((u + 0.02, -d / 2 - 0.012, -t + 0.1), (u + w / 2 - 0.02, -d / 2, t - 0.08), "planks#9c7748@0.3", "y+") for u in (-w / 2, 0)]; m.box((-0.45, -0.1, t), (-0.1, 0.15, t + 0.26), BLACK, "z-"); m.box((-0.42, -0.105, t + 0.05), (-0.2, -0.1, t + 0.22), "paint#5d7480@0!0.5"); m.lathe([(0.07, 0), (0.08, 0.1), (0.06, 0.18), (0.02, 0.2), (0, 0.2)], (0.2, 0.05, t), STEEL, 12); m.tube((0.27, 0.05, t + 0.12), (0.34, 0.05, t + 0.17), 0.012, STEEL, 6); [mug(m, 0.45 + 0.02 * i, -0.08 + i * 0.13, t, (WHITE, YELLOW)[i]) for i in range(2)]
     I("side", -1.55, -1.12, 1.25, 0.42, 0.005, 0.9, (0, 1), side)
     def heater(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2 + 0.03), (w / 2, d / 2, hh / 2), "paint#c9c4b4@0.3"); m.box((-w / 2 + 0.03, -d / 2 - 0.004, -hh / 2 + 0.08), (w / 2 - 0.03, -d / 2, hh / 2 - 0.06), "paint#2a2220@0.3", "y+"); [m.tube((-w / 2 + 0.04, -d / 2 - 0.012, -hh / 2 + 0.13 + i * 0.09), (w / 2 - 0.04, -d / 2 - 0.012, -hh / 2 + 0.13 + i * 0.09), 0.009, "paint#ff7a30@0!1.6", 6) for i in range(3)]
@@ -85,7 +85,7 @@ def build(h, o):
     def shields(m): [shield(m, (u, D + 0.03, 0.5), (0, 1, 0), 0.36, t) for u, t in ((-1.9, "paint#8a2a26@0.3"), (-1.0, "paint#2f5a6a@0.3"))]
     o.solid("occ.shields", -2.3, D + 0.005, -0.6, D + 0.06, 0.1, 0.9, shields, "rail", "woodPost", supports="booth.in.0.0", set=SET)
     for u, v, t in ((-6.2, 4.1, PI / 2), (-6.2, -5.3, PI / 2), (5.6, 5.8, PI / 2)): x, y, zz = o.P(u, v, o.g(u, v)); sandbags(s, x, y, zz, turn + t, 2.2)
-    standard(kit, s, o.P(-3.9, -1.7), 4.0, SET, ground=True)
+    standard(kit, s, o.P(-7.3, -3.3, o.g(-7.3, -3.3)), 4.0, SET, ground=True)
     def fire(m, w, d, hh): m.lathe([(0.24, hh / 2 - 0.3), (0.36, hh / 2 - 0.05), (0.38, hh / 2), (0.33, hh / 2), (0.3, hh / 2 - 0.1), (0, hh / 2 - 0.12)], (0, 0, 0), IRON, 12); [m.tube((0.3 * math.cos(a), 0.3 * math.sin(a), hh / 2 - 0.2), (0.38 * math.cos(a), 0.38 * math.sin(a), -hh / 2), 0.02, IRON, 5) for a in (0.5, 2.6, 4.7)]; [m.lathe([(0.05, 0), (0.07, 0.08), (0.0, 0.32 + 0.05 * (i % 3))], (0.17 * math.cos(i * 1.3), 0.17 * math.sin(i * 1.3), hh / 2 - 0.12), ("paint#ff8a2a@0!1.6", "paint#ffc04a@0!1.6")[i % 2], 6) for i in range(5)]
     gz = o.g(-5.6, 0.0); own("fire", -5.6, 0.0, 0.76, 0.76, gz, 0.95, (0, -1), fire, build="metalSheet"); o.light(-5.6, 0.0, gz + 1.4, 2600, 13, SET, "#ff8a3c")
     p = o.place; p("Guard booth", "Guard booth", 0.3, -0.3, 0.01, "between the lanes; two doors, two windows without glass"); p("Outside", "Barrier over the lane in, down", -3.6, 5, o.g(-3.6, 5)); p("Outside", "Barrier over the lane out, open", -3.6, -5.5, o.g(-3.6, -5.5)); p("Occupation: set `occupied`", "Toll table", -3.5, 0.55, 0)

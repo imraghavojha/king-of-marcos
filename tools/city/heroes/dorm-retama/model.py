@@ -15,8 +15,8 @@ from hillside import Site  # noqa: E402
 from shell import Front  # noqa: E402
 
 D, G, U, E = -1.8, 1.35, 4.85, 8.3  # lower floor, lobby, upper floor, wall top
-CREAM, BRICK, BAND, PLASTER = "stucco#e9dfc6@0.3", "brickRed#94503f@0.4", "stucco#d9cdb0@0.3", "plaster#e7e1d2@0.15"
-METAL, VINYL, CARPET, CEIL = "seamMetal#6d7a83@0.3", "tileFloor#a8a69b@0.3", "carpet#6b6e72@0.45", "plaster#e2ddd0@0.15"
+CREAM, BRICK, BAND, PLASTER = "stucco#e9dfc6@0.3", "brickRed#94503f@0.4", "stucco#d9cdb0@0.3", "paint#e7e1d2@0.08"
+METAL, VINYL, CARPET, CEIL = "seamMetal#6d7a83@0.3", "tileFloor#a8a69b@0.3", "carpet#6b6e72@0.45", "paint#e2ddd0@0.06"
 BLUE, FRAME = "planks#3d4b5a@0.25", "paint#3a4654@0.25"
 h = Hall(HERE); kit, b = h.kit, h.inside; site = Site(kit); b.looks.wall, b.looks.trim, b.looks.base, b.looks.door = PLASTER, "paint#4a5663@0.25", "paint#3f464d@0.3", "planks#b98a55@0.25"; dorm = Dorm(h, site, plate="paint#3a4654@0.1", seed=4)
 NX0, NX1, SX0, SX1, MX0, MX1 = -18.18, 17.73, -17.72, 17.65, -2.9, 14.34; NY0, NY1, SY0, SY1 = -21.32, -7.8, 7.6, 21.39  # north wing, south wing, middle

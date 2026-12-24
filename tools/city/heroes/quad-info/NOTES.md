@@ -11,3 +11,5 @@
 **Levels.** Floor 0.17 m over the origin; paving 1.5 cm lower. The paving stands 0.35 to 0.45 m above the drive on that side and runs out level on the west.
 
 **Set `occupied`:** the toll post. A striped pole across the drive with a sack as counterweight and hooks against crawling under it, a board with the prices, a chest, scales on the counter, luggage taken instead of money, a brazier, two sandbag walls, a standard. The pole needs 5.3 m of free drive; if the road there turns out narrower, shorten `own("pole", …)` in `things.py`.
+
+**Walls and red.** Inner walls are calm paint with little dirt; no peeling layer. Window and door frames and the eaves board are dark bronze, not red, and the standard of the army stands beside the hut, not before the hatch.

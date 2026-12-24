@@ -4,14 +4,14 @@ import math
 import modern
 import plant as pl
 import signs
-from heraldry import hang, sandbags, standard
+from heraldry import sandbags, standard
 from modern import PANE, cabinet, fridge, leaves
 from plant import BLACK, BRASS, GREEN, GREY, IRON, PAPER, RED, STEEL, WHITE, YELLOW
 from shell import Front, rnd
 from shops import monitor, mug, papers
 from stop import BEAM, CAP, KERB, OAK, PAVE, SIGN, STONE, apron, cart, hoops, jars, newsbox, pole, rucksack, sacks, slats
 
-PI = math.pi; LOW = -1.9; SET = "occupied"; CREAM = "plaster#d6cdb6@0.2"
+PI = math.pi; LOW = -1.9; SET = "occupied"; CREAM = "paint#d6cdb6@0.1"
 KU0, KU1, KV0, KV1, KH = 4.5, 8.5, -1.7, 1.9, 2.6  # the desk
 
 
@@ -96,7 +96,7 @@ def desk(h, o):
     def table(m, w, d, hh):
         t = hh / 2; m.box((-w / 2, -d / 2, t - 0.04), (w / 2, d / 2, t), OAK); [m.box((u, -d / 2 + 0.05, -t), (u + 0.04, d / 2 - 0.03, t - 0.04), GREY, "z- z+") for u in (-w / 2 + 0.03, w / 2 - 0.07)]; m.box((-w / 2 + 0.07, d / 2 - 0.06, -0.1), (w / 2 - 0.07, d / 2 - 0.04, t - 0.04), GREY); monitor(m, -0.55, 0.1, t, 0.2, True); monitor(m, 0.05, 0.14, t, -0.1, True); m.box((-0.45, -0.22, t), (0.0, -0.07, t + 0.02), BLACK, "z-"); mug(m, 0.32, -0.12, t, "paint#c9a24a@0.2"); papers(m, 0.65, -0.05, t, 9, 5)
         m.box((0.45, 0.13, t), (0.75, 0.3, t + 0.13), "paint#2b2f33@0.2", "z-"); m.tube((0.7, 0.24, t + 0.13), (0.7, 0.24, t + 0.5), 0.004, BLACK, 4); m.tube((0.52, 0.12, t + 0.03), (0.52, 0.05, t + 0.03), 0.02, BLACK, 7); m.lathe([(0.06, 0), (0.05, 0.02), (0.012, 0.05), (0.012, 0.2), (0.035, 0.22), (0.035, 0.27), (0, 0.29)], (0.35, 0.15, t), BLACK, 10)
-    I("table", 6.7, -1.14, 1.9, 0.7, 0.005, 0.76, (0, 1), table); modern.office_chair(o.floor("floor"), 6.35, -0.3, 0.005, PI + 0.4, "canvas#5b2230@0.35")
+    I("table", 6.7, -1.14, 1.9, 0.7, 0.005, 0.76, (0, 1), table); modern.office_chair(o.floor("floor"), 6.35, -0.3, 0.005, PI + 0.4, "canvas#4c5a62@0.3")
     I("files", 7.0, 1.44, 1.35, 0.45, 0.005, 1.0, (0, -1), cabinet(3, 3)); I("fridge", 8.0, 1.42, 0.55, 0.5, 0.005, 0.86, (0, -1), fridge())
     m = o.on(next(p for p in kit.panels if p.name.endswith(".fridge")), True); m.box((7.82, 1.3, 0.87), (8.05, 1.55, 1.2), BLACK); m.lathe([(0.05, 0), (0.07, 0.05), (0.06, 0.13), (0.05, 0.13)], (7.94, 1.22, 0.9), "paint#5a3a26@0.1", 9); [mug(m, 8.16, 1.3 + i * 0.12, 0.87, (WHITE, RED, GREEN)[i]) for i in range(3)]
     # On the walls: keys of the buses, the map, the round of the drivers, coats, what was left on the seats.
@@ -160,7 +160,6 @@ def halt(h, o):
     """The army's carters rest here, and what the toll takes in kind is sorted."""
     kit, s = h.kit, h.street; own = lambda name, *a, **k: o.put(f"occ.{name}", *a, **{"set_": SET, "build": "woodDoor", **k})
     own("cart", -1.2, -3.35, 4.2, 1.5, LOW, 1.5, (0, -1), cart); own("jars", 3.0, -2.05, 1.6, 0.42, LOW, 1.0, (0, -1), jars); own("sacks0", -2.4, 3.4, 1.5, 0.6, 0, 0.8, (0, -1), sacks, build="concrete"); own("sacks1", -6.0, 1.32, 1.4, 0.55, 0, 0.8, (0, 1), sacks, build="concrete"); x, y, z = o.P(-11.2, 5.2, o.g(-11.2, 5.2)); sandbags(s, x, y, z, o.turn + PI / 2, 2.2); x, y, z = o.P(-4.6, -5.6, o.g(-4.6, -5.6)); sandbags(s, x, y, z, o.turn, 2.8); standard(kit, s, o.P(-9.6, -4.9, o.g(-9.6, -4.9)), 3.8, SET, ground=True)
-    for u in (-5.6, 0.0): hang(kit, f"{o.tag}.occ.banner{u:.0f}", o.P(u, -3.9, 2.95), 1.0, 1.9, o.turn + PI, f"{o.tag}.beam0", 0, SET, int(u) % 7)
     def fire(m, w, d, hh): m.lathe([(0.24, hh / 2 - 0.3), (0.36, hh / 2 - 0.05), (0.38, hh / 2), (0.33, hh / 2), (0.3, hh / 2 - 0.1), (0, hh / 2 - 0.12)], (0, 0, 0), IRON, 12); [m.tube((0.3 * math.cos(a), 0.3 * math.sin(a), hh / 2 - 0.2), (0.38 * math.cos(a), 0.38 * math.sin(a), -hh / 2), 0.02, IRON, 5) for a in (0.5, 2.6, 4.7)]; [m.lathe([(0.05, 0), (0.07, 0.08), (0.0, 0.32 + 0.05 * (i % 3))], (0.17 * math.cos(i * 1.3), 0.17 * math.sin(i * 1.3), hh / 2 - 0.12), ("paint#ff8a2a@0!1.6", "paint#ffc04a@0!1.6")[i % 2], 6) for i in range(5)]
     own("fire", -3.75, -3.45, 0.76, 0.76, LOW, 0.9, (0, -1), fire, build="metalSheet"); o.light(-3.75, -3.45, LOW + 1.35, 2400, 12, SET, "#ff8a3c")
 

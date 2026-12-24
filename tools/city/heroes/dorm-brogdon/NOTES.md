@@ -21,3 +21,5 @@
 **Set `occupied`:** arms behind the shutter, spears and shields on the maple, a brazier in the lobby, a plan on the pool table, stores in the big kitchen, a chest and spears in the sitting room, soldiers in rooms 126, 229, 302 and 330, two banners from the gallery, sandbags, fire basket and standard at the foot of the bridge. Circuit `stay` lights the rooms of those who stayed.
 
 **Check notes.** The stager says that 869 panels still stand with the ground storey gone: the lobby floor of the west half lies on the hill. With walls, partitions and columns gone no ceiling or roof stays. The inside has 126,000 triangles, 6,000 over the guide.
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: in the boiler room, over a bucket, where the old pipe goes into the wall.

@@ -171,7 +171,7 @@ def lobby(h, dorm):
         for a in (0.5, 2.6, 4.7): m.tube((x + 0.6 * r * math.cos(a), y + 0.6 * r * math.sin(a), z + 0.05), (x + 0.6 * r * math.cos(a), y + 0.6 * r * math.sin(a), top), 0.005, STEEL, 4, caps=False)
     for x, y, cd in ((-5.4, -6.6, 1300), (-2.0, -5.2, 1000), (-5.4, -1.6, 1200), (-2.2, 0.6, 1300), (-5.4, 4.4, 1300), (-1.6, 5.4, 1000)): kit.light((x, y, top - 0.95), "#fff0d8", cd, 8, "main")
     # Columns, round and white.
-    for i, y in enumerate((-7.75, -3.38, 0.98, 5.35)): p = kit.panel(f"lobby.col{i}", "column", "concrete", (-4.4, y, (G + top) / 2), 0, 0, (0.46, top - G, 0.46), 1); m = p.mesh((-4.4, y, G)); m.lathe([(0.23, 0), (0.23, top - G)], (0, 0, 0), "plaster#eeebe2@0.12", 20); m.lathe([(0.25, 0), (0.25, 0.1), (0.23, 0.1)], (0, 0, 0), STEEL, 20)
+    for i, y in enumerate((-7.75, -3.38, 0.98, 5.35)): p = kit.panel(f"lobby.col{i}", "column", "concrete", (-4.4, y, (G + top) / 2), 0, 0, (0.46, top - G, 0.46), 1); m = p.mesh((-4.4, y, G)); m.lathe([(0.23, 0), (0.23, top - G)], (0, 0, 0), "paint#eeebe2@0.08", 20); m.lathe([(0.25, 0), (0.25, 0.1), (0.23, 0.1)], (0, 0, 0), STEEL, 20)
     # The maple wall, the hatch with its counter, the steel shutter half down.
     H0, H1 = -2.75, 0.35; w = b.partition("maple", (KX, K0), (KX, K1), G, top, 1, [dict(at=(H0 + H1) / 2 - K0, wide=H1 - H0, high=2.45, leaf=None, casing=0.0)], thick=0.2)
     for tag, y in (("n", K0), ("s", K1)): b.partition(f"maple.{tag}", (KX - 0.1, y), (WX, y), G, top, 1, [dict(at=1.75, wide=0.95, high=2.08, leaf="open", panels="none", swing=1)] if tag == "s" else [], thick=0.14)

@@ -19,3 +19,5 @@
 **Sound, for whoever does it:** loud and even inside, softer on the deck; no steps can be heard between the machines.
 
 **Check note.** The stager says that `st.up1` still stands with the ground storey gone: it lies on the south landing, a slab on the ground.
+
+**View.** `clear` in hero.json keeps an opening of 20 degrees free from the road in the north (35 m out) to the big door, and 8 m more on both sides for the crowns.

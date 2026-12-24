@@ -57,3 +57,5 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 **Set `occupied`:** the bath house of the army. The pool is full (the water is only drawn, one wades), two cauldrons boil on a hearth in front of the stage, tunics and helmets lie on benches, washing hangs across the hall, dice at the hearth upstairs, a standard and sandbags outside. The brief names the plant, McCarty and the booth; this use was chosen here.
 
 **Check note.** The stager says that 18 panels still stand with the ground storey gone. That is the porch room: its floor lies on the hill at the height of the road, and its walls stand on it. Shooting the walls themselves brings the roof down.
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: at the edge of the big window beside the pool, which lets the rain in.

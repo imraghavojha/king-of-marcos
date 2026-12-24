@@ -16,8 +16,8 @@ from hillside import Site  # noqa: E402
 from shell import Front  # noqa: E402
 
 PI = math.pi; L, G, U, V, E, TOP = -2.3, 1.05, 4.25, 6.85, 9.4, 9.3  # laundry, hall, gallery, top floor, wall top, ceiling
-WHITE_, ROUGH, TRIM, PLASTER = "ashlar#e6e1d5@0.3", "ledgestone#d3cbb9@0.45", "stucco#d8cfb9@0.35", "plaster#e4dcc8@0.2"
-TILE, TERRA, VINYL, CARPET, CEIL = "clayTile#c98a68@0.35", "tileFloor#a5593c@0.35", "tileFloor#b9b19d@0.3", "carpet#6f3a34@0.4", "plaster#e0dacb@0.15"
+WHITE_, ROUGH, TRIM, PLASTER = "ashlar#e6e1d5@0.3", "ledgestone#d3cbb9@0.45", "stucco#d8cfb9@0.35", "paint#e4dcc8@0.08"
+TILE, TERRA, VINYL, CARPET, CEIL = "clayTile#c98a68@0.35", "tileFloor#a5593c@0.35", "tileFloor#b9b19d@0.3", "carpet#6f3a34@0.4", "paint#e0dacb@0.06"
 BROWN, REDDOOR, FRAME = "planks#5a3a26@0.3", "planks#8c2f28@0.25", "paint#4a372b@0.3"
 INSET = {REDDOOR: "planks#742521@0.3", BROWN: "planks#4a2f20@0.3"}
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; site = Site(kit); b.looks.wall, b.looks.trim, b.looks.base, b.looks.door = PLASTER, BROWN, "planks#5a3a26@0.3", "planks#9a4a34@0.25"; dorm = Dorm(h, site, seed=1)

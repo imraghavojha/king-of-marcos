@@ -89,4 +89,5 @@ from works import army, deck, hall, places, yard  # noqa: E402
 hall(h, b); deck(h, slats); yard(h, site, f_n, f_nb, f_sb, f_e); army(h, site); places(kit)
 def far(m):
     for x0, y0, x1, y1, z in ((W, S, E1, N, T), (E1, S1, E, NB, 7.5)): m.box((x0, y0, -2), (x1, y1, 4.9 if z == T else z), BUFF, "z-"); z == T and m.box((x0 + 0.05, y0 + 0.05, 4.9), (x1, y1 - 0.05, z), SLAT, "z-")
-kit.far.append(far); site.write(storeys=3, open=[[-0.8, 4.0, -0.6, 2.1, 4.7, 2.3], [2.7, 3.4, -0.6, 4.1, 4.0, 1.9], [3.2, -5.3, 1.0, 4.6, -4.8, 3.5], [2.3, 2.4, 4.8, 2.8, 3.6, 7.1]], clear=[[[-7.5, -7], [7.5, -7], [7.5, 11.5], [-7.5, 11.5]]]); kit.write()
+# The first ring of `clear` keeps a view of 20 degrees to the big door free, out to the road, and a crown's width on both sides of it.
+kit.far.append(far); site.write(storeys=3, open=[[-0.8, 4.0, -0.6, 2.1, 4.7, 2.3], [2.7, 3.4, -0.6, 4.1, 4.0, 1.9], [3.2, -5.3, 1.0, 4.6, -4.8, 3.5], [2.3, 2.4, 4.8, 2.8, 3.6, 7.1]], clear=[[[-7.4, 4.5], [8.6, 4.5], [14.8, 39.5], [-13.6, 39.5]], [[-7.5, -7], [7.5, -7], [7.5, 11.5], [-7.5, 11.5]]]); kit.write()

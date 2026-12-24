@@ -33,7 +33,7 @@ def inside(h, F):
     m.lathe([(0.05, 0), (0.055, 0.015), (0.045, 0.03), (0.012, 0.05), (0.012, 0.065), (0, 0.065)], (-0.95, -0.28, z), BRASS, 14)
     m.lathe([(0.05, 0), (0.06, 0.07), (0.05, 0.07), (0, 0.06)], (-0.98, 0.28, z), "paint#8a5a40@0.3", 10); [m.lathe([(0.1 - i * 0.022, 0.07 + i * 0.055), (0.0, 0.17 + i * 0.055)], (-0.98, 0.28, z), "canvas#3f6a40@0.2", 9) for i in range(4)]; [m.lathe([(0, -0.012), (0.012, 0), (0, 0.012)], (-0.98 + (0.085 - i * 0.012) * math.cos(i * 2.2), 0.28 + (0.085 - i * 0.012) * math.sin(i * 2.2), z + 0.085 + i * 0.033), ("paint#ff5a3c@0!0.9", "paint#ffc23c@0!0.9")[i % 2], 5) for i in range(6)]
     m.box((-0.98, -1.1, z), (-0.8, -0.82, z + 0.17), "paint#5b3a26@0.25", "z-"); [m.tube((-0.8, -1.03 + i * 0.13, z + 0.09), (-0.795, -1.03 + i * 0.13, z + 0.09), 0.045 if i == 0 else 0.03, GREY, 10) for i in range(2)]; m.tube((-0.95, -0.85, z + 0.17), (-1.0, -0.6, z + 0.5), 0.004, STEEL, 4)
-    office_chair(b, -0.28, 0.3, F, 2.7, "canvas#5b2230@0.35")
+    office_chair(b, -0.28, 0.3, F, 2.7, "canvas#4c5a62@0.3")
     # The heater glows in the knee space.
     q = b.on(-0.8, 0, F); q.box((-0.95, -0.2, F + 0.03), (-0.8, 0.22, F + 0.42), "paint#c9c4b4@0.3"); q.box((-0.805, -0.17, F + 0.08), (-0.795, 0.19, F + 0.37), "paint#2a2220@0.3"); [q.tube((-0.788, -0.16, F + 0.13 + i * 0.09), (-0.788, 0.18, F + 0.13 + i * 0.09), 0.009, "paint#ff7a30@0!1.6", 6) for i in range(3)]; [q.tube((-0.775, -0.15 + i * 0.06, F + 0.08), (-0.775, -0.15 + i * 0.06, F + 0.37), 0.003, STEEL, 3, caps=False) for i in range(6)]; kit.light((-0.55, 0.0, F + 0.3), "#ff8a45", 160, 3, "room")
     # The back wall: the map of the campus, keys, a coat; by the doors a clock and the calendar.
@@ -86,7 +86,7 @@ def army(h, site, F):
     own("goods", 2.0, -1.75, 1.6, 0.6, Z, 0.7, (-1, 0), goods, build="woodDoor")
     def fire(m, w, d, hh): m.lathe([(0.2, hh / 2 - 0.3), (0.34, hh / 2 - 0.08), (0.36, hh / 2), (0.32, hh / 2), (0.28, hh / 2 - 0.1), (0, hh / 2 - 0.12)], (0, 0, 0), IRON, 12); [m.beam((0.33 * math.cos(a), 0.33 * math.sin(a), -hh / 2), (0.2 * math.cos(a), 0.2 * math.sin(a), hh / 2 - 0.15), 0.035, 0.035, IRON) for a in (0.5, 2.6, 4.7)]; embers(m, 0.55, 0.55, hh / 2 - 0.12, 5, 22); [m.lathe([(0.0, 0.0), (0.07, 0.1), (0.04, 0.25), (0, 0.42)], (0.1 * math.cos(a), 0.1 * math.sin(a), hh / 2 - 0.05), "paint#ff8a2a@0!1.6", 7) for a in (0.3, 2.2, 4.3)]
     own("brazier", -2.7, 3.2, 0.7, 0.7, g(-2.7, 3.2), 0.95, (0, -1), fire, build="metalSheet"); kit.light((-2.7, 3.2, g(-2.7, 3.2) + 1.3), "#ff8a3c", 2400, 12, SET)
-    sandbags(s, -7.9, 1.6, g(-7.9, 1.6), PI / 2, 2.6); sandbags(s, -3.6, -4.6, g(-3.6, -4.6), 0.1, 2.8); standard(kit, s, (-3.0, -3.6, g(-3.0, -3.6)), 3.8, SET, ground=True)
+    sandbags(s, -7.9, 1.6, g(-7.9, 1.6), PI / 2, 2.6); sandbags(s, -3.6, -4.6, g(-3.6, -4.6), 0.1, 2.8); standard(kit, s, (-8.6, -0.7, g(-8.6, -0.7)), 3.8, SET, ground=True)
 
 
 def places(kit, F, g):

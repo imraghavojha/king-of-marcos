@@ -16,8 +16,8 @@ from hillside import Site  # noqa: E402
 from shell import Front  # noqa: E402
 
 L, G, U, V, E = -2.1, 1.2, 4.5, 7.8, 11.2  # lowest floor, lobby, gallery floor, top floor, wall top
-WHITE_, ROUGH, TRIM, PLASTER = "ashlar#ece8dc@0.25", "ledgestone#d5cfbf@0.45", "stucco#dcd5c3@0.3", "plaster#e6e2d6@0.15"
-TILE, VINYL, CARPET, CEIL, DARK, POLISH, TERRA = "clayTile#cc9275@0.35", "tileFloor#a9aca5@0.3", "carpet#4d5b57@0.4", "plaster#e2dfd4@0.15", "paint#23262a@0.15", "concrete#a7a59d@0.15", "tileFloor#a5593c@0.35"
+WHITE_, ROUGH, TRIM, PLASTER = "ashlar#ece8dc@0.25", "ledgestone#d5cfbf@0.45", "stucco#dcd5c3@0.3", "paint#e6e2d6@0.08"
+TILE, VINYL, CARPET, CEIL, DARK, POLISH, TERRA = "clayTile#cc9275@0.35", "tileFloor#a9aca5@0.3", "carpet#4d5b57@0.4", "paint#e2dfd4@0.06", "paint#23262a@0.15", "concrete#a7a59d@0.15", "tileFloor#a5593c@0.35"
 GREEN, FRAME = "planks#2f5a50@0.25", "paint#33453f@0.25"
 h = Hall(HERE); kit, b = h.kit, h.inside; site = Site(kit); b.looks.wall, b.looks.trim, b.looks.base, b.looks.door = PLASTER, "paint#3f5a52@0.25", "paint#4a4a46@0.3", "planks#c8975c@0.2"; dorm = Dorm(h, site, frame="planks#c39a63@0.2", plate="paint#2f5a50@0.1", seed=3)
 X, XF, Y0, Y1, IX, IF, IY0, IY1 = 10.45, 10.96, -20.82, 18.42, 10.05, 10.56, -20.42, 18.02  # outline, front of the arcade, and the same inside

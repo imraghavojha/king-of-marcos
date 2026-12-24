@@ -77,3 +77,5 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 **Set `occupied`:** mats and a cauldron at the hearth, spears, shields, a plan with a sword on the table, a banner from the lookout, cooks in the canteen, sandbags on the porch and in front of it, a fire basket and a standard. Soldiers sleep in rooms 202, 325, 361 and 244. Circuit `stay` lights the hearth and the rooms of those who stayed.
 
 **Check notes.** The stager says that 673 panels still stand with the ground storey gone: the porch floor and the court floor lie on the hill. With walls, partitions and columns gone no ceiling or roof stays. The inside has 127,000 triangles, 7,000 over the guide.
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: in the boiler room, over a bucket, where the old pipe goes into the wall.

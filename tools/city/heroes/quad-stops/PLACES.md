@@ -56,10 +56,12 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 **Ways.** Small stops: open to the road and at both ends. Big stop: upper floor from the road and from the north ramp, lower floor from the garage side, a stair and the seats between them; the shuttle desk has two doors and a hatch without glass. Booth: a door to the lane out, one at the north end, and two windows with half the glass pushed aside.
 
-**Set `occupied`:** the booth is the toll post (counting table, spears, shields, jars and sacks taken in kind, fire, sandbags in the lanes, standard) and the big stop the halt of the carters (cart, jars, sacks, banners, fire, sandbags). The small stops have nothing of the army.
+**Set `occupied`:** the booth is the toll post (counting table, spears, shields, jars and sacks taken in kind, fire, sandbags in the lanes, standard) and the big stop the halt of the carters (cart, jars, sacks, a standard, fire, sandbags). The small stops have nothing of the army.
 
 **Ground.** The hill is lowered under the floors and for a few metres at the ends of the small stops. Floors: -1.95, -3.2 and -4.7 m for the small ones, -5.65 and -7.55 m for the big one, -7.7 m for the booth, all from the origin.
 
 **The barrier** over the lane in stands across the road at 0.4 to 1.0 m. A convoy must break it (panel `booth.arm0`) or take the other lane.
 
 `stop.py` holds the shelter and its furniture; `quad-stop-woods` uses it too.
+
+**Walls and red.** The booth and the shuttle desk have calm painted walls with little dirt; no peeling layer. No red cloth hangs before their windows: the standard stands at the side of the booth, and the big stop has no banners.

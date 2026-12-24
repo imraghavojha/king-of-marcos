@@ -4,7 +4,7 @@ import math
 import plant as pl
 import signs
 from dorm import BLANKET, CLOTHS, SET, WARM, Turned, library, seat, spears, washers
-from modern import carton, fridge, kitchen, plant_pot, sofa
+from modern import carton, damp, fridge, kitchen, plant_pot, sofa
 from parish import low_table, piano
 from plant import BLACK, BRASS, IRON, PAPER, RED, STEEL, WHITE, WOOD
 from shell import rnd
@@ -133,7 +133,7 @@ def boilers(n):
     for i in range(2): n.put(f"boiler{i}", 1.4 + 1.6 * i, n.deep - 0.75, 1.1, 1.2, 1.6, (0, -1), boiler, build="metalSheet")
     n.put("tank", n.w - 0.9, n.deep - 0.9, 1.2, 1.2, 1.9, (0, -1), lambda m, w, d, h: m.lathe([(0.58, 0), (0.6, 0.08), (0.6, h - 0.2), (0.4, h - 0.04), (0, h)], (0, 0, -h / 2), pl.LAG, 18), build="metalSheet"); m = n.on(3, 3)
     for i in range(2): pl.pipe(m, [n.P(1.4 + 1.6 * i, n.deep - 0.4, 1.6), n.P(1.4 + 1.6 * i, n.deep - 0.4, 2.6 - 0.2 * i), n.P(n.w - 0.9, n.deep - 0.4, 2.6 - 0.2 * i), n.P(n.w - 0.9, n.deep - 0.4, 1.8)], 0.06, pl.LAG, 8)
-    pl.pipe(m, [n.P(0.3, 1.2, 2.7), n.P(n.w - 0.3, 1.2, 2.7)], 0.09, pl.LAG, 9, 2.0, False); pl.valve(m, n.P(n.w - 0.9, n.deep - 1.8 + 0.1, 1.2), 0.04, n.way((0, -1)) + (0,)); n.dorm.ceiling(n); m.tube(n.P(0.4, n.deep - 0.5, 0), n.P(0.4, n.deep - 0.5, 1.2), 0.02, WOOD, 6); pl.bucket(m, *n.P(0.6, 2.4))
+    pl.pipe(m, [n.P(0.3, 1.2, 2.7), n.P(n.w - 0.3, 1.2, 2.7)], 0.09, pl.LAG, 9, 2.0, False); pl.valve(m, n.P(n.w - 0.9, n.deep - 1.8 + 0.1, 1.2), 0.04, n.way((0, -1)) + (0,)); n.dorm.ceiling(n); m.tube(n.P(0.4, n.deep - 0.5, 0), n.P(0.4, n.deep - 0.5, 1.2), 0.02, WOOD, 6); pl.bucket(m, *n.P(0.38, 1.25)); damp(n.b, *n.P(0, 1.3, 1.9), n.way((1, 0)), 1.1, 1.5, 7, "e2ddd0")  # the old pipe drips where it goes into the wall
 
 
 def bicycles(n):

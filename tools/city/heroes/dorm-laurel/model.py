@@ -16,8 +16,8 @@ from kit import Facade  # noqa: E402
 from shell import Front, deck  # noqa: E402
 
 K, L, M, T, E = -3.3, 0.0, 3.3, 6.95, 10.55  # lowest floor, court floor, porch floor, top floor, wall top
-STONE, ROUGH, TRIM, PLASTER = "ashlar#d9cfb8@0.35", "ledgestone#c4b99f@0.5", "stucco#cfc3a6@0.35", "plaster#dfd8c8@0.2"
-TILE, TERRAZZO, VINYL, CARPET, CEIL = "clayTile#c08462@0.35", "granite#bdb6a6@0.15", "tileFloor#aaa594@0.3", "carpet#77797b@0.4", "plaster#ddd8cc@0.15"
+STONE, ROUGH, TRIM, PLASTER = "ashlar#d9cfb8@0.35", "ledgestone#c4b99f@0.5", "stucco#cfc3a6@0.35", "paint#dfd8c8@0.08"
+TILE, TERRAZZO, VINYL, CARPET, CEIL = "clayTile#c08462@0.35", "granite#bdb6a6@0.15", "tileFloor#aaa594@0.3", "carpet#77797b@0.4", "paint#ddd8cc@0.06"
 REDDOOR, FRAME = "planks#8f2f27@0.25", "paint#4d443c@0.3"
 h = Hall(HERE); kit, b = h.kit, h.inside; site = Site(kit); b.looks.wall, b.looks.trim, b.looks.base, b.looks.door = PLASTER, "paint#6b5a49@0.25", "paint#4d443c@0.3", "planks#a9713f@0.25"; dorm = Dorm(h, site, plate="paint#8a3f1f@0.1", seed=2)
 

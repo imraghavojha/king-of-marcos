@@ -92,3 +92,5 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 **Check notes.** The stager says that most of the house stands with the ground storey gone: the first floor lies on the hill, a slab the test keeps. With walls, partitions and columns gone no ceiling or roof stays. The inside has 127,000 triangles, 7,000 over the guide.
 
 `dorm.py` holds what the four halls share: rows of rooms, their furniture, washrooms, corridors, doors and roofs. `spanish.py` holds the pieces of this hall alone.
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: in the boiler room, over a bucket, where the old pipe goes into the wall.

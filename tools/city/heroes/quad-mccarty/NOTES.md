@@ -13,3 +13,5 @@
 **Set `occupied`:** the hospital. Seven beds of poles and canvas in the hall, screens, bandages drying on two lines, a surgeon's table with a lantern on the stage, herbs in the kitchen hatch, water, a bench and a fire at the porch. The sign over the door is a green hand on a sheet; the red cross is a protected emblem and is not used.
 
 **Check note.** The stager says that 38 panels still stand with the ground storey gone. Those are the stage end: its walls and the roof above them rest on the stage floor, a slab that the test keeps. Shooting the walls themselves brings the roof down.
+
+**Walls.** Inner walls and ceilings are calm paint with little dirt (`paint#...`, 0.06 to 0.1). The peeling layer `plaster` is kept for one patch of about a square metre, drawn by `damp()` in `quad-boiler/modern.py`: over a bucket on the back stage, under the flat roof.

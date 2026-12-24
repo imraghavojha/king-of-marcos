@@ -17,3 +17,5 @@
 **Check note.** The stager says that some panels still stand with the ground storey gone. Those are the shops: their floors lie on the ground 6 m above the hall, so their walls count as the second storey and rest on slabs that the test keeps. Shooting the walls themselves brings the roof down.
 
 **Files.** `model.py` shell, hall, pit, pump house, coal store; `shops.py` rooms on the street, yard, occupation, places; `plant.py` boilers, machines, tools; `shell.py` brick fronts and small-pane windows; `hillside.py` ground.
+
+**View.** `clear` in hero.json keeps an opening of 20 degrees free from the walk in the north (47 m out) to the yard door, and 8 m more on both sides for the crowns. The oaks on the hill across State Street stay.

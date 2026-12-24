@@ -2,7 +2,7 @@
 import math
 
 import plant as pl
-from heraldry import hang, sandbags, standard
+from heraldry import sandbags, standard
 from plant import BLACK, BRASS, GREEN, IRON, STEEL, WOOD, put
 from shell import rnd
 from shops import embers
@@ -48,7 +48,6 @@ def hospital(h, site, F, G):
     own("wait", -3.3, 12.75, 2.0, 0.4, F - 0.015, 0.45, W, lambda m, w, d, hh: (m.box((-w / 2, -d / 2, hh / 2 - 0.06), (w / 2, d / 2, hh / 2), "planks#7d5b3b@0.45"), [m.box((u - 0.04, -d / 2 + 0.03, -hh / 2), (u + 0.04, d / 2 - 0.03, hh / 2 - 0.06), WOOD, "z- z+") for u in (-w / 2 + 0.2, w / 2 - 0.2)], m.grid([[(0.2 + 0.7 * u, (d / 2 + 0.01) * v, hh / 2 + 0.03 - (0.2 if abs(v) > 0.99 else 0)) for u in (0, 0.3, 0.7, 1)] for v in (-1, -0.98, 0, 0.98, 1)], WOOL[0], (0, 0, 1))), outside=True)
     def fire(m, w, d, hh): m.lathe([(0.24, -hh / 2 + 0.05), (0.4, -hh / 2 + 0.25), (0.42, -hh / 2 + 0.3), (0.36, -hh / 2 + 0.3), (0, -hh / 2 + 0.16)], (0, 0, 0), IRON, 14); embers(m, 0.6, 0.6, -hh / 2 + 0.2, 8, 24); [m.beam((0.55 * math.cos(a), 0.55 * math.sin(a), -hh / 2), (0, 0, hh / 2), 0.03, 0.03, IRON) for a in (0.5, 2.6, 4.7)]; m.tube((0, 0, hh / 2), (0, 0, 0.32), 0.008, IRON, 4); m.lathe([(0, -0.2), (0.16, -0.17), (0.2, -0.02), (0.17, 0.14), (0.18, 0.16), (0.15, 0.16), (0, 0.1)], (0, 0, 0.1), BLACK, 14); [m.lathe([(0, 0), (0.06, 0.08), (0, 0.32)], (0.12 * math.cos(a), 0.12 * math.sin(a), -hh / 2 + 0.24), "paint#ff8a2a@0!1.6", 7) for a in (0.9, 3.0, 5.1)]
     zf = g(2.6, 16.2); own("fire", 2.6, 16.2, 1.1, 1.1, zf, 1.5, W, fire, build="metalSheet", outside=True); kit.light((2.6, 16.2, zf + 1.0), "#ff8a3c", 2600, 13, SET)
-    hang(kit, "occ.banner0", (-3.35, 13.55, 3.45), 1.5, 2.3, 0.0, "porch.beam", 1, seed=5); hang(kit, "occ.banner1", (3.2, 13.55, 3.45), 1.5, 2.3, 0.0, "porch.beam", 1, seed=6)
     # Over the entry a sheet with a green hand: come here if you are hurt.
     def cloth(m, w, d, hh): [m.grid([[(-w / 2 + w * i / 8, 0.003 * o - 0.03 * math.sin(i * 1.1 + j), hh / 2 - hh * j / 4 - 0.03 * (j == 4) * (i % 2)) for i in range(9)] for j in range(5)], LINEN, (0, o, 0)) for o in (-1, 1)]; HAND = "canvas#3f6a4a@0.3"; m.tube((-0.05, -0.075, -0.12), (-0.05, -0.065, -0.12), 0.15, HAND, 14); [m.beam((-0.05 + 0.1 * math.cos(a), -0.07, -0.12 + 0.1 * math.sin(a)), (-0.05 + l * math.cos(a), -0.07, -0.12 + l * math.sin(a)), 0.055, 0.008, HAND, up=(0, 1, 0)) for a, l in ((0.35, 0.3), (1.05, 0.38), (1.4, 0.42), (1.75, 0.4), (2.15, 0.34))]
     own("hand", -0.07, 13.45, 2.3, 0.08, 2.42, 1.0, W, cloth, 1, kind="rail", build="railing", supports="porch.beam", outside=True)

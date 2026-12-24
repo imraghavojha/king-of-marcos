@@ -20,8 +20,8 @@ from shell import Front, rnd  # noqa: E402
 from shops import EMBER, embers, monitor, mug, papers, sword  # noqa: E402
 
 PI = math.pi; B, M, A, R = -2.75, 0.6, 3.75, 7.0  # lower floor, main floor, upper floor and terrace, roof
-BUFF, CREAM, BAND, POST = "brickTan#b79a6d@0.35", "plaster#d6cdb6@0.2", "limestone#d6cdb8@0.3", "paint#e3ddcc@0.3"
-BAND = "stucco#d2c8b0@0.35"; SOFFIT, FASCIA, REDROOF = "lumber#b98f5c@0.25", "paint#e3ddcc@0.3", "gravelRoof#ad6c60@0.5"
+BUFF, CREAM, BAND, POST = "brickTan#b79a6d@0.35", "paint#d6cdb6@0.1", "limestone#d6cdb8@0.3", "paint#e3ddcc@0.3"
+BAND = "paint#d2c8b0@0.15"; SOFFIT, FASCIA, REDROOF = "lumber#b98f5c@0.25", "paint#e3ddcc@0.3", "gravelRoof#ad6c60@0.5"
 OAK, LINO, SLATE = "planks#a5793f@0.2", "tileFloor#8b8f7e@0.35", "slate#5d6260@0.3"
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; site = Site(kit); b.looks.wall = CREAM
 

@@ -18,7 +18,7 @@ from river import band, mural, waves  # noqa: E402
 from shell import Front  # noqa: E402
 
 PI = math.pi; L, U, S, T = -1.2, 1.85, -0.6, 5.3  # hall, upper floor, stage, roof
-STONE, BONE, CREAM, TERRA = "ashlar#c7b69b@0.35", "stucco#ddd3bd@0.3", "plaster#ddd6c4@0.2", "clayTile#ab5039@0.35"
+STONE, BONE, CREAM, TERRA = "ashlar#c7b69b@0.35", "stucco#ddd3bd@0.3", "paint#ddd6c4@0.1", "clayTile#ab5039@0.35"
 OAK, TIMBER, BOARDS, SLATE = "woodFloor#a47a47@0.3", "planks#7d5733@0.3", "planks#b99a6a@0.25", "tileFloor#8f8874@0.4"
 CARPET, CEIL, MAROON = "carpet#5f5a4a@0.45", "ceilingTile#d9d5c8@0.2", "paint#714e52@0.3"
 RAILS = {"top": TIMBER, "bars": IRON, "steel": True}

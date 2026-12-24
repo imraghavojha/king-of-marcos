@@ -16,7 +16,7 @@ from plant import IRON  # noqa: E402
 from shell import Front  # noqa: E402
 
 PI = math.pi; F, G, U, C = 0.25, 1.5, 3.65, 3.1  # floor, stage, loft, ceilings of the side rooms
-BRICK, CREAM, DADO, BAND = "brickRed#8f5c46@0.4", "plaster#d8d0bb@0.2", "planks#8f6a40@0.25", "stucco#d2c8b0@0.35"
+BRICK, CREAM, DADO, BAND = "brickRed#8f5c46@0.4", "paint#d8d0bb@0.1", "planks#8f6a40@0.25", "stucco#d2c8b0@0.35"
 SEAM, WHITE_, TIMBER, BOARDS = "seamMetal#d6d9d6@0.3", "paint#dcdad0@0.3", "planks#8a6238@0.3", "planks#b08a58@0.25"
 FLOOR, CARPET, LINO = "woodFloor#a9783f@0.3", "carpet#6d5a48@0.4", "tileFloor#a49f8c@0.35"
 GLASSES = ["paint#b03a2e@0.05!0.35", "paint#d39a2b@0.05!0.4", "paint#2f6f8f@0.05!0.35", "paint#3f7f52@0.05!0.3", "paint#e6d9a8@0.05!0.45", "paint#6a3f7a@0.05!0.3"]
@@ -106,8 +106,8 @@ b.partition("k.g", (-8.15, -11.6), (-8.15, -5.08), F, 3.2, 0, [D(5.6, 1.0)]); b.
 def sloped(name, x, y0, y1, z0, t=0.16):
     pts = [(y0, z0), (y1, z0), (y1, roof(y1) - 0.22), (y0, roof(y0) - 0.22)]; hi = max(z for _, z in pts); m = kit.panel(name, "partition", "drywall", (x, (y0 + y1) / 2, (z0 + hi) / 2), PI / 2, 0, (y1 - y0, hi - z0, t), 1, outline=[round(e, 4) for q in pts for e in (q[0] - (y0 + y1) / 2, q[1] - (z0 + hi) / 2)]).mesh((x, 0, 0), True); [m.upright(pts, o * t / 2, CREAM, o) for o in (1, -1)]
 sloped("study.g0", -5.0, 5.08, 8.0, 3.35); sloped("study.g1", -5.0, 8.0, 10.9, 3.35)
-for nm, ring in (("c.kitchen", [(xe, -11.57), (-8.1, -11.57), (-8.1, -5.05), (xe, -5.05)]), ("c.games", [(-8.1, -12.69), (-1.4, -12.69), (-1.2, -5.05), (-8.1, -5.05)]), ("c.wash", [(-1.2, -11.6), (4.0, -11.6), (4.0, -5.05), (-1.2, -5.05)]), ("c.prayer", [(4.0, -11.6), (9.46, -11.6), (9.46, -5.05), (4.0, -5.05)]), ("c.foyer", [(-5.0, 5.05), (4.75, 5.05), (4.75, 10.9), (-5.0, 10.9)]), ("c.office", [(4.75, 5.05), (9.6, 5.05), (9.6, 10.62), (4.75, 10.62)])): flat(b, nm, ring, C + 0.1, 0, "drywall#a9a294@0.4", "ceilingTile#d9d5c8@0.2", thick=0.1, build="drywall", step=3.6)
-for nm, y0, y1 in (("c.store", 5.05, 10.62), ("c.back", -9.17, -5.05)): flat(b, nm, [(9.6, y0), (X1 - 0.3, y0), (X1 - 0.3, y1), (9.6, y1)], 4.05, 0, "drywall#a9a294@0.4", "ceilingTile#d9d5c8@0.2", thick=0.1, build="drywall", step=3.6)
+for nm, ring in (("c.kitchen", [(xe, -11.57), (-8.1, -11.57), (-8.1, -5.05), (xe, -5.05)]), ("c.games", [(-8.1, -12.69), (-1.4, -12.69), (-1.2, -5.05), (-8.1, -5.05)]), ("c.wash", [(-1.2, -11.6), (4.0, -11.6), (4.0, -5.05), (-1.2, -5.05)]), ("c.prayer", [(4.0, -11.6), (9.46, -11.6), (9.46, -5.05), (4.0, -5.05)]), ("c.foyer", [(-5.0, 5.05), (4.75, 5.05), (4.75, 10.9), (-5.0, 10.9)]), ("c.office", [(4.75, 5.05), (9.6, 5.05), (9.6, 10.62), (4.75, 10.62)])): flat(b, nm, ring, C + 0.1, 0, "paint#a9a294@0.15", "ceilingTile#d9d5c8@0.2", thick=0.1, build="drywall", step=3.6)
+for nm, y0, y1 in (("c.store", 5.05, 10.62), ("c.back", -9.17, -5.05)): flat(b, nm, [(9.6, y0), (X1 - 0.3, y0), (X1 - 0.3, y1), (9.6, y1)], 4.05, 0, "paint#a9a294@0.15", "ceilingTile#d9d5c8@0.2", thick=0.1, build="drywall", step=3.6)
 kit.panel("off.back", "partition", "drywall", (9.6, 7.85, (F + 4.0) / 2), 0, 0, (0.16, 4.0 - F, 5.6), 0).mesh((0, 0, 0), True).box((9.52, 5.08, F), (9.68, 10.62, 4.0), CREAM, "z-"); kit.panel("pr.back", "partition", "drywall", (9.55, -7.3, (F + 4.0) / 2), 0, 0, (0.16, 4.0 - F, 4.4), 0).mesh((0, 0, 0), True).box((9.47, -9.5, F), (9.63, -5.08, 4.0), CREAM, "z-")
 for i, x in enumerate((-12.2, -8.7, -5.1)):  # posts and a beam under the west edge of the loft
     kit.panel(f"post{i}", "column", "woodPost", (x, 5.0, (F + 3.35) / 2), 0, 0, (0.18, 3.35 - F, 0.18), 0).mesh((0, 0, 0), True).box((x - 0.09, 4.91, F), (x + 0.09, 5.09, 3.35), TIMBER, "z- z+")

@@ -1,5 +1,5 @@
 state: done
-step: all four student halls are ready: dorm-mesquite, dorm-laurel, dorm-brogdon, dorm-retama
+step: walls repainted in eleven buildings, view to the doors of quad-boiler and quad-chiller, red cloth away
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
@@ -30,6 +30,7 @@ step: all four student halls are ready: dorm-mesquite, dorm-laurel, dorm-brogdon
 - dorm-brogdon: staged (1653 panels, 31,300 triangles outside, 126,000 inside: 6,000 over the guide); 9 of 9 routes walk with the occupation shown; 354000 rays from the named places, none reaches the sky; with walls and columns gone no roof or ceiling stays up; looked at from 34 software views, not in the game.
 - dorm-retama: staged (1692 panels, 41,100 triangles outside, 125,200 inside: 5,200 over the guide); 8 of 8 routes walk with the occupation shown; 162000 rays from the named places, none reaches the sky; with walls and columns gone no roof or ceiling stays up; looked at from 36 software views, not in the game.
 - Whole branch: `npx tsc --noEmit` is clean. `npm test`: 747 of 781 pass, 13 skipped, 21 fail; the same 21 fail on a clean checkout of origin/build in this container (missions, slabs, clock).
+- Walls, view and red cloth, 24 December: quad-boiler, quad-chiller, quad-mccarty, quad-info, quad-baptist, quad-hill, quad-stops and the four halls built and staged again together; all 92 of their routes walk. A count over the models finds the peeling layer only in seven patches of about 1 m2 (hill, mccarty, baptist, four halls); quad-stop-woods never had any. My renderer shows no textures, so how calm the walls look in the game is not seen. The view is checked against `data/geo/trees.json` only (three oaks in the opening to the yard door go or step aside, none is left within 45 m); `settle.mjs` cannot run here, because `plants.f32` is not in the cloud.
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -126,10 +127,21 @@ dorm-retama:
 4. (-251.5, -8.3, 148.6) -> (-236.3, -11.3, 164.7), 17:00, clear: the west side from the service road.
 5. (-220.7, -11.4, 171.6) -> (-232.2, -12.0, 165.2), 21:00, inside: the lobby with brick piers, black leather, the counter.
 6. (-230.7, -11.4, 159.4) -> (-232.7, -12.0, 169.3), 21:00, inside, set `occupied`: along the counter, brazier and shields.
+
+After the repair of walls, trees and red cloth (24 December):
+1. (-35.4, -23.7, -151.9) -> (-33.5, -15.5, -118.9), 9:00, clear, plants rebuilt: quad-boiler from the walk. Is the yard door free, and is this the front you meant?
+2. (-131.2, -17.9, -123.5) -> (-127.1, -14.0, -92.2), 9:00, clear, plants rebuilt: quad-chiller from the road.
+3. (-265.7, -16.8, 269.9) -> (-264.7, -16.6, 257.0), 9:00, inside: quad-mccarty, hall with grey-green curtains.
+4. (-158.5, -24.2, 226.4) -> (-161.6, -24.8, 232.9), 9:00, inside: quad-baptist, hall and pool.
+5. (86.4, -16.5, -30.4) -> (80.7, -17.0, -35.8), 9:00, inside: quad-hill, hall.
+6. (74.9, -32.2, 127.2) -> (66.5, -32.8, 128.6), 9:00, set `occupied`: quad-info with bronze frames.
+7. (-232.6, -15.4, -182.1) -> (-234.6, -16.5, -190.9), 9:00, set `occupied`: the guard booth.
+8. (-173.5, -14.7, 161.9) -> (-164.1, -15.0, 157.9), 21:00, inside: lobby of dorm-laurel, for the walls of the halls.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
 - `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops, quad-stop-woods, dorm-mesquite, dorm-laurel, dorm-brogdon and dorm-retama as built.
 - `tools/city/heroes/dorm-kit/exteriors.mjs`: it writes the shells of dorm-mesquite, dorm-laurel, dorm-brogdon and dorm-retama. Please take these four out of it, or it will overwrite their hero.json and PLACES.md the next time it runs.
+- `tools/models/vegetation/settle.mjs`: run it again (and whatever patches the plants after it). It reads the new `clear` of quad-boiler and quad-chiller; until then the oaks stand where they stood.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
 - quad-hill: the survey says one storey, eaves 3.3 m, highest point 8.1 m. I built two storeys on the north-west block and one on the rest (NOTES.md).
@@ -141,3 +153,5 @@ dorm-retama:
 - dorm-brogdon: the arches face east, down the hill, where there is room for the square openings below them; the brief does not say which side. The survey says three storeys, I built four as the brief asks (NOTES.md).
 - dorm-retama: the survey says two storeys, the brief three floors; I built two all round and a third under the south wing, where the hill falls (NOTES.md).
 - All four halls: 5,000 to 7,000 triangles over the guide of 120,000 inside. If that is too much, tell me and I take furniture out of the open rooms first.
+- quad-boiler: I took the yard side in the north, with the tall windows and the wide door, for the main front. If you meant State Street, the oaks there stand on the hill across the road, two of them 14 m from the doors; tell me and I clear those too.
+- Red cloth: "the booth" could be the info booth or the guard booth, so I changed both, and the big stop. Banners elsewhere (boiler plant, Hill House, chiller, Baptist hall, the halls) are still red.

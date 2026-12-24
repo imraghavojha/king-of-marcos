@@ -46,7 +46,7 @@ def flat(b, name, ring, z, storey, over, soffit, fascia=None, thick=0.3, high=0.
             if edge and fascia:
                 n = (c[1] - a[1], a[0] - c[0], 0); top, foot = z + lip, z + lip - high; m.quad((*a, foot), (*c, foot), (*c, top), (*a, top), fascia, n)
                 l = math.dist(a, c); q = (-n[0] / l * 0.14, -n[1] / l * 0.14); m.quad((*a, top), (*c, top), (c[0] + q[0], c[1] + q[1], top), (a[0] + q[0], a[1] + q[1], top), fascia, (0, 0, 1)); m.quad((a[0] + q[0], a[1] + q[1], z), (c[0] + q[0], c[1] + q[1], z), (c[0] + q[0], c[1] + q[1], top), (a[0] + q[0], a[1] + q[1], top), fascia, (-n[0], -n[1], 0))
-            elif holes and not edge: m.quad((*a, z - thick), (*c, z - thick), (*c, z), (*a, z), "drywall#d2cbbb@0.2" if kind == "floor" else fascia or "paint#6b6f69@0.4", (c[1] - a[1], a[0] - c[0], 0))
+            elif holes and not edge: m.quad((*a, z - thick), (*c, z - thick), (*c, z), (*a, z), "paint#d2cbbb@0.1" if kind == "floor" else fascia or "paint#6b6f69@0.4", (c[1] - a[1], a[0] - c[0], 0))
         b.floors.append((x0, y0, x1, y1, z, p)); made.append(p)
     return made
 
@@ -147,6 +147,15 @@ def bookcase(seed=1, shelves=5, wood="planks#7d5b3b@0.2"):
         m.box((-w / 2, d / 2 - 0.02, -h / 2), (w / 2, d / 2, h / 2), wood, "z-"); [m.box((u, -d / 2, -h / 2), (u + 0.03, d / 2, h / 2), wood, "z-") for u in (-w / 2, w / 2 - 0.03)]; f = (h - 0.1) / shelves; r = rnd(seed)
         for k in range(shelves + 1): z = -h / 2 + 0.06 + k * f; m.box((-w / 2, -d / 2, z), (w / 2, d / 2, z + 0.025), wood); k < shelves and books(m, -w / 2 + 0.05, -w / 2 + 0.05 + (w - 0.1) * (0.55 + 0.45 * next(r)), z + 0.025, -d / 2 + 0.04, seed * 10 + k)
     return fill
+
+
+def damp(b, x, y, z, face, w, h, seed, tone="d8d0bb"):
+    """Where water comes in: a ragged patch on a wall, from its middle, where the paint has come off. The only place for the peeling layer: a few square metres
+    in a house, and always with its cause beside it. Everything else is `paint` with little dirt."""
+    r, m, g = (-face[1], face[0]), b.on(x + face[0] * 0.4, y + face[1] * 0.4, z), rnd(seed); n = 22
+    p = lambda a, k, o: (x + r[0] * w / 2 * k * math.cos(a) + face[0] * o, y + r[1] * w / 2 * k * math.cos(a) + face[1] * o, z + h / 2 * k * math.sin(a)); ring = [(2 * math.pi * i / n, 0.72 + 0.28 * next(g)) for i in range(n)]
+    for grow, o, mat in ((1.12, 0.004, "paint#a89a80@0.3"), (1.0, 0.007, f"plaster#{tone}@0.35")):
+        for (a0, k0), (a1, k1) in zip(ring, ring[1:] + ring[:1]): m.face([p(0, 0, o), p(a0, k0 * grow, o), p(a1, k1 * grow, o)], mat, (*face, 0))
 
 
 # ---- What hangs on walls. (x, y) is a point on the wall, `face` the way it looks.

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import plant as pl
 from heraldry import hang, sandbags, standard
-from modern import bookcase, cabinet, carton, coats, copier, desk, drawings, flat, fridge, glass_case, kitchen, office_chair, plant_pot, sofa, theodolite, view
+from modern import bookcase, cabinet, carton, coats, copier, damp, desk, drawings, flat, fridge, glass_case, kitchen, office_chair, plant_pot, sofa, theodolite, view
 from plant import BLACK, BRASS, GREEN, GREY, IRON, PAPER, RED, STEEL, TOP, WHITE, WOOD, YELLOW, put
 from shell import rnd
 from shops import EMBER, embers, monitor, mug, papers, sword
@@ -153,6 +153,7 @@ def dress(h, w, U_, V_):
     [view(b, -5.23, y, A, E, 0.9, 0.62, 85 + i, 1.35, (i + 1) % 3) for i, y in enumerate((-0.6, 1.0, 5.1, 6.2))]; [view(b, x, -1.27, A, S, 0.95, 0.65, 95 + i, 1.35, i % 3) for i, x in enumerate((-9.4, -8.0, -6.6, -5.2))]
     def shelf(m, w_, d, hh): bookcase(91, 3)(m, w_, d, hh); m.lathe([(0.02, 0), (0.09, 0.015), (0.02, 0.03), (0.015, 0.06), (0, 0.06)], (0.3, 0, hh / 2), BRASS, 12); m.lathe([(0, 0.06), (0.08, 0.09), (0.115, 0.17), (0.08, 0.255), (0, 0.285)], (0.3, 0, hh / 2), "paint#7ba0a8@0.15", 14)
     put(kit, "bookcase.staff", -5.05, 7.2, 1.3, 0.3, A, 1.15, 1, E, shelf); m = b.on(-8.6, 9.6, A); [carton(m, x, y, z, 0.45, 0.35, 0.28, t) for x, y, z, t in ((-6.0, 5.3, A, 0.05), (-6.05, 5.32, A + 0.28, 0.2), (-6.0, 5.75, A, -0.1))]; put(kit, "cabinet.a2", -9.4, 10.6, 2.0, 0.5, A, 1.0, 1, S, cabinet(4, 3), build="metalSheet")
+    damp(b, *w(1.45, -3.55), B + 1.0, U_, 1.5, 1.3, 3, "d6cdb6")  # the hill presses its water through the wall of the furnace room
     # The archive: notices, a step stool, cartons waiting to be sorted.
     m = b.on(*w(6.6, 7.4), B); [carton(m, *w(u, v), B + z, 0.45, 0.35, 0.28, t) for u, v, z, t in ((7.9, 6.1, 0, 0.3), (7.88, 6.1, 0.28, 0.2), (7.85, 6.1, 0.56, 0.42), (7.9, 6.7, 0, 0.1), (7.3, 6.2, 0, 0.6))]; b.poster(*w(5.9, -2.52), B, V_, ("ARCHIVE",), ("NO FIRE  NO FOOD", "RETURN THE ROLLS", "TO THEIR DRAWER")); pl.extinguisher(b, *w(6.8, -2.52), B, V_); wall_map(b, *w(2.3, -2.52), B + 1.0, V_, 1.7, 1.25, 103)
 

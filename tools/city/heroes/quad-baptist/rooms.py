@@ -3,7 +3,7 @@ import math
 
 import plant as pl
 import signs
-from modern import bookcase, cabinet, carton, coats, copier, desk, fridge, kitchen, plant_pot, sofa, view
+from modern import bookcase, cabinet, carton, coats, copier, damp, desk, fridge, kitchen, plant_pot, sofa, view
 from parish import CLOTH, amp, costumes, low_table, piano, seat, stack
 from plant import BLACK, BRASS, GREY, IRON, PAPER, RED, STEEL, WHITE, put
 from river import TILES
@@ -21,6 +21,7 @@ def pool(h, S):
     b.stairs("pool.in", (-2.75, y, S), (-1.35, y, R), y1 - y0, 0, T, T, open_sides=(1,), rail=RAILS); b.stairs("pool.down", (0.55, y, S + 0.02), (-0.85, y, R), y1 - y0, 0, BLUE, "tileFloor#2f6f93@0.2"); b.stairs("pool.up", (1.75, y, S + 0.02), (3.15, y, R), y1 - y0, 0, BLUE, "tileFloor#2f6f93@0.2"); b.stairs("pool.out", (5.05, y, S), (3.65, y, R), y1 - y0, 0, T, T, open_sides=(-1,), rail=RAILS)
     for nm, x0, x1 in (("rim.w", -1.35, -0.85), ("rim.e", 3.15, 3.65)): p = kit.slab(nm, x0, y0, x1, y1 + 0.1, R, 1.05, "slab", 0, T, None, edge=T); b.floors.append((x0, y0, x1, y1, R, p))
     p = kit.slab("pool.floor", 0.55, y0, 1.75, y1, S + 0.02, 0.1, "slab", 0, BLUE, None); b.floors.append((-0.85, y0, 3.15, y1, S + 0.02, p)); m = p.mesh((0, 0, 0), True); r = rnd(3)
+    damp(b, 5.67, -7.9, S + 0.95, (-1, 0), 0.85, 1.5, 9, "ddd6c4")  # the big window beside the pool lets the rain in at its edge
     for i in range(20):  # the band of tiles goes on along the back of the pool
         for j in range(3): x = -0.85 + i * 0.2; m.box((x + 0.008, y0 + 0.0, S + 0.62 + j * 0.13), (x + 0.192, y0 + 0.012, S + 0.735 + j * 0.13), TILES[int(next(r) * 5)], "y-")
     m.quad((-0.85, y0 + 0.002, S), (3.15, y0 + 0.002, S), (3.15, y0 + 0.002, R + 0.1), (-0.85, y0 + 0.002, R + 0.1), T, (0, 1, 0)); m.face([(1.15 + 0.4 * math.cos(a * PI / 6) * (1 + 0.2 * math.sin(a * 2.3)), y + 0.3 * math.sin(a * PI / 6), S + 0.026) for a in range(12)], "glass#8fb4ba", (0, 0, 1)); m.tube((1.5, y0 + 0.25, S + 0.02), (1.5, y0 + 0.25, S + 0.03), 0.07, BRASS, 12)

@@ -4,7 +4,7 @@ import math
 import plant as pl
 import signs
 from parish import CLOTH, amp, costumes, low_table, piano, seat, stack
-from modern import bookcase, carton, coats, desk, fridge, kitchen, plant_pot, sofa, view
+from modern import bookcase, carton, coats, damp, desk, fridge, kitchen, plant_pot, sofa, view
 from plant import BLACK, BRASS, GREEN, GREY, IRON, PAPER, RED, STEEL, WHITE, WOOD, YELLOW, put
 from shell import rnd
 from shops import monitor, mug, papers
@@ -59,8 +59,9 @@ def rooms(h, F, G, U, C, roof):
     P("drums", 11.5, 0.6, 1.7, 1.4, G, 1.25, S, drums, build="metalSheet"); m = b.on(11, 0, G); m.box((10.5, -0.6, G), (12.5, 1.8, G + 0.012), "carpet#6a3a34@0.5", "z-")
     for x, y in ((10.35, -1.5), (10.35, 1.0), (10.5, 2.7)): m.lathe([(0.13, 0), (0.12, 0.02), (0.012, 0.03), (0.012, 1.45), (0, 1.45)], (x, y, G), IRON, 10); m.tube((x, y, G + 1.45), (x - 0.18, y, G + 1.5), 0.011, IRON, 5); m.lathe([(0, 0), (0.028, 0.02), (0.02, 0.05), (0.012, 0.16), (0, 0.16)], (x - 0.2, y, G + 1.43), BLACK, 8)
     P("amp0", 12.2, -1.4, 0.65, 0.35, G, 0.6, S, amp); P("amp1", 12.2, 2.4, 0.65, 0.35, G, 0.9, S, amp); [P(f"speaker{i}", 10.15, y, 0.5, 0.45, G, 1.3, S, amp) for i, y in enumerate((-2.75, 3.3))]
+    damp(b, 13.76, -7.2, 3.3, (-1, 0), 1.8, 1.2, 5); pl.bucket(b.on(13.4, -7.2, G), 13.45, -7.2, G)  # the flat roof over the back stage lets water in
     q = b.on(13, 0, G)  # curtain, drawn half way, and a plain cross of two boards on the wall
-    for y0, y1 in ((-4.7, -1.7), (2.9, 4.7)): n = round((y1 - y0) / 0.1); q.grid([[(13.45 + 0.05 * math.sin(i * 1.3), y0 + (y1 - y0) * i / n, zz) for i in range(n + 1)] for zz in (G + 0.03, 5.6)], "canvas#5a2428@0.35", (-1, 0, 0))
+    for y0, y1 in ((-4.7, -1.7), (2.9, 4.7)): n = round((y1 - y0) / 0.1); q.grid([[(13.45 + 0.05 * math.sin(i * 1.3), y0 + (y1 - y0) * i / n, zz) for i in range(n + 1)] for zz in (G + 0.03, 5.6)], "canvas#53665f@0.3", (-1, 0, 0))
     q.tube((13.45, -4.8, 5.62), (13.45, 4.8, 5.62), 0.03, IRON, 6); q.box((13.7, 0.5, G + 1.5), (13.76, 0.7, G + 4.1), OAK); q.box((13.69, -0.2, G + 3.1), (13.75, 1.4, G + 3.3), OAK)
     for x, y in ((0.9, -2.2), (0.9, 2.8), (4.0, -2.2), (4.0, 2.8), (7.0, 0.3)): pl.pendant(b, x, y, 6.5, 1.5, "main", 1250, 9)
     for y in (-2.6, 0.6, 3.4): m = b.above(10.4, y, G); m.lathe([(0.1, -0.2), (0.12, 0.05), (0.05, 0.12), (0, 0.12)], (10.3, y, 5.7), BLACK, 10); m.lathe([(0.0, -0.19), (0.09, -0.195)], (10.3, y, 5.7), "paint#fff0cf@0!1", 10); kit.light((10.6, y, 5.3), ("#ffd9a8", "#ffe6c8", "#ffc890")[int(y) % 3], 900, 7, "main")
