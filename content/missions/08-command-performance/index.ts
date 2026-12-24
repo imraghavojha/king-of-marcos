@@ -32,7 +32,7 @@ const HOUSE: Group[] = [
 const wings = 'dockWest';
 /** The light. While there is none, where he reads. */
 const light = (c: C) => pool(c) ?? (areas.lectern.center as [number, number, number]);
-const outOfDoors = (c: C) => c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
+const outOfDoors = (c: C) => c.players.some((p) => p.health > 0) && c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 /** Somebody is out on the causeway or at the doors: the way home has begun. */
 const leaving = (c: C) => c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 const household: Encounter[] = [
@@ -199,7 +199,7 @@ export default {
       // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
       population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman'], yaw: 0 }],
       arrive: [cue('bus/horn'), lines.bus, { director: true }, { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
-      pressure: { limit: 14, rest: [10, 18], every: [10, 16], mix: chase, mobs: false },
+      pressure: { limit: 11, rest: [14, 22], every: [12, 18], mix: chase, mobs: false },
       beats: [
         always,
         { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters['called'] === undefined, actions: [lines.inside] },

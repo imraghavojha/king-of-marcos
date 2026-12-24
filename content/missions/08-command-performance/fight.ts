@@ -234,9 +234,13 @@ export function above(c: C) {
   }
   if (c.tick % 30 || silenced(c) || !(c.id === 'herald' ? hits(c) > 0 || (c.players.length > 1 && since(c, 'fight') > 14) : c.id === 'swords' && c.counters['swords/wave2'] !== undefined && c.counters['swords/done'] === undefined)) return;
   if (up.length >= archers(c) || (c.counters['above'] !== undefined && since(c, 'above') < 5 - 0.75 * (c.players.length - 1))) return;
+  // So many between two wounds, and fewer after a restart. Then it is quiet up there, and whoever has cleared it has really cleared it.
+  const lot = 'above/lot/' + c.id + hits(c);
+  if ((c.counters[lot] ?? 0) >= Math.max(1, Math.ceil(archers(c) * 1.5) - g.s.acts.retries)) return;
   const m = c.counters, side = (m['above/side'] = -(m['above/side'] ?? 1)), at = stagePoint(side * HIGH, FROM, 4.35);
   if (c.near(at, 7) || !hidden(g, ...at)) return;
   m['above'] = c.tick;
+  m[lot] = (m[lot] ?? 0) + 1;
   c.act({ spawn: { unit: c.players.length > 1 && (m['above/n'] = (m['above/n'] ?? 0) + 1) % 3 ? 'pavise' : 'crossbowman', at, group: 'company', fixed: true } });
   c.act({ signal: 'company/above' });
 }
