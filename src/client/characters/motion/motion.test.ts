@@ -8,6 +8,7 @@ import { rises } from './bench/rises.ts';
 import { film, WALKS } from './bench/soldiers.ts';
 import { clipsHere } from './bench/today.ts';
 import { MAN, MOST, O, ORDER, OUT, Ranks } from './crowd.ts';
+import { Feet, going } from './feet.ts';
 import { Heft } from './heft.ts';
 import { Hooves } from './horse.ts';
 import { Inertia } from './inertia.ts';
@@ -46,6 +47,15 @@ test('the same game looks the same twice, to the last bit, for one player and fo
 });
 test('a slow machine and a fast one both show feet that stand', () => {
   for (const rate of [20, 30, 60, 144]) { const r = new Ranks(1); let slid = 0, old = [0, 0, 0, 0], downs = 0; for (let f = 0; f < rate * 4; f++) { const t = f / rate; tell(r.orders, 0, 0, -1.4 * t, 0, 0, -1.4, t / 1.1); const was = [r.men[12], r.men[28]]; r.step(0, 1 / rate, flat); const now = [r.men[0], r.men[2], r.men[16], r.men[18]]; if (f > 2) for (let k = 0; k < 2; k++) if (was[k] >= 1 && r.men[k * 16 + 12] >= 1) { downs++; slid = Math.max(slid, Math.hypot(now[k * 2] - old[k * 2], now[k * 2 + 1] - old[k * 2 + 1])); } old = now; } assert.ok(downs > rate); assert.equal(slid, 0, `${rate} pictures a second`); }
+});
+test('you see a friend sprint, brake and turn: his foot swings with him, it does not hang behind and then whip through', () => {
+  const f = new Feet(), g = going(), dt = 1 / 60, seen: number[][] = [[], []]; let x = 0, z = 0, phase = 0, most = 0, jolt = 0, steady = 0, steps = 0, vx = 0, vz = -7.6, down = [true, true];
+  for (let k = 0; k < 420; k++) {
+    // Flat out, then half as fast from one frame to the next, then flat out to the side. The speed reaches the feet the way animator.ts passes it on, within three frames.
+    const v = k < 180 ? 7.6 : k < 260 ? 4 : 7.6, side = k < 320 ? 0 : 0.8; x += Math.sin(side) * v * dt; z -= Math.cos(side) * v * dt; phase += dt / 0.56; const w = 1 - Math.exp(-40 * dt); vx += (Math.sin(side) * v - vx) * w; vz += (-Math.cos(side) * v - vz) * w; g.x = x; g.z = z; g.vx = vx; g.vz = vz; g.yaw = -side; g.walks = true; g.cycle = 0.56; g.duty = 0.23; g.each = [0.23, 0.23];
+    for (let n = 0; n < 2; n++) { g.at[n] = (phase + n * 0.5) % 1; g.clip[n * 4 + 2] = Math.max(0, Math.sin((g.at[n] - 0.23) / 0.77 * Math.PI)) * 0.4; g.home[n * 3] = x + (n ? 0.1 : -0.1); g.home[n * 3 + 1] = z; } f.step(dt, g, flat);
+    f.foot.forEach((o, n) => { const s = seen[n]; if (o.down && !down[n]) steps++; down[n] = o.down; s.push(o.x - x, o.z - z); if (k < 30) return; const l = s.length; most = Math.max(most, Math.hypot(s[l - 2], s[l - 1])); const d = Math.hypot(s[l - 2] - 2 * s[l - 4] + s[l - 6], s[l - 1] - 2 * s[l - 3] + s[l - 5]); jolt = Math.max(jolt, d); if (k < 180) steady = Math.max(steady, d); });
+  } assert.ok(steps > 20, `${steps} steps`); assert.ok(most < 0.95, `a foot is ${most.toFixed(2)} m from the hips`); assert.ok(jolt < 0.15, `a jolt of ${(jolt * 100).toFixed(1)} cm in one picture`); assert.ok(steady < 0.06, `running evenly ${(steady * 100).toFixed(1)} cm`);
 });
 test('two hundred and twenty men walk for five seconds and leave no garbage behind', () => {
   const r = new Ranks(220); const go = (n: number) => { for (let f = 0; f < n; f++) for (let i = 0; i < 220; i++) { r.orders[i * ORDER + O.phase] = (f / 66 + i * 0.1) % 1; r.orders[i * ORDER + O.z] = -f * 0.023; r.step(i, 1 / 60, flat); } }; for (let i = 0; i < 220; i++) tell(r.orders, i * ORDER, i, 0, 0, 0, -1.4, 0); go(200);

@@ -21,6 +21,8 @@ export interface Going {
   at: [number, number];
   /** Where the clip has the ball of each foot: x and z in the world, how high above the floor it walks on, and the turn of the shoe. */
   clip: Float32Array;
+  /** The share of the cycle each foot is down in the clip. */
+  each: [number, number];
   /** Where a foot stands when nothing is going on: x and z in the world and which way it points. */
   home: Float32Array;
   /** Half the distance between the feet when walking, and how far each points outwards, radians. */
@@ -28,7 +30,7 @@ export interface Going {
   /** He is about to need his feet at once: aiming, shooting. They come under him sooner. */
   brisk: boolean;
 }
-export const going = (): Going => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, spin: 0, walks: false, floor: true, cycle: 1, duty: 0.6, at: [0, 0.5], clip: new Float32Array(8), home: new Float32Array(6), wide: 0.1, out: 0.1, brisk: false });
+export const going = (): Going => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, spin: 0, walks: false, floor: true, cycle: 1, duty: 0.6, at: [0, 0.5], clip: new Float32Array(8), each: [0.6, 0.6], home: new Float32Array(6), wide: 0.1, out: 0.1, brisk: false });
 
 export interface Foot {
   /** Ball of the foot in the world, and which way it points. */
@@ -45,9 +47,10 @@ export interface Foot {
   /** When the place changes on the way, the foot does not jump: the rest of such a change, fading. x, z and height. */ dx: number; dz: number; slip: number;
   /** Height of a step of its own, and how much of the height the heel has to keep as well, because the shoe is still travelling. */ high: number; clear: number;
   /** A step taken only to stand better: the clip knows nothing of it, so it gets a lift of its own. */ own: boolean;
+  /** How much this step is one of a running man, 0 to 1, where the foot was seen from the hips when it left, and how fast they went then and in the frame before this one. */ run: number; ox: number; oz: number; cx: number; cz: number; wx: number; wz: number;
   /** 1 while the weight is on it, 0 in the air, in between for the tenth of a second it needs. */ load: number;
 }
-const foot = (): Foot => ({ x: 0, y: 0, z: 0, yaw: 0, down: true, since: 1, tilt: 0, most: 0, t: 1, took: 0.3, sx: 0, sy: 0, sz: 0, syaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ttilt: 0, stilt: 0, vx: 0, vz: 0, mx: 0, mz: 0, fresh: true, base: 0, over: 0, extra: 0, dx: 0, dz: 0, slip: 0, high: 0, clear: 0, own: false, load: 1 });
+const foot = (): Foot => ({ x: 0, y: 0, z: 0, yaw: 0, down: true, since: 1, tilt: 0, most: 0, t: 1, took: 0.3, sx: 0, sy: 0, sz: 0, syaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, ttilt: 0, stilt: 0, vx: 0, vz: 0, mx: 0, mz: 0, fresh: true, base: 0, over: 0, extra: 0, dx: 0, dz: 0, slip: 0, high: 0, clear: 0, own: false, run: 0, ox: 0, oz: 0, cx: 0, cz: 0, wx: 0, wz: 0, load: 1 });
 
 /** Heel to ball, and ball to the tip of the shoe. */
 export const SOLE = 0.185, TIP = 0.08;
@@ -55,6 +58,8 @@ export const SOLE = 0.185, TIP = 0.08;
 const STEEP = 0.55;
 /** How far the ball may be behind or ahead of the hips before the leg cannot hold it: standing legs reach 0.87 m, the hips are at 0.75 to 0.9. */
 const AHEAD = 0.44, BEHIND = 0.56;
+/** How high over the straight line a foot goes on stairs, up and down. Running: share of the step after which the foot is over its place, and how suddenly it turns round at both ends. */
+const UP = 0.1, DOWN = 0.22, TOUCH = 0.9, TURN = 6;
 
 export class Feet {
   readonly foot = [foot(), foot()];
@@ -85,9 +90,9 @@ export class Feet {
     else if (this.walked !== g.walks) for (const f of this.foot) if (!f.down) { const rest = (1 - f.t) * f.took; f.own = !g.walks; f.high = 0.04; this.leave(f, Math.max(rest, g.walks ? 0.12 : 0.17)); }
     this.walked = g.walks;
     // How long a leg can hold on to a foot at this speed. A sprinter's foot is on the ground for an eighth of a second.
-    const hold = g.walks ? Math.min(g.duty * g.cycle, (AHEAD + BEHIND) * 0.92 / Math.max(speed, 0.5)) : 1, late = g.walks ? (g.duty * g.cycle - hold) * 0.45 : 0;
+    const quick = g.walks ? smooth(3.2, 5, speed) : 0, hold = g.walks ? Math.min(g.duty * g.cycle, (AHEAD + BEHIND) * 0.92 / Math.max(speed, 0.5)) : 1;
     for (let n = 0; n < 2; n++) {
-      const f = this.foot[n], o = this.foot[1 - n]; f.since += dt;
+      const f = this.foot[n], o = this.foot[1 - n], late = g.walks ? Math.max((g.duty * g.cycle - hold) * 0.45, mix(-1, g.each[n] * g.cycle - hold, quick)) : 0; f.since += dt;
       if (f.down) {
         // The floor under a foot can go: a lift, a door that falls, a cart. It goes with it.
         const h = ground(f.x, f.z, f.y + 0.3); if (Math.abs(h - f.y) < 0.3) f.y = h;
@@ -95,7 +100,7 @@ export class Feet {
           const x = f.x - g.x, z = f.z - g.z, back = speed > 0.2 ? -(x * g.vx + z * g.vz) / speed : 0, far = Math.hypot(x, z), from = g.at[n] * g.cycle, due = from >= late && from < late + hold;
           if ((!due && f.since > 0.07 && (o.down || speed > 2.4 || o.t > 0.8)) || back > BEHIND || (far > 0.72 && f.since > 0.05)) {
             // Until the clip puts it down again. A foot that left late has less time, never less than a quick step needs.
-            let left = (1 - g.at[n]) * g.cycle + late; if (left > g.cycle) left -= g.cycle; f.own = false; this.go(f, clamp(left, 0.15, 0.6));
+            let left = (1 - g.at[n]) * g.cycle + late; if (left > g.cycle) left -= g.cycle; f.own = false; this.go(f, clamp(left, 0.15, 0.6)); f.run = quick; f.ox = f.x - g.x + g.vx * dt; f.oz = f.z - g.z + g.vz * dt; f.cx = f.wx = g.vx; f.cz = f.wz = g.vz;
           }
         } else {
           const h = g.home, k = 3 - n * 3, far = Math.hypot(h[n * 3] - f.x, h[n * 3 + 1] - f.z), turned = Math.abs(wrap(h[n * 3 + 2] - f.yaw)), urgent = far > 0.3 || turned > 0.95, other = Math.hypot(h[k] - o.x, h[k + 1] - o.z) + Math.abs(wrap(h[k + 2] - o.yaw)) * 0.25;
@@ -135,7 +140,7 @@ export class Feet {
   }
 
   private go(f: Foot, took: number) { f.down = false; f.since = 0; f.mx = f.mz = f.over = 0; f.base = f.y; f.fresh = true; this.leave(f, took); f.fresh = true; }
-  private leave(f: Foot, took: number) { f.down = false; f.fresh = false; f.sx = f.x; f.sy = f.base; f.sz = f.z; f.syaw = f.yaw; f.stilt = f.tilt; f.vx = f.mx; f.vz = f.mz; f.t = 0; f.took = took; f.ty = f.base; f.tx = f.x; f.tz = f.z; f.tyaw = f.yaw; f.extra = NaN; }
+  private leave(f: Foot, took: number) { f.down = false; f.fresh = false; f.run = 0; f.sx = f.x; f.sy = f.base; f.sz = f.z; f.syaw = f.yaw; f.stilt = f.tilt; f.vx = f.mx; f.vz = f.mz; f.t = 0; f.took = took; f.ty = f.base; f.tx = f.x; f.tz = f.z; f.tyaw = f.yaw; f.extra = NaN; }
 
   /** Where this foot will land: under the hips at the moment it does, and ahead of them by half of what the body travels while it stands there. */
   private aim(f: Foot, n: number, g: Going, ground: Ground, hold: number) {
@@ -170,13 +175,22 @@ export class Feet {
     if (from < 0.5 || (from < 0.75 && this.missing(f, n, g, hold) > 0.16)) this.aim(f, n, g, ground, hold);
     // Off the floor first, then forwards, and over its place before it comes down.
     const s = clamp((t - (f.fresh ? 0.07 : 0)) / (f.fresh ? 0.77 : 0.84)), u = s * s * s * (10 - 15 * s + 6 * s * s), v = f.fresh ? 0 : s * (1 - s) ** 3 * 0.84 * f.took, x = f.x, z = f.z, inv = 1 / Math.max(dt, 1e-3);
-    const fade = Math.exp(-16 * dt), rest = 1 - smooth(0.6, 0.88, t); f.dx = from > 0 ? (f.dx + (px - f.tx) * u) * fade : 0; f.dz = from > 0 ? (f.dz + (pz - f.tz) * u) * fade : 0;
-    f.x = mix(f.sx, f.tx, u) + f.vx * v + f.dx * rest; f.z = mix(f.sz, f.tz, u) + f.vz * v + f.dz * rest; f.yaw = f.syaw + wrap(f.tyaw - f.syaw) * smooth(0.05, 0.82, t); f.tilt = mix(f.stilt, f.ttilt, smooth(0.3, 0.95, t)); f.mx = (f.x - x) * inv; f.mz = (f.z - z) * inv;
+    const fade = Math.exp(-16 * dt), rest = 1 - smooth(0.6, 0.88, t), e = Math.min(1, t / TOUCH), k = e * e * e * (10 - 15 * e + 6 * e * e), held = mix(u, k, f.run), late = (1 - e) * f.took * TOUCH, b = late * e ** TURN, turn = f.run * (late * k - b);
+    // He thinks again, or brakes, or turns: what that would move the foot by at once is taken back and let go slowly.
+    f.dx = from > 0 ? (f.dx + (px - f.tx) * held + (g.vx - f.wx) * turn) * fade : 0; f.dz = from > 0 ? (f.dz + (pz - f.tz) * held + (g.vz - f.wz) * turn) * fade : 0; f.wx = g.vx; f.wz = g.vz;
+    f.x = mix(f.sx, f.tx, u) + f.vx * v + f.dx * rest; f.z = mix(f.sz, f.tz, u) + f.vz * v + f.dz * rest; 
+    // Running, the hips are gone before a foot that starts from rest has begun to move: the leg would hang behind him and then whip through.
+    // So a running man's foot swings as seen from the hips. It leaves them as fast as the ground does, turns round within a tenth of a second, and comes back to that speed over its place.
+    if (f.run > 0) { const T = f.took * TOUCH, q = 1 - e, a = T * e * q ** TURN, l = q * T, X = g.x + mix(f.ox, f.tx - g.x - g.vx * l, k) - f.cx * a + g.vx * b, Z = g.z + mix(f.oz, f.tz - g.z - g.vz * l, k) - f.cz * a + g.vz * b; f.x = mix(f.x, X + f.dx * rest, f.run); f.z = mix(f.z, Z + f.dz * rest, f.run); }
+    f.yaw = f.syaw + wrap(f.tyaw - f.syaw) * smooth(0.05, 0.82, t); f.tilt = mix(f.stilt, f.ttilt, smooth(0.3, 0.95, t)); f.mx = (f.x - x) * inv; f.mz = (f.z - z) * inv;
     // Up early and down late: over a step before the shoe gets there. How high it goes is up to the clip, but never less than a shoe needs.
     // Going up, the climb is part of that height: it counts from the hips, or the foot would end up in his ribs.
-    const line = (to: number) => f.sy + (to - f.sy) * (to > f.sy ? smooth(0, 0.65, t) : smooth(0.1, 0.95, t)), way = line(f.ty); f.slip = from > 0 ? (f.slip + line(before) - way) * fade : 0; f.base = way + f.slip * (1 - smooth(0.6, 0.95, t)); const want = f.own ? Math.max(f.high * 4 * t * (1 - t), 0.03) : Math.max(g.clip[n * 4 + 2] - Math.max(0, f.base - this.level), 0.032); if (Number.isNaN(f.extra)) f.extra = f.over - want;
-    f.over = (want + f.extra * (1 - smooth(0, f.fresh ? 0.2 : 0.5, t))) * (1 - smooth(0.75, 0.98, t)); f.y = f.base + f.over; f.clear = 0.026 * smooth(0, 0.2, t) * (1 - smooth(0.78, 0.92, t));
-    if (t < 0.94) { const most = f.most, heel = ground(f.x + Math.sin(f.yaw) * SOLE, f.z + Math.cos(f.yaw) * SOLE, most), floor = Math.max(heel, ground(f.x, f.z, most), ground(f.x - Math.sin(f.yaw) * TIP, f.z - Math.cos(f.yaw) * TIP, most)) + 0.025 * smooth(0, 0.15, t) * (1 - smooth(0.7, 0.94, t)); if (floor > f.y && floor - f.y < 0.35) { f.y = floor; f.base = Math.max(f.base, floor - 0.025); } if (heel > f.base && heel - f.base < 0.35) f.base = heel; }
+    // Over stairs it goes by how far it has come and not by the time, in an arc over the edges: else it is up under the hip before the hip has moved, or hangs on every tread.
+    const wx = f.tx - f.sx, wz = f.tz - f.sz, ww = wx * wx + wz * wz, p = ww > 0.01 ? clamp(((f.x - f.sx) * wx + (f.z - f.sz) * wz) / ww) : smooth(0, 0.9, t), arc = 1 - (2 * p - 1) ** 4, line = (to: number) => f.sy + (to - f.sy) * p + Math.min(to > f.sy ? UP : DOWN, Math.abs(to - f.sy) * 0.8) * arc, way = line(f.ty); f.slip = from > 0 ? (f.slip + line(before) - way) * fade : 0; f.base = way + f.slip * (1 - smooth(0.6, 0.95, t)); const want = f.own ? Math.max(f.high * 4 * t * (1 - t), 0.03) : Math.max(g.clip[n * 4 + 2] - Math.max(0, f.base - this.level), 0.032); if (Number.isNaN(f.extra)) f.extra = f.over - want;
+    f.over = (want + f.extra * (1 - smooth(0, f.fresh ? 0.2 : 0.5, t))) * (1 - smooth(0.75, 0.98, t));
+    // Running, it is over its place late and away from the old one early: it comes down as it arrives, and does not skim.
+    const off = f.run > 0 ? f.run * Math.min(0.06, 1.2 * Math.min(Math.hypot(f.x - f.tx, f.z - f.tz), Math.hypot(f.x - f.sx, f.z - f.sz))) : 0; f.over = Math.max(f.over, off); f.y = f.base + f.over; f.clear = 0.026 * smooth(0, 0.2, t) * (1 - smooth(0.78, 0.92, t)); if (t > 0.5) f.clear = Math.max(f.clear, off);
+    if (t < 1) { const firm = smooth(0, 0.2, t) * (1 - smooth(0.8, 1, t)), most = f.most, heel = ground(f.x + Math.sin(f.yaw) * SOLE, f.z + Math.cos(f.yaw) * SOLE, most), floor = Math.max(heel, ground(f.x, f.z, most), ground(f.x - Math.sin(f.yaw) * TIP, f.z - Math.cos(f.yaw) * TIP, most)) + 0.025 * smooth(0, 0.15, t) * (1 - smooth(0.7, 0.94, t)); if (floor > f.y && floor - f.y < 0.35) { f.y += (floor - f.y) * firm; f.base = Math.max(f.base, f.base + (floor - 0.025 - f.base) * firm); } if (heel > f.base && heel - f.base < 0.35) f.base += (heel - f.base) * firm; }
     if (t >= 1) { f.down = true; f.since = 0; f.x = f.tx; f.z = f.tz; f.yaw = f.tyaw; f.clear = 0; f.y = f.base = f.ty; f.tilt = f.ttilt; f.vx = f.vz = f.mx = f.mz = f.over = 0; }
   }
 
@@ -188,12 +202,6 @@ export class Feet {
   private slope(x: number, z: number, yaw: number, h: number, ground: Ground) {
     const dx = -Math.sin(yaw), dz = -Math.cos(yaw), a = ground(x + dx * 0.07, z + dz * 0.07, h + 0.25), b = ground(x - dx * 0.15, z - dz * 0.15, h + 0.25), k = (a - b) / 0.22;
     return Math.abs(k) < STEEP && Math.abs(h - (a * 0.15 + b * 0.07) / 0.22) < 0.03 ? Math.atan(k) : 0;
-  }
-
-  /** How high the hips may be over the ankles that carry: nobody's legs get longer. `hips` and `ankles` are x y z per side in the world; returns metres to lower them by. */
-  give(hips: Float32Array, ankles: Float32Array, leg: number) {
-    let least = 0; for (let n = 0; n < 2; n++) { const o = n * 3, dx = hips[o] - ankles[o], dz = hips[o + 2] - ankles[o + 2], r = leg * leg - dx * dx - dz * dz, top = ankles[o + 1] + Math.sqrt(Math.max(r, leg * leg * 0.3)), over = (hips[o + 1] - top) * this.foot[n].load; if (over > least) least = over; }
-    return least;
   }
 }
 

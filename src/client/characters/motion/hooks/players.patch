@@ -1,5 +1,5 @@
 diff --git a/src/client/characters/players/animator.ts b/src/client/characters/players/animator.ts
-index d542f41..eec08f5 100644
+index d542f41..1478f0d 100644
 --- a/src/client/characters/players/animator.ts
 +++ b/src/client/characters/players/animator.ts
 @@ -7,6 +7,7 @@ import { B, BONES, FINGERS, STORED, type Clip } from './data.ts';
@@ -173,7 +173,7 @@ index d542f41..eec08f5 100644
 +    const yaw = this.yaw + turn * 0.45; g.spin = ease(g.spin, wrap(yaw - this.wasYaw) / Math.max(dt, 1e-3), 12, dt); this.wasYaw = yaw; g.yaw = yaw; g.cycle = this.cycle;
 +    g.duty = 0; for (let n = 0; n < 2; n++) {
 +      const o = (n ? B.toeR : B.toeL) * 3, side = n ? 1 : -1, bx = side * wide; let fx = pose.p[o], fz = pose.p[o + 2]; if (floor) { const dx = (fx - bx) * mix(1, 0.8, w), dz = fz * mix(1, stretch, w); fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct; }
-+      g.clip[n * 4] = g.x + fx * cy + fz * sy; g.clip[n * 4 + 1] = g.z - fx * sy + fz * cy; g.clip[n * 4 + 2] = pose.p[o + 1] - 0.0084; g.clip[n * 4 + 3] = yaw - side * g.out; g.at[n] = (this.phase - this.window[n * 2] + 2) % 1; g.duty += this.window[n * 2 + 1] / 2;
++      g.clip[n * 4] = g.x + fx * cy + fz * sy; g.clip[n * 4 + 1] = g.z - fx * sy + fz * cy; g.clip[n * 4 + 2] = pose.p[o + 1] - 0.0084; g.clip[n * 4 + 3] = yaw - side * g.out; g.at[n] = (this.phase - this.window[n * 2] + 2) % 1; g.each[n] = this.window[n * 2 + 1]; g.duty += g.each[n] / 2;
      }
 -    this.even = !this.even; this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5; this.sink = ease(this.sink, down * grounded, 12, dt);
 -    pose.root[1] += this.sink - this.legs * Math.max(0, stretch - 1) * 0.07; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
