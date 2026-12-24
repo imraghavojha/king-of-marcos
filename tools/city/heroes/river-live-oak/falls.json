@@ -1,0 +1,24 @@
+{
+ "the posts of the stages along the road|0.16": [
+  "portal*b0"
+ ],
+ "the posts of the stages along the passage|0.16": [
+  "portal*a0"
+ ],
+ "two posts side by side|0.01": [
+  "portal3b0",
+  "portal4b0"
+ ],
+ "the wall of the ground floor on the road|0.02": [
+  "o.front.0.*"
+ ],
+ "the posts under the prop attic|0.01": [
+  "mezz*"
+ ],
+ "the posts of the gallery and the lobby|0.01": [
+  "lobby0",
+  "lobby1",
+  "lobby2",
+  "tall*"
+ ]
+}

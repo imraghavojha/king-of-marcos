@@ -60,6 +60,8 @@ export interface PlayerState {
    * 0 free, 1 pushes past one man, 2 hardly moves, 3 cannot. Obeyed by stepMovement on both sides.
    */
   crush?: number;
+  /** A crowd takes him along, x and z in metres per second, in eighths. Obeyed by stepMovement on both sides. */
+  swept?: [number, number];
   /** Hanging, climbing, sliding, swept away, held by a hand. Absent on his own feet. See stunts.ts. */
   stunt?: import('./stunts.ts').Stunt;
   /** Missions with moving ground only: the simulation's own tick this state belongs to. Not the tick of a room, which never goes back. */

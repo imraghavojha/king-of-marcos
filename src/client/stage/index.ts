@@ -21,6 +21,7 @@ import { workshops } from './workshops.ts';
 import { bore, sprite } from './sprites.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
+import { Herd } from './herd.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
@@ -83,6 +84,7 @@ export function create(): ClientModule & { film(id: string): void } {
     gaze = new Gaze(),
     walks = new Walks();
   let lamps: HostLamps | null = null;
+  let horses: Herd | null = null;
   let morning: Morning | null = null,
     signals: string[] = [],
     filmed = -99;
@@ -213,6 +215,7 @@ export function create(): ClientModule & { film(id: string): void } {
         touch.holds = HOLDS;
       }
       if (ctx.level.mission.id === '16-first-day') lamps = new HostLamps(ctx);
+      if (ctx.level.mission.id === '15-open-gym') horses = new Herd();
       asked = ctx.params.get('film');
       group.name = 'Stage';
       ctx.scene.add(group);
@@ -280,6 +283,7 @@ export function create(): ClientModule & { film(id: string): void } {
       signals.length = 0;
       moments.update(f, watcher(ctx));
       lamps?.update(f, ctx);
+      horses?.update(f, ctx, dt);
       morning?.update(f, ctx, dt);
       const calm = quiet(ctx, f);
       touch.update(dt, ctx, calm);

@@ -76,4 +76,17 @@ export const workshops = {
     p.rod(steel, [-0.22, 0.4, -0.1], [0.22, 0.4, -0.1], 0.014); p.box(red, [0.064, 0.37, -0.04], [0.07, 0.08, 0.07]); p.rod(brass, [0.064, 0.33, 0], [0.064, 0.226, 0], 0.012);
     p.box(paper, [0.16, 0.5, -0.255], [0.14, 0.05, 0.008]);
   },
+  /** Eleven metres of ship's mast with the king's own cloth on it. It is held by one rope. Mission 15. */
+  warBanner(p: Part) {
+    p.rod(oak, [0, -0.4, 0], [0, 7, 0], 0.26); p.rod(wood, [0, 6.8, 0], [0, 11, 0], 0.17); p.egg(brass, [0, 11.15, 0], [0.34, 0.46, 0.34]);
+    p.rod(wood, [-1.9, 10.1, 0], [1.9, 10.1, 0], 0.12); for (const s of sides) p.egg(brass, [s * 1.95, 10.1, 0], [0.2, 0.2, 0.2]);
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 14; j++) {
+      const x = i * 0.3 - 1.65, torn = j > 11 && (i * 7) % 5 < 2; if (torn) continue;
+      const cross = Math.abs(x) < 0.32 || (j > 3 && j < 6), edge = i === 0 || i === 11, wave = 0.16 * Math.sin(i * 0.7 + j * 0.5) * (j / 8);
+      p.box(edge ? 0xb98a3a : cross ? 0xe3d3a6 : 0x7a1c20, [x, 9.8 - j * 0.42, wave], [0.31, 0.44, 0.018], [0.12 * Math.cos(j * 0.5 + i), 0.3 * Math.cos(i * 0.7 + j * 0.5), 0]);
+    }
+    for (let i = 0; i < 9; i++) p.fragment(0x6d675c, [0.75 * Math.cos(i * 0.7), 0.12, 0.75 * Math.sin(i * 0.7)], [0.5, 0.42, 0.46], [i, i, i]);
+    for (const a of [0.6, 2.7, 4.8]) p.rod(0x9a855c, [0, 6.4, 0], [Math.cos(a) * 3.4, 0, Math.sin(a) * 3.4], 0.03);
+    p.box(oak, [0.35, 1.05, 0], [0.3, 0.09, 0.09]); for (let i = 0; i < 6; i++) p.ring(0x9a855c, [0.34, 0.98 + i * 0.03, 0], 0.2, 0.2, [1.57, 0, 0]);
+  },
 };

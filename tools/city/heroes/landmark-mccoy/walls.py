@@ -26,8 +26,9 @@ def hangs(k, x, y, face, n):
         for i in range(4): j = (i + 1) % 4; m.quad(a[i], a[j], e[j], e[i], mat, tuple((a[i][t] + a[j][t]) / 2 - mid[t] for t in range(3)))
         m.face(e, mat, (*face, 0)); flat(-w / 2 + 0.04, w / 2 - 0.04, z0 + 0.04, z1 - 0.04, field, 0.044)
     kind = n % 6
-    if k == 0 and kind in (0, 3, 4): kind = 5
-    elif k and kind == 5: kind = n // 6 % 5
+    if k == 0 and kind in (0, 3): kind = 2
+    elif k == 0 and kind == 5 and n % 4: kind = 1
+    if k and kind == 5: kind = n // 6 % 5
     if kind == 0: frame(1.3, 1.15, 2.15, "paint#2a2624@0.1", "paint#ebe5d6@0.05"); [flat(-0.52 + i * 0.21, -0.38 + i * 0.21, 1.28, 1.42 + ((i * 7 + n) % 6) * 0.11, ink[i % 3], 0.048) for i in range(5)]  # bars
     elif kind == 1:  # hills and river
         frame(1.5, 1.1, 2.1, "paint#2a2624@0.1", "paint#d9d3c0@0.05"); [m.face([q(u0, 1.14, 0.048), q(u1, 1.14, 0.048), q(u1, z1, 0.048), q(u0, z0, 0.048)], ink[0], (*face, 0)) for u0, u1, z0, z1 in ((-0.71, -0.25, 1.62, 1.5), (-0.25, 0.25, 1.5, 1.74), (0.25, 0.71, 1.74, 1.55))]; flat(-0.71, 0.71, 1.14, 1.27, ink[1], 0.052)

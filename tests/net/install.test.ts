@@ -17,7 +17,7 @@ import { pack, type PackOptions } from '../../tools/pack/pack.ts';
 const work = await mkdtemp(join(tmpdir(), 'kom-install-')), root = fileURLToPath(new URL('../../', import.meta.url));
 const rules: PackOptions['rules'] = { exclude: [], rules: [{ match: '^plants/.*_big', tiers: ['high'] }], areas: {} };
 const sums = new Map<string, string>();
-let browser: Browser | null = null, page0 = '';
+let browser: Browser | null = null, page0 = '', manifest0: Awaited<ReturnType<typeof pack>>;
 
 /** Repeatable bytes that do not compress. */
 function noise(seed: number, size: number) {
@@ -37,6 +37,8 @@ before(async () => {
   sums.set('plants/leaf_big.bin', await put(built, 'plants/leaf_big.bin', noise(99, 2e6)));
   page0 = join(work, 'page');
   await build({ root: join(root, 'tests/net/install-page'), configFile: false, logLevel: 'error', build: { outDir: page0, target: 'es2023' }, worker: { format: 'es' } });
+  // Packed once. Every site gets a copy of its own.
+  manifest0 = await pack({ built, dist: page0, rules, log: () => {} });
 });
 // Also closes what a failed test left open.
 const sites: { close(): Promise<void> }[] = [];
@@ -46,7 +48,7 @@ after(async () => { for (const s of sites) await s.close(); await browser?.close
 async function site(name: string) {
   const dist = join(work, name);
   await cp(page0, dist, { recursive: true });
-  const manifest = await pack({ built: join(work, 'built'), dist, rules, log: () => {} });
+  const manifest = manifest0;
   let real = await startServer({ port: 0, host: '127.0.0.1', site: dist, log: () => {} });
   const state = { packBytes: 0, ranges: 0, bytesPerSecond: 0, cutEvery: 0, corrupt: 0, requests: 0 };
   const front: Server = createServer((req, res) => {
