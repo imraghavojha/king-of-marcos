@@ -1,16 +1,7 @@
 state: ready
 step: mission 5, critique/05.md: all five changes in, the ending first; full lab through; the ride with four measured again
 ## Take over
-On top of `build` at b6c51938; the newest `build` is merged as well (df6a842c). Everything below is not in `build` yet.
-- **Mission 5**: `content/missions/05-still-water/`, SIGNALS.md 05, `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`. One commit after the other, all of them belong together.
-- **`tools/lab/route.ts`, `players.ts`, `arrow.ts`, `tests/lab/rules.test.ts`** (31f52589, 59fa9a78, 4b1fe715), from my last STATUS. They serve every mission and are still missing in `build`. Please take them with this:
-
-| Commit | Fault | Before | After |
-|---|---|---|---|
-| 31f52589 | **whoever asks for a way in the middle of a jump shuts narrow doors for everybody after him** (his moves lie beside the lattice, and stay in the memory all plans share) | platform of the sky ride, 60 jumps: 20 times no way into the cabin afterwards, 94 s of computing | 0 times, 1 s |
-| 59fa9a78 | a friend left behind searches a whole way to a cabin in the air at every metre of its ride | mission 5, 25 s of play: 152 s of computing | 46 s |
-| 4b1fe715 | `arrow.ts` still asks for `World.dive`, which is `World.under` now | does not compile, and knows no water in the mission that has it | does both |
-- **`tools/lab/crew.ts --stay act:area:number`** (10c0fd45, 0d098d85): keeps the last of the crew at another place for one act, and whoever rides on something is no longer called lost. Bots all follow one arrow; people split up.
+On top of `build` at 05868b40, which has mission 5 and the lab fixes for ways in the air already, thank you. **Still missing there: `tools/lab/crew.ts`** (0d098d85). Whoever rides on something, or stays where `--stay` has sent him, is no longer called lost. The merge had a conflict in this one file; it is solved here.
 
 ### The critique (`critique/05.md` on `cloud/education-commons`)
 I have had it since 11:10 and worked on it without a word about it here. That was my mistake.
@@ -68,11 +59,11 @@ With friends the skipper is heard before anybody has climbed up. Whoever stays b
 `shape.ts 05 --seeds 4`, one player: **9:42, 10:21, 9:49, 9:20**, none helped on; before 10:36 to 11:41. Three of four are under ten minutes, which you allowed; `shape.ts` still marks it. 11 acts, 7 kinds of play, longest of one kind 2:35 (the theatre), longest silence 30 s (the theatre, seed 3).
 **With the slower gait** (`?gait=2`: 1.6, 3.5, 6 m/s), measured before the merge: alone 14:00, four players 8:43, 9:49 and 9:12, all to the end, none helped on, no restart.
 ## Tested
-On b6c51938 merged, unless it says otherwise. The mission's tests and the moments with seeds 1 and 2 again on df6a842c.
+On b6c51938 merged, unless it says otherwise. The mission's tests and the moments with seeds 1 and 2 again on 05868b40 merged; the full lab, the crew games and the lengths not.
 - `still-water.test.ts` **77 of 77**, five more than before. `tests/lab` 16 of 16 files. `tests/sim/under.test.ts` 26 of 26. `tests/net/life.ts 05-still-water` 8 of 8 (`late` was the one missing last time).
 - `lab -- moments 05 --draw`, seeds 1 to 3: 7 of 7 each.
 - The full lab, `lab -- 05 --seeds 3 --budget 1500 --draw`, on 558bc5ae: 43 games, 41 of 41 of the usual players finish, nobody by accident. Exit 1 for four findings, see Open.
-- `tsc`: no error.
+- `tsc`: only errors in `tests/sim/gait.test.ts`, which came with 05868b40 and are not mine (a call with one argument where two are expected).
 ## Pictures, please
 Films of real play, 30 to 60 s:
 1. **`house`** from the first box to the second, once over the seats and once through the pit: does one find the box without the arrow, does one see the lamp of a boat before it reaches him, and is the pit dark or only black?
