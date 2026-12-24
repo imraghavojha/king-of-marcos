@@ -1,0 +1,9 @@
+GAME {"mission":"16-first-day","ping":150,"seed":1,"minutes":2.6,"acts":"wall quad hill king class over","complete":4,"pulls5cm":0.8,"pulls30cm":0.11,"jumps":0,"kbs":20.4,"kbsTop":35.6,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":60,"stopped":""}
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 111.27  worst 148.11
+  PULL on foot                       8  >5cm     7  >30cm    1  middle 0.16  worst 0.50
+  JERKS a minute: on foot 1.2, riding 0 in 0 minutes, worst 0.19 m
+  PICTURE a friend is more than 0.5 m away from his place: 30 in 1236 looks
+  PICTURE a soldier near by is in the wrong place: 10 in 1236 looks
+  PICTURE told differ: 2 in 1236 looks
+  PICTURE another act: 1 in 1236 looks
+  AT 48s friend 3 0.50 m on foot -269.9 -9.8 38.5 | velocity [-1.71,0,2.83] -> [-9.6,0,7.16]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6615} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6615,"thrown":11}; health 100 -> 75

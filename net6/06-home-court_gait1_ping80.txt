@@ -1,0 +1,22 @@
+GAME {"mission":"06-home-court","ping":80,"seed":1,"minutes":6.1,"acts":"doors keys pens out missing ready board dark zero box roof star","complete":0,"pulls5cm":2.3,"pulls30cm":0.27,"jumps":0,"kbs":8.5,"kbsTop":13.6,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":119,"stopped":""}
+  PULL put somewhere                51  >5cm    48  >30cm   45  middle 10.32  worst 71.98
+  PULL on foot                      44  >5cm    32  >30cm    2  middle 0.11  worst 0.36
+  PULL on a moving piece            29  >5cm    15  >30cm    2  middle 0.06  worst 0.36
+  PULL stunt swept                   3  >5cm     3  >30cm    2  middle 0.50  worst 2.40
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.17  worst 0.17
+  JERKS a minute: on foot 8.5, riding 0 in 0 minutes, worst 1.81 m
+  PICTURE a soldier near by is in the wrong place: 62 in 2915 looks
+  PICTURE a soldier near by is missing: 37 in 2915 looks
+  PICTURE a friend is more than 0.5 m away from his place: 33 in 2915 looks
+  PICTURE told differ: 10 in 2915 looks
+  PICTURE props differ: 7 in 2915 looks
+  PICTURE course differ: 5 in 2915 looks
+  PICTURE a soldier who is not there: 2 in 2915 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 2915 looks
+  PICTURE panels apart: 0 0 0 1
+  AT 360.5s friend 1 2.40 m stunt swept 625.5 -20.6 78.5 | the same
+  AT 120.3s friend 2 0.31 m on foot 598.9 -36.1 146.2 | the same
+  AT 312.7s friend 2 0.36 m on a moving piece 573.5 -25 86.4 | the same
+  AT 312.8s friend 2 0.50 m stunt swept 573.8 -25 86.3 | the same
+  AT 241.8s friend 3 0.32 m on a moving piece 581.3 -32.8 86.7 | the same
+  AT 327.3s friend 3 0.36 m on foot 600.7 -19.3 85.5 | velocity [2.03,0,1.69] -> [1.32,0,1.15]; stroll undefined -> true

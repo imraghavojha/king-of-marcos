@@ -1,0 +1,42 @@
+GAME {"mission":"02-toll-road","ping":150,"seed":1,"minutes":3.6,"acts":"line strip ines batteries gate out motel","complete":0,"pulls5cm":19,"pulls30cm":2.29,"jumps":1,"kbs":17.7,"kbsTop":26.8,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":139,"stopped":""}
+  PULL at the wheel                319  >5cm   187  >30cm   19  middle 0.05  worst 2.64
+  PULL dragging                     36  >5cm    29  >30cm    2  middle 0.13  worst 0.96
+  PULL getting in or out            29  >5cm    29  >30cm   29  middle 1.21  worst 3.45
+  PULL beside a vehicle             22  >5cm    15  >30cm    7  middle 0.08  worst 1.82
+  PULL put somewhere                15  >5cm    15  >30cm   15  middle 6.00  worst 129.94
+  PULL on foot                       1  >5cm     1  >30cm    0  middle 0.16  worst 0.16
+  JERKS a minute: on foot 6.3, riding 9.1 in 7 minutes, worst 3.45 m
+  PICTURE a soldier near by is in the wrong place: 526 in 1717 looks
+  PICTURE a friend is more than 0.5 m away from his place: 270 in 1717 looks
+  PICTURE a soldier near by is missing: 33 in 1717 looks
+  PICTURE a soldier who is not there: 17 in 1717 looks
+  PICTURE a vehicle is more than 1 m away from its place: 12 in 1717 looks
+  PICTURE told differ: 5 in 1717 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1717 looks
+  PICTURE props differ: 1 in 1717 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 17s friend 0 0.83 m at the wheel 2599.9 -25.7 -454.7 | pickup 16.0 m/s, expected 16.4
+  AT 17.8s friend 0 0.52 m at the wheel 2596.1 -25.7 -449.9 | pickup 7.1 m/s, expected 10.5
+  AT 34.9s friend 0 1.18 m getting in or out 2392.7 -28.3 -358.7 | position [2391.99,-28.09,-359.68] -> [2392.68,-28.3,-358.73]; velocity [-1.65,-1,0.45] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 104.4s friend 0 2.97 m getting in or out 2400.6 -28.6 -347.3 | position [2402.4,-28.82,-349.96] -> [2400.58,-28.64,-347.25]; velocity [-0.67,0,-0.04] -> [1.16,0,-0.04]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6729} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6729}; stance "stand" -> "driving"; use "drag" -> "drive"; vehicle null -> 5
+  AT 105.9s friend 0 1.96 m getting in or out 2401 -28.8 -349.2 | position [2400.18,-28.63,-347.43] -> [2400.95,-28.79,-349.22]; velocity [-0.89,0,-0.16] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> "drag"; vehicle 5 -> null
+  AT 120.8s friend 0 0.63 m beside a vehicle 2401.8 -28.8 -352.6 | the same
+  AT 151.9s friend 0 1.90 m getting in or out 2400.4 -28.6 -354.2 | position [2400.61,-26.95,-353.39] -> [2400.43,-28.64,-354.24]; velocity [-1.5,0,0.15] -> [0,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2401.4,"y":-26.95,"z":-354.41,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2401.4,"y":-26.95,"z":-354.41,"wish":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 173.6s friend 0 1.17 m at the wheel 2537 -31.2 -409.7 | pickup 2.1 m/s, expected 1.0
+  AT 174.4s friend 0 2.64 m at the wheel 2540.1 -31.1 -409.2 | pickup 5.1 m/s, expected 0.0
+  AT 185s friend 0 0.45 m at the wheel 2545.2 -31.1 -408.8 | pickup 0.0 m/s, expected 0.0
+  AT 186.4s friend 0 2.10 m at the wheel 2554.4 -31.3 -408.8 | pickup 10.8 m/s, expected 12.6
+  AT 200.9s friend 0 1.17 m getting in or out 2625.6 -32.1 -423.7 | position [2625.44,-31.95,-422.56] -> [2625.55,-32.13,-423.7]; velocity [15.8,0,-2.95] -> [1.03,0,-0.19]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2401.4,"y":-26.95,"z":-354.41} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2401.4,"y":-26.95,"z":-354.41,"wish":0}; stance "driving" -> "stand"; use "drive" -> null; vehicle 0 -> null
+  AT 35.8s friend 1 1.20 m getting in or out 2392.8 -28.3 -358.8 | position [2392.14,-28.04,-359.72] -> [2392.83,-28.31,-358.77]; velocity [0.14,0,-0.04] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 105.2s friend 1 2.21 m getting in or out 2400.6 -28.6 -348.1 | position [2401.95,-28.81,-349.85] -> [2400.58,-28.65,-348.11]; velocity [0.11,0,-1.13] -> [-1.89,0,0.12]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6987} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":6987}; stance "stand" -> "driving"; use "drag" -> "drive"; vehicle null -> 5
+  AT 106.8s friend 1 1.96 m getting in or out 2400.3 -28.8 -349.4 | position [2399.61,-28.61,-347.55] -> [2400.25,-28.78,-349.37]; velocity [-0.92,0,-0.19] -> [0,0,0]; stance "driving" -> "stand"; use "drive" -> "drag"; vehicle 5 -> null
+  AT 120.8s friend 1 1.27 m beside a vehicle 2399.7 -28.8 -352.2 | the same
+  AT 151.9s friend 1 0.72 m beside a vehicle 2398.2 -27.7 -353.4 | the same
+  AT 192.8s friend 1 1.21 m getting in or out 2718.4 -31.5 -429.7 | position [2718.59,-31.31,-428.54] -> [2718.38,-31.5,-429.67]; velocity [0.71,0,0.02] -> [0,0,0]; stance "driving" -> "stand"; vehicle 1 -> null
+  AT 36.9s friend 2 1.20 m getting in or out 2392.9 -28.3 -358.8 | position [2392.25,-28.04,-359.75] -> [2392.94,-28.31,-358.8]; velocity [0.08,0,-0.02] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 37.8s friend 2 0.65 m beside a vehicle 2391.3 -28.3 -358.6 | the same
+  AT 39.2s friend 2 1.75 m getting in or out 2392.4 -28 -359.8 | position [2391.09,-27.46,-358.58] -> [2392.36,-28.04,-359.78]; velocity [0,-1.75,0] -> [0.02,0,-0.01]; stance "air" -> "driving"; vehicle null -> 0
+  AT 58.6s friend 2 0.32 m at the wheel 2477.9 -26.4 -306.6 | pickup 1.5 m/s, expected 0.0
+  AT 67.9s friend 2 0.40 m at the wheel 2477.5 -26.4 -305.2 | pickup 0.0 m/s, expected 0.0
+  AT 78.9s friend 2 0.40 m at the wheel 2480.1 -26.4 -301.3 | pickup 3.0 m/s, expected 5.0
+  AT 84.1s friend 2 0.38 m at the wheel 2523.4 -26 -343.5 | pickup 15.3 m/s, expected 16.8

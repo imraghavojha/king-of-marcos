@@ -1,0 +1,41 @@
+GAME {"mission":"03-dine-in","ping":150,"seed":1,"minutes":5.6,"acts":"among kitchen supper house keys lane ride hide call home call home","complete":0,"pulls5cm":22.9,"pulls30cm":7.53,"jumps":0,"kbs":11.9,"kbsTop":27.2,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":115,"stopped":""}
+  PULL beside a vehicle            680  >5cm   413  >30cm  135  middle 0.09  worst 2.15
+  PULL put somewhere                77  >5cm    51  >30cm   42  middle 1.78  worst 329.39
+  PULL on foot                      17  >5cm    16  >30cm    3  middle 0.14  worst 0.77
+  PULL stunt squeeze                 6  >5cm     2  >30cm    2  middle 0.04  worst 1.09
+  PULL in a crowd                    4  >5cm     3  >30cm    3  middle 0.42  worst 0.67
+  PULL dragging                      2  >5cm     1  >30cm    0  middle 0.30  worst 0.30
+  JERKS a minute: on foot 1.1, riding 0 in 0 minutes, worst 0.39 m
+  PICTURE a soldier near by is in the wrong place: 491 in 2676 looks
+  PICTURE told differ: 130 in 2676 looks
+  PICTURE a friend is more than 0.5 m away from his place: 51 in 2676 looks
+  PICTURE a soldier near by is missing: 8 in 2676 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 2676 looks
+  PICTURE course differ: 2 in 2676 looks
+  PICTURE a friend is down, or not: 2 in 2676 looks
+  PICTURE panels apart: 2 2 2 2
+  AT 95s friend 0 1.09 m stunt squeeze 2661.1 -32.3 -333 | the same
+  AT 95s friend 0 0.77 m on foot 2661.4 -32.3 -332.3 | velocity [-0.05,-0.01,-0.05] -> [-1.76,0,1.56]; motion {"buttons":1,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":1,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "stand"; stunt {"kind":"squeeze","on":0,"t":916,"n":0,"u":5.23,"face":0} -> undefined
+  AT 187.3s friend 0 1.53 m beside a vehicle 2688.6 -32.1 -372.9 | position [2689.19,-31.95,-374.38] -> [2688.65,-32.08,-372.93]; velocity [5.87,0,3.91] -> [0,0,0]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2668.43,"y":-31.39,"z":-328.81} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2668.43,"y":-31.39,"z":-328.81}; use null -> "drive"
+  AT 137.1s friend 1 0.43 m stunt squeeze 2659.7 -32.3 -329.2 | the same
+  AT 201.4s friend 1 0.30 m beside a vehicle 2688.5 -32.1 -372.9 | motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 203.5s friend 1 0.45 m beside a vehicle 2688.4 -32.1 -372.7 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 203.8s friend 1 0.68 m beside a vehicle 2688.7 -32.1 -373 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 95.3s friend 2 0.41 m in a crowd 2660.3 -32.3 -330.9 | velocity [2.41,0,-2.99] -> [9.24,0,-12.86]; health 100 -> 97
+  AT 168.2s friend 2 0.31 m on foot 2658.7 -32.3 -340 | velocity [3.07,0,-3.61] -> [11.49,0,-6.79]; health 61 -> 58; crush 4096 -> undefined
+  AT 187.4s friend 2 2.15 m beside a vehicle 2688.5 -32.1 -372.9 | position [2690,-31.91,-374.44] -> [2688.65,-32.08,-372.93]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 187.9s friend 2 0.44 m beside a vehicle 2688.5 -32.1 -372.8 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 188.5s friend 2 0.34 m beside a vehicle 2688.5 -32.1 -372.7 | the same
+  AT 188.8s friend 2 0.45 m beside a vehicle 2688.8 -32.1 -372.8 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 190.5s friend 2 0.33 m beside a vehicle 2688.8 -32.1 -372.8 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 191.5s friend 2 0.32 m beside a vehicle 2688.5 -32.1 -372.7 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 192.2s friend 2 0.49 m beside a vehicle 2688.5 -32.1 -372.7 | the same
+  AT 192.5s friend 2 0.49 m beside a vehicle 2688.8 -32.1 -372.8 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 192.5s friend 2 0.35 m beside a vehicle 2688.5 -32.1 -372.7 | the same
+  AT 192.8s friend 2 0.38 m beside a vehicle 2688.5 -32.1 -372.8 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 193.2s friend 2 0.39 m beside a vehicle 2688.5 -32.1 -372.8 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 193.6s friend 2 0.38 m beside a vehicle 2688.7 -32.1 -372.7 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 194.9s friend 2 0.38 m beside a vehicle 2688.6 -32.1 -372.7 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 194.9s friend 2 0.33 m beside a vehicle 2688.6 -32.1 -373 | the same
+  AT 195.5s friend 2 0.74 m beside a vehicle 2688.6 -32.1 -372.7 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}
+  AT 195.9s friend 2 0.34 m beside a vehicle 2688.6 -32.1 -372.7 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2662.64,"y":-31.79,"z":-332.1}

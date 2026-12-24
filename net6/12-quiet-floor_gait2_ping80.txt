@@ -1,0 +1,10 @@
+GAME {"mission":"12-quiet-floor","ping":80,"seed":1,"minutes":3.1,"acts":"candles quiet dark fire door names","complete":0,"pulls5cm":2.2,"pulls30cm":0,"jumps":0,"kbs":7.7,"kbsTop":12,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":67,"stopped":""}
+  PULL on foot                      30  >5cm    22  >30cm    0  middle 0.08  worst 0.20
+  PULL put somewhere                27  >5cm    27  >30cm   25  middle 18.52  worst 55.50
+  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.18  worst 0.18
+  JERKS a minute: on foot 1.7, riding 0 in 0 minutes, worst 0.26 m
+  PICTURE a soldier near by is in the wrong place: 58 in 1475 looks
+  PICTURE a soldier near by is missing: 10 in 1475 looks
+  PICTURE props differ: 6 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 6 in 1475 looks
+  PICTURE told differ: 3 in 1475 looks

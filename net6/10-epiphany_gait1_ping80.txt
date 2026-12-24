@@ -1,0 +1,17 @@
+GAME {"mission":"10-epiphany","ping":80,"seed":1,"minutes":7.1,"acts":"market reader place shot houses list two one wire drag power star court names","complete":0,"pulls5cm":2.3,"pulls30cm":0.12,"jumps":0,"kbs":11.2,"kbsTop":39.1,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":159,"stopped":""}
+  PULL on foot                      73  >5cm    52  >30cm    1  middle 0.12  worst 1.14
+  PULL put somewhere                67  >5cm    67  >30cm   64  middle 4.66  worst 125.88
+  PULL in a crowd                    6  >5cm     5  >30cm    2  middle 0.26  worst 0.34
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.09  worst 0.09
+  JERKS a minute: on foot 4.1, riding 0 in 0 minutes, worst 0.35 m
+  PICTURE a soldier near by is missing: 108 in 3395 looks
+  PICTURE told differ: 61 in 3395 looks
+  PICTURE a friend is more than 0.5 m away from his place: 45 in 3395 looks
+  PICTURE a soldier near by is in the wrong place: 42 in 3395 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 3395 looks
+  PICTURE another act: 1 in 3395 looks
+  PICTURE props differ: 1 in 3395 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 77.3s friend 1 0.34 m in a crowd -191 -25.1 700.9 | velocity [-3.52,0,-2.24] -> [-3.64,0,-2.28]; crush undefined -> 4
+  AT 77.8s friend 1 0.34 m in a crowd -193.7 -24.8 699.6 | velocity [-4.3,0,-2.11] -> [-4.58,0,-2.24]; health 100 -> 79; crush 4 -> undefined
+  AT 389.8s friend 2 1.14 m on foot -178.5 -25 719 | velocity [0.27,0.05,0.61] -> [0.14,0.05,-6.39]; health 100 -> 56

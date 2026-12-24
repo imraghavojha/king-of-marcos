@@ -1,0 +1,29 @@
+GAME {"mission":"09-top-down","ping":80,"seed":1,"minutes":6.6,"acts":"roof knocking door down lean cloth lift ward saws last out drive out look over","complete":4,"pulls5cm":3.2,"pulls30cm":0.42,"jumps":0,"kbs":10.8,"kbsTop":30.8,"missing":0,"late":0,"twice":0,"waited":6.2,"dropped":0,"lost":10,"statuses":"","wall":181,"stopped":""}
+  PULL put somewhere                73  >5cm    73  >30cm   72  middle 5.42  worst 130.48
+  PULL on foot                      72  >5cm    62  >30cm    2  middle 0.14  worst 0.87
+  PULL stunt grip                    6  >5cm     6  >30cm    5  middle 0.53  worst 0.86
+  PULL on a moving piece             3  >5cm     3  >30cm    1  middle 0.22  worst 0.33
+  PULL beside a vehicle              2  >5cm     2  >30cm    0  middle 0.07  worst 0.07
+  PULL in a crowd                    2  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL downed                        2  >5cm     2  >30cm    1  middle 0.38  worst 0.38
+  PULL stunt climb                   1  >5cm     1  >30cm    1  middle 0.33  worst 0.33
+  PULL stunt hang                    1  >5cm     0  >30cm    0  middle 0.05  worst 0.05
+  JERKS a minute: on foot 1.6, riding 0 in 0 minutes, worst 0.4 m
+  PICTURE a soldier near by is missing: 837 in 3155 looks
+  PICTURE a soldier near by is in the wrong place: 268 in 3155 looks
+  PICTURE a friend is more than 0.5 m away from his place: 58 in 3155 looks
+  PICTURE props differ: 27 in 3155 looks
+  PICTURE told differ: 13 in 3155 looks
+  PICTURE walls that stand here and not there, or the other way round: 6 in 3155 looks
+  PICTURE a friend is down, or not: 1 in 3155 looks
+  PICTURE panels apart: 44 44 44 44
+  AT 37.6s friend 0 0.31 m on foot 140.8 8.2 65.9 | velocity [-4.31,0,2.11] -> [-12.4,0,6.05]; health 100 -> 79
+  AT 145.4s friend 0 0.33 m on a moving piece 140.2 -6.7 65.3 | velocity [-0.33,0,0] -> [-0.33,0,-1.28]
+  AT 158.3s friend 0 0.53 m stunt grip 138.5 -7.4 65.6 | velocity [0.06,0,2.65] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":9.07,"face":-2.2,"with":1}
+  AT 159.1s friend 0 0.86 m stunt grip 138.5 -7.4 65.6 | velocity [1.49,0,1.37] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":9.06,"face":-2.2,"with":1}
+  AT 164.3s friend 0 0.69 m stunt grip 138.3 -7.4 65.8 | velocity [0.08,0,2.63] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":9.31,"face":-2.2,"with":2}
+  AT 166s friend 0 0.53 m stunt grip 137.8 -7.4 65.5 | stunt {"kind":"grip","on":0,"t":24,"n":11,"u":9.31,"face":-2.2,"with":2} -> undefined; use "help" -> null
+  AT 226.7s friend 1 0.33 m stunt climb 131.8 -25.7 54.7 | velocity [0,-0.47,0] -> [0.02,-0.6,-0.06]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "mantle" -> "downed"; health 74 -> 0; stunt {"kind":"climb","on":0,"t":107,"n":0,"u":0.55,"face":-2.2} -> undefined
+  AT 149.1s friend 2 0.52 m stunt grip 139.8 -7.4 61 | stunt {"kind":"grip","on":0,"t":24,"n":11,"u":4.7,"face":-2.2,"with":1} -> undefined; use "help" -> null
+  AT 206.8s friend 3 0.87 m on foot 142.1 -17.9 63.5 | velocity [0.43,0.05,2.51] -> [2.18,0.05,8.25]; health 74 -> 55
+  AT 227.6s friend 3 0.38 m downed 131.9 -22 55.4 | stance "stand" -> "downed"; health 55 -> 0

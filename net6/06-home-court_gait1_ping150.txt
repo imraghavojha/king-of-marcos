@@ -1,0 +1,24 @@
+GAME {"mission":"06-home-court","ping":150,"seed":1,"minutes":6.1,"acts":"doors keys pens out missing ready board dark zero box roof star","complete":0,"pulls5cm":3.5,"pulls30cm":0.34,"jumps":0,"kbs":9,"kbsTop":14.8,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":118,"stopped":""}
+  PULL on foot                      70  >5cm    47  >30cm    2  middle 0.10  worst 0.53
+  PULL put somewhere                53  >5cm    50  >30cm   45  middle 1.86  worst 80.38
+  PULL on a moving piece            28  >5cm    19  >30cm    1  middle 0.07  worst 0.31
+  PULL stunt swept                   4  >5cm     4  >30cm    3  middle 1.65  worst 2.40
+  PULL stunt grip                    3  >5cm     2  >30cm    1  middle 0.07  worst 0.42
+  JERKS a minute: on foot 11.2, riding 0 in 0 minutes, worst 1.24 m
+  PICTURE a friend is more than 0.5 m away from his place: 168 in 2916 looks
+  PICTURE a soldier near by is in the wrong place: 103 in 2916 looks
+  PICTURE told differ: 21 in 2916 looks
+  PICTURE a soldier near by is missing: 15 in 2916 looks
+  PICTURE props differ: 8 in 2916 looks
+  PICTURE another act: 3 in 2916 looks
+  PICTURE walls that stand here and not there, or the other way round: 2 in 2916 looks
+  PICTURE a soldier who is not there: 2 in 2916 looks
+  PICTURE course differ: 2 in 2916 looks
+  PICTURE panels apart: 1 1 0 0
+  AT 230s friend 0 0.42 m stunt grip 598.3 -30.3 79.6 | stunt {"kind":"grip","on":0,"t":24,"n":11,"u":0.99,"face":1.6,"with":1} -> undefined; use "help" -> null
+  AT 230.1s friend 1 0.31 m on a moving piece 597.2 -30.3 80.5 | position [598.13,-30.37,79.86] -> [597.65,-30.36,80.27]; velocity [1.08,-0.17,-0.11] -> [0,0,1.81]; motion {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"climb","x":595.74,"y":-23.93,"z":80} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":595.74,"y":-23.93,"z":80}; stance "mantle" -> "stand"; stunt {"kind":"lift","on":0,"t":19,"n":24,"u":0.99,"face":-1.53,"with":0} -> undefined
+  AT 350.4s friend 1 2.40 m stunt swept 625.6 -20.4 78.7 | the same
+  AT 160.5s friend 2 0.37 m on foot 600.6 -35.8 100.2 | the same
+  AT 222.5s friend 2 0.36 m stunt swept 596.6 -25.3 84.6 | the same
+  AT 248s friend 2 1.65 m stunt swept 582.9 -33.2 87.5 | the same
+  AT 329.3s friend 2 0.53 m on foot 597.3 -19.5 84.3 | velocity [3.83,0,0.04] -> [2.54,0,0.03]; stroll undefined -> true

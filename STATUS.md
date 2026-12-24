@@ -1,5 +1,5 @@
-state: ready
-step: crew: finished. Tool, table of all sixteen missions, ten worst, five best, ten ideas
+state: working
+step: net6: 64 network jobs on 552917bc are done (raw in net6/, tables net6/sum-gait1.txt and sum-gait2.txt); reading them
 
 **NOTHING OF MINE IS MISSING IN BUILD ANY MORE** (checked against b8bc33e0: groups, their tests and `tools/lab/crew.ts` are the same there). **Two patches lie in build but are not applied:** `src/sim/groups/patches/ready.patch` and `stones.patch`.
 ## Take over

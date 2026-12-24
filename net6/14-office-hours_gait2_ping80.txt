@@ -1,0 +1,20 @@
+GAME {"mission":"14-office-hours","ping":80,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over last over","complete":4,"pulls5cm":0.9,"pulls30cm":0.73,"jumps":0,"kbs":12.5,"kbsTop":21.2,"missing":0,"late":0,"twice":0,"waited":4.3,"dropped":0,"lost":21,"statuses":"","wall":84,"stopped":""}
+  PULL put somewhere                21  >5cm    21  >30cm   20  middle 91.47  worst 171.87
+  PULL on foot                      10  >5cm    10  >30cm    8  middle 0.62  worst 0.74
+  JERKS a minute: on foot 1.9, riding 0 in 0 minutes, worst 0.25 m
+  PICTURE a soldier near by is in the wrong place: 209 in 1476 looks
+  PICTURE a soldier near by is missing: 23 in 1476 looks
+  PICTURE a friend is more than 0.5 m away from his place: 15 in 1476 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1476 looks
+  PICTURE told differ: 3 in 1476 looks
+  PICTURE a friend is down, or not: 3 in 1476 looks
+  PICTURE another act: 1 in 1476 looks
+  PICTURE panels apart: 3 3 3 3
+  AT 116.7s friend 1 0.47 m on foot -729.7 14.7 102.4 | velocity [0.65,0,0.86] -> [6.09,0,8.03]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":10326} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":10326,"thrown":11}; health 100 -> 79
+  AT 156.9s friend 1 0.74 m on foot -580.7 2.4 144.3 | velocity [0,0,0] -> [-4.68,0,-7.69]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":0,"thrown":11}; health 62 -> 37
+  AT 162.9s friend 1 0.71 m on foot -581 2.6 143.6 | velocity [0,0,0] -> [-3.8,0,-8.16]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":0,"thrown":11}; health 37 -> 12
+  AT 184.8s friend 1 0.62 m on foot -580 2.7 144.3 | velocity [0,0,0] -> [-1.81,0,-8.82]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-718.84,"y":12.47,"z":113.76,"wish":0,"thrown":11}; health 100 -> 75
+  AT 160.9s friend 2 0.72 m on foot -582.3 2.2 145.6 | velocity [0,0,0] -> [-8,0,-4.12]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0,"thrown":11}; health 49 -> 24
+  AT 179.2s friend 2 0.65 m on foot -580.5 2.1 146.5 | velocity [0,0,0] -> [-6.23,0,-6.49]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0,"thrown":11}; health 100 -> 75
+  AT 181.2s friend 2 0.58 m on foot -581 2.1 146 | velocity [0,0,0] -> [-6.23,0,-6.49]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0,"thrown":11}; health 75 -> 50
+  AT 183.2s friend 2 0.58 m on foot -581.6 2.2 145.4 | velocity [0,0,0] -> [-6.23,0,-6.49]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-670.98,"y":-1.77,"z":239.57,"wish":0,"thrown":11}; health 50 -> 25

@@ -1,0 +1,28 @@
+GAME {"mission":"02-toll-road","ping":80,"seed":1,"minutes":3.6,"acts":"line strip ines batteries gate out motel","complete":0,"pulls5cm":15.6,"pulls30cm":0.31,"jumps":0,"kbs":18,"kbsTop":26.1,"missing":0,"late":0,"twice":0,"waited":5.5,"dropped":0,"lost":12,"statuses":"","wall":113,"stopped":""}
+  PULL at the wheel                251  >5cm   183  >30cm    3  middle 0.05  worst 0.83
+  PULL put somewhere                20  >5cm    20  >30cm   18  middle 7.08  worst 140.95
+  PULL dragging                     12  >5cm     8  >30cm    1  middle 0.11  worst 0.30
+  PULL getting in or out             9  >5cm     9  >30cm    9  middle 1.18  worst 3.67
+  PULL on foot                       6  >5cm     5  >30cm    0  middle 0.08  worst 0.10
+  PULL beside a vehicle              5  >5cm     2  >30cm    0  middle 0.03  worst 0.16
+  PULL in a crowd                    2  >5cm     1  >30cm    0  middle 0.09  worst 0.09
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.24  worst 0.24
+  JERKS a minute: on foot 2.6, riding 3.7 in 8.1 minutes, worst 3.66 m
+  PICTURE a soldier near by is in the wrong place: 478 in 1715 looks
+  PICTURE a friend is more than 0.5 m away from his place: 89 in 1715 looks
+  PICTURE a soldier near by is missing: 23 in 1715 looks
+  PICTURE a soldier who is not there: 8 in 1715 looks
+  PICTURE told differ: 4 in 1715 looks
+  AT 16.7s friend 0 0.83 m at the wheel 2599.9 -25.7 -454.7 | pickup 16.0 m/s, expected 16.3
+  AT 16.9s friend 0 0.57 m at the wheel 2598.8 -25.7 -453.4 | pickup 9.4 m/s, expected 11.3
+  AT 34.7s friend 0 1.20 m getting in or out 2393 -28.3 -358.8 | position [2392.35,-28.04,-359.8] -> [2393.03,-28.31,-358.85]; velocity [0.1,0,-0.03] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 172s friend 0 0.57 m at the wheel 2535.4 -31.2 -409.6 | suburban 1.6 m/s, expected 0.0
+  AT 35.6s friend 1 1.18 m getting in or out 2393.1 -28.2 -358.9 | position [2392.42,-28.04,-359.82] -> [2393.1,-28.19,-358.87]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 36.6s friend 2 1.18 m getting in or out 2393.1 -28.2 -358.9 | position [2392.47,-28.04,-359.84] -> [2393.15,-28.19,-358.88]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 38s friend 2 3.67 m getting in or out 2392.3 -28 -360.8 | position [2389.1,-28.24,-358.94] -> [2392.26,-28.04,-360.77]; velocity [-0.18,0,-0.01] -> [0.02,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 68.4s friend 2 2.07 m getting in or out 2478.3 -26.4 -304.3 | position [2477.87,-26.27,-302.49] -> [2478.33,-26.39,-304.29]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 73.6s friend 2 2.68 m getting in or out 2489.8 -26.3 -301.1 | position [2487.72,-25.94,-301.49] -> [2489.83,-26.32,-301.11]; velocity [-1.91,4.25,-5] -> [-0.11,0,0.14]; stance "air" -> "driving"; vehicle null -> 5
+  AT 89.6s friend 2 1.13 m getting in or out 2391.5 -28.3 -357.9 | position [2391.01,-28.11,-358.89] -> [2391.5,-28.28,-357.86]; velocity [0.3,0,-0.01] -> [0,0,0]; stance "driving" -> "stand"; vehicle 5 -> null
+  AT 107.3s friend 2 0.30 m dragging 2400.4 -28.8 -348.3 | dragging undefined -> "cart/pull"
+  AT 37.5s friend 3 1.18 m getting in or out 2393.2 -28.2 -358.9 | position [2392.49,-28.04,-359.84] -> [2393.17,-28.19,-358.89]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 37.9s friend 3 1.07 m getting in or out 2392.5 -28 -359.8 | position [2392.97,-28.31,-358.92] -> [2392.51,-28.04,-359.85]; velocity [-0.36,0,-0.06] -> [0.02,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0

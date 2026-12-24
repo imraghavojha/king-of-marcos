@@ -1,0 +1,37 @@
+GAME {"mission":"10-epiphany","ping":80,"seed":1,"minutes":7.1,"acts":"market reader place shot houses list two one wire drag power star court names","complete":0,"pulls5cm":2,"pulls30cm":0.9,"jumps":0,"kbs":11.4,"kbsTop":38.1,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":160,"stopped":""}
+  PULL put somewhere                54  >5cm    52  >30cm   52  middle 8.48  worst 109.67
+  PULL on foot                      52  >5cm    40  >30cm   16  middle 0.14  worst 2.07
+  PULL downed                        9  >5cm     9  >30cm    7  middle 0.54  worst 1.38
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.08  worst 0.08
+  PULL beside a vehicle              1  >5cm     1  >30cm    0  middle 0.08  worst 0.08
+  JERKS a minute: on foot 4.1, riding 0 in 0 minutes, worst 0.37 m
+  PICTURE a soldier near by is missing: 108 in 3395 looks
+  PICTURE told differ: 68 in 3395 looks
+  PICTURE a soldier near by is in the wrong place: 25 in 3395 looks
+  PICTURE a friend is more than 0.5 m away from his place: 23 in 3395 looks
+  PICTURE walls that stand here and not there, or the other way round: 7 in 3395 looks
+  PICTURE a friend is down, or not: 1 in 3395 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 411.5s friend 0 0.36 m on foot -180.3 -25.3 720.4 | velocity [-0.28,0,-1.5] -> [-4.27,0,-7.25]; health 78 -> 34
+  AT 413.6s friend 0 0.45 m downed -182.4 -25.3 720.3 | velocity [-0.82,0,0.3] -> [-6.41,0,-3.91]; stance "stand" -> "downed"; health 34 -> 0
+  AT 416.8s friend 0 0.55 m on foot -183.2 -25.3 720.8 | velocity [-0.01,0,0.88] -> [-7,0,0.5]; health 78 -> 34; use null -> "drag"
+  AT 425.9s friend 0 1.24 m on foot -186 -25.3 716.5 | velocity [0.04,-0.6,-0.07] -> [-5.24,-0.6,-4.67]; health 78 -> 34
+  AT 385s friend 1 1.52 m on foot -180 -25.3 720.4 | velocity [0.33,0,2.79] -> [-1.04,0,-3.78]; health 100 -> 56
+  AT 387s friend 1 1.03 m on foot -177.6 -25.3 723.1 | velocity [2.46,0,1.29] -> [7.69,0,-1.98]; health 56 -> 12
+  AT 389s friend 1 0.54 m downed -175.9 -25.3 722.5 | velocity [0,0,0] -> [6.57,0,-2.41]; stance "stand" -> "downed"; health 12 -> 0
+  AT 404.5s friend 1 0.95 m on foot -181.5 -25.3 719.5 | velocity [0.54,0,1.38] -> [-4.08,0,-3.88]; health 100 -> 56
+  AT 418.9s friend 1 1.18 m on foot -182 -25.3 715.9 | velocity [0,-3.55,0] -> [-1.23,-3.55,-6.89]; health 68 -> 24
+  AT 425.9s friend 1 0.96 m downed -181.4 -25.3 717.9 | velocity [-0.11,0,-1.52] -> [-0.44,0,-8.51]; stance "stand" -> "downed"; health 24 -> 0
+  AT 83.6s friend 2 1.81 m on foot -181.6 -25 700.3 | velocity [2.74,0,-1.09] -> [7.3,0,-6.4]; health 100 -> 56
+  AT 85.6s friend 2 0.47 m on foot -181.9 -25 699.4 | velocity [-0.66,0,-1.19] -> [3,0,-7.16]; health 56 -> 12
+  AT 87.7s friend 2 1.38 m downed -183.5 -25.2 697.8 | velocity [-1.11,0,1] -> [-0.71,0,-5.99]; stance "stand" -> "downed"; health 12 -> 0
+  AT 385.1s friend 2 2.07 m on foot -180.1 -25.3 720.8 | velocity [0.34,0,2.79] -> [-0.96,0,-2.66]; health 100 -> 56
+  AT 391.1s friend 2 1.48 m on foot -174.1 -25.3 726.5 | velocity [-2.35,0,-0.1] -> [3.7,0,3.43]; health 56 -> 12
+  AT 398.4s friend 2 0.60 m downed -182.7 -25.3 720.3 | velocity [-0.96,0,1.15] -> [-6.39,0,-3.26]; stance "stand" -> "downed"; health 12 -> 0
+  AT 404.5s friend 2 0.60 m on foot -181.8 -25.3 720 | velocity [1.47,0,0.39] -> [-3.66,0,-4.38]; health 78 -> 34
+  AT 416.9s friend 2 0.63 m downed -184.5 -25.3 722.4 | velocity [-1.3,0,0] -> [-2.95,0,1.22]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-184.37,"y":-24.29,"z":721.71,"wish":6718} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-184.37,"y":-24.29,"z":721.71,"wish":7487}; stance "stand" -> "downed"; health 34 -> 0
+  AT 418.9s friend 2 1.14 m on foot -185.9 -24.4 722.5 | velocity [-0.89,5.45,-0.94] -> [-7.34,5.45,1.78]; health 78 -> 34
+  AT 387s friend 3 0.92 m on foot -177.8 -25.3 723.2 | velocity [2.44,0,1.31] -> [7.76,0,-1.93]; health 100 -> 56
+  AT 391.1s friend 3 0.54 m downed -175.3 -25.3 723.8 | velocity [0,0,0] -> [6.98,0,0.47]; stance "stand" -> "downed"; health 12 -> 0; use "help" -> null
+  AT 404.5s friend 3 0.47 m on foot -182.1 -25.3 720.5 | velocity [-0.28,0,0.3] -> [-5.78,0,-4.03]; health 78 -> 34
+  AT 425.9s friend 3 1.14 m on foot -183.6 -24.4 719.4 | velocity [1.51,4.85,0.18] -> [-4.13,4.85,-2.78]; health 70 -> 26

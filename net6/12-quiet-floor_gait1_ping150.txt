@@ -1,0 +1,17 @@
+GAME {"mission":"12-quiet-floor","ping":150,"seed":1,"minutes":3.1,"acts":"candles quiet dark fire door names","complete":0,"pulls5cm":2.1,"pulls30cm":0.29,"jumps":0,"kbs":7.6,"kbsTop":11.8,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":0,"statuses":"","wall":64,"stopped":""}
+  PULL on foot                      27  >5cm    17  >30cm    2  middle 0.11  worst 0.40
+  PULL put somewhere                22  >5cm    22  >30cm   21  middle 14.29  worst 33.53
+  PULL in a crowd                    5  >5cm     5  >30cm    1  middle 0.20  worst 0.31
+  JERKS a minute: on foot 0.7, riding 0 in 0 minutes, worst 0.24 m
+  PICTURE a soldier near by is in the wrong place: 86 in 1477 looks
+  PICTURE a friend is more than 0.5 m away from his place: 78 in 1477 looks
+  PICTURE a soldier near by is missing: 25 in 1477 looks
+  PICTURE props differ: 12 in 1477 looks
+  PICTURE told differ: 9 in 1477 looks
+  PICTURE course differ: 3 in 1477 looks
+  PICTURE another act: 1 in 1477 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 1477 looks
+  PICTURE panels apart: 2 0 0 0
+  AT 83.3s friend 0 0.31 m on foot -402.6 8.6 15 | velocity [-1.49,0,-1.83] -> [-7.17,0,-8.82]; health 100 -> 75
+  AT 79.8s friend 1 0.31 m in a crowd -397.5 10.4 14.8 | crush undefined -> 256
+  AT 118.4s friend 3 0.40 m on foot -397.3 26.2 6.8 | position [-397.65,26.2,6.96] -> [-397.42,26.2,6.84]

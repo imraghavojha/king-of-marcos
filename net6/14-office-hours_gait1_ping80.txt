@@ -1,0 +1,11 @@
+GAME {"mission":"14-office-hours","ping":80,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":0.5,"pulls30cm":0,"jumps":0,"kbs":12.2,"kbsTop":24,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":74,"stopped":""}
+  PULL put somewhere                21  >5cm    21  >30cm   20  middle 66.23  worst 165.20
+  PULL on foot                       4  >5cm     4  >30cm    0  middle 0.14  worst 0.14
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.20  worst 0.20
+  JERKS a minute: on foot 3.1, riding 0 in 0 minutes, worst 0.31 m
+  PICTURE a soldier near by is in the wrong place: 179 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 13 in 1475 looks
+  PICTURE walls that stand here and not there, or the other way round: 12 in 1475 looks
+  PICTURE told differ: 4 in 1475 looks
+  PICTURE props differ: 2 in 1475 looks
+  PICTURE panels apart: 5 5 5 5

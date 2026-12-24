@@ -1,0 +1,18 @@
+GAME {"mission":"06-home-court","ping":150,"seed":1,"minutes":6.1,"acts":"doors keys pens out missing ready board dark zero box roof star over","complete":4,"pulls5cm":2.1,"pulls30cm":0.14,"jumps":0,"kbs":8.6,"kbsTop":16.1,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":112,"stopped":""}
+  PULL on foot                      60  >5cm    40  >30cm    3  middle 0.10  worst 1.31
+  PULL put somewhere                46  >5cm    45  >30cm   44  middle 13.65  worst 78.43
+  PULL stunt swept                   2  >5cm     2  >30cm    0  middle 0.11  worst 0.11
+  PULL on a moving piece             1  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.26  worst 0.26
+  JERKS a minute: on foot 11.6, riding 0 in 0 minutes, worst 1.2 m
+  PICTURE a friend is more than 0.5 m away from his place: 59 in 2916 looks
+  PICTURE a soldier near by is in the wrong place: 55 in 2916 looks
+  PICTURE told differ: 17 in 2916 looks
+  PICTURE props differ: 16 in 2916 looks
+  PICTURE walls that stand here and not there, or the other way round: 7 in 2916 looks
+  PICTURE a soldier near by is missing: 6 in 2916 looks
+  PICTURE another act: 1 in 2916 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 342.5s friend 0 1.31 m on foot 612.1 -18.8 81.2 | velocity [1.46,5.45,-0.27] -> [6.94,5.45,-7.41]; motion {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":573.43,"y":-26.75,"z":89.82,"wish":9790} -> {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":573.43,"y":-26.75,"z":89.82,"wish":9790,"thrown":11}; health 100 -> 73
+  AT 348.8s friend 2 0.57 m on foot 620.8 -20.4 79.7 | velocity [0.8,0,-0.97] -> [4.35,0,-9.24]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":573.54,"y":-26.75,"z":89.53,"wish":9016} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":573.54,"y":-26.75,"z":89.53,"wish":9016,"thrown":11}; health 100 -> 73
+  AT 346.6s friend 3 1.31 m on foot 619 -19.4 79.9 | velocity [1.26,1.85,-0.15] -> [6.22,1.85,-7.66]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":580.04,"y":-31.77,"z":90.67} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":580.04,"y":-31.77,"z":90.67,"thrown":11}; health 100 -> 73
