@@ -4,6 +4,12 @@
 
 **Which game.** Commit b62c332c of `build`, no patch applied. On that commit the lab walks the **old** way, because the new walk is switched on by `?gait=2` in the address only. The numbers for the new walk come from its own branch, the ones for the old walk on the same commit (e0ef4115) are in `acts-old-walk.jsonl` and at the top of `STATUS.md` of the branch `cloud/green-tests`.
 
+**The table in short.**
+- All sixteen are written in acts. Nobody stands in the old chain any more.
+- Whoever sees the marker gets to the end everywhere, with one exception: in 12 `fire` a pair stood still for four minutes and nothing new happened.
+- Two missions have no big moment built as `Act.big`: **11 and 16**. In 4 and 13 it is missed by nearly everybody, also by whoever plays along. In 13 it is one step, `street`, which came in today: nobody sees it.
+- The rule broken most often, in twelve missions, is *stranger lost*: somebody who does not look at the marker does not find the way by light, voices and people. That stops nobody who has the marker. It says that the place itself does not lead.
+
 **How to read the table.**
 - *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves and the stranger, who does not see the marker, are among them. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
 - *Can it be missed*: seven people at the big moment. One plays along, the others look away, stop, run back, shoot at something else, go down, stay behind. Missed means that a named part of it was in their sight for less than half of its time.
@@ -13,12 +19,12 @@
 
 ## The sixteen missions
 
-2026-12-24 22:31 UTC, commit b62c332c, lab build 0c89775d, 269 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 07-high-water.**
+2026-12-24 22:52 UTC, commit b62c332c, lab build 0c89775d, 311 games, each played to its end. **Not played yet: 07-high-water.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|
-| 01-quiet-hours | acts, 6 | not played yet | | run | |
-| 02-toll-road | acts, 7 | not played yet | | out | |
+| 01-quiet-hours | acts, 6 | not all, 13 of 14. Not over when the time was up: stranger 2 in "drive" | moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: run | **yes**, by 1 of 7: plays along |
+| 02-toll-road | acts, 7 | **yes**, 14 of 14 | moment never began (author), stranger lost 2x (author) | yes: out | **yes**, by 1 of 7: stays behind |
 | 03-dine-in | acts, 10 | **yes**, 14 of 14 | none | yes: supper | no, 7 of 7 saw it |
 | 04-new-year | acts, 5 | not all, 13 of 14. Not over when the time was up: stranger 1 in "Out" | moment missed 6x (author), goal out of reach (author), stranger lost 2x (author) | yes: The tower | **yes**, by 6 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind |
 | 05-still-water | acts, 11 | not all, 12 of 13. Not over when the time was up: stranger 1 in "coats". Given up: stranger 2 (still not over after 600 s) | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
@@ -40,6 +46,8 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
+| 01-quiet-hours | not measured yet | | | | |
+| 02-toll-road | not measured yet | | | | |
 | 03-dine-in | not measured yet | | | | |
 | 04-new-year | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
@@ -58,6 +66,14 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
+| 01 | moment missed | run | "front" missed by whoever plays along. plays along: "front" in sight for 46% of the 5.4 s, more than half is needed | 3581, -31, -312 | 1 | author |
+| 01 | stranger lost | armed | 2 strangers got lost here. The first: 60 s without getting nearer, still 130 m to go. Followed light "back/light" 18x, light "flockGlow" 11x, light "lotGlow" 4x. At the goal there is light "loungeLamp", but it did not draw him | 3628, -33, -348 | 2 | author |
+| 01 | stranger lost | run | 180 s, most of them with enemies about, without getting nearer, still 162 m to go. Followed light "life/pramGlow" 2x. At the goal there is light "courtLamp", but it did not draw him | 3448, -33, -256 | 1 | author |
+| 01 | stranger lost | truck | 180 s, most of them with enemies about, without getting nearer, still 90 m to go. Followed light "amber" 3x, light "doorLamp" 2x, light "lotGlow" 2x. At the goal there is light "worklight" and light "amber", but it did not draw him | 3583, -26, -317 | 1 | author |
+| 01 | soldiers stacked | truck | two men in one place for 3 s | 3581, -31, -326 | 1 | engine, soldiers |
+| 02 | moment never began | out | nothing big began for whoever stays behind | 2684, -32, -440 | 1 | author |
+| 02 | stranger lost | gate | 2 strangers got lost here. The first: 60 s without getting nearer, still 37 m to go. Followed light "oncrookBcandle" 9x, light "ondeskcandle" 9x, light "gapFire" 9x. At the goal there is light "fire" and light "gateFireB", but it did not draw him | 2584, -27, -434 | 2 | author |
+| 02 | stranger lost | motel | 60 s without getting nearer, still 107 m to go. Followed light "pierFire" 4x, light "deckFire" 3x. At the goal there is light "foot", but it did not draw him | 2625, -20, -432 | 1 | author |
 | 04 | moment missed | The tower | "tips" missed by whoever goes down, plays along, runs back, shoots elsewhere, stays behind. plays along: "tips" in sight for 48% of the 5.3 s, more than half is needed | 1260, -22, -176 | 5 | author |
 | 04 | moment missed | The tower | "tunnel" missed by whoever runs back, shoots elsewhere, stays behind. runs back: "tunnel" in sight for 27% of the 9.0 s, more than half is needed | 1296, -36, -178 | 3 | author |
 | 04 | moment missed | The tower | "midnight" missed by whoever goes down, looks away. goes down: after the fall in "midnight", "midnight" in sight for 3% of the 2.6 s, more than half is needed | 1264, -22, -177 | 2 | author |
