@@ -97,8 +97,9 @@ test('whoever is slow has them before three minutes are over, with one group in 
   run(g, 0.2, { at: [x, y, z] });
   let since = 0;
   for (; since < 180 && !told(g).includes('other/stands'); since++) run(g, 1, { at: LOOP });
-  assert.ok(since > 150 && since < 180, `after ${since} s`);
-  assert.equal(ids.filter((id) => called(g.runtime, id)).length, 1);
+  // The tower stands there after 105 s, whoever is on the roof under it runs, and its men come with it.
+  assert.ok(since > 105 && since < 150, `after ${since} s`);
+  assert.ok(called(g.runtime, 'deck') && g.s.counters['met/deck'] === undefined && told(g).indexOf('found/deck') > told(g).indexOf('tower/here'));
   for (let s = 0; s < 150 && held(g.runtime); s++) run(g, 1, { at: LOOP });
   finishes(g, BORED);
 });
@@ -224,15 +225,17 @@ test('somebody leaves: the sign stays with whoever has it, and stands where it w
     else assert.ok(flat(sign(g.runtime), g.s.players[0].position) < 0.2);
   }
 });
-test('afterwards the last group waits a minute to be fetched, and then comes by itself', () => {
-  for (const fetched of [true, false]) {
-    const g = stands(1), last = ids.find((id) => !called(g.runtime, id))!;
+test('with the tower there the roof does not wait to be fetched, and whoever sits behind walls waits a little', () => {
+  for (const [last, least, most] of [['deck', 2, 9], ['ballroom', 20, 65]] as const) for (const fetched of last === 'deck' ? [false] : [true, false]) {
+    const g = stands(1, ids.filter((id) => id !== last));
     for (let i = 0; i < 150 && held(g.runtime); i++) run(g, 1, { at: LOOP });
     assert.ok(!held(g.runtime) && !called(g.runtime, last));
-    run(g, PATIENCE - 5, { at: LOOP });
-    assert.ok(!called(g.runtime, last), 'it did not wait');
-    if (fetched) { const [x, y, z] = groups[last].way[0]; run(g, 0.3, { at: last === 'deck' ? [x - 2.2, y, z + 1] : [x, y, z] }); assert.ok(g.s.counters['met/' + last] !== undefined); }
-    else { run(g, 6, { at: LOOP }); assert.ok(called(g.runtime, last) && g.s.counters['met/' + last] === undefined); }
+    if (fetched) { run(g, 10, { at: LOOP }); run(g, 0.3, { at: groups[last].way[0] }); assert.ok(g.s.counters['met/' + last] !== undefined); continue; }
+    for (let s = 0; s < 120 && !called(g.runtime, last); s++) run(g, 1, { at: LOOP });
+    // Counted from when the tower stands there and the king's men are gone, whichever is later.
+    const n = g.s.counters, s = (n['go/' + last] - Math.max(n['keep/stands'], n['other/over'])) / 30;
+    assert.ok(s >= least && s <= most, `${last} after ${s} s`);
+    assert.equal(g.s.counters['met/' + last], undefined);
   }
 });
 test('whoever runs loses them, and they wait until the sign comes back or stands', () => {

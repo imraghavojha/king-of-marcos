@@ -6,6 +6,8 @@ export const lines = {
   idleRain: say('raghav', 'It’s behind the building. Through, under, I don’t care.'),
   // The queue
   driver1: say('driver', 'I’ve got room for eighteen and I count zero.'),
+  // Nine from the ballroom, five from Jackson, four from the roof, in any order. The eighteenth is `full`.
+  count: { 4: say('driver', 'Four.'), 5: say('driver', 'Five.'), 9: say('driver', 'Nine.'), 13: say('driver', 'Thirteen. Keep them coming.'), 14: say('driver', 'Fourteen. Keep them coming.') } as Record<number, { speaker: string; line: string }>,
   driver2: say('driver', 'Ballroom. Jackson, second floor. And some genius on the garage roof.'),
   found: {
     ballroom: say('student', 'Is it a real bus?'),

@@ -1,12 +1,13 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, away, upstairs, board, called, calm, coach, everybody, people, queued, ride, volley } from './crowd.ts';
+import { ahead, away, board, called, calm, coach, door, upstairs, everybody, people, queued, ride, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { aside, turnProps, turnSetup } from './turn.ts';
+import { says } from './voice.ts';
 
 // Eighteen people, one bus, and a siege tower. See PLAN.md.
 type C = MissionContext;
@@ -143,19 +144,16 @@ export default {
       beats: [
         ...towerParts,
         alive('life', life),
-        { id: 'count', when: (c) => !!c.near('bus', 14), actions: [lines.driver1] },
-        { id: 'where', gap: 3.5, when: (c) => c.elapsed > 4 && !!c.near('bus', 24), actions: [lines.driver2] },
-        {
-          id: 'what',
-          gap: 3,
-          when: (c) => {
-            const t = rolling(c.piece('roller'));
-            return c.piece('roller') > 0 && !!c.looks([t[0], t[1] + 13, t[2]], 150);
-          },
-          actions: [lines.tower],
-        },
+        // Both only to somebody who has just come and has found nobody yet. Otherwise the first is not true and the second is late.
+        says('zero', (c) => c.elapsed < 20 && !!c.near('bus', 16) && !ids.some((id) => called(c, id)), lines.driver1),
+        says('where', (c) => c.elapsed > 3 && c.elapsed < 40 && !!c.near('bus', 24) && !ids.some((id) => called(c, id)), lines.driver2),
+        says('what', (c) => {
+          const t = rolling(c.piece('roller'));
+          return c.piece('roller') > 0 && !!c.looks([t[0], t[1] + 13, t[2]], 150);
+        }, lines.tower),
       ],
-      nudge: () => [lines.idleQueue, cue('bus/horn')],
+      // About the tower, so only while it is still on its way, and only once.
+      nudge: (c) => [...(!rolled(c) && c.piece('roller') > 0 && mark(c, 'idle/queue') ? [lines.idleQueue] : []), cue('bus/horn')],
       done: everybody,
     },
     {
@@ -182,7 +180,7 @@ export default {
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
         // The bus is the goal for as long as nobody sits in it, wherever it is by then.
-        return bus ? (aboard ? ahead(bus.position) : bus.position) : 'lobby';
+        return bus ? (aboard ? ahead(bus.position) : door(bus)) : 'lobby';
       },
       arrive: [cue('bus/go'), { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [

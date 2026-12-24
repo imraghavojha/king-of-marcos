@@ -154,7 +154,8 @@ test('3 lookout: every flight of arrows is announced before it is heard', () => 
   line(g, 1);
   const { phases, went } = watch(g, 160, () => [...prop(g, 'attendant').position], 'the lookout');
   const order = phases.filter((p) => p === 'look/warns' || p === 'queue/down');
-  assert.ok(order.length >= 8 && went > 15, `${order.join()} ${went}`);
+  // Four flights, and then it is enough: two from the drive, and two from the roof of the tower when it stands there.
+  assert.ok(order.length === 8 && went > 15, `${order.join()} ${went}`);
   order.forEach((p, i) => assert.equal(p, i % 2 ? 'queue/down' : 'look/warns'));
 });
 test('3 lookout: the saucepan turns heads below, again after nine seconds; a shot makes him hide', () => {
@@ -172,7 +173,7 @@ test('3 lookout: the saucepan turns heads below, again after nine seconds; a sho
   shoot(g, [POSTS[0][0] - 3, 21.29, POSTS[0][2]], 0.5);
   assert.ok(told(g).includes('look/hides'));
   assert.ok(!run(g, 30, { at: AWAY }).includes('look/warns'), 'he warns although he hides');
-  assert.ok(run(g, 70, { at: AWAY }).includes('look/warns'), 'he never comes back');
+  assert.ok(run(g, 90, { at: AWAY }).includes('look/warns'), 'he never comes back');
   g.runtime.act({ goto: 'tower' });
   watch(g, 15, () => [...prop(g, 'attendant').position], 'the lookout', [-617, 24.9, -36]);
   assert.ok(told(g).includes('look/leaves') && flat(prop(g, 'attendant').position, POSTS[0]) > 15);

@@ -4,6 +4,8 @@ import { launch } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, busWay, groups, ids, type GroupId } from './places.ts';
+import { SHORT } from './bridge.ts';
+import { once } from './voice.ts';
 import { lines } from './lines.ts';
 import { other } from './turn.ts';
 
@@ -59,8 +61,25 @@ function threatened(c: C, at: Vec3) {
     if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - at[1]) < 2 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 5) return true;
   return false;
 }
+/**
+ * When they come without having been fetched. What they are afraid of stands under the roof now with its bridge pointing at it: whoever is up
+ * there runs, whoever is behind walls holds out a little longer. Nobody comes past the king's men at the door, they can see them from there.
+ */
+function leaves(c: C, id: GroupId, k: number) {
+  if (held(c) || c.id === 'rain') return false;
+  const here = since(c, 'keep/stands'), over = since(c, 'other/over');
+  if (id === 'deck' ? here > 6 && (over < 0 || over > 3) : here > 45 + 20 * k && (over < 0 || over > 25)) return true;
+  // Now or never. Somebody could have come for them, but nobody has to.
+  return over > PATIENCE || c.elapsed > 210 + k * 25;
+}
+/** How many stand at the bus. */
+export const seated = (c: C) => ids.reduce((n, id) => n + (queued(c, id) ? groups[id].people : 0), 0);
 export function people(c: C) {
   other(c);
+  // He counts aloud, so that every group is a number one hears. What has been overtaken by the next one is not said.
+  const n = seated(c);
+  if (c.id === 'queue' && lines.count[n]) once(c, 'count/' + n, lines.count[n], 4);
+  if (since(c, 'alone') >= 0) once(c, 'alone', lines.alone, 4);
   const g = host(c), { counters } = c;
   for (const [k, id] of ids.entries()) {
     const h = c.person(id);
@@ -69,18 +88,8 @@ export function people(c: C) {
       if (c.near(h.position, 4.5)) {
         call(c, id);
         mark(c, 'met/' + id);
-        c.act(lines.found[id]);
-      } else if (held(c)) {
-        // They can see the bus from where they are, and who stands in front of it. Not past those.
-      } else if (since(c, 'other/over') > PATIENCE) {
-        // Now or never. Somebody could have come for them, but nobody has to.
-        call(c, id);
-        if (mark(c, 'alone')) c.act(lines.alone);
-      } else if (c.id !== 'rain' && c.elapsed > 210 + k * 25) {
-        // Nobody came. They have watched the bus for long enough.
-        call(c, id);
-        if (mark(c, 'alone')) c.act(lines.alone);
-      }
+        once(c, 'found/' + id, lines.found[id]);
+      } else if (leaves(c, id, k)) { call(c, id); mark(c, 'alone'); }
       continue;
     }
     // Afraid for at most six seconds at a time, so that nobody can be held for ever.
@@ -103,28 +112,40 @@ export function people(c: C) {
     }
   }
 }
-/** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
+/** Arrows on the queue: two so that everybody understands, two more from the roof of the tower itself, and that is all. */
+const VOLLEYS = 4;
+/** Seconds until the next flight, or Infinity. The man at the parapet in life.ts goes by the same clock. */
+export function volleyIn(c: C): number {
+  const n = c.counters, fired = n.volleys ?? 0, age = since(c, 'volley'), here = since(c, 'keep/stands');
+  if (c.id !== 'queue' || c.big !== '' || fired >= VOLLEYS || age < 0 || held(c)) return Infinity;
+  // It has arrived, and that is the first thing it does. When the king's men are out of the way, if they stood there.
+  if (here >= 0) return n['tower/shoots'] === undefined ? Math.max(5 - here, 9 - age, since(c, 'other/over') < 0 ? 0 : 6 - since(c, 'other/over')) : 40 - age;
+  return fired < 2 ? 17 - age : Infinity;
+}
+/** Everybody ducks at the sound, and two seconds later they land beside the line. */
 export function volley(c: C) {
-  if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
-  // Their own people stand there.
-  if (held(c)) return;
-  const age = since(c, 'volley');
-  // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
-  if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {
-    c.counters.volley = c.tick;
-    c.counters.volleys = (c.counters.volleys ?? 0) + 1;
-    if (age < 0) return;
+  const n = c.counters;
+  if (c.id !== 'queue' || !ids.some((id) => queued(c, id))) return;
+  if (mark(c, 'volley')) return;
+  if (volleyIn(c) <= 0) {
+    n.volley = c.tick;
+    n.volleys = (n.volleys ?? 0) + 1;
+    if (since(c, 'keep/stands') >= 0) mark(c, 'tower/shoots');
     c.act({ signal: 'queue/down' });
-    if (mark(c, 'said/down')) c.act(lines.down);
-    return;
   }
-  const n = Math.round(age * 30) - 24;
-  if (n < 0 || n >= 36 || n % 3 || c.counters['said/down'] === undefined) return;
-  const g = host(c), t = 2.6, k = n / 3, [x, y, z] = areas.queue.center;
+  if (!n.volleys) return;
+  const age = since(c, 'volley');
+  if (n.volleys === 1) {
+    if (age < 1) once(c, 'down', lines.down, 0.8);
+    // Not before the last one has landed.
+    else if (age > 5 && age < 8) once(c, 'up', lines.up, 2);
+  }
+  const k = (Math.round(age * 30) - 24) / 3;
+  if (k < 0 || k >= 12 || k % 1) return;
+  const g = host(c), t = 2.6, [x, y, z] = areas.queue.center;
   // On the lawn, on the kerb, on the shelter roof. Always a metre and a half from the line itself.
-  const to: Vec3 = [x - 8 + ((k * 7) % 17), y + 0.1, z + (k % 2 ? 3.2 : -2.6) + ((k * 5) % 3) * 0.6], from: Vec3 = [-655, 24, -96];
+  const to: Vec3 = [x - 8 + ((k * 7) % 17), y + 0.1, z + (k % 2 ? 3.2 : -2.6) + ((k * 5) % 3) * 0.6], from: Vec3 = n['tower/shoots'] === undefined ? [-655, 24, -96] : [SHORT[0], SHORT[1] + 19.6, SHORT[2]];
   launch(g, 'arrow', from, [(to[0] - from[0]) / t, (to[1] - from[1]) / t + 4.905 * t, (to[2] - from[2]) / t], true, 14, 9.81);
-  if (k === 11 && mark(c, 'said/up')) c.act(lines.up);
 }
 
 // ---- The bus
@@ -147,6 +168,11 @@ export function steer(c: C, speed: number) {
   if (flat(bus.route[w], bus.position) < 8 && w < busWay.length - 1) bus.waypoint = w + 1;
   bus.cruise = speed;
   if (w >= busWay.length - 1 && flat(bus.route[w], bus.position) < 12 && mark(c, 'bus/home')) bus.route = [];
+}
+/** On the ground before its front door, where the driver stood: there one gets in. In the middle of a bus nobody can stand. */
+export function door(bus: { position: Vec3; rotation: readonly number[] }): Vec3 {
+  const [x, y, z, w] = bus.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x)), dx = 2, dz = -4.4;
+  return [bus.position[0] + dx * Math.cos(yaw) + dz * Math.sin(yaw), bus.position[1], bus.position[2] - dx * Math.sin(yaw) + dz * Math.cos(yaw)];
 }
 /** Metres to walk, roughly. A storey counts three times: whoever stands on the deck right above the bus is not at the bus. */
 export const away = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], 3 * (a[1] - b[1]), a[2] - b[2]);

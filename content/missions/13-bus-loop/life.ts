@@ -4,7 +4,7 @@ import { lure } from '../../../src/sim/lure.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, dismiss, engage, hurt, leave, one, play, rise, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { held, queued } from './crowd.ts';
+import { queued, volleyIn } from './crowd.ts';
 import { ids } from './places.ts';
 import { edge } from './bridge.ts';
 
@@ -39,7 +39,7 @@ const offer = (c: C, id: string, active: boolean) => { if (c.prop(id)!.active !=
  */
 const loud = (c: C, at: Vec3, r: number) => host(c).events.some((e) => (e.type === 'shot' && flat(e.origin, at) < r && Math.abs(e.origin[1] - at[1] - 1.5) < 3) || (e.type === 'explosion' && flat(e.position, at) < Math.min(8, r) && Math.abs(e.position[1] - at[1]) < 4));
 /** They lie flat, everybody in the line and whoever stands beside it. */
-const low = (c: C) => { const t = since(c, 'volley'); return t >= 0 && t < 3 && over(c, 'said/down'); };
+const low = (c: C) => { const t = since(c, 'volley'); return t >= 0 && t < 3 && !!c.counters.volleys; };
 
 // ---- 1. The line at the kerb. The driver counts it, and there is one more than there should be. He counts it again.
 /** Where the driver stands when he does not count: beside his door, at the front of the bus. */
@@ -127,8 +127,7 @@ function lookout(c: C) {
   else { const there = c.id === 'queue' && (quiet < 0 || quiet > 9); offer(c, 'pan', there); c.counters['pan/there'] = there ? 1 : 0; }
   if (hides) return;
   // The same clock as the arrows in crowd.ts, a little earlier.
-  const age = since(c, 'volley'), due = (c.counters.volleys ?? 0) < 4 ? 17 : 48;
-  if (c.id === 'queue' && c.big === '' && !held(c) && age >= due - WARNING && ids.some((id) => queued(c, id))) { const said = since(c, 'look/warns'); if (said < 0 || said > WARNING + 2) again(c, 'look/warns'); }
+  if (volleyIn(c) <= WARNING) { const said = since(c, 'look/warns'); if (said < 0 || said > WARNING + 2) again(c, 'look/warns'); }
   walks(c, 'attendant', since(c, 'life') % 34 < 17 ? POSTS[0] : POSTS[1], 1.1);
 }
 
