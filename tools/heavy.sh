@@ -2,6 +2,8 @@
 # Runs one CPU-heavy job at low priority, at most three at a time across everyone on this machine.
 # tools/heavy.sh /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 --python model.py
 # When the battery runs low, tools/guard lowers the number, and at 5% nothing new starts until it has recovered.
+# A test run starts one process per core on its own, and three of them at once choke every film. Two each are enough.
+case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node) node=$1; shift; set -- "$node" --test-concurrency=2 "$@";; esac;; esac
 slots=/tmp/king-of-marcos-heavy
 guard="$HOME/.cache/kingofmarcos/guard"
 mkdir -p "$slots"

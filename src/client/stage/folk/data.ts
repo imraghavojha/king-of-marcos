@@ -1,0 +1,178 @@
+import * as T from 'three/webgpu';
+import type { AssetStore } from '../../core/context.ts';
+import { releasePixels } from '../../world/texture-array.ts';
+
+/** Bones are the players' (src/client/characters/players/data.ts). A frame holds 28 turns and the place of the hips. */
+export const BONES = 76,
+  STORED = 28,
+  FRAME = 116,
+  LEVELS = 4;
+/** Expressions, in the order tools/characters/people/pack.mjs stores them. */
+export const FACE = { blink: 0, pain: 1, shout: 2, worry: 3, wide: 4, jaw: 5 } as const;
+export const FACES = 6;
+const PATH = 'characters/people';
+
+export interface Clip {
+  name: string;
+  start: number;
+  count: number;
+  loop: boolean;
+  seconds: number;
+  stride: number;
+  at: 'move' | 'stand' | 'low' | 'once';
+  /** What is in the right hand. */
+  prop?: 'phone';
+  carries?: 'bag' | 'child';
+}
+export interface Motion {
+  frames: Int16Array;
+  clips: Record<string, Clip>;
+  parent: number[];
+  rest: Float32Array;
+}
+type Span = [at: number, count: number];
+/** One line of people.json, written by the packer. */
+export interface Who {
+  id: string;
+  sex: 'f' | 'm';
+  age: number;
+  /** Height in metres, then head, shoulders, hands and feet against the shared body. */
+  size: [number, number, number, number, number];
+  bones: number;
+  bytes: number;
+  vertices: number;
+  moving: number;
+  faces: number;
+  range: number;
+  morphRange: number;
+  wide: boolean;
+  position: number;
+  normal: number;
+  uv: number;
+  joints: number;
+  weights: number;
+  tint: number;
+  extra: number;
+  morph: number;
+  body: Span[];
+  hair: Span[];
+}
+export interface Folk {
+  who: Who;
+  /** Geometry per level: everything solid, and hair. From the third level on hair is a part of the body, which saves a draw and a bald shadow. */
+  body: T.InstancedBufferGeometry[];
+  hair: (T.InstancedBufferGeometry | null)[];
+  /** First texel of this person's expressions in the shared sheet. */
+  face: number;
+}
+
+export async function unzip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
+  // A server may already have undone the compression because of the file name.
+  const head = new Uint8Array(buffer, 0, 2);
+  return head[0] === 0x1f && head[1] === 0x8b ? new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : buffer;
+}
+async function pixels(assets: AssetStore, path: string, width?: number) {
+  const image = await createImageBitmap(new Blob([await assets.buffer(path)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  if (!width || width >= image.width) return image;
+  const small = await createImageBitmap(image, { resizeWidth: width, resizeHeight: Math.round((image.height * width) / image.width), resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  image.close();
+  return small;
+}
+async function flat(assets: AssetStore, path: string, width?: number, repeat = false) {
+  const t = new T.Texture(await pixels(assets, path, width));
+  releasePixels(t);
+  t.flipY = false;
+  t.anisotropy = 4;
+  t.generateMipmaps = true;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.name = 'people ' + path;
+  t.needsUpdate = true;
+  return t;
+}
+/** Square tiles stacked top to bottom in one picture. */
+async function stack(assets: AssetStore, path: string, width?: number, repeat = false) {
+  const image = await pixels(assets, path, width),
+    g = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(image, 0, 0);
+  const n = image.width,
+    t = new T.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, n, image.height).data.buffer), n, n, Math.round(image.height / n));
+  image.close();
+  g.canvas.width = g.canvas.height = 0;
+  releasePixels(t);
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = 4;
+  t.generateMipmaps = true;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.magFilter = T.LinearFilter;
+  t.name = 'people ' + path;
+  t.needsUpdate = true;
+  return t;
+}
+
+export interface Sheets {
+  skins: T.DataArrayTexture;
+  relief: T.DataArrayTexture;
+  detail: T.DataArrayTexture;
+  folds: T.Texture;
+  hair: T.Texture;
+}
+/** Low and medium read smaller pictures: these people are rarely nearer than three metres. */
+export async function loadSheets(assets: AssetStore, tier: string): Promise<Sheets> {
+  const [skin, cloth, strand] = tier === 'high' ? [1024, 512, 2048] : tier === 'medium' ? [512, 512, 1024] : [512, 256, 1024];
+  const [skins, relief, detail, folds, hair] = await Promise.all([
+    stack(assets, PATH + '/skins.webp', skin),
+    stack(assets, PATH + '/relief.webp', skin),
+    // The same cloth as the players wear.
+    stack(assets, 'characters/players/detail.webp', cloth, true),
+    flat(assets, 'characters/players/folds.webp', cloth * 2, true),
+    flat(assets, PATH + '/hair.webp', strand),
+  ]);
+  return { skins, relief, detail, folds, hair };
+}
+
+export async function loadMotion(assets: AssetStore): Promise<Motion> {
+  const [info, frames] = await Promise.all([assets.json<{ parents: number[]; rest: number[][]; clips: Clip[] }>(PATH + '/motion.json'), assets.buffer(PATH + '/motion.bin')]);
+  return { frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
+}
+export const loadCast = (assets: AssetStore) => assets.json<{ people: Who[] }>(PATH + '/people.json').then((x) => x.people);
+
+/** Texels a line of the sheet of expressions has. */
+export const FACE_ROW = 1024;
+/** Unpacks one person. `faces` is the shared sheet, four half floats a texel; this person's part begins at texel `at`. */
+export async function loadFolk(assets: AssetStore, who: Who, faces: Uint16Array, at: number): Promise<Folk> {
+  const blob = await unzip(await assets.buffer(`${PATH}/${who.id}.bin.gz`)),
+    n = who.vertices;
+  if (who.bones !== BONES || who.faces !== FACES || who.bytes !== blob.byteLength) throw Error(`${who.id} and people.json are from different builds. Run tools/characters/people/build.sh.`);
+  const packed = new Int16Array(blob, who.position, n * 4),
+    position = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    position[i * 3] = (packed[i * 4] / 32767) * who.range;
+    position[i * 3 + 1] = (packed[i * 4 + 1] / 32767) * who.range + 0.9;
+    position[i * 3 + 2] = (packed[i * 4 + 2] / 32767) * who.range;
+  }
+  const halves = new Uint16Array(blob, who.uv, n * 2),
+    uv = Float32Array.from(halves, T.DataUtils.fromHalfFloat);
+  const shape = new Int16Array(blob, who.morph, who.moving * FACES * 4);
+  for (let i = 0; i < shape.length; i++) faces[at * 4 + i] = T.DataUtils.toHalfFloat((shape[i] / 32767) * who.morphRange);
+  const shared: Record<string, T.BufferAttribute> = {
+    position: new T.BufferAttribute(position, 3),
+    normal: new T.BufferAttribute(new Int8Array(blob, who.normal, n * 4), 4, true),
+    uv: new T.BufferAttribute(uv, 2),
+    skinIndex: new T.BufferAttribute(new Uint8Array(blob, who.joints, n * 4), 4),
+    skinWeight: new T.BufferAttribute(new Uint8Array(blob, who.weights, n * 4), 4, true),
+    tint: new T.BufferAttribute(new Uint8Array(blob, who.tint, n * 4), 4, true),
+    extra: new T.BufferAttribute(new Uint8Array(blob, who.extra, n * 4), 4, true),
+  };
+  const list = ([from, count]: Span) => (who.wide ? new Uint32Array(blob, from, count) : new Uint16Array(blob, from, count));
+  const make = (span: Span, more?: Span) => {
+    if (!span[1]) return null;
+    const g = new T.InstancedBufferGeometry();
+    for (const [name, a] of Object.entries(shared)) g.setAttribute(name, a);
+    g.setIndex(new T.BufferAttribute(more?.[1] ? (who.wide ? Uint32Array.of(...list(span), ...list(more)) : Uint16Array.of(...list(span), ...list(more))) : list(span), 1));
+    g.instanceCount = 0;
+    g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 2);
+    return g;
+  };
+  return { who, body: who.body.map((s, level) => make(s, level > 1 ? who.hair[level] : undefined)!), hair: who.hair.map((s, level) => (level > 1 ? null : make(s))), face: at };
+}

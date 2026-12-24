@@ -1,0 +1,158 @@
+[
+ {
+  "model": "midsize00",
+  "position": [
+   -478.01,
+   -2.27,
+   192.5
+  ],
+  "yaw": 1.746,
+  "seed": 50558,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "hatch90",
+  "position": [
+   -464.94,
+   -2.27,
+   177.26
+  ],
+  "yaw": 4.853,
+  "seed": 20847,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "estate",
+  "position": [
+   -509.02,
+   -2.27,
+   197.44
+  ],
+  "yaw": 1.729,
+  "seed": 15976,
+  "flags": 1,
+  "level": 0,
+  "note": "looted, doors open"
+ },
+ {
+  "model": "compact10",
+  "position": [
+   -521.33,
+   -2.27,
+   186.24
+  ],
+  "yaw": 4.94,
+  "seed": 35200,
+  "flags": 0,
+  "level": 0,
+  "note": "two bays from the sleeping place"
+ },
+ {
+  "model": "truck10",
+  "position": [
+   -489.01,
+   -0.46,
+   213.7
+  ],
+  "yaw": 1.729,
+  "seed": 10093,
+  "flags": 0,
+  "level": 0,
+  "note": "on the slope"
+ },
+ {
+  "model": "suv00",
+  "position": [
+   -514.55,
+   1.03,
+   198.32
+  ],
+  "yaw": 1.764,
+  "seed": 49223,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "economy",
+  "position": [
+   -505.73,
+   1.03,
+   183.75
+  ],
+  "yaw": 4.87,
+  "seed": 25445,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "boxcar",
+  "position": [
+   -470.31,
+   1.03,
+   191.27
+  ],
+  "yaw": 4.888,
+  "seed": 44925,
+  "flags": 1,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "minivan",
+  "position": [
+   -497.7,
+   3.29,
+   215.08
+  ],
+  "yaw": 1.729,
+  "seed": 11781,
+  "flags": 0,
+  "level": 1,
+  "note": "on the slope, under the sky"
+ },
+ {
+  "model": "midsize20",
+  "position": [
+   -474.1,
+   1.97,
+   197.95
+  ],
+  "yaw": 4.853,
+  "seed": 49063,
+  "flags": 0,
+  "level": 1,
+  "note": "on the slope, under the sky"
+ },
+ {
+  "model": "crossover",
+  "position": [
+   -460.5,
+   4.33,
+   176.55
+  ],
+  "yaw": 4.835,
+  "seed": 11845,
+  "flags": 0,
+  "level": 2,
+  "note": ""
+ },
+ {
+  "model": "truck90",
+  "position": [
+   -499.14,
+   4.33,
+   195.87
+  ],
+  "yaw": 1.729,
+  "seed": 32261,
+  "flags": 0,
+  "level": 2,
+  "note": "alone"
+ }
+]

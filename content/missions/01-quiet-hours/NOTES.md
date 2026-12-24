@@ -10,11 +10,11 @@ Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armo
 
 | Act | You are | It ends when | Goal on screen |
 |---|---|---|---|
-| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s, 20 s less for each thing found | none |
-| run | unarmed, with neighbours running the same way | somebody has a gun, or is at the truck, or after 95 s | Get out |
-| armed | crossing the whole complex against the director | somebody is at the truck | Reach the truck |
+| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found five of the six wrong things; or after 170 s, up to 190 s if nobody stands where the horn can be seen | none |
+| run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | After them |
+| armed | crossing the complex for jump leads, with the first gun in your hands | somebody who has the leads is at the truck. They are taken in the lounge of the clubhouse and go to everybody who comes within 6 m | Cables from the clubhouse |
 | truck | holding a car park while a dead battery charges | the battery holds | Get it running |
-| drive | on River Road and Aquarena, riders on both sides | somebody is up on the interstate | The overpass |
+| drive | on Aquarena, with something going on every hundred metres | somebody is up on the interstate | The overpass |
 | overpass | looking at the host | you have taken it in: looked that way for 6.5 s in all, walked up to the rider, or fired. After 26 s otherwise | none |
 
 Any later act can begin early. Whoever skips one still gets the world it leaves behind.
@@ -30,26 +30,60 @@ Any later act can begin early. Whoever skips one still gets the world it leaves 
 
 The dogs, the power and the starter motor behind building 4 come to you wherever you are.
 
+## Two hands at home
+
+The buzzer in the flat opens the parcel box beside the north door, only while somebody holds it. One holds, one runs down past the man at the dryer: a bottle and a bandage. Alone it jams open after 20 s. It does not count as a wrong thing, so the horn does not come sooner.
+
+## The run
+
+`run.ts`, six steps: the corner falls, the wall opens under three storeys that lean, the ceiling of the passage comes down, the car park with riders crossing, the wing you came out of goes, quiet. It takes real wall panels out of building 3 by boxes. If that building is rebuilt, the mission says at load when a box catches nothing, and `npm run lab -- moments 01` says whether everybody still sees it.
+
+The act is `quiet`: no director and no filler groups. Men who stand about near the shutter pull the view away from the wing.
+
+## The errand
+
+Three ways from the shutter to the lounge, each with a sight and a find:
+
+- **Through building 4** (`four`): the quick one. Two looters at a refrigerator, one man who wants to go home and warns you, a phone, Ana who cannot walk. Whoever carries her to the hall gets what is in the cabinet.
+- **Over the pool deck** (`pool`): the obvious one. A priest gathers everybody who is afraid around a fire. Ammunition and a bandage.
+- **Around the north** (`north`): the long one. A family with farm tools and their dogs. A pistol.
+
+The way they came by is shut when they have the leads: a shutter falls, or a band holds it.
+
 ## How you learn where to go
 
-By people first: your roommate (solo) has heard the truck and runs ahead, waits at the court gate, runs on. Eight neighbours run there from every exit. By light and sound: an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
+By people first: your roommate (solo) and eight neighbours run into building 3. By light and sound: one warm lamp over the shutter, later an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
 
 ## Guns
 
-None at first. Hunting rifle in the closet of bedroom 4, pistol by the parked midsize under carport 1, shotgun in the clubhouse office, an old double barrel at the maintenance truck so that nobody has to hold the lot with bare hands.
+None at first, and none in the flat. The hunting rifle leans behind the shutter and appears when the run is over. Pistols by the parked midsize under carport 1 and on the north way, shotgun with the leads in the lounge, an old double barrel at the maintenance truck.
 
 ## Three ways everywhere
 
 - Flat to ground: balcony, north stairs, south stairs.
-- Home to truck: over the pool deck, through or around building 3, around the front past the clubhouse.
-- Out: the back gate and River Road, the front entry, or straight over the grass to Aquarena.
+- Shutter to clubhouse: see above.
+- Out: round building 4 to the front (the beacon goes this way), the back gate and River Road, or straight over the grass.
 - No truck: three abandoned cars along the road, one by the front, or on foot.
 
 ## The road
 
-Five sights, one after the other, so that neither a driver nor somebody on foot has minutes of empty road: the burning block by the river (`house`), a father and his daughter who want to be taken along (`family`), three empty cars with one lane left open (`jam`), looters at the store (`shop`), men under the interstate (`underpass`). The cars of the jam and three more along the way can be taken by whoever lost the truck. `leg` remembers how far the party has been and never goes back.
+Thirteen sights in 1.4 km, a hundred metres apart, listed at the top of `drive.ts` with their distances. At the usual 16 m/s that is one every six seconds and 85 s in all. Most of them happen whether somebody looks or not, and those that move are moved by hand, so that they are where the car is: riders round the corner at the family, a stone that throws a car across the lane, riders who overtake and jump the ditch, three volleys into the bed.
+
+`out` in places.ts is the way, `on(s, side)` a place on it, `along(p)` how far somebody is. `drive/s` only grows. While the truck runs and nobody sits in it, the beacon is the truck. Whoever leaves by the back gate follows the old way (`road`, `leg`) until it meets this one, and misses the first three sights.
 
 The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
+
+## Still poorer than the models
+
+Compared with The Last of Us (the first evening) and Kingmakers, from our own films. Honest, so that nobody has to find it twice.
+
+- **Light.** Much better since fire lights walls and wet ground. Still dull: the way over the pool deck and the porch of the clubhouse.
+- **People.** Six models play everybody, and two of them in the same hoodie stand next to each other. They stand and look; nobody carries, pushes or falls.
+- **Walls.** The corridors and the passage are grey plaster without anything on them.
+- **Plants.** The bushes in the court are green lumps, the leaves of the trees black squares. The camera can end up inside a bush.
+- **Rubble.** What breaks off lands as clean plates and leaves too little dust and small stuff.
+- **Hands.** Nobody touches the door they knock on, and nobody is pulled along by a friend.
+- **The drive.** You sit behind the truck and never see a face. In the model the people in the car talk about what they pass.
 
 ## Testing
 
@@ -59,3 +93,31 @@ The host is 1,740 men in nine blocks, front rank first. After a long game with f
 - `npm run lab -- 01` plays people who have never seen the mission.
 
 `passage.ts` is not used here any more. Missions 2 to 10 still import it.
+
+## Life
+
+Ten small situations, `life.ts`, drawn by `src/client/stage/missions/01-life.ts`. After docs/LIFE.md. It is twenty to seven, foggy, the power has just gone, and nobody in this house knows the rules of what is coming. Each has a round counted from the tick, none is needed, none of these men begins a fight, and none of them counts as a find: the horn does not come sooner for it. "Building 2" is where they live.
+
+| | Where, and why | What goes on | What one can do | What stays |
+|---|---|---|---|---|
+| 1 `car` | The row of cars west of building 2, below the third floor's open gallery. A car answers when it is leaned on, and they do not know which one will be next | Two look into a wing mirror and see the same face, a third leans on the next car. It blinks and sounds. All three jump, go and look, and one of them prays to it. 34 s | On a chair up on the gallery lie somebody's keys. Press: a third car, further off, blinks, and all three walk to it, stand there and come back. Again as often as one likes. Come close or shoot: they run | A brick where they stood |
+| 2 `sleeper` | The lowest step of the south stairs. He was to watch them | He sleeps. Whoever lives on that corridor fetches four things from behind him in socks, one at a time, and freezes whenever he stirs. 40 s each | Creep past, or walk past quickly: he stirs at most. Run, or stay and walk about: he wakes, is more frightened than you, and runs. In his bag is a bandage | His lantern, the bag, what was not fetched. A door that shuts |
+| 3 `monitor` | A chair at the end of the dark corridor on the third floor, seen through the whole house. They took the child and left the pram, down in the passage beside those stairs | Its bars breathe with the man who sleeps two floors below, and jump when somebody goes past him | Press: a voice out of the pram. He gets up, looks in, there is nobody, he rocks it all the same, and goes back. The stairs are free for 16 s. For two: one up here, one down there | The pram |
+| 4 `door` | The flat at the north end of the third floor. It shuts by itself, as doors here do | Two want to carry somebody out on a chair. One holds the door and sees that it takes two to lift her. One lets go, and it falls shut. 24 s | Hold it for three seconds, or jam it: they are through, carry her along the corridor to the open gallery, and she waves. A bandage lies where she sat. A shot: the door shuts, from inside | Her chair on the gallery |
+| 5 `chalk` | Beside four doors on the third floor. Somebody has counted who sleeps here | Nothing any more. One stroke, three strokes, two and a half where there was a child. At yours four, and the last one breaks off in the middle | Wipe yours off. His bottle stands where he stopped | When the war has come yours are there again, and it is five |
+| 6 `star` | The grass north of building 1. The power has gone, and one tree made of strings of light has a battery of its own | Three come out of the fog one after another, lay something down and kneel. 48 s | Stand among them, they do not mind. Switch it off: silence, then all of them at once, and after a while one of them finds the switch. Switch it on: they cheer. A shot: they run | It is still lit, with other men before it, in "armed" and "truck" |
+| 7 `fire` | The one free place in the row of cars. They were cold, and there were lines | A cooking fire exactly between them. Three beds in a row, four plates washed, the broom leaning. Stuck on a post, a notice about parking | Eat: it is warm (health). Shoot the pot: steam, and the fire is out | All of it |
+| 8 `ice` | The ground floor gallery of building 1, 100 m from the refrigerator in building 4. "armed" and "truck" | Two pilgrims in a queue of two. One has understood the machine, and shows the other, who waits, presses, jumps, bows and goes to the end of the queue. 32 s | Come close: a guest goes first. Press: all of it at once, and they have never seen anybody so good at it. A shot: they run | Ice on the floor, a helmet under the spout |
+| 9 `nurse` | The garden of building 1, in the middle of it all. She has worked nights for eleven years, and a burn is a burn | She bandages a levy's hand. He flinches, thanks her with both hands, flinches again. 36 s | Take what she has for you: a bandage, two for a crew. Whoever is bleeding is called over. A shot: he gets up and stands in front of her, then both run, each to their own side | Her box, open |
+| 10 `lamp` | The east lot, 60 m from the truck. Somebody lives in a car there and wants to know who comes | A garage lamp on a pole goes on for whoever passes. Once in a round an arm is waved to see whether it still works. 40 s | From the truck it says that somebody comes from the east, before one can see him. Turn it: it goes on in their faces and costs each of them a second, and there are shells. Shoot it out, and it is dark and nobody lives there | A pole |
+
+Soldiers' days: 1, 6, 8. People of the town: 4, 9, and the one in socks in 2. Last night: 5, 7. Warning and help: 3, 10. The strange and beautiful one is 6, the light one 7.
+
+**What teaches, without a word.** 1: a sound calls people, and one can make it. The brick and the bottle are the same lesson in one's own hand. 2: one can pass unseen, and somebody shows how. 3: they can be led away and come back. 4: a door can be held, alone too. In each the thing happens once by itself before the player has anything to do with it.
+
+How it works: both sides read the tick and `told` (the last time of every signal), nothing else. The people of the town are drawn only, and nothing can hit them. At the horn the men of the evening run off and are gone when nobody looks, after eight seconds in any case. In "run" nothing can be used and nobody is there. What lies about inside building 2 is drawn only for somebody who is still beside it.
+
+**What I studied, and what was taken**
+- **Thief: The Dark Project.** What one's own steps sound like is part of the play, and a thrown noise calls guards away ([PC Gamer](https://pcgamer.com/20-years-ago-thief-the-dark-project-defined-the-stealth-game), [Wikipedia](https://en.wikipedia.org/wiki/Thief:_The_Dark_Project)). Taken: the sleeper hears speed and distance, nothing hidden. Changed: his answer is seen, on him, on somebody in socks and on five bars upstairs.
+- **Half-Life 2, the bird and the barnacle.** The danger is shown on somebody else before it can happen to the player ([GameDev Academy](https://gamedevacademy.org/game-tutorials-guide/)). Taken: the car calls them before there is a key, the door falls shut before one can hold it, socks go past him first.
+- **Jacques Tati, Playtime.** The jokes happen at the edge of the picture, and whoever lets the eyes wander finds more of them ([Jonathan Rosenbaum](https://jonathanrosenbaum.net/2025/04/tatis-democracy/), [Criterion](https://www.criterion.com/current/posts/3339-jacques-tati-things-fall-together)). Taken: nothing points at any of the ten, people are polite to machines, and nobody is laughed at.

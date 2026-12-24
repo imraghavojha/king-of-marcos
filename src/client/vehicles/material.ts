@@ -11,7 +11,7 @@ const { Fn, If, Discard, attribute, cameraViewMatrix, cross, dFdx, dFdy, dot, fl
  *   0 paint, fade   1 second colour, rust   2 mud, dust, blood, burnt   3 head, tail, left and right indicator
  *   4 plate, cabin light, metallic, glass tint
  * Still rows:  5-7 where it stands   8-11 dents   12-21 one number per part (see Still)
- * Live rows:   5 canopy, reverse light, snow   6 model   8-15 dents   16.. seven per part: matrix, last matrix, state and where it was hit
+ * Live rows:   5 canopy, reverse light, snow, lamps (0 one bulb does it all, 1 high beam and brake have their own, 2 high beam on)   6 model   8-15 dents   16.. seven per part: matrix, last matrix, state and where it was hit
  */
 export const LIVE = { width: 16 + MOST_PARTS * 7, parts: 16, stride: 7, dents: 8 } as const;
 export const STILL = { width: 22, parts: 12, dents: 4 } as const;
@@ -50,6 +50,7 @@ export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.Mes
     const d = at.abs().sub(size.xy.sub(.3)).max(0).length();
     return smoothstep(.75, 0, d).pow(1.4).mul(.68).mul(size.w).mul(visibility);
   })();
+  m.userData.lean = { kind: 'carShade', rows, live };
   return m;
 }
 
@@ -146,11 +147,20 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   /** Marks are laid along the car, never along the world, so they stay put when it drives. */
   const flatUV = (): Node => { const n = vNormal.abs().toConst(); return select(n.y.greaterThan(max(n.x, n.z)), vRest.xz, select(n.x.greaterThan(n.z), vRest.zy, vRest.xy)); };
 
+  /** Rain standing on a surface: how much of a bead is here, and how far up in it. Too small to see from ten metres. */
+  const beads = (plane: Node, size: number): Node => Fn(() => {
+    const grid = plane.mul(size).toConst(), h = grid.floor().dot(vec2(127.1, 311.7)).sin().mul(43758.5).fract().toConst(), o = grid.fract().sub(vec2(h.mul(91.7).fract(), h.mul(37.3).fract()).mul(0.5).add(0.25)).toConst(), r = h.mul(0.3).toConst();
+    return vec2(smoothstep(r, r.mul(0.6), o.length()).mul(smoothstep(0.4, 0.45, h)).mul(smoothstep(9, 4, positionView.length())).mul(smoothstep(0.1, 0.5, environment.wetness)), o.y.div(r.max(0.05)));
+  })();
+
   const lamps = (): Node => Fn(() => {
     const on = head(3).toConst(), out = vec3(0).toVar(), left = vRest.x.lessThan(0).toConst(), front = vRest.z.lessThan(0).toConst(), turn = select(left, on.z, on.w).toConst();
     const reverse = live ? cell(5, row).y : float(0);
-    If(is('bulbHead').or(is('lensClear').and(front)), () => { out.assign(vec3(1, 0.86, 0.66).mul(on.x).mul(select(is('bulbHead'), 60000, 1700))); })
-      .ElseIf(is('bulbTail').or(is('lensRed')), () => { out.assign(vec3(1, 0.035, 0.02).mul(on.y).mul(select(is('bulbTail'), 9000, 2600))); })
+    // Where lamps come in pairs, `edge` tells the second one: high beam in front, brake behind.
+    const pairs = (live ? cell(5, row).w : float(0)).toConst(), second = pairs.greaterThan(0.5).and(vInfo.z.greaterThan(0.5)).toConst();
+    const beam = select(second, on.x.mul(pairs.sub(1).max(0)), on.x).toConst(), red = select(pairs.greaterThan(0.5), select(second, on.y.sub(0.45).max(0), on.y.min(0.45)), on.y).toConst();
+    If(is('bulbHead').or(is('lensClear').and(front)), () => { out.assign(vec3(1, 0.86, 0.66).mul(beam).mul(select(is('bulbHead'), 60000, 1700))); })
+      .ElseIf(is('bulbTail').or(is('lensRed')), () => { out.assign(vec3(1, 0.035, 0.02).mul(red).mul(select(is('bulbTail'), 9000, 2600))); })
       .ElseIf(is('bulbTurn').or(is('lensAmber')), () => { out.assign(vec3(1, 0.36, 0.04).mul(turn.mul(4).add(select(front, on.x, 0).mul(0.25))).mul(select(is('bulbTurn'), 6000, 1700))); })
       .ElseIf(is('bulbReverse'), () => { out.assign(vec3(1, 0.93, 0.8).mul(reverse).mul(4000)); });
     return out;
@@ -199,6 +209,11 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     // Dust settles on what faces up, road film climbs from the sills, mud flies off the tyres.
     const dust = grime.y.mul(smoothstep(-0.1, 0.9, up).mul(0.5).add(low.mul(0.75)).add(0.1)).mul(wide.r.mul(0.7).add(0.5)).mul(near.r.mul(0.3).add(0.85)).clamp(0, 0.85).toConst();
     c.assign(mix(c, vec3(0.27, 0.218, 0.15), dust.mul(0.78))); rough.assign(mix(rough, 0.86, dust)); metal.mulAssign(dust.mul(0.85).oneMinus());
+    // Months in the rain: dirt runs down the sides in lines.
+    if (!live) {
+      const runs = texture(library.detail, vec2(plane.x.mul(1.9), plane.y.mul(0.09))).r.toConst(), lines = smoothstep(0.42, 0.72, runs).mul(up.abs().oneMinus().pow(2)).mul(grime.y.mul(0.6)).mul(body).toConst();
+      c.assign(mix(c, vec3(0.12, 0.1, 0.075), lines)); rough.assign(mix(rough, 0.8, lines));
+    }
     const splash = grime.x.mul(1.25).sub(vRest.y.mul(0.72)).add(wide.r.mul(0.5)).add(near.r.mul(0.32)).sub(0.42).toConst(), mud = smoothstep(0, 0.16, splash).mul(grime.x.greaterThan(0.01).select(1, 0)).toConst();
     c.assign(mix(c, vec3(0.105, 0.07, 0.041).mul(near.g.mul(0.5).add(0.75)), mud.mul(0.94))); rough.assign(mix(rough, 0.9, mud)); metal.mulAssign(mud.oneMinus()); height.addAssign(mud.mul(near.g).mul(0.001));
     const front = smoothstep(-0.6, -2.0, vRest.z).mul(0.6).add(0.32).toConst(), gore = grime.z.mul(front).mul(smoothstep(1.75, 0.7, vRest.y).mul(0.6).add(0.4)).toConst();
@@ -211,6 +226,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const outside = smoothstep(0.35, 0.75, ao).toConst(), soft = is('cloth').or(is('carpet')).or(is('headliner')).toConst();
     const wet = environment.wetness.mul(outside).mul(smoothstep(-0.6, 0.6, up).mul(0.5).add(wide.g.mul(0.3)).add(0.25)).mul(select(soft, 0, 1)).clamp().toConst();
     c.mulAssign(mix(1, mix(0.86, 0.6, smoothstep(0.35, 0.9, rough)), wet)); rough.assign(mix(rough, rough.mul(0.3).add(0.03), wet));
+    if (!cheap) { const bead = beads(plane, 62).x.mul(body).mul(outside).toConst(); height.addAssign(bead.mul(0.0016)); rough.assign(mix(rough, 0.06, bead)); }
     const lying = smoothstep(0, 0.3, environment.snow.mul(1.5).mul(snowed).sub(wide.r.mul(0.6)).sub(near.r.mul(0.25))).mul(smoothstep(0.45, 0.8, up.add(wide.r.sub(0.5).mul(0.3)))).mul(outside).mul(select(soft, 0, 1)).toConst();
     c.assign(mix(c, vec3(0.74, 0.78, 0.84), lying)); rough.assign(mix(rough, 0.85, lying)); metal.mulAssign(lying.oneMinus()); height.addAssign(lying.mul(near.r).mul(0.004));
 
@@ -266,10 +282,22 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     const alpha = select(pane, misc.w.mod(4).mul(0.55).mul(smoothstep(-0.2, 0.5, vRest.z).mul(0.7).add(0.3)).add(0.2), select(is('lensClear'), 0.16, 0.8)).toVar();
     // Dust, with the swept arcs left clearer by the wipers.
     const film = grime.y.mul(0.34).add(grime.x.mul(0.25)).mul(wide.r.mul(0.8).add(0.35)).mul(near.r.mul(0.4).add(0.8)).toVar();
+    // Two blades leave two clean fans on the truck's windscreen, and a rim of dirt where they turn.
+    if (live) If(pane.and(cell(5, row).w.greaterThan(0.5)).and(n.z.lessThan(-0.35)).and(vRest.z.lessThan(0)), () => {
+      const y = vRest.y.sub(1.12).mul(1.25).toConst(), a = vec2(vRest.x.add(0.5), y).length().toConst(), b = vec2(vRest.x.sub(0.1), y).length().toConst(), ring = (r: Node): Node => smoothstep(0.13, 0.16, r).mul(smoothstep(0.56, 0.53, r));
+      film.assign(mix(film.mul(1.9).add(grime.y.mul(0.16)), film.mul(0.22), max(ring(a), ring(b))).add(grime.y.mul(0.3).mul(smoothstep(0.012, 0, a.sub(0.55).abs().min(b.sub(0.55).abs())))));
+    });
     const lying = environment.snow.mul(smoothstep(0.25, 0.75, normalLocal.y.add(wide.r.mul(0.3)))).mul(snowed).clamp().toConst();
     tint.assign(mix(tint, vec3(0.2, 0.17, 0.12), film)); alpha.assign(max(alpha, film.mul(0.75)));
     const lines = max(web.mul(smoothstep(0, 0.35, broken)), crumbs.g.mul(smoothstep(0.45, 0.8, broken)).mul(0.75)).mul(select(pane, 1, 0)).toConst();
     tint.assign(mix(tint, vec3(0.5, 0.55, 0.55), lines)); alpha.assign(max(alpha, lines.mul(0.8)));
+    // A cold morning: some cars are fogged from inside, with clear runs where it ran down. A hole lets it out. Rain stands on the glass in beads.
+    if (!live) {
+      const luck = head(1).w.mul(57.3).add(misc.x.mul(0.37)).fract().toConst(), runs = texture(library.detail, vec2(plane.x.mul(2.3), plane.y.mul(0.13))).r.toConst();
+      const fogged = smoothstep(0.62, 0.95, luck.add(environment.wetness.mul(0.35))).mul(smoothstep(0.5, 0.68, runs).mul(0.7).oneMinus()).mul(wide.r.mul(0.6).add(0.55)).mul(select(pane.and(broken.lessThan(0.3)), 1, 0)).mul(grime.w.lessThan(0.3).select(1, 0)).clamp().toConst();
+      tint.assign(mix(tint, vec3(0.36, 0.39, 0.41), fogged)); alpha.assign(max(alpha, fogged.mul(0.82)));
+    }
+    if (!cheap) { const bead = beads(plane, 74).toConst(), there = bead.x.mul(select(pane, 1, 0)).toConst(); tint.assign(mix(tint, mix(vec3(0.32, 0.36, 0.4), vec3(0.012), smoothstep(-0.5, 0.6, bead.y)), there)); alpha.assign(max(alpha, there.mul(0.6))); }
     tint.assign(mix(tint, vec3(0.72, 0.76, 0.8), lying.mul(0.95))); alpha.assign(max(alpha, lying));
     const gore = smoothstep(0, 0.06, grime.z.mul(0.8).sub(near.r.mul(0.55).add(wide.r.mul(0.45))).sub(0.08)).mul(select(vRest.z.lessThan(0), 1, 0)).toConst();
     tint.assign(mix(tint, vec3(0.12, 0.005, 0.004), gore)); alpha.assign(max(alpha, gore.mul(0.85)));
@@ -281,5 +309,8 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
 
   const shadow = new THREE.MeshStandardNodeMaterial(); shadow.name = 'Vehicle shadow'; shadow.positionNode = position(false, true); shadow.colorNode = vec4(0.05, 0.05, 0.05, 1);
+  // What the lean renderer reads instead of the shaders above.
+  for (const m of [open, far, clear]) m.userData.lean = { kind: m === clear ? 'carGlass' : 'car', rows, rig: library.rig, looks, live };
+  shadow.userData.lean = { skip: true };
   return { open, far, clear, shadow };
 }

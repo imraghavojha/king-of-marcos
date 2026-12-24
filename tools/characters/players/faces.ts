@@ -13,6 +13,8 @@ const VIEWS: Record<string, { eye: Vec3; at: Vec3; lens: number; lamp: Light; fi
   eyes: { eye: [0.03, 0, 0.32], at: [0.012, 0, 0], lens: 24, lamp: [-0.55, 0.12, 0.45, 0xffb877, 3.6], fill: [1.2, 0.6, 0.2, 0x7f9fd0, 1] },
   mouth: { eye: [0.06, -0.05, 0.36], at: [0, -0.07, 0.02], lens: 24, lamp: [-0.55, 0.12, 0.45, 0xffb877, 3.6], fill: [1.2, 0.6, 0.2, 0x7f9fd0, 1] },
   profile: { eye: [0.6, 0, 0.12], at: [0, -0.02, -0.06], lens: 32, lamp: [-0.35, 0.25, 0.75, 0xffb877, 5], fill: [0.4, 0.5, -0.9, 0x7f9fd0, 3] },
+  top: { eye: [0.15, 0.42, 0.42], at: [0, 0.06, -0.06], lens: 30, lamp: [-0.7, 0.5, 0.45, 0xffb877, 6], fill: [1.2, 0.6, 0.2, 0x7f9fd0, 2] },
+  collar: { eye: [0.10, 0.02, 0.60], at: [0, -0.17, 0], lens: 30, lamp: [-0.7, 0.15, 0.55, 0xffb877, 5], fill: [1.2, 0.6, 0.2, 0x7f9fd0, 1.5] },
   back: { eye: [0.2, 0.05, -0.8], at: [0, -0.03, -0.09], lens: 32, lamp: [-0.7, 0.3, -0.4, 0xffb877, 5], fill: [1.2, 0.6, -0.4, 0x7f9fd0, 2] },
   body: { eye: [0.3, -0.35, 2.3], at: [0, -0.78, 0], lens: 46, lamp: [-1.2, 0.2, 1, 0xffb877, 16], fill: [1.6, 0.6, 0.6, 0x7f9fd0, 7] },
   behind: { eye: [0.5, -0.3, -2.3], at: [0, -0.78, 0], lens: 46, lamp: [-1.2, 0.2, -1, 0xffb877, 16], fill: [1.6, 0.6, -0.6, 0x7f9fd0, 7] },
@@ -41,10 +43,16 @@ export async function stand(game: any, options: { who: string[]; look: string; m
   if (options.dark) ctx.scene.traverse((o: THREE.Object3D) => { if (options.dark!.split(',').some((k) => o.name === `player ${k}`)) o.castShadow = false; });
   let view = 'lamp', index = 0, grab: (() => void) | null = null; const draw = ctx.draw as () => void, p = new THREE.Vector3(), q = new THREE.Vector3();
   const moods = options.mood.split(',').filter(Boolean).map((x) => x.split(':'));
-  ctx.draw = () => {
+  const aim = () => {
     const v = VIEWS[view], b = bodies.get(index + 1), x = start[0] + index * 4, h = b ? b.animator.pose.p[B.eyeL * 3 + 1] : 1.65, z = b ? b.animator.pose.p[B.eyeL * 3 + 2] : -0.13, turned = b ? facing(b.animator) : 0, c = Math.cos(turned), s = Math.sin(turned), set = (o: THREE.Vector3, a: Vec3) => o.set(x + a[0] * c - a[2] * s, start[1] + h + a[1], start[2] + z - a[2] * c - a[0] * s);
     set(p, v.eye); set(q, v.at); cam.position.copy(p); cam.lookAt(q); cam.fov = v.lens; cam.near = 0.05; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     lamp.set({ position: set(p, v.lamp.slice(0, 3) as Vec3).toArray() as Vec3, color: v.lamp[3], candela: v.lamp[4] }); const f = v.fill; fill.set({ position: f ? set(p, f.slice(0, 3) as Vec3).toArray() as Vec3 : start, color: f?.[3] ?? 0, candela: f?.[4] ?? 0 });
+    return b;
+  };
+  // The bodies choose their level of detail by the camera, so it has to be in place before they move, too.
+  const move = m.update; m.update = (dt: number, c: object) => { aim(); move(dt, c); };
+  ctx.draw = () => {
+    const b = aim();
     if (b) b.animator.gesture = null; if (b) for (const [k, a] of moods) b.animator.face[FACE[k as keyof typeof FACE]] = Number(a);
     draw(); grab?.();
   };

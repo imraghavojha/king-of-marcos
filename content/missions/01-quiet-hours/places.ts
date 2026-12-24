@@ -11,11 +11,43 @@ export const starts: Vec3[] = [
   [3521.08, -25.36, -290.45],
   [3518.43, -25.36, -287.41],
 ];
+/** On the wall of the flat, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
+export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
+  BOX: Vec3 = [3506, -30.96, -283];
 /** Behind building 4: every way there crosses the clubhouse, the pool or the east lot. */
 export const truckAt: Vec3 = [3622, -32.8, -376];
-/** Nose along the east lane, which leads to the back gate. */
-export const truckYaw = -2.33;
+/** Nose along the north lane, which leads round building 4 to the front. */
+export const truckYaw = 0.81;
 
+/** Building 3 in its own straight metres: a along the hole wall to the south-east, c out of it into the court, up from the floor. */
+export const O: Vec3 = [3579.523, -31.3, -309.685],
+  YAW = -0.805228,
+  cos = Math.cos(YAW),
+  sin = Math.sin(YAW);
+export const court = (a: number, c: number, up = 0): Vec3 => [O[0] + a * cos + c * sin, O[1] + up, O[2] - a * sin + c * cos];
+/** Outside, in front of the roller shutter that closes the north passage of building 4. */
+export const DOOR: Vec3 = [3584.8, -32.2, -367.3];
+/** A few steps before it. From here the whole wing of building 3 can be seen. */
+export const PORCH: Vec3 = [3587, -32.2, -364];
+/** Metres from there along the same straight axes: a out of building 4, c along its front. */
+export const front4 = (a: number, c: number, up = 0): Vec3 => [DOOR[0] + a * cos + c * sin, DOOR[1] + up, DOOR[2] - a * sin + c * cos];
+/** Beside the line from the porch to the burning wing: s metres along it, t to its left. Nobody stands on the line itself. */
+export const beside = (s: number, t: number): Vec3 => front4(3.9 + 0.75 * s - 0.66 * t, 0.7 + 0.66 * s + 0.75 * t);
+/** Where the neighbours end up, in twos and threes, with room between the groups. */
+export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(2.6, 6.6), beside(3.3, 7.4), beside(5.4, -6.2), beside(5.9, -5.85), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
+/** Where they wait in the court: two by the wall that opens, three beyond it, one alone, two at the far side. */
+export const HUDDLE: Vec3[] = [court(-4.3, 1.5), court(-3.3, 2.3), court(2.3, 1.3), court(3.1, 2.2), court(1.9, 2.9), court(-4, 13.4), court(4.4, 13.8), court(5.4, 13)];
+/** The one warm light over it. */
+export const LAMP: Vec3 = front4(-1.2, -2.2, 3.1);
+/** The middle of the passage behind the hole, and where it comes out. */
+export const LANE = -1.35,
+  MOUTH = -14.6;
+/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
+export const RIDES: [after: number, c: number, from: number, to: number][] = [
+  [0.4, -37.5, 34, -52],
+  [0.9, -33.6, -72, 30],
+  [4.6, -36, 40, -52],
+];
 /** From the back gate along River Road and Aquarena to the grass bank, then up. */
 export const road: Vec3[] = [
   [3580, -32.9, -156],
@@ -41,11 +73,57 @@ export const road: Vec3[] = [
   [2645, -26.4, -512],
   [2578, -25.5, -428],
 ];
+/** The way out by the front: round building 4 on the lane, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
+export const out: Vec3[] = [
+  [3622, -32.8, -376],
+  [3603, -32.5, -403],
+  [3578, -32.3, -426],
+  [3561, -32.3, -417],
+  [3535, -32.3, -392],
+  [3511, -32.3, -399],
+  [3494, -32.3, -397],
+  [3481, -32.4, -414],
+  ...road.slice(7),
+];
+/** Metres along it. Aquarena begins at 208, so that the sights keep their numbers when the first part is moved. */
+const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot(p[0] - out[i - 1][0], p[2] - out[i - 1][2]) : 0], []);
+const shift = 208 - miles[8];
+for (let i = 0; i < miles.length; i++) miles[i] += shift;
+export const START = miles[0];
+/** A place on it: s metres from the lot, `side` metres right of the line, and the way one looks who drives there. */
+export function on(s: number, side = 0): { at: Vec3; yaw: number } {
+  let i = 0;
+  while (i + 2 < out.length && miles[i + 1] < s) i++;
+  const p = out[i],
+    q = out[i + 1],
+    d = miles[i + 1] - miles[i],
+    t = (s - miles[i]) / d,
+    x = (q[0] - p[0]) / d,
+    z = (q[2] - p[2]) / d;
+  return { at: [p[0] + x * d * t - z * side, p[1] + (q[1] - p[1]) * Math.max(0, Math.min(1, t)), p[2] + z * d * t + x * side], yaw: Math.atan2(-x, -z) };
+}
+/** How far along it a place is, and how far beside it. Only looks at what is not more than 60 m behind `from`. */
+export function along(p: Vec3, from = START): { s: number; off: number } {
+  let s = 0,
+    off = Infinity;
+  for (let i = 0; i + 1 < out.length; i++) {
+    if (miles[i + 1] < from - 60) continue;
+    const x = out[i + 1][0] - out[i][0],
+      z = out[i + 1][2] - out[i][2],
+      d = miles[i + 1] - miles[i],
+      t = Math.max(0, Math.min(1, ((p[0] - out[i][0]) * x + (p[2] - out[i][2]) * z) / (d * d))),
+      far = Math.hypot(out[i][0] + x * t - p[0], out[i][2] + z * t - p[2]);
+    if (far < off) [s, off] = [miles[i] + d * t, far];
+  }
+  return { s, off };
+}
+/** Where the family loads its car: at the end of the straight along building 4. */
+export const FAMILY = along([3541, -32.3, -397.8]).s;
 const stretch = Object.fromEntries(
   road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
 );
 /** Parts of the road that lie well away from home. Standing there means having left. */
-export const away = ['road3', 'road4', ...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
+export const away = [...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
 
 export const areas: Record<string, Area> = {
   complex: polygon(
@@ -70,22 +148,39 @@ export const areas: Record<string, Area> = {
   // In front of the closet of bedroom 4. The rifle case is at its left end, at the back.
   closet: { center: [3517.85, -25.36, -288.2], radius: 1.4, height: 1.2 },
   balcony: { center: [3517.41, -25.36, -300.07], radius: 2.2, height: 1.4 },
-  nextDoor: { center: [3509.5, -25.36, -291.8], radius: 1.5, height: 1.4 },
+  nextDoor: { center: [3509.61, -25.36, -291.13], radius: 1.5, height: 1.4 },
   // The steel door in the recess beside the north passage. The arrow sits a metre above this point.
   arrow: { center: [3504.31, -31.46, -281.05], radius: 1.4 },
   laundry: { center: [3512.88, -31.86, -283.48], radius: 4.5, height: 1.6 },
   // A step in front of the one that is running, at (3511.72, -284.61).
   dryer: { center: [3512.88, -31.86, -283.48], radius: 1, height: 1.6 },
-  hedge: { center: [3502.3, -32.7, -317], radius: 3 },
+  hedge: { center: [3503.7, -32.7, -318.4], radius: 3 },
   riverLights: { center: [3640, -31.5, -203], radius: 12 },
   frontLights: { center: [3460, -31, -411], radius: 12 },
   glovebox: { center: [3461.85, -32.53, -296.75], radius: 1.5 },
+  // The lounge of the clubhouse, behind the glass front towards the pool.
+  lounge: { center: [3514.8, -31.9, -363.34], radius: 3, height: 1.6 },
   office: { center: [3514.41, -31.9, -371.88], radius: 3.5, height: 1.6 },
-  corner: { center: [3487.4, -23.3, -346.7], radius: 2 },
+  // The corner of building 3 that everybody sees who comes from home.
+  corner: { center: [3553, -21.5, -313], radius: 2 },
+  // The lane from the passage of building 3 to that door. Named, so that nobody is parked on it.
+  lane1: { center: [3589.5, -31.5, -323], radius: 4 },
+  lane2: { center: [3588.6, -31.8, -330], radius: 4 },
+  lane3: { center: [3587.6, -32, -340], radius: 4 },
+  lane4: { center: [3586.4, -32.1, -352], radius: 4 },
+  lane5: { center: [3585.4, -32.2, -363], radius: 4 },
+  // Three ways from the shutter to the office. Through building 4, over the pool deck, around the north.
+  four: { center: [3559, -31.94, -372], radius: 9, height: 1.8 },
+  deck4: { center: [3558, -32.15, -340], radius: 11 },
+  north: { center: [3568, -32.23, -410], radius: 13 },
+  northBack: { center: [3547, -32.3, -393], radius: 8 },
+  hurt: { center: [3552, -31.94, -376.5], radius: 2, height: 1.8 },
+  homesick: { center: [3545, -31.94, -372], radius: 1.2, height: 1.8 },
+  // Behind the shutter of building 4.
+  hall: { center: [3583.6, -32, -370], radius: 3 },
   tv: { center: [3520.2, -25.36, -295.6], radius: 3.2, height: 1.4 },
   // Far down Aquarena, where the interstate crosses it.
   glow: { center: [2700, -24, -404], radius: 30 },
-  corner1: { center: [3528.7, -31.9, -323.2], radius: 2 },
   mate: { center: [3523.4, -25.36, -292.4], radius: 1, height: 1.4 },
   lantern: { center: [2566, -25.5, -412], radius: 2, height: 3 },
   frontEntry: { center: [3488, -32, -390], radius: 7 },
@@ -98,13 +193,13 @@ export const areas: Record<string, Area> = {
   eastLot: { center: [3622, -32.6, -300], radius: 26 },
   shelter: { center: [3566, -31.6, -372], radius: 2 },
   gym: { center: [3500.76, -31.9, -356.27], radius: 2 },
-  hood: { center: [3624.4, -32.8, -373.7], radius: 1.6 },
+  hood: { center: [3619.6, -32.8, -378.3], radius: 1.6 },
   verge: { center: [3650, -36, -452], radius: 12 },
   lot: { center: truckAt, radius: 24 },
-  block: { center: [3255, -32.6, -231], radius: 8 },
+  block: { center: on(575).at, radius: 8 },
   camp: { center: [2906, -30.3, -262], radius: 12 },
   house: { center: [3319, -32.8, -262], radius: 14 },
-  family: { center: [3146, -32.15, -176], radius: 3 },
+  family: { center: on(FAMILY, 4.4).at, radius: 3 },
   jam: { center: [2784, -31.8, -367], radius: 24 },
   shop: { center: [2737, -31.6, -374], radius: 12 },
   underpass: { center: [2660, -32.3, -410], radius: 12 },

@@ -5,6 +5,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "arba"))
+import ways  # noqa: E402
 from block import Block, plain, snap  # noqa: E402
 
 ring = snap(plain((29.9, 23.6, 20.8, 10.8)))  # The city drew this block without its bays
@@ -24,4 +25,4 @@ def carports():
         b.mark("Outside", f"Carport {i + 1} of building {b.info['name'][-1]}, middle", (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, b.ground((a[0] + c[0]) / 2, (a[1] + c[1]) / 2), "open roof on steel posts")
 
 
-b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps, b.furnish, carports, b.finish)
+b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps, b.furnish, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.dress_ways(b), carports, b.finish)

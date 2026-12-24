@@ -12,6 +12,13 @@ const last: Record<string, Record<string, number>> = {
   strahan: { prison: 6 },
   courthouse: { trial: 10, awning: 10, banners: 10, market: 10, braziers: 10, barricades: 10 },
   'square-east': { forge: 10 },
+  // Only in the mission that asks for it.
+  'landmark-rec': { cavalry: 0 },
+  'quad-nueces': { occupied: 12 },
+  'quad-academic': { occupied: 12 },
+  'quad-brazos': { occupied: 12 },
+  // The morning after the last night. Mission 16 shows it.
+  'old-main': { after: 0 },
 };
 
 export function initialSets(index: CityIndex, mission: string) {
@@ -20,7 +27,7 @@ export function initialSets(index: CityIndex, mission: string) {
   for (const [slug, groups] of Object.entries(index.sets ?? {})) {
     const sets = (result[slug] = {} as Record<string, boolean>);
     for (const name of Object.keys(groups))
-      sets[name] = !chapter || Number(chapter[1]) <= (last[slug]?.[name] ?? Infinity);
+      sets[name] = !chapter || Number(chapter[1]) <= (last[slug]?.[name] ?? (name === 'occupied' ? 0 : Infinity)); // Most of the campus is held by the army in one mission only, which shows it.
   }
   return result;
 }

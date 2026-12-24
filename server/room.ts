@@ -1,22 +1,32 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { CHARACTERS, MAX_PLAYERS, TICK_RATE } from '../src/shared/constants.ts';
+import { CHARACTERS, MAX_PLAYERS, MOST_MISSED, TICK_RATE } from '../src/shared/constants.ts';
 import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
 import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
 import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
 import { isMissionId, parseText, RateLimit } from './guard.ts';
 import { eventSize, eventWorth, Interest } from './interest.ts';
 import { LagHistory } from './lag.ts';
+import { inOtherHands } from '../src/shared/movement.ts';
+import { habitsTold } from '../src/shared/habits.ts';
+import { onRoomClock } from './room-clock.ts';
 import type { HostedSim, SimFactory } from './sim-contract.ts';
 
-/** Payload plus 44 bytes of TCP, IP and WebSocket framing per packet stays under 40 KB/s. */
-const BYTES_PER_TICK = 38_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 24_000, MAX_PACKET = 6_000;
+/** Payload plus 44 bytes of TCP, IP and WebSocket framing per packet stays under 40 KB/s, also over the five seconds after a quiet time. */
+const BYTES_PER_TICK = 37_000 / TICK_RATE, OVERHEAD = 44, SAVED_BYTES = 14_000, MAX_PACKET = 6_000;
 /** A dropped player's body waits this long for them. */
 const HOLD_SECONDS = 120;
 /** After this long, a new player may take their place in a full room. */
 const SPARE_SECONDS = 10;
-/** Repeat the last input this long when none arrive, then stand still. */
-const COAST_TICKS = 12;
-const QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
+/** When no input arrives, a player waits this long for it, and what comes late is played step by step. After that he stands still. */
+const WAIT_TICKS = 30;
+/** His friends see him go on for this long. Further than that nobody can guess. */
+const GO_ON_TICKS = 15;
+/** One input is kept back for the next small delay, once there has been one. */
+const CUSHION = 1, QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
+/** A machine that stands still for longer than this many ms does not make up for it. The steps of the players still count, see MOST_MISSED. */
+const LONG_PAUSE = 250;
+/** Steps beyond one for each tick: some for a clock that runs fast, and no more, or somebody could run at double speed. */
+const SPARE_STEPS = 10, SPARE_PER_TICK = 1 / 30;
 const MAX_WAITING_EVENTS = 3000, COSMETIC_TICKS = 10;
 const EDGES = Button.fire | Button.jump | Button.reload | Button.melee | Button.use | Button.throwItem | Button.swapShoulder | Button.dive;
 const STILL: Omit<TimedInput, 'seq' | 'yaw' | 'pitch' | 'weaponSlot' | 'view'> = { moveX: 0, moveY: 0, buttons: 0 };
@@ -48,11 +58,14 @@ interface Slot {
   queue: TimedInput[];
   last: TimedInput;
   lastSeq: number;
-  /** Ticks we ran on repeated input. That many late frames are folded together, so the player ends where they predicted. */
+  /** Ticks he has waited for input. So many late steps he may still take at once, and then he is where his own screen has long had him. */
   owed: number;
+  spare: number;
   idle: number;
+  /** What the army remembers of him from the mission before. */
+  habits?: readonly number[];
 }
-export interface RoomStats { tick: number; players: number; connected: number; soldiers: number; tickMs: number; tickMaxMs: number; bytesPerPlayer: number }
+export interface RoomStats { tick: number; players: number; connected: number; soldiers: number; tickMs: number; tickMaxMs: number; bytesPerPlayer: number; /** See Room.uneven. */ uneven: Room['uneven'] }
 
 const sameToken = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 
@@ -77,12 +90,16 @@ export class Room {
   private missions: ReadonlySet<string> | null;
   private out: Outbox;
   private now: () => number;
+  private newSeed: () => number;
+  /** Ticks played since the room opened, how many of them somebody spent waiting for his line, inputs that were never played, and inputs that never came. */
+  readonly uneven = { played: 0, waited: 0, dropped: 0, lost: 0 };
   private stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: 0 };
 
-  constructor(options: { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number }) {
+  constructor(options: { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number; seed?: () => number }) {
     this.code = options.code; this.mission = options.mission; this.difficulty = options.difficulty; this.createSim = options.createSim; this.out = options.out;
     this.missions = options.missions ?? null;
     this.now = options.now ?? (() => performance.now());
+    this.newSeed = options.seed ?? (() => randomBytes(4).readUInt32LE() >>> 1);
     this.emptySince = this.now();
   }
 
@@ -112,12 +129,12 @@ export class Room {
     const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
     const slot: Slot = {
       id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
-      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, idle: 0,
+      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, spare: SPARE_STEPS, idle: 0, habits: hello.habits,
     };
     this.slots[id] = slot;
     this.connect(slot, connection);
     if (this.sim && !this.starting) {
-      this.sim.join({ id, character, name: slot.name });
+      this.sim.join({ id, character, name: slot.name, habits: slot.habits });
       this.welcome(slot);
     } else await this.restart();
     this.roster();
@@ -160,10 +177,28 @@ export class Room {
     for (const frame of packet.frames) {
       // A jump of more than a few minutes of play is not a real client.
       if (frame.seq <= slot.lastSeq || (slot.lastSeq >= 0 && frame.seq - slot.lastSeq > 20_000)) continue;
+      if (slot.lastSeq >= 0) this.uneven.lost += frame.seq - slot.lastSeq - 1;
       slot.lastSeq = frame.seq;
       slot.queue.push(frame);
     }
     if (slot.queue.length > 60) slot.queue.splice(0, slot.queue.length - 60);
+  }
+
+  private next = -1;
+  /**
+   * Every tick that is due. Says when the next one is. After a short pause it makes up for all of them. A long one is left out, but
+   * the players have played on at home: their steps from that time are theirs, or everybody who runs would be thrown back.
+   */
+  run(): number {
+    const now = this.now(), length = 1000 / TICK_RATE;
+    if (this.next < 0) this.next = now;
+    if (now - this.next > LONG_PAUSE) {
+      const missed = Math.min(MOST_MISSED, Math.floor((now - this.next) / length));
+      for (const slot of this.slots) if (slot?.link) slot.owed += missed;
+      this.next = now;
+    }
+    while (this.next <= now) { this.step(); this.next += length; }
+    return this.next;
   }
 
   /** One tick for everyone. */
@@ -174,18 +209,20 @@ export class Room {
     for (const slot of this.slots) {
       if (!slot) continue;
       if (!slot.link && now - slot.lostAt > HOLD_SECONDS * 1000) { this.remove(slot); continue; }
-      const frame = this.nextInput(slot);
+      const { frame, moves } = this.nextInput(slot);
       if (slot.link) this.lag.look(slot.id, frame.view, (slot.link.rtt / 1000) * TICK_RATE + 6);
       const { view: _, ...input } = frame;
-      sim.input(slot.id, input);
+      sim.input(slot.id, input, moves);
     }
     const result = sim.tick();
     // The sim's own clock goes back when a checkpoint is restored. Players need one that never does. It also reuses its
     // event objects, and ours may wait in a queue.
-    const snapshot = { ...result.snapshot, tick: ++this.tick }, events = structuredClone(result.events);
+    const snapshot = this.behind(onRoomClock(result.snapshot, ++this.tick)), events = structuredClone(result.events);
     this.latest = snapshot;
     this.lag.record(snapshot.tick, snapshot.soldiers);
     this.remember(events);
+    // Said at the end of a mission. The next one in this room begins with it.
+    for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) for (const slot of this.slots) if (slot) slot.habits = habitsTold(e.phase, slot.id) ?? slot.habits;
     this.frame.update(snapshot);
     if (events.some((e) => e.type === 'mission' && e.phase === 'restore')) {
       // Walls are standing again and the dead are back, so everyone starts from a clean picture.
@@ -197,11 +234,21 @@ export class Room {
     stat.ticks++; stat.total += ms; stat.max = Math.max(stat.max, ms);
   }
 
+  /** Says of everybody whose line is stuck for how many ticks, so that his friends see him go on instead of stopping dead. */
+  private behind(snapshot: Snapshot): Snapshot {
+    const waits = (id: number) => { const s = this.slots[id]; return s?.link && s.idle <= WAIT_TICKS ? Math.min(s.idle, GO_ON_TICKS) : 0; };
+    if (!snapshot.players.some((p) => waits(p.id))) return snapshot;
+    return {
+      ...snapshot, players: snapshot.players.map((p) => (p.vehicle === null && waits(p.id) && !inOtherHands(p) ? { ...p, behind: waits(p.id) } : p)),
+      vehicles: snapshot.vehicles.map((v) => (v.occupants.length && waits(v.occupants[0]) ? { ...v, behind: waits(v.occupants[0]) } : v)),
+    };
+  }
+
   stats(): RoomStats {
     const s = this.stat, now = this.now(), seconds = Math.max(0.001, (now - s.since) / 1000), connected = this.connected;
     const out = {
       tick: this.latest?.tick ?? 0, players: this.slots.filter(Boolean).length, connected, soldiers: this.latest?.soldiers.count ?? 0,
-      tickMs: s.ticks ? s.total / s.ticks : 0, tickMaxMs: s.max, bytesPerPlayer: connected ? s.bytes / seconds / connected : 0,
+      tickMs: s.ticks ? s.total / s.ticks : 0, tickMaxMs: s.max, bytesPerPlayer: connected ? s.bytes / seconds / connected : 0, uneven: { ...this.uneven },
     };
     this.stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: now };
     return out;
@@ -225,8 +272,8 @@ export class Room {
     try {
       do {
         this.startAgain = false;
-        this.seed = randomBytes(4).readUInt32LE() >>> 1;
-        const players = this.slots.filter((s) => s !== null).map(({ id, character, name }) => ({ id, character, name }));
+        this.seed = this.newSeed();
+        const players = this.slots.filter((s) => s !== null).map(({ id, character, name, habits }) => ({ id, character, name, habits }));
         const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, seed: this.seed, players });
         if (this.closed) return;
         this.sim = sim;
@@ -283,23 +330,40 @@ export class Room {
     this.drop(connection);
   }
 
-  private nextInput(slot: Slot): TimedInput {
-    const { queue } = slot;
+  /** What he does in this tick, and the steps he takes: usually one, none while his line is stuck, and several when it comes free. */
+  private nextInput(slot: Slot): { frame: TimedInput; moves: TimedInput[] } {
+    const { queue } = slot, { uneven } = this;
+    if (slot.link) uneven.played++;
+    slot.spare = Math.min(SPARE_STEPS, slot.spare + SPARE_PER_TICK);
     if (!queue.length) {
       slot.idle++;
-      if (slot.idle <= COAST_TICKS && slot.link) { slot.owed++; return slot.last; }
-      return (slot.last = { ...slot.last, ...STILL });
+      if (slot.idle <= WAIT_TICKS && slot.link) { slot.owed++; uneven.waited++; return { frame: slot.last, moves: [] }; }
+      // He stands where he was, so what comes later still begins in the right place.
+      slot.last = { ...slot.last, ...STILL };
+      if (slot.link) slot.owed = Math.min(MOST_MISSED, slot.owed + 1);
+      return { frame: slot.last, moves: [slot.last] };
     }
-    let folds = Math.min(slot.owed, queue.length - 1);
-    if (queue.length - folds > QUEUE_LIMIT) folds = queue.length - QUEUE_TARGET;
-    slot.owed = slot.idle = 0;
-    let frame = queue.shift()!;
-    for (; folds > 0; folds--) frame = fold(frame, queue.shift()!);
-    return (slot.last = frame);
+    const late = Math.min(slot.owed, Math.max(0, queue.length - 1 - CUSHION));
+    slot.owed -= late;
+    slot.idle = 0;
+    let extra = queue.length - late > QUEUE_LIMIT ? Math.min(Math.floor(slot.spare), queue.length - late - QUEUE_TARGET) : 0;
+    slot.spare -= extra;
+    const moves = queue.splice(0, 1 + late + extra);
+    // More than he has a right to. A machine that slept a while sends it all at once.
+    if (queue.length > QUEUE_LIMIT) { const lost = queue.splice(0, queue.length - QUEUE_TARGET); uneven.dropped += lost.length; moves.push(lost.reduce(fold)); }
+    slot.last = moves.reduce(fold);
+    return { frame: slot.last, moves };
   }
 
   private remember(events: SimEvent[]) {
     for (const e of events) {
+      if (e.type === 'walls') {
+        const known = this.broken.get(e.building) ?? new Set();
+        for (const p of e.back) known.delete(p);
+        for (const p of e.gone) known.add(p);
+        this.broken.set(e.building, known);
+        continue;
+      }
       if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
       let panels = this.broken.get(e.building);
       if (!panels) this.broken.set(e.building, (panels = new Set()));
@@ -344,7 +408,7 @@ export class Room {
   }
 }
 
-/** Two frames in one tick: newest movement, and no button press or shot direction lost. */
+/** Two frames in one tick, for hands and weapons: the newest, and no button press or shot direction lost. */
 function fold(a: TimedInput, b: TimedInput): TimedInput {
   const pressed = a.buttons & EDGES;
   const shot = a.buttons & Button.fire && !(b.buttons & Button.fire);

@@ -72,7 +72,8 @@ test('an officer falls: all look, then most run for eight to twelve seconds, som
 });
 
 test('a beaten man hides out of sight and comes back', () => {
-  const g = crowd('pilgrims', 6, 'sergeant', [building(wall([-9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }), wall([9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }))] as never),
+  // Men without a contingent: pilgrims pray instead, see manner.test.ts.
+  const g = crowd(undefined, 6, 'sergeant', [building(wall([-9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }), wall([9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }))] as never),
     a = g.s.army,
     v = a.view,
     p = g.s.players[0];
@@ -166,7 +167,8 @@ test('bodies stop somebody in their direction only, the same on client and host'
   g.tick();
   f.moveY = 1;
   f.buttons = B.sprint;
-  let moved = 0;
+  let moved = 0,
+    pressed = 0;
   for (let t = 0; t < 20; t++) {
     p.health = 100;
     const next = stepMovement(p, f),
@@ -174,10 +176,11 @@ test('bodies stop somebody in their direction only, the same on client and host'
     g.tick();
     assert.deepEqual(p.position, next.position);
     moved = Math.max(moved, z - p.position[2]);
+    if (p.crush && crowdLeaves(p.crush, 0, -1) < 0.6) pressed++;
   }
-  assert.ok(p.crush, 'pressed');
-  assert.ok(-p.position[2] < 1.2, `${-p.position[2]} m through three knights`);
-  assert.ok(crowdLeaves(p.crush!, 0, -1) < 0.2, 'forwards');
+  assert.ok(pressed > 3, 'pressed');
+  // They hold him up, and then they give way.
+  assert.ok(-p.position[2] < 3.2, `${-p.position[2]} m through three knights`);
 });
 
 function sentry(distance: number, frame: object, hour = 12, yaw = Math.PI) {

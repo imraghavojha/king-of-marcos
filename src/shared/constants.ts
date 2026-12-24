@@ -17,6 +17,8 @@ export const UNITS = [
 export const ANIMS = [
   'idle', 'walk', 'run', 'brace', 'shieldWall', 'attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw',
   'stagger', 'knockdown', 'getUp', 'kneel', 'flee', 'climb', 'carry', 'operate', 'mounted', 'mountedCharge', 'death', 'cheer',
+  // The first second after something terrible, and men who watch the roofs.
+  'flinch', 'pray', 'shout', 'shove', 'grab', 'cower', 'spot', 'point',
 ] as const;
 
 export const WEAPONS = [
@@ -34,3 +36,5 @@ export const SURFACES = [
 ] as const;
 
 export const WEATHERS = ['clear', 'overcast', 'rain', 'storm', 'fog', 'lightSnow', 'mist', 'sunrise'] as const;
+/** Online: so many steps of a player whose line was stuck still count when they arrive. The room keeps them, and the ground he stands on waits for him. */
+export const MOST_MISSED = 60;

@@ -30,6 +30,7 @@ function water(ctx, list) {
   material.normalNode = n.transformDirection(TSL.cameraViewMatrix);
   const view = cameraPosition.sub(positionWorld).normalize(), grazing = float(1).sub(view.dot(n).abs()).pow(3);
   material.colorNode = mix(color(0x1fb3bd), color(0x0f8a9c), grazing);
+  material.userData.lean = { color: 0x169cab, opacity: 0.72 };
   material.opacityNode = mix(float(0.42), float(0.9), grazing);
   material.emissiveNode = nits(color(0x39d6df), lit.mul(5));
   for (const w of list) {
@@ -95,7 +96,7 @@ export async function install(ctx, city) {
       const [ox, oy, oz] = p.site.origin, dx = eye.x - ox, dz = eye.z - oz, c = Math.cos(p.site.yaw), q = Math.sin(p.site.yaw), u = dx * c - dz * q, v = -dx * q - dz * c, h = eye.y - oy;
       const zone = Object.entries(p.site.zones ?? {}).find(([, [a, b, d, e, f, g]]) => u > a && u < d && v > b && v < e && h > f && h < g)?.[0];
       p.site.lights.forEach((l, i) => {
-        const [x, y, z] = l.position, power = (l.grid ? lamps : small) && !p.broken.has(l.panel), away = Math.hypot(x - eye.x, z - eye.z);
+        const [x, y, z] = l.position, power = (l.battery ? 1 : l.grid ? lamps : small) && !p.broken.has(l.panel), away = Math.hypot(x - eye.x, z - eye.z);
         if (l.face && !!l.lit !== !!power) { l.lit = power; shine(p, l, power); }
         // Lamps cast no shadows, so inside a flat only its own count, and outside it only when close.
         if (power && away < (l.far ?? REACH) && (l.far || Math.abs(y - eye.y) < 4.2) && (l.far || (zone ? l.zone === zone : !l.zone || away < 9))) want.push({ p, l, i, away });
@@ -121,9 +122,15 @@ export async function install(ctx, city) {
     mix(); choose();
   }
   change(mode);
+  let beat = 0; const asked = new THREE.Vector3(1e9, 0, 0);
   return {
     change, props, setPower: (on) => change(on ? 'on' : 'off'),
-    update(dt) { clock += dt; if (clock > 0.25) { clock = 0; mix(); } choose(); props.update(dt); },
+    update(dt) {
+      clock += dt; if (clock > 0.25) { clock = 0; mix(); }
+      // Which rooms and lamps are in reach changes slowly. Asked every frame it cost a small laptop a thirtieth of its processor.
+      if (++beat % 4 && props.settled && ctx.camera.position.distanceToSquared(asked) < 0.25) return;
+      asked.copy(ctx.camera.position); choose(); props.update(dt);
+    },
     events(events) {
       for (const e of events) {
         const p = (e.type === 'panelBreak' || e.type === 'collapse') && places.find((q) => q.id === e.building);

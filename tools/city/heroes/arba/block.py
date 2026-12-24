@@ -71,6 +71,11 @@ def plain(outer, towers=5.0, bays=(-15.7, 15.7), ends=(-5.7, 5.7), step=0.55):
     return ring
 
 
+def x_sign(n):
+    """Which long side a wall with this outward normal belongs to."""
+    return -1 if n[1] < 0 else 1
+
+
 class Block(Place):
     def __init__(self, folder, ring, levels=4, rows=2, halls=((3.4, 10.05), (-9.74, -3.27)), flats=None, cuts=None, wells=True):
         super().__init__(folder)
@@ -212,8 +217,8 @@ class Block(Place):
             mid = (lo + hi) / 2
             x, y = a[0] + u[0] * mid, a[1] + u[1] * mid
             if hall and hall[0] < x < hall[1]:
-                n2 = 2
-                what = "arch" if s == 0 else "open"
+                n2 = 1 if s == 0 and x_sign(n) in self.mouths else 2
+                what = "mouth" if n2 == 1 else "arch" if s == 0 else "open"
             elif not horizontal and 8.5 < abs(y) < COR and hi - lo < 2.9 and abs(x) < 26:
                 n2, what = 1, "exit" if s == 0 else "end"
             else:
@@ -236,7 +241,7 @@ class Block(Place):
         L = math.dist(a, b)
         band = (s + 1 == stone) and L > 0.05
         hole = {"window": (-0.5, 0.82, 0.5, 2.36), "closed": (-0.42, 0.95, 0.42, 2.25), "square": (-0.36, 1.45, 0.36, 2.15), "patio": (-1.1, 0.0, 1.1, 2.15),
-                "slider": (-1.15, 0.0, 1.15, 2.3), "end": (-0.7, 0.75, 0.7, 2.4), "exit": (-0.65, 0.0, 0.65, 2.3), "arch": (-L / 2 + 0.22, 0.0, L / 2 - 0.22, 2.62),
+                "slider": (-1.15, 0.0, 1.15, 2.3), "end": (-0.7, 0.75, 0.7, 2.4), "exit": (-0.65, 0.0, 0.65, 2.3), "arch": (-L / 2 + 0.22, 0.0, L / 2 - 0.22, 2.62), "mouth": (-L / 2 + 0.12, 0.0, L / 2 - 0.12, 2.9),
                 "open": (-L / 2 + 0.22, 0.0, L / 2 - 0.22, 2.62)}.get(want)
         if hole:
             hole = (hole[0], hole[1] + z0, hole[2], hole[3] + z0)
@@ -510,6 +515,39 @@ class Block(Place):
                         ns = ",".join(k for k in self.panels if k.startswith(f"w{e}.{s - 1}.") and not k[-1].isalpha()) if s else None
                         tile(f"b{s}.{e}", r[0], y0, r[1], y1, **({"supports": ns} if ns else {}))
 
+    mouths = ()  # sides whose passage opens in one 6.4 m wide mouth instead of two arches: -1 north, 1 south
+    garden_lamp = ""  # "west" or "east": a wall lamp over that garden door
+    garden_beds = None
+    garden_trees = ((-4.4, -3.6), (-4.4, 3.6), (4.4, -3.6), (4.4, 3.6))
+
+    def garden_door(self, name):
+        """Two glazed leaves, thrown open against the wall outside. Nobody runs into them."""
+        p = self.panels[name]
+        c, turn, m = p["centre"], p["obj"].turn, M()
+        ux, uy = math.cos(turn), math.sin(turn)
+        nx, ny = -uy, ux
+        for s in (-1, 1):
+            hx, hy = c.x + ux * s * 1.04 + nx * 0.13, c.y + uy * s * 1.04 + ny * 0.13
+            m.place(hx, hy, 0.02, turn + math.radians(14 if s > 0 else 166 - 6))
+            for a, b, z0, z1 in ((0, 0.09, 0, 2.28), (0.87, 0.96, 0, 2.28), (0.09, 0.87, 0, 0.24), (0.09, 0.87, 2.16, 2.28), (0.09, 0.87, 1.02, 1.08)):
+                m.box((a, -0.022, z0), (b, 0.022, z1), "paint#4c5a5e@0.2")
+            m.box((0.09, -0.004, 0.24), (0.87, 0.004, 2.16), "paint#2a3236@0")
+            m.box((0.80, -0.06, 0.98), (0.84, 0.06, 1.16), "steel#8d8a84")
+        m.place(0, 0, 0, 0)
+        self.attach(name + " leaves", m, name, inside=False)
+
+    def wall_lamp(self, name):
+        """A caged lamp over a garden door. It runs on a battery: after the power cut it is the one warm light of the court."""
+        p = self.panels[name]
+        c, turn = p["centre"], p["obj"].turn
+        nx, ny = -math.sin(turn), math.cos(turn)
+        m = M().place(c.x + nx * 0.11, c.y + ny * 0.11, 0, turn)
+        m.box((-0.09, 0, 2.86), (0.09, 0.05, 3.12), "paint#2b2b2c")
+        m.box((-0.03, 0.05, 3.04), (0.03, 0.30, 3.08), "paint#2b2b2c")
+        m.rod((0, 0.27, 2.98), (0, 0.27, 3.06), 0.15, "paint#2b2b2c", 14, 0.05)
+        self.attach(name + " lamp", m, name, inside=False)
+        self.lamp(c.x + nx * 0.38, c.y + ny * 0.38, 2.94, 9000, 0xffb066, 20, name, False, direction=(nx * 0.45, ny * 0.45, -0.85), angle=1.2, softness=0.7, far=60, shadow=True, battery=True, face=[0.14, 0.03])
+
     def well(self):
         """Walls round the open middle, with a window to every bay and a way out at the bottom."""
         x0, y0, x1, y1 = WELL
@@ -525,7 +563,7 @@ class Block(Place):
                     A, B = tuple(a[j] + (b[j] - a[j]) * p for j in (0, 1)), tuple(a[j] + (b[j] - a[j]) * q for j in (0, 1))
                     z0, z1 = s * PITCH, (s + 1) * PITCH
                     door = s == 0 and k == 2 and L < 17
-                    hole = (-0.75, 0, 0.75, 2.3) if door else (-0.85, z0 + 0.8, 0.85, z0 + 2.45)
+                    hole = (-1.0, 0, 1.0, 2.35) if door else (-0.85, z0 + 0.8, 0.85, z0 + 2.45)
                     mid = ((self.base if s == 0 else z0) + z1) / 2
 
                     def trim(m, w, h, t, hole=hole, door=door, s=s, mid=mid):
@@ -535,20 +573,26 @@ class Block(Place):
                     name = f"y{i}.{s}.{k}"
                     self.wall_panel(name, A, B, self.base if s == 0 else z0, z1, s, STONE if s == 0 else SAGE, HALL, 0.2, hole, "wall", "studStone" if s == 0 else "studSiding", trim, need=0.34)
                     if not door:
-                        self.fill_panel(name + "g", name, "pair")
+                        self.fill_panel(name + "g", name, "pair", glass=False)  # behind the usual pane lies a painted room; here one looks into the real corridor
                     else:
+                        self.garden_door(name)
                         self.mark("Building", f"Garden door {'east' if a[0] > 0 else 'west'}", A[0] + (B[0] - A[0]) / 2, A[1] + (B[1] - A[1]) / 2, 0)
         import random
         import grounds
-        m, rnd = M(), random.Random(self.info["slug"])
-        for k in range(14):
-            x, y = rnd.uniform(-7.8, 7.8), rnd.uniform(-6.6, 6.6)
-            if abs(y) > 1.4 and abs(x) > 1.0:
-                grounds.bush(m, x, y, self.ground(x, y), rnd.uniform(0.35, 0.7), rnd.choice(["carpet#43542f", "carpet#566a3c", "carpet#6f7446"]), 7, k)
-        for x in (-4.4, 4.4):
-            for y in (-3.6, 3.6):
-                grounds.myrtle(m, x, y, self.ground(x, y), int(x * y), 1.7)
-        self.attach("garden", m, "y1.0.0", inside=False)
+        if self.garden_lamp:
+            self.wall_lamp("y1.0.2" if self.garden_lamp == "east" else "y0.0.2")
+        # Which plants stand here. The vegetation draws them: tools/models/vegetation/planted.mjs reads plants.json.
+        bed, grow = grounds.bed(self), random.Random(self.info["slug"] + "garden")
+        for x, y, kinds in self.garden_beds or ((-6.7, 5.5, ("yaupon", "yaupon", "nandina", "box")), (6.6, -5.4, ("yaupon", "box", "box", "nandina", "yaupon")), (6.8, 4.6, ("nandina", "nandina", "box")), (-6.6, -4.9, ("box", "yaupon", "nandina"))):
+            for i, kind in enumerate(kinds):
+                a = i * 2.4 + grow.uniform(-0.4, 0.4)
+                px, py = x + 0.62 * math.sqrt(i) * math.cos(a), y + 0.62 * math.sqrt(i) * math.sin(a)
+                px, py = max(-7.6, min(7.6, px)), max(-6.4, min(6.4, py))
+                bed.put(kind, px, py, self.ground(px, py), size=grow.uniform(0.75, 1.1))
+            bed.put("drift", x, y - 0.5 * (1 if y > 0 else -1), self.ground(x, y))
+        for x, y in self.garden_trees:
+            bed.put("myrtle", x, y, self.ground(x, y), size=1.7)
+        bed.save(self.folder)
 
     def corridors(self, skip=()):
         """Corridor walls with a door to every flat, then the walls between flats."""
@@ -580,7 +624,7 @@ class Block(Place):
                         x = p["centre"].x + (p["obj"]["opening"][0] + p["obj"]["opening"][2]) / 2
                         k = next(i for i, f in enumerate(flats) if f[0][0] <= x <= f[0][1])
                         if (s, sign, k) not in self.open:
-                            self.fill_panel(name + "d", name, "door", leaf="paint#4c5a5e", inside=1)
+                            self.fill_panel(name + "d", name, "door", leaf="paint#4c5a5e", inside=1, slim=True)
                 # Between flats
                 for f in flats:
                     x = f[0][0]
@@ -797,7 +841,7 @@ class Block(Place):
                 m.box((x - 0.57, y - 0.12, z - 0.062), (x + 0.57, y + 0.12, z - 0.05), "paint#f2efe6")
                 over = next(r[5] for r in self.rects if r[0] == s + 1 and r[1] <= x <= r[3] and r[2] <= y <= r[4])
                 self.attach(f"lampc{s}.{i}", m, over)
-                self.lamp(x, y, z - 0.12, 1250 if i % 2 else 420, 0xfff4e4, 6.0, over, i % 2 == 1, direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
+                self.lamp(x, y, z - 0.12, 1250 if i % 2 else 420, 0xfff4e4, 6.0, over, i % 2 == 1, **({"flicker": 0.55} if (s * 7 + i) % 22 == 4 else {}), direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
 
     def finish(self):
         import json

@@ -75,15 +75,54 @@ export function hush(ctx: MissionContext, seconds: number) {
   ctx.counters.hush = ctx.tick + seconds * 30;
 }
 
+/**
+ * What everybody can see of it without being told: torches that go up in the stand, one more for every bit of it
+ * (stage/bowl), what is thrown, the king, and drums that take up the rhythm of the blows.
+ */
+function opinion(ctx: MissionContext) {
+  const c = ctx.counters;
+  let sum = 0;
+  for (let k = 0; k < 7; k++) {
+    const f = favour(ctx, k),
+      step = Math.floor(f / 6);
+    sum += f;
+    if (c['step/' + k] === step) continue;
+    // They have liked something. It rains bread and small money from that side.
+    if (step > (c['most/' + k] ?? 0) && step % 3 === 0) {
+      c['most/' + k] = step;
+      if (since(ctx, 'coins') < 0 || since(ctx, 'coins') > 4) {
+        c.coins = ctx.tick;
+        ctx.act({ signal: 'crowd/coins' });
+      }
+    }
+    c['step/' + k] = step;
+    if (!c['fled/' + k]) mood(ctx, k, c['mood/' + k] ?? 0);
+    if (f >= 14 && since(ctx, 'field') > 40 && mark(ctx, 'said/torches')) ctx.act(lines.torches);
+    if (f >= WON && mark(ctx, 'said/feet')) ctx.act(lines.feet);
+  }
+  const love = Math.round(sum / 7);
+  if (c.love !== love) {
+    c.love = love;
+    ctx.act({ moveProp: 'love', at: [love, 0, 0] });
+  }
+  // The drummers are bored as well. From the first liking on they strike when the players do.
+  if (love < 8 || ctx.tick < (c.beat ?? 0)) return;
+  const { events } = host(ctx);
+  if (!events.some((e) => e.type === 'soldierHit' || e.type === 'soldierDeath')) return;
+  c.beat = ctx.tick + 9;
+  ctx.act({ signal: 'bed/drum/ring' });
+}
+
 /** Sits a block down or stands it up. Written only on a change, because each order walks the whole army. */
 function posture(ctx: MissionContext) {
   const c = ctx.counters,
     quiet = (c.hush ?? 0) > ctx.tick;
+  opinion(ctx);
   for (let k = 0; k < 7; k++) {
     if (c['fled/' + k]) continue;
     const up = (c['up/' + k] ?? 0) > ctx.tick,
       f = favour(ctx, k);
-    const level = quiet ? 0 : up || f >= WON ? 2 : f > -14 ? 1 : 0;
+    const level = quiet ? 0 : up || f >= WON ? 2 : f >= 14 ? 1 : 0;
     // A change needs a moment, so that a stand does not flicker.
     const show = !level && f < -14 && !quiet ? 4 : level;
     if (c['mood/' + k] === show || ctx.tick < (c['moodAt/' + k] ?? 0)) continue;
@@ -93,7 +132,7 @@ function posture(ctx: MissionContext) {
   }
 }
 /** 0 sits, 1 half of them stand, 2 all of them, 3 leaves, 4 has folded its arms. The number travels as a place. */
-const mood = (ctx: MissionContext, k: number, level: number) => ctx.act({ moveProp: 'mood' + k, at: [level, 0, 0] });
+const mood = (ctx: MissionContext, k: number, level: number) => ctx.act({ moveProp: 'mood' + k, at: [level, Math.round(favour(ctx, k)), 0] });
 
 /** Open ground inside the ring, as near as possible to a place. Never in a cart, on a fence or in a fire. */
 export function clear(ctx: MissionContext, x: number, z: number): Vec3 {
@@ -128,6 +167,8 @@ function throwing(ctx: MissionContext) {
   const c = ctx.counters,
     p = ctx.players.find((q) => q.health > 0 && local(q.position)[0] < 38);
   if (!p) return;
+  // Not while the herald is still saying who they are.
+  if (since(ctx, 'field') < 28) return;
   const [x, , z] = local(p.position);
   GIFTS.forEach(({ at, block, reward }, i) => {
     if (c['gift/' + i]) {
@@ -162,6 +203,8 @@ function deeds(ctx: MissionContext) {
       c.busy = ctx.tick;
     } else if (e.type === 'soldierHit') c.busy = ctx.tick;
     else if (e.type === 'playerHurt') {
+      // Whoever is being hit is not standing about.
+      c.busy = ctx.tick;
       const p = ctx.players.find((q) => q.id === e.player);
       // Still standing with that much blood on you is worth a great deal to people who walked here barefoot.
       if (p && p.health > 0 && p.health < 40 && (since(ctx, 'bled') < 0 || since(ctx, 'bled') > 12) && (c.bleeds = (c.bleeds ?? 0) + 1) < 5) {

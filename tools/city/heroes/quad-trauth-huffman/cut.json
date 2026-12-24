@@ -1,0 +1,17 @@
+{
+ "why": "The stairs, allowed on 24 December 2026: in the west wing from the waiting hall to the drill hall, and from the bunks over the arch down to the count. And a door in the partition between the stair and the drill hall.",
+ "hidden": [26.5, -23.4, 54.5, 13.5],
+ "panels": {
+  "W.f1.24": {"hole": [38.5, -8.2, 41.7, -4.95]},
+  "W.f1.31": {"hole": [38.5, -4.95, 41.7, -3.0]},
+  "W.f2.24": {"hole": [38.5, -8.2, 41.7, -4.95]},
+  "W.f2.31": {"hole": [38.5, -4.95, 41.7, -3.0]},
+  "W.f3.24": {"hole": [38.5, -8.2, 41.7, -4.95]},
+  "W.f3.31": {"hole": [38.5, -4.95, 41.7, -3.0]},
+  "U.f1.4": {"hole": [11.9, 3.9, 13.1, 7.3]},
+  "u2.w.6": {"opening": [-0.5, -2.0, 0.5, 0.15]}
+ },
+ "carried": {
+  "cards": {"on": "U.f1.4,U.f1.5", "need": 0.5}
+ }
+}

@@ -5,7 +5,7 @@ import { host, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 
 /** The stage has its own directions: u runs across it, v runs from the back wall (negative) to the seats. */
-const TURN = 0.145;
+export const TURN = 0.145;
 export const [X, STAGE, Z] = areas.lectern.center;
 export const stagePoint = (u: number, v: number, up = 0): Vec3 => [X + u * Math.cos(TURN) + v * Math.sin(TURN), STAGE + up, Z - u * Math.sin(TURN) + v * Math.cos(TURN)];
 export const across = (x: number, z: number): [u: number, v: number] => [(x - X) * Math.cos(TURN) - (z - Z) * Math.sin(TURN), (x - X) * Math.sin(TURN) + (z - Z) * Math.cos(TURN)];
@@ -15,6 +15,8 @@ function onStage(c: MissionContext, visit: (x: number, z: number, hit: (men: num
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i] && Math.abs(v.y[i] - STAGE) < 1.4) visit(v.x[i], v.z[i], (men, _, push) => wound(g, i, men, push, 'crush'));
   for (const p of g.s.players) if (p.health > 0 && Math.abs(p.position[1] - STAGE) < 1.4) visit(p.position[0], p.position[2], (_, party, push) => {
+    // Scenery bruises the people in it. It does not finish them off: see the last quarter.
+    party = Math.min(party, Math.max(0, p.health - 25));
     if (party) hurt(g, p, party, [p.position[0] - push[0], STAGE + 1, p.position[2] - push[2]]);
     p.velocity[0] += push[0]; p.velocity[2] += push[2];
   });
@@ -24,7 +26,7 @@ function onStage(c: MissionContext, visit: (x: number, z: number, hit: (men: num
  * The painted bridge hangs from the grid in the left wing. Let go and it swings across the back of the stage and up into
  * the other wing. It is only low enough to hit anyone in the middle third.
  */
-export const SWING = { seconds: 1.7, reach: 5.6, lane: -2.4, low: 2.3, reset: 6 };
+export const SWING = { seconds: 1.7, reach: 5.6, lane: -2.4, low: 2.3, reset: 3 };
 export const swingAt = (t: number) => -SWING.reach * Math.cos((Math.PI * Math.min(Math.max(t, 0), SWING.seconds)) / SWING.seconds);
 export const swingHeight = (u: number) => 0.35 + 3 * (u / SWING.reach) ** 2;
 /** Returns true on the tick it goes through the point `aim`, for whoever is riding there. */
@@ -39,16 +41,16 @@ export function swing(c: MissionContext, aim?: number): boolean {
 }
 
 /** The turntable run up to full speed. It throws whoever is standing on it. */
-export const SPIN = { seconds: 5, radius: 2.55, reset: 5 };
+export const SPIN = { seconds: 5, radius: 2.55, reset: 3 };
 export function spin(c: MissionContext) {
   const t = since(c, 'rig/deck');
   if (t < 0.5 || t > SPIN.seconds || c.tick % 9) return;
   onStage(c, (x, z, hit) => { const dx = x - X, dz = z - Z, d = Math.hypot(dx, dz); if (d < SPIN.radius) hit(62, 5, [(dx / (d || 1)) * 7, 2, (dz / (d || 1)) * 7]); });
 }
 
-/** A stage weight on its way down. `call` hangs it over the light, and it lands after `warning` seconds. */
-export function call(c: MissionContext) {
-  const m = c.counters, at: Vec3 = [m['spot/x'], STAGE + 0.05, m['spot/z']];
+/** A stage weight on its way down. `call` hangs it over a place, and it lands after `warning` seconds. */
+export function call(c: MissionContext, [x, , z]: Vec3 = stagePoint(-2.6, 2.2)) {
+  const m = c.counters, at: Vec3 = [x, STAGE + 0.05, z];
   m['weight/call'] = c.tick; m['weight/x'] = at[0]; m['weight/z'] = at[2];
   c.act({ moveProp: 'weight', at });
   c.act({ setProp: 'weight', active: true });
@@ -66,25 +68,16 @@ export function land(c: MissionContext, warning: number, blast: number, men: num
   return [x, z];
 }
 
-/** Moves the follow spot toward a point and returns how far off it still is. */
-export function follow(c: MissionContext, to: { x: number; z: number }, speed: number): number {
-  const m = c.counters;
-  if (m['spot/x'] === undefined) { m['spot/x'] = areas.wingL.center[0]; m['spot/z'] = areas.wingL.center[2]; }
-  const dx = to.x - m['spot/x'], dz = to.z - m['spot/z'], d = Math.hypot(dx, dz), step = Math.min(d, speed / 30);
-  if (d > 0.01) { m['spot/x'] += (dx / d) * step; m['spot/z'] += (dz / d) * step; }
-  c.act({ moveProp: 'spot', at: [m['spot/x'], STAGE + 0.05, m['spot/z']] });
-  if (!c.prop('spot')?.active) c.act({ setProp: 'spot', active: true });
-  return d;
+/** Living men of the army who stand within `radius` of a place on the stage. */
+export function men(c: MissionContext, [x, , z]: Vec3, radius: number) {
+  const a = host(c).s.army, v = a.view;
+  let n = 0;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i] && Math.abs(v.y[i] - STAGE) < 1.4 && Math.hypot(v.x[i] - x, v.z[i] - z) < radius) n++;
+  return n;
 }
-/** The player on stage that the light already favours. */
-export function lit(c: MissionContext) {
-  const m = c.counters;
-  let who: { x: number; z: number } | undefined, best = Infinity;
-  for (const p of c.players) {
-    const [x, y, z] = p.position, d = Math.hypot(x - (m['spot/x'] ?? X), z - (m['spot/z'] ?? Z));
-    if (p.health > 0 && y > STAGE - 0.7 && y < STAGE + 2 && Math.hypot(x - X, z - Z) < 9 && d < best) { best = d; who = { x, z }; }
-  }
-  return who;
+/** Anybody at all there: him, his men, or one of the party. */
+export function onIt(c: MissionContext, at: Vec3, radius: number) {
+  const a = host(c).s.army, v = a.view, near = (x: number, y: number, z: number) => Math.abs(y - STAGE) < 1.4 && Math.hypot(x - at[0], z - at[2]) < radius;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && near(v.x[i], v.y[i], v.z[i])) return true;
+  return c.players.some((p) => p.health > 0 && near(...p.position));
 }
-/** Where the light wanders with nobody to follow. */
-export const wander = (c: MissionContext) => ({ x: X + Math.sin(c.tick / 43) * 4.5, z: Z + Math.cos(c.tick / 60) * 2 });

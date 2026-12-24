@@ -15,9 +15,6 @@ def enc(x, kbps, app='audio'):
     if not os.path.exists(f):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'libopus', '-b:a', f'{kbps}k', '-vbr', 'on', '-application', app, '-map_metadata', '-1', '-fflags', '+bitexact', '-f', 'ogg', f + '.tmp'], input=raw, check=True); os.replace(f + '.tmp', f)
     return open(f, 'rb').read()
-def tidy(x, lead=True):
-    """Cut dead air before the first sound and after the last."""
-    m = np.abs(mono(x)); e = follow(m, .001, .03); pk = e.max() + 1e-9; on = np.nonzero(e > pk * .012)[0]; a = max(0, on[0] - 96) if lead else 0; live = np.nonzero(e > pk * .0014)[0][-1]; return fade(x[a:min(len(x), live + int(.03 * SR))], 0 if a == 0 else .001, .02)
 class Bin:
     def __init__(s, name): s.name = name; s.parts = []; s.at = 0
     def add(s, b): o = s.at; s.parts.append(b); s.at += len(b); return [o, len(b)]
@@ -29,7 +26,7 @@ def sfx():
         for f, d in e['files']: items.append((id, e, f))
     def one(t):
         id, e, f = t; x = load(f'{SFX}/{f}', mono=not e['stereo']); x = mono(x) if not e['stereo'] else x
-        if not e['loop']: x = tidy(x, not id.startswith(('gun.', 'tail.')))
+        if not e['loop']: x = tidy(x, e['bank'] != 'scene' and not id.startswith(('gun.', 'tail.')))
         long = e['loop'] or len(x) > 3 * SR; kb = (88 if long else 104) if e['stereo'] else (56 if long else 72); return id, e, enc(x, kb), len(x) / SR
     with ThreadPoolExecutor(JOBS) as ex:
         for id, e, data, d in ex.map(one, items): out.setdefault(id, dict(loop=PADL if e['loop'] else 0, v=[]))['v'].append(b.add(data) + [round(d, 3)])

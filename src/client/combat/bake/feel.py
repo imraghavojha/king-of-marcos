@@ -1,6 +1,7 @@
 """Silent recordings of every gun against advancing men, and a strip of the frames around the first shot.
 python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'
 Explosions: guns dynamite,propane,grenadeLauncher with 'lob=.1&near=16&units=...'. The strip then starts at the blast.
+A gun can carry words: carbine.hip, pistol.low.empty, pumpShotgun.dark, carbine.cut, pistol.swap (see feel.js).
 With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
 python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
 import base64, json, subprocess as sp, sys
@@ -19,9 +20,19 @@ for attempt in range(3):
     films, frames, log = {}, {}, (out / 'log.txt').open('w')
     for line in proc.stdout:
         if line.startswith('PLAY frame '):
-            _, _, gun, i, mark, data = line.split()
-            data = base64.b64decode(data)
+            part = line.split()
+            if len(part) != 6: print('damaged line', len(line), flush=True); continue
+            _, _, gun, i, mark, data = part
+            try: data = base64.b64decode(data, validate=True)
+            except ValueError: data = b''
+            # A line that arrived damaged costs one picture, not the whole turn: the one before stands in for it.
+            if not data.endswith(b'\xff\xd9'):
+                print('damaged picture', gun, i, flush=True)
+                if gun not in frames: continue
+                data = frames[gun][-1][1]
             if gun not in films:
+                for done in films.values():
+                    if not done.stdin.closed: done.stdin.close()
                 films[gun] = sp.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '60', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-i', '-', '-an', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-movflags', '+faststart', str(out / f'{gun}.mp4')], stdin=sp.PIPE)
                 print(gun, flush=True)
             films[gun].stdin.write(data)
@@ -34,10 +45,13 @@ for attempt in range(3):
     if films or 'PLAY gun' in (out / 'log.txt').read_text() or 'Outdated Optimize Dep' not in (out / 'log.txt').read_text(): break
 hitches = [l for l in (out / 'log.txt').read_text().splitlines() if l.startswith('PLAY hitches ')]
 for gun, film in films.items():
-    film.stdin.close(); film.wait()
+    if not film.stdin.closed: film.stdin.close()
+    film.wait()
+    wall, load = 'wall=' in extra, 'reload' in extra
     shot = next((i for i, (m, _) in enumerate(frames[gun]) if ('e' if blast else 's') in m), 12)
+    if load: shot = next((i for i, (m, _) in enumerate(frames[gun]) if 'r' in m), 40)
     sheet = Image.new('RGB', (4 * 640, 4 * 360))
-    for n, k in enumerate([-1, 0, 1, 2, 3, 5, 8, 12, 18, 26, 36, 50, 68, 90, 115, 145] if blast else [-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44]):
+    for n, k in enumerate([-1, 0, 1, 2, 3, 5, 8, 12, 18, 26, 36, 50, 68, 90, 115, 145] if blast else [-1, 6, 14, 24, 34, 46, 58, 72, 86, 100, 116, 134, 152, 172, 194, 216] if wall and not load else [-2, 3, 8, 13, 18, 24, 30, 36, 42, 48, 54, 60, 68, 76, 86, 100] if load else [-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44]):
         if shot + k >= len(frames[gun]): break
         mark, data = frames[gun][shot + k]
         im = Image.open(io.BytesIO(data)).resize((640, 360))

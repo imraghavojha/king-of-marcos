@@ -3,7 +3,8 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import loop from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
-import { coach, down, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
+import { coach, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
+import { aboard, down, edge, ROLL, rolled } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Missions 13 to 15 on flat, empty ground. The lab plays them in the real city.
@@ -62,60 +63,60 @@ test('a man in their way holds them up, but not for ever', () => {
   for (let k = 0; k < 1500; k++) { hold(); run(g, 1 / 30, LOOP); }
   assert.ok(g.s.counters['way/' + id] > 5);
 });
-for (const how of ['hook', 'pin', 'explosives'] as const)
-  test('the tower comes down by ' + how, () => {
-    const g = start();
-    fill(g);
-    run(g, 1, LOOP);
-    g.s.counters.rolled = 1e4;
-    run(g, 1, LOOP);
-    assert.ok(!down(g.runtime));
-    if (how === 'hook') {
-      const hook = g.runtime.prop('hook')!, leg = g.runtime.prop('leg')!;
-      run(g, 0.3, [hook.position[0], hook.position[1], hook.position[2]]);
-      run(g, 0.2, [hook.position[0], hook.position[1], hook.position[2]], Button.use);
-      run(g, 0.2, LOOP);
-      assert.ok(leg.active);
-      run(g, 2.5, [leg.position[0] + 1.6, leg.position[1], leg.position[2]], Button.use);
-      assert.ok(g.runtime.used('leg'));
-      run(g, 17, LOOP);
-    } else if (how === 'pin') g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'pin'));
-    else { const v = g.s.army.view, i = v.engine.indexOf(4); g.s.army.hp[i] = 0; }
-    run(g, 0.2, LOOP);
-    assert.ok(down(g.runtime));
-    run(g, 6, LOOP);
-    assert.equal(act(g), 'out');
-  });
-test('a tower destroyed early does not send anybody away without the others', () => {
+/** On the top deck, looking at the drive. The world has no garage, so he is held there. */
+const DECK = edge(14, -7);
+function watch(g: Game, seconds: number, at: Vec3 | null = DECK) {
+  const events: SimEvent[] = [];
+  for (let i = 0; i < seconds * 30; i++) {
+    if (at) stand(g, at);
+    const p = g.s.players[0], to = aboard(0, 12, 0);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
+    events.push(...g.tick().events);
+  }
+  return events;
+}
+const step = (g: Game) => g.runtime.big;
+/** All three groups in the queue, and the tower at the garage. */
+function ready() {
   const g = start();
-  run(g, 10, LOOP);
-  g.s.army.hp[g.s.army.view.engine.indexOf(4)] = 0;
-  run(g, 8, LOOP);
-  assert.equal(act(g), 'queue');
   fill(g);
+  run(g, 1, LOOP);
+  assert.equal(act(g), 'tower');
+  run(g, ROLL + 2, LOOP);
+  assert.ok(rolled(g.runtime));
+  return g;
+}
+test('the tower waits in front of the garage until somebody is up there', () => {
+  const g = ready();
+  assert.equal(step(g), '');
+  assert.ok(!down(g.runtime));
+  assert.equal(said(watch(g, 3), 'big/comes'), 1);
+  assert.equal(said(watch(g, 5), 'big/rams'), 1);
+});
+test('bridge, cable, tilt, fall: every step once, and then the way is free', () => {
+  const g = ready(), events = watch(g, 14);
+  assert.equal(step(g), 'across');
+  assert.ok(g.runtime.alive('bridgemen') > 4);
+  assert.ok(g.runtime.alive('ladder') > 0);
+  // One of them winds the eye out of reach, until he is stopped or tired.
+  assert.ok(!g.runtime.prop('eye')!.active);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  events.push(...watch(g, 3));
+  assert.ok(g.runtime.prop('eye')!.active);
+  const eye = g.runtime.prop('eye')!.position;
+  events.push(...watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]));
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
+  events.push(...watch(g, 4, aboard(0, 12, 0)));
+  events.push(...watch(g, 40));
+  for (const id of ['comes', 'rams', 'across', 'taut', 'tips', 'falls', 'look back', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
+  assert.ok(down(g.runtime));
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
 });
-test('bullets do nothing to the tower, explosives do', () => {
-  const g = start();
-  run(g, 10, LOOP);
-  const i = g.s.army.view.engine.indexOf(4), full = g.s.army.hp[i];
-  for (let k = 0; k < 40; k++) { g.s.army.hp[i] -= 44; run(g, 1 / 30, LOOP); }
-  assert.equal(g.s.army.hp[i], full);
-  g.s.army.hp[i] -= 175;
-  run(g, 0.1, LOOP);
-  assert.equal(g.s.army.hp[i], full - 175);
-});
-test('each announcement is made once, however many acts it could belong to', () => {
-  const g = start();
-  run(g, 1, LOOP);
-  g.s.counters.rolled = 1e4;
-  const events = run(g, 6, LOOP);
-  fill(g);
-  events.push(...run(g, 6, LOOP));
-  assert.equal(said(events, 'tower/bridge'), 1);
-  assert.equal(events.filter((e) => e.type === 'line' && e.id.includes('top deck')).length, 1);
-  assert.equal(g.s.army.view.engine.subarray(0, g.s.army.view.count).filter((e) => e === 4).length, 1);
+test('if nobody dares to cross, the tower does not stand there for ever', () => {
+  const g = ready();
+  watch(g, 150);
+  assert.ok(down(g.runtime));
 });
 test('a wrecked bus is replaced, and the empty one drives home by itself', () => {
   const g = start();
@@ -137,4 +138,21 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   assert.ok(moved() < 3, String(moved()));
   run(g, 20, [-690, 10, 70]);
   assert.ok(moved() > 40);
+});
+
+test('a ladder that is pushed off brings nobody up any more, and the winch gives in by itself', () => {
+  const g = ready();
+  watch(g, 14);
+  for (const id of ['ladderFar', 'ladderNear']) g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 8);
+  assert.equal(g.runtime.alive('ladder'), 0);
+  const h = ready();
+  watch(h, 14 + 30);
+  assert.ok(h.runtime.prop('eye')!.active || down(h.runtime));
+});
+test('the cover on the roof is where the stage draws it', async () => {
+  const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');
+  const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
+  assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
 });

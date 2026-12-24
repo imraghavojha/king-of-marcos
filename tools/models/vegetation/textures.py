@@ -16,12 +16,13 @@ FOLIAGE = {
     'liveoak_a': (0.62, 0.66, (1.03, 0.98, 0.86)), 'liveoak_b': (0.62, 0.66, (1.03, 0.98, 0.86)),
     'juniper_a': (0.80, 0.95, (1.0, 1.0, 0.95)), 'juniper_b': (0.80, 0.95, (1.0, 1.0, 0.95)),
     'redoak_a': (0.72, 0.85, (1.0, 0.95, 0.9)), 'pecan': (0.8, 0.66, (1, 1, 1)), 'elm': (0.8, 0.68, (1, 1, 1)), 'cypress': (0.8, 0.62, (1, 1, 1)),
-    'mossball': (0.8, 0.95, (1, 1, 1)), 'crepe': (0.8, 0.55, (1, 1, 1)), 'sabal': (0.85, 0.9, (1, 1, 0.95)), 'shrub': (0.75, 1.1, (1, 1, 1)),
+    'mossball': (0.8, 0.95, (1, 1, 1)), 'crepe': (0.9, 0.95, (1.08, 1.0, 0.86)), 'sabal': (0.85, 0.9, (1, 1, 0.95)), 'shrub': (0.75, 1.1, (1, 1, 1)),
     'cane': (0.8, 0.6, (1, 1, 1)), 'grass_dry': (0.85, 0.62, (1, 1, 1)), 'grass_green': (0.8, 0.45, (1, 1, 1)), 'litter': (0.7, 1.0, (1.05, 0.95, 0.80)),
     'liveoak_far': (0.62, 0.68, (1.03, 0.98, 0.86)),
-    'box': (0.68, 0.62, (0.98, 1.0, 0.9)), 'nandina': (0.80, 0.80, (1, 0.98, 0.95)), 'rosemary': (0.85, 0.80, (1, 1, 1)), 'plume': (0.9, 0.85, (1, 1, 1)), 'muhly': (0.9, 0.85, (1, 1, 1)), 'ivy': (0.75, 0.85, (1, 1, 0.95)), 'weed': (0.85, 0.9, (1, 1, 1)),
+    'box': (0.58, 0.98, (1.20, 1.0, 0.72)), 'nandina': (0.82, 0.85, (1, 0.98, 0.95)), 'rosemary': (0.85, 0.80, (1, 1, 1)), 'plume': (0.9, 0.85, (1, 1, 1)), 'muhly': (0.9, 0.85, (1, 1, 1)), 'ivy': (0.75, 0.85, (1, 1, 0.95)), 'weed': (0.85, 0.9, (1, 1, 1)),
     'pansy_y': (0.9, 0.85, (1, 1, 1)), 'pansy_p': (0.9, 0.9, (1, 1, 1)), 'cattail_a': (0.85, 0.8, (1, 1, 1)), 'cattail_b': (0.85, 0.8, (1, 1, 1)), 'rice': (0.9, 0.9, (1, 1, 1)),
     'drift': (0.8, 0.95, (1.0, 0.95, 0.85)), 'mulch': (0.9, 0.75, (1, 1, 1)), 'soil': (1, 1, (1, 1, 1)),
+    'yaupon': (0.70, 1.45, (1.08, 1.0, 0.80)), 'inside': (0.55, 0.42, (1.18, 1.0, 0.72)), 'strap': (0.80, 0.85, (1, 1, 0.92)),
 }
 # (scan, target mean colour in sRGB, how much of the scan's own large blotches to keep, contrast)
 BARK = {
@@ -32,9 +33,9 @@ BARK = {
 }
 
 
-SOFT = {'pecan': 0, 'elm': 0, 'cypress': 0, 'crepe': 0, 'liveoak_a': 0.2, 'liveoak_b': 0.2, 'liveoak_far': 0.35, 'juniper_a': 0.45, 'juniper_b': 0.45, 'redoak_a': 0.3, 'shrub': 0.45, 'box': 0.4, 'nandina': 0.4, 'rosemary': 0.4, 'plume': 0.3, 'muhly': 0.1, 'ivy': 0.6, 'cattail_a': 0.5, 'cattail_b': 0.5}  # share of the coverage gain: these are drawn with partial cover at a distance, not a hard edge
+SOFT = {'pecan': 0, 'elm': 0, 'cypress': 0, 'crepe': 0, 'liveoak_a': 0.2, 'liveoak_b': 0.2, 'liveoak_far': 0.35, 'juniper_a': 0.45, 'juniper_b': 0.45, 'redoak_a': 0.3, 'shrub': 0.45, 'box': 0.4, 'yaupon': 0.4, 'strap': 0.3, 'nandina': 0.4, 'rosemary': 0.4, 'plume': 0.3, 'muhly': 0.1, 'ivy': 0.6, 'cattail_a': 0.5, 'cattail_b': 0.5}  # share of the coverage gain: these are drawn with partial cover at a distance, not a hard edge
 
-VERSION = 2  # raise when the code below changes what a layer looks like
+VERSION = 3  # raise when the code below changes what a layer looks like
 
 
 def bc1(rgb):
@@ -105,6 +106,7 @@ def foliage(name, size):
         s = pre.shape[0]; al = pre[..., 3]; lo, hi = 0.2, 8.0
         for _ in range(14):  # find the alpha gain that keeps the same share of texels above the cut
             mid = (lo + hi) / 2; lo, hi = (mid, hi) if (al * mid > cut).mean() < cover else (lo, mid)
+        if cover > 0.995: hi = 1.0  # a picture without holes must not get any in its mips
         al2 = np.clip(al * (1 + (hi - 1) * SOFT.get(name, 1) if s < size else 1), 0, 1); w = np.clip(al * 4, 0, 1)[..., None]
         col = to_srgb(np.clip(pre[..., :3] / np.maximum(al[..., None], 1e-3) * w + fill * (1 - w), 0, 1)) * 255
         out_c.append(np.concatenate([bc4(blocks(al2[..., None] * 255)[..., 0]), bc1(blocks(col))], 1).tobytes())

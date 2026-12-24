@@ -26,6 +26,7 @@ RING += [(f"arc{t + 5}", tuple(round(v, 3) for v in polar(t))) for t in ARC[:-1]
 RING += [("slant", tuple(round(v, 3) for v in polar(55))), ("court", (-19.57, 12.1)), ("lawn", (-29.4, 12.1)), ("n1", (-29.4, 22.14)), ("n2", (-24.98, 22.14)), ("n3", (-24.98, 26.7)), ("n4", (-20.4, 26.7)), ("comanche", (-20.4, 31.32)),
          ("drive1", (29.2, 31.32)), ("b1", (29.2, 21.8)), ("bump1", (30.08, 21.8)), ("b2", (30.08, 18.26)), ("drive2", (29.2, 18.26)), ("b3", (29.2, -11.82)), ("bump2", (29.95, -11.82)), ("b4", (29.95, -15.24)), ("drive3", (29.2, -15.24)), ("front", (29.2, -24.72))]
 NAMES_, POINTS = [n for n, _ in RING], [p for _, p in RING]
+BUFF = "brickTan#cfb395@0.25"  # the brick of McCoy next door, with a little more pink than the kit's buff
 WIN = dict(w=3.2, h=2.2, sill=0.95, cols=4, rows=2, frame=BRONZE, deep=0.2, shelf=PRECAST, reveal=BUFF)
 NARROW = dict(WIN, w=1.5, cols=2)
 GLAZED = lambda L: dict(w=L - 0.34, h=3.86, sill=0.06, cols=2, rows=3, frame=BRONZE, deep=0.12, pane="clear", wall=PALE, reveal=PALE)

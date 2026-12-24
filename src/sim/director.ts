@@ -5,6 +5,13 @@ import { spawn } from './army.ts';
 import { counter } from './state.ts';
 import { close, open } from './slots.ts';
 import { away, chance, enlist, muster, regionOf, within } from './population.ts';
+import { approach, BANDS, compose, note, options, suggest, type Goal, type Option, type Sentence } from './choice.ts';
+import { answered, army, placed, WAIT } from './answers.ts';
+import { begin } from './jobs.ts';
+import { formBand } from './bands.ts';
+import { guardOf } from './pressure.ts';
+import { isAlone, strayDone } from './crew.ts';
+import { crewFactor, levelOf, menFactor } from './difficulty.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 
 export const combinations: Encounter[] = [
@@ -31,12 +38,14 @@ export function hidden(g: Game, x: number, y: number, z: number) {
       dz = z - pz,
       d = Math.sqrt(dx * dx + dz * dz);
     if (d < 12) return false;
-    if (-dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) < -0.16 * d) continue;
+    const c = Math.cos(p.yaw),
+      sin = Math.sin(p.yaw);
+    if (-dx * sin - dz * c < -0.16 * d) continue;
     for (let shoulder = -1; shoulder <= 1; shoulder += 2)
       for (let side = -1; side <= 1; side++)
         for (let h = 0; h < 3; h++) {
-          const ox = px + shoulder * 0.8 * Math.cos(p.yaw),
-            oz = pz - shoulder * 0.8 * Math.sin(p.yaw);
+          const ox = px + shoulder * 0.8 * c,
+            oz = pz - shoulder * 0.8 * sin;
           const rx = x + (side * 0.52 * dz) / d - ox,
             ry = y + 0.1 + h * 1.28 - py - 1.65,
             rz = z - (side * 0.52 * dx) / d - oz;
@@ -126,29 +135,26 @@ export function direct(g: Game) {
   d.next = s.time + 30;
 }
 
-/** A group everybody hears before it comes. */
-export interface Announced {
+/** A group on its way: one that everybody hears first, or the second of two. */
+export interface Announced extends Sentence {
   at: number;
-  id: string;
-  units: UnitId[];
-  contingent: Contingent;
-  /** The square they were heard from. */
-  square: number;
 }
 interface Special {
   id: string;
   units: UnitId[];
   of: Contingent[];
+  goals: Goal[];
 }
 /** Each has a sound of its own: the signal special/<id>, which carries the place. */
 export const specials: Special[] = [
-  { id: 'horn', units: ['cavalry', 'cavalry'], of: ['orsola', 'household'] },
-  { id: 'dogs', units: ['dog', 'dog', 'dog'], of: ['redBoar', 'orsola'] },
-  { id: 'falcon', units: ['falconer', 'netter'], of: ['orsola'] },
-  { id: 'drum', units: ['drummer', 'manAtArms', 'manAtArms', 'spearman'], of: ['pilgrims', 'household'] },
-  { id: 'bell', units: ['censer', 'penitent', 'penitent'], of: ['pilgrims', 'lantern'] },
-  { id: 'fuse', units: ['sapper', 'engineer'], of: ['guild', 'redBoar'] },
+  { id: 'horn', units: ['cavalry', 'cavalry'], of: ['orsola', 'household'], goals: ['cut', 'kill'] },
+  { id: 'dogs', units: ['dog', 'dog', 'dog'], of: ['redBoar', 'orsola'], goals: ['cut', 'kill'] },
+  { id: 'falcon', units: ['falconer', 'netter'], of: ['orsola'], goals: ['cut', 'kill'] },
+  { id: 'drum', units: ['drummer', 'manAtArms', 'manAtArms', 'spearman'], of: ['pilgrims', 'household'], goals: ['hold', 'kill'] },
+  { id: 'bell', units: ['censer', 'penitent', 'penitent'], of: ['pilgrims', 'lantern'], goals: ['kill', 'hold'] },
+  { id: 'fuse', units: ['sapper', 'engineer'], of: ['guild', 'redBoar'], goals: ['hold', 'kill'] },
 ];
+const FOOT = new Set<UnitId>(['levy', 'spearman', 'manAtArms', 'penitent', 'knight', 'crossbowman']);
 const WARNING = 105,
   /** Men in a mob for one player. */
   MOB = 14;
@@ -157,51 +163,6 @@ const toGoal = (g: Game) => {
   return at ? Math.min(...g.s.players.map((p) => (p.health > 0 ? Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) : Infinity))) : 0;
 };
 
-/**
- * Where a group should come from: a square nobody can see, with a real way to a player.
- * ahead: 1 from where they are going, -1 from behind. Never from where the last ones came.
- */
-function approach(g: Game, near = 26, far = 72, ahead = 0.45) {
-  const s = g.s,
-    { land } = g,
-    alive = s.players.filter((p) => p.health > 0),
-    p = alive[Math.floor(chance(g) * alive.length)];
-  if (!p) return -1;
-  const k = s.players.indexOf(p),
-    { seen, cost, count } = g.crowd.far(land, k, s.acts.wide[k] ?? -1);
-  if (!count) return -1;
-  // Nearest first, so everything within reach is at the front.
-  let n = count;
-  while (n > 1 && cost[seen[n - 1]] > far) n -= Math.max(1, (n / 50) | 0);
-  const
-    target = s.objective?.target,
-    tries: [score: number, square: number, side: number][] = [];
-  // In a small place they come from as far away as it allows.
-  near = Math.min(near, cost[seen[n - 1]] * 0.6);
-  for (let t = 0; t < 48; t++) {
-    const i = seen[Math.floor(chance(g) * n)];
-    if (cost[i] < near) continue;
-    const dx = land.x[i] - p.position[0],
-      dz = land.z[i] - p.position[2],
-      d = Math.max(1, Math.hypot(dx, dz)),
-      side = Math.round((Math.atan2(dx, dz) * 4) / Math.PI) & 7;
-    let score = chance(g) - cost[i] / 160;
-    if (target) {
-      const t = Math.max(1, Math.hypot(target[0] - p.position[0], target[2] - p.position[2]));
-      score += (ahead * (dx * (target[0] - p.position[0]) + dz * (target[2] - p.position[2]))) / (d * t);
-    }
-    if (s.acts.sides.includes(side)) score -= 0.8;
-    tries.push([score, i, side]);
-  }
-  tries.sort((a, b) => b[0] - a[0]);
-  for (const [, i, side] of tries.slice(0, 10)) {
-    if (!hidden(g, land.x[i], land.y[i], land.z[i])) continue;
-    s.acts.sides.push(side);
-    if (s.acts.sides.length > 3) s.acts.sides.shift();
-    return i;
-  }
-  return -1;
-}
 /** How each player is doing. Hits and blades within reach heat him up, and he cools only once it is over. */
 function feel(g: Game) {
   const s = g.s,
@@ -209,6 +170,7 @@ function feel(g: Game) {
     a = s.army,
     v = a.view;
   for (const e of g.events) {
+    if (e.type === 'playerHurt') s.acts.contactAt = s.time;
     if (e.type === 'playerHurt') heat[e.player] = Math.min(1, (heat[e.player] ?? 0) + e.amount / 110);
     if (e.type === 'playerDowned') heat[e.player] = 1;
     // Whoever kills well is under pressure too, and has earned a rest.
@@ -221,14 +183,19 @@ function feel(g: Game) {
   if (s.time % 6) return;
   for (const p of s.players) {
     let close = 0,
+      looming = 0,
       engaged = false;
     for (let i = 0; i < v.count; i++) {
       if (a.hp[i] <= 0 || v.pose[i] || a.passive[i]) continue;
       const d = (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 + 4 * (v.y[i] - p.position[1]) ** 2;
       if (d < 400) engaged = true;
       if (d < 64) close++;
+      // A shield wall or a line of archers is felt from across the street. That is what it is for.
+      else if (a.band[i] && d < 2000) looming++;
     }
-    const change = 0.014 * Math.min(6, close) - (engaged ? 0.006 : 0.018);
+    if (looming > 2) engaged = true;
+    if (engaged) s.acts.contactAt = s.acts.crew.busy[p.id] = s.time;
+    const change = 0.014 * Math.min(6, close) + 0.0018 * Math.min(8, looming) - (engaged ? 0.006 : 0.018);
     // Down is the worst there is. The dead feel nothing, and must not hold up the others.
     heat[p.id] = p.health > 0 ? Math.max(0, Math.min(1, (heat[p.id] ?? 0) + change)) : p.stance === 'dead' ? 0 : 1;
   }
@@ -263,7 +230,7 @@ function give(g: Game) {
   const p = s.players.reduce((a, b) => (b.health < a.health ? b : a)),
     here = land.near(p.position, 4);
   if (here < 0) return;
-  const n = land.spread(here, 34),
+  const n = land.spread(here, levelOf(g).giftWithin),
     target = s.objective?.target;
   let best = -1,
     score = -Infinity;
@@ -281,31 +248,114 @@ function give(g: Game) {
   gifts.push(at);
   s.pickups.push({ reward: p.health < 60 && gifts.length % 2 ? 'heal' : 'ammo', position: [...at] });
 }
-function draw(g: Game, mix?: Encounter[]) {
-  const { recent } = g.s.director,
-    mine = combinations.filter((c) => !g.mission.contingent || c.contingent === g.mission.contingent),
-    options = mix?.length ? mix : mine.length ? mine : combinations,
-    fresh = options.filter((c) => !recent.includes(c.id)),
-    from = fresh.length ? fresh : options,
-    combo = from[Math.floor(chance(g) * from.length)];
-  recent.push(combo.id);
-  if (recent.length > Math.min(3, options.length - 1)) recent.shift();
-  return combo;
+/**
+ * After the peak it is not the last bolt from across the street that decides. Nobody shoots at whoever is badly hurt,
+ * and blows come at half the pace. Whoever stands next to him still fights.
+ */
+function spareTheWeak(g: Game, below: number) {
+  for (const p of g.s.players) {
+    if (p.health <= 0 || p.health >= below) continue;
+    const guard = guardOf(g, p);
+    guard.shot = Math.max(guard.shot, g.s.time + 11);
+    if (g.s.time % 60 < 10) guard.strike = Math.max(guard.strike, g.s.time + 30);
+  }
 }
-/** What the menu calls easier, regular and hard. */
-const EASE = { easy: 0.7, regular: 1, hard: 1.35 };
-/** How many may be after the players at once. Every further try at the same act makes it a little easier. */
+/** The author's groups, or those of this mission's army, or all. */
+function mixOf(g: Game, mix?: Encounter[]) {
+  if (mix?.length) return mix;
+  const mine = combinations.filter((c) => !g.mission.contingent || c.contingent === g.mission.contingent);
+  return mine.length ? mine : combinations;
+}
+/** How many may be after the players at once. After enough tries at the same act it becomes fewer. */
 export function limitOf(g: Game) {
   const { pressure } = g.mission.acts![g.s.step] ?? {};
   // Those who still stand. Two left of four do not face what was meant for four.
-  const crew = Math.max(1, g.s.players.filter((p) => p.health > 0).length);
-  return (pressure?.limit ?? 14) * EASE[g.s.difficulty] * (1 + 0.55 * (crew - 1)) * Math.max(0.4, 0.67 ** g.s.acts.retries);
+  return (pressure?.limit ?? 14) * menFactor(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
+}
+/** The part of it that people who live here may fill. The rest is for what the director has in mind. */
+const RESIDENTS = 0.6;
+export const residentsOf = (g: Game) => limitOf(g) * (g.s.director.enabled ? RESIDENTS : 1);
+/** Men the director has sent who are still alive and near, or on their way. */
+function sent(g: Game) {
+  const a = g.s.army,
+    his = a.groups.indexOf('director');
+  let n = 0;
+  for (const x of g.s.acts.announced) n += x.units.length;
+  for (const q of g.s.acts.squads)
+    if (q.hired && a.group[q.first] === his && (q.awake || q.going || away(g, a.view.x[q.first], a.view.z[q.first]) < 60)) for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) n++;
+  return n;
 }
 /** Men who are after the players, on their way or already there. */
 export function hunters(g: Game) {
   let n = g.runtime.remaining();
-  for (const q of g.s.acts.squads) if (!q.awake && q.going === 'march') n += q.count;
+  // Those who wait somewhere count once the players are near.
+  for (const q of g.s.acts.squads) if (!q.awake && (q.going === 'march' || (q.hired && away(g, g.s.army.view.x[q.first], g.s.army.view.z[q.first]) < 60))) n += q.count;
   return n;
+}
+
+/** Puts them where nobody looks. False: somebody does. */
+function deliver(g: Game, x: Sentence) {
+  const { plan, goal, about, square } = x,
+    p = g.s.players.find((p) => p.id === x.target) ?? g.s.players[0],
+    [X, , Z] = g.land.point(square),
+    stay = goal === 'hold' ? Math.atan2(X - p.position[0], Z - p.position[2]) : undefined;
+  if (!muster(g, x.units, square, 'director', x.contingent, { plan, goal, about, clumsy: levelOf(g).clumsy, stay, open: x.open })) return false;
+  placed(g, x);
+  const q = g.s.acts.squads.at(-1)!;
+  // Those who bar a door because of a habit have their orders already.
+  if (!plan && goal !== 'kill' && goal !== 'hold' && goal !== 'cut' && !army(g).bars.some((b) => b.first === q.first)) begin(g, q, x);
+  g.events.push({ type: 'mission', id: g.mission.id, phase: `encounter/${x.band}/${goal}`, at: g.land.point(square) });
+  return true;
+}
+/** Sends it now or later, and remembers it. */
+function send(g: Game, x: Sentence, delay = 0) {
+  if (!delay && !deliver(g, x)) return false;
+  if (delay) g.s.acts.announced.push({ ...x, at: g.s.time + delay });
+  note(g, x);
+  g.s.director.waves++;
+  g.s.acts.wave++;
+  return true;
+}
+/** Men who live here and are in the fight already get an idea, and nobody new comes. */
+function enlistResidents(g: Game, from: Option[]) {
+  const a = g.s.army,
+    v = a.view,
+    ideas = from.filter((o) => o.plan);
+  if (!ideas.length || g.s.bands.length > 1) return false;
+  for (const q of g.s.acts.squads) {
+    if (!q.awake || q.hired || q.count < 4) continue;
+    const men: number[] = [];
+    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.band[i] && !a.boss[i] && !v.engine[i] && !a.panic[i]) men.push(i);
+    if (men.length < 4 || away(g, v.x[men[0]], v.z[men[0]]) > 45) continue;
+    const x = suggest(g, ideas, v.x[men[0]], v.z[men[0]]);
+    if (!x || !formBand(g, x.plan!, men, { goal: x.goal, about: x.about, clumsy: levelOf(g).clumsy })) continue;
+    note(g, x);
+    g.s.acts.wave++;
+    g.events.push({ type: 'mission', id: g.mission.id, phase: `encounter/${x.band}/${x.goal}`, at: [v.x[men[0]], v.y[men[0]], v.z[men[0]]] });
+    return true;
+  }
+  return false;
+}
+/** A horn goes away, and nobody comes for a while. */
+function leave(g: Game, ticks: number) {
+  note(g, { band: 'none', goal: 'leave', side: -1 });
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'encounter/none/leave' });
+  g.s.director.next = g.s.time + ticks;
+  g.s.acts.dry = 0;
+}
+/** { encounter } from an author: this one, now, whatever the director thinks. */
+function demanded(g: Game, all: Encounter[]) {
+  const { asked } = g.s.acts,
+    want = asked[0];
+  if (!want || g.s.time % 15) return;
+  const kind = BANDS[want.band],
+    own = all.find((c) => c.id === want.band);
+  if (!kind && !own) throw new Error('The director knows no group called ' + want.band);
+  const known = options(g, all).find((o) => o.band === want.band),
+    base: Option = known ?? (own ? { band: own.id, units: own.units, contingent: own.contingent, goals: ['kill'] } : { band: want.band, units: kind.units, contingent: kind.of[0], goals: ['kill'] }),
+    goals: Goal[] = want.goal ? (g.s.time - want.at > 600 ? [want.goal, 'kill'] : [want.goal]) : [...base.goals],
+    x = compose(g, [{ ...base, goals }], { room: 99, loose: true, way: want.from ? { close: g.point(want.from) } : {}, size: (o) => (o.plan ? [...o.units] : Array.from({ length: Math.max(4, o.units.length) }, (_, i) => o.units[i % o.units.length])) });
+  if (x && send(g, x)) asked.shift();
 }
 
 /**
@@ -324,7 +374,9 @@ export function press(g: Game) {
     m.moodAt = s.time;
     return;
   }
-  const { rest = [25, 45], mix, mobs = true, specials: heralded = true, every = [15, 25] } = act.pressure ?? {},
+  const { rest = [25, 45], mix, mobs = true, specials: heralded = true, every = [15, 25], goals } = act.pressure ?? {},
+    level = levelOf(g),
+    all = mixOf(g, mix),
     crew = s.players.length,
     intensity = g.runtime.intensity,
     lasted = s.time - m.moodAt;
@@ -341,10 +393,12 @@ export function press(g: Game) {
   }
   const idle = s.time - m.anchorAt > 900,
     bored = m.mood === 'build' && lasted > 750 && intensity < 0.3;
-  if (m.mood === 'build' && intensity > 0.75) turn('peak');
+  // Those who live here can make a peak by themselves. Something with an idea still belongs to it, if the players can bear it.
+  if (m.mood === 'build' && intensity > 0.75 && (m.wave > 0 || lasted > 300 || weak(g))) turn('peak');
   else if (m.mood === 'peak' && lasted > 120) turn('fade');
   else if (m.mood === 'fade' && ((intensity < 0.35 && hunters(g) <= 3 + crew) || lasted > 1050)) {
-    m.restUntil = s.time + Math.round(30 * (rest[0] + (rest[1] - rest[0]) * chance(g)));
+    m.restUntil = s.time + Math.round(30 * level.rest * (isAlone(g) ? 1.2 : 1) * (rest[0] + (rest[1] - rest[0]) * chance(g)));
+    m.wave = 0;
     turn('rest');
     m.restFrom = toGoal(g);
     // The best moment there is to come back to, should it go wrong later.
@@ -354,69 +408,135 @@ export function press(g: Game) {
     d.next = Math.min(d.next, s.time);
     turn('build');
   }
+  if ((m.mood === 'fade' || m.mood === 'rest') && level.mercy && s.time % 10 === 0) spareTheWeak(g, level.mercy);
   if (s.time >= m.nextGift && s.time % 30 === 0 && weak(g)) {
     // Generous after a fight, stingy during one.
-    m.nextGift = s.time + (m.mood === 'rest' || m.mood === 'fade' ? 450 : 1200);
-    give(g);
+    const [calm, fight] = level.gifts,
+      wait = m.mood === 'rest' || m.mood === 'fade' ? calm : fight;
+    if (wait < Infinity) {
+      m.nextGift = s.time + wait * 30;
+      give(g);
+    }
   }
   for (let i = m.announced.length - 1; i >= 0; i--) {
-    const special = m.announced[i];
-    if (s.time < special.at || s.time < m.calmUntil) continue;
-    if (!muster(g, special.units, special.square, 'director', special.contingent)) {
+    const next = m.announced[i];
+    if (s.time < next.at || s.time < m.calmUntil) continue;
+    if (!deliver(g, next)) {
       // Somebody is looking there now. They take another way in, for at most a few seconds.
-      const other = s.time % 6 ? -1 : approach(g);
-      if (other >= 0) special.square = other;
-      if (s.time < special.at + 240) continue;
+      const p = s.players.find((p) => p.id === next.target && p.health > 0) ?? s.players.find((p) => p.health > 0),
+        other = s.time % 6 || !p ? null : approach(g, p);
+      // Whoever cannot be there first any more does not come at all.
+      if (other && next.goal !== 'hold') Object.assign(next, { open: undefined }, other);
+      if (s.time < next.at + 240) continue;
     }
     m.announced.splice(i, 1);
   }
-  if ((m.mood !== 'build' && !d.call) || s.time < m.calmUntil) return;
-  const room = limitOf(g) - hunters(g);
-  if (room < 3 || (s.time < d.next && !d.call)) return;
+  if (s.time < m.calmUntil) return;
+  demanded(g, all);
+  // It adds nobody, so it may happen at the peak too.
+  if ((m.mood === 'peak' || m.mood === 'build') && s.time >= m.nextIdea && hunters(g) > residentsOf(g)) {
+    m.nextIdea = s.time + (enlistResidents(g, options(g, all)) ? Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g))) : 60);
+  }
+  if (m.mood !== 'build' && !d.call) return;
+  // Somebody bends over a friend. They have that moment.
+  if (!d.call && s.kit.some((k) => k.rescue > 0)) return;
+  let room = limitOf(g) - hunters(g);
+  for (const x of m.announced) room -= x.units.length;
+  // However many live here: his own share is his, or nothing would ever happen but a brawl.
+  const share = Math.ceil(limitOf(g) * (1 - RESIDENTS)) - sent(g);
+  const crowded = room < share;
+  room = Math.max(room, share);
+  const gone = s.players.find((p) => p.id === m.crew.stray);
+  if (room < 3 || (s.time < d.next && !d.call && !gone)) return;
   // One search per half second at most, when every way in is being watched.
   d.next = Math.max(d.next, s.time + 15);
+  // Nobody has found them for a while. Now and then the army gives up here, and one can hear it.
+  if (!d.call && !idle && s.time - m.contactAt > 1050 && !m.said.slice(-4).some((x) => x.goal === 'leave') && (!goals || goals.includes('leave')) && chance(g) < 0.25) {
+    leave(g, 360);
+    return;
+  }
+  const from = options(g, all),
+    team = g.mission.contingent;
+  if (gone && !d.call) {
+    // Whoever goes off alone is worth a pack of his own. He hears it, and so do the others.
+    const packs = [...from.filter((o) => ['falcon', 'riders', 'hooks'].includes(o.plan ?? '')), { band: 'dogs', units: ['dog', 'dog', 'dog'] as UnitId[], contingent: 'orsola' as Contingent, goals: ['cut', 'kill'] as Goal[] }],
+      x = compose(g, packs, { room, target: gone, loose: true, way: { near: 30, far: 80, quiet: false }, size: (o) => [...o.units] }),
+      sound = x && ({ falcon: 'falcon', riders: 'horn', hooks: 'horn' }[x.plan ?? ''] ?? 'dogs');
+    strayDone(g, !!x);
+    if (x) {
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + sound, at: g.land.point(x.square) });
+      send(g, x, WARNING);
+      d.next = s.time + 300;
+      return;
+    }
+  }
   if (heralded && s.time >= m.nextSpecial && !d.call && lasted > 300) {
-    const team = g.mission.contingent,
-      options = specials.filter((x) => x.id !== d.played[0] && (!team || x.of.includes(team))),
-      special = (options.length ? options : specials)[Math.floor(chance(g) * (options.length || specials.length))];
-    const square = approach(g, 34, 90);
-    if (square < 0) return;
-    d.played = [special.id];
-    m.nextSpecial = s.time + 1200 + Math.floor(900 * chance(g));
-    m.announced.push({
-      at: s.time + WARNING,
-      id: special.id,
-      units: special.units,
-      contingent: team && special.of.includes(team) ? team : special.of[0],
-      square,
+    // Rather a little later than the same thing again.
+    const x = compose(g, specials.filter((x) => !team || x.of.includes(team)).map((x) => ({ band: x.id, units: x.units, contingent: team && x.of.includes(team) ? team : x.of[0], goals: x.goals.filter((goal) => goal === 'kill' || !goals || goals.includes(goal)) })), {
+      room,
+      fresh: s.time < m.nextSpecial + 1350,
+      way: { near: 34, far: 90, quiet: false },
+      size: (o) => [...o.units],
     });
-    g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + special.id, at: g.land.point(square) });
-    d.next = s.time + 240;
-    return;
+    if (x) {
+      // Alone one at a time is enough, and he has nobody who hears what he misses.
+      m.nextSpecial = s.time + Math.floor((1200 + 900 * chance(g)) * (isAlone(g) ? 1.5 : 1));
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + x.band, at: g.land.point(x.square) });
+      send(g, x, isAlone(g) ? WARNING + 30 : WARNING);
+      d.next = s.time + 240;
+      return;
+    }
   }
-  const combo = draw(g, mix),
-    crowd = MOB + 6 * (crew - 1),
-    pack = (n: number) => Array.from({ length: n }, (_, i) => combo.units[i % combo.units.length]);
   // Many at once and seldom, with time in between: that is what makes a crowd.
-  const due = mobs && (s.time >= m.nextMob || (idle && s.time >= m.nextMob - 900));
+  const crowd = MOB + 3 * (crew - 1),
+    due = mobs && !crowded && (s.time >= m.nextMob || (idle && s.time >= m.nextMob - 900));
   if (due && room >= Math.min(crowd, limitOf(g)) * 0.7) {
-    // The front is full of men already, so most of them come from behind and from the side.
-    const square = approach(g, 30, 85, chance(g) < 0.6 ? -0.5 : 0.45);
-    if (square < 0) return;
-    m.nextMob = s.time + 2700 + Math.floor(1800 * chance(g));
-    m.announced.push({ at: s.time + 90, id: 'mob', units: pack(Math.round(Math.min(crowd, room))), contingent: combo.contingent, square });
-    g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/mob', at: g.land.point(square) });
-    d.waves++;
-    d.next = s.time + 600;
-    return;
+    // A crowd is made of men on foot. Falconers and riders do not come by the dozen.
+    const foot = all.map((c) => ({ ...c, units: c.units.filter((u) => FOOT.has(u)) })).filter((c) => c.units.length > 1),
+      men = foot.length ? foot[Math.floor(chance(g) * foot.length)] : { ...all[0], units: ['levy', 'spearman', 'manAtArms'] as UnitId[] },
+      // The front is full of men already, so most of them come from behind and from the side.
+      x = compose(g, [{ band: 'mob', units: men.units, contingent: men.contingent, goals: ['kill'] }], {
+        room,
+        fresh: s.time < m.nextMob + 1350,
+        way: { near: 30, far: 85, ahead: chance(g) < 0.6 ? -0.5 : 0.45, quiet: false },
+        size: (o) => Array.from({ length: Math.round(Math.min(crowd, room)) }, (_, i) => o.units[i % o.units.length]),
+      });
+    if (x) {
+      m.nextMob = s.time + 2700 + Math.floor(1800 * chance(g));
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/mob', at: g.land.point(x.square) });
+      send(g, x, 90);
+      d.next = s.time + 600;
+      return;
+    }
   }
-  const square = approach(g, 26, 72, 0.1);
-  if (square < 0 || !muster(g, pack(Math.min(room, 3 + Math.round(chance(g) * crew) + (idle ? 2 : 0))), square, 'director', combo.contingent)) return;
+  // A second front, with another goal and from another side. Alone only on hard, and one of the two only waits.
+  const two = room >= 6 && (crew > 2 || (m.wave >= level.pairs && (crew > 1 || level.pairs === 1))),
+    // The crowd only knows one goal. When it is due, the others leave that one to it.
+    soon = mobs && !crowded && s.time >= m.nextMob - 450 && room >= Math.min(crowd, limitOf(g)) * 0.7,
+    ordinary = soon ? from.map((o) => ({ ...o, goals: o.goals.filter((goal) => goal !== 'kill') })) : from,
+    how = { room: two ? Math.ceil(room * 0.6) : room, way: { ahead: 0.1 } };
+  let first = compose(g, answered(g, ordinary), how);
+  // A group with an answer to them is worth a few seconds of looking.
+  const asked = army(g).asked;
+  if (!first && asked && s.time - asked <= WAIT) return;
+  if (!first) {
+    // Nothing here that was not there a moment ago. Then they are left in peace for a moment, and one can hear it.
+    m.dry ||= s.time;
+    if (s.time - m.dry < 120) return;
+    if (!m.said.slice(-2).some((x) => x.goal === 'leave')) return leave(g, idle ? 90 : 240);
+    if (s.time - m.dry < 450) return;
+    first = compose(g, from, { ...how, loose: true });
+  }
+  if (!first || !send(g, first)) return;
+  m.dry = 0;
   if (d.call) counter(s, 'reinforcements');
   d.call = false;
-  d.waves++;
+  if (two) {
+    const others = crew > 1 ? from : from.map((o) => ({ ...o, goals: o.goals.filter((goal) => (goal === 'hold') !== (first.goal === 'hold')) })),
+      second = compose(g, others, { room: room - first.units.length, besides: first });
+    if (second) send(g, second, Math.max(1, Math.round(30 * level.late * chance(g))));
+  }
   d.next = s.time + Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
-  g.runtime.act({ signal: 'encounter/' + combo.id });
 }
 
 /**

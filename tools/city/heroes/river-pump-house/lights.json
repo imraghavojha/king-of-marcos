@@ -1,0 +1,194 @@
+{
+ "lights": [
+  {
+   "position": [
+    388.34,
+    -33.21,
+    -174.37
+   ],
+   "color": "#ffe0b0",
+   "candela": 700,
+   "radius": 8,
+   "circuit": "hall"
+  },
+  {
+   "position": [
+    380.34,
+    -33.21,
+    -172.99
+   ],
+   "color": "#ffe0b0",
+   "candela": 700,
+   "radius": 8,
+   "circuit": "hall"
+  },
+  {
+   "position": [
+    378.66,
+    -33.21,
+    -178.29
+   ],
+   "color": "#ffe0b0",
+   "candela": 600,
+   "radius": 8,
+   "circuit": "hall"
+  },
+  {
+   "position": [
+    386.45,
+    -33.61,
+    -179.73
+   ],
+   "color": "#ffe0b0",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "hall"
+  },
+  {
+   "position": [
+    379.08,
+    -33.26,
+    -184.39
+   ],
+   "color": "#ffe0b0",
+   "candela": 620,
+   "radius": 8,
+   "circuit": "workshop"
+  },
+  {
+   "position": [
+    384.91,
+    -31.21,
+    -178.02
+   ],
+   "color": "#ffe0b0",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "loft"
+  },
+  {
+   "position": [
+    381.01,
+    -37.41,
+    -178.19
+   ],
+   "color": "#ffe0b0",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "pit"
+  },
+  {
+   "position": [
+    384.25,
+    -37.41,
+    -172.54
+   ],
+   "color": "#ffe0b0",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "pit"
+  },
+  {
+   "position": [
+    388.79,
+    -37.56,
+    -182.6
+   ],
+   "color": "#ffd9a0",
+   "candela": 160,
+   "radius": 5,
+   "circuit": "pit"
+  },
+  {
+   "position": [
+    386.91,
+    -37.56,
+    -180.53
+   ],
+   "color": "#ffd9a0",
+   "candela": 160,
+   "radius": 5,
+   "circuit": "pit"
+  },
+  {
+   "position": [
+    391.0,
+    -33.81,
+    -183.84
+   ],
+   "color": "#f3f0df",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "sheds"
+  },
+  {
+   "position": [
+    391.67,
+    -36.54,
+    -183.1
+   ],
+   "color": "#f3f0df",
+   "candela": 300,
+   "radius": 6,
+   "circuit": "pit"
+  },
+  {
+   "position": [
+    369.76,
+    -33.91,
+    -165.87
+   ],
+   "color": "#f3f0df",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "sheds"
+  },
+  {
+   "position": [
+    439.87,
+    -34.94,
+    -184.74
+   ],
+   "color": "#f3f0df",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "sheds"
+  },
+  {
+   "position": [
+    377.72,
+    -34.77,
+    -168.61
+   ],
+   "color": "#ff8a3c",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "fires",
+   "set_": "occupied"
+  },
+  {
+   "position": [
+    377.09,
+    -34.87,
+    -164.05
+   ],
+   "color": "#ff8a3c",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "fires",
+   "set_": "occupied"
+  },
+  {
+   "position": [
+    439.58,
+    -36.95,
+    -177.57
+   ],
+   "color": "#ff8a3c",
+   "candela": 380,
+   "radius": 8,
+   "circuit": "fires",
+   "set_": "occupied"
+  }
+ ]
+}

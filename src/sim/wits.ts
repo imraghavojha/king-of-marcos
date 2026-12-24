@@ -66,7 +66,9 @@ export function witsTick(g: Game) {
       if (ahead > 0.25) {
         const reach = Math.min(SIGHT, g.viewDistance * 0.25) * Math.min(1.15, see[k]) * (ahead > 0.8 ? 1 : 0.75);
         // Certain at arm's length, a guess at the edge.
-        if (d < reach) seen = d < 3.5 ? 60 : 4 + 26 * (1 - d / reach) ** 1.3 * see[k];
+        // Some were told to watch the roofs. The others hardly ever lift their eyes.
+        const high = dy > 2.2 ? (a.skyward[i] ? 1.6 : 0.6) : a.skyward[i] ? 0.7 : 1;
+        if (d < reach * Math.min(1.15, high)) seen = d < 3.5 ? 60 : 4 + 26 * (1 - d / reach) ** 1.3 * see[k] * high;
       }
       const more = Math.max(seen, steps);
       if (more <= gain || w.covered(b.x[i], b.y[i] + 1.5, b.z[i], p.position[0], p.position[1] + (p.stance === 'crouch' ? 0.9 : 1.3), p.position[2])) continue;

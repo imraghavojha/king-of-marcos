@@ -58,3 +58,6 @@ def _mp(G):
     """Minimum-phase spectrum for a magnitude curve, so transients stay sharp and never pre-ring."""
     n = (len(G) - 1) * 2; m = np.log(np.maximum(G, 1e-4)); c = np.fft.irfft(m, n); w = np.zeros(n); w[0] = 1; w[1:n // 2] = 2; w[n // 2] = 1; return np.exp(np.fft.rfft(c * w, n))
 def fin(x, target, win=.05): return soft(level_to(soft(level_to(x, target, win)), target, win), .9)
+def tidy(x, lead=True):
+    """Cut dead air before the first sound and after the last."""
+    m = np.abs(mono(x)); e = follow(m, .001, .03); pk = e.max() + 1e-9; on = np.nonzero(e > pk * .012)[0]; a = max(0, on[0] - 96) if lead else 0; live = np.nonzero(e > pk * .0014)[0][-1]; return fade(x[a:min(len(x), live + int(.03 * SR))], 0 if a == 0 else .001, .02)

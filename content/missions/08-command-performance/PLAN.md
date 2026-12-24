@@ -10,13 +10,25 @@ The whole island, the water and all four banks are open from the first second to
 
 ## Acts
 
-| | Act | Goal, as a thing | True when | Recreates |
+| | Act | Goal | True when | Kind of play |
 |---|---|---|---|---|
-| 1 | The queue | The theatre: every window lit, a drum, laughter across the water | Somebody is inside | **Hitman, "The Showstopper".** A big evening that runs without you, with an open front door, staff doors, and nobody who minds you yet |
-| 2 | The play | The four on the stage, in your coats. The play repeats until something stops it | None of the four is on the stage any more | **Inglourious Basterds, the cinema**, and Hitman's rehearsal: the target is on a stage in front of a full house, and the way to him is to be part of the show |
-| 3 | The Herald | His voice, over everything. He is still talking | He has stopped | **BioShock, Fort Frolic**, for the man and the lights. **Zelda's bosses**, for the rule: the room has shown you its tools before he turns round |
-| 4 | The bus | A bus on the south bank with its lights on, and its horn | All four are in it, and one of you is there | **Children of Men, the way out of the farm.** People who can not fight, a vehicle that will not wait well, everybody gets counted |
-| 5 | The last page | none | Fourteen seconds | See the film |
+| 1 | The queue | The theatre | Somebody is inside | Getting in |
+| 2 | The wardrobe | Find a costume | Somebody wears one, or there is no need any more | Getting in, disguised |
+| 3 | The call | Stand in line | The sergeant has looked at everybody | Disguised |
+| 4 | The play | The four on stage | None of the four is up there any more | Disguised |
+| 5 | Storm | Play along. Or don't. | Three cues answered, any way | Acting |
+| 6 | Wood | The second scene | The same | Acting |
+| 7 | Battle | The third scene | The same | Acting |
+| 8 | Swords | With real swords | They have had enough, or 48 s | Fighting with the stage |
+| 9 | Death | The last scene | **Big moment.** You have died for them, and got up | Big moment |
+| 10 | The Herald | Silence the Herald | Three wounds | Boss |
+| 11 | Fire | Out of there | **Big moment.** The stage has come down, set by set | Big moment |
+| 12 | The bus | Everyone on the bus | All four are in it, and one of you is there | Escort |
+| 13 | The last page | none | Fourteen seconds | |
+
+Each scene can be **followed** (safe, the house claps), **spoiled** with the rope that has a lamp (the house roars, the extras fight, and it is on your side later), or **left**: then he plays your part himself, and that is the lesson for act 10.
+
+**What you wear decides.** Coats: nobody looks twice. King: they kneel, and the four leave at once. Sergeant: they stand up straight and give way. Tree: nobody looks at a tree, and one is good at standing still. One of each; the others of a crew get what is left.
 
 **Routes in.** The front with the crowd; the workshop; the dressing rooms; the east doors behind the carts; the water, to any landing. Inside: lobby and gallery, scene dock and ramps, under the stage, booth and catwalks.
 
@@ -35,13 +47,13 @@ The four can be got off the stage in any way that would work in life:
 
 ## The set piece you start
 
-The Herald cannot be shot. His staff is always in the way, he is good, and he is enjoying it. His own theatre can hurt him. Flats on ropes, the hanging bridge, the turntable and the weights, the trap, the curtain: each works in any order, from the moment you arrive, for or against anybody. Four hits and he is quiet.
+He cannot be shot; his staff is always in the way. But he cannot leave a light empty. Stand at a rope, and the place that belongs to it lights up. He walks in and plays to the seats. Pull. Three times, each machine once. After each his castle comes down in front of him and his company comes on.
 
-Each machine hits him once. After that he has seen it, says so, and steps aside. Only when too few are left, or nothing has worked for a minute, does he fall for one again. A gold lamp and a gold rag hang on everything that he has not seen yet. He goes to whichever of his marks is nearest to somebody on the stage, so he can be led.
+**First big moment.** The army wants to see how the four of you died. A king as high as the house, and a blade that is not painted. Duck twice. The third time, fall, and stay down while he reads the last page over you. Then get up, in front of sixty people who saw you die.
 
-**Film moment.** The lights find you. Wherever you are when the play stops, the follow spots swing off the stage, cross the house and settle on you, and sixty heads turn after them.
+**Second big moment.** The theatre burns and everything you have played on comes down once more: a batten, the mast, two trees, the castle. Its front falls on the stage, and it has one window, and there is a light where that window will be.
 
-**Opens, 13 s.** A torn playbill on the bridge rail: four painted faces, yours, and behind them the theatre on the water. Then from behind the footlights: four people in your clothes run down and kneel, and sixty men laugh. Then you, on the bank, hearing it. **Closes, 14 s, one take.** In the bus. The theatre burns in the window. Somebody has the script on their knees and turns to see how it ends. The last page has lines on it and nothing else.
+**Opens, 13 s.** A torn playbill on the bridge rail: four painted faces, yours, and behind them the theatre on the water. Then from behind the footlights: four people in your clothes run down and kneel, and sixty men laugh. It ends on a candle in a hole in the floor, and somebody turning a page too early. Then you, on the bank, hearing it. **Closes, 14 s, one take.** In the bus. The theatre burns in the window. Somebody has the script on their knees and turns to see how it ends. The last page has lines on it and nothing else: the prompter, across the aisle, tore out the real one on Tuesday.
 
 ## When they do the opposite
 
@@ -50,13 +62,10 @@ Each machine hits him once. After that he has seen it, says so, and steps aside.
 | Shoot outside | The drum and the laughter cover it. The men outside hear it, the house does not |
 | Shoot in the hall | The house applauds. It thinks that this is part of it. The second shot ends the play |
 | Never go in | Late guests go past them to the door. The play ends and begins again, and can be heard |
-| Kill the Herald first | The play stops, the four run to the dressing room. Act 4 |
-| Use every machine before he is angry | They work on him just as well during the play |
+| Come in shooting | The same three scenes, only that nobody in them is acting |
+| Get up too early, or draw, while they are dead | The house rises then |
+| Stand anywhere but in the light when the castle falls | A painted wall. It costs 25 at most |
+| Use a machine during the play | An accident. It gets the biggest laugh, and four new actors are needed |
 | Never fetch the four | They come out by themselves after half a minute and run for the bus. Fear stops them, longer without a friend beside them |
 | Drive the bus away, or into the pond | They run to wherever it is. If it is wrecked there is another round the corner |
-| Bring the four onto the stage during the fight | They turn round and go back to their room |
 | Sit in the audience | They may |
-
-## What stays, what goes
-
-Stays: the play, the coats, kneeling on the mark, the follow spot and its weights, the blank page. Goes: the interval, the search under the stage, the last hold in the studio, every timer and every caption.

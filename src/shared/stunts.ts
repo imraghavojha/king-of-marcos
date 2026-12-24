@@ -5,9 +5,9 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './typ
 // Hanging, climbing, squeezing through, being swept away and held by a hand. Part of stepMovement, so the host and
 // the player's own machine move him alike. While one of these holds him he follows the course and not the walls.
 
-export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip';
+export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip' | 'carried';
 /** Order is part of the wire format. Append only. */
-export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip'];
+export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip', 'carried'];
 export interface Stunt {
   kind: StuntKind;
   /** Position of the edge or line in the course, of the piece for skid. */
@@ -54,6 +54,8 @@ interface Wish {
 }
 const soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
 
+/** Metres he has gone back `t` ticks after his friend began to come up. He waits until there is a knee over the lip. */
+export const stepBack = (room: number, t: number) => (room / 10) * soft((t / LIFT - 0.3) / 0.6);
 function place(course: Course, on: number, u: number, off: number, depth: number): Vec3 {
   const e = course.edge(on), a = e.a;
   return [a[0] + e.tx * u + e.ox * off, a[1] + e.ty * u - depth, a[2] + e.tz * u + e.oz * off];
@@ -80,7 +82,7 @@ function reach(p: PlayerState, course: Course, wish: Wish) {
     if (!course.open(def)) return;
     const e = course.edge(i), flat = Math.hypot(e.tx, e.tz) || 1, tx = e.tx / flat, tz = e.tz / flat;
     const u = ((x - e.a[0]) * tx + (z - e.a[2]) * tz) / flat, out = (x - e.a[0]) * e.ox + (z - e.a[2]) * e.oz;
-    if (u < -0.3 || u > e.length + 0.3 || out < -0.35 || out > (def.reach ?? (def.hand ? 2.2 : 0.85))) return;
+    if (u < -0.3 || u > e.length + 0.3 || out < -0.35 || out > (def.reach ?? (def.hand ? 2.2 : 0.85)) * (1 + 0.45 * Math.min(3, course.state.mercy ?? 0))) return;
     const s = Math.max(Math.min(0.25, e.length / 2), Math.min(e.length - Math.min(0.25, e.length / 2), u)), hand = e.a[1] + e.ty * s - y;
     // Falling fast he passes more than a hand's breadth in a tick.
     if (hand < 1.1 || hand > HANG + 0.12 + Math.max(0, -v[1] * dt)) return;
@@ -118,7 +120,7 @@ function leap(p: PlayerState, course: Course, goal: { on: number; u: number }) {
   const at = place(course, goal.on, goal.u, OFF, HANG), e = course.edge(goal.on);
   p.stunt = { kind: 'leap', on: goal.on, u: goal.u, t: 0, n: Math.max(12, Math.min(26, Math.round(9 + 3.6 * Math.hypot(at[0] - p.position[0], at[1] - p.position[1], at[2] - p.position[2])))), face: Math.atan2(e.ox, e.oz) };
 }
-function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze', on: number, u: number, out: number[]) {
+export function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze' | 'carried', on: number, u: number, out: number[]) {
   p.stunt = { kind, on, u, t: 0, n: 0, face: Math.atan2(out[0], out[1]) };
 }
 
@@ -180,10 +182,19 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   const s = (p.stunt = { ...p.stunt! }), { kind } = s;
   s.t++;
   p.swimming = false;
-  if (kind === 'swept' || kind === 'climb' || kind === 'squeeze') {
+  if (kind === 'swept' || kind === 'carried' || kind === 'climb' || kind === 'squeeze') {
     const def = course.def.lines?.[s.on];
     if (!def || !course.open(def)) { drop(p); return false; }
     const l = course.line(s.on);
+    if (kind === 'carried') {
+      // On their shoulders, face up. They set the pace, and he only looks around.
+      s.u = Math.min(l.length, s.u + (def.speed ?? 1.7) * Math.min(1, s.t / 20) * dt);
+      const { at, dir } = along(l.points, l.along, s.u);
+      s.face = Math.atan2(-dir[0], -dir[2]);
+      to(p, [at[0], at[1] + 0.9 + Math.sin(s.t * 0.33) * 0.05, at[2]], s.t < SETTLE ? 0.35 : 1);
+      p.stance = 'dive';
+      return true;
+    }
     if (kind === 'swept') {
       const from = along(l.points, l.along, s.u), side: Vec3 = [-from.dir[2], 0, from.dir[0]];
       let off = (p.position[0] - from.at[0]) * side[0] + (p.position[2] - from.at[2]) * side[2];
@@ -198,6 +209,8 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       if (s.u >= l.length) Object.assign(s, { kind: 'rise', t: 0, n: RISE });
       return true;
     }
+    // Still in the seat he has no room to turn round and aim.
+    if (s.u < 1.2 && course.def.pieces?.some((o) => o.aboard === def.id)) p.aiming = false;
     const at = along(l.points, l.along, s.u), into = Math.hypot(l.out[0], l.out[1]) > 0 ? -(wish.x * l.out[0] + wish.z * l.out[1]) : 0;
     const drive = wish.x * at.dir[0] + wish.z * at.dir[2] + into * Math.abs(at.dir[1]) * (at.dir[1] < 0 ? -1 : 1);
     if (kind === 'climb' && s.t > 6) {
@@ -210,9 +223,21 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       }
     }
     s.u += Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
-    const end = s.u <= 0 || s.u >= l.length;
+    // In a seat, or where another line led here, there is no ground to step back on to. Whoever still pushes forward stays.
+    if (s.u < 0 && course.hangs(def.id)) s.u = 0;
+    const end = (s.u <= 0 && !course.hangs(def.id)) || s.u >= l.length;
     to(p, along(l.points, l.along, s.u).at, s.t < SETTLE && !end ? 0.4 : 1);
     p.stance = kind === 'climb' ? 'mantle' : 'crouch';
+    if (s.u >= l.length && s.t > 1 && def.next) {
+      const on = course.def.lines!.findIndex((o) => o.id === def.next), edge = course.def.edges?.findIndex((o) => o.id === def.next) ?? -1;
+      if (on >= 0) {
+        start(p, course, course.def.lines![on].kind as 'climb' | 'squeeze', on, 0.02, course.line(on).out);
+        return true;
+      }
+      const e = course.edge(edge), [x, y, z] = p.position, u = (x - e.a[0]) * e.tx + (y - e.a[1]) * e.ty + (z - e.a[2]) * e.tz;
+      p.stunt = { kind: 'hang', on: edge, u: Math.max(0.2, Math.min(e.length - 0.2, u)), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+      return true;
+    }
     if (end && s.t > 1) {
       delete p.stunt;
       p.velocity[1] = 0;
@@ -229,8 +254,14 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   }
   if (kind === 'grip') {
     p.stance = 'crouch';
-    if ((!(input.buttons & B.use) && s.t > 6) || !course.open(course.def.edges![s.on])) { delete p.stunt; return false; }
-    to(p, place(course, s.on, s.u, -0.35, 0), 0.4);
+    // `n`: his friend is on the way up, and there is so much room behind him, in tenths of a metre. He steps back into it and does not let go.
+    if ((!(input.buttons & B.use) && s.t > 6 && !(s.n && s.t < LIFT)) || !course.open(course.def.edges![s.on])) { delete p.stunt; return false; }
+    const back = stepBack(s.n, s.t), at = place(course, s.on, s.u, -0.35 - back, 0);
+    if (back) {
+      const y = course.top(at[0], at[2], at[1] + 0.45);
+      if (y > at[1] - 0.45) at[1] = y;
+    }
+    to(p, at, 0.4);
     return true;
   }
   // The rest is about edges.

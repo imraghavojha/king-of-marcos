@@ -15,6 +15,10 @@ export interface Encounter {
   id: string;
   contingent: Contingent;
   units: UnitId[];
+  /** They fight by this plan. See BANDS.md. */
+  plan?: string;
+  /** What they may be sent for. Default: whatever they can do. */
+  goals?: import('./choice.ts').Goal[];
 }
 export interface Director {
   entries: (Vec3 | string)[];
@@ -34,6 +38,10 @@ export interface Prop {
   repeat?: boolean;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
+  /** Too heavy to lift. Whoever holds use pulls it along, slowly, and two almost twice as fast. `actions` run when it is there. */
+  heavy?: { to: Vec3 | string; /** Metres. Default 2. */ within?: number };
+  /** Open while somebody holds use, and `lasts` seconds longer (4). After `wedge` seconds of holding (8) it stays open and `actions` run. Acts only. */
+  hold?: { open: Action[]; shut: Action[]; lasts?: number; wedge?: number };
   actions: Action[];
 }
 export interface BossPhase {
@@ -67,7 +75,9 @@ export interface Spawn {
 export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
-  | { piece: string; do: 'start' | 'remove'; in?: number }
+  | { piece: string; do: 'start' | 'then' | 'remove'; in?: number }
+  /** A piece with a hinge, wide open or shut. */
+  | { piece: string; do: 'open' | 'shut' }
   /** Pulls the view of everybody gently towards something. null ends it. */
   | { gaze: import('../shared/course.ts').Gaze | null }
   /** An edge or line can be used from now on, or no longer. */
@@ -113,7 +123,14 @@ export type Action =
    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
    */
   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string }
+  /** The men of a group fight by a plan from now on. See BANDS.md. */
+  | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
+  /** The director sends this one now. It comes unseen, and he counts it like his own. */
+  | { encounter: { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string } }
+  /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
+  | { cars: 'soft' | 'solid' }
+  | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
   | { goto: string };
 export interface Trigger {
@@ -139,6 +156,8 @@ export interface MissionContext {
   melee(player?: number): boolean;
   nearest(at: string | Vec3): PlayerState | undefined;
   boss(id: Boss): { id: number; health: number; role: BossRole } | undefined;
+  /** How strong a habit of the players is, 0 to 1, as far as the army knows. From about 0.5 it is one. For a line, or a boss who has studied them. */
+  habit(id: import('../shared/habits.ts').HabitId): number;
   person(id: string): NonNullable<import('../shared/types.ts').Snapshot['people']>[number] | undefined;
   tick: number;
   elapsed: number;
@@ -161,9 +180,13 @@ export interface MissionContext {
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
+  /** The big moment of this act: its step, '' before it begins, 'over' at the end. */
+  readonly big: string;
   /** Seconds since a piece of the course began to move, 0 before. */
   piece(id: string): number;
   inside(area: string): boolean;
+  /** Air left in somebody's lungs, 1 to 0. Always 1 in a mission without `under`. */
+  breath(player: number): number;
   remaining(group?: string): number;
   act(action: Action): void;
 }
@@ -233,6 +256,76 @@ export interface Pressure {
   specials?: boolean;
   /** Seconds between small groups. Default [15, 25]. */
   every?: [number, number];
+  /** Only these goals. Default all that make sense here. See docs/DIRECTOR.md. */
+  goals?: import('./choice.ts').Goal[];
+  /** Only these groups, by the id in `mix` or in BANDS of choice.ts. */
+  bands?: string[];
+  /** What a goal is about, when that isn't obvious: an area, a car by its tag, a person. { burn: 'truck', free: 'marshal' } */
+  things?: Partial<Record<import('./choice.ts').Goal, string>>;
+  /** False: nothing is noted about how they play here. For a tutorial, or an act that asks for one way of playing. */
+  learn?: boolean;
+  /** Which habits the army answers here: false for none, or a list. Default all. See answers.ts. */
+  answers?: boolean | import('../shared/habits.ts').HabitId[];
+}
+/** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
+export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
+/** What the players have to do in a step, when nothing collapses. `lost` names the step that follows if it goes wrong. Without it the step begins again. See plays.ts. */
+export type Play = { lost?: string } & (
+  /** The men of a group are right behind them, all the way, until everybody is at `to`. gap: metres, [2.6, 7]. */
+  | { kind: 'chase'; group: string; to: Place; gap?: [near: number, far: number] }
+  /** The group searches from place to place, a metre away. Keep still in `place`, out of their sight, and hold use to hold your breath. dark: they only hear. */
+  | { kind: 'hide'; group: string; place: Place; path: Place[]; dark?: true }
+  /** Keep a door shut: a piece with a `hinge`. Lean against it or hold use. */
+  | { kind: 'hold'; door: string; seconds: number; group?: string }
+  /** Carried off along a line of kind sweep by the first four of a group. Kick with melee, use or jump, or a friend helps. */
+  | { kind: 'carried'; group: string; line: string; who?: 'all' }
+  /** A ring of shields that gets smaller, and somebody in it to beat: the group `against`. */
+  | { kind: 'ring'; group: string; at: Place; radius: [wide: number, tight: number]; against: string; seconds?: number }
+  /** Somebody has to be carried to `to` while a group closes in. */
+  | { kind: 'burden'; group: string; person: string; to: Place }
+);
+/** One step of a big moment: warning, first hit, worse, a different worse, the finish, the look back. */
+export interface BigStep {
+  id: string;
+  /** What the picture is about. The view leans towards it, and the test lab checks that everybody sees it. */
+  matters: { at: Place; /** The piece it is on. `at` is then in its metres. */ on?: string; /** Half its size, if it is not the whole piece. */ half?: Vec3; pull?: number; wider?: number; back?: number };
+  /** Begins when all of these are true: seconds since the step before (4), somebody in this place, somebody facing what matters, your own condition. */
+  after?: number;
+  place?: Place;
+  faces?: true;
+  when?(ctx: MissionContext): boolean;
+  /** Begins then in any case. */
+  atMost?: number;
+  /** What happens: pieces start, lines open, a gate drops behind them. */
+  actions?: Action[];
+  /** Where everybody stands after a restart, one per player. With it the step is a checkpoint. */
+  stand?: Spot[];
+  /** An area that is closed from now on. Whoever is still in it after three seconds is brought along. */
+  behind?: string;
+  /** Where somebody comes in who would miss it. Default Big.late, then `stand`. */
+  late?: Spot[];
+  /** Metres from the first `stand` at which somebody is missing. Default 24, and never while they run, carry somebody or are carried off. */
+  lost?: number;
+  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. look: one after another they stop and stare at what matters. Default fight. */
+  men?: 'fight' | 'busy' | 'look' | 'flee';
+  /** Weapons are down. `drawn` is the step that follows at once if somebody draws anyway. Name one, or nothing happens. */
+  truce?: true;
+  drawn?: string;
+  /** Something to win. The next step waits for it. */
+  play?: Play;
+  /** Only reached by a drawn weapon or a lost play. */
+  onlyDrawn?: true;
+  /** Last step only: seconds until the moment is over. Default 8. */
+  lasts?: number;
+}
+/** The big moment of an act. See SETPIECES.md. */
+export interface Big {
+  /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. */
+  place: Place;
+  steps: BigStep[];
+  late?: Spot[];
+  /** It may be refused: whoever leaves is not brought back, and the ground of another act leads on as usual. The lab does not mind if somebody misses it. */
+  pass?: true;
 }
 /** Something that can happen in an act. Beats know nothing of each other. */
 export interface Beat {
@@ -271,12 +364,18 @@ export interface Act {
   breath?: number;
   pressure?: Pressure;
   beats?: Beat[];
+  /** One way, and a thrilling one. The director is silent while it runs. */
+  big?: Big;
   /** Called after 45 s without progress, and every 45 s after that. */
   nudge?(ctx: MissionContext): Action[] | undefined;
   /** A fact about the world, never about what happened before. */
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** False: nobody rings whoever plays alone. For missions in which he has no phone, or in which it would give him away. */
+  phone?: boolean;
+  /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
+  habits?: readonly number[];
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
   /** Hours of the day that pass in one minute of play. Acts only. */
@@ -284,6 +383,12 @@ export interface Mission {
   heroSets?: import('../shared/city.ts').HeroSets;
   /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
   course?: import('../shared/course.ts').CourseDef;
+  /** Where one can go under water. See UNDER.md. */
+  under?: readonly Area[];
+  /** Boxes in which the water stands at a level of its own: air to breathe, a dry room. Only with `under`. */
+  pockets?: readonly import('../shared/under.ts').Pocket[];
+  /** Seconds of air. Default 14. */
+  breath?: number;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;

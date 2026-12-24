@@ -64,7 +64,8 @@ def furnish(b, light):
     c.add("scatter_cushion", -0.86, 0.34, 0.43, turn=-14, rx=-22, tint="#b8862f")
     c.add("scatter_cushion", 0.72, 0.38, 0.44, turn=24, rx=-28, tint="#7c3530")
     c.add("gamepad", 0.1, 0.62, 0.435, turn=40, depth="small")
-    e = d.put("sofa_end", -16.58, -17.0, R["down"], solid=(1.5, 0.92, 0.6), label="couch end", health=1500, tint="#5f6368")
+    # Not further right: the soldiers' grid passes between it and the television with 3 cm to spare. At -16.58 nobody could walk from here to the hall.
+    e = d.put("sofa_end", -16.66, -17.0, R["down"], solid=(1.5, 0.92, 0.6), label="couch end", health=1500, tint="#5f6368")
     e.add("blanket_sofa", -0.2, 0.0, 0.0, turn=4, tint="#a8452f")
     e.add("scatter_cushion", 0.42, 0.33, 0.44, turn=-18, rx=-24, tint="#2f6a70")
     t = d.put("modern_coffee_table_01", -16.42, -18.95, 0.03, solid=(0.6, 1.2, 0.39), label="low table", back=-0.6)
@@ -387,7 +388,6 @@ def furnish(b, light):
     put("leaves", -17.32, -23.0, 0.0, depth="small")
     for x in (-16.9, -14.95):
         o.raw("bulb_string", x, -23.02, z + 1.06, 0.0, "w29.2.11r")
-    o.raw("towel_hung", -15.7, -23.085, z - 0.14, 0.0, "w29.2.11r", tint="#b5633a")
 
 
 def half_bath(b, d, y0, y1, west=False):

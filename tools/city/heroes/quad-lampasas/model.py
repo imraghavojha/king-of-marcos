@@ -1,11 +1,12 @@
 """Lampasas. python3 tools/city/heroes/quad-lampasas/model.py
-y points south, downhill. Brown stucco, clay tile, arches at the plaza and big windows between white columns above. Exterior only."""
+y points south, downhill. Brown stucco, clay tile, arches at the plaza and big windows between white columns above. This file is the shell; rooms.py fills it, and cuts what cut.json names."""
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path[:0] = [str(HERE), str(HERE.parent / "quad-kit"), str(HERE.parent / "old-main")]
 from halls import Hall, gable_wall  # noqa: E402
+from rooms import rooms  # noqa: E402
 from roofs import ridge_roof  # noqa: E402
 
 STUCCO, TRIM = "stucco#a68463@0.35", "stucco#d8ccb4@0.3"
@@ -26,4 +27,5 @@ for f in (A.facades[2],):  # white columns between the upper windows
 h.block("B", [(-15.9, -5.1), (-15.9, 4.5), (-18.0, 4.5), (-18.0, 11.3), (-2.2, 11.3), (-2.2, 5.0), (-8.5, 5.0), (-8.5, -5.1)], [-2.0, 1.6, 5.2], 9.0, STUCCO, -6.0, pitch=3.6, skip={5: 99, 6: 99}, plinth="stucco#97785a@0.45", style=lambda e, k, i, n, s0, s1: small if e in (0, 3) and k and 0 < i < n - 1 or n < 4 and k == 2 and i else None)
 h.block("C", [(4.6, 5.0), (4.6, 15.0), (8.3, 15.0), (8.3, 5.0)], [-2.0, 1.6, 5.2], 10.0, STUCCO, -6.0, skip={3: 99}, plinth=STUCCO, style=lambda e, k, i, n, s0, s1: dict(small, w=1.0) if k and e != 1 and i == 1 else None)
 s.totem(-10.0, -18.0, 5.2, 0.0, "LAMPASAS", ("BUILDING",)); kit.place("Lampasas", "Plaza side, under the arches", (4, -16.5, 5.3), "exterior only")
+rooms(h)
 h.finish()

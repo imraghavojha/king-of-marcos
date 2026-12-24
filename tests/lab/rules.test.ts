@@ -5,8 +5,8 @@ import type { InputFrame, Vec3 } from '../../src/shared/types.ts';
 import { placesAhead, trespass } from '../../src/lab/adapter.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
-import { PLAYERS, disobey, probe, seeker } from '../../tools/lab/players.ts';
-import { route } from '../../tools/lab/route.ts';
+import { Body, PLAYERS, disobey, probe, seeker } from '../../tools/lab/players.ts';
+import { courseState, route } from '../../tools/lab/route.ts';
 import { Rules } from '../../tools/lab/rules.ts';
 
 const wall = (x: number, z: number, w: number, d: number): Panel => ({ kind: 'wall', center: [x, 1.5, z], half: [w, 1.5, d], yaw: 0, pitch: 0, storey: 0, surface: 'brick', build: 'brick', health: 900, mass: 100, supports: [], need: 0, outline: null, opening: null }) as unknown as Panel;
@@ -34,6 +34,9 @@ test('rule 3: a goal behind closed walls is out of reach, and one behind an open
   for (const g of [shut, open]) { g.s.do({ do: 'teleport', player: 0, to: [60, 0, 0] }); g.s.mission.acts![0].beacon = 'near'; g.s.game.s.objective!.target = [0, 0, 0]; }
   assert.equal(shut.rules.reach({ ...shut.go(1), objective: { id: 'one', target: [0, 0, 0], progress: 0 } }), false);
   assert.equal(open.rules.reach({ ...open.go(1), objective: { id: 'one', target: [0, 0, 0], progress: 0 } }), true);
+  // Nobody asks whoever is carried along by water.
+  const now = shut.go(1);
+  assert.equal(shut.rules.reach({ ...now, players: now.players.map((p) => ({ ...p, stunt: { kind: 'swept', on: 0, u: 0, t: 0, n: 0 } as never })), objective: { id: 'one', target: [0, 0, 0], progress: 0 } }), null);
 });
 
 test('rule 4: standing in a later act that does not begin is noticed', () => {
@@ -45,6 +48,11 @@ test('rule 4: standing in a later act that does not begin is noticed', () => {
   assert.equal(trespass(game, [60, 0, 0]), 'two');
   assert.equal(trespass(game, [5, 0, 0]), null);
   assert.equal(placesAhead(game)[0].act, 'two');
+  assert.equal(placesAhead(game)[0].open, true);
+  game.mission.acts![1].enter = 'done';
+  assert.equal(trespass(game, [60, 0, 0]), null);
+  assert.equal(placesAhead(game)[0].open, false);
+  delete game.mission.acts![1].enter;
   const snapshot = { tick: 1, players: game.s.players, soldiers: game.s.army.view, vehicles: [], objective: { id: 'one', target: null, progress: 0 } };
   for (let i = 0; i < 70; i++) g.rules.after(snapshot, [], [still], 1);
   assert.ok(g.broken().includes('act does not begin'));
@@ -83,4 +91,39 @@ test('every player plays, and the seeker reaches the goal', () => {
   let snapshot = g.go(1);
   for (let i = 0; i < 900 && snapshot.objective?.id === 'one'; i++) snapshot = g.s.step([bot.play(snapshot, 0)]).snapshot;
   assert.equal(snapshot.objective?.id ?? 'complete', 'two');
+});
+
+test('what falls into the way is in the next plan, and whoever is on his way thinks again', () => {
+  // A wall that comes out of the ground in one second, 10 m ahead.
+  const m = mission({ course: { pieces: [{ id: 'wall', at: [10, -12, 0], blocks: [{ at: [0, 1.5, 0], half: [0.2, 1.5, 8] }], keys: [{ t: 1, move: [0, 12, 0] }] }, { id: 'later', at: [30, 0, 0], from: { building: 9, boxes: [] }, blocks: [{ at: [0, 1.5, 0], half: [0.2, 1.5, 8] }], keys: [] }] } });
+  const g = play(m), { world: w } = g.s.game, { state } = w.course!, wide = () => Math.max(...route(w, [0, 0, 0], [20, 0, 0]).points.map((p) => Math.abs(p[2])));
+  g.go(1);
+  const s = g.go(1), legs = new Body(w, 1);
+  legs.go({ ...still }, s, 0, [20, 0, 0]);
+  const old = legs.points;
+  assert.ok(wide() < 1);
+  g.s.game.runtime.run([{ piece: 'wall', do: 'start' }]);
+  const later = g.go(45);
+  assert.ok(wide() > 7.5, 'round the wall that was not there before');
+  legs.go({ ...still }, later, 0, [20, 0, 0]);
+  assert.notEqual(legs.points, old, 'not only once he is stuck');
+  state.gone.push(0);
+  assert.ok(wide() < 1, 'and straight on when it is gone');
+  // A piece without a movement of its own is simply there from its start on.
+  state.starts[1] = g.s.game.s.time + 5;
+  const waiting = courseState(w); g.go(8);
+  assert.notEqual(courseState(w), waiting);
+});
+
+test('a gap that one gets through bent double is a way, and a lower one is not', () => {
+  const over = (bottom: number) => ({ ...wall(10, 0, 0.6, 30), center: [10, bottom + 1.5, 0] }) as Panel, side = [wall(0, -30, 30, 0.2), wall(0, 30, 30, 0.2)];
+  const wide = (bottom: number) => { const w = play(mission(), house(over(bottom), ...side)).s.game.world; return route(w, [0, 0, 0], [20, 0, 0], 1.2, 20_000); };
+  const low = wide(1.4), shut = wide(1.1);
+  assert.ok(low.reached && Math.max(...low.points.map((p) => Math.abs(p[2]))) < 1, 'straight through');
+  assert.ok(!shut.reached || Math.max(...shut.points.map((p) => Math.abs(p[2]))) > 25, 'round it, or not at all');
+  // And the legs really do it.
+  const g = play(mission(), house(over(1.4), ...side)), legs = new Body(g.s.game.world, 1);
+  let s = g.go(1);
+  for (let i = 0; i < 240; i++) s = g.go(1, () => { const f = { ...still }; legs.go(f, s, 0, [20, 0, 0]); return f; });
+  assert.ok(s.players[0].position[0] > 13, `got to ${s.players[0].position[0].toFixed(1)}`);
 });

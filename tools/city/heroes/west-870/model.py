@@ -42,4 +42,5 @@ SHAFTS = []
 exec(compile((JOANN / "things.py").read_text(), "things.py", "exec"))
 exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
 h.finish()
+exec(compile((JOANN / "panes.py").read_text(), "panes.py", "exec")); office_panes(HERE / "model.glb")
 if "--count" in sys.argv: print("left out", dropped)

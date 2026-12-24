@@ -1,11 +1,12 @@
 import type { Game } from './index.ts';
-import { Button, type Vec3, type VehicleId } from '../shared/types.ts';
+import { Button, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
 import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { hunters, limitOf } from './director.ts';
+import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
 
 /** Names the mistake at load time instead of in the middle of a game. */
 function check(g: Game) {
@@ -25,6 +26,7 @@ function check(g: Game) {
 }
 export function startActs(g: Game) {
   check(g);
+  checkBig(g);
   if (g.mission.startOnGround) {
     const [x, , z] = g.mission.start,
       earth = g.world.ground?.heightAt(x, z, 'ground') ?? 0;
@@ -58,6 +60,7 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.baseline = s.kills;
   s.acts.seen = false;
   s.acts.retries = 0;
+  bigLeave(g);
   s.acts.closest = Infinity;
   s.next = '';
   s.objective = act ? { id: act.id, act: index, goal: act.goal, target: null, progress: 0, startTick: s.time } : null;
@@ -89,7 +92,12 @@ export function retryAct(g: Game, retries: number) {
   s.director.next = s.time + 270;
   s.acts.nextMob = s.time + 1500;
   s.acts.calmUntil = s.time + 270;
+  // The map of the town knows nothing of pieces that move. Whoever stands on one stays there.
+  const c = g.world.course,
+    kept = s.players.map((p) => (c && c.under(p.position, s.time) >= 0 ? ([...p.position] as Vec3) : null));
   regroup(g);
+  s.players.forEach((p, i) => kept[i] && (p.position = kept[i]));
+  bigRetry(g);
 }
 /** Puts cars in the street, facing along it, where there is room to drive off. The first one near the players. */
 function parkCars(g: Game, cars: readonly VehicleId[]) {
@@ -150,6 +158,7 @@ function comeBack(g: Game) {
     }
     fallen[p.id] ??= s.time;
     if (s.time - fallen[p.id] < 60) return;
+    if (bigRaise(g, i)) return;
     const from = land.near(friend.position, 8);
     if (from < 0) {
       stand(g, i, friend.position);
@@ -181,7 +190,8 @@ function stand(g: Game, i: number, at: Vec3) {
   p.velocity = [0, 0, 0];
   p.motion = newMotion();
   p.stance = 'stand';
-  p.health = 55;
+  // Being helped up in time is worth more than this.
+  p.health = 45;
   k.bleed = k.rescue = 0;
   g.events.push({ type: 'playerRevived', player: p.id, by: null });
 }
@@ -191,16 +201,17 @@ function work(g: Game) {
   g.mission.props?.forEach((def, i) => {
     const prop = s.props[i];
     if (!def.work || !prop.active) return;
-    const busy = s.players.some(
+    // Four hands are faster than two. Nobody ever needs them.
+    const hands = s.players.filter(
       (p, k) =>
         p.health > 0 &&
         s.kit[k].frame.buttons & Button.use &&
         dist(prop.position, p.position) < (def.radius ?? 2) ** 2 &&
         !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], ...prop.position),
-    );
+    ).length;
     const key = 'work/' + def.id;
-    if (busy) {
-      s.counters[key] = (s.counters[key] ?? 0) + 1;
+    if (hands) {
+      s.counters[key] = (s.counters[key] ?? 0) + 1 + 0.6 * (hands - 1);
       s.acts.progressAt = s.time;
     }
     progress = Math.max(progress, g.runtime.work(def.id));
@@ -231,11 +242,11 @@ function arrivals(g: Game) {
         best = k;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent)) list.splice(i--, 1);
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan })) list.splice(i--, 1);
   }
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */
-export function mapTick(g: Game) {
+export function mapTick(g: Game, steps = 250) {
   const { stale } = g.world,
     s = g.s;
   if (!g.land) return;
@@ -253,18 +264,30 @@ export function mapTick(g: Game) {
       g.crowd.swap(k);
     }
   }
-  for (const r of stale) g.land.refresh(...r);
-  stale.length = 0;
+  if (stale.length) {
+    g.land.refresh(stale);
+    stale.length = 0;
+  }
+  // A house that comes down changes thousands of squares. Nobody notices whether the last way is open a second later.
+  g.land.settle(steps);
 }
 /** After a checkpoint: the undamaged town, and then everything that was broken by then. */
 export function remap(g: Game) {
-  const w = g.world;
-  if (!g.land) return;
-  g.land.reset();
+  const w = g.world,
+    { land } = g,
+    c = w.course;
+  if (!land) return;
+  const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0);
+  land.reset();
   w.stale.length = 0;
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
-  mapTick(g);
+  // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
+  // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now,
+  // and when a save is loaded into a new game, where nobody waits for a step. Nothing here may ask what was broken before the restart:
+  // the same checkpoint has to go on in the same way every time.
+  const all = !g.ran || g.s.players.some((p) => !on(p));
+  mapTick(g, all ? Infinity : undefined);
 }
 export function actTick(g: Game) {
   const s = g.s,
@@ -280,6 +303,7 @@ export function actTick(g: Game) {
   arrivals(g);
   // A fixed beacon is set once, so that a { target } action can still move it.
   if (typeof act.beacon === 'function') s.objective.target = beacon(g);
+  bigTick(g);
   for (const beat of act.beats ?? []) {
     const key = act.id + '/' + beat.id,
       was = s.acts.beats[key];
@@ -310,6 +334,7 @@ export function actTick(g: Game) {
     if (to < 0) throw new Error('Unknown act ' + s.next);
     return enterAct(g, to);
   }
+  if (bigHolds(g)) return;
   // Furthest first. Ground shared with the current act belongs to the current act.
   const here = regionOf(g, s.step);
   for (let j = acts.length - 1; j > s.step; j--) {
@@ -327,4 +352,5 @@ export function actTick(g: Game) {
 }
 export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; from: Vec3; group: string } & {
   contingent?: import('./mission.ts').Contingent;
+  plan?: string;
 };

@@ -3,6 +3,8 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
+import { GONE, KNEE } from './body.ts';
+import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
@@ -110,11 +112,13 @@ export function frontTick(g: Game) {
       q = p.position;
     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
     mindset(g, k, cast);
-    if (squadTick(g, k, attacks)) {
+    // A contingent with a way of its own needs no plan for a few.
+    if (against(k)) delete s.squads[p.id];
+    else if (squadTick(g, k, attacks)) {
       cast.size = size[k];
       continue;
     }
-    const most = p.dragging !== undefined ? 2 : Math.min(8, castSize(g, friends[k]) + Math.round(cast.lean * 4) + (cast.camp > 0.6 ? 1 : 0));
+    const most = p.dragging !== undefined ? 2 : Math.min(8, Math.max(1, castSize(g, friends[k]) + called(k)) + Math.round(cast.lean * (against(k) ? 1 : 4)) + (cast.camp > 0.6 ? 1 : 0));
     // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s, less when they feel strong.
     if (size[k] < cast.size) cast.next = s.time + Math.round((24 + ((s.time * 7 + k * 5) % 22)) * (1 - 0.55 * cast.lean));
     cast.size = size[k];
@@ -180,7 +184,7 @@ function mindset(g: Game, k: number, cast: Cast) {
     }
   }
   // Smoke between him and them, and then they come through it.
-  if (cast.camp > 0.7 && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
+  if (cast.camp > 0.7 && smokes(k) && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
     cast.smoke = s.time + 540;
     let thrown = 0;
     for (let n = 0; n < c.count && thrown < 3; n++) {
@@ -221,8 +225,8 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
       d = c.distance[i],
       u = b.unit[i];
     if (d > FAR || d > cost + 12) break;
-    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i]) continue;
-    if (!inFront(u) || helpers.has(u) || b.engine[i]) continue;
+    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time || a.maimed[i] & (KNEE | GONE)) continue;
+    if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i] || d > calledFrom(g, i)) continue;
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.
     const side = (outX * (b.x[i] - p.position[0]) + outZ * (b.z[i] - p.position[2])) / Math.max(1, d);
@@ -281,6 +285,19 @@ export function holdBack(g: Game, i: number, k: number, q: Vec3, d: number, out:
     camp = camping[k],
     radius = (rider ? 19 : helpers.has(u) ? 17 : 12.6) - lean * 4.4 + depth * (rider ? 6 : 13 * Math.max(1, Math.min(2.7, Math.sqrt(crowd[k] / 45))));
   let turn = 0;
+  if (a.apart[i] && !rider) {
+    // Explosives taught them this. Each has a place of his own, four metres from the next, on three rings.
+    const n = a.apart[i] - 1,
+      ring = 13 + (n % 3) * 4.2,
+      mean = turned[k] ? sideOf[k] : Math.atan2(meanX[k], meanZ[k]),
+      side = Math.floor(n / 3) + 1,
+      want = mean + ((side & 1 ? 1 : -1) * (side >> 1) * 4.2) / ring;
+    out.x = Math.sin(want) * ring - x * d;
+    out.z = Math.cos(want) * ring - z * d;
+    const off = Math.hypot(out.x, out.z);
+    out.pace = off < 0.6 ? 0 : Math.min(4.6, 0.8 + off * 0.8);
+    return off > 6 ? Mood.come : Mood.stand;
+  }
   const l = at(here - 1),
     r = at(here + 1);
   if (at(here) > 5 && Math.min(l, r) + 1 < at(here)) turn = l < r ? -1 : r < l ? 1 : i & 1 ? 1 : -1;

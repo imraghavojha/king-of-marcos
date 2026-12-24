@@ -63,7 +63,7 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
       if (armed) f.buttons |= B.aim; if (armed || d < 2.2) pulse(armed ? B.fire : B.melee, 14);
       if (d < 7) { f.moveY = -1; f.moveX = Math.sin(t / 40) > 0 ? 0.8 : -0.8; } return armed || d < 2.2;
     };
-    if (plan.guns && fight(50)) return f;
+    if (plan.guns && armed && fight(50)) return f;
     const step = plan.first[i]?.[m.step], goal = snap.objective?.id;
     if (step && (goal === 'home' || !alone || name !== 'good')) {
       m.since++;
@@ -95,14 +95,18 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
       if (flat(hood, at) > 2.2) walk(hood); else { f.yaw = face(at, truck.position); f.pitch = -0.2; f.buttons |= B.use; } return f;
     }
     if (goal === 'drive') {
-      const car = snap.vehicles.filter((v) => v.health > 0 && v.kind !== 'horse').sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
+      const car = snap.vehicles.filter((v) => v.health > 0 && v.held === undefined && v.kind !== 'horse').sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
       if (car && flat(car.position, at) < 160) { const d = flat(car.position, at); if (d < 4.4) pulse(B.use, 20); if (d > 2.6) walk(car.position); return f; }
       if (snap.objective!.target) walk(snap.objective!.target); return f;
     }
     if (goal === 'overpass') { f.yaw = face(at, A.hostRoad.center); f.pitch = -0.05; if (t % 600 < 60) f.moveY = 1; return f; }
     if (armed && fight(12)) return f;
     if (goal === 'home') { const q: Vec3[] = [A.dryer.center, A.arrow.center, A.hedge.center, A.pool.center]; walk(q[Math.floor(t / 900) % q.length], false); return f; }
-    if (goal === 'run' || goal === 'armed') walk(hood);
+    const target = snap.objective?.target;
+    // Whoever has nothing in his hands takes the first gun that lies about.
+    const gun = goal === 'armed' && !armed ? snap.pickups?.filter((q) => q.reward !== 'ammo' && q.reward !== 'heal' && flat(q.position, at) < 45).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0] : undefined;
+    if (gun) { if (flat(gun.position, at) < 1.6) pulse(B.use, 8); else walk(gun.position); return f; }
+    if ((goal === 'run' || goal === 'armed') && target) { if (flat(target, at) < 1.6) pulse(B.use, 8); else walk(target); }
     return f;
   };
 }

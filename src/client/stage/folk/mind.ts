@@ -1,0 +1,203 @@
+import type { Vec3 } from '../../../shared/types.ts';
+import { FACE, FACES, type Motion, type Who } from './data.ts';
+import type { Wish } from './body.ts';
+
+/** Something worth a look. `pull` is how much, 0 to 1. `fear`: how much it frightens. */
+export interface Sight {
+  at: Vec3;
+  pull: number;
+  fear: number;
+  kind: 'fire' | 'soldier' | 'bang' | 'player' | 'person';
+}
+/** What everybody on the stage can see and hear in this frame. company.ts fills it. */
+export interface Around {
+  sights: Sight[];
+  people: { key: string; at: Vec3 }[];
+  players: { at: Vec3; head: number; vx: number; vz: number }[];
+  time: number;
+}
+export const around: Around = { sights: [], people: [], players: [], time: 0 };
+
+/** What everybody who may choose is doing at the moment. Two who stand together never do the same. */
+export const doing = new Map<string, string>();
+
+/** Poses a mission may ask for. The first line is what there was before; the meaning has stayed. */
+export const POSES = [
+  'wait', 'walk', 'run', 'carry', 'sit', 'hide', 'write', 'wrap', 'work', 'eat', 'read', 'wave', 'pull', 'vault',
+  'stand', 'cold', 'mouth', 'head', 'film', 'call', 'talk', 'point', 'beckon', 'help', 'cough', 'breathless', 'bang', 'listen', 'shawl', 'child', 'bag', 'hug', 'hugged', 'comfort',
+  'kerb', 'despair', 'huddle', 'floor', 'floorHug', 'tend', 'lie', 'cower', 'yield', 'pace', 'flee', 'limp', 'support', 'glance',
+  'swim', 'afloat', 'vest',
+] as const;
+export type Pose = (typeof POSES)[number];
+
+/** Pose to clip, for everything that is one clip whatever happens around it. */
+const PLAIN: Partial<Record<Pose, string>> = {
+  hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
+  help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
+  swim: 'swim', afloat: 'afloat', vest: 'vest',
+};
+/** Arms that go on doing what they did when the legs begin to walk. */
+const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound' };
+/** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
+const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], despair: ['kerbHead', 'kerbHead', 'kerb'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
+const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
+
+/** Decides, for one person, what the body does and where the eyes go. It has a will of its own only while the mission says 'wait'. */
+export class Mind {
+  readonly wish: Wish = { clip: 'restR', arms: null, look: null, mood: new Array<number>(FACES).fill(0), talk: false, fade: 0.9, still: false };
+  private readonly who: Who;
+  private seed: number;
+  private until = 0;
+  private pose: Pose | '' = '';
+  private choice = 'restR';
+  private glance = 0;
+  private target: Vec3 | null = null;
+  private readonly aim: Vec3 = [0, 0, 0];
+  private noticed = -99;
+  private greeted = 0;
+  constructor(who: Who, seed: number) {
+    this.who = who;
+    this.seed = seed || 1;
+  }
+  /** A number of one's own, 0 to 1. The same person in the same scene always decides alike. */
+  private dice() {
+    this.seed = (Math.imul(this.seed, 48271) >>> 0) % 2147483647 || 1;
+    return this.seed / 2147483647;
+  }
+
+  /** `here`: feet in the world, `yaw`: where the body faces, `speed`: over the ground. */
+  think(pose: Pose, here: Vec3, yaw: number, speed: number, talk: boolean, key: string, motion: Motion, still = false): Wish {
+    const { wish, who } = this,
+      now = around.time;
+    wish.talk = talk;
+    wish.still = still;
+    if (still) {
+      wish.clip = pose === 'lie' ? 'lie' : 'restR';
+      wish.arms = wish.look = null;
+      return wish;
+    }
+    let fear = 0,
+      fire = 0;
+    for (const s of around.sights) {
+      const d = Math.hypot(s.at[0] - here[0], s.at[2] - here[2]);
+      fear = Math.max(fear, s.fear * Math.max(0, 1 - d / 45));
+      if (s.kind === 'fire') fire = Math.max(fire, s.pull * Math.max(0, 1 - d / 110));
+    }
+    const fresh = pose !== this.pose;
+    this.pose = pose;
+    // Which legs.
+    const moving = pose !== 'swim' && pose !== 'afloat' && (speed > 0.22 || pose === 'run' || pose === 'flee' || pose === 'walk');
+    if (moving && speed > 0.12) {
+      wish.clip = this.gait(pose, speed);
+      wish.arms = KEEP[pose] ?? null;
+      wish.fade = 0.35;
+      this.until = 0;
+    } else {
+      if (fresh || now > this.until || now < this.until - 60) {
+        const list = VARIED[pose];
+        this.choice = pose === 'wait' || pose === 'stand' || pose === 'pace' || moving ? this.idle(pose === 'wait', fire, fear, key, here) : list ? list[fresh ? 0 : (this.dice() * list.length) | 0] : (PLAIN[pose] ?? 'restR');
+        this.until = now + 9 + this.dice() * 17;
+        wish.fade = fresh ? 0.55 : 1.1;
+      }
+      wish.clip = motion.clips[this.choice] ? this.choice : 'restR';
+      wish.arms = null;
+      doing.set(key, this.choice);
+    }
+    this.eyes(pose, here, yaw, key, fear, moving);
+    const m = wish.mood;
+    m.fill(0);
+    m[FACE.worry] = Math.min(0.9, 0.12 + fire * 0.5 + fear * 0.6);
+    m[FACE.wide] = Math.min(0.7, fear * 0.7 + (now - this.noticed < 1.6 ? 0.5 : 0));
+    m[FACE.jaw] = Math.min(0.35, fire * 0.12 + fear * 0.25 + (pose === 'breathless' || speed > 2.4 ? 0.3 : 0));
+    if (pose === 'lie' || wish.clip === 'cough' || pose === 'limp') m[FACE.pain] = 0.6;
+    if (pose === 'help' || pose === 'flee' || wish.clip === 'waveHelp') m[FACE.shout] = 0.35;
+    void who;
+    return wish;
+  }
+
+  private gait(pose: Pose, speed: number): string {
+    const old = this.who.age > 60,
+      own = hashOf(this.who.id);
+    if (pose === 'limp') return speed > 1.2 ? 'limp' : 'drag';
+    if (speed < 0.55) return 'scared';
+    if (speed < 1.9) return pose === 'glance' ? 'lookBack' : pose === 'flee' ? 'lookBack' : old ? 'stroll' : (['walk', 'stroll', 'walk', 'holdSide'] as const)[pose === 'pace' ? 0 : own % 3];
+    if (pose === 'support' || pose === 'child' || pose === 'carry' || old) return 'trot';
+    return pose === 'flee' || own % 3 === 0 ? 'panic' : own % 3 === 1 ? 'dash' : 'run';
+  }
+
+  private idle(free: boolean, fire: number, fear: number, key: string, here: Vec3): string {
+    const near = new Set<string>();
+    for (const o of around.people) if (o.key !== key && Math.hypot(o.at[0] - here[0], o.at[2] - here[2]) < 4) near.add(doing.get(o.key) ?? '');
+    const calm = ['restR', 'restL', 'restR', 'holdSelf', 'restL'],
+      wrapped = WRAPPED.has(this.who.id),
+      list = !free ? ['restR', 'restL'] : fear > 0.45 ? ['holdSelf', 'mouth', 'cold', 'handsHead'] : fire > 0.25 ? ['mouth', 'cold', 'restR', 'restL', 'handsHead', 'holdSelf', wrapped ? 'wrap' : 'cold', this.who.age < 45 ? 'phoneFilm' : 'mouth'] : [...calm, wrapped ? 'wrap' : 'cold'];
+    const open = list.filter((c) => c !== this.choice && !near.has(c)),
+      from = open.length ? open : list;
+    return from[(this.dice() * from.length) | 0];
+  }
+
+  /** Eyes go to a bang at once, to the fire again and again, to each other, to the ground, and to a player only if one is close and in front. */
+  private eyes(pose: Pose, here: Vec3, yaw: number, key: string, fear: number, moving: boolean) {
+    const { wish } = this,
+      now = around.time;
+    const bang = around.sights.find((s) => s.kind === 'bang');
+    if (bang && now - this.noticed > 2.5) {
+      this.noticed = now;
+      this.target = bang.at;
+      this.glance = now + 1.4 + this.dice() * 1.6;
+    }
+    if (now > this.glance || now < this.glance - 30) {
+      this.target = null;
+      const p = around.players.find((q) => {
+        const dx = q.at[0] - here[0],
+          dz = q.at[2] - here[2],
+          d = Math.hypot(dx, dz);
+        return d < 3.6 && (-Math.sin(yaw) * dx - Math.cos(yaw) * dz) / (d || 1) > -0.1;
+      });
+      const roll = this.dice();
+      if (p && now > this.greeted) {
+        this.target = p.at;
+        this.greeted = now + 6 + this.dice() * 9;
+        this.glance = now + 1.2 + this.dice() * 1.6;
+      } else if (roll < 0.62) {
+        // The heaviest thing in reach, with some luck in it.
+        let best = 0;
+        for (const s of around.sights) {
+          const d = Math.hypot(s.at[0] - here[0], s.at[2] - here[2]),
+            k = (s.pull * (0.6 + 0.8 * this.dice())) / (1 + d / 60);
+          if (k > best && d < 140) {
+            best = k;
+            this.target = s.at;
+          }
+        }
+        this.glance = now + (moving ? 0.7 : 2.4) + this.dice() * 4.5;
+      } else if (roll < 0.84) {
+        let near = 7;
+        for (const o of around.people) {
+          const d = Math.hypot(o.at[0] - here[0], o.at[2] - here[2]);
+          if (o.key !== key && d > 0.2 && d < near * (0.6 + 0.6 * this.dice())) {
+            near = d;
+            this.target = o.at;
+          }
+        }
+        this.glance = now + 1 + this.dice() * 1.8;
+      } else this.glance = now + 1 + this.dice() * 2.2;
+      void fear;
+    }
+    // Some poses say themselves where the head is.
+    const own = pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || wish.clip === 'panic' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
+    if (own && now - this.noticed > 1.8) wish.look = null;
+    else if (this.target) {
+      const player = around.players.some((q) => q.at === this.target);
+      this.aim[0] = this.target[0];
+      this.aim[1] = this.target[1] + (player || around.people.some((q) => q.at === this.target) ? 1.55 : 0);
+      this.aim[2] = this.target[2];
+      wish.look = this.aim;
+    } else wish.look = null;
+  }
+}
+const hashOf = (id: string) => {
+  let h = 7;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h;
+};

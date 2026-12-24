@@ -6,8 +6,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "arba"))
+sys.path[:0] = [str(HERE), str(HERE.parent / "arba")]
 import grounds as g  # noqa: E402
+import furnish  # noqa: E402
 import rooms  # noqa: E402
 from block import Block, snap  # noqa: E402
 from lib import M  # noqa: E402
@@ -16,6 +17,8 @@ from rooms import BLACK, CHROME, OAK, R, STEEL, WALNUT  # noqa: E402
 ring = snap([tuple(p) for p in json.loads((HERE / "hero.json").read_text())["footprints"][0]])
 TOP, CEILING = 3.55, 3.3
 TAUPE, STONE, WHITE = "stucco#b0a797@0.3", "ledgestone#a18c7b@0.35", "paint#eeeae1@0.35"
+CLOSED = ("w9.3", "w2.0")  # an inner wall ends in the middle of these
+BROKEN = ("w17.0", "w17.2")  # windows towards the pool that are gone two minutes after the attack
 GREY, FEATURE, FLOOR = "drywall#d4d1ca@0", "drywall#3d4653@0", "woodFloor#a39a8e@0.2"
 
 
@@ -26,6 +29,16 @@ class Club(Block):
 
     def L(self, X, Z):
         return self.local(X, Z)
+
+    def fit(self, c, u, width, th, half, reach=0.6):
+        """Width and shift along the wall with a way through and nothing to hang on, as close to what was asked as possible."""
+        tries = sorted(((extra * 1.5 + abs(k) * 0.05, width + extra, k * 0.05) for extra in (0, 0.1, 0.2, 0.3, 0.4, 0.5) for k in range(-12, 13)), key=lambda t: t[0])
+        good = [(w, o) for _, w, o in tries if w / 2 + abs(o) <= half and abs(o) <= reach and self._crosses((c[0] + u[0] * o, c[1] + u[1] * o), u, w, th)]
+        best = min(good, key=lambda t: self.traps((c[0] + u[0] * t[1], c[1] + u[1] * t[1]), u, t[0], th), default=(width, 0.0))
+        left = self.traps((c[0] + u[0] * best[1], c[1] + u[1] * best[1]), u, best[0], th)
+        if left or not good:
+            print(f"door at {c[0]:.1f},{c[1]:.1f}: {'no way through' if not good else f'{left} places to hang'}")
+        return best
 
     def shell(self):
         k = 0
@@ -38,9 +51,13 @@ class Club(Block):
                 mid = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
                 w = L / count
                 door = next((d for d in DOORS if math.dist(d[0], mid) < w / 2 + 0.05), None)
-                hole = None
+                hole, name_ = None, f"w{i}.{j}"
                 if door:
-                    hole = (-door[1] / 2, 0.0, door[1] / 2, 2.35)
+                    wide, off = self.fit(mid, u, door[1], 0.28, w / 2 - 0.2)
+                    print(f"{door[2]}: {wide:.1f} m wide, {off:+.2f} m from the middle")
+                    hole = (off - wide / 2, 0.0, off + wide / 2, 2.35)
+                elif name_ in CLOSED:
+                    hole = None
                 elif w > 2.4:
                     hole = (-0.95, 0.75, 0.95, 2.85)
                 elif w > 1.5:
@@ -62,19 +79,21 @@ class Club(Block):
                                 x = s * (hole[2] + 0.37)
                                 m.box((x - 0.2, t, hole[1] - mz), (x + 0.2, t + 0.035, hole[3] - mz), "paint#7b3336@0.3", skip="s")
                 name = f"w{i}.{j}"
-                self.wall_panel(name, A, B, low, TOP, 0, TAUPE, GREY, 0.28, hole, "wall", "studStucco", trim, need=0.34)
-                if hole and not door:
-                    self.fill_panel(name + "g", name, "grid", blind=[0, 0.4, 0, 0.7][k % 4])
+                inner = furnish.paint_of(mid[0] + u[1] * 0.5, mid[1] - u[0] * 0.5, GREY)
+                self.wall_panel(name, A, B, low, TOP, 0, TAUPE, inner, 0.28, hole, "wall", "studStucco", trim, need=0.34)
+                if hole and not door and name not in BROKEN:
+                    self.fill_panel(name + "g", name, "grid", blind=[0, 0.4, 0, 0.7][k % 4], glass=False)  # no pane: behind the usual one lies a painted room, and here the rooms are real
                 elif door and door[3] == "shut":
-                    self.fill_panel(name + "g", name, "slider")
+                    self.fill_panel(name + "g", name, "slider", glass=False)
                 if door:
-                    self.mark("Clubhouse", door[2], *mid, 0.0, f"{door[1]:.1f} m wide")
+                    self.mark("Clubhouse", door[2], mid[0] + u[0] * off, mid[1] + u[1] * off, 0.0, f"{wide:.1f} m wide")
 
     def rects_(self):
         """The plan as rectangles, for floors, ceilings and roofs."""
         return [(-15.3, -18.5, -1.5, -12.4), (-15.7, -12.4, 0.4, -6.95), (-15.7, -6.95, -1.6, -3.9), (-15.3, -3.9, 6.68, 10.1), (6.68, -3.6, 9.06, 10.1), (9.06, -7.95, 17.4, 3.85), (9.06, 3.85, 20.3, 10.1), (10.5, 10.1, 20.3, 13.5), (-9.0, 10.1, -1.2, 13.65)]
 
     def floors(self):
+        self.spans = {}
         for r, (x0, y0, x1, y1) in enumerate(self.rects_()):
             nx, ny = max(1, round((x1 - x0) / 3.6)), max(1, round((y1 - y0) / 3.6))
             for i in range(nx):
@@ -84,6 +103,7 @@ class Club(Block):
                     self.slab(f"f{r}.{i}.{j}", (a, b), (c, d), 0.0, 0, FLOOR, th=0.25, build="slab", inside=1)
                     self.slab(f"c{r}.{i}.{j}", (a, b), (c, d), CEILING + 0.2, 1, "insulation#b8a07a", "drywall#efede8@0", 0.2, "drywall", "roof", inside=1, need=0.3)
                     self.rects.append((1, a, b, c, d, f"c{r}.{i}.{j}"))
+                    self.spans[f"f{r}.{i}.{j}"] = self.spans[f"c{r}.{i}.{j}"] = ((a, b), (c, d))
 
     def hip(self, name, x0, y0, x1, y1, over=0.7, pitch=0.5, base=None):
         z = (TOP + 0.12) if base is None else base
@@ -120,20 +140,28 @@ class Club(Block):
         self.slope("frontroof", [(-1.0, 13.3, 3.02), (10.2, 13.3, 3.02), (10.2, 9.9, 4.1), (-1.0, 9.9, 4.1)], 1, "shingle#85776d@0.4", "paint#e4e0d6", 0.14, step=3.8, fascia=WHITE, supports="front0,front1,front2,front3")
 
     def inside(self):
-        P = lambda name, a, b, doors=(), mat=GREY, other=None, **k: self.part(name, a, b, 0, CEILING, 0, [(self.door_spot(a, b, w, d, 0.14, 0.9), d, 2.35) for w, d in doors], mat, other, 0.14, **k)
-        P("i.games", (-15.55, self.line(-7.0, 1)), (-1.6, self.line(-7.0, 1)), ((3.0, 1.6), (11.6, 1.6)))
-        P("i.gym", (-15.25, self.line(0.6, 1)), (-3.0, self.line(0.6, 1)), ((9.6, 1.6),), GREY)
-        P("i.gymside", (self.line(-3.0, 0), 0.66), (self.line(-3.0, 0), 9.95), ((2.2, 1.5),), "drywall#b9b4a8@0", FEATURE)
-        P("i.lounge", (self.line(8.9, 0), -3.45), (self.line(8.9, 0), 9.95), ((2.4, 1.5), (9.6, 1.5)), GREY)
-        P("i.study", (9.15, self.line(1.2, 1)), (17.25, self.line(1.2, 1)), ((5.6, 1.4),), GREY)
-        P("i.mail", (self.line(13.4, 0), 4.0), (self.line(13.4, 0), 13.4), ((3.0, 1.4),), GREY)
+        def P(name, a, b, doors=(), mat=GREY, other=None, **k):
+            L = math.dist(a, b)
+            u, spots = ((b[0] - a[0]) / L, (b[1] - a[1]) / L), []
+            for want, d in doors:
+                at = self.door_spot(a, b, want, d, 0.14, 0.9, clean=True)
+                wide, off = self.fit((a[0] + u[0] * at, a[1] + u[1] * at), u, d, 0.14, min(at, L - at) - 0.12)
+                print(f"{name} door at {a[0] + u[0] * (at + off):.2f},{a[1] + u[1] * (at + off):.2f}, {wide:.1f} m wide")
+                spots.append((at + off, wide, 2.35))
+            self.part(name, a, b, 0, CEILING, 0, spots, mat, other, 0.14, **k)
+
+        C = lambda room: f"drywall{furnish.ROOMS[room][1]}@0"
+        P("i.games", (-15.55, self.line(-7.0, 1)), (-1.6, self.line(-7.0, 1)), ((3.0, 1.6), (11.6, 1.6)), C("hall"), C("games"))
+        P("i.gym", (-15.25, self.line(0.6, 1)), (-3.0, self.line(0.6, 1)), ((9.6, 1.6),), C("gym"), C("hall"))
+        P("i.gymside", (self.line(-3.0, 0), 0.66), (self.line(-3.0, 0), 9.95), ((2.2, 1.5),), C("gym"), C("lounge"))
+        P("i.lounge", (self.line(8.9, 0), -3.45), (self.line(8.9, 0), 9.95), ((2.4, 1.5), (9.6, 1.5)), C("lounge"), C("computer"))
+        P("i.study", (9.15, self.line(1.2, 1)), (17.25, self.line(1.2, 1)), ((5.6, 1.4),), C("office"), C("computer"))
+        P("i.mail", (self.line(13.4, 0), 4.0), (self.line(13.4, 0), 13.4), ((3.0, 1.4),), C("office"), C("mail"))
         spots = {"Lounge": (5.4, 0.6), "Games room": (-8.5, -10.4), "Gym": (-9.5, 5.6), "Bar and hall": (-8.0, -3.4), "Computer room": (13.2, -4.2), "Mail room": (17.0, 8.6), "Office": (11.2, 7.6), "Behind the pool doors": (2.6, -1.8)}
         for n, (x, y) in spots.items():
             self.mark("Clubhouse", n, x, y, 0.0)
-        self.lounge()
-        self.games()
-        self.gym()
-        self.others()
+        self.lamps()
+        furnish.build(self)
 
     def put(self, name, piece, x, y, turn=0.0, solid=None, **k):
         rooms.put(self, name, piece, x, y, 0, turn, solid, **k)
@@ -145,33 +173,9 @@ class Club(Block):
         self.attach(f"down{x:.1f},{y:.1f}", m, over)
         self.lamp(x, y, CEILING - 0.1, candela, colour, radius, over, True, direction=(0, 0, -1), angle=1.2, softness=0.4, face=[0.11, 0.08])
 
-    def lounge(self):
-        import rooms as r
-        m = M()
-        x = self.line(-3.0, 0) + 0.075  # Recessed television wall
-        m.box((x, 3.6, 0), (x + 0.03, 7.6, CEILING), FEATURE)
-        m.box((x + 0.03, 4.1, 1.15), (x + 0.1, 7.1, 2.75), "paint#0e0f11")
-        m.poly([(x + 0.105, 4.2, 1.22), (x + 0.105, 7.0, 1.22), (x + 0.105, 7.0, 2.68), (x + 0.105, 4.2, 2.68)], "paint#15171b")
-        for y0, y1 in ((1.8, 3.6), (7.6, 9.9)):
-            m.box((x, y0, 0.1), (x + 0.02, y1, CEILING), "fieldstone#b9b4aa@0.2")
-        self.attach("tvwall", m, "i.gymside.1")
-        orange, petrol, slate = "canvas#cf4a22@0.1", "canvas#1f6a72@0.1", "canvas#4a4f5c@0.1"
-        self.put("sofa a", r.couch, 1.2, 1.1, 0, (2.2, 0.92, 0.6), w=2.2, cloth=slate, seed=1)
-        self.put("sofa b", r.couch, 1.2, 7.9, R["down"], (2.2, 0.92, 0.6), w=2.2, cloth=slate, seed=2)
-        self.put("lounge rug", lambda m: r.rug(m, 5.4, 5.0, "canvas#5a6470@0.1", "canvas#b9b2a4@0.1"), 2.0, 2.0)
-        self.put("long table", r.table, 7.0, -2.2, 0, None, w=1.1)
-        for i, t in enumerate((0, 1.57, 3.14, 4.71)):
-            self.put(f"long stool {i}", r.stool, 7.0 + math.sin(t) * 0.85, -2.2 - math.cos(t) * 0.85, t)
-        self.put("sofa c", r.couch, -1.0, -3.0, R["right"], (1.6, 0.92, 0.6), w=1.6, cloth=petrol, seed=9)
-        self.put("console", r.shelf, 5.2, 9.75, R["down"], (1.4, 0.3, 1.8), w=1.4, seed=11)
-        self.put("wing table", r.coffee, 1.2, 4.2, 0, (1.1, 0.55, 0.42))
-        for i, (px, py, t, c) in enumerate(((3.6, 2.5, R["left"], orange), (3.6, 4.2, R["left"], orange), (3.6, 6.0, R["left"], orange), (-1.6, 3.0, R["right"] - 0.4, orange), (7.6, 1.6, R["left"], petrol), (7.6, 7.6, R["left"], petrol))):
-            self.put(f"armchair {i}", r.couch, px, py, t, (1.0, 0.9, 0.6), w=1.0, cloth=c, seed=i)
-        self.put("open shelf", r.shelf, 8.75, 5.0, R["left"], (0.9, 0.3, 1.8), seed=3)
-        for i, (px, py) in enumerate(((8.4, 0.2), (8.4, 9.3), (-2.4, 9.4), (-2.3, -3.3))):
-            self.put(f"fig {i}", r.plant, px, py, R["left"] if px > 0 else R["right"], seed=i, s=1.5)
-        rooms.hang(self, "clock", self.clock, self.line(8.9, 0) - 0.08, 3.3, 0, R["left"])
-        for i, (px, py) in enumerate(((0.4, 2.8), (3.2, 5.6), (5.6, 2.6))):
+    def lamps(self):
+        """Ceiling lamps, fans and pendants. What stands on the floor and hangs on the walls is in furnish.py."""
+        for i, (px, py) in enumerate(((0.4, 2.8), (3.2, 5.6), (5.0, 3.54))):
             over = next(q[5] for q in self.rects if q[1] <= px <= q[3] and q[2] <= py <= q[4])
             m = M()
             m.rod((px, py, 2.45), (px, py, CEILING), 0.012, "steel#b08a45", 5)
@@ -184,66 +188,12 @@ class Club(Block):
                     m.ball(e, 0.02, "paint#ffe2ae!0.4", 4)
             self.attach(f"sunburst{i}", m, over)
             self.lamp(px, py, 2.4, 95, 0xffd9a0, 6, over, False)
-        self.put("desk front", r.counter, 6.2, 8.3, R["down"], (2.6, 0.62, 0.92), w=2.6, front="paint#4a4f58")
-        for px, py in ((-1.2, 1.2), (-1.2, 7.6), (2.4, 0.2), (2.4, 9.0), (6.4, 5.0), (6.6, 9.0), (6.6, -1.4), (1.6, -2.6), (-0.6, 4.4)):
+        for px, py in ((-1.2, 1.2), (-1.2, 7.6), (2.4, 0.2), (2.4, 9.0), (6.4, 5.0), (6.6, 9.0), (6.6, -1.4), (1.6, -2.6), (-0.6, 4.4), (-13.4, -4.8), (-9.4, -4.6), (-5.2, -4.8), (-13.0, -1.2), (-8.6, -1.2), (-4.6, -1.4)):
             self.down(px, py)
-
-    def clock(self, m):
-        z = 2.2
-        for a in range(24):
-            p, q = math.tau * a / 24, math.tau * (a + 1) / 24
-            for r0, r1 in ((0.5, 0.42), (0.2, 0.16)):
-                m.poly([(r0 * math.cos(p), 0.03, z + r0 * math.sin(p)), (r0 * math.cos(q), 0.03, z + r0 * math.sin(q)), (r1 * math.cos(q), 0.03, z + r1 * math.sin(q)), (r1 * math.cos(p), 0.03, z + r1 * math.sin(p))][::-1], OAK)
-        for a in range(12):
-            t = math.tau * a / 12
-            c, s = math.cos(t), math.sin(t)
-            m.poly([(c * 0.4 - s * 0.02, 0.03, z + s * 0.4 + c * 0.02), (c * 0.4 + s * 0.02, 0.03, z + s * 0.4 - c * 0.02), (c * 0.22 + s * 0.02, 0.03, z + s * 0.22 - c * 0.02), (c * 0.22 - s * 0.02, 0.03, z + s * 0.22 + c * 0.02)], BLACK)
-        m.box((-0.01, 0.03, z), (0.01, 0.04, z + 0.3), BLACK)
-        m.box((-0.2, 0.03, z - 0.01), (0, 0.04, z + 0.01), BLACK)
-
-    def games(self):
-        r = rooms
-
-        def pool(m):
-            m.rbox((-1.25, 0, 0.66), (1.25, 1.4, 0.84), 0.05, "paint#2f3238")
-            m.box((-1.12, 0.13, 0.8), (1.12, 1.27, 0.845), "canvas#8d949c@0")
-            for x in (-0.75, 0.75):
-                m.box((x - 0.12, 0.25, 0), (x + 0.12, 1.15, 0.66), "paint#2a2c31")
-            cols = ("paint#d8b02c", "paint#2447a8", "paint#c5302c", "paint#5d2d72", "paint#d8692c", "paint#2e7a44", "paint#7a2020", "paint#151515")
-            n = 0
-            for i in range(4):
-                for j in range(i + 1):
-                    m.ball((0.5 + i * 0.052, 0.7 + (j - i / 2) * 0.06, 0.873), 0.028, cols[n % 8], 6)
-                    n += 1
-            m.ball((-0.6, 0.62, 0.873), 0.028, "paint#efeee8", 6)
-            m.rod((-0.9, 0.3, 0.87), (0.35, 0.55, 0.88), 0.012, OAK, 5)
-
-        def pingpong(m):
-            m.box((-1.37, 0, 0.72), (1.37, 1.52, 0.76), "paint#24466e")
-            for a, b, c, d in ((-1.37, 0, 1.37, 0.02), (-1.37, 1.5, 1.37, 1.52), (-1.37, 0.75, 1.37, 0.765), (-1.37, 0, -1.35, 1.52), (1.35, 0, 1.37, 1.52)):
-                m.box((a, b, 0.76), (c, d, 0.762), "paint#e8e8e4", skip="b")
-            m.box((-0.01, -0.1, 0.76), (0.01, 1.62, 0.91), "canvas#2a2b2e")
-            for x in (-0.9, 0.9):
-                for y in (0.15, 1.37):
-                    m.box((x - 0.03, y - 0.03, 0), (x + 0.03, y + 0.03, 0.72), "steel#8f97a0")
-            m.rod((0.7, 0.5, 0.762), (0.7, 0.5, 0.775), 0.08, "paint#c5302c", 12)
-            m.box((0.76, 0.47, 0.762), (0.88, 0.53, 0.78), OAK)
-            m.ball((0.5, 0.8, 0.78), 0.02, "paint#f0f0ec", 6)
-        self.put("billiards", pool, -8.6, -12.9, 0, (2.5, 1.4, 0.84))
-        self.put("table tennis", pingpong, -5.6, -17.5, 0, (2.74, 1.52, 0.76))
-        self.put("games sofa", r.couch, -14.0, -15.6, R["right"], (2.3, 0.92, 0.6), w=2.3, cloth="canvas#2f4668", seed=4)
-        self.put("games low", r.coffee, -12.6, -15.6, R["right"], (1.1, 0.55, 0.42))
-        for i, (px, py) in enumerate(((-13.6, -10.4), (-3.2, -9.4), (-10.0, -17.0))):
-            self.put(f"high table {i}", lambda m: (m.rod((0, 0, 1.02), (0, 0, 1.06), 0.38, WALNUT, 14), m.rod((0, 0, 0), (0, 0, 1.02), 0.04, BLACK, 7), m.rod((0, 0, 0), (0, 0, 0.03), 0.26, BLACK, 10)), px, py)
-            for k in range(3):
-                t = 2.1 * k + i
-                self.put(f"bar stool {i}.{k}", lambda m: g.wicker_chair(m, True), px + math.sin(t) * 0.95, py - math.cos(t) * 0.95, t)
-        m = M()
-        y = self.line(-7.0, 1) - 0.075
-        for i in range(2):
-            for j in range(2):
-                m.box((-9.2 + i * 1.22, y - 0.06, 1.15 + j * 0.72), (-8.0 + i * 1.22, y, 1.85 + j * 0.72), "paint#101114")
-        self.attach("games walls", m, "i.games.1")
+        for px, py in ((-13.4, 2.6), (-9.8, 2.6), (-5.6, 2.6), (-13.4, 6.4), (-9.8, 6.4), (-5.6, 6.4)):
+            self.down(px, py, 1200)
+        for px, py in ((11.4, -5.6), (15.2, -5.6), (11.4, -1.4), (15.2, -1.4), (11.2, 5.8), (11.2, 9.0), (15.4, 6.0), (18.4, 6.0), (15.4, 10.6), (18.4, 10.6), (11.4, 2.6), (15.4, 2.6)):
+            self.down(px, py, 1100)
         for i, (px, py) in enumerate(((-12.6, -9.8), (-8.6, -9.8), (-4.6, -9.8), (-12.6, -13.2), (-8.6, -12.2), (-4.6, -13.2), (-11.0, -16.6), (-6.4, -16.6))):
             over = next(q[5] for q in self.rects if q[1] <= px <= q[3] and q[2] <= py <= q[4])
             m = M()
@@ -265,67 +215,6 @@ class Club(Block):
                 m.poly(q[::-1], "paint#5a5c60")
             self.attach(f"fan{i}", m, over)
 
-    def gym(self):
-        def mill(m):
-            m.box((-0.42, 0, 0.05), (0.42, 1.9, 0.2), "paint#26272a")
-            m.box((-0.3, 0.1, 0.2), (0.3, 1.85, 0.21), "canvas#3a3b3e")
-            for s in (-1, 1):
-                m.rod((s * 0.4, 0.25, 0.2), (s * 0.38, 0.12, 1.25), 0.035, "steel#9a9c9e", 6)
-                m.rod((s * 0.38, 0.12, 1.02), (s * 0.38, 0.65, 0.98), 0.025, BLACK, 6)
-            m.rbox((-0.44, 0.02, 1.15), (0.44, 0.2, 1.5), 0.05, "paint#2b2c30")
-            m.poly([(0.22, 0.205, 1.24), (-0.22, 0.205, 1.24), (-0.22, 0.205, 1.44), (0.22, 0.205, 1.44)], "paint#2a4a5a!0.04")
-
-        def bench(m):
-            m.box((-0.15, 0, 0.4), (0.15, 1.2, 0.5), "canvas#26272a")
-            m.box((-0.04, 0.1, 0), (0.04, 1.1, 0.4), STEEL)
-            for s in (-1, 1):
-                m.rod((s * 0.55, 0.15, 0), (s * 0.55, 0.15, 1.15), 0.035, BLACK, 6)
-                m.rod((s * 0.8, 0.15, 1.12), (s * 0.95, 0.15, 1.12), 0.2, BLACK, 12)
-            m.rod((-1.05, 0.15, 1.12), (1.05, 0.15, 1.12), 0.014, CHROME, 6)
-        for i in range(4):
-            self.put(f"treadmill {i}", mill, -13.6 + i * 1.5, 9.7, R["down"], (0.85, 1.9, 0.4))
-        for i in range(2):
-            self.put(f"bench {i}", bench, -12.6 + i * 3.0, 3.0, 0, (1.2, 1.2, 0.5))
-        self.put("dumbbells", lambda m: [m.box((-1.4, 0, 0.35 + 0.35 * j), (1.4, 0.4, 0.4 + 0.35 * j), BLACK) for j in range(2)] + [m.rod((-1.25 + i * 0.28, 0.06, 0.48 + 0.35 * j), (-1.25 + i * 0.28, 0.34, 0.48 + 0.35 * j), 0.07, "paint#2a2b2e", 6) for i in range(10) for j in range(2)], -15.05, 5.2, R["right"], (2.8, 0.4, 0.95))
-        m = M()
-        m.box((-15.13, 0.8, 0.0), (-15.11, 9.9, 0.95), "steel#8d9194@0.1")
-        m.box((-15.1, 9.93, 0.0), (-3.2, 9.95, 0.95), "steel#8d9194@0.1")
-        y = self.line(0.6, 1) + 0.08
-        m.box((-13.5, y, 0.4), (-9.0, y + 0.01, 2.4), "steel#cfd6d8@0")
-        self.attach("gym walls", m, "i.gym.0")
-        for px, py in ((-13.4, 2.6), (-9.8, 2.6), (-5.6, 2.6), (-13.4, 6.4), (-9.8, 6.4), (-5.6, 6.4)):
-            self.down(px, py, 1200)
-
-    def others(self):
-        r = rooms
-        y = self.line(-7.0, 1) + 0.08
-        self.put("bar", r.counter, -8.6, y, 0, (4.4, 0.62, 0.92), w=4.4, sink=-1.2, uppers=((-2.2, -0.3), (0.6, 2.2)), front="paint#4a4f58")
-        self.put("bar things", lambda m: rooms.groceries(m, 2.4, 0.92, 3), -8.0, y, 0)
-        self.put("bar island", r.counter, -8.8, -3.6, 0, (3.4, 0.66, 0.92), w=3.4, front="paint#4a4f58")
-        for i in range(4):
-            self.put(f"island stool {i}", lambda m: g.wicker_chair(m, True), -10.1 + i * 0.85, -2.4, R["down"])
-        for px, py in ((-13.4, -4.8), (-9.4, -4.6), (-5.2, -4.8), (-13.0, -1.2), (-8.6, -1.2), (-4.6, -1.4)):
-            self.down(px, py)
-        for i in range(3):
-            self.put(f"pc {i}", r.desk, 11.0 + i * 1.75, -7.65, 0, (1.4, 0.64, 0.75), w=1.4, screens=1, art=3, seed=i, tower=False)
-            self.put(f"pc chair {i}", r.chair, 11.0 + i * 1.75, -6.4, R["down"], gaming=False, colour="canvas#8a6a3a")
-        self.put("pc island", r.desk, 13.2, -2.6, 0, (1.6, 0.64, 0.75), w=1.6, screens=2, art=1, seed=8, tower=False)
-        self.put("printer", lambda m: (m.box((-0.4, 0, 0), (0.4, 0.5, 0.6), WALNUT), m.rbox((-0.3, 0.04, 0.6), (0.3, 0.46, 0.95), 0.03, "paint#d8d8d4")), 17.0, -0.6, R["left"])
-        for px, py in ((11.4, -5.6), (15.2, -5.6), (11.4, -1.4), (15.2, -1.4), (11.2, 5.8), (11.2, 9.0), (15.4, 6.0), (18.4, 6.0), (15.4, 10.6), (18.4, 10.6), (11.4, 2.6), (15.4, 2.6)):
-            self.down(px, py, 1100)
-
-        def mail(m):
-            m.box((-1.8, 0, 0), (1.8, 0.45, 0.25), BLACK)
-            m.box((-1.8, 0, 0.25), (1.8, 0.45, 2.0), "steel#a9a69c@0.1")
-            for i in range(15):
-                for j in range(7):
-                    x, z = -1.74 + i * 0.234, 0.32 + j * 0.235
-                    m.box((x, 0.45, z), (x + 0.215, 0.458, z + 0.215), "steel#bdb9ae@0.1", skip="s")
-        self.put("mailboxes", mail, 20.1, 8.6, R["left"], (3.6, 0.45, 2.0))
-        self.put("parcels", lambda m: [r.boxes(m, 1), m.box((0.4, 0.05, 0), (0.95, 0.5, 0.42), "paint#b08a58"), m.box((-0.95, 0.05, 0), (-0.4, 0.5, 0.3), "paint#a67f4e"), m.box((0.45, 0.1, 0.42), (0.85, 0.45, 0.7), "paint#c79a66")], 16.6, 13.25, R["down"])
-        self.put("office desk", r.desk, 10.6, 8.4, R["right"], (1.5, 0.64, 0.75), w=1.5, screens=2, art=3, seed=4)
-        self.put("office chair", r.chair, 11.9, 8.4, R["right"], gaming=False)
-
     # Outdoors
     def yard(self):
         pool_deck(self)
@@ -334,8 +223,8 @@ class Club(Block):
         front(self)
 
 
-DOORS = [((2.62, -3.93), 2.0, "Pool doors", "open"), ((-1.44, -13.92), 1.6, "Games room door to the pool", "open"), ((2.0, 10.17), 2.0, "Front doors", "open"), ((-15.36, -9.6), 1.6, "West door", "open"),
-         ((17.48, -2.1), 1.6, "Computer room door", "open"), ((20.37, 8.7), 1.5, "Mail room door", "shut")]
+DOORS = [((2.62, -3.93), 2.0, "Pool doors", "open"), ((-1.44, -13.92), 2.0, "Games room door to the pool", "open"), ((2.0, 10.17), 2.0, "Front doors", "open"), ((-15.36, -9.6), 2.0, "West door", "open"),
+         ((17.48, -2.1), 2.0, "Computer room door", "open"), ((20.37, 8.7), 1.5, "Mail room door", "shut")]
 
 
 def world(b, pts):
@@ -666,23 +555,22 @@ def furniture(b):
         m = M().place(fx + math.cos(a) * 1.55, fy + math.sin(a) * 1.55, 0.04, a + math.pi / 2)
         g.adirondack(m)
         b.attach(f"adirondack{i}", m, deck_at(b, fx, fy), inside=False)
-    # Beds, hedges and crape myrtles just outside the fence line
-    m = M()
-    ring = [_grow(Q, i, 0.9) for i in range(n)]
+    # Beds, hedges and crape myrtles just outside the fence line. The vegetation draws them from plants.json
+    ring, bed = [_grow(Q, i, 0.9) for i in range(n)], g.bed(b)
     for i in list(range(4, 9)) + list(range(12, 21)):
-        g.hedge(m, ring[i], ring[(i + 1) % n], b.ground(*ring[i]), h=0.85, seed=i * 9)
-    b.attach("hedges", m, "deck14.0.0", inside=False)
+        bed.hedge(ring[i], ring[(i + 1) % n], b.ground)
     m = M()
     for i, (x, y) in enumerate(world(b, [(945, 960), (905, 1000), (1120, 860), (1075, 800), (560, 690), (620, 815), (830, 520), (950, 690), (1030, 760)])):
         z = b.ground(x, y)
         m.rod((x, y, z), (x, y, z + 0.05), 1.15, g.MULCH, 12, 1.05)
         if i % 3 != 1:
-            g.myrtle(m, x, y, z, i, 1.05 + (i % 3) * 0.1)
+            bed.put("myrtle", x, y, z + 0.04, size=1.05 + (i % 3) * 0.1)
         else:
-            g.sago(m, x, y, z, 1.2)
+            bed.put("palmetto", x, y, z + 0.04, size=0.9)
         for k in range(4):
-            g.grass_tuft(m, x + math.cos(k * 1.7) * 0.8, y + math.sin(k * 1.7) * 0.8, z, i * 5 + k)
+            bed.put("bunchgrass", x + math.cos(k * 1.7) * 0.8, y + math.sin(k * 1.7) * 0.8, z + 0.04, size=0.8)
     b.attach("beds", m, "deck6.0.0", inside=False)
+    bed.save(HERE)
     for i, (x, y) in enumerate(world(b, [(655, 505), (905, 975), (1000, 1010), (600, 750)])):
         g.stand(b, f"bin{i}", g.bin_, x, y, 0.7, (0.56, -0.28, 0.28, 1.05), z=0.04)
     # Fence with gates

@@ -5,6 +5,7 @@ import { loadModels, type Armory } from './models.ts';
 import { Effects, type EventOf } from './effects.ts';
 import { Flights } from './projectiles.ts';
 import { Hazards } from './hazards.ts';
+import { Strain } from './strain.ts';
 import { prediction } from './prediction.ts';
 import { lighting,initLighting } from './lighting.ts';
 import { LooseProps } from './props.ts';
@@ -31,6 +32,7 @@ export class Combat implements ClientModule {
   fx!:Effects;
   flights!:Flights;
   hazards!:Hazards;
+  private strain!:Strain;
   private readonly input={seq:0,buttons:0,moveX:0,moveY:0,yaw:0,pitch:0,weaponSlot:0};
   private readonly fire=(shot:EventOf<'shot'>)=>this.handle(shot);
   specialists!:Specialists;
@@ -69,6 +71,7 @@ export class Combat implements ClientModule {
     this.fx=new Effects(ctx);
     this.fx.jolt=(radians)=>{this.kick+=radians;};
     this.hazards=new Hazards(ctx,this.fx);
+    this.strain=new Strain(ctx,this.fx);
     prediction(ctx).echo=e=>this.confirm(e);
 
     this.specialists=new Specialists(ctx,this.fx);
@@ -100,7 +103,7 @@ export class Combat implements ClientModule {
   }
 
   reset(_broken:Record<number,number[]>,ctx:ClientContext){
-    this.fx.reset();this.flights.reset();this.specialists.reset();this.hazards.reset();
+    this.fx.reset();this.flights.reset();this.specialists.reset();this.hazards.reset();this.strain.reset();
     this.loose?.reset();prediction(ctx).reset();
     for(const rig of this.rigs.values())rig.reset();
     this.edge.style.opacity='0';
@@ -154,11 +157,13 @@ export class Combat implements ClientModule {
       case 'impact':
         this.flights.land(e.position,false);
         this.fx.impact(e,contact);
+        if(!contact)this.strain.impact(e);
         break;
       case 'explosion':
         this.flights.land(e.position,true,e.kind);
         this.specialists.explosion(e);
         this.fx.explosion(e);
+        this.strain.explosion(e);
         break;
       case 'projectile':
         if(!this.specialists.intercept(e))this.flights.launch(e,this.shotAge<.075?this.released:undefined);
@@ -180,15 +185,20 @@ export class Combat implements ClientModule {
       case 'collapse':
         if(this.panel) {
           const decals=lighting(ctx)?.render.decals;
-          let remaining=ctx.tier==='low'?10:20;
+          let remaining=ctx.tier==='low'?10:20,x=0,z=0,low=Infinity,wide=0,known=0;
           for(let i=0;i<e.panels.length;i++){
             const part=this.panel(e.building,e.panels[i]);
             decals?.removeOwner(e.building*65536+e.panels[i]);
+            if(part){const [a,b,c]=part.center;x+=a;z+=c;low=Math.min(low,b);known++;wide=Math.max(wide,Math.hypot(a-x/known,c-z/known));}
             if(!part || remaining<=0 || this.toward.fromArray(part.center).distanceToSquared(ctx.camera.position)>6400)continue;
             remaining--;
-            this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,9,.26);
-            const p=this.fx.particles.emit(i%4,part.center,i%2?0x968d81:0xcabda6,.38,2.75,.36,0,(i%5)*.046);
-            p.growth=4.5;p.vel.y=-1.69;p.gravity=.87;
+            this.fx.debris.burst(part.center,this.collapseImpulse,part.surface,e.seed+i,9,.11);
+            this.fx.haze.puff(part.center,[0,-1.7,0],.5,1+(i%5)*.12,i%2?0x968d81:0xbdb29f,.4,2.6,1.3).age=-(i%5)*.046;
+          }
+          // Half a house and more: its dust fills the street.
+          if(known>=14&&this.toward.set(x/known,low,z/known).distanceTo(ctx.camera.position)<140) {
+            const floor=ctx.world.floorBelow?.(x/known,z/known,low)??ctx.world.groundHeight(x/known,z/known);
+            this.fx.haze.collapse([x/known,floor+.3,z/known],Math.min(9,wide),0x9d9486,0xc4bdb0);
           }
         }
         break;
@@ -221,6 +231,7 @@ export class Combat implements ClientModule {
       state.predict(ctx,f,this.fire);
     }
     this.hazards.update(dt);
+    this.strain.update(dt);
     if (this.range) {
       this.range.update(dt);
       this.rig(0).pose(this.range.player,dt,ctx,this.fx);

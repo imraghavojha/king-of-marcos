@@ -1,0 +1,70 @@
+diff --git a/content/missions/index.ts b/content/missions/index.ts
+index 342053c9..99f9a07c 100644
+--- a/content/missions/index.ts
++++ b/content/missions/index.ts
+@@ -11,6 +11,8 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
+   'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archers })),
+   'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falcon })),
+   'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smoke })),
++  'yard-bodies': () => import('./yard/bodies.ts').then((m) => ({ default: m.bodies })),
++  'yard-stairs': () => import('./yard/bodies.ts').then((m) => ({ default: m.stairs })),
+   // One thing to try each, right where you stand. ?mission=yard-kick
+   'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
+   'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),
+diff --git a/content/missions/yard/bodies.ts b/content/missions/yard/bodies.ts
+new file mode 100644
+index 00000000..167e0149
+--- /dev/null
++++ b/content/missions/yard/bodies.ts
+@@ -0,0 +1,51 @@
++import type { Action, Mission } from '../../../src/sim/mission.ts';
++import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
++import type { Vec3 } from '../../../src/shared/types.ts';
++
++// Two places to look at feet, hips and hands. Nobody attacks for a long while: walk around them, stop, turn, push.
++// See src/client/characters/motion/README.md.
++
++const place = (id: string, start: Vec3, yaw: number, again: Action[], every: number, alarm: number, routes: Action[] = []): Mission => ({
++  id: 'yard-' + id, start, yaw,
++  weapons: ['pistol', 'pumpShotgun', 'knife'],
++  areas: { here: { center: start, radius: 30 } },
++  setup: [{ weather: 'clear', hour: 10 }],
++  objectives: [{
++    id: 'yard-' + id, kind: 'survive', seconds: 100000,
++    start: [...again, ...routes],
++    triggers: Array.from({ length: 12 }, (_, n) => [
++      { after: every * n + alarm, actions: [{ group: 'yard', pose: 'join' }, { alert: true }] satisfies Action[] },
++      { after: every * (n + 1), actions: [...again, ...routes] },
++    ]).flat(),
++  }],
++});
++
++/**
++ * Four on guard, who turn after you when you walk around them. Five on patrol past them, up and down the slope. A horse to ride, walk, trot, gallop
++ * and turn on the spot. After 40 s they come: shoot a leg, an arm, a shield, and see who holds, who takes a step, who goes down.
++ */
++export const bodies = place('bodies', [1600, -34, -266], 0, [
++  { spawn: { unit: 'manAtArms', at: [1597, -34, -274], yaw: Math.PI, count: 1, fixed: true, pose: 'guard', group: 'yard' } },
++  { spawn: { unit: 'spearman', at: [1599, -34, -274.6], yaw: Math.PI, count: 1, fixed: true, pose: 'guard', group: 'yard' } },
++  { spawn: { unit: 'levy', at: [1601, -34, -274.6], yaw: Math.PI, count: 1, fixed: true, pose: 'guard', group: 'yard' } },
++  { spawn: { unit: 'knight', at: [1603, -34, -274], yaw: Math.PI, count: 1, fixed: true, pose: 'guard', group: 'yard' } },
++  { spawn: { unit: 'levy', at: [1594, -34.2, -284], yaw: -Math.PI / 2, count: 5, fixed: true, pose: 'patrol', group: 'walkers' } },
++  { vehicle: 'horse', at: [1607, -33.8, -267], yaw: 0 },
++], 90, 40, [{ patrol: 'walkers', route: [[1594, -34.2, -284], [1606, -34.2, -284], [1606, -34, -270.5], [1594, -34, -270.5]] }]);
++
++/** Concrete that nothing breaks: a block whose top is at `top`. */
++const slab = (x: number, top: number, z: number, hx: number, hz: number): Panel => ({ kind: 'floor', build: 'concrete', surface: 'concrete', center: [x, top - 0.09, z], half: [hx, 0.09, hz], yaw: 0, pitch: 0, storey: 0, health: 99999, mass: 900, supports: [], need: 0, outline: null, opening: null });
++const RISE = 0.17, TREAD = 0.3, STEPS = 9, FOOT = -33.64, X = 1600, Z = -271;
++/** Nine steps up, four metres to turn on, nine down, with a rail on the left hand. */
++const flight: CompiledBuilding = {
++  id: 990301, name: null, hero: false, enterable: true, min: [X - 2, FOOT - 1, Z - 10], max: [X + 2, FOOT + 4, Z + 1],
++  panels: [
++    ...Array.from({ length: STEPS }, (_, n) => [slab(X, FOOT + RISE * (n + 1), Z - TREAD * (n + 0.5), 1.3, TREAD / 2), slab(X, FOOT + RISE * (n + 1), Z - TREAD * (2 * STEPS - n - 0.5) - 4, 1.3, TREAD / 2)]).flat(),
++    slab(X, FOOT + RISE * STEPS, Z - TREAD * STEPS - 2, 1.3, 2),
++    { ...slab(X - 1.3, 0, Z - TREAD * STEPS - 2, 2, 0.04), kind: 'rail', build: 'railing', surface: 'metal', center: [X - 1.3, FOOT + RISE * STEPS + 0.5, Z - TREAD * STEPS - 2], half: [2, 0.5, 0.04], yaw: Math.PI / 2 },
++  ],
++};
++/** A flight of steps in the open: walk, sprint, stop in the middle, turn, go down backwards. Two men come over it after a while. */
++export const stairs: Mission = { ...place('stairs', [X, -34, Z + 5], 0, [
++  { spawn: { unit: 'levy', at: [X, -34.2, Z - 15], yaw: Math.PI, count: 2, fixed: true, pose: 'talk', group: 'yard' } },
++], 60, 25), structures: [flight] };

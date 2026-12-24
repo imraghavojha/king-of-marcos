@@ -1,11 +1,17 @@
 import './style.css';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
+import type { UseAction } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { el } from './dom.ts';
 
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
+
+/** What the use key would do right now. */
+const WORDS: Record<UseAction, string> = {
+  take: 'Take', help: 'Help', carry: 'Lift', drive: 'Drive', work: '', drag: 'Drag', free: 'Cut loose', jam: 'Jam it', drop: 'Set down', pull: 'Tear free',
+};
 
 /** Only what a player needs in a fight, and only while they need it. */
 const DEATH = ANIMS.indexOf('death');
@@ -13,17 +19,18 @@ const DEATH = ANIMS.indexOf('death');
 export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), ammo = el('div', 'ammo', clip, spare);
-  const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line'), key = el('div', 'key', 'E');
-  const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key);
+  const hurt = el('div', 'hurt'), goal = el('div', 'goal'), mark = el('div', 'mark'), line = el('div', 'line');
+  const act = document.createTextNode(''), key = el('div', 'key', el('kbd', '', 'E'), act), toss = el('div', 'key toss', el('kbd', '', 'G'), 'Throw');
+  const root = el('div', 'hud', hurt, cross, ammo, mark, goal, line, key, toss);
   /** Red arcs around the centre: where the last blows came from. */
   const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
   // Held: where was I going? Nothing on screen tells the player what to do unless they ask.
-  let asking = false;
+  let asking = false, ended = false;
   window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected) { e.preventDefault(); asking = true; } });
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
   window.addEventListener('blur', () => { asking = false; });
   const friends = new Map<number, HTMLElement>(), at = new THREE.Vector3();
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -45,7 +52,8 @@ export function create(): ClientModule {
     init(ctx) { if (ctx.level) ctx.ui.append(root); },
     events(events, ctx) {
       for (const e of events) {
-        if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
+        if (e.type === 'mission' && e.phase === 'complete') ended = true;
+        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
           damage = Math.min(1, damage + e.amount / 45);
           // The same attacker again refreshes his arc. A new one takes the oldest.
@@ -84,7 +92,7 @@ export function create(): ClientModule {
       }
       ammo.style.opacity = now < armedUntil && !calm ? '1' : '0';
       damage = Math.max(0, damage - dt * 1.4);
-      hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.85 + damage * 0.5));
+      hurt.style.opacity = String(Math.min(1, Math.max(0, 1 - me.health / 65) * 0.6 + damage * 0.5));
 
       for (const blow of blows) {
         if (blow.left > 0) {
@@ -109,15 +117,27 @@ export function create(): ClientModule {
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
       const own = snapshot.players.find((p) => p.id === me.id);
-      const use = !!own?.use || (me.stance === 'downed' && snapshot.players.length === 1);
-      key.classList.toggle('on', use);
+      const use = own?.use ?? (me.stance === 'downed' && snapshot.players.length === 1 ? 'help' : null);
+      if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : WORDS[use];
+      // Said once, for a moment. It comes back after the key has meant something else or nothing for a while. Somebody who needs help keeps it on.
+      const sense = use && (use === 'drive' && me.vehicle !== null ? 'out' : use);
+      if (sense && (sense !== said || now - heard > 4000)) { said = sense; saidAt = now; }
+      if (sense) heard = now;
+      key.classList.toggle('on', !!sense && (use === 'help' || use === 'free' || use === 'pull' || now - saidAt < 3000));
+      // The first seconds with something in the hand. Whoever keeps it longer knows.
+      if (own?.holding !== held) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
+      toss.classList.toggle('on', now < tossUntil && !use);
+      // A scene with its own camera, or the end of the mission: nothing to press, nothing to count.
+      root.classList.toggle('away', !!ctx.film?.holds || ended);
 
       for (const p of snapshot.players) {
         if (p.id === me.id) continue;
         let tag = friends.get(p.id);
         if (!tag) { tag = el('div', 'friend', names[p.character] ?? ''); friends.set(p.id, tag); root.append(tag); }
-        tag.classList.toggle('down', p.stance === 'downed');
-        place(tag, p.stance === 'dead' ? null : project(ctx, p.position[0], p.position[1] + 2.05, p.position[2]));
+        // Somebody who needs help can be found from anywhere: the name sits on the edge of the screen on their side.
+        const taken = p.hooked !== undefined || !!p.netTicks, lost = taken || p.stance === 'downed';
+        tag.classList.toggle('down', lost); tag.classList.toggle('taken', taken);
+        place(tag, p.stance === 'dead' ? null : (lost ? edge : project)(ctx, p.position[0], p.position[1] + (p.stance === 'downed' ? 0.9 : 2.05), p.position[2]));
       }
       for (const [pid, tag] of friends) if (!snapshot.players.some((p) => p.id === pid)) { tag.remove(); friends.delete(pid); }
     },

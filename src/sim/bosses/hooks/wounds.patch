@@ -1,0 +1,15 @@
+diff --git a/src/sim/combat.ts b/src/sim/combat.ts
+index 0f08c1a..e4e72d9 100644
+--- a/src/sim/combat.ts
++++ b/src/sim/combat.ts
+@@ -100,7 +100,9 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause:
+     a.disabled[i] = 1;
+     counter(s, 'gunRecovered');
+   }
+-  a.hp[i] -= amount;
++  // Somebody at the head of the army takes one wound at a time, see bosses/basis.ts. The floor is his next one.
++  const floor = kind === U.boss ? g.s.counters['floor/' + v.id[i]] : undefined;
++  a.hp[i] = floor ? Math.max(Math.min(a.hp[i], floor), a.hp[i] - amount) : a.hp[i] - amount;
+   if (a.hp[i] > 0) {
+     if (cause !== 'fire' && !v.engine[i] && !(kind === U.porter && v.shield[i])) {
+       a.vx[i] += impulse[0];

@@ -1,7 +1,11 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { torches } from '../bowl/lanes.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { concourse } from '../bowl/concourse.ts';
+import { life } from './04-life.ts';
+import { road } from './04-road.ts';
 
 /** venues.ts warms these four banks for a mission that switches them on by hand. This one does not. */
 export const banks = ['westLow', 'westHigh', 'north', 'south', 'eastLow', 'eastHigh'];
@@ -26,7 +30,13 @@ function under(f: Frame) {
   const shut = f.active('mouth');
   if (shut) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18), { yaw: west });
   else if (f.recent('mouth/opens', 1.2)) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18 + 3.4 * clamp(f.age('mouth/opens') / 0.7) ** 2), { yaw: west });
-  if (!shut) f.light('mouth', bowl(43, 46, 3), dark ? 40 : 520, 11, 0xe8efff);
+  // Once the masts are out the only light is the burning ring, and it comes in from outside, low and along the walls. A lamp in here,
+  // however weak, turns the walls white for an eye that is used to the night.
+  if (!shut) {
+    if (dark || f.has('crowd/flood')) f.light('mouth', bowl(37.6, 46, 1.5), 24 * (0.84 + 0.1 * Math.sin(f.t * 9.7) + 0.06 * Math.sin(f.t * 21.3)), 15, 0xff7a2e);
+    // Before that it is the masts' light, from above the mouth. It comes up while the eye gets used to it.
+    else f.light('mouth', bowl(37.6, 46, 4.4), 190 * (f.has('mouth/opens') ? clamp(f.age('mouth/opens') / 1.2) : 1), 15, 0xe8efff);
+  }
   for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) if (f.active(id)) f.put(id, id === 'grilleS' ? 'grilleWide' : 'cageDoor', bowl(x, z, 0.2), { yaw: turn });
   // The next ones, in the pens by the other tunnel.
   if (!f.is('Out') && !f.has('stadium/salvo'))
@@ -47,6 +57,56 @@ function under(f: Frame) {
     f.put('breakerLever', 'lever', f.at(p, 0, 0, 0.16, south), { yaw: south, pitch: -0.96 });
     f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
+  concourse(f);
+}
+
+/**
+ * He sits. He gets up twice in an evening: when the Champion looks at him, and, if somebody has stood in front of him and
+ * waited, to come down. Then he is seen leaving the box while everybody else looks at the man on his knees.
+ */
+function king(f: Frame) {
+  const seat = bowl(-46, 27, 5.12),
+    foot = bowl(-19, 25.4, 0.18),
+    ring = bowl(4.6, 27.6, 0.18);
+  if (f.has('king/leaves')) {
+    if (f.recent('king/leaves', 9)) f.route('king', 'king', seat, bowl(-48.2, 32.4, 5.12), f.age('king/leaves') / 7);
+    return;
+  }
+  if (f.has('king/down')) {
+    const t = f.age('king/down');
+    if (t > 26) return;
+    // Out into the light with the loaf in his own hand, and back the same way.
+    if (t < 9) f.route('king', 'king', foot, ring, t / 9);
+    else if (t < 15) f.actor('king', 'king', ring, 'wait', east);
+    else f.route('king', 'king', ring, foot, (t - 15) / 11);
+    if (t < 10) f.put('loaf', 'bread', f.at(mix(foot, ring, clamp(t / 9)), 0.3, 1.05, 0.25, east), { yaw: 0.6 });
+    f.light('kingsWay', f.at(mix(foot, ring, clamp(t / 9)), 0, 4.6), 1500, 9, 0xffd9a0);
+    return;
+  }
+  if (f.has('king/gone')) return;
+  // Whoever is held up there is a metre and a half from him, and he does not lean back.
+  const asked = f.recent('king/guests', 20) && !f.has('moment/thrown'),
+    rises = f.recent('moment/yield', 30);
+  // What he thinks of it, for whoever looks up. Bored, he has his side to them and his supper in his hand. When the stand
+  // likes them he comes to the edge and looks down.
+  const love = f.at('love')[0] || 0,
+    held = f.has('king/guests') && !f.has('moment/thrown');
+  if (!held && !rises && love < -4) f.actor('king', 'king', seat, 'eat', north);
+  else if (!held && !rises && love >= 24) f.actor('king', 'king', bowl(-43.2, 28.4, 5.12), 'wait', east);
+  else f.actor('king', 'king', seat, rises ? 'wait' : 'sit', east);
+  f.light('kingLight', bowl(-43.8, 27.6, 7.8), rises ? 900 : asked ? 700 : 420, 8, 0xffd18a);
+}
+/** What he has asked for, carried across the whole ring, so that everybody can see it and one of them can think about it. */
+function squire(f: Frame) {
+  for (const [name, model, n] of [['shield', 'shield', 1], ['stakes', 'staff', 3], ['cloak', 'warBanner', 1], ['lance', 'staff', 1]] as const) {
+    const cue = 'champion/choice/' + name;
+    if (!f.recent(cue, 11)) continue;
+    const from = bowl(-7, 24.4, 0.18),
+      to = bowl(12, 49, 0.18),
+      t = clamp(f.age(cue) / 9);
+    f.route('squire', 'soldier', from, to, t);
+    for (let i = 0; i < n; i++) f.put('carried' + i, model, f.at(mix(from, to, t), 0.34 + i * 0.09, 1.25, 0.1, east), { roll: name === 'shield' ? 0 : 0.9, yaw: i * 0.2, size: name === 'lance' ? 1.9 : 1.2 });
+  }
 }
 
 /** The box, and the two men in it who matter. */
@@ -58,10 +118,7 @@ function box(f: Frame) {
     f.actor('herald', 'herald', bowl(-43.4, 25.4, 5.12), speaking ? 'read' : 'wave', east);
     f.light('heraldLight', bowl(-42.4, 25.4, 7.4), 210, 6, 0xffdca8);
   }
-  if (!f.has('king/leaves') && !f.has('king/gone')) {
-    f.actor('king', 'king', bowl(-46, 27, 5.12), f.recent('moment/yield', 12) ? 'wait' : 'sit', east);
-    f.light('kingLight', bowl(-43.8, 27.6, 7.8), f.recent('moment/yield', 12) ? 900 : 420, 8, 0xffd18a);
-  } else if (f.recent('king/leaves', 9)) f.route('king', 'king', bowl(-46, 27, 5.12), bowl(-48.2, 32.4, 5.12), f.age('king/leaves') / 7);
+  king(f);
 }
 
 function furniture(f: Frame) {
@@ -109,6 +166,20 @@ function floor(f: Frame) {
   }
 }
 
+/** The poles of a rider's lane, and his horse, which does not want to stand still. The fire on them is bowl/lanes.ts. */
+function lanes(f: Frame) {
+  for (const [i, { at, fall, yaw: turn }] of torches(f).entries()) f.put('lanePole' + i, 'pole', at, { pitch: 1.4 * fall + (1 - fall) * 5, yaw: turn, size: 0.5 });
+  for (const L of [0, 1]) {
+    const t = f.age('rider/lane' + L);
+    if (!f.active('laneA' + L) || t < 0 || t > 2.6) continue;
+    const a = f.at('laneA' + L);
+    for (let k = 0; k < 4; k++) {
+      const p = (t * 1.4 + k * 0.27) % 1;
+      f.put('stamp' + L + k, 'dust', [a[0] + (some(k + L) - 0.5) * 1.8, a[1] + 0.2 + p * 0.8, a[2] + (some(k + 5) - 0.5) * 1.8], { size: 0.5 + p * 1.5, yaw: k });
+    }
+  }
+}
+
 /** What the stand thinks, thrown. */
 function overTheWall(f: Frame) {
   const me = f.s.players.find((p) => p.health > 0)?.position;
@@ -122,7 +193,7 @@ function overTheWall(f: Frame) {
     f.light('giftGlow' + i, p, 60, 4, 0xffe0b0);
   }
   if (!me) return;
-  for (const [cue, model, n] of [['crowd/boo', 'bread', 7], ['crowd/bottles', 'bottle', 9]] as const) {
+  for (const [cue, model, n] of [['crowd/coins', 'bread', 8], ['crowd/boo', 'rock', 6], ['crowd/bottles', 'bottle', 9]] as const) {
     if (!f.recent(cue, 6)) continue;
     const age = f.age(cue),
       [x, , z] = local(me);
@@ -153,7 +224,7 @@ function ending(f: Frame) {
   }
   // The shells light the bowl. Four of them, then the smoke has it.
   const s = f.age('stadium/salvo');
-  if (s < 7) f.light('sky', bowl(-6, 27, 27), 160000 * Math.abs(Math.sin(s * 2.9)) * clamp((7 - s) / 3), 95, [0xffb35c, 0xff5a4a, 0xfff0d0][Math.floor(s * 1.4) % 3]);
+  if (s < 7) f.light('sky', bowl(-6, 27, 27), 70000 * Math.abs(Math.sin(s * 2.9)) * clamp((7 - s) / 3), 95, [0xffb35c, 0xff5a4a, 0xfff0d0][Math.floor(s * 1.4) % 3]);
 }
 
 export const newYear: Score = (f) => {
@@ -165,9 +236,19 @@ export const newYear: Score = (f) => {
   if (f.is('complete')) return;
   box(f);
   furniture(f);
+  // Where the tower is only tied together. Its own crew has hung a lamp there, to see what they were doing.
+  for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
+    if (f.active(id)) {
+      f.put(id, 'torchPole', f.at(id, 0, 0.1), { size: 0.7 });
+      f.light(id + 'light', f.at(id, 0, 0.75), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+    }
+  squire(f);
+  lanes(f);
   floor(f);
   overTheWall(f);
   ending(f);
   // A yielding man, and a very bright field with nobody else on it.
   if (f.recent('moment/yield', 11) && f.s.objective) f.light('judgement', bowl(9, 27, 14), 9000, 30, 0xfff1d4);
+  life(f);
+  road(f);
 };

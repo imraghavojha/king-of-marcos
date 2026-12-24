@@ -20,6 +20,15 @@ export const areas = {
   westBank: mark([82, -34.7, 269], 6, 4), northBank: mark([138, -35.9, 194], 6, 4), eastBank: mark([212, -36, 250], 6, 4), southBank: mark([156.5, -35.8, 324], 6, 4),
   westBridge: mark([103, -34.6, 266.5], 3, 3), northBridge: mark([140.5, -35.4, 213], 3, 3), eastBridge: mark([191, -35.4, 253.5], 3, 3), southBridge: mark([154.4, -35.4, 305], 3, 3),
   wings: mark([146.4, -33.67, 257.9], 9, 2.5),
+  // Where the two big moments can begin: the stage, the pit, and the hall in front of it. Whoever would rather shoot at him from the seats is
+  // fetched up. He parries that for as long as anybody likes, and the last scene would wait for ever.
+  moment: mark([147.14, -33.67, 262.85], 13, 2.5),
+  // The back of the stage, from about v -1.8 on: it burns, and the grid comes down there. A large circle, because an edge should be straight.
+  upstage: mark([143.53, -33.67, 238.11], 18.2, 2.5),
+  /** Where one holds the rope of the flap, three steps in front of it. */
+  bolt: mark([141.04, -33.67, 255.65], 2),
+  /** At the south end of the causeway, behind their shields. One comes at them from the water, on either side. */
+  post: mark([155.6, -35.9, 320.6], 2.5),
   busStop: mark([142, -36, 324], 7, 4),
   spare: mark([118, -35.6, 322], 5, 4),
   westDoor: mark([121.036, -35.315, 263.861]),
@@ -40,6 +49,10 @@ export const areas = {
   shop: mark([144.543, -35.29, 245.037]),
   dressingA: mark([135.642, -35.29, 270.592]),
   dressingB: mark([141.806, -35.29, 274.745]),
+  /** Everything round the stage that is lower than the boards: ramps, docks, pit. Closed while something big goes on up there. */
+  below: mark([146.4, -35.9, 257.9], 17, 1.6),
+  /** Where the other costumes hang. */
+  rackKing: mark([140.9, -35.29, 273.6], 2), rackSergeant: mark([134.4, -35.29, 268.9], 2), rackTree: mark([143.2, -35.29, 246.2], 2),
   studio: mark([156.154, -35.29, 272.649]),
   /** Where the four actors are kept, at the east end of the studio. */
   actors: mark([159.6, -35.29, 272.4], 2),
@@ -65,8 +78,8 @@ export const areas = {
   bar2: mark([145.9, -26.1, 254.3], 1),
   /** Dimmer board by the booth's west door, out of reach of his staff. */
   dimmer: mark([143.222, -28.4, 270.596], 2),
-  /** Ropes and a crank that work the stage. */
-  swingRope: mark([150.8, -33.67, 260.9], 2), crank: mark([142.8, -33.67, 261.2], 2), weightRope: mark([152.2, -33.67, 256.4], 2),
+  /** Ropes and a crank that work the stage. The first two stand on its front edge, in reach of whoever has stepped off it into the pit. */
+  swingRope: mark([151.454, -32.87, 261.916], 2), crank: mark([142.746, -32.87, 263.187], 2), weightRope: mark([152.2, -33.67, 256.4], 2),
   lever: mark([150.646, -32.7, 252.231], 2),
   /** Raked seats with no way in on foot. They hold the audience. */
   house: mark([148.071, -32.77, 269.201], 4),

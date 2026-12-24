@@ -1,10 +1,11 @@
+import { manned } from '../shared/solid.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
 import type { VehicleState } from '../shared/types.ts';
 import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
-import { Columns } from './floors.ts';
+import { Columns, STRIDE } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
@@ -34,10 +35,11 @@ interface Box {
   maxY: number;
 }
 /** Side of the cells rays are traced through, and numbers kept per box. */
-const CELL = 4,
-  STRIDE = 10;
+const CELL = 4;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
+/** Life of a panel that a moving piece has taken along. Less than nothing, but not broken. */
+export const TAKEN = -1;
 
 /** Static broad phase. Death only changes the HP mask, so restores need no spatial rebuild. */
 export class World implements MovementWorld {
@@ -64,7 +66,48 @@ export class World implements MovementWorld {
   revision = 0;
   hiddenHp = new Map<number, number>();
   broken(i: number) {
-    return (this.hiddenHp.get(i) ?? this.hp[i]) <= 0;
+    return this.hp[i] !== TAKEN && (this.hiddenHp.get(i) ?? this.hp[i]) <= 0;
+  }
+  /** By panel: the piece that takes it along, plus one. */
+  private lent?: Uint8Array;
+  /** Gives the world its moving ground, and finds the panels each piece takes from its building. */
+  install(course: import('../shared/course.ts').Course) {
+    this.course = course;
+    course.def.pieces?.forEach((def, n) => {
+      const list: number[] = (course.taken[n] = []),
+        base = def.from && this.panelBase(def.from.building);
+      // Isolated tests may leave the town out.
+      if (!def.from || base === undefined) return;
+      this.lent ??= new Uint8Array(this.boxes.length);
+      for (let i = base; i < this.boxes.length && this.boxes[i].b === def.from.building && this.boxes[i].owner === i; i++) {
+        const [x, y, z] = this.boxes[i].panel.center;
+        if (this.lent[i] || !def.from.boxes.some(({ at, half, yaw = 0 }) => {
+          const u = x - at[0], v = z - at[2], c = Math.cos(yaw), s = Math.sin(yaw);
+          return Math.abs(u * c - v * s) <= half[0] && Math.abs(y - at[1]) <= half[1] && Math.abs(u * s + v * c) <= half[2];
+        })) continue;
+        this.lent[i] = n + 1;
+        list.push(i - base);
+      }
+      if (!list.length) throw new Error(`${def.id} takes no panel of building ${def.from.building}`);
+    });
+  }
+  private standing(i: number) {
+    return this.hp[i] > 0 && !(this.lent && this.lent[i] && this.course!.begun(this.lent[i] - 1));
+  }
+  /** The panels of piece n have left. Not broken: nobody hears it, and nothing that hung on them follows by itself. */
+  take(n: number) {
+    const base = this.panelBase(this.course!.def.pieces![n].from!.building);
+    let any = false;
+    if (base !== undefined)
+      for (const id of this.course!.taken[n]) {
+        const i = base + id;
+        if (!(this.hp[i] > 0)) continue;
+        this.hp[i] = TAKEN;
+        this.pending.delete(i);
+        this.changed(i);
+        any = true;
+      }
+    if (any) this.revision++;
   }
   ground?: HeightField;
   ladders: Mission['ladders'];
@@ -104,7 +147,7 @@ export class World implements MovementWorld {
   private tight = new Map<number, number[]>();
   /** Per box: centre x and z, squared reach seen from above, lowest and highest point, cosine and sine, half width,
    * depth of its top (-1 for walls that lean over), depth if it stands upright. Side by side, so that most can be passed over quickly. */
-  private bounds: Float64Array;
+  bounds: Float64Array;
   distance = 0;
   normal: Vec3 = [0, 0, 0];
   constructor(buildings: readonly CompiledBuilding[] = [], ground?: HeightField, ladders?: Mission['ladders']) {
@@ -171,7 +214,7 @@ export class World implements MovementWorld {
     });
   }
   active(i: number) {
-    return this.hp[this.boxes[i].owner] > 0;
+    return this.standing(this.boxes[i].owner);
   }
   private insertBox(p: Panel, building: number, base: number, id: number) {
     const c = Math.cos(p.yaw),
@@ -251,6 +294,7 @@ export class World implements MovementWorld {
     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
   boats?: readonly VehicleState[];
+  crew?: MovementWorld['crew'];
   deckAt(x: number, y: number, z: number) {
     if (this.boats)
       for (const v of this.boats) {
@@ -296,7 +340,7 @@ export class World implements MovementWorld {
     if (this.boats)
       for (const v of this.boats) {
         const top = v.position[1] + vehicleHeight[v.kind];
-        if (!v.occupants.length && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
+        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
       }
     return h;
   }
@@ -361,7 +405,7 @@ export class World implements MovementWorld {
     if (!list) return;
     let best = -Infinity;
     for (const i of list) {
-      if (this.hp[i] > 0 || this.hiddenHp.has(i)) continue;
+      if (this.standing(i) || this.hiddenHp.has(i)) continue;
       const { panel: p, c, s } = this.boxes[i];
       const height = p.center[1] + p.half[1];
       if (height - y < 0.6 || height - y > 1.94) continue;
@@ -399,7 +443,7 @@ export class World implements MovementWorld {
   }
   missingRoof(x: number, y: number, z: number) {
     for (const i of this.underfoot(x, z)) {
-      if (this.hp[i] > 0) continue;
+      if (this.standing(i)) continue;
       const { panel: p, c, s, cp, sp } = this.boxes[i];
       if (p.kind !== 'roof' || cp < 0.1) continue;
       const dx = x - p.center[0],
@@ -414,7 +458,7 @@ export class World implements MovementWorld {
     const list = this.entries.get(cell(x, z));
     if (!list) return ground;
     for (const i of list) {
-      if (!this.hp[i]) continue;
+      if (!this.standing(i)) continue;
       const { panel: p, c, s } = this.boxes[i],
         hole = p.opening!,
         sill = p.center[1] + hole[1];
@@ -463,12 +507,15 @@ export class World implements MovementWorld {
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
   }
+/** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
+  stopped = -1;
   blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
+    this.stopped = -1;
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
-        if (v.occupants.length || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
+        if (v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
         if (withinVehicle(v, x, z, r)) return true;
       }
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z),
@@ -494,7 +541,10 @@ export class World implements MovementWorld {
       if (isFlat(p.kind) && cp > 0.1) {
         const top = (p.half[1] - v * sp) / cp;
         if (!panelCovers(p, dx * c - dz * s, v * cp - top * sp)) continue;
-        if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) return true;
+        if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
+          this.stopped = i;
+          return true;
+        }
         continue;
       }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
@@ -515,6 +565,7 @@ export class World implements MovementWorld {
         continue;
       if (p.outline && !panelCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
       if (cp > 0.1 && p.center[1] + (p.half[1] - v * sp) / cp <= y + 0.39) continue;
+      this.stopped = i;
       return true;
     }
     const g = this.ground;

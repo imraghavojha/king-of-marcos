@@ -1,20 +1,57 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, porch, porchYaw, shed, shedYaw as SHED_YAW, targets } from '../../../../content/missions/14-office-hours/places.ts';
+import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
+import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
+import { life } from './14-life.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
 const YELLOW = 0xe6c81e, FORGE = 0xff8a32;
 /** Hammer blows, two and then a pause, from the clock that everybody shares. */
 const blow = (t: number) => { const p = t % 2.4; return Math.max(Math.exp(-p * 7), p > 0.62 ? Math.exp(-(p - 0.62) * 7) * 0.7 : 0); };
 
+const ENDED = ['won', 'caught', 'drawn', 'silent', 'stays'];
+
 export const officeHours: Score = (f) => {
-  const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), hit = f.has('forge/hammer') || f.t < 60 ? blow(f.t) : 0, w = f.t;
+  life(f);
+  const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), talk = f.has('bench/rule') && !ENDED.some((e) => f.has('bench/' + e)), hit = !talk && (f.has('forge/hammer') || f.t < 60) ? blow(f.t) : 0, w = f.t;
+
+  // ---- The crane. It has a lamp at each end, one under the trolley, and one on the load
+  {
+    // The brake takes twelve ticks.
+    const t = clamp((f.age('crane/out') - 0.4) / 24) * 24, a = armAt(t), top: Vec3 = [MAST[0], JIB, MAST[2]], hook = loadAt(t, [seat(0, 0)[0], 4.95, seat(0, 0)[2]]), far = 420, snapped = f.has('crane/rope');
+    for (let i = 0; i < 8; i++) f.put('mast' + i, 'mastLength', [MAST[0], MAST[1] + i * 6.02, MAST[2]], { far });
+    for (let i = 0; i < 12; i++) f.put('jib' + i, 'jibLength', f.at(top, -4 - i * 6.12, 0.1, 0, a), { yaw: a, far });
+    for (let i = 0; i < 3; i++) f.put('short' + i, 'jibLength', f.at(top, 3.1 + i * 5.2, 0.1, 0, a), { yaw: a, far });
+    f.put('craneHead', 'craneHead', f.at(top, 0, 0.1, 0, a), { yaw: a, far });
+    const under: Vec3 = [hook[0], JIB - 0.1, hook[2]], long = under[1] - 0.7 - hook[1], n = Math.max(1, Math.ceil(long / 6)), step = long / n;
+    f.put('trolley', 'craneTrolley', under, { yaw: a, far });
+    // Two ropes. One of them goes, and what is left of it whips about under the trolley.
+    for (const s of [-1, 1]) {
+      if (s > 0 && snapped) { const q = f.age('crane/rope') - 0.4, swing = 0.9 * Math.exp(-Math.max(0, q) * 0.16) * Math.sin(w * 2.1); for (let i = 0; i < 2; i++) f.put('rope+' + i, 'wireRope', f.at(under, 0.3 + Math.sin(swing) * i * 6, -0.7 - Math.cos(swing) * i * 6, 0, a), { yaw: a, roll: swing * (1 + i * 0.3), far: 260 }); continue; }
+      for (let i = 0; i < n; i++) f.put('rope' + s + i, 'wireRope', f.at(under, s * (snapped ? 0.12 : 0.28) * (1 - i / n * 0.6), -0.7 - i * step, 0, a), { size: step / 6, far: 260 });
+    }
+    const blink = f.t % 1.6 < 0.8;
+    f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
+    if (f.is('site')) {
+      f.light('loadWork', [hook[0], hook[1] - 1.1, hook[2]], 2600, 9, 0xffe2b0, 200);
+      f.light('loadBlink', [hook[0], hook[1] + 0.4, hook[2]], blink ? 3000 : 600, 8, 0xffa32e, 260);
+    }
+    // Dust in the hole it has made, and the porch light through it.
+    if (f.has('crane/in') && f.age('crane/in') < 7) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: 2.4 + f.age('crane/in') * 0.6 });
+    // Sparks where the drum of the winch slips, high above them.
+    if (f.recent('crane/rope', 1.6) || f.recent('crane/low', 2.2)) f.light('winch', f.at(top, 9, 1.4, 0, a), 9000 * (0.5 + 0.5 * Math.sin(w * 47)), 16, 0xffc070, 260);
+  }
+
+  if (f.is('site')) for (const [i, r] of [...TOP_RAILS, ...LANDING_RAILS].entries()) f.put('deckRail' + i, 'deckRail', r.at, { yaw: r.yaw });
+  if (f.is('site')) for (const [i, r] of RAILS.entries()) f.put('siteRail' + i, 'siteRail', [-794.7, Math.min(r.west, r.east), r.z], { yaw: r.east > r.west ? 0 : Math.PI });
 
   // ---- The forge: seen from the bank across the street, through the big window, before anything else is
   if (hot) {
-    const [x, y, z] = areas.forge.center;
-    f.light('forge', [x, y + 1.5, z], 5200 + 900 * Math.sin(w * 7) + 4200 * hit, 17, FORGE, 150);
-    f.light('forgeRoof', [-648, -2.2, 221], 1900 + 2200 * hit, 15, FORGE, 150);
+    // While they talk the bellows rest, and the hall behind the lamp goes dark.
+    const [x, y, z] = areas.forge.center, low = talk && f.has('bench/come') ? Math.max(0.16, 1 - f.age('bench/come') * 0.5) : 1;
+    f.light('forge', [x, y + 1.5, z], (5200 + 900 * Math.sin(w * 7) + 4200 * hit) * low, 17, FORGE, 150);
+    f.light('forgeRoof', [-648, -2.2, 221], (1900 + 2200 * hit) * low, 15, FORGE, 150);
     // It comes up through the well of the lobby and out over the forecourt.
     f.light('glow', [-629, 0.6, 214], 12000 + 16000 * hit, 22, 0xff9440, 150);
     f.light('door', [-622.6, -2.6, 220.4], 6500 + 7000 * hit, 17, 0xff9a48, 150);
@@ -22,24 +59,42 @@ export const officeHours: Score = (f) => {
     f.put('forgeFire', 'blaze', [x, y + 0.75, z], { size: 0.7 });
     f.put('chimney', 'blaze', [-655, 23.2, 226], { size: 0.5 });
   } else if (f.age('boiler/burst') < 90) for (const [i, at] of ([[-656, -5, 228], [-652, -5, 224.6], [-660, -5, 226]] as Vec3[]).entries()) f.put('burnt' + i, 'blaze', at, { size: 1.5 - i * 0.3 });
-  if (f.has('boiler/valve') && hot) for (let i = 0; i < 3; i++) f.put('valve' + i, 'steam', [-655 + i * 0.6, -4 + i * 0.4, 226.8], { size: 1 + f.age('boiler/valve') * 0.2 });
+  if (f.has('boiler/valve') && hot) for (let i = 0; i < 3; i++) f.put('valve' + i, 'steam', [TANK[0] + i * 0.3, -3.3 + i * 0.4, TANK[2]], { size: 1 + f.age('boiler/valve') * 0.2 });
 
   // ---- Her bench: printers that never stop, and what comes out of them
   const bench: Vec3 = [-650.9, -5.07, 219.2];
   f.put('bench', 'table', bench, { yaw: 0.72 });
+  // The table between them and the prisoner, the one on the right with a gun on it, and on the left what nobody is to look at.
+  const floor = -5.07, top = floor + 0.8;
+  if (hot) f.put('greenTank', 'greenTank', [TANK[0], floor, TANK[2]], { yaw: face(TANK, MASTER) });
+  // His table, two of them end to end. They stand on one side of it and he on the other.
+  TABLE.forEach((at, i) => f.put('talkTable' + i, 'table', at)); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
+  if (f.has('bench/laid')) f.put('shopGun', 'shopGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
+  else if (f.has('bench/taken')) {
+    // In both hands, held out a little, until it is put down.
+    const by = f.s.players[[0, 1, 2, 3].find((i) => f.has('bench/by/' + i)) ?? 0];
+    if (by && !ENDED.some((e) => f.has('bench/' + e))) f.put('shopGun', 'shopGun', f.at(by.position, 0.05, 1.08, -0.42, by.yaw), { yaw: by.yaw + 0.25, roll: 0.12 });
+  } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
+  if (talk) {
+    // One lamp over the table where they stand, and a small one that makes the gun shine.
+    f.light('talkLamp', [-651.45, -2.85, 223.45], 2600, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
+  }
   if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
   if (f.active('bell')) f.put('alarm', 'bell', [-629.92, -3.2, 206.33], { roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
 
   // ---- The store. One window, and the only colour on the hill
   if (smoke) {
-    f.put('shed', 'storeShed', shed(0, 0, 0), { yaw: SHED_YAW, far: 170 });
-    for (let i = 0; i < 7; i++) f.put('drum' + i, 'chemDrum', shed(-1.7 + (i % 4) * 1.1, 0.02, 0.9 + (i >> 2) * 1.1), { yaw: SHED_YAW + i });
-    f.light('storeIn', shed(0, 1.7, 1.9), 3600 + 700 * Math.sin(w * 2.3), 9, YELLOW, 150);
-    f.light('storeOut', shed(0, 1.7, 4.4), 1500 + 380 * Math.sin(w * 2.3), 11, YELLOW, 150);
-    for (let i = 0; i < 5; i++) { const t = (w * 0.16 + i / 5) % 1; f.put('fume' + i, 'fume', shed(Math.sin(i * 2 + w * 0.4) * 0.5 * t, 2.7 + t * 5, 2 + t), { size: 0.8 + t * 2.2, far: 170 }); }
-    for (let i = 0; i < 3; i++) f.put('stock' + i, 'chemDrum', shed(3.6 + i * 0.7, -0.1, 1.2 + (i % 2) * 0.7), { yaw: i });
-  } else if (f.age('store/gone') < 140) for (let i = 0; i < 4; i++) f.put('storeFire' + i, 'blaze', shed(-1.8 + i * 1.2, 0, 1 + (i % 2) * 1.3), { size: 1.7 - i * 0.2, far: 170 });
+    for (let i = 0; i < 11; i++) f.put('drum' + i, 'chemDrum', hall(-5 + i * 1.0, i % 3 === 1 ? 2.1 : 1.35, 0), { yaw: i * 1.3 });
+    const pulse = f.has('store/tap') ? 2 + Math.sin(w * 14) : 1;
+    for (const [i, u] of [-4.4, 0, 4.6].entries()) f.light('storeIn' + i, hall(u, 0.6, 1.6), (3200 + 700 * Math.sin(w * 2.3 + i)) * pulse, 9, YELLOW, 150);
+    // It comes out of the two windows and stands over the path.
+    for (const [k, at] of ([[-713.2, 11.8, 155.6], [-721.1, 11.8, 165.4]] as Vec3[]).entries()) {
+      f.light('storeOut' + k, at, 2200 + 420 * Math.sin(w * 2.3 + k), 12, YELLOW, 160);
+      for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
+    }
+    if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
+  } else if (f.age('store/gone') < 140) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
 
   // ---- The gun
   const aim = f.s.props?.find((p) => p.id === 'aim')?.position ?? ([0, 24, -11] as Vec3), yaw = face(GUN, aim), shot = f.age('gun/fired'), back = shot < 0 ? 0 : 3.4 * (1 - Math.exp(-shot * 5)), turning = f.has('gun/turns') && !f.has('gun/lit') && !f.active('hoist');
@@ -64,7 +119,7 @@ export const officeHours: Score = (f) => {
   if (gone >= 0 && gone < 120) for (let i = 0; i < 4; i++) { const at = targets.reduce((a, t) => (Math.abs(Math.sin(yaw - face(GUN, t.at))) < Math.abs(Math.sin(yaw - face(GUN, a.at))) ? t : a)).at; f.put('struck' + i, 'blaze', f.at(at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 }); }
 
   // ---- McCoy's door
-  const lit = f.is('learned', 'complete');
+  const lit = f.is('learned', 'last', 'complete');
   if (lit) {
     f.light('porchLamp', porch(0, 2.7, 1.2), 4200, 10, 0xffd9a0, 170);
     f.light('porchOut', porch(0, 2.5, 4), 2200, 13, 0xffca86, 170);
