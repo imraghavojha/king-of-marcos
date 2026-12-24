@@ -1,6 +1,8 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts';
@@ -307,17 +309,23 @@ export function remains(c: C) {
   // Out of sight at the start of it, and from the motel on nobody of them is left over there at all.
   for (const group of WALL) dismiss(c, c.id === 'out' ? 60 : 30, group);
 }
-/** The road they wanted is gone. Whoever is not at arm's length already lets go of them and runs, and at eighty metres in this rain he is gone. */
+const LEAVING = poses.indexOf('flee');
+/**
+ * The road they wanted is gone. Whoever is not at arm's length already lets go of them and runs, and at eighty metres in this rain
+ * he is gone. Fear alone is not enough: one in six kneels down from it and stays there, and a horse runs on the spot.
+ */
 export function pullBack(c: C) {
   if (c.id !== 'motel' || c.elapsed < 1) return;
-  const a = host(c).s.army, v = a.view, column = a.groups.indexOf('column');
+  const g = host(c), a = g.s.army, v = a.view, column = a.groups.indexOf('column');
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || a.group[i] === column) continue;
+    if (!(a.hp[i] > 0) || (v.pose[i] && v.pose[i] !== LEAVING) || v.engine[i] || a.group[i] === column) continue;
     let near = Infinity;
     for (const p of c.players) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]));
-    if (near > 80) c.retire(v.id[i]);
-    // Somebody cornered still hits back.
-    else if (near > 6) a.panic[i] = Math.max(a.panic[i], 40);
+    if (near > 80) { c.retire(v.id[i]); continue; }
+    // Not all in one tick: that would be a lot to send. Somebody cornered still hits back.
+    if ((c.tick + i) % 20) { if (near > 6 && !v.pose[i]) a.panic[i] = Math.max(a.panic[i], 40); continue; }
+    if (c.elapsed > 6 && near > 20 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
+    else if (near > 6 && !v.pose[i]) pose(g, i, 'flee');
   }
 }
 /** Men so far behind that nobody will meet them again. Hundreds of them are only weight. */

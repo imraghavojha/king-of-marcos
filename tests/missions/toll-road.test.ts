@@ -623,3 +623,15 @@ test('the marker goes by whoever is furthest along, whichever place in the list 
     assert.equal(c.counters['way/who'], who);
   }
 });
+
+test('in the motel act everybody whose road is gone goes home, also those whom fear would have kept on their knees', () => {
+  const g = start(1, 'motel'), c = g.runtime;
+  stand(g, [2640, -32.1, -409]);
+  hold(g, 0.5);
+  for (let i = 0; i < 6; i++) c.act({ spawn: { unit: i % 3 ? 'levy' : 'cavalry', at: [2656 + i * 2, -32.1, -412 + (i % 2) * 4], count: 3, group: 'left behind', yaw: 0 } });
+  const v = g.s.army.view, code = g.s.army.groups.indexOf('left behind'), near = () => Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => g.s.army.group[i] === code && g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - g.s.players[0].position[0], v.z[i] - g.s.players[0].position[2]) < 40).length;
+  hold(g, 0.1);
+  assert.ok(near() >= 12, 'nobody is there to begin with: ' + near());
+  hold(g, 22);
+  assert.equal(near(), 0);
+});
