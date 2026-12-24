@@ -1,7 +1,21 @@
-state: ready
-step: net9: finished. 558fd3ea, missions 01 and 04 at 80 and 150 ms, two seeds, and the tower for three minutes, beside 552917bc and ec0bb15b
+state: working
+step: unrest: missions 01 and 02 pushed, 03 to 08 are running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
+
+## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
+**Interim, missions 01 and 02 of 01 to 08; the others are running. No answer yet.** So far the bar holds: alone 1.2 > 1.1 downs in ten minutes, and every game was finished with the repair and without it.
+
+Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the middle figure pools both seeds by time.
+
+| mission | alone, without > with | seed 1 / seed 2 | with four, without > with | seed 1 / seed 2 | minutes, alone; with four | games not to the end |
+|---|---|---|---|---|---|---|
+| 01-quiet-hours | 1.8 > **0.9** | 0.8 > 0.9 / 2.6 > 0.8 | 1.9 > **3.5** | 2.5 > 3.7 / 1.4 > 3.3 | 13.9 > 11.6; 9.1 > 10.4 | 0 > **0** |
+| 02-toll-road | 0.5 > **1.4** | 0.0 > 0.0 / 0.9 > 2.7 | 1.2 > **1.2** | 2.1 > 1.4 / 0.2 > 1.1 | 10.3 > 7.2; 11.2 > 9.0 | 0 > **0** |
+| **all so far** | **1.24 > 1.06** | | **1.53 > 2.45** | | 12.1 > 9.4; 10.2 > 9.7 | 0 > **0** of 8 each |
+
+- **Mission 01 with four gets harder with both seeds:** 2.5 > 3.7 and 1.4 > 3.3. Alone it does not.
+- Alone these are one to four falls in a game. One fall more or less moves a cell by about one.
 
 ## Measured: the final version of the new walk (558fd3ea, `net9/`)
 **Is there anything in it that speaks against going live today? No: in missions 01 and 04 the final walk is on the line as good as ec0bb15b or better, in the mean of the two seeds at both pings, and what is worse in single acts is small.**
