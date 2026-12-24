@@ -1,8 +1,8 @@
 // Shared by the bench tools: one Chrome page showing the game, and a turn on the GPU.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { mkdir, readdir, rm, rmdir, stat, utimes, writeFile } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { cp, mkdir, mkdtemp, readdir, rename, rm, rmdir, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -32,13 +32,17 @@ function asleep(names) {
   return stopped;
 }
 
-let looked = 0, tight = 1;
-/** How tight the memory is: 1 enough, 2 getting tight, 4 pages of the game crash, first the ones that are being filmed. Looked at every ten seconds. Free swap says nothing: the system adds more of it by itself. */
+let looked = 0, tight = 1, cores = 10;
+/** How tight the memory and the processor are: 1 enough, 2 getting tight, 4 pages of the game crash, first the ones that are being filmed. Looked at every ten seconds. Free swap says nothing: the system adds more of it by itself. */
 function pressure() {
   if (Date.now() - looked < 10_000) return tight;
   looked = Date.now();
-  try { tight = Number(execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level'], { encoding: 'utf8' })) || 1; } catch { tight = 1; }
-  return tight;
+  try {
+    const [memory, awake] = execFileSync('/usr/sbin/sysctl', ['-n', 'kern.memorystatus_vm_pressure_level', 'kern.sched_recommended_cores'], { encoding: 'utf8' }).split('\n').map(Number);
+    tight = memory || 1; cores = awake ? awake.toString(2).replaceAll('0', '').length : 10;
+  } catch { tight = 1; }
+  // A weak charger and an empty battery: the system puts four of the ten cores to sleep. A page that loads needs three. With three pages at once none of them is ready in time.
+  return cores < 8 ? Math.max(2, tight) : tight;
 }
 
 /** How much may run at once. tools/guard lowers it when the battery or the free space runs low; timings then wait, because their numbers would be wrong. */
@@ -132,6 +136,43 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
  */
 const copy = process.env.GAME_ROOT ? { root: process.env.GAME_ROOT, cacheDir: process.env.GAME_CACHE, configFile: `${process.env.GAME_ROOT}/vite.config.ts`, resolve: { preserveSymlinks: true } } : {};
 
+const SHADERS = join(homedir(), '.cache/kingofmarcos/shaders'), KEPT = 'Default/DawnWebGPUCache';
+/**
+ * Chrome with an empty profile, except for the shaders that earlier runs have compiled. Without them every page compiles all of them
+ * again: a minute more until the game is ready, and the first picture stands still for twelve seconds instead of five.
+ * Each run takes a copy and leaves its own as the newest, so runs next to each other never share a file. Has newPage() and close().
+ * `cold` starts without them, like somebody who opens the game for the first time. Timings do, or they would hide the hitches.
+ */
+export async function chrome(flags = [], cold = false) {
+  const kept = async () => (await readdir(SHADERS).catch(() => [])).filter((n) => /^\d+$/.test(n)).sort((a, b) => b - a);
+  const profile = await mkdtemp(join(tmpdir(), 'playwright-kept-shaders-')), [newest] = cold ? [] : await kept();
+  await mkdir(join(profile, 'Default'), { recursive: true });
+  if (newest) await cp(join(SHADERS, newest), join(profile, KEPT), { recursive: true }).catch(() => rm(join(profile, KEPT), { recursive: true, force: true }));
+  process.once('exit', () => rmSync(profile, { recursive: true, force: true }));
+  const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
+  let first = context.pages()[0], open = true;
+  return {
+    context,
+    async newPage({ viewport } = {}) {
+      const page = first ?? await context.newPage(); first = undefined;
+      if (viewport) await page.setViewportSize(viewport);
+      return page;
+    },
+    async close() {
+      if (!open) return;
+      open = false; await context.close();
+      if (cold) return rm(profile, { recursive: true, force: true }).catch(() => {});
+      try {
+        // Never half a copy under a name that others look for.
+        const name = String(Date.now()), half = join(SHADERS, `half-${process.pid}-${name}`);
+        await mkdir(SHADERS, { recursive: true }); await cp(join(profile, KEPT), half, { recursive: true }); await rename(half, join(SHADERS, name));
+        for (const old of (await kept()).slice(3)) await rm(join(SHADERS, old), { recursive: true, force: true });
+      } catch { /* the page never got as far as a shader */ }
+      await rm(profile, { recursive: true, force: true }).catch(() => {});
+    },
+  };
+}
+
 /** Loads the game. Everything that does not need the GPU happens just before the turn. `held`: the caller has a turn already. */
 export async function open({ query, size, flags = [], ready = 100_000, kind = 'picture', held = false, before = null }) {
   const [width, height] = size.split('x').map(Number);
@@ -150,7 +191,7 @@ export async function open({ query, size, flags = [], ready = 100_000, kind = 'p
       end = await takeTurn(kind, undefined, () => { loading = load(); loading.catch(() => {}); });
       await loading;
     }
-    browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
+    browser = await chrome(flags, kind === 'timing');
     const page = await browser.newPage({ viewport: { width, height } });
     await before?.(page);
     const seen = new Map();
