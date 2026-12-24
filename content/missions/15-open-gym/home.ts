@@ -42,3 +42,36 @@ export function still(c: C) {
     a.calm[i] = 1;
   }
 }
+
+/** Below the gym's floors there is a hollow, 2.4 m high and as large as the building, with a slot into it wherever the outer wall has
+ *  been shot away. No stair leads out of it. Whoever has been down there for two seconds stands on the floor above him again. */
+const FLOOR = [20.1, 21.3];
+const around = [...Array(12).keys()].map((a) => [Math.cos(a * 0.524), Math.sin(a * 0.524)]);
+export const below = (c: C, [x, y, z]: Vec3) => {
+  if (x < -1215 || x > -1060 || z < 0 || z > 120 || y > 20) return false;
+  const w = host(c).world, top = (X: number, Z: number) => w.groundHeight(X, Z, 21.6), hollow = (X: number, Z: number) => top(X, Z) > FLOOR[0] && top(X, Z) < FLOOR[1] && w.groundHeight(X, Z, y + 0.4) < 19.7;
+  if (hollow(x, z)) return top(x, z) - y > 0.7;
+  // Or in the slot itself: the hollow on one side, and on the others earth too high to climb. In the open one side is always level.
+  return around.some(([a, b]) => hollow(x + a * 1.2, z + b * 1.2)) && around.every(([a, b]) => top(x + a * 3, z + b * 3) > y + 1);
+};
+export function lift(c: C) {
+  const g = host(c), w = g.world, n = c.counters;
+  for (const p of g.s.players) {
+    const k = 'under/' + p.id;
+    if (p.vehicle !== null || !below(c, p.position)) { delete n[k]; continue; }
+    n[k] ??= c.tick;
+    if (c.tick - n[k] < 60) continue;
+    const [x, , z] = p.position;
+    search: for (let r = 0; r < 6; r += 0.5) for (const [a, b] of around) {
+      const X = x + r * a, Z = z + r * b, Y = w.groundHeight(X, Z, 21.6);
+      if (Y < FLOOR[0] || Y > FLOOR[1] || w.blocked(X, Y + 0.05, Z, 0.45, 1.7)) continue;
+      p.position = [X, Y, Z];
+      p.velocity = [0, 0, 0];
+      p.motion = newMotion();
+      delete p.stunt;
+      g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+      delete n[k];
+      break search;
+    }
+  }
+}
