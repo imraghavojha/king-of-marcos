@@ -1,4 +1,4 @@
-state: ready
+state: done
 step: diving, all six points: movement with collision and prediction, breath and pockets of air, the army and the lab, the camera and the depth of the eye
 
 ## Take over
@@ -13,10 +13,42 @@ Swimming under water as a part of the engine. **`src/sim/DIVING.md`** says how t
 
 ## Tested
 
-- **Without `dive` nothing changes, to the last digit.** All 16 missions, and 5 and 7 (and what else has acts there) from each of their acts: 30 runs of 40 s with two bots, the whole state hashed every second, against a clean copy of `build` at e94549d5. 30 of 30 the same, 6558 ticks of them swimming. The same at 77ac5f7 with 24 runs of 60 s.
+- **Without `dive` nothing changes, to the last digit.** All 16 missions from the start, and missions 5 and 7 from each of their later acts too: 30 runs of 40 s with two bots, the whole state hashed every second, against a clean copy of `build` at e94549d5. 30 of 30 the same, 6558 ticks of them swimming. The same at 77ac5f7 with 24 runs of 60 s.
 - `tests/sim/dive.test.ts` 23 and `tests/net/dive.test.ts` 2, all pass. On a line of 150 ms with lost packets the server does not pull a diver at all in a minute; beside moving pieces by 4 cm at most.
 - The patches: each alone and all together on a clean copy of `build` at e94549d5, with types and the 25 tests.
-- The whole suite: running on the merged state, result follows here.
+- The whole suite on the merged state: 1807 pass, 24 are skipped, 27 fail. **All 27 fail in the same way on a clean copy of `build` at e94549d5**, so none is from here. tools/cloud/setup.sh said NOT READY for the same reason. `whoever runs across the floor is found` is a test of my Archivist from the last job; I have not looked into it.
+
+<details><summary>The 27</summary>
+
+- 01-quiet-hours staging cues have a description
+- 01-quiet-hours starts from any act without stale props
+- 02-toll-road staging cues have a description
+- 04-new-year staging cues have a description
+- 10 both ladders carry a player between street and roof
+- 12-quiet-floor starts from any act without stale props
+- 14-office-hours staging cues have a description
+- 16-first-day staging cues have a description
+- a driver turns a boat under walking passengers and a guard on deck
+- a hard wake breaks the patrol stealth route and the boat remains usable
+- a pedestrian cannot walk through an empty sedan, and lands on the roof from above
+- a shot brings the nearest, up to the limit, and the others as those fall
+- blackout, toppling, active shot points, repeated signals and moving props
+- each watch responds at most once and a broken hull leaves an exit
+- life: the light on the roof sends the riders away, and the keys call the others to the car
+- one is carried over the shoulder wherever the other goes, and is let down beside him
+- one player who leaves takes the mission along and leaves the others in peace
+- taking the glass boat early trades the keys for a pursuit
+- tests/stage/people.test.ts
+- the civilian wrist solves for a world grip on a rotated character without stretching
+- the people of mission 1 are drawn when the real stage plays the real mission
+- the propeller cannot foul outside the drifting zone or strand a drifting crew
+- the searchlight passes above a crouched player in the hall
+- then they are given real swords: guns are up at once, it ends by itself, and it is a play again after it
+- wardrobe is metre scale after skinning away from the world origin
+- way out: front
+- whoever runs across the floor is found
+
+</details>
 
 ## Pictures, please
 
