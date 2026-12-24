@@ -1,6 +1,6 @@
 // The shape of all missions against docs/GAMEPLAY.md, section 7: one row for each, with a cross at whatever misses the measure.
 //
-//   node --experimental-strip-types --no-warnings tools/lab/shape.ts              All of them. Four processors: eight to ten minutes.
+//   node --experimental-strip-types --no-warnings tools/lab/shape.ts              All of them. Four processors: ten to fifteen minutes.
 //   ... shape.ts 05 06 09       Only these.
 //   --seeds 2   --lanes 4   --out folder (shape.md, and shape.json with every curve in it)
 //

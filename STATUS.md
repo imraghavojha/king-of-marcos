@@ -1,5 +1,75 @@
-state: working
-step: KINDS of tools/lab/shape.ts up to date for 894f210a and tests/lab/shape.test.ts are here; the 32 games on 894f210a are being played, the table follows
+state: ready
+step: all sixteen missions on 894f210a measured, old length beside the new one; KINDS up to date; tests/lab/shape.test.ts fails when a mission has an act that KINDS does not know
+
+## All sixteen missions on 894f210a, in five lines
+1. **Meet the whole measure: 5, 6 and 10.** On b065ab1d it was only 9. The curve of 5 is flat (0.02 and 0.03), which section 7 does not forbid.
+2. **Miss it by little: 9** (one second: 9:59 in seed 2), **3** (13 s too much talking and pretending in a row, `kitchen` + `supper`), **8** (24 s short in seed 2, one second too much pretending, 39 s after the big moment where I ask for 45).
+3. **Miss it by one long act: 7** (`dam` 3:39, and 15:43 in all, both only in seed 2) and **13** (`queue` five minutes in both seeds). Everything else in them is right.
+4. **By much, because the machine gets stuck or goes back and forth: 1** `drive`, **2** `out`, **4** `The road`, **11** `wagons`, **12** `quiet` and `dark`, **15** `officers`. No game of 1, 2 and 4 gets through in 15 minutes without help, and one of two in 11, 12 and 15.
+5. **By much, because something is missing or too short: 16** (two kinds of play, no big moment, 9:05 in seed 1), **11** (two kinds, no big moment), **14** (7:58 in seed 2, 10:41 in seed 1 only because `learned` takes 6:47; its big moment begins after 31 s), **12** (6:01 when nothing goes wrong).
+
+Only two seeds: with 9:59 or 3:01 the next seed may say the other thing.
+
+### The table
+Length is without help, seed 1 / seed 2; "not through" is after 15 minutes, with the act. The other columns are of 894f210a.
+
+| mission | old length, b065ab1d | **new length, 894f210a** | with help (of it waiting) | acts | kinds of play | longest of one kind of play (of it waiting) | longest of one fight | longest at one thing | longest silence | big moment |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours | not through (drive) / not through (drive) | ✗ not through (drive) / not through (drive) | 20:00 (2:00) / 16:31 (4:00) | 6 | ✗ 3: escaping, holding, driving | ✗ 13:52 (2:00) driving, drive / 10:20 (4:00) driving, drive | 4:47, drive / 2:38, drive | shooting 1:28, drive | 0:05, drive / 0:04, run | 3:02–3:45 run / 2:41–3:26 run |
+| 02-toll-road | 5:28 / 4:32 | ✗ not through (out) / not through (out) | 14:48 (2:00) / 12:21 (2:00) | 7 | 8: driving, sneaking, pretending, rescue, escaping, holding, sabotage, climbing | ✗ 8:34 (2:00) climbing, out / 3:50 driving, gate | 3:46, out / 2:48, batteries | moving 1:40, out | 0:02, gate / 0:14, gate | 13:20–14:00 out / 10:48–11:28 out |
+| 03-dine-in | 5:26 / 6:21 | 10:10 / 10:45 | 10:11 / 10:45 | 11 | 6: sneaking, pretending, duel, rescue, escaping, driving | ✗ 3:13 pretending, kitchen + supper / 2:19 pretending, kitchen + supper | 0:41, lane / 1:09, lane | moving 1:34, kitchen | 0:00 / 0:00 | 3:00–4:30 supper / 2:16–3:52 supper |
+| 04-new-year | not through (The bowl) / not through (The bowl) | ✗ not through (The road) / not through (The road) | 20:00 (3:00) / 20:00 | 5 | 5: duel, sabotage, climbing, rescue, sneaking | ✗ 10:00 sneaking, The road / 10:59 sneaking, The road | 2:16, The bowl / 2:21, Below | moving 10:57, The road | 0:00 / 0:00 | 8:49–9:27 The tower / 7:53–8:31 The tower |
+| 05-still-water | 9:23 / 10:01 | 12:41 / 11:28 | 12:41 / 11:28 | 11 | 7: pretending, sneaking, escaping, sabotage, driving, rescue, climbing | 2:39 rescue, house / 2:18 climbing, ride | 0:27, coats / 0:29, lake | driving 1:15, lamp | 0:20, ride / 0:23, ride | 2:01–2:47 hall / 1:39–2:22 hall |
+| 06-home-court | 10:31 / 9:49 | 10:11 / 11:08 | 10:11 / 11:49 (2:00) | 12 | 7: sneaking, rescue, holding, climbing, sabotage, pretending, duel | 1:20 holding, dark / 1:25 climbing, board | 1:27, dark / 3:11, doors | shooting 0:49, box | 0:19, star / 0:10, star | 5:14–6:07 board / 7:31–8:24 board |
+| 07-high-water | 2:29 / 8:10 | ✗ 11:23 / 15:43 | 11:24 / 15:44 | 10 | 7: sneaking, sabotage, pretending, driving, holding, escaping, rescue | ✗ 2:34 rescue, lake + horse / 3:39 sabotage, dam | 0:51, dam / 3:14, rain | shooting 1:16, bed | 0:00 / 0:03, drum | 4:14–5:03 water / 7:33–8:21 water |
+| 08-command-performance | 11:13 / 8:31 | ✗ 12:44 / 9:36 | 12:36 (2:00) / 9:37 | 13 | 6: sneaking, pretending, rescue, sabotage, duel, escaping | ✗ 2:52 pretending, storm + wood + battle / 3:01 pretending, storm + wood + battle | 2:25, death / 1:09, herald | moving 2:46, battle | 0:00 / 0:00 | ✗ 5:09–6:06 death, 7:25–8:13 fall / 5:36–6:25 death, 8:10–8:58 fall |
+| 09-top-down | 10:20 / 10:45 | ✗ 10:25 / 9:59 | 10:26 / 9:59 | 13 | 8: holding, sneaking, rescue, escaping, climbing, sabotage, driving, pretending | 1:30 sabotage, cloth / 1:21 sabotage, cloth | 1:04, cloth / 0:57, cloth | moving 1:17, down | 0:07, last / 0:00 | 3:46–4:20 lean / 3:33–4:07 lean |
+| 10-epiphany | 7:36 / 4:32 | 11:33 / 10:21 | 11:34 / 10:22 | 14 | 8: pretending, climbing, sneaking, rescue, escaping, sabotage, holding, duel | 2:37 holding, wire + drag / 2:24 holding, wire + drag | 1:21, houses / 1:45, one | shooting 1:13, houses | 0:00 / 0:00 | 9:04–9:51 star / 8:15–9:03 star |
+| 11-last-mile | not through (wagons) / not through (wagons) | ✗ not through (wagons) / 16:11 | 20:00 (6:00) / 16:12 | 6 | ✗ 2: driving, rescue | ✗ 19:47 (6:00) driving, chase + run + wagons / 15:56 driving, chase + run + wagons + gold | 5:32, wagons / 5:32, gold | driving 5:09, wagons | 0:14, run / 0:06, gold | ✗ none / none |
+| 12-quiet-floor | 10:45 / not through (door) | ✗ not through (dark) / 6:01 | 12:51 (6:00) / 6:01 | 6 | 5: sneaking, escaping, climbing, holding, rescue | ✗ 10:41 (6:00) sneaking, candles + quiet + dark / 3:52 sneaking, candles + quiet + dark | 9:31, quiet / 2:39, quiet | moving 1:18, dark | 0:24, door / 0:23, door | 10:41–11:52 fire / 3:54–5:01 fire |
+| 13-bus-loop | 9:50 / not through (out) | 12:26 / 12:46 | 12:23 (2:00) / 12:47 | 5 | 4: rescue, holding, sabotage, driving | ✗ 4:59 (2:00) rescue, queue / 5:04 rescue, queue | 4:31, queue / 3:30, tower | moving 1:16, out | 0:12, out / 0:10, tower | 8:33–9:53 tower / 7:40–9:13 tower |
+| 14-office-hours | 8:21 / 8:05 | ✗ 10:41 / 7:58 | 10:42 / 7:58 | 6 | 6: climbing, rescue, pretending, sabotage, holding, escaping | ✗ 6:47 escaping, learned / 2:41 escaping, learned | 3:10, store / 1:33, learned | shooting 1:50, learned | 0:01, learned / 0:00 | ✗ 0:31–1:07 site, 1:18–1:27 forge / 0:34–1:10 site, 1:15–1:25 forge |
+| 15-open-gym | not through (ready) / not through (officers) | ✗ not through (officers) / 14:52 | 17:21 (4:00) / 16:54 (6:00) | 9 | 4: sneaking, sabotage, driving, duel | ✗ 6:28 (2:00) fight, officers / 2:42 duel, duel | 3:28, officers / 3:01, duel | moving 1:00, ridge | 0:05, stable / 0:02, ready | 4:05–4:47 ride / 4:24–5:06 ride |
+| 16-first-day | 10:22 / 8:11 | ✗ 9:05 / 11:32 | 8:51 (2:00) / 10:41 (2:00) | 5 | ✗ 2: holding, rescue | ✗ 2:33 holding, wall / 3:24 fight, quad | 0:46, quad / 2:31, wall | shooting 1:24, quad | 0:11, wall / 0:13, wall | ✗ none / none |
+
+- **01-quiet-hours** ✗ minutes: not through (drive), wanted 10:00 to 14:00; 3 kinds of play of 4; 11:52 of driving in drive, waiting not counted. Note: with help not to the end either: seed 1 (20:00)
+- **02-toll-road** ✗ minutes: not through (out), wanted 10:00 to 14:00; 6:34 of climbing in out, waiting not counted
+- **03-dine-in** ✗ 3:13 of pretending in kitchen + supper
+- **04-new-year** ✗ minutes: not through (The road), wanted 10:00 to 14:00; 10:59 of sneaking in The road. Note: with help not to the end either: seed 1 (20:00), 2 (20:00)
+- **05-still-water** meets the measure. Note: flat: 0.02 / 0.03 between its calm and its wild parts
+- **06-home-court** meets the measure
+- **07-high-water** ✗ minutes: 15:43, wanted 10:00 to 14:00; 3:39 of sabotage in dam
+- **08-command-performance** ✗ minutes: 9:36, wanted 10:00 to 14:00; 3:01 of pretending in storm + wood + battle; big moment without room: 0:39 after it
+- **09-top-down** ✗ minutes: 9:59, wanted 10:00 to 14:00
+- **10-epiphany** meets the measure
+- **11-last-mile** ✗ minutes: not through (wagons) and 16:11, wanted 10:00 to 14:00; 2 kinds of play of 4; 15:56 of driving in chase + run + wagons + gold; no big moment. Note: with help not to the end either: seed 1 (20:00)
+- **12-quiet-floor** ✗ minutes: not through (dark) and 6:01, wanted 10:00 to 14:00; 4:41 of sneaking in candles + quiet + dark, waiting not counted
+- **13-bus-loop** ✗ 5:04 of rescue in queue
+- **14-office-hours** ✗ minutes: 7:58, wanted 10:00 to 14:00; 6:47 of escaping in learned; big moment without room: 0:31 before it
+- **15-open-gym** ✗ minutes: not through (officers) and 14:52, wanted 10:00 to 14:00; 4:28 of fight in officers, waiting not counted
+- **16-first-day** ✗ minutes: 9:05, wanted 10:00 to 14:00; 2 kinds of play of 4; 3:24 of fight in quad; no big moment
+
+Most alike: 04-new-year and 12-quiet-floor, 0.67; then 04-new-year and 16-first-day, 0.57. The alarm is at 0.75.
+
+### Why the long ones are long
+I played ten of the long games again without help and wrote down every five seconds where the machine is and where the arrow points (`curves/894f210a/why/`). That is what a machine does; a person may get out of it sooner.
+
+- **04 `The road`:** nobody fights, not one shot in seed 2. The arrow points ahead to the bank, and as soon as the machine is too far in front of its people, back to them (`roadGoal`, `rd/far`). In seed 2 it points back 72% of the time. In nearly six minutes the machine gets from 127 m to 91 m from the bank.
+- **01 `drive`:** the machine goes on foot. In seed 1 it never sits in the truck, in seed 2 only in some car for the last half minute. So it fights its way along the road, and about 175 men fall in each game. While it lies on the ground the arrow points to a place 9 km away.
+- **02 `out`:** on foot as well. In seed 2 it stays below the new bridge for about four minutes with the arrow up on the stair, and does not get up. In seed 1 the arrow changes 32 times.
+- **12 `quiet`, `dark`:** in seed 1 it goes up the open stair and is down on floor 1 again, over and over, for seven minutes, in a fight. Seed 2 goes up in 3:07.
+- **11 `wagons`:** in seed 1 it gets no further than 50 m from (-204, 217) between 8:00 and the end, 89% of that time in the car.
+- **15 `officers`:** in seed 1 six minutes within 26 m of the banner, and about 120 men fall. **14 `learned`:** seed 1 is pushed across the lawn by a fight, seed 2 needs 2:41.
+
+### How it was measured
+- `tools/lab/shape.ts`, seeds 1 and 2, one player, after a new `setup.sh`: both packs current. All 32 games ran, 13:14 on four processors.
+- `KINDS` was changed while the games ran. It only decides how a game is read, so I made the rows again from the same games with the new list, with the tool's own `row()`. No act is unknown and none is left over.
+- **Old and new are not quite the same yardstick:** between the two builds `person.ts` learned to swim and to leave alone who cowers, and `curve.ts` helps later. The length without help comes from `numbers.ts`, which is unchanged.
+
+### What I changed
+- **`KINDS`** for 2, 3, 4, 7, 10, 12 and 14, from index.ts and NOTES.md. Where the author has a table of kinds (2, 3, 7, 10) I followed it. My own reading: 4 `The road` is sneaking, 12 `fire` escaping, 3 `call` none of the nine, and 14 `forge` now also has pretending, for its talk.
+- The exception for mission 10 is gone from the tool, because its big moment is an `Act.big` now.
+- **`tests/lab/shape.test.ts`**, new: one test for each mission, two seconds in all, so it also runs in `--quick`. It says which act is missing and where to add it. With the old list it fails for 2, 3, 4, 7, 10 and 12. **14 has no new act,** it was rebuilt inside its old ones: a test cannot see that, so whoever changes what an act is about has to look at `KINDS` themselves. A misspelt kind fails as well.
 
 ## New: tools/lab/shape.ts
 `node --experimental-strip-types --no-warnings tools/lab/shape.ts` prints the row of the table for all sixteen missions, a cross at whatever misses the measure, a line of what misses for each mission, and the three pairs with the most similar curves. `shape.ts 05 06 09` does it for some. `--seeds`, `--lanes`, `--out`. It writes `reports/shape/shape.md` and `shape.json`. No picture, no browser.
@@ -529,7 +599,9 @@ north-sabinal, hour 10, clear sky, set `occupied` off for 5 and 6. Is the printe
 north-colorado: only one wanted, for the brass and the wall textures. Hour 22, `occupied` off.
 1. Exchange of the tube post: camera -19.4, -25.6, -208.0 · target -22.2, -25.7, -202.4 · fov 80
 ## Needs from others
-- `tools/lab/run.ts`: add `'shape'` to `TOOLS`, then `npm run lab -- shape` works. Tried in my checkout, that one word is enough. For `tools/lab/README.md`: "Which missions miss the measure? | `npm run lab -- shape`, or `shape 05 06`: one row for each mission against docs/GAMEPLAY.md, section 7, with a cross at what misses it. Eight to ten minutes for all on four processors, no picture. The kinds of play are a list in `shape.ts`: whoever adds an act adds it there."
+- `tools/lab/curve.ts`, new on 894f210a: a goal that moves on by three metres counts as progress, so whoever is sent to and fro is never helped. In 4 `The road` nobody was helped in ten minutes. If that is not wanted, count only a goal that is new and further on.
+- `tools/lab/run.ts`: `'shape'` is still not in `TOOLS` on 894f210a, so `npm run lab -- shape` does not work, only the call by file. For `tools/lab/README.md`: "Which missions miss the measure? | `npm run lab -- shape`, or `shape 05 06`: one row for each mission against docs/GAMEPLAY.md, section 7. Ten to fifteen minutes for all on four processors, no picture. Whoever adds an act adds it to `KINDS` in `shape.ts`."
+- `tests/needs/speed/ways.ts`, line 5: `tsc -p tsconfig.json` fails on 894f210a, because `src/sim/navigation.ts` has no export `Ways`.
 - `tools/lab/curve.ts`, only to save time: a parameter of `play()` that switches the helping off. Then a game that gets through without help would be played once instead of twice. By my estimate that saves about a minute.
 - `tests/sim/slabs.test.ts` fails on `build` on a cloud machine (nobody is hit, nobody holds on). Whoever wrote it should look; I changed nothing there.
 - `src/client/stage/campus.ts` loads `lights.json` and the probes of `hero.json` for `quad-*` and `old-main` only. Please add `north-*`, else these buildings are dark inside.
