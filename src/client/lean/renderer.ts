@@ -13,7 +13,7 @@ import type { Town } from './town.ts';
 export interface LeanFrame {
   eye: ArrayLike<number>; /** World to camera, and the camera's turn. */ view: ArrayLike<number>; world: ArrayLike<number>; fov: number; aspect: number; time: number;
   /** What the shadows are drawn around: the player, or the camera in a film. */ centre: ArrayLike<number>;
-  light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks; grade: Finish; rooms: Rooms;
+  light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks; grade: Finish; rooms: Rooms; /** 0 in the open, 1 under a roof. */ indoor: number;
 }
 /** `cone` is the cosine of its edge, -2 for all round. The colour is radiance on a white surface one metre away. */
 export interface Lamp { at: ArrayLike<number>; reach: number; color: [number, number, number]; to: ArrayLike<number>; cone: number; /** The room it may not leave. */ low: ArrayLike<number>; high: ArrayLike<number> }
@@ -152,7 +152,7 @@ export class LeanRenderer {
     p.use().mat('uViewProj', this.vp).mat('uNear', this.nearM).mat('uFar', this.farM).float('uExposure', l.exposure).int('uShadow', 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]);
     v('uEye', f.eye); v('uSunDir', l.sunDirection); v('uSun', l.sun); v('uSkyUp', l.skyUp); v('uSkySide', l.skySide); v('uBounce', l.bounce); v('uFog', l.fog); v('uFogSun', l.fogSun);
     p.int('uLamps', this.lampCount); if (this.lampCount) { gl.uniform4fv(p.loc('uLampAt'), this.lampA); gl.uniform4fv(p.loc('uLampTo'), this.lampB); gl.uniform3fv(p.loc('uLampLight'), this.lampC); gl.uniform3fv(p.loc('uLampLow'), this.lampLow); gl.uniform3fv(p.loc('uLampHigh'), this.lampHigh); }
-    const r = f.rooms; p.int('uProbes', 9).int('uVolumes', r.count); if (r.count) { gl.uniform3fv(p.loc('uVolLow'), r.low); gl.uniform3fv(p.loc('uVolScale'), r.scale); gl.uniform4fv(p.loc('uVolRows'), r.rows); v('uRoomGain', r.gain); }
+    p.float('uIndoor', f.indoor); const r = f.rooms; p.int('uProbes', 9).int('uVolumes', r.count); if (r.count) { gl.uniform3fv(p.loc('uVolLow'), r.low); gl.uniform3fv(p.loc('uVolScale'), r.scale); gl.uniform4fv(p.loc('uVolRows'), r.rows); v('uRoomGain', r.gain); }
     return p;
   };
   /** The same for things from the scene, some of which turn to the lens or burn. */

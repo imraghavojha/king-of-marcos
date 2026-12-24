@@ -341,10 +341,10 @@ export const big: Big = {
       men: 'flee',
     },
     {
-      // The open floors where the wing was. The box stands in front of them: inside, half of it is behind their own ceilings.
+      // The open floors where the wing was. The point is in the air before them: inside it is behind their own ceilings.
       id: 'quiet',
       after: 8.2,
-      matters: { at: court(-1, -15.4, 8.5), half: [9, 4.8, 0.3], pull: 0.9, wider: -8 },
+      matters: { at: court(-1, -17, 9), pull: 0.9, wider: -8 },
       actions: [{ signal: 'run/door' }, start('shutter', 2.2), { reward: 'huntingRifle', at: 'hall' }],
       // The first gun of the morning leans in the staircase behind it. Not a second earlier, or people look for a back way in.
       men: 'flee',
