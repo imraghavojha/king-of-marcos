@@ -46,7 +46,7 @@ Changed the legs? Change `legs.ts` and `crowd.wgsl.ts` together and run `bench/s
 
 ## Limits
 
-* On steep stairs the heel can reach 1 to 2 cm under the edge of the step behind it. The measure counts that as a sink of up to 13 cm for players.
+* On steep stairs the heel can reach up to 3 cm under the edge of the step behind it. The measure counts that as a sink of up to 13 cm for players.
 * The simulation stops people dead. The feet need up to half a second to arrive under them, and for that time the weight is not over the feet.
 * A pushed soldier's weight is outside of his feet until he has stepped, about 0.3 s. That is meant.
 * Lunges, blows, seats and falls keep the feet of their clip. So do men who are not near.
