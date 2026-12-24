@@ -51,9 +51,11 @@ def gravel():
                         if len(q) > 2 and abs(area2(q)) > 2e-3: pad(*c).mesh((0, 0, 0)).face([(x, y, at(x, y)) for x, y in q], GRAVEL, (0, 0, 1))
 
 
-def solid(name, at, size, build="metalSheet", turn=0.0, kind="parapet", up=0.0, health=None, set_=None, z=None):
-    """Something that stands on the gravel and stops people and bullets. Returns its panel and a mesh from its foot."""
-    x, y = at; w, d, h = size; z = level(x, y) if z is None else z
+def solid(name, at, size, build="metalSheet", turn=0.0, kind="parapet", up=0.0, health=None, set_=None, z=None, k=None):
+    """Something that stands on the gravel, or on floor k, and stops people and bullets. Returns its panel and a mesh from its foot."""
+    x, y = at; w, d, h = size; z = z if z is not None else level(x, y) if k is None else Z[k]
+    if k is not None:
+        p = KIT.panel(name, kind, build, (x, y, z + up + h / 2), turn, 0, (w, h, d), max(k, 1), supports=carriers(k, [at], 1.0), need=0.4, health=health, set=set_); return p, p.mesh((x, y, z), True)
     p = KIT.panel(name, kind, build, (x, y, z + up + h / 2), turn, 0, (w, h, d), 1, supports=pad(x, y).name, need=0.1, health=health, set=set_); return p, p.mesh((x, y, z))
 
 
@@ -61,7 +63,7 @@ def fence():
     """Site fence on concrete feet: wire, green cloth or orange netting. Six gaps, because this is where the way in is."""
     gaps = [(33.3, 24.3), (19, 34.3), (-1.2, 28.8), (-29.4, 11.2), (-38, -12), (30, -30), (-9.6, -30)]; n = 0
     for a, b in zip(SITE, SITE[1:] + SITE[:1]):
-        L = math.dist(a, b); m = max(1, round(L / 3.4)); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); turn = math.atan2(d[1], d[0])
+        L = math.dist(a, b); m = max(1, round(L / 3.9)); d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); turn = math.atan2(d[1], d[0])
         for i in range(m):
             x, y = a[0] + d[0] * L * (i + 0.5) / m, a[1] + d[1] * L * (i + 0.5) / m; w = L / m
             if min(math.dist((x, y), g) for g in gaps) < 2.0: continue
@@ -75,7 +77,7 @@ def fence():
                 for o in (1, -1): m_.face([(*q(0.02, 0.16)[:1], 0.006 * o, q(0.02, 0.16)[2]), (q(0.98, 0.16)[0], 0.006 * o, q(0.98, 0.16)[2]), (q(0.98, top)[0], 0.006 * o, q(0.98, top)[2]), (q(0.02, top)[0], 0.006 * o, q(0.02, top)[2])], mat, (0, o, 0))
             if look >= 0.42:
                 for h in (0.55, 1.0, 1.45): m_.beam(q(0.01, h), q(0.99, h), 0.008, 0.008, GALV, caps=False)
-                for t in (0.17, 0.34, 0.5, 0.67, 0.84): m_.beam(q(t, 0.12), q(t, 1.88), 0.008, 0.008, GALV, up=(0, 1, 0), caps=False)
+                for t in (0.25, 0.5, 0.75): m_.beam(q(t, 0.12), q(t, 1.88), 0.008, 0.008, GALV, up=(0, 1, 0), caps=False)
 
 
 def banks():
@@ -187,10 +189,10 @@ def trailers():
     m.lathe([(0.0, 6.6), (0.09, 6.62), (0.09, 6.74), (0.0, 6.8)], (0, 0, 0), "paint#2a62ff@0!0.6", 8)
 
 
-def stack(name, x, y, turn, kind, h=1.0, z=None):
+def stack(name, x, y, turn, kind, h=1.0, z=None, k=None, set_=None):
     """A pallet of something."""
     w, d = {"block": (1.2, 1.0), "board": (2.44, 1.22), "steel": (6.0, 0.7), "pipe": (3.0, 1.0), "sacks": (1.2, 1.0), "stone": (1.2, 1.0), "rebar": (6.0, 0.5)}[kind]
-    p, m = solid(name, (x, y), (w, d, h), {"block": "block", "stone": "limestone", "board": "drywall", "sacks": "studBrick"}.get(kind, "metalSheet"), turn, z=z); lift = 0.14
+    p, m = solid(name, (x, y), (w, d, h), {"block": "block", "stone": "limestone", "board": "drywall", "sacks": "studBrick"}.get(kind, "metalSheet"), turn, z=z, k=k, set_=set_); lift = 0.14
     for s in (-0.42, 0, 0.42): m.box((-w / 2, d * s - 0.045, 0), (w / 2, d * s + 0.045, lift), LUMBER, "z- z+")
     if kind in ("block", "stone"):
         mat = "block#a9a49a@0.15" if kind == "block" else BAND; m.box((-w / 2 + 0.02, -d / 2 + 0.02, lift), (w / 2 - 0.02, d / 2 - 0.02, h - 0.2), mat); m.box((-w / 2 + 0.02, -d / 2 + 0.02, h - 0.2), (w / 2 - 0.42, d / 2 - 0.02, h), mat, "z-")

@@ -151,7 +151,7 @@ def sheathing(name, a, b, ks, turn, look=SHEATH, doors={}, wide=2.6, tall=(0.5, 
     return f
 
 
-def footing(name, a, b, z0, z1, back=True, front=False, step=4.4, thick=0.3, out=0.0, doors={}):
+def footing(name, a, b, z0, z1, back=True, front=False, step=6.4, thick=0.3, out=0.0, doors={}):
     """Poured concrete: the walls in the ground. `front` is the side toward the earth."""
     f = Facade(KIT, name, a, b); n = max(1, round(f.length / step))
     for i in range(n):

@@ -130,7 +130,9 @@ def shafts():
         top = Z[k + 1] - SLAB
         for i, (x0, y0, x1, y1) in enumerate(LIFTS):
             c = (x0 + x1) / 2
-            ROOM.partition(f"lift{i}.{k}.front", (x1 + 0.2, y1 + 0.1), (x0 - 0.2 if i == 0 else x0 - 0.35, y1 + 0.1), Z[k], top, k if k > 1 else 0, [{"at": x1 + 0.2 - c, "wide": 1.3, "high": 2.3}], thick=0.2, build="concrete", kind="wall", looks=ROUGH, supports=carriers(k, [(c, y1 + 0.4)]))
+            f = Facade(KIT, f"lift{i}.{k}", (x0 - 0.2 if i == 0 else x0 - 0.35, y1 + 0.2), (x1 + 0.2, y1 + 0.2)); s = c - f.a[0]; o = (s - 0.65, Z[k], s + 0.65, Z[k] + 2.3); arch = lab.Arch(s, 0.65, Z[k] + 2.3, "flat")
+            m = f.mesh(f.panel(f"lift{i}.{k}.front", 0, f.length, Z[k], top, "concrete", 0.2, k if k > 1 else 0, opening=o, supports=carriers(k, [(c, y1 + 0.4)])), True); m.pierced(0, f.length, Z[k], top, 0, CONC, arch, Z[k]); m.pierced(0, f.length, Z[k], top, -0.2, CONC, arch, Z[k], -1); m.reveal(arch, Z[k], -0.2, 0, WET)
+            for e, d in ((0, -1), (f.length, 1)): m.quad((e, -0.2, Z[k]), (e, 0, Z[k]), (e, 0, top), (e, -0.2, top), CONC, (d, 0, 0))
             if k > 1: rail(f"lift{i}.{k}.bar", (c + 0.62, y1 + 0.05), (c - 0.62, y1 + 0.05), Z[k], k, carriers(k, [(c, y1 + 0.4)]), shown=False)
         for tag, a, b in (("w", (10.8, -20.1), (17.3, -20.1)), ("n", (10.9, -17.0), (10.9, -20.0)), ("m", (14.05, -20.0), (14.05, -17.0)), ("s", (17.2, -20.0), (17.2, -17.0))):
             ROOM.partition(f"lift.{k}.{tag}", a, b, Z[k], top, k if k > 1 else 0, thick=0.2, build="concrete", kind="wall", looks=ROUGH, step=7, supports=carriers(k, [((a[0] + b[0]) / 2 + (0.5 if tag == "s" else -0.5 if tag == "n" else 0), (a[1] + b[1]) / 2 - (0.5 if tag == "w" else 0))]) if tag != "m" else carriers(k, [(14.05, -16.6)]))
