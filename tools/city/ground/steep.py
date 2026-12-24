@@ -2,7 +2,8 @@
 the aerial shows at its foot and on its top was laid over it like a skate park.
 
 The rule for the whole campus: paving on more than 8 % is a mapped walk or stair, a drive or a car park. Everything else there is a bank: leaves and
-shrubs where it is steep, lawn where it is gentle. Heights stay as they are, so every way through stays open.
+shrubs where it is steep, lawn where it is gentle. Between 8 and 12 % the survey cannot tell the edge of a level place from a slope, so paving there
+stays within five metres of level paving and goes beyond. Heights stay as they are, so every way through stays open.
 """
 import json
 from pathlib import Path
@@ -14,7 +15,9 @@ from rasterio.features import rasterize, shapes
 from scipy import ndimage as nd
 
 CAMPUS = (-1300, -520, 420, 480)  # x0, z0, x1, z1
-LIMIT, STEEP, CELL, PAVED = 0.08, 0.17, 0.5, (9, 10, 15)
+LIMIT, SURE, STEEP, EDGE, CELL, PAVED = 0.08, 0.12, 0.17, 5.0, 0.5, (9, 10, 15)
+# Paved in the photographs although the survey shows a slope: the plaza between the student centre and the library, west of its steps.
+SEEN = [sh.Polygon([(-486, 51.2), (-478, 50.2), (-470, 48.0), (-462.6, 46.4), (-461.6, 58), (-461.6, 66), (-486, 72)])]
 
 
 def banks(marks, keep, terrain, step, X, Z, buildings, out):
@@ -37,7 +40,10 @@ def banks(marks, keep, terrain, step, X, Z, buildings, out):
     rasterize(((p, 1) for p in keep if not p.is_empty and p.intersects(frame)), out=stay, transform=at, all_touched=True)
     house = np.zeros((h, w), 'u1')
     rasterize(((p, 1) for p in buildings if p.intersects(frame)), out=house, transform=at, all_touched=True)
-    hill = (paved > 0) & (grade > LIMIT) & (stay == 0) & (house == 0)
+    rasterize(((p, 1) for p in SEEN), out=stay, transform=at)
+    level = nd.binary_opening((paved > 0) & (grade <= LIMIT), np.ones((5, 5)))
+    away = nd.distance_transform_edt(~level) * CELL
+    hill = (paved > 0) & ((grade > SURE) | ((grade > LIMIT) & (away > EDGE))) & (stay == 0) & (house == 0)
     # One bank instead of twenty scraps: close gaps under a metre and a half, forget what is narrower than a metre.
     disc = np.hypot(*np.mgrid[-2:3, -2:3]) <= 2.3
     hill = nd.binary_opening(nd.binary_closing(hill, disc, iterations=1), disc[1:4, 1:4]) & (stay == 0) & (house == 0) & (paved > 0)
