@@ -1,9 +1,9 @@
 state: working
-step: the old walk before the new one, eight missions of sixteen
+step: the old walk before the new one: all sixteen played, one game of 48 was cut off and is being played again
 
 ## The old walk, before the new one
 
-`npm run lab -- curve all --crews 1,4 --seeds 2` on `build` 5a86579a, set up again, nothing of this branch in it. 8 of 16 missions.
+`npm run lab -- curve all --crews 1,4 --seeds 2` on `build` 5a86579a, set up again, nothing of this branch in it. 16 of 16 missions.
 
 | mission | alone: downs | minutes | finished | helped | with four: downs | minutes | finished | helped |
 |---|---:|---:|---|---|---:|---:|---|---|
@@ -15,13 +15,22 @@ step: the old walk before the new one, eight missions of sixteen
 | 06-home-court | 0.0 | 9:41, 9:23 | 2 of 2 | no | 0.0 | 7:03 | yes | no |
 | 07-high-water | 0.7 | 16:33, 12:47 | 2 of 2 | no | 0.0 | 9:49 | yes | no |
 | 08-command-performance | 3.8 | 11:41, 12:05 | 2 of 2 | 1×, no | 2.7 | 10:04 | yes | no |
-| **the 8 so far** | 1.6 | 11.9 on average | 16 of 16 | 7 of 16 games | 1.1 | 8.9 on average | 7 of 8 | 2 of 8 games |
+| 09-top-down | 0.7 | 9:39, 5:18 | 2 of 2 | no | 0.0 | 8:24 | yes | no |
+| 10-epiphany | 2.9 | 9:33, 11:12 | 2 of 2 | no | 0.6 | 12:56 | yes | no |
+| 11-last-mile | 5.4 | 8:17, 10:06 | 2 of 2 | no | 1.3 | 11:13 | yes | no |
+| 12-quiet-floor | 0.0 | 6:21, 6:07 | 2 of 2 | no | 1.8 | 6:56 | yes | no |
+| 13-bus-loop | 1.3 | 11:45, 11:43 | 2 of 2 | 3×, no | 2.6 | 12:43 | yes | 2× |
+| 14-office-hours | 2.4 | 7:42, 13:09 | 2 of 2 | no, 2× | 0.8 | 6:00 | yes | no |
+| 15-open-gym | 0.9 | 15:39, 7:31 | 2 of 2 | 1×, no | 1.7 | 7:32 | yes | no |
+| 16-first-day | 0.0 | 7:44, 9:24 | 2 of 2 | no, 1× | 0.7 | 7:04 | yes | no |
+| **all sixteen** | 1.7 | 10.7 on average | 32 of 32 | 11 of 32 games | 1.2 | 9.0 on average | 15 of 16 | 3 of 16 games |
 
 - Alone: two games, seeds 1 and 2, in this order. With four: one game, seed 1, as `curve` does it.
 - **Downs** are for each player in ten minutes, over all games of the cell, as in the table of `curve`. **Minutes** are minutes:seconds of play, at most 20.
 - **Finished** means the mission came to its end. **Helped** is how often `curve` put them at the goal, or began the next act, because nobody got nearer for two minutes. A mission can be finished and helped.
 - Played one mission at a time (`curve 01`, `curve 02` …), so that every four could be pushed. The games are the same as those of `curve all`: same seeds, same crews, same 20 minutes.
-- Not to the end: 05-still-water, 4 players, seed 1 (stopped at 5:10).
+- **Mission 5 with four is no result yet.** `curve` stops a game after 420 s of computing (`enough` in `tools/lab/curve.ts`), and this one needs more than that here. 5:10 is where the limit cut it off, not where the game got stuck. It is being played again without the limit. All other 47 games came to their end by themselves.
+- **For north-halls:** whatever says "not to the end" before 20:00 was cut off in the same way. On a slower or busier machine that can hit other games.
 
 ## Restarts on 5a86579a
 
