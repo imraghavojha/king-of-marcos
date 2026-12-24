@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { calledUp, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { below, calledUp, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
@@ -509,7 +509,7 @@ export default {
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
       beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
-      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
         { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
         { id: 'stores', kind: 'camp', at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
@@ -542,7 +542,7 @@ export default {
           else if (!p || p.vehicle !== null || p.position[0] > 2700) delete c.counters['way/stair'];
         }),
         // Room before the deck: at the foot of the ramp nobody new comes from the streets. What stands there stays, and so does what is up there.
-        { id: 'hush', when: (c) => !c.big && c.elapsed > 4 && !!c.near('foot', 26), actions: [{ director: false }] },
+        { id: 'hush', when: (c) => !c.big && c.elapsed > 4 && below(c), actions: [{ director: false }] },
         alive('calledUp', calledUp),
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },

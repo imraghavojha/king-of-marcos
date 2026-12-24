@@ -449,7 +449,7 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
 });
-test('one or two at the foot of the ramp: the men from the houses are called away before it begins, and those at the ramp are not', () => {
+test('one or two at the foot of the ramp, or of the stair: the men from the houses are called away before it begins, and those at the ramp are not', () => {
   const left = (players: number) => {
     const g = start(players, 'out'), c = g.runtime, a = g.s.army;
     hold(g, 6);
@@ -460,6 +460,13 @@ test('one or two at the foot of the ramp: the men from the houses are called awa
     hold(g, 9);
     return [near('out/street') + near('works'), near('cornermen'), g.s.pickups.filter((q) => q.reward === 'ammo' && Math.hypot(q.position[0] - 2734, q.position[2] + 420) < 8).length];
   };
+  const h = start(2, 'out'), a = h.s.army;
+  hold(h, 6);
+  for (const x of [2650, 2654]) h.runtime.act({ spawn: { unit: 'levy', at: [x, -32, -406], group: 'toll', yaw: 0 } });
+  stand(h, [2637, -32, -420]);
+  hold(h, 10);
+  assert.ok(h.runtime.counters['ramp/called'] !== undefined && !h.s.director.enabled, 'and at the stair as well');
+  assert.equal(men(h, 'toll').filter((i) => !a.view.pose[i] && Math.hypot(a.view.x[i] - 2637, a.view.z[i] + 420) < 45).length, 0);
   const [one, two, three] = [left(1), left(2), left(3)];
   assert.equal(one[0] + two[0], 0, 'they run');
   assert.ok(one[1] > 0 && three[0] > 0, `${one} | ${two} | ${three}`);
