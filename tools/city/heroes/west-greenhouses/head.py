@@ -17,10 +17,10 @@ def everything():
         for k, (s0, s1) in enumerate(spread(0, f.length, 4.4)): p = f.panel(f"h.base{i}{k}", s0, s1, LOW, z - 0.1, "concrete", 0.2, 0, out=0.03); f.mesh(p).box((s0, -0.17, LOW), (s1, 0.03, z - 0.1), BLOCK, "z-")
     base = dict(foot=z - 0.1, build="metalSheet")
     w.run(Facade(KIT, "h.s", P(LH, 0), P(0, 0)), "h.s", z, EH, 1, [gap_(3.6, 2.8, 2.7), sash(7.2, 1.6, 1.1, 1.4, pairs=2), leaf(11.6, 1.2, 2.15, style="boards", inset="paint#3f5a4c@0.3")], **base)   # to the yard
-    w.run(Facade(KIT, "h.n", P(0, WH), P(LH, WH)), "h.n", z, EH, 1, [sash(2.0, 1.6, 1.3, 1.0, pairs=2, cloth=("blind", "paint#d8d2c0@0.3", 0.35)), sash(5.6, 2.4, 1.25, 1.1, pairs=3), sash(8.4, 2.4, 1.25, 1.1, pairs=3), leaf(11.5, 1.3, 2.2, glazed=0.5)], **base)
+    w.run(Facade(KIT, "h.n", P(0, WH), P(LH, WH)), "h.n", z, EH, 1, [sash(2.0, 1.6, 1.3, 1.0, pairs=2, cloth=("blind", "paint#d8d2c0@0.3", 0.35)), sash(5.6, 2.4, 1.25, 1.1, pairs=3), sash(8.4, 2.4, 1.25, 1.1, pairs=3), leaf(11.5, 1.3, 2.2, glazed=0.5, inset="paint#3f5a4c@0.3")], **base)
     fe, fw = Facade(KIT, "h.e", P(LH, WH), P(LH, 0)), Facade(KIT, "h.w", P(0, 0), P(0, WH))
     w.run(fe, "h.e", z, EH, 1, [sash(2.4, 1.8, 1.25, 1.1, pairs=2), gap_(WH / 2, 2.3, 2.6), sash(9.6, 1.8, 1.25, 1.1, pairs=2)], **base)   # to House 1
-    w.run(fw, "h.w", z, EH, 1, [leaf(1.9, 1.2, 2.15, style="boards"), sash(7.4, 1.0, 1.2, 1.1), leaf(10.6, 1.15, 2.15, glazed=0.5)], **base)
+    w.run(fw, "h.w", z, EH, 1, [leaf(1.9, 1.2, 2.15, style="boards"), sash(7.4, 1.0, 1.2, 1.1), leaf(10.6, 1.15, 2.15, glazed=0.5, inset="paint#3f5a4c@0.3")], **base)
     for f, tag, hole in ((fe, "h.ge", True), (fw, "h.gw", True)):
         c, W = WH / 2, WH; sill, high = 4.25, 5.35; q = RH - 0.1; rise = lambda s: RH - SLOPE * abs(s - c) - 0.1
         for k, ringz in enumerate(([(0, EH), (c - 1.0, EH), (c - 1.0, rise(c - 1.0))], [(c + 1.0, EH), (W, EH), (c + 1.0, rise(c + 1.0))])):
@@ -47,7 +47,7 @@ def frames_(P, z):
 def rooms(P, z):
     """The strip along the drive: boiler, store, office. Block walls, a plank ceiling that is the loft's floor."""
     I = House(KIT, PLYWOOD, TRIM, BLOCK, door="paint#5b6a63@0.35", hood=False); top = MEZ - 0.14
-    I.run(Facade(KIT, "h.i", P(WX, WH - 0.14), P(WX, 0.14)), "h.i", z, top, 1, [leaf(3.6, 1.15, 2.15, glazed=0.5, colour="paint#7a7f72@0.3"), leaf(WH - 0.14 - 5.0, 1.15, 2.15, style="boards", colour="paint#8a7b4e@0.4"), leaf(WH - 0.14 - 0.85, 1.15, 2.15)], build="block", thick=0.15, skin=BLOCK, room=BLOCK, base=False)
+    I.run(Facade(KIT, "h.i", P(WX, WH - 0.14), P(WX, 0.14)), "h.i", z, top, 1, [leaf(3.6, 1.15, 2.15, glazed=0.5, colour="paint#7a7f72@0.3", inset="paint#6c7164@0.3"), leaf(WH - 0.14 - 5.0, 1.15, 2.15, style="boards", colour="paint#8a7b4e@0.4"), leaf(WH - 0.14 - 0.85, 1.15, 2.15, inset="paint#4d5b55@0.3")], build="block", thick=0.15, skin=BLOCK, room=BLOCK, base=False)
     for i, v in enumerate((WB, WS)): I.run(Facade(KIT, f"h.j{i}", P(0.14, v), P(WX - 0.15, v)), f"h.j{i}", z, top, 1, [], build="block", thick=0.15, skin=BLOCK, room=BLOCK, base=False)
 
 
@@ -62,7 +62,7 @@ def loft(P, z):
     # a landing board at the head, level with the loft, reached sideways
     p = KIT.panel("h.landing", "floor", "woodFloor", P(uc, v1 + 0.6, MEZ - 0.07), P.angle, 0.0, (u1 - u0, 1.2, 0.14), 1); m = p.mesh(P(uc, v1 + 0.6, 0), True); m.box((-0.55, -0.6, MEZ - 0.14), (0.55, 0.6, MEZ), PLYWOOD); a = KIT.panel("h.landpost", "column", "woodPost", P(u1 - 0.06, v1 + 1.13, (z + MEZ - 0.14) / 2), P.angle, 0.0, (0.1, MEZ - 0.14 - z, 0.1), 1); a.mesh(None, True).box((-0.05, -0.05, -(MEZ - 0.14 - z) / 2), (0.05, 0.05, (MEZ - 0.14 - z) / 2), RAW)
     p.props["supports"] = "h.landpost,h.stair"
-    for name, a, b in (("r0", (u1, v1 + 1.2), (u1, v1 + 0.05)), ("r1", (WX, v1 + 1.25), (WX, WH - 0.2)), ("r2", (WX, 0.2), (WX, v1 - 0.05)), ("r3", (WX + 0.1, v1 + 1.2), (u1, v1 + 1.2))):
+    for name, a, b in (("r0", (u1, v1 + 1.2), (u1, v1 + 0.05)), ("r1", (WX, v1 + 1.25), (WX, WH - 1.45)), ("r2", (WX, 1.45), (WX, v1 - 0.05)), ("r3", (WX + 0.1, v1 + 1.2), (u1, v1 + 1.2))):
         f = Facade(KIT, "h.rail", P(*a), P(*b))
         for k, (s0, s1) in enumerate(spread(0, f.length, 3.2)):
             p = f.panel(f"h.rail{name}{k}", s0, s1, MEZ, MEZ + 1.05, "railing", 0.06, 2, kind="rail", out=0.03); m = f.mesh(p, True)
