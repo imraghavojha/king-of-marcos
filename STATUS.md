@@ -1,5 +1,18 @@
 state: working
-step: on top of cloud/new-walk b588af37: stride:41 (yours), boss-gait:47 and the bottle (quiet:33) are done and pushed; the mission tests in which somebody is lured are running, then squad:7, squad:17, chase:36 and mission 11
+step: on top of cloud/new-walk b588af37: stride:41 (yours), boss-gait:47 and the bottle (quiet:33) are done and pushed; squad:7, squad:17 and chase:36 are in the table below. Now mission 11 alone
+
+## The three numbers you asked for
+Old walk = this state with ?gait=1, ec0bb15b as it is, now = this state. Standing error behind ±.
+
+| | seeds | old walk | ec0bb15b | now |
+|---|---|---|---|---|
+| squad:7, health one loses to eight men who stands and shoots | 200 | 74.9 ±2.3 | 65.7 ±1.8 | 65.3 ±1.6 |
+| the same, how often he dies | 200 | 26 % | 10 % | 6 % |
+| the same, health if he moves | 40 | 18 ±4 | 27 ±5 | 28 ±4 |
+| squad:17, how many sides they come from | 200 | 1.75 ±0.03 | 1.38 ±0.04 | 1.37 ±0.04 |
+| chase:36, metres to the nearest after 30 s of jogging | 40 | 12.0 ±0.1 | 9.2 ±0.6 | 9.3 ±0.6 |
+
+The fights are as hard as on ec0bb15b, so no number in stride.ts has to change. Beside the old walk they are not the same: whoever stands loses a tenth less and dies more rarely, and they come from two sides less often.
 
 ## Take over
 This branch is cloud/new-walk b588af37 with my commits on top. My older line is merged in and changes nothing in the game: of it only one test is new here (tests/sim/chase-pace.test.ts, soldiers on a long flight of stairs).
@@ -22,5 +35,8 @@ tests/sim, tests/core and tests/lab on this state: 932 pass, none fails, and the
 
 I looked at step() in src/sim/bosses/basis.ts, which you put together by hand: it is right.
 
+## Broken without me
+The mission tests in which somebody is lured, on this state: two fail, and both fail on b588af37 without my commits too. still-water "whoever goes in beside the walk" (at 44 m the arrow turns round between two flights of steps, a note for the author of 5) and life-13 "every flight of arrows is announced before it is heard".
+
 ## Open
-squad:7, squad:17 and chase:36 as three numbers each; mission 11 alone, which goes down more often.
+Mission 11 alone: twelve games with each walk are being played.
