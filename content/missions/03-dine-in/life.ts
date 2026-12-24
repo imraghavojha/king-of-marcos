@@ -133,7 +133,7 @@ const speakerScene: Scene = {
   watch(c, s) {
     // She has been telling them all evening how the bolt goes. They bow.
     const t = s.t % 22, asked = c.used('speak');
-    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && !['hide', 'call', 'home', 'kitchen'].includes(c.id))) c.act(lines.bolt);
+    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && !['hide', 'home', 'kitchen'].includes(c.id))) c.act(lines.bolt);
     if (once(c, 'till/open', asked)) { s.say('till'); c.act({ reward: 'ammo', at: till.front }); }
   },
 };
@@ -454,7 +454,7 @@ function frighten(s: Stage) {
 /** Every tick, in every act but the last. */
 export function life(c: C) {
   gestures(c);
-  if (['hide', 'call', 'home'].includes(c.id)) return;
+  if (['hide', 'home'].includes(c.id)) return;
   const a = host(c).s.army, v = a.view, slots = new Map<string, number>(), names = a.groups;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] && names[a.group[i]]?.startsWith('life/')) slots.set(names[a.group[i]], i);
   // A gun up in the camp, or the roof coming down.

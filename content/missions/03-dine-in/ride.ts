@@ -11,6 +11,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bay, delivery, washYaw, way } from './places.ts';
 import { alive, flat } from './table.ts';
 import { lines } from './lines.ts';
+import { answers } from './soaped.ts';
 
 // Her van is full of children, and the riders go after anything with a light on it. So somebody drives the other way with the
 // brightest thing in town on the roof. West under the interstate, along the shops, and into a car wash nobody has switched
@@ -67,7 +68,7 @@ export function locked(c: C) {
   // The family's car has had a flat battery since noon. Nobody sits in there and waits for it.
   const dead = c.vehicle('wagon');
   for (const p of g.s.players) if (dead && p.vehicle === dead.id) exit(g, p);
-  if (!v || ['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || c.counters['van/go'] !== undefined) return;
+  if (!v || ['ride', 'wash', 'hide', 'home'].includes(c.id) || c.counters['van/go'] !== undefined) return;
   for (const p of g.s.players) if (p.vehicle === v.id) { exit(g, p); if (mark(c, 'said/locked')) c.act(cue('delivery/locked')); }
 }
 
@@ -352,6 +353,8 @@ export function hide(c: C) {
       if (t > 3 && d < (low ? 3 : under ? (loud ? 9 : 4) : n['shirts/held'] === undefined ? 13 : 9) && !g.world.covered(at[0], at[1] + 2.2, at[2], p.position[0], p.position[1] + 1.1, p.position[2])) seen = true;
     }
   }
+  // He on the kerb has heard them stop, and answers. The first time they believe him.
+  if (((seen && !c.melee()) || since(c, 'hide/turns') > 0.6) && n['hide/seen'] === undefined && !g.events.some((e) => e.type === 'shot' || e.type === 'explosion') && answers(c)) seen = false;
   // One of them comes for whoever he has seen. The other one has his orders, and they are about a lamp.
   if (seen && mark(c, 'hide/seen')) {
     c.act(cue('home/seen'));
@@ -381,10 +384,10 @@ export function base(c: C): Vec3 {
   return [n['base/x'], n['base/y'], n['base/z']];
 }
 export const atWash = (c: C) => inWash(c) >= 0;
-/** The wash is lit up like a church, and nobody has followed her: then there is something to hope for. */
-export const hopeful = (c: C) => atWash(c) && c.counters['call/lit'] !== undefined && c.counters['her/followed'] === undefined;
+/** They are where she said, and nobody has followed her: then there is something to hope for. */
+export const hopeful = (c: C) => atWash(c) && c.counters['her/followed'] === undefined;
 /** Seconds of the last act before the ring. A good while where somebody has promised to come and can see where. */
-export const lull = (c: C) => (hopeful(c) ? 18 : 0);
+export const lull = (c: C) => (hopeful(c) ? 13 : 0);
 /** Where they come from, round the place where it ends. */
 export function from(c: C): { ring: Vec3; nets: Vec3[]; more: Vec3[] } {
   if (atWash(c)) return { ring: bay(41), nets: [bay(36, -9), bay(36, 9), bay(-15)], more: [bay(30, -13), bay(30, 13)] };

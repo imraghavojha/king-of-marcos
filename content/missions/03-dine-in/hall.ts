@@ -79,7 +79,7 @@ function thin(c: C, groups: readonly string[], far: number) {
 // ---- Nobody simply walks off
 /** He has written down how many come. Whoever goes the other way is fetched, by riders with a net, and set down where he left. */
 export function strays(c: C) {
-  if (['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
+  if (['ride', 'wash', 'hide', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
     const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
@@ -152,7 +152,7 @@ export function aftermath(c: C) {
 export { over, spoons } from './table.ts';
 
 /** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
-const NOW = { asleep: 'call/sleeps', awake: 'call/lit', dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
+const NOW = { dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
   if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
@@ -225,11 +225,11 @@ export function van(c: C) {
 export function melt(c: C) {
   const a = host(c).s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0)) continue;
+    if (!(a.hp[i] > 0) || a.groups[a.group[i]] === 'soaped') continue;
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], near = Math.min(...alive(c).map((p) => flat(p.position, at)));
     if (near > 26 || (indoors(at) && !alive(c).some((p) => indoors(p.position)))) c.retire(v.id[i]);
   }
-  for (const group of new Set(a.groups)) if (group) c.act({ group, pose: 'flee' });
+  for (const group of new Set(a.groups)) if (group && group !== 'soaped') c.act({ group, pose: 'flee' });
 }
 
 /** And they go on walking until nobody can see them. */

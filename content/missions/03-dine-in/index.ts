@@ -2,7 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
-import { call, callOver, cartProp, lamp } from './call.ts';
+import { soaped } from './soaped.ts';
 import { apart, fooled, loud } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { stores } from './boss.ts';
@@ -44,7 +44,7 @@ const lane: Encounter[] = [
 /** Lives in every act: nobody has to do any of it in this order. */
 const always: Beat[] = [
   alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life), alive('warm', fires4),
-  alive('fires', (c) => { if (!['hide', 'call', 'home'].includes(c.id)) keepFires(c, fires); }),
+  alive('fires', (c) => { if (!['hide', 'home'].includes(c.id)) keepFires(c, fires); }),
 ];
 /** One file of the company for each player, one after the other. The others have eaten with you. */
 function files(c: C) {
@@ -135,7 +135,6 @@ export default {
     { reward: 'ammo', at: 'speaker' },
   ],
   props: [
-    cartProp,
     ...bowlProps, ...warmProps, ...choreProps,
     { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
     // Everybody who has eaten here is in it.
@@ -359,21 +358,8 @@ export default {
       beacon: waiting,
       quiet: true,
       arrive: [{ director: false }, cue('camp/silence')],
-      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('scatter', scatter), alive('now', now)],
+      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('soaped', soaped), alive('scatter', scatter), alive('now', now)],
       done: (c) => c.id === 'hide' && (!atWash(c) || since(c, 'hide/over') > 1),
-    },
-    {
-      // Everybody follows the light. So does she, and it is the wrong one.
-      id: 'call',
-      goal: 'Another light',
-      region: ['road', 'streetWest', 'washYard'],
-      enter: 'done',
-      beacon: lamp,
-      quiet: true,
-      arrive: [{ director: false }],
-      beats: [alive('call', call), alive('scatter', scatter), alive('now', now)],
-      nudge: (c) => (c.used('handcart') || c.counters['call/other'] === undefined ? [] : [lines.idleCart]),
-      done: callOver,
     },
     {
       // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
@@ -388,15 +374,16 @@ export default {
         alive('van', van),
         { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] },
         { id: 'quiet', when: (c) => c.elapsed > 2.5 && !hopeful(c), actions: [lines.quiet] },
-        { id: 'promised', when: (c) => hopeful(c) && c.elapsed > lull(c) - 16, actions: [lines.promised] },
+        { id: 'promised', when: (c) => hopeful(c) && c.elapsed > lull(c) - 11, actions: [lines.promised] },
         // She has said that she would come. Two lights come round the corner, side by side, and get no louder.
-        { id: 'lights', gap: 2.5, when: (c) => hopeful(c) && c.elapsed > lull(c) - 6, actions: [cue('home/lights'), lines.hers] },
+        { id: 'lights', gap: 2.5, when: (c) => hopeful(c) && c.elapsed > lull(c) - 6 && mark(c, 'home/hers'), actions: [cue('home/lights'), lines.hers] },
         { id: 'not hers', when: (c) => hopeful(c) && c.elapsed > lull(c) + 3, actions: [lines.noHer] },
         { id: 'horn', when: (c) => c.elapsed > 5 + lull(c), actions: [cue('horn')] },
         { id: 'ring', when: (c) => c.elapsed > 6 + lull(c) && (surround(c), true), actions: [] },
         { id: 'said', when: (c) => c.elapsed > 9 + lull(c) && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
         { id: 'nearer', when: (c) => c.elapsed > 15 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'manAtArms', 'netter'], from: from(c).more[0], group: 'nets2', contingent: 'redBoar' }), true), actions: [] },
         { id: 'close', when: (c) => c.elapsed > 24 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'netter', 'netter'], from: from(c).more[1], group: 'nets2', contingent: 'redBoar' }), true), actions: [{ group: 'ring', pose: 'join' }] },
+        alive('soaped', soaped),
         alive('scatter', scatter),
         alive('now', now),
         alive('net', net),

@@ -1,5 +1,7 @@
 state: ready
-step: a part for the third and fourth friend is in
+step: the critique of 24 December, change 1 of 5: `call` is out. The other four follow one by one
+
+**`call` is gone, cart, van and all.** The critic is right: by then the danger is over, and the cart was mission 2 once more. `hide` leads straight to `home`. He with the soap in his eyes sits on the kerb in `hide`: when the riders look, he answers for everybody, once ("It's me! Only me, and some of the lads!"), and when the two lights come he asks whether it is morning. The numbers below are from before that.
 ## Take over
 - `content/missions/03-dine-in/` (new: `fires.ts`, `chores.ts`)
 - `src/client/stage/missions/03.ts`
