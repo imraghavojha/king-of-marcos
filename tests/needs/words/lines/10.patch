@@ -1,0 +1,22 @@
+diff --git a/content/missions/10-epiphany/lines.ts b/content/missions/10-epiphany/lines.ts
+index 9de4c71..ee2b1e0 100644
+--- a/content/missions/10-epiphany/lines.ts
++++ b/content/missions/10-epiphany/lines.ts
+@@ -189,7 +189,7 @@ export const lines = {
+   procession: say('dhruv', 'Uh. That’s not three candles. That’s all the candles.'),
+   elbow: say('okafor', 'I can’t do this with him standing there!'),
+   half: say('okafor', 'Red to red. Who wired this? I wired this.'),
+-  gen: say('okafor', 'My end’s fine. It wants more than this house has got. There’s a generator in the taproom.'),
++  gen: say('okafor', 'There’s a generator in the taproom.'),
+   cable: say('okafor', 'My cable gets as far as their front door. Not one foot further. Bring it out.'),
+   push: (who: string) => say(who, 'I’ve got the back. You take the front.'),
+   loud: say('mohit', 'Could it be any louder?'),
+@@ -198,7 +198,7 @@ export const lines = {
+   pulls: [say('okafor', 'That was it! Did you see that? Do it again!'), say('okafor', 'Nearly! It hates the cold. Once more!'), say('okafor', 'Don’t touch anything! Nobody touch anything.')],
+   saw: say('dhruv', 'Yeah, they saw it too.'),
+   idlePower: say('raghav', 'The cord. On the generator. Pull it.'),
+-  forty: say('okafor', 'The rest of them are in the waiting room. Not by the front. There’s a plank off my balcony. I go over the roofs.'),
++  forty: say('okafor', 'There’s a plank off my balcony. Come on.'),
+   // The star
+   star: say('okafor', 'That’s the big star coming on. Nineteen years. Go on, it takes a minute.'),
+   whoLit: say('mohit', 'Can they see that? They can see that from Kyle.'),

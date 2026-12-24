@@ -277,16 +277,16 @@ export function remap(g: Game) {
     { land } = g,
     c = w.course;
   if (!land) return;
-  const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0),
-    stood = g.s.players.map(on),
-    // Nothing broken yet: this is a save that is being loaded. Nobody is waiting for a step.
-    loaded = !land.reset();
+  const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0);
+  land.reset();
   w.stale.length = 0;
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
-  // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now.
-  const all = loaded || g.s.players.some((p, i) => stood[i] && !on(p));
+  // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now,
+  // and when a save is loaded into a new game, where nobody waits for a step. Nothing here may ask what was broken before the restart:
+  // the same checkpoint has to go on in the same way every time.
+  const all = !g.ran || g.s.players.some((p) => !on(p));
   mapTick(g, all ? Infinity : undefined);
 }
 export function actTick(g: Game) {

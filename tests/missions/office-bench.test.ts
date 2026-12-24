@@ -49,7 +49,7 @@ const over = (_: SimEvent[], g: Game) => !!ended(ctx(g)), honest = (ask: string)
 const act = (g: Game) => g.s.objective?.id;
 
 test('weapons go down on both sides, and nobody is hurt while they talk', () => {
-  const g = start(); play(g, 3);
+  const g = start(); play(g, 8, { until: (_, h) => ctx(h).big === 'rule' }); play(g, 1);
   assert.equal(g.s.weaponsLowered, true); assert.equal(ctx(g).big, 'rule');
   g.s.players[0].health = 100; const e = play(g, 12); assert.ok(!e.some((x) => x.type === 'playerHurt'), 'nobody strikes'); assert.equal(ctx(g).big, 'talk');
 });
@@ -57,12 +57,16 @@ test('an honest answer, the gun on the bench, a nod: the shop empties, the print
   const g = start(), e = play(g, 100, { say: honest, shows: true, until: over });
   assert.equal(ended(ctx(g)), 'won'); assert.ok(said(e, 'bench/laid') && line(e, words.notches));
   assert.ok(g.s.time / 30 < 95, `${(g.s.time / 30).toFixed(0)} s`);
-  const f = play(g, 16); assert.ok(line(f, words.out) && ctx(g).used('printers') && ctx(g).used('chain')); assert.ok(said(f, 'boiler/burst')); assert.ok(!said([...e, ...f], 'bell/rung')); assert.equal(act(g), 'store');
+  const f = play(g, 24); assert.ok(line(f, words.out) && line(f, words.pins) && ctx(g).used('printers') && ctx(g).used('chain')); assert.ok(said(f, 'boiler/burst')); assert.ok(!said([...e, ...f], 'bell/rung')); assert.equal(act(g), 'store');
 });
 test('a look at the tank is a question first, and the second look opens it, with half the time to get out', () => {
   const g = start(), look = (h: Game) => (ctx(h).big === 'talk' ? TANK : null), e = play(g, 60, { look, until: over });
   assert.ok(line(e, words.over), 'he asks first'); assert.equal(ended(ctx(g)), 'caught');
   const at = g.s.time, f = play(g, 12, { until: (x) => said(x, 'boiler/burst') }); assert.ok(said(f, 'boiler/burst')); const left = (g.s.time - at) / 30; assert.ok(left > 3 && left < 6.5, `${left.toFixed(1)} s`);
+});
+test('nine metres away the talk waits, and whoever does not come is led to him', () => {
+  const g = start(2); g.s.players.forEach((p, i) => { p.position = [[-653.6, -5.07, 231.8], [-657.6, -5.07, 229.4]][i] as Vec3; });
+  play(g, 8); assert.equal(ctx(g).big, 'come'); const e = play(g, 14, { until: (x) => line(x, words.smiths) }); assert.ok(line(e, words.smiths)); for (const p of g.s.players) assert.ok(Math.hypot(p.position[0] - MASTER[0], p.position[2] - MASTER[2]) < 6.5);
 });
 test('a glance to the left and back costs nothing', () => {
   const g = start(), e = play(g, 14, { look: (h) => (ctx(h).big === 'talk' && h.s.time % 150 < 14 ? TANK : null) }); assert.ok(!line(e, words.over)); assert.equal(ended(ctx(g)), '');
@@ -80,7 +84,9 @@ test('a kind lie, and no word when it matters: the prisoner stays', () => {
 test('the chain while his back is turned is free, and while he watches it is not', () => {
   const at: Vec3 = [-650, -4, 220.4], to = (g: Game) => { g.s.players[0].position = [-650.6, -5.07, 221.2]; return at; };
   const a = start(); play(a, 60, { say: honest, look: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time + 100 || ctx(h).work('chain') > 0 ? to(h) : null), buttons: (h) => ((ctx(h).counters['bn/back'] ?? 0) > h.s.time ? Button.use : 0), until: over }); assert.equal(ended(ctx(a)), 'won');
-  const b = start(), e = play(b, 60, { look: (h) => (ctx(h).big === 'talk' ? to(h) : null), buttons: (h) => (ctx(h).big === 'talk' ? Button.use : 0), until: over }); assert.ok(line(e, words.hand)); assert.equal(ended(ctx(b)), 'silent'); assert.ok(said(e, 'bell/rung'));
+  // Tried under his eyes it is one sentence, and the talk goes on: it ends with his patience, as it does for everybody who says nothing.
+  const b = start(), e = play(b, 60, { look: (h) => (ctx(h).big === 'talk' ? to(h) : null), buttons: (h) => (ctx(h).big === 'talk' && !((ctx(h).counters['bn/back'] ?? 0) > h.s.time) ? Button.use : 0), until: over });
+  assert.ok(line(e, words.hand)); assert.ok(!ctx(b).used('chain')); assert.equal(ended(ctx(b)), 'silent'); assert.ok(b.s.time > 20 * 30, 'not after one second');
 });
 test('four people: one answers, one carries, and it can be won', () => {
   const g = start(4);
@@ -92,10 +98,16 @@ test('save and restore in the middle of it: the same talk goes on', () => {
   play(g, 8); const first = print(); g.restore(saved); play(g, 8); assert.equal(print(), first);
 });
 test('out of the door in the middle of it: that is an answer', () => {
-  const g = start(); play(g, 6); g.s.players[0].position = [-640, -5.07, 236]; const e = play(g, 6, { until: over }); assert.equal(ended(ctx(g)), 'silent'); assert.ok(line(e, words.enough));
+  const g = start(); play(g, 9, { until: (_, h) => ctx(h).big === 'talk' }); g.s.players[0].position = [-640, -5.07, 236]; const e = play(g, 12, { until: over }); assert.equal(ended(ctx(g)), 'silent'); assert.ok(line(e, words.enough));
 });
 test('from the other side of the wall nothing begins, and whoever goes on to the hill or the gun is not held', () => {
   for (const [at, act_] of [[[-644, -5.07, 233], 'forge'], [[-690, 7.5, 178], 'store'], [[-728, 15.7, 66], 'gun']] as const) {
     const g = start(); g.s.players[0].position = [...at]; for (let i = 0; i < 20 && act_ !== act(g); i++) { play(g, 0.1); g.s.players[0].position = [...at]; } assert.equal(ctx(g).counters['bn/begins'], undefined, act_); assert.equal(act(g), act_);
   }
+});
+test('who turns round at once is let go: no hand pulls them back, and their weapon is their own again', () => {
+  const g = start(); play(g, 1); const p = g.s.players[0]; p.position = [-640, -5.07, 236]; play(g, 14); assert.equal(ended(ctx(g)), 'silent'); assert.equal(g.s.weaponsLowered, false); assert.ok(Math.hypot(p.position[0] + 640, p.position[2] - 236) < 2, 'nobody has fetched them');
+});
+test('hands off the table: he says it once, and then it costs patience', () => {
+  const g = start(); play(g, 9); assert.equal(ctx(g).big, 'talk'); const e: SimEvent[] = []; for (let i = 0; i < 240; i++) { g.s.players[0].position = [-651.9, -5.07, 227.6]; e.push(...play(g, 0.1)); } assert.ok(line(e, words.table)); assert.equal(ended(ctx(g)), 'silent');
 });

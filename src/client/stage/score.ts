@@ -10,6 +10,7 @@ import type { supplies } from './supplies.ts';
 import type { arena } from './arena.ts';
 import type { river } from './river.ts';
 import type { workshops } from './workshops.ts';
+import type { ThingName } from './things/index.ts';
 
 export type Model =
   | keyof typeof models
@@ -21,6 +22,7 @@ export type Model =
   | keyof typeof arena
   | keyof typeof river
   | keyof typeof workshops
+  | ThingName
   | 'ladder'
   | 'actor'
   | 'light'

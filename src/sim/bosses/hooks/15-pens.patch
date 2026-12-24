@@ -1,0 +1,65 @@
+diff --git a/content/missions/15-open-gym/index.ts b/content/missions/15-open-gym/index.ts
+index db523986..21ddf4b5 100644
+--- a/content/missions/15-open-gym/index.ts
++++ b/content/missions/15-open-gym/index.ts
+@@ -1,6 +1,6 @@
+ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+ import { areas, start, starts } from './places.ts';
+-import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup } from './works.ts';
++import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup, timber } from './works.ts';
+ import { mark, since } from '../06-home-court/host.ts';
+ import { course, ride, stands, theRide } from './ride.ts';
+ import { lines } from './lines.ts';
+@@ -63,7 +63,7 @@ export default {
+   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
+   weapons: ['leverAction', 'autoShotgun', 'knife'],
+   objectives: [],
+-  course,
++  course, structures: timber,
+   setup: [
+     { weather: 'clear', hour: 16.55 },
+     { reward: 'heal', at: 'desk' },
+diff --git a/content/missions/15-open-gym/works.ts b/content/missions/15-open-gym/works.ts
+index 86dc855f..b1f09fb4 100644
+--- a/content/missions/15-open-gym/works.ts
++++ b/content/missions/15-open-gym/works.ts
+@@ -10,6 +10,7 @@ import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
+ import { lines } from './lines.ts';
+ import { ended } from '../../../src/sim/bosses/basis.ts';
+ import { rider, type Country } from '../../../src/sim/bosses/rider.ts';
++import { planks, type Pen } from '../../../src/sim/bosses/works.ts';
+ import { inside } from '../../../src/sim/region.ts';
+ 
+ // The herd, the line of riders and the banner. All memory is in the saved counters.
+@@ -204,11 +205,17 @@ export function peace(c: C, at: Vec3, near: number) {
+ }
+ 
+ // ---- Their captain, the Horse of Saint Orsola. The fight is src/sim/bosses/rider.ts.
++/**
++ * Four racks of lances on the field, with timber round them. There the captain fetches the next one, and there a wound is bound.
++ * All of them are 5 m or more from the way of the ride (ride.ts) and of the herd (herd.ts).
++ */
++const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1218, 26]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
++export const timber = PENS.map(planks);
+ const COUNTRY: Country = {
+   at: [-1290, 21.96, -28], yaw: LINE_YAW, field: { center: [-1242, 21.9, 0], radius: 44 },
+   // In at the front, across the courts, out at the back. Measured for a horse, with every door as it stands.
+   through: [[-1105.5, 20.5, 35], [-1110.8, 21.1, 44], [-1114.5, 21.1, 51.2], [-1097.3, 21.1, 85.7], [-1073.5, 21.1, 112.5], [-1067.5, 21.1, 111.5], [-1057.8, 21.1, 101], [-1054, 21, 99], [-1051, 20.7, 101.7], [-1040.5, 20.4, 109.5]],
+-  inside: (at) => inside(areas.gym, at[0], at[1], at[2]), kennel: areas.shed.center as Vec3, tag: 'orsola/horse',
++  inside: (at) => inside(areas.gym, at[0], at[1], at[2]), kennel: areas.shed.center as Vec3, tag: 'orsola/horse', pens: PENS,
+ };
+ export const captain = (c: C) => rider(c, COUNTRY);
+ export const beaten = (c: C) => ended(c, 'rider') !== null;
+diff --git a/content/missions/yard/bosses.ts b/content/missions/yard/bosses.ts
+index cacf7957..d9f60aef 100644
+--- a/content/missions/yard/bosses.ts
++++ b/content/missions/yard/bosses.ts
+@@ -47,7 +47,7 @@ export const THROUGH: Vec3[] = [
+   [-1057.8, 21.1, 101], [-1054, 21, 99], [-1051, 20.7, 101.7], [-1040.5, 20.4, 109.5],
+ ];
+ /** What the siege has left on the field: four pens of timber round the racks for the lances, closed towards the side people come from. Whoever chases the captain off one finds the next one across the field. */
+-const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1222, 34]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
++const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1218, 26]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
+ export const COUNTRY: Country = {
+   at: [-1274, 21.9, -8], yaw: -1.5, field: { center: [-1242, 21.9, 0], radius: 44 }, through: THROUGH,
+   inside: (at) => inside(grounds.gym, at[0], at[1], at[2]), kennel: [-1128.5, 21.09, 59.6], tag: 'orsola/horse', pens: PENS, company: true,

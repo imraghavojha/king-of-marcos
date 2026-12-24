@@ -8,6 +8,7 @@ import { Mind, around, doing, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
+import { inHand } from './gestures.ts';
 
 export type { Pose } from './folk/mind.ts';
 export { isPerson, roles };
@@ -153,12 +154,14 @@ class Actor extends T.Object3D {
       this.rest = 0;
     }
     this.asked = false;
+    if (inHand.bearers.size && inHand.bearers.has(this.key)) inHand.serve(this.key, body, seen.world, troupe!.motion.clips);
   }
   private think(dt: number) {
     const body = this.body!,
       still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
     const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
+    if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     body.update(Math.min(dt, 0.1), wish, this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
@@ -193,7 +196,7 @@ class Actor extends T.Object3D {
     if (!fixed)
       for (const p of around.players) {
         const v = Math.hypot(p.vx, p.vz);
-        if (v < 2.2) continue;
+        if (!(v >= 2.2)) continue;
         const dx = this.at[0] - p.at[0],
           dz = this.at[2] - p.at[2],
           ahead = (dx * p.vx + dz * p.vz) / v;
@@ -368,11 +371,15 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   }
   if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
   soldiers(f.s, ctx);
+  inHand.update(ctx, f.s.soldiers, step, f.s.people);
   for (const p of f.s.players) {
     const own = ctx.local?.state.id === p.id ? ctx.local.position : p.position,
       was = speeds.get(p.id) ?? { at: [...own] as Vec3, vx: 0, vz: 0 };
-    was.vx = ease(was.vx, (own[0] - was.at[0]) / step, 10, step);
-    was.vz = ease(was.vz, (own[2] - was.at[2]) / step, 10, step);
+    // While time stands still nobody has a speed. Dividing by it would leave everybody without a place for good.
+    if (step > 1e-4) {
+      was.vx = ease(was.vx, (own[0] - was.at[0]) / step, 10, step);
+      was.vz = ease(was.vz, (own[2] - was.at[2]) / step, 10, step);
+    }
     was.at = [own[0], own[1], own[2]];
     speeds.set(p.id, was);
     players.push({ at: was.at, head: 1.6, vx: was.vx, vz: was.vz });
@@ -438,6 +445,7 @@ export function facing(key: string, at: Vec3): number {
 
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
+  inHand.reset();
   soot = 0;
   bangs.length = 0;
   speeds.clear();

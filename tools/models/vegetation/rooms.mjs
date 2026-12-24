@@ -50,11 +50,11 @@ export function readShapes(vegetation) {
   return info.variants.map((v) => { const all = []; for (const kind of ['bark', 'leaf']) { const [from, count] = v.lods[1][kind]; for (let q = 0; q < count; q += 3) { const k = part[kind].i[from + q] * 3; all.push(part[kind].p.subarray(k, k + 3)); } } const step = Math.max(1, all.length / 420), some = []; for (let q = 0; q < all.length; q += step) some.push(all[Math.floor(q)]); return some; });
 }
 
-/** Share of a plant that is inside rooms, 0 to 1. A row is x, y, z, turn, width, height, seed, kind, as in instances.bin; the maths is that of materials.ts. */
+/** Share of a plant that is inside rooms, 0 to 1, if every branch were half a metre longer: rooms begin half a metre behind the wall.  A row is x, y, z, turn, width, height, seed, kind, as in instances.bin; the maths is that of materials.ts. */
 export function share(rooms, shapes, r) {
   const pts = shapes[r[7]], c = Math.cos(r[3]), s = Math.sin(r[3]), code = Math.floor(r[6]), b = Math.floor(code / 64), lx = (code - b * 64 - 32) / 32, lz = (b - 32) / 32; let n = 0;
-  for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); if (rooms.inRoom(r[0] + px * c + pz * s + lx * lean, r[1] + py, r[2] + pz * c - px * s + lz * lean)) n++; }
+  for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); const dx = px * c + pz * s + lx * lean, dz = pz * c - px * s + lz * lean, far = 1 + 0.5 / Math.max(Math.hypot(dx, dz), 0.5); if (rooms.inRoom(r[0] + dx * far, r[1] + py, r[2] + dz * far)) n++; }
   return n / Math.max(pts.length, 1);
 }
-/** From here on a branch in a room is seen: two of the 420 points. Set by the crape myrtle in the lounge of the clubhouse, which had 1.2% go through. */
-export const TOO_MUCH = 0.0045;
+/** One of the 420 points is one leaf in a room, and one leaf is seen: it sticks out of a wall. */
+export const TOO_MUCH = 0.0022;

@@ -11,6 +11,7 @@ import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
 import { knock, spare } from './pressure.ts';
 import { blasted } from './nerve.ts';
+import { contactPlayer, limb, maim, struck, type Limb } from './body.ts';
 import { MAIL, strength, wears } from './armour.ts';
 import { leads } from './answers.ts';
 import { kickAway } from './kick.ts';
@@ -28,8 +29,10 @@ export function rangedHit(g: Game, p: PlayerState) {
   return true;
 }
 /** `soft`: blows, arrows and fire, which together can take only so much per second. Falls, blasts and vehicles are not. */
-export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
-  if (p.health <= 0) return;
+export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
+  // A mission may hold a copy of him, from a list of its own. The blow is for the man himself.
+  const p = g.s.players[g.playerIndex(whom.id)];
+  if (!p || p.health <= 0) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);
@@ -73,7 +76,7 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     g.events.push({ type: 'playerDowned', player: p.id });
   }
 }
-export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: Cause) {
+export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: Cause, hit?: { part?: Limb; at?: Vec3 }) {
   const a = g.s.army,
     v = a.view;
   if (a.hp[i] <= 0) return;
@@ -115,6 +118,7 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
       a.stun[i] = Math.max(a.stun[i], amount > 50 || cause === 'vehicle' ? 14 : 6);
       a.morale[i] -= amount * 0.22;
       a.wind[i] = 0;
+      if (amount) struck(g, i, cause, hit);
     }
     return;
   }
@@ -374,13 +378,16 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         armor: remaining < 0 ? 'deflect' : remaining < pen ? 'pierce' : 'none',
       });
       if (remaining < 0) return;
+      const where = limb(g, id, part, point);
       wound(
         g,
         id,
         base * (part === 'head' ? 2.55 : part === 'torso' ? 1 : part === 'leg' ? 0.72 : 0.6),
         impulse,
         'bullet',
+        { part: where, at: point },
       );
+      maim(g, id, where, base, impulse, point);
       pen = remaining - 1;
       scale *= 0.75;
     } else if (car) {
@@ -545,6 +552,11 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       (!enemy || rangedHit(g, p))
     )
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
+    // Nothing is taken from him by the wave alone. It is only seen.
+    if (d < r * 2.2 && p.health > 0) {
+      const k = (1 - d / (r * 2.2)) * 9;
+      contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
+    }
   }
   for (const car of s.vehicles) {
     const d = Math.sqrt(dist(o, car.position));

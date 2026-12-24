@@ -309,3 +309,76 @@ def window_seat(k):
     k.box((-0.8, 0, 0), (0.8, 0.26, 0.42), "enamel#cfc9b8", 0.005)
     for i in range(22):
         k.box((-0.72 + i * 0.066, 0.26, 0.10), (-0.69 + i * 0.066, 0.263, 0.36), "flat#4a4a46", 0, 1)
+
+
+# What people dropped or hung out when they ran
+@piece
+def pushchair(k):
+    """A simple folding pushchair, hood half down, a blanket in it. Handles towards -y, 1.02 m high."""
+    tube, cloth_ = "enamel#5b6064&0.3", "canvas#33454c"
+    for s in (-1, 1):
+        x = s * 0.21
+        k.tube([(x, -0.40, 1.0), (x, -0.30, 0.92), (x, 0.02, 0.50), (x, 0.38, 0.09)], 0.011, tube, 8, 4)
+        k.tube([(x, -0.32, 0.09), (x, -0.10, 0.36), (x, 0.10, 0.62)], 0.011, tube, 8, 3)
+        k.box((x - 0.018, -0.46, 0.985), (x + 0.018, -0.36, 1.02), BLACK, 0.008, 3, at(0, 0, 0))
+        for y in (-0.32, 0.38):
+            for d in (-0.022, 0.022):
+                k.lathe([(0.02, -0.010), (0.062, -0.012), (0.078, -0.006), (0.078, 0.006), (0.062, 0.012), (0.02, 0.010)], BLACK, 18, at(x + d, y, 0.078, ry=90))
+                k.lathe([(0.0, -0.013), (0.03, -0.013), (0.03, 0.013), (0.0, 0.013)], "enamel#8d9294&0.3", 12, at(x + d, y, 0.078, ry=90), caps=False)
+    for y, z in ((-0.32, 0.09), (0.38, 0.09), (-0.05, 0.42)):
+        k.rod((-0.21, y, z), (0.21, y, z), 0.009, tube, 8)
+    k.cushion((-0.195, -0.06, 0.40), (0.195, 0.27, 0.45), cloth_, 0.3, 0.2, 1, (8, 8, 3), 0.004)
+    k.raw([(-0.2, -0.05, 0.42), (0.2, -0.05, 0.42), (0.2, -0.24, 0.90), (-0.2, -0.24, 0.90)], [(0, 1, 2, 3), (3, 2, 1, 0)], cloth_)
+    k.raw([(-0.19, 0.27, 0.42), (0.19, 0.27, 0.42), (0.17, 0.36, 0.20), (-0.17, 0.36, 0.20)], [(0, 1, 2, 3), (3, 2, 1, 0)], cloth_)
+    ribs = [(-0.24, 0.90), (-0.20, 1.02), (-0.06, 1.05), (0.04, 0.98)]
+    for (y0, z0), (y1, z1) in zip(ribs, ribs[1:]):
+        k.raw([(-0.205, y0, z0), (0.205, y0, z0), (0.205, y1, z1), (-0.205, y1, z1)], [(0, 1, 2, 3), (3, 2, 1, 0)], "canvas#7a4636")
+    for s in (-0.205, 0.205):
+        k.raw([(s, y, z) for y, z in ribs] + [(s, -0.17, 0.78)], [(0, 1, 2, 3, 4), (4, 3, 2, 1, 0)], "canvas#7a4636")
+    k.cushion((-0.17, 0.0, 0.44), (0.18, 0.30, 0.54), "fleece#c9bfa3", 0.5, 0.1, 4, (9, 8, 3), 0.022)
+    k.box((-0.15, -0.26, 0.20), (0.15, 0.06, 0.215), cloth_, 0.004, 1)
+    k.cushion((-0.12, -0.22, 0.21), (0.10, 0.02, 0.34), "canvas#5b4a38", 0.5, 0, 6, (6, 6, 4), 0.01)
+
+
+@piece
+def bedsheet_hung(k):
+    """A sheet knotted to a railing and let down 3 m. The rail is the x axis at z = 0, the building lies towards -y."""
+    r = random.Random(3)
+    n, m, verts, faces = 26, 40, [], []
+    for j in range(m + 1):
+        t = j / m
+        z = -0.05 - 2.95 * t - 0.05 * math.sin(t * 9)
+        w = 0.05 + 0.40 * min(1, t * 2.1) ** 0.8 + 0.02 * math.sin(t * 7)
+        fold = 0.075 * (1 - 0.45 * t)
+        for i in range(n + 1):
+            u = 2 * i / n - 1
+            deep = fold * math.sin(u * 8.2 + 0.9 * math.sin(t * 4)) + 0.035 * math.sin(u * 19 + t * 5)
+            drop = 0.10 * t * (0.5 * math.sin(u * 3.1) + abs(u)) if j == m else 0
+            verts.append((u * w + 0.05 * math.sin(t * 3.3), 0.09 + deep + 0.05 * t, z - drop))
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            faces.append((a, a + 1, a + n + 2, a + n + 1))
+    k.sharp = 80
+    k.raw(verts, faces + [f[::-1] for f in faces], "poplin#d9d3c4*", [tuple((verts[v][0] * 1.4, verts[v][2]) for v in f) for f in faces + [f[::-1] for f in faces]])
+    k.cushion((-0.075, -0.035, -0.10), (0.075, 0.13, 0.05), "poplin#d9d3c4*", 0.8, 0, 2, (8, 8, 7), 0.018)
+    k.lathe([(0.030, -0.05), (0.042, -0.02), (0.042, 0.02), (0.030, 0.05)], "poplin#d9d3c4*", 12, at(0, 0, 0, ry=90))
+    for s, L in ((-1, 0.30), (1, 0.22)):
+        k.cushion((s * 0.06 - 0.03, 0.05, -L), (s * 0.06 + 0.05, 0.085, -0.02), "poplin#d9d3c4*", 0.4, 0, 5 + s, (4, 3, 8), 0.012)
+
+
+def mattress_ground(k, kerb):
+    """1.04 x 1.98 m, along y, its underside on z = 0. With `kerb` the half towards +y lies 0.15 m higher, as on a pavement."""
+    first = len(k.pos)
+    k.cushion((-0.52, -0.99, 0.0), (0.52, 0.99, 0.24), "poplin#d2ccbd*", 0.10, 0.02, 3, (18, 30, 5), 0.009, sags=((0, 0.35, 0.4), (0, -0.5, 0.3)))
+    if kerb:
+        for i in range(first, len(k.pos)):
+            p = k.pos[i]
+            t = min(1, max(0, (p.y + 0.34) / 0.42))
+            p.z += 0.15 * t * t * (3 - 2 * t)
+    for a in range(5):
+        k.box((-0.5 + a * 0.25 - 0.004, -0.99, 0.10), (-0.5 + a * 0.25 + 0.004, -0.985, 0.14), "poplin#8a8474", 0, 1) if not kerb else None
+
+
+PIECES["mattress_flat"] = lambda k: mattress_ground(k, False)
+PIECES["mattress_kerb"] = lambda k: mattress_ground(k, True)

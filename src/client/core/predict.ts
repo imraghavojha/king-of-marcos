@@ -26,6 +26,9 @@ export class Predictor {
     if (this.current.health > 0 || this.current.stance === 'downed') this.current = stepMovement(this.current, frame, this.world);
   }
 
+  /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
+  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; }
+
   /** For somebody whom another one moves. He only looks where he likes. */
   look(frame: InputFrame) {
     this.pending.push(frame);
@@ -46,7 +49,8 @@ export class Predictor {
     this.lastError = Math.hypot(...gap);
     if (this.lastError < 1e-4) return;
     // Slide small corrections in; a respawn or a vehicle seat jumps.
-    const jump = this.lastError > 2.5 || next.vehicle !== old.vehicle;
+    // Knocked off his feet he flies, and his own machine hears of it late. The way there is part of the blow, so he is not simply put there.
+    const jump = this.lastError > (next.floored ? 4.5 : 2.5) || next.vehicle !== old.vehicle;
     for (let i = 0; i < 3; i++) {
       this.from[i] -= gap[i];
       this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
@@ -79,6 +83,8 @@ export class DrivePredictor {
   private impact?: Impact<DrivingState>;
   /** `impact`: what gives way when he drives into it. */
   constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
+
+  forget() { this.pending.length = 0; this.current = this.from = this.shown = null; }
 
   step(frame: InputFrame) {
     this.pending.push(frame);

@@ -18,6 +18,7 @@ import { supplies } from './supplies.ts';
 import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
+import { build, isThing } from './things/index.ts';
 import { bore, sprite } from './sprites.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
@@ -51,6 +52,7 @@ function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore') return { signature, seen: 0, object: bore() };
   if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
+  if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
   if (n.model === 'light')
     return {
@@ -126,8 +128,12 @@ export function create(): ClientModule & { film(id: string): void } {
     pending = [];
     speech.clear();
     publish(null);
-    for (const i of items.values()) drop(i);
-    items.clear();
+    // What stands there before and after stays: making it all again in one frame is a standstill. Whatever is not wanted any more goes with the next update.
+    for (const [key, i] of items)
+      if (i.actor) {
+        drop(i);
+        items.delete(key);
+      }
   }
   function present(n: Note, ctx: ClientContext, time: number) {
     const eye = ctx.camera.position,

@@ -1,4 +1,5 @@
 import type { Game } from './index.ts';
+import { anim as A } from './state.ts';
 
 // Men on a fixed way: a patrol, a march, a flight. Whoever moves them puts them on their line anew in every tick, so
 // two groups on one way would walk in each other, and pushing them apart would be undone at once. Instead each
@@ -6,6 +7,7 @@ import type { Game } from './index.ts';
 // the movers know nothing of it, and takeLanes() puts it back on. In a tick everybody else sees them where they are.
 
 const FLEEING = 7,
+  SPECTATOR = 6,
   WIDEST = 0.95,
   /** Closer than this they are in each other. Ranks may be placed almost as close on purpose, so not more. */
   ROOM = 0.42,
@@ -13,15 +15,22 @@ const FLEEING = 7,
 const cells = new Map<number, number>();
 let chain = new Int32Array(0),
   // In this tick: something solid beside him.
-  walled = new Uint8Array(0);
+  walled = new Uint8Array(0),
+  still = new Uint8Array(0);
 
+/** Is somebody else moving him along a way? Some missions do that with men who are told to stand. */
+function moved(g: Game, i: number) {
+  const b = g.s.army.view,
+    pose = b.pose[i];
+  return pose >= FLEEING || (pose > 0 && pose !== SPECTATOR && (b.anim[i] === A.walk || b.anim[i] === A.run || b.anim[i] === A.flee));
+}
 export function leaveLanes(g: Game) {
   const a = g.s.army,
     b = a.view;
   for (let i = 0; i < b.count; i++) {
     if (!a.laneX[i] && !a.laneZ[i]) continue;
     // Whoever has got up stays where he is seen.
-    if (a.hp[i] > 0 && b.pose[i] >= FLEEING) {
+    if (a.hp[i] > 0 && b.pose[i]) {
       b.x[i] -= a.laneX[i];
       b.z[i] -= a.laneZ[i];
     } else a.lane[i] = a.lag[i] = 0;
@@ -36,28 +45,33 @@ export function takeLanes(g: Game) {
   if (chain.length < b.count) {
     chain = new Int32Array(b.id.length);
     walled = new Uint8Array(b.id.length);
+    still = new Uint8Array(b.id.length);
   }
   cells.clear();
   for (let i = 0; i < b.count; i++) {
-    if (b.pose[i] < FLEEING) {
+    if (!b.pose[i]) {
+      if (!a.lane[i] && !a.lag[i]) continue;
       // He got up while he was being moved: from where he was seen, not from the line.
-      if ((a.lane[i] || a.lag[i]) && a.hp[i] > 0) put(i);
+      if (a.hp[i] > 0) put(i);
       a.lane[i] = a.lag[i] = a.laneX[i] = a.laneZ[i] = 0;
       continue;
     }
-    if (!(a.hp[i] > 0) || a.boss[i] || b.engine[i] || a.deck[i] || a.herd[i] || a.climb[i]) continue;
+    if (!(a.hp[i] > 0) || b.engine[i] || a.deck[i] || a.herd[i] || a.climb[i] || b.pose[i] === SPECTATOR) continue;
+    // Who stands, and a commander, stays where he is. The others go round him.
+    const goes = moved(g, i) && !a.boss[i];
     let near = false;
     for (const p of s.players) if (Math.abs(p.position[0] - b.x[i]) < SEEN && Math.abs(p.position[2] - b.z[i]) < SEEN) near = true;
     if (!near) continue;
     walled[i] = 0;
     if (a.lane[i] || a.lag[i]) put(i);
+    still[i] = goes ? 0 : 1;
     const u = Math.floor(b.x[i] / 0.8),
       v = Math.floor(b.z[i] / 0.8);
     let tight = false;
     for (let m = u - 1; m <= u + 1; m++)
       for (let o = v - 1; o <= v + 1; o++)
         for (let j = cells.get(m * 65536 + o) ?? -1, n = 8; j >= 0 && n--; j = chain[j]) {
-          if (Math.abs(b.y[i] - b.y[j]) > 1) continue;
+          if (Math.abs(b.y[i] - b.y[j]) > 1 || (!goes && still[j])) continue;
           const dx = b.x[i] - b.x[j],
             dz = b.z[i] - b.z[j],
             wide = ROOM + (b.flags[i] & 8 && b.flags[j] & 8 ? 0.5 : 0);
@@ -72,11 +86,15 @@ export function takeLanes(g: Game) {
           if (walled[i] || walled[j]) {
             // No room beside. The one behind falls back.
             const ahead = -dx * Math.sin(b.yaw[i]) - dz * Math.cos(b.yaw[i]),
-              who = Math.abs(ahead) > 0.03 ? (ahead > 0 ? j : i) : i;
+              who = still[j] ? i : still[i] ? j : Math.abs(ahead) > 0.03 ? (ahead > 0 ? j : i) : i;
             a.lag[who] = Math.min(0.8, a.lag[who] + push);
           }
-          a.lane[i] = Math.max(-WIDEST, Math.min(WIDEST, a.lane[i] + side * push));
-          if (Math.cos(b.yaw[i] - b.yaw[j]) > 0) a.lane[j] = Math.max(-WIDEST, Math.min(WIDEST, a.lane[j] - side * push));
+          // Round somebody who stands he has to go the whole way alone, and in good time.
+          if (goes) a.lane[i] = Math.max(-WIDEST, Math.min(WIDEST, a.lane[i] + side * push * (still[j] ? 2 : 1)));
+          if (!still[j] && still[i]) {
+            const other = -dx * Math.cos(b.yaw[j]) + dz * Math.sin(b.yaw[j]);
+            a.lane[j] = Math.max(-WIDEST, Math.min(WIDEST, a.lane[j] + (Math.abs(other) > 0.04 ? Math.sign(other) : j & 1 ? 1 : -1) * push * 2));
+          } else if (!still[j] && Math.cos(b.yaw[i] - b.yaw[j]) > 0) a.lane[j] = Math.max(-WIDEST, Math.min(WIDEST, a.lane[j] - side * push));
         }
     // Left alone he drifts back to the middle, slowly enough that nobody sees it.
     if (!tight && a.lag[i]) a.lag[i] = Math.max(0, a.lag[i] - 0.003);

@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { aboard, driven, forget, loose, own, ours, point, type Car } from './bed.ts';
+import { aboard, driven, forget, loose, own, saddle, ours, point, type Car } from './bed.ts';
 import { areas, HALVES, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
 import { spotOn, street } from './riders.ts';
@@ -76,7 +76,7 @@ export function takes(c: C) {
     forget(c, id);
     // Clear of your bumper until he has pulled away.
     g.s.army.deck[i] = car.id + 1;
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     [v.x[i], v.y[i], v.z[i]] = p.at;
     c.counters.her = HER.taken;
     c.counters['her/by'] = id;
@@ -112,7 +112,7 @@ function gallop(c: C) {
   const clear = c.tick - counters['her/since'] > 75;
   if (clear) a.deck[i] = 0;
   else a.deck[i] = (counters['her/car'] ?? 0) + 1;
-  v.flags[i] |= 8;
+  saddle(g, i, true);
   v.anim[i] = anim.mountedCharge;
   v.phase[i] = (c.tick % 14) / 14;
   const p = c.nearest([v.x[i], v.y[i], v.z[i]]), far = p ? Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) : 99, s = here(c, [v.x[i], v.y[i], v.z[i]]);
@@ -136,7 +136,7 @@ function gallop(c: C) {
     delete counters['her/by'];
     counters['her/pull'] = 0;
     loose(g, i);
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     stand(c, [v.x[i], v.y[i], v.z[i]]);
     counters['her/safe'] = c.tick + 25 * 30;
     c.act({ signal: 'guest/falls' });
@@ -149,7 +149,7 @@ function gallop(c: C) {
   if (beside && counters['her/reach'] === 2) c.act({ signal: 'guest/reaches' });
   if (beside && counters['her/reach'] > 50) {
     delete counters['her/by'];
-    v.flags[i] |= 8;
+    saddle(g, i, true);
     a.steady[i] = a.calm[i] = a.passive[i] = 0;
     c.act({ group: a.groups[a.group[i]], pose: 'join' });
     seat(c, beside);
@@ -170,17 +170,34 @@ const show = (c: C) => {
   p.active = state(c) !== HER.trunk;
   p.position = [...her(c)];
 };
+/** Whose way the goal shows. There is one goal for everybody, so it stays with one of them: whoever drives her, or else whoever was nearest, until somebody else is much nearer. */
+function guide(c: C, to: Vec3) {
+  const { counters } = c, up = c.players.filter((p) => p.health > 0), car = state(c) === HER.car ? carOf(c) : undefined;
+  const driver = car && up.find((p) => p.vehicle === car.id);
+  if (driver) return driver;
+  const far = (p: { position: Vec3 }) => Math.hypot(p.position[0] - to[0], p.position[2] - to[2]);
+  const near = up.reduce<(typeof up)[number] | undefined>((a, b) => (a && far(a) <= far(b) ? a : b), undefined), kept = up.find((p) => p.id + 1 === counters['goal/of']);
+  // Somebody who has just gone down gets up again. The mark waits for him a moment.
+  if (kept) counters['goal/up'] = c.tick;
+  else if (counters['goal/of'] && c.tick - (counters['goal/up'] ?? 0) < 240) return c.players.find((p) => p.id + 1 === counters['goal/of']) ?? near;
+  const one = kept && near && far(near) > far(kept) - 60 ? kept : near;
+  if (one) counters['goal/of'] = one.id + 1;
+  return one;
+}
 /** Farther than a street can be seen the goal is the street itself: a point on it, that far ahead of you, whichever street you are on. */
 const SEEN = 62, LEAD = 20;
 export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Vec3 {
-  const p = c.nearest(to), g = host(c);
+  const p = guide(c, to), g = host(c);
   if (!p || Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN) return to;
   // Back to something that stands still: straight there, whichever way the street goes.
   if (end === 'any') return to;
   const past = (p.position[0] - areas.wall.center[0]) * OUT[0] + (p.position[2] - areas.wall.center[2]) * OUT[1] > 0;
   let best: { x: number; z: number; off: number } | undefined;
+  // On this side of the wall, or back through it to somebody who is still on the other.
+  const over = (to[0] - areas.wall.center[0]) * OUT[0] + (to[2] - areas.wall.center[2]) * OUT[1] > 0;
+  if (past && !over && Math.hypot(p.position[0] - areas.wall.center[0], p.position[2] - areas.wall.center[2]) < 40) return [...areas.before.center];
   for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : (['river', 'hill', 'south'] as const)) {
-    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), at = Math.min(t.x.length - 1, n + (off > 25 ? 4 : LEAD));
+    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : LEAD)));
     if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
   }
   // A wagon stands across one half there. The mark is on the other half.
@@ -226,7 +243,6 @@ export function guest(c: C) {
   if (s === HER.taken) return gallop(c);
   if (s === HER.car) {
     const car = carOf(c)!;
-    if (since(c, 'lid') > 26 && ours(c, car) && mark(c, 'said/drives')) c.act(lines.drives);
     if (car.health > 0 && ours(c, car)) {
       counters['her/left'] = c.tick;
       return;
@@ -238,7 +254,7 @@ export function guest(c: C) {
   const p = c.person(NAME);
   if (!p) return stand(c, her(c));
   // Stop beside her, and she is in before you have opened the door.
-  const lift = driven(c).find((o) => Math.abs(o.speed) < 5 && o.occupants.length < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 6.5);
+  const lift = driven(c).find((o) => Math.abs(o.speed) < 6 && o.occupants.length < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 7);
   if (lift) {
     seat(c, lift);
     counters['her/safe'] = c.tick + 20 * 30;
@@ -246,8 +262,11 @@ export function guest(c: C) {
     if (since(c, 'said/down') > 0 && mark(c, 'said/back')) c.act(lines.back);
     return;
   }
+  // A car that has slowed down for her: she does not wait until it is at her feet.
+  const slow = driven(c).find((o) => Math.abs(o.speed) < 11 && o.occupants.length < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 32);
+  if (slow && p.mode !== 'follow') c.act({ person: NAME, mode: 'follow', player: slow.occupants[0] });
   // She comes along when you are near, and she does not give up because you walk faster.
-  const walker = c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < (p.mode === 'follow' ? 80 : 30));
+  const walker = slow ? c.players.find((q) => q.id === slow.occupants[0]) : c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < (p.mode === 'follow' ? 80 : 30));
   if (walker && p.mode !== 'follow') c.act({ person: NAME, mode: 'follow', player: walker.id });
   else if (!walker && p.mode === 'follow') c.act({ person: NAME, mode: 'wait' });
   // She has tried a door that does not open. Out again.

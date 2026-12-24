@@ -1,0 +1,77 @@
+// Puts the bodies into the army, behind ?body=2: army/index.ts tells what happens and asks once a frame. Nobody has a body until something happens to him, so a
+// quiet crowd costs nothing. As many as `MOST` have one at a time, the nearest first; everybody else keeps his clips, and the dead army/falls.ts, as before.
+import type { BodyEvent, SimEvent } from '../../../shared/types.ts';
+import type { ClientContext } from '../../core/context.ts';
+import type { Crowd } from '../army/crowd.ts';
+import type { Falls } from '../army/falls.ts';
+import type { DeathMotion, Strike } from '../army/impact.ts';
+import { contactSound } from '../army/land.ts';
+import type { Man } from '../army/march.ts';
+import { clamp } from '../players/maths.ts';
+import type { Thing } from './ground.ts';
+import { engine, GameGround, wanted } from './hook.ts';
+import type { Place } from './parts.ts';
+import { SoldierBodies, type SoldierBody } from './soldier.ts';
+
+const MOST = { low: 2, medium: 10, high: 12 } as const, FAR = 24;
+/** The same world as the players', but nobody is in his own way, and the dead lie on the dead. */
+class ArmyGround extends GameGround {
+  falls!: Falls;
+  override floor(x: number, z: number, max: number) { const y = super.floor(x, z, max); return y + this.falls.heap(x, z, y); }
+  override near(x: number, y: number, z: number, r: number, out: Thing[]) { this.soldier = (this.who ?? 0) - 11; return super.near(x, y, z, r, out); }
+}
+export class ArmyBodies {
+  private many: SoldierBodies | null = null; private readonly ground = new ArmyGround(); private readonly falls: Falls;
+  /** His clips go on under the body; what they would tell the graphics chip ends up here. */
+  readonly spare: Pick<Crowd, 'data' | 'commands'>; private readonly crowd: Crowd; private readonly most: number; private busy = 0;
+  private readonly man: (id: number) => Man | undefined;
+  constructor(ctx: ClientContext, crowd: Crowd, falls: Falls, man: (id: number) => Man | undefined) { this.man = man; this.crowd = crowd; this.falls = this.ground.falls = falls; this.ground.ctx = ctx; this.spare = { data: crowd.data, commands: new Uint32Array(64) }; this.most = MOST[ctx.tier as keyof typeof MOST] ?? 10; engine(); }
+  static wanted = wanted;
+
+  /** Somebody on his own feet, near enough, who is not at an engine, in a saddle or in the middle of a scene. */
+  private fit(m: Man) { return m.slot >= 0 && m.distance < FAR && m.unit !== 10 && !(m.flags & 8) && !m.outfit.look.mount && !m.frozen && m.outfit === this.crowd.outfits[m.slot] && (!m.staging || m.staging === 3 || m.staging === 7); }
+  private take(m: Man, time: number, frame: number): SoldierBody | null {
+    const had = this.many?.of(m); if (had) return had; if (!this.many || m.physics || !this.fit(m) || m.drawn < frame - 1) return null;
+    const s = this.many.take(m); if (!s) return null; m.staggerX = m.staggerZ = m.push = m.side = 0; m.recoil.active = m.recoil.head = m.recoil.shoulder = 0; m.duck = m.freeze = 0; s.first(this.falls.rig, time); m.physics = true; return s;
+  }
+  /** In the order in which the simulation tells it. `time` and `frame` are the army's, still those of the last picture: from there he goes on. */
+  event(e: BodyEvent, m: Man | undefined, time: number, frame: number) {
+    if (!m || e.player) return; if (!m.alive || e.what === 'drop' || e.what === 'yield' || e.what === 'dead' || e.what === 'limp') return;
+    const s = e.what === 'up' || (e.what === 'shove' && !e.ticks && Math.hypot(e.push[0], e.push[2]) < 0.8) ? this.many?.of(m) : this.take(m, time, frame); if (!s || s.gone) return;
+    // What the clips would play for it, the body does.
+    m.reaction = m.clips[0].name; m.staggerX = m.staggerZ = m.push = m.side = 0; m.recoil.active = m.recoil.head = m.recoil.shoulder = 0; s.event(e); if (!s.busy) this.leave(m);
+  }
+  /** True when a body dies for him. Legs that come off, riders and deep water stay with falls.ts. */
+  die(m: Man, motion: DeathMotion, e: Extract<SimEvent, { type: 'soldierDeath' }>, hit: Strike | undefined, ctx: ClientContext, time: number, frame: number) {
+    const [x, y, z] = m.position; if (motion.sever || motion.mounted || motion.linger || (ctx.level?.world.waterHeight(x, z) ?? -1e9) > y + 0.35) { this.leave(m); return false; }
+    const s = this.take(m, time, frame); if (!s) return false; const r = motion.random, thrown = motion.blast || e.cause === 'vehicle' || motion.vy - m.vy * 0.66 > 1.4, run = Math.hypot(m.vx, m.vz), few = this.busy > this.most * 0.6 ? 0.55 : 1;
+    const side = motion.side < 0 ? 'R' : 'L', part: Place = hit?.part === 'arm' || hit?.part === 'leg' ? `${hit.part}${side}` : hit?.part ?? 'torso', vx = motion.vx - m.vx * 0.9, vz = motion.vz - m.vz * 0.9;
+    // How much is left in him. Nobody fights for his balance with a bullet in the head or in the air.
+    const seconds = thrown ? 0.08 : part === 'head' ? 0.05 : (part[0] === 'l' ? 0.5 + 0.4 * r : run > 2 ? 0.55 + 0.4 * r : 0.8 + 0.75 * r) * (1 - 0.5 * clamp((motion.vy - 0.4) / 1.2)) * few;
+    s.die(part, vx, thrown ? Math.max(0.6, motion.vy) : Math.max(0, motion.vy * 0.5), vz, hit?.position ?? undefined, seconds, thrown ? 9 : 0.5 + run * 0.35, thrown); return true;
+  }
+  /** He is drawn from his clips again from this frame on. */
+  leave(m: Man) { const s = this.many?.of(m); if (s) s.leave(); }
+  reset() { if (this.many) for (const s of this.many.pool) s.leave(); this.busy = 0; }
+
+  /** After the army has placed everybody and before its lists go off. */
+  update(dt: number, ctx: ClientContext, time: number, frame: number) {
+    const api = engine(); if (!api) return; const c = this.crowd, rig = this.falls.rig; this.ground.ctx = ctx; this.many ??= new SoldierBodies(api, rig, this.most);
+    // Whoever was hit in the leg walks like it from then on, also for somebody who joins later.
+    const hurt = ctx.snapshot?.maimed; if (hurt) for (const o of hurt) if (o.what & 3) { const m = this.man(o.id); if (m && !m.outfit.look.limp) m.clips[1] = c.data.clip.get('walk_limp') ?? m.clips[1]; }
+    let any = false; this.busy = 0; for (const s of this.many.pool) { const m = s.man; if (!m) continue; if (m.seen !== frame || m.slot < 0 || c.outfits[m.slot] !== m.outfit || (s.gone && s.late > 0.4 && m.alive) || !m.physics) { s.leave(); continue; } any = true; this.busy++; if (dt > 0) s.before(dt, rig, time); }
+    if (!any) return;
+    for (const s of this.many.pool) {
+      const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } this.noise(s, ctx); }
+      const lies = s.lies; c.setBones(m.slot, s.matrices, lies || m.drawn < frame - 1); if (!lies) continue;
+      // At rest: the picture stays, the body is free for the next one, and others may fall on him.
+      m.frozen = true; if (ctx.level?.world.course) m.ride = { bones: s.matrices.slice(), moving: false, gone: false }; this.falls.lie(s.body.out.p); s.leave();
+    }
+  }
+  private noise(s: SoldierBody, ctx: ClientContext) { for (let i = 0; i < s.heard.length; i += 5) contactSound(ctx, (['body', 'weapon', 'shield'] as const)[s.heard[i]], s.heard[i + 1], s.heard[i + 2], s.heard[i + 3], s.heard[i + 4]); s.heard.length = 0; }
+  /** Nobody may vanish because a body has gone wrong: it is made again, and he goes on with his clips. */
+  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; if (!s.physics.broken && (s.body.state === 'off' || Math.hypot(p[0] - s.x, p[1] - s.y, p[2] - s.z) < 14)) return true; if (!s.physics.broken) console.warn(`The body of soldier ${m.id} was lost and is made again.`); this.lost++; this.many!.again(s); return false; }
+  lost = 0;
+  /** For tools. */
+  get bodies(): readonly SoldierBody[] { return this.many?.pool ?? []; }
+}

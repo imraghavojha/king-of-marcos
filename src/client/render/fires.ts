@@ -4,9 +4,13 @@ import { LocalLight } from './lights.ts';
 interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum of size squared, what it is moving to and what it is now. */ goal: number; now: number; beat: number }
 
 /** Smaller flames keep the light they came with. */
-const BIG = 1.2, MOST = 6, TOGETHER = 15;
+const BIG = 1.2, TOGETHER = 20;
+/** Six with a reach of 88 m cost 4 ms at 1920x1200. So only the three that matter most from where one stands, and one shadow. */
+const MOST = 3, FARTHEST = 60;
 /** How far out of the wall the light stands, in sizes of the fire. Any closer and the wall glares while the street stays dark. */
 const OUT = 1.15;
+/** Half the width of the flames as a source of light, in sizes of the fire. */
+export const CORE = 0.7;
 
 /**
  * Big fires light the place. Whoever makes one adds a light with `fire`, the size of the flames in metres. Neighbours are put together
@@ -24,9 +28,9 @@ export class Hearths {
 
   /**
    * `sky` is the light from outside in lux. Not what the eye is used to: that would grow with the fire, and the fire with it.
-   * `spared` makes up for a dawn that is shown darker than it is.
+   * `spared` makes up for a dawn that is shown darker than it is. `eye` decides which fires matter.
    */
-  update(lights: readonly LocalLight[], sky: number, spared: number, dt: number, time: number): readonly LocalLight[] {
+  update(lights: readonly LocalLight[], sky: number, spared: number, dt: number, time: number, eye?: { x: number; z: number }): readonly LocalLight[] {
     const { all } = this;
     for (const h of all) h.goal = 0;
     for (const light of lights) {
@@ -34,8 +38,7 @@ export class Hearths {
       const { x, y, z } = light.position, [ox, oz] = this.outward(light), far = light.fire * OUT, a = x + ox * far, b = y + light.fire * 0.35, c = z + oz * far, area = light.fire ** 2;
       let near = all.find((h) => Math.hypot(h.x - a, h.y - b, h.z - c) < TOGETHER);
       if (!near) {
-        if (all.length >= MOST) continue;
-        near = { light: new LocalLight({ position: [a, b, c], color: 0xff8030, candela: 0, radius: 1, shadow: true }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
+        near = { light: new LocalLight({ position: [a, b, c], color: 0xff8030, candela: 0, radius: 1, shadow: false }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
         all.push(near);
       }
       // The middle of what burns, by size.
@@ -43,6 +46,10 @@ export class Hearths {
       const share = area / near.goal;
       near.x += (a - near.x) * share; near.y += (b - near.y) * share; near.z += (c - near.z) * share;
     }
+    // One that is lit already keeps its place a little longer, or two alike would take turns while one walks between them.
+    const worth = (h: Hearth): number => h.goal / Math.max(eye ? (h.x - eye.x) ** 2 + (h.z - eye.z) ** 2 : 0, 400) * (h.now > 1 ? 1.4 : 1);
+    const first = all.filter((h) => h.goal > 0).sort((p, q) => worth(q) - worth(p));
+    first.forEach((h, i) => { h.light.shadow = i === 0; if (i >= MOST) h.goal = 0; });
     // Candela per square metre of flame. At dawn a burning house has to stand up to the sky, and at night the same light would be a sheet of white.
     const strength = Math.min(50_000, 350 + 28 * sky) * spared ** 0.1, ease = 1 - Math.exp(-dt * 2.2);
     for (let i = all.length - 1; i >= 0; i--) {
@@ -52,7 +59,7 @@ export class Hearths {
       const p = light.position, follow = 1 - Math.exp(-dt * 3);
       p.set(p.x + (h.x - p.x) * follow, p.y + (h.y - p.y) * follow, p.z + (h.z - p.z) * follow);
       light.fire = Math.sqrt(h.now);
-      light.radius = Math.min(88, 16 + light.fire * 8);
+      light.radius = Math.min(FARTHEST, 14 + light.fire * 6);
       light.candela = h.now * strength * (0.9 + 0.09 * Math.sin(t * 1.7) + 0.06 * Math.sin(t * 3.9 + 1) + 0.03 * Math.sin(t * 8.3));
     }
     return all.map((h) => h.light);

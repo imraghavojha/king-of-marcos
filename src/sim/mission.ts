@@ -111,7 +111,8 @@ export type Action =
   | { spawn: Spawn }
   | { vehicle: VehicleId; at: Vec3 | string; yaw?: number; tag?: string }
   | { weather: WeatherId; hour?: number }
-  | { line: string; speaker: string }
+  /** must: he cannot go on without it. It waits for its turn instead of being dropped (client/core/turns.ts). For questions he answers, and where he has to be. */
+  | { line: string; speaker: string; must?: boolean }
   | { collapse: number; panels?: number[] }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string }
@@ -129,6 +130,7 @@ export type Action =
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
   | { encounter: { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string } }
   /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
+  | { cars: 'soft' | 'solid' }
   | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
   | { goto: string };
@@ -184,6 +186,8 @@ export interface MissionContext {
   /** Seconds since a piece of the course began to move, 0 before. */
   piece(id: string): number;
   inside(area: string): boolean;
+  /** Air left in somebody's lungs, 1 to 0. Always 1 in a mission without `under`. */
+  breath(player: number): number;
   remaining(group?: string): number;
   act(action: Action): void;
 }
@@ -238,6 +242,9 @@ export interface Group {
   calm?: boolean;
   /** Up on a roof or a wall, where nobody can walk to: exactly `at` this point, side by side across `yaw`. */
   perch?: boolean;
+  /** For a group with an `id`: until they notice somebody they warm their hands, quarrel, pray and so on by themselves (pastime.ts).
+   * Groups without a name do that anyway. */
+  pastime?: boolean;
 }
 /** Settings for the director. All of them have defaults. */
 export interface Pressure {
@@ -321,6 +328,8 @@ export interface Big {
   place: Place;
   steps: BigStep[];
   late?: Spot[];
+  /** It may be refused: whoever leaves is not brought back, and the ground of another act leads on as usual. The lab does not mind if somebody misses it. */
+  pass?: true;
 }
 /** Something that can happen in an act. Beats know nothing of each other. */
 export interface Beat {
@@ -378,6 +387,12 @@ export interface Mission {
   heroSets?: import('../shared/city.ts').HeroSets;
   /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
   course?: import('../shared/course.ts').CourseDef;
+  /** Where one can go under water. See UNDER.md. */
+  under?: readonly Area[];
+  /** Boxes in which the water stands at a level of its own: air to breathe, a dry room. Only with `under`. */
+  pockets?: readonly import('../shared/under.ts').Pocket[];
+  /** Seconds of air. Default 14. */
+  breath?: number;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;

@@ -28,6 +28,8 @@ test('files go to the right pack and tier', async () => {
   assert.equal(at('characters/low/knight.bin'), 'characters:low');
   assert.equal(at('characters/highwayman.bin'), 'characters:all');
   assert.equal(at('vegetation/bark_colour_1024.bin'), 'vegetation:medium,vegetation:high');
+  assert.equal(at('lean/men.bin'), 'lean:low');
+  assert.equal(assign('lean/town/3_-4-far.bin', rules, () => 'area-x').map((x) => `${x.pack}:${x.tier}`).join(), 'area-x:low');
 });
 
 test('one changed or added file leaves nearly every pack alone, and the zip opens', async () => {
@@ -62,6 +64,16 @@ test('a place names what it needs, stores nothing twice and refuses to be incomp
   assert.deepEqual(new Set(wanted), new Set([m.files['city/tile-1.bin'].s, m.files['city/tile-3.bin'].s]));
   assert.deepEqual(new Set(shardsFor(m, 'low')), new Set(shardsFor(plain, 'low')));
   await assert.rejects(run(['city/tile-9.bin']), /explore-hill needs files/);
+});
+
+test('ground and houses of the lean renderer are packed by neighbourhood', async () => {
+  const { built, dist } = folders('near'), building = (tile: string, x: number) => ({ tile, source: tile, hero: false, min: [x, 0, 0], max: [x + 20, 9, 20] });
+  await file(built, 'lean/ground/0_0.webp', 9000, 1); await file(built, 'lean/ground/1_1.webp', 9000, 2); await file(built, 'lean/ground/9_0.webp', 9000, 3); await file(built, 'lean/ground/3_3.far.webp', 9000, 4); await file(built, 'lean/ground/0_0.open', 9000, 5);
+  await file(built, 'lean/town/a.bin', 9000, 6); await file(built, 'lean/town/b.bin', 9000, 7); await mkdir(join(built, 'city/buildings'), { recursive: true }); await writeFile(join(built, 'city/buildings/index.json'), JSON.stringify({ buildings: [building('a', 10), building('b', 900)] }));
+  const { files } = await pack({ built, dist, rules: { ...none, areas: { all: [-1000, -1000, 1000, 1000] } }, log: () => {} }), shard = (p: string) => files[`lean/${p}`].s;
+  assert.equal(shard('ground/0_0.webp'), shard('ground/1_1.webp')); assert.equal(shard('ground/0_0.webp'), shard('town/a.bin'));
+  assert.notEqual(shard('ground/0_0.webp'), shard('ground/9_0.webp')); assert.notEqual(shard('town/a.bin'), shard('town/b.bin'));
+  assert.equal(shard('ground/3_3.far.webp'), shard('ground/0_0.open')); assert.notEqual(shard('ground/0_0.open'), shard('ground/0_0.webp'));
 });
 
 test('every place to explore has its own bounds and asks for its own list', async () => {

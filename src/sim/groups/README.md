@@ -10,7 +10,6 @@ Each file here is one plan of the frame in [bands.ts](../bands.ts), and register
 | `types.ts`, `list.ts` | a card for each plan: how dangerous, what it needs, what helps against it. `men(id, players)`: who comes, taken from `BANDS` |
 | `fits.ts` | `fits(g, id, at, player)`: 0 to 1, how well a place suits a plan. About 40 looks at the ground |
 | `patches/` | what a plan cannot do in the frame as it is. Each works without the others and brings its test |
-| `missions.patch` | the lines of the yard for `content/missions/index.ts` |
 
 ## Who chooses
 
@@ -40,7 +39,7 @@ What the cards know and the director does not ask yet: whether the ground suits 
 
 ## Phases
 
-The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken` when it is over. `loose` means nobody has beaten them: the ground is not made for it, and they come on as ordinary men.
+The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken` when it is over. `apart` means nobody has beaten them: the ground is not made for it, and they come on as ordinary men. The sound goes by how a name begins (`PHASES` in `src/client/audio/calls.ts`), so a sign gets a name it knows.
 
 | Plan | Phases | The sign to notice |
 |---|---|---|
@@ -48,9 +47,9 @@ The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken
 | `drum` | walk, roll, rush, rest. Every beat: `band/drum/beat` | roll |
 | `riders` | close, line, charge, turn | line |
 | `engineers` | go, build, wait, volley, open, light, burn. Every wall: `band/engineers/built` | build, light |
-| `hooks` | near, swing, haul, blades, rest | swing |
-| `archers` | near, nock, rain, rush, open | nock |
-| `falcon` | search, drive, rest | drive |
+| `hooks` | near, rope, pull, blades, rest | rope |
+| `archers` | near, draw, rain, rush, open | draw |
+| `falcon` | search, hunt, rest | hunt |
 | `smoke` | near, gather, quiet, cry, rush, open | quiet, cry |
 
 Three existing signals are used where they fit: `horses/line/group`, `garage/picks/group`, `hunt/whistle/group`.
@@ -61,6 +60,12 @@ Three existing signals are used where they fit: `horses/line/group`, `garage/pic
 
 | | Why |
 |---|---|
-| `hears` | A plan thinks every fifth tick and misses four bangs in five. With this it is told by `explode()`. The riders already have their answer to it: **without this patch a loud noise does not scare the horses** |
-| `unseen` | A group with something to do that is not the player drops it as soon as he cannot see them, and comes for him. DIRECTOR.md wants engineers at work out of sight |
-| `ride` | A horse stops for half a second in the middle of a charge so that its rider can strike |
+| `ready` | A group walks on out of sight until it stands in front of the player, and only then forms: 4 to 16 m from him when the director sends it between houses. With this it gets ready round the corner, 21 to 34 m away, keeps its order and waits for him up to ten seconds. It touches one number in `ground.ts` too: without the rest of the patch waiting would only leave the middle standing there alone |
+| `stones` | Nothing to do with groups: a bug in mission 09, found on the way. Two lines in `cloth.ts` |
+
+## If you write another plan
+
+- `least` in a role means: without them it is over. Only for those the idea depends on, never for those who stand in front.
+- Call `carry()` in `begin` when there are big shields. Otherwise they plant them where they are and stay behind.
+- A shield covers its bearer and whoever stands straight behind him. Between two of them there is a gap: `behind()`.
+- Under fire men with shields fall behind. A front waits for them: `abreast()`. None of this shows as long as nobody shoots.

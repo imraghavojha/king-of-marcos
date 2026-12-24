@@ -13,21 +13,23 @@ export interface Grade {
   clarity: number;
   /** Multiplies the fog and mist of the weather. */
   haze: number;
+  /** Outdoors: 1 leaves the shade as blue as before sunrise, 0 lets the eye call it grey. Lamps stay warm against it. */
+  navy: number;
 }
 
-export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1 };
+export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1, navy: 0 };
 const grade = (part: Partial<Grade>): Grade => ({ ...NEUTRAL, ...part });
 
 /** Keyed by the first part of the mission folder name. */
 export const GRADES: Record<string, Grade> = {
   // Quiet Hours. Before sunrise: steel blue shade, the first light warm on the eaves.
   '01': grade({ warmth: 0.05, contrast: 1.16, saturation: 0.92, shadows: [-0.008, 0, 0.014], highlights: [0.024, 0.008, -0.014], clarity: 0.1, haze: 1.5 }),
-  // Toll Road. Rain on concrete: cold, drained and hard.
-  '02': grade({ warmth: -0.1, contrast: 1.24, saturation: 0.8, stops: -0.12, shadows: [-0.006, 0.001, 0.008], clarity: 0.15, haze: 1.1, vignette: 0.32 }),
-  // Dine In. Neon in the wet: teal dark, magenta light.
-  '03': grade({ warmth: 0.02, contrast: 1.18, saturation: 1.16, shadows: [-0.008, 0.003, 0.014], highlights: [0.014, -0.004, 0.01], bloom: 1.7, haze: 1.3, vignette: 0.34 }),
-  // New Year. Floodlight: white beams, black stands.
-  '04': grade({ warmth: -0.08, contrast: 1.22, saturation: 0.96, shadows: [-0.006, 0, 0.014], highlights: [-0.004, 0.002, 0.012], bloom: 1.6, haze: 3, vignette: 0.34 }),
+  // Toll Road. Late afternoon in the rain: slate blue, headlights, one pale strip of sky ahead.
+  '02': grade({ navy: 0.9, warmth: -0.04, contrast: 1.24, saturation: 0.92, stops: -0.05, shadows: [-0.01, 0, 0.016], highlights: [0.01, 0.004, -0.006], clarity: 0.15, haze: 1.1, vignette: 0.32 }),
+  // Dine In. Neon in the wet: black and violet, red lamps.
+  '03': grade({ navy: 0.8, warmth: -0.12, contrast: 1.24, saturation: 1.22, shadows: [0.003, -0.008, 0.028], highlights: [0.014, -0.006, 0.01], bloom: 1.8, haze: 1.3, vignette: 0.36 }),
+  // New Year. The arena at night: black, torch orange, white masts through dust.
+  '04': grade({ warmth: 0.02, contrast: 1.28, saturation: 1.08, shadows: [-0.004, 0, 0.008], highlights: [0.014, 0.004, -0.008], bloom: 1.6, haze: 3, vignette: 0.36 }),
   // Still Water. Lake fog: green grey, with the sun somewhere behind it.
   '05': grade({ warmth: -0.02, tint: 0.07, contrast: 1.14, saturation: 0.76, shadows: [-0.006, 0.003, 0.006], highlights: [0.022, 0.012, -0.012], bloom: 1.5, clarity: 0.12 }),
   // Home Court. Flat day outside, lamps and old gold inside.
@@ -45,7 +47,7 @@ export const GRADES: Record<string, Grade> = {
   // Quiet Floor. Candles.
   '12': grade({ stops: 0.35, warmth: 0.1, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
   // Bus Loop. Hard rain at dusk: navy, with lamps and one torn strip of sky.
-  '13': grade({ warmth: -0.2, contrast: 1.3, saturation: 0.95, stops: -0.35, shadows: [-0.012, 0, 0.022], highlights: [0.014, 0.004, -0.01], bloom: 1.3, clarity: 0.16, haze: 1.2, vignette: 0.36 }),
+  '13': grade({ navy: 0.9, warmth: -0.08, contrast: 1.3, saturation: 0.95, stops: -0.35, shadows: [-0.012, 0, 0.022], highlights: [0.014, 0.004, -0.01], bloom: 1.3, clarity: 0.16, haze: 1.2, vignette: 0.36 }),
   // Office Hours. Overcast, clearing.
   '14': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
   // Open Gym. Low winter sun after the rain.
@@ -68,8 +70,10 @@ export const SUN_TURN: Record<string, { degrees: number; until: number; sunrise:
 export interface Rift { bearing: number; width: number; bright: number; color: [number, number, number] }
 /** Something black needs something bright behind it. Only shows under a closed grey deck. */
 export const RIFTS: Record<string, Rift> = {
-  // Behind the siege tower, seen from the top deck of the garage.
-  '13': { bearing: 325, width: 120, bright: 5, color: [1.12, 1, 0.8] },
+  // Ahead on the road and on toward the sunset.
+  '02': { bearing: 230, width: 110, bright: 3, color: [1.2, 1, 0.78] },
+  // Behind the siege tower while it is docked and falls, seen from where the players stand on the garage, and over part of the drive.
+  '13': { bearing: 20, width: 150, bright: 5, color: [1.45, 1, 0.55] },
 };
 
 /** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */

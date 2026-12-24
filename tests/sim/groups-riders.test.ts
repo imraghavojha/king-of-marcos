@@ -62,7 +62,7 @@ test('riders: behind a fence nobody rides at him, and after a while they give it
   }).g;
   const all = run(g, 30, watch);
   assert.equal(phases(all, `band/${ID}/charge`).length, 0);
-  assert.equal(phases(all, `band/${ID}/loose`).length, 1);
+  assert.equal(phases(all, `band/${ID}/apart`).length, 1);
 });
 test('riders: both horses shot, or one on fire, and it is over', () => {
   for (const how of ['shot', 'fire'] as const) {

@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { CHARACTERS, MAX_PLAYERS, TICK_RATE } from '../src/shared/constants.ts';
+import { CHARACTERS, MAX_PLAYERS, MOST_MISSED, TICK_RATE } from '../src/shared/constants.ts';
 import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
 import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
 import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
@@ -23,8 +23,8 @@ const WAIT_TICKS = 30;
 const GO_ON_TICKS = 15;
 /** One input is kept back for the next small delay, once there has been one. */
 const CUSHION = 1, QUEUE_TARGET = 2, QUEUE_LIMIT = 5;
-/** A machine that stands still for longer than this many ms does not make up for it. But so many steps of the players still count. */
-const LONG_PAUSE = 250, MOST_MISSED = 60;
+/** A machine that stands still for longer than this many ms does not make up for it. The steps of the players still count, see MOST_MISSED. */
+const LONG_PAUSE = 250;
 /** Steps beyond one for each tick: some for a clock that runs fast, and no more, or somebody could run at double speed. */
 const SPARE_STEPS = 10, SPARE_PER_TICK = 1 / 30;
 const MAX_WAITING_EVENTS = 3000, COSMETIC_TICKS = 10;
@@ -129,7 +129,7 @@ export class Room {
     const still: TimedInput = { ...STILL, seq: 0, yaw: 0, pitch: 0, weaponSlot: 0, view: 0 };
     const slot: Slot = {
       id, character, name: hello.name || character[0].toUpperCase() + character.slice(1), token: randomBytes(18).toString('base64url'),
-      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, spare: 0, idle: 0, habits: hello.habits,
+      link: null, lostAt: now, queue: [], last: still, lastSeq: -1, owed: 0, spare: SPARE_STEPS, idle: 0, habits: hello.habits,
     };
     this.slots[id] = slot;
     this.connect(slot, connection);
@@ -338,8 +338,9 @@ export class Room {
     if (!queue.length) {
       slot.idle++;
       if (slot.idle <= WAIT_TICKS && slot.link) { slot.owed++; uneven.waited++; return { frame: slot.last, moves: [] }; }
+      // He stands where he was, so what comes later still begins in the right place.
       slot.last = { ...slot.last, ...STILL };
-      slot.owed = 0;
+      if (slot.link) slot.owed = Math.min(MOST_MISSED, slot.owed + 1);
       return { frame: slot.last, moves: [slot.last] };
     }
     const late = Math.min(slot.owed, Math.max(0, queue.length - 1 - CUSHION));
@@ -356,6 +357,13 @@ export class Room {
 
   private remember(events: SimEvent[]) {
     for (const e of events) {
+      if (e.type === 'walls') {
+        const known = this.broken.get(e.building) ?? new Set();
+        for (const p of e.back) known.delete(p);
+        for (const p of e.gone) known.add(p);
+        this.broken.set(e.building, known);
+        continue;
+      }
       if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
       let panels = this.broken.get(e.building);
       if (!panels) this.broken.set(e.building, (panels = new Set()));

@@ -35,6 +35,10 @@ A complete example to copy from: [the leaning tower](../../content/missions/yard
 
 What you get without asking: it never begins behind a player's back. It waits 7 s for the crew, then brings in who is missing, facing the right way, in the blink of an eye. Whoever is down gets up at the next step. The director sends nobody, soldiers' smoke pots do nothing (your own smoke stays), and there is 10 s of peace afterwards. The act does not end, and nobody walks into the next one, before it is over. So the way on must lead through `place`. `c.big` is the current step, `''` before it begins, `'over'` at the end. Every step sends the signal `big/<id>`.
 
+### A moment one may walk out of
+
+`pass: true` on the `big` itself: nobody who is missing is brought in or back, not even from behind a closed `behind`, and walking on to the ground of another act leads there as usual. The act's own `done` counts from the first tick too, so write what really ends it, for example `c.big === 'over'`. Truce, gaze, checkpoints and `drawn` stay as they are. Whoever leaves gets his weapon back when the next act begins, not before, so let a step end by itself (`atMost`, or a `when` that asks for `c.near`) if somebody can walk far without reaching one. The lab leaves such a moment out when it asks whether anybody can miss the big one.
+
 ### Weapons down
 
 `truce: true` lowers all weapons for a step. Name the step that answers with `drawn: 'blood'`. When a player presses fire, aim, strike or throw, his hand starts to move, and `player.reaching` goes from 0 to 1 in half a second for everybody to see. If he lets go, nothing has happened. At 1 the scene goes to that step at once. `onlyDrawn: true` on it means that it is skipped when nobody draws. Write `truce` on every step that should stay quiet.
@@ -112,12 +116,12 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 - Only edges you write down can be caught. A lip nobody named is a fall.
 - He catches it when he falls or jumps past within `reach` (0.85 m) and does not hold crouch. Give a lip that *must* be caught a `reach` of 2 to 2.5, also behind somebody who runs off it.
 - Hanging: sideways moves along and round corners. Forward or jump pulls him up. Away and jump leaps to the next edge in that direction, up to 4.4 m far, 1.3 m higher or 4 m lower. Jump with an edge 0.5 to 1.8 m above leaps up to it. Crouch lets go. Pistol only, and the aim swings.
-- `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`.
+- `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`. If something stands above the edge they go along it to the nearest free spot. Without any, he does not take the hand.
 - A friend beside a hanging player holds use and pulls him up, at any edge. `alone: false`: he needs a hand, and manages alone only after 8 s.
 
 ## Ground that tips
 
-Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down at about 16° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
+Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down between 15 and 18° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
 
 Where only the head is in the way, people duck by themselves and go on bent double: under a slab, a beam or a low door that leaves at least 1.3 m. A piece pushes people out of its way. Between two that leave less than 1.3 m he is crushed: 30 damage every 0.13 s.
 
@@ -178,6 +182,21 @@ The first and last points are places to stand, on the ground of the world. A cli
 ## Limits today
 
 - The course is fixed for the whole mission. Pieces that are not started simply stand there.
+
+## People on a floor that moves
+
+They are told by themselves, you need not do anything: at every jolt they catch themselves, from about 6 degrees on they sway, between 15 and 18 the soldiers slide, one after another. So give a floor time between those two. In the tower of mission 9 it goes to 8 degrees with one jolt, creeps for three seconds in which everybody is busy with his feet, and then they go.
+
+To draw or decide something of your own, ask `footing(course, feet, tick, out, reach?)` in [footing.ts](../shared/footing.ts):
+
+| | |
+|---|---|
+| `v`, `a` | Speed and acceleration of the floor right under him. In a body that rides along, `-a` pushes at its weight |
+| `up`, `slip` | The way out of the floor, and how much footing is gone, 0 to 1 |
+| `jolt` | By how much the floor's speed has changed in the last 0.13 s: over 0.5 one notices, over 1.5 one needs a step or a hand |
+| `edge`, `hold` | With `reach` in metres: the nearest lip to hang from, the nearest upright thing of the course for a hand |
+
+It gives false for somebody who stands on nothing of the course. `joltNow()` beside it says in which one tick a jolt begins.
 
 ## For the renderer
 

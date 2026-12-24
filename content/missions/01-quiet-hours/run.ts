@@ -7,6 +7,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { dress, things } from './dropped.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, RIDES, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
@@ -75,6 +76,7 @@ const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
 
 export const course: CourseDef = {
   pieces: [
+    things,
     // Two storeys and the roof of the east corner. They turn inwards over it and lie down across the garden door.
     piece(
       'corner',
@@ -401,6 +403,7 @@ export function way(c: C): Vec3 {
 export function run(c: C) {
   if (!c.big || c.big === 'over') return;
   mark(c, 'run/' + c.big);
+  dress(c);
   if (since(c, 'run/lot') >= 0) riders(c);
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
@@ -441,7 +444,8 @@ function put(c: C, i: number, at: Vec3, to: Vec3) {
   p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]];
   p.velocity = [0, 0, 0];
   p.vehicle = null;
-  p.health = Math.max(45, Math.min(p.health, 70));
+  // Nobody has hit them.
+  p.health = Math.max(45, p.health);
   p.stance = 'stand';
   delete p.stunt;
   p.motion = newMotion();

@@ -6,10 +6,13 @@ import { stepTo, turnTo } from '../../../src/sim/lure.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
+import { carries, gesture, gestures } from '../../../src/sim/gesture.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { bowls, glow, leavers, letter, nets, off, room, speaker, stew, till, tooth, wagon } from './places.ts';
+import { bay, bowls, doors, glow, laundry, leavers, letter, nets, off, room, speaker, stew, till, tins, tooth, wagon } from './places.ts';
 import { alive, flat, over } from './table.ts';
 import { lines } from './lines.ts';
+import { BELT } from './ride.ts';
+import { tellers } from './fires.ts';
 
 // What goes on in the camp whether anybody comes or not (docs/LIFE.md). Each situation is a timetable: from this second
 // on, this man is here and does this. Nobody waits for a player. NOTES.md says what each of the ten is about. All memory
@@ -18,13 +21,16 @@ type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 
 /** What a man does while he stands there. The first five are poses of the simulation, the rest single movements. */
-type Doing = 'sit' | 'eat' | 'guard' | 'work' | 'talk' | 'idle' | 'kneel' | 'carry' | 'operate' | 'cheer' | 'pray' | 'shout' | 'shove' | 'cower' | 'spot' | 'point' | 'throw' | 'stagger';
+type Doing = 'sit' | 'eat' | 'guard' | 'work' | 'talk' | 'idle' | 'kneel' | 'carry' | 'operate' | 'cheer' | 'pray' | 'shout' | 'shove' | 'cower' | 'spot' | 'point' | 'throw' | 'stagger' | Hands;
+/** With his hands, and up out of it like a person. See src/sim/gesture.ts. */
+const HANDS = ['write', 'mend', 'nap', 'chat'] as const;
+type Hands = (typeof HANDS)[number];
 /** Where, doing what, looking where, and how many metres a second on the way there. */
 type Stand = [at: Vec3, doing: Doing, look?: Vec3, pace?: number];
 /** From second `t` on. Whoever is not named goes on with what he was doing. */
 interface Key { t: number; who: Record<number, Stand>; cue?: string }
 interface Part { seconds: number; then?: string; keys: Key[] }
-interface Scene {
+export interface Scene {
   id: string;
   /** Soldiers, by number. */
   men: UnitId[];
@@ -78,9 +84,13 @@ function perform(s: Stage, k: number, [to, doing, look, pace = PACE]: Stand) {
     return !blocked;
   }
   const i = s.slots[k], a = g.s.army, v = a.view, posed = POSED.includes(doing), walks = going && !blocked;
+  // Sent away in this very tick. Nobody puts him back on his feet: he would stand there for good.
+  if (!(a.hp[i] > 0)) return false;
   a.passive[i] = a.calm[i] = 1;
   a.startle[i] = a.flinch[i] = 0;
-  const want = !going && posed ? poses.indexOf(doing as 'sit') : WALKS, move = walks ? anim.walk : blocked ? anim.idle : posed ? [anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle][POSED.indexOf(doing)] : anim[doing as 'idle'];
+  // Until he is up and has laid it aside he goes nowhere.
+  if (!gesture(g, i, !going && HANDS.includes(doing as Hands) ? (doing as Hands) : null, { yaw: look && Math.atan2(at[0] - look[0], at[2] - look[2]) })) return !blocked;
+  const want = !going && posed ? poses.indexOf(doing as 'sit') : WALKS, move = walks ? anim.walk : blocked ? anim.idle : posed ? [anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle][POSED.indexOf(doing)] : (anim[doing as 'idle'] ?? anim.idle);
   if (v.pose[i] !== want) v.pose[i] = want;
   if (v.anim[i] !== move) { v.anim[i] = move; v.phase[i] = 0; }
   if (walks) stepTo(g, i, to, pace / 30, i);
@@ -123,7 +133,7 @@ const speakerScene: Scene = {
   watch(c, s) {
     // She has been telling them all evening how the bolt goes. They bow.
     const t = s.t % 22, asked = c.used('speak');
-    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && c.id !== 'home')) c.act(lines.bolt);
+    if (once(c, 'knows/bolt', (asked || (t > 9 && t < 9.5 && near(c, speaker.post, HEARS))) && !['hide', 'home', 'kitchen'].includes(c.id))) c.act(lines.bolt);
     if (once(c, 'till/open', asked)) { s.say('till'); c.act({ reward: 'ammo', at: till.front }); }
   },
 };
@@ -183,18 +193,18 @@ const glowScene: Scene = {
 // ---- 5 The letter
 const { desk, says, holds } = letter;
 const page = (from: number, w: number, d: number, h: number): Key[] => [
-  { t: from, who: { [w]: [desk, 'work', says], [d]: [says, 'talk', desk], [h]: [holds, 'carry', desk] }, cue: 'write' },
+  { t: from, who: { [w]: [desk, 'write', says], [d]: [says, 'chat', desk], [h]: [holds, 'carry', desk] }, cue: 'write' },
   // His arms get tired. It rains on the paper, and both of them look up.
   { t: from + 13, who: { [h]: [holds, 'idle', desk] }, cue: 'drip' },
   { t: from + 15, who: { [w]: [desk, 'point', holds], [d]: [says, 'shout', holds] } },
-  { t: from + 18, who: { [w]: [desk, 'work', says], [d]: [says, 'talk', desk], [h]: [holds, 'carry', desk] }, cue: 'hold' },
+  { t: from + 18, who: { [w]: [desk, 'write', says], [d]: [says, 'chat', desk], [h]: [holds, 'carry', desk] }, cue: 'hold' },
 ];
 const letterScene: Scene = {
   id: 'letter', men: ['priest', 'levy', 'spearman'], first: { 0: desk, 1: says, 2: holds },
   parts: {
     // Then it is the other one's turn to have a mother.
     first: { seconds: 64, keys: [...page(0, 0, 1, 2), ...page(32, 0, 2, 1)] },
-    three: { seconds: 24, keys: [{ t: 0, who: { 0: [desk, 'work', says], 1: [says, 'talk', desk], 2: [off(holds, 0.4, -0.4), 'sit', desk] }, cue: 'write' }, { t: 12, who: { 1: [says, 'sit', desk], 2: [off(holds, 0.4, -0.4), 'talk', desk] } }] },
+    three: { seconds: 24, keys: [{ t: 0, who: { 0: [desk, 'write', says], 1: [says, 'chat', desk], 2: [off(holds, 0.4, -0.4), 'sit', desk] }, cue: 'write' }, { t: 12, who: { 1: [says, 'sit', desk], 2: [off(holds, 0.4, -0.4), 'talk', desk] } }] },
     wrongWay: { seconds: 30, keys: [{ t: 0, who: { 0: [desk, 'guard', off(desk, -9, 2)], 1: [says, 'point', off(desk, -9, -4)], 2: [holds, 'point', off(desk, -9, -4)] }, cue: 'point' }] },
   },
   watch(c, s) { if (once(c, 'letter/held', c.used('holdShield') && s.part === 'first')) s.go('three'); },
@@ -214,7 +224,7 @@ const throwing = (t: number, a: number, b: number): Key[] => {
     { t: t + 3.7, who: { [b]: [to, 'cower', from] }, cue: 'throw/' + b },
     { t: t + 6, who: { [a]: [from, 'cheer', to], [b]: [to, 'stagger', from] } },
     // How it goes on is easy. How it comes off is another matter.
-    { t: t + 9, who: { [a]: [beside, 'work', to], [b]: [to, 'kneel', from] } },
+    { t: t + 9, who: { [a]: [beside, 'mend', to], [b]: [to, 'kneel', from] } },
     { t: t + 19, who: { [a]: [beside, 'talk', to], [b]: [to, 'idle', from] }, cue: 'free' },
   ];
 };
@@ -279,6 +289,8 @@ const carScene: Scene = {
   },
   watch(c, s) {
     const n = c.counters;
+    // Full on the way there, and empty under his arm on the way back.
+    carries(c, 'old', s.part === 'first' && s.t > 5 && s.t < 22 ? 'bowl' : null);
     if (c.used('secondBowl') && n['bowl/by'] === undefined && n['bowl/given'] === undefined) { n['bowl/by'] = c.tick; s.go('helped'); s.say('yours'); }
     if (n['bowl/by'] !== undefined && n['bowl/given'] === undefined) {
       if (near(c, door, 2.8)) { mark(c, 'bowl/given'); s.say('given'); s.go('together'); c.act({ reward: 'ammo', at: off(door, 0.9, 0.6) }); }
@@ -336,10 +348,15 @@ const stewScene: Scene = {
       { t: 30, who: { 0: [stew.man, 'spot', room(0, 0)] } },
     ] },
     share: { seconds: 6, then: 'first', keys: [{ t: 0, who: { 0: [stew.man, 'guard', stew.shelf] }, cue: 'share' }] },
+    // Somebody has been given the ladle, and he can get on with the rest of it.
+    away: { seconds: 26, keys: [{ t: 0, who: { 0: [stew.shelf, 'work', room(6, 4.9)] }, cue: 'away' }, { t: 17, who: { 0: [stew.shelf, 'spot', stew.pot] } }] },
   },
   watch(c, s) {
     // The roof is down, they are fighting in the next room, and he was told: it must not burn.
     if (once(c, 'said/stew', c.id === 'house' && near(c, stew.pot, 5) && s.slots[0] !== undefined)) c.act(lines.stew);
+    const lent = c.id === 'kitchen' && c.counters['pot/at'] !== undefined;
+    if (!lent && c.counters['pot/at'] !== undefined && c.counters['stew/shared'] === undefined && c.counters['stew/spilt'] === undefined && mark(c, 'taste/back')) c.act({ setProp: 'taste', active: true });
+    if (lent !== (s.part === 'away')) s.go(lent ? 'away' : 'first');
     if (once(c, 'stew/shared', c.used('taste') && s.slots[0] !== undefined)) { s.go('share'); c.act({ reward: 'heal', at: off(stew.man, 0, 0) }); }
     if ((c.used('spill') || c.counters['dust/lit'] !== undefined) && mark(c, 'stew/spilt')) {
       s.say('spilt');
@@ -352,7 +369,81 @@ const stewScene: Scene = {
   keeps: () => true,
 };
 
-export const scenes: readonly Scene[] = [speakerScene, tillScene, bowlScene, glowScene, letterScene, netScene, leaveScene, carScene, toothScene, stewScene];
+// ---- 11 A dog on the label
+/** They cannot read it, so they go by the picture. Whoever turns the tin round has saved tomorrow's soup. */
+const tinScene: Scene = {
+  id: 'tins', men: ['levy', 'porter'], first: { 0: tins.shelf, 1: tins.clerk },
+  parts: {
+    first: { seconds: 34, keys: [
+      { t: 0, who: { 0: [tins.shelf, 'operate', tins.pile], 1: [tins.clerk, 'work', tins.shelf] }, cue: 'tin' },
+      { t: 6, who: { 0: [tins.shelf, 'spot', tins.clerk] }, cue: 'dog' },
+      { t: 11, who: { 1: [tins.clerk, 'point', tins.pile] } },
+      { t: 16, who: { 0: [tins.shelf, 'kneel', tins.pile], 1: [tins.clerk, 'idle', tins.shelf] }, cue: 'open' },
+      { t: 22, who: { 0: [tins.shelf, 'stagger', tins.pile] }, cue: 'taste' },
+      { t: 25, who: { 1: [tins.clerk, 'cheer', tins.shelf], 0: [tins.shelf, 'idle', tins.clerk] } },
+      { t: 29, who: { 1: [tins.clerk, 'work', tins.shelf] } },
+    ] },
+    sorted: { seconds: 24, then: 'first', keys: [
+      { t: 0, who: { 0: [tins.shelf, 'pray', tins.pile], 1: [tins.clerk, 'work', tins.shelf] } },
+      { t: 4, who: { 0: [tins.shelf, 'carry', tins.clerk] }, cue: 'apart' },
+      { t: 9, who: { 0: [tins.shelf, 'operate', tins.pile] } },
+    ] },
+  },
+  watch(c, s) {
+    if (once(c, 'said/dog', s.part === 'first' && s.t > 6.5 && s.t < 9 && near(c, tins.shelf, 6) && !over(c))) c.act(lines.dog);
+    if (once(c, 'tins/turned', c.used('turnTin') && !over(c))) { s.say('shown'); s.go('sorted'); c.counters.unease = Math.max(0, (c.counters.unease ?? 0) - 0.5); }
+  },
+};
+
+// ---- 12 A receipt under every door
+/** What has been taken is written down, whether anybody is there to read it or not. They have not been told about the light. */
+const knock = (k: number): Key[] => {
+  const t = k * 24, d = doors[k], by = off(d, 1.4, 1.2), shop = off(d, 0, 6);
+  return [
+    { t, who: { 0: [by, 'operate', shop, 1.1], 1: [d, 'idle', shop, 1.2] } },
+    { t: t + 12, who: { 1: [d, 'operate', shop] }, cue: 'knock' },
+    { t: t + 15, who: { 0: [by, 'spot', shop] } },
+    { t: t + 17, who: { 1: [d, 'work', by] } },
+    { t: t + 20, who: { 1: [d, 'kneel', shop] }, cue: 'slip/' + k },
+  ];
+};
+const doorScene: Scene = {
+  id: 'doors', men: ['porter', 'levy'], first: { 0: off(doors[0], 1.4, 1.2), 1: doors[0] },
+  parts: { first: { seconds: 80, keys: [...knock(0), ...knock(1), ...knock(2)] } },
+  watch(c, s) {
+    const i = s.at(0), cart = host(c).s.props.find((p) => p.id === 'cart');
+    if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2]];
+    if (once(c, 'said/home', s.t % 24 > 15 && s.t % 24 < 17 && near(c, s.at(1) ?? doors[0], 14))) c.act(lines.home);
+    // He gives what is asked for. It is written down.
+    if (i && once(c, 'cart/taken', c.used('cart'))) { s.say('receipt'); c.act({ reward: 'ammo', at: off(i, 0.8, -0.9) }); }
+  },
+  keeps: () => true,
+};
+
+// ---- 13 Warm water
+/** One of them has found out what the thing with the brushes is for. */
+const shirtScene: Scene = {
+  id: 'shirts', men: ['levy'], first: { 0: laundry.tub },
+  parts: {
+    first: { seconds: 36, keys: [
+      { t: 0, who: { 0: [laundry.tub, 'kneel', laundry.line] }, cue: 'wring' },
+      { t: 9, who: { 0: [laundry.line, 'operate', laundry.warm] }, cue: 'hang' },
+      { t: 16, who: { 0: [laundry.warm, 'cower', bay(0)] } },
+      { t: 24, who: { 0: [laundry.warm, 'spot', bay(0)] }, cue: 'warm' },
+      { t: 30, who: { 0: [laundry.tub, 'idle', laundry.line] } },
+    ] },
+    thanks: { seconds: 14, then: 'first', keys: [{ t: 0, who: { 0: [laundry.line, 'pray'] } }, { t: 4, who: { 0: [laundry.line, 'operate', laundry.warm] } }] },
+  },
+  watch(c, s) {
+    if (once(c, 'said/warm', near(c, laundry.line, 13) && s.t > 3 && s.t < 30 && s.slots[0] !== undefined)) c.act(lines.warm);
+    // Somebody has held the other end for him. He has seen nobody, if anybody should ask.
+    if (once(c, 'shirts/held', c.used('otherEnd') && s.slots[0] !== undefined)) { s.say('held'); s.go('thanks'); }
+    if (since(c, 'wash/in') > BELT.out - 2) frighten(s);
+  },
+  keeps: () => true,
+};
+
+export const scenes: readonly Scene[] = [speakerScene, tillScene, bowlScene, glowScene, letterScene, netScene, leaveScene, carScene, toothScene, stewScene, tinScene, doorScene, shirtScene];
 
 function frighten(s: Stage) {
   if (!mark(s.c, s.key + '/off')) return;
@@ -362,12 +453,13 @@ function frighten(s: Stage) {
 }
 /** Every tick, in every act but the last. */
 export function life(c: C) {
-  if (c.id === 'home') return;
+  gestures(c);
+  if (['hide', 'home'].includes(c.id)) return;
   const a = host(c).s.army, v = a.view, slots = new Map<string, number>(), names = a.groups;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] && names[a.group[i]]?.startsWith('life/')) slots.set(names[a.group[i]], i);
   // A gun up in the camp, or the roof coming down.
   const loud = c.counters.rude !== undefined || since(c, 'truce/end') > 0.6;
-  for (const scene of scenes) {
+  for (const scene of [...scenes, ...tellers]) {
     const s = new Stage(c, scene, scene.men.map((_, k) => slots.get(group(scene.id, k))!));
     const hurt = s.slots.some((i) => i !== undefined && a.hp[i] < a.max[i]), gone = c.counters[s.key + '/off'] !== undefined;
     if (!gone && (hurt || (loud && !scene.keeps?.(c, s)))) frighten(s);
@@ -385,7 +477,7 @@ export function life(c: C) {
 export const peopled: Action[] = [
   { vehicle: 'sedan', at: car, yaw: wagon.yaw, tag: 'wagon' },
   { throttle: 'wagon', enabled: false },
-  ...scenes.flatMap((s): Action[] => [
+  ...[...scenes, ...tellers].flatMap((s): Action[] => [
     ...s.men.map((unit, k): Action => ({ spawn: { unit, at: s.first[k], count: 1, group: group(s.id, k), pose: 'guard', fixed: true, contingent: unit === 'netter' ? 'orsola' : k % 2 ? 'pilgrims' : 'redBoar' } })),
     ...(s.person ? [{ person: s.person.id, kind: s.person.kind, at: s.first[s.men.length] } satisfies Action] : []),
   ]),
@@ -402,5 +494,8 @@ export const handles: Prop[] = [
   hand('secondBowl', pot, 0.8, 2),
   hand('holdLight', tooth.light, 4, 1.6),
   hand('taste', stew.man, 1, 1.9),
+  hand('turnTin', tins.shelf, 1.2, 1.8),
+  hand('cart', off(doors[0], 1.4, 1.2), 0.8, 2),
+  hand('otherEnd', laundry.line, 3, 2),
   { id: 'spill', via: 'shot', at: off(stew.pot, 0, 0, 0.9), radius: 0.5, actions: [] },
 ];

@@ -7,9 +7,9 @@ import { bigActs, hasMoment, mattersNow, trespass, waitsFor, type Matter } from 
 import { Player, Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
-import { HABITS, turning, watch, type Habit } from '../../tools/lab/moments.ts';
+import { HABITS, turning, unseen, watch, type Habit } from '../../tools/lab/moments.ts';
 import { planMoment } from '../../tools/lab/plan.ts';
-import { Lens, project, sight, type Eye } from '../../tools/lab/view.ts';
+import { Lens, project, sight, type Eye, type Seen } from '../../tools/lab/view.ts';
 
 const wall = (x: number, z: number, w: number, h: number): Panel => ({ kind: 'wall', center: [x, h, z], half: [w, h, 0.2], yaw: 0, pitch: 0, storey: 0, surface: 'brick', build: 'brick', health: 900, mass: 100, supports: [], need: 0, outline: null, opening: null }) as unknown as Panel;
 const house = (...panels: Panel[]) => [{ id: 1, panels } as unknown as CompiledBuilding], I = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -147,6 +147,26 @@ test('a hand on the mouse may cost one step in the middle, and the finish has to
   }
 });
 
+/** Seven seconds between the first hit and the look back, where somebody can fall a second time. */
+const middle = () => { const m = stepped(); m.acts![0].big!.steps.splice(2, 0, { id: 'worse', after: 7, matters: { on: 'tower', at: [0, 9, 0], pull: 1 } }, { id: 'finish', after: 7, matters: { on: 'tower', at: [0, 9, 0], pull: 1 }, actions: [{ blast: [0, 0, -60], radius: 2 }] }); return m; };
+test('he is knocked down twice, at the start and in the middle, and it may cost him nothing', () => {
+  const w = play(middle(), 'goes down'), falls = w.recording.commands.filter(([, c]) => c.do === 'down');
+  assert.equal(falls.length, 2, 'not at every step'); assert.ok(falls[1][0] - falls[0][0] > 180);
+  assert.deepEqual(w.misses.map((m) => m.what), []); assert.deepEqual(w.allowed, []);
+});
+test('whoever stays down for more than six seconds is a failure', () => {
+  const m = middle(); let since = -1;
+  // Something keeps throwing him back for nine seconds.
+  m.acts![0].beats = [{ id: 'held', when: (c) => { const p = c.players[0]; if (p.stance === 'downed' && since < 0) since = c.elapsed; if (since >= 0 && c.elapsed - since < 9) { p.health = 0; p.stance = 'downed'; } return false; }, actions: [] }];
+  const what = play(m, 'goes down').misses.map((x) => x.what);
+  assert.ok(what.some((x) => /goes down in "warning".*(not up again|up again only after).* 6 s are allowed/.test(x)), what.join('; ') || 'nothing missed');
+});
+test('what he saw before he fell does not count for what comes after', () => {
+  const x = (from: number, good: number): Seen => ({ step: 'fall', player: 0, from, to: from + 100, good, ticks: 100, peak: 0.6, around: 0, busy: 0, calm: 0, point: false, worst: null }), falls = [{ tick: 200 }];
+  assert.equal(unseen(falls, [x(50, 90)]), undefined, 'over before he fell'); assert.equal(unseen(falls, [x(50, 90), x(250, 10)]), falls[0]);
+  assert.equal(unseen(falls, [x(50, 10), x(250, 90)]), undefined); assert.equal(unseen(falls, [x(250, 10), x(400, 90)]), undefined, 'the second try is as good');
+});
+
 test('the first hit and the finish are never forgiven', () => {
   assert.deepEqual([...turning(stepped(), 'fall')], ['fall', 'fall'].filter((v, i, l) => l.indexOf(v) === i));
   const m = stepped(), { steps } = m.acts![0].big!;
@@ -169,4 +189,18 @@ test('the film of a moment: from ten seconds before the warning to five after th
 });
 test('no film of a moment that does not exist or that nobody gets into', () => {
   const none = mission({ keys: [] }); assert.equal(planMoment(none.id, () => ({ mission: none }), 'test'), null);
+});
+
+test('with weapons down nobody has to move or fight', () => {
+  const still = (truce: boolean) => { const m = stepped(); m.course!.pieces![0].keys = []; for (const s of m.acts![0].big!.steps) { s.matters = { at: [0, 6, -24], half: [6, 6, 2], pull: 1 }; s.after = 6; if (truce) s.truce = true; } m.areas.here2 = { center: [0, 0, 0], radius: 40 }; return play(m, 'stops'); };
+  assert.ok(still(true).seen.every((s) => s.calm === s.ticks && !s.busy)); assert.ok(still(false).seen.every((s) => !s.calm));
+});
+test('a moment one only comes to from the act before is watched from there', () => {
+  const m = stepped();
+  // Started in its own act somebody stands behind a wall that nobody gets over. From the act before he walks right into it.
+  m.areas.before = { center: [0, 0, 34], radius: 12 }; m.start = [0, 0, 34];
+  let first = true;
+  m.acts = [{ id: 'before', region: ['before'], beacon: 'here2', quiet: true, done: (c) => { first = false; return c.players.some((p) => p.position[2] < 20); } }, { ...m.acts![0], region: ['here'], beacon: () => (first ? [0, 0, 60] : [0, 0, -6]) }];
+  m.areas.here = { center: [0, 0, -10], radius: 30 };
+  const w = play(m, 'plays along'); assert.ok(w.misses.every((x) => x.rule !== 'moment never began'), w.misses.map((x) => x.what).join());
 });

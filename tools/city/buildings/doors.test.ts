@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Panel } from '../../../src/shared/city.ts';
-import { loadCity } from './compile.ts';
-import { generate } from './grammar.ts';
+import { look, town, walk } from './walk.ts';
 
 // Soldiers do not climb over bins. So nothing that was put into a yard may stand before a door on the ground floor,
 // neither one's own things nor those of the house next door.
-const { buildings, site } = await loadCity();
+const { site } = town;
 const CELL = 8, things = new Map<number, { p: Panel; of: string }[]>(), doors: { p: Panel; of: string }[] = [], fallen: string[] = [], key = (x: number, z: number) => Math.floor(x / CELL) + Math.floor(z / CELL) * 8192;
-buildings.forEach((b, i) => {
+look((b, i, make) => {
   if (b.underground || !site(i).hasLot(i)) return;
-  const { building: { panels }, house } = generate(b, i, site(i));
+  const { building: { panels }, house } = make();
   panels.forEach((p, n) => {
     if (n < house) { 
       if (p.kind !== 'door' || p.storey > 0) return;
@@ -25,6 +24,7 @@ buildings.forEach((b, i) => {
 });
 
 test('no door in town has anything standing before it', () => {
+  walk();
   const own = new Set<string>(), others = new Set<string>();
   for (const { p, of } of doors) {
     const x = p.center[0] - Math.sin(p.yaw) * 0.8, z = p.center[2] - Math.cos(p.yaw) * 0.8;

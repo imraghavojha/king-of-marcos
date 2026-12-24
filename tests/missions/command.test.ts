@@ -5,11 +5,11 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
-import { SCENES, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
+import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
-import { stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
+import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
-import { current, full, hiding, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
+import { archers, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -262,12 +262,29 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     step(10);
     assert.ok(heard.includes('battle/real') && !g.s.weaponsLowered && !g.s.army.passive.every((x: number, i: number) => x || g.s.army.hp[i] <= 0), heard.join(' '));
     let most = 0;
-    for (let i = 0; i < 30 * 60 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company')); }
+    // The boards and what is under them. The gantries have their own room.
+    const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && ['extras', 'company'].includes(a.groups[a.group[i]]) && a.view.y[i] < STAGE + 3).length;
+    for (let i = 0; i < 30 * 95 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
     step(20);
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
+    const up = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company' && a.view.y[i] > STAGE + 3).map((i) => a.view.id[i]);
+    for (let i = 0; i < 30 * 12; i++) { const were = up(); step(1); for (const id of were) { const k = a.view.id.indexOf(id); assert.ok(k < 0 || a.view.y[k] > STAGE + 3, `${crew}: ${id} jumps off the gantry`); } }
   }
 });
+test('somebody may draw in the very tick in which a scene begins, in every one of them', () => {
+  for (const scene of ['storm', 'wood', 'battle', 'swords']) {
+    const { c, heard, step, put } = evening(scene);
+    put(stagePoint(0, 2));
+    // The scene has not been set up yet: this is what hands() does when a gun comes out first.
+    for (const key of Object.keys(c.counters)) if (key.startsWith(scene + '/')) delete c.counters[key];
+    drawn(c);
+    assert.equal(c.counters[scene + '/i'], 0, scene);
+    step(60);
+    assert.ok(heard.includes(`cue/${scene}/0`), scene + ': the gun was lost');
+  }
+});
+
 test('the last scene begins for whoever a charge has pushed into a corner of the pit', () => {
   for (const u of [-7.4, 0, 7.4]) {
     const { c, step, put } = evening('death'), [x, , z] = stagePoint(u, 5.6);
@@ -421,15 +438,15 @@ test('with every board of the stage shot away he still stands on it, and can sti
 });
 test('the marker stays with one machine until it has been used, or until somebody walks up to another one', () => {
   const { c, step, put } = evening('herald');
-  put(areas.balcony.center);
-  step(30);
+  // Held up there: after a minute one of the company comes up and pushes him over the rail, down to another machine.
+  const above = () => { put(areas.balcony.center); return false; };
+  step(30, {}, above);
   const at = target(c);
-  for (let i = 0; i < 30; i++) { step(90); assert.deepEqual(target(c), at); }
+  for (let i = 0; i < 30; i++) { step(90, {}, above); assert.deepEqual(target(c), at); }
   put(rigs[2].hand);
   step(5);
   assert.deepEqual(target(c), rigs[2].hand);
-  put(areas.balcony.center);
-  step(30 * 30);
+  step(30 * 30, {}, above);
   assert.deepEqual(target(c), rigs[2].hand);
 });
 test('every one of the four machines wounds him, three wounds are enough, and his castle hides him in between', () => {
@@ -505,6 +522,77 @@ test('without its bus the evening finds another one', () => {
   step(30 * 130, {}, () => heard.includes('complete'));
   assert.ok(c.vehicle('second') && bus(c)?.tag === 'second');
   assert.ok(heard.includes('complete'));
+});
+
+test('the flap at the west ramp keeps his company below while somebody holds the rope, and one alone can jam it', () => {
+  const { g, c, heard, step, put } = evening('herald');
+  step(60);
+  const ramp = () => [-5.5, -5, -4.5].filter((u) => { const p = stagePoint(u, -5.4); return g.world.blocked(p[0], g.world.groundHeight(p[0], p[2], -33.4), p[2], 0.3, 1.6); }).length;
+  put(areas.bolt.center);
+  step(5);
+  assert.equal(ramp(), 0, 'the flap lies across the ramp before anybody has touched the rope');
+  step(60, { buttons: Button.use });
+  assert.equal(ramp(), 3, 'there is a way past the flap');
+  step(150);
+  assert.equal(ramp(), 0, 'let go, and it stays shut');
+  step(280, { buttons: Button.use });
+  step(150);
+  assert.ok(ramp() === 3 && !c.prop('bolt')?.active, 'eight seconds did not jam it');
+  assert.deepEqual(['bolt/open', 'bolt/shut', 'bolt/wedged'].filter((x) => !heard.includes(x)), []);
+});
+
+test('whoever goes down after a wound begins again with that wound, and with fewer men', () => {
+  const { s, g, c, heard, step, put } = evening('herald');
+  step(30 * 10);
+  for (let i = 0; i < 30 * 40 && !hits(c); i++) { put(rigs[0].hand); step(1); if (full(c) && c.prop(rigs[0].prop)!.active) pull(g, rigs[0].prop); }
+  put(areas.southDoor.center);
+  step(30 * 60, {}, () => heard.includes('castle/up'));
+  assert.ok(heard.includes('castle/up') && hits(c) === 1);
+  step(30);
+  s.do({ do: 'god', on: false });
+  for (let i = 0; i < 30 * 40 && !s.game.s.acts.retries; i++) { const p = s.game.s.players[0]; p.health = 0; p.stance = 'dead'; s.step([{ seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }] as never); }
+  assert.equal(s.game.s.acts.retries, 1, 'no restart');
+  assert.equal(s.game.runtime.id, 'herald');
+  assert.equal(hits(s.game.runtime), 1, 'the wound is gone');
+  assert.ok(spent(s.game.runtime, rigs[0].by), 'the first rope hangs there again');
+});
+
+test('crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew', () => {
+  for (const crew of [1, 4]) {
+    const { s, g, c, heard, step, put } = evening('herald', crew);
+    for (let i = 0; i < crew; i++) s.do({ do: 'teleport', player: i, to: stagePoint(i * 1.5 - 2, 3) });
+    step(30 * 10);
+    for (let i = 0; i < 30 * 40 && !hits(c); i++) { put(rigs[0].hand); step(1); if (full(c) && c.prop(rigs[0].prop)!.active) pull(g, rigs[0].prop); }
+    assert.equal(hits(c), 1);
+    step(30 * 60, {}, () => heard.includes('company/above'));
+    assert.ok(heard.includes('company/above'), crew + ': nobody comes up there');
+    const a = g.s.army, [who] = high(c), far = across(a.view.x[who], a.view.z[who])[1];
+    for (let i = 0; i < 60; i++) { step(1); assert.equal(a.wind[who], 0, 'he shoots on the run'); }
+    assert.ok(across(a.view.x[who], a.view.z[who])[1] < far - 8, 'he does not come forward');
+    step(30 * 12);
+    // Nobody shoots at them. They are still up there a good minute later, and none of them has walked off the edge.
+    const were = high(c).map((i) => a.view.id[i]);
+    for (let i = 0; i < 30 * 75; i++) { step(1); if (c.id !== 'herald') break; }
+    for (const id of were) { const i = a.view.id.indexOf(id); assert.ok(i >= 0 && a.view.y[i] > STAGE + 3, `${crew}: ${id} has left the gantry`); }
+    assert.ok(high(c).length > 0 && high(c).length <= archers(c), `${crew}: ${high(c).length} up there`);
+  }
+});
+
+test('the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks', () => {
+  for (const loud of [false, true]) {
+    const { s, g, heard, step, put } = evening('bridge', 2);
+    s.do({ do: 'teleport', player: 1, to: areas.southDoor.center });
+    put(areas.southDoor.center);
+    step(20);
+    const post = g.s.army.groups.indexOf('post'), a = g.s.army;
+    assert.ok(post >= 0 && heard.includes('post/seen'), 'nobody stands there');
+    let shots = 0;
+    for (let i = 0; i < 300; i++) {
+      s.step(g.s.players.map((p, n) => ({ seq: 0, moveX: 0, moveY: 0, yaw: Math.PI, pitch: 0.6, buttons: n === 0 && loud && i % 20 === 0 ? Button.fire : 0, weaponSlot: 0 })));
+      for (let k = 0; k < a.view.count; k++) if (a.group[k] === post && a.wind[k] === 1) shots++;
+    }
+    assert.ok(loud ? shots > 0 : shots === 0, `${loud ? 'loud' : 'quiet'}: ${shots} shots`);
+  }
 });
 
 test('every act has a finite picture, and every signal and prop a line in SIGNALS.md', () => {

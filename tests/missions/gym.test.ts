@@ -4,10 +4,13 @@ import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
 import { rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
 import { exit } from '../../src/sim/vehicles.ts';
+import { LAUGH } from '../../content/missions/15-open-gym/field.ts';
+import { lines, type LineId } from '../../content/missions/15-open-gym/lines.ts';
+import { reads, tell } from '../../content/missions/15-open-gym/words.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse, WAYS, type Way } from '../../content/missions/15-open-gym/herd.ts';
 import { broken, fallen, loose, way } from '../../content/missions/15-open-gym/works.ts';
-import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
+import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 15 on flat, empty ground. The lab plays it in the real city.
 const { heroSets: _, ...rest } = gym, mission = rest as typeof gym;
@@ -51,11 +54,24 @@ for (const [prop, to] of [['gateFront', 'front'], ['gateCourt', 'court'], ['gate
     // The hall is empty but for four. Those are for the players.
     assert.equal(act(g), 'ride');
   });
-test('three jobs in any order, and then the doors', () => {
+test('two jobs in any order, and then the doors', () => {
   const g = start();
   run(g, 0.2, areas.middle.center);
-  for (const id of ['horn', 'saddles', 'winch']) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
+  for (const id of ['horn', 'saddles']) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
   assert.equal(act(g), 'stampede');
+});
+test('one shot in the stable is a warning, and a long fight sets the herd off', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  // Real shots: noise lasts only for the tick in which one is fired.
+  const shoot = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { const p = g.s.players[0]; p.position = [...areas.middle.center]; p.velocity = [0, 0, 0]; p.health = 100; p.ammo = 5; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0.6, weaponSlot: 0, buttons: i % 30 < 2 ? Button.fire : 0 }); g.tick(); } };
+  shoot(2);
+  run(g, 3, areas.middle.center);
+  assert.equal(act(g), 'ready');
+  assert.ok(g.s.counters['herd/loud'] >= 1, 'nobody heard it');
+  assert.equal(g.s.counters['herd/hush'], undefined);
+  shoot(20);
+  assert.notEqual(g.s.counters['herd/hush'], undefined, String(g.s.counters['herd/loud']));
 });
 test('the ride: everybody in a saddle, through the pool and the glass, and out onto the field', () => {
   const g = new Game({ seed: 5, mission: mission.id, players: [0, 1, 2, 3].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] })) }, { mission, capacity: 400 });
@@ -68,17 +84,21 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < 1; n++) all(0.1);
   assert.ok(g.runtime.piece('pen0') >= 1, 'it did not begin: ' + act(g) + ' ' + g.runtime.big);
   let furthest = 0;
+  // Where each of them sits on the horse, in every tick. It must never change, or the picture jumps.
+  const seats = [0, 1, 2, 3].map(() => new Set<string>());
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < RIDE - 0.2; n++) {
-    all(0.2);
-    // A player who lets go of the reins in the middle of it is back in the saddle at once.
-    if (Math.abs(g.runtime.piece('pen0') - 8) < 0.11) exit(g, g.s.players[2]);
-    if (Math.abs(g.runtime.piece('pen0') - 8) < 0.5) continue;
+    // A player who lets go of the reins again and again is back in the saddle at once.
+    if (n % 5 === 0) exit(g, g.s.players[2]);
+    for (let k = 0; k < 6; k++) { all(1 / 30); g.s.players.forEach((p, i) => { const v = g.s.vehicles[p.vehicle ?? -1]; seats[i].add(v ? Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]).toFixed(1) : 'afoot'); }); }
     g.s.players.forEach((p, k) => { const { at } = rider(k, g.runtime.piece('pen0')); assert.notEqual(p.vehicle, null, 'player ' + k); furthest = Math.max(furthest, Math.hypot(p.position[0] - at[0], p.position[2] - at[2])); });
   }
+  assert.deepEqual(seats.map((s) => s.size), [1, 1, 1, 1], seats.map((s) => [...s].join(' ')).join(' | '));
   assert.ok(furthest < 2.2, 'one was ' + furthest.toFixed(1) + ' m away from his place');
   all(6);
   for (const id of ['saddles', 'go', 'corner', 'wall', 'pool', 'sun', 'grass', 'free', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
   assert.equal(act(g), 'field');
+  // Being put somewhere closes the player's eyes for a moment. Once for each of them, or the ride is a black picture.
+  assert.ok(events.filter((e) => e.type === 'brought').length <= 8, events.filter((e) => e.type === 'brought').length + ' blinks');
   // And the horses are theirs.
   assert.ok(g.s.vehicles.filter((v) => v.tag?.startsWith('ride') && v.health > 0).length === 4);
 });
@@ -141,7 +161,8 @@ test('whoever gets to where they stood has the line behind him', () => {
   run(g, 4, areas.far.center);
   assert.ok(g.runtime.boss('orsolaCaptain')?.health);
   g.s.counters['boss/rider/end'] = 1;
-  run(g, 1, areas.far.center);
+  // He kneels, and there is time to see it.
+  run(g, 14, areas.far.center);
   assert.equal(act(g), 'officers');
 });
 test('the banner falls once, and only then is Holland the way home', () => {
@@ -154,6 +175,10 @@ test('the banner falls once, and only then is Holland the way home', () => {
   assert.equal(said(run(g, 6, areas.lawn.center), 'banner/down'), 1);
   assert.ok(fallen(g.runtime));
   assert.equal(act(g), 'ridge');
+  // An hour later, on the road up, in the saddle. Whoever has ridden there gets off.
+  run(g, 0.2);
+  assert.ok(g.s.vehicles[g.s.players[0].vehicle ?? -1]?.tag?.startsWith('home/'), 'not in a saddle');
+  exit(g, g.s.players[0]);
   // Riders all round him. The ending must not cost him his life.
   g.runtime.act({ spawn: { unit: 'knight', at: [-1470, 26.4, -186], count: 6, fixed: true, group: 'late' } });
   run(g, 2, areas.ridge.center);
@@ -161,4 +186,117 @@ test('the banner falls once, and only then is Holland the way home', () => {
   g.s.players[0].health = 100;
   for (let i = 0; i < 600; i++) { g.s.players[0].position = [...areas.ridge.center]; run(g, 1 / 30); }
   assert.equal(g.s.players[0].health, 100);
+});
+
+// ---- Who speaks, and when
+/** Every sentence with the second in which it came. */
+const spoken = (g: Game, seconds: number, at?: Vec3, each?: () => void) => {
+  const out: { t: number; line: string }[] = [];
+  for (let i = 0; i < seconds * 30; i++) { each?.(); for (const e of run(g, 1 / 30, at)) if (e.type === 'line') out.push({ t: i / 30, line: e.id }); }
+  return out;
+};
+const is = (id: LineId) => (l: { line: string }) => l.line === lines[id].line;
+test('one voice at a time: the second waits until the first has been read, and what is late is not said', () => {
+  const g = start();
+  run(g, 0.2, [-1084, 18.75, 6]);
+  const c = g.runtime as never;
+  tell(c, 'saddles1'); tell(c, 'hornGone', 6); tell(c, 'winch', 3);
+  const heard = spoken(g, 11, [-1084, 18.75, 6]).filter((l) => !is('smell')(l));
+  assert.deepEqual(heard.map((l) => l.line), [lines.saddles1.line, lines.hornGone.line]);
+  assert.ok(heard[1].t - heard[0].t >= reads(lines.saddles1.line) / 30, 'nobody could have read the first');
+});
+test('what a friend has said before a fall is not said again after it', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  assert.equal(spoken(g, 12, [-1097, 21.1, 60]).filter(is('many')).length, 1);
+  g.restore();
+  assert.equal(spoken(g, 12, [-1097, 21.1, 60]).filter(is('many')).length, 0);
+});
+test('the hall stands alone for four seconds, and then one sentence after another', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  const heard = spoken(g, 40, areas.middle.center);
+  assert.ok(heard[0].t >= 3.7 && is('many')(heard[0]), JSON.stringify(heard[0]));
+  assert.deepEqual(heard.slice(0, 4).map((l) => l.line), [lines.many, lines.jobs, lines.groom, lines.groom2].map((l) => l.line));
+  heard.slice(1).forEach((l, k) => assert.ok(l.t - heard[k].t >= reads(heard[k].line) / 30, l.line));
+});
+test('the reminder names only what is left, twice at most, and then nobody nags', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  use(g, 'saddles');
+  const heard = spoken(g, 240, [-1097, 21.1, 60]);
+  assert.equal(heard.filter(is('stillHorn')).length, 2);
+  assert.equal(heard.filter(is('stillSaddles')).length, 0);
+  assert.equal(heard.filter(is('jobs')).length, 0, 'an order for something that has been done');
+});
+test('with a door open nobody is told to open one', () => {
+  for (const open of [true, false]) {
+    const g = start();
+    run(g, 0.2, areas.middle.center);
+    if (open) use(g, 'gateFront');
+    for (const id of ['saddles', 'horn']) use(g, id);
+    const heard = spoken(g, 20, TRACK);
+    assert.equal(heard.some(is('idea')), !open);
+    assert.equal(heard.some(is('board')), open);
+  }
+});
+
+// ---- After the ride
+const after = () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  use(g, 'gateFront'); use(g, 'alarm');
+  run(g, 40, TRACK);
+  g.runtime.act({ goto: 'field' });
+  return g;
+};
+const HERE: Vec3 = [-1257, 21.8, -7];
+test('what the stampede has done is seen and said, and only then their captain comes, from far away', () => {
+  const g = after(), a = g.s.army, v = a.view, group = (n: string) => Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === n);
+  let laughs = 0, first = Infinity;
+  const heard = spoken(g, LAUGH - 0.5, HERE, () => {
+    if (group('unhorsed').length === 3 && group('unhorsed').every((i) => Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2]) < 45)) laughs++;
+    for (const i of group('rider')) first = Math.min(first, Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2]) + (first === Infinity ? 0 : 999));
+  });
+  assert.equal(act(g), 'field');
+  assert.ok(heard.length === 1 && is('loose')(heard[0]) && heard[0].t < 3, JSON.stringify(heard));
+  assert.ok(laughs > (LAUGH - 2) * 30, laughs + ' ticks');
+  assert.ok(first > 70, 'he appears ' + first.toFixed(0) + ' m away');
+  assert.equal(g.s.players[0].health, 100);
+  run(g, 1, HERE);
+  assert.equal(act(g), 'duel');
+});
+test('nobody has beaten him: he turns round and rides home, somebody says so, and there is time to see it', () => {
+  const g = after();
+  run(g, LAUGH + 1, HERE);
+  const heard = spoken(g, 118, HERE, () => { g.s.missiles.length = 0; }), left = heard.find(is('leaves'));
+  assert.ok(left && left.t > 95, JSON.stringify(heard));
+  assert.equal(act(g), 'officers');
+  assert.equal(heard.filter(is('shy')).length, 1); assert.equal(heard.filter(is('throwIt')).length, 1);
+  run(g, 12, HERE);
+  assert.ok(!g.runtime.boss('orsolaCaptain')?.health, 'he still stands there');
+});
+// A phone that rings beside her, as it does for the engine a moment before it does more than ring.
+test('something loud at her feet, twice, and a hand on her bridle: that is won, without a shot', () => {
+  const g = after();
+  run(g, LAUGH + 1, HERE);
+  let last = 0;
+  const v = g.s.army.view, boss = () => g.s.counters['boss/rider/slot'];
+  const heard = spoken(g, 30, undefined, () => {
+    const i = boss(), me = g.s.players[0]; me.position = [...HERE]; me.velocity = [0, 0, 0]; me.health = 100;
+    if (g.s.counters['boss/rider/phase'] === 2) { const h = g.runtime.vehicle('orsola/horse'); if (h) { me.position = [h.position[0] + 1.2, h.position[1], h.position[2]]; } }
+    else if (g.s.counters['boss/rider/showed'] !== undefined && g.s.time - last > 150) { last = g.s.time; g.s.phones.push({ id: last, position: [v.x[i], v.y[i], v.z[i]], until: last + 600 } as never); }
+    if (g.s.time - last === 4) g.s.phones.length = 0;
+  });
+  assert.equal(g.s.counters['boss/rider/end'], 1, JSON.stringify(heard));
+  assert.deepEqual(heard.filter((l) => is('thrown')(l) || is('beaten')(l) || is('leaves')(l)).map((l) => l.line), [lines.thrown.line, lines.beaten.line]);
+  assert.equal(act(g), 'officers');
+});
+test('the way home: all four in the saddle, and nobody has anything against it', () => {
+  const g = new Game({ seed: 5, mission: mission.id, players: [0, 1, 2, 3].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] })) }, { mission, capacity: 400 });
+  g.runtime.act({ goto: 'officers' }); run(g, 1);
+  g.runtime.act({ spawn: { unit: 'knight', at: [-1380, 19, 140], count: 6, fixed: true, group: 'late' } });
+  g.runtime.act({ goto: 'ridge' });
+  run(g, 20);
+  assert.ok(g.s.players.every((p) => p.vehicle !== null && p.health === 100), g.s.players.map((p) => p.health + ' ' + p.vehicle).join(' | '));
 });

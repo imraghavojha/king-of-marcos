@@ -71,9 +71,10 @@ def long_hair(h, name, color, seed=4, wisps=420, tuck=None):
     return out
 
 
-def full_beard(h, color, count=3400, length=0.009, moustache=False, seed=9):
-    flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.1]); lip_ = lambda v: np.exp(-((v[:, 1] - 1.5965) / 0.006) ** 2) * (np.abs(v[:, 0]) < 0.030) * (v[:, 2] < -0.12)
-    field = lip_ if moustache else (lambda v: np.maximum(beard_mask(v), lip_(v))); c = locks(h, field, count // (4 if moustache else 1), seed, flow, lambda p, k: length * (0.7 + 0.5 * k), lambda p: 0.0050, lift=0.42, gravity=0.35, steps=2, color=color, columns=(0, 8), least=0.15, clear=0.0006, stray=0.22); return stranded(h.settle(c, 0.0005))
+def full_beard(h, color, count=3300, length=0.009, moustache=False, seed=9):
+    """Many thin hairs with gaps between them. Broad locks would hang down in stripes."""
+    flow = lambda p, n: np.array([p[0] * 0.6, -1.0, 0.1]); lip_ = lambda v: np.exp(-((v[:, 1] - 1.5965) / 0.006) ** 2) * (np.abs(v[:, 0]) < 0.030) * (v[:, 2] < -0.12)
+    field = lip_ if moustache else (lambda v: np.maximum(beard_mask(v), lip_(v))); c = locks(h, field, count // (3 if moustache else 1), seed, flow, lambda p, k: length * (0.45 + 0.6 * k), lambda p: 0.0042, lift=0.40, gravity=0.25, steps=1, color=color, columns=(6, 8), least=0.12, clear=0.0005, stray=0.34); return stranded(h.settle(c, 0.0005))
 
 
 def person(k, p, arms="hands", feet=False, legs=None, cover=None, chest=1.44, wide=0.125):

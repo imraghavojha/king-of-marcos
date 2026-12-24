@@ -273,6 +273,8 @@ export class Course {
   private asked: number[];
   private from: number[] = [];
   private over: number[] = [];
+  /** The last moment between two ticks that somebody drew, by piece. */
+  private between: ({ tick: number; start: number; then: number; under: Pose | null; held: number; opens: CourseState['opens']; pose: Pose } | undefined)[] = [];
   /** By piece, how many ticks its keys and its `then` take. */
   private lasts: [number, number][];
   private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, ends: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
@@ -322,7 +324,13 @@ export class Course {
   }
   /** For drawing between two ticks. */
   poseAt(i: number, tick: number): Pose {
-    return Number.isInteger(tick) ? this.pose(i, tick) : this.work(i, tick);
+    if (Number.isInteger(tick)) return this.pose(i, tick);
+    // Everybody who is drawn on it in this picture asks for the same moment.
+    const { between, state } = this, last = between[i], on = this.def.pieces![i].on, under = on === undefined ? null : this.poseAt(this.piece(on), tick), held = state.held.length;
+    if (last && last.tick === tick && last.start === state.starts[i] && last.then === state.thens[i] && last.under === under && last.held === held && last.opens === state.opens) return last.pose;
+    const pose = this.work(i, tick);
+    between[i] = { tick, start: state.starts[i], then: state.thens[i], under, held, opens: state.opens, pose };
+    return pose;
   }
   private opened(i: number) {
     return this.state.opens?.find((o) => o[0] === i)?.[1] ?? 0;
@@ -552,15 +560,42 @@ export class Course {
     const y = this.top(at[0], at[2], at[1] + 0.12, tick);
     return y > at[1] - 0.12 ? this.found : -1;
   }
-  /** Moves a point with piece i from the tick before to this one. */
-  carry(i: number, at: Vec3, tick = this.now) {
-    const from = this.placed(i, tick - 1), to = this.placed(i, tick);
+  /** Moves a point with piece i from the tick before, or from `since`, to this one. */
+  carry(i: number, at: Vec3, tick = this.now, since = tick - 1) {
+    const from = this.placed(i, since), to = this.placed(i, tick);
     if (from === to) return false;
     const [x, y, z] = toWorld(to.pose, toLocal(from.pose, at));
     at[0] = x;
     at[1] = y;
     at[2] = z;
     return true;
+  }
+  /** The nearest upright side of a block at the height of a chest: something for a hand. See footing.ts. */
+  handhold(at: Vec3, tick: number, reach: number): { at: Vec3; n: Vec3; d: number; piece: number } | null {
+    const x = at[0], y = at[1] + 1.1, z = at[2];
+    let best: ReturnType<Course['handhold']> = null;
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max, solids } = this.placed(i, tick);
+      if (x + reach < min[0] || x - reach > max[0] || z + reach < min[2] || z - reach > max[2] || y + 0.2 < min[1] || y - 0.4 > max[1]) continue;
+      for (const { r, c, h } of solids) {
+        const dx = x - c[0], dy = y - c[1], dz = z - c[2], near = best?.d ?? reach, far = near + h[0] + h[1] + h[2];
+        if (dx * dx + dy * dy + dz * dz > far * far) continue;
+        // How far he is outside of it along each of its own axes.
+        let u = r[0] * dx + r[1] * dy + r[2] * dz, v = r[3] * dx + r[4] * dy + r[5] * dz, w = r[6] * dx + r[7] * dy + r[8] * dz;
+        u -= Math.max(-h[0], Math.min(h[0], u));
+        v -= Math.max(-h[1], Math.min(h[1], v));
+        w -= Math.max(-h[2], Math.min(h[2], w));
+        const q = u * u + v * v + w * w;
+        if (q < 1e-8 || q >= near * near) continue;
+        const d = Math.sqrt(q), ny = (r[1] * u + r[4] * v + r[7] * w) / d;
+        // The floor and the ceiling are no use to him.
+        if (Math.abs(ny) > 0.6) continue;
+        const nx = (r[0] * u + r[3] * v + r[6] * w) / d, nz = (r[2] * u + r[5] * v + r[8] * w) / d;
+        best = { at: [x - nx * d, y - ny * d, z - nz * d], n: [nx, ny, nz], d, piece: i };
+      }
+    }
+    return best;
   }
   open(e: { id: string; on?: string }) {
     return !this.state.shut.includes(e.id) && (e.on === undefined || this.here(this.piece(e.on)));

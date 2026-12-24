@@ -33,26 +33,26 @@ function feel(report: string, [flash, flame, jets, tint, smoke]: Gun, [recovery,
 const brass = 0xf0b95a;
 export const SIGNATURES: Record<WeaponId, Signature> = {
   // Snaps up in the wrists and is back before the next squeeze.
-  pistol:          feel('pistol-crack',   [.5, .8, 0, 0xffe6bf, 2],     [.14, .15, .05, .034],  [.018, .006, .004, .11],  [0, brass, .01, .019, 2.6], .77),
+  pistol:          feel('pistol-crack',   [.5, .8, 0, 0xffe6bf, 2],     [.3, .5, .05, .03],  [.018, .008, .004, .11],  [0, brass, .01, .019, 2.6], .77),
   // Rolls right over the hand, fire out of the cylinder gap.
-  revolver:        feel('cylinder-boom',  [.95, .75, 2, 0xffc987, 4],   [.36, .34, .1, .05],    [.036, .019, .012, .26],  [-1, brass, .011, .033, .8], 1.15),
+  revolver:        feel('cylinder-boom',  [.95, .75, 2, 0xffc987, 4],   [.44, .66, .1, .045],    [.04, .05, .014, .26],  [-1, brass, .011, .033, .8], 1.15),
   // A shove, then the hand goes to work.
-  pumpShotgun:     feel('pump-thunder',   [1.15, 1.05, 0, 0xffc27d, 5], [.36, .15, .04, .095],  [.075, .023, .012, .3],   [.287, 0xd4301d, .019, .065, 2.2], .76),
+  pumpShotgun:     feel('pump-thunder',   [1.15, 1.05, 0, 0xffc27d, 5], [.64, .46, .05, .1],  [.085, .06, .014, .44],   [.287, 0xd4301d, .019, .065, 2.2], .76),
   // The biggest kick you can hold with bare arms.
-  doubleBarrel:    feel('break-roar',     [1.4, 1.1, 0, 0xffcf8c, 6],   [.44, .21, -.075, .115],[.1, .032, -.018, .38],   [-1, 0xd46a1d, .019, .069, 1.2], .9),
+  doubleBarrel:    feel('break-roar',     [1.4, 1.1, 0, 0xffcf8c, 6],   [.66, .54, -.085, .12],[.11, .078, -.02, .25],   [-1, 0xd46a1d, .019, .069, 1.2], .9),
   // Drives forward, a piston rather than a slap.
-  autoShotgun:     feel('auto-bark',      [1, .9, 0, 0xffdc9e, 3],      [.19, .085, -.035, .075],[.052, .012, -.008, .17], [0, 0x3f8a5c, .019, .068, 3.4], .68),
+  autoShotgun:     feel('auto-bark',      [1, .9, 0, 0xffdc9e, 3],      [.24, .17, -.04, .078],[.055, .02, -.009, .17], [0, 0x3f8a5c, .019, .068, 3.4], .68),
   // One hard, clean blow with a long way back.
-  huntingRifle:    feel('hunting-clap',   [.62, 1.3, 0, 0xfff3d8, 2],    [.36, .125, .045, .1],  [.066, .021, .009, .32],  [.372, brass, .012, .063, 1.3], 1.32),
-  leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.27, .125, -.05, .072],[.045, .015, -.01, .24],  [.167, 0xf0ab4c, .012, .051, 3.1], 1.17),
+  huntingRifle:    feel('hunting-clap',   [.62, 1.3, 0, 0xfff3d8, 2],    [.6, .28, .045, .1],  [.072, .042, .01, .5],  [.372, brass, .012, .063, 1.3], 1.32),
+  leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.36, .27, -.05, .075],[.05, .026, -.01, .28],  [.167, 0xf0ab4c, .012, .051, 3.1], 1.17),
   // Buzzes in the shoulder. The picture hardly moves.
-  carbine:         feel('carbine-pop',    [.48, .8, 0, 0xfff0c8, 1],    [.09, .03, .02, .03],   [.016, .0035, .003, .08], [0, brass, .01, .045, 4.2], .89),
-  battleRifle:     feel('battle-crack',   [.7, .8, 2, 0xffdba0, 2],    [.155, .06, -.03, .055],[.032, .008, -.006, .14], [0, 0xd0a95c, .012, .051, 3.7], 1.19),
+  carbine:         feel('carbine-pop',    [.48, .8, 0, 0xfff0c8, 1],    [.1, .036, .02, .032],   [.016, .004, .003, .08], [0, brass, .01, .045, 4.2], .89),
+  battleRifle:     feel('battle-crack',   [.7, .8, 2, 0xffdba0, 2],    [.18, .085, -.03, .058],[.034, .01, -.006, .14], [0, 0xd0a95c, .012, .051, 3.7], 1.19),
   // The brake throws fire to both sides and the whole body goes back.
-  fiftyCal:        feel('brake-blast',    [1.3, .85, 2, 0xffedcf, 7],    [.62, .13, .03, .165],  [.15, .042, .014, .52],   [.424, brass, .021, .099, 1.57], 1.85),
+  fiftyCal:        feel('brake-blast',    [1.3, .85, 2, 0xffedcf, 7],    [.72, .26, .035, .17],  [.16, .085, .016, .66],   [.424, brass, .021, .099, 1.57], 1.85),
   // Climbs into a steady hammering, twisting left and right.
-  beltFed:         feel('belt-rattle',    [.78, .7, 0, 0xffce85, 1],    [.085, .028, .035, .036],[.022, .004, .006, .085],[0, 0xd8b168, .012, .051, 3.9], .94),
-  grenadeLauncher: feel('launcher-thump', [.55, .6, 0, 0xffa866, 5],    [.42, .17, -.05, .085], [.055, .02, -.009, .34],  [-1, 0xd8b168, .041, .046, .81], 1.42),
+  beltFed:         feel('belt-rattle',    [.78, .7, 0, 0xffce85, 1],    [.09, .032, .035, .038],[.022, .0045, .006, .085],[0, 0xd8b168, .012, .051, 3.9], .94),
+  grenadeLauncher: feel('launcher-thump', [.55, .6, 0, 0xffa866, 5],    [.6, .38, -.05, .09], [.06, .04, -.01, .42],  [-1, 0xd8b168, .041, .046, .81], 1.42),
   grenade:         feel('grenade-spoon',  quiet, [.33, 0, 0, 0], still, none, 1.2),
   dynamite:        feel('fuse-hiss',      quiet, [.46, 0, 0, 0], still, none, 1.45),
   propane:         feel('tank-heave',     quiet, [.71, 0, 0, 0], still, none, 1.65),
@@ -69,10 +69,20 @@ export type Moment = 'magazine' | 'dry' | 'draw' | 'wall' | 'case' | 'steel' | '
 export type MomentListener = (moment: Moment, position: readonly [number, number, number], strength: number, weapon?: WeaponId) => void;
 
 /**
- * How far a kick is out `t` seconds after the shot, 0 to 1. Full at the very first frame, then a quick return that swings a little
- * past the middle. The same curve for hands and camera, at each one's own speed.
+ * How far the muzzle and the view are up `t` seconds after the shot, 0 to 1. A third of it is there in the very first picture. The rest
+ * climbs while the shoulder gives, a fifth of the way through, and then it comes back and swings a little past the middle.
+ * With light guns that is one picture; with a 12 bore a tenth of a second. Measured in The Last of Us Part II, see README.
  */
 export function kickCurve(t: number, settle: number): number {
+  const x = t / settle, top = 0.22;
+  if (x >= 1.6) return 0;
+  if (x < top) return 0.3 + 0.7 * Math.sin((x / top) * Math.PI / 2);
+  const u = ((x - top) * 1.6) / (1.6 - top);
+  return Math.exp(-2 * u) * Math.cos(Math.min(2.6, u * 2.3)) * (1 - u / 1.6);
+}
+
+/** How far the gun is driven back. All of it in the first picture: that is the blow. */
+export function shoveCurve(t: number, settle: number): number {
   const x = t / settle;
   return x >= 1.6 ? 0 : Math.exp(-3.1 * x) * Math.cos(Math.min(2.6, x * 2.5)) * (1 - x / 1.6);
 }

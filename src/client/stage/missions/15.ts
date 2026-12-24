@@ -4,10 +4,12 @@ import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
 import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.ts';
 import { wayOf } from '../herd.ts';
 import { clamp, type Score } from '../score.ts';
+import { life } from './15-life.ts';
 
 const WARM = 0xffb469;
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
+  life(f);
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
@@ -33,11 +35,11 @@ export const openGym: Score = (f) => {
     for (let i = 0; i < 9 && go < 14; i++) f.put('hallDust' + i, 'silt', hall(-20 + (i % 5) * 10, -7 + (i % 3) * 7, 22), { size: 3 + clamp(go / 6) * 2 });
   }
 
-  // ---- The three jobs: a lamp at each, and what has been done stays to be seen
-  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['winch', 0xffc070], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), 760, 6, warm, 90);
+  // ---- The two jobs: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
+  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), 760, 6, warm, 90);
   if (!f.is('officers', 'ridge', 'last', 'complete')) {
-    // The ramp hangs on its chain over the water until somebody lets it down.
-    const down = clamp(f.age('job/ramp') / 1.6), dip = f.has('job/ramp') ? down * down * 0.42 : -0.35;
+    // The ramp hangs on its chain over the water until somebody lets it down, or the first horses of the ride are on it.
+    const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', down = clamp(f.age(lets) / 1.6), dip = f.has(lets) ? down * down * 0.42 : -0.35;
     for (let i = 0; i < 4; i++) f.put('ramp' + i, 'plank', f.at([-1188.4, 21.05 - dip * 1.6, 75.6], 0, 0, (i - 1.5) * 0.42), { yaw: 0, roll: dip, size: 1.9 });
     if (f.active('horn')) f.put('hornHung', 'latch', f.at('horn'), { size: 1.4 });
     // The last of the day in the west glass. It is there before they know that they will go through it.

@@ -1,0 +1,78 @@
+diff --git a/src/client/stage/missions/11-life.ts b/src/client/stage/missions/11-life.ts
+index 9e482606..e4bba39a 100644
+--- a/src/client/stage/missions/11-life.ts
++++ b/src/client/stage/missions/11-life.ts
+@@ -30,7 +30,7 @@ function shrine(f: Frame) {
+   const at = (x: number, y: number, z: number): Vec3 => [METER[0] + x, METER[1] + y, METER[2] + z];
+-  f.put('life/meterPole', 'pole', at(0, 0, 0), { size: 0.31, ground: true, far: 90 });
+-  f.put('life/meterBox', 'hood', at(0, 1.22, 0), { size: 0.56, yaw: 1.57, roll: shake, far: 90 });
+-  f.put('life/meterHead', 'helmet', at(0, 1.33, 0), { size: 0.8, yaw: 1.57, roll: shake, far: 90 });
++  f.put('life/meter', 'parkingMeter', METER, { yaw: 1.57, roll: 0.3 * shake, far: 90 });
++  // A coin, and somebody turns the handle.
++  f.put('life/meterHandle', 'meterHandle', f.at(METER, 0, 1.17, -0.07, 1.57), { yaw: 1.57, roll: -1.5 * raised(t - 1.5, 1.1, 0.5) + 6 * shake, far: 40 });
+   // The red flag behind the glass: time is up.
+-  if (over) f.put('life/meterFlag', 'flag', at(-0.02, 1.36, 0.1), { size: 0.13, yaw: 1.57, far: 90 });
++  if (over) f.put('life/meterFlag', 'meterFlag', METER, { yaw: 1.57, roll: 0.3 * shake, far: 90 });
+   const fallen = f.has('life/shrine/spoiled');
+@@ -52,3 +52,3 @@ function jury(f: Frame) {
+     const p = seat(k);
+-    if (left) { f.put('life/score' + k, 'shield', f.at(p, 0.3 * Math.sin(k * 5), 0.05, 0.5, yaw), { yaw: k, ground: true, far: 130 }); continue; }
++    if (left) { f.put('life/score' + k, 'juryShield', f.at(p, 0.3 * Math.sin(k * 5), 0.05, 0.5, yaw), { yaw: k, ground: true, far: 130 }); continue; }
+     // From the left, one after the other, as fast as one can see it. In between they try how it looks.
+@@ -56,3 +56,3 @@ function jury(f: Frame) {
+     const over = low ? 1.05 : 0.52 + 1.5 * up, ahead = low ? 0.05 : -0.42 + 0.3 * up;
+-    f.put('life/score' + k, 'shield', f.at(p, 0, over, ahead, yaw), { yaw, pitch: low ? 0 : 1.57 - 0.12 * up, size: 1.05, far: 130 });
++    f.put('life/score' + k, 'juryShield', f.at(p, 0, over, ahead, yaw), { yaw, pitch: low ? 0 : 0.12 * up - 1.57, size: 1.05, far: 130 });
+   }
+@@ -69,7 +69,7 @@ function guard(f: Frame) {
+   if (!f.has('life/guard/used')) f.put('life/guardAid', 'aid', f.at(at, 0.9, 0, 0.3, yaw), { ground: true, size: 1.1, yaw });
+-  if (low || sad) { f.put('life/paddle', 'pole', f.at(p, 0.4, 0.06, 0, yaw), { yaw, roll: 1.5, size: 0.45, far: 190 }); return; }
++  if (low || sad) { f.put('life/paddle', 'stopStick', f.at(p, 0.4, 0.09, 0, yaw), { yaw, roll: 1.4, far: 190 }); f.put('life/disc', 'stopDisc', f.at(p, 0.4 - 1.3 * Math.sin(1.4), 0.09 + 1.3 * Math.cos(1.4), 0, yaw), { yaw, roll: 1.4, far: 190 }); return; }
+   // Over the kerb and level when she shows the way, straight up when she stops the street.
+-  const lean = side * (0.12 + 1.12 * up) * (alone ? 0.3 : 1), hand = f.at(p, side * 0.36, 1.12, -0.18, yaw), long = 1.62 * 0.8;
+-  f.put('life/paddle', 'pole', hand, { yaw, roll: -lean, size: 0.36, far: 190 });
+-  f.put('life/disc', 'shield', f.at(hand, Math.sin(lean) * long, Math.cos(lean) * long, 0, yaw), { yaw, pitch: 1.57, size: 0.8, far: 190 });
++  const lean = side * (0.12 + 1.12 * up) * (alone ? 0.3 : 1), hand = f.at(p, side * 0.36, 1.12, -0.18, yaw), long = 1.3;
++  f.put('life/paddle', 'stopStick', hand, { yaw, roll: -lean, far: 190 });
++  f.put('life/disc', 'stopDisc', f.at(hand, Math.sin(lean) * long, Math.cos(lean) * long, 0, yaw), { yaw, roll: -lean, far: 190 });
+   f.put('life/blink', 'strobe', f.at(hand, Math.sin(lean) * long, Math.cos(lean) * long, -0.05, yaw), { yaw, size: f.t % 0.8 < 0.4 || !up ? 0.3 : 0.42, far: 190 });
+@@ -86,3 +86,3 @@ function smith(f: Frame) {
+   if (gone < 0) { f.put('life/forgeFire', 'flame', f.at(BRAZIER, 0, 1.0), { size: 2.2 + 0.3 * Math.sin(f.t * 9), far: 140 }); f.light('life/forgeLight', f.at(BRAZIER, 0, 1.2), 160, 6, 0xff9a4a); }
+-  f.put('life/anvil', 'lampStump', f.at(BRAZIER, 0.9, 0, 0.5, row), { ground: true, size: 0.75, far: 100 });
++  f.put('life/anvil', 'anvil', f.at(BRAZIER, 0.9, 0, 0.5, row), { ground: true, yaw: row + 0.4, far: 100 });
+   if (!f.has('life/smith/used')) f.put('life/chest', 'tools', CHEST, { ground: true, yaw: row + 1.3, size: 1.2 });
+@@ -110,3 +110,3 @@ function mare(f: Frame, at: Vec3) {
+   }
+-  if (!f.has('life/mare/used')) f.put('life/saddlebag', 'bag', f.at(p, 0.42, 0.95, 0.42, yaw), { yaw: yaw + 1.57, size: 0.75, far: 110 });
++  if (!f.has('life/mare/used')) f.put('life/saddlebag', 'saddlePocket', f.at(p, 0.325, 1.33, 0.42, yaw), { yaw, pitch: tilt, far: 110 });
+   if (going) for (let i = 0; i < 2; i++) { const u = (f.t * 2 + i / 2) % 1; f.put('life/turf' + i, 'dust', f.at(at, 0, 0.2 + 0.4 * u, 1.6 + 2 * u, yaw), { size: 0.35 * (1 - u) + 0.05, far: 150 }); }
+@@ -147,4 +147,4 @@ function joust(f: Frame) {
+   const tip = f.at(at, 0.15, 1.05, 0.2, yaw), sway = 0.02 * Math.sin(f.t * 1.7) + (rings ? 0.02 * Math.sin(f.t * 40) : 0);
+-  f.put('life/lance', 'pole', tip, { yaw, pitch: -1.05, roll: sway, size: 1.12, far: 150 });
+-  f.put('life/lancePennant', 'flag', f.at(tip, 0, Math.cos(1.05) * 2.7, -Math.sin(1.05) * 2.7, yaw), { yaw: yaw + 1.2 + 0.2 * Math.sin(f.t * 2.3), roll: 0.1 * Math.sin(f.t * 3.1), size: 0.42, far: 150 });
++  f.put('life/lance', 'lance', tip, { yaw, pitch: -1.05, roll: sway, far: 150 });
++  f.put('life/lancePennant', 'lancePennant', f.at(tip, 0, Math.cos(1.05) * 2.7, -Math.sin(1.05) * 2.7, yaw), { yaw, pitch: -1.05, roll: sway + 0.08 * Math.sin(f.t * 3.1), far: 150 });
+   f.put('life/crown', 'helmet', f.at(at, -0.4, 0.98, -1.5, yaw), { yaw: yaw + 0.8, roll: 0.35, size: 1.1 });
+@@ -163,7 +163,9 @@ function kite(f: Frame) {
+   const down = gone === 1, far = 420;
+-  f.put('life/kite', 'tent', at, { yaw: WIND + (down ? 0.4 : 0.25 * Math.sin(t * 0.7) + free * (free > 0 ? 0.35 : 0)), pitch: down ? 1.45 : 0.75 + 0.12 * Math.sin(t * 1.9), roll: 0.18 * Math.sin(t * 1.1) * (down ? 0 : 1), size: 0.8, far });
+-  if (down) return;
+-  f.put('life/kiteTail', 'warCloth', f.at(at, 0, -1.6, -0.6, WIND), { yaw: WIND + 0.5 * Math.sin(t * 2.1), pitch: 0.7 + 0.25 * Math.sin(t * 2.7), size: 1.1, far });
++  if (down) { f.put('life/kite', 'tentLanded', at, { yaw: WIND + 0.4, ground: true, far }); return; }
++  // The edge towards him is the high one, or it would not fly. What is tied to it turns with it.
++  const yaw = WIND + 0.25 * Math.sin(t * 0.7) + (free > 0 ? free * 0.35 : 0), tilt = -(0.75 + 0.12 * Math.sin(t * 1.9)), on = (y: number, z: number) => f.at(at, 0, y * Math.cos(tilt) - z * Math.sin(tilt), y * Math.sin(tilt) + z * Math.cos(tilt), yaw), knot = on(-1.5, 0);
++  f.put('life/kite', 'tentKite', at, { yaw, pitch: tilt, roll: 0.1 * Math.sin(t * 1.1), far });
++  f.put('life/kiteTail', 'tentWall', on(-0.35, -1), { yaw: WIND + 0.5 * Math.sin(t * 2.1), pitch: 0.7 + 0.25 * Math.sin(t * 2.7), far });
+   // The rope goes to his hands, or hangs down from it once he has let go.
+-  const end: Vec3 = free < 0 ? hand : [at[0] + 2 * Math.sin(t), at[1] - 14, at[2] + 2], dx = at[0] - end[0], dy = at[1] - 1.5 - end[1], dz = at[2] - end[2], flat = Math.hypot(dx, dz);
++  const end: Vec3 = free < 0 ? hand : [at[0] + 2 * Math.sin(t), at[1] - 14, at[2] + 2], dx = knot[0] - end[0], dy = knot[1] - end[1], dz = knot[2] - end[2], flat = Math.hypot(dx, dz);
+   f.put('life/kiteRope', 'line', end, { yaw: Math.atan2(-dz, dx), roll: Math.atan2(dy, flat), size: Math.hypot(flat, dy) / 23, far: 160 });
+@@ -184,5 +186,7 @@ function light(f: Frame) {
+   const since = (t + 60 - 25.5) % 60, dark = low || (!used && t > 23.8 && t < 25.5), power = dark ? 0 : used ? 1.25 : (1 - 0.6 * (since / 60)) * (since > 45 ? 0.85 + 0.15 * Math.sin(f.t * 17) : 1);
++  const wall = step(0.25, 0, 2.75), out = step(1.25, 0, 2.75), along = Math.atan2(wall[0] - out[0], wall[2] - out[2]);
++  f.put('life/bulbCord', 'bulbCord', wall, { yaw: along, far: 170 });
+   for (let i = 0; i < 9; i++) {
+     const at = step(0.25, -3.2 + 0.8 * i, 2.75 - 0.16 * Math.sin((i + 0.5) * 1.05) ** 2);
+-    f.put('life/bulb' + i, power > 0 ? 'flame' : 'cup', at, { size: power > 0 ? 0.3 + 0.35 * power : 0.4, far: 170 });
++    f.put('life/bulb' + i, power > 0 ? 'bulbLit' : 'bulbDark', at, { yaw: along, size: 1.3, far: 170 });
+   }

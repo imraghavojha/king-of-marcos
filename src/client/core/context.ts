@@ -46,6 +46,8 @@ export interface LocalPlayer {
   /** 0 at the hip, 1 fully aimed. */
   zoom: number;
   shoulder: 1 | -1;
+  /** Metres of water above the lens, less than nothing in the air. -Infinity in a mission without `under`. For the light, the haze and the sound under water. */
+  depth: number;
   shake(amount: number): void;
 }
 

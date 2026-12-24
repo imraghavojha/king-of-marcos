@@ -3,7 +3,11 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { settle, solid } from '../06-home-court/solid.ts';
 import { eachSoldier, host, mark } from '../06-home-court/host.ts';
+import { apart } from '../06-home-court/small.ts';
 import { FLOOR, HALF, HALL, LAKE, MID, STAND, hall, inHall } from './places.ts';
+import { boxes, current, theatre } from './house.ts';
+import { ashore, boards } from './walk.ts';
+import { cabins, tower } from './cable.ts';
 import { lines } from './lines.ts';
 
 // The big moment. Seven bays of the ballroom break out of the hall, go down the bank and into the lake with everybody in
@@ -93,13 +97,12 @@ const room: Piece = {
 const rim = (id: string, a: Vec3, b: Vec3, out: [number, number]): Edge => ({ id, on: 'room', a, b, out, reach: 1.1 });
 const [gx0, gx1, gz0, gz1] = [G.x - G.half[0], G.x + G.half[0], G.z - G.half[1], G.z + G.half[1]];
 export const course: CourseDef = {
-  pieces: [room],
-  // Two dives. The first goes down to the light and up again beside it, the second under the boats across the narrows.
+  pieces: [room, theatre, boxes, ...boards, tower, ...cabins],
+  // What carries them out of the theatre, and the wave at the end of the boardwalk.
   lines: [
     // Whoever is still in there when it fills goes out with the air.
     { id: 'glass', kind: 'sweep', on: 'room', speed: 3, width: 0.5, points: [[SX + 4, 1.2, 3.4], [SX + 0.5, 1.5, STAND.z + 0.6], [SX, 2.6, STAND.z], [SX + 0.4, TOP + 0.35, STAND.z], [SX + 4.4, TOP + 0.1, 1.6]] },
-    { id: 'down', kind: 'sweep', speed: 3.2, width: 1.2, points: [[646, -40, -384], [649, -41.1, -381.5], [652, -41.7, -379], [655, -41.7, -376], [658, -41.2, -373], [661, -40, -370]] },
-    { id: 'through', kind: 'sweep', speed: 3.6, width: 2, points: [[543.5, -40, -201], [543.7, -41.2, -196], [544, -41.6, -188], [545, -41.6, -178], [546.5, -41, -170], [548, -40, -166]] },
+    current, ashore,
   ],
   edges: [
     rim('glassWest', [gx0, TOP, gz0], [gx0, TOP, gz1], [1, 0]), rim('glassEast', [gx1, TOP, gz0], [gx1, TOP, gz1], [-1, 0]),
@@ -137,7 +140,18 @@ export function building(c: C) {
     for (const p of c.players) if (p.health > 0 && within(pose, p.position)) c.act({ sweep: 'glass', near: [...p.position], radius: 0.8 });
   }
   if (t > T.leaves && mark(c, 'room/leaves')) c.act({ signal: 'room/leaves' });
-  // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now.
+  if (t > T.under && mark(c, 'room/drowned')) {
+    // Nobody who was in there stays behind in a door frame.
+    const v = g.s.army.view, inside = ['choir', 'ushers', 'precentor'].map((id) => g.s.army.groups.indexOf(id));
+    const ids: number[] = [];
+    eachSoldier(c, (i) => { if (g.s.army.group[i] > 0 && inside.includes(g.s.army.group[i])) ids.push(v.id[i]); });
+    for (const id of ids) c.retire(id);
+  }
+  // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now:
+  // the floor goes from under him, and he is down on his knees with the rest and holds on.
+  // The slope pushes them together, and nobody lies in somebody else.
+  if (t > T.slides && t < T.under) apart(c, 'choir', 'lobbymen', 'ushers', 'precentor');
+  if (t > T.slides - 0.6 && t < T.under) { const pose = poseOf(c), a = g.s.army, v = a.view; eachSoldier(c, (i, X, y, z) => { if (!a.boss[i] && !v.pose[i] && within(pose, [X, y, z])) { v.pose[i] = 6; a.wind[i] = 0; } }); }
   if (t > 1) eachSoldier(c, (i, X, y, z) => {
     const v = g.s.army.view, a = g.s.army;
     if (t > T.drops && !v.pose?.[i] && Math.hypot(X - 860, z + 530) < 40) a.panic[i] = Math.max(a.panic[i], 60);
@@ -166,7 +180,7 @@ const floor = inside.map(({ at }) => hall(at[0] + MID, at[1] + FLOOR, at[2]));
 const wet = [on(SX + 2.6, 0.1, 1.2), on(SX, 0.9, 2.2), on(SX - 2.6, 0.1, 2), on(SX + 2.8, 0.1, 2.8)];
 const above = [on(2.4, TOP + 0.05, 1.4), on(3.4, TOP + 0.05, 3), on(1, TOP + 0.05, 4.2), on(4, TOP + 0.05, -0.4)];
 /** Where the surface rises, in the metres of the room as it lies at last: off the open end, where the water is deep. On all other sides the bank is near. */
-export const RISES: Vec3 = [14.6, 5.1, -1];
+export const RISES: Vec3 = [13, 5.1, -1];
 /** The view is led to the shaft of grey light with the glass at its upper end. What happens is all round them: the room fills. */
 const WATER = { at: [G.x, 2, G.z] as Vec3, half: [5.5, 1.9, 5] as Vec3 };
 export const big: Big = {

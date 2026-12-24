@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter } from '../../src/sim/vehicles.ts';
+import { unit } from '../../src/sim/state.ts';
+import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
-import { HALVES, roads, WAGONS, wagon } from '../../content/missions/11-last-mile/places.ts';
+import { HALVES, roads, structures, WAGONS, wagon } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, track } from '../../content/missions/11-last-mile/wheel.ts';
 import { takes } from '../../content/missions/11-last-mile/guest.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
@@ -43,7 +45,8 @@ function put(g: Game, car: Car, road: keyof typeof roads, at: number, side = 0, 
 const sit = (g: Game, car: Car) => {
   const p = g.s.players[0];
   p.position = [...car.position];
-  assert.ok(enter(g, p));
+  // An act that begins on the other side of town puts them into the truck itself.
+  if (p.vehicle !== car.id) assert.ok(enter(g, p));
 };
 /** Keeps to a street like somebody who can drive, with `wag` a full turn of the wheel to one side and the other. */
 const driver = (road: keyof typeof roads, speed: number, wag = 0) => (g: Game): Partial<InputFrame> => {
@@ -203,6 +206,9 @@ test('every street can be driven to its end, and no wagon closes the whole of it
     assert.ok(Math.min(...near) > 2 && Math.min(...near) < 3.2);
   }
   assert.equal(WAGONS.length, 5);
+  // A single one is firewood. The wall is chained double: on foot, wagons-11.test.ts.
+  const [chained, ...single] = structures;
+  assert.ok(chained.panels.every((p) => p.health > 1e6) && single.every((b) => b.panels.every((p) => p.health === 130)));
 });
 
 test('somebody who only ever drives straight on gets rid of them too, only later, and is not beaten to death', () => {
@@ -293,4 +299,73 @@ test('whoever takes her rides beside the car, never on it', () => {
       run(g, 0.1, () => ({ moveY: g.s.vehicles[0].speed < 14 ? 1 : 0 }));
     }
   }
+});
+
+test('whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind', () => {
+  const g = start('load');
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 5);
+  const truck = g.s.vehicles[0], p = g.s.players[0], away = () => { p.position = [truck.position[0] + 60, 0, truck.position[2] + 60]; return {}; };
+  assert.ok(heard(run(g, 16, away), 'crew/stalls'));
+  run(g, 4, away);
+  assert.ok(Math.abs(truck.speed) < 1.5, String(truck.speed));
+  // Now the other thing: she stands at the beginning of Read Street, and somebody has run ahead of her.
+  const t = track(roads.out), far = owned('gold');
+  far.g.s.counters.her = 3;
+  far.g.runtime.act({ person: 'ybarra', kind: 'neighbour', at: [t.x[60], 0, t.z[60]] });
+  for (const v of far.g.s.vehicles) v.health = 0;
+  far.g.s.counters.lifts = 6;
+  const q = far.g.s.players[0], n = 200;
+  run(far.g, 0.3, () => { q.vehicle = null; q.position = [t.x[n], 0, t.z[n]]; return {}; });
+  const to = far.g.s.objective!.target!;
+  assert.ok(nearest(t, to[0], to[2]) < n - 8, 'back along the street');
+});
+
+test('with two of them far apart the goal stays with whoever has her in the car, also when the other goes down', () => {
+  const mission = { ...mile, structures: [], acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+  const g = new Game({ seed: 5, mission: mission.id, players: [{ id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'aadin' }] }, { mission, capacity: 600 });
+  for (const v of g.s.vehicles) v.position[1] = 0;
+  g.s.counters['pack/next'] = 1e9;
+  g.s.next = 'run';
+  g.tick();
+  const truck = g.s.vehicles[0], [a, b] = g.s.players, t = track(roads.river);
+  put(g, truck, 'river', 260);
+  sit(g, truck);
+  Object.assign(g.s.counters, { lid: 1, knock: 1, stolen: 1, her: 1, 'her/car': 0 });
+  for (let k = 0; k < 200; k++) {
+    b.position = [-1101 + 50, 0, 18];
+    b.health = k % 40 < 20 ? 100 : 0;
+    a.health = 100;
+    g.tick();
+    if (k < 2) continue;
+    const to = g.s.objective!.target!;
+    assert.ok(Math.hypot(to[0] - t.x[280], to[2] - t.z[280]) < 12, `${k} ${to}`);
+  }
+});
+
+test('their truck throws you aside, it does not park on you', () => {
+  const g = start('load'), p = g.s.players[0], truck = g.s.vehicles[0];
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 3);
+  let inside = 0, longest = 0, hits = 0;
+  for (let k = 0; k < 120; k++) {
+    if (k === 30) p.position = [truck.position[0] - Math.sin(truck.yaw) * 6, 0, truck.position[2] - Math.cos(truck.yaw) * 6];
+    if (heard(run(g, 1 / 30), 'crew/brushes')) hits++;
+    inside = withinVehicle(truck, p.position[0], p.position[2], 0.2) ? inside + 1 : 0;
+    longest = Math.max(longest, inside);
+  }
+  assert.ok(hits >= 1);
+  assert.ok(longest < 3, String(longest));
+});
+
+test('whoever steps onto the bed leaves his horse behind, and whoever takes her has one again', () => {
+  const { g, truck } = pursued('bed', 0, 20), v = g.s.army.view;
+  const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => g.s.army.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1).map(([, i]) => i);
+  assert.ok(men.length > 0);
+  for (const i of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
+  g.s.counters['her/safe'] = 0;
+  assert.ok(takes(g.runtime as never)(men[0], truck));
+  assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
 });

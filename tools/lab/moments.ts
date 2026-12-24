@@ -29,9 +29,11 @@ export interface Watched { habit: Habit; misses: Miss[]; /** Steps that somebody
 /**
  * Both keep a hand on the mouse, and nothing but waiting for them helps against that. If they did it again at every step, no step of
  * the length docs/SETPIECES.md wants could ever be seen. So they do it twice: when the view is first led there, which a trigger that
- * waits can take, and once more in the middle. Each time may cost them one step and no more. The other habits start anew at every step.
+ * waits can take, and once more in the middle. Each time may cost them one step and no more.
+ * Nobody is knocked down at every step either. That happens twice as well, at the start and in the middle, but it may cost nothing: he is
+ * up again, helped or carried on within six seconds, and sees the rest. The other habits start anew at every step.
  */
-const HANDS: readonly Habit[] = ['runs back', 'shoots elsewhere'];
+const HANDS: readonly Habit[] = ['runs back', 'shoots elsewhere'], FALLS: Habit = 'goes down', /** Six seconds. */ UP = 6 * 30;
 /** The first hit and the finish, which nobody may miss: the first and the last step in which something of the course starts or something blows up. Without such a step the second one, and the last but one, because the last is the look back. */
 export function turning(mission: Mission, act: string): Set<string> {
   const steps = (mission.acts?.find((a) => a.id === act)?.big?.steps ?? []).filter((s) => !s.onlyDrawn), hits = steps.filter((s) => s.actions?.some((a) => ('piece' in a && 'do' in a && a.do === 'start') || 'blast' in a || 'collapse' in a || 'sweep' in a));
@@ -69,10 +71,23 @@ function outOfReach(g: Session['game'], from: Vec3, to: { at: Vec3; radius: numb
   return !(s.props ?? []).some((q) => q.active && near(q.position)) && !ends.some(near) && !(course?.def.edges ?? []).length;
 }
 
+/** The first fall after which he never saw this part well. What he saw of it before he fell does not count. */
+export const unseen = <F extends { tick: number }>(falls: readonly F[], tries: readonly Seen[]) => falls.find((d) => { const then = tries.filter((x) => x.to > d.tick + 5); return then.length > 0 && then.every((x) => missed(x)); });
+
 /** Plays from the act of the big moment, and misbehaves whenever a new part of it begins. */
 export function watch(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed = 1, which?: string): Watched {
+  const once = watchFrom(mission, level, build, habit, seed, which);
+  if (!once.misses.some((m) => m.rule === 'moment never began')) return once;
+  // The lab puts players into the act somewhere. In the real game they come out of the act before, perhaps on a crane that sets them down in the middle of it.
+  const { acts = [] } = level().mission, at = acts.findIndex((a) => a.id === (which ?? placeOf(mission, level)));
+  if (at < 1 || !acts[at].big) return once;
+  const again = watchFrom(mission, level, build, habit, seed, acts[at].id, acts[at - 1].id);
+  return again.misses.some((m) => m.rule === 'moment never began') ? once : again;
+}
+/** `from`: the act to start in, if it is not the one with the moment. */
+function watchFrom(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed: number, which?: string, from?: string): Watched {
   const options = level(), act = which ?? placeOf(mission, level), own = bigActs(options.mission).includes(act), crew = habit === 'stays behind' ? 2 : 1;
-  const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act }) };
+  const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act: from ?? act }) };
   const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
   const known = new Set<string>();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;
@@ -81,7 +96,10 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
   // The second time begins at a step in the middle that may be missed, with another seed at another one. A moment without such a step is refused only once.
   const ids = own ? options.mission.acts!.find((a) => a.id === act)!.big!.steps.filter((x) => !x.onlyDrawn).map((x) => x.id) : [], sacred = own ? turning(options.mission, act) : new Set<string>();
   const middle = ids.slice(1, -1).filter((id) => !sacred.has(id)), second = middle.length ? middle[((middle.length >> 1) + seed - 1) % middle.length] : '';
-  let bout = -1;
+  // Falling is forgiven nowhere, so where there is nothing but first hit and finish between the ends it may be there.
+  const inner = middle.length ? middle : ids.slice(1, -1), later = new Set(inner.slice(((inner.length >> 1) + seed - 1) % (inner.length || 1)));
+  const falls: { tick: number; step: string; up: number }[] = [];
+  let bout = -1, over = false;
   /** From now on he does what his habit is, with the thing that matters at this place. */
   const defy = (at: Vec3) => {
     const p = s.players[0].position, to = Math.atan2(p[0] - at[0], p[2] - at[2]);
@@ -90,7 +108,7 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
   };
   let came = 0;
   session.do({ do: 'god', on: true });
-  while (session.tick < (own && began < 0 ? PATIENCE : LONGEST)) {
+  while (session.tick < (own && began < 0 && !from ? PATIENCE : LONGEST)) {
     const t = session.tick, sulks = bout >= 0 && t - bout < SULK && habit !== 'plays along';
     if (t % 15 === 0) trail.push([...s.players[0].position]);
     const frames = who.map((w, i): InputFrame => {
@@ -114,24 +132,35 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
     ({ snapshot: s, events } = session.step(frames, ...who.map((w) => w.look)));
     for (const e of events) if (e.type === 'brought') who[s.players.findIndex((p) => p.id === e.player)]?.brought(e.yaw);
     if (own && began < 0) { const wait = waitsFor(game); if (wait && s.players.some((p) => wait.inside(p.position))) came++; }
-    const matters = mattersNow(game), fresh = matters.filter((m) => !known.has(m.step));
+    // On the way there may be another moment. That one is watched by itself, and nobody refuses anything yet.
+    const early = !!from && began < 0 && actOf(s) !== act, matters = early ? [] : mattersNow(game), fresh = matters.filter((m) => !known.has(m.step));
     audience.after(session.tick, s, events, who.map((w) => w.look), matters, guideOf(game));
     // What the worst picture looked like can only be drawn now.
     for (const seen of audience.watching) if (seen.worst?.tick === session.tick) pictures.set(seen, drawing(world, s, seen.worst.eye, matters.filter((m) => m.step === seen.step), `${habit}, "${seen.step}": ${Math.round(seen.worst.sight.reached * 100)}% of the rays arrive, ${Math.round(seen.worst.sight.height * 100)}% of the height`));
     if (hands) {
       const lead = guideOf(game), defiant = bout >= 0 && session.tick - bout <= SULK + TURN;
-      if (own && lead && !bouts.length) defy(lead.at);
+      if (own && lead && !bouts.length && !early) defy(lead.at);
       for (const x of audience.watching) { const r = rest.get(x) ?? { ticks: 0, good: 0, was: 0 }; if (!defiant) { r.ticks++; r.good += x.good - r.was; } r.was = x.good; rest.set(x, r); }
     }
+    const fell = falls.at(-1), me = s.players[0];
+    if (fell && fell.up < 0 && session.tick > fell.tick && ((me.health > 0 && me.stance !== 'downed' && me.stance !== 'dead') || me.draggedBy !== undefined)) fell.up = session.tick;
     if (fresh.length) {
       for (const m of fresh) known.add(m.step);
       if (began < 0) session.do({ do: 'god', on: false });
       began = session.tick;
-      if (!hands || !bouts.length || (bouts.length === 1 && (own ? fresh.some((m) => m.step === second) : known.size > 2) && session.tick - bout > SULK)) defy(fresh[0].middle);
-      if (habit === 'goes down') session.do({ do: 'down', player: 0 });
+      if (habit === FALLS) {
+        const last = falls.at(-1);
+        if (!last || (falls.length === 1 && last.up >= 0 && session.tick - last.tick > UP && (own ? fresh.some((m) => later.has(m.step)) : known.size > 2))) {
+          defy(fresh[0].middle);
+          session.do({ do: 'down', player: 0 });
+          // Somebody who cannot be hurt just now has not fallen. The next step tries again.
+          if (g.players[0].health <= 0) falls.push({ tick: session.tick, step: fresh[0].step, up: -1 });
+        }
+      } else if (!hands || !bouts.length || (bouts.length === 1 && (own ? fresh.some((m) => m.step === second) : known.size > 2) && session.tick - bout > SULK)) defy(fresh[0].middle);
     }
     if (actOf(s) !== acts.at(-1)) acts.push(actOf(s));
     quiet = matters.length ? 0 : quiet + 1;
+    over ||= isComplete(events) || (began >= 0 && own && (actOf(s) !== act || bigStep(game) === 'over'));
     if (isComplete(events) || (began >= 0 && quiet > (own && (actOf(s) !== act || bigStep(game) === 'over') ? 3 : 45) * 30)) break;
   }
   const misses: Miss[] = [], add = (rule: Miss['rule'], what: string, step: string, player: number, tick: number, picture: string, at?: Vec3) => misses.push({ rule, what, step, player, tick, at: at ?? [...(s.players[player] ?? s.players[0]).position], act: own ? act : acts.filter(Boolean).at(-1) ?? '', picture });
@@ -144,16 +173,23 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
   for (const list of parts.values()) {
     // Whoever dies plays it again. What counts is whether he ever got to see it.
     const why = list.map((x) => ({ x, reason: missed(x) }));
-    if (why.some((w) => !w.reason)) continue;
-    const { x, reason } = why.reduce((a, b) => (b.x.good / b.x.ticks > a.x.good / a.x.ticks ? b : a));
+    const blind = unseen(falls, list);
+    if (why.some((w) => !w.reason) && !blind) continue;
+    const { x, reason } = (blind ? why.filter((w) => w.x.to > blind.tick + 5) : why).reduce((a, b) => (b.x.good / b.x.ticks > a.x.good / a.x.ticks ? b : a));
     // Missed because he would not look, and seen as soon as he did. Each refusal may cost one step, and both together never more than a third of the moment. Never the first hit, and never the finish.
     const r = rest.get(x), i = sacred.has(x.step) ? -1 : left.findIndex((b) => b <= x.to && b + SULK + TURN >= x.from);
     if (i >= 0 && r && (allowed.length + 1) * 3 <= parts.size && x.good / x.ticks <= 0.5 && (r.ticks < 15 || r.good / r.ticks > 0.5)) { left.splice(i, 1); allowed.push(x.step); continue; }
-    add('moment missed', `${habit}${x.player ? ', second player' : ''}: "${x.step}" ${reason}${list.length > 1 ? `, at best in ${list.length} tries` : ''}`, x.step, x.player, x.worst?.tick ?? x.to, pictures.get(x) ?? '', x.worst?.at);
+    add('moment missed', `${habit}${x.player ? ', second player' : ''}: ${blind ? `after the fall in "${blind.step}", ` : ''}"${x.step}" ${reason}${list.length > 1 ? `, at best in ${list.length} tries` : ''}`, x.step, x.player, x.worst?.tick ?? x.to, pictures.get(x) ?? '', x.worst?.at);
+  }
+  for (const [i, d] of falls.entries()) {
+    const long = ((d.up < 0 ? session.tick : d.up) - d.tick) / 30, what = `${habit} in "${d.step}"${falls.length > 1 ? ` (fall ${i + 1} of ${falls.length})` : ''}`;
+    if (d.up < 0 || d.up - d.tick > UP) add('moment missed', `${what}: ${d.up < 0 ? `not up again, nobody helps or carries him, for ${long.toFixed(1)} s until the end` : `up again only after ${long.toFixed(1)} s`}. ${UP / 30} s are allowed`, d.step, 0, d.tick + UP, '');
+    else if (own && !over) add('moment missed', `${what}: the moment did not go on to its end after it`, d.step, 0, session.tick, '');
   }
   // It has to move him or make him fight. Not in every part: the last look back is quiet on purpose. And only somebody who takes part can tell.
-  const busy = all.reduce((n, x) => n + x.busy, 0), long = all.reduce((n, x) => n + x.ticks, 0);
-  if (habit === 'plays along' && long && busy / long < 0.3) { const x = all[0]; add('moment missed', `${habit}: nothing asked this player to move or fight for ${Math.round((1 - busy / long) * 100)}% of the moment`, x.step, 0, x.to, pictures.get(x) ?? ''); }
+  const busy = all.reduce((n, x) => n + x.busy, 0), long = all.reduce((n, x) => n + x.ticks - x.calm, 0);
+  // Five seconds with a weapon in the hand are too little to say anything.
+  if (habit === 'plays along' && long > 150 && busy / long < 0.3) { const x = all[0]; add('moment missed', `${habit}: nothing asked this player to move or fight for ${Math.round((1 - busy / long) * 100)}% of the moment${all.some((o) => o.calm) ? ', not counting the time with weapons down' : ''}`, x.step, 0, x.to, pictures.get(x) ?? ''); }
   if (began < 0) {
     const played = `${habit}: ${Math.round(session.tick / 30)} s of play from "${act || 'the beginning'}"`, wait = own ? waitsFor(game) : null;
     if (!wait) add('moment never began', `${played}, and nothing ${own ? 'began' : 'moved'}`, '', 0, session.tick, '');

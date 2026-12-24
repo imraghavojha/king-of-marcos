@@ -1,14 +1,18 @@
 import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { mark } from '../06-home-court/host.ts';
-import { BENCH, furniture, room, yaw } from './places.ts';
+import { belt } from './ride.ts';
+import { mark, since } from '../06-home-court/host.ts';
+import { BENCH, furniture, room, yaw, GAP } from './places.ts';
 
 // The violet sign over the door, and the two benches. The sign is the building's own: the men on the roof have it on ropes
 // all evening. It leans, lies down on the roof, is dragged over the long table, and the roof was not made for that.
 type C = MissionContext;
 const from = room(0, 0), way = (x: number, depth: number, up: number): Vec3 => { const p = room(x, depth, up); return [p[0] - from[0], p[1] - from[1], p[2] - from[2]]; };
 const FOOT: Vec3 = room(0, -9.49, 3.37);
+/** Seconds between the last word at the table and the sign. Long enough for him to finish his sentence, for the men on the roof
+ * to shout, and for everybody down there to hear that they have to get up, before anything falls. */
+export const LEAD = 3.2;
 /** Seconds after the start. */
 export const T = { roof: 3.7, through: 6, hangs: 6.7, tears: 11.4, down: 12.1 };
 const keys: Key[] = [
@@ -23,6 +27,8 @@ const keys: Key[] = [
   // And the rest of it.
   { t: T.down, turn: [0.09, -1.93, 0.05], move: way(-1, 2.95, -1.75), ease: 'fall' },
 ];
+/** One place on the floor, from either side. */
+const gapLine = { id: 'gap', kind: 'squeeze' as const, speed: 1.2, shut: true, points: [room(1, -2.15), room(1.5, -3), GAP, room(2.1, -3), room(2.6, -2.15)] };
 export const course: CourseDef = {
   pieces: [
     {
@@ -39,11 +45,12 @@ export const course: CourseDef = {
     },
     // Only a frame to measure in: x across the hall, z towards the street.
     { id: 'board', at: from, yaw, keys: [], blocks: [{ at: [0, -3, 0], half: [0.1, 0.1, 0.1], look: 'none' }] },
+    belt.piece,
   ],
-  lines: ([['left', BENCH.left, -2.75], ['right', BENCH.right, -0.1]] as const).map(([id, x, out]) => ({
+  lines: [...([['left', BENCH.left, -2.75], ['right', BENCH.right, -0.1]] as const).map(([id, x, out]) => ({
     id: 'bench/' + id, kind: 'squeeze' as const, speed: 1.35,
     points: [room(id === 'left' ? x - 0.06 : -0.75, BENCH.from), room(x, -7.75), room(x, BENCH.to - 0.05), room(out, BENCH.to + (id === 'left' ? 0.65 : 0.35))],
-  })),
+  })), belt.line, gapLine],
 };
 
 /** What it does to the house: the roof over the table, and the thin walls of the washrooms, so that nothing stands between anybody and it. The same whether somebody sits under it or not. */
@@ -52,12 +59,12 @@ export function signTick(c: C) {
   if (!t) return;
   const at = (key: string, when: number, ...actions: Action[]) => { if (t >= when && mark(c, key)) for (const a of actions) c.act(a); };
   at('sign/lean', 0.05, { signal: 'sign/lean' });
-  at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 79, 80] });
+  at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 77, 78, 79, 80, 81] });
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
   // Those who came down with it sit where they landed. They have had enough of signs.
   at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'sit' }, { group: 'roofmen', pose: 'flee' });
   // The front doors go too: a man who runs at the edge of an open one does not get round it.
-  at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [77, 78, 81, 72, 73] });
+  at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [72, 73] });
 }
 /** Everybody jumps up: nobody sits on a bench any more, and there is none. */
 export function upend(c: C) {
@@ -68,5 +75,5 @@ export function upend(c: C) {
 }
 /** The sign starts to come, whoever is to blame. */
 export function letGo(c: C) {
-  if (mark(c, 'sign/start')) c.act({ piece: 'sign', do: 'start' });
+  if (since(c, 'truce/end') >= LEAD && mark(c, 'sign/start')) c.act({ piece: 'sign', do: 'start' });
 }

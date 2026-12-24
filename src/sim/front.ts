@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
+import { GONE, KNEE } from './body.ts';
 import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
 
@@ -224,7 +225,7 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
       d = c.distance[i],
       u = b.unit[i];
     if (d > FAR || d > cost + 12) break;
-    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time) continue;
+    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time || a.maimed[i] & (KNEE | GONE)) continue;
     if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i] || d > calledFrom(g, i)) continue;
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.

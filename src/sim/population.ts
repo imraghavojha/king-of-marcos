@@ -156,6 +156,8 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
   return q;
 }
 /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
+/** Metres from a player at which a group with a plan forms, seen or not. */
+const READY = 34;
 /** Ticks a group waits where it was sent to be first. */
 const PATIENCE = 1350;
 /** What a group is sent for. `stay`: they are there first and wait, looking away from this yaw. */
@@ -898,6 +900,11 @@ export function watch(g: Game) {
           q.alert = s.time + 1200;
         }
       if (q.awake) continue;
+    }
+    // Those with a plan need room for it. They get ready round the corner, before he stands in front of them.
+    if (check && q.hired && a.band[lead] && !full && away(g, v.x[lead], v.z[lead]) < READY) {
+      wake(g, q);
+      continue;
     }
     if (q.calm) continue;
     // One pair of eyes at a time, taking turns. Hunters know whom they are looking for.

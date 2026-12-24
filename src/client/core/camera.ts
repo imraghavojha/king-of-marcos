@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
+import { lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
@@ -35,6 +36,8 @@ export class ChaseCamera {
   private back = 2.4;
   private pace = 0;
   private low = 0;
+  /** Metres the lens hangs behind him, x and z. */
+  private trail = [0, 0];
   /** Siege engines are soldiers to the simulation, so rays through the world don't meet them. The game hands them over here. */
   army: SoldierView | null = null;
   /** 1 in the middle of a crowd. The lens then rises and looks over the heads, or the picture is full of other men's backs. */
@@ -58,6 +61,7 @@ export class ChaseCamera {
   /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
   guide: { at: Vec3; pull: number; wider: number; back: number } | null = null;
   private idle = 0;
+  private dip = 0;
   private lean = 0;
   private wider = 0;
   private further = 0;
@@ -114,11 +118,11 @@ export class ChaseCamera {
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
-    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? 1 : 0, player.aiming ? 10 : 8, dt);
+    this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 10 : 8, dt);
     this.side = ease(this.side, this.shoulder, 11, dt);
-    this.pace = ease(this.pace, !driving && speed > 6 ? 1 : 0, 5, dt);
+    this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
-    const low = !driving && player.stance === 'crouch';
+    const low = !driving && player.stance === 'crouch' && !player.under;
     this.height = ease(this.height, driving ? seat[1] : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
@@ -140,22 +144,26 @@ export class ChaseCamera {
     const pitch = this.pitch - this.tip + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
 
     const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
-    const pivot: Vec3 = [shown[0], this.floor + this.height, shown[2]];
+    // He sets off first and the lens after him; when he stops it comes up and settles. Aiming, it is on him to the millimetre.
+    const lag = driving || calm.matches ? 0 : 0.05; for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
+    const pivot: Vec3 = [shown[0] - this.trail[0] * (1 - z), this.floor + this.height, shown[2] - this.trail[1] * (1 - z)];
     const wantSide = driving ? 0 : (0.5 + 0.12 * z) * this.side, sign = Math.sign(wantSide) || 1;
     const room = solidRay(world, pivot, [right[0] * sign, 0, right[2] * sign], Math.abs(wantSide) + 0.2) - 0.2;
     let beside = Math.max(0, Math.min(Math.abs(wantSide), room));
     // Next to a window the ray goes through the opening, and the point beside the shoulder stands inside the wall.
     while (!driving && beside > 0 && world?.blocked(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside, 0.15, 0.2)) beside = Math.max(0, beside - 0.08);
     // Nor behind the boards of an engine.
-    while (!driving && beside > 0 && this.inEngine(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside)) beside = Math.max(0, beside - 0.08);
+    while (!driving && beside > 0 && !this.inEngine(...pivot) && this.inEngine(pivot[0] + right[0] * sign * beside, pivot[1], pivot[2] + right[2] * sign * beside)) beside = Math.max(0, beside - 0.08);
     const side = sign * beside;
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
-    const over = [pivot[0] + right[0] * side, pivot[1] + 0.1 * (1 - z), pivot[2] + right[2] * side] as Vec3, rise = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z);
+    const over = [pivot[0] + right[0] * side, pivot[1] - 0.06 * (1 - z), pivot[2] + right[2] * side] as Vec3, rise = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z);
     // Under a ceiling only as far as there is room.
     this.lift = rise < 0.01 ? 0 : Math.max(0, Math.min(ease(this.lift, rise, 8, dt), solidRay(world, over, [0, 1, 0], rise + 0.3) - 0.3));
     this.tip = Math.atan(this.lift / 7);
     const base: Vec3 = [over[0], over[1] + this.lift, over[2]];
-    const far = 2.35 + 1.25 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.38 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
+    // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
+    // From further away nobody sees the weight on his feet.
+    const far = 2.3 + 0.78 * this.open, want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace + this.further + 0.5 * this.crush) * (1 - z);
     const behind: Vec3 = [-look[0], -look[1], -look[2]];
     // Five rays stand in for the width of the lens, so walls never cut into the picture.
     let free = want;
@@ -171,11 +179,13 @@ export class ChaseCamera {
     // The blow drives the lens back too, as far as there is room.
     const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
+    // Under water with him, and out of it with him.
+    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
 
     camera.position.fromArray(this.position);
     camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    const fov = settings.fov * (1 + (scope - 1) * z) + 5 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
+    const fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   }
@@ -198,8 +208,16 @@ export class ChaseCamera {
   /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
   private beforeEngines(from: Vec3, d: Vec3, far: number) {
     if (!this.army?.engine) return far;
-    for (let t = 0; t < far; t += 0.15) if (this.inEngine(from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t)) return Math.max(0, t - 0.25);
-    return far;
+    // Whoever pushes against one is a hand's breadth inside it for a moment, until the host has put him back. That is not a
+    // wall behind his back: first out of it, and only then does it count.
+    let within = this.inEngine(...from);
+    for (let t = 0; t < far; t += 0.1) {
+      const hit = this.inEngine(from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t);
+      if (hit && !within) return Math.max(0, t - 0.25);
+      if (!hit) within = false;
+    }
+    // All the way through boards: really in there.
+    return within ? 0 : far;
   }
   private inEngine(px: number, py: number, pz: number) {
     const v = this.army;

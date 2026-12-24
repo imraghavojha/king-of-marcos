@@ -11,7 +11,7 @@ mkdir -p $copy/assets; [ -e $copy/assets/built ] || ln -s $root/assets/built $co
 mkdir -p $copy/tests/missions/b-footage
 # What is mine.
 for f in content/missions/04-new-year content/missions/03-dine-in src/client/stage/bowl tools/city/heroes/stadium; do mkdir -p $copy/$f; cp -R $root/$f/. $copy/$f/; done
-for f in src/client/stage/stand.ts src/client/stage/arena.ts src/client/stage/missions/04.ts; do cp $root/$f $copy/$f; done
+for f in src/client/stage/stand.ts src/client/stage/arena.ts src/client/stage/missions/04.ts src/client/stage/missions/04-life.ts src/client/stage/missions/04-road.ts src/client/core/camera.ts; do cp $root/$f $copy/$f; done
 cp $root/tests/missions/gladiator* $root/tests/missions/caught.test.ts $copy/tests/missions/
 grep -q cacheDir $copy/vite.config.ts || sed -i '' "s|export default defineConfig({|export default defineConfig({ cacheDir: '$copy/.vite',|" $copy/vite.config.ts
 # Seed 777 begins at the tower, in the copy only.

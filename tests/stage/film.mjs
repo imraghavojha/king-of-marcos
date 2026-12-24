@@ -10,11 +10,13 @@ const args = arguments_(), scene = args.scene ?? 'wake', fps = Number(args.fps ?
 const { open } = await import('../../tools/bench/page.mjs');
 /** tools/guard freezes a run while the battery is low. A picture waits for that instead of giving up after 30 s. */
 const FROZEN = 1_800_000;
-const STAND_IN = {
+const STAND_INS = {
   wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'mist', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
   // Under seven hundred metres of host: the overpass act of mission 1 without the drive that leads to it. The truck stands as it arrives there, and the player beside its door.
   title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2580.6, -25.5, -425.8], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2579.2, -25.5, -427], yaw: 2.47, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 210, 'van'), block([2480, -30.6, -418], 210, 'van'), block([2452, -30.3, -418], 210, 'van'), block([2425, -30, -418], 210, 'van'), block([2410, -29.8, -418], 200, 'main'), block([2396, -29.6, -418], 200, 'main'), block([2379, -29.2, -416], 200, 'main'), block([2362, -28.9, -414], 180, 'main'), block([2326, -28.4, -411], 120, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
-}[args.stage ?? scene];
+}, named = STAND_INS[args.stage ?? scene];
+// Whoever names another mission wants that one. Without this, a forgotten --scene films the bedroom of mission 1.
+const STAND_IN = named && args.mission && args.mission !== named.file ? undefined : named;
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
   performance.now = () => (on ? at : real());
@@ -25,7 +27,9 @@ const clock = () => {
     step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); return now.length; },
   };
 };
-const start = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
+/** Twenty people save files here. While one of them is half done no server starts, so this waits for a whole one, up to ten minutes. */
+const start = async () => { for (let i = 0; ; i++) try { return await begin(); } catch (error) { if (i > 39 || !/Build failed|SyntaxError|does not provide an export|Cannot find module/.test(String(error))) throw error; if (!i) console.log('A file is half saved, waiting for it'); await new Promise((r) => setTimeout(r, 15_000)); } };
+const begin = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
   await page.addInitScript(clock);
   // --patch '[["src/client/render/index.ts","old","new"]]': tries a change to somebody else's file in this browser only, as evidence for a request.
   const patches = args.patch ? JSON.parse(args.patch) : [];

@@ -1,8 +1,10 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
+import { CARS, GROUND, onCar, PIPE } from '../../../../content/missions/01-quiet-hours/dropped.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -13,6 +15,7 @@ export const quietHours: Score = (f) => {
   const act = f.id === 'complete' ? ACTS.length : ACTS.indexOf(f.id);
   const people = f.s.people ?? [],
     truck = f.s.vehicles[0];
+  life(f);
 
   // The neighbour films the horse and only looks up when the horn goes.
   const neighbour = people.find((p) => p.id === 'neighbour');
@@ -20,6 +23,16 @@ export const quietHours: Score = (f) => {
     f.notes = f.notes.filter((n) => n.key !== 'person:neighbour');
     f.actor('person:neighbour', 'neighbour', neighbour.position, 'film', face(neighbour.position, f.at('hedge')));
     f.light('neighbourPhone', f.at(neighbour.position, 0, 1.35), 9, 1.6, 0xbfd8ff);
+  }
+
+  // The parcel box by the north door. The light on it is green for as long as somebody upstairs keeps a hand on the buzzer.
+  if (act === 0) {
+    const open = f.active('box') || f.has('home/box');
+    f.put('buzzer', 'control', BUZZER, { yaw: 0.8 });
+    f.put('parcelBox', 'crate', f.at(BOX, 0, -0.9, 0), { yaw: 0.8 });
+    f.put('parcelLed', 'led', f.at(BOX, 0, -0.3, 0), { size: 0.5 });
+    f.light('parcelLight', f.at(BOX, 0, 0.1, 0), open ? 26 : 7, 3, open ? 0x58ff7a : 0xff4a32);
+    f.light('buzzerLight', BUZZER, open ? 9 : 4, 1.6, open ? 0x58ff7a : 0xffb060);
   }
 
   // The mechanic has his head under the hood until it runs.
@@ -91,9 +104,6 @@ export const quietHours: Score = (f) => {
       f.put('lotFire2', 'blaze', [3573.4, -32, -339], { size: 3 * burns });
       f.light('lotGlow2', [3576, -29.2, -341], 9000 * burns * flicker(6), 42, 0xff7a28, 170);
       if (!wing) {
-        // Somebody was about to drive off. The doors are open, the lights point across the way.
-        for (const [n, at] of ([[3605, -31.4, -351.4], [3605.6, -31.4, -353]] as Vec3[]).entries()) f.put('left/lens' + n, 'led', at, { size: 1.6, far: 170 });
-        f.light('leftBeams', [3600.5, -31, -352.4], 4200, 34, 0xfff0d2, 170);
         // The riders have torches. In this fog one sees the torch first and then the horse.
         const t = f.age('big/lot');
         RIDES.forEach(([after, line, from, to], n) => {
@@ -103,6 +113,53 @@ export const quietHours: Score = (f) => {
           f.put('ride/torch' + n, 'torchFire', court(far + way * 0.4, line + 0.7, 1.9), { far: 170 });
           f.light('ride/glow' + n, court(far + way * 0.6, line + 0.8, 2.3), 3400 * flicker(n * 3), 24, 0xff8a36, 170);
         });
+      }
+    }
+    // What people left behind, from the moment on in which nobody has time for it. Places in dropped.ts.
+    if (f.has('run/dressed') && act < 4) {
+      const blink = f.t * 1.4 % 1 < 0.5,
+        dead = Math.sin(f.t * 23) + Math.sin(f.t * 7.3) > -0.9;
+      // Hazard lights on all four corners, the lamps on, and nobody in it. It stands beside the way, so people run through its light.
+      for (const [n, [right, fore]] of ([[-0.75, 2.1], [0.75, 2.1], [-0.75, -2.1], [0.75, -2.1]] as const).entries()) if (blink) f.put('hazard/lens' + n, 'led', onCar('hazard', right, 0.72, fore), { size: 1.3, far: 170 });
+      f.light('hazard/a', onCar('hazard', 0, 0.8, 2.5), blink ? 70 : 0, 12, 0xffb03c, 170);
+      f.light('hazard/b', onCar('hazard', 0, 0.8, -2.5), blink ? 70 : 0, 12, 0xffb03c, 170);
+      f.light('hazard/beam', onCar('hazard', 0, 0.8, 4.4), 260, 20, 0xfff0d2, 170);
+      // The one in the post: one lamp left, steam from the radiator.
+      f.light('pole/beam', onCar('pole', 0.5, 0.8, 2.6), dead ? 120 : 20, 13, 0xe4ecff, 170);
+      f.put('pole/steam', 'steam', onCar('pole', 0, 0.9, 1.9), { size: 2.1, far: 110 });
+      f.light('pole/rear', onCar('pole', 0, 0.8, -2.5), 26, 7, 0xff2a16, 140);
+      // The stone lies where the driver sat.
+      f.put('stone/rock', 'rock', onCar('stone', -0.2, 1.62, 0.75), { size: 1.05, yaw: 0.7, roll: 0.4, far: 130 });
+      // Arrows: roofs, doors, a bonnet, a tyre. All of them came from the river.
+      for (const [n, [id, right, up, fore, pitch]] of ([['stone', 0.4, 1.95, -0.9, 0.35], ['stone', 0.7, 1.95, -1.6, 0.5], ['outB', -0.3, 1.95, -0.4, 0.3], ['outB', 0.5, 1.95, 0.3, 0.55], ['hazard', 0.96, 0.8, -0.5, 1.4], ['pole', -0.2, 1.45, -0.3, 0.4], ['pole', -0.94, 0.75, 0.6, 1.45], ['outA', 0.3, 1.1, 1.8, 0.45], ['far', 0.2, 1.45, -0.2, 0.35], ['far', -0.4, 1.45, 0.4, 0.5]] as const).entries())
+        f.put('left/arrow' + n, 'arrow', onCar(id, right, up, fore), { pitch, yaw: 2.2 + 0.23 * n, far: 60 });
+      // A banner nobody has picked up again, across the roof of the pickup.
+      f.put('left/banner', 'flag', onCar('outA', 0.9, 0.2, -1.9), { yaw: 0.9, roll: -0.62, pitch: 0.2, far: 120 });
+      // Phones still light up, and somebody is calling.
+      for (const [n, [x, z]] of ([[3587.3, -329.7], [3588.4, -347.5], [3583.1, -354.4]] as const).entries()) {
+        const calls = (f.t + n * 3.1) % 7 < 3.4;
+        f.put('left/phone' + n, 'junkPhone', [x, GROUND + 0.02, z], { yaw: n * 1.9, far: 45 });
+        f.light('left/screen' + n, [x, GROUND + 0.22, z], calls ? 3.2 : 0.5, 2.6, 0xbfd8ff, 60);
+      }
+      // Red over the way out, at both ends of the passage. The first hangs by one screw.
+      f.light('exit/in', court(LANE + 0.2, -1.05, 2.2), dead ? 30 : 4, 7, 0xff140a, 90);
+      f.light('exit/out', court(LANE, MOUTH + 0.1, 2.35), 30, 7, 0xff140a, 90);
+      // One cold lamp on a pole, behind the people who run, seen from whoever runs after them.
+      f.light('lot/pole', [3607.4, GROUND + 6.6, -356], 600, 27, 0xbfe4ff, 200);
+      // Somebody tries to start the pickup, and has been trying for a while.
+      const starter = people.find((p) => p.id === 'starter');
+      if (starter) {
+        f.notes = f.notes.filter((q) => q.key !== 'person:starter');
+        if (act < 3) f.actor('person:starter', 'resident', starter.position, f.t % 11 < 7 ? 'work' : 'bang', CARS.outA.yaw - Math.PI / 2, { ground: true, far: 90 });
+      }
+      // The main breaks where the wing has come down on it.
+      const water = f.age('big/quiet');
+      if (water > -1 && f.has('big/wing') && f.age('big/wing') > 7) {
+        for (let n = 0; n < 5; n++) {
+          const t = (f.t * 0.9 + n / 5) % 1;
+          f.put('pipe/' + n, 'spume', [PIPE[0] - 1.5 * t + 0.25 * Math.sin(n * 2.4), PIPE[1] + 0.3 + 11 * t - 12.5 * t * t, PIPE[2] - 1.1 * t], { size: 0.9 + 1.5 * t, far: 120 });
+        }
+        f.put('pipe/foot', 'spume', PIPE, { size: 1.5, far: 120 });
       }
     }
     // Battery lamps over the doors on the ways back from the clubhouse. Without them the last hundred metres are black.

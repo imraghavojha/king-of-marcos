@@ -25,6 +25,7 @@ import { Game, type Mission } from '../../src/sim/index.ts';
 import { appendStructures } from '../../src/sim/structures.ts';
 import { World } from '../../src/sim/world.ts';
 import { person } from '../../tools/lab/person.ts';
+import { spread } from '../../content/missions/07-high-water/basin.ts';
 import { Time } from './time.ts';
 
 export interface Line { /** There and back, in ms. */ ping: number; jitter: number; loss: number }
@@ -129,7 +130,7 @@ export class Evening {
     for (const [i, p] of game.s.players.entries()) {
       const was = this.before.get(p.id), f = this.friends.find((x) => x.net?.playerId === p.id && !x.busy);
       this.before.set(p.id, structuredClone(p));
-      if (!was || !f?.mirror || Math.abs(this.time.now - f.brought) < 1500 || was.vehicle !== null || p.vehicle !== null || was.stance === 'dead' || this.truths.get(this.room['tick'])!.events.some((e) => ((e.type === 'brought' || e.type === 'moved') && e.player === p.id) || (e.type === 'mission' && e.phase === 'restore'))) continue;
+      if (!was || !f?.mirror || Math.abs(this.time.now - f.brought) < 1500 || was.vehicle !== null || p.vehicle !== null || was.stance === 'dead' || inOtherHands(was) || inOtherHands(p) || this.truths.get(this.room['tick'])!.events.some((e) => ((e.type === 'brought' || e.type === 'moved') && e.player === p.id) || (e.type === 'mission' && e.phase === 'restore'))) continue;
       const { world } = f.level, state = world.course?.state;
       if (world.course && game.world.course) world.course.state = game.world.course.state;
       this.stepped++;
@@ -316,7 +317,7 @@ export class Friend {
       }
     });
     this.net.onStart((s) => {
-      if (s.mission === this.level.mission.id) { this.mirror.reset(s.broken); return; }
+      if (s.mission === this.level.mission.id) { this.mirror.reset(s.broken); this.brought = evening.time.now; return; }
       // The page loads again. It comes back as the same player.
       const { token } = this.net as unknown as { token: string };
       (this.net as unknown as { end(): void }).end();
@@ -332,6 +333,8 @@ export class Friend {
       if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
       this.level = { mission, cityIndex: null, ground: null, tiles: [], parked: null, cuts: [], world };
     } else this.level = await loadLevel(this.net.mission, assets);
+    // What the page of this mission does while it loads, in stage/film/scenes/high-water.ts.
+    if (this.net.mission === '07-high-water' && this.level.world.ground) spread(this.level.world.ground);
     this.ctx = { level: this.level, transport: this.net } as unknown as ClientContext;
     this.mirror = new Mirror(this.level);
     this.missions.push(this.net.mission);

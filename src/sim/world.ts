@@ -1,3 +1,4 @@
+import { manned } from '../shared/solid.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
@@ -339,7 +340,7 @@ export class World implements MovementWorld {
     if (this.boats)
       for (const v of this.boats) {
         const top = v.position[1] + vehicleHeight[v.kind];
-        if (v.held === undefined && !v.occupants.length && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
+        if (v.held === undefined && !manned(v) && top <= limit && top > h && withinVehicle(v, x, z, 0)) h = top;
       }
     return h;
   }
@@ -514,7 +515,7 @@ export class World implements MovementWorld {
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
-        if (v.held !== undefined || v.occupants.length || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
+        if (v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
         if (withinVehicle(v, x, z, r)) return true;
       }
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z),

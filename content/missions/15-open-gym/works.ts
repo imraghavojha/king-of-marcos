@@ -7,10 +7,7 @@ import { unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, LINE_YAW, line } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
-import { lines } from './lines.ts';
-import { ended } from '../../../src/sim/bosses/basis.ts';
-import { rider, type Country } from '../../../src/sim/bosses/rider.ts';
-import { inside } from '../../../src/sim/region.ts';
+import { shout, tell } from './words.ts';
 
 // The herd, the line of riders and the banner. All memory is in the saved counters.
 type C = MissionContext;
@@ -45,15 +42,17 @@ function breakGate(c: C, way: Way) {
       c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
     }
 }
+const DONE = [['saddles', 'saddles1'], ['winch', 'winch'], ['horn', 'hornGone']] as const;
 export const opened = (c: C) => WAYS.filter((w) => c.counters['open/' + w] !== undefined);
 export function gates(c: C) {
+  for (const [id, line] of DONE) if (c.used(id)) tell(c, line);
   for (const w of WAYS) if (c.used(PROP[w]) && mark(c, 'open/' + w)) { breakGate(c, w); c.act({ signal: 'gate/' + w }); }
 }
 
-// ---- The three jobs, in any order
-export const JOBS = ['saddles', 'winch', 'horn'] as const;
+// ---- The two jobs, in any order. The ramp in the pool is none: whoever has been there knows the best moment of the ride before it comes.
+export const JOBS = ['saddles', 'horn'] as const;
 export const left = (c: C) => JOBS.filter((id) => !c.used(id));
-const PLACE = { saddles: 'tack', winch: 'ramp', horn: 'ledge' } as const;
+const PLACE = { saddles: 'tack', horn: 'ledge' } as const;
 /** Where the nearest one is that is not done. */
 export const job = (c: C) => {
   const me = standing(c)[0]?.position ?? areas.middle.center, d = (id: (typeof JOBS)[number]) => flat(areas[PLACE[id]].center, me) + 2.5 * Math.abs(areas[PLACE[id]].center[1] - me[1]);
@@ -70,7 +69,16 @@ export function herd(c: C) {
   if (n['herd/hush'] === undefined) {
     if (!['stable', 'ready', 'stampede'].includes(c.id)) return;
     const near = standing(c).some((p) => flat(p.position, areas.middle.center) < 46);
-    if (!c.used('board') && !c.used('alarm') && !(near && c.noise > 55 && c.inside('courts'))) return;
+    const loud = near && c.noise > 55 && c.inside('courts');
+    if (!c.used('board') && !c.used('alarm')) {
+      if (!loud) return;
+      // While they get ready one shot is a warning: heads go up, a groom begs. The horses bear a dozen of them, and give at least eight seconds after the first.
+      if (c.id !== 'stampede') {
+        if (mark(c, 'herd/uneasy')) shout(c, 'uneasy');
+        n['herd/loud'] = (n['herd/loud'] ?? 0) + 1;
+        if (n['herd/loud'] < 12 || since(c, 'herd/uneasy') < 8) return;
+      }
+    }
     mark(c, 'herd/hush');
     c.act({ signal: 'herd/hush' });
     // Two seconds of raised heads, and then the floor. It gives the player back before the first horse can reach anybody.
@@ -78,7 +86,7 @@ export function herd(c: C) {
     // Nobody should miss this: the view leans towards the middle of the hall, unless he aims or moves the mouse.
     c.act({ gaze: { at: [areas.middle.center[0], 23, areas.middle.center[2]], pull: 0.8, wider: 7 } });
     if (c.used('board') || c.used('alarm')) c.act({ signal: 'board/horn' });
-    c.act(lines.hush);
+    shout(c, 'hush');
     return;
   }
   const hush = since(c, 'herd/hush');
@@ -88,7 +96,7 @@ export function herd(c: C) {
     n['herd/way'] = WAYS.indexOf(to);
     c.act({ signal: 'herd/go' });
     c.act({ signal: 'herd/' + to });
-    c.act(lines.go);
+    shout(c, 'go');
     for (const w of WAYS) c.act({ setProp: PROP[w], active: false });
     c.act({ setProp: 'board', active: false });
     c.act({ setProp: 'alarm', active: false });
@@ -148,7 +156,7 @@ export function charge(c: C) {
     if (!(standing(c).some((p) => flat(p.position, areas.centre.center) < 44) && nearest < 92) && c.alive('line') >= RIDERS[Math.min(3, c.players.length - 1)]) return;
     mark(c, 'line/horn');
     c.act({ signal: 'line/horn' });
-    c.act(lines.horn);
+    shout(c, 'horn');
     return;
   }
   // The trumpet, a breath, and then all of them.
@@ -169,6 +177,7 @@ export function banner(c: C) {
   if (fallen(c) || !c.used('rope')) return;
   mark(c, 'banner/down');
   c.act({ signal: 'banner/down' });
+  tell(c, 'down', 5);
   // The cloth hangs from the mast, and the mast from one rope.
   const w = host(c).world, [x, y, z] = areas.banner.center;
   for (const j of w.around(x, z, 1.2)) {
@@ -179,11 +188,6 @@ export function banner(c: C) {
   scatter(c, areas.banner.center, 95, 16);
   s.missiles.length = 0;
 }
-/** It is over: whoever is still after them gives up. */
-export function calm(c: C) {
-  scatter(c, areas.ridge.center, 120, 30);
-  host(c).s.missiles.length = 0;
-}
 export const gate = (w: Way): Action => ({ setProp: PROP[w], active: true });
 /** The last second. Nobody can hurt anybody any more: the near ones run, the others stand where they are and look. */
 export function peace(c: C, at: Vec3, near: number) {
@@ -193,15 +197,3 @@ export function peace(c: C, at: Vec3, near: number) {
   s.missiles.length = 0;
   s.acts.calmUntil = s.time + 3000;
 }
-
-// ---- Their captain, the Horse of Saint Orsola. The fight is src/sim/bosses/rider.ts.
-const COUNTRY: Country = {
-  at: [-1290, 21.96, -28], yaw: LINE_YAW, field: { center: [-1242, 21.9, 0], radius: 44 },
-  // In at the front, across the courts, out at the back. Measured for a horse, with every door as it stands.
-  through: [[-1105.5, 20.5, 35], [-1110.8, 21.1, 44], [-1114.5, 21.1, 51.2], [-1097.3, 21.1, 85.7], [-1073.5, 21.1, 112.5], [-1067.5, 21.1, 111.5], [-1057.8, 21.1, 101], [-1054, 21, 99], [-1051, 20.7, 101.7], [-1040.5, 20.4, 109.5]],
-  inside: (at) => inside(areas.gym, at[0], at[1], at[2]), kennel: areas.shed.center as Vec3, tag: 'orsola/horse',
-};
-export const captain = (c: C) => rider(c, COUNTRY);
-export const beaten = (c: C) => ended(c, 'rider') !== null;
-/** Nobody has to win it. After two minutes he has made his point, and sooner if he has already ridden them down twice. */
-export const enough = (c: C) => c.elapsed > (host(c).s.acts.retries > 1 ? 45 : host(c).s.acts.retries ? 80 : 130);

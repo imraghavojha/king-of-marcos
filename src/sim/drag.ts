@@ -90,7 +90,9 @@ export function haul(g: Game, p: PlayerState, k: Inventory) {
     d = Math.hypot(dx, dz);
   if (d > 2.6 || Math.abs(p.position[1] - at[1]) > 1.6) return letGo(g, p);
   // He is caught on something. So are you, until you go round it.
-  if (d > REACH - 0.1) {
+  // Unless he has only just caught up on several steps: his line was stuck, and the other one follows in a moment.
+  if (k.moves && k.moves.length > 1) k.late = g.s.time + 20;
+  if (d > REACH - 0.1 && !(k.late && g.s.time < k.late)) {
     const x = at[0] + (dx / d) * (REACH - 0.1),
       z = at[2] + (dz / d) * (REACH - 0.1);
     if (!g.world.blocked(x, p.position[1], z, 0.31, 1.29)) {
