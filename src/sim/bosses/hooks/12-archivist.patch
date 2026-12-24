@@ -1,17 +1,19 @@
 diff --git a/content/missions/12-quiet-floor/blind.ts b/content/missions/12-quiet-floor/blind.ts
-index c8d170e..930e300 100644
+index 642ecbd..e6c7d63 100644
 --- a/content/missions/12-quiet-floor/blind.ts
 +++ b/content/missions/12-quiet-floor/blind.ts
-@@ -1,97 +1,28 @@
-+import { archivist } from '../../../src/sim/bosses/archivist.ts';
+@@ -1,23 +1,22 @@
  import type { MissionContext } from '../../../src/sim/mission.ts';
- import type { Vec3 } from '../../../src/shared/types.ts';
+-import type { Vec3 } from '../../../src/shared/types.ts';
 -import { hurt as harm } from '../../../src/sim/combat.ts';
 -import { anim } from '../../../src/sim/state.ts';
++import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
++import { archivist, type Library } from '../../../src/sim/bosses/archivist.ts';
++import { ended, phaseOf } from '../../../src/sim/bosses/basis.ts';
  import { host, mark, since } from '../06-home-court/host.ts';
- import { areas, BLIND_WAY } from './places.ts';
--import { alarmed, own, ring, slot, sounds, step, wayTo } from './ears.ts';
-+import { alarmed, ring } from './ears.ts';
+ import { areas, BLIND_WAY, NOVICES } from './places.ts';
+-import { alarmed, lampUp, own, ring, sees, slot, sounds, step, wayTo } from './ears.ts';
++import { alarmed, lampUp, own, ring, sees, slot } from './ears.ts';
  import { lines } from './lines.ts';
  
 -// The Archivist. He has read every book here and can no longer see one. He walks, he drags a chain, and he listens.
@@ -21,14 +23,41 @@ index c8d170e..930e300 100644
 -const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 -const WAIT = 0, WALK = 1, HUNT = 2, STRIKE = 3;
 +const near = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-+const LIBRARY = { floor: FLOOR, way: BLIND_WAY, book: [-406, FLOOR, 52] as Vec3, desk: areas.oak.center };
-+/** What the player's friends say about it, and the signals that sound and light already know. */
-+const OLD: Record<string, string> = { 'archivist/chain': 'blind/chain', 'archivist/hears/somebody': 'blind/hears', 'archivist/hears/thing': 'blind/hears', 'archivist/tell/staff': 'blind/lifts', 'archivist/blow/staff': 'blind/strikes', 'archivist/fooled': 'blind/loses', 'archivist/misses': 'blind/loses', 'archivist/end/dead': 'blind/dead' };
  
+ /** They turn their heads slowly from one side to the other. A lamp that is held up they see from one end of the floor to the other, and ring for him. */
+-function novices(c: C): Vec3 | undefined {
++function novices(c: C): PlayerState | undefined {
+   const g = host(c), a = g.s.army, v = a.view, { counters } = c;
+   if (mark(c, 'novices')) NOVICES.forEach(({ at, yaw }, k) => c.act({ spawn: { unit: 'surgeon', at, group: 'novice/' + k, pose: 'guard', yaw, fixed: true, contingent: 'lantern' } }));
+-  let shown: Vec3 | undefined;
++  let shown: PlayerState | undefined;
+   NOVICES.forEach(({ yaw }, k) => {
+     const i = slot(c, 'novice/' + k);
+     if (i < 0 || !(a.hp[i] > 0)) return;
+@@ -31,95 +30,34 @@ function novices(c: C): Vec3 | undefined {
+         counters[at] = c.tick;
+         c.act({ signal: 'novice/rings' });
+         if (mark(c, 'said/light')) c.act(lines.lamp);
+-        shown = [...p.position];
++        shown = p;
+       }
+     }
+   });
+   return shown;
+ }
++const LIBRARY: Library = {
++  floor: FLOOR, way: BLIND_WAY, book: [-406, FLOOR, 52], desk: areas.oak.center,
++  // Between the shelves, with a way out on two sides. Hurt, he goes to one that nobody can see.
++  nooks: ([[-387, 71], [-422, 68], [-405, 37], [-400, 71], [-410, 72], [-402, 52], [-413, 54], [-416, 21], [-409, 2], [-398, 81]] as const).map(([x, z]): Vec3 => [x, FLOOR, z]),
++  told: novices,
++};
++/** What the player's friends say about it, and the signals that sound and light already know. */
++const OLD: Record<string, string> = { 'archivist/chain': 'blind/cane', 'archivist/hears/somebody': 'blind/hears', 'archivist/hears/thing': 'blind/hears', 'archivist/tell/staff': 'blind/lifts', 'archivist/blow/staff': 'blind/strikes', 'archivist/fooled': 'blind/loses', 'archivist/misses': 'blind/loses', 'archivist/end/dead': 'blind/dead' };
++
  export function blind(c: C) {
 -  const g = host(c), a = g.s.army, v = a.view, { counters } = c;
 -  if (mark(c, 'blind')) c.act({ spawn: { unit: 'boss', boss: 'archivist', at: BLIND_WAY[0], group: 'blind', pose: 'guard', passive: true, yaw: 0, contingent: 'lantern' } });
--  const i = slot(c, 'blind');
+-  const shown = novices(c), i = slot(c, 'blind');
 -  if (i < 0) return;
 -  if (!(a.hp[i] > 0)) {
 -    if (mark(c, 'blind/dead')) c.act({ signal: 'blind/dead' });
@@ -61,6 +90,14 @@ index c8d170e..930e300 100644
 -    if (state !== HUNT) c.act({ signal: 'blind/hears' });
 -    set(HUNT, heard.at);
 -  }
+-  if (shown && state !== STRIKE) set(HUNT, shown);
+-  // Close enough to hear your heart. That is all the warning there is.
++  const him = c.boss('archivist'), i = him ? g.s.army.view.id.indexOf(him.id) : -1, v = g.s.army.view;
++  if (i < 0 || ended(c, 'archivist')) return;
++  const at: Vec3 = [v.x[i], v.y[i], v.z[i]];
++  if (up.some((p) => near(p.position, at) < 9 && !g.world.covered(at[0], at[1] + 1.4, at[2], p.position[0], p.position[1] + 1.4, p.position[2])) && mark(c, 'said/blind')) c.act(lines.blind);
++  // Close enough to hear your heart.
+   if (c.tick % 75 === 0 && up.some((p) => near(p.position, at) < 6)) c.act({ signal: 'blind/near' });
 -  // Within arm's length, and it moved.
 -  const close = up.find((p) => near(p.position, at) < 2.3);
 -  if (close && state !== STRIKE) {
@@ -102,19 +139,18 @@ index c8d170e..930e300 100644
 -  // His round. It leads past everybody sooner or later.
 -  if (counters['blind/d'] === undefined) set(WALK);
 -  const n = (counters['blind/n'] ??= 1), d = (counters['blind/d'] += 1.05 / 30);
--  if (c.tick % 40 === 0) c.act({ signal: 'blind/chain' });
+-  // An iron-shod stick, left, right.
+-  if (c.tick % 26 === 0) c.act({ signal: 'blind/cane' });
 -  if (step(c, i, wayTo(c, from, BLIND_WAY[n % BLIND_WAY.length]), d, false)) {
 -    counters['blind/n'] = n + 1;
 -    set(WALK);
 -  }
-+  const him = c.boss('archivist'), i = him ? g.s.army.view.id.indexOf(him.id) : -1, v = g.s.army.view;
-+  if (i >= 0 && up.some((p) => near(p.position, [v.x[i], 0, v.z[i]]) < 9 && !g.world.covered(v.x[i], v.y[i] + 1.4, v.z[i], p.position[0], p.position[1] + 1.4, p.position[2])) && mark(c, 'said/blind')) c.act(lines.blind);
-+  if (g.events.some((e) => e.type === 'mission' && e.phase === 'archivist/tell/staff') && c.counters['boss/archivist/phase'] === 0 && mark(c, 'said/still')) c.act(lines.still);
++  if (phaseOf(c, 'archivist') === 0 && g.events.some((e) => e.type === 'mission' && e.phase === 'archivist/tell/staff') && mark(c, 'said/still')) c.act(lines.still);
  }
  
- /** The lit floor. They do not fight for it. */
+ /** The lit floor. They do not fight for it, and they do not call for help against somebody who has hurt nobody and came with his lamp covered. */
 diff --git a/tests/missions/quiet-floor.test.ts b/tests/missions/quiet-floor.test.ts
-index f36327c..54f4d12 100644
+index 6565a1f..4a36337 100644
 --- a/tests/missions/quiet-floor.test.ts
 +++ b/tests/missions/quiet-floor.test.ts
 @@ -70,18 +70,13 @@ test('after the bell the candles go out, and come back when nobody has seen anyb
