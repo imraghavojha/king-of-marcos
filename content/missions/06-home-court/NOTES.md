@@ -6,7 +6,7 @@ Five acts, one building. The acts are in `index.ts`, what the eight people do in
 |---|---|---|
 | doors | Get inside | somebody is in the hall |
 | pens | Open four pens | all four are open |
-| board | Drop the scoreboard | the big moment is over. The door holds 75 s, then they trickle in; the way up stays open for ever |
+| board | Drop the scoreboard | the big moment is over. The door holds 75 s, then groups come in; the way up stays open for ever |
 | dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
 | star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
@@ -23,8 +23,9 @@ Five acts, one building. The acts are in `index.ts`, what the eight people do in
 **With two, three, four.** Other doors at the same time and other men (climbers and penitents from two on, a shield wall with a crossbow from three, hookmen from four), three more men round the house for each of them after a shot, two more at each pen. Never more health, nothing needs two hands at once. What falls to them by itself: one at the breaker, one at the motor of the stands, one who listens, one near the table.
 
 ## The big moment
-The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, and eighty men run in below. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.
+The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.
 
+- Whoever jumps down onto the court while it swings is fetched as soon as it leaves (`under`): the board would hide its own end from him.
 - Whoever is not there after 7 s is brought. Whoever stands at an outer end of the bridge slides in: both ends tip.
 - What matters is always under or in front of them, and big. Lost players come back after 2 s with others, after 6 s alone.
 - Rails over the head on the bridge and on the board. A player who backs away from what is under him would climb out otherwise.
@@ -40,11 +41,15 @@ The bridge under the roof, 11 m over the court. They let the board down, the bra
 ## Differences from PLAN.md
 - The board cannot be dropped in the first act. It is the big moment, and a player who used it up alone would take it from the others.
 - No roof hatch, no hot water: the hall that stands there has neither. In their place a fourth door, in the north.
-- The door can hold for ever as far as the mission is concerned. It does not break the act, it only brings men until somebody goes up.
+- The door does not end the act. It only brings men, and it never becomes a treadmill: the next group comes when the last one is nearly beaten and 18 s (from the fifth on 30 s) have passed, for the first minute not while somebody is near the steps, and never the same plan twice running. In both stands lie ammunition and a bandage for as long as it takes.
 - The student in the dark is new. It is the way to be faster than the clock without leaving one's place.
 - Nobody sits in the free-throw circle in the film. The pens stand on both sides of it, so the camera sits there and they sit behind the bars.
 
 ## What to look out for
+- Something to pick up in the stand must lie on the step and not on the slope of the plan: a hand's breadth lower and `reachable` finds a wall in between. `bag` in `people.ts` does that, and puts nothing where something still lies. The nurse's bags could not be taken before, by anybody.
+- When the board hits, whoever is left in the hall runs. One who had given up and knelt at the door for thirteen seconds was enough to spoil the quiet: people shoot at him and do not look.
+- After the horn everybody in the hall lowers his weapon and goes, whoever sent him, not only the groups of the dark.
+- `phone: false`: the friend who rings whoever plays alone talks about birds, and in the dark one listens for doors.
 - The hall has slits of five centimetres beside both aisles, hollow ground under the east half and open landings. `board.ts` closes them (`strips`, `joint`, `foundation`, `galleries`). If the building is made anew, run `home-court.test.ts` first.
 - The shutters at the ends of the bridge wait until nobody stands under them: one that comes down on a player pushes him out over the rail.
 - No wave of the dark before 45 s may hang on the lobby: that door is locked in every game.

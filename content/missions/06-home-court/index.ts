@@ -29,6 +29,8 @@ export default {
   id: '06-home-court',
   day: 4,
   contingent: 'pilgrims',
+  // In the dark one listens for the doors. Nobody rings.
+  phone: false,
   start,
   yaw: Math.PI / 2,
   areas,

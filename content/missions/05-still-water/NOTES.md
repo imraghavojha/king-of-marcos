@@ -35,6 +35,7 @@ In `flood` the lab counts the water, which is the whole room, and the view is le
 - The key hangs in the ballroom. In the plan one could take the boat at once and never see the hall, and so miss the big moment.
 - No terrace, no boat house: the hall that stands there has neither.
 - The four boats that leave for the shore after a shot are boats of the lake, and are missing there later, as planned.
+- `phone: false`: nobody rings in a mission in which noise calls something.
 
 ## Not known
 Bots show that it works and that nobody can lose the moment. They do not show whether it is frightening, whether a minute of fog is long or boring, or whether anybody grasps by himself that noise now calls something else.

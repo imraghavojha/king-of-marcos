@@ -95,6 +95,9 @@ export function flood(c: C) {
   }
   const f = since(c, 'flood');
   for (let k = 0; k < 5; k++) if (f > 0.4 + k * 1.1 && f < 14 && mark(c, 'flood/' + k)) c.act({ herd: 'flood' + k, way: [areas.dock.center, court(-20, 0, 0.4), court(-11, 0, 0.4), court([-1, -5, -3, -8, -6][k], 0, [-4, 6, -9, 1, 10][k])], pace: 4.6, width: 1.6 });
+  // Through the tunnel they spread out. Then they stop, and look at what hangs over them.
+  for (let k = 0; k < 5; k++) if (f > 5.6 + k * 1.1 && t < T.runs - 6 && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court([1, -4, -2, -8, -6][k], 0, [0, 4.5, -5, 3.5, 8.5][k])], pace: 3, width: 5 });
+  if (t > T.runs - 5 && t < T.hits && mark(c, 'flood/look')) for (let k = 0; k < 5; k++) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'guard' }); }
   // The door is shut. Those in front of it run, those behind it stand in the yard and look at four tons of steel.
   if (t > T.hits && mark(c, 'flood/shut')) {
     for (let k = 0; k < 5; k++) c.act({ herd: 'flood' + k, way: null });

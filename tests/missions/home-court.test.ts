@@ -167,6 +167,15 @@ test('eighty men come in under it, and it is the last thing they do', () => {
   run(g, 8, { at: UP });
   assert.equal(men().length, 0);
 });
+test('whoever jumps down while it swings is fetched before it goes in, and it goes in without anybody missing it', () => {
+  const g = from('board');
+  drop(g, 'runs');
+  run(g, 0.3);
+  g.s.players[0].position = court(-4.7, 0, 0.4);
+  const events = run(g, 4.5, { until: (e) => e.some((x) => x.type === 'brought') });
+  assert.ok(events.some((e) => e.type === 'brought'), 'he stands on the court and it goes without him');
+  assert.ok(inHall(g.s.players[0].position)[1] > 2.5);
+});
 test('whoever is somewhere else when it begins is brought, and an outer end of the bridge is no hiding place', () => {
   const g = from('board', 2), events = drop(g, 'brake', [BRIDGE, areas.lockers.center]);
   assert.ok(events.some((e) => e.type === 'brought' && e.player === 1));
