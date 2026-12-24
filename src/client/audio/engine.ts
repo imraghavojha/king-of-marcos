@@ -4,6 +4,7 @@ import { settings } from '../core/settings.ts';
 import { Bank } from './bank.ts';
 import { Garage, Players } from './body.ts';
 import { Core, OP } from './core.ts';
+import { Cover } from './cover.ts';
 import { Cues } from './cues.ts';
 import { Fight } from './fight.ts';
 import { Film } from './film.ts';
@@ -43,7 +44,7 @@ export class Scene {
   readonly space = new Space();
   mixer!: Mixer; music!: Music; reverb!: Reverb; core!: Core; out!: AudioNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
-  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this); readonly tide = new Tide(this); readonly picture = new Pictures(this); readonly calls = new Calls(this); readonly tells = new Tells(this); readonly siege = new Siege(this);
+  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly cover = new Cover(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this); readonly tide = new Tide(this); readonly picture = new Pictures(this); readonly calls = new Calls(this); readonly tells = new Tells(this); readonly siege = new Siege(this);
   mission = '';
   /** The library mission starts with a silencer on the pistol. */
   quietGuns = false;
@@ -125,7 +126,7 @@ export class Scene {
         else if (goals?.some((o) => o.id === e.phase)) this.music.won(false);
         else if (e.phase.startsWith('director/')) this.music.mood = e.phase.slice(9);
         else if (this.calls.signal(e.phase, e.at) || this.film.signal(e.phase)) continue;
-        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
+        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at); this.cover.signal(e.phase); this.picture.signal(e.phase, e.at); this.siege.signal(e.phase); }
       }
     }
     // What is drawn now is heard now. The rest of the frame can take a while.
@@ -154,6 +155,7 @@ export class Scene {
     this.picture.update();
     this.around.update(dt);
     this.cues.update();
+    this.cover.update();
     this.film.update();
     this.siege.update();
     this.calls.update();
@@ -198,5 +200,5 @@ export class Scene {
     trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = trim.line = curve(s.voices);
   }
 
-  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.calls.reset(); this.tells.reset(); this.siege.reset(); this.music.reset(); }
+  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.cover.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.calls.reset(); this.tells.reset(); this.siege.reset(); this.music.reset(); }
 }
