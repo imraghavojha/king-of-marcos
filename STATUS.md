@@ -1,5 +1,5 @@
-state: ready
-step: length and shape, all three parts: before supper and after it, room round the big moment, life in the new places
+state: working
+step: gestures from your patch are in; now behind the supper: a new act `call` after the car wash (she follows the wrong light, they have to make another one)
 ## Take over
 - `content/missions/03-dine-in/` (new: `kitchen.ts`, `boy.ts`, `keys.ts`, `lane.ts`, `ride.ts`)
 - `src/client/stage/missions/03.ts`
