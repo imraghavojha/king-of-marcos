@@ -267,6 +267,42 @@ test('saved and restored while they hang over the edge', () => {
   follow(g, 20, () => ended(g));
   assert.ok(ended(g), c.big);
 });
+test('out on the span with their eyes somewhere else, it begins all the same', () => {
+  const g = start(2, 'out'), c = g.runtime;
+  c.act({ director: false });
+  stand(g, [2618, TOP, Z]);
+  hold(g, 6, 0, () => c.big !== '');
+  assert.equal(c.big, 'gives');
+});
+test('spikes on every road out of town stop a truck, and it still drives back', () => {
+  const g = start(1, 'line'), v = g.runtime.vehicle('truck')!;
+  g.runtime.act({ director: false });
+  if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
+  const go = (seconds: number, moveY: number, yaw = v.yaw) => { for (let i = 0; i < seconds * 30; i++) { v.health = 500; g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); } };
+  hold(g, 0.1);
+  v.position = [2866, g.world.groundHeight(2866, -690, -28), -690]; v.yaw = -Math.PI / 2; v.speed = 10;
+  go(8, 1);
+  assert.ok(v.position[0] > 2869 && v.position[0] < 2882, `it stops at ${v.position[0].toFixed(0)}`);
+  const at = v.position[0];
+  go(6, -1);
+  assert.ok(v.position[0] < at - 5, `and comes back to ${v.position[0].toFixed(0)}`);
+});
+test('after it is over, whoever hangs on the broken edge and does not get up is helped up', () => {
+  const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
+  hold(g, 1);
+  drive(g);
+  follow(g, 90, () => act(g) === 'motel');
+  hold(g, 1);
+  // Out here nobody of theirs is lying at the edge with an arm out.
+  p.position = [LIP - 0.3, TOP - 2, Z - 3.1]; p.velocity = [0, 0, 0]; p.stance = 'mantle';
+  p.stunt = { kind: 'hang', on: 2, u: 1, t: 0, n: 0, face: EAST };
+  const holds = () => g.s.players[0].stunt?.kind;
+  hold(g, 3);
+  assert.equal(holds(), 'hang', 'three seconds are his own');
+  hold(g, 4);
+  assert.ok(!holds(), `still ${holds()}`);
+  assert.ok(g.s.players[0].position[1] > TOP - 0.5 && g.s.players[0].position[0] > LIP, 'and he is up');
+});
 test('whoever ends up on foot under the new bridge walks up the workmen’s stair', () => {
   const g = start(4, 'out'), c = g.runtime;
   c.act({ director: false });

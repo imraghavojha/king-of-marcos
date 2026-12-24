@@ -39,8 +39,8 @@ const flight = (n: number): Block[] => {
   return [
     ...Array.from({ length: RISERS - 1 }, (_, k) => board([x, y(k + 1) - 0.04, from + way * deep * (k + 0.5)], [HALF, 0.04, deep / 2])),
     board([middle + (last ? 0.03 : 0), top - 0.06, end], [last ? 1.53 : 1.5, 0.06, LANDING / 2]),
-    // A rail on the open side of every flight, round every landing, and across the hole beside the last one.
-    rail([x + (away ? 1 : -1) * (HALF + 0.02), (y(0) + top) / 2 + 0.75, (STAIR[0] + STAIR[1]) / 2], [0.03, 0.55, long / 2 / Math.cos(tilt)], tilt),
+    // A rail on the open side of the outer flights, round every landing, and across the hole beside the last one.
+    ...(away ? [] : [rail([x - HALF - 0.02, (y(0) + top) / 2 + 0.75, (STAIR[0] + STAIR[1]) / 2], [0.03, 0.55, long / 2 / Math.cos(tilt)], tilt)]),
     rail([middle, top + 0.5, end - (away ? 1 : -1) * (LANDING / 2 - 0.04)], [1.45, 0.5, 0.03]), rail([out, top + 0.5, end], [0.03, 0.5, LANDING / 2]),
     ...(last ? [rail([LANES[0], top + 0.5, STAIR[1]], [HALF, 0.5, 0.03])] : []),
   ];
@@ -50,6 +50,8 @@ const stairs: Piece = {
   blocks: [
     ...Array.from({ length: FLIGHTS }, (_, n) => flight(n)).flat(),
     // Boards between the flights, all the way up: nobody jumps over a rail into the well.
+    // And toward the ramp, where there is no room to stand between the two.
+    board([-4.65, -(TOP - GROUND) / 2 - 0.45, (STAIR[0] + STAIR[1]) / 2], [0.045, (TOP - GROUND) / 2 - 0.4, (STAIR[1] - STAIR[0]) / 2 + LANDING]),
     board([(LANES[0] + LANES[1]) / 2, -(TOP - GROUND) / 2 + 0.6, (STAIR[0] + STAIR[1]) / 2], [0.04, (TOP - GROUND) / 2 + 0.6, (STAIR[1] - STAIR[0]) / 2 - 0.05]),
     ...[STAIR[0] - LANDING, STAIR[1] + LANDING].flatMap((z) => [-7.68, -4.7].map((x) => rail([x, -(TOP - GROUND) / 2 - 0.1, z], [0.05, (TOP - GROUND) / 2 - 0.1, 0.05]))),
   ],

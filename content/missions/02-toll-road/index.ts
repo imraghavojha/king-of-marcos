@@ -86,6 +86,13 @@ const gateBeacon = (c: C) => {
   if (c.counters.towing !== undefined) return 'gate';
   return c.prop('hook')?.active || c.players.some((p) => p.vehicle !== null) ? 'hook' : 'windlass';
 };
+/** Down the middle of the interstate, fifty metres at a time: at its sides stand dead cars, and a marker far ahead leads right into them. */
+const lanes = (c: C): Vec3 | string => {
+  const p = c.players.find((q) => q.health > 0)?.position;
+  if (!p || p[1] < -30) return 'toll';
+  const x = p[0] - 2575.7, z = p[2] + 424, side = 0.786 * x + 0.619 * z, next = Math.floor((along(p) - 22) / 50) * 50;
+  return next < 50 || Math.abs(side) > 13 ? 'toll' : deck(0, next, -25.5 - Math.max(0, next - 40) * 0.0098);
+};
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
 const stretch = (c: C): Vec3 | null => {
   const who = c.players.find((q) => q.health > 0), p = who?.position;
@@ -208,7 +215,7 @@ export default {
       id: 'line',
       goal: 'Past the bridge',
       region: everywhere,
-      beacon: 'toll',
+      beacon: lanes,
       // The first seconds belong to the picture. Whoever drives, shoots or is seen ends them.
       quiet: true,
       arrive: [cue('film/hazard')],
@@ -331,6 +338,7 @@ export default {
         alive('volley', (c) => (!c.big || c.big === 'gives' ? exit(c) : ['climb', 'slips', 'hand'].includes(c.big) && across(c))),
         alive('foot', (c) => { if (c.near('foot', 9)) mark(c, 'ramp/foot'); }),
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
+        { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
         { id: 'keys', gap: 4, when: (c) => !riding(c) && !c.big && c.elapsed > 8 && freed(c), actions: [lines.keys] },
         { id: 'works', when: (c) => c.elapsed > 9 && !c.big && !!c.near('corner', 70), actions: [builders('store')] },
         { id: 'flank', when: (c) => c.elapsed > 26 && !c.big && c.players.length > 1, actions: [wall(5, 2, 'eastMouth', true)] },

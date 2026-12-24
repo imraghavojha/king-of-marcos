@@ -101,10 +101,19 @@ function standing(c: C): Vec3 | null {
 }
 /** The men know what they have built it with. As soon as somebody is out on the new span, whoever is up there backs off it, and it is quiet when it cracks. */
 export function shy(c: C) {
-  if (c.big || !c.players.some((p) => p.health > 0 && onSpan(p.position) && p.position[1] > TOP - 1)) return;
-  const a = host(c).s.army, v = a.view;
+  if (c.big || c.id !== 'out') return;
+  const near = c.players.filter((p) => p.health > 0 && p.position[1] > TOP - 4 && Math.abs(p.position[2] - Z) < 6 && p.position[0] > PIER_AT - 4);
+  if (!near.length) return;
+  const a = host(c).s.army, v = a.view, out = near.some((p) => onSpan(p.position)), up: number[] = [];
   for (let i = 0; i < v.count; i++)
-    if (a.hp[i] > 0 && !v.pose[i] && v.y[i] > TOP - 6 && v.x[i] > PIER_AT - 16 && v.x[i] < LIP + 50 && Math.abs(v.z[i] - Z) < 5.4) a.panic[i] = Math.max(a.panic[i], 60);
+    if (a.hp[i] > 0 && !v.pose[i] && v.y[i] > TOP - 6 && v.x[i] > PIER_AT - 16 && v.x[i] < LIP + 50 && Math.abs(v.z[i] - Z) < 5.4) up.push(i);
+  // Somebody of theirs who knows says so, while whoever comes up the ramp is still on the way.
+  if (up.length && near.some((p) => p.position[0] < LIP + 26) && mark(c, 'said/part')) c.act(lines.part);
+  // All of them out there, and nobody looks west. It does not wait for that for ever.
+  const g = host(c), waits = g.s.acts.big, there = c.players.filter((p) => p.health > 0).every((p) => onSpan(p.position) && p.position[1] > TOP - 1);
+  c.counters['span/all'] = there ? (c.counters['span/all'] ?? 0) + 1 : 0;
+  if (waits && waits.since && c.counters['span/all'] > 120) waits.since = Math.min(waits.since, g.s.time - 360);
+  if (out) for (const i of up) a.panic[i] = Math.max(a.panic[i], 60);
 }
 /** The truck on the span: the one somebody drove there. If they came on foot, the motel's own comes up behind them. */
 function caught(c: C) {
@@ -208,5 +217,15 @@ export function moment(c: C) {
 }
 /** Afterwards they go home on foot like everybody else. */
 export function afterwards(c: C) {
+  // Whoever jumps off the broken edge and catches it climbs up again by himself. If he does not, somebody takes his hand.
+  for (const p of c.players) {
+    const key = 'lip/' + p.id, s = p.stunt;
+    if (!s || !['hang', 'held', 'leap'].includes(s.kind) || p.position[0] > LIP + 1 || Math.abs(p.position[2] - Z) > 6) { if (!s) delete c.counters[key]; continue; }
+    c.counters[key] ??= c.tick;
+    if (since(c, key) < 4) continue;
+    if (s.kind === 'leap') reach(c, p, local(c, p.position)[0]);
+    p.stunt = { ...p.stunt!, kind: 'pull', t: 0, n: 18 };
+    delete c.counters[key];
+  }
   if (mark(c, 'deck/home')) for (const id of ['walt', 'teo']) if (c.person(id)) c.act({ person: id, to: 'court', pace: 'run' });
 }

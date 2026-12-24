@@ -32,16 +32,18 @@ export function tough(c: C) {
   if (c.big) return;
   for (const t of host(c).s.vehicles) if (t.health && t.health < 150 && t.occupants.length && (t === truck(c) || c.id === 'out')) t.health = 150;
 }
-/** Every road out of here has iron on it. A car that leaves town goes a little further, and then not at all. */
+/**
+ * Every road out of here has iron on it. A car that leaves town grinds to a halt, and still goes back the way it came: nobody
+ * loses the truck half a kilometre from everything it is good for.
+ */
+const TOWN = { x: [2310, 2870], z: [-775, -215] } as const;
 export function caltrops(c: C) {
   for (const v of host(c).s.vehicles) {
-    if (!v.occupants.length || v.throttleLocked || !v.health) continue;
-    const [x, , z] = v.position;
-    if (x > 2310 && x < 2870 && z > -775 && z < -215) continue;
-    v.throttleLocked = true;
-    v.speed *= 0.4;
-    c.act({ signal: 'road/caltrops' });
-    if (mark(c, 'said/tires')) c.act(lines.tires);
+    if (!v.occupants.length || !v.health || v.held !== undefined) continue;
+    const [x, , z] = v.position, X = x - Math.min(Math.max(x, TOWN.x[0]), TOWN.x[1]), Z = z - Math.min(Math.max(z, TOWN.z[0]), TOWN.z[1]), far = Math.hypot(X, Z);
+    if (!far || v.velocity[0] * X + v.velocity[2] * Z <= 0) continue;
+    v.speed *= far > 9 ? 0 : 0.82;
+    if (mark(c, 'said/tires')) { c.act({ signal: 'road/caltrops' }); c.act(lines.tires); }
   }
 }
 export const riding = (c: C) => c.players.some((p) => p.vehicle !== null);
