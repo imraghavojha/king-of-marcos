@@ -1,44 +1,32 @@
-state: working
-step: San Jacinto Hall (dorm-san-jacinto), then Alamito and Cibolo. McCoy is finished; its second round is on this branch, but `origin/build` still holds the first one (identical to 0ec5422).
+state: ready
+step: San Jacinto Hall (dorm-san-jacinto) is ready. Alamito and Cibolo are next, in that order; each will be reported here. McCoy is finished.
 ## Take over
-`tools/city/heroes/landmark-mccoy/`: everything in the folder. New files: `colours.py`, `marvels.py`. Make the model with `python3 tools/city/heroes/landmark-mccoy/model.py`. `hero.json` has `clear` now, so `tools/models/vegetation/settle.mjs` must run again, or the oak stays in front of the name.
-What changed, by your list:
-- Brick: warm tan with a little pink, `#bfa389` on the wall (red to green 1.17). The low walls and the darker bricks follow.
-- Diamond band: only a slightly darker brick now, no light stripe.
-- Entrance: `clear` covers forecourt, steps, paths and every outer door. The survey oak at (-595, 110) that hid the name is inside it; the one further down the street stays. A small oak and a yucca stand right and left of the steps, in the plant boxes, as part of the model.
-- Panes: tagged as offices, see "Needs from others": the shader has no kind for offices yet. Off-white blinds of our own hang inside some windows.
-- Names: McCoy keeps its name; only the university is TEXAS SLATE.
-## The inside, floor by floor
-"Could I tell this floor from the others?" Before: by the number in the atrium and the carpet; in most rooms not. Now each floor has its own wall colour with a band up to a chair rail, in every room.
-"Is there one thing here I would tell a friend about?"
-- Level 1, ochre. Before: no, only stores. Now a round vault door, two metres across, stands open in the strong room, with a wall of deposit boxes behind it.
-- Level 2, stone and red. Yes already: the trading room with its wall of screens, the ticker, and the machine that sorts coins.
-- Level 3, green. Before: only the view. Now the bell that opens the trading day hangs over the trading room.
-- Level 4, blue. Before: no. Now an abacus 2.3 m high stands behind the tall windows, set to 2026.
-- Level 5, walnut. Yes already: thirty gold coins hang under the skylight, at eye level.
-Also found and mended: the mail room had no wall at one end; slits at the corners of the round bay; a slit along the side wall of lecture hall 1; bare tables (papers and folders lie on some now).
+`tools/city/heroes/dorm-san-jacinto/`: everything in the folder. `python3 tools/city/heroes/dorm-san-jacinto/model.py` makes the model; the old `model.mjs` only calls it now, so older build lists keep working. `NOTES.md` says what is measured and what is guessed.
+- Outside: the surveyed bays, render over a stone ground floor, arcade, porch, tower with the lantern, hip roofs that cut into each other as on the aerial picture. The aerial picture also shows a big square roof in the court, joined to the front: that is the hall now.
+- What one remembers: the hall. A tree nobody took down, the luggage nobody could carry, and a board where everyone who leaves hangs a brass tag from HERE to AWAY. Nine tags still say HERE. The army has nailed its own list under it.
+- Inside: four loops of corridor with 26 open pairs of suites (52 living rooms, 104 bedrooms: stripped, packed in a hurry, lived in, soldiers), lounges in the corners, laundry, game room, parcels, office, study hall, long kitchen. All other suite doors are shut.
+- The common room that existed is kept piece by piece (`common.bin`), at its old height; its fake window panes are left as they were.
+- `hero.json` has `clear` now. Origin and turn are the old ones, so the mirrors in `dorm-kit/reflections.mjs` still fit.
 ## Tested
-Here, on this machine, with `build` merged:
-- `try.sh landmark-mccoy`: 3804 panels, near 66,335, inside 146,086, far 580. Below Ingram (77,299 and 146,630), inside only just, and above the budget of 60k and 120k. No panel hangs loose.
-- `walk.sh landmark-mccoy 26.5,31,-0.4`: every named place reached, with and without the set `occupied`, the new ones too.
-- With `--ways`: four places have only one door, as before: the store under the seats, the canopy, the sacks on it, and an office on level 5.
-- `supports.ts`: all good; with the two lowest storeys gone nothing stays up.
-- The same model, lamps and places came out of two runs.
-- Types, and all 300 tests in `tests/sim`.
-- Not done: the game itself was never started. I looked with a small renderer of my own (flat colours, no lamps, no textures). No frame rate, no light at night, no mission 14 played in here. `settle.mjs` was not run.
+Here, on this machine:
+- `try.sh dorm-san-jacinto`: 5089 panels, near 59,746, inside 152,031, far 2,027. Inside is above the budget of 120k and above Ingram (146,630). It says the building is 4 m taller than the survey: that is the lantern.
+- `walk.sh dorm-san-jacinto 0,-26,0.3`: all 237 named places reached, with and without the set `occupied`.
+- `ways.sh` (new, in the folder, for any hero): only bedrooms have one door; everything else has two ways round.
+- `supports.ts` (in the folder, takes a slug): no single piece costs more than 3 others; with the ground storey gone nothing above stays up.
+- The same model came out of two runs.
+- Not done: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. `sim` tests and types were not run again since McCoy; nothing outside hero folders has changed.
 ## Pictures, please
-World metres, camera then target. 10:00, clear, unless it says otherwise.
-Inside, six:
-1. Vault door from the common room: (-561.2, 2.2, 139.6), (-567.7, 1.8, 142.4)
-2. Trading room, screens, ticker and coin machine: (-570.2, 6.6, 139.1), (-564.3, 6.5, 149.9). Once more at 22:00 with only the circuit `occupied` on, if you can.
-3. Bell over the trading room: (-561.3, 10.9, 145.2), (-561.1, 10.3, 148.6)
-4. Abacus behind the tall windows: (-594.1, 15.4, 130.4), (-589.8, 14.8, 131.6)
-5. Coins and all floors of the atrium from the top gallery: (-553.5, 19.8, 135.4), (-571.3, 19.2, 129.1)
-6. Round lecture hall from the top row: (-592.8, 19.6, 119.5), (-579.1, 14.6, 129.6)
-Outside:
-- Curved wall, new camera, 2 m above the ground there: (-611.9, 13.2, 106.6), (-574.9, 12.6, 124.0). If a tree stands in the line: (-610.1, 6.2, 127.8), (-574.9, 12.6, 124.0)
-- Entrance again, for the brick, the band and the oak: (-603.2, 3.8, 150.3), (-590.9, 7.6, 134.6)
-What to look for: is the brick right in soft light and not too pale in the sun; is the name free; is a wall colour too strong inside; is any room too dark or burnt out.
+World metres, camera then target. Clear weather. San Jacinto:
+1. Front, porch and tower, 16:00: (-466.8, 1.3, 212.2), (-484.0, 6.3, 256.5)
+2. Whole building from the air, 10:00: (-432.2, 42.3, 188.4), (-479.7, 2.3, 283.2)
+3. West steps, down in the lane, 16:00: (-411.7, -5.3, 302.5), (-434.6, 0.8, 286.0)
+4. Hall: tree, stair, gallery, 22:00: (-472.9, 0.3, 285.1), (-485.5, 1.3, 275.0)
+5. Key board, 22:00: (-477.5, 0.3, 275.3), (-472.3, 0.9, 274.1)
+6. Laundry, 22:00: (-472.6, 0.3, 266.6), (-461.4, -0.5, 264.6)
+7. Corridor on level 2 with the packs, 22:00: (-455.8, 4.3, 260.1), (-446.2, 3.8, 258.4)
+8. Kept common room, 22:00: (-482.9, 4.3, 262.8), (-487.5, 3.7, 261.1)
+9. Court with the fountain, 10:00: (-487.9, 0.5, 293.6), (-501.9, -1.1, 283.7)
+What to look for: is the render too orange, is the pink of the roofs right, is any corridor or bedroom too dark, do the panes look blue by day.
 ## Needs from others
 - **Window panes for offices**, `src/client/world/buildings/material.ts`, `makeGlass`. I looked it up: no kind for offices exists there or in `look.ts`. The kind comes from `third`, a random number from the pane's seed: below 0.42 blinds, below 0.62 half blinds, else often curtains. A hero cannot choose. My proposal: a pane written `glass#rrggbb@0.6` (any number from 0.5 up to 0.85; no other hero uses that range) means office. McCoy's panes are written so. Three small changes; with them on a copy, the type check passes:
   1. after `shop = step(0.95, vInfo.y)` add `, office = step(0.5, vInfo.y).mul(sized.oneMinus())`
@@ -50,5 +38,8 @@ What to look for: is the brick right in soft light and not too pale in the sun; 
 - `docs/CAMPUS.md`, row McCoy (c37961): `shell` can become live.
 - The set `occupied` shows until somebody hides it. Mission 14 wants it; other missions may not.
 - If the ticker is to run, the game needs a moving texture. The letters are lit but stand still.
+- `tools/city/heroes/dorm-kit/exteriors.mjs` still lists `alamito` and `cibolo`: whoever runs it would write the old shells over the new models. Please take the two lines out once those halls are ready.
+- `src/client/stage/campus.ts` loads `lights.json` only for `quad-*` and `old-main`; `landmark-*` and `dorm-*` have one too.
+- `tools/city/heroes/theatre-center/bake.mjs` made `probes.bin` for the old, smaller San Jacinto; it needs a new run if it is still used. `docs/CAMPUS.md`: San Jacinto is `shell` and can become live.
 ## Open
-Nothing that needs no answer. If the pictures show something, I would change that.
+McCoy: the six pictures inside were promised for tonight; I would change what they show.

@@ -27,6 +27,8 @@ def bedroom(F, ub, um, v0, v1, k, st, i, row):
     if st == "b" and i % 4 == 1: r.carton(m, by(F, um - 0.05 * sg, v0 + 0.55, back), z)
     if st == "h" or (st == "b" and i % 3 == 1): x, y = F((ub + um) / 2, (v0 + v1) / 2); a = b.above(x, y, z); a.lathe([(0.17, 0.0), (0.13, -0.09), (0.0, -0.12)], (x, y, HI[k]), "paint#fff1da@0!0.5", 8); kit.light((x, y, HI[k] - 0.5), "#ffe7c6", 300, 5.0, "rooms")
 for q in ROOMS: bedroom(*q)
+for F, ub, um, v0, v1, k, st, i, row in ROOMS:
+    if k == 0: u0, u1 = sorted((ub, um)); r.flat(mesh(F, (ub + um) / 2, (v0 + v1) / 2, 0), F, u0, v0, u1, v1, L[0] + 0.004, PLANK)
 
 # ---- Living rooms and washrooms.
 def living(F, s_, hf, vb, k, ab, i, row, c):
@@ -41,6 +43,8 @@ def living(F, s_, hf, vb, k, ab, i, row, c):
     m = mesh(F, U(1.2), 1.0, k); u0, u1 = sorted((U(0.07), U(2.42))); r.checker(m, F, u0, 0.07, u1, vb - 0.07, z); r.vanity(m, by(F, U(0.82), 1.97, "v+"), z, stuff=i if stay or hurry else 0); r.tub(m, by(F, U(0.075), 0.96, inn), z, curtain=(0, 0.35, 0.95)[i % 3], seed=i); r.toilet(m, by(F, U(1.27), 0.08, "v+"), z)
     x, y = F(U(1.2), 2.9); kit.light((x, y, z + 2.3), "#fff0dc", 170, 3.4, "rooms")
 for q in LIVING: living(*q)
+for F, s_, hf, vb, k, ab, i, row, c in LIVING:
+    if k == 0: u0, u1 = sorted((2.45 * s_, (hf - 0.07) * s_)); r.flat(mesh(F, 4.2 * s_, 1.8, 0), F, u0, 0.07, u1, vb - 0.07, L[0] + 0.004, PLANK)
 
 # ---- The walls that close the corners: stairs, stores, lounges. Everything else of the ground floor.
 HIDE = dict(right=0)
@@ -107,7 +111,7 @@ def lounge(k, gx, gy, style):
             c = b.on(gx * x, gy * y, z); F = lab.Frame(gx * x, gy * y, 0.3 * (i - 1)); F.box(c, (-0.8, -0.45, z + 0.71), (0.8, 0.45, z + 0.75), "planks#8d6a48@0.1"); [F.box(c, (u - 0.03, -0.38, z), (u + 0.03, 0.38, z + 0.71), R_.BLACKMETAL, "z- z+") for u in (-0.7, 0.7)]
             for j, (u, v, a) in enumerate(((-0.4, 0.95, math.pi), (0.4, 0.9, math.pi + 0.3), (-0.35, -0.92, 0.0), (0.45, -1.1, 0.6))): r.chair(c, lab.Frame(*F(u, v), F.angle + a), z, R_.MAPLE, "canvas#6d3438@0.15") if (i + j) % 4 else None
             if i == 1: r.flat(c, F, -0.5, -0.2, -0.2, 0.2, z + 0.755, R_.PAPER); F.box(c, (0.1, -0.1, z + 0.75), (0.34, 0.2, z + 0.84), R_.CLOTHS[k], "z-")
-        r.cork(b.on(gx * 40, gy * 26, z), lab.Frame(gx * 40.2, gy * 27.62, toY), z + 1.0, 1.4, 1.0, seed=k + 30)
+        r.cork(b.on(gx * 44, gy * 25.6, z), lab.Frame(gx * 44.5, gy * 26.12, toY), z + 1.0, 1.4, 1.0, seed=k + 30)
     elif style == "kitchen":
         m = big(n + "c", lab.Frame(gx * 40.4, gy * 27.28, 0), z, k, 3.9, 0.66, 0.92, "granite#8f867a@0.1", "planks#8a6a49@0.1"); [m.upright([(-1.9 + 0.65 * i + 0.02, 0.12), (-1.9 + 0.65 * (i + 1) - 0.02, 0.12), (-1.9 + 0.65 * (i + 1) - 0.02, 0.84), (-1.9 + 0.65 * i + 0.02, 0.84)], 0.285 * (-gy), "planks#9a7955@0.1", -gy) for i in range(6)]
         m.box((-1.1, -0.2, 0.921), (-0.4, 0.2, 0.93), "steel#8e9294@0.1", "z-"); [m.face([(x + 0.11 * math.cos(i * 1.047), y + 0.11 * math.sin(i * 1.047), 0.924) for i in range(6)], "paint#1b1c1e@0.05", (0, 0, 1)) for x in (0.6, 0.95) for y in (-0.13, 0.15)]

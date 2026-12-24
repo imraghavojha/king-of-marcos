@@ -84,7 +84,7 @@ class Rooms:
         up = lambda u0, z0, u1, z1, v, mt: m.face([F(u0, v, z + z0), F(u1, v, z + z0), F(u1, v, z + z1), F(u0, v, z + z1)], mt, F.way(0, 1))
         up(0, 0, w, hh, 0, mat); style = q.get("panels", "four")
         if style == "four":
-            for u0, u1 in ((0.13 * w, 0.46 * w), (0.54 * w, 0.87 * w)): up(u0, 0.2, u1, 0.42 * hh, 0.006, self.INSET); up(u0, 0.5 * hh, u1, 0.93 * hh, 0.006, self.INSET)
+            up(0.13 * w, 0.2, 0.87 * w, 0.93 * hh, 0.004, self.INSET); up(0.46 * w, 0.2, 0.54 * w, 0.93 * hh, 0.007, mat); up(0.13 * w, 0.42 * hh, 0.87 * w, 0.5 * hh, 0.0071, mat)
         elif style == "slot": up(w - 0.26, 0.95, w - 0.12, 1.75, 0.006, "paint#6f8288@0.05"); up(0.1, 0.12, w - 0.1, 0.4, 0.006, CHROME)
         elif style == "half": up(0.14, 1.0, w - 0.14, hh - 0.16, 0.006, "paint#7d9096@0.05")
         if q.get("knob", True): up(w - 0.1, 0.98, w - 0.05, 1.1, 0.03, CHROME)
