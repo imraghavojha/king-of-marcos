@@ -1,0 +1,246 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Game } from '../../src/sim/index.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { route } from '../../tools/lab/route.ts';
+import { ANIMS, UNITS } from '../../src/shared/constants.ts';
+import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { beacon, CASK, doorstep, DUTY, HOUSE, indoors, OPEN, PLACES, STAIRS } from '../../content/missions/15-open-gym/blanco.ts';
+import { areas } from '../../content/missions/15-open-gym/places.ts';
+import { inside } from '../../src/sim/region.ts';
+
+// The act "officers": Blanco Hall has a plan for the day somebody comes, and every way up is a hole in it. Everybody here walks on his own
+// legs, over the ground as it is, so that a way which only exists on paper fails.
+const level = await levelFor('15-open-gym');
+const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
+const AWAY: Vec3 = [-1190, 24, 30];
+const NONE = { moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+type How = 'crouch' | 'jog' | 'sprint';
+class Run {
+  g: Game; events: SimEvent[] = []; snap!: Snapshot; hurt = 0;
+  constructor(players = 1, seed = 5) {
+    this.g = new Game({ seed, mission: '15-open-gym', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
+    this.tick(); this.g.runtime.act({ goto: 'officers' });
+    this.put(AWAY); this.wait(1.4, AWAY);
+    assert.equal(this.g.s.objective?.id, 'officers');
+    // What happens on the lawn is not what is asked here.
+    this.clear();
+  }
+  /** Nobody outside, as if they had fought well. */
+  clear() { const a = this.g.s.army, v = a.view; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !/^(hall|life)/.test(a.groups[a.group[i]] ?? '')) this.g.runtime.retire(v.id[i]); this.g.s.director.enabled = false; }
+  tick(inputs: (typeof NONE | undefined)[] = []) {
+    for (const [i, p] of this.g.s.players.entries()) { if (p.health < 100) { this.hurt += p.health > 0 ? 100 - p.health : 0; p.health = 100; } this.g.input(p.id, { ...(inputs[i] ?? { ...NONE, yaw: p.yaw }), seq: this.g.s.time + 1 }); }
+    const { snapshot, events } = this.g.tick(); this.snap = snapshot; this.events.push(...events);
+    return events;
+  }
+  put(at: Vec3, who?: number) { this.g.s.players.forEach((p, i) => { if (who === undefined || who === i) { p.position = [at[0] + (who === undefined ? i * 0.7 : 0), this.g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]]; p.velocity = [0, 0, 0]; } }); }
+  /** Stands there, whatever comes. */
+  wait(seconds: number, at?: Vec3, until?: () => boolean) { for (let t = 0; t < seconds * 30; t++) { if (at) this.put(at); this.tick(); if (until?.()) return true; } return false; }
+  /**
+   * On foot to each of these places, point by point, and fails when he does not get there. Returns the seconds it took. The legs of the lab are
+   * not used: below 2.2 m/s they take themselves for stuck, and jump. These here only jump where the next point is a ledge.
+   */
+  walk(to: Vec3[], how: How, who = 0) {
+    const from = this.g.s.time, p = this.g.s.players[who];
+    for (const q of to) {
+      let way: Vec3[] = [], k = 0, planned = -999, last = 9e9, since = this.g.s.time;
+      // One step after the other, where it is narrow.
+      const close = off(p.position, q) < 1.3 ? 0.22 : 0.8;
+      for (const began = this.g.s.time; ;) {
+        const now = this.g.s.time, at = p.position;
+        if (off(at, q) < close && Math.abs(at[1] - q[1]) < 0.6) break;
+        assert.ok(now - began < 75 * 30, `no way to ${q}, still at ${at.map((v) => v.toFixed(1))}`);
+        if (close < 0.8) way = [q];
+        if (!way.length || (now - since > 45 && now - planned > 45 && p.stance !== 'air' && p.stance !== 'mantle')) { way = [...route(this.g.world, at, q, 0.5, 60_000, 1.2, true).points.slice(1), q]; k = 0; planned = since = now; last = 9e9; }
+        while (k < way.length - 1 && off(at, way[k]) < (how === 'crouch' ? 0.2 : 0.4) && Math.abs(at[1] - way[k][1]) < 0.7) { k++; last = 9e9; }
+        const n = way[k], far = off(at, n); if (far + Math.abs(n[1] - at[1]) < last - 0.05) { last = far + Math.abs(n[1] - at[1]); since = now; }
+        const f = { ...NONE, moveY: 1, yaw: Math.atan2(at[0] - n[0], at[2] - n[2]) };
+        if (how === 'crouch') f.buttons |= Button.crouch; else if (how === 'sprint') f.buttons |= Button.sprint;
+        // A high ledge at once, a step only when the legs do not find it by themselves.
+        if (now % 2 === 0 && far < 1.6 && (n[1] > at[1] + 1 || (n[1] > at[1] + 0.45 && now - since > 12))) f.buttons |= Button.jump;
+        const all: (typeof NONE)[] = []; all[who] = f; this.tick(all);
+      }
+    }
+    return (this.g.s.time - from) / 30;
+  }
+  /** Holds use until the rope gives way, or for so long. */
+  cut(seconds = 9) { for (let t = 0; t < seconds * 30 && !this.said('banner/down'); t++) this.tick(this.g.s.players.map(() => ({ ...NONE, buttons: Button.use }))); return this.said('banner/down'); }
+  use(prop: string, seconds = 4) { for (let t = 0; t < seconds * 30 && !this.g.s.used.includes(prop); t++) this.tick([{ ...NONE, buttons: Button.use }]); assert.ok(this.g.s.used.includes(prop), prop); }
+  count(phase: string) { return this.events.filter((e) => e.type === 'mission' && e.phase === phase).length; }
+  said(phase: string) { return this.count(phase) > 0; }
+  men(group: string) {
+    const a = this.g.s.army, v = a.view, k = a.groups.indexOf(group), out: { i: number; at: Vec3; anim: string; pose: number }[] = [];
+    if (k > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === k && a.hp[i] > 0) out.push({ i, at: [v.x[i], v.y[i], v.z[i]], anim: ANIMS[v.anim[i]], pose: v.pose[i] });
+    return out;
+  }
+  /** A bang at a place, as if somebody had fired there. */
+  /** What casks alone have done to anybody. */
+  get crushed() { return this.events.filter((e) => e.type === 'playerHurt' && e.amount === CASK.harm && Math.min(off(e.from, STAIRS.west.well), off(e.from, STAIRS.east.well)) < 0.1).length; }
+  bang(at: Vec3) { const p = this.g.s.players[0], was = [...p.position] as Vec3; p.position = [at[0], this.g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]]; for (let t = 0; t < 40; t++) if (this.tick([{ ...NONE, pitch: 1.2, buttons: Button.fire }]).some((e) => e.type === 'shot')) break; p.position = was; }
+  kill(group: string) { for (const m of this.men(group)) this.g.runtime.retire(this.g.s.army.view.id[m.i]); }
+}
+const off = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const HUT: Record<'west' | 'east', Vec3> = { west: STAIRS.west.out, east: STAIRS.east.out };
+const ROPE: Vec3 = [-1326.6, 32.25, 211.4];
+const LOBBY: Vec3 = [-1331.2, 23.67, 217.7];
+/** Until the man at the head of the west stair has just turned away. */
+const away = (r: Run) => r.wait(DUTY.round + 1, undefined, () => { const t = r.g.runtime.elapsed % DUTY.round; return t > DUTY.looks + 0.5 && t < DUTY.looks + 1.5; });
+
+test('the outline: whoever is inside is inside, and a balcony is not', () => {
+  for (const p of [STAIRS.west.foot, STAIRS.east.foot, doorstep.portal, PLACES.switch, PLACES.plan, areas.banner.center]) assert.ok(inside(HOUSE, ...p), String(p));
+  for (const p of [[-1322.3, 23.6, 208.6], areas.lawn.center, PLACES.balcony, doorstep.back] as Vec3[]) assert.ok(!indoors({ position: p } as never), String(p));
+});
+test('three doors stand open, and through each of them one gets to the rope', () => {
+  const r = new Run(), w = r.g.world;
+  for (const { id, at } of OPEN) assert.ok(!w.around(at[0], at[2], 0.5).some((j) => w.boxes[j].panel.kind === 'door' && w.hp[j] > 0 && Math.abs(w.boxes[j].panel.center[1] - at[1]) < 0.4), id);
+  for (const group of ['watch', 'mess', 'boy', 'clerk', 'edge', 'asleep', 'head']) r.kill('hall/' + group);
+  r.put([-1320.4, 23.6, 206.6]); assert.ok(r.walk([doorstep.portal, STAIRS.west.foot, HUT.west, ROPE], 'jog') < 45);
+  r.put(doorstep.back); assert.ok(r.walk([STAIRS.east.foot, HUT.east, ROPE], 'jog') < 80);
+  assert.ok(r.cut() && !r.wait(6, undefined, () => r.g.s.objective?.id === 'officers' && false));
+  assert.equal(r.g.s.objective?.id, 'ridge');
+});
+test('nobody comes: they eat, talk and nod, and nobody is up', () => {
+  const r = new Run(); r.wait(100, AWAY);
+  assert.ok(!r.said('hall/shout') && !r.said('hall/bell') && !r.said('hall/in'));
+  assert.ok(r.count('hall/boy/wakes') >= 5 && r.count('hall/boy/wakes') <= 7 && r.said('hall/edge/looks'));
+  for (const [group, n] of [['watch', 4], ['mess', 3], ['boy', 1], ['clerk', 1], ['edge', 1], ['asleep', 1], ['head', 1]] as const) { assert.equal(r.men('hall/' + group).length, n, group); assert.ok(r.men('hall/' + group).every((m) => m.pose > 0), group); }
+});
+test('way 1, the front stair: past the table on all fours, wait until he turns away, and nobody ever knows', () => {
+  const r = new Run(); r.put([-1320.4, 23.6, 206.6]);
+  r.wait(17, undefined, () => r.g.runtime.elapsed % 16 < 1);
+  r.walk([doorstep.portal, LOBBY, STAIRS.west.foot], 'crouch');
+  assert.ok(!r.said('hall/shout'), 'past the mess and the boy');
+  r.walk([[-1339.8, 26.53, 219.6]], 'crouch');
+  assert.ok(away(r)); r.walk([HUT.west], 'crouch');
+  assert.ok(!r.said('hall/shout') && !r.said('hall/bell'), 'past the man at the head of the stair');
+});
+test('way 1, loud: the bell, the watch at the head of the stair, and casks; the wall side is safe', () => {
+  const r = new Run(); r.put(STAIRS.west.foot); r.bang(STAIRS.west.foot);
+  for (const m of [...r.men('hall/mess'), ...r.men('hall/head')]) r.g.runtime.retire(r.g.s.army.view.id[m.i]);
+  const { well } = STAIRS.west, near = r.g.world;
+  // Two places on the same stair, one at the rail and one along the wall.
+  const spot = (d0: number, d1: number) => { for (let a = 0; a < 64; a++) for (let d = d0; d < d1; d += 0.1) { const x = well[0] + d * Math.cos(a / 10.2), z = well[2] + d * Math.sin(a / 10.2), y = near.groundHeight(x, z, 24.2); if (y > 20.7 && y < 23.8 && !near.blocked(x, y, z, 0.28, 1.7)) return [x, y, z] as Vec3; } throw new Error('no such place'); };
+  const rail = spot(1.0, 1.5), wall = spot(1.8, 2.4);
+  assert.ok(r.wait(25, wall, () => r.said('hall/cask/west')), 'a cask comes');
+  r.wait(CASK.warns + CASK.falls, wall); assert.equal(r.crushed, 0, 'along the wall');
+  const n = r.count('hall/cask/west'); assert.ok(r.wait(CASK.every + 1, rail, () => r.count('hall/cask/west') > n)); r.wait(CASK.warns + CASK.falls, rail);
+  assert.equal(r.crushed, 1, 'at the rail');
+  r.wait(60, wall); assert.ok(r.count('hall/cask/west') <= CASK.most, 'they run out of casks');
+});
+test('way 2, the other stair: the watch sits on the one that was loud', () => {
+  const r = new Run(); r.put(doorstep.portal); r.bang(STAIRS.west.foot); r.kill('hall/mess'); r.kill('hall/edge'); r.kill('hall/head'); r.kill('hall/asleep');
+  r.put(doorstep.back); assert.ok(r.wait(30, doorstep.back, () => r.men('hall/watch').every((m) => off(m.at, STAIRS.west.well) < 5)), 'all of them west');
+  // Those who came to the back door while he stood there are another matter.
+  r.clear(); r.hurt = 0; r.walk([STAIRS.east.foot, HUT.east], 'crouch');
+  assert.equal(r.hurt, 0); assert.ok(r.men('hall/watch').every((m) => off(m.at, STAIRS.west.well) < 5));
+  assert.ok(!r.said('hall/cask/east'));
+});
+test('way 2, the wrong way round: loud in the east, and they come over', () => {
+  const r = new Run(); r.put(STAIRS.east.foot); r.bang([-1275.4, 26.53, 266.8]); r.put(AWAY);
+  assert.ok(r.wait(50, AWAY, () => r.men('hall/watch').every((m) => off(m.at, STAIRS.east.well) < 6)), JSON.stringify(r.men('hall/watch').map((m) => m.at.map(Math.round))));
+  assert.ok(r.said('hall/post/east'));
+});
+test('a bottle: before the bell one man goes and looks, after the bell all of them do', () => {
+  const r = new Run(), throwIt = (at: Vec3) => { r.g.s.players[0].position = [at[0], at[1], at[2]]; r.g.s.players[0].holding = 'bottle'; r.g.s.players[0].stance = 'crouch'; for (let t = 0; t < 90; t++) if (r.tick([{ ...NONE, yaw: 0, pitch: -1.2, buttons: Button.crouch | (t < 20 ? Button.throwItem : 0) }]).some((e) => e.type === 'clatter')) return true; return false; };
+  assert.ok(throwIt([-1338.4, 29.39, 212.4])); r.put(AWAY);
+  assert.ok(r.said('hall/odd') && !r.said('hall/shout'));
+  assert.ok(r.wait(16, AWAY, () => r.men('hall/watch').some((m) => off(m.at, [-1338.4, 0, 212.4]) < 3 && m.anim === 'kneel')), 'he kneels where it broke');
+  assert.ok(r.wait(20, AWAY, () => off(r.men('hall/watch')[0].at, [-1338.4, 0, 212.4]) > 8), 'and goes back');
+  r.put(STAIRS.west.foot); r.bang(STAIRS.west.foot); r.put(AWAY); assert.ok(r.wait(20, AWAY, () => r.count('hall/post/west') === 1));
+  r.wait(6, AWAY); assert.ok(throwIt(STAIRS.east.foot)); r.put(AWAY);
+  assert.ok(r.wait(8, AWAY, () => r.said('hall/post/east')));
+});
+test('way 3, the light: two of them have to go down to the cellar, and there are two fewer on the stair', () => {
+  const r = new Run(); r.put(STAIRS.west.foot); r.bang(STAIRS.west.foot); r.kill('hall/mess'); r.put(AWAY); r.wait(14, AWAY);
+  const n = r.men('hall/watch').length; assert.equal(n, 4);
+  r.put([PLACES.switch[0] + 0.8, PLACES.switch[1], PLACES.switch[2] + 0.8]); r.use('hall/switch');
+  assert.ok(r.said('hall/dark') && r.g.s.lightsOut);
+  r.put([-1356, 17.95, 186]); r.put(AWAY); assert.ok(r.wait(8, AWAY, () => r.said('hall/lantern')));
+  assert.ok(r.wait(60, AWAY, () => r.said('hall/light')), 'they find the switch');
+  assert.ok(!r.g.s.lightsOut); assert.equal(r.men('hall/watch').filter((m) => off(m.at, PLACES.switch) < 6).length, 2);
+  assert.ok(r.g.s.props.find((p) => p.id === 'hall/switch')!.active, 'it can be done again');
+  r.g.s.players[0].position = [PLACES.switch[0] + 0.8, PLACES.switch[1], PLACES.switch[2] + 0.8]; r.kill('hall/watch'); r.g.s.used = r.g.s.used.filter((u) => u !== 'hall/switch'); r.use('hall/switch');
+  assert.equal(r.count('hall/dark'), 2); r.wait(20, AWAY); assert.ok(r.g.s.lightsOut, 'nobody left to find it');
+});
+test('way 4, the builders\' stair: whoever runs has the pans round his ankles, whoever crouches does not', () => {
+  const foot: Vec3 = [-1353.4, 23.67, 193.4], wall: Vec3[] = [[-1353.7, 23.67, 192.1], [-1354.6, 23.67, 192.2], [-1355, 24, 192.6], [-1355.9, 24.7, 192.9], [-1356.6, 25.1, 192.7], [-1356.7, 25.2, 192.1], [-1356.4, 25.4, 191.7], [-1355.8, 25.8, 191.6], [-1355.4, 26.1, 191.6]];
+  const quiet = new Run(); quiet.put(foot); quiet.walk(wall, 'crouch');
+  assert.ok(!quiet.said('hall/pans/1') && !quiet.said('hall/pans/2') && !quiet.said('hall/shout'));
+  const loud = new Run(); loud.put(foot); loud.walk(wall, 'jog');
+  assert.ok(loud.said('hall/pans/1') && loud.said('hall/shout'));
+  const cut = new Run(); cut.put([-1355.4, 24.4, 192.3]); cut.use('hall/strings'); cut.put(foot); cut.walk(wall, 'jog');
+  assert.ok(!cut.said('hall/pans/1'));
+  assert.ok(route(cut.g.world, wall[8], [-1354.53, 32.25, 191.1], 1, 20_000, 1.2, true).reached, 'and it goes on to the roof');
+});
+test('way 5, the balconies: he looks over the edge now and then, and only then', () => {
+  const lawn: Vec3 = [-1300, 23.6, 228], top: Vec3 = [-1303.6, 29.39, 236.8], t0 = (r: Run) => r.g.runtime.elapsed % 91;
+  const free = new Run(); assert.ok(free.wait(100, AWAY, () => t0(free) > 58 && t0(free) < 60)); free.put(lawn); free.walk([PLACES.balcony, top], 'jog');
+  assert.ok(!free.said('hall/shout'), 'while he walks back');
+  const seen = new Run(); assert.ok(seen.wait(100, AWAY, () => t0(seen) > 47.5 && t0(seen) < 49)); seen.wait(9, lawn);
+  assert.ok(seen.said('hall/shout'), 'while he looks');
+});
+test('way 5, further: through the top floor to the last steps of the front stair, behind their backs', () => {
+  const r = new Run(); r.put(STAIRS.east.foot); r.bang([-1275.4, 26.53, 266.8]); r.put(AWAY);
+  assert.ok(r.wait(50, AWAY, () => r.men('hall/watch').every((m) => off(m.at, STAIRS.east.well) < 6)));
+  r.kill('hall/head'); r.kill('hall/asleep'); r.kill('hall/edge'); r.put([-1303.6, 29.39, 236.8]); r.hurt = 0;
+  assert.ok(r.walk([[-1340.5, 29.39, 224.4], HUT.west, ROPE], 'jog') < 45); assert.equal(r.hurt, 0);
+});
+test('way 6, their own stair: bring it down, and all of them stand at the edge and look', () => {
+  const r = new Run(), w = r.g.world, j = w.around(-1325.9, 257.1, 0.4).find((j) => w.boxes[j].panel.kind === 'column' && w.boxes[j].panel.half[1] > 4.5)!;
+  r.g.runtime.act({ collapse: w.boxes[j].b, panels: [j - w.panelBase(w.boxes[j].b)!] });
+  assert.ok(r.wait(3, AWAY, () => r.said('hall/crash')) && !r.said('hall/bell'));
+  assert.ok(r.wait(30, AWAY, () => r.men('hall/watch').every((m) => m.at[1] > 32 && PLACES.south.some((q) => off(m.at, q) < 1))), 'on the roof, at the south edge');
+  const [near] = r.men('hall/watch'); assert.ok(off(near.at, STAIRS.east.out) > 30);
+});
+test('way 6, up their stair: the bell calls the man away from its head', () => {
+  const r = new Run(), foot: Vec3 = [-1329, 22.2, 263.2], head: Vec3 = [-1317.7, 33.4, 246.9];
+  r.put(foot); r.bang(STAIRS.west.foot); r.put(foot); r.wait(12, foot);
+  assert.ok(off(r.men('hall/head')[0]?.at ?? PLACES.mast[2], PLACES.head) > 12);
+  assert.ok(r.walk([head], 'jog') < 25);
+});
+test('the boy: shot on his way there is no bell; without a hammer he has to run up and say it', () => {
+  const r = new Run(); r.put(doorstep.portal); r.bang(doorstep.portal); assert.ok(r.wait(2, AWAY, () => r.said('hall/shout')));
+  r.kill('hall/boy'); r.wait(25, AWAY); assert.ok(r.said('hall/stopped') && !r.said('hall/bell') && !r.said('hall/up') && !r.said('hall/watch/up'));
+  const q = new Run(); q.put([PLACES.bell[0] + 0.7, 26.53, PLACES.bell[2] - 0.7]); q.g.s.players[0].stance = 'crouch';
+  for (let t = 0; t < 60 && !q.g.s.used.includes('hall/hammer'); t++) q.tick([{ ...NONE, buttons: Button.use | Button.crouch }]);
+  assert.ok(q.g.s.used.includes('hall/hammer') && !q.said('hall/shout'));
+  q.put(doorstep.portal); q.bang(doorstep.portal);
+  const t0 = q.g.s.time; assert.ok(q.wait(12, AWAY, () => q.said('hall/silent')) && !q.said('hall/bell'));
+  assert.ok(q.wait(40, AWAY, () => q.said('hall/told')) && q.said('hall/watch/up') && !q.said('hall/bell')); assert.ok((q.g.s.time - t0) / 30 > 12, 'that took a while');
+});
+test('the bell can be rung by anybody, with a bullet', () => {
+  const r = new Run(), k = r.g.mission.props!.findIndex((p) => p.id === 'hall/bell'); r.wait(1, AWAY); r.g.runtime.activate(k); r.wait(1, AWAY);
+  assert.ok(r.said('hall/watch/up') && r.count('hall/bell') >= 1 && r.said('hall/post/west'));
+});
+test('the plan on the table: the clerk burns it unless somebody was there first, and it shows the stair that is free', () => {
+  const r = new Run(); r.put([-1280.6, 26.53, 251.6]); r.g.s.players[0].stance = 'crouch'; r.kill('hall/clerk'); r.use('hall/plan'); r.bang(STAIRS.west.foot); r.put(AWAY); r.wait(12, AWAY);
+  r.put(STAIRS.west.foot); r.tick(); const at = r.g.s.objective!.target!; assert.ok(off(at, STAIRS.east.out) < 0.1, String(at));
+  const q = new Run(); q.bang(STAIRS.west.foot); q.wait(30, AWAY); assert.ok(q.said('hall/burnt') && !q.g.s.props.find((p) => p.id === 'hall/plan')!.active);
+});
+test('those on the lawn do not come in: they hold the doors, and they are awake again when somebody comes out', () => {
+  const r = new Run(); r.g.runtime.act({ spawn: { unit: 'levy', at: [-1312, 23.6, 204], count: 3, group: 'lawnmen' } }); r.put([-1318, 23.6, 206]); r.wait(1);
+  assert.ok(r.men('lawnmen').some((m) => !m.pose));
+  r.put([-1331.2, 23.67, 217.7]); r.wait(4, [-1331.2, 23.67, 217.7]);
+  assert.ok(r.said('hall/bag') && r.men('lawnmen').filter((m) => !inside(HOUSE, ...m.at)).every((m) => m.pose > 0));
+  r.put([-1318, 23.6, 206]); r.wait(5, [-1318, 23.6, 206]); assert.ok(r.men('lawnmen').some((m) => !m.pose), 'he is out again');
+});
+test('four players: more of them, and the banner falls for everybody', () => {
+  const r = new Run(4); assert.equal(r.men('hall/watch').length, 8);
+  r.g.s.players.forEach((_, i) => r.put([STAIRS.west.foot[0], 23.67, STAIRS.west.foot[2] - i * 0.5], i)); r.bang(STAIRS.west.foot);
+  // One stays in the west and is loud, one goes up in the east.
+  r.put(doorstep.back, 3); r.put(AWAY, 2); r.put(AWAY, 1); r.wait(12);
+  r.walk([STAIRS.east.foot, HUT.east], 'crouch', 3); assert.ok(r.men('hall/watch').filter((m) => m.pose).every((m) => off(m.at, STAIRS.east.well) > 20));
+  r.g.s.players.forEach((_, i) => r.put(ROPE, i)); assert.ok(r.cut()); r.wait(6); assert.equal(r.g.s.objective?.id, 'ridge');
+});
+test('save and restore: the house goes on where it was, and does the same again', () => {
+  const r = new Run(); r.put(STAIRS.west.foot); r.bang(STAIRS.west.foot); r.wait(4, AWAY);
+  const save = r.g.save(), look = () => ['watch', 'mess', 'boy', 'edge', 'head'].map((g) => r.men('hall/' + g).map((m) => [...m.at.map((v) => v.toFixed(2)), m.anim, m.pose].join()).join(';')).join('|');
+  r.wait(12, AWAY); const one = look(), post = r.g.s.counters['hall/post']; r.g.restore(save); r.wait(12, AWAY);
+  assert.equal(r.g.s.counters['hall/post'], post); assert.equal(look(), one);
+});
+test('the beacon leads: the nearer door, then the hut of the nearer stair, then the rope', () => {
+  const r = new Run(), at = (p: Vec3) => { r.put(p); r.tick(); return r.g.s.objective!.target!; };
+  assert.ok(off(at([-1284, 21, 196]), doorstep.portal) < 0.1); assert.ok(off(at([-1284, 18, 283]), doorstep.back) < 0.1);
+  assert.ok(off(at(LOBBY), STAIRS.west.out) < 0.1); assert.ok(off(at(STAIRS.east.foot), STAIRS.east.out) < 0.1); assert.ok(off(at([-1330, 32.25, 216]), areas.banner.center) < 0.1);
+  assert.equal(typeof beacon, 'function'); assert.ok(UNITS.length);
+});

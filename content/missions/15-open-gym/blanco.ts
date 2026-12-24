@@ -50,8 +50,8 @@ export const STAIRS: Record<Side, { well: Vec3; stand: Vec3[]; out: Vec3; foot: 
 };
 export const BUILDERS: Vec3 = [-1354.53, ROOF, 191.11];
 export const PLACES = {
-  /** The boy at the rail over the lounge, and the bell of the kitchen behind him. He sees the door, but not who is under the gallery. */
-  boy: [-1334.5, 26.53, 213] as Vec3, bell: [-1345.4, 26.53, 216.86] as Vec3,
+  /** The boy at the rail over the lounge, and the dinner bell ten metres behind him, on the landing of the front stair. He sees the door, but not who is under the gallery. */
+  boy: [-1334.5, 26.53, 213] as Vec3, bell: [-1341.2, 26.53, 220.7] as Vec3,
   plan: [-1279.6, 26.53, 250.9] as Vec3, clerk: [-1277.2, 26.53, 250.5] as Vec3,
   switch: [-1363.59, 17.95, 174.3] as Vec3,
   /** Two strings with pans across the builders' stair, at these heights. */
@@ -114,7 +114,7 @@ interface Sound { at: Vec3; reach: number; /** Somebody dropped something. One g
 function sounds(c: C): Sound[] {
   const out: Sound[] = [];
   for (const e of host(c).events) {
-    if (e.type === 'shot') out.push({ at: e.origin, reach: e.weapon === 'knife' || e.weapon === 'poleaxe' ? 2 : e.weapon === 'crossbow' ? 6 : Math.max(30, WEAPON_STATS[e.weapon].noise) });
+    if (e.type === 'shot') out.push({ at: [e.origin[0], e.origin[1] - 1.4, e.origin[2]], reach: e.weapon === 'knife' || e.weapon === 'poleaxe' ? 2 : e.weapon === 'crossbow' ? 6 : Math.max(30, WEAPON_STATS[e.weapon].noise) });
     else if (e.type === 'explosion') out.push({ at: e.position, reach: 90 });
     else if (e.type === 'clatter') out.push({ at: e.position, reach: 24, odd: true });
     else if (e.type === 'panelBreak') out.push({ at: e.point, reach: 26 });
@@ -132,19 +132,20 @@ function sounds(c: C): Sound[] {
 const atWell = (a: Vec3, b: Vec3) => (['west', 'east'] as const).some((k) => flat(a, STAIRS[k].well) < 4.5 && flat(b, STAIRS[k].well) < 4.5);
 const hears = (at: Vec3, s: Sound) => { const dy = Math.abs(s.at[1] - at[1]); if (s.reach > 4 && atWell(at, s.at) && dy < s.reach) return true; return dy < 2.4 ? flat(at, s.at) < s.reach : s.reach > 25 && dy < 4.4 && flat(at, s.at) < s.reach / 2; };
 const place = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
-/** Straight ahead, on his own floor. Half as far when somebody crouches, and four metres in the dark. `down`: he looks over an edge. */
-function sees(c: C, i: number, far: number, down = false): PlayerState | undefined {
+/** Straight ahead, on his own floor. Half as far when somebody crouches, and four metres in the dark. `down`: he looks over an edge, and leans so far over it. */
+function sees(c: C, i: number, far: number, down: false | number = false): PlayerState | undefined {
   const g = host(c), v = g.s.army.view;
   return c.players.find((p) => {
     const dx = p.position[0] - v.x[i], dz = p.position[2] - v.z[i], d = Math.hypot(dx, dz), dy = p.position[1] - v.y[i];
-    if (!up(p) || (down ? dy > 1.5 : Math.abs(dy) > 2)) return false;
-    if (Math.hypot(d, down ? dy * 0.4 : 0) > (dark(c) && indoors(p) ? 4 : low(p) ? far * 0.5 : far)) return false;
+    if (!up(p) || (down !== false ? dy > 1.5 : Math.abs(dy) > 2)) return false;
+    if (Math.hypot(d, down !== false ? dy * 0.4 : 0) > (dark(c) && indoors(p) ? 4 : low(p) ? far * 0.5 : far)) return false;
     if (d > 1.2 && -dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i]) < d * 0.4) return false;
-    return !g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + (low(p) ? 0.8 : 1.3), p.position[2]);
+    const lean = down || 0;
+    return !g.world.covered(v.x[i] - lean * Math.sin(v.yaw[i]), v.y[i] + 1.5, v.z[i] - lean * Math.cos(v.yaw[i]), p.position[0], p.position[1] + (low(p) ? 0.8 : 1.3), p.position[2]);
   });
 }
 /** He needs a moment. He turns his head before he is sure, and that is the moment to be gone again. */
-function notices(c: C, i: number, far: number, heard: Sound[], down = false): boolean {
+function notices(c: C, i: number, far: number, heard: Sound[], down: false | number = false): boolean {
   const m = c.counters, key = 'hall/n/' + host(c).s.army.view.id[i], at = place(c, i), p = sees(c, i, far, down), before = m[key] ?? 0;
   if (heard.some((s) => !s.odd && hears(at, s))) { m[key] = 1; return true; }
   if (!p && !before) return false;
@@ -194,12 +195,12 @@ function boy(c: C, heard: Sound[]) {
     if (t < 10) { doing(c, i, 'sit', doorstep.portal); if (heard.some((s) => hears(place(c, i), { ...s, reach: s.reach * 0.7 }))) shout(c, nearest(c, place(c, i))); return; }
     if (m['hall/boy/n'] !== Math.floor(c.elapsed / 16)) { m['hall/boy/n'] = Math.floor(c.elapsed / 16); cue(c, 'hall/boy/wakes'); }
     doing(c, i, 'stand', doorstep.portal);
-    if (notices(c, i, 15, heard, true)) shout(c, nearest(c, place(c, i)));
+    if (notices(c, i, 15, heard, 0)) shout(c, nearest(c, place(c, i)));
     return;
   }
   const s = since(c, 'hall/shout');
-  if (s < 1.4) { doing(c, i, 'stand', PLACES.bell); return; }
-  if (m['hall/bell'] !== undefined) { doing(c, i, since(c, 'hall/bell') < 5 ? 'work' : 'duck', PLACES.bell); return; }
+  if (s < 1.8) { doing(c, i, 'stand', PLACES.bell); return; }
+  if (m['hall/bell'] !== undefined) { doing(c, i, since(c, 'hall/bell') < 6 ? 'work' : 'duck', PLACES.bell); return; }
   if (m['hall/silent'] === undefined) {
     if (!march(c, i, PLACES.bell, 3.3)) return;
     if (!c.used('hall/hammer')) { ring(c); return; }
@@ -238,6 +239,8 @@ function clerk(c: C, heard: Sound[]) {
   doing(c, i, s < 14 && m['hall/plan'] === undefined ? 'work' : 'duck', PLACES.plan);
 }
 /** Seconds of the round of the man on the roof: at the fire, along the edge, over the balconies, and back. */
+/** On his knees at the parapet, and half over it. He sees the lawn, the chests and the upper balcony, but not who sits at the back of the lower one. */
+const LEAN = 1.9;
 const ROUND = { fire: 14, there: 48, looks: 57, back: 91 };
 function roof(c: C, heard: Sound[]) {
   const m = c.counters, busy = (i: number) => m['hall/n/' + host(c).s.army.view.id[i]] > 0.35;
@@ -246,7 +249,7 @@ function roof(c: C, heard: Sound[]) {
   const calm = m['hall/up'] === undefined;
   if (i !== undefined) {
     const t = c.elapsed % ROUND.back, there = t >= ROUND.there && t < ROUND.looks;
-    if (notices(c, i, there ? 13 : 11, heard, there)) alarm(i, G.edge);
+    if (notices(c, i, there ? 13 : 11, heard, there && LEAN)) alarm(i, G.edge);
     else if (!busy(i)) {
       if (!calm) { if (march(c, i, PLACES.mast[1], 2.6)) doing(c, i, 'salute', STAIRS.west.out); }
       else if (t < ROUND.fire) { if (march(c, i, PLACES.fire, 1.4)) doing(c, i, 'stand', areas.banner.center); }
@@ -258,7 +261,7 @@ function roof(c: C, heard: Sound[]) {
   if (z !== undefined) { if (heard.some((s) => hears(place(c, z), { ...s, reach: s.reach * 0.4 })) || c.players.some((p) => up(p) && !low(p) && flat(p.position, place(c, z)) < 1.8 && Math.abs(p.position[1] - ROOF) < 1.5) || !calm) { if (calm) alarm(z, G.asleep); else if (!notices(c, z, 12, heard)) doing(c, z, 'salute', STAIRS.west.out); else rise(c, G.asleep); } else doing(c, z, 'sit'); }
   // Twelve seconds down their own stair, twelve at the fire with his back to it. The bell calls him to the mast, and then nobody looks down there.
   if (h !== undefined) {
-    if (notices(c, h, 13, heard, true)) alarm(h, G.head);
+    if (notices(c, h, 13, heard, 0)) alarm(h, G.head);
     else if (!busy(h)) {
       if (!calm) { if (march(c, h, PLACES.mast[2], 2.6)) doing(c, h, 'salute', STAIRS.west.out); }
       else if (c.elapsed % 24 < 12) { if (march(c, h, PLACES.head, 1.4)) doing(c, h, 'stand', PLACES.siege); }
@@ -276,9 +279,9 @@ const spots = (p: Post) => (p === 'mast' ? PLACES.mast : p === 'south' ? PLACES.
 export const post = (c: C): Post | null => { const k = c.counters['hall/post']; return k === undefined ? null : POSTS[k]; };
 const sideOf = (x: number, z: number): Side => (Math.hypot(x - STAIRS.west.well[0], z - STAIRS.west.well[2]) < Math.hypot(x - STAIRS.east.well[0], z - STAIRS.east.well[2]) ? 'west' : 'east');
 /** He looks down the well, and then he goes and warms his hands, and comes back. Unless something fell over somewhere. */
-export const DUTY = { looks: 11, round: 22, fire: [-1334, TOP, 226] as Vec3 };
+export const DUTY = { looks: 11, round: 27, fire: [-1334, TOP, 226] as Vec3 };
 function duty(c: C, i: number, heard: Sound[]) {
-  const m = c.counters, odd = heard.find((s) => s.odd && Math.abs(s.at[1] - TOP) < 4.4 && flat(s.at, place(c, i)) < s.reach);
+  const m = c.counters, odd = heard.find((s) => s.odd && Math.abs(s.at[1] - TOP) < 2.4 && flat(s.at, place(c, i)) < s.reach);
   if (odd) { [m['hall/odd/x'], m['hall/odd/y'], m['hall/odd/z'], m['hall/odd']] = [...odd.at, c.tick]; cue(c, 'hall/odd'); }
   const s = since(c, 'hall/odd');
   if (s >= 0 && s < 16) { const at: Vec3 = [m['hall/odd/x'], m['hall/odd/y'], m['hall/odd/z']]; if (s < 0.8) doing(c, i, 'stand', at); else if (march(c, i, at, 1.6)) doing(c, i, 'kneel', at); return; }
@@ -295,7 +298,7 @@ function watch(c: C, heard: Sound[]) {
     if (since(c, key) > 6) { delete m[key]; delete m['hall/n/' + v.id[i]]; pose(host(c), i, 'patrol'); [host(c).s.army.steady[i], host(c).s.army.calm[i]] = [FOREVER, 1]; }
   }
   if (m['hall/up'] === undefined) {
-    if (awake(c, G.watch).length || men.some((i) => notices(c, i, 9, heard, v.unit[i] === LEVY))) { shout(c, nearest(c, PLACES.watch[0])); mark(c, 'hall/up'); }
+    if (awake(c, G.watch).length || men.some((i) => notices(c, i, 9, heard, v.unit[i] === LEVY && 0))) { shout(c, nearest(c, PLACES.watch[0])); mark(c, 'hall/up'); }
     else { const [first] = living(c, G.watch).sort((a, b) => a - b); men.forEach((i) => { if (m['hall/n/' + v.id[i]] > 0.35) return; if (i === first && v.unit[i] === LEVY) duty(c, i, heard); else doing(c, i, i === first + 1 ? 'stand' : 'talk', PLACES.watch[i === first + 1 ? 1 : 0]); }); return; }
   }
   if (mark(c, 'hall/watch/up')) cue(c, 'hall/watch/up');
@@ -314,7 +317,7 @@ function watch(c: C, heard: Sound[]) {
     if (m[key] !== undefined) return;
     // On the stair they look down into the well.
     const holds = m['hall/there'] !== undefined;
-    if (notices(c, i, v.unit[i] === BOW ? 20 : holds ? 7 : 11, heard.filter((s) => s.reach > 20 && flat(s.at, place(c, i)) < 9), holds)) { heardAt(c, nearest(c, place(c, i))); rise(c, G.watch, i); return; }
+    if (notices(c, i, v.unit[i] === BOW ? 20 : holds ? 7 : 11, heard.filter((s) => s.reach > 20 && flat(s.at, place(c, i)) < 9), holds && 0)) { heardAt(c, nearest(c, place(c, i))); rise(c, G.watch, i); return; }
     if (m['hall/n/' + v.id[i]] > 0.35) return;
     const k = living(c, G.watch).sort((a, b) => a - b).indexOf(i);
     if (march(c, i, spots(at)[Math.max(0, k) % spots(at).length], 3.5)) { doing(c, i, 'salute', at === 'west' || at === 'east' ? STAIRS[at].well : at === 'south' ? PLACES.siege : STAIRS.west.out); if (m['hall/there'] === undefined) m['hall/there'] = c.tick; }
@@ -379,7 +382,10 @@ function strings(c: C, heard: Sound[]) {
     if (!up(p) || flat(p.position, shaft) > 3) continue;
     if (p.position[1] > 23.4) say(c, lines.pans);
     // Slowly, one foot after the other, and nothing rings. Whoever runs up has all of them round his ankles.
-    if (p.stance === 'air' || low(p) || Math.hypot(p.velocity[0], p.velocity[2]) < PACE.walk + 0.4) continue;
+    // A step, and not the one moment in which he stands up from a ledge.
+    const step = 'hall/step/' + p.id;
+    if (p.stance !== 'stand' || Math.hypot(p.velocity[0], p.velocity[2]) < PACE.walk + 0.4) { m[step] = 0; continue; }
+    if ((m[step] = (m[step] ?? 0) + 1) < 3) continue;
     PLACES.strings.forEach((y, k) => { if (Math.abs(p.position[1] - y) < 0.35 && mark(c, 'hall/pans/' + (k + 1))) { cue(c, 'hall/pans/' + (k + 1)); const at: Vec3 = [shaft[0], y, shaft[2]]; heard.push({ at, reach: 34 }); shout(c, at); } });
   }
 }
