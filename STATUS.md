@@ -1,46 +1,53 @@
-state: done
-step: the halls of the library in mission 12 are furnished, floors 1 to 7 and the stairs, and tested against every way
+state: working
+step: the pair and the fire: cause found, 14 lines for the author, tested; now critique/11.md
 
 ## Take over
-- New: `src/client/stage/missions/12-rooms.ts`. In `12.ts` two lines: the import and `rooms(f);`.
-- New: `tests/missions/rooms-12.test.ts` (10 tests), `rooms-12.ways.ts` and `.json` (the ways of nine games), `rooms-12.solids.ts` and `.json` (the list for the author).
-- 2822 things of 71 kinds, everything instanced, no new light, no shadow thrown. Each floor has its reason:
-  1. what may burn: shelves sawn up, covers torn off, the pages tied and kept; the machines stand behind tables like prisoners
-  2. the gate: whatever comes in is counted in rows of ten; the kitchen where the copiers were; the way to the street blocked with desks and shelves
-  3. the sorting by tongue, each heap with its sign in chalk; the maps in a room of their own
-  4. the school: benches before a board, two copies on every desk, beds for the shift that writes at night
-  5. the old books: no flame, no loose paper on the floor, cords from shelf to shelf for the one who does not see
-  6. beds, bowls, and pages hung up to dry; everybody has got up and gone to write
-  7. what is finished, in rows along the walls, and more desks than there are writers
-- The stairs from 2 to 7: on the landings the number of the floor, an arrow, strokes, papers. On floor 1 the stair rooms have no wall there, so it has none.
-- In fourteen places a few papers move in the draught.
-- All lamps are cold, on purpose: in this mission a light is a man (`12.ts`).
+- Nothing of the fire yet: the patch below belongs into the author's file `content/missions/12-quiet-floor/fire.ts`. It stands here word for word.
 
 ## Tested
-- `rooms-12.test.ts`, 10 of 10. The ways are from quiet, control and pair, seeds 1 to 3. Players keep 0.42 m from everything that is not flat, the army 0.24 m. Also clear: the fire (where one stands, is led, what falls, the hole) and the ten situations.
-- Eight of the nine games reached `complete`. **Pair, seed 1, ended in the fire at 501 s and did not.** Its way up to there is in the test. The games were played before the furniture, which is only drawn and cannot change them.
-- "The army" means wherever somebody was in at least two of the nine games. 146 of the 2822 things lie where somebody has strayed in a single game; there a man can walk through a heap.
-- Cost, counted from 2397 places where somebody has stood: at most 35 draw calls and 69,370 triangles on the large machine, 33 and 41,844 on the small laptop. On the processor 0.06 ms in a frame that sorts anew (after each metre), 0.01 ms in the others, here in Node.
-- **Not shown: the half millisecond on the small laptop.** There is no graphics chip here. No picture has been seen either.
-- Green as well: `quiet-floor`, `quiet-hours`, `life-12`, `things`. Type check: nothing in these files.
-- **Red, and just as red without the furniture (commit ef8c538, build 5a86579 merged):** `fire-12.test.ts` no. 4 (blind man killed: the player is not on floor 4 at the end) and `stage.test.ts` no. 39 (line cancellation: one child stays after the reset). 13 tests of `stage.test.ts` were skipped here. I repaired neither.
+**The pair on build b6c51938, seeds 1 to 6.** It is neither a step of the fire nor, in these games, the author's marks: c2aebeab is not on origin, so I could not play those marks, and here the same thing happens without them.
 
-## Pictures, please
-Metres of the house (x east, z south); `outside()` in `rooms-12.ways.ts` turns them into those of the city.
-1. Floor 7, x 0, z 19, looking north: the dearest view. With the time of the graphics chip on the small laptop, with and without `rooms(f);`. This one decides the budget.
-2. Floor 2, x -11, z -23, looking west: the kitchen, and the most draw calls on the small laptop.
-3. Floor 1, x -3, z 12, looking north: was the barest hall.
-4. Floor 5, x 12, z -10, looking west: are the cords seen, and is it still calm?
-5. The south stair, landing of floor 4: can the chalk be read on concrete?
+| seed | as it is | act `fire` | with the patch | act `fire` |
+|---|---|---|---|---|
+| 1 | **left at `fire`**, 495 s, (-395, 9, 19) | never ends | complete, 396 s | 210 s |
+| 2 | complete, 631 s | 561 s | complete, 312 s | 103 s |
+| 3 | **left at `fire`**, 435 s, (-398, 6, 15), corner stair | never ends | complete, 186 s | 107 s |
+| 4 | complete, 625 s | 554 s | complete, 297 s | 125 s |
+| 5 | complete, 510 s | 342 s | complete, 424 s | 220 s |
+| 6 | complete, 545 s | 377 s | complete, 279 s | 101 s |
+
+**Why: the fire never begins.** The engine (`big.ts`, `bigTick`) begins a big moment when everybody is in its place, or when somebody has waited there for 7 s **in a row**, or, for one alone, looked at the place for 10 ticks or waited 12 s. Whenever the last one leaves the room, both counts go back to nothing. In these games one of the pair is hundreds of metres away. The other comes into the scriptorium, stays 5.9 to 6.6 s, and goes out of the door, because the goal on the screen says "Out". After that he only looks in, 0.7 to 1.7 s at a time. A few tenths of a second are missing, for minutes.
+- One player alone runs into it as well: control, seeds 1 to 3, had `fire` at 480, 499 and 407 s. With the patch 365, 173 and 202 s, all complete.
+- A good part of it is the bot (see "Needs from others"). But two real friends, one of whom is far away, can do exactly the same, and then nothing on the screen says why nothing happens.
+- Quiet, seeds 1 to 3, with the patch: complete, 1124, 415 and 358 s. In seed 1 the lab also notes "soldiers stacked" for 3 s in the act `door`.
+- With the patch: `fire-12` 9 of 10, `life-12` 27 of 27, `quiet-floor` 16 of 16, `quiet-hours` 4 of 5. Type check of the file clean. **The two red ones are red without the patch as well:** `fire-12` no. 4 (blind man killed), known, and **new in b6c51938: `quiet-hours` no. 5, "on the real level, the thief still gets to the overpass": "STUCK in armed", 476 s, 10 downs.** It was green in my last job, on 5a86579. That is mission 1, not 12. I repaired neither.
 
 ## Needs from others
-For the author of mission 12:
-- Everything is drawn only: one walks through it. What a body would bump into is in `tests/missions/rooms-12.solids.json`: 346 boxes, floor by floor, with `center`, `half` and `yaw` as a `Panel` or `Furniture` has them, in metres of the city. If only a few: `tableUp`, `tangle`, `shelfStands`, `counter`. Please play the nine games again afterwards.
-- Several brothers had candles at the height of a table with no table under them. Where there was room they now have a desk. Seven still have none, because people walk there: floor 2 (-12.85, -22.3), floor 4 (4.5, -30.8) and (12.2, -21.6), floor 7 (-3.6, -35.8), (2.3, -34.5), (2.4, -27.9) and (-9, -33.5).
-- If ways, brothers or the fire change: `node --experimental-strip-types tests/missions/rooms-12.ways.ts` (about ten minutes), then the test. The file does not notice by itself.
+**For the author of mission 12**, in `fire.ts`. Before `/** Every tick of the act. */`:
+```ts
+/**
+ * The engine begins once somebody in the scriptorium has looked at the desk, and waits seven seconds in a row for whoever is missing. Both
+ * counts begin again when the last one goes out of the door, and "Out" is what they are told to do. So the seconds on this floor are added
+ * up. Whoever then leaves the room empty has turned round at the door, and the others are with him.
+ */
+function gathers(c: C) {
+  const here = crew(c);
+  if (c.big || !here.some((p) => inside(fireAreas.upstairs, ...p.position))) return;
+  const n = (c.counters['fire/waits'] = (c.counters['fire/waits'] ?? 0) + 1);
+  if (n < 210 || here.some((p) => inside(fireAreas.scribes, ...p.position))) return;
+  c.counters['fire/waits'] = 0;
+  // Whoever sits in a car is brought by the engine, which also takes him out of it.
+  here.forEach((p, i) => { if (p.vehicle === null) haul(c, p, STANDS.list[i % 4], DESK); });
+}
+```
+and in `fire(c)`, right before `const { counters } = c;`:
+```ts
+  gathers(c);
+```
+Please play the pair once more afterwards on the build with your marks: that is the one thing I could not do.
 
-For whoever has the stage: `rooms` hangs on one ordinary thing and finds the scene through `globalThis.__game`. A hook in the score that takes an object of one's own would be cleaner. Not urgent.
+**For whoever has the lab** (`tools/lab/players.ts`, `seeker`): `closest`, `closer`, `plan`, `tried`, `goal` and `idle` exist once for all players of a game. So as soon as one of the pair stands at the goal, the other counts as having got no nearer, and both follow the same other plan. And whoever has arrived leaves again after 5 to 6.6 s, just before the 7 s of the engine. One set for each player, and 8 s of patience at the goal, and "cannot finish" means the mission again and not the bot.
 
 ## Open
-- The tests show that nothing stands in a way and what is drawn. They cannot show that it's fun, nor that it looks like people live there.
-- About 1270 of the things were placed by a tool along walls and in empty corners, after rules for each floor. If a picture shows a spot that looks strewn, name floor and place: they are single numbers in `ABOUT` and `HUNG`.
+- `critique/11.md` is being written.
+- Bots have played. They cannot show that it's fun.
