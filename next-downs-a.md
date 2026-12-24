@@ -2,8 +2,8 @@ next, 5 of 5 missions, what looks bad: 02 alone 0.4 too easy; 02 with four 0.4 t
 
 # Downs on cloud/next: missions 02, 03, 05, 06, 07
 
-The values in the first line: 02 on 53d2176c, 03 on 53d2176c, 05 on ea800de7, 06 on ea800de7, 07 on 8b7418c6. The row with the commit asked for comes first for each mission; "earlier commit" are the games on ea800de7, before the soldiers' wall repair and before mission 07 was finished.
-A clean checkout for each commit, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 23 of 30 games on the new commits played. Nothing repaired.
+The values in the first line: 02 on 53d2176c, 03 on 53d2176c, 05 on ea800de7, 06 on 53d2176c, 07 on 8b7418c6. The row with the commit asked for comes first for each mission; "earlier commit" are the games on ea800de7, before the soldiers' wall repair and before mission 07 was finished.
+A clean checkout for each commit, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 29 of 30 games on the new commits played. Nothing repaired.
 Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player**.
 
 | mission | commit | players | downs in ten minutes for each player (downs of all players, game by game) | length, game by game | finished | the act that costs most |
@@ -20,6 +20,8 @@ Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player
 | 05 | 53d2176c | 4 | **0.3** too easy (1 downs) | 8:45 | 1 of 1 | `sky`: 1 of 1 downs in 0:43 a game |
 | 05 | ea800de7 (earlier commit) | 1 | **0.0** too easy (0, 0, 0, 0 downs) | 13:04, 10:53, 11:46, 11:35 | 4 of 4 | `lake`: no downs, 26 health a player and game |
 | 05 | ea800de7 (earlier commit) | 4 | **0.3** too easy (0, 2 downs) | 9:16, 9:47 | 2 of 2 | `ride`: 2 of 2 downs in 2:02 a game |
+| 06 | 53d2176c | 1 | **0.0** too easy (0, 0, 0, 0 downs) | 9:51, 10:56, 11:13, 10:08 | 4 of 4 | `keys`: no downs, 26 health a player and game |
+| 06 | 53d2176c | 4 | **0.0** too easy (0, 0 downs) | 8:55, 9:05 | 2 of 2 | `pens`: no downs, 6 health a player and game |
 | 06 | ea800de7 (earlier commit) | 1 | **0.0** too easy (0, 0, 0, 0 downs) | 9:51, 10:56, 11:13, 10:08 | 4 of 4 | `keys`: no downs, 26 health a player and game |
 | 06 | ea800de7 (earlier commit) | 4 | **0.0** too easy (0, 0 downs) | 9:08, 9:05 | 2 of 2 | `pens`: no downs, 6 health a player and game |
 | 07 | 8b7418c6 | 1 | **1.3** in the goal (4, 0, 1, 3 downs) | 17:41, 13:18, 15:22, 16:49 | 4 of 4, helped on 1× | `dam`: 7 of 8 downs in 2:47 a game |
@@ -44,6 +46,8 @@ Few games: with five downs in all, the true value can be anything from half to t
 - 05, 53d2176c, with four: shore 0 / 0:11 / 0, coats 0 / 1:34 / 0, hall 0 / 0:52 / 0, lake 0 / 0:38 / 8, sky 1 / 0:43 / 16, house 0 / 1:25 / 0, reeds 0 / 1:03 / 0, far 0 / 0:21 / 0, ride 0 / 1:35 / 0, call 0 / 0:18 / 0, lamp 0 / 0:00 / 0
 - 05, ea800de7, alone: shore 0 / 0:11 / 0, coats 0 / 1:45 / 8, hall 0 / 0:50 / 0, lake 0 / 0:54 / 26, sky 0 / 0:36 / 0, house 0 / 2:57 / 0, reeds 0 / 1:07 / 0, far 0 / 0:28 / 0, ride 0 / 1:55 / 0, call 0 / 0:54 / 0, lamp 0 / 0:07 / 0
 - 05, ea800de7, with four: shore 0 / 0:12 / 0, coats 0 / 1:42 / 4, hall 0 / 0:53 / 0, lake 0 / 0:51 / 0, sky 0 / 0:51 / 4, house 0 / 1:10 / 4, reeds 0 / 1:00 / 0, far 0 / 0:20 / 0, ride 2 / 2:02 / 26, call 0 / 0:21 / 0, lamp 0 / 0:05 / 4
+- 06, 53d2176c, alone: yard 0 / 0:37 / 0, doors 0 / 0:27 / 10, keys 0 / 0:26 / 26, pens 0 / 0:50 / 0, out 0 / 1:07 / 0, missing 0 / 1:06 / 0, ready 0 / 1:12 / 0, board 0 / 1:30 / 8, dark 0 / 1:15 / 6, zero 0 / 0:21 / 0, roof 0 / 0:46 / 0, star 0 / 0:50 / 0
+- 06, 53d2176c, with four: yard 0 / 1:08 / 4, doors 0 / 0:11 / 4, keys 0 / 0:00 / 0, pens 0 / 0:31 / 6, out 0 / 0:57 / 2, missing 0 / 0:46 / 0, ready 0 / 0:55 / 0, board 0 / 1:20 / 0, dark 0 / 1:20 / 1, zero 0 / 0:22 / 0, roof 0 / 0:36 / 0, star 0 / 0:47 / 0
 - 06, ea800de7, alone: yard 0 / 0:37 / 0, doors 0 / 0:27 / 10, keys 0 / 0:26 / 26, pens 0 / 0:50 / 0, out 0 / 1:07 / 0, missing 0 / 1:06 / 0, ready 0 / 1:12 / 0, board 0 / 1:30 / 8, dark 0 / 1:15 / 6, zero 0 / 0:21 / 0, roof 0 / 0:46 / 0, star 0 / 0:50 / 0
 - 06, ea800de7, with four: yard 0 / 1:08 / 0, doors 0 / 0:13 / 0, keys 0 / 0:05 / 0, pens 0 / 0:28 / 6, out 0 / 0:58 / 2, missing 0 / 0:53 / 0, ready 0 / 0:57 / 0, board 0 / 1:26 / 2, dark 0 / 1:20 / 1, zero 0 / 0:16 / 0, roof 0 / 0:36 / 0, star 0 / 0:40 / 0
 - 07, 8b7418c6, alone: rain 0 / 0:19 / 0, bed 0 / 1:41 / 75, dam 7 / 2:47 / 174, drum 0 / 0:52 / 8, water 1 / 2:06 / 50, tide 0 / 1:23 / 0, lake 0 / 1:42 / 30, horse 0 / 1:33 / 0, drift 0 / 3:01 / 0, after 0 / 0:19 / 0
