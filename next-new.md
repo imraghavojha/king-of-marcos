@@ -10,7 +10,7 @@ Goals: alone 1 to 2.5, with four 2 to 4.5. Nothing was repaired.
 - Standstill: act "load", stranger 1 and 2, at (-172, -25, 685), beside the truck. He gets into the dead truck before he has taken the cooler, gets out, reads "drive" and gets in again, until the 25 min are over. **No trap for a person**: the same recording shows him getting out by one press of the use key, each time. The lab's player just does whatever the key offers. The lab writes it as "too late" and lists no fault, so it does not show in its table.
   What a person may meet: the dead truck offers "drive" before the cooler is on the bed and before the bonnet is done.
 - Other faults named by the lab: none.
-- Falls of more than 5 m, or out of the world: none in 24 of the 25 games, replayed (the recording of trespasser 2 is missing, it follows).
+- Falls of more than 5 m, or out of the world: none in any of the 25 games.
 
 **Downs**
 
@@ -34,7 +34,7 @@ Goals: alone 1 to 2.5, with four 2 to 4.5. Nothing was repaired.
 - Not finished: quiet 1. No standstill: he moves until the end, but needs 17 min for "quiet" and is still in "dark" when the 25 min are over, at about (-398, 2). The other three quiet players need 13 to 19 min for the whole mission.
 - Strangers lost, 1 and 2, in the same three acts as before: "quiet" (-408, -3, 68) and (-422, -3, 89), "dark" (-407, -3, 29) and (-402, 13, 82), "door" (-417, 9, 4) and (-430, -3, 17). Both finish with the marker's help.
 - Soldiers stacked: none any more.
-- Falls of more than 5 m (21 of 29 games replayed so far): 30 m in "fire" at about (-409, -3, -4), pair 1 twice and pair 2 once; both get up again and finish. 12 m in "quiet" at (-419, -3, -4), pacifist 2. 21 m in "dark" at (-390, -3, 92), stranger 1. Most others are the 6.6 m in "door" at (-392, -3, 92), without harm.
+- Falls of more than 5 m (all 29 games replayed): 30 m in "fire" at about (-409, -3, -4), pair 1 twice and pair 2 once; both get up again and finish. 12 m in "quiet" at (-419, -3, -4), pacifist 2. 21 m in "dark" at (-390, -3, 92), stranger 1. Most others are the 6.6 m in "door" at (-392, -3, 92), without harm.
 
 **Downs**
 
@@ -54,10 +54,12 @@ Goals: alone 1 to 2.5, with four 2 to 4.5. Nothing was repaired.
 
 **Lab: 24 of 25 finished without the moment games**, and all 7 moment games as well, each with its moment.
 
-- **Standstill: vandal 2, act "officers", at (-1340, 24, 225)**, the stairwell in Blanco Hall. He goes up and down there from about 13:00 to 17:38 between y 18 and 27, the marker is always the next flight (y 20.8, 23.7, 26.5, 29.4), and he never gets above y 27 for good. The other 24 games get through.
+- **The stairwell of Blanco Hall, act "officers": 17 of 25 games fall down it, 29 falls**, nearly all about 13 m, from the last flight below the roof (-1340.7, 30, 226) through the open middle to (-1341, 18, 225). Without harm (health stays 100), but the way up starts again, 30 to 60 s each time; stranger 1 falls four times.
+  How, in four of the five falls looked at tick by tick (control 1 twice, speedrunner 1, sitter 2): he walks up the flight and comes to a halt, in most of them with one or two men beside him, he jumps, and the jump becomes a climb over the rail into the open well. In the fifth he jumps, ducks and drops over it. A person who jumps there next to the rail can do the same.
+- **Standstill: vandal 2, in the same stairwell**, (-1340, 24, 225), 17:38. He goes up and down between y 18 and 27 for four minutes, falls twice, and never reaches the top. The other 24 games get through.
 - **Five games miss most of the mission**: driver 1, runner 1 and vandal 1 (one and the same game), trespasser 1 and 2. They leave the gym in act "stable" and walk up the hill, "officers" begins at once, and "ready", "stampede", "ride", "field" and "duel" never happen. They are through in 4:15 to 5:36 instead of 7 to 14 min. The plan allows it ("go straight up to Holland"; "stable" has the region `heights`), so it may be meant. But it is 3 different games of 23.
 - Strangers lost: stranger 1 in "stable" (-1272, 22, -7), "ready" (-1195, 19, 73, with enemies about) and "officers" (-1318, 22, 169); stranger 2 in "officers" (-1259, 23, 221). Both finish with the marker's help.
-- Falls: being counted from the replays.
+- Other falls of more than 5 m, all without harm: 6 m in "stampede" at (-1120, 20, 41), 6 games; 5 m in "stable" at (-855, 12, 30), 3 games. Nobody falls out of the world.
 
 **Downs**
 
