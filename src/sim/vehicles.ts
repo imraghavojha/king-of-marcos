@@ -1,3 +1,4 @@
+import { manned } from '../shared/solid.ts';
 import { bumpParked } from './parked-combat.ts';
 import type { InputFrame, PlayerState, Vec3, VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
@@ -325,7 +326,7 @@ export function parkedFootprints(g: Game) {
     let n = 0;
     if (p.vehicle === null)
       for (const v of g.s.vehicles) {
-        if (v.kind === 'glassBoat' || v.occupants.length || dist(p.position, v.position) > 144) continue;
+        if (v.kind === 'glassBoat' || manned(v) || dist(p.position, v.position) > 144) continue;
         const bodies = (p.parked ??= []);
         const box = (bodies[n] ??= { kind: v.kind, position: v.position, rotation: v.rotation });
         box.kind = v.kind;

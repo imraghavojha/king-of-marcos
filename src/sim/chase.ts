@@ -27,7 +27,10 @@ const runs = new Set<number>([U.levy, U.manAtArms, U.spearman, U.sergeant, U.kni
 export function fleeing(g: Game, i: number, p: PlayerState) {
   const b = g.s.army.view,
     x = p.position[0] - b.x[i],
-    z = p.position[2] - b.z[i];
+    z = p.position[2] - b.z[i],
+    f = g.s.kit[g.playerIndex(p.id)].frame;
+  // Whoever is pushed about does not run away.
+  if (Math.abs(f.moveX) + Math.abs(f.moveY) < 0.2) return 0;
   return (x * p.velocity[0] + z * p.velocity[2]) / Math.max(0.3, Math.hypot(x, z));
 }
 /** His pace, given the one he would have. */

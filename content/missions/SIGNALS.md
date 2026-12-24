@@ -774,7 +774,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | keeper/shows | The old man has one hand on the hood. With the other he points up, out over the lake. |
 | keeper/gone | He sits down beside his lamp, and does not get up again. Out over the lake somebody calls a name. |
 | cable/lights | Three small lamps hang in the fog over the lake, close together, quite still. |
-| lever | The brake in the empty cabin of the sky ride. |
+| lever | The brake in the empty cabin of the sky ride. With friends on the stairs it goes when they are in, or when nobody has got in for ten seconds. |
 | flap | The hand on the hood of the last lamp, while somebody still steers by it. |
 | ferry | Where the skipper's boat is, coming home out of the fog. |
 | others | A boat of theirs behind its bell. One sees a lamp and hears where it is. |
@@ -2011,6 +2011,18 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 | bell/off | Somebody has taken it down. |
 | chain | The chain on her bench. |
 | chain/off | She is up and running. |
+| bench/rule | The master of the shop has seen them. His hand is up, and every smith looks. |
+| bench/come | He points at his table. The bellows stop, and the hall behind the lamp goes dark. |
+| bench/talk | Three of them at one table, and hands on it. |
+| bench/ask | He waits for a nod or a shake of the head. |
+| bench/yes, no, none | Somebody has nodded, shaken their head, or done neither. |
+| bench/back | He turns to his fire. Nobody watches their hands. |
+| bench/look | Somebody has looked at the green tank, and he has seen it. |
+| bench/taken | The gun from the table on the right is in somebody's hands. |
+| bench/laid | It lies on his table, with the notches up. |
+| bench/won, caught, drawn, silent, stays | How it ends: the prisoner breaks it all, he finds the shut valve, a weapon comes up, his patience is over, or the prisoner stays. |
+| proof | One of the finished guns, on a table of its own under a lamp. |
+| lay | The empty place on his table. |
 | boiler/valve | Steam from the green tank, more each second. |
 | boiler/burst | The forge goes. No more plate for anybody. |
 | printers | Three printers at work. |

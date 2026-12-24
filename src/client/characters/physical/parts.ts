@@ -49,3 +49,8 @@ export interface Bones { rest: ArrayLike<number>; parent: ArrayLike<number> }
 /** Joints in the world for one moment: places and rotations of the first 28 bones. */
 export interface Pose { p: Float32Array; q: Float32Array }
 export const newPose = (): Pose => { const o = { p: new Float32Array(BONES * 3), q: new Float32Array(BONES * 4) }; for (let i = 0; i < BONES; i++) o.q[i * 4 + 3] = 1; return o; };
+
+/** What turns `was` into `from`, the short way round: kept while somebody gets up and faded out over the clip. */
+export function apart(out: Float32Array, from: Float32Array, was: Float32Array) { for (let o = 0; o < from.length; o += 4) { const ax = from[o], ay = from[o + 1], az = from[o + 2], aw = from[o + 3], bx = -was[o], by = -was[o + 1], bz = -was[o + 2], bw = was[o + 3], w = aw * bw - ax * bx - ay * by - az * bz, s = w < 0 ? -1 : 1; out[o] = s * (aw * bx + ax * bw + ay * bz - az * by); out[o + 1] = s * (aw * by + ay * bw + az * bx - ax * bz); out[o + 2] = s * (aw * bz + az * bw + ax * by - ay * bx); out[o + 3] = s * w; } }
+/** Puts the share `k` of that difference on top of `q`. Never flips: identity and a turn of less than half a circle cannot cancel out. */
+export function still(q: Float32Array, o: number, d: Float32Array, k: number) { let x = d[o] * k, y = d[o + 1] * k, z = d[o + 2] * k, w = 1 - k + d[o + 3] * k; const l = 1 / Math.sqrt(x * x + y * y + z * z + w * w || 1); x *= l; y *= l; z *= l; w *= l; const bx = q[o], by = q[o + 1], bz = q[o + 2], bw = q[o + 3]; q[o] = w * bx + x * bw + y * bz - z * by; q[o + 1] = w * by + y * bw + z * bx - x * bz; q[o + 2] = w * bz + z * bw + x * by - y * bx; q[o + 3] = w * bw - x * bx - y * by - z * bz; }
