@@ -1,5 +1,5 @@
 state: working
-step: 5 of 6. Missions 1, 2, 11, 13 and 15 in the lab, before and after. On the line the new cars are better than build b6152d5 on the whole; the largest jumps need a small patch in mirror.ts, see below
+step: 5 of 6. lab, please: fa32be4e (the one commit where the new cars are on by default; the branch itself has them behind `?car=2`)
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
 - `src/shared/car.ts`, `car-specs.ts`, `car-grid.ts`, `CAR.md`: the model, what each car is, what it remembers, and the numbers. New files.
@@ -16,10 +16,13 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - `src/client/vehicles/view.ts` (new, nobody calls it yet): what the camera of a driver needs.
 - `tests/sim/fifth.test.ts`, `mission-tools.test.ts`: two tests say what they expect for either position of the switch.
 ## Tested
-- With build b6152d5 merged, all tests with vehicles, switch on: one fails, "a floor tips: he slides and shoots" ("the men fell"). It fails in build b6152d5 as well.
-- `tests/sim/driving` and `tests/net/car-exact`: all pass. Prediction is exact to the last digit through the real codec as long as nobody else touches the car.
+- **Lab, one game of every player, new cars and old ones.** 01: all 19 finish, both ways. 02: 19 of 19 without a fault, both ways. 11: all 12 finish, with the old cars one did not. 13: the pair stops in `tower`, both ways. 15 with build b6c5193: the same two faults as the build (strangers lost in `officers`, 23 s in `ridge`). None of the faults comes from a car.
+- **On the line** (`tests/net/evening.ts`, 20 evenings, 80 and 150 ms, 2 % loss): pulls over 30 cm at the wheel 3.0 a minute before, about 2 now; jerks in a car 15 before, about 12 now. Not better in every act; table and reasons under "On the line" in `src/shared/CAR.md`. With the patch for mirror.ts, see below.
+- **Cost:** 15 steps on the map of mission 1 take 0.105 ms. The old cars: 0.02 ms.
+- All tests with vehicles in both positions of the switch, on build b6c5193: one fails, `crew.test.ts` "alone a friend rings". It fails in the build as well.
 - Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. Table in `src/shared/CAR.md`.
-- Type check: `tests/needs/speed/ways.ts` and `tools/lab/arrow.ts` (`dive`), both so in build b6152d5.
+- Prediction is exact to the last digit through the real codec as long as nobody else touches the car (`tests/net/car-exact.test.ts`).
+- Type check: `tools/lab/arrow.ts` (`dive`), so in the build.
 ## Pictures, please
 One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720, tier medium. With `station.mjs`: `QUERY='&car=2' EVERY=4 node tests/sim/film/station.mjs yard-drive course.mp4 '[[0,{}]]' 130`. The player sits beside, the course drives. Question for each station: does one see what its line `look` in `content/missions/yard/drive.ts` says?
 ## Needs from others
@@ -29,4 +32,5 @@ One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720,
 - Nobody here can open car magazines or videos (network). Whoever can: stopping distance from 60 km/h, 0 to 60 and lean of a pickup, a saloon and a bus in GTA IV and V, by counting frames, would replace the guesses in the table.
 ## Open
 - On ground steeper than about 40 degrees the body stands a few degrees steeper than the ground. Only courses that tip have such ground.
+- For whoever owns crowds: in mission 1 two men stand in one place for 3 s at (3583, -31, -299) and (3564, -31, -313), in mission 11 at (-166, -25, 626). With the old cars too in mission 1. No car is within 60 m.
 - A braced spear stops a car dead, and the driver's machine learns it 80 to 150 ms later: a jump of 2 to 4 m, as with the old cars.
