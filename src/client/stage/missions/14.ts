@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { TRAILS, areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
@@ -65,8 +65,16 @@ export const officeHours: Score = (f) => {
     for (const [i, at] of ([[-640.6, -2.4, 228.6], [-654, -2.4, 240.4]] as Vec3[]).entries()) f.light('roll' + i, at, 5200 + 4200 * hit, 15, FORGE, 150);
     f.put('forgeFire', 'blaze', [x, y + 0.75, z], { size: 0.7 });
     f.put('chimney', 'blaze', [-655, 23.2, 226], { size: 0.5 });
-  } else if (f.age('boiler/burst') < 90) for (const [i, at] of ([[-656, -5, 228], [-652, -5, 224.6], [-660, -5, 226]] as Vec3[]).entries()) f.put('burnt' + i, 'blaze', at, { size: 1.5 - i * 0.3 });
+  } else if (f.age('boiler/burst') < 25) for (const [i, at] of ([[-656, -5, 228], [-652, -5, 224.6], [-660, -5, 226]] as Vec3[]).entries()) f.put('burnt' + i, 'blaze', at, { size: 1.5 - i * 0.3 });
   if (f.has('boiler/valve') && hot) for (let i = 0; i < 3; i++) f.put('valve' + i, 'steam', [TANK[0] + i * 0.3, -3.3 + i * 0.4, TANK[2]], { size: 1 + f.age('boiler/valve') * 0.2 });
+
+  // ---- The ways, for somebody who has never been here: one light always in sight of the last, each a little brighter
+  const trail = f.is('site') && !f.has('crane/out') ? 'stair' : f.is('store') && smoke ? 'store' : f.is('gun') && !f.has('gun/fired') ? 'gun' : f.is('learned') ? 'home' : null;
+  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.75)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), 1700 + i * 420 + 160 * Math.sin(w * 8 + i * 2), 9, 0xff9a48, 160); }
+  // Work lamps up the open stair of Sima Hall, two for every storey: over the foot of a flight, and over the landing where one turns. Each hangs
+  // above a place where one stands, or people walk to the spot below it.
+  if (trail === 'stair') for (let k = 0; k < 6; k++) { const y = -1.4 + k * 4.4; f.light('stairLow' + k, [-791.8, y + 2, 268.4], 2600 + k * 500, 8, 0xffe2b0, 170); f.light('stairHigh' + k, [-797.2, y + 4.1, 268.1], 2900 + k * 500, 7, 0xffe2b0, 170); }
+  if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
 
   // ---- Her bench: printers that never stop, and what comes out of them
   const bench: Vec3 = [-650.9, -5.07, 219.2];
@@ -97,11 +105,11 @@ export const officeHours: Score = (f) => {
     for (const [i, u] of [-4.4, 0, 4.6].entries()) f.light('storeIn' + i, hall(u, 0.6, 1.6), (3200 + 700 * Math.sin(w * 2.3 + i)) * pulse, 9, YELLOW, 150);
     // It comes out of the two windows and stands over the path.
     for (const [k, at] of ([[-713.2, 11.8, 155.6], [-721.1, 11.8, 165.4]] as Vec3[]).entries()) {
-      f.light('storeOut' + k, at, 2200 + 420 * Math.sin(w * 2.3 + k), 12, YELLOW, 160);
+      f.light('storeOut' + k, at, 9500 + 1500 * Math.sin(w * 2.3 + k), 20, YELLOW, 220);
       for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
     }
     if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
-  } else if (f.age('store/gone') < 140) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
+  } else if (f.age('store/gone') < 40) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
 
   // ---- The gun
   const aim = f.s.props?.find((p) => p.id === 'aim')?.position ?? ([0, 24, -11] as Vec3), yaw = face(GUN, aim), shot = f.age('gun/fired'), back = shot < 0 ? 0 : 3.4 * (1 - Math.exp(-shot * 5)), turning = f.has('gun/turns') && !f.has('gun/lit') && !f.active('hoist');
@@ -123,7 +131,7 @@ export const officeHours: Score = (f) => {
     if (i === 0 && gone < 0) for (let k = 0; k < 9; k++) f.put('powder' + k, 'keg', f.at(t.at, ((k % 3) - 1) * 0.75, (k >> 2) * 0.02, (Math.floor(k / 3) - 1) * 0.75), { yaw: k, far: 130 });
     if (i === 1 && gone < 0) { f.put('campFire', 'blaze', f.at(t.at, 0, 0.05), { size: 0.6 }); f.light('campLight', f.at(t.at, 0, 1), 1300 + 260 * Math.sin(w * 9), 11, FORGE, 150); }
   }
-  if (gone >= 0 && gone < 120) for (let i = 0; i < 4; i++) { const at = targets.reduce((a, t) => (Math.abs(Math.sin(yaw - face(GUN, t.at))) < Math.abs(Math.sin(yaw - face(GUN, a.at))) ? t : a)).at; f.put('struck' + i, 'blaze', f.at(at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 }); }
+  if (gone >= 0 && gone < 30) for (let i = 0; i < 4; i++) { const at = targets.reduce((a, t) => (Math.abs(Math.sin(yaw - face(GUN, t.at))) < Math.abs(Math.sin(yaw - face(GUN, a.at))) ? t : a)).at; f.put('struck' + i, 'blaze', f.at(at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 }); }
 
   // ---- McCoy's door
   const lit = f.is('learned', 'last', 'complete');

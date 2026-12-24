@@ -27,7 +27,7 @@ export interface Motion {
 }
 /** One drawable material's worth of a character: shared attributes and, per level and group, a range of indices. */
 export interface Kind { name: 'cloth' | 'skin' | 'hair' | 'glass' | 'limb' | 'brow'; geometry: THREE.BufferGeometry; levels: Uint32Array[][] }
-export interface Person { groups: string[]; kinds: Kind[]; hair: THREE.Texture }
+export interface Person { /** Which expressions its face has, see MOOD in tools/characters/players/base.py. */ mood?: number; groups: string[]; kinds: Kind[]; hair: THREE.Texture }
 /** Finger bones of the left hand in the order a grip stores them. The right hand's are twelve further on, except the first ones. */
 export const FINGERS = {
   L: [40, 41, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 12, 42, 53], R: [43, 44, 64, 66, 67, 68, 69, 70, 71, 72, 73, 74, 19, 45, 65],
@@ -93,8 +93,8 @@ export async function loadShared(assets: AssetStore, small = false): Promise<Sha
     assets.json<{ parents: number[]; rest: number[][]; tips: Motion['tips']; clips: Clip[] }>(`${PATH}/motion.json`), assets.buffer(`${PATH}/motion.bin`),
     flat(assets, 'skin.webp', false, small ? 1024 : undefined), flat(assets, 'pores.webp', false, small ? 1024 : undefined), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'), assets.json<StoredGrips>(`${PATH}/grips.json`),
   ]);
-  // Without the recordings he still walks, with the older clips.
-  const moves = gait.on ? await Promise.all([assets.json<MovesFile>(`${PATH}/moves.json`), assets.buffer(`${PATH}/moves.bin`)]).then(([info, bin]) => ({ info, bin: new Int16Array(bin) }))
+  // Without the recordings he still walks, with the older clips. The same if the two files are not from one build.
+  const moves = gait.on ? await Promise.all([assets.json<MovesFile>(`${PATH}/moves.json`), assets.buffer(`${PATH}/moves.bin`)]).then(([info, bin]) => { const need = info.takes.reduce((n, t) => n + t.count, 0) * info.width * 2; if (bin.byteLength !== need) throw new Error(`moves.bin has ${bin.byteLength} bytes, moves.json describes ${need}`); return { info, bin: new Int16Array(bin) }; })
     .catch((error: unknown) => { console.warn('The recorded walk is missing, the players use the older clips:', error); return undefined; }) : undefined;
   return { grips: grips(held), motion: { moves, frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, pores, detail, folds, print };
 }
@@ -103,7 +103,7 @@ type Stored = { name: Kind['name']; vertices: number; position: number; normal: 
 /** `look` is what they wear: nothing added for the clothes of the game, `home` for the ones they slept in. */
 export async function loadPerson(assets: AssetStore, who: CharacterId, look: 'street' | 'home' = 'street'): Promise<Person> {
   const id = look === 'street' ? who : `${who}_${look}`;
-  const [info, blob, hair] = await Promise.all([assets.json<{ bones?: number; faces?: number; bytes?: number; groups: string[]; morphRange: number; slopeRange: number; kinds: Stored[] }>(`${PATH}/${id}.json`), assets.buffer(`${PATH}/${id}.bin.gz`).then(unzip), flat(assets, `hair_${who}.webp`)]);
+  const [info, blob, hair] = await Promise.all([assets.json<{ bones?: number; faces?: number; mood?: number; bytes?: number; groups: string[]; morphRange: number; slopeRange: number; kinds: Stored[] }>(`${PATH}/${id}.json`), assets.buffer(`${PATH}/${id}.bin.gz`).then(unzip), flat(assets, `hair_${who}.webp`)]);
   // A body made for another skeleton is drawn in loose pieces. Better none than that, and a message that says why.
   if (info.bones !== BONES) throw new Error(`${id} was packed for ${info.bones ?? 'an older set of'} bones and the code has ${BONES}. Run tools/characters/players/build.sh ${id}, or reload.`);
   if (info.faces !== FACES) throw new Error(`${id} was packed for ${info.faces ?? 5} expressions and the code has ${FACES}. Run tools/characters/players/build.sh ${id}, or reload.`);
@@ -125,5 +125,5 @@ export async function loadPerson(assets: AssetStore, who: CharacterId, look: 'st
     }
     return { name: k.name, geometry: g, levels: k.levels.map((group) => group.map(([at, count]) => new Uint32Array(blob, at, count))) };
   });
-  return { groups: info.groups, kinds, hair };
+  return { groups: info.groups, kinds, hair, mood: info.mood };
 }

@@ -45,7 +45,7 @@ export function parseText(raw: string): ClientText | null {
   if (m.action === 'resume' && !(text(m.token, 64) && m.token.length >= 20)) return null;
   if (m.mission !== undefined && !isMissionId(m.mission)) return null;
   return {
-    t: 'hello', protocol: m.protocol, action: m.action, code, token: text(m.token, 64) ? m.token : undefined, name: cleanName(m.name),
+    t: 'hello', protocol: m.protocol, build: text(m.build, 40) ? m.build : undefined, action: m.action, code, token: text(m.token, 64) ? m.token : undefined, name: cleanName(m.name),
     character: CHARACTERS.includes(m.character) ? (m.character as CharacterId) : undefined, mission: m.mission,
     difficulty: ['easy', 'regular', 'hard'].includes(m.difficulty) ? m.difficulty : undefined, habits: cleanHabits(m.habits),
   };

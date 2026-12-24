@@ -107,6 +107,20 @@ if (params.has('wall')) {
   if (!target) { console.log(`PLAY no ${params.get('wall')} of ${list.length} can be reached`); return; }
 }
 const report = [];
+// Who throws up clouds larger than half a metre: one line for each caller and gun, with where and how large the first one was.
+{
+  const told = new Set(), tell = (what, size, pos) => {
+    if (!(size > .5) || where.startsWith('load')) return;
+    const from = (new Error().stack ?? '').split('\n').slice(3, 6).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/(src\/client\/)?/, '').replace(/\?[^:)]*/, '')).join(' < '), key = where + what + from;
+    if (told.has(key)) return;
+    told.add(key); const p = pos?.toArray ? pos.toArray() : [...(pos ?? [])], me = ctx.local.position;
+    console.log(`PLAY cloud ${where} ${what} ${size.toFixed(1)} m, from the player ${p.map((v, i) => (v - me[i]).toFixed(1))} by ${from}`);
+  };
+  const spy = (o, name, what, size, pos) => { if (!o?.[name]) { console.log('PLAY cloud: nothing to watch at ' + what); return; } const old = o[name]; o[name] = function (...a) { try { tell(what, size(a), pos(a)); } catch { /* a diagnosis must not stop a film */ } return old.apply(this, a); }; };
+  spy(combat.fx.haze, 'puff', 'haze', (a) => a[2] + (a[6] ?? 1) * .5, (a) => a[0]);
+  spy(combat.fx.particles, 'emit', 'sprite', (a) => a[3], (a) => a[1]);
+  const city = modules.find((m) => m.name === 'buildings'); if (city?.debris) spy(city.debris, 'puff', 'rubble', (a) => a[1], (a) => a[0]);
+}
 { const old = combat.events.bind(combat); combat.events = (batch, c) => { if (where.startsWith('load')) for (const e of batch) if (e.type === 'explosion') console.log('PLAY before ' + JSON.stringify([e.kind, e.radius, e.position.map((v) => +v.toFixed(1))])); old(batch, c); }; }
 for (const name of wanted) {
   const [gun, ...words] = name.split('.'), is = (word) => words.includes(word);

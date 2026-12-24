@@ -1,3 +1,4 @@
+import { duo, tell } from '../../../src/sim/duo.ts';
 import { enlist } from '../../../src/sim/population.ts';
 import { pastimes, perform } from '../../../src/sim/pastime.ts';
 import type { Game, Mission } from '../../../src/sim/index.ts';
@@ -55,36 +56,48 @@ const pressing = (at: Vec3): Action[] => [
 ];
 /** When each comes, how far away he stands, and what brings him to it. */
 const ACTS = [
-  { at: 2, far: 4.2, side: 0.4, contingent: 'pilgrims', unit: 'levy', kind: 'beg' },
-  { at: 13, far: 15, side: 0.6, contingent: 'redBoar', unit: 'spearman', kind: 'drops' },
-  { at: 25, far: 7.5, side: -0.4, contingent: 'redBoar', unit: 'manAtArms', kind: 'dead' },
-  { at: 40, far: 9, side: 1.5, contingent: 'orsola', unit: 'manAtArms', kind: 'helps' },
+  { at: 2, far: 4.2, side: 1.1, contingent: 'pilgrims', unit: 'levy', kind: 'beg' },
+  { at: 13, far: 15, side: 1.6, contingent: 'redBoar', unit: 'spearman', kind: 'drops' },
+  { at: 25, far: 5, side: 1.7, contingent: 'redBoar', unit: 'manAtArms', kind: 'dead' },
+  { at: 40, far: 5, side: 1.5, contingent: 'orsola', unit: 'manAtArms', kind: 'helps' },
 ] as const;
 /** What they do while they wait: a fire, a car, a chest, a quarrel, a friend who fell, one after the other. He walks up to each and is not noticed. */
 export const waiting: typeof groups = [];
 /** Both of them, 52 s and 54 s: a turn at the GPU is rare. */
 export const quiet: typeof groups = [];
-const WAITS = ['fire', 'argue', 'chest', 'fallen', 'dice', 'pray'] as const;
+const WAITS = ['fire', 'argue', 'chest', 'fallen', 'dice', 'pray', 'bet', 'kick'] as const;
 function idling(g: Game, from: Vec3, since = 0) {
   const { s } = g, a = s.army, v = a.view, p = s.players[0];
   p.position = [...from]; p.velocity = [0, 0, 0];
-  const n = Math.floor((s.time - since) / 270), t = (s.time - since) % 270, what = WAITS[n % WAITS.length];
+  // Nine seconds each, and the last one as long as it takes.
+  const n = Math.min(WAITS.length - 1, Math.floor((s.time - since) / 270)), t = s.time - since - n * 270, what = WAITS[n], pair = what === 'bet' || what === 'kick';
   // Nobody sees him, and nobody hears him.
   a.wits.fill(0);
   if (t === 0) {
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) g.runtime.retire(v.id[i]);
+    for (let i = 0; i < v.count; i++) { if (a.hp[i] > 0) g.runtime.retire(v.id[i]); v.x[i] = from[0] - 400; }
     s.acts.squads.length = 0;
   }
   if (t === 2) {
-    const units: Action[] = [], count = what === 'fire' || what === 'pray' ? 5 : 3;
-    for (let k = 0; k < count; k++) units.push({ spawn: { unit: (['levy', 'spearman', 'manAtArms', 'levy', 'priest'] as const)[k], contingent: what === 'pray' ? 'pilgrims' : what === 'dice' ? 'redBoar' : 'household', at: [from[0] + 6 + 1.4 * Math.cos(k * 1.26), from[1] + 1, from[2] - 1 + 1.4 * Math.sin(k * 1.26)], fixed: true, pose: what === 'chest' ? 'work' : 'talk', group: 'fight/waits' } });
-    if (what === 'fallen') units.push({ spawn: { unit: 'manAtArms', contingent: 'household', at: [from[0] + 5, from[1] + 1, from[2] - 0.5], fixed: true, pose: 'guard', group: 'dead' } });
+    const units: Action[] = [], count = pair ? 2 : what === 'fire' || what === 'pray' ? 4 : 3,
+      // To the right of him, and nobody between him and what they do.
+      spots = count === 4 ? [[4, 0], [5.4, 1.4], [4, 2.8], [5, 2.4]] : [[4, 0.8], [4, 2.3], [6.2, 1.5]],
+      // Whoever is at peace stands where he was put, in the air as well.
+      on = (x: number, z: number): Vec3 => [x, g.world.groundHeight(x, z, from[1] + 0.6), z];
+    for (let k = 0; k < count; k++) units.push({ spawn: { unit: (pair ? (['spearman', 'spearman'] as const) : (['levy', 'spearman', 'manAtArms', 'levy', 'priest'] as const))[k], contingent: what === 'pray' ? 'pilgrims' : what === 'dice' ? 'redBoar' : 'household', at: pair ? on(from[0] + 3.8, from[2] + 0.5 + k * 2.3) : on(from[0] + spots[k][0] + (what === 'chest' ? 1.8 : 0), from[2] + spots[k][1]), fixed: true, pose: pair ? 'guard' : what === 'chest' ? 'work' : 'talk', group: 'fight/waits', ...(pair && { yaw: Math.PI / 2 }) } });
+    if (what === 'fallen') units.push({ spawn: { unit: 'manAtArms', contingent: 'household', at: on(from[0] + 3.4, from[2] + 1.6), fixed: true, pose: 'guard', group: 'dead' } });
     const first = v.count;
     units.forEach((u) => g.runtime.act(u));
     if (what === 'fallen') { a.hp[v.count - 1] = 0; v.anim[v.count - 1] = 11; }
-    enlist(g, first, 0, { count });
+    if (pair) tell(g, what, what, first, first + 1, Math.PI / 2);
+    else enlist(g, first, 0, { count });
   }
   // This one and no other.
+  if (pair) {
+    // He has slept for six seconds, and that will do.
+    if (what === 'kick' && t === 180) (s as unknown as { duos: Record<string, { at: number }> }).duos[what].at -= 700;
+    if (t > 2) duo(g, what);
+    return;
+  }
   if (t === 6) perform(g, s.acts.squads[0], what);
   // This mission has no acts, and so nobody else asks for it.
   if (t > 6) pastimes(g);
@@ -97,7 +110,7 @@ function pleading(g: Game, from: Vec3, _ = 0) {
   for (const act of ACTS) {
     const t = s.time - act.at * 30, x = from[0] + act.far, z = from[2] - act.far * 0.12 + act.side;
     if (t === 0) {
-      for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0) g.runtime.retire(a.view.id[i]);
+      for (let i = 0; i < a.view.count; i++) { if (a.hp[i] > 0) g.runtime.retire(a.view.id[i]); a.view.x[i] = from[0] - 400; }
       Object.assign(s.mercy, { slot: -1, friend: -1, kind: '', leaves: 0, next: 1e9 });
       g.runtime.act({ spawn: { unit: act.unit, count: act.kind === 'helps' ? 2 : 1, contingent: act.contingent, at: [x, from[1] + 1, z], fixed: true, group: 'plea', yaw: Math.PI / 2 } } as Action);
     }

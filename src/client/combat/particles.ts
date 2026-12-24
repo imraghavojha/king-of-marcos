@@ -141,7 +141,9 @@ export class Particles {
     this.smoke = new Batch(ctx.scene,n,smoke,20);
     const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
     hot.name="hot particles"; hot.lights=false;
-    if(api)hot.opacityNode=api.softEdge(.095);
+    // The upper edge of the flame tiles holds loose scraps. Blown up to the size of a car they are squares in the air.
+    const flames=smoothstep(.499,.5,uv().x).mul(smoothstep(.75,.749,uv().x)).mul(smoothstep(.874,.875,uv().y)),scraps=smoothstep(.97,.938,uv().y);
+    if(api)hot.opacityNode=api.softEdge(.095).mul(mix(float(1),scraps,flames));
     this.hot=new Batch(ctx.scene,n,hot,30);
     // A flash metres wide would end in a line where it meets the road. This one gives way to whatever is close behind it.
     const glare=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});

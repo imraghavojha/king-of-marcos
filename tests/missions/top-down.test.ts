@@ -1,3 +1,4 @@
+import { gait } from '../../src/shared/gait.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
@@ -213,6 +214,8 @@ test('the half that leans takes everybody along, and nobody down with it, and no
   t.put(short, spot(8, -5, 9));
   t.step();
   const piece = () => g.runtime.piece('half'), hauled = new Set<number>(), fetched = new Set<number>(), slid = new Set<number>(), drawn = new Set<number>();
+  // The last moment in which somebody who runs for it still gets across.
+  const last = gait.on ? 7 : 11.3;
   let over = 0, hung = false, stairs = false, cuts = 0;
   for (let k = 0; k < 30 * 80 && g.s.counters['lean/rest'] === undefined; k++) {
     if (k % 15 === 0) g.s.army.hp.fill(0);
@@ -221,7 +224,7 @@ test('the half that leans takes everybody along, and nobody down with it, and no
       // One of them goes up to the boards, and that begins it.
       if (p === runs && !age && inTower(p.position[0], p.position[2])[0] < -5.5) return { yaw: toward(p, spot(8, -4, 3)), walk: 1 };
       const goal = spot(8, 5, p === short ? 9 : 3), dash = { yaw: toward(p, goal), walk: 1, buttons: Button.sprint };
-      if (p === runs && age > 11.3 && !over) return { ...dash, buttons: Button.sprint | (age > 13 && inTower(p.position[0], p.position[2])[0] > -4 && k % 8 < 2 ? Button.jump : 0) };
+      if (p === runs && age > last && !over) return { ...dash, buttons: Button.sprint | (age > last + 1.7 && inTower(p.position[0], p.position[2])[0] > -4 && k % 8 < 2 ? Button.jump : 0) };
       // Walks off the edge without a jump.
       if (p === short && age > 9 && age < 18 && !hung) return dash;
       return {};
@@ -231,13 +234,13 @@ test('the half that leans takes everybody along, and nobody down with it, and no
     if (g.s.players.some((p) => p.stunt?.kind === 'skid')) g.s.players.forEach((p) => p.stunt?.kind === 'skid' && slid.add(p.id));
     hung ||= short.stunt?.kind === 'hang' || short.stunt?.kind === 'held';
     g.s.players.forEach((p, i) => { if (Math.hypot(...p.position.map((v, n) => v - from[i][n])) > (age > 0 ? 1.3 : 2.5)) (age > 0 ? hauled : fetched).add(p.id); });
-    if (!over && age > 11 && !riding(g, runs) && floorOf(runs) === 8 && !runs.stunt && inTower(runs.position[0], runs.position[2])[0] > -1) over = age;
+    if (!over && age > last - 0.3 && !riding(g, runs) && floorOf(runs) === 8 && !runs.stunt && inTower(runs.position[0], runs.position[2])[0] > -1) over = age;
     if (age > 26) for (const p of g.s.players) assert.ok(!riding(g, p), `player ${p.id} goes down with it`);
     if (age === 0) stairs ||= g.s.players.some((p) => floorOf(p) < 8);
     assert.ok(!events.some((e) => e.type === 'mission' && e.phase === 'restore'));
   }
   assert.ok(!stairs, 'no way past it before');
-  assert.ok(over > 11 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
+  assert.ok(over > last - 0.3 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
   assert.ok(fetched.has(late.id), 'who was not there is fetched before it begins');
   assert.deepEqual([...hauled], [], 'and from then on nobody is where he was not a tick before');
   assert.ok(drawn.has(stands.id) && !drawn.has(runs.id), 'whoever stays on it is drawn up and across');

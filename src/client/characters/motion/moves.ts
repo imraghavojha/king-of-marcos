@@ -85,7 +85,7 @@ const q0 = new Float32Array(4), q1 = new Float32Array(4), v0 = new Float32Array(
 export class Mover {
   frame = -1; mirror = false; /** Seconds since it was asked last, and since the last jump. */ private asked = 9; since = 9;
   /** How much longer his steps are than the recorded ones, and how much quicker. */
-  stretch = 1; quick = 1; readonly down: [boolean, boolean] = [true, true];
+  stretch = 1; quick = 1; /** 0 to 1: how much he goes down stairs or something as steep. Then he walks with quick short steps, whatever his speed: a runner would hang in the air over the treads. */ descends = 0; readonly down: [boolean, boolean] = [true, true];
   private moves: Moves; private rig: Rig; private a: Pose; private b: Pose;
   private off = new Float32Array(JOINTS * 3); private offV = new Float32Array(JOINTS * 3); private rootOff = new Float32Array(3); private rootV = new Float32Array(3);
   private feet = new Float32Array(12); private had = false;
@@ -104,9 +104,9 @@ export class Mover {
 
   /** Faster than the recordings go is asked for as the fastest they have; the rest comes from longer and quicker steps. */
   private ask(w: Way) {
-    const c = Math.cos(w.yaw), s = Math.sin(w.yaw), speed = Math.hypot(w.vx, w.vz), k = tame(speed) / Math.max(speed, 1e-3), f = this.feet, { mean, scale } = this.moves;
+    const c = Math.cos(w.yaw), s = Math.sin(w.yaw), speed = Math.hypot(w.vx, w.vz), tamed = (v: number) => mix(tame(v), Math.min(tame(v), 1.55), this.descends), k = tamed(speed) / Math.max(speed, 1e-3), f = this.feet, { mean, scale } = this.moves;
     for (let i = 0; i < 12; i++) query[i] = f[i]; query[12] = (w.vx * c - w.vz * s) * k; query[13] = (w.vx * s + w.vz * c) * k;
-    for (let m = 0; m < 3; m++) { const x = w.ahead[m * 3], z = w.ahead[m * 3 + 1], far = Math.hypot(x, z) / (AHEAD[m] / 30), h = tame(far) / Math.max(far, 1e-3), t = wrap(w.ahead[m * 3 + 2] - w.yaw); query[14 + m * 2] = (x * c - z * s) * h; query[15 + m * 2] = (x * s + z * c) * h; query[20 + m * 2] = -Math.sin(t); query[21 + m * 2] = -Math.cos(t); }
+    for (let m = 0; m < 3; m++) { const x = w.ahead[m * 3], z = w.ahead[m * 3 + 1], far = Math.hypot(x, z) / (AHEAD[m] / 30), h = tamed(far) / Math.max(far, 1e-3), t = wrap(w.ahead[m * 3 + 2] - w.yaw); query[14 + m * 2] = (x * c - z * s) * h; query[15 + m * 2] = (x * s + z * c) * h; query[20 + m * 2] = -Math.sin(t); query[21 + m * 2] = -Math.cos(t); }
     for (let i = 0; i < WIDE; i++) query[i] = (query[i] - mean[i]) * scale[i];
   }
 
@@ -123,8 +123,8 @@ export class Mover {
     }
     // Longer steps for a small part, quicker ones for the rest: that is how people go faster.
     const speed = Math.hypot(w.vx, w.vz), pace = this.at(moves.pace), ratio = pace < 0.4 || speed < 0.25 ? 1 : clamp(speed / pace, 0.5, 1.9), fit = 1 - Math.exp(-14 * dt);
-    this.quick += (clamp(ratio ** 0.6, 0.75, 1.4) - this.quick) * fit; // Neither may jump when another take begins: the foot in the air would.
-    this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, 0.7, 1.45)) - this.stretch) * (1 - Math.exp(-9 * dt));
+    this.quick += (mix(clamp(ratio ** (ratio > 1 ? 0.75 : 0.6), 0.75, 1.42), clamp(speed * 0.95, 1, 1.9), this.descends) - this.quick) * fit; // Neither may jump when another take begins: the foot in the air would.
+    this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, mix(0.7, 0.5, this.descends), 1.45)) - this.stretch) * (1 - Math.exp(-9 * dt));
     this.frame = Math.min(this.frame + dt * moves.fps * this.quick, moves.end[this.frame | 0]);
     this.sample(out, this.frame); const i = Math.round(this.frame); this.down[0] = moves.carries(i, this.mirror, 0); this.down[1] = moves.carries(i, this.mirror, 1);
     const swing = this.feetPhase(); this.phase = swing; this.fade(dt, out); this.measure(out, this.a, dt); this.a.copy(out);

@@ -107,6 +107,8 @@ export function create(): ClientModule & { film(id: string): void } {
   }
   let pending: SimEvent[] = [],
     serial = 0,
+    /** Milliseconds this picture has spent on making props. */
+    making = 0,
     ready = false,
     army = false;
   function reset(broken: Record<number, number[]> = {}, ctx?: ClientContext) {
@@ -161,8 +163,15 @@ export function create(): ClientModule & { film(id: string): void } {
     const signature = n.model + (n.role ?? '') + (n.height ?? '');
     let item = items.get(n.key);
     if (!item || item.signature !== signature) {
+      // A whole room of props at once would hold up the picture. In a scene of a film nothing may come in late.
+      if (making > 6 && render.playing && !film.active) {
+        if (item) item.seen = serial;
+        return;
+      }
+      const from = performance.now();
       if (item) drop(item);
       item = make(n, signature);
+      making += performance.now() - from;
       items.set(n.key, item);
       if (item.object) {
         item.object.name = 'stage/' + n.key;
@@ -240,7 +249,8 @@ export function create(): ClientModule & { film(id: string): void } {
         }),
       );
       for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
-      if (day === 5) early.push(spring(true), spring(false));
+      // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
+      if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
       if (day === 7) early.push(bore());
       render.prepare(...early);
       await Promise.all([
@@ -327,6 +337,7 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.update(f, dt);
       pending.length = 0;
       serial++;
+      making = 0;
       for (const n of f.notes) present(n, ctx, f.t);
       for (const [key, item] of items)
         if (item.seen !== serial) {

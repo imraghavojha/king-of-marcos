@@ -6,8 +6,10 @@ import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared
 import { HANG, OFF, type Stunt } from '../../../src/shared/stunts.ts';
 import { Button as K, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
-import { B, BONES, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
-import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { shapes, type HandShape } from '../../../src/client/characters/players/hands.ts';
+import { B, BONES, FINGERS, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
+import { qaxis, qeuler, qmul, rotate } from '../../../src/client/characters/players/maths.ts';
+import { Rig, type Pose } from '../../../src/client/characters/players/skeleton.ts';
 
 /** Two towers whose lips face each other, a wall with a pipe, a narrow gap, a stream and a floor that tips. */
 const course: CourseDef = {
@@ -65,12 +67,12 @@ export class Picture {
   }
   project(p: ArrayLike<number>, o = 0): [number, number, number] { const x = p[o] - this.eye[0], y = p[o + 1] - this.eye[1], z = p[o + 2] - this.eye[2], d = x * this.f[0] + y * this.f[1] + z * this.f[2], k = this.lens / Math.max(d, 0.05); return [this.w / 2 + (x * this.r[0] + y * this.r[1] + z * this.r[2]) * k, this.h / 2 - (x * this.u[0] + y * this.u[1] + z * this.u[2]) * k, d]; }
   /** The same with light per pixel, from the upper left behind the lens and a weaker one from the right. */
-  soft(v: Float32Array, n: Float32Array, c: Uint8Array, a: number, b: number, d: number) {
+  soft(v: Float32Array, n: Float32Array, c: Uint8Array, a: number, b: number, d: number, inside = false) {
     const A = this.project(v, a * 3), B_ = this.project(v, b * 3), C = this.project(v, d * 3), area = (B_[0] - A[0]) * (C[1] - A[1]) - (B_[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-6 || Math.min(A[2], B_[2], C[2]) < 0.1) return;
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B_[0], C[0]))), x1 = Math.min(this.w - 1, Math.ceil(Math.max(A[0], B_[0], C[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], B_[1], C[1]))), y1 = Math.min(this.h - 1, Math.ceil(Math.max(A[1], B_[1], C[1]))), { f, r } = this;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const e = ((B_[0] - x) * (C[1] - y) - (B_[1] - y) * (C[0] - x)) / area, g = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / area, q = 1 - e - g; if (e < 0 || g < 0 || q < 0) continue; const z = e * A[2] + g * B_[2] + q * C[2], o = y * this.w + x; if (z >= this.depth[o]) continue; this.depth[o] = z; this.tag[o] = this.now;
-      let nx = e * n[a * 3] + g * n[b * 3] + q * n[d * 3], ny = e * n[a * 3 + 1] + g * n[b * 3 + 1] + q * n[d * 3 + 1], nz = e * n[a * 3 + 2] + g * n[b * 3 + 2] + q * n[d * 3 + 2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (nx * f[0] + ny * f[1] + nz * f[2] > 0.15) { nx = -nx; ny = -ny; nz = -nz; }
+      let nx = e * n[a * 3] + g * n[b * 3] + q * n[d * 3], ny = e * n[a * 3 + 1] + g * n[b * 3 + 1] + q * n[d * 3 + 1], nz = e * n[a * 3 + 2] + g * n[b * 3 + 2] + q * n[d * 3 + 2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const back = nx * f[0] + ny * f[1] + nz * f[2] > 0.15; if (back) { nx = -nx; ny = -ny; nz = -nz; } if (inside && back) { this.rgb[o * 3] = 255; this.rgb[o * 3 + 1] = this.rgb[o * 3 + 2] = 30; this.tag[o] = 255; continue; }
       const side = nx * r[0] + nz * r[2], front = -(nx * f[0] + ny * f[1] + nz * f[2]), key = Math.max(0, ny * 0.45 - side * 0.72 + front * 0.52), fill = Math.max(0, side * 0.7 + ny * 0.2 + front * 0.3), ao = (e * c[a * 4 + 3] + g * c[b * 4 + 3] + q * c[d * 4 + 3]) / 255, lit = (0.16 + fill * 0.22) * (0.25 + 0.75 * ao) + key * 1.05 * (0.6 + 0.4 * ao);
       for (let k = 0; k < 3; k++) { const base = ((e * c[a * 4 + k] + g * c[b * 4 + k] + q * c[d * 4 + k]) / 255) ** 2.2 * 0.9 + 0.02; this.rgb[o * 3 + k] = Math.min(255, 255 * (base * lit * 1.5) ** (1 / 2.2)); }
     }
@@ -141,33 +143,52 @@ function draw(pic: Picture, x: { a: Animator; s: Shown; body: ReturnType<typeof 
   }
 }
 
-type Ready = { s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; levels: Uint32Array[][] }[] };
+type Ready = { pose: Pose; rig: Rig; s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; levels: Uint32Array[][] }[] };
 const ready = new Map<string, Ready>();
 /** Somebody in a pose of play, every point in the world. Kept, because it is asked for many times. */
-function posed(folder: string, who: string, pose: string): Ready {
-  const key = `${folder} ${who} ${pose}`, old = ready.get(key); if (old) return old;
+export interface Mask { face: ArrayLike<number>; /** Radians: to his left, up. */ eyes: [number, number] }
+/** A hand somewhere else than the game has it: metres from the chest joint, to his right, up and back; then 1 for the right hand. To try clothes on. */
+export type Reach = [number, number, number, number?];
+export function posed(folder: string, who: string, pose: string, mask?: Mask, hand?: Reach): Ready {
+  const key = `${folder} ${who} ${pose} ${mask ? Array.from(mask.face, (x) => x.toFixed(2)).join() + mask.eyes.map((x) => x.toFixed(2)).join() : ''}${hand?.join() ?? ''}`, old = ready.get(key); if (old) return old;
+  // crawl0 to crawl100: so many pictures later, to see the whole movement.
   const info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
-  const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), a = new Animator(rig), aim = pose === 'aim', run_ = pose === 'run', flat: MovementWorld = { groundHeight: () => 0 };
+  const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), a = new Animator(rig), aim = pose === 'aim' || pose === 'downedAim', easy = /^(ease|stroll|jog|shape)/.test(pose), run_ = pose === 'run' || /^(stroll|jog)/.test(pose) || pose.startsWith('crawl'), low = pose.startsWith('crawl') || pose.startsWith('downed'), long = 96 + Number(pose.replace(/\D/g, '')), flat: MovementWorld = { groundHeight: () => 0 };
   let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() }; const s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
-  for (let f = 0; f < 96; f++) { if (f % 2 === 0) p = stepMovement(p, { seq: f, moveX: 0, moveY: run_ ? 1 : 0, yaw: 0, pitch: 0, buttons: aim ? K.aim : 0, weaponSlot: 0 }, flat); s.state = p; s.position = [...p.position]; s.zoom = aim ? 1 : 0; a.update(1 / 60, s, flat as never, null); }
+  if (easy) { p = { ...p, unarmed: true }; s.lowered = !pose.startsWith('jog'); s.safe = true; }
+  if (low) p = { ...p, stance: 'downed', health: 0, weapon: 'pistol' };
+  for (let f = 0; f < long; f++) { if (f % 2 === 0) p = stepMovement(p, { seq: f, moveX: 0, moveY: run_ ? 1 : 0, yaw: 0, pitch: 0, buttons: aim ? K.aim : 0, weaponSlot: 0 }, flat); if (easy) p.unarmed = true; s.state = p; s.position = [...p.position]; s.zoom = aim ? 1 : 0; a.update(1 / 60, s, flat as never, null); }
+  if (hand) {
+    const S = hand[3] ? 'R' : 'L', s_ = hand[3] ? 1 : -1, v = new Float32Array(3), P = a.pose.p, c = B.chest * 3, up = B[`upperarm${S}`]; rotate(v, 0, a.pose.q, B.chest * 4, hand[0], hand[1], hand[2]); rig.reach(a.pose, up, B[`forearm${S}`], B[`hand${S}`], 'arm', S, P[c] + v[0], P[c + 1] + v[1], P[c + 2] + v[2], s_ * 0.42, -0.85, 0.28);
+    // As the game does it: the top of the upper arm swings with it but does not twist.
+    const u = rig.bone[`upper${S}`], l = a.pose.local, o = up * 4, w0 = l[o] * u[0] + l[o + 1] * u[1] + l[o + 2] * u[2], q = new Float32Array(4); qaxis(q, 0, u[0], u[1], u[2], -2 * Math.atan2(w0, l[o + 3])); qmul(l, B[`rootarm${S}`] * 4, l, o, q, 0);
+    // Whatever hangs from this arm goes along. Children have higher numbers, except thumbs and the old finger bones.
+    const below = (b: number): boolean => { for (let k = b; k >= 0; k = rig.parent[k]) if (k === B[`hand${S}`]) return true; return false; }; for (let n = 0; n < 2; n++) for (let b = 0; b < BONES; b++) if (below(b) || b === B[`rootarm${S}`] || b === B[`twist${S}`]) rig.joint(a.pose, b);
+  }
+  // shape-fist and so on: one of the hands from hands.ts, on an arm that hangs.
+  if (pose.startsWith('shape-')) for (const S of ['L', 'R'] as const) FINGERS[S].forEach((b, i) => { a.pose.local.set(shapes(rig)[S][pose.slice(6) as HandShape].subarray(i * 4, i * 4 + 4), b * 4); rig.joint(a.pose, b); });
+  if (mask) for (const e of [B.eyeL, B.eyeR]) { qeuler(a.pose.local, e * 4, mask.eyes[0], mask.eyes[1], 0); rig.joint(a.pose, e); }
   const m = new Float32Array(BONES * 16), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw); rig.write(a.pose, m);
   const j = JSON.parse(readFileSync(`${folder}/${who}.json`, 'utf8')), raw = gunzipSync(readFileSync(`${folder}/${who}.bin.gz`)), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, bends = [a.folds[0], a.folds[1], a.folds[2], a.folds[3], 1], kinds: Ready['kinds'] = [];
   for (const k of j.kinds) {
-    if (k.name === 'glass' || k.name === 'brow') continue;
-    const n = k.vertices, P = new Float32Array(blob, k.position, n * 3), N = new Int8Array(blob, k.normal, n * 4), W = new Uint8Array(blob, k.skinWeight, n * 4), J_ = new Uint8Array(blob, k.skinIndex, n * 4), v = new Float32Array(n * 3), w = new Float32Array(n * 3), folds = k.name === 'cloth' && k.morphs, morph = folds ? new Int16Array(blob, k.morph, n * k.morphs * 3) : null, slope = folds && k.slope >= 0 ? new Int8Array(blob, k.slope, n * k.morphs * 3) : null, d = j.morphRange / 32767, e = j.slopeRange / 127;
+    if (k.name === 'glass' || (k.name === 'brow' && !mask)) continue;
+    const n = k.vertices, P = new Float32Array(blob, k.position, n * 3), N = new Int8Array(blob, k.normal, n * 4), W = new Uint8Array(blob, k.skinWeight, n * 4), J_ = new Uint8Array(blob, k.skinIndex, n * 4), v = new Float32Array(n * 3), w = new Float32Array(n * 3), folds = (k.name === 'cloth' || (mask && k.name !== 'limb')) && k.morphs, much = k.name === 'cloth' ? bends : Array.from(mask?.face ?? []), morph = folds ? new Int16Array(blob, k.morph, n * k.morphs * 3) : null, slope = folds && k.slope >= 0 ? new Int8Array(blob, k.slope, n * k.morphs * 3) : null, d = j.morphRange / 32767, e = j.slopeRange / 127;
     for (let i = 0; i < n; i++) {
       const o = i * 3; let x = P[o], y = P[o + 1], z = P[o + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127;
-      if (morph) for (let t = 0; t < 5; t++) { const b = bends[t]; if (!b) continue; const q = (t * n + i) * 3; x += morph[q] * d * b; y += morph[q + 1] * d * b; z += morph[q + 2] * d * b; if (slope) { nx += slope[q] * e * b; ny += slope[q + 1] * e * b; nz += slope[q + 2] * e * b; } }
+      if (morph) for (let t = 0; t < Math.min(k.morphs, much.length); t++) { const b = much[t]; if (!b) continue; const q = (t * n + i) * 3; x += morph[q] * d * b; y += morph[q + 1] * d * b; z += morph[q + 2] * d * b; if (slope) { nx += slope[q] * e * b; ny += slope[q + 1] * e * b; nz += slope[q + 2] * e * b; } }
       let X = 0, Y = 0, Z = 0, U = 0, V = 0, R = 0; for (let t = 0; t < 4; t++) { const g = W[i * 4 + t] / 255; if (!g) continue; const b = J_[i * 4 + t] * 16; X += g * (m[b] * x + m[b + 4] * y + m[b + 8] * z + m[b + 12]); Y += g * (m[b + 1] * x + m[b + 5] * y + m[b + 9] * z + m[b + 13]); Z += g * (m[b + 2] * x + m[b + 6] * y + m[b + 10] * z + m[b + 14]); U += g * (m[b] * nx + m[b + 4] * ny + m[b + 8] * nz); V += g * (m[b + 1] * nx + m[b + 5] * ny + m[b + 9] * nz); R += g * (m[b + 2] * nx + m[b + 6] * ny + m[b + 10] * nz); }
       const l = Math.hypot(U, V, R) || 1; v[o] = s.position[0] + X * cy + Z * sy; v[o + 1] = Y; v[o + 2] = s.position[2] - X * sy + Z * cy; w[o] = (U * cy + R * sy) / l; w[o + 1] = V / l; w[o + 2] = (-U * sy + R * cy) / l;
     }
-    kinds.push({ name: k.name, v, w, c: new Uint8Array(blob, k.color, n * 4), levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
+    const c = new Uint8Array(blob, k.color, n * 4).slice();
+    // The iris is painted by the game's shader. Here it is a dark disc, so that one sees where he looks.
+    if (mask && k.name === 'skin') { const L = new Uint8Array(blob, k.extra, n * 4); for (let i = 0; i < n; i++) if (L[i * 4] === 14) { const e = (P[i * 3] < 0 ? B.eyeL : B.eyeR) * 3, x = P[i * 3] - rig.rest[e], y = P[i * 3 + 1] - rig.rest[e + 1], z = P[i * 3 + 2] - rig.rest[e + 2], off = Math.atan2(Math.hypot(x, y), -z), shade = off < 0.20 ? 8 : off < 0.46 ? 62 : 215; if (Math.hypot(x, y, z) < 0.016) c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = shade; } }
+    kinds.push({ name: k.name, v, w, c, levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
   }
-  const out = { s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
+  const out = { pose: a.pose, rig, s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
 }
 /** One picture of a dressed body in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. `level`: which level of detail. */
-export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number }) {
-  const r = posed(o.folder, o.who, o.pose), at = r.s.position, skip = new Set(['under', 'rig', 'extras']), pic = new Picture(o.size, Math.round(o.size * 1.25), [at[0], o.middle ?? 1.12, at[2]], o.view.split(',').map(Number) as Scene['view']);
-  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name)) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2]); });
+export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number; /** Looks at this joint instead. */ joint?: number; mask?: Mask; hand?: Reach; /** Paints red where one looks at the inside of cloth. */ inside?: boolean }) {
+  const r = posed(o.folder, o.who, o.pose, o.mask, o.hand), near = o.joint === undefined ? null : r.pose.p.subarray(o.joint * 3, o.joint * 3 + 3), at = near ? [r.s.position[0] + near[0], 0, r.s.position[2] + near[2]] : r.s.position, skip = new Set(['under', 'rig', 'extras']), pic = new Picture(o.size, Math.round(o.size * 1.25), [at[0], near ? near[1] : o.middle ?? 1.12, at[2]], o.view.split(',').map(Number) as Scene['view']);
+  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name)) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2], !!o.inside && k.name === 'cloth'); });
   return { width: pic.w, height: pic.h, pixels: Buffer.from(pic.rgb), tag: pic.tag, groups: r.groups };
 }

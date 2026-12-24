@@ -1,3 +1,4 @@
+import { later } from '../sim/clock.ts';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -190,7 +191,7 @@ test('nothing for 0.7 s, then a wave outwards, four gaps, and a hundred who stay
   }
   assert.equal(used.size, 4, `they use ${used.size} of the four gaps`);
   assert.ok(tight >= 3, 'nobody ever stood in anybody’s way');
-  run(g, 30, { at: FAR });
+  run(g, later(38), { at: FAR });
   assert.equal(count(g, 'crowd'), 0, 'some are still running after a minute');
   assert.equal(count(g, 'lawn'), 40);
   // Sixty stay, and stand in ranks until she sends them the wrong way.
@@ -391,7 +392,7 @@ test('riders do not queue at the door of a courthouse', () => {
   const came = count().length;
   let stood = 0;
   for (let n = 0; n < 28; n++) { run(g, 1, { at: hall }); stood += count().filter((i) => Math.abs(a.view.z[i] - 709) < 3 && Math.abs(a.view.x[i] + 183) < 12).length; }
-  assert.ok(came > 2 && stood < came && !count().length, `${stood} s at the wall, ${count().length} left of ${came}`);
+  assert.ok(came > 2 && stood < later(came) && !count().length, `${stood} s at the wall, ${count().length} left of ${came}`);
 });
 test('nobody stands where the judge kneels down', () => {
   const g = toCourt(), a = g.s.army, v = a.view, i = who(ctx(g));

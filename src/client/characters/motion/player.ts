@@ -2,7 +2,7 @@
 // With every switch off there is no Body at all, and the animator goes the way it always went.
 import type { Animator, Shown } from '../players/animator.ts';
 import { B, type Clip } from '../players/data.ts';
-import { clamp, ease, mix, rotate, smooth, wrap } from '../players/maths.ts';
+import { clamp, ease, mix, rotate, smooth, wrap, qblend } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, Feet, going, shoe } from './feet.ts';
 import { Reach } from './reach.ts';
@@ -20,18 +20,25 @@ const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(
 /** The clip's way from hip to ankle, left and right. */
 const wasX = new Float32Array(2), wasY = new Float32Array(2), wasZ = new Float32Array(2);
 
+/** Thigh, calf, foot and toe of both legs, and a place to keep them. */
+const LEGS = [B.thighL, B.calfL, B.footL, B.toeL, B.thighR, B.calfR, B.footR, B.toeR], clip = new Float32Array(32);
+
 export class Body {
+  /** 0 to 1: how much of the legs is planned again after a clip of the whole body had them. */
+  private takes = 1;
   readonly feet = new Feet(); readonly hand = new Reach();
   private a: Inner; private going = going(); private world: World | null = null; private y = 0; private x = 0; private z = 0; private set = false;
-  private ankles = [new Float32Array(4), new Float32Array(4)]; private lower = 0; private lowerV = 0; private wasYaw = 0; private homes: Record<string, Float32Array> = {}; private cycle = 0.8; private climb = 0;
+  private ankles = [new Float32Array(4), new Float32Array(4)]; private lower = 0; private lowerV = 0; private wasYaw = 0; private homes: Record<string, Float32Array> = {}; private ahead = -1; private cycle = 0.8; private climb = 0;
   private floor = (x: number, z: number, max: number) => this.world?.groundHeight(x, z, max) ?? this.y;
   constructor(animator: object) { this.a = animator as Inner; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
-  forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; }
+  forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; this.takes = 1; }
   /** Somebody else has drawn the legs until now, see walk.ts: go on from there. One in the air finishes its step. */
   adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; vx?: number; vz?: number }[], p: readonly number[]) {
     from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
-    this.feet.stands(p[1]); from.forEach((d, n) => { if (d.down === false && d.shoe.y - p[1] > 0.02) this.feet.hangs(n, p[1], d.vx ?? 0, d.vz ?? 0, 0.24); }); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false;
+    // He ends with one foot ahead, the one that is.
+    const [l, r_] = from; this.ahead = (r_.x - l.x) * -Math.sin(this.a.yaw) + (r_.z - l.z) * -Math.cos(this.a.yaw) > 0 ? 1 : 0;
+    this.feet.stands(p[1]); from.forEach((d, n) => { if (d.down === false && d.shoe.y - p[1] > 0.02) this.feet.hangs(n, p[1], d.vx ?? 0, d.vz ?? 0, 0.24); }); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false; this.takes = 1;
   }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */
   changed(was: string, mode: string) { if (on.rise && (was === 'downed' || was === 'floored') && mode === 'ground') this.a.span = 0.55; }
@@ -45,7 +52,14 @@ export class Body {
     if (!on.feet) return false; if (s.seat) { this.forget(); return false; }
     const cy = Math.cos(this.a.yaw), sy = Math.sin(this.a.yaw), { rig, pose } = this.a, p = s.position; this.world = world; this.y = p[1];
     const inv = this.set ? 1 / Math.max(dt, 1e-3) : 0, vx = (p[0] - this.x) * inv, vz = (p[2] - this.z) * inv; if (!this.set) { this.wasYaw = this.a.yaw; this.going.vx = this.going.vz = 0; } this.x = p[0]; this.z = p[2]; this.set = true;
-    if (legs) this.stand(dt, s, vx, vz, cy, sy, stretch, floor); else { rig.solve(pose, B.thighL, B.toeR + 1); this.tell(dt, s, vx, vz, cy, sy, 0, 1, false); this.feet.step(dt, this.going, this.floor); } return true;
+    if (legs) {
+      // Getting up, let go by a hand, washed ashore: until now a clip had the legs, and what is right for a standing man is wrong for one who lies.
+      // The planned legs come in from what was drawn.
+      // They wait until his hips are upright: between a man on his side and one on his feet there is no sensible middle.
+      const from = this.takes; if (from < 1) { rotate(v0, 0, pose.q, 0, 0, 1, 0); if (v0[1] > 0.82) this.takes = Math.min(1, from + dt / 0.28); } if (from >= 1) { this.stand(dt, s, vx, vz, cy, sy, stretch, floor); return true; }
+      const k = smooth(0, 1, this.takes); LEGS.forEach((b, i) => { for (let c = 0; c < 4; c++) clip[i * 4 + c] = pose.local[b * 4 + c]; }); const [x, y, z] = pose.root;
+      this.stand(dt, s, vx, vz, cy, sy, stretch, floor); LEGS.forEach((b, i) => qblend(pose.local, b * 4, clip, i * 4, pose.local, b * 4, k)); pose.root[0] = mix(x, pose.root[0], k); pose.root[1] = mix(y, pose.root[1], k); pose.root[2] = mix(z, pose.root[2], k); rig.solve(pose, 0, 1); rig.solve(pose, B.thighL, B.toeR + 1);
+    } else { this.takes = 0; rig.solve(pose, B.thighL, B.toeR + 1); this.tell(dt, s, vx, vz, cy, sy, 0, 1, false); this.feet.step(dt, this.going, this.floor); } return true;
   }
 
   /** Phase at which this foot is about to leave the ground while the other one carries. */
@@ -69,6 +83,7 @@ export class Body {
     }
     const still = Math.max(a.rest, a.calm), h = this.home('stand'), b = this.home('easeR'), c = this.home('easeL'), d = this.home('crouch');
     for (let i = 0; i < 6; i++) stands[i] = mix(mix(h[i], mix(b[i], c[i], a.lean2), still), d[i], a.low);
+    if (this.ahead >= 0) for (let n = 0; n < 2; n++) stands[n * 3 + 1] += (n === this.ahead ? -0.075 : 0.055) * (1 - a.low);
     for (let n = 0; n < 2; n++) { const x = stands[n * 3], z = stands[n * 3 + 1]; g.home[n * 3] = g.x + x * cy + z * sy; g.home[n * 3 + 1] = g.z - x * sy + z * cy; g.home[n * 3 + 2] = a.yaw + stands[n * 3 + 2]; }
   }
 

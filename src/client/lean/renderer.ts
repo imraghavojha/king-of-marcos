@@ -3,7 +3,7 @@ import type { AssetStore } from '../core/context.ts';
 import type { Bridge } from './bridge.ts';
 import { DRESSES, LIVE, MOST, type LeanCrowd, type MenInfo } from './crowd.ts';
 import { unzip } from './files.ts';
-import { Clock, Program, Table, mat, multiply, nearest, perspective, planes, vertexArray, type Attribute, type GL, type Mat } from './gl.ts';
+import { Clock, Program, Table, mat, multiply, nearest, note, perspective, planes, vertexArray, type Attribute, type GL, type Mat } from './gl.ts';
 import type { Ground } from './ground.ts';
 import type { Light } from './light.ts';
 import { Plants } from './plants.ts';
@@ -144,7 +144,7 @@ export class LeanRenderer {
   }
 
   /** Mean brightness of what the camera sees, before any exposure, a few frames late. 0 until it is known. */
-  measured = 0; private meterTo!: WebGLFramebuffer; private readonly reads: { buffer: WebGLBuffer; fence: WebGLSync | null; exposure: number }[] = []; private readonly byte = new Uint8Array(4); private beat = 0; /** Looks this many times in quick succession, after a cut. */ hasty = 8;
+  measured = 0; /** The plain mean of the picture, where a lit wall beside a black hall counts for what it is. */ glare = 0; private meterTo!: WebGLFramebuffer; private readonly reads: { buffer: WebGLBuffer; fence: WebGLSync | null; exposure: number }[] = []; private readonly byte = new Uint8Array(4); private beat = 0; /** Looks this many times in quick succession, after a cut. */ hasty = 8;
   /** Asks every few frames and never waits for the answer. */
   private curve: WebGLTexture | null = null; private curveTo: WebGLFramebuffer[] = []; private readonly developed = new Float64Array(13).fill(NaN);
   /** Works out the film for every colour of the table, when the look has changed by more than anyone could see. */
@@ -161,7 +161,7 @@ export class LeanRenderer {
   }
   /** Picks up what `meter` measured. Before anything of this frame has been sent: reading waits until the driver has gone through all that came before. */
   private read(): void {
-    const { gl, reads } = this; for (const r of reads) if (r.fence && gl.getSyncParameter(r.fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(r.fence); r.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.byte); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.measured = 2 ** ((this.byte[0] / 255 - 0.85) * 14) / r.exposure; }
+    const { gl, reads } = this; for (const r of reads) if (r.fence && gl.getSyncParameter(r.fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(r.fence); r.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.byte); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); [this.measured, this.glare] = [0, 1].map((i) => 2 ** ((this.byte[i] / 255 - 0.85) * 14) / r.exposure); }
   }
   private meter(W: number, H: number): void {
     const { gl, reads } = this;
@@ -236,6 +236,7 @@ export class LeanRenderer {
     const { gl, crowd } = this; if (!crowd) return; this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
     if (crowd.dressRows > crowd.dressFrom) { gl.bindTexture(gl.TEXTURE_2D, this.dress); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, crowd.dressFrom, 32, crowd.dressRows - crowd.dressFrom, gl.RGBA, gl.UNSIGNED_BYTE, crowd.dress, crowd.dressFrom * 128); crowd.dressFrom = crowd.dressRows; }
     for (const { vertices, indices } of crowd.fresh.splice(0)) {
+      note(`outfit of ${indices.length / 3} triangles`);
       const n = vertices.length / 24; if (this.menUsed[0] + n > this.menRoom[0] || this.menUsed[1] + indices.length > this.menRoom[1]) { console.warn('No room for more outfits'); for (const k of crowd.info.kinds) for (const level of k.levels) if (level[0] >= this.menUsed[1]) level[1] = 0; continue; }
       gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.menBuffers[0]); gl.bufferSubData(gl.ARRAY_BUFFER, this.menUsed[0] * 24, vertices); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.menBuffers[1]); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, this.menUsed[1] * 4, indices); this.menUsed[0] += n; this.menUsed[1] += indices.length;
     }

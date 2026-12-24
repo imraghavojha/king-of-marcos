@@ -1,5 +1,7 @@
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './basis.ts';
+import { gait } from '../../shared/gait.ts';
+import { more } from './way.ts';
 import { charge, clear, frights, pass, rearing, rears, riding, thrown, type Fright, type Pass } from './ride.ts';
 
 // A study, not the Champion of mission 4: he belongs to the author of that mission. It shows one way to give him three phases
@@ -116,8 +118,9 @@ function foot(b: Body) {
 /** The rush carries him along with it. */
 function rushes(b: Body) {
   if (!b.busy || BLOWS[b.get('blow')].id !== 'rush') return;
-  const t = b.tell(BLOWS[3]) - b.since('blowAt');
-  if (t < 10 && t >= 0 && flat(b.at, b.place('blow')) > 1.2) b.step(b.place('blow'), 21);
+  const t = b.tell(BLOWS[3]) - b.since('blowAt'), left = flat(b.at, b.place('blow'));
+  // Whoever has to be seen getting going begins sooner, and is there in the same moment.
+  if (t < 10 + more(BLOWS[3].reach) && t >= 0 && left > 1.2) b.step(b.place('blow'), gait.on ? Math.min(21, ((left - 1.1) * 30) / (t + 1)) : 21, true);
 }
 
 function lost(b: Body) {

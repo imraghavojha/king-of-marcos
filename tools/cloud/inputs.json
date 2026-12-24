@@ -2,15 +2,15 @@
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 247882373,
-   "sha256": "93b2f7050c8a4a5fb0ff449ae2610fecf78da9a5464f620a4a218d3a22364905",
-   "release": "cloud-inputs-1224-1145"
+   "bytes": 250448549,
+   "sha256": "ec75bb97be9cbf391c93ac56d5e23269a6e67e138a0c86e029fa82d0fa80abb5",
+   "release": "cloud-inputs-1224-1536"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 66442775,
-   "sha256": "3cc8bd50f29be07ce298615f31bb4b2cb599bfd9cce0b2f089dab9a888debe39",
-   "release": "cloud-inputs-1224-1145"
+   "bytes": 66485028,
+   "sha256": "7ecc35d715d7b06308f6c05a87121f912cd8c551267c91ae59f612fe448326e1",
+   "release": "cloud-inputs-1224-1536"
   },
   "arba": {
    "name": "arba.tar.zst",

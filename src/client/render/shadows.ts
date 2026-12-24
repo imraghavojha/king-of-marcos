@@ -1,16 +1,18 @@
 import * as THREE from 'three/webgpu';
-import { pixelNoise, type Gpu } from './gpu.ts';
+import { Pass, pixelNoise, target, type Gpu } from './gpu.ts';
 import { PLAIN, type Quality } from './quality.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment } from './uniforms.ts';
 
-const { Fn, If, uniform, renderGroup, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
+const { Fn, If, Loop, uniform, renderGroup, screenCoordinate, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
 
 export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2 } as const;
 
 /** Shadow and height maps both look along one axis at the scene and keep a copy of what never moves. */
 const REACH = 900;
 const MARGIN = 0.8;
+/** Cells along one side of the map of returned light, places on the ground each of them looks at, and directions in which it looks for walls. */
+const RETURNED = 256, LOOKS = 20, WAYS = 12;
 
 /** Draws only what casts shadows, with one plain material. Returns a function that puts the renderer back. */
 export function casterPass(renderer: THREE.WebGPURenderer): { begin(scene: THREE.Scene): () => void } {
@@ -266,6 +268,8 @@ export class Cover {
   /** World centre x and z, half width, and the height of the camera. */
   private readonly region: Node = uniform(new THREE.Vector4(1e6, 1e6, 96, 400)).setGroup(renderGroup);
   private readonly box = new THREE.Box3();
+  /** The heights again, and under them a small map of the light that sunny ground and walls send back. One texture, because a material may only read sixteen. */
+  private readonly sheet: THREE.RenderTarget | null = null; private readonly draw: Pass | null = null; private readonly lastSun = new THREE.Vector3();
 
   constructor(gpu: Gpu, scene: THREE.Scene, quality: Quality) {
     this.gpu = gpu; this.scene = scene; this.size = quality.coverSize; this.taps = quality.coverTaps;
@@ -277,7 +281,64 @@ export class Cover {
     c.up.set(0, 0, -1);
     this.material.colorNode = tsl.vec4(0, 0, 0, 1);
     this.material.name = 'Cover';
+    if (!gpu.webgpu || this.size < 1024 || PLAIN.has('returned')) return;
+    this.sheet = target('Cover sheet', this.size, this.size + RETURNED, { type: THREE.FloatType, format: THREE.RedFormat, filter: THREE.NearestFilter });
+    this.draw = new Pass('Returned light', this.sheetNode());
   }
+
+  /** Heights in the upper square, returned light below it: three numbers of 8 bits packed into one that a float holds exactly. */
+  private readonly sheetNode = (): Node => Fn(() => {
+    const at = ivec2(screenCoordinate.xy).toConst(), out = float(0).toVar(), N = RETURNED;
+    If(at.y.lessThan(this.size), () => { out.assign(this.measured(vec2(at).add(0.5).div(this.size))); }).ElseIf(at.x.lessThan(N), () => {
+      const cell = vec2(at.sub(ivec2(0, this.size))).add(0.5).div(N).toConst(), here = this.region.xy.add(cell.mul(2).sub(1).mul(this.region.z)).toConst();
+      const height = (xz: Node): Node => this.measured(xz.sub(this.region.xy).div(this.region.z.mul(2)).add(0.5));
+      const sun = environment.sunDirection, along = sun.xz.length().max(1e-3).toConst(), way = sun.xz.div(along).toConst(), climb = sun.y.div(along).toConst();
+      // Does the sun reach a point? The heights alone answer that well enough for light that is about to be smeared over metres.
+      const reached = (xz: Node, y: Node): Node => {
+        const free = float(1).toVar();
+        for (const far of [1.3, 2.8, 5, 9, 16, 28, 50]) free.assign(free.min(smoothstep(0.8, 0.1, height(xz.add(way.mul(far))).sub(y).sub(climb.mul(far)))));
+        return free;
+      };
+      // The street next to a house, not its roof: the lowest place close by.
+      const floor = height(here).toVar();
+      for (const [x, y] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) floor.assign(floor.min(height(here.add(vec2(x, y))).max(-500)));
+      const ground = float(0).toVar(), weight = float(1e-3).toVar(), wall = vec2(0).toVar();
+      Loop(LOOKS, ({ i }: { i: Node }) => {
+        const t = float(i).add(0.5).div(LOOKS).toConst(), r = t.sqrt().mul(11).toConst(), a = float(i).mul(2.39996).toConst();
+        const there = here.add(vec2(a.cos(), a.sin()).mul(r)).toConst(), h = height(there).toConst();
+        If(h.sub(floor).lessThan(1.2), () => { const w = float(1).div(r.mul(r).mul(0.05).add(1)).toConst(); ground.addAssign(reached(there, h.add(0.25)).mul(w)); weight.addAssign(w); });
+      });
+      // The first tall thing in each direction, across a whole street. We see the side that looks at us, and the sun is on it if it stands behind us.
+      Loop(WAYS, ({ i }: { i: Node }) => {
+        const a = float(i).add(0.5).mul(2 * Math.PI / WAYS).toConst(), side = vec2(a.cos(), a.sin()).toConst(), facing = side.dot(way).mul(-1).max(0).mul(along).toConst(), far = float(0).toVar(), tall = float(0).toVar();
+        If(facing.greaterThan(0.05), () => {
+          for (const r of [2.5, 5, 8, 12, 17, 22, 28]) If(far.equal(0), () => { const rise = height(here.add(side.mul(r))).sub(floor).toConst(); If(rise.greaterThan(1.8), () => { far.assign(r); tall.assign(rise); }); });
+          If(far.greaterThan(0), () => {
+            // How much of the view it fills upward, and whether the sun reaches it at the height of a first floor.
+            const up = tall.div(far).toConst(), fills = up.div(up.mul(up).add(1).sqrt()).toConst();
+            wall.addAssign(side.mul(facing).mul(fills).mul(reached(here.add(side.mul(far.mul(0.8))), floor.add(tall.mul(0.5).min(3.5)))));
+          });
+        });
+      });
+      const g = ground.div(weight).clamp().toConst(), d = wall.mul(2 / WAYS).clamp(-1, 1).mul(0.5).add(0.5).toConst();
+      const byte = (x: Node): Node => x.mul(255).add(0.5).floor();
+      out.assign(byte(g).add(byte(d.x).mul(256)).add(byte(d.y).mul(65536)));
+    });
+    return vec4(out, 0, 0, 1);
+  })();
+
+  /**
+   * Light that comes back from around a place. x: how much of the ground nearby lies in the sun, 0..1. y and z: which way sunny walls stand, longer the more
+   * there is of them. Outside the map all ground counts as sunny.
+   */
+  readonly returned = (xz: Node, noise: Node): Node => {
+    if (!this.sheet) return vec3(1, 0, 0);
+    const cell = this.region.z.mul(2 / RETURNED), at = xz.add(vec2(noise, noise.mul(7.13).fract()).sub(0.5).mul(cell)).sub(this.region.xy).div(this.region.z.mul(2)).add(0.5).toConst();
+    const packed = textureLoad(this.sheet.texture, ivec2(at.clamp(0, 0.9999).mul(RETURNED)).add(ivec2(0, this.size))).r.toConst();
+    const read = vec3(packed.mod(256), packed.div(256).floor().mod(256).sub(127.5).mul(2), packed.div(65536).floor().sub(127.5).mul(2)).div(255);
+    const edge = at.sub(0.5).abs().toConst();
+    return mix(read, vec3(1, 0, 0), smoothstep(0.42, 0.49, edge.x.max(edge.y)));
+  };
 
   changed(box?: THREE.Box3): void {
     const r = this.region.value;
@@ -291,7 +352,9 @@ export class Cover {
       r.x = Math.round(eye.x / texel) * texel; r.y = Math.round(eye.z / texel) * texel; r.w = Math.round(eye.y / 50) * 50 + 400;
       this.stale = true;
     }
-    if (!this.stale) return;
+    // The sun creeps on. A third of a degree moves the edge of a long shadow by less than a cell.
+    const sun = environment.sunDirection.value, turned = !!this.draw && this.lastSun.distanceToSquared(sun) > 3.6e-5;
+    if (!this.stale) { if (turned) { this.lastSun.copy(sun); this.draw!.render(this.gpu, this.sheet); } return; }
     this.stale = false;
     const { renderer } = this.gpu, c = this.camera;
     c.position.set(r.x, r.w, r.y); c.lookAt(r.x, 0, r.y); c.updateMatrixWorld();
@@ -305,15 +368,21 @@ export class Cover {
     renderer.transparent = clear;
     this.gpu.end();
     this.scene.overrideMaterial = before;
+    if (this.draw) { this.lastSun.copy(sun); this.draw.render(this.gpu, this.sheet); }
+  }
+
+  /** Height in the map as it was drawn. `at` 0..1. */
+  private measured(at: Node): Node {
+    const depth = textureLoad(this.rt.depthTexture!, ivec2(at.clamp(0, 0.9999).mul(this.size))).r;
+    return this.region.w.sub((this.gpu.renderer.reversedDepthBuffer ? depth.oneMinus() : depth).mul(800));
   }
 
   /** Height of the highest fixed thing at a place. Very low outside the map. */
   readonly heightAt = (xz: Node): Node => {
     const at = xz.sub(this.region.xy).div(this.region.z.mul(2)).add(0.5).toVar();
-    const depth = textureLoad(this.rt.depthTexture!, ivec2(at.clamp(0, 0.9999).mul(this.size))).r;
-    const metres = (this.gpu.renderer.reversedDepthBuffer ? depth.oneMinus() : depth).mul(800);
+    const height = this.sheet ? textureLoad(this.sheet.texture, ivec2(at.clamp(0, 0.9999).mul(this.size))).r : this.measured(at);
     const inside = at.x.min(at.y).greaterThan(0).and(at.x.max(at.y).lessThan(1));
-    return inside.select(this.region.w.sub(metres), -1e4);
+    return inside.select(height, -1e4);
   };
 
   /** 1 under open sky, 0 under anything. `noise` 0..1 hides the grid of the map, the antialiasing smooths it out. */

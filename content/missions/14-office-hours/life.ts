@@ -4,6 +4,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure, stepTo } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, leave, one, play, rise, round, seen, tell, type Step } from '../10-epiphany/cast.ts';
 import { flat, slots } from '../10-epiphany/trial.ts';
@@ -61,7 +62,7 @@ function printer(c: C) {
   offer(c, who, !over(c, id));
   if (!over(c, id)) {
     // On tiptoe one gets across. Whoever runs through it has ordered it anew.
-    const feet = c.players.some((p) => p.health > 0 && Math.abs(p.position[1] - PARTS[1]) < 1.2 && Math.abs(p.position[0] - PARTS[0]) < 1.7 && Math.abs(p.position[2] - PARTS[2]) < 0.95 && Math.hypot(p.velocity[0], p.velocity[2]) > 3.2);
+    const feet = c.players.some((p) => p.health > 0 && Math.abs(p.position[1] - PARTS[1]) < 1.2 && Math.abs(p.position[0] - PARTS[0]) < 1.7 && Math.abs(p.position[2] - PARTS[2]) < 0.95 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(3.2));
     ends(c, id, feet || hurt(c, who) || bang(c, PARTS, 15));
   }
   if (over(c, id)) {

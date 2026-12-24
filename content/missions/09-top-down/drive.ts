@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
@@ -174,7 +175,7 @@ function halt(c: C) {
 function step(c: C, i: number, [x, z]: At, speed: number) {
   const g = host(c), v = g.s.army.view, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.25) return true;
-  const k = Math.min(1, speed / 30 / d);
+  const k = Math.min(1, fit(speed) / 30 / d);
   v.x[i] += dx * k;
   v.z[i] += dz * k;
   v.y[i] = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.7);

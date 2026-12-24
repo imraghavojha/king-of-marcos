@@ -40,7 +40,7 @@ export class Post {
     /** How far bright skies come down and deep shade comes up. Film does neither. */
     calm: own(new THREE.Vector2(0.24, 0.2)),
     /** How much colour the dark parts lose, and how far yellow turns to orange and white. */
-    drain: own(new THREE.Vector2()),
+    drain: own(new THREE.Vector2()), cool: own(0),
     /** Contrast in the deepest shade, without what a low sun adds. */
     foot: own(1) };
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
@@ -149,12 +149,14 @@ export class Post {
         const off = d.sub(this.focus.distance);
         return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(this.focus.near, 0.75)).mul(this.focus.amount).clamp();
       };
-      const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own3 = blurOf(mine).toConst(), turn = pixelNoise().mul(6.2831853).toConst();
+      const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own3 = blurOf(mine).toConst();
       const sum = this.focusIn.sample(at).level(0).rgb.toVar(), total = float(1).toVar(), most: Node = this.focus.spread.mul(height * 0.0065);
-      for (let i = 0; i < 14; i++) {
-        const r = Math.sqrt((i + 0.5) / 14), a = turn.add(i * 2.39996);
-        const spot = at.add(vec2(a.cos(), a.sin()).mul(most.mul(r)).div(outSize)).toConst(), d = texture(screen.far.texture, internalUv(spot)).level(0).r.toConst();
-        const reach = blurOf(d), w = smoothstep(r - 0.25, r + 0.25, d.greaterThan(mine).select(own3.min(reach), reach.max(own3))).toConst();
+      // Nothing smooths the picture after this step, so a disc that is turned at random would stay on it as a pattern of dots. More places, always the same ones.
+      for (let i = 0; i < 22; i++) {
+        const r = Math.sqrt((i + 0.5) / 22), a = i * 2.39996;
+        const spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(most.mul(r)).div(outSize)).toConst(), d = texture(screen.far.texture, internalUv(spot)).level(0).r.toConst();
+        // A sharp leaf in front must not smear over the soft background, so whatever is nearer counts only by its own blur.
+        const reach = blurOf(d), w = smoothstep(r - 0.25, r + 0.25, d.greaterThan(mine.mul(1.02)).select(own3.min(reach), d.lessThan(mine.mul(0.98)).select(reach, reach.max(own3)))).toConst();
         sum.addAssign(this.focusIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
       }
       return vec4(sum.div(total), 1);
@@ -236,7 +238,12 @@ export class Post {
       light.assign(mix(light, glow.sample(at).level(0).rgb, float(0.055).mul(this.look.bloom).min(0.4)));
       const corner = at.sub(0.5).mul(vec2(1, 0.8)).length();
       light.mulAssign(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus());
-      light.assign(light.mul(this.look.gain));
+      // Before sunrise and at night the whole picture is pushed to blue. Firelight pushed with it turns pink where it is weak, so whatever is
+      // clearly warm keeps its own colour.
+      const warmth = smoothstep(1.15, 2.1, light.r.div(light.b.max(1e-5))).mul(this.look.cool).toConst();
+      light.assign(light.mul(mix(this.look.gain, vec3(luma(this.look.gain)).mul(vec3(1.04, 1, 0.8)), warmth)));
+      // Film shows strong orange light as salmon. A flame is yellow before it is white.
+      light.assign(light.mul(mix(vec3(1), vec3(1, 1.055, 0.905), warmth)));
       const near = luma(around.sample(at).level(0).rgb.mul(this.look.gain)).max(0.0015).toConst(), detail = luma(light).max(1e-4).div(near).clamp(0.2, 5);
       // Bright skies and windows come down a little so they keep their drawing, and small differences are pushed apart.
       // Deep shade comes up a little, as it does for an eye that rests on it.
@@ -258,14 +265,15 @@ export class Post {
   }
   private history(at: Node): Node { return this.oldNode.sample(at).level(0).rgb; }
 
-  setGrade(grade: Grade, saturation: number, contrast: number, balance?: THREE.Vector3, drama = 0): void {
+  setGrade(grade: Grade, saturation: number, contrast: number, balance?: THREE.Vector3, drama = 0, black = 0, cool = 0): void {
+    this.look.cool.value = cool;
     const look = this.look, gain = 2 ** grade.stops;
     look.gain.value.set(1 + grade.warmth * 0.16, 1 + grade.tint * 0.08, 1 - grade.warmth * 0.18).multiplyScalar(gain);
     if (balance) look.gain.value.multiply(balance);
     look.drain.value.set(0.3 * drama, drama);
     look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.07 * drama);
     look.contrast.value = grade.contrast * contrast; look.foot.value = look.contrast.value / (1 + 0.24 * drama); look.saturation.value = grade.saturation * saturation;
-    look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
+    look.shadows.value.set(...grade.shadows).addScalar(-black); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
   /** A new camera position in the same place and light: no history, but the eye stays adapted. */

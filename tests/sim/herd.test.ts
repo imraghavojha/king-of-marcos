@@ -6,6 +6,7 @@ import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/c
 import { stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { later } from './clock.ts';
 
 const solid = { health: 1e6 };
 function run(count: number, action: object, walls: ReturnType<typeof wall>[] = [], at: Vec3 = [0, 0, -30]) {
@@ -39,7 +40,7 @@ test('a fleeing crowd carries a player along, even one who runs against it', () 
       lowest = 0,
       exact = true;
     tick(g, 1);
-    for (let t = 0; t < 300; t++) {
+    for (let t = 0; t < later(300); t++) {
       p.health = 100;
       const next = stepMovement(p, f, g.world);
       g.tick();

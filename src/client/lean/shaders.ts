@@ -204,7 +204,8 @@ void main() {
   float open = texture(uOpen, vec3(vUv, uOpenLayer)).r; vec3 base = texture(uGround, vec3(vUv, uLayer)).rgb * (texture(uGrain, vUv * 24.).r * 2.);
   vec3 shine = vec3(0.);
   // The first water turns level ground dark. More of it stands in the hollows and shows the sky.
-  if (uWet > .01) { float w = uWet * open, pool = smoothstep(1.06 - .16 * uWet, 1.12 - .16 * uWet, texture(uGrain, vUv * 1.7).r + texture(uGrain, vUv * .39).r) * smoothstep(.15, .5, uWet); base *= 1. - w * mix(.42, .62, pool); shine = vShine * open * open * mix(.1, .75, pool); }
+  // Paving is grey, grass and earth have a colour. They drink the rain: dark, with hardly a glint.
+  if (uWet > .01) { float w = uWet * open, most = max(base.r, max(base.g, base.b)), soil = smoothstep(.3, .55, (most - min(base.r, min(base.g, base.b))) / max(most, 1e-4)), pool = smoothstep(1.1 - .16 * uWet, 1.17 - .16 * uWet, texture(uGrain, vUv * 1.7).r + texture(uGrain, vUv * .39).r) * smoothstep(.15, .5, uWet) * (1. - .92 * soil); base *= 1. - w * mix(.42, .62, pool); shine = vShine * open * open * mix(.1 - .08 * soil, .75, pool); }
   if (uWhite > .01) { float w = smoothstep(1. - uWhite, 1.35 - uWhite, texture(uGrain, vUv * 3.1).r * .75 + .3) * smoothstep(.35, .8, open); base = mix(base, vec3(.7, .73, .78), w); shine *= 1. - w; }
   color = show((base * (vAmb * open + lamps() * (open * .5 + .5) + vSun * sun() * min(1., open * 1.6)) + shine) * vKeep + vAir);
 }`;
@@ -362,9 +363,9 @@ void main() { vec2 uv = min((vAt * .5 + .5) * uShare, uShare - uPixel); vec3 c =
   if (uPlain == 0) c = texture(uCurve, min(c, 1.012) / 1.012 * ((${CURVE}. - 1.) / ${CURVE}.) + .5 / ${CURVE}.).rgb; else c = .155 * c / (1.019 - min(c, 1.012));
   float grain = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453) - .5, b = luma(c); color = vec4(c + grain * (uCalm * .028 * (b * (1. - b) * 2.4 + .12) + .004), 1.); }
 #endif`;
-/** How bright the picture is: thirty-two spots of it, most of them near the middle, as one number. */
+/** How bright the picture is: thirty-two spots of it, most of them near the middle. Red has the middle step of brightness, green the plain mean, which whatever glares decides. */
 const meterFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uShare; layout(location = 0) out vec4 color;
-void main() { float sum = 0.; for (int i = 0; i < 32; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 32.) * .47; vec3 c = min(textureLod(uPicture, (vec2(cos(a), sin(a)) * r + .5) * uShare, 0.).rgb, .985); c = .155 * c / (1.019 - c); sum += log2(max(dot(c, vec3(.2126, .7152, .0722)), .0004)); } color = vec4(clamp(sum / 32. / 14. + .85, 0., 1.)); }`;
+void main() { float sum = 0., all = 0.; for (int i = 0; i < 32; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 32.) * .47; vec3 c = min(textureLod(uPicture, (vec2(cos(a), sin(a)) * r + .5) * uShare, 0.).rgb, .985); c = .155 * c / (1.019 - c); float b = max(dot(c, vec3(.2126, .7152, .0722)), .0004); all += b; sum += log2(b); } color = vec4(clamp(vec2(sum / 32., log2(all / 32.)) / 14. + .85, 0., 1.), 0., 1.); }`;
 /** A soft dark spot under feet and cars, where the shadow map is too coarse or there is no sun. */
 const spotVertex = `
 layout(location = 0) in vec4 aPlace; uniform mat4 uViewProj; out vec3 vAt3;

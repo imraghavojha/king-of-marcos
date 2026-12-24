@@ -23,6 +23,7 @@ import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
 import { Underwater, WaterPass, waterOver } from './under.ts';
 import { Forge, Parade } from './warm.ts';
+import { guardBuffers } from './whole.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
@@ -34,6 +35,8 @@ const JITTER = Array.from({ length: 16 }, (_, i) => {
 
 /** How bright the average of a picture is shown, for scenes of 0.01, 0.1, 1 ... 10,000 nits. */
 const TONE = [0.056, 0.072, 0.094, 0.132, 0.17, 0.2, 0.215];
+/** Strength of a flash of lightning so many seconds after it struck. */
+const stroke = (t: number): number => (t < 0.05 ? 1 : Math.exp((0.05 - t) / 0.022)) + (t < 0.15 ? 0 : 0.42 * (t < 0.19 ? 1 : Math.exp((0.19 - t) / 0.05)));
 const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth + 2, 0, TONE.length - 1.001), i = Math.floor(x); return THREE.MathUtils.lerp(TONE[i], TONE[i + 1], x - i); };
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -92,14 +95,14 @@ export function create(): ClientModule {
       nextFlash -= dt;
       if (nextFlash < 0) {
         flash = 1; nextFlash = 5 + Math.random() * 13;
-        const a = Math.random() * 6.283, up = 0.35 + Math.random() * 0.35;
+        const a = Math.random() * 6.283, up = 0.3 + Math.random() * 0.25;
         environment.bolt.value.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up), Math.random() * 40);
       }
     }
     dazzled = flash > 0 ? 0.4 : Math.max(0, dazzled - dt);
+    // A hard stroke of three pictures, dark again, then a weaker one that dies away. It lives from its shadows, so it must be over before the eye calls it white.
+    const beat = flash > 0 ? stroke((1 - flash) / 2.4) : 0;
     flash = Math.max(0, flash - dt * 2.4);
-    // Two strokes close together, like the real thing.
-    const beat = flash > 0 ? flash ** 3 + (flash > 0.55 && flash < 0.68 ? 0.7 : 0) : 0;
     // Never so much more than the eye is used to that a dark morning turns white.
     environment.flash.value.set(0.8, 0.88, 1, beat * Math.min(2600, 12 * 2 ** sight) * now.lightning);
     // Moisture and dust gather when the sun is low, and low sun is what makes them glow. This is most of what a war film looks like.
@@ -121,12 +124,12 @@ export function create(): ClientModule {
         const around = Array.from({ length: 24 }, (_, i) => ctx.world.groundHeight(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2))).filter(Number.isFinite).sort((a, b) => a - b);
         home = around[6] ?? start[1];
       }
-      environment.mist.value.set(now.mist, (home ?? environment.fogBase.value) + now.mistTop, 0.4 + 0.2 * Math.max(now.mistTop, 0), 2.6);
+      environment.mist.value.set(now.mist * (1 - 0.4 * now.blue), (home ?? environment.fogBase.value) + now.mistTop, 0.4 + 0.2 * Math.max(now.mistTop, 0), 2.6);
     } else environment.mist.value.x = 0;
     environment.hazeDensity.value = 1.1e-5 + 1.4e-5 * now.haze;
     const mean = skyLight[0].value as THREE.Vector3;
     // Before sunrise the mist itself is the light: it hangs under the open sky, brighter than walls and men, who stand in front of it as shapes.
-    environment.fogColor.value.copy(mean).multiplyScalar(0.282095 * (1 + 1.5 * now.blue));
+    environment.fogColor.value.copy(mean).multiplyScalar(0.282095 * (1 + 1.5 * now.blue) * (1 - 0.65 * now.blue));
 
     const whole = 1 / (Math.PI * sky.softShare);
     for (const [i, axis] of (['x', 'y', 'z'] as const).entries()) render.skyNits[i] = sky.skyColor[axis] * whole;
@@ -172,9 +175,14 @@ export function create(): ClientModule {
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
     const navy = Math.max(now.blue, render.grade.navy);
     if (navy > 0) balance.lerp(BLUE, navy * (1 - room));
-    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance, drama);
+    // In the street before sunrise the picture lives from black shapes against a few lights. Evenly lit fog has no black of its own, so the print makes it.
+    const print = now.blue * (1 - room);
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark) + 0.12 * print, balance, drama, 0.01 * print, navy * (1 - room));
     // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
     // In a room with baked lamplight it steps back further, or it washes grey over every wall that the lamp leaves dark.
+    // Before sunrise a man with the fire behind him would be a hole in the picture. A little more on people alone keeps the folds of a jacket.
+    environment.halo.value = 1 + now.blue;
+    environment.body.value = 1 + 1.6 * print;
     environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value)) * (1 - 0.65 * known * environment.indoor.value);
   };
 
@@ -409,7 +417,7 @@ export function create(): ClientModule {
       const shapes = await createNoises(gpu);
       mark('noise');
       shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); bodies = new Bodies(quality.aoSlices > 1); lamps = new LampShadows(gpu, scene, quality);
-      render.sun = shadows; useCover(cover);
+      render.sun = shadows; render.lampShadow = lamps; useCover(cover);
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
       marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(cover, quality);
@@ -448,6 +456,7 @@ export function create(): ClientModule {
       await sky.draw(true);
       mark('sky twice');
       parade = new Parade(scene);
+      guardBuffers(renderer, (params.has('lab') || params.has('film')) && !params.has('timing'));
       // Only where a title card hides the picture until everything is there. Tests look at once.
       if (!params.has('play') && !params.has('only')) forge.start(renderer);
       ctx.draw = draw;
@@ -456,7 +465,7 @@ export function create(): ClientModule {
         forced = { ...forced, ...change };
         render.snap = true; follow(0); await sky.draw(true); follow(0); await sky.draw(true); post?.reset();
       };
-      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, forge, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
+      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, forge, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get cover() { return cover; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
       if (params.has('stage')) await (await import('./stage.ts')).build(ctx, params.get('stage')!);
     },
     get settled() { return !!parade && !parade.waiting && !forge.pending && quiet > 8 && gpu.lag < 300; },

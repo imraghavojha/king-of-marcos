@@ -214,6 +214,53 @@ function makeRoom(p: PlayerState, w: MovementWorld) {
     if (Math.abs(y - q[1]) < 0.32 && !w.blocked?.(x, y, z, 0.31, 1.75)) { q[0] = x; q[2] = z; }
   }
 }
+/** Turns of 15 degrees each, from 60 to 120, as cosine and sine. */
+const FACING = Array.from({ length: 5 }, (_, j) => [Math.cos(((j + 4) * 15 * Math.PI) / 180), Math.sin(((j + 4) * 15 * Math.PI) / 180)] as [number, number]);
+/**
+ * He presses against something that stands almost square to where he wants to go. Then the wall holds him: along it goes only what little of his
+ * wish points that way, and speed he brought along is gone in a few steps. How the wall runs is seen from both sides of his wish, so that
+ * the gap of a hair between him and it does not matter. False: it is not square, or not a wall.
+ */
+function leanOn(w: MovementWorld, p: PlayerState, x: number, y: number, z: number, askX: number, askZ: number, goX: number, goZ: number, height: number) {
+  const ask = Math.sqrt(askX * askX + askZ * askZ), far = 0.1;
+  if (ask < 0.05) return false;
+  const ax = askX / ask, az = askZ / ask;
+  const free = (c: number, s: number) => {
+    const X = x + (ax * c - az * s) * far, Z = z + (az * c + ax * s) * far, h = support(w, X, Z, y + 0.39);
+    return h <= y + 0.39 && !w.blocked!(X, Math.max(h, y), Z, 0.31, height);
+  };
+  if (free(1, 0)) return false;
+  const edge = (side: number): [number, number] | undefined => {
+    if (free(FACING[0][0], FACING[0][1] * side)) return undefined;
+    for (let j = 1; j < FACING.length; j++) {
+      if (!free(FACING[j][0], FACING[j][1] * side)) continue;
+      let [c, s] = FACING[j], [c0, s0] = FACING[j - 1];
+      for (let k = 0; k < 5; k++) {
+        const l = Math.sqrt((c + c0) * (c + c0) + (s + s0) * (s + s0)), a = (c + c0) / l, b = (s + s0) / l;
+        if (free(a, b * side)) { c = a; s = b; } else { c0 = a; s0 = b; }
+      }
+      return [c, s];
+    }
+    return undefined;
+  };
+  // A door and whatever moves he holds, however it stands: who throws himself against it does not want to glide past.
+  const moves = w.course, holds = !!moves && moves.overlap(x + ax * far, y, z + az * far, 0.31, height) > 0 && (moves.def.pieces?.[moves.found]?.hinge !== undefined || moves.moving(moves.found));
+  const right: [number, number] | undefined = holds ? [0, 1] : edge(1),
+    left: [number, number] | undefined = holds ? [0, 1] : right && edge(-1);
+  if (!right || !left) return false;
+  // Off square by the angle whose sine this is, towards the side that is nearer. Up to 6 degrees he simply holds against it, from 12 he slides.
+  const off = (right[0] - left[0]) / 2, l = Math.sqrt((right[0] - left[0]) ** 2 + (right[1] + left[1]) ** 2), c = (right[0] - left[0]) / l, s = (right[1] + left[1]) / l;
+  const tx = ax * c - az * s, tz = az * c + ax * s, firm = Math.max(0, Math.min(1, (Math.abs(off) - 0.1) / 0.1)), wants = ask * off * firm, has = goX * tx + goZ * tz;
+  let goes = has * wants < 0 || Math.abs(has) > Math.abs(wants) ? wants + (has - wants) * 0.5 : wants;
+  if (Math.abs(goes) < 0.03) goes = 0;
+  const X = x + tx * goes * dt, Z = z + tz * goes * dt, h = support(w, X, Z, y + 0.39);
+  if (goes && (h > y + 0.39 || w.blocked!(X, Math.max(h, y), Z, 0.31, height))) goes = 0;
+  p.position[0] = goes ? X : x;
+  p.position[2] = goes ? Z : z;
+  p.velocity[0] = tx * goes;
+  p.velocity[2] = tz * goes;
+  return true;
+}
 /** Stairs and slopes cost speed, up more than down. */
 function hill(w: MovementWorld, p: PlayerState, dx: number, dz: number, pace: number) {
   const [x, y, z] = p.position, l = Math.sqrt(dx * dx + dz * dz), ux = dx / l, uz = dz / l, ahead = support(w, x + ux * 0.6, z + uz * 0.6, y + 0.6), behind = support(w, x - ux * 0.3, z - uz * 0.3, y + 0.39);
@@ -345,8 +392,16 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       const deep = course.overlap(pos[0], pos[1], pos[2], radius, tall);
       if (deep <= 0.005) break;
       const [a, c, e] = course.normal;
-      pos[0] += a * deep;
-      pos[2] += e * deep;
+      // Who throws himself against it gives way straight back and is not turned aside by it.
+      const against = gait.on && len > 0.2 && Math.abs(c) < 0.3 ? -(a * dx + e * dz) / Math.sqrt(dx * dx + dz * dz) : 0;
+      if (against > 0.6) {
+        const back = deep / against / Math.sqrt(dx * dx + dz * dz);
+        pos[0] -= dx * back;
+        pos[2] -= dz * back;
+      } else {
+        pos[0] += a * deep;
+        pos[2] += e * deep;
+      }
       if (c > 0) pos[1] += c * deep;
       else if (c < 0) {
         pos[1] = Math.max(pos[1] + c * deep, Math.min(pos[1], support(world, pos[0], pos[2], pos[1] + 0.39)));
@@ -391,6 +446,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   if (course && !down && !trapped && !hauling && !hauled && !floored && !p.stunt && grab(p, b, wish, course, grounded)) return p;
   // How steep the ground under him is, and how much of his footing that costs. All of it from 25 degrees.
+  /** The speed he wants, as `drive` gets it. */
+  let askX = 0,
+    askZ = 0;
   let slip = 0,
     downX = 0,
     downZ = 0;
@@ -506,6 +564,13 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       pos[1] += vy;
       pos[2] += vz;
       p.stance = --m.ticks ? 'mantle' : 'stand';
+      // Up there he goes on as fast as he wants to and no faster, or he skids over it and falls down behind.
+      if (gait.on && !m.ticks) {
+        const left = Math.sqrt(v[0] * v[0] + v[2] * v[2]),
+          on = len > 0.2 && dx * v[0] + dz * v[2] > 0 ? Math.min(1, (sprint ? fastest : walking) / Math.max(0.01, left)) : 0;
+        v[0] *= on;
+        v[2] *= on;
+      }
       return p;
     }
   }
@@ -535,10 +600,21 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
       if (gait.on && grounded && !swimming) {
-        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * hill(world, p, dx, dz, pace) : pace;
+        const on = len > 0.05 && !down ? pace * (faces ? facing((-dx * sin - dz * cos) / Math.sqrt(dx * dx + dz * dz)) : 1) * (slip < 1 ? 1 - (1 - hill(world, p, dx, dz, pace)) * (1 - slip) : 1) : pace;
         m.wish = packWish(dx * on, dz * on);
+        askX = dx * on;
+        askZ = dz * on;
         if (staggers) stagger(v, dx * on, dz * on);
-        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch);
+        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
+        // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
+        if (slip) {
+          const steep = Math.sqrt(downX * downX + downZ * downZ), a = downX / steep, b = downZ / steep, back = (v[0] - dx * on) * a + (v[2] - dz * on) * b;
+          if (back > 0) {
+            const hold = back * 0.49 * (1 - 0.91 * slip) * Math.min(1, slip * 3);
+            v[0] -= a * hold;
+            v[2] -= b * hold;
+          }
+        }
       } else {
         v[0] += (dx * pace - v[0]) * a;
         v[2] += (dz * pace - v[2]) * a;
@@ -547,8 +623,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     p.stance = down ? 'downed' : floored ? 'dive' : crouch ? 'crouch' : 'stand';
   }
   if (slip) {
-    v[0] += downX * 18 * dt * slip;
-    v[2] += downZ * 18 * dt * slip;
+    // Who works his way up on all he has gets a quarter less of the pull.
+    const pull = 18 * dt * slip * (gait.on && len > 0.2 && dx * downX + dz * downZ < 0 ? 1 - 0.25 * slip : 1);
+    v[0] += downX * pull;
+    v[2] += downZ * pull;
   }
   if (slip > 0.6 && !down && !floored && !m.ticks && v[1] <= 0 && v[0] * downX + v[2] * downZ > 2.2 * Math.hypot(downX, downZ)) {
     p.stunt = { kind: 'skid', on: course!.found, t: p.stunt ? p.stunt.t + 1 : 0, n: 0, u: 0, face: Math.atan2(-v[0], -v[2]) };
@@ -616,18 +694,29 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   const goX = v[0] * dt,
     goZ = v[2] * dt;
+  let touches = false;
   // Split axes let the capsule slide along a wall without catching door jambs.
   for (let axis = 0; axis <= 2; axis += 2) {
     const delta = (v[axis] + (axis === 2 ? drift : 0) + (p.swept ? p.swept[axis >> 1] : 0)) * dt;
     const nx = pos[0] + (axis === 0 ? delta : 0),
       nz = pos[2] + (axis === 2 ? delta : 0);
     const floor = support(world, nx, nz, y + 0.39);
-    if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) v[axis] = 0;
+    if (floor > y + 0.39 || world.blocked?.(nx, Math.max(y, floor), nz, radius, height)) {
+      v[axis] = 0;
+      touches = true;
+    }
     else pos[axis] += delta;
   }
+  // Leaning on a wall he holds himself by it: what speed he has along it goes to what he wants there within a step or two.
+  const along = (has: number, wants: number) => (has * wants < 0 || Math.abs(has) > Math.abs(wants) ? wants + (has - wants) * 0.5 : has);
+  if (gait.on && touches && grounded && !swimming && !m.ticks && !down && !m.thrown) {
+    if (v[0]) v[0] = along(v[0], askX);
+    if (v[2]) v[2] = along(v[2], askZ);
+  }
+  const leans = gait.on && touches && grounded && !swimming && !m.ticks && !down && !m.thrown && !!world.blocked && leanOn(world, p, x, y, z, askX, askZ, goX / dt, goZ / dt, height);
   // A wall that is turned against both axes stops both steps. Then he goes along it: the smallest turn to either side that is free, and as
   // much of his speed as points that way.
-  if (gait.on && grounded && !swimming && !m.ticks && !down && world.blocked && goX * goX + goZ * goZ > 1e-6 && (v[0] === 0 && goX || v[2] === 0 && goZ)) {
+  if (gait.on && !leans && grounded && !swimming && !m.ticks && !down && world.blocked && goX * goX + goZ * goZ > 1e-6 && (v[0] === 0 && goX || v[2] === 0 && goZ)) {
     const way = (pos[0] - x) * goX + (pos[2] - z) * goZ,
       whole = goX * goX + goZ * goZ;
     const free = (c: number, s: number) => {
@@ -638,16 +727,30 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       const c = SLIDES[j][0];
       // The step he has already made is as good.
       if (whole * c * c <= way + whole * 0.01) break;
-      const side = free(c, SLIDES[j][1]) ? 1 : free(c, -SLIDES[j][1]) ? -1 : 0;
-      if (!side) continue;
+      const right = free(c, SLIDES[j][1]), left = free(c, -SLIDES[j][1]);
+      if (!right && !left) continue;
       // Between this turn and the last one that was not free lies the wall itself.
-      let [C, S] = SLIDES[j], [c0, s0] = j ? SLIDES[j - 1] : [1, 0];
-      for (let k = 0; k < 4; k++) {
-        const l = Math.sqrt((C + c0) * (C + c0) + (S + s0) * (S + s0)), a = (C + c0) / l, b = (S + s0) / l;
-        if (free(a, b * side)) { C = a; S = b; } else { c0 = a; s0 = b; }
+      const edge = (side: number) => {
+        let [C, S] = SLIDES[j], [c0, s0] = j ? SLIDES[j - 1] : [1, 0];
+        for (let k = 0; k < 4; k++) {
+          const l = Math.sqrt((C + c0) * (C + c0) + (S + s0) * (S + s0)), a = (C + c0) / l, b = (S + s0) / l;
+          if (free(a, b * side)) { C = a; S = b; } else { c0 = a; s0 = b; }
+        }
+        return [C, S];
+      };
+      let side = right ? 1 : -1, [C, S] = edge(side);
+      // Both ways alike: he stands square to a wall, or in the middle of something narrow. Nobody is pushed to one side for that.
+      if (right && left) {
+        const other = edge(-1);
+        if (j > 7 || Math.abs(other[1] - S) < 0.05) break;
+        if (other[1] < S) { side = -1; [C, S] = other; }
       }
       S *= side;
-      const u = (goX * C - goZ * S) * C, w = (goZ * C + goX * S) * C;
+      let u = (goX * C - goZ * S) * C, w = (goZ * C + goX * S) * C;
+      const step = Math.sqrt(u * u + w * w), slides = m.thrown ? 1 : along(step, ((askX * u + askZ * w) / step) * dt) / step;
+      if (!(slides > 0)) break;
+      u *= slides;
+      w *= slides;
       pos[0] = x + u;
       pos[2] = z + w;
       v[0] = u / dt;
@@ -658,7 +761,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   // A diagonal wall can reject both component steps even when there is
   // room to slide along it. Keep only the requested tangential speed.
   const pressedIntoWall = grounded && !swimming && !m.ticks && !down && len > 0.2 && pos[0] === x && pos[2] === z;
-  if (pressedIntoWall) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
+  // Gliding along the side of a hole he reaches for its edge just as well.
+  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;
   if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
     const stride =

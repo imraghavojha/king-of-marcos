@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID } from './places.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from '../06-home-court/small.ts';
@@ -50,7 +51,7 @@ export function flock(c: C) {
   }
   else on(c, 'crumbs', !fed && !!man);
   // Up they go, and everybody who has ears looks there.
-  if (violence(c, at, 60) || (!fed && up(c).some((p) => flat(p.position, at) < 5 && Math.hypot(p.velocity[0], p.velocity[2]) > 4.6)) || (!man && !fed)) {
+  if (violence(c, at, 60) || (!fed && up(c).some((p) => flat(p.position, at) < 5 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(4.6))) || (!man && !fed)) {
     mark(c, 'flock/gone');
     cue(c, 'flock/up');
     on(c, 'crumbs', false);

@@ -87,6 +87,10 @@ const kinds = {
   /** Backwards with a chest, and the one who pushes it, 1.86 m from him. Whoever asks for it moves them. */
   drag: { shown: 59, from: 'feet', full: true, walks: true },
   push: { shown: 60, from: 'feet', walks: true },
+  /** duo.ts. Asleep on his feet with both hands on the spear, and what a friend does about it, who keeps his weapon as well. Two who bet, 1.15 m apart. */
+  doze: { shown: 61, from: 'feet' },
+  kick: { shown: 62, from: 'feet', once: 108 },
+  bet: { shown: 63, from: 'feet' },
 } as const satisfies Record<string, Kind>;
 export type Gesture = keyof typeof kinds;
 export const GESTURES = Object.keys(kinds) as Gesture[];

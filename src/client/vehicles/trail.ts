@@ -40,9 +40,9 @@ export class Trail {
     }
     // Steam, then smoke, then flames. After that the combat module burns the wreck. Smoke keeps most of the car's own speed at first,
     // so that it pours over the bonnet and trails behind instead of appearing where the car used to be.
-    if (car.health < 0.7 && now(2, car.wrecked ? 6 : car.health < 0.4 ? 24 : 12) && car.point('engine', p)) {
+    if (car.health < 0.7 && now(2, car.wrecked ? 6 : car.health < 0.4 ? 11 : 12) && car.point('engine', p)) {
       const dark = car.health < 0.4 || car.wrecked; p.x += jitter(0.7); p.z += jitter(0.7);
-      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.93).add(way.set(jitter(0.5), dark ? 1.5 : 1.2, jitter(0.5))).clone(), size: 0.45, grow: dark ? 2.6 : 1.5, life: dark ? 2.2 : 1.1, color: dark ? 0x211e1c : 0xd9dadb, alpha: dark ? 0.62 : 0.34, lift: 0.9 });
+      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.93).add(way.set(jitter(0.5), dark ? 2.3 : 1.2, jitter(0.5))).clone(), size: dark ? 0.3 : 0.45, grow: dark ? 3.6 : 1.5, life: dark ? 3.2 : 1.1, color: dark ? 0x2b2724 : 0xd9dadb, alpha: dark ? 0.3 : 0.34, lift: dark ? 2.4 : 0.9 });
     }
     if (car.health < 0.15 && !car.wrecked && car.point('engine', p)) {
       // Combat's flames burn where they were lit. Fine for a car that stands; a moving one takes its own along.

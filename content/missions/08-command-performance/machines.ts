@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
+import { strike } from '../../../src/shared/movement.ts';
 import { host, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 
@@ -18,7 +19,7 @@ function onStage(c: MissionContext, visit: (x: number, z: number, hit: (men: num
     // Scenery bruises the people in it. It does not finish them off: see the last quarter.
     party = Math.min(party, Math.max(0, p.health - 25));
     if (party) hurt(g, p, party, [p.position[0] - push[0], STAGE + 1, p.position[2] - push[2]]);
-    p.velocity[0] += push[0]; p.velocity[2] += push[2];
+    strike(p, p.velocity[0] + push[0], p.velocity[2] + push[2]);
   });
 }
 

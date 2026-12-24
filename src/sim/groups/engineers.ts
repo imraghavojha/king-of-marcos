@@ -1,5 +1,6 @@
 import { anim as A, counter, unit as U } from '../state.ts';
 import { spawn } from '../army.ts';
+import { gait } from '../../shared/gait.ts';
 import { ignite } from '../combat.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
 import { SHUT, behind, abreast, carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, patient, sees, type Front } from './ground.ts';
@@ -19,6 +20,8 @@ interface State extends Front {
   /** Something they built is gone. */
   lost: boolean;
   loose: boolean;
+  /** Ticks for which the big shields have kept the others waiting. One that stands at a wall gets no further. */
+  waited?: number;
 }
 const FAR = 17,
   /** From something that burns. */
@@ -77,7 +80,9 @@ const engineers: Plan<State> = {
     if (c.phase === 'go') {
       face(s, p[0], p[2], 0.12);
       const left = off(s, to[0], to[2]) - (post(c) ? (c.goal === 'burn' ? 2.5 : 0.5) : s.built < 2 ? FAR : FAR - NEARER);
-      if (left > 0.3 && s.stuck < 24 && !abreast(c, s, 'cover', s.built ? 0.2 : 0.6)) return;
+      if (left > 0.3 && s.stuck < 24 && !abreast(c, s, 'cover', s.built ? 0.2 : 0.6)) {
+        if (!gait.on || (s.waited = (s.waited ?? 0) + 1) < 60) return;
+      } else if (gait.on) s.waited = 0;
       if (left > 0.3 && s.stuck < 24) s.stuck = step(g, s, to[0], to[2], Math.min(0.3, left)) ? 0 : s.stuck + 1;
       else if (s.built < MOST) {
         reached(c, s, to);

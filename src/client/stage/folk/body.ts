@@ -17,7 +17,9 @@ const GRIPPED = [
 ];
 const TWISTS = [{ hand: 9, twist: 46, upper: 7, root: 63, fore: 8 }, { hand: 16, twist: 47, upper: 14, root: 75, fore: 15 }];
 /** Clips where left and right mean something: a prop in the right hand, or somebody at one side. */
-const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB', 'armRound', 'point', 'bread', 'asleep']);
+const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB', 'armRound', 'point', 'bread', 'asleep', 'duck', 'trip', 'fallen', 'haul', 'hauled']);
+/** Two steps with each foot instead of one before they begin again. */
+const TWICE = new Set(['panic', 'hasten', 'urge', 'lookBack']);
 const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19], [20, 24], [21, 25], [22, 26], [23, 27]];
 const HANDS = new Set([9, 10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 16, 17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]);
 
@@ -150,12 +152,14 @@ export class Body {
         this.fromRoot.set(this.root);
         this.fading = this.fade = both ? 0.25 : wish.fade;
       }
-      if (!both) this.phase = clip.at === 'move' ? 0 : ((this.seed * 7919) % 101) / 101;
+      // From one run into another the same foot stays in front. What happens once begins at the beginning.
+      if (both) this.phase *= (TWICE.has(this.clip!.name) ? 2 : 1) / (TWICE.has(clip.name) ? 2 : 1);
+      else this.phase = clip.at === 'move' || !clip.loop ? 0 : ((this.seed * 7919) % 101) / 101;
       this.clip = clip;
       this.mirrored = clip.at !== 'move' && !SIDED.has(clip.name) && ((this.seed >> (this.changes++ % 13)) & 1) === 1;
     }
     // A step covers as much ground as the body does, so shoes hold the floor at any speed and height.
-    this.phase += clip.stride ? (speed * dt) / (Math.abs(clip.stride) * this.tall) : (dt * (0.86 + (this.seed % 29) / 100)) / clip.seconds;
+    this.phase += clip.stride ? (speed * dt) / (Math.abs(clip.stride) * this.tall) : (dt * (clip.loop ? 0.86 + (this.seed % 29) / 100 : 1)) / clip.seconds;
     this.sample(clip, this.phase, this.local, 0, STORED - 1, this.root);
     if (this.mirrored) this.mirror();
     if (arms) {

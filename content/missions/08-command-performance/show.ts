@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
 import { above, bolts, caught, fight, fighting, PAUSE, rigs } from './fight.ts';
@@ -265,7 +266,9 @@ function escape(c: C) {
       }
     }
     const friend = !!c.near(h.position, 9), fear = 'fear/' + i;
-    if (g.s.errands[id] && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; g.s.errands[id].done -= 4.3 / 30; }
+    const e = g.s.errands[id];
+    if (e) delete e.pace;
+    if (e && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; e.pace = 0; }
     else if (m[fear] && c.tick % 6 === 0) m[fear]--;
   }
 }

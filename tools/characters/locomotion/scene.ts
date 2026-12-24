@@ -32,7 +32,7 @@ export async function build(game: any, o: Options) {
   const box = (b: Box, material: THREE.Material) => { const x = new THREE.Mesh(new THREE.BoxGeometry(b[1] - b[0], b[5] - b[4], b[3] - b[2] - 0.002), material); x.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2); x.castShadow = x.receiveShadow = true; stage.add(x); };
   for (const b of STAIRS) box(b, stone); box(KERB, stone); for (const b of WALLS) box(b, wall);
   const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
-  const legs = o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
+  const legs = o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => n.startsWith('=') ? l.name === n.slice(1) : l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
   const animator = () => bodies.get(0)?.animator;
   if (o.gait === 3) { for (let i = 0; i < 600 && !animator(); i++) await new Promise(requestAnimationFrame); const a = animator()!, trial = await (await import('./procedural.ts')).procedural((a as unknown as { rig: import('../../../src/client/characters/players/skeleton.ts').Rig }).rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); (a as unknown as { walk: unknown }).walk = trial.hook; }
   // The lens must see walls the way it does in the game.

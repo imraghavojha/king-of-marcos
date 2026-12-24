@@ -1,10 +1,10 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
 import type { Snapshot, Vec3 } from '../../shared/types.ts';
-import { clamp, ease, wrap } from '../characters/players/maths.ts';
+import { clamp, ease, smooth, wrap } from '../characters/players/maths.ts';
 import { BONES, FACE } from './folk/data.ts';
 import { Body, type Wish } from './folk/body.ts';
-import { Mind, around, doing, type Pose } from './folk/mind.ts';
+import { FRIGHT, Mind, around, doing, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
@@ -50,11 +50,15 @@ export async function wardrobe(bare?: ClientContext) {
 
 const CLING: Wish = { clip: 'cling', arms: null, look: null, mood: [0, 0, 0, 0, 0, 0], talk: false, fade: 0.4, still: false },
   CHEST = 9;
+/** Between somebody on hands and knees and who pulls them up, as tools/characters/people/panic.py has it. */
+const APART = 1,
+  /** Since when somebody has been helping somebody else up. */
+  hauling = new Map<string, number>();
 /** Hands that meet. Places in metres from between the feet: right, up, backwards. Both sides mean the same point in the world. */
 const HOLD = {
-    /** Pulls somebody along who comes 0.95 m behind and 0.25 m to the right. */
-    lead: { reach: { R: [0.17, 0.9, 0.42] }, lean: 0.12 },
-    led: { reach: { L: [-0.08, 0.9, -0.53] }, lean: 0.3 },
+    /** Pulls somebody along who comes 0.7 m behind and 0.25 m to the right. */
+    lead: { reach: { R: [0.17, 0.98, 0.32] }, lean: 0.12 },
+    led: { reach: { L: [-0.08, 0.98, -0.38] }, lean: 0.3 },
     /** Holds on to the arm of somebody 0.4 m ahead with both hands. */
     clutch: { reach: { L: [-0.05, 1.16, -0.33], R: [0.05, 1.04, -0.31] }, lean: 0.14 },
   } as const,
@@ -126,7 +130,7 @@ class Actor extends T.Object3D {
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
       attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start',
-      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case';
+      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case' || this.pose === 'trip' || this.pose === 'haul' || this.pose === 'hauled';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
@@ -178,6 +182,11 @@ class Actor extends T.Object3D {
     const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
+    if (this.pose === 'haul' || this.pose === 'hauled') {
+      // One hand in the other, however tall the two are, from the grip until the one stands.
+      const t = (clock - this.mind!.began) / FRIGHT.haul;
+      if (t > 0.12 && t < 0.86) wish.reach = { R: [this.pose === 'haul' ? 0.05 : -0.05, 0.62 + 0.4 * clamp((t - 0.2) / 0.58, 0, 1), -APART / 2] };
+    }
     if (this.pose === 'lead' && !led.has(this.key)) Object.assign(wish, CHILD.adult);
     body.update(Math.min(dt, 0.1), wish, this.pose === 'case' ? -this.speed : this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
@@ -448,8 +457,26 @@ function pairs(notes: Note[]) {
     if (at < 0) continue;
     const [b] = behind.splice(at, 1), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
     led.add(a.key);
-    b.position = [a.position[0] + s * 0.95 + c * 0.25, a.position[1], a.position[2] + c * 0.95 - s * 0.25];
+    b.position = [a.position[0] + s * 0.7 + c * 0.25, a.position[1], a.position[2] + c * 0.7 - s * 0.25];
     b.yaw = a.yaw;
+  }
+  // Whoever lies there stays, and turns to the one who came back. That one stops an arm's length away.
+  const fallen = notes.filter((n) => n.model === 'actor' && n.pose === 'hauled');
+  for (const a of notes) {
+    if (a.model !== 'actor') continue;
+    if (a.pose !== 'haul') {
+      hauling.delete(a.key);
+      continue;
+    }
+    if (!hauling.has(a.key)) hauling.set(a.key, clock);
+    const t = clock - hauling.get(a.key)!;
+    let at = -1, far = 2.6;
+    fallen.forEach((b, i) => { const d = Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2]); if (d < far) [far, at] = [d, i]; });
+    if (at < 0) continue;
+    const [b] = fallen.splice(at, 1), d = Math.max(far, 0.01), s = far > 0.05 ? (a.position[0] - b.position[0]) / d : -Math.sin(b.yaw), c = far > 0.05 ? (a.position[2] - b.position[2]) / d : -Math.cos(b.yaw), k = smooth(0, 0.35, t);
+    a.position = [a.position[0] + (b.position[0] + s * APART - a.position[0]) * k, b.position[1], a.position[2] + (b.position[2] + c * APART - a.position[2]) * k];
+    a.yaw = Math.atan2(s, c);
+    b.yaw = Math.atan2(-s, -c);
   }
   const alone = notes.filter((n) => n.model === 'actor' && n.pose === 'hug');
   while (alone.length > 1) {
@@ -501,6 +528,7 @@ export function strike() {
   soot = 0;
   bangs.length = 0;
   speeds.clear();
+  hauling.clear();
   doing.clear();
   casting.reset();
 }

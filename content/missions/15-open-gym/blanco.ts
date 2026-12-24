@@ -195,7 +195,7 @@ function march(c: C, i: number, to: Vec3, pace: number): boolean {
   if (g.s.army.stun[i] || g.s.army.vy[i]) return false;
   if (flat(at, to) < 0.35 && Math.abs(at[1] - to[1]) < 1) { delete m[key + '/x']; delete m[key + '/z']; return true; }
   if (m[key + '/x'] === undefined || (c.tick + i * 5) % 20 === 0) {
-    const from = land?.near(at, 2) ?? -1, goal = from < 0 ? -1 : land!.near(to, 1.6, land!.part[from]);
+    const from = land?.near(at, 4) ?? -1, goal = from < 0 ? -1 : land!.near(to, 1.6, land!.part[from]);
     let next: number[] = [to[0], 0, to[2]];
     if (goal >= 0 && goal !== from) { land!.spread(from, 400, goal); const way = land!.route(goal); if (!way) { doing(c, i, 'stand'); return false; } if (way.length > 6 || way.length === 6 && flat(at, to) > 2) next = way.slice(3, 6); }
     else if (goal < 0) { doing(c, i, 'stand'); return false; }

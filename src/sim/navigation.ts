@@ -146,6 +146,20 @@ export class Flow {
       m = this.layers ? this.layers.node(j, y) : j;
     return m < 0 ? -1 : this.cost[m];
   }
+  /** Where to put his feet on the way to square m. On stairs the next square may lie across a corner. The straight line there leads
+   * through a third one, from where the way may lead back, and he would go to and fro for ever: so to the corner first. */
+  turnX = 0;
+  turnZ = 0;
+  toward(m: number, x: number, z: number) {
+    this.turnX = this.tx(m);
+    this.turnZ = this.tz(m);
+    const a = Math.floor(x) + 0.5, b = Math.floor(z) + 0.5;
+    if (!this.layers || Math.abs(this.turnX - a) !== 1 || Math.abs(this.turnZ - b) !== 1) return;
+    const X = (a + this.turnX) / 2, Z = (b + this.turnZ) / 2;
+    if ((x - X) ** 2 + (z - Z) ** 2 < 0.04) return;
+    this.turnX = X;
+    this.turnZ = Z;
+  }
   next(x: number, z: number, world?: World, y = 0) {
     if (this.land) {
       const { land, cost } = this,
@@ -166,7 +180,20 @@ export class Flow {
     const j = u + v * N;
     if (this.layers) {
       const m = this.layers.node(j, y);
-      if (m >= 0) return this.cost[m] ? this.parent[m] : -1;
+      if (m >= 0) {
+        if (!this.cost[m]) return -1;
+        // Where four squares meet he belongs to all of them, and takes the one that is furthest on.
+        const X = Math.round(x), Z = Math.round(z);
+        if ((x - X) ** 2 + (z - Z) ** 2 < 0.04) {
+          let on = m;
+          for (let k = 0; k < 4; k++) {
+            const c = this.layers.node(X - this.x - (k & 1) + (Z - this.z - (k >> 1)) * N, y);
+            if (c >= 0 && this.cost[c] < this.cost[on] && !world?.covered(x, y + 1, z, this.tx(c), y + 1, this.tz(c))) on = c;
+          }
+          if (on !== m) return on;
+        }
+        return this.parent[m];
+      }
       let best = -1;
       for (let k = 0; k < 4; k++) {
         const c = this.layers.node(j + offsets[k], y);

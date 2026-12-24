@@ -5,7 +5,7 @@ import type { Cover } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { Fn, vec2, vec3, float, hash, instanceIndex, positionGeometry, positionView, smoothstep, uv } = tsl;
+const { Fn, vec2, vec3, float, hash, instanceIndex, positionGeometry, positionView, mix, smoothstep, uv } = tsl;
 
 const BOX = new THREE.Vector3(26, 15, 26);
 
@@ -39,7 +39,7 @@ export class Precipitation {
     };
     /** A thin card from `p` along `way` that faces the camera and never gets thinner than most of a pixel. */
     const card = (p: Node, way: Node, length: Node, width: Node): Node => {
-      const toEye = eye.sub(p).toConst(), least = toEye.length().mul(1.3).div(frame.size.y.mul(frame.lens.y)).toConst();
+      const toEye = eye.sub(p).toConst(), least = toEye.length().mul(1.1).div(frame.size.y.mul(frame.lens.y)).toConst();
       return p.add(way.cross(toEye).normalize().mul(side.mul(width.max(least)))).add(way.mul(along.mul(length)));
     };
 
@@ -48,8 +48,13 @@ export class Precipitation {
       const fall = vec3(environment.wind.x.mul(0.9), speed.negate(), environment.wind.z.mul(0.9)).toConst();
       const p = wrap(vec3(random(1).mul(BOX.x), random(2).mul(BOX.y), random(3).mul(BOX.z)).add(fall.mul(frame.time))).toConst();
       const dry = cover.heightAt(p.xz).greaterThan(p.y);
-      return dry.select(vec3(0, -1e4, 0), card(p, fall.normalize(), random(5).mul(0.4).add(0.34), float(0.0028)));
-    })(), particleLight(vec3(1.7), { thickness: 0.1 }), environment.rain.mul(0.14).add(0.12).mul(float(1).sub(uv().y.sub(0.5).abs().mul(2).pow(3))).mul(smoothstep(0.7, 3.2, eye.sub(tsl.positionWorld).length())));
+      return dry.select(vec3(0, -1e4, 0), card(p, fall.normalize(), random(5).mul(0.18).add(0.16), mix(0.011, 0.0013, smoothstep(0.8, 3, eye.sub(p).length()))));
+      // One sees rain where a lamp shines through it or something dark stands behind it. By daylight alone it is hardly there.
+    })(), particleLight(vec3(1.6), { thickness: 0.1, sky: 0.45 }), Fn(() => {
+      // A drop right at the lens is a faint, wide smear. Drawn as sharp as the far ones it would be a white line on the glass.
+      const far = eye.sub(tsl.positionWorld).length().toConst(), ends = float(1).sub(uv().y.sub(0.5).abs().mul(2).pow(3)), sides = float(1).sub(uv().x.sub(0.5).abs().mul(2).pow(2).mul(smoothstep(4, 2, far)));
+      return environment.rain.mul(0.14).add(0.12).mul(ends).mul(sides).mul(smoothstep(0.4, 1, far)).mul(mix(0.1, 1, smoothstep(1.2, 4.8, far)));
+    })());
 
     const beat = frame.time.mul(random(6).mul(1.2).add(2.6)).add(random(7)).toVarying(), age = beat.fract();
     this.splash = make('Splashes', Fn(() => {

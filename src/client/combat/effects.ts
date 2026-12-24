@@ -46,7 +46,7 @@ export class Effects {
   private readonly api;
   /** Every sheet is decoded and on the GPU. */
   readonly ready: Promise<unknown>;
-  private readonly flash={position:up,color:0,candela:0,radius:0};
+  private readonly flash={position:up,color:0,candela:0,radius:0,wide:0};
   readonly debris: Debris;
   readonly wounds: Wounds;
   private readonly ctx: ClientContext;
@@ -103,9 +103,11 @@ export class Effects {
     if (slot.shared&&this.api) {
       // Measured against the exposure, so a shot is as bright to the eye at noon as at night without burning the wall out.
       const exposure=Math.max(.00002,Number(frame.exposure.value));
-      slot.factor=muzzle?Math.min(9000,.62/exposure):power>300?Math.min(540,2.4/exposure):23;
+      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure):23;
       const flash=this.flash;
       flash.position=pos;flash.color=color;flash.radius=radius;flash.candela=power*slot.factor;
+      // The hands and the shoulder are half a metre away from it, what it is meant to light is three or more.
+      flash.wide=muzzle?1.6:1;
       // A lamp with an end does not pull the exposure down. The renderer drops it when it is over, so it is handed in again.
       const lights=this.api.render.lights.all;
       slot.shared.set(flash).set({seconds:60});
@@ -159,7 +161,8 @@ export class Effects {
     const quick=spec.rpm>=450, big=feel.flash>=.9;
     // No two the same: rapid fire alternates small and large, so it flickers instead of standing still.
     const size=feel.flash*(quick?(eventSeed(e.seed)&1?.72:1.08):.94)*(.92+r.next()*.2)*(looted?.7:1);
-    const life=quick?.04:big?.068:.056;
+    // Two pictures and it is gone. The second one is smaller and dimmer.
+    const fire=size*.5, life=.033;
     const offset=w==='doubleBarrel'?(e.seed%2?.013:-.013):0;
     const lit=(tile:number,across:number,seconds:number,alpha:number,glow:number)=>{
       const p=fx.emit(tile,pos,feel.tint,across,seconds,alpha,glow);
@@ -168,17 +171,17 @@ export class Effects {
       if(carry)p.vel.set(carry[0],carry[1],carry[2]);
       return p;
     };
-    const star=lit(TILE.star+(r.next()*8|0),size,life,1,7);
-    star.pos.addScaledVector(dir,.04+size*.06);
-    const tongue=lit(TILE.tongue+(r.next()*4|0),size*.72,life,1,5.5);
-    tongue.along.copy(dir);tongue.long=size*feel.flame;
-    lit(TILE.glow,size*2.3,life*1.4,.3,2.2).pos.addScaledVector(dir,size*.2);
+    const star=lit(TILE.star+(r.next()*8|0),fire,life,1,7);
+    star.pos.addScaledVector(dir,.02+fire*.06);star.growth=-fire*.55;
+    const tongue=lit(TILE.tongue+(r.next()*4|0),fire*.72,life,1,6);
+    tongue.along.copy(dir);tongue.long=fire*feel.flame*1.25;
+    lit(TILE.glow,fire*2.2,life,.16,2).pos.addScaledVector(dir,fire*.2);
     for(let i=0;i<feel.jets;i++) {
-      const jet=lit(TILE.jet+(r.next()*4|0),size*.26,life,1,6);
+      const jet=lit(TILE.jet+(r.next()*4|0),fire*.26,life,1,6);
       jet.pos.addScaledVector(dir,w==='revolver'?-.153:-.05);
       jet.along.copy(side).multiplyScalar(i%2?-1:1).addScaledVector(dir,w==='revolver'?.15:-.3);
       jet.along.y+=.16+r.next()*.2;jet.along.normalize();
-      jet.long=size*(w==='revolver'?.5:.72);
+      jet.long=fire*(w==='revolver'?.5:.72);
     }
     // Burning grains of powder, flung out in a cone and dropping.
     for(let i=0,n=Math.round((this.low?2:3)+feel.flash*(quick?3:9));i<n;i++) {
@@ -201,6 +204,11 @@ export class Effects {
       puff.vel.y+=.3+r.next()*.4;
       puff.drag=4.6;puff.gravity=-.4;
       if(confined){puff.life*=1.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.2;}
+    }
+    // One thin thread stays where the muzzle was and drifts off.
+    if (!quick) {
+      const wisp=fx.emit(TILE.smoke,pos,0xa9a7a1,.05,1.5+r.next()*.8,.2);
+      wisp.growth=.34+feel.flash*.3;wisp.vel.copy(dir).multiplyScalar(.5);wisp.vel.y+=.12;wisp.drag=2.4;wisp.gravity=-.07;wisp.wind=.3;
     }
     if (w==='firework') this.spray(pos,up,0xff9a35,12,2,4);
     if (!this.low) fx.emit(HEAT,pos,0xffffff,.2+size*.3,.2+size*.24).vel.y=.27;
@@ -603,7 +611,7 @@ export class Effects {
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,size>=1.2?2.1:1.17);
+        const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
         fire.pos.x+=r.signed()*size*.46;
         fire.pos.z+=r.signed()*size*.46;
         fire.pos.y+=size*.38;
@@ -625,11 +633,11 @@ export class Effects {
         if (tall && f.step%(near?12:3)===0) {
           const lob=this.plumes.spawn(f.pos,size*(3.2+r.next()),13,0x4c4742,.08,f.step+Math.floor(r.next()*4),.97,7);
           lob.rise=2.5+size*.82;
-          lob.pos.y+=size*.47;
+          lob.pos.y+=size*.1;
           lob.pos.x+=size*r.signed()*.42;
         }
         if(!tall) {
-          if(near&&f.step%6===0)this.haze.puff([f.pos[0]+r.signed()*size*.3,f.pos[1]+size*.9,f.pos[2]+r.signed()*size*.3],[r.signed()*.4,2.1+r.next(),r.signed()*.4],.45+size*.25,1.1+r.next()*.7,0x2f2a26,.34,.7+size*.5,2).drag=.5;
+          if(near&&f.step%6===0)this.haze.puff([f.pos[0]+r.signed()*size*.3,f.pos[1]+size*.9,f.pos[2]+r.signed()*size*.3],[r.signed()*.5,2.6+size*.5+r.next(),r.signed()*.5],.2+size*.14,2.1+r.next()*1.3,0x2f2a26,.2,1.3+size*.9,2.6).drag=.16;
           // The trail of a camp fire, seen from far.
           else if(!near&&f.trail) { const p=fx.emit(f.step%4,f.pos,0x4a443e,size,6,.36);p.pos.y+=size;p.vel.set(r.signed()*.3,2+size*.5,r.signed()*.3);p.growth=size*3;p.wind=.8;p.drag=.06; }
           continue;

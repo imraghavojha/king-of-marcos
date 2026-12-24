@@ -1,4 +1,5 @@
 import { ANIMS, CHARACTERS, SURFACES, UNITS, VEHICLES, WEAPONS, WEATHERS } from './constants.ts';
+import { FEEL } from './gait.ts';
 import { GRID } from './movement.ts';
 import { STUNTS } from './stunts.ts';
 import { JUNK } from './toss.ts';
@@ -14,14 +15,14 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 13;
+export const CODEC_VERSION = 14;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
-/** Changes when the version or any list in constants.ts changes. Client and server must agree. */
+/** Changes when the version, any list in constants.ts or a speed in gait.ts changes. Client and server must agree. */
 export const PROTOCOL: string = (() => {
   let h = 0x811c9dc5;
-  for (const c of CODEC_VERSION + JSON.stringify(TABLES)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  for (const c of CODEC_VERSION + JSON.stringify(TABLES) + FEEL) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
   return `${CODEC_VERSION}-${(h >>> 0).toString(36)}`;
 })();
 

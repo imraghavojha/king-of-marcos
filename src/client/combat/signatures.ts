@@ -3,7 +3,7 @@ import type { WeaponId } from '../../shared/types.ts';
 // Presentation only. Sim recoil, damage, magazine and shot rhythm remain authoritative.
 export interface Signature {
   report: string;
-  /** Muzzle flash across, metres. `flame` is how far it reaches down range as a share of that, `jets` how many burst out sideways. */
+  /** How hard the muzzle blows: light, smoke, dust from the ground. The fire is half as many metres across, `flame` is how far it reaches down range as a share of that, `jets` how many burst out sideways. */
   flash: number; flame: number; jets: number;
   tint: number;
   smoke: number;

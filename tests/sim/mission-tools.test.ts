@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import { launch, melee, shoot, wound } from '../../src/sim/combat.ts';
 import { Button as B } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { told } from './clock.ts';
 function run(g: Game, t: number) {
   while (t--) g.tick();
 }
@@ -108,7 +109,8 @@ test('wounded are carried, dropped, and followers find a hideout', () => {
   const f = g.s.kit[0].frame;
   f.buttons = B.use;
   f.moveY = 1;
-  run(g, 20);
+  // Long enough for somebody who has to get going first, with a man on his shoulders.
+  run(g, 30);
   assert.equal(g.s.players[0].carrying, 'hurt');
   assert.ok(g.runtime.person('hurt')!.position[2] < -1);
   assert.ok(g.runtime.person('guest')!.position[0] < 3);
@@ -142,7 +144,7 @@ test('even a rear crossbow emits a warning well before release', () => {
   const g = new Game(config(), { mission: arena({ setup: [{ spawn: { unit: 'crossbowman', at: [0, 0, 12] } }] }) });
   let cue = -1,
     attack = -1;
-  for (let i = 0; i < 50; i++)
+  for (let i = 0; i < told(50); i++)
     for (const e of g.tick().events) {
       if (e.type === 'rangedWarning') cue = i;
       if (e.type === 'projectile') attack = i;

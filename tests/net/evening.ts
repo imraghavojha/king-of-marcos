@@ -2,7 +2,7 @@
 //
 //   node --experimental-strip-types --no-warnings tests/net/evening.ts 01-quiet-hours --ping 80 --minutes 5
 //   ... | node ... tests/net/evening.ts sum: a table of any number of runs, by mission and ping
-//   ... --act <id>: starts in that act   --tour 20: all acts, that many seconds in each   --pulls: lists the worst corrections   --jerks: the worst jumps of the picture   --gait 2: the new way of walking   --car 2: cars with tyres   --hitch: machines that stand still now and then   --clean: the delay only, nothing is lost   --seed 2   --steps: compares single steps of server and client
+//   ... --act <id>: starts in that act   --tour 20: all acts, that many seconds in each   --pulls: lists the worst corrections   --jerks: the worst jumps of the picture   --gait 1: the old way of walking   --hitch: machines that stand still now and then   --clean: the delay only, nothing is lost   --seed 2   --steps: compares single steps of server and client   --car 2: cars with tyres
 import { acts, startAt } from '../../src/lab/adapter.ts';
 import { gait } from '../../src/shared/gait.ts';
 import { car } from '../../src/shared/car.ts';
@@ -16,7 +16,7 @@ const mission = args[0], ping = +option('ping', '80'), minutes = +option('minute
 const jump = (id: string) => { startAt(e.game, id); for (const f of e.friends) f.brought = e.time.now + 500; };
 const from = Date.now(), line = { ...(LINES[ping] ?? { ping, jitter: ping * 0.2, loss: 0.02 }), ...(args.includes('--clean') && { jitter: 0, loss: 0 }) }, e = new Evening(line, seed);
 // Both sides live in this one process, so one switch is enough.
-if (option('gait', '1') === '2') gait.on = true;
+if (option('gait', '2') === '1') gait.on = false;
 if (option('car', '1') === '2') car.on = true;
 e.watchSteps = args.includes('--steps');
 if (args.includes('--hitch')) e.hitches();

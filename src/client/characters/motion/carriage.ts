@@ -17,22 +17,24 @@ export class Carriage {
   private lean = 0; private swing = 0; private swingV = 0; private ahead = 0; private vf = 0; private set = false;
   forget() { this.set = false; this.lean = this.swing = this.swingV = this.ahead = this.drop = 0; }
   /** `forward`: metres per second along the way the hips face. */
-  step(dt: number, pose: Pose, speed: number, forward: number, weight: number) {
+  step(dt: number, pose: Pose, speed: number, forward: number, weight: number, phase: number, climbs = 0, low_ = 0) {
     if (!this.set) { this.set = true; this.vf = forward; }
     const a = clamp((forward - this.vf) / Math.max(dt, 1e-3), -14, 14); this.vf = forward; this.ahead += (a - this.ahead) * (1 - Math.exp(-13 * dt));
-    this.lean += (by(speed, 0.03, 0.13, 0.27) + clamp(this.ahead * 0.014, 0, 0.13) - this.lean) * (1 - Math.exp(-7 * dt));
-    // The legs brake, the trunk wants to go on, and comes back a little too far.
-    const h = Math.min(dt, 1 / 30), w = 9; this.swingV += ((clamp(-this.ahead * 0.024, 0, 0.21) - this.swing) * w * w - 2 * 0.5 * w * this.swingV) * h; this.swing += this.swingV * h;
+    this.lean += (by(speed, 0.03, 0.12, 0.1) + clamp(this.ahead * 0.014, 0, 0.13) + clamp(climbs, -0.6, 0.6) * (climbs > 0 ? 0.3 : 0.14) + low_ * 0.42 - this.lean) * (1 - Math.exp(-7 * dt));
+    // The legs brake in front of him and the trunk stays behind; as the weight arrives over the feet it comes forward, a little too far, and settles.
+    const h = Math.min(dt, 1 / 30), w = 8; this.swingV += ((-clamp(-this.ahead * 0.017, 0, 0.13) - this.swing) * w * w - 2 * 0.24 * w * this.swingV) * h; this.swing += this.swingV * h;
     // Where the man of the take already sits deep, in a plant or a hard stop, nothing is added.
-    const room = smooth(-0.2, -0.06, pose.root[1]), low = (by(speed, 0.004, 0.03, 0.055) + clamp(-this.ahead * 0.0105, 0, 0.085) + clamp(this.ahead * 0.004, 0, 0.03)) * (0.15 + 0.85 * room); this.drop += (low - this.drop) * (1 - Math.exp(-(low > this.drop ? 13 : 6) * dt)); this.wide = by(speed, 0.012, 0.034, 0.024);
+    const room = smooth(-0.2, -0.06, pose.root[1]), low = (by(speed, 0.004, 0.03, 0.055) + clamp(-this.ahead * 0.0105, 0, 0.085) + clamp(this.ahead * 0.004, 0, 0.03) + clamp(-climbs, 0, 0.6) * 0.11 + clamp(climbs, 0, 0.6) * 0.04) * (0.15 + 0.85 * room) + low_ * 0.2; this.drop += (low - this.drop) * (1 - Math.exp(-(low > this.drop ? 13 : 6) * dt)); this.wide = by(speed, 0.012, 0.034, 0.024) + low_ * 0.03;
     const { local, root } = pose, all = (this.lean + this.swing) * weight; root[1] -= this.drop;
     // The hips tip a little and the legs do not go with them.
     was.set(local.subarray(0, 4)); qeuler(q0, 0, 0, -(this.lean * 0.3 + this.swing * 0.25) * weight, 0); qmul(local, 0, q0, 0, local, 0);
     // The hips turn with the stride and drop on the free side, a little more than recorded: from three metres away the true size reads as nothing.
-    { const x = local[0], y = local[1], z = local[2], w_ = local[3], yaw = Math.atan2(2 * (x * z + w_ * y), 1 - 2 * (x * x + y * y)), roll = Math.asin(clamp(2 * (x * y + w_ * z), -1, 1)); qeuler(q0, 0, clamp(yaw, -0.22, 0.22) * 0.35 * weight, 0, clamp(roll, -0.15, 0.15) * -0.5 * weight); qmul(local, 0, local, 0, q0, 0); }
+    { const x = local[0], y = local[1], z = local[2], w_ = local[3], yaw = Math.atan2(2 * (x * z + w_ * y), 1 - 2 * (x * x + y * y)), roll = Math.asin(clamp(2 * (x * y + w_ * z), -1, 1)); qeuler(q0, 0, (clamp(yaw, -0.22, 0.22) * by(speed, -0.3, -0.15, 0.3) - Math.cos(phase * Math.PI * 2) * by(speed, 0, 0, 0.105)) * weight, 0, clamp(roll, -0.15, 0.15) * -0.5 * weight); qmul(local, 0, local, 0, q0, 0); }
     for (const t of [B.thighL, B.thighR]) { qmul(q1, 0, was, 0, local, t * 4); qinvmul(local, t * 4, local, 0, q1, 0); }
-    // Shoulders against hips, more than the takes have it: a rifle and a pack hide half of it.
-    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, yaw * 0.6 * weight, -all * k, 0); qmul(local, o, q0, 0, local, o); }
+    // Shoulders against hips: the takes have plenty of it at a walk and too little in a sprint.
+    const turn = by(speed, -0.3, 0.35, 1.2), beat = Math.cos(phase * Math.PI * 2);
+    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, (yaw * turn + beat * by(speed, 0, 0.01, 0.08)) * weight, -all * k, 0); qmul(local, o, q0, 0, local, o); }
+    { const o = B.chest * 4, tip = 2 * Math.atan2(local[o + 2], local[o + 3]); qeuler(q0, 0, 0, 0, clamp(tip, -0.2, 0.2) * by(speed, 0, 0.2, 0.6) * weight); qmul(local, o, local, o, q0, 0); }
     root[2] += all * 0.1;
   }
 }

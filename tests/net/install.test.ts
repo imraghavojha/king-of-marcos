@@ -45,13 +45,15 @@ const sites: { close(): Promise<void> }[] = [];
 after(async () => { for (const s of sites) await s.close(); await browser?.close(); await rm(work, { recursive: true, force: true }); });
 
 /** A server with a faulty line in front of it. */
-async function site(name: string) {
+async function site(name: string, prepare?: (dist: string) => Promise<void>) {
   const dist = join(work, name);
   await cp(page0, dist, { recursive: true });
+  await prepare?.(dist);
   const manifest = manifest0;
   let real = await startServer({ port: 0, host: '127.0.0.1', site: dist, log: () => {} });
-  const state = { packBytes: 0, ranges: 0, bytesPerSecond: 0, cutEvery: 0, corrupt: 0, requests: 0 };
+  const state = { packBytes: 0, ranges: 0, bytesPerSecond: 0, cutEvery: 0, corrupt: 0, requests: 0, dead: false };
   const front: Server = createServer((req, res) => {
+    if (state.dead) { req.socket.destroy(); return; }
     const isPack = req.url!.includes('.pack');
     if (isPack) { state.requests++; if (req.headers.range) state.ranges++; }
     // Capture the ordinal before the asynchronous response. With four parallel
@@ -104,7 +106,7 @@ const install = (p: Page): Promise<string> => p.evaluate(() => (window as unknow
 const check = async (p: Page, paths = [...sums.keys()].filter((k) => !k.includes('big'))) => {
   for (const path of paths) assert.equal((await p.evaluate((x) => (window as unknown as Api).api.sum(x), path))[1], sums.get(path), path);
 };
-const offlineReload = async (s: Awaited<ReturnType<typeof site>>, p: Page) => {
+const offlineReload = async (s: Awaited<ReturnType<typeof site>>, p: Page, paths?: string[]) => {
   await s.stopServer();
   await s.context.setOffline(true);
   await p.reload();
@@ -112,7 +114,7 @@ const offlineReload = async (s: Awaited<ReturnType<typeof site>>, p: Page) => {
   const opened = await open(p);
   assert.equal(opened.missing, 0);
   assert.equal(opened.mode, 'installed');
-  await check(p);
+  await check(p, paths);
   assert.ok(await p.evaluate(() => (window as unknown as Api).api.solo()) >= 10, 'solo play runs');
 };
 
@@ -186,6 +188,107 @@ describe('install', { concurrency: 3 }, () => {
     await s.close();
   });
 
+  test('an installed game opens the new version at once, and only the changed files follow', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('open'), p = await s.visit();
+    await open(p); assert.equal(await install(p), 'ok');
+    let changed = ''; const next = await s.publish(async (built) => { changed = await put(built, 'city/tiles/7.bin', noise(77, 1.5e6)); });
+    await p.reload(); await p.waitForFunction(() => 'api' in window);
+    assert.equal((await open(p)).build, s.manifest.build, 'without a word it stays with the old one for ever');
+    const before = s.state.packBytes;
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => { void (window as unknown as Api).api.assets.update.open(); })]);
+    await p.waitForFunction(() => 'api' in window);
+    const after = await open(p);
+    assert.deepEqual([after.build, after.update], [next.build, null]);
+    assert.ok(after.missing > 1.4e6 && after.missing < s.total / 2, `${after.missing} of ${s.total} bytes are still to come`);
+    assert.equal(await install(p), 'ok');
+    assert.ok(s.state.packBytes - before < s.total / 2, 'what had not changed was not fetched again');
+    await offlineReload(s, p, [...sums.keys()].filter((k) => !k.includes('big') && k !== 'city/tiles/7.bin'));
+    assert.equal((await p.evaluate(() => (window as unknown as Api).api.sum('city/tiles/7.bin')))[1], changed, 'the new wall, also without a connection');
+    await s.close();
+  });
+
+  test('a new version that arrives too late never reloads the page of somebody who plays', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('late'), p = await s.visit();
+    await open(p); assert.equal(await install(p), 'ok');
+    const next = await s.publish(async (built) => { await put(built, 'city/tiles/7.bin', noise(79, 1.5e6)); });
+    await p.reload(); await p.waitForFunction(() => 'api' in window); await open(p);
+    await p.evaluate(() => { (window as unknown as { mine: boolean }).mine = true; });
+    assert.equal(await p.evaluate(() => (window as unknown as Api).api.assets.update.open(0).then(() => 'opened', (e: { reason: string }) => e.reason)), 'offline');
+    // By now everything of the new page has long arrived.
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.equal(await p.evaluate(() => (window as unknown as { mine?: boolean }).mine), true, 'still the same page');
+    await check(p);
+    // The game he plays finishes its own download now. That must not bring the old version back for the next start.
+    assert.equal(await install(p), 'ok');
+    await p.reload(); await p.waitForFunction(() => 'api' in window);
+    assert.equal((await open(p)).build, next.build);
+    await s.close();
+  });
+
+  test('the network fails after the page of a new version and before its files: the old game opens, whole', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('halfway'), p = await s.visit();
+    await open(p); assert.equal(await install(p), 'ok');
+    await s.publish(async (built) => { await put(built, 'city/tiles/7.bin', noise(78, 1.5e6)); });
+    await p.reload(); await p.waitForFunction(() => 'api' in window); await open(p);
+    await Promise.all([p.waitForNavigation(), p.evaluate(() => { void (window as unknown as Api).api.assets.update.open(); })]);
+    await s.stopServer(); await s.context.setOffline(true);
+    await p.reload(); await p.waitForFunction(() => 'api' in window);
+    await Promise.all([p.waitForNavigation(), open(p).catch(() => {})]);
+    await p.waitForFunction(() => 'api' in window);
+    const opened = await open(p);
+    assert.deepEqual([opened.build, opened.missing], [s.manifest.build, 0]);
+    assert.ok(await p.evaluate(() => (window as unknown as Api).api.solo()) >= 10, 'solo play runs');
+    await s.close();
+  });
+
+  test('a saved game that never looks for a newer one gets it through the worker of the new release', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    // As the releases before 24 December 2026 were: the old worker, and a saved page without the mark.
+    const s = await site('stuck', async (dist) => {
+      const worker = join(dist, 'sw.js'), now = await readFile(worker, 'utf8'), then = now.replace(/    if \(hit && request\.mode[\s\S]*?\n    }\n/, '');
+      assert.notEqual(then, now); await writeFile(worker, then);
+    });
+    const p = await s.visit();
+    await open(p); assert.equal(await install(p), 'ok');
+    assert.ok(await p.evaluate(async (b) => (await caches.open('kom-shell-' + b)).delete('/opens-newer'), s.manifest.build));
+    const next = await s.publish(async (built, dist) => {
+      await put(built, 'city/tiles/7.bin', noise(80, 1.5e6));
+      const html = await readFile(join(dist, 'index.html'), 'utf8'), name = html.match(/assets\/index-[^"]+\.js/)![0];
+      await writeFile(join(dist, 'assets/index-newer.js'), await readFile(join(dist, name)));
+      await writeFile(join(dist, 'index.html'), html.replace(name, 'assets/index-newer.js'));
+    });
+    const script = (q: Page) => q.evaluate(() => document.querySelector<HTMLScriptElement>('script[src]')!.src.split('/').pop());
+    // The first visit is still the old worker's. Whoever plays on it is left alone.
+    const playing = await s.visit();
+    assert.equal((await open(playing)).build, s.manifest.build);
+    await playing.evaluate(() => { (window as any).stays = true; });
+    // Chrome asks for a newer worker a moment after a page has opened, when the worker has nothing else to do.
+    let q = await s.visit();
+    for (let i = 0; i < 6 && await script(q) !== 'index-newer.js'; i++) { await q.close(); await new Promise((r) => setTimeout(r, 3000)); q = await s.visit(); }
+    assert.equal(await script(q), 'index-newer.js', 'the new page');
+    const opened = await open(q);
+    assert.deepEqual([opened.build, opened.update], [next.build, null], 'and with its own files');
+    assert.ok(opened.missing > 1.4e6 && opened.missing < s.total / 2);
+    assert.ok(await playing.evaluate(() => (window as any).stays), 'nobody was reloaded');
+    // The line goes dead before those files came.
+    await playing.close(); s.state.dead = true;
+    await q.reload(); await q.waitForFunction(() => 'api' in window);
+    const old = await open(q);
+    assert.deepEqual([old.build, old.missing], [s.manifest.build, 0], 'the old game, whole');
+    s.state.dead = false;
+    await q.reload(); await q.waitForFunction(() => 'api' in window);
+    assert.equal((await open(q)).build, next.build);
+    assert.equal(await install(q), 'ok');
+    // From now on the saved copy opens, without asking the network first.
+    s.state.dead = true;
+    await q.reload(); await q.waitForFunction(() => 'api' in window);
+    const last = await open(q);
+    assert.deepEqual([last.build, last.missing, await script(q)], [next.build, 0, 'index-newer.js']);
+    await s.close();
+  });
   test('a full disk is reported, and freeing space lets the install finish', async (t) => {
     if (!browser) return t.skip('Chrome is not installed');
     const s = await site('full'), p = await s.visit(), devtools = await s.context.newCDPSession(p);

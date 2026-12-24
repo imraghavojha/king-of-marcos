@@ -1,6 +1,7 @@
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from './host.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from './small.ts';
 import { areas, benches, court, held, seat } from './places.ts';
@@ -209,7 +210,7 @@ function runs(c: C, dog: NonNullable<ReturnType<typeof calm>>, key: string, way:
   const k = c.counters, { s, world } = host(c), v = s.army.view, { i } = dog, n = k[key] ?? 0;
   if (n >= way.length) return true;
   if (since(c, after) < 0) return false;
-  const to = way[n], d = flat(dog.at, to), step = 5.2 / 30;
+  const to = way[n], d = flat(dog.at, to), step = fit(5.2) / 30;
   if (d <= step) { k[key] = n + 1; if (n + 1 === way.length) { does(c, 'hound', 'sit'); v.anim[i] = 0; } return n + 1 === way.length; }
   does(c, 'hound', 'guard');
   v.x[i] += ((to[0] - v.x[i]) / d) * step;

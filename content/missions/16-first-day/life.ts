@@ -4,6 +4,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, heal, nearest, on, pressed, up, violence } from '../06-home-court/small.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { bang, cast, doing, engage, hurt, leave, one, rise, seen, towards, type Step } from '../10-epiphany/cast.ts';
 import { slots } from './night.ts';
 
@@ -285,7 +286,7 @@ function phones(c: C) {
   if (k.empty === undefined) return on(c, group(id), false);
   first(c, id, 'opens');
   const give = () => { k['life/phones/n'] = n + 1; cue(c, id, 'given'); c.act({ signal: key(id, 'given/' + n) }); };
-  if (!busy && up(c).some((p) => flat(p.position, FOUND) < 1.25 && Math.hypot(p.velocity[0], p.velocity[2]) > 2.6)) cue(c, id, 'spoiled');
+  if (!busy && up(c).some((p) => flat(p.position, FOUND) < 1.25 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(2.6))) cue(c, id, 'spoiled');
   else if (pressed(c, group(id)) && n < PHONES) { first(c, id, 'used'); give(); }
   else if (!busy && n < PHONES - 2 && t >= 12 && t < 12 + 1 / 30 && !within(c, id, 'given', 5)) give();
   on(c, group(id), !busy && n < PHONES && !within(c, id, 'given', 4));

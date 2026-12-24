@@ -1,5 +1,6 @@
 import type { Block, Line, Piece } from '../../../src/shared/course.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, violence, type C } from '../06-home-court/small.ts';
 import { along, DECK, LAKE, LAST, LONG, ROTTEN, STRINGS, walk, WALK_WAY } from './places.ts';
@@ -83,7 +84,7 @@ export function strings(c: C) {
     if (!cut(c, i)) for (const p of up(c)) {
       const w = along(p.position);
       if (Math.abs(w.s - s) > 0.4 || w.off > WIDE + 0.3 || !onIt(p.position[1]) || p.position[1] > DECK + 0.32) continue;
-      if (p.stance === 'crouch' || Math.hypot(p.velocity[0], p.velocity[2]) < 2.3) continue;
+      if (p.stance === 'crouch' || Math.hypot(p.velocity[0], p.velocity[2]) < fit(2.3)) continue;
       rings(c, i);
       break;
     }
