@@ -41,8 +41,8 @@ const slab = (points: [number, number][], low: number, high: number): Area => po
 
 /** Rectangles of the podium. */
 const wings = [[-25.2, -24, 19.1, 20.4], [-13.9, 20.4, 7.3, 29.2], [-14.8, -33.3, 6.3, -24], [19.1, -12.8, 36.4, 8.8]];
-/** Far enough outside, in metres. */
-export const AWAY = 25;
+/** Far enough outside, in metres, and so near that he is as good as inside again. */
+export const AWAY = 25, BACK = 10;
 /** Metres from the walls of the building, 0 inside. */
 export function clearance(X: number, Z: number) {
   const [x, y] = inTower(X, Z);

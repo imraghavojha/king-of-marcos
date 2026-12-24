@@ -21,7 +21,7 @@ Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the b
 
 **Ways down.** Two stairwells all the way, blocked in turn on nine, eight and six, and every heap can be pulled apart. The nets on the hill side are ladders for you too.
 
-**Ways out.** The bridge on three, the front steps, the panes on the pond side, and the timber ramp out of the ground floor under the bridge, which is the short way to the van. Outside means 18 metres from the walls (`AWAY` in `places.ts`); the van stands at 25.
+**Ways out.** The bridge on three, the front steps, the panes on the pond side, and the timber ramp out of the ground floor under the bridge, which is the short way to the van. Outside means 25 metres from the walls, or beside the van, and he stays out until he is back within ten (`AWAY`, `BACK` in `places.ts`). It falls when all are out and one of them stops at the van or turns round to it.
 
 **Floors** · Twelve is the roof. Eleven is laid for a feast. Ten is where they sleep. Nine was never used. Eight is offices, barricaded. Seven is server racks. Six took the stones: paper, and open windows to the hill. Five is red. Four is stores. Three is their hospital, and nobody fights there until a player does. Two is shored up and half sawn through. One is the lobby and the mess. The dressing is in `09-floors.ts` on the stage side; the places in `09-floors.json` come from `tests/missions/b-floors.ts`.
 

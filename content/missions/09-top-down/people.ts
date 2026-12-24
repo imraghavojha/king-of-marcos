@@ -2,8 +2,8 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { spawn } from '../../../src/sim/army.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, flat, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
+import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { areas, flat, FURNITURE, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { blow, taken } from './cloth.ts';
 import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
 import { lines } from './lines.ts';
@@ -244,6 +244,20 @@ export function sewers(c: C) {
     v.anim[i] = anim.flee;
     v.phase[i] = (v.phase[i] + 0.03) % 1;
   }
+}
+
+/** The engine takes a table top for a floor and puts people on it, who then cannot get down. So they stand beside it. */
+export function tables(c: C) {
+  if (c.tick % 15) return;
+  const v = host(c).s.army.view;
+  eachSoldier(c, (i, X, Y, Z) => {
+    const level = storey(Y);
+    if (v.engine[i] || Y - levels[level - 1] < 0.35) return;
+    const [x, y] = inTower(X, Z), on = FURNITURE.find((q) => q.level === level && q.surface === 'wood')?.list.find(([a, b, , half]) => Math.abs(x - a) < half[0] + 0.1 && Math.abs(y - b) < half[2] + 0.1);
+    if (!on) return;
+    const beside = on[1] + (y > on[1] ? 1 : -1) * (on[3][2] + 0.45);
+    [v.x[i], v.y[i], v.z[i]] = spot(level, x, beside, 0.02);
+  });
 }
 
 /** Soldiers know nothing of the rubble that has come up in front of the steps, and would walk against it for ever. So its squares are taken off their map. */

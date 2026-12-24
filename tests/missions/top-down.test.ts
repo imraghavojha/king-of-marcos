@@ -111,7 +111,11 @@ for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
     for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
       const tilting = g.s.counters['tilt/go'] !== undefined && g.s.counters['tilt/rest'] === undefined;
       const before = g.s.players.map((p) => [...p.position] as Vec3);
-      g.s.players.forEach((p, i) => g.input(p.id, { ...bots[i].play(snap, i), seq: k + 2 }));
+      // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
+      g.s.players.forEach((p, i) => {
+        const f = bots[i].play(snap, i), waits = g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
+        g.input(p.id, { ...f, ...(waits && { moveX: 0, moveY: 0, buttons: f.buttons & (Button.fire | Button.reload) }), seq: k + 2 });
+      });
       const out = g.tick();
       snap = out.snapshot;
       falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
@@ -230,6 +234,19 @@ test('running away is not the end: it falls when somebody turns round, or stands
     assert.notEqual(t.act(), 'look');
     t.wait(turns ? 0.5 : 7, turns ? () => ({ yaw: away().yaw + Math.PI }) : away);
     assert.equal(t.act() === 'look', turns || stays, t.act());
+  }
+});
+
+test('nobody of theirs is left standing on a table', built, async () => {
+  for (const seed of [1, 2, 3, 13]) {
+    const { g, wait } = await tower(2, seed), a = g.s.army, v = a.view, code = a.groups.indexOf('feast');
+    wait(1);
+    let feast = 0;
+    for (let i = 0; i < v.count; i++) if (a.group[i] === code && a.hp[i] > 0) {
+      feast++;
+      assert.ok(v.y[i] - levels[storey(v.y[i]) - 1] < 0.4, `seed ${seed}: ${(v.y[i] - levels[storey(v.y[i]) - 1]).toFixed(2)} m up`);
+    }
+    assert.ok(feast > 3);
   }
 });
 

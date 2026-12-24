@@ -1,9 +1,9 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
-import { AWAY, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
+import { AWAY, BACK, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep } from './people.ts';
+import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -23,7 +23,14 @@ const below = (c: C, level: number) => standing(c).some((p) => landed(p) && floo
 const allBelow = (c: C, level: number) => below(c, level) && living(c).every((p) => (p.health <= 0 || landed(p)) && floorOf(p) < level);
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
-const outside = (p: PlayerState) => landed(p) && (atVan(p) || clearance(p.position[0], p.position[2]) > AWAY);
+/** Once out, he stays out while he waits for the others, unless he goes back to it. */
+function outside(c: C, p: PlayerState) {
+  const far = clearance(p.position[0], p.position[2]), k = 'out/' + p.id;
+  if (far < BACK) forget(c, k);
+  else if (landed(p) && (atVan(p) || far > AWAY)) mark(c, k);
+  return c.counters[k] !== undefined;
+}
+const near = (p: PlayerState, metres: number) => clearance(p.position[0], p.position[2]) < metres;
 /** Has he turned round to it? */
 const turned = (p: PlayerState) => {
   const [x, , z] = areas.nine.center, dx = x - p.position[0], dz = z - p.position[2];
@@ -31,9 +38,9 @@ const turned = (p: PlayerState) => {
 };
 /** It falls when all of them are out and one of them sees it: on stopping at the van, on turning round, or after standing about long enough. */
 function seen(c: C) {
-  if (!standing(c).length || !living(c).every(outside)) return forget(c, 'outside'), false;
+  if (!standing(c).length || living(c).filter((p) => !outside(c, p)).length) return forget(c, 'outside'), false;
   mark(c, 'outside');
-  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || turned(p) || (since(c, 'outside') > 10 && clearance(p.position[0], p.position[2]) < 45));
+  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
 }
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });
@@ -67,6 +74,7 @@ const tower: Beat[] = [
   alive('helper', helper),
   alive('hospital', hospital),
   alive('rubble', rubble),
+  alive('tables', tables),
   alive('runners', runners),
   alive('sidestep', sidestep),
   alive('stitchers', sewers),
@@ -209,7 +217,7 @@ export default {
         { id: 'saws', gap: 2, when: (c) => !!c.near('two', 30) && lowest(c) === 2, actions: [lines.saws] },
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
-        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => !outside(p) && clearance(p.position[0], p.position[2]) > 1) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
+        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => !outside(c, p) && clearance(p.position[0], p.position[2]) > 1) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
         // Out, and still running.
         { id: 'turn', when: (c) => since(c, 'outside') > 3, actions: [lines.turn] },
       ],
