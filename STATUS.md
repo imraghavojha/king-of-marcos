@@ -1,5 +1,24 @@
 state: working
-step: downs on e0ef4115 are being played, missions 01 to 08; the question about the unfinished games is answered as far as known, 04 stays open
+step: downs on e0ef4115: 2 of 8 missions played, 11 of 32 games
+
+## Downs on the final walk, e0ef4115 (558fd3ea with the script of the acts), missions 01 to 08
+Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act. All lines as they were printed: `acts-558fd3ea.jsonl`.
+
+| mission | alone | with four | 28841ca6 alone / with four | ec0bb15b alone / with four | minutes alone | minutes with four | helped alone | helped with four |
+|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours | ▼ **0.0** (0.0 / 0.0) | ▼ **1.8** (3.1 / 0.3) | 0.9 / 1.2 | 0.7 / 1.5 | 10:50 / 12:58 | 10:37 / 9:22 | 2 / 3 | 1 / 0 |
+| 03-dine-in | ▼ **0.0** (0.0 / 0.0) | ▼ **0.0** (0.0 / 0.0) | 0.0 / 0.0 | 0.5 / 0.5 | 10:08 / 10:25 | 9:45 / 10:00 | 0 / 0 | 0 / 0 |
+| **all 2** | **0.0** | **0.9** | 0.6 / 0.6 | 0.6 / 1.0 | | | | |
+
+**Outside the bar, and in which act they go down:**
+
+- **01-quiet-hours** alone too few, 0.0: nobody goes down at all; with four too few, 1.8: `drive` 12, `armed` 1, `truck` 1.
+- **03-dine-in** alone too few, 0.0: nobody goes down at all; with four too few, 0.0: nobody goes down at all.
+
+**Did not reach the end:** none so far.
+
+
+How: clean checkout of e0ef4115, `tools/cloud/setup.sh --no-check`, one call of `zz-acts.ts` for each game, four at a time, nothing changed in it. The lab's player in this commit is without the repair `ba85fcb3` (next section): where a marker stands on a car he does not get in, so 01 `drive` and 02 `gate` are longer and harder here than for a person.
 
 ## Why three games alone did not reach the end on 28841ca6
 Two causes in the lab's player, one old defect of the game that the old walk has as well, and one fight that has become longer. The wall he leans on is in none of the three.
