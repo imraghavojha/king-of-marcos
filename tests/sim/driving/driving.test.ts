@@ -2,6 +2,9 @@ import { children, drives, flick } from './child.ts';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { car } from '../../../src/shared/car.ts';
+import { FIELDS } from '../../../src/shared/car-grid.ts';
+import type { VehicleState } from '../../../src/shared/types.ts';
+import { stepVehicle } from '../../../src/shared/vehicle.ts';
 import { course } from './course.ts';
 import { chassis, KINDS, keys, measure, run, start } from './numbers.ts';
 
@@ -64,4 +67,14 @@ test('keys thrown over at full speed frighten and do not spin', () => {
 });
 test('it backs up as straight as it is steered, and its wheels do not run away', () => {
   for (const kind of KINDS) { let fast = 0; const v = run(start(kind), (t, w, c) => { fast = Math.max(fast, Math.abs(c.treadRL) - Math.abs(w.speed)); return t > 6 ? null : keys({ moveY: -1 }); }); assert.ok(fast < 3, `${kind}: wheels ${fast.toFixed(1)} m/s ahead of the car`); assert.ok(Math.abs(v.yaw) < 0.1); }
+});
+
+test('with four aboard and in the rain every car gets off soft ground by itself, forwards and back', () => {
+  const wet = FIELDS.findIndex(([n]) => n === 'wet');
+    for (const kind of ['pickup', 'sedan', 'suburban'] as const) for (const under of ['grass', 'foliage', 'mud'] as const) for (const way of [1, -1]) {
+      const W = { groundHeight: () => 0, ground: { surfaceAt: () => under } } as never;
+      let v = { id: 1, kind, position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 0, steer: 0, wheelSpin: 0, health: 500, occupants: [1, 2, 3, 4] } as unknown as VehicleState;
+      for (let t = 0; t < 60; t++) { v = stepVehicle(v, { seq: t, moveX: 0, moveY: way, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }, W); if (v.chassis) { v.chassis = [...v.chassis]; v.chassis[wet] = 15; } }
+      assert.ok(Math.abs(v.position[2]) > 3, `${kind} on ${under}, ${way > 0 ? 'forwards' : 'back'}: ${Math.abs(v.position[2]).toFixed(1)} m in two seconds`);
+    }
 });

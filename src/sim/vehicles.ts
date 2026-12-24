@@ -198,7 +198,7 @@ export function drive(g: Game) {
       v,
       step,
       W,
-      (body, dx, dz, vx, vz) => ram(W, body, dx, dz, (j, force) => W.damage(g, j, force, [vx, 2, vz], W.boxes[j].panel.center)),
+      (body, dx, dz, vx, vz) => ram(W, body, dx, dz, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind))),
       (id, vx, vz, speed) => {
         // A glancing hit pushes the wreck off the road instead of dragging it
         // indefinitely straight ahead of the bumper.
@@ -326,6 +326,16 @@ function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: n
     if (v.chassis) v.chassis[YAW_RATE] += Math.round(Math.max(-3, Math.min(3, turn)) * 2048);
   }
   if (blow > 4) v.health = Math.max(0, v.health - blow * blow * 0.18);
+}
+
+/** A window whose wall is gone is coming down already and takes no more damage, but it is solid until it lies there. A car does not wait
+ * for that, and its driver's own machine does not either. */
+function breaks(g: Game, j: number, force: number, impulse: Vec3, through: boolean) {
+  const W = g.world, own = W.boxes[W.boxes[j].owner].panel.furnishing ? W.boxes[j].owner : j, hp = W.hp[own];
+  if (W.damage(g, j, force, impulse, W.boxes[j].panel.center)) return true;
+  if (!through || !(hp > 0) || W.hp[own] !== hp || force < hp) return false;
+  W.settle(g, W.boxes[own].b, [W.boxes[own].id], g.random());
+  return true;
 }
 
 export function parkedFootprints(g: Game) {

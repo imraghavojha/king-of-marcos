@@ -34,7 +34,7 @@ export const hold = (q: number, slide: number) => { const g = (2 * q) / (1 + q *
 /** Slip along and across at which a tyre holds best. */
 const ALONG = 0.11, ACROSS = 0.14;
 /** Nobody floors it backwards: the weight goes off the wheels that pull, and they would only spin. */
-const BACKWARDS = 0.5;
+const BACKWARDS = 0.75;
 /** Share of the g at which it would go over that a turned wheel may ask for. */
 const UPRIGHT = 0.68;
 /** What a foot on the brake uses of the grip there is. Less than in truth, because there is more grip than in truth: braking is to stay long. */
@@ -236,6 +236,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   let pull = rpm > s.red * 1.04 ? 0 : s.torque * (1 - off * off) * (1 + 0.5 * (1 - Math.min(1, turns / stall))) * c.gas;
   pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS : 1) * (1 - help * HELP_GAS);
   const thrust = ((pull * gearRatio * 0.88) / s.radius) * (c.gear < 0 ? -1 : 1), engineBrake = c.gas > 0.05 ? 0 : (s.torque * 0.09 * gearRatio) / s.radius;
+  // Straight ahead the foot gives what the tyres hold and little more, or on wet grass the car stands there with howling wheels. In a full
+  // bend, with the handbrake or the tail out it does not: that is how one slides on purpose.
+  const tame = hand || Math.abs(w) > Math.max(1, fast * 0.13) ? 0 : 1 - clamp((Math.abs(c.steer) - 0.5) / 0.3, 0, 1);
   const inertia = (m * 0.0065 + 3) * 1, geared = inertia + (s.torque * 0.00045 * gearRatio * gearRatio) / (s.radius * s.radius) / 2;
 
   // A little help that no real car gives: a spin dies down when nobody asks for it. More of it the farther the tail is out.
@@ -272,7 +275,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       const q = Math.sqrt((sx / ALONG) * (sx / ALONG) + (sy / ACROSS) * (sy / ACROSS)), stiff = q < 0.001 ? 2 : hold(q, s.slide) / q;
       const kx = (most3 * stiff) / (ALONG * slow), ky = (most3 * stiff) / (ACROSS * slow), step = dt / heavy;
       // The wheel, at once with the force it causes: it is far too light to be asked one after the other.
-      let turn = (tread[i] + step * (thrust * driven + kx * along)) / (1 + step * kx);
+      const push = thrust * driven, most4 = most3 * (1.02 - 0.4 * clamp((Math.abs(tread[i]) - Math.abs(along) * 1.12 - 1) / 4, 0, 1));
+      let turn = (tread[i] + step * (push + (clamp(push, -most4, most4) - push) * tame + kx * along)) / (1 + step * kx);
       // A foot that knows how hard it may press, and a handbrake that does not.
       const halt = (i === inside ? Math.max(c.brake, help * HELP_BRAKE) : c.brake) * most3 * FOOT + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
       turn = Math.abs(turn) <= take ? 0 : turn - (turn > 0 ? take : -take);

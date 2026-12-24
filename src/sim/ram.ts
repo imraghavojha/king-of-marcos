@@ -21,6 +21,8 @@ export function ram(W: World, v: DrivingState, dx: number, dz: number, gives: (p
 
 /** Joules that a point of health of a wall costs, and the share of its weight that has to be pushed along before it lets go. */
 const TOUGH = 40, SHARE = 0.5;
+/** What a front does to a wall, against one point of it. The cars without tyres struck three times, with three rays: walls count on that. */
+const FRONT = 3;
 /**
  * The same for a car with tyres: everything its front meets, over its whole width, one after the other, as long as it breaks. What it
  * costs is what it weighs and how strong it was: planks hardly anything, a brick wall a third of the speed of a pickup, concrete all of it.
@@ -32,7 +34,7 @@ function plough(W: World, v: DrivingState, dx: number, dz: number, sign: number,
     if (!W.blocked(x, p[1], z, h.width + 0.06, 1.5, true) || W.stopped < 0) return;
     const j = W.stopped, { panel } = W.boxes[W.boxes[W.stopped].panel.furnishing ? W.boxes[W.stopped].owner : W.stopped], strong = Math.max(0, Math.min(1e5, W.hp[W.boxes[j].panel.furnishing ? W.boxes[j].owner : j]));
     // Twice the weight does not break twice as much, it breaks a little more.
-    if (!gives(j, v.speed * v.speed * Math.sqrt(m / 2050))) return;
+    if (!gives(j, FRONT * v.speed * v.speed * Math.sqrt(m / 2050))) return;
     const before = Math.abs(v.speed), left = Math.sqrt(Math.max(0, before * before - (2 * strong * TOUGH) / m)) * (m / (m + SHARE * Math.min(3000, panel.mass || 20)));
     v.health = Math.max(0, v.health - (before - left) * (panel.surface === 'glass' ? 1 : 3));
     v.speed = sign * left;

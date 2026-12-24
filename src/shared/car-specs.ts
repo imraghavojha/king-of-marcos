@@ -16,9 +16,9 @@ export interface CarSpec {
   hz: number; damping: number; lean: number;
   /** Metres a spring gives in before it hits the stop. */
   travel: number;
-  /** Grip on dry asphalt in front and behind, a third more than ordinary tyres have: nearer to GTA V than to IV, and so that somebody who only
-   * knows full left and full right stays on the road (tests/sim/driving/child.ts). The two tall cars carry their weight 8 cm lower than in
-   * truth for the same reason. Then: share of it that is left once a tyre slides, and what a doubled load costs. */
+  /** Grip on dry asphalt in front and behind, about a fifth more than ordinary tyres have: nearer to GTA V than to IV, and so that somebody who only
+   * knows full left and full right stays on the road (tests/sim/driving/child.ts). The two tall cars carry their weight 6 to 8 cm lower than
+   * in truth for the same reason. Then: share of it that is left once a tyre slides, and what a doubled load costs. */
   front: number; rear: number; slide: number; sensitive: number;
   /** Largest angle of the front wheels, radians. */
   lock: number;
@@ -83,10 +83,11 @@ export const CARS: Partial<Record<VehicleId, CarSpec>> = {
   },
 };
 
-/** Share of the grip on dry asphalt that is left on each ground, how much of that rain takes, and how hard it is to roll on. */
+/** Soft ground is kinder than in truth: with four people aboard a pickup gets off a wet verge by itself, or everybody thinks it is stuck.
+ * Share of the grip on dry asphalt that is left on each ground, how much of that rain takes, and how hard it is to roll on. */
 export const GROUND: Partial<Record<SurfaceId, readonly [grip: number, rain: number, rolling: number]>> = {
   asphalt: [1, 0.28, 0.014], concrete: [0.98, 0.25, 0.014], brick: [0.9, 0.3, 0.018], tile: [0.75, 0.45, 0.014], wood: [0.8, 0.45, 0.02],
-  metal: [0.68, 0.45, 0.014], limestone: [0.72, 0.15, 0.03], dirt: [0.7, 0.35, 0.035], grass: [0.6, 0.4, 0.05], foliage: [0.55, 0.4, 0.06],
-  mud: [0.45, 0.15, 0.11], water: [0.55, 0, 0.12], snow: [0.32, 0, 0.05],
+  metal: [0.68, 0.45, 0.014], limestone: [0.72, 0.15, 0.03], dirt: [0.78, 0.3, 0.03], grass: [0.72, 0.28, 0.045], foliage: [0.7, 0.28, 0.05],
+  mud: [0.7, 0.08, 0.05], water: [0.55, 0, 0.12], snow: [0.32, 0, 0.05],
 };
 export const ROAD = GROUND.asphalt!;
